@@ -223,6 +223,7 @@ async function buildAndServe() {
 		throw new Blocked('SOURCE_CONTROL', 'Server source control does not belong to this verification session.');
 	await serverSource('state');
 }
+let reloadPending = false;
 async function reloadAppPages() {
 	const origin = new URL(state.origin).origin;
 	const pages = textContent(await call('list_pages', {}, 5000))
@@ -232,7 +233,12 @@ async function reloadAppPages() {
 			const address = line.match(/https?:\/\/\S+/)?.[0];
 			return Number.isInteger(pageId) && address && new URL(address).origin === origin ? [pageId] : [];
 		});
-	for (const pageId of pages) await call('navigate_page', { pageId, type: 'reload' });
+	const failed = [];
+	for (const pageId of pages)
+		if (/^Unable to /m.test(textContent(await call('navigate_page', { pageId, type: 'reload' })))) failed.push(pageId);
+	if (failed.length)
+		throw new Blocked('PAGE_RELOAD', `Pages ${failed.join(', ')} still run the previous build; run rebuild again.`);
+	reloadPending = false;
 	return pages;
 }
 const loadedPerCall =
@@ -242,7 +248,13 @@ const needsRestart = (file) =>
 async function rebuild() {
 	const changed = await candidateChanges(state.candidateFiles, verified);
 	const serving = app && app.exitCode === null && !app.signalCode;
-	if (serving && !changed.length) return { status: 'PASS', rebuilt: false, candidate: state.candidate };
+	if (serving && !changed.length)
+		return {
+			status: 'PASS',
+			rebuilt: false,
+			candidate: state.candidate,
+			...(reloadPending ? { reloaded: await reloadAppPages() } : {})
+		};
 	const loaded = changed.filter(needsRestart);
 	if (loaded.length)
 		throw new Blocked(
@@ -268,6 +280,7 @@ async function rebuild() {
 		app = undefined;
 		throw error;
 	}
+	reloadPending = true;
 	const reloaded = await reloadAppPages();
 	return { status: 'PASS', rebuilt: true, candidate: state.candidate, changed: changed.slice(0, 20), reloaded };
 }

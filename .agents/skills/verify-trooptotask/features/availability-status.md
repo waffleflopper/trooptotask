@@ -180,10 +180,10 @@ restore any temporarily narrowed grant.
     the Calendar last showed December, and rewrites the anchor cookie to it. As `personnelScoped` (Alpha configure, no
     Calendar access) the section is absent, not failed. `$V server-source arm availability_entries hold` holds the
     section on its skeleton while `Needs attention` and the right rail render; `fail` shows
-    `Couldn't load the Calendar.` in that section only. As `personnelScoped` (Group-scoped configure), a Person with
-    an entry covering today shows that status from the single-Person read; scan the roster slugs with
-    `<slug>/__data.json?x-sveltekit-invalidated=00011` to find one. A status saved through the Calendar UI appearing
-    here is not covered.
+    `Couldn't load the Calendar.` in that section only. As `calendarOperate`, add a status covering today for Able,
+    in `personnelScoped`'s Alpha Group. Run `$V calendar-grant personnelScoped view` and reload Able's page as
+    `personnelScoped`: the header reads `<STATUS> today` and `Next 14 days` lists `<day> · <note>`, from the
+    Group-scoped single-Person read. Run `$V calendar-grant personnelScoped restore` and remove the status.
 
 15. **Remembered status and Save and close.** As `calendarConfigureSwitch`, create a uniquely named status type under
     `Settings` → `Status Types` (it sorts last). Open an empty day's `Set Personnel Status`: it starts on the first type.

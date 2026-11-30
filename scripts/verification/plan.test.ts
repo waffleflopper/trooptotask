@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { claimants, globPattern, importers, parseFeature, planChanges, readFeatures, selectAreas } from './plan.mjs';
+import {
+	covering,
+	fallbackOwners,
+	globPattern,
+	importers,
+	parseFeature,
+	planChanges,
+	readFeatures,
+	selectAreas
+} from './plan.mjs';
 
 const list = (key: string, globs: string[]) =>
 	globs.length ? `${key}:\n${globs.map((glob) => `  - ${glob}`).join('\n')}\n` : '';
@@ -18,25 +27,17 @@ describe('covers globs', () => {
 		expect(globPattern('src/**/Bulk*.svelte').test('src/Bulk.svelte')).toBe(true);
 	});
 
-	it('selects every recipe that covers a file and a fallback owner only for files nobody covers', () => {
-		const umbrella = feature(
-			'calendar-navigation.md',
-			'calendar',
-			['src/features/calendar/Calendar.svelte'],
-			['src/features/calendar/**']
-		);
+	it('reads frontmatter written with CRLF line endings', () => {
+		const recipe = parseFeature('x.md', '---\r\narea: calendar\r\ncovers:\r\n  - src/a.ts\r\n---\r\n# X\r\n');
+		expect([recipe.area, recipe.covers.map(({ glob }) => glob)]).toEqual(['calendar', ['src/a.ts']]);
+	});
+
+	it('selects every recipe whose covers match a file', () => {
 		const bulk = feature('bulk-status.md', 'calendar', ['src/features/calendar/components/Bulk*.svelte']);
 		const roster = feature('find-personnel.md', 'personnel', ['src/features/calendar/**']);
-		const features = [umbrella, bulk, roster];
-		expect(names(claimants(features, 'src/features/calendar/components/BulkBar.svelte'))).toEqual([
+		expect(names(covering([bulk, roster], 'src/features/calendar/components/BulkBar.svelte'))).toEqual([
 			'bulk-status.md',
 			'find-personnel.md'
-		]);
-		expect(names(claimants([umbrella, bulk], 'src/features/calendar/components/BulkBar.svelte'))).toEqual([
-			'bulk-status.md'
-		]);
-		expect(names(claimants([umbrella, bulk], 'src/features/calendar/dayStatuses.ts'))).toEqual([
-			'calendar-navigation.md'
 		]);
 	});
 });
@@ -44,22 +45,34 @@ describe('covers globs', () => {
 describe('planning a change', () => {
 	const features = [
 		feature('bulk-status.md', 'calendar', ['src/features/calendar/bulk/**']),
-		feature('shared-ui.md', 'shared-ui', ['src/lib/components/patterns/**'])
+		feature('shared-ui.md', 'shared-ui', ['src/lib/components/patterns/**']),
+		feature(
+			'calendar-navigation.md',
+			'calendar',
+			['src/features/calendar/Calendar.svelte'],
+			['src/features/calendar/**']
+		)
 	];
 	const sources: Record<string, string> = {
-		'src/features/calendar/bulk/BulkBar.svelte': "import { format } from '$lib/utils/dates';",
+		'src/features/calendar/bulk/BulkBar.svelte':
+			"import { format } from '$lib/utils/dates';\nimport { badge } from '../badge';",
+		'src/features/calendar/badge.ts': '',
+		'src/features/calendar/dayStatuses.ts': '',
 		'src/lib/utils/dates.ts': "export { local } from './zones';",
 		'src/lib/utils/zones.ts': '',
 		'src/lib/utils/unused.ts': ''
 	};
 
-	it('selects claiming recipes, follows imports to a claimed file, and separates the rest', async () => {
+	it('selects covering recipes, follows imports to a covered file, adds fallback owners, and separates the rest', async () => {
 		const graph = await importers(Object.keys(sources), async (file: string) => sources[file]);
 		const result = planChanges(
 			features,
 			[
 				'src/features/calendar/bulk/BulkBar.svelte',
 				'src/lib/utils/zones.ts',
+				'src/features/calendar/badge.ts',
+				'src/features/calendar/dayStatuses.ts',
+				'.agents/skills/verify-trooptotask/features/shared-ui.md',
 				'src/lib/utils/unused.ts',
 				'src/features/calendar/bulk/BulkBar.test.ts',
 				'docs/ci.md',
@@ -70,8 +83,11 @@ describe('planning a change', () => {
 		expect(Object.fromEntries([...result.reasons].map(([recipe, because]) => [recipe.name, because]))).toEqual({
 			'bulk-status.md': [
 				'src/features/calendar/bulk/BulkBar.svelte',
-				'src/lib/utils/zones.ts via src/features/calendar/bulk/BulkBar.svelte'
-			]
+				'src/lib/utils/zones.ts via src/features/calendar/bulk/BulkBar.svelte',
+				'src/features/calendar/badge.ts via src/features/calendar/bulk/BulkBar.svelte'
+			],
+			'calendar-navigation.md': ['src/features/calendar/badge.ts', 'src/features/calendar/dayStatuses.ts'],
+			'shared-ui.md': ['recipe edited']
 		});
 		expect(result.notUserFacing).toEqual(['src/features/calendar/bulk/BulkBar.test.ts', 'docs/ci.md']);
 		expect(result.unclaimed).toEqual(['src/lib/utils/unused.ts', 'supabase/migrations/20260101_new.sql']);
@@ -79,7 +95,11 @@ describe('planning a change', () => {
 
 	it('selects a named area, recipe or recipe prefix and reports unknown names', () => {
 		const all = [...features, feature('calendar-access.md', 'calendar', ['src/x'])];
-		expect(names(selectAreas(all, ['calendar']).chosen)).toEqual(['bulk-status.md', 'calendar-access.md']);
+		expect(names(selectAreas(all, ['calendar']).chosen)).toEqual([
+			'bulk-status.md',
+			'calendar-access.md',
+			'calendar-navigation.md'
+		]);
 		expect(names(selectAreas(all, ['shared-ui.md']).chosen)).toEqual(['shared-ui.md']);
 		expect(selectAreas(all, ['payroll']).unknown).toEqual(['payroll']);
 	});
@@ -91,11 +111,11 @@ describe('the maintained feature map', async () => {
 		.split('\n')
 		.filter(Boolean);
 
-	it('gives every recipe an area and live covers globs', () => {
+	it('gives every recipe an area and live covers and fallback globs', () => {
 		const problems = features.flatMap((recipe) => [
 			...(recipe.area ? [] : [`${recipe.name}: no area`]),
 			...(recipe.covers.length ? [] : [`${recipe.name}: no covers`]),
-			...recipe.covers
+			...[...recipe.covers, ...recipe.fallback]
 				.filter(({ pattern }) => !tracked.some((file) => pattern.test(file)))
 				.map(({ glob }) => `${recipe.name}: ${glob} matches no file`)
 		]);
@@ -104,6 +124,7 @@ describe('the maintained feature map', async () => {
 
 	it('claims every route a user can reach', () => {
 		const entries = tracked.filter((file) => /^src\/routes\/.*\/?\+[^/]+$/.test(file) && !/\.test\./.test(file));
-		expect(entries.filter((file) => !claimants(features, file).length)).toEqual([]);
+		const owned = (file: string) => covering(features, file).length || fallbackOwners(features, file).length;
+		expect(entries.filter((file) => !owned(file))).toEqual([]);
 	});
 });

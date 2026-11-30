@@ -66,7 +66,8 @@ function continuing() {
 	if (interrupted) throw new Blocked('INTERRUPTED', 'Launch interrupted; owned cleanup attempted.');
 }
 async function serverSource(action, options = {}) {
-	if (!sourceControl) throw new Blocked('SOURCE_CONTROL', 'Owned server source control is unavailable; restart.');
+	if (!sourceControl)
+		throw new Blocked('SOURCE_CONTROL', 'Owned server source control is unavailable; run rebuild or restart.');
 	const response = await fetch(`http://127.0.0.1:${sourceControl.port}`, {
 		method: 'POST',
 		headers: { Authorization: `Bearer ${sourceControlConfig.token}`, 'Content-Type': 'application/json' },
@@ -129,10 +130,15 @@ async function cleanup() {
 		closing = false;
 	}
 }
+let providerCheckedAt = 0;
 async function fresh() {
 	if (state.phase !== 'running' || !app || app.exitCode !== null || app.signalCode)
 		throw new Blocked('APP_UNAVAILABLE', 'Owned production app is unavailable. Run rebuild or restart.');
 	assertCurrentCandidate(await candidateChanges(state.candidateFiles, verified));
+	if (Date.now() - providerCheckedAt > 30000) {
+		await environment('status', session);
+		providerCheckedAt = Date.now();
+	}
 }
 async function call(name, args = {}, timeout = 45000) {
 	assertOwnedNavigation(name, args, ownedOrigins);
@@ -205,7 +211,7 @@ async function buildAndServe() {
 		if (app.exitCode !== null || attempt > 100)
 			throw new Blocked('APP_START', 'Production preview did not start on its reserved port. Inspect private app.log.');
 		try {
-			const response = await fetch(state.origin + '/auth/login');
+			const response = await fetch(state.origin + '/auth/login', { signal: AbortSignal.timeout(2000) });
 			if (response.ok) break;
 		} catch {
 			/* Wait for owned app. */
@@ -217,22 +223,34 @@ async function buildAndServe() {
 		throw new Blocked('SOURCE_CONTROL', 'Server source control does not belong to this verification session.');
 	await serverSource('state');
 }
+const loadedPerCall =
+	/^scripts\/verification\/(cli|cli-output|plan|server-source-control|preview-streaming)\.mjs$|\.test\.|\/test_[^/]*\.py$/;
+const needsRestart = (file) =>
+	file.startsWith('supabase/') || (file.startsWith('scripts/verification/') && !loadedPerCall.test(file));
 async function rebuild() {
 	const changed = await candidateChanges(state.candidateFiles, verified);
 	const serving = app && app.exitCode === null && !app.signalCode;
 	if (serving && !changed.length) return { status: 'PASS', rebuilt: false, candidate: state.candidate };
-	const schema = changed.filter((file) => file.startsWith('supabase/') || file === 'scripts/verification/fixtures.mjs');
-	if (schema.length)
+	const loaded = changed.filter(needsRestart);
+	if (loaded.length)
 		throw new Blocked(
 			'RESTART_REQUIRED',
-			`Provider schema or seed changed (${schema.slice(0, 5).join(', ')}); run restart for a fresh provider.`
+			`The provider, seed or running harness changed (${loaded.slice(0, 5).join(', ')}); run restart.`
 		);
 	if (sourceControl)
 		await Promise.allSettled(['restore', 'mail-restore', 'fault-restore'].map((action) => serverSource(action)));
+	sourceControl = undefined;
 	await stopOwnedProcess(state.appProcess);
 	app = undefined;
-	await copyCandidate();
-	await buildAndServe();
+	try {
+		await copyCandidate();
+		await buildAndServe();
+	} catch (error) {
+		sourceControl = undefined;
+		if (app) await stopOwnedProcess(state.appProcess);
+		app = undefined;
+		throw error;
+	}
 	return { status: 'PASS', rebuilt: true, candidate: state.candidate, changed: changed.slice(0, 20) };
 }
 

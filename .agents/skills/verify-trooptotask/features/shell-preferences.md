@@ -310,9 +310,8 @@ Restore every control before reload or cleanup. Restore original preferences wit
 Kit detects a deployment by fetching `_app/version.json` when the tab regains focus or becomes visible, on a poll every
 five minutes and from the version header on data responses. The owned app serves that file from
 `app/.svelte-kit/output/client/_app/version.json` inside the worker's session directory (the worker's `app` copy, not
-the checkout). Every native tool call checks the digest of that directory, so a swapped file answers `STALE_ARTIFACT`.
-Swap it only for the seconds the page needs, then restore the exact original bytes, with a new value of the same byte
-length (the file server keeps the old `Content-Length`):
+the checkout). Swap it only for the seconds the page needs, then restore the exact original bytes, with a new value of
+the same byte length (the file server keeps the old `Content-Length`):
 
 1. Open the page and set a marker, `window.__marker = 'x'`. Schedule the check from the page,
    `setTimeout(() => window.dispatchEvent(new Event('focus')), 3000)`, in `evaluate_script`.

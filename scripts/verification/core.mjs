@@ -158,7 +158,7 @@ export async function candidateChanges(recorded, verified = new Map(), base = re
 				if (error.code === 'ENOENT') return null;
 				throw error;
 			});
-			const key = stat ? `${stat.ino}:${stat.size}:${stat.mtimeMs}` : 'DELETED';
+			const key = stat ? `${stat.ino}:${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}` : 'DELETED';
 			if (verified.get(file) === key) return;
 			if ((await contentDigest(path.join(base, file))) === (recorded[file] ?? 'NEW')) verified.set(file, key);
 			else changed.push(file);

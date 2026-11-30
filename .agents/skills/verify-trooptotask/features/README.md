@@ -239,11 +239,11 @@ fallback:
 - `area` is one of the headings above.
 - `covers` lists the repository files the recipe exercises. A change to any matching file selects the recipe, whatever
   other recipes cover it too. `*` matches within one path segment, `**` across segments, and `[orgId]` is literal.
-- `fallback` is optional. It selects the recipe for a matching file only when no recipe covers that file. Use it for a
-  feature directory whose files the area's other recipes mostly claim.
+- `fallback` is optional. It selects the recipe for a matching file no recipe covers, alongside the recipes that cover
+  the file's importers. Use it for a feature directory whose files the area's other recipes mostly claim.
 
 When a recipe starts or stops exercising a file, change `covers` in the same edit. `scripts/verification/plan.test.ts`
-fails when a glob matches nothing or a route entry file has no recipe.
+fails when a `covers` or `fallback` glob matches nothing or a route entry file has no recipe.
 
 After the frontmatter come one user-facing summary and four H2 sections in order: `Sub-features`,
 `How to get to it (user POV)`, `Driving it with verify:app`, and `Gotchas`. Keep preconditions, concrete actions,

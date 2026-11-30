@@ -1,8 +1,10 @@
 import fs from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { execute, repository } from './core.mjs';
 
-export const featureDirectory = path.join(repository, '.agents/skills/verify-trooptotask/features');
+const recipeDirectory = '.agents/skills/verify-trooptotask/features';
+export const featureDirectory = path.join(repository, recipeDirectory);
 const notUserFacing = new RegExp(
 	[
 		String.raw`(^|/)[^/]*\.(test|spec)\.[^/]+$`,
@@ -32,6 +34,7 @@ export function globPattern(glob) {
 }
 
 export function parseFeature(name, text) {
+	text = text.replace(/\r\n/g, '\n');
 	const header = /^---\n([\s\S]*?)\n---\n/.exec(text);
 	const title = /^# (.+)$/m.exec(text)?.[1] ?? name;
 	const lists = { covers: [], fallback: [] };
@@ -56,11 +59,10 @@ export async function readFeatures(directory = featureDirectory) {
 	);
 }
 
-export function claimants(features, file) {
-	const matching = (key) => features.filter((feature) => feature[key].some(({ pattern }) => pattern.test(file)));
-	const covering = matching('covers');
-	return covering.length ? covering : matching('fallback');
-}
+const matching = (features, key, file) =>
+	features.filter((feature) => feature[key].some(({ pattern }) => pattern.test(file)));
+export const covering = (features, file) => matching(features, 'covers', file);
+export const fallbackOwners = (features, file) => matching(features, 'fallback', file);
 
 const importSpecifier =
 	/(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)|import\s+['"]([^'"]+)['"]/g;
@@ -74,7 +76,12 @@ export function resolveImport(from, specifier, known) {
 		if (known.has(candidate)) return candidate;
 	return known.has(base.replace(/\.js$/, '.ts')) ? base.replace(/\.js$/, '.ts') : null;
 }
-export async function importers(files, read = (file) => fs.readFile(path.join(repository, file), 'utf8')) {
+const readSource = (file) =>
+	fs.readFile(path.join(repository, file), 'utf8').catch((error) => {
+		if (error.code === 'ENOENT') return '';
+		throw error;
+	});
+export async function importers(files, read = readSource) {
 	const known = new Set(files);
 	const graph = new Map();
 	for (const file of files) {
@@ -117,36 +124,47 @@ export function planChanges(features, changed, graph) {
 	const add = (feature, reason) => (reasons.get(feature) ?? reasons.set(feature, []).get(feature)).push(reason);
 	const notUser = [];
 	const unclaimed = [];
-	const claimed = (file) => claimants(features, file);
+	const covered = (file) => covering(features, file);
+	const owned = (file) => (covered(file).length ? covered(file) : fallbackOwners(features, file));
 	for (const file of changed) {
-		const owners = notUserFacing.test(file) ? null : claimed(file);
-		if (!owners) notUser.push(file);
-		else if (owners.length) for (const owner of owners) add(owner, file);
-		else if (file.startsWith('src/') && sourceExtension.test(file) && graph) {
-			const reached = reachedClaims(file, graph, claimed);
-			if (reached.size) for (const [owner, via] of reached) add(owner, `${file} via ${via}`);
-			else unclaimed.push(file);
-		} else unclaimed.push(file);
+		const edited = features.find((feature) => file === `${recipeDirectory}/${feature.name}`);
+		if (edited) {
+			add(edited, 'recipe edited');
+			continue;
+		}
+		if (notUserFacing.test(file)) {
+			notUser.push(file);
+			continue;
+		}
+		const owners = covered(file);
+		if (owners.length) {
+			for (const owner of owners) add(owner, file);
+			continue;
+		}
+		const traced = file.startsWith('src/') && sourceExtension.test(file) && graph;
+		const reached = traced ? reachedClaims(file, graph, owned) : new Map();
+		for (const [owner, via] of reached) add(owner, `${file} via ${via}`);
+		const fallback = fallbackOwners(features, file);
+		for (const owner of fallback) add(owner, file);
+		if (!reached.size && !fallback.length) unclaimed.push(file);
 	}
 	return { reasons, notUserFacing: notUser, unclaimed };
 }
 
-async function gitLines(args) {
-	const { stdout } = await execute('git', args, { cwd: repository, maxBuffer: 64 * 1024 * 1024 });
-	return stdout.split('\n').filter(Boolean);
-}
+const git = async (args) => (await execute('git', args, { cwd: repository, maxBuffer: 64 * 1024 * 1024 })).stdout;
+const gitPaths = async (args) => (await git([...args, '-z'])).split('\0').filter(Boolean);
 export async function changedFiles(base) {
-	const [mergeBase] = await gitLines(['merge-base', base, 'HEAD']);
+	const mergeBase = (await git(['merge-base', base, 'HEAD'])).trim();
 	return [
 		...new Set([
-			...(await gitLines(['diff', '--name-only', mergeBase])),
-			...(await gitLines(['ls-files', '--others', '--exclude-standard']))
+			...(await gitPaths(['diff', '--name-only', '--no-renames', mergeBase])),
+			...(await gitPaths(['ls-files', '--others', '--exclude-standard']))
 		])
 	].sort();
 }
 
 const recipe = (feature, because) => ({
-	recipe: `.agents/skills/verify-trooptotask/features/${feature.name}`,
+	recipe: `${recipeDirectory}/${feature.name}`,
 	title: feature.title,
 	area: feature.area,
 	...(because ? { because } : {})
@@ -161,9 +179,11 @@ export async function plan(args) {
 	const options = [...args];
 	const baseIndex = options.indexOf('--base');
 	const base = baseIndex < 0 ? 'main' : options.splice(baseIndex, 2)[1];
+	if (!base) return { status: 'BLOCKED', code: 'COMMAND', message: '--base needs a git ref.' };
 	const features = await readFeatures();
 	const { chosen, unknown } = selectAreas(features, options);
-	const paths = unknown.filter((term) => /[/.]/.test(term));
+	const misspelledRecipe = (term) => /^[^/]+\.md$/.test(term) && !existsSync(path.join(repository, term));
+	const paths = unknown.filter((term) => /[/.]/.test(term) && !misspelledRecipe(term));
 	const unnamed = unknown.filter((term) => !paths.includes(term));
 	if (unnamed.length)
 		return {
@@ -174,7 +194,7 @@ export async function plan(args) {
 		};
 	if (chosen.length && !paths.length) return { status: 'PASS', recipes: chosen.map((feature) => recipe(feature)) };
 	const changed = paths.length ? paths : await changedFiles(base);
-	const sources = (await gitLines(['ls-files', '--cached', '--others', '--exclude-standard', 'src'])).filter(
+	const sources = (await gitPaths(['ls-files', '--cached', '--others', '--exclude-standard', 'src'])).filter(
 		(file) => sourceExtension.test(file) && !notUserFacing.test(file)
 	);
 	const { reasons, notUserFacing: skipped, unclaimed } = planChanges(features, changed, await importers(sources));

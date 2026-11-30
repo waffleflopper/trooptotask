@@ -34,8 +34,9 @@ npm run --silent verify:app -- plan src/features/calendar/components/BulkBar.sve
 ```
 
 `plan` needs no worker and answers in well under a second. Each recipe it returns carries a `because` list of the
-changed files that selected it. A file the recipe does not claim itself is shown as `FILE via IMPORTER`, the nearest
-claimed file that imports it. Drive the sub-features those files affect, not the whole recipe.
+changed files that selected it. An edited recipe selects itself. A source file no recipe covers is also traced to the
+nearest claimed files that import it, shown as `FILE via IMPORTER`. Drive the sub-features those files affect, not the
+whole recipe.
 
 - `notUserFacing` lists tests, doubles, type declarations, docs and tooling. They need no journey.
 - `unclaimed` lists files no recipe maps, such as migrations and deploy configuration. Read each one and decide which
@@ -77,7 +78,9 @@ ownership, the app, the provider and that the served app still matches the check
 After you edit app source, every command answers `STALE_CANDIDATE` with the changed paths until you pick one:
 
 - `npm run --silent verify:app -- rebuild` rebuilds and serves the checkout on the same origin in about 20 seconds. It
-  keeps provider data, open pages and sign-ins. It refuses a `supabase/` or seed change with `RESTART_REQUIRED`.
+  keeps provider data, open pages and sign-ins, and restores any armed `server-source`, `mail` or `fault` control. It
+  refuses a change to `supabase/` or to the running harness under `scripts/verification/` with `RESTART_REQUIRED`. A
+  failed rebuild leaves nothing served; fix the cause and run `rebuild` again.
 - `npm run --silent verify:app -- restart` stops the worker and launches it again with fresh data.
 
 Recipe and skill Markdown, `.agents/` helpers and `.env` files are not part of the candidate. Editing them never makes

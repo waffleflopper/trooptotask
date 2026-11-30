@@ -1,3 +1,51 @@
+---
+area: organization
+covers:
+  - src/routes/org/[orgId]/settings/general/**
+  - src/routes/org/[orgId]/settings/settingsGeneral*
+  - src/features/organization/GeneralSettingsPage.svelte
+  - src/features/organization/generalSettings*
+  - src/routes/org/[orgId]/settings/policies/**
+  - src/routes/org/[orgId]/settings/settingsPolicies*
+  - src/routes/org/[orgId]/settings/PoliciesSettingsPage.svelte
+  - src/routes/org/[orgId]/settings/policiesSettings.ts
+  - src/features/organization/policy*
+  - src/routes/org/[orgId]/api/organization/settings/**
+  - src/routes/org/[orgId]/settings/danger/**
+  - src/routes/org/[orgId]/settings/settingsDanger*
+  - src/features/organization/DangerSettingsPage.svelte
+  - src/features/organization/dangerSettingsTypes.ts
+  - src/routes/org/[orgId]/settings/exports/**
+  - src/routes/org/[orgId]/settings/settingsExports*
+  - src/features/data-export/web/**
+  - src/features/data-export/exportAreas.ts
+  - src/features/data-export/exportsSettingsTypes.ts
+  - src/routes/org/[orgId]/settings/logs/**
+  - src/routes/org/[orgId]/settings/settingsLogs*
+  - src/routes/org/[orgId]/settings/members/**
+  - src/features/organization/MembersSettingsPage.svelte
+  - src/features/organization/membersSettings.server.ts
+  - src/routes/org/[orgId]/settings/features/**
+  - src/routes/org/[orgId]/settings/overview/**
+  - src/routes/org/[orgId]/settings/approvals/**
+  - src/routes/org/[orgId]/settings/archives/**
+  - src/routes/dashboard/*.svelte
+  - src/routes/org/new/**
+  - src/features/organization/MemberInviteForm.svelte
+  - src/features/organization/MemberAccessSheet.svelte
+  - src/features/organization/MemberNameSection.svelte
+  - src/features/organization/unitCounts*
+  - src/features/organization/saveOrganizationSettings.ts
+  - src/features/organization/featuresSettings.ts
+  - src/features/notifications/components/**
+  - src/features/feedback/components/**
+  - src/routes/api/announcements/**
+  - src/routes/api/feedback/**
+fallback:
+  - src/features/organization/**
+  - src/routes/org/[orgId]/settings/*
+---
+
 # Organization settings, creation and communications: controls and screen states
 
 An owner or admin governing an Organization can reach every Settings control by keyboard, sees which section is current,
@@ -297,7 +345,7 @@ them.
     | Route off state           | each actor on a direct load of the feature's route (`training`, `critical-tasks`, `evals`, `onboarding`) and one child route                                                                                | The sidebar stays. The page reads `<Feature> is off` and `This organization has turned off <Feature>. Speak with the organization owner to have it turned back on.` Every actor gets `Back to Dashboard` linking to `/org/<A>`. Owner and admin also get `Manage features` linking to `/org/<A>/settings/features`, which opens the Features page. No feature data request runs before the message                        |
     | Open tab                  | `manager` on `/training` (or `onboarding`) while `orgOwner` turns the feature off in a second session; then reload, and separately navigate to the Dashboard and back through a bookmark or the address bar | The reload and the return show the off state with the same text and links. After the message shows, the sidebar drops the feature without a manual refresh.                                                                                                                                                                                                                                                               |
     | Dashboard                 | `orgOwner` on the Dashboard                                                                                                                                                                                 | Training off: no Training column and no Expired rows. Evaluations off: no Evaluations column and no Overdue row. Critical Tasks off: no Critical tasks column. Onboarding off: no Stalled row, and Arriving and leaving drops its onboarding count and links to Personnel                                                                                                                                                 |
-    | Skipped reads             | `orgOwner` with Onboarding and Evaluations off, the Dashboard reloaded                                                                                                                                      | The provider statement log for the reload (`$V perf statements`) has no `personnel_onboardings` or `rating_scheme_entries` read. `list_network_requests` shows the same request list as with every feature on                                                                                                                                                                                                             |
+    | Skipped reads             | `orgOwner` with Onboarding and Evaluations off, the Dashboard reloaded                                                                                                                                      | `list_network_requests` shows the same request list as with every feature on                                                                                                                                                                                                                                                                                                                                              |
     | Losses and awards         | `orgOwner` with a seeded in-window ETS, with `lossesAndAwards` off                                                                                                                                          | No Leaving row in the Dashboard's Needs you, no loss flag in the Calendar row or the Personnel roster, and no "loss warnings unavailable" note. On that Person, Readiness shows the ETS and DEROS dates with no loss window line, Overview Needs attention has no loss row, and the Data sheet editor hints only `Was <date>.` when ETS moves                                                                             |
     | Personnel detail          | `orgOwner` and `manager` on a Person's Overview and Readiness with one of `training`, `criticalTasks`, `evaluations` or `onboarding` off                                                                    | That feature's Readiness block is gone, with no skeleton and no `Couldn't check` line, and Overview Needs attention has no `Couldn't check` line for it. The owner's Readiness tab badge counts the sources still on rather than reading `–`. `manager` lacks every lane, so it still sees `Couldn't check` for each lane whose feature is on                                                                             |
     | Calendar onboarding       | `orgOwner` on the Calendar with an in-progress onboarding and `onboarding` off                                                                                                                              | No `Active onboarding` marker in the row and no `Show Onboarding` toggle under Display. The statement log has no `active_onboarding_calendar_personnel_ids` call                                                                                                                                                                                                                                                          |

@@ -1,3 +1,51 @@
+---
+area: platform
+covers:
+  - src/routes/admin/people/**
+  - src/routes/admin/organizations/**
+  - src/routes/admin/users/**
+  - src/routes/admin/api/suspend/**
+  - src/routes/admin/api/search/**
+  - src/routes/admin/api/activity/**
+  - src/routes/admin/activity/**
+  - src/routes/admin/audit/**
+  - src/features/platform-admin/components/people/**
+  - src/features/platform-admin/components/SuspendModal.svelte
+  - src/features/platform-admin/components/TransferOwnershipModal.svelte
+  - src/features/platform-admin/components/AdminSearch.svelte
+  - src/features/platform-admin/components/Activity*.svelte
+  - src/features/platform-admin/components/fetchActivity.ts
+  - src/features/platform-admin/components/OrganizationActivitySkeleton.svelte
+  - src/features/platform-admin/server/account*.server.ts
+  - src/features/platform-admin/server/people*.server.ts
+  - src/features/platform-admin/server/organization*.server.ts
+  - src/features/platform-admin/server/administration.server.ts
+  - src/features/platform-admin/server/admission.server.ts
+  - src/features/platform-admin/server/userIdentityCommands.server.ts
+  - src/features/platform-admin/server/supportOperations.server.ts
+  - src/features/platform-admin/server/activity*.server.ts
+  - src/features/platform-admin/server/invitationOrigins.server.ts
+  - src/features/platform-admin/server/setupEmail*.server.ts
+  - src/features/platform-admin/administrationTypes.ts
+  - src/features/platform-admin/organizationSupportTypes.ts
+  - src/features/platform-admin/people*.ts
+  - src/features/platform-admin/userIdentityTypes.ts
+  - src/features/platform-admin/setupTimeline.ts
+  - src/features/platform-admin/activityQuery.ts
+  - src/features/platform-admin/auditSentences.ts
+  - src/features/platform-admin/adminSort.ts
+  - src/features/identity/platform*.server.ts
+  - src/features/identity/accountSuspension.server.ts
+  - src/features/identity/setupEmail*.ts
+  - src/features/identity/accessRequestSetup*.server.ts
+  - src/features/identity/sensitiveActionAuthorizer.server.ts
+  - src/features/identity/sensitiveActionStepUp.ts
+  - src/features/identity/sessionAssurance.server.ts
+  - src/features/identity/mfaGate.server.ts
+fallback:
+  - src/features/platform-admin/**
+---
+
 # Platform access, accounts and Organizations
 
 The platform operator investigates accounts, Organization membership and reviewed access, suspends targets and transfers

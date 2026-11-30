@@ -1,3 +1,21 @@
+---
+area: platform
+covers:
+  - src/routes/feedback/**
+  - src/routes/api/feedback/**
+  - src/routes/admin/feedback/**
+  - src/routes/admin/api/feedback/**
+  - src/routes/org/[orgId]/account/feedback/**
+  - src/features/platform-admin/components/inbox/FeedbackDetail.svelte
+  - src/features/platform-admin/components/inbox/FeedbackIssueDialog.svelte
+  - src/features/platform-admin/components/inbox/feedbackStaff.svelte.ts
+  - src/features/organization/feedbackOrganizationContext.server.ts
+  - src/lib/server/adapters/feedbackDelivery.server.ts
+  - src/routes/account/[...rest]/**
+fallback:
+  - src/features/feedback/**
+---
+
 # Platform Feedback: reply and make a GitHub issue
 
 The platform operator answers member Feedback from the Inbox, keeps a private staff note and can turn a Feedback item

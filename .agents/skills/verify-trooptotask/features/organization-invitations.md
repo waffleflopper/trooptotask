@@ -1,3 +1,22 @@
+---
+area: organization
+covers:
+  - src/routes/dashboard/**
+  - src/routes/org/[orgId]/settings/members/**
+  - src/features/organization/MembersSettingsPage.svelte
+  - src/features/organization/membersSettings.server.ts
+  - src/features/organization/MemberInviteForm.svelte
+  - src/features/organization/memberManagement*
+  - src/features/organization/invitation*
+  - src/features/organization/inviteAddresses.ts
+  - src/features/organization/autoAcceptInvitations.server.ts
+  - src/features/organization/dashboardAccess*
+  - src/features/organization/membershipSummaries.server.ts
+  - src/routes/auth/accept-invite/**
+  - src/routes/auth/setup-account/**
+  - src/routes/auth/renew-invite/**
+---
+
 # Invite and accept Organization members
 
 An owner or admin invites an existing account or a new person, sees the pending invitation, and the invitee joins

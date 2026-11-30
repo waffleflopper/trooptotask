@@ -1,3 +1,30 @@
+---
+area: organization
+covers:
+  - src/routes/org/[orgId]/settings/exports/**
+  - src/routes/org/[orgId]/settings/settingsExports*
+  - src/features/data-export/web/**
+  - src/features/data-export/exportAreas.ts
+  - src/features/data-export/exportsSettingsTypes.ts
+  - src/routes/org/[orgId]/api/export/**
+  - src/routes/org/[orgId]/api/export-excel/**
+  - src/features/data-export/organizationExport*
+  - src/features/organization/rawExport*
+  - src/features/data-export/organizationDataExportManifest*
+  - src/routes/org/[orgId]/api/organizationDataExportDelivery.server.ts
+  - src/features/calendar/calendarExportRead.server.ts
+  - src/features/critical-tasks/server/criticalTasksExportRead.server.ts
+  - src/features/dashboard/server/dashboardConfigExportRead.server.ts
+  - src/features/identity/organizationExportRead.server.ts
+  - src/features/onboarding/server/onboardingExportRead.server.ts
+  - src/features/personnel/ordinaryExportRead.server.ts
+  - src/features/personnel/organizationExport.server.ts
+  - src/features/sign-in-rosters/signInRosterExportRead.server.ts
+  - src/features/training/server/trainingExportRead.server.ts
+fallback:
+  - src/features/data-export/**
+---
+
 # Export Organization data
 
 An Organization owner or admin downloads a complete JSON backup or an Excel workbook for review, with retained source
@@ -217,8 +244,7 @@ request's busy state. Preserve what was actually driven separately from componen
 - JSON and Excel are POST downloads. Native Blob capture proves what the member downloaded; an authenticated fetch
   returning 200 alone does not.
 - Every paged export reader orders by `id`, so a source larger than one 1,000-row page must still export each row once.
-  Compare exported rows, distinct `id` values and provider rows per table. The performance recipe's `large` workload
-  crosses the page boundary in `personnel_ict_completions` (13,401 rows) and `personnel_trainings` (9,554). The exported
+  Compare exported rows, distinct `id` values and provider rows per table. The exported
   `notifications` and `audit_logs` sections omit the export's own administrator notification and Audit event, which the
   service writes after it builds the payload.
 - `export save` reads the captured Blob in 1 MiB slices and fails unless it saved every byte.

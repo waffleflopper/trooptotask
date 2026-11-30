@@ -8,14 +8,7 @@ import { once } from 'node:events';
 import { commandArguments, toolArguments, toolOutput, runTool } from './cli-output.mjs';
 import { SnapshotFormatter } from '../../node_modules/chrome-devtools-mcp/build/src/formatters/SnapshotFormatter.js';
 import { interactByRole } from './browser.mjs';
-import {
-	assertCurrentCandidate,
-	assertWorkerSession,
-	candidateSnapshot,
-	changedCandidatePaths,
-	processIdentity,
-	repository
-} from './core.mjs';
+import { assertWorkerSession, candidateChanges, candidateSnapshot, processIdentity, repository } from './core.mjs';
 
 test('worker flags override the environment and invalid workers fail before a command runs', () => {
 	assert.deepEqual(commandArguments(['doctor'], { VERIFY_WORKER: '2' }), { worker: '2', args: ['doctor'] });
@@ -118,53 +111,23 @@ test('a rejected save path dispatches no tool action', async () => {
 	assert.equal(clicked, false);
 });
 
-test('candidate diagnostics identify edited, deleted and newly added paths', async () => {
+test('candidate changes name edited, deleted and new files and skip ones proven unchanged', async () => {
 	const root = await fs.mkdtemp(path.join(os.tmpdir(), 'verify-paths-'));
+	const write = (file, text) => fs.writeFile(path.join(root, file), text);
 	try {
-		await fs.writeFile(path.join(root, 'package.json'), '{"original":true}');
-		const before = await candidateSnapshot(root);
-		await fs.writeFile(path.join(root, 'package.json'), '{"changed":true}');
-		const after = await candidateSnapshot(root);
-		const changed = changedCandidatePaths(before.files, after.files);
-		assert.deepEqual(changed, ['package.json']);
-		assert.throws(
-			() =>
-				assertCurrentCandidate(
-					{ candidate: before.digest, artifact: before.digest },
-					after.digest,
-					before.digest,
-					changed
-				),
-			(error) => error.code === 'STALE_CANDIDATE' && error.message.includes('package.json')
-		);
-		assert.deepEqual(
-			changedCandidatePaths({ 'deleted.js': 'a', 'edited.js': 'b' }, { 'new.js': 'c', 'edited.js': 'd' }),
-			['deleted.js', 'edited.js', 'new.js']
-		);
-	} finally {
-		await fs.rm(root, { recursive: true, force: true });
-	}
-});
-
-test('checkout additions do not attribute a change to the untouched owned artifact', async () => {
-	const root = await fs.mkdtemp(path.join(os.tmpdir(), 'verify-manifest-'));
-	try {
-		const checkout = path.join(root, 'checkout');
-		const artifact = path.join(root, 'app');
-		for (const folder of [checkout, artifact]) {
-			await fs.mkdir(folder);
-			await fs.writeFile(path.join(folder, 'package.json'), '{}');
-		}
-		const before = await candidateSnapshot(checkout, ['package.json']);
-		await fs.writeFile(path.join(checkout, 'added.js'), 'export default 1;');
-		const current = await candidateSnapshot(checkout, ['package.json', 'added.js']);
-		const copy = await candidateSnapshot(artifact, Object.keys(before.files));
-		assert.deepEqual(changedCandidatePaths(before.files, current.files), ['added.js']);
-		assert.deepEqual(changedCandidatePaths(before.files, copy.files), []);
-		assert.equal(copy.digest, before.digest);
-		await fs.unlink(path.join(checkout, 'package.json'));
-		const removed = await candidateSnapshot(checkout, ['package.json', 'added.js']);
-		assert.deepEqual(changedCandidatePaths(before.files, removed.files), ['added.js', 'package.json']);
+		await write('package.json', '{}');
+		await write('kept.js', 'export default 1;');
+		const launched = (await candidateSnapshot(root, ['package.json', 'kept.js'])).files;
+		const verified = new Map();
+		const changes = (listed) => candidateChanges(launched, verified, root, listed);
+		assert.deepEqual(await changes(['package.json', 'kept.js']), []);
+		await write('kept.js', 'export default 1;');
+		assert.deepEqual(await changes(['package.json', 'kept.js']), [], 'rewriting identical content stays current');
+		await write('kept.js', 'export default 2;');
+		await write('added.js', 'export default 3;');
+		await fs.unlink(path.join(root, 'package.json'));
+		assert.deepEqual(await changes(['package.json', 'kept.js', 'added.js']), ['added.js', 'kept.js', 'package.json']);
+		assert.deepEqual(await changes(['kept.js']), ['kept.js', 'package.json'], 'a file dropped from the index');
 	} finally {
 		await fs.rm(root, { recursive: true, force: true });
 	}

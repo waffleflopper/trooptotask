@@ -1,3 +1,37 @@
+---
+area: personnel
+covers:
+  - src/routes/org/[orgId]/personnel/*
+  - src/features/personnel/components/PersonnelPageView.svelte
+  - src/features/personnel/components/roster/**
+  - src/features/personnel/roster*
+  - src/features/personnel/personSearch.ts
+  - src/features/personnel/personnelAttention*
+  - src/features/personnel/personnelRank.ts
+  - src/features/personnel/personnelRecordHref.ts
+  - src/features/personnel/personnelRosterReader.server.ts
+  - src/features/personnel/personnelWorkspace*
+  - src/features/personnel/scopedRosterQuery.server.ts
+  - src/features/personnel/scopeEnforcement.server.ts
+  - src/features/personnel/personnelScopeResource.ts
+  - src/features/personnel/personnelField*
+  - src/features/personnel/rankCatalog.ts
+  - src/features/personnel/pinnedGroup*
+  - src/features/personnel/selfPin*
+  - src/features/personnel/stores/*
+  - src/features/personnel/contexts/**
+  - src/features/personnel/workspace/rosterEntrySave.ts
+  - src/routes/org/[orgId]/api/personnel/+server.ts
+  - src/routes/org/[orgId]/api/personnel/[id]/peek/**
+  - src/routes/org/[orgId]/api/personnel/roster-signals/**
+  - src/routes/org/[orgId]/api/personnel/field-batch/**
+  - src/routes/org/[orgId]/api/personnel/archive-batch/**
+  - src/routes/org/[orgId]/api/personnel/group-membership/**
+  - src/routes/org/[orgId]/api/personnel/follow-ups/batch/**
+  - src/routes/org/[orgId]/api/personnel/leader-notes/batch/**
+  - src/routes/org/[orgId]/api/pinned-groups/**
+---
+
 # Find personnel
 
 A member finds a Soldier in the organization roster, switches between group and alphabetical views, and opens the
@@ -131,16 +165,16 @@ scoped actors retain their baseline grants.
    (step 19).
 10. **Opening a record for operators.** A row opens its record, shows the chevron and `Note for <name>`, and is named
     `Open <name>` only to an actor who holds Personnel sensitive-record reading unscoped and record access to that row.
-    As `personnelOperate`, `personnelScopedOperate` (Operator in Alpha) or `perfScoped` on its large workload each row
+    As `personnelOperate` or `personnelScopedOperate` (Operator in Alpha) each row
     is named `<name>` and shows `Note for <name>` and `Quick edit <name>` only, and clicking the row or pressing Enter
     does not navigate (the URL stays on Personnel and no `<slug>/__data.json` request is sent). At 390
     `personnelOperate` still reaches it: the snapshot lists one `Quick edit SPC Able, Synthetic` and one
     `Note for SPC Able, Synthetic` button per row, each 28x28 at the right of the name, and the page's `scrollWidth`
     is 390. Choose Quick edit: the `Quick edit SPC Able, Synthetic` form opens under the row without `Full data sheet`.
     Set `MOS` to `11B` and choose `Save`: one `PUT` on `/api/personnel` returns 200, `personnel.mos` reads `11B`, the
-    form closes and focus returns to the row. `personnelOperate`, `personnelScopedOperate` and `perfScoped` loading the
-    detail URL directly still get the 403 page. `manager`, `orgOwner`, `personnelScoped` (configure) and
-    `perfScopedLeader` open each row they may edit.
+    form closes and focus returns to the row. `personnelOperate` and `personnelScopedOperate` loading the
+    detail URL directly still get the 403 page. `manager`, `orgOwner` and `personnelScoped` (configure) open each row
+    they may edit.
 11. **Today's status and Needs attention.** As `orgOwner`, stage one case per source through the app's endpoints in the
     signed-in page (`evaluate_script` with `fetch`): `POST /org/<org>/api/personnel-trainings` for Able with the
     fixture's `trainingRequired` type, completed `2024-10-23` and expiring `2025-10-23`;
@@ -170,21 +204,16 @@ scoped actors retain their baseline grants.
     Duty Role and Group hide and the rank moves before the name; below 36rem Needs attention folds onto a second line
     under the name; the actions column hides below the md viewport and `Note` and `Quick edit` then sit beside the name.
     At 1440, 900 and 390 the page has no horizontal scroll.
-13. **Signals lane loading, failure and reads.** Use `orgOwner` in the fixture's `orgA`; these controls do not match a
-    performance-workload Organization. `$V server-source arm rpc/roster_signals hold 1 90000`, then reload. For a native
+13. **Signals lane loading, failure and reads.** Use `orgOwner` in the fixture's `orgA`. `$V server-source arm rpc/roster_signals hold 1 90000`, then reload. For a native
     `navigate_page` reload, use `timeout: 1000` and continue after its expected navigation timeout while the document
     streams. Confirm `server-source state` reports `matches: 1` and `phase: held` before capturing the loading state. At
     1440, 900 and 390, all three active People remain visible while each status dot, attention cell and the strip show
     skeletons. `$V server-source release` preserves row positions and shows `2 present` and `1 Verification Training` in
     the strip. Arm `fail-hard` instead: the roster stays usable with blank cells, no strip, and one notice
     `Today's status and Needs attention could not be loaded.` with `Reload`. `server-source restore`, choose `Reload`,
-    and the cells return without a roster read: `$V perf statements reset` before and `perf statements read` after show
-    one `roster_signals` call and no `FROM "public"."personnel"` statement, and the browser's one request is
-    `__data.json?x-sveltekit-invalidated=0001`. A page load issues one roster read and one `roster_signals` call that
-    names only the sources the viewer may read: with Training and Critical tasks off the call's `p_sources` omit
-    `training` and `criticalTasks`, and `dashboardScoped` (no follow-up or counseling access) omits `followUps` and
-    `counseling`. A first visit whose browser day matches the server's keeps the lane the first response carried (one
-    `roster_signals` call). To exercise the viewer-day rerun, launch with `--browser-timezone Pacific/Pago_Pago`, whose
+    and the cells return without a roster read: the browser's one request is
+    `__data.json?x-sveltekit-invalidated=0001`. A first visit whose browser day matches the server's keeps the lane the
+    first response carried. To exercise the viewer-day rerun, launch with `--browser-timezone Pacific/Pago_Pago`, whose
     date always differs from `Pacific/Kiritimati`. Set `document.cookie = 't2t_tz=Pacific/Kiritimati; Path=/'` and
     reload: the app corrects the zone and reruns only the signals lane.
 14. **Quick edit.** As `manager` at 1440 in `Group` view, click `Quick edit SPC Able, Synthetic`, or focus the row and
@@ -244,9 +273,7 @@ scoped actors retain their baseline grants.
     overdue follow-up (step 11's POST, due `2026-10-20`): Alpha reads `1 of 1 present` with bar
     `Strength today: 1 present` and `—`; Bravo reads `0 of 1 present`, bar `Strength today: 1 Verification Training` and
     `1 needs attention` in red (`text-danger-foreground`); Unassigned reads `1 of 1 present` and the `Assign a Group`
-    link where the count would be, and has no pin and no menu. On `perfWide` with the `small` workload Alpha reads
-    `7 of 10 present`, bar `Strength today: 7 present, 2 Appointment, 1 School` and `10 need attention`; Bravo reads
-    `8 of 10 present` and `10 need attention`. `Collapse Alpha` keeps the bar and the attention count and shows
+    link where the count would be, and has no pin and no menu. `Collapse Alpha` keeps the bar and the attention count and shows
     `Expand Alpha` (`aria-expanded="false"`). Enter and Space on the focused collapse button flip it and focus stays on
     it. The `⋯` menu holds `Rename`, `Add people` and `Pin` (`Unpin` once pinned); `Rename` and `Add people` open
     `Manage Groups` with that Group's pane selected (Bravo's menu opens the `Bravo` region) and `Pin` pins, and after a
@@ -369,11 +396,11 @@ scoped actors retain their baseline grants.
     below 1280 px Space does the same, and at 1280 and wider Space opens the preview (step 20). Focus Able's row and
     press x (`1 selected`), ArrowDown and x (`2 selected`), x again (`1 selected`) and Esc: the bar leaves and focus
     stays on the row. At 900 Space on Baker's row reads `1 selected` and again clears it. Shift-click: native `click`
-    has no modifiers, so on `perfWide` with the `small` workload click `Select SPC Baker002, Blake` natively, then
-    dispatch a `click` with `shiftKey: true` on `Select SSG Foster006, Finley`: the five rows from Baker002 to Foster006
-    in shown order are selected.
-    - Placement: the bar is in the roster's flow and sticky 20px above the window's bottom. On the 20-person workload at
-      1440x900 the table scrolls in its own box and the bar (714 wide, top 828) sits under the `20 of 20 shown` footer,
+    has no modifiers, so after `$V seed bulk-501` click the first shown row's `Select <name>` natively, then
+    dispatch a `click` with `shiftKey: true` on the fifth shown row's `Select <name>`: the five rows from the first to
+    the fifth in shown order are selected. Run `clean-seeds` afterward.
+    - Placement: the bar is in the roster's flow and sticky 20px above the window's bottom. On a roster long enough to scroll (`$V seed bulk-501`) at
+      1440x900 the table scrolls in its own box and the bar (714 wide, top 828) sits under the `N of M shown` footer,
       covering no row. When the roster's own width is under 48rem (900 and 390) the actions show as 38-wide icons with
       no gap between them, their names kept for assistive technology. At 390 the bar is 366 wide (x 12 to 378),
       `Clear selection` ends at 370 inside it, also when the label wraps to `3 selected` over `2 hidden`. A longer
@@ -575,15 +602,14 @@ scoped actors retain their baseline grants.
   them from a screenshot or pick by typing then Enter.
 - `Import`, `Add Person`, and archive are separate mutation journeys; their presence in the toolbar does not prove them.
 - Native `click` sends no modifier keys, so a Shift range needs a dispatched `click` with `shiftKey: true` (step 19).
-- For roster load and search timing at 20/100/400 People, use the [performance recipe](performance.md).
   Both views show 100 rows a page, with `Page N of M`, a `Rows per page` choice (50, 75, 100, 200) and
   `Previous`/`Next` below the table inside its frame. The choice applies to both views and survives a reload in that
   browser; pick it with Enter, ArrowDown and Enter, because the snapshot omits its options. A new search or filter
   starts at page 1. By Group pages in Group order: a Group cut by a page break shows its header on both pages and still
   counts all its People, and a page that starts inside a sub-group repeats its parent Group headers first. A collapsed
   Group keeps its header on the page where its rows would start and uses none of the page, so collapsing one brings
-  rows from the Groups below it. On the `large` workload as `perfWide` the roster has 4 pages at 100; `s` matches 346
-  and `sp` 117, and the toolbar search keeps focus and its text as the count changes. With a preview open, `J` from a
+  rows from the Groups below it. After `$V seed bulk-501` the roster spans several pages at 100, and the toolbar search keeps focus and its text as the
+  count changes. With a preview open, `J` from a
   page's last row turns to the next page and previews its first row.
 - A group header's controls repeat per group; name them by their `aria-label` (`Pin Alpha`, `Collapse Alpha`,
   `Group actions for Alpha`) rather than by position. The pin is a `Toggle` and the collapse a `Button`; record their

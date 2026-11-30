@@ -1,3 +1,26 @@
+---
+area: personnel
+covers:
+  - src/routes/org/[orgId]/personnel/[personnelSlug]/readiness/**
+  - src/routes/org/[orgId]/personnel/[personnelSlug]/+layout*
+  - src/features/personnel/components/PersonnelRecordHeader.svelte
+  - src/features/personnel/components/PersonnelLossBlock.svelte
+  - src/features/personnel/readinessDrawerTarget*
+  - src/features/personnel/personnelLossReadiness*
+  - src/features/personnel/upcomingLoss.ts
+  - src/lib/components/patterns/readiness-items/**
+  - src/features/training/components/PersonnelTraining*
+  - src/features/training/personnelTrainingRequests.ts
+  - src/features/training/server/personnelTrainingItems.server.ts
+  - src/features/training/utils/personnelTrainingItems.ts
+  - src/features/critical-tasks/components/PersonnelCriticalTask*
+  - src/features/critical-tasks/personnelCriticalTaskRequests.ts
+  - src/features/critical-tasks/server/personnelCriticalTaskItems.server.ts
+  - src/features/critical-tasks/utils/personnelCriticalTaskItems.ts
+  - src/features/rating-scheme/components/PersonnelEvaluationCard.svelte
+  - src/features/rating-scheme/server/personnelActiveEvaluation.server.ts
+---
+
 # Personnel Readiness tab
 
 A leader opens one Soldier's Readiness tab to see every training requirement and critical task with its status, the

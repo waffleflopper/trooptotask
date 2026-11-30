@@ -1,3 +1,19 @@
+---
+area: calendar
+covers:
+  - src/routes/org/[orgId]/calendar/settings/**
+  - src/routes/org/[orgId]/api/special-days/**
+  - src/features/calendar/specialDay*
+  - src/features/calendar/stores/specialDays.svelte.ts
+  - src/features/calendar/stores/calendarSettingsSaving.ts
+  - src/features/calendar/components/CalendarSettingsPage.svelte
+  - src/features/calendar/components/CalendarClosureSettingsSection.svelte
+  - src/features/calendar/components/Closure*.svelte
+  - src/features/calendar/components/calendar-lanes/DaysLaneSegment.svelte
+  - src/features/calendar/utils/closureDays.ts
+  - src/features/calendar/utils/federalHolidays.ts
+---
+
 # Special days
 
 A Calendar configurator manages the Organization's federal holidays and closures in Settings → `Holidays & closures`.

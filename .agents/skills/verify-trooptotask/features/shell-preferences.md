@@ -1,3 +1,40 @@
+---
+area: shell
+covers:
+  - src/app.html
+  - package.json
+  - package-lock.json
+  - vite.config.ts
+  - src/routes/+layout.svelte
+  - src/routes/org/[orgId]/+layout.svelte
+  - src/routes/org/[orgId]/+layout.server.ts
+  - src/routes/org/[orgId]/+error.svelte
+  - src/routes/org/[orgId]/WorkspaceAccessRestricted.svelte
+  - src/routes/org/[orgId]/WorkspaceFeatureOff.svelte
+  - src/routes/org/[orgId]/WorkspaceLoadError.svelte
+  - src/routes/org/[orgId]/rootOrgLayoutLoad.server.ts
+  - src/routes/org/[orgId]/setupEntryLoad.server.ts
+  - src/routes/org/[orgId]/whats-new/**
+  - src/routes/org/[orgId]/api/app-shell-chrome/**
+  - src/routes/org/[orgId]/api/user-preferences/**
+  - src/features/app-shell/components/AppShell.svelte
+  - src/features/app-shell/components/AppShellHeader.svelte
+  - src/features/app-shell/appShellContext.ts
+  - src/features/app-shell/appShellProvider.server.ts
+  - src/features/app-shell/appShellRead.server.ts
+  - src/features/identity/accountPreferences*
+  - src/features/identity/AccountPreferencesProvider.svelte
+  - src/lib/components/ui/sidebar/**
+  - src/lib/components/ui/command/**
+  - src/lib/components/ui/sonner/UpdateAvailableNotice.svelte
+  - src/lib/stores/theme.svelte.ts
+  - src/lib/stores/core/lifetime.svelte.ts
+  - src/lib/utils/sameUrlLinkClick.ts
+  - src/env.ts
+fallback:
+  - src/features/app-shell/**
+---
+
 # App shell and saved preferences
 
 A member reaches authorized screens while optional header content loads separately, and their Calendar and Training

@@ -1,3 +1,32 @@
+---
+area: critical-tasks
+covers:
+  - src/routes/org/[orgId]/critical-tasks/(workspace)/+page.svelte
+  - src/routes/org/[orgId]/critical-tasks/(workspace)/[personnelId]/**
+  - src/routes/org/[orgId]/critical-tasks/(workspace)/import/**
+  - src/routes/org/[orgId]/critical-tasks/reports/**
+  - src/routes/org/[orgId]/api/personnel-ict-completions/**
+  - src/routes/org/[orgId]/api/critical-tasks/matrix/**
+  - src/routes/org/[orgId]/api/critical-tasks/reports/**
+  - src/routes/org/[orgId]/api/critical-tasks/reportInput.ts
+  - src/routes/org/[orgId]/critical-tasks/(workspace)/+layout.svelte
+  - src/routes/org/[orgId]/critical-tasks/(workspace)/+layout.server.ts
+  - src/routes/org/[orgId]/critical-tasks/(workspace)/+error.svelte
+  - src/routes/org/[orgId]/critical-tasks/(workspace)/criticalTasksWorkspace.server.ts
+  - src/routes/org/[orgId]/critical-tasks/+layout.server.ts
+  - src/routes/org/[orgId]/critical-tasks/+error.svelte
+  - src/features/critical-tasks/criticalTasksWorkspaceHydration.svelte.ts
+  - src/features/critical-tasks/criticalTasksWorkspaceStatus.svelte.ts
+  - src/features/critical-tasks/server/criticalTasksWorkspaceQuery.server.ts
+  - src/features/critical-tasks/utils/criticalTasksWorkspaceData.ts
+  - src/features/critical-tasks/utils/criticalTasksPolicy.ts
+  - src/features/critical-tasks/stores/importReplies.ts
+  - src/features/critical-tasks/components/CriticalTasksMatrixSkeleton.svelte
+fallback:
+  - src/features/critical-tasks/**
+  - src/routes/org/[orgId]/critical-tasks/**
+---
+
 # Record Critical Tasks and inspect readiness
 
 A member with Critical Tasks operate access records validation results and uses the matrix, individual record and

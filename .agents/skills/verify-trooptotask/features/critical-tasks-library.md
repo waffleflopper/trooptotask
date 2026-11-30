@@ -1,3 +1,33 @@
+---
+area: critical-tasks
+covers:
+  - src/routes/org/[orgId]/critical-tasks/(workspace)/library/**
+  - src/routes/org/[orgId]/api/ict-tasks/**
+  - src/routes/org/[orgId]/api/critical-tasks/settings/**
+  - src/routes/org/[orgId]/critical-tasks/(workspace)/+layout.svelte
+  - src/routes/org/[orgId]/critical-tasks/(workspace)/+layout.server.ts
+  - src/routes/org/[orgId]/critical-tasks/(workspace)/+error.svelte
+  - src/routes/org/[orgId]/critical-tasks/(workspace)/criticalTasksWorkspace.server.ts
+  - src/routes/org/[orgId]/critical-tasks/+layout.server.ts
+  - src/routes/org/[orgId]/critical-tasks/+error.svelte
+  - src/features/critical-tasks/criticalTasksWorkspaceHydration.svelte.ts
+  - src/features/critical-tasks/criticalTasksWorkspaceStatus.svelte.ts
+  - src/features/critical-tasks/server/criticalTasksWorkspaceQuery.server.ts
+  - src/features/critical-tasks/utils/criticalTasksWorkspaceData.ts
+  - src/features/critical-tasks/utils/criticalTasksPolicy.ts
+  - src/features/critical-tasks/stores/importReplies.ts
+  - src/features/critical-tasks/components/CriticalTasksMatrixSkeleton.svelte
+  - src/features/critical-tasks/components/IctTaskLibraryPage.svelte
+  - src/features/critical-tasks/components/CriticalTasksDefaults.svelte
+  - src/features/critical-tasks/stores/ictTasks.svelte.ts
+  - src/features/critical-tasks/import/ictTaskImportLane.ts
+  - src/features/critical-tasks/utils/ictTaskLibrary.ts
+  - src/features/critical-tasks/server/criticalTaskLibraryPersistence.server.ts
+  - src/features/critical-tasks/server/inMemoryCriticalTaskLibrary.server.ts
+  - src/features/critical-tasks/server/ictTask*.server.ts
+  - src/features/critical-tasks/server/criticalTasksSettings*.server.ts
+---
+
 # Manage the Critical Tasks library
 
 A member with Critical Tasks configuration access maintains the unit's task definitions. Other members may see readiness

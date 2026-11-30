@@ -1,3 +1,32 @@
+---
+area: personnel
+covers:
+  - src/features/personnel/components/PersonnelModal*.svelte
+  - src/features/personnel/components/PersonnelDataSheet*.svelte
+  - src/features/personnel/components/Group*.svelte
+  - src/features/personnel/components/roster/*Edit*
+  - src/features/personnel/components/roster/*Composer*
+  - src/features/personnel/components/roster/*Dialog*
+  - src/features/personnel/components/PersonnelFiles*
+  - src/features/personnel/components/PersonnelLog*
+  - src/features/personnel/components/PersonnelArchived*
+  - src/features/personnel/components/PersonnelCounselings*
+  - src/features/personnel/components/PersonnelDocuments*
+  - src/features/personnel/components/PersonnelFileUpload*
+  - src/features/personnel/components/PersonnelFollowUp*
+  - src/features/personnel/components/PersonnelNote*
+  - src/routes/org/[orgId]/personnel/[personnelSlug]/files/**
+  - src/routes/org/[orgId]/personnel/[personnelSlug]/log/**
+  - src/routes/org/[orgId]/personnel/[personnelSlug]/archived/**
+  - src/routes/org/[orgId]/personnel/[personnelSlug]/data-sheet/**
+  - src/routes/org/[orgId]/settings/ranks/**
+  - src/routes/org/[orgId]/settings/Rank*.svelte
+  - src/routes/org/[orgId]/settings/rankStateEdits.svelte.ts
+  - src/routes/org/[orgId]/settings/ranksCatalog.ts
+  - src/routes/org/[orgId]/settings/settingsRanks.server.ts
+  - src/routes/org/[orgId]/settings/archives/**
+---
+
 # Personnel, Groups and settings forms: failed saves, field errors and screen states
 
 A member whose save fails keeps every value they typed and sees an error tied to the field or form that failed, and

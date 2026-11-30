@@ -1,3 +1,15 @@
+---
+area: calendar
+covers:
+  - src/routes/org/[orgId]/calendar/reports/**
+  - src/routes/org/[orgId]/api/calendar-reports/**
+  - src/features/calendar/components/reports/**
+  - src/features/calendar/calendarReportQuery.server.ts
+  - src/features/calendar/utils/calendarReports.ts
+  - src/features/calendar/utils/timeAway.ts
+  - src/features/calendar/utils/assignmentLoad.ts
+---
+
 # Reports and history
 
 A Calendar reader sees saved availability across current and historical ranges, reads time away over the past 90 days
@@ -86,8 +98,9 @@ away` and `Assignment load`: the address gains `lens=`, Back returns to the prev
    the facts `N+ days away`, `Never away`, the largest status share and `Busiest group`. `Where the days went` shows
    the composition bar and, by Group, days away per person with the company average marked. `Who was away` ranks
    people with a stacked bar, a dashed flag line, days, share and Next out (`continues` when the person is away on the
-   span's last day and the next, even across back-to-back entries); `Show all N` lists everyone and `Show fewer` returns to the first 12. Seed `availability-volume` for enough
-   people to see more than 12 rows and non-zero flags (its entries start in October, so use `Flag at` of `15+ days`).
+   span's last day and the next, even across back-to-back entries); `Show all N` lists everyone and `Show fewer` returns to the first 12. Run `$V seed bulk-501` and add one status
+   across the shown roster through Bulk status Add (`Select available`) for enough people to see more than 12 rows and non-zero
+   flags (use a `Flag at` the added span reaches). Run `clean-seeds` afterward.
    **Assignment load** reads like Time away: it defaults to the 90 days up to yesterday and has the span switch,
    `Previous`/`Next`, `Group`, `Counts as away` and `MOS`, plus `Duty types` (every active person-assigned type,
    checked). A preset or `Previous` makes exactly one more status-days request (nothing is loaded past the span), and

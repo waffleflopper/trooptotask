@@ -1,3 +1,23 @@
+---
+area: calendar
+covers:
+  - src/features/calendar/availability*
+  - src/features/calendar/calendarAvailabilityPersistence.server.ts
+  - src/features/calendar/stores/availability.svelte.ts
+  - src/features/calendar/utils/availability*.ts
+  - src/features/calendar/utils/calendarBars.ts
+  - src/features/calendar/utils/calendarGesture.ts
+  - src/features/calendar/components/AvailabilityModal.svelte
+  - src/features/calendar/components/Calendar.svelte
+  - src/features/calendar/components/CalendarRow.svelte
+  - src/features/calendar/components/CalendarPopover.svelte
+  - src/features/calendar/components/calendar-agenda/**
+  - src/features/calendar/components/calendar-bars/**
+  - src/lib/components/patterns/calendar-bars/**
+  - src/routes/org/[orgId]/api/availability/+server.ts
+  - src/routes/org/[orgId]/api/availability/undo/**
+---
+
 # Availability status
 
 A Calendar operator inspects a Soldier's status, changes its note or date range, adds another status, or removes one,
@@ -128,11 +148,12 @@ restore any temporarily narrowed grant.
     `Saved status could not be confirmed. Reload the calendar before making another change.`, disabled `Add Status`
     and a `Close` button. Capture `network state` and `server-source state`; restore both controls before `rows`
     confirms exactly one saved row. Close, reload, inspect the saved bar and remove only that unique entry.
-11. **Overlaps and the `+N` list.** After `$V seed availability-volume`, search for `Volume040`. Two overlapping entries
+11. **Overlaps and the `+N` list.** As `calendarOperate`, add three overlapping entries for one Person through
+    `Add Status` (for example Able, so the Person is `<rank> Able`). Two overlapping entries
     stack in two lanes; a third overlapping day shows a `+2` button, and clicking it opens a dialog named
-    `2 more entries, <rank> Volume040` listing each entry. Choosing one opens that entry's popover with `Edit details`
+    `2 more entries, <rank> Able` listing each entry. Choosing one opens that entry's popover with `Edit details`
     and `Remove`; Escape returns focus to the `+2` button. Only the run of lower-lane entries that needs a third lane
-    folds into `+N`; other bottom-lane entries in the same row stay bars. Run `clean-seeds` afterward.
+    folds into `+N`; other bottom-lane entries in the same row stay bars. Remove the entries afterward.
 12. **Busy, scope and focus.** Arm `$V network arm-hold $PAGE availability` and quick-add one status. While it is held,
     a drag on an empty day starts nothing and sends no request. The open bar's grips and its `Drag ends to resize` hint
     disappear until the save settles, and the editor's `Add Status` is disabled. Release and restore. Every entry point
@@ -159,12 +180,10 @@ restore any temporarily narrowed grant.
     the Calendar last showed December, and rewrites the anchor cookie to it. As `personnelScoped` (Alpha configure, no
     Calendar access) the section is absent, not failed. `$V server-source arm availability_entries hold` holds the
     section on its skeleton while `Needs attention` and the right rail render; `fail` shows
-    `Couldn't load the Calendar.` in that section only. Run `$V seed workload small`, then
-    `$V actor perfScopedLeader personnel small` (Group-scoped configure). A Person with an entry covering today, such as
-    Baker002, shows that status (`Appointment through Oct 19, 2026` on
-    2026-10-18) from the single-Person read; scan the roster slugs with
+    `Couldn't load the Calendar.` in that section only. As `personnelScoped` (Group-scoped configure), a Person with
+    an entry covering today shows that status from the single-Person read; scan the roster slugs with
     `<slug>/__data.json?x-sveltekit-invalidated=00011` to find one. A status saved through the Calendar UI appearing
-    here is not covered. Run `clean-seeds` after the workload check.
+    here is not covered.
 
 15. **Remembered status and Save and close.** As `calendarConfigureSwitch`, create a uniquely named status type under
     `Settings` → `Status Types` (it sorts last). Open an empty day's `Set Personnel Status`: it starts on the first type.

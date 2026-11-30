@@ -48,12 +48,12 @@ test('actor uses a provider session unless --form asks for the visible sign-in f
 		staleMfa: false,
 		args: ['identityMfa', 'dashboard']
 	});
-	assert.deepEqual(actorArguments(['perfWide', 'personnel', 'large']), {
+	assert.deepEqual(actorArguments(['orgOwner', 'personnel']), {
 		form: false,
 		showWhatsNew: false,
 		aal1: false,
 		staleMfa: false,
-		args: ['perfWide', 'personnel', 'large']
+		args: ['orgOwner', 'personnel']
 	});
 });
 

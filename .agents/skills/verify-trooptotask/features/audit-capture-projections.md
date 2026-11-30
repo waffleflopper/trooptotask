@@ -1,3 +1,20 @@
+---
+area: organization
+covers:
+  - src/lib/audit/**
+  - src/routes/org/[orgId]/audit/**
+  - src/routes/org/[orgId]/settings/logs/**
+  - src/routes/org/[orgId]/settings/settingsLogs*
+  - src/routes/org/[orgId]/api/audit-log/**
+  - src/routes/admin/activity/**
+  - src/routes/admin/audit/**
+  - src/routes/admin/api/activity/**
+  - src/features/scheduled-maintenance/**
+  - src/routes/api/cleanup-old-data/**
+  - src/routes/api/cleanup-account-setup-links/**
+  - supabase/migrations/*audit*
+---
+
 # Audit capture and safe projections
 
 Organization owners and administrators inspect their own activity summaries; the platform operator investigates saved events across

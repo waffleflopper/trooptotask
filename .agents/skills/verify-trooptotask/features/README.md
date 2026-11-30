@@ -1,8 +1,8 @@
 # TroopToTask feature map
 
-This is the user-facing map for the owned synthetic web app. Start with the relevant feature file; for a maintenance
-pass, exercise every file. The [verification skill](../SKILL.md) owns launch, doctor, native DevTools commands, generic
-synthetic controls, evidence and cleanup.
+This is the user-facing map for the owned synthetic web app. `npm run --silent verify:app -- plan` chooses the files a
+change needs; a maintenance pass exercises every file. The [verification skill](../SKILL.md) owns planning, launch,
+doctor, native DevTools commands, generic synthetic controls, evidence and cleanup.
 
 Expected results come from the selected issue's acceptance and the
 [Organization/Group authorization rules](../../../../docs/architecture/AUTHORIZATION_AND_PROVIDER_BOUNDARIES.md).
@@ -28,8 +28,9 @@ Fixture identities make those rules observable; application output does not defi
 
 ## Driving conventions
 
-Use `PAGE` for the returned page ID. Take a fresh `take_snapshot` before every native `click` or `fill`, select the UID
-beside the named control, and repeat after a dialog or navigation. The literal command shape is:
+Use `PAGE` for the returned page ID. For a control with a unique accessible name, `$V click PAGE ROLE NAME` and
+`$V fill PAGE ROLE NAME VALUE` snapshot and act in one call. Otherwise take a fresh `take_snapshot`, select the UID
+beside the named control, and repeat after a dialog or navigation:
 
 ```bash
 npm run --silent verify:app -- tool take_snapshot "{\"pageId\":$PAGE}" --worker "$WORKER"
@@ -87,91 +88,115 @@ before the focus records nothing. Repeat with `fail-hard 1` in place of the hold
 
 ## Features
 
-- [Dashboard composition and freshness](dashboard.md): source counts, packet progress, losses and delayed navigation.
-- [Performance measurement on seeded workloads](performance.md): timing, traces and query statistics on synthetic
-  workloads.
+Each heading names the area that `plan AREA` selects. A recipe's frontmatter declares its area and the files it
+exercises.
 
-### Access and people
+### App shell (`shell`)
 
-- [Trusted access and request isolation](access-context.md): admission, scope and denied writes.
-- [Platform access, accounts and Organizations](platform-administration.md): platform admission, directories and
-  suspension.
-- [Platform announcements, Feedback and Audit support](platform-support-content.md): admin content lifecycle and
-  recovery.
-- [Platform Inbox](platform-inbox.md): approve or reject an access request and close Feedback from `/admin`.
-- [Platform Feedback](platform-feedback.md): reply to Feedback, keep a staff note, make a GitHub issue, and the person's
-  thread and reply under Account.
-- [Platform Errors](platform-errors.md): capture, the toast's Report error, error groups, Resolve and recurrence.
-- [Platform admin states](platform-admin-states.md): admin screens in every state.
-- [Sign in and sign out](sign-in.md): public gate, session and sign-out.
-- [Public and marketing pages](public-pages.md): public pages and their navigation.
-- [Identity recovery, MFA and account security](identity-recovery-security.md): MFA, recovery, invites, setup and
-  security settings.
-- [App shell and saved preferences](shell-preferences.md): shell chrome, person search (Cmd/Ctrl+K), preference persistence and the update-available notice.
 - [Help guides](help-guides.md): the Help drawer, its `?help` history, search, step links, access notes and layout.
-- [Shared dialogs, date selection and tooltips](shared-ui.md): accessibility, focus and form consumers.
+- [Organization switching](organization-switching.md): A/B isolation and delayed responses.
+- [App shell and saved preferences](shell-preferences.md): shell chrome, person search (Cmd/Ctrl+K), preference persistence and the update-available notice.
+
+### Shared UI (`shared-ui`)
+
 - [Component family interaction contracts](component-foundation.md): field, menu, overlay and toast behavior.
 - [Shared composition equivalence](shared-compositions.md): computed-style comparison of shared compositions.
-- [Create an Organization](organization-creation.md): owner creation and retry.
-- [Invite and accept Organization members](organization-invitations.md): invitation, setup and acceptance.
-- [Manage Organization member access and ownership](organization-member-access.md): role, Group, name and ownership edits.
+- [Shared dialogs, date selection and tooltips](shared-ui.md): accessibility, focus and form consumers.
+
+### Public pages (`public`)
+
+- [Public and marketing pages](public-pages.md): public pages and their navigation.
+
+### Identity and access (`identity`)
+
+- [Trusted access and request isolation](access-context.md): admission, scope and denied writes.
+- [Identity recovery, MFA and account security](identity-recovery-security.md): MFA, recovery, invites, setup and
+  security settings.
+- [Sign in and sign out](sign-in.md): public gate, session and sign-out.
+
+### Dashboard (`dashboard`)
+
+- [Dashboard composition and freshness](dashboard.md): source counts, packet progress, losses and delayed navigation.
+
+### Personnel (`personnel`)
+
 - [Archival and deletion requests](deletion-requests.md): submission, review and source effects.
-- [Organization settings and destruction](organization-settings-destruction.md): name, URL, settings and deletion.
-- [Organization settings, creation and communications states](organization-settings-states.md): settings screens in
-  every state.
-- [Organization data exports](organization-exports.md): export contents, lifecycle and recovery.
-- [Organization setup](organization-setup.md): guided steps, rail, Done summary and failures.
 - [Find personnel](find-personnel.md): search, roster views, scope, and the roster's status and Needs attention signals.
-- [Personnel record lifecycle](personnel-records-lifecycle.md): create, import, archive and restore.
-- [Personnel artifacts](personnel-artifacts.md): counseling, documents, follow-ups and notes.
-- [Personnel Overview](personnel-overview.md): the Overview tab's streamed sections.
-- [Personnel Readiness tab](personnel-readiness.md): training and critical-task tables and the drawer.
+- [Invalid, stale and conflicting input](invalid-input.md): malformed, missing and conflicting input.
 - [Manage groups](manage-groups.md): Group editor, order, batch membership, delete with reassignment, pins, denial and
   the nested Group tree seed.
-- [Rank catalog](rank-settings.md): rank packs, custom ranks and retirement.
-- [Invalid, stale and conflicting input](invalid-input.md): malformed, missing and conflicting input.
+- [Personnel artifacts](personnel-artifacts.md): counseling, documents, follow-ups and notes.
 - [Personnel, Groups and settings forms](personnel-form-states.md): form failure and screen states.
-- [Dashboard and Training states](training-form-states.md): Dashboard and Training screens in every state.
-- [Sign-in rosters](sign-in-rosters.md): roster snapshots, signed scans and scope.
-- [Training catalog and views](training-catalog-views.md): requirement types and saved views.
-- [Training completions, matrix and reports](training-completions-reports.md): records, imports, matrix and reports.
+- [Personnel Overview](personnel-overview.md): the Overview tab's streamed sections.
+- [Personnel Readiness tab](personnel-readiness.md): training and critical-task tables and the drawer.
+- [Personnel record lifecycle](personnel-records-lifecycle.md): create, import, archive and restore.
+- [Rank catalog](rank-settings.md): rank packs, custom ranks and retirement.
 
-### Communications
+### Calendar (`calendar`)
 
-- [Audit capture and safe projections](audit-capture-projections.md): audit summaries, details and masking.
-- [Notifications, feedback and announcements](notifications-feedback.md): inbox, bell unread badge, feedback and announcements.
-
-### Onboarding
-
-- [Onboarding templates and configuration](onboarding-templates.md): template and step lifecycle.
-- [Onboarding packets, progress and history](onboarding-packets.md): packet progress, lifecycle and views.
-- [Onboarding History](onboarding-history.md): finished packets and filters.
-- [Onboarding and Sign-in Roster states](onboarding-roster-states.md): Onboarding and roster screens in every state.
-
-### Evals
-
-- [Rating Scheme and Evals](evals-rating-scheme.md): rating chain, due dates and workbooks.
-
-### Critical Tasks
-
-- [Manage the Critical Tasks library](critical-tasks-library.md): task definitions, import and archive.
-- [Record Critical Tasks and inspect readiness](critical-tasks-completions-readiness.md): completions, status and
-  reports.
-
-### Calendar
-
-- [Calendar navigation](calendar-navigation.md): date range, filters and picker.
 - [Availability status](availability-status.md): status entry lifecycle and recovery.
-- [Calendar access](calendar-access.md): read scope and denied writes.
 - [Bulk status changes](bulk-status.md): bulk selection and import.
-- [Calendar catalogs](calendar-catalogs.md): status and assignment type settings, including duty roster rules.
+- [Calendar access](calendar-access.md): read scope and denied writes.
 - [Manual assignments](calendar-assignments.md): assignment planner and quick fill.
+- [Calendar catalogs](calendar-catalogs.md): status and assignment type settings, including duty roster rules.
 - [DA 6](calendar-da6.md): one duty roster's read-only DA 6 for a month, Show the work and print.
-- [Special days](special-days.md): holidays, closures and federal reset.
+- [Calendar navigation](calendar-navigation.md): date range, filters and picker.
 - [Events & Taskings](events-taskings.md): Events list and detail, create, edit and cancel, denied roles and the feature
   switch.
 - [Reports and history](reports-history.md): Calendar reports and workbooks.
-- [Organization switching](organization-switching.md): A/B isolation and delayed responses.
+- [Special days](special-days.md): holidays, closures and federal reset.
+
+### Training (`training`)
+
+- [Sign-in rosters](sign-in-rosters.md): roster snapshots, signed scans and scope.
+- [Training catalog and views](training-catalog-views.md): requirement types and saved views.
+- [Training completions, matrix and reports](training-completions-reports.md): records, imports, matrix and reports.
+- [Dashboard and Training states](training-form-states.md): Dashboard and Training screens in every state.
+
+### Critical Tasks (`critical-tasks`)
+
+- [Record Critical Tasks and inspect readiness](critical-tasks-completions-readiness.md): completions, status and
+  reports.
+- [Manage the Critical Tasks library](critical-tasks-library.md): task definitions, import and archive.
+
+### Onboarding (`onboarding`)
+
+- [Onboarding History](onboarding-history.md): finished packets and filters.
+- [Onboarding packets, progress and history](onboarding-packets.md): packet progress, lifecycle and views.
+- [Onboarding and Sign-in Roster states](onboarding-roster-states.md): Onboarding and roster screens in every state.
+- [Onboarding templates and configuration](onboarding-templates.md): template and step lifecycle.
+
+### Evals (`evals`)
+
+- [Rating Scheme and Evals](evals-rating-scheme.md): rating chain, due dates and workbooks.
+
+### Organization (`organization`)
+
+- [Audit capture and safe projections](audit-capture-projections.md): audit summaries, details and masking.
+- [Create an Organization](organization-creation.md): owner creation and retry.
+- [Organization data exports](organization-exports.md): export contents, lifecycle and recovery.
+- [Invite and accept Organization members](organization-invitations.md): invitation, setup and acceptance.
+- [Manage Organization member access and ownership](organization-member-access.md): role, Group, name and ownership edits.
+- [Organization settings and destruction](organization-settings-destruction.md): name, URL, settings and deletion.
+- [Organization settings, creation and communications states](organization-settings-states.md): settings screens in
+  every state.
+- [Organization setup](organization-setup.md): guided steps, rail, Done summary and failures.
+
+### Communications (`communications`)
+
+- [Notifications, feedback and announcements](notifications-feedback.md): inbox, bell unread badge, feedback and announcements.
+
+### Platform admin (`platform`)
+
+- [Platform admin states](platform-admin-states.md): admin screens in every state.
+- [Platform access, accounts and Organizations](platform-administration.md): platform admission, directories and
+  suspension.
+- [Platform Errors](platform-errors.md): capture, the toast's Report error, error groups, Resolve and recurrence.
+- [Platform Feedback](platform-feedback.md): reply to Feedback, keep a staff note, make a GitHub issue, and the person's
+  thread and reply under Account.
+- [Platform Inbox](platform-inbox.md): approve or reject an access request and close Feedback from `/admin`.
+- [Platform announcements, Feedback and Audit support](platform-support-content.md): admin content lifecycle and
+  recovery.
 
 ## Lower-level checks
 
@@ -198,7 +223,29 @@ Run `node --test scripts/verification/outbound-controls.test.mjs` for the sink a
 
 ## Feature entry contract
 
-Every feature file starts with one user-facing summary and four H2 sections in order: `Sub-features`,
+Every feature file opens with frontmatter that `plan` reads:
+
+```yaml
+---
+area: calendar
+covers:
+  - src/routes/org/[orgId]/calendar/bulk/**
+  - src/features/calendar/components/Bulk*.svelte
+fallback:
+  - src/features/calendar/**
+---
+```
+
+- `area` is one of the headings above.
+- `covers` lists the repository files the recipe exercises. A change to any matching file selects the recipe, whatever
+  other recipes cover it too. `*` matches within one path segment, `**` across segments, and `[orgId]` is literal.
+- `fallback` is optional. It selects the recipe for a matching file only when no recipe covers that file. Use it for a
+  feature directory whose files the area's other recipes mostly claim.
+
+When a recipe starts or stops exercising a file, change `covers` in the same edit. `scripts/verification/plan.test.ts`
+fails when a glob matches nothing or a route entry file has no recipe.
+
+After the frontmatter come one user-facing summary and four H2 sections in order: `Sub-features`,
 `How to get to it (user POV)`, `Driving it with verify:app`, and `Gotchas`. Keep preconditions, concrete actions,
 expected observations, and evidence capture together. Group a journey by what a member is doing, not by a script or one
 assertion.

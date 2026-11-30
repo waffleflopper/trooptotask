@@ -1,3 +1,24 @@
+---
+area: calendar
+covers:
+  - src/routes/org/[orgId]/calendar/+layout.server.ts
+  - src/routes/org/[orgId]/calendar/+layout.svelte
+  - src/routes/org/[orgId]/calendar/+page.svelte
+  - src/routes/org/[orgId]/calendar/calendarWorkspaceDelivery.server.ts
+  - src/routes/org/[orgId]/api/calendar-range/**
+  - src/routes/org/[orgId]/api/export-excel/**
+  - src/features/calendar/components/Calendar.svelte
+  - src/features/calendar/components/CalendarRow.svelte
+  - src/features/calendar/components/CalendarPopover.svelte
+  - src/features/calendar/components/calendar-agenda/**
+  - src/features/calendar/components/calendar-bars/**
+  - src/features/calendar/components/calendar-lanes/**
+  - src/features/calendar/utils/calendarLanes.ts
+  - src/lib/components/patterns/calendar-bars/**
+fallback:
+  - src/features/calendar/**
+---
+
 # Calendar navigation
 
 A member moves through the availability calendar, narrows the people shown, and switches between the agenda, week,
@@ -56,8 +77,7 @@ month and long-range views.
 - `calendar-grid-states`: the empty roster, the no-matches state and the in-page Access Restricted state fit both
   widths.
 - `calendar-grid-volume`: a large roster keeps virtualized rendering and its request count on load, month navigation and
-  long range. When Robert asks for a measurement, step 15's latency harness compares interaction latency between
-  revisions.
+  long range.
 - `calendar-read-window`: a month's assignment and closure read covers only the shown days. Its availability read covers
   the shown days, and also today when today falls in the 90 days before them, for the title row's count. The server
   bootstrap reaches back to the day before its UTC day. A move requests only the part of each not yet loaded. `Week`
@@ -235,38 +255,7 @@ filters and request controls between cases.
     reload `/calendar`. Read the rendered `[data-slot="date-cell"]` and `.virtual-row` counts, the total Person count,
     and `performance.getEntriesByType('resource')` grouped by `__data.json`, `calendar-range` and other. Then clear
     resource timings and, three times each, click `Next month`, then `Previous month`, and switch to `3-Month` and back.
-    After each settles, read the same counts. Run `clean-seeds` afterward. Only when Robert asks for a measurement
-    ([Definition of Done](../../../../docs/architecture/DEFINITION_OF_DONE.md#reproducible-performance-evidence)), also
-    time each step from click to the settled month label, with a `performance.mark` set just before the native click and
-    a `requestAnimationFrame` after the label changes, record a `performance_start_trace` with reload for the month
-    load, and use the latency harness below.
-    - **Latency harness (with availability, on request only).** `bulk-501` has no availability, so it measures roster
-      and row cost only. `$V seed availability-volume` creates 501 People (201 Alpha, 200 Bravo, 100 Unassigned, named
-      `Volume000`–`Volume500`) and about 616 entries across the previous, current and next month: 150 People with none,
-      165 with one, 107 with two, 79 with three; about 140 one-day and 220 multi-week entries; 20 People with an
-      overlapping pair; 10 whose entry crosses a month edge. The mix is fixed by seed `1684` and the local date, so each
-      revision sees the same shape. After `launch`, `doctor` and the seed, run
-      `node .agents/skills/verify-trooptotask/helpers/calendar-interaction-bench.mjs run --worker N --label A --out DIR`.
-      It signs in as `calendarOperate`, sets 1440x900 light, reloads, refuses a dev server or a roster under 500, and
-      then runs 2 warm-ups plus 9 measured repetitions of each interaction: search keystroke and clear, group filter
-      (Bravo, then All), Next and Prev inside the loaded range, Next and Prev past it (each repetition one month
-      further, so each makes a `calendar-range` request), Month to 3-Month and back, the availability modal opened from
-      a day cell, and the first status bar's popover (`popover`, which fails with `no availability bar on this revision`
-      before bars; a repetition counts only when that bar reports `aria-expanded="true"` and a popover it newly opened
-      is visible, so a stale dialog cannot satisfy it). Every repetition marks `performance.now()` before the DOM event
-      and again at the second `requestAnimationFrame` after the expected change is on screen, and records `JS+DOM` time
-      to the end of the microtask flush, long tasks, requests by kind and the node counts. A repetition whose change
-      never renders is an error and leaves the sample. The frame time is quantized to the display's 16.7 ms, so compare
-      medians and ranges, and read the `JS+DOM` column for differences below one frame. `--cpu-throttle 4` slows the
-      page's CPU by that factor so a sub-frame difference shows as several frames; label those runs separately. The run
-      closes its page unless `--keep-page true` or `--page ID`; a page it leaves open gets its CPU throttle reset. Both
-      happen even when the run fails. The harness drives DOM events from the page (the search value, a click, and the
-      Select's pointer events) rather than CDP input.
-    - **Compare revisions.** `summarize A=a1.json B=b1.json A=a2.json B=b2.json` pools repetitions per label. For a fair
-      A/B, launch and seed each revision on its own worker (or `restart` one worker), run them alternately (A, B, A, B)
-      with `--label` set, and note `uptime` before each run, since a busy machine moves every row. Run `clean-seeds` and
-      `cleanup` afterward. For the limiter, start `performance_start_trace` on the page, repeat the slowest interaction
-      by hand once, stop it with `filePath`, and keep that run out of the table.
+    After each settles, read the same counts. Run `clean-seeds` afterward.
 16. **Two-member re-entry.** A is `calendarConfigure` and B is `calendarConfigureSwitch`, each signed in with
     `actor ... calendar`. Re-entry means leaving Calendar for Personnel and choosing the sidebar `Calendar` link; the
     page-data probe shows the Calendar layout digit `1`. Read status bar names in snapshots, after re-entry and again
@@ -424,5 +413,4 @@ calendar-range` and step again: the body is replaced by `Additional calendar dat
   including a return from another Calendar page.
 - `calendarOperate` is a synthetic fixture role accepted by `login`; it has Calendar access that the ordinary `manager`
   fixture does not.
-- For load, range change, 3-Month search and assignment save timing at 20/100/400 People, use the
-  [performance recipe](performance.md). The large-grid steps above stay the `bulk-501` volume check.
+- The large-grid steps above are the `bulk-501` volume check.

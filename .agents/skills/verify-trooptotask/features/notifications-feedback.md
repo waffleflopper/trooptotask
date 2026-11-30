@@ -1,3 +1,26 @@
+---
+area: communications
+covers:
+  - src/features/notifications/components/**
+  - src/features/feedback/components/**
+  - src/routes/org/[orgId]/api/notifications/**
+  - src/routes/org/[orgId]/api/errors/**
+  - src/routes/api/feedback/**
+  - src/routes/api/announcements/**
+  - src/routes/org/[orgId]/account/+*
+  - src/routes/org/[orgId]/account/notifications/**
+  - src/routes/org/[orgId]/account/feedback/**
+  - src/routes/org/[orgId]/whats-new/**
+  - src/features/organization/administratorRecipients.server.ts
+  - src/features/organization/feedbackOrganizationContext.server.ts
+  - src/features/data-export/organizationExport*
+  - src/features/data-export/organizationDataExportManifest*
+  - src/routes/api/cleanup-old-data/**
+fallback:
+  - src/features/notifications/**
+  - src/features/feedback/**
+---
+
 # Notifications, feedback and announcements
 
 Members read their own notifications for the current Organization and their account-wide notifications, send feedback

@@ -1,3 +1,20 @@
+---
+area: personnel
+covers:
+  - src/routes/org/[orgId]/personnel/[personnelSlug]/+page*
+  - src/routes/org/[orgId]/personnel/[personnelSlug]/OverviewTabView.svelte
+  - src/features/personnel/components/PersonnelOpenFollowUps.svelte
+  - src/features/personnel/personnelAttention*
+  - src/features/personnel/readinessDrawerTarget*
+  - src/features/personnel/personnelLossReadiness*
+  - src/features/personnel/upcomingLoss.ts
+  - src/routes/org/[orgId]/api/personnel/[id]/peek/**
+  - src/features/calendar/components/PersonnelNextDays*
+  - src/features/calendar/utils/personnelNextDays.ts
+  - src/features/calendar/personnelCalendarWindow.server.ts
+  - src/lib/components/patterns/readiness-items/**
+---
+
 # Personnel Overview
 
 A leader opens one Soldier's record and sees, without leaving the first tab, where the Soldier will be for the next two

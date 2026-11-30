@@ -1,3 +1,11 @@
+---
+area: training
+covers:
+  - src/features/sign-in-rosters/**
+  - src/routes/org/[orgId]/api/sign-in-rosters/**
+  - src/features/personnel/signInRosterPersonnelLookup.server.ts
+---
+
 # Sign-in rosters
 
 A Training member creates a printable attendance roster from the current Personnel candidates, keeps its saved snapshot,

@@ -1,3 +1,33 @@
+---
+area: shared-ui
+covers:
+  - src/lib/components/ui/dialog/**
+  - src/lib/components/ui/app-dialog/**
+  - src/lib/components/ui/confirm-dialog/**
+  - src/lib/components/ui/alert-dialog/**
+  - src/lib/components/ui/tooltip/**
+  - src/lib/components/ui/date-picker/**
+  - src/lib/components/ui/calendar/**
+  - src/lib/components/ui/range-calendar/**
+  - src/lib/components/ui/sonner/**
+  - src/lib/components/ui/select/**
+  - src/lib/components/ui/combobox/**
+  - src/lib/components/ui/field/**
+  - src/lib/components/ui/sheet/**
+  - src/lib/components/ui/popover/**
+  - src/lib/components/ui/dropdown-menu/**
+  - src/lib/components/ui/tabs/**
+  - src/lib/components/ui/table/**
+  - src/lib/components/ui/data-table/**
+  - src/lib/components/ui/spinner/**
+  - src/lib/components/ui/skeleton/**
+  - src/lib/components/patterns/report-workspace/**
+  - src/lib/components/patterns/page-shell/route-tabs.svelte
+  - src/lib/stores/toast.svelte.ts
+fallback:
+  - src/lib/components/ui/**
+---
+
 # Component family interaction contracts
 
 Members reach the shared form, selection, overlay, menu, tab, toast and loading families through ordinary Personnel,

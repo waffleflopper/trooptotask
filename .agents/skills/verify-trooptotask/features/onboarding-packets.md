@@ -1,3 +1,39 @@
+---
+area: onboarding
+covers:
+  - src/routes/org/[orgId]/onboarding/+page.svelte
+  - src/routes/org/[orgId]/api/onboarding/**
+  - src/routes/org/[orgId]/api/onboarding-steps/**
+  - src/routes/org/[orgId]/api/onboarding-resync/**
+  - src/routes/org/[orgId]/onboarding/+layout.svelte
+  - src/routes/org/[orgId]/onboarding/+layout.server.ts
+  - src/features/onboarding/onboardingWorkspaceHydration.svelte.ts
+  - src/features/onboarding/contexts/OnboardingPageContext.svelte.ts
+  - src/features/onboarding/server/onboardingWorkspaceBootstrap.server.ts
+  - src/features/onboarding/components/OnboardingActiveView.svelte
+  - src/features/onboarding/components/OnboardingPacketPanel.svelte
+  - src/features/onboarding/components/OnboardingPacketRow.svelte
+  - src/features/onboarding/components/OnboardingStageControls.svelte
+  - src/features/onboarding/components/OnboardingModals.svelte
+  - src/features/onboarding/components/StartOnboardingModal.svelte
+  - src/features/onboarding/components/packet-list/**
+  - src/features/onboarding/components/OnboardingMatrixGrid.svelte
+  - src/features/onboarding/components/OnboardingMatrixPopover.svelte
+  - src/features/onboarding/components/OnboardingMatrixView.svelte
+  - src/features/onboarding/components/OnboardingStepNotes.svelte
+  - src/features/onboarding/components/PersonnelOnboardingLine.svelte
+  - src/features/onboarding/server/onboardingResync.server.ts
+  - src/features/onboarding/server/onboardingReconciliationProvider.server.ts
+  - src/features/onboarding/stores/onboardingTrainingTypes.svelte.ts
+  - src/features/onboarding/onboardingHistory.ts
+  - src/features/onboarding/onboardingNoteAuthors.ts
+  - src/features/onboarding/server/onboardingRetention*.server.ts
+  - src/routes/api/cleanup-expired-onboardings/**
+fallback:
+  - src/features/onboarding/**
+  - src/routes/org/[orgId]/onboarding/**
+---
+
 # Onboarding packets, progress and history
 
 An Organization member starts a Person's Onboarding checklist, records progress and notes, and retains completed or

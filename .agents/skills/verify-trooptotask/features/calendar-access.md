@@ -1,3 +1,16 @@
+---
+area: calendar
+covers:
+  - src/routes/org/[orgId]/api/calendar-range/**
+  - src/routes/org/[orgId]/api/availability/+server.ts
+  - src/routes/org/[orgId]/api/availability/batch/**
+  - src/features/calendar/availabilityOperations.server.ts
+  - src/features/calendar/availabilityBatch.server.ts
+  - src/features/calendar/calendarPolicy.server.ts
+  - src/features/calendar/calendarScope.server.ts
+  - src/features/calendar/calendarQuery.server.ts
+---
+
 # Calendar access
 
 A member reads only the Calendar people and statuses allowed by their Organization and Group scope, and the server

@@ -1,3 +1,32 @@
+---
+area: personnel
+covers:
+  - src/features/personnel/contracts.ts
+  - src/lib/utils/inputSchemas.ts
+  - src/routes/org/[orgId]/api/personnel/+server.ts
+  - src/routes/org/[orgId]/api/personnel/permanent/**
+  - src/routes/org/[orgId]/api/personnel/[id]/leader-notes/**
+  - src/routes/org/[orgId]/api/personnel/[id]/data-sheet/**
+  - src/routes/org/[orgId]/api/groups/**
+  - src/routes/org/[orgId]/api/sign-in-rosters/**
+  - src/routes/org/[orgId]/api/status-types/+server.ts
+  - src/routes/org/[orgId]/api/assignment-types/+server.ts
+  - src/routes/org/[orgId]/api/special-days/+server.ts
+  - src/routes/org/[orgId]/api/daily-assignments/+server.ts
+  - src/routes/org/[orgId]/api/daily-assignments/batch/+server.ts
+  - src/routes/org/[orgId]/api/availability/+server.ts
+  - src/routes/org/[orgId]/api/training-types/+server.ts
+  - src/routes/org/[orgId]/api/training-views/+server.ts
+  - src/routes/org/[orgId]/api/personnel-trainings/+server.ts
+  - src/routes/org/[orgId]/api/personnel-trainings/batch/+server.ts
+  - src/routes/org/[orgId]/api/onboarding-templates/+server.ts
+  - src/routes/org/[orgId]/api/onboarding/+server.ts
+  - src/routes/org/[orgId]/api/rating-scheme/+server.ts
+  - src/routes/org/[orgId]/api/ict-tasks/+server.ts
+  - src/routes/org/[orgId]/api/calendar-reports/status-days/+server.ts
+  - src/routes/org/[orgId]/api/personnel-ict-completions/batch/+server.ts
+---
+
 # Invalid, stale and conflicting input
 
 A malformed, missing, foreign or conflicting write gets a controlled 4xx with a readable message and changes nothing. A

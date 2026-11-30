@@ -1,3 +1,11 @@
+---
+area: evals
+covers:
+  - src/routes/org/[orgId]/evals/**
+  - src/routes/org/[orgId]/api/rating-scheme/**
+  - src/features/rating-scheme/**
+---
+
 # Track evaluations and evaluator relationships
 
 Members use Evals to track rated individuals, evaluators, rating periods, report types and workflow progress. Rating

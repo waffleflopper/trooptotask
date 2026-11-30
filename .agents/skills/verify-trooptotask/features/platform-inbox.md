@@ -1,3 +1,29 @@
+---
+area: platform
+covers:
+  - src/routes/admin/+page.svelte
+  - src/routes/admin/+page.server.ts
+  - src/routes/admin/access-requests/**
+  - src/routes/admin/feedback/**
+  - src/routes/admin/api/inbox/**
+  - src/routes/api/access-requests/**
+  - src/routes/api/webhooks/resend/**
+  - src/features/platform-admin/components/inbox/**
+  - src/features/platform-admin/components/people/SetupEmailCommands.svelte
+  - src/features/platform-admin/inboxTypes.ts
+  - src/features/platform-admin/accessRequestTypes.ts
+  - src/features/platform-admin/server/inbox*.server.ts
+  - src/features/platform-admin/server/accessRequest*.server.ts
+  - src/features/platform-admin/server/setupEmail*.server.ts
+  - src/features/platform-admin/setupTimeline.ts
+  - src/features/identity/platformAccess*.server.ts
+  - src/features/identity/accessRequest*.server.ts
+  - src/features/identity/setupEmail*.ts
+  - src/features/identity/resendWebhook.server.ts
+  - src/features/identity/authEmailDelivery.server.ts
+  - src/features/identity/authEmailOutbox.server.ts
+---
+
 # Platform Inbox: approve an access request
 
 The platform operator opens `/admin` and finds one Inbox of things that wait for a decision: access requests from the
@@ -48,7 +74,7 @@ reason) and `network arm-fail|arm-hold|arm-observe PAGE admin-inbox/resendSetup|
 ## Driving it with verify:app
 
 1. **Queue.** As `platformReviewer`, open `$V actor platformReviewer admin` at 1440, 900 and 390. Expected: the sidebar
-   lists Inbox, Organizations, People, Activity and Announcements with Inbox current and a badge equal to the open
+   lists Inbox, Organizations, People, Activity, Errors and Announcements with Inbox current and a badge equal to the open
    items; the top bar reads `Platform › Inbox`. The header shows the eyebrow `Platform · <today>`, `Inbox`, a sentence
    that names the open count in words up to ten
    (`Two things are waiting on you. Everything else is running on its own.`, or

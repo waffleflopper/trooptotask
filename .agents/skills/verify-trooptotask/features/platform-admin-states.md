@@ -1,3 +1,34 @@
+---
+area: platform
+covers:
+  - src/routes/admin/+layout.svelte
+  - src/routes/admin/+layout.server.ts
+  - src/routes/admin/+error.svelte
+  - src/routes/admin/activity/**
+  - src/routes/admin/audit/**
+  - src/routes/admin/announcements/**
+  - src/routes/admin/api/search/**
+  - src/routes/admin/api/activity/**
+  - src/routes/admin/people/**
+  - src/routes/admin/organizations/**
+  - src/routes/admin/errors/**
+  - src/features/platform-admin/components/Admin*.svelte
+  - src/features/platform-admin/components/Activity*.svelte
+  - src/features/platform-admin/components/OrganizationActivitySkeleton.svelte
+  - src/features/platform-admin/components/SuspendModal.svelte
+  - src/features/platform-admin/components/TransferOwnershipModal.svelte
+  - src/features/platform-admin/components/adminTheme.ts
+  - src/features/platform-admin/components/adminUrlSearch.svelte.ts
+  - src/features/platform-admin/components/fetchActivity.ts
+  - src/features/platform-admin/server/navigation.server.ts
+  - src/features/platform-admin/server/activity*.server.ts
+  - src/features/platform-admin/server/admission.server.ts
+  - src/features/platform-admin/sections.ts
+  - src/features/platform-admin/activityQuery.ts
+  - src/features/platform-admin/auditSentences.ts
+  - src/features/platform-admin/adminSort.ts
+---
+
 # Platform admin: raw controls and screen states
 
 The platform operator can reach every admin control by keyboard, sees which page, row or panel is current or expanded,
@@ -28,7 +59,7 @@ and modal at desktop and phone widths, in light and dark.
 ## How to get to it (user POV)
 
 Sign in as the platform operator, enter the authenticator code and open `/admin`. The sidebar lists Inbox,
-Organizations, People, Activity and Announcements (`/admin/users` redirects to People and `/admin/audit` to Activity).
+Organizations, People, Activity, Errors and Announcements (`/admin/users` redirects to People and `/admin/audit` to Activity).
 From 1024 px a dark sidebar holds the sections, the operator's email with `Operator · MFA on` and `← Back to the app`;
 the content sits in a light panel whose top bar holds the breadcrumb (`Platform › Inbox`) and the global search
 (`Find a person or organization`, `⌘K`, or `Ctrl K` off a Mac). Below 1024 px a dark top bar holds the wordmark and
@@ -109,7 +140,7 @@ loads its events with a client fetch, so `$V network arm-fail|arm-hold PAGE admi
 
    | Actor and session                                        | Expected                                                                                                                                                                                                       |
    | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | `platformReviewer` at aal2 (default `actor`)             | Every page below opens: the sidebar holds all five links, global search is present, the Inbox, People, Organizations, Activity and Announcements render                                                        |
+   | `platformReviewer` at aal2 (default `actor`)             | Every page below opens: the sidebar holds all six links, global search is present, the Inbox, People, Organizations, Activity, Errors and Announcements render                                                 |
    | `platformReviewer` at aal1 (`actor --aal1`)              | Every admin URL redirects to `Enter your code` (`/auth/mfa-verify?next=…`) with the requested admin path in `next`; nothing from the page loads. Entering the code with `mfa-code` lands on the requested page |
    | `platformSupport`, `platformBilling`, `platformInactive` | The site-wide 403 with no admin navigation on `admin` and on every page below; no directory or request records in the page or its `__data.json`                                                                |
    | `orgMember`                                              | Same as above; Organization authority never opens platform pages                                                                                                                                               |

@@ -1,3 +1,29 @@
+---
+area: identity
+covers:
+  - src/routes/auth/login/**
+  - src/routes/auth/logout/**
+  - src/routes/+layout.server.ts
+  - src/routes/org/[orgId]/account/profile/**
+  - src/hooks.server.ts
+  - src/features/identity/login.server.ts
+  - src/features/identity/signOut.server.ts
+  - src/features/identity/signInRateLimit.server.ts
+  - src/features/identity/redirects.ts
+  - src/features/identity/publicRoutes.server.ts
+  - src/features/identity/viewer.server.ts
+  - src/features/identity/requestSession.server.ts
+  - src/features/identity/supabaseSession.server.ts
+  - src/features/identity/authCookies.server.ts
+  - src/features/identity/ProfilePage.svelte
+  - src/features/identity/AccountShell.svelte
+  - src/features/identity/account*Profile*.ts
+  - src/features/identity/accountFields.ts
+  - src/features/identity/accountLabel.ts
+  - src/features/identity/userProfile.server.ts
+  - src/routes/org/[orgId]/account/+layout.svelte
+---
+
 # Sign in and sign out
 
 An existing member signs in to the organization and signs out from their account pages. A visitor can reach the sign-in

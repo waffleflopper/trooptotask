@@ -1,3 +1,42 @@
+---
+area: training
+covers:
+  - src/routes/org/[orgId]/training/(workspace)/+page.svelte
+  - src/routes/org/[orgId]/training/(workspace)/import/**
+  - src/routes/org/[orgId]/training/reports/**
+  - src/routes/org/[orgId]/api/personnel-trainings/**
+  - src/routes/org/[orgId]/api/training-reports/**
+  - src/routes/org/[orgId]/training/(workspace)/+layout.svelte
+  - src/routes/org/[orgId]/training/(workspace)/+layout.server.ts
+  - src/routes/org/[orgId]/training/(workspace)/trainingWorkspace.server.ts
+  - src/routes/org/[orgId]/training/+layout.server.ts
+  - src/features/training/components/TrainingModals.svelte
+  - src/features/training/components/TrainingPageView.svelte
+  - src/features/training/components/TrainingMatrix.svelte
+  - src/features/training/components/TrainingMatrixCell.svelte
+  - src/features/training/components/LazySheet.svelte
+  - src/features/training/components/TrainingPageHeader.svelte
+  - src/features/training/contexts/TrainingPageContext.svelte.ts
+  - src/features/training/trainingWorkspaceHydration.svelte.ts
+  - src/features/training/webSources.svelte.ts
+  - src/features/training/server/trainingWorkspaceQuery.server.ts
+  - src/features/training/components/TrainingCellPopover.svelte
+  - src/features/training/components/TrainingRecordSheet.svelte
+  - src/features/training/components/TrainingRecordForm.svelte
+  - src/features/training/components/TrainingRecordItem.svelte
+  - src/features/training/components/TrainingReportsPage.svelte
+  - src/features/training/components/TrainingTypeRiskSection.svelte
+  - src/features/training/components/TrainingPrintBrief.svelte
+  - src/features/training/components/TrainingPrintDetail.svelte
+  - src/features/training/components/TrainingPrintForecast.svelte
+  - src/features/training/components/TrainingPrintMatrix.svelte
+  - src/features/training/components/TrainingPrintRunningHeader.svelte
+  - src/features/training/utils/applicability.ts
+fallback:
+  - src/features/training/**
+  - src/routes/org/[orgId]/training/**
+---
+
 # Record Training and check readiness reports
 
 A member records a Soldier's Training, checks the saved completion after reload, and uses the matrix, the Training

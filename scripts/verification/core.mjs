@@ -119,45 +119,58 @@ export async function files() {
 	// .claude/skills aliases the hashed .agents/skills tree for agent tooling; every other link stays rejected.
 	return [...new Set(stdout.split('\0').filter((file) => file && file !== '.claude/skills'))].sort();
 }
+export const changesServedApp = (file) =>
+	!file.endsWith('.md') && !file.startsWith('.agents/') && !path.basename(file).startsWith('.env');
+async function contentDigest(file) {
+	try {
+		const stat = await fs.lstat(file);
+		if (!stat.isFile()) throw new Blocked('SOURCE_TYPE', `Unsupported source entry ${file}; use regular files.`);
+		return createHash('sha256')
+			.update(await fs.readFile(file))
+			.digest('hex');
+	} catch (error) {
+		if (error.code !== 'ENOENT') throw error;
+		return 'DELETED';
+	}
+}
 export async function candidateSnapshot(base = repository, sourceFiles) {
 	const entries = {};
 	const hash = createHash('sha256');
-	for (const file of sourceFiles ?? (await files())) {
-		// Bind authoritative driving instructions to the same freshness check as the app.
-		const verificationMap =
-			file === '.agents/skills/verify-trooptotask/SKILL.md' ||
-			(file.startsWith('.agents/skills/verify-trooptotask/features/') && file.endsWith('.md'));
-		if ((file.endsWith('.md') && !verificationMap) || path.basename(file).startsWith('.env')) continue;
-		try {
-			const stat = await fs.lstat(path.join(base, file));
-			if (!stat.isFile()) throw new Blocked('SOURCE_TYPE', `Unsupported source entry ${file}; use regular files.`);
-			const content = await fs.readFile(path.join(base, file));
-			entries[file] = createHash('sha256').update(content).digest('hex');
-			hash
-				.update(file + '\0')
-				.update(content)
-				.update('\0');
-		} catch (error) {
-			if (error.code !== 'ENOENT') throw error;
-			entries[file] = 'DELETED';
-			hash.update(file + '\0DELETED\0');
-		}
+	for (const file of (sourceFiles ?? (await files())).filter(changesServedApp)) {
+		entries[file] = await contentDigest(path.join(base, file));
+		hash.update(`${file}\0${entries[file]}\0`);
 	}
 	return { digest: hash.digest('hex'), files: entries };
 }
 export async function candidate(base = repository) {
 	return (await candidateSnapshot(base)).digest;
 }
-export function changedCandidatePaths(before = {}, after = {}) {
-	return [...new Set([...Object.keys(before), ...Object.keys(after)])]
-		.filter((file) => before[file] !== after[file])
-		.sort();
+/**
+ * Paths whose content differs from the launched snapshot. `verified` caches a stat key per file proven
+ * unchanged, so a repeat check rehashes only files touched since the last one.
+ */
+export async function candidateChanges(recorded, verified = new Map(), base = repository, listed) {
+	const current = new Set((listed ?? (await files())).filter(changesServedApp));
+	const changed = Object.keys(recorded).filter((file) => !current.has(file) && recorded[file] !== 'DELETED');
+	await Promise.all(
+		[...current].map(async (file) => {
+			const stat = await fs.lstat(path.join(base, file)).catch((error) => {
+				if (error.code === 'ENOENT') return null;
+				throw error;
+			});
+			const key = stat ? `${stat.ino}:${stat.size}:${stat.mtimeMs}` : 'DELETED';
+			if (verified.get(file) === key) return;
+			if ((await contentDigest(path.join(base, file))) === (recorded[file] ?? 'NEW')) verified.set(file, key);
+			else changed.push(file);
+		})
+	);
+	return changed.sort();
 }
-export function assertCurrentCandidate(state, currentCandidate, artifactCandidate, paths = []) {
-	if (currentCandidate !== state.candidate || artifactCandidate !== state.artifact)
+export function assertCurrentCandidate(changed) {
+	if (changed.length)
 		throw new Blocked(
 			'STALE_CANDIDATE',
-			`Source or owned artifact changed${paths.length ? `: ${paths.slice(0, 5).join(', ')}${paths.length > 5 ? ` (+${paths.length - 5} more)` : ''}` : ''}. Restart before driving this candidate.`
+			`Source changed since this worker last built: ${changed.slice(0, 5).join(', ')}${changed.length > 5 ? ` (+${changed.length - 5} more)` : ''}. Run rebuild (keeps data) or restart (fresh data) before driving.`
 		);
 }
 export async function assertWorkerSession(state, worker, session = sessionPath(worker)) {
@@ -199,26 +212,6 @@ export async function snapshot(destination) {
 		}
 	}
 	await fs.symlink(path.join(repository, 'node_modules'), path.join(destination, 'node_modules'), 'dir');
-}
-export async function directoryDigest(directory, ignored = []) {
-	const hash = createHash('sha256');
-	async function walk(relative = '') {
-		for (const entry of (await fs.readdir(path.join(directory, relative), { withFileTypes: true })).sort((a, b) =>
-			a.name.localeCompare(b.name)
-		)) {
-			if (!relative && ignored.includes(entry.name)) continue;
-			const name = path.join(relative, entry.name);
-			if (entry.isDirectory()) await walk(name);
-			else if (entry.isFile())
-				hash
-					.update(name + '\0')
-					.update(await fs.readFile(path.join(directory, name)))
-					.update('\0');
-			else throw new Blocked('ARTIFACT_TYPE', `Unexpected non-file in owned artifact: ${name}`);
-		}
-	}
-	await walk();
-	return hash.digest('hex');
 }
 export function cleanEnvironment() {
 	// Allowlist: never inherit provider, deployment, proxy, or app secrets.

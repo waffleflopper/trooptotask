@@ -1,3 +1,19 @@
+---
+area: calendar
+covers:
+  - src/routes/org/[orgId]/calendar/rosters/**
+  - src/routes/org/[orgId]/api/duty-rosters/starting-numbers/**
+  - src/features/calendar/components/da6/**
+  - src/features/calendar/da6Operations.server.ts
+  - src/features/calendar/rosterStartingNumbersOperations.server.ts
+  - src/features/calendar/rosterFacts.server.ts
+  - src/features/calendar/rosterSwapOperations.server.ts
+  - src/features/calendar/rosterSwapPersistence.server.ts
+  - src/features/calendar/stores/dailyAssignments.svelte.ts
+  - src/features/calendar/utils/da6View.ts
+  - src/features/calendar/roster/**
+---
+
 # DA 6
 
 An Organization-wide Calendar viewer reads one person-assigned duty roster as a DA Form 6 for one month. Closed forms

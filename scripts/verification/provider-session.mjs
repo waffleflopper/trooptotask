@@ -122,7 +122,7 @@ export function whatsNewPreferenceScript(userId, newestEntryId, showWhatsNew = f
 /**
  * Opens a page in a new isolated context, signs the actor in at the disposable provider and stores
  * that genuine session as the app's auth cookie, without spending the app's `/auth/` request budget.
- * The page starts on the static image the cold perf samples need; the caller navigates it.
+ * The page starts on a static image; the caller navigates it.
  */
 export async function sessionPage(
 	{ state, session, input, call, provider },

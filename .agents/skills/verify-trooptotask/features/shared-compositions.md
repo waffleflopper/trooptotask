@@ -1,3 +1,17 @@
+---
+area: shared-ui
+covers:
+  - src/lib/components/patterns/page-shell/**
+  - src/lib/components/patterns/type-management-workspace/**
+  - src/lib/components/patterns/import-flow/**
+  - src/lib/components/patterns/readiness-band/**
+  - src/lib/components/patterns/report-chart/**
+  - src/lib/components/patterns/requirement-status-badge/**
+  - src/lib/components/patterns/workspace-toolbar/**
+fallback:
+  - src/lib/components/patterns/**
+---
+
 # Shared composition equivalence
 
 Members meet the shared type-management workspace, import flow, readiness band, report chart, requirement status badge,

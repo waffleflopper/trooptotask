@@ -56,7 +56,8 @@ launch [--browser-timezone IANA]
                       (default: host zone), so the viewer's day can differ from the server's
 doctor                Prove app/provider ownership and current candidate; reports appTimeZone and browserTimeZone
 rebuild               Rebuild and serve the current checkout on the same origin, keeping provider data,
-                      browser pages and sign-ins (~20s). A supabase/ or seed change needs restart
+                      browser pages and sign-ins, and reload open app pages (~20s). A supabase/ or
+                      scripts/verification change needs restart
 restart [--browser-timezone IANA]
                       Cleanup this worker, then launch the current candidate with fresh data. The browser
                       keeps the previous session's zone unless the flag names another

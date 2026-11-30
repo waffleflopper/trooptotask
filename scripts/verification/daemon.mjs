@@ -223,6 +223,18 @@ async function buildAndServe() {
 		throw new Blocked('SOURCE_CONTROL', 'Server source control does not belong to this verification session.');
 	await serverSource('state');
 }
+async function reloadAppPages() {
+	const origin = new URL(state.origin).origin;
+	const pages = textContent(await call('list_pages', {}, 5000))
+		.split('\n')
+		.flatMap((line) => {
+			const pageId = Number(line.match(/^(\d+):/)?.[1]);
+			const address = line.match(/https?:\/\/\S+/)?.[0];
+			return Number.isInteger(pageId) && address && new URL(address).origin === origin ? [pageId] : [];
+		});
+	for (const pageId of pages) await call('navigate_page', { pageId, type: 'reload' });
+	return pages;
+}
 const loadedPerCall =
 	/^scripts\/verification\/(cli|cli-output|plan|server-source-control|preview-streaming)\.mjs$|\.test\.|\/test_[^/]*\.py$/;
 const needsRestart = (file) =>
@@ -251,7 +263,8 @@ async function rebuild() {
 		app = undefined;
 		throw error;
 	}
-	return { status: 'PASS', rebuilt: true, candidate: state.candidate, changed: changed.slice(0, 20) };
+	const reloaded = await reloadAppPages();
+	return { status: 'PASS', rebuilt: true, candidate: state.candidate, changed: changed.slice(0, 20), reloaded };
 }
 
 try {

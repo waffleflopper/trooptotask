@@ -181,7 +181,8 @@ export async function plan(args) {
 	const base = baseIndex < 0 ? 'main' : options.splice(baseIndex, 2)[1];
 	if (!base) return { status: 'BLOCKED', code: 'COMMAND', message: '--base needs a git ref.' };
 	const features = await readFeatures();
-	const { chosen, unknown } = selectAreas(features, options);
+	const terms = options.map((term) => (/[/.]/.test(term) ? path.posix.normalize(term) : term));
+	const { chosen, unknown } = selectAreas(features, terms);
 	const misspelledRecipe = (term) => /^[^/]+\.md$/.test(term) && !existsSync(path.join(repository, term));
 	const paths = unknown.filter((term) => /[/.]/.test(term) && !misspelledRecipe(term));
 	const unnamed = unknown.filter((term) => !paths.includes(term));

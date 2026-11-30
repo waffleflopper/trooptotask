@@ -6,6 +6,7 @@ import {
 	globPattern,
 	importers,
 	parseFeature,
+	plan,
 	planChanges,
 	readFeatures,
 	selectAreas
@@ -120,6 +121,14 @@ describe('the maintained feature map', async () => {
 				.map(({ glob }) => `${recipe.name}: ${glob} matches no file`)
 		]);
 		expect(problems).toEqual([]);
+	});
+
+	it('plans a path written with a leading ./ the same as its repository path', async () => {
+		const file = 'src/routes/org/[orgId]/calendar/+page.svelte';
+		const recipes = (result: Awaited<ReturnType<typeof plan>>) => ('recipes' in result ? result.recipes : []);
+		const canonical = recipes(await plan([file]));
+		expect(canonical.length).toBeGreaterThan(0);
+		expect(recipes(await plan([`./${file}`]))).toEqual(canonical);
 	});
 
 	it('claims every route a user can reach', () => {

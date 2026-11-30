@@ -148,12 +148,13 @@ restore any temporarily narrowed grant.
     `Saved status could not be confirmed. Reload the calendar before making another change.`, disabled `Add Status`
     and a `Close` button. Capture `network state` and `server-source state`; restore both controls before `rows`
     confirms exactly one saved row. Close, reload, inspect the saved bar and remove only that unique entry.
-11. **Overlaps and the `+N` list.** As `calendarOperate`, add three overlapping entries for one Person through
-    `Add Status` (for example Able, so the Person is `<rank> Able`). Two overlapping entries
-    stack in two lanes; a third overlapping day shows a `+2` button, and clicking it opens a dialog named
-    `2 more entries, <rank> Able` listing each entry. Choosing one opens that entry's popover with `Edit details`
-    and `Remove`; Escape returns focus to the `+2` button. Only the run of lower-lane entries that needs a third lane
-    folds into `+N`; other bottom-lane entries in the same row stay bars. Remove the entries afterward.
+11. **Overlaps and the `+N` list.** As `calendarOperate`, use `Add Status` to give one Person four entries in an
+    empty week (for example Able, so the Person is `<rank> Able`). Entry A covers days 1 to 7, entries B and C cover
+    days 1 and 2, and entry D covers days 5 and 6. A is a top-lane bar. B and C need a third lane, so days 1 and 2
+    show a `+2` button instead of bars. D shares only A's days, so it stays a bottom-lane bar on days 5 and 6. Clicking
+    `+2` opens a dialog named `2 more entries, <rank> Able` that lists B and C. Choosing one opens that entry's popover
+    with `Edit details` and `Remove`; Escape returns focus to the `+2` button. Remove all four entries and read back 0
+    rows with `$V rows`.
 12. **Busy, scope and focus.** Arm `$V network arm-hold $PAGE availability` and quick-add one status. While it is held,
     a drag on an empty day starts nothing and sends no request. The open bar's grips and its `Drag ends to resize` hint
     disappear until the save settles, and the editor's `Add Status` is disabled. Release and restore. Every entry point

@@ -152,18 +152,16 @@ export async function candidate(base = repository) {
 export async function candidateChanges(recorded, verified = new Map(), base = repository, listed) {
 	const current = new Set((listed ?? (await files())).filter(changesServedApp));
 	const changed = Object.keys(recorded).filter((file) => !current.has(file) && recorded[file] !== 'DELETED');
-	await Promise.all(
-		[...current].map(async (file) => {
-			const stat = await fs.lstat(path.join(base, file)).catch((error) => {
-				if (error.code === 'ENOENT') return null;
-				throw error;
-			});
-			const key = stat ? `${stat.ino}:${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}` : 'DELETED';
-			if (verified.get(file) === key) return;
-			if ((await contentDigest(path.join(base, file))) === (recorded[file] ?? 'NEW')) verified.set(file, key);
-			else changed.push(file);
-		})
-	);
+	for (const file of current) {
+		const stat = await fs.lstat(path.join(base, file)).catch((error) => {
+			if (error.code === 'ENOENT') return null;
+			throw error;
+		});
+		const key = stat ? `${stat.ino}:${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}` : 'DELETED';
+		if (verified.get(file) === key) continue;
+		if ((await contentDigest(path.join(base, file))) === (recorded[file] ?? 'NEW')) verified.set(file, key);
+		else changed.push(file);
+	}
 	return changed.sort();
 }
 export function assertCurrentCandidate(changed) {

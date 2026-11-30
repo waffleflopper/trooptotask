@@ -252,14 +252,19 @@ async function rebuild() {
 	if (sourceControl)
 		await Promise.allSettled(['restore', 'mail-restore', 'fault-restore'].map((action) => serverSource(action)));
 	sourceControl = undefined;
-	await stopOwnedProcess(state.appProcess);
+	const forgetApp = async () => {
+		await stopOwnedProcess(state.appProcess);
+		state.appProcess = undefined;
+		await writeJSON(path.join(session, 'session.json'), state);
+	};
+	await forgetApp();
 	app = undefined;
 	try {
 		await copyCandidate();
 		await buildAndServe();
 	} catch (error) {
 		sourceControl = undefined;
-		if (app) await stopOwnedProcess(state.appProcess);
+		if (app) await forgetApp().catch(() => {});
 		app = undefined;
 		throw error;
 	}

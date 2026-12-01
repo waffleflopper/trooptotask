@@ -81,7 +81,7 @@ After you edit app source, every command answers `STALE_CANDIDATE` with the chan
   keeps provider data, open pages and sign-ins, reloads every open app page onto the new build, and restores any armed `server-source`, `mail` or `fault` control. It
   refuses a change to `supabase/` or to the running harness under `scripts/verification/` with `RESTART_REQUIRED`. A
   failed rebuild leaves nothing served; fix the cause and run `rebuild` again. A page that does not reload answers
-  `PAGE_RELOAD`, and the next `rebuild` retries the reloads.
+  `PAGE_RELOAD`; every drive command answers it too until `rebuild` retries the reloads and they succeed.
 - `npm run --silent verify:app -- restart` stops the worker and launches it again with fresh data.
 
 Recipe and skill Markdown, `.agents/` helpers and `.env` files are not part of the candidate. Editing them never makes

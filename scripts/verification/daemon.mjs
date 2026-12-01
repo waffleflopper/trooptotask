@@ -131,9 +131,11 @@ async function cleanup() {
 	}
 }
 let providerCheckedAt = 0;
+let reloadPending = false;
 async function fresh() {
 	if (state.phase !== 'running' || !app || app.exitCode !== null || app.signalCode)
 		throw new Blocked('APP_UNAVAILABLE', 'Owned production app is unavailable. Run rebuild or restart.');
+	if (reloadPending) throw new Blocked('PAGE_RELOAD', 'Open pages still run the previous build; run rebuild again.');
 	assertCurrentCandidate(await candidateChanges(state.candidateFiles, verified));
 	if (Date.now() - providerCheckedAt > 30000) {
 		await environment('status', session);
@@ -223,7 +225,6 @@ async function buildAndServe() {
 		throw new Blocked('SOURCE_CONTROL', 'Server source control does not belong to this verification session.');
 	await serverSource('state');
 }
-let reloadPending = false;
 async function reloadAppPages() {
 	const origin = new URL(state.origin).origin;
 	const pages = textContent(await call('list_pages', {}, 5000))

@@ -1,3 +1,15 @@
+---
+area: personnel
+covers:
+  - src/routes/org/[orgId]/settings/ranks/**
+  - src/routes/org/[orgId]/settings/Rank*.svelte
+  - src/routes/org/[orgId]/settings/rankStateEdits.svelte.ts
+  - src/routes/org/[orgId]/settings/ranksCatalog.ts
+  - src/routes/org/[orgId]/settings/settingsRanks.server.ts
+  - src/features/personnel/rank*
+  - src/features/personnel/supabaseRankCatalogPersistence.server.ts
+---
+
 # Manage the rank catalog
 
 An Organization owner or admin turns ranks on and off, adds branch packs and custom ranks, renames custom ranks and

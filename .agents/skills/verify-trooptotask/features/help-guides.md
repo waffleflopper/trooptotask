@@ -1,3 +1,13 @@
+---
+area: shell
+covers:
+  - src/features/help/**
+  - src/features/app-shell/components/HelpDrawer*.svelte
+  - src/features/app-shell/helpNavigation.ts
+  - src/features/app-shell/components/AppShell.svelte
+  - src/features/app-shell/components/AppShellHeader.svelte
+---
+
 # Help guides
 
 A signed-in member presses Help in the header, finds a short guide for the page they are on or by search, follows its

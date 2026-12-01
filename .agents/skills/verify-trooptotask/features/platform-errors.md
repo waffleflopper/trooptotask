@@ -1,3 +1,23 @@
+---
+area: platform
+covers:
+  - src/features/error-reporting/**
+  - src/routes/admin/errors/**
+  - src/routes/api/errors/**
+  - src/routes/org/[orgId]/api/errors/**
+  - src/routes/api/cleanup-old-data/**
+  - src/routes/+error.svelte
+  - src/hooks.server.ts
+  - src/hooks.client.ts
+  - src/features/platform-admin/errorTypes.ts
+  - src/features/platform-admin/server/error*.server.ts
+  - src/lib/errors.ts
+  - src/lib/stores/errorReportLedger.ts
+  - src/lib/stores/toast.svelte.ts
+  - src/lib/server/adapters/clientErrorReports.server.ts
+  - src/lib/server/adapters/errorCapture.server.ts
+---
+
 # Platform Errors: capture, report and resolve
 
 TroopToTask records its own failures. A server failure, a render error, a transport failure or a write the browser could

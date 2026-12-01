@@ -1,3 +1,32 @@
+---
+area: calendar
+covers:
+  - src/routes/org/[orgId]/calendar/assignments/**
+  - src/routes/org/[orgId]/api/daily-assignments/**
+  - src/routes/org/[orgId]/api/duty-rosters/**
+  - src/routes/org/[orgId]/api/assignment-types/**
+  - src/features/calendar/dailyAssignment*
+  - src/features/calendar/calendarAssignmentReader.server.ts
+  - src/features/calendar/rosterPlannerOperations.server.ts
+  - src/features/calendar/rosterSwap*
+  - src/features/calendar/rosterFacts.server.ts
+  - src/features/calendar/rosterPresenceSignals.server.ts
+  - src/features/calendar/stores/dailyAssignments.svelte.ts
+  - src/features/calendar/contexts/PlannerRosterRead.svelte.ts
+  - src/features/calendar/components/Assignment*.svelte
+  - src/features/calendar/components/MonthlyAssignmentPlanner.svelte
+  - src/features/calendar/components/DailyAssignmentModal.svelte
+  - src/features/calendar/components/DutyPicker.svelte
+  - src/features/calendar/components/Roster*.svelte
+  - src/features/calendar/components/calendar-lanes/**
+  - src/features/calendar/utils/assignmentPlanner.ts
+  - src/features/calendar/utils/duty*.ts
+  - src/features/calendar/utils/plannerRosters.ts
+  - src/features/calendar/utils/calendarLanes.ts
+  - src/features/calendar/utils/rosterEffects.ts
+  - src/features/calendar/roster/**
+---
+
 # Manual assignments
 
 A Calendar operator plans Person and Group coverage for a day or month. Saved assignments keep their Organization, date,
@@ -355,8 +384,7 @@ Verification Leave 14–16 Sept.` with `Back` focused and `Assign anyway`, and `
 
 13. **Find replacement.** The dates below are a weekday template, not fixed fixture dates. Before starting, choose a
     future month and a Friday F with all nine days F through F+8 in that month. Substitute F for 23 Oct, F+1 for 24 Oct,
-    through F+8 for 31 Oct in every control name, request and readback in the ordinary-fixture portion below. The later
-    `workload large` portion keeps its own fixture dates. Preflight an empty Staff/Retiring range and record existing
+    through F+8 for 31 Oct in every control name, request and readback below. Preflight an empty Staff/Retiring range and record existing
     availability before adding any; clear only the temporary assignments and availability created by this step.
     Roster fill cannot start before the browser's today. As `calendarOperate` at 1440x900 light, fill Verification Staff
     Duty from F through F+8 with `Fill 9 days` (Able first, then Unassigned, alternating), hand-assign Able on Fri 30 Oct
@@ -396,12 +424,7 @@ Verification Leave 14–16 Sept.` with `Back` focused and `Assign anyway`, and `
     `Assign Able`: the server answers `409`, the dialog stays open with
     `The roster changed since this preview. Review the new picks and try again.` and `Also re-picks 1 planned day`.
     Assign again: 27 Able `roster`, 28 Unassigned `roster`, 29 and 30 Able `manual`. As `calendarScoped`, an
-    authenticated `POST /duty-rosters/replacement/preview` or `/replacement` returns `403` with nothing written. For
-    candidates and widths, `$V seed workload large` and `actor perfWide calendar large`: clear November Staff Duty,
-    `Fill 30 days`, return to October and open `Find replacement for Staff Duty, Thu 22 Oct`. The list holds every
-    available pool member by count with `CPT Baker184` next up; ArrowDown to `CPT Carter185` shows `Loading re-picks`,
-    then `Also re-picks 22 planned days` starting `1 SUN CPT Carter185 → CPT Irwin191`, and `Assign Carter185` writes
-    them: November then reads Irwin191, Reyes356, Smith123, Vance282, Zimmer078 and Carter003 on 1 to 6 Nov. Open
+    authenticated `POST /duty-rosters/replacement/preview` or `/replacement` returns `403` with nothing written. Open
     `Find replacement for Staff Duty, Sat 31 Oct` at 900x800 (the dialog flips left of the cell) and 390x844 (below the
     cell, at least 8 px inside each viewport edge); neither covers the cell.
 

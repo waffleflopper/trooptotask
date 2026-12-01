@@ -1,3 +1,19 @@
+---
+area: personnel
+covers:
+  - src/features/deletion-requests/**
+  - src/routes/org/[orgId]/api/deletion-requests/**
+  - src/routes/org/[orgId]/settings/approvals/**
+  - src/routes/org/[orgId]/settings/PendingApprovals.svelte
+  - src/routes/org/[orgId]/settings/approvalRequests.ts
+  - src/routes/org/[orgId]/settings/settingsApprovals.server.ts
+  - src/features/personnel/governanceDeletion.server.ts
+  - src/features/personnel/utils/archivePersonnel.ts
+  - src/features/personnel/utils/bulkArchivePersonnel.ts
+  - src/features/training/server/approvedTrainingDeletion.server.ts
+  - src/features/rating-scheme/server/approvedRatingSchemeDeletion.server.ts
+---
+
 # Request and review archival or deletion
 
 Ordinary members request approval when their source permission permits an operation but lacks direct archival/deletion

@@ -1,3 +1,20 @@
+---
+area: onboarding
+covers:
+  - src/routes/org/[orgId]/onboarding/templates/**
+  - src/routes/org/[orgId]/api/onboarding-templates/**
+  - src/routes/org/[orgId]/api/onboarding-template-steps/**
+  - src/routes/org/[orgId]/api/onboarding-resync/**
+  - src/features/onboarding/components/templates/**
+  - src/features/onboarding/stores/onboardingTemplate.svelte.ts
+  - src/features/onboarding/stores/onboardingTrainingTypes.svelte.ts
+  - src/features/onboarding/templateSync.ts
+  - src/features/onboarding/server/onboardingTemplate*.server.ts
+  - src/features/onboarding/server/onboardingCatalogPersistence.server.ts
+  - src/features/onboarding/server/onboardingResync.server.ts
+  - src/features/onboarding/server/onboardingReconciliationProvider.server.ts
+---
+
 # Onboarding templates and configuration
 
 An Organization Onboarding configurator defines reusable checklists with checkbox, paperwork and Training steps.

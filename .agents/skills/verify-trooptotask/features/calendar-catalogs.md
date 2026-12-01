@@ -1,3 +1,36 @@
+---
+area: calendar
+covers:
+  - src/routes/org/[orgId]/calendar/settings/**
+  - src/routes/org/[orgId]/api/assignment-types/**
+  - src/routes/org/[orgId]/api/status-types/**
+  - src/routes/org/[orgId]/api/calendar-suggestions/**
+  - src/routes/org/[orgId]/api/duty-rosters/starting-numbers/**
+  - src/features/calendar/assignmentType*
+  - src/features/calendar/statusType*
+  - src/features/calendar/statusEffectPreview.server.ts
+  - src/features/calendar/calendarCatalogPersistence.server.ts
+  - src/features/calendar/calendarSuggestions*
+  - src/features/calendar/rosterSettingsOperations.server.ts
+  - src/features/calendar/rosterStartingNumbersOperations.server.ts
+  - src/features/calendar/stores/statusTypes.svelte.ts
+  - src/features/calendar/stores/calendarSettingsSaving.ts
+  - src/features/calendar/components/CalendarSettingsPage.svelte
+  - src/features/calendar/components/CalendarStatusSettingsSection.svelte
+  - src/features/calendar/components/CalendarAssignmentSettingsSection.svelte
+  - src/features/calendar/components/CalendarTypeSuggestions.svelte
+  - src/features/calendar/components/CalendarTypesEmptyState.svelte
+  - src/features/calendar/components/StatusTypeComposer.svelte
+  - src/features/calendar/components/AssignmentTypeDialog.svelte
+  - src/features/calendar/components/DutyRosterSection.svelte
+  - src/features/calendar/components/StartingNumbersRow.svelte
+  - src/features/calendar/components/calendarTypeSetup.ts
+  - src/features/calendar/utils/rosterDraft.ts
+  - src/features/calendar/utils/rosterEffects.ts
+  - src/features/calendar/roster/rosterEngine.ts
+  - src/features/calendar/roster/rosterPool.ts
+---
+
 # Calendar catalogs
 
 An Organization Calendar configurator maintains status and assignment choices; saved availability and assignments retain

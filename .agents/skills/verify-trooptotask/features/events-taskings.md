@@ -1,3 +1,16 @@
+---
+area: calendar
+covers:
+  - src/routes/org/[orgId]/calendar/events/**
+  - src/routes/org/[orgId]/calendar/taskings/**
+  - src/routes/org/[orgId]/api/calendar-events/**
+  - src/routes/org/[orgId]/api/calendar-taskings/**
+  - src/features/calendar/events/**
+  - src/features/calendar/taskings/**
+  - src/features/calendar/projection/**
+  - src/features/calendar/components/projection/**
+---
+
 # Events & Taskings
 
 An Event is something the unit runs, supports or needs to know about, on one date or a range of dates. An

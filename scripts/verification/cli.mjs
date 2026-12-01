@@ -2,11 +2,9 @@
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import { commandArguments, runTool } from './cli-output.mjs';
+import { plan } from './plan.mjs';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import {
 	repository,
 	sessionPath,
@@ -45,6 +43,11 @@ const help = `TroopToTask verification — owned synthetic production app + pers
 
 npm run verify:app -- <command> [--worker 1|2]
 
+plan [--base REF] [AREA|RECIPE|PATH ...]
+                      Which feature recipes to drive. An area (calendar, personnel, ...), recipe or
+                      recipe prefix selects those recipes; other terms are changed paths to map. With
+                      no terms, maps the changes since merge-base(REF, HEAD) (default main) plus
+                      uncommitted and untracked files. Needs no launched worker
 setup                 Detect Chrome >=149, or install pinned Chrome for Testing; never personal profiles
 info                  Read-only dependency/candidate/worker summary, including ffmpeg for recordings
 launch [--browser-timezone IANA]
@@ -52,9 +55,12 @@ launch [--browser-timezone IANA]
                       The app always runs in UTC like production; the browser runs in the named zone
                       (default: host zone), so the viewer's day can differ from the server's
 doctor                Prove app/provider ownership and current candidate; reports appTimeZone and browserTimeZone
+rebuild               Rebuild and serve the current checkout on the same origin, keeping provider data,
+                      browser pages and sign-ins, and reload open app pages (~20s). A supabase/ or
+                      scripts/verification change needs restart
 restart [--browser-timezone IANA]
-                      Cleanup this worker, then launch the current candidate. The browser keeps the
-                      previous session's zone unless the flag names another
+                      Cleanup this worker, then launch the current candidate with fresh data. The browser
+                      keeps the previous session's zone unless the flag names another
 login ACTOR           New context signed in as any fixture actor (manager, viewer, scoped, foreign,
                       calendarOperate, ...) with a provider session; no app /auth/ request
 tools                 Native DevTools tool names, descriptions, and JSON argument schemas
@@ -71,7 +77,7 @@ Examples:
   npm run verify:app -- tool take_screenshot '{"pageId":1}'
 
 Native MCP supplies click/fill/press_key, wait_for, DOM/a11y snapshots, network request/response,
-console, screenshots, performance traces, and screencast_start/screencast_stop (needs ffmpeg; info
+console, screenshots, and screencast_start/screencast_stop (needs ffmpeg; info
 reports it, files stay under .verification/evidence, cleanup stops a running recording). Use tools for schemas, not one-off browser scripts.
 The browser only allows the owned app/provider origins. No attach-to-URL/profile option exists.
 VERIFY_WORKER supplies the default worker; --worker overrides it.
@@ -225,6 +231,9 @@ try {
 		console.log(help);
 	} else {
 		switch (command) {
+			case 'plan':
+				result = await plan(args);
+				break;
 			case 'setup':
 				result = { status: 'PASS', browser: await browser(true) };
 				break;
@@ -257,6 +266,7 @@ try {
 				result = await cleanup();
 				break;
 			case 'doctor':
+			case 'rebuild':
 			case 'tools':
 				result = await request({ command });
 				break;
@@ -270,6 +280,12 @@ try {
 				break;
 			}
 			case 'mcp': {
+				const [{ Server }, { StdioServerTransport }, { CallToolRequestSchema, ListToolsRequestSchema }] =
+					await Promise.all([
+						import('@modelcontextprotocol/sdk/server/index.js'),
+						import('@modelcontextprotocol/sdk/server/stdio.js'),
+						import('@modelcontextprotocol/sdk/types.js')
+					]);
 				const server = new Server(
 					{ name: 'trooptotask-owned-devtools', version: '1.0.0' },
 					{ capabilities: { tools: {} } }

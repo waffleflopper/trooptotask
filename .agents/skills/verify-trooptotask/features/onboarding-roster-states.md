@@ -1,3 +1,25 @@
+---
+area: onboarding
+covers:
+  - src/routes/org/[orgId]/onboarding/+page.svelte
+  - src/routes/org/[orgId]/onboarding/history/**
+  - src/routes/org/[orgId]/onboarding/templates/**
+  - src/routes/org/[orgId]/onboarding/+layout.svelte
+  - src/routes/org/[orgId]/onboarding/+layout.server.ts
+  - src/features/onboarding/onboardingWorkspaceHydration.svelte.ts
+  - src/features/onboarding/contexts/OnboardingPageContext.svelte.ts
+  - src/features/onboarding/server/onboardingWorkspaceBootstrap.server.ts
+  - src/features/onboarding/components/OnboardingActiveView.svelte
+  - src/features/onboarding/components/OnboardingPacketPanel.svelte
+  - src/features/onboarding/components/OnboardingPacketRow.svelte
+  - src/features/onboarding/components/OnboardingStageControls.svelte
+  - src/features/onboarding/components/OnboardingModals.svelte
+  - src/features/onboarding/components/StartOnboardingModal.svelte
+  - src/features/onboarding/components/packet-list/**
+  - src/features/onboarding/components/templates/**
+  - src/features/onboarding/components/OnboardingHistoryPage.svelte
+---
+
 # Onboarding and Sign-in Rosters: raw controls and screen states
 
 A member working an Onboarding packet or a Sign-in Roster can reach every control by keyboard, sees which item is

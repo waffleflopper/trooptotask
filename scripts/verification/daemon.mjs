@@ -10,7 +10,7 @@ import {
 	root,
 	candidate,
 	candidateSnapshot,
-	changedCandidatePaths,
+	candidateChanges,
 	assertCurrentCandidate,
 	snapshot,
 	readJSON,
@@ -29,7 +29,6 @@ import {
 	processIdentity,
 	profileProcess,
 	stopOwnedProcess,
-	directoryDigest,
 	sleep
 } from './core.mjs';
 import { seed } from './fixtures.mjs';
@@ -43,7 +42,8 @@ const session = process.argv[2];
 const state = await readJSON(path.join(session, 'session.json'));
 state.supervisor = await processIdentity(process.pid);
 await writeJSON(path.join(session, 'session.json'), state);
-let app, client, transport, server, port;
+let app, appEnv, client, transport, server, port;
+const verified = new Map();
 let sourceControl, sourceControlConfig;
 let ownedOrigins = [];
 let recordingActive = false;
@@ -65,9 +65,9 @@ for (const sig of ['SIGTERM', 'SIGINT'])
 function continuing() {
 	if (interrupted) throw new Blocked('INTERRUPTED', 'Launch interrupted; owned cleanup attempted.');
 }
-const ignoredBuildPaths = ['node_modules', '.svelte-kit', '.vercel'];
 async function serverSource(action, options = {}) {
-	if (!sourceControl) throw new Blocked('SOURCE_CONTROL', 'Owned server source control is unavailable; restart.');
+	if (!sourceControl)
+		throw new Blocked('SOURCE_CONTROL', 'Owned server source control is unavailable; run rebuild or restart.');
 	const response = await fetch(`http://127.0.0.1:${sourceControl.port}`, {
 		method: 'POST',
 		headers: { Authorization: `Bearer ${sourceControlConfig.token}`, 'Content-Type': 'application/json' },
@@ -130,21 +130,17 @@ async function cleanup() {
 		closing = false;
 	}
 }
+let providerCheckedAt = 0;
+let reloadPending = false;
 async function fresh() {
 	if (state.phase !== 'running' || !app || app.exitCode !== null || app.signalCode)
-		throw new Blocked('APP_UNAVAILABLE', 'Owned production app is unavailable. Cleanup and launch again.');
-	const current = await candidateSnapshot();
-	const artifact = await candidateSnapshot(path.join(session, 'app'), Object.keys(state.candidateFiles));
-	assertCurrentCandidate(state, current.digest, artifact.digest, [
-		...changedCandidatePaths(state.candidateFiles, current.files).map((file) => `checkout: ${file}`),
-		...changedCandidatePaths(state.candidateFiles, artifact.files).map((file) => `owned app: ${file}`)
-	]);
-	if (
-		(await directoryDigest(path.join(session, 'app'), ignoredBuildPaths)) !== state.sourceDigest ||
-		(await directoryDigest(path.join(session, 'app/.svelte-kit/output'))) !== state.buildDigest
-	)
-		throw new Blocked('STALE_ARTIFACT', 'Owned source or served production build changed. Relaunch before driving it.');
-	await environment('status', session);
+		throw new Blocked('APP_UNAVAILABLE', 'Owned production app is unavailable. Run rebuild or restart.');
+	if (reloadPending) throw new Blocked('PAGE_RELOAD', 'Open pages still run the previous build; run rebuild again.');
+	assertCurrentCandidate(await candidateChanges(state.candidateFiles, verified));
+	if (Date.now() - providerCheckedAt > 30000) {
+		await environment('status', session);
+		providerCheckedAt = Date.now();
+	}
 }
 async function call(name, args = {}, timeout = 45000) {
 	assertOwnedNavigation(name, args, ownedOrigins);
@@ -164,20 +160,137 @@ async function call(name, args = {}, timeout = 45000) {
 	return result;
 }
 
+async function copyCandidate() {
+	const source = await candidateSnapshot();
+	const copy = path.join(session, 'app');
+	await fs.rm(copy, { recursive: true, force: true });
+	await snapshot(copy);
+	if ((await candidate(copy)) !== source.digest || (await candidate()) !== source.digest)
+		throw new Blocked('COPY_RACE', 'Candidate changed while copying; retry once the checkout is quiet.');
+	state.candidate = source.digest;
+	state.candidateFiles = source.files;
+	state.revision = (await execute('git', ['rev-parse', 'HEAD'], { cwd: repository })).stdout.trim();
+	verified.clear();
+}
+async function buildAndServe() {
+	const copy = path.join(session, 'app');
+	const sourcePreload = pathToFileURL(path.join(copy, 'scripts/verification/server-source-control.mjs'));
+	sourcePreload.searchParams.set('config', path.join(session, 'server-source-control.json'));
+	await completed(
+		await runLogged(
+			process.execPath,
+			[path.join(copy, 'node_modules/vite/bin/vite.js'), 'build'],
+			copy,
+			appEnv,
+			path.join(session, 'build.log')
+		),
+		'Production build'
+	);
+	continuing();
+	await fs.rm(path.join(session, 'server-source-control-ready.json'), { force: true });
+	app = await runLogged(
+		process.execPath,
+		[
+			'--import',
+			sourcePreload.href,
+			'--import',
+			pathToFileURL(path.join(copy, 'scripts/verification/preview-streaming.mjs')).href,
+			path.join(copy, 'node_modules/vite/bin/vite.js'),
+			'preview',
+			'--host',
+			'127.0.0.1',
+			'--port',
+			new URL(state.origin).port,
+			'--strictPort'
+		],
+		copy,
+		appEnv,
+		path.join(session, 'app.log')
+	);
+	state.appProcess = await processIdentity(app.pid);
+	await writeJSON(path.join(session, 'session.json'), state);
+	for (let attempt = 0; ; attempt++) {
+		if (app.exitCode !== null || attempt > 100)
+			throw new Blocked('APP_START', 'Production preview did not start on its reserved port. Inspect private app.log.');
+		try {
+			const response = await fetch(state.origin + '/auth/login', { signal: AbortSignal.timeout(2000) });
+			if (response.ok) break;
+		} catch {
+			/* Wait for owned app. */
+		}
+		await sleep(200);
+	}
+	sourceControl = await readJSON(path.join(session, 'server-source-control-ready.json'));
+	if (sourceControl.sessionId !== state.id || !Number.isInteger(sourceControl.port))
+		throw new Blocked('SOURCE_CONTROL', 'Server source control does not belong to this verification session.');
+	await serverSource('state');
+}
+async function reloadAppPages() {
+	const origin = new URL(state.origin).origin;
+	const pages = textContent(await call('list_pages', {}, 5000))
+		.split('\n')
+		.flatMap((line) => {
+			const pageId = Number(line.match(/^(\d+):/)?.[1]);
+			const address = line.match(/https?:\/\/\S+/)?.[0];
+			return Number.isInteger(pageId) && address && new URL(address).origin === origin ? [pageId] : [];
+		});
+	const failed = [];
+	for (const pageId of pages)
+		if (/^Unable to /m.test(textContent(await call('navigate_page', { pageId, type: 'reload' })))) failed.push(pageId);
+	if (failed.length)
+		throw new Blocked('PAGE_RELOAD', `Pages ${failed.join(', ')} still run the previous build; run rebuild again.`);
+	reloadPending = false;
+	return pages;
+}
+const loadedPerCall =
+	/^scripts\/verification\/(cli|cli-output|plan|server-source-control|preview-streaming)\.mjs$|\.test\.|\/test_[^/]*\.py$/;
+const needsRestart = (file) =>
+	file.startsWith('supabase/') || (file.startsWith('scripts/verification/') && !loadedPerCall.test(file));
+async function rebuild() {
+	const changed = await candidateChanges(state.candidateFiles, verified);
+	const serving = app && app.exitCode === null && !app.signalCode;
+	if (serving && !changed.length)
+		return {
+			status: 'PASS',
+			rebuilt: false,
+			candidate: state.candidate,
+			...(reloadPending ? { reloaded: await reloadAppPages() } : {})
+		};
+	const loaded = changed.filter(needsRestart);
+	if (loaded.length)
+		throw new Blocked(
+			'RESTART_REQUIRED',
+			`The provider, seed or running harness changed (${loaded.slice(0, 5).join(', ')}); run restart.`
+		);
+	if (sourceControl)
+		await Promise.allSettled(['restore', 'mail-restore', 'fault-restore'].map((action) => serverSource(action)));
+	sourceControl = undefined;
+	const forgetApp = async () => {
+		await stopOwnedProcess(state.appProcess);
+		state.appProcess = undefined;
+		await writeJSON(path.join(session, 'session.json'), state);
+	};
+	await forgetApp();
+	app = undefined;
+	try {
+		await copyCandidate();
+		await buildAndServe();
+	} catch (error) {
+		sourceControl = undefined;
+		if (app) await forgetApp().catch(() => {});
+		app = undefined;
+		throw error;
+	}
+	reloadPending = true;
+	const reloaded = await reloadAppPages();
+	return { status: 'PASS', rebuilt: true, candidate: state.candidate, changed: changed.slice(0, 20), reloaded };
+}
+
 try {
 	state.browser = await browser(true);
 	state.recording = await recording();
 	continuing();
-	const source = await candidateSnapshot();
-	state.candidate = source.digest;
-	state.candidateFiles = source.files;
-	state.revision = (await execute('git', ['rev-parse', 'HEAD'], { cwd: repository })).stdout.trim();
-	const copy = path.join(session, 'app');
-	await snapshot(copy);
-	if ((await candidate(copy)) !== state.candidate || (await candidate()) !== state.candidate)
-		throw new Blocked('COPY_RACE', 'Candidate changed while copying; cleanup and launch again.');
-	state.artifact = await candidate(copy);
-	state.sourceDigest = await directoryDigest(copy, ignoredBuildPaths);
+	await copyCandidate();
 	port = await reservePort();
 	state.origin = `http://127.0.0.1:${port.port}`;
 	await writeJSON(path.join(session, 'session.json'), state);
@@ -196,11 +309,9 @@ try {
 	};
 	const sourceConfigPath = path.join(session, 'server-source-control.json');
 	await writeJSON(sourceConfigPath, sourceControlConfig);
-	const sourcePreload = pathToFileURL(path.join(copy, 'scripts/verification/server-source-control.mjs'));
-	sourcePreload.searchParams.set('config', sourceConfigPath);
 	const cleanupSecret = randomBytes(32).toString('hex');
 	await writeJSON(path.join(session, 'archive-cleanup.json'), { secret: cleanupSecret });
-	const env = {
+	appEnv = {
 		...cleanEnvironment(),
 		PUBLIC_SUPABASE_URL: provider.API_URL,
 		PUBLIC_SUPABASE_ANON_KEY: provider.ANON_KEY,
@@ -218,57 +329,9 @@ try {
 		NODE_ENV: 'production',
 		TZ: 'UTC'
 	};
-	await completed(
-		await runLogged(
-			process.execPath,
-			[path.join(copy, 'node_modules/vite/bin/vite.js'), 'build'],
-			copy,
-			env,
-			path.join(session, 'build.log')
-		),
-		'Production build'
-	);
-	continuing();
-	state.buildDigest = await directoryDigest(path.join(copy, '.svelte-kit/output'));
 	await port.release();
-	const appPort = port.port;
 	port = undefined;
-	app = await runLogged(
-		process.execPath,
-		[
-			'--import',
-			sourcePreload.href,
-			'--import',
-			pathToFileURL(path.join(copy, 'scripts/verification/preview-streaming.mjs')).href,
-			path.join(copy, 'node_modules/vite/bin/vite.js'),
-			'preview',
-			'--host',
-			'127.0.0.1',
-			'--port',
-			String(appPort),
-			'--strictPort'
-		],
-		copy,
-		env,
-		path.join(session, 'app.log')
-	);
-	state.appProcess = await processIdentity(app.pid);
-	await writeJSON(path.join(session, 'session.json'), state);
-	for (let attempt = 0; ; attempt++) {
-		if (app.exitCode !== null || attempt > 100)
-			throw new Blocked('APP_START', 'Production preview did not start on its reserved port. Inspect private app.log.');
-		try {
-			const response = await fetch(state.origin + '/auth/login');
-			if (response.ok) break;
-		} catch {
-			/* Wait for owned app. */
-		}
-		await sleep(200);
-	}
-	sourceControl = await readJSON(path.join(session, 'server-source-control-ready.json'));
-	if (sourceControl.sessionId !== state.id || !Number.isInteger(sourceControl.port))
-		throw new Blocked('SOURCE_CONTROL', 'Server source control does not belong to this verification session.');
-	await serverSource('state');
+	await buildAndServe();
 	client = new Client({ name: 'trooptotask-verification', version: '1.0.0' });
 	transport = new StdioClientTransport({
 		command: process.execPath,
@@ -324,10 +387,13 @@ try {
 						if (input.command === 'cleanup') {
 							await cleanup();
 							result = { status: 'PASS', phase: 'cleaned' };
+						} else if (input.command === 'rebuild') {
+							result = await rebuild();
 						} else {
 							await fresh();
 							switch (input.command) {
 								case 'doctor':
+									await environment('status', session);
 									try {
 										const response = await fetch(`${state.origin}/auth/login`, {
 											signal: AbortSignal.timeout(5000),

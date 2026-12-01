@@ -42,7 +42,6 @@ describe('CI job selection', () => {
 			'src/lib/server/database.types.ts',
 			'scripts/ci/database.py',
 			'scripts/demo-clinic/seed.sql',
-			'.agents/skills/verify-trooptotask/helpers/perf-workloads.mjs',
 			'.depot/workflows/ci.yml',
 			'.github/workflows/ci.yml',
 			'package.json',

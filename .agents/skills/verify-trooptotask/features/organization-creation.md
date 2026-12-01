@@ -1,3 +1,11 @@
+---
+area: organization
+covers:
+  - src/routes/org/new/**
+  - src/routes/dashboard/**
+  - src/features/organization/provisioning*
+---
+
 # Create an Organization
 
 A confirmed account without a membership creates an Organization, becomes its owner, and finds the initial configuration

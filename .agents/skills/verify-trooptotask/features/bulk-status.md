@@ -1,3 +1,23 @@
+---
+area: calendar
+covers:
+  - src/routes/org/[orgId]/calendar/bulk/**
+  - src/routes/org/[orgId]/calendar/import/**
+  - src/routes/org/[orgId]/api/availability/batch/**
+  - src/routes/org/[orgId]/api/availability/import/**
+  - src/routes/org/[orgId]/api/availability/undo/**
+  - src/features/calendar/components/Bulk*.svelte
+  - src/features/calendar/components/StatusImportPage.svelte
+  - src/features/calendar/import/**
+  - src/features/calendar/availabilityBatch.server.ts
+  - src/features/calendar/availabilityImport.server.ts
+  - src/features/calendar/availabilityUndo.ts
+  - src/features/calendar/availabilityUndo.server.ts
+  - src/features/calendar/stores/availability.svelte.ts
+  - src/features/calendar/utils/bulkRosterAvailability.ts
+  - src/features/calendar/taskings/staffing/availabilityPrefill.ts
+---
+
 # Bulk status changes
 
 A Calendar operator applies a status to selected people, imports a spreadsheet of statuses, or removes matching entries
@@ -49,7 +69,7 @@ Able/Baker/Unassigned records belong to A, while Foreign belongs to B.
 ### Helper controls
 
 ```bash
-$V seed duplicate-able # or overlap, bulk-501, availability-volume, training-pages; returns a tag
+$V seed duplicate-able # or overlap, bulk-501, training-pages; returns a tag
 $V network arm-fail 2 availability/batch 2 # second matching batch request fails
 $V export save 2 .verification/evidence/verify-trooptotask/RUN/status-days.xlsx
 $V workbook .verification/evidence/verify-trooptotask/RUN/status-days.xlsx
@@ -329,10 +349,7 @@ saving, and keep helper-created rows marked for `clean-seeds`.
    capture the `Access restricted.` card without section buttons. Capture each at 1280 light and 390 dark.
 10. **Large roster.** Run `$V seed bulk-501`, reload `/calendar/bulk` at 1280 light, then read the rendered roster row
     count (`[data-slot="data-table"] tbody tr` or the table's rows), the Person total and
-    `performance.getEntriesByType('resource')` grouped by `__data.json`, `calendar-range` and other. Measure five
-    reloads from navigation start to the first Roster row and the main-thread long tasks. Mark `performance.mark` just
-    before native clicks on `Select available` (Add) and `Select shown` (Remove), and measure to the next settled frame
-    after the count changes. Search keeps rows mounted and hides the ones that do not match: with the end date 30 days
+    `performance.getEntriesByType('resource')` grouped by `__data.json`, `calendar-range` and other. Search keeps rows mounted and hides the ones that do not match: with the end date 30 days
     after the start, type `Able` and clear it, and `tbody tr` stays 507 while `tbody tr:not([hidden])` reads 2,
     then 507. Then select through search: choose a status and dates on which Able has no entry and Baker does not read
     `Already on …`, select Baker, search `Able` and choose `Select available`, search the seed's `MapChunk<tag>00` and

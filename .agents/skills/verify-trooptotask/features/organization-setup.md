@@ -1,3 +1,16 @@
+---
+area: organization
+covers:
+  - src/routes/org/[orgId]/setup/**
+  - src/routes/org/[orgId]/setupEntryLoad.server.ts
+  - src/routes/org/[orgId]/api/organization/setup/**
+  - src/routes/org/[orgId]/api/starter-configuration-packs/**
+  - src/features/organization/setup/**
+  - src/features/organization/MemberInviteForm.svelte
+  - src/features/organization/saveOrganizationSettings.ts
+  - src/features/organization/featuresSettings.ts
+---
+
 # Organization setup
 
 An owner or admin walks a guided pass over the unit: Welcome, then Groups, Ranks, Personnel, Calendar, one step per

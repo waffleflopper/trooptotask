@@ -8,7 +8,6 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import path from 'node:path';
 import { createClient } from '@supabase/supabase-js';
-import ExcelJS from 'exceljs';
 import { jsPDF } from 'jspdf';
 import {
 	repository,
@@ -35,9 +34,7 @@ import { actorArguments, whatsNewPreferenceScript } from '../../../../scripts/ve
 import { seedPersonnelRetention, readRetentionFiles } from './personnel-retention.mjs';
 import { seedArtifactRetention } from './artifact-retention.mjs';
 import { seedMaintenance, readMaintenance } from './maintenance-fixtures.mjs';
-import { hostMonitor } from './perf-host.mjs';
 import { seedOnboarding } from './onboarding-fixtures.mjs';
-import { buildAvailabilityVolume } from './availability-volume-fixture.mjs';
 import { seedAudit } from './audit-fixtures.mjs';
 import { seedDashboard, seedDashboardCurrency, seedDashboardOverflow } from './dashboard-fixtures.mjs';
 import { seedInvitationAttention } from './invitation-fixtures.mjs';
@@ -82,8 +79,6 @@ import {
 	deleteAfterUploadOverlap
 } from './organization-upload-overlap.mjs';
 import { selectAllSupabaseRows } from '../../../../src/lib/server/supabasePagination.server.ts';
-import { seedWorkload, cleanWorkloads } from './perf-workloads.mjs';
-import { perfCommand, perfHelp } from './perf-command.mjs';
 
 const { args: argv, worker } = commandArguments(process.argv.slice(2));
 const [command, ...args] = argv;
@@ -307,28 +302,7 @@ async function deletionReviewFailure(action, requestId) {
 	return result;
 }
 
-async function perfDatabase(command, ...values) {
-	let stdout;
-	try {
-		({ stdout } = await promisify(execFile)(
-			'python3',
-			[path.join(repository, 'scripts/verification/environment.py'), command, session, ...values],
-			{ maxBuffer: 16 * 1024 * 1024 }
-		));
-	} catch (error) {
-		const reply = error.stdout ? JSON.parse(error.stdout) : null;
-		throw new Error(reply?.message ?? 'Owned performance database control blocked.');
-	}
-	const result = JSON.parse(stdout);
-	if (result.status !== 'PASS') throw new Error(result.message ?? 'Owned performance database control did not pass.');
-	return result;
-}
-
 async function main() {
-	if (command === 'perf' && [undefined, 'help', '--help'].includes(args[0])) {
-		process.stdout.write(perfHelp + '\n');
-		return;
-	}
 	const { state, doctor } = await owned();
 	const fixture = await readJSON(path.join(session, 'fixtures.json'));
 	const org = (key) => {
@@ -883,10 +857,7 @@ async function main() {
 	}
 	if (command === 'actor') {
 		const { form, showWhatsNew, aal1, staleMfa, args: actorArgs } = actorArguments(args);
-		const [role, destination = 'calendar', workloadName] = actorArgs;
-		const workload = workloadName === undefined ? null : (await saved()).workloads?.[workloadName];
-		if (workloadName !== undefined && (!workload || !['perfWide', 'perfScoped', 'perfScopedLeader'].includes(role)))
-			throw new Error('Use perfWide, perfScoped or perfScopedLeader with a seeded workload name.');
+		const [role, destination = 'calendar'] = actorArgs;
 		const orgDestinations = [
 			'evals',
 			'personnel',
@@ -928,7 +899,7 @@ async function main() {
 				'admin/organizations',
 				'admin/access-requests'
 			].includes(destination) ||
-			(fixture.actors[role].organization === null && !workload && orgDestinations.includes(destination)) ||
+			(fixture.actors[role].organization === null && orgDestinations.includes(destination)) ||
 			((destination === 'admin' || destination.startsWith('admin/')) &&
 				![
 					'platformReviewer',
@@ -944,7 +915,7 @@ async function main() {
 		)
 			throw new Error('Unknown synthetic actor or destination.');
 		const targetOrg = fixture.actors[role].organization ?? null;
-		const orgSegment = workload ? workload.organizationId : targetOrg ? org(targetOrg) : null;
+		const orgSegment = targetOrg ? org(targetOrg) : null;
 		const destinationPath =
 			destination === 'admin' || destination.startsWith('admin/')
 				? `/${destination}`
@@ -1026,7 +997,6 @@ async function main() {
 			!['admin/activity', 'admin/audit', 'admin/feedback', 'admin/announcements'].includes(destination)
 		)
 			readyText = ['Users', 'Organizations', 'Access Requests', 'Forbidden', 'Access denied', '403'];
-		if (workload) readyText = [workload.name, 'Access restricted', 'Access Restricted'];
 		readyText = [...readyText, 'Account Suspended', 'ENTER YOUR CODE', 'Enter your code'];
 		const browserContext = `map-${role}-${randomUUID()}`;
 		let pageId;
@@ -1084,9 +1054,6 @@ async function main() {
 		if (text(arrival).includes('Timed out')) throw new Error('Destination did not become ready.');
 		const landed = await evaluate(state, pageId, '() => location.pathname');
 		const page = text(await tool(state, 'take_snapshot', { pageId }));
-		const owned = await saved();
-		owned.perfPages = { ...owned.perfPages, [pageId]: role };
-		await save(owned);
 		note({
 			role,
 			pageId,
@@ -1838,7 +1805,6 @@ async function main() {
 				'duplicate-able',
 				'overlap',
 				'bulk-501',
-				'availability-volume',
 				'training-pages',
 				'training-print',
 				'roster-pages',
@@ -1877,7 +1843,6 @@ async function main() {
 				'account-setup',
 				'roster-shared-keys',
 				'federal-reset-sentinels',
-				'workload',
 				'da6',
 				'da6-excusal'
 			].includes(kind)
@@ -1886,20 +1851,6 @@ async function main() {
 		const client = await provider();
 		const ownedState = await saved();
 		const tag = randomUUID().slice(0, 8);
-		if (kind === 'workload') {
-			note(
-				await seedWorkload({
-					client,
-					fixture,
-					name: args[1],
-					tag,
-					ownedState,
-					save,
-					prepare: () => perfDatabase('perf-prepare')
-				})
-			);
-			return;
-		}
 		if (kind === 'training-print') {
 			note(await seedTrainingPrint({ client, fixture, tag, ownedState, save }));
 			return;
@@ -1921,26 +1872,6 @@ async function main() {
 			const [month, size] = args.slice(1).filter((arg) => arg !== '--group-a');
 			const groupId = args.includes('--group-a') ? fixture.ids.groupA : null;
 			note(await seedDa6({ client, fixture, tag, ownedState, save, month, size, groupId }));
-			return;
-		}
-		if (kind === 'availability-volume') {
-			const volume = buildAvailabilityVolume({
-				organizationId: org('orgA'),
-				groupIds: [fixture.ids.groupA, fixture.ids.groupB, null],
-				statusTypeIds: [fixture.ids.statusLeave, fixture.ids.statusTraining],
-				anchorDate: fixture.dates.ui,
-				tag
-			});
-			ownedState.seeded.push(
-				{ kind, table: 'personnel', ids: volume.personnel.map((record) => record.id), tag },
-				{ kind, table: 'availability_entries', ids: volume.entries.map((record) => record.id), tag }
-			);
-			await save(ownedState);
-			for (let offset = 0; offset < volume.personnel.length; offset += 100)
-				checked(await client.from('personnel').insert(volume.personnel.slice(offset, offset + 100)));
-			for (let offset = 0; offset < volume.entries.length; offset += 200)
-				checked(await client.from('availability_entries').insert(volume.entries.slice(offset, offset + 200)));
-			note({ kind, tag, anchor: fixture.dates.ui, ...volume.summary });
 			return;
 		}
 		if (kind === 'roster-shared-keys') {
@@ -2642,7 +2573,6 @@ async function main() {
 		} catch (error) {
 			platformError = error;
 		}
-		const workloadCleanup = await cleanWorkloads({ client, ownedState, save });
 		await cleanTrainingPrint({ client, fixture, ownedState, save });
 		await cleanRosterInserts({ service: client, fixture, ownedState, save });
 		const sharedKeyCleanup = await cleanRosterSharedKeys({ client, fixture, ownedState, save });
@@ -2658,7 +2588,7 @@ async function main() {
 					if (item.kind === 'personnel-lifecycle') requests = requests.eq('resource_type', 'personnel');
 					checked(await requests);
 				}
-				if (item.kind === 'bulk-501' || (item.kind === 'availability-volume' && item.table === 'personnel'))
+				if (item.kind === 'bulk-501')
 					checked(
 						await client
 							.from('availability_entries')
@@ -2693,7 +2623,7 @@ async function main() {
 		await save(ownedState);
 		await clearArtifactHttpCache({ session, sessionId: state.id });
 		if (platformError) throw platformError;
-		note({ cleaned: true, artifactHttpSessionsCleared: true, platformCleanup, sharedKeyCleanup, workloadCleanup });
+		note({ cleaned: true, artifactHttpSessionsCleared: true, platformCleanup, sharedKeyCleanup });
 		return;
 	}
 	if (command === 'network') {
@@ -3339,40 +3269,11 @@ async function main() {
 		if (!verdict.ok) process.exitCode = 1;
 		return;
 	}
-	if (command === 'perf') {
-		note(
-			await perfCommand(args, {
-				tool: (name, input) => tool(state, name, input),
-				evaluate: (pageId, source) => evaluate(state, pageId, source),
-				text,
-				doctor,
-				session,
-				repository,
-				evidenceRoot,
-				isUnderEvidence,
-				ownedState: await saved(),
-				save,
-				provider,
-				credentials: (role) => ({
-					email: fixture.actors[role].email,
-					password: fixture.actors[role].password,
-					...(fixture.operatorActors.includes(role) ? { mfa: 'fresh' } : {})
-				}),
-				sessionPage: (input) => run(state, { command: 'session-page', ...input }),
-				database: perfDatabase,
-				host: hostMonitor([repository, path.dirname(session)], {
-					// Loaded on use: print capture brings the DevTools client.
-					endpoint: async () =>
-						(await import('../../../../scripts/verification/print-capture.mjs')).ownedPrintEndpoint(state, session)
-				})
-			})
-		);
-		return;
-	}
 	if (command === 'workbook') {
 		const target = path.resolve(args[0] ?? '');
 		if (!target.startsWith(evidenceRoot + path.sep))
 			throw new Error('Workbook must be under the skill evidence directory.');
+		const { default: ExcelJS } = await import('exceljs');
 		const book = new ExcelJS.Workbook();
 		await book.xlsx.readFile(target);
 		const sheetName = args[1] ?? 'Status Days';
@@ -3388,7 +3289,7 @@ async function main() {
 		return;
 	}
 	throw new Error(
-		'Use fixture, actor, click, fill, rows, access-request, auth-link, setup-link, mail, mail-link, fault, mfa-code, session-age, session-count, admission-probe, password, password-commit, settings-request, deletion-request, personnel-archive-batch, deletion-review-failure, audit-training-update, onboarding-request, onboarding-request-state, onboarding-request-restore, artifact-http, artifact-files, artifact-deletion, private-buckets, roster-files, roster-replace, roster-insert, roster-shared-keys, signed-download, calendar-grant, dashboard-access, server-source, seed, clean-seeds, retention, network, busy, export, print, style-probe, style-diff, toolbar-sweep, perf, or workbook.'
+		'Use fixture, actor, click, fill, rows, access-request, auth-link, setup-link, mail, mail-link, fault, mfa-code, session-age, session-count, admission-probe, password, password-commit, settings-request, deletion-request, personnel-archive-batch, deletion-review-failure, audit-training-update, onboarding-request, onboarding-request-state, onboarding-request-restore, artifact-http, artifact-files, artifact-deletion, private-buckets, roster-files, roster-replace, roster-insert, roster-shared-keys, signed-download, calendar-grant, dashboard-access, server-source, seed, clean-seeds, retention, network, busy, export, print, style-probe, style-diff, toolbar-sweep, or workbook.'
 	);
 }
 

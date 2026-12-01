@@ -1,3 +1,23 @@
+---
+area: shell
+covers:
+  - src/routes/org/[orgId]/+layout.svelte
+  - src/routes/org/[orgId]/+layout.server.ts
+  - src/routes/org/[orgId]/rootOrgLayoutLoad.server.ts
+  - src/routes/org/[orgId]/WorkspaceAccessRestricted.svelte
+  - src/routes/org/[orgId]/api/app-shell-chrome/**
+  - src/features/app-shell/components/AppShell.svelte
+  - src/features/app-shell/components/AppShellHeader.svelte
+  - src/features/app-shell/appShellContext.ts
+  - src/features/app-shell/appShellProvider.server.ts
+  - src/features/app-shell/appShellRead.server.ts
+  - src/features/calendar/contexts/CalendarRangeCoordinator.svelte.ts
+  - src/features/calendar/utils/calendarRangeLoader.ts
+  - src/features/calendar/stores/**
+  - src/features/calendar/components/MonthlyAssignmentPlanner.svelte
+  - src/lib/stores/core/**
+---
+
 # Organization switching
 
 A member of two Organizations switches Calendar context without carrying the first Organization's catalogs, saved

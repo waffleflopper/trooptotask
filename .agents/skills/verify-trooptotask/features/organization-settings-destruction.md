@@ -1,3 +1,34 @@
+---
+area: organization
+covers:
+  - src/routes/org/[orgId]/settings/general/**
+  - src/routes/org/[orgId]/settings/settingsGeneral*
+  - src/features/organization/GeneralSettingsPage.svelte
+  - src/features/organization/generalSettings*
+  - src/routes/org/[orgId]/settings/policies/**
+  - src/routes/org/[orgId]/settings/settingsPolicies*
+  - src/routes/org/[orgId]/settings/PoliciesSettingsPage.svelte
+  - src/routes/org/[orgId]/settings/policiesSettings.ts
+  - src/features/organization/policy*
+  - src/routes/org/[orgId]/api/organization/settings/**
+  - src/routes/org/[orgId]/settings/danger/**
+  - src/routes/org/[orgId]/settings/settingsDanger*
+  - src/features/organization/DangerSettingsPage.svelte
+  - src/features/organization/dangerSettingsTypes.ts
+  - src/routes/org/[orgId]/api/export/**
+  - src/routes/org/[orgId]/api/export-excel/**
+  - src/features/data-export/organizationExport*
+  - src/features/organization/rawExport*
+  - src/features/organization/profile*
+  - src/features/organization/url.ts
+  - src/features/organization/routeIdentity.server.ts
+  - src/features/organization/destruction*
+  - src/features/organization/fileRetirement.server.ts
+  - src/features/organization/retentionSettings.server.ts
+  - src/features/organization/personnelDocumentSettings.server.ts
+  - src/features/organization/unitCounts*
+---
+
 # Organization profile, policies and destruction
 
 An Organization owner or admin maintains its name, web address and policies; only its owner can delete it after name

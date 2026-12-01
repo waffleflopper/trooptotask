@@ -1,3 +1,23 @@
+---
+area: shared-ui
+covers:
+  - src/app.css
+  - package.json
+  - package-lock.json
+  - vite.config.ts
+  - src/lib/stores/theme.svelte.ts
+  - src/lib/components/ui/sidebar/**
+  - src/lib/components/ui/dialog/**
+  - src/lib/components/ui/app-dialog/**
+  - src/lib/components/ui/confirm-dialog/**
+  - src/lib/components/ui/alert-dialog/**
+  - src/lib/components/ui/tooltip/**
+  - src/lib/components/ui/date-picker/**
+  - src/lib/components/ui/calendar/**
+  - src/lib/components/ui/range-calendar/**
+  - src/lib/components/ui/sonner/**
+---
+
 # Shared dialogs, date selection and tooltips
 
 Members use shared controls through Personnel forms, import previews and navigation. Their keyboard actions, selected

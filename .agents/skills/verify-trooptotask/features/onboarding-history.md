@@ -1,3 +1,13 @@
+---
+area: onboarding
+covers:
+  - src/routes/org/[orgId]/onboarding/history/**
+  - src/features/onboarding/components/OnboardingHistoryPage.svelte
+  - src/features/onboarding/onboardingHistory.ts
+  - src/features/onboarding/onboardingNoteAuthors.ts
+  - src/features/onboarding/server/onboardingRetention*.server.ts
+---
+
 # Onboarding History
 
 A leader reviews finished Onboarding packets: who finished or stopped, how long it took against the typical time, how

@@ -1,3 +1,28 @@
+---
+area: organization
+covers:
+  - src/routes/org/[orgId]/settings/members/**
+  - src/features/organization/MembersSettingsPage.svelte
+  - src/features/organization/membersSettings.server.ts
+  - src/routes/org/[orgId]/settings/danger/**
+  - src/routes/org/[orgId]/settings/settingsDanger*
+  - src/features/organization/DangerSettingsPage.svelte
+  - src/features/organization/dangerSettingsTypes.ts
+  - src/routes/org/[orgId]/account/profile/**
+  - src/routes/org/[orgId]/account/security/**
+  - src/features/identity/ProfilePage.svelte
+  - src/features/organization/MemberAccessSheet.svelte
+  - src/features/organization/MemberNameSection.svelte
+  - src/features/organization/LeaveOrganizationDialog.svelte
+  - src/features/organization/memberManagement*
+  - src/features/organization/memberLabels.server.ts
+  - src/features/organization/memberNameTypes.ts
+  - src/features/organization/memberSettingsTypes.ts
+  - src/features/organization/scopeGroups.ts
+  - src/features/organization/settingsMemberAccess*
+  - src/features/organization/ownershipTransfer*
+---
+
 # Manage Organization member access and ownership
 
 An owner edits a member's role, capabilities and Group scope, then transfers owner authority to another existing member

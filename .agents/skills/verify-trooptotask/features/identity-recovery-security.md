@@ -1,3 +1,33 @@
+---
+area: identity
+covers:
+  - src/routes/auth/**
+  - src/routes/account/**
+  - src/routes/suspended/**
+  - src/routes/api/auth/**
+  - src/routes/api/access-requests/**
+  - src/routes/api/cleanup-account-setup-links/**
+  - src/routes/org/[orgId]/account/security/**
+  - src/routes/org/[orgId]/account/+layout.svelte
+  - src/routes/org/[orgId]/account/+page.server.ts
+  - src/hooks.server.ts
+  - src/features/identity/SecurityPage.svelte
+  - src/features/identity/accountSecurity*.ts
+  - src/features/identity/mfa*.ts
+  - src/features/identity/passwordRecoveryRequest.server.ts
+  - src/features/identity/updatePassword.server.ts
+  - src/features/identity/accountSetup*.ts
+  - src/features/identity/confirmAuthLink.server.ts
+  - src/features/identity/authConfirm.server.ts
+  - src/features/identity/accountSuspension.server.ts
+  - src/features/identity/sessionAssurance.server.ts
+  - src/features/identity/sensitiveActionAuthorizer.server.ts
+  - src/features/identity/sensitiveActionStepUp.ts
+  - src/features/identity/accessRequestRateLimit.server.ts
+fallback:
+  - src/features/identity/**
+---
+
 # Identity recovery, MFA and account security
 
 A member completes a second-factor challenge, recovers a forgotten password, activates an invited account, changes their

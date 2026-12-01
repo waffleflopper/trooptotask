@@ -1,3 +1,23 @@
+---
+area: calendar
+covers:
+  - src/features/calendar/availability*
+  - src/features/calendar/calendarAvailabilityPersistence.server.ts
+  - src/features/calendar/stores/availability.svelte.ts
+  - src/features/calendar/utils/availability*.ts
+  - src/features/calendar/utils/calendarBars.ts
+  - src/features/calendar/utils/calendarGesture.ts
+  - src/features/calendar/components/AvailabilityModal.svelte
+  - src/features/calendar/components/Calendar.svelte
+  - src/features/calendar/components/CalendarRow.svelte
+  - src/features/calendar/components/CalendarPopover.svelte
+  - src/features/calendar/components/calendar-agenda/**
+  - src/features/calendar/components/calendar-bars/**
+  - src/lib/components/patterns/calendar-bars/**
+  - src/routes/org/[orgId]/api/availability/+server.ts
+  - src/routes/org/[orgId]/api/availability/undo/**
+---
+
 # Availability status
 
 A Calendar operator inspects a Soldier's status, changes its note or date range, adds another status, or removes one,
@@ -128,11 +148,13 @@ restore any temporarily narrowed grant.
     `Saved status could not be confirmed. Reload the calendar before making another change.`, disabled `Add Status`
     and a `Close` button. Capture `network state` and `server-source state`; restore both controls before `rows`
     confirms exactly one saved row. Close, reload, inspect the saved bar and remove only that unique entry.
-11. **Overlaps and the `+N` list.** After `$V seed availability-volume`, search for `Volume040`. Two overlapping entries
-    stack in two lanes; a third overlapping day shows a `+2` button, and clicking it opens a dialog named
-    `2 more entries, <rank> Volume040` listing each entry. Choosing one opens that entry's popover with `Edit details`
-    and `Remove`; Escape returns focus to the `+2` button. Only the run of lower-lane entries that needs a third lane
-    folds into `+N`; other bottom-lane entries in the same row stay bars. Run `clean-seeds` afterward.
+11. **Overlaps and the `+N` list.** As `calendarOperate`, use `Add Status` to give one Person four entries in an
+    empty week (for example Able, so the Person is `<rank> Able`). Entry A covers days 1 to 7, entries B and C cover
+    days 1 and 2, and entry D covers days 5 and 6. A is a top-lane bar. B and C need a third lane, so days 1 and 2
+    show a `+2` button instead of bars. D shares only A's days, so it stays a bottom-lane bar on days 5 and 6. Clicking
+    `+2` opens a dialog named `2 more entries, <rank> Able` that lists B and C. Choosing one opens that entry's popover
+    with `Edit details` and `Remove`; Escape returns focus to the `+2` button. Remove all four entries and read back 0
+    rows with `$V rows`.
 12. **Busy, scope and focus.** Arm `$V network arm-hold $PAGE availability` and quick-add one status. While it is held,
     a drag on an empty day starts nothing and sends no request. The open bar's grips and its `Drag ends to resize` hint
     disappear until the save settles, and the editor's `Add Status` is disabled. Release and restore. Every entry point
@@ -159,12 +181,10 @@ restore any temporarily narrowed grant.
     the Calendar last showed December, and rewrites the anchor cookie to it. As `personnelScoped` (Alpha configure, no
     Calendar access) the section is absent, not failed. `$V server-source arm availability_entries hold` holds the
     section on its skeleton while `Needs attention` and the right rail render; `fail` shows
-    `Couldn't load the Calendar.` in that section only. Run `$V seed workload small`, then
-    `$V actor perfScopedLeader personnel small` (Group-scoped configure). A Person with an entry covering today, such as
-    Baker002, shows that status (`Appointment through Oct 19, 2026` on
-    2026-10-18) from the single-Person read; scan the roster slugs with
-    `<slug>/__data.json?x-sveltekit-invalidated=00011` to find one. A status saved through the Calendar UI appearing
-    here is not covered. Run `clean-seeds` after the workload check.
+    `Couldn't load the Calendar.` in that section only. As `calendarOperate`, add a status covering today for Able,
+    in `personnelScoped`'s Alpha Group. Run `$V calendar-grant personnelScoped view` and reload Able's page as
+    `personnelScoped`: the header reads `<STATUS> today` and `Next 14 days` lists `<day> · <note>`, from the
+    Group-scoped single-Person read. Run `$V calendar-grant personnelScoped restore` and remove the status.
 
 15. **Remembered status and Save and close.** As `calendarConfigureSwitch`, create a uniquely named status type under
     `Settings` → `Status Types` (it sorts last). Open an empty day's `Set Personnel Status`: it starts on the first type.

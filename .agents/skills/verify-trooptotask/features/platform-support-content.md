@@ -1,3 +1,24 @@
+---
+area: platform
+covers:
+  - src/routes/admin/announcements/**
+  - src/routes/admin/api/inbox/**
+  - src/routes/admin/+page.server.ts
+  - src/routes/api/announcements/**
+  - src/routes/org/[orgId]/whats-new/**
+  - src/features/platform-admin/server/announcement*.server.ts
+  - src/features/platform-admin/server/whatsNew*.server.ts
+  - src/features/platform-admin/announcementTypes.ts
+  - src/features/platform-admin/whatsNewTypes.ts
+  - src/features/platform-admin/server/admission.server.ts
+  - src/features/platform-admin/server/navigation.server.ts
+  - src/features/platform-admin/sections.ts
+  - src/features/notifications/announcementDismissals.server.ts
+  - src/features/notifications/components/AnnouncementBanner*.svelte
+  - src/features/app-shell/components/WhatsNewModal.svelte
+  - src/features/platform-admin/components/inbox/FeedbackDetail.svelte
+---
+
 # Platform announcements, What's New and Feedback support
 
 The platform operator publishes global banners and What's New entries and reviews member Feedback. Every other account
@@ -16,7 +37,7 @@ is refused.
 - `feedback-review`: retain submitter/context/message while closing Feedback from the Inbox without a reply, reload and
   recover from failure ([Platform Inbox](platform-inbox.md) owns the journey); replies, staff notes and GitHub issues
   belong to the [Feedback recipe](platform-feedback.md).
-- `navigation`: the five-section sidebar and retained search/navigation without widening disclosure.
+- `navigation`: the six-section sidebar and retained search/navigation without widening disclosure.
 - `failure-and-lifetime`: definite rejected writes preserve the unsaved choice and permit an explicit retry; unconfirmed
   5xx/transport results block writes until authoritative readback; late results cannot affect another page or record.
 

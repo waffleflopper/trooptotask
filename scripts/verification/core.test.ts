@@ -22,30 +22,23 @@ import {
 } from './core.mjs';
 
 const directories: string[] = [];
-it('makes edited verification instructions stale while unrelated prose stays outside the candidate', async () => {
+it('treats recipes, helpers and prose as outside the served candidate', async () => {
 	const directory = await mkdtemp(path.join(tmpdir(), 't2t-map-freshness-'));
 	directories.push(directory);
-	const instructions = [
+	const outside = [
 		'.agents/skills/verify-trooptotask/SKILL.md',
-		'.agents/skills/verify-trooptotask/features/README.md',
-		'.agents/skills/verify-trooptotask/features/organization-switching.md'
+		'.agents/skills/verify-trooptotask/helpers/control.mjs',
+		'AGENTS.md'
 	];
-	for (const file of [...instructions, 'AGENTS.md']) {
+	for (const file of [...outside, 'package.json']) {
 		await mkdir(path.dirname(path.join(directory, file)), { recursive: true });
-		await writeFile(path.join(directory, file), 'Original instructions\n');
+		await writeFile(path.join(directory, file), 'original\n');
 	}
 	const original = await candidate(directory);
-	const launched = { candidate: original, artifact: 'owned-build' };
-	await writeFile(path.join(directory, 'AGENTS.md'), 'Unrelated prose update\n');
+	for (const file of outside) await writeFile(path.join(directory, file), 'changed\n');
 	expect(await candidate(directory)).toBe(original);
-	for (const file of instructions) {
-		await writeFile(path.join(directory, file), 'Changed verification instructions\n');
-		const changed = await candidate(directory);
-		expect(() => assertCurrentCandidate(launched, changed, 'owned-build')).toThrowError(
-			expect.objectContaining({ code: 'STALE_CANDIDATE' })
-		);
-		await writeFile(path.join(directory, file), 'Original instructions\n');
-	}
+	await writeFile(path.join(directory, 'package.json'), 'changed\n');
+	expect(await candidate(directory)).not.toBe(original);
 });
 
 it('skips only the agent skills alias and still refuses a linked application source', async () => {
@@ -58,16 +51,11 @@ it('skips only the agent skills alias and still refuses a linked application sou
 	await expect(candidate(directory)).rejects.toMatchObject({ code: 'SOURCE_TYPE' });
 });
 
-it('refuses changed source or copied artifacts before a browser command can use them', () => {
-	const launched = { candidate: 'launched-source', artifact: 'launched-copy' };
-	expect(() => assertCurrentCandidate(launched, 'launched-source', 'launched-copy')).not.toThrow();
-	for (const [source, copy] of [
-		['edited-source', 'launched-copy'],
-		['launched-source', 'edited-copy']
-	])
-		expect(() => assertCurrentCandidate(launched, source, copy)).toThrowError(
-			expect.objectContaining({ code: 'STALE_CANDIDATE' })
-		);
+it('refuses to drive a stale candidate and names the changed paths', () => {
+	expect(() => assertCurrentCandidate([])).not.toThrow();
+	expect(() => assertCurrentCandidate(['src/app.ts'])).toThrowError(
+		expect.objectContaining({ code: 'STALE_CANDIDATE', message: expect.stringContaining('src/app.ts') })
+	);
 });
 
 it('refuses to signal a PID whose owner no longer matches', async () => {

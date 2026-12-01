@@ -1,3 +1,13 @@
+---
+area: dashboard
+covers:
+  - src/routes/org/[orgId]/(dashboard)/**
+  - src/routes/org/[orgId]/api/dashboard/**
+  - src/features/dashboard/**
+  - src/routes/org/[orgId]/api/onboarding/start-options/+server.ts
+  - src/lib/components/patterns/readiness-items/**
+---
+
 # Dashboard composition and freshness
 
 The Organization Dashboard composes authorized Personnel, Calendar, Training, Critical Tasks, Onboarding and Rating
@@ -225,21 +235,6 @@ records do not add to the expired/orange attention count. Do not silently redefi
     `network arm-hold PAGE calendar-range`, choose the far month and read its status while the range is held. Reload
     both pages and read again; remove the rows through the status dialog.
 
-12. **Workload figures.** After `$V seed workload small` and `$V perf prepare`, read the ordinary Dashboard page-data
-    response (the streamed `trainingSummary` and `ictlSummary` chunks of `/org/ORG_ID/__data.json`) for `perfWide` and
-    `perfScoped`. The seed is deterministic. `perfWide` (20 active People): 160 Training cells (109 current, 6 yellow, 6
-    orange, 12 expired, 24 not completed, 3 not required), 9 expired People, 12 due-soon records across the `people` lists of `dueSoonByType`, one per orange or yellow cell; Critical Tasks 151 applicable
-    cells, 86 ready, 57%, 15 of 20 People below threshold, 9 tasks below threshold, 3 at-risk. `perfScoped` (Alpha's 10
-    People): 80 cells (53, 3, 2, 9, 11, 2), 7 expired People, 5 due-soon records; Critical Tasks 74 applicable, 42 ready, 57%, 7
-    of 10 below threshold, 5 tasks below, 3 at-risk. `perfScoped` has fewer cells than `perfWide` and every expired, due-soon
-    and at-risk Person belongs to Alpha. The Critical tasks column shows the same figures: `57%` ready and
-    `15 of 20 Soldiers below the 70% threshold` for `perfWide`, `7 of 10` for `perfScoped`. Its amber share counts
-    People at or above the threshold with a task lapsing soon, so it can differ from the summary's three at-risk names,
-    which are the lowest People overall. Record the observed figures next to these. A change to how the two completion
-    tables are read (their read policies, pagination or the summary query) must leave all of them unchanged at small,
-    typical and large (the same `trainingSummary`/`ictlSummary` JSON hashes). Compare hashes only between runs of one
-    revision, since adding a field such as `expiredByType` changes them.
-
 The Training snapshot is deliberately saved complete. With an authorized Training read, removing its seeded Targeted
 Training completion must lower active progress from two of three steps to one, on the Dashboard's Stalled row (`1 of 3`)
 and in the source pipeline, including after reload. Without Training authority, retain the saved completion snapshot.
@@ -269,8 +264,6 @@ the native Setup journey.
 - The switcher preserves Calendar when used there. Enter B's Home before releasing the held A Dashboard response;
   whole-navigation isolation does not prove individual deferred-source isolation.
 - Active packet progress excludes the retired step, so it is two of three (67%), not 75%.
-- For load time, requests, bytes and queries on a 20/100/400-Person Organization, use the
-  [performance recipe](performance.md) instead of timing this fixture.
 
 ## Page layout
 
@@ -369,25 +362,23 @@ width>`; at a slug URL the key uses the slug), once per load, so opening a Group
   by the measured height on that load. The 1024 and 390 readings come from the Bottom line skeleton and the stacked layout. Any reading above
   these is a regression.
 
-Scale comes from the workloads. On 2026-10-21 `perfWide` read `15 of 20` (`small`, one block per Person, names and
-return dates, `ALPHA 7/10` amber and `BRAVO 8/10`), `86 of 100` (`typical`, one proportional bar, one row per status
-with a count, the two largest source Groups and `N more` Groups, an `All 14 names` toggle, and
-`By group · all 5 · lowest first`) and `295 of 400` (`large`, `By group · lowest 5 of 16` and `All 16 groups`). Up to 40
-People the strip draws a block per Person; above 40 it draws counts. Up to six Groups all show; above six the lowest
-five show, at any roster size. Workload dates move with the run, so record the observed figures rather than expecting
-these.
+Up to 40 People the strip draws a block per Person; above 40 it draws counts. Up to six Groups all show; above six the
+lowest five show, at any roster size. `$V seed bulk-501` takes the roster past 40 People.
 
 1. **Read.** At 1440 light and dark, then below 1024 and at 390, capture the band. At 1024 Bottom line stacks over the
    forecast; at 1280, 1366 and 1440 they sit side by side and all 14 days show without scrolling, each label on one
    line. Wherever the forecast's column is narrower than 480px, as at 390, the forecast scrolls inside its own box
    (`scrollWidth` 480 against the column's `clientWidth`) and a fade at the right edge marks more days until the end is
-   reached, while the page itself never scrolls sideways. At `large` and 390, `295 of 400`, the strip and the out list
-   fit the screen, and each count row keeps its `N more`.
-2. **Toggles.** At `typical`, `All N names` expands in place, and at `large` so does `All N groups` (`typical` has five
-   Groups, so all show): `aria-expanded` turns true, `aria-controls` resolves to the list, and the label reads
-   `Fewer names` or `Fewer groups`. Collapse and expand names again; the list keeps its controlled ID and shows the
-   same absent People after reopening.
-3. **Floor.** As `perfWide` on `small`, open Settings › Features, set Strength floor to 70 and choose
+   reached, while the page itself never scrolls sideways. After `$V seed bulk-501` at 390, the counts strip and the
+   out list fit the screen, and each count row keeps its `N more`.
+2. **Toggles.** As `calendarOperate`, run `$V seed bulk-501` and put 100 `MapChunk` People out today through Calendar
+   Bulk status (search the seed's `MapChunk<tag>0`, `Select available`, a span ending today). On Home, `All N names`
+   counts everyone out today and expands in place: `aria-expanded` turns true, `aria-controls` resolves to the
+   `Everyone out today` list, and the label reads `Fewer names`. Collapse and expand again; the list keeps its controlled
+   ID and shows the same absent People. With seven or more Groups that hold People (create them under Manage groups),
+   the by-group strength list shows the lowest five, and `All N groups` behaves the same way and reads `Fewer groups`.
+   Remove the added statuses through Bulk status Remove and the Groups, then run `clean-seeds`.
+3. **Floor.** As `orgOwner`, open Settings › Features, set Strength floor to 70 and choose
    `Save strength floor` (a blur alone does not save). Return to Home: the legend reads `70% floor`, the dashed line
    drops, the flags and the amber hero clear, and the headline becomes the range with its lowest day. Reload and read
    again, then set 80 back and save.

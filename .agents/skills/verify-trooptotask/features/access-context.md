@@ -1,3 +1,15 @@
+---
+area: identity
+covers:
+  - src/lib/access/**
+  - src/hooks.server.ts
+  - src/lib/server/adapters/requestContexts.server.ts
+  - src/lib/server/adapters/featureRequestContexts.server.ts
+  - src/features/identity/admission.server.ts
+  - src/features/identity/requestSession.server.ts
+  - src/features/identity/supabaseSession.server.ts
+---
+
 # Trusted access and request isolation
 
 An authenticated member's current Organization membership supplies role, feature capabilities and Group scope. The

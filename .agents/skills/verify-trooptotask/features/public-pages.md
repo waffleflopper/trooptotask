@@ -1,3 +1,17 @@
+---
+area: public
+covers:
+  - src/lib/components/public/**
+  - src/routes/about/**
+  - src/routes/privacy/**
+  - src/routes/security/**
+  - src/routes/terms/**
+  - src/routes/+page.svelte
+  - src/routes/+page.server.ts
+  - src/routes/+layout.svelte
+  - src/routes/+layout.server.ts
+---
+
 # Public and marketing pages
 
 A visitor reads the product, About, Security, Privacy and Terms pages without an account and reaches Sign In and Request

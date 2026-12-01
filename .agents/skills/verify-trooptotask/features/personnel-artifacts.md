@@ -1,3 +1,50 @@
+---
+area: personnel
+covers:
+  - src/routes/org/[orgId]/personnel/[personnelSlug]/files/**
+  - src/routes/org/[orgId]/personnel/[personnelSlug]/log/**
+  - src/routes/org/[orgId]/personnel/[personnelSlug]/archived/**
+  - src/features/personnel/components/PersonnelFiles*
+  - src/features/personnel/components/PersonnelLog*
+  - src/features/personnel/components/PersonnelArchived*
+  - src/features/personnel/components/PersonnelCounselings*
+  - src/features/personnel/components/PersonnelDocuments*
+  - src/features/personnel/components/PersonnelFileUpload*
+  - src/features/personnel/components/PersonnelFollowUp*
+  - src/features/personnel/components/PersonnelNote*
+  - src/features/personnel/components/PersonnelOpenFollowUps.svelte
+  - src/features/personnel/personnelArtifact*
+  - src/features/personnel/personnelArchivedArtifacts*
+  - src/features/personnel/personnelCounseling*
+  - src/features/personnel/personnelDocuments*
+  - src/features/personnel/personnelFollowUps*
+  - src/features/personnel/personnelLogBatch*
+  - src/features/personnel/personnelLeaderNote*
+  - src/features/personnel/leaderNote*
+  - src/features/personnel/artifactWrites*
+  - src/features/personnel/supabasePersonnelArtifact*
+  - src/features/personnel/fileLabels*
+  - src/features/personnel/fileUpload*
+  - src/features/personnel/counselingCoverage*
+  - src/features/personnel/logModel*
+  - src/features/personnel/personnelRetention*
+  - src/features/personnel/workspace/artifact*
+  - src/features/personnel/workspace/followUpList*
+  - src/features/personnel/workspace/leaderNoteList*
+  - src/features/personnel/workspace/moreRecords*
+  - src/features/personnel/workspace/personnelArtifactDraftSpecs*
+  - src/features/personnel/workspace/archivedList*
+  - src/features/personnel/workspace/detailCounts*
+  - src/features/personnel/utils/documentTitles.ts
+  - src/routes/org/[orgId]/api/personnel/[id]/counseling-records/**
+  - src/routes/org/[orgId]/api/personnel/[id]/documents/**
+  - src/routes/org/[orgId]/api/personnel/[id]/follow-ups/**
+  - src/routes/org/[orgId]/api/personnel/[id]/leader-notes/**
+  - src/routes/org/[orgId]/api/personnel/follow-ups/batch/**
+  - src/routes/org/[orgId]/api/personnel/leader-notes/batch/**
+  - src/routes/api/cleanup-archived-records/**
+---
+
 # Manage Personnel artifacts
 
 A member records follow-ups and leader notes, uploads counseling PDFs and other documents, and manages each Soldier's

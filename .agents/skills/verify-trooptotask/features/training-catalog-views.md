@@ -1,3 +1,45 @@
+---
+area: training
+covers:
+  - src/routes/org/[orgId]/training/(workspace)/types/**
+  - src/routes/org/[orgId]/training/(workspace)/views/**
+  - src/routes/org/[orgId]/api/training-types/**
+  - src/routes/org/[orgId]/api/training-views/**
+  - src/routes/org/[orgId]/training/(workspace)/+layout.svelte
+  - src/routes/org/[orgId]/training/(workspace)/+layout.server.ts
+  - src/routes/org/[orgId]/training/(workspace)/trainingWorkspace.server.ts
+  - src/routes/org/[orgId]/training/+layout.server.ts
+  - src/features/training/components/TrainingModals.svelte
+  - src/features/training/components/TrainingPageView.svelte
+  - src/features/training/components/TrainingMatrix.svelte
+  - src/features/training/components/TrainingMatrixCell.svelte
+  - src/features/training/components/LazySheet.svelte
+  - src/features/training/components/TrainingPageHeader.svelte
+  - src/features/training/contexts/TrainingPageContext.svelte.ts
+  - src/features/training/trainingWorkspaceHydration.svelte.ts
+  - src/features/training/webSources.svelte.ts
+  - src/features/training/server/trainingWorkspaceQuery.server.ts
+  - src/features/training/components/TrainingTypesPage.svelte
+  - src/features/training/components/TrainingTypeSheet.svelte
+  - src/features/training/components/TrainingTypeEditor.svelte
+  - src/features/training/components/TrainingViewsSheet.svelte
+  - src/features/training/components/ApplicabilityChipField.svelte
+  - src/features/training/components/TrainingTypeSuggestions.svelte
+  - src/features/training/stores/trainingTypes.svelte.ts
+  - src/features/training/stores/trainingViews.svelte.ts
+  - src/features/training/stores/rankCatalog.svelte.ts
+  - src/features/training/trainingTypeEditor.ts
+  - src/features/training/trainingSuggestions.ts
+  - src/features/training/trainingSuggestionsClient.ts
+  - src/features/training/utils/applicability.ts
+  - src/features/training/utils/trainingApplicabilitySummary.ts
+  - src/features/training/utils/trainingTypeDraft.ts
+  - src/features/training/utils/viewFiltering.ts
+  - src/features/training/server/trainingCatalog*.server.ts
+  - src/features/training/server/trainingSuggestions.server.ts
+  - src/features/training/server/trainingTypeNames.server.ts
+---
+
 # Training catalog and views
 
 An Organization Training configurator defines requirements and saved matrix layouts. A member with Training view access

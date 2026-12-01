@@ -1,3 +1,45 @@
+---
+area: personnel
+covers:
+  - src/features/personnel/contracts.ts
+  - src/features/personnel/components/PersonnelPageView.svelte
+  - src/features/personnel/components/PersonnelModal*.svelte
+  - src/features/personnel/components/GroupSelect.svelte
+  - src/features/personnel/components/PersonnelDataSheet*.svelte
+  - src/features/personnel/components/PersonnelRecordHeader.svelte
+  - src/features/personnel/components/PersonnelLossBlock.svelte
+  - src/features/personnel/personnelRetention*
+  - src/features/personnel/personnelExport*
+  - src/features/personnel/personnelField*
+  - src/features/personnel/rankOptions.ts
+  - src/features/personnel/rankCatalog.ts
+  - src/features/personnel/rankValidation.server.ts
+  - src/features/personnel/personnelLossReadiness*
+  - src/features/personnel/upcomingLoss.ts
+  - src/features/personnel/scopeEnforcement.server.ts
+  - src/features/personnel/personnelScopeResource.ts
+  - src/features/personnel/governanceDeletion.server.ts
+  - src/features/personnel/utils/archivePersonnel.ts
+  - src/features/personnel/utils/bulkArchivePersonnel.ts
+  - src/routes/org/[orgId]/personnel/*
+  - src/routes/org/[orgId]/personnel/import/**
+  - src/routes/org/[orgId]/personnel/[personnelSlug]/+layout*
+  - src/routes/org/[orgId]/personnel/[personnelSlug]/data-sheet/**
+  - src/routes/org/[orgId]/settings/archives/**
+  - src/routes/org/[orgId]/settings/settingsArchives.server.ts
+  - src/routes/org/[orgId]/settings/archiveCountdown.ts
+  - src/routes/org/[orgId]/api/personnel/+server.ts
+  - src/routes/org/[orgId]/api/personnel/archive-batch/**
+  - src/routes/org/[orgId]/api/personnel/import/**
+  - src/routes/org/[orgId]/api/personnel/permanent/**
+  - src/routes/org/[orgId]/api/personnel/[id]/data-sheet/**
+  - src/routes/org/[orgId]/api/personnel/[id]/export/**
+  - src/routes/org/[orgId]/api/personnel/[id]/award-tracking/**
+  - src/routes/api/cleanup-archived-records/**
+fallback:
+  - src/features/personnel/**
+---
+
 # Manage Personnel records
 
 A member creates and edits a Soldier's record, imports a roster that adds new People and updates existing ones, and
@@ -664,7 +706,7 @@ from authenticated HTTP/provider checks and lower-level deferred/rejected-lane t
    `<slug>/__data.json?x-sveltekit-invalidated=00011` with the actor's session. `orgOwner`, `manager` and
    `personnelScoped` (Alpha configure) open Alpha Persons, and `personnelScoped` also opens an archived Alpha Person,
    whose header carries no archived marker beyond the `Archived` tab. `viewer`, `personnelOperate`,
-   `personnelScopedOperate`, `scoped` and `perfScoped` get the 403 page
+   `personnelScopedOperate` and `scoped` get the 403 page
    (`This requires Personnel can manage permissions`): for `viewer` and `scoped` the `[slug]` layout node and the page
    node are both 403, while for the operators the layout node returns the Person and only the page node is 403. Every
    tab URL denies the operators the same way, Readiness included, because each tab's page load requires sensitive-record

@@ -51,7 +51,7 @@ Follow the [testing strategy](TESTING.md) when adding, rewriting, pruning or rev
 
 ### Computer-use flow evidence
 
-For changed user journeys, drive the affected flows with [verify-trooptotask](../../.agents/skills/verify-trooptotask/SKILL.md) and its [feature map](../../.agents/skills/verify-trooptotask/features/README.md) against a production-mode local app with synthetic data. Derive expected results from the requirement, not from what the app does. Keep baseline and final observations distinct. Record role and scope, steps, and expected and observed results. Include denied and error states, keyboard and focus behavior, and persistence after reload where relevant.
+For changed user journeys, drive the affected flows with [verify-trooptotask](../../.agents/skills/verify-trooptotask/SKILL.md) and its [feature map](../../.agents/skills/verify-trooptotask/features/README.md) against a production-mode local app with synthetic data. `npm run verify:app -- plan` lists the recipes the diff can affect. Derive expected results from the requirement, not from what the app does. Keep baseline and final observations distinct. Record role and scope, steps, and expected and observed results. Include denied and error states, keyboard and focus behavior, and persistence after reload where relevant.
 
 Direct API and SQL checks prove their own boundaries; they do not replace visible interaction. If a path is unreachable, record the attempt and the blocker. Documentation-only changes need no invented journeys.
 
@@ -65,13 +65,13 @@ A completed schema change that needs a remote migration must be called out to Ro
 
 ### Reproducible performance evidence
 
-Run the [performance recipe](../../.agents/skills/verify-trooptotask/features/performance.md) only when Robert asks for a measurement. Without one, make no measured performance claim. Review any change on a measured journey's path against the [regression budgets](#regression-budgets) by reading what it does to request count, rows read, payload and repeated work, and name a likely regression in the PR.
+Make no measured performance claim unless Robert asks for a measurement. Review any change on a measured journey's path against the [regression budgets](#regression-budgets) by reading what it does to request count, rows read, payload and repeated work, and name a likely regression in the PR.
 
 When a measurement is requested, record before and after revisions, production build and start commands, hardware, runtime and browser versions, fixture sizes and roles, the exact journey, cache state, warm-up, repetitions, units and the result distribution. Use identical workloads and environments. Measure server, network, payload, transferred JavaScript, main-thread work, request counts and interaction latency separately where relevant. Missing timings stay **not measured**. Fewer files, a framework change or a raised budget is not performance evidence.
 
 #### Regression budgets
 
-Budgets apply at the large workload: an Organization of 400 active People. Each journey is timed to its visible result as a warm median on a production build with no network latency, for an Organization-wide actor and a Group-scoped actor. The default rule: a **feedback** interaction that redraws data already on the page is bounded at 200 ms useful or 1000 ms settled; a **load or result** that needs a server round trip or produces a file is bounded at 1000 ms useful or settled. A journey listed below uses its own budget. Never raise a budget to pass.
+Budgets apply to an Organization of 400 active People. Each journey is timed to its visible result as a warm median on a production build with no network latency, for an Organization-wide actor and a Group-scoped actor. The default rule: a **feedback** interaction that redraws data already on the page is bounded at 200 ms useful or 1000 ms settled; a **load or result** that needs a server round trip or produces a file is bounded at 1000 ms useful or settled. A journey listed below uses its own budget. Never raise a budget to pass.
 
 | Journey at large                         | Budget (ms)     |
 | ---------------------------------------- | --------------- |

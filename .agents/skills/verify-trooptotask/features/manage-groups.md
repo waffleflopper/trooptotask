@@ -1,3 +1,20 @@
+---
+area: personnel
+covers:
+  - src/features/personnel/components/Group*.svelte
+  - src/features/personnel/components/PersonnelModal*.svelte
+  - src/features/personnel/components/roster/*Group*
+  - src/features/personnel/group*
+  - src/features/personnel/pinnedGroup*
+  - src/features/personnel/selfPin*
+  - src/features/personnel/personnelGroupAccess.server.ts
+  - src/features/personnel/stores/*roups.svelte.ts
+  - src/features/personnel/utils/moveGroupMembers.ts
+  - src/routes/org/[orgId]/api/groups/**
+  - src/routes/org/[orgId]/api/pinned-groups/**
+  - src/routes/org/[orgId]/api/personnel/group-membership/**
+---
+
 # Manage groups
 
 A manager builds the Organization's Group tree (Groups, their sub-groups and theirs, three levels at most), renames,

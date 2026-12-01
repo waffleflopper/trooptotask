@@ -821,11 +821,9 @@ def validate_seeds(repository, workdir, execute, psql):
         raise ValueError('Review scripts/demo-clinic/seed.sql transaction boundaries before seed validation')
     prerequisite = (repository / 'scripts/ci/demo-seed-before.sql').read_text()
     check_seed('scripts/demo-clinic/seed.sql', f'BEGIN;\n{prerequisite}\n{demo}\nROLLBACK;\n')
-    generated = execute(['node', str(repository / 'scripts/ci/seed-columns.mjs')], workdir, quiet=True).stdout
-    check_seed('perf-workloads.mjs generated columns', generated)
     if errors:
         raise ValueError('\n'.join(errors))
-    print('SQL seeds rolled back and generated performance seed columns resolved.', flush=True)
+    print('SQL seeds rolled back.', flush=True)
 
 
 APP_SCHEMAS = ('public', 'audit_private', 'calendar_private', 'member_access_private', 'onboarding_private',

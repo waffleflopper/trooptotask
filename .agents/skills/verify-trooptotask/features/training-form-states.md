@@ -1,3 +1,45 @@
+---
+area: training
+covers:
+  - src/routes/org/[orgId]/training/(workspace)/+page.svelte
+  - src/routes/org/[orgId]/training/(workspace)/import/**
+  - src/routes/org/[orgId]/training/(workspace)/types/**
+  - src/routes/org/[orgId]/training/reports/**
+  - src/routes/org/[orgId]/training/(workspace)/+layout.svelte
+  - src/routes/org/[orgId]/training/(workspace)/+layout.server.ts
+  - src/routes/org/[orgId]/training/(workspace)/trainingWorkspace.server.ts
+  - src/routes/org/[orgId]/training/+layout.server.ts
+  - src/features/training/components/TrainingModals.svelte
+  - src/features/training/components/TrainingPageView.svelte
+  - src/features/training/components/TrainingMatrix.svelte
+  - src/features/training/components/TrainingMatrixCell.svelte
+  - src/features/training/components/LazySheet.svelte
+  - src/features/training/components/TrainingPageHeader.svelte
+  - src/features/training/contexts/TrainingPageContext.svelte.ts
+  - src/features/training/trainingWorkspaceHydration.svelte.ts
+  - src/features/training/webSources.svelte.ts
+  - src/features/training/server/trainingWorkspaceQuery.server.ts
+  - src/features/training/components/TrainingTypesPage.svelte
+  - src/features/training/components/TrainingTypeSheet.svelte
+  - src/features/training/components/TrainingTypeEditor.svelte
+  - src/features/training/components/TrainingViewsSheet.svelte
+  - src/features/training/components/ApplicabilityChipField.svelte
+  - src/features/training/components/TrainingCellPopover.svelte
+  - src/features/training/components/TrainingRecordSheet.svelte
+  - src/features/training/components/TrainingRecordForm.svelte
+  - src/features/training/components/TrainingRecordItem.svelte
+  - src/features/training/components/TrainingReportsPage.svelte
+  - src/features/training/components/TrainingTypeRiskSection.svelte
+  - src/features/training/components/TrainingPrintBrief.svelte
+  - src/features/training/components/TrainingPrintDetail.svelte
+  - src/features/training/components/TrainingPrintForecast.svelte
+  - src/features/training/components/TrainingPrintMatrix.svelte
+  - src/features/training/components/TrainingPrintRunningHeader.svelte
+  - src/features/dashboard/components/NeedsYouQueue.svelte
+  - src/features/dashboard/components/ComingAndGoing.svelte
+  - src/features/dashboard/components/DashboardPageView.svelte
+---
+
 # Dashboard and Training: raw controls, failed saves, field errors and screen states
 
 A member whose Training save fails keeps every value they entered and sees where the error belongs (an Alert inside a

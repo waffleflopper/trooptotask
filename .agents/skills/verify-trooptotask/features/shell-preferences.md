@@ -1,3 +1,40 @@
+---
+area: shell
+covers:
+  - src/app.html
+  - package.json
+  - package-lock.json
+  - vite.config.ts
+  - src/routes/+layout.svelte
+  - src/routes/org/[orgId]/+layout.svelte
+  - src/routes/org/[orgId]/+layout.server.ts
+  - src/routes/org/[orgId]/+error.svelte
+  - src/routes/org/[orgId]/WorkspaceAccessRestricted.svelte
+  - src/routes/org/[orgId]/WorkspaceFeatureOff.svelte
+  - src/routes/org/[orgId]/WorkspaceLoadError.svelte
+  - src/routes/org/[orgId]/rootOrgLayoutLoad.server.ts
+  - src/routes/org/[orgId]/setupEntryLoad.server.ts
+  - src/routes/org/[orgId]/whats-new/**
+  - src/routes/org/[orgId]/api/app-shell-chrome/**
+  - src/routes/org/[orgId]/api/user-preferences/**
+  - src/features/app-shell/components/AppShell.svelte
+  - src/features/app-shell/components/AppShellHeader.svelte
+  - src/features/app-shell/appShellContext.ts
+  - src/features/app-shell/appShellProvider.server.ts
+  - src/features/app-shell/appShellRead.server.ts
+  - src/features/identity/accountPreferences*
+  - src/features/identity/AccountPreferencesProvider.svelte
+  - src/lib/components/ui/sidebar/**
+  - src/lib/components/ui/command/**
+  - src/lib/components/ui/sonner/UpdateAvailableNotice.svelte
+  - src/lib/stores/theme.svelte.ts
+  - src/lib/stores/core/lifetime.svelte.ts
+  - src/lib/utils/sameUrlLinkClick.ts
+  - src/env.ts
+fallback:
+  - src/features/app-shell/**
+---
+
 # App shell and saved preferences
 
 A member reaches authorized screens while optional header content loads separately, and their Calendar and Training
@@ -273,9 +310,8 @@ Restore every control before reload or cleanup. Restore original preferences wit
 Kit detects a deployment by fetching `_app/version.json` when the tab regains focus or becomes visible, on a poll every
 five minutes and from the version header on data responses. The owned app serves that file from
 `app/.svelte-kit/output/client/_app/version.json` inside the worker's session directory (the worker's `app` copy, not
-the checkout). Every native tool call checks the digest of that directory, so a swapped file answers `STALE_ARTIFACT`.
-Swap it only for the seconds the page needs, then restore the exact original bytes, with a new value of the same byte
-length (the file server keeps the old `Content-Length`):
+the checkout). Swap it only for the seconds the page needs, then restore the exact original bytes, with a new value of
+the same byte length (the file server keeps the old `Content-Length`):
 
 1. Open the page and set a marker, `window.__marker = 'x'`. Schedule the check from the page,
    `setTimeout(() => window.dispatchEvent(new Event('focus')), 3000)`, in `evaluate_script`.

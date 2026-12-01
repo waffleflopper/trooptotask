@@ -748,6 +748,7 @@ describe('planner duty swaps', () => {
 
 describe('planner visible-month loading', () => {
 	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 10, 16) });
 		mockOrg = makeOrg();
 		calendarStore.goToMonth(2026, 8);
 		dailyAssignmentsStore.load(assignmentTypes, [], 'org-1');
@@ -759,6 +760,7 @@ describe('planner visible-month loading', () => {
 	afterEach(() => {
 		cleanup();
 		vi.unstubAllGlobals();
+		vi.useRealTimers();
 	});
 	const staleBootstrap = {
 		orgId: 'org-1',

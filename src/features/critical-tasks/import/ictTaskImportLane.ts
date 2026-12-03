@@ -1,7 +1,7 @@
 import { defineImportLane, type FieldDiff, type RowReview } from '$lib/components/patterns/import-flow';
 import { ICT_MOS_CODE, type IctTaskImportRecord } from '../contracts';
 import { ICT_TASK_SORT_ORDER_MAX, type IctTask } from '../criticalTasks.types';
-import { requestCriticalTasksWorkspaceRefresh } from '../criticalTasksWorkspaceStatus.svelte';
+import { requestCriticalTasksWorkspaceRefresh } from '../criticalTasksWorkspaceRefresh.svelte';
 import { ictTasksStore } from '../stores/ictTasks.svelte';
 import { normalizeIctTaskCode, parseMosApplicabilityInput } from '../utils/ictTaskLibrary';
 

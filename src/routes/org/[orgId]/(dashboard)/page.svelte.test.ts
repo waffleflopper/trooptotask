@@ -4,12 +4,13 @@ import { tick } from 'svelte';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { createReadyAppShellRouteData } from '../appShell.test-support';
 import { createClientAccess } from '$lib/access/clientAccess';
-import { dashboardWorkspaceHydrator } from '$features/dashboard';
-
-import Page from './+page.svelte';
+import { dashboardWorkspaceLane } from '$features/dashboard';
+import DashboardRoute from './dashboardRoute.test.svelte';
+import { emptyDashboardHydration } from './dashboardWorkspace.test-support';
 
 afterEach(() => {
 	cleanup();
+	Object.values(dashboardWorkspaceLane).forEach((store) => store.unload());
 	vi.unstubAllGlobals();
 	vi.restoreAllMocks();
 	autoShowWhatsNew.mockClear();
@@ -50,7 +51,7 @@ function makePageData(overrides: Record<string, unknown> = {}) {
 					specialDays: [],
 					strengthFloorPercent: 80
 				},
-				hydration: { orgId }
+				hydration: emptyDashboardHydration(orgId)
 			}
 		},
 		viewerDay: { date: '2026-10-19', timeZone: 'UTC' },
@@ -83,62 +84,57 @@ function makePageData(overrides: Record<string, unknown> = {}) {
 	};
 }
 
-async function hydrateEmptyWorkspace(orgId: string) {
-	const range = { rangeStart: '2026-10-19', rangeEnd: '2026-11-01' };
-	const empty = (key: string) => ({ snapshotKey: `${key}:${orgId}`, items: [] });
-	await dashboardWorkspaceHydrator.hydrate({
-		orgId,
-		confirmedChangesByTab: {},
-		personnel: empty('personnel'),
-		groups: empty('groups'),
-		statusTypes: empty('status-types'),
-		availabilityEntries: { snapshotKey: `availability:${orgId}`, items: [], range },
-		calendarAssignments: {
-			snapshotKey: `assignments:${orgId}`,
-			items: { types: [], assignments: [] },
-			range
-		},
-		trainingTypes: empty('training-types'),
-		pinnedGroups: empty('pinned')
-	});
+function renderRoute(data: ReturnType<typeof makePageData>) {
+	const view = render(DashboardRoute, { props: { data: data as never } });
+	return { rerender: (next: ReturnType<typeof makePageData>) => view.rerender({ data: next as never }) };
 }
 
 describe('dashboard page', () => {
 	it('does not request disabled setup support for an owner, including after Organization navigation', async () => {
 		const fetchMock = vi.fn().mockRejectedValue(new Error('Disabled setup must not be requested'));
 		vi.stubGlobal('fetch', fetchMock);
-		const view = render(Page, { props: { data: makePageData() } });
+		const view = renderRoute(makePageData());
 		await waitFor(() => expect(document.title).toContain('Test Unit'));
 		expect(fetchMock).not.toHaveBeenCalled();
 
-		await view.rerender({ data: makePageData({ orgId: 'org-2', orgName: 'Second Unit' }) });
+		await view.rerender(makePageData({ orgId: 'org-2', orgName: 'Second Unit' }));
 		await waitFor(() => expect(document.title).toContain('Second Unit'));
 		expect(fetchMock).not.toHaveBeenCalled();
 		expect(screen.queryByRole('progressbar', { name: 'Workspace setup progress' })).toBeNull();
 		expect(screen.queryByRole('button', { name: 'Retry checklist' })).toBeNull();
 	});
-	it('leaves a rejected workspace to the layout and keeps its skeleton', async () => {
+	it('holds its skeleton while the workspace streams and leaves a rejection to the layout load error', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
 		let reject!: (reason: Error) => void;
 		const pending = new Promise((_, rejectPromise) => {
 			reject = rejectPromise;
 		});
-		render(Page, { props: { data: makePageData({ dashboard: { data: pending } }) } });
+		renderRoute(makePageData({ dashboard: { data: pending } }));
+		expect(screen.getByRole('status').textContent).toBe('Loading Dashboard');
 
 		reject(new Error('Source unavailable'));
-		await tick();
 
-		expect(screen.getByRole('status').textContent).toBe('Loading Dashboard');
-		expect(screen.queryByRole('alert')).toBeNull();
+		expect((await screen.findByRole('alert')).textContent).toContain('Unable to load Dashboard');
+		expect(screen.queryByRole('status')).toBeNull();
+	});
+
+	it('keeps the Dashboard on screen instead of its skeleton while a workspace refresh streams', async () => {
+		const view = renderRoute(makePageData());
+		await waitFor(() => expect(screen.getByRole('region', { name: 'Readiness' })).toBeTruthy());
+
+		await view.rerender(makePageData({ dashboard: { data: new Promise(() => {}) } }));
+
+		expect(screen.getByRole('region', { name: 'Readiness' }).getAttribute('aria-busy')).toBe('false');
+		expect(screen.queryByRole('status')).toBeNull();
 	});
 
 	it('still builds the Dashboard after a rejected summary and offers one Retry', async () => {
-		await hydrateEmptyWorkspace('org-1');
 		const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
 		let reject!: (reason: Error) => void;
 		const pending = new Promise((_, rejectPromise) => {
 			reject = rejectPromise;
 		});
-		render(Page, { props: { data: makePageData({ summary: pending }) } });
+		renderRoute(makePageData({ summary: pending }));
 		expect(autoShowWhatsNew).not.toHaveBeenCalled();
 
 		reject(new Error('Source unavailable'));
@@ -151,15 +147,14 @@ describe('dashboard page', () => {
 	});
 
 	it('keeps the last summary through a background refresh, including one that fails, but not across Organizations', async () => {
-		await hydrateEmptyWorkspace('org-1');
-		const view = render(Page, { props: { data: makePageData() } });
+		const view = renderRoute(makePageData());
 		await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
 
 		let reject!: (reason: Error) => void;
 		const refresh = new Promise((_, rejectPromise) => {
 			reject = rejectPromise;
 		});
-		await view.rerender({ data: makePageData({ summary: refresh }) });
+		await view.rerender(makePageData({ summary: refresh }));
 		expect(screen.queryByRole('status')).toBeNull();
 		expect(screen.getByRole('region', { name: 'Readiness' }).getAttribute('aria-busy')).toBe('false');
 		expect(screen.getByRole('heading', { level: 3, name: 'Training' })).toBeTruthy();
@@ -169,9 +164,7 @@ describe('dashboard page', () => {
 		expect(screen.queryByRole('alert')).toBeNull();
 		expect(screen.queryByRole('status')).toBeNull();
 
-		await view.rerender({
-			data: makePageData({ orgId: 'org-2', orgName: 'Second Unit', summary: new Promise(() => {}) })
-		});
+		await view.rerender(makePageData({ orgId: 'org-2', orgName: 'Second Unit', summary: new Promise(() => {}) }));
 		expect(screen.getByRole('status').textContent).toBe('Loading Dashboard');
 	});
 });

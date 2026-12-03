@@ -44,6 +44,7 @@ describe('TrainingModals record sheet while its code downloads', () => {
 			orgId: 'org-1',
 			orgUrlSegment: 'org-1',
 			readinessAsOf: '2026-10-25',
+			workspaceReady: true,
 			rosterReady: true,
 			trainingConfigureAffordance: { allowed: false },
 			recordNeighbours: { previous: null, next: null },

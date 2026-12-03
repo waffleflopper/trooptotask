@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
 	import { getAccountPreferencesContext } from '$features/identity';
-	import { TrainingPageContext } from '$features/training';
+	import { getTrainingWorkspace, TrainingPageContext } from '$features/training';
 	import type { TrainingPageData } from '$features/training';
 	import { submitDeletionRequest } from '$features/deletion-requests';
 	import { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
@@ -13,6 +13,7 @@
 	const preferences = getAccountPreferencesContext();
 
 	const org = getAppShellContext();
+	const workspace = getTrainingWorkspace();
 	const modals = new ModalRegistry();
 	const shell = $derived(data.shell.kind === 'ready' ? data.shell : null);
 	const ctx = untrack((): TrainingPageContext | null => {
@@ -21,6 +22,9 @@
 			orgId: shell.org.id,
 			get orgName() {
 				return data.shell.org.name;
+			},
+			get workspaceReady() {
+				return workspace.value !== undefined;
 			},
 			userPreferences: preferences.value
 		};

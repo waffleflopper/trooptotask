@@ -67,13 +67,11 @@ export interface Store<T extends { id: string }> {
 	/** Writes the server confirmed. Loads and reads leave it unchanged, so a reader can refetch what a write moved. */
 	readonly writes: number;
 	readonly busy: boolean;
-	readonly loading: boolean;
 	load(items: T[], orgId: string): void;
 	/** `since` is the sequence the request carried; it defaults to now for a request about to leave. */
 	beginRead(since?: number): StoreRead<T>;
 	/** Begin just before requesting every row. */
 	beginAdoption(): StoreAdoption<T>;
-	startLoading(): void;
 	add(data: Omit<T, 'id'>): Promise<T | null>;
 	/** Resolves to the saved entries (a partial batch may save fewer); rejects with the error when none saved. */
 	addBatch(entries: Omit<T, 'id'>[]): Promise<T[]>;
@@ -108,7 +106,6 @@ export function createStoreWithInternals<T extends { id: string }>(
 ): { store: Store<T>; internals: StoreInternals<T> } {
 	const loadedState = createReactiveCollection<T>();
 	const orgIdVal = createReactiveValue('');
-	const loadingVal = createReactiveValue(true);
 	const writesVal = createReactiveValue(0);
 	let writes = 0;
 	const log = createMutationLog<T>();
@@ -311,16 +308,8 @@ export function createStoreWithInternals<T extends { id: string }>(
 			return log.pending > 0;
 		},
 
-		get loading() {
-			return loadingVal.value;
-		},
-
 		beginRead,
 		beginAdoption,
-
-		startLoading() {
-			loadingVal.set(true);
-		},
 
 		load(newItems: T[], newOrgId: string) {
 			loadVersion++;
@@ -335,7 +324,6 @@ export function createStoreWithInternals<T extends { id: string }>(
 			loadedLifetime = organizationLifetime();
 			loadedState.set(newItems);
 			orgIdVal.set(newOrgId);
-			loadingVal.set(false);
 			if (!config.adapter) {
 				adapter = createRestAdapter<T>(() => orgIdVal.value, config.resource);
 			}

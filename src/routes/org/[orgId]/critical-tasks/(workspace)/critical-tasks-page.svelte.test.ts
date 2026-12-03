@@ -2,11 +2,9 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import Page from './+page.svelte';
-import { ictTasksStore } from '$features/critical-tasks';
-import { personnelIctCompletionsStore } from '$features/critical-tasks';
-import { groupCatalogSnapshots, personnelStore } from '$features/personnel';
-import type { IctTask, PersonnelIctCompletion } from '$features/critical-tasks/contracts';
+import CriticalTasksRoute from './criticalTasksRoute.test.svelte';
+import { criticalTasksWorkspaceLane } from '$features/critical-tasks';
+import type { CriticalTasksWorkspaceResult, IctTask, PersonnelIctCompletion } from '$features/critical-tasks/contracts';
 import type { Group } from '$features/personnel/contracts';
 import type { Personnel } from '$features/personnel/contracts';
 
@@ -89,6 +87,46 @@ function completion(overrides: Partial<PersonnelIctCompletion>): PersonnelIctCom
 	};
 }
 
+interface RouteRows {
+	personnel?: Personnel[];
+	groups?: Group[];
+	ictTasks?: IctTask[];
+	completions?: PersonnelIctCompletion[] | Promise<PersonnelIctCompletion[]>;
+}
+
+function workspace({
+	personnel = [],
+	groups = [],
+	ictTasks = [],
+	completions = []
+}: RouteRows): CriticalTasksWorkspaceResult {
+	return {
+		laneKey: 'critical-tasks',
+		data: {
+			settings: { defaultExpirationMonths: 12, expiringSoonWarningDays: 60 },
+			personnel,
+			groups,
+			pinnedGroups: [],
+			ictTasks,
+			personnelIctCompletions: completions
+		},
+		hydration: {
+			orgId: 'org-1',
+			confirmedChangesByTab: {},
+			personnel: { snapshotKey: 'personnel', items: personnel },
+			groups: { snapshotKey: 'groups', items: groups },
+			pinnedGroups: { snapshotKey: 'pins', items: [] },
+			ictTasks: { snapshotKey: 'ict-tasks', items: ictTasks },
+			personnelIctCompletions: { snapshotKey: 'completions', items: completions }
+		}
+	} as CriticalTasksWorkspaceResult;
+}
+
+function renderRoute(rows: RouteRows) {
+	const data = { orgId: 'org-1', shell: { org: { id: 'org-1' } }, criticalTasks: { data: workspace(rows) } };
+	return render(CriticalTasksRoute, { props: { data: data as never } });
+}
+
 const alphaGroup: Group = { id: 'group-alpha', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const };
 const bravoGroup: Group = { id: 'group-bravo', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 as const };
 
@@ -102,10 +140,6 @@ describe('critical tasks page', () => {
 		mockOrgContext.isPrivileged = true;
 		mockOrgContext.capabilityMap.criticalTasks = 'configure';
 		mockOrgContext.scopeSet = { kind: 'organization' };
-		personnelStore.startLoading();
-		groupCatalogSnapshots.startLoading();
-		ictTasksStore.startLoading();
-		personnelIctCompletionsStore.startLoading();
 	});
 
 	afterEach(() => {
@@ -113,25 +147,11 @@ describe('critical tasks page', () => {
 		vi.restoreAllMocks();
 		vi.useRealTimers();
 		vi.unstubAllGlobals();
-		personnelStore.load([], 'org-test-reset');
-		groupCatalogSnapshots.load([], 'org-test-reset');
-		ictTasksStore.load([], 'org-test-reset');
-		personnelIctCompletionsStore.load([], 'org-test-reset');
+		Object.values(criticalTasksWorkspaceLane).forEach((store) => store.unload());
 	});
 
 	it('shows the reports and task library affordances to owners and admins', async () => {
-		personnelStore.load([], 'org-1');
-		groupCatalogSnapshots.load([], 'org-1');
-		ictTasksStore.load([ictTask], 'org-1');
-		personnelIctCompletionsStore.load([], 'org-1');
-
-		render(Page, {
-			props: {
-				data: {
-					orgId: 'org-1'
-				}
-			}
-		});
+		renderRoute({ ictTasks: [ictTask] });
 
 		const reportsLink = screen.getByRole('link', { name: 'Reports' });
 		expect(reportsLink.getAttribute('href')).toBe('/org/org-1/critical-tasks/reports');
@@ -145,19 +165,7 @@ describe('critical tasks page', () => {
 		mockOrgContext.isAdmin = false;
 		mockOrgContext.isPrivileged = false;
 		mockOrgContext.capabilityMap.criticalTasks = 'configure';
-		personnelStore.load([person()], 'org-1');
-		groupCatalogSnapshots.load([alphaGroup], 'org-1');
-		ictTasksStore.load([ictTask], 'org-1');
-		personnelIctCompletionsStore.load([], 'org-1');
-
-		render(Page, {
-			props: {
-				data: {
-					orgId: 'org-1',
-					orgName: 'Test Unit'
-				}
-			}
-		});
+		renderRoute({ personnel: [person()], groups: [alphaGroup], ictTasks: [ictTask] });
 
 		expect(screen.queryByRole('heading', { name: 'Access Restricted' })).toBeNull();
 		expect(screen.getByRole('link', { name: 'Task Library' }).getAttribute('href')).toBe(
@@ -169,42 +177,31 @@ describe('critical tasks page', () => {
 		expect(screen.getByRole('button', { name: 'Record Completion' })).toBeTruthy();
 	});
 
-	it('keeps Record Completion and Import Completions unavailable until completions have loaded', async () => {
-		personnelStore.load([person()], 'org-1');
-		groupCatalogSnapshots.load([alphaGroup], 'org-1');
-		ictTasksStore.load([ictTask], 'org-1');
-		render(Page, { props: { data: { orgId: 'org-1' } } });
+	it('keeps Record Completion and Import Completions out of reach until completions have loaded', async () => {
+		let deliver!: (rows: PersonnelIctCompletion[]) => void;
+		const completions = new Promise<PersonnelIctCompletion[]>((resolve) => (deliver = resolve));
+		renderRoute({ personnel: [person()], groups: [alphaGroup], ictTasks: [ictTask], completions });
 
-		const record = screen.getByRole('button', { name: 'Record Completion' }) as HTMLButtonElement;
-		const importCompletions = screen.getByRole('link', { name: 'Import Completions' });
-		expect([record.disabled, record.getAttribute('title')]).toEqual([true, 'Critical Tasks are still loading.']);
-		expect([importCompletions.getAttribute('aria-disabled'), importCompletions.getAttribute('title')]).toEqual([
-			'true',
-			'Critical Tasks are still loading.'
-		]);
-		await fireEvent.click(record);
-		expect(screen.queryByRole('dialog')).toBeNull();
+		expect(screen.getByRole('status', { name: 'Loading Critical Tasks' })).toBeTruthy();
+		expect(screen.queryByRole('button', { name: 'Record Completion' })).toBeNull();
+		expect(screen.queryByRole('link', { name: 'Import Completions' })).toBeNull();
 
-		personnelIctCompletionsStore.load([completion({})], 'org-1');
-		await waitFor(() => expect(record.disabled).toBe(false));
-		expect(record.getAttribute('title')).toBeNull();
-		expect(importCompletions.getAttribute('href')).toBe('/org/org-1/critical-tasks/import');
+		deliver([completion({})]);
+		const record = await screen.findByRole<HTMLButtonElement>('button', { name: 'Record Completion' });
+		expect([record.disabled, record.getAttribute('title')]).toEqual([false, null]);
+		expect(screen.getByRole('link', { name: 'Import Completions' }).getAttribute('href')).toBe(
+			'/org/org-1/critical-tasks/import'
+		);
 	});
 
 	it('shows an empty roster and a filter miss as distinct Empty states', async () => {
-		personnelStore.load([], 'org-1');
-		groupCatalogSnapshots.load([], 'org-1');
-		ictTasksStore.load([ictTask], 'org-1');
-		personnelIctCompletionsStore.load([], 'org-1');
-
-		const view = render(Page, { props: { data: { orgId: 'org-1' } } });
+		const view = renderRoute({ ictTasks: [ictTask] });
 
 		expect(screen.getByText('No personnel yet.')).toBeTruthy();
 		expect(screen.queryByRole('table', { name: 'Critical Tasks readiness matrix' })).toBeNull();
 		view.unmount();
 
-		personnelStore.load([person()], 'org-1');
-		render(Page, { props: { data: { orgId: 'org-1' } } });
+		renderRoute({ personnel: [person()], ictTasks: [ictTask] });
 		await fireEvent.input(screen.getByRole('searchbox', { name: 'Search by name, rank, or MOS' }), {
 			target: { value: 'nobody' }
 		});
@@ -215,14 +212,10 @@ describe('critical tasks page', () => {
 	});
 
 	it('keeps Export Excel focused and busy while the matrix downloads, refusing another press', async () => {
-		personnelStore.load([person()], 'org-1');
-		groupCatalogSnapshots.load([alphaGroup], 'org-1');
-		ictTasksStore.load([ictTask], 'org-1');
-		personnelIctCompletionsStore.load([], 'org-1');
 		const fetchMock = vi.fn(() => new Promise<Response>(() => {}));
 		vi.stubGlobal('fetch', fetchMock);
 
-		render(Page, { props: { data: { orgId: 'org-1' } } });
+		renderRoute({ personnel: [person()], groups: [alphaGroup], ictTasks: [ictTask] });
 		const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Export Excel' });
 		button.focus();
 		await fireEvent.click(button);
@@ -239,14 +232,10 @@ describe('critical tasks page', () => {
 	});
 
 	it('reports a failed matrix export as an alert whose Retry requests the export again', async () => {
-		personnelStore.load([person()], 'org-1');
-		groupCatalogSnapshots.load([alphaGroup], 'org-1');
-		ictTasksStore.load([ictTask], 'org-1');
-		personnelIctCompletionsStore.load([], 'org-1');
 		const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 503 } as Response);
 		vi.stubGlobal('fetch', fetchMock);
 
-		render(Page, { props: { data: { orgId: 'org-1' } } });
+		renderRoute({ personnel: [person()], groups: [alphaGroup], ictTasks: [ictTask] });
 		await fireEvent.click(screen.getByRole('button', { name: 'Export Excel' }));
 
 		const alert = await screen.findByRole('alert');
@@ -259,20 +248,17 @@ describe('critical tasks page', () => {
 	});
 
 	it('exports the matrix with the group, gaps and trimmed search chosen in the toolbar', async () => {
-		personnelStore.load(
-			[
-				person({ id: 'smith', lastName: 'Smith', groupId: alphaGroup.id, groupName: alphaGroup.name }),
-				person({ id: 'jones', lastName: 'Jones', groupId: bravoGroup.id, groupName: bravoGroup.name })
-			],
-			'org-1'
-		);
-		groupCatalogSnapshots.load([alphaGroup, bravoGroup], 'org-1');
-		ictTasksStore.load([ictTask], 'org-1');
-		personnelIctCompletionsStore.load([], 'org-1');
 		const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 503 } as Response);
 		vi.stubGlobal('fetch', fetchMock);
 
-		render(Page, { props: { data: { orgId: 'org-1' } } });
+		renderRoute({
+			personnel: [
+				person({ id: 'smith', lastName: 'Smith', groupId: alphaGroup.id, groupName: alphaGroup.name }),
+				person({ id: 'jones', lastName: 'Jones', groupId: bravoGroup.id, groupName: bravoGroup.name })
+			],
+			groups: [alphaGroup, bravoGroup],
+			ictTasks: [ictTask]
+		});
 		const group = screen.getByRole('button', { name: 'Critical Tasks group filter' });
 		group.focus();
 		await fireEvent.keyDown(group, { key: 'ArrowDown' });
@@ -296,10 +282,6 @@ describe('critical tasks page', () => {
 		mockOrgContext.isOwner = false;
 		mockOrgContext.isPrivileged = false;
 		mockOrgContext.capabilityMap.criticalTasks = 'view';
-		personnelStore.load([person()], 'org-1');
-		groupCatalogSnapshots.load([alphaGroup], 'org-1');
-		ictTasksStore.load([ictTask], 'org-1');
-		personnelIctCompletionsStore.load([], 'org-1');
 		const observers: { callback: ResizeObserverCallback; targets: Element[] }[] = [];
 		vi.stubGlobal(
 			'ResizeObserver',
@@ -316,7 +298,7 @@ describe('critical tasks page', () => {
 			}
 		);
 
-		render(Page, { props: { data: { orgId: 'org-1' } } });
+		renderRoute({ personnel: [person()], groups: [alphaGroup], ictTasks: [ictTask] });
 		for (const { callback, targets } of observers) {
 			const entries = targets.map((target) => {
 				const box = [{ inlineSize: target.hasAttribute('data-toolbar-row') ? 1 : 40, blockSize: 32 }];

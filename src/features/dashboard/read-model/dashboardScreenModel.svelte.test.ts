@@ -60,30 +60,24 @@ function makeSources(
 		assignmentTypes?: Partial<AssignmentType>[];
 		dailyAssignments?: Partial<DailyAssignment>[];
 		pinnedGroups?: string[];
-		loading?: Partial<Record<'personnel' | 'statusTypes' | 'availability' | 'dailyAssignments' | 'groups', boolean>>;
 	} = {}
 ) {
 	return {
 		personnel: {
-			items: (input.personnel ?? []) as Personnel[],
-			loading: input.loading?.personnel ?? false
+			items: (input.personnel ?? []) as Personnel[]
 		},
 		statusTypes: {
-			items: (input.statusTypes ?? []) as StatusType[],
-			loading: input.loading?.statusTypes ?? false
+			items: (input.statusTypes ?? []) as StatusType[]
 		},
 		availability: {
-			items: (input.availabilityEntries ?? []) as AvailabilityEntry[],
-			loading: input.loading?.availability ?? false
+			items: (input.availabilityEntries ?? []) as AvailabilityEntry[]
 		},
 		dailyAssignments: {
 			assignments: (input.dailyAssignments ?? []) as DailyAssignment[],
-			types: (input.assignmentTypes ?? []) as AssignmentType[],
-			loading: input.loading?.dailyAssignments ?? false
+			types: (input.assignmentTypes ?? []) as AssignmentType[]
 		},
 		groups: {
-			items: (input.groups ?? []) as Group[],
-			loading: input.loading?.groups ?? false
+			items: (input.groups ?? []) as Group[]
 		},
 		pinnedGroups: {
 			list: input.pinnedGroups ?? []
@@ -144,8 +138,7 @@ describe('Dashboard today availability', () => {
 		const availability = $state({
 			items: [
 				{ id: 'a1', personnelId: 'p1', statusTypeId: 'leave', startDate: '2026-04-23', endDate: '2026-04-23' }
-			] as AvailabilityEntry[],
-			loading: false
+			] as AvailabilityEntry[]
 		});
 		const model = createDashboardScreenModel(makeData({ viewerDay: { date: '2026-04-23', timeZone: 'UTC' } }), {
 			sources: { ...makeSources(roster), availability }

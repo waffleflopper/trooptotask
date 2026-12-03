@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/sv
 import { createRawSnippet } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Layout from './+layout.svelte';
+import LayoutWithSettings from './criticalTasksLayout.test.svelte';
 
 const navigation = vi.hoisted(() => ({
 	afterNavigateCallbacks: [] as Array<() => void>,
@@ -13,13 +14,13 @@ vi.mock('$app/navigation', async (importOriginal) => ({
 	afterNavigate: (callback: () => void) => navigation.afterNavigateCallbacks.push(callback),
 	invalidate: navigation.invalidate
 }));
-import { criticalTasksWorkspaceStatus, resetCriticalTasksWorkspaceStatus } from '$features/critical-tasks';
 import type { CriticalTasksWorkspaceResult } from '$features/critical-tasks/contracts';
 import {
-	criticalTasksWorkspaceHydrator,
+	criticalTasksWorkspaceLane,
 	personnelIctCompletionsStore,
 	type PersonnelIctCompletion
 } from '$features/critical-tasks';
+import { requestCriticalTasksWorkspaceRefresh } from '$features/critical-tasks';
 
 vi.mock('$app/state', () => ({
 	page: { route: { id: null }, data: { shell: { org: { id: 'org-1', name: 'Alpha Company', urlSegment: 'alpha' } } } }
@@ -32,6 +33,10 @@ function deferred<T>() {
 	});
 	return { promise, resolve };
 }
+
+const shell = (orgId: string) => ({ org: { id: orgId } });
+const loadingSkeleton = () => screen.queryByRole('status', { name: 'Loading Critical Tasks' });
+const workspaceSettings = () => JSON.parse(screen.getByTestId('workspace-settings').textContent ?? 'null');
 
 function createWorkspace(): CriticalTasksWorkspaceResult {
 	return {
@@ -62,9 +67,7 @@ function createWorkspace(): CriticalTasksWorkspaceResult {
 describe('critical tasks layout client hydration', () => {
 	afterEach(() => {
 		cleanup();
-		resetCriticalTasksWorkspaceStatus();
-		criticalTasksWorkspaceHydrator.reset();
-		personnelIctCompletionsStore.load([], 'test-reset');
+		Object.values(criticalTasksWorkspaceLane).forEach((store) => store.unload());
 		vi.unstubAllGlobals();
 		navigation.afterNavigateCallbacks.length = 0;
 		navigation.invalidate.mockClear();
@@ -95,7 +98,7 @@ describe('critical tasks layout client hydration', () => {
 			props: {
 				children,
 				data: {
-					orgId: 'org-1',
+					shell: shell('org-1'),
 					criticalTasks: { data: Promise.resolve({ laneKey: 'critical-tasks', access: 'restricted' } as const) }
 				}
 			}
@@ -103,7 +106,6 @@ describe('critical tasks layout client hydration', () => {
 
 		await waitFor(() => expect(screen.getByRole('heading', { name: 'Access Restricted' })).toBeTruthy());
 		expect(screen.queryByText('Critical Tasks child')).toBeNull();
-		expect(criticalTasksWorkspaceStatus.pending).toBe(false);
 		expect(personnelIctCompletionsStore.items).toEqual([]);
 		expect(errors).toEqual([]);
 		window.removeEventListener('error', onError);
@@ -116,12 +118,11 @@ describe('critical tasks layout client hydration', () => {
 		rejected.catch(() => {});
 		const children = createRawSnippet(() => ({ render: () => '<section>Critical Tasks child</section>' }));
 
-		render(Layout, { props: { children, data: { orgId: 'org-1', criticalTasks: { data: rejected } } } });
+		render(Layout, { props: { children, data: { shell: shell('org-1'), criticalTasks: { data: rejected } } } });
 
 		const alert = await screen.findByRole('alert');
 		expect(alert.textContent).toContain('Unable to load Critical Tasks');
 		expect(screen.queryByText('Critical Tasks child')).toBeNull();
-		expect(criticalTasksWorkspaceStatus.pending).toBe(false);
 
 		await fireEvent.click(screen.getByRole('button', { name: 'Retry Critical Tasks' }));
 		expect(reload).toHaveBeenCalledTimes(1);
@@ -129,13 +130,15 @@ describe('critical tasks layout client hydration', () => {
 
 	it('refreshes the workspace once after a navigation that follows a refresh request', () => {
 		const children = createRawSnippet(() => ({ render: () => '<section>Critical Tasks child</section>' }));
-		render(Layout, { props: { children, data: { orgId: 'org-1', criticalTasks: { data: createWorkspace() } } } });
+		render(Layout, {
+			props: { children, data: { shell: shell('org-1'), criticalTasks: { data: createWorkspace() } } }
+		});
 		const navigated = () => navigation.afterNavigateCallbacks.forEach((callback) => callback());
 
 		navigated();
 		expect(navigation.invalidate).not.toHaveBeenCalled();
 
-		criticalTasksWorkspaceStatus.refreshRequested = true;
+		requestCriticalTasksWorkspaceRefresh();
 		navigated();
 		navigated();
 		expect(navigation.invalidate.mock.calls).toEqual([['app:critical-tasks-data']]);
@@ -146,7 +149,7 @@ describe('critical tasks layout client hydration', () => {
 		async (stage) => {
 			const children = createRawSnippet(() => ({ render: () => '<section>Critical Tasks child</section>' }));
 			const { rerender } = render(Layout, {
-				props: { children, data: { orgId: 'org-1', criticalTasks: { data: createWorkspace() } } }
+				props: { children, data: { shell: shell('org-1'), criticalTasks: { data: createWorkspace() } } }
 			});
 			await waitFor(() => expect(screen.getByText('Critical Tasks child')).toBeTruthy());
 			const response = deferred<Response>();
@@ -161,8 +164,8 @@ describe('critical tasks layout client hydration', () => {
 			]);
 			if (stage === 'body') await vi.waitFor(() => expect(json).toHaveBeenCalledOnce());
 			const nextWorkspace = deferred<CriticalTasksWorkspaceResult>();
-			await rerender({ children, data: { orgId: 'org-2', criticalTasks: { data: nextWorkspace.promise } } });
-			expect(criticalTasksWorkspaceStatus.pending).toBe(true);
+			await rerender({ children, data: { shell: shell('org-2'), criticalTasks: { data: nextWorkspace.promise } } });
+			expect(loadingSkeleton()).toBeTruthy();
 			const oldResult = {
 				results: [
 					{
@@ -186,7 +189,7 @@ describe('critical tasks layout client hydration', () => {
 			await expect(pendingImport).rejects.toThrow('Critical Tasks workspace changed during import');
 			expect(personnelIctCompletionsStore.items).toEqual([]);
 			expect(fetchMock).toHaveBeenCalledTimes(1);
-			expect(criticalTasksWorkspaceStatus.pending).toBe(true);
+			expect(loadingSkeleton()).toBeTruthy();
 		}
 	);
 
@@ -210,7 +213,7 @@ describe('critical tasks layout client hydration', () => {
 		};
 		const children = createRawSnippet(() => ({ render: () => '<section>Critical Tasks child</section>' }));
 		const { rerender } = render(Layout, {
-			props: { children, data: { orgId: 'org-1', criticalTasks: { data: workspace } } }
+			props: { children, data: { shell: shell('org-1'), criticalTasks: { data: workspace } } }
 		});
 		await waitFor(() => expect(screen.getByText('Critical Tasks child')).toBeTruthy());
 		const response = deferred<Response>();
@@ -220,12 +223,11 @@ describe('critical tasks layout client hydration', () => {
 			{ personnelId: 'saved-person', ictTaskId: 'saved-task', completedAt: '2026-09-29' }
 		]);
 		const replacement = deferred<CriticalTasksWorkspaceResult>();
-		await rerender({ children, data: { orgId: 'org-1', criticalTasks: { data: replacement.promise } } });
-		expect(criticalTasksWorkspaceStatus.pending).toBe(true);
+		await rerender({ children, data: { shell: shell('org-1'), criticalTasks: { data: replacement.promise } } });
+		expect(screen.getByText('Critical Tasks child')).toBeTruthy();
 		replacement.resolve(workspace);
-		await waitFor(() => expect(screen.getByText('Critical Tasks child')).toBeTruthy());
-		expect(criticalTasksWorkspaceStatus.pending).toBe(false);
-		expect(personnelIctCompletionsStore.loading).toBe(false);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(screen.getByText('Critical Tasks child')).toBeTruthy();
 		response.resolve({ ok: true, json: async () => ({ results: [] }) } as Response);
 		await expect(pendingImport).rejects.toThrow('Critical Tasks workspace changed during import');
 		expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -239,13 +241,11 @@ describe('critical tasks layout client hydration', () => {
 			render: () => '<section data-testid="critical-tasks-child">Critical Tasks child</section>'
 		}));
 
-		render(Layout, {
+		render(LayoutWithSettings, {
 			props: {
 				children,
 				data: {
-					shell: {
-						org: { id: 'org-1' }
-					},
+					shell: shell('org-1'),
 					criticalTasks: {
 						data: streamedWorkspace.promise
 					}
@@ -254,15 +254,13 @@ describe('critical tasks layout client hydration', () => {
 		});
 
 		expect(screen.queryByTestId('critical-tasks-child')).toBeNull();
-		expect(screen.getByRole('status', { name: 'Loading Critical Tasks' })).toBeTruthy();
-		expect(criticalTasksWorkspaceStatus.pending).toBe(true);
-		expect(criticalTasksWorkspaceStatus.orgId).toBe('org-1');
+		expect(loadingSkeleton()).toBeTruthy();
 
 		streamedWorkspace.resolve(workspace);
 
 		await waitFor(() => expect(screen.getByTestId('critical-tasks-child')).toBeTruthy());
-		expect(criticalTasksWorkspaceStatus.pending).toBe(false);
-		expect(criticalTasksWorkspaceStatus.settings).toEqual(workspace.data.settings);
+		expect(loadingSkeleton()).toBeNull();
+		expect(workspaceSettings()).toEqual(workspace.data.settings);
 	});
 
 	const draftChild = () => createRawSnippet(() => ({ render: () => '<input aria-label="Unsaved notes" />' }));
@@ -271,8 +269,8 @@ describe('critical tasks layout client hydration', () => {
 	async function typedDraft() {
 		const workspace = createWorkspace();
 		const children = draftChild();
-		const view = render(Layout, {
-			props: { children, data: { orgId: 'org-1', criticalTasks: { data: Promise.resolve(workspace) } } }
+		const view = render(LayoutWithSettings, {
+			props: { children, data: { shell: shell('org-1'), criticalTasks: { data: Promise.resolve(workspace) } } }
 		});
 		await waitFor(() => expect(draft()).toBeTruthy());
 		await fireEvent.input(draft(), { target: { value: 'Keep this draft' } });
@@ -282,15 +280,15 @@ describe('critical tasks layout client hydration', () => {
 	it('keeps the workspace, its unsaved state and its settings while a refresh of the same Organization loads', async () => {
 		const { children, workspace, rerender } = await typedDraft();
 		const refresh = deferred<CriticalTasksWorkspaceResult>();
-		await rerender({ children, data: { orgId: 'org-1', criticalTasks: { data: refresh.promise } } });
+		await rerender({ children, data: { shell: shell('org-1'), criticalTasks: { data: refresh.promise } } });
 		expect(draft().value).toBe('Keep this draft');
 		expect(screen.queryByRole('status')).toBeNull();
-		expect(criticalTasksWorkspaceStatus.settings).toEqual(workspace.data.settings);
+		expect(workspaceSettings()).toEqual(workspace.data.settings);
 
 		const refreshed = createWorkspace();
 		refreshed.data.settings = { defaultExpirationMonths: 12, expiringSoonWarningDays: 30 };
 		refresh.resolve(refreshed);
-		await waitFor(() => expect(criticalTasksWorkspaceStatus.settings).toEqual(refreshed.data.settings));
+		await waitFor(() => expect(workspaceSettings()).toEqual(refreshed.data.settings));
 		expect(draft().value).toBe('Keep this draft');
 	});
 
@@ -298,7 +296,7 @@ describe('critical tasks layout client hydration', () => {
 		const { children, rerender } = await typedDraft();
 		const rejected = Promise.reject(new Error('personnel_ict_completions failed'));
 		rejected.catch(() => {});
-		await rerender({ children, data: { orgId: 'org-1', criticalTasks: { data: rejected } } });
+		await rerender({ children, data: { shell: shell('org-1'), criticalTasks: { data: rejected } } });
 		expect((await screen.findByRole('alert')).textContent).toContain('could not be refreshed');
 		expect(draft().value).toBe('Keep this draft');
 	});
@@ -312,11 +310,11 @@ describe('critical tasks layout client hydration', () => {
 			snapshotKey: 'completions:superseded',
 			items: lateRows.promise
 		};
-		await rerender({ children, data: { orgId: 'org-1', criticalTasks: { data: Promise.resolve(superseded) } } });
+		await rerender({ children, data: { shell: shell('org-1'), criticalTasks: { data: Promise.resolve(superseded) } } });
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		const rejected = Promise.reject(new Error('ict_tasks failed'));
 		rejected.catch(() => {});
-		await rerender({ children, data: { orgId: 'org-1', criticalTasks: { data: rejected } } });
+		await rerender({ children, data: { shell: shell('org-1'), criticalTasks: { data: rejected } } });
 		await screen.findByRole('alert');
 
 		lateRows.resolve([{ id: 'late', personnelId: 'p1', ictTaskId: 't1' } as PersonnelIctCompletion]);
@@ -329,17 +327,16 @@ describe('critical tasks layout client hydration', () => {
 	it('removes the workspace at once when the Organization changes, and ignores its late refresh', async () => {
 		const { children, rerender } = await typedDraft();
 		const lateRefresh = deferred<CriticalTasksWorkspaceResult>();
-		await rerender({ children, data: { orgId: 'org-1', criticalTasks: { data: lateRefresh.promise } } });
+		await rerender({ children, data: { shell: shell('org-1'), criticalTasks: { data: lateRefresh.promise } } });
 		const next = deferred<CriticalTasksWorkspaceResult>();
-		await rerender({ children, data: { orgId: 'org-2', criticalTasks: { data: next.promise } } });
+		await rerender({ children, data: { shell: shell('org-2'), criticalTasks: { data: next.promise } } });
 		expect(screen.queryByLabelText('Unsaved notes')).toBeNull();
-		expect(screen.getByRole('status', { name: 'Loading Critical Tasks' })).toBeTruthy();
+		expect(loadingSkeleton()).toBeTruthy();
 
 		lateRefresh.resolve(createWorkspace());
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		expect(screen.queryByLabelText('Unsaved notes')).toBeNull();
-		expect(criticalTasksWorkspaceStatus.orgId).toBe('org-2');
-		expect(criticalTasksWorkspaceStatus.pending).toBe(true);
+		expect(loadingSkeleton()).toBeTruthy();
 	});
 
 	it('replaces the workspace when a refresh comes back access restricted', async () => {
@@ -347,7 +344,7 @@ describe('critical tasks layout client hydration', () => {
 		await rerender({
 			children,
 			data: {
-				orgId: 'org-1',
+				shell: shell('org-1'),
 				criticalTasks: { data: Promise.resolve({ laneKey: 'critical-tasks', access: 'restricted' } as const) }
 			}
 		});

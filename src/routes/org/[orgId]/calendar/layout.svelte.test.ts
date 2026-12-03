@@ -3,8 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 
-const { restrictMock, page } = vi.hoisted(() => ({
-	restrictMock: vi.fn(),
+const { page } = vi.hoisted(() => ({
 	page: {
 		data: { shell: { org: { id: 'org-1', name: 'Alpha Company', urlSegment: 'alpha' } } } as {
 			ownsWorkspaceLoading?: boolean;
@@ -15,21 +14,11 @@ const { restrictMock, page } = vi.hoisted(() => ({
 
 vi.mock('$app/state', () => ({ page }));
 
-vi.mock('$features/calendar/calendarWorkspaceHydration.svelte', () => ({
-	calendarWorkspaceHydrator: {
-		hydrate: vi.fn(),
-		restrict: restrictMock,
-		reset: vi.fn()
-	},
-	setCalendarWorkspaceReady: vi.fn()
-}));
-
 import Layout from './+layout.svelte';
 
 afterEach(() => {
 	cleanup();
 	page.data = { shell: { org: { id: 'org-1', name: 'Alpha Company', urlSegment: 'alpha' } } };
-	restrictMock.mockClear();
 	vi.unstubAllGlobals();
 });
 

@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import Layout from './+layout.svelte';
-import { calendarWorkspaceHydrator } from '$features/calendar/calendarWorkspaceHydration.svelte';
+import { calendarWorkspaceLane } from '$features/calendar/calendarWorkspaceLane';
 import {
 	calendarAvailabilitySource,
 	calendarAssignmentsSource,
@@ -101,7 +101,7 @@ function workspace() {
 
 afterEach(() => {
 	cleanup();
-	calendarWorkspaceHydrator.restrict();
+	Object.values(calendarWorkspaceLane).forEach((store) => store.unload());
 	vi.unstubAllGlobals();
 });
 
@@ -140,7 +140,7 @@ it('does not reopen a denied workspace when its abandoned bootstrap streams reso
 	const { rerender } = render(Layout, {
 		props: { children, data: { calendar: { data: Promise.resolve(bootstrap.value) } } }
 	});
-	await waitFor(() => expect(calendarAvailabilitySource.loading).toBe(true));
+	await waitFor(() => expect(screen.getByRole('status')).toBeTruthy());
 	await rerender({
 		children,
 		data: { calendar: { data: Promise.resolve({ laneKey: 'calendar', access: 'restricted' }) } }
@@ -152,7 +152,7 @@ it('does not reopen a denied workspace when its abandoned bootstrap streams reso
 		bootstrap.value.hydration.specialDays.items,
 		bootstrap.value.hydration.calendarAssignments.items
 	]);
-	await waitFor(() => expect(calendarAvailabilitySource.loading).toBe(false));
+	await new Promise((resolve) => setTimeout(resolve, 0));
 	expect(screen.queryByText('Calendar workspace')).toBeNull();
 	expect(calendarAvailabilitySource.items).toEqual([]);
 	expect(calendarAssignmentsSource.assignments).toEqual([]);
@@ -185,7 +185,6 @@ it('keeps the child workspace and its unsaved state while a refresh of the same 
 	await new Promise((resolve) => setTimeout(resolve, 0));
 	expect(draft().value).toBe('Keep this draft');
 	expect(screen.queryByRole('status')).toBeNull();
-	expect(calendarAvailabilitySource.loading).toBe(false);
 
 	next.resolve();
 	await waitFor(() => expect(calendarAssignmentsSource.assignments.map((item) => item.id)).toEqual(['assignment-10']));

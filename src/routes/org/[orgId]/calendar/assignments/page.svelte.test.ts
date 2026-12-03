@@ -1,10 +1,13 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/svelte';
-import Page from './+page.svelte';
+import CalendarRoute from './calendarRoute.test.svelte';
 import { createReadyAppShellRouteData } from '../../appShell.test-support';
+import { calendarWorkspace } from '../calendarWorkspace.test-support';
 import { createClientAccess } from '$lib/access/clientAccess';
-import { calendarStore, dailyAssignmentsStore } from '$features/calendar';
+import { calendarStore } from '$features/calendar';
+import type { AssignmentType } from '$features/calendar/contracts';
+import { calendarWorkspaceLane } from '$features/calendar/calendarWorkspaceLane';
 
 vi.mock('$features/app-shell', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$features/app-shell')>()),
@@ -14,28 +17,25 @@ vi.mock('$features/app-shell', async (importOriginal) => ({
 afterEach(() => {
 	cleanup();
 	vi.unstubAllGlobals();
+	Object.values(calendarWorkspaceLane).forEach((store) => store.unload());
 });
 
 it('loads the visible month for the shell Organization from a streamed, differently anchored bootstrap', async () => {
 	calendarStore.goToMonth(2026, 8);
-	dailyAssignmentsStore.load(
-		[
-			{
-				id: 'type-1',
-				name: 'Staff Duty',
-				shortName: 'SD',
-				assignTo: 'personnel',
-				color: '#2563eb',
-				poolRules: null,
-				weekendMode: 'same',
-				excusals: [],
-				showOnCalendar: false,
-				sortOrder: 0
-			}
-		],
-		[],
-		'org-1'
-	);
+	const assignmentTypes: AssignmentType[] = [
+		{
+			id: 'type-1',
+			name: 'Staff Duty',
+			shortName: 'SD',
+			assignTo: 'personnel',
+			color: '#2563eb',
+			poolRules: null,
+			weekendMode: 'same',
+			excusals: [],
+			showOnCalendar: false,
+			sortOrder: 0
+		}
+	];
 	const fetchRange = vi.fn(async (url: string) => {
 		if (!url.startsWith('/org/org-1/api/calendar-range?')) return new Response('', { status: 404 });
 		const params = new URL(url, 'http://localhost').searchParams;
@@ -51,32 +51,28 @@ it('loads the visible month for the shell Organization from a streamed, differen
 		});
 	});
 	vi.stubGlobal('fetch', fetchRange);
-	render(Page, {
-		data: {
-			...createReadyAppShellRouteData({ orgId: 'org-1', orgName: 'Test Unit' }),
-			calendar: {
-				data: Promise.resolve({
-					data: {
-						rangeStart: '2026-11-01',
-						rangeEnd: '2027-01-31',
-						availabilityRange: { rangeStart: '2026-11-01', rangeEnd: '2027-01-31' },
-						personnel: [
-							{
-								id: 'person-1',
-								firstName: 'Alex',
-								lastName: 'Smith',
-								rank: 'SGT',
-								groupId: 'group-1',
-								groupName: 'Alpha',
-								clinicRole: '',
-								mos: '11B'
-							}
-						]
-					}
-				})
-			}
+	const personnel = [
+		{
+			id: 'person-1',
+			firstName: 'Alex',
+			lastName: 'Smith',
+			rank: 'SGT',
+			groupId: 'group-1',
+			groupName: 'Alpha',
+			clinicRole: '',
+			mos: '11B'
 		}
-	});
+	];
+	const workspace = calendarWorkspace(
+		'org-1',
+		{ personnel, assignmentTypes },
+		{ rangeStart: '2026-11-01', rangeEnd: '2027-01-31' }
+	);
+	const data = {
+		...createReadyAppShellRouteData({ orgId: 'org-1', orgName: 'Test Unit' }),
+		calendar: { data: Promise.resolve(workspace) }
+	};
+	render(CalendarRoute, { props: { data: data as never } });
 	expect(await screen.findByRole('button', { name: /^Staff Duty, Tue 22 Sept?: SGT Smith, Alex/ })).toBeTruthy();
 	await waitFor(() => expect(fetchRange).toHaveBeenCalledTimes(3));
 	const reads = fetchRange.mock.calls.map(([url]) => url);
@@ -91,18 +87,16 @@ it('loads the visible month for the shell Organization from a streamed, differen
 	);
 });
 
-it('settles on nothing when the streamed workspace rejects, leaving the load error to the Calendar layout', async () => {
+it('leaves a rejected streamed workspace to the Calendar layout load error', async () => {
 	const rejected = Promise.reject(new Error('availability failed'));
 	rejected.catch(() => {});
+	const data = {
+		...createReadyAppShellRouteData({ orgId: 'org-1', orgName: 'Test Unit' }),
+		calendar: { data: rejected }
+	};
 
-	const view = render(Page, {
-		data: {
-			...createReadyAppShellRouteData({ orgId: 'org-1', orgName: 'Test Unit' }),
-			calendar: { data: rejected }
-		}
-	});
-	expect(screen.getByText('Loading assignment planner...')).toBeTruthy();
-	await waitFor(() => expect(screen.queryByText('Loading assignment planner...')).toBeNull());
+	render(CalendarRoute, { props: { data: data as never } });
 
-	expect(view.container.textContent).toBe('');
+	expect((await screen.findByRole('alert')).textContent).toContain('Unable to load Calendar');
+	expect(screen.queryByText('Loading assignment planner...')).toBeNull();
 });

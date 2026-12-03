@@ -14,7 +14,7 @@ export {
 	recordTrainingCompletions,
 	saveTrainingRecord
 } from './personnelTrainingRequests';
-export { trainingTypeSource, trainingTypeSnapshots } from './webSources.svelte';
+export { trainingTypeSnapshots } from './webSources.svelte';
 
 export { isTrainingApplicable } from './utils/applicability';
 export { filterColumnsByView } from './utils/viewFiltering';
@@ -49,7 +49,7 @@ export type { TrainingPageData } from './contexts/TrainingPageContext.svelte';
 export { trainingTypesStore } from './stores/trainingTypes.svelte';
 export { loadTrainingTypeEditor, type LoadedTrainingTypeEditor } from './trainingTypeEditor';
 export { trainingViewsStore } from './stores/trainingViews.svelte';
-export { trainingWorkspaceHydrator } from './trainingWorkspaceHydration.svelte';
+export { trainingWorkspaceLane, getTrainingWorkspace, setTrainingWorkspace } from './trainingWorkspaceLane';
 
 export function loadRecordClassDialog() {
 	return import('./components/RecordClassDialog.svelte');

@@ -7,17 +7,17 @@ export {
 	criticalTasksRecordCompletionAffordance,
 	criticalTasksViewReadinessAffordance
 } from './utils/criticalTasksPolicy';
-export { criticalTasksSettingsFromWorkspaceData } from './utils/criticalTasksWorkspaceData';
 export { getIctStatus, normalizeCriticalTasksSettings } from './utils/ictStatus';
 export { getActiveIctTasksForLibrary } from './utils/ictTaskLibrary';
 export {
-	criticalTasksWorkspaceHydrator,
-	criticalTasksWorkspaceStatus,
-	resetCriticalTasksWorkspaceStatus,
-	markCriticalTasksWorkspacePending,
-	markCriticalTasksWorkspaceRejected,
-	markCriticalTasksWorkspaceResolved
-} from './criticalTasksWorkspaceHydration.svelte';
+	criticalTasksWorkspaceLane,
+	getCriticalTasksWorkspace,
+	setCriticalTasksWorkspace
+} from './criticalTasksWorkspaceLane';
+export {
+	requestCriticalTasksWorkspaceRefresh,
+	takeCriticalTasksWorkspaceRefresh
+} from './criticalTasksWorkspaceRefresh.svelte';
 export type { IctTask, PersonnelIctCompletion } from './criticalTasks.types';
 
 export type { CriticalTasksPageAccess } from './contracts';

@@ -21,7 +21,11 @@ export { exportRatingScheme } from './utils/ratingSchemeExport';
 
 export { RatingSchemePageContext } from './contexts/RatingSchemePageContext.svelte';
 export type { RatingSchemePageData } from './contexts/RatingSchemePageContext.svelte';
-export { ratingSchemeWorkspaceHydrator } from './ratingSchemeWorkspaceHydration.svelte';
+export {
+	ratingSchemeWorkspaceLane,
+	getRatingSchemeWorkspace,
+	setRatingSchemeWorkspace
+} from './ratingSchemeWorkspaceLane';
 export { default as RatingSchemePageView } from './components/RatingSchemePageView.svelte';
 export { default as PersonnelEvaluationCard } from './components/PersonnelEvaluationCard.svelte';
 

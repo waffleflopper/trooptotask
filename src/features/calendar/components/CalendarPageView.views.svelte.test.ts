@@ -24,13 +24,13 @@ vi.mock('$app/navigation', async (importOriginal) => ({
 	goto: (await import('$lib/test-support/shallowHistory.svelte')).goto
 }));
 vi.mock('$features/calendar/stores/availability.svelte', () => ({
-	availabilityStore: { items: [], loading: false, load: vi.fn() }
+	availabilityStore: { items: [], load: vi.fn() }
 }));
 vi.mock('$features/calendar/stores/dailyAssignments.svelte', () => ({
-	dailyAssignmentsStore: { assignments: [], types: [], loading: false, load: vi.fn() }
+	dailyAssignmentsStore: { assignments: [], types: [], load: vi.fn() }
 }));
 vi.mock('$features/calendar/stores/specialDays.svelte', () => ({
-	specialDaysStore: { items: [], loading: false, load: vi.fn() }
+	specialDaysStore: { items: [], load: vi.fn() }
 }));
 vi.mock('$features/calendar/stores/statusTypes.svelte', () => ({
 	statusTypesStore: {
@@ -38,17 +38,16 @@ vi.mock('$features/calendar/stores/statusTypes.svelte', () => ({
 		get active() {
 			return this.items.filter((type) => !type.archivedAt);
 		},
-		loading: false,
 		load: vi.fn()
 	}
 }));
 vi.mock('$features/personnel', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$features/personnel')>()),
-	groupsStore: { items: [], loading: false, orgId: 'org1' }
+	groupsStore: { items: [], orgId: 'org1' }
 }));
 
 type Stores = {
-	availability: { items: AvailabilityEntry[]; loading: boolean };
+	availability: { items: AvailabilityEntry[] };
 	assignments: { assignments: DailyAssignment[]; types: AssignmentType[] };
 	specialDays: { items: unknown[] };
 	statusTypes: { items: unknown[] };
@@ -524,17 +523,5 @@ describe('Calendar views over one week', () => {
 			await fireEvent.click(screen.getByRole('button', { name: 'Retry calendar load' }));
 			expect(retry).toHaveBeenCalledTimes(1);
 		});
-	});
-
-	it('shows a Week or Agenda skeleton instead of an empty body while the stores hydrate', async () => {
-		const hydrating = makeContext();
-		Object.defineProperty(hydrating, 'isHydrating', { get: () => true });
-		render(CalendarPageView, { props: { ctx: hydrating, data: { orgId: 'org1', orgName: 'Test Org' } } });
-		hydrating.setViewMode('week');
-		await tick();
-		expect(document.querySelector('[data-testid="calendar-week-skeleton"]')).toBeTruthy();
-		hydrating.setViewMode('agenda');
-		await tick();
-		expect(document.querySelector('[data-testid="calendar-agenda-skeleton"]')).toBeTruthy();
 	});
 });

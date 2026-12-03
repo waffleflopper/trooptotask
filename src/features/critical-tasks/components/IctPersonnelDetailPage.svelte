@@ -9,7 +9,7 @@
 		type ToolbarItem,
 		type WorkspaceToolbarProps
 	} from '$lib/components/patterns/workspace-toolbar';
-	import type { CriticalTasksPageAccess } from '../contracts';
+	import type { CriticalTasksPageAccess, CriticalTasksSettings } from '../contracts';
 	import IctCompletionModal from '$features/critical-tasks/components/IctCompletionModal.svelte';
 	import { ictTasksStore } from '$features/critical-tasks/stores/ictTasks.svelte';
 	import { personnelIctCompletionsStore } from '$features/critical-tasks/stores/personnelIctCompletions.svelte';
@@ -22,7 +22,6 @@
 		criticalTasksPolicyResourceForGroup,
 		criticalTasksRecordCompletionAffordance
 	} from '$features/critical-tasks/utils/criticalTasksPolicy';
-	import { criticalTasksSettingsFromWorkspaceData } from '$features/critical-tasks/utils/criticalTasksWorkspaceData';
 	import { getActiveIctTasksForLibrary, isIctTaskApplicableToMos } from '$features/critical-tasks/utils/ictTaskLibrary';
 	import type {
 		CriticalTasksPersonnelHistoryData,
@@ -42,16 +41,9 @@
 		data: {
 			orgId: string;
 			criticalTasksPersonnelHistory: CriticalTasksPersonnelHistoryData;
-			criticalTasks?: {
-				data?: {
-					settings?: {
-						defaultExpirationMonths: number;
-						expiringSoonWarningDays: number;
-					} | null;
-				} | null;
-			};
 			viewer?: { displayName: string | null } | null;
 		};
+		settings: CriticalTasksSettings | null | undefined;
 	}
 
 	interface ActiveTaskRow {
@@ -63,12 +55,12 @@
 	type IctStatusValue = ActiveTaskRow['statusInfo']['status'];
 	type IctStatusFilter = IctStatusValue | 'all';
 
-	let { data, org }: Props = $props();
+	let { data, org, settings: workspaceSettings }: Props = $props();
 
 	const history = $derived(data.criticalTasksPersonnelHistory);
 	const personnelDisplayName = $derived(`${history.personnel.lastName}, ${history.personnel.firstName}`);
 	const personnelName = $derived([history.personnel.rank, personnelDisplayName].filter(Boolean).join(' '));
-	const settings = $derived(normalizeCriticalTasksSettings(criticalTasksSettingsFromWorkspaceData(data, data.orgId)));
+	const settings = $derived(normalizeCriticalTasksSettings(workspaceSettings));
 	const recordCompletionAffordance = $derived(
 		criticalTasksRecordCompletionAffordance(org, criticalTasksPolicyResourceForGroup(history.personnel.groupId))
 	);

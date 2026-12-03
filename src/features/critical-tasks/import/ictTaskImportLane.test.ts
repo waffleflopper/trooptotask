@@ -1,10 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseImportDate } from '$lib/components/patterns/import-flow';
 import type { IctTask } from '../criticalTasks.types';
-import {
-	criticalTasksWorkspaceStatus,
-	resetCriticalTasksWorkspaceStatus
-} from '../criticalTasksWorkspaceStatus.svelte';
+import { takeCriticalTasksWorkspaceRefresh } from '../criticalTasksWorkspaceRefresh.svelte';
 import { ictTasksStore } from '../stores/ictTasks.svelte';
 import { createIctTaskImportLane } from './ictTaskImportLane';
 
@@ -49,7 +46,7 @@ function review(raw: Raw) {
 
 beforeEach(() => {
 	ictTasksStore.load(structuredClone(tasks), 'org-1');
-	resetCriticalTasksWorkspaceStatus();
+	takeCriticalTasksWorkspaceRefresh();
 });
 
 afterEach(() => {
@@ -173,6 +170,6 @@ describe('critical task library import lane', () => {
 			{ records: [{ taskCode: 'ICT-2' }, { taskCode: 'ICT-9' }] }
 		]);
 		expect(ictTasksStore.items.find((saved) => saved.id === 'task-archived')?.archivedAt).toBeNull();
-		expect(criticalTasksWorkspaceStatus.refreshRequested).toBe(true);
+		expect(takeCriticalTasksWorkspaceRefresh()).toBe(true);
 	});
 });

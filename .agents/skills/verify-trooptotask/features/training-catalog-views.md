@@ -16,7 +16,7 @@ covers:
   - src/features/training/components/LazySheet.svelte
   - src/features/training/components/TrainingPageHeader.svelte
   - src/features/training/contexts/TrainingPageContext.svelte.ts
-  - src/features/training/trainingWorkspaceHydration.svelte.ts
+  - src/features/training/trainingWorkspaceLane.ts
   - src/features/training/webSources.svelte.ts
   - src/features/training/server/trainingWorkspaceQuery.server.ts
   - src/features/training/components/TrainingTypesPage.svelte

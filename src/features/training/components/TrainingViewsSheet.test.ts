@@ -61,6 +61,7 @@ type Props = Partial<{
 	deleteView: Mock<SheetProps['deleteView']>;
 	returnFocusTo: SheetProps['returnFocusTo'];
 	onClose: Mock<SheetProps['onClose']>;
+	workspaceReady: boolean;
 }>;
 
 function renderSheet(props: Props = {}) {
@@ -72,6 +73,7 @@ function renderSheet(props: Props = {}) {
 	render(TrainingViewsSheet, {
 		props: {
 			orgId: 'org-1',
+			workspaceReady: props.workspaceReady ?? true,
 			canMutate: props.canMutate ?? true,
 			saveView,
 			deleteView,
@@ -357,6 +359,13 @@ describe('TrainingViewsSheet', () => {
 		trainingViewsStore.load([annual], 'org-stale');
 
 		renderSheet();
+
+		expect(screen.getByRole('status', { name: 'Loading training views' })).toBeTruthy();
+		expect(screen.queryByRole('button', { name: 'New view' })).toBeNull();
+	});
+
+	it('shows a loading state while the Training workspace is still on its way', () => {
+		renderSheet({ workspaceReady: false });
 
 		expect(screen.getByRole('status', { name: 'Loading training views' })).toBeTruthy();
 		expect(screen.queryByRole('button', { name: 'New view' })).toBeNull();

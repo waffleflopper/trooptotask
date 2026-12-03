@@ -4,6 +4,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/sv
 import VisibleStub from '$lib/test-stubs/VisibleStub.svelte';
 import type { RatingSchemeWorkspaceResult, RatingSchemeWorkspaceRestricted } from '$features/rating-scheme/contracts';
 
+vi.mock('$app/state', () => ({
+	page: { data: { shell: { org: { id: 'org-1', name: 'Test Unit', urlSegment: 'test-unit' } } } }
+}));
+
 vi.mock('$features/rating-scheme/components/RatingSchemePageView.svelte', () => ({
 	default: VisibleStub
 }));
@@ -47,11 +51,18 @@ vi.mock('$features/app-shell', () => ({
 	})
 }));
 
-import Page from './+page.svelte';
+import EvalsRoute from './evalsRoute.test.svelte';
+import { ratingSchemeWorkspaceLane } from '$features/rating-scheme';
 
 afterEach(() => {
 	cleanup();
+	vi.restoreAllMocks();
+	Object.values(ratingSchemeWorkspaceLane).forEach((store) => store.unload());
 });
+
+function renderRoute(data: ReturnType<typeof makeRouteData> | ReturnType<typeof makeRouteDataWithoutRatingScheme>) {
+	return render(EvalsRoute, { props: { data: data as never } });
+}
 
 function deferred<T>() {
 	let resolve!: (value: T) => void;
@@ -112,11 +123,7 @@ describe('evals page', () => {
 	it('renders a loading shell while Rating Scheme workspace data is still streaming', async () => {
 		const workspace = deferred<RatingSchemeWorkspaceResult>();
 
-		render(Page, {
-			props: {
-				data: makeRouteData(workspace.promise)
-			}
-		});
+		renderRoute(makeRouteData(workspace.promise));
 
 		expect(screen.getByRole('status', { name: 'Loading evaluations' }).hasAttribute('aria-busy')).toBe(false);
 
@@ -128,19 +135,20 @@ describe('evals page', () => {
 		});
 	});
 
-	it('leaves a rejected Rating Scheme workspace to the layout, without a skeleton, an error or a render throw', async () => {
+	it('leaves a rejected Rating Scheme workspace to the layout load error, without a skeleton or a render throw', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
 		const workspace = deferred<RatingSchemeWorkspaceResult>();
 		const errors: unknown[] = [];
 		const onError = (event: ErrorEvent) => errors.push(event.error);
 		window.addEventListener('error', onError);
 
-		render(Page, { props: { data: makeRouteData(workspace.promise) } });
+		renderRoute(makeRouteData(workspace.promise));
 		expect(screen.getByRole('status')).toBeTruthy();
 
 		workspace.reject(new Error('rating scheme failed'));
 
-		await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
-		expect(screen.queryByRole('alert')).toBeNull();
+		expect((await screen.findByRole('alert')).textContent).toContain('Unable to load Evals');
+		expect(screen.queryByRole('status')).toBeNull();
 		expect(screen.queryAllByTestId('visible-stub')).toHaveLength(0);
 		expect(errors).toEqual([]);
 		window.removeEventListener('error', onError);
@@ -150,7 +158,7 @@ describe('evals page', () => {
 		const reload = vi.fn();
 		vi.stubGlobal('location', { ...window.location, reload });
 
-		render(Page, { props: { data: makeRouteDataWithoutRatingScheme() } });
+		renderRoute(makeRouteDataWithoutRatingScheme());
 
 		expect((await screen.findByRole('alert')).textContent).toContain('Unable to load Evals');
 		expect(screen.queryAllByTestId('visible-stub')).toHaveLength(0);
@@ -165,12 +173,13 @@ describe('evals page', () => {
 		async (mode) => {
 			const restriction: RatingSchemeWorkspaceRestricted = { laneKey: 'ratingScheme', access: 'restricted' };
 			const workspace = deferred<Workspace>();
-			render(Page, { props: { data: makeRouteData(mode === 'immediate' ? restriction : workspace.promise) } });
+			renderRoute(makeRouteData(mode === 'immediate' ? restriction : workspace.promise));
 			if (mode === 'deferred') {
 				expect(screen.getByRole('status')).toBeTruthy();
 				workspace.resolve(restriction);
 			}
-			await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+			await waitFor(() => expect(screen.getByRole('heading', { name: 'Access Restricted' })).toBeTruthy());
+			expect(screen.queryByRole('status')).toBeNull();
 			expect(screen.queryAllByTestId('visible-stub')).toHaveLength(0);
 		}
 	);

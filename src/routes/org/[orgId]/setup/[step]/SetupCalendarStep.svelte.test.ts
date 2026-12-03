@@ -2,7 +2,9 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, expect, it, vi } from 'vitest';
-import { dailyAssignmentsStore, statusTypesStore } from '$features/calendar';
+import { dailyAssignmentsStore } from '$features/calendar';
+import { calendarWorkspaceLane } from '$features/calendar/calendarWorkspaceLane';
+import { calendarWorkspace } from '../../calendar/calendarWorkspace.test-support';
 import SetupCalendarStep from './SetupCalendarStep.svelte';
 import SetupStepHarness from './test-support/SetupStepHarness.svelte';
 import { page } from './test-support/setupPage.svelte';
@@ -20,15 +22,13 @@ vi.mock('$features/app-shell', () => ({
 		affordanceForFeatureAction: (action: { id: string }) => ({ allowed: allowed.has(action.id), visible: true })
 	})
 }));
-vi.mock('$features/calendar/calendarWorkspaceHydration.svelte', () => ({
-	calendarWorkspaceHydrator: { hydrate: async () => {}, restrict: () => {}, reset: () => {} }
-}));
 vi.mock('$features/calendar/components/CalendarSettingsPage.svelte', async () => ({
 	default: (await import('$lib/test-stubs/VisibleStub.svelte')).default
 }));
 
 afterEach(() => {
 	cleanup();
+	Object.values(calendarWorkspaceLane).forEach((store) => store.unload());
 	vi.unstubAllGlobals();
 	invalidate.mockClear();
 	allowed.clear();
@@ -50,9 +50,7 @@ type Picked = { statusIds: string[]; assignmentIds: string[] };
 /** A Calendar configurer on a unit with the given statuses and no assignment types. */
 function renderPicker(saved: ReturnType<typeof status>[], reply: (body: Picked) => unknown) {
 	allowed.add('calendar.configureStatusTypes').add('calendar.configureAssignmentTypes');
-	statusTypesStore.load(saved, 'alpha');
-	dailyAssignmentsStore.load([], [], 'alpha');
-	page.data = { calendar: { data: Promise.resolve({ hydration: {} }) } };
+	page.data = { calendar: { data: Promise.resolve(calendarWorkspace('alpha', { statusTypes: saved })) } };
 	const posts: unknown[] = [];
 	vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
 		if (String(input) !== '/org/alpha/api/calendar-suggestions') throw new Error(`Unexpected ${input}`);
@@ -108,7 +106,7 @@ it('keeps the owner on the step with the failed rows named and rereads the saved
 });
 
 it('holds Continue while a calendar setting saves, then stays on the step when it fails', async () => {
-	page.data = { calendar: { data: Promise.resolve({ hydration: {} }) } };
+	page.data = { calendar: { data: Promise.resolve(calendarWorkspace('alpha')) } };
 	const typeSave = Promise.withResolvers<Response>();
 	const answer = answerEndpoint();
 	const fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
@@ -120,7 +118,6 @@ it('holds Continue while a calendar setting saves, then stays on the step when i
 	const next = screen.getByRole('button', { name: /Continue to/ });
 
 	await screen.findByTestId('visible-stub');
-	dailyAssignmentsStore.load([], [], 'alpha');
 	void dailyAssignmentsStore.addType({ name: 'Staff Duty' } as never).catch(() => {});
 	await waitFor(() => expect(next).toBeDisabled());
 	await fireEvent.click(next);
@@ -138,12 +135,11 @@ it('holds Continue while a calendar setting saves, then stays on the step when i
 });
 
 it('rereads the setup counts once an assignment added here is saved', async () => {
-	page.data = { calendar: { data: Promise.resolve({ hydration: {} }) } };
+	page.data = { calendar: { data: Promise.resolve(calendarWorkspace('alpha')) } };
 	render(SetupStepHarness, {
 		props: { source: stepSource('calendar'), navigate: vi.fn(async () => {}), step: SetupCalendarStep }
 	});
 	await screen.findByTestId('visible-stub');
-	dailyAssignmentsStore.load([], [], 'alpha');
 	await new Promise((settle) => setTimeout(settle));
 	expect(invalidate).not.toHaveBeenCalled();
 

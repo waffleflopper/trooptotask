@@ -9,6 +9,7 @@
 		DashboardTaskingsSource,
 		createDashboardAccess,
 		createDashboardScreenModel,
+		getDashboardWorkspace,
 		overlayDashboardRecords,
 		overlayDashboardSummary,
 		putDashboardRecord,
@@ -31,7 +32,8 @@
 
 	let { data }: { data: DashboardRouteData } = $props();
 
-	let dashboardBootstrap = $state<DashboardWorkspaceResult | null>(null);
+	const workspace = getDashboardWorkspace();
+	const dashboardBootstrap = $derived(workspace.value ?? null);
 	let latestSummary = $state<{ orgId: string; request: number; summary: DashboardPageSummaryData } | null>(null);
 	let recordOverlay = $state.raw<DashboardRecordOverlay | null>(null);
 	let summaryError = $state<Error | null>(null);
@@ -49,35 +51,6 @@
 	const summaryData = $derived.by(() => {
 		const latest = latestSummary;
 		return latest && latest.orgId === orgId ? latest.summary : null;
-	});
-
-	$effect(() => {
-		let cancelled = false;
-		const streamedDashboard = streamedWorkspace;
-
-		dashboardBootstrap = null;
-
-		if (!streamedDashboard) {
-			return;
-		}
-
-		if (!isPromiseLike(streamedDashboard)) {
-			dashboardBootstrap = streamedDashboard as DashboardWorkspaceResult;
-			return;
-		}
-
-		// The layout shows a failed workspace; observing it here only settles the rejection.
-		void observeDeferred(streamedDashboard, {
-			fallbackMessage: 'Failed to load dashboard workspace',
-			onResolve: (dashboard) => {
-				dashboardBootstrap = dashboard;
-			},
-			isCancelled: () => cancelled
-		});
-
-		return () => {
-			cancelled = true;
-		};
 	});
 
 	$effect(() => taskingsSource.track(data.taskings, orgId));
@@ -153,10 +126,10 @@
 
 	async function refreshSummary() {
 		const savedIn = orgId;
-		const workspace = streamedWorkspace;
+		const requestedWith = streamedWorkspace;
 		const request = ++summaryRequest;
 		const savedBefore = saveNumber;
-		const current = () => request === summaryRequest && savedIn === orgId && workspace === streamedWorkspace;
+		const current = () => request === summaryRequest && savedIn === orgId && requestedWith === streamedWorkspace;
 		try {
 			const response = await fetch(`/org/${savedIn}/api/dashboard/summary`, { cache: 'no-store' });
 			if (!response.ok) throw new Error(`Dashboard summary refresh returned ${response.status}`);

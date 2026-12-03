@@ -3,11 +3,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 
-const { restrict, hydrate } = vi.hoisted(() => ({ restrict: vi.fn(), hydrate: vi.fn() }));
-vi.mock('$features/rating-scheme', () => ({
-	ratingSchemeWorkspaceHydrator: { restrict, hydrate }
-}));
 import Layout from './+layout.svelte';
+import { ratingSchemeWorkspaceLane } from '$features/rating-scheme';
 
 vi.mock('$app/state', () => ({
 	page: { data: { shell: { org: { id: 'org-1', name: 'Alpha Company', urlSegment: 'alpha' } } } }
@@ -15,13 +12,14 @@ vi.mock('$app/state', () => ({
 
 afterEach(() => {
 	cleanup();
-	vi.clearAllMocks();
+	vi.restoreAllMocks();
+	Object.values(ratingSchemeWorkspaceLane).forEach((store) => store.unload());
 });
 
 const allowed = {
 	laneKey: 'ratingScheme',
 	data: { personnelLookup: [], ratingSchemeEntries: [] },
-	hydration: { orgId: 'org-1', ratingSchemeEntries: { mode: 'replace', snapshotKey: 'allowed', items: [] } }
+	hydration: { orgId: 'org-1', confirmedChangesByTab: {}, ratingSchemeEntries: { snapshotKey: 'allowed', items: [] } }
 } as const;
 const restricted = { laneKey: 'ratingScheme', access: 'restricted' } as const;
 type Workspace = typeof allowed | typeof restricted;
@@ -34,7 +32,8 @@ function data(workspace: Workspace | Promise<Workspace>) {
 
 it('replaces the previous child with a denial and restores the allowed workspace after access returns', async () => {
 	const view = render(Layout, { props: { children, data: data(allowed) } });
-	await waitFor(() => expect(hydrate).toHaveBeenCalledWith(allowed.hydration));
+	await waitFor(() => expect(screen.getByTestId('evals-child')).toBeTruthy());
+	expect(ratingSchemeWorkspaceLane.ratingSchemeEntries.orgId).toBe('org-1');
 	let resolve!: (workspace: Workspace) => void;
 	const pending = new Promise<Workspace>((done) => {
 		resolve = done;
@@ -43,10 +42,11 @@ it('replaces the previous child with a denial and restores the allowed workspace
 	resolve(restricted);
 	await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
 	expect(screen.queryByTestId('evals-child')).toBeNull();
-	expect(restrict).toHaveBeenCalledWith('org-1');
+	expect(ratingSchemeWorkspaceLane.ratingSchemeEntries.orgId).toBe('');
 	await view.rerender({ children, data: data(allowed) });
 	await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
 	expect(screen.getByTestId('evals-child')).toBeTruthy();
+	expect(ratingSchemeWorkspaceLane.ratingSchemeEntries.orgId).toBe('org-1');
 });
 
 it('ignores an older allowed response after an immediate restriction replaces it', async () => {
@@ -59,13 +59,14 @@ it('ignores an older allowed response after an immediate restriction replaces it
 	await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
 	resolve(allowed);
 	await pending;
-	expect(hydrate).not.toHaveBeenCalled();
+	expect(ratingSchemeWorkspaceLane.ratingSchemeEntries.orgId).toBe('');
 	expect(screen.queryByTestId('evals-child')).toBeNull();
 });
 
 it('replaces the evaluation workspace with a load error and a working retry when the streamed source rejects', async () => {
 	const reload = vi.fn();
 	vi.stubGlobal('location', { ...window.location, reload });
+	vi.spyOn(console, 'error').mockImplementation(() => {});
 	const rejected = Promise.reject(new Error('rating_scheme_entries failed'));
 	rejected.catch(() => {});
 

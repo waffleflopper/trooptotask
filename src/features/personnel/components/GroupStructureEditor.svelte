@@ -12,4 +12,9 @@
 	const groups = $derived(withPendingOrder(groupManagementStore.items, groupManagementStore.pendingOrder));
 </script>
 
-<GroupTreeEditor {groups} people={ctx.allActivePersonnel} {commands} loading={groupManagementStore.loading} />
+<GroupTreeEditor
+	{groups}
+	people={ctx.allActivePersonnel}
+	{commands}
+	loading={groupManagementStore.orgId !== ctx.orgId}
+/>

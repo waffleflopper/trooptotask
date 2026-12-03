@@ -83,15 +83,7 @@
 			personnelTrainingsStore.orgId === ctx.orgId
 	);
 
-	const loading = $derived(
-		!storesHydratedForOrg ||
-			ctx.readinessAsOf === '' ||
-			rosterStore.loading ||
-			groupsStore.loading ||
-			trainingTypesStore.loading ||
-			trainingViewsStore.loading ||
-			personnelTrainingsStore.loading
-	);
+	const loading = $derived(!ctx.workspaceReady || !storesHydratedForOrg || ctx.readinessAsOf === '');
 	const exportUnavailable = $derived(
 		loading || ctx.filteredPersonnel.length === 0 || trainingTypesStore.active.length === 0
 	);

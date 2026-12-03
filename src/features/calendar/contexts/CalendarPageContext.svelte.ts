@@ -10,8 +10,6 @@ import { toastStore } from '$lib/stores/toast.svelte';
 import { formatDate, formatToday, parseDate } from '$lib/utils/dates';
 import { availabilityStore } from '$features/calendar/stores/availability.svelte';
 import { calendarStore } from '$features/calendar/stores/calendar.svelte';
-import { dailyAssignmentsStore } from '$features/calendar/stores/dailyAssignments.svelte';
-import { specialDaysStore } from '$features/calendar/stores/specialDays.svelte';
 import { statusTypesStore } from '$features/calendar/stores/statusTypes.svelte';
 import { groupsStore, pinnedGroupsStore } from '$features/personnel';
 import {
@@ -177,16 +175,6 @@ export class CalendarPageContext {
 
 	get activeOnboardingPersonnelIds(): string[] {
 		return this.#workspaceData?.activeOnboardingPersonnelIds ?? this.#data.activeOnboardingPersonnelIds ?? [];
-	}
-
-	get isHydrating(): boolean {
-		return (
-			availabilityStore.loading ||
-			statusTypesStore.loading ||
-			specialDaysStore.loading ||
-			dailyAssignmentsStore.loading ||
-			groupsStore.loading
-		);
 	}
 
 	get canManageConfig(): boolean {

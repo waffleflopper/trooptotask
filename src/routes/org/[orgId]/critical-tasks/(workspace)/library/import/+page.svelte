@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { getAppShellContext } from '$features/app-shell';
-	import { createIctTaskImportLane, ictTasksStore } from '$features/critical-tasks';
+	import { createIctTaskImportLane, getCriticalTasksWorkspace, ictTasksStore } from '$features/critical-tasks';
 	import { ImportFlow } from '$lib/components/patterns/import-flow';
 
 	const org = getAppShellContext();
+	const workspace = getCriticalTasksWorkspace();
 
-	const ready = $derived(ictTasksStore.orgId === org.orgId && !ictTasksStore.loading);
+	const ready = $derived(!!workspace.value && ictTasksStore.orgId === org.orgId);
 	const lane = $derived(
 		ready ? createIctTaskImportLane({ orgUrlSegment: org.orgUrlSegment, tasks: ictTasksStore.items }) : null
 	);

@@ -1,18 +1,19 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
-import Page from './+page.svelte';
+import TemplatesRoute from './templatesRoute.test.svelte';
 import { createClientAccess } from '$lib/access/clientAccess';
 import { createCapabilityMap } from '$lib/access/memberAccessShape';
 import type { ScopeSet } from '$lib/access/memberAccessShape';
 import {
-	onboardingStore,
 	onboardingTemplateStore,
-	onboardingTrainingTypes,
+	onboardingWorkspaceLane,
 	type OnboardingTemplate,
 	type OnboardingTemplateStep,
 	type PersonnelOnboarding
 } from '$features/onboarding';
+import type { OnboardingWorkspaceResult } from '$features/onboarding/contracts';
+import type { TrainingTypeLabel } from '$features/training/contracts';
 import { createReadyAppShellRouteData } from '../../appShell.test-support';
 import { openToolbarMore, stubToolbarWidths } from '$lib/test-support/toolbarWidths';
 
@@ -50,9 +51,7 @@ afterEach(() => {
 	scopeSet = { kind: 'organization' };
 	vi.unstubAllGlobals();
 	gotoMock.mockReset();
-	onboardingTemplateStore.load([], [], 'org-test-reset');
-	onboardingStore.load([], 'org-test-reset');
-	onboardingTrainingTypes.load([], 'org-test-reset');
+	Object.values(onboardingWorkspaceLane).forEach((store) => store.unload());
 });
 
 function step(id: string, name: string, sortOrder: number, overrides: Partial<OnboardingTemplateStep> = {}) {
@@ -91,38 +90,81 @@ const standardArrival: OnboardingTemplate = {
 	isDefault: false
 };
 
-async function renderTemplatesPage({
-	templates = [standardArrival],
-	templateSteps = [step('step-1', 'Initial counseling', 0)],
-	activePacketCounts = {},
-	packets = []
-}: {
+interface WorkspaceRows {
 	templates?: OnboardingTemplate[];
 	templateSteps?: OnboardingTemplateStep[];
-	activePacketCounts?: Record<string, number>;
 	packets?: PersonnelOnboarding[];
-} = {}) {
-	onboardingTemplateStore.load(templates, templateSteps, 'org-1');
-	onboardingStore.load(packets, 'org-1');
-	const rendered = renderPage(activePacketCounts);
-	await waitFor(() => expect(screen.queryByText('Loading onboarding templates...')).toBeNull());
-	return rendered;
+	trainingTypes?: TrainingTypeLabel[] | Promise<TrainingTypeLabel[]>;
+	key?: string;
 }
 
-function renderPage(activePacketCounts: Record<string, number> = {}) {
-	return render(Page, {
-		props: {
-			params: { orgId: 'org-1' },
-			data: {
-				...createReadyAppShellRouteData({ orgId: 'org-1' }),
-				identitySessionScope: null,
-				session: null,
-				orgId: 'org-1',
-				activePacketCounts
-			},
-			form: null
+function workspaceFor({
+	templates = [standardArrival],
+	templateSteps = [step('step-1', 'Initial counseling', 0)],
+	packets = [],
+	trainingTypes = [],
+	key = '1'
+}: WorkspaceRows = {}): OnboardingWorkspaceResult {
+	return {
+		laneKey: 'onboarding',
+		data: {
+			onboardingTemplates: templates,
+			onboardingTemplateSteps: templateSteps,
+			onboardings: packets,
+			personnel: [],
+			groups: [],
+			trainingTypes: [],
+			rankCatalogUnavailable: false,
+			rankCatalog: [],
+			typicalDaysToFinish: null,
+			noteAuthors: {},
+			archiveRetentionMonths: null
+		},
+		hydration: {
+			orgId: 'org-1',
+			confirmedChangesByTab: {},
+			personnel: { snapshotKey: 'personnel', items: [] },
+			groups: { snapshotKey: 'groups', items: [] },
+			trainingTypes: { snapshotKey: `training-types:${key}`, items: trainingTypes },
+			onboardingTemplates: { snapshotKey: `templates:${key}`, items: { templates, steps: templateSteps } },
+			onboardings: { snapshotKey: `onboardings:${key}`, items: packets }
 		}
-	});
+	} as OnboardingWorkspaceResult;
+}
+
+function routeData(
+	workspace: OnboardingWorkspaceResult | Promise<OnboardingWorkspaceResult>,
+	activePacketCounts: Record<string, number> = {}
+) {
+	return {
+		...createReadyAppShellRouteData({ orgId: 'org-1' }),
+		identitySessionScope: null,
+		session: null,
+		orgId: 'org-1',
+		activePacketCounts,
+		onboarding: { data: workspace }
+	};
+}
+
+function renderRoute(data: ReturnType<typeof routeData>) {
+	const view = render(TemplatesRoute, { props: { data: data as never } });
+	return {
+		...view,
+		show: (next: ReturnType<typeof routeData>) => view.rerender({ data: next as never }),
+		reopen: async () => {
+			await view.rerender({ data: data as never, open: false });
+			await view.rerender({ data: data as never, open: true });
+		}
+	};
+}
+
+async function renderTemplatesPage({
+	activePacketCounts = {},
+	...rows
+}: WorkspaceRows & { activePacketCounts?: Record<string, number> } = {}) {
+	const rendered = renderRoute(routeData(workspaceFor(rows), activePacketCounts));
+	await waitFor(() => expect(screen.queryByText('Loading onboarding templates...')).toBeNull());
+	return rendered;
 }
 
 function requestBody(fetchMock: ReturnType<typeof vi.fn>, call = 0) {
@@ -447,12 +489,14 @@ describe('onboarding templates page', () => {
 	});
 
 	it('names the linked Training type when its labels arrive after the templates', async () => {
+		let deliverLabels!: (labels: TrainingTypeLabel[]) => void;
 		await renderTemplatesPage({
-			templateSteps: [step('step-1', 'SHARP annual', 0, { stepType: 'training', trainingTypeId: 'tt-1' })]
+			templateSteps: [step('step-1', 'SHARP annual', 0, { stepType: 'training', trainingTypeId: 'tt-1' })],
+			trainingTypes: new Promise<TrainingTypeLabel[]>((resolve) => (deliverLabels = resolve))
 		});
 		expect(screen.getByText(/a training type that no longer exists/)).toBeTruthy();
 
-		onboardingTrainingTypes.load([{ id: 'tt-1', name: 'SHARP Annual' }], 'org-1');
+		deliverLabels([{ id: 'tt-1', name: 'SHARP Annual' }]);
 
 		await waitFor(() => expect(screen.getByText(/^Linked to Training: SHARP Annual\./)).toBeTruthy());
 	});
@@ -916,15 +960,19 @@ describe('onboarding templates page', () => {
 
 	it('waits for the workspace templates before editing or publishing them to the board', async () => {
 		onboardingTemplateStore.load([{ id: 'other-template', name: 'Other unit' } as OnboardingTemplate], [], 'org-2');
-		renderPage();
+		let deliver!: (workspace: OnboardingWorkspaceResult) => void;
+		renderRoute(routeData(new Promise<OnboardingWorkspaceResult>((resolve) => (deliver = resolve))));
 
 		expect(screen.getByText('Loading onboarding templates...')).toBeTruthy();
 		expect(onboardingTemplateStore.templates.map((template) => template.id)).toEqual(['other-template']);
 
-		onboardingTemplateStore.load(
-			[{ id: 'template-1', orgId: 'org-1', name: 'Standard Arrival', description: null } as OnboardingTemplate],
-			[],
-			'org-1'
+		deliver(
+			workspaceFor({
+				templates: [
+					{ id: 'template-1', orgId: 'org-1', name: 'Standard Arrival', description: null } as OnboardingTemplate
+				],
+				templateSteps: []
+			})
 		);
 
 		await waitFor(() => expect(screen.getAllByText('Standard Arrival').length).toBeGreaterThan(0));
@@ -932,14 +980,23 @@ describe('onboarding templates page', () => {
 	});
 
 	it('applies a fresh workspace snapshot while open without publishing the stale editor copy over it', async () => {
-		await renderTemplatesPage();
+		const view = await renderTemplatesPage();
 
-		onboardingTemplateStore.load(
-			[
-				{ id: 'template-refreshed', orgId: 'org-1', name: 'Refreshed Arrival', description: null } as OnboardingTemplate
-			],
-			[],
-			'org-1'
+		await view.show(
+			routeData(
+				workspaceFor({
+					key: '2',
+					templates: [
+						{
+							id: 'template-refreshed',
+							orgId: 'org-1',
+							name: 'Refreshed Arrival',
+							description: null
+						} as OnboardingTemplate
+					],
+					templateSteps: []
+				})
+			)
 		);
 
 		await waitFor(() => expect(screen.getAllByText('Refreshed Arrival').length).toBeGreaterThan(0));
@@ -963,7 +1020,7 @@ describe('onboarding templates page', () => {
 				})
 		});
 		vi.stubGlobal('fetch', fetchMock);
-		await renderTemplatesPage();
+		const view = await renderTemplatesPage();
 
 		await fireEvent.click(screen.getByRole('button', { name: 'Duplicate' }));
 
@@ -978,8 +1035,7 @@ describe('onboarding templates page', () => {
 		expect(onboardingTemplateStore.templates.map((template) => template.id)).toContain('template-copy');
 		expect(onboardingTemplateStore.allSteps.map((item) => item.id)).toContain('step-copy');
 
-		cleanup();
-		renderPage();
+		await view.reopen();
 		expect(screen.getByRole('grid', { name: 'Onboarding templates' }).textContent).toContain('Standard Arrival Copy');
 		expect(onboardingTemplateStore.templates.map((template) => template.id)).toContain('template-copy');
 	});

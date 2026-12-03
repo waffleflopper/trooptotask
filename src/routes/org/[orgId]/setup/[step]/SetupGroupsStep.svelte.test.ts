@@ -24,6 +24,7 @@ afterEach(() => {
 function renderGroupsStep({ canManageGroups = true, people = [] as { groupId: string | null }[] } = {}) {
 	const openGroupEditor = vi.fn();
 	personnelStubs.ctx = {
+		orgId: 'alpha',
 		canManageGroups,
 		allActivePersonnel: people,
 		peek: { changed: vi.fn() },

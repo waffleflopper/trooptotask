@@ -1,12 +1,14 @@
 // @vitest-environment happy-dom
+import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { calendarWorkspaceHydrator } from './calendarWorkspaceHydration.svelte';
+import { calendarWorkspaceLane } from './calendarWorkspaceLane';
+import { LaneWorkspace } from '$lib/utils/laneWorkspace.svelte';
 import { availabilityStore } from './stores/availability.svelte';
 import { specialDaysStore } from './stores/specialDays.svelte';
 import { dailyAssignmentsStore } from './stores/dailyAssignments.svelte';
 import { endOrganizationLifetime } from '$lib/stores/core';
 import { confirmedChangesSentNow } from '$lib/test-support/confirmedChangeCookies';
-import type { CalendarWorkspaceHydration } from './calendar.types';
+import type { CalendarBootstrap, CalendarWorkspaceHydration, CalendarWorkspaceResult } from './calendar.types';
 import type { AssignmentType, AvailabilityEntry, DailyAssignment, SpecialDay } from './contracts';
 
 const OCTOBER = { rangeStart: '2026-10-01', rangeEnd: '2026-10-31' };
@@ -86,9 +88,34 @@ function workspace(rows: Rows, range = OCTOBER, specialDaysRange = CATALOG_YEARS
 	};
 }
 
+let leaveCalendar: (() => void) | undefined;
+
+// Each entry mounts a fresh Calendar workspace, as navigating back to the Calendar does, after the previous one left.
+// It settles once its stores are filled, or when the next entry replaces it first.
 function enter(orgId: string, data: CalendarWorkspaceHydration) {
-	calendarWorkspaceHydrator.reset();
-	return calendarWorkspaceHydrator.hydrate({ ...data, orgId });
+	leaveCalendar?.();
+	const source: CalendarWorkspaceResult = {
+		laneKey: 'calendar',
+		data: {} as CalendarBootstrap,
+		hydration: { ...data, orgId }
+	};
+	return new Promise<void>((settle) => {
+		const destroy = $effect.root(() => {
+			const workspace = new LaneWorkspace<CalendarWorkspaceResult>({
+				source: () => source,
+				shell: () => ({ org: { id: orgId } }),
+				lane: calendarWorkspaceLane
+			});
+			$effect(() => {
+				if (workspace.state.status !== 'pending') settle();
+			});
+		});
+		leaveCalendar = () => {
+			destroy();
+			settle();
+		};
+		flushSync();
+	});
 }
 
 function held<T>() {
@@ -148,7 +175,7 @@ const ids = (items: { id: string }[]) => items.map((item) => item.id).sort();
 
 describe('Calendar re-entry freshness', () => {
 	beforeEach(async () => {
-		calendarWorkspaceHydrator.restrict();
+		Object.values(calendarWorkspaceLane).forEach((store) => store.unload());
 		endOrganizationLifetime();
 		savedIds = 0;
 		failingRequests = [];
@@ -165,6 +192,8 @@ describe('Calendar re-entry freshness', () => {
 	});
 
 	afterEach(() => {
+		leaveCalendar?.();
+		leaveCalendar = undefined;
 		vi.unstubAllGlobals();
 	});
 

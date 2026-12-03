@@ -1,28 +1,18 @@
 <script lang="ts">
-	import { dashboardWorkspaceHydrator } from '$features/dashboard';
+	import { dashboardWorkspaceLane, setDashboardWorkspace } from '$features/dashboard';
 	import type { DashboardWorkspaceResult } from '$features/dashboard/contracts';
-	import { hydrateStreamedWorkspace } from '$lib/utils/streamedWorkspaceHydrator';
-	import WorkspaceLoadError from '../WorkspaceLoadError.svelte';
+	import { LaneWorkspace } from '$lib/utils/laneWorkspace.svelte';
+	import LaneWorkspaceRegion from '../LaneWorkspaceRegion.svelte';
 
 	let { children, data } = $props();
-	let hydrationError = $state<Error | null>(null);
-
-	$effect(() => {
-		hydrationError = null;
-
-		return hydrateStreamedWorkspace<DashboardWorkspaceResult>({
-			streamedWorkspace: data.dashboard,
-			fallbackMessage: 'Failed to hydrate dashboard workspace',
-			hydrate: (dashboard) => dashboardWorkspaceHydrator.hydrate(dashboard.hydration),
-			onReject: (error) => {
-				hydrationError = error;
-			}
-		});
+	const workspace = new LaneWorkspace<DashboardWorkspaceResult>({
+		source: () => data.dashboard?.data,
+		shell: () => data.shell,
+		lane: dashboardWorkspaceLane
 	});
+	setDashboardWorkspace(workspace);
 </script>
 
-{#if hydrationError}
-	<WorkspaceLoadError subject="Dashboard" />
-{:else}
+<LaneWorkspaceRegion {workspace} subject="Dashboard">
 	{@render children()}
-{/if}
+</LaneWorkspaceRegion>

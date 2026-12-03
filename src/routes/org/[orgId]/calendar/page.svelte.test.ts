@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { createRawSnippet, getAllContexts, mount, unmount, untrack } from 'svelte';
+import { createRawSnippet, getAllContexts, mount, unmount, untrack, type Component } from 'svelte';
 import AccountPreferencesProvider from '$features/identity/AccountPreferencesProvider.svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
@@ -54,32 +54,11 @@ vi.mock('$features/calendar/utils/calendarRangeLoader', () => ({
 	mergeCalendarRangeIntoStores: mergeCalendarRangeIntoStoresMock
 }));
 
-vi.mock('$features/calendar/stores/availability.svelte', () => ({
-	availabilityStore: { items: [], loading: false, load: vi.fn() }
-}));
-
-vi.mock('$features/calendar/stores/dailyAssignments.svelte', () => ({
-	dailyAssignmentsStore: { assignments: [], types: [], loading: false, load: vi.fn() }
-}));
-
-vi.mock('$features/calendar/stores/specialDays.svelte', () => ({
-	specialDaysStore: { items: [], loading: false, load: vi.fn() }
-}));
-
-vi.mock('$features/calendar/stores/statusTypes.svelte', () => ({
-	statusTypesStore: { items: [], loading: false, load: vi.fn() }
-}));
-
-vi.mock('$features/personnel', async (importOriginal) => ({
-	...(await importOriginal<typeof import('$features/personnel')>()),
-	groupsStore: { items: [], loading: false, names: [] },
-	pinnedGroupsStore: { list: [] }
-}));
-
-import Page from './+page.svelte';
+import CalendarRoute from './calendarRoute.test.svelte';
+import { calendarWorkspaceLane } from '$features/calendar/calendarWorkspaceLane';
 
 function makeBootstrap(range = { rangeStart: '2026-01-01', rangeEnd: '2026-05-31' }): CalendarWorkspaceResult {
-	return {
+	const bootstrap: CalendarWorkspaceResult = {
 		laneKey: 'calendar',
 		data: {
 			...range,
@@ -145,9 +124,16 @@ function makeBootstrap(range = { rangeStart: '2026-01-01', rangeEnd: '2026-05-31
 			pinnedGroups: { snapshotKey: 'pinned:1', items: [] }
 		}
 	};
+	bootstrap.hydration.personnel.items = bootstrap.data.personnel;
+	bootstrap.hydration.groups.items = bootstrap.data.groups;
+	return bootstrap;
 }
 
-const WithPreferences: typeof Page = (anchor, props) => {
+type PageData =
+	| ReturnType<typeof makePageData>
+	| (Omit<ReturnType<typeof makePageData>, 'calendar'> & { calendar: { data: Promise<never> } });
+
+const WithPreferences: Component<{ data: PageData }> = (anchor, props) => {
 	const shell = untrack(() => props.data.shell);
 	if (shell.kind !== 'ready') throw new Error('Test requires admitted shell');
 	const children = createRawSnippet(() => {
@@ -155,7 +141,7 @@ const WithPreferences: typeof Page = (anchor, props) => {
 		return {
 			render: () => '<section></section>',
 			setup: (target) => {
-				const page = mount(Page, { target, props, context });
+				const page = mount(CalendarRoute, { target, props: props as never, context });
 				return () => {
 					void unmount(page);
 				};
@@ -205,21 +191,25 @@ describe('calendar page', () => {
 
 	afterEach(() => {
 		cleanup();
+		Object.values(calendarWorkspaceLane).forEach((store) => store.unload());
 		calendarStore.goToMonth(2026, 3);
 		vi.useRealTimers();
+		vi.restoreAllMocks();
 	});
 
-	it('settles on nothing when the streamed workspace rejects, leaving the load error to the Calendar layout', async () => {
-		const rejected = Promise.reject(new Error('availability failed'));
+	it('leaves a rejected streamed workspace to the Calendar layout load error', async () => {
+		const rejected = Promise.reject<never>(new Error('availability failed'));
 		rejected.catch(() => {});
+		vi.spyOn(console, 'error').mockImplementation(() => {});
 
-		const view = render(WithPreferences, {
+		render(WithPreferences, {
 			props: { data: { ...makePageData(), calendar: { data: rejected } } }
 		});
 		expect(screen.getByRole('status').hasAttribute('aria-busy')).toBe(false);
-		await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
 
-		expect(view.container.textContent).toBe('');
+		expect((await screen.findByRole('alert')).textContent).toContain('Unable to load Calendar');
+		expect(screen.queryByRole('status')).toBeNull();
+		expect(screen.queryByRole('toolbar', { name: 'Calendar controls' })).toBeNull();
 	});
 
 	it('keeps the current calendar visible while loading additional dates', async () => {

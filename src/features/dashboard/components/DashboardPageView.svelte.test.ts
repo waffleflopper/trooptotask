@@ -70,7 +70,6 @@ function strengthOf(assigned: number, group: { id: string; name: string } | null
 function makeCtx(overrides: Record<string, unknown> = {}): DashboardScreenModel {
 	const base = {
 		data: { orgName: 'Test Unit', orgId: 'org-1', disabledFeatures: [] },
-		isHydrating: false,
 		totalPersonnel: 10,
 		strength: strengthOf(10),
 		today: '2026-10-19',
@@ -121,11 +120,8 @@ describe('Dashboard frame', () => {
 		expect(document.querySelector('[data-slot="skeleton"]')).toBeNull();
 	});
 
-	it.each([
-		{ state: 'pending', ctx: null },
-		{ state: 'hydrating', ctx: makeCtx({ isHydrating: true }) }
-	])('holds every band in a skeleton while the model is $state', ({ ctx }) => {
-		render(DashboardPageView, { props: { ...frame, ctx } });
+	it('holds every band in a skeleton while the model is pending', () => {
+		render(DashboardPageView, { props: { ...frame, ctx: null } });
 
 		expect(screen.getByRole('status').textContent).toBe('Loading Dashboard');
 		expect(screen.getByRole('heading', { level: 1, name: 'Monday 19 Oct' })).toBeTruthy();
@@ -969,7 +965,7 @@ describe('Dashboard sections', () => {
 
 		it('shows an empty roster as empty, not as everyone available', () => {
 			const ctx = createDashboardScreenModel(pageData(), {
-				sources: { ...sources, personnel: { items: [], loading: false } }
+				sources: { ...sources, personnel: { items: [] } }
 			});
 
 			render(DashboardPageView, { props: { ...frame, ctx, sections: DASHBOARD_SECTIONS } });

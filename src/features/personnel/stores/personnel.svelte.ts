@@ -19,7 +19,7 @@ export interface RosterStoreExtensions extends Record<string, unknown> {
 
 export type RosterWriteStore = Store<Personnel> & RosterStoreExtensions;
 
-export type RosterReadStore = Pick<RosterWriteStore, 'items' | 'orgId' | 'loading' | 'readModel'>;
+export type RosterReadStore = Pick<RosterWriteStore, 'items' | 'orgId' | 'readModel'>;
 
 function enhance(base: Store<Personnel>): RosterStoreExtensions {
 	const ascendingRankOrder: string[] = [...PERSONNEL_RANK_ORDER].reverse();
@@ -66,9 +66,6 @@ export const rosterStore: RosterReadStore = {
 	},
 	get orgId() {
 		return personnelStore.orgId;
-	},
-	get loading() {
-		return personnelStore.loading;
 	},
 	readModel(options) {
 		return personnelStore.readModel(options);

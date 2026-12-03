@@ -2,16 +2,16 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-	personnelRosterSnapshots,
-	personnelStore,
-	pinnedGroupsSnapshots,
-	personnelWorkspaceHydrator
-} from '$features/personnel';
+import { personnelStore } from '$features/personnel';
 import type { Personnel, PersonnelWorkspaceResult } from '$features/personnel/contracts';
 import { getDefaultUserOrgPreferences } from '$features/identity/contracts';
 
-const navigation = vi.hoisted(() => ({ goto: vi.fn(), invalidate: vi.fn(), beforeNavigate: vi.fn() }));
+const navigation = vi.hoisted(() => ({
+	goto: vi.fn(),
+	invalidate: vi.fn(),
+	invalidateAll: vi.fn(),
+	beforeNavigate: vi.fn()
+}));
 const feedback = vi.hoisted(() => ({ success: vi.fn(), info: vi.fn(), error: vi.fn(), warning: vi.fn() }));
 vi.mock('$app/navigation', () => navigation);
 vi.mock('svelte-sonner', () => ({ toast: { ...feedback, dismiss: vi.fn() } }));
@@ -25,6 +25,7 @@ vi.mock('$features/app-shell', () => ({
 import Layout from './+layout.svelte';
 import Page from './+page.svelte';
 import RouteHarness from './PersonnelRouteTestView.svelte';
+import { personnelWorkspaceLane } from './personnelWorkspaceLane';
 
 const alpha = person('alpha', 'Alpha');
 const bravo = person('bravo', 'Bravo');
@@ -90,13 +91,6 @@ function routeData(orgId: string, data: PersonnelWorkspaceResult | Promise<Perso
 	};
 }
 
-// The Organization layout owns workspace hydration; this public boundary supplies
-// its saved snapshot while the real route, context, PageView and bulk helper run.
-function hydrate(orgId: string, rows: Personnel[]) {
-	personnelRosterSnapshots.load(rows, orgId);
-	pinnedGroupsSnapshots.load([], orgId);
-}
-
 async function select(labels: string[]) {
 	for (const name of labels) await fireEvent.click(await screen.findByRole('checkbox', { name }));
 }
@@ -122,13 +116,12 @@ async function settle(promise: Promise<unknown>) {
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ['Date'] });
 	vi.setSystemTime(new Date(2026, 9, 23, 12));
-	personnelWorkspaceHydrator.reset();
 	navigation.invalidate.mockResolvedValue(undefined);
 });
 afterEach(() => {
 	cleanup();
 	vi.useRealTimers();
-	hydrate('reset', []);
+	Object.values(personnelWorkspaceLane).forEach((store) => store.unload());
 	vi.unstubAllGlobals();
 	vi.resetAllMocks();
 });
@@ -137,7 +130,6 @@ describe('Personnel route archive retry lifetime', () => {
 	it.each(['immediate', 'deferred'] as const)(
 		'preserves failed-only selection through same-Organization refresh after %s bootstrap',
 		async (bootstrap) => {
-			hydrate('a', [alpha, bravo]);
 			const firstWorkspace = deferred<PersonnelWorkspaceResult>();
 			const nextWorkspace = deferred<PersonnelWorkspaceResult>();
 			const refreshCompleted = deferred<void>();
@@ -153,6 +145,7 @@ describe('Personnel route archive retry lifetime', () => {
 				.mockResolvedValueOnce(Response.json({ archivedIds: ['alpha'], approvalRequestedIds: [], errors: [] }));
 			vi.stubGlobal('fetch', send);
 			const view = render(RouteHarness, {
+				Layout,
 				Page,
 				data: routeData('a', bootstrap === 'immediate' ? workspace('a', [alpha, bravo]) : firstWorkspace.promise)
 			});
@@ -173,7 +166,6 @@ describe('Personnel route archive retry lifetime', () => {
 			);
 			expect(send).toHaveBeenCalledOnce();
 
-			hydrate('a', [alpha, bravo]);
 			nextWorkspace.resolve(workspace('a', [alpha, bravo]));
 			await settle(nextWorkspace.promise);
 			expect(screen.getByRole('checkbox', { name: 'Select SGT Alpha, Test' }).getAttribute('aria-checked')).toBe(
@@ -193,16 +185,14 @@ describe('Personnel route archive retry lifetime', () => {
 	it.each(['success', 'failure'] as const)(
 		'disposes A’s held %s result while B retains its own pending selection',
 		async (outcome) => {
-			hydrate('a', [alpha]);
 			const a = deferred<Response>();
 			const b = deferred<Response>();
 			const send = vi.fn().mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise);
 			vi.stubGlobal('fetch', send);
-			const view = render(RouteHarness, { Page, data: routeData('a', workspace('a', [alpha])) });
+			const view = render(RouteHarness, { Layout, Page, data: routeData('a', workspace('a', [alpha])) });
 			await select(['Select SGT Alpha, Test']);
 			await submit();
 			await waitFor(() => expect(send).toHaveBeenCalledOnce());
-			hydrate('b', [currentB]);
 			await view.rerender({ data: routeData('b', workspace('b', [currentB])) });
 			expect(screen.queryByRole('alertdialog')).toBeNull();
 			expect(screen.queryByText('Alpha, Test')).toBeNull();
@@ -308,8 +298,8 @@ describe('Personnel route roster view mode', () => {
 	const pressed = (name: 'A-Z' | 'Group') => screen.getByRole('button', { name }).getAttribute('aria-pressed');
 
 	it('opens each Organization in the view its viewer saved for that Organization', async () => {
-		hydrate('a', [alpha]);
 		const first = render(RouteHarness, {
+			Layout,
 			Page,
 			data: routeData('a', workspace('a', [alpha])),
 			preferences: prefersAlphabetical()
@@ -318,18 +308,16 @@ describe('Personnel route roster view mode', () => {
 		expect([pressed('A-Z'), pressed('Group')]).toEqual(['true', 'false']);
 		first.unmount();
 
-		hydrate('b', [currentB]);
-		render(RouteHarness, { Page, data: routeData('b', workspace('b', [currentB])) });
+		render(RouteHarness, { Layout, Page, data: routeData('b', workspace('b', [currentB])) });
 		await screen.findByText('CurrentB, Test');
 		expect([pressed('A-Z'), pressed('Group')]).toEqual(['false', 'true']);
 	});
 
 	it('saves the view the viewer picks to their preferences for the Organization', async () => {
-		hydrate('a', [alpha]);
 		const saved = prefersAlphabetical();
 		const send = vi.fn().mockResolvedValue(Response.json(saved));
 		vi.stubGlobal('fetch', send);
-		render(RouteHarness, { Page, data: routeData('a', workspace('a', [alpha])) });
+		render(RouteHarness, { Layout, Page, data: routeData('a', workspace('a', [alpha])) });
 		await screen.findByText('Alpha, Test');
 
 		await fireEvent.click(screen.getByRole('button', { name: 'A-Z' }));

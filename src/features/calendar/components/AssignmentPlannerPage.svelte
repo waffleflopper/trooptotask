@@ -90,9 +90,7 @@
 		return () => rangeCoordinator.cancelInFlightLoads();
 	});
 	const rangeReady = $derived(
-		dailyAssignmentsStore.orgId === data.orgId &&
-			!dailyAssignmentsStore.loading &&
-			rangeCoordinator.status(monthCoverage) === 'ready'
+		dailyAssignmentsStore.orgId === data.orgId && rangeCoordinator.status(monthCoverage) === 'ready'
 	);
 
 	// The shown month's read may already hold the previous month, such as after browsing back.

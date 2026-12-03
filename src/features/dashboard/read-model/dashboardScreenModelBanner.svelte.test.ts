@@ -3,33 +3,26 @@ import { createDashboardScreenModel, type DashboardScreenModel } from './dashboa
 import { rosterStore } from '$features/personnel';
 import {
 	calendarStatusSource as statusTypesStore,
-	calendarAvailabilitySource as availabilityStore,
-	calendarAssignmentsSource as dailyAssignmentsStore
+	calendarAvailabilitySource as availabilityStore
 } from '$features/calendar';
-import { groupsStore } from '$features/personnel';
 import type { DashboardWorkspaceResult } from '../contracts';
 import type { DashboardPageData } from '../contracts';
 
 const mutableRosterStore = rosterStore as unknown as { items: Array<Record<string, unknown>> };
 const mutableStatusTypesStore = statusTypesStore as unknown as { items: Array<Record<string, unknown>> };
-const mutableAvailabilityStore = availabilityStore as unknown as {
-	items: Array<Record<string, unknown>>;
-	loading: boolean;
-};
-const mutableDailyAssignmentsStore = dailyAssignmentsStore as unknown as { loading: boolean };
-const mutableGroupsStore = groupsStore as unknown as { loading: boolean };
+const mutableAvailabilityStore = availabilityStore as unknown as { items: Array<Record<string, unknown>> };
 
 vi.mock('$app/env', () => ({ browser: false }));
 
 vi.mock('$features/personnel', () => ({
 	rosterStore: { items: [] },
-	groupsStore: { items: [], loading: false },
+	groupsStore: { items: [] },
 	pinnedGroupsStore: { list: [], load: vi.fn() }
 }));
 vi.mock('$features/calendar', () => ({
 	calendarStatusSource: { items: [] },
-	calendarAvailabilitySource: { items: [], loading: false },
-	calendarAssignmentsSource: { assignments: [], types: [], loading: false }
+	calendarAvailabilitySource: { items: [] },
+	calendarAssignmentsSource: { assignments: [], types: [] }
 }));
 vi.mock('$features/training', () => ({
 	trainingTypesStore: { items: [] }
@@ -91,8 +84,6 @@ describe('DashboardScreenModel (migrated context coverage)', () => {
 		mutableRosterStore.items = [];
 		mutableStatusTypesStore.items = [];
 		mutableAvailabilityStore.items = [];
-		mutableDailyAssignmentsStore.loading = false;
-		mutableGroupsStore.loading = false;
 		ctx = createDashboardScreenModel(makeData());
 	});
 
@@ -147,17 +138,6 @@ describe('DashboardScreenModel (migrated context coverage)', () => {
 			expect(bottomLine.outPeople.map(({ personnelId, statusTypeId }) => [personnelId, statusTypeId])).toEqual([
 				['p1', 'st1']
 			]);
-		});
-	});
-
-	describe('isHydrating', () => {
-		it('is false once the composite stores are loaded', () => {
-			expect(ctx.isHydrating).toBe(false);
-		});
-
-		it('is true while any composite store is still loading', () => {
-			mutableAvailabilityStore.loading = true;
-			expect(createDashboardScreenModel(makeData()).isHydrating).toBe(true);
 		});
 	});
 });

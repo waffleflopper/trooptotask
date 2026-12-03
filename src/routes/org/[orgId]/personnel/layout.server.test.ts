@@ -53,7 +53,7 @@ vi.mock('$features/organization/index.server', async () => {
 			const orgId = segment === ORG_SEGMENT ? ORG : segment;
 			if (suspendedOrganizations.has(orgId)) error(403, 'Organization is suspended');
 			if (!requests.has(orgId)) error(404, 'Organization not found');
-			return orgId;
+			return { id: orgId, disabledFeatures: [] };
 		}
 	};
 });
@@ -231,7 +231,7 @@ describe('Personnel workspace page delivery', () => {
 		const route = (await _createPersonnelLayoutLoad()(event)) as PersonnelWorkspaceRouteData;
 
 		expect(granted(await route.personnel.data).hydration.orgId).toBe(ORG);
-		expect(acquiredRequests).toEqual([ORG_SEGMENT]);
+		expect(new Set(acquiredRequests)).toEqual(new Set([ORG]));
 		expect(event.depends).toHaveBeenCalledWith('app:org-core', 'app:personnel-data');
 	});
 

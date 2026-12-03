@@ -6,7 +6,7 @@ covers:
   - src/routes/org/[orgId]/onboarding/templates/**
   - src/routes/org/[orgId]/onboarding/+layout.svelte
   - src/routes/org/[orgId]/onboarding/+layout.server.ts
-  - src/features/onboarding/onboardingWorkspaceHydration.svelte.ts
+  - src/features/onboarding/onboardingWorkspaceLane.ts
   - src/features/onboarding/contexts/OnboardingPageContext.svelte.ts
   - src/features/onboarding/server/onboardingWorkspaceBootstrap.server.ts
   - src/features/onboarding/components/OnboardingActiveView.svelte

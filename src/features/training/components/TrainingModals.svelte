@@ -19,10 +19,9 @@
 	const loadTrainingRecordSheet = lazyModule(() => import('$features/training/components/TrainingRecordSheet.svelte'));
 	const recordPerson = $derived(ctx.recordPerson);
 	const recordLoading = $derived(
-		trainingTypesStore.orgId !== ctx.orgId ||
+		!ctx.workspaceReady ||
+			trainingTypesStore.orgId !== ctx.orgId ||
 			personnelTrainingsStore.orgId !== ctx.orgId ||
-			trainingTypesStore.loading ||
-			personnelTrainingsStore.loading ||
 			ctx.readinessAsOf === ''
 	);
 
@@ -154,6 +153,7 @@
 		{#snippet children({ default: TrainingViewsSheet })}
 			<TrainingViewsSheet
 				orgId={ctx.orgId}
+				workspaceReady={ctx.workspaceReady}
 				canMutate={ctx.trainingConfigureAffordance.allowed}
 				saveView={ctx.saveView.bind(ctx)}
 				deleteView={ctx.deleteView.bind(ctx)}

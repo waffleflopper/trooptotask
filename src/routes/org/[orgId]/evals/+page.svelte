@@ -1,20 +1,22 @@
 <script lang="ts">
-	import { RatingSchemePageContext, RatingSchemePageView, loadRatingSchemeModals } from '$features/rating-scheme';
+	import {
+		getRatingSchemeWorkspace,
+		RatingSchemePageContext,
+		RatingSchemePageView,
+		loadRatingSchemeModals
+	} from '$features/rating-scheme';
 	import type { RatingSchemePageData } from '$features/rating-scheme';
 	import { submitDeletionRequest } from '$features/deletion-requests';
 	import { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
 	import { getAppShellContext } from '$features/app-shell';
 	import { Skeleton } from '$lib/components/ui/skeleton';
-	import { isPromiseLike, observeDeferred } from '$lib/utils/streamedRouteData';
-	import type { RatingSchemeWorkspaceResult, RatingSchemeWorkspaceRestricted } from '$features/rating-scheme/contracts';
+	import type { RatingSchemeWorkspaceResult } from '$features/rating-scheme/contracts';
 	import WorkspaceLoadError from '../WorkspaceLoadError.svelte';
 
 	let { data } = $props();
 
 	const org = getAppShellContext();
 	const modals = new ModalRegistry();
-	let ratingSchemeBootstrap = $state<RatingSchemeWorkspaceResult | RatingSchemeWorkspaceRestricted | null>(null);
-	let loadError = $state<Error | null>(null);
 
 	function createPageData(workspace: RatingSchemeWorkspaceResult): RatingSchemePageData {
 		return {
@@ -29,49 +31,14 @@
 		return new RatingSchemePageContext(createPageData(workspace), modals, org);
 	}
 
-	const streamedRatingScheme = $derived(data.ratingScheme?.data);
-	const immediateRatingScheme = $derived.by(() =>
-		streamedRatingScheme && !isPromiseLike(streamedRatingScheme)
-			? (streamedRatingScheme as RatingSchemeWorkspaceResult | RatingSchemeWorkspaceRestricted)
-			: null
-	);
-	const resolvedRatingScheme = $derived(ratingSchemeBootstrap ?? immediateRatingScheme);
-	const workspacePending = $derived(!!streamedRatingScheme && !resolvedRatingScheme && loadError === null);
-
-	$effect(() => {
-		let cancelled = false;
-
-		ratingSchemeBootstrap = null;
-		loadError = null;
-
-		if (!streamedRatingScheme || !isPromiseLike(streamedRatingScheme)) {
-			return;
-		}
-
-		void observeDeferred(streamedRatingScheme, {
-			fallbackMessage: 'Failed to load Rating Scheme workspace',
-			onResolve: (ratingScheme) => {
-				ratingSchemeBootstrap = ratingScheme;
-			},
-			onReject: (error) => {
-				loadError = error;
-			},
-			isCancelled: () => cancelled
-		});
-
-		return () => {
-			cancelled = true;
-		};
-	});
+	const workspace = getRatingSchemeWorkspace();
 </script>
 
 <svelte:head>
 	<title>Evals - Troop to Task</title>
 </svelte:head>
 
-{#if loadError}
-	<!-- The Evals layout observes this same source and shows WorkspaceLoadError. -->
-{:else if workspacePending}
+{#if workspace.state.status === 'pending'}
 	<section
 		class="flex flex-col gap-4 px-6 pt-4 pb-5 max-sm:p-3"
 		aria-live="polite"
@@ -101,28 +68,19 @@
 			{/each}
 		</div>
 	</section>
-{:else if resolvedRatingScheme}
-	{#if !('access' in resolvedRatingScheme)}
-		{@const ctx = createContext(resolvedRatingScheme)}
-		{@const personnelLookup = resolvedRatingScheme.data.personnelLookup}
-		<RatingSchemePageView {ctx} {personnelLookup} />
-		{#await loadRatingSchemeModals() then { default: RatingSchemeModals }}
-			<RatingSchemeModals
-				{modals}
-				{personnelLookup}
-				orgId={ctx.orgId}
-				onRequestDeletion={(id, description, isCurrent) =>
-					submitDeletionRequest(
-						ctx.orgId,
-						'rating_scheme_entry',
-						id,
-						description,
-						`/org/${ctx.orgId}/evals`,
-						isCurrent
-					)}
-			/>
-		{/await}
-	{/if}
-{:else}
+{:else if workspace.value}
+	{@const ctx = createContext(workspace.value)}
+	{@const personnelLookup = workspace.value.data.personnelLookup}
+	<RatingSchemePageView {ctx} {personnelLookup} />
+	{#await loadRatingSchemeModals() then { default: RatingSchemeModals }}
+		<RatingSchemeModals
+			{modals}
+			{personnelLookup}
+			orgId={ctx.orgId}
+			onRequestDeletion={(id, description, isCurrent) =>
+				submitDeletionRequest(ctx.orgId, 'rating_scheme_entry', id, description, `/org/${ctx.orgId}/evals`, isCurrent)}
+		/>
+	{/await}
+{:else if workspace.state.status === 'absent'}
 	<WorkspaceLoadError subject="Evals" />
 {/if}

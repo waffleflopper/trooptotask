@@ -16,13 +16,13 @@
 	import {
 		ICT_TASK_CODE_EXISTS_MESSAGE,
 		ICT_TASK_MOVE_UNSUPPORTED_MESSAGE,
-		type CriticalTasksPageAccess
+		type CriticalTasksPageAccess,
+		type CriticalTasksSettings
 	} from '../contracts';
 	import CriticalTasksDefaults from '$features/critical-tasks/components/CriticalTasksDefaults.svelte';
-	import { criticalTasksSettingsFromWorkspaceData } from '$features/critical-tasks/utils/criticalTasksWorkspaceData';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import { ictTasksStore } from '$features/critical-tasks/stores/ictTasks.svelte';
-	import { requestCriticalTasksWorkspaceRefresh } from '$features/critical-tasks/criticalTasksWorkspaceStatus.svelte';
+	import { requestCriticalTasksWorkspaceRefresh } from '$features/critical-tasks/criticalTasksWorkspaceRefresh.svelte';
 	import { personnelIctCompletionsStore } from '$features/critical-tasks/stores/personnelIctCompletions.svelte';
 	import type { IctTask } from '$features/critical-tasks/criticalTasks.types';
 	import { criticalTasksConfigureLibraryAffordance } from '$features/critical-tasks/utils/criticalTasksPolicy';
@@ -43,18 +43,18 @@
 			orgId: string;
 			[key: string]: unknown;
 		};
+		settings: CriticalTasksSettings | null | undefined;
 	}
 
-	let { data, org, importHref }: Props = $props();
+	let { data, org, importHref, settings }: Props = $props();
 
 	const orgId = $derived(data.orgId);
-	const settings = $derived(criticalTasksSettingsFromWorkspaceData(data, orgId));
 	const configureLibraryAffordance = $derived(criticalTasksConfigureLibraryAffordance(org));
 	const canViewLibrary = $derived(configureLibraryAffordance.visible);
 	const canManage = $derived(configureLibraryAffordance.allowed);
 
 	const storesHydratedForOrg = $derived(ictTasksStore.orgId === orgId && personnelIctCompletionsStore.orgId === orgId);
-	const loading = $derived(!storesHydratedForOrg || ictTasksStore.loading || personnelIctCompletionsStore.loading);
+	const loading = $derived(!storesHydratedForOrg);
 
 	let selectedTaskId = $state<string | null>(null);
 	let creating = $state(false);

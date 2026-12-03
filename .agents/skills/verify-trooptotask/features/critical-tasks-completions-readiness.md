@@ -15,10 +15,9 @@ covers:
   - src/routes/org/[orgId]/critical-tasks/(workspace)/criticalTasksWorkspace.server.ts
   - src/routes/org/[orgId]/critical-tasks/+layout.server.ts
   - src/routes/org/[orgId]/critical-tasks/+error.svelte
-  - src/features/critical-tasks/criticalTasksWorkspaceHydration.svelte.ts
-  - src/features/critical-tasks/criticalTasksWorkspaceStatus.svelte.ts
+  - src/features/critical-tasks/criticalTasksWorkspaceLane.ts
+  - src/features/critical-tasks/criticalTasksWorkspaceRefresh.svelte.ts
   - src/features/critical-tasks/server/criticalTasksWorkspaceQuery.server.ts
-  - src/features/critical-tasks/utils/criticalTasksWorkspaceData.ts
   - src/features/critical-tasks/utils/criticalTasksPolicy.ts
   - src/features/critical-tasks/stores/importReplies.ts
   - src/features/critical-tasks/components/CriticalTasksMatrixSkeleton.svelte

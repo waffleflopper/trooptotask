@@ -129,7 +129,7 @@ describe('onboardingStore reconciliation failure admission', () => {
 		await startedReading;
 		const refreshed = { ...checklistOnboarding, startedAt: '2026-03-16' };
 		if (lifetime === 'organization-return') {
-			onboardingStore.enterOrganization('org-2');
+			onboardingStore.load([], 'org-2');
 			onboardingStore.load([refreshed], 'org-1');
 		} else if (lifetime === 'invalidated') {
 			onboardingStore.invalidatePendingRequests();
@@ -817,7 +817,7 @@ describe('onboardingStore - load during in-flight mutations (issue #113)', () =>
 			const newResponse = deferredResponse();
 			vi.stubGlobal('fetch', vi.fn().mockReturnValueOnce(oldResponse.promise).mockReturnValueOnce(newResponse.promise));
 			const older = onboardingStore.resync('ob-1');
-			if (lifetime === 'organization') onboardingStore.enterOrganization('org-2');
+			if (lifetime === 'organization') onboardingStore.load([], 'org-2');
 			else onboardingStore.invalidatePendingRequests();
 			const refreshed = { ...checklistOnboarding, startedAt: '2026-03-02' };
 			onboardingStore.load([refreshed], 'org-1');
@@ -903,8 +903,7 @@ describe('onboardingStore - load during in-flight mutations (issue #113)', () =>
 				)
 			);
 			const pending = mutate();
-			// Entering B invalidates A immediately, even before B's workspace has loaded.
-			onboardingStore.enterOrganization('org-2');
+			onboardingStore.load([], 'org-2');
 			const refreshed = { ...original, startedAt: '2026-03-16' };
 			onboardingStore.load([refreshed], 'org-1');
 			respond(Response.json(result));
@@ -933,7 +932,7 @@ describe('onboardingStore - load during in-flight mutations (issue #113)', () =>
 		);
 		const pending = onboardingStore.startOnboarding(['p-1'], '2026-03-15', 'template-1');
 		await startedReading;
-		onboardingStore.enterOrganization('org-2');
+		onboardingStore.load([], 'org-2');
 		body({ results: [{ personnelId: 'p-1', outcome: 'started', onboarding: mockOnboarding }] });
 		await expect(pending).resolves.toBeNull();
 		expect(onboardingStore.items).toEqual([]);

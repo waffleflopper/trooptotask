@@ -255,6 +255,9 @@ export const pinnedGroupsSnapshots = {
 	load(groupIds: string[], orgId: string) {
 		pinnedGroupManagementStore.load(groupIds, orgId);
 	},
+	unload() {
+		pinnedGroupManagementStore.load([], '');
+	},
 	beginSnapshot(since?: number): SnapshotRead<string[]> {
 		return since === undefined
 			? { apply: (groupIds, orgId) => pinnedGroupManagementStore.load(groupIds, orgId), close() {} }

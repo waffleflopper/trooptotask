@@ -19,9 +19,12 @@ export interface SnapshotRead<V, T = never> {
 export interface SnapshotTarget<V, T = never> {
 	readonly orgId: string;
 	readonly loadVersion?: number;
-	startLoading?(): void;
 	/** Begin before the request leaves, or pass the confirmed sequence the request carried. */
 	beginSnapshot(since?: number): SnapshotRead<V, T>;
+	/** Empties the store and leaves it belonging to no Organization. */
+	unload(): void;
+	/** Runs when the Lane workspace that fills this store leaves the screen. */
+	leave?(): void;
 }
 
 const everyRow = () => true;
@@ -46,11 +49,10 @@ export function storeSnapshotRead<T extends { id: string }, V>(
 
 export interface CollectionSnapshots<T extends { id: string }> extends SnapshotTarget<T[], T> {
 	load(items: T[], orgId: string): void;
-	startLoading(): void;
 }
 
 export function collectionSnapshots<T extends { id: string }>(
-	store: Pick<Store<T>, 'orgId' | 'loadVersion' | 'load' | 'startLoading' | 'beginRead'>,
+	store: Pick<Store<T>, 'orgId' | 'loadVersion' | 'load' | 'beginRead'>,
 	coversRange?: (range: SnapshotDateRange) => (item: T) => boolean
 ): CollectionSnapshots<T> {
 	return {
@@ -61,7 +63,7 @@ export function collectionSnapshots<T extends { id: string }>(
 		get loadVersion() {
 			return store.loadVersion;
 		},
-		startLoading: () => store.startLoading(),
+		unload: () => store.load([], ''),
 		beginSnapshot: (since) =>
 			storeSnapshotRead<T, T[]>(
 				store,

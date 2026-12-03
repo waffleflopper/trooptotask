@@ -1,7 +1,7 @@
 import { defineImportLane, type FieldDiff, type RowReview } from '$lib/components/patterns/import-flow';
 import { ICT_MOS_CODE, type IctTaskImportRecord } from '../contracts';
 import { ICT_TASK_SORT_ORDER_MAX, type IctTask } from '../criticalTasks.types';
-import { requestCriticalTasksWorkspaceRefresh } from '../criticalTasksWorkspaceStatus.svelte';
+import { requestArchivedCompletionsRefresh } from '../criticalTasksWorkspaceRefresh.svelte';
 import { ictTasksStore } from '../stores/ictTasks.svelte';
 import { normalizeIctTaskCode, parseMosApplicabilityInput } from '../utils/ictTaskLibrary';
 
@@ -129,7 +129,7 @@ export function createIctTaskImportLane(source: IctTaskImportSource) {
 			return { outcome: 'update', key: taskCode, change: record, diff };
 		},
 		commitChunk(records) {
-			if (records.some((record) => byCode.get(record.taskCode)?.archivedAt)) requestCriticalTasksWorkspaceRefresh();
+			if (records.some((record) => byCode.get(record.taskCode)?.archivedAt)) requestArchivedCompletionsRefresh();
 			return ictTasksStore.importChunk([...records]);
 		},
 		savedIn: 'the task library',

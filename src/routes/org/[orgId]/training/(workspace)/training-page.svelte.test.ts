@@ -1,15 +1,10 @@
 // @vitest-environment happy-dom
-import { createRawSnippet, getAllContexts, mount, unmount, untrack } from 'svelte';
+import { createRawSnippet, getAllContexts, mount, unmount, untrack, type Component } from 'svelte';
 import AccountPreferencesProvider from '$features/identity/AccountPreferencesProvider.svelte';
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import Page from './+page.svelte';
-import { trainingTypesStore } from '$features/training';
-import { trainingViewsStore } from '$features/training';
-import { personnelTrainingsStore } from '$features/training';
-import { groupCatalogSnapshots } from '$features/personnel';
-import { pinnedGroupsSnapshots } from '$features/personnel';
-import { personnelRosterSnapshots } from '$features/personnel';
+import { trainingWorkspaceLane } from '$features/training';
+import TrainingRoute from './trainingRoute.test.svelte';
 import { createReadyAppShellRouteData } from '../../appShell.test-support';
 
 vi.mock('$features/app-shell', () => ({
@@ -44,7 +39,9 @@ vi.mock('$features/app-shell', () => ({
 	})
 }));
 
-const WithPreferences: typeof Page = (anchor, props) => {
+type PageData = ReturnType<typeof makePageData>;
+
+const WithPreferences: Component<{ data: PageData }> = (anchor, props) => {
 	const shell = untrack(() => props.data.shell);
 	if (shell.kind !== 'ready') throw new Error('Test requires admitted shell');
 	const children = createRawSnippet(() => {
@@ -52,7 +49,7 @@ const WithPreferences: typeof Page = (anchor, props) => {
 		return {
 			render: () => '<section></section>',
 			setup: (target) => {
-				const page = mount(Page, { target, props, context });
+				const page = mount(TrainingRoute, { target, props: props as never, context });
 				return () => {
 					void unmount(page);
 				};
@@ -78,23 +75,12 @@ function makePageData() {
 }
 
 describe('training page', () => {
-	beforeEach(() => {
-		personnelRosterSnapshots.startLoading();
-		groupCatalogSnapshots.startLoading();
-		trainingTypesStore.startLoading();
-		trainingViewsStore.startLoading();
-		personnelTrainingsStore.startLoading();
-		pinnedGroupsSnapshots.load([], 'org-1');
-	});
+	const resetLane = () => Object.values(trainingWorkspaceLane).forEach((store) => store.unload());
+	beforeEach(resetLane);
 
 	afterEach(() => {
 		cleanup();
-		personnelRosterSnapshots.load([], 'org-test-reset');
-		groupCatalogSnapshots.load([], 'org-test-reset');
-		trainingTypesStore.load([], 'org-test-reset');
-		trainingViewsStore.load([], 'org-test-reset');
-		personnelTrainingsStore.load([], 'org-test-reset');
-		pinnedGroupsSnapshots.load([], 'org-test-reset');
+		resetLane();
 	});
 	it('keeps the immediate matrix choice when older shell props are revalidated', async () => {
 		const view = render(WithPreferences, { props: { data: makePageData() } });

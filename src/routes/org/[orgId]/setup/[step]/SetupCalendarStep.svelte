@@ -10,15 +10,15 @@
 		type CalendarWorkspaceRestricted,
 		type CalendarWorkspaceResult
 	} from '$features/calendar';
+	import { calendarWorkspaceLane } from '$features/calendar/calendarWorkspaceLane';
 	import CalendarSettingsPage from '$features/calendar/components/CalendarSettingsPage.svelte';
-	import { calendarWorkspaceHydrator } from '$features/calendar/calendarWorkspaceHydration.svelte';
 	import { calendarAssignmentSuggestions, calendarStatusSuggestions } from '$features/calendar/contracts';
 	import { getSetupFlow, SetupEditorNote, SetupStepFooter } from '$features/organization';
 	import type { RankCatalogEntry } from '$features/personnel/contracts';
 	import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 	import { SuggestionPanel } from '$lib/components/patterns/suggestion-panel';
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
-	import { hydrateStreamedWorkspace } from '$lib/utils/streamedWorkspaceHydrator';
+	import { LaneWorkspace } from '$lib/utils/laneWorkspace.svelte';
 	import SetupEditorLoadError from './SetupEditorLoadError.svelte';
 
 	const org = getAppShellContext();
@@ -30,41 +30,17 @@
 		(page.data.rankCatalog as { data: Promise<readonly RankCatalogEntry[]> } | undefined)?.data ?? Promise.resolve([])
 	);
 
-	let view = $state<'loading' | 'ready' | 'restricted' | 'failed'>('loading');
-	let stale = $state(false);
 	const saving = $derived(calendarSettingsSaving());
 
-	// The same hydration the Calendar layout runs, so the settings editors read the stores they always read.
-	$effect(() => {
-		const source = streamed;
-		let cancelled = false;
-		const stop = hydrateStreamedWorkspace<CalendarWorkspaceResult | CalendarWorkspaceRestricted>({
-			streamedWorkspace: source,
-			fallbackMessage: 'Failed to load the calendar settings',
-			hydrate: async (calendar) => {
-				if ('access' in calendar) {
-					calendarWorkspaceHydrator.restrict();
-					if (!cancelled) view = 'restricted';
-					return;
-				}
-				await calendarWorkspaceHydrator.hydrate(calendar.hydration);
-				if (!cancelled) {
-					view = 'ready';
-					stale = false;
-				}
-			},
-			onReject: () => {
-				if (cancelled) return;
-				if (view === 'ready') stale = true;
-				else view = 'failed';
-			}
-		});
-		return () => {
-			cancelled = true;
-			stop();
-		};
+	const workspace = new LaneWorkspace<CalendarWorkspaceResult>({
+		source: () => streamed?.data,
+		shell: () => page.data.shell,
+		lane: calendarWorkspaceLane
 	});
-	$effect(() => () => calendarWorkspaceHydrator.reset());
+	const view = $derived(
+		workspace.state.status === 'absent' || workspace.state.status === 'pending' ? 'loading' : workspace.state.status
+	);
+	const stale = $derived(workspace.state.status === 'ready' && workspace.state.refresh === 'failed');
 
 	// Statuses and assignments added here change setup's counts, so the Done page rereads them once the write lands.
 	const sizes = $derived(

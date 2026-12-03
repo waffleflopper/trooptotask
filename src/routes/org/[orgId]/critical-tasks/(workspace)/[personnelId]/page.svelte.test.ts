@@ -1,10 +1,9 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen } from '@testing-library/svelte';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import Page from './+page.svelte';
-import { ictTasksStore } from '$features/critical-tasks';
-import { personnelIctCompletionsStore } from '$features/critical-tasks';
-import type { IctTask, PersonnelIctCompletion } from '$features/critical-tasks/contracts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import PersonnelDetailRoute from './personnelDetailRoute.test.svelte';
+import { criticalTasksWorkspaceLane } from '$features/critical-tasks';
+import type { CriticalTasksWorkspaceResult, IctTask, PersonnelIctCompletion } from '$features/critical-tasks/contracts';
 
 const { mockOrgContext } = vi.hoisted(() => ({
 	mockOrgContext: {
@@ -44,15 +43,6 @@ vi.mock('$features/app-shell', () => ({
 	getAppShellContext: () => mockOrgContext
 }));
 
-const criticalTasksLayoutData = {
-	data: {
-		settings: {
-			defaultExpirationMonths: 12,
-			expiringSoonWarningDays: 60
-		}
-	}
-};
-
 const activeTask: IctTask = {
 	id: 'task-1',
 	taskCode: '181-105-1001',
@@ -77,72 +67,71 @@ const activeCompletion: PersonnelIctCompletion = {
 	createdAt: '2026-04-01T12:00:00Z'
 };
 
-describe('critical tasks personnel detail route', () => {
-	beforeEach(() => {
-		ictTasksStore.startLoading();
-		personnelIctCompletionsStore.startLoading();
-	});
+function workspace(
+	ictTasks: IctTask[],
+	completions: PersonnelIctCompletion[] | Promise<PersonnelIctCompletion[]>
+): CriticalTasksWorkspaceResult {
+	return {
+		laneKey: 'critical-tasks',
+		data: {
+			settings: { defaultExpirationMonths: 12, expiringSoonWarningDays: 60 },
+			personnel: [],
+			groups: [],
+			pinnedGroups: [],
+			ictTasks,
+			personnelIctCompletions: completions
+		},
+		hydration: {
+			orgId: 'org-1',
+			confirmedChangesByTab: {},
+			personnel: { snapshotKey: 'personnel', items: [] },
+			groups: { snapshotKey: 'groups', items: [] },
+			pinnedGroups: { snapshotKey: 'pins', items: [] },
+			ictTasks: { snapshotKey: 'ict-tasks', items: ictTasks },
+			personnelIctCompletions: { snapshotKey: 'completions', items: completions }
+		}
+	} as CriticalTasksWorkspaceResult;
+}
 
+function renderRoute(criticalTasks: CriticalTasksWorkspaceResult) {
+	const data = {
+		orgId: 'org-1',
+		shell: { org: { id: 'org-1' } },
+		breadcrumbLabel: 'SGT Smith, Jane',
+		criticalTasks: { data: criticalTasks },
+		criticalTasksPersonnelHistory: {
+			personnel: {
+				id: 'person-1',
+				rank: 'SGT',
+				firstName: 'Jane',
+				lastName: 'Smith',
+				mos: '68W',
+				clinicRole: 'Medic',
+				groupId: 'group-alpha',
+				groupName: 'Alpha'
+			},
+			rows: []
+		}
+	};
+	return render(PersonnelDetailRoute, { props: { data: data as never } });
+}
+
+describe('critical tasks personnel detail route', () => {
 	afterEach(() => {
 		cleanup();
 		vi.restoreAllMocks();
-		ictTasksStore.load([], 'org-test-reset');
-		personnelIctCompletionsStore.load([], 'org-test-reset');
+		Object.values(criticalTasksWorkspaceLane).forEach((store) => store.unload());
 	});
 
-	it('shows a route loading state until critical task stores hydrate for the org', () => {
-		render(Page, {
-			props: {
-				data: {
-					orgId: 'org-1',
-					breadcrumbLabel: 'SGT Smith, Jane',
-					criticalTasksPersonnelHistory: {
-						personnel: {
-							id: 'person-1',
-							rank: 'SGT',
-							firstName: 'Jane',
-							lastName: 'Smith',
-							mos: '68W',
-							clinicRole: 'Medic',
-							groupId: 'group-alpha',
-							groupName: 'Alpha'
-						},
-						rows: []
-					}
-				}
-			}
-		});
+	it('shows a loading state until the Critical Tasks workspace has filled its stores', () => {
+		renderRoute(workspace([activeTask], new Promise<PersonnelIctCompletion[]>(() => {})));
 
-		expect(screen.getByRole('status', { name: 'Loading critical task record' })).toBeTruthy();
+		expect(screen.getByRole('status', { name: 'Loading Critical Tasks' })).toBeTruthy();
 		expect(screen.queryByText('Applicable Critical Tasks')).toBeNull();
 	});
 
 	it('renders the personnel detail page once the shared critical task stores are hydrated', () => {
-		ictTasksStore.load([activeTask], 'org-1');
-		personnelIctCompletionsStore.load([activeCompletion], 'org-1');
-
-		render(Page, {
-			props: {
-				data: {
-					orgId: 'org-1',
-					breadcrumbLabel: 'SGT Smith, Jane',
-					criticalTasks: criticalTasksLayoutData,
-					criticalTasksPersonnelHistory: {
-						personnel: {
-							id: 'person-1',
-							rank: 'SGT',
-							firstName: 'Jane',
-							lastName: 'Smith',
-							mos: '68W',
-							clinicRole: 'Medic',
-							groupId: 'group-alpha',
-							groupName: 'Alpha'
-						},
-						rows: []
-					}
-				}
-			}
-		});
+		renderRoute(workspace([activeTask], [activeCompletion]));
 
 		expect(screen.getByText('Applicable Critical Tasks')).toBeTruthy();
 		expect(screen.getByText('181-105-1001')).toBeTruthy();

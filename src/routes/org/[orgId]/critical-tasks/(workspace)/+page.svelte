@@ -23,7 +23,7 @@
 		criticalTasksConfigureLibraryAffordance,
 		criticalTasksRecordCompletionAffordance,
 		criticalTasksViewReadinessAffordance,
-		criticalTasksSettingsFromWorkspaceData,
+		getCriticalTasksWorkspace,
 		normalizeCriticalTasksSettings,
 		getActiveIctTasksForLibrary,
 		type IctTask,
@@ -34,6 +34,7 @@
 	let { data } = $props();
 
 	const org = getAppShellContext();
+	const workspace = getCriticalTasksWorkspace();
 	const orgId = $derived(org.orgId);
 	const orgUrlSegment = $derived(org.orgUrlSegment ?? orgId);
 	const orgName = $derived(org.orgName);
@@ -53,18 +54,10 @@
 			personnelIctCompletionsStore.orgId === orgId
 	);
 
-	const loading = $derived(
-		!storesHydratedForOrg ||
-			rosterStore.loading ||
-			groupsStore.loading ||
-			ictTasksStore.loading ||
-			personnelIctCompletionsStore.loading
-	);
+	const loading = $derived(!storesHydratedForOrg);
 
 	const activeTasks = $derived(getActiveIctTasksForLibrary(ictTasksStore.items));
-	const criticalTasksSettings = $derived(
-		normalizeCriticalTasksSettings(criticalTasksSettingsFromWorkspaceData(data, orgId))
-	);
+	const criticalTasksSettings = $derived(normalizeCriticalTasksSettings(workspace.value?.data.settings));
 	const viewReadinessAffordance = $derived(criticalTasksViewReadinessAffordance(org));
 	const recordCompletionAffordance = $derived(criticalTasksRecordCompletionAffordance(org));
 	const configureLibraryAffordance = $derived(criticalTasksConfigureLibraryAffordance(org));

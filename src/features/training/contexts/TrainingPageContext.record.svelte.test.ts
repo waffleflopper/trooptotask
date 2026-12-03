@@ -45,7 +45,7 @@ function org(training: 'configure' | 'view') {
 	};
 }
 const makeOrg = () => org('configure');
-const makeData = () => ({ orgId: 'org-1', orgName: 'Test Org', isOwner: false, isAdmin: false });
+const makeData = () => ({ orgId: 'org-1', orgName: 'Test Org', workspaceReady: true, isOwner: false, isAdmin: false });
 
 function makeContext(data: ReturnType<typeof makeData>, access: ReturnType<typeof org>) {
 	return new TrainingPageContext(data, access, vi.fn().mockResolvedValue(true), vi.fn());

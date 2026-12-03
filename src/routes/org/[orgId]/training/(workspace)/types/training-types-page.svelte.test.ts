@@ -1,10 +1,8 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import Page from './+page.svelte';
 import TrainingTypesRoute from './trainingTypesRoute.test.svelte';
-import { trainingTypesStore } from '$features/training';
-import { personnelRosterSnapshots } from '$features/personnel';
+import { trainingTypesStore, trainingWorkspaceLane } from '$features/training';
 import type { TrainingWorkspaceResult } from '$features/training/contracts';
 import type { Personnel } from '$features/personnel/contracts';
 import type { TrainingType } from '$features/training/contracts';
@@ -53,7 +51,10 @@ vi.mock('$features/app-shell', () => {
 	};
 });
 
-function makeDeferredBootstrap(): TrainingWorkspaceResult {
+function makeDeferredBootstrap(
+	roster: Personnel[] | Promise<Personnel[]> = [],
+	types: TrainingType[] = []
+): TrainingWorkspaceResult {
 	const deferredItems = Promise.resolve([]);
 	const data = {
 		personnel: deferredItems,
@@ -70,9 +71,9 @@ function makeDeferredBootstrap(): TrainingWorkspaceResult {
 		hydration: {
 			orgId: 'org-1',
 			confirmedChangesByTab: {},
-			personnel: { snapshotKey: 'personnel:1', items: data.personnel },
+			personnel: { snapshotKey: 'personnel:1', items: roster },
 			groups: { snapshotKey: 'groups:1', items: data.groups },
-			trainingTypes: { snapshotKey: 'types:1', items: data.trainingTypes },
+			trainingTypes: { snapshotKey: 'types:1', items: types },
 			trainingViews: { snapshotKey: 'views:1', items: data.trainingViews },
 			personnelTrainings: { snapshotKey: 'trainings:1', items: data.personnelTrainings },
 			pinnedGroups: { snapshotKey: 'pinned:1', items: data.pinnedGroups }
@@ -116,43 +117,33 @@ const trainingType: TrainingType = {
 };
 
 describe('training types page', () => {
-	beforeEach(() => {
-		personnelRosterSnapshots.load([], 'org-stale');
-		trainingTypesStore.load([], 'org-stale');
-	});
+	const resetLane = () => Object.values(trainingWorkspaceLane).forEach((store) => store.unload());
+	beforeEach(resetLane);
 
 	afterEach(() => {
 		cleanup();
-		personnelRosterSnapshots.load([], 'org-test-reset');
-		trainingTypesStore.load([], 'org-test-reset');
+		resetLane();
 	});
 
 	it('keeps the route loading state until current-org training type stores hydrate', async () => {
-		render(Page, {
-			props: {
-				data: {
-					training: {
-						data: Promise.resolve(makeDeferredBootstrap())
-					}
-				}
-			}
+		let resolveRoster!: (roster: Personnel[]) => void;
+		const roster = new Promise<Personnel[]>((resolve) => (resolveRoster = resolve));
+		render(TrainingTypesRoute, {
+			props: { data: { training: { data: Promise.resolve(makeDeferredBootstrap(roster, [trainingType])) } } as never }
 		});
 
 		expect(await screen.findByRole('status', { name: 'Loading training types' })).toBeTruthy();
-		expect(screen.queryByText('No training types yet.')).toBeNull();
+		expect(screen.queryByRole('button', { name: 'CPR' })).toBeNull();
+
+		resolveRoster(personnel);
+		expect(await screen.findByRole('button', { name: 'CPR' })).toBeTruthy();
+		expect(screen.queryByRole('status', { name: 'Loading training types' })).toBeNull();
 	});
 
 	it('renders the resolved page once current-org stores hydrate', async () => {
-		personnelRosterSnapshots.load(personnel, 'org-1');
-		trainingTypesStore.load([trainingType], 'org-1');
-
-		render(Page, {
+		render(TrainingTypesRoute, {
 			props: {
-				data: {
-					training: {
-						data: Promise.resolve(makeDeferredBootstrap())
-					}
-				}
+				data: { training: { data: Promise.resolve(makeDeferredBootstrap(personnel, [trainingType])) } } as never
 			}
 		});
 
@@ -161,11 +152,11 @@ describe('training types page', () => {
 	});
 
 	it('keeps the same page on screen while a refresh of the same Organization streams', async () => {
-		personnelRosterSnapshots.load(personnel, 'org-1');
-		trainingTypesStore.load([trainingType], 'org-1');
 		const shell = { org: { id: 'org-1' } };
-		const view = render(Page, {
-			props: { data: { shell, training: { data: Promise.resolve(makeDeferredBootstrap()) } } as never }
+		const view = render(TrainingTypesRoute, {
+			props: {
+				data: { shell, training: { data: Promise.resolve(makeDeferredBootstrap(personnel, [trainingType])) } } as never
+			}
 		});
 		const shown = await screen.findByRole('button', { name: 'CPR' });
 
@@ -178,11 +169,12 @@ describe('training types page', () => {
 	});
 
 	it('returns to loading at once when the Organization changes', async () => {
-		personnelRosterSnapshots.load(personnel, 'org-1');
-		trainingTypesStore.load([trainingType], 'org-1');
-		const view = render(Page, {
+		const view = render(TrainingTypesRoute, {
 			props: {
-				data: { shell: { org: { id: 'org-1' } }, training: { data: Promise.resolve(makeDeferredBootstrap()) } } as never
+				data: {
+					shell: { org: { id: 'org-1' } },
+					training: { data: Promise.resolve(makeDeferredBootstrap(personnel, [trainingType])) }
+				} as never
 			}
 		});
 		await screen.findByRole('button', { name: 'CPR' });
@@ -250,7 +242,7 @@ describe('training types page', () => {
 			expect(screen.getByRole('status', { name: 'Loading training types' })).toBeTruthy();
 			await new Promise((resolve) => setTimeout(resolve, 0));
 		}
-		expect(trainingTypesStore.loading).toBe(false);
+		expect(trainingTypesStore.orgId).toBe('org-1');
 
 		resolveRoster([]);
 		expect(await screen.findByRole('button', { name: 'CPR' })).toBeTruthy();

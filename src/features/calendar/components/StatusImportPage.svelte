@@ -3,7 +3,7 @@
 	import { lastFirstSplitter, rosterPersonReference, rosterStore } from '$features/personnel';
 	import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 	import { ImportFlow } from '$lib/components/patterns/import-flow';
-	import { getCalendarWorkspaceReady } from '../calendarWorkspaceHydration.svelte';
+	import { getCalendarWorkspace } from '../calendarWorkspaceLane';
 	import { NEW_STATUS_TYPE_COLORS, type CalendarDateRange, type CalendarOperationsPageAccess } from '../contracts';
 	import { createStatusImportLane, type StatusImportColumns } from '../import/statusImportLane';
 	import { availabilityStore } from '../stores/availability.svelte';
@@ -16,7 +16,7 @@
 
 	let { org, orgId, orgName }: { org: CalendarOperationsPageAccess; orgId: string; orgName: string } = $props();
 
-	const workspaceReady = getCalendarWorkspaceReady();
+	const workspace = getCalendarWorkspace();
 
 	const loaded: CalendarDateRange[] = [];
 	let mounted = true;
@@ -45,7 +45,7 @@
 	);
 
 	const lane = $derived(
-		workspaceReady()
+		workspace.state.status === 'ready'
 			? createStatusImportLane({
 					orgId,
 					orgUrlSegment: org.orgUrlSegment,

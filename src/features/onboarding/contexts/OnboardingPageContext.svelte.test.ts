@@ -183,7 +183,7 @@ describe('Onboarding reconciliation draft lifetime', () => {
 			if (lifetime === 'same-organization-load') onboardingStore.load([makeOnboarding()], 'org-1');
 			else if (lifetime === 'disposed') ctx.dispose();
 			else {
-				onboardingStore.enterOrganization('org-2');
+				onboardingStore.load([], 'org-2');
 				onboardingStore.load([makeOnboarding()], 'org-1');
 			}
 			response.respond(Response.json({ templateId: 'tpl-b', steps: [] }));
@@ -296,7 +296,7 @@ describe('Onboarding Re-sync feedback lifetime', () => {
 			if (lifetime === 'same-organization-load') onboardingStore.load([makeOnboarding()], 'org-1');
 			else if (lifetime === 'disposed') ctx.dispose();
 			else {
-				onboardingStore.enterOrganization('org-2');
+				onboardingStore.load([], 'org-2');
 				onboardingStore.load([makeOnboarding()], 'org-1');
 			}
 			response.respond(Response.json({ message: 'Current packet unavailable' }, { status: 503 }));

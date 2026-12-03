@@ -2,6 +2,7 @@
 	import { getAppShellContext } from '$features/app-shell';
 	import {
 		createIctCompletionImportLane,
+		getCriticalTasksWorkspace,
 		ictTasksStore,
 		personnelIctCompletionsStore,
 		type IctCompletionImportColumns
@@ -10,9 +11,10 @@
 	import { ImportFlow } from '$lib/components/patterns/import-flow';
 
 	const org = getAppShellContext();
+	const workspace = getCriticalTasksWorkspace();
 
 	const sources = [rosterStore, ictTasksStore, personnelIctCompletionsStore];
-	const ready = $derived(sources.every((store) => store.orgId === org.orgId && !store.loading));
+	const ready = $derived(!!workspace.value && sources.every((store) => store.orgId === org.orgId));
 	const lane = $derived(
 		ready
 			? createIctCompletionImportLane({

@@ -1,33 +1,18 @@
 <script lang="ts">
-	import { trainingWorkspaceHydrator } from '$features/training';
-	import type { TrainingWorkspaceResult, TrainingWorkspaceRestricted } from '$features/training/contracts';
-	import { HeldWorkspace, workspaceScope } from '$lib/utils/heldWorkspace.svelte';
-	import WorkspaceAccessRestricted from '../../WorkspaceAccessRestricted.svelte';
-	import WorkspaceLoadError from '../../WorkspaceLoadError.svelte';
+	import { setTrainingWorkspace, trainingWorkspaceLane } from '$features/training';
+	import type { TrainingWorkspaceResult } from '$features/training/contracts';
+	import { LaneWorkspace } from '$lib/utils/laneWorkspace.svelte';
+	import LaneWorkspaceRegion from '../../LaneWorkspaceRegion.svelte';
 
 	let { children, data } = $props();
-	const held = new HeldWorkspace<TrainingWorkspaceResult | TrainingWorkspaceRestricted>({
+	const workspace = new LaneWorkspace<TrainingWorkspaceResult>({
 		source: () => data.training?.data,
-		scope: () => workspaceScope(data.shell),
-		fallbackMessage: 'Failed to hydrate training workspace',
-		hydrate: (training, refresh) =>
-			'access' in training
-				? trainingWorkspaceHydrator.restrict()
-				: trainingWorkspaceHydrator.hydrate(training.hydration, undefined, {
-						keepRows: refresh
-					}),
-		abandon: () => trainingWorkspaceHydrator.reset()
+		shell: () => data.shell,
+		lane: trainingWorkspaceLane
 	});
-	const workspace = $derived(held.current);
+	setTrainingWorkspace(workspace);
 </script>
 
-{#if workspace.status === 'failed'}
-	<WorkspaceLoadError subject="Training" />
-{:else if workspace.status === 'ready' && 'access' in workspace.value}
-	<WorkspaceAccessRestricted lane="training" level="view" />
-{:else}
-	{#if workspace.status === 'ready' && workspace.refresh === 'failed'}
-		<WorkspaceLoadError subject="Training" stale />
-	{/if}
+<LaneWorkspaceRegion {workspace} subject="Training" restrictedLane="training">
 	{@render children()}
-{/if}
+</LaneWorkspaceRegion>

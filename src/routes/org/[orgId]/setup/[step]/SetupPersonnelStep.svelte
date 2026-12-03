@@ -20,7 +20,7 @@
 
 	// The roster store is live after an import or an added person; the setup facts catch up on their next read.
 	const activePeople = $derived.by(() => {
-		if (rosterStore.orgId === page.data.orgId && !rosterStore.loading) {
+		if (rosterStore.orgId === page.data.orgId) {
 			return rosterStore.items.filter((person) => !person.archivedAt).length;
 		}
 		return flow.facts?.activePeople.status === 'ready' ? flow.facts.activePeople.value : null;

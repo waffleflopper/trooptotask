@@ -106,6 +106,7 @@ interface TrainingPageViewTestCtx {
 	filteredPersonnel: Personnel[];
 	orgId: string;
 	orgName: string;
+	workspaceReady: boolean;
 	personnel: Personnel[];
 	searchQuery: string;
 	readinessAsOf: string;
@@ -137,6 +138,7 @@ function makeCtx(viewMode: 'alphabetical' | 'by-group', overrides: Partial<Train
 		filteredPersonnel: personnel,
 		orgId: 'org-1',
 		orgName: 'Test Org',
+		workspaceReady: true,
 		personnel,
 		searchQuery: '',
 		readinessAsOf: '2026-10-25',
@@ -170,7 +172,7 @@ describe('TrainingPageView', () => {
 		trainingViewsStore.load([], 'org-test-reset');
 		personnelTrainingsStore.load([], 'org-test-reset');
 		pinnedGroupsSnapshots.load([], 'org-test-reset');
-		trainingReadinessSnapshots.clear();
+		trainingReadinessSnapshots.unload();
 	});
 
 	it('announces the loading skeleton as a busy status region and describes why export is unavailable', () => {
@@ -314,7 +316,7 @@ describe('TrainingPageView', () => {
 		vi.stubGlobal('fetch', fetchMock);
 		const modals = new ModalRegistry();
 		const ctx = new TrainingPageContext(
-			{ orgId: 'org-1', orgName: 'Test Org' },
+			{ orgId: 'org-1', orgName: 'Test Org', workspaceReady: true },
 			{
 				orgId: 'org-1',
 				orgUrlSegment: 'org-1',
@@ -494,7 +496,7 @@ describe('TrainingPageView', () => {
 			})
 		};
 		return new TrainingPageContext(
-			{ orgId: 'org-1', orgName: 'Test Org' },
+			{ orgId: 'org-1', orgName: 'Test Org', workspaceReady: true },
 			org,
 			vi.fn().mockResolvedValue(true),
 			vi.fn().mockResolvedValue(undefined)
@@ -527,7 +529,8 @@ describe('TrainingPageView', () => {
 	function exportContext(
 		capability: 'view' | 'none' = 'view',
 		orgId = 'org-1',
-		getScope: () => GroupCoverage = () => ({ kind: 'organization' })
+		getScope: () => GroupCoverage = () => ({ kind: 'organization' }),
+		workspaceReady = true
 	): TrainingPageContext {
 		const access = createClientAccess(() => ({
 			membershipRole: 'member',
@@ -535,7 +538,7 @@ describe('TrainingPageView', () => {
 			scopeSet: getScope()
 		}));
 		return new TrainingPageContext(
-			{ orgId, orgName: 'Test Org' },
+			{ orgId, orgName: 'Test Org', workspaceReady },
 			{
 				...access,
 				orgId,
@@ -618,7 +621,7 @@ describe('TrainingPageView', () => {
 		});
 
 		it('shows the counts skeleton until the reporting day arrives', () => {
-			trainingReadinessSnapshots.clear();
+			trainingReadinessSnapshots.unload();
 			render(TrainingPageView, { props: { ctx: exportContext(), modals: new ModalRegistry() } });
 
 			expect(screen.queryByText(/expired$/)).toBeNull();
@@ -775,12 +778,12 @@ describe('TrainingPageView', () => {
 	it.each(['loading', 'stale organization', 'empty roster', 'empty catalog'] as const)(
 		'disables export for %s without attempting a download',
 		async (condition) => {
-			if (condition === 'loading') personnelTrainingsStore.startLoading();
 			if (condition === 'stale organization') trainingTypesStore.load([trainingType], 'another-org');
 			if (condition === 'empty roster') personnelRosterSnapshots.load([], 'org-1');
 			if (condition === 'empty catalog') trainingTypesStore.load([], 'org-1');
 			const { filenames } = captureDownload();
-			render(TrainingPageView, { props: { ctx: exportContext(), modals: new ModalRegistry() } });
+			const ctx = exportContext('view', 'org-1', undefined, condition !== 'loading');
+			render(TrainingPageView, { props: { ctx, modals: new ModalRegistry() } });
 			const button = screen.getByRole('button', { name: 'Export' }) as HTMLButtonElement;
 			expect(button.disabled).toBe(true);
 			await fireEvent.click(button);

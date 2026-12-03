@@ -23,6 +23,7 @@
 
 	let {
 		orgId,
+		workspaceReady,
 		canMutate,
 		saveView,
 		deleteView,
@@ -30,6 +31,7 @@
 		onClose
 	}: {
 		orgId: string;
+		workspaceReady: boolean;
 		canMutate: boolean;
 		saveView: (draft: { id: string | null; name: string; columnIds: string[] }) => Promise<TrainingView | 'stale'>;
 		deleteView: (id: string) => Promise<'deleted' | 'failed' | 'unconfirmed' | 'stale'>;
@@ -63,12 +65,7 @@
 	let mounted = true;
 	onDestroy(() => (mounted = false));
 
-	const ready = $derived(
-		trainingViewsStore.orgId === orgId &&
-			trainingTypesStore.orgId === orgId &&
-			!trainingViewsStore.loading &&
-			!trainingTypesStore.loading
-	);
+	const ready = $derived(workspaceReady && trainingViewsStore.orgId === orgId && trainingTypesStore.orgId === orgId);
 	const types = $derived(filterColumnsByView(trainingTypesStore.active, null));
 	const typeById = $derived(new Map(types.map((type) => [type.id, type])));
 	const views = $derived([...trainingViewsStore.items].sort((a, b) => a.name.localeCompare(b.name)));

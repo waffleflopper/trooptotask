@@ -30,7 +30,7 @@ export { default as TemplateSyncNotice } from './components/templates/TemplateSy
 export { describeTemplateSync, syncTemplatePackets } from './templateSync';
 export { noteAuthorLookup } from './onboardingNoteAuthors';
 
-export { onboardingWorkspaceHydrator } from './onboardingWorkspaceHydration.svelte';
+export { onboardingWorkspaceLane, getOnboardingWorkspace, setOnboardingWorkspace } from './onboardingWorkspaceLane';
 
 export { default as OnboardingActiveView } from './components/OnboardingActiveView.svelte';
 export { default as OnboardingHistoryPage } from './components/OnboardingHistoryPage.svelte';

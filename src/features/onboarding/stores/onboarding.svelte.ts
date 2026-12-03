@@ -12,7 +12,6 @@ import { startOnboardingPackets } from '../onboardingRequests';
 interface OnboardingExtensions extends Record<string, unknown> {
 	readonly activeList: PersonnelOnboarding[];
 	readonly organizationVersion: number;
-	enterOrganization: (orgId: string) => void;
 	invalidatePendingRequests: () => void;
 	load: (onboardings: PersonnelOnboarding[], orgId: string) => void;
 	getByPersonnelId: (personnelId: string) => PersonnelOnboarding | undefined;
@@ -259,10 +258,6 @@ function enhance(
 
 		get organizationVersion() {
 			return organizationVersion;
-		},
-
-		enterOrganization(orgId: string) {
-			if (orgId !== internals.orgId()) load([], orgId);
 		},
 
 		invalidatePendingRequests() {

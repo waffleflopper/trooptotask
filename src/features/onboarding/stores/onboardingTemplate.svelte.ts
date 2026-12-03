@@ -2,7 +2,13 @@ import { untrack } from 'svelte';
 import { SvelteSet } from 'svelte/reactivity';
 import type { TrainingTypeLabel } from '$features/training/contracts';
 import { getBrowserLocalStorage } from '$lib/utils/browserStorage';
-import type { OnboardingStepType, OnboardingTemplate, OnboardingTemplateStep } from '../contracts';
+import type { SnapshotRead, SnapshotTarget } from '$lib/stores/core';
+import type {
+	OnboardingStepType,
+	OnboardingTemplate,
+	OnboardingTemplatesSnapshot,
+	OnboardingTemplateStep
+} from '../contracts';
 
 type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
@@ -1093,3 +1099,17 @@ function errorCodeForStatus(status: number): OnboardingTemplateWorkspaceErrorCod
 	if (status >= 400 && status < 500) return 'validation';
 	return 'server';
 }
+
+export const onboardingTemplateSnapshots = {
+	get orgId() {
+		return onboardingTemplateStore.orgId;
+	},
+	get loadVersion() {
+		return onboardingTemplateStore.hydrationVersion;
+	},
+	beginSnapshot: (): SnapshotRead<OnboardingTemplatesSnapshot> => ({
+		apply: ({ templates, steps }, orgId) => onboardingTemplateStore.load(templates, steps, orgId),
+		close() {}
+	}),
+	unload: () => onboardingTemplateStore.load([], [], '')
+} satisfies SnapshotTarget<OnboardingTemplatesSnapshot>;

@@ -11,18 +11,12 @@ import { collectionSnapshots, storeSnapshotRead, type SnapshotRead, type Snapsho
 export const calendarStatusSource = {
 	get items(): StatusType[] {
 		return statusTypesStore.items;
-	},
-	get loading() {
-		return statusTypesStore.loading;
 	}
 };
 
 export const calendarAvailabilitySource = {
 	get items(): AvailabilityEntry[] {
 		return availabilityStore.items;
-	},
-	get loading() {
-		return availabilityStore.loading;
 	}
 };
 
@@ -32,9 +26,6 @@ export const calendarAssignmentsSource = {
 	},
 	get assignments(): DailyAssignment[] {
 		return dailyAssignmentsStore.assignments;
-	},
-	get loading() {
-		return dailyAssignmentsStore.loading;
 	}
 };
 
@@ -54,8 +45,8 @@ export const calendarAssignmentsSnapshots = {
 	load(types: AssignmentType[], assignments: DailyAssignment[], orgId: string) {
 		dailyAssignmentsStore.load(types, assignments, orgId);
 	},
-	startLoading() {
-		dailyAssignmentsStore.startLoading();
+	unload() {
+		dailyAssignmentsStore.load([], [], '');
 	},
 	beginSnapshot(since?: number): SnapshotRead<CalendarAssignmentsHydrationItems, DailyAssignment> {
 		return storeSnapshotRead<DailyAssignment, CalendarAssignmentsHydrationItems>(

@@ -16,14 +16,12 @@ vi.mock('$app/navigation', async (importOriginal) => ({
 	goto: gotoMock
 }));
 
-import {
-	criticalTasksWorkspaceStatus,
-	resetCriticalTasksWorkspaceStatus
-} from '$features/critical-tasks/criticalTasksWorkspaceStatus.svelte';
+import { takeArchivedCompletionsRefresh } from '$features/critical-tasks/criticalTasksWorkspaceRefresh.svelte';
 
 let accessFacts: ClientAccessFacts = { membershipRole: 'owner' };
 const org = createClientAccess(() => accessFacts);
 const importHref = '/org/unit/critical-tasks/library/import';
+const workspaceSettings = { defaultExpirationMonths: 12, expiringSoonWarningDays: 60 };
 
 const activeTask: IctTask = {
 	id: 'task-1',
@@ -90,25 +88,22 @@ describe('IctTaskLibraryPage', () => {
 	it.each([true, false])(
 		'requests a workspace refresh for the next navigation when a restore starts (saved: %s)',
 		async (saved) => {
-			resetCriticalTasksWorkspaceStatus();
+			takeArchivedCompletionsRefresh();
 			let settle!: (saved: boolean) => void;
 			vi.spyOn(ictTasksStore, 'updateOrThrow').mockReturnValue(new Promise((resolve) => (settle = resolve)));
-			render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+			render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 			await fireEvent.click(screen.getByRole('button', { name: 'Archived' }));
 			await fireEvent.click(screen.getByRole('button', { name: /Archived task/ }));
-			expect(criticalTasksWorkspaceStatus.refreshRequested).toBe(false);
-
 			await fireEvent.click(screen.getByRole('button', { name: 'Restore Task' }));
-			expect(criticalTasksWorkspaceStatus.refreshRequested).toBe(true);
 			settle(saved);
 			await Promise.resolve();
-			expect(criticalTasksWorkspaceStatus.refreshRequested).toBe(true);
+			expect(takeArchivedCompletionsRefresh()).toBe(true);
 		}
 	);
 
 	it('keeps New Task and Import unavailable until the library has loaded', async () => {
 		personnelIctCompletionsStore.load(completions, 'org-other');
-		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 
 		expect(screen.getByRole('status', { name: 'Loading ICT task library' })).toBeTruthy();
 		const newTask = screen.getByRole('button', { name: 'New Task' }) as HTMLButtonElement;
@@ -133,7 +128,7 @@ describe('IctTaskLibraryPage', () => {
 		async function renderFolded() {
 			const widths = stubToolbarWidths();
 			ictTasksStore.load([activeTask, infantryTask, archivedTask], 'org-1');
-			render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+			render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 			await widths.foldAll();
 		}
 
@@ -184,7 +179,7 @@ describe('IctTaskLibraryPage', () => {
 		it('disables Import in More with the same loading state as the row', async () => {
 			const widths = stubToolbarWidths();
 			personnelIctCompletionsStore.load(completions, 'org-other');
-			render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+			render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 			await widths.foldAll();
 
 			await openToolbarMore(toolbarName);
@@ -199,7 +194,7 @@ describe('IctTaskLibraryPage', () => {
 			capabilityMap: { ...createCapabilityMap('configure'), criticalTasks: 'view' }
 		};
 
-		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 
 		expect(screen.getByRole('heading', { name: 'Access Restricted' })).toBeTruthy();
 		expect(screen.queryByRole('list', { name: 'ICT task library' })).toBeNull();
@@ -210,18 +205,16 @@ describe('IctTaskLibraryPage', () => {
 	it('uses the Critical Tasks configure policy affordance instead of privileged role for library management', () => {
 		accessFacts = { membershipRole: 'member', capabilityMap: createCapabilityMap('configure') };
 
-		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 
 		expect(screen.getByRole('link', { name: 'Import' }).getAttribute('href')).toBe(importHref);
 		expect(screen.getByRole('button', { name: 'New Task' })).toBeTruthy();
 	});
 
 	it('opens the Critical Tasks defaults dialog from the toolbar for managers only', async () => {
-		const data = {
-			orgId: 'org-1',
-			criticalTasks: { data: { settings: { defaultExpirationMonths: 12, expiringSoonWarningDays: 60 } } }
-		};
-		const view = render(IctTaskLibraryPage, { props: { org, data, importHref } });
+		const data = { orgId: 'org-1' };
+		const settings = { defaultExpirationMonths: 12, expiringSoonWarningDays: 60 };
+		const view = render(IctTaskLibraryPage, { props: { org, data, importHref, settings } });
 
 		await fireEvent.click(screen.getByRole('button', { name: 'Defaults' }));
 		const dialog = await screen.findByRole('dialog', { name: 'Critical Tasks Defaults' });
@@ -236,19 +229,21 @@ describe('IctTaskLibraryPage', () => {
 			membershipRole: 'owner',
 			capabilityMap: { ...createCapabilityMap('configure'), criticalTasks: 'view' }
 		};
-		render(IctTaskLibraryPage, { props: { org, data, importHref } });
+		render(IctTaskLibraryPage, { props: { org, data, importHref, settings } });
 		expect(screen.queryByRole('button', { name: 'Defaults' })).toBeNull();
 	});
 
 	it('discards an unsaved task draft when the Organization changes', async () => {
-		const view = render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+		const view = render(IctTaskLibraryPage, {
+			props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings }
+		});
 		await fireEvent.click(screen.getByRole('button', { name: 'New Task' }));
 		await fireEvent.input(screen.getByLabelText('Task code'), { target: { value: 'A-PRIVATE-TASK' } });
 		await fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'A task draft' } });
 
 		ictTasksStore.load([{ ...activeTask, id: 'task-b', taskCode: 'B-EXISTING' }], 'org-2');
 		personnelIctCompletionsStore.load([], 'org-2');
-		await view.rerender({ org, data: { orgId: 'org-2' }, importHref });
+		await view.rerender({ org, data: { orgId: 'org-2' }, importHref, settings: workspaceSettings });
 
 		await waitFor(() => expect(screen.queryByRole('heading', { name: 'New ICT Task' })).toBeNull());
 		await fireEvent.click(screen.getByRole('button', { name: 'New Task' }));
@@ -259,7 +254,7 @@ describe('IctTaskLibraryPage', () => {
 	it('filters active tasks by task search text', async () => {
 		ictTasksStore.load([activeTask, infantryTask, allMosTask, archivedTask], 'org-1');
 
-		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 
 		const taskList = () => screen.getByRole('list', { name: 'ICT task library' });
 
@@ -295,7 +290,7 @@ describe('IctTaskLibraryPage', () => {
 
 	it('names each missing required field on Create Task and focuses the first', async () => {
 		const add = vi.spyOn(ictTasksStore, 'add');
-		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 
 		await fireEvent.click(screen.getByRole('button', { name: 'New Task' }));
 		await fireEvent.click(screen.getByRole('button', { name: 'Create Task' }));
@@ -325,7 +320,7 @@ describe('IctTaskLibraryPage', () => {
 		{ field: 'Sort order', value: '2.5', error: 'Enter a whole number, 0 or more' }
 	])('rejects $field $value on its field without saving', async ({ field, value, error }) => {
 		const add = vi.spyOn(ictTasksStore, 'add').mockResolvedValue({ ...activeTask, id: 'task-new' });
-		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 
 		await fireEvent.click(screen.getByRole('button', { name: 'New Task' }));
 		await fireEvent.input(screen.getByLabelText('Task code'), { target: { value: '181-105-2000' } });
@@ -357,7 +352,7 @@ describe('IctTaskLibraryPage', () => {
 		{ field: 'Sort order', error: 'Enter a whole number, 0 or more' }
 	])('rejects $field text the browser cannot parse instead of reading it as blank', async ({ field, error }) => {
 		const add = vi.spyOn(ictTasksStore, 'add').mockResolvedValue({ ...activeTask, id: 'task-new' });
-		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 
 		await fireEvent.click(screen.getByRole('button', { name: 'New Task' }));
 		await fireEvent.input(screen.getByLabelText('Task code'), { target: { value: '181-105-2000' } });
@@ -375,7 +370,7 @@ describe('IctTaskLibraryPage', () => {
 
 	it('keeps a duplicate task code on its field with the draft and focus', async () => {
 		vi.spyOn(ictTasksStore, 'add').mockRejectedValue(new Error('Task code already exists in this Organization'));
-		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 
 		await fireEvent.click(screen.getByRole('button', { name: 'New Task' }));
 		const taskCode = screen.getByLabelText('Task code') as HTMLInputElement;
@@ -394,7 +389,7 @@ describe('IctTaskLibraryPage', () => {
 
 	it('reports any other failed save as an alert and returns focus to Create Task', async () => {
 		vi.spyOn(ictTasksStore, 'add').mockRejectedValue(new Error('Network unavailable'));
-		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 
 		await fireEvent.click(screen.getByRole('button', { name: 'New Task' }));
 		await fireEvent.input(screen.getByLabelText('Task code'), { target: { value: '181-105-2000' } });
@@ -496,7 +491,9 @@ describe('IctTaskLibraryPage', () => {
 			async ({ replies, saved, shown, feedback }) => {
 				const provider = libraryProvider(replies);
 				const error = vi.spyOn(toastStore, 'error');
-				render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+				render(IctTaskLibraryPage, {
+					props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings }
+				});
 
 				await fireEvent.click(screen.getByRole('button', { name: 'Move 181-105-1001 down' }));
 
@@ -510,11 +507,13 @@ describe('IctTaskLibraryPage', () => {
 		it('completes the move for the original Organization when the scope changes before its reply', async () => {
 			const provider = libraryProvider(['held']);
 			const error = vi.spyOn(toastStore, 'error');
-			const view = render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+			const view = render(IctTaskLibraryPage, {
+				props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings }
+			});
 
 			await fireEvent.click(screen.getByRole('button', { name: 'Move 181-105-1001 down' }));
 			await waitFor(() => expect(provider.requests).toHaveLength(1));
-			await view.rerender({ org, data: { orgId: 'org-2' }, importHref });
+			await view.rerender({ org, data: { orgId: 'org-2' }, importHref, settings: workspaceSettings });
 			await act(async () => provider.release());
 			await new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -526,7 +525,7 @@ describe('IctTaskLibraryPage', () => {
 		it('refuses a repeated move from a stale view instead of moving the tasks back', async () => {
 			const provider = libraryProvider(['lost']);
 			const error = vi.spyOn(toastStore, 'error');
-			render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+			render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 
 			await fireEvent.click(screen.getByRole('button', { name: 'Move 181-105-1001 down' }));
 			await waitFor(() => expect(error).toHaveBeenCalledWith(CRITICAL_TASK_WRITE_UNCONFIRMED_MESSAGE));
@@ -544,7 +543,7 @@ describe('IctTaskLibraryPage', () => {
 			);
 			const provider = libraryProvider(['lost']);
 			const error = vi.spyOn(toastStore, 'error');
-			render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+			render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 
 			await fireEvent.click(screen.getByRole('button', { name: 'Move A down' }));
 			await waitFor(() => expect(error).toHaveBeenCalledWith(CRITICAL_TASK_WRITE_UNCONFIRMED_MESSAGE));
@@ -558,7 +557,7 @@ describe('IctTaskLibraryPage', () => {
 
 		it('sends one move at a time', async () => {
 			const provider = libraryProvider(['held']);
-			render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+			render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 
 			await fireEvent.click(screen.getByRole('button', { name: 'Move 181-105-1001 down' }));
 			await waitFor(() => expect(provider.requests).toHaveLength(1));
@@ -579,7 +578,7 @@ describe('IctTaskLibraryPage', () => {
 			ictTasksStore.load(crowded, 'org-1');
 			const provider = libraryProvider();
 			const error = vi.spyOn(toastStore, 'error');
-			render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+			render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 
 			await fireEvent.click(screen.getByRole('button', { name: 'Move T0000 down' }));
 
@@ -609,7 +608,7 @@ describe('IctTaskLibraryPage', () => {
 			}
 		])('keeps focus on $focused after $pressed', async ({ pressed, focused, order }) => {
 			libraryProvider();
-			render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+			render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 
 			const button = screen.getByRole('button', { name: pressed });
 			button.focus();
@@ -630,7 +629,7 @@ describe('IctTaskLibraryPage', () => {
 			sortOrder: 3
 		});
 
-		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 
 		await fireEvent.click(screen.getByRole('button', { name: 'New Task' }));
 		await fireEvent.input(screen.getByLabelText('Task code'), { target: { value: '181-105-2000' } });
@@ -660,7 +659,7 @@ describe('IctTaskLibraryPage', () => {
 		{ open: 'New Task', select: false },
 		{ open: 'Edit', select: true }
 	])('moves focus to Task code on $open and back to $open on Cancel', async ({ open, select }) => {
-		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 		if (select) await fireEvent.click(screen.getByRole('button', { name: /Perform tactical combat casualty care/ }));
 
 		await fireEvent.click(screen.getByRole('button', { name: open }));
@@ -673,7 +672,7 @@ describe('IctTaskLibraryPage', () => {
 	it('edits task metadata without touching completion history', async () => {
 		const update = vi.spyOn(ictTasksStore, 'updateOrThrow').mockResolvedValue(true);
 
-		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 
 		await fireEvent.click(screen.getByRole('button', { name: /Perform tactical combat casualty care/ }));
 		await fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
@@ -701,7 +700,7 @@ describe('IctTaskLibraryPage', () => {
 		vi.stubGlobal('fetch', fetchMock);
 		const success = vi.spyOn(toastStore, 'success');
 
-		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 
 		await fireEvent.click(screen.getByRole('button', { name: /Perform tactical combat casualty care/ }));
 		await fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
@@ -725,7 +724,7 @@ describe('IctTaskLibraryPage', () => {
 			)
 		);
 
-		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 
 		await fireEvent.click(screen.getByRole('button', { name: /Perform tactical combat casualty care/ }));
 		await fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
@@ -739,7 +738,7 @@ describe('IctTaskLibraryPage', () => {
 	it('warns with tied personnel completion count before soft-archive', async () => {
 		const update = vi.spyOn(ictTasksStore, 'updateOrThrow').mockResolvedValue(true);
 
-		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 
 		await fireEvent.click(screen.getByRole('button', { name: /Perform tactical combat casualty care/ }));
 		await fireEvent.click(screen.getByRole('button', { name: 'Archive Task' }));
@@ -762,7 +761,7 @@ describe('IctTaskLibraryPage', () => {
 	it('shows archived tasks in a separate view and restores them back to active status', async () => {
 		const update = vi.spyOn(ictTasksStore, 'updateOrThrow').mockResolvedValue(true);
 
-		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 
 		await fireEvent.click(screen.getByRole('button', { name: 'Archived' }));
 		await fireEvent.click(screen.getByRole('button', { name: /Archived task/ }));
@@ -790,13 +789,15 @@ describe('IctTaskLibraryPage', () => {
 			reject = fail;
 		});
 		vi.spyOn(ictTasksStore, 'add').mockReturnValueOnce(pending);
-		const view = render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+		const view = render(IctTaskLibraryPage, {
+			props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings }
+		});
 		await fireEvent.click(screen.getByRole('button', { name: 'New Task' }));
 		await fireEvent.input(screen.getByLabelText('Task code'), { target: { value: 'OLD-A' } });
 		await fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Retired draft' } });
 		await fireEvent.click(screen.getByRole('button', { name: 'Create Task' }));
-		await view.rerender({ org, data: { orgId: 'org-2' }, importHref });
-		await view.rerender({ org, data: { orgId: 'org-1' }, importHref });
+		await view.rerender({ org, data: { orgId: 'org-2' }, importHref, settings: workspaceSettings });
+		await view.rerender({ org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings });
 		await fireEvent.click(screen.getByRole('button', { name: 'New Task' }));
 		await fireEvent.input(screen.getByLabelText('Task code'), { target: { value: 'NEW-A' } });
 		await fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Current draft' } });
@@ -824,7 +825,7 @@ describe('IctTaskLibraryPage', () => {
 				)
 			);
 			const error = vi.spyOn(toastStore, 'error');
-			render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+			render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
 
 			if (action === 'archive') {
 				await fireEvent.click(screen.getByRole('button', { name: 'Archive Task' }));
@@ -846,11 +847,13 @@ describe('IctTaskLibraryPage', () => {
 			release = resolve;
 		});
 		vi.spyOn(ictTasksStore, 'updateOrThrow').mockReturnValueOnce(pending);
-		const view = render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+		const view = render(IctTaskLibraryPage, {
+			props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings }
+		});
 		await fireEvent.click(screen.getByRole('button', { name: 'Archive Task' }));
 		await fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Archive Task' }));
-		await view.rerender({ org, data: { orgId: 'org-2' }, importHref });
-		await view.rerender({ org, data: { orgId: 'org-1' }, importHref });
+		await view.rerender({ org, data: { orgId: 'org-2' }, importHref, settings: workspaceSettings });
+		await view.rerender({ org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings });
 		await fireEvent.click(screen.getByRole('button', { name: 'Archive Task' }));
 		await act(async () => {
 			release(true);
@@ -865,11 +868,13 @@ describe('IctTaskLibraryPage', () => {
 			release = resolve;
 		});
 		vi.spyOn(ictTasksStore, 'updateOrThrow').mockReturnValueOnce(pending);
-		const view = render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref } });
+		const view = render(IctTaskLibraryPage, {
+			props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings }
+		});
 		await fireEvent.click(screen.getByRole('button', { name: 'Archived' }));
 		await fireEvent.click(screen.getByRole('button', { name: 'Restore Task' }));
-		await view.rerender({ org, data: { orgId: 'org-2' }, importHref });
-		await view.rerender({ org, data: { orgId: 'org-1' }, importHref });
+		await view.rerender({ org, data: { orgId: 'org-2' }, importHref, settings: workspaceSettings });
+		await view.rerender({ org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings });
 		await fireEvent.click(screen.getByRole('button', { name: 'Archived' }));
 		await act(async () => {
 			release(true);

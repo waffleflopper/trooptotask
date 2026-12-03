@@ -3,7 +3,6 @@
 	import Calendar from '$features/calendar/components/Calendar.svelte';
 	import CalendarAgenda from '$features/calendar/components/calendar-agenda/CalendarAgenda.svelte';
 	import CalendarAgendaSkeleton from '$features/calendar/components/calendar-agenda/CalendarAgendaSkeleton.svelte';
-	import CalendarViewSkeleton from '$features/calendar/components/calendar-agenda/CalendarViewSkeleton.svelte';
 	import CalendarWeekSkeleton from '$features/calendar/components/calendar-agenda/CalendarWeekSkeleton.svelte';
 	import LongRangeView from '$features/calendar/components/LongRangeView.svelte';
 	import CalendarLegend from '$features/calendar/components/calendar-legend/CalendarLegend.svelte';
@@ -530,14 +529,6 @@
 				</Empty.Description>
 			</Empty.Header>
 		</Empty.Root>
-	{:else if ctx.isHydrating}
-		<div class="flex flex-1 overflow-hidden p-3 sm:px-6 sm:pt-4 sm:pb-5">
-			<section class="flex w-full flex-col gap-3 overflow-visible sm:gap-4" aria-live="polite" role="status">
-				<p class="font-mono text-xs font-semibold tracking-widest text-primary uppercase">Loading calendar data</p>
-
-				<CalendarViewSkeleton view={ctx.viewMode} />
-			</section>
-		</div>
 	{:else}
 		<div class="flex flex-1 overflow-hidden p-3 sm:px-6 sm:pt-4 sm:pb-5">
 			<section class="flex h-full w-full flex-col gap-3 overflow-hidden sm:gap-4">

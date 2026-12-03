@@ -151,6 +151,7 @@ function makeData(overrides: Record<string, unknown> = {}) {
 	return {
 		orgId: 'org-1',
 		orgName: 'Test Org',
+		workspaceReady: true,
 		isOwner: false,
 		isAdmin: false,
 		...overrides

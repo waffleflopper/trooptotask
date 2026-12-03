@@ -1,11 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-	RatingSchemePageContext,
-	ratingSchemeWorkspaceHydrator,
-	loadRatingSchemeModals
-} from '$features/rating-scheme';
+import { RatingSchemePageContext, ratingSchemeWorkspaceLane, loadRatingSchemeModals } from '$features/rating-scheme';
 import type { RatingSchemeEntry } from '$features/rating-scheme/contracts';
 import type { PersonnelLookup } from '$features/personnel/contracts';
 import { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
@@ -15,7 +11,6 @@ import * as deletionRequests from '$features/deletion-requests';
 import { ratingSchemeStore } from '$features/rating-scheme/ratingSchemeStore.test-support.svelte';
 import { settles } from '$lib/test-support/settles';
 const { default: RatingSchemeModals } = await loadRatingSchemeModals();
-let snapshot = 0;
 let ctx: RatingSchemePageContext;
 
 const entry: RatingSchemeEntry = {
@@ -47,6 +42,12 @@ const foreignEditorOptions = {
 	personnelLookup: [{ id: 'person-b', rank: 'SPC', firstName: 'Synthetic', lastName: 'Foreign' }]
 };
 
+function applySnapshot(orgId: string, items: RatingSchemeEntry[]) {
+	const read = ratingSchemeWorkspaceLane.ratingSchemeEntries.beginSnapshot();
+	read.apply(items, orgId);
+	read.close();
+}
+
 async function openEditor({
 	orgId = 'org-a',
 	items = [entry, otherEntry],
@@ -58,11 +59,7 @@ async function openEditor({
 	editingEntry?: RatingSchemeEntry | null;
 	personnelLookup?: PersonnelLookup[];
 } = {}) {
-	await ratingSchemeWorkspaceHydrator.hydrate({
-		orgId,
-		confirmedChangesByTab: {},
-		ratingSchemeEntries: { snapshotKey: `recovery-${++snapshot}`, items }
-	});
+	applySnapshot(orgId, items);
 	const modals = new ModalRegistry();
 	modals.open('rating-modal', { entry: editingEntry });
 	ctx = new RatingSchemePageContext(
@@ -115,7 +112,7 @@ afterEach(() => {
 	vi.useRealTimers();
 	vi.unstubAllGlobals();
 	vi.restoreAllMocks();
-	ratingSchemeWorkspaceHydrator.restrict('org-reset');
+	ratingSchemeWorkspaceLane.ratingSchemeEntries.unload();
 });
 
 describe('Evals deletion recovery', () => {
@@ -417,14 +414,7 @@ describe('Evals deletion recovery', () => {
 				orgId: 'org-a',
 				personnelLookup: [{ id: 'person-a', rank: 'SSG', firstName: 'Refreshed', lastName: 'Able' }]
 			});
-			await ratingSchemeWorkspaceHydrator.hydrate({
-				orgId: 'org-a',
-				confirmedChangesByTab: {},
-				ratingSchemeEntries: {
-					snapshotKey: `refresh-${++snapshot}`,
-					items: [{ ...entry }, { ...otherEntry }]
-				}
-			});
+			applySnapshot('org-a', [{ ...entry }, { ...otherEntry }]);
 			await act(async () => {
 				held.resolve(
 					Response.json({ ...entry, notes: 'Current retained draft' }, { status: outcome === 'success' ? 200 : 503 })

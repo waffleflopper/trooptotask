@@ -3,6 +3,7 @@
 	import { lastFirstSplitter, rosterPersonReference, rosterStore } from '$features/personnel';
 	import {
 		createTrainingImportLane,
+		getTrainingWorkspace,
 		personnelTrainingsStore,
 		trainingTypesStore,
 		type TrainingImportColumns
@@ -11,9 +12,10 @@
 	import { ImportFlow } from '$lib/components/patterns/import-flow';
 
 	const org = getAppShellContext();
+	const workspace = getTrainingWorkspace();
 
 	const sources = [rosterStore, trainingTypesStore, personnelTrainingsStore];
-	const ready = $derived(sources.every((store) => store.orgId === org.orgId && !store.loading));
+	const ready = $derived(!!workspace.value && sources.every((store) => store.orgId === org.orgId));
 	const lane = $derived(
 		ready
 			? createTrainingImportLane({

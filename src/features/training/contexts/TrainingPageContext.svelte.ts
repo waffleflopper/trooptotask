@@ -58,6 +58,7 @@ export type TrainingRemovalRequest = (
 export interface TrainingPageData {
 	orgId: string;
 	orgName: string;
+	readonly workspaceReady: boolean;
 	userPreferences?: { training?: TrainingPagePreferences };
 	training?: {
 		data?: {
@@ -235,8 +236,12 @@ export class TrainingPageContext {
 		return page.url.searchParams.get(RECORD_PARAM);
 	}
 
+	get workspaceReady(): boolean {
+		return this.#data.workspaceReady;
+	}
+
 	get rosterReady(): boolean {
-		return rosterStore.orgId === this.orgId && !rosterStore.loading;
+		return this.workspaceReady && rosterStore.orgId === this.orgId;
 	}
 
 	get recordPerson(): Personnel | null {
@@ -321,7 +326,7 @@ export class TrainingPageContext {
 	syncGroupParam(): void {
 		// Read before any early return, so the effect calling this keeps following the URL and the Groups.
 		const param = page.url.searchParams.get(GROUP_PARAM);
-		const groupsReady = groupsStore.orgId === this.orgId && !groupsStore.loading && this.rosterReady;
+		const groupsReady = groupsStore.orgId === this.orgId && this.rosterReady;
 		if (this.#disposed || this.#writingGroupParam || !groupsReady) return;
 		const selected = untrack(() => this.selectedGroupId);
 		if (param === null) {
@@ -499,9 +504,9 @@ export class TrainingPageContext {
 		const trainingPrefs = preferences?.training;
 		const selectedGroupId = trainingPrefs?.selectedGroupId ?? null;
 		const selectedViewId = trainingPrefs?.selectedViewId ?? null;
-		const groupsLoaded = groupsStore.orgId === this.orgId && !groupsStore.loading;
-		const rosterLoaded = rosterStore.orgId === this.orgId && !rosterStore.loading;
-		const viewsLoaded = trainingViewsStore.orgId === this.orgId && !trainingViewsStore.loading;
+		const groupsLoaded = this.workspaceReady && groupsStore.orgId === this.orgId;
+		const rosterLoaded = this.workspaceReady && rosterStore.orgId === this.orgId;
+		const viewsLoaded = this.workspaceReady && trainingViewsStore.orgId === this.orgId;
 
 		this.#savedGroupId = selectedGroupId ?? '';
 		const groupsReady = groupsLoaded && rosterLoaded;
@@ -528,9 +533,9 @@ export class TrainingPageContext {
 			return;
 		}
 
-		const groupsLoaded = groupsStore.orgId === this.orgId && !groupsStore.loading;
-		const rosterLoaded = rosterStore.orgId === this.orgId && !rosterStore.loading;
-		const viewsLoaded = trainingViewsStore.orgId === this.orgId && !trainingViewsStore.loading;
+		const groupsLoaded = this.workspaceReady && groupsStore.orgId === this.orgId;
+		const rosterLoaded = this.workspaceReady && rosterStore.orgId === this.orgId;
+		const viewsLoaded = this.workspaceReady && trainingViewsStore.orgId === this.orgId;
 
 		const patch: NonNullable<TrainingPreferencesPatch['training']> = {};
 
@@ -569,15 +574,15 @@ export class TrainingPageContext {
 
 	private getHydratedSelectionFingerprint(): string {
 		const groupIds =
-			groupsStore.orgId === this.orgId && !groupsStore.loading
+			this.workspaceReady && groupsStore.orgId === this.orgId
 				? groupsStore.items.map((group) => group.id).join(',')
 				: 'pending';
 		const groupFilterValues =
-			rosterStore.orgId === this.orgId && !rosterStore.loading
+			this.workspaceReady && rosterStore.orgId === this.orgId
 				? this.groupFilterOptions.map((option) => option.value).join(',')
 				: 'pending';
 		const viewIds =
-			trainingViewsStore.orgId === this.orgId && !trainingViewsStore.loading
+			this.workspaceReady && trainingViewsStore.orgId === this.orgId
 				? trainingViewsStore.items.map((view) => view.id).join(',')
 				: 'pending';
 

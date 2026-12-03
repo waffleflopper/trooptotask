@@ -7,7 +7,7 @@ import RouteHarness from '$features/personnel/test-support/PersonnelRouteTestHar
 import { createTestContext } from '$features/calendar/calendarPersistence.test-support.server';
 import { fetchCalendarBootstrap, listAssignmentTypes } from '$features/calendar/index.server';
 import { createCalendarWorkspaceHydration } from '../calendarWorkspaceDelivery.server';
-import { calendarWorkspaceHydrator } from '$features/calendar/calendarWorkspaceHydration.svelte';
+import { calendarWorkspaceLane } from '$features/calendar/calendarWorkspaceLane';
 import { endOrganizationLifetime } from '$lib/stores/core';
 import { toastStore } from '$lib/stores/toast.svelte';
 import type { AssignmentType, DailyAssignment } from '$features/calendar/contracts';
@@ -240,9 +240,9 @@ async function returnToCalendar(
 ) {
 	held.outer.resolve();
 	await packet;
-	const hydrate = vi.spyOn(calendarWorkspaceHydrator, 'hydrate');
+	const readAssignments = vi.spyOn(calendarWorkspaceLane.calendarAssignments, 'beginSnapshot');
 	const returning = renderCalendarSettings(packet);
-	await waitFor(() => expect(hydrate).toHaveBeenCalled());
+	await waitFor(() => expect(readAssignments).toHaveBeenCalled());
 	server.events.push('outer observed');
 	expect(screen.queryByRole('heading', { name: 'Calendar Settings' })).toBeNull();
 	return returning;
@@ -261,7 +261,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	cleanup();
-	calendarWorkspaceHydrator.restrict();
+	Object.values(calendarWorkspaceLane).forEach((store) => store.unload());
 	vi.unstubAllGlobals();
 	vi.restoreAllMocks();
 });
@@ -298,7 +298,6 @@ it.each(['delivers its daily rows after the reply', 'first arrives after the rep
 				'GET /org/org-1/api/assignment-types'
 			])
 		);
-		await waitFor(() => expect(dailyAssignmentsStore.loading).toBe(false));
 		expect(calendarLaneIds(dailyAssignmentsStore.types)).toEqual(['sd', 'cq']);
 		expect(await server.savedLanes()).toEqual(['sd', 'cq']);
 		expect(rowFields(dailyAssignmentsStore.assignments)).toEqual([outside, linked, incoming]);

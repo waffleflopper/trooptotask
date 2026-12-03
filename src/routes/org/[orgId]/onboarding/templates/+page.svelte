@@ -19,6 +19,7 @@
 		TemplateSyncNotice,
 		createOnboardingTemplateWorkspace,
 		describeTemplateSync,
+		getOnboardingWorkspace,
 		onboardingStore,
 		onboardingTemplateStore,
 		syncTemplatePackets,
@@ -40,6 +41,7 @@
 	let syncOutcome = $state<{ templateId: string; message: string } | null>(null);
 
 	const org = getAppShellContext();
+	const laneWorkspace = getOnboardingWorkspace();
 	const orgId = $derived(org.orgId);
 	const orgUrlSegment = $derived(org.orgUrlSegment ?? data.orgId ?? org.orgId);
 
@@ -90,7 +92,7 @@
 		const ready = hydrated;
 		const version = onboardingTemplateStore.hydrationVersion;
 		void onboardingTrainingTypes.orgId;
-		void onboardingTrainingTypes.loading;
+		void onboardingTrainingTypes.items;
 
 		untrack(() => {
 			workspace.replaceOrganization(organization);
@@ -167,7 +169,7 @@
 	}
 
 	const selectedActivePackets = $derived(model.selectedTemplate ? activePacketsFor(model.selectedTemplate.id) : 0);
-	const packetsReady = $derived(onboardingStore.orgId === orgId && !onboardingStore.loading);
+	const packetsReady = $derived(!!laneWorkspace.value && onboardingStore.orgId === orgId);
 	const syncMessage = $derived(
 		syncOutcome && syncOutcome.templateId === model.selectedTemplate?.id ? syncOutcome.message : null
 	);

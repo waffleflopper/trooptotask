@@ -1,8 +1,8 @@
 import type { RankCatalogEntry } from '$features/personnel/contracts';
+import type { SnapshotRead, SnapshotTarget } from '$lib/stores/core';
 
 let items = $state.raw<RankCatalogEntry[]>([]);
 let orgId = $state('');
-let loading = $state(true);
 
 export const trainingRankCatalogStore = {
 	get items(): RankCatalogEntry[] {
@@ -13,17 +13,18 @@ export const trainingRankCatalogStore = {
 		return orgId;
 	},
 
-	get loading(): boolean {
-		return loading;
-	},
-
 	load(nextItems: RankCatalogEntry[], nextOrgId: string): void {
 		items = nextItems;
 		orgId = nextOrgId;
-		loading = false;
-	},
-
-	startLoading(): void {
-		loading = true;
 	}
 };
+
+export const trainingRankCatalogSnapshots = {
+	get orgId() {
+		return orgId;
+	},
+	beginSnapshot(): SnapshotRead<RankCatalogEntry[]> {
+		return { apply: (value, valueOrgId) => trainingRankCatalogStore.load(value, valueOrgId), close() {} };
+	},
+	unload: () => trainingRankCatalogStore.load([], '')
+} satisfies SnapshotTarget<RankCatalogEntry[]>;

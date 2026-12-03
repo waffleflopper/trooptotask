@@ -14,18 +14,15 @@ import { buildStrengthBand, type StrengthBand } from './strengthBand';
 
 export interface DashboardCollectionSource<T> {
 	items: T[];
-	loading?: boolean;
 }
 
 export interface DashboardAssignmentSource {
 	assignments: DailyAssignment[];
 	types: AssignmentType[];
-	loading?: boolean;
 }
 
 export interface DashboardPinnedGroupSource {
 	list: string[];
-	loading?: boolean;
 }
 
 export interface DashboardStoreSources {
@@ -93,16 +90,6 @@ export class DashboardScreenModel {
 		const todayNumber = toDayNumber(this.today);
 		this.forecastDays = Array.from({ length: FORECAST_DAYS }, (_, offset) => fromDayNumber(todayNumber + offset));
 		this.sources = options.sources ?? createDefaultDashboardStoreSources();
-	}
-
-	get isHydrating(): boolean {
-		return (
-			this.sources.personnel.loading === true ||
-			this.sources.statusTypes.loading === true ||
-			this.sources.availability.loading === true ||
-			this.sources.dailyAssignments.loading === true ||
-			this.sources.groups.loading === true
-		);
 	}
 
 	get totalPersonnel(): number {

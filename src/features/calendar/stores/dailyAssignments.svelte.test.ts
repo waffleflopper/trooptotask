@@ -1286,12 +1286,10 @@ describe('dailyAssignmentsStore - workspace snapshots after a confirmed catalog'
 		['omits the saved lane and shows nothing', [{ ...staff, showOnCalendar: false }, retiring]],
 		['is empty', []]
 	])('keeps the confirmed catalog when a snapshot %s until a fresh read agrees', async (_label, snapshot) => {
-		dailyAssignmentsStore.startLoading();
 		dailyAssignmentsStore.load(snapshot, [row], 'org-1');
 
 		expect(dailyAssignmentsStore.types).toEqual(confirmed);
 		expect(dailyAssignmentsStore.assignments).toEqual([row]);
-		expect(dailyAssignmentsStore.loading).toBe(false);
 		expect(requests).toEqual(['GET /org/org-1/api/assignment-types']);
 		reads[0].resolve(reply(200, confirmed));
 		await answered();
@@ -1424,7 +1422,6 @@ describe('dailyAssignmentsStore - workspace snapshots after a confirmed catalog'
 			await vi.waitFor(() => expect(toasts).toEqual([refreshFailed]));
 			expect(dailyAssignmentsStore.types).toEqual(confirmed);
 			expect(dailyAssignmentsStore.assignments).toEqual([row]);
-			expect(dailyAssignmentsStore.loading).toBe(false);
 
 			dailyAssignmentsStore.load(retiringSaved, [row], 'org-1');
 			reads[1].resolve(reply(200, retiringSaved));

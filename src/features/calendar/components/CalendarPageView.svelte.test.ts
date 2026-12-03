@@ -9,7 +9,6 @@ import CalendarPageView from './CalendarPageView.svelte';
 import { CalendarPageContext, type CalendarPageData } from '../contexts/CalendarPageContext.svelte';
 import { availabilityStore } from '$features/calendar/stores/availability.svelte';
 import { dailyAssignmentsStore } from '$features/calendar/stores/dailyAssignments.svelte';
-import { specialDaysStore } from '$features/calendar/stores/specialDays.svelte';
 import { statusTypesStore } from '$features/calendar/stores/statusTypes.svelte';
 import { calendarStore } from '../stores/calendar.svelte';
 import { groupsStore } from '$features/personnel';
@@ -47,13 +46,13 @@ vi.mock('$features/calendar/taskings/taskingRequests', async (importOriginal) =>
 }));
 
 vi.mock('$features/calendar/stores/availability.svelte', () => ({
-	availabilityStore: { items: [], loading: false, load: vi.fn() }
+	availabilityStore: { items: [], load: vi.fn() }
 }));
 vi.mock('$features/calendar/stores/dailyAssignments.svelte', () => ({
-	dailyAssignmentsStore: { assignments: [], types: [], loading: false, load: vi.fn() }
+	dailyAssignmentsStore: { assignments: [], types: [], load: vi.fn() }
 }));
 vi.mock('$features/calendar/stores/specialDays.svelte', () => ({
-	specialDaysStore: { items: [], loading: false, load: vi.fn() }
+	specialDaysStore: { items: [], load: vi.fn() }
 }));
 vi.mock('$features/calendar/stores/statusTypes.svelte', () => ({
 	statusTypesStore: {
@@ -61,13 +60,12 @@ vi.mock('$features/calendar/stores/statusTypes.svelte', () => ({
 		get active() {
 			return this.items.filter((type) => !type.archivedAt);
 		},
-		loading: false,
 		load: vi.fn()
 	}
 }));
 vi.mock('$features/personnel', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$features/personnel')>()),
-	groupsStore: { items: [], loading: false, orgId: 'org1' }
+	groupsStore: { items: [], orgId: 'org1' }
 }));
 
 beforeEach(resetHistory);
@@ -106,11 +104,7 @@ async function chooseFromMore(name: string): Promise<void> {
 	await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
 }
 
-const mutableAvailabilityStore = availabilityStore as unknown as { loading: boolean; items: unknown[] };
-const mutableDailyAssignmentsStore = dailyAssignmentsStore as unknown as { loading: boolean };
-const mutableSpecialDaysStore = specialDaysStore as unknown as { loading: boolean };
-const mutableStatusTypesStore = statusTypesStore as unknown as { loading: boolean };
-const mutableGroupsStore = groupsStore as unknown as { loading: boolean };
+const mutableAvailabilityStore = availabilityStore as unknown as { items: unknown[] };
 
 const mockData: CalendarPageData = {
 	orgId: 'org1',
@@ -171,33 +165,7 @@ function makeMockOrg(
 }
 
 describe('CalendarPageView', () => {
-	it('renders a loading placeholder while composite data is hydrating', () => {
-		mutableAvailabilityStore.loading = true;
-		mutableDailyAssignmentsStore.loading = false;
-		mutableSpecialDaysStore.loading = false;
-		mutableStatusTypesStore.loading = false;
-		mutableGroupsStore.loading = false;
-
-		const ctx = makeContext(mockData, makeMockOrg());
-
-		render(CalendarPageView, {
-			props: {
-				ctx,
-				data: {
-					orgId: mockData.orgId,
-					orgName: 'Test Org'
-				}
-			}
-		});
-
-		expect(screen.getByText('Loading calendar data')).toBeTruthy();
-		expect(screen.getAllByTestId('skeleton-grid-cell').length).toBeGreaterThan(0);
-		expect(screen.queryByText('No personnel added yet.')).toBeNull();
-		expect(screen.queryByText('Access Restricted')).toBeNull();
-	});
-
 	it('moves forward across the year boundary and back through the month controls', async () => {
-		mutableAvailabilityStore.loading = false;
 		calendarStore.goToMonth(2026, 11);
 		const ctx = makeContext({ ...mockData, personnel: filterPersonnel, allPersonnel: filterPersonnel }, makeMockOrg());
 		render(CalendarPageView, { props: { ctx, data: { orgId: 'org1', orgName: 'Test Org' } } });
@@ -212,7 +180,6 @@ describe('CalendarPageView', () => {
 	it('retains Today from three-month view when returning to the month calendar', async () => {
 		vi.useFakeTimers({ toFake: ['Date'] });
 		vi.setSystemTime(new Date(2026, 8, 22, 12));
-		mutableAvailabilityStore.loading = false;
 		calendarStore.goToMonth(2026, 11);
 		const ctx = makeContext(mockData, makeMockOrg());
 		render(CalendarPageView, { props: { ctx, data: { orgId: 'org1', orgName: 'Test Org' } } });
@@ -229,7 +196,6 @@ describe('CalendarPageView', () => {
 		const mutableAssignmentTypes = dailyAssignmentsStore as unknown as { types: unknown[] };
 
 		function renderWithLegendData(role: 'admin' | 'member') {
-			mutableAvailabilityStore.loading = false;
 			mutableStatusTypes.items = [
 				{ id: 'leave', name: 'Leave', color: '#16a34a', textColor: '#ffffff', shortLabel: null, sortOrder: 0 }
 			];
@@ -368,7 +334,6 @@ describe('CalendarPageView', () => {
 			org: ReturnType<typeof makeMockOrg> = makeMockOrg({ userRole: 'admin' }),
 			weekendMode: 'same' | 'none' = 'same'
 		) {
-			mutableAvailabilityStore.loading = false;
 			mutableAssignmentTypes.types = [
 				{
 					id: 'sd',
@@ -485,7 +450,6 @@ describe('CalendarPageView', () => {
 		});
 
 		async function renderLanes(view: 'Month' | '3-Month' = 'Month') {
-			mutableAvailabilityStore.loading = false;
 			calendarStore.goToMonth(2026, 4);
 			mutableAssignmentTypes.types = [
 				{
@@ -585,7 +549,6 @@ describe('CalendarPageView', () => {
 	});
 
 	it('keeps quarter arrows and picker on the Calendar-owned month across a year boundary', async () => {
-		mutableAvailabilityStore.loading = false;
 		calendarStore.goToMonth(2026, 11);
 		const ctx = makeContext(mockData, makeMockOrg());
 		render(CalendarPageView, { props: { ctx, data: { orgId: 'org1', orgName: 'Test Org' } } });
@@ -607,7 +570,6 @@ describe('CalendarPageView', () => {
 	});
 
 	it('opens a bar in place and hands it to the editor from Edit details', async () => {
-		mutableAvailabilityStore.loading = false;
 		calendarStore.goToMonth(2026, 9);
 		const stores = { availability: availabilityStore, statusTypes: statusTypesStore } as unknown as {
 			availability: { items: unknown[] };
@@ -648,7 +610,6 @@ describe('CalendarPageView', () => {
 	});
 
 	it('keeps the open popover as it is when its bar is clicked again', async () => {
-		mutableAvailabilityStore.loading = false;
 		calendarStore.goToMonth(2026, 9);
 		const stores = { availability: availabilityStore, statusTypes: statusTypesStore } as unknown as {
 			availability: { items: unknown[] };
@@ -690,7 +651,6 @@ describe('CalendarPageView', () => {
 	});
 
 	it('gives grips only to an entry opened from its own bar, and edits a hidden one by its dates', async () => {
-		mutableAvailabilityStore.loading = false;
 		calendarStore.goToMonth(2026, 9);
 		const stores = { availability: availabilityStore, statusTypes: statusTypesStore } as unknown as {
 			availability: { items: unknown[] };
@@ -754,7 +714,6 @@ describe('CalendarPageView', () => {
 	});
 
 	it('keeps the editor open and locked until its save settles', async () => {
-		mutableAvailabilityStore.loading = false;
 		calendarStore.goToMonth(2026, 9);
 		const stores = { availability: availabilityStore, statusTypes: statusTypesStore } as unknown as {
 			availability: { items: unknown[]; add?: unknown };
@@ -799,7 +758,6 @@ describe('CalendarPageView', () => {
 	});
 
 	it('saves the dragged days with the status whose number is pressed', async () => {
-		mutableAvailabilityStore.loading = false;
 		calendarStore.goToMonth(2026, 9);
 		const statusTypes = statusTypesStore as unknown as { items: unknown[] };
 		statusTypes.items = [
@@ -847,7 +805,6 @@ describe('CalendarPageView', () => {
 	});
 
 	it('moves the end of an opened bar to the day it is dragged to', async () => {
-		mutableAvailabilityStore.loading = false;
 		calendarStore.goToMonth(2026, 9);
 		const stores = { availability: availabilityStore, statusTypes: statusTypesStore } as unknown as {
 			availability: { items: unknown[] };
@@ -901,11 +858,6 @@ describe('CalendarPageView', () => {
 	it('says loss warnings are unavailable and offers a reload when the window could not be read', async () => {
 		const reload = vi.fn();
 		vi.stubGlobal('location', { ...window.location, reload });
-		mutableAvailabilityStore.loading = false;
-		mutableDailyAssignmentsStore.loading = false;
-		mutableSpecialDaysStore.loading = false;
-		mutableStatusTypesStore.loading = false;
-		mutableGroupsStore.loading = false;
 		const personnel = [{ ...filterPersonnel[0], ets: '2026-04-20' }];
 		const data = {
 			...mockData,
@@ -924,12 +876,6 @@ describe('CalendarPageView', () => {
 	});
 
 	it('wires typed personnel search into the rendered calendar roster', async () => {
-		mutableAvailabilityStore.loading = false;
-		mutableDailyAssignmentsStore.loading = false;
-		mutableSpecialDaysStore.loading = false;
-		mutableStatusTypesStore.loading = false;
-		mutableGroupsStore.loading = false;
-
 		const data = {
 			...mockData,
 			personnel: filterPersonnel,
@@ -957,7 +903,6 @@ describe('CalendarPageView', () => {
 	});
 
 	it('marks the shown calendar view as checked', async () => {
-		mutableAvailabilityStore.loading = false;
 		const ctx = makeContext(mockData, makeMockOrg());
 		render(CalendarPageView, { props: { ctx, data: { orgId: 'org1', orgName: 'Test Org' } } });
 
@@ -969,7 +914,6 @@ describe('CalendarPageView', () => {
 	});
 
 	it('reaches every Calendar control an admin may use from More when the row folds', async () => {
-		mutableAvailabilityStore.loading = false;
 		const { layOut } = stubToolbarWidths();
 		calendarStore.goToMonth(2026, 11);
 		const ctx = makeContext(mockData, makeMockOrg({ userRole: 'owner' }));
@@ -990,7 +934,6 @@ describe('CalendarPageView', () => {
 	});
 
 	it('sends Duty planner, Reports and Settings to their Calendar routes from the row and from More', async () => {
-		mutableAvailabilityStore.loading = false;
 		const { layOut } = stubToolbarWidths();
 		const ctx = makeContext(mockData, makeMockOrg({ userRole: 'owner' }));
 		render(CalendarPageView, { props: { ctx, data: { orgId: 'org1', orgName: 'Test Org' } } });
@@ -1033,7 +976,6 @@ describe('CalendarPageView', () => {
 		});
 
 		async function renderWith(org: ReturnType<typeof makeMockOrg>) {
-			mutableAvailabilityStore.loading = false;
 			const { layOut } = stubToolbarWidths();
 			calendarStore.goToMonth(2026, 10);
 			const ctx = makeContext(mockData, org);
@@ -1092,7 +1034,6 @@ describe('CalendarPageView', () => {
 			});
 
 		it('filters the roster from the folded Group submenu', async () => {
-			mutableAvailabilityStore.loading = false;
 			catalog([
 				{ id: 'g1', name: 'Alpha' },
 				{ id: 'g2', name: 'Bravo' }
@@ -1115,7 +1056,6 @@ describe('CalendarPageView', () => {
 		});
 
 		it('lists a sub-group’s people after its parent’s own and hides both when the parent collapses', async () => {
-			mutableAvailabilityStore.loading = false;
 			catalog([
 				{ id: 'g1', name: 'Alpha' },
 				{ id: 'g2', name: 'Bravo', parentId: 'g1' }
@@ -1134,7 +1074,6 @@ describe('CalendarPageView', () => {
 		});
 
 		it('gives a reader scoped to one Group no band header and no pins', () => {
-			mutableAvailabilityStore.loading = false;
 			catalog([{ id: 'g2', name: 'Bravo' }]);
 			const data = { ...mockData, personnel: filterPersonnel, allPersonnel: filterPersonnel };
 			const { container } = render(CalendarPageView, {
@@ -1151,7 +1090,6 @@ describe('CalendarPageView', () => {
 	});
 
 	it('keeps Calendar operations a viewer may not use off the row and out of More', async () => {
-		mutableAvailabilityStore.loading = false;
 		const { layOut } = stubToolbarWidths();
 		const ctx = makeContext(mockData, makeMockOrg());
 		render(CalendarPageView, { props: { ctx, data: { orgId: 'org1', orgName: 'Test Org' } } });
@@ -1166,7 +1104,6 @@ describe('CalendarPageView', () => {
 	});
 
 	it('keeps display toggles in Display and exports in More while the row has room', async () => {
-		mutableAvailabilityStore.loading = false;
 		const { layOut } = stubToolbarWidths();
 		const ctx = makeContext(mockData, makeMockOrg());
 		render(CalendarPageView, { props: { ctx, data: { orgId: 'org1', orgName: 'Test Org' } } });
@@ -1189,7 +1126,6 @@ describe('CalendarPageView', () => {
 	});
 
 	it('exports the shown quarter from the toolbar in 3-month view', async () => {
-		mutableAvailabilityStore.loading = false;
 		calendarStore.goToMonth(2026, 11);
 		const ctx = makeContext(mockData, makeMockOrg());
 		render(CalendarPageView, { props: { ctx, data: { orgId: 'org1', orgName: 'Test Org' } } });
@@ -1210,7 +1146,6 @@ describe('CalendarPageView', () => {
 	});
 
 	it('reports no export failure that arrives after the Organization shell ends', async () => {
-		mutableAvailabilityStore.loading = false;
 		let failExport!: (error: Error) => void;
 		exportMocks.exportMonthToExcel.mockImplementationOnce(
 			() => new Promise((_resolve, reject) => (failExport = reject))
@@ -1230,7 +1165,6 @@ describe('CalendarPageView', () => {
 	});
 
 	it('says a saved Tasking change left the Calendar stale when the reread fails, and reads again from the toast', async () => {
-		mutableAvailabilityStore.loading = false;
 		calendarStore.goToMonth(2026, 4);
 		const toastError = vi.spyOn(toastStore, 'error').mockImplementation(() => 'toast-id');
 		const onTaskingsChanged = vi.fn().mockResolvedValueOnce('failed').mockResolvedValueOnce('read');

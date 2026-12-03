@@ -58,7 +58,7 @@
 		groups={editorGroups}
 		people={ctx.allActivePersonnel}
 		pinnedGroupIds={pinnedGroupsStore.list}
-		loading={groupManagementStore.loading}
+		loading={groupManagementStore.orgId !== ctx.orgId}
 		initialSelection={groupEditorPayload ? (groupEditorPayload.select ?? UNASSIGNED) : null}
 		todayStatus={ctx.canViewAvailability
 			? (person) => rosterStatusDot(ctx.signalRow(person), ctx.signals.statusTypes)

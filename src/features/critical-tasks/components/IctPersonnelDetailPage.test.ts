@@ -18,13 +18,9 @@ import type {
 let accessFacts: ClientAccessFacts = { membershipRole: 'owner', capabilityMap: createCapabilityMap('configure') };
 const org = createClientAccess(() => accessFacts);
 
-const criticalTasksLayoutData = {
-	data: {
-		settings: {
-			defaultExpirationMonths: 12,
-			expiringSoonWarningDays: 60
-		}
-	}
+const settings = {
+	defaultExpirationMonths: 12,
+	expiringSoonWarningDays: 60
 };
 
 const history: CriticalTasksPersonnelHistoryData = {
@@ -156,9 +152,9 @@ describe('IctPersonnelDetailPage', () => {
 		render(IctPersonnelDetailPage, {
 			props: {
 				org,
+				settings,
 				data: {
 					orgId: 'org-1',
-					criticalTasks: criticalTasksLayoutData,
 					criticalTasksPersonnelHistory: {
 						...history,
 						rows: []
@@ -182,11 +178,10 @@ describe('IctPersonnelDetailPage', () => {
 		personnelIctCompletionsStore.load([], 'org-1');
 		const data = {
 			orgId: 'org-1',
-			criticalTasks: criticalTasksLayoutData,
 			criticalTasksPersonnelHistory: { ...history, rows: [] }
 		};
 
-		const { unmount } = render(IctPersonnelDetailPage, { props: { org, data } });
+		const { unmount } = render(IctPersonnelDetailPage, { props: { org, settings, data } });
 
 		const active = screen.getByRole('table', { name: 'Applicable Critical Tasks' });
 		expect(
@@ -198,7 +193,7 @@ describe('IctPersonnelDetailPage', () => {
 
 		accessFacts = { membershipRole: 'member', capabilityMap: createCapabilityMap('view') };
 		ictTasksStore.load([], 'org-1');
-		render(IctPersonnelDetailPage, { props: { org, data } });
+		render(IctPersonnelDetailPage, { props: { org, settings, data } });
 
 		const viewOnly = screen.getByRole('table', { name: 'Applicable Critical Tasks' });
 		expect(within(viewOnly).queryByRole('columnheader', { name: 'Action' })).toBeNull();
@@ -210,9 +205,9 @@ describe('IctPersonnelDetailPage', () => {
 		render(IctPersonnelDetailPage, {
 			props: {
 				org,
+				settings,
 				data: {
 					orgId: 'org-1',
-					criticalTasks: criticalTasksLayoutData,
 					criticalTasksPersonnelHistory: {
 						personnel: { ...history.personnel, archivedAt: '2026-04-14T12:00:00Z' },
 						rows: [
@@ -250,9 +245,9 @@ describe('IctPersonnelDetailPage', () => {
 		render(IctPersonnelDetailPage, {
 			props: {
 				org,
+				settings,
 				data: {
 					orgId: 'org-1',
-					criticalTasks: criticalTasksLayoutData,
 					criticalTasksPersonnelHistory: {
 						personnel: { ...history.personnel, archivedAt: '2026-04-14T12:00:00Z' },
 						rows: [
@@ -283,9 +278,9 @@ describe('IctPersonnelDetailPage', () => {
 		render(IctPersonnelDetailPage, {
 			props: {
 				org,
+				settings,
 				data: {
 					orgId: 'org-1',
-					criticalTasks: criticalTasksLayoutData,
 					criticalTasksPersonnelHistory: {
 						personnel: { ...history.personnel, mos: '11B', archivedAt: '2026-04-14T12:00:00Z' },
 						rows: [
@@ -314,9 +309,9 @@ describe('IctPersonnelDetailPage', () => {
 		const { rerender } = render(IctPersonnelDetailPage, {
 			props: {
 				org,
+				settings,
 				data: {
 					orgId: 'org-1',
-					criticalTasks: criticalTasksLayoutData,
 					criticalTasksPersonnelHistory: { ...history, rows: [] }
 				}
 			}
@@ -326,9 +321,9 @@ describe('IctPersonnelDetailPage', () => {
 
 		await rerender({
 			org,
+			settings,
 			data: {
 				orgId: 'org-1',
-				criticalTasks: criticalTasksLayoutData,
 				criticalTasksPersonnelHistory: {
 					personnel: { ...history.personnel, id: 'p-archived', archivedAt: '2026-04-14T12:00:00Z' },
 					rows: []
@@ -340,9 +335,9 @@ describe('IctPersonnelDetailPage', () => {
 
 		await rerender({
 			org,
+			settings,
 			data: {
 				orgId: 'org-1',
-				criticalTasks: criticalTasksLayoutData,
 				criticalTasksPersonnelHistory: {
 					personnel: { ...history.personnel, id: 'p-third' },
 					rows: []
@@ -358,9 +353,9 @@ describe('IctPersonnelDetailPage', () => {
 		const { rerender } = render(IctPersonnelDetailPage, {
 			props: {
 				org,
+				settings,
 				data: {
 					orgId: 'org-1',
-					criticalTasks: criticalTasksLayoutData,
 					criticalTasksPersonnelHistory: { ...history, rows: [] }
 				}
 			}
@@ -370,9 +365,9 @@ describe('IctPersonnelDetailPage', () => {
 
 		await rerender({
 			org,
+			settings,
 			data: {
 				orgId: 'org-1',
-				criticalTasks: criticalTasksLayoutData,
 				criticalTasksPersonnelHistory: {
 					personnel: { ...history.personnel, id: 'p-archived', archivedAt: '2026-04-14T12:00:00Z' },
 					rows: []
@@ -383,9 +378,9 @@ describe('IctPersonnelDetailPage', () => {
 
 		await rerender({
 			org,
+			settings,
 			data: {
 				orgId: 'org-1',
-				criticalTasks: criticalTasksLayoutData,
 				criticalTasksPersonnelHistory: {
 					personnel: { ...history.personnel, id: 'p-third' },
 					rows: []
@@ -403,9 +398,9 @@ describe('IctPersonnelDetailPage', () => {
 		render(IctPersonnelDetailPage, {
 			props: {
 				org,
+				settings,
 				data: {
 					orgId: 'org-1',
-					criticalTasks: criticalTasksLayoutData,
 					criticalTasksPersonnelHistory: {
 						...history,
 						rows: []
@@ -428,9 +423,9 @@ describe('IctPersonnelDetailPage', () => {
 		render(IctPersonnelDetailPage, {
 			props: {
 				org,
+				settings,
 				data: {
 					orgId: 'org-1',
-					criticalTasks: criticalTasksLayoutData,
 					criticalTasksPersonnelHistory: {
 						...history,
 						personnel: {
@@ -457,9 +452,9 @@ describe('IctPersonnelDetailPage', () => {
 		render(IctPersonnelDetailPage, {
 			props: {
 				org,
+				settings,
 				data: {
 					orgId: 'org-1',
-					criticalTasks: criticalTasksLayoutData,
 					criticalTasksPersonnelHistory: {
 						...history,
 						personnel: {
@@ -487,10 +482,10 @@ describe('IctPersonnelDetailPage', () => {
 		render(IctPersonnelDetailPage, {
 			props: {
 				org,
+				settings,
 				data: {
 					orgId: 'org-1',
 					viewer: { displayName: 'SFC Taylor Example' },
-					criticalTasks: criticalTasksLayoutData,
 					criticalTasksPersonnelHistory: {
 						...history,
 						rows: []
@@ -564,9 +559,9 @@ describe('IctPersonnelDetailPage', () => {
 		render(IctPersonnelDetailPage, {
 			props: {
 				org,
+				settings,
 				data: {
 					orgId: 'org-1',
-					criticalTasks: criticalTasksLayoutData,
 					criticalTasksPersonnelHistory: {
 						...history,
 						rows: []
@@ -642,9 +637,9 @@ describe('IctPersonnelDetailPage', () => {
 		render(IctPersonnelDetailPage, {
 			props: {
 				org,
+				settings,
 				data: {
 					orgId: 'org-1',
-					criticalTasks: criticalTasksLayoutData,
 					criticalTasksPersonnelHistory: {
 						...history,
 						rows: []
@@ -718,9 +713,9 @@ describe('IctPersonnelDetailPage', () => {
 		render(IctPersonnelDetailPage, {
 			props: {
 				org,
+				settings,
 				data: {
 					orgId: 'org-1',
-					criticalTasks: criticalTasksLayoutData,
 					criticalTasksPersonnelHistory: { ...history, rows: [] }
 				}
 			}
@@ -741,6 +736,7 @@ describe('IctPersonnelDetailPage', () => {
 		render(IctPersonnelDetailPage, {
 			props: {
 				org,
+				settings,
 				data: {
 					orgId: 'org-1',
 					criticalTasksPersonnelHistory: history
@@ -761,9 +757,9 @@ describe('IctPersonnelDetailPage', () => {
 		render(IctPersonnelDetailPage, {
 			props: {
 				org,
+				settings,
 				data: {
 					orgId: 'org-1',
-					criticalTasks: criticalTasksLayoutData,
 					criticalTasksPersonnelHistory: {
 						...history,
 						rows: [
@@ -794,7 +790,8 @@ describe('IctPersonnelDetailPage', () => {
 			render(IctPersonnelDetailPage, {
 				props: {
 					org,
-					data: { orgId: 'org-1', criticalTasks: criticalTasksLayoutData, criticalTasksPersonnelHistory: historyData }
+					settings,
+					data: { orgId: 'org-1', criticalTasksPersonnelHistory: historyData }
 				}
 			});
 		}

@@ -1,10 +1,15 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
-import type { Component } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
-import type { Personnel } from '$features/personnel/contracts';
+import type { Personnel, PersonnelWorkspaceResult } from '$features/personnel/contracts';
 
-vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidate: vi.fn(), beforeNavigate: vi.fn() }));
+const navigation = vi.hoisted(() => ({
+	goto: vi.fn(),
+	invalidate: vi.fn(),
+	invalidateAll: vi.fn(),
+	beforeNavigate: vi.fn()
+}));
+vi.mock('$app/navigation', () => navigation);
 vi.mock('$features/app-shell', () => ({
 	getAppShellContext: () => ({
 		orgId: 'org-1',
@@ -19,10 +24,14 @@ import Layout from './+layout.svelte';
 import ImportPage from './import/+page.svelte';
 import DetailPage from './[personnelSlug]/+page.svelte';
 import RouteHarness from './PersonnelRouteTestView.svelte';
+import { personnelWorkspaceLane } from './personnelWorkspaceLane';
 
 afterEach(() => {
 	cleanup();
+	Object.values(personnelWorkspaceLane).forEach((store) => store.unload());
 	vi.unstubAllGlobals();
+	vi.restoreAllMocks();
+	navigation.invalidateAll.mockReset();
 });
 
 const person: Personnel = {
@@ -79,32 +88,57 @@ it.each([
 	}
 );
 
-it.each([['import', ImportPage]])(
-	'shows the Personnel load error on the %s page when a refresh rejects under an already loaded layout',
-	async (_name, Page) => {
-		const RoutePage = Page as unknown as Component<{ data: ReturnType<typeof rejectedRouteData> }>;
-		const reload = vi.fn();
-		vi.stubGlobal('location', { ...window.location, reload });
-		render(RoutePage, { props: { data: rejectedRouteData() } });
-
-		expect((await screen.findByRole('alert')).textContent).toContain('Unable to load Personnel');
-		await fireEvent.click(screen.getByRole('button', { name: 'Retry Personnel' }));
-		expect(reload).toHaveBeenCalledTimes(1);
+const workspace: PersonnelWorkspaceResult = {
+	laneKey: 'personnel',
+	data: {
+		personnel: [person],
+		personnelLookup: [],
+		groups: [],
+		statusTypes: [],
+		rankCatalog: [],
+		pinnedGroups: [],
+		lossWarningWindowDays: 180,
+		awardTrackingAcknowledgedPersonnelIds: []
+	},
+	hydration: {
+		orgId: 'org-1',
+		confirmedChangesByTab: {},
+		personnel: { snapshotKey: 'personnel', items: [person] },
+		groups: { snapshotKey: 'groups', items: [] },
+		statusTypes: { snapshotKey: 'statuses', items: [] },
+		pinnedGroups: { snapshotKey: 'pins', items: [] }
 	}
-);
+};
 
-function loadedImportData(personnelImport: Promise<unknown>) {
+function importRouteData(
+	personnelImport: Promise<unknown>,
+	data: PersonnelWorkspaceResult | Promise<PersonnelWorkspaceResult> = workspace
+) {
 	personnelImport.catch(() => {});
-	return {
-		shell: { org: { id: 'org-1', name: 'Unit' } },
-		personnel: { data: { laneKey: 'personnel', data: { personnel: [person], groups: [], rankCatalog: [] } } },
-		personnelImport
-	};
+	return { shell: { org: { id: 'org-1', name: 'Unit' } }, personnel: { data }, personnelImport };
 }
 
+it('keeps the import on screen under a Personnel refresh error with a working retry when a refresh rejects', async () => {
+	vi.spyOn(console, 'error').mockImplementation(() => {});
+	const imported = Promise.resolve({ dodIds: [], archived: [] });
+	const view = render(RouteHarness, { data: importRouteData(imported), Layout, Page: ImportPage });
+	const fileStep = await screen.findByRole('complementary');
+
+	const refresh = Promise.reject(new Error('personnel failed'));
+	refresh.catch(() => {});
+	await view.rerender({ data: importRouteData(imported, refresh) });
+
+	expect((await screen.findByRole('alert')).textContent).toContain('Personnel could not be refreshed');
+	expect(screen.getByRole('complementary')).toBe(fileStep);
+	await fireEvent.click(screen.getByRole('button', { name: 'Retry Personnel' }));
+	expect(navigation.invalidateAll).toHaveBeenCalledTimes(1);
+});
+
 it('shows the import load error instead of a loading import when its first DoD ID read rejects', async () => {
-	render(ImportPage as unknown as Component<{ data: unknown }>, {
-		props: { data: loadedImportData(Promise.reject(new Error('ids failed'))) }
+	render(RouteHarness, {
+		data: importRouteData(Promise.reject(new Error('ids failed'))),
+		Layout,
+		Page: ImportPage
 	});
 
 	await screen.findByRole('alert');
@@ -113,11 +147,14 @@ it('shows the import load error instead of a loading import when its first DoD I
 });
 
 it('keeps the import on screen with a refresh error when a later DoD ID read rejects', async () => {
-	const Page = ImportPage as unknown as Component<{ data: unknown }>;
-	const view = render(Page, { props: { data: loadedImportData(Promise.resolve({ dodIds: [], archived: [] })) } });
+	const view = render(RouteHarness, {
+		data: importRouteData(Promise.resolve({ dodIds: [], archived: [] })),
+		Layout,
+		Page: ImportPage
+	});
 	const fileStep = await screen.findByRole('complementary');
 
-	await view.rerender({ data: loadedImportData(Promise.reject(new Error('refresh failed'))) });
+	await view.rerender({ data: importRouteData(Promise.reject(new Error('refresh failed'))) });
 
 	await screen.findByRole('alert');
 	expect(screen.getByRole('complementary')).toBe(fileStep);

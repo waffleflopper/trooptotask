@@ -272,15 +272,12 @@ export const groupManagementStore = defineStore<Group, GroupExtensions>(
 );
 
 /** Other feature lanes can read the current Organization catalog without mutating it. */
-export const groupsStore: Pick<Store<Group>, 'items' | 'orgId' | 'loading' | 'busy'> = {
+export const groupsStore: Pick<Store<Group>, 'items' | 'orgId' | 'busy'> = {
 	get items() {
 		return groupManagementStore.items;
 	},
 	get orgId() {
 		return groupManagementStore.orgId;
-	},
-	get loading() {
-		return groupManagementStore.loading;
 	},
 	get busy() {
 		return groupManagementStore.busy;

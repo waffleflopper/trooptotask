@@ -5,7 +5,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/sv
 import { createClientAccess } from '$lib/access/clientAccess';
 import { createReadyAppShellRouteData } from '../appShell.test-support';
 import type { DashboardPageSummaryData } from '$features/dashboard/contracts';
-import Page from './+page.svelte';
+import { dashboardWorkspaceLane } from '$features/dashboard';
+import DashboardRoute from './dashboardRoute.test.svelte';
+import { emptyDashboardHydration } from './dashboardWorkspace.test-support';
 
 vi.mock('$features/app-shell', () => ({
 	getAppShellContext: () => ({ ...createClientAccess({ membershipRole: 'owner' }), autoShowWhatsNew: vi.fn() })
@@ -16,6 +18,7 @@ vi.mock('$features/dashboard', async () => ({
 }));
 afterEach(() => {
 	cleanup();
+	Object.values(dashboardWorkspaceLane).forEach((store) => store.unload());
 	vi.unstubAllGlobals();
 });
 
@@ -62,12 +65,16 @@ function data(orgId: string, value: DashboardPageSummaryData | Promise<Dashboard
 					specialDays: [],
 					strengthFloorPercent: 80
 				},
-				hydration: { orgId }
+				hydration: emptyDashboardHydration(orgId)
 			}
 		},
 		viewerDay: { date: '2026-10-19', timeZone: 'UTC' },
 		summary: value
 	};
+}
+function renderRoute(routeData: ReturnType<typeof data> & { adminAttention?: null }) {
+	const view = render(DashboardRoute, { props: { data: routeData as never } });
+	return { rerender: (next: ReturnType<typeof data>) => view.rerender({ data: next as never }) };
 }
 function deferred<T>() {
 	let resolve!: (value: T) => void;
@@ -88,7 +95,7 @@ describe('Dashboard Tasking read', () => {
 	it("asks again for the page's day, so the forecast lane covers the same 14 days as the forecast", async () => {
 		const fetchMock = vi.fn().mockReturnValue(new Promise<Response>(() => {}));
 		vi.stubGlobal('fetch', fetchMock);
-		render(Page, { props: { data: data('org-1') } });
+		renderRoute(data('org-1'));
 
 		await fireEvent.click(screen.getByRole('button', { name: 'Retry Taskings' }));
 
@@ -100,7 +107,7 @@ describe('Dashboard administration read', () => {
 	it('retries through its own endpoint without touching the Tasking read', async () => {
 		const fetchMock = vi.fn().mockReturnValue(new Promise<Response>(() => {}));
 		vi.stubGlobal('fetch', fetchMock);
-		render(Page, { props: { data: { ...data('org-1'), adminAttention: null } } });
+		renderRoute({ ...data('org-1'), adminAttention: null });
 
 		await fireEvent.click(screen.getByRole('button', { name: 'Retry administration' }));
 
@@ -120,7 +127,7 @@ describe('Dashboard summary endpoint refresh', () => {
 			.mockRejectedValueOnce(new Error('offline'))
 			.mockResolvedValueOnce(new Response(null, { status: 503 }));
 		vi.stubGlobal('fetch', fetchMock);
-		render(Page, { props: { data: data('org-1') } });
+		renderRoute(data('org-1'));
 		await waitFor(() => expect(value()).toBe('1'));
 		expect(fetchMock).not.toHaveBeenCalled();
 		await refresh();
@@ -144,27 +151,27 @@ describe('Dashboard summary endpoint refresh', () => {
 	it('ignores a refresh after Organization navigation, including a return to the original Organization', async () => {
 		const pending = deferred<Response>();
 		vi.stubGlobal('fetch', vi.fn().mockReturnValueOnce(pending.promise));
-		const view = render(Page, { props: { data: data('org-1') } });
+		const view = renderRoute(data('org-1'));
 		await waitFor(() => expect(value()).toBe('1'));
 		await refresh();
-		await view.rerender({ data: data('org-2', summary(2)) });
+		await view.rerender(data('org-2', summary(2)));
 		await waitFor(() => expect(value()).toBe('2'));
 		pending.resolve(Response.json(summary(3)));
 		await tick();
 		await tick();
 		expect(value()).toBe('2');
-		await view.rerender({ data: data('org-1', summary(1)) });
+		await view.rerender(data('org-1', summary(1)));
 		await waitFor(() => expect(value()).toBe('1'));
 	});
 
 	it('does not let a delayed response body replace a newer Organization visit', async () => {
 		const body = deferred<DashboardPageSummaryData>();
 		vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: () => body.promise }));
-		const view = render(Page, { props: { data: data('org-1') } });
+		const view = renderRoute(data('org-1'));
 		await waitFor(() => expect(value()).toBe('1'));
 		await refresh();
-		await view.rerender({ data: data('org-2', summary(2)) });
-		await view.rerender({ data: data('org-1', summary(1)) });
+		await view.rerender(data('org-2', summary(2)));
+		await view.rerender(data('org-1', summary(1)));
 		body.resolve(summary(3));
 		await tick();
 		await tick();
@@ -175,7 +182,7 @@ describe('Dashboard summary endpoint refresh', () => {
 		const first = deferred<Response>();
 		const second = deferred<Response>();
 		vi.stubGlobal('fetch', vi.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise));
-		render(Page, { props: { data: data('org-1', summary(1, ['okafor', 'brooks'])) } });
+		renderRoute(data('org-1', summary(1, ['okafor', 'brooks'])));
 		await waitFor(() => expect(expired()).toBe('okafor,brooks'));
 		await recordClass();
 		expect(expired()).toBe('brooks');
@@ -191,7 +198,7 @@ describe('Dashboard summary endpoint refresh', () => {
 	it('keeps a newer save hidden when an earlier refresh lands', async () => {
 		const early = deferred<Response>();
 		vi.stubGlobal('fetch', vi.fn().mockReturnValueOnce(early.promise));
-		render(Page, { props: { data: data('org-1', summary(1, ['okafor', 'brooks'])) } });
+		renderRoute(data('org-1', summary(1, ['okafor', 'brooks'])));
 		await waitFor(() => expect(expired()).toBe('okafor,brooks'));
 		await refresh();
 		await recordClass();
@@ -204,7 +211,7 @@ describe('Dashboard summary endpoint refresh', () => {
 	it('shows the load error when a refresh fails before the first summary, and takes the late summary', async () => {
 		const first = deferred<DashboardPageSummaryData>();
 		vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response(null, { status: 503 })));
-		render(Page, { props: { data: data('org-1', first.promise) } });
+		renderRoute(data('org-1', first.promise));
 		await refresh();
 
 		await waitFor(() => expect(loadError()).not.toBeNull());
@@ -217,7 +224,7 @@ describe('Dashboard summary endpoint refresh', () => {
 		const first = deferred<DashboardPageSummaryData>();
 		const response = deferred<Response>();
 		vi.stubGlobal('fetch', vi.fn().mockReturnValueOnce(response.promise));
-		render(Page, { props: { data: data('org-1', first.promise) } });
+		renderRoute(data('org-1', first.promise));
 		await refresh();
 		first.resolve(summary(2));
 		await waitFor(() => expect(value()).toBe('2'));

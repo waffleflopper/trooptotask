@@ -9,8 +9,6 @@ import {
 } from './CalendarPageContext.svelte';
 import { calendarStore } from '$features/calendar/stores/calendar.svelte';
 import { availabilityStore } from '$features/calendar/stores/availability.svelte';
-import { dailyAssignmentsStore } from '$features/calendar/stores/dailyAssignments.svelte';
-import { specialDaysStore } from '$features/calendar/stores/specialDays.svelte';
 import { statusTypesStore } from '$features/calendar/stores/statusTypes.svelte';
 import { groupsStore } from '$features/personnel';
 import { NESTED_GROUPS } from '$lib/test-support/nestedGroups';
@@ -33,7 +31,6 @@ vi.mock('$features/calendar/stores/availability.svelte', () => ({
 	availabilityStore: {
 		items: [],
 		orgId: '',
-		loading: false,
 		load: vi.fn(),
 		add: vi.fn(),
 		updateOrThrow: vi.fn(),
@@ -42,10 +39,10 @@ vi.mock('$features/calendar/stores/availability.svelte', () => ({
 	}
 }));
 vi.mock('$features/calendar/stores/dailyAssignments.svelte', () => ({
-	dailyAssignmentsStore: { assignments: [], types: [], loading: false, load: vi.fn() }
+	dailyAssignmentsStore: { assignments: [], types: [], load: vi.fn() }
 }));
 vi.mock('$features/calendar/stores/specialDays.svelte', () => ({
-	specialDaysStore: { items: [], loading: false, load: vi.fn() }
+	specialDaysStore: { items: [], load: vi.fn() }
 }));
 vi.mock('$features/calendar/stores/statusTypes.svelte', () => ({
 	statusTypesStore: {
@@ -53,13 +50,12 @@ vi.mock('$features/calendar/stores/statusTypes.svelte', () => ({
 		get active() {
 			return this.items.filter((type) => !type.archivedAt);
 		},
-		loading: false,
 		load: vi.fn()
 	}
 }));
 vi.mock('$features/personnel', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$features/personnel')>()),
-	groupsStore: { items: [], loading: false, orgId: 'org1' }
+	groupsStore: { items: [], orgId: 'org1' }
 }));
 
 const savePreferences = vi.fn<(patch: Partial<CalendarDisplayPreferences>) => void>();
@@ -110,12 +106,6 @@ const mockData: CalendarPageData = {
 	allPersonnel: mockPersonnel
 };
 
-const mutableAvailabilityStore = availabilityStore as unknown as { loading: boolean };
-const mutableDailyAssignmentsStore = dailyAssignmentsStore as unknown as { loading: boolean };
-const mutableSpecialDaysStore = specialDaysStore as unknown as { loading: boolean };
-const mutableStatusTypesStore = statusTypesStore as unknown as { loading: boolean };
-const mutableGroupsStore = groupsStore as unknown as { loading: boolean };
-
 function makeMockOrg(
 	overrides: {
 		userRole?: 'owner' | 'admin' | 'member';
@@ -145,11 +135,6 @@ describe('CalendarPageContext', () => {
 
 	beforeEach(() => {
 		org = makeMockOrg();
-		mutableAvailabilityStore.loading = false;
-		mutableDailyAssignmentsStore.loading = false;
-		mutableSpecialDaysStore.loading = false;
-		mutableStatusTypesStore.loading = false;
-		mutableGroupsStore.loading = false;
 		savePreferences.mockClear();
 		resetHistory();
 		vi.mocked(loadCalendarRange).mockReset();
@@ -231,17 +216,6 @@ describe('CalendarPageContext', () => {
 			expect(scopedManagerCtx.canViewCalendar).toBe(true);
 			expect(scopedManagerCtx.canManageAvailability).toBe(true);
 			expect(scopedManagerCtx.canManageAssignments).toBe(true);
-		});
-	});
-
-	describe('isHydrating', () => {
-		it('is false once the composite stores are loaded', () => {
-			expect(ctx.isHydrating).toBe(false);
-		});
-
-		it('is true while any composite store is still loading', () => {
-			mutableSpecialDaysStore.loading = true;
-			expect(makeContext(mockData, org).isHydrating).toBe(true);
 		});
 	});
 

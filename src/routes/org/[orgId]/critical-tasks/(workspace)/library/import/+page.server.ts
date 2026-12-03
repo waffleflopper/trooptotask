@@ -17,6 +17,7 @@ export function _createCriticalTasksLibraryImportPageLoad(deps: CriticalTasksLib
 		const { orgId } = params;
 
 		return {
+			ownsWorkspaceLoading: true,
 			criticalTasksLibraryImport: await loadWithContextFn(locals, cookies, orgId, {
 				context: createRequestEmptyContext,
 				policyAction: POLICY_ACTION_CATALOG.criticalTasks.configureLibrary,

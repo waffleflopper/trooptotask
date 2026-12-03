@@ -17,6 +17,6 @@ export {
 export { DASHBOARD_SECTIONS } from './sections/dashboardSectionRegistry';
 export { createDashboardAccess, type DashboardAccess } from './sections/dashboardAccess';
 
-export { dashboardWorkspaceHydrator } from './dashboardWorkspaceHydration.svelte';
+export { dashboardWorkspaceLane, getDashboardWorkspace, setDashboardWorkspace } from './dashboardWorkspaceLane';
 export { DashboardTaskingsSource } from './taskingsSource.svelte';
 export { DashboardAdminAttentionSource } from './adminAttentionSource.svelte';

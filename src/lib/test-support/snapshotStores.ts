@@ -15,7 +15,6 @@ export function testCollectionSnapshots<T extends { id: string }>({
 } = {}) {
 	const store = createStore<T>({ resource: 'test-rows', adapter });
 	let loadCount = 0;
-	let startLoadingCount = 0;
 	const counted = {
 		get orgId() {
 			return store.orgId;
@@ -26,10 +25,6 @@ export function testCollectionSnapshots<T extends { id: string }>({
 		load(items: T[], orgId: string) {
 			loadCount += 1;
 			store.load(items, orgId);
-		},
-		startLoading() {
-			startLoadingCount += 1;
-			store.startLoading();
 		},
 		beginRead: (since?: number) => store.beginRead(since)
 	};
@@ -45,14 +40,8 @@ export function testCollectionSnapshots<T extends { id: string }>({
 		get items() {
 			return store.items;
 		},
-		get loading() {
-			return store.loading;
-		},
 		get loadCount() {
 			return loadCount;
-		},
-		get startLoadingCount() {
-			return startLoadingCount;
 		},
 		store
 	};
@@ -61,14 +50,11 @@ export function testCollectionSnapshots<T extends { id: string }>({
 export function testValueSnapshots<V>(initial: V) {
 	let value = initial;
 	let orgId = '';
-	let loading = false;
 	let loadCount = 0;
-	let startLoadingCount = 0;
 	const load = (next: V, nextOrgId: string) => {
 		loadCount += 1;
 		value = next;
 		orgId = nextOrgId;
-		loading = false;
 	};
 	return {
 		get orgId() {
@@ -77,20 +63,11 @@ export function testValueSnapshots<V>(initial: V) {
 		get items() {
 			return value;
 		},
-		get loading() {
-			return loading;
-		},
 		get loadCount() {
 			return loadCount;
 		},
-		get startLoadingCount() {
-			return startLoadingCount;
-		},
 		load,
-		startLoading() {
-			startLoadingCount += 1;
-			loading = true;
-		},
+		unload: () => load(initial, ''),
 		beginSnapshot: (): SnapshotRead<V> => ({ apply: load, close() {} })
 	};
 }

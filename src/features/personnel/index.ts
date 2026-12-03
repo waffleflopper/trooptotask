@@ -15,7 +15,7 @@ export function loadPersonnelModals() {
 	return import('./components/PersonnelModals.svelte');
 }
 
-export { personnelWorkspaceHydrator } from './personnelWorkspaceHydration.svelte';
+export { getPersonnelWorkspace, setPersonnelWorkspace } from './personnelWorkspaceLane';
 export { provideDataSheetEditSession } from './workspace/dataSheetEditSession.svelte';
 export { createPersonnelImportLane } from './import/personnelImportLane';
 export { retainImportData, type ImportData } from './import/retainedImportData.svelte';

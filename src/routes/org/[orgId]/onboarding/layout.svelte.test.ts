@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
-import { onboardingStore, onboardingWorkspaceHydrator } from '$features/onboarding';
+import { onboardingStore, onboardingWorkspaceLane } from '$features/onboarding';
 import type {
 	OnboardingWorkspaceHydration,
 	OnboardingWorkspaceResult,
@@ -36,8 +36,8 @@ const children = createRawSnippet(() => ({ render: () => '<p>Onboarding workspac
 
 afterEach(() => {
 	cleanup();
-	onboardingWorkspaceHydrator.reset();
-	onboardingStore.load([], 'reset');
+	Object.values(onboardingWorkspaceLane).forEach((store) => store.unload());
+	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
 });
 
@@ -49,7 +49,7 @@ it('restores a reused A workspace after visiting B while its workspace is still 
 		resolveB = resolve;
 	});
 	await view.rerender({ children, data: { shell: shell('org-b'), onboarding: { data: pendingB } } });
-	await waitFor(() => expect(onboardingStore.orgId).toBe('org-b'));
+	expect(onboardingStore.orgId).toBe('');
 	expect(onboardingStore.items).toEqual([]);
 	await view.rerender({ children, data: { shell: shell(), onboarding: { data: workspace } } });
 	await waitFor(() => expect(onboardingStore.items).toEqual([packet]));
@@ -96,6 +96,7 @@ it('ignores a request from a destroyed layout when returning to the same organiz
 it('replaces the workspace with a load error and a working retry when the streamed Onboarding lane rejects', async () => {
 	const reload = vi.fn();
 	vi.stubGlobal('location', { ...window.location, reload });
+	vi.spyOn(console, 'error').mockImplementation(() => {});
 	const rejected = Promise.reject(new Error('onboardings failed'));
 	rejected.catch(() => {});
 
@@ -110,6 +111,7 @@ it('replaces the workspace with a load error and a working retry when the stream
 it('keeps the workspace on screen and reports the failure when a refresh rejects', async () => {
 	const view = render(Layout, { props: { children, data: { shell: shell(), onboarding: { data: workspace } } } });
 	await waitFor(() => expect(onboardingStore.items).toEqual([packet]));
+	vi.spyOn(console, 'error').mockImplementation(() => {});
 	const rejected = Promise.reject(new Error('onboardings failed'));
 	rejected.catch(() => {});
 

@@ -15,7 +15,6 @@ const WORKSPACE_CHANGED_MESSAGE =
 
 interface PersonnelIctCompletionsExtensions extends Record<string, unknown> {
 	load: (items: PersonnelIctCompletion[], orgId: string) => void;
-	startLoading: () => void;
 	invalidateImports: () => void;
 	add: (data: PersonnelIctCompletionWrite) => Promise<PersonnelIctCompletion | null>;
 	update: (id: string, data: Partial<PersonnelIctCompletionWrite>) => Promise<boolean>;
@@ -34,11 +33,6 @@ function enhance(
 	return {
 		invalidateImports() {
 			workspaceVersion++;
-		},
-
-		startLoading() {
-			workspaceVersion++;
-			base.startLoading();
 		},
 
 		load(items: PersonnelIctCompletion[], orgId: string) {

@@ -1,69 +1,19 @@
 <script lang="ts">
-	import {
-		personnelWorkspaceHydrator,
-		personnelRosterSnapshots,
-		groupCatalogSnapshots,
-		pinnedGroupsSnapshots
-	} from '$features/personnel';
-	import { calendarStatusSnapshots } from '$features/calendar';
-	import type { PersonnelWorkspaceRestricted, PersonnelWorkspaceResult } from '$features/personnel/contracts';
-	import * as Alert from '$lib/components/ui/alert';
-	import { hydrateStreamedWorkspace } from '$lib/utils/streamedWorkspaceHydrator';
-	import WorkspaceAccessRestricted from '../WorkspaceAccessRestricted.svelte';
-	import WorkspaceLoadError from '../WorkspaceLoadError.svelte';
+	import { setPersonnelWorkspace } from '$features/personnel';
+	import type { PersonnelWorkspaceResult } from '$features/personnel/contracts';
+	import { LaneWorkspace } from '$lib/utils/laneWorkspace.svelte';
+	import LaneWorkspaceRegion from '../LaneWorkspaceRegion.svelte';
+	import { personnelWorkspaceLane } from './personnelWorkspaceLane';
 
 	let { children, data } = $props();
-	let hydrationError = $state<{ orgId: string; error: Error } | null>(null);
-	let hydratedOrgId = $state<string | null>(null);
-	let restrictedOrgId = $state<string | null>(null);
-	const hydrationStores = {
-		personnelStore: personnelRosterSnapshots,
-		groupsStore: groupCatalogSnapshots,
-		statusTypesStore: calendarStatusSnapshots,
-		pinnedGroupsStore: pinnedGroupsSnapshots
-	};
-
-	$effect(() => {
-		const orgId = data.shell.org.id;
-		let cancelled = false;
-		hydrationError = null;
-		restrictedOrgId = null;
-
-		const stop = hydrateStreamedWorkspace<PersonnelWorkspaceResult | PersonnelWorkspaceRestricted>({
-			streamedWorkspace: data.personnel,
-			fallbackMessage: 'Failed to hydrate personnel workspace',
-			hydrate: async (personnel) => {
-				if ('access' in personnel) {
-					if (cancelled) return;
-					personnelWorkspaceHydrator.restrict(hydrationStores);
-					restrictedOrgId = orgId;
-					return;
-				}
-				await personnelWorkspaceHydrator.hydrate(personnel.hydration, hydrationStores);
-				if (!cancelled) hydratedOrgId = orgId;
-			},
-			onReject: (error) => {
-				hydrationError = { orgId, error };
-			}
-		});
-		return () => {
-			cancelled = true;
-			stop();
-		};
+	const workspace = new LaneWorkspace<PersonnelWorkspaceResult>({
+		source: () => data.personnel?.data,
+		shell: () => data.shell,
+		lane: personnelWorkspaceLane
 	});
+	setPersonnelWorkspace(workspace);
 </script>
 
-{#if hydrationError && hydrationError.orgId === data.shell.org.id && hydratedOrgId !== data.shell.org.id}
-	<WorkspaceLoadError subject="Personnel" />
-{:else if restrictedOrgId === data.shell.org.id}
-	<WorkspaceAccessRestricted lane="personnel" level="view" />
-{:else}
-	{#if hydrationError && hydrationError.orgId === data.shell.org.id}
-		<Alert.Root variant="warning">
-			<Alert.Description>
-				The roster could not be refreshed. Showing the last loaded roster; refresh to check the latest records.
-			</Alert.Description>
-		</Alert.Root>
-	{/if}
+<LaneWorkspaceRegion {workspace} subject="Personnel" restrictedLane="personnel">
 	{@render children()}
-{/if}
+</LaneWorkspaceRegion>

@@ -47,7 +47,7 @@
 
 	let { orgName, orgSegment, viewerDay, ctx, sections, access, updates, summaryFailure }: Props = $props();
 
-	const ready = $derived(ctx !== null && !ctx.isHydrating);
+	const ready = $derived(ctx !== null);
 	const model = $derived(ready ? ctx : null);
 	const eyebrow = $derived(
 		model ? `Dashboard · ${orgName} · ${model.totalPersonnel} personnel` : `Dashboard · ${orgName}`

@@ -1,18 +1,10 @@
 <script lang="ts">
 	import { getAccountPreferencesContext } from '$features/identity';
-	import {
-		CalendarPageContext,
-		calendarViewCoverage,
-		calendarStore,
-		CalendarWorkspaceSkeleton,
-		type CalendarPageData,
-		type CalendarWorkspaceResult,
-		type CalendarWorkspaceRestricted
-	} from '$features/calendar';
+	import { CalendarPageContext, calendarViewCoverage, calendarStore, type CalendarPageData } from '$features/calendar';
+	import { getCalendarWorkspace } from '$features/calendar/calendarWorkspaceLane';
 	import { CalendarRangeCoordinator } from '$features/calendar/contexts/CalendarRangeCoordinator.svelte';
 	import CalendarPageView from '$features/calendar/components/CalendarPageView.svelte';
 	import { getAppShellContext } from '$features/app-shell';
-	import { HeldWorkspace, workspaceScope } from '$lib/utils/heldWorkspace.svelte';
 	import { untrack } from 'svelte';
 
 	let { data } = $props();
@@ -21,12 +13,8 @@
 	const preferences = getAccountPreferencesContext();
 	const rangeCoordinator = new CalendarRangeCoordinator();
 	const shell = $derived(data.shell.kind === 'ready' ? data.shell : null);
-	const held = new HeldWorkspace<CalendarWorkspaceResult | CalendarWorkspaceRestricted>({
-		source: () => data.calendar?.data,
-		scope: () => workspaceScope(data.shell),
-		fallbackMessage: 'Failed to load calendar workspace'
-	});
-	const calendarBootstrap = $derived(held.value && !('access' in held.value) ? held.value : null);
+	const workspace = getCalendarWorkspace();
+	const calendarBootstrap = $derived(workspace.value ?? null);
 
 	// A refreshed workspace is current only for the dates it carries, so every other loaded range is read again.
 	$effect(() => {
@@ -108,20 +96,14 @@
 	});
 </script>
 
-{#if held.current.status === 'failed'}
-	<!-- The Calendar layout observes this same source and shows WorkspaceLoadError. -->
-{:else if held.current.status === 'pending'}
-	<CalendarWorkspaceSkeleton shape="grid" view={ctx.chosenView} />
-{:else}
-	<CalendarPageView
-		{ctx}
-		data={viewData}
-		rangeStatus={rangeCoordinator.status(viewCoverage)}
-		onRetryRange={() => rangeCoordinator.retryFailedRange()}
-		projection={rangeCoordinator.projection}
-		projectionStatus={rangeCoordinator.projectionStatus(viewCoverage)}
-		onRetryProjection={() => rangeCoordinator.retryFailedRange()}
-		taskingFacts={rangeCoordinator.taskingFacts}
-		onTaskingsChanged={() => rangeCoordinator.rereadEvents(data.shell.org.id)}
-	/>
-{/if}
+<CalendarPageView
+	{ctx}
+	data={viewData}
+	rangeStatus={rangeCoordinator.status(viewCoverage)}
+	onRetryRange={() => rangeCoordinator.retryFailedRange()}
+	projection={rangeCoordinator.projection}
+	projectionStatus={rangeCoordinator.projectionStatus(viewCoverage)}
+	onRetryProjection={() => rangeCoordinator.retryFailedRange()}
+	taskingFacts={rangeCoordinator.taskingFacts}
+	onTaskingsChanged={() => rangeCoordinator.rereadEvents(data.shell.org.id)}
+/>

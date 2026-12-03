@@ -5,6 +5,7 @@
 		rosterStore,
 		pinnedGroupsStore,
 		groupsStore,
+		getPersonnelWorkspace,
 		loadPersonnelModals,
 		PersonnelPageContext,
 		RosterSignals,
@@ -16,45 +17,11 @@
 	import { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
 	import { getAppShellContext } from '$features/app-shell';
 	import { getAccountPreferencesContext } from '$features/identity';
-	import { isPromiseLike, observeDeferred } from '$lib/utils/streamedRouteData';
-	import type { PersonnelWorkspaceData, PersonnelWorkspaceResult } from '$features/personnel/contracts';
+	import type { PersonnelWorkspaceData } from '$features/personnel/contracts';
 
 	let { data } = $props();
 
-	let resolvedSnapshot = $state<{ orgId: string; workspace: PersonnelWorkspaceResult } | null>(null);
-	let loadError = $state<{ orgId: string; error: Error } | null>(null);
-	const streamedWorkspace = $derived(data.personnel.data);
-	const workspace = $derived(
-		!isPromiseLike(streamedWorkspace)
-			? streamedWorkspace
-			: resolvedSnapshot && resolvedSnapshot.orgId === data.shell.org.id
-				? resolvedSnapshot.workspace
-				: null
-	);
-
-	$effect(() => {
-		const orgId = data.shell.org.id;
-		const pending = streamedWorkspace;
-		let cancelled = false;
-		loadError = null;
-		if (!isPromiseLike(pending)) {
-			resolvedSnapshot = { orgId, workspace: pending };
-			return;
-		}
-		void observeDeferred(pending, {
-			fallbackMessage: 'Failed to load personnel workspace',
-			onResolve: (workspace) => {
-				resolvedSnapshot = { orgId, workspace };
-			},
-			onReject: (error) => {
-				loadError = { orgId, error };
-			},
-			isCancelled: () => cancelled
-		});
-		return () => {
-			cancelled = true;
-		};
-	});
+	const workspace = getPersonnelWorkspace();
 
 	const org = getAppShellContext();
 	const preferences = getAccountPreferencesContext();
@@ -113,10 +80,8 @@
 {/snippet}
 
 {#key data.shell.org.id}
-	{#if loadError && loadError.orgId === data.shell.org.id && !workspace}
-		<!-- The Personnel layout observes this same source and shows WorkspaceLoadError. -->
-	{:else if workspace}
-		{@const ctx = createContext(workspace.data)}
+	{#if workspace.value}
+		{@const ctx = createContext(workspace.value.data)}
 		<PersonnelPageView {ctx} nextDays={peekNextDays} />
 		{#await loadPersonnelModals() then { default: PersonnelModals }}
 			<PersonnelModals {ctx} {modals} />

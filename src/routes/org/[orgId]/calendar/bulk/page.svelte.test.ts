@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import CalendarRoute from './calendarRoute.test.svelte';
 import { createReadyAppShellRouteData } from '../../appShell.test-support';
 import { calendarWorkspace } from '../calendarWorkspace.test-support';
@@ -13,13 +13,15 @@ vi.mock('$features/app-shell', async (importOriginal) => ({
 	getAppShellContext: () => ({ ...createClientAccess({ membershipRole: 'owner' }), orgUrlSegment: 'friendly-unit' })
 }));
 
-vi.mock('$app/state', () => ({
+const { page } = vi.hoisted(() => ({
 	page: {
 		url: new URL('http://localhost/org/friendly-unit/calendar/bulk?tab=remove'),
 		route: { id: '/org/[orgId]/calendar/bulk' },
 		data: {}
 	}
 }));
+
+vi.mock('$app/state', () => ({ page }));
 
 vi.mock('$app/navigation', () => ({
 	goto: vi.fn(),
@@ -33,7 +35,19 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 	vi.useRealTimers();
 	Object.values(calendarWorkspaceLane).forEach((store) => store.unload());
+	page.url = new URL('http://localhost/org/friendly-unit/calendar/bulk?tab=remove');
 });
+
+const alex = {
+	id: 'person-1',
+	firstName: 'Alex',
+	lastName: 'Smith',
+	rank: 'SGT',
+	groupId: 'group-1',
+	groupName: 'Alpha',
+	clinicRole: '',
+	mos: '11B'
+};
 
 it('reviews a whole saved overlap through the shell Organization when the route uses an alias', async () => {
 	vi.useFakeTimers({ toFake: ['Date'] });
@@ -115,4 +129,56 @@ it('leaves a rejected streamed workspace to the Calendar layout load error', asy
 
 	expect((await screen.findByRole('alert')).textContent).toContain('Unable to load Calendar');
 	expect(screen.queryByText('Loading bulk status operations...')).toBeNull();
+});
+
+it('keeps Add usable when the Calendar workspace refreshes while it shows dates past the workspace, reading them again once', async () => {
+	vi.useFakeTimers({ toFake: ['Date'] });
+	vi.setSystemTime(new Date(2026, 9, 20, 12));
+	page.url = new URL('http://localhost/org/org-1/calendar/bulk?tab=add');
+	const statusTypes: StatusType[] = [
+		{
+			id: 'leave',
+			name: 'Leave',
+			color: '#166534',
+			textColor: '#ffffff',
+			shortLabel: null,
+			rosterEffect: 'A',
+			sortOrder: 0,
+			archivedAt: null
+		}
+	];
+	const reads: string[] = [];
+	const held: (() => void)[] = [];
+	let hold = false;
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(async (url: string) => {
+			if (!url.startsWith('/org/org-1/api/calendar-range?')) return new Response('', { status: 404 });
+			reads.push(url);
+			const answer = Response.json({ rangeStart: '2026-10-20', rangeEnd: '2026-10-20', availabilityEntries: [] });
+			return hold ? new Promise<Response>((resolve) => held.push(() => resolve(answer))) : answer;
+		})
+	);
+	const workspace = () => Promise.resolve(calendarWorkspace('org-1', { personnel: [alex], statusTypes }));
+	const shell = createReadyAppShellRouteData({ orgId: 'org-1', orgName: 'Test Unit' });
+	const view = render(CalendarRoute, { props: { data: { ...shell, calendar: { data: workspace() } } as never } });
+	await fireEvent.click(await screen.findByRole('checkbox', { name: 'Select SGT Smith, Alex' }));
+	const summary = screen.getByRole('region', { name: 'Bulk add summary' });
+	const add = () => within(summary).getByRole<HTMLButtonElement>('button', { name: /^Add to/ });
+	await waitFor(() => expect(add().disabled).toBe(false));
+	expect(reads).toEqual([
+		'/org/org-1/api/calendar-range?rangeStart=2026-10-20&rangeEnd=2026-10-20&collections=availability'
+	]);
+	reads.length = 0;
+	hold = true;
+
+	await view.rerender({ data: { ...shell, calendar: { data: workspace() } } as never });
+
+	await waitFor(() => expect(reads.length).toBeGreaterThan(0));
+	expect(add().disabled).toBe(false);
+	expect(within(summary).queryByRole('status')).toBeNull();
+	expect(reads).toEqual([
+		'/org/org-1/api/calendar-range?rangeStart=2026-10-20&rangeEnd=2026-10-20&collections=availability'
+	]);
+	held.forEach((release) => release());
 });

@@ -20,49 +20,54 @@ afterEach(() => {
 	Object.values(calendarWorkspaceLane).forEach((store) => store.unload());
 });
 
+const assignmentTypes: AssignmentType[] = [
+	{
+		id: 'type-1',
+		name: 'Staff Duty',
+		shortName: 'SD',
+		assignTo: 'personnel',
+		color: '#2563eb',
+		poolRules: null,
+		weekendMode: 'same',
+		excusals: [],
+		showOnCalendar: false,
+		sortOrder: 0
+	}
+];
+const personnel = [
+	{
+		id: 'person-1',
+		firstName: 'Alex',
+		lastName: 'Smith',
+		rank: 'SGT',
+		groupId: 'group-1',
+		groupName: 'Alpha',
+		clinicRole: '',
+		mos: '11B'
+	}
+];
+
+/** Answers a range read with exactly the collections its URL names, and one saved duty on 22 September. */
+function answer(url: string) {
+	const params = new URL(url, 'http://localhost').searchParams;
+	const collections = params.get('collections')?.split(',') ?? [];
+	return Response.json({
+		rangeStart: params.get('rangeStart'),
+		rangeEnd: params.get('rangeEnd'),
+		...(collections.includes('availability') && { availabilityEntries: [] }),
+		...(collections.includes('assignments') && {
+			specialDays: [],
+			dailyAssignments: [{ id: 'saved', date: '2026-09-22', assignmentTypeId: 'type-1', assigneeId: 'person-1' }]
+		})
+	});
+}
+
 it('loads the visible month for the shell Organization from a streamed, differently anchored bootstrap', async () => {
 	calendarStore.goToMonth(2026, 8);
-	const assignmentTypes: AssignmentType[] = [
-		{
-			id: 'type-1',
-			name: 'Staff Duty',
-			shortName: 'SD',
-			assignTo: 'personnel',
-			color: '#2563eb',
-			poolRules: null,
-			weekendMode: 'same',
-			excusals: [],
-			showOnCalendar: false,
-			sortOrder: 0
-		}
-	];
-	const fetchRange = vi.fn(async (url: string) => {
-		if (!url.startsWith('/org/org-1/api/calendar-range?')) return new Response('', { status: 404 });
-		const params = new URL(url, 'http://localhost').searchParams;
-		const collections = params.get('collections')?.split(',') ?? [];
-		return Response.json({
-			rangeStart: params.get('rangeStart'),
-			rangeEnd: params.get('rangeEnd'),
-			...(collections.includes('availability') && { availabilityEntries: [] }),
-			...(collections.includes('assignments') && {
-				specialDays: [],
-				dailyAssignments: [{ id: 'saved', date: '2026-09-22', assignmentTypeId: 'type-1', assigneeId: 'person-1' }]
-			})
-		});
-	});
+	const fetchRange = vi.fn(async (url: string) =>
+		url.startsWith('/org/org-1/api/calendar-range?') ? answer(url) : new Response('', { status: 404 })
+	);
 	vi.stubGlobal('fetch', fetchRange);
-	const personnel = [
-		{
-			id: 'person-1',
-			firstName: 'Alex',
-			lastName: 'Smith',
-			rank: 'SGT',
-			groupId: 'group-1',
-			groupName: 'Alpha',
-			clinicRole: '',
-			mos: '11B'
-		}
-	];
 	const workspace = calendarWorkspace(
 		'org-1',
 		{ personnel, assignmentTypes },
@@ -85,6 +90,45 @@ it('loads the visible month for the shell Organization from a streamed, differen
 			'/org/org-1/api/calendar-range?rangeStart=2026-08-01&rangeEnd=2026-08-31&collections=assignments'
 		])
 	);
+});
+
+it('keeps the shown month on screen when the Calendar workspace refreshes, reading its days again once', async () => {
+	calendarStore.goToMonth(2026, 8);
+	const reads: string[] = [];
+	const held: (() => void)[] = [];
+	let hold = false;
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(async (url: string) => {
+			if (!url.startsWith('/org/org-1/api/calendar-range?')) return new Response('', { status: 404 });
+			reads.push(url);
+			return hold ? new Promise<Response>((resolve) => held.push(() => resolve(answer(url)))) : answer(url);
+		})
+	);
+	const workspace = () =>
+		Promise.resolve(
+			calendarWorkspace('org-1', { personnel, assignmentTypes }, { rangeStart: '2026-11-01', rangeEnd: '2027-01-31' })
+		);
+	const shell = createReadyAppShellRouteData({ orgId: 'org-1', orgName: 'Test Unit' });
+	const view = render(CalendarRoute, { props: { data: { ...shell, calendar: { data: workspace() } } as never } });
+	const saved = await screen.findByRole('button', { name: /^Staff Duty, Tue 22 Sept?: SGT Smith, Alex/ });
+	await waitFor(() => expect(reads).toHaveLength(2));
+	reads.length = 0;
+	hold = true;
+
+	await view.rerender({ data: { ...shell, calendar: { data: workspace() } } as never });
+
+	await waitFor(() => expect(reads.length).toBeGreaterThan(0));
+	expect(saved.isConnected).toBe(true);
+	expect(screen.getByRole('table', { name: /duty assignments/ }).getAttribute('aria-busy')).toBe('false');
+	await waitFor(() => expect(reads).toHaveLength(2));
+	expect(reads).toEqual(
+		expect.arrayContaining([
+			'/org/org-1/api/calendar-range?rangeStart=2026-09-01&rangeEnd=2026-09-30&collections=availability%2Cassignments',
+			'/org/org-1/api/calendar-range?rangeStart=2026-08-01&rangeEnd=2026-08-31&collections=assignments'
+		])
+	);
+	held.forEach((release) => release());
 });
 
 it('leaves a rejected streamed workspace to the Calendar layout load error', async () => {

@@ -369,7 +369,42 @@ function checkGroupScopeMigrations() {
 	);
 }
 
+/** Vercel calls each cron path without a session, so its handler must reject a caller before doing anything else. */
+function collectCronAuthorizationIssues(cronPaths, readRoute) {
+	const issues = [];
+	for (const cronPath of cronPaths) {
+		const file = `src/routes${cronPath}/+server.ts`;
+		const content = readRoute(file);
+		if (content === undefined) {
+			issues.push(`Cron path ${cronPath} has no handler at ${file}`);
+			continue;
+		}
+		const handlers = [
+			...content.matchAll(/export\s+const\s+(GET|POST|PUT|PATCH|DELETE)\b[^=]*=\s*async\b[\s\S]*?=>\s*\{/g)
+		];
+		if (handlers.length === 0) issues.push(`${file}: cron handler is not an exported async arrow function`);
+		for (const handler of handlers) {
+			const body = content.slice(handler.index + handler[0].length);
+			if (!/^\s*assertCronEndpointAuthorized\(/.test(body)) {
+				issues.push(`${file}: ${handler[1]} must call assertCronEndpointAuthorized as its first statement`);
+			}
+		}
+	}
+	return issues;
+}
+
+function checkCronAuthorization() {
+	const crons = JSON.parse(readRelativeFile('vercel.json')).crons ?? [];
+	errors.push(
+		...collectCronAuthorizationIssues(
+			crons.map((cron) => cron.path),
+			(file) => (existsSync(path.join(repoRoot, file)) ? readRelativeFile(file) : undefined)
+		)
+	);
+}
+
 function runGovernanceChecks() {
+	checkCronAuthorization();
 	checkRouteProviderUsage();
 	checkFeaturePermissionCouplings();
 	checkDeletedRouteAuthorizationFramework();
@@ -398,6 +433,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
 }
 
 export {
+	collectCronAuthorizationIssues,
 	collectDestructuredLocalSupabaseBindings,
 	collectFeaturePermissionCouplingIssues,
 	collectGroupScopeMigrationIssues,

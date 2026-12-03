@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 const require = createRequire(import.meta.url);
 const governance = require('../../scripts/check-governance.mjs') as {
+	collectCronAuthorizationIssues(cronPaths: string[], readRoute: (file: string) => string | undefined): string[];
 	collectFeaturePermissionCouplingIssues(sourceFiles: Array<{ path: string; content: string }>): string[];
 	collectGroupScopeMigrationIssues(
 		sourceFiles: Array<{ path: string; content: string }>,
@@ -298,5 +299,33 @@ describe('nested Group migration governance', () => {
 				}
 			])
 		).toEqual([]);
+	});
+});
+
+describe('cron endpoint authorization governance', () => {
+	const route = (body: string) => `
+		import { assertCronEndpointAuthorized } from '$features/scheduled-maintenance/index.server';
+		export const GET: RequestHandler = async ({ request }) => {
+			${body}
+		};
+	`;
+	const issues = (content: string | undefined) =>
+		governance.collectCronAuthorizationIssues(['/api/cleanup'], () => content);
+
+	it('accepts a cron handler that rejects the caller before any work', () => {
+		expect(
+			issues(
+				route('assertCronEndpointAuthorized(request.headers.get("authorization"), [secret]);\n\t\t\treturn run();')
+			)
+		).toEqual([]);
+	});
+
+	it('rejects a cron handler that works before it authorizes, or never does', () => {
+		expect(issues(route('await purge();\n\t\t\tassertCronEndpointAuthorized(header, [secret]);'))).toHaveLength(1);
+		expect(issues(route('return run();'))).toHaveLength(1);
+	});
+
+	it('rejects a scheduled path with no handler', () => {
+		expect(issues(undefined)).toEqual(['Cron path /api/cleanup has no handler at src/routes/api/cleanup/+server.ts']);
 	});
 });

@@ -4,6 +4,15 @@ import svelte from 'eslint-plugin-svelte';
 import globals from 'globals';
 import requireSettledEnhance from './scripts/eslint/require-settled-enhance.mjs';
 
+// The package root evaluates all ~7,300 icons, which costs every test file that reaches it about two seconds.
+const iconImports = [
+	{ name: '@lucide/svelte', message: "Import each icon from '@lucide/svelte/icons/<name>'." },
+	{ name: '@lucide/svelte/icons', message: "Import each icon from '@lucide/svelte/icons/<name>'." }
+];
+const palette =
+	'(bg|text|border|ring|fill|stroke|from|to|via|outline|divide|decoration|placeholder|caret|accent|shadow)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]+';
+const paletteMessage = 'Use a design token class from src/app.css, not a raw Tailwind palette color.';
+
 export default ts.config(
 	js.configs.recommended,
 	...ts.configs.recommended,
@@ -60,16 +69,7 @@ export default ts.config(
 			// Allow hasOwnProperty — Object.hasOwn not available in all target envs
 			'no-prototype-builtins': 'off',
 
-			// The package root evaluates all ~7,300 icons, which costs every test file that reaches it about two seconds.
-			'no-restricted-imports': [
-				'error',
-				{
-					paths: [
-						{ name: '@lucide/svelte', message: "Import each icon from '@lucide/svelte/icons/<name>'." },
-						{ name: '@lucide/svelte/icons', message: "Import each icon from '@lucide/svelte/icons/<name>'." }
-					]
-				}
-			]
+			'no-restricted-imports': ['error', { paths: iconImports }]
 		}
 	},
 	{
@@ -83,6 +83,49 @@ export default ts.config(
 					selector:
 						"CallExpression[callee.object.name='Object'][callee.property.name='assign'][arguments.0.type='NewExpression'][arguments.0.callee.name='Error'] > ObjectExpression > Property[key.name='status']",
 					message: "Throw RequestFailure (or fail()) from '$lib/errors' instead of attaching a status to an Error."
+				},
+				{ selector: `Literal[value=/\\b${palette}\\b/]`, message: paletteMessage },
+				{ selector: `TemplateElement[value.raw=/\\b${palette}\\b/]`, message: paletteMessage },
+				{ selector: `SvelteLiteral[value=/\\b${palette}\\b/]`, message: paletteMessage }
+			]
+		}
+	},
+	{
+		// Routes and features compose the shared dialog and chart patterns instead of the primitives under them.
+		files: ['src/routes/**/*.{ts,svelte}', 'src/features/**/*.{ts,svelte}'],
+		ignores: ['src/**/*.test.ts', 'src/**/test-support/**'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					paths: [
+						...iconImports,
+						{
+							name: '$lib/components/ui/dialog',
+							allowImportNames: ['focusAfterDialogCloses'],
+							message: 'Use AppDialog for content and forms, or ConfirmDialog for confirmations.'
+						},
+						{ name: '$lib/components/ui/alert-dialog', message: 'Use ConfirmDialog for confirmations.' },
+						{ name: 'layerchart', message: 'Use the report chart pattern in $lib/components/patterns/report-chart.' }
+					]
+				}
+			]
+		}
+	},
+	{
+		// Testing strategy: a committed test never narrows or skips the suite, and never snapshots markup.
+		files: ['src/**/*.test.ts', 'scripts/**/*.test.ts', '.agents/**/*.test.mjs'],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector: 'MemberExpression[object.name=/^(it|test|describe|suite)$/][property.name=/^(only|skip|todo)$/]',
+					message: 'Commit the whole suite: no focused, skipped or todo tests.'
+				},
+				{
+					selector:
+						'CallExpression[callee.property.name=/^(toMatchSnapshot|toMatchInlineSnapshot|toMatchFileSnapshot|toThrowErrorMatchingSnapshot|toThrowErrorMatchingInlineSnapshot)$/]',
+					message: 'Assert the behavior, not a snapshot of it.'
 				}
 			]
 		}

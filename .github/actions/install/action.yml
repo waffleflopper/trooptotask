@@ -7,7 +7,6 @@ runs:
     - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
       with:
         node-version-file: .nvmrc
-    # PR runs can restore caches saved on main, which the dependency cache workflow refreshes when these inputs change.
     - id: modules
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
@@ -18,8 +17,8 @@ runs:
       run: |
         npm install -g npm@11.12.1
         npm ci
-    # Saved before any check runs, so tool output written under node_modules never enters the cache.
-    - if: steps.modules.outputs.cache-hit != 'true'
+    - name: Save node_modules before any check writes to it
+      if: steps.modules.outputs.cache-hit != 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         path: node_modules

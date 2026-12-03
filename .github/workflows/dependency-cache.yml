@@ -1,7 +1,5 @@
 name: Dependency cache
 
-# PR runs can restore caches saved on main, but CI never runs on main. This saves node_modules there when
-# the install inputs change, and weekly so GitHub's seven-day eviction cannot drop it during a quiet week.
 on:
   push:
     branches: [main]
@@ -12,7 +10,7 @@ on:
       - scripts/patch-bits-ui-timers.mjs
       - .github/actions/install/action.yml
   schedule:
-    - cron: '17 6 * * 1'
+    - cron: '17 6 * * 1,4'
   workflow_dispatch:
 
 permissions:

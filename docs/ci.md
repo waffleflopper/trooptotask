@@ -4,19 +4,22 @@ CI runs on GitHub-hosted `ubuntu-24.04` runners until Depot CI minutes reset; se
 
 ## What runs
 
-[The workflow](../.github/workflows/ci.yml) runs on PRs that target `main` or a `feat/**` or `perf/**` integration branch and carry the `run-ci` label, and on manual dispatch. Merging to `main` starts no run. New PR updates cancel superseded runs. CI never deploys or touches a remote database.
+[The workflow](../.github/workflows/ci.yml) runs on PRs that target `main` or a `feat/**` or `perf/**` integration branch and carry the `run-ci` label, and on manual dispatch. Merging to `main` starts no CI run. [Dependency cache](../.github/workflows/dependency-cache.yml) saves `node_modules` on `main` when `package.json`, the lockfile, `.nvmrc`, the postinstall patch or [the install action](../.github/actions/install/action.yml) changes, and twice a week so GitHub's seven-day eviction of unused caches cannot drop it. PR runs can restore only caches from their own PR or `main`. New PR updates cancel superseded runs. CI never deploys or touches a remote database.
 
 Without the label every job reports skipped. Add `run-ci` once hosted review of the current head has no actionable findings. The run clears the label automatically, so later pushes wait for another deliberate re-add after review is clean. Dependabot and fork PRs get a read-only token, so their label stays and CI runs on each push. Adding any other label skips every job and cannot cancel a running check.
 
 A PR's run tests its merge with `main` as of that run. When an exact `main` commit needs CI evidence, run `gh workflow run ci.yml --ref main`, which validates everything. To rerun a PR against a newer `main`, re-add `run-ci` (on Dependabot and fork PRs, which keep the label, remove it and add it again); a job rerun reuses the old merge ref.
 
-| Job                        | Scope                                                                                                                                                                                                                                        |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Select checks              | Classifies the full PR diff, including deletions and renames, with `scripts/ci/changes.mjs`. Manual runs validate everything.                                                                                                                |
-| Repository and application | Checks changed Markdown formatting with `--ignore-path /dev/null`, local links and anchors across all tracked Markdown, and whitespace. For executable changes: format check, lint, governance, Svelte and types, full Vitest and the build. |
-| Database contracts         | Runs when Supabase, CI tooling, package manifests or the Node version change. Fresh disposable migration replay, all SQL contracts, populated-upgrade regressions and provider probes.                                                       |
+| Job                        | Scope                                                                                                                                                                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Select checks              | Classifies the full PR diff, including deletions and renames, with `scripts/ci/changes.mjs`. Manual runs validate everything.                                                                                                   |
+| Repository and application | Checks changed Markdown formatting with `--ignore-path /dev/null`, local links and anchors across all tracked Markdown, and whitespace. For executable changes: format check, lint, governance, Svelte and types and the build. |
+| Vitest (1/2), Vitest (2/2) | For executable changes, the full Vitest suite in two shards on separate runners. Vitest assigns each file to a shard by a hash of its path.                                                                                     |
+| Database contracts         | Runs when Supabase, CI tooling, package manifests or the Node version change. Fresh disposable migration replay, all SQL contracts, populated-upgrade regressions and provider probes.                                          |
 
 Only Markdown under `docs/` and the root `README.md`, `AGENTS.md`, `CLAUDE.md` and `CONTEXT.md` skip application validation. Unknown paths run it. GitHub runners are about 2.5 times slower than Depot's, so keep timeouts generous rather than retrying.
+
+The repository is private, so every job spends the account's free Actions minutes, rounded up per job. Parallel jobs shorten the wait, but each repeats checkout and install, about half a minute with a cached `node_modules`. Before adding a job or shard, check the added minutes against the free allowance.
 
 Run `npm run check:docs -- --base feat/branch` to check documentation against a local integration branch. CI keeps using the PR event's base SHA.
 

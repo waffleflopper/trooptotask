@@ -108,8 +108,7 @@ observation, failure and hold for their exact GET/query part, installing before 
 control. These browser controls establish client scheduling/recovery and do not establish real provider failures.
 `server-source arm user_org_preferences fail-hard` separately injects one synthetic provider-read 500 in the owned app
 process. Use it for first-paint fallback, strict save/read failure and Organization export failure proof. Restore the
-control before retry. Run `node --test .agents/skills/verify-trooptotask/helpers/network-control.test.mjs` for method,
-query, origin, tenant and response-order isolation.
+control before retry.
 
 ### Journey
 
@@ -340,9 +339,9 @@ so after `Refresh` the page runs the same build.
 
 The owned session writes `changelog-last-seen-USER_ID` in local storage with the id of the newest published What's New
 entry before navigation. AppShell writes that same key and value when a real user closes the dialog. There is no
-provider preference row for this dialog. Provider-session actors, seeded login contexts and `actor --form` use it. The
-key and the entry ids are unchanged by moving the entries from `changelog.ts` into the `whats_new_entries` table, so a
-browser that has seen the newest entry stays quiet; publishing a newer entry from Admin makes the dialog appear once.
+provider preference row for this dialog. Provider-session actors, seeded login contexts and `actor --form` use it.
+Entries live in the `whats_new_entries` table, so a browser that has seen the newest entry stays quiet; publishing a
+newer entry from Admin makes the dialog appear once.
 The dialog lists the newest three published entries and links to the all-updates page.
 
 Run `$V actor --show-whats-new manager home` to leave that key absent. Take a fresh snapshot and verify the What's New

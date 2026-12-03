@@ -97,6 +97,12 @@ jobs:
       - name: CI database runner safety
         if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.scope.outputs.application == 'true' }}
         run: python3 -m unittest discover -s scripts/ci -p 'test_*.py'
+      - name: Verification harness
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.scope.outputs.application == 'true' }}
+        run: |
+          node --test 'scripts/verification/*.test.mjs' '.agents/skills/verify-trooptotask/helpers/*.test.mjs'
+          python3 -m unittest scripts.verification.test_environment
+          for test in .agents/skills/verify-trooptotask/helpers/*.test.py; do python3 "$test"; done
       - name: Format
         if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.scope.outputs.application == 'true' }}
         run: npm run format:check

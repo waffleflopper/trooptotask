@@ -15,5 +15,5 @@ Use this map for architecture, authorization, provider-boundary, terminology or 
 
 - Keep Organization and Group vocabulary, independent feature lanes and member access scope. Preserve Personnel Duty Role data (`clinicRole` / `clinic_role`) and use the canonical term in new code and copy.
 - Keep business logic behind owner operations and ports, and provider-specific calls at auth edges and adapters.
-- Governance has no exception file. Do not add exceptions, allowlists or permission couplings to make new drift pass.
+- Do not add exceptions, allowlist entries or permission couplings to make new drift pass.
 - Necessary adjacent changes are part of the requested change. Record unrelated discoveries and continue. If the outcome depends on an unresolved change to authorization semantics, tenancy, provider privileges or a product contract, ask about that decision and continue the independent work.

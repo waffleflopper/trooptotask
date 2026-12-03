@@ -15,6 +15,11 @@ import {
 } from '$lib/stores/core';
 import { toastStore } from '$lib/stores/toast.svelte';
 
+function removeOne(values: number[], value: number) {
+	const index = values.indexOf(value);
+	return index === -1 ? values : [...values.slice(0, index), ...values.slice(index + 1)];
+}
+
 const PIN_FAILURE_MESSAGE = 'Failed to update pinned Groups. Try again.';
 
 export class PinnedGroupsStore {
@@ -29,6 +34,7 @@ export class PinnedGroupsStore {
 	#loadVersion = 0;
 	/** Saved pins and unpins, numbered so a snapshot requested before one of them has it applied again. */
 	#confirmed: { sequence: number; confirmedAt: number; groupId: string; pinned: boolean }[] = [];
+	#openReadsSince: number[] = [];
 
 	get list() {
 		return this.#pinnedGroups;
@@ -65,10 +71,27 @@ export class PinnedGroupsStore {
 		this.#orgId = orgId;
 	}
 
+	/** Keeps every pin change a snapshot begun at `since` may still need until the read closes. */
+	beginRead(since: number): SnapshotRead<string[]> {
+		this.#openReadsSince = [...this.#openReadsSince, since];
+		let open = true;
+		return {
+			apply: (groupIds, orgId) => this.load(groupIds, orgId, since),
+			close: () => {
+				if (!open) return;
+				open = false;
+				this.#openReadsSince = removeOne(this.#openReadsSince, since);
+			}
+		};
+	}
+
 	#confirm(groupId: string, pinned: boolean) {
 		const confirmedAt = Date.now();
+		const needed = Math.min(...this.#openReadsSince);
 		this.#confirmed = [
-			...this.#confirmed.filter((change) => change.confirmedAt > confirmedAt - CONFIRMED_CHANGE_RETENTION_MS),
+			...this.#confirmed.filter(
+				(change) => change.confirmedAt > confirmedAt - CONFIRMED_CHANGE_RETENTION_MS || change.sequence > needed
+			),
 			{ sequence: nextConfirmedSequence(), confirmedAt, groupId, pinned }
 		];
 	}
@@ -228,9 +251,8 @@ export const pinnedGroupsSnapshots = {
 		pinnedGroupManagementStore.load(groupIds, orgId);
 	},
 	beginSnapshot(since?: number): SnapshotRead<string[]> {
-		return {
-			apply: (groupIds, orgId) => pinnedGroupManagementStore.load(groupIds, orgId, since),
-			close() {}
-		};
+		return since === undefined
+			? { apply: (groupIds, orgId) => pinnedGroupManagementStore.load(groupIds, orgId), close() {} }
+			: pinnedGroupManagementStore.beginRead(since);
 	}
 } satisfies SnapshotTarget<string[]> & { load(groupIds: string[], orgId: string): void };

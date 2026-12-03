@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { PinnedGroupsStore } from './pinnedGroups.svelte';
-import { confirmedSequence, endOrganizationLifetime } from '$lib/stores/core';
+import { CONFIRMED_CHANGE_RETENTION_MS, confirmedSequence, endOrganizationLifetime } from '$lib/stores/core';
 import { toastStore } from '$lib/stores/toast.svelte';
 
 describe('pinned Group state', () => {
@@ -468,6 +468,24 @@ describe('pinned Group state', () => {
 
 		store.load([], 'org-1', requested);
 		expect(store.list).toEqual(['Alpha']);
+	});
+
+	it('keeps a pin an open snapshot still needs after the retention window passes', async () => {
+		vi.useFakeTimers();
+		try {
+			vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve({}) }));
+			const read = store.beginRead(confirmedSequence());
+			await store.pin('Alpha');
+			vi.advanceTimersByTime(CONFIRMED_CHANGE_RETENTION_MS + 1);
+			await store.pin('Bravo');
+			await store.unpin('Bravo');
+
+			read.apply([], 'org-1');
+			read.close();
+			expect(store.list).toEqual(['Alpha']);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('does not bring back the pin of a Group deleted after an older snapshot was requested', () => {

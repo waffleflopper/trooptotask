@@ -151,10 +151,14 @@ export class CalendarRangeCoordinator {
 		return this.error ? 'error' : 'loading';
 	}
 
-	/** The shown days keep the rows read before the workspace refreshed, but reading them again failed. */
+	/**
+	 * The matrix or the Events region keeps rows read before the workspace refreshed, but reading them again failed.
+	 * Each region is checked alone, since either may show while the other has never been read.
+	 */
 	refreshFailed(needed: CalendarCoverage): boolean {
 		if (this.error === null && !this.projectionFailed) return false;
-		return planCalendarRangeReads(this.#current, needed).length > 0 && this.#shows(needed);
+		const regions = [withoutEvents(needed), needed.events ? { events: needed.events } : {}];
+		return regions.some((region) => planCalendarRangeReads(this.#current, region).length > 0 && this.#shows(region));
 	}
 
 	/** The Events region alone: a failed projection read leaves `status` ready and the matrix usable. */

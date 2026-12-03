@@ -65,9 +65,10 @@ export async function loadYourUnitStep(key: SetupStepKey, event: YourUnitStepEve
 		}
 		case 'calendar': {
 			event.depends('app:setup-editor', 'app:org-core', 'app:calendar-data');
+			const lane = await laneRequest(event);
 			const [workspace, rankCatalog] = await Promise.all([
-				laneRequest(event).then(streamCalendarWorkspaceBootstrap),
-				loadCalendarSettingsRankCatalog(event)
+				streamCalendarWorkspaceBootstrap(lane),
+				loadCalendarSettingsRankCatalog(lane.request)
 			]);
 			return { ...workspace, rankCatalog };
 		}

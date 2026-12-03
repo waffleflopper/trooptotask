@@ -5,7 +5,7 @@ import { createCapabilityMap } from '$lib/access/memberAccessShape';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tick } from 'svelte';
-import { groupCatalogHydration, groupsStore, pinnedGroupsHydration, pinnedGroupsStore } from '$features/personnel';
+import { groupCatalogSnapshots, groupsStore, pinnedGroupsSnapshots, pinnedGroupsStore } from '$features/personnel';
 import { personnelStore } from '$features/personnel/stores/personnel.svelte';
 import type { Personnel } from '../personnel.types';
 import { PersonnelPageContext } from '$features/personnel/contexts/PersonnelPageContext.svelte';
@@ -69,7 +69,7 @@ describe('Group mutation denial through Personnel modal consumers', () => {
 				deros: null,
 				archivedAt: null
 			} as Personnel;
-			groupCatalogHydration.load([originalGroup], 'org-a');
+			groupCatalogSnapshots.load([originalGroup], 'org-a');
 			personnelStore.load([originalPerson], 'org-a');
 			let denied = true;
 			vi.stubGlobal(
@@ -147,7 +147,7 @@ describe('Group editor changes reach the roster in place', () => {
 			{ id: 'group-a', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const },
 			{ id: 'group-b', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 as const }
 		];
-		groupCatalogHydration.load(groups, 'org-a');
+		groupCatalogSnapshots.load(groups, 'org-a');
 		personnelStore.load([person], 'org-a');
 		const reply = Promise.withResolvers<Response>();
 		const dispatched = Promise.withResolvers<void>();
@@ -176,7 +176,7 @@ describe('Group editor changes reach the roster in place', () => {
 		oldVisit.unmount();
 		endOrganizationLifetime();
 		personnelStore.load([], 'org-b');
-		groupCatalogHydration.load(groups, 'org-a');
+		groupCatalogSnapshots.load(groups, 'org-a');
 		personnelStore.load([{ ...person, groupId: 'group-b', groupName: 'Bravo' }], 'org-a');
 		const currentModals = new ModalRegistry();
 		currentModals.open('group-manager', { select: 'group-b' });
@@ -199,7 +199,7 @@ describe('Group editor changes reach the roster in place', () => {
 	});
 
 	it('opens Unassigned through the context entry point with null', () => {
-		groupCatalogHydration.load(
+		groupCatalogSnapshots.load(
 			[{ id: 'group-a', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const }],
 			'org-a'
 		);
@@ -242,12 +242,12 @@ describe('Group editor changes reach the roster in place', () => {
 			deros: null,
 			archivedAt: null
 		} as Personnel;
-		groupCatalogHydration.load(
+		groupCatalogSnapshots.load(
 			[{ id: 'group-a', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const }],
 			'org-a'
 		);
 		personnelStore.load([person], 'org-a');
-		pinnedGroupsHydration.load(['group-a'], 'org-a');
+		pinnedGroupsSnapshots.load(['group-a'], 'org-a');
 		const requests: string[] = [];
 		vi.stubGlobal(
 			'fetch',
@@ -292,7 +292,7 @@ describe('Group editor changes reach the roster in place', () => {
 				groupName: '',
 				archivedAt: null
 			}) as Personnel;
-		groupCatalogHydration.load(
+		groupCatalogSnapshots.load(
 			[
 				{ id: 'plt', name: '1st Platoon', sortOrder: 0, parentId: null, depth: 1 as const },
 				{ id: 'sq', name: '1st Squad', sortOrder: 0, parentId: 'plt', depth: 2 as const },
@@ -305,7 +305,7 @@ describe('Group editor changes reach the roster in place', () => {
 			[member('in-plt', 'plt'), member('in-sq', 'sq'), member('in-team', 'team'), member('in-hq', 'hq')],
 			'org-a'
 		);
-		pinnedGroupsHydration.load(['plt', 'hq'], 'org-a');
+		pinnedGroupsSnapshots.load(['plt', 'hq'], 'org-a');
 		const bodies: unknown[] = [];
 		vi.stubGlobal(
 			'fetch',
@@ -334,7 +334,7 @@ describe('Group editor changes reach the roster in place', () => {
 	});
 
 	it('unpins a top-level Group once it moves under another Group', async () => {
-		groupCatalogHydration.load(
+		groupCatalogSnapshots.load(
 			[
 				{ id: 'plt', name: '1st Platoon', sortOrder: 0, parentId: null, depth: 1 as const },
 				{ id: 'hq', name: 'HQ', sortOrder: 1, parentId: null, depth: 1 as const }
@@ -342,7 +342,7 @@ describe('Group editor changes reach the roster in place', () => {
 			'org-a'
 		);
 		personnelStore.load([], 'org-a');
-		pinnedGroupsHydration.load(['plt', 'hq'], 'org-a');
+		pinnedGroupsSnapshots.load(['plt', 'hq'], 'org-a');
 		const bodies: unknown[] = [];
 		vi.stubGlobal(
 			'fetch',
@@ -383,7 +383,7 @@ describe('Group editor changes reach the roster in place', () => {
 		} as Personnel;
 
 		function openPreview() {
-			groupCatalogHydration.load(
+			groupCatalogSnapshots.load(
 				[
 					{ id: 'group-a', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const },
 					{ id: 'group-b', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 as const }
@@ -447,7 +447,7 @@ describe('Group editor changes reach the roster in place', () => {
 
 describe('scoped Personnel creation', () => {
 	it('requires an explicit permitted Group and retains the draft through a failed save', async () => {
-		groupCatalogHydration.load(
+		groupCatalogSnapshots.load(
 			[
 				{ id: 'alpha', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const },
 				{ id: 'bravo', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 as const }
@@ -535,7 +535,7 @@ describe('rejected Group rename feedback', () => {
 			{ id: 'group-a', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const },
 			{ id: 'group-b', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 as const }
 		];
-		groupCatalogHydration.load(groups, 'org-a');
+		groupCatalogSnapshots.load(groups, 'org-a');
 		personnelStore.load([], 'org-a');
 		const requests: string[] = [];
 		vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {

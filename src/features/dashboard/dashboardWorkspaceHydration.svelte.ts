@@ -1,22 +1,19 @@
 import {
-	calendarStatusHydration,
-	calendarAvailabilityHydration,
-	calendarAssignmentsHydration,
-	rangeCoversDate,
+	calendarStatusSnapshots,
+	calendarAvailabilitySnapshots,
+	calendarAssignmentsSnapshots,
 	rangeCoversSpan
 } from '$features/calendar';
-import { trainingTypeHydration } from '$features/training';
-import { groupCatalogHydration } from '$features/personnel';
-import type { Group } from '$features/personnel/contracts';
-import { pinnedGroupsHydration } from '$features/personnel';
-import { personnelRosterHydration } from '$features/personnel';
-import { confirmedBeforeRequest, type StoreRead } from '$lib/stores/core';
+import { trainingTypeSnapshots } from '$features/training';
+import { groupCatalogSnapshots, personnelRosterSnapshots, pinnedGroupsSnapshots } from '$features/personnel';
+import type { Group, Personnel } from '$features/personnel/contracts';
+import type { CollectionSnapshots, SnapshotTarget } from '$lib/stores/core';
 import {
 	createFeatureLaneWorkspaceHydrator,
-	type FeatureLaneWorkspaceHydrationTargetDescriptor
+	snapshotDescriptor,
+	type LaneSnapshotEntry
 } from '$lib/utils/featureLaneWorkspaceHydration.svelte';
 import type { TrainingType } from '$features/training/contracts';
-import type { Personnel } from '$features/personnel/contracts';
 import type {
 	AssignmentType,
 	AvailabilityEntry,
@@ -26,47 +23,18 @@ import type {
 } from '$features/calendar/contracts';
 import { fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
 import { runEndsCovering } from './read-model/availabilityRuns';
-import type {
-	DashboardAssignmentsWorkspaceHydrationTarget,
-	DashboardRangeHydrationTarget,
-	DashboardWorkspaceHydration,
-	DashboardWorkspaceHydrationTarget
-} from './contracts';
-
-export interface DashboardHydrationLoadable<T> {
-	readonly orgId: string;
-	readonly loadVersion?: number;
-	readonly items?: T[];
-	load(items: T[], orgId: string): void;
-	startLoading?(): void;
-}
-
-export interface DashboardRangeHydrationLoadable<T extends { id: string }> extends DashboardHydrationLoadable<T> {
-	beginRead(since?: number): StoreRead<T>;
-}
-
-export interface DashboardAssignmentsHydrationLoadable {
-	readonly orgId: string;
-	readonly loadVersion?: number;
-	load(types: AssignmentType[], assignments: DailyAssignment[], orgId: string): void;
-	beginRead(since?: number): StoreRead<DailyAssignment>;
-	startLoading?(): void;
-}
-
-export interface DashboardPinnedGroupsHydrationLoadable {
-	readonly orgId: string;
-	readonly loadVersion?: number;
-	load(items: string[], orgId: string): void;
-}
+import type { DashboardAssignmentsHydrationItems, DashboardWorkspaceHydration } from './contracts';
 
 export interface DashboardHydrationStores {
-	personnelStore: DashboardHydrationLoadable<Personnel>;
-	groupsStore: DashboardHydrationLoadable<Group>;
-	statusTypesStore: DashboardHydrationLoadable<StatusType>;
-	availabilityEntriesStore: DashboardRangeHydrationLoadable<AvailabilityEntry>;
-	calendarAssignmentsStore: DashboardAssignmentsHydrationLoadable;
-	trainingTypesStore: DashboardHydrationLoadable<TrainingType>;
-	pinnedGroupsStore: DashboardPinnedGroupsHydrationLoadable;
+	personnelStore: CollectionSnapshots<Personnel>;
+	groupsStore: CollectionSnapshots<Group>;
+	statusTypesStore: CollectionSnapshots<StatusType>;
+	availabilityEntriesStore: CollectionSnapshots<AvailabilityEntry>;
+	calendarAssignmentsStore: SnapshotTarget<DashboardAssignmentsHydrationItems, DailyAssignment> & {
+		load(types: AssignmentType[], assignments: DailyAssignment[], orgId: string): void;
+	};
+	trainingTypesStore: CollectionSnapshots<TrainingType>;
+	pinnedGroupsStore: SnapshotTarget<string[]> & { load(groupIds: string[], orgId: string): void };
 }
 
 export interface DashboardWorkspaceHydrator {
@@ -75,33 +43,14 @@ export interface DashboardWorkspaceHydrator {
 }
 
 const defaultDashboardHydrationStores: DashboardHydrationStores = {
-	personnelStore: personnelRosterHydration,
-	groupsStore: groupCatalogHydration,
-	statusTypesStore: calendarStatusHydration,
-	availabilityEntriesStore: calendarAvailabilityHydration,
-	calendarAssignmentsStore: calendarAssignmentsHydration,
-	trainingTypesStore: trainingTypeHydration,
-	pinnedGroupsStore: pinnedGroupsHydration
+	personnelStore: personnelRosterSnapshots,
+	groupsStore: groupCatalogSnapshots,
+	statusTypesStore: calendarStatusSnapshots,
+	availabilityEntriesStore: calendarAvailabilitySnapshots,
+	calendarAssignmentsStore: calendarAssignmentsSnapshots,
+	trainingTypesStore: trainingTypeSnapshots,
+	pinnedGroupsStore: pinnedGroupsSnapshots
 };
-
-function createTargetDescriptor<T>(
-	target: DashboardWorkspaceHydrationTarget<T>,
-	store: DashboardHydrationLoadable<T>,
-	orgId: string,
-	targetName: string
-): FeatureLaneWorkspaceHydrationTargetDescriptor | undefined {
-	if (target.mode === 'preserve-client') return undefined;
-
-	return {
-		targetName,
-		snapshotKey: target.snapshotKey,
-		items: target.items,
-		storeOrgId: () => store.orgId,
-		storeLoadVersion: () => store.loadVersion,
-		startLoading: store.startLoading ? () => store.startLoading?.() : undefined,
-		apply: (items) => store.load(items as T[], orgId)
-	};
-}
 
 /**
  * The server follows each absence that runs past the window to its end, so the snapshot also owns those
@@ -121,82 +70,6 @@ function availabilitySnapshotCovers(range: CalendarDateRange, snapshot: readonly
 	};
 }
 
-// Dashboard shares Calendar's stores, so its snapshot reconciles only the dates it read.
-function createAvailabilityDescriptor(
-	target: DashboardRangeHydrationTarget<AvailabilityEntry>,
-	store: DashboardRangeHydrationLoadable<AvailabilityEntry>,
-	orgId: string,
-	targetName: string,
-	confirmedBeforeRequest: number
-): FeatureLaneWorkspaceHydrationTargetDescriptor | undefined {
-	if (target.mode === 'preserve-client') return undefined;
-	const read = store.beginRead(confirmedBeforeRequest);
-
-	return {
-		targetName,
-		snapshotKey: target.snapshotKey,
-		items: target.items,
-		storeOrgId: () => store.orgId,
-		storeLoadVersion: () => store.loadVersion,
-		startLoading: store.startLoading ? () => store.startLoading?.() : undefined,
-		apply: (items) => {
-			const entries = items as AvailabilityEntry[];
-			store.load(
-				store.orgId === orgId ? read.reconcile(entries, availabilitySnapshotCovers(target.range, entries)) : entries,
-				orgId
-			);
-		},
-		settle: () => read.close()
-	};
-}
-
-function createCalendarAssignmentsDescriptor(
-	target: DashboardAssignmentsWorkspaceHydrationTarget,
-	store: DashboardAssignmentsHydrationLoadable,
-	orgId: string,
-	targetName: string,
-	confirmedBeforeRequest: number
-): FeatureLaneWorkspaceHydrationTargetDescriptor | undefined {
-	if (target.mode === 'preserve-client') return undefined;
-	const read = store.beginRead(confirmedBeforeRequest);
-
-	return {
-		targetName,
-		snapshotKey: target.snapshotKey,
-		items: target.items,
-		storeOrgId: () => store.orgId,
-		storeLoadVersion: () => store.loadVersion,
-		startLoading: store.startLoading ? () => store.startLoading?.() : undefined,
-		apply: (items) => {
-			const { types, assignments } = items as { types: AssignmentType[]; assignments: DailyAssignment[] };
-			store.load(
-				types,
-				store.orgId === orgId ? read.reconcile(assignments, rangeCoversDate(target.range)) : assignments,
-				orgId
-			);
-		},
-		settle: () => read.close()
-	};
-}
-
-function createPinnedGroupsDescriptor(
-	target: DashboardWorkspaceHydrationTarget<string>,
-	store: DashboardPinnedGroupsHydrationLoadable,
-	orgId: string,
-	targetName: string
-): FeatureLaneWorkspaceHydrationTargetDescriptor | undefined {
-	if (target.mode === 'preserve-client') return undefined;
-
-	return {
-		targetName,
-		snapshotKey: target.snapshotKey,
-		items: target.items,
-		storeOrgId: () => store.orgId,
-		storeLoadVersion: () => store.loadVersion,
-		apply: (items) => store.load(items as string[], orgId)
-	};
-}
-
 export function createDashboardWorkspaceHydrator(): DashboardWorkspaceHydrator {
 	const hydrationTargets = createFeatureLaneWorkspaceHydrator({ logTag: 'dashboard-hydration' });
 
@@ -210,28 +83,35 @@ export function createDashboardWorkspaceHydrator(): DashboardWorkspaceHydrator {
 			stores: DashboardHydrationStores = defaultDashboardHydrationStores
 		): Promise<void> {
 			if (!hydration) return;
-			const { orgId } = hydration;
+			const { orgId, confirmedChangesByTab } = hydration;
+			const range = hydration.availabilityEntries.range;
+			const lane = <V, T>(entry: LaneSnapshotEntry<V, T>) => snapshotDescriptor(entry, orgId, confirmedChangesByTab);
 			const descriptors = [
-				createTargetDescriptor(hydration.personnel, stores.personnelStore, orgId, 'personnel'),
-				createTargetDescriptor(hydration.groups, stores.groupsStore, orgId, 'groups'),
-				createTargetDescriptor(hydration.statusTypes, stores.statusTypesStore, orgId, 'statusTypes'),
-				createAvailabilityDescriptor(
-					hydration.availabilityEntries,
-					stores.availabilityEntriesStore,
+				lane({ name: 'personnel', snapshot: hydration.personnel, target: stores.personnelStore }),
+				lane({ name: 'groups', snapshot: hydration.groups, target: stores.groupsStore }),
+				lane({ name: 'statusTypes', snapshot: hydration.statusTypes, target: stores.statusTypesStore }),
+				snapshotDescriptor(
+					{
+						name: 'availabilityEntries',
+						snapshot: hydration.availabilityEntries,
+						target: stores.availabilityEntriesStore,
+						overrideCoverage: (entries) => availabilitySnapshotCovers(range, entries)
+					},
 					orgId,
-					'availabilityEntries',
-					confirmedBeforeRequest(hydration.confirmedChangesByTab)
+					confirmedChangesByTab
 				),
-				createCalendarAssignmentsDescriptor(
-					hydration.calendarAssignments,
-					stores.calendarAssignmentsStore,
+				snapshotDescriptor(
+					{
+						name: 'calendarAssignments',
+						snapshot: hydration.calendarAssignments,
+						target: stores.calendarAssignmentsStore
+					},
 					orgId,
-					'calendarAssignments',
-					confirmedBeforeRequest(hydration.confirmedChangesByTab)
+					confirmedChangesByTab
 				),
-				createTargetDescriptor(hydration.trainingTypes, stores.trainingTypesStore, orgId, 'trainingTypes'),
-				createPinnedGroupsDescriptor(hydration.pinnedGroups, stores.pinnedGroupsStore, orgId, 'pinnedGroups')
-			].filter((descriptor): descriptor is FeatureLaneWorkspaceHydrationTargetDescriptor => descriptor !== undefined);
+				lane({ name: 'trainingTypes', snapshot: hydration.trainingTypes, target: stores.trainingTypesStore }),
+				lane({ name: 'pinnedGroups', snapshot: hydration.pinnedGroups, target: stores.pinnedGroupsStore })
+			];
 
 			await hydrationTargets.applyDescriptors(orgId, descriptors);
 		}

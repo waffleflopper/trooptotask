@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { testCollectionSnapshots, testValueSnapshots } from '$lib/test-support/snapshotStores';
+import { collectionSnapshots } from '$lib/stores/core';
 import type { Group } from '$features/personnel/contracts';
 import type { Personnel } from '$features/personnel/contracts';
 import type { IctTask, PersonnelIctCompletion } from './criticalTasks.types';
@@ -17,40 +19,13 @@ function deferred<T>() {
 	return { promise, resolve };
 }
 
-function createLoadable<T>() {
-	let orgId = '';
-	let items: T[] = [];
-	let loading = false;
-	return {
-		get orgId() {
-			return orgId;
-		},
-		get items() {
-			return items;
-		},
-		get loading() {
-			return loading;
-		},
-		loadCount: 0,
-		load(nextItems: T[], nextOrgId: string) {
-			items = nextItems;
-			orgId = nextOrgId;
-			loading = false;
-			this.loadCount += 1;
-		},
-		startLoading() {
-			loading = true;
-		}
-	};
-}
-
 function createStores() {
 	return {
-		personnelStore: createLoadable<Personnel>(),
-		groupsStore: createLoadable<Group>(),
-		pinnedGroupsStore: createLoadable<string>(),
-		ictTasksStore: createLoadable<IctTask>(),
-		personnelIctCompletionsStore: createLoadable<PersonnelIctCompletion>()
+		personnelStore: testCollectionSnapshots<Personnel>(),
+		groupsStore: testCollectionSnapshots<Group>(),
+		pinnedGroupsStore: testValueSnapshots<string[]>([]),
+		ictTasksStore: testCollectionSnapshots<IctTask>(),
+		personnelIctCompletionsStore: testCollectionSnapshots<PersonnelIctCompletion>()
 	} satisfies CriticalTasksHydrationStores;
 }
 
@@ -69,13 +44,12 @@ describe('Critical Tasks workspace hydration adapter', () => {
 		} as PersonnelIctCompletion;
 		const hydration: CriticalTasksWorkspaceHydration = {
 			orgId: 'org-1',
-			personnel: { mode: 'replace', snapshotKey: 'personnel:1', items: [personnel] },
-			groups: { mode: 'replace', snapshotKey: 'groups:1', items: [group] },
-			pinnedGroups: { mode: 'replace', snapshotKey: 'pins:1', items: ['Alpha'] },
-			ictTasks: { mode: 'replace', snapshotKey: 'tasks:1', items: [ictTask] },
+			confirmedChangesByTab: {},
+			personnel: { snapshotKey: 'personnel:1', items: [personnel] },
+			groups: { snapshotKey: 'groups:1', items: [group] },
+			pinnedGroups: { snapshotKey: 'pins:1', items: ['Alpha'] },
+			ictTasks: { snapshotKey: 'tasks:1', items: [ictTask] },
 			personnelIctCompletions: {
-				mode: 'replace',
-				deferred: true,
 				snapshotKey: 'completions:1',
 				items: deferredCompletions.promise
 			}
@@ -109,11 +83,12 @@ describe('Critical Tasks workspace hydration adapter', () => {
 			items: PersonnelIctCompletion[] | Promise<PersonnelIctCompletion[]>
 		): CriticalTasksWorkspaceHydration => ({
 			orgId,
-			personnel: { mode: 'replace', snapshotKey: 'personnel:1', items: [] },
-			groups: { mode: 'replace', snapshotKey: 'groups:1', items: [] },
-			pinnedGroups: { mode: 'replace', snapshotKey: 'pins:1', items: [] },
-			ictTasks: { mode: 'replace', snapshotKey: 'tasks:1', items: [] },
-			personnelIctCompletions: { mode: 'replace', deferred: true, snapshotKey, items }
+			confirmedChangesByTab: {},
+			personnel: { snapshotKey: 'personnel:1', items: [] },
+			groups: { snapshotKey: 'groups:1', items: [] },
+			pinnedGroups: { snapshotKey: 'pins:1', items: [] },
+			ictTasks: { snapshotKey: 'tasks:1', items: [] },
+			personnelIctCompletions: { snapshotKey, items }
 		});
 		await hydrator.hydrate(hydrationWith('org-1', 'completions:1', [shown]), stores);
 
@@ -133,7 +108,10 @@ describe('Critical Tasks workspace hydration adapter', () => {
 	});
 
 	it('keeps a completion saved while a refresh streams when the older snapshot lands', async () => {
-		const stores = { ...createStores(), personnelIctCompletionsStore };
+		const stores = {
+			...createStores(),
+			personnelIctCompletionsStore: collectionSnapshots(personnelIctCompletionsStore)
+		};
 		const hydrator = createCriticalTasksWorkspaceHydrator();
 		const shown = { id: 'completion1', personnelId: 'p1', ictTaskId: 'task1' } as PersonnelIctCompletion;
 		const saved = { id: 'completion2', personnelId: 'p2', ictTaskId: 'task1' } as PersonnelIctCompletion;
@@ -142,11 +120,12 @@ describe('Critical Tasks workspace hydration adapter', () => {
 			items: PersonnelIctCompletion[] | Promise<PersonnelIctCompletion[]>
 		): CriticalTasksWorkspaceHydration => ({
 			orgId: 'org-1',
-			personnel: { mode: 'replace', snapshotKey: 'personnel:1', items: [] },
-			groups: { mode: 'replace', snapshotKey: 'groups:1', items: [] },
-			pinnedGroups: { mode: 'replace', snapshotKey: 'pins:1', items: [] },
-			ictTasks: { mode: 'replace', snapshotKey: 'tasks:1', items: [] },
-			personnelIctCompletions: { mode: 'replace', deferred: true, snapshotKey, items }
+			confirmedChangesByTab: {},
+			personnel: { snapshotKey: 'personnel:1', items: [] },
+			groups: { snapshotKey: 'groups:1', items: [] },
+			pinnedGroups: { snapshotKey: 'pins:1', items: [] },
+			ictTasks: { snapshotKey: 'tasks:1', items: [] },
+			personnelIctCompletions: { snapshotKey, items }
 		});
 		await hydrator.hydrate(hydrationWith('completions:1', [shown]), stores);
 

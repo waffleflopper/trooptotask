@@ -10,7 +10,7 @@ import type { CalendarWorkspaceData } from '$features/calendar/calendar.types';
 import { availabilityStore } from '$features/calendar/stores/availability.svelte';
 import { dailyAssignmentsStore } from '$features/calendar/stores/dailyAssignments.svelte';
 import { statusTypesStore } from '$features/calendar/stores/statusTypes.svelte';
-import { groupCatalogHydration } from '$features/personnel';
+import { groupCatalogSnapshots } from '$features/personnel';
 import type { CalendarOperationsPageAccess } from '../contracts';
 import type { Personnel } from '$features/personnel/contracts';
 import type { AssignmentType } from '$features/calendar/contracts';
@@ -134,7 +134,7 @@ describe('AssignmentPlannerPage', () => {
 		mockOrg = makeOrg();
 		calendarStore.goToMonth(2026, 8);
 		dailyAssignmentsStore.load(assignmentTypes, [], 'org-1');
-		groupCatalogHydration.load(
+		groupCatalogSnapshots.load(
 			[{ id: 'group-1', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const }],
 			'org-1'
 		);
@@ -204,7 +204,7 @@ it('saves a Group duty chosen in a cell or the column menu by the Group id', asy
 	calendarStore.goToMonth(2026, 8);
 	const groupType = { ...modType, id: 'group-duty', name: 'Group Duty', shortName: 'GD', assignTo: 'group' as const };
 	dailyAssignmentsStore.load([groupType], [], 'org-1');
-	groupCatalogHydration.load(
+	groupCatalogSnapshots.load(
 		[
 			{ id: 'group-alpha', name: 'Alpha Renamed', sortOrder: 0, parentId: null, depth: 1 as const },
 			{ id: 'group-bravo', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 as const }
@@ -253,7 +253,7 @@ it('offers a Group-scoped member only the Groups in their scope, and no roster c
 	calendarStore.goToMonth(2026, 8);
 	const groupType = { ...modType, id: 'group-duty', name: 'Group Duty', shortName: 'GD', assignTo: 'group' as const };
 	dailyAssignmentsStore.load([groupType], [], 'org-1');
-	groupCatalogHydration.load(
+	groupCatalogSnapshots.load(
 		[
 			{ id: 'group-alpha', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const },
 			{ id: 'group-bravo', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 as const }
@@ -752,7 +752,7 @@ describe('planner visible-month loading', () => {
 		mockOrg = makeOrg();
 		calendarStore.goToMonth(2026, 8);
 		dailyAssignmentsStore.load(assignmentTypes, [], 'org-1');
-		groupCatalogHydration.load(
+		groupCatalogSnapshots.load(
 			[{ id: 'group-1', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const }],
 			'org-1'
 		);

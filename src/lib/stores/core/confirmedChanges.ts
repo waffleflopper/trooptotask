@@ -1,3 +1,7 @@
+import type { ConfirmedChangesByTab } from '$lib/utils/laneSnapshot';
+
+export type { ConfirmedChangesByTab };
+
 /**
  * Changes the server confirmed, numbered by one sequence per browser tab. Each tab writes its
  * latest number to its own cookie, so a snapshot request carries the change its tab confirmed
@@ -20,9 +24,6 @@ export const CONFIRMED_CHANGE_RETENTION_MS = 10 * 60 * 1000;
 // Bounds cookies left by tabs that closed without a final `pagehide`; a live tab refreshes its own.
 const COOKIE_MAX_AGE_SECONDS = 24 * 60 * 60;
 const COOKIE_REFRESH_MS = 60 * 60 * 1000;
-
-/** The confirmed-change sequence each tab's cookie carried on one request. */
-export type ConfirmedChangesByTab = Record<string, number>;
 
 export class SnapshotTooOldError extends Error {
 	constructor() {

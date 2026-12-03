@@ -3,23 +3,19 @@ import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithContext } from '$lib/server/adapters/httpAdapter';
 import { createRequestDashboardWorkspaceContext } from '$lib/server/adapters/requestContexts.server';
 import {
-	createCompositeWorkspaceSnapshotKey,
-	createWorkspaceHydrationTarget,
-	createWorkspaceValueHydrationTarget,
+	createDatedLaneSnapshot,
+	createLaneSnapshot,
 	isPromiseLike,
-	type DeferredData,
-	type HydrationItems
+	type DeferredData
 } from '$lib/server/adapters/streamedWorkspace';
 import type { Cookies } from '@sveltejs/kit';
 import { readConfirmedChangeCookies, type ConfirmedChangesByTab } from '$lib/stores/core';
 
 import {
 	DASHBOARD_WORKSPACE_KEY,
-	type DashboardAssignmentsWorkspaceHydrationTarget,
-	type DashboardRangeHydrationTarget,
+	type DashboardAssignmentsHydrationItems,
 	type DashboardWorkspaceData,
 	type DashboardWorkspaceHydration,
-	type DashboardWorkspaceHydrationTarget,
 	type DashboardWorkspaceResult
 } from '$features/dashboard/contracts';
 export interface DashboardWorkspaceRequestContext {
@@ -32,24 +28,9 @@ export interface DashboardWorkspaceRouteData {
 	[DASHBOARD_WORKSPACE_KEY]: DeferredData<DashboardWorkspaceResult>;
 }
 
-function createDashboardHydrationTarget<T>(items: HydrationItems<T>): DashboardWorkspaceHydrationTarget<T> {
-	return createWorkspaceHydrationTarget(items, { mode: 'replace', resolvedSnapshotKey: 'hash' });
-}
-
-function createDashboardRangeHydrationTarget<T>(
-	items: HydrationItems<T>,
-	range: DashboardWorkspaceData['range']
-): DashboardRangeHydrationTarget<T> {
-	return {
-		...createWorkspaceHydrationTarget(items, { mode: 'range', resolvedSnapshotKey: 'hash' }),
-		snapshotKey: createCompositeWorkspaceSnapshotKey({ items, range }, { resolved: 'hash' }),
-		range
-	};
-}
-
 function createDashboardAssignmentsItems(
 	data: DashboardWorkspaceData
-): DashboardAssignmentsWorkspaceHydrationTarget['items'] {
+): DashboardAssignmentsHydrationItems | Promise<DashboardAssignmentsHydrationItems> {
 	if (isPromiseLike(data.todayAssignments)) {
 		return data.todayAssignments.then((assignments) => ({
 			types: data.assignmentTypes,
@@ -63,17 +44,6 @@ function createDashboardAssignmentsItems(
 	};
 }
 
-function createDashboardAssignmentsHydrationTarget(
-	data: DashboardWorkspaceData
-): DashboardAssignmentsWorkspaceHydrationTarget {
-	const items = createDashboardAssignmentsItems(data);
-
-	return {
-		...createWorkspaceValueHydrationTarget(items, { mode: 'range', resolvedSnapshotKey: 'hash' }),
-		range: data.range
-	};
-}
-
 function createDashboardWorkspaceHydration(
 	orgId: string,
 	data: DashboardWorkspaceData,
@@ -82,13 +52,13 @@ function createDashboardWorkspaceHydration(
 	return {
 		orgId,
 		confirmedChangesByTab,
-		personnel: createDashboardHydrationTarget(data.personnel),
-		groups: createDashboardHydrationTarget(data.groups),
-		statusTypes: createDashboardHydrationTarget(data.statusTypes),
-		availabilityEntries: createDashboardRangeHydrationTarget(data.availabilityEntries, data.range),
-		calendarAssignments: createDashboardAssignmentsHydrationTarget(data),
-		trainingTypes: createDashboardHydrationTarget(data.trainingTypes),
-		pinnedGroups: createDashboardHydrationTarget(data.pinnedGroups)
+		personnel: createLaneSnapshot(data.personnel),
+		groups: createLaneSnapshot(data.groups),
+		statusTypes: createLaneSnapshot(data.statusTypes),
+		availabilityEntries: createDatedLaneSnapshot(data.availabilityEntries, data.range),
+		calendarAssignments: createDatedLaneSnapshot(createDashboardAssignmentsItems(data), data.range),
+		trainingTypes: createLaneSnapshot(data.trainingTypes),
+		pinnedGroups: createLaneSnapshot(data.pinnedGroups)
 	};
 }
 

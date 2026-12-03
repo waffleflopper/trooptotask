@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Page from './+page.svelte';
 import TrainingTypesRoute from './trainingTypesRoute.test.svelte';
 import { trainingTypesStore } from '$features/training';
-import { personnelRosterHydration } from '$features/personnel';
+import { personnelRosterSnapshots } from '$features/personnel';
 import type { TrainingWorkspaceResult } from '$features/training/contracts';
 import type { Personnel } from '$features/personnel/contracts';
 import type { TrainingType } from '$features/training/contracts';
@@ -69,12 +69,13 @@ function makeDeferredBootstrap(): TrainingWorkspaceResult {
 		data,
 		hydration: {
 			orgId: 'org-1',
-			personnel: { mode: 'replace', snapshotKey: 'personnel:1', items: data.personnel },
-			groups: { mode: 'replace', snapshotKey: 'groups:1', items: data.groups },
-			trainingTypes: { mode: 'replace', snapshotKey: 'types:1', items: data.trainingTypes },
-			trainingViews: { mode: 'replace', snapshotKey: 'views:1', items: data.trainingViews },
-			personnelTrainings: { mode: 'replace', snapshotKey: 'trainings:1', items: data.personnelTrainings },
-			pinnedGroups: { mode: 'replace', snapshotKey: 'pinned:1', items: data.pinnedGroups }
+			confirmedChangesByTab: {},
+			personnel: { snapshotKey: 'personnel:1', items: data.personnel },
+			groups: { snapshotKey: 'groups:1', items: data.groups },
+			trainingTypes: { snapshotKey: 'types:1', items: data.trainingTypes },
+			trainingViews: { snapshotKey: 'views:1', items: data.trainingViews },
+			personnelTrainings: { snapshotKey: 'trainings:1', items: data.personnelTrainings },
+			pinnedGroups: { snapshotKey: 'pinned:1', items: data.pinnedGroups }
 		}
 	};
 }
@@ -116,13 +117,13 @@ const trainingType: TrainingType = {
 
 describe('training types page', () => {
 	beforeEach(() => {
-		personnelRosterHydration.load([], 'org-stale');
+		personnelRosterSnapshots.load([], 'org-stale');
 		trainingTypesStore.load([], 'org-stale');
 	});
 
 	afterEach(() => {
 		cleanup();
-		personnelRosterHydration.load([], 'org-test-reset');
+		personnelRosterSnapshots.load([], 'org-test-reset');
 		trainingTypesStore.load([], 'org-test-reset');
 	});
 
@@ -142,7 +143,7 @@ describe('training types page', () => {
 	});
 
 	it('renders the resolved page once current-org stores hydrate', async () => {
-		personnelRosterHydration.load(personnel, 'org-1');
+		personnelRosterSnapshots.load(personnel, 'org-1');
 		trainingTypesStore.load([trainingType], 'org-1');
 
 		render(Page, {
@@ -160,7 +161,7 @@ describe('training types page', () => {
 	});
 
 	it('keeps the same page on screen while a refresh of the same Organization streams', async () => {
-		personnelRosterHydration.load(personnel, 'org-1');
+		personnelRosterSnapshots.load(personnel, 'org-1');
 		trainingTypesStore.load([trainingType], 'org-1');
 		const shell = { org: { id: 'org-1' } };
 		const view = render(Page, {
@@ -177,7 +178,7 @@ describe('training types page', () => {
 	});
 
 	it('returns to loading at once when the Organization changes', async () => {
-		personnelRosterHydration.load(personnel, 'org-1');
+		personnelRosterSnapshots.load(personnel, 'org-1');
 		trainingTypesStore.load([trainingType], 'org-1');
 		const view = render(Page, {
 			props: {
@@ -205,8 +206,8 @@ describe('training types page', () => {
 		});
 		const bootstrapWith = (key: string, roster: Personnel[] | Promise<Personnel[]>) => {
 			const bootstrap = makeDeferredBootstrap();
-			bootstrap.hydration.personnel = { mode: 'replace', snapshotKey: `personnel:${key}`, items: roster };
-			bootstrap.hydration.trainingTypes = { mode: 'replace', snapshotKey: `types:${key}`, items: [trainingType] };
+			bootstrap.hydration.personnel = { snapshotKey: `personnel:${key}`, items: roster };
+			bootstrap.hydration.trainingTypes = { snapshotKey: `types:${key}`, items: [trainingType] };
 			return bootstrap;
 		};
 		const view = render(TrainingTypesRoute, {

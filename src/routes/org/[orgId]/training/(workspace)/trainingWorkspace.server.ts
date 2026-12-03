@@ -6,18 +6,11 @@ import type { Cookies } from '@sveltejs/kit';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithContext } from '$lib/server/adapters/httpAdapter';
 import { readConfirmedChangeCookies, type ConfirmedChangesByTab } from '$lib/stores/core';
-import {
-	createWorkspaceHydrationTarget,
-	createWorkspaceValueHydrationTarget,
-	settleWorkspaceDenial,
-	type DeferredData,
-	type HydrationItems
-} from '$lib/server/adapters/streamedWorkspace';
+import { createLaneSnapshot, settleWorkspaceDenial, type DeferredData } from '$lib/server/adapters/streamedWorkspace';
 import {
 	TRAINING_WORKSPACE_LANE_KEY,
 	type TrainingWorkspaceData,
 	type TrainingWorkspaceHydration,
-	type TrainingWorkspaceHydrationTarget,
 	type TrainingWorkspaceRestricted,
 	type TrainingWorkspaceResult
 } from '$features/training/contracts';
@@ -35,10 +28,6 @@ export interface TrainingWorkspaceRouteData {
 	training: DeferredData<TrainingWorkspaceResult | TrainingWorkspaceRestricted>;
 }
 
-function createTrainingHydrationTarget<T>(items: HydrationItems<T>): TrainingWorkspaceHydrationTarget<T> {
-	return createWorkspaceHydrationTarget(items, { mode: 'replace', resolvedSnapshotKey: 'hash' });
-}
-
 function createTrainingWorkspaceHydration(
 	orgId: string,
 	data: TrainingWorkspaceData,
@@ -47,18 +36,18 @@ function createTrainingWorkspaceHydration(
 	const hydration: TrainingWorkspaceHydration = {
 		orgId,
 		confirmedChangesByTab,
-		personnel: createTrainingHydrationTarget(data.personnel),
-		groups: createTrainingHydrationTarget(data.groups),
-		trainingTypes: createTrainingHydrationTarget(data.trainingTypes),
-		trainingViews: createTrainingHydrationTarget(data.trainingViews),
-		personnelTrainings: createTrainingHydrationTarget(data.personnelTrainings),
-		pinnedGroups: createTrainingHydrationTarget(data.pinnedGroups)
+		personnel: createLaneSnapshot(data.personnel),
+		groups: createLaneSnapshot(data.groups),
+		trainingTypes: createLaneSnapshot(data.trainingTypes),
+		trainingViews: createLaneSnapshot(data.trainingViews),
+		personnelTrainings: createLaneSnapshot(data.personnelTrainings),
+		pinnedGroups: createLaneSnapshot(data.pinnedGroups)
 	};
 	if (data.rankCatalog) {
-		hydration.rankCatalog = createTrainingHydrationTarget(data.rankCatalog);
+		hydration.rankCatalog = createLaneSnapshot(data.rankCatalog);
 	}
 	if (data.readiness) {
-		hydration.readiness = createWorkspaceValueHydrationTarget(data.readiness, { mode: 'replace' });
+		hydration.readiness = createLaneSnapshot(data.readiness);
 	}
 	return hydration;
 }

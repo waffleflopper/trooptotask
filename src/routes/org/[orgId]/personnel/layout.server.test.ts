@@ -70,7 +70,7 @@ type PersonnelLoadEvent = Parameters<ReturnType<typeof _createPersonnelLayoutLoa
 function eventFor(segment = ORG_SEGMENT): PersonnelLoadEvent {
 	return {
 		locals: {} as App.Locals,
-		cookies: {} as import('@sveltejs/kit').Cookies,
+		cookies: { getAll: () => [] } as unknown as import('@sveltejs/kit').Cookies,
 		params: { orgId: segment },
 		url: new URL(`https://example.test/org/${segment}/personnel`),
 		depends: vi.fn(),

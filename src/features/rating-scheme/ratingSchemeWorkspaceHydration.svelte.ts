@@ -1,21 +1,14 @@
 import { ratingSchemeStore } from './stores/ratingScheme.svelte';
 import {
 	createFeatureLaneWorkspaceHydrator,
-	type FeatureLaneWorkspaceHydrationTargetDescriptor
+	snapshotDescriptor
 } from '$lib/utils/featureLaneWorkspaceHydration.svelte';
+import { collectionSnapshots, type CollectionSnapshots } from '$lib/stores/core';
 import type { RatingSchemeEntry } from './rating-scheme.types';
-import type { RatingSchemeWorkspaceHydration, RatingSchemeWorkspaceHydrationTarget } from './contracts';
-
-export interface RatingSchemeHydrationLoadable<T> {
-	readonly orgId: string;
-	readonly loadVersion?: number;
-	readonly items?: T[];
-	load(items: T[], orgId: string): void;
-	startLoading?(): void;
-}
+import type { RatingSchemeWorkspaceHydration } from './contracts';
 
 export interface RatingSchemeHydrationStores {
-	ratingSchemeStore: RatingSchemeHydrationLoadable<RatingSchemeEntry>;
+	ratingSchemeStore: CollectionSnapshots<RatingSchemeEntry>;
 }
 
 export interface RatingSchemeWorkspaceHydrator {
@@ -25,27 +18,8 @@ export interface RatingSchemeWorkspaceHydrator {
 }
 
 const defaultRatingSchemeHydrationStores: RatingSchemeHydrationStores = {
-	ratingSchemeStore
+	ratingSchemeStore: collectionSnapshots(ratingSchemeStore)
 };
-
-function createTargetDescriptor<T>(
-	target: RatingSchemeWorkspaceHydrationTarget<T>,
-	store: RatingSchemeHydrationLoadable<T>,
-	orgId: string,
-	targetName: string
-): FeatureLaneWorkspaceHydrationTargetDescriptor | undefined {
-	if (target.mode === 'preserve-client') return undefined;
-
-	return {
-		targetName,
-		snapshotKey: target.snapshotKey,
-		items: target.items,
-		storeOrgId: () => store.orgId,
-		storeLoadVersion: () => store.loadVersion,
-		startLoading: store.startLoading ? () => store.startLoading?.() : undefined,
-		apply: (items) => store.load(items as T[], orgId)
-	};
-}
 
 export function createRatingSchemeWorkspaceHydrator(): RatingSchemeWorkspaceHydrator {
 	const hydrationTargets = createFeatureLaneWorkspaceHydrator({ logTag: 'rating-scheme-hydration' });
@@ -65,14 +39,12 @@ export function createRatingSchemeWorkspaceHydrator(): RatingSchemeWorkspaceHydr
 			stores: RatingSchemeHydrationStores = defaultRatingSchemeHydrationStores
 		): Promise<void> {
 			if (!hydration) return;
-			const { orgId } = hydration;
-			const descriptor = createTargetDescriptor(
-				hydration.ratingSchemeEntries,
-				stores.ratingSchemeStore,
+			const { orgId, confirmedChangesByTab } = hydration;
+			const descriptor = snapshotDescriptor(
+				{ name: 'ratingSchemeEntries', snapshot: hydration.ratingSchemeEntries, target: stores.ratingSchemeStore },
 				orgId,
-				'ratingSchemeEntries'
+				confirmedChangesByTab
 			);
-			if (!descriptor) return;
 
 			await hydrationTargets.applyDescriptors(orgId, [descriptor]);
 		}

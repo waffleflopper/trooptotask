@@ -1,15 +1,18 @@
-import { availabilityStore } from '$features/calendar/stores/availability.svelte';
 import { dailyAssignmentsStore } from '$features/calendar/stores/dailyAssignments.svelte';
-import { specialDaysStore } from '$features/calendar/stores/specialDays.svelte';
-import type { CalendarRangeData } from '$features/calendar/calendar.types';
+import {
+	calendarAssignmentsSnapshots,
+	calendarAvailabilitySnapshots,
+	specialDaySnapshots
+} from '$features/calendar/webSources.svelte';
+import type { CalendarAssignmentsHydrationItems, CalendarRangeData } from '$features/calendar/calendar.types';
 import type { AvailabilityEntry, DailyAssignment, SpecialDay } from '$features/calendar/contracts';
-import type { StoreRead } from '$lib/stores/core';
-import { rangeCoversDate, rangeCoversSpan, type CalendarRangeRequest } from './calendarRange';
+import type { SnapshotRead } from '$lib/stores/core';
+import type { CalendarRangeRequest } from './calendarRange';
 
 export interface CalendarRangeRead {
-	availability: StoreRead<AvailabilityEntry>;
-	specialDays: StoreRead<SpecialDay>;
-	assignments: StoreRead<DailyAssignment>;
+	availability: SnapshotRead<AvailabilityEntry[], AvailabilityEntry>;
+	specialDays: SnapshotRead<SpecialDay[], SpecialDay>;
+	assignments: SnapshotRead<CalendarAssignmentsHydrationItems, DailyAssignment>;
 	close(): void;
 }
 
@@ -31,9 +34,9 @@ export async function loadCalendarRange(orgId: string, read: CalendarRangeReques
 /** Begin before requesting a range so applying it keeps saves and deletes confirmed meanwhile. */
 export function beginCalendarRangeRead(): CalendarRangeRead {
 	const reads = {
-		availability: availabilityStore.beginRead(),
-		specialDays: specialDaysStore.beginRead(),
-		assignments: dailyAssignmentsStore.beginRead()
+		availability: calendarAvailabilitySnapshots.beginSnapshot(),
+		specialDays: specialDaySnapshots.beginSnapshot(),
+		assignments: calendarAssignmentsSnapshots.beginSnapshot()
 	};
 	return {
 		...reads,
@@ -47,29 +50,12 @@ export function beginCalendarRangeRead(): CalendarRangeRead {
 
 /** Applies each collection the read returned; a collection it did not request keeps its rows. */
 export function mergeCalendarRangeIntoStores(orgId: string, data: CalendarRangeData, read: CalendarRangeRead): void {
-	if (data.availabilityEntries) {
-		availabilityStore.load(
-			availabilityStore.orgId === orgId
-				? read.availability.reconcile(data.availabilityEntries, rangeCoversSpan(data))
-				: data.availabilityEntries,
-			orgId
-		);
-	}
-	if (data.specialDays) {
-		specialDaysStore.load(
-			specialDaysStore.orgId === orgId
-				? read.specialDays.reconcile(data.specialDays, rangeCoversDate(data))
-				: data.specialDays,
-			orgId
-		);
-	}
+	const range = { rangeStart: data.rangeStart, rangeEnd: data.rangeEnd };
+	if (data.availabilityEntries) read.availability.apply(data.availabilityEntries, orgId, { range });
+	if (data.specialDays) read.specialDays.apply(data.specialDays, orgId, { range });
 	if (data.dailyAssignments) {
-		dailyAssignmentsStore.load(
-			dailyAssignmentsStore.types,
-			dailyAssignmentsStore.orgId === orgId
-				? read.assignments.reconcile(data.dailyAssignments, rangeCoversDate(data))
-				: data.dailyAssignments,
-			orgId
-		);
+		read.assignments.apply({ types: dailyAssignmentsStore.types, assignments: data.dailyAssignments }, orgId, {
+			range
+		});
 	}
 }

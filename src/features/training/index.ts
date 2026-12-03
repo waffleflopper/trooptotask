@@ -14,7 +14,7 @@ export {
 	recordTrainingCompletions,
 	saveTrainingRecord
 } from './personnelTrainingRequests';
-export { trainingTypeSource, trainingTypeHydration } from './webSources.svelte';
+export { trainingTypeSource, trainingTypeSnapshots } from './webSources.svelte';
 
 export { isTrainingApplicable } from './utils/applicability';
 export { filterColumnsByView } from './utils/viewFiltering';

@@ -3,7 +3,7 @@ import { PERSONNEL_RANK_ORDER } from '../personnelRank';
 import { groupsStore } from './groups.svelte';
 import { pinnedGroupsStore } from './pinnedGroups.svelte';
 import { createRosterReadModel, type CreateRosterReadModelInput, type RosterReadModel } from '../rosterReadModel';
-import { defineStore } from '$lib/stores/core';
+import { collectionSnapshots, defineStore } from '$lib/stores/core';
 import type { Store } from '$lib/stores/core';
 import type { Personnel } from '../personnel.types';
 
@@ -75,28 +75,7 @@ export const rosterStore: RosterReadStore = {
 	}
 };
 
-/** The owned entry point for workspace snapshots from other feature lanes. */
-export const personnelRosterHydration = {
-	get loadVersion() {
-		return personnelStore.loadVersion;
-	},
-	get items() {
-		return personnelStore.items;
-	},
-	get orgId() {
-		return personnelStore.orgId;
-	},
-	load(items: Personnel[], orgId: string) {
-		personnelStore.load(items, orgId);
-	},
-	/** Lets a lane that stays usable through a refresh keep people confirmed after the refresh's request left. */
-	beginRead(since?: number) {
-		return personnelStore.beginRead(since);
-	},
-	startLoading() {
-		personnelStore.startLoading();
-	}
-};
+export const personnelRosterSnapshots = collectionSnapshots(personnelStore);
 
 /** Create through the Personnel adapter while retaining the shared roster backing. */
 export async function createPersonnel(data: Omit<Personnel, 'id'>): Promise<Personnel | null> {

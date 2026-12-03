@@ -1,14 +1,15 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { testCollectionSnapshots, testValueSnapshots } from '$lib/test-support/snapshotStores';
 import type { Group } from '$features/personnel/contracts';
 import type { TrainingType } from '$features/training/contracts';
 import type { Personnel } from '$features/personnel/contracts';
 import type { AssignmentType, AvailabilityEntry, StatusType, DailyAssignment } from '$features/calendar/contracts';
-import { createMockAdapter, createStore, endOrganizationLifetime } from '$lib/stores/core';
-import { dailyAssignmentsStore } from '$features/calendar';
+import { createMockAdapter, endOrganizationLifetime, storeSnapshotRead } from '$lib/stores/core';
+import { dailyAssignmentsStore, rangeCoversDate, rangeCoversSpan } from '$features/calendar';
 import { confirmedChangesSentNow } from '$lib/test-support/confirmedChangeCookies';
 import { createDashboardWorkspaceHydrator, type DashboardHydrationStores } from './dashboardWorkspaceHydration.svelte';
-import type { DashboardWorkspaceHydration } from './contracts';
+import type { DashboardAssignmentsHydrationItems, DashboardWorkspaceHydration } from './contracts';
 
 function deferred<T>() {
 	let resolve!: (value: T) => void;
@@ -18,43 +19,13 @@ function deferred<T>() {
 	return { promise, resolve };
 }
 
-function createLoadable<T>() {
-	let orgId = '';
-	let items: T[] = [];
-	let loading = false;
-	return {
-		get orgId() {
-			return orgId;
-		},
-		get items() {
-			return items;
-		},
-		get loading() {
-			return loading;
-		},
-		loadCount: 0,
-		load(nextItems: T[], nextOrgId: string) {
-			items = nextItems;
-			orgId = nextOrgId;
-			loading = false;
-			this.loadCount += 1;
-		},
-		startLoading() {
-			loading = true;
-		}
-	};
-}
-
-function createRangeStore<T extends { id: string }>() {
-	return createStore<T>({
-		resource: 'shared-calendar-rows',
-		adapter: createMockAdapter<T>({ create: async (data) => ({ id: 'saved-1', ...data }) as T })
-	});
-}
-
-function createCalendarAssignmentsLoadable() {
-	const rows = createRangeStore<DailyAssignment>();
+function createCalendarAssignmentsSnapshots() {
+	const rows = testCollectionSnapshots<DailyAssignment>();
 	let types: AssignmentType[] = [];
+	const load = (nextTypes: AssignmentType[], assignments: DailyAssignment[], orgId: string) => {
+		types = nextTypes;
+		rows.load(assignments, orgId);
+	};
 	return {
 		get orgId() {
 			return rows.orgId;
@@ -71,25 +42,48 @@ function createCalendarAssignmentsLoadable() {
 		get loading() {
 			return rows.loading;
 		},
-		load(typesNext: AssignmentType[], assignmentsNext: DailyAssignment[], nextOrgId: string) {
-			types = typesNext;
-			rows.load(assignmentsNext, nextOrgId);
-		},
-		beginRead: (since?: number) => rows.beginRead(since),
-		startLoading: () => rows.startLoading()
+		load,
+		startLoading: rows.startLoading,
+		beginSnapshot: (since?: number) =>
+			storeSnapshotRead<DailyAssignment, DashboardAssignmentsHydrationItems>(
+				rows.store,
+				since,
+				(assignments, value, orgId) => load(value.types, assignments, orgId),
+				(value) => value.assignments,
+				rangeCoversDate
+			)
 	};
 }
 
 function createStores() {
 	return {
-		personnelStore: createLoadable<Personnel>(),
-		groupsStore: createLoadable<Group>(),
-		statusTypesStore: createLoadable<StatusType>(),
-		availabilityEntriesStore: createRangeStore<AvailabilityEntry>(),
-		calendarAssignmentsStore: createCalendarAssignmentsLoadable(),
-		trainingTypesStore: createLoadable<TrainingType>(),
-		pinnedGroupsStore: createLoadable<string>()
+		personnelStore: testCollectionSnapshots<Personnel>(),
+		groupsStore: testCollectionSnapshots<Group>(),
+		statusTypesStore: testCollectionSnapshots<StatusType>(),
+		availabilityEntriesStore: testCollectionSnapshots<AvailabilityEntry>({
+			coversRange: rangeCoversSpan,
+			adapter: createMockAdapter<AvailabilityEntry>({
+				create: async (data) => ({ id: 'saved-1', ...data }) as AvailabilityEntry
+			})
+		}),
+		calendarAssignmentsStore: createCalendarAssignmentsSnapshots(),
+		trainingTypesStore: testCollectionSnapshots<TrainingType>(),
+		pinnedGroupsStore: testValueSnapshots<string[]>([])
 	} satisfies DashboardHydrationStores;
+}
+
+function emptyDashboard(orgId = 'org-1'): DashboardWorkspaceHydration {
+	return {
+		orgId,
+		confirmedChangesByTab: confirmedChangesSentNow(),
+		personnel: { snapshotKey: 'personnel', items: [] },
+		groups: { snapshotKey: 'groups', items: [] },
+		statusTypes: { snapshotKey: 'status-types', items: [] },
+		availabilityEntries: { snapshotKey: 'availability', items: [], range: DASHBOARD_RANGE },
+		calendarAssignments: { snapshotKey: 'assignments', items: { types: [], assignments: [] }, range: DASHBOARD_RANGE },
+		trainingTypes: { snapshotKey: 'training-types', items: [] },
+		pinnedGroups: { snapshotKey: 'pinned', items: [] }
+	};
 }
 
 const DASHBOARD_RANGE = { rangeStart: '2026-04-30', rangeEnd: '2026-05-15' };
@@ -104,25 +98,21 @@ describe('Dashboard workspace hydration adapter', () => {
 		const hydration: DashboardWorkspaceHydration = {
 			orgId: 'org-1',
 			confirmedChangesByTab: {},
-			personnel: { mode: 'replace', snapshotKey: 'personnel:1', items: [{ id: 'p1' } as Personnel] },
-			groups: { mode: 'replace', snapshotKey: 'groups:1', items: [{ id: 'g1', name: 'Alpha' } as Group] },
-			statusTypes: { mode: 'replace', snapshotKey: 'status-types:1', items: [{ id: 'st1' } as StatusType] },
+			personnel: { snapshotKey: 'personnel:1', items: [{ id: 'p1' } as Personnel] },
+			groups: { snapshotKey: 'groups:1', items: [{ id: 'g1', name: 'Alpha' } as Group] },
+			statusTypes: { snapshotKey: 'status-types:1', items: [{ id: 'st1' } as StatusType] },
 			availabilityEntries: {
-				mode: 'range',
-				deferred: true,
 				snapshotKey: 'availability:1',
 				items: availability.promise,
 				range: DASHBOARD_RANGE
 			},
 			calendarAssignments: {
-				mode: 'range',
-				deferred: true,
 				snapshotKey: 'assignments:1',
 				items: assignments.promise,
 				range: DASHBOARD_RANGE
 			},
-			trainingTypes: { mode: 'replace', snapshotKey: 'training-types:1', items: [{ id: 'tt1' } as TrainingType] },
-			pinnedGroups: { mode: 'replace', snapshotKey: 'pinned:1', items: ['Alpha'] }
+			trainingTypes: { snapshotKey: 'training-types:1', items: [{ id: 'tt1' } as TrainingType] },
+			pinnedGroups: { snapshotKey: 'pinned:1', items: ['Alpha'] }
 		};
 
 		const pending = createDashboardWorkspaceHydrator().hydrate(hydration, stores);
@@ -159,28 +149,15 @@ describe('Dashboard workspace hydration adapter', () => {
 		stores.availabilityEntriesStore.load([december, stale], 'org-1');
 		const availability = deferred<AvailabilityEntry[]>();
 		const hydration: DashboardWorkspaceHydration = {
-			orgId: 'org-1',
-			confirmedChangesByTab: confirmedChangesSentNow(),
-			personnel: { mode: 'preserve-client', snapshotKey: 'personnel', items: [] },
-			groups: { mode: 'preserve-client', snapshotKey: 'groups', items: [] },
-			statusTypes: { mode: 'preserve-client', snapshotKey: 'status-types', items: [] },
+			...emptyDashboard(),
 			availabilityEntries: {
-				mode: 'range',
 				snapshotKey: 'availability:2',
 				items: availability.promise,
 				range: DASHBOARD_RANGE
-			},
-			calendarAssignments: {
-				mode: 'preserve-client',
-				snapshotKey: 'assignments',
-				items: { types: [], assignments: [] },
-				range: DASHBOARD_RANGE
-			},
-			trainingTypes: { mode: 'preserve-client', snapshotKey: 'training-types', items: [] },
-			pinnedGroups: { mode: 'preserve-client', snapshotKey: 'pinned', items: [] }
+			}
 		};
 
-		const saved = await stores.availabilityEntriesStore.add({
+		const saved = await stores.availabilityEntriesStore.store.add({
 			personnelId: 'p1',
 			statusTypeId: 'leave',
 			startDate: '2026-05-02',
@@ -205,25 +182,12 @@ describe('Dashboard workspace hydration adapter', () => {
 			'org-1'
 		);
 		const hydration: DashboardWorkspaceHydration = {
-			orgId: 'org-1',
-			confirmedChangesByTab: confirmedChangesSentNow(),
-			personnel: { mode: 'preserve-client', snapshotKey: 'personnel', items: [] },
-			groups: { mode: 'preserve-client', snapshotKey: 'groups', items: [] },
-			statusTypes: { mode: 'preserve-client', snapshotKey: 'status-types', items: [] },
+			...emptyDashboard(),
 			availabilityEntries: {
-				mode: 'range',
 				snapshotKey: 'availability:continued',
 				items: [deployment],
 				range: DASHBOARD_RANGE
-			},
-			calendarAssignments: {
-				mode: 'preserve-client',
-				snapshotKey: 'assignments',
-				items: { types: [], assignments: [] },
-				range: DASHBOARD_RANGE
-			},
-			trainingTypes: { mode: 'preserve-client', snapshotKey: 'training-types', items: [] },
-			pinnedGroups: { mode: 'preserve-client', snapshotKey: 'pinned', items: [] }
+			}
 		};
 
 		await createDashboardWorkspaceHydrator().hydrate(hydration, stores);
@@ -257,19 +221,13 @@ describe('Dashboard workspace hydration adapter', () => {
 				Response.json(init?.method === 'DELETE' ? { success: true } : [chargeOfQuarters])
 			)
 		);
-		const preserved = { mode: 'preserve-client' as const, items: [] };
-		const dashboard = (snapshotKey: string, items: DashboardWorkspaceHydration['calendarAssignments']['items']) =>
-			({
-				orgId: 'org-1',
-				confirmedChangesByTab: confirmedChangesSentNow(),
-				personnel: { ...preserved, snapshotKey: 'personnel' },
-				groups: { ...preserved, snapshotKey: 'groups' },
-				statusTypes: { ...preserved, snapshotKey: 'status-types' },
-				availabilityEntries: { ...preserved, snapshotKey: 'availability', range: DASHBOARD_RANGE },
-				calendarAssignments: { mode: 'range', deferred: true, snapshotKey, items, range: DASHBOARD_RANGE },
-				trainingTypes: { ...preserved, snapshotKey: 'training-types' },
-				pinnedGroups: { ...preserved, snapshotKey: 'pinned' }
-			}) satisfies DashboardWorkspaceHydration;
+		const dashboard = (
+			snapshotKey: string,
+			items: DashboardWorkspaceHydration['calendarAssignments']['items']
+		): DashboardWorkspaceHydration => ({
+			...emptyDashboard(),
+			calendarAssignments: { snapshotKey, items, range: DASHBOARD_RANGE }
+		});
 		endOrganizationLifetime();
 		const hydrator = createDashboardWorkspaceHydrator();
 		await hydrator.hydrate(

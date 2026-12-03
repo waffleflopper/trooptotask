@@ -72,8 +72,8 @@ function makeBootstrap(): RatingSchemeWorkspaceResult {
 		},
 		hydration: {
 			orgId: 'org-1',
+			confirmedChangesByTab: {},
 			ratingSchemeEntries: {
-				mode: 'replace',
 				snapshotKey: 'rating-scheme:1',
 				items: []
 			}

@@ -22,11 +22,12 @@ function createWorkspace(orgId = 'org-1'): CriticalTasksWorkspaceResult {
 		},
 		hydration: {
 			orgId,
-			personnel: { mode: 'replace', snapshotKey: 'personnel:empty', items: [] },
-			groups: { mode: 'replace', snapshotKey: 'groups:empty', items: [] },
-			pinnedGroups: { mode: 'replace', snapshotKey: 'pins:empty', items: [] },
-			ictTasks: { mode: 'replace', snapshotKey: 'ict-tasks:empty', items: [] },
-			personnelIctCompletions: { mode: 'replace', snapshotKey: 'completions:empty', items: [] }
+			confirmedChangesByTab: {},
+			personnel: { snapshotKey: 'personnel:empty', items: [] },
+			groups: { snapshotKey: 'groups:empty', items: [] },
+			pinnedGroups: { snapshotKey: 'pins:empty', items: [] },
+			ictTasks: { snapshotKey: 'ict-tasks:empty', items: [] },
+			personnelIctCompletions: { snapshotKey: 'completions:empty', items: [] }
 		}
 	};
 }

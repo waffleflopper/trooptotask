@@ -1,50 +1,25 @@
 import { onboardingStore } from './stores/onboarding.svelte';
 import { onboardingTemplateStore } from './stores/onboardingTemplate.svelte';
-import type {
-	OnboardingTemplate,
-	OnboardingTemplateStep,
-	PersonnelOnboarding
-} from '$features/onboarding/onboarding.types';
+import type { PersonnelOnboarding } from '$features/onboarding/onboarding.types';
 import { onboardingTrainingTypes } from './stores/onboardingTrainingTypes.svelte';
 import type { TrainingTypeLabel } from '$features/training/contracts';
-import { groupCatalogHydration } from '$features/personnel';
-import type { Group } from '$features/personnel/contracts';
-import { personnelRosterHydration } from '$features/personnel';
+import { groupCatalogSnapshots, personnelRosterSnapshots } from '$features/personnel';
+import type { Group, Personnel } from '$features/personnel/contracts';
 import {
 	createFeatureLaneWorkspaceHydrator,
-	reconcileOnLoad,
+	snapshotDescriptor,
 	type FeatureLaneHydrationOptions,
-	type FeatureLaneWorkspaceHydrationTargetDescriptor
+	type LaneSnapshotEntry
 } from '$lib/utils/featureLaneWorkspaceHydration.svelte';
-import type { Personnel } from '$features/personnel/contracts';
-import type { StoreRead } from '$lib/stores/core';
-import type {
-	OnboardingTemplatesWorkspaceHydrationTarget,
-	OnboardingWorkspaceHydration,
-	OnboardingWorkspaceHydrationTarget
-} from './contracts';
-
-export interface OnboardingHydrationLoadable<T> {
-	readonly orgId: string;
-	readonly loadVersion?: number;
-	readonly items?: T[];
-	load(items: T[], orgId: string): void;
-	startLoading?(): void;
-	beginRead?(since?: number): StoreRead<T & { id: string }>;
-}
-
-export interface OnboardingTemplatesHydrationLoadable {
-	readonly orgId: string;
-	readonly loadVersion?: number;
-	load(templates: OnboardingTemplate[], steps: OnboardingTemplateStep[], orgId: string): void;
-}
+import { collectionSnapshots, type CollectionSnapshots, type SnapshotTarget } from '$lib/stores/core';
+import type { OnboardingTemplatesSnapshot, OnboardingWorkspaceHydration } from './contracts';
 
 export interface OnboardingHydrationStores {
-	personnelStore: OnboardingHydrationLoadable<Personnel>;
-	groupsStore: OnboardingHydrationLoadable<Group>;
-	trainingTypesStore: OnboardingHydrationLoadable<TrainingTypeLabel>;
-	onboardingTemplateStore: OnboardingTemplatesHydrationLoadable;
-	onboardingStore: OnboardingHydrationLoadable<PersonnelOnboarding>;
+	personnelStore: CollectionSnapshots<Personnel>;
+	groupsStore: CollectionSnapshots<Group>;
+	trainingTypesStore: CollectionSnapshots<TrainingTypeLabel>;
+	onboardingTemplateStore: SnapshotTarget<OnboardingTemplatesSnapshot>;
+	onboardingStore: CollectionSnapshots<PersonnelOnboarding>;
 }
 
 export interface OnboardingWorkspaceHydrator {
@@ -56,55 +31,24 @@ export interface OnboardingWorkspaceHydrator {
 	reset(): void;
 }
 
-type OnboardingTemplatesResolved = Pick<OnboardingTemplatesWorkspaceHydrationTarget, 'templates' | 'steps'>;
-
 const defaultOnboardingHydrationStores: OnboardingHydrationStores = {
-	personnelStore: personnelRosterHydration,
-	groupsStore: groupCatalogHydration,
-	trainingTypesStore: onboardingTrainingTypes,
-	onboardingTemplateStore,
-	onboardingStore
+	personnelStore: personnelRosterSnapshots,
+	groupsStore: groupCatalogSnapshots,
+	trainingTypesStore: collectionSnapshots(onboardingTrainingTypes),
+	onboardingTemplateStore: {
+		get orgId() {
+			return onboardingTemplateStore.orgId;
+		},
+		get loadVersion() {
+			return onboardingTemplateStore.hydrationVersion;
+		},
+		beginSnapshot: () => ({
+			apply: ({ templates, steps }, orgId) => onboardingTemplateStore.load(templates, steps, orgId),
+			close() {}
+		})
+	},
+	onboardingStore: collectionSnapshots(onboardingStore)
 };
-
-function createTargetDescriptor<T>(
-	target: OnboardingWorkspaceHydrationTarget<T>,
-	store: OnboardingHydrationLoadable<T>,
-	orgId: string,
-	targetName: string
-): FeatureLaneWorkspaceHydrationTargetDescriptor | undefined {
-	if (target.mode === 'preserve-client') return undefined;
-
-	return {
-		targetName,
-		snapshotKey: target.snapshotKey,
-		items: target.items,
-		storeOrgId: () => store.orgId,
-		storeLoadVersion: () => store.loadVersion,
-		startLoading: store.startLoading ? () => store.startLoading?.() : undefined,
-		apply: (items) => store.load(items as T[], orgId)
-	};
-}
-
-function createTemplatesTargetDescriptor(
-	target: OnboardingTemplatesWorkspaceHydrationTarget,
-	store: OnboardingTemplatesHydrationLoadable,
-	orgId: string,
-	targetName: string
-): FeatureLaneWorkspaceHydrationTargetDescriptor | undefined {
-	if (target.mode === 'preserve-client') return undefined;
-
-	return {
-		targetName,
-		snapshotKey: target.snapshotKey,
-		items: { templates: target.templates, steps: target.steps },
-		storeOrgId: () => store.orgId,
-		storeLoadVersion: () => store.loadVersion,
-		apply: (items) => {
-			const { templates, steps } = items as OnboardingTemplatesResolved;
-			store.load(templates, steps, orgId);
-		}
-	};
-}
 
 export function createOnboardingWorkspaceHydrator(): OnboardingWorkspaceHydrator {
 	const hydrationTargets = createFeatureLaneWorkspaceHydrator({ logTag: 'onboarding-hydration' });
@@ -120,30 +64,19 @@ export function createOnboardingWorkspaceHydrator(): OnboardingWorkspaceHydrator
 			options?: FeatureLaneHydrationOptions
 		): Promise<void> {
 			if (!hydration) return;
-			const { orgId } = hydration;
+			const { orgId, confirmedChangesByTab } = hydration;
+			const lane = <V, T>(entry: LaneSnapshotEntry<V, T>) => snapshotDescriptor(entry, orgId, confirmedChangesByTab);
 			const descriptors = [
-				// Add Person in Start onboarding writes the shared roster while this page stays up.
-				reconcileOnLoad(
-					createTargetDescriptor(hydration.personnel, stores.personnelStore, orgId, 'personnel'),
-					stores.personnelStore,
-					orgId,
-					hydration.confirmedChangesByTab
-				),
-				createTargetDescriptor(hydration.groups, stores.groupsStore, orgId, 'groups'),
-				createTargetDescriptor(hydration.trainingTypes, stores.trainingTypesStore, orgId, 'trainingTypes'),
-				createTemplatesTargetDescriptor(
-					hydration.onboardingTemplates,
-					stores.onboardingTemplateStore,
-					orgId,
-					'onboardingTemplates'
-				),
-				reconcileOnLoad(
-					createTargetDescriptor(hydration.onboardings, stores.onboardingStore, orgId, 'onboardings'),
-					stores.onboardingStore,
-					orgId,
-					hydration.confirmedChangesByTab
-				)
-			].filter((descriptor): descriptor is FeatureLaneWorkspaceHydrationTargetDescriptor => descriptor !== undefined);
+				lane({ name: 'personnel', snapshot: hydration.personnel, target: stores.personnelStore }),
+				lane({ name: 'groups', snapshot: hydration.groups, target: stores.groupsStore }),
+				lane({ name: 'trainingTypes', snapshot: hydration.trainingTypes, target: stores.trainingTypesStore }),
+				lane({
+					name: 'onboardingTemplates',
+					snapshot: hydration.onboardingTemplates,
+					target: stores.onboardingTemplateStore
+				}),
+				lane({ name: 'onboardings', snapshot: hydration.onboardings, target: stores.onboardingStore })
+			];
 
 			await hydrationTargets.applyDescriptors(orgId, descriptors, options);
 		}

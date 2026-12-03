@@ -1,5 +1,6 @@
 import { SvelteMap } from 'svelte/reactivity';
-import { confirmedBeforeRequest, type ConfirmedChangesByTab, type StoreRead } from '$lib/stores/core';
+import { confirmedBeforeRequest, type ConfirmedChangesByTab, type SnapshotTarget } from '$lib/stores/core';
+import type { LaneSnapshot } from './laneSnapshot';
 import { isPromiseLike } from './streamedRouteData';
 
 export interface FeatureLaneWorkspaceHydrationTargetDescriptor {
@@ -14,28 +15,28 @@ export interface FeatureLaneWorkspaceHydrationTargetDescriptor {
 	settle?(): void;
 }
 
-export interface ReconcilableStore<T extends { id: string }> {
-	readonly orgId: string;
-	load(items: T[], orgId: string): void;
-	beginRead?(since?: number): StoreRead<T>;
+export interface LaneSnapshotEntry<V, T = never> {
+	name: string;
+	snapshot: LaneSnapshot<V>;
+	target: SnapshotTarget<V, T>;
+	overrideCoverage?: (value: V) => (item: T) => boolean;
 }
 
-/**
- * A store that stays usable through a refresh can confirm a save after the refresh's request left. Its snapshot is
- * older than that save, so the changes confirmed since are applied on top of it instead of being replaced.
- */
-export function reconcileOnLoad<T extends { id: string }>(
-	descriptor: FeatureLaneWorkspaceHydrationTargetDescriptor | undefined,
-	store: ReconcilableStore<T>,
+export function snapshotDescriptor<V, T = never>(
+	{ name, snapshot, target, overrideCoverage }: LaneSnapshotEntry<V, T>,
 	orgId: string,
-	confirmedChangesByTab: ConfirmedChangesByTab | undefined
-): FeatureLaneWorkspaceHydrationTargetDescriptor | undefined {
-	if (!descriptor || store.orgId !== orgId || !store.beginRead) return descriptor;
-	const read = store.beginRead(confirmedChangesByTab && confirmedBeforeRequest(confirmedChangesByTab));
+	confirmedChangesByTab: ConfirmedChangesByTab
+): FeatureLaneWorkspaceHydrationTargetDescriptor {
+	const read = target.beginSnapshot(confirmedBeforeRequest(confirmedChangesByTab));
 	return {
-		...descriptor,
-		apply: (items) =>
-			store.load(store.orgId === orgId ? read.reconcile(items as T[], () => true) : (items as T[]), orgId),
+		targetName: name,
+		snapshotKey: snapshot.snapshotKey,
+		items: snapshot.items,
+		storeOrgId: () => target.orgId,
+		storeLoadVersion: () => target.loadVersion,
+		startLoading: target.startLoading && (() => target.startLoading?.()),
+		apply: (value) =>
+			read.apply(value as V, orgId, { range: snapshot.range, overrideCoverage: overrideCoverage?.(value as V) }),
 		settle: () => read.close()
 	};
 }

@@ -5,7 +5,13 @@
  * pin, a move or a delete cannot leave them out of step. A response from another Organization or a shell lifetime the user has left
  * changes nothing and says nothing.
  */
-import { nextConfirmedSequence, organizationLifetime, stillInOrganizationLifetime } from '$lib/stores/core';
+import {
+	nextConfirmedSequence,
+	organizationLifetime,
+	stillInOrganizationLifetime,
+	type SnapshotRead,
+	type SnapshotTarget
+} from '$lib/stores/core';
 import { toastStore } from '$lib/stores/toast.svelte';
 
 const PIN_FAILURE_MESSAGE = 'Failed to update pinned Groups. Try again.';
@@ -209,15 +215,20 @@ export function forgetGroupPin(groupId: string) {
 	pinnedGroupManagementStore.forgetGroup(groupId);
 }
 
-/** Workspace bootstraps supply the ordered pin snapshot without another request. */
-export const pinnedGroupsHydration = {
+export const pinnedGroupsSnapshots = {
 	get loadVersion() {
 		return pinnedGroupManagementStore.loadVersion;
 	},
 	get orgId() {
 		return pinnedGroupManagementStore.orgId;
 	},
-	load(groupIds: string[], orgId: string, since?: number) {
-		pinnedGroupManagementStore.load(groupIds, orgId, since);
+	load(groupIds: string[], orgId: string) {
+		pinnedGroupManagementStore.load(groupIds, orgId);
+	},
+	beginSnapshot(since?: number): SnapshotRead<string[]> {
+		return {
+			apply: (groupIds, orgId) => pinnedGroupManagementStore.load(groupIds, orgId, since),
+			close() {}
+		};
 	}
-};
+} satisfies SnapshotTarget<string[]> & { load(groupIds: string[], orgId: string): void };

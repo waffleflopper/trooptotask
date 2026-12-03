@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { testCollectionSnapshots, testValueSnapshots } from '$lib/test-support/snapshotStores';
 import type { Group } from '$features/personnel/contracts';
 import type { Personnel } from './personnel.types';
 import type { PersonnelCalendarStatusSnapshot } from '$features/personnel/contracts';
@@ -15,56 +16,12 @@ function deferred<T>() {
 	return { promise, resolve, reject };
 }
 
-function createLoadable<T>() {
-	let orgId = '';
-	let items: T[] = [];
-	let loading = false;
-	return {
-		get orgId() {
-			return orgId;
-		},
-		get items() {
-			return items;
-		},
-		get loading() {
-			return loading;
-		},
-		loadCount: 0,
-		load(nextItems: T[], nextOrgId: string) {
-			items = nextItems;
-			orgId = nextOrgId;
-			loading = false;
-			this.loadCount += 1;
-		},
-		startLoading() {
-			loading = true;
-		}
-	};
-}
-
-function createPinnedGroupsLoadable() {
-	let orgId = '';
-	let list: string[] = [];
-	return {
-		get orgId() {
-			return orgId;
-		},
-		get list() {
-			return list;
-		},
-		load(nextItems: string[], nextOrgId: string) {
-			list = nextItems;
-			orgId = nextOrgId;
-		}
-	};
-}
-
 function createStores() {
 	return {
-		personnelStore: createLoadable<Personnel>(),
-		groupsStore: createLoadable<Group>(),
-		statusTypesStore: createLoadable<PersonnelCalendarStatusSnapshot>(),
-		pinnedGroupsStore: createPinnedGroupsLoadable()
+		personnelStore: testCollectionSnapshots<Personnel>(),
+		groupsStore: testCollectionSnapshots<Group>(),
+		statusTypesStore: testCollectionSnapshots<PersonnelCalendarStatusSnapshot>(),
+		pinnedGroupsStore: testValueSnapshots<string[]>([])
 	} satisfies PersonnelHydrationStores;
 }
 
@@ -77,17 +34,18 @@ describe('Personnel workspace hydration adapter', () => {
 		const deferredPersonnel = deferred<Personnel[]>();
 		const hydration: PersonnelWorkspaceHydration = {
 			orgId: 'org-1',
-			personnel: { mode: 'replace', deferred: true, snapshotKey: 'personnel:1', items: deferredPersonnel.promise },
-			groups: { mode: 'replace', snapshotKey: 'groups:1', items: [group] },
-			statusTypes: { mode: 'replace', snapshotKey: 'status:1', items: [statusType] },
-			pinnedGroups: { mode: 'replace', snapshotKey: 'pinned:1', items: ['Alpha'] }
+			confirmedChangesByTab: {},
+			personnel: { snapshotKey: 'personnel:1', items: deferredPersonnel.promise },
+			groups: { snapshotKey: 'groups:1', items: [group] },
+			statusTypes: { snapshotKey: 'status:1', items: [statusType] },
+			pinnedGroups: { snapshotKey: 'pinned:1', items: ['Alpha'] }
 		};
 
 		const pending = createPersonnelWorkspaceHydrator().hydrate(hydration, stores);
 
 		expect(stores.personnelStore.loading).toBe(true);
 		expect(stores.groupsStore.items).toEqual([group]);
-		expect(stores.pinnedGroupsStore.list).toEqual(['Alpha']);
+		expect(stores.pinnedGroupsStore.items).toEqual(['Alpha']);
 
 		deferredPersonnel.resolve([person]);
 		await pending;
@@ -96,33 +54,5 @@ describe('Personnel workspace hydration adapter', () => {
 		expect(stores.statusTypesStore.items).toEqual([statusType]);
 		expect(stores.personnelStore.orgId).toBe('org-1');
 		expect(stores.personnelStore.loading).toBe(false);
-	});
-
-	it('leaves stores untouched for explicit preserve-client hydration targets', async () => {
-		const stores = createStores();
-		const existingPerson = { id: 'existing', firstName: 'Existing', lastName: 'Soldier' } as Personnel;
-		const incomingPerson = { id: 'incoming', firstName: 'Incoming', lastName: 'Soldier' } as Personnel;
-		const existingGroup = { id: 'g-existing', name: 'Existing Group', sortOrder: 0 } as Group;
-		const incomingGroup = { id: 'g-incoming', name: 'Incoming Group', sortOrder: 1 } as Group;
-		stores.personnelStore.load([existingPerson], 'org-1');
-		stores.groupsStore.load([existingGroup], 'org-1');
-		stores.pinnedGroupsStore.load(['Existing Group'], 'org-1');
-
-		await createPersonnelWorkspaceHydrator().hydrate(
-			{
-				orgId: 'org-1',
-				personnel: { mode: 'preserve-client', snapshotKey: 'personnel:incoming', items: [incomingPerson] },
-				groups: { mode: 'preserve-client', snapshotKey: 'groups:incoming', items: [incomingGroup] },
-				statusTypes: { mode: 'preserve-client', snapshotKey: 'status:incoming', items: [] },
-				pinnedGroups: { mode: 'preserve-client', snapshotKey: 'pinned:incoming', items: ['Incoming Group'] }
-			},
-			stores
-		);
-
-		expect(stores.personnelStore.items).toEqual([existingPerson]);
-		expect(stores.groupsStore.items).toEqual([existingGroup]);
-		expect(stores.pinnedGroupsStore.list).toEqual(['Existing Group']);
-		expect(stores.personnelStore.loadCount).toBe(1);
-		expect(stores.groupsStore.loadCount).toBe(1);
 	});
 });

@@ -1,3 +1,5 @@
+import type { ConfirmedChangesByTab } from '$lib/utils/laneSnapshot';
+import type { LaneSnapshot } from '$lib/utils/laneSnapshot';
 import type { CapabilityMap, MembershipRole, GroupCoverage } from '$lib/access/memberAccessShape';
 import type { PersonnelLookup } from '$features/personnel/contracts';
 import type { RatingSchemeEntry, WorkflowStatus } from './rating-scheme.types';
@@ -134,16 +136,10 @@ export interface RatingSchemePersistence {
 	changeRater(id: string, change: RatingSchemeRaterChange): Promise<RatingSchemeRaterChangeResult>;
 }
 
-export type RatingSchemeWorkspaceHydrationMode = 'replace' | 'preserve-client';
-export interface RatingSchemeWorkspaceHydrationTarget<T> {
-	mode: RatingSchemeWorkspaceHydrationMode;
-	deferred?: boolean;
-	snapshotKey: string;
-	items: T[] | Promise<T[]>;
-}
 export interface RatingSchemeWorkspaceHydration {
 	orgId: string;
-	ratingSchemeEntries: RatingSchemeWorkspaceHydrationTarget<RatingSchemeEntry>;
+	confirmedChangesByTab: ConfirmedChangesByTab;
+	ratingSchemeEntries: LaneSnapshot<RatingSchemeEntry[]>;
 }
 export interface RatingSchemeWorkspaceResult {
 	laneKey: typeof RATING_SCHEME_WORKSPACE_LANE_KEY;

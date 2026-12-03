@@ -3,8 +3,8 @@ import { createClientAccess } from '$lib/access/clientAccess';
 import { createCapabilityMap } from '$lib/access/memberAccessShape';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Personnel } from '$features/personnel/contracts';
-import { personnelRosterHydration } from '$features/personnel';
-import { groupCatalogHydration } from '$features/personnel';
+import { personnelRosterSnapshots } from '$features/personnel';
+import { groupCatalogSnapshots } from '$features/personnel';
 import { trainingRankCatalogStore } from '$features/training/stores/rankCatalog.svelte';
 import { trainingViewsStore } from '$features/training/stores/trainingViews.svelte';
 import { trainingTypesStore } from '$features/training/stores/trainingTypes.svelte';
@@ -54,8 +54,8 @@ function makeContext(data: ReturnType<typeof makeData>, access: ReturnType<typeo
 describe('TrainingPageContext record sheet', () => {
 	beforeEach(() => {
 		vi.restoreAllMocks();
-		personnelRosterHydration.load([mockPerson, mockPerson2], 'org-1');
-		groupCatalogHydration.load(
+		personnelRosterSnapshots.load([mockPerson, mockPerson2], 'org-1');
+		groupCatalogSnapshots.load(
 			[{ id: 'g-1', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const }],
 			'org-1'
 		);

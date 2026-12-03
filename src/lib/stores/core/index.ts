@@ -42,3 +42,6 @@ export {
 	SnapshotTooOldError,
 	type ConfirmedChangesByTab
 } from './confirmedChanges';
+
+export { collectionSnapshots, storeSnapshotRead } from './snapshotTarget';
+export type { CollectionSnapshots, SnapshotLoadOptions, SnapshotRead, SnapshotTarget } from './snapshotTarget';

@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Toaster } from 'svelte-sonner';
 import TrainingTypesPage from './TrainingTypesPage.svelte';
-import { personnelRosterHydration } from '$features/personnel';
+import { personnelRosterSnapshots } from '$features/personnel';
 import { trainingRankCatalogStore } from '$features/training/stores/rankCatalog.svelte';
 import { trainingTypesStore } from '$features/training/stores/trainingTypes.svelte';
 import { personnelTrainingsStore } from '$features/training/stores/personnelTrainings.svelte';
@@ -160,7 +160,7 @@ function mount(types: TrainingType[] = [cpr, license, legacyNever], access = acc
 
 describe('TrainingTypesPage', () => {
 	beforeEach(() => {
-		personnelRosterHydration.load(personnel, 'org-1');
+		personnelRosterSnapshots.load(personnel, 'org-1');
 		trainingRankCatalogStore.load([], 'org-1');
 	});
 
@@ -169,7 +169,7 @@ describe('TrainingTypesPage', () => {
 		vi.restoreAllMocks();
 		vi.unstubAllGlobals();
 		cleanup();
-		personnelRosterHydration.load([], 'org-test-reset');
+		personnelRosterSnapshots.load([], 'org-test-reset');
 		trainingRankCatalogStore.load([], 'org-test-reset');
 		trainingTypesStore.load([], 'org-test-reset');
 		personnelTrainingsStore.load([], 'org-test-reset');

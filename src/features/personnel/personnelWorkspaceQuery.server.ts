@@ -2,6 +2,8 @@ import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { requireFeaturePolicy } from '$lib/access/index.server';
 import type { FeatureKey } from '$lib/access/featureSwitches';
 import { readLossWarningWindowDays } from '$features/organization/contracts';
+import type { ConfirmedChangesByTab } from '$lib/stores/core';
+import type { LaneSnapshot } from '$lib/utils/laneSnapshot';
 import type { Personnel, PersonnelLookup } from './personnel.types';
 import type {
 	PersonnelCalendarStatusSnapshot,
@@ -12,12 +14,7 @@ import { loadRosterPersonnel } from './rosterRead.server';
 import { listGroupCatalog, listReaderPinnedGroupIds } from './groupCatalog.server';
 import type { OrganizationRankCatalogEntry } from './rankCatalogContracts';
 import type { PersonnelRosterReader, GroupPersistence, SelfPinPersistence } from './contracts';
-import {
-	PERSONNEL_WORKSPACE_LANE_KEY,
-	type PersonnelWorkspaceData,
-	type PersonnelWorkspaceHydrationTarget,
-	type PersonnelWorkspaceResult
-} from './contracts';
+import { PERSONNEL_WORKSPACE_LANE_KEY, type PersonnelWorkspaceData, type PersonnelWorkspaceResult } from './contracts';
 
 interface PersonnelWorkspaceQueryContext {
 	auth: PersonnelRosterActor;
@@ -44,13 +41,14 @@ function toPersonnelLookup(rows: Personnel[]): PersonnelLookup[] {
 	}));
 }
 
-function hydrationTarget<T>(items: T[]): PersonnelWorkspaceHydrationTarget<T> {
-	return { mode: 'replace', deferred: false, snapshotKey: `resolved:${crypto.randomUUID()}`, items };
+function laneSnapshot<T>(items: T[]): LaneSnapshot<T[]> {
+	return { snapshotKey: `resolved:${crypto.randomUUID()}`, items };
 }
 
 export async function loadPersonnelWorkspace(
 	ctx: PersonnelWorkspaceQueryContext,
-	sources: PersonnelWorkspaceSources
+	sources: PersonnelWorkspaceSources,
+	confirmedChangesByTab: ConfirmedChangesByTab
 ): Promise<PersonnelWorkspaceResult> {
 	const orgId = ctx.auth.orgId;
 	await requireFeaturePolicy(ctx, POLICY_ACTION_CATALOG.personnel.viewRoster, { kind: 'unscoped' }, 'personnel');
@@ -85,10 +83,11 @@ export async function loadPersonnelWorkspace(
 		data,
 		hydration: {
 			orgId,
-			personnel: hydrationTarget(personnel),
-			groups: hydrationTarget(groups),
-			statusTypes: hydrationTarget(statusTypes),
-			pinnedGroups: hydrationTarget(pinnedGroups)
+			confirmedChangesByTab,
+			personnel: laneSnapshot(personnel),
+			groups: laneSnapshot(groups),
+			statusTypes: laneSnapshot(statusTypes),
+			pinnedGroups: laneSnapshot(pinnedGroups)
 		}
 	};
 }

@@ -2,9 +2,9 @@ import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { flushSync } from 'svelte';
-import { groupCatalogHydration } from './groups.svelte';
-import { pinnedGroupsHydration } from './pinnedGroups.svelte';
-import { personnelRosterHydration, personnelStore, rosterStore } from './personnel.svelte';
+import { groupCatalogSnapshots } from './groups.svelte';
+import { pinnedGroupsSnapshots } from './pinnedGroups.svelte';
+import { personnelRosterSnapshots, personnelStore, rosterStore } from './personnel.svelte';
 import type { Personnel } from '../personnel.types';
 
 const mockPersonnel: Personnel[] = [
@@ -44,8 +44,8 @@ describe('personnelStore', () => {
 	beforeEach(() => {
 		vi.restoreAllMocks();
 		personnelStore.load(structuredClone(mockPersonnel), 'org-1');
-		groupCatalogHydration.load([], 'org-1');
-		pinnedGroupsHydration.load([], 'org-1');
+		groupCatalogSnapshots.load([], 'org-1');
+		pinnedGroupsSnapshots.load([], 'org-1');
 	});
 
 	describe('getById', () => {
@@ -104,7 +104,7 @@ describe('personnelStore', () => {
 	});
 
 	it("lists Groups in the Organization's Group order, not alphabetically, with Unassigned last", () => {
-		groupCatalogHydration.load(
+		groupCatalogSnapshots.load(
 			[
 				{ id: 'g2', name: 'Bravo', sortOrder: 0, parentId: null, depth: 1 as const },
 				{ id: 'g1', name: 'Alpha', sortOrder: 1, parentId: null, depth: 1 as const }
@@ -125,14 +125,14 @@ describe('personnelStore', () => {
 	});
 
 	it("lists the viewer's pinned Group first", () => {
-		groupCatalogHydration.load(
+		groupCatalogSnapshots.load(
 			[
 				{ id: 'g2', name: 'Bravo', sortOrder: 0, parentId: null, depth: 1 as const },
 				{ id: 'g1', name: 'Alpha', sortOrder: 1, parentId: null, depth: 1 as const }
 			],
 			'org-1'
 		);
-		pinnedGroupsHydration.load(['g1'], 'org-1');
+		pinnedGroupsSnapshots.load(['g1'], 'org-1');
 
 		expect(
 			rosterStore
@@ -143,8 +143,8 @@ describe('personnelStore', () => {
 	});
 
 	it('re-orders a live roster view when the pins arrive after the roster and catalog', () => {
-		pinnedGroupsHydration.load([], 'org-0');
-		groupCatalogHydration.load(
+		pinnedGroupsSnapshots.load([], 'org-0');
+		groupCatalogSnapshots.load(
 			[
 				{ id: 'g1', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const },
 				{ id: 'g2', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 as const }
@@ -162,7 +162,7 @@ describe('personnelStore', () => {
 		});
 		flushSync();
 
-		pinnedGroupsHydration.load(['g2'], 'org-1');
+		pinnedGroupsSnapshots.load(['g2'], 'org-1');
 		flushSync();
 		stop();
 
@@ -170,8 +170,8 @@ describe('personnelStore', () => {
 	});
 
 	it('ignores Groups and pins loaded for another Organization', () => {
-		groupCatalogHydration.load([{ id: 'g2', name: 'Bravo', sortOrder: 0, parentId: null, depth: 1 as const }], 'org-2');
-		pinnedGroupsHydration.load(['g2'], 'org-2');
+		groupCatalogSnapshots.load([{ id: 'g2', name: 'Bravo', sortOrder: 0, parentId: null, depth: 1 as const }], 'org-2');
+		pinnedGroupsSnapshots.load(['g2'], 'org-2');
 
 		expect(
 			rosterStore
@@ -190,7 +190,7 @@ describe('personnelStore', () => {
 				.sort()
 		).toEqual(['1', '2', '3']);
 
-		personnelRosterHydration.load([{ ...mockPersonnel[0], id: 'other-org-person' }], 'org-2');
+		personnelRosterSnapshots.load([{ ...mockPersonnel[0], id: 'other-org-person' }], 'org-2');
 
 		expect(rosterStore.orgId).toBe('org-2');
 		expect(

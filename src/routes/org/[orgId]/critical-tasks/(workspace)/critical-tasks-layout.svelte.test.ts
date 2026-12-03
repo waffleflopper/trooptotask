@@ -49,11 +49,12 @@ function createWorkspace(): CriticalTasksWorkspaceResult {
 		},
 		hydration: {
 			orgId: 'org-1',
-			personnel: { mode: 'replace', snapshotKey: 'personnel:empty', items: [] },
-			groups: { mode: 'replace', snapshotKey: 'groups:empty', items: [] },
-			pinnedGroups: { mode: 'replace', snapshotKey: 'pins:empty', items: [] },
-			ictTasks: { mode: 'replace', snapshotKey: 'ict-tasks:empty', items: [] },
-			personnelIctCompletions: { mode: 'replace', snapshotKey: 'completions:empty', items: [] }
+			confirmedChangesByTab: {},
+			personnel: { snapshotKey: 'personnel:empty', items: [] },
+			groups: { snapshotKey: 'groups:empty', items: [] },
+			pinnedGroups: { snapshotKey: 'pins:empty', items: [] },
+			ictTasks: { snapshotKey: 'ict-tasks:empty', items: [] },
+			personnelIctCompletions: { snapshotKey: 'completions:empty', items: [] }
 		}
 	};
 }
@@ -204,7 +205,6 @@ describe('critical tasks layout client hydration', () => {
 		};
 		workspace.data.personnelIctCompletions = [savedCompletion];
 		workspace.hydration.personnelIctCompletions = {
-			mode: 'replace',
 			snapshotKey: 'completions:saved',
 			items: [savedCompletion]
 		};
@@ -309,8 +309,6 @@ describe('critical tasks layout client hydration', () => {
 		const lateRows = deferred<PersonnelIctCompletion[]>();
 		const superseded = createWorkspace();
 		superseded.hydration.personnelIctCompletions = {
-			mode: 'replace',
-			deferred: true,
 			snapshotKey: 'completions:superseded',
 			items: lateRows.promise
 		};

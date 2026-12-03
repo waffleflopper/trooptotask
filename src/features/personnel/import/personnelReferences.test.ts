@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { groupCatalogHydration, groupManagementStore } from '../stores/groups.svelte';
+import { groupCatalogSnapshots, groupManagementStore } from '../stores/groups.svelte';
 import type { SavedRecord } from '$lib/components/patterns/import-flow';
 import { groupReference } from './personnelReferences';
 import type { Group } from '../group.types';
@@ -8,7 +8,7 @@ vi.mock('$app/navigation', () => ({ invalidate: vi.fn(async () => {}) }));
 afterEach(() => vi.unstubAllGlobals());
 
 it('creates missing import Groups at the root while deduplicating only existing roots', async () => {
-	groupCatalogHydration.load(
+	groupCatalogSnapshots.load(
 		[
 			{ id: 'platoon', name: 'Platoon', sortOrder: 0, parentId: null, depth: 1 },
 			{ id: 'team', name: 'Alpha', sortOrder: 0, parentId: 'platoon', depth: 2 }
@@ -82,7 +82,7 @@ it("reads a team leader's own team, the only root they see, by name and not by t
 });
 
 it('creates a missing path one level at a time, reusing the levels that exist', async () => {
-	groupCatalogHydration.load(tree.slice(0, 3), 'org-1');
+	groupCatalogSnapshots.load(tree.slice(0, 3), 'org-1');
 	const sent: unknown[] = [];
 	vi.stubGlobal(
 		'fetch',
@@ -119,7 +119,7 @@ it('creates a missing path one level at a time, reusing the levels that exist', 
 });
 
 it('waits for the confirmed shared parent when missing paths are created together', async () => {
-	groupCatalogHydration.load([], 'org-1');
+	groupCatalogSnapshots.load([], 'org-1');
 	const parentReply = Promise.withResolvers<Response>();
 	const parentPosted = Promise.withResolvers<void>();
 	const sent: Array<{ name: string; parentId: string | null }> = [];
@@ -161,7 +161,7 @@ it('waits for the confirmed shared parent when missing paths are created togethe
 });
 
 it('reports a saved parent Group when a later level of the path fails', async () => {
-	groupCatalogHydration.load([], 'org-1');
+	groupCatalogSnapshots.load([], 'org-1');
 	vi.stubGlobal(
 		'fetch',
 		vi.fn(async (_url, init) => {
@@ -179,7 +179,7 @@ it('reports a saved parent Group when a later level of the path fails', async ()
 });
 
 it('creates below the longest existing export path, preserving a legacy parent name', async () => {
-	groupCatalogHydration.load([{ id: 'legacy', name: 'Clinic / Lab', parentId: null, depth: 1, sortOrder: 0 }], 'org-1');
+	groupCatalogSnapshots.load([{ id: 'legacy', name: 'Clinic / Lab', parentId: null, depth: 1, sortOrder: 0 }], 'org-1');
 	const sent: unknown[] = [];
 	vi.stubGlobal(
 		'fetch',

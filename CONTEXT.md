@@ -80,6 +80,10 @@ _Avoid_: Membership Role, Team Leader, Full Editor
 A product feature's independent permission area: Calendar, Personnel, Training, Critical Tasks, Onboarding, or Rating Scheme. Its ownership is independent of navigation or page placement.
 _Avoid_: Page permission, shared permission bucket
 
+**Lane workspace**:
+The records a Feature Lane's pages show for one Organization, as far as the viewer's Capability Map and Scope Set reach. A refresh keeps it on screen until newer records arrive; a change of Organization or access replaces it and never shows it under the other. This is not the Organization itself, which is never called a workspace.
+_Avoid_: hydration, held workspace, workspace for the Organization
+
 **Capability Level**:
 Authority within a Feature Lane: `none`, `view`, `operate`, or `configure`. Operating means day-to-day work; configuring means changing the lane's settings or workflow shape, without granting Organization governance.
 _Avoid_: Membership Role, legacy permission flag

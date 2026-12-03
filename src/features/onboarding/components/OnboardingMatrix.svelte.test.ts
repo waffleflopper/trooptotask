@@ -8,7 +8,7 @@ import OnboardingModals from './OnboardingModals.svelte';
 import { OnboardingPageContext } from '../contexts/OnboardingPageContext.svelte';
 import { onboardingStore } from '../stores/onboarding.svelte';
 import { onboardingTemplateStore } from '../stores/onboardingTemplate.svelte';
-import { groupCatalogHydration, personnelRosterHydration } from '$features/personnel';
+import { groupCatalogSnapshots, personnelRosterSnapshots } from '$features/personnel';
 import { NESTED_GROUPS } from '$lib/test-support/nestedGroups';
 import { stubToolbarWidths } from '$lib/test-support/toolbarWidths';
 import { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
@@ -147,7 +147,7 @@ function cell(table: HTMLElement, name: RegExp | string) {
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ['Date'] });
 	vi.setSystemTime(new Date(NOW));
-	personnelRosterHydration.load(
+	personnelRosterSnapshots.load(
 		[
 			person('person-1', 'SGT', 'Smith', 'Jane'),
 			person('person-2', 'CPL', 'Jones', 'Alex'),
@@ -184,8 +184,8 @@ afterEach(async () => {
 	vi.useRealTimers();
 	onboardingStore.load([], 'reset');
 	onboardingTemplateStore.load([], [], 'reset');
-	personnelRosterHydration.load([], 'reset');
-	groupCatalogHydration.load([], 'reset');
+	personnelRosterSnapshots.load([], 'reset');
+	groupCatalogSnapshots.load([], 'reset');
 });
 
 describe('Onboarding Matrix view', () => {
@@ -227,8 +227,8 @@ describe('Onboarding Matrix view', () => {
 	});
 
 	it('offers the top-level Groups, takes in a platoon with its squads and teams, and labels each by path', async () => {
-		groupCatalogHydration.load(NESTED_GROUPS, 'org-1');
-		personnelRosterHydration.load(
+		groupCatalogSnapshots.load(NESTED_GROUPS, 'org-1');
+		personnelRosterSnapshots.load(
 			[
 				{ ...person('person-1', 'SGT', 'Smith', 'Jane'), groupId: 'platoon', groupName: '1st Platoon' },
 				{ ...person('person-2', 'CPL', 'Jones', 'Alex'), groupId: 'squad', groupName: '2nd Squad' },
@@ -264,14 +264,14 @@ describe('Onboarding Matrix view', () => {
 	});
 
 	it('applies the search and Group filter to the grids and keeps the header and toolbar', async () => {
-		groupCatalogHydration.load(
+		groupCatalogSnapshots.load(
 			[
 				{ id: 'g-alpha', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const },
 				{ id: 'g-bravo', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 as const }
 			],
 			'org-1'
 		);
-		personnelRosterHydration.load(
+		personnelRosterSnapshots.load(
 			[
 				{ ...person('person-1', 'SGT', 'Smith', 'Jane'), groupId: 'g-alpha', groupName: 'Alpha' },
 				{ ...person('person-2', 'CPL', 'Jones', 'Alex'), groupId: 'g-alpha', groupName: 'Alpha' },

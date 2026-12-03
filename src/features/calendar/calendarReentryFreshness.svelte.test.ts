@@ -72,14 +72,13 @@ function workspace(rows: Rows, range = OCTOBER, specialDaysRange = CATALOG_YEARS
 	return {
 		orgId: '',
 		confirmedChangesByTab: confirmedChangesSentNow(),
-		personnel: { mode: 'replace', snapshotKey: key, items: [] },
-		groups: { mode: 'replace', snapshotKey: key, items: [] },
-		statusTypes: { mode: 'replace', snapshotKey: key, items: [] },
-		pinnedGroups: { mode: 'replace', snapshotKey: key, items: [] },
-		availabilityEntries: { mode: 'range', snapshotKey: key, items: rows.availability, range },
-		specialDays: { mode: 'range', snapshotKey: key, items: rows.specialDays, range: specialDaysRange },
+		personnel: { snapshotKey: key, items: [] },
+		groups: { snapshotKey: key, items: [] },
+		statusTypes: { snapshotKey: key, items: [] },
+		pinnedGroups: { snapshotKey: key, items: [] },
+		availabilityEntries: { snapshotKey: key, items: rows.availability, range },
+		specialDays: { snapshotKey: key, items: rows.specialDays, range: specialDaysRange },
 		calendarAssignments: {
-			mode: 'range',
 			snapshotKey: key,
 			range,
 			items: Promise.resolve(rows.assignments).then((assignments) => ({ types: rows.types ?? [], assignments }))

@@ -124,28 +124,25 @@ function makeBootstrap(range = { rangeStart: '2026-01-01', rangeEnd: '2026-05-31
 		hydration: {
 			orgId: 'org-1',
 			confirmedChangesByTab: {},
-			personnel: { mode: 'replace', snapshotKey: 'personnel:1', items: [] },
-			groups: { mode: 'replace', snapshotKey: 'groups:1', items: [] },
-			statusTypes: { mode: 'replace', snapshotKey: 'status-types:1', items: [] },
+			personnel: { snapshotKey: 'personnel:1', items: [] },
+			groups: { snapshotKey: 'groups:1', items: [] },
+			statusTypes: { snapshotKey: 'status-types:1', items: [] },
 			availabilityEntries: {
-				mode: 'range',
 				snapshotKey: 'availability:1',
 				items: [],
 				range
 			},
 			specialDays: {
-				mode: 'range',
 				snapshotKey: 'special-days:1',
 				items: [],
 				range
 			},
 			calendarAssignments: {
-				mode: 'range',
 				snapshotKey: 'assignments:1',
 				items: { types: [], assignments: [] },
 				range
 			},
-			pinnedGroups: { mode: 'replace', snapshotKey: 'pinned:1', items: [] }
+			pinnedGroups: { snapshotKey: 'pinned:1', items: [] }
 		}
 	};
 }

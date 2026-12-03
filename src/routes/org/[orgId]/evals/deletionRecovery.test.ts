@@ -60,7 +60,8 @@ async function openEditor({
 } = {}) {
 	await ratingSchemeWorkspaceHydrator.hydrate({
 		orgId,
-		ratingSchemeEntries: { mode: 'replace', snapshotKey: `recovery-${++snapshot}`, items }
+		confirmedChangesByTab: {},
+		ratingSchemeEntries: { snapshotKey: `recovery-${++snapshot}`, items }
 	});
 	const modals = new ModalRegistry();
 	modals.open('rating-modal', { entry: editingEntry });
@@ -418,8 +419,8 @@ describe('Evals deletion recovery', () => {
 			});
 			await ratingSchemeWorkspaceHydrator.hydrate({
 				orgId: 'org-a',
+				confirmedChangesByTab: {},
 				ratingSchemeEntries: {
-					mode: 'replace',
 					snapshotKey: `refresh-${++snapshot}`,
 					items: [{ ...entry }, { ...otherEntry }]
 				}

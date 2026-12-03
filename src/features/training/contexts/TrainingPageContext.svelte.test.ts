@@ -14,8 +14,8 @@ import type { Personnel } from '$features/personnel/contracts';
 import type { Group } from '$features/personnel/contracts';
 import type { PersonnelTraining, TrainingType } from '$features/training/training.types';
 import { personnelTrainingsStore } from '$features/training/stores/personnelTrainings.svelte';
-import { personnelRosterHydration } from '$features/personnel';
-import { groupCatalogHydration } from '$features/personnel';
+import { personnelRosterSnapshots } from '$features/personnel';
+import { groupCatalogSnapshots } from '$features/personnel';
 import { NESTED_GROUPS } from '$lib/test-support/nestedGroups';
 import { trainingRankCatalogStore } from '$features/training/stores/rankCatalog.svelte';
 import { trainingViewsStore } from '$features/training/stores/trainingViews.svelte';
@@ -172,8 +172,8 @@ describe('TrainingPageContext', () => {
 		gotoMock.mockReset();
 		pageMock.url = new URL('http://localhost/org/org-1/training');
 		pageMock.state = {};
-		personnelRosterHydration.load([mockPerson, mockPerson2], 'org-1');
-		groupCatalogHydration.load(mockGroups, 'org-1');
+		personnelRosterSnapshots.load([mockPerson, mockPerson2], 'org-1');
+		groupCatalogSnapshots.load(mockGroups, 'org-1');
 		trainingRankCatalogStore.load([], 'org-1');
 		trainingViewsStore.load([], 'org-1');
 		trainingTypesStore.load([], 'org-1');
@@ -261,7 +261,7 @@ describe('TrainingPageContext', () => {
 		});
 
 		it('returns empty array when no roles', () => {
-			personnelRosterHydration.load([{ ...mockPerson, clinicRole: null } as unknown as Personnel], 'org-1');
+			personnelRosterSnapshots.load([{ ...mockPerson, clinicRole: null } as unknown as Personnel], 'org-1');
 			const data = makeData();
 			const ctx = makeContext(data, makeOrg());
 			expect(ctx.availableRoles).toEqual([]);
@@ -270,7 +270,7 @@ describe('TrainingPageContext', () => {
 
 	it('reads personnel from the hydrated personnel store', () => {
 		const workspacePerson = { ...mockPerson, id: 'workspace-person', lastName: 'Workspace' };
-		personnelRosterHydration.load([workspacePerson], 'org-1');
+		personnelRosterSnapshots.load([workspacePerson], 'org-1');
 		const data = makeData();
 
 		const ctx = makeContext(data, makeOrg());
@@ -294,7 +294,7 @@ describe('TrainingPageContext', () => {
 		});
 
 		it('filters unassigned personnel through the roster group filter value', async () => {
-			personnelRosterHydration.load([mockPerson, mockPerson2, unassignedPerson], 'org-1');
+			personnelRosterSnapshots.load([mockPerson, mockPerson2, unassignedPerson], 'org-1');
 			const ctx = makeContext(makeData(), makeOrg());
 
 			expect(ctx.groupFilterOptions).toContainEqual({ value: 'name:Unassigned', label: 'Unassigned' });
@@ -499,7 +499,7 @@ describe('TrainingPageContext', () => {
 				gotoMock.mockImplementation(async (target: string) => {
 					url.current = new URL(`http://localhost${target}`);
 				});
-				personnelRosterHydration.load([], 'other-org');
+				personnelRosterSnapshots.load([], 'other-org');
 				const ctx = makeContext(makeData(), makeOrg());
 				const stop = $effect.root(() => {
 					$effect(() => ctx.syncGroupParam());
@@ -508,7 +508,7 @@ describe('TrainingPageContext', () => {
 					flushSync();
 					expect(ctx.selectedGroupId).toBe('');
 
-					personnelRosterHydration.load([mockPerson, mockPerson2], 'org-1');
+					personnelRosterSnapshots.load([mockPerson, mockPerson2], 'org-1');
 					flushSync();
 					await new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -543,8 +543,8 @@ describe('TrainingPageContext', () => {
 		const member = (id: string, groupId: string): Personnel => ({ ...mockPerson, id, lastName: id, groupId });
 
 		beforeEach(() => {
-			groupCatalogHydration.load(NESTED_GROUPS, 'org-1');
-			personnelRosterHydration.load(
+			groupCatalogSnapshots.load(NESTED_GROUPS, 'org-1');
+			personnelRosterSnapshots.load(
 				[
 					member('Hale', 'platoon'),
 					member('Irwin', 'squad'),
@@ -990,7 +990,7 @@ describe('TrainingPageContext', () => {
 		});
 
 		it('clears invalid persisted group and view selections after hydrated stores arrive', () => {
-			groupCatalogHydration.load([], 'org-stale');
+			groupCatalogSnapshots.load([], 'org-stale');
 			trainingViewsStore.load([], 'org-stale');
 
 			const ctx = makeContext(
@@ -1010,7 +1010,7 @@ describe('TrainingPageContext', () => {
 			expect(ctx.selectedGroupId).toBe('missing-group');
 			expect(ctx.selectedViewId).toBe('missing-view');
 
-			groupCatalogHydration.load(mockGroups, 'org-1');
+			groupCatalogSnapshots.load(mockGroups, 'org-1');
 			trainingViewsStore.load(
 				[{ id: 'view-1', name: 'Required', columnIds: [], createdBy: 'u1', createdAt: '', updatedAt: '' }],
 				'org-1'
@@ -1022,7 +1022,7 @@ describe('TrainingPageContext', () => {
 		});
 
 		it('persists a reconciled selection patch only once even when multiple getters are read', async () => {
-			groupCatalogHydration.load([], 'org-stale');
+			groupCatalogSnapshots.load([], 'org-stale');
 			trainingViewsStore.load([], 'org-stale');
 
 			const ctx = makeContext(
@@ -1039,7 +1039,7 @@ describe('TrainingPageContext', () => {
 				makeOrg()
 			);
 
-			groupCatalogHydration.load(mockGroups, 'org-1');
+			groupCatalogSnapshots.load(mockGroups, 'org-1');
 			trainingViewsStore.load(
 				[{ id: 'view-1', name: 'Required', columnIds: [], createdBy: 'u1', createdAt: '', updatedAt: '' }],
 				'org-1'

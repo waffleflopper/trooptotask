@@ -1,3 +1,5 @@
+import type { ConfirmedChangesByTab } from '$lib/utils/laneSnapshot';
+import type { DatedLaneSnapshot, LaneSnapshot } from '$lib/utils/laneSnapshot';
 import type { Personnel, Group } from '$features/personnel/contracts';
 import type {
 	AssignmentType,
@@ -146,48 +148,22 @@ export interface DashboardBootstrap {
 export const DASHBOARD_WORKSPACE_KEY = 'dashboard' as const;
 export type DashboardWorkspaceData = DashboardBootstrap;
 
-export type DashboardWorkspaceHydrationMode = 'replace' | 'preserve-client';
-
-export type DashboardWorkspaceHydrationTarget<T> = {
-	mode: DashboardWorkspaceHydrationMode;
-	deferred?: boolean;
-	snapshotKey: string;
-	items: T[] | Promise<T[]>;
-};
-
-/** A snapshot of the shared Calendar stores that is authoritative only within its date range. */
-export type DashboardRangeHydrationTarget<T> = {
-	mode: 'range' | 'preserve-client';
-	deferred?: boolean;
-	snapshotKey: string;
-	items: T[] | Promise<T[]>;
-	range: CalendarDateRange;
-};
-
 export interface DashboardAssignmentsHydrationItems {
 	types: AssignmentType[];
 	assignments: DailyAssignment[];
 }
 
-export type DashboardAssignmentsWorkspaceHydrationTarget = {
-	mode: 'range' | 'preserve-client';
-	deferred?: boolean;
-	snapshotKey: string;
-	items: DashboardAssignmentsHydrationItems | Promise<DashboardAssignmentsHydrationItems>;
-	range: CalendarDateRange;
-};
-
 export interface DashboardWorkspaceHydration {
 	orgId: string;
 	/** Each tab's latest confirmed change when the request left; see `confirmedBeforeRequest`. */
-	confirmedChangesByTab: Record<string, number>;
-	personnel: DashboardWorkspaceHydrationTarget<Personnel>;
-	groups: DashboardWorkspaceHydrationTarget<Group>;
-	statusTypes: DashboardWorkspaceHydrationTarget<StatusType>;
-	availabilityEntries: DashboardRangeHydrationTarget<AvailabilityEntry>;
-	calendarAssignments: DashboardAssignmentsWorkspaceHydrationTarget;
-	trainingTypes: DashboardWorkspaceHydrationTarget<TrainingType>;
-	pinnedGroups: DashboardWorkspaceHydrationTarget<string>;
+	confirmedChangesByTab: ConfirmedChangesByTab;
+	personnel: LaneSnapshot<Personnel[]>;
+	groups: LaneSnapshot<Group[]>;
+	statusTypes: LaneSnapshot<StatusType[]>;
+	availabilityEntries: DatedLaneSnapshot<AvailabilityEntry[]>;
+	calendarAssignments: DatedLaneSnapshot<DashboardAssignmentsHydrationItems>;
+	trainingTypes: LaneSnapshot<TrainingType[]>;
+	pinnedGroups: LaneSnapshot<string[]>;
 }
 
 export interface DashboardWorkspaceResult {

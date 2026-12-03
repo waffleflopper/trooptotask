@@ -2,6 +2,7 @@ import type { TrainingType } from './training.types';
 import { trainingTypesStore } from './stores/trainingTypes.svelte';
 import { DEFAULT_TRAINING_READINESS_GOAL_PERCENT } from '$features/organization/contracts';
 import type { TrainingWorkspaceReadiness } from './contracts';
+import { collectionSnapshots, type SnapshotRead } from '$lib/stores/core';
 
 let readiness = $state<TrainingWorkspaceReadiness & { orgId: string }>({
 	orgId: '',
@@ -17,12 +18,15 @@ export const trainingReadinessSource = {
 	}
 };
 
-export const trainingReadinessHydration = {
+export const trainingReadinessSnapshots = {
 	get orgId() {
 		return readiness.orgId;
 	},
 	load(value: TrainingWorkspaceReadiness, orgId: string) {
 		readiness = { ...value, orgId };
+	},
+	beginSnapshot(): SnapshotRead<TrainingWorkspaceReadiness> {
+		return { apply: (value, orgId) => trainingReadinessSnapshots.load(value, orgId), close() {} };
 	},
 	clear() {
 		readiness = { orgId: '', readinessGoalPercent: DEFAULT_TRAINING_READINESS_GOAL_PERCENT, readinessAsOf: '' };
@@ -39,18 +43,4 @@ export const trainingTypeSource = {
 	}
 };
 
-/** Apply route snapshots without exposing Training mutations to another feature. */
-export const trainingTypeHydration = {
-	get loadVersion() {
-		return trainingTypesStore.loadVersion;
-	},
-	get orgId() {
-		return trainingTypesStore.orgId;
-	},
-	load(items: TrainingType[], orgId: string) {
-		trainingTypesStore.load(items, orgId);
-	},
-	startLoading() {
-		trainingTypesStore.startLoading();
-	}
-};
+export const trainingTypeSnapshots = collectionSnapshots(trainingTypesStore);

@@ -7,7 +7,7 @@ import {
 	type AvailabilityChange
 } from '$features/calendar/utils/availabilityMutation';
 import { loadCalendarRange } from '$features/calendar/utils/calendarRangeLoader';
-import { rangeCoversSpan } from '$features/calendar/utils/calendarRange';
+import { calendarAvailabilitySnapshots } from '$features/calendar/webSources.svelte';
 import { classifyWrite, rejectedRequestMessage, withinOrganizationLifetime, type SaveOutcome } from '$lib/stores/core';
 import { toastStore } from '$lib/stores/toast.svelte';
 import { availabilityUndoAction, AVAILABILITY_UNDO_MS, type AvailabilityUndoScope } from './availabilityUndo';
@@ -63,7 +63,7 @@ export async function reconcileAvailability(
 	scope: AvailabilitySaveScope
 ): Promise<AvailabilityEntry[] | null> {
 	if (!scope.isCurrent()) return null;
-	const read = availabilityStore.beginRead();
+	const read = calendarAvailabilitySnapshots.beginSnapshot();
 	try {
 		let ranges: Awaited<ReturnType<typeof loadCalendarRange>>[];
 		try {
@@ -81,10 +81,7 @@ export async function reconcileAvailability(
 		if (!scope.isCurrent()) return null;
 		const entriesByRange = ranges.map((range) => ({ range, entries: range.availabilityEntries ?? [] }));
 		for (const { range, entries } of entriesByRange) {
-			availabilityStore.load(
-				availabilityStore.orgId === scope.orgId ? read.reconcile(entries, rangeCoversSpan(range)) : entries,
-				scope.orgId
-			);
+			read.apply(entries, scope.orgId, { range: { rangeStart: range.rangeStart, rangeEnd: range.rangeEnd } });
 		}
 		return [...new Map(entriesByRange.flatMap(({ entries }) => entries.map((entry) => [entry.id, entry]))).values()];
 	} finally {

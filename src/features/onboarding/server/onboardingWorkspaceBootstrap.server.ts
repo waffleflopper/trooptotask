@@ -1,11 +1,11 @@
 import type { ConfirmedChangesByTab } from '$lib/stores/core';
+import type { LaneSnapshot } from '$lib/utils/laneSnapshot';
 import { fetchOnboardingBootstrap } from './onboardingQuery.server';
 import {
 	ONBOARDING_WORKSPACE_LANE_KEY,
 	type OnboardingBootstrapMode,
 	type OnboardingWorkspaceData,
-	type OnboardingWorkspaceHydrationTarget,
-	type OnboardingTemplatesWorkspaceHydrationTarget,
+	type OnboardingTemplatesSnapshot,
 	type OnboardingWorkspaceHydration,
 	type OnboardingWorkspaceResult
 } from '../contracts';
@@ -16,35 +16,26 @@ export interface OnboardingWorkspaceBootstrapOptions {
 	confirmedChangesByTab?: ConfirmedChangesByTab;
 }
 
-function createHydrationTarget<T>(items: T[]): OnboardingWorkspaceHydrationTarget<T> {
-	return { mode: 'replace', snapshotKey: `resolved:${crypto.randomUUID()}`, items };
-}
-
-function createTemplatesHydrationTarget(data: OnboardingWorkspaceData): OnboardingTemplatesWorkspaceHydrationTarget {
-	const templates = data.onboardingTemplates;
-	const steps = data.onboardingTemplateSteps;
-
-	return {
-		mode: 'replace',
-		snapshotKey: `resolved:${crypto.randomUUID()}`,
-		templates,
-		steps
-	};
+function laneSnapshot<V>(items: V): LaneSnapshot<V> {
+	return { snapshotKey: `resolved:${crypto.randomUUID()}`, items };
 }
 
 function createOnboardingWorkspaceHydration(
 	orgId: string,
 	data: OnboardingWorkspaceData,
-	confirmedChangesByTab?: ConfirmedChangesByTab
+	confirmedChangesByTab: ConfirmedChangesByTab = {}
 ): OnboardingWorkspaceHydration {
 	return {
 		orgId,
 		confirmedChangesByTab,
-		personnel: createHydrationTarget(data.personnel),
-		groups: createHydrationTarget(data.groups),
-		trainingTypes: createHydrationTarget(data.trainingTypes),
-		onboardingTemplates: createTemplatesHydrationTarget(data),
-		onboardings: createHydrationTarget(data.onboardings)
+		personnel: laneSnapshot(data.personnel),
+		groups: laneSnapshot(data.groups),
+		trainingTypes: laneSnapshot(data.trainingTypes),
+		onboardingTemplates: laneSnapshot<OnboardingTemplatesSnapshot>({
+			templates: data.onboardingTemplates,
+			steps: data.onboardingTemplateSteps
+		}),
+		onboardings: laneSnapshot(data.onboardings)
 	};
 }
 

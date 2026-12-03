@@ -1,3 +1,5 @@
+import type { ConfirmedChangesByTab } from '$lib/utils/laneSnapshot';
+import type { LaneSnapshot } from '$lib/utils/laneSnapshot';
 import type {
 	CounselingRecordRow,
 	PersonnelDocumentRow,
@@ -544,21 +546,13 @@ export interface PersonnelWorkspaceData {
 	awardTrackingAcknowledgedPersonnelIds: string[];
 }
 
-export type PersonnelWorkspaceHydrationMode = 'replace' | 'preserve-client';
-
-export interface PersonnelWorkspaceHydrationTarget<T> {
-	mode: PersonnelWorkspaceHydrationMode;
-	deferred?: boolean;
-	snapshotKey: string;
-	items: T[] | Promise<T[]>;
-}
-
 export interface PersonnelWorkspaceHydration {
 	orgId: string;
-	personnel: PersonnelWorkspaceHydrationTarget<Personnel>;
-	groups: PersonnelWorkspaceHydrationTarget<Group>;
-	statusTypes: PersonnelWorkspaceHydrationTarget<PersonnelCalendarStatusSnapshot>;
-	pinnedGroups: PersonnelWorkspaceHydrationTarget<string>;
+	confirmedChangesByTab: ConfirmedChangesByTab;
+	personnel: LaneSnapshot<Personnel[]>;
+	groups: LaneSnapshot<Group[]>;
+	statusTypes: LaneSnapshot<PersonnelCalendarStatusSnapshot[]>;
+	pinnedGroups: LaneSnapshot<string[]>;
 }
 
 export interface PersonnelWorkspaceResult {

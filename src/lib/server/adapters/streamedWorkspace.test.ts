@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
 	createCompositeWorkspaceSnapshotKey,
-	createWorkspaceHydrationTarget,
+	createDatedLaneSnapshot,
+	createLaneSnapshot,
 	createWorkspaceSnapshotKey,
-	createWorkspaceValueHydrationTarget,
 	isPromiseLike
 } from './streamedWorkspace';
 
-describe('streamed workspace hydration target helpers', () => {
+describe('Lane workspace snapshot helpers', () => {
 	it('detects promise-like streamed values', () => {
 		const callableThenable = Object.assign(() => undefined, { then: () => undefined });
 
@@ -45,29 +45,19 @@ describe('streamed workspace hydration target helpers', () => {
 		expect(second).not.toBe(first);
 	});
 
-	it('builds lane-shaped hydration targets without knowing lane fields', () => {
+	it('keys a snapshot by its rows', () => {
 		const items = [{ id: 'p1' }];
 
-		expect(createWorkspaceHydrationTarget(items, { mode: 'merge', resolvedSnapshotKey: 'hash' })).toEqual({
-			mode: 'merge',
-			deferred: false,
-			snapshotKey: expect.stringMatching(/^resolved:\d+:/),
-			items
-		});
+		expect(createLaneSnapshot(items)).toEqual({ snapshotKey: createWorkspaceSnapshotKey(items), items });
 	});
 
-	it('builds value targets for composite lane payloads', () => {
-		const items = {
-			types: [{ id: 'at1' }],
-			assignments: [{ id: 'da1' }]
-		};
+	it('keys a dated snapshot by its range as well as its rows', () => {
+		const items = [{ id: 'av1' }];
+		const may = createDatedLaneSnapshot(items, { rangeStart: '2026-05-01', rangeEnd: '2026-05-31' });
+		const june = createDatedLaneSnapshot(items, { rangeStart: '2026-06-01', rangeEnd: '2026-06-30' });
 
-		expect(createWorkspaceValueHydrationTarget(items, { mode: 'replace', resolvedSnapshotKey: 'hash' })).toEqual({
-			mode: 'replace',
-			deferred: false,
-			snapshotKey: expect.stringMatching(/^resolved:\d+:/),
-			items
-		});
+		expect(may.range).toEqual({ rangeStart: '2026-05-01', rangeEnd: '2026-05-31' });
+		expect(june.snapshotKey).not.toBe(may.snapshotKey);
 	});
 
 	it('builds composite keys from multiple parts', () => {

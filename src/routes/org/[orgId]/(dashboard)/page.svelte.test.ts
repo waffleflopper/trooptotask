@@ -85,16 +85,15 @@ function makePageData(overrides: Record<string, unknown> = {}) {
 
 async function hydrateEmptyWorkspace(orgId: string) {
 	const range = { rangeStart: '2026-10-19', rangeEnd: '2026-11-01' };
-	const empty = (key: string) => ({ mode: 'replace' as const, snapshotKey: `${key}:${orgId}`, items: [] });
+	const empty = (key: string) => ({ snapshotKey: `${key}:${orgId}`, items: [] });
 	await dashboardWorkspaceHydrator.hydrate({
 		orgId,
 		confirmedChangesByTab: {},
 		personnel: empty('personnel'),
 		groups: empty('groups'),
 		statusTypes: empty('status-types'),
-		availabilityEntries: { mode: 'range', snapshotKey: `availability:${orgId}`, items: [], range },
+		availabilityEntries: { snapshotKey: `availability:${orgId}`, items: [], range },
 		calendarAssignments: {
-			mode: 'range',
 			snapshotKey: `assignments:${orgId}`,
 			items: { types: [], assignments: [] },
 			range

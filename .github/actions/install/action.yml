@@ -1,19 +1,18 @@
 name: Install dependencies
-description: Set up Node from .nvmrc and restore node_modules for the exact lockfile, installing only on a miss.
+description: Set up Node from .nvmrc and restore node_modules for the exact manifest and lockfile, installing only on a miss.
 
 runs:
   using: composite
   steps:
-    - id: node
-      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
       with:
         node-version-file: .nvmrc
-    # PR runs can restore caches saved on main, which the dependency cache workflow refreshes when the lockfile changes.
+    # PR runs can restore caches saved on main, which the dependency cache workflow refreshes when these inputs change.
     - id: modules
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         path: node_modules
-        key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.node-version }}-${{ hashFiles('package-lock.json', 'scripts/patch-bits-ui-timers.mjs') }}
+        key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'package.json', 'package-lock.json', 'scripts/patch-bits-ui-timers.mjs') }}
     - if: steps.modules.outputs.cache-hit != 'true'
       shell: bash
       run: |

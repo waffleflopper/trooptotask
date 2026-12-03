@@ -6,6 +6,7 @@ on:
   push:
     branches: [main]
     paths:
+      - package.json
       - package-lock.json
       - .nvmrc
       - scripts/patch-bits-ui-timers.mjs

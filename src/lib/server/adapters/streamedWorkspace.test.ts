@@ -46,9 +46,12 @@ describe('Lane workspace snapshot helpers', () => {
 	});
 
 	it('keys a snapshot by its rows', () => {
-		const items = [{ id: 'p1' }];
+		const items = [{ id: 'p1', firstName: 'John' }];
+		const snapshot = createLaneSnapshot(items);
 
-		expect(createLaneSnapshot(items)).toEqual({ snapshotKey: createWorkspaceSnapshotKey(items), items });
+		expect(snapshot.items).toBe(items);
+		expect(createLaneSnapshot([{ id: 'p1', firstName: 'John' }]).snapshotKey).toBe(snapshot.snapshotKey);
+		expect(createLaneSnapshot([{ id: 'p1', firstName: 'Jane' }]).snapshotKey).not.toBe(snapshot.snapshotKey);
 	});
 
 	it('keys a dated snapshot by its range as well as its rows', () => {

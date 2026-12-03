@@ -79,11 +79,14 @@ drive it, open a dialog on the settled page and type into a text field, then mar
 `evaluate_script`: `() => { document.querySelector('[role=dialog]').dataset.proof = 'same-node'; window.dispatchEvent(new Event('blur')) }`.
 Wait at least 90 seconds through `evaluate_script` timers of 25 seconds or less each. Arm
 `$V server-source arm TABLE hold 1 30000` with the feature's table (`availability_entries`, `ict_tasks`,
-`personnel_onboardings`, `personnel_trainings`, `personnel`, `rating_scheme_entries`), then dispatch `window.dispatchEvent(new Event('focus'))`. After five
+`personnel_onboardings`, `personnel_trainings`, `rating_scheme_entries`, or `status_types` for Personnel, whose roster read
+the `personnel` control does not match), then dispatch `window.dispatchEvent(new Event('focus'))`. After five
 seconds `server-source state` must read `held` with `matches: 1`. While it is held and again after
 `$V server-source release`, read the page: the dialog still carries `data-proof`, the field keeps its text, the rows
 behind it are still mounted, no `role="status"` loading region shows, and a `layout-shift` `PerformanceObserver` armed
-before the focus records nothing. Repeat with `fail-hard 1` in place of the hold for the failed refresh. Run it at
+before the focus records nothing. Repeat with `fail-hard 1` in place of the hold for the failed refresh; its `Retry <Feature>` refreshes at once, but the next
+focus refresh waits 90 seconds from the failed one. Drive one tab at a time: acting on another tab sends real focus
+events that restart the away timer. Run it at
 1280x800 and 390x844, with `emulate` `Slow 4G` when the check is about a slow connection, and finish with
 `$V server-source restore`. A dialog that closes, an emptied field or a skeleton over the rows is a FAIL.
 

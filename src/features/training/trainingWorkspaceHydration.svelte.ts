@@ -1,42 +1,30 @@
 import { personnelTrainingsStore } from './stores/personnelTrainings.svelte';
 import { trainingRankCatalogStore } from './stores/rankCatalog.svelte';
-import { trainingTypesStore } from './stores/trainingTypes.svelte';
 import { trainingViewsStore } from './stores/trainingViews.svelte';
 import type { PersonnelTraining, TrainingType, TrainingView } from './training.types';
-import type { RankCatalogEntry } from '$features/personnel/contracts';
-import { groupCatalogHydration } from '$features/personnel';
-import type { Group } from '$features/personnel/contracts';
-import { pinnedGroupsHydration } from '$features/personnel';
-import { personnelRosterHydration } from '$features/personnel';
+import type { Group, Personnel, RankCatalogEntry } from '$features/personnel/contracts';
+import { groupCatalogSnapshots, personnelRosterSnapshots, pinnedGroupsSnapshots } from '$features/personnel';
 import {
 	createFeatureLaneWorkspaceHydrator,
-	reconcileOnLoad,
+	snapshotDescriptor,
 	type FeatureLaneHydrationOptions,
-	type FeatureLaneWorkspaceHydrationTargetDescriptor
+	type LaneSnapshotEntry
 } from '$lib/utils/featureLaneWorkspaceHydration.svelte';
-import type { Personnel } from '$features/personnel/contracts';
-import type { StoreRead } from '$lib/stores/core';
-import type { TrainingWorkspaceHydration, TrainingWorkspaceHydrationTarget } from './contracts';
-import type { TrainingWorkspaceReadiness } from './contracts';
-import { trainingReadinessHydration } from './webSources.svelte';
+import { collectionSnapshots, type CollectionSnapshots, type SnapshotTarget } from '$lib/stores/core';
+import type { TrainingWorkspaceHydration, TrainingWorkspaceReadiness } from './contracts';
+import { trainingReadinessSnapshots, trainingTypeSnapshots } from './webSources.svelte';
 
-export interface TrainingHydrationLoadable<T> {
-	readonly orgId: string;
-	readonly loadVersion?: number;
-	readonly items?: T[];
-	load(items: T[], orgId: string): void;
-	startLoading?(): void;
-	beginRead?(since?: number): StoreRead<T & { id: string }>;
-}
+type ReplacingSnapshots<V> = SnapshotTarget<V> & { load(value: V, orgId: string): void };
 
 export interface TrainingHydrationStores {
-	personnelStore: TrainingHydrationLoadable<Personnel>;
-	groupsStore: TrainingHydrationLoadable<Group>;
-	trainingTypesStore: TrainingHydrationLoadable<TrainingType>;
-	trainingViewsStore: TrainingHydrationLoadable<TrainingView>;
-	personnelTrainingsStore: TrainingHydrationLoadable<PersonnelTraining>;
-	pinnedGroupsStore: TrainingHydrationLoadable<string>;
-	rankCatalogStore: TrainingHydrationLoadable<RankCatalogEntry>;
+	personnelStore: CollectionSnapshots<Personnel>;
+	groupsStore: CollectionSnapshots<Group>;
+	trainingTypesStore: CollectionSnapshots<TrainingType>;
+	trainingViewsStore: CollectionSnapshots<TrainingView>;
+	personnelTrainingsStore: CollectionSnapshots<PersonnelTraining>;
+	pinnedGroupsStore: ReplacingSnapshots<string[]>;
+	rankCatalogStore: ReplacingSnapshots<RankCatalogEntry[]>;
+	readinessStore: SnapshotTarget<TrainingWorkspaceReadiness> & { clear(): void };
 }
 
 export interface TrainingWorkspaceHydrator {
@@ -51,33 +39,22 @@ export interface TrainingWorkspaceHydrator {
 }
 
 const defaultTrainingHydrationStores: TrainingHydrationStores = {
-	personnelStore: personnelRosterHydration,
-	groupsStore: groupCatalogHydration,
-	trainingTypesStore,
-	trainingViewsStore,
-	personnelTrainingsStore,
-	pinnedGroupsStore: pinnedGroupsHydration,
-	rankCatalogStore: trainingRankCatalogStore
+	personnelStore: personnelRosterSnapshots,
+	groupsStore: groupCatalogSnapshots,
+	trainingTypesStore: trainingTypeSnapshots,
+	trainingViewsStore: collectionSnapshots(trainingViewsStore),
+	personnelTrainingsStore: collectionSnapshots(personnelTrainingsStore),
+	pinnedGroupsStore: pinnedGroupsSnapshots,
+	rankCatalogStore: {
+		get orgId() {
+			return trainingRankCatalogStore.orgId;
+		},
+		load: (items, orgId) => trainingRankCatalogStore.load(items, orgId),
+		startLoading: () => trainingRankCatalogStore.startLoading(),
+		beginSnapshot: () => ({ apply: (items, orgId) => trainingRankCatalogStore.load(items, orgId), close() {} })
+	},
+	readinessStore: trainingReadinessSnapshots
 };
-
-function createTargetDescriptor<T>(
-	target: TrainingWorkspaceHydrationTarget<T>,
-	store: TrainingHydrationLoadable<T>,
-	orgId: string,
-	targetName: string
-): FeatureLaneWorkspaceHydrationTargetDescriptor | undefined {
-	if (target.mode === 'preserve-client') return undefined;
-
-	return {
-		targetName,
-		snapshotKey: target.snapshotKey,
-		items: target.items,
-		storeOrgId: () => store.orgId,
-		storeLoadVersion: () => store.loadVersion,
-		startLoading: store.startLoading ? () => store.startLoading?.() : undefined,
-		apply: (items) => store.load(items as T[], orgId)
-	};
-}
 
 export function createTrainingWorkspaceHydrator(): TrainingWorkspaceHydrator {
 	const hydrationTargets = createFeatureLaneWorkspaceHydrator({ logTag: 'training-hydration' });
@@ -89,8 +66,9 @@ export function createTrainingWorkspaceHydrator(): TrainingWorkspaceHydrator {
 
 		restrict(stores: TrainingHydrationStores = defaultTrainingHydrationStores) {
 			hydrationTargets.reset();
-			trainingReadinessHydration.clear();
-			for (const store of Object.values(stores)) store.load([], '');
+			const { readinessStore, ...rowStores } = stores;
+			readinessStore.clear();
+			for (const store of Object.values(rowStores)) store.load([], '');
 		},
 
 		async hydrate(
@@ -99,46 +77,27 @@ export function createTrainingWorkspaceHydrator(): TrainingWorkspaceHydrator {
 			options?: FeatureLaneHydrationOptions
 		): Promise<void> {
 			if (!hydration) return;
-			const { orgId } = hydration;
+			const { orgId, confirmedChangesByTab } = hydration;
+			const lane = <V, T>(entry: LaneSnapshotEntry<V, T>) => snapshotDescriptor(entry, orgId, confirmedChangesByTab);
 			const descriptors = [
-				createTargetDescriptor(hydration.personnel, stores.personnelStore, orgId, 'personnel'),
-				createTargetDescriptor(hydration.groups, stores.groupsStore, orgId, 'groups'),
-				reconcileOnLoad(
-					createTargetDescriptor(hydration.trainingTypes, stores.trainingTypesStore, orgId, 'trainingTypes'),
-					stores.trainingTypesStore,
-					orgId,
-					hydration.confirmedChangesByTab
-				),
-				reconcileOnLoad(
-					createTargetDescriptor(hydration.trainingViews, stores.trainingViewsStore, orgId, 'trainingViews'),
-					stores.trainingViewsStore,
-					orgId,
-					hydration.confirmedChangesByTab
-				),
-				reconcileOnLoad(
-					createTargetDescriptor(
-						hydration.personnelTrainings,
-						stores.personnelTrainingsStore,
-						orgId,
-						'personnelTrainings'
-					),
-					stores.personnelTrainingsStore,
-					orgId,
-					hydration.confirmedChangesByTab
-				),
-				createTargetDescriptor(hydration.pinnedGroups, stores.pinnedGroupsStore, orgId, 'pinnedGroups'),
-				hydration.rankCatalog
-					? createTargetDescriptor(hydration.rankCatalog, stores.rankCatalogStore, orgId, 'rankCatalog')
-					: undefined
-			].filter((descriptor): descriptor is FeatureLaneWorkspaceHydrationTargetDescriptor => descriptor !== undefined);
-			if (hydration.readiness && hydration.readiness.mode !== 'preserve-client') {
-				descriptors.push({
-					targetName: 'readiness',
-					snapshotKey: hydration.readiness.snapshotKey,
-					items: hydration.readiness.items,
-					storeOrgId: () => trainingReadinessHydration.orgId,
-					apply: (value) => trainingReadinessHydration.load(value as TrainingWorkspaceReadiness, orgId)
-				});
+				lane({ name: 'personnel', snapshot: hydration.personnel, target: stores.personnelStore }),
+				lane({ name: 'groups', snapshot: hydration.groups, target: stores.groupsStore }),
+				lane({ name: 'trainingTypes', snapshot: hydration.trainingTypes, target: stores.trainingTypesStore }),
+				lane({ name: 'trainingViews', snapshot: hydration.trainingViews, target: stores.trainingViewsStore }),
+				lane({
+					name: 'personnelTrainings',
+					snapshot: hydration.personnelTrainings,
+					target: stores.personnelTrainingsStore
+				}),
+				lane({ name: 'pinnedGroups', snapshot: hydration.pinnedGroups, target: stores.pinnedGroupsStore })
+			];
+			if (hydration.rankCatalog) {
+				descriptors.push(
+					lane({ name: 'rankCatalog', snapshot: hydration.rankCatalog, target: stores.rankCatalogStore })
+				);
+			}
+			if (hydration.readiness) {
+				descriptors.push(lane({ name: 'readiness', snapshot: hydration.readiness, target: stores.readinessStore }));
 			}
 
 			await hydrationTargets.applyDescriptors(orgId, descriptors, options);

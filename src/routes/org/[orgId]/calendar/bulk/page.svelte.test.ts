@@ -5,9 +5,9 @@ import Page from './+page.svelte';
 import { createReadyAppShellRouteData } from '../../appShell.test-support';
 import { createClientAccess } from '$lib/access/clientAccess';
 import {
-	calendarAssignmentsHydration,
-	calendarAvailabilityHydration,
-	calendarStatusHydration
+	calendarAssignmentsSnapshots,
+	calendarAvailabilitySnapshots,
+	calendarStatusSnapshots
 } from '$features/calendar';
 
 vi.mock('$features/app-shell', async (importOriginal) => ({
@@ -30,16 +30,16 @@ afterEach(() => {
 	cleanup();
 	vi.unstubAllGlobals();
 	vi.useRealTimers();
-	calendarStatusHydration.load([], '');
-	calendarAvailabilityHydration.load([], '');
-	calendarAssignmentsHydration.load([], [], '');
+	calendarStatusSnapshots.load([], '');
+	calendarAvailabilitySnapshots.load([], '');
+	calendarAssignmentsSnapshots.load([], [], '');
 });
 
 it('reviews a whole saved overlap through the shell Organization when the route uses an alias', async () => {
 	vi.useFakeTimers({ toFake: ['Date'] });
 	vi.setSystemTime(new Date(2026, 0, 15, 12));
 	const orgId = 'd9b34493-79a0-4284-985d-b54903409955';
-	calendarStatusHydration.load(
+	calendarStatusSnapshots.load(
 		[
 			{
 				id: 'training',
@@ -54,8 +54,8 @@ it('reviews a whole saved overlap through the shell Organization when the route 
 		],
 		orgId
 	);
-	calendarAvailabilityHydration.load([], orgId);
-	calendarAssignmentsHydration.load([], [], orgId);
+	calendarAvailabilitySnapshots.load([], orgId);
+	calendarAssignmentsSnapshots.load([], [], orgId);
 	const fetchRange = vi.fn(async (url: string) => {
 		if (url !== `/org/${orgId}/api/calendar-range?rangeStart=2026-01-15&rangeEnd=2026-01-15&collections=availability`) {
 			return new Response('', { status: 404 });

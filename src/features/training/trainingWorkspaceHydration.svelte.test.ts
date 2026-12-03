@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { testCollectionSnapshots, testValueSnapshots } from '$lib/test-support/snapshotStores';
 import type { RankCatalogEntry } from '$features/personnel/contracts';
 import type { Group } from '$features/personnel/contracts';
 import type { Personnel } from '$features/personnel/contracts';
 import type { PersonnelTraining, TrainingType, TrainingView } from './training.types';
 import { createTrainingWorkspaceHydrator } from './trainingWorkspaceHydration.svelte';
 import type { TrainingWorkspaceHydration, TrainingWorkspaceReadiness } from './contracts';
-import { trainingReadinessHydration } from './webSources.svelte';
+import { trainingReadinessSnapshots } from './webSources.svelte';
 import { TrainingPageContext } from './contexts/TrainingPageContext.svelte';
 import { createClientAccess } from '$lib/access/clientAccess';
 import { createCapabilityMap } from '$lib/access/memberAccessShape';
@@ -28,13 +29,14 @@ function readinessWorkspace(
 ): TrainingWorkspaceHydration {
 	return {
 		orgId,
-		personnel: { mode: 'replace', snapshotKey: 'people', items: [] },
-		groups: { mode: 'replace', snapshotKey: 'groups', items: [] },
-		trainingTypes: { mode: 'replace', snapshotKey: 'types', items: [] },
-		trainingViews: { mode: 'replace', snapshotKey: 'views', items: [] },
-		personnelTrainings: { mode: 'replace', snapshotKey: 'records', items: [] },
-		pinnedGroups: { mode: 'replace', snapshotKey: 'pins', items: [] },
-		readiness: { mode: 'replace', snapshotKey, items }
+		confirmedChangesByTab: {},
+		personnel: { snapshotKey: 'people', items: [] },
+		groups: { snapshotKey: 'groups', items: [] },
+		trainingTypes: { snapshotKey: 'types', items: [] },
+		trainingViews: { snapshotKey: 'views', items: [] },
+		personnelTrainings: { snapshotKey: 'records', items: [] },
+		pinnedGroups: { snapshotKey: 'pins', items: [] },
+		readiness: { snapshotKey, items }
 	};
 }
 
@@ -48,47 +50,21 @@ function deferred<T>() {
 	return { promise, resolve, reject };
 }
 
-function createLoadable<T>() {
-	let orgId = '';
-	let items: T[] = [];
-	let loading = false;
-	return {
-		get orgId() {
-			return orgId;
-		},
-		get items() {
-			return items;
-		},
-		get loading() {
-			return loading;
-		},
-		loadCount: 0,
-		load(nextItems: T[], nextOrgId: string) {
-			items = nextItems;
-			orgId = nextOrgId;
-			loading = false;
-			this.loadCount += 1;
-		},
-		startLoading() {
-			loading = true;
-		}
-	};
-}
-
 function createStores() {
 	return {
-		personnelStore: createLoadable<Personnel>(),
-		groupsStore: createLoadable<Group>(),
-		trainingTypesStore: createLoadable<TrainingType>(),
-		trainingViewsStore: createLoadable<TrainingView>(),
-		personnelTrainingsStore: createLoadable<PersonnelTraining>(),
-		pinnedGroupsStore: createLoadable<string>(),
-		rankCatalogStore: createLoadable<RankCatalogEntry>()
+		personnelStore: testCollectionSnapshots<Personnel>(),
+		groupsStore: testCollectionSnapshots<Group>(),
+		trainingTypesStore: testCollectionSnapshots<TrainingType>(),
+		trainingViewsStore: testCollectionSnapshots<TrainingView>(),
+		personnelTrainingsStore: testCollectionSnapshots<PersonnelTraining>(),
+		pinnedGroupsStore: testValueSnapshots<string[]>([]),
+		rankCatalogStore: testValueSnapshots<RankCatalogEntry[]>([]),
+		readinessStore: trainingReadinessSnapshots
 	};
 }
 
 describe('Training workspace hydration adapter', () => {
-	beforeEach(() => trainingReadinessHydration.clear());
+	beforeEach(() => trainingReadinessSnapshots.clear());
 
 	it('exposes the streamed Organization goal and day through the page context', async () => {
 		const ctx = pageContext('org-1');
@@ -184,17 +160,16 @@ describe('Training workspace hydration adapter', () => {
 		const deferredTrainings = deferred<PersonnelTraining[]>();
 		const hydration: TrainingWorkspaceHydration = {
 			orgId: 'org-1',
-			personnel: { mode: 'replace', snapshotKey: 'personnel:1', items: [personnel] },
-			groups: { mode: 'replace', snapshotKey: 'groups:1', items: [group] },
-			trainingTypes: { mode: 'replace', snapshotKey: 'types:1', items: [trainingType] },
-			trainingViews: { mode: 'replace', snapshotKey: 'views:1', items: [trainingView] },
+			confirmedChangesByTab: {},
+			personnel: { snapshotKey: 'personnel:1', items: [personnel] },
+			groups: { snapshotKey: 'groups:1', items: [group] },
+			trainingTypes: { snapshotKey: 'types:1', items: [trainingType] },
+			trainingViews: { snapshotKey: 'views:1', items: [trainingView] },
 			personnelTrainings: {
-				mode: 'replace',
-				deferred: true,
 				snapshotKey: 'personnel-trainings:1',
 				items: deferredTrainings.promise
 			},
-			pinnedGroups: { mode: 'replace', snapshotKey: 'pinned:1', items: ['Alpha'] }
+			pinnedGroups: { snapshotKey: 'pinned:1', items: ['Alpha'] }
 		};
 
 		const pending = createTrainingWorkspaceHydrator().hydrate(hydration, stores);
@@ -223,12 +198,13 @@ describe('Training workspace hydration adapter', () => {
 		stores.groupsStore.load([previousGroup], 'org-old');
 		const hydration: TrainingWorkspaceHydration = {
 			orgId: 'org-new',
-			personnel: { mode: 'replace', snapshotKey: 'new-personnel', items: [] },
-			groups: { mode: 'replace', deferred: true, snapshotKey: 'new-groups', items: groups.promise },
-			trainingTypes: { mode: 'replace', snapshotKey: 'new-types', items: [] },
-			trainingViews: { mode: 'replace', snapshotKey: 'new-views', items: [] },
-			personnelTrainings: { mode: 'replace', snapshotKey: 'new-trainings', items: [] },
-			pinnedGroups: { mode: 'replace', snapshotKey: 'new-pinned', items: [] }
+			confirmedChangesByTab: {},
+			personnel: { snapshotKey: 'new-personnel', items: [] },
+			groups: { snapshotKey: 'new-groups', items: groups.promise },
+			trainingTypes: { snapshotKey: 'new-types', items: [] },
+			trainingViews: { snapshotKey: 'new-views', items: [] },
+			personnelTrainings: { snapshotKey: 'new-trainings', items: [] },
+			pinnedGroups: { snapshotKey: 'new-pinned', items: [] }
 		};
 
 		const pending = hydrator.hydrate(hydration, stores);
@@ -245,15 +221,14 @@ describe('Training workspace hydration adapter', () => {
 		const catalogEntry = rankCatalogEntry({ code: 'PO2', label: 'Petty Officer Second Class', service: 'navy' });
 		const hydration: TrainingWorkspaceHydration = {
 			orgId: 'org-1',
-			personnel: { mode: 'replace', snapshotKey: 'personnel:rank-catalog', items: [] },
-			groups: { mode: 'replace', snapshotKey: 'groups:rank-catalog', items: [] },
-			trainingTypes: { mode: 'replace', snapshotKey: 'types:rank-catalog', items: [] },
-			trainingViews: { mode: 'replace', snapshotKey: 'views:rank-catalog', items: [] },
-			personnelTrainings: { mode: 'replace', snapshotKey: 'trainings:rank-catalog', items: [] },
-			pinnedGroups: { mode: 'replace', snapshotKey: 'pinned:rank-catalog', items: [] },
+			confirmedChangesByTab: {},
+			personnel: { snapshotKey: 'personnel:rank-catalog', items: [] },
+			groups: { snapshotKey: 'groups:rank-catalog', items: [] },
+			trainingTypes: { snapshotKey: 'types:rank-catalog', items: [] },
+			trainingViews: { snapshotKey: 'views:rank-catalog', items: [] },
+			personnelTrainings: { snapshotKey: 'trainings:rank-catalog', items: [] },
+			pinnedGroups: { snapshotKey: 'pinned:rank-catalog', items: [] },
 			rankCatalog: {
-				mode: 'replace',
-				deferred: true,
 				snapshotKey: 'rank-catalog:1',
 				items: rankCatalog.promise
 			}

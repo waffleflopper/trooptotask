@@ -130,46 +130,32 @@ describe('streamDashboardWorkspaceBootstrap', () => {
 				orgId: '11111111-1111-1111-1111-111111111111',
 				confirmedChangesByTab: { tab1: 7 },
 				personnel: {
-					mode: 'replace',
-					deferred: false,
 					snapshotKey: expect.any(String),
 					items: dashboardData.personnel
 				},
 				groups: {
-					mode: 'replace',
-					deferred: false,
 					snapshotKey: expect.any(String),
 					items: dashboardData.groups
 				},
 				statusTypes: {
-					mode: 'replace',
-					deferred: false,
 					snapshotKey: expect.any(String),
 					items: dashboardData.statusTypes
 				},
 				availabilityEntries: {
-					mode: 'range',
-					deferred: true,
 					snapshotKey: expect.any(String),
 					items: availabilityEntries,
 					range: { rangeStart: '2026-04-30', rangeEnd: '2026-05-15' }
 				},
 				calendarAssignments: expect.objectContaining({
-					mode: 'range',
-					deferred: true,
 					snapshotKey: expect.any(String),
 					items: expect.any(Promise),
 					range: { rangeStart: '2026-04-30', rangeEnd: '2026-05-15' }
 				}),
 				trainingTypes: {
-					mode: 'replace',
-					deferred: false,
 					snapshotKey: expect.any(String),
 					items: dashboardData.trainingTypes
 				},
 				pinnedGroups: {
-					mode: 'replace',
-					deferred: false,
 					snapshotKey: expect.any(String),
 					items: dashboardData.pinnedGroups
 				}

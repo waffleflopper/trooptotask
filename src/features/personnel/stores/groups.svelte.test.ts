@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
 	groupManagementStore as groupsStore,
-	groupCatalogHydration,
+	groupCatalogSnapshots,
 	groupsStore as groupCatalog
 } from './groups.svelte';
 import type { Group } from '$features/personnel/contracts';
@@ -23,7 +23,7 @@ describe('groupsStore', () => {
 
 	describe('catalog', () => {
 		it('shows the Organization catalog in configured order', () => {
-			groupCatalogHydration.load(
+			groupCatalogSnapshots.load(
 				[
 					{ id: 'later', name: 'Later', sortOrder: 8, parentId: null, depth: 1 as const },
 					{ id: 'first', name: 'First', sortOrder: 1, parentId: null, depth: 1 as const }
@@ -33,7 +33,7 @@ describe('groupsStore', () => {
 			expect(groupCatalog.items.map((group) => group.id)).toEqual(['first', 'later']);
 		});
 		it('breaks equal display positions by name, then id', () => {
-			groupCatalogHydration.load(
+			groupCatalogSnapshots.load(
 				[
 					{ id: 'a', name: 'Zulu', sortOrder: 0, parentId: null, depth: 1 as const },
 					{ id: 'c', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const },
@@ -45,7 +45,7 @@ describe('groupsStore', () => {
 			expect(groupCatalog.items.map((group) => group.id)).toEqual(['d', 'b', 'c', 'a']);
 		});
 		it('clears the public catalog when a new Organization is hydrated', () => {
-			groupCatalogHydration.load(
+			groupCatalogSnapshots.load(
 				[{ id: 'new-org', name: 'New', sortOrder: 0, parentId: null, depth: 1 as const }],
 				'org-2'
 			);
@@ -102,7 +102,7 @@ describe('groupsStore', () => {
 		});
 
 		it('folds moves made during a save into one follow-up save of the latest order', async () => {
-			groupCatalogHydration.load(
+			groupCatalogSnapshots.load(
 				[...structuredClone(mockGroups), { id: '3', name: 'Charlie', sortOrder: 2, parentId: null, depth: 1 as const }],
 				'org-1'
 			);
@@ -147,7 +147,7 @@ describe('groupsStore', () => {
 		});
 
 		it('orders one sibling set under its parent, after a save in another set settles', async () => {
-			groupCatalogHydration.load(
+			groupCatalogSnapshots.load(
 				[
 					...structuredClone(mockGroups),
 					{ id: 's1', name: '1st Squad', sortOrder: 0, parentId: '1', depth: 2 as const },
@@ -202,7 +202,7 @@ describe('groupsStore', () => {
 		const shape = () =>
 			groupCatalog.items.map((group) => [group.id, group.parentId, group.depth, group.sortOrder] as const);
 
-		beforeEach(() => groupCatalogHydration.load(structuredClone(platoon), 'org-1'));
+		beforeEach(() => groupCatalogSnapshots.load(structuredClone(platoon), 'org-1'));
 
 		it('adds a sub-group after its siblings, one level below its parent', async () => {
 			const fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
@@ -293,7 +293,7 @@ describe('groupsStore', () => {
 		});
 
 		it('appends after the highest saved position when sort orders have a gap', async () => {
-			groupCatalogHydration.load(
+			groupCatalogSnapshots.load(
 				[
 					{ id: '1', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const },
 					{ id: '2', name: 'Bravo', sortOrder: 4, parentId: null, depth: 1 as const }
@@ -312,7 +312,7 @@ describe('groupsStore', () => {
 	});
 
 	it('allows a top-level Group to share a sub-group name and limits rename collisions to siblings', async () => {
-		groupCatalogHydration.load(
+		groupCatalogSnapshots.load(
 			[
 				{ id: 'root', name: 'Platoon', sortOrder: 0, parentId: null, depth: 1 },
 				{ id: 'squad-one', name: 'First', sortOrder: 0, parentId: 'root', depth: 2 },

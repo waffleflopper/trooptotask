@@ -1,7 +1,7 @@
-export { personnelStore, rosterStore, personnelRosterHydration, createPersonnel } from './stores/personnel.svelte';
+export { personnelStore, rosterStore, personnelRosterSnapshots, createPersonnel } from './stores/personnel.svelte';
 export type { RosterReadStore } from './stores/personnel.svelte';
-export { groupsStore, groupCatalogHydration } from './stores/groups.svelte';
-export { pinnedGroupsStore, pinnedGroupsHydration } from './stores/pinnedGroups.svelte';
+export { groupsStore, groupCatalogSnapshots } from './stores/groups.svelte';
+export { pinnedGroupsStore, pinnedGroupsSnapshots } from './stores/pinnedGroups.svelte';
 
 export { PersonnelPageContext } from './contexts/PersonnelPageContext.svelte';
 export type { PersonnelPageData, RosterPreferences } from './contexts/PersonnelPageContext.svelte';

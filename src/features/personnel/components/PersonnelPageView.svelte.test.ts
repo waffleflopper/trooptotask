@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { personnelStore } from '$features/personnel/stores/personnel.svelte';
 import { BUILT_IN_RANK_CATALOG } from '../rankCatalog';
-import { groupCatalogHydration, groupsStore, pinnedGroupsHydration, pinnedGroupsStore } from '$features/personnel';
+import { groupCatalogSnapshots, groupsStore, pinnedGroupsSnapshots, pinnedGroupsStore } from '$features/personnel';
 import { buildGroupTree, soleLeafGroup } from '../groupTree';
 import { SvelteSet } from 'svelte/reactivity';
 import type { Personnel } from '../personnel.types';
@@ -318,7 +318,7 @@ function deniedAffordance(overrides: Partial<ClientAffordance> = {}): ClientAffo
 describe('PersonnelPageView', () => {
 	beforeEach(() => {
 		personnelStore.load(personnel, 'org-1');
-		pinnedGroupsHydration.load([], 'org-1');
+		pinnedGroupsSnapshots.load([], 'org-1');
 		vi.stubGlobal('fetch', vi.fn());
 		gotoMock.mockReset();
 		beforeNavigateMock.mockReset();
@@ -339,8 +339,8 @@ describe('PersonnelPageView', () => {
 	afterEach(() => {
 		cleanup();
 		personnelStore.load([], 'org-test-reset');
-		pinnedGroupsHydration.load([], 'org-test-reset');
-		groupCatalogHydration.load([], 'org-test-reset');
+		pinnedGroupsSnapshots.load([], 'org-test-reset');
+		groupCatalogSnapshots.load([], 'org-test-reset');
 		vi.unstubAllGlobals();
 	});
 
@@ -387,7 +387,7 @@ describe('PersonnelPageView', () => {
 	});
 
 	it('opens Manage Groups on the first top-level Group when the catalog lists a sub-group first', async () => {
-		groupCatalogHydration.load(
+		groupCatalogSnapshots.load(
 			[
 				{ id: 'squad', name: '1st Squad', sortOrder: 0, parentId: 'platoon', depth: 2 },
 				{ id: 'platoon', name: '2nd Platoon', sortOrder: 0, parentId: null, depth: 1 }
@@ -674,7 +674,7 @@ describe('PersonnelPageView', () => {
 		});
 
 		const unitCatalog = () =>
-			groupCatalogHydration.load(
+			groupCatalogSnapshots.load(
 				[
 					{ id: 'hq', name: 'HQ Section', sortOrder: 0, parentId: null, depth: 1 },
 					{ id: 'plt', name: '2nd Platoon', sortOrder: 1, parentId: null, depth: 1 },
@@ -721,7 +721,7 @@ describe('PersonnelPageView', () => {
 		});
 
 		it('gives a reader whose whole roster is one Group no bands and no A-Z or Group choice', () => {
-			groupCatalogHydration.load(
+			groupCatalogSnapshots.load(
 				[{ id: 'alpha', name: 'Alpha Team', sortOrder: 0, parentId: 'sq1', depth: 3 }],
 				'org-1'
 			);
@@ -737,7 +737,7 @@ describe('PersonnelPageView', () => {
 	describe('By Group view', () => {
 		function loadCatalogOrder(groupIds: string[]): void {
 			const nameOf = (id: string) => personnelStore.items.find((person) => person.groupId === id)?.groupName ?? id;
-			groupCatalogHydration.load(
+			groupCatalogSnapshots.load(
 				groupIds.map((id, sortOrder) => ({ id, name: nameOf(id), sortOrder, parentId: null, depth: 1 as const })),
 				'org-1'
 			);
@@ -808,7 +808,7 @@ describe('PersonnelPageView', () => {
 		it("moves the viewer's pinned Group above the Organization order", () => {
 			loadTwoGroups();
 			loadCatalogOrder(['group-2', 'group-1']);
-			pinnedGroupsHydration.load(['group-1'], 'org-1');
+			pinnedGroupsSnapshots.load(['group-1'], 'org-1');
 			const ctx = makeCtx({ viewMode: 'by-group' });
 
 			render(PersonnelPageView, { props: { ctx } });
@@ -908,7 +908,7 @@ describe('PersonnelPageView', () => {
 					'fetch',
 					vi.fn(async () => new Response(JSON.stringify({ groupIds: ['group-2'] })))
 				);
-				groupCatalogHydration.load(
+				groupCatalogSnapshots.load(
 					[
 						{ id: 'group-1', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const },
 						{ id: 'group-2', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 as const }
@@ -937,7 +937,7 @@ describe('PersonnelPageView', () => {
 							})
 					)
 				);
-				groupCatalogHydration.load(
+				groupCatalogSnapshots.load(
 					[
 						{ id: 'group-1', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const },
 						{ id: 'group-2', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 as const }
@@ -969,7 +969,7 @@ describe('PersonnelPageView', () => {
 							})
 					)
 				);
-				groupCatalogHydration.load(
+				groupCatalogSnapshots.load(
 					[
 						{ id: 'group-1', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const },
 						{ id: 'group-2', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 as const }
@@ -1323,14 +1323,14 @@ describe('PersonnelPageView', () => {
 		const young: Personnel = { ...makePerson(2), lastName: 'Young', slug: 'young-test' };
 
 		beforeEach(() =>
-			groupCatalogHydration.load(
+			groupCatalogSnapshots.load(
 				[{ id: 'group-1', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const }],
 				'org-1'
 			)
 		);
 		afterEach(() => {
 			vi.restoreAllMocks();
-			groupCatalogHydration.load([], 'org-test-reset');
+			groupCatalogSnapshots.load([], 'org-test-reset');
 		});
 
 		function editCtx(
@@ -2471,7 +2471,7 @@ describe('PersonnelPageView', () => {
 		});
 
 		it('leaves chips and headcount toggles as they were when a dirty quick edit holds the navigation', async () => {
-			groupCatalogHydration.load(
+			groupCatalogSnapshots.load(
 				[{ id: 'group-1', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const }],
 				'org-1'
 			);
@@ -2523,7 +2523,7 @@ describe('PersonnelPageView', () => {
 					.getAttribute('aria-pressed')
 			).toBe('false');
 			expect(rowNames()).toEqual(names);
-			groupCatalogHydration.load([], 'org-test-reset');
+			groupCatalogSnapshots.load([], 'org-test-reset');
 		});
 
 		it('narrows the roster to the people a chip from the link matches and shows the matched item', async () => {

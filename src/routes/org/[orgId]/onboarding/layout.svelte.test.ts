@@ -3,7 +3,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/sv
 import { createRawSnippet } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
 import { onboardingStore, onboardingWorkspaceHydrator } from '$features/onboarding';
-import type { OnboardingWorkspaceResult, PersonnelOnboarding } from '$features/onboarding/contracts';
+import type {
+	OnboardingWorkspaceHydration,
+	OnboardingWorkspaceResult,
+	PersonnelOnboarding
+} from '$features/onboarding/contracts';
 import Layout from './+layout.svelte';
 
 const shell = (id = 'org-a') => ({ org: { id } });
@@ -18,16 +22,16 @@ const packet: PersonnelOnboarding = {
 	cancelledAt: null,
 	steps: []
 };
-const workspace = {
-	hydration: {
-		orgId: 'org-a',
-		personnel: { mode: 'preserve-client' },
-		groups: { mode: 'preserve-client' },
-		trainingTypes: { mode: 'preserve-client' },
-		onboardingTemplates: { mode: 'preserve-client' },
-		onboardings: { mode: 'replace', snapshotKey: 'cached-a', items: [packet] }
-	}
-} as OnboardingWorkspaceResult;
+const hydration: OnboardingWorkspaceHydration = {
+	orgId: 'org-a',
+	confirmedChangesByTab: {},
+	personnel: { snapshotKey: 'personnel-a', items: [] },
+	groups: { snapshotKey: 'groups-a', items: [] },
+	trainingTypes: { snapshotKey: 'types-a', items: [] },
+	onboardingTemplates: { snapshotKey: 'templates-a', items: { templates: [], steps: [] } },
+	onboardings: { snapshotKey: 'cached-a', items: [packet] }
+};
+const workspace = { hydration } as OnboardingWorkspaceResult;
 const children = createRawSnippet(() => ({ render: () => '<p>Onboarding workspace</p>' }));
 
 afterEach(() => {
@@ -51,7 +55,7 @@ it('restores a reused A workspace after visiting B while its workspace is still 
 	await waitFor(() => expect(onboardingStore.items).toEqual([packet]));
 	resolveB({
 		...workspace,
-		hydration: { ...workspace.hydration, orgId: 'org-b', onboardings: { mode: 'replace', snapshotKey: 'b', items: [] } }
+		hydration: { ...workspace.hydration, orgId: 'org-b', onboardings: { snapshotKey: 'b', items: [] } }
 	});
 	await pendingB;
 	expect(onboardingStore.items).toEqual([packet]);

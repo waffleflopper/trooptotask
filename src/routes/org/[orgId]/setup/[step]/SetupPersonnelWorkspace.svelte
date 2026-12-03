@@ -3,16 +3,16 @@
 	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { getAppShellContext } from '$features/app-shell';
-	import { calendarStatusHydration } from '$features/calendar';
+	import { calendarStatusSnapshots } from '$features/calendar';
 	import {
-		groupCatalogHydration,
+		groupCatalogSnapshots,
 		groupsStore,
 		loadPersonnelModals,
-		personnelRosterHydration,
+		personnelRosterSnapshots,
 		personnelStore,
 		personnelWorkspaceHydrator,
 		PersonnelPageContext,
-		pinnedGroupsHydration,
+		pinnedGroupsSnapshots,
 		pinnedGroupsStore,
 		rosterStore
 	} from '$features/personnel';
@@ -45,10 +45,10 @@
 	const org = getAppShellContext();
 	const modals = new ModalRegistry();
 	const stores = {
-		personnelStore: personnelRosterHydration,
-		groupsStore: groupCatalogHydration,
-		statusTypesStore: calendarStatusHydration,
-		pinnedGroupsStore: pinnedGroupsHydration
+		personnelStore: personnelRosterSnapshots,
+		groupsStore: groupCatalogSnapshots,
+		statusTypesStore: calendarStatusSnapshots,
+		pinnedGroupsStore: pinnedGroupsSnapshots
 	};
 	const streamed = $derived(page.data.personnel as PersonnelWorkspaceRouteData['personnel'] | undefined);
 

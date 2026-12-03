@@ -11,7 +11,7 @@ import { OnboardingPageContext } from '../contexts/OnboardingPageContext.svelte'
 import { noteAuthorLookup } from '../onboardingNoteAuthors';
 import { onboardingStore } from '../stores/onboarding.svelte';
 import { onboardingTemplateStore } from '../stores/onboardingTemplate.svelte';
-import { personnelRosterHydration } from '$features/personnel';
+import { personnelRosterSnapshots } from '$features/personnel';
 import { toastStore } from '$lib/stores/toast.svelte';
 import { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
 import type { OnboardingStepProgress, PersonnelOnboarding } from '../onboarding.types';
@@ -131,7 +131,7 @@ async function chooseMenuItem(dialog: HTMLElement, item: string) {
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ['Date'] });
 	vi.setSystemTime(new Date(NOW));
-	personnelRosterHydration.load(
+	personnelRosterSnapshots.load(
 		[
 			person('person-1', 'SGT', 'Smith', 'Jane'),
 			person('person-2', 'CPL', 'Jones', 'Alex'),
@@ -184,7 +184,7 @@ afterEach(async () => {
 	vi.useRealTimers();
 	onboardingStore.load([], 'reset');
 	onboardingTemplateStore.load([], [], 'reset');
-	personnelRosterHydration.load([], 'reset');
+	personnelRosterSnapshots.load([], 'reset');
 	pageState.url = new URL('http://localhost/org/org-1/onboarding');
 });
 
@@ -729,7 +729,7 @@ describe('Onboarding packet panel', () => {
 	it.each(['operate', 'configure'] as const)(
 		'offers packet reconciliation in the More menu only to a scoped %s user when permitted',
 		async (level) => {
-			personnelRosterHydration.load(
+			personnelRosterSnapshots.load(
 				[{ ...person('person-1', 'SGT', 'Smith', 'Jane'), groupId: 'alpha', groupName: 'Alpha' }],
 				'org-1'
 			);

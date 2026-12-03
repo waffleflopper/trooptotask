@@ -141,21 +141,15 @@ describe('streamCriticalTasksWorkspaceBootstrap', () => {
 		expect(workspace?.hydration).toMatchObject({
 			orgId: '11111111-1111-1111-1111-111111111111',
 			pinnedGroups: expect.objectContaining({
-				mode: 'replace',
 				items: (workspace?.data as CriticalTasksWorkspaceData | undefined)?.pinnedGroups,
-				deferred: true,
 				snapshotKey: expect.any(String)
 			}),
 			ictTasks: expect.objectContaining({
-				mode: 'replace',
 				items: (workspace?.data as CriticalTasksWorkspaceData | undefined)?.ictTasks,
-				deferred: true,
 				snapshotKey: expect.any(String)
 			}),
 			personnelIctCompletions: expect.objectContaining({
-				mode: 'replace',
 				items: (workspace?.data as CriticalTasksWorkspaceData | undefined)?.personnelIctCompletions,
-				deferred: true,
 				snapshotKey: expect.any(String)
 			})
 		});
@@ -181,6 +175,5 @@ describe('streamCriticalTasksWorkspaceBootstrap', () => {
 		const workspace = granted(await routeData.criticalTasks.data);
 
 		await expect(workspace.hydration.pinnedGroups.items).resolves.toEqual(['group-2', 'group-1']);
-		expect(workspace.hydration.pinnedGroups.mode).toBe('replace');
 	});
 });

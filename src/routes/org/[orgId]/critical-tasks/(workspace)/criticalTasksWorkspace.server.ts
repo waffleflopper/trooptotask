@@ -3,17 +3,11 @@ import type { Cookies } from '@sveltejs/kit';
 import { evaluatePolicyDecision, POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithContext } from '$lib/server/adapters/httpAdapter';
 import { readConfirmedChangeCookies, type ConfirmedChangesByTab } from '$lib/stores/core';
-import {
-	createWorkspaceHydrationTarget,
-	settleWorkspaceDenial,
-	type DeferredData,
-	type HydrationItems
-} from '$lib/server/adapters/streamedWorkspace';
+import { createLaneSnapshot, settleWorkspaceDenial, type DeferredData } from '$lib/server/adapters/streamedWorkspace';
 import {
 	CRITICAL_TASKS_WORKSPACE_LANE_KEY,
 	type CriticalTasksWorkspaceData,
 	type CriticalTasksWorkspaceHydration,
-	type CriticalTasksWorkspaceHydrationTarget,
 	type CriticalTasksWorkspaceRestricted,
 	type CriticalTasksWorkspaceResult
 } from '$features/critical-tasks/contracts';
@@ -29,10 +23,6 @@ export interface CriticalTasksWorkspaceRouteData {
 	criticalTasks: DeferredData<CriticalTasksWorkspaceResult | CriticalTasksWorkspaceRestricted>;
 }
 
-function createCriticalTasksHydrationTarget<T>(items: HydrationItems<T>): CriticalTasksWorkspaceHydrationTarget<T> {
-	return createWorkspaceHydrationTarget(items, { mode: 'replace', resolvedSnapshotKey: 'hash' });
-}
-
 function createCriticalTasksWorkspaceHydration(
 	orgId: string,
 	data: CriticalTasksWorkspaceData,
@@ -41,11 +31,11 @@ function createCriticalTasksWorkspaceHydration(
 	return {
 		orgId,
 		confirmedChangesByTab,
-		personnel: createCriticalTasksHydrationTarget(data.personnel),
-		groups: createCriticalTasksHydrationTarget(data.groups),
-		pinnedGroups: createCriticalTasksHydrationTarget(data.pinnedGroups),
-		ictTasks: createCriticalTasksHydrationTarget(data.ictTasks),
-		personnelIctCompletions: createCriticalTasksHydrationTarget(data.personnelIctCompletions)
+		personnel: createLaneSnapshot(data.personnel),
+		groups: createLaneSnapshot(data.groups),
+		pinnedGroups: createLaneSnapshot(data.pinnedGroups),
+		ictTasks: createLaneSnapshot(data.ictTasks),
+		personnelIctCompletions: createLaneSnapshot(data.personnelIctCompletions)
 	};
 }
 

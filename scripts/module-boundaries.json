@@ -208,6 +208,7 @@
 				"src/lib/utils/excelWorkbook.ts",
 				"src/lib/utils/featureLaneWorkspaceHydration.svelte.test.ts",
 				"src/lib/utils/featureLaneWorkspaceHydration.svelte.ts",
+				"src/lib/utils/laneSnapshot.ts",
 				"src/lib/utils/mergeById.ts",
 				"src/lib/utils/sameUrlLinkClick.test.ts",
 				"src/lib/utils/sameUrlLinkClick.ts",

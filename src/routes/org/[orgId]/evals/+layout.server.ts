@@ -2,7 +2,8 @@ import { createRequestRatingSchemeWorkspaceContext } from '$lib/server/adapters/
 import type { LayoutServerLoad } from './$types';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithContext } from '$lib/server/adapters/httpAdapter';
-import { createWorkspaceHydrationTarget, settleWorkspaceDenial } from '$lib/server/adapters/streamedWorkspace';
+import { createLaneSnapshot, settleWorkspaceDenial } from '$lib/server/adapters/streamedWorkspace';
+import { readConfirmedChangeCookies } from '$lib/stores/core';
 import {
 	streamReadyFeatureLaneWorkspace,
 	type FeatureLaneWorkspaceRequestContext
@@ -31,10 +32,8 @@ export async function _streamRatingSchemeWorkspace(
 				data,
 				hydration: {
 					orgId: ctx.auth.orgId,
-					ratingSchemeEntries: createWorkspaceHydrationTarget(data.ratingSchemeEntries, {
-						mode: 'replace',
-						resolvedSnapshotKey: 'hash'
-					})
+					confirmedChangesByTab: readConfirmedChangeCookies(context.cookies.getAll()),
+					ratingSchemeEntries: createLaneSnapshot(data.ratingSchemeEntries)
 				}
 			} satisfies RatingSchemeWorkspaceResult;
 		}

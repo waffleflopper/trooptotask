@@ -1,31 +1,19 @@
 import type { Group } from '$features/personnel/contracts';
 import {
 	createFeatureLaneWorkspaceHydrator,
-	type FeatureLaneWorkspaceHydrationTargetDescriptor
+	snapshotDescriptor,
+	type LaneSnapshotEntry
 } from '$lib/utils/featureLaneWorkspaceHydration.svelte';
+import type { CollectionSnapshots, SnapshotTarget } from '$lib/stores/core';
 import type { Personnel } from './personnel.types';
 import type { PersonnelCalendarStatusSnapshot } from '$features/personnel/contracts';
-import type { PersonnelWorkspaceHydration, PersonnelWorkspaceHydrationTarget } from './contracts';
-
-export interface PersonnelHydrationLoadable<T> {
-	readonly orgId: string;
-	readonly loadVersion?: number;
-	readonly items?: T[];
-	load(items: T[], orgId: string): void;
-	startLoading?(): void;
-}
-
-export interface PersonnelPinnedGroupsHydrationLoadable {
-	readonly orgId: string;
-	readonly loadVersion?: number;
-	load(items: string[], orgId: string): void;
-}
+import type { PersonnelWorkspaceHydration } from './contracts';
 
 export interface PersonnelHydrationStores {
-	personnelStore: PersonnelHydrationLoadable<Personnel>;
-	groupsStore: PersonnelHydrationLoadable<Group>;
-	statusTypesStore: PersonnelHydrationLoadable<PersonnelCalendarStatusSnapshot>;
-	pinnedGroupsStore: PersonnelPinnedGroupsHydrationLoadable;
+	personnelStore: CollectionSnapshots<Personnel>;
+	groupsStore: CollectionSnapshots<Group>;
+	statusTypesStore: CollectionSnapshots<PersonnelCalendarStatusSnapshot>;
+	pinnedGroupsStore: SnapshotTarget<string[]> & { load(groupIds: string[], orgId: string): void };
 }
 
 export interface PersonnelWorkspaceHydrator {
@@ -33,43 +21,6 @@ export interface PersonnelWorkspaceHydrator {
 	reset(): void;
 	/** Drop pending hydration and this Organization's roster rows after access is denied. */
 	restrict(stores: PersonnelHydrationStores): void;
-}
-
-function createTargetDescriptor<T>(
-	target: PersonnelWorkspaceHydrationTarget<T>,
-	store: PersonnelHydrationLoadable<T>,
-	orgId: string,
-	targetName: string
-): FeatureLaneWorkspaceHydrationTargetDescriptor | undefined {
-	if (target.mode === 'preserve-client') return undefined;
-
-	return {
-		targetName,
-		snapshotKey: target.snapshotKey,
-		items: target.items,
-		storeOrgId: () => store.orgId,
-		storeLoadVersion: () => store.loadVersion,
-		startLoading: store.startLoading ? () => store.startLoading?.() : undefined,
-		apply: (items) => store.load(items as T[], orgId)
-	};
-}
-
-function createPinnedGroupsDescriptor(
-	target: PersonnelWorkspaceHydrationTarget<string>,
-	store: PersonnelPinnedGroupsHydrationLoadable,
-	orgId: string,
-	targetName: string
-): FeatureLaneWorkspaceHydrationTargetDescriptor | undefined {
-	if (target.mode === 'preserve-client') return undefined;
-
-	return {
-		targetName,
-		snapshotKey: target.snapshotKey,
-		items: target.items,
-		storeOrgId: () => store.orgId,
-		storeLoadVersion: () => store.loadVersion,
-		apply: (items) => store.load(items as string[], orgId)
-	};
 }
 
 export function createPersonnelWorkspaceHydrator(): PersonnelWorkspaceHydrator {
@@ -87,13 +38,14 @@ export function createPersonnelWorkspaceHydrator(): PersonnelWorkspaceHydrator {
 
 		async hydrate(hydration: PersonnelWorkspaceHydration | undefined, stores: PersonnelHydrationStores): Promise<void> {
 			if (!hydration) return;
-			const { orgId } = hydration;
+			const { orgId, confirmedChangesByTab } = hydration;
+			const lane = <V, T>(entry: LaneSnapshotEntry<V, T>) => snapshotDescriptor(entry, orgId, confirmedChangesByTab);
 			const descriptors = [
-				createTargetDescriptor(hydration.personnel, stores.personnelStore, orgId, 'personnel'),
-				createTargetDescriptor(hydration.groups, stores.groupsStore, orgId, 'groups'),
-				createTargetDescriptor(hydration.statusTypes, stores.statusTypesStore, orgId, 'statusTypes'),
-				createPinnedGroupsDescriptor(hydration.pinnedGroups, stores.pinnedGroupsStore, orgId, 'pinnedGroups')
-			].filter((descriptor): descriptor is FeatureLaneWorkspaceHydrationTargetDescriptor => descriptor !== undefined);
+				lane({ name: 'personnel', snapshot: hydration.personnel, target: stores.personnelStore }),
+				lane({ name: 'groups', snapshot: hydration.groups, target: stores.groupsStore }),
+				lane({ name: 'statusTypes', snapshot: hydration.statusTypes, target: stores.statusTypesStore }),
+				lane({ name: 'pinnedGroups', snapshot: hydration.pinnedGroups, target: stores.pinnedGroupsStore })
+			];
 
 			await hydrationTargets.applyDescriptors(orgId, descriptors);
 		}

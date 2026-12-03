@@ -14,7 +14,11 @@ function httpFailure(status: number, message: string) {
 	}
 }
 
-const context = { locals: {} as App.Locals, cookies: {} as Cookies, orgId: 'requested-org' };
+const context = {
+	locals: {} as App.Locals,
+	cookies: { getAll: () => [] } as unknown as Cookies,
+	orgId: 'requested-org'
+};
 const entry = {
 	id: 'entry-1',
 	ratedPersonId: 'person-1',
@@ -45,7 +49,7 @@ describe('Evals workspace delivery', () => {
 		await expect(route.ratingScheme.data).resolves.toMatchObject({
 			laneKey: 'ratingScheme',
 			data: { ratingSchemeEntries: [entry] },
-			hydration: { orgId: 'admitted-org', ratingSchemeEntries: { mode: 'replace', deferred: false, items: [entry] } }
+			hydration: { orgId: 'admitted-org', ratingSchemeEntries: { items: [entry] } }
 		});
 	});
 	it('settles explicit access denial without loading private workspace facts', async () => {

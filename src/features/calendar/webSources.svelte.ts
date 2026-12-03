@@ -1,7 +1,11 @@
 import type { AssignmentType, AvailabilityEntry, StatusType, DailyAssignment } from './contracts';
 import { availabilityStore } from './stores/availability.svelte';
 import { dailyAssignmentsStore } from './stores/dailyAssignments.svelte';
+import { specialDaysStore } from './stores/specialDays.svelte';
 import { statusTypesStore } from './stores/statusTypes.svelte';
+import type { CalendarAssignmentsHydrationItems } from './calendar.types';
+import { rangeCoversDate, rangeCoversSpan } from './utils/calendarRange';
+import { collectionSnapshots, storeSnapshotRead, type SnapshotRead, type SnapshotTarget } from '$lib/stores/core';
 
 /** Live Calendar facts for another feature's screen model. */
 export const calendarStatusSource = {
@@ -34,41 +38,13 @@ export const calendarAssignmentsSource = {
 	}
 };
 
-/** Apply workspace snapshots through Calendar without exposing mutation methods. */
-export const calendarStatusHydration = {
-	get loadVersion() {
-		return statusTypesStore.loadVersion;
-	},
-	get orgId() {
-		return statusTypesStore.orgId;
-	},
-	load(items: StatusType[], orgId: string) {
-		statusTypesStore.load(items, orgId);
-	},
-	startLoading() {
-		statusTypesStore.startLoading();
-	}
-};
+export const calendarStatusSnapshots = collectionSnapshots(statusTypesStore);
 
-export const calendarAvailabilityHydration = {
-	get loadVersion() {
-		return availabilityStore.loadVersion;
-	},
-	get orgId() {
-		return availabilityStore.orgId;
-	},
-	load(items: AvailabilityEntry[], orgId: string) {
-		availabilityStore.load(items, orgId);
-	},
-	beginRead(since?: number) {
-		return availabilityStore.beginRead(since);
-	},
-	startLoading() {
-		availabilityStore.startLoading();
-	}
-};
+export const calendarAvailabilitySnapshots = collectionSnapshots(availabilityStore, rangeCoversSpan);
 
-export const calendarAssignmentsHydration = {
+export const specialDaySnapshots = collectionSnapshots(specialDaysStore, rangeCoversDate);
+
+export const calendarAssignmentsSnapshots = {
 	get loadVersion() {
 		return dailyAssignmentsStore.loadVersion;
 	},
@@ -78,10 +54,18 @@ export const calendarAssignmentsHydration = {
 	load(types: AssignmentType[], assignments: DailyAssignment[], orgId: string) {
 		dailyAssignmentsStore.load(types, assignments, orgId);
 	},
-	beginRead(since?: number) {
-		return dailyAssignmentsStore.beginRead(since);
-	},
 	startLoading() {
 		dailyAssignmentsStore.startLoading();
+	},
+	beginSnapshot(since?: number): SnapshotRead<CalendarAssignmentsHydrationItems, DailyAssignment> {
+		return storeSnapshotRead<DailyAssignment, CalendarAssignmentsHydrationItems>(
+			dailyAssignmentsStore,
+			since,
+			(assignments, { types }, orgId) => dailyAssignmentsStore.load(types, assignments, orgId),
+			({ assignments }) => assignments,
+			rangeCoversDate
+		);
 	}
+} satisfies SnapshotTarget<CalendarAssignmentsHydrationItems, DailyAssignment> & {
+	load(types: AssignmentType[], assignments: DailyAssignment[], orgId: string): void;
 };

@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, expect, it, vi } from 'vitest';
-import { groupCatalogHydration, type PersonnelPageContext } from '$features/personnel';
+import { groupCatalogSnapshots, type PersonnelPageContext } from '$features/personnel';
 import SetupGroupsStep from './SetupGroupsStep.svelte';
 import SetupStepHarness from './test-support/SetupStepHarness.svelte';
 import { page } from './test-support/setupPage.svelte';
@@ -16,7 +16,7 @@ vi.mock('./SetupPersonnelWorkspace.svelte', async () => ({
 
 afterEach(() => {
 	cleanup();
-	groupCatalogHydration.load([], 'alpha');
+	groupCatalogSnapshots.load([], 'alpha');
 	personnelStubs.ctx = null;
 	vi.unstubAllGlobals();
 });
@@ -67,7 +67,7 @@ const catalog = [
 const roster = ['plt', 'alpha-team', 'alpha-team', 'hq'].map((groupId) => ({ groupId }));
 
 it('edits the Group tree in place for a manager, with the full manager one click away', async () => {
-	groupCatalogHydration.load(catalog, 'alpha');
+	groupCatalogSnapshots.load(catalog, 'alpha');
 	const { openGroupEditor } = renderGroupsStep({ people: roster });
 
 	expect(screen.getByRole('list', { name: 'Groups in display order' })).toBeTruthy();
@@ -79,7 +79,7 @@ it('edits the Group tree in place for a manager, with the full manager one click
 });
 
 it('shows a reader the nested Groups with everyone under each one', () => {
-	groupCatalogHydration.load(catalog, 'alpha');
+	groupCatalogSnapshots.load(catalog, 'alpha');
 	renderGroupsStep({ canManageGroups: false, people: roster });
 
 	expect(screen.getAllByRole('listitem').map((row) => row.textContent?.replace(/\s+/g, ' ').trim())).toEqual([

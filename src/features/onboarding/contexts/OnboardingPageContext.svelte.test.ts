@@ -19,13 +19,13 @@ vi.mock('$app/navigation', () => ({
 import { OnboardingPageContext, getProgress } from './OnboardingPageContext.svelte';
 import type { PersonnelOnboarding, OnboardingStepProgress } from '../onboarding.types';
 import type { StartOnboardingOutcome } from '../contracts';
-import { personnelRosterHydration } from '$features/personnel';
+import { personnelRosterSnapshots, personnelStore } from '$features/personnel';
 import type { CapabilityMap } from '$lib/access/memberAccessShape';
 import { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
 import { settles } from '$lib/test-support/settles';
 
 afterEach(() => {
-	personnelRosterHydration.load([], 'org-test-reset');
+	personnelRosterSnapshots.load([], 'org-test-reset');
 	onboardingStore.load([], 'org-test-reset');
 	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
@@ -473,7 +473,7 @@ describe('Onboarding Personnel creation result', () => {
 		expect(feedback).not.toHaveBeenCalled();
 	});
 	it('drops an old-Organization create without adding it to the new roster', async () => {
-		personnelRosterHydration.load([], 'org-a');
+		personnelRosterSnapshots.load([], 'org-a');
 		let finishRequest!: (response: Response) => void;
 		const response = new Promise<Response>((resolve) => {
 			finishRequest = resolve;
@@ -494,11 +494,11 @@ describe('Onboarding Personnel creation result', () => {
 			groupName: ''
 		};
 		const pending = ctx.handleAddPerson(data);
-		personnelRosterHydration.load([], 'org-b');
+		personnelRosterSnapshots.load([], 'org-b');
 		finishRequest(Response.json({ ...data, id: 'created-in-a' }, { status: 201 }));
 		expect(await settles(pending)).toBe(false);
-		expect(personnelRosterHydration.orgId).toBe('org-b');
-		expect(personnelRosterHydration.items).toEqual([]);
+		expect(personnelRosterSnapshots.orgId).toBe('org-b');
+		expect(personnelStore.items).toEqual([]);
 	});
 });
 
@@ -565,7 +565,7 @@ describe('OnboardingPageContext policy affordances', () => {
 	});
 
 	it('checks per-personnel scope for onboarding record actions', () => {
-		personnelRosterHydration.load(
+		personnelRosterSnapshots.load(
 			[
 				{
 					id: 'p-1',
@@ -599,7 +599,7 @@ describe('OnboardingPageContext policy affordances', () => {
 
 describe('OnboardingPageContext profileUrl', () => {
 	function contextWith(personnel: 'operate' | 'configure') {
-		personnelRosterHydration.load(
+		personnelRosterSnapshots.load(
 			[
 				{
 					id: 'p-1',

@@ -175,14 +175,13 @@ function inputs(loaded: Loaded): DashboardInputs {
 				hydration: {
 					orgId: 'org-1',
 					confirmedChangesByTab: {},
-					personnel: { mode: 'replace', snapshotKey: 'personnel', items: [] },
-					groups: { mode: 'replace', snapshotKey: 'groups', items: [] },
-					statusTypes: { mode: 'replace', snapshotKey: 'statusTypes', items: [] },
-					trainingTypes: { mode: 'replace', snapshotKey: 'trainingTypes', items: [] },
-					pinnedGroups: { mode: 'replace', snapshotKey: 'pinnedGroups', items: [] },
-					availabilityEntries: { mode: 'range', snapshotKey: 'availability', items: [], range },
+					personnel: { snapshotKey: 'personnel', items: [] },
+					groups: { snapshotKey: 'groups', items: [] },
+					statusTypes: { snapshotKey: 'statusTypes', items: [] },
+					trainingTypes: { snapshotKey: 'trainingTypes', items: [] },
+					pinnedGroups: { snapshotKey: 'pinnedGroups', items: [] },
+					availabilityEntries: { snapshotKey: 'availability', items: [], range },
 					calendarAssignments: {
-						mode: 'range',
 						snapshotKey: 'assignments',
 						items: { types: [], assignments: [] },
 						range

@@ -145,21 +145,15 @@ describe('streamTrainingWorkspaceBootstrap', () => {
 		expect(workspace?.hydration).toMatchObject({
 			orgId: '11111111-1111-1111-1111-111111111111',
 			trainingTypes: expect.objectContaining({
-				mode: 'replace',
 				items: (workspace?.data as TrainingWorkspaceData | undefined)?.trainingTypes,
-				deferred: true,
 				snapshotKey: expect.any(String)
 			}),
 			personnelTrainings: expect.objectContaining({
-				mode: 'replace',
 				items: (workspace?.data as TrainingWorkspaceData | undefined)?.personnelTrainings,
-				deferred: true,
 				snapshotKey: expect.any(String)
 			}),
 			rankCatalog: expect.objectContaining({
-				mode: 'replace',
 				items: (workspace?.data as TrainingWorkspaceData | undefined)?.rankCatalog,
-				deferred: true,
 				snapshotKey: expect.any(String)
 			})
 		});

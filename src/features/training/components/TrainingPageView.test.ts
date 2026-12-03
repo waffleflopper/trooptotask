@@ -9,10 +9,10 @@ import TrainingModals from './TrainingModals.svelte';
 import { trainingTypesStore } from '$features/training/stores/trainingTypes.svelte';
 import { trainingViewsStore } from '$features/training/stores/trainingViews.svelte';
 import { personnelTrainingsStore } from '$features/training/stores/personnelTrainings.svelte';
-import { trainingReadinessHydration } from '$features/training/webSources.svelte';
-import { personnelRosterHydration } from '$features/personnel';
-import { pinnedGroupsHydration } from '$features/personnel';
-import { groupCatalogHydration } from '$features/personnel';
+import { trainingReadinessSnapshots } from '$features/training/webSources.svelte';
+import { personnelRosterSnapshots } from '$features/personnel';
+import { pinnedGroupsSnapshots } from '$features/personnel';
+import { groupCatalogSnapshots } from '$features/personnel';
 import type { Personnel } from '$features/personnel/contracts';
 import type { Group } from '$features/personnel/contracts';
 import type { TrainingMatrixDisplay } from '$features/training/contracts';
@@ -149,13 +149,13 @@ function makeCtx(viewMode: 'alphabetical' | 'by-group', overrides: Partial<Train
 
 describe('TrainingPageView', () => {
 	beforeEach(() => {
-		personnelRosterHydration.load(personnel, 'org-1');
-		groupCatalogHydration.load(groups, 'org-1');
+		personnelRosterSnapshots.load(personnel, 'org-1');
+		groupCatalogSnapshots.load(groups, 'org-1');
 		trainingTypesStore.load([trainingType], 'org-1');
 		trainingViewsStore.load([], 'org-1');
 		personnelTrainingsStore.load([], 'org-1');
-		pinnedGroupsHydration.load(['Alpha'], 'org-1');
-		trainingReadinessHydration.load({ readinessGoalPercent: 90, readinessAsOf: '2026-10-25' }, 'org-1');
+		pinnedGroupsSnapshots.load(['Alpha'], 'org-1');
+		trainingReadinessSnapshots.load({ readinessGoalPercent: 90, readinessAsOf: '2026-10-25' }, 'org-1');
 	});
 
 	afterEach(() => {
@@ -164,18 +164,18 @@ describe('TrainingPageView', () => {
 		vi.restoreAllMocks();
 		vi.unstubAllGlobals();
 		vi.useRealTimers();
-		personnelRosterHydration.load([], 'org-test-reset');
-		groupCatalogHydration.load([], 'org-test-reset');
+		personnelRosterSnapshots.load([], 'org-test-reset');
+		groupCatalogSnapshots.load([], 'org-test-reset');
 		trainingTypesStore.load([], 'org-test-reset');
 		trainingViewsStore.load([], 'org-test-reset');
 		personnelTrainingsStore.load([], 'org-test-reset');
-		pinnedGroupsHydration.load([], 'org-test-reset');
-		trainingReadinessHydration.clear();
+		pinnedGroupsSnapshots.load([], 'org-test-reset');
+		trainingReadinessSnapshots.clear();
 	});
 
 	it('announces the loading skeleton as a busy status region and describes why export is unavailable', () => {
-		personnelRosterHydration.load(personnel, 'org-stale');
-		groupCatalogHydration.load(groups, 'org-stale');
+		personnelRosterSnapshots.load(personnel, 'org-stale');
+		groupCatalogSnapshots.load(groups, 'org-stale');
 		trainingTypesStore.load([trainingType], 'org-stale');
 		personnelTrainingsStore.load([], 'org-stale');
 
@@ -356,14 +356,14 @@ describe('TrainingPageView', () => {
 	});
 
 	it("groups the matrix in the Organization's Group order with Unassigned last when nothing is pinned", () => {
-		groupCatalogHydration.load(
+		groupCatalogSnapshots.load(
 			[
 				{ id: 'group-1', name: 'Alpha', sortOrder: 1, parentId: null, depth: 1 as const },
 				{ id: 'group-2', name: 'Bravo', sortOrder: 0, parentId: null, depth: 1 as const }
 			],
 			'org-1'
 		);
-		pinnedGroupsHydration.load([], 'org-1');
+		pinnedGroupsSnapshots.load([], 'org-1');
 		const unassigned = { ...personnel[0], id: 'person-3', groupId: null, groupName: '' } as Personnel;
 
 		render(TrainingPageView, {
@@ -381,14 +381,14 @@ describe('TrainingPageView', () => {
 	});
 
 	it('keeps a real Group named Unassigned apart from People without a Group', () => {
-		groupCatalogHydration.load(
+		groupCatalogSnapshots.load(
 			[
 				{ id: 'group-1', name: 'Unassigned', sortOrder: 0, parentId: null, depth: 1 as const },
 				{ id: 'group-2', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 as const }
 			],
 			'org-1'
 		);
-		pinnedGroupsHydration.load([], 'org-1');
+		pinnedGroupsSnapshots.load([], 'org-1');
 		const named = { ...personnel[0], id: 'person-3', groupId: 'group-1', groupName: 'Unassigned' } as Personnel;
 		const ungrouped = { ...personnel[0], id: 'person-4', groupId: null, groupName: '' } as Personnel;
 
@@ -608,7 +608,7 @@ describe('TrainingPageView', () => {
 		});
 
 		it('shows the counts and the matrix when the goal could not be read', () => {
-			trainingReadinessHydration.load({ readinessGoalPercent: null, readinessAsOf: '2026-10-25' }, 'org-1');
+			trainingReadinessSnapshots.load({ readinessGoalPercent: null, readinessAsOf: '2026-10-25' }, 'org-1');
 			const ctx = exportContext();
 			ctx.setViewMode('alphabetical');
 			render(TrainingPageView, { props: { ctx, modals: new ModalRegistry() } });
@@ -618,7 +618,7 @@ describe('TrainingPageView', () => {
 		});
 
 		it('shows the counts skeleton until the reporting day arrives', () => {
-			trainingReadinessHydration.clear();
+			trainingReadinessSnapshots.clear();
 			render(TrainingPageView, { props: { ctx: exportContext(), modals: new ModalRegistry() } });
 
 			expect(screen.queryByText(/expired$/)).toBeNull();
@@ -777,7 +777,7 @@ describe('TrainingPageView', () => {
 		async (condition) => {
 			if (condition === 'loading') personnelTrainingsStore.startLoading();
 			if (condition === 'stale organization') trainingTypesStore.load([trainingType], 'another-org');
-			if (condition === 'empty roster') personnelRosterHydration.load([], 'org-1');
+			if (condition === 'empty roster') personnelRosterSnapshots.load([], 'org-1');
 			if (condition === 'empty catalog') trainingTypesStore.load([], 'org-1');
 			const { filenames } = captureDownload();
 			render(TrainingPageView, { props: { ctx: exportContext(), modals: new ModalRegistry() } });

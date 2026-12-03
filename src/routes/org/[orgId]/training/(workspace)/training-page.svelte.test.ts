@@ -7,9 +7,9 @@ import Page from './+page.svelte';
 import { trainingTypesStore } from '$features/training';
 import { trainingViewsStore } from '$features/training';
 import { personnelTrainingsStore } from '$features/training';
-import { groupCatalogHydration } from '$features/personnel';
-import { pinnedGroupsHydration } from '$features/personnel';
-import { personnelRosterHydration } from '$features/personnel';
+import { groupCatalogSnapshots } from '$features/personnel';
+import { pinnedGroupsSnapshots } from '$features/personnel';
+import { personnelRosterSnapshots } from '$features/personnel';
 import { createReadyAppShellRouteData } from '../../appShell.test-support';
 
 vi.mock('$features/app-shell', () => ({
@@ -79,22 +79,22 @@ function makePageData() {
 
 describe('training page', () => {
 	beforeEach(() => {
-		personnelRosterHydration.startLoading();
-		groupCatalogHydration.startLoading();
+		personnelRosterSnapshots.startLoading();
+		groupCatalogSnapshots.startLoading();
 		trainingTypesStore.startLoading();
 		trainingViewsStore.startLoading();
 		personnelTrainingsStore.startLoading();
-		pinnedGroupsHydration.load([], 'org-1');
+		pinnedGroupsSnapshots.load([], 'org-1');
 	});
 
 	afterEach(() => {
 		cleanup();
-		personnelRosterHydration.load([], 'org-test-reset');
-		groupCatalogHydration.load([], 'org-test-reset');
+		personnelRosterSnapshots.load([], 'org-test-reset');
+		groupCatalogSnapshots.load([], 'org-test-reset');
 		trainingTypesStore.load([], 'org-test-reset');
 		trainingViewsStore.load([], 'org-test-reset');
 		personnelTrainingsStore.load([], 'org-test-reset');
-		pinnedGroupsHydration.load([], 'org-test-reset');
+		pinnedGroupsSnapshots.load([], 'org-test-reset');
 	});
 	it('keeps the immediate matrix choice when older shell props are revalidated', async () => {
 		const view = render(WithPreferences, { props: { data: makePageData() } });

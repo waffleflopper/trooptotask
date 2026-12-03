@@ -1,19 +1,16 @@
 import { ictTasksStore } from './stores/ictTasks.svelte';
 import { personnelIctCompletionsStore } from './stores/personnelIctCompletions.svelte';
 import type { IctTask, PersonnelIctCompletion } from './criticalTasks.types';
-import { groupCatalogHydration } from '$features/personnel';
-import type { Group } from '$features/personnel/contracts';
-import { pinnedGroupsHydration } from '$features/personnel';
-import { personnelRosterHydration } from '$features/personnel';
+import { groupCatalogSnapshots, personnelRosterSnapshots, pinnedGroupsSnapshots } from '$features/personnel';
+import type { Group, Personnel } from '$features/personnel/contracts';
 import {
 	createFeatureLaneWorkspaceHydrator,
-	reconcileOnLoad,
+	snapshotDescriptor,
 	type FeatureLaneHydrationOptions,
-	type FeatureLaneWorkspaceHydrationTargetDescriptor
+	type LaneSnapshotEntry
 } from '$lib/utils/featureLaneWorkspaceHydration.svelte';
-import type { Personnel } from '$features/personnel/contracts';
-import type { StoreRead } from '$lib/stores/core';
-import type { CriticalTasksWorkspaceHydration, CriticalTasksWorkspaceHydrationTarget } from './contracts';
+import { collectionSnapshots, type CollectionSnapshots, type SnapshotTarget } from '$lib/stores/core';
+import type { CriticalTasksWorkspaceHydration } from './contracts';
 
 export {
 	criticalTasksWorkspaceStatus,
@@ -23,21 +20,12 @@ export {
 	resetCriticalTasksWorkspaceStatus
 } from './criticalTasksWorkspaceStatus.svelte';
 
-export interface CriticalTasksHydrationLoadable<T> {
-	readonly orgId: string;
-	readonly loadVersion?: number;
-	readonly items?: T[];
-	load(items: T[], orgId: string): void;
-	startLoading?(): void;
-	beginRead?(since?: number): StoreRead<T & { id: string }>;
-}
-
 export interface CriticalTasksHydrationStores {
-	personnelStore: CriticalTasksHydrationLoadable<Personnel>;
-	groupsStore: CriticalTasksHydrationLoadable<Group>;
-	pinnedGroupsStore: CriticalTasksHydrationLoadable<string>;
-	ictTasksStore: CriticalTasksHydrationLoadable<IctTask>;
-	personnelIctCompletionsStore: CriticalTasksHydrationLoadable<PersonnelIctCompletion>;
+	personnelStore: CollectionSnapshots<Personnel>;
+	groupsStore: CollectionSnapshots<Group>;
+	pinnedGroupsStore: SnapshotTarget<string[]> & { load(groupIds: string[], orgId: string): void };
+	ictTasksStore: CollectionSnapshots<IctTask>;
+	personnelIctCompletionsStore: CollectionSnapshots<PersonnelIctCompletion>;
 }
 
 export interface CriticalTasksWorkspaceHydrator {
@@ -52,31 +40,12 @@ export interface CriticalTasksWorkspaceHydrator {
 }
 
 const defaultCriticalTasksHydrationStores: CriticalTasksHydrationStores = {
-	personnelStore: personnelRosterHydration,
-	groupsStore: groupCatalogHydration,
-	pinnedGroupsStore: pinnedGroupsHydration,
-	ictTasksStore,
-	personnelIctCompletionsStore
+	personnelStore: personnelRosterSnapshots,
+	groupsStore: groupCatalogSnapshots,
+	pinnedGroupsStore: pinnedGroupsSnapshots,
+	ictTasksStore: collectionSnapshots(ictTasksStore),
+	personnelIctCompletionsStore: collectionSnapshots(personnelIctCompletionsStore)
 };
-
-function createTargetDescriptor<T>(
-	target: CriticalTasksWorkspaceHydrationTarget<T>,
-	store: CriticalTasksHydrationLoadable<T>,
-	orgId: string,
-	targetName: string
-): FeatureLaneWorkspaceHydrationTargetDescriptor | undefined {
-	if (target.mode === 'preserve-client') return undefined;
-
-	return {
-		targetName,
-		snapshotKey: target.snapshotKey,
-		items: target.items,
-		storeOrgId: () => store.orgId,
-		storeLoadVersion: () => store.loadVersion,
-		startLoading: store.startLoading ? () => store.startLoading?.() : undefined,
-		apply: (items) => store.load(items as T[], orgId)
-	};
-}
 
 export function createCriticalTasksWorkspaceHydrator(): CriticalTasksWorkspaceHydrator {
 	const hydrationTargets = createFeatureLaneWorkspaceHydrator({ logTag: 'critical-tasks-hydration' });
@@ -97,29 +66,19 @@ export function createCriticalTasksWorkspaceHydrator(): CriticalTasksWorkspaceHy
 			options?: FeatureLaneHydrationOptions
 		): Promise<void> {
 			if (!hydration) return;
-			const { orgId } = hydration;
+			const { orgId, confirmedChangesByTab } = hydration;
+			const lane = <V, T>(entry: LaneSnapshotEntry<V, T>) => snapshotDescriptor(entry, orgId, confirmedChangesByTab);
 			const descriptors = [
-				createTargetDescriptor(hydration.personnel, stores.personnelStore, orgId, 'personnel'),
-				createTargetDescriptor(hydration.groups, stores.groupsStore, orgId, 'groups'),
-				createTargetDescriptor(hydration.pinnedGroups, stores.pinnedGroupsStore, orgId, 'pinnedGroups'),
-				reconcileOnLoad(
-					createTargetDescriptor(hydration.ictTasks, stores.ictTasksStore, orgId, 'ictTasks'),
-					stores.ictTasksStore,
-					orgId,
-					hydration.confirmedChangesByTab
-				),
-				reconcileOnLoad(
-					createTargetDescriptor(
-						hydration.personnelIctCompletions,
-						stores.personnelIctCompletionsStore,
-						orgId,
-						'personnelIctCompletions'
-					),
-					stores.personnelIctCompletionsStore,
-					orgId,
-					hydration.confirmedChangesByTab
-				)
-			].filter((descriptor): descriptor is FeatureLaneWorkspaceHydrationTargetDescriptor => descriptor !== undefined);
+				lane({ name: 'personnel', snapshot: hydration.personnel, target: stores.personnelStore }),
+				lane({ name: 'groups', snapshot: hydration.groups, target: stores.groupsStore }),
+				lane({ name: 'pinnedGroups', snapshot: hydration.pinnedGroups, target: stores.pinnedGroupsStore }),
+				lane({ name: 'ictTasks', snapshot: hydration.ictTasks, target: stores.ictTasksStore }),
+				lane({
+					name: 'personnelIctCompletions',
+					snapshot: hydration.personnelIctCompletions,
+					target: stores.personnelIctCompletionsStore
+				})
+			];
 
 			await hydrationTargets.applyDescriptors(orgId, descriptors, options);
 		}

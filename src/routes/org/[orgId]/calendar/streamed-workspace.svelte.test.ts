@@ -61,24 +61,21 @@ function workspace() {
 		hydration: {
 			orgId: 'org-1',
 			confirmedChangesByTab: {},
-			personnel: { mode: 'replace', snapshotKey: 'personnel', items: [] },
-			groups: { mode: 'replace', snapshotKey: 'groups', items: [] },
-			statusTypes: { mode: 'replace', snapshotKey: 'statuses', items: [] },
-			pinnedGroups: { mode: 'replace', snapshotKey: 'pins', items: [] },
+			personnel: { snapshotKey: 'personnel', items: [] },
+			groups: { snapshotKey: 'groups', items: [] },
+			statusTypes: { snapshotKey: 'statuses', items: [] },
+			pinnedGroups: { snapshotKey: 'pins', items: [] },
 			availabilityEntries: {
-				mode: 'range',
 				snapshotKey: 'october-availability',
 				items: availability.promise,
 				range: { rangeStart: '2026-10-01', rangeEnd: '2026-10-31' }
 			},
 			specialDays: {
-				mode: 'range',
 				snapshotKey: 'october-closures',
 				items: specialDays.promise,
 				range: { rangeStart: '2026-10-01', rangeEnd: '2026-10-31' }
 			},
 			calendarAssignments: {
-				mode: 'range',
 				snapshotKey: 'october-assignments',
 				range: { rangeStart: '2026-10-01', rangeEnd: '2026-10-31' },
 				items: assignments.promise

@@ -1,11 +1,11 @@
 <script lang="ts">
 	import {
 		personnelWorkspaceHydrator,
-		personnelRosterHydration,
-		groupCatalogHydration,
-		pinnedGroupsHydration
+		personnelRosterSnapshots,
+		groupCatalogSnapshots,
+		pinnedGroupsSnapshots
 	} from '$features/personnel';
-	import { calendarStatusHydration } from '$features/calendar';
+	import { calendarStatusSnapshots } from '$features/calendar';
 	import type { PersonnelWorkspaceRestricted, PersonnelWorkspaceResult } from '$features/personnel/contracts';
 	import * as Alert from '$lib/components/ui/alert';
 	import { hydrateStreamedWorkspace } from '$lib/utils/streamedWorkspaceHydrator';
@@ -17,10 +17,10 @@
 	let hydratedOrgId = $state<string | null>(null);
 	let restrictedOrgId = $state<string | null>(null);
 	const hydrationStores = {
-		personnelStore: personnelRosterHydration,
-		groupsStore: groupCatalogHydration,
-		statusTypesStore: calendarStatusHydration,
-		pinnedGroupsStore: pinnedGroupsHydration
+		personnelStore: personnelRosterSnapshots,
+		groupsStore: groupCatalogSnapshots,
+		statusTypesStore: calendarStatusSnapshots,
+		pinnedGroupsStore: pinnedGroupsSnapshots
 	};
 
 	$effect(() => {

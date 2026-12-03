@@ -77,28 +77,22 @@ describe('fetchOnboardingWorkspace', () => {
 			hydration: {
 				orgId: '11111111-1111-1111-1111-111111111111',
 				personnel: expect.objectContaining({
-					mode: 'replace',
 					items: onboardingData.personnel,
 					snapshotKey: expect.any(String)
 				}),
 				groups: expect.objectContaining({
-					mode: 'replace',
 					items: onboardingData.groups,
 					snapshotKey: expect.any(String)
 				}),
 				trainingTypes: expect.objectContaining({
-					mode: 'replace',
 					items: onboardingData.trainingTypes,
 					snapshotKey: expect.any(String)
 				}),
 				onboardingTemplates: expect.objectContaining({
-					mode: 'replace',
-					templates: onboardingData.onboardingTemplates,
-					steps: onboardingData.onboardingTemplateSteps,
+					items: { templates: onboardingData.onboardingTemplates, steps: onboardingData.onboardingTemplateSteps },
 					snapshotKey: expect.any(String)
 				}),
 				onboardings: expect.objectContaining({
-					mode: 'replace',
 					items: onboardingData.onboardings,
 					snapshotKey: expect.any(String)
 				})

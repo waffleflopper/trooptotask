@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createCalendarWorkspaceHydrator } from '$features/calendar/calendarWorkspaceHydration.svelte';
-import { calendarStatusHydration, type CalendarWorkspaceResult } from '$features/calendar';
+import { calendarStatusSnapshots, type CalendarWorkspaceResult } from '$features/calendar';
 import {
-	groupCatalogHydration,
-	personnelRosterHydration,
+	groupCatalogSnapshots,
+	groupsStore,
+	personnelRosterSnapshots,
+	personnelStore,
 	personnelWorkspaceHydrator,
-	pinnedGroupsHydration,
+	pinnedGroupsSnapshots,
 	pinnedGroupsStore
 } from '$features/personnel';
 import type { Personnel } from '$features/personnel/contracts';
@@ -14,24 +16,17 @@ import { criticalTasksWorkspaceHydrator } from '$features/critical-tasks';
 
 const OCTOBER = { rangeStart: '2026-10-01', rangeEnd: '2026-10-31' };
 
-function preserveClientHydration(
-	overrides: Partial<CalendarWorkspaceResult['hydration']>
-): CalendarWorkspaceResult['hydration'] {
+function hydrationWith(overrides: Partial<CalendarWorkspaceResult['hydration']>): CalendarWorkspaceResult['hydration'] {
 	return {
 		orgId: 'org-1',
 		confirmedChangesByTab: {},
-		personnel: { mode: 'preserve-client', snapshotKey: 'personnel', items: [] },
-		groups: { mode: 'preserve-client', snapshotKey: 'groups', items: [] },
-		statusTypes: { mode: 'preserve-client', snapshotKey: 'status', items: [] },
-		availabilityEntries: { mode: 'preserve-client', snapshotKey: 'availability', items: [], range: OCTOBER },
-		specialDays: { mode: 'preserve-client', snapshotKey: 'special', items: [], range: OCTOBER },
-		calendarAssignments: {
-			mode: 'preserve-client',
-			snapshotKey: 'assignments',
-			items: { types: [], assignments: [] },
-			range: OCTOBER
-		},
-		pinnedGroups: { mode: 'preserve-client', snapshotKey: 'pins', items: [] },
+		personnel: { snapshotKey: 'personnel', items: [] },
+		groups: { snapshotKey: 'groups', items: [] },
+		statusTypes: { snapshotKey: 'status', items: [] },
+		availabilityEntries: { snapshotKey: 'availability', items: [], range: OCTOBER },
+		specialDays: { snapshotKey: 'special', items: [], range: OCTOBER },
+		calendarAssignments: { snapshotKey: 'assignments', items: { types: [], assignments: [] }, range: OCTOBER },
+		pinnedGroups: { snapshotKey: 'pins', items: [] },
 		...overrides
 	};
 }
@@ -41,31 +36,30 @@ describe('Shared workspace lane navigation', () => {
 		'restores the admitted Calendar roster after visiting denied %s and returning with the same snapshot',
 		async (deniedLane) => {
 			const calendar = createCalendarWorkspaceHydrator();
-			const hydration = preserveClientHydration({
-				personnel: { mode: 'replace', snapshotKey: 'allowed-roster', items: [{ id: 'p1' } as Personnel] },
+			const hydration = hydrationWith({
+				personnel: { snapshotKey: 'allowed-roster', items: [{ id: 'p1' } as Personnel] },
 				groups: {
-					mode: 'replace',
 					snapshotKey: 'allowed-groups',
 					items: [{ id: 'alpha', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const }]
 				},
-				pinnedGroups: { mode: 'replace', snapshotKey: 'allowed-pins', items: ['Alpha'] }
+				pinnedGroups: { snapshotKey: 'allowed-pins', items: ['Alpha'] }
 			});
 			await calendar.hydrate(hydration);
-			expect(personnelRosterHydration.items.map((person) => person.id)).toEqual(['p1']);
+			expect(personnelStore.items.map((person) => person.id)).toEqual(['p1']);
 
 			if (deniedLane === 'Training') trainingWorkspaceHydrator.restrict();
 			else if (deniedLane === 'Critical Tasks') criticalTasksWorkspaceHydrator.restrict();
 			else
 				personnelWorkspaceHydrator.restrict({
-					personnelStore: personnelRosterHydration,
-					groupsStore: groupCatalogHydration,
-					pinnedGroupsStore: pinnedGroupsHydration,
-					statusTypesStore: calendarStatusHydration
+					personnelStore: personnelRosterSnapshots,
+					groupsStore: groupCatalogSnapshots,
+					pinnedGroupsStore: pinnedGroupsSnapshots,
+					statusTypesStore: calendarStatusSnapshots
 				});
 
 			await calendar.hydrate(hydration);
-			expect(personnelRosterHydration.items.map((person) => person.id)).toEqual(['p1']);
-			expect(groupCatalogHydration.items.map((group) => group.name)).toEqual(['Alpha']);
+			expect(personnelStore.items.map((person) => person.id)).toEqual(['p1']);
+			expect(groupsStore.items.map((group) => group.name)).toEqual(['Alpha']);
 			expect(pinnedGroupsStore.list).toEqual(['Alpha']);
 		}
 	);

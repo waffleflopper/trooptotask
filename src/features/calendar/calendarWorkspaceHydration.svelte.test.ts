@@ -8,76 +8,19 @@ import type {
 	StatusType,
 	DailyAssignment
 } from '$features/calendar/contracts';
-import { createMockAdapter, createStore } from '$lib/stores/core';
+import { collectionSnapshots, createMockAdapter, createStore, storeSnapshotRead } from '$lib/stores/core';
+import { testCollectionSnapshots, testValueSnapshots } from '$lib/test-support/snapshotStores';
+import { rangeCoversDate, rangeCoversSpan } from './utils/calendarRange';
 import { createCalendarWorkspaceHydrator, type CalendarHydrationStores } from './calendarWorkspaceHydration.svelte';
-import type { CalendarWorkspaceHydration } from './calendar.types';
+import type { CalendarAssignmentsHydrationItems, CalendarWorkspaceHydration } from './calendar.types';
 
-function createLoadable<T>() {
-	let orgId = '';
-	let items: T[] = [];
-	let loading = false;
-	let loadCount = 0;
-	let startLoadingCount = 0;
-	return {
-		get orgId() {
-			return orgId;
-		},
-		get items() {
-			return items;
-		},
-		get loading() {
-			return loading;
-		},
-		get loadCount() {
-			return loadCount;
-		},
-		get startLoadingCount() {
-			return startLoadingCount;
-		},
-		load(nextItems: T[], nextOrgId: string) {
-			loadCount += 1;
-			items = nextItems;
-			orgId = nextOrgId;
-			loading = false;
-		},
-		startLoading() {
-			startLoadingCount += 1;
-			loading = true;
-		}
-	};
-}
-
-function createRangeLoadable<T extends { id: string }>() {
-	const store = createStore<T>({ resource: 'calendar-rows', adapter: createMockAdapter<T>({}) });
-	let loadCount = 0;
-	return {
-		get orgId() {
-			return store.orgId;
-		},
-		get loadVersion() {
-			return store.loadVersion;
-		},
-		get items() {
-			return store.items;
-		},
-		get loading() {
-			return store.loading;
-		},
-		get loadCount() {
-			return loadCount;
-		},
-		load(nextItems: T[], nextOrgId: string) {
-			loadCount += 1;
-			store.load(nextItems, nextOrgId);
-		},
-		startLoading: () => store.startLoading(),
-		beginRead: () => store.beginRead()
-	};
-}
-
-function createCalendarAssignmentsLoadable() {
-	const rows = createRangeLoadable<DailyAssignment>();
+function createCalendarAssignmentsSnapshots() {
+	const rows = testCollectionSnapshots<DailyAssignment>();
 	let types: AssignmentType[] = [];
+	const load = (nextTypes: AssignmentType[], assignments: DailyAssignment[], orgId: string) => {
+		types = nextTypes;
+		rows.load(assignments, orgId);
+	};
 	return {
 		get orgId() {
 			return rows.orgId;
@@ -94,45 +37,48 @@ function createCalendarAssignmentsLoadable() {
 		get loadCount() {
 			return rows.loadCount;
 		},
-		load(nextTypes: AssignmentType[], nextAssignments: DailyAssignment[], nextOrgId: string) {
-			types = nextTypes;
-			rows.load(nextAssignments, nextOrgId);
-		},
+		load,
 		startLoading: rows.startLoading,
-		beginRead: rows.beginRead
+		beginSnapshot: (since?: number) =>
+			storeSnapshotRead<DailyAssignment, CalendarAssignmentsHydrationItems>(
+				rows.store,
+				since,
+				(assignments, value, orgId) => load(value.types, assignments, orgId),
+				(value) => value.assignments,
+				rangeCoversDate
+			)
 	};
 }
 
 function createStores() {
 	return {
-		personnelStore: createLoadable<Personnel>(),
-		groupsStore: createLoadable<Group>(),
-		statusTypesStore: createRangeLoadable<StatusType>(),
-		availabilityEntriesStore: createRangeLoadable<AvailabilityEntry>(),
-		specialDaysStore: createRangeLoadable<SpecialDay>(),
-		calendarAssignmentsStore: createCalendarAssignmentsLoadable(),
-		pinnedGroupsStore: createLoadable<string>()
+		personnelStore: testCollectionSnapshots<Personnel>(),
+		groupsStore: testCollectionSnapshots<Group>(),
+		statusTypesStore: testCollectionSnapshots<StatusType>(),
+		availabilityEntriesStore: testCollectionSnapshots<AvailabilityEntry>({ coversRange: rangeCoversSpan }),
+		specialDaysStore: testCollectionSnapshots<SpecialDay>({ coversRange: rangeCoversDate }),
+		calendarAssignmentsStore: createCalendarAssignmentsSnapshots(),
+		pinnedGroupsStore: testValueSnapshots<string[]>([])
 	} satisfies CalendarHydrationStores;
 }
 
 const MAY = { rangeStart: '2026-05-01', rangeEnd: '2026-05-31' };
 
-function preserveClientHydration(overrides: Partial<CalendarWorkspaceHydration> = {}): CalendarWorkspaceHydration {
+function hydrationWith(overrides: Partial<CalendarWorkspaceHydration> = {}): CalendarWorkspaceHydration {
 	return {
 		orgId: 'org-1',
 		confirmedChangesByTab: {},
-		personnel: { mode: 'preserve-client', snapshotKey: 'personnel:preserve', items: [] },
-		groups: { mode: 'preserve-client', snapshotKey: 'groups:preserve', items: [] },
-		statusTypes: { mode: 'preserve-client', snapshotKey: 'status-types:preserve', items: [] },
-		availabilityEntries: { mode: 'preserve-client', snapshotKey: 'availability:preserve', items: [], range: MAY },
-		specialDays: { mode: 'preserve-client', snapshotKey: 'special-days:preserve', items: [], range: MAY },
+		personnel: { snapshotKey: 'personnel:empty', items: [] },
+		groups: { snapshotKey: 'groups:empty', items: [] },
+		statusTypes: { snapshotKey: 'status-types:empty', items: [] },
+		availabilityEntries: { snapshotKey: 'availability:empty', items: [], range: MAY },
+		specialDays: { snapshotKey: 'special-days:empty', items: [], range: MAY },
 		calendarAssignments: {
-			mode: 'preserve-client',
-			snapshotKey: 'assignments:preserve',
+			snapshotKey: 'assignments:empty',
 			items: { types: [], assignments: [] },
 			range: MAY
 		},
-		pinnedGroups: { mode: 'preserve-client', snapshotKey: 'pinned:preserve', items: [] },
+		pinnedGroups: { snapshotKey: 'pinned:empty', items: [] },
 		...overrides
 	};
 }
@@ -181,13 +127,12 @@ describe('Calendar workspace hydration adapter', () => {
 		const hydration: CalendarWorkspaceHydration = {
 			orgId: 'org-1',
 			confirmedChangesByTab: {},
-			personnel: { mode: 'replace', snapshotKey: 'personnel:1', items: [] },
-			groups: { mode: 'replace', snapshotKey: 'groups:1', items: [] },
-			statusTypes: { mode: 'replace', snapshotKey: 'status-types:1', items: [] },
-			availabilityEntries: { mode: 'range', snapshotKey: 'availability:1', items: [incomingAvailability], range: MAY },
-			specialDays: { mode: 'range', snapshotKey: 'special-days:1', items: [incomingSpecialDay], range: MAY },
+			personnel: { snapshotKey: 'personnel:1', items: [] },
+			groups: { snapshotKey: 'groups:1', items: [] },
+			statusTypes: { snapshotKey: 'status-types:1', items: [] },
+			availabilityEntries: { snapshotKey: 'availability:1', items: [incomingAvailability], range: MAY },
+			specialDays: { snapshotKey: 'special-days:1', items: [incomingSpecialDay], range: MAY },
 			calendarAssignments: {
-				mode: 'range',
 				snapshotKey: 'assignments:1',
 				range: MAY,
 				items: {
@@ -195,7 +140,7 @@ describe('Calendar workspace hydration adapter', () => {
 					assignments: [incomingAssignment]
 				}
 			},
-			pinnedGroups: { mode: 'replace', snapshotKey: 'pinned:1', items: ['Alpha'] }
+			pinnedGroups: { snapshotKey: 'pinned:1', items: ['Alpha'] }
 		};
 
 		await createCalendarWorkspaceHydrator().hydrate(hydration, stores);
@@ -217,37 +162,16 @@ describe('Calendar workspace hydration adapter', () => {
 		const snapshot = Promise.withResolvers<StatusType[]>();
 
 		const hydrating = createCalendarWorkspaceHydrator().hydrate(
-			preserveClientHydration({
-				statusTypes: { mode: 'replace', snapshotKey: 'status-types:1', items: snapshot.promise }
+			hydrationWith({
+				statusTypes: { snapshotKey: 'status-types:1', items: snapshot.promise }
 			}),
-			{ ...createStores(), statusTypesStore }
+			{ ...createStores(), statusTypesStore: collectionSnapshots(statusTypesStore) }
 		);
 		await statusTypesStore.update('st-1', { name: 'Annual Leave' });
 		snapshot.resolve([leave]);
 		await hydrating;
 
 		expect(statusTypesStore.items.map((type) => type.name)).toEqual(['Annual Leave']);
-	});
-
-	it('preserves client-owned targets without loading stores', async () => {
-		const stores = createStores();
-		const existingAvailability = {
-			id: 'av-client',
-			personnelId: 'p1',
-			startDate: '2026-05-01',
-			endDate: '2026-05-01'
-		} as AvailabilityEntry;
-		stores.availabilityEntriesStore.load([existingAvailability], 'org-1');
-
-		await createCalendarWorkspaceHydrator().hydrate(preserveClientHydration(), stores);
-
-		expect(stores.availabilityEntriesStore.items).toEqual([existingAvailability]);
-		expect(stores.personnelStore.loadCount).toBe(0);
-		expect(stores.groupsStore.loadCount).toBe(0);
-		expect(stores.statusTypesStore.loadCount).toBe(0);
-		expect(stores.specialDaysStore.loadCount).toBe(0);
-		expect(stores.calendarAssignmentsStore.loadCount).toBe(0);
-		expect(stores.pinnedGroupsStore.loadCount).toBe(0);
 	});
 
 	it('keeps rows on screen while a refresh streams for the Organization a store already shows', async () => {
@@ -265,9 +189,9 @@ describe('Calendar workspace hydration adapter', () => {
 			resolveEntries = resolve;
 		});
 		const streaming = (orgId: string) =>
-			preserveClientHydration({
+			hydrationWith({
 				orgId,
-				availabilityEntries: { mode: 'range', snapshotKey: `availability:${orgId}`, items: entries, range: MAY }
+				availabilityEntries: { snapshotKey: `availability:${orgId}`, items: entries, range: MAY }
 			});
 
 		const refresh = createCalendarWorkspaceHydrator().hydrate(streaming('org-1'), stores, { keepRows: true });
@@ -295,8 +219,8 @@ describe('Calendar workspace hydration adapter', () => {
 		});
 		const hydrator = createCalendarWorkspaceHydrator();
 		const pending = hydrator.hydrate(
-			preserveClientHydration({
-				availabilityEntries: { mode: 'range', snapshotKey: 'availability:late', items: entries, range: MAY }
+			hydrationWith({
+				availabilityEntries: { snapshotKey: 'availability:late', items: entries, range: MAY }
 			}),
 			stores
 		);

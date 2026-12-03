@@ -3,9 +3,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-	personnelRosterHydration,
+	personnelRosterSnapshots,
 	personnelStore,
-	pinnedGroupsHydration,
+	pinnedGroupsSnapshots,
 	personnelWorkspaceHydrator
 } from '$features/personnel';
 import type { Personnel, PersonnelWorkspaceResult } from '$features/personnel/contracts';
@@ -72,10 +72,11 @@ function workspace(orgId: string, rows: Personnel[]): PersonnelWorkspaceResult {
 		},
 		hydration: {
 			orgId,
-			personnel: { mode: 'replace', snapshotKey: `${orgId}-personnel`, items: rows },
-			groups: { mode: 'replace', snapshotKey: `${orgId}-groups`, items: [] },
-			statusTypes: { mode: 'replace', snapshotKey: `${orgId}-statuses`, items: [] },
-			pinnedGroups: { mode: 'replace', snapshotKey: `${orgId}-pins`, items: [] }
+			confirmedChangesByTab: {},
+			personnel: { snapshotKey: `${orgId}-personnel`, items: rows },
+			groups: { snapshotKey: `${orgId}-groups`, items: [] },
+			statusTypes: { snapshotKey: `${orgId}-statuses`, items: [] },
+			pinnedGroups: { snapshotKey: `${orgId}-pins`, items: [] }
 		}
 	};
 }
@@ -92,8 +93,8 @@ function routeData(orgId: string, data: PersonnelWorkspaceResult | Promise<Perso
 // The Organization layout owns workspace hydration; this public boundary supplies
 // its saved snapshot while the real route, context, PageView and bulk helper run.
 function hydrate(orgId: string, rows: Personnel[]) {
-	personnelRosterHydration.load(rows, orgId);
-	pinnedGroupsHydration.load([], orgId);
+	personnelRosterSnapshots.load(rows, orgId);
+	pinnedGroupsSnapshots.load([], orgId);
 }
 
 async function select(labels: string[]) {

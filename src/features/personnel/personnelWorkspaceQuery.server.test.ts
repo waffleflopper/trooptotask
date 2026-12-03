@@ -91,7 +91,7 @@ describe('loadPersonnelWorkspace', () => {
 			{ id: 'foreign', organization_id: 'other-org', name: 'Foreign', sort_order: -2 }
 		]);
 
-		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(ctx))).data;
+		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(ctx), {})).data;
 
 		expect(result.groups.map((group) => group.name)).toEqual(['Earlier', 'Alpha', 'Bravo']);
 	});
@@ -106,7 +106,7 @@ describe('loadPersonnelWorkspace', () => {
 			{ id: 'pg2', organization_id: ORG, user_id: 'test-user', group_id: 'g2', sort_order: 1 }
 		]);
 
-		const { data, hydration } = await loadPersonnelWorkspace(ctx, sourcesFor(ctx));
+		const { data, hydration } = await loadPersonnelWorkspace(ctx, sourcesFor(ctx), {});
 
 		expect(data.groups).toEqual([{ id: 'g1', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const }]);
 		expect(hydration.groups.items).toEqual([
@@ -123,7 +123,7 @@ describe('loadPersonnelWorkspace', () => {
 		});
 		seedPersonnel(ctx.store);
 
-		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(ctx))).data;
+		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(ctx), {})).data;
 
 		expect([result.groups, result.pinnedGroups, result.personnel]).toEqual([[], [], []]);
 	});
@@ -132,7 +132,7 @@ describe('loadPersonnelWorkspace', () => {
 		const ctx = createQueryWithRawStorePortsContext();
 		seedPersonnel(ctx.store);
 
-		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(ctx))).data;
+		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(ctx), {})).data;
 
 		expect(result.personnel).toHaveLength(2);
 		expect(result.personnel.map((p) => p.lastName)).toEqual(['Jones', 'Smith']);
@@ -170,7 +170,7 @@ describe('loadPersonnelWorkspace', () => {
 			}
 		]);
 
-		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(ctx))).data;
+		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(ctx), {})).data;
 
 		expect(result.personnel).toHaveLength(2);
 		expect(result.personnel.every((p) => p.id !== 'p-archived')).toBe(true);
@@ -183,7 +183,7 @@ describe('loadPersonnelWorkspace', () => {
 		});
 		seedPersonnel(ctx.rawStore);
 
-		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(ctx))).data;
+		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(ctx), {})).data;
 
 		expect(result.personnel).toHaveLength(1);
 		expect(result.personnel[0].lastName).toBe('Smith');
@@ -228,7 +228,7 @@ describe('loadPersonnelWorkspace', () => {
 			}
 		]);
 
-		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(ctx))).data;
+		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(ctx), {})).data;
 
 		expect(result.personnel.map((person) => person.id)).toEqual(['p3', 'p1']);
 		expect(result.personnelLookup.map((person) => person.id)).toEqual(['p3', 'p1']);
@@ -251,7 +251,7 @@ describe('loadPersonnelWorkspace roster reads', () => {
 				return read(table, orgId, filters, options);
 			};
 
-			const { data } = await loadPersonnelWorkspace(ctx, sourcesFor(ctx));
+			const { data } = await loadPersonnelWorkspace(ctx, sourcesFor(ctx), {});
 
 			expect(activeRosterReads).toBe(1);
 			expect(data.personnel.map((person) => person.id)).toEqual(ids);
@@ -265,7 +265,7 @@ describe('loadPersonnelWorkspace — loss warning window', () => {
 		const ctx = createQueryWithRawStorePortsContext();
 		ctx.store.seed('organizations', [{ id: 'test-org', loss_warning_window_days: 90 }]);
 
-		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(ctx))).data;
+		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(ctx), {})).data;
 
 		expect(result.lossWarningWindowDays).toBe(90);
 	});
@@ -273,7 +273,7 @@ describe('loadPersonnelWorkspace — loss warning window', () => {
 	it('defaults the loss warning window to 180 when the organizations row is missing the value', async () => {
 		const ctx = createQueryWithRawStorePortsContext();
 
-		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(ctx))).data;
+		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(ctx), {})).data;
 
 		expect(result.lossWarningWindowDays).toBe(180);
 	});
@@ -296,7 +296,7 @@ describe('loadPersonnelWorkspace — loss warning window', () => {
 			}
 		]);
 
-		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(ctx))).data;
+		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(ctx), {})).data;
 
 		expect(result.awardTrackingAcknowledgedPersonnelIds).toEqual(['p1']);
 	});
@@ -313,7 +313,7 @@ describe('loadPersonnelWorkspace — loss warning window', () => {
 			}
 		};
 
-		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(base))).data;
+		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(base), {})).data;
 
 		expect(result.awardTrackingAcknowledgedPersonnelIds).toEqual([]);
 	});
@@ -329,7 +329,7 @@ describe('Personnel workspace isolation and failures', () => {
 			{ id: 'ack-1', organization_id: ORG, personnel_id: 'p1', award_tracking_acknowledged_at: '2026-01-01' }
 		]);
 
-		const { data } = await loadPersonnelWorkspace(ctx, sourcesFor(ctx));
+		const { data } = await loadPersonnelWorkspace(ctx, sourcesFor(ctx), {});
 
 		expect(data.personnel).toEqual([]);
 		expect(data.personnelLookup).toEqual([]);
@@ -369,7 +369,7 @@ describe('Personnel workspace isolation and failures', () => {
 			}
 		]);
 
-		const { data } = await loadPersonnelWorkspace(ctx, sourcesFor(ctx));
+		const { data } = await loadPersonnelWorkspace(ctx, sourcesFor(ctx), {});
 
 		expect(data.personnel.map((person) => person.id)).toEqual(['p2', 'p1']);
 		expect(data.personnelLookup.map((person) => person.id)).toEqual(['p2', 'p1']);
@@ -404,7 +404,7 @@ describe('Personnel workspace isolation and failures', () => {
 			}
 		};
 
-		await expect(loadPersonnelWorkspace(ctx, forbiddenSources)).rejects.toMatchObject({ status: 403 });
+		await expect(loadPersonnelWorkspace(ctx, forbiddenSources, {})).rejects.toMatchObject({ status: 403 });
 		expect(reads).toEqual([]);
 	});
 
@@ -419,7 +419,7 @@ describe('Personnel workspace isolation and failures', () => {
 				return read(table, ...args);
 			};
 
-			await expect(loadPersonnelWorkspace(ctx, sourcesFor(ctx))).rejects.toThrow(`Unavailable ${failedTable}`);
+			await expect(loadPersonnelWorkspace(ctx, sourcesFor(ctx), {})).rejects.toThrow(`Unavailable ${failedTable}`);
 		}
 	);
 
@@ -427,12 +427,16 @@ describe('Personnel workspace isolation and failures', () => {
 		const ctx = createQueryWithRawStorePortsContext();
 		seedPersonnel(ctx.store);
 		await expect(
-			loadPersonnelWorkspace(ctx, {
-				...sourcesFor(ctx),
-				listStatusTypes: async () => {
-					throw new Error('Unavailable Calendar snapshots');
-				}
-			})
+			loadPersonnelWorkspace(
+				ctx,
+				{
+					...sourcesFor(ctx),
+					listStatusTypes: async () => {
+						throw new Error('Unavailable Calendar snapshots');
+					}
+				},
+				{}
+			)
 		).rejects.toThrow('Unavailable Calendar snapshots');
 	});
 
@@ -445,18 +449,22 @@ describe('Personnel workspace isolation and failures', () => {
 			}
 		};
 
-		await expect(loadPersonnelWorkspace(ctx, sourcesFor(ctx))).rejects.toThrow('Unavailable acknowledgements');
+		await expect(loadPersonnelWorkspace(ctx, sourcesFor(ctx), {})).rejects.toThrow('Unavailable acknowledgements');
 	});
 
 	it('retains roster facts and reports the loss warning window unavailable when settings fail', async () => {
 		const ctx = createQueryWithRawStorePortsContext();
 		seedPersonnel(ctx.store);
-		const { data } = await loadPersonnelWorkspace(ctx, {
-			...sourcesFor(ctx),
-			loadLossWarningWindowDays: async () => {
-				throw new Error('Unavailable settings');
-			}
-		});
+		const { data } = await loadPersonnelWorkspace(
+			ctx,
+			{
+				...sourcesFor(ctx),
+				loadLossWarningWindowDays: async () => {
+					throw new Error('Unavailable settings');
+				}
+			},
+			{}
+		);
 
 		expect(data.personnel.map((person) => person.id)).toEqual(['p2', 'p1']);
 		expect(data.lossWarningWindowDays).toBeNull();
@@ -468,10 +476,14 @@ describe('Personnel workspace isolation and failures', () => {
 	] as const)('keeps a stored warning window of %s as %s', async (stored, expected) => {
 		const ctx = createQueryWithRawStorePortsContext();
 		seedPersonnel(ctx.store);
-		const { data } = await loadPersonnelWorkspace(ctx, {
-			...sourcesFor(ctx),
-			loadLossWarningWindowDays: async () => stored
-		});
+		const { data } = await loadPersonnelWorkspace(
+			ctx,
+			{
+				...sourcesFor(ctx),
+				loadLossWarningWindowDays: async () => stored
+			},
+			{}
+		);
 
 		expect(data.lossWarningWindowDays).toBe(expected);
 	});
@@ -479,7 +491,7 @@ describe('Personnel workspace isolation and failures', () => {
 	it('produces usable hydration targets with the trusted Organization and opaque snapshot keys', async () => {
 		const ctx = createQueryWithRawStorePortsContext();
 		seedPersonnel(ctx.store);
-		const { hydration } = await loadPersonnelWorkspace(ctx, sourcesFor(ctx));
+		const { hydration } = await loadPersonnelWorkspace(ctx, sourcesFor(ctx), {});
 
 		expect(hydration.orgId).toBe(ORG);
 		expect((await hydration.personnel.items).map((person) => person.id)).toEqual(['p2', 'p1']);
@@ -487,7 +499,6 @@ describe('Personnel workspace isolation and failures', () => {
 		expect((await hydration.statusTypes.items).map((status) => status.id)).toEqual(['st1', 'st2']);
 		expect(await hydration.pinnedGroups.items).toEqual(['g1']);
 		for (const target of [hydration.personnel, hydration.groups, hydration.statusTypes, hydration.pinnedGroups]) {
-			expect(target.mode).toBe('replace');
 			expect(target.snapshotKey).toMatch(/^resolved:/);
 			expect(target.snapshotKey).not.toContain('Smith');
 			expect(target.snapshotKey).not.toContain('Alpha');

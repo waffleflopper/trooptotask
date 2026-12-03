@@ -8,6 +8,7 @@
  */
 import {
 	buildRequestError,
+	collectionSnapshots,
 	defineStore,
 	rejectedRequestMessage,
 	stillInOrganizationLifetime,
@@ -286,21 +287,4 @@ export const groupsStore: Pick<Store<Group>, 'items' | 'orgId' | 'loading' | 'bu
 	}
 };
 
-/** Workspace bootstraps supply the catalog snapshot without another request. */
-export const groupCatalogHydration = {
-	get loadVersion() {
-		return groupManagementStore.loadVersion;
-	},
-	get items() {
-		return groupManagementStore.items;
-	},
-	get orgId() {
-		return groupManagementStore.orgId;
-	},
-	load(items: Group[], orgId: string) {
-		groupManagementStore.load(items, orgId);
-	},
-	startLoading() {
-		groupManagementStore.startLoading();
-	}
-};
+export const groupCatalogSnapshots = collectionSnapshots(groupManagementStore);

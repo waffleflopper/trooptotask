@@ -35,6 +35,7 @@ export { defineStore, tableToResource, buildComparator } from './defineStore.sve
 export type { DefineStoreConfig } from './defineStore.svelte';
 
 export {
+	CONFIRMED_CHANGE_RETENTION_MS,
 	confirmedBeforeRequest,
 	confirmedSequence,
 	nextConfirmedSequence,
@@ -42,3 +43,6 @@ export {
 	SnapshotTooOldError,
 	type ConfirmedChangesByTab
 } from './confirmedChanges';
+
+export { collectionSnapshots, storeSnapshotRead } from './snapshotTarget';
+export type { CollectionSnapshots, SnapshotLoadOptions, SnapshotRead, SnapshotTarget } from './snapshotTarget';

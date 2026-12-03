@@ -6,6 +6,7 @@ import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithContext } from '$lib/server/adapters/httpAdapter';
 import { createRequestPersonnelWorkspaceContext } from '$lib/server/adapters/requestContexts.server';
 import { settleWorkspaceDenial } from '$lib/server/adapters/streamedWorkspace';
+import { readConfirmedChangeCookies } from '$lib/stores/core';
 
 export interface PersonnelWorkspaceRequest {
 	locals: App.Locals;
@@ -25,10 +26,14 @@ export async function streamPersonnelWorkspace({
 		policyResource: { kind: 'unscoped' },
 		defer: true,
 		fn: (ctx) =>
-			loadPersonnelWorkspace(ctx, {
-				listStatusTypes: () => listStatusTypes(ctx.calendarCatalogs),
-				loadLossWarningWindowDays: (orgId) => ctx.organizationSettings.findLossWarningWindowDays(orgId)
-			})
+			loadPersonnelWorkspace(
+				ctx,
+				{
+					listStatusTypes: () => listStatusTypes(ctx.calendarCatalogs),
+					loadLossWarningWindowDays: (orgId) => ctx.organizationSettings.findLossWarningWindowDays(orgId)
+				},
+				readConfirmedChangeCookies(cookies.getAll())
+			)
 	});
 	return { personnel: { data: settleWorkspaceDenial(personnel.data, PERSONNEL_WORKSPACE_LANE_KEY) } };
 }

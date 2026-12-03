@@ -3,24 +3,19 @@ import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithContext } from '$lib/server/adapters/httpAdapter';
 import { createRequestCalendarWorkspaceContext } from '$lib/server/adapters/requestContexts.server';
 import {
-	createCompositeWorkspaceSnapshotKey,
-	createWorkspaceHydrationTarget,
-	createWorkspaceValueHydrationTarget,
+	createDatedLaneSnapshot,
+	createLaneSnapshot,
 	isPromiseLike,
-	settleWorkspaceDenial,
-	type HydrationItems
+	settleWorkspaceDenial
 } from '$lib/server/adapters/streamedWorkspace';
 import {
 	fetchCalendarBootstrap,
 	getActiveOnboardingPersonnelIds,
 	CALENDAR_WORKSPACE_LANE_KEY,
 	type CalendarAssignmentsHydrationItems,
-	type CalendarAssignmentsWorkspaceHydrationTarget,
 	type CalendarBootstrap,
 	type CalendarDateRange,
-	type CalendarRangeHydrationTarget,
 	type CalendarWorkspaceHydration,
-	type CalendarWorkspaceHydrationTarget,
 	type CalendarWorkspaceRouteData,
 	type CalendarWorkspaceResult
 } from '$features/calendar/index.server';
@@ -30,21 +25,6 @@ import { CALENDAR_ANCHOR_COOKIE, resolveCalendarAnchorDate } from '$features/cal
 import { initialCalendarCoverage } from '$features/calendar/index.server';
 import { formatDate } from '$lib/utils/dates';
 import { readConfirmedChangeCookies, type ConfirmedChangesByTab } from '$lib/stores/core';
-
-function createCalendarHydrationTarget<T>(items: HydrationItems<T>): CalendarWorkspaceHydrationTarget<T> {
-	return createWorkspaceHydrationTarget(items, { mode: 'replace', resolvedSnapshotKey: 'hash' });
-}
-
-function createCalendarRangeHydrationTarget<T>(
-	items: HydrationItems<T>,
-	range: CalendarDateRange
-): CalendarRangeHydrationTarget<T> {
-	return {
-		...createWorkspaceHydrationTarget(items, { mode: 'range', resolvedSnapshotKey: 'hash' }),
-		snapshotKey: createCompositeWorkspaceSnapshotKey({ items, range }, { resolved: 'hash' }),
-		range
-	};
-}
 
 function createCalendarAssignmentsItems(
 	assignmentTypes: AssignmentType[],
@@ -63,27 +43,6 @@ function createCalendarAssignmentsItems(
 	};
 }
 
-function createCalendarAssignmentsHydrationTarget(
-	data: CalendarBootstrap
-): CalendarAssignmentsWorkspaceHydrationTarget {
-	const items = createCalendarAssignmentsItems(data.assignmentTypes, data.dailyAssignments);
-	const target = createWorkspaceValueHydrationTarget(items, { mode: 'range', resolvedSnapshotKey: 'hash' });
-
-	return {
-		...target,
-		snapshotKey: createCompositeWorkspaceSnapshotKey(
-			{
-				assignmentTypes: data.assignmentTypes,
-				dailyAssignments: data.dailyAssignments,
-				rangeStart: data.rangeStart,
-				rangeEnd: data.rangeEnd
-			},
-			{ resolved: 'hash' }
-		),
-		range: { rangeStart: data.rangeStart, rangeEnd: data.rangeEnd }
-	};
-}
-
 export function createCalendarWorkspaceHydration(
 	orgId: string,
 	data: CalendarBootstrap,
@@ -92,13 +51,16 @@ export function createCalendarWorkspaceHydration(
 	return {
 		orgId,
 		confirmedChangesByTab,
-		personnel: createCalendarHydrationTarget(data.personnel),
-		groups: createCalendarHydrationTarget(data.groups),
-		statusTypes: createCalendarHydrationTarget(data.statusTypes),
-		availabilityEntries: createCalendarRangeHydrationTarget(data.availabilityEntries, data.availabilityRange),
-		specialDays: createCalendarRangeHydrationTarget(data.specialDays, data.specialDaysRange),
-		calendarAssignments: createCalendarAssignmentsHydrationTarget(data),
-		pinnedGroups: createCalendarHydrationTarget(data.pinnedGroups)
+		personnel: createLaneSnapshot(data.personnel),
+		groups: createLaneSnapshot(data.groups),
+		statusTypes: createLaneSnapshot(data.statusTypes),
+		availabilityEntries: createDatedLaneSnapshot(data.availabilityEntries, data.availabilityRange),
+		specialDays: createDatedLaneSnapshot(data.specialDays, data.specialDaysRange),
+		calendarAssignments: createDatedLaneSnapshot(
+			createCalendarAssignmentsItems(data.assignmentTypes, data.dailyAssignments),
+			{ rangeStart: data.rangeStart, rangeEnd: data.rangeEnd }
+		),
+		pinnedGroups: createLaneSnapshot(data.pinnedGroups)
 	};
 }
 

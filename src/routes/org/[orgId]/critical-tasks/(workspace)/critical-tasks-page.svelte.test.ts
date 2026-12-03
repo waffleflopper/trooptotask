@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Page from './+page.svelte';
 import { ictTasksStore } from '$features/critical-tasks';
 import { personnelIctCompletionsStore } from '$features/critical-tasks';
-import { groupCatalogHydration, personnelStore } from '$features/personnel';
+import { groupCatalogSnapshots, personnelStore } from '$features/personnel';
 import type { IctTask, PersonnelIctCompletion } from '$features/critical-tasks/contracts';
 import type { Group } from '$features/personnel/contracts';
 import type { Personnel } from '$features/personnel/contracts';
@@ -103,7 +103,7 @@ describe('critical tasks page', () => {
 		mockOrgContext.capabilityMap.criticalTasks = 'configure';
 		mockOrgContext.scopeSet = { kind: 'organization' };
 		personnelStore.startLoading();
-		groupCatalogHydration.startLoading();
+		groupCatalogSnapshots.startLoading();
 		ictTasksStore.startLoading();
 		personnelIctCompletionsStore.startLoading();
 	});
@@ -114,14 +114,14 @@ describe('critical tasks page', () => {
 		vi.useRealTimers();
 		vi.unstubAllGlobals();
 		personnelStore.load([], 'org-test-reset');
-		groupCatalogHydration.load([], 'org-test-reset');
+		groupCatalogSnapshots.load([], 'org-test-reset');
 		ictTasksStore.load([], 'org-test-reset');
 		personnelIctCompletionsStore.load([], 'org-test-reset');
 	});
 
 	it('shows the reports and task library affordances to owners and admins', async () => {
 		personnelStore.load([], 'org-1');
-		groupCatalogHydration.load([], 'org-1');
+		groupCatalogSnapshots.load([], 'org-1');
 		ictTasksStore.load([ictTask], 'org-1');
 		personnelIctCompletionsStore.load([], 'org-1');
 
@@ -146,7 +146,7 @@ describe('critical tasks page', () => {
 		mockOrgContext.isPrivileged = false;
 		mockOrgContext.capabilityMap.criticalTasks = 'configure';
 		personnelStore.load([person()], 'org-1');
-		groupCatalogHydration.load([alphaGroup], 'org-1');
+		groupCatalogSnapshots.load([alphaGroup], 'org-1');
 		ictTasksStore.load([ictTask], 'org-1');
 		personnelIctCompletionsStore.load([], 'org-1');
 
@@ -171,7 +171,7 @@ describe('critical tasks page', () => {
 
 	it('keeps Record Completion and Import Completions unavailable until completions have loaded', async () => {
 		personnelStore.load([person()], 'org-1');
-		groupCatalogHydration.load([alphaGroup], 'org-1');
+		groupCatalogSnapshots.load([alphaGroup], 'org-1');
 		ictTasksStore.load([ictTask], 'org-1');
 		render(Page, { props: { data: { orgId: 'org-1' } } });
 
@@ -193,7 +193,7 @@ describe('critical tasks page', () => {
 
 	it('shows an empty roster and a filter miss as distinct Empty states', async () => {
 		personnelStore.load([], 'org-1');
-		groupCatalogHydration.load([], 'org-1');
+		groupCatalogSnapshots.load([], 'org-1');
 		ictTasksStore.load([ictTask], 'org-1');
 		personnelIctCompletionsStore.load([], 'org-1');
 
@@ -216,7 +216,7 @@ describe('critical tasks page', () => {
 
 	it('keeps Export Excel focused and busy while the matrix downloads, refusing another press', async () => {
 		personnelStore.load([person()], 'org-1');
-		groupCatalogHydration.load([alphaGroup], 'org-1');
+		groupCatalogSnapshots.load([alphaGroup], 'org-1');
 		ictTasksStore.load([ictTask], 'org-1');
 		personnelIctCompletionsStore.load([], 'org-1');
 		const fetchMock = vi.fn(() => new Promise<Response>(() => {}));
@@ -240,7 +240,7 @@ describe('critical tasks page', () => {
 
 	it('reports a failed matrix export as an alert whose Retry requests the export again', async () => {
 		personnelStore.load([person()], 'org-1');
-		groupCatalogHydration.load([alphaGroup], 'org-1');
+		groupCatalogSnapshots.load([alphaGroup], 'org-1');
 		ictTasksStore.load([ictTask], 'org-1');
 		personnelIctCompletionsStore.load([], 'org-1');
 		const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 503 } as Response);
@@ -266,7 +266,7 @@ describe('critical tasks page', () => {
 			],
 			'org-1'
 		);
-		groupCatalogHydration.load([alphaGroup, bravoGroup], 'org-1');
+		groupCatalogSnapshots.load([alphaGroup, bravoGroup], 'org-1');
 		ictTasksStore.load([ictTask], 'org-1');
 		personnelIctCompletionsStore.load([], 'org-1');
 		const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 503 } as Response);
@@ -297,7 +297,7 @@ describe('critical tasks page', () => {
 		mockOrgContext.isPrivileged = false;
 		mockOrgContext.capabilityMap.criticalTasks = 'view';
 		personnelStore.load([person()], 'org-1');
-		groupCatalogHydration.load([alphaGroup], 'org-1');
+		groupCatalogSnapshots.load([alphaGroup], 'org-1');
 		ictTasksStore.load([ictTask], 'org-1');
 		personnelIctCompletionsStore.load([], 'org-1');
 		const observers: { callback: ResizeObserverCallback; targets: Element[] }[] = [];

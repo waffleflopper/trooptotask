@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { testCollectionSnapshots } from '$lib/test-support/snapshotStores';
 import type { RatingSchemeEntry } from './rating-scheme.types';
 import type { RatingSchemeWorkspaceHydration } from './contracts';
 import {
@@ -6,36 +7,9 @@ import {
 	type RatingSchemeHydrationStores
 } from './ratingSchemeWorkspaceHydration.svelte';
 
-function createLoadable<T>() {
-	let orgId = '';
-	let items: T[] = [];
-	let loading = false;
-	return {
-		get orgId() {
-			return orgId;
-		},
-		get items() {
-			return items;
-		},
-		get loading() {
-			return loading;
-		},
-		loadCount: 0,
-		load(nextItems: T[], nextOrgId: string) {
-			items = nextItems;
-			orgId = nextOrgId;
-			loading = false;
-			this.loadCount += 1;
-		},
-		startLoading() {
-			loading = true;
-		}
-	};
-}
-
 function createStores() {
 	return {
-		ratingSchemeStore: createLoadable<RatingSchemeEntry>()
+		ratingSchemeStore: testCollectionSnapshots<RatingSchemeEntry>()
 	} satisfies RatingSchemeHydrationStores;
 }
 
@@ -67,7 +41,8 @@ describe('Rating Scheme workspace hydration adapter', () => {
 		const ratingEntry = entry('rs1');
 		const hydration: RatingSchemeWorkspaceHydration = {
 			orgId: 'org-1',
-			ratingSchemeEntries: { mode: 'replace', snapshotKey: 'entries:1', items: [ratingEntry] }
+			confirmedChangesByTab: {},
+			ratingSchemeEntries: { snapshotKey: 'entries:1', items: [ratingEntry] }
 		};
 
 		await createRatingSchemeWorkspaceHydrator().hydrate(hydration, stores);
@@ -87,7 +62,8 @@ describe('Rating Scheme workspace hydration adapter', () => {
 		const pending = hydrator.hydrate(
 			{
 				orgId: 'org-1',
-				ratingSchemeEntries: { mode: 'replace', snapshotKey: 'pending', items }
+				confirmedChangesByTab: {},
+				ratingSchemeEntries: { snapshotKey: 'pending', items }
 			},
 			stores
 		);
@@ -101,7 +77,8 @@ describe('Rating Scheme workspace hydration adapter', () => {
 		await hydrator.hydrate(
 			{
 				orgId: 'org-1',
-				ratingSchemeEntries: { mode: 'replace', snapshotKey: 'fresh', items: [entry('restored')] }
+				confirmedChangesByTab: {},
+				ratingSchemeEntries: { snapshotKey: 'fresh', items: [entry('restored')] }
 			},
 			stores
 		);

@@ -1,3 +1,5 @@
+import type { ConfirmedChangesByTab } from '$lib/utils/laneSnapshot';
+import type { LaneSnapshot } from '$lib/utils/laneSnapshot';
 import type { FeatureKey } from '$lib/access/featureSwitches';
 import type { CapabilityMap, GroupCoverage, AdvisoryGroupScope } from '$lib/access/memberAccessShape';
 import type {
@@ -226,29 +228,18 @@ export interface TrainingWorkspaceData {
 	rankCatalog?: TrainingWorkspaceItems<RankCatalogEntry>;
 	readiness?: TrainingWorkspaceReadiness | Promise<TrainingWorkspaceReadiness>;
 }
-export type TrainingWorkspaceHydrationMode = 'replace' | 'preserve-client';
-export interface TrainingWorkspaceHydrationTarget<T> {
-	mode: TrainingWorkspaceHydrationMode;
-	deferred?: boolean;
-	snapshotKey: string;
-	items: TrainingWorkspaceItems<T>;
-}
 export interface TrainingWorkspaceHydration {
 	orgId: string;
 	/** Each tab's latest confirmed change when the request left; see `confirmedBeforeRequest`. */
-	confirmedChangesByTab?: Record<string, number>;
-	personnel: TrainingWorkspaceHydrationTarget<Personnel>;
-	groups: TrainingWorkspaceHydrationTarget<Group>;
-	trainingTypes: TrainingWorkspaceHydrationTarget<TrainingType>;
-	trainingViews: TrainingWorkspaceHydrationTarget<TrainingView>;
-	personnelTrainings: TrainingWorkspaceHydrationTarget<PersonnelTraining>;
-	pinnedGroups: TrainingWorkspaceHydrationTarget<string>;
-	rankCatalog?: TrainingWorkspaceHydrationTarget<RankCatalogEntry>;
-	readiness?: {
-		mode: TrainingWorkspaceHydrationMode;
-		snapshotKey: string;
-		items: TrainingWorkspaceReadiness | Promise<TrainingWorkspaceReadiness>;
-	};
+	confirmedChangesByTab: ConfirmedChangesByTab;
+	personnel: LaneSnapshot<Personnel[]>;
+	groups: LaneSnapshot<Group[]>;
+	trainingTypes: LaneSnapshot<TrainingType[]>;
+	trainingViews: LaneSnapshot<TrainingView[]>;
+	personnelTrainings: LaneSnapshot<PersonnelTraining[]>;
+	pinnedGroups: LaneSnapshot<string[]>;
+	rankCatalog?: LaneSnapshot<RankCatalogEntry[]>;
+	readiness?: LaneSnapshot<TrainingWorkspaceReadiness>;
 }
 export interface TrainingWorkspaceResult {
 	laneKey: typeof TRAINING_WORKSPACE_LANE_KEY;

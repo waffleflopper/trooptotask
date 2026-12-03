@@ -1,4 +1,5 @@
 import { isHttpError } from '@sveltejs/kit';
+import type { DatedLaneSnapshot, LaneSnapshot, SnapshotDateRange } from '$lib/utils/laneSnapshot';
 
 export interface DeferredData<T> {
 	data: Promise<T>;
@@ -10,28 +11,7 @@ export function keepStreamedRejectionObserved<T>(data: Promise<T>): Promise<T> {
 	return data;
 }
 
-export type HydrationItems<T = unknown> = T[] | Promise<T[]>;
-
-export interface WorkspaceHydrationTarget<T, TMode extends string> {
-	mode: TMode;
-	deferred?: boolean;
-	snapshotKey: string;
-	items: HydrationItems<T>;
-}
-
-export interface WorkspaceValueHydrationTarget<TValue, TMode extends string> {
-	mode: TMode;
-	deferred?: boolean;
-	snapshotKey: string;
-	items: TValue | Promise<TValue>;
-}
-
 export type ResolvedSnapshotKeyStrategy = 'hash' | 'random';
-
-interface CreateWorkspaceHydrationTargetOptions<TMode extends string> {
-	mode: TMode;
-	resolvedSnapshotKey?: ResolvedSnapshotKeyStrategy;
-}
 
 interface CreateSnapshotKeyOptions {
 	resolved?: ResolvedSnapshotKeyStrategy;
@@ -107,22 +87,23 @@ export function createCompositeWorkspaceSnapshotKey(
 	);
 }
 
-export function createWorkspaceHydrationTarget<T, TMode extends string>(
-	items: HydrationItems<T>,
-	options: CreateWorkspaceHydrationTargetOptions<TMode>
-): WorkspaceHydrationTarget<T, TMode> {
-	return createWorkspaceValueHydrationTarget(items, options);
+interface CreateLaneSnapshotOptions {
+	resolvedSnapshotKey?: ResolvedSnapshotKeyStrategy;
 }
 
-export function createWorkspaceValueHydrationTarget<TValue, TMode extends string>(
-	items: TValue | Promise<TValue>,
-	options: CreateWorkspaceHydrationTargetOptions<TMode>
-): WorkspaceValueHydrationTarget<TValue, TMode> {
+export function createLaneSnapshot<V>(items: V | Promise<V>, options: CreateLaneSnapshotOptions = {}): LaneSnapshot<V> {
+	return { snapshotKey: createWorkspaceSnapshotKey(items, { resolved: options.resolvedSnapshotKey }), items };
+}
+
+export function createDatedLaneSnapshot<V>(
+	items: V | Promise<V>,
+	range: SnapshotDateRange,
+	options: CreateLaneSnapshotOptions = {}
+): DatedLaneSnapshot<V> {
 	return {
-		mode: options.mode,
-		deferred: isPromiseLike(items),
-		snapshotKey: createWorkspaceSnapshotKey(items, { resolved: options.resolvedSnapshotKey }),
-		items
+		snapshotKey: createCompositeWorkspaceSnapshotKey({ items, range }, { resolved: options.resolvedSnapshotKey }),
+		items,
+		range
 	};
 }
 

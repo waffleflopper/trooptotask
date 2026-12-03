@@ -1,3 +1,5 @@
+import type { ConfirmedChangesByTab } from '$lib/utils/laneSnapshot';
+import type { LaneSnapshot } from '$lib/utils/laneSnapshot';
 import type { AdvisoryGroupScope } from '$lib/access/memberAccessShape';
 import type { FeatureLanePolicyAction, PolicyResource } from '$lib/access/policyEvaluator';
 
@@ -79,29 +81,19 @@ export interface OnboardingStartOptions extends Pick<OnboardingBootstrap, 'rankC
 	templates: OnboardingTemplate[];
 	hasTemplateSteps: boolean;
 }
-export type OnboardingWorkspaceHydrationMode = 'replace' | 'preserve-client';
-export interface OnboardingWorkspaceHydrationTarget<T> {
-	mode: OnboardingWorkspaceHydrationMode;
-	deferred?: boolean;
-	snapshotKey: string;
-	items: T[] | Promise<T[]>;
-}
-export interface OnboardingTemplatesWorkspaceHydrationTarget {
-	mode: OnboardingWorkspaceHydrationMode;
-	deferred?: boolean;
-	snapshotKey: string;
+export interface OnboardingTemplatesSnapshot {
 	templates: OnboardingTemplate[];
 	steps: OnboardingTemplateStep[];
 }
 export interface OnboardingWorkspaceHydration {
 	orgId: string;
 	/** Each tab's latest confirmed change when the request left; see `confirmedBeforeRequest`. */
-	confirmedChangesByTab?: Record<string, number>;
-	personnel: OnboardingWorkspaceHydrationTarget<Personnel>;
-	groups: OnboardingWorkspaceHydrationTarget<Group>;
-	trainingTypes: OnboardingWorkspaceHydrationTarget<TrainingTypeLabel>;
-	onboardingTemplates: OnboardingTemplatesWorkspaceHydrationTarget;
-	onboardings: OnboardingWorkspaceHydrationTarget<PersonnelOnboarding>;
+	confirmedChangesByTab: ConfirmedChangesByTab;
+	personnel: LaneSnapshot<Personnel[]>;
+	groups: LaneSnapshot<Group[]>;
+	trainingTypes: LaneSnapshot<TrainingTypeLabel[]>;
+	onboardingTemplates: LaneSnapshot<OnboardingTemplatesSnapshot>;
+	onboardings: LaneSnapshot<PersonnelOnboarding[]>;
 }
 export interface OnboardingWorkspaceResult {
 	laneKey: typeof ONBOARDING_WORKSPACE_LANE_KEY;

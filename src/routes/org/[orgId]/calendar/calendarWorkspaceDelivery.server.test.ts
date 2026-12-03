@@ -126,22 +126,16 @@ describe('streamCalendarWorkspaceBootstrap', () => {
 			hydration: expect.objectContaining({
 				orgId,
 				availabilityEntries: {
-					mode: 'range',
-					deferred: true,
 					items: availabilityEntries,
 					snapshotKey: expect.any(String),
 					range: { rangeStart: '2026-04-01', rangeEnd: '2026-05-31' }
 				},
 				specialDays: {
-					mode: 'range',
-					deferred: true,
 					items: specialDays,
 					snapshotKey: expect.any(String),
 					range: { rangeStart: '2025-01-01', rangeEnd: '2028-12-31' }
 				},
 				calendarAssignments: expect.objectContaining({
-					mode: 'range',
-					deferred: true,
 					items: expect.any(Promise),
 					snapshotKey: expect.any(String),
 					range: { rangeStart: '2026-03-01', rangeEnd: '2026-05-31' }

@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/sv
 import type { OnboardingWorkspaceResult } from '$features/onboarding/contracts';
 import type { PersonnelOnboarding } from '$features/onboarding/contracts';
 import { onboardingStore, onboardingTemplateStore } from '$features/onboarding';
-import { personnelRosterHydration } from '$features/personnel';
+import { personnelRosterSnapshots } from '$features/personnel';
 
 vi.mock('$features/app-shell', () => ({
 	getAppShellContext: () => ({
@@ -45,7 +45,7 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 	onboardingStore.load([], 'org-test-reset');
 	onboardingTemplateStore.load([], [], 'org-test-reset');
-	personnelRosterHydration.load([], 'org-test-reset');
+	personnelRosterSnapshots.load([], 'org-test-reset');
 });
 
 function createDeferred<T>() {
@@ -81,11 +81,12 @@ function makeBootstrap(): OnboardingWorkspaceResult {
 		},
 		hydration: {
 			orgId: 'org-1',
-			personnel: { mode: 'replace', snapshotKey: 'personnel:1', items: [] },
-			groups: { mode: 'replace', snapshotKey: 'groups:1', items: [] },
-			trainingTypes: { mode: 'replace', snapshotKey: 'training-types:1', items: [] },
-			onboardingTemplates: { mode: 'replace', snapshotKey: 'templates:1', templates: [], steps: [] },
-			onboardings: { mode: 'replace', snapshotKey: 'onboardings:1', items: [] }
+			confirmedChangesByTab: {},
+			personnel: { snapshotKey: 'personnel:1', items: [] },
+			groups: { snapshotKey: 'groups:1', items: [] },
+			trainingTypes: { snapshotKey: 'training-types:1', items: [] },
+			onboardingTemplates: { snapshotKey: 'templates:1', items: { templates: [], steps: [] } },
+			onboardings: { snapshotKey: 'onboardings:1', items: [] }
 		}
 	};
 }
@@ -130,7 +131,7 @@ describe('onboarding page', () => {
 	});
 
 	it('lists only in-progress onboardings when mixed data is seeded', async () => {
-		personnelRosterHydration.load(
+		personnelRosterSnapshots.load(
 			[
 				{
 					id: 'p-active',

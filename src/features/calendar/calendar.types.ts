@@ -1,3 +1,5 @@
+import type { ConfirmedChangesByTab } from '$lib/utils/laneSnapshot';
+import type { DatedLaneSnapshot, LaneSnapshot } from '$lib/utils/laneSnapshot';
 import type { Personnel } from '$features/personnel/contracts';
 import type {
 	AssignmentType,
@@ -55,48 +57,22 @@ export interface CalendarWorkspaceData {
 
 export const CALENDAR_WORKSPACE_LANE_KEY = 'calendar' as const;
 
-export type CalendarWorkspaceHydrationMode = 'replace' | 'preserve-client';
-
-export interface CalendarWorkspaceHydrationTarget<T> {
-	mode: CalendarWorkspaceHydrationMode;
-	deferred?: boolean;
-	snapshotKey: string;
-	items: T[] | Promise<T[]>;
-}
-
-/** A snapshot that is authoritative only within its date range. */
-export interface CalendarRangeHydrationTarget<T> {
-	mode: 'range' | 'preserve-client';
-	deferred?: boolean;
-	snapshotKey: string;
-	items: T[] | Promise<T[]>;
-	range: CalendarDateRange;
-}
-
 export interface CalendarAssignmentsHydrationItems {
 	types: AssignmentType[];
 	assignments: DailyAssignment[];
 }
 
-export interface CalendarAssignmentsWorkspaceHydrationTarget {
-	mode: 'range' | 'preserve-client';
-	deferred?: boolean;
-	snapshotKey: string;
-	items: CalendarAssignmentsHydrationItems | Promise<CalendarAssignmentsHydrationItems>;
-	range: CalendarDateRange;
-}
-
 export interface CalendarWorkspaceHydration {
 	orgId: string;
 	/** Each tab's latest confirmed change when the request left; see `confirmedBeforeRequest`. */
-	confirmedChangesByTab: Record<string, number>;
-	personnel: CalendarWorkspaceHydrationTarget<Personnel>;
-	groups: CalendarWorkspaceHydrationTarget<Group>;
-	statusTypes: CalendarWorkspaceHydrationTarget<StatusType>;
-	availabilityEntries: CalendarRangeHydrationTarget<AvailabilityEntry>;
-	specialDays: CalendarRangeHydrationTarget<SpecialDay>;
-	calendarAssignments: CalendarAssignmentsWorkspaceHydrationTarget;
-	pinnedGroups: CalendarWorkspaceHydrationTarget<string>;
+	confirmedChangesByTab: ConfirmedChangesByTab;
+	personnel: LaneSnapshot<Personnel[]>;
+	groups: LaneSnapshot<Group[]>;
+	statusTypes: LaneSnapshot<StatusType[]>;
+	availabilityEntries: DatedLaneSnapshot<AvailabilityEntry[]>;
+	specialDays: DatedLaneSnapshot<SpecialDay[]>;
+	calendarAssignments: DatedLaneSnapshot<CalendarAssignmentsHydrationItems>;
+	pinnedGroups: LaneSnapshot<string[]>;
 }
 
 export interface CalendarWorkspaceResult {

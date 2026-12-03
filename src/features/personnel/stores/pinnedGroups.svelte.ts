@@ -5,11 +5,23 @@
  * pin, a move or a delete cannot leave them out of step. A response from another Organization or a shell lifetime the user has left
  * changes nothing and says nothing.
  */
-import { nextConfirmedSequence, organizationLifetime, stillInOrganizationLifetime } from '$lib/stores/core';
+import {
+	CONFIRMED_CHANGE_RETENTION_MS,
+	nextConfirmedSequence,
+	SnapshotTooOldError,
+	organizationLifetime,
+	stillInOrganizationLifetime,
+	type SnapshotRead,
+	type SnapshotTarget
+} from '$lib/stores/core';
 import { toastStore } from '$lib/stores/toast.svelte';
 
+function removeOne(values: number[], value: number) {
+	const index = values.indexOf(value);
+	return index === -1 ? values : [...values.slice(0, index), ...values.slice(index + 1)];
+}
+
 const PIN_FAILURE_MESSAGE = 'Failed to update pinned Groups. Try again.';
-const CONFIRMED_KEPT = 50;
 
 export class PinnedGroupsStore {
 	#pinnedGroups = $state.raw<string[]>([]);
@@ -22,7 +34,9 @@ export class PinnedGroupsStore {
 	#loadedLifetime = organizationLifetime();
 	#loadVersion = 0;
 	/** Saved pins and unpins, numbered so a snapshot requested before one of them has it applied again. */
-	#confirmed: { sequence: number; groupId: string; pinned: boolean }[] = [];
+	#confirmed: { sequence: number; confirmedAt: number; groupId: string; pinned: boolean }[] = [];
+	#openReadsSince: number[] = [];
+	#prunedThrough = 0;
 
 	get list() {
 		return this.#pinnedGroups;
@@ -43,8 +57,10 @@ export class PinnedGroupsStore {
 			this.#pendingMutations = 0;
 			this.#rereadAfterSettle = false;
 			this.#confirmed = [];
+			this.#prunedThrough = 0;
 			this.#loadedLifetime = organizationLifetime();
 		} else if (this.#pendingMutations > 0) return;
+		else if (since !== undefined && since < this.#prunedThrough) throw new SnapshotTooOldError();
 		this.#version++;
 		this.#loadVersion++;
 		this.#pinnedGroups = pinnedGroups;
@@ -59,10 +75,30 @@ export class PinnedGroupsStore {
 		this.#orgId = orgId;
 	}
 
+	/** Keeps every pin change a snapshot begun at `since` may still need until the read closes. */
+	beginRead(since: number): SnapshotRead<string[]> {
+		this.#openReadsSince = [...this.#openReadsSince, since];
+		let open = true;
+		return {
+			apply: (groupIds, orgId) => this.load(groupIds, orgId, since),
+			close: () => {
+				if (!open) return;
+				open = false;
+				this.#openReadsSince = removeOne(this.#openReadsSince, since);
+			}
+		};
+	}
+
 	#confirm(groupId: string, pinned: boolean) {
-		this.#confirmed = [...this.#confirmed, { sequence: nextConfirmedSequence(), groupId, pinned }].slice(
-			-CONFIRMED_KEPT
+		const confirmedAt = Date.now();
+		const needed = Math.min(...this.#openReadsSince);
+		const kept = this.#confirmed.filter(
+			(change) => change.confirmedAt > confirmedAt - CONFIRMED_CHANGE_RETENTION_MS || change.sequence > needed
 		);
+		for (const change of this.#confirmed) {
+			if (!kept.includes(change)) this.#prunedThrough = Math.max(this.#prunedThrough, change.sequence);
+		}
+		this.#confirmed = [...kept, { sequence: nextConfirmedSequence(), confirmedAt, groupId, pinned }];
 	}
 
 	/** The database drops a deleted or moved-down Group's pins; this keeps the open page in step without a reload. */
@@ -209,15 +245,19 @@ export function forgetGroupPin(groupId: string) {
 	pinnedGroupManagementStore.forgetGroup(groupId);
 }
 
-/** Workspace bootstraps supply the ordered pin snapshot without another request. */
-export const pinnedGroupsHydration = {
+export const pinnedGroupsSnapshots = {
 	get loadVersion() {
 		return pinnedGroupManagementStore.loadVersion;
 	},
 	get orgId() {
 		return pinnedGroupManagementStore.orgId;
 	},
-	load(groupIds: string[], orgId: string, since?: number) {
-		pinnedGroupManagementStore.load(groupIds, orgId, since);
+	load(groupIds: string[], orgId: string) {
+		pinnedGroupManagementStore.load(groupIds, orgId);
+	},
+	beginSnapshot(since?: number): SnapshotRead<string[]> {
+		return since === undefined
+			? { apply: (groupIds, orgId) => pinnedGroupManagementStore.load(groupIds, orgId), close() {} }
+			: pinnedGroupManagementStore.beginRead(since);
 	}
-};
+} satisfies SnapshotTarget<string[]> & { load(groupIds: string[], orgId: string): void };

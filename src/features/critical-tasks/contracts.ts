@@ -1,3 +1,5 @@
+import type { ConfirmedChangesByTab } from '$lib/utils/laneSnapshot';
+import type { LaneSnapshot } from '$lib/utils/laneSnapshot';
 import { z } from 'zod';
 import type { ClientAffordance } from '$lib/access/clientAccess';
 import type { FeatureLanePolicyAction, PolicyResource } from '$lib/access/policyEvaluator';
@@ -210,24 +212,15 @@ export interface CriticalTasksWorkspaceData {
 	personnelIctCompletions: CriticalTasksWorkspaceItems<PersonnelIctCompletion>;
 }
 
-export type CriticalTasksWorkspaceHydrationMode = 'replace' | 'preserve-client';
-
-export interface CriticalTasksWorkspaceHydrationTarget<T> {
-	mode: CriticalTasksWorkspaceHydrationMode;
-	deferred?: boolean;
-	snapshotKey: string;
-	items: CriticalTasksWorkspaceItems<T>;
-}
-
 export interface CriticalTasksWorkspaceHydration {
 	orgId: string;
 	/** Each tab's latest confirmed change when the request left; see `confirmedBeforeRequest`. */
-	confirmedChangesByTab?: Record<string, number>;
-	personnel: CriticalTasksWorkspaceHydrationTarget<Personnel>;
-	groups: CriticalTasksWorkspaceHydrationTarget<Group>;
-	pinnedGroups: CriticalTasksWorkspaceHydrationTarget<string>;
-	ictTasks: CriticalTasksWorkspaceHydrationTarget<IctTask>;
-	personnelIctCompletions: CriticalTasksWorkspaceHydrationTarget<PersonnelIctCompletion>;
+	confirmedChangesByTab: ConfirmedChangesByTab;
+	personnel: LaneSnapshot<Personnel[]>;
+	groups: LaneSnapshot<Group[]>;
+	pinnedGroups: LaneSnapshot<string[]>;
+	ictTasks: LaneSnapshot<IctTask[]>;
+	personnelIctCompletions: LaneSnapshot<PersonnelIctCompletion[]>;
 }
 
 export interface CriticalTasksWorkspaceResult {

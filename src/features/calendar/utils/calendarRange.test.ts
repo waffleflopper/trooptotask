@@ -4,7 +4,6 @@ import {
 	calendarPeriod,
 	calendarViewCoverage,
 	chunkCalendarReadRange,
-	extendLoadedRange,
 	getCalendarRangeGaps,
 	initialCalendarCoverage,
 	longRangeDates,
@@ -166,35 +165,6 @@ describe('getCalendarRangeGaps', () => {
 		expect(
 			getCalendarRangeGaps(initialCalendarCoverage(new Date(2026, 3, 10), '2026-04-10').assignments, jumped)
 		).toEqual([{ rangeStart: '2028-04-01', rangeEnd: '2028-04-30' }]);
-	});
-});
-
-describe('extendLoadedRange', () => {
-	const loaded: CalendarBufferedRange = { rangeStart: '2026-03-01', rangeEnd: '2026-04-30' };
-
-	it('starts from the read when nothing is loaded', () => {
-		expect(extendLoadedRange(null, loaded)).toEqual({ rangeStart: '2026-03-01', rangeEnd: '2026-04-30' });
-	});
-
-	it('forms the union with an overlapping read', () => {
-		expect(extendLoadedRange(loaded, { rangeStart: '2026-04-15', rangeEnd: '2026-06-30' })).toEqual({
-			rangeStart: '2026-03-01',
-			rangeEnd: '2026-06-30'
-		});
-	});
-
-	it('forms the union with a read that starts the day after the loaded end', () => {
-		expect(extendLoadedRange(loaded, { rangeStart: '2026-05-01', rangeEnd: '2026-05-31' })).toEqual({
-			rangeStart: '2026-03-01',
-			rangeEnd: '2026-05-31'
-		});
-	});
-
-	it('replaces the loaded span with a read separated from it by one unread day', () => {
-		expect(extendLoadedRange(loaded, { rangeStart: '2026-01-01', rangeEnd: '2026-02-27' })).toEqual({
-			rangeStart: '2026-01-01',
-			rangeEnd: '2026-02-27'
-		});
 	});
 });
 

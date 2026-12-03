@@ -1,11 +1,9 @@
 import type { Cookies } from '@sveltejs/kit';
-import { requireActiveOrganization } from '$features/organization/index.server';
-import { buildLayoutRequest } from './requestContexts.server';
+import { buildLayoutRequest, type AdmittedOrganizationRequest } from './requestContexts.server';
 
 export interface FeatureLaneWorkspaceRequestContext {
-	locals: App.Locals;
+	request: AdmittedOrganizationRequest;
 	cookies: Cookies;
-	orgId: string;
 }
 
 export interface FeatureLaneWorkspaceLoadEvent {
@@ -25,7 +23,6 @@ export async function streamReadyFeatureLaneWorkspace<TResult>(
 	options: StreamReadyFeatureLaneWorkspaceOptions<TResult>
 ): Promise<TResult> {
 	event.depends(...options.dependencies);
-	const organization = await requireActiveOrganization(event.locals, event.params.orgId);
-	await buildLayoutRequest(event.locals, organization.id);
-	return options.streamWorkspace({ locals: event.locals, cookies: event.cookies, orgId: organization.id });
+	const request = await buildLayoutRequest(event.locals, event.params.orgId);
+	return options.streamWorkspace({ request, cookies: event.cookies });
 }

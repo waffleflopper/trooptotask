@@ -1,6 +1,6 @@
 import type { FeatureLaneWorkspaceRequestContext } from '$lib/server/adapters/featureLaneWorkspaceLoad';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
-import { loadWithContext } from '$lib/server/adapters/httpAdapter';
+import { loadWithRequest } from '$lib/server/adapters/httpAdapter';
 import { createRequestCalendarWorkspaceContext } from '$lib/server/adapters/requestContexts.server';
 import {
 	createDatedLaneSnapshot,
@@ -75,7 +75,7 @@ function createSpecialDaysCatalogRange(anchorDate: Date, today: Date): CalendarD
 export async function streamCalendarWorkspaceBootstrap(
 	context: FeatureLaneWorkspaceRequestContext
 ): Promise<CalendarWorkspaceRouteData> {
-	const deferred = await loadWithContext(context.locals, context.cookies, context.orgId, {
+	const deferred = await loadWithRequest(context.request, {
 		context: createRequestCalendarWorkspaceContext,
 		policyAction: POLICY_ACTION_CATALOG.calendar.viewAvailability,
 		policyResource: { kind: 'unscoped' },
@@ -84,7 +84,7 @@ export async function streamCalendarWorkspaceBootstrap(
 			const today = new Date();
 			const anchorDate = resolveCalendarAnchorDate(context.cookies.get(CALENDAR_ANCHOR_COOKIE), today);
 			const { availability, assignments } = initialCalendarCoverage(anchorDate, formatDate(today));
-			const data = await withCalendarTiming(context.orgId, 'workspace-bootstrap', async () => {
+			const data = await withCalendarTiming(context.request.auth.orgId, 'workspace-bootstrap', async () => {
 				const [calendarData, activeOnboardingPersonnelIds] = await Promise.all([
 					fetchCalendarBootstrap(ctx, {
 						...assignments,

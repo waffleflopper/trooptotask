@@ -15,7 +15,11 @@ describe('Training workspace layout', () => {
 		);
 
 		expect(await _createTrainingLayoutLoad({ streamTrainingWorkspace: stream })(event)).toBe(workspace);
-		expect(stream).toHaveBeenCalledWith(expect.objectContaining({ orgId: 'org-1' }));
+		expect(stream).toHaveBeenCalledWith(
+			expect.objectContaining({
+				request: expect.objectContaining({ auth: expect.objectContaining({ orgId: 'org-1' }) })
+			})
+		);
 		expect(depends).toHaveBeenCalledWith('app:org-core', 'app:training-data', VIEWER_DAY_DEPENDENCY);
 	});
 });

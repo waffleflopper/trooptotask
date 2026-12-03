@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { error, type Cookies } from '@sveltejs/kit';
+import type { AdmittedOrganizationRequest } from '$lib/server/adapters/requestContexts.server';
 
-const { loadWithContext, loadWorkspace } = vi.hoisted(() => ({ loadWithContext: vi.fn(), loadWorkspace: vi.fn() }));
-vi.mock('$lib/server/adapters/httpAdapter', () => ({ loadWithContext }));
+const { loadWithRequest, loadWorkspace } = vi.hoisted(() => ({ loadWithRequest: vi.fn(), loadWorkspace: vi.fn() }));
+vi.mock('$lib/server/adapters/httpAdapter', () => ({ loadWithRequest }));
 vi.mock('$features/rating-scheme/index.server', () => ({ loadRatingSchemeWorkspace: loadWorkspace }));
 import { _streamRatingSchemeWorkspace } from './+layout.server';
 
@@ -15,9 +16,8 @@ function httpFailure(status: number, message: string) {
 }
 
 const context = {
-	locals: {} as App.Locals,
-	cookies: { getAll: () => [] } as unknown as Cookies,
-	orgId: 'requested-org'
+	request: { auth: { orgId: 'admitted-org' } } as AdmittedOrganizationRequest,
+	cookies: { getAll: () => [] } as unknown as Cookies
 };
 const entry = {
 	id: 'entry-1',
@@ -42,8 +42,8 @@ describe('Evals workspace delivery', () => {
 	beforeEach(() => vi.clearAllMocks());
 	it('streams authorized entries and hydrates the admitted Organization', async () => {
 		loadWorkspace.mockResolvedValue({ personnelLookup: [], ratingSchemeEntries: [entry] });
-		loadWithContext.mockImplementation((_locals, _cookies, _orgId, config) => ({
-			data: config.fn({ auth: { orgId: 'admitted-org' } })
+		loadWithRequest.mockImplementation((request, config) => ({
+			data: config.fn(request)
 		}));
 		const route = await _streamRatingSchemeWorkspace(context);
 		await expect(route.ratingScheme.data).resolves.toMatchObject({
@@ -53,7 +53,7 @@ describe('Evals workspace delivery', () => {
 		});
 	});
 	it('settles explicit access denial without loading private workspace facts', async () => {
-		loadWithContext.mockReturnValue({ data: Promise.reject(httpFailure(403, 'Denied')) });
+		loadWithRequest.mockReturnValue({ data: Promise.reject(httpFailure(403, 'Denied')) });
 		const route = await _streamRatingSchemeWorkspace(context);
 		await expect(route.ratingScheme.data).resolves.toEqual({ laneKey: 'ratingScheme', access: 'restricted' });
 		expect(loadWorkspace).not.toHaveBeenCalled();
@@ -61,7 +61,7 @@ describe('Evals workspace delivery', () => {
 	it.each([new Error('Provider unavailable'), httpFailure(500, 'Unexpected failure')])(
 		'propagates unexpected workspace failure',
 		async (cause) => {
-			loadWithContext.mockReturnValue({ data: Promise.reject(cause) });
+			loadWithRequest.mockReturnValue({ data: Promise.reject(cause) });
 			const route = await _streamRatingSchemeWorkspace(context);
 			await expect(route.ratingScheme.data).rejects.toBe(cause);
 		}

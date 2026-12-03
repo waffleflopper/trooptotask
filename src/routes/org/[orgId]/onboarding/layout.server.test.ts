@@ -4,7 +4,7 @@ import { createReadyAppShellRouteData, createUrlBlindLayoutEvent } from '../appS
 import { _createOnboardingLayoutLoad } from './+layout.server';
 
 vi.mock('$lib/server/adapters/httpAdapter', () => ({
-	loadWithContext: vi.fn(async (_locals, _cookies, _orgId, config) => ({ data: config.fn({}) }))
+	loadWithRequest: vi.fn(async (_request, config) => ({ data: config.fn({}) }))
 }));
 vi.mock('$features/onboarding/index.server', () => ({
 	fetchOnboardingWorkspace: vi.fn(async (_ctx, input) => input)

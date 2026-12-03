@@ -127,14 +127,14 @@ away` and `Assignment load`: the address gains `lens=`, Back returns to the prev
    rounded one). The span still makes exactly one status-days request.
    A pool change keeps the past. The status-days response also returns every DA 6 form overlapping the span as
    `poolSpans` (`assignmentTypeId`, `from`, `through`, `pool`, never the record), and a day a closed form covers is
-   shared by that form's pool. Run `$V restart --browser-timezone UTC` first, because a form closes on the browser's day
-   and the seeded form starts on the UTC day, then `$V seed da6` and uncheck Charge of Quarters in `Duty types`. In
-   Calendar Settings › Assignment Types edit Staff Duty, choose `Rank` under `Only people who match`, set SGT through
-   SPC, `Save Changes` and `Save changes` in `Start a new DA 6?`. `$V rows roster_forms orgA` shows the old form ending
-   today with its record and a new one starting tomorrow. Reload the report: Brooks, Ortiz and Diaz, outside the new
-   pool, still read a fair share of 0.1 (today's 1/8 of Staff Duty, never 0), Grant reads 4.2 (1/8 today, then 1/5 on
-   the 18 days with everyone present and 1/4 on the two Okafor is away) and Okafor 3.7. Only the days from tomorrow use
-   the narrowed pool.
+   shared by that form's pool. Run `npm run --silent verify:app -- restart --browser-timezone UTC --worker "$WORKER"`
+   first, because a form closes on the browser's day and the seeded form starts on the UTC day, then `$V seed da6` and
+   uncheck Charge of Quarters in `Duty types`. In Calendar Settings › Assignment Types edit Staff Duty, choose `Rank`
+   under `Only people who match`, set SGT through SPC, `Save Changes` and `Save changes` in `Start a new DA 6?`.
+   `$V rows roster_forms orgA` shows the old form ending today with its record and a new one starting tomorrow. Reload
+   the report: Brooks, Ortiz and Diaz, outside the new pool, still read a fair share of 0.1 (today's 1/8 of Staff Duty,
+   never 0), Grant reads 4.2 (1/8 today, then 1/5 on the 18 days with everyone present and 1/4 on the two Okafor is
+   away) and Okafor 3.7. Only the days from tomorrow use the narrowed pool.
    A Group-scoped reader gets the same pools, because `roster_pool_spans` returns every form's pool, never its record, to
    any Calendar viewer. Seed the roster into Group A with `$V seed da6 --group-a` so the Group-scoped reader sees all eight
    people and splits each day among the same people the Organization-wide reader does, then run the pool change above

@@ -136,7 +136,8 @@ it.each([
 	{ name: 'Onboarding', loads: [onboarding] },
 	{ name: 'Personnel', loads: [personnel] },
 	{ name: 'Training', loads: [training, trainingWorkspace] },
-	{ name: 'Setup People step', loads: [(event: never) => loadYourUnitStep('personnel', event)] }
+	{ name: 'Setup People step', loads: [(event: never) => loadYourUnitStep('personnel', event)] },
+	{ name: 'Setup Calendar step', loads: [(event: never) => loadYourUnitStep('calendar', event)] }
 ])('$name builds one admitted request per lane load', async ({ loads }) => {
 	const event = eventFor<never>('viewer');
 	vi.mocked(buildLayoutRequest).mockClear();

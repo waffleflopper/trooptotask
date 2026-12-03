@@ -498,7 +498,7 @@ class VerificationAuthConfigTests(unittest.TestCase):
 
         self.assertEqual(
             environment.verification_excluded_services(database.EXCLUDED_SERVICES),
-            "studio,imgproxy,realtime,edge-runtime,logflare,vector,postgres-meta,supavisor",
+            "studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor",
         )
 
 

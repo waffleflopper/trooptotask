@@ -31,7 +31,6 @@
 		onClose
 	}: {
 		orgId: string;
-		/** The Training workspace has been applied in the current scope. */
 		workspaceReady: boolean;
 		canMutate: boolean;
 		saveView: (draft: { id: string | null; name: string; columnIds: string[] }) => Promise<TrainingView | 'stale'>;

@@ -5,7 +5,7 @@
 		criticalTasksWorkspaceLane,
 		personnelIctCompletionsStore,
 		setCriticalTasksWorkspace,
-		takeCriticalTasksWorkspaceRefresh
+		takeArchivedCompletionsRefresh
 	} from '$features/critical-tasks';
 	import CriticalTasksMatrixSkeleton from '$features/critical-tasks/components/CriticalTasksMatrixSkeleton.svelte';
 	import type { CriticalTasksWorkspaceResult } from '$features/critical-tasks/contracts';
@@ -15,14 +15,12 @@
 	let { children, data } = $props();
 
 	afterNavigate(() => {
-		if (takeCriticalTasksWorkspaceRefresh()) void invalidate('app:critical-tasks-data');
+		if (takeArchivedCompletionsRefresh()) void invalidate('app:critical-tasks-data');
 	});
 
-	// An import that started against the workspace being replaced must not report its rows as saved here.
-	$effect(() => {
-		void data.criticalTasks?.data;
+	const abandonImportsOf = (_replacedWorkspace: unknown) =>
 		untrack(() => personnelIctCompletionsStore.invalidateImports());
-	});
+	$effect(() => abandonImportsOf(data.criticalTasks?.data));
 
 	const workspace = new LaneWorkspace<CriticalTasksWorkspaceResult>({
 		source: () => data.criticalTasks?.data,
@@ -32,7 +30,7 @@
 	setCriticalTasksWorkspace(workspace);
 </script>
 
-<LaneWorkspaceRegion {workspace} subject="Critical Tasks" access="criticalTasks">
+<LaneWorkspaceRegion {workspace} subject="Critical Tasks" restrictedLane="criticalTasks">
 	{#snippet skeleton()}
 		<CriticalTasksMatrixSkeleton toolbar />
 	{/snippet}

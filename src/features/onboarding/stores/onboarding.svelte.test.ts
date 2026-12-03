@@ -903,7 +903,6 @@ describe('onboardingStore - load during in-flight mutations (issue #113)', () =>
 				)
 			);
 			const pending = mutate();
-			// Moving to B invalidates A immediately, even before B's workspace has loaded.
 			onboardingStore.load([], 'org-2');
 			const refreshed = { ...original, startedAt: '2026-03-16' };
 			onboardingStore.load([refreshed], 'org-1');

@@ -15,8 +15,8 @@ export {
 	setCriticalTasksWorkspace
 } from './criticalTasksWorkspaceLane';
 export {
-	requestCriticalTasksWorkspaceRefresh,
-	takeCriticalTasksWorkspaceRefresh
+	requestArchivedCompletionsRefresh,
+	takeArchivedCompletionsRefresh
 } from './criticalTasksWorkspaceRefresh.svelte';
 export type { IctTask, PersonnelIctCompletion } from './criticalTasks.types';
 

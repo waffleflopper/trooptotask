@@ -208,7 +208,6 @@ export class LaneWorkspace<W extends { hydration: LaneHydration }> {
 		else receive(source);
 	}
 
-	/** Applies every snapshot it can at once and returns what is still streaming, if anything. */
 	#apply(hydration: LaneHydration, request: LaneRequest): Promise<void> | undefined {
 		const { orgId } = hydration;
 		const since = confirmedBeforeRequest(hydration.confirmedChangesByTab);
@@ -219,11 +218,10 @@ export class LaneWorkspace<W extends { hydration: LaneHydration }> {
 			const read = request.open(target.beginSnapshot(since));
 			const loadVersion = target.loadVersion;
 			const orgBefore = target.orgId;
+			const noNewerLoad = () => target.loadVersion === loadVersion && [orgId, orgBefore, ''].includes(target.orgId);
 			const write = (items: unknown) => {
 				if (!request.live) return;
-				const storeOrgId = target.orgId;
-				// Another read loaded the store meanwhile, or it moved on to another Organization: that read is newer.
-				if (target.loadVersion === loadVersion && [orgId, orgBefore, ''].includes(storeOrgId)) {
+				if (noNewerLoad()) {
 					read.apply(items, orgId, { range: snapshot.range });
 					this.#applied.set(target, { orgId, snapshotKey: snapshot.snapshotKey, loadVersion: target.loadVersion });
 				}

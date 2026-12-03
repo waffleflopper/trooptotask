@@ -13,6 +13,6 @@
 	setTrainingWorkspace(workspace);
 </script>
 
-<LaneWorkspaceRegion {workspace} subject="Training" access="training">
+<LaneWorkspaceRegion {workspace} subject="Training" restrictedLane="training">
 	{@render children()}
 </LaneWorkspaceRegion>

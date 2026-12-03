@@ -32,7 +32,6 @@
 
 	const saving = $derived(calendarSettingsSaving());
 
-	// The same workspace the Calendar layout loads, so the settings editors read the stores they always read.
 	const workspace = new LaneWorkspace<CalendarWorkspaceResult>({
 		source: () => streamed?.data,
 		shell: () => page.data.shell,

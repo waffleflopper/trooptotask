@@ -13,11 +13,7 @@ import { fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
 import { runEndsCovering } from './read-model/availabilityRuns';
 import type { DashboardWorkspaceHydration, DashboardWorkspaceResult } from './contracts';
 
-/**
- * The server follows each absence that runs past the window to its end, so the snapshot also owns those
- * People's entries through their return day.
- */
-export function availabilitySnapshotCovers(range: CalendarDateRange, snapshot: readonly AvailabilityEntry[]) {
+export function coversRangeThroughReturnDays(range: CalendarDateRange, snapshot: readonly AvailabilityEntry[]) {
 	const inRange = rangeCoversSpan(range);
 	const returns = new Map(
 		[...runEndsCovering(snapshot, range.rangeEnd)].map(([personnelId, end]) => [
@@ -36,7 +32,7 @@ export const dashboardWorkspaceLane: Lane<DashboardWorkspaceHydration> = {
 	groups: groupCatalogSnapshots,
 	statusTypes: calendarStatusSnapshots,
 	availabilityEntries: overrideCoverage(calendarAvailabilitySnapshots, (entries, range) =>
-		range ? availabilitySnapshotCovers(range, entries) : () => true
+		range ? coversRangeThroughReturnDays(range, entries) : () => true
 	),
 	calendarAssignments: calendarAssignmentsSnapshots,
 	trainingTypes: trainingTypeSnapshots,

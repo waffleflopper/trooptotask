@@ -13,6 +13,6 @@
 	setRatingSchemeWorkspace(workspace);
 </script>
 
-<LaneWorkspaceRegion {workspace} subject="Evals" access="ratingScheme">
+<LaneWorkspaceRegion {workspace} subject="Evals" restrictedLane="ratingScheme">
 	{@render children()}
 </LaneWorkspaceRegion>

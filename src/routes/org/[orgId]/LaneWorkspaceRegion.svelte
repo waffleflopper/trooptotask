@@ -9,15 +9,13 @@
 	let {
 		workspace,
 		subject,
-		access,
+		restrictedLane,
 		skeleton,
 		children
 	}: {
 		workspace: LaneWorkspace<W>;
 		subject: string;
-		/** The lane whose view access a denial names. */
-		access?: DurableFeatureLane;
-		/** Shown while the workspace loads. Without it the pages draw their own loading state. */
+		restrictedLane?: DurableFeatureLane;
 		skeleton?: Snippet;
 		children: Snippet;
 	} = $props();
@@ -25,10 +23,10 @@
 	const current = $derived(workspace.state);
 </script>
 
-{#if current.status === 'failed' || (current.status === 'restricted' && !access)}
+{#if current.status === 'failed' || (current.status === 'restricted' && !restrictedLane)}
 	<WorkspaceLoadError {subject} />
-{:else if current.status === 'restricted' && access}
-	<WorkspaceAccessRestricted lane={access} level="view" />
+{:else if current.status === 'restricted' && restrictedLane}
+	<WorkspaceAccessRestricted lane={restrictedLane} level="view" />
 {:else if current.status === 'pending' && skeleton && !page.data.ownsWorkspaceLoading}
 	{@render skeleton()}
 {:else}

@@ -12,7 +12,6 @@ export const onboardingWorkspaceLane: Lane<OnboardingWorkspaceHydration> = {
 	groups: groupCatalogSnapshots,
 	trainingTypes: collectionSnapshots(onboardingTrainingTypes),
 	onboardingTemplates: onboardingTemplateSnapshots,
-	// A packet change still in flight when the pages close answers a workspace that is gone.
 	onboardings: Object.assign(collectionSnapshots(onboardingStore), {
 		leave: () => onboardingStore.invalidatePendingRequests()
 	})

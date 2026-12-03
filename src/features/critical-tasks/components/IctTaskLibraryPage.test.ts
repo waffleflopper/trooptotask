@@ -16,7 +16,7 @@ vi.mock('$app/navigation', async (importOriginal) => ({
 	goto: gotoMock
 }));
 
-import { takeCriticalTasksWorkspaceRefresh } from '$features/critical-tasks/criticalTasksWorkspaceRefresh.svelte';
+import { takeArchivedCompletionsRefresh } from '$features/critical-tasks/criticalTasksWorkspaceRefresh.svelte';
 
 let accessFacts: ClientAccessFacts = { membershipRole: 'owner' };
 const org = createClientAccess(() => accessFacts);
@@ -88,7 +88,7 @@ describe('IctTaskLibraryPage', () => {
 	it.each([true, false])(
 		'requests a workspace refresh for the next navigation when a restore starts (saved: %s)',
 		async (saved) => {
-			takeCriticalTasksWorkspaceRefresh();
+			takeArchivedCompletionsRefresh();
 			let settle!: (saved: boolean) => void;
 			vi.spyOn(ictTasksStore, 'updateOrThrow').mockReturnValue(new Promise((resolve) => (settle = resolve)));
 			render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
@@ -97,7 +97,7 @@ describe('IctTaskLibraryPage', () => {
 			await fireEvent.click(screen.getByRole('button', { name: 'Restore Task' }));
 			settle(saved);
 			await Promise.resolve();
-			expect(takeCriticalTasksWorkspaceRefresh()).toBe(true);
+			expect(takeArchivedCompletionsRefresh()).toBe(true);
 		}
 	);
 

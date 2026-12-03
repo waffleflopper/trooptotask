@@ -20,7 +20,7 @@ import {
 	personnelIctCompletionsStore,
 	type PersonnelIctCompletion
 } from '$features/critical-tasks';
-import { requestCriticalTasksWorkspaceRefresh } from '$features/critical-tasks';
+import { requestArchivedCompletionsRefresh } from '$features/critical-tasks';
 
 vi.mock('$app/state', () => ({
 	page: { route: { id: null }, data: { shell: { org: { id: 'org-1', name: 'Alpha Company', urlSegment: 'alpha' } } } }
@@ -138,7 +138,7 @@ describe('critical tasks layout client hydration', () => {
 		navigated();
 		expect(navigation.invalidate).not.toHaveBeenCalled();
 
-		requestCriticalTasksWorkspaceRefresh();
+		requestArchivedCompletionsRefresh();
 		navigated();
 		navigated();
 		expect(navigation.invalidate.mock.calls).toEqual([['app:critical-tasks-data']]);

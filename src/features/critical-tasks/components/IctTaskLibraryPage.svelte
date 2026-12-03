@@ -22,7 +22,7 @@
 	import CriticalTasksDefaults from '$features/critical-tasks/components/CriticalTasksDefaults.svelte';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import { ictTasksStore } from '$features/critical-tasks/stores/ictTasks.svelte';
-	import { requestCriticalTasksWorkspaceRefresh } from '$features/critical-tasks/criticalTasksWorkspaceRefresh.svelte';
+	import { requestArchivedCompletionsRefresh } from '$features/critical-tasks/criticalTasksWorkspaceRefresh.svelte';
 	import { personnelIctCompletionsStore } from '$features/critical-tasks/stores/personnelIctCompletions.svelte';
 	import type { IctTask } from '$features/critical-tasks/criticalTasks.types';
 	import { criticalTasksConfigureLibraryAffordance } from '$features/critical-tasks/utils/criticalTasksPolicy';
@@ -455,7 +455,7 @@
 		if (!canManage) return;
 		const requestOrgId = orgId;
 		const generation = scopeGeneration;
-		requestCriticalTasksWorkspaceRefresh();
+		requestArchivedCompletionsRefresh();
 		const failure = await patchTask(taskId, { archivedAt: null });
 		if (!isCurrentRequest(requestOrgId, generation)) return;
 		if (failure) {

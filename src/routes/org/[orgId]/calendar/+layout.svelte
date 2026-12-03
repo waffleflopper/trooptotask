@@ -14,7 +14,7 @@
 	setCalendarWorkspace(workspace);
 </script>
 
-<LaneWorkspaceRegion {workspace} subject="Calendar" access="calendar">
+<LaneWorkspaceRegion {workspace} subject="Calendar" restrictedLane="calendar">
 	{#snippet skeleton()}
 		<CalendarWorkspaceSkeleton shape={page.route?.id === '/org/[orgId]/calendar' ? 'grid' : 'page'} />
 	{/snippet}

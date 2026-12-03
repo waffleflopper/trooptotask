@@ -90,8 +90,6 @@ function workspace(rows: Rows, range = OCTOBER, specialDaysRange = CATALOG_YEARS
 
 let leaveCalendar: (() => void) | undefined;
 
-// Each entry mounts a fresh Calendar workspace, as navigating back to the Calendar does, after the previous one left.
-// It settles once its stores are filled, or when the next entry replaces it first.
 function enter(orgId: string, data: CalendarWorkspaceHydration) {
 	leaveCalendar?.();
 	const source: CalendarWorkspaceResult = {

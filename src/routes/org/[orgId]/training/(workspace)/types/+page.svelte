@@ -17,7 +17,6 @@
 	<title>Training Types - Troop to Task</title>
 </svelte:head>
 
-<!-- One page per access: a refresh updates it in place, and a change of access starts a new one. -->
 {#key access}
 	<TrainingTypesPage
 		{org}

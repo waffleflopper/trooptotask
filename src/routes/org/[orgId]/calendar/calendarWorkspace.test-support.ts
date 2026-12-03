@@ -7,7 +7,6 @@ type Rows = Partial<
 	>
 > & { dailyAssignments?: Awaited<CalendarBootstrap['dailyAssignments']> };
 
-/** A Calendar workspace whose stores hold exactly these rows over the range. */
 export function calendarWorkspace(
 	orgId: string,
 	rows: Rows = {},

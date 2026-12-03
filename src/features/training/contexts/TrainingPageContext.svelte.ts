@@ -58,7 +58,6 @@ export type TrainingRemovalRequest = (
 export interface TrainingPageData {
 	orgId: string;
 	orgName: string;
-	/** The Training workspace has been applied to the stores in the current scope. */
 	readonly workspaceReady: boolean;
 	userPreferences?: { training?: TrainingPagePreferences };
 	training?: {

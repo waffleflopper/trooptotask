@@ -14,6 +14,6 @@
 	setPersonnelWorkspace(workspace);
 </script>
 
-<LaneWorkspaceRegion {workspace} subject="Personnel" access="personnel">
+<LaneWorkspaceRegion {workspace} subject="Personnel" restrictedLane="personnel">
 	{@render children()}
 </LaneWorkspaceRegion>

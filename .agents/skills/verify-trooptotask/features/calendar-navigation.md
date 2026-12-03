@@ -86,8 +86,9 @@ month and long-range views.
   straddles the loaded edge requests only its missing days.
 - `calendar-first-load`: the first load shows a skeleton shaped like the page: the title row and toolbar at their loaded
   heights, then a week of day cards below 641px and a seven-column grid from there up.
-- `calendar-refresh`: a refresh of the same Organization keeps the grid, an open status dialog and its typed note; see
-  [workspace refresh](README.md#workspace-refresh).
+- `calendar-refresh`: a refresh of the same Organization keeps the grid, an open status dialog and its typed note,
+  and a Week or Agenda past the workspace's months stays mounted at its scroll offset while one range read revalidates
+  its days; see [workspace refresh](README.md#workspace-refresh).
 - `calendar-reload-anchor`: a reload opens the month the page last showed, the month the server bootstrapped, with no
   range read.
 - `calendar-markers`: Events, Suspenses and picked execution dates on the Month and 3-Month views behind the
@@ -205,6 +206,15 @@ filters and request controls between cases.
    with the note, the grid stays behind it and no `Loading Calendar data` shows, held and released. With `fail-hard 1`
    the alert reads `Calendar could not be refreshed` with `Retry Calendar` above the title row, and the dialog, note and
    grid stay.
+   **Refresh beyond the workspace.** The workspace carries the anchor month and the month after it. In `Agenda` at
+   390x844 and `Week` at 1280x800, show a week that starts in the month before the anchor, such as 28 Dec 2026 – 3 Jan
+   2027 with a January anchor. Scroll the agenda list or week body halfway and mark it with `data-proof`. Run the
+   workspace refresh drive and clear resource timings before the focus. While held and after release, the marked
+   container is still mounted at the same `scrollTop`, no `role="status"` loading region shows, and the resource
+   timings hold exactly one `calendar-range` read. That read covers the week's own days outside the workspace, plus
+   `events` when Events & Taskings is on. With `fail-hard 1` on that read, the rows stay, `Calendar could not be
+   refreshed` and `Retry Calendar` show above the title row, and `Additional calendar data is temporarily unavailable`
+   does not.
 
 10. **Grid appearance.** As `calendarOperate` on a settled `/calendar`, use `resize_page` for 1280x800 and the visible
     **Toggle theme** for light. Choose September 2026 and capture: the title row (eyebrow, month/year, `Previous month`,

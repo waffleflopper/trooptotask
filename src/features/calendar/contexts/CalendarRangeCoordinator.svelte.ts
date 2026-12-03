@@ -4,6 +4,7 @@ import { stillInOrganizationLifetime } from '$lib/stores/core';
 import {
 	CALENDAR_RANGE_COLLECTIONS,
 	extendLoadedRange,
+	getCalendarRangeGaps,
 	planCalendarRangeReads,
 	type CalendarCoverage,
 	type CalendarRangeRequest
@@ -36,9 +37,26 @@ function withoutEvents({ events: _events, ...coverage }: CalendarCoverage): Cale
 	return coverage;
 }
 
+function bootstrapCoverage(bootstrap: CalendarBootstrapRangeData): CalendarCoverage {
+	return {
+		availability: bootstrap.availabilityRange,
+		assignments: { rangeStart: bootstrap.rangeStart, rangeEnd: bootstrap.rangeEnd }
+	};
+}
+
+function extendCoverage(coverage: CalendarCoverage, read: CalendarCoverage): CalendarCoverage {
+	const extended = { ...coverage };
+	for (const collection of CALENDAR_RANGE_COLLECTIONS) {
+		const range = read[collection];
+		if (range) extended[collection] = extendLoadedRange(extended[collection] ?? null, range);
+	}
+	return extended;
+}
+
 const MAX_READS_IN_FLIGHT = 2;
 
 export class CalendarRangeCoordinator {
+	/** The days whose rows the stores hold. A refresh keeps them on screen. */
 	loaded = $state<CalendarCoverage>({});
 	loading = $state(false);
 	error = $state<Error | null>(null);
@@ -49,6 +67,8 @@ export class CalendarRangeCoordinator {
 	/** The last read answered everything but the projection, which the server could not read. */
 	projectionFailed = $state(false);
 
+	/** The days read since the workspace last refreshed; reads fill the shown days missing from it. */
+	#current = $state<CalendarCoverage>({});
 	#pendingRangeKey = $state<string | null>(null);
 	#failedRangeKey = $state<string | null>(null);
 	#requestSerial = 0;
@@ -64,6 +84,7 @@ export class CalendarRangeCoordinator {
 
 	reset(): void {
 		this.loaded = {};
+		this.#current = {};
 		this.projection = EMPTY_PROJECTION;
 		this.taskingFacts = EMPTY_TASKING_FACTS;
 		this.projectionFailed = false;
@@ -81,10 +102,31 @@ export class CalendarRangeCoordinator {
 	}
 
 	includeBootstrap(bootstrap: CalendarBootstrapRangeData): void {
-		this.#include({
-			availability: bootstrap.availabilityRange,
-			assignments: { rangeStart: bootstrap.rangeStart, rangeEnd: bootstrap.rangeEnd }
-		});
+		this.#include(bootstrapCoverage(bootstrap));
+	}
+
+	/**
+	 * A refreshed workspace of the same Organization is current only for the dates it carries. Every other held day
+	 * stays on screen and is read again when a view needs it.
+	 */
+	revalidate(bootstrap: CalendarBootstrapRangeData): void {
+		const carried = bootstrapCoverage(bootstrap);
+		const held = { ...untrack(() => this.loaded) };
+		for (const collection of CALENDAR_RANGE_COLLECTIONS) {
+			const range = carried[collection];
+			const kept = held[collection];
+			if (!range) continue;
+			const merged = extendLoadedRange(kept ?? null, range);
+			// A disjoint workspace range would replace the held days the view still shows.
+			if (!kept || (merged.rangeStart <= kept.rangeStart && merged.rangeEnd >= kept.rangeEnd))
+				held[collection] = merged;
+		}
+		this.loaded = held;
+		this.#current = carried;
+		this.error = null;
+		this.projectionFailed = false;
+		this.#failedRangeKey = null;
+		this.cancelInFlightLoads();
 	}
 
 	applyToBootstrap<TBootstrap extends CalendarBootstrapRangeData>(bootstrap: TBootstrap): TBootstrap {
@@ -105,20 +147,38 @@ export class CalendarRangeCoordinator {
 	}
 
 	status(needed: CalendarCoverage): CalendarRangeStatus {
-		if (planCalendarRangeReads(this.loaded, withoutEvents(needed)).length === 0) return 'ready';
+		if (this.#shows(withoutEvents(needed))) return 'ready';
 		return this.error ? 'error' : 'loading';
+	}
+
+	/** The shown days keep the rows read before the workspace refreshed, but reading them again failed. */
+	refreshFailed(needed: CalendarCoverage): boolean {
+		if (this.error === null && !this.projectionFailed) return false;
+		return planCalendarRangeReads(this.#current, needed).length > 0 && this.#shows(needed);
 	}
 
 	/** The Events region alone: a failed projection read leaves `status` ready and the matrix usable. */
 	projectionStatus(needed: CalendarCoverage): CalendarRangeStatus {
-		if (!needed.events || planCalendarRangeReads(this.loaded, { events: needed.events }).length === 0) return 'ready';
+		if (!needed.events || this.#shows({ events: needed.events })) return 'ready';
 		return this.error || this.projectionFailed ? 'error' : 'loading';
+	}
+
+	/** Whether the stores hold rows for every day of `needed`, read since the refresh or kept from before it. */
+	#shows(needed: CalendarCoverage): boolean {
+		return CALENDAR_RANGE_COLLECTIONS.every((collection) => {
+			const range = needed[collection];
+			if (!range) return true;
+			const held = this.loaded[collection] ?? null;
+			return getCalendarRangeGaps(this.#current[collection] ?? null, range).every(
+				(gap) => getCalendarRangeGaps(held, gap).length === 0
+			);
+		});
 	}
 
 	/** Reads whatever part of `needed` is not loaded yet. Callers check view capability first. */
 	async ensureRange(orgId: string, needed: CalendarCoverage): Promise<void> {
 		const nextRanges = planCalendarRangeReads(
-			untrack(() => this.loaded),
+			untrack(() => this.#current),
 			needed
 		);
 
@@ -230,12 +290,14 @@ export class CalendarRangeCoordinator {
 	}
 
 	#include(read: CalendarCoverage): void {
-		const loaded = { ...untrack(() => this.loaded) };
-		for (const collection of CALENDAR_RANGE_COLLECTIONS) {
-			const range = read[collection];
-			if (range) loaded[collection] = extendLoadedRange(loaded[collection] ?? null, range);
-		}
-		this.loaded = loaded;
+		this.loaded = extendCoverage(
+			untrack(() => this.loaded),
+			read
+		);
+		this.#current = extendCoverage(
+			untrack(() => this.#current),
+			read
+		);
 	}
 
 	async #readRanges(

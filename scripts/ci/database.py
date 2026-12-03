@@ -984,10 +984,9 @@ def validate(repository, *, staged_upgrade=False, setup_people_explain=False, sq
                 shutil.copy2(repository / "supabase/migrations" / name,
                              workdir / "supabase/migrations" / name)
             execute(["supabase", "migration", "up", "--local", "--yes", "--include-all"], workdir)
-            for name in POST_TREE_CONTRACTS:
-                execute(["supabase", "test", "db", f"supabase/migration-tests/{name}"], workdir)
-            for name in POST_TREE_SQL_TESTS:
-                execute(["supabase", "test", "db", f"supabase/tests/{name}"], workdir)
+            execute(["supabase", "test", "db",
+                     *(f"supabase/migration-tests/{name}" for name in POST_TREE_CONTRACTS),
+                     *(f"supabase/tests/{name}" for name in POST_TREE_SQL_TESTS)], workdir)
             run(["node", str(repository / "scripts/ci/personnel_group_upgrade_provider_probe.mjs")],
                 workdir, environment=_provider_environment(repository, workdir, execute))
             run(["node", str(repository / "scripts/ci/personnel_retention_provider_probe.mjs"),
@@ -1004,8 +1003,7 @@ def validate(repository, *, staged_upgrade=False, setup_people_explain=False, sq
             execute([*psql[:2], "-i", *psql[2:]], workdir,
                     input_text=(repository / "scripts/ci/setup_people_explain.sql").read_text())
         if sql_tests:
-            for name in sql_tests:
-                execute(["supabase", "test", "db", f"supabase/tests/{name}"], workdir)
+            execute(["supabase", "test", "db", *(f"supabase/tests/{name}" for name in sql_tests)], workdir)
             print("Fresh replay and selected SQL contracts passed.", flush=True)
             if drift:
                 raise ValueError(drift)

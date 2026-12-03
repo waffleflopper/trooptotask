@@ -207,14 +207,15 @@ filters and request controls between cases.
    the alert reads `Calendar could not be refreshed` with `Retry Calendar` above the title row, and the dialog, note and
    grid stay.
    **Refresh beyond the workspace.** The workspace carries the anchor month and the month after it. In `Agenda` at
-   390x844 and `Week` at 1280x800, show a week that starts in the month before the anchor, such as 28 Dec 2026 – 3 Jan
-   2027 with a January anchor. Scroll the agenda list or week body halfway and mark it with `data-proof`. Run the
-   workspace refresh drive and clear resource timings before the focus. While held and after release, the marked
-   container is still mounted at the same `scrollTop`, no `role="status"` loading region shows, and the resource
-   timings hold exactly one `calendar-range` read. That read covers the week's own days outside the workspace, plus
-   `events` when Events & Taskings is on. With `fail-hard 1` on that read, the rows stay, `Calendar could not be
-   refreshed` and `Retry Calendar` show above the title row, and `Additional calendar data is temporarily unavailable`
-   does not.
+   390x844 and `Week` at 1280x600, where the week body scrolls, show a week that starts in the month before the anchor,
+   such as 28 Dec 2026 – 3 Jan 2027 with a January anchor. Scroll the agenda list or week body halfway and mark it with
+   `data-proof`. Run the workspace refresh drive and clear resource timings before the focus. While held and after
+   release, the marked container is still mounted at the same `scrollTop`, no `role="status"` loading region shows, and
+   the resource timings hold exactly one `calendar-range` read. That read covers the week's own days outside the
+   workspace, plus `events` when Events & Taskings is on. With `$V network arm-fail PAGE calendar-range` before the
+   focus, the data load succeeds, the rows and `scrollTop` stay, `Calendar could not be refreshed` and `Retry Calendar`
+   show above the title row, and `Additional calendar data is temporarily unavailable` does not. With `fail-hard 1` on
+   the workspace's own source instead, the same alert comes from the Lane workspace and no `calendar-range` read starts.
 
 10. **Grid appearance.** As `calendarOperate` on a settled `/calendar`, use `resize_page` for 1280x800 and the visible
     **Toggle theme** for light. Choose September 2026 and capture: the title row (eyebrow, month/year, `Previous month`,

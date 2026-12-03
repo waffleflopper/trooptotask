@@ -6,6 +6,7 @@
  * changes nothing and says nothing.
  */
 import {
+	CONFIRMED_CHANGE_RETENTION_MS,
 	nextConfirmedSequence,
 	organizationLifetime,
 	stillInOrganizationLifetime,
@@ -15,7 +16,6 @@ import {
 import { toastStore } from '$lib/stores/toast.svelte';
 
 const PIN_FAILURE_MESSAGE = 'Failed to update pinned Groups. Try again.';
-const CONFIRMED_KEPT = 50;
 
 export class PinnedGroupsStore {
 	#pinnedGroups = $state.raw<string[]>([]);
@@ -28,7 +28,7 @@ export class PinnedGroupsStore {
 	#loadedLifetime = organizationLifetime();
 	#loadVersion = 0;
 	/** Saved pins and unpins, numbered so a snapshot requested before one of them has it applied again. */
-	#confirmed: { sequence: number; groupId: string; pinned: boolean }[] = [];
+	#confirmed: { sequence: number; confirmedAt: number; groupId: string; pinned: boolean }[] = [];
 
 	get list() {
 		return this.#pinnedGroups;
@@ -66,9 +66,11 @@ export class PinnedGroupsStore {
 	}
 
 	#confirm(groupId: string, pinned: boolean) {
-		this.#confirmed = [...this.#confirmed, { sequence: nextConfirmedSequence(), groupId, pinned }].slice(
-			-CONFIRMED_KEPT
-		);
+		const confirmedAt = Date.now();
+		this.#confirmed = [
+			...this.#confirmed.filter((change) => change.confirmedAt > confirmedAt - CONFIRMED_CHANGE_RETENTION_MS),
+			{ sequence: nextConfirmedSequence(), confirmedAt, groupId, pinned }
+		];
 	}
 
 	/** The database drops a deleted or moved-down Group's pins; this keeps the open page in step without a reload. */

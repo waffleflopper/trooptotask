@@ -457,6 +457,19 @@ describe('pinned Group state', () => {
 		expect(store.list).toEqual(['Bravo']);
 	});
 
+	it('keeps an early pin through many later pin changes while an older snapshot is pending', async () => {
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve({}) }));
+		const requested = confirmedSequence();
+		await store.pin('Alpha');
+		for (let round = 0; round < 30; round += 1) {
+			await store.pin('Bravo');
+			await store.unpin('Bravo');
+		}
+
+		store.load([], 'org-1', requested);
+		expect(store.list).toEqual(['Alpha']);
+	});
+
 	it('does not bring back the pin of a Group deleted after an older snapshot was requested', () => {
 		store.load(['Alpha', 'Bravo'], 'org-1');
 		const requested = confirmedSequence();

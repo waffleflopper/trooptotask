@@ -67,8 +67,8 @@ jobs:
     name: Repository and application
     needs: scope
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    env:
+    timeout-minutes: 20
+    env: &application-env
       PUBLIC_SUPABASE_URL: http://127.0.0.1:59999
       PUBLIC_SUPABASE_ANON_KEY: ci-synthetic-anon
       SUPABASE_SERVICE_ROLE_KEY: ci-synthetic-service
@@ -88,15 +88,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: scripts/ci/fetch-history.sh
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version-file: .nvmrc
-          cache: npm
       - name: Migration versions, ordering and references
         run: python3 scripts/ci/migrations.py
-      - run: npm install -g npm@11.12.1
       - id: install
-        run: npm ci
+        uses: ./.github/actions/install
       - name: Documentation and whitespace
         run: node scripts/ci/changes.mjs --documents
       - name: CI database runner safety
@@ -116,14 +111,29 @@ jobs:
         run: npm run check
         env:
           NODE_OPTIONS: --max-old-space-size=4096
-      - name: Vitest
-        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.scope.outputs.application == 'true' }}
-        run: npm run test
       - name: Production build and server-only boundary
         if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.scope.outputs.application == 'true' }}
         run: npm run build
         env:
           APP_PUBLIC_ORIGIN: http://127.0.0.1:4173
+
+  vitest:
+    name: Vitest (${{ matrix.shard }}/2)
+    needs: scope
+    if: ${{ needs.scope.outputs.application == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    env: *application-env
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install
+      - run: npm run test -- --shard=${{ matrix.shard }}/2
 
   database:
     name: Database contracts
@@ -136,13 +146,8 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm install -g npm@11.12.1
       - name: Install dependencies for provider probes
-        run: npm ci --ignore-scripts
+        uses: ./.github/actions/install
       - uses: supabase/setup-cli@3c2f5e2ae34c34e428e8e206e2c4d21fa2d20fbf
         with:
           version: 2.101.0

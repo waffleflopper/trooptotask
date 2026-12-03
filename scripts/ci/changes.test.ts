@@ -44,6 +44,7 @@ describe('CI job selection', () => {
 			'scripts/demo-clinic/seed.sql',
 			'.depot/workflows/ci.yml',
 			'.github/workflows/ci.yml',
+			'.github/actions/install/action.yml',
 			'package.json',
 			'package-lock.json',
 			'.nvmrc'

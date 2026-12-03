@@ -8,6 +8,7 @@
 import {
 	CONFIRMED_CHANGE_RETENTION_MS,
 	nextConfirmedSequence,
+	SnapshotTooOldError,
 	organizationLifetime,
 	stillInOrganizationLifetime,
 	type SnapshotRead,
@@ -35,6 +36,7 @@ export class PinnedGroupsStore {
 	/** Saved pins and unpins, numbered so a snapshot requested before one of them has it applied again. */
 	#confirmed: { sequence: number; confirmedAt: number; groupId: string; pinned: boolean }[] = [];
 	#openReadsSince: number[] = [];
+	#prunedThrough = 0;
 
 	get list() {
 		return this.#pinnedGroups;
@@ -55,8 +57,10 @@ export class PinnedGroupsStore {
 			this.#pendingMutations = 0;
 			this.#rereadAfterSettle = false;
 			this.#confirmed = [];
+			this.#prunedThrough = 0;
 			this.#loadedLifetime = organizationLifetime();
 		} else if (this.#pendingMutations > 0) return;
+		else if (since !== undefined && since < this.#prunedThrough) throw new SnapshotTooOldError();
 		this.#version++;
 		this.#loadVersion++;
 		this.#pinnedGroups = pinnedGroups;
@@ -88,12 +92,13 @@ export class PinnedGroupsStore {
 	#confirm(groupId: string, pinned: boolean) {
 		const confirmedAt = Date.now();
 		const needed = Math.min(...this.#openReadsSince);
-		this.#confirmed = [
-			...this.#confirmed.filter(
-				(change) => change.confirmedAt > confirmedAt - CONFIRMED_CHANGE_RETENTION_MS || change.sequence > needed
-			),
-			{ sequence: nextConfirmedSequence(), confirmedAt, groupId, pinned }
-		];
+		const kept = this.#confirmed.filter(
+			(change) => change.confirmedAt > confirmedAt - CONFIRMED_CHANGE_RETENTION_MS || change.sequence > needed
+		);
+		for (const change of this.#confirmed) {
+			if (!kept.includes(change)) this.#prunedThrough = Math.max(this.#prunedThrough, change.sequence);
+		}
+		this.#confirmed = [...kept, { sequence: nextConfirmedSequence(), confirmedAt, groupId, pinned }];
 	}
 
 	/** The database drops a deleted or moved-down Group's pins; this keeps the open page in step without a reload. */

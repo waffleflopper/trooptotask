@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { PinnedGroupsStore } from './pinnedGroups.svelte';
-import { CONFIRMED_CHANGE_RETENTION_MS, confirmedSequence, endOrganizationLifetime } from '$lib/stores/core';
+import {
+	CONFIRMED_CHANGE_RETENTION_MS,
+	confirmedSequence,
+	endOrganizationLifetime,
+	SnapshotTooOldError
+} from '$lib/stores/core';
 import { toastStore } from '$lib/stores/toast.svelte';
 
 describe('pinned Group state', () => {
@@ -483,6 +488,24 @@ describe('pinned Group state', () => {
 			read.apply([], 'org-1');
 			read.close();
 			expect(store.list).toEqual(['Alpha']);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('refuses a snapshot whose request left before a change it needs was pruned', async () => {
+		vi.useFakeTimers();
+		try {
+			vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve({}) }));
+			const requested = confirmedSequence();
+			await store.pin('Alpha');
+			vi.advanceTimersByTime(CONFIRMED_CHANGE_RETENTION_MS + 1);
+			await store.pin('Bravo');
+
+			const read = store.beginRead(requested);
+			expect(() => read.apply([], 'org-1')).toThrow(SnapshotTooOldError);
+			read.close();
+			expect(store.list).toEqual(['Alpha', 'Bravo']);
 		} finally {
 			vi.useRealTimers();
 		}

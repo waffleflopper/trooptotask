@@ -12,14 +12,15 @@ import type {
 } from '$features/calendar/contracts';
 import type { Group } from '$features/personnel/contracts';
 import type { CalendarBootstrap } from '$features/calendar/index.server';
+import type { AdmittedOrganizationRequest } from '$lib/server/adapters/requestContexts.server';
 
 const {
-	loadWithContextMock,
+	loadWithRequestMock,
 	fetchCalendarBootstrapMock,
 	getActiveOnboardingPersonnelIdsMock,
 	createRequestCalendarWorkspaceContextMock
 } = vi.hoisted(() => ({
-	loadWithContextMock: vi.fn(),
+	loadWithRequestMock: vi.fn(),
 	fetchCalendarBootstrapMock: vi.fn(),
 	getActiveOnboardingPersonnelIdsMock: vi.fn(),
 	createRequestCalendarWorkspaceContextMock: vi.fn()
@@ -38,7 +39,7 @@ vi.mock('$lib/server/adapters/httpAdapter', async () => {
 	);
 	return {
 		...actual,
-		loadWithContext: loadWithContextMock
+		loadWithRequest: loadWithRequestMock
 	};
 });
 
@@ -65,6 +66,7 @@ function makeHttpError(status: number, message: string): unknown {
 
 describe('streamCalendarWorkspaceBootstrap', () => {
 	const orgId = '11111111-1111-1111-1111-111111111111';
+	const request = { auth: { orgId } } as AdmittedOrganizationRequest;
 	const emptyCookies = {
 		get: vi.fn(() => undefined),
 		getAll: () => []
@@ -96,8 +98,8 @@ describe('streamCalendarWorkspaceBootstrap', () => {
 		fetchCalendarBootstrapMock.mockResolvedValue(calendarBootstrap);
 		getActiveOnboardingPersonnelIdsMock.mockResolvedValue(['p1']);
 		createRequestCalendarWorkspaceContextMock.mockReturnValue({ auth: { orgId } });
-		loadWithContextMock.mockImplementation((_locals, _cookies, _orgId, config) => {
-			const data = Promise.resolve().then(() => config.fn(config.context({ auth: { orgId } })));
+		loadWithRequestMock.mockImplementation((request, config) => {
+			const data = Promise.resolve().then(() => config.fn(config.context(request)));
 			return config.defer ? Promise.resolve({ data }) : data;
 		});
 	});
@@ -108,9 +110,8 @@ describe('streamCalendarWorkspaceBootstrap', () => {
 
 	it('streams a lane-keyed Calendar workspace result with explicit range hydration targets', async () => {
 		const routeData = await streamCalendarWorkspaceBootstrap({
-			locals: {} as App.Locals,
-			cookies: emptyCookies,
-			orgId
+			request,
+			cookies: emptyCookies
 		});
 
 		const workspace = await routeData.calendar.data;
@@ -153,12 +154,11 @@ describe('streamCalendarWorkspaceBootstrap', () => {
 		const data = new Promise<never>((_resolve, reject) => {
 			deny = reject;
 		});
-		loadWithContextMock.mockResolvedValueOnce({ data });
+		loadWithRequestMock.mockResolvedValueOnce({ data });
 
 		const routeData = await streamCalendarWorkspaceBootstrap({
-			locals: {} as App.Locals,
-			cookies: emptyCookies,
-			orgId
+			request,
+			cookies: emptyCookies
 		});
 
 		const result = routeData.calendar.data.then(
@@ -174,12 +174,11 @@ describe('streamCalendarWorkspaceBootstrap', () => {
 		const data = new Promise<never>((_resolve, reject) => {
 			fail = reject;
 		});
-		loadWithContextMock.mockResolvedValueOnce({ data });
+		loadWithRequestMock.mockResolvedValueOnce({ data });
 
 		const routeData = await streamCalendarWorkspaceBootstrap({
-			locals: {} as App.Locals,
-			cookies: emptyCookies,
-			orgId
+			request,
+			cookies: emptyCookies
 		});
 
 		const result = routeData.calendar.data.then(
@@ -196,7 +195,7 @@ describe('streamCalendarWorkspaceBootstrap', () => {
 			getAll: () => []
 		} as unknown as Cookies;
 
-		const routeData = await streamCalendarWorkspaceBootstrap({ locals: {} as App.Locals, cookies, orgId });
+		const routeData = await streamCalendarWorkspaceBootstrap({ request, cookies });
 		await routeData.calendar.data;
 
 		expect(fetchCalendarBootstrapMock).toHaveBeenCalledWith(
@@ -231,9 +230,8 @@ describe('streamCalendarWorkspaceBootstrap', () => {
 		);
 
 		const routeData = await streamCalendarWorkspaceBootstrap({
-			locals: {} as App.Locals,
-			cookies,
-			orgId
+			request,
+			cookies
 		});
 		const workspace = await routeData.calendar.data;
 		if ('access' in workspace) throw new Error('Expected an authorized Calendar workspace');

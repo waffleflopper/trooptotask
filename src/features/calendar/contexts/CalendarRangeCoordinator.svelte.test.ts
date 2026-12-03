@@ -133,6 +133,85 @@ describe('CalendarRangeCoordinator', () => {
 		expect(coordinator.status(both(may))).toBe('ready');
 	});
 
+	describe('after a workspace refresh', () => {
+		const spring = { rangeStart: '2026-03-01', rangeEnd: '2026-04-30' };
+		const june = { rangeStart: '2026-06-01', rangeEnd: '2026-06-30' };
+
+		beforeEach(async () => {
+			coordinator.includeBootstrap(bootstrapOf(spring));
+			loadRange.mockImplementation(async (_orgId: string, read: Range) => makeRangeData(read));
+			await coordinator.ensureRange('org-1', both({ rangeStart: '2026-05-01', rangeEnd: '2026-06-30' }));
+			loadRange.mockClear();
+			mergeRangeIntoStores.mockClear();
+			coordinator.revalidate(bootstrapOf(spring));
+		});
+
+		it('keeps held days shown and reads them again only when a view needs them', async () => {
+			expect(coordinator.status(both(may))).toBe('ready');
+			expect(coordinator.status(both(june))).toBe('ready');
+
+			await coordinator.ensureRange('org-1', both(may));
+			await coordinator.ensureRange('org-1', both(spring));
+
+			expect(loadRange.mock.calls.map(([, read]) => read)).toEqual([
+				{ ...may, collections: ['availability', 'assignments'] }
+			]);
+
+			await coordinator.ensureRange('org-1', both(june));
+
+			expect(loadRange.mock.calls.map(([, read]) => read)).toEqual([
+				{ ...may, collections: ['availability', 'assignments'] },
+				{ ...june, collections: ['availability', 'assignments'] }
+			]);
+			expect(coordinator.status(both(june))).toBe('ready');
+		});
+
+		it('keeps held days shown when reading them again fails, and an unheld range still reports the error', async () => {
+			loadRange.mockRejectedValueOnce(new Error('offline'));
+
+			await coordinator.ensureRange('org-1', both(may));
+
+			expect(mergeRangeIntoStores).not.toHaveBeenCalled();
+			expect(coordinator.status(both(may))).toBe('ready');
+			expect(coordinator.refreshFailed(both(may))).toBe(true);
+			expect(coordinator.status(both({ rangeStart: '2026-09-01', rangeEnd: '2026-09-30' }))).toBe('error');
+		});
+
+		it('reports the failed refresh of held days even when their Events were never read', async () => {
+			const withEvents = { ...both(may), events: may };
+			loadRange.mockRejectedValueOnce(new Error('offline'));
+
+			await coordinator.ensureRange('org-1', withEvents);
+
+			expect(coordinator.refreshFailed(withEvents)).toBe(true);
+			expect(coordinator.projectionStatus(withEvents)).toBe('error');
+		});
+
+		it('leaves a failed first Events read of current days to the Events region', async () => {
+			const april = { rangeStart: '2026-04-01', rangeEnd: '2026-04-30' };
+			const withEvents = { ...both(april), events: april };
+			loadRange.mockRejectedValueOnce(new Error('offline'));
+
+			await coordinator.ensureRange('org-1', withEvents);
+
+			expect(coordinator.refreshFailed(withEvents)).toBe(false);
+			expect(coordinator.projectionStatus(withEvents)).toBe('error');
+		});
+
+		it('drops a read that a newer refresh superseded', async () => {
+			let answer!: (value: CalendarRangeData) => void;
+			loadRange.mockImplementationOnce(() => new Promise<CalendarRangeData>((resolve) => (answer = resolve)));
+			const read = coordinator.ensureRange('org-1', both(may));
+
+			coordinator.revalidate(bootstrapOf(spring));
+			answer(makeRangeData(may));
+			await read;
+
+			expect(mergeRangeIntoStores).not.toHaveBeenCalled();
+			expect(coordinator.status(both(may))).toBe('ready');
+		});
+	});
+
 	it('abandons an in-flight range load when explicitly cancelled', async () => {
 		let resolveRange: ((value: CalendarRangeData) => void) | undefined;
 		coordinator.includeBootstrap(bootstrapOf({ rangeStart: '2026-03-01', rangeEnd: '2026-04-30' }));

@@ -863,7 +863,7 @@ describe('planner visible-month loading', () => {
 			true
 		);
 		await fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
-		await waitFor(() => expect(pending).toHaveLength(3));
+		await waitFor(() => expect(pending.some(({ url }) => url.includes('rangeEnd=2026-12-31'))).toBe(true));
 		for (const { url, resolve } of pending.slice(1)) {
 			resolve(answer(url, [{ ...saved, id: 'saved-december', date: '2026-12-31' }]));
 		}

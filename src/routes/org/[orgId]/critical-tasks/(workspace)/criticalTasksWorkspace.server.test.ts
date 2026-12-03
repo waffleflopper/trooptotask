@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Cookies } from '@sveltejs/kit';
 import type { CriticalTasksWorkspaceData } from '$features/critical-tasks/contracts';
 import type { GroupPersistence, SelfPinPersistence } from '$features/personnel/contracts';
+import type { AdmittedOrganizationRequest } from '$lib/server/adapters/requestContexts.server';
 import { createInMemoryDataStore } from '$lib/server/adapters/inMemory';
 import { createInMemoryGroupPersistence } from '$features/personnel/inMemoryPersonnelPersistence.server';
 
@@ -12,7 +13,7 @@ const {
 	findCriticalTasksDefaultsMock,
 	listActiveForReadinessMock,
 	listPinnedGroupIdsMock,
-	loadWithContextMock,
+	loadWithRequestMock,
 	mockCtx
 } = vi.hoisted(() => {
 	const listCatalogMock = vi.fn();
@@ -21,7 +22,7 @@ const {
 	const findCriticalTasksDefaultsMock = vi.fn();
 	const listActiveForReadinessMock = vi.fn();
 	const listPinnedGroupIdsMock = vi.fn();
-	const loadWithContextMock = vi.fn();
+	const loadWithRequestMock = vi.fn();
 
 	return {
 		listCatalogMock,
@@ -30,7 +31,7 @@ const {
 		findCriticalTasksDefaultsMock,
 		listActiveForReadinessMock,
 		listPinnedGroupIdsMock,
-		loadWithContextMock,
+		loadWithRequestMock,
 		mockCtx: {
 			auth: {
 				userId: 'user-1',
@@ -68,7 +69,7 @@ vi.mock('$lib/server/adapters/httpAdapter', async () => {
 	);
 	return {
 		...actual,
-		loadWithContext: loadWithContextMock
+		loadWithRequest: loadWithRequestMock
 	};
 });
 
@@ -93,7 +94,7 @@ describe('streamCriticalTasksWorkspaceBootstrap', () => {
 		listCatalogMock.mockResolvedValue([]);
 		listActiveForReadinessMock.mockResolvedValue([]);
 		listPinnedGroupIdsMock.mockResolvedValue([]);
-		loadWithContextMock.mockImplementation((_locals, _cookies, _orgId, config) => {
+		loadWithRequestMock.mockImplementation((_request, config) => {
 			const data = config.fn(mockCtx as never);
 			return config.defer ? { data } : data;
 		});
@@ -115,9 +116,8 @@ describe('streamCriticalTasksWorkspaceBootstrap', () => {
 		});
 
 		const routeData = await streamCriticalTasksWorkspaceBootstrap({
-			locals: {} as App.Locals,
-			cookies: { getAll: () => [] } as unknown as Cookies,
-			orgId: '1-11-bde'
+			request: { auth: mockCtx.auth } as unknown as AdmittedOrganizationRequest,
+			cookies: { getAll: () => [] } as unknown as Cookies
 		});
 		let workspace: ReturnType<typeof granted<Awaited<typeof routeData.criticalTasks.data>>> | undefined;
 
@@ -168,9 +168,8 @@ describe('streamCriticalTasksWorkspaceBootstrap', () => {
 		listPinnedGroupIdsMock.mockResolvedValue(['group-2', 'group-1']);
 
 		const routeData = await streamCriticalTasksWorkspaceBootstrap({
-			locals: {} as App.Locals,
-			cookies: { getAll: () => [] } as unknown as Cookies,
-			orgId: '1-11-bde'
+			request: { auth: mockCtx.auth } as unknown as AdmittedOrganizationRequest,
+			cookies: { getAll: () => [] } as unknown as Cookies
 		});
 		const workspace = granted(await routeData.criticalTasks.data);
 

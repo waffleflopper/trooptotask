@@ -1,6 +1,6 @@
 import { fetchDashboardBootstrap } from '$features/dashboard/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
-import { loadWithContext } from '$lib/server/adapters/httpAdapter';
+import { loadWithRequest } from '$lib/server/adapters/httpAdapter';
 import { createRequestDashboardWorkspaceContext } from '$lib/server/adapters/requestContexts.server';
 import {
 	createDatedLaneSnapshot,
@@ -8,7 +8,7 @@ import {
 	isPromiseLike,
 	type DeferredData
 } from '$lib/server/adapters/streamedWorkspace';
-import type { Cookies } from '@sveltejs/kit';
+import type { FeatureLaneWorkspaceRequestContext } from '$lib/server/adapters/featureLaneWorkspaceLoad';
 import { readConfirmedChangeCookies, type ConfirmedChangesByTab } from '$lib/stores/core';
 
 import {
@@ -18,10 +18,8 @@ import {
 	type DashboardWorkspaceHydration,
 	type DashboardWorkspaceResult
 } from '$features/dashboard/contracts';
-export interface DashboardWorkspaceRequestContext {
+export interface DashboardWorkspaceRequestContext extends FeatureLaneWorkspaceRequestContext {
 	locals: App.Locals;
-	cookies: Cookies;
-	orgId: string;
 }
 
 export interface DashboardWorkspaceRouteData {
@@ -65,7 +63,7 @@ function createDashboardWorkspaceHydration(
 async function createDashboardWorkspaceBootstrap(
 	context: DashboardWorkspaceRequestContext
 ): Promise<DashboardWorkspaceRouteData> {
-	const deferred = await loadWithContext(context.locals, context.cookies, context.orgId, {
+	const deferred = await loadWithRequest(context.request, {
 		context: createRequestDashboardWorkspaceContext,
 		policyAction: POLICY_ACTION_CATALOG.identity.viewDashboard,
 		defer: true,
@@ -98,10 +96,11 @@ export function streamDashboardWorkspaceBootstrap(
 		workspaces = new Map();
 		requestWorkspaces.set(context.locals, workspaces);
 	}
-	let workspace = workspaces.get(context.orgId);
+	const { orgId } = context.request.auth;
+	let workspace = workspaces.get(orgId);
 	if (!workspace) {
 		workspace = createDashboardWorkspaceBootstrap(context);
-		workspaces.set(context.orgId, workspace);
+		workspaces.set(orgId, workspace);
 	}
 	return workspace;
 }

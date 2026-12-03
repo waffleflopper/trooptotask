@@ -2,9 +2,9 @@ import {
 	createRequestTrainingBriefingContext,
 	createRequestTrainingRosterContext
 } from '$lib/server/adapters/featureRequestContexts.server';
-import type { Cookies } from '@sveltejs/kit';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
-import { loadWithContext } from '$lib/server/adapters/httpAdapter';
+import { loadWithRequest } from '$lib/server/adapters/httpAdapter';
+import type { FeatureLaneWorkspaceRequestContext } from '$lib/server/adapters/featureLaneWorkspaceLoad';
 import { readConfirmedChangeCookies, type ConfirmedChangesByTab } from '$lib/stores/core';
 import { createLaneSnapshot, settleWorkspaceDenial, type DeferredData } from '$lib/server/adapters/streamedWorkspace';
 import {
@@ -19,11 +19,6 @@ import { fail } from '$lib/errors';
 import { viewerToday } from '$lib/server/viewerDay.server';
 import { sanitizeErrorForLog } from '$lib/utils/logSanitize';
 
-export interface TrainingWorkspaceRequestContext {
-	locals: App.Locals;
-	cookies: Cookies;
-	orgId: string;
-}
 export interface TrainingWorkspaceRouteData {
 	training: DeferredData<TrainingWorkspaceResult | TrainingWorkspaceRestricted>;
 }
@@ -53,10 +48,10 @@ function createTrainingWorkspaceHydration(
 }
 
 export async function streamTrainingWorkspaceBootstrap(
-	context: TrainingWorkspaceRequestContext
+	context: FeatureLaneWorkspaceRequestContext
 ): Promise<TrainingWorkspaceRouteData> {
 	const readinessAsOf = viewerToday(context.cookies);
-	const deferred = await loadWithContext(context.locals, context.cookies, context.orgId, {
+	const deferred = await loadWithRequest(context.request, {
 		context: (request) => ({
 			...createRequestTrainingRosterContext(request),
 			organizationSettings: createRequestTrainingBriefingContext(request).organizationSettings
@@ -66,7 +61,7 @@ export async function streamTrainingWorkspaceBootstrap(
 		defer: true,
 		fn: async (ctx) => {
 			const data: TrainingWorkspaceData = {
-				...fetchTrainingWorkspaceData(ctx, context.orgId),
+				...fetchTrainingWorkspaceData(ctx, context.request.auth.orgId),
 				readiness: ctx.organizationSettings
 					.findTrainingBriefingContext(ctx.auth.orgId)
 					.then((organization) => {

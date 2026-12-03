@@ -30,7 +30,7 @@ export const load = async ({ params, locals, cookies, depends }: PageServerLoadE
 	const asOf = viewerToday(cookies);
 	const timeZone = viewerTimeZone(cookies);
 	const ctx = await buildLayoutRequest(locals, orgId);
-	const { dashboard } = await streamDashboardWorkspaceBootstrap({ locals, cookies, orgId: ctx.auth.orgId });
+	const { dashboard } = await streamDashboardWorkspaceBootstrap({ locals, cookies, request: ctx });
 	const { data: summary } = loadWithContextCore(
 		ctx,
 		{

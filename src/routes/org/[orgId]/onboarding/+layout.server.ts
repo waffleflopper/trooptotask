@@ -1,7 +1,6 @@
 import { readConfirmedChangeCookies } from '$lib/stores/core';
 import { createRequestOnboardingWorkspaceContext } from '$lib/server/adapters/featureRequestContexts.server';
-import { buildLayoutRequest } from '$lib/server/adapters/requestContexts.server';
-import { loadWithContext } from '$lib/server/adapters/httpAdapter';
+import { loadWithRequest } from '$lib/server/adapters/httpAdapter';
 import type { OnboardingWorkspaceRouteData } from '$features/onboarding/contracts';
 import type { LayoutServerLoad } from './$types';
 import { error } from '@sveltejs/kit';
@@ -18,7 +17,7 @@ import { VIEWER_DAY_DEPENDENCY } from '$lib/utils/viewerTimeZone';
 async function streamOnboardingWorkspaceBootstrap(
 	context: FeatureLaneWorkspaceRequestContext
 ): Promise<OnboardingWorkspaceRouteData> {
-	const onboarding = await loadWithContext(context.locals, context.cookies, context.orgId, {
+	const onboarding = await loadWithRequest(context.request, {
 		context: createRequestOnboardingWorkspaceContext,
 		policyAction: POLICY_ACTION_CATALOG.onboarding.viewWorkflows,
 		policyResource: { kind: 'unscoped' },
@@ -42,19 +41,21 @@ export function _createOnboardingLayoutLoad(deps: OnboardingLayoutLoadDeps = {})
 
 	return async (event) => {
 		await requireFeatureOn(event, 'onboarding');
-		const { auth } = await buildLayoutRequest(event.locals, event.params.orgId);
-		const decision = policyEvaluator.evaluate({
-			decisionKind: 'server-authoritative',
-			actor: { membershipRole: auth.role, userId: auth.userId },
-			action: POLICY_ACTION_CATALOG.onboarding.viewWorkflows,
-			capabilityMap: auth.capabilityMap,
-			scopeSet: auth.scopeSet,
-			resource: { kind: 'unscoped' }
-		});
-		if (!decision.allowed) throw error(403, 'You do not have permission to view Onboarding');
 		return streamReadyFeatureLaneWorkspace(event, {
 			dependencies: ['app:org-core', 'app:onboarding-data', VIEWER_DAY_DEPENDENCY],
-			streamWorkspace: streamOnboardingWorkspace
+			streamWorkspace: async (context) => {
+				const { auth } = context.request;
+				const decision = policyEvaluator.evaluate({
+					decisionKind: 'server-authoritative',
+					actor: { membershipRole: auth.role, userId: auth.userId },
+					action: POLICY_ACTION_CATALOG.onboarding.viewWorkflows,
+					capabilityMap: auth.capabilityMap,
+					scopeSet: auth.scopeSet,
+					resource: { kind: 'unscoped' }
+				});
+				if (!decision.allowed) throw error(403, 'You do not have permission to view Onboarding');
+				return streamOnboardingWorkspace(context);
+			}
 		});
 	};
 }

@@ -16,20 +16,21 @@ import {
 	createQueryWithRawStorePortsContext
 } from '$features/training/server/trainingPersistence.test-support.server';
 import { createTestRankCatalogPersistence } from '$lib/server/adapters/inMemory';
+import type { AdmittedOrganizationRequest } from '$lib/server/adapters/requestContexts.server';
 import {
 	createInMemoryGroupPersistence,
 	createInMemorySelfPinPersistence
 } from '$features/personnel/inMemoryPersonnelPersistence.server';
 
-const { findManyMock, listRosterCandidatesMock, loadWithContextMock, mockCtx } = vi.hoisted(() => {
+const { findManyMock, listRosterCandidatesMock, loadWithRequestMock, mockCtx } = vi.hoisted(() => {
 	const findManyMock = vi.fn();
 	const listRosterCandidatesMock = vi.fn();
-	const loadWithContextMock = vi.fn();
+	const loadWithRequestMock = vi.fn();
 
 	return {
 		findManyMock,
 		listRosterCandidatesMock,
-		loadWithContextMock,
+		loadWithRequestMock,
 		mockCtx: {
 			auth: {
 				userId: 'user-1',
@@ -67,7 +68,7 @@ vi.mock('$lib/server/adapters/httpAdapter', async () => {
 	);
 	return {
 		...actual,
-		loadWithContext: loadWithContextMock
+		loadWithRequest: loadWithRequestMock
 	};
 });
 
@@ -109,7 +110,7 @@ describe('streamTrainingWorkspaceBootstrap', () => {
 		]);
 		mockCtx.organizationSettings = settings.organizationSettings;
 		listRosterCandidatesMock.mockResolvedValue([]);
-		loadWithContextMock.mockImplementation((_locals, _cookies, _orgId, config) => {
+		loadWithRequestMock.mockImplementation((_request, config) => {
 			const data = config.fn(mockCtx as never);
 			return config.defer ? { data } : data;
 		});
@@ -121,9 +122,8 @@ describe('streamTrainingWorkspaceBootstrap', () => {
 		findManyMock.mockReturnValue(deferredRows);
 
 		const routeData = await streamTrainingWorkspaceBootstrap({
-			locals: {} as App.Locals,
-			cookies: { get: () => undefined, getAll: () => [] } as unknown as Cookies,
-			orgId: '1-11-bde'
+			request: { auth: mockCtx.auth } as unknown as AdmittedOrganizationRequest,
+			cookies: { get: () => undefined, getAll: () => [] } as unknown as Cookies
 		});
 		let workspace: ReturnType<typeof granted<Awaited<typeof routeData.training.data>>> | undefined;
 
@@ -203,9 +203,8 @@ describe('streamTrainingWorkspaceBootstrap', () => {
 		mockCtx.groups = createInMemoryGroupPersistence(scopedStore, mockCtx.auth.orgId, mockCtx.auth.scopeSet);
 
 		const routeData = await streamTrainingWorkspaceBootstrap({
-			locals: {} as App.Locals,
-			cookies: { get: () => undefined, getAll: () => [] } as unknown as Cookies,
-			orgId: '1-11-bde'
+			request: { auth: mockCtx.auth } as unknown as AdmittedOrganizationRequest,
+			cookies: { get: () => undefined, getAll: () => [] } as unknown as Cookies
 		});
 		const workspace = granted(await routeData.training.data);
 
@@ -230,9 +229,8 @@ describe('streamTrainingWorkspaceBootstrap', () => {
 		});
 
 		const routeData = await streamTrainingWorkspaceBootstrap({
-			locals: {} as App.Locals,
-			cookies: { get: () => undefined, getAll: () => [] } as unknown as Cookies,
-			orgId: '1-11-bde'
+			request: { auth: mockCtx.auth } as unknown as AdmittedOrganizationRequest,
+			cookies: { get: () => undefined, getAll: () => [] } as unknown as Cookies
 		});
 		const workspace = granted(await routeData.training.data);
 
@@ -253,12 +251,11 @@ describe('streamTrainingWorkspaceBootstrap', () => {
 				[undefined, '2026-10-15']
 			]) {
 				const routeData = await streamTrainingWorkspaceBootstrap({
-					locals: {} as App.Locals,
+					request: { auth: mockCtx.auth } as unknown as AdmittedOrganizationRequest,
 					cookies: {
 						get: (name: string) => (name === 't2t_tz' ? timeZone : undefined),
 						getAll: () => []
-					} as unknown as Cookies,
-					orgId: '1-11-bde'
+					} as unknown as Cookies
 				});
 				const workspace = granted(await routeData.training.data);
 				await expect(workspace.data.readiness).resolves.toEqual({ readinessGoalPercent: 85, readinessAsOf });
@@ -280,9 +277,8 @@ describe('streamTrainingWorkspaceBootstrap', () => {
 		} as unknown as OrganizationSettingsReader;
 
 		const routeData = await streamTrainingWorkspaceBootstrap({
-			locals: {} as App.Locals,
-			cookies: { get: () => undefined, getAll: () => [] } as unknown as Cookies,
-			orgId: '1-11-bde'
+			request: { auth: mockCtx.auth } as unknown as AdmittedOrganizationRequest,
+			cookies: { get: () => undefined, getAll: () => [] } as unknown as Cookies
 		});
 		const workspace = granted(await routeData.training.data);
 

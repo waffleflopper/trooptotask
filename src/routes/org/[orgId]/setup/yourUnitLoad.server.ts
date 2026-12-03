@@ -1,11 +1,10 @@
 import type { Cookies } from '@sveltejs/kit';
 import type { SetupStepKey } from '$features/organization/contracts';
-import { requireActiveOrganization } from '$features/organization/index.server';
 import { loadPersonnelImportData } from '$features/personnel/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import type { FeatureLaneWorkspaceRequestContext } from '$lib/server/adapters/featureLaneWorkspaceLoad';
-import { loadWithContext } from '$lib/server/adapters/httpAdapter';
-import { createRequestPersonnelRecordContext } from '$lib/server/adapters/requestContexts.server';
+import { loadWithContext, loadWithRequest } from '$lib/server/adapters/httpAdapter';
+import { buildLayoutRequest, createRequestPersonnelRecordContext } from '$lib/server/adapters/requestContexts.server';
 import { settleWorkspaceDenial } from '$lib/server/adapters/streamedWorkspace';
 import { viewerToday } from '$lib/server/viewerDay.server';
 import { streamCalendarWorkspaceBootstrap } from '../calendar/calendarWorkspaceDelivery.server';
@@ -22,8 +21,7 @@ interface YourUnitStepEvent {
 }
 
 async function laneRequest(event: YourUnitStepEvent): Promise<FeatureLaneWorkspaceRequestContext> {
-	const organization = await requireActiveOrganization(event.locals, event.params.orgId);
-	return { locals: event.locals, cookies: event.cookies, orgId: organization.id };
+	return { request: await buildLayoutRequest(event.locals, event.params.orgId), cookies: event.cookies };
 }
 
 /**
@@ -37,9 +35,10 @@ export async function loadYourUnitStep(key: SetupStepKey, event: YourUnitStepEve
 			return { asOf: viewerToday(event.cookies), ...(await streamPersonnelWorkspace(await laneRequest(event))) };
 		case 'personnel': {
 			event.depends('app:setup-editor', 'app:personnel-data');
+			const lane = await laneRequest(event);
 			const [workspace, imported] = await Promise.all([
-				laneRequest(event).then(streamPersonnelWorkspace),
-				loadWithContext(event.locals, event.cookies, event.params.orgId, {
+				streamPersonnelWorkspace(lane),
+				loadWithRequest(lane.request, {
 					context: createRequestPersonnelRecordContext,
 					policyAction: POLICY_ACTION_CATALOG.personnel.importRecords,
 					policyResource: { kind: 'unscoped' },
@@ -66,9 +65,10 @@ export async function loadYourUnitStep(key: SetupStepKey, event: YourUnitStepEve
 		}
 		case 'calendar': {
 			event.depends('app:setup-editor', 'app:org-core', 'app:calendar-data');
+			const lane = await laneRequest(event);
 			const [workspace, rankCatalog] = await Promise.all([
-				laneRequest(event).then(streamCalendarWorkspaceBootstrap),
-				loadCalendarSettingsRankCatalog(event)
+				streamCalendarWorkspaceBootstrap(lane),
+				loadCalendarSettingsRankCatalog(lane.request)
 			]);
 			return { ...workspace, rankCatalog };
 		}

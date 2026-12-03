@@ -1,7 +1,7 @@
 import { createRequestRatingSchemeWorkspaceContext } from '$lib/server/adapters/featureRequestContexts.server';
 import type { LayoutServerLoad } from './$types';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
-import { loadWithContext } from '$lib/server/adapters/httpAdapter';
+import { loadWithRequest } from '$lib/server/adapters/httpAdapter';
 import { createLaneSnapshot, settleWorkspaceDenial } from '$lib/server/adapters/streamedWorkspace';
 import { readConfirmedChangeCookies } from '$lib/stores/core';
 import {
@@ -20,7 +20,7 @@ import {
 export async function _streamRatingSchemeWorkspace(
 	context: FeatureLaneWorkspaceRequestContext
 ): Promise<RatingSchemeWorkspaceRouteData> {
-	const deferred = await loadWithContext(context.locals, context.cookies, context.orgId, {
+	const deferred = await loadWithRequest(context.request, {
 		context: createRequestRatingSchemeWorkspaceContext,
 		policyAction: POLICY_ACTION_CATALOG.ratingScheme.viewEntries,
 		policyResource: { kind: 'unscoped' },

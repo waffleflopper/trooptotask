@@ -108,6 +108,26 @@ describe('planCalendarRangeReads', () => {
 		]);
 	});
 
+	it('shares one read over the missing days of collections whose gaps overlap', () => {
+		expect(
+			planCalendarRangeReads(loaded, {
+				assignments: { rangeStart: '2026-11-01', rangeEnd: '2026-12-31' },
+				events: { rangeStart: '2026-11-01', rangeEnd: '2027-01-31' }
+			})
+		).toEqual([{ rangeStart: '2026-11-01', rangeEnd: '2027-01-31', collections: ['assignments', 'events'] }]);
+	});
+
+	it('names each collection once when a gap bridges two shared reads', () => {
+		const september = { rangeStart: '2026-09-01', rangeEnd: '2026-09-30' };
+		const autumn = { rangeStart: '2026-08-01', rangeEnd: '2026-10-31' };
+		expect(
+			planCalendarRangeReads(
+				{ availability: september, assignments: september },
+				{ availability: autumn, assignments: autumn, events: autumn }
+			)
+		).toEqual([{ ...autumn, collections: ['availability', 'assignments', 'events'] }]);
+	});
+
 	it('reads only the collections a need names', () => {
 		expect(
 			planCalendarRangeReads(loaded, { availability: { rangeStart: '2026-12-10', rangeEnd: '2026-12-12' } })

@@ -1,38 +1,54 @@
 import { createClient } from '@supabase/supabase-js';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { buildLayoutRequest } from '$lib/server/adapters/requestContexts.server';
 import { load as dashboardLayout } from './(dashboard)/+layout.server';
 import { load as dashboardPage } from './(dashboard)/+page.server';
 import { load as calendar } from './calendar/+layout.server';
 import { load as criticalTasks } from './critical-tasks/+layout.server';
+import { load as criticalTasksReports } from './critical-tasks/reports/+page.server';
 import { load as criticalTasksWorkspace } from './critical-tasks/(workspace)/+layout.server';
 import { load as evals } from './evals/+layout.server';
 import { load as onboarding } from './onboarding/+layout.server';
+import { load as personnel } from './personnel/+layout.server';
 import { load as settingsLayout } from './settings/+layout.server';
 import { load as settingsPage } from './settings/+page.server';
+import { loadYourUnitStep } from './setup/yourUnitLoad.server';
 import { load as generalSettings } from './settings/general/+page.server';
 import { load as logs } from './settings/logs/+page.server';
 import { load as training } from './training/+layout.server';
+import { load as trainingReports } from './training/reports/+page.server';
 import { load as trainingWorkspace } from './training/(workspace)/+layout.server';
+
+vi.mock('$lib/server/adapters/requestContexts.server', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('$lib/server/adapters/requestContexts.server')>();
+	return { ...actual, buildLayoutRequest: vi.fn(actual.buildLayoutRequest) };
+});
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 const lanes = [
 	{ name: 'Dashboard layout', load: dashboardLayout },
 	{ name: 'Dashboard page', load: dashboardPage },
 	{ name: 'Calendar', load: calendar },
-	{ name: 'Critical Tasks', load: criticalTasks },
+	{ name: 'Critical Tasks reports', load: criticalTasksReports },
 	{ name: 'Critical Tasks workspace', load: criticalTasksWorkspace },
 	{ name: 'Evals', load: evals },
 	{ name: 'Onboarding', load: onboarding },
+	{ name: 'Personnel', load: personnel },
 	{ name: 'Settings layout', load: settingsLayout },
 	{ name: 'Settings index', load: settingsPage },
 	{ name: 'Settings section', load: generalSettings },
 	{ name: 'Settings logs', load: logs },
-	{ name: 'Training', load: training },
+	{ name: 'Training reports', load: trainingReports },
 	{ name: 'Training workspace', load: trainingWorkspace }
+];
+// These check only the Organization and its switch; each load beneath them checks membership.
+const featureLayouts = [
+	{ name: 'Critical Tasks', load: criticalTasks },
+	{ name: 'Training', load: training }
 ];
 
 function eventFor<TEvent>(
-	state: 'unknown' | 'suspended' | 'nonmember' | 'member' = 'member',
+	state: 'unknown' | 'suspended' | 'nonmember' | 'member' | 'viewer' = 'member',
 	disabledFeatures: string[] = []
 ) {
 	const supabase = createClient('http://lane-load.invalid', 'synthetic-request-key', {
@@ -60,18 +76,18 @@ function eventFor<TEvent>(
 									id: 'membership-1',
 									role: 'member',
 									member_preset: 'viewer',
-									capability_overrides: {
-										calendar: 'none',
-										personnel: 'none',
-										training: 'none',
-										criticalTasks: 'none',
-										onboarding: 'none',
-										ratingScheme: 'none'
-									},
+									capability_overrides: Object.fromEntries(
+										['calendar', 'personnel', 'training', 'criticalTasks', 'onboarding', 'ratingScheme'].map((lane) => [
+											lane,
+											state === 'viewer' ? 'view' : 'none'
+										])
+									),
 									access_scope_kind: 'organization',
 									access_scope_group_ids: []
 								}
 					);
+				// A viewer's private reads stay pending, so the load must return without them.
+				if (state === 'viewer') return new Promise<Response>(() => {});
 				throw new Error(`Private data must not be loaded: ${url.pathname}`);
 			}
 		}
@@ -80,6 +96,7 @@ function eventFor<TEvent>(
 		locals: { supabase, actor: { userId: 'user-1' }, session: null },
 		params: { orgId: 'alpha' },
 		cookies: { get: () => undefined, getAll: () => [] },
+		url: new URL('http://lane-load.invalid/org/alpha'),
 		depends: () => undefined,
 		route: { id: '/org/[orgId]/settings/general' },
 		untrack: <T>(read: () => T) => read(),
@@ -89,15 +106,12 @@ function eventFor<TEvent>(
 	} as unknown as TEvent;
 }
 
-describe.each(lanes)('$name request admission', ({ name, load }) => {
+describe.each([...lanes, ...featureLayouts])('$name Organization admission', ({ name, load }) => {
 	it('rejects an unknown Organization without running ancestors or private reads', async () => {
 		await expect(load(eventFor('unknown'))).rejects.toMatchObject({
 			status: 404,
 			body: { message: 'Organization not found' }
 		});
-	});
-	it('rejects a non-member without running ancestors or private reads', async () => {
-		await expect(load(eventFor('nonmember'))).rejects.toMatchObject({ status: 403 });
 	});
 	it('preserves the suspended Organization response', async () => {
 		const result = load(eventFor('suspended'));
@@ -107,6 +121,30 @@ describe.each(lanes)('$name request admission', ({ name, load }) => {
 			await expect(result).rejects.toMatchObject({ status: 403, body: { message: 'Organization is suspended' } });
 		}
 	});
+});
+
+it.each(lanes)('$name rejects a non-member without running ancestors or private reads', async ({ load }) => {
+	await expect(load(eventFor('nonmember'))).rejects.toMatchObject({ status: 403 });
+});
+
+it.each([
+	{ name: 'Dashboard', loads: [dashboardLayout] },
+	{ name: 'Dashboard page', loads: [dashboardPage] },
+	{ name: 'Calendar', loads: [calendar] },
+	{ name: 'Critical Tasks', loads: [criticalTasks, criticalTasksWorkspace] },
+	{ name: 'Evals', loads: [evals] },
+	{ name: 'Onboarding', loads: [onboarding] },
+	{ name: 'Personnel', loads: [personnel] },
+	{ name: 'Training', loads: [training, trainingWorkspace] },
+	{ name: 'Setup People step', loads: [(event: never) => loadYourUnitStep('personnel', event)] },
+	{ name: 'Setup Calendar step', loads: [(event: never) => loadYourUnitStep('calendar', event)] }
+])('$name builds one admitted request per lane load', async ({ loads }) => {
+	const event = eventFor<never>('viewer');
+	vi.mocked(buildLayoutRequest).mockClear();
+
+	for (const load of loads) await load(event);
+
+	expect(buildLayoutRequest).toHaveBeenCalledTimes(1);
 });
 
 it.each([

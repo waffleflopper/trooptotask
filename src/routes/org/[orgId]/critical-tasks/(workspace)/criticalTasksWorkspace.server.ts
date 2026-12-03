@@ -1,7 +1,7 @@
 import { createRequestCriticalTasksReadContext } from '$lib/server/adapters/featureRequestContexts.server';
-import type { Cookies } from '@sveltejs/kit';
 import { evaluatePolicyDecision, POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
-import { loadWithContext } from '$lib/server/adapters/httpAdapter';
+import { loadWithRequest } from '$lib/server/adapters/httpAdapter';
+import type { FeatureLaneWorkspaceRequestContext } from '$lib/server/adapters/featureLaneWorkspaceLoad';
 import { readConfirmedChangeCookies, type ConfirmedChangesByTab } from '$lib/stores/core';
 import { createLaneSnapshot, settleWorkspaceDenial, type DeferredData } from '$lib/server/adapters/streamedWorkspace';
 import {
@@ -12,12 +12,6 @@ import {
 	type CriticalTasksWorkspaceResult
 } from '$features/critical-tasks/contracts';
 import { fetchCriticalTasksBootstrap } from '$features/critical-tasks/index.server';
-
-export interface CriticalTasksWorkspaceRequestContext {
-	locals: App.Locals;
-	cookies: Cookies;
-	orgId: string;
-}
 
 export interface CriticalTasksWorkspaceRouteData {
 	criticalTasks: DeferredData<CriticalTasksWorkspaceResult | CriticalTasksWorkspaceRestricted>;
@@ -40,9 +34,9 @@ function createCriticalTasksWorkspaceHydration(
 }
 
 export async function streamCriticalTasksWorkspaceBootstrap(
-	context: CriticalTasksWorkspaceRequestContext
+	context: FeatureLaneWorkspaceRequestContext
 ): Promise<CriticalTasksWorkspaceRouteData> {
-	const deferred = await loadWithContext(context.locals, context.cookies, context.orgId, {
+	const deferred = await loadWithRequest(context.request, {
 		context: createRequestCriticalTasksReadContext,
 		policyAction: POLICY_ACTION_CATALOG.criticalTasks.viewReadiness,
 		policyResource: { kind: 'unscoped' },

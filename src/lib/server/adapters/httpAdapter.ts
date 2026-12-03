@@ -200,8 +200,10 @@ type LoadOperationConfig<T, TContext> = LoadAuthorizationConfig & {
 	fn: (context: TContext) => Promise<T>;
 	defer?: boolean;
 };
-type LoadConfig<T, TContext> = LoadOperationConfig<T, TContext> & {
+type RequestLoadConfig<T, TContext> = LoadOperationConfig<T, TContext> & {
 	context: RequestContextBuilder<TContext>;
+};
+type LoadConfig<T, TContext> = RequestLoadConfig<T, TContext> & {
 	/** The page's event, for a load that must write audit entries. Without it the load's audit sink writes nothing. */
 	auditEvent?: Pick<RequestEvent, 'getClientAddress' | 'request' | 'locals'>;
 };
@@ -232,6 +234,29 @@ export function loadWithContextCore<T, TContext>(
 	return config.defer ? { data: keepStreamedRejectionObserved(data) } : data;
 }
 
+export async function loadWithRequest<T, TContext>(
+	request: AdmittedOrganizationRequest,
+	config: RequestLoadConfig<T, TContext> & { defer: true }
+): Promise<{ data: Promise<T> }>;
+export async function loadWithRequest<T, TContext>(
+	request: AdmittedOrganizationRequest,
+	config: RequestLoadConfig<T, TContext>
+): Promise<T>;
+export async function loadWithRequest<T, TContext>(
+	request: AdmittedOrganizationRequest,
+	config: RequestLoadConfig<T, TContext>
+): Promise<T | { data: Promise<T> }> {
+	return withHttpErrorBoundary(
+		(async () => {
+			if (config.defer) {
+				const { data } = loadWithContextCore(request, { ...config, defer: true }, () => config.context(request));
+				return { data: keepStreamedRejectionObserved(withHttpErrorBoundary(data)) };
+			}
+			return loadWithContextCore(request, config, () => config.context(request));
+		})()
+	);
+}
+
 export async function loadWithContext<T, TContext>(
 	locals: App.Locals,
 	cookies: Cookies,
@@ -250,16 +275,8 @@ export async function loadWithContext<T, TContext>(
 	orgId: string,
 	config: LoadConfig<T, TContext>
 ): Promise<T | { data: Promise<T> }> {
-	return withHttpErrorBoundary(
-		(async () => {
-			const request = await buildLayoutRequest(locals, orgId, config.auditEvent);
-			if (config.defer) {
-				const { data } = loadWithContextCore(request, { ...config, defer: true }, () => config.context(request));
-				return { data: keepStreamedRejectionObserved(withHttpErrorBoundary(data)) };
-			}
-			return loadWithContextCore(request, config, () => config.context(request));
-		})()
-	);
+	const request = await withHttpErrorBoundary(buildLayoutRequest(locals, orgId, config.auditEvent));
+	return loadWithRequest(request, config);
 }
 
 /** Read a JSON object request body, failing 400 for malformed JSON or a non-object body. */

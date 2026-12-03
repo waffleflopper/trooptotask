@@ -5,16 +5,17 @@ import type { Group } from '$features/personnel/contracts';
 import type { Personnel } from '$features/personnel/contracts';
 import type { AssignmentType, AvailabilityEntry, StatusType, DailyAssignment } from '$features/calendar/contracts';
 import type { TrainingType } from '$features/training/contracts';
+import type { AdmittedOrganizationRequest } from '$lib/server/adapters/requestContexts.server';
 
 const {
 	fetchDashboardBootstrapMock,
-	loadWithContextMock,
+	loadWithRequestMock,
 	createRequestDashboardWorkspaceContextMock,
 	mockRequest,
 	mockCtx
 } = vi.hoisted(() => ({
 	fetchDashboardBootstrapMock: vi.fn(),
-	loadWithContextMock: vi.fn(),
+	loadWithRequestMock: vi.fn(),
 	createRequestDashboardWorkspaceContextMock: vi.fn(),
 	mockRequest: { auth: { orgId: '11111111-1111-1111-1111-111111111111' } },
 	mockCtx: {
@@ -38,7 +39,7 @@ vi.mock('$lib/server/adapters/httpAdapter', async () => {
 	);
 	return {
 		...actual,
-		loadWithContext: loadWithContextMock
+		loadWithRequest: loadWithRequestMock
 	};
 });
 
@@ -83,20 +84,25 @@ describe('streamDashboardWorkspaceBootstrap', () => {
 		vi.clearAllMocks();
 		fetchDashboardBootstrapMock.mockResolvedValue(dashboardData);
 		createRequestDashboardWorkspaceContextMock.mockReturnValue(mockCtx);
-		loadWithContextMock.mockImplementation((_locals, _cookies, _orgId, config) => {
-			const data = Promise.resolve().then(() => config.fn(config.context(mockRequest)));
+		loadWithRequestMock.mockImplementation((request, config) => {
+			const data = Promise.resolve().then(() => config.fn(config.context(request)));
 			return config.defer ? Promise.resolve({ data }) : data;
 		});
 	});
 
 	it('shares one workspace between independent layout and page consumers, then refreshes the next request', async () => {
+		const orgRequest = { auth: { orgId: 'org-1' } } as AdmittedOrganizationRequest;
 		const { event } = createUrlBlindLayoutEvent<Parameters<ReturnType<typeof _createDashboardLayoutLoad>>[0]>(
 			createReadyAppShellRouteData({ orgId: 'org-1' })
 		);
 		Object.assign(event.cookies, { getAll: () => [] });
 		const [layout, pageWorkspace] = await Promise.all([
 			_createDashboardLayoutLoad()(event),
-			streamDashboardWorkspaceBootstrap({ locals: event.locals, cookies: event.cookies, orgId: 'org-1' })
+			streamDashboardWorkspaceBootstrap({
+				locals: event.locals,
+				cookies: event.cookies,
+				request: orgRequest
+			})
 		]);
 		expect(layout && (await layout.dashboard.data)).toMatchObject({
 			workspaceKey: 'dashboard',
@@ -109,7 +115,7 @@ describe('streamDashboardWorkspaceBootstrap', () => {
 		const next = await streamDashboardWorkspaceBootstrap({
 			locals: {} as App.Locals,
 			cookies: event.cookies,
-			orgId: 'org-1'
+			request: orgRequest
 		});
 		expect(await next.dashboard.data).toMatchObject({ data: { lossWarningWindowDays: 30 } });
 	});
@@ -118,7 +124,7 @@ describe('streamDashboardWorkspaceBootstrap', () => {
 		const routeData = await streamDashboardWorkspaceBootstrap({
 			locals: {} as App.Locals,
 			cookies: { getAll: () => [{ name: 't2t-confirmed-tab1', value: '7' }] } as unknown as Cookies,
-			orgId: 'route-segment'
+			request: mockRequest as AdmittedOrganizationRequest
 		});
 
 		const workspace = await routeData.dashboard.data;
@@ -173,7 +179,7 @@ describe('streamDashboardWorkspaceBootstrap', () => {
 		const firstRouteData = await streamDashboardWorkspaceBootstrap({
 			locals: {} as App.Locals,
 			cookies: { getAll: () => [{ name: 't2t-confirmed-tab1', value: '7' }] } as unknown as Cookies,
-			orgId: 'route-segment'
+			request: mockRequest as AdmittedOrganizationRequest
 		});
 		const firstWorkspace = await firstRouteData.dashboard.data;
 
@@ -185,7 +191,7 @@ describe('streamDashboardWorkspaceBootstrap', () => {
 		const secondRouteData = await streamDashboardWorkspaceBootstrap({
 			locals: {} as App.Locals,
 			cookies: { getAll: () => [{ name: 't2t-confirmed-tab1', value: '7' }] } as unknown as Cookies,
-			orgId: 'route-segment'
+			request: mockRequest as AdmittedOrganizationRequest
 		});
 		const secondWorkspace = await secondRouteData.dashboard.data;
 
@@ -200,7 +206,7 @@ describe('streamDashboardWorkspaceBootstrap', () => {
 		const changedRouteData = await streamDashboardWorkspaceBootstrap({
 			locals: {} as App.Locals,
 			cookies: { getAll: () => [{ name: 't2t-confirmed-tab1', value: '7' }] } as unknown as Cookies,
-			orgId: 'route-segment'
+			request: mockRequest as AdmittedOrganizationRequest
 		});
 		const changedWorkspace = await changedRouteData.dashboard.data;
 

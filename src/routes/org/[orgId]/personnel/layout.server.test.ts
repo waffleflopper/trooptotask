@@ -24,11 +24,11 @@ vi.mock('$lib/server/adapters/requestContexts.server', async () => {
 	return {
 		...actual,
 		buildLayoutRequest: async (_locals: App.Locals, segment: string) => {
-			acquiredRequests.push(segment);
 			const orgId = segment === ORG_SEGMENT ? ORG : segment;
 			if (suspendedOrganizations.has(orgId)) error(403, 'Organization is suspended');
 			const ctx = requests.get(orgId);
 			if (!ctx) error(404, 'Organization not found');
+			acquiredRequests.push(orgId);
 			return {
 				auth: ctx.auth,
 				audit: ctx.audit,
@@ -40,21 +40,6 @@ vi.mock('$lib/server/adapters/requestContexts.server', async () => {
 			};
 		},
 		createRequestPersonnelWorkspaceContext: createRequestPersonnelWorkspaceContextMock
-	};
-});
-
-vi.mock('$features/organization/index.server', async () => {
-	const actual = await vi.importActual<typeof import('$features/organization/index.server')>(
-		'$features/organization/index.server'
-	);
-	return {
-		...actual,
-		requireActiveOrganization: async (_locals: App.Locals, segment: string) => {
-			const orgId = segment === ORG_SEGMENT ? ORG : segment;
-			if (suspendedOrganizations.has(orgId)) error(403, 'Organization is suspended');
-			if (!requests.has(orgId)) error(404, 'Organization not found');
-			return { id: orgId, disabledFeatures: [] };
-		}
 	};
 });
 

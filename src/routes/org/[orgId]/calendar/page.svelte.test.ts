@@ -308,6 +308,48 @@ describe('calendar page', () => {
 		});
 	});
 
+	describe('when the workspace refreshes', () => {
+		const june = { rangeStart: '2026-06-01', rangeEnd: '2026-06-30', collections: ['availability', 'assignments'] };
+
+		async function showJuneAgenda() {
+			const view = render(WithPreferences, { props: { data: makePageData() } });
+			await fireEvent.click(
+				within(screen.getByRole('group', { name: 'Calendar view' })).getByRole('radio', { name: 'Agenda' })
+			);
+			calendarStore.goToMonth(2026, 5);
+			const day = await screen.findByRole('button', { name: 'Add status for 1 Jun' });
+			await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+			return { ...view, day };
+		}
+
+		it('keeps the shown Agenda mounted and reads its days again once', async () => {
+			const { rerender, day } = await showJuneAgenda();
+			let finish!: (data: CalendarRangeData) => void;
+			loadCalendarRangeMock.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+
+			await rerender({ data: makePageData() });
+
+			await waitFor(() => expect(loadCalendarRangeMock).toHaveBeenCalledTimes(2));
+			expect(loadCalendarRangeMock).toHaveBeenLastCalledWith('org-1', june);
+			expect(screen.queryByRole('status')).toBeNull();
+			expect(day.isConnected).toBe(true);
+			finish({ rangeStart: '2026-06-01', rangeEnd: '2026-06-30', availabilityEntries: [], dailyAssignments: [] });
+			await waitFor(() => expect(mergeCalendarRangeIntoStoresMock).toHaveBeenCalledTimes(2));
+			expect(day.isConnected).toBe(true);
+		});
+
+		it('keeps the shown Agenda and offers a refresh retry when reading its days again fails', async () => {
+			const { rerender, day } = await showJuneAgenda();
+			loadCalendarRangeMock.mockRejectedValueOnce(new Error('offline'));
+
+			await rerender({ data: makePageData() });
+
+			expect(await screen.findByRole('button', { name: 'Retry Calendar' })).toBeTruthy();
+			expect(screen.queryByRole('button', { name: 'Retry calendar load' })).toBeNull();
+			expect(day.isConnected).toBe(true);
+		});
+	});
+
 	it('stores the month the viewer moves to as the anchor for the next server bootstrap', async () => {
 		document.cookie = `${CALENDAR_ANCHOR_COOKIE}=; Max-Age=0; Path=/`;
 

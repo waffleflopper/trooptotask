@@ -6,6 +6,7 @@
 	import CalendarPageView from '$features/calendar/components/CalendarPageView.svelte';
 	import { getAppShellContext } from '$features/app-shell';
 	import { untrack } from 'svelte';
+	import WorkspaceLoadError from '../WorkspaceLoadError.svelte';
 
 	let { data } = $props();
 
@@ -16,11 +17,11 @@
 	const workspace = getCalendarWorkspace();
 	const calendarBootstrap = $derived(workspace.value ?? null);
 
-	// A refreshed workspace is current only for the dates it carries, so every other loaded range is read again.
+	// A change of Organization or access empties the workspace before the new one arrives; a refresh replaces it in place.
 	$effect(() => {
 		const bootstrap = calendarBootstrap?.data;
-		rangeCoordinator.reset();
-		if (bootstrap) rangeCoordinator.includeBootstrap(bootstrap);
+		if (bootstrap) rangeCoordinator.revalidate(bootstrap);
+		else rangeCoordinator.reset();
 	});
 
 	$effect(() => {
@@ -70,6 +71,7 @@
 		const base = calendarViewCoverage(calendarStore.focusDay, ctx.viewMode);
 		return ctx.showEvents ? { ...base, events: base.assignments } : base;
 	});
+	const workspaceRefreshFailed = $derived(workspace.state.status === 'ready' && workspace.state.refresh === 'failed');
 	let activeAccessKey: string | null = null;
 
 	$effect(() => {
@@ -96,6 +98,9 @@
 	});
 </script>
 
+{#if rangeCoordinator.refreshFailed(viewCoverage) && !workspaceRefreshFailed}
+	<WorkspaceLoadError subject="Calendar" stale />
+{/if}
 <CalendarPageView
 	{ctx}
 	data={viewData}

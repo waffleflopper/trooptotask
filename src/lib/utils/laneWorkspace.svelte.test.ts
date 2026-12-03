@@ -179,6 +179,21 @@ describe('LaneWorkspace', () => {
 		expect(lane.rows.items).toEqual([bravo]);
 	});
 
+	it('waits for a workspace read under the new access instead of reusing the one read before it changed', async () => {
+		const lane = mount({ source: workspace('org-1', 'k1', [alpha, bravo]), shell: shellFor('org-1', 'admin') });
+		await settle();
+
+		lane.show({ shell: shellFor('org-1', 'member') });
+		await settle();
+		expect(lane.workspace.state.status).toBe('pending');
+		expect(lane.rows.items).toEqual([]);
+
+		lane.show({ source: workspace('org-1', 'k2', [bravo]) });
+		await settle();
+		expect(lane.workspace.state.status).toBe('ready');
+		expect(lane.rows.items).toEqual([bravo]);
+	});
+
 	it('never lets a superseded refresh write over a newer one', async () => {
 		const lane = mount({ source: workspace('org-1', 'k1', [alpha]), shell: shellFor('org-1') });
 		await settle();

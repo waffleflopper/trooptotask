@@ -118,6 +118,7 @@ function workspaceScope(shell: ShellAccess | null | undefined): string {
 export class LaneWorkspace<W extends { hydration: LaneHydration }> {
 	readonly #options: LaneWorkspaceOptions<W>;
 	readonly #applied = new Map<SnapshotTarget<unknown>, Applied>();
+	readonly #sourceScopes = new WeakMap<object, string>();
 	#settled = $state.raw<Settled<W> | null>(null);
 	#scope = $derived.by(() => workspaceScope(this.#options.shell()));
 	#state = $derived.by((): LaneWorkspaceState<W> => {
@@ -145,7 +146,7 @@ export class LaneWorkspace<W extends { hydration: LaneHydration }> {
 				shownScope = scope;
 				if (this.#settled && this.#settled.scope !== scope) this.#settled = null;
 			});
-			if (source == null) return;
+			if (source == null || !this.#claim(source, scope)) return;
 			const request = new LaneRequest();
 			untrack(() => this.#load(source, scope, request));
 			return () => request.end();
@@ -164,6 +165,13 @@ export class LaneWorkspace<W extends { hydration: LaneHydration }> {
 
 	#targets(): [string, SnapshotTarget<unknown>][] {
 		return Object.entries(this.#options.lane) as [string, SnapshotTarget<unknown>][];
+	}
+
+	#claim(source: object, scope: string): boolean {
+		const claimedBy = this.#sourceScopes.get(source);
+		if (claimedBy !== undefined && claimedBy !== scope) return false;
+		this.#sourceScopes.set(source, scope);
+		return true;
 	}
 
 	#unload(): void {

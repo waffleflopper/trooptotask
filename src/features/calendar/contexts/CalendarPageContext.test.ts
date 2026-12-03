@@ -1021,18 +1021,12 @@ describe('CalendarPageContext', () => {
 		} satisfies StatusType;
 		const carol: Personnel = { ...mockPersonnel[0], id: 'p3', firstName: 'Carol', lastName: 'Diaz' };
 		const roster = [...mockPersonnel, carol];
-		/** Availability covers the given days; assignments reach from the lookback start through the same end. */
-		const loaded = (rangeStart: string, rangeEnd: string, assignmentStart = rangeStart): CalendarPageData => ({
+		/** The stores hold availability for the given days. */
+		const loaded = (rangeStart: string, rangeEnd: string): CalendarPageData => ({
 			...mockData,
-			calendar: {
-				data: {
-					rangeStart: assignmentStart,
-					rangeEnd,
-					availabilityRange: { rangeStart, rangeEnd },
-					personnel: roster,
-					allPersonnel: roster
-				}
-			}
+			calendar: { data: { rangeStart, rangeEnd, personnel: roster, allPersonnel: roster } },
+			holds: ({ availability }) =>
+				!availability || (availability.rangeStart >= rangeStart && availability.rangeEnd <= rangeEnd)
 		});
 		const entry = (id: string, personnelId: string, startDate: string, endDate: string): AvailabilityEntry => ({
 			id,
@@ -1080,9 +1074,8 @@ describe('CalendarPageContext', () => {
 			expect(scoped.todayAvailability).toEqual({ date: new Date(2026, 9, 16), available: 1, total: 2 });
 		});
 
-		it('is hidden while the loaded availability does not include today', () => {
+		it('is hidden while the stores do not hold availability for today', () => {
 			expect(makeContext(loaded('2027-01-01', '2027-03-31'), org, TODAY).todayAvailability).toBeNull();
-			expect(makeContext(loaded('2026-11-01', '2026-12-31', '2026-08-03'), org, TODAY).todayAvailability).toBeNull();
 			expect(makeContext(mockData, org, TODAY).todayAvailability).toBeNull();
 			expect(makeContext(loaded('2026-10-16', '2026-10-31'), org, TODAY).todayAvailability).toEqual({
 				date: new Date(2026, 9, 16),

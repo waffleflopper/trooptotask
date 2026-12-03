@@ -1,387 +1,477 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CalendarRangeCoordinator } from './CalendarRangeCoordinator.svelte';
-import type { CalendarRangeData } from '$features/calendar/calendar.types';
-import { mergeCalendarRangeIntoStores } from '$features/calendar/utils/calendarRangeLoader';
+// @vitest-environment happy-dom
+import { flushSync } from 'svelte';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CalendarRangeCoordinator, type CalendarRangeNeed } from './CalendarRangeCoordinator.svelte';
+import { calendarWorkspaceLane } from '$features/calendar/calendarWorkspaceLane';
 import { dailyAssignmentsStore } from '$features/calendar/stores/dailyAssignments.svelte';
+import { LaneWorkspace } from '$lib/utils/laneWorkspace.svelte';
+import { createCapabilityMap, type CapabilityLevel } from '$lib/access/memberAccessShape';
 import { endOrganizationLifetime } from '$lib/stores/core';
+import { confirmedChangesSentNow } from '$lib/test-support/confirmedChangeCookies';
+import type { CalendarBootstrap, CalendarRangeData, CalendarWorkspaceResult } from '$features/calendar/calendar.types';
+import type { CalendarCoverage, CalendarRangeRequest } from '$features/calendar/utils/calendarRange';
+import type { DailyAssignment } from '$features/calendar/contracts';
 
 type Range = { rangeStart: string; rangeEnd: string };
 
+const spring = { rangeStart: '2026-03-01', rangeEnd: '2026-04-30' };
+const april = { rangeStart: '2026-04-01', rangeEnd: '2026-04-30' };
 const may = { rangeStart: '2026-05-01', rangeEnd: '2026-05-31' };
+const june = { rangeStart: '2026-06-01', rangeEnd: '2026-06-30' };
 const both = (range: Range) => ({ availability: range, assignments: range });
-const bootstrapOf = (range: Range, availabilityRange: Range = range) => ({ ...range, availabilityRange });
 
-function makeRangeData(overrides: Partial<CalendarRangeData> = {}): CalendarRangeData {
+const duty = (id: string, date: string, assigneeId = 'p-1'): DailyAssignment => ({
+	id,
+	date,
+	assignmentTypeId: 'duty',
+	assigneeId
+});
+
+/** The Calendar workspace the server streams for `orgId`, carrying `carried` with `assignments` in it. */
+function calendarWorkspace(
+	orgId: string,
+	carried: Range,
+	assignments: DailyAssignment[] = []
+): CalendarWorkspaceResult {
+	const key = crypto.randomUUID();
 	return {
-		rangeStart: '2026-05-01',
-		rangeEnd: '2026-05-31',
-		availabilityEntries: [],
-		specialDays: [],
-		dailyAssignments: [],
+		laneKey: 'calendar',
+		data: { ...carried, availabilityRange: carried } as CalendarBootstrap,
+		hydration: {
+			orgId,
+			confirmedChangesByTab: confirmedChangesSentNow(),
+			personnel: { snapshotKey: key, items: [] },
+			groups: { snapshotKey: key, items: [] },
+			statusTypes: { snapshotKey: key, items: [] },
+			pinnedGroups: { snapshotKey: key, items: [] },
+			availabilityEntries: { snapshotKey: key, items: [], range: carried },
+			specialDays: { snapshotKey: key, items: [], range: carried },
+			calendarAssignments: { snapshotKey: key, items: { types: [], assignments }, range: carried }
+		}
+	};
+}
+
+/** What the server returns for `read`: exactly the collections it asked for. */
+function answerTo(read: CalendarRangeRequest, overrides: Partial<CalendarRangeData> = {}): CalendarRangeData {
+	return {
+		rangeStart: read.rangeStart,
+		rangeEnd: read.rangeEnd,
+		...(read.collections.includes('availability') && { availabilityEntries: [] }),
+		...(read.collections.includes('assignments') && { specialDays: [], dailyAssignments: [] }),
 		...overrides
 	};
 }
 
+interface HeldRead {
+	orgId: string;
+	read: CalendarRangeRequest;
+	answer(overrides?: Partial<CalendarRangeData>): void;
+	fail(): void;
+}
+
+let reads: HeldRead[];
+/** How the fake server replies to each read; by default at once, with nothing in it. */
+let reply: (held: HeldRead) => void;
+let shell: {
+	org: { id: string };
+	member: { role: string; capabilityMap: ReturnType<typeof createCapabilityMap>; scopeSet: null };
+};
+let source: CalendarWorkspaceResult | Promise<CalendarWorkspaceResult> | null;
+let range: CalendarRangeCoordinator;
+const unmounts: (() => void)[] = [];
+
+const loadRange = vi.fn(
+	(orgId: string, read: CalendarRangeRequest) =>
+		new Promise<CalendarRangeData>((resolve, reject) => {
+			const held: HeldRead = {
+				orgId,
+				read,
+				answer: (overrides) => resolve(answerTo(read, overrides)),
+				fail: () => reject(new Error('offline'))
+			};
+			reads.push(held);
+			reply(held);
+		})
+);
+const asked = () => reads.map(({ read }) => read);
+const settle = async () => {
+	for (let i = 0; i < 5; i += 1) await Promise.resolve();
+	flushSync();
+};
+
+/** Mounts the Calendar layout: its workspace, shown from `source`, and the range module over it. */
+function mountCalendar() {
+	const state = $state({ source, shell });
+	const harness = {
+		show(next: typeof source) {
+			state.source = next;
+			flushSync();
+		},
+		signIn(orgId: string, calendar: CapabilityLevel = 'view') {
+			state.shell = {
+				org: { id: orgId },
+				member: { role: 'member', capabilityMap: createCapabilityMap(calendar), scopeSet: null }
+			};
+			flushSync();
+		}
+	};
+	unmounts.push(
+		$effect.root(() => {
+			const workspace = new LaneWorkspace<CalendarWorkspaceResult>({
+				source: () => state.source,
+				shell: () => state.shell,
+				lane: calendarWorkspaceLane
+			});
+			range = new CalendarRangeCoordinator({ workspace, shell: () => state.shell, loadRange });
+		})
+	);
+	flushSync();
+	return harness;
+}
+
+/** A component that shows `coverage` for as long as it is mounted. */
+function mountNeed(coverage: () => CalendarCoverage | null) {
+	let need!: CalendarRangeNeed;
+	const unmount = $effect.root(() => {
+		need = range.need(coverage);
+	});
+	unmounts.push(unmount);
+	flushSync();
+	return Object.assign(need, { unmount });
+}
+
+beforeEach(() => {
+	endOrganizationLifetime();
+	for (const store of Object.values(calendarWorkspaceLane)) store.unload();
+	loadRange.mockClear();
+	reads = [];
+	reply = (held) => held.answer();
+	shell = {
+		org: { id: 'org-1' },
+		member: { role: 'member', capabilityMap: createCapabilityMap('view'), scopeSet: null }
+	};
+	source = calendarWorkspace('org-1', spring);
+});
+
+afterEach(() => {
+	while (unmounts.length) unmounts.pop()?.();
+});
+
 describe('CalendarRangeCoordinator', () => {
-	const loadRange = vi.fn();
-	const mergeRangeIntoStores = vi.fn();
-	let coordinator: CalendarRangeCoordinator;
+	it('reads nothing for days the workspace carries and reads the unread days once for every need', async () => {
+		mountCalendar();
+		const march = mountNeed(() => both({ rangeStart: '2026-03-01', rangeEnd: '2026-03-31' }));
+		const mayAndJune = mountNeed(() => both({ rangeStart: '2026-05-01', rangeEnd: '2026-06-30' }));
+		const juneOnly = mountNeed(() => both(june));
+		await settle();
 
-	beforeEach(() => {
-		vi.resetAllMocks();
-		coordinator = new CalendarRangeCoordinator({
-			loadRange,
-			mergeRangeIntoStores
-		});
-	});
-
-	it('extends the loaded envelope from bootstrap data', () => {
-		coordinator.includeBootstrap(bootstrapOf({ rangeStart: '2026-03-01', rangeEnd: '2026-04-30' }));
-
-		coordinator.includeBootstrap(bootstrapOf({ rangeStart: '2026-04-01', rangeEnd: '2026-05-31' }));
-
-		expect(coordinator.loaded).toEqual(both({ rangeStart: '2026-03-01', rangeEnd: '2026-05-31' }));
-	});
-
-	it('applies each loaded collection span to bootstrap output', () => {
-		const bootstrap = bootstrapOf(
-			{ rangeStart: '2025-12-02', rangeEnd: '2026-03-31' },
-			{ rangeStart: '2026-03-01', rangeEnd: '2026-03-31' }
-		);
-
-		expect(coordinator.applyToBootstrap(bootstrap)).toEqual(bootstrap);
-
-		coordinator.includeBootstrap(
-			bootstrapOf(
-				{ rangeStart: '2026-01-01', rangeEnd: '2026-04-30' },
-				{ rangeStart: '2026-04-01', rangeEnd: '2026-04-30' }
-			)
-		);
-
-		expect(coordinator.applyToBootstrap(bootstrap)).toEqual({
-			rangeStart: '2026-01-01',
-			rangeEnd: '2026-04-30',
-			availabilityRange: { rangeStart: '2026-04-01', rangeEnd: '2026-04-30' }
-		});
+		expect(march.status).toBe('ready');
+		expect(asked()).toEqual([
+			{ rangeStart: '2026-05-01', rangeEnd: '2026-06-30', collections: ['availability', 'assignments'] }
+		]);
+		expect(mayAndJune.status).toBe('ready');
+		expect(juneOnly.status).toBe('ready');
+		expect(range.holds(both({ rangeStart: '2026-03-01', rangeEnd: '2026-06-30' }))).toBe(true);
 	});
 
 	it('pages forward with one read for both collections and back with one read per collection', async () => {
-		coordinator.includeBootstrap(
-			bootstrapOf(
-				{ rangeStart: '2026-07-03', rangeEnd: '2026-11-30' },
-				{ rangeStart: '2026-10-01', rangeEnd: '2026-11-30' }
-			)
-		);
-		loadRange.mockImplementation(async (_orgId: string, read: Range) => makeRangeData(read));
-
-		await coordinator.ensureRange('org-1', {
+		source = calendarWorkspace('org-1', { rangeStart: '2026-07-03', rangeEnd: '2026-11-30' });
+		mountCalendar();
+		mountNeed(() => ({
 			availability: { rangeStart: '2026-12-01', rangeEnd: '2026-12-31' },
 			assignments: { rangeStart: '2026-09-02', rangeEnd: '2026-12-31' }
-		});
-		await coordinator.ensureRange('org-1', {
-			availability: { rangeStart: '2026-09-01', rangeEnd: '2026-09-30' },
-			assignments: { rangeStart: '2026-06-03', rangeEnd: '2026-09-30' }
-		});
+		}));
+		await settle();
+		mountNeed(() => ({
+			availability: { rangeStart: '2026-06-01', rangeEnd: '2026-06-30' },
+			assignments: { rangeStart: '2026-06-03', rangeEnd: '2026-06-30' }
+		}));
+		await settle();
 
-		expect(loadRange.mock.calls.map(([, read]) => read)).toEqual([
+		expect(asked()).toEqual([
 			{ rangeStart: '2026-12-01', rangeEnd: '2026-12-31', collections: ['availability', 'assignments'] },
-			{ rangeStart: '2026-09-01', rangeEnd: '2026-09-30', collections: ['availability'] },
-			{ rangeStart: '2026-06-03', rangeEnd: '2026-07-02', collections: ['assignments'] }
+			{ rangeStart: '2026-06-01', rangeEnd: '2026-06-30', collections: ['availability', 'assignments'] }
 		]);
-		expect(coordinator.loaded).toEqual({
-			availability: { rangeStart: '2026-09-01', rangeEnd: '2026-12-31' },
-			assignments: { rangeStart: '2026-06-03', rangeEnd: '2026-12-31' }
+	});
+
+	it('fills the stores from a read, keeping the rows the workspace carried', async () => {
+		source = calendarWorkspace('org-1', spring, [duty('carried', '2026-04-10')]);
+		reply = (held) => held.answer({ dailyAssignments: [duty('read', '2026-05-04')] });
+		mountCalendar();
+		const need = mountNeed(() => both(may));
+		await settle();
+
+		expect(need.status).toBe('ready');
+		expect(dailyAssignmentsStore.assignments.map(({ id }) => id).sort()).toEqual(['carried', 'read']);
+	});
+
+	it('reads a span over 366 days in chunks, two at a time, and is ready once every chunk answers', async () => {
+		reply = () => {};
+		mountCalendar();
+		const need = mountNeed(() => both({ rangeStart: '2027-01-01', rangeEnd: '2029-03-10' }));
+		await settle();
+
+		expect(asked()).toEqual([
+			{ rangeStart: '2027-01-01', rangeEnd: '2028-01-01', collections: ['availability', 'assignments'] },
+			{ rangeStart: '2028-01-02', rangeEnd: '2029-01-01', collections: ['availability', 'assignments'] }
+		]);
+		reads[0].answer();
+		await vi.waitFor(() => expect(reads).toHaveLength(3));
+		expect(reads[2].read).toEqual({
+			rangeStart: '2029-01-02',
+			rangeEnd: '2029-03-10',
+			collections: ['availability', 'assignments']
 		});
+		reads[2].answer();
+		await settle();
+		expect(need.status).toBe('loading');
+
+		reads[1].answer();
+		await settle();
+		expect(need.status).toBe('ready');
 	});
 
-	it('loads missing visible ranges, merges them into stores, and extends the loaded envelope', async () => {
-		coordinator.includeBootstrap(bootstrapOf({ rangeStart: '2026-03-01', rangeEnd: '2026-04-30' }));
-		loadRange.mockResolvedValueOnce(makeRangeData());
+	it('keeps an answered far span when a read of other days answers after it', async () => {
+		reply = () => {};
+		mountCalendar();
+		const far = mountNeed(() => both({ rangeStart: '2028-06-01', rangeEnd: '2028-06-03' }));
+		const near = mountNeed(() => both(may));
+		await settle();
 
-		await coordinator.ensureRange('org-1', both(may));
+		reads[1].answer();
+		reads[0].answer();
+		await settle();
 
-		expect(loadRange.mock.calls).toEqual([
-			['org-1', { rangeStart: '2026-05-01', rangeEnd: '2026-05-31', collections: ['availability', 'assignments'] }]
-		]);
-		expect(mergeRangeIntoStores).toHaveBeenCalledWith(
-			'org-1',
-			expect.objectContaining({ rangeStart: '2026-05-01' }),
-			expect.anything()
-		);
-		expect(coordinator.loaded).toEqual(both({ rangeStart: '2026-03-01', rangeEnd: '2026-05-31' }));
-		expect(coordinator.loading).toBe(false);
-		expect(coordinator.error).toBeNull();
+		expect(far.status).toBe('ready');
+		expect(near.status).toBe('ready');
+		expect(range.holds(both(spring))).toBe(true);
 	});
 
-	it('does not reload the same failed range until retry is requested', async () => {
-		coordinator.includeBootstrap(bootstrapOf({ rangeStart: '2026-03-01', rangeEnd: '2026-04-30' }));
-		loadRange.mockRejectedValueOnce(new Error('network down'));
+	it('keeps reading after the need that asked unmounts, and applies the reply', async () => {
+		reply = () => {};
+		mountCalendar();
+		const need = mountNeed(() => both(may));
+		await settle();
+		need.unmount();
 
-		await coordinator.ensureRange('org-1', both(may));
-		await coordinator.ensureRange('org-1', both(may));
+		reads[0].answer({ dailyAssignments: [duty('read', '2026-05-04')] });
+		await settle();
 
-		expect(loadRange).toHaveBeenCalledTimes(1);
-		expect(coordinator.error?.message).toBe('network down');
-		expect(coordinator.status(both(may))).toBe('error');
-
-		loadRange.mockResolvedValueOnce(makeRangeData());
-		coordinator.retryFailedRange();
-		await coordinator.ensureRange('org-1', both(may));
-
-		expect(loadRange).toHaveBeenCalledTimes(2);
-		expect(coordinator.error).toBeNull();
-		expect(coordinator.status(both(may))).toBe('ready');
+		expect(range.holds(both(may))).toBe(true);
+		expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual(['read']);
 	});
 
-	describe('after a workspace refresh', () => {
-		const spring = { rangeStart: '2026-03-01', rangeEnd: '2026-04-30' };
-		const june = { rangeStart: '2026-06-01', rangeEnd: '2026-06-30' };
+	it('reports a failed read only to the needs whose days it covered, and reads again on retry', async () => {
+		reply = (held) => (held.read.rangeStart === may.rangeStart ? held.fail() : held.answer());
+		mountCalendar();
+		const failing = mountNeed(() => both(may));
+		const other = mountNeed(() => both({ rangeStart: '2026-09-01', rangeEnd: '2026-09-30' }));
+		await settle();
+		mountNeed(() => both(may));
+		await settle();
+
+		expect(failing.status).toBe('error');
+		expect(other.status).toBe('ready');
+		expect(reads.filter(({ read }) => read.rangeStart === may.rangeStart)).toHaveLength(1);
+
+		reply = (held) => held.answer();
+		failing.retry();
+		await settle();
+
+		expect(failing.status).toBe('ready');
+		expect(reads.filter(({ read }) => read.rangeStart === may.rangeStart)).toHaveLength(2);
+	});
+
+	it('declares nothing while the coverage is null', async () => {
+		mountCalendar();
+		let coverage = $state<CalendarCoverage | null>(null);
+		const need = mountNeed(() => coverage);
+		await settle();
+
+		expect(asked()).toEqual([]);
+		expect(need.status).toBe('loading');
+
+		coverage = both(may);
+		await settle();
+
+		expect(asked()).toHaveLength(1);
+		expect(need.status).toBe('ready');
+	});
+
+	describe('after a workspace refresh in the same scope', () => {
+		let calendar: ReturnType<typeof mountCalendar>;
+		let mayAndJune: ReturnType<typeof mountNeed>;
 
 		beforeEach(async () => {
-			coordinator.includeBootstrap(bootstrapOf(spring));
-			loadRange.mockImplementation(async (_orgId: string, read: Range) => makeRangeData(read));
-			await coordinator.ensureRange('org-1', both({ rangeStart: '2026-05-01', rangeEnd: '2026-06-30' }));
+			calendar = mountCalendar();
+			mayAndJune = mountNeed(() => both({ rangeStart: '2026-05-01', rangeEnd: '2026-06-30' }));
+			await settle();
+			mayAndJune.unmount();
 			loadRange.mockClear();
-			mergeRangeIntoStores.mockClear();
-			coordinator.revalidate(bootstrapOf(spring));
+			reads = [];
 		});
 
-		it('keeps held days shown and reads them again only when a view needs them', async () => {
-			expect(coordinator.status(both(may))).toBe('ready');
-			expect(coordinator.status(both(june))).toBe('ready');
+		const refresh = async () => {
+			calendar.show(calendarWorkspace('org-1', spring));
+			await settle();
+		};
 
-			await coordinator.ensureRange('org-1', both(may));
-			await coordinator.ensureRange('org-1', both(spring));
+		it('keeps held days shown and reads them again only while a need shows them', async () => {
+			const shown = mountNeed(() => both(may));
+			reply = () => {};
+			await refresh();
 
-			expect(loadRange.mock.calls.map(([, read]) => read)).toEqual([
-				{ ...may, collections: ['availability', 'assignments'] }
-			]);
+			expect(shown.status).toBe('ready');
+			expect(range.holds(both(june))).toBe(true);
+			expect(asked()).toEqual([{ ...may, collections: ['availability', 'assignments'] }]);
+			reads[0].answer();
+			await settle();
 
-			await coordinator.ensureRange('org-1', both(june));
-
-			expect(loadRange.mock.calls.map(([, read]) => read)).toEqual([
+			mountNeed(() => both(june));
+			await settle();
+			expect(asked()).toEqual([
 				{ ...may, collections: ['availability', 'assignments'] },
 				{ ...june, collections: ['availability', 'assignments'] }
 			]);
-			expect(coordinator.status(both(june))).toBe('ready');
 		});
 
-		it('keeps held days shown when reading them again fails, and an unheld range still reports the error', async () => {
-			loadRange.mockRejectedValueOnce(new Error('offline'));
+		it('keeps held days shown when reading them again fails, and an unheld need still reports the error', async () => {
+			reply = (held) => held.fail();
+			const shown = mountNeed(() => both(may));
+			const unheld = mountNeed(() => both({ rangeStart: '2026-09-01', rangeEnd: '2026-09-30' }));
+			await refresh();
 
-			await coordinator.ensureRange('org-1', both(may));
+			expect(shown.status).toBe('ready');
+			expect(shown.refreshFailed).toBe(true);
+			expect(unheld.status).toBe('error');
+			expect(unheld.refreshFailed).toBe(false);
+		});
 
-			expect(mergeRangeIntoStores).not.toHaveBeenCalled();
-			expect(coordinator.status(both(may))).toBe('ready');
-			expect(coordinator.refreshFailed(both(may))).toBe(true);
-			expect(coordinator.status(both({ rangeStart: '2026-09-01', rangeEnd: '2026-09-30' }))).toBe('error');
+		it('leaves a failed refresh to the workspace when the workspace refresh itself failed', async () => {
+			reply = (held) => held.fail();
+			const shown = mountNeed(() => both(may));
+			calendar.show(Promise.reject(new Error('offline')));
+			await settle();
+
+			expect(shown.status).toBe('ready');
+			expect(shown.refreshFailed).toBe(false);
 		});
 
 		it('reports the failed refresh of held days even when their Events were never read', async () => {
-			const withEvents = { ...both(may), events: may };
-			loadRange.mockRejectedValueOnce(new Error('offline'));
+			reply = (held) => held.fail();
+			const shown = mountNeed(() => ({ ...both(may), events: may }));
+			await refresh();
 
-			await coordinator.ensureRange('org-1', withEvents);
-
-			expect(coordinator.refreshFailed(withEvents)).toBe(true);
-			expect(coordinator.projectionStatus(withEvents)).toBe('error');
+			expect(shown.refreshFailed).toBe(true);
+			expect(shown.projectionStatus).toBe('error');
 		});
 
-		it('leaves a failed first Events read of current days to the Events region', async () => {
-			const april = { rangeStart: '2026-04-01', rangeEnd: '2026-04-30' };
-			const withEvents = { ...both(april), events: april };
-			loadRange.mockRejectedValueOnce(new Error('offline'));
+		it('leaves a failed first Events read of carried days to the Events region', async () => {
+			reply = (held) => held.fail();
+			const shown = mountNeed(() => ({ ...both(april), events: april }));
+			await refresh();
 
-			await coordinator.ensureRange('org-1', withEvents);
-
-			expect(coordinator.refreshFailed(withEvents)).toBe(false);
-			expect(coordinator.projectionStatus(withEvents)).toBe('error');
+			expect(shown.refreshFailed).toBe(false);
+			expect(shown.projectionStatus).toBe('error');
 		});
 
-		it('drops a read that a newer refresh superseded', async () => {
-			let answer!: (value: CalendarRangeData) => void;
-			loadRange.mockImplementationOnce(() => new Promise<CalendarRangeData>((resolve) => (answer = resolve)));
-			const read = coordinator.ensureRange('org-1', both(may));
+		it('drops the reply to a read a newer refresh superseded, and reads the days again', async () => {
+			reply = () => {};
+			mountNeed(() => both(may));
+			await refresh();
+			const superseded = reads[0];
 
-			coordinator.revalidate(bootstrapOf(spring));
-			answer(makeRangeData(may));
-			await read;
+			await refresh();
+			superseded.answer({ dailyAssignments: [duty('superseded', '2026-05-04')] });
+			await settle();
 
-			expect(mergeRangeIntoStores).not.toHaveBeenCalled();
-			expect(coordinator.status(both(may))).toBe('ready');
+			expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual([]);
+			expect(asked()).toEqual([
+				{ ...may, collections: ['availability', 'assignments'] },
+				{ ...may, collections: ['availability', 'assignments'] }
+			]);
 		});
 	});
 
-	it('abandons an in-flight range load when explicitly cancelled', async () => {
-		let resolveRange: ((value: CalendarRangeData) => void) | undefined;
-		coordinator.includeBootstrap(bootstrapOf({ rangeStart: '2026-03-01', rangeEnd: '2026-04-30' }));
-		loadRange.mockImplementationOnce(
-			() =>
-				new Promise<CalendarRangeData>((resolve) => {
-					resolveRange = resolve;
-				})
-		);
+	describe('after a change of Organization', () => {
+		it('forgets every held day and drops the late reply from the Organization the user left', async () => {
+			reply = () => {};
+			const calendar = mountCalendar();
+			const need = mountNeed(() => both(may));
+			await settle();
+			const late = reads[0];
 
-		const loadPromise = coordinator.ensureRange('org-1', both(may));
-		expect(coordinator.loading).toBe(true);
+			endOrganizationLifetime();
+			calendar.signIn('org-2');
+			expect(range.holds(both(spring))).toBe(false);
+			calendar.show(calendarWorkspace('org-2', june, [duty('org-2-slot', '2026-06-15')]));
+			await settle();
+			late.answer({ dailyAssignments: [duty('org-1-slot', '2026-05-04')] });
+			await settle();
 
-		coordinator.cancelInFlightLoads();
-		resolveRange?.(makeRangeData());
-		await loadPromise;
-
-		expect(mergeRangeIntoStores).not.toHaveBeenCalled();
-		expect(coordinator.loading).toBe(false);
-		expect(coordinator.loaded).toEqual(both({ rangeStart: '2026-03-01', rangeEnd: '2026-04-30' }));
-	});
-
-	it('reads exactly a far disjoint span and stops treating the earlier span as loaded', async () => {
-		const april = { rangeStart: '2026-03-01', rangeEnd: '2026-04-30' };
-		const farMonth = { rangeStart: '2028-01-02', rangeEnd: '2028-04-30' };
-		coordinator.includeBootstrap(bootstrapOf(april));
-		loadRange.mockResolvedValueOnce(makeRangeData(farMonth));
-
-		await coordinator.ensureRange('org-1', both(farMonth));
-
-		expect(loadRange.mock.calls).toEqual([['org-1', { ...farMonth, collections: ['availability', 'assignments'] }]]);
-		expect(coordinator.loaded).toEqual(both(farMonth));
-		expect(coordinator.status(both(farMonth))).toBe('ready');
-		expect(coordinator.status(both(april))).toBe('loading');
-	});
-
-	it('does not claim the days between a disjoint bootstrap and the loaded span', () => {
-		coordinator.includeBootstrap(bootstrapOf({ rangeStart: '2026-03-01', rangeEnd: '2026-04-30' }));
-		coordinator.includeBootstrap(bootstrapOf({ rangeStart: '2027-01-01', rangeEnd: '2027-02-28' }));
-
-		expect(coordinator.loaded).toEqual(both({ rangeStart: '2027-01-01', rangeEnd: '2027-02-28' }));
-		expect(coordinator.status(both({ rangeStart: '2026-06-01', rangeEnd: '2026-06-30' }))).toBe('loading');
-		expect(coordinator.status(both({ rangeStart: '2027-01-15', rangeEnd: '2027-02-15' }))).toBe('ready');
-	});
-
-	it('reads a span over 366 days in bounded chunks, two at a time, and covers it once every chunk arrives', async () => {
-		const pending: Array<{ range: { rangeStart: string; rangeEnd: string }; resolve: () => void }> = [];
-		loadRange.mockImplementation(
-			(_orgId: string, range: Range) =>
-				new Promise<CalendarRangeData>((resolve) => {
-					pending.push({ range, resolve: () => resolve(makeRangeData(range)) });
-				})
-		);
-
-		const load = coordinator.ensureRange('org-1', both({ rangeStart: '2026-01-01', rangeEnd: '2028-03-10' }));
-
-		expect(pending.map((call) => call.range)).toEqual([
-			{ rangeStart: '2026-01-01', rangeEnd: '2027-01-01', collections: ['availability', 'assignments'] },
-			{ rangeStart: '2027-01-02', rangeEnd: '2028-01-02', collections: ['availability', 'assignments'] }
-		]);
-		pending[0].resolve();
-		await vi.waitFor(() => expect(pending).toHaveLength(3));
-		expect(pending[2].range).toEqual({
-			rangeStart: '2028-01-03',
-			rangeEnd: '2028-03-10',
-			collections: ['availability', 'assignments']
+			expect(dailyAssignmentsStore.orgId).toBe('org-2');
+			expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual(['org-2-slot']);
+			expect(range.holds(both(june))).toBe(true);
+			expect(range.holds(both(spring))).toBe(false);
+			expect(need.status).toBe('loading');
+			expect(reads.at(-1)).toMatchObject({ orgId: 'org-2', read: { ...may } });
 		});
-		pending[2].resolve();
-		await new Promise((resolve) => setTimeout(resolve, 0));
-		expect(mergeRangeIntoStores).not.toHaveBeenCalled();
-		expect(coordinator.status(both({ rangeStart: '2026-01-01', rangeEnd: '2026-01-31' }))).toBe('loading');
 
-		pending[1].resolve();
-		await load;
+		it('reads nothing for a member who cannot view the Calendar', async () => {
+			const calendar = mountCalendar();
+			calendar.signIn('org-1', 'none');
+			mountNeed(() => both(may));
+			await settle();
 
-		expect(mergeRangeIntoStores.mock.calls.map(([, data]) => data.rangeStart).sort()).toEqual([
-			'2026-01-01',
-			'2027-01-02',
-			'2028-01-03'
-		]);
-		expect(coordinator.loaded).toEqual(both({ rangeStart: '2026-01-01', rangeEnd: '2028-03-10' }));
-		expect(coordinator.loading).toBe(false);
-	});
-
-	it('covers a request whose gap before the loaded span exceeds 366 days and which also extends past it', async () => {
-		const requested = { rangeStart: '2025-01-01', rangeEnd: '2026-12-31' };
-		coordinator.includeBootstrap(bootstrapOf({ rangeStart: '2026-07-03', rangeEnd: '2026-11-30' }));
-		loadRange.mockImplementation(async (_orgId: string, range: Range) => makeRangeData(range));
-
-		await coordinator.ensureRange('org-1', both(requested));
-
-		expect(coordinator.loaded).toEqual(both(requested));
-		expect(coordinator.status(both(requested))).toBe('ready');
-		expect(coordinator.loading).toBe(false);
-	});
-
-	it('keeps the loaded span when a far read returns after a covered range was requested', async () => {
-		const loaded = { rangeStart: '2026-07-03', rangeEnd: '2026-11-30' };
-		const far = { rangeStart: '2028-06-01', rangeEnd: '2028-06-03' };
-		const covered = { rangeStart: '2026-10-05', rangeEnd: '2026-10-07' };
-		coordinator.includeBootstrap(bootstrapOf(loaded));
-		let finishFar!: () => void;
-		loadRange.mockImplementationOnce(
-			() =>
-				new Promise<CalendarRangeData>((resolve) => {
-					finishFar = () => resolve(makeRangeData(far));
-				})
-		);
-
-		const farLoad = coordinator.ensureRange('org-1', both(far));
-		await coordinator.ensureRange('org-1', both(covered));
-		finishFar();
-		await farLoad;
-
-		expect(coordinator.loaded).toEqual(both(loaded));
-		expect(coordinator.status(both(covered))).toBe('ready');
-		expect(coordinator.loading).toBe(false);
+			expect(asked()).toEqual([]);
+		});
 	});
 
 	describe('rereadAssignments', () => {
-		const slot = (id: string, assigneeId: string) => ({
-			id,
-			date: '2026-05-04',
-			assignmentTypeId: 'duty',
-			assigneeId
-		});
+		it('applies the assignments read again and reports the read', async () => {
+			reply = (held) => held.answer({ dailyAssignments: [duty('changed', '2026-04-04', 'p-2')] });
+			mountCalendar();
 
-		it('merges the refreshed assignments and reports the read', async () => {
-			loadRange.mockResolvedValueOnce(makeRangeData({ dailyAssignments: [slot('a', 'p-1')] }));
-
-			const result = await coordinator.rereadAssignments('org-1', { assignments: may });
-
-			expect(result).toBe('read');
-			expect(mergeRangeIntoStores).toHaveBeenCalledOnce();
+			expect(await range.rereadAssignments(april)).toBe('read');
+			expect(asked()).toEqual([{ ...april, collections: ['assignments'] }]);
+			expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual(['changed']);
 		});
 
 		it('reports a failed read and leaves the stores as they were', async () => {
-			loadRange.mockRejectedValueOnce(new Error('offline'));
+			source = calendarWorkspace('org-1', spring, [duty('carried', '2026-04-10')]);
+			reply = (held) => held.fail();
+			mountCalendar();
 
-			const result = await coordinator.rereadAssignments('org-1', { assignments: may });
-
-			expect(result).toBe('failed');
-			expect(mergeRangeIntoStores).not.toHaveBeenCalled();
+			expect(await range.rereadAssignments(april)).toBe('failed');
+			expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual(['carried']);
 		});
 
-		it('drops a late reply from an Organization the user has left, keeping the new Organization assignments', async () => {
-			const real = new CalendarRangeCoordinator({ loadRange, mergeRangeIntoStores: mergeCalendarRangeIntoStores });
-			let reply!: (data: CalendarRangeData) => void;
-			loadRange.mockImplementationOnce(() => new Promise<CalendarRangeData>((resolve) => (reply = resolve)));
+		it('abandons a late reply from an Organization the user has left', async () => {
+			reply = () => {};
+			const calendar = mountCalendar();
+			const pending = range.rereadAssignments(april);
+			await settle();
 
-			const pending = real.rereadAssignments('org-old', { assignments: may });
 			endOrganizationLifetime();
-			dailyAssignmentsStore.load([], [slot('new-1', 'p-new')], 'org-new');
-			reply(makeRangeData({ dailyAssignments: [slot('old-1', 'p-old')] }));
+			calendar.signIn('org-2');
+			calendar.show(calendarWorkspace('org-2', spring, [duty('org-2-slot', '2026-04-15')]));
+			await settle();
+			reads[0].answer({ dailyAssignments: [duty('org-1-slot', '2026-04-04')] });
 
 			expect(await pending).toBe('abandoned');
-			expect(dailyAssignmentsStore.orgId).toBe('org-new');
-			expect(dailyAssignmentsStore.items.map((item) => item.id)).toEqual(['new-1']);
+			expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual(['org-2-slot']);
 		});
 	});
 
 	describe('projection', () => {
-		const withEvents = { ...both(may), events: may };
+		const withEvents = { ...both(april), events: april };
 		const projection = {
 			events: [
 				{
 					id: 'e1',
 					title: 'Field exercise',
-					startsOn: '2026-05-04',
-					endsOn: '2026-05-06',
+					startsOn: '2026-04-04',
+					endsOn: '2026-04-06',
 					cancelled: false,
 					hasWork: false,
 					host: null
@@ -405,97 +495,106 @@ describe('CalendarRangeCoordinator', () => {
 			},
 			needAction
 		});
-		const loaded = (needAction = 1) => ({ kind: 'loaded' as const, facts: facts(needAction), ...projection });
-
-		beforeEach(() => {
-			coordinator.includeBootstrap(bootstrapOf({ rangeStart: '2026-03-01', rangeEnd: '2026-05-31' }));
+		const loaded = (needAction = 1) => ({
+			projection: { kind: 'loaded' as const, facts: facts(needAction), ...projection }
 		});
 
-		it('reads Events beside the days that are missing and keeps what it returns', async () => {
-			loadRange.mockResolvedValueOnce(makeRangeData({ projection: loaded() }));
+		it('reads only the Events of carried days and keeps what it returns', async () => {
+			reply = (held) => held.answer(loaded());
+			mountCalendar();
+			const need = mountNeed(() => withEvents);
+			await settle();
 
-			expect(coordinator.projectionStatus(withEvents)).toBe('loading');
-			await coordinator.ensureRange('org-1', withEvents);
+			expect(asked()).toEqual([{ ...april, collections: ['events'] }]);
+			expect(range.projection.events).toEqual(projection.events);
+			expect(need.projectionStatus).toBe('ready');
+		});
 
-			expect(loadRange).toHaveBeenCalledTimes(1);
-			expect(loadRange.mock.calls[0][1].collections).toEqual(['events']);
-			expect(coordinator.projection.events).toEqual(projection.events);
-			expect(coordinator.projectionStatus(withEvents)).toBe('ready');
+		it('asks for no Events when the need shows none', async () => {
+			mountCalendar();
+			const need = mountNeed(() => both(april));
+			await settle();
+
+			expect(asked()).toEqual([]);
+			expect(need.projectionStatus).toBe('ready');
 		});
 
 		it('leaves the matrix ready when only the projection failed, and reads again only on retry', async () => {
-			loadRange.mockResolvedValueOnce(makeRangeData({ projection: { kind: 'failed' } }));
+			reply = (held) => held.answer({ projection: { kind: 'failed' } });
+			mountCalendar();
+			const need = mountNeed(() => withEvents);
+			await settle();
+			mountNeed(() => withEvents);
+			await settle();
 
-			await coordinator.ensureRange('org-1', withEvents);
-			await coordinator.ensureRange('org-1', withEvents);
+			expect(asked()).toHaveLength(1);
+			expect(need.status).toBe('ready');
+			expect(need.projectionStatus).toBe('error');
 
-			expect(loadRange).toHaveBeenCalledTimes(1);
-			expect(coordinator.status(withEvents)).toBe('ready');
-			expect(coordinator.projectionStatus(withEvents)).toBe('error');
+			reply = (held) => held.answer(loaded());
+			need.retry();
+			await settle();
 
-			loadRange.mockResolvedValueOnce(makeRangeData({ projection: loaded() }));
-			coordinator.retryFailedRange();
-			expect(coordinator.projectionStatus(withEvents)).toBe('loading');
-			await coordinator.ensureRange('org-1', withEvents);
-
-			expect(loadRange).toHaveBeenCalledTimes(2);
-			expect(coordinator.projectionStatus(withEvents)).toBe('ready');
-			expect(coordinator.projection.events).toEqual(projection.events);
+			expect(asked()).toHaveLength(2);
+			expect(need.projectionStatus).toBe('ready');
+			expect(range.projection.events).toEqual(projection.events);
 		});
 
-		it('asks for no Events when the view does not need them', async () => {
-			await coordinator.ensureRange('org-1', both(may));
+		it('forgets the Events it holds when the Organization changes', async () => {
+			reply = (held) => held.answer(loaded());
+			const calendar = mountCalendar();
+			mountNeed(() => withEvents);
+			await settle();
 
-			expect(loadRange).not.toHaveBeenCalled();
-			expect(coordinator.projectionStatus(both(may))).toBe('ready');
-		});
+			endOrganizationLifetime();
+			calendar.signIn('org-2');
 
-		it('forgets the Events it holds when the workspace resets', async () => {
-			loadRange.mockResolvedValueOnce(makeRangeData({ projection: loaded() }));
-			await coordinator.ensureRange('org-1', withEvents);
-
-			coordinator.reset();
-
-			expect(coordinator.projection.events).toEqual([]);
-			expect(coordinator.projectionStatus(withEvents)).toBe('loading');
+			expect(range.projection.events).toEqual([]);
+			expect(range.taskingFacts.needAction).toBe(0);
 		});
 
 		it('reads the held Events again after a Tasking write and keeps the newer Tasking facts', async () => {
-			loadRange.mockResolvedValueOnce(makeRangeData({ projection: loaded(2) }));
-			await coordinator.ensureRange('org-1', withEvents);
-			expect(coordinator.taskingFacts.needAction).toBe(2);
+			reply = (held) => held.answer(loaded(2));
+			mountCalendar();
+			mountNeed(() => withEvents);
+			await settle();
+			expect(range.taskingFacts.needAction).toBe(2);
 
-			loadRange.mockResolvedValueOnce(makeRangeData({ projection: loaded(1) }));
-			expect(await coordinator.rereadEvents('org-1')).toBe('read');
+			reply = (held) => held.answer(loaded(1));
+			expect(await range.rereadEvents()).toBe('read');
 
-			expect(loadRange.mock.calls[1][1].collections).toEqual(['events']);
-			expect(coordinator.taskingFacts.needAction).toBe(1);
-			expect(coordinator.taskingFacts.events.e1?.needAction).toBe(1);
+			expect(asked()[1]).toEqual({ ...april, collections: ['events'] });
+			expect(range.taskingFacts.needAction).toBe(1);
+			expect(range.taskingFacts.events.e1?.needAction).toBe(1);
 		});
 
 		it('keeps the newer reread when an older one answers last', async () => {
-			loadRange.mockResolvedValueOnce(makeRangeData({ projection: loaded(3) }));
-			await coordinator.ensureRange('org-1', withEvents);
-			let answerOlder!: (data: ReturnType<typeof makeRangeData>) => void;
-			loadRange.mockReturnValueOnce(new Promise((resolve) => (answerOlder = resolve)));
-			loadRange.mockResolvedValueOnce(makeRangeData({ projection: loaded(1) }));
+			reply = (held) => held.answer(loaded(3));
+			mountCalendar();
+			mountNeed(() => withEvents);
+			await settle();
 
-			const older = coordinator.rereadEvents('org-1');
-			expect(await coordinator.rereadEvents('org-1')).toBe('read');
-			answerOlder(makeRangeData({ projection: loaded(2) }));
+			reply = () => {};
+			const older = range.rereadEvents();
+			const newer = range.rereadEvents();
+			reads[2].answer(loaded(1));
+			expect(await newer).toBe('read');
+			reads[1].answer(loaded(2));
 
 			expect(await older).toBe('abandoned');
-			expect(coordinator.taskingFacts.needAction).toBe(1);
+			expect(range.taskingFacts.needAction).toBe(1);
 		});
 
 		it('keeps the held Tasking facts when reading them again fails', async () => {
-			loadRange.mockResolvedValueOnce(makeRangeData({ projection: loaded(2) }));
-			await coordinator.ensureRange('org-1', withEvents);
+			reply = (held) => held.answer(loaded(2));
+			mountCalendar();
+			mountNeed(() => withEvents);
+			await settle();
 
-			loadRange.mockResolvedValueOnce(makeRangeData({ projection: { kind: 'failed' } }));
-			expect(await coordinator.rereadEvents('org-1')).toBe('failed');
+			reply = (held) => held.answer({ projection: { kind: 'failed' } });
+			expect(await range.rereadEvents()).toBe('failed');
 
-			expect(coordinator.taskingFacts.needAction).toBe(2);
+			expect(range.taskingFacts.needAction).toBe(2);
 		});
 	});
 });

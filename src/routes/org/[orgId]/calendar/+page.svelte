@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { getAccountPreferencesContext } from '$features/identity';
 	import { CalendarPageContext, calendarViewCoverage, calendarStore, type CalendarPageData } from '$features/calendar';
-	import { getCalendarWorkspace } from '$features/calendar/calendarWorkspaceLane';
-	import { CalendarRangeCoordinator } from '$features/calendar/contexts/CalendarRangeCoordinator.svelte';
+	import { getCalendarRangeCoordinator, getCalendarWorkspace } from '$features/calendar/calendarWorkspaceLane';
 	import CalendarPageView from '$features/calendar/components/CalendarPageView.svelte';
 	import { getAppShellContext } from '$features/app-shell';
 	import { untrack } from 'svelte';
@@ -12,45 +11,18 @@
 
 	const org = getAppShellContext();
 	const preferences = getAccountPreferencesContext();
-	const rangeCoordinator = new CalendarRangeCoordinator();
+	const range = getCalendarRangeCoordinator();
 	const shell = $derived(data.shell.kind === 'ready' ? data.shell : null);
 	const workspace = getCalendarWorkspace();
 	const calendarBootstrap = $derived(workspace.value ?? null);
-
-	// A change of Organization or access empties the workspace before the new one arrives; a refresh replaces it in place.
-	$effect(() => {
-		const bootstrap = calendarBootstrap?.data;
-		if (bootstrap) rangeCoordinator.revalidate(bootstrap);
-		else rangeCoordinator.reset();
-	});
-
-	$effect(() => {
-		const bootstrap = calendarBootstrap?.data;
-		rangeCoordinator.retryToken;
-
-		if (!bootstrap || !org.hasCapability('calendar', 'view')) {
-			return;
-		}
-
-		void rangeCoordinator.ensureRange(data.shell.org.id, viewCoverage);
-
-		return () => {
-			rangeCoordinator.cancelInFlightLoads();
-		};
-	});
 
 	const pageData = $derived.by(
 		(): CalendarPageData => ({
 			orgId: data.shell.org.id,
 			orgName: data.shell.org.name,
 			userId: shell?.user.id ?? null,
-			calendar: calendarBootstrap
-				? {
-						data: {
-							...rangeCoordinator.applyToBootstrap(calendarBootstrap.data)
-						}
-					}
-				: undefined,
+			calendar: calendarBootstrap ? { data: calendarBootstrap.data } : undefined,
+			holds: (coverage) => range.holds(coverage),
 			activeOnboardingPersonnelIds: calendarBootstrap?.data.activeOnboardingPersonnelIds,
 			disabledFeatures: shell?.org.disabledFeatures
 		})
@@ -71,7 +43,7 @@
 		const base = calendarViewCoverage(calendarStore.focusDay, ctx.viewMode);
 		return ctx.showEvents ? { ...base, events: base.assignments } : base;
 	});
-	const workspaceRefreshFailed = $derived(workspace.state.status === 'ready' && workspace.state.refresh === 'failed');
+	const view = range.need(() => viewCoverage);
 	let activeAccessKey: string | null = null;
 
 	$effect(() => {
@@ -98,17 +70,17 @@
 	});
 </script>
 
-{#if rangeCoordinator.refreshFailed(viewCoverage) && !workspaceRefreshFailed}
+{#if view.refreshFailed}
 	<WorkspaceLoadError subject="Calendar" stale />
 {/if}
 <CalendarPageView
 	{ctx}
 	data={viewData}
-	rangeStatus={rangeCoordinator.status(viewCoverage)}
-	onRetryRange={() => rangeCoordinator.retryFailedRange()}
-	projection={rangeCoordinator.projection}
-	projectionStatus={rangeCoordinator.projectionStatus(viewCoverage)}
-	onRetryProjection={() => rangeCoordinator.retryFailedRange()}
-	taskingFacts={rangeCoordinator.taskingFacts}
-	onTaskingsChanged={() => rangeCoordinator.rereadEvents(data.shell.org.id)}
+	rangeStatus={view.status}
+	onRetryRange={() => view.retry()}
+	projection={range.projection}
+	projectionStatus={view.projectionStatus}
+	onRetryProjection={() => view.retry()}
+	taskingFacts={range.taskingFacts}
+	onTaskingsChanged={() => range.rereadEvents()}
 />

@@ -93,6 +93,8 @@ type and assignee across Calendar, the Duty planner and report reads; a clear re
   Weekends or All with `Only open days` on by default. Both clear the month after confirmation.
 - `planner-range-retry`: a failed uncovered month load settles with Retry; a successful retry restores editable local
   assignments.
+- `planner-refresh`: a Calendar workspace refresh while the planner shows a month past the workspace's months keeps
+  the table mounted and editable, never `aria-busy="true"`, while one `calendar-range` read revalidates the month.
 - `assignment-authorization`: view-only, no-Calendar, Group-scoped and foreign-Organization actors cannot write outside
   their authority.
 - `calendar-lanes`: each shown assignment type is a lane under the Calendar dates, followed by the Days lane; an open

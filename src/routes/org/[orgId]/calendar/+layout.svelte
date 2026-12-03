@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { calendarWorkspaceLane, setCalendarWorkspace } from '$features/calendar/calendarWorkspaceLane';
+	import {
+		calendarWorkspaceLane,
+		setCalendarRangeCoordinator,
+		setCalendarWorkspace
+	} from '$features/calendar/calendarWorkspaceLane';
+	import { CalendarRangeCoordinator } from '$features/calendar/contexts/CalendarRangeCoordinator.svelte';
 	import { CalendarWorkspaceSkeleton, type CalendarWorkspaceResult } from '$features/calendar';
 	import { LaneWorkspace } from '$lib/utils/laneWorkspace.svelte';
 	import LaneWorkspaceRegion from '../LaneWorkspaceRegion.svelte';
@@ -12,6 +17,7 @@
 		lane: calendarWorkspaceLane
 	});
 	setCalendarWorkspace(workspace);
+	setCalendarRangeCoordinator(new CalendarRangeCoordinator({ workspace, shell: () => data.shell }));
 </script>
 
 <LaneWorkspaceRegion {workspace} subject="Calendar" restrictedLane="calendar">

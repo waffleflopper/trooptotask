@@ -16,7 +16,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Spinner } from '$lib/components/ui/spinner';
 	import * as ToggleGroup from '$lib/components/ui/toggle-group';
-	import { CalendarRangeCoordinator } from '$features/calendar/contexts/CalendarRangeCoordinator.svelte';
+	import { getCalendarRangeCoordinator } from '$features/calendar/calendarWorkspaceLane';
 	import { classifyBulkAddOverlaps, validateDateRange } from '$features/calendar/utils/availabilityMutation';
 	import { layoutBars, shortRangeLabel, StatusBar } from '$lib/components/patterns/calendar-bars';
 	import type { CalendarSpan } from '$features/calendar/utils/calendarBars';
@@ -39,9 +39,6 @@
 		personnelByGroup: GroupData[];
 		statusTypes: StatusType[];
 		availabilityEntries: readonly AvailabilityEntry[];
-		orgId: string;
-		/** Reads the entries that overlap the chosen dates into the availability store. */
-		rangeCoordinator: CalendarRangeCoordinator;
 		/** Applies the status to the given people and resolves with the entries that were inserted. */
 		onApply: (
 			personnelIds: string[],
@@ -61,8 +58,6 @@
 		personnelByGroup,
 		statusTypes,
 		availabilityEntries,
-		orgId,
-		rangeCoordinator,
 		onApply,
 		onComplete,
 		undoAction,
@@ -95,13 +90,9 @@
 	const readRange = $derived(range.valid ? { rangeStart: startDate, rangeEnd: endDate } : null);
 	const readNeed = $derived(readRange ? { availability: readRange } : null);
 
-	$effect(() => {
-		void rangeCoordinator.retryToken;
-		if (!readNeed) return;
-		void rangeCoordinator.ensureRange(orgId, readNeed);
-		return () => rangeCoordinator.cancelInFlightLoads();
-	});
-	const readStatus = $derived(readNeed ? rangeCoordinator.status(readNeed) : null);
+	// Reads the entries that overlap the chosen dates into the availability store.
+	const read = getCalendarRangeCoordinator().need(() => readNeed);
+	const readStatus = $derived(readNeed ? read.status : null);
 
 	const overlaps = $derived(
 		readRange && statusId
@@ -287,9 +278,7 @@
 			<Alert.Root variant="destructive">
 				<Alert.Description class="flex flex-wrap items-center justify-between gap-2">
 					<span>Could not read the existing entries for these dates, so overlaps are unknown.</span>
-					<Button type="button" variant="outline" size="sm" onclick={() => rangeCoordinator.retryFailedRange()}>
-						Retry
-					</Button>
+					<Button type="button" variant="outline" size="sm" onclick={() => read.retry()}>Retry</Button>
 				</Alert.Description>
 			</Alert.Root>
 		{/if}

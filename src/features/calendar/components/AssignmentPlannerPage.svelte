@@ -4,14 +4,14 @@
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import { Button } from '$lib/components/ui/button';
 	import * as ButtonGroup from '$lib/components/ui/button-group';
-	import { CalendarRangeCoordinator } from '../contexts/CalendarRangeCoordinator.svelte';
+	import { getCalendarRangeCoordinator } from '../calendarWorkspaceLane';
 	import {
 		PlannerRosterRead,
 		previewRosterFill,
 		previewRosterReplacement,
 		previewRosterSwap
 	} from '../contexts/PlannerRosterRead.svelte';
-	import { calendarViewCoverage, type CalendarCoverage } from '../utils/calendarRange';
+	import { calendarViewCoverage, type CalendarBufferedRange, type CalendarCoverage } from '../utils/calendarRange';
 	import { addMonths, endOfMonth, formatDate, startOfMonth } from '$lib/utils/dates';
 	import { da6Href } from '../utils/da6View';
 	import MonthlyAssignmentPlanner from './MonthlyAssignmentPlanner.svelte';
@@ -53,56 +53,18 @@
 	const canMutate = $derived(assignmentAffordance.allowed);
 	const workspaceData = $derived(data.calendar?.data ?? data);
 
-	const rangeCoordinator = new CalendarRangeCoordinator();
+	const calendarRange = getCalendarRangeCoordinator();
+	const monthCoverage = $derived(calendarViewCoverage(calendarStore.currentDate, 'month'));
+	const month = calendarRange.need(() => (canMutate ? monthCoverage : null));
+	const rangeReady = $derived(dailyAssignmentsStore.orgId === data.orgId && month.status === 'ready');
+
 	// Copy takes from the month before the shown one, which also holds the days a first week reaches back to.
-	// It reads on its own once the shown month is ready, so the planner never waits for it.
-	const copySourceCoordinator = new CalendarRangeCoordinator();
+	// It reads once the shown month is ready, so the planner never waits for it.
 	const copySourceCoverage = $derived.by((): CalendarCoverage => {
 		const previous = addMonths(startOfMonth(calendarStore.currentDate), -1);
 		return { assignments: { rangeStart: formatDate(previous), rangeEnd: formatDate(endOfMonth(previous)) } };
 	});
-	const monthCoverage = $derived(calendarViewCoverage(calendarStore.currentDate, 'month'));
-	$effect(() => {
-		data.orgId;
-		rangeCoordinator.reset();
-		copySourceCoordinator.reset();
-		staleRead = null;
-		const bootstrap = data.calendar?.data;
-		if (bootstrap?.rangeStart && bootstrap.rangeEnd && bootstrap.availabilityRange) {
-			const loaded = {
-				rangeStart: bootstrap.rangeStart,
-				rangeEnd: bootstrap.rangeEnd,
-				availabilityRange: bootstrap.availabilityRange
-			};
-			rangeCoordinator.includeBootstrap(loaded);
-			copySourceCoordinator.includeBootstrap(loaded);
-		}
-		return () => {
-			rangeCoordinator.cancelInFlightLoads();
-			copySourceCoordinator.cancelInFlightLoads();
-		};
-	});
-	$effect(() => {
-		workspaceData;
-		rangeCoordinator.retryToken;
-		if (!canMutate) return;
-		void rangeCoordinator.ensureRange(data.orgId, monthCoverage);
-		return () => rangeCoordinator.cancelInFlightLoads();
-	});
-	const rangeReady = $derived(
-		dailyAssignmentsStore.orgId === data.orgId && rangeCoordinator.status(monthCoverage) === 'ready'
-	);
-
-	// The shown month's read may already hold the previous month, such as after browsing back.
-	const copySourceStatus = $derived(
-		rangeCoordinator.status(copySourceCoverage) === 'ready' ? 'ready' : copySourceCoordinator.status(copySourceCoverage)
-	);
-	$effect(() => {
-		copySourceCoordinator.retryToken;
-		if (!canMutate || !rangeReady || rangeCoordinator.status(copySourceCoverage) === 'ready') return;
-		void copySourceCoordinator.ensureRange(data.orgId, copySourceCoverage);
-		return () => copySourceCoordinator.cancelInFlightLoads();
-	});
+	const copySource = calendarRange.need(() => (canMutate && rangeReady ? copySourceCoverage : null));
 
 	// Counts span the whole Organization, so only an Organization-wide operator reads them. The read starts
 	// beside the range read and never waits on it.
@@ -116,16 +78,14 @@
 
 	// A refused roster write means another operator changed assignments, which the grid must show before anyone
 	// assigns again. When that re-read fails, the month stays locked until a retry reads it.
-	let staleRead = $state<{ orgId: string; coverage: CalendarCoverage } | null>(null);
+	let staleRead = $state<{ orgId: string; days: CalendarBufferedRange } | null>(null);
 	let retryingRead = $state(false);
-	const sameRange = (a: CalendarCoverage, b: CalendarCoverage) =>
-		a.assignments?.rangeStart === b.assignments?.rangeStart && a.assignments?.rangeEnd === b.assignments?.rangeEnd;
 
 	async function rereadAfterRefusal() {
 		const orgId = data.orgId;
-		const coverage = monthCoverage;
+		const days = monthCoverage.assignments;
 		rosterRead.refresh();
-		if ((await rangeCoordinator.rereadAssignments(orgId, coverage)) === 'failed') staleRead = { orgId, coverage };
+		if ((await calendarRange.rereadAssignments(days)) === 'failed') staleRead = { orgId, days };
 	}
 
 	async function retryRead() {
@@ -133,7 +93,7 @@
 		if (!stale || retryingRead) return;
 		retryingRead = true;
 		try {
-			const read = await rangeCoordinator.rereadAssignments(stale.orgId, stale.coverage);
+			const read = await calendarRange.rereadAssignments(stale.days);
 			if (read === 'read' && staleRead === stale) staleRead = null;
 		} finally {
 			retryingRead = false;
@@ -141,7 +101,10 @@
 	}
 
 	const staleAssignments = $derived(
-		staleRead && staleRead.orgId === data.orgId && sameRange(staleRead.coverage, monthCoverage)
+		staleRead &&
+			staleRead.orgId === data.orgId &&
+			staleRead.days.rangeStart === monthCoverage.assignments.rangeStart &&
+			staleRead.days.rangeEnd === monthCoverage.assignments.rangeEnd
 			? { retrying: retryingRead, onRetry: retryRead }
 			: undefined
 	);
@@ -265,8 +228,8 @@
 		<MonthlyAssignmentPlanner
 			bind:busy={batchBusy}
 			currentDate={calendarStore.currentDate}
-			rangeStatus={rangeReady ? 'ready' : rangeCoordinator.error ? 'error' : 'loading'}
-			onRetry={() => rangeCoordinator.retryFailedRange()}
+			rangeStatus={rangeReady ? 'ready' : month.status === 'error' ? 'error' : 'loading'}
+			onRetry={() => month.retry()}
 			assignmentTypes={dailyAssignmentsStore.types}
 			assignments={dailyAssignmentsStore.assignments}
 			availabilityEntries={availabilityStore.items}
@@ -274,7 +237,7 @@
 			specialDays={specialDaysStore.items}
 			personnelByGroup={scopedPBG}
 			groups={scopedGroups}
-			copySource={{ status: copySourceStatus, onRetry: () => copySourceCoordinator.retryFailedRange() }}
+			copySource={{ status: copySource.status, onRetry: () => copySource.retry() }}
 			{rosters}
 			{staleAssignments}
 			onSetAssignment={(date, typeId, assigneeId) => dailyAssignmentsStore.setAssignment(date, typeId, assigneeId)}

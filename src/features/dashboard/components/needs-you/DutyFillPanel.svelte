@@ -2,7 +2,6 @@
 	import { onDestroy } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import {
-		CalendarRangeCoordinator,
 		PlannerRosterRead,
 		assignmentSlotKey,
 		dailyAssignmentsStore,
@@ -13,6 +12,7 @@
 		loadDutyPicker,
 		planDutyFill,
 		previewRosterFill,
+		rereadAssignments,
 		rosterSkipNote,
 		type DutyPickerOption
 	} from '$features/calendar';
@@ -74,9 +74,6 @@
 	onDestroy(() => {
 		gone = true;
 	});
-
-	// A refused roster fill means another operator changed assignments, which this range must show before it plans again.
-	const rangeCoordinator = new CalendarRangeCoordinator();
 
 	// One preview covers every shown open day. It runs again after any confirmed assignment write, so a swap re-plans
 	// the later days, and waits while a write is in flight so it never plans from a half-saved state.
@@ -319,10 +316,9 @@
 		}
 	}
 
+	// A refused roster fill means another operator changed assignments, which this range must show before it plans again.
 	function readAssignments(orgId: string, range: { from: string; through: string }) {
-		return rangeCoordinator.rereadAssignments(orgId, {
-			assignments: { rangeStart: range.from, rangeEnd: range.through }
-		});
+		return rereadAssignments(orgId, { rangeStart: range.from, rangeEnd: range.through });
 	}
 
 	function assignAll() {

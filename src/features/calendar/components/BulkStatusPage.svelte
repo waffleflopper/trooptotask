@@ -5,7 +5,6 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as ToggleGroup from '$lib/components/ui/toggle-group';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
-	import { CalendarRangeCoordinator } from '$features/calendar/contexts/CalendarRangeCoordinator.svelte';
 	import { readAvailabilityPrefill, taskingHref } from '$features/calendar/taskings/staffing/availabilityPrefill';
 	import BulkStatusAdd from './BulkStatusAdd.svelte';
 	import BulkStatusRemove from './BulkStatusRemove.svelte';
@@ -101,17 +100,6 @@
 		}).scoped(org.scopeSet, { status: 'active' })
 	);
 	const scopedPBG = $derived(rosterView.personnelByGroup);
-	// Add previews read through a coordinator of their own, seeded with what the Calendar workspace already loaded.
-	const rangeCoordinator = new CalendarRangeCoordinator();
-	$effect.pre(() => {
-		const { rangeStart, rangeEnd, availabilityRange } = data.calendar?.data ?? {};
-		rangeCoordinator.reset();
-		if (rangeStart && rangeEnd && availabilityRange) {
-			rangeCoordinator.includeBootstrap({ rangeStart, rangeEnd, availabilityRange });
-		}
-		return () => rangeCoordinator.reset();
-	});
-
 	// Each mounted scope owns its pending range loads, even after A → B → A.
 	let active = true;
 	onDestroy(() => {
@@ -238,8 +226,6 @@
 						personnelByGroup={scopedPBG}
 						statusTypes={statusTypesStore.items}
 						availabilityEntries={availabilityStore.items}
-						orgId={data.orgId}
-						{rangeCoordinator}
 						onApply={handleBulkApply}
 						onComplete={handleAddComplete}
 						{undoAction}

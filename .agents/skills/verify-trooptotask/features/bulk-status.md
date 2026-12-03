@@ -29,7 +29,9 @@ with clear partial results and whole-entry warnings.
   existing entries for the chosen dates; a person already on the same status is disabled, a person on another status
   stays selectable and is counted. Save from the summary bar and reread only the saved rows. While a save is in flight
   the draft and the roster selection are locked, so a retry resubmits exactly what was sent. A range longer than 366
-  days reads in bounded chunks and becomes ready once every chunk returns.
+  days reads in bounded chunks and becomes ready once every chunk returns. A Calendar workspace refresh while the
+  dates lie past the workspace's months keeps `Add` enabled, with no `Checking existing entries…`, while one
+  `calendar-range` read revalidates them.
 - `status-import`: upload a workbook with several tabs and a header below a title, map the columns, answer an unknown
   status or a shared name once for many rows, fix an end date before its start inline, choose once whether rows that
   overlap saved entries are skipped, kept beside them or replace them, commit and download the rows not imported. A

@@ -32,7 +32,7 @@ Preserve labels, keyboard and focus behavior, loading/empty/error states and sav
 | Buttons and links          | `Button`, with `href` for navigation. Plain content links stay anchors.                                                                                                        |
 | Form fields                | `Field.*` around `Input`, `Textarea`, `Select`, `NativeSelect`, `Checkbox` or `RadioGroup`.                                                                                    |
 | Searchable selection       | `Combobox.*`. Use `multiple` with chips only to pick a set of records inside a form.                                                                                           |
-| Toolbar and report filters | A `WorkspaceToolbar` item or `ReportWorkspace.OptionChips`.                                                                                |
+| Toolbar and report filters | A `WorkspaceToolbar` item or `ReportWorkspace.OptionChips`.                                                                                                                    |
 | Small inline single choice | `ToggleGroup.*`, or `SegmentedFilter.Root` for a list filter. Use a toolbar `select` when options are many or data-driven.                                                     |
 | Dialogs                    | `AppDialog.*` for content and forms, `ConfirmDialog` for confirmations. Raw `Dialog` and `AlertDialog` are their primitives.                                                   |
 | Dates                      | `DatePicker` (ISO `YYYY-MM-DD` binding) and `ReportWorkspace.DateRangeField`. Not `input type="date"`.                                                                         |

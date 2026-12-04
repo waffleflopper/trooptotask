@@ -8,6 +8,7 @@ import {
 import { groupCatalogSnapshots, personnelRosterSnapshots, pinnedGroupsSnapshots } from '$features/personnel';
 import type { Lane, LaneWorkspace } from '$lib/utils/laneWorkspace.svelte';
 import type { CalendarWorkspaceHydration, CalendarWorkspaceResult } from './calendar.types';
+import type { CalendarRangeCoordinator } from './contexts/CalendarRangeCoordinator.svelte';
 
 export const calendarWorkspaceLane: Lane<CalendarWorkspaceHydration> = {
 	personnel: personnelRosterSnapshots,
@@ -20,3 +21,5 @@ export const calendarWorkspaceLane: Lane<CalendarWorkspaceHydration> = {
 };
 
 export const [getCalendarWorkspace, setCalendarWorkspace] = createContext<LaneWorkspace<CalendarWorkspaceResult>>();
+
+export const [getCalendarRangeCoordinator, setCalendarRangeCoordinator] = createContext<CalendarRangeCoordinator>();

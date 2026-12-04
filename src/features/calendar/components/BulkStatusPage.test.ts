@@ -41,7 +41,7 @@ vi.mock('$app/state', () => ({
 }));
 
 vi.mock('./BulkStatusAdd.svelte', async () => ({
-	default: (await import('../test-support/BulkStatusAddRangeStub.svelte')).default
+	default: (await import('../test-support/BulkStatusAddFinishStub.svelte')).default
 }));
 
 vi.mock('./BulkStatusRemove.svelte', async () => ({
@@ -67,25 +67,9 @@ vi.mock('$features/personnel', async (importOriginal) => ({
 	pinnedGroupsStore: { list: [] }
 }));
 
-type Range = { rangeStart: string; rangeEnd: string };
-
-/** `loaded` is the workspace's availability; its assignments reach back to `assignmentStart`. */
-function renderPage(orgId = 'org-1', loaded?: Range, assignmentStart = loaded?.rangeStart) {
+function renderPage(orgId = 'org-1') {
 	return render(BulkStatusPage, {
-		props: {
-			org,
-			data: {
-				orgId,
-				orgName: 'Test Unit',
-				personnel: [],
-				allPersonnel: [],
-				calendar: loaded
-					? {
-							data: { rangeStart: assignmentStart, rangeEnd: loaded.rangeEnd, availabilityRange: loaded, personnel: [] }
-						}
-					: undefined
-			}
-		}
+		props: { org, data: { orgId, orgName: 'Test Unit', personnel: [], allPersonnel: [] } }
 	});
 }
 
@@ -170,47 +154,6 @@ describe('BulkStatusPage', () => {
 		const sections = screen.getByRole('group', { name: 'Bulk status sections' });
 		expect(within(sections).getByRole('radio', { name: 'Remove' }).getAttribute('aria-checked')).toBe('true');
 		expect(within(sections).getByRole('radio', { name: 'Add' }).getAttribute('aria-checked')).toBe('false');
-	});
-
-	it('previews Add dates the Calendar workspace already loaded without another request', async () => {
-		renderPage('org-1', { rangeStart: '2026-01-01', rangeEnd: '2026-01-31' });
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Read covered dates' }));
-
-		expect(screen.getByRole('status').textContent).toContain('covered ready');
-		expect(loadCalendarRangeMock).not.toHaveBeenCalled();
-	});
-
-	it('reads Add dates the workspace holds assignments for but not availability', async () => {
-		renderPage('org-1', { rangeStart: '2026-01-15', rangeEnd: '2026-02-28' }, '2025-10-17');
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Read covered dates' }));
-
-		expect(loadCalendarRangeMock).toHaveBeenCalledExactlyOnceWith('org-1', {
-			rangeStart: '2026-01-10',
-			rangeEnd: '2026-01-12',
-			collections: ['availability']
-		});
-	});
-
-	it('reads Add dates outside the loaded range with the canonical organization id', async () => {
-		loadCalendarRangeMock.mockResolvedValue({
-			rangeStart: '2026-06-01',
-			rangeEnd: '2026-06-03',
-			availabilityEntries: [],
-			specialDays: [],
-			dailyAssignments: []
-		});
-		renderPage('canonical-org-id', { rangeStart: '2026-01-01', rangeEnd: '2026-01-31' });
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Read far dates' }));
-
-		await waitFor(() => expect(screen.getByRole('status').textContent).toContain('far ready'));
-		expect(loadCalendarRangeMock).toHaveBeenCalledExactlyOnceWith('canonical-org-id', {
-			rangeStart: '2026-06-01',
-			rangeEnd: '2026-06-03',
-			collections: ['availability']
-		});
 	});
 
 	it('loads Remove review ranges with the canonical organization id', async () => {

@@ -7,7 +7,8 @@ import type { Personnel } from '$features/personnel/contracts';
 import type { AvailabilityEntry, StatusType } from '$features/calendar/contracts';
 import { toastStore } from '$lib/stores/toast.svelte';
 import { StoreRequestError } from '$lib/stores/core';
-import { CalendarRangeCoordinator } from '$features/calendar/contexts/CalendarRangeCoordinator.svelte';
+import type { CalendarRangeOptions } from '$features/calendar/contexts/CalendarRangeCoordinator.svelte';
+import CalendarRangeHost from '../test-support/CalendarRangeHost.svelte';
 import BulkStatusAdd from './BulkStatusAdd.svelte';
 
 vi.mock('$lib/components/ui/date-picker', async () => ({
@@ -84,7 +85,7 @@ function renderAdd(
 	options: {
 		onApply?: Apply;
 		onComplete?: () => void;
-		loadRange?: NonNullable<ConstructorParameters<typeof CalendarRangeCoordinator>[0]>['loadRange'];
+		loadRange?: CalendarRangeOptions['loadRange'];
 		loaded?: boolean;
 		prefill?: ComponentProps<typeof BulkStatusAdd>['prefill'];
 		statusTypes?: StatusType[];
@@ -93,30 +94,30 @@ function renderAdd(
 ) {
 	const onApply = options.onApply ?? vi.fn<Apply>();
 	const onComplete = options.onComplete ?? vi.fn<() => void>();
-	const rangeCoordinator = new CalendarRangeCoordinator({
-		loadRange: options.loadRange ?? (async (_orgId, range) => rangeData(range)),
-		mergeRangeIntoStores: vi.fn()
-	});
-	if (options.loaded !== false)
-		rangeCoordinator.includeBootstrap({
-			rangeStart: '2026-06-03',
-			rangeEnd: '2026-10-31',
-			availabilityRange: { rangeStart: '2026-09-01', rangeEnd: '2026-10-31' }
-		});
-	render(BulkStatusAdd, {
+	const carried =
+		options.loaded === false
+			? { rangeStart: '2025-01-01', rangeEnd: '2025-01-31' }
+			: { rangeStart: '2026-06-03', rangeEnd: '2026-10-31' };
+	render(CalendarRangeHost<ComponentProps<typeof BulkStatusAdd>>, {
 		props: {
-			personnelByGroup: roster,
-			statusTypes: options.statusTypes ?? statusTypes,
-			availabilityEntries: entries,
-			orgId: 'org-1',
-			rangeCoordinator,
-			onApply,
-			onComplete,
-			undoAction: options.undoAction,
-			prefill: options.prefill
+			component: BulkStatusAdd,
+			carried: {
+				...carried,
+				availabilityRange: { ...carried, ...(options.loaded !== false && { rangeStart: '2026-09-01' }) }
+			},
+			loadRange: options.loadRange ?? (async (_orgId, range) => rangeData(range)),
+			props: {
+				personnelByGroup: roster,
+				statusTypes: options.statusTypes ?? statusTypes,
+				availabilityEntries: entries,
+				onApply,
+				onComplete,
+				undoAction: options.undoAction,
+				prefill: options.prefill
+			}
 		}
 	});
-	return { onApply, onComplete, rangeCoordinator };
+	return { onApply, onComplete };
 }
 
 async function setDates(start: string, end: string) {
@@ -230,7 +231,7 @@ it('cannot add until the read of the chosen dates finishes', async () => {
 	await waitFor(() => expect(addButton().disabled).toBe(false));
 });
 
-it('ignores the late reply for earlier dates when the dates changed while it was loading', async () => {
+it('waits for the read of the new dates when the dates change while an earlier read is loading', async () => {
 	const pending = new Map<string, () => void>();
 	renderAdd({
 		loaded: false,
@@ -242,14 +243,15 @@ it('ignores the late reply for earlier dates when the dates changed while it was
 	await fireEvent.click(checkbox('Select SPC Able, Pat'));
 	await setDates('2026-10-05', '2026-10-07');
 	await waitFor(() => expect(pending.has('2026-10-05')).toBe(true));
-	await setDates('2026-11-02', '2026-11-04');
-	await waitFor(() => expect(pending.has('2026-11-02')).toBe(true));
+	for (const [start, answer] of pending) if (start !== '2026-10-05') answer();
+	await setDates('2026-08-03', '2026-08-05');
+	await waitFor(() => expect(pending.has('2026-08-03')).toBe(true));
 
 	pending.get('2026-10-05')!();
 	await new Promise((resolve) => setTimeout(resolve, 0));
 	expect(addButton().disabled).toBe(true);
 
-	pending.get('2026-11-02')!();
+	pending.get('2026-08-03')!();
 	await waitFor(() => expect(addButton().disabled).toBe(false));
 });
 

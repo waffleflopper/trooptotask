@@ -16,7 +16,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Spinner } from '$lib/components/ui/spinner';
 	import * as ToggleGroup from '$lib/components/ui/toggle-group';
-	import { CalendarRangeCoordinator } from '$features/calendar/contexts/CalendarRangeCoordinator.svelte';
+	import { getCalendarRangeCoordinator } from '$features/calendar/calendarWorkspaceLane';
 	import { classifyBulkAddOverlaps, validateDateRange } from '$features/calendar/utils/availabilityMutation';
 	import { layoutBars, shortRangeLabel, StatusBar } from '$lib/components/patterns/calendar-bars';
 	import type { CalendarSpan } from '$features/calendar/utils/calendarBars';
@@ -26,6 +26,7 @@
 	import BulkStepHeading from './BulkStepHeading.svelte';
 	import RosterPicker from './RosterPicker.svelte';
 	import { SvelteSet } from 'svelte/reactivity';
+	import type { Snippet } from 'svelte';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 
@@ -39,9 +40,6 @@
 		personnelByGroup: GroupData[];
 		statusTypes: StatusType[];
 		availabilityEntries: readonly AvailabilityEntry[];
-		orgId: string;
-		/** Reads the entries that overlap the chosen dates into the availability store. */
-		rangeCoordinator: CalendarRangeCoordinator;
 		/** Applies the status to the given people and resolves with the entries that were inserted. */
 		onApply: (
 			personnelIds: string[],
@@ -55,18 +53,19 @@
 		undoAction?: (change: AvailabilityUndoChange) => ToastAction;
 		/** People and dates a Tasking asks for; only those on this roster are selected. */
 		prefill?: AvailabilityPrefill | null;
+		/** Shown while the form keeps dates a workspace refresh could not read again. */
+		staleRefreshAlert?: Snippet;
 	}
 
 	let {
 		personnelByGroup,
 		statusTypes,
 		availabilityEntries,
-		orgId,
-		rangeCoordinator,
 		onApply,
 		onComplete,
 		undoAction,
-		prefill = null
+		prefill = null,
+		staleRefreshAlert
 	}: Props = $props();
 
 	const todayStr = formatDate(new Date());
@@ -95,13 +94,8 @@
 	const readRange = $derived(range.valid ? { rangeStart: startDate, rangeEnd: endDate } : null);
 	const readNeed = $derived(readRange ? { availability: readRange } : null);
 
-	$effect(() => {
-		void rangeCoordinator.retryToken;
-		if (!readNeed) return;
-		void rangeCoordinator.ensureRange(orgId, readNeed);
-		return () => rangeCoordinator.cancelInFlightLoads();
-	});
-	const readStatus = $derived(readNeed ? rangeCoordinator.status(readNeed) : null);
+	const read = getCalendarRangeCoordinator().need(() => readNeed);
+	const readStatus = $derived(readNeed ? read.matrixStatus : null);
 
 	const overlaps = $derived(
 		readRange && statusId
@@ -181,6 +175,9 @@
 	}
 </script>
 
+{#if read.heldRereadFailed}
+	{@render staleRefreshAlert?.()}
+{/if}
 {#if prefill}
 	<Alert.Root class="mb-4">
 		<Alert.Description>
@@ -287,9 +284,7 @@
 			<Alert.Root variant="destructive">
 				<Alert.Description class="flex flex-wrap items-center justify-between gap-2">
 					<span>Could not read the existing entries for these dates, so overlaps are unknown.</span>
-					<Button type="button" variant="outline" size="sm" onclick={() => rangeCoordinator.retryFailedRange()}>
-						Retry
-					</Button>
+					<Button type="button" variant="outline" size="sm" onclick={() => read.retry()}>Retry</Button>
 				</Alert.Description>
 			</Alert.Root>
 		{/if}

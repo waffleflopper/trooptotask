@@ -6,8 +6,8 @@ import {
 } from '$features/calendar/webSources.svelte';
 import type { CalendarAssignmentsHydrationItems, CalendarRangeData } from '$features/calendar/calendar.types';
 import type { AvailabilityEntry, DailyAssignment, SpecialDay } from '$features/calendar/contracts';
-import type { SnapshotRead } from '$lib/stores/core';
-import type { CalendarRangeRequest } from './calendarRange';
+import { stillInOrganizationLifetime, type SnapshotRead } from '$lib/stores/core';
+import { planCalendarRangeReads, type CalendarBufferedRange, type CalendarRangeRequest } from './calendarRange';
 
 export interface CalendarRangeRead {
 	availability: SnapshotRead<AvailabilityEntry[], AvailabilityEntry>;
@@ -57,5 +57,36 @@ export function mergeCalendarRangeIntoStores(orgId: string, data: CalendarRangeD
 		read.assignments.apply({ types: dailyAssignmentsStore.types, assignments: data.dailyAssignments }, orgId, {
 			range
 		});
+	}
+}
+
+export type RereadResult = 'read' | 'failed' | 'abandoned';
+
+/**
+ * Reads the assignments of `range` again, held or not, after a write the server refused because another operator
+ * changed them. Nothing is applied once the user has left the Organization or `isCurrent` turns false; a failed read
+ * leaves the stores as they were.
+ */
+export async function rereadAssignments(
+	orgId: string,
+	range: CalendarBufferedRange,
+	{
+		isCurrent = () => true,
+		loadRange = loadCalendarRange
+	}: { isCurrent?: () => boolean; loadRange?: typeof loadCalendarRange } = {}
+): Promise<RereadResult> {
+	const sameOrganization = stillInOrganizationLifetime();
+	const current = () => sameOrganization() && isCurrent();
+	const read = beginCalendarRangeRead();
+	try {
+		const reads = planCalendarRangeReads({}, { assignments: range });
+		const rangeDataSets = await Promise.all(reads.map((request) => loadRange(orgId, request)));
+		if (!current()) return 'abandoned';
+		for (const rangeData of rangeDataSets) mergeCalendarRangeIntoStores(orgId, rangeData, read);
+		return 'read';
+	} catch {
+		return current() ? 'failed' : 'abandoned';
+	} finally {
+		read.close();
 	}
 }

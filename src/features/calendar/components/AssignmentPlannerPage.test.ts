@@ -4,7 +4,9 @@ import { createClientAccess, type ClientAccessFacts } from '$lib/access/clientAc
 import { createCapabilityMap } from '$lib/access/memberAccessShape';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { fireEvent, render, screen, cleanup, waitFor, act, within } from '@testing-library/svelte';
+import type { ComponentProps } from 'svelte';
 import AssignmentPlannerPage from './AssignmentPlannerPage.svelte';
+import CalendarRangeHost from '../test-support/CalendarRangeHost.svelte';
 import { calendarStore } from '$features/calendar/stores/calendar.svelte';
 import type { CalendarWorkspaceData } from '$features/calendar/calendar.types';
 import { availabilityStore } from '$features/calendar/stores/availability.svelte';
@@ -93,7 +95,9 @@ function renderPage(
 		orgName?: string;
 		personnel?: Personnel[];
 		allPersonnel?: Personnel[];
-		calendar?: { data: CalendarWorkspaceData };
+		calendar?: {
+			data: CalendarWorkspaceData & Exclude<ComponentProps<typeof CalendarRangeHost>['carried'], 'pending'>;
+		};
 	} = {
 		orgId: 'org-1',
 		orgName: 'Test Org',
@@ -101,21 +105,22 @@ function renderPage(
 		allPersonnel: personnel
 	}
 ) {
-	return render(AssignmentPlannerPage, {
+	const calendar = data.calendar ?? {
+		data: {
+			personnel,
+			allPersonnel: personnel,
+			rangeStart: '2026-06-03',
+			rangeEnd: '2026-10-31',
+			availabilityRange: { rangeStart: '2026-09-01', rangeEnd: '2026-10-31' }
+		}
+	};
+	const { rangeStart, rangeEnd, availabilityRange } = calendar.data;
+	return render(CalendarRangeHost<ComponentProps<typeof AssignmentPlannerPage>>, {
 		props: {
-			org: mockOrg,
-			data: {
-				...data,
-				calendar: data.calendar ?? {
-					data: {
-						personnel,
-						allPersonnel: personnel,
-						rangeStart: '2026-06-03',
-						rangeEnd: '2026-10-31',
-						availabilityRange: { rangeStart: '2026-09-01', rangeEnd: '2026-10-31' }
-					}
-				}
-			}
+			component: AssignmentPlannerPage,
+			orgId: data.orgId,
+			carried: { rangeStart, rangeEnd, availabilityRange },
+			props: { org: mockOrg, data: { ...data, calendar } }
 		}
 	});
 }
@@ -844,7 +849,8 @@ describe('planner visible-month loading', () => {
 			expect(screen.getByRole('button', { name: /^Charge of Quarters, Tue 22 Sept?: SGT Smith, Alex/ })).toBeTruthy()
 		);
 	});
-	it('loads far-month assignments after navigation and ignores a superseded response', async () => {
+	it('loads far-month assignments after navigation and keeps the shown month when an earlier month answers late', async () => {
+		vi.setSystemTime(new Date(2027, 5, 1));
 		const pending: Array<{ url: string; resolve: (value: Response) => void }> = [];
 		vi.stubGlobal(
 			'fetch',
@@ -879,8 +885,10 @@ describe('planner visible-month loading', () => {
 				)
 			);
 		});
-		expect(dailyAssignmentsStore.assignments.map((row) => row.id)).toEqual(['saved-december']);
-
+		expect(screen.getByRole('button', { name: 'Charge of Quarters, Thu 31 Dec: SGT Smith, Alex' })).toBeTruthy();
+		expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Charge of Quarters column actions' }).disabled).toBe(
+			false
+		);
 		expect(calendarStore.currentDate.getMonth()).toBe(11);
 	});
 	it('reads the previous month for Copy beside the shown month, so edits wait only on the shown one', async () => {
@@ -927,40 +935,5 @@ describe('planner visible-month loading', () => {
 		await waitFor(() => expect(batches).toHaveLength(1));
 		expect(JSON.stringify(batches[0])).toContain('"2026-09-15"');
 		expect(JSON.stringify(batches[0])).toContain('person-2');
-	});
-	it('does not merge a late response into a different organization after navigation', async () => {
-		let resolve!: (value: Response) => void;
-		vi.stubGlobal(
-			'fetch',
-			routedFetch(
-				() =>
-					new Promise<Response>((r) => {
-						resolve = r;
-					})
-			)
-		);
-		const view = renderPage(staleBootstrap);
-		await waitFor(() => expect(resolve).toBeTypeOf('function'));
-		dailyAssignmentsStore.load(assignmentTypes, [{ ...saved, id: 'other-org', assigneeId: 'person-2' }], 'org-2');
-		await view.rerender({
-			org: mockOrg,
-			data: {
-				orgId: 'org-2',
-				calendar: {
-					data: {
-						personnel,
-						rangeStart: '2026-06-03',
-						rangeEnd: '2026-09-30',
-						availabilityRange: { rangeStart: '2026-09-01', rangeEnd: '2026-09-30' }
-					}
-				}
-			}
-		});
-		await act(async () => {
-			resolve(response());
-		});
-		expect(dailyAssignmentsStore.orgId).toBe('org-2');
-		expect(dailyAssignmentsStore.assignments.map((row) => row.id)).toEqual(['other-org']);
-		expect(screen.getByRole('button', { name: /^Charge of Quarters, Tue 22 Sept?: CPT Taylor, Jamie/ })).toBeTruthy();
 	});
 });

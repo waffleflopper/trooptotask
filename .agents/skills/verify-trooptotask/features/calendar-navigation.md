@@ -7,6 +7,7 @@ covers:
   - src/routes/org/[orgId]/calendar/calendarWorkspaceDelivery.server.ts
   - src/routes/org/[orgId]/api/calendar-range/**
   - src/routes/org/[orgId]/api/export-excel/**
+  - src/features/calendar/contexts/CalendarRangeCoordinator.svelte.ts
   - src/features/calendar/components/Calendar.svelte
   - src/features/calendar/components/CalendarRow.svelte
   - src/features/calendar/components/CalendarPopover.svelte
@@ -88,7 +89,8 @@ month and long-range views.
   heights, then a week of day cards below 641px and a seven-column grid from there up.
 - `calendar-refresh`: a refresh of the same Organization keeps the grid, an open status dialog and its typed note,
   and a Week or Agenda past the workspace's months stays mounted at its scroll offset while one range read revalidates
-  its days; see [workspace refresh](README.md#workspace-refresh).
+  its days; see [workspace refresh](README.md#workspace-refresh). The Duty planner and Bulk status `Add` share
+  the Calendar layout's range reads, so the same refresh keeps them usable too.
 - `calendar-reload-anchor`: a reload opens the month the page last showed, the month the server bootstrapped, with no
   range read.
 - `calendar-markers`: Events, Suspenses and picked execution dates on the Month and 3-Month views behind the
@@ -420,8 +422,9 @@ calendar-range` and step again: the body is replaced by `Additional calendar dat
 - Use `$V fixture` for the fixed dates and today's local date; a current-month screenshot does not establish the
   September or March records.
 - Arm the range failure before requesting an uncovered range. A cached range may not call the endpoint, so record
-  `network state` before claiming a failure was exercised. Range coverage restarts each time `/calendar` mounts,
-  including a return from another Calendar page.
+  `network state` before claiming a failure was exercised. Range coverage belongs to the Calendar layout, so it
+  survives moving between Calendar pages. Leaving the Calendar layout or changing Organization or access resets it, and
+  a month outside the workspace is then read again.
 - `calendarOperate` is a synthetic fixture role accepted by `login`; it has Calendar access that the ordinary `manager`
   fixture does not.
 - The large-grid steps above are the `bulk-501` volume check.

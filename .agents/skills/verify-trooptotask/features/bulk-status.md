@@ -29,7 +29,10 @@ with clear partial results and whole-entry warnings.
   existing entries for the chosen dates; a person already on the same status is disabled, a person on another status
   stays selectable and is counted. Save from the summary bar and reread only the saved rows. While a save is in flight
   the draft and the roster selection are locked, so a retry resubmits exactly what was sent. A range longer than 366
-  days reads in bounded chunks and becomes ready once every chunk returns.
+  days reads in bounded chunks and becomes ready once every chunk returns. A Calendar workspace refresh while the
+  dates lie past the workspace's months keeps `Add` enabled, with no `Checking existing entries…`, while one
+  `calendar-range` read revalidates them. If that read fails, the form keeps its state and
+  `Calendar could not be refreshed` offers `Retry Calendar`.
 - `status-import`: upload a workbook with several tabs and a header below a title, map the columns, answer an unknown
   status or a shared name once for many rows, fix an end date before its start inline, choose once whether rows that
   overlap saved entries are skipped, kept beside them or replace them, commit and download the rows not imported. A
@@ -277,7 +280,14 @@ saving, and keep helper-created rows marked for `clean-seeds`.
    `$V network arm-hold $PAGE calendar-range`, choose a start far beyond the loaded span (pick the start first so an
    inverted range makes no request) and the matching end. While the read is held, return both dates to today's covered
    week, release and restore. Require no `Checking existing entries…`, `Add` enabled and no new `calendar-range` request
-   for further covered dates.
+   for further covered dates. **Refresh beyond the workspace:** in a fresh `actor` context (no anchor cookie, so the
+   workspace is this month and the next), choose dates past it such as 8–12 March 2027, select one Person, fill a note
+   and let the one `calendar-range` read settle. Mark the `Bulk add summary` region with `data-proof` and run the
+   [workspace refresh](README.md#workspace-refresh) drive with `$V network arm-fail $PAGE calendar-range` armed before
+   the focus. Require `Calendar could not be refreshed` with `Retry Calendar` above Step 1, the marked summary still
+   mounted, the status, dates, note and selection unchanged, `Add to 1 person` enabled, no `Checking existing entries…`
+   or `overlaps are unknown`, and `scrollWidth` equal to `innerWidth` at 390x844. Restore and click `Retry Calendar`:
+   the alert clears and one `calendar-range` `200` reads the chosen dates.
 
 6. **Provider-sized removal:** Use a fresh `bulk-501` cohort and unique notes. Through Add, search the returned
    `MapChunk` tag, `Select available`, then uncheck the first temporary Person. The summary must read

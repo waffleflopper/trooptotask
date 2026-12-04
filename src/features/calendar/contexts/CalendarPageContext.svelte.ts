@@ -23,7 +23,11 @@ import {
 import { showSubGroups } from '$lib/stores/showSubGroups.svelte';
 import { POLICY_ACTION_CATALOG, type PolicyResource } from '$lib/access/policyEvaluator';
 import { groupsInScope } from '$lib/access/scopeSetAccess';
-import { initialCalendarView, rangeCoversDate, type CalendarViewMode } from '$features/calendar/utils/calendarRange';
+import {
+	initialCalendarView,
+	type CalendarCoverage,
+	type CalendarViewMode
+} from '$features/calendar/utils/calendarRange';
 import { dayWindow } from '$lib/utils/dayNumber';
 import { historyBack } from '$lib/utils/historyBack';
 import { writeAddress } from '$lib/utils/addressWriter';
@@ -110,6 +114,7 @@ export interface CalendarPageData {
 	};
 	activeOnboardingPersonnelIds?: string[];
 	disabledFeatures?: readonly FeatureKey[];
+	holds?: (coverage: CalendarCoverage) => boolean;
 	[key: string]: unknown;
 }
 
@@ -323,8 +328,8 @@ export class CalendarPageContext {
 	});
 
 	readonly todayAvailability: TodayAvailability | null = $derived.by(() => {
-		const availabilityRange = this.#workspaceData?.availabilityRange;
-		if (!availabilityRange || !rangeCoversDate(availabilityRange)({ date: this.#today })) return null;
+		const today = { rangeStart: this.#today, rangeEnd: this.#today };
+		if (!this.#data.holds?.({ availability: today })) return null;
 		const people = this.allPersonnelFlat;
 		const [out = 0] = this.availabilityTracks.outCounts(
 			people.map((person) => person.id),

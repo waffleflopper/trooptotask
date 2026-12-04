@@ -196,23 +196,6 @@ export function getCalendarRangeGaps(
 	return gaps;
 }
 
-/**
- * Coverage after a read: the union when the spans overlap or touch, otherwise the read alone,
- * so `loaded` never claims the unread days between two distant reads.
- */
-export function extendLoadedRange(
-	loaded: CalendarBufferedRange | null,
-	read: CalendarBufferedRange
-): CalendarBufferedRange {
-	if (!loaded || read.rangeEnd < shiftDate(loaded.rangeStart, -1) || read.rangeStart > shiftDate(loaded.rangeEnd, 1)) {
-		return { rangeStart: read.rangeStart, rangeEnd: read.rangeEnd };
-	}
-	return {
-		rangeStart: read.rangeStart < loaded.rangeStart ? read.rangeStart : loaded.rangeStart,
-		rangeEnd: read.rangeEnd > loaded.rangeEnd ? read.rangeEnd : loaded.rangeEnd
-	};
-}
-
 /** Adjacent spans of at most `MAX_CALENDAR_RANGE_DAYS` inclusive days that together cover `range`. */
 export function chunkCalendarReadRange(range: CalendarBufferedRange): CalendarBufferedRange[] {
 	const last = toDayNumber(range.rangeEnd);

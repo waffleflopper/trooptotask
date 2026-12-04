@@ -423,7 +423,8 @@ calendar-range` and step again: the body is replaced by `Additional calendar dat
   September or March records.
 - Arm the range failure before requesting an uncovered range. A cached range may not call the endpoint, so record
   `network state` before claiming a failure was exercised. Range coverage belongs to the Calendar layout, so it
-  survives moving between Calendar pages and resets only on a change of Organization or access.
+  survives moving between Calendar pages. Leaving the Calendar layout or changing Organization or access resets it, and
+  a month outside the workspace is then read again.
 - `calendarOperate` is a synthetic fixture role accepted by `login`; it has Calendar access that the ordinary `manager`
   fixture does not.
 - The large-grid steps above are the `bulk-501` volume check.

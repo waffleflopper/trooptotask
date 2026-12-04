@@ -379,23 +379,25 @@ export class CalendarRangeCoordinator {
 		const current = () =>
 			read.refreshEpoch === this.#refreshEpoch && read.sameOrganization() && this.#stillReads(orgId);
 		const eventsSerial = this.#eventsSerial;
+		// Events read before a Tasking write may show its old state, so those days are read again instead.
+		const eventsAnswered = () => eventsSerial === this.#eventsSerial;
 		const snapshot = beginCalendarRangeRead();
 		try {
 			const rangeData = await this.#loadRange(orgId, read.request);
 			if (!current()) return;
 			mergeCalendarRangeIntoStores(orgId, rangeData, snapshot);
-			// Events read before a Tasking write may show its old state, so those days are read again instead.
-			const eventsAnswered = eventsSerial === this.#eventsSerial;
+			const eventsRead = eventsAnswered();
 			const projectionFailed = rangeData.projection?.kind === 'failed';
-			if (eventsAnswered) this.#applyProjection(rangeData);
+			if (eventsRead) this.#applyProjection(rangeData);
 			const answered = read.request.collections.filter(
-				(collection) => collection !== 'events' || (eventsAnswered && !projectionFailed)
+				(collection) => collection !== 'events' || (eventsRead && !projectionFailed)
 			);
 			this.#held = withRead(this.#held, read.request, answered);
 			this.#readSinceRefresh = withRead(this.#readSinceRefresh, read.request, answered);
-			if (eventsAnswered && projectionFailed) this.#holdRefusedEventsForRetry(read.request);
+			if (eventsRead && projectionFailed) this.#holdRefusedEventsForRetry(read.request);
 		} catch {
-			if (current()) this.#failed = [...this.#failed, read.request];
+			const collections = read.request.collections.filter((collection) => collection !== 'events' || eventsAnswered());
+			if (current() && collections.length > 0) this.#failed = [...this.#failed, { ...read.request, collections }];
 		} finally {
 			snapshot.close();
 			if (read.refreshEpoch === this.#refreshEpoch) this.#reading = this.#reading.filter((other) => other !== read);

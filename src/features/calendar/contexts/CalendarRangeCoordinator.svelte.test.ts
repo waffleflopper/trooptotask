@@ -714,6 +714,27 @@ describe('CalendarRangeCoordinator', () => {
 			expect(range.taskingFacts.needAction).toBe(1);
 		});
 
+		it('reads the Events again when a range read that began before a reread fails', async () => {
+			reply = (held) => held.answer(loaded(2));
+			mountCalendar();
+			mountNeed(() => withEvents);
+			await settle();
+
+			reply = () => {};
+			const mayNeed = mountNeed(() => ({ ...both(may), events: may }));
+			await settle();
+			const olderRange = reads[1];
+
+			reply = (held) => held.answer(loaded(1));
+			expect(await range.rereadEvents()).toBe('read');
+			olderRange.fail();
+			await settle();
+
+			expect(asked().at(-1)).toEqual({ ...may, collections: ['events'] });
+			expect(mayNeed.eventsStatus).toBe('ready');
+			expect(mayNeed.matrixStatus).toBe('error');
+		});
+
 		it('stops reading for a reread that a newer reread or leaving the Calendar superseded', async () => {
 			reply = (held) => held.answer(loaded(2));
 			const calendar = mountCalendar();

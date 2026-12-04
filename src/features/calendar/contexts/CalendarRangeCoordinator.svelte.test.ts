@@ -374,24 +374,30 @@ describe('CalendarRangeCoordinator', () => {
 			expect(shown.eventsStatus).toBe('error');
 		});
 
-		it('reads the days a need shows once the reads a refresh superseded settle, still two at a time', async () => {
+		it('reads the days a need shows right after a refresh, without waiting for the reads it superseded', async () => {
 			reply = () => {};
 			const far = mountNeed(() => both({ rangeStart: '2027-06-01', rangeEnd: '2027-06-30' }));
 			const farther = mountNeed(() => both({ rangeStart: '2028-06-01', rangeEnd: '2028-06-30' }));
+			mountNeed(() => both({ rangeStart: '2029-06-01', rangeEnd: '2029-06-30' }));
 			await settle();
 			const superseded = [...reads];
 
 			await refresh();
-			expect(reads).toHaveLength(2);
+			expect(reads).toHaveLength(4);
 
-			reply = (held) => held.answer();
-			superseded.forEach((held) => held.answer({ dailyAssignments: [duty('superseded', '2027-06-04')] }));
+			superseded[0].answer({ dailyAssignments: [duty('superseded-2027', '2027-06-04')] });
+			superseded[1].answer({ dailyAssignments: [duty('superseded-2028', '2028-06-04')] });
+			await settle();
+			expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual([]);
+			expect(reads).toHaveLength(4);
+
+			reads[2].answer();
+			reads[3].answer();
 			await settle();
 
-			expect(reads).toHaveLength(4);
 			expect(far.matrixStatus).toBe('ready');
 			expect(farther.matrixStatus).toBe('ready');
-			expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual([]);
+			expect(reads).toHaveLength(5);
 		});
 
 		it('drops the reply to a read a newer refresh superseded, and reads the days again', async () => {
@@ -651,6 +657,48 @@ describe('CalendarRangeCoordinator', () => {
 			expect(asked()).toHaveLength(2);
 		});
 
+		it('takes over the assignment days its read covers alongside another collection from a read already on its way', async () => {
+			reply = () => {};
+			mountCalendar();
+			const may1 = { rangeStart: '2026-05-01', rangeEnd: '2026-05-01' };
+			mountNeed(() => ({ assignments: may1 }));
+			await settle();
+			const beforeSave = reads[0];
+			reply = (held) => held.answer({ dailyAssignments: [duty('fresh', '2026-05-01')] });
+
+			expect(
+				await range.reread({
+					availability: { rangeStart: '2026-05-01', rangeEnd: '2026-05-02' },
+					assignments: { rangeStart: '2026-05-02', rangeEnd: '2026-05-03' }
+				})
+			).toBe('read');
+			beforeSave.answer({ dailyAssignments: [duty('before-save', '2026-05-01')] });
+			await settle();
+
+			expect(assignmentIds()).toEqual(['fresh']);
+			expect(asked()).toHaveLength(2);
+		});
+
+		it('fails an older reread whose days a newer, wider read took over when that read fails, and never applies its late reply', async () => {
+			reply = () => {};
+			mountCalendar();
+			const older = range.reread({ assignments: may });
+			await settle();
+			const olderRead = reads[0];
+			reply = (held) => held.fail();
+
+			const newer = range.reread({
+				availability: { rangeStart: '2026-04-01', rangeEnd: '2026-05-31' },
+				assignments: april
+			});
+
+			expect(await newer).toBe('failed');
+			expect(await older).toBe('failed');
+			olderRead.answer({ dailyAssignments: [duty('late', '2026-05-04')] });
+			await settle();
+			expect(assignmentIds()).toEqual([]);
+		});
+
 		it('drops an availability reply sent before a write over other days, since its rows can reach the reread days', async () => {
 			reply = () => {};
 			mountCalendar();
@@ -899,6 +947,24 @@ describe('CalendarRangeCoordinator', () => {
 					loadRange
 				})
 			).toBe('failed');
+			expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual(['held']);
+		});
+
+		it('applies no chunk when a later chunk fails', async () => {
+			reply = () => {};
+			const pending = rereadCalendarRange({
+				orgId: 'org-1',
+				coverage: { assignments: { rangeStart: '2026-01-01', rangeEnd: '2028-06-30' } },
+				isCurrent: () => true,
+				loadRange
+			});
+			await settle();
+
+			reads[0].answer({ dailyAssignments: [duty('reread', '2026-04-04', 'p-2')] });
+			await settle();
+			reads[1].fail();
+
+			expect(await pending).toBe('failed');
 			expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual(['held']);
 		});
 

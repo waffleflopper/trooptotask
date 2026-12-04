@@ -13,7 +13,7 @@ A Lane workspace reading its carried data again in the same scope, keeping what 
 _Avoid_: reload, reread
 
 **Range coordinator**:
-The one place that reads Calendar days beyond the months the Calendar **Lane workspace** carries, shared by every screen under the Calendar.
+The one place under the Calendar layout that reads Calendar days beyond the months the Calendar **Lane workspace** carries, shared by every screen there.
 _Avoid_: range loader, calendar loader
 
 **Need**:

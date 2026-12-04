@@ -262,15 +262,16 @@ export async function rereadCalendarRange({
 	const sameOrganization = untrack(stillInOrganizationLifetime);
 	const current = () => sameOrganization() && isCurrent();
 	const requests = readsFor(gapsOf(coverage));
+	const snapshot = beginCalendarRangeRead();
 	try {
-		const replies = await atMostReadsInFlight(
-			requests,
-			(request) => readIntoStores(orgId, request, loadRange, () => (current() ? request.collections : null)),
-			current
-		);
-		return current() && replies.every(Boolean) ? 'read' : 'abandoned';
+		const replies = await atMostReadsInFlight(requests, (request) => loadRange(orgId, request), current);
+		if (!current()) return 'abandoned';
+		replies.forEach((data, index) => mergeCalendarRangeIntoStores(orgId, data, snapshot, requests[index].collections));
+		return 'read';
 	} catch {
 		return current() ? 'failed' : 'abandoned';
+	} finally {
+		snapshot.close();
 	}
 }
 
@@ -502,11 +503,15 @@ export class CalendarRangeCoordinator {
 	}
 
 	#supersede(gaps: readonly Gap[]): void {
+		const reads = readsFor(gaps);
 		for (const attempt of this.#currentAttempts) {
-			for (const { collection, span } of gaps) {
-				if (!attempt.job.request.collections.includes(collection) || attempt.superseded.includes(collection)) continue;
-				if (supersedesEveryReplyOf(collection) || overlaps(attempt.job.request, span)) {
-					attempt.superseded.push(collection);
+			for (const read of reads) {
+				for (const collection of read.collections) {
+					if (!attempt.job.request.collections.includes(collection) || attempt.superseded.includes(collection))
+						continue;
+					if (supersedesEveryReplyOf(collection) || overlaps(attempt.job.request, read)) {
+						attempt.superseded.push(collection);
+					}
 				}
 			}
 		}
@@ -550,7 +555,7 @@ export class CalendarRangeCoordinator {
 			this.#currentAttempts = [...this.#currentAttempts, attempt];
 			this.#transportsInFlight += 1;
 			void this.#read(attempt).finally(() => {
-				this.#transportsInFlight -= 1;
+				if (attempt.epoch === this.#epoch) this.#transportsInFlight -= 1;
 				this.#pump();
 			});
 		}
@@ -640,6 +645,7 @@ export class CalendarRangeCoordinator {
 
 	#nextEpoch(): void {
 		this.#epoch += 1;
+		this.#transportsInFlight = 0;
 		this.#rereadQueue = [];
 		this.#needQueue = [];
 		this.#currentAttempts = [];

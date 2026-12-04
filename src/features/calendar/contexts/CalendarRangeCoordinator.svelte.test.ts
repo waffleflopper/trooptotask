@@ -530,6 +530,20 @@ describe('CalendarRangeCoordinator', () => {
 			expect(await pending).toBe('abandoned');
 			expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual(['org-2-slot']);
 		});
+
+		it('abandons a late reply once the workspace refreshed with newer assignments', async () => {
+			reply = () => {};
+			const calendar = mountCalendar();
+			const pending = range.rereadAssignments(april);
+			await settle();
+
+			calendar.show(calendarWorkspace('org-1', spring, [duty('refreshed', '2026-04-04', 'p-2')]));
+			await settle();
+			reads[0].answer({ dailyAssignments: [duty('reread', '2026-04-04')] });
+
+			expect(await pending).toBe('abandoned');
+			expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual(['refreshed']);
+		});
 	});
 
 	describe('projection', () => {

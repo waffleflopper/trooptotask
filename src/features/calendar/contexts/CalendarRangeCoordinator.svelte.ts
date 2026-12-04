@@ -170,7 +170,6 @@ export class CalendarRangeCoordinator {
 	#needs = $state.raw<(() => CalendarCoverage | null)[]>([]);
 
 	#refreshEpoch = 0;
-	#resetEpoch = 0;
 	// Rereads after Tasking writes overlap without starting a range read, so they keep their own order.
 	#eventsSerial = 0;
 	#queue: RangeRead[] = [];
@@ -252,14 +251,14 @@ export class CalendarRangeCoordinator {
 	/**
 	 * Reads the assignments of `range` again, held or not, after a write the server refused because another operator
 	 * changed them. Coverage and every need's status stay as they are. Nothing is applied once the user has left the
-	 * Organization or its access changed; a failed read leaves the stores as they were.
+	 * Organization, its access changed or the workspace refreshed; a failed read leaves the stores as they were.
 	 */
 	rereadAssignments(range: CalendarBufferedRange): Promise<RereadResult> {
 		const orgId = untrack(() => this.#orgId);
 		if (!orgId) return Promise.resolve('abandoned');
-		const scope = this.#resetEpoch;
+		const generation = this.#refreshEpoch;
 		return rereadOrganizationAssignments(orgId, range, {
-			isCurrent: () => scope === this.#resetEpoch && this.#stillReads(orgId),
+			isCurrent: () => generation === this.#refreshEpoch && this.#stillReads(orgId),
 			loadRange: this.#loadRange
 		});
 	}
@@ -431,7 +430,6 @@ export class CalendarRangeCoordinator {
 
 	#reset(): void {
 		this.#dropOutstandingReads();
-		this.#resetEpoch += 1;
 		this.#held = {};
 		this.#readSinceRefresh = {};
 		this.#reading = [];
@@ -442,6 +440,5 @@ export class CalendarRangeCoordinator {
 
 	#leave(): void {
 		this.#dropOutstandingReads();
-		this.#resetEpoch += 1;
 	}
 }

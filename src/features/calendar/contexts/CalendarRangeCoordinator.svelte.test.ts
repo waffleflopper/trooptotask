@@ -1137,6 +1137,26 @@ describe('CalendarRangeCoordinator', () => {
 			expect(range.taskingFacts.events.e1?.needAction).toBe(1);
 		});
 
+		it('fails a reread when the need read still covering its Events is refused', async () => {
+			reply = () => {};
+			mountCalendar();
+			const pending = range.reread({ events: june });
+			await settle();
+			mountNeed(() => ({ availability: { rangeStart: '2026-05-01', rangeEnd: '2026-06-30' }, events: may }));
+			await settle();
+			expect(asked()).toEqual([
+				{ ...june, collections: ['events'] },
+				{ rangeStart: '2026-05-01', rangeEnd: '2026-06-30', collections: ['availability', 'events'] }
+			]);
+
+			reads[0].fail();
+			await settle();
+			reads[1].answer({ projection: { kind: 'failed' } });
+
+			expect(await Promise.race([pending, settle().then(() => 'waiting')])).toBe('failed');
+			expect(reads).toHaveLength(2);
+		});
+
 		it('keeps the held Tasking facts when reading them again is refused', async () => {
 			reply = (held) => held.answer(loaded(2));
 			mountCalendar();

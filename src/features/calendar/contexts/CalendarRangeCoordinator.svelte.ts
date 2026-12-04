@@ -599,11 +599,8 @@ export class CalendarRangeCoordinator {
 		if (job.kind === 'need' && eventsRefused) {
 			this.#failed = [...this.#failed, { ...job.request, collections: ['events'] }];
 		}
+		if (eventsRefused) this.#failRereadsLeftUnanswered(job.request, ['events']);
 		for (const pending of this.#pendingRereads) {
-			if (job.kind === 'reread' && eventsRefused && within(pending.unanswered.events, job.request).length > 0) {
-				pending.settle('failed');
-				continue;
-			}
 			pending.unanswered = withoutRead(pending.unanswered, job.request, answered);
 			if (isEmpty(pending.unanswered)) pending.settle('read');
 		}
@@ -618,16 +615,20 @@ export class CalendarRangeCoordinator {
 		if (job.kind === 'need' && collections.length > 0) {
 			this.#failed = [...this.#failed, { ...job.request, collections }];
 		}
+		this.#failRereadsLeftUnanswered(job.request, collections);
+		this.#planRereads();
+	}
+
+	#failRereadsLeftUnanswered(read: CalendarBufferedRange, collections: readonly CalendarRangeCollection[]): void {
 		const stillAnswering = spansOf(this.#stillApplying());
 		for (const pending of this.#pendingRereads) {
 			const leftUnanswered = collections.some((collection) =>
-				within(pending.unanswered[collection], job.request).some(
+				within(pending.unanswered[collection], read).some(
 					(span) => missing(stillAnswering[collection], span).length > 0
 				)
 			);
 			if (leftUnanswered) pending.settle('failed');
 		}
-		this.#planRereads();
 	}
 
 	#dropped(attempt: Attempt): void {

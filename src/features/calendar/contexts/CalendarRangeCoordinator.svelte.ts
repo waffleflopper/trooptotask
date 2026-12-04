@@ -414,16 +414,6 @@ export class CalendarRangeCoordinator {
 		});
 	}
 
-	rereadAssignments(range: CalendarBufferedRange): Promise<RereadResult> {
-		return this.reread({ assignments: range });
-	}
-
-	async rereadEvents(): Promise<RereadResult> {
-		const events = untrack(() => this.#held.events) ?? [];
-		const results = await Promise.all(events.map((span) => this.reread({ events: span })));
-		return results.find((result) => result !== 'read') ?? 'read';
-	}
-
 	#statusOf(coverage: CalendarCoverage): CalendarRangeStatus {
 		if (covers(this.#held, coverage)) return 'ready';
 		return this.#failedFor(coverage) ? 'error' : 'loading';

@@ -6,13 +6,8 @@ import {
 } from '$features/calendar/webSources.svelte';
 import type { CalendarAssignmentsHydrationItems, CalendarRangeData } from '$features/calendar/calendar.types';
 import type { AvailabilityEntry, DailyAssignment, SpecialDay } from '$features/calendar/contracts';
-import { stillInOrganizationLifetime, type SnapshotRead } from '$lib/stores/core';
-import {
-	planCalendarRangeReads,
-	type CalendarBufferedRange,
-	type CalendarRangeCollection,
-	type CalendarRangeRequest
-} from './calendarRange';
+import type { SnapshotRead } from '$lib/stores/core';
+import type { CalendarRangeCollection, CalendarRangeRequest } from './calendarRange';
 
 export interface CalendarRangeRead {
 	availability: SnapshotRead<AvailabilityEntry[], AvailabilityEntry>;
@@ -70,31 +65,5 @@ export function mergeCalendarRangeIntoStores(
 		read.assignments.apply({ types: dailyAssignmentsStore.types, assignments: data.dailyAssignments }, orgId, {
 			range
 		});
-	}
-}
-
-export type RereadResult = 'read' | 'failed' | 'abandoned';
-
-export async function rereadAssignments(
-	orgId: string,
-	range: CalendarBufferedRange,
-	{
-		isCurrent = () => true,
-		loadRange = loadCalendarRange
-	}: { isCurrent?: () => boolean; loadRange?: typeof loadCalendarRange } = {}
-): Promise<RereadResult> {
-	const sameOrganization = stillInOrganizationLifetime();
-	const current = () => sameOrganization() && isCurrent();
-	const read = beginCalendarRangeRead();
-	try {
-		const reads = planCalendarRangeReads({}, { assignments: range });
-		const rangeDataSets = await Promise.all(reads.map((request) => loadRange(orgId, request)));
-		if (!current()) return 'abandoned';
-		for (const rangeData of rangeDataSets) mergeCalendarRangeIntoStores(orgId, rangeData, read, ['assignments']);
-		return 'read';
-	} catch {
-		return current() ? 'failed' : 'abandoned';
-	} finally {
-		read.close();
 	}
 }

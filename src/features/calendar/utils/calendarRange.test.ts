@@ -1,17 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { formatDate } from '$lib/utils/dates';
 import {
+	CALENDAR_RANGE_COLLECTIONS,
 	calendarPeriod,
 	calendarViewCoverage,
 	chunkCalendarReadRange,
 	getCalendarRangeGaps,
 	initialCalendarCoverage,
 	longRangeDates,
-	planCalendarRangeReads,
 	shiftCalendarPeriod,
 	weekDates,
-	type CalendarBufferedRange
+	type CalendarBufferedRange,
+	type CalendarCoverage
 } from './calendarRange';
+
+/** The days of each collection `needed` names that `loaded` lacks. */
+const missingDays = (loaded: CalendarCoverage, needed: CalendarCoverage) =>
+	CALENDAR_RANGE_COLLECTIONS.flatMap((collection) => {
+		const range = needed[collection];
+		return range ? getCalendarRangeGaps(loaded[collection] ?? null, range).map((gap) => ({ ...gap, collection })) : [];
+	});
 
 describe('calendarViewCoverage', () => {
 	it('reads availability and assignments for the visible month only', () => {
@@ -52,7 +60,7 @@ describe('calendarViewCoverage', () => {
 			assignments: { rangeStart: '2026-11-01', rangeEnd: '2026-12-31' }
 		});
 		expect(
-			planCalendarRangeReads(
+			missingDays(
 				initialCalendarCoverage(new Date(2026, 10, 1), '2026-10-21'),
 				calendarViewCoverage(new Date(2026, 10, 1), 'month', '2026-10-20')
 			)
@@ -67,10 +75,7 @@ describe('calendarViewCoverage', () => {
 		});
 		expect(
 			['2026-10-02', '2026-10-03', '2026-10-04'].map((viewerDay) =>
-				planCalendarRangeReads(
-					initialCalendarCoverage(january, '2026-10-03'),
-					calendarViewCoverage(january, 'month', viewerDay)
-				)
+				missingDays(initialCalendarCoverage(january, '2026-10-03'), calendarViewCoverage(january, 'month', viewerDay))
 			)
 		).toEqual([[], [], []]);
 	});
@@ -80,57 +85,6 @@ describe('calendarViewCoverage', () => {
 		expect(initialCalendarCoverage(january, '2026-10-02').availability.rangeStart).toBe('2026-10-03');
 		expect(initialCalendarCoverage(january, '2026-10-04').availability.rangeStart).toBe('2026-10-03');
 		expect(initialCalendarCoverage(january, '2026-10-01').availability.rangeStart).toBe('2027-01-01');
-	});
-});
-
-describe('planCalendarRangeReads', () => {
-	const loaded = {
-		availability: { rangeStart: '2026-10-01', rangeEnd: '2026-11-30' },
-		assignments: { rangeStart: '2026-07-03', rangeEnd: '2026-11-30' }
-	};
-
-	it('reads nothing for the next month the bootstrap already holds', () => {
-		expect(planCalendarRangeReads(loaded, calendarViewCoverage(new Date(2026, 10, 1), 'month', '2026-10-20'))).toEqual(
-			[]
-		);
-	});
-
-	it('shares one read when both collections miss the same month', () => {
-		expect(planCalendarRangeReads(loaded, calendarViewCoverage(new Date(2026, 11, 1), 'month', '2026-10-20'))).toEqual([
-			{ rangeStart: '2026-12-01', rangeEnd: '2026-12-31', collections: ['availability', 'assignments'] }
-		]);
-	});
-
-	it('reads only the collection a month is missing', () => {
-		expect(planCalendarRangeReads(loaded, calendarViewCoverage(new Date(2026, 8, 1), 'month', '2026-10-20'))).toEqual([
-			{ rangeStart: '2026-09-01', rangeEnd: '2026-09-30', collections: ['availability'] }
-		]);
-	});
-
-	it('shares one read over the missing days of collections whose gaps overlap', () => {
-		expect(
-			planCalendarRangeReads(loaded, {
-				assignments: { rangeStart: '2026-11-01', rangeEnd: '2026-12-31' },
-				events: { rangeStart: '2026-11-01', rangeEnd: '2027-01-31' }
-			})
-		).toEqual([{ rangeStart: '2026-11-01', rangeEnd: '2027-01-31', collections: ['assignments', 'events'] }]);
-	});
-
-	it('names each collection once when a gap bridges two shared reads', () => {
-		const september = { rangeStart: '2026-09-01', rangeEnd: '2026-09-30' };
-		const autumn = { rangeStart: '2026-08-01', rangeEnd: '2026-10-31' };
-		expect(
-			planCalendarRangeReads(
-				{ availability: september, assignments: september },
-				{ availability: autumn, assignments: autumn, events: autumn }
-			)
-		).toEqual([{ ...autumn, collections: ['availability', 'assignments', 'events'] }]);
-	});
-
-	it('reads only the collections a need names', () => {
-		expect(
-			planCalendarRangeReads(loaded, { availability: { rangeStart: '2026-12-10', rangeEnd: '2026-12-12' } })
-		).toEqual([{ rangeStart: '2026-12-10', rangeEnd: '2026-12-12', collections: ['availability'] }]);
 	});
 });
 
@@ -254,27 +208,25 @@ describe('week periods', () => {
 	it('reads the whole focus month of a week outside the loaded months', () => {
 		const november = calendarViewCoverage(new Date(2026, 10, 1), 'month', '2026-11-10');
 
-		expect(planCalendarRangeReads(november, calendarViewCoverage(new Date(2026, 11, 9), 'week', '2026-11-10'))).toEqual(
-			[{ rangeStart: '2026-12-01', rangeEnd: '2026-12-31', collections: ['availability', 'assignments'] }]
-		);
+		expect(missingDays(november, calendarViewCoverage(new Date(2026, 11, 9), 'week', '2026-11-10'))).toEqual([
+			{ rangeStart: '2026-12-01', rangeEnd: '2026-12-31', collection: 'availability' },
+			{ rangeStart: '2026-12-01', rangeEnd: '2026-12-31', collection: 'assignments' }
+		]);
 	});
 
 	it('needs no read for a week inside the loaded month', () => {
 		const month = calendarViewCoverage(new Date(2026, 10, 1), 'month', '2026-11-10');
 
-		expect(planCalendarRangeReads(month, calendarViewCoverage(new Date(2026, 10, 18), 'week', '2026-11-10'))).toEqual(
-			[]
-		);
+		expect(missingDays(month, calendarViewCoverage(new Date(2026, 10, 18), 'week', '2026-11-10'))).toEqual([]);
 	});
 
 	it('reads only the missing days of a week that straddles into the month before the loaded one', () => {
 		const month = calendarViewCoverage(new Date(2026, 10, 1), 'month', '2026-11-10');
 
-		expect(planCalendarRangeReads(month, calendarViewCoverage(new Date(2026, 10, 3), 'week', '2026-11-10'))).toEqual(
-			[]
-		);
-		expect(planCalendarRangeReads(month, calendarViewCoverage(new Date(2026, 10, 1), 'agenda', '2026-11-10'))).toEqual([
-			{ rangeStart: '2026-10-26', rangeEnd: '2026-10-31', collections: ['availability', 'assignments'] }
+		expect(missingDays(month, calendarViewCoverage(new Date(2026, 10, 3), 'week', '2026-11-10'))).toEqual([]);
+		expect(missingDays(month, calendarViewCoverage(new Date(2026, 10, 1), 'agenda', '2026-11-10'))).toEqual([
+			{ rangeStart: '2026-10-26', rangeEnd: '2026-10-31', collection: 'availability' },
+			{ rangeStart: '2026-10-26', rangeEnd: '2026-10-31', collection: 'assignments' }
 		]);
 	});
 });
@@ -286,26 +238,5 @@ describe('longRangeDates', () => {
 		expect(formatDate(dates[0])).toBe('2026-11-01');
 		expect(formatDate(dates.at(-1)!)).toBe('2027-01-31');
 		expect(dates).toHaveLength(30 + 31 + 31);
-	});
-});
-
-describe('planCalendarRangeReads for Events', () => {
-	it('shares one read with the days the view still needs', () => {
-		const range = { rangeStart: '2026-06-01', rangeEnd: '2026-06-30' };
-
-		expect(planCalendarRangeReads({}, { availability: range, assignments: range, events: range })).toEqual([
-			{ ...range, collections: ['availability', 'assignments', 'events'] }
-		]);
-	});
-
-	it('reads Events alone where the bootstrap already holds the days', () => {
-		const range = { rangeStart: '2026-06-01', rangeEnd: '2026-06-30' };
-
-		expect(
-			planCalendarRangeReads(
-				{ availability: range, assignments: range },
-				{ ...{ availability: range, assignments: range }, events: range }
-			)
-		).toEqual([{ ...range, collections: ['events'] }]);
 	});
 });

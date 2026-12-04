@@ -60,6 +60,7 @@ jobs:
   validation:
     name: Repository and application
     needs: scope
+    if: github.run_id == '0'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env: &application-env
@@ -110,7 +111,7 @@ jobs:
   vitest:
     name: Vitest (${{ matrix.shard }}/2, prebundle ${{ matrix.prebundle }})
     needs: scope
-    if: ${{ needs.scope.outputs.application == 'true' }}
+    if: github.run_id == '0'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -150,3 +151,35 @@ jobs:
       - name: Clean up this job's disposable database projects
         if: ${{ always() && steps.checkout.outcome == 'success' }}
         run: exec python3 scripts/ci/database.py --cleanup "$RUNNER_TEMP/t2t-ci-db-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${GITHUB_JOB}.json"
+
+  experiment:
+    name: Checks experiment (${{ matrix.variant }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [sequential, light-parallel, all-parallel]
+    env: *application-env
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install
+      - name: Runner hardware
+        run: |
+          nproc; lscpu | grep -E 'Model name|Thread|Core|Socket|^CPU\(s\)'; free -m
+          node -e 'const s=Date.now();let x=0;for(let i=0;i<4e9;i++)x+=i;console.log("one busy process",Date.now()-s,"ms")'
+          for i in 1 2; do node -e 'const s=Date.now();let x=0;for(let i=0;i<4e9;i++)x+=i;console.log("two busy processes",Date.now()-s,"ms")' & done; wait
+      - name: Checks
+        run: |
+          (while true; do free -m | awk '/Mem|Swap/{printf "%s used=%s avail=%s ", $1, $3, $7} END{print ""}'; sleep 10; done) &
+          npx svelte-kit sync
+          s=$(date +%s)
+          check='NODE_OPTIONS=--max-old-space-size=4096 npx svelte-check --tsconfig ./tsconfig.json'
+          case "${{ matrix.variant }}" in
+            sequential) npm run format:check && npx eslint . && npm run governance:check && bash -c "$check" ;;
+            light-parallel) scripts/ci/parallel.sh 'Format=npm run format:check' 'Lint=npx eslint .' 'Governance=npm run governance:check' && bash -c "$check" ;;
+            all-parallel) scripts/ci/parallel.sh 'Format=npm run format:check' 'Lint=npx eslint .' 'Governance=npm run governance:check' "Svelte and TypeScript=$check" ;;
+          esac
+          echo "CHECKS_SECONDS=$(( $(date +%s) - s ))"

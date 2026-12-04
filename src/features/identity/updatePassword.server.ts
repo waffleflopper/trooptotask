@@ -148,8 +148,8 @@ export async function updateIdentityPassword(
 	if (denied) return denied;
 	const admitted = await passwordAttempt(locals, 'begin');
 	if (!admitted || typeof admitted === 'string' || !admitted.acquired) return reconciliationResult(admitted);
-	const mutation = await locals.supabase.auth
-		.updateUser({ password, data: { ttt_password_attempt: admitted.id } })
+	const mutation = await Promise.resolve()
+		.then(() => locals.supabase.auth.updateUser({ password, data: { ttt_password_attempt: admitted.id } }))
 		.catch(() => null);
 	const providerError = mutation?.error ? mapProviderPasswordError(mutation.error) : null;
 	const reconciled = await passwordAttempt(locals, 'reconcile', admitted.id);

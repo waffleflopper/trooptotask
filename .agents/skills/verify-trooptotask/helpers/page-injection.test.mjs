@@ -14,7 +14,9 @@ function sourceOf(name) {
 async function injectedFunctions() {
 	const injected = new Set(
 		modules.flatMap((name) =>
-			[...sourceOf(name).matchAll(/\$\{(\w+)\.toString\(\)\}/g)].map(([, identifier]) => identifier)
+			[...sourceOf(name).matchAll(/\$\{(?:(\w+)\.toString\(\)|String\((\w+)\))\}/g)].map(
+				([, method, call]) => method ?? call
+			)
 		)
 	);
 	return Promise.all(

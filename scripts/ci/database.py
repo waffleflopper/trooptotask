@@ -868,6 +868,7 @@ def generate_schema(repository, workdir, execute, container, *, cli_version, wri
 
 
 def disable_supautils_denial_hints(execute, psql, workdir):
+    # Known 17.6.1.106 supautils denial-hint crash; only this new DB is changed.
     execute([*psql, "-c", "ALTER SYSTEM SET supautils.hint_roles = '';",
              "-c", "SELECT pg_reload_conf();"], workdir)
 

@@ -84,8 +84,17 @@ describe('public password recovery request', () => {
 		});
 	});
 
-	it('keeps the public result quiet when the delivery adapter throws', async () => {
-		deps.sendEmail.mockRejectedValueOnce(new Error('synthetic provider failure'));
+	it.each([
+		['rejects', () => deps.sendEmail.mockRejectedValueOnce(new Error('synthetic provider failure'))],
+		[
+			'throws before returning a promise',
+			() =>
+				deps.sendEmail.mockImplementationOnce(() => {
+					throw new Error('synthetic provider failure');
+				})
+		]
+	])('keeps the public result quiet when the delivery adapter %s', async (_name, fail) => {
+		fail();
 		await expect(requestPublicPasswordRecovery(input, deps)).resolves.toEqual({
 			status: 'accepted',
 			email: input.email

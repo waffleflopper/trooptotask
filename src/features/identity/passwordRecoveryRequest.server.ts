@@ -39,6 +39,8 @@ export async function requestPublicPasswordRecovery(
 
 	const redirectTo = getAuthConfirmRedirectTo(input.origin, 'recovery');
 	const sendEmail = deps.sendEmail ?? sendPublicRecoveryEmail;
-	await sendEmail(email, redirectTo).catch(() => undefined);
+	await Promise.resolve()
+		.then(() => sendEmail(email, redirectTo))
+		.catch(() => undefined);
 	return { status: 'accepted', email };
 }

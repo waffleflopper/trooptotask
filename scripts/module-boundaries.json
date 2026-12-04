@@ -362,7 +362,6 @@
 			"notifications",
 			"access",
 			"audit",
-			"error-reporting",
 			"provider",
 			"shared",
 			"web-ui"

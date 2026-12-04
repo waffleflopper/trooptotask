@@ -84,6 +84,7 @@ const [command, ...args] = argv;
 const session = sessionPath(worker);
 const scratch = path.join(session, 'verify-trooptotask-owned.json');
 const evidenceRoot = path.join(repository, '.verification/evidence/verify-trooptotask');
+// One base64 result for a multi-megabyte Organization export crashes Chromium, so exports are read in slices.
 const EVALUATE_SLICE_BYTES = 1 << 20;
 const capturesFetchAtCreation = (family, shellPart) => family.startsWith('onboarding-') || Boolean(shellPart);
 const tableColumns = {

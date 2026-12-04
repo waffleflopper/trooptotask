@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parse as parseToml } from 'smol-toml';
 import { runModuleGovernance } from './module-governance.ts';
 
 const repoRoot = process.cwd();
@@ -425,29 +426,34 @@ function checkCronAuthorization() {
 	);
 }
 
-const SUPABASE_SECRET_SETTINGS = /^(secret|secret_key|auth_token|pass|password|api_key|client_secret)$/;
+const SUPABASE_SECRET_SETTINGS = /(^|_)(secret|secret_key|access_key|auth_token|pass|password|api_key)$/;
 const SUPABASE_SECRET_FILE_SETTINGS = /^(signing_keys_path|key_path)$/;
+
+function supabaseSettings(table, prefix = []) {
+	return Object.entries(table).flatMap(([key, value]) =>
+		value && typeof value === 'object' && !Array.isArray(value)
+			? supabaseSettings(value, [...prefix, key])
+			: [{ name: [...prefix, key].join('.'), key, value }]
+	);
+}
 
 function collectSupabaseConfigSecretIssues(toml, isTrackedFile) {
 	const issues = [];
-	for (const [index, line] of toml.split('\n').entries()) {
-		const setting = /^\s*([a-z_]+)\s*=\s*"([^"]*)"/.exec(line);
-		if (!setting) continue;
-		const [, key, value] = setting;
+	for (const { name, key, value } of supabaseSettings(parseToml(toml))) {
+		if (typeof value !== 'string') continue;
 		if (SUPABASE_SECRET_SETTINGS.test(key) && value !== '' && !/^env\([A-Z0-9_]+\)$/.test(value)) {
-			issues.push(`supabase/config.toml:${index + 1}: ${key} must be empty or an env(...) substitution`);
+			issues.push(`supabase/config.toml ${name} must be empty or an env(...) substitution`);
 		}
-		if (SUPABASE_SECRET_FILE_SETTINGS.test(key) && isTrackedFile(path.posix.join('supabase', value))) {
-			issues.push(`supabase/config.toml:${index + 1}: ${key} points at a committed file`);
+		const candidates = [path.posix.join('supabase', value), path.posix.normalize(value)];
+		if (SUPABASE_SECRET_FILE_SETTINGS.test(key) && candidates.some(isTrackedFile)) {
+			issues.push(`supabase/config.toml ${name} points at a committed file`);
 		}
 	}
 	return issues;
 }
 
 function checkSupabaseConfigSecrets() {
-	const tracked = new Set(
-		execFileSync('git', ['ls-files', 'supabase'], { cwd: repoRoot, encoding: 'utf8' }).split('\n')
-	);
+	const tracked = new Set(execFileSync('git', ['ls-files'], { cwd: repoRoot, encoding: 'utf8' }).split('\n'));
 	errors.push(
 		...collectSupabaseConfigSecretIssues(readRelativeFile('supabase/config.toml'), (file) => tracked.has(file))
 	);

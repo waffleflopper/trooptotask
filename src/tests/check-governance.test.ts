@@ -372,25 +372,44 @@ describe('Supabase config secret governance', () => {
 	const untracked = () => false;
 
 	it('accepts empty secrets and env substitutions', () => {
-		const toml = ['[auth.sms.twilio]', 'auth_token = "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"', 'secret = ""'].join(
-			'\n'
-		);
+		const toml = [
+			'[auth.sms.twilio]',
+			'auth_token = "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"',
+			'[auth.external.apple]',
+			'secret = ""',
+			'[auth]',
+			'minimum_password_length = 12',
+			'password_requirements = "lower_upper_letters_digits"'
+		].join('\n');
 		expect(governance.collectSupabaseConfigSecretIssues(toml, untracked)).toEqual([]);
 	});
 
-	it('refuses a literal secret value', () => {
-		const toml = ['[auth.external.apple]', 'secret = "sk_live_123"', 'auth_token = "abc"'].join('\n');
+	it('refuses a literal secret however the TOML spells it', () => {
+		const toml = [
+			'[auth.external.apple]',
+			"secret = 'sk_live_123'",
+			'[auth.sms.twilio]',
+			'"auth_token" = "abc"',
+			'[experimental]',
+			's3_secret_key = "dummy"'
+		].join('\n');
 		expect(governance.collectSupabaseConfigSecretIssues(toml, untracked)).toEqual([
-			'supabase/config.toml:2: secret must be empty or an env(...) substitution',
-			'supabase/config.toml:3: auth_token must be empty or an env(...) substitution'
+			'supabase/config.toml auth.external.apple.secret must be empty or an env(...) substitution',
+			'supabase/config.toml auth.sms.twilio.auth_token must be empty or an env(...) substitution',
+			'supabase/config.toml experimental.s3_secret_key must be empty or an env(...) substitution'
 		]);
 	});
 
-	it('ignores commented settings and refuses a signing key file that is committed', () => {
-		const toml = ['# secret = "sk_live_123"', 'signing_keys_path = "./signing_keys.json"'].join('\n');
-		expect(governance.collectSupabaseConfigSecretIssues(toml, (file) => file === 'supabase/signing_keys.json')).toEqual(
-			['supabase/config.toml:2: signing_keys_path points at a committed file']
-		);
-		expect(governance.collectSupabaseConfigSecretIssues(toml, untracked)).toEqual([]);
+	it('ignores commented settings and refuses a signing key file that is committed anywhere in the repository', () => {
+		const tracked = new Set(['supabase/signing_keys.json', 'keys/jwt.json']);
+		const issues = (toml: string) => governance.collectSupabaseConfigSecretIssues(toml, (file) => tracked.has(file));
+		expect(issues('# secret = "sk_live_123"')).toEqual([]);
+		expect(issues('[auth]\nsigning_keys_path = "./signing_keys.json"')).toEqual([
+			'supabase/config.toml auth.signing_keys_path points at a committed file'
+		]);
+		expect(issues('[auth]\nsigning_keys_path = "../keys/jwt.json"')).toEqual([
+			'supabase/config.toml auth.signing_keys_path points at a committed file'
+		]);
+		expect(issues('[auth]\nsigning_keys_path = "./untracked.json"')).toEqual([]);
 	});
 });

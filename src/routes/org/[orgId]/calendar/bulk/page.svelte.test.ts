@@ -8,7 +8,7 @@ import { createClientAccess } from '$lib/access/clientAccess';
 import { invalidateAll } from '$app/navigation';
 import { calendarWorkspaceLane } from '$features/calendar/calendarWorkspaceLane';
 import type { StatusType } from '$features/calendar/contracts';
-import { availabilityStore } from '$features/calendar/stores/availability.svelte';
+import { heldAvailabilityIds } from '$features/calendar/test-support/calendarStoreRows';
 import { endOrganizationLifetime } from '$lib/stores/core';
 
 vi.mock('$features/app-shell', async (importOriginal) => ({
@@ -295,7 +295,7 @@ describe('Remove past the workspace', () => {
 		held.splice(0).forEach((answer) => answer('saved-leave'));
 
 		expect(await screen.findByRole('button', { name: 'Confirm Removal' })).toBeTruthy();
-		expect(availabilityStore.items.map(({ id }) => id)).toContain('saved-leave');
+		expect(heldAvailabilityIds()).toContain('saved-leave');
 	});
 
 	it('holds the dates it read, so Add over the same dates reads nothing more', async () => {
@@ -322,7 +322,7 @@ describe('Remove past the workspace', () => {
 		held.splice(0).forEach((answer) => answer('org-1-late'));
 		await waitFor(() => expect(screen.queryByText('Loading entries...')).toBeNull());
 
-		expect(availabilityStore.items.map(({ id }) => id)).not.toContain('org-1-late');
+		expect(heldAvailabilityIds()).not.toContain('org-1-late');
 		expect(screen.queryByRole('button', { name: 'Confirm Removal' })).toBeNull();
 	});
 });

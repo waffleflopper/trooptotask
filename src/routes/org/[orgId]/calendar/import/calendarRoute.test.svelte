@@ -2,9 +2,9 @@
 	import Layout from '../+layout.svelte';
 	import Page from './+page.svelte';
 	import CalendarNeedProbe from '$features/calendar/test-support/CalendarNeedProbe.svelte';
-	import type { CalendarCoverage } from '$features/calendar/utils/calendarRange';
+	import type { ComponentProps } from 'svelte';
 
-	let { data, need }: { data: never; need?: CalendarCoverage } = $props();
+	let { data, need }: { data: never; need?: ComponentProps<typeof CalendarNeedProbe>['coverage'] } = $props();
 </script>
 
 <Layout {data}>

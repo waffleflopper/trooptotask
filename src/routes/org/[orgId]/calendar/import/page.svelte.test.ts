@@ -7,28 +7,23 @@ import { calendarWorkspace } from '../calendarWorkspace.test-support';
 import { createClientAccess } from '$lib/access/clientAccess';
 import { endOrganizationLifetime } from '$lib/stores/core';
 import { calendarWorkspaceLane } from '$features/calendar/calendarWorkspaceLane';
-import { availabilityStore } from '$features/calendar/stores/availability.svelte';
+import { heldAvailabilityIds } from '$features/calendar/test-support/calendarStoreRows';
 import type { StatusType } from '$features/calendar/contracts';
-import {
-	go,
-	historyEntry,
-	page,
-	resetHistory
-} from '$lib/components/patterns/import-flow/importFlowHistory.test-support.svelte';
+import { page, resetHistory } from '$lib/test-support/shallowHistory.svelte';
 
 vi.mock('$features/app-shell', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$features/app-shell')>()),
 	getAppShellContext: () => ({ ...createClientAccess({ membershipRole: 'owner' }), orgUrlSegment: 'org-1' })
 }));
 vi.mock('$app/state', async () => ({
-	page: (await import('$lib/components/patterns/import-flow/importFlowHistory.test-support.svelte')).page
+	page: (await import('$lib/test-support/shallowHistory.svelte')).page
 }));
 vi.mock('$app/navigation', async () => ({
 	beforeNavigate: vi.fn(),
 	afterNavigate: vi.fn(),
 	invalidate: vi.fn(),
 	invalidateAll: vi.fn(),
-	goto: (await import('$lib/components/patterns/import-flow/importFlowHistory.test-support.svelte')).goto
+	goto: (await import('$lib/test-support/shallowHistory.svelte')).goto
 }));
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
 
@@ -61,9 +56,6 @@ let hold: boolean;
 beforeEach(() => {
 	resetHistory();
 	Object.assign(page, { data: { ownsWorkspaceLoading: true } });
-	vi.spyOn(window.history, 'go').mockImplementation((delta = 0) => go(delta));
-	vi.spyOn(window.history, 'back').mockImplementation(() => go(-1));
-	vi.spyOn(window.history, 'state', 'get').mockImplementation(historyEntry);
 	reads = [];
 	held = [];
 	hold = false;
@@ -135,7 +127,7 @@ it('reaches Review when the workspace refreshes while it reads the dates the fil
 	held.splice(0).forEach((answer) => answer('saved-leave'));
 
 	await waitFor(() => expect(currentStep()).toBe(2));
-	expect(availabilityStore.items.map(({ id }) => id)).toContain('saved-leave');
+	expect(heldAvailabilityIds()).toContain('saved-leave');
 });
 
 it('holds the dates it read, so a Calendar need over them reads nothing more', async () => {
@@ -165,6 +157,6 @@ it('applies nothing when the user leaves the Organization before the read answer
 	held.splice(0).forEach((answer) => answer('org-1-late'));
 	await new Promise((resolve) => setTimeout(resolve, 0));
 
-	expect(availabilityStore.items.map(({ id }) => id)).not.toContain('org-1-late');
+	expect(heldAvailabilityIds()).not.toContain('org-1-late');
 	expect(currentStep()).toBe(1);
 });

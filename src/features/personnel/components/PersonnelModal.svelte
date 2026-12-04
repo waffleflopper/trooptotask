@@ -294,11 +294,11 @@
 							<div class="grid grid-cols-2 gap-3">
 								<Field.Root>
 									<Field.Label for="person-ets">ETS</Field.Label>
-									<DatePicker id="person-ets" bind:value={draft.ets} placeholder="Not set" />
+									<DatePicker allowDeselect id="person-ets" bind:value={draft.ets} placeholder="Not set" />
 								</Field.Root>
 								<Field.Root>
 									<Field.Label for="person-deros">PCS or DEROS</Field.Label>
-									<DatePicker id="person-deros" bind:value={draft.deros} placeholder="Not set" />
+									<DatePicker allowDeselect id="person-deros" bind:value={draft.deros} placeholder="Not set" />
 								</Field.Root>
 							</div>
 							<p class="text-[13px] leading-[18px] text-muted-foreground">

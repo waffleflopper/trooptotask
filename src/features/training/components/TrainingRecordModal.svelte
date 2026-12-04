@@ -223,7 +223,7 @@
 
 					<Field.Root>
 						<Field.Label for="completion-date">Completion Date (Optional)</Field.Label>
-						<DatePicker id="completion-date" disabled={!isComplete} bind:value={completionDate} />
+						<DatePicker id="completion-date" disabled={!isComplete} allowDeselect bind:value={completionDate} />
 						<Field.Description>Record when training was completed for your records.</Field.Description>
 					</Field.Root>
 				{:else}

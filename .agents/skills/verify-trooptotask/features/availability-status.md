@@ -85,6 +85,8 @@ restore any temporarily narrowed grant.
    `Status Type *`, `Start Date *`, `End Date *`, `Note`, `Cancel Edit`, and `Update Status`. Click `Cancel Edit` to
    confirm the original status returns unchanged, then `Close`.
 3. In the unoccupied Able/day modal select `Verification Leave`, keep the one-day date range, and fill a unique note.
+   Open `Start Date` and pick its current day again: the date stays, the form still reads `1 day` and `Add Status`
+   stays enabled.
    Before `Add Status`, use `$V calendar-grant calendarOperate view`; submit from the still-open form. Capture the error
    and absence of an `added —` success, and `$V rows availability_entries orgA note "$NOTE"` showing zero rows. Restore
    with `$V calendar-grant calendarOperate restore`, reload, and reopen the day before another action.

@@ -96,11 +96,11 @@
 						<div class="grid gap-3 md:flex md:flex-wrap md:items-start">
 							<Field.Root class="md:w-40">
 								<Field.Label for={id('ets')}>ETS</Field.Label>
-								<DatePicker id={id('ets')} bind:value={session.draft.ets} placeholder="None" />
+								<DatePicker allowDeselect id={id('ets')} bind:value={session.draft.ets} placeholder="None" />
 							</Field.Root>
 							<Field.Root class="md:w-40">
 								<Field.Label for={id('deros')}>PCS / DEROS</Field.Label>
-								<DatePicker id={id('deros')} bind:value={session.draft.deros} placeholder="None" />
+								<DatePicker allowDeselect id={id('deros')} bind:value={session.draft.deros} placeholder="None" />
 							</Field.Root>
 						</div>
 					</fieldset>

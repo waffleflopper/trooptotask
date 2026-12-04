@@ -233,7 +233,7 @@
 
 			<PageShell.FactSection title="Service">
 				<PageShell.FactRow label="BASD" labelFor="sheet-basd" changed={changed('basd')} error={error('basd')}>
-					<DatePicker id="sheet-basd" class="w-44" placeholder="Not set" bind:value={values.basd} />
+					<DatePicker allowDeselect id="sheet-basd" class="w-44" placeholder="Not set" bind:value={values.basd} />
 				</PageShell.FactRow>
 				<PageShell.FactRow
 					label="Date of rank"
@@ -241,7 +241,13 @@
 					changed={changed('dateOfRank')}
 					error={error('dateOfRank')}
 				>
-					<DatePicker id="sheet-date-of-rank" class="w-44" placeholder="Not set" bind:value={values.dateOfRank} />
+					<DatePicker
+						allowDeselect
+						id="sheet-date-of-rank"
+						class="w-44"
+						placeholder="Not set"
+						bind:value={values.dateOfRank}
+					/>
 				</PageShell.FactRow>
 				<PageShell.FactRow
 					label="ETS"
@@ -250,7 +256,7 @@
 					error={error('ets')}
 					hint={etsHint ?? undefined}
 				>
-					<DatePicker id="sheet-ets" class="w-44" placeholder="Not set" bind:value={values.ets} />
+					<DatePicker allowDeselect id="sheet-ets" class="w-44" placeholder="Not set" bind:value={values.ets} />
 				</PageShell.FactRow>
 				<PageShell.FactRow
 					label="PCS / DEROS"
@@ -259,7 +265,7 @@
 					error={error('deros')}
 					hint={derosHint ?? undefined}
 				>
-					<DatePicker id="sheet-deros" class="w-44" placeholder="Not set" bind:value={values.deros} />
+					<DatePicker allowDeselect id="sheet-deros" class="w-44" placeholder="Not set" bind:value={values.deros} />
 				</PageShell.FactRow>
 				<PageShell.FactRow
 					label="Blood type"
@@ -413,6 +419,7 @@
 							{/each}
 						</NativeSelect.Root>
 						<DatePicker
+							allowDeselect
 							class="w-44"
 							aria-label="Marital status date"
 							placeholder="Date"

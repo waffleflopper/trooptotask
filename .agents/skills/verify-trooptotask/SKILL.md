@@ -59,7 +59,7 @@ V="node .agents/skills/verify-trooptotask/helpers/control.mjs --worker $WORKER"
 $V actor manager calendar                               # sign in and open a destination directly
 $V click 2 button "A-Z"
 $V fill 2 searchbox "Search by name, rank, MOS, role, or group" "Baker"
-npm run --silent verify:app -- tool take_snapshot '{"pageId":2}' --text
+npm run --silent verify:app -- tool take_snapshot '{"pageId":2}' --text --worker "$WORKER"
 ```
 
 Use the page ID this run returned. Keep the loop short:
@@ -96,8 +96,8 @@ Save proof under `.verification/evidence/verify-trooptotask/<run-name>/`, outsid
 directory first.
 
 ```bash
-npm run --silent verify:app -- tool take_snapshot '{"pageId":2}' --text --save .verification/evidence/verify-trooptotask/example/after.txt
-npm run --silent verify:app -- tool take_screenshot '{"pageId":2,"filePath":".verification/evidence/verify-trooptotask/example/after.png"}'
+npm run --silent verify:app -- tool take_snapshot '{"pageId":2}' --text --save .verification/evidence/verify-trooptotask/example/after.txt --worker "$WORKER"
+npm run --silent verify:app -- tool take_screenshot '{"pageId":2,"filePath":".verification/evidence/verify-trooptotask/example/after.png"}' --worker "$WORKER"
 ```
 
 Use the [native recording controls](features/shared-ui.md#native-recording) for video.

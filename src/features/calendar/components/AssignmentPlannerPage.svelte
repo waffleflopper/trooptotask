@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { calendarTypeSetupFor, setCalendarTypeSetup } from './calendarTypeSetup';
 	import * as PageShell from '$lib/components/patterns/page-shell';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
@@ -41,9 +42,11 @@
 				data?: CalendarWorkspaceData;
 			};
 		};
+		/** Shown while the planner keeps days a workspace refresh could not read again. */
+		staleRefreshAlert?: Snippet;
 	}
 
-	let { data, org }: Props = $props();
+	let { data, org, staleRefreshAlert }: Props = $props();
 
 	const orgUrlSegment = $derived(org.orgUrlSegment);
 	setCalendarTypeSetup(() => calendarTypeSetupFor(org));
@@ -192,6 +195,9 @@
 	let batchBusy = $state(false);
 </script>
 
+{#if month.heldRereadFailed || copySource.heldRereadFailed}
+	{@render staleRefreshAlert?.()}
+{/if}
 <div class="mx-auto flex max-w-[1600px] flex-col gap-4 px-4 py-4 sm:px-6 sm:pb-6">
 	<CalendarPeriodNavigation
 		view="month"

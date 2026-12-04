@@ -5,6 +5,7 @@ import CalendarRoute from './calendarRoute.test.svelte';
 import { createReadyAppShellRouteData } from '../../appShell.test-support';
 import { calendarWorkspace } from '../calendarWorkspace.test-support';
 import { createClientAccess } from '$lib/access/clientAccess';
+import { invalidateAll } from '$app/navigation';
 import { calendarWorkspaceLane } from '$features/calendar/calendarWorkspaceLane';
 import type { StatusType } from '$features/calendar/contracts';
 
@@ -181,4 +182,46 @@ it('keeps Add usable when the Calendar workspace refreshes while it shows dates 
 		'/org/org-1/api/calendar-range?rangeStart=2026-10-20&rangeEnd=2026-10-20&collections=availability'
 	]);
 	held.forEach((release) => release());
+});
+
+it('offers a refresh retry when reading the dates Add shows past the workspace again fails', async () => {
+	vi.useFakeTimers({ toFake: ['Date'] });
+	vi.setSystemTime(new Date(2026, 9, 20, 12));
+	page.url = new URL('http://localhost/org/org-1/calendar/bulk?tab=add');
+	const statusTypes: StatusType[] = [
+		{
+			id: 'leave',
+			name: 'Leave',
+			color: '#166534',
+			textColor: '#ffffff',
+			shortLabel: null,
+			rosterEffect: 'A',
+			sortOrder: 0,
+			archivedAt: null
+		}
+	];
+	let failReads = false;
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(async (url: string) => {
+			if (!url.startsWith('/org/org-1/api/calendar-range?') || failReads) return new Response('', { status: 500 });
+			return Response.json({ rangeStart: '2026-10-20', rangeEnd: '2026-10-20', availabilityEntries: [] });
+		})
+	);
+	const workspace = () => Promise.resolve(calendarWorkspace('org-1', { personnel: [alex], statusTypes }));
+	const shell = createReadyAppShellRouteData({ orgId: 'org-1', orgName: 'Test Unit' });
+	const view = render(CalendarRoute, { props: { data: { ...shell, calendar: { data: workspace() } } as never } });
+	await fireEvent.click(await screen.findByRole('checkbox', { name: 'Select SGT Smith, Alex' }));
+	const summary = screen.getByRole('region', { name: 'Bulk add summary' });
+	await waitFor(() =>
+		expect(within(summary).getByRole<HTMLButtonElement>('button', { name: /^Add to/ }).disabled).toBe(false)
+	);
+	failReads = true;
+
+	await view.rerender({ data: { ...shell, calendar: { data: workspace() } } as never });
+
+	const retry = await screen.findByRole('button', { name: 'Retry Calendar' });
+	vi.mocked(invalidateAll).mockClear();
+	await fireEvent.click(retry);
+	expect(invalidateAll).toHaveBeenCalledTimes(1);
 });

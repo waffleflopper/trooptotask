@@ -2,6 +2,7 @@
 	import { getAppShellContext } from '$features/app-shell';
 	import BulkStatusPage from '$features/calendar/components/BulkStatusPage.svelte';
 	import { getCalendarWorkspace } from '$features/calendar/calendarWorkspaceLane';
+	import WorkspaceLoadError from '../../WorkspaceLoadError.svelte';
 
 	let { data } = $props();
 	const org = getAppShellContext();
@@ -19,4 +20,8 @@
 	<title>Bulk Status Operations - Troop to Task</title>
 </svelte:head>
 
-<BulkStatusPage {org} data={pageData} />
+<BulkStatusPage {org} data={pageData}>
+	{#snippet staleRefreshAlert()}
+		<WorkspaceLoadError subject="Calendar" stale />
+	{/snippet}
+</BulkStatusPage>

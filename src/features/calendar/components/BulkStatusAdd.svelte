@@ -26,6 +26,7 @@
 	import BulkStepHeading from './BulkStepHeading.svelte';
 	import RosterPicker from './RosterPicker.svelte';
 	import { SvelteSet } from 'svelte/reactivity';
+	import type { Snippet } from 'svelte';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 
@@ -52,6 +53,8 @@
 		undoAction?: (change: AvailabilityUndoChange) => ToastAction;
 		/** People and dates a Tasking asks for; only those on this roster are selected. */
 		prefill?: AvailabilityPrefill | null;
+		/** Shown while the form keeps dates a workspace refresh could not read again. */
+		staleRefreshAlert?: Snippet;
 	}
 
 	let {
@@ -61,7 +64,8 @@
 		onApply,
 		onComplete,
 		undoAction,
-		prefill = null
+		prefill = null,
+		staleRefreshAlert
 	}: Props = $props();
 
 	const todayStr = formatDate(new Date());
@@ -171,6 +175,9 @@
 	}
 </script>
 
+{#if read.heldRereadFailed}
+	{@render staleRefreshAlert?.()}
+{/if}
 {#if prefill}
 	<Alert.Root class="mb-4">
 		<Alert.Description>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { calendarTypeSetupFor, setCalendarTypeSetup } from './calendarTypeSetup';
 	import { onDestroy } from 'svelte';
 	import * as PageShell from '$lib/components/patterns/page-shell';
@@ -43,9 +44,11 @@
 				data?: CalendarWorkspaceData;
 			};
 		};
+		/** Shown while Add keeps dates a workspace refresh could not read again. */
+		staleRefreshAlert?: Snippet;
 	}
 
-	let { data, org }: Props = $props();
+	let { data, org, staleRefreshAlert }: Props = $props();
 
 	const orgUrlSegment = $derived(org.orgUrlSegment);
 	setCalendarTypeSetup(() => calendarTypeSetupFor(org));
@@ -230,6 +233,7 @@
 						onComplete={handleAddComplete}
 						{undoAction}
 						{prefill}
+						{staleRefreshAlert}
 					/>
 				{/key}
 			{:else if activeTab === 'remove'}

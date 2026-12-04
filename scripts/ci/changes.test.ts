@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { changedFiles, classifyChanges, selectScope } from './changes.mjs';
+import { changedFiles, classifyChanges, contractInputs, selectScope } from './changes.mjs';
 
 const roots: string[] = [];
 afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
@@ -47,7 +47,9 @@ describe('CI job selection', () => {
 			'.github/actions/install/action.yml',
 			'package.json',
 			'package-lock.json',
-			'.nvmrc'
+			'.nvmrc',
+			'vite.config.ts',
+			'vitest.db.config.ts'
 		]) {
 			expect(classifyChanges([file]), file).toMatchObject({ application: true, database: true });
 		}
@@ -106,5 +108,46 @@ describe('CI job selection', () => {
 		expect(
 			selectScope(root, 'pull_request', { pull_request: { base: { sha: base } } }, 'feat/integration').files
 		).toEqual(['app.js']);
+	});
+
+	it('runs the database job when a file a database contract imports changes', () => {
+		const { root, git, base } = repository();
+		const write = (file: string, text: string) => {
+			mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+			writeFileSync(path.join(root, file), text);
+		};
+		write(
+			'src/features/evals/server/evals.contract.test.ts',
+			"import { describe } from 'vitest';\nimport {\n\tcreateEvals\n} from './evalsPersistence.server';\nimport type { Evals } from '$features/evals/contracts';\n"
+		);
+		write(
+			'src/features/evals/server/evalsPersistence.server.ts',
+			"export * from '../mapping';\nimport '$lib/server/pages';\n"
+		);
+		write('src/features/evals/mapping/index.ts', 'export const map = 1;\n');
+		write('src/features/evals/contracts.ts', 'export type Evals = 1;\n');
+		write('src/lib/server/pages.ts', 'export {};\n');
+		write(
+			'src/features/evals/server/evalsRoute.server.ts',
+			"import { createEvals } from './evalsPersistence.server';\n"
+		);
+		git('add', '.');
+		git('commit', '--quiet', '-m', 'contract inputs');
+
+		expect([...contractInputs(root)].sort()).toEqual([
+			'src/features/evals/contracts.ts',
+			'src/features/evals/mapping/index.ts',
+			'src/features/evals/server/evals.contract.test.ts',
+			'src/features/evals/server/evalsPersistence.server.ts',
+			'src/lib/server/pages.ts'
+		]);
+		expect(
+			classifyChanges(['src/features/evals/server/evalsRoute.server.ts'], false, contractInputs(root)).database
+		).toBe(false);
+		writeFileSync(path.join(root, 'src/lib/server/pages.ts'), 'export const page = 1000;\n');
+		expect(selectScope(root, 'pull_request', { pull_request: { base: { sha: base } } })).toMatchObject({
+			application: true,
+			database: true
+		});
 	});
 });

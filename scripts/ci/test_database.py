@@ -827,6 +827,8 @@ inspector_port = 8283
                 completed.add('migration regressions')
             elif command[0] == 'node':
                 completed.add('provider probes')
+            elif command[0].endswith('/vitest'):
+                completed.add('adapter contracts')
             return subprocess.CompletedProcess(command, 0, stdout=stdout)
 
         with patch.object(database, 'run', side_effect=process), \
@@ -834,7 +836,7 @@ inspector_port = 8283
                 patch.object(database, 'validate_seeds', side_effect=lambda *_args: completed.add('seeds')), \
                 contextlib.redirect_stdout(output), self.assertRaisesRegex(ValueError, 'Generated database files differ'):
             database.validate(self.repository)
-        self.assertEqual(completed, {'contracts', 'migration regressions', 'provider probes', 'seeds'})
+        self.assertEqual(completed, {'contracts', 'migration regressions', 'provider probes', 'adapter contracts', 'seeds'})
         self.assertIn('Supabase CLI 2.101.0', output.getvalue())
 
     def test_project_copy_cannot_load_existing_seeds_or_environment(self):

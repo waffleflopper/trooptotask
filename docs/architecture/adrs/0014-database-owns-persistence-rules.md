@@ -18,6 +18,6 @@ Testing through the adapter, not the SQL alone, also proves the mapping. Columns
 
 ## Constraints
 
-Contract tests run only against a project named `t2t-ci-db-*` on a loopback address. `src/lib/access/test-support/disposableSupabase.server.ts` refuses anything else, so a run can never reach the development or production database.
+Contract tests run only against the stack `scripts/ci/database.py` starts, which passes that stack's endpoint and keys. `src/lib/access/test-support/disposableSupabase.server.ts` also refuses a project not named `t2t-ci-db-*`, a non-loopback host and a port outside the disposable range. It cannot tell which service answers on an allowed port, so never point its variables at another database by hand.
 
 Each test file creates its own Organizations, users and rows and never cleans them up. The stack is deleted after the run. Tests must not depend on data another file created.

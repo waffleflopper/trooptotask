@@ -111,7 +111,7 @@ describe('CI job selection', () => {
 	});
 
 	it('runs the database job when a file a database contract imports changes', () => {
-		const { root, git, base } = repository();
+		const { root, git } = repository();
 		const write = (file: string, text: string) => {
 			mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
 			writeFileSync(path.join(root, file), text);
@@ -122,7 +122,7 @@ describe('CI job selection', () => {
 		);
 		write(
 			'src/features/evals/server/evalsPersistence.server.ts',
-			"export * from '../mapping';\nimport '$lib/server/pages.js';\nimport query from './list.sql?raw';\n"
+			"export * from '../mapping';\nimport '$lib/server/pages.js';\nimport query from './list.sql?raw';\n// import { old } from './removed';\n/**\n * import { older } from './gone';\n */\n"
 		);
 		write('src/features/evals/mapping/index.ts', 'export const map = 1;\n');
 		write('src/features/evals/contracts.ts', 'export type Evals = 1;\n');
@@ -134,6 +134,7 @@ describe('CI job selection', () => {
 		);
 		git('add', '.');
 		git('commit', '--quiet', '-m', 'contract inputs');
+		const contractsCommitted = git('rev-parse', 'HEAD');
 
 		expect([...filesReachedByDatabaseContracts(root)].sort()).toEqual([
 			'src/features/evals/contracts.ts',
@@ -148,7 +149,7 @@ describe('CI job selection', () => {
 				.database
 		).toBe(false);
 		writeFileSync(path.join(root, 'src/lib/server/pages.ts'), 'export const page = 1000;\n');
-		expect(selectScope(root, 'pull_request', { pull_request: { base: { sha: base } } })).toMatchObject({
+		expect(selectScope(root, 'pull_request', { pull_request: { base: { sha: contractsCommitted } } })).toMatchObject({
 			application: true,
 			database: true
 		});

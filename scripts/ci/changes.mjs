@@ -10,6 +10,7 @@ const databaseInput =
 
 const contractTest = /\.contract\.test\.ts$/;
 const importSpecifier = /\b(?:import|export)\b[^'"]*?\bfrom\s*['"]([^'"]+)['"]|\bimport\s*\(?\s*['"]([^'"]+)['"]/g;
+const lineComment = /^\s*(?:\/\/.*|\/\*[\s\S]*?\*\/)/gm;
 const sourceRoots = { $lib: 'src/lib', $features: 'src/features' };
 
 function resolveSource(root, from, specifier) {
@@ -44,7 +45,9 @@ export function filesReachedByDatabaseContracts(root) {
 		const file = pending.pop();
 		if (reached.has(file)) continue;
 		reached.add(file);
-		for (const [, from, bare] of readFileSync(path.join(root, file), 'utf8').matchAll(importSpecifier)) {
+		for (const [, from, bare] of readFileSync(path.join(root, file), 'utf8')
+			.replace(lineComment, '')
+			.matchAll(importSpecifier)) {
 			const resolved = resolveSource(root, file, from ?? bare);
 			if (resolved && !reached.has(resolved)) pending.push(resolved);
 		}

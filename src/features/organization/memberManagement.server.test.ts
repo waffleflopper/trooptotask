@@ -484,7 +484,9 @@ describe('inviteOrganizationMembers', () => {
 			)
 		).rejects.toMatchObject({
 			status: 403,
-			message: 'Please confirm your identity before continuing. Sign in again or complete MFA, then try again.'
+			message: 'Please confirm your identity before continuing. Sign in again or complete MFA, then try again.',
+			requiresStepUp: true,
+			stepUpPath: '/auth/login'
 		});
 
 		expect(port.createdInvitations).toEqual([]);
@@ -493,13 +495,14 @@ describe('inviteOrganizationMembers', () => {
 			{
 				action: 'member.high_privilege_invite_authorization_denied',
 				resourceType: 'organization',
-				resourceId: 'new.admin@example.com',
+				resourceId: 'org-1',
 				details: {
 					emails: ['new.admin@example.com'],
 					membershipRole: 'admin',
 					memberPreset: 'editor',
 					sensitiveAction: expect.objectContaining({
 						action: 'organization.member.inviteHighPrivilege',
+						target: { type: 'organization', id: 'org-1' },
 						reason: 'denied.staleSession',
 						requiresStepUp: true
 					})
@@ -634,7 +637,7 @@ describe('inviteOrganizationMembers', () => {
 			{
 				action: 'organization.member.inviteHighPrivilege',
 				actorUserId: 'owner-1',
-				target: { type: 'organization_invitation', id: 'first.admin@example.com,second.admin@example.com' }
+				target: { type: 'organization', id: 'org-1' }
 			}
 		]);
 		expect(port.createdInvitations.map(({ email, role }) => ({ email, role }))).toEqual([

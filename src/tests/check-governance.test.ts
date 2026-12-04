@@ -347,6 +347,7 @@ describe('cron endpoint authorization governance', () => {
 		]) {
 			expect(issues(`${guarded}\n${extra}`)).toHaveLength(1);
 		}
+		expect(issues(guarded.replace(/};\s*$/, '}, POST = async () => purge();'))).toHaveLength(1);
 	});
 
 	it('rejects a GET that is re-exported or has an expression body', () => {

@@ -38,9 +38,9 @@ The [feature entry contract](features/README.md#feature-entry-contract) defines 
 
 ## Launch
 
-Run `npm run --silent verify:app -- launch`, then require `doctor` to return `PASS` before driving. Use worker `2` for
-a second independent session, and never double-drive a worker. Never attach to the maintenance database, a personal
-browser profile or a remote provider.
+Run `npm run --silent verify:app -- launch`, then require `doctor` to return `PASS` before driving. Set `WORKER=1`, or
+`WORKER=2` for a second independent session, and pass `--worker "$WORKER"` to every command. Never double-drive a
+worker. Never attach to the maintenance database, a personal browser profile or a remote provider.
 
 For date boundaries, launch with `--browser-timezone` and follow the
 [viewer-day checks](features/README.md#viewer-day-checks).
@@ -54,8 +54,8 @@ Run `doctor` again whenever the page, provider or build looks wrong.
 Sign in, then act on named controls. Run the helper from the repository root:
 
 ```bash
-npm run --silent verify:app -- login manager            # isolated signed-in context; returns page and Organization IDs
-V="node .agents/skills/verify-trooptotask/helpers/control.mjs --worker 1"
+npm run --silent verify:app -- login manager --worker "$WORKER"   # isolated signed-in context; returns page and Organization IDs
+V="node .agents/skills/verify-trooptotask/helpers/control.mjs --worker $WORKER"
 $V actor manager calendar                               # sign in and open a destination directly
 $V click 2 button "A-Z"
 $V fill 2 searchbox "Search by name, rank, MOS, role, or group" "Baker"

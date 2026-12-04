@@ -388,7 +388,10 @@ function exportedRouteHandlers(code) {
 			: [match[1] ?? match[2]];
 		names.push(...exported.filter((name) => ROUTE_HANDLER_NAMES.has(name)));
 	}
-	return names;
+	for (const match of code.matchAll(/\b(POST|PUT|PATCH|DELETE|HEAD|OPTIONS|fallback)\s*(?::[^=,;]*)?=(?![=>])/g)) {
+		names.push(match[1]);
+	}
+	return [...new Set(names)];
 }
 
 /** Vercel calls each cron path without a session, so the route serves only GET, and GET rejects a caller before doing anything else. */

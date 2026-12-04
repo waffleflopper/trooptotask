@@ -38,6 +38,8 @@ describe('committed tests run the whole suite', () => {
 		"it.only('a', () => {});",
 		"it.concurrent.only('a', () => {});",
 		"describe.sequential.skip('a', () => {});",
+		"test.skipIf(true)('a', () => {});",
+		"it.runIf(false)('a', () => {});",
 		"test('a', { skip: true }, () => {});",
 		"it('a', (ctx) => { ctx.skip(); });",
 		'expect(value).toMatchSnapshot();'

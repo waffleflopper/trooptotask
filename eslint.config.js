@@ -131,7 +131,7 @@ export default ts.config(
 				'error',
 				{
 					selector:
-						':matches(MemberExpression[object.name=/^(it|test|describe|suite)$/], MemberExpression[object.object.name=/^(it|test|describe|suite)$/])[property.name=/^(only|skip|todo)$/]',
+						':matches(MemberExpression[object.name=/^(it|test|describe|suite)$/], MemberExpression[object.object.name=/^(it|test|describe|suite)$/])[property.name=/^(only|skip|todo|skipIf|runIf)$/]',
 					message: 'Commit the whole suite: no focused, skipped or todo tests.'
 				},
 				{

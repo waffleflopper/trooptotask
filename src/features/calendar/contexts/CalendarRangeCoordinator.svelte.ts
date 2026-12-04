@@ -615,18 +615,17 @@ export class CalendarRangeCoordinator {
 		this.#currentAttempts = this.#currentAttempts.filter((other) => other !== attempt);
 		const { job } = attempt;
 		const collections = job.request.collections.filter((collection) => !attempt.superseded.includes(collection));
-		if (job.kind === 'need') {
-			if (collections.length > 0) this.#failed = [...this.#failed, { ...job.request, collections }];
-		} else {
-			const stillAnswering = spansOf(this.#stillApplying());
-			for (const pending of this.#pendingRereads) {
-				const leftUnanswered = collections.some((collection) =>
-					within(pending.unanswered[collection], job.request).some(
-						(span) => missing(stillAnswering[collection], span).length > 0
-					)
-				);
-				if (leftUnanswered) pending.settle('failed');
-			}
+		if (job.kind === 'need' && collections.length > 0) {
+			this.#failed = [...this.#failed, { ...job.request, collections }];
+		}
+		const stillAnswering = spansOf(this.#stillApplying());
+		for (const pending of this.#pendingRereads) {
+			const leftUnanswered = collections.some((collection) =>
+				within(pending.unanswered[collection], job.request).some(
+					(span) => missing(stillAnswering[collection], span).length > 0
+				)
+			);
+			if (leftUnanswered) pending.settle('failed');
 		}
 		this.#planRereads();
 	}

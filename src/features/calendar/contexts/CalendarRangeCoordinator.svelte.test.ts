@@ -679,6 +679,29 @@ describe('CalendarRangeCoordinator', () => {
 			expect(asked()).toHaveLength(2);
 		});
 
+		it('fails a reread when the need read still covering its days fails too', async () => {
+			reply = () => {};
+			mountCalendar();
+			const pending = range.reread({ assignments: june });
+			await settle();
+			mountNeed(() => ({
+				availability: { rangeStart: '2026-05-01', rangeEnd: '2026-06-30' },
+				assignments: may
+			}));
+			await settle();
+			expect(asked()).toEqual([
+				{ ...june, collections: ['assignments'] },
+				{ rangeStart: '2026-05-01', rangeEnd: '2026-06-30', collections: ['availability', 'assignments'] }
+			]);
+
+			reads[0].fail();
+			await settle();
+			reads[1].fail();
+
+			expect(await pending).toBe('failed');
+			expect(reads).toHaveLength(2);
+		});
+
 		it('keeps an older reread waiting on its own replacement read when a newer, wider read fails', async () => {
 			reply = () => {};
 			mountCalendar();

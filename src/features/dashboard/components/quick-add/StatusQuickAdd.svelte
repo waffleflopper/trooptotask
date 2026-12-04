@@ -44,7 +44,7 @@
 				reread: (coverage) => rereadCalendarRange({ orgId: savingOrgId, coverage, isCurrent: () => active }),
 				// The dialog closes on save; Undo stays good for as long as the reader is still on this dashboard.
 				undo: {
-					isCurrent: () => model.data.orgId === orgId && page.url.pathname === pathname,
+					isCurrent: () => model.data.orgId === savingOrgId && page.url.pathname === pathname,
 					onUndone: () => void invalidate('app:dashboard-data')
 				}
 			});

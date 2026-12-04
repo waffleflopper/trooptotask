@@ -116,12 +116,13 @@ are separate from the visible Archived list.
 
 Personnel file lifecycle faults use `fault arm document-file-remove|counseling-file-remove` to reject one DELETE to the
 named bucket on this worker's provider before dispatch. The corresponding `-lost-ack` names dispatch the removal and
-replace a successful reply with 503. `document-attach` and `counseling-attach` reject one POST to `personnel_documents`
-or `counseling_records` before dispatch, so the uploaded bytes have no row and the upload must retire its registration.
-`document-attach-lost-ack` and `counseling-attach-lost-ack` dispatch one POST to `personnel_documents` or
-`counseling_records`, then replace its successful reply with 503. These controls affect the owned app's matching bucket
-or table, so run one mutation at a time and restore before unrelated file work. `fault state` preserves the method, path
-and actual provider status for lost replies. Capture exact row/file readbacks and visible feedback under the
+replace a successful reply with 503. `document-attach` and `counseling-attach` reject one
+`POST rpc/insert_personnel_artifacts` whose `p_table` is `personnel_documents` or `counseling_records` before dispatch,
+so the uploaded bytes have no row and the upload must retire its registration. `document-attach-lost-ack` and
+`counseling-attach-lost-ack` dispatch that RPC, then replace its successful reply with 503. `fault restore` fails with
+`<name> never fired` when an armed fault matched no request; that action ran unfaulted, so its capture proves nothing.
+These controls affect the owned app's matching bucket or table, so run one mutation at a time and restore before
+unrelated file work. `fault state` preserves the method, path and actual provider status for lost replies. Capture exact row/file readbacks and visible feedback under the
 [Personnel artifacts recipe](personnel-artifacts.md#provider-faults-and-recovery).
 `artifact-deletion orgA|orgB PERSON_ID document|counseling ARTIFACT_ID` reads the exact durable deletion receipt without
 changing it. It uses privileged synthetic readback, not ordinary actor authorization. Pair it with `artifact-files`
@@ -300,11 +301,12 @@ newly created IDs through admitted ordinary artifact requests before seed cleanu
 
 4. **Counseling PDF create and file retry:** On Files, use native `upload_file` on the drop zone's input with a valid
    synthetic PDF and choose Counseling. Enter the conducted date, a unique title, an optional summary and a conductor;
-   Conducted by defaults to the uploader's name. Arm `counseling-attach` for one POST to `counseling_records`, select
-   Upload and retain the visible error, fields and selected file; then use `$V artifact-files` to require no new row and
-   the stored object absent. That helper reads rows and Storage objects, not upload registrations, so registration
-   retirement after a failed attach stays unverified here; `artifactWrites.server.test.ts` covers retiring an unattached
-   key. Restore and retry using the same visible draft. Require one counseling ID with matching title/date/summary,
+   Conducted by defaults to the uploader's name. Arm `counseling-attach` for one artifact insert, select Upload and
+   retain the visible error, fields and selected file; then use `$V artifact-files` to require no new row. That helper
+   reads only objects named by saved rows or by paths you pass, so it cannot see a failed attach's object, and it reads
+   no upload registrations. Stored-object removal and registration retirement stay unverified here;
+   `artifactWrites.server.test.ts` covers retiring an unattached key. Restore and retry using the same visible draft.
+   Require one counseling ID with matching title/date/summary,
    `conducted_by` as typed, uploader identity and a recorded `counseling-files` object under the admitted
    Organization/Person. Compare size/hash with the submitted bytes and reload the saved row: it reads
    `Conducted by NAME · uploaded DATE`, or `Uploaded by NAME` when the conductor is empty. Select the row's
@@ -315,9 +317,9 @@ newly created IDs through admitted ordinary artifact requests before seed cleanu
 
 5. **Document create, title, Open and retry:** On Files, use native `upload_file` on the drop zone's input with a valid
    synthetic PDF or PNG and choose Document. The title derives from the filename; edit it to a unique title before
-   submission. Arm `document-attach` for one POST, preserve title/file/error and use `$V artifact-files` to require no
-   new row and no stored object (registrations are not read, as in step 4), restore and retry. Require one saved
-   ID/title, byte size/content type, uploader and actual `personnel-documents` object under the admitted
+   submission. Arm `document-attach` for one artifact insert, preserve title/file/error and use `$V artifact-files` to
+   require no new row (the stored object and registrations are not read, as in step 4), restore and retry. Require one
+   saved ID/title, byte size/content type, uploader and actual `personnel-documents` object under the admitted
    Organization/Person, with submitted byte hash. Reload and select that row's Open; capture the actual
    download-endpoint status and opened PDF or downloaded bytes. The signed URL lasts 300 seconds; receiving a URL alone
    does not prove the object is readable or exact. Fail the exact download endpoint separately and require useful error

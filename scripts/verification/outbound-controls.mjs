@@ -4,6 +4,8 @@ const HOLD_DEADLINE_MS = 4000;
 const COMMITTED_PAUSE_MS = 120_000;
 const transportLoss = (options = {}) => ({ afterCommit: true, transport: true, ...options });
 const PRESENT = Symbol('present');
+const attach = (table, options = {}) =>
+	write('POST', '/rest/v1/rpc/insert_personnel_artifacts', { body: { p_table: table }, ...options });
 export const PROVIDER_FAULTS = Object.freeze({
 	'ict-tasks-insert-lost-ack': [write('POST', '/rest/v1/ict_tasks', transportLoss())],
 	'ict-tasks-update-lost-ack': [write('PATCH', '/rest/v1/ict_tasks', transportLoss())],
@@ -46,10 +48,10 @@ export const PROVIDER_FAULTS = Object.freeze({
 	'document-file-remove-lost-ack': [write('DELETE', '/storage/v1/object/personnel-documents', { afterCommit: true })],
 	'counseling-file-remove': [write('DELETE', '/storage/v1/object/counseling-files')],
 	'counseling-file-remove-lost-ack': [write('DELETE', '/storage/v1/object/counseling-files', { afterCommit: true })],
-	'document-attach': [write('POST', '/rest/v1/personnel_documents')],
-	'counseling-attach': [write('POST', '/rest/v1/counseling_records')],
-	'document-attach-lost-ack': [write('POST', '/rest/v1/personnel_documents', { afterCommit: true })],
-	'counseling-attach-lost-ack': [write('POST', '/rest/v1/counseling_records', { afterCommit: true })],
+	'document-attach': [attach('personnel_documents')],
+	'counseling-attach': [attach('counseling_records')],
+	'document-attach-lost-ack': [attach('personnel_documents', { afterCommit: true })],
+	'counseling-attach-lost-ack': [attach('counseling_records', { afterCommit: true })],
 	'setup-link-create': [write('POST', '/rest/v1/rpc/issue_account_setup_link')],
 	'invitation-access-link': [write('POST', '/rest/v1/rpc/link_organization_invitation_access_request')],
 	'people-directory-read': [write('POST', '/rest/v1/rpc/platform_account_directory')],
@@ -333,12 +335,22 @@ export function createProviderFaultController({ providerUrl, fetch: originalFetc
 			if (!control?.release) throw new Error('Use the name of a currently held provider request.');
 			control.release('released');
 		} else if (action === 'fault-restore') {
+			const unfired = [...active].filter(([, control]) => !control.triggered).map(([name]) => name);
 			for (const control of active.values()) {
 				control.release?.('restored');
 				if (control.phase !== 'dispatched') control.phase = control.triggered ? 'faulted' : 'restored';
 			}
 			if (active.size) last = receipts(active);
 			active.clear();
+			if (unfired.length)
+				return {
+					status: 'INCONCLUSIVE',
+					message: `Restored. ${unfired.join(', ')} never fired, so the action ran without the fault.`,
+					unfired,
+					armed: [],
+					controls: {},
+					lastControls: last
+				};
 		} else if (action !== 'fault-state') {
 			throw new Error('Use fault-arm, fault-state or fault-restore.');
 		}

@@ -112,8 +112,8 @@ helper provides invitation and membership readback for A/B. The owned app's outb
 1. As `orgOwner`, capture the invite strip. Enter `orgInvitee`'s synthetic email, choose member access and `Groups` →
    `Alpha`, then click `Send invite`. Save the result and a reload of `Waiting on them`, including email, access label
    and funnel status. Confirm the invitee is absent from `Members` and from the owned A membership readback before
-   acceptance. A duplicate pending invite must answer `<email>: Already invited. Resend it from Waiting on them.` and
-   leave one pending invitation.
+   acceptance. A duplicate pending invite must answer `Already invited. Resend it from Waiting on them.` in the status
+   line, with no `<email>:` prefix (only a refused single address carries one), and leave one pending invitation.
 2. As `orgInvitee`, open `/dashboard`; save a before snapshot with A under `Invitations` and `Nothing yet.` under
    `Member of`. Click that row's `Accept`: the page stays on `/dashboard?show=all`, the row leaves `Invitations`,
    `Joined <Organization>. It's now in your list.` shows above the list and A appears under `Member of` with its role.

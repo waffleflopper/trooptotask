@@ -306,10 +306,10 @@ reaches the same mail sink as [organization invitations](organization-invitation
    line under the strip to read `Invited. The email is on its way.`, the `Invite` box empty, one
    `Waiting on them` row `Editor · sent today · Waiting on them` and, from `$V mail state`, an `account-setup` and an
    `invitation` message for that address. Settings › Members lists the same invitation.
-3. Send the same address again. Expect `<email>: Already invited. Resend it from Waiting on them.` under the strip, the
-   box empty and the URL unchanged. With `$V fault arm setup-link-create` and a new address, expect
-   `<email>: Invitation could not be created because the account setup link could not be issued`, the address kept and the
-   invitation stored `blocked`, not `pending`. `$V fault restore` afterwards.
+3. Send the same address again. Expect `Already invited. Resend it from Waiting on them.` under the strip, with no
+   `<email>:` prefix, the box empty and the URL unchanged. With `$V fault arm setup-link-create` and a new address,
+   expect `<email>: Invitation could not be created because the account setup link could not be issued`, the address
+   kept and the invitation stored `blocked`, not `pending`. `$V fault restore` afterwards.
 4. As `orgAdmin`, the same step shows the strip without `Role` and a sent invitation lists the same way. As `orgMember`,
    the step answers 403 like the rest of setup.
 5. In a unit with only its owner, create one at `/org/new` and open `/setup/invite`. Expect `0 of 12` and the rail row

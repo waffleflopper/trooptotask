@@ -211,11 +211,7 @@ test('artifact faults distinguish failed cleanup from a committed write with a l
 		['document-file-remove', 'DELETE', '/storage/v1/object/personnel-documents', false],
 		['document-file-remove-lost-ack', 'DELETE', '/storage/v1/object/personnel-documents', true],
 		['counseling-file-remove', 'DELETE', '/storage/v1/object/counseling-files', false],
-		['counseling-file-remove-lost-ack', 'DELETE', '/storage/v1/object/counseling-files', true],
-		['document-attach', 'POST', '/rest/v1/personnel_documents', false],
-		['counseling-attach', 'POST', '/rest/v1/counseling_records', false],
-		['document-attach-lost-ack', 'POST', '/rest/v1/personnel_documents', true],
-		['counseling-attach-lost-ack', 'POST', '/rest/v1/counseling_records', true]
+		['counseling-file-remove-lost-ack', 'DELETE', '/storage/v1/object/counseling-files', true]
 	]) {
 		const { control, passed } = faults();
 		control.command('fault-arm', { name });
@@ -233,6 +229,48 @@ test('artifact faults distinguish failed cleanup from a committed write with a l
 		assert.equal(control.command('fault-state').controls[name].call.providerStatus, committed ? 200 : undefined);
 		assert.equal((await control.fetch(`${providerUrl}${endpoint}`, { method })).status, 200);
 	}
+});
+
+test('attach faults match only the artifact insert RPC for their own table', async () => {
+	const insert = (table) =>
+		providerInput('rpc/insert_personnel_artifacts', {
+			method: 'POST',
+			body: JSON.stringify({ p_table: table, p_rows: [] })
+		});
+	for (const [name, table, other, committed] of [
+		['document-attach', 'personnel_documents', 'counseling_records', false],
+		['counseling-attach', 'counseling_records', 'personnel_documents', false],
+		['document-attach-lost-ack', 'personnel_documents', 'counseling_records', true],
+		['counseling-attach-lost-ack', 'counseling_records', 'personnel_documents', true]
+	]) {
+		const { control, passed } = faults();
+		control.command('fault-arm', { name });
+		for (const input of [
+			insert(other),
+			providerInput(table, { method: 'POST' }),
+			providerInput('rpc/update_personnel_artifact', { method: 'POST', body: JSON.stringify({ p_table: table }) })
+		])
+			assert.equal(await (await control.fetch(...input)).text(), 'real');
+		assert.equal(control.command('fault-state').controls[name].matches, 0);
+		passed.length = 0;
+		assert.equal((await control.fetch(...insert(table))).status, 503);
+		assert.equal(passed.length, committed ? 1 : 0);
+	}
+});
+
+test('restoring a fault that never fired says the action ran without it', async () => {
+	const { control } = faults();
+	control.command('fault-arm', { name: 'document-attach' });
+	control.command('fault-arm', { name: 'setup-link-create' });
+	await control.fetch(...providerInput('rpc/issue_account_setup_link', { method: 'POST' }));
+
+	const restored = control.command('fault-restore');
+
+	assert.equal(restored.status, 'INCONCLUSIVE');
+	assert.deepEqual(restored.unfired, ['document-attach']);
+	assert.match(restored.message, /document-attach never fired/);
+	assert.deepEqual(restored.armed, []);
+	assert.equal(control.command('fault-restore').status, 'PASS');
 });
 
 test('each named fault matches only its allowlisted writes on the owned provider', async () => {

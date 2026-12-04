@@ -86,7 +86,7 @@ Request and payload rules at large, where a regression is visible in review with
 ## When behavior, architecture or authorization changes
 
 - Meaningful tests protect the changed behavior.
-- Update [Architecture](ARCHITECTURE.md) when the default architectural path changes, [Authorization and provider boundaries](AUTHORIZATION_AND_PROVIDER_BOUNDARIES.md) when authorization or provider ownership changes, and [CONTEXT.md](../../CONTEXT.md#language) when canonical terms change.
+- Update [Authorization and provider boundaries](AUTHORIZATION_AND_PROVIDER_BOUNDARIES.md) when authorization or provider ownership changes.
 - Add an ADR only as the [ADR index](ADR_INDEX.md) allows.
 - A user-visible feature or workflow change puts a proposed What's New entry in the PR body. Robert publishes it from Admin, Announcements, What's New.
 - Call out any remote migration, hosted configuration or deployment follow-up.

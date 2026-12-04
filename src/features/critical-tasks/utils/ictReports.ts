@@ -34,7 +34,7 @@ import {
 /**
  * The readiness matrix's declared divergence from the shared counting
  * convention: an empty denominator renders as a null "not applicable" cell
- * rather than 0% (see Readiness Rollup in CONTEXT.md).
+ * rather than 0% (see ICT_READINESS_ROLLUP).
  */
 const ICT_MATRIX_ROLLUP: ReadinessTallyConfig<IctStatus, null> = {
 	readyStates: ICT_READY_STATES,

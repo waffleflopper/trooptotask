@@ -618,10 +618,14 @@ export class CalendarRangeCoordinator {
 		if (job.kind === 'need') {
 			if (collections.length > 0) this.#failed = [...this.#failed, { ...job.request, collections }];
 		} else {
+			const stillAnswering = spansOf(this.#stillApplying());
 			for (const pending of this.#pendingRereads) {
-				if (collections.some((collection) => within(pending.unanswered[collection], job.request).length > 0)) {
-					pending.settle('failed');
-				}
+				const leftUnanswered = collections.some((collection) =>
+					within(pending.unanswered[collection], job.request).some(
+						(span) => missing(stillAnswering[collection], span).length > 0
+					)
+				);
+				if (leftUnanswered) pending.settle('failed');
 			}
 		}
 		this.#planRereads();

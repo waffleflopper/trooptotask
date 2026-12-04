@@ -679,7 +679,31 @@ describe('CalendarRangeCoordinator', () => {
 			expect(asked()).toHaveLength(2);
 		});
 
-		it('fails an older reread whose days a newer, wider read took over when that read fails, and never applies its late reply', async () => {
+		it('keeps an older reread waiting on its own replacement read when a newer, wider read fails', async () => {
+			reply = () => {};
+			mountCalendar();
+			const older = range.reread({ assignments: may });
+			await settle();
+			const original = reads[0];
+			const newer = range.reread({
+				availability: { rangeStart: '2026-04-01', rangeEnd: '2026-05-31' },
+				assignments: april
+			});
+			await settle();
+			const replacement = reads[1];
+			expect(replacement.read).toEqual({ ...may, collections: ['assignments'] });
+
+			original.answer({ dailyAssignments: [duty('original', '2026-05-04')] });
+			await settle();
+			reads[2].fail();
+			expect(await newer).toBe('failed');
+			replacement.answer({ dailyAssignments: [duty('replacement', '2026-05-04')] });
+
+			expect(await older).toBe('read');
+			expect(assignmentIds()).toEqual(['replacement']);
+		});
+
+		it('fails an older reread when the read replacing its days fails, and never applies its original reply', async () => {
 			reply = () => {};
 			mountCalendar();
 			const older = range.reread({ assignments: may });

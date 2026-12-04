@@ -12,7 +12,7 @@ A PR's run tests its merge with `main` as of that run. When an exact `main` comm
 
 GitHub runners are slower than Depot's, so keep timeouts generous rather than retrying.
 
-The repository is private, so every job spends the account's free Actions minutes, rounded up per job. Parallel jobs shorten the wait, but each repeats checkout and install, about half a minute with a cached `node_modules`. Before adding a job or shard, check the added minutes against the free allowance. A runner's two vCPUs share one physical core, so checks run concurrently inside one job finish later than the same checks run in sequence.
+The repository is private, so every job spends the account's free Actions minutes, rounded up per job. Parallel jobs shorten the wait, but each repeats checkout and install, about half a minute with a cached `node_modules`. Before adding a job or shard, check the added minutes against the free allowance. A runner's two vCPUs share one physical core: format, lint, governance and svelte-check took 178s in sequence and 243s run concurrently in one job, so run CPU-bound checks in sequence.
 
 Database contracts rejects drift in the generated public-schema TypeScript types and the app-owned SQL schema snapshot. Regenerate both with `mise exec node@24 -- npm run db:schema`. The snapshot covers app schemas only; read the [migrations](../supabase/migrations/) for triggers and policies on `auth.users` and `storage.objects`.
 

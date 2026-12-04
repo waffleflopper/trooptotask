@@ -25,7 +25,7 @@ An **Organization Invitation** to an email with no **User Account** bridges to a
 ### Delivery
 
 - The invitee receives two emails: the invitation and the setup link. They stay separate because invitation-outbox retry re-renders its URL, which would rotate an unrecoverable credential on every retry.
-- The invitation email links to `/auth/renew-invite?email=<invitee>` with the label `ACCOUNT_SETUP_RECOVERY_LINK_LABEL` ("Didn't get your setup link?"). The members screen quotes that label, so change both together.
+- The invitation email links to `/auth/renew-invite?email=<invitee>` with the label `ACCOUNT_SETUP_RECOVERY_LINK_LABEL` ("Didn't get your setup link?"). The members screen quotes the same constant.
 - An Organization admin's **Resend invite** resends the invitation only. It never mints a setup credential, which would let any Organization admin replace a link the invitee may be using.
 
 ### Concurrency

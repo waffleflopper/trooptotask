@@ -37,8 +37,8 @@ export const ICT_READY_STATES = ['current', 'expiring-soon'] as const satisfies 
  * Critical Tasks' Readiness Rollup convention: ready = current OR
  * expiring-soon, applicability is gated at fact emission rather than by state,
  * and counting surfaces report 0% on an empty denominator. The MOS × category
- * readiness matrix diverges to a null zero-applicable percent and declares
- * that explicitly at its own call site (see CONTEXT.md).
+ * readiness matrix diverges to a null zero-applicable percent through
+ * ICT_MATRIX_ROLLUP in ictReports.ts.
  */
 export const ICT_READINESS_ROLLUP: ReadinessTallyConfig<IctStatus, 0> = {
 	readyStates: ICT_READY_STATES,

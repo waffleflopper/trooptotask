@@ -369,7 +369,65 @@ function checkGroupScopeMigrations() {
 	);
 }
 
+const ROUTE_HANDLER_NAMES = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'fallback']);
+const GUARDED_GET =
+	/export\s+const\s+GET\b[^=]*=\s*async\s*\([^)]*\)\s*=>\s*\{|export\s+async\s+function\s+GET\s*\([^)]*\)[^{]*\{/;
+
+function exportedRouteHandlers(code) {
+	const names = [];
+	for (const match of code.matchAll(
+		/\bexport\s+(?:async\s+)?function\s+(\w+)|\bexport\s+(?:const|let|var)\s+(\w+)|\bexport\s*\{([^}]*)\}/g
+	)) {
+		const exported = match[3]
+			? match[3].split(',').map((specifier) =>
+					specifier
+						.trim()
+						.split(/\s+as\s+/)
+						.pop()
+				)
+			: [match[1] ?? match[2]];
+		names.push(...exported.filter((name) => ROUTE_HANDLER_NAMES.has(name)));
+	}
+	for (const match of code.matchAll(/\b(POST|PUT|PATCH|DELETE|HEAD|OPTIONS|fallback)\s*(?::[^=,;]*)?=(?![=>])/g)) {
+		names.push(match[1]);
+	}
+	return [...new Set(names)];
+}
+
+/** Vercel calls each cron path without a session, so the route serves only GET, and GET rejects a caller before doing anything else. */
+function collectCronAuthorizationIssues(cronPaths, readRoute) {
+	const issues = [];
+	for (const cronPath of cronPaths) {
+		const file = `src/routes${cronPath}/+server.ts`;
+		const content = readRoute(file);
+		if (content === undefined) {
+			issues.push(`Cron path ${cronPath} has no handler at ${file}`);
+			continue;
+		}
+		const code = content.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+		for (const name of exportedRouteHandlers(code).filter((name) => name !== 'GET')) {
+			issues.push(`${file}: a cron route exports only GET, not ${name}`);
+		}
+		const get = GUARDED_GET.exec(code);
+		if (!get || !/^\s*assertCronEndpointAuthorized\(/.test(code.slice(get.index + get[0].length))) {
+			issues.push(`${file}: GET must be an async function whose first statement calls assertCronEndpointAuthorized`);
+		}
+	}
+	return issues;
+}
+
+function checkCronAuthorization() {
+	const crons = JSON.parse(readRelativeFile('vercel.json')).crons ?? [];
+	errors.push(
+		...collectCronAuthorizationIssues(
+			crons.map((cron) => cron.path),
+			(file) => (existsSync(path.join(repoRoot, file)) ? readRelativeFile(file) : undefined)
+		)
+	);
+}
+
 function runGovernanceChecks() {
+	checkCronAuthorization();
 	checkRouteProviderUsage();
 	checkFeaturePermissionCouplings();
 	checkDeletedRouteAuthorizationFramework();
@@ -398,6 +456,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
 }
 
 export {
+	collectCronAuthorizationIssues,
 	collectDestructuredLocalSupabaseBindings,
 	collectFeaturePermissionCouplingIssues,
 	collectGroupScopeMigrationIssues,

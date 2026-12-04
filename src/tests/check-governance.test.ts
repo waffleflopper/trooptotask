@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 const require = createRequire(import.meta.url);
 const governance = require('../../scripts/check-governance.mjs') as {
+	collectCronAuthorizationIssues(cronPaths: string[], readRoute: (file: string) => string | undefined): string[];
 	collectFeaturePermissionCouplingIssues(sourceFiles: Array<{ path: string; content: string }>): string[];
 	collectGroupScopeMigrationIssues(
 		sourceFiles: Array<{ path: string; content: string }>,
@@ -298,5 +299,70 @@ describe('nested Group migration governance', () => {
 				}
 			])
 		).toEqual([]);
+	});
+});
+
+describe('cron endpoint authorization governance', () => {
+	const route = (body: string) => `
+		import { assertCronEndpointAuthorized } from '$features/scheduled-maintenance/index.server';
+		export const GET: RequestHandler = async ({ request }) => {
+			${body}
+		};
+	`;
+	const issues = (content: string | undefined) =>
+		governance.collectCronAuthorizationIssues(['/api/cleanup'], () => content);
+
+	it('accepts a cron handler that rejects the caller before any work', () => {
+		expect(
+			issues(
+				route('assertCronEndpointAuthorized(request.headers.get("authorization"), [secret]);\n\t\t\treturn run();')
+			)
+		).toEqual([]);
+	});
+
+	it('rejects a cron handler that works before it authorizes, or never does', () => {
+		expect(issues(route('await purge();\n\t\t\tassertCronEndpointAuthorized(header, [secret]);'))).toHaveLength(1);
+		expect(issues(route('return run();'))).toHaveLength(1);
+	});
+
+	it('accepts a function declaration and a comment above the guard', () => {
+		expect(
+			issues(`
+				export async function GET({ request }) {
+					// Vercel sends the cron secret as a bearer token.
+					assertCronEndpointAuthorized(request.headers.get('authorization'), [secret]);
+					return run();
+				}
+			`)
+		).toEqual([]);
+	});
+
+	it('rejects any other handler a cron route exports, in any export form', () => {
+		const guarded = route('assertCronEndpointAuthorized(header, [secret]);\n\t\t\treturn run();');
+		for (const extra of [
+			'export async function POST() { return purge(); }',
+			'export const DELETE = purge;',
+			'export { purge as PUT };',
+			'export const fallback = async () => purge();'
+		]) {
+			expect(issues(`${guarded}\n${extra}`)).toHaveLength(1);
+		}
+		expect(issues(guarded.replace(/};\s*$/, '}, POST = async () => purge();'))).toHaveLength(1);
+	});
+
+	it('rejects a GET that is re-exported or has an expression body', () => {
+		expect(issues('export { purge as GET };')).toHaveLength(1);
+		expect(
+			issues(`
+				export const GET = async () => purge();
+				const later = async () => {
+					assertCronEndpointAuthorized(header, [secret]);
+				};
+			`)
+		).toHaveLength(1);
+	});
+
+	it('rejects a scheduled path with no handler', () => {
+		expect(issues(undefined)).toEqual(['Cron path /api/cleanup has no handler at src/routes/api/cleanup/+server.ts']);
 	});
 });

@@ -20,7 +20,7 @@ This checkout's Supabase project is `trooptotask-v1-maintenance` on ports 56320â
 
 ## Checks
 
-The [Definition of Done](docs/architecture/DEFINITION_OF_DONE.md#required-commands) lists the checks each kind of change needs. [CI](docs/ci.md) runs them on labeled pull requests.
+Every change passes `npm run gate` and `npm run build`. The [Definition of Done](docs/architecture/DEFINITION_OF_DONE.md) adds the evidence database changes, user journeys and pull requests need. [CI](docs/ci.md) runs them on labeled pull requests.
 
 ## License
 

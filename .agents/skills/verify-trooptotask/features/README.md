@@ -1,56 +1,41 @@
 # TroopToTask feature map
 
-This is the user-facing map for the owned synthetic web app. `npm run --silent verify:app -- plan` chooses the files a
-change needs; a maintenance pass exercises every file. The [verification skill](../SKILL.md) owns planning, launch,
-doctor, native DevTools commands, generic synthetic controls, evidence and cleanup.
+This is the user-facing map for the owned synthetic web app. The [verification skill](../SKILL.md) owns planning,
+launch, driving, evidence and cleanup.
 
-Expected results come from the selected issue's acceptance and the
-[Organization/Group authorization rules](../../../../docs/architecture/AUTHORIZATION_AND_PROVIDER_BOUNDARIES.md).
+Expected results come from the selected issue's acceptance and the Organization/Group authorization rules in
+[ADR 0001](../../../../docs/architecture/adrs/0001-v1-authorization-replacement-model.md) and
+[ADR 0013](../../../../docs/architecture/adrs/0013-nested-groups-and-subtree-scope.md).
 Fixture identities make those rules observable; application output does not define the expectation.
 
 ## Baseline preconditions
 
 - Set `WORKER=1` for the default owned worker or `WORKER=2` for the second session, and use it for every command,
-  including restart and the helper. Run `npm run --silent verify:app -- doctor --worker "$WORKER"` and keep its
-  candidate, origin, and browser version. Never drive another worktree's session.
+  including restart and the helper (`V="node .agents/skills/verify-trooptotask/helpers/control.mjs --worker $WORKER"`).
+  Run `npm run --silent verify:app -- doctor --worker "$WORKER"` and keep its candidate, origin, and browser version.
+  Never drive another worktree's session.
 - `fixture` reports Organization/Group/Person/status/Sign-in Roster IDs and fixed dates. Organization A has Alpha/Able,
   Bravo/Baker, an unassigned Person, saved Alpha/mixed/unassigned rosters, and a historical March status. The Alpha
   roster has a synthetic signed PDF and a deliberately older Personnel snapshot. Organization B has Foreign, a private
   roster, and private Calendar data. Today's seeded Baker training and the modal's default date use the local date
   returned by `fixture`.
-- Use `npm run --silent verify:app -- login manager|viewer|scoped --worker "$WORKER"` for Personnel. Set
-  `V="node .agents/skills/verify-trooptotask/helpers/control.mjs --worker $WORKER"`, then run `$V actor ROLE calendar`
-  (or `calendar/settings`, `calendar/bulk`, `calendar/reports`) for Calendar actors. Each actor gets an isolated browser
-  context; record its returned page ID and Organization ID.
 - Catalog deletions and federal-holiday reset change original seeded rows. Drive those after journeys that need the
-  rows, or restart only this owned worker before the next dependent journey. After restart, run `doctor` and
-  `$V fixture` again and use fresh page/fixture IDs; `clean-seeds` only removes helper-created temporary rows.
+  rows, or restart only this owned worker before the next dependent journey.
 
 ## Driving conventions
 
-Use `PAGE` for the returned page ID. For a control with a unique accessible name, `$V click PAGE ROLE NAME` and
-`$V fill PAGE ROLE NAME VALUE` snapshot and act in one call. Otherwise take a fresh `take_snapshot`, select the UID
-beside the named control, and repeat after a dialog or navigation:
-
-```bash
-npm run --silent verify:app -- tool take_snapshot "{\"pageId\":$PAGE}" --worker "$WORKER"
-npm run --silent verify:app -- tool click "{\"pageId\":$PAGE,\"uid\":\"$UID\"}" --worker "$WORKER"
-```
-
-Navigate between user pages through visible links and menus. For a fixed seeded date, use the Month and year picker,
-then choose the relevant named Person row and date cell. If several cells have the same name, a narrowly scoped DOM
-click on that visible row/day button through `evaluate_script` is allowed; do not call application handlers. Read-only
-authenticated `fetch` through that same signed-in page can establish a denied status or compare known fixture IDs in
-page data. The helper's `rows` command gives exact disposable-provider readback.
+Use `PAGE` for the returned page ID. Navigate between user pages through visible links and menus. For a fixed seeded
+date, use the Month and year picker, then choose the relevant named Person row and date cell. If several cells have the
+same name, a narrowly scoped DOM click on that visible row/day button through `evaluate_script` is allowed; do not call
+application handlers.
 
 ## Viewer-day checks
 
 Operational "today" is the viewer's local day, so date checks need a browser day that differs from the UTC day. Choose
 `Pacific/Kiritimati` (UTC+14) when the current UTC hour is 10 or later, otherwise `Pacific/Pago_Pago` (UTC−11). After
 the first page opens, read `() => Intl.DateTimeFormat().resolvedOptions().timeZone` with `evaluate_script` and record
-it; a different answer means the zone did not reach Chrome and the date check is unavailable, not passed. The first page
-writes the browser's zone to the `t2t_tz` cookie and reloads its server data once on the browser day, with no manual
-reload. A server-rendered date still on the UTC day after that is a failure. `$V fixture` dates such as `ui` still use
+it; a different answer means the zone did not reach Chrome and the date check is unavailable, not passed. Once the
+first page settles, a server-rendered date still on the UTC day is a failure. `$V fixture` dates such as `ui` still use
 the host day; derive the browser day from `evaluate_script` (`() => new Date().toLocaleDateString('en-CA')`) and set up
 date-boundary rows relative to it.
 
@@ -204,26 +189,9 @@ exercises.
 
 ## Lower-level checks
 
-Browser recipes do not replace component, server, provider or SQL checks. For a code change, run the affected Vitest
-files with `npm run test -- <file>` and follow the
-[Definition of Done](../../../../docs/architecture/DEFINITION_OF_DONE.md#required-commands). For example,
-`src/features/calendar/import/statusImportLane.test.ts`, `availabilityImport.server.test.ts`,
-`stores/availability.svelte.test.ts`, `components/CalendarSettingsPage.test.ts`, `stores/specialDays.svelte.test.ts`,
-Calendar route server tests, and Personnel/Group route tests cover behavior below the UI. The SQL controls
-`supabase/tests/calendar_lane_unassigned_scope.sql`, `calendar_catalog_scope.sql`, `calendar_persistence_isolation.sql`,
-`calendar_availability_import.sql`, and `personnel_unassigned_row_scope.sql` require the separately owned disposable
-database procedure in the Definition of Done; never aim them at the existing local or remote database. A browser request
-denial complements those checks, and a UI affordance does not establish RLS.
-
-Run `node --test scripts/verification/pointer-drag.test.mjs` for its boundaries.
-
-Run `node --test .agents/skills/verify-trooptotask/helpers/da6-fixtures.test.mjs` for the DA 6 seed's pick rule.
-
-For focused checks of network response ordering, feedback and scoped request capture, run
-`node --test .agents/skills/verify-trooptotask/helpers/network-control.test.mjs .agents/skills/verify-trooptotask/helpers/feedback-control.test.mjs`.
-
-Run `node --test scripts/verification/outbound-controls.test.mjs` for the sink and fault boundaries and
-`node --test .agents/skills/verify-trooptotask/helpers/identity-controls.test.mjs` for the command shapes and readback.
+Browser recipes do not replace component, server, provider or SQL checks. SQL contracts need the disposable database
+procedure in the [Definition of Done](../../../../docs/architecture/DEFINITION_OF_DONE.md#isolated-database-checks);
+never aim them at the existing local or remote database.
 
 ## Feature entry contract
 
@@ -246,10 +214,9 @@ fallback:
 - `fallback` is optional. It selects the recipe for a matching file no recipe covers, alongside the recipes that cover
   the file's importers. Use it for a feature directory whose files the area's other recipes mostly claim.
 
-When a recipe starts or stops exercising a file, change `covers` in the same edit. `scripts/verification/plan.test.ts`
-fails when a `covers` or `fallback` glob matches nothing or a route entry file has no recipe.
+When a recipe starts or stops exercising a file, change `covers` in the same edit.
 
-After the frontmatter come one user-facing summary and four H2 sections in order: `Sub-features`,
-`How to get to it (user POV)`, `Driving it with verify:app`, and `Gotchas`. Keep preconditions, concrete actions,
-expected observations, and evidence capture together. Group a journey by what a member is doing, not by a script or one
-assertion.
+After the frontmatter come one user-facing summary and four H2 sections in this order: `Sub-features`,
+`How to get to it (user POV)`, `Driving it with verify:app`, and `Gotchas`. A recipe may add H2 sections between or
+after them, such as `Helper controls` or one per journey. Keep preconditions, concrete actions, expected observations,
+and evidence capture together. Group a journey by what a member is doing, not by a script or one assertion.

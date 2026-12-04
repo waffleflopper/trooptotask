@@ -1,6 +1,6 @@
 /**
  * Currency Status — the single, provider-free currency clock behind both
- * Training Type status and Critical Task status (see CONTEXT.md glossary).
+ * Training Type status and Critical Task status.
  *
  * It answers one question: given an effective expiration date and a set of
  * ordered warning thresholds, is a dated requirement `not-recorded`, `current`,

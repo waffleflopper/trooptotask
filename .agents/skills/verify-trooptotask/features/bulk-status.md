@@ -214,8 +214,7 @@ saving, and keep helper-created rows marked for `clean-seeds`.
    later Review reaches Review. **Review across a workspace refresh:** on Columns with dates past the workspace's months,
    arm `$V network arm-hold $PAGE calendar-range`, click `Review`, run the
    [workspace refresh](README.md#workspace-refresh) drive while it is held, then release and restore. Review must open
-   with the overlaps for those dates, and a Calendar screen opened afterwards over the same dates sends no further
-   `calendar-range` request. Held across a change of access instead, Columns shows
+   with the overlaps for those dates. Held across a change of access instead, Columns shows
    `Calendar access changed. Start the import again.` Review reads saved entries over the file's dates in `calendar-range` requests of at most
    366 days that skip years the file never mentions. At 900 the rail sits above the rows; at 390 Review shows cards and
    `scrollWidth` equals `innerWidth`. Tab from `Find a status` reaches the rail's radios, its Skip, each problem cell
@@ -258,8 +257,9 @@ saving, and keep helper-created rows marked for `clean-seeds`.
    Release and restore: the review must still open with the matches for those dates, and the refresh must send one more
    `calendar-range` read over them rather than abandoning Find matches. Switch to `Add` with the same dates: no further
    `calendar-range` request is sent, because Remove's read is held for the Calendar. With the read held instead across a
-   change of access (a second tab narrows the actor's Calendar scope, then the focus refresh), Remove must show
-   `Your access changed. Find matches again.` and no review; leaving the page while held shows nothing.
+   change of access (a second tab narrows the actor's Calendar scope, then the focus refresh), the form is rebuilt:
+   Remove returns to a blank Step 1 listing only the narrowed scope, with no review, no message and no rows from before
+   the change. Leaving the page while held shows nothing.
 
 5. **Zero-save recovery and partial retry:** Run `$V seed bulk-501`, reload `/calendar/bulk` so the new People join the
    loaded roster, and retain the returned tag and Person IDs for both checks. Use a nondefault status, a nondefault

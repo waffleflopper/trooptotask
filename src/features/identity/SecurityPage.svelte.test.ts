@@ -344,6 +344,32 @@ describe('two-factor row', () => {
 		}
 	);
 
+	it.each([
+		['a wrong code', 401, 'Invalid authenticator code. Try again.'],
+		['an unavailable provider', 503, 'provider unavailable']
+	])('moves focus from the pressed Turn off button back to the code after %s', async (_, status, error) => {
+		let refuse!: () => void;
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(
+				() =>
+					new Promise<Response>((resolve) => {
+						refuse = () => resolve(Response.json({ error }, { status }));
+					})
+			)
+		);
+		renderPage(true);
+		const { code, confirm } = await openTurnOff();
+		await fireEvent.input(code, { target: { value: '123456' } });
+		confirm.focus();
+		await fireEvent.click(confirm);
+		await waitFor(() => expect(confirm).toBeDisabled());
+		refuse();
+
+		await waitFor(() => expect(code).toBeEnabled());
+		await waitFor(() => expect(code).toHaveFocus());
+	});
+
 	it('turns two-factor off without taking focus from a row opened while it ran', async () => {
 		let answer!: (response: Response) => void;
 		vi.stubGlobal(

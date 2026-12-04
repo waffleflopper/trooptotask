@@ -331,13 +331,13 @@
 				const message = payload?.error ?? 'Failed to disable MFA';
 				if (message === MFA_DISABLE_CODE_REJECTED_MESSAGE) disableCodeError = message;
 				else mfaError = message;
-				return;
+			} else {
+				mfaEnabled = false;
+				mfaSuccess = 'Two-factor is off.';
+				disableCode = '';
+				if (openRow === 'turn-off') openRow = null;
+				void invalidateAll();
 			}
-			mfaEnabled = false;
-			mfaSuccess = 'Two-factor is off.';
-			disableCode = '';
-			if (openRow === 'turn-off') openRow = null;
-			void invalidateAll();
 		} catch (cause: unknown) {
 			if (sameRow()) mfaError = cause instanceof Error ? cause.message : 'Failed to disable MFA';
 		} finally {

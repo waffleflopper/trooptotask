@@ -94,7 +94,8 @@ type and assignee across Calendar, the Duty planner and report reads; a clear re
 - `planner-range-retry`: a failed uncovered month load settles with Retry; a successful retry restores editable local
   assignments.
 - `planner-refresh`: a Calendar workspace refresh while the planner shows a month past the workspace's months keeps
-  the table mounted and editable, never `aria-busy="true"`, while one `calendar-range` read revalidates the month.
+  the table mounted and editable, never `aria-busy="true"`, while one `calendar-range` read revalidates the month. If
+  that read fails, the table stays and `Calendar could not be refreshed` offers `Retry Calendar`.
 - `assignment-authorization`: view-only, no-Calendar, Group-scoped and foreign-Organization actors cannot write outside
   their authority.
 - `calendar-lanes`: each shown assignment type is a lane under the Calendar dates, followed by the Days lane; an open
@@ -549,8 +550,14 @@ August 2026, day for day.`, `Fills 1 slot.` (Sun 20 Sept from Thu 20 Aug), and `
   `CalendarPeriodNavigation.test.ts`.
 - Drive `planner-refresh` with the [workspace refresh](README.md#workspace-refresh) drive. A refresh rebuilds the
   workspace around the anchor cookie, so after showing a far month in the planner, move Calendar back to `Today` in a
-  second tab before the drive; otherwise the shown month becomes a workspace month and only the month before it is
-  read again.
+  second tab and close it before the drive; otherwise the shown month becomes a workspace month and only the month
+  before it is read again. **Failed re-read:** show March 2027 from a December anchor, mark the
+  `March 2027 duty assignments` region with `data-proof` and arm `$V network arm-fail $PAGE calendar-range` before the
+  focus. The data load succeeds; the marked region stays mounted with its cells and no `aria-busy="true"`, and
+  `Calendar could not be refreshed` with `Retry Calendar` shows above the page header, with `scrollWidth` equal to
+  `innerWidth` at 390x844. The synthetic 503 makes no real request, so read it from `network state`. Restore, clear
+  resource timings and click `Retry Calendar`: the alert clears and one `calendar-range` `200` reads the shown month
+  with the copy source's month before it (`rangeStart=2027-02-01&rangeEnd=2027-03-31`).
 - The column menu's `Assignee` is a native select, so `fill` it with the option's text (`SPC Able, Synthetic`), and
   `Days` is a radio group. The button names the count (`Fill 20 days`) and stays disabled until an assignee is chosen.
 - `actor` can reuse a page's client store from before a seed or `clean-seeds`, so the panel may list the old rows.

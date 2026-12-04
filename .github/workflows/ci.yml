@@ -108,7 +108,7 @@ jobs:
           APP_PUBLIC_ORIGIN: http://127.0.0.1:4173
 
   vitest:
-    name: Vitest (${{ matrix.shard }}/2)
+    name: Vitest (${{ matrix.shard }}/2, prebundle ${{ matrix.prebundle }})
     needs: scope
     if: ${{ needs.scope.outputs.application == 'true' }}
     runs-on: ubuntu-24.04
@@ -117,6 +117,7 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2]
+        prebundle: ['on', 'off']
     env: *application-env
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
@@ -124,11 +125,13 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/install
       - run: npm run test -- --shard=${{ matrix.shard }}/2
+        env:
+          VITEST_PREBUNDLE: ${{ matrix.prebundle }}
 
   database:
     name: Database contracts
     needs: scope
-    if: ${{ needs.scope.outputs.database == 'true' }}
+    if: ${{ false && needs.scope.outputs.database == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

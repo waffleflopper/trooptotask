@@ -21,7 +21,7 @@ const svelteRuntime = Object.entries(createRequire(import.meta.url)('svelte/pack
 	.map(([entry]) => entry.replace(/^\./, 'svelte'))
 	.filter((entry) => !/compiler|server/.test(entry));
 const prebundled = {
-	enabled: true,
+	enabled: process.env.VITEST_PREBUNDLE !== 'off',
 	include: ['bits-ui', 'layerchart', '@internationalized/date', 'd3-scale', 'runed', ...svelteRuntime]
 };
 

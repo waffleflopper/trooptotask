@@ -1,7 +1,12 @@
 // @vitest-environment happy-dom
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CalendarRangeCoordinator, type CalendarRangeNeed } from './CalendarRangeCoordinator.svelte';
+import {
+	CalendarRangeCoordinator,
+	rereadCalendarRange,
+	type CalendarRangeNeed
+} from './CalendarRangeCoordinator.svelte';
+import { availabilityStore } from '$features/calendar/stores/availability.svelte';
 import { calendarWorkspaceLane } from '$features/calendar/calendarWorkspaceLane';
 import { dailyAssignmentsStore } from '$features/calendar/stores/dailyAssignments.svelte';
 import { LaneWorkspace, type LaneWorkspaceOptions } from '$lib/utils/laneWorkspace.svelte';
@@ -369,17 +374,24 @@ describe('CalendarRangeCoordinator', () => {
 			expect(shown.eventsStatus).toBe('error');
 		});
 
-		it('reads the days a need shows while the reads a refresh superseded never answer', async () => {
+		it('reads the days a need shows once the reads a refresh superseded settle, still two at a time', async () => {
 			reply = () => {};
 			const far = mountNeed(() => both({ rangeStart: '2027-06-01', rangeEnd: '2027-06-30' }));
 			const farther = mountNeed(() => both({ rangeStart: '2028-06-01', rangeEnd: '2028-06-30' }));
 			await settle();
+			const superseded = [...reads];
+
+			await refresh();
+			expect(reads).toHaveLength(2);
 
 			reply = (held) => held.answer();
-			await refresh();
+			superseded.forEach((held) => held.answer({ dailyAssignments: [duty('superseded', '2027-06-04')] }));
+			await settle();
 
+			expect(reads).toHaveLength(4);
 			expect(far.matrixStatus).toBe('ready');
 			expect(farther.matrixStatus).toBe('ready');
+			expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual([]);
 		});
 
 		it('drops the reply to a read a newer refresh superseded, and reads the days again', async () => {
@@ -479,70 +491,297 @@ describe('CalendarRangeCoordinator', () => {
 		});
 	});
 
-	describe('when a refresh denies Calendar access', () => {
-		const deny = () => Promise.resolve({ laneKey: 'calendar' as const, access: 'restricted' as const });
-
-		it('abandons an assignments reread that lands as the denial clears the stores', async () => {
-			reply = () => {};
-			const calendar = mountCalendar();
-			const pending = range.rereadAssignments(april);
-			await settle();
-
-			reads[0].answer({ dailyAssignments: [duty('read', '2026-04-04')] });
-			calendar.show(deny());
-
-			expect(await pending).toBe('abandoned');
-			expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual([]);
+	describe('reread', () => {
+		const availabilityOf = (id: string, date: string) => ({
+			id,
+			personnelId: 'p-1',
+			statusTypeId: 'leave',
+			startDate: date,
+			endDate: date,
+			note: null
 		});
-	});
+		const availabilityIds = () => availabilityStore.items.map(({ id }) => id).sort();
+		const assignmentIds = () => dailyAssignmentsStore.assignments.map(({ id }) => id).sort();
 
-	describe('rereadAssignments', () => {
-		it('applies the assignments read again and reports the read', async () => {
+		it('reads held days fresh, applies them and reports the read', async () => {
+			source = calendarWorkspace('org-1', spring, [duty('carried', '2026-04-04')]);
 			reply = (held) => held.answer({ dailyAssignments: [duty('changed', '2026-04-04', 'p-2')] });
 			mountCalendar();
 
-			expect(await range.rereadAssignments(april)).toBe('read');
+			expect(await range.reread({ assignments: april })).toBe('read');
 			expect(asked()).toEqual([{ ...april, collections: ['assignments'] }]);
-			expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual(['changed']);
+			expect(assignmentIds()).toEqual(['changed']);
 		});
 
-		it('reports a failed read and leaves the stores as they were', async () => {
-			source = calendarWorkspace('org-1', spring, [duty('carried', '2026-04-10')]);
-			reply = (held) => held.fail();
+		it('reads nothing for empty coverage', async () => {
 			mountCalendar();
 
-			expect(await range.rereadAssignments(april)).toBe('failed');
-			expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual(['carried']);
+			expect(await range.reread({})).toBe('read');
+			expect(asked()).toEqual([]);
 		});
 
-		it('abandons a late reply from an Organization the user has left', async () => {
-			reply = () => {};
-			const calendar = mountCalendar();
-			const pending = range.rereadAssignments(april);
+		it('holds the days it read, so a need over them reads nothing more', async () => {
+			mountCalendar();
+
+			expect(await range.reread({ availability: june })).toBe('read');
+			const need = mountNeed(() => ({ availability: june }));
 			await settle();
 
-			endOrganizationLifetime();
-			calendar.signIn('org-2');
-			calendar.show(calendarWorkspace('org-2', spring, [duty('org-2-slot', '2026-04-15')]));
-			await settle();
-			reads[0].answer({ dailyAssignments: [duty('org-1-slot', '2026-04-04')] });
-
-			expect(await pending).toBe('abandoned');
-			expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual(['org-2-slot']);
+			expect(range.holds({ availability: june })).toBe(true);
+			expect(need.matrixStatus).toBe('ready');
+			expect(asked()).toEqual([{ ...june, collections: ['availability'] }]);
 		});
 
-		it('abandons a late reply once the workspace refreshed with newer assignments', async () => {
+		it('reports its failure only to the caller and leaves the stores and every need as they were', async () => {
+			source = calendarWorkspace('org-1', spring, [duty('carried', '2026-04-10')]);
+			mountCalendar();
+			const shown = mountNeed(() => both(april));
+			reply = (held) => held.fail();
+
+			expect(await range.reread({ assignments: april })).toBe('failed');
+			reply = (held) => held.answer();
+			const unheld = mountNeed(() => both(june));
+			await settle();
+
+			expect(assignmentIds()).toEqual(['carried']);
+			expect(shown.matrixStatus).toBe('ready');
+			expect(shown.heldRereadFailed).toBe(false);
+			expect(unheld.matrixStatus).toBe('ready');
+		});
+
+		it('reads a span over 366 days in chunks, two at a time, and reports the read once every chunk answers', async () => {
+			reply = () => {};
+			mountCalendar();
+			let result: string | undefined;
+			void range.reread({ availability: { rangeStart: '2027-01-01', rangeEnd: '2029-03-10' } }).then((value) => {
+				result = value;
+			});
+			await settle();
+
+			expect(asked()).toEqual([
+				{ rangeStart: '2027-01-01', rangeEnd: '2028-01-01', collections: ['availability'] },
+				{ rangeStart: '2028-01-02', rangeEnd: '2029-01-01', collections: ['availability'] }
+			]);
+			reads[0].answer();
+			reads[1].answer();
+			await settle();
+			expect(result).toBeUndefined();
+			expect(reads[2].read).toEqual({
+				rangeStart: '2029-01-02',
+				rangeEnd: '2029-03-10',
+				collections: ['availability']
+			});
+
+			reads[2].answer();
+			await settle();
+			expect(result).toBe('read');
+		});
+
+		it('leaves before every need read still waiting for a transport', async () => {
+			reply = () => {};
+			mountCalendar();
+			mountNeed(() => both({ rangeStart: '2027-01-01', rangeEnd: '2027-01-31' }));
+			mountNeed(() => both({ rangeStart: '2027-02-01', rangeEnd: '2027-02-28' }));
+			await settle();
+			mountNeed(() => both({ rangeStart: '2027-09-01', rangeEnd: '2027-09-30' }));
+			await settle();
+			void range.reread({ availability: june });
+			expect(reads).toHaveLength(2);
+
+			reads[0].answer();
+			await settle();
+
+			expect(reads[2].read).toEqual({ ...june, collections: ['availability'] });
+		});
+
+		it('reads its days again when the workspace refreshes in the same scope, and applies only the new reply', async () => {
 			reply = () => {};
 			const calendar = mountCalendar();
-			const pending = range.rereadAssignments(april);
+			const pending = range.reread({ assignments: april });
 			await settle();
 
 			calendar.show(calendarWorkspace('org-1', spring, [duty('refreshed', '2026-04-04', 'p-2')]));
 			await settle();
-			reads[0].answer({ dailyAssignments: [duty('reread', '2026-04-04')] });
+			expect(asked()).toEqual([
+				{ ...april, collections: ['assignments'] },
+				{ ...april, collections: ['assignments'] }
+			]);
+			reads[0].answer({ dailyAssignments: [duty('before-refresh', '2026-04-04')] });
+			await settle();
+			expect(assignmentIds()).toEqual(['refreshed']);
+
+			reads[1].answer({ dailyAssignments: [duty('after-refresh', '2026-04-04')] });
+			expect(await pending).toBe('read');
+			expect(assignmentIds()).toEqual(['after-refresh']);
+		});
+
+		it('takes the overlapping days over from a read already on its way, whose other days are read again', async () => {
+			reply = () => {};
+			mountCalendar();
+			const may = mountNeed(() => ({ availability: { rangeStart: '2026-05-01', rangeEnd: '2026-05-31' } }));
+			await settle();
+			const beforeSave = reads[0];
+			reply = (held) => held.answer({ availabilityEntries: [availabilityOf('saved', '2026-05-04')] });
+
+			expect(await range.reread({ availability: { rangeStart: '2026-05-04', rangeEnd: '2026-05-04' } })).toBe('read');
+			reply = (held) => held.answer({ availabilityEntries: [availabilityOf('saved', '2026-05-04')] });
+			beforeSave.answer({ availabilityEntries: [availabilityOf('before-save', '2026-05-10')] });
+			await settle();
+
+			expect(availabilityIds()).toEqual(['saved']);
+			expect(asked().slice(2)).toEqual([
+				{ rangeStart: '2026-05-01', rangeEnd: '2026-05-03', collections: ['availability'] },
+				{ rangeStart: '2026-05-05', rangeEnd: '2026-05-31', collections: ['availability'] }
+			]);
+			expect(may.matrixStatus).toBe('ready');
+		});
+
+		it('leaves a read already on its way over other days to apply', async () => {
+			reply = () => {};
+			mountCalendar();
+			mountNeed(() => ({ availability: { rangeStart: '2026-09-01', rangeEnd: '2026-09-30' } }));
+			await settle();
+			const september = reads[0];
+			reply = (held) => held.answer({ availabilityEntries: [availabilityOf('saved', '2026-05-04')] });
+
+			expect(await range.reread({ availability: { rangeStart: '2026-05-04', rangeEnd: '2026-05-04' } })).toBe('read');
+			september.answer({ availabilityEntries: [availabilityOf('september', '2026-09-10')] });
+			await settle();
+
+			expect(availabilityIds()).toEqual(['saved', 'september']);
+			expect(asked()).toHaveLength(2);
+		});
+
+		it('waits on a newer reread over the same days instead of reading them a third time', async () => {
+			reply = () => {};
+			mountCalendar();
+			const older = range.reread({ assignments: april });
+			await settle();
+			const newer = range.reread({ assignments: april });
+			await settle();
+
+			reads[1].answer({ dailyAssignments: [duty('newer', '2026-04-04')] });
+			reads[0].answer({ dailyAssignments: [duty('older', '2026-04-04')] });
+
+			expect(await newer).toBe('read');
+			expect(await older).toBe('read');
+			expect(asked()).toHaveLength(2);
+			expect(assignmentIds()).toEqual(['newer']);
+		});
+
+		it('abandons when the Organization changes, and never applies the late reply', async () => {
+			reply = () => {};
+			const calendar = mountCalendar();
+			const pending = range.reread({ assignments: april });
+			await settle();
+
+			endOrganizationLifetime();
+			expect(await pending).toBe('abandoned');
+			calendar.signIn('org-2');
+			calendar.show(calendarWorkspace('org-2', spring, [duty('org-2-slot', '2026-04-15')]));
+			await settle();
+			reads[0].answer({ dailyAssignments: [duty('org-1-slot', '2026-04-04')] });
+			await settle();
+
+			expect(assignmentIds()).toEqual(['org-2-slot']);
+		});
+
+		it('abandons when access changes, and reads nothing while it cannot view the Calendar', async () => {
+			reply = () => {};
+			const calendar = mountCalendar();
+			const pending = range.reread({ assignments: april });
+			await settle();
+
+			calendar.signIn('org-1', 'none');
 
 			expect(await pending).toBe('abandoned');
-			expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual(['refreshed']);
+			expect(await range.reread({ assignments: april })).toBe('abandoned');
+			expect(reads).toHaveLength(1);
+		});
+
+		it('abandons a reread that lands as a denial clears the stores', async () => {
+			reply = () => {};
+			const calendar = mountCalendar();
+			const pending = range.reread({ assignments: april });
+			await settle();
+
+			reads[0].answer({ dailyAssignments: [duty('read', '2026-04-04')] });
+			calendar.show(Promise.resolve({ laneKey: 'calendar' as const, access: 'restricted' as const }));
+
+			expect(await pending).toBe('abandoned');
+			expect(assignmentIds()).toEqual([]);
+		});
+
+		it('abandons when the Calendar is left, and applies nothing more', async () => {
+			reply = () => {};
+			const calendar = mountCalendar();
+			const pending = range.reread({ assignments: april });
+			await settle();
+
+			calendar.leave();
+			expect(await pending).toBe('abandoned');
+			reads[0].answer({ dailyAssignments: [duty('left', '2026-04-04')] });
+			await settle();
+
+			expect(assignmentIds()).toEqual([]);
+		});
+	});
+
+	describe('rereadCalendarRange', () => {
+		let current = true;
+
+		beforeEach(() => {
+			dailyAssignmentsStore.load([], [duty('held', '2026-04-04')], 'org-1');
+		});
+
+		it('reads the days fresh into the stores, two at a time', async () => {
+			reply = () => {};
+			const pending = rereadCalendarRange({
+				orgId: 'org-1',
+				coverage: { assignments: { rangeStart: '2026-01-01', rangeEnd: '2028-06-30' } },
+				isCurrent: () => true,
+				loadRange
+			});
+			await settle();
+			expect(reads).toHaveLength(2);
+
+			reads[0].answer({ dailyAssignments: [duty('reread', '2026-04-04', 'p-2')] });
+			await settle();
+			reads[1].answer();
+			reads[2].answer();
+
+			expect(await pending).toBe('read');
+			expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual(['reread']);
+		});
+
+		it('reports a failed read and leaves the stores as they were', async () => {
+			reply = (held) => held.fail();
+
+			expect(
+				await rereadCalendarRange({
+					orgId: 'org-1',
+					coverage: { assignments: april },
+					isCurrent: () => true,
+					loadRange
+				})
+			).toBe('failed');
+			expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual(['held']);
+		});
+
+		it.each([
+			['the user left the Organization', () => true, endOrganizationLifetime],
+			['the caller stopped being current', () => current, () => (current = false)]
+		])('applies nothing once %s', async (_name, isCurrent, leave) => {
+			current = true;
+			reply = () => {};
+			const pending = rereadCalendarRange({ orgId: 'org-1', coverage: { assignments: april }, isCurrent, loadRange });
+			await settle();
+
+			leave();
+			reads[0].answer({ dailyAssignments: [duty('late', '2026-04-04')] });
+
+			expect(await pending).toBe('abandoned');
+			expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual(['held']);
 		});
 	});
 
@@ -636,7 +875,7 @@ describe('CalendarRangeCoordinator', () => {
 			expect(range.taskingFacts.needAction).toBe(0);
 		});
 
-		it('reads the held Events again after a Tasking write and keeps the newer Tasking facts', async () => {
+		it('reads the Events of the given days again after a Tasking write and keeps the newer Tasking facts', async () => {
 			reply = (held) => held.answer(loaded(2));
 			mountCalendar();
 			mountNeed(() => withEvents);
@@ -644,77 +883,27 @@ describe('CalendarRangeCoordinator', () => {
 			expect(range.taskingFacts.needAction).toBe(2);
 
 			reply = (held) => held.answer(loaded(1));
-			expect(await range.rereadEvents()).toBe('read');
+			expect(await range.reread({ events: april })).toBe('read');
 
 			expect(asked()[1]).toEqual({ ...april, collections: ['events'] });
 			expect(range.taskingFacts.needAction).toBe(1);
 			expect(range.taskingFacts.events.e1?.needAction).toBe(1);
 		});
 
-		it('keeps the newer reread when an older one answers last', async () => {
-			reply = (held) => held.answer(loaded(3));
-			mountCalendar();
-			mountNeed(() => withEvents);
-			await settle();
-
-			reply = () => {};
-			const older = range.rereadEvents();
-			const newer = range.rereadEvents();
-			reads[2].answer(loaded(1));
-			expect(await newer).toBe('read');
-			reads[1].answer(loaded(2));
-
-			expect(await older).toBe('abandoned');
-			expect(range.taskingFacts.needAction).toBe(1);
-		});
-
-		it('reads the Events again when a range read began before a reread', async () => {
+		it('keeps the held Tasking facts when reading them again is refused', async () => {
 			reply = (held) => held.answer(loaded(2));
 			mountCalendar();
-			mountNeed(() => withEvents);
+			const need = mountNeed(() => withEvents);
 			await settle();
-
-			reply = () => {};
-			const mayNeed = mountNeed(() => ({ ...both(may), events: may }));
-			await settle();
-			const olderRange = reads[1];
 
 			reply = (held) => held.answer({ projection: { kind: 'failed' } });
-			expect(await range.rereadEvents()).toBe('failed');
-			reply = (held) => held.answer(loaded(1));
-			olderRange.answer(loaded(2));
-			await settle();
+			expect(await range.reread({ events: april })).toBe('failed');
 
-			expect(asked().at(-1)).toEqual({ ...may, collections: ['events'] });
-			expect(range.taskingFacts.needAction).toBe(1);
-			expect(mayNeed.eventsStatus).toBe('ready');
+			expect(range.taskingFacts.needAction).toBe(2);
+			expect(need.eventsStatus).toBe('ready');
 		});
 
-		it('reads the held Events again two spans at a time', async () => {
-			reply = (held) => held.answer(loaded(2));
-			mountCalendar();
-			mountNeed(() => withEvents);
-			mountNeed(() => ({ events: { rangeStart: '2027-07-01', rangeEnd: '2027-07-31' } }));
-			mountNeed(() => ({ events: { rangeStart: '2028-07-01', rangeEnd: '2028-07-31' } }));
-			await settle();
-			const before = reads.length;
-
-			reply = () => {};
-			const reread = range.rereadEvents();
-			await settle();
-			expect(reads.length - before).toBe(2);
-
-			reads[before].answer(loaded(1));
-			await settle();
-			expect(reads.length - before).toBe(3);
-			reads[before + 1].answer(loaded(1));
-			reads[before + 2].answer(loaded(1));
-
-			expect(await reread).toBe('read');
-			expect(range.taskingFacts.needAction).toBe(1);
-		});
-
-		it('reads the Events again when a range read that began before a reread fails', async () => {
+		it('takes the Events over from a read already on its way over other days, which still applies its other collections', async () => {
 			reply = (held) => held.answer(loaded(2));
 			mountCalendar();
 			mountNeed(() => withEvents);
@@ -723,11 +912,34 @@ describe('CalendarRangeCoordinator', () => {
 			reply = () => {};
 			const mayNeed = mountNeed(() => ({ ...both(may), events: may }));
 			await settle();
-			const olderRange = reads[1];
+			const beforeWrite = reads[1];
 
 			reply = (held) => held.answer(loaded(1));
-			expect(await range.rereadEvents()).toBe('read');
-			olderRange.fail();
+			expect(await range.reread({ events: april })).toBe('read');
+			beforeWrite.answer({ ...loaded(3), dailyAssignments: [duty('may-slot', '2026-05-04')] });
+			await settle();
+
+			expect(range.taskingFacts.needAction).toBe(1);
+			expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual(['may-slot']);
+			expect(asked().at(-1)).toEqual({ ...may, collections: ['events'] });
+			expect(mayNeed.eventsStatus).toBe('ready');
+			expect(mayNeed.matrixStatus).toBe('ready');
+		});
+
+		it('reads the Events again when a read that began before a reread fails', async () => {
+			reply = (held) => held.answer(loaded(2));
+			mountCalendar();
+			mountNeed(() => withEvents);
+			await settle();
+
+			reply = () => {};
+			const mayNeed = mountNeed(() => ({ ...both(may), events: may }));
+			await settle();
+			const beforeWrite = reads[1];
+
+			reply = (held) => held.answer(loaded(1));
+			expect(await range.reread({ events: april })).toBe('read');
+			beforeWrite.fail();
 			await settle();
 
 			expect(asked().at(-1)).toEqual({ ...may, collections: ['events'] });
@@ -735,41 +947,46 @@ describe('CalendarRangeCoordinator', () => {
 			expect(mayNeed.matrixStatus).toBe('error');
 		});
 
-		it('stops reading for a reread that a newer reread or leaving the Calendar superseded', async () => {
+		it('counts held Events outside the reread as unread, so only a need showing them reads them again', async () => {
 			reply = (held) => held.answer(loaded(2));
-			const calendar = mountCalendar();
+			mountCalendar();
 			mountNeed(() => withEvents);
-			mountNeed(() => ({ events: { rangeStart: '2027-07-01', rangeEnd: '2027-07-31' } }));
-			mountNeed(() => ({ events: { rangeStart: '2028-07-01', rangeEnd: '2028-07-31' } }));
+			mountNeed(() => ({ events: may })).unmount();
 			await settle();
 			const before = reads.length;
 
-			reply = () => {};
-			void range.rereadEvents();
-			void range.rereadEvents();
+			expect(await range.reread({ events: april })).toBe('read');
 			await settle();
-			expect(reads.length - before).toBe(4);
+			expect(asked().slice(before)).toEqual([{ ...april, collections: ['events'] }]);
+			expect(range.holds({ events: may })).toBe(true);
 
-			reads[before].answer(loaded(1));
+			const mayNeed = mountNeed(() => ({ events: may }));
 			await settle();
-			expect(reads.length - before).toBe(4);
 
-			calendar.leave();
-			reads[before + 2].answer(loaded(1));
-			await settle();
-			expect(reads.length - before).toBe(4);
+			expect(mayNeed.eventsStatus).toBe('ready');
+			expect(asked().slice(before)).toEqual([
+				{ ...april, collections: ['events'] },
+				{ ...may, collections: ['events'] }
+			]);
 		});
 
-		it('keeps the held Tasking facts when reading them again fails', async () => {
-			reply = (held) => held.answer(loaded(2));
+		it('lets an older Events reread wait on a newer one, so its late reply never rolls the facts back', async () => {
+			reply = (held) => held.answer(loaded(3));
 			mountCalendar();
 			mountNeed(() => withEvents);
 			await settle();
 
-			reply = (held) => held.answer({ projection: { kind: 'failed' } });
-			expect(await range.rereadEvents()).toBe('failed');
+			reply = () => {};
+			const older = range.reread({ events: april });
+			const newer = range.reread({ events: april });
+			await settle();
+			reads[2].answer(loaded(1));
+			expect(await newer).toBe('read');
+			reads[1].answer(loaded(2));
 
-			expect(range.taskingFacts.needAction).toBe(2);
+			expect(await older).toBe('read');
+			expect(range.taskingFacts.needAction).toBe(1);
+			expect(reads).toHaveLength(3);
 		});
 	});
 });

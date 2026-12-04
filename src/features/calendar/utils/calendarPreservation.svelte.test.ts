@@ -82,7 +82,8 @@ describe('Calendar persisted range preservation', () => {
 		mergeCalendarRangeIntoStores(
 			'org-a',
 			rangeData([{ ...linked, assigneeId: 'p-bravo' }, group]),
-			beginCalendarRangeRead()
+			beginCalendarRangeRead(),
+			['assignments']
 		);
 		expect(dailyAssignmentsStore.assignments).toEqual([
 			outside,

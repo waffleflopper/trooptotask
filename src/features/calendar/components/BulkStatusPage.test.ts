@@ -174,7 +174,8 @@ describe('BulkStatusPage', () => {
 		expect(mergeCalendarRangeIntoStoresMock).toHaveBeenCalledWith(
 			'canonical-org-id',
 			expect.objectContaining({ rangeStart: '2026-01-01', rangeEnd: '2026-01-31' }),
-			expect.anything()
+			expect.anything(),
+			['availability']
 		);
 	});
 

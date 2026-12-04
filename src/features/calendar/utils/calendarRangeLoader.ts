@@ -7,7 +7,12 @@ import {
 import type { CalendarAssignmentsHydrationItems, CalendarRangeData } from '$features/calendar/calendar.types';
 import type { AvailabilityEntry, DailyAssignment, SpecialDay } from '$features/calendar/contracts';
 import { stillInOrganizationLifetime, type SnapshotRead } from '$lib/stores/core';
-import { planCalendarRangeReads, type CalendarBufferedRange, type CalendarRangeRequest } from './calendarRange';
+import {
+	planCalendarRangeReads,
+	type CalendarBufferedRange,
+	type CalendarRangeCollection,
+	type CalendarRangeRequest
+} from './calendarRange';
 
 export interface CalendarRangeRead {
 	availability: SnapshotRead<AvailabilityEntry[], AvailabilityEntry>;
@@ -48,10 +53,18 @@ export function beginCalendarRangeRead(): CalendarRangeRead {
 	};
 }
 
-/** Applies each collection the read returned; a collection it did not request keeps its rows. */
-export function mergeCalendarRangeIntoStores(orgId: string, data: CalendarRangeData, read: CalendarRangeRead): void {
+/** Applies the named collections of a reply; Special Days travel with assignments. Other collections keep their rows. */
+export function mergeCalendarRangeIntoStores(
+	orgId: string,
+	data: CalendarRangeData,
+	read: CalendarRangeRead,
+	collections: readonly CalendarRangeCollection[]
+): void {
 	const range = { rangeStart: data.rangeStart, rangeEnd: data.rangeEnd };
-	if (data.availabilityEntries) read.availability.apply(data.availabilityEntries, orgId, { range });
+	if (collections.includes('availability') && data.availabilityEntries) {
+		read.availability.apply(data.availabilityEntries, orgId, { range });
+	}
+	if (!collections.includes('assignments')) return;
 	if (data.specialDays) read.specialDays.apply(data.specialDays, orgId, { range });
 	if (data.dailyAssignments) {
 		read.assignments.apply({ types: dailyAssignmentsStore.types, assignments: data.dailyAssignments }, orgId, {
@@ -62,11 +75,6 @@ export function mergeCalendarRangeIntoStores(orgId: string, data: CalendarRangeD
 
 export type RereadResult = 'read' | 'failed' | 'abandoned';
 
-/**
- * Reads the assignments of `range` again, held or not, after a write the server refused because another operator
- * changed them. Nothing is applied once the user has left the Organization or `isCurrent` turns false; a failed read
- * leaves the stores as they were.
- */
 export async function rereadAssignments(
 	orgId: string,
 	range: CalendarBufferedRange,
@@ -82,7 +90,7 @@ export async function rereadAssignments(
 		const reads = planCalendarRangeReads({}, { assignments: range });
 		const rangeDataSets = await Promise.all(reads.map((request) => loadRange(orgId, request)));
 		if (!current()) return 'abandoned';
-		for (const rangeData of rangeDataSets) mergeCalendarRangeIntoStores(orgId, rangeData, read);
+		for (const rangeData of rangeDataSets) mergeCalendarRangeIntoStores(orgId, rangeData, read, ['assignments']);
 		return 'read';
 	} catch {
 		return current() ? 'failed' : 'abandoned';

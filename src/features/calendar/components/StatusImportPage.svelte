@@ -34,7 +34,7 @@
 				}
 			);
 			if (!mounted || orgId !== requestedOrgId) throw new Error('The Organization changed. Start the import again.');
-			mergeCalendarRangeIntoStores(requestedOrgId, rangeData, read);
+			mergeCalendarRangeIntoStores(requestedOrgId, rangeData, read, ['availability']);
 		} finally {
 			read.close();
 		}

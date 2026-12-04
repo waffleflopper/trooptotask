@@ -167,7 +167,7 @@
 			if (!active || data.orgId !== orgId) {
 				throw new Error('Organization changed while loading availability range');
 			}
-			mergeCalendarRangeIntoStores(orgId, rangeData, read);
+			mergeCalendarRangeIntoStores(orgId, rangeData, read, ['availability']);
 			return availabilityStore.items;
 		} finally {
 			read.close();

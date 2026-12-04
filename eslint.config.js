@@ -10,7 +10,7 @@ const iconImports = [
 	{ name: '@lucide/svelte/icons', message: "Import each icon from '@lucide/svelte/icons/<name>'." }
 ];
 const palette =
-	'(bg|text|border|ring|fill|stroke|from|to|via|outline|divide|decoration|placeholder|caret|accent|shadow)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]+';
+	'(bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|inset-ring|inset-shadow|fill|stroke|from|to|via|outline|divide|decoration|placeholder|caret|accent|shadow)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]+';
 const paletteMessage = 'Use a design token class from src/app.css, not a raw Tailwind palette color.';
 
 export default ts.config(
@@ -86,7 +86,8 @@ export default ts.config(
 				},
 				{ selector: `Literal[value=/\\b${palette}\\b/]`, message: paletteMessage },
 				{ selector: `TemplateElement[value.raw=/\\b${palette}\\b/]`, message: paletteMessage },
-				{ selector: `SvelteLiteral[value=/\\b${palette}\\b/]`, message: paletteMessage }
+				{ selector: `SvelteLiteral[value=/\\b${palette}\\b/]`, message: paletteMessage },
+				{ selector: `SvelteDirective[kind='Class'] SvelteName[name=/^${palette}$/]`, message: paletteMessage }
 			]
 		}
 	},
@@ -101,12 +102,22 @@ export default ts.config(
 					paths: [
 						...iconImports,
 						{
-							name: '$lib/components/ui/dialog',
+							name: 'bits-ui',
+							importNames: ['Dialog', 'AlertDialog'],
+							message: 'Use AppDialog for content and forms, or ConfirmDialog for confirmations.'
+						}
+					],
+					patterns: [
+						{
+							regex: '^\\$lib/components/ui/dialog(/|$)',
 							allowImportNames: ['focusAfterDialogCloses'],
 							message: 'Use AppDialog for content and forms, or ConfirmDialog for confirmations.'
 						},
-						{ name: '$lib/components/ui/alert-dialog', message: 'Use ConfirmDialog for confirmations.' },
-						{ name: 'layerchart', message: 'Use the report chart pattern in $lib/components/patterns/report-chart.' }
+						{ regex: '^\\$lib/components/ui/alert-dialog(/|$)', message: 'Use ConfirmDialog for confirmations.' },
+						{
+							regex: '^layerchart(/|$)',
+							message: 'Use the report chart pattern in $lib/components/patterns/report-chart.'
+						}
 					]
 				}
 			]
@@ -114,12 +125,22 @@ export default ts.config(
 	},
 	{
 		// A committed test never narrows or skips the suite, and never snapshots markup.
-		files: ['src/**/*.test.ts', 'scripts/**/*.test.ts', '.agents/**/*.test.mjs'],
+		files: ['src/**/*.test.ts', 'scripts/**/*.test.{ts,mjs}', '.agents/**/*.test.mjs'],
 		rules: {
 			'no-restricted-syntax': [
 				'error',
 				{
-					selector: 'MemberExpression[object.name=/^(it|test|describe|suite)$/][property.name=/^(only|skip|todo)$/]',
+					selector:
+						':matches(MemberExpression[object.name=/^(it|test|describe|suite)$/], MemberExpression[object.object.name=/^(it|test|describe|suite)$/])[property.name=/^(only|skip|todo)$/]',
+					message: 'Commit the whole suite: no focused, skipped or todo tests.'
+				},
+				{
+					selector:
+						':matches(CallExpression[callee.name=/^(it|test|describe|suite)$/], CallExpression[callee.object.name=/^(it|test|describe|suite)$/]) > ObjectExpression > Property[key.name=/^(only|skip|todo)$/]',
+					message: 'Commit the whole suite: no focused, skipped or todo tests.'
+				},
+				{
+					selector: 'CallExpression[callee.object.name=/^(t|ctx|context)$/][callee.property.name=/^(skip|todo)$/]',
 					message: 'Commit the whole suite: no focused, skipped or todo tests.'
 				},
 				{

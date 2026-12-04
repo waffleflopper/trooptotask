@@ -325,6 +325,42 @@ describe('cron endpoint authorization governance', () => {
 		expect(issues(route('return run();'))).toHaveLength(1);
 	});
 
+	it('accepts a function declaration and a comment above the guard', () => {
+		expect(
+			issues(`
+				export async function GET({ request }) {
+					// Vercel sends the cron secret as a bearer token.
+					assertCronEndpointAuthorized(request.headers.get('authorization'), [secret]);
+					return run();
+				}
+			`)
+		).toEqual([]);
+	});
+
+	it('rejects any other handler a cron route exports, in any export form', () => {
+		const guarded = route('assertCronEndpointAuthorized(header, [secret]);\n\t\t\treturn run();');
+		for (const extra of [
+			'export async function POST() { return purge(); }',
+			'export const DELETE = purge;',
+			'export { purge as PUT };',
+			'export const fallback = async () => purge();'
+		]) {
+			expect(issues(`${guarded}\n${extra}`)).toHaveLength(1);
+		}
+	});
+
+	it('rejects a GET that is re-exported or has an expression body', () => {
+		expect(issues('export { purge as GET };')).toHaveLength(1);
+		expect(
+			issues(`
+				export const GET = async () => purge();
+				const later = async () => {
+					assertCronEndpointAuthorized(header, [secret]);
+				};
+			`)
+		).toHaveLength(1);
+	});
+
 	it('rejects a scheduled path with no handler', () => {
 		expect(issues(undefined)).toEqual(['Cron path /api/cleanup has no handler at src/routes/api/cleanup/+server.ts']);
 	});

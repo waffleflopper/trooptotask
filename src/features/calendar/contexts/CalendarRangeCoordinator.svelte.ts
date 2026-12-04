@@ -53,9 +53,28 @@ interface RangeRead {
 	orgId: string;
 	request: CalendarRangeRequest;
 	refreshEpoch: number;
+	sameOrganization: () => boolean;
 }
 
 const MAX_READS_IN_FLIGHT = 2;
+
+async function atMostReadsInFlight<T, R>(items: readonly T[], load: (item: T) => Promise<R>): Promise<R[]> {
+	const results: R[] = [];
+	let next = 0;
+	const reader = async () => {
+		while (next < items.length) {
+			const index = next++;
+			try {
+				results[index] = await load(items[index]);
+			} catch (error) {
+				next = items.length;
+				throw error;
+			}
+		}
+	};
+	await Promise.all(Array.from({ length: Math.min(MAX_READS_IN_FLIGHT, items.length) }, reader));
+	return results;
+}
 
 const overlaps = (a: CalendarBufferedRange, b: CalendarBufferedRange) =>
 	a.rangeStart <= b.rangeEnd && b.rangeStart <= a.rangeEnd;
@@ -178,6 +197,7 @@ export class CalendarRangeCoordinator {
 			const reads = this.#plan();
 			if (reads.length > 0) untrack(() => this.#start(orgId, reads));
 		});
+		$effect(() => () => this.#leave());
 	}
 
 	/**
@@ -235,7 +255,7 @@ export class CalendarRangeCoordinator {
 		if (!orgId) return Promise.resolve('abandoned');
 		const scope = this.#resetEpoch;
 		return rereadOrganizationAssignments(orgId, range, {
-			isCurrent: () => scope === this.#resetEpoch,
+			isCurrent: () => scope === this.#resetEpoch && this.#stillReads(orgId),
 			loadRange: this.#loadRange
 		});
 	}
@@ -252,17 +272,24 @@ export class CalendarRangeCoordinator {
 		const eventsSerial = ++this.#eventsSerial;
 		const sameOrganization = stillInOrganizationLifetime();
 		const current = () =>
-			sameOrganization() && generation === this.#refreshEpoch && eventsSerial === this.#eventsSerial;
+			sameOrganization() &&
+			generation === this.#refreshEpoch &&
+			eventsSerial === this.#eventsSerial &&
+			this.#stillReads(orgId);
 		try {
 			const reads = events.flatMap((span) => planCalendarRangeReads({}, { events: span }));
-			const rangeDataSets = await Promise.all(reads.map((read) => this.#loadRange(orgId, read)));
+			const rangeDataSets = await atMostReadsInFlight(reads, (read) => this.#loadRange(orgId, read));
 			if (!current()) return 'abandoned';
 			if (rangeDataSets.some((rangeData) => rangeData.projection?.kind !== 'loaded')) return 'failed';
-			rangeDataSets.forEach((rangeData) => this.#applyProjection(rangeData));
+			rangeDataSets.forEach((rangeData) => this.#applyProjection(rangeData, true));
 			return 'read';
 		} catch {
 			return current() ? 'failed' : 'abandoned';
 		}
+	}
+
+	#stillReads(orgId: string): boolean {
+		return untrack(() => this.#orgId) === orgId;
 	}
 
 	#statusOf(coverage: CalendarCoverage): CalendarRangeStatus {
@@ -324,7 +351,9 @@ export class CalendarRangeCoordinator {
 	}
 
 	#start(orgId: string, requests: CalendarRangeRequest[]): void {
-		const reads = requests.map((request) => ({ orgId, request, refreshEpoch: this.#refreshEpoch }));
+		const sameOrganization = stillInOrganizationLifetime();
+		const refreshEpoch = this.#refreshEpoch;
+		const reads = requests.map((request) => ({ orgId, request, refreshEpoch, sameOrganization }));
 		this.#reading = [...this.#reading, ...reads];
 		this.#queue.push(...reads);
 		this.#pump();
@@ -336,7 +365,7 @@ export class CalendarRangeCoordinator {
 			if (!read) return;
 			this.#inFlight += 1;
 			void this.#read(read).finally(() => {
-				this.#inFlight -= 1;
+				if (read.refreshEpoch === this.#refreshEpoch) this.#inFlight -= 1;
 				this.#pump();
 			});
 		}
@@ -344,15 +373,16 @@ export class CalendarRangeCoordinator {
 
 	async #read(read: RangeRead): Promise<void> {
 		const { orgId } = read;
-		const sameOrganization = stillInOrganizationLifetime();
-		const current = () => read.refreshEpoch === this.#refreshEpoch && sameOrganization();
+		const current = () =>
+			read.refreshEpoch === this.#refreshEpoch && read.sameOrganization() && this.#stillReads(orgId);
+		const eventsSerial = this.#eventsSerial;
 		const snapshot = beginCalendarRangeRead();
 		try {
 			const rangeData = await this.#loadRange(orgId, read.request);
 			if (!current()) return;
 			mergeCalendarRangeIntoStores(orgId, rangeData, snapshot);
 			const projectionFailed = rangeData.projection?.kind === 'failed';
-			this.#applyProjection(rangeData);
+			this.#applyProjection(rangeData, eventsSerial === this.#eventsSerial);
 			const answered = read.request.collections.filter((collection) => !projectionFailed || collection !== 'events');
 			this.#held = withRead(this.#held, read.request, answered);
 			this.#readSinceRefresh = withRead(this.#readSinceRefresh, read.request, answered);
@@ -369,17 +399,25 @@ export class CalendarRangeCoordinator {
 		this.#failed = [...this.#failed, { ...request, collections: ['events'] }];
 	}
 
-	#applyProjection(rangeData: CalendarRangeData): void {
+	#applyProjection(rangeData: CalendarRangeData, newestFacts: boolean): void {
 		if (rangeData.projection?.kind !== 'loaded') return;
+		const { facts } = rangeData.projection;
 		this.projection = replaceProjectionRange(this.projection, rangeData, rangeData.projection);
-		this.taskingFacts = mergeTaskingFacts(this.taskingFacts, rangeData.projection.facts);
+		this.taskingFacts = newestFacts
+			? mergeTaskingFacts(this.taskingFacts, facts)
+			: mergeTaskingFacts(facts, this.taskingFacts);
+	}
+
+	#dropOutstandingReads(): void {
+		this.#refreshEpoch += 1;
+		this.#queue = [];
+		this.#inFlight = 0;
 	}
 
 	#keepHeldAndCarry(carried: CarriedRange): void {
 		const carry = (spans: DisjointSpans) =>
 			withRead(withRead(spans, carried.availabilityRange, ['availability']), carried, ['assignments']);
-		this.#refreshEpoch += 1;
-		this.#queue = [];
+		this.#dropOutstandingReads();
 		this.#held = carry(this.#held);
 		this.#readSinceRefresh = carry({});
 		this.#reading = [];
@@ -387,14 +425,18 @@ export class CalendarRangeCoordinator {
 	}
 
 	#reset(): void {
-		this.#refreshEpoch += 1;
+		this.#dropOutstandingReads();
 		this.#resetEpoch += 1;
-		this.#queue = [];
 		this.#held = {};
 		this.#readSinceRefresh = {};
 		this.#reading = [];
 		this.#failed = [];
 		this.projection = EMPTY_PROJECTION;
 		this.taskingFacts = EMPTY_TASKING_FACTS;
+	}
+
+	#leave(): void {
+		this.#dropOutstandingReads();
+		this.#resetEpoch += 1;
 	}
 }

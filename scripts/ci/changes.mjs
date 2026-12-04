@@ -1,17 +1,64 @@
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, globSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const prose = /^(?:README|AGENTS|CLAUDE|CONTEXT)\.md$|^docs\/.*\.md$/;
 const databaseInput =
-	/^(?:supabase\/|src\/lib\/server\/database\.types\.ts$|scripts\/(?:ci|demo-clinic)\/|\.depot\/|\.github\/workflows\/ci\.yml$|\.github\/actions\/install\/|package(?:-lock)?\.json$|\.nvmrc$)/;
+	/^(?:supabase\/|src\/lib\/server\/database\.types\.ts$|scripts\/(?:ci|demo-clinic)\/|\.depot\/|\.github\/workflows\/ci\.yml$|\.github\/actions\/install\/|package(?:-lock)?\.json$|\.nvmrc$|vite(?:st\.db)?\.config\.ts$)/;
 
-export function classifyChanges(files, full = false) {
+const contractTest = /\.contract\.test\.ts$/;
+const importSpecifier = /\b(?:import|export)\b[^'"]*?\bfrom\s*['"]([^'"]+)['"]|\bimport\s*\(?\s*['"]([^'"]+)['"]/g;
+const lineComment = /^\s*(?:\/\/.*|\/\*[\s\S]*?\*\/)/gm;
+const sourceRoots = { $lib: 'src/lib', $features: 'src/features' };
+
+function resolveSource(root, from, specifier) {
+	const [prefix, ...rest] = specifier.split('?')[0].split('/');
+	const base =
+		prefix in sourceRoots
+			? path.join(sourceRoots[prefix], ...rest)
+			: specifier.startsWith('.')
+				? path.join(path.dirname(from), prefix, ...rest)
+				: null;
+	if (base === null) return null;
+	const resolved = [
+		base,
+		`${base}.ts`,
+		`${base}.js`,
+		base.replace(/\.js$/, '.ts'),
+		path.join(base, 'index.ts'),
+		path.join(base, 'index.js')
+	].find((candidate) => {
+		const file = path.join(root, candidate);
+		return existsSync(file) && statSync(file).isFile();
+	});
+	if (!resolved)
+		throw new Error(`Cannot resolve ${specifier} from ${from}; teach filesReachedByDatabaseContracts this import`);
+	return resolved;
+}
+
+export function filesReachedByDatabaseContracts(root) {
+	const reached = new Set();
+	const pending = globSync('src/**/*.contract.test.ts', { cwd: root });
+	while (pending.length) {
+		const file = pending.pop();
+		if (reached.has(file)) continue;
+		reached.add(file);
+		for (const [, from, bare] of readFileSync(path.join(root, file), 'utf8')
+			.replace(lineComment, '')
+			.matchAll(importSpecifier)) {
+			const resolved = resolveSource(root, file, from ?? bare);
+			if (resolved && !reached.has(resolved)) pending.push(resolved);
+		}
+	}
+	return reached;
+}
+
+export function classifyChanges(files, full = false, contracts = new Set()) {
 	return {
 		application: full || files.some((file) => !prose.test(file)),
-		database: full || files.some((file) => databaseInput.test(file)),
+		database: full || files.some((file) => databaseInput.test(file) || contractTest.test(file) || contracts.has(file)),
 		documents: files.filter((file) => file.endsWith('.md'))
 	};
 }
@@ -48,7 +95,7 @@ export function selectScope(root, eventName, event, baseRef) {
 		base = head === main ? git(root, 'rev-parse', 'HEAD^').trim() : main;
 	}
 	const files = changedFiles(root, base);
-	return { base, files, ...classifyChanges(files, full) };
+	return { base, files, ...classifyChanges(files, full, filesReachedByDatabaseContracts(root)) };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

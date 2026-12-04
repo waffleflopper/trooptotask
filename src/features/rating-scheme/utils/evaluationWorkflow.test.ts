@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { WORKFLOW_STEPS, type WorkflowStatus } from '../rating-scheme.types';
 import {
-	isWorkflowMoveAllowed,
 	parseWorkflowStatus,
 	workflowJumpTargets,
 	workflowMoves,
@@ -48,13 +47,14 @@ describe('evaluation workflow moves', () => {
 		expect(rows.map((row) => row.roles)).toEqual(['none', 'none', 'both', 'both', 'reviewer', 'reviewer', 'legacy']);
 	});
 
-	it.each(rows)('allows exactly the database moves for $roles evaluators', ({ roles, from, refused }) => {
+	it.each(rows)('offers exactly the database moves for $roles evaluators', ({ roles, from, refused }) => {
 		for (const fromStep of from) {
-			for (const target of everyStart) {
-				expect(isWorkflowMoveAllowed(fromStep, target, ROLES[roles]), `${fromStep} to ${target}`).toBe(
-					target !== fromStep && !refused.includes(target)
-				);
-			}
+			const offered = new Set([
+				...workflowJumpTargets(fromStep, ROLES[roles]).map((target) => target.value),
+				...workflowMoves(fromStep, ROLES[roles]).map((move) => move.to)
+			]);
+			const allowed = everyStart.filter((target) => target !== fromStep && !refused.includes(target));
+			expect(offered, `from ${fromStep}`).toEqual(new Set(allowed));
 		}
 	});
 
@@ -65,16 +65,6 @@ describe('evaluation workflow moves', () => {
 			return !role || ROLES[roles][role];
 		});
 		expect(new Set(covered)).toEqual(new Set(present));
-	});
-
-	it('offers the buttons the database allows, one present step at a time', () => {
-		for (const row of rows) {
-			for (const fromStep of row.from) {
-				for (const move of workflowMoves(fromStep, ROLES[row.roles])) {
-					expect(isWorkflowMoveAllowed(fromStep, move.to, ROLES[row.roles])).toBe(true);
-				}
-			}
-		}
 	});
 
 	it('walks Back and Next past Command Review and offers it from drafting', () => {

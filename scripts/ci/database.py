@@ -795,11 +795,17 @@ def _provider_environment(repository, workdir, execute):
         "T2T_PROBE_API_URL": status["API_URL"],
         "T2T_PROBE_SERVICE_KEY": status["SERVICE_ROLE_KEY"],
         "T2T_PROBE_ANON_KEY": status["ANON_KEY"],
+        "T2T_PROBE_PROJECT_ID": workdir.name,
         # The probes that load app modules through Vite run SvelteKit's check of src/env.ts.
         "PUBLIC_SUPABASE_URL": status["API_URL"],
         "PUBLIC_SUPABASE_ANON_KEY": status["ANON_KEY"],
     })
     return environment
+
+
+def run_adapter_contracts(repository, environment):
+    run([str(repository / "node_modules/.bin/vitest"), "run", "--config", "vitest.db.config.ts"],
+        repository, environment=environment)
 
 
 def validate_seeds(repository, workdir, execute, psql):
@@ -876,7 +882,7 @@ def generate_schema(repository, workdir, execute, container, *, cli_version, wri
 
 
 def validate(repository, *, staged_upgrade=False, setup_people_explain=False, sql_tests=None,
-             write_schema=False):
+             write_schema=False, contracts_only=False):
     global _spawning, _deferred_signal
     execute = partial(run, environment=_receipt.environment() if _receipt else local_docker_environment(repository))
     source = tomllib.loads((repository / "supabase/config.toml").read_text())
@@ -1008,6 +1014,12 @@ def validate(repository, *, staged_upgrade=False, setup_people_explain=False, sq
             if drift:
                 raise ValueError(drift)
             return
+        if contracts_only:
+            run_adapter_contracts(repository, _provider_environment(repository, workdir, execute))
+            print("Fresh replay and database adapter contracts passed.", flush=True)
+            if drift:
+                raise ValueError(drift)
+            return
         execute(["npm", "run", "db:test"], workdir)
         runner_started = True
         for migration_test in (
@@ -1041,6 +1053,7 @@ def validate(repository, *, staged_upgrade=False, setup_people_explain=False, sq
             workdir, environment=provider_environment)
         run(["node", str(repository / "scripts/ci/onboarding_start_provider_probe.mjs")],
             workdir, environment=provider_environment)
+        run_adapter_contracts(repository, provider_environment)
         # The legacy dump advances sequences even when rolled back. Keep it after contracts.
         validate_seeds(repository, workdir, execute, psql)
         print("Fresh replay, SQL contracts, migration regressions and provider probes passed.", flush=True)
@@ -1077,9 +1090,12 @@ def main():
     global _receipt, _interrupt_signal
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--setup-people-explain', action='store_true')
-    parser.add_argument('--sql-test', action='append', help='Rerun a named supabase/tests contract after a focused repair')
-    parser.add_argument('--write-schema', action='store_true',
-                        help='Regenerate database types and SQL snapshot in a fresh disposable project')
+    runs = parser.add_mutually_exclusive_group()
+    runs.add_argument('--sql-test', action='append', help='Rerun a named supabase/tests contract after a focused repair')
+    runs.add_argument('--contracts', action='store_true',
+                      help='Replay migrations, then run only the Vitest database adapter contracts')
+    runs.add_argument('--write-schema', action='store_true',
+                      help='Regenerate database types and SQL snapshot in a fresh disposable project')
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument('--receipt', type=Path)
     modes.add_argument('--cleanup', type=Path)
@@ -1128,8 +1144,8 @@ def main():
                 if Path(name).name != name or not name.endswith('.sql') or not (repository / 'supabase/tests' / name).is_file():
                     raise ValueError('SQL test must name an existing file under supabase/tests')
         validate(repository, setup_people_explain=args.setup_people_explain, sql_tests=args.sql_test,
-                 write_schema=args.write_schema)
-        if args.write_schema:
+                 write_schema=args.write_schema, contracts_only=args.contracts)
+        if args.write_schema or args.contracts:
             return
         validate(repository, staged_upgrade=True)
     except (subprocess.CalledProcessError, OSError, ValueError, RuntimeError, KeyError, TypeError) as error:

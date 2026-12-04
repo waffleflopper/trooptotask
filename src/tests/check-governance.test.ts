@@ -10,6 +10,7 @@ const governance = require('../../scripts/check-governance.mjs') as {
 		reviewed?: Map<string, string>
 	): string[];
 	collectPermissionPatterns(content: string): string[];
+	collectSupabaseConfigSecretIssues(toml: string, isTrackedFile: (file: string) => boolean): string[];
 	hasRouteAdminProviderUsage(content: string): boolean;
 	hasRouteSupabaseUsage(content: string): boolean;
 };
@@ -364,5 +365,32 @@ describe('cron endpoint authorization governance', () => {
 
 	it('rejects a scheduled path with no handler', () => {
 		expect(issues(undefined)).toEqual(['Cron path /api/cleanup has no handler at src/routes/api/cleanup/+server.ts']);
+	});
+});
+
+describe('Supabase config secret governance', () => {
+	const untracked = () => false;
+
+	it('accepts empty secrets and env substitutions', () => {
+		const toml = ['[auth.sms.twilio]', 'auth_token = "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"', 'secret = ""'].join(
+			'\n'
+		);
+		expect(governance.collectSupabaseConfigSecretIssues(toml, untracked)).toEqual([]);
+	});
+
+	it('refuses a literal secret value', () => {
+		const toml = ['[auth.external.apple]', 'secret = "sk_live_123"', 'auth_token = "abc"'].join('\n');
+		expect(governance.collectSupabaseConfigSecretIssues(toml, untracked)).toEqual([
+			'supabase/config.toml:2: secret must be empty or an env(...) substitution',
+			'supabase/config.toml:3: auth_token must be empty or an env(...) substitution'
+		]);
+	});
+
+	it('ignores commented settings and refuses a signing key file that is committed', () => {
+		const toml = ['# secret = "sk_live_123"', 'signing_keys_path = "./signing_keys.json"'].join('\n');
+		expect(governance.collectSupabaseConfigSecretIssues(toml, (file) => file === 'supabase/signing_keys.json')).toEqual(
+			['supabase/config.toml:2: signing_keys_path points at a committed file']
+		);
+		expect(governance.collectSupabaseConfigSecretIssues(toml, untracked)).toEqual([]);
 	});
 });

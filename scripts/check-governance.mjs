@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -320,7 +321,6 @@ function checkDeletedRouteAuthorizationFramework() {
 	}
 }
 
-// Migrations after the tree migration that store or copy grant roots without comparing them, each reviewed by hand.
 const GROUP_SCOPE_REVIEWED_MIGRATIONS = new Map();
 
 function collectGroupScopeMigrationIssues(migrations, reviewed = GROUP_SCOPE_REVIEWED_MIGRATIONS) {
@@ -394,7 +394,6 @@ function exportedRouteHandlers(code) {
 	return [...new Set(names)];
 }
 
-/** Vercel calls each cron path without a session, so the route serves only GET, and GET rejects a caller before doing anything else. */
 function collectCronAuthorizationIssues(cronPaths, readRoute) {
 	const issues = [];
 	for (const cronPath of cronPaths) {
@@ -426,8 +425,37 @@ function checkCronAuthorization() {
 	);
 }
 
+const SUPABASE_SECRET_SETTINGS = /^(secret|secret_key|auth_token|pass|password|api_key|client_secret)$/;
+const SUPABASE_SECRET_FILE_SETTINGS = /^(signing_keys_path|key_path)$/;
+
+function collectSupabaseConfigSecretIssues(toml, isTrackedFile) {
+	const issues = [];
+	for (const [index, line] of toml.split('\n').entries()) {
+		const setting = /^\s*([a-z_]+)\s*=\s*"([^"]*)"/.exec(line);
+		if (!setting) continue;
+		const [, key, value] = setting;
+		if (SUPABASE_SECRET_SETTINGS.test(key) && value !== '' && !/^env\([A-Z0-9_]+\)$/.test(value)) {
+			issues.push(`supabase/config.toml:${index + 1}: ${key} must be empty or an env(...) substitution`);
+		}
+		if (SUPABASE_SECRET_FILE_SETTINGS.test(key) && isTrackedFile(path.posix.join('supabase', value))) {
+			issues.push(`supabase/config.toml:${index + 1}: ${key} points at a committed file`);
+		}
+	}
+	return issues;
+}
+
+function checkSupabaseConfigSecrets() {
+	const tracked = new Set(
+		execFileSync('git', ['ls-files', 'supabase'], { cwd: repoRoot, encoding: 'utf8' }).split('\n')
+	);
+	errors.push(
+		...collectSupabaseConfigSecretIssues(readRelativeFile('supabase/config.toml'), (file) => tracked.has(file))
+	);
+}
+
 function runGovernanceChecks() {
 	checkCronAuthorization();
+	checkSupabaseConfigSecrets();
 	checkRouteProviderUsage();
 	checkFeaturePermissionCouplings();
 	checkDeletedRouteAuthorizationFramework();
@@ -461,6 +489,7 @@ export {
 	collectFeaturePermissionCouplingIssues,
 	collectGroupScopeMigrationIssues,
 	collectPermissionPatterns,
+	collectSupabaseConfigSecretIssues,
 	hasRouteAdminProviderUsage,
 	hasRouteSupabaseUsage,
 	runGovernanceChecks

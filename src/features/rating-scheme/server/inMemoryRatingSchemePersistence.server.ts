@@ -1,7 +1,5 @@
 import { fail } from '$lib/errors';
 import type { RatingSchemePersistence } from '../contracts';
-import { calculateThruDate } from '../utils/ratingScheme';
-import { formatDate, parseDate } from '$lib/utils/dates';
 import { EVALUATION_GONE } from './ratingSchemeLifecycleFailure.server';
 import {
 	mapRatingSchemeEntry,
@@ -29,11 +27,7 @@ interface RatingSchemeMemoryStore {
 	deleteWhere(table: string, orgId: string, filters: Record<string, unknown>): Promise<void>;
 }
 
-/**
- * Storage only. The lifecycle rules live in Postgres and ratingSchemePersistence.server.contract.test.ts pins them;
- * a test that needs a refusal stubs the method.
- */
-export function createInMemoryRatingSchemePersistence(
+export function createUncheckedRatingSchemeStorage(
 	store: RatingSchemeMemoryStore,
 	orgId: string
 ): RatingSchemePersistence {
@@ -115,30 +109,8 @@ export function createInMemoryRatingSchemePersistence(
 			});
 			return { entry: mapRatingSchemeEntry(row), changed: true };
 		},
-		async changeRater(id, change) {
-			const entry = await findEntry(id);
-			const next = parseDate(change.changeDate);
-			next.setDate(next.getDate() + 1);
-			const start = formatDate(next);
-			const closed = await store.update<RatingSchemeRow>('rating_scheme_entries', orgId, id, {
-				rating_period_end: change.changeDate,
-				report_type: 'CR',
-				workflow_status: 'completed',
-				archived_at: new Date().toISOString()
-			});
-			const successor = await store.insert<RatingSchemeRow>('rating_scheme_entries', orgId, {
-				...ratingSchemeCreateValues({
-					...entry,
-					notes: null,
-					reportType: 'AN',
-					ratingPeriodStart: start,
-					ratingPeriodEnd: start
-				}),
-				rater_person_id: change.raterPersonId,
-				rater_name: change.raterName,
-				rating_period_end: calculateThruDate('AN', start)
-			});
-			return { entry: mapRatingSchemeEntry(closed), successor: mapRatingSchemeEntry(successor) };
+		changeRater() {
+			throw new Error('The in-memory Rating Scheme stores rows only. Stub changeRater in the test.');
 		}
 	};
 }

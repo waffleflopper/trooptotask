@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import { createTestContext } from '$lib/server/adapters/inMemory';
-import { createInMemoryRatingSchemePersistence } from '$features/rating-scheme/server/inMemoryRatingSchemePersistence.server';
+import { createUncheckedRatingSchemeStorage } from '$features/rating-scheme/server/inMemoryRatingSchemePersistence.server';
 import { createSupabaseOrganizationUnitCountsPort } from './unitCountsProvider.server';
 import { readUnitCounts } from './unitCounts.server';
 import { UNIT_COUNT_KEYS } from './unitCounts';
@@ -76,7 +76,7 @@ const EXPECTED = {
 function inMemoryContext(tables: Record<string, Row[]>) {
 	const ctx = createTestContext({
 		auth: { orgId: ORG },
-		ratingSchemeFactory: createInMemoryRatingSchemePersistence
+		ratingSchemeFactory: createUncheckedRatingSchemeStorage
 	});
 	for (const [table, tableRows] of Object.entries(tables)) ctx.rawStore.seed(table, tableRows);
 	return ctx;

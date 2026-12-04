@@ -32,7 +32,6 @@ async function addPerson(orgId: string, lastName: string) {
 	return id;
 }
 
-/** An Organization with one rated Person, an Evals operator and an Evals viewer, each holding the real adapter. */
 async function ratingSchemeOrganization() {
 	const orgId = await db.createOrganization();
 	const ratedPersonId = await addPerson(orgId, 'Rated');
@@ -52,7 +51,7 @@ async function ratingSchemeOrganization() {
 	return {
 		orgId,
 		ratedPersonId,
-		ratingScheme: createSupabaseRatingSchemePersistence(operator, orgId),
+		operatorRatingScheme: createSupabaseRatingSchemePersistence(operator, orgId),
 		viewerRatingScheme: createSupabaseRatingSchemePersistence(viewer, orgId),
 		seed,
 		async seedOne(row: Partial<EntryRow> = {}) {
@@ -120,7 +119,7 @@ describe('Rating Scheme entries in Postgres', () => {
 			archivedAt: '2026-01-01T00:00:00Z'
 		} as RatingSchemeCreateValues;
 
-		const created = await org.ratingScheme.create(supplied);
+		const created = await org.operatorRatingScheme.create(supplied);
 
 		expect(Object.keys(created).sort()).toEqual(savedFields);
 		expect(created).toMatchObject({
@@ -140,7 +139,7 @@ describe('Rating Scheme entries in Postgres', () => {
 			workflowStatus: null,
 			archivedAt: null
 		});
-		expect(await org.ratingScheme.listWorkspace()).toEqual([created]);
+		expect(await org.operatorRatingScheme.listWorkspace()).toEqual([created]);
 	});
 
 	it('lists every entry past one page, by period end then id, and none from another Organization', async () => {
@@ -150,7 +149,7 @@ describe('Rating Scheme entries in Postgres', () => {
 		const [later] = await org.seed([{ ...openEntry, rating_period_end: '2027-06-30' }]);
 		await other.seedOne();
 
-		const listed = await org.ratingScheme.listWorkspace();
+		const listed = await org.operatorRatingScheme.listWorkspace();
 
 		expect(listed.map((entry) => entry.id)).toEqual([...ids.sort(), later]);
 	});
@@ -162,10 +161,10 @@ describe('Rating Scheme entries in Postgres', () => {
 		const [earlier] = await org.seed([{ ...openEntry, rating_period_end: '2025-12-31' }]);
 		await org.seed([openEntry], otherPerson);
 
-		const listed = await org.ratingScheme.listPersonReadiness(org.ratedPersonId);
+		const listed = await org.operatorRatingScheme.listPersonReadiness(org.ratedPersonId);
 
 		expect(listed.map((entry) => entry.id)).toEqual([...tied.sort().reverse(), earlier]);
-		expect(await org.ratingScheme.listPersonReadiness(randomUUID())).toEqual([]);
+		expect(await org.operatorRatingScheme.listPersonReadiness(randomUUID())).toEqual([]);
 	});
 
 	it("reads an entry's evaluators for a write, and nothing for a missing or foreign entry", async () => {
@@ -175,25 +174,25 @@ describe('Rating Scheme entries in Postgres', () => {
 		const reviewerId = await addPerson(org.orgId, 'Reviewer');
 		const id = await org.seedOne({ rater_person_id: raterId, reviewer_person_id: reviewerId });
 
-		expect(await org.ratingScheme.findWriteReference(id)).toEqual({
+		expect(await org.operatorRatingScheme.findWriteReference(id)).toEqual({
 			ratedPersonId: org.ratedPersonId,
 			raterPersonId: raterId,
 			seniorRaterPersonId: null,
 			intermediateRaterPersonId: null,
 			reviewerPersonId: reviewerId
 		});
-		expect(await org.ratingScheme.findWriteReference(randomUUID())).toBeNull();
-		expect(await org.ratingScheme.findWriteReference(await other.seedOne())).toBeNull();
+		expect(await org.operatorRatingScheme.findWriteReference(randomUUID())).toBeNull();
+		expect(await org.operatorRatingScheme.findWriteReference(await other.seedOne())).toBeNull();
 	});
 
 	it('counts only its own Organization', async () => {
 		const org = await ratingSchemeOrganization();
 		const other = await ratingSchemeOrganization();
-		expect(await org.ratingScheme.countEntries()).toBe(0);
+		expect(await org.operatorRatingScheme.countEntries()).toBe(0);
 		await org.seed([openEntry, openEntry]);
 		await other.seedOne();
 
-		expect(await org.ratingScheme.countEntries()).toBe(2);
+		expect(await org.operatorRatingScheme.countEntries()).toBe(2);
 	});
 
 	it('updates only the fields it is given and answers null for a missing or foreign entry', async () => {
@@ -203,7 +202,7 @@ describe('Rating Scheme entries in Postgres', () => {
 		const foreign = await other.seedOne();
 		const before = await org.stored(id);
 
-		const updated = await org.ratingScheme.update(id, { notes: 'Edited', intermediateRaterName: '' });
+		const updated = await org.operatorRatingScheme.update(id, { notes: 'Edited', intermediateRaterName: '' });
 
 		expect(updated).toMatchObject({
 			id,
@@ -213,8 +212,8 @@ describe('Rating Scheme entries in Postgres', () => {
 			seniorRaterName: 'MSG Senior',
 			created_at: before?.created_at
 		});
-		expect(await org.ratingScheme.update(randomUUID(), { notes: 'Lost' })).toBeNull();
-		expect(await org.ratingScheme.update(foreign, { notes: 'Lost' })).toBeNull();
+		expect(await org.operatorRatingScheme.update(randomUUID(), { notes: 'Lost' })).toBeNull();
+		expect(await org.operatorRatingScheme.update(foreign, { notes: 'Lost' })).toBeNull();
 		expect((await other.stored(foreign))?.notes).toBe(openEntry.notes);
 	});
 
@@ -229,7 +228,7 @@ describe('Rating Scheme entries in Postgres', () => {
 		const foreign = await other.seedOne();
 
 		await org.viewerRatingScheme.delete(id);
-		await org.ratingScheme.delete(id);
+		await org.operatorRatingScheme.delete(id);
 		await admin.delete(foreign);
 		expect(await org.stored(id)).not.toBeNull();
 		expect(await other.stored(foreign)).not.toBeNull();
@@ -237,6 +236,38 @@ describe('Rating Scheme entries in Postgres', () => {
 		await admin.delete(id);
 		await admin.delete(id);
 		expect(await org.stored(id)).toBeNull();
+	});
+
+	it('keeps an admin of two Organizations to the one the adapter was opened for', async () => {
+		const org = await ratingSchemeOrganization();
+		const other = await ratingSchemeOrganization();
+		const ratingScheme = createSupabaseRatingSchemePersistence(
+			await db.signInMember([org.orgId, other.orgId], { lane: 'ratingScheme', level: 'operate', role: 'admin' }),
+			org.orgId
+		);
+		const id = await org.seedOne();
+		const foreign = await other.seedOne();
+
+		expect((await ratingScheme.listWorkspace()).map((entry) => entry.id)).toEqual([id]);
+		expect(await ratingScheme.listPersonReadiness(other.ratedPersonId)).toEqual([]);
+		expect(await ratingScheme.countEntries()).toBe(1);
+		expect(await ratingScheme.findWriteReference(foreign)).toBeNull();
+		expect(await ratingScheme.update(foreign, { notes: 'Lost' })).toBeNull();
+		await ratingScheme.delete(foreign);
+		await expect(ratingScheme.transition(foreign, { from: null, to: 'drafting' })).rejects.toMatchObject({
+			status: 404
+		});
+		await expect(ratingScheme.setArchived(foreign, true)).rejects.toMatchObject({ status: 404 });
+		await expect(
+			ratingScheme.changeRater(foreign, { changeDate: '2026-06-30', raterPersonId: null, raterName: 'SSG New' })
+		).rejects.toMatchObject({ status: 404 });
+		expect(await other.stored(foreign)).toMatchObject({
+			notes: openEntry.notes,
+			workflow_status: null,
+			archived_at: null,
+			report_type: 'AN'
+		});
+		expect(await other.count()).toBe(1);
 	});
 });
 
@@ -248,7 +279,7 @@ describe('Rating Scheme workflow moves in Postgres', () => {
 	}
 
 	it('moves past an absent intermediate rater and back again', async () => {
-		const { ratingScheme, id } = await at('rater-signed');
+		const { operatorRatingScheme: ratingScheme, id } = await at('rater-signed');
 
 		await expect(ratingScheme.transition(id, { from: 'rater-signed', to: 'with-senior-rater' })).resolves.toMatchObject(
 			{ moved: true, entry: { workflowStatus: 'with-senior-rater' } }
@@ -259,7 +290,7 @@ describe('Rating Scheme workflow moves in Postgres', () => {
 	});
 
 	it('jumps back several steps and into Command Review', async () => {
-		const { ratingScheme, id } = await at('sm-signed');
+		const { operatorRatingScheme: ratingScheme, id } = await at('sm-signed');
 
 		await ratingScheme.transition(id, { from: 'sm-signed', to: 'drafting' });
 		await expect(ratingScheme.transition(id, { from: 'drafting', to: 'command-review' })).resolves.toMatchObject({
@@ -269,7 +300,7 @@ describe('Rating Scheme workflow moves in Postgres', () => {
 	});
 
 	it('refuses an intermediate rater or reviewer step the entry has nobody for', async () => {
-		const { ratingScheme, id, stored } = await at('sr-signed');
+		const { operatorRatingScheme: ratingScheme, id, stored } = await at('sr-signed');
 
 		for (const to of ['with-intermediate-rater', 'ir-signed', 'with-reviewer', 'reviewer-signed'] as const) {
 			await expect(ratingScheme.transition(id, { from: 'sr-signed', to })).rejects.toMatchObject({
@@ -281,7 +312,7 @@ describe('Rating Scheme workflow moves in Postgres', () => {
 	});
 
 	it('jumps to a reviewer step when the entry has a reviewer', async () => {
-		const { ratingScheme, id } = await at('drafting', { reviewer_name: 'COL Reviewer' });
+		const { operatorRatingScheme: ratingScheme, id } = await at('drafting', { reviewer_name: 'COL Reviewer' });
 
 		await expect(ratingScheme.transition(id, { from: 'drafting', to: 'reviewer-signed' })).resolves.toMatchObject({
 			moved: true,
@@ -294,11 +325,13 @@ describe('Rating Scheme workflow moves in Postgres', () => {
 		const drafting = await at('drafting');
 		const completed = await at('completed');
 
-		await expect(midway.ratingScheme.transition(midway.id, { from: 'with-rater', to: null })).rejects.toMatchObject({
+		await expect(
+			midway.operatorRatingScheme.transition(midway.id, { from: 'with-rater', to: null })
+		).rejects.toMatchObject({
 			status: 409
 		});
 		expect((await midway.stored(midway.id))?.workflow_status).toBe('with-rater');
-		for (const { ratingScheme, id } of [drafting, completed]) {
+		for (const { operatorRatingScheme: ratingScheme, id } of [drafting, completed]) {
 			const from = id === drafting.id ? 'drafting' : 'completed';
 			await expect(ratingScheme.transition(id, { from, to: null })).resolves.toMatchObject({
 				moved: true,
@@ -308,7 +341,7 @@ describe('Rating Scheme workflow moves in Postgres', () => {
 	});
 
 	it('answers a repeated move to the current step without moving it again', async () => {
-		const { ratingScheme, id, stored } = await at('completed');
+		const { operatorRatingScheme: ratingScheme, id, stored } = await at('completed');
 		const before = await stored(id);
 
 		await expect(ratingScheme.transition(id, { from: 'with-rater', to: 'completed' })).resolves.toMatchObject({
@@ -318,7 +351,7 @@ describe('Rating Scheme workflow moves in Postgres', () => {
 	});
 
 	it('refuses a move from a step the entry has already left', async () => {
-		const { ratingScheme, id, stored } = await at('with-rater');
+		const { operatorRatingScheme: ratingScheme, id, stored } = await at('with-rater');
 
 		await expect(ratingScheme.transition(id, { from: 'drafting', to: 'rater-signed' })).rejects.toMatchObject({
 			status: 409,
@@ -328,7 +361,7 @@ describe('Rating Scheme workflow moves in Postgres', () => {
 	});
 
 	it('refuses an unknown step', async () => {
-		const { ratingScheme, id } = await at(null);
+		const { operatorRatingScheme: ratingScheme, id } = await at(null);
 
 		await expect(ratingScheme.transition(id, { from: null, to: 'active' as WorkflowStatus })).rejects.toMatchObject({
 			status: 400,
@@ -337,7 +370,7 @@ describe('Rating Scheme workflow moves in Postgres', () => {
 	});
 
 	it('edits and moves an entry that is off the rating scheme', async () => {
-		const { ratingScheme, id } = await at(null, { archived_at: '2026-05-01T00:00:00Z' });
+		const { operatorRatingScheme: ratingScheme, id } = await at(null, { archived_at: '2026-05-01T00:00:00Z' });
 
 		const edited = await ratingScheme.update(id, { notes: 'Still tracked' });
 		const { entry } = await ratingScheme.transition(id, { from: null, to: 'drafting' });
@@ -355,7 +388,7 @@ describe('Rating Scheme workflow moves in Postgres', () => {
 		await expect(org.viewerRatingScheme.transition(org.id, { from: null, to: 'drafting' })).rejects.toMatchObject({
 			status: 403
 		});
-		await expect(org.ratingScheme.transition(other.id, { from: null, to: 'drafting' })).rejects.toMatchObject({
+		await expect(org.operatorRatingScheme.transition(other.id, { from: null, to: 'drafting' })).rejects.toMatchObject({
 			status: 404
 		});
 		expect((await other.stored(other.id))?.workflow_status).toBeNull();
@@ -367,9 +400,9 @@ describe('Rating Scheme archiving in Postgres', () => {
 		const org = await ratingSchemeOrganization();
 		const id = await org.seedOne({ workflow_status: 'completed' });
 
-		const archived = await org.ratingScheme.setArchived(id, true);
-		const repeated = await org.ratingScheme.setArchived(id, true);
-		const restored = await org.ratingScheme.setArchived(id, false);
+		const archived = await org.operatorRatingScheme.setArchived(id, true);
+		const repeated = await org.operatorRatingScheme.setArchived(id, true);
+		const restored = await org.operatorRatingScheme.setArchived(id, false);
 
 		expect(archived).toMatchObject({ changed: true, entry: { workflowStatus: 'completed' } });
 		expect(archived.entry.archivedAt).not.toBeNull();
@@ -383,7 +416,9 @@ describe('Rating Scheme archiving in Postgres', () => {
 		const id = await org.seedOne();
 
 		await expect(org.viewerRatingScheme.setArchived(id, true)).rejects.toMatchObject({ status: 403 });
-		await expect(org.ratingScheme.setArchived(await other.seedOne(), true)).rejects.toMatchObject({ status: 404 });
+		await expect(org.operatorRatingScheme.setArchived(await other.seedOne(), true)).rejects.toMatchObject({
+			status: 404
+		});
 		expect((await org.stored(id))?.archived_at).toBeNull();
 	});
 });
@@ -393,7 +428,7 @@ describe('Rating Scheme change of rater in Postgres', () => {
 		const org = await ratingSchemeOrganization();
 		const id = await org.seedOne({ workflow_status: 'with-rater' });
 
-		const { entry, successor } = await org.ratingScheme.changeRater(id, {
+		const { entry, successor } = await org.operatorRatingScheme.changeRater(id, {
 			changeDate: '2026-06-30',
 			raterPersonId: null,
 			raterName: 'SSG New'
@@ -428,9 +463,9 @@ describe('Rating Scheme change of rater in Postgres', () => {
 		const id = await org.seedOne();
 		const change = { changeDate: '2026-06-30', raterPersonId: null, raterName: 'SSG New' };
 
-		const first = await org.ratingScheme.changeRater(id, change);
-		const repeated = await org.ratingScheme.changeRater(id, { ...change, raterName: ' ssg new ' });
-		const different = await org.ratingScheme.changeRater(id, { ...change, raterName: 'SSG Other' });
+		const first = await org.operatorRatingScheme.changeRater(id, change);
+		const repeated = await org.operatorRatingScheme.changeRater(id, { ...change, raterName: ' ssg new ' });
+		const different = await org.operatorRatingScheme.changeRater(id, { ...change, raterName: 'SSG Other' });
 
 		expect(repeated.successor).toEqual(first.successor);
 		expect(different.successor).toBeNull();
@@ -442,7 +477,7 @@ describe('Rating Scheme change of rater in Postgres', () => {
 		const id = await org.seedOne({ workflow_status: 'with-rater', archived_at: '2026-05-01T00:00:00Z' });
 
 		await expect(
-			org.ratingScheme.changeRater(id, { changeDate: '2026-06-30', raterPersonId: null, raterName: 'SSG New' })
+			org.operatorRatingScheme.changeRater(id, { changeDate: '2026-06-30', raterPersonId: null, raterName: 'SSG New' })
 		).rejects.toMatchObject({ status: 409, message: EVALUATION_MOVED });
 		expect(await org.stored(id)).toMatchObject({ workflow_status: 'with-rater', report_type: 'AN' });
 		expect(await org.count()).toBe(1);
@@ -453,10 +488,14 @@ describe('Rating Scheme change of rater in Postgres', () => {
 		const id = await org.seedOne();
 
 		await expect(
-			org.ratingScheme.changeRater(id, { changeDate: '2026-06-30', raterPersonId: null, raterName: ' ssg current ' })
+			org.operatorRatingScheme.changeRater(id, {
+				changeDate: '2026-06-30',
+				raterPersonId: null,
+				raterName: ' ssg current '
+			})
 		).rejects.toMatchObject({ status: 400, message: "The new rater is already this evaluation's rater" });
 		await expect(
-			org.ratingScheme.changeRater(id, { changeDate: '2027-01-01', raterPersonId: null, raterName: 'SSG New' })
+			org.operatorRatingScheme.changeRater(id, { changeDate: '2027-01-01', raterPersonId: null, raterName: 'SSG New' })
 		).rejects.toMatchObject({
 			status: 400,
 			message: 'The last day with the current rater must fall within the rating period'
@@ -470,7 +509,7 @@ describe('Rating Scheme change of rater in Postgres', () => {
 		const id = await org.seedOne();
 
 		await expect(
-			org.ratingScheme.changeRater(id, {
+			org.operatorRatingScheme.changeRater(id, {
 				changeDate: '2026-06-30',
 				raterPersonId: other.ratedPersonId,
 				raterName: null

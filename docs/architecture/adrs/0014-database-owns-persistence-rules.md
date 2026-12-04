@@ -6,7 +6,7 @@ Postgres is the only home of a persistence rule: which lifecycle moves are allow
 
 Each feature pins its persistence interface with `*.contract.test.ts` files. They call the real Supabase adapter through a signed-in member's client, against a disposable stack that `scripts/ci/database.py` starts and deletes. `npm run test:db` runs them locally. The Database contracts CI job runs them after the pgTAP tests, and the scope job starts it whenever a file in the contract tests' import closure changes. `npm run gate` never needs a database.
 
-An in-memory persistence fake stores and returns rows and enforces nothing else. A unit test that needs a refusal stubs the method. A test of a race between two transactions stays in pgTAP.
+An in-memory persistence fake stores and returns rows and enforces nothing else. A unit test that needs a refusal, or a result Postgres computes such as a change of rater, stubs the method. A test of a race between two transactions stays in pgTAP.
 
 Rating Scheme is the first feature under this rule. Training, Personnel lifecycle and Groups, Calendar, Onboarding and the generic row store follow, one pull request each.
 

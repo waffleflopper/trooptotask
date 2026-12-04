@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { changedFiles, classifyChanges, contractInputs, selectScope } from './changes.mjs';
+import { changedFiles, classifyChanges, filesReachedByDatabaseContracts, selectScope } from './changes.mjs';
 
 const roots: string[] = [];
 afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
@@ -122,11 +122,12 @@ describe('CI job selection', () => {
 		);
 		write(
 			'src/features/evals/server/evalsPersistence.server.ts',
-			"export * from '../mapping';\nimport '$lib/server/pages';\n"
+			"export * from '../mapping';\nimport '$lib/server/pages.js';\nimport query from './list.sql?raw';\n"
 		);
 		write('src/features/evals/mapping/index.ts', 'export const map = 1;\n');
 		write('src/features/evals/contracts.ts', 'export type Evals = 1;\n');
 		write('src/lib/server/pages.ts', 'export {};\n');
+		write('src/features/evals/server/list.sql', 'SELECT 1;\n');
 		write(
 			'src/features/evals/server/evalsRoute.server.ts',
 			"import { createEvals } from './evalsPersistence.server';\n"
@@ -134,20 +135,35 @@ describe('CI job selection', () => {
 		git('add', '.');
 		git('commit', '--quiet', '-m', 'contract inputs');
 
-		expect([...contractInputs(root)].sort()).toEqual([
+		expect([...filesReachedByDatabaseContracts(root)].sort()).toEqual([
 			'src/features/evals/contracts.ts',
 			'src/features/evals/mapping/index.ts',
 			'src/features/evals/server/evals.contract.test.ts',
 			'src/features/evals/server/evalsPersistence.server.ts',
+			'src/features/evals/server/list.sql',
 			'src/lib/server/pages.ts'
 		]);
 		expect(
-			classifyChanges(['src/features/evals/server/evalsRoute.server.ts'], false, contractInputs(root)).database
+			classifyChanges(['src/features/evals/server/evalsRoute.server.ts'], false, filesReachedByDatabaseContracts(root))
+				.database
 		).toBe(false);
 		writeFileSync(path.join(root, 'src/lib/server/pages.ts'), 'export const page = 1000;\n');
 		expect(selectScope(root, 'pull_request', { pull_request: { base: { sha: base } } })).toMatchObject({
 			application: true,
 			database: true
 		});
+	});
+
+	it('runs the database job when a database contract is deleted', () => {
+		expect(classifyChanges(['src/features/evals/server/evals.contract.test.ts'], false, new Set()).database).toBe(true);
+	});
+
+	it('refuses to guess when a database contract import cannot be resolved', () => {
+		const { root } = repository();
+		mkdirSync(path.join(root, 'src/features/evals'), { recursive: true });
+		writeFileSync(path.join(root, 'src/features/evals/evals.contract.test.ts'), "import { gone } from './gone';\n");
+		expect(() => filesReachedByDatabaseContracts(root)).toThrow(
+			'Cannot resolve ./gone from src/features/evals/evals.contract.test.ts'
+		);
 	});
 });

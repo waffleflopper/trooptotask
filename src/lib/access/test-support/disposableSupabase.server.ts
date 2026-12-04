@@ -6,15 +6,13 @@ import { DURABLE_FEATURE_LANES, type CapabilityLevel, type DurableFeatureLane } 
 export interface MemberAccess {
 	lane: DurableFeatureLane;
 	level: CapabilityLevel;
-	/** Null reaches the whole Organization. */
-	groupIds?: string[] | null;
 	role?: 'member' | 'admin';
 }
 
 export interface DisposableSupabase {
 	service: SupabaseClient;
 	createOrganization(): Promise<string>;
-	signInMember(orgId: string, access: MemberAccess): Promise<SupabaseClient>;
+	signInMember(orgIds: string | string[], access: MemberAccess): Promise<SupabaseClient>;
 }
 
 const clientOptions = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
@@ -29,23 +27,30 @@ export async function must<R extends Response>(
 	return data as NonNullable<Extract<R, { error: null }>['data']>;
 }
 
-/** Only scripts/ci/database.py sets these, for a project it started and will delete, never the dev database. */
-function disposableCoordinates() {
+const DISPOSABLE_PROJECT_PREFIX = 't2t-ci-db-';
+
+function requireDisposableStack() {
 	const url = process.env.T2T_PROBE_API_URL;
 	const serviceKey = process.env.T2T_PROBE_SERVICE_KEY;
 	const anonKey = process.env.T2T_PROBE_ANON_KEY;
 	const projectId = process.env.T2T_PROBE_PROJECT_ID;
-	if (!url || !serviceKey || !anonKey || !projectId?.startsWith('t2t-ci-db-')) {
+	if (!url || !serviceKey || !anonKey || !projectId?.startsWith(DISPOSABLE_PROJECT_PREFIX)) {
 		throw new Error('Database contracts run only through `npm run test:db`, against a disposable project');
 	}
-	if (!['127.0.0.1', 'localhost'].includes(new URL(url).hostname)) {
-		throw new Error(`Database contracts refuse a non-loopback API: ${new URL(url).hostname}`);
+	const { hostname, port } = new URL(url);
+	if (!['127.0.0.1', 'localhost'].includes(hostname)) {
+		throw new Error(`Database contracts refuse a non-loopback API: ${hostname}`);
+	}
+	if (!(Number(port) >= 58000 && Number(port) < 65000)) {
+		throw new Error(
+			`Database contracts refuse port ${port}, outside the range scripts/ci/database.py gives disposable stacks`
+		);
 	}
 	return { url, serviceKey, anonKey };
 }
 
 export function disposableSupabase(): DisposableSupabase {
-	const { url, serviceKey, anonKey } = disposableCoordinates();
+	const { url, serviceKey, anonKey } = requireDisposableStack();
 	const service = createClient(url, serviceKey, clientOptions) as SupabaseClient;
 
 	async function createUser() {
@@ -68,20 +73,22 @@ export function disposableSupabase(): DisposableSupabase {
 			);
 			return id;
 		},
-		async signInMember(orgId, { lane, level, groupIds = null, role = 'member' }) {
+		async signInMember(orgIds, { lane, level, role = 'member' }) {
 			const user = await createUser();
 			await must(
-				service.from('organization_memberships').insert({
-					organization_id: orgId,
-					user_id: user.id,
-					role,
-					member_preset: 'viewer',
-					capability_overrides: Object.fromEntries(
-						DURABLE_FEATURE_LANES.map((name) => [name, name === lane ? level : 'none'])
-					),
-					access_scope_kind: groupIds === null ? 'organization' : 'groups',
-					access_scope_group_ids: groupIds ?? []
-				})
+				service.from('organization_memberships').insert(
+					[orgIds].flat().map((orgId) => ({
+						organization_id: orgId,
+						user_id: user.id,
+						role,
+						member_preset: 'viewer' as const,
+						capability_overrides: Object.fromEntries(
+							DURABLE_FEATURE_LANES.map((name) => [name, name === lane ? level : 'none'])
+						),
+						access_scope_kind: 'organization' as const,
+						access_scope_group_ids: []
+					}))
+				)
 			);
 			const client = createClient(url, anonKey, clientOptions) as SupabaseClient;
 			await must(client.auth.signInWithPassword({ email: user.email, password: user.password }));

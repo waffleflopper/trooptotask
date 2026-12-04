@@ -795,7 +795,6 @@ def _provider_environment(repository, workdir, execute):
         "T2T_PROBE_API_URL": status["API_URL"],
         "T2T_PROBE_SERVICE_KEY": status["SERVICE_ROLE_KEY"],
         "T2T_PROBE_ANON_KEY": status["ANON_KEY"],
-        # Database contracts refuse any project that this script did not start.
         "T2T_PROBE_PROJECT_ID": workdir.name,
         # The probes that load app modules through Vite run SvelteKit's check of src/env.ts.
         "PUBLIC_SUPABASE_URL": status["API_URL"],
@@ -805,7 +804,6 @@ def _provider_environment(repository, workdir, execute):
 
 
 def run_adapter_contracts(repository, environment):
-    # The disposable copy keeps only db:test in package.json, so Vitest runs from the repository.
     run([str(repository / "node_modules/.bin/vitest"), "run", "--config", "vitest.db.config.ts"],
         repository, environment=environment)
 
@@ -1092,11 +1090,12 @@ def main():
     global _receipt, _interrupt_signal
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--setup-people-explain', action='store_true')
-    parser.add_argument('--sql-test', action='append', help='Rerun a named supabase/tests contract after a focused repair')
-    parser.add_argument('--contracts', action='store_true',
-                        help='Replay migrations, then run only the Vitest database adapter contracts')
-    parser.add_argument('--write-schema', action='store_true',
-                        help='Regenerate database types and SQL snapshot in a fresh disposable project')
+    runs = parser.add_mutually_exclusive_group()
+    runs.add_argument('--sql-test', action='append', help='Rerun a named supabase/tests contract after a focused repair')
+    runs.add_argument('--contracts', action='store_true',
+                      help='Replay migrations, then run only the Vitest database adapter contracts')
+    runs.add_argument('--write-schema', action='store_true',
+                      help='Regenerate database types and SQL snapshot in a fresh disposable project')
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument('--receipt', type=Path)
     modes.add_argument('--cleanup', type=Path)

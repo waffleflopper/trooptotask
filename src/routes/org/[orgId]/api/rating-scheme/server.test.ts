@@ -268,17 +268,16 @@ describe('POST /api/rating-scheme/[entryId] lifecycle', () => {
 	it('lets a Group operator change the rater of an in-Group evaluation and denies one outside the Group', async () => {
 		const ctx = groupOperator();
 		const body = { changeDate: '2026-06-30', raterName: 'SSG Incoming' };
+		const changed = { entry: { id: IN_GROUP_ENTRY }, successor: { id: 'successor' } };
+		const changeRater = vi.spyOn(ctx.ratingScheme, 'changeRater').mockResolvedValue(changed as never);
 
 		await expect(
 			handleUseCaseRequest(_changeRaterConfig, ctx, { id: IN_GROUP_ENTRY, body }, () => ctx)
-		).resolves.toMatchObject({
-			entry: { workflowStatus: 'completed', reportType: 'CR' },
-			successor: { ratedPersonId: RATED_PERSON, raterName: 'SSG Incoming', ratingPeriodStart: '2026-07-01' }
-		});
+		).resolves.toEqual(changed);
 		await expect(
 			handleUseCaseRequest(_changeRaterConfig, ctx, { id: OTHER_GROUP_ENTRY, body }, () => ctx)
 		).rejects.toMatchObject({ status: 403 });
-		expect(await ctx.store.findMany('rating_scheme_entries', ctx.auth.orgId)).toHaveLength(3);
+		expect(changeRater).toHaveBeenCalledExactlyOnceWith(IN_GROUP_ENTRY, expect.objectContaining(body));
 	});
 });
 

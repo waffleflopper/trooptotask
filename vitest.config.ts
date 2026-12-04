@@ -5,7 +5,6 @@ import { defineConfig, mergeConfig } from 'vitest/config';
 import viteConfig from './vite.config';
 
 const include = ['src/**/*.test.ts', 'scripts/**/*.test.ts'];
-// Database contracts need a disposable stack; vitest.db.config.ts runs them.
 const databaseContracts = ['src/**/*.contract.test.ts'];
 
 // A module mock binds into whatever imports the mocked module, so a file that mocks keeps its own module graph;

@@ -224,6 +224,19 @@ describe('Calendar', () => {
 		expect(onCellClick).not.toHaveBeenCalled();
 	});
 
+	it('keeps the opened bar in the page when a resize moves its start, so its popover stays anchored', async () => {
+		const onOpenEntry = vi.fn();
+		const secondDayOnly = { ...smithOnLeave, startDate: '2026-03-02' };
+		const view = renderCalendar({ availabilityEntries: [secondDayOnly], onOpenEntry });
+		await fireEvent.click(screen.getByRole('button', { name: /^SGT Smith, Alex, Leave, 2 March 2026/ }));
+		const anchor: HTMLElement = onOpenEntry.mock.calls[0][2];
+
+		await view.rerender({ tracks: buildAvailabilityTracks([smithOnLeave], statusTypes) });
+
+		expect(anchor.isConnected).toBe(true);
+		expect(anchor).toBe(screen.getByRole('button', { name: /^SGT Smith, Alex, Leave, 1 to 2 March 2026/ }));
+	});
+
 	it('summarizes entries past the second lane in one button that opens them', async () => {
 		const onOpenOverflow = vi.fn();
 		renderCalendar({

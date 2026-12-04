@@ -128,8 +128,9 @@ restore any temporarily narrowed grant.
    `$V pointer drag PAGE 'EXACT_URL' '[data-edge="end"]' '[data-person-id="PERSON_ID"] [data-day="N"]'`, where `N` is
    the zero-based day of the visible month and the URL is the page's current URL from `list_pages`. Expect an
    `updated —` toast, the bar over the new days, and `rows` showing the same ID with the new end date. Record the dates
-   before and after. A drag released on the bar's own edge saves nothing. Clicking the open bar again keeps its popover,
-   including an open Remove confirmation.
+   before and after. Then drag `[data-edge="start"]` to an earlier day with the popover still open: the popover stays
+   visible beside the bar and reads the new range, with no Escape or second click. A drag released on the bar's own
+   edge saves nothing. Clicking the open bar again keeps its popover, including an open Remove confirmation.
 9. **Appearance.** At 1280x800 light and again at 390x844 dark (visible **Toggle theme**, `resize_page`) capture Able's
    September bar popover and an empty day's `Set Personnel Status` with its Person, date and `Add Status`; at 390 read
    each dialog's `getBoundingClientRect()` against `innerWidth`. Close returns to the grid.

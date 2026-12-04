@@ -38,9 +38,9 @@ The [feature entry contract](features/README.md#feature-entry-contract) defines 
 
 ## Launch
 
-Run `npm run --silent verify:app -- launch`, then require `doctor` to return `PASS` before driving. Set `WORKER=1`, or
-`WORKER=2` for a second independent session, and pass `--worker "$WORKER"` to every command. Never double-drive a
-worker. Never attach to the maintenance database, a personal browser profile or a remote provider.
+Set `WORKER=1`, or `WORKER=2` for a second independent session, and pass `--worker "$WORKER"` to every command. Run
+`npm run --silent verify:app -- launch --worker "$WORKER"`, then require `doctor` to return `PASS` before driving.
+Never double-drive a worker. Never attach to the maintenance database, a personal browser profile or a remote provider.
 
 For date boundaries, launch with `--browser-timezone` and follow the
 [viewer-day checks](features/README.md#viewer-day-checks).
@@ -122,7 +122,7 @@ describes.
    their absence. Restore edited fields under the same ID.
 3. After a seeded deletion or federal-holiday reset, `restart` this worker before relying on the original rows, then
    rerun `doctor` and `$V fixture`.
-4. Run `npm run --silent verify:app -- cleanup` for the worker you launched, after failed attempts too.
+4. Run `npm run --silent verify:app -- cleanup --worker "$WORKER"`, after failed attempts too.
 5. Review the proof under `.verification/evidence/verify-trooptotask/` before sharing it.
 
 ## Helpers

@@ -422,8 +422,8 @@ calendar-range` and step again: the body is replaced by `Additional calendar dat
 - Use `$V fixture` for the fixed dates and today's local date; a current-month screenshot does not establish the
   September or March records.
 - Arm the range failure before requesting an uncovered range. A cached range may not call the endpoint, so record
-  `network state` before claiming a failure was exercised. Range coverage restarts each time `/calendar` mounts,
-  including a return from another Calendar page.
+  `network state` before claiming a failure was exercised. Range coverage belongs to the Calendar layout, so it
+  survives moving between Calendar pages and resets only on a change of Organization or access.
 - `calendarOperate` is a synthetic fixture role accepted by `login`; it has Calendar access that the ordinary `manager`
   fixture does not.
 - The large-grid steps above are the `bulk-501` volume check.

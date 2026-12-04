@@ -547,6 +547,10 @@ August 2026, day for day.`, `Fills 1 slot.` (Sun 20 Sept from Thu 20 Aug), and `
   before rereading another month's slots. The store opens on the first of the cookie's month, so a day-31 anchor, which
   the shared navigation steps from the first of the month, is not reachable from the planner and is proved in
   `CalendarPeriodNavigation.test.ts`.
+- Drive `planner-refresh` with the [workspace refresh](README.md#workspace-refresh) drive. A refresh rebuilds the
+  workspace around the anchor cookie, so after showing a far month in the planner, move Calendar back to `Today` in a
+  second tab before the drive; otherwise the shown month becomes a workspace month and only the month before it is
+  read again.
 - The column menu's `Assignee` is a native select, so `fill` it with the option's text (`SPC Able, Synthetic`), and
   `Days` is a radio group. The button names the count (`Fill 20 days`) and stays disabled until an assignee is chosen.
 - `actor` can reuse a page's client store from before a seed or `clean-seeds`, so the panel may list the old rows.

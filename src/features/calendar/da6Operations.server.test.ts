@@ -16,7 +16,6 @@ type Context = ReturnType<typeof createWriteWithNotificationsPortsContext>;
 
 const ref = (personId: string, rank: string, lastName: string) => ({ personId, rank, lastName, firstName: 'A' });
 
-/** Saved when the rules changed on 10 Oct. Today's facts would compute different cells: nobody is on leave now. */
 const SAVED: Da6Segment = {
 	formId: 'sd-closed',
 	formState: 'closed',

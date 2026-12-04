@@ -3,17 +3,11 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Blocked, sleep } from './core.mjs';
 
-// Reuse signed-in isolated contexts within one owned browser.
 const actorPages = new Map();
 
 export function assertOwnedNavigation(name, args, ownedOrigins) {
 	if (!['navigate_page', 'new_page'].includes(name) || args.url === undefined) return;
-	let url;
-	try {
-		url = new URL(args.url);
-	} catch {
-		// Invalid URLs fail the same ownership boundary as foreign targets.
-	}
+	const url = URL.parse(args.url);
 	if (!url || url.username || url.password || !ownedOrigins.includes(url.origin))
 		throw new Blocked(
 			'URL_NOT_OWNED',
@@ -21,7 +15,6 @@ export function assertOwnedNavigation(name, args, ownedOrigins) {
 		);
 }
 
-// Recordings are evidence: they stay under the owned evidence directory as .webm or .mp4.
 export async function assertRecordingPath(name, args, evidenceDirectory) {
 	if (name !== 'screencast_start') return;
 	const file = typeof args.filePath === 'string' ? args.filePath : '';
@@ -32,8 +25,6 @@ export async function assertRecordingPath(name, args, evidenceDirectory) {
 		);
 }
 
-// A write stays inside the owned evidence directory only if the path has no `..` and nothing below the root is
-// a symlink; then the path as written is where the bytes land, whatever links or later folders exist.
 export async function isUnderEvidence(file, evidenceDirectory) {
 	if (file.split(/[\\/]/).includes('..')) return false;
 	const root = path.resolve(evidenceDirectory);
@@ -43,7 +34,6 @@ export async function isUnderEvidence(file, evidenceDirectory) {
 		if (error.code === 'ENOENT') return null;
 		throw error;
 	});
-	// A root not created yet holds nothing to follow; a dangling link at the root would send the write elsewhere.
 	if (!rootStat)
 		return !(await fs.lstat(root).then(
 			(stat) => stat.isSymbolicLink(),
@@ -129,8 +119,6 @@ export function driver(call, state, fixture, sessionPage) {
 			pageId = existing.pageId;
 			const pages = textContent(await call('list_pages'));
 			if (pages.split('\n').some((line) => line.startsWith(`${pageId}:`))) {
-				// A cached page may have signed out or expired since our last command.
-				// Request the protected destination again so normal server admission runs.
 				await navigate(target);
 				if ((await evaluate('() => location.pathname')) === target) {
 					await tool('wait_for', {
@@ -142,8 +130,6 @@ export function driver(call, state, fixture, sessionPage) {
 			}
 			actorPages.delete(cacheKey);
 		}
-		// A new isolated browser context holds a genuine provider session for the actor, so sign-in
-		// spends none of the app's `/auth/` request budget.
 		const signedIn = await sessionPage({
 			email: actor.email,
 			password: actor.password,

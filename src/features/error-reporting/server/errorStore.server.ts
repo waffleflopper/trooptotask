@@ -7,7 +7,6 @@ export interface ErrorRecordingStore {
 }
 
 export interface ErrorReferenceStore {
-	/** Whether this occurrence exists and was attributed to this account. */
 	isOwnedBy(input: { reference: string; userId: string }): Promise<boolean>;
 }
 
@@ -19,7 +18,6 @@ export type ResolveErrorGroupResult = { status: 'resolved'; resolvedAt: string }
 
 export interface ErrorGroupResolver {
 	resolve(input: { groupId: string; actorUserId: string }): Promise<ResolveErrorGroupResult>;
-	/** Undo exactly one resolution, so a resolve whose required audit failed can be retried. */
 	reopen(input: { groupId: string; actorUserId: string; resolvedAt: string }): Promise<void>;
 }
 
@@ -28,7 +26,6 @@ function orNull<T>(value: T | null | undefined): T {
 	return (value ?? null) as T;
 }
 
-/** Bound by delivery to a privileged client after the caller is admitted; the tables have no policies for any other role. */
 export function createSupabaseErrorRecordingStore(getClient: () => SupabaseClient): ErrorRecordingStore {
 	return {
 		async record(occurrence) {
@@ -85,7 +82,6 @@ interface ErrorGroupRow {
 	total_count: number;
 }
 
-/** Constructed after Platform admission. */
 export function createSupabaseErrorGroupReader(client: SupabaseClient): ErrorGroupReader {
 	return {
 		async list({ status, limit, offset }) {
@@ -148,7 +144,6 @@ export function createSupabaseErrorGroupResolver(client: SupabaseClient): ErrorG
 	};
 }
 
-/** Scheduled delivery admits the configured credential before this owned operation. Returns the occurrences deleted. */
 export async function cleanupPlatformErrors(client: SupabaseClient): Promise<number> {
 	const { data, error } = await client.rpc('cleanup_old_platform_errors');
 	if (error) throw new Error('Error retention failed', { cause: error });

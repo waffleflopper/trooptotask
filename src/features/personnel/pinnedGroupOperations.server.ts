@@ -7,7 +7,6 @@ interface PinnedGroupWriteContext {
 	selfPins: Pick<SelfPinPersistence, 'insert' | 'remove'>;
 }
 
-/** Pins order the whole Organization's bands, so only Organization-wide readers keep them. */
 function requireOrganizationWideReader(ctx: PinnedGroupWriteContext) {
 	if (ctx.auth.scopeSet.kind !== 'organization') fail(403, 'Only Organization-wide members can pin Groups.');
 }

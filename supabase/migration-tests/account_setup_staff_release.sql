@@ -1,9 +1,6 @@
--- Upgrade a held claim without rewriting it; guarded staff release is a
--- separate, audited decision after provider-operation reconciliation.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
--- This historical replay requires its predecessor table shape inside the rolled-back test.
 ALTER TABLE public.platform_operators RENAME TO platform_admins;
 ALTER TABLE public.platform_admins ADD COLUMN id uuid, ADD COLUMN role text DEFAULT 'support', ADD COLUMN is_active boolean DEFAULT true;
 INSERT INTO auth.users (id,email) VALUES

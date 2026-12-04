@@ -8,7 +8,6 @@ import { viewerToday } from '$lib/server/viewerDay.server';
 import { VIEWER_DAY_DEPENDENCY } from '$lib/utils/viewerTimeZone';
 import type { PageServerLoadEvent } from './$types';
 
-/** Each list opens on its newest records; the rest page in on request. */
 const FIRST_PAGE = 3;
 
 type LoadWithContext = typeof loadWithContext;

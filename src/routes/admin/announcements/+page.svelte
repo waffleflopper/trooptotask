@@ -64,8 +64,6 @@
 	let reloadButton = $state<HTMLButtonElement | null>(null);
 	let deleteRequest = $state<{ title: string; form: HTMLFormElement; submitter: HTMLElement | null } | null>(null);
 	let confirmedDeleteForm: HTMLFormElement | null = null;
-	// A write or reload stays pending until the read it triggered has replied, so the next write only starts from a
-	// list that includes this one.
 	let awaitingRead = $state<{ stale: Promise<unknown>; done: (ok: boolean) => void } | null>(null);
 
 	$effect(() => {
@@ -174,7 +172,6 @@
 			actionError = null;
 			return async (outcome) => {
 				const { result } = outcome;
-				// A reply that does not prove the outcome may have saved, so writes wait for a read-only reload.
 				const unconfirmed = classifyWrite(result) === 'unconfirmed';
 				await settleAction(outcome, {
 					isCurrent,

@@ -39,13 +39,11 @@ export function plural(count: number, one: string, many: string): string {
 	return `${count} ${count === 1 ? one : many}`;
 }
 
-/** "Okafor, Brooks, Liang, Kim" or "Okafor, Brooks, Liang and 3 more". */
 function nameList(names: readonly string[]): string {
 	if (names.length <= NAMED_LIMIT) return names.join(', ');
 	return `${names.slice(0, NAMED_LIMIT - 1).join(', ')} and ${names.length - NAMED_LIMIT + 1} more`;
 }
 
-/** "Tue 27, Wed 28 Oct, Mon 2 Nov"; the month follows the last day named in it. */
 function dayList(dates: readonly string[]): string {
 	const named = dates.length <= NAMED_LIMIT ? dates : dates.slice(0, NAMED_LIMIT - 1);
 	const labels = named.map((date, index) => {

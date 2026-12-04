@@ -11,7 +11,6 @@ import type {
 } from './adminAttentionTypes';
 import type { OrganizationSettingsReader } from './settingsTypes';
 
-/** An invitation that lapses within this long is worth a nudge before it does. */
 export const EXPIRING_SOON_HOURS = 72;
 
 export function expiresSoon(expiresAt: string, now: Date): boolean {
@@ -22,7 +21,6 @@ export interface AdminAttentionContext {
 	auth: OrganizationAccessGrant;
 	audit: PolicyAuditSink;
 	organizationSettings: Pick<OrganizationSettingsReader, 'listUnexpiredPendingInvitations'>;
-	/** Admits its own reader; the deletion-request store enforces who may review. */
 	readPendingApprovals: () => Promise<readonly ApprovalAttention[]>;
 }
 
@@ -38,12 +36,10 @@ async function readInvitations(ctx: AdminAttentionContext, now: Date): Promise<I
 	return { pending: facts.length, attention: attention.sort((a, b) => a.expiresAt.localeCompare(b.expiresAt)) };
 }
 
-/** What waits on an owner or admin, read once for the Settings badges and the Dashboard. */
 export function readAdminAttention(ctx: AdminAttentionContext, now = new Date()): AdminAttention {
 	return { approvals: ctx.readPendingApprovals(), invitations: readInvitations(ctx, now) };
 }
 
-/** Both halves together, for a reader that cannot show one without the other. */
 export async function readAdminAttentionSnapshot(
 	ctx: AdminAttentionContext,
 	now = new Date()

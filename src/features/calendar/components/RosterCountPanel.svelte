@@ -12,11 +12,9 @@
 		types: readonly AssignmentType[];
 		typeId: string;
 		status: PlannerRosterStatus;
-		/** A refresh failed, so the counts shown may miss the latest write. */
 		stale: boolean;
 		roster: RosterView | undefined;
 		personById: ReadonlyMap<string, Personnel>;
-		/** The chosen roster's DA 6 for the shown month. */
 		da6Href: string;
 		onRetry: () => void;
 	}

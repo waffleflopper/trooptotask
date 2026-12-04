@@ -23,14 +23,12 @@ export interface PersonnelCriticalTaskItem<C extends IctCompletionFacts = Person
 	daysUntilExpiration: number | null;
 	cycleMonths: number;
 	latest: C | null;
-	/** Every recorded validation for the task, newest first; the first is `latest`. */
 	history: C[];
 }
 
 export interface PersonnelCriticalTaskReadiness<C extends IctCompletionFacts = PersonnelIctCompletion> {
 	personnelId: string;
 	mos: string;
-	/** Applicable tasks, ranked expired, missing, expiring, then current by soonest expiry. */
 	items: PersonnelCriticalTaskItem<C>[];
 	expiringSoonWarningDays: number;
 }
@@ -82,7 +80,6 @@ export function buildPersonnelCriticalTaskReadiness<C extends IctCompletionFacts
 	};
 }
 
-/** The row's secondary line: the task code, then how and by whom the latest validation was done. */
 export function describeCriticalTaskItem(item: PersonnelCriticalTaskItem): string {
 	if (!item.latest) return `${item.taskCode} · not recorded`;
 	const by = item.latest.validatedBy?.trim();

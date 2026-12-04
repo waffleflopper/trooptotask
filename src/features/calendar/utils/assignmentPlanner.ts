@@ -10,7 +10,6 @@ import { effectLabel, type RosterView } from './plannerRosters';
 
 export type QuickFillDays = 'weekdays' | 'weekends' | 'all';
 
-/** One slot written by Quick fill or Clear month; an empty `assigneeId` clears the slot. */
 export interface AssignmentWrite {
 	date: string;
 	assignmentTypeId: string;
@@ -19,7 +18,6 @@ export interface AssignmentWrite {
 
 export interface PlannerAssignee {
 	readonly id: string;
-	/** Rank for a person, nothing for a Group. */
 	readonly prefix: string | null;
 	readonly name: string;
 	readonly fullName: string;
@@ -31,7 +29,6 @@ export interface PlannerConflict {
 	readonly dateKey: string;
 	readonly dateLabel: string;
 	readonly assignee: PlannerAssignee;
-	/** The roster code and reason, such as "CQ (D)", or every covering entry, such as "Leave 20–23 Oct; TDY 21–25 Oct". */
 	readonly reason: string;
 }
 
@@ -69,14 +66,12 @@ export interface PlannerTable {
 const DATE_LABEL = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
 
-/** The month `anchor` falls in, one row per date and one cell per column, ready to render. */
 export function buildPlannerTable(input: {
 	anchor: Date;
 	todayKey: string;
 	columns: readonly AssignmentType[];
 	assignmentsBySlot: ReadonlyMap<string, DailyAssignment>;
 	conflicts: DutyConflicts;
-	/** Rosters by type. On the days a roster details, its A, D and U conflicts replace the availability check. */
 	rosters?: ReadonlyMap<string, Pick<RosterView, 'covered' | 'conflicts'>>;
 	personnel: readonly Personnel[];
 	groups: readonly Group[];
@@ -120,6 +115,9 @@ export function buildPlannerTable(input: {
 		};
 	}
 
+	const isCurrentAssignee = (slot: string, personId: string) =>
+		input.assignmentsBySlot.get(slot)?.assigneeId === personId;
+
 	const rosters = input.rosters ?? new Map<string, Pick<RosterView, 'covered' | 'conflicts'>>();
 	const conflicts: PlannerConflict[] = [];
 	for (const item of input.conflicts.items) {
@@ -133,12 +131,10 @@ export function buildPlannerTable(input: {
 		const type = typeById.get(typeId);
 		if (!type) continue;
 		for (const item of roster.conflicts) {
-			// A count read can trail a write, so only a conflict on the slot's current assignee shows.
-			if (input.assignmentsBySlot.get(assignmentSlotKey(item.date, typeId))?.assigneeId !== item.personId) continue;
+			if (!isCurrentAssignee(assignmentSlotKey(item.date, typeId), item.personId)) continue;
 			conflicts.push(presentConflict(type, item.date, item.personId, effectLabel(item)));
 		}
 	}
-	// A roster only sees the days it covers, so name a person holding two duties on any other day here.
 	const monthKeys = new Set(getMonthDates(input.anchor.getFullYear(), input.anchor.getMonth()).map(formatDate));
 	const dutiesByPersonDay = new Map<string, DailyAssignment[]>();
 	for (const assignment of input.assignmentsBySlot.values()) {
@@ -202,10 +198,6 @@ export function buildPlannerTable(input: {
 	};
 }
 
-/**
- * The slots Quick fill writes for one duty type in the month `anchor` falls in. With `onlyOpenDays`,
- * slots of this type that already have someone are left alone; without it they are overwritten.
- */
 export function buildQuickFillBatch(input: {
 	anchor: Date;
 	typeId: string;
@@ -224,7 +216,6 @@ export function buildQuickFillBatch(input: {
 		.map((dateKey) => ({ date: dateKey, assignmentTypeId: input.typeId, assigneeId: input.assigneeId }));
 }
 
-/** What Copy takes from the days before the shown month: every day of the previous month, or one Monday-start week. */
 export type CopySpan = { kind: 'month' } | { kind: 'week'; weekStart: string };
 
 export type CopySkipReason = 'missing-day' | 'no-duty' | 'off-roster' | 'excused' | 'unavailable';
@@ -232,49 +223,32 @@ export type CopySkipReason = 'missing-day' | 'no-duty' | 'off-roster' | 'excused
 export interface CopySkip {
 	readonly typeId: string;
 	readonly sourceDate: string;
-	/** Null for `missing-day`, since the target month has no such day. */
 	readonly targetDate: string | null;
 	readonly assigneeId: string;
 	readonly reason: CopySkipReason;
-	/** For `excused`, the excusal's reason. For `unavailable`, why the person is out that day, such as "Leave 20–23 Oct". */
 	readonly detail?: string;
 }
 
 export interface CopyPlan {
-	/** The empty slots Copy fills, in date then column order. */
 	readonly writes: AssignmentWrite[];
 	readonly skips: readonly CopySkip[];
-	/** Target slots that already have someone, so Copy leaves them alone. */
 	readonly filled: number;
 }
 
-/** Most records one batch save takes; the batch endpoint refuses more. */
 export const MAX_COPY_WRITES = 1000;
 
-/** The Monday of every week that overlaps the month `anchor` falls in, as yyyy-mm-dd. */
 export function monthWeekStarts(anchor: Date): string[] {
 	const dates = getMonthDates(anchor.getFullYear(), anchor.getMonth()).map(formatDate);
 	const starts = new Set(dates.map(mondayOf));
 	return [...starts];
 }
 
-/**
- * What copying the previous week or month into the month `anchor` falls in does. Week: each day of `weekStart`'s
- * week that falls in the month takes the assignment of the day seven days before it. Month: each day of the previous
- * month goes to the same day number. Only empty slots are filled. A source assignment that cannot be copied is
- * listed with its reason: the target month lacks the day, the duty takes no duty that day, or the person is
- * unavailable that day. Group assignees copy as they are.
- */
 export function buildCopyPlan(input: {
 	anchor: Date;
 	span: CopySpan;
-	/** Every planner column, so a Group and a person duty copy together. */
 	columns: readonly AssignmentType[];
-	/** Source and target slots alike. */
 	assignmentsBySlot: ReadonlyMap<string, DailyAssignment>;
-	/** Entries that take a person off duty, by person. */
 	availabilityByPerson: DutyAvailabilityIndex;
-	/** The people the planner offers. Someone archived or outside the viewer's scope since is not copied. */
 	personnelIds: ReadonlySet<string>;
 	statusTypes: readonly StatusType[];
 	specialDays: readonly SpecialDay[];
@@ -298,7 +272,6 @@ export function buildCopyPlan(input: {
 					});
 
 	const holidays = new Set(input.specialDays.map((day) => toDayNumber(day.date)));
-	// The duty picker and Daily Assignments never offer an excused person, so Copy does not either.
 	const excusal = (type: AssignmentType, assigneeId: string) =>
 		type.assignTo === 'personnel' ? type.excusals.find(({ personId }) => personId === assigneeId) : undefined;
 	const statusName = new Map(input.statusTypes.map((status) => [status.id, status.name]));

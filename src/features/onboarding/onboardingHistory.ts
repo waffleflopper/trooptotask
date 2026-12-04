@@ -7,33 +7,25 @@ import { calendarDaysBetween, tookLong, typicalDaysToFinish, typicalWindowStart 
 export type HistoryOutcome = 'completed' | 'cancelled';
 export type OutcomeFilter = 'all' | HistoryOutcome;
 
-/** The "All groups" and "All templates" choice. */
 export const HISTORY_ALL = 'all';
 
-/** One finished packet with what the table shows about it. */
 export interface HistoryRow {
 	packet: PersonnelOnboarding;
 	outcome: HistoryOutcome;
-	/** `completed_at` for a completed packet, the viewer's local date of `cancelled_at` for a cancelled one. */
 	finishedOn: string;
-	/** Whole calendar days from the start date to the finish date. */
 	days: number;
 	tookLong: boolean;
 	done: number;
 	total: number;
 }
 
-/** Figures for the page header. They ignore the search and filters. */
 export interface HistoryOverview {
-	/** Finished in the last 90 days, whatever the outcome. */
 	finished: number;
-	/** Of those, how many were cancelled. */
 	cancelled: number;
 	typicalDays: number | null;
 }
 
 export interface History {
-	/** Most recently finished first, by the full cancellation time where there is one. */
 	rows: HistoryRow[];
 	overview: HistoryOverview;
 }
@@ -52,12 +44,10 @@ export interface HistoryPerson {
 	groupId: string | null;
 }
 
-/** A step as the packet ended: done or open, with the paperwork stage it reached. */
 export interface FinalStep {
 	id: string;
 	name: string;
 	done: boolean;
-	/** Dropped from the template after the packet started. */
 	removed: boolean;
 	stage: string | null;
 }
@@ -69,12 +59,10 @@ export interface HistoryNote {
 	text: string;
 }
 
-/** When the outcome was recorded: the cancellation time, or the completion date, which has no time of day. */
 function finishedAt(packet: PersonnelOnboarding): string {
 	return (packet.status === 'cancelled' ? packet.cancelledAt : packet.completedAt) ?? packet.startedAt;
 }
 
-/** Within one finish day a cancellation has a time and a completion only a date, so cancellations list first, latest first. */
 function compareSameDay(a: PersonnelOnboarding, b: PersonnelOnboarding): number {
 	const outcome = Number(b.status === 'cancelled') - Number(a.status === 'cancelled');
 	if (outcome !== 0) return outcome;
@@ -94,7 +82,6 @@ function isFinished(packet: PersonnelOnboarding): packet is PersonnelOnboarding 
 	return packet.status === 'completed' || packet.status === 'cancelled';
 }
 
-/** Builds the table rows and header figures from every finished packet, newest first. `todayDate` is the viewer's date in `timeZone`. */
 export function buildHistory(packets: readonly PersonnelOnboarding[], todayDate: string, timeZone: string): History {
 	const typicalDays = typicalDaysToFinish(packets, todayDate);
 	const since = typicalWindowStart(todayDate);
@@ -151,7 +138,6 @@ export function filterHistoryRows(
 	});
 }
 
-/** The header parts that have something to say: "18 finished in the last 90 days", the typical figure, "2 cancelled". */
 export function historySubtitleParts({ finished, cancelled, typicalDays }: HistoryOverview): string[] {
 	const parts: string[] = [];
 	if (finished > 0) parts.push(`${finished} finished in the last 90 days`);
@@ -164,7 +150,6 @@ function byPacketOrder(a: OnboardingStepProgress, b: OnboardingStepProgress): nu
 	return a.sortOrder - b.sortOrder || a.id.localeCompare(b.id);
 }
 
-/** Every step of the packet in order, with steps that left the template after the others. */
 export function finalSteps(packet: PersonnelOnboarding): FinalStep[] {
 	const toFinal = (step: OnboardingStepProgress): FinalStep => ({
 		id: step.id,
@@ -179,7 +164,6 @@ export function finalSteps(packet: PersonnelOnboarding): FinalStep[] {
 	].map(toFinal);
 }
 
-/** Every note on the packet, oldest first. */
 export function packetNotes(packet: PersonnelOnboarding): HistoryNote[] {
 	return packet.steps
 		.flatMap((step) => step.notes.map((note) => ({ stepName: step.stepName, ...note })))
@@ -188,7 +172,6 @@ export function packetNotes(packet: PersonnelOnboarding): HistoryNote[] {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** "1 Sep", with the year when it is not the current one. Both arguments are YYYY-MM-DD. */
 export function formatHistoryDate(date: string, todayDate: string): string {
 	const [year, month, day] = date.split('-').map(Number);
 	const label = `${day} ${MONTHS[month - 1]}`;

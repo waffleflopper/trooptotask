@@ -14,7 +14,6 @@ export const load: PageServerLoad = async (event) => {
 	const { query, page } = operations.listOrganizations(input);
 	return {
 		query,
-		// The page streams so the toolbar and skeleton paint first; a failed read becomes a retryable state, not an empty list.
 		directory: page.then(
 			(loaded) => ({ status: 'ready' as const, page: loaded }),
 			(cause: unknown) => {

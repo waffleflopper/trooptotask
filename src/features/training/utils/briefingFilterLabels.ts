@@ -21,7 +21,6 @@ function listOrAll(values: string[]): string {
 	return values.length === 0 ? 'All' : values.join(', ');
 }
 
-/** Every facet of a displayed briefing's normalized filters, as the printout and workbook state them. */
 export function briefingFilterLabels(
 	input: TrainingBriefingReportInput,
 	options: TrainingBriefingFilterOptions

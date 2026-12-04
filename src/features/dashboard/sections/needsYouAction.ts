@@ -1,8 +1,3 @@
-/**
- * One row's action, from idle to saved. A save that clears the row removes it through the
- * page's overlay or store, so success returns to idle rather than to a done state the row
- * would have to hide; a partial save leaves a smaller row that can act again.
- */
 export type NeedsYouActionState<Panel> =
 	| { status: 'idle' }
 	| { status: 'opening' }

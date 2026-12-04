@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 
-// In DA 6 order: rank, then last name.
 const people = [
 	['SGT', 'Grant'],
 	['SGT', 'Okafor'],
@@ -15,7 +14,6 @@ const RANKS = ['SGT', 'SPC', 'PFC', 'PV2'];
 const DAYS = 21;
 const HISTORY_DAYS = 30;
 const CQ_DAYS = [1, 5, 9, 14];
-// Okafor holds the lead through day 9, so Nguyen pulls it and Okafor goes first after returning.
 const LEAVE = { person: 1, from: 8, through: 9 };
 
 const addDays = (date, days) => {
@@ -24,10 +22,6 @@ const addDays = (date, days) => {
 	return value.toISOString().slice(0, 10);
 };
 
-/**
- * Picks by the DA 6 rule: on each day everyone available moves up one, the highest number pulls it and starts over,
- * ties go to whoever is higher on the form. Away holds; other duty runs but cannot pull it.
- */
 export function rulePicks({ size, days, dutyDay, away, otherDuty }) {
 	const counts = new Array(size).fill(0);
 	return Array.from({ length: days }, (_, day) => {
@@ -43,7 +37,6 @@ export function rulePicks({ size, days, dutyDay, away, otherDuty }) {
 	});
 }
 
-/** The eight named People, then synthetic Recruits up to `size`. */
 export function rosterPeople(size = people.length) {
 	if (!Number.isInteger(size) || size < people.length || size > 80) throw new Error('Roster size is 8 to 80.');
 	return [
@@ -61,7 +54,6 @@ export async function seedDa6({ client, fixture, tag, ownedState, save, month, s
 	if (month !== undefined && !/^\d{4}-(0[1-9]|1[0-2])$/.test(month))
 		throw new Error('Use seed da6 [YYYY-MM [PEOPLE]] [--group-a].');
 	const { ids } = fixture;
-	// Forms open on the UTC day, so the seeded duty starts there.
 	const today = new Date().toISOString().slice(0, 10);
 	const roster = rosterPeople(size === undefined ? undefined : Number(size));
 	const personnel = roster.map(([rank, lastName], index) => ({
@@ -90,7 +82,6 @@ export async function seedDa6({ client, fixture, tag, ownedState, save, month, s
 	});
 	const staffDuty = type('Staff Duty', 'SD', 20);
 	const chargeOfQuarters = type('Charge of Quarters', 'CQ', 21);
-	// With a month (YYYY-MM within 120 days), Staff Duty alone has a detail every day of it: the widest grid DA 6 prints.
 	const days = month ? 120 : DAYS;
 	const away = (slot, day) => !month && slot === LEAVE.person && day >= LEAVE.from && day <= LEAVE.through;
 	const cqPicks = rulePicks({
@@ -100,7 +91,6 @@ export async function seedDa6({ client, fixture, tag, ownedState, save, month, s
 		away,
 		otherDuty: () => false
 	});
-	// CQ is picked first each day, so its detail is other duty for Staff Duty.
 	const sdPicks = rulePicks({
 		size: roster.length,
 		days,
@@ -148,8 +138,6 @@ export async function seedDa6({ client, fixture, tag, ownedState, save, month, s
 		const result = await client.from(table).insert(rows);
 		if (result.error) throw new Error('Owned da6 setup failed: ' + result.error.message);
 	}
-	// The insert trigger starts each person's history today; an earlier row puts them in the pool on past days too.
-	// Removing the people cascades it.
 	const history = await client.from('personnel_attribute_history').insert(
 		personnel.map((person) => ({
 			organization_id: ids.orgA,
@@ -179,11 +167,6 @@ export async function seedDa6({ client, fixture, tag, ownedState, save, month, s
 	};
 }
 
-/**
- * Excuses one seeded da6 Person from Staff Duty on days d0+FROM through d0+THROUGH, an excusal that has already ended.
- * The app only ends an excusal the day before the editor's today, so no screen can make one inside the seeded days.
- * Removing the da6 seed cascades it.
- */
 export async function excuseDa6({ client, fixture, ownedState, lastName, from, through }) {
 	const [first, last] = [Number(from), Number(through)];
 	if (!lastName || !Number.isInteger(first) || !Number.isInteger(last) || first < 0 || last < first)

@@ -5,7 +5,6 @@ export interface GroupMembershipChange {
 	groupId: string | null;
 	movedIds: string[];
 	unavailableIds: string[];
-	/** The Group each Person this move changed was in on the server just before it. */
 	previousGroupIds: ReadonlyMap<string, string | null>;
 }
 
@@ -48,7 +47,6 @@ export async function moveGroupMembers(
 	return { groupId, movedIds, unavailableIds, previousGroupIds: new Map(previous as [string, string | null][]) };
 }
 
-/** One Person to put back: `fromGroupId` is the Group the move put them in, `toGroupId` where they were. */
 export interface GroupMoveUndo {
 	personnelId: string;
 	fromGroupId: string | null;
@@ -57,7 +55,6 @@ export interface GroupMoveUndo {
 
 export interface GroupMoveUndone {
 	restoredIds: string[];
-	/** Archived, removed or moved again since; left where they are. */
 	changedIds: string[];
 }
 

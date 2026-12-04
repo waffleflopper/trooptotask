@@ -15,7 +15,6 @@ import type {
 } from './settingsTypes';
 import { parseDisabledFeatures } from '$lib/access/featureSwitches';
 
-/** The ordinary request client keeps these reads and writes under Organization RLS. */
 export function createSupabaseOrganizationSettingsReader(supabase: SupabaseClient): OrganizationSettingsReader {
 	async function findScalar(orgId: string, column: string): Promise<number | null | undefined> {
 		const { data, error } = await supabase

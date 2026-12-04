@@ -15,7 +15,6 @@ interface RatingSchemeDueRow {
 	workflow_status: string | null;
 }
 
-/** The authenticated request client retains Rating Scheme RLS without a Personnel SELECT. */
 export function createSupabaseRatingSchemeDuePort(
 	supabase: SupabaseClient,
 	personnelRoster: Pick<PersonnelRatingSchemeRosterPort, 'listActiveReferences' | 'listArchivedRatedPersonIds'>

@@ -88,9 +88,9 @@ describe('buildComparator', () => {
 			{ id: '3', name: 'C', group: 'bravo', rank: 2 }
 		];
 		const sorted = [...items].sort(cmp);
-		expect(sorted[0].id).toBe('2'); // alpha, rank 1
-		expect(sorted[1].id).toBe('1'); // alpha, rank 3
-		expect(sorted[2].id).toBe('3'); // bravo, rank 2
+		expect(sorted[0].id).toBe('2');
+		expect(sorted[1].id).toBe('1');
+		expect(sorted[2].id).toBe('3');
 	});
 
 	it('sorts nulls last when ascending', () => {

@@ -1,4 +1,3 @@
--- Saved feature rows survive the upgrade and keep their operate workflows.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

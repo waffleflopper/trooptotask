@@ -1,5 +1,3 @@
--- A removal keeps what it deleted in a private undo record, and the same actor can put it back for a short window.
--- Every behavioural call runs as an ordinary signed-in member. The owner role only seeds fixtures and reads rows back.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -11,8 +9,6 @@ CREATE FUNCTION pg_temp.ids(p_suffixes text[]) RETURNS uuid[] LANGUAGE sql IMMUT
   SELECT coalesce(array_agg(pg_temp.id(s)), ARRAY[]::uuid[]) FROM unnest(p_suffixes) AS s;
 $$;
 
--- 1 owner, 2 Organization-wide Calendar operator, 3 Calendar operator for Alpha and Bravo (narrowed later),
--- 4 Calendar viewer, 5 a second Organization-wide Calendar operator, 6 another Organization's owner, 7 no Calendar.
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at)
 SELECT pg_temp.id(n::text), 'authenticated', 'authenticated', 'undo-' || n || '@example.test', now()
 FROM generate_series(1, 7) AS n;
@@ -33,7 +29,6 @@ INSERT INTO public.organization_memberships (
   (pg_temp.id('101'), pg_temp.id('5'), 'member', 'viewer', '{"calendar":"operate"}', 'organization', ARRAY[]::uuid[]),
   (pg_temp.id('102'), pg_temp.id('6'), 'owner', 'editor', '{}', 'organization', ARRAY[]::uuid[]),
   (pg_temp.id('101'), pg_temp.id('7'), 'member', 'viewer', '{"calendar":"none"}', 'organization', ARRAY[]::uuid[]);
--- 501 and 502 Alpha, 503 Bravo.
 INSERT INTO public.personnel (id, organization_id, group_id, rank, first_name, last_name, slug) VALUES
   (pg_temp.id('501'), pg_temp.id('101'), pg_temp.id('201'), 'SPC', 'Ana', 'Adams', 'undo-501'),
   (pg_temp.id('502'), pg_temp.id('101'), pg_temp.id('201'), 'SGT', 'Ben', 'Baker', 'undo-502'),
@@ -47,7 +42,6 @@ CREATE FUNCTION pg_temp.act_as(p_user text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claim.sub', pg_temp.id(p_user)::text, true),
     set_config('request.jwt.claims', json_build_object('sub', pg_temp.id(p_user), 'role', 'authenticated')::text, true);
 $$;
--- Behavioural calls, made by whoever act_as last named, under the role that is set.
 CREATE FUNCTION pg_temp.remove(p_ids text[]) RETURNS integer LANGUAGE sql AS $$
   SELECT public.delete_availability_entries(pg_temp.id('101'), pg_temp.ids(p_ids));
 $$;
@@ -59,7 +53,6 @@ CREATE FUNCTION pg_temp.covered(p_tasking text, p_person text) RETURNS boolean L
   SELECT g.covered FROM public.calendar_tasking_availability_gaps(pg_temp.id('101'), pg_temp.id(p_tasking)) AS g
   WHERE g.personnel_id = pg_temp.id(p_person);
 $$;
--- Read-backs run as the owner, so they see the columns and the private table that members cannot.
 CREATE FUNCTION pg_temp.entry(p_id text) RETURNS jsonb LANGUAGE sql SECURITY DEFINER AS $$
   SELECT to_jsonb(e) - 'organization_id' FROM public.availability_entries e WHERE e.id = pg_temp.id(p_id);
 $$;
@@ -70,7 +63,6 @@ CREATE FUNCTION pg_temp.undo_rows(p_id text) RETURNS bigint LANGUAGE sql SECURIT
   SELECT count(*) FROM calendar_private.availability_undo u WHERE u.entry_id = pg_temp.id(p_id);
 $$;
 
--- Tasking 401 (Alpha) is staffed with Ana; 402 and 403 only carry links.
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('2');
 INSERT INTO public.calendar_taskings (id, organization_id, title, responsible_group_id, suspense_on,
@@ -105,7 +97,6 @@ VALUES
   (pg_temp.id('716'), pg_temp.id('101'), pg_temp.id('501'), pg_temp.id('603'), '2031-12-01', '2031-12-02', NULL);
 UPDATE public.availability_entries SET created_at = '2030-01-01 01:02:03+00' WHERE id::text LIKE '7a590000-%';
 
--- (a) A Tasking-linked status comes back linked, and the Tasking counts it again.
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('2');
 SELECT is(pg_temp.covered('401', '501'), true, 'before the removal the linked status covers the Tasking');
@@ -120,13 +111,11 @@ SELECT is(pg_temp.entry('701'), jsonb_build_object('id', pg_temp.id('701'), 'per
   'the restored row has its id, creation time and every value');
 SELECT is(pg_temp.covered('401', '501'), true, 'after the restore the Tasking counts the status as coverage');
 
--- (k) An Undo is one-shot.
 SELECT is(pg_temp.undo_rows('701'), 0::bigint, 'the restore used up the undo record');
 SELECT is(pg_temp.restore(ARRAY['701'], ARRAY['501']), ARRAY[]::text[], 'a second restore of the same record restores nothing');
 SELECT is((SELECT count(*) FROM public.availability_entries WHERE id = pg_temp.id('701')), 1::bigint,
   'the second restore left a single row');
 
--- (b) The restore returns the values deleted, not an older copy.
 SELECT pg_temp.act_as('5');
 UPDATE public.availability_entries SET status_type_id = pg_temp.id('602'), start_date = '2030-11-03',
   end_date = '2030-11-05', note = 'edited by Dee' WHERE id = pg_temp.id('702');
@@ -139,7 +128,6 @@ SELECT is((SELECT jsonb_agg(to_jsonb(r) - 'organization_id' - 'created_at')
     'note', 'edited by Dee')),
   'the restore returns the edited type, dates and note');
 
--- (c) Another actor cannot restore it.
 SELECT is(pg_temp.remove(ARRAY['703']), 1, 'the first operator removes a status');
 SELECT pg_temp.act_as('5');
 SELECT is(pg_temp.restore(ARRAY['703'], ARRAY['501']), ARRAY[]::text[], 'a second operator cannot restore it');
@@ -147,7 +135,6 @@ SELECT is(pg_temp.undo_rows('703'), 1::bigint, 'the attempt left the first opera
 SELECT pg_temp.act_as('2');
 SELECT is(pg_temp.restore(ARRAY['703'], ARRAY['501']), ARRAY['703'], 'the first operator still restores it');
 
--- (d) An expired record does not restore.
 SELECT is(pg_temp.remove(ARRAY['704']), 1, 'the operator removes a status that will expire');
 RESET ROLE;
 UPDATE calendar_private.availability_undo SET expires_at = now() - interval '1 second'
@@ -158,7 +145,6 @@ SELECT is(pg_temp.remove(ARRAY['799']), 0, 'a later removal finds nothing to rem
 SELECT is(pg_temp.undo_rows('704'), 0::bigint, 'and purges the expired record');
 SELECT is(pg_temp.entry('704'), NULL::jsonb, 'the expired removal stays removed');
 
--- (e) A Person who now has the same status over those dates is not given a second one.
 SELECT is(pg_temp.remove(ARRAY['705', '707']), 2, 'the operator removes two statuses');
 RESET ROLE;
 INSERT INTO public.availability_entries (id, organization_id, personnel_id, status_type_id, start_date, end_date) VALUES
@@ -170,7 +156,6 @@ SELECT is(pg_temp.restore(ARRAY['705', '707'], ARRAY['502', '502']), ARRAY['707'
 SELECT is(pg_temp.entry('705'), NULL::jsonb, 'the overlapped removal is not restored');
 SELECT is(pg_temp.undo_rows('705'), 0::bigint, 'the overlapped record is used up');
 
--- (f) An id that exists again is not restored over.
 SELECT is(pg_temp.remove(ARRAY['709']), 1, 'the operator removes a status whose id will be reused');
 RESET ROLE;
 INSERT INTO public.availability_entries (id, organization_id, personnel_id, status_type_id, start_date, end_date, note)
@@ -181,7 +166,6 @@ SELECT is(pg_temp.restore(ARRAY['709'], ARRAY['503']), ARRAY[]::text[], 'an id t
 SELECT is(pg_temp.entry('709') ->> 'note', 'came back', 'the row that holds the id is unchanged');
 SELECT is(pg_temp.undo_rows('709'), 0::bigint, 'the record for a reused id is used up');
 
--- A second removal of the same id replaces its record with the values deleted last.
 SELECT is(pg_temp.remove(ARRAY['715']), 1, 'the operator removes a status');
 RESET ROLE;
 INSERT INTO public.availability_entries (id, organization_id, personnel_id, status_type_id, start_date, end_date, note)
@@ -193,7 +177,6 @@ SELECT is(pg_temp.undo_rows('715'), 1::bigint, 'the id still has one record');
 SELECT is(pg_temp.restore(ARRAY['715'], ARRAY['502']), ARRAY['715'], 'the record restores');
 SELECT is(pg_temp.entry('715') ->> 'note', 'second', 'the restore brings back the last deleted values');
 
--- (g) A claim for another Person, and a Person outside the caller's scope, do not restore.
 SELECT is(pg_temp.remove(ARRAY['710']), 1, 'the operator removes a status for Ana');
 SELECT is(pg_temp.restore(ARRAY['710'], ARRAY['502']), ARRAY[]::text[], 'a claim naming another Person restores nothing');
 SELECT is(pg_temp.entry('710'), NULL::jsonb, 'the mismatched claim did not put the status back');
@@ -210,7 +193,6 @@ SELECT is(pg_temp.remove(ARRAY['712']), 0, 'the narrowed operator removes nothin
 SELECT is(pg_temp.undo_rows('712'), 0::bigint, 'a removal that deleted nothing kept no record');
 SELECT ok(pg_temp.entry('712') IS NOT NULL, 'the Bravo status is still saved');
 
--- (h) A link to a Tasking the caller cannot see comes back; one to a deleted Tasking comes back empty.
 SELECT is(pg_temp.remove(ARRAY['713']), 1, 'the Alpha operator removes a status linked to an Alpha Tasking');
 SELECT pg_temp.act_as('2');
 UPDATE public.calendar_taskings SET responsible_group_id = pg_temp.id('202') WHERE id = pg_temp.id('402');
@@ -250,7 +232,6 @@ SELECT is(pg_temp.restore(ARRAY['714', '716'], ARRAY['501', '501']), ARRAY['714'
   'the status restores, and the one whose type is gone stays removed without failing the batch');
 SELECT is(pg_temp.link('714'), NULL::uuid, 'it comes back without the link to a deleted Tasking');
 
--- (l) Input and caller checks.
 SELECT throws_ok($$ SELECT * FROM public.restore_availability_entries(NULL,
   ARRAY['7a590000-0000-4000-8000-000000000701']::uuid[], ARRAY['7a590000-0000-4000-8000-000000000501']::uuid[]) $$,
   '42501', 'Calendar availability restore is not allowed', 'a null Organization is denied');
@@ -303,7 +284,6 @@ SELECT throws_ok($$ SELECT * FROM public.restore_availability_entries('7a590000-
   ARRAY['7a590000-0000-4000-8000-000000000701']::uuid[], ARRAY['7a590000-0000-4000-8000-000000000501']::uuid[]) $$,
   '42501', 'Calendar availability restore is not allowed', 'an authenticated role without a user cannot restore');
 
--- (i) Only signed-in members can execute either function.
 RESET ROLE;
 SELECT ok(has_function_privilege('authenticated', 'public.restore_availability_entries(uuid,uuid[],uuid[])', 'EXECUTE'),
   'authenticated members can reach the restore');
@@ -334,7 +314,6 @@ SELECT throws_ok($$ SELECT * FROM public.restore_availability_entries('7a590000-
   '42501', NULL, 'a service role restore call is denied');
 RESET ROLE;
 
--- (j) No signed-in role can read the Tasking link through this path.
 SELECT ok(NOT has_table_privilege('authenticated', 'calendar_private.availability_undo', 'SELECT'),
   'members cannot select the undo record');
 SELECT ok(NOT has_table_privilege('authenticated', 'calendar_private.availability_undo', 'INSERT'),
@@ -365,7 +344,6 @@ SELECT throws_ok($$ SELECT id FROM public.availability_entries WHERE set_for_tas
   'a member still cannot filter on the Tasking link');
 RESET ROLE;
 
--- (m) A Person deleted for good keeps no removed status.
 INSERT INTO public.personnel (id, organization_id, group_id, rank, first_name, last_name, slug) VALUES
   (pg_temp.id('504'), pg_temp.id('101'), pg_temp.id('201'), 'PVT', 'Dee', 'Dunn', 'undo-504');
 INSERT INTO public.availability_entries (id, organization_id, personnel_id, status_type_id, start_date, end_date, note)

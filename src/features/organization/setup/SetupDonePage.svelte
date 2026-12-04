@@ -90,7 +90,6 @@
 	const HEADLINE = 'font-heading text-5xl leading-12 font-extrabold uppercase lg:text-[64px] lg:leading-[60px]';
 </script>
 
-<!-- The placeholders stay under the summary, invisible, so the region is never shorter than the ready state with this unit's name. -->
 <div class="@container grid max-w-190 *:[grid-area:1/1]">
 	<div class="invisible flex flex-col gap-3" aria-hidden="true">
 		<p class={EYEBROW}>&nbsp;</p>
@@ -99,7 +98,6 @@
 	</div>
 	<div class={cn('flex flex-col gap-3', model && 'invisible')} aria-hidden="true">
 		<Skeleton class="h-3.5 w-36" />
-		<!-- The large headline wraps in the narrow column beside the rail. -->
 		<Skeleton class="my-1 h-10 w-2/3 lg:my-1.5 lg:h-12 lg:@max-[31rem]:h-[108px]" />
 		<p class="text-[17px] leading-[26px]"><span class={SKELETON_TEXT}>{OPEN_NOTE}</span></p>
 		<div class="flex flex-col">
@@ -176,7 +174,6 @@
 
 <div class="grid items-start gap-8 md:grid-cols-3">
 	{#each columns ?? [{ label: 'On' }, { label: 'Later' }, { label: 'Off' }] as column, index (column.label)}
-		<!-- Stacked, Later and Off wait for On's rows so they appear below it rather than move. -->
 		<section
 			class={cn('flex flex-col', !columns && index > 0 && 'max-md:hidden')}
 			aria-labelledby="setup-done-{column.label}"

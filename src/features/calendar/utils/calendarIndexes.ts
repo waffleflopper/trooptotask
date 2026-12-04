@@ -19,7 +19,6 @@ export function indexAssignmentsBySlot(assignments: readonly DailyAssignment[]):
 	return bySlot;
 }
 
-/** The dates, of those the caller passes, with no assignment of the type. */
 export function openAssignmentDates(
 	assignedSlots: { has(slot: string): boolean },
 	assignmentTypeId: string,

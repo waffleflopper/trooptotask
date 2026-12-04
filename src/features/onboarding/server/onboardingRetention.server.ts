@@ -1,6 +1,3 @@
-/**
- * The scheduled service supplies Organization-scoped persistence without a user session.
- */
 import type { OnboardingRetentionStore } from './onboardingRetentionPorts.server';
 import type { NotificationDeliveryPort } from '$features/notifications/contracts';
 import { retentionCutoff } from '$lib/utils/retentionCutoff';
@@ -33,7 +30,6 @@ function chunksOf<T>(items: T[], size: number): T[][] {
 	return chunks;
 }
 
-/** The months the cleanup job keeps finished packets for, whatever the Organization row holds. */
 export function normalizeRetentionMonths(retentionMonths: number | null | undefined): number {
 	if (retentionMonths == null || !Number.isFinite(retentionMonths) || retentionMonths <= 0) {
 		return DEFAULT_ARCHIVE_RETENTION_MONTHS;

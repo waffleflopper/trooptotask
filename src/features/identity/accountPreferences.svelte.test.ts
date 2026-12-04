@@ -36,7 +36,6 @@ interface PendingSave {
 	resolve: (response: Response) => void;
 }
 
-/** In-memory server port with held replies; expectations below are independent worked outcomes. */
 function transport() {
 	const saved = preferences();
 	const requests: PendingSave[] = [];

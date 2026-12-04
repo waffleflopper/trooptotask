@@ -1,13 +1,6 @@
 import { page } from '$app/state';
 import { writeAddress } from '$lib/utils/addressWriter';
 
-/**
- * The person search palette lives in history as one shallow entry, so Back closes it. Closing steps back over that
- * entry. Opening a record first closes the palette, then navigates, so Back from the record returns to the page the
- * palette was opened on. Replacing the shallow entry with the record would leave the page under it stale after Back,
- * because SvelteKit gives a shallow entry its page's navigation index.
- */
-
 export function isPersonSearchOpen(): boolean {
 	return page.state.personSearch === true;
 }

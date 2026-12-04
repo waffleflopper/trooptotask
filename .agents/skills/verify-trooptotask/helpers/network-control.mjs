@@ -1,13 +1,10 @@
 const ratingEntryMove =
 	/^rating-scheme\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(?:workflow|change-rater)$/i;
 
-// An Evaluation's workflow move and Change rater are POSTs to that entry's own path, so the family names the entry.
 export function ratingEntryNetworkTarget(family) {
 	return ratingEntryMove.test(family) ? { requestMethod: 'POST' } : null;
 }
 
-// This function runs in the owned browser page. Keep it self-contained so
-// control.mjs can inject it through the native DevTools evaluation tool.
 export function installNetworkControl(
 	target,
 	{
@@ -26,8 +23,14 @@ export function installNetworkControl(
 	const original = target.fetch;
 	const control = { original, calls: [], release: null, mode, ordinal, suffix };
 	target.__mapNetwork = control;
+	const parseJsonBody = (raw) => {
+		try {
+			return JSON.parse(raw ?? '{}');
+		} catch {
+			return null;
+		}
+	};
 	target.fetch = async (...input) => {
-		// A client may have captured this wrapper; restore must disable that reference too.
 		if (target.__mapNetwork !== control) return original(...input);
 		const [url, init] = input;
 		const requestUrl = typeof Request !== 'undefined' && url instanceof Request ? url.url : String(url);
@@ -63,9 +66,9 @@ export function installNetworkControl(
 		}
 		const call = { method, count: 0, ids: [], notes: [], status: null };
 		if (requestTarget) call.formTarget = requestTarget.value;
-		try {
-			const body = JSON.parse(init?.body ?? '{}');
-			const records = body.records ?? [];
+		const body = parseJsonBody(init?.body);
+		if (body) {
+			const records = Array.isArray(body.records) ? body.records : [];
 			if (control.suffix.endsWith('/user-preferences')) {
 				call.preferencePatch = Object.fromEntries(
 					Object.entries({
@@ -98,8 +101,8 @@ export function installNetworkControl(
 				);
 			}
 			call.count = records.length;
-			call.ids = records.map((row) => row.personnelId);
-			call.notes = [...new Set(records.map((row) => row.note))];
+			call.ids = records.map((row) => row?.personnelId);
+			call.notes = [...new Set(records.map((row) => row?.note))];
 			if (
 				(control.suffix.endsWith('/personnel/archive-batch') ||
 					(control.suffix.endsWith('/availability/batch') && method === 'DELETE')) &&
@@ -114,8 +117,6 @@ export function installNetworkControl(
 					action: typeof body.action === 'string' ? body.action : null,
 					denialReason: typeof body.denialReason === 'string' ? body.denialReason : null
 				};
-		} catch {
-			// GET requests and non-JSON bodies have no batch record details.
 		}
 		const requestNumber = control.calls.push(call);
 		if (control.mode === 'reject' && requestNumber === control.ordinal) {

@@ -13,21 +13,16 @@
 
 	type Selection =
 		| { multiple?: false; value: string | null; onValueChange: (id: string) => void }
-		/** Checkboxes. `value` and every change are canonical: no node is listed with one of its ancestors. */
 		| { multiple: true; value: readonly string[]; onValueChange: (ids: string[]) => void };
 
 	type Props = Selection & {
 		options: readonly TreeSelectOption[];
-		/** Names the control: the trigger's prefix and the sheet's title. */
 		label: string;
-		/** Keeps the trigger's prefix for screen readers only, for a form field that already shows its label. */
 		hideLabel?: boolean;
-		/** What the trigger shows. Null when the value names nothing, which shows `placeholder` in italic. */
 		valueLabel: string | null;
 		valueCount?: number;
 		placeholder: string;
 		searchPlaceholder: string;
-		/** The trigger's id, for a field label. Inside a Field, the trigger also takes its description and error. */
 		id?: string;
 		disabled?: boolean;
 		class?: ClassValue;
@@ -51,7 +46,6 @@
 	const isMobile = new IsMobile(640);
 	let open = $state(false);
 	const chosen = $derived(props.multiple ? props.value : props.value === null ? [] : [props.value]);
-	// A reader with one choice has nothing to pick, so the control is just a label.
 	const isStatic = $derived(!props.multiple && options.length <= 1 && valueLabel !== null);
 
 	function select(id: string) {

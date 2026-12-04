@@ -30,8 +30,6 @@ INSERT INTO public.organization_invitation_email_outbox (id, organization_id, in
   (pg_temp.id(403), pg_temp.id(101), pg_temp.id(301), 'outbox@example.test', 'organization_invitation');
 UPDATE public.organization_invitation_email_outbox SET status = 'failed', attempt_count = 3 WHERE id = pg_temp.id(403);
 
--- These fixture-only bridges exercise service-only maintenance without giving the
--- signed-in role execution rights on the production functions.
 CREATE FUNCTION pg_temp.sweep() RETURNS integer LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$
   SELECT public.fail_stale_data_exports()
 $$;

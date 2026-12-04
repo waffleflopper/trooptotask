@@ -1,14 +1,14 @@
+import { noteServerFailure } from '$features/error-reporting/index.server';
 import type { DeletionRequestResourceType } from './contracts';
 
 export const TABLE = 'deletion_requests';
 export const AUDIT_RESOURCE = 'deletion_request';
 
 export function fireAndForgetNotification(send: () => Promise<void>): void {
-	try {
-		void send().catch(() => {});
-	} catch {
-		// Ignore notification delivery failures — mutations must still succeed.
-	}
+	const deliver = async () => send();
+	void deliver().catch((failure: unknown) => {
+		noteServerFailure({ failure, kind: 'server_exception', status: null });
+	});
 }
 
 export function isSupportedResourceType(resourceType: string): resourceType is DeletionRequestResourceType {

@@ -9,7 +9,6 @@ export async function loadStaffingPickerRequest(orgId: string, taskingId: string
 	return response.json();
 }
 
-/** A conflict resolves instead of rejecting, carrying the selection someone else saved. */
 export async function saveStaffingRequest(
 	orgId: string,
 	taskingId: string,

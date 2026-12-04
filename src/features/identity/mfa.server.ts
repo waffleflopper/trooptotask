@@ -3,8 +3,6 @@ import type { SupabaseClient } from '$lib/server/database';
 import type { MfaStatus } from './contracts';
 import { admitMfaCodeAttempt, type MfaCodeAdmission } from './mfaCodeRateLimit.server';
 
-// Completion operations accept the hook-verified request client even while MFA
-// is pending; they never mint an actor or expose the provider's credentials.
 export async function readIdentityMfaStatus({
 	supabase
 }: {

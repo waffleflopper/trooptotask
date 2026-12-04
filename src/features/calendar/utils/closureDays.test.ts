@@ -98,7 +98,9 @@ describe('closureListView', () => {
 
 		expect(view).toEqual({
 			past: null,
-			months: [{ month: 11, rows: [{ kind: 'range', name: 'Block leave', days: leave.map((date) => closure(date)) }] }]
+			months: [
+				{ monthIndex: 11, rows: [{ kind: 'range', name: 'Block leave', days: leave.map((date) => closure(date)) }] }
+			]
 		});
 	});
 
@@ -122,7 +124,7 @@ describe('closureListView', () => {
 		const days = [federal('2026-11-26', 'Thanksgiving Day'), federal('2026-11-27', 'Thanksgiving Day')];
 
 		expect(closureListView(days, 2026, FUTURE_TODAY).months).toEqual([
-			{ month: 10, rows: days.map((day) => ({ kind: 'day', day })) }
+			{ monthIndex: 10, rows: days.map((day) => ({ kind: 'day', day })) }
 		]);
 	});
 
@@ -130,8 +132,8 @@ describe('closureListView', () => {
 		const days = ['2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02'].map((date) => closure(date, 'Training week'));
 
 		expect(closureListView(days, 2026, FUTURE_TODAY).months).toEqual([
-			{ month: 8, rows: [{ kind: 'range', name: 'Training week', days: days.slice(0, 2) }] },
-			{ month: 9, rows: [{ kind: 'range', name: 'Training week', days: days.slice(2) }] }
+			{ monthIndex: 8, rows: [{ kind: 'range', name: 'Training week', days: days.slice(0, 2) }] },
+			{ monthIndex: 9, rows: [{ kind: 'range', name: 'Training week', days: days.slice(2) }] }
 		]);
 	});
 
@@ -139,8 +141,8 @@ describe('closureListView', () => {
 		const days = ['2026-09-30', '2026-10-01'].map((date) => closure(date, 'Training week'));
 
 		expect(closureListView(days, 2026, '2026-10-16')).toEqual({
-			past: { throughMonth: 8, dayCount: 1, months: [{ month: 8, rows: [{ kind: 'day', day: days[0] }] }] },
-			months: [{ month: 9, rows: [{ kind: 'day', day: days[1] }] }]
+			past: { throughMonth: 8, dayCount: 1, months: [{ monthIndex: 8, rows: [{ kind: 'day', day: days[0] }] }] },
+			months: [{ monthIndex: 9, rows: [{ kind: 'day', day: days[1] }] }]
 		});
 	});
 
@@ -159,9 +161,9 @@ describe('closureListView', () => {
 			throughMonth: 8,
 			dayCount: 3,
 			months: [
-				{ month: 0, rows: [{ kind: 'day', day: federal('2026-01-01', "New Year's Day") }] },
+				{ monthIndex: 0, rows: [{ kind: 'day', day: federal('2026-01-01', "New Year's Day") }] },
 				{
-					month: 2,
+					monthIndex: 2,
 					rows: [
 						{
 							kind: 'range',
@@ -172,7 +174,7 @@ describe('closureListView', () => {
 				}
 			]
 		});
-		expect(view.months.map(({ month }) => month)).toEqual([9]);
+		expect(view.months.map(({ monthIndex }) => monthIndex)).toEqual([9]);
 	});
 
 	it('collapses a past year entirely and nothing in a future year', () => {
@@ -183,7 +185,7 @@ describe('closureListView', () => {
 		});
 		expect(closureListView(days, 2025, '2024-10-16')).toMatchObject({
 			past: null,
-			months: [{ month: 0 }, { month: 11 }]
+			months: [{ monthIndex: 0 }, { monthIndex: 11 }]
 		});
 	});
 });

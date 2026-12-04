@@ -279,8 +279,6 @@ SELECT lives_ok(pg_temp.lanes_sql(ARRAY[401], ARRAY[]::integer[]), 'an Organizat
 RESET ROLE;
 SELECT is(pg_temp.lanes(101), '["Staff"]', 'Staff becomes the only lane');
 
--- Authority is revoked while the final write runs. The trigger demotes the actor
--- as the first lane row changes.
 CREATE FUNCTION public.t1683_revoke_during_lane_write() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN

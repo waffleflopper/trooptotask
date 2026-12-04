@@ -4,7 +4,6 @@ import type { PersonnelWriteSubject } from './contracts';
 
 const PAGE_SIZE = 500;
 
-/** Private provider query; callers must authorize their own roster purpose first. */
 export async function queryScopedPersonnelRows(
 	getAdminClient: () => SupabaseClient,
 	orgId: string,
@@ -36,7 +35,6 @@ export async function queryScopedPersonnelRows(
 	return rows;
 }
 
-/** Maps a row selected with `group_id, rank, last_name`. */
 export function toPersonnelWriteSubject(row: Record<string, unknown>): PersonnelWriteSubject {
 	return {
 		groupId: (row.group_id as string | null) ?? null,

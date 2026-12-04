@@ -10,9 +10,7 @@ export interface CalendarReportData {
 	entries: AvailabilityEntry[];
 	assignments?: DailyAssignment[];
 	assignmentTypes?: AssignmentType[];
-	/** Every excusal overlapping the span, reinstated ones included. */
 	excusals?: RosterExcusalSpan[];
-	/** Every DA 6 form overlapping the span, as the pool it drew from. */
 	poolSpans?: RosterPoolSpan[];
 }
 

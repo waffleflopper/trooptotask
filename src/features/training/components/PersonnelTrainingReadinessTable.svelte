@@ -10,7 +10,6 @@
 	}: {
 		readiness: PersonnelTrainingReadiness;
 		onOpen: (typeId: string) => void;
-		/** Absent when the viewer cannot record completions. */
 		onLog?: () => void;
 	} = $props();
 

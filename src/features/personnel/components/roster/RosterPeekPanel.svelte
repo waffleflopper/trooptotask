@@ -12,7 +12,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Checkbox } from '$lib/components/ui/checkbox';
 	import { Skeleton } from '$lib/components/ui/skeleton';
-	import { stillInOrganizationLifetime, withinOrganizationLifetime } from '$lib/stores/core';
+	import { stillInOrganizationLifetime, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { cn } from '$lib/utils';
 	import { staysOnPage } from '$lib/utils/staysOnPage';
 	import type { PersonnelPageContext } from '../../contexts/PersonnelPageContext.svelte';
@@ -37,7 +37,6 @@
 		onclose: () => void;
 		onquickedit: (person: Personnel) => void;
 		oncompose: (open: () => void) => void;
-		/** Calendar renders the 7-day section; the peek carries its read without naming Calendar's type. */
 		nextDays?: Snippet<[calendar: NextDays | null]>;
 	}
 
@@ -120,7 +119,9 @@
 
 	async function save(entry: ComposerEntry): Promise<void> {
 		const target = person;
-		await withinOrganizationLifetime(saveRosterEntry(fetch, { orgId: ctx.orgId, personId: target.id }, entry));
+		await settleOnlyWithinOrganizationLifetime(
+			saveRosterEntry(fetch, { orgId: ctx.orgId, personId: target.id }, entry)
+		);
 		rosterEntrySaved(ctx, target, entry);
 		if (alive && composingFor === target.id) void closeComposer();
 	}

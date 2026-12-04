@@ -12,7 +12,6 @@
 	const allowed = (action: Parameters<typeof support.access.affordanceForFeatureAction>[0]) =>
 		support.access.affordanceForFeatureAction(action).allowed;
 	const canConfigure = $derived(allowed(POLICY_ACTION_CATALOG.onboarding.configureWorkflows));
-	// The pack also creates training types, so it needs Training on and configurable too.
 	const canApplyPack = $derived(
 		canConfigure && !flow.isFeatureOff('training') && allowed(POLICY_ACTION_CATALOG.training.configureRequirements)
 	);

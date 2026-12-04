@@ -5,22 +5,16 @@
 		readonly title: string;
 		readonly href: string;
 		readonly target: ProjectionTarget;
-		/** Names the control: the title with its dates and host, and that it is cancelled. */
 		readonly label: string;
 		readonly cancelled: boolean;
-		/** The Organization running it; null when we host it. */
 		readonly host: string | null;
-		/** Taskings on the Event that the reader can see. */
 		readonly taskings: number;
-		/** 0 is the top row of the lane. */
 		readonly row: number;
 		readonly continuesBefore: boolean;
 		readonly continuesAfter: boolean;
 		readonly days: number;
-		/** Free columns after the segment that a tracked Event's title may use before the next one or the range edge. */
 		readonly room: number;
 		readonly self: ProjectionCardChoice;
-		/** Events on these days that fit no row. */
 		readonly others: readonly ProjectionCardChoice[];
 	}
 </script>
@@ -36,7 +30,6 @@
 	const label = $derived(
 		value.taskings > 0 ? `${value.label}, ${value.taskings} Tasking${value.taskings === 1 ? '' : 's'}` : value.label
 	);
-	// A hosted bar keeps its title inside the dark fill; a tracked chip's title may run on past a short chip.
 	const titleWidth = $derived(
 		hosted ? undefined : `calc(${((value.days + value.room) / value.days) * 100}% - 0.25rem)`
 	);

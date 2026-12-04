@@ -16,7 +16,6 @@ const charlieMember = '1e000000-0000-4000-8000-000000000005';
 const missing = '1f000000-0000-4000-8000-000000000006';
 const gone = '0d000000-0000-4000-8000-000000000004';
 
-/** Everyone starts in the Group a move would have put them in: Bravo, except where a test says otherwise. */
 function context(personnel: 'view' | 'operate', scopeSet: GroupCoverage = { kind: 'organization' }) {
 	const ctx = createTestContext({
 		auth: {

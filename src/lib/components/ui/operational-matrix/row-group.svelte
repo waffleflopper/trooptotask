@@ -7,7 +7,6 @@
 		group: OperationalMatrixRowGroup;
 		columnSpan?: number;
 		children?: Snippet;
-		/** Cells after the group header, for a band that carries per-column values; set `columnSpan` to the header's own width. */
 		trailing?: Snippet;
 		virtualIndex?: number;
 	};

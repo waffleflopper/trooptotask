@@ -1,7 +1,3 @@
--- Correcting a past Training completion edits its history row, not the current record. The correction writes one
--- entry that names the signed-in member, the Training type and the person, and a renamed person keeps the label each
--- earlier entry was saved with. Every write below runs as an ordinary signed-in member; setup and readback are the
--- only privileged steps.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

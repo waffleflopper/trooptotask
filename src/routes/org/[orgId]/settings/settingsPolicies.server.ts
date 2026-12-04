@@ -12,7 +12,6 @@ import type { GroupReadiness, PoliciesSettingsData } from './policiesSettings';
 
 export interface PoliciesSettingsPorts {
 	auth: { orgId: string };
-	/** The admitted request already read the switches with the organization row. */
 	disabledFeatures: readonly FeatureKey[];
 	organizationSettings: Pick<OrganizationSettingsReader, 'findPolicies'>;
 	roster: Parameters<typeof loadLossCandidates>[0]['roster'] & Parameters<typeof findOldestArchivedAt>[0]['roster'];
@@ -22,7 +21,6 @@ export interface PoliciesSettingsPorts {
 	) => Promise<TrainingBriefingReportData>;
 }
 
-/** The group rows Training Reports opens on, which its heat map grades against the goal. */
 async function readGroupReadiness(ports: PoliciesSettingsPorts, asOf: string): Promise<GroupReadiness[]> {
 	const report = await ports.readTrainingBriefing({ ...DEFAULT_TRAINING_BRIEFING_INPUT, rowsBy: 'group' }, asOf);
 	return report.briefing.grid.rows.flatMap(({ label, today }) =>

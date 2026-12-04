@@ -68,7 +68,6 @@ type Rows = {
 	types?: AssignmentType[];
 };
 
-// Mirrors the targets the server delivery streams; building one is the request leaving the browser.
 function workspace(rows: Rows, range = OCTOBER, specialDaysRange = CATALOG_YEARS): CalendarWorkspaceHydration {
 	const key = crypto.randomUUID();
 	return {

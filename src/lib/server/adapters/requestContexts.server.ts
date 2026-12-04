@@ -157,7 +157,6 @@ export interface AdmittedOrganizationRequest {
 	readonly supabase: SupabaseClient;
 	readonly session: Session | null;
 	readonly scope: PersonnelScopeEnforcement;
-	/** Read with the active Organization row, so consumers of a switch add no query. */
 	readonly disabledFeatures: readonly FeatureKey[];
 }
 
@@ -202,7 +201,6 @@ export async function buildRouteRequest(event: RequestEvent): Promise<AdmittedOr
 	);
 }
 
-/** A page load writes no audit entry unless the loader hands over its event, as a read that must be logged does. */
 export async function buildLayoutRequest(
 	locals: App.Locals,
 	orgId: string,
@@ -343,7 +341,6 @@ export function createRequestActorContext(request: AdmittedOrganizationRequest) 
 	return { auth: request.auth, audit: request.audit };
 }
 
-/** Organization audit-log reads use service-role audit and label ports bound to the admitted Organization. */
 export function createRequestOrganizationAuditLogContext(request: AdmittedOrganizationRequest) {
 	const adminClient = getAdminClient();
 	const orgId = request.auth.orgId;
@@ -362,7 +359,6 @@ export function createRequestOrganizationAuditLogContext(request: AdmittedOrgani
 	};
 }
 
-/** Member invitation delivery, limits and account-setup links require service-role provider access. */
 export function createOrganizationInvitationPorts() {
 	const adminClient = getAdminClient();
 	return {
@@ -666,7 +662,6 @@ export function createRequestDashboardTaskingContext(request: AdmittedOrganizati
 	};
 }
 
-/** What waits on an owner or admin; approvals admit through the deletion-request store's own role check. */
 export function createRequestAdminAttentionContext(request: AdmittedOrganizationRequest) {
 	const { auth, audit } = request;
 	return {
@@ -861,7 +856,6 @@ export function createRequestDeletionReviewContext(request: AdmittedOrganization
 	};
 }
 
-/** Counts what the Organization retains, turned-off features included, so only governance pages may use it. */
 export function createRequestUnitCountsContext(request: AdmittedOrganizationRequest) {
 	const orgId = request.auth.orgId;
 	let admin: ReturnType<typeof getAdminClient> | undefined;
@@ -910,7 +904,6 @@ export function createRequestDashboardSummaryContext(request: AdmittedOrganizati
 	};
 }
 
-/** Approved Deletion Request effects. Counseling removes its file only after the approval commits. */
 export function createApprovedDeletionEffects(
 	ctx: ReturnType<typeof createRequestDeletionReviewContext>,
 	requirePending: (
@@ -937,7 +930,6 @@ export function createApprovedDeletionEffects(
 	};
 }
 
-/** Invitation setup state is read with service-role access only when the members page asks for it. */
 export function createOrganizationInvitationSetupStateLookup() {
 	return createSupabaseOrganizationInvitationSetupStateLookupPort(getAdminClient);
 }

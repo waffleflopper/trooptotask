@@ -24,9 +24,7 @@
 		percent?: number | null;
 		label?: string;
 		palette?: ReadinessBandPalette;
-		/** `tile` fills its column for a briefing grid, `dense` fills a narrow column of a many-column grid; `compact` is the fixed matrix chip. */
 		size?: 'compact' | 'tile' | 'dense';
-		/** Points lost by the horizon; marks an upcoming hot spot with an inset ring and a ▼ chip. */
 		drop?: number | null;
 		children?: Snippet;
 	} = $props();

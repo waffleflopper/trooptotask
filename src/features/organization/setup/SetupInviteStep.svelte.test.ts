@@ -87,7 +87,6 @@ async function send(email: string) {
 	await waitFor(() => expect(enhanceRequests).toHaveLength(1));
 }
 
-// The Members action lives on another route, so SvelteKit applies a success or failure there, not on this page.
 let framework: FrameworkPage;
 
 const settle = (result: Parameters<(typeof enhanceRequests)[number]>[0]['result'], request = 0) =>

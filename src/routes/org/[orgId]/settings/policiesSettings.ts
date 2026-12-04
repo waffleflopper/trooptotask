@@ -1,8 +1,7 @@
 import { evaluateUpcomingLosses, type LossCandidate, type UpcomingLossRecord } from '$features/personnel/contracts';
 import { formatDayMonth, formatDayMonthYear } from '$lib/utils/dates';
-import { nextCleanupRun, retentionDeletionDate } from '$lib/utils/retentionCutoff';
+import { nextCleanupRun, nominalRetentionDeletionRun } from '$lib/utils/retentionCutoff';
 
-/** One group's training readiness today, as the Training Reports heat map grades it. */
 export interface GroupReadiness {
 	name: string;
 	ready: number;
@@ -10,17 +9,13 @@ export interface GroupReadiness {
 	percent: number;
 }
 
-/** The saved policies and the archive date come with the page; the loss dates and group readiness stream. */
 export interface PoliciesSettingsData {
 	lossWarningWindowDays: number;
 	trainingReadinessGoalPercent: number;
 	archiveRetentionMonths: number;
-	/** The viewer's day, which the loss window counts from. */
 	today: string;
-	/** Active people with an ETS or DEROS date; null when Losses and awards is off for the unit. */
 	lossCandidates: Promise<LossCandidate[]> | null;
 	oldestArchivedAt: string | null;
-	/** Null when Training is off for the unit. */
 	groupReadiness: Promise<GroupReadiness[]> | null;
 }
 
@@ -41,7 +36,6 @@ function lossName(loss: UpcomingLossRecord, today: string): string {
 	return `${loss.personName}'s ${loss.triggerType === 'ETS' ? 'ETS' : 'PCS'} on ${date}`;
 }
 
-/** Who the dashboard flags at `days`, compared with the saved window when the two differ. */
 export function lossWindowSentence(
 	candidates: readonly LossCandidate[],
 	days: number,
@@ -68,7 +62,6 @@ export function lossWindowSentence(
 	return `${was} ${names} would ${dropped.length > 0 ? 'drop off' : 'join'}.`;
 }
 
-/** Below the goal is the heat map's test, on the exact share rather than the rounded percent. */
 export function groupsUnderGoalSentence(groups: readonly GroupReadiness[], goal: number): string {
 	if (groups.length === 0) return 'No group has required training to measure yet.';
 	const under = groups.filter((group) => group.ready * 100 < goal * group.applicable);
@@ -80,11 +73,10 @@ export function groupsUnderGoalSentence(groups: readonly GroupReadiness[], goal:
 	return `Today that's ${names}.`;
 }
 
-/** Dates the next deletion on the day of the cleanup run, which runs on UTC time. */
 export function retentionSentence(oldestArchivedAt: string | null, months: number, now: Date): string {
 	const lead = `Archived people are deleted ${months} ${months === 1 ? 'month' : 'months'} after archiving.`;
 	if (oldestArchivedAt === null) return `${lead} No one is archived right now.`;
-	const due = retentionDeletionDate(oldestArchivedAt, months);
+	const due = nominalRetentionDeletionRun(oldestArchivedAt, months);
 	const next = nextCleanupRun(now);
 	const run = due > next ? due : next;
 	return `${lead} The next one goes on ${formatDayMonthYear(run.toISOString().slice(0, 10))}.`;

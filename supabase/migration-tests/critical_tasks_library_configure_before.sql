@@ -1,4 +1,3 @@
--- A retained member and task exist before the configure-scope repair.
 BEGIN;
 DO $$
 BEGIN

@@ -10,15 +10,12 @@ permissions:
   contents: read
 
 concurrency:
-  # Adding any other label gets its own group, so it cannot cancel a running check.
-  # Removing run-ci emits unlabeled, which is excluded from the workflow triggers.
   group: ci-${{ github.event.pull_request.number || github.ref }}-${{ github.event.label.name || 'run-ci' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   scope:
     name: Select checks
-    # PR checks wait for the run-ci label, added once review bots have no actionable findings.
     if: >-
       github.event_name != 'pull_request' ||
       (contains(github.event.pull_request.labels.*.name, 'run-ci') &&
@@ -32,7 +29,6 @@ jobs:
       application: ${{ steps.changes.outputs.application }}
       database: ${{ steps.changes.outputs.database }}
     steps:
-      # Dependabot and fork PRs get a read-only token, so they keep the label and the old per-push runs.
       - name: Remove run-ci for this run
         if: >-
           github.event_name == 'pull_request' &&

@@ -10,17 +10,6 @@
 	import BulkStepHeading from './BulkStepHeading.svelte';
 	import { AvailabilityStrip } from '$lib/components/patterns/calendar-bars';
 
-	/**
-	 * Roster Picker — the fixed-purpose grouped multi-select over the Roster used by bulk
-	 * Calendar workflows. It owns the table configuration, search, whole-Group toggles, and
-	 * select-shown/clear affordances; callers supply grouped roster rows and a selection and
-	 * read selected people back from that selection. Columns and cells are not configurable.
-	 *
-	 * With an `availability` projection the picker also shows each person's existing entries,
-	 * disables the people the projection blocks, and offers "Select available". Every way of
-	 * selecting a person checks eligibility here, because the selection state does not.
-	 * `disabled` freezes the selection, for example while it is being saved.
-	 */
 	interface GroupData {
 		groupId: string | null;
 		group: string;
@@ -88,8 +77,6 @@
 		}
 	});
 
-	// The picker filters by hiding rows rather than through the table's search, so clearing a search on a large
-	// roster does not remount every row and its availability strip.
 	let search = $state('');
 
 	function matches(p: Personnel, query: string): boolean {

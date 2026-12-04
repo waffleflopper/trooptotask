@@ -49,7 +49,6 @@ export async function updateIdentityPassword(
 	getClientAddress: () => string
 ): Promise<PasswordUpdateResult> {
 	const { user, session } = locals;
-	// Identity comes from the verified request hook, never a session-user fallback or request payload.
 	if (
 		typeof user?.id !== 'string' ||
 		!user.id ||
@@ -149,19 +148,25 @@ export async function updateIdentityPassword(
 	if (denied) return denied;
 	const admitted = await passwordAttempt(locals, 'begin');
 	if (!admitted || typeof admitted === 'string' || !admitted.acquired) return reconciliationResult(admitted);
-	// The transaction marker is consumed by the database trigger. Confirmation
-	// comes from that transaction, never from delivery of the provider response.
-	let providerError: string | null = null;
-	try {
-		const mutation = await locals.supabase.auth.updateUser({ password, data: { ttt_password_attempt: admitted.id } });
-		if (mutation?.error) providerError = mapProviderPasswordError(mutation.error);
-	} catch {
-		/* A transport failure is not evidence of rollback. */
-	}
+	const mutation = await locals.supabase.auth
+		.updateUser({ password, data: { ttt_password_attempt: admitted.id } })
+		.catch(() => null);
+	const providerError = mutation?.error ? mapProviderPasswordError(mutation.error) : null;
 	const reconciled = await passwordAttempt(locals, 'reconcile', admitted.id);
 	if (!reconciled || typeof reconciled === 'string' || !['pending', 'complete'].includes(reconciled.state))
 		return reconciliationResult(reconciled, providerError);
 	return finishPasswordCompletion(locals, reconciled);
+}
+
+async function revokeOtherSessions(locals: PasswordUpdateIdentity, expiresAt: number): Promise<boolean> {
+	if (!(expiresAt > Date.now() / 1000)) return false;
+	try {
+		// The session helper suppresses 401/403/404. Use the explicit-token SDK call
+		// so denial cannot be mistaken for revocation; no service-role credential is used.
+		return (await locals.supabase.auth.admin.signOut(locals.session!.access_token, 'others'))?.error === null;
+	} catch {
+		return false;
+	}
 }
 
 async function finishPasswordCompletion(
@@ -169,15 +174,7 @@ async function finishPasswordCompletion(
 	attempt: PasswordAttempt
 ): Promise<PasswordUpdateResult> {
 	if (attempt.state !== 'complete') {
-		let revoked = false;
-		try {
-			if (attempt.expiresAt > Date.now() / 1000)
-				// The session helper suppresses 401/403/404. Use the explicit-token SDK call
-				// so denial cannot be mistaken for revocation; no service-role credential is used.
-				revoked = (await locals.supabase.auth.admin.signOut(locals.session!.access_token, 'others'))?.error === null;
-		} catch {
-			/* Provider exceptions may contain credentials. */
-		}
+		const revoked = await revokeOtherSessions(locals, attempt.expiresAt);
 		if (!revoked) {
 			return { status: 'revocation-pending', userId: locals.user!.id };
 		}
@@ -197,7 +194,6 @@ function reconciliationResult(
 }
 
 async function authorizeCompletion(locals: PasswordUpdateIdentity): Promise<PasswordUpdateResult | null> {
-	// Password proof uses its own AAL1 token; check the original admitted session.
 	const assurance = await checkSessionAssurance(locals, locals.session!);
 	if (assurance === 'unavailable') return { status: 'assurance-unavailable' };
 	if (assurance === 'expired') return { status: 'expired' };

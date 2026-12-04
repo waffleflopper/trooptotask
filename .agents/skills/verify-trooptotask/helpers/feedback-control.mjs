@@ -1,4 +1,3 @@
-// Runs in the owned browser, like the adjacent network control.
 export function installFeedbackControl(target) {
 	if (target.__mapFeedback) throw new Error('Restore the previous feedback observer first');
 	const document = target.document;

@@ -26,9 +26,7 @@ export interface PersonnelExtendedInfo {
 	addressState: string;
 	addressZip: string;
 	address: string;
-	/** When the sheet was last saved; null before any save. */
 	updatedAt: string | null;
-	/** The saving member's label; null when unknown or the member has since left. */
 	updatedBy: string | null;
 }
 
@@ -37,7 +35,6 @@ export type PersonnelChild = {
 	age: number | null;
 };
 
-/** What one Data sheet save answers. A rejected field is shown beside that field. */
 export type PersonnelDataSheetSaveResult =
 	| { saved: true; person: Personnel; extendedInfo: PersonnelExtendedInfo }
 	| { saved: false; field: string; message: string };

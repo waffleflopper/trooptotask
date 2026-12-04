@@ -51,14 +51,6 @@ const ICT_STATUS_BY_CURRENCY_STATE = {
 	expired: 'expired'
 } as const satisfies Record<string, IctStatus>;
 
-/**
- * Critical Task status presenter — a thin adapter over the shared Currency Status core.
- *
- * Critical Tasks resolves its effective expiration date first (per-task override or
- * org default, via `calculateIctExpirationDate`), so the core never has to interpret
- * a null expiration window. This adapter carries no applicability/exemption gate and
- * no color/label presenter — it only maps currency state → IctStatus.
- */
 export function getIctStatus(
 	completionDate: string | null,
 	task: Pick<IctTask, 'expirationMonths'>,

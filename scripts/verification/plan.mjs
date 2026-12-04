@@ -170,11 +170,6 @@ const recipe = (feature, because) => ({
 	...(because ? { because } : {})
 });
 
-/**
- * `plan [--base REF] [AREA | RECIPE | PATH ...]`: the recipes a change needs. A term naming an area, a recipe or a
- * recipe prefix selects those recipes; any other term with a `/` or `.` is a changed path. With no paths, the change
- * is the checkout's diff from its merge base with REF (default main), untracked files included.
- */
 export async function plan(args) {
 	const options = [...args];
 	const baseIndex = options.indexOf('--base');

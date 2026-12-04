@@ -1,5 +1,3 @@
--- Availability gaps name the picked People, among those the caller may write Availability for, whose entries
--- together leave an execution day uncovered. Every call below runs as an ordinary signed-in member.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -8,8 +6,6 @@ CREATE FUNCTION pg_temp.id(p_suffix text) RETURNS uuid LANGUAGE sql IMMUTABLE AS
   SELECT ('7a580000-0000-4000-8000-' || lpad(p_suffix, 12, '0'))::uuid;
 $$;
 
--- 1 owner, 2 Organization-wide Calendar operator, 3 Alpha-scoped Calendar operator,
--- 4 Organization-wide Calendar viewer, 5 member without Calendar, 6 another Organization's owner.
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at)
 SELECT pg_temp.id(n::text), 'authenticated', 'authenticated', 'gaps-' || n || '@example.test', now()
 FROM generate_series(1, 6) AS n;
@@ -29,15 +25,12 @@ INSERT INTO public.organization_memberships (
   (pg_temp.id('101'), pg_temp.id('4'), 'member', 'viewer', '{"calendar":"view"}', 'organization', ARRAY[]::uuid[]),
   (pg_temp.id('101'), pg_temp.id('5'), 'member', 'viewer', '{"calendar":"none"}', 'organization', ARRAY[]::uuid[]),
   (pg_temp.id('102'), pg_temp.id('6'), 'owner', 'editor', '{}', 'organization', ARRAY[]::uuid[]);
--- 501 and 502 Alpha, 503 Bravo, 504 ungrouped.
 INSERT INTO public.personnel (id, organization_id, group_id, rank, first_name, last_name, slug) VALUES
   (pg_temp.id('501'), pg_temp.id('101'), pg_temp.id('201'), 'SPC', 'Ana', 'Adams', 'gaps-501'),
   (pg_temp.id('502'), pg_temp.id('101'), pg_temp.id('201'), 'SGT', 'Ben', 'Baker', 'gaps-502'),
   (pg_temp.id('503'), pg_temp.id('101'), pg_temp.id('202'), 'PFC', 'Cal', 'Cole', 'gaps-503'),
   (pg_temp.id('504'), pg_temp.id('101'), NULL, 'CPT', 'Dee', 'Diaz', 'gaps-504');
 INSERT INTO public.status_types (id, organization_id, name) VALUES (pg_temp.id('601'), pg_temp.id('101'), 'Training');
--- The work runs 19 to 23 Oct. 501: adjacent entries cover it. 502: overlapping entries stop at the 21st.
--- 503: one entry covers it and a nested one adds nothing. 504: nothing.
 INSERT INTO public.availability_entries (organization_id, personnel_id, status_type_id, start_date, end_date) VALUES
   (pg_temp.id('101'), pg_temp.id('501'), pg_temp.id('601'), '2030-10-18', '2030-10-20'),
   (pg_temp.id('101'), pg_temp.id('501'), pg_temp.id('601'), '2030-10-21', '2030-10-25'),
@@ -100,7 +93,6 @@ SELECT is(pg_temp.gaps('402'), ARRAY[]::text[], 'a member without Calendar is to
 SELECT pg_temp.act_as('6');
 SELECT is(pg_temp.gaps('402'), ARRAY[]::text[], 'another Organization is told nothing even with the Tasking id');
 
--- A pick under review commits nobody, and covering the days clears a gap.
 RESET ROLE;
 UPDATE public.personnel SET archived_at = now() WHERE id = pg_temp.id('504');
 SET LOCAL ROLE authenticated;

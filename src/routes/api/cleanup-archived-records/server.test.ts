@@ -49,7 +49,6 @@ describe.each([
 	});
 });
 
-/** A synthetic REST boundary: the real SDK, cleanup adapters and both feature owners run unchanged. */
 function retentionProvider(table: 'leader_notes' | 'personnel_onboardings' | 'personnel') {
 	const administrators = Array.from({ length: 1000 }, (_, index) => `admin-${index}`);
 	const state = {
@@ -186,7 +185,6 @@ describe.each([
 		'propagates returned %s errors after deletion without reporting job success',
 		async (failure) => {
 			const provider = retentionProvider(table);
-			// The late lookup failure must discard recipients from the successful first page.
 			provider.state.lookupFailureFrom = failure === 'lookup' ? 1000 : null;
 			provider.state.insertFailure = failure === 'insert';
 			getAdminClient.mockReturnValue(provider.client);
@@ -221,8 +219,6 @@ describe('main archive endpoint Personnel source delivery', () => {
 	});
 });
 
-// Actual SDK, handlers and downstream discovery adapters. Empty resource cohorts
-// isolate complete Organization dispatch from each owner's deletion behavior.
 const discoveryTables = new Set([
 	'personnel_follow_ups',
 	'counseling_records',
@@ -236,8 +232,6 @@ function organizationFixture(count: number) {
 	return Array.from({ length: count }, (_, index) => ({
 		id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
 		archive_retention_months: index === 0 ? null : index === 1 ? 0 : 12,
-		// The tail is deliberately suspended. Current maintenance enumerates all
-		// Organizations; suspension must not remove its retention dispatch.
 		suspended_at: index === count - 1 ? '2020-01-01T00:00:00.000Z' : null
 	}));
 }

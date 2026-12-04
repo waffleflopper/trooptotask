@@ -14,7 +14,6 @@ export type FeedbackCommandOutcome =
 	| { type: 'accepted'; result: Accepted }
 	| { type: 'refused'; result: Refused }
 	| { type: 'failed'; message: string }
-	/** The operator left the item, or the request was handed to step-up; nothing on screen changes. */
 	| { type: 'ignored' };
 
 export const COMMAND_FAILED =
@@ -37,22 +36,14 @@ function isResult(body: unknown): body is FeedbackStaffResult {
 	);
 }
 
-/**
- * The staff side of one feedback item: its replies, private note and issue link load apart from the Inbox item, so a
- * failed read here shows its own error. Commands run one at a time and a result that arrives after `dispose` changes
- * nothing, so a response for an item the operator left never lands on the next one. Every settled command reads the
- * item again. After a failure the write may have committed, so `uncertain` holds further writes until a read lands
- * and shows whether it did.
- */
 export function createFeedbackStaff(feedbackId: () => string) {
 	let region = $state.raw<FeedbackStaffRegion>({ status: 'loading' });
 	let reloadFailed = $state(false);
-	let uncertain = $state(false);
+	let writeOutcomeUnknown = $state(false);
 	let pending = $state<FeedbackStaffCommand['kind'] | null>(null);
 	let controller: AbortController | undefined;
 	let run = 0;
 
-	/** `keep` leaves the thread on screen while it reloads, because a draft or a result beside it still matters. */
 	async function load(keep = false) {
 		const id = feedbackId();
 		controller?.abort();
@@ -67,7 +58,7 @@ export function createFeedbackStaff(feedbackId: () => string) {
 			if (response.status === 403 && redirectToSensitiveActionStepUp(body)) return;
 			if (!response.ok) throw new Error('Feedback unavailable');
 			const parsed = body as { status: 'ok'; detail: FeedbackStaffDetail } | { status: 'notFound' };
-			uncertain = false;
+			writeOutcomeUnknown = false;
 			region = parsed.status === 'ok' ? { status: 'ok', detail: parsed.detail } : { status: 'notFound' };
 		} catch {
 			if (mine.signal.aborted) return;
@@ -77,13 +68,13 @@ export function createFeedbackStaff(feedbackId: () => string) {
 	}
 
 	async function send(command: FeedbackStaffCommand): Promise<FeedbackCommandOutcome> {
-		if (pending || uncertain) return { type: 'ignored' };
+		if (pending || writeOutcomeUnknown) return { type: 'ignored' };
 		const id = feedbackId();
 		const mine = ++run;
 		pending = command.kind;
 		const outcome = await post(id, command, () => mine === run);
 		if (mine !== run) return { type: 'ignored' };
-		if (outcome.type === 'failed') uncertain = true;
+		if (outcome.type === 'failed') writeOutcomeUnknown = true;
 		pending = null;
 		if (outcome.type !== 'ignored') void load(true);
 		return outcome;
@@ -127,8 +118,8 @@ export function createFeedbackStaff(feedbackId: () => string) {
 		get pending() {
 			return pending;
 		},
-		get uncertain() {
-			return uncertain;
+		get writeOutcomeUnknown() {
+			return writeOutcomeUnknown;
 		},
 		dispose() {
 			run++;

@@ -42,7 +42,6 @@
 
 	const isCurrentWorkspace = () => model.inputs.page.orgId === orgId;
 
-	/** A viewer without Personnel access names the rated person from the entry itself, so the overlay keeps it. */
 	type NamedDueEntry = RatingSchemeDueEntry & { ratedPersonName?: string };
 
 	function ratedPersonName(ratedPersonId: string): string | undefined {
@@ -71,10 +70,6 @@
 			putEntry(await saveRatingSchemeEntry(orgId, editor.entry.id, data));
 		});
 
-	/**
-	 * A step keeps the entry past thru, so the panel stays open for the next one. Completing it removes the row,
-	 * so that move saves through the row and focus moves on with it.
-	 */
 	const onMove: ComponentProps<EntryModal>['onMove'] = async (id, workflowMove, isCurrent) => {
 		const move = async () => {
 			const { entry } = await moveRatingSchemeEntry(orgId, id, workflowMove).catch((failure: unknown) => {

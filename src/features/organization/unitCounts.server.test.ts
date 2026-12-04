@@ -19,7 +19,6 @@ function rows(count: number, organizationId: string, extra: Row = {}): Row[] {
 	}));
 }
 
-/** Org A holds a distinct count in every family; org B holds rows in every family that must never count. */
 function seed(): Record<string, Row[]> {
 	const archivedAt = '2025-01-01T00:00:00.000Z';
 	return {
@@ -86,7 +85,6 @@ function inMemoryUnit(tables: Record<string, Row[]>) {
 	return inMemoryContext(tables).unitCounts;
 }
 
-/** Answers PostgREST count requests from `tables`; `requests` records each one. */
 function supabaseUnit(tables: Record<string, Row[]>) {
 	const requests: Array<{ method: string; table: string; prefer: string | null }> = [];
 	const client = createClient('http://counts.invalid', 'ordinary-request-key', {

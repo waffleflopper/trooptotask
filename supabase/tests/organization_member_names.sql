@@ -1,5 +1,3 @@
--- #2063 Owners and admins name members whose account has no name. Every write and permission proof below runs as an
--- ordinary signed-in role; setup and readback are the only privileged steps.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -12,9 +10,6 @@ CREATE FUNCTION pg_temp.act_as(p_user text) RETURNS void LANGUAGE sql AS $$
     set_config('request.jwt.claims', json_build_object('sub', pg_temp.id(p_user), 'role', 'authenticated')::text, true);
 $$;
 
--- Unit 101: 1 owner, 2 admin, 3 and 5 members with no account name, 4 a member whose account is named, 6 an ordinary
--- member, 9 an account with only a rank, 10 an account with only a first name.
--- Unit 102: 7 owner, 8 member.
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at)
 SELECT pg_temp.id(n::text), 'authenticated', 'authenticated', 'member-names-' || n || '@example.test', now()
 FROM generate_series(1, 10) AS n;
@@ -40,7 +35,6 @@ INSERT INTO public.organization_memberships (
   (pg_temp.id('102'), pg_temp.id('7'), 'owner', 'editor', '{}', 'organization', ARRAY[]::uuid[], 'seven@example.test'),
   (pg_temp.id('102'), pg_temp.id('8'), 'member', 'viewer', '{}', 'organization', ARRAY[]::uuid[], 'eight@example.test');
 
--- Writers.
 SELECT pg_temp.act_as('1');
 SET LOCAL ROLE authenticated;
 SELECT results_eq(
@@ -81,7 +75,6 @@ SELECT results_eq(
             (pg_temp.id('10'), 'MAJ'::text, 'Org'::text, 'Ten'::text) $$,
   'the membership holds exactly what the writers saved');
 
--- Denials.
 SELECT pg_temp.act_as('6');
 SET LOCAL ROLE authenticated;
 SELECT throws_ok(
@@ -141,7 +134,6 @@ SELECT results_eq(
   $$ VALUES ('SSG'::text, 'Patricia'::text, 'Smith'::text) $$,
   'every refused write left the stored name as it was');
 
--- Precedence, read as an ordinary member.
 SELECT pg_temp.act_as('6');
 SET LOCAL ROLE authenticated;
 SELECT results_eq(
@@ -171,7 +163,6 @@ SELECT is((SELECT count(*) FROM public.organization_member_labels(pg_temp.id('10
   'a member of another Organization reads no labels of this one');
 RESET ROLE;
 
--- Audit actor labels use the same precedence.
 SELECT is(audit_private.member_label(pg_temp.id('101'), pg_temp.id('3')), 'SSG Smith, Patricia',
   'an audit label uses the Organization name when the account is blank');
 SELECT is(audit_private.member_label(pg_temp.id('101'), pg_temp.id('4')), 'SFC Whitaker, Dana',
@@ -183,13 +174,11 @@ SELECT is(audit_private.member_label(pg_temp.id('101'), pg_temp.id('6')), 'six@e
 SELECT is(audit_private.member_label(pg_temp.id('101'), pg_temp.id('7')), 'member-names-7@example.test',
   'an audit label for a user outside the Organization falls back to the account email');
 
--- The audit entry a member writes names the Organization name too.
 SELECT is(
   (SELECT audit_private.member_label(pg_temp.id('101'), user_id) FROM public.organization_memberships
     WHERE organization_id = pg_temp.id('101') AND user_id = pg_temp.id('5')),
   'CIV Fiveson, Chris', 'an admin-named member is labelled by that name on their audit entries');
 
--- A suspended Organization takes the writer away from its owner.
 UPDATE public.organizations SET suspended_at = now() WHERE id = pg_temp.id('102');
 SELECT pg_temp.act_as('7');
 SET LOCAL ROLE authenticated;
@@ -198,8 +187,6 @@ SELECT throws_ok(
   '42501', NULL, 'the owner of a suspended Organization cannot name a member');
 RESET ROLE;
 
--- A member's own "left" entry is written after their membership is gone, as the server does it: the leaver's request
--- deletes the row and records the entry through the service role, and the owner reads it back.
 SELECT pg_temp.act_as('4');
 SET LOCAL ROLE service_role;
 DELETE FROM public.organization_memberships WHERE organization_id = pg_temp.id('101') AND user_id = pg_temp.id('4');

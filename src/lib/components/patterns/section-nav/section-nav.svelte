@@ -3,7 +3,6 @@
 
 	export type SectionNavCount = {
 		value: number;
-		/** Announced in place of the bare value, e.g. `2 pending requests`. */
 		label: string;
 	};
 
@@ -11,9 +10,7 @@
 		label: string;
 		href: `/${string}`;
 		active?: boolean;
-		/** Something waiting on the reader, in amber. Zero shows nothing; a promise shows a skeleton while pending. */
 		count?: SectionNavCount | Promise<SectionNavCount>;
-		/** A short trailing label, such as `Owner`. */
 		tag?: string;
 	};
 
@@ -22,7 +19,6 @@
 		items: SectionNavItem[];
 	};
 
-	/** A form POST beside the sections, such as Sign out. */
 	export type SectionNavAction = {
 		label: string;
 		icon?: Component<{ class?: string; 'aria-hidden'?: 'true' }>;
@@ -42,11 +38,8 @@
 	type Props = {
 		label: string;
 		groups: SectionNavGroup[];
-		/** Sits apart below a rule in the destructive color, for a section such as Danger zone. */
 		apart?: SectionNavItem;
-		/** Sits below a rule after the sections. When the nav collapses it becomes a row under the tabs. */
 		actions?: SectionNavAction[];
-		/** Where the side column becomes tabs; `lg` when the page beside it needs the width. */
 		collapseBelow?: 'md' | 'lg';
 		class?: string;
 	};

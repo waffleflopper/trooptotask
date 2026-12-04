@@ -1,10 +1,9 @@
 import { SvelteMap } from 'svelte/reactivity';
 import type { RankState } from '$features/personnel/contracts';
-import { stillInOrganizationLifetime, withinOrganizationLifetime } from '$lib/stores/core';
+import { stillInOrganizationLifetime, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 
 export type RankStateChange = { code: string; state: RankState };
 
-/** Resolves with the failure message, or null once the change is saved. */
 export type SendRankStates = () => Promise<string | null>;
 
 type Confirmed = { state: RankState; savedOn: unknown };
@@ -12,7 +11,6 @@ type Shown = Confirmed & { request: number };
 
 const FALLBACK_FAILURE = 'That change did not save. Try again.';
 
-/** Rank edits save in click order and stay visible until their refreshed catalog arrives. */
 export class RankStateEdits {
 	#shown = new SvelteMap<string, Shown>();
 	#confirmed = new SvelteMap<string, Confirmed>();
@@ -54,7 +52,7 @@ export class RankStateEdits {
 		this.pending++;
 		const sent = this.#queue.then(() => (current() ? send() : null)).catch(() => FALLBACK_FAILURE);
 		this.#queue = sent;
-		return withinOrganizationLifetime(
+		return settleOnlyWithinOrganizationLifetime(
 			sent.then((failure) => {
 				if (!current()) return null;
 				const catalog = this.#catalog();

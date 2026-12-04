@@ -14,10 +14,6 @@ export function getSelectContext() {
 	return getContext<SelectState | undefined>(SELECT_CONTEXT);
 }
 
-/**
- * The listbox takes whatever names its trigger, in accessible-name order. The trigger's own
- * text is its selected value, so it never names the listbox.
- */
 export function listboxName(trigger: HTMLElement | null) {
 	if (!trigger) return {};
 	const labelledBy = trigger

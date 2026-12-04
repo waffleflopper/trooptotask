@@ -28,9 +28,7 @@
 		ariaLabel: string;
 		views: ToolbarView[];
 		filters: ToolbarFilter[];
-		/** Folded actions in row order, menu-only actions included. */
 		actions: ToolbarAction[];
-		/** Names the trigger "Filters" instead of More, for a toolbar whose filters all live in the menu. */
 		filtersLabel?: boolean;
 		run: RunAction;
 	};

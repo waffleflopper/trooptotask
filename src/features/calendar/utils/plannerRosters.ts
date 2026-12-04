@@ -4,13 +4,11 @@ import type { RosterCode, RosterSwap, TrackId } from '$features/calendar/roster/
 export interface RosterEntry {
 	readonly personId: string;
 	readonly count: number;
-	/** A, D or U that day, with its reason. Null when the person is available. */
 	readonly effect: { readonly code: RosterCode; readonly reason: string } | null;
 }
 
 export interface RosterStanding {
 	readonly track: TrackId;
-	/** Highest count first, ties in DA 6 order. */
 	readonly entries: readonly RosterEntry[];
 }
 
@@ -23,18 +21,14 @@ export interface RosterConflict {
 
 export interface RosterView {
 	readonly typeId: string;
-	/** One standing per track, or null before the form's first day. */
 	readonly current: readonly RosterStanding[] | null;
 	readonly todayAssignee: string | null;
 	readonly excused: readonly string[];
-	/** The month's detail days. On these days `conflicts` replaces the availability check. */
 	readonly covered: ReadonlySet<string>;
 	readonly conflicts: readonly RosterConflict[];
-	/** Exchanges with either day in the shown month. */
 	readonly swaps: readonly RosterSwap[];
 }
 
-/** Expands the server's indexed triples into one standing per track. */
 export function decodePlannerRosters(rosters: readonly PlannerRoster[]): ReadonlyMap<string, RosterView> {
 	return new Map(rosters.map((roster) => [roster.typeId, decodeRoster(roster)]));
 }
@@ -63,7 +57,6 @@ function decodeRoster(roster: PlannerRoster): RosterView {
 	};
 }
 
-/** One day of a swap: who held it when the swap was entered, and the other day it was traded for. */
 export interface SwappedDay {
 	readonly swap: RosterSwap;
 	readonly heldBy: string;
@@ -71,7 +64,6 @@ export interface SwappedDay {
 	readonly otherHeldBy: string;
 }
 
-/** The swapped days of a roster by date. Either day of a swap may fall outside the month shown. */
 export function indexSwappedDays(swaps: readonly RosterSwap[]): ReadonlyMap<string, SwappedDay> {
 	return new Map(
 		swaps.flatMap((swap) => {
@@ -84,10 +76,6 @@ export function indexSwappedDays(swaps: readonly RosterSwap[]): ReadonlyMap<stri
 	);
 }
 
-/**
- * How many swaps writing `writes` ends. A write ends a swap when it moves either of its days to someone other than
- * the person holding the day now; saving the same person again keeps it.
- */
 export function swapsEndedBy(
 	swaps: readonly RosterSwap[],
 	writes: readonly { date: string; assigneeId: string }[],
@@ -98,12 +86,10 @@ export function swapsEndedBy(
 		.length;
 }
 
-/** Reads as "Leave (A)": the reason, then the code. */
 export function effectLabel(effect: { readonly code: RosterCode; readonly reason: string }): string {
 	return `${effect.reason} (${effect.code})`;
 }
 
-/** Who a fill pick passed over, as in "Skipped SPC Cole (15). On Leave, count holds." */
 export function rosterSkipNote(pick: Pick<RosterFillPick, 'passedOver'>, name: (personId: string) => string): string {
 	return pick.passedOver
 		.map((skip) => {

@@ -1,7 +1,3 @@
--- A Tasking's equipment and checklist follow the Tasking: readers see them where they
--- see the Tasking, operators edit them where they can manage it while it is active,
--- and order, attribution and Activity come from the database. Every write below runs
--- as an ordinary signed-in member.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -10,9 +6,6 @@ CREATE FUNCTION pg_temp.id(p_suffix text) RETURNS uuid LANGUAGE sql IMMUTABLE AS
   SELECT ('7a550000-0000-4000-8000-' || lpad(p_suffix, 12, '0'))::uuid;
 $$;
 
--- 1 owner, 2 Organization-wide Calendar operator, 3 Alpha-scoped Calendar operator,
--- 4 Organization-wide Calendar viewer, 5 member without Calendar, 6 another Organization's owner,
--- 7 Alpha-scoped Calendar viewer.
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at)
 SELECT pg_temp.id(n::text), 'authenticated', 'authenticated', 'tasking-lists-' || n || '@example.test', now()
 FROM generate_series(1, 7) AS n;
@@ -74,13 +67,11 @@ $$;
 
 SET LOCAL ROLE authenticated;
 
--- 401 Alpha, 402 Bravo, 403 Organization-level.
 SELECT pg_temp.act_as('2');
 SELECT pg_temp.insert_tasking('401', '201');
 SELECT pg_temp.insert_tasking('402', '202');
 SELECT pg_temp.insert_tasking('403', NULL);
 
--- Equipment: an Organization-wide operator adds at any responsibility.
 SELECT lives_ok($$SELECT pg_temp.add_equipment('501', '401', 'Litters', 4, 1)$$, 'an operator adds equipment to an Alpha Tasking');
 SELECT lives_ok($$SELECT pg_temp.add_equipment('502', '401', 'Radios', 2)$$, 'an operator adds a second requirement');
 SELECT lives_ok($$SELECT pg_temp.add_equipment('503', '402', 'Bravo litters')$$, 'an operator adds equipment to a Bravo Tasking');
@@ -99,7 +90,6 @@ SELECT results_eq(
   $$VALUES (1, false, NULL::uuid), (2, false, NULL::uuid)$$,
   'checklist items start open, in the order they were added');
 
--- Attribution, order and completion are the database's to write.
 SELECT throws_ok(
   $$INSERT INTO public.calendar_tasking_equipment (organization_id, tasking_id, name, quantity, created_by)
     VALUES (pg_temp.id('101'), pg_temp.id('401'), 'Forged', 1, pg_temp.id('1'))$$,
@@ -127,7 +117,6 @@ SELECT throws_ok($$UPDATE public.calendar_tasking_checklist_items SET created_by
 SELECT throws_ok($$INSERT INTO public.calendar_tasking_activity (organization_id, tasking_id, kind) VALUES (pg_temp.id('101'), pg_temp.id('401'), 'equipment_added')$$,
   '42501', NULL, 'a client cannot write Activity');
 
--- Shape rules.
 SELECT throws_ok($$SELECT pg_temp.add_equipment('510', '401', 'Zero', 0)$$, '23514', NULL, 'a quantity is positive');
 SELECT throws_ok($$SELECT pg_temp.add_equipment('511', '401', 'Over', 4, 5)$$, '23514', NULL, 'secured cannot exceed the quantity');
 SELECT throws_ok($$SELECT pg_temp.add_equipment('512', '401', 'Negative', 4, -1)$$, '23514', NULL, 'secured is not negative');
@@ -142,7 +131,6 @@ SELECT throws_ok(
     VALUES (pg_temp.id('102'), pg_temp.id('401'), 'Cross', 1)$$,
   '42501', NULL, 'an item cannot name another Organization alongside this Tasking');
 
--- Secure, edit, tick, rename; each records its own Activity.
 UPDATE public.calendar_tasking_equipment SET secured_quantity = 4 WHERE id = pg_temp.id('501');
 UPDATE public.calendar_tasking_equipment SET name = 'Field litters', quantity = 6 WHERE id = pg_temp.id('501');
 UPDATE public.calendar_tasking_equipment SET secured_quantity = 2 WHERE id = pg_temp.id('502');
@@ -176,7 +164,6 @@ SELECT results_eq(
       '{"from":{"name":"Litters","quantity":4},"to":{"name":"Field litters","quantity":6}}'::jsonb)$$,
   'equipment Activity carries the actor and what changed');
 
--- Order.
 SELECT lives_ok($$SELECT pg_temp.reorder('401', 'equipment', ARRAY['502', '501'])$$, 'an operator reorders equipment');
 SELECT is(pg_temp.equipment_order('401'), ARRAY['Radios', 'Field litters'], 'equipment follows the new order');
 SELECT lives_ok($$SELECT pg_temp.add_equipment('505', '401', 'Stretchers')$$, 'new equipment lands after the reordered list');
@@ -190,11 +177,9 @@ SELECT is(pg_temp.checklist_order('401'), ARRAY['Brief the medics', 'Confirm Ran
 SELECT throws_ok($$SELECT pg_temp.reorder('401', 'tasks', ARRAY[]::text[])$$, '22023', NULL, 'an unknown list is refused');
 SELECT is(pg_temp.kinds('401') && ARRAY['equipment_reordered'], false, 'reordering is not a meaningful change');
 
--- Neither list ever moves the Tasking.
 SELECT results_eq($$SELECT status FROM public.calendar_taskings WHERE id = pg_temp.id('401')$$, $$VALUES ('open'::text)$$,
   'securing everything and ticking items leaves the Tasking Open');
 
--- Removing an item records it.
 SELECT lives_ok($$DELETE FROM public.calendar_tasking_equipment WHERE id = pg_temp.id('505')$$, 'an operator removes equipment');
 SELECT lives_ok($$DELETE FROM public.calendar_tasking_checklist_items WHERE id = pg_temp.id('602')$$, 'an operator removes a checklist item');
 SELECT results_eq(
@@ -204,7 +189,6 @@ SELECT results_eq(
     ('checklist_removed'::text, pg_temp.id('2'), '{"label":"Brief the medics"}'::jsonb)$$,
   'a removal records what was removed and who removed it');
 
--- A Group-scoped operator works only on their Group's Tasking.
 SELECT pg_temp.act_as('3');
 SELECT lives_ok($$SELECT pg_temp.add_equipment('520', '401', 'Alpha tents')$$, 'an Alpha operator adds equipment to an Alpha Tasking');
 SELECT lives_ok($$SELECT pg_temp.add_item('620', '401', 'Alpha item')$$, 'an Alpha operator adds a checklist item to an Alpha Tasking');
@@ -234,7 +218,6 @@ SELECT throws_ok(
     VALUES (pg_temp.id('101'), pg_temp.id('402'), 'Hidden', 1)$$,
   '42501', NULL, 'an Alpha operator cannot slip equipment under a hidden Tasking');
 
--- Readers.
 SELECT pg_temp.act_as('7');
 SELECT is((SELECT count(*)::int FROM public.calendar_tasking_equipment), 3, 'an Alpha viewer sees the Alpha equipment');
 SELECT throws_ok($$SELECT pg_temp.add_equipment('530', '401')$$, '42501', NULL, 'a viewer cannot add equipment');
@@ -261,7 +244,6 @@ SELECT is((SELECT count(*)::int FROM public.calendar_tasking_equipment), 0, 'ano
 SELECT throws_ok($$SELECT pg_temp.add_item('633', '401')$$, '42501', NULL, 'another Organization cannot add an item here');
 SELECT throws_ok($$SELECT pg_temp.reorder('401', 'equipment', ARRAY['502'])$$, 'P0002', NULL, 'another Organization cannot reorder here');
 
--- A completed or cancelled Tasking is a record.
 SELECT pg_temp.act_as('2');
 SELECT pg_temp.move('401', 'complete', 'Done');
 SELECT throws_ok($$SELECT pg_temp.add_equipment('540', '401')$$, '55000', NULL, 'equipment cannot be added to a Completed Tasking');
@@ -276,7 +258,6 @@ SELECT is((SELECT count(*)::int FROM public.calendar_tasking_equipment WHERE tas
 SELECT pg_temp.move('401', 'reopen');
 SELECT lives_ok($$SELECT pg_temp.add_equipment('541', '401', 'After reopen')$$, 'reopening makes the lists editable again');
 
--- The limit per list.
 SELECT lives_ok(
   $$INSERT INTO public.calendar_tasking_equipment (id, organization_id, tasking_id, name, quantity)
     SELECT gen_random_uuid(), pg_temp.id('101'), pg_temp.id('402'), 'Bulk ' || n, 1 FROM generate_series(1, 99) AS n$$,
@@ -290,7 +271,6 @@ SELECT lives_ok(
 SELECT throws_ok($$SELECT pg_temp.add_item('642', '402', 'One too many')$$, '54000', NULL,
   'the hundred and first checklist item is refused');
 
--- The switch freezes both lists for every role.
 RESET ROLE;
 SELECT throws_ok(
   $$INSERT INTO public.calendar_tasking_activity (organization_id, tasking_id, kind) VALUES (pg_temp.id('101'), pg_temp.id('401'), 'bogus')$$,
@@ -304,7 +284,6 @@ SELECT is((SELECT count(*)::int FROM public.calendar_tasking_equipment), 0, 'an 
 SELECT throws_ok($$SELECT pg_temp.add_equipment('543', '401')$$, '42501', NULL, 'an owner cannot add equipment while the switch is off');
 SELECT throws_ok($$SELECT pg_temp.reorder('401', 'equipment', ARRAY['502'])$$, 'P0002', NULL, 'an owner cannot reorder while the switch is off');
 
--- Deleting an Organization takes its Taskings, items and Activity together.
 RESET ROLE;
 UPDATE public.organizations SET disabled_features = '{}' WHERE id = pg_temp.id('101');
 SELECT lives_ok($$DELETE FROM public.organizations WHERE id = pg_temp.id('101')$$,

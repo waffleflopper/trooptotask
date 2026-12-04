@@ -9,7 +9,6 @@ export interface FeedbackInboxRow {
 	id: string;
 	user_id: string;
 	user_email: string;
-	/** The submitter's profile name, absent when they never set one or it could not be read. */
 	submitter_name: string | null;
 	category: FeedbackCategory;
 	message: string;
@@ -30,15 +29,12 @@ export interface FeedbackInboxReader {
 	readOpen(input: { limit: number }): Promise<FeedbackInboxPage>;
 	readClosed(input: { since: Date; limit: number }): Promise<FeedbackInboxPage>;
 	get(id: string): Promise<FeedbackInboxRow | null>;
-	/** Closes an open item. Returns false when it is missing or already resolved. */
 	close(id: string): Promise<boolean>;
 }
 
-/** Bounded Inbox reads and the close command; constructed after Platform admission. */
 export function createSupabaseFeedbackInboxReader(client: SupabaseClient): FeedbackInboxReader {
 	type StoredRow = Omit<FeedbackInboxRow, 'submitter_name'>;
 
-	/** One read names every submitter on the page. A failed read leaves names off; it never hides the feedback. */
 	async function withSubmitterNames(rows: StoredRow[]): Promise<FeedbackInboxRow[]> {
 		const ids = [...new Set(rows.map((row) => row.user_id))];
 		const names = new Map<string, string>();

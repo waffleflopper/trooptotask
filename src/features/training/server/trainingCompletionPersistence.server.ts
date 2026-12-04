@@ -37,8 +37,6 @@ export function createSupabaseTrainingCompletionPersistence(
 			const people = [...new Set(scope.personnelIds)];
 			const types = scope.trainingTypeIds === undefined ? undefined : [...new Set(scope.trainingTypeIds)];
 			if (types?.length === 0) return [];
-			// A Person has at most one row per type, so this many People fit one page. An unfiltered read assumes a
-			// full type chunk; a larger catalog still pages by count.
 			const typesPerPartition = Math.min(types?.length ?? IDS_PER_FILTER, IDS_PER_FILTER);
 			const peoplePerPartition = Math.min(IDS_PER_FILTER, Math.floor(SUPABASE_PAGE_SIZE / typesPerPartition));
 			for (let personIndex = 0; personIndex < people.length; personIndex += peoplePerPartition) {

@@ -5,7 +5,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { Spinner } from '$lib/components/ui/spinner';
-	import { rejectedRequestMessage, withinOrganizationLifetime } from '$lib/stores/core';
+	import { rejectedRequestMessage, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { formatWeekdayDayMonth } from '$lib/utils/dates';
 	import { StreamedValue } from '$lib/utils/streamedValue.svelte';
 	import type { EventRead } from '../../../events/eventModel';
@@ -38,7 +38,6 @@
 		canManage: boolean;
 		orgUrlSegment: string;
 		today: string;
-		/** Whether the reader may set Availability for a Person in this Group, under Bulk Status's rules. */
 		canSetAvailability: (groupId: string | null) => boolean;
 		availabilityGaps: Promise<EventRead<AvailabilityCoverage>>;
 	}
@@ -108,7 +107,10 @@
 			expectedRevision: selection.revision
 		};
 		try {
-			const result = await withinOrganizationLifetime(saveStaffingRequest(orgId, tasking.id, save), () => alive);
+			const result = await settleOnlyWithinOrganizationLifetime(
+				saveStaffingRequest(orgId, tasking.id, save),
+				() => alive
+			);
 			staffing.show(result);
 			if (result.outcome === 'conflict')
 				resolveError = 'Someone else changed who is picked just now. This list shows their changes; review it again.';
@@ -120,7 +122,6 @@
 	}
 </script>
 
-<!-- Nobody needed and nobody picked has nothing to show, so the card stays out of the way. -->
 {#if required !== null || (typeof current === 'object' && current !== null && (current.picks.length > 0 || current.outsideScope > 0)) || current === 'failed'}
 	<section
 		class="@container overflow-clip rounded-lg border border-border bg-card"

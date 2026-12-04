@@ -17,9 +17,7 @@
 		hint: string;
 		accept?: string;
 		error?: string | null;
-		/** Called with every file dropped or picked; the owner decides which it can take. */
 		onFiles: (files: File[]) => void;
-		/** The file input, so an owner can move focus to it. */
 		ref?: HTMLInputElement | null;
 		class?: string;
 	} = $props();

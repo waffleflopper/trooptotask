@@ -60,7 +60,6 @@ function sessionBinding(
 	}
 }
 
-/** Stable metadata from a session already admitted by request hooks; not token verification. */
 export function getIdentitySessionScope(
 	session: FlowSession | null,
 	user: FlowUser | null

@@ -1,4 +1,3 @@
--- Evaluator integrity is independent of the rated Person's existing access scope.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

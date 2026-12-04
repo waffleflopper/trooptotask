@@ -12,8 +12,8 @@ import {
 } from './contracts';
 import {
 	canReadSensitivePersonnelArtifacts,
-	contributorLabelsForWriteResponse,
-	contributorLabelsWithStamps,
+	contributorLabelsBestEffort,
+	contributorLabelsRequired,
 	optionalContributorLabel,
 	UNNAMED_LEADER
 } from './personnelArtifactContext.server';
@@ -76,7 +76,7 @@ function mapLeaderNoteRow(row: LeaderNoteRow, labels: Map<string, string> = new 
 }
 
 async function mapRows(ctx: LeaderNoteContext, rows: LeaderNoteRow[]): Promise<PersonnelLeaderNote[]> {
-	const labels = await contributorLabelsWithStamps(
+	const labels = await contributorLabelsRequired(
 		ctx,
 		rows.flatMap((row) => (row.author ? [row.author] : [])),
 		rows.map((row) => row.archived_by)
@@ -84,9 +84,8 @@ async function mapRows(ctx: LeaderNoteContext, rows: LeaderNoteRow[]): Promise<P
 	return rows.map((row) => mapLeaderNoteRow(row, labels));
 }
 
-/** The note as a reader sees it. The write already committed, so a failed label lookup names no one instead of failing it. */
 async function mapWrittenRow(ctx: LeaderNoteContext, row: LeaderNoteRow): Promise<PersonnelLeaderNote> {
-	const labels = await contributorLabelsForWriteResponse(ctx, row.author ? [row.author] : [], [row.archived_by]);
+	const labels = await contributorLabelsBestEffort(ctx, row.author ? [row.author] : [], [row.archived_by]);
 	return mapLeaderNoteRow(row, labels);
 }
 
@@ -165,7 +164,6 @@ export async function archivePersonnelLeaderNote(
 	return { id: row.id, archivedAt: row.archived_at ?? null };
 }
 
-/** An editor without sensitive reads learns only that the note was saved, not who wrote it or when. */
 export async function updatePersonnelLeaderNote(
 	ctx: LeaderNoteContext,
 	rawInput: unknown

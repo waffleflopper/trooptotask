@@ -5,7 +5,6 @@
 	interface Props {
 		id: string;
 		value: string;
-		/** Every current Organization Member. A value missing here belongs to someone who has left. */
 		options: { userId: string; label: string }[];
 		currentUserId: string;
 		onChange: (userId: string) => void;

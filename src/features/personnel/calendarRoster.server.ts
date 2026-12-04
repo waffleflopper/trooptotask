@@ -37,7 +37,6 @@ export function toAttributeTimeline(row: Record<string, unknown>): PersonnelAttr
 			})
 		)
 		.sort((a, b) => a.from.localeCompare(b.from));
-	// The history trigger writes a row for every Person; the current values stand in if one is ever missing.
 	const [first = current(row), ...rest] = history;
 	return {
 		id: row.id as string,

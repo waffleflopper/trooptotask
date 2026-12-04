@@ -32,12 +32,9 @@
 		personnelByGroup: GroupData[];
 		tracks: AvailabilityTracks;
 		specialDays: SpecialDay[];
-		/** Event and suspense lanes under the date row. */
 		lanes?: readonly CalendarLane[];
-		/** Taskings each Person is picked for over the three months. */
 		commitments?: CommitmentsByPerson;
-		/** Each increase brings today's column into view, as does the first measured layout. */
-		todayRequests?: number;
+		todayPresses?: number;
 		onDateColumnClick?: (date: Date) => void;
 		onOpenEntry?: (person: Personnel, entry: AvailabilityEntry, anchor: HTMLElement) => void;
 		onOpenOverflow?: (person: Personnel, entryIds: readonly string[], anchor: HTMLElement) => void;
@@ -50,7 +47,7 @@
 		specialDays,
 		lanes = [],
 		commitments,
-		todayRequests = 0,
+		todayPresses = 0,
 		onDateColumnClick,
 		onOpenEntry,
 		onOpenOverflow
@@ -157,7 +154,7 @@
 		updateScrollMetrics();
 	}
 
-	let revealedRequests = -1;
+	let revealedPresses = -1;
 
 	function revealToday() {
 		const index = days.findIndex((day) => day.today);
@@ -172,15 +169,13 @@
 		if (target !== null) scrollAreaEl.scrollLeft = target;
 	}
 
-	// Column widths are known only once the observer has measured the area, so the first reveal waits for it.
 	$effect(() => {
-		const requests = todayRequests;
-		if (scrollAreaWidth === 0 || requests === revealedRequests) return;
-		revealedRequests = requests;
+		const requests = todayPresses;
+		if (scrollAreaWidth === 0 || requests === revealedPresses) return;
+		revealedPresses = requests;
 		untrack(revealToday);
 	});
 
-	// The observer's first callback reads geometry after layout, so mounting the view never forces one.
 	$effect(() => {
 		if (!scrollAreaEl) return;
 

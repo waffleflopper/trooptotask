@@ -27,15 +27,12 @@ const TASKING_REFERENCE = 'Choose an Event and a Group from this organization.';
 export interface CalendarTaskingPersistence {
 	listTaskings(scope: TaskingListScope): Promise<Tasking[]>;
 	listEventTaskings(eventId: string): Promise<Tasking[]>;
-	/** The Event's linked Taskings outside the caller's scope, as one-line summaries. */
 	listEventTaskingSummaries(eventId: string): Promise<TaskingSummary[]>;
 	findTasking(id: string): Promise<Tasking | null>;
 	listActivity(taskingId: string): Promise<TaskingActivity[]>;
 	findEventTitles(ids: string[]): Promise<Record<string, string>>;
-	/** Retrying the same id converges on the Tasking the first attempt created, with `created` false. */
 	createTasking(id: string, draft: TaskingDraft): Promise<{ tasking: Tasking; created: boolean }>;
 	updateTasking(id: string, draft: TaskingDraft): Promise<Tasking | null>;
-	/** Repeating an action that already landed changes nothing, and `moved` is false. */
 	transitionTasking(id: string, transition: TaskingTransition): Promise<{ tasking: Tasking; moved: boolean }>;
 }
 

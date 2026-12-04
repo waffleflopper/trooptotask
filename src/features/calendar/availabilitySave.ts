@@ -8,19 +8,21 @@ import {
 } from '$features/calendar/utils/availabilityMutation';
 import { loadCalendarRange } from '$features/calendar/utils/calendarRangeLoader';
 import { calendarAvailabilitySnapshots } from '$features/calendar/webSources.svelte';
-import { classifyWrite, rejectedRequestMessage, withinOrganizationLifetime, type SaveOutcome } from '$lib/stores/core';
+import {
+	classifyWrite,
+	rejectedRequestMessage,
+	settleOnlyWithinOrganizationLifetime,
+	type SaveOutcome
+} from '$lib/stores/core';
 import { toastStore } from '$lib/stores/toast.svelte';
 import { availabilityUndoAction, AVAILABILITY_UNDO_MS, type AvailabilityUndoScope } from './availabilityUndo';
 
 export interface AvailabilitySaveScope {
 	readonly orgId: string;
-	/** False once the caller's Organization or access has moved on; a stale save stays silent. */
 	readonly isCurrent: () => boolean;
-	/** For a caller that closes right after saving: where Undo still applies, and what to refresh after it. */
 	readonly undo?: Pick<AvailabilityUndoScope, 'isCurrent' | 'onUndone'>;
 }
 
-/** Writes one change through the shared availability store; when the reply is lost, re-reads the dates to learn whether it landed. */
 export async function saveAvailabilityChange(
 	change: AvailabilityChange,
 	scope: AvailabilitySaveScope
@@ -38,7 +40,6 @@ export async function saveAvailabilityChange(
 		announceSaved(change, scope, written.created);
 		return 'saved';
 	}
-	// A refused write saved nothing, so there is nothing to reconcile.
 	if (classifyWrite(failure) === 'not-saved') {
 		toastStore.error(rejectedRequestMessage(failure, 'Could not save status. Try again.'));
 		return 'not-saved';
@@ -57,7 +58,6 @@ export async function saveAvailabilityChange(
 	return outcome;
 }
 
-/** Re-reads each date and reconciles it into the store. Null when the scope went stale before the read landed. */
 export async function reconcileAvailability(
 	dates: string[],
 	scope: AvailabilitySaveScope
@@ -67,7 +67,7 @@ export async function reconcileAvailability(
 	try {
 		let ranges: Awaited<ReturnType<typeof loadCalendarRange>>[];
 		try {
-			ranges = await withinOrganizationLifetime(
+			ranges = await settleOnlyWithinOrganizationLifetime(
 				Promise.all(
 					[...new Set(dates)].map((date) =>
 						loadCalendarRange(scope.orgId, { rangeStart: date, rangeEnd: date, collections: ['availability'] })
@@ -91,7 +91,6 @@ export async function reconcileAvailability(
 
 interface WrittenAvailability {
 	confirmed: boolean;
-	/** The saved entry of a create, which Undo takes back. */
 	created?: AvailabilityEntry;
 }
 

@@ -10,11 +10,9 @@
 	import TimeAwayBar from './TimeAwayBar.svelte';
 
 	interface Props {
-		/** Already in the order to show. */
 		people: PersonTimeAway[];
 		spanDays: number;
 		flag: number;
-		/** The fraction of the span the flag sits at, named for the footer. */
 		flagNote: string;
 		statusTypes: readonly StatusType[];
 	}

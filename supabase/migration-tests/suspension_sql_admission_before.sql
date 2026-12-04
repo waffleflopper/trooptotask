@@ -1,4 +1,3 @@
--- Saved suspended Organization and account rows before SQL admission.
 CREATE SCHEMA IF NOT EXISTS upgrade_fixture;
 RESET ROLE;
 SELECT set_config('request.jwt.claim.sub', '', false);

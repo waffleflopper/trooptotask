@@ -37,7 +37,6 @@ function ranksBetween(a: string, b: string, catalog: readonly RankCatalogEntry[]
 	return [...new Set([high, low, ...inside])];
 }
 
-/** Rank catalog order, highest first, then last name. The DA 6 row order and the tie-break. */
 export function inDa6Order<P extends RosterPerson>(people: readonly P[], catalog: readonly RankCatalogEntry[]): P[] {
 	return [...people].sort((a, b) => comparePersonnelByCatalogRankThenName(a, b, catalog));
 }
@@ -85,10 +84,6 @@ function inPoolOn(line: Timeline, matches: (state: PersonState) => boolean, day:
 	return state !== undefined && matches(state) && !line.excusedOn(day);
 }
 
-/**
- * Pool transitions from `from` through `through`, ascending by day, departures before entries on the same day.
- * A person is in the pool on a day when their state that day is active and matches, and no excusal covers it.
- */
 export function poolEvents(input: {
 	people: readonly RosterPerson[];
 	excusals: readonly Excusal[];
@@ -136,7 +131,6 @@ function leaveCause(line: Timeline, day: number): LeaveCause {
 	return line.stateOn(day)?.active ? 'unmatched' : 'archived';
 }
 
-/** The live match count and See list: who is in the pool on `on`, in DA 6 order, and who is excused that day. */
 export function poolOn(input: {
 	rules: PoolRules | null;
 	people: readonly RosterPerson[];

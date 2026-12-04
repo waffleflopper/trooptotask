@@ -22,7 +22,10 @@ const NEVER = 0;
 const ON = 1;
 const LEFT = 2;
 
-/** The only derivation of counts and picks. Pure and deterministic, with no lookback limit. */
+function blankStartingCount(knownCounts: readonly number[]): number {
+	return knownCounts.length ? Math.min(...knownCounts) : 0;
+}
+
 export function simulateRoster(facts: RosterFacts, plan: PickPlan = { kind: 'stored' }): RosterRun {
 	const start = toDayNumber(facts.form.startsOn);
 	const windowFrom = toDayNumber(facts.window.from);
@@ -44,15 +47,13 @@ export function simulateRoster(facts: RosterFacts, plan: PickPlan = { kind: 'sto
 	const slotOf = new Map(people.map((person, slot) => [person.id, slot]));
 	const holidays = new Set<number>(facts.holidays.map(toDayNumber));
 	const span = Math.max(0, end - start + 1);
-	// Facts repeat the same few thousand dates, and parsing dominated a three-year run.
-	const parsed = new Map<string, number>();
+	const dayNumberMemo = new Map<string, number>();
 	const dayOf = (date: string) => {
-		let day = parsed.get(date);
-		if (day === undefined) parsed.set(date, (day = toDayNumber(date)));
+		let day = dayNumberMemo.get(date);
+		if (day === undefined) dayNumberMemo.set(date, (day = toDayNumber(date)));
 		return day;
 	};
 
-	// One effect id per (person, day) over the form. Ids index `effects` and `precedence`; 0 is available.
 	const effects: Effect[] = [AVAILABLE];
 	const precedence: number[] = [PRECEDENCE.available];
 	const register = (effect: Effect) => {
@@ -154,8 +155,6 @@ export function simulateRoster(facts: RosterFacts, plan: PickPlan = { kind: 'sto
 				if (change.kind === 'leave') state[slot] = LEFT;
 				else entrants.push(slot);
 			}
-			// A blank starting number reads the lowest count among members and same-day entrants with a count,
-			// so a blank box on a copied paper form lands with the pool rather than at 0.
 			const present = slotsWhere(state, ON);
 			tracks.forEach((_, ti) => {
 				const known = present.map((slot) => counts[ti][slot]);
@@ -165,8 +164,8 @@ export function simulateRoster(facts: RosterFacts, plan: PickPlan = { kind: 'sto
 					if (count === undefined) blanks.push(slot);
 					else known.push((counts[ti][slot] = count));
 				}
-				const lowest = known.length ? Math.min(...known) : 0;
-				for (const slot of blanks) counts[ti][slot] = lowest;
+				const blankCount = blankStartingCount(known);
+				for (const slot of blanks) counts[ti][slot] = blankCount;
 			});
 			for (const slot of entrants) state[slot] = ON;
 			members = slotsWhere(state, ON);
@@ -286,7 +285,6 @@ function slotsWhere(state: Uint8Array, value: number): number[] {
 	return slots;
 }
 
-/** Replaces this type's assignment on `date`, keeping one assignment per type per day. */
 export function withAssignment(facts: RosterFacts, change: Omit<RosterAssignment, 'assignmentTypeId'>): RosterFacts {
 	const typeId = facts.type.id;
 	const sameAssignee = facts.assignments.some(
@@ -309,7 +307,6 @@ export function withAssignment(facts: RosterFacts, change: Omit<RosterAssignment
 	};
 }
 
-/** True once any detail on this form is dated on or before today. Carried numbers are read-only regardless. */
 export function startingNumbersLocked(facts: RosterFacts): boolean {
 	if (facts.form.startingNumbers.some((number) => number.origin === 'carried')) return true;
 	const holidays = new Set(facts.holidays.map(toDayNumber));

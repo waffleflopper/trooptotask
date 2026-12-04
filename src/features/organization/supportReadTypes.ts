@@ -1,4 +1,3 @@
-/** Organization facts for admitted platform support operations. */
 export interface OrganizationSupportOrganization {
 	id: string;
 	name: string;
@@ -18,7 +17,6 @@ export interface CurrentOrganizationSuspension {
 	suspendedAt: string;
 }
 
-/** Only Organization-owned facts; no caller-supplied query or table access. */
 export interface OrganizationSupportReader {
 	listCurrentSuspensions(organizationIds: string[]): Promise<CurrentOrganizationSuspension[]>;
 	getOrganizationById(organizationId: string): Promise<OrganizationSupportOrganization | null>;

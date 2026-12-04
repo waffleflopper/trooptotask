@@ -44,7 +44,6 @@
 		primary: number;
 		searchField: number;
 		searchIcon: number;
-		// The mode the DOM was in when these sizes were read; a button that changes between icon and text is stale until re-read.
 		compact: boolean;
 		items: Record<string, number>;
 	};
@@ -68,9 +67,7 @@
 	const views = $derived(items.filter((item): item is ToolbarView => sectionOf(item) === 'view'));
 	const filters = $derived(items.filter((item): item is ToolbarFilter => sectionOf(item) === 'filters'));
 	const actions = $derived(items.filter((item): item is ToolbarAction => sectionOf(item) === 'actions'));
-	// The most important action sits next to More and the primary, so the row reads actions in reverse rank.
 	const actionsInRowOrder = $derived(actions.toReversed());
-	// Keyed on the toolbar's own width so a sidebar that narrows the workspace folds it like a phone would.
 	let lastCompact = false;
 	const compact = $derived.by(() => {
 		if (!compactBelow) return false;
@@ -85,13 +82,11 @@
 	const primaryIconOnly = $derived(compact && Boolean(primary?.icon));
 	const foldsToMore = (item: ToolbarItem): boolean => isMenuOnly(item) || (compact && sectionOf(item) !== 'view');
 	const rowCandidates = $derived(items.filter((item) => !foldsToMore(item)));
-	// Search on its own row never competes for the controls' width, so the fit sees no search at all.
 	const rowSearch = $derived(searchOwnRow ? undefined : search);
 
 	let lastFit: FitResult | null = null;
 	const fit = $derived.by((): FitResult | null => {
 		const measured = metrics;
-		// A host with no width is hidden, not narrow; keep its last layout until it is measured again.
 		if (measured.available <= 0) return lastFit;
 		const ready =
 			measured.compact === compact &&
@@ -99,7 +94,6 @@
 			(!primary || measured.primary > 0) &&
 			(!rowSearch || (measured.searchField > 0 && measured.searchIcon > 0)) &&
 			rowCandidates.every((item) => measured.items[item.id] > 0);
-		// An item that is not measured yet waits in More under the last fit; unfolding everything would unmount More.
 		if (!ready) return lastFit;
 		const next = fitToolbar({
 			available: measured.available,
@@ -243,7 +237,6 @@
 		if (leaving.some((id) => holdsFocus(id, active))) {
 			focusAfterUpdate(moreTrigger);
 		} else if (before.stacked !== after.stacked && active && active === searchInput) {
-			// Crossing the stack width renders the field under another parent, so focus and caret move with it.
 			const { selectionStart, selectionEnd } = searchInput;
 			if (!after.stacked && after.collapsed) focusAfterUpdate(searchIcon);
 			else
@@ -303,7 +296,6 @@
 		return found;
 	}
 
-	// Menus queue their choice until they finish closing; a toolbar that unmounts first drops it.
 	function run(path: string[]): void {
 		if (!mounted) return;
 		const action = findAction(path);
@@ -311,7 +303,6 @@
 		else action?.onclick?.();
 	}
 
-	// A busy action keeps focus, so it refuses presses itself instead of being natively disabled.
 	function press(event: MouseEvent, action: ToolbarAction): void {
 		if (action.loading) event.preventDefault();
 		else action.onclick?.();
@@ -337,7 +328,6 @@
 	props: Record<string, unknown> = {},
 	iconOnly: boolean = false
 )}
-	<!-- A width transition between icon and text would hand the fit a half-grown button. -->
 	<Button
 		variant={action.destructive ? 'destructive' : variant}
 		class={iconOnly ? 'size-8 px-0 transition-colors' : compactBelow ? 'transition-colors' : undefined}

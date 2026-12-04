@@ -57,8 +57,6 @@ function provider() {
 			cursorOffsets.set(bucket, offsets);
 			const start = payload.cursor === undefined ? 0 : offsets.get(String(payload.cursor));
 			if (start === undefined) return Response.json({ message: 'Invalid cursor' }, { status: 400 });
-			// Storage supplies ordered full-key pages. The consumer must not
-			// reconstruct folders or infer cursor contents or JavaScript collation.
 			const keys = [...objects.get(bucket)!].sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
 			const end = start + 1000;
 			const hasNext = end < keys.length;

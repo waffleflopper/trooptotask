@@ -2,7 +2,6 @@
 	export interface OptionChip {
 		id: string;
 		label: string;
-		/** Meaningful status/assignment color, rendered as a small identity dot. */
 		color?: string;
 	}
 </script>

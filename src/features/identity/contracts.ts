@@ -1,13 +1,10 @@
 import type { PeopleQuery, IdentityPeoplePage } from './peopleTypes';
-// Identity facts admitted by the server hook, never supplied by request input.
 export interface AdmittedActor {
 	readonly userId: string;
 }
 
 export type PendingAuthFlow = 'recovery' | 'invite' | null;
 
-// The only identity facts serialized to the browser. Provider sessions and
-// tokens stay in HttpOnly cookies on the server.
 export interface IdentityViewer {
 	readonly userId: string;
 	readonly displayName: string | null;
@@ -59,7 +56,6 @@ export interface MfaStatus {
 	nextLevel: 'aal1' | 'aal2';
 }
 
-// Failures the account and auth forms attach to one field. Servers emit and pages match these exact strings.
 export const INVALID_EMAIL_MESSAGE = 'Enter a valid email address';
 export const SAME_EMAIL_MESSAGE = 'Enter a different email address';
 export const EMAIL_CHANGE_PASSWORD_REQUIRED_MESSAGE = 'Enter your current password to change your email';
@@ -82,7 +78,6 @@ export type AccountProfileRead =
 
 export interface SignedInAccount {
 	email: string | null;
-	/** Null when unknown, which never counts as off. */
 	hasTwoFactor: boolean | null;
 	profile: AccountProfileRead;
 }
@@ -182,7 +177,6 @@ export type AccessRequestSetupState =
 	| 'failed'
 	| 'completed';
 
-/** Account facts available to already-admitted platform support operations. */
 export interface IdentitySupportAccount {
 	mfaEnabled?: boolean;
 	id: string;
@@ -218,7 +212,6 @@ export interface IdentityPlatformSupportReader {
 		maxResults: number;
 	}): Promise<Array<{ id: string; email: string | null }>>;
 	getSuspensionForUser(userId: string): Promise<IdentitySupportSuspension | null>;
-	/** Optional display enrichment; unavailable labels do not confer authority. */
 	loadUserLabels(userIds: string[]): Promise<Map<string, IdentitySupportUserLabel>>;
 }
 

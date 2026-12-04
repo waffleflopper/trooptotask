@@ -42,25 +42,16 @@
 		personnel: Personnel[];
 		trainingTypes: TrainingType[];
 		trainings: PersonnelTraining[];
-		/** Names the matrix: the selected view, or all trainings. */
 		title: string;
 		orgId: string;
-		/** The Organization's calendar day, YYYY-MM-DD: the readiness reference and the popover's default date. */
 		asOf: string;
-		/** Null while the Organization goal is unavailable: group readiness is then left out. */
 		goalPercent: number | null;
-		/** Makes cells open the recording popover. */
 		onRecord?: (data: TrainingRecordSave) => void | Promise<void>;
-		/** Offers Mark exempt and Remove exemption in the popover, for types that allow exemptions. */
 		onExempt?: (typeId: string, personId: string, exempt: boolean) => Promise<boolean>;
-		/** Adds a Record class button to each column header. */
 		onRecordClass?: (type: TrainingType) => void;
-		/** Opens the person's record; `opener` is where focus goes back to when it closes. */
 		onPersonClick?: (person: Personnel, opener: HTMLElement | null) => void;
-		/** Reports the rows in the order the matrix shows them, collapsed groups left out. */
 		onRowOrderChange?: (personnelIds: string[]) => void;
 		groupBy?: GroupDef<Personnel>;
-		/** Nests the Group bands, keyed by Group id, under their parents. */
 		groupTree?: GroupTree;
 		display?: TrainingMatrixDisplay;
 	}
@@ -109,8 +100,6 @@
 	const needsAction = (person: Personnel) =>
 		trainingTypes.some((type) => NEEDS_ACTION.has(getCellMetadata(person, type).statusInfo.status));
 
-	// Anyone who needs action shows at once. A Soldier fixed mid-session keeps their row until the filter, the roster or
-	// the columns change, so focus and record stepping still have somewhere to go.
 	const filterKey = $derived(
 		display.matrixNeedsActionOnly
 			? `${personnel.map((person) => person.id).join()}|${trainingTypes.map((type) => type.id).join()}`
@@ -146,8 +135,6 @@
 			const type = trainingTypes.find((t) => t.id === key);
 			if (!type) return undefined;
 			const status = (p: Personnel) => getCellMetadata(p, type).statusInfo.status;
-			// One status read per row, however many comparisons the sort makes. Within a status the soonest expiry comes
-			// first and a row with no expiry last.
 			let ranks: Map<string, { order: number; days: number }> | undefined;
 			const rank = (p: Personnel) => {
 				ranks ??= new Map(
@@ -243,18 +230,14 @@
 		key: string;
 		label: string;
 		level: number;
-		/** The band's own shown rows, in the table's sort. */
 		rows: Personnel[];
-		/** Shown rows in the band and its sub-bands. */
 		shown: number;
-		/** Everyone in the band and its sub-bands, including the rows that "needing action" hides. */
 		members: Personnel[];
 		collapsed: boolean;
 	}
 
 	const groupMembers = $derived(groupBy ? Map.groupBy(personnel, groupBy.key) : new Map<string, Personnel[]>());
 	const collapsedBands = new SvelteSet<string>();
-	// Collapsing a nested band hides its rows and every band below it.
 	const bands = $derived.by((): MatrixBand[] => {
 		const flat = (group: (typeof table.groups)[number]): MatrixBand => ({
 			key: group.key,
@@ -305,8 +288,6 @@
 		)
 	);
 
-	// Spacers must match the rendered heights: the h-10 cell plus its collapsed 1px border, and the h-8 group band.
-	// Both are rem, so they follow the reader's default font size.
 	const ROW_HEIGHT_REM = 2.5;
 	const ROW_BORDER_PX = 1;
 	const GROUP_HEIGHT_REM = 2;
@@ -329,7 +310,6 @@
 	let scrollTop = $state(0);
 	let measuredViewportHeight = $state(0);
 	let focusedRowId = $state<string | null>(null);
-	// The popover's row stays mounted until focus is back on its cell, even after it scrolls out of the window.
 	let pinnedRowId = $state<string | null>(null);
 
 	function trackFocus(event: FocusEvent) {
@@ -357,7 +337,6 @@
 		);
 	}
 
-	// The popover keeps what it opened on while it animates closed, so saving into the store cannot empty it mid-exit.
 	let recordSnapshot = $state.raw<{
 		person: Personnel;
 		type: TrainingType;

@@ -8,10 +8,6 @@ export interface PickerSection<T> {
 	rows: T[];
 }
 
-/**
- * The responsible Group's own people first, then each sub-group depth-first, keeping the rows' order inside each.
- * Rows outside the subtree, such as a pick that moved away, close the list under their own Group.
- */
 export function pickerSections<T extends { groupId: string | null }>(
 	tree: GroupTree,
 	responsibleId: string,

@@ -1,6 +1,3 @@
--- Events, Taskings, and a Tasking's equipment and checklist write their own audit entries with labels saved at the
--- time of the change. Every write below runs as an ordinary signed-in member; setup and readback are the only
--- privileged steps.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -21,7 +18,6 @@ CREATE FUNCTION pg_temp.move(p_id text, p_action text, p_note text DEFAULT NULL)
   SELECT public.transition_calendar_tasking(pg_temp.id('101'), pg_temp.id(p_id), p_action, p_note);
 $$;
 
--- 1 owner with a profile, 2 Organization-wide Calendar operator without one.
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at)
 SELECT pg_temp.id(n::text), 'authenticated', 'authenticated', 'cal-audit-' || n || '@example.test', now()
 FROM generate_series(1, 2) AS n;
@@ -36,7 +32,6 @@ INSERT INTO public.organization_memberships (
   (pg_temp.id('101'), pg_temp.id('1'), 'owner', 'editor', '{}', 'organization', ARRAY[]::uuid[], NULL),
   (pg_temp.id('101'), pg_temp.id('2'), 'member', 'viewer', '{"calendar":"operate"}', 'organization', ARRAY[]::uuid[], 'ops@example.test');
 
--- Events.
 SELECT pg_temp.act_as('1');
 SET LOCAL ROLE authenticated;
 INSERT INTO public.calendar_events (id, organization_id, title, starts_on, ends_on, host_name, coordinator_user_id)
@@ -64,7 +59,6 @@ SELECT results_eq(
   $$ VALUES (pg_temp.id('1'), 'SSG Rivera, Sam', pg_temp.id('101'), 'calendar_event') $$,
   'the actor comes from the signed-in member');
 
--- Taskings and their status changes.
 SELECT pg_temp.act_as('2');
 SET LOCAL ROLE authenticated;
 INSERT INTO public.calendar_taskings (id, organization_id, title, responsible_group_id, suspense_on)
@@ -104,7 +98,6 @@ SELECT results_eq(
   $$ VALUES (pg_temp.id('2'), 'ops@example.test') $$,
   'a member without a profile is named by email');
 
--- Equipment and checklist items are saved against their tasking.
 SELECT pg_temp.act_as('2');
 SET LOCAL ROLE authenticated;
 INSERT INTO public.calendar_tasking_equipment (id, organization_id, tasking_id, name, quantity)
@@ -138,7 +131,6 @@ SELECT bag_eq(
     ('calendar_tasking.checklist_removed', 'Range detail', '{"item": "Confirm net check"}'::jsonb) $$,
   'equipment and checklist changes name the item against their tasking, and a reorder writes nothing here');
 
--- A return is recorded on a completed tasking too.
 SELECT pg_temp.act_as('2');
 SET LOCAL ROLE authenticated;
 INSERT INTO public.calendar_taskings (id, organization_id, title, suspense_on)
@@ -155,7 +147,6 @@ SELECT bag_eq(
             ('calendar_tasking.equipment_changed', '{"item": "Tents"}'::jsonb) $$,
   'a return recorded on a completed tasking writes its own entry');
 
--- A renamed tasking leaves earlier entries as they were written.
 SELECT pg_temp.act_as('2');
 SET LOCAL ROLE authenticated;
 UPDATE public.calendar_taskings SET title = 'Range detail (final)' WHERE id = pg_temp.id('401');
@@ -168,7 +159,6 @@ SELECT is(
    WHERE resource_id = pg_temp.id('401') AND action = 'calendar_tasking.updated' AND details -> 'change' ? 'title'),
   'Range detail (final)', 'and the new entry carries the new name');
 
--- Deleting an event with its taskings writes one entry for each.
 INSERT INTO public.calendar_events (id, organization_id, title, starts_on, ends_on, coordinator_user_id)
 VALUES (pg_temp.id('302'), pg_temp.id('101'), 'Dropped event', '2030-12-01', '2030-12-01', pg_temp.id('1'));
 INSERT INTO public.calendar_taskings (id, organization_id, title, event_id, suspense_on)
@@ -186,7 +176,6 @@ SELECT results_eq(
     ('calendar_tasking.deleted', pg_temp.id('1'), 'SSG Rivera, Sam') $$,
   'deleting an event and its taskings saves the actor on both entries');
 
--- Detaching an event's taskings writes one entry for each, in the batch that deletes the event.
 SELECT pg_temp.act_as('1');
 SET LOCAL ROLE authenticated;
 INSERT INTO public.calendar_events (id, organization_id, title, starts_on, ends_on, coordinator_user_id)
@@ -217,7 +206,6 @@ SELECT is(
   (SELECT event_id FROM public.calendar_taskings WHERE id = pg_temp.id('412')),
   NULL, 'and the taskings stay as standalone ones');
 
--- A failed audit write fails the change.
 ALTER TABLE public.audit_logs ADD CONSTRAINT audit_test_rejects_tasking CHECK (action <> 'calendar_tasking.created') NOT VALID;
 SELECT pg_temp.act_as('2');
 SET LOCAL ROLE authenticated;
@@ -229,7 +217,6 @@ RESET ROLE;
 ALTER TABLE public.audit_logs DROP CONSTRAINT audit_test_rejects_tasking;
 SELECT is((SELECT count(*)::integer FROM public.calendar_taskings WHERE id = pg_temp.id('404')), 0, 'and the change is rolled back');
 
--- A client cannot forge the actor or label.
 SELECT pg_temp.act_as('2');
 SET LOCAL ROLE authenticated;
 SELECT throws_ok(
@@ -238,7 +225,6 @@ SELECT throws_ok(
   '42501', NULL, 'a member cannot write an event entry with a forged actor or label');
 RESET ROLE;
 
--- Rows removed with their unit leave the unit deletion as the audited event.
 SELECT pg_temp.act_as('1');
 SELECT lives_ok($$ DELETE FROM public.organizations WHERE id = pg_temp.id('101') $$,
   'a unit with events and taskings can still be deleted');

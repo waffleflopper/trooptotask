@@ -1,18 +1,13 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { env } from '$env/dynamic/private';
 
-/** How long after an archive its Undo token is honoured. The toast offers far less; this only bounds a stale click. */
 export const ARCHIVE_UNDO_WINDOW_MS = 2 * 60_000;
 
-/** What an archive did, bound to who did it and when. Undo may only reverse exactly this. */
 export interface ArchiveUndoClaims {
 	orgId: string;
 	actorId: string;
-	/** The exact event time the archive wrote; a Person archived again later carries a different one. */
 	archivedAt: string;
-	/** People this call archived, not ones already archived. */
 	personnelIds: string[];
-	/** Archival requests this call created, not duplicates of earlier ones. */
 	requestIds: string[];
 	expiresAt: number;
 }
@@ -39,7 +34,6 @@ export function signArchiveUndo(claims: ArchiveUndoClaims): string {
 	return `${payload}.${signature(payload).toString('base64url')}`;
 }
 
-/** Accepts only a token this server signed, for this Organization and this person, before it expires. */
 export function verifyArchiveUndo(
 	token: unknown,
 	expected: { orgId: string; actorId: string },
@@ -74,7 +68,6 @@ export function verifyArchiveUndo(
 	return { ok: true, claims: claims as ArchiveUndoClaims };
 }
 
-/** The token for an archive, or undefined when it archived no one and created no request, so there is nothing to take back. */
 export function issueArchiveUndo(
 	who: { orgId: string; actorId: string },
 	archive: { archivedAt: string | null; personnelIds: readonly string[]; requestIds: readonly string[] },
@@ -84,7 +77,6 @@ export function issueArchiveUndo(
 	if (personnelIds.length === 0 && archive.requestIds.length === 0) return undefined;
 	return signArchiveUndo({
 		...who,
-		// Requests have no archive time of their own; the token still carries when the call ran.
 		archivedAt: archive.archivedAt ?? new Date(now).toISOString(),
 		personnelIds,
 		requestIds: [...archive.requestIds],

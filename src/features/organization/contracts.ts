@@ -12,12 +12,10 @@ import type { OrganizationPlatformMembershipPort } from './platformMembershipTyp
 export type { OrganizationSupportMember, OrganizationTransferResult } from './platformMembershipTypes';
 export type OrganizationSupportMemberReader = Pick<OrganizationPlatformMembershipPort, 'listMembers'>;
 
-/** Complete only after the provider call and attachment or byte cleanup are acknowledged. */
 export interface OrganizationFileUploadRegistration {
 	complete(): Promise<void>;
 }
 
-/** A committed deletion's stored file is removed now, or later by scheduled cleanup. */
 export type FileCleanup = 'complete' | 'pending';
 
 export interface OrganizationInvitationSetupStateLookupPort {

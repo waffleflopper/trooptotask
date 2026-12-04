@@ -138,8 +138,6 @@ describe('previewStatusEffect', () => {
 		const ctx = createWriteWithNotificationsPortsContext();
 		seed(ctx, { assignments: PIKE_ALL_THREE });
 
-		// Both start at 3 and reach 4 on the 15th, when Pike is picked and resets. Away on the 16th, Kim holds at 4
-		// and reaches 5 on the 17th. Still available, Kim reaches 5 on the 16th and 6 on the 17th.
 		expect(await previewStatusEffect(ctx, { id: LEAVE, rosterEffect: 'available', today: TODAY })).toEqual([
 			{
 				assignmentTypeId: SD,
@@ -192,8 +190,6 @@ describe('previewStatusEffect', () => {
 			assignments: [...PIKE_ALL_THREE, ['2026-10-18', PIKE], ['2026-10-19', KIM]]
 		});
 
-		// Away on the planned 18th, Kim holds at 6 instead of 7, and her turn on the 19th shows 7 instead of 8.
-		// Nothing through today moves.
 		expect(await previewStatusEffect(ctx, { id: LEAVE, rosterEffect: 'available', today: TODAY })).toEqual([
 			kimLine({ kind: 'days', days: 2 })
 		]);
@@ -246,7 +242,6 @@ describe('previewStatusEffect', () => {
 		const ctx = createWriteWithNotificationsPortsContext();
 		seed(ctx, { assignments: PIKE_ALL_THREE, kimArchivedOn: TODAY });
 
-		// Kim leaves the pool today, so she has no count today. Her cell on the 16th still moves, 4 to 5.
 		expect(await previewStatusEffect(ctx, { id: LEAVE, rosterEffect: 'available', today: TODAY })).toEqual([
 			kimLine({ kind: 'earlier', days: 1 })
 		]);
@@ -263,7 +258,6 @@ describe('previewStatusEffect', () => {
 			]
 		});
 
-		// Kim's turn today shows 5 away and 6 otherwise. Her count after the reset is 0 either way.
 		expect(await previewStatusEffect(ctx, { id: LEAVE, rosterEffect: 'D', today: TODAY })).toEqual([
 			kimLine({ kind: 'days', days: 1 })
 		]);
@@ -434,7 +428,6 @@ describe('the roster facts read the stored effect', () => {
 	};
 
 	it('lets a status set to Still available take the pick the away status would block', async () => {
-		// On the 16th Pike is at 1 after his pick on the 15th. Kim is at 5 if she is available and held at 4 if away.
 		expect(await pickOn16('A')).toBe(PIKE);
 		expect(await pickOn16('available')).toBe(KIM);
 	});

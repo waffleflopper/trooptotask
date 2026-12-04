@@ -28,11 +28,9 @@
 		eyebrow,
 		embedded = false
 	}: {
-		/** Null while the lane's reference data loads; the flow keeps its footprint. */
 		lane: ImportLane<C, Refs, Change> | null;
 		title: string;
 		eyebrow?: string;
-		/** Inside another page: a section heading in place of the page shell and its page title. */
 		embedded?: boolean;
 	} = $props();
 
@@ -57,7 +55,6 @@
 	});
 
 	// invalidate() clears page.state but keeps the history entry, so only a new entry may change the step.
-	// Track the state object, not the step: Back to File after a refresh leaves the step at 'file'.
 	let historyEntry: unknown;
 	$effect(() => {
 		void page.state;
@@ -122,7 +119,6 @@
 	</PageShell.Root>
 {/if}
 
-<!-- The steps lay out by the flow's own width, so an embedded flow in a narrow column stacks. -->
 {#snippet flow()}
 	<div class="@container min-w-0">
 		{#if !lane}

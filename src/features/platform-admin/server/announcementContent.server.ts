@@ -2,7 +2,6 @@ import type { SupabaseClient } from '$lib/server/database';
 import type { Announcement } from '$features/notifications/contracts';
 import { selectAllSupabaseRows } from '$lib/server/supabasePagination.server';
 
-/** Platform owns active/unexpired content; Notifications owns account dismissal preferences. */
 export async function listActiveAnnouncementContent(client: SupabaseClient): Promise<Announcement[]> {
 	const now = new Date().toISOString();
 	const result = await selectAllSupabaseRows<Announcement>(async (from, to) => {

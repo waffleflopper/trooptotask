@@ -1,4 +1,3 @@
--- Saved Soldier Data Sheet rows on the schema before strict Person scope.
 BEGIN;
 DO $$
 BEGIN

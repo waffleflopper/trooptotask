@@ -15,7 +15,6 @@
 	const changes = $derived(comingAndGoing(model.inputs, 7));
 	const visible = $derived(showAll ? changes : changes.slice(0, PREVIEW));
 
-	// The button leaves once the list is whole, so focus moves to the first change it revealed.
 	async function expand() {
 		showAll = true;
 		await tick();

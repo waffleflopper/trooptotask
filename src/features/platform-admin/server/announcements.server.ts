@@ -24,7 +24,6 @@ export interface PlatformAnnouncementSetActiveUpdate {
 
 export interface PlatformAnnouncementsStore {
 	listAnnouncements(): Promise<PlatformAnnouncement[]>;
-	/** Accounts that dismissed each banner, keyed by banner ID. A banner nobody dismissed is absent. */
 	dismissalCounts(): Promise<Record<string, number>>;
 	createAnnouncement(input: PlatformAnnouncementStoreCreateInput): Promise<PlatformAnnouncement>;
 	setAnnouncementActive(input: PlatformAnnouncementSetActiveInput): Promise<PlatformAnnouncementSetActiveUpdate | null>;

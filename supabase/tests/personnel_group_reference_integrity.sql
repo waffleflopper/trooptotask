@@ -1,4 +1,3 @@
--- New Personnel links are Organization-local for authenticated and privileged writes.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -80,7 +79,6 @@ SELECT is((SELECT count(*)::integer FROM public.personnel WHERE id IN (
   'd1210000-0000-4000-8000-000000000405', 'd1210000-0000-4000-8000-000000000406')), 0,
   'a rejected multirow statement does not persist its valid prefix');
 
--- A same-Organization Group remains subject to the existing member scope.
 SELECT set_config('request.jwt.claim.sub', 'd1210000-0000-4000-8000-000000000002', true);
 SELECT throws_ok($$ UPDATE public.personnel SET group_id = 'd1210000-0000-4000-8000-000000000202'
   WHERE id = 'd1210000-0000-4000-8000-000000000301' $$,

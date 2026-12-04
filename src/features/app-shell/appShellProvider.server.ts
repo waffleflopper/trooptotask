@@ -31,7 +31,6 @@ export function createSupabaseOrgAccessPort(config: {
 	userId: string;
 	userSupabase: SupabaseClient;
 	orgName: string;
-	/** Read with the same Organization row, so the feature gate adds no query. */
 	disabledFeatures: FeatureKey[];
 	wrapMembershipLoad?: (
 		loadMembershipRow: () => Promise<OrganizationMembershipFacts>
@@ -51,8 +50,6 @@ export function createSupabaseOrgAccessPort(config: {
 				role: membership.role,
 				capabilityMap: access.capabilityMap,
 				scopeSet: access.scopeSet,
-				// orgSuspended is checked and short-circuits before this adapter is ever
-				// instantiated, so we only reach getMembership() for non-suspended orgs.
 				orgSuspended: false
 			};
 		},

@@ -231,7 +231,6 @@ export async function importPersonnelRecords(
 			continue;
 		}
 		if (Object.keys(patch).length === 0 && !restoreOp) {
-			// The Person was read active and in scope above; rewriting a field from that read could undo a concurrent edit.
 			sheetWrites.push({ index, personnelId: record.personnelId, dodId: dodId! });
 			idOnlyUpdates.add(record.personnelId);
 			continue;
@@ -291,7 +290,6 @@ export async function importPersonnelRecords(
 
 const RESTORE_REFUSED = 'You cannot restore people in this Group. Ask someone who can, or skip this row.';
 
-/** A message when the Person was not restored. A Person who is already active converges, so the update still applies. */
 async function restoreForImport(
 	ctx: Parameters<typeof restorePersonnelRecord>[0],
 	personnelId: string

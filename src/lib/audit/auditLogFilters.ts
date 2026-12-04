@@ -1,14 +1,11 @@
 import { z } from 'zod';
 import { dateOnlySchema, uuidSchema } from '$lib/utils/inputSchemas';
 
-/** What Activity narrows to. Every filter is optional and they combine. */
 export interface AuditLogFilters {
 	personId?: string;
 	userId?: string;
 	kind?: string;
-	/** First day shown, "YYYY-MM-DD" in the viewer's time zone. */
 	from?: string;
-	/** Last day shown, "YYYY-MM-DD" in the viewer's time zone, included. */
 	to?: string;
 }
 
@@ -30,7 +27,6 @@ const FIELD_SCHEMAS = {
 	to: dateOnlySchema
 } as const satisfies Record<keyof AuditLogFilters, z.ZodType<string>>;
 
-/** The filters a URL names. A value that is not valid is left out, so a hand-edited link still opens the log. */
 export function parseAuditLogFilters(params: URLSearchParams): AuditLogFilters {
 	const filters: AuditLogFilters = {};
 	for (const key of Object.keys(AUDIT_LOG_FILTER_PARAMS) as (keyof AuditLogFilters)[]) {
@@ -40,7 +36,6 @@ export function parseAuditLogFilters(params: URLSearchParams): AuditLogFilters {
 	return filters;
 }
 
-/** The query string for `filters`, in a fixed order so equal filters make equal URLs. */
 export function auditLogFilterParams(filters: AuditLogFilters): URLSearchParams {
 	const params = new URLSearchParams();
 	for (const key of Object.keys(AUDIT_LOG_FILTER_PARAMS) as (keyof AuditLogFilters)[]) {
@@ -54,10 +49,6 @@ export function hasAuditLogFilters(filters: AuditLogFilters): boolean {
 	return Object.values(filters).some(Boolean);
 }
 
-/**
- * Where the next page starts: the oldest entry of this page, by the full-precision timestamp the database returned
- * and its id. Rows are ordered on both, so a page ends cleanly between entries that share a timestamp.
- */
 export interface AuditLogCursor {
 	timestamp: string;
 	id: string;
@@ -69,7 +60,6 @@ export function encodeAuditLogCursor(cursor: AuditLogCursor): string {
 	return `${cursor.timestamp}_${cursor.id}`;
 }
 
-/** The cursor an earlier page returned, or null for text that no page returned. The timestamp reaches a database filter, so only its shape is accepted. */
 export function decodeAuditLogCursor(text: string): AuditLogCursor | null {
 	const match = CURSOR_PATTERN.exec(text);
 	if (!match || !uuidSchema.safeParse(match[2]).success) return null;

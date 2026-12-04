@@ -7,7 +7,6 @@ import { Blocked, processIdentity, repository } from './core.mjs';
 
 const evidenceRoot = path.join(repository, '.verification/evidence/verify-trooptotask');
 const documentState = '() => ({ url: location.href, timeOrigin: performance.timeOrigin, ready: document.readyState })';
-// Printable pages and the query keys each one reads.
 const printPages = [
 	{
 		path: /^\/org\/[A-Za-z0-9][A-Za-z0-9_-]*\/training\/reports$/,
@@ -198,6 +197,8 @@ async function outputDirectory(target) {
 	fail('PRINT_PATH', 'PDF output already exists; choose a new evidence name.');
 }
 
+const closeStreamQuietly = (cdp, stream) => cdp?.send('IO.close', { handle: stream }).catch(() => undefined);
+
 export async function capturePrint(
 	{ state, session, input, call },
 	{
@@ -371,11 +372,7 @@ export async function capturePrint(
 		if (partial) await fs.unlink(partial).catch(() => {});
 		await parent?.close();
 		const cleanup = async () => {
-			try {
-				if (stream) await cdp?.send('IO.close', { handle: stream });
-			} catch {
-				/* Disconnect also releases pending protocol operations. */
-			}
+			if (stream) await closeStreamQuietly(cdp, stream);
 			try {
 				await cdp?.detach();
 			} finally {

@@ -39,7 +39,6 @@ function suspenseMark(inputs: DashboardInputs, suspense: ProjectedSuspense): For
 	};
 }
 
-/** Every Event the viewer can read over the forecast's days, and the suspenses of the Taskings in their scope. */
 export const eventsAndTaskingsLane: ForecastLane = {
 	id: 'events-and-taskings',
 	label: 'Events and suspenses',

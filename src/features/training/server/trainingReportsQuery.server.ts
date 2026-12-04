@@ -186,7 +186,6 @@ export async function fetchTrainingBriefingReport(
 	return reportData(await loadBriefingSource(ctx, request, asOf));
 }
 
-/** The affected requirements behind one grid cell or focus area, re-derived from the same filters. */
 export async function fetchTrainingBriefingDetail(
 	ctx: TrainingReportReadContext,
 	request: TrainingBriefingDetailInput,
@@ -204,7 +203,6 @@ export async function fetchTrainingBriefingDetail(
 	return { scope: request.scope, rows, totalRows: requirements.length, page, pageSize: request.pageSize, totalPages };
 }
 
-/** The displayed briefing as a workbook, with every affected requirement of the filtered page. */
 export async function generateTrainingReportWorkbookExport(
 	ctx: TrainingReportReadContext,
 	request: TrainingBriefingReportInput,

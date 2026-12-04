@@ -34,7 +34,6 @@ export function projectActiveEvaluation(entry: ActiveEvaluationEntry, asOf: stri
 	};
 }
 
-/** Rating Scheme owns the active entry; delivery supplies the Person after Rating Scheme view admission and a readable-name lookup. */
 export async function loadPersonnelActiveEvaluation(input: {
 	ratingScheme: Pick<RatingSchemePersistence, 'listPersonReadiness'>;
 	asOf: string;

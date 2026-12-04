@@ -13,9 +13,7 @@
 	}: {
 		activePackets: number;
 		syncing: boolean;
-		/** False until the member's active packets have loaded. */
 		ready: boolean;
-		/** What the last sync did, in one sentence. */
 		result: string | null;
 		onsync: () => void;
 	} = $props();

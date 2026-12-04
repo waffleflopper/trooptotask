@@ -5,7 +5,6 @@ import type { PersonnelTraining } from '$features/training/training.types';
 interface PersonnelTrainingsExtensions extends Record<string, unknown> {
 	getByPersonnelAndType: (personnelId: string, trainingTypeId: string) => PersonnelTraining | undefined;
 	addBatchResults: (inserted: PersonnelTraining[], updated?: PersonnelTraining[]) => void;
-	/** Local only: the server cascades the delete when a person is archived or a training type is deleted. */
 	removeByPersonnelLocal: (personnelId: string) => void;
 	removeByTrainingTypeLocal: (trainingTypeId: string) => void;
 }

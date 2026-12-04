@@ -1,4 +1,3 @@
--- Saved scoped memberships read and write Groups by scope after upgrade.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

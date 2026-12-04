@@ -135,7 +135,6 @@
 					use:enhance={actions.enhanceFor('reject')}
 				>
 					<input type="hidden" name="id" value={detail.id} />
-					<!-- The form data is read at submit, before this locks, so the reason still goes with the request. -->
 					<fieldset disabled={actions.pending === 'reject'}>
 						<Field.Root>
 							<Field.Label for="reject-reason">Reason (optional)</Field.Label>

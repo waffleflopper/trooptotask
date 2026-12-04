@@ -1,4 +1,3 @@
-/** Personnel owns one Organization-local roster backing for reads, hydration, and writes. */
 import { PERSONNEL_RANK_ORDER } from '../personnelRank';
 import { groupsStore } from './groups.svelte';
 import { pinnedGroupsStore } from './pinnedGroups.svelte';
@@ -74,7 +73,6 @@ export const rosterStore: RosterReadStore = {
 
 export const personnelRosterSnapshots = collectionSnapshots(personnelStore);
 
-/** Create through the Personnel adapter while retaining the shared roster backing. */
 export async function createPersonnel(data: Omit<Personnel, 'id'>): Promise<Personnel | null> {
 	return personnelStore.add(data);
 }

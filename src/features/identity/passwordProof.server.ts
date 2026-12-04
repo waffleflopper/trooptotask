@@ -6,22 +6,20 @@ export async function verifyPasswordProof(
 	email: string,
 	password: string
 ): Promise<'accepted' | 'incorrect' | 'unavailable'> {
-	// Password sign-in creates an AAL1 session. Keep it isolated so it cannot replace the
-	// admitted actor or downgrade an existing AAL2 session used by updateUser below.
 	const proof = createClient(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY, {
 		auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
 	});
-	let outcome: 'accepted' | 'incorrect' | 'unavailable' = 'unavailable';
 	let expiresAt = 0;
 	let issuedToken: string | undefined;
-	try {
+	async function judgeProof(): Promise<'accepted' | 'incorrect' | 'unavailable'> {
 		const result = await proof.auth.signInWithPassword({ email, password });
 		const issued = result?.data?.session;
 		if (typeof issued?.access_token === 'string' && /^\S+$/.test(issued.access_token))
 			issuedToken = issued.access_token;
 		if (result?.error && [400, 401, 403].includes(result.error.status ?? 0)) {
-			outcome = 'incorrect';
-		} else if (
+			return 'incorrect';
+		}
+		if (
 			result?.error === null &&
 			result.data?.user?.id === userId &&
 			issued?.user?.id === userId &&
@@ -42,18 +40,15 @@ export async function verifyPasswordProof(
 					['aal1', 'aal2'].includes(assurance.data?.currentLevel ?? '') &&
 					['aal1', 'aal2'].includes(assurance.data?.nextLevel ?? '')
 				)
-					outcome = 'accepted';
+					return 'accepted';
 			}
 		}
-	} catch {
-		// Provider exceptions can contain credentials. Fail closed without logging them.
+		return 'unavailable';
 	}
-	// Revoke only this temporary proof session, including on malformed/error results.
-	// Never let a failed proof clear the request session or other browser sessions.
+	const outcome = await judgeProof().catch(() => 'unavailable' as const);
 	try {
 		// An issued proof token requires actual provider acknowledgment too; the
-		// session helper would suppress permission/expiry failures. Failed sign-in
-		// without a usable issued token only needs best-effort local cleanup.
+		// session helper would suppress permission/expiry failures.
 		const revoked = issuedToken
 			? await proof.auth.admin.signOut(issuedToken, 'local')
 			: await proof.auth.signOut({ scope: 'local' });

@@ -24,10 +24,6 @@ async function laneRequest(event: YourUnitStepEvent): Promise<FeatureLaneWorkspa
 	return { request: await buildLayoutRequest(event.locals, event.params.orgId), cookies: event.cookies };
 }
 
-/**
- * The editor data a Your unit step embeds, loaded only when that step opens. Each load is the one its Settings or
- * workspace page uses, streamed so the step paints its skeleton first.
- */
 export async function loadYourUnitStep(key: SetupStepKey, event: YourUnitStepEvent) {
 	switch (key) {
 		case 'groups':

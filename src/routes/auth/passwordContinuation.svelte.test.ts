@@ -52,7 +52,6 @@ it.each(['security', 'recovery', 'invite'] as const)(
 					const body = JSON.parse(init.body);
 					updates.push(body);
 					if (!verified) return Response.json({ code: 'mfa_required', error: 'Verify MFA' }, { status: 403 });
-					// An unknown mutation result must enter durable reconciliation.
 					return Response.json({ error: 'Synthetic mutation unavailable' }, { status: 503 });
 				}
 				if (url === '/api/auth/finalize-invite') {

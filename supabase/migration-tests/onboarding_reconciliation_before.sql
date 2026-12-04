@@ -1,4 +1,3 @@
--- Populate the preceding schema; the new operation must not rewrite old work.
 BEGIN;
 DO $$ BEGIN
   IF EXISTS(SELECT 1 FROM supabase_migrations.schema_migrations WHERE version='20261001000200')
@@ -7,7 +6,6 @@ DO $$ BEGIN
   END IF;
 END; $$;
 CREATE SCHEMA IF NOT EXISTS upgrade_fixture;
--- Synthetic packet fixture; all saved work and attribution are independently specified.
 INSERT INTO auth.users(id, email)
 SELECT ('d1503000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid,
   'packet-reconciliation-' || n || '@example.test' FROM generate_series(1, 7) n;

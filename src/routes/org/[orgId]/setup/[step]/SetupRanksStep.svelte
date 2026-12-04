@@ -8,7 +8,6 @@
 
 	const streamed = $derived(page.data.ranksSettings as Promise<RanksSettingsData> | undefined);
 
-	// A reload after a rank change keeps the editor on screen until the fresh catalog arrives.
 	let shown = $state.raw<{ ranks: RanksSettingsData; stale?: true } | { failed: true } | null>(null);
 	$effect(() => {
 		const pending = streamed;

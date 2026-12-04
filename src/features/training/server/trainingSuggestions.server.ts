@@ -41,12 +41,8 @@ export async function applyTrainingSuggestions(
 				if (isHttpError(error) || error instanceof RequestFailure) {
 					if (error.status === 401 || error.status === 403) throw error;
 					if (error.status === 409) {
-						try {
-							if (await ctx.trainingCatalog.findTypeByName(suggestion.name)) {
-								return { kind: 'skipped', suggestion } as const;
-							}
-						} catch {
-							// A failed conflict read is reported with the failed pick so the owner can retry.
+						if (await ctx.trainingCatalog.findTypeByName(suggestion.name).catch(() => null)) {
+							return { kind: 'skipped', suggestion } as const;
 						}
 					}
 				}

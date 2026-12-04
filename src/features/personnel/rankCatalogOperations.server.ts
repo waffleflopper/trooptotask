@@ -434,7 +434,6 @@ export async function loadOrganizationRankCatalogReferenceSummaries(
 	return codes.map((code) => summaries.get(code) ?? createEmptyReferenceSummary(code));
 }
 
-/** Built-in ranks missing from an added branch pack can be turned on without adding the whole pack. */
 export async function setOrganizationRankCatalogStates(
 	ports: RankCatalogPorts,
 	input: { changes: ReadonlyArray<{ code: string; state: RankState }> }

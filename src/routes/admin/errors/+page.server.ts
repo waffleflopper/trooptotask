@@ -22,7 +22,6 @@ export const actions: Actions = {
 			const result = await operations.resolve(id);
 			if (result.status === 'not_open') return fail(409, { error: 'This error is already resolved.' });
 		} catch (cause) {
-			// An enhanced action failure answers HTTP 200, so the response status alone would not capture it.
 			noteUnhandledFailure(cause);
 			return fail(500, { error: 'Could not resolve this error. Reload before trying again.' });
 		}

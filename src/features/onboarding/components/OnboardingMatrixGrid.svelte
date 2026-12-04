@@ -55,7 +55,6 @@
 		return clock.kind === 'day' ? String(clock.day) : `in ${clock.days}d`;
 	}
 
-	/** A manageable checkbox step checks in place. Every other cell opens its popover, read-only when the member cannot manage it. */
 	function select(row: MatrixRow, column: MatrixColumn, cell: MatrixCell) {
 		if (cell.kind === 'open' && cell.step.stepType === 'checkbox' && canManage(row))
 			void ctx.handleToggleCheckbox(cell.step);

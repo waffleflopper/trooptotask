@@ -32,15 +32,10 @@
 		workspace: SettingsMemberAccessWorkspace;
 		unit: string;
 		isOwner: boolean;
-		/** The server's answer to the last save, shown only for the member it was about. */
 		accessError: string | undefined;
-		/** The server's answer to the last name save, shown only for the member it was about. */
 		nameError: string | undefined;
-		/** The ranks a member name can carry. */
 		ranks: readonly string[];
-		/** Owners and admins may name a member whose own account has no name. */
 		canEditName: boolean;
-		/** The row's Manage button, where focus returns after a save. */
 		opener: HTMLElement | null;
 		fallbackFocus: () => HTMLElement | null;
 		onSaveStart: () => void;
@@ -97,7 +92,6 @@
 		requestError = null;
 		errorMemberId = null;
 		workspace.close();
-		// A name-only sheet has no save to place focus, so closing it goes back to the row button.
 		if (nameOnly) void tick().then(() => (opener?.isConnected ? opener : fallbackFocus())?.focus());
 	}
 

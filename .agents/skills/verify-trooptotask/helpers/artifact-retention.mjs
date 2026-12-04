@@ -8,8 +8,6 @@ const checked = (result) => {
 	return result.data;
 };
 
-// The whole cleanup manifest is saved before the first effect, including paths
-// that an interrupted setup never reaches. Parents stay active throughout.
 export async function seedArtifactRetention({ client, fixture, kind, tag, ownedState, save }) {
 	if (!['artifact-retention', 'artifact-retention-1001'].includes(kind))
 		throw new Error('Use an owned artifact retention seed.');
@@ -123,8 +121,6 @@ export async function seedArtifactRetention({ client, fixture, kind, tag, ownedS
 					throw new Error('Artifact retention marker must sort after its expired cohort.');
 				pageMarkerIds[family.table] = id;
 			}
-			// The large fixture stores only first/last expired witnesses. Remaining
-			// file-bearing rows have valid paths but deliberately no Storage object.
 			addArtifact(family, parents[0].row, 'expired', id, index === 0 || marker);
 		}
 		for (const classification of ['active', 'recent']) addArtifact(family, parents[0].row, classification);
@@ -167,8 +163,6 @@ export async function seedArtifactRetention({ client, fixture, kind, tag, ownedS
 		tag,
 		expiredAt,
 		recentAt,
-		// Fresh owned Organization creation uses the schema default; this helper
-		// neither reads nor changes settings. Confirm them in the run readback.
 		retentionMonthsAssumption: 36,
 		expiredCountPerFamily,
 		parentIds: Object.fromEntries(parents.map((parent) => [parent.organization, parent.row.id])),

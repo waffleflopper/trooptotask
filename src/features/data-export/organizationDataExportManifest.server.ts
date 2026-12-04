@@ -42,7 +42,6 @@ export interface OrganizationDataExportReadableSheetDefinition {
 	rows: (sections: OrganizationDataExportSections, labels: OrganizationDataExportLabels) => Record<string, unknown>[];
 }
 
-/** A completion's effective expiration date, from the type's current months or, for a date-only type, the certificate date. */
 function trainingExpirationResolver(sections: OrganizationDataExportSections) {
 	const rules = new Map(
 		(sections.trainingTypes ?? []).map((type) => [

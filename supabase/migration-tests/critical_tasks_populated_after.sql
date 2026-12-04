@@ -1,4 +1,3 @@
--- Verify preserved rows and the repaired Critical Tasks-only read path.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

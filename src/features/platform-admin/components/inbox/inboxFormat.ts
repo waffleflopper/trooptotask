@@ -2,7 +2,6 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** How long an item has waited, in the queue's compact form: 5m, 2h, 3d. */
 export function formatAge(iso: string, now: Date): string {
 	const elapsed = Math.max(0, now.getTime() - new Date(iso).getTime());
 	if (elapsed < MINUTE) return 'now';
@@ -14,7 +13,6 @@ export function formatAge(iso: string, now: Date): string {
 const sameDay = (a: Date, b: Date) =>
 	a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
-/** When something happened, in the operator's own time: "today at 07:12", "21 Oct at 09:30". */
 export function formatWhen(iso: string, now: Date): string {
 	const at = new Date(iso);
 	const time = at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });

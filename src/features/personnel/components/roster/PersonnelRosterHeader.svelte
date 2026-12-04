@@ -9,7 +9,6 @@
 
 	interface Props {
 		unitName: string;
-		/** Names the reader's one Group in the eyebrow when that Group is their whole roster. */
 		scopeLabel?: string | null;
 		activeCount: number;
 		summary: SummaryState;

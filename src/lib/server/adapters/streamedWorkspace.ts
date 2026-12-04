@@ -112,7 +112,6 @@ export interface RestrictedWorkspace<TLane extends string> {
 	access: 'restricted';
 }
 
-/** Stream a lane denial as a restricted result so the layout can show it instead of failing hydration. */
 export function settleWorkspaceDenial<T, TLane extends string>(
 	data: Promise<T>,
 	laneKey: TLane

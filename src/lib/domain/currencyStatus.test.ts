@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { currencyStatus, type CurrencyConfig } from './currencyStatus';
 
-// Two-band Training-shaped config (matched nearest-first: orange tighter than yellow).
 const TRAINING_BANDS: CurrencyConfig = {
 	warnBands: [
 		{ id: 'orange', withinDays: 30 },
@@ -9,7 +8,6 @@ const TRAINING_BANDS: CurrencyConfig = {
 	]
 };
 
-// Single-band Critical-Tasks-shaped config.
 const ICT_BANDS: CurrencyConfig = {
 	warnBands: [{ id: 'soon', withinDays: 60 }]
 };
@@ -18,7 +16,6 @@ const ASOF = '2026-04-14';
 
 const DAY_MS = 86_400_000;
 
-/** In UTC this equals the calendar difference; west of UTC it under-counts by one day. */
 function legacyTrainingDays(expirationDate: string, asOf: string): number {
 	const today = new Date(`${asOf}T00:00:00`);
 	today.setHours(0, 0, 0, 0);
@@ -135,8 +132,6 @@ describe('currencyStatus core', () => {
 		});
 
 		it('counts whole calendar days across a DST spring-forward transition', () => {
-			// US spring-forward is 2026-03-08. A naive (localMidnight − localMidnight)/DAY_MS
-			// floor returns 27 in a DST-observing timezone; calendar-day math returns 28.
 			expect(
 				currencyStatus({ completionDate: '2025-01-01', expirationDate: '2026-03-14' }, ICT_BANDS, '2026-02-14')
 					.daysUntilExpiration
@@ -144,16 +139,12 @@ describe('currencyStatus core', () => {
 		});
 
 		it('counts whole calendar days across a DST fall-back transition', () => {
-			// US fall-back is 2026-11-01 (a 25h local day). Here naive elapsed-ms/floor also
-			// yields 30 — only spring-forward under-counts — so this pins that calendar-day
-			// counting stays correct across the fall-back boundary in either direction.
 			expect(
 				currencyStatus({ completionDate: '2025-01-01', expirationDate: '2026-11-14' }, ICT_BANDS, '2026-10-15')
 					.daysUntilExpiration
 			).toBe(30);
 		});
 
-		// It also guards against a regression to `new Date(dateOnly)` parsing in the core.
 		it('uses calendar-day semantics, diverging from the legacy Training parse west of UTC', () => {
 			const asOf = '2026-04-14';
 			const expiration = '2026-05-14';
@@ -165,13 +156,11 @@ describe('currencyStatus core', () => {
 			).daysUntilExpiration;
 			expect(core).toBe(30);
 
-			// The legacy Training parse agreed in UTC/east-of-UTC but under-counted by one west of UTC.
 			const westOfUtc = new Date(2026, 3, 14).getTimezoneOffset() > 0;
 			expect(legacyTrainingDays(expiration, asOf)).toBe(westOfUtc ? 29 : 30);
 		});
 
 		it('defaults asOf to today when omitted', () => {
-			// Far-future expiration is current regardless of the real clock.
 			expect(currencyStatus({ completionDate: '2025-01-01', expirationDate: '2999-01-01' }, ICT_BANDS).state).toBe(
 				'current'
 			);

@@ -35,7 +35,6 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-/** Builds the read as a component would, with its write watch running, and returns it after `setup` runs. */
 function mount(setup: (read: PlannerRosterRead) => void = () => {}) {
 	let read!: PlannerRosterRead;
 	roots.push(

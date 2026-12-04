@@ -55,7 +55,6 @@ export function loadRecordClassDialog() {
 	return import('./components/RecordClassDialog.svelte');
 }
 
-/** The record editor, loaded on first open. */
 export function loadTrainingRecordModal() {
 	return import('./components/TrainingRecordModal.svelte');
 }

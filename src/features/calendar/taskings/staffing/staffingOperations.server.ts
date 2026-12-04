@@ -53,7 +53,6 @@ export async function loadTaskingStaffing(ctx: CalendarStaffingPorts, id: string
 	return requireStaffing(ctx, id);
 }
 
-/** Everything the Assign people picker needs, in one request; a failed advisory read never hides the roster. */
 export async function loadStaffingPicker(ctx: CalendarStaffingPorts, id: string): Promise<StaffingPicker> {
 	const tasking = await requireTasking(ctx, id);
 	await requireCalendarPolicy(ctx, CALENDAR_POLICY_ACTIONS.manageTaskings, tasking.responsibility);
@@ -95,7 +94,6 @@ export async function loadStaffingPicker(ctx: CalendarStaffingPorts, id: string)
 	};
 }
 
-/** Replaces the whole selection at once; a stale revision changes nothing and returns what is stored now. */
 export async function saveTaskingPeople(
 	ctx: CalendarStaffingPorts,
 	id: string,

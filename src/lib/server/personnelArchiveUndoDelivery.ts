@@ -8,19 +8,13 @@ import { fail, RequestFailure } from '$lib/errors';
 
 export interface PersonnelArchiveUndoResult {
 	restoredIds: string[];
-	/** Archived again, restored by someone else, or out of the actor's reach; left as they are. */
 	changedIds: string[];
 	withdrawnRequestIds: string[];
-	/** Requests an admin already reviewed or that were already withdrawn; nothing left to cancel. */
 	reviewedRequestIds: string[];
 }
 
 type PersonnelArchiveUndoContext = Parameters<typeof restoreArchivedPersonnel>[0];
 
-/**
- * Takes back an archive by the token it returned: restores the People it archived and withdraws the archival
- * requests it created. The token names who archived and what, so only that person can undo it, and only that.
- */
 export async function undoPersonnelArchive(
 	ctx: PersonnelArchiveUndoContext,
 	input: { token: unknown },
@@ -51,7 +45,6 @@ export async function undoPersonnelArchive(
 		else if (outcome.reason instanceof RequestFailure && outcome.reason.status === 404) reviewedRequestIds.push(id);
 		else unexpected ??= outcome.reason;
 	});
-	// Everything that could be undone has been; a failure on one request is reported, not hidden by the rest.
 	if (unexpected) throw unexpected;
 	return { ...people, withdrawnRequestIds, reviewedRequestIds };
 }

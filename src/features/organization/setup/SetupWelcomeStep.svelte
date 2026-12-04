@@ -7,7 +7,6 @@
 	import SetupStepFooter from './SetupStepFooter.svelte';
 	import { getSetupFlow } from './setupFlow.svelte';
 
-	/** `custom` is the Mixed or joint unit: every military service's ranks stay active. */
 	const BRANCHES: { value: SetupBranch; label: string }[] = [
 		{ value: 'army', label: 'Army' },
 		{ value: 'navy', label: 'Navy' },
@@ -30,7 +29,6 @@
 	let saving = $state<SetupBranch | null>(null);
 	let failure = $state<string | null>(null);
 	let saved = $state(false);
-	/** The facts read before the last save; their rank count predates it. */
 	let staleFacts = $state.raw<typeof flow.facts>(null);
 
 	const chosen = $derived(saving ?? flow.state.branch);

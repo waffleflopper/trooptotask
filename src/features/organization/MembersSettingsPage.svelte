@@ -24,7 +24,7 @@
 	import { settleAction } from '$lib/utils/settleAction';
 	import { StreamedValue } from '$lib/utils/streamedValue.svelte';
 	import MemberAccessSheet from './MemberAccessSheet.svelte';
-	import MemberInviteForm from './MemberInviteForm.svelte';
+	import MemberInviteForm, { type InviteSettlement, type InviteSubmit } from './MemberInviteForm.svelte';
 	import { addressesToRetry, type InviteAddressResult } from './inviteAddresses';
 	import type {
 		MembersSettingsActionData,
@@ -46,7 +46,6 @@
 		form: MembersSettingsActionData;
 		unit: string;
 		viewerUserId: string | undefined;
-		/** The ranks an owner or admin can give a member whose account has no name. */
 		ranks: readonly string[];
 	};
 
@@ -91,7 +90,6 @@
 		})
 	);
 	const narrowMemberColumns = memberColumns.filter((column) => column.key === 'member' || column.key === 'actions');
-	// The filter hides rows instead of dropping them, so typing never remounts the roster.
 	const memberTable = useDataTable<SettingsMemberRow>({
 		data: () => workspace.members,
 		columns: () => (wide.current ? memberColumns : narrowMemberColumns),
@@ -105,18 +103,14 @@
 	let accessOpener = $state<HTMLElement | null>(null);
 	let memberRequestError = $state<string | null>(null);
 
-	// Invite, Resend and Revoke share the `inviteError` outcome, so one request runs at a time and its owner,
-	// the new invitation or a pending invitation's id, places the outcome.
 	const NEW_INVITATION = 'new';
 	let invitationOwner = $state(NEW_INVITATION);
 	let invitationPending = $state(false);
 	let invitationRequestError = $state<string | null>(null);
-	// A new invitation request supersedes the outcome on screen; only the server's answer to it shows again.
 	let invitationSupersededForm = $state.raw<MembersSettingsActionData | undefined>(undefined);
 	const invitationForm = $derived(form === invitationSupersededForm ? undefined : form);
 	const inviteLoading = $derived(invitationPending && invitationOwner === NEW_INVITATION);
 	const inviteError = $derived(invitationRequestError ?? invitationForm?.inviteError);
-	// The confirmation stays until the next invite starts taking shape.
 	let confirmedDraft = $state(JSON.stringify(workspace.invite));
 	const inviteConfirmed = $derived(
 		invitationOwner === NEW_INVITATION &&
@@ -132,7 +126,6 @@
 	let revokeForm = $state<HTMLFormElement | null>(null);
 	let revokeInviteId = $state('');
 	let confirmRevoke = $state<SettingsPendingInvitationRow | null>(null);
-	/** Settles the open Revoke confirmation once its request answers: true when the invitation was revoked. */
 	let revokeSettled: ((revoked: boolean) => void) | null = null;
 
 	const reinvitableIds = $derived(
@@ -156,10 +149,7 @@
 			return cancel();
 		}
 		const owner = formData.has('inviteId') ? String(formData.get('inviteId')) : NEW_INVITATION;
-		invitationOwner = owner;
-		invitationPending = true;
-		invitationRequestError = null;
-		invitationSupersededForm = form;
+		beginInvitationRequest(owner);
 		return async (outcome) => {
 			try {
 				await settleInvitation(outcome, owner, submitter);
@@ -169,42 +159,65 @@
 		};
 	};
 
+	const submitNewInvitation: InviteSubmit = ({ submitter, cancel }) => {
+		if (invitationPending) return cancel();
+		beginInvitationRequest(NEW_INVITATION);
+		return (outcome) => invitationSettlement(outcome, NEW_INVITATION, submitter);
+	};
+
+	function beginInvitationRequest(owner: string) {
+		invitationOwner = owner;
+		invitationPending = true;
+		invitationRequestError = null;
+		invitationSupersededForm = form;
+	}
+
+	function invitationSettlement(
+		outcome: Parameters<typeof settleAction>[0],
+		owner: string,
+		submitter: HTMLElement | null
+	): InviteSettlement {
+		if (!active) return null;
+		const { result } = outcome;
+		if (result.type === 'failure' && redirectToSensitiveActionStepUp(result.data)) {
+			invitationPending = false;
+			return null;
+		}
+		return {
+			outcome,
+			options: {
+				isCurrent,
+				reset: false,
+				settled: (error) => {
+					const results: InviteAddressResult[] =
+						result.type === 'success' && Array.isArray(result.data?.inviteResults) ? result.data.inviteResults : [];
+					const refused = owner === NEW_INVITATION ? undefined : results.find((entry) => entry.status !== 'invited');
+					invitationRequestError = error ?? refused?.message ?? null;
+					invitationPending = false;
+					if (!error && owner === NEW_INVITATION && result.type === 'success') {
+						workspace.resetInvite(addressesToRetry(results));
+						confirmedDraft = JSON.stringify(workspace.invite);
+					}
+				},
+				focus: () => [
+					submitter instanceof HTMLButtonElement ? submitter : null,
+					revokeTrigger(owner),
+					inviteEmailsInput,
+					filterInput
+				]
+			}
+		};
+	}
+
 	async function settleInvitation(
 		outcome: Parameters<typeof settleAction>[0],
 		owner: string,
 		submitter: HTMLElement | null
 	) {
-		if (!active) return;
+		const settlement = invitationSettlement(outcome, owner, submitter);
+		if (!settlement) return;
 		const { result } = outcome;
-		if (result.type === 'failure' && redirectToSensitiveActionStepUp(result.data)) {
-			invitationPending = false;
-			return;
-		}
-		await settleAction(outcome, {
-			isCurrent,
-			// The workspace owns the invite draft and keeps the addresses to retry.
-			reset: false,
-			settled: (error) => {
-				const results: InviteAddressResult[] =
-					result.type === 'success' && Array.isArray(result.data?.inviteResults) ? result.data.inviteResults : [];
-				// A pending invitation row sends one address, so a refusal belongs on that row.
-				const refused = owner === NEW_INVITATION ? undefined : results.find((entry) => entry.status !== 'invited');
-				invitationRequestError = error ?? refused?.message ?? null;
-				invitationPending = false;
-				if (!error && owner === NEW_INVITATION && result.type === 'success') {
-					workspace.resetInvite(addressesToRetry(results));
-					confirmedDraft = JSON.stringify(workspace.invite);
-				}
-			},
-			// A confirmed Revoke submits from a hidden form, so its own button is the one to return to.
-			focus: () => [
-				submitter instanceof HTMLButtonElement ? submitter : null,
-				revokeTrigger(owner),
-				inviteEmailsInput,
-				filterInput
-			]
-		});
-		// The invite strip confirms in place; a pending invitation row confirms with a toast.
+		await settleAction(settlement.outcome, settlement.options);
 		if (
 			active &&
 			owner !== NEW_INVITATION &&
@@ -252,7 +265,6 @@
 		removeForm?.requestSubmit();
 	}
 
-	/** Resolves once the revoke answers; the confirmation closes only when the invitation was revoked. */
 	async function submitRevoke(invite: SettingsPendingInvitationRow) {
 		if (invitationPending) return;
 		const revoked = new Promise<boolean>((resolve) => (revokeSettled = resolve));
@@ -262,14 +274,12 @@
 		if ((await revoked) && confirmRevoke?.id === invite.id) confirmRevoke = null;
 	}
 
-	/** What a row opens: its access (and name), only its name when access is locked, or nothing. */
 	function rowSheet(member: SettingsMemberRow): 'access' | 'name' | null {
 		if (!section.canManageMemberAccess) return null;
 		if (member.membershipRole !== 'owner' && (member.membershipRole !== 'admin' || isOwner)) return 'access';
 		return member.name?.source === 'account' ? null : 'name';
 	}
 
-	/** What the unit calls the member: their name, else their email. */
 	function memberName(member: SettingsMemberRow): string {
 		return member.name?.text ?? member.email ?? `${member.userId.slice(0, 8)}...`;
 	}
@@ -278,7 +288,6 @@
 		return `${count} ${count === 1 ? one : many}`;
 	}
 
-	/** "expires today", "expires tomorrow", "expires in 5 days", counted in the viewer's calendar days. */
 	function expiryText(expiresAt: string | undefined): string | null {
 		if (!expiresAt) return null;
 		return `expires ${formatDayOffset(Math.max(0, calendarDayDiff(new Date(), new Date(expiresAt))))}`;
@@ -294,7 +303,7 @@
 		<MemberInviteForm
 			{workspace}
 			{isOwner}
-			submit={invitationEnhance}
+			submit={submitNewInvitation}
 			pending={invitationPending}
 			loading={inviteLoading}
 			error={invitationOwner === NEW_INVITATION ? inviteError : null}
@@ -351,7 +360,6 @@
 						<div class="flex gap-1 pl-11 md:pl-0">
 							<form method="POST" action="?/resendInvite" use:enhance={invitationEnhance}>
 								<input type="hidden" name="inviteId" value={invite.id} />
-								<!-- Resend stays enabled in every funnel state; it is insufficient in some, never futile. -->
 								<Button
 									type="submit"
 									variant="outline"

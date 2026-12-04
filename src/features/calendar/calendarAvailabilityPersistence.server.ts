@@ -56,7 +56,6 @@ export function createSupabaseCalendarAvailabilityPersistence(
 			}
 			if (allowed?.length === 0 || (allowed && input.personnelId !== undefined && !allowed.includes(input.personnelId)))
 				return [];
-			// Once scope admits a single Person, that Person's own filter bounds the read.
 			const chunks = allowed === undefined || input.personnelId !== undefined ? [undefined] : calendarIdChunks(allowed);
 			const rows: AvailabilityRow[] = [];
 			for (const ids of chunks) {
@@ -146,8 +145,6 @@ export function createSupabaseCalendarAvailabilityPersistence(
 			requireAvailabilityMutation(error);
 			return (data ?? []).map(toAvailability);
 		},
-		// An entry's Person cannot be edited, so grouping by the other values keeps a bulk add's Undo to one statement;
-		// the Person filter still limits each delete to rows of the People the caller was authorized for.
 		async deleteUnchanged(entries) {
 			const groups = new Map<string, AvailabilityEntry[]>();
 			for (const entry of entries) {

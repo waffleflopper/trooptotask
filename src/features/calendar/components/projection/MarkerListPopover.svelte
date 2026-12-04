@@ -12,7 +12,6 @@
 	import * as Popover from '$lib/components/ui/popover';
 
 	interface Props {
-		/** Names the trigger, including how many it opens. */
 		label: string;
 		heading: string;
 		items: readonly MarkerListItem[];

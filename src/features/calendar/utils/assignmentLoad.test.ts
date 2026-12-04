@@ -48,7 +48,6 @@ const a = person('a');
 const b = person('b');
 const c = person('c');
 
-// 1 to 4 March 2026 unless a test says otherwise.
 function load(overrides: Partial<AssignmentLoadInput>) {
 	const roster = overrides.roster ?? [a, b, c];
 	return computeAssignmentLoad({
@@ -72,7 +71,6 @@ function load(overrides: Partial<AssignmentLoadInput>) {
 const byId = (people: PersonLoad[], id: string) => people.find((entry) => entry.person.id === id);
 
 describe('fair share', () => {
-	// Everyone shares each day's duty: 4 days over 3 people is 4/3 each.
 	const assignments = [
 		assign('2026-03-01', 'a'),
 		assign('2026-03-02', 'a'),
@@ -97,7 +95,6 @@ describe('fair share', () => {
 
 	it('leaves a person who was away out of the days they missed', () => {
 		const { people } = load({ assignments, entries: [away('b', '2026-03-03', '2026-03-04')] });
-		// Days 1 and 2 split three ways, days 3 and 4 between a and c.
 		expect(byId(people, 'a')?.expected).toBeCloseTo(2 / 3 + 1, 9);
 		expect(byId(people, 'b')?.expected).toBeCloseTo(2 / 3, 9);
 		expect(byId(people, 'c')?.expected).toBeCloseTo(2 / 3 + 1, 9);
@@ -125,7 +122,6 @@ describe('fair share', () => {
 		expect(byId(people, 'a')?.expected).toBeCloseTo(1, 9);
 		expect(byId(people, 'c')?.expected).toBeCloseTo(1, 9);
 
-		// With c excused from 3 March, that day belongs to a alone.
 		const excused = load({
 			roster: medics,
 			assignmentTypes: [nurse],
@@ -138,12 +134,10 @@ describe('fair share', () => {
 	});
 
 	it('keeps a reinstated person out of the days they were excused and back in the days after', () => {
-		// Four days of one duty among a, b and c. c is excused on 2 and 3 March and reinstated for the 4th.
 		const { people } = load({
 			assignments,
 			excusals: [{ assignmentTypeId: 'cq', personId: 'c', from: '2026-03-02', through: '2026-03-03' }]
 		});
-		// Days 1 and 4 split three ways, days 2 and 3 between a and b.
 		expect(byId(people, 'a')?.expected).toBeCloseTo(2 / 3 + 1, 9);
 		expect(byId(people, 'b')?.expected).toBeCloseTo(2 / 3 + 1, 9);
 		expect(byId(people, 'c')?.expected).toBeCloseTo(2 / 3, 9);
@@ -158,14 +152,12 @@ describe('fair share', () => {
 				{ assignmentTypeId: 'cq', personId: 'b', from: '2026-03-04', through: null }
 			]
 		});
-		// Only b's excusal bites, on 4 March.
 		expect(byId(people, 'a')?.expected).toBeCloseTo(3 / 3 + 1 / 2, 9);
 		expect(byId(people, 'b')?.expected).toBeCloseTo(3 / 3, 9);
 		expect(byId(people, 'c')?.expected).toBeCloseTo(3 / 3 + 1 / 2, 9);
 	});
 
 	it("shares each past day among the pool its own DA 6 form drew from, not the duty's pool today", () => {
-		// The duty drew from everyone on 1 and 2 March, then narrowed to 68W, which is its pool now.
 		const medic = { rank: null, mos: ['68W'], role: [], groupIds: [] };
 		const medics = [person('a', '68W'), person('b', '11B'), person('c', '68W')];
 		const { people } = load({
@@ -183,7 +175,6 @@ describe('fair share', () => {
 				assign('2026-03-04', 'c')
 			]
 		});
-		// Days 1 and 2 split three ways, days 3 and 4 between the two medics.
 		expect(people.map((entry) => entry.person.id)).toEqual(['a', 'b', 'c']);
 		expect(byId(people, 'a')?.expected).toBeCloseTo(2 / 3 + 1, 9);
 		expect(byId(people, 'b')?.expected).toBeCloseTo(2 / 3, 9);
@@ -199,7 +190,6 @@ describe('fair share', () => {
 			poolSpans: [{ assignmentTypeId: 'cq', from: '2026-03-03', through: null, pool: null }],
 			assignments: [assign('2026-03-01', 'a'), assign('2026-03-03', 'a')]
 		});
-		// 1 March has no form, so only the medic shares it; 3 March was open to both.
 		expect(byId(people, 'a')?.expected).toBeCloseTo(1 + 1 / 2, 9);
 		expect(byId(people, 'b')?.expected).toBeCloseTo(1 / 2, 9);
 	});
@@ -238,7 +228,6 @@ describe('fair share', () => {
 	});
 
 	it('flags exactly two duties over and counts exactly one duty off as still on share', () => {
-		// Nine days, three people, a drew 5 and b and c drew 2 each; a fair share is 3.
 		const days = Array.from({ length: 9 }, (_, i) => `2026-03-0${i + 1}`);
 		const drawn = ['a', 'a', 'a', 'a', 'a', 'b', 'b', 'c', 'c'];
 		const { summary } = load({
@@ -251,8 +240,6 @@ describe('fair share', () => {
 	});
 
 	it('bands each person by the exact difference, not the tenth the page shows', () => {
-		// 22 days of one duty over 21 people is a fair share of 22/21 each: a drew 3 (+1.95, shown +2.0, not 2+ over),
-		// b drew none (-1.05, shown -1.0, but under) and everyone else drew 1 (-0.05, shown 0.0, on share).
 		const roster = Array.from({ length: 21 }, (_, i) => person(i === 0 ? 'a' : i === 1 ? 'b' : `p${i}`));
 		const days = Array.from({ length: 22 }, (_, i) => `2026-03-${String(i + 1).padStart(2, '0')}`);
 		const drawn = ['a', 'a', 'a', ...roster.slice(2).map((entry) => entry.id)];
@@ -270,7 +257,6 @@ describe('fair share', () => {
 	});
 
 	it('still lands a difference that is exactly a whole duty on the boundary', () => {
-		// 3 days over 3 people: a draws all three and is exactly 2 over; b and c are exactly 1 under.
 		const { summary, duties } = load({
 			endDate: '2026-03-03',
 			assignments: [assign('2026-03-01', 'a'), assign('2026-03-02', 'a'), assign('2026-03-03', 'a')]
@@ -295,7 +281,6 @@ describe('fair share', () => {
 			onShare: 1,
 			under: 1
 		});
-		// One day of sd, shared three ways: b drew it (diff 2/3), a and c did not (diff -1/3).
 		expect(duties.find((entry) => entry.assignmentTypeId === 'sd')).toMatchObject({
 			duties: 1,
 			eligible: 3,

@@ -9,7 +9,6 @@ const DEFAULT_ROWS_BY: BriefingRowsBy = 'group';
 export const DEFAULT_BRIEFING_DETAIL_PAGE_SIZE = 25;
 export const MAX_BRIEFING_DETAIL_PAGE_SIZE = 100;
 
-/** The Training Reports page state carried in its URL. Empty lists mean all. */
 export interface TrainingBriefingReportInput {
 	viewId: string | null;
 	groupId: string | null;
@@ -47,7 +46,6 @@ function many(params: URLSearchParams, name: string): string[] {
 	return [...new Set(params.getAll(name).filter(Boolean))];
 }
 
-/** Each unknown or malformed value falls back to its own default; catalog membership is checked by the server. */
 export function parseTrainingBriefingReportInput(params: URLSearchParams): TrainingBriefingReportInput {
 	const horizon = Number(params.get('horizon'));
 	const rowsBy = params.get('rowsBy');
@@ -63,7 +61,6 @@ export function parseTrainingBriefingReportInput(params: URLSearchParams): Train
 	};
 }
 
-/** Canonical query parameters; defaults are omitted so the plain page URL is the default briefing. */
 export function serializeTrainingBriefingReportInput(input: TrainingBriefingReportInput): URLSearchParams {
 	const params = new URLSearchParams();
 	if (input.viewId) params.set('view', input.viewId);
@@ -79,7 +76,6 @@ export function serializeTrainingBriefingReportInput(input: TrainingBriefingRepo
 
 const REPORT_PARAMS = ['view', 'group', 'rank', 'mos', 'role', 'types', 'horizon', 'rowsBy'];
 
-/** Replaces the report's own params in `params` with the canonical ones for `input`, and leaves every other param, such as `help`, in place. */
 export function writeTrainingBriefingReportInput(params: URLSearchParams, input: TrainingBriefingReportInput): void {
 	for (const name of REPORT_PARAMS) params.delete(name);
 	for (const [name, value] of serializeTrainingBriefingReportInput(input)) params.append(name, value);

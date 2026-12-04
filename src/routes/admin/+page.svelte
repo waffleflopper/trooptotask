@@ -40,15 +40,12 @@
 
 	const queue = settleRead(() => ({ source: data.sources, group: data.tab, promise: gather(data.sources) }));
 	const stats = settleRead(() => ({ source: data.stats, group: 'stats', promise: data.stats }));
-	// The badge's count, so the sentence matches it on either tab.
 	const openCount = settleRead(() => ({ source: data.inboxOpenCount, group: 'open', promise: data.inboxOpenCount }));
 	const openTotal = $derived(openCount.settled?.value);
 
-	// The tab a click asked for, until its load arrives, so the panel shows its skeleton at once instead of staying empty.
 	let requestedTab = $state<InboxTab | null>(null);
 	const tab = $derived(requestedTab ?? data.tab);
 
-	// A different tab never shows the other tab's rows; a refresh of the same tab keeps its rows on screen.
 	const results = $derived(queue.settled?.group === tab ? queue.settled.value : null);
 	const refreshing = $derived(queue.settled?.source !== data.sources);
 
@@ -56,7 +53,6 @@
 	const selected = $derived(parseInboxItemKey(page.url.searchParams.get('item')));
 	const shownKinds = $derived(filter === 'all' ? INBOX_KINDS : INBOX_KINDS.filter((kind) => kind === filter));
 
-	// The chips count the tab on screen; a count is only honest when its source answered.
 	const counts = $derived.by(() => {
 		const byKind = Object.fromEntries(
 			INBOX_KINDS.map((kind) => [
@@ -93,7 +89,6 @@
 	const phone = new MediaQuery('max-width: 639.98px', false);
 	const singlePane = new MediaQuery('max-width: 1023.98px', false);
 
-	// The date is the operator's own, so it is only written once the page runs in their browser.
 	let today = $state<Date | null>(null);
 	onMount(() => {
 		today = new Date();
@@ -106,7 +101,6 @@
 	});
 	const month = $derived(new Date().toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }));
 
-	// Back from a phone's full-screen item returns through history only when this page pushed the entry.
 	let pushedItem = false;
 	let listScroll = 0;
 
@@ -140,7 +134,6 @@
 
 	const refreshQueue = () => invalidate('admin:inbox');
 
-	// With one pane showing, the item replaces the list: focus and scroll follow it there and back.
 	let detailRegion = $state<HTMLElement | null>(null);
 	let previousKey: string | null = null;
 	$effect(() => {
@@ -224,7 +217,6 @@
 				options={filterOptions}
 				bind:value={() => filter, (next) => void show({ tab, filter: next, item: selected }, true)}
 			/>
-			<!-- Its own row on a phone, so the wrap never depends on how wide the chips render. -->
 			<div class="max-sm:w-full">
 				<Tabs.List variant="line" aria-label="Inbox status">
 					<Tabs.Trigger value="open">Open</Tabs.Trigger>

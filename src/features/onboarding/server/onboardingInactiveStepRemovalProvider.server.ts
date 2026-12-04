@@ -2,7 +2,6 @@ import type { SupabaseClient } from '$lib/server/database';
 import { fail } from '$lib/errors';
 import type { OnboardingInactiveStepRemovalPort } from '../contracts';
 
-/** The ordinary authenticated DELETE requires the step to remain inactive at persistence. */
 export function createSupabaseOnboardingInactiveStepRemovalPort(
 	supabase: SupabaseClient
 ): OnboardingInactiveStepRemovalPort {

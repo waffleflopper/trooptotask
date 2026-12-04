@@ -9,7 +9,15 @@ import {
 const LOG_COLUMNS =
 	'id, user_id, action, resource_type, resource_id, details, timestamp, actor_label, record_label, subject_personnel_id, subject_label, batch_id';
 
-/** Privileged Organization reads; delivery admits the owner or admin before constructing this reader. */
+type AuditCursor = NonNullable<Parameters<OrganizationAuditStore['listLogs']>[0]['after']>;
+
+function olderThanCursor<Query extends { lte(column: 'timestamp', value: string): Query; or(filters: string): Query }>(
+	query: Query,
+	after: AuditCursor
+): Query {
+	return query.lte('timestamp', after.timestamp).or(`timestamp.lt."${after.timestamp}",id.lt."${after.id}"`);
+}
+
 export function createSupabaseOrganizationAuditStore(client: SupabaseClient): OrganizationAuditStore {
 	return {
 		async listLogs({ orgId, filters, after, limit }) {
@@ -23,10 +31,7 @@ export function createSupabaseOrganizationAuditStore(client: SupabaseClient): Or
 			if (filters.action) query = query.eq('action', filters.action);
 			if (filters.since) query = query.gte('timestamp', filters.since);
 			if (filters.until) query = query.lt('timestamp', filters.until);
-			// The bound on timestamp lets the index seek to the cursor; the OR then drops the entries already shown.
-			if (after) {
-				query = query.lte('timestamp', after.timestamp).or(`timestamp.lt."${after.timestamp}",id.lt."${after.id}"`);
-			}
+			if (after) query = olderThanCursor(query, after);
 			const response = await query
 				.order('timestamp', { ascending: false })
 				.order('id', { ascending: false })

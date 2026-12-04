@@ -9,8 +9,6 @@ import Page from './+page.svelte';
 const pageState = vi.hoisted(() => ({ url: new URL('http://app.invalid/auth/login') }));
 vi.mock('$app/state', () => ({ page: pageState }));
 
-// Form submission transport is covered by the real action tests; inspect the
-// rendered successful controls here without bootstrapping SvelteKit navigation.
 const { submit } = vi.hoisted(() => ({ submit: vi.fn() }));
 vi.mock('$app/forms', () => ({
 	enhance: (_form: HTMLFormElement, handler: SubmitFunction) => {

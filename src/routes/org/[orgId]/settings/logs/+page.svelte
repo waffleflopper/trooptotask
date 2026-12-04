@@ -18,7 +18,6 @@
 	const logs = $derived(data.logsSettings ?? null);
 </script>
 
-<!-- Two lines at 390 px whatever the unit is called, so the loading header's two skeleton lines match it. -->
 <SettingsPageHeader
 	page="logs"
 	subtitle="Every change made here, newest first. Kept for accountability, even after the records are deleted."

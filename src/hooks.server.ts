@@ -10,7 +10,9 @@ import { createAuthCookieWriter, readIdentitySession, readIdentityAdmission } fr
 import { signInPathFor } from '$features/identity/contracts';
 import { requireActiveOrganization } from '$features/organization/index.server';
 import { captureHandle, handleServerError } from '$lib/server/adapters/errorCapture.server';
-import '$lib/server/env'; // validate env vars on startup
+import { validateEnv } from '$lib/server/env';
+
+validateEnv();
 
 const securityHeaders: Record<string, string> = {
 	'X-Frame-Options': 'DENY',
@@ -80,7 +82,6 @@ const appHandle: Handle = async ({ event, resolve }) => {
 	event.locals.organizationRouteReads = new Map();
 	event.locals.session = null;
 	event.locals.user = null;
-	// Public routes also need verified identity for conditional rendering.
 	const identity = await readIdentitySession({
 		supabase: event.locals.supabase,
 		cookies: event.cookies,
@@ -123,8 +124,7 @@ const appHandle: Handle = async ({ event, resolve }) => {
 	event.locals.hasTwoFactor = admission.hasTwoFactor;
 	event.locals.authFlow = admission.authFlow;
 
-	// Layouts do not protect endpoints/actions. Keep page GETs available for the
-	// suspended shell, but admit every Organization write/API request on fresh status.
+	// Layouts do not protect endpoints/actions.
 	const orgSegment = event.params?.orgId;
 	const organizationRoute: string = '/org/[orgId]';
 	const isOrganizationRoute =
@@ -149,11 +149,6 @@ const appHandle: Handle = async ({ event, resolve }) => {
 	return response;
 };
 
-/**
- * Capture wraps the app's handle, so it sees its failures and the status of every response it produces.
- * Security headers go on whatever comes back, including the throttle and admission responses built before `resolve`.
- * The Content-Security-Policy is SvelteKit's `kit.csp`, set in vite.config.ts.
- */
 export const handle: Handle = async ({ event, resolve }) => {
 	const response = await captureHandle({
 		event,

@@ -16,8 +16,6 @@ export function createAdminUrlSearch(
 
 	onDestroy(() => clearTimeout(timer));
 
-	// A server may trim the committed value, so the draft counts as landed when the URL holds it trimmed or not.
-	// The next URL change after that (Back, a sidebar link) is someone else's value and replaces the draft.
 	$effect.pre(() => {
 		if (!draft || typing) return;
 		const current = committed();

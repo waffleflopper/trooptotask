@@ -1,5 +1,5 @@
 import { formatDayMonth, formatDayMonthYear } from '$lib/utils/dates';
-import { fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
+import { fromDayNumber, toDayNumber, weekdayOfDayNumber } from '$lib/utils/dayNumber';
 import type {
 	Da6Cell,
 	Da6Column,
@@ -21,10 +21,6 @@ export interface Da6Roster {
 	readonly shortName: string;
 }
 
-/**
- * One form's part of the month with its header dates. `to` is null while the form is open past the month's end.
- * `segment` is null when a closed form's saved record cannot be read.
- */
 export interface Da6Sheet {
 	readonly formId: string;
 	readonly from: DateKey;
@@ -37,29 +33,23 @@ export interface Da6View {
 	readonly roster: Da6Roster;
 	readonly month: MonthKey;
 	readonly today: DateKey;
-	/** Oldest first. Two sheets mean a form closed during the month. */
 	readonly sheets: readonly Da6Sheet[];
 }
 
-/** The open form in setup mode: its first day on each track, where a paper DA 6's last numbers go. */
 export interface Da6SetupForm {
 	readonly id: string;
 	readonly state: StartingNumbersState;
 	readonly weekendMode: WeekendMode;
 	readonly from: DateKey;
-	/** One per track, oldest first. */
 	readonly columns: readonly { readonly date: DateKey; readonly track: TrackId }[];
-	/** The pool on the first column's day, in DA 6 order. */
 	readonly rows: readonly PersonRef[];
 	readonly numbers: readonly StartingNumberInput[];
-	/** The excused, as the form's remarks. */
 	readonly remarks: readonly Da6Remark[];
 }
 
 export interface Da6Setup {
 	readonly roster: Da6Roster;
 	readonly today: DateKey;
-	/** Null when the type keeps no open form. */
 	readonly form: Da6SetupForm | null;
 }
 
@@ -81,16 +71,13 @@ const MONTH_NAMES = [
 const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-/** The DA 6 page's own load, so setup mode can reload without the whole Calendar. */
 export const DA6_DEPENDENCY = 'app:da6';
 
-/** The DA 6 page for one roster. The month defaults to the current one. */
 export function da6Href(orgUrlSegment: string, typeId: string, month?: MonthKey): string {
 	const path = `/org/${orgUrlSegment}/calendar/rosters/${typeId}`;
 	return month ? `${path}?month=${month}` : path;
 }
 
-/** The DA 6 for the first person-assigned, unarchived duty type by sortOrder, in the month the Calendar shows; null when none. */
 export function calendarDa6Href(
 	orgUrlSegment: string,
 	types: readonly Pick<AssignmentType, 'id' | 'assignTo' | 'archivedAt' | 'sortOrder'>[],
@@ -104,7 +91,6 @@ export function calendarDa6Href(
 	return first ? da6Href(orgUrlSegment, first.id, monthOfAnchor(focusDay)) : null;
 }
 
-/** A reader who cannot manage assignments returns to the Calendar, since the planner refuses them. */
 export function da6BackLink(
 	orgUrlSegment: string,
 	canManageAssignments: boolean
@@ -115,7 +101,6 @@ export function da6BackLink(
 		: { href: calendar, label: 'Back to calendar' };
 }
 
-/** The DA 6 page in setup mode, where a unit copies in the last numbers from its paper DA 6. */
 export function da6SetupHref(orgUrlSegment: string, typeId: string): string {
 	return `${da6Href(orgUrlSegment, typeId)}?setup=1`;
 }
@@ -142,12 +127,11 @@ export function monthOfAnchor(anchor: Date): MonthKey {
 }
 
 export function weekdayLetter(date: DateKey): string {
-	// Day 0 is Thursday 1 Jan 1970.
-	return WEEKDAY_LETTERS[(toDayNumber(date) + 4) % 7];
+	return WEEKDAY_LETTERS[weekdayOfDayNumber(toDayNumber(date))];
 }
 
 export function weekdayShort(date: DateKey): string {
-	return WEEKDAY_SHORT[(toDayNumber(date) + 4) % 7];
+	return WEEKDAY_SHORT[weekdayOfDayNumber(toDayNumber(date))];
 }
 
 export function addDays(date: DateKey, days: number): DateKey {
@@ -172,7 +156,6 @@ const CODE_PHRASE: Record<RosterCode, string> = {
 	U: 'unavailable'
 };
 
-/** What a screen reader hears after the visible cell text. */
 export function cellDescription(cell: Da6Cell): string {
 	if (cell === null) return 'Not on the roster';
 	if (cell.kind === 'count') return `${cell.count}`;
@@ -221,7 +204,6 @@ export interface Da6DayRef {
 	readonly column: number;
 }
 
-/** Today's column, else the last served one, else the first. Null when the month has no column. */
 export function defaultDay(sheets: readonly Da6Sheet[], today: DateKey): Da6DayRef | null {
 	let fallback: Da6DayRef | null = null;
 	for (const [sheet, { segment }] of sheets.entries()) {
@@ -242,7 +224,6 @@ function because(person: Da6PassedOver): string {
 	return `${person.lastName} is ${CODE_PHRASE[person.code]} (${person.reason})`;
 }
 
-/** The plain-language pick for one column, as the Show the work strip reads it. */
 export function workedExample(segment: Da6Segment, index: number): string {
 	const { pick, heldBy } = segment.columns[index];
 	const swap = heldBy

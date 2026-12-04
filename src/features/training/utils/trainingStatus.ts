@@ -26,22 +26,18 @@ export interface TrainingStatusInfo {
 	color: string;
 	label: string;
 	daysUntilExpiration: number | null;
-	/** The effective expiration date, from the type's current months or, for a date-only type, the certificate date. */
 	expirationDate: string | null;
+}
+
+export function neverExpires(type: Pick<TrainingType, 'expirationMonths' | 'expirationDateOnly'>): boolean {
+	return !type.expirationDateOnly && type.expirationMonths === null;
 }
 
 export function calculateExpirationDate(completionDate: string | null, expirationMonths: number | null): string | null {
 	if (expirationMonths === null || !completionDate) return null;
-	// addMonthsClamped pins month-end overflow (e.g. Jan 31 + 1mo → Feb 28, not Mar 3).
 	return formatDate(addMonthsClamped(parseDate(completionDate), expirationMonths));
 }
 
-/**
- * The one place a completion's effective expiration date is decided. A stored
- * `expirationDate` counts only for an `expirationDateOnly` type, where the date
- * comes from a certificate. Every other type derives it from the completion date
- * and the type's current months, so changing the months changes every completion.
- */
 export function trainingExpirationDate(
 	completion: Pick<PersonnelTraining, 'completionDate' | 'expirationDate'>,
 	type: Pick<TrainingType, 'expirationDateOnly' | 'expirationMonths'>
@@ -60,11 +56,6 @@ function present(
 	return { status, color: TRAINING_STATUS_COLORS[status], label, daysUntilExpiration, expirationDate };
 }
 
-/**
- * `expirationMonths === null` means "never expires" for Training, so that case is
- * resolved here rather than handed to the core. The expiration date is derived
- * when read, as for Critical Tasks; see `trainingExpirationDate`.
- */
 export function getTrainingStatus(
 	training: Pick<PersonnelTraining, 'completionDate' | 'expirationDate'> | undefined,
 	type: TrainingRequirementFacts,
@@ -85,9 +76,7 @@ export function getTrainingStatus(
 		return present('not-completed', 'Not Done', null);
 	}
 
-	// Must be checked BEFORE the optional-without-completionDate check below,
-	// since never-expires training is validly complete with null completionDate
-	if (!type.expirationDateOnly && type.expirationMonths === null) {
+	if (neverExpires(type)) {
 		return present('current', 'Current', null);
 	}
 

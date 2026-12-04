@@ -1,6 +1,3 @@
--- The Log and Archived tabs record who completed a follow-up and who archived an item,
--- and a leader note carries the time it last changed. The database stamps the acting
--- member from the caller's identity; a caller cannot supply or keep that attribution.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -55,7 +52,6 @@ SELECT is(
   (SELECT created_at FROM public.leader_notes WHERE id = 'f9000000-0000-4000-8000-000000000501'),
   '2000-01-01T00:00:00Z'::timestamptz, 'editing a note keeps the time it was written');
 
--- Fixture bridge models the server's service-role writes with the admitted actor's JWT.
 CREATE FUNCTION pg_temp.server_write(p_sql text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER AS $$
 BEGIN EXECUTE p_sql; END;
 $$;
@@ -65,7 +61,6 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'f9000000-0000-4000-8000-000000000001', true);
 SELECT set_config('request.jwt.claims', '{"sub":"f9000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
 
--- Completion: an authenticated writer is recorded as the completer and cannot name someone else.
 SELECT pg_temp.server_write($server$INSERT INTO public.personnel_follow_ups (id, organization_id, personnel_id, title, created_by, completed_by)
 VALUES ('f9000000-0000-4000-8000-000000000602', 'f9000000-0000-4000-8000-000000000101',
   'f9000000-0000-4000-8000-000000000301', 'Inserted open with a forged completer', 'fixture', 'f9000000-0000-4000-8000-000000000002')$server$);
@@ -97,7 +92,6 @@ WHERE id = 'f9000000-0000-4000-8000-000000000603'$server$);
 SELECT is((SELECT completed_by FROM public.personnel_follow_ups WHERE id = 'f9000000-0000-4000-8000-000000000603'),
   'f9000000-0000-4000-8000-000000000001', 'archiving and restoring a completed follow-up keeps its completer');
 
--- Archiving: each table records the caller on the transition, ignores later rewrites and clears on restore.
 CREATE TEMP TABLE archive_targets (tbl text, id uuid) ON COMMIT DROP;
 GRANT ALL ON archive_targets TO authenticated;
 INSERT INTO archive_targets VALUES
@@ -136,7 +130,6 @@ SELECT pg_temp.write_archive(tbl, id, NULL, 'f9000000-0000-4000-8000-00000000000
 SELECT is(pg_temp.archived_by_of(tbl, id), NULL,
   tbl || ' restore clears the archiver even when one is supplied') FROM archive_targets;
 
--- A row inserted already archived records the caller too.
 INSERT INTO public.leader_notes (id, organization_id, personnel_id, author, text, archived_at, archived_by)
 VALUES ('f9000000-0000-4000-8000-000000000502', 'f9000000-0000-4000-8000-000000000101',
   'f9000000-0000-4000-8000-000000000301', 'f9000000-0000-4000-8000-000000000001', 'Inserted archived', now(),
@@ -149,7 +142,6 @@ VALUES ('f9000000-0000-4000-8000-000000000503', 'f9000000-0000-4000-8000-0000000
 SELECT is((SELECT archived_by FROM public.leader_notes WHERE id = 'f9000000-0000-4000-8000-000000000503'),
   NULL, 'an active note inserted with an archiver keeps none');
 
--- Completion follows status alone: a direct writer sending only a status cannot keep or reuse another member's completion.
 RESET ROLE;
 INSERT INTO public.organization_memberships
   (organization_id, user_id, role, member_preset, capability_overrides, access_scope_kind, access_scope_group_ids, email)
@@ -177,7 +169,6 @@ SELECT is((SELECT completed_by IS NULL AND completed_at IS NULL FROM public.pers
   WHERE id = 'f9000000-0000-4000-8000-000000000602'),
   true, 'archiving a follow-up that was never completed cannot attach a completion');
 
--- A follow-up completed before completion times were kept has none; a later edit must not invent one.
 RESET ROLE;
 ALTER TABLE public.personnel_follow_ups DISABLE TRIGGER stamp_completed_by;
 SELECT pg_temp.server_write($server$INSERT INTO public.personnel_follow_ups (id, organization_id, personnel_id, title, status, created_by)
@@ -190,7 +181,6 @@ SELECT is((SELECT completed_by IS NULL AND completed_at IS NULL FROM public.pers
   WHERE id = 'f9000000-0000-4000-8000-000000000604'),
   true, 'editing a legacy completed follow-up keeps its missing completion instead of crediting the editor');
 
--- The server writes with the service role, where there is no caller to stamp, and supplies the actor itself.
 RESET ROLE;
 SELECT set_config('request.jwt.claim.sub', '', true);
 SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true);

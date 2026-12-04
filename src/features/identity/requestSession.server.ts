@@ -49,8 +49,6 @@ function buildTrustedSession(session: Session, user: User): Session {
 	};
 }
 
-// Current Identity transport edge: provider credentials never become feature authority.
-// Called once per request; storage belongs to that request's SSR client.
 export async function readIdentitySession({
 	supabase,
 	cookies,
@@ -92,10 +90,8 @@ export async function readIdentitySession({
 		return { status: 'resolved', session: null, user: null };
 	}
 
-	// Rotate now, while the response can still carry the new cookies, rather than inside a stream.
 	let session = loadedSession;
 	if (session.expires_at !== undefined && session.expires_at * 1000 - Date.now() < SESSION_REFRESH_AHEAD_MS) {
-		// A provider outage keeps the still-valid session; failing the request would turn a blip into an outage.
 		const { data: refreshedData, error: refreshError } = await supabase.auth
 			.refreshSession()
 			.catch((error: unknown) => ({ data: { session: null }, error }));
@@ -137,7 +133,6 @@ export async function readIdentitySession({
 		}
 		return { status: 'resolved', session: null, user: null };
 	}
-	// Logout owns revocation/retry and must remain reachable during lookup outages.
 	if (!isLogout) {
 		const lifetime = await readSessionLifetime(supabase, session.access_token);
 		if (lifetime === 'unavailable') return { status: 'unavailable', reason: 'lifetime' };
@@ -152,9 +147,6 @@ export async function readIdentitySession({
 
 	const user = buildTrustedUserFromClaims(claimsData.claims, authenticatedUser);
 	const trustedSession = buildTrustedSession(session, user);
-	// Email OTP creates a real provider session. Without an app-issued marker it
-	// must not become ordinary access when a pending cookie is removed or expires.
-	// Logout retains verified credentials to revoke the provider session globally.
 	if (
 		!isLogout &&
 		!isPasswordAuthenticatedSession(trustedSession, user) &&

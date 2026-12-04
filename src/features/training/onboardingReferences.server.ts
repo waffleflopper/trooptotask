@@ -16,7 +16,6 @@ async function requireOnboardingReferenceRead(actor: TrainingOnboardingActor): P
 	);
 }
 
-/** Type names stay readable as step labels while Training is off; completion records do not. */
 export function createSupabaseTrainingOnboardingReferencesPort(
 	getAdminClient: () => SupabaseClient
 ): TrainingOnboardingReferencesPort {

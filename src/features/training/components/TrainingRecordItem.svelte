@@ -8,12 +8,8 @@
 	import MinusIcon from '@lucide/svelte/icons/minus';
 	import type { Personnel } from '$features/personnel/contracts';
 	import type { TrainingRecordSave } from '$features/training/training.types';
-	import {
-		getCellDisplayText,
-		getColumnIntervalLabel,
-		getStatusLine,
-		neverExpires
-	} from '$features/training/utils/cellDisplayText';
+	import { getCellDisplayText, getColumnIntervalLabel, getStatusLine } from '$features/training/utils/cellDisplayText';
+	import { neverExpires } from '$features/training/utils/trainingStatus';
 	import type { RecordSheetItem } from '$features/training/utils/trainingRecordSheetModel';
 	import { formatDayMonthYear } from '$lib/utils/dates';
 	import { Button } from '$lib/components/ui/button';
@@ -27,13 +23,9 @@
 		orgId: string;
 		asOf: string;
 		expanded: boolean;
-		/** Open to fix the stored record, not to renew it. */
 		correcting: boolean;
-		/** A save is in flight somewhere in the sheet. */
 		busy: boolean;
-		/** Whether this person may exempt Soldiers from types, which edits the type itself. */
 		canExempt: boolean;
-		/** True while the sheet is still on this Soldier and this item is still open. */
 		isCurrent: () => boolean;
 		onToggle: () => void;
 		onEdit: () => void;

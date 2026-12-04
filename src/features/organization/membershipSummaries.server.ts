@@ -8,7 +8,6 @@ interface OrganizationMembershipRow {
 	organizations: { id: string; name: string; url_slug: string | null } | null;
 }
 
-/** Ordinary request-scoped membership/profile projection for Dashboard and deferred chrome. */
 export async function readOrganizationMembershipSummaries(
 	supabase: SupabaseClient,
 	userId: string

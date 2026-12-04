@@ -1,5 +1,3 @@
-// Injected only through the owned worker's native DevTools control. Requests use
-// the page's ordinary signed-in session; no provider credentials enter the page.
 export async function requestSettings(target, { origin, organizationSegment, family, body }) {
 	if (target.location.origin !== origin) throw new Error('Use an owned app page');
 	if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(organizationSegment)) throw new Error('Invalid Organization segment');
@@ -25,7 +23,6 @@ export async function requestSettings(target, { origin, organizationSegment, fam
 	if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('Use a JSON object');
 	for (const [key, value] of Object.entries(body)) {
 		if (!fields[family].includes(key)) throw new Error('Unsupported settings field');
-		// A feature switch is the one structured field; the server parses its key.
 		const featureSwitch =
 			key === 'featureSwitch' &&
 			typeof value?.feature === 'string' &&

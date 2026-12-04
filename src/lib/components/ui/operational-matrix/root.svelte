@@ -16,7 +16,6 @@
 		rows: OperationalMatrixRow[];
 		columns: OperationalMatrixColumn[];
 		rowGroups?: OperationalMatrixRowGroup[];
-		/** Controls the selection; `null` selects no cell, omitting it lets the matrix remember the last selected cell. */
 		selectedCell?: OperationalMatrixCellIdentity | null;
 		readOnly?: boolean;
 		disabled?: boolean;

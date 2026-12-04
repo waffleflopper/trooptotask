@@ -36,7 +36,6 @@
 		await goto(data.next, { refreshAll: true });
 	}
 
-	// Resolves to null once the page is gone: unmounted, leaving, or following an admission redirect.
 	async function post<T>(url: string, body?: object) {
 		const response = await fetch(url, {
 			method: 'POST',
@@ -83,7 +82,6 @@
 			if (!result) return;
 			if (result.ok && result.payload?.ok === true) return await leave();
 			const message = result.payload?.error ?? 'Unable to confirm MFA setup. Try again.';
-			// An expired session is also a 401, so only the rejection message belongs to the field.
 			if (message === MFA_CODE_REJECTED_MESSAGE) rejection = { code: submitted, message };
 			else formError = message;
 		} catch {

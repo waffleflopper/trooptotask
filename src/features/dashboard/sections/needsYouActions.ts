@@ -58,7 +58,6 @@ export function fillDutyAction(assignmentTypeId: string, openDays: number): Need
 	};
 }
 
-/** Completing a step needs the Onboarding workspace, so the action opens the packet there. */
 export function checkOffAction(href: string): NeedsYouAction {
 	return { label: 'Check off', policy: onboarding.manageWorkflows, mode: 'link', href };
 }
@@ -81,7 +80,6 @@ function taskingResource(row: TaskingAttentionRow) {
 	return scopeSetResourceForGroupId(row.responsibility.kind === 'group' ? row.responsibility.groupId : null);
 }
 
-/** Moves the Tasking on from the row, then rereads the Tasking rows the move clears it from. */
 export function taskingStatusAction(
 	inputs: DashboardInputs,
 	row: TaskingAttentionRow,
@@ -101,10 +99,6 @@ export function taskingStatusAction(
 	};
 }
 
-/**
- * Opens slots for the people still needed in the row, under the policy and scope Tasking detail uses. A Conflict row's
- * Swap opens the same slots with the conflicting person's open for a replacement.
- */
 export function pickPeopleAction(
 	inputs: DashboardInputs,
 	row: TaskingAttentionRow,

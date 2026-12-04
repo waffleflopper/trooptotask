@@ -32,7 +32,6 @@ import { sanitizeErrorForLog } from '$lib/utils/logSanitize';
 export interface LoadMembersSettingsInput {
 	isAdmin: boolean;
 	groups: Promise<ScopeGroup[]>;
-	/** Invitations whose status left `pending`. Streams into the history row, so the roster does not wait on it. */
 	closedInvitations: Promise<SettingsAccessSourceRow[]>;
 }
 
@@ -41,13 +40,10 @@ export interface BuildMembersSettingsDataInput {
 	canManageMembers: boolean;
 	isAdmin: boolean;
 	members: SettingsAccessSourceRow[];
-	/** The resolved name per member from the account or the Organization. A member with no row has no name. */
 	memberNames?: OrganizationMemberLabelRow[];
-	/** Invitations still `pending`; those past their expiry join the history. */
 	invitations: SettingsAccessSourceRow[];
 	closedInvitations: Promise<SettingsAccessSourceRow[]>;
 	invitationDeliveries?: OrganizationSettingsInvitationDeliveryRow[];
-	/** Platform Account Setup state per invitation id. Absent entries mean no Access Request exists. */
 	invitationSetupStates?: Map<string, AccessRequestSetupState>;
 	groups: ScopeGroup[];
 	disabledFeatures: readonly FeatureKey[];
@@ -96,7 +92,6 @@ export interface PendingInvitationsSettings {
 	groups: ScopeGroup[];
 }
 
-/** What the invite form and the list of pending invitations need, without the member roster or history. */
 export async function loadPendingInvitationsSettings(
 	ctx: MembersSettingsLoadContext,
 	input: { groups: Promise<ScopeGroup[]> }
@@ -121,11 +116,6 @@ export async function loadPendingInvitationsSettings(
 	return { invitations: section.invitations, groups: section.groups };
 }
 
-/**
- * The status line is context, not the reason the members screen exists, so a missing or failing
- * lookup degrades it to invitation-email state rather than taking the whole screen down
- * (ADR 0012).
- */
 async function loadInvitationSetupStates(
 	ctx: Pick<MembersSettingsLoadContext, 'auth' | 'organizationInvitationSetupStateLookup'>,
 	invitations: SettingsAccessSourceRow[]
@@ -141,9 +131,6 @@ async function loadInvitationSetupStates(
 	try {
 		return await lookup.findSetupStateByInvitationId(ctx.auth.orgId, pendingInvitationIds);
 	} catch (error) {
-		// Degrading silently would leave every row reading "Waiting on them to accept" with nothing
-		// anywhere to say the platform read is down, so the failure is logged even though it is
-		// deliberately invisible to the admin.
 		console.error('[members-settings]', {
 			operation: 'loadInvitationSetupStates',
 			organizationId: ctx.auth.orgId,
@@ -248,20 +235,6 @@ function shapeInvitationRow(
 	};
 }
 
-/**
- * Setup states where delivery or setup is still in progress. A claimed link may need Platform
- * support if the provider outcome is uncertain; its detail explains that a resend cannot unlock
- * it. Other incomplete states have no delivered credential the invitee can act on, and the
- * admin's remedy is the recovery link in the invitation email (ADR 0012).
- *
- * `replaced` is the one that does not read as credential-in-hand on its face, since it means the
- * newest link is revoked. It belongs here because of which revocations can reach a *pending*
- * invitation: `'replaced'` is written in the same transaction that inserts its replacement, so a
- * reader sees the live link instead; `'cleanup'` only
- * touches links that have already expired, and a link expires alongside the invitation that
- * issued it, so that row has left the funnel for history; `'manual'` comes only from platform
- * rescind, which also blocks the linked pending invitation (ADR 0012).
- */
 const CREDENTIAL_IN_HAND_SETUP_STATES: ReadonlySet<AccessRequestSetupState> = new Set([
 	'pending',
 	'delivery_pending',
@@ -269,13 +242,6 @@ const CREDENTIAL_IN_HAND_SETUP_STATES: ReadonlySet<AccessRequestSetupState> = ne
 	'replaced'
 ]);
 
-/**
- * Collapses the whole invite funnel to one organization-facing status line.
- *
- * Evaluated in funnel order — the first blocking stage wins — so platform Account Setup
- * vocabulary stops here and never crosses the network boundary (ADR 0012). A missing setup
- * state means no Access Request exists, because the invitee already had a User Account.
- */
 function withInvitationFunnelStatus(
 	invitation: SettingsInvitationRow,
 	setupStateByInvitationId: Map<string, AccessRequestSetupState> | undefined,
@@ -309,9 +275,6 @@ const INVITATION_FUNNEL_COPY: Record<SettingsInvitationFunnelStatus, { label: st
 		label: 'Invitation email failed',
 		detail: 'We could not deliver the invitation email. Check the address and resend.'
 	},
-	// The label names the most common cause rather than every one: it also covers a setup link
-	// that was never issued, lapsed, or errored partway. The remedy is the same in all of them,
-	// and naming it keeps the hint that the email is where to look (ADR 0012).
 	setup_email_failed: {
 		label: "Setup email didn't reach them",
 		detail: `They have no account setup link they can use. Resending the invitation will not fix that — ask them to use the "${ACCOUNT_SETUP_RECOVERY_LINK_LABEL}" link in the invitation email.`
@@ -433,7 +396,6 @@ function editablePresetForMemberPreset(memberPreset: string): StoredMemberPreset
 		: 'editor';
 }
 
-/** Lanes whose feature is off are not in effect, so they are not counted as changes. */
 function overriddenCapabilityLabels(
 	member: ReturnType<typeof buildSettingsMemberAccessRow>,
 	offLanes: readonly DurableFeatureLane[]

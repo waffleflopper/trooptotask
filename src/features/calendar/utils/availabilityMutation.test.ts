@@ -49,7 +49,6 @@ describe('validateDateRange', () => {
 	});
 
 	it('counts correctly across a daylight-saving transition (UTC math)', () => {
-		// US spring-forward 2026-03-08; local-midnight arithmetic would under-count here.
 		expect(validateDateRange('2026-03-07', '2026-03-09').dayCount).toBe(3);
 	});
 });

@@ -2,10 +2,6 @@ import type { CreateAccountSetupLinkResult } from './accountSetupLinks.server';
 import type { SendAccountSetupOutboxDeliveryResult } from './authEmailOutbox.server';
 import { makePublicAppUrl } from './publicAppOrigin.server';
 
-/**
- * Names the audit event the issuance emits. It has no other effect: every caller
- * decides for itself whether a non-created result is fatal to its own workflow.
- */
 export type AccountSetupLinkIssuanceOrigin =
 	| 'platform_approval'
 	| 'platform_resend'
@@ -48,9 +44,7 @@ export interface AccountSetupLinkIssuanceCommand {
 	email: string;
 	publicOrigin: string;
 	origin: AccountSetupLinkIssuanceOrigin;
-	/** Public renewals keep unexpected persistence failures retryable through their routes. */
 	deliveryErrorMode?: 'return' | 'throw';
-	/** Caller-supplied audit detail. The issuance does not interpret it. */
 	context?: Record<string, unknown>;
 }
 
@@ -74,8 +68,6 @@ const DELIVERY_AUDIT_ACTIONS: Record<AccountSetupLinkIssuanceOrigin, { sent: str
 		sent: 'access_request.account_setup_link_resent',
 		failed: 'access_request.account_setup_link_delivery_failed'
 	},
-	// The invitation lane deliberately reuses the existing names: they describe what
-	// happened to the credential, and the auto-stamped org_id is what filters the lane.
 	organization_invitation: {
 		sent: 'access_request.account_setup_link_sent',
 		failed: 'access_request.account_setup_link_delivery_failed'
@@ -128,12 +120,6 @@ async function auditRevokedSetupLinks(
 	);
 }
 
-/**
- * Creates an Account Setup Link, delivers it, and records the credential audit
- * trail. Its only dependencies are the setup-link creator, the setup-delivery
- * sender, and audit — authorization, rate limiting, and Access Request storage
- * stay with the callers that own them.
- */
 export function createAccountSetupLinkIssuance(deps: AccountSetupLinkIssuanceDependencies): AccountSetupLinkIssuance {
 	return {
 		async issue(command) {

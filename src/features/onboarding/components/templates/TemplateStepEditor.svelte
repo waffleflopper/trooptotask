@@ -21,7 +21,6 @@
 		oncancel
 	}: {
 		workspace: OnboardingTemplateWorkspace;
-		/** Where the step sits in the list, from 0. */
 		position: number;
 		onsave: () => void | Promise<void>;
 		oncancel: () => void;

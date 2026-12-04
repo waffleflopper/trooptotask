@@ -96,7 +96,10 @@ function provider(filePath: string | null = FILE_PATH) {
 						return Response.json({ message: 'receipt unavailable' }, { status: 503 });
 					if (!state.receipt) return Response.json([]);
 					const key = state.receipt.object_name;
-					if (state.drainedBeforeReceipt && key) (state.files.delete(key), state.retired.set(key, 'removed'));
+					if (state.drainedBeforeReceipt && key) {
+						state.files.delete(key);
+						state.retired.set(key, 'removed');
+					}
 					const removed = key === null || state.retired.get(key) === 'removed';
 					const row = { bucket_id: state.receipt.bucket_id, object_name: removed ? null : key, file_removed: removed };
 					return Response.json(state.receiptFault ? RECEIPT_FAULTS[state.receiptFault](row) : [row]);
@@ -111,8 +114,10 @@ function provider(filePath: string | null = FILE_PATH) {
 				if (url.pathname === '/rest/v1/rpc/complete_organization_file_retirements') {
 					let completed = 0;
 					for (const name of body.p_object_names as string[])
-						if (body.p_bucket_id === 'counseling-files' && state.retired.get(name) === 'pending')
-							(state.retired.set(name, 'removed'), completed++);
+						if (body.p_bucket_id === 'counseling-files' && state.retired.get(name) === 'pending') {
+							state.retired.set(name, 'removed');
+							completed++;
+						}
 					return Response.json(completed);
 				}
 				if (method === 'DELETE' && url.pathname.startsWith('/storage/v1/object/')) {

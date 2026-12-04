@@ -1,7 +1,3 @@
--- Typed starting numbers: only the server's roster path writes them, for an
--- Organization-wide Calendar configurator, until the first detail on the form
--- is served. Re-picks stay roster picks and hand-assigned days stay put.
--- Run only against the isolated synthetic SQL test database.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -63,12 +59,10 @@ INSERT INTO public.assignment_types (id, organization_id, name, short_name, assi
   (pg_temp.id(401), pg_temp.id(101), 'Staff Duty', 'SD', 'personnel'),
   (pg_temp.id(402), pg_temp.id(101), 'Charge of Quarters', 'CQ', 'personnel');
 
--- Charge of Quarters carried its numbers from the last form.
 SELECT set_config('trooptotask.roster_close', 'on', true);
 INSERT INTO public.roster_starting_numbers (organization_id, form_id, personnel_id, track, count, origin) VALUES
   (pg_temp.id(101), pg_temp.open_form(402), pg_temp.id(301), 'all', 6, 'carried');
 SELECT set_config('trooptotask.roster_close', '', true);
--- Staff Duty planned tomorrow and the day after from the roster; the third day is a hand assignment.
 SELECT set_config('calendar.roster_write', 'on', true);
 INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id, source) VALUES
   (pg_temp.id(101), pg_temp.id(401), pg_temp.today() + 1, pg_temp.id(301), 'roster'),
@@ -144,7 +138,6 @@ SELECT lives_ok(pg_temp.save_sql(2, 401, pg_temp.open_form(401), pg_temp.today()
 RESET ROLE;
 SELECT is(pg_temp.starting_numbers(401), '[[301, "all", 4, "typed"]]', 'a later save replaces the typed set');
 
--- Today's detail is served.
 INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id) VALUES
   (pg_temp.id(101), pg_temp.id(401), pg_temp.today(), pg_temp.id(303));
 SET LOCAL ROLE service_role;

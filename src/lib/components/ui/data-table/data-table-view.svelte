@@ -32,7 +32,6 @@
 		rowActionLabel?: (row: T) => string;
 		density?: 'default' | 'dense';
 		variant?: 'framed' | 'editorial';
-		/** When the table is narrower than 42rem, rows become wrapping lines instead of columns; see the catalog. */
 		stacked?: boolean;
 		compact?: boolean;
 		striped?: boolean;
@@ -44,18 +43,12 @@
 		row?: DataTableRowSnippet<T>;
 		rowDetail?: DataTableRowDetailSnippet<T>;
 		rowDetailVisible?: (row: T) => boolean;
-		/**
-		 * Hidden rows stay mounted, so a filter that changes as the user types does not remount them. Applies to
-		 * default-rendered rows on an unpaginated table: a `row` snippet renders its own row and pages count hidden rows. A
-		 * group counts only its shown rows and hides its header when it has none.
-		 */
 		rowHidden?: (row: T) => boolean;
 		pageLabels?: PageLabels;
 		pageSizeOptions?: readonly number[];
 		onPageSizeChange?: (size: number) => void;
 		headerCell?: DataTableHeaderSnippet<T>;
 		groupHeader?: DataTableGroupHeaderSnippet;
-		/** A group whose header stays in view under the column header while its rows scroll, until the next one replaces it. */
 		stickyGroup?: (key: string) => boolean;
 		toolbar?: DataTableStateSnippet<T>;
 		footer?: DataTableStateSnippet<T>;
@@ -213,7 +206,6 @@
 						onclick={(event) => handleGroupRowClick(event, group.key)}
 						onkeydown={(event) => handleGroupRowKeydown(event, group.key)}
 					>
-						<!-- A sticky header covers the rows scrolling under it, so its tint is mixed opaque. -->
 						<Table.Cell
 							colspan={cols.length}
 							class={cn('p-0', sticky ? 'bg-[color-mix(in_oklab,var(--muted)_45%,var(--card))]' : 'bg-muted/45')}
@@ -261,7 +253,6 @@
 								{#if rowDetail && rowDetailVisible?.(row)}
 									<Table.Row data-slot="data-table-detail-row" hidden={rowHidden?.(row)}>
 										<Table.Cell colspan={cols.length} class="bg-muted/25 whitespace-normal">
-											<!-- The detail spans every column, so on a scrolled narrow table it is pinned to the visible width. -->
 											<div data-slot="data-table-detail" class="sticky left-2 w-[calc(100cqw-1rem)] min-w-0">
 												{@render rowDetail(row)}
 											</div>

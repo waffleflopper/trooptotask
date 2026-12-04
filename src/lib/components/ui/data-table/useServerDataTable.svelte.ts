@@ -1,13 +1,10 @@
 import type { ColumnDef, DataTableState, RowKey, SortDirection } from './types.js';
 
 export interface ServerDataTableOptions<T> {
-	/** The rows the server returned, already sorted and paged. */
 	rows: () => T[];
 	columns: () => ColumnDef<T>[];
 	sort: () => { key: string; direction: SortDirection };
-	/** A header was pressed. The owner asks the server for the new order, usually by changing the URL. */
 	onSort: (key: string) => void;
-	/** Omit for a table that shows every row it was given, such as a Load more list. */
 	paging?: {
 		page: () => number;
 		pageSize: number;
@@ -17,7 +14,6 @@ export interface ServerDataTableOptions<T> {
 	rowKey?: (row: T, index: number) => RowKey;
 }
 
-/** Table state for rows the server sorts and pages, so the shared DataTable renders its headers, `aria-sort` and pager. */
 export function useServerDataTable<T>(options: ServerDataTableOptions<T>): DataTableState<T> {
 	const totalRows = $derived(options.paging?.totalRows() ?? options.rows().length);
 	const pageSize = options.paging?.pageSize ?? 0;

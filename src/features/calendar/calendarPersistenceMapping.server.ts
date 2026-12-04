@@ -71,7 +71,6 @@ export type AssignmentTypeRow = SavedRow & {
 	show_on_calendar: boolean;
 	roster_pool_rules: PoolRules | null;
 	roster_weekend_mode: WeekendMode;
-	/** Nested through the roster_excusals relation, which the provider query limits to current excusals. */
 	roster_excusals?: RosterExcusalRow[] | null;
 	archived_at?: string | null;
 };
@@ -253,13 +252,11 @@ const da6SegmentSchema = z
 		)
 	})
 	.refine(
-		// The grid indexes cells[row][column] for every row and column.
 		({ rows, columns, cells }) =>
 			cells.length === rows.length && cells.every((rowCells) => rowCells.length === columns.length)
 	) satisfies z.ZodType<Da6Segment>;
 const closedRecordSchema = z.object({ segments: z.array(z.object({ month: z.string() }).passthrough()) });
 
-/** Parses only the segment for `month`, so a long closed form costs one month of validation. */
 export function toClosedFormMonth(row: ClosedRosterFormRow, month: MonthKey): ClosedFormMonth {
 	const form = { id: row.id, startsOn: row.starts_on, endsOn: row.ends_on };
 	const record = closedRecordSchema.safeParse(row.record);
@@ -304,8 +301,6 @@ export function toAssignment(row: AssignmentRow): SavedAssignment {
 
 const catalogName = z.string().min(1, 'Name is required').max(100, 'Name must be 100 characters or fewer');
 
-// Status type order changes only through statusTypeOrderInput. Create appends at max + 1, so two
-// concurrent creates can tie; every reader orders ties by id.
 export const statusTypeCreateInput = z.object({
 	name: catalogName,
 	color: z.string().optional(),
@@ -358,7 +353,6 @@ const assignmentTypeFields = z.object({
 	assignTo: z.enum(['personnel', 'group']),
 	color: z.string().optional()
 });
-// A rank range needs both ends, so `rank: null` is the only way to leave rank unconstrained.
 const poolRulesInput = poolRulesSchema
 	.extend({
 		mos: z.array(z.string().trim().min(1).max(40)).max(50),
@@ -367,8 +361,6 @@ const poolRulesInput = poolRulesSchema
 	})
 	.strict()
 	.transform(normalizePoolRules);
-// Calendar visibility and lane order change only through calendarLanesInput, roster rules only through
-// rosterSettingsInput once the type exists.
 export const assignmentTypeCreateInput = assignmentTypeFields.extend({
 	showOnCalendar: z.literal(false).optional(),
 	poolRules: poolRulesInput.nullable().optional(),
@@ -434,7 +426,6 @@ export const availabilityUpdateInput = availabilityFields
 	.extend({ id: uuidSchema })
 	.strict()
 	.refine(orderedRange, DATE_RANGE_MESSAGE);
-/** An empty assignee clears the slot; any other assignee names a Person or Group. */
 export const dailyAssignmentSlotInput = z.object({
 	date: dateOnlySchema,
 	assignmentTypeId: uuidSchema,

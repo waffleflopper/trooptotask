@@ -102,7 +102,6 @@
 		});
 	});
 
-	// The board reads the shared template store, so saved edits here must reach it without a reload.
 	$effect(() => {
 		const templates = model.templates;
 		const steps = workspace.steps;
@@ -231,7 +230,6 @@
 	async function saveStep(): Promise<void> {
 		const stepId = model.editingStepId;
 		const result = await workspace.saveStep();
-		// A form the user opened while this save was pending holds the focus now.
 		if (result.ok && !workspace.model.addingStep && !workspace.model.editingStepId) {
 			await returnFocusFromStepForm(stepId);
 		}

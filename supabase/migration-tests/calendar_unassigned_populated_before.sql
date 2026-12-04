@@ -1,4 +1,3 @@
--- Saved Calendar rows from the preceding schema, including unassigned People.
 BEGIN;
 DO $$
 BEGIN

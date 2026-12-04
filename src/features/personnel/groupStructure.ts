@@ -5,7 +5,6 @@ import type { GroupNode, GroupTree } from './groupTree';
 export const MAX_GROUP_DEPTH = 3;
 export const STANDARD_TEAMS = ['Alpha Team', 'Bravo Team'] as const;
 
-/** Where a new Group goes to land last among the Groups sharing its parent (null is the top level). */
 export function nextSortOrder(
 	groups: readonly Pick<Group, 'parentId' | 'sortOrder'>[],
 	parentId: string | null
@@ -13,14 +12,10 @@ export function nextSortOrder(
 	return Math.max(-1, ...groups.filter((group) => group.parentId === parentId).map((group) => group.sortOrder)) + 1;
 }
 
-/** What deleting one Group takes with it: the SQL command deletes the whole subtree and moves everyone in it. */
 export interface GroupDeletion {
 	readonly group: GroupNode;
-	/** Every Group under it, depth first. */
 	readonly descendants: readonly GroupNode[];
-	/** The Group and every Group under it. */
 	readonly ids: ReadonlySet<string>;
-	/** People anywhere in the subtree. */
 	readonly memberCount: number;
 }
 
@@ -42,10 +37,6 @@ export function groupDeletion<T>(
 	};
 }
 
-/**
- * True when the Group may move under `parentId` (null is the top level): not under itself or its own sub-groups, not
- * where it already is, and not so deep that its lowest sub-group would pass the third level.
- */
 export function canMoveUnder(tree: GroupTree, id: string, parentId: string | null): boolean {
 	const group = tree.node(id);
 	if (!group || group.parentId === parentId) return false;
@@ -64,10 +55,6 @@ export function ordinal(n: number): string {
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-/**
- * Makes sure "1st Squad" to "<count> Squad" exist under the platoon, each with an Alpha and a Bravo Team, creating only
- * what is missing. Running it again after a partial failure finishes the job. Resolves the Groups it created.
- */
 export async function addStandardSquads(
 	groups: readonly Group[],
 	platoonId: string,
@@ -91,10 +78,8 @@ export async function addStandardSquads(
 	return created;
 }
 
-/** Uses an id no Group can have, since Group ids are UUIDs. */
 export const UNASSIGNED_OPTION = 'unassigned';
 
-/** A Group picker's rows: every Group the tree holds unless `include` drops it, then Unassigned when offered. */
 export function groupPickerOptions(
 	tree: GroupTree,
 	{
@@ -115,7 +100,6 @@ export function groupPickerOptions(
 	];
 }
 
-/** Shows the pending order of one sibling set while its save is in flight. */
 export function withPendingOrder(
 	groups: readonly Group[],
 	pending: { parentId: string | null; ids: readonly string[] } | null

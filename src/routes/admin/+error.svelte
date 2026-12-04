@@ -3,7 +3,6 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Empty from '$lib/components/ui/empty';
 
-	// A failed client-side data refresh can land here with a non-error status, so only a real 4xx is final.
 	const label = $derived(page.status >= 400 ? String(page.status) : 'Error');
 	const retryable = $derived(page.status < 400 || page.status >= 500);
 </script>

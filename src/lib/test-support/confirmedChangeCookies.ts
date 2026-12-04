@@ -1,6 +1,5 @@
 import { readConfirmedChangeCookies, type ConfirmedChangesByTab } from '$lib/stores/core';
 
-/** What a request leaving now carries, as a workspace delivery echoes it back. */
 export function confirmedChangesSentNow(): ConfirmedChangesByTab {
 	return readConfirmedChangeCookies(
 		document.cookie

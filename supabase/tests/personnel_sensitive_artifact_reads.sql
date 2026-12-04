@@ -1,6 +1,3 @@
--- Direct artifact and file reads require configure; the Person-bound service
--- write path retains operate. Saved rows and separate Training files are covered
--- by the populated upgrade and counseling file scope contracts.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -58,7 +55,6 @@ INSERT INTO storage.objects (id, bucket_id, name, owner, owner_id, metadata) VAL
   ('d8000000-0000-4000-8000-000000000504', 'counseling-files', 'd8000000-0000-4000-8000-000000000101/counseling-records/d8000000-0000-4000-8000-000000000303/unassigned.pdf', 'd8000000-0000-4000-8000-000000000001', 'd8000000-0000-4000-8000-000000000001', '{}'::jsonb),
   ('d8000000-0000-4000-8000-000000000505', 'personnel-documents', 'd8000000-0000-4000-8000-000000000102/personnel/d8000000-0000-4000-8000-000000000304/documents/foreign.pdf', 'd8000000-0000-4000-8000-000000000001', 'd8000000-0000-4000-8000-000000000001', '{}'::jsonb);
 
--- Historical metadata witnesses preserve the separate retained read contract.
 INSERT INTO storage.objects (id, bucket_id, name, owner, owner_id, metadata) VALUES
   ('d8000000-0000-4000-8000-000000000506', 'counseling-files', 'd8000000-0000-4000-8000-000000000101/counseling-records/d8000000-0000-4000-8000-000000000301/operate.pdf', 'd8000000-0000-4000-8000-000000000002', 'd8000000-0000-4000-8000-000000000002', '{}'::jsonb);
 INSERT INTO storage.objects (id, bucket_id, name, owner, owner_id, metadata) VALUES

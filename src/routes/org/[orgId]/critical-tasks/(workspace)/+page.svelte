@@ -72,7 +72,6 @@
 	);
 	const activeRosterView = $derived(rosterReadModel.scoped(org.scopeSet, { status: 'active' }));
 	const activePersonnel = $derived(activeRosterView.flatPersonnel);
-	// A dialog resolves a pair's existing completion when the pair is chosen, so it opens only once every store has loaded.
 	const completionInputBlocker = $derived(
 		loading ? 'loading' : activePersonnel.length === 0 || activeTasks.length === 0 ? 'empty' : null
 	);

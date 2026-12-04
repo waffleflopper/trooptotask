@@ -176,7 +176,6 @@
 				{#if openFollowUps.current.state === 'failed'}
 					{@render unavailable('follow-ups')}
 				{:else}
-					<!-- One row at the loaded row's height, close to the empty state's when there are none. -->
 					<div class="border-t border-border" aria-busy="true" aria-label="Open follow-ups">
 						<div class="flex items-start gap-3 border-b border-border py-3">
 							<Skeleton class="mt-1 size-4.5 shrink-0" />
@@ -224,8 +223,6 @@
 			{/if}
 		</section>
 
-		<!-- No placeholder while pending: the card is absent without an active evaluation, the common case, so a
-		     skeleton would usually vanish and pull the rail up. -->
 		{#if evaluation.current.state === 'ready' && evaluation.current.value}
 			{@const evaluationValue = evaluation.current.value}
 			<section class="flex flex-col gap-3 border-b pb-7" aria-label="Rating chain">

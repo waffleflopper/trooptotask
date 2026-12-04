@@ -2,67 +2,46 @@ import type { Group } from './group.types';
 
 export interface GroupNode extends Group {
 	readonly hasChildren: boolean;
-	/** 0 for the reader's visible roots, then 1 and 2 below them. */
 	readonly level: number;
 }
 
 export interface Band<T> {
 	readonly node: GroupNode;
-	/** People directly in this Group, in the caller's order. */
 	readonly hq: readonly T[];
 	readonly children: readonly Band<T>[];
-	/** The whole subtree. */
 	readonly count: number;
 }
 
 type GroupOf<T> = (item: T) => string | null;
 
 export interface BandOptions {
-	/** Bands from this Group alone instead of the roots. */
 	top?: string;
-	/** False rolls each top band's whole subtree into its `hq`, with no sub-bands. Defaults to true. */
 	nested?: boolean;
 }
 
-/**
- * The Groups one reader can see, as a tree. The catalog is already trimmed to covered Groups, so a Group whose parent
- * is not in it is a root: a team leader's tree is one root. Pure and cheap; rebuild it with `$derived`.
- */
 export interface GroupTree {
-	/** Depth-first, siblings in Organization order; pinned top-level Groups lead. */
 	readonly ordered: readonly GroupNode[];
 	readonly roots: readonly GroupNode[];
 	node(id: string): GroupNode | undefined;
-	/** True when `groupId` is `ancestorId` or below it. */
 	contains(ancestorId: string, groupId: string | null): boolean;
-	/** The visible root at or above `groupId`. */
 	rootOf(groupId: string | null): GroupNode | undefined;
-	/**
-	 * The path from the reader's visible root, such as "2nd Squad › Alpha Team". A single root is left out below it
-	 * unless `keepRoot` asks for it, as a choice between a root and a same-named child must.
-	 */
 	label(id: string, options?: { keepRoot?: boolean }): string;
-	/** Nested bands from the roots; empty bands are dropped. Unassigned people are not in any band. */
 	bands<T>(items: readonly T[], groupOf: GroupOf<T>, options?: BandOptions): Band<T>[];
 }
 
 export interface GroupTreeOptions {
-	/** Pins of an Organization-wide reader. Only top-level Groups can be pinned; other ids are ignored. */
 	pinnedIds?: readonly string[];
 }
 
-/** A Group-scoped reader whose whole view is one Group with nothing under it; screens name it and draw no band. */
 export function soleLeafGroup(tree: GroupTree, organizationWide: boolean): GroupNode | null {
 	const [root, ...others] = tree.roots;
 	return !organizationWide && root && others.length === 0 && !root.hasChildren ? root : null;
 }
 
-/** Whether any visible Group has sub-groups, so the Show sub-groups switch has something to change. */
 export function hasSubGroups(tree: GroupTree): boolean {
 	return tree.ordered.some((node) => node.hasChildren);
 }
 
-/** People in each Group's whole subtree, keyed by Group id; a Group with nobody in it has no entry. */
 export function groupHeadcounts<T>(tree: GroupTree, items: readonly T[], groupOf: GroupOf<T>): Map<string, number> {
 	const counts = new Map<string, number>();
 	const visit = (band: Band<T>) => {
@@ -73,10 +52,6 @@ export function groupHeadcounts<T>(tree: GroupTree, items: readonly T[], groupOf
 	return counts;
 }
 
-/**
- * A screen's Group filter offers the reader's top-level Groups, and a pick matches its whole subtree. Any other value,
- * such as a pick saved before the tree changed, matches everyone.
- */
 export function groupFilterMatcher(
 	tree: GroupTree,
 	value: string | null | undefined
@@ -86,27 +61,18 @@ export function groupFilterMatcher(
 }
 
 export interface GroupRow<T> {
-	/** The Group's id, `hq:` and the id for a Group's own people, or `unassigned`. */
 	key: string;
 	label: string;
-	/** 0 on a top-level row. */
 	level: number;
-	/** A Group row that sums the rows below it rather than adding to them. */
 	subtotal: boolean;
 	items: T[];
 }
 
 export interface GroupRowSet<T> {
 	top: GroupRow<T>;
-	/** The sub-group rows under `top` in tree order; empty while sub-groups are hidden. */
 	below: GroupRow<T>[];
 }
 
-/**
- * Report rows: one per visible root counting its whole subtree, then Unassigned for anyone outside the tree. With
- * sub-groups shown, a Group whose sub-groups have people is a subtotal, its own people form a "<Group> HQ" row, and
- * every item sits in exactly one row that is not a subtotal.
- */
 export function groupRows<T>(
 	tree: GroupTree,
 	items: readonly T[],

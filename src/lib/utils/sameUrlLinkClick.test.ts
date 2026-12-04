@@ -12,7 +12,6 @@ let stopped: boolean | undefined;
 function guardedClick(event: MouseEvent) {
 	navigateWithoutRefreshOnSameUrlClick(event);
 	stopped = event.defaultPrevented;
-	// The test DOM would otherwise follow the link.
 	event.preventDefault();
 }
 

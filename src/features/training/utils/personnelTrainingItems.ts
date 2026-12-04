@@ -9,7 +9,6 @@ import type {
 import { isTrainingApplicable } from './applicability';
 import { getTrainingStatus } from './trainingStatus';
 
-/** Why a requirement applies to this Person, for the row's detail line. */
 export type TrainingApplicability =
 	| { kind: 'all' }
 	| { kind: 'mos'; mos: string }
@@ -23,21 +22,18 @@ export interface PersonnelTrainingItem<C extends TrainingCompletionFacts = Perso
 	name: string;
 	status: ReadinessItemStatus;
 	daysUntilExpiration: number | null;
-	/** The effective expiration date, derived from the type's current months; see `getTrainingStatus`. */
 	expirationDate: string | null;
 	cycleMonths: number | null;
 	expirationDateOnly: boolean;
 	canBeExempted: boolean;
 	applicability: TrainingApplicability;
 	completion: C | null;
-	/** Superseded completions, most recent completion first. */
 	history: TrainingCompletionHistoryEntry[];
 }
 
 export interface PersonnelTrainingReadiness<C extends TrainingCompletionFacts = PersonnelTraining> {
 	personnelId: string;
 	mos: string;
-	/** Required items, ranked expired, missing, expiring, then current by soonest expiry. */
 	items: PersonnelTrainingItem<C>[];
 	notRequiredCount: number;
 	exemptCount: number;
@@ -150,7 +146,6 @@ function statusFact(item: PersonnelTrainingItem): string | null {
 	}
 }
 
-/** The row's secondary line: the cycle, then the one fact a leader acts on for this status. */
 export function describeTrainingItem(item: PersonnelTrainingItem): string {
 	const cycle =
 		item.cycleMonths !== null

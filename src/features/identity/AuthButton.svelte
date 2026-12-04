@@ -11,7 +11,6 @@
 		disabled?: boolean;
 		loading?: boolean;
 		loadingLabel?: string;
-		/** Keeps focus on the pressed button while loading: it reads as disabled, and the form ignores a second press. */
 		holdFocus?: boolean;
 		ref?: HTMLElement | null;
 		onclick?: () => void;

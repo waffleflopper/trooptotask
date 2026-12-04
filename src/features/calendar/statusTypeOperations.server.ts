@@ -36,7 +36,6 @@ export async function updateStatusType(ctx: CalendarCatalogPorts, input: Record<
 	throw error(saved ? 409 : 404, saved ? STATUS_TYPE_ARCHIVED_MESSAGE : STATUS_TYPE_UNAVAILABLE_MESSAGE);
 }
 
-/** Archives or restores a type. Its entries stay either way; the database sets the archive time. */
 export async function archiveStatusType(ctx: CalendarCatalogPorts, input: Record<string, unknown>) {
 	const parsed = statusTypeArchiveInput.safeParse(input);
 	if (!parsed.success) throw error(400, issueMessage(parsed.error));
@@ -47,7 +46,6 @@ export async function archiveStatusType(ctx: CalendarCatalogPorts, input: Record
 	return row;
 }
 
-/** How many schedule entries use each type, for the Delete offer and the archive confirmation. */
 export async function readStatusTypeUsage(ctx: CalendarCatalogPorts) {
 	await requireCalendarPolicy(ctx, action, resource);
 	return ctx.calendarCatalogs.countStatusTypeRecords();

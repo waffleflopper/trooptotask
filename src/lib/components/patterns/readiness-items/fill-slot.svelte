@@ -4,7 +4,6 @@
 	import { Spinner } from '$lib/components/ui/spinner';
 	import { cn } from '$lib/utils.js';
 
-	/** `selected` is a slot already filled; `warning` marks a slot whose person needs a second look. */
 	export type FillSlotTone = 'default' | 'selected' | 'warning';
 
 	interface Props extends Omit<HTMLButtonAttributes, 'class' | 'children'> {
@@ -12,9 +11,7 @@
 		label: string;
 		name: string;
 		note: string;
-		/** Amber when the note itself is the warning, such as a person on leave over the dates. */
 		noteTone?: 'muted' | 'warning';
-		/** A line under the note, for why the slot holds who it does. */
 		detail?: string;
 		tone?: FillSlotTone;
 		busy?: boolean;

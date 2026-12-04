@@ -38,11 +38,7 @@ describe('capturing a request', () => {
 		const response = await captureHandle({
 			event,
 			resolve: async () => {
-				try {
-					rethrowOrWrap(error(404, 'Not found'));
-				} catch {
-					/* the framework turns this into the 404 response */
-				}
+				expect(() => rethrowOrWrap(error(404, 'Not found'))).toThrow();
 				return new Response('missing', { status: 404 });
 			}
 		});

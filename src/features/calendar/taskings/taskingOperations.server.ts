@@ -27,11 +27,9 @@ import type { CalendarStaffingPersistence } from './staffing/staffingPersistence
 
 export interface CalendarTaskingPorts {
 	auth: OrganizationAccessGrant;
-	/** Records denied attempts. The changes themselves are audited by the database. */
 	audit?: AuditPort;
 	calendarTaskings: CalendarTaskingPersistence;
 	calendarEvents: Pick<CalendarEventPersistence, 'listEvents'>;
-	/** The Groups the viewer's scope covers. */
 	groups: Pick<GroupPersistence, 'listCatalog'>;
 	memberLabels(): Promise<MemberLabels>;
 	calendarStaffing: Pick<CalendarStaffingPersistence, 'countStaffing'>;
@@ -70,7 +68,6 @@ export async function listTaskings(ctx: CalendarTaskingPorts, scope: TaskingList
 	return { scope, taskings, ...groupRead, staffing };
 }
 
-/** The Taskings under one Event that the viewer's scope covers. */
 export async function listEventTaskings(ctx: CalendarTaskingPorts, eventId: string): Promise<EventTaskingList> {
 	await requireCalendarPolicy(ctx, CALENDAR_POLICY_ACTIONS.viewEvents);
 	if (!uuidSchema.safeParse(eventId).success) return { taskings: [], groups: {}, staffing: {} };
@@ -79,14 +76,12 @@ export async function listEventTaskings(ctx: CalendarTaskingPorts, eventId: stri
 	return { taskings, groups, staffing };
 }
 
-/** One-line rows for the Event's Taskings outside the viewer's scope. They open nothing. */
 export async function listEventTaskingSummaries(ctx: CalendarTaskingPorts, eventId: string): Promise<TaskingSummary[]> {
 	await requireCalendarPolicy(ctx, CALENDAR_POLICY_ACTIONS.viewEvents);
 	if (!uuidSchema.safeParse(eventId).success) return [];
 	return ctx.calendarTaskings.listEventTaskingSummaries(eventId);
 }
 
-/** Every other Tasking under the Event as counts only: the reader's own rows and others' summaries alike. */
 export async function listEventContributions(
 	ctx: CalendarTaskingPorts,
 	eventId: string,
@@ -143,7 +138,6 @@ export async function listTaskingActivity(ctx: CalendarTaskingPorts, id: string)
 	return { entries, eventTitles: await ctx.calendarTaskings.findEventTitles(eventIds) };
 }
 
-/** Groups the viewer could pick and the Events not yet over and not cancelled; nothing for a reader who cannot create. */
 export async function loadTaskingChoices(ctx: CalendarTaskingPorts, today: string): Promise<TaskingChoices | null> {
 	await requireCalendarPolicy(ctx, CALENDAR_POLICY_ACTIONS.viewEvents);
 	const decision = await evaluateAuthoritativePolicyDecision(ctx, CALENDAR_POLICY_ACTIONS.manageTaskings, {
@@ -169,7 +163,6 @@ export async function createTasking(ctx: CalendarTaskingPorts, input: unknown): 
 	return tasking;
 }
 
-/** A Group-scoped operator edits every field of their Group's Tasking but its responsibility. */
 export async function updateTasking(ctx: CalendarTaskingPorts, id: string, input: unknown): Promise<Tasking> {
 	const draft = parse(taskingDraftSchema, input);
 	const existing = await requireExisting(ctx, id);

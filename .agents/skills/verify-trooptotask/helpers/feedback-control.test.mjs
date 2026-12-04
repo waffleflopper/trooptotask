@@ -25,7 +25,6 @@ test('feedback excludes an unchanged prior success and captures a later failed a
 	await window.happyDOM.waitUntilComplete();
 	assert.deepEqual(window.__mapFeedback.entries, [{ type: 'error', text: 'Current save failed' }]);
 
-	// A new element with the old wording is still new feedback from a later action.
 	toast(window, 'success', 'Previous save');
 	await window.happyDOM.waitUntilComplete();
 	assert.deepEqual(window.__mapFeedback.entries, [

@@ -13,13 +13,11 @@
 		menuTop
 	}: {
 		label: string;
-		/** Placeholder while nothing is chosen, which means everyone matches. */
 		anyLabel: string;
 		items: readonly { value: string; label: string }[];
 		values: readonly string[];
 		onChange: (values: string[]) => void;
 		emptyText: string;
-		/** Shortcuts shown above the options inside the menu. */
 		menuTop?: Snippet;
 	} = $props();
 

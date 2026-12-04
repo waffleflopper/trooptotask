@@ -36,7 +36,6 @@ function tasking(responsibility: TaskingResponsibility, withDates = true): Taski
 	};
 }
 
-/** Holds the selection and its revision the way the save function does. */
 function memoryStaffing(advisories: () => Promise<Record<string, never>> = async () => ({})) {
 	let picked: string[] = [];
 	let revision = 0;

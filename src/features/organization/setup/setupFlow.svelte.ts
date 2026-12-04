@@ -19,13 +19,10 @@ export interface SetupFlowSource {
 	disabledFeatures: readonly FeatureKey[];
 	setupState: OrganizationSetup;
 	setupFacts: Promise<SetupFacts>;
-	/** The open step, or `null` on the Done page. */
 	stepKey: SetupStepKey | null;
-	/** A navigation has started and its page has not arrived yet. */
 	navigating: boolean;
 }
 
-/** Runs before Continue moves on. A rejection keeps the owner on the step and shows its message. */
 export type SetupStepSave = () => Promise<void>;
 export type SetupNavigate = (href: `/org/${string}`, options?: { invalidate?: string[] }) => Promise<void>;
 
@@ -35,7 +32,6 @@ export interface SetupRailStep {
 	group: SetupStep['group'];
 	title: string;
 	pitch: string;
-	/** `null` while the unit's facts load. */
 	state: SetupStepState | null;
 	loadErrors: { source: SetupFactKey; message: string }[];
 }
@@ -71,10 +67,6 @@ function failedFacts(branch: SetupFacts['branch'], message: string): SetupFacts 
 	};
 }
 
-/**
- * The setup layout's client state. Every write and the navigation after it belong to the visit that started them;
- * once the owner navigates anywhere, a late response changes nothing.
- */
 export class SetupFlow {
 	#source: () => SetupFlowSource;
 	#navigate: SetupNavigate;
@@ -82,13 +74,11 @@ export class SetupFlow {
 
 	#loaded = $derived.by(() => this.#source().setupState);
 	#loadedFacts = $derived.by(() => this.#source().setupFacts);
-	/** The latest write's result. It outlives step changes and yields once the layout reloads newer state. */
 	#saved = $state.raw<{ over: OrganizationSetup; state: OrganizationSetup } | null>(null);
 
 	state = $derived(this.#saved?.over === this.#loaded ? this.#saved.state : this.#loaded);
 	facts = $state<SetupFacts | null>(null);
 	pending = $state(false);
-	/** Continue and Finish start nothing while set. */
 	busy = $derived.by(() => this.pending || this.#source().navigating);
 	error = $state<string | null>(null);
 
@@ -137,10 +127,6 @@ export class SetupFlow {
 		return `/org/${this.#source().orgUrlSegment}/setup/${slug}`;
 	}
 
-	/**
-	 * Call when any navigation starts. Work begun on the page being left no longer owns the view. Reopening the page
-	 * already shown leaves nothing, so its step body and in-flight writes carry on.
-	 */
 	leave(from?: string, to?: string) {
 		if (from !== undefined && from === to) return;
 		this.#visit++;
@@ -154,10 +140,6 @@ export class SetupFlow {
 		if (visit === this.#visit) this.#apply(next);
 	}
 
-	/**
-	 * Saves the unit's branch; the server activates that service's built-in ranks first. Resolves `true` when the
-	 * result was applied, `false` when the owner had already moved on.
-	 */
 	async saveBranch(branch: SetupBranch) {
 		const visit = this.#visit;
 		const next = await this.#post('branch', { branch });
@@ -166,13 +148,11 @@ export class SetupFlow {
 		return true;
 	}
 
-	/** A check for work that outlives one render: false once the owner navigates anywhere. */
 	stillHere() {
 		const visit = this.#visit;
 		return () => visit === this.#visit;
 	}
 
-	/** Records `answer` unless the unit's data already makes the step Done or its feature is Off. */
 	async answerUnlessSettled(key: SetupStepKey, answer: SetupAnswer) {
 		const stillHere = this.stillHere();
 		const { setupFacts, disabledFeatures } = this.#source();
@@ -188,7 +168,6 @@ export class SetupFlow {
 		await this.answer(key, answer);
 	}
 
-	/** Saves the open step, by default recording it reviewed, then opens the next step or Done. */
 	continue(save?: SetupStepSave) {
 		const step = this.current;
 		if (!step) return Promise.resolve();
@@ -227,38 +206,29 @@ export class SetupFlow {
 		return this.#source().disabledFeatures.includes(feature);
 	}
 
-	/**
-	 * Writes one feature switch through Settings › Features' operation, so the audit entry is the same, then reloads
-	 * the switches. Resolves false when the owner has since navigated away.
-	 */
 	async switchFeature(feature: FeatureKey, on: boolean) {
 		const visit = this.#visit;
 		await saveOrganizationSettings(this.#source().orgUrlSegment, { featureSwitch: { feature, on } });
-		// The switch is saved even if the owner moved on, so the app's feature switches reload either way.
 		await Promise.all([invalidate('app:org-core'), invalidate('app:organization-setup')]);
 		return visit === this.#visit;
 	}
 
-	/** Turns an off feature back on without leaving the step. */
 	turnFeatureOn(feature: FeatureKey) {
 		return this.#run(async () => {
 			await this.switchFeature(feature, true);
 		});
 	}
 
-	/** Resolves null when the owner has since navigated away. */
 	async addTrainingSuggestions(branch: SetupBranch, suggestionIds: readonly string[]) {
 		return this.#refreshAfter(
 			this.#postJson<SetupTrainingSuggestionsResult>('training-types/suggestions', { branch, suggestionIds })
 		);
 	}
 
-	/** Resolves null when the owner has since navigated away. */
 	async addCalendarSuggestions(input: { statusIds: readonly string[]; assignmentIds: readonly string[] }) {
 		return this.#refreshAfter(this.#postJson<SetupCalendarSuggestionsResult>('calendar-suggestions', input));
 	}
 
-	/** Resolves null when the owner has since navigated away. */
 	async applyFirstWeekOperations() {
 		return this.#refreshAfter(
 			this.#postJson<SetupStarterPackResult>('starter-configuration-packs/first-week-operations/apply', {})
@@ -268,7 +238,6 @@ export class SetupFlow {
 	async #refreshAfter<T>(write: Promise<T>): Promise<T | null> {
 		const visit = this.#visit;
 		const result = await write;
-		// New rows can make the step Done from data, which the rail reads from the reloaded facts, even after a move.
 		await invalidate('app:organization-setup');
 		return visit === this.#visit ? result : null;
 	}

@@ -41,7 +41,6 @@ export function stepSource(
 	};
 }
 
-/** The setup answer endpoint, replying with the step recorded. */
 export function answerEndpoint() {
 	return async (_input: RequestInfo | URL, init?: RequestInit) => {
 		const { step, answer } = JSON.parse(String(init?.body));

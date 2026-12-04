@@ -79,7 +79,6 @@ function leadingRankPattern(catalog: readonly Pick<RankCatalogEntry, 'code'>[]):
 	return codes.length ? new RegExp(`^(${codes.join('|')})\\.?\\s+`, 'i') : null;
 }
 
-/** With a rank catalog, a leading rank in the name ("SGT Smith, John") is the row's rank, used when no Rank column fills it. */
 export function lastFirstSplitter<C extends PersonNameColumns>(): ColumnSplitter<C>;
 export function lastFirstSplitter<C extends PersonNameColumns & Record<'rank', ImportColumn>>(
 	rankCatalog: readonly Pick<RankCatalogEntry, 'code'>[]

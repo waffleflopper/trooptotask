@@ -14,7 +14,6 @@
 		placeholder?: string;
 		disabled?: boolean;
 		class?: ClassValue;
-		/** Shows only the calendar icon, for a picker beside date shortcuts. The chosen date is shown by the caller. */
 		iconOnly?: boolean;
 		'aria-label'?: string;
 		onValueChange?: (value: string) => void;

@@ -79,9 +79,7 @@ BEGIN
     PERFORM pg_sleep(0.01);
   END LOOP;
 END; $$;
--- Scheduling setup, not an assertion: the waiter must be blocked before the
--- blocker finishes, or the interleaving under test never happened.
-CREATE FUNCTION pg_temp.await_wait(waiter text, blocker text) RETURNS void LANGUAGE plpgsql AS $$
+CREATE FUNCTION pg_temp.wait_until_blocked(waiter text, blocker text) RETURNS void LANGUAGE plpgsql AS $$
 DECLARE deadline timestamptz := clock_timestamp() + interval '5 seconds';
 BEGIN
   LOOP
@@ -258,7 +256,7 @@ SELECT pg_temp.begin_as('a', 1);
 SELECT is(pg_temp.call('a', pg_temp.lanes_sql('402,403,401', '401,402,403')), '""', 'a reorder stays open');
 SELECT pg_temp.begin_as('b', 3);
 SELECT pg_temp.send('b', pg_temp.lanes_sql('403,401,402', '401,402,403'));
-SELECT pg_temp.await_wait('b', 'a');
+SELECT pg_temp.wait_until_blocked('b', 'a');
 SELECT pg_temp.exec('a', 'COMMIT');
 SELECT ok(pg_temp.failed(pg_temp.result('b'), 'Calendar lanes changed'),
   'a different reorder of the same lanes from the old order is a conflict');
@@ -270,7 +268,7 @@ SELECT pg_temp.begin_as('a', 1);
 SELECT is(pg_temp.call('a', pg_temp.lanes_sql('402,401,403', '402,401')), '""', 'adding a lane stays open');
 SELECT pg_temp.begin_as('b', 3);
 SELECT pg_temp.send('b', pg_temp.lanes_sql('402,401,403', '402,401'));
-SELECT pg_temp.await_wait('b', 'a');
+SELECT pg_temp.wait_until_blocked('b', 'a');
 SELECT pg_temp.exec('a', 'COMMIT');
 SELECT is(pg_temp.result('b'), '{"value":""}', 'the same change converges without a conflict');
 SELECT pg_temp.exec('b', 'COMMIT');
@@ -281,7 +279,7 @@ SELECT pg_temp.hold('a', $$WITH gone AS (DELETE FROM public.assignment_types WHE
   SELECT to_jsonb(count(*)) FROM gone$$);
 SELECT pg_temp.begin_as('b', 1);
 SELECT pg_temp.send('b', pg_temp.lanes_sql('402,401,403,405', '402,401,403'));
-SELECT pg_temp.await_wait('b', 'a');
+SELECT pg_temp.wait_until_blocked('b', 'a');
 SELECT pg_temp.exec('a', 'COMMIT');
 SELECT ok(pg_temp.failed(pg_temp.result('b'), 'Assignment type not found'), 'the waiting change finds no requested type');
 SELECT pg_temp.exec('b', 'ROLLBACK');
@@ -291,7 +289,7 @@ SELECT pg_temp.hold('a', $$WITH changed AS (UPDATE public.assignment_types SET a
   SELECT to_jsonb(count(*)) FROM changed$$);
 SELECT pg_temp.begin_as('b', 1);
 SELECT pg_temp.send('b', pg_temp.lanes_sql('402,401,403,406', '402,401,403'));
-SELECT pg_temp.await_wait('b', 'a');
+SELECT pg_temp.wait_until_blocked('b', 'a');
 SELECT pg_temp.exec('a', 'COMMIT');
 SELECT ok(pg_temp.failed(pg_temp.result('b'), 'Assignment type not found'), 'the waiting change rejects an archived type');
 SELECT pg_temp.exec('b', 'ROLLBACK');
@@ -302,7 +300,7 @@ SELECT pg_temp.hold('a', $$WITH changed AS (UPDATE public.assignment_types SET n
   SELECT to_jsonb(count(*)) FROM changed$$);
 SELECT pg_temp.begin_as('b', 1);
 SELECT pg_temp.send('b', pg_temp.lanes_sql('401,402', '402,401,403'));
-SELECT pg_temp.await_wait('b', 'a');
+SELECT pg_temp.wait_until_blocked('b', 'a');
 SELECT pg_temp.exec('a', 'COMMIT');
 SELECT is(pg_temp.result('b'), '{"value":""}', 'the lane change completes after the edit');
 SELECT pg_temp.exec('b', 'COMMIT');
@@ -342,7 +340,7 @@ SELECT is(pg_temp.call('a', $$SELECT to_jsonb(public.delete_expired_unreferenced
   '1', 'retention deletes an archived type and stays open');
 SELECT pg_temp.begin_as('b', 1);
 SELECT pg_temp.send('b', pg_temp.lanes_sql('402', '401,402'));
-SELECT pg_temp.await_wait('b', 'a');
+SELECT pg_temp.wait_until_blocked('b', 'a');
 SELECT pg_temp.exec('a', 'COMMIT');
 SELECT is(pg_temp.result('b'), '{"value":""}', 'the lane change completes after retention');
 SELECT pg_temp.exec('b', 'COMMIT');
@@ -354,7 +352,7 @@ SELECT pg_temp.begin_as('a', 1);
 SELECT pg_temp.call('a', pg_temp.lanes_sql('401', '402'));
 SELECT pg_temp.begin_as('b', 2);
 SELECT pg_temp.send('b', pg_temp.lanes_sql('402,401', '402'));
-SELECT pg_temp.await_wait('b', 'a');
+SELECT pg_temp.wait_until_blocked('b', 'a');
 SELECT pg_temp.set_calendar(2, 'view');
 SELECT pg_temp.exec('a', 'ROLLBACK');
 SELECT ok(pg_temp.failed(pg_temp.result('b'), 'Calendar configuration is not allowed'),
@@ -368,7 +366,7 @@ SELECT pg_temp.hold('a', $$WITH changed AS (UPDATE public.assignment_types SET c
   SELECT to_jsonb(count(*)) FROM changed$$);
 SELECT pg_temp.begin_as('b', 2);
 SELECT pg_temp.send('b', pg_temp.lanes_sql('402,401', '402'));
-SELECT pg_temp.await_wait('b', 'a');
+SELECT pg_temp.wait_until_blocked('b', 'a');
 SELECT pg_temp.set_calendar(2, 'view');
 SELECT pg_temp.exec('a', 'COMMIT');
 SELECT ok(pg_temp.failed(pg_temp.result('b'), 'Calendar configuration is not allowed'),

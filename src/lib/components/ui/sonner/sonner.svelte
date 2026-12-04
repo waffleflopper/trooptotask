@@ -34,7 +34,6 @@
 		event.stopPropagation();
 	}
 
-	// Removing the focused toast would drop focus to the body, so move it before the toast leaves.
 	function keepFocusOnDismiss(event: MouseEvent & { currentTarget: EventTarget & HTMLOListElement }) {
 		onclick?.(event);
 		const close = event.target instanceof Element ? event.target.closest('[data-close-button]') : null;

@@ -10,7 +10,6 @@ export { default as GroupStructureEditor } from './components/GroupStructureEdit
 
 export { acknowledgeAwardTracking } from './utils/awardTracking';
 
-/** Keep the roster's dialogs lazy while exposing their consumed Web entry. */
 export function loadPersonnelModals() {
 	return import('./components/PersonnelModals.svelte');
 }

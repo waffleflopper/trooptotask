@@ -5,7 +5,6 @@
 	let { data, form }: PageProps = $props();
 
 	const unit = $derived(data.orgName ?? 'the unit');
-	// Settings page data unions with an empty record, which hides root layout keys from its type.
 	const viewerUserId = $derived((data as { viewer?: { userId: string } | null }).viewer?.userId);
 </script>
 

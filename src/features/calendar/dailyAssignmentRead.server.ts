@@ -10,7 +10,6 @@ export interface DailyAssignmentRange {
 	rangeEnd: string;
 }
 
-/** Read saved slots for an authorized caller, using its explicit Calendar assignee scope. */
 export async function listDailyAssignments(
 	ctx: DailyAssignmentQueryPorts,
 	range: DailyAssignmentRange,

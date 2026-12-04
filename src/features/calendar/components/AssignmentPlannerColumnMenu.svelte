@@ -22,11 +22,8 @@
 		buildBatch: (assigneeId: string, days: QuickFillDays, onlyOpenDays: boolean) => AssignmentWrite[];
 		onApply: (batch: AssignmentWrite[]) => Promise<boolean>;
 		onClearMonth: () => void;
-		/** How many duty swaps `batch` would end, for an operator who sees the type's swaps. */
 		endsSwaps?: (batch: AssignmentWrite[]) => number;
-		/** Present when this type fills from its roster. Its Fill button opens it; the column actions open Quick fill. */
 		rosterFill?: RosterFill;
-		/** The type's DA 6 for the shown month, for an operator who sees the whole Organization. */
 		da6Href?: string;
 	}
 

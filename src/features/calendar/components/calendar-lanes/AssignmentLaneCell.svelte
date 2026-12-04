@@ -3,7 +3,6 @@
 		readonly dateLabel: string;
 		readonly typeName: string;
 		readonly assignee?: { readonly short: string; readonly full: string };
-		/** Why the assignee is unavailable this day, such as "Leave 20–23 Oct". */
 		readonly unavailable?: string;
 		readonly open?: (anchor: HTMLElement) => void;
 		readonly edit?: () => void;
@@ -30,7 +29,6 @@
 </script>
 
 {#snippet name(assignee: { short: string })}
-	<!-- The triangle sits above the name, so a 9px day cell keeps the whole surname. -->
 	<span class="flex min-w-0 flex-col items-center gap-px leading-none">
 		{#if value.unavailable}
 			<TriangleAlertIcon class="size-2 shrink-0" aria-hidden="true" />
@@ -40,7 +38,6 @@
 {/snippet}
 
 {#if action}
-	<!-- One button for both states keeps focus on the day when an assignment lands. -->
 	<Button
 		variant="cell"
 		size="none"

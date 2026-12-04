@@ -19,8 +19,6 @@ it.each([
 			challengeAndVerify: vi.fn(),
 			unenroll: vi.fn()
 		};
-		// These routes share the same request fixture; their generated route-ID
-		// literals do not affect the admission behavior under test.
 		const response = await (handler as RequestHandler)({
 			request: new Request(`http://app.invalid/api/auth/mfa/${path}`, {
 				method: 'POST',

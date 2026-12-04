@@ -70,7 +70,6 @@ export type Database = Omit<GeneratedDatabase, 'public'> & {
 			Public['Tables'],
 			'access_requests' | 'calendar_tasking_equipment' | 'calendar_tasking_checklist_items'
 		> & {
-			// BEFORE INSERT triggers assign position even though the column has no default.
 			calendar_tasking_equipment: InsertWithTriggerPosition<'calendar_tasking_equipment'>;
 			calendar_tasking_checklist_items: InsertWithTriggerPosition<'calendar_tasking_checklist_items'>;
 			// PostgREST exposes this row-taking function as a read-only computed field.

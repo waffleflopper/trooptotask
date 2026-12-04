@@ -21,7 +21,6 @@
 
 	let { orgId, orgUrlSegment, entry }: Props = $props();
 
-	/** The last settled decision stays while a reload streams, so the button does not blink. */
 	let resolved = $state<SetupEntryData | null>(null);
 	let open = $state(false);
 	let progress = $state<
@@ -62,7 +61,6 @@
 		}
 	}
 
-	/** A pending Never ask again keeps the popover open, so its success still refreshes the entry. */
 	function setOpen(next: boolean) {
 		if (next === open || pending) return;
 		open = next;

@@ -46,7 +46,6 @@
 		...restProps
 	}: WithElementRef<HTMLAnchorAttributes> & {
 		variant?: BadgeVariant;
-		/** Mono capitals, for a status stamped on a record. */
 		mono?: boolean;
 	} = $props();
 </script>

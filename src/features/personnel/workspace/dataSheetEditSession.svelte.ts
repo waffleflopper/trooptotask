@@ -6,10 +6,6 @@ interface DataSheetEditHandlers {
 	cancel: () => void;
 }
 
-/**
- * The header owns the edit actions and the Data sheet page owns the draft. The page attaches its draft
- * here while edit mode is open so the header can show the count and drive Save and Cancel.
- */
 export class DataSheetEditSession {
 	#attached = $state.raw<{ draft: DataSheetDraft; handlers: DataSheetEditHandlers } | null>(null);
 
@@ -21,7 +17,6 @@ export class DataSheetEditSession {
 		return this.#attached?.draft.saving ?? false;
 	}
 
-	/** The failure of the last save that no field owns, shown beside Save. */
 	get formError(): string {
 		return this.#attached?.draft.formError ?? '';
 	}

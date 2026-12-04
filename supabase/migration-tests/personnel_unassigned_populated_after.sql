@@ -1,4 +1,3 @@
--- The row-helper repair changes authorization, not saved Personnel facts.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

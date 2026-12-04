@@ -7,7 +7,6 @@ import Page from './+page.svelte';
 
 type ObserverCallback = (entries: Partial<IntersectionObserverEntry>[]) => void;
 
-/** An IntersectionObserver that reports every observed element as on screen, and motion allowed. */
 function stubMotion() {
 	vi.stubGlobal(
 		'IntersectionObserver',

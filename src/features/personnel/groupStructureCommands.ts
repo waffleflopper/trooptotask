@@ -6,15 +6,12 @@ import { groupManagementStore, type GroupOrderChange } from './stores/groups.sve
 import { forgetGroupPin } from './stores/pinnedGroups.svelte';
 import { personnelStore } from './stores/personnel.svelte';
 
-/** The Group structure changes Manage Groups and Organization setup make, with the roster kept in step. */
 export interface GroupStructureCommands {
 	add(name: string, parentId: string | null): Promise<Group>;
 	rename(id: string, name: string): Promise<void>;
 	move(id: string, parentId: string | null): Promise<void>;
 	reorder(ids: string[], parentId: string | null): Promise<GroupOrderChange>;
-	/** Archived People in the Group and its sub-groups, whom a delete moves along with the active ones. */
 	archivedMemberCount(id: string): Promise<number>;
-	/** Deletes the Group and its sub-groups, and moves everyone in them to `moveMembersTo` (null is Unassigned). */
 	remove(id: string, moveMembersTo: string | null): Promise<void>;
 }
 
@@ -47,7 +44,6 @@ export function createGroupStructureCommands(peek: RosterPeek): GroupStructureCo
 			const orgId = groupManagementStore.orgId;
 			await groupManagementStore.move(id, parentId);
 			if (groupManagementStore.orgId !== orgId) return;
-			// Only top-level Groups can be pinned, and the database drops the pin when one moves under a parent.
 			if (parentId !== null) forgetGroupPin(id);
 		},
 

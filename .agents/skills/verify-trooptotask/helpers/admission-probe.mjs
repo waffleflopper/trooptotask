@@ -17,8 +17,6 @@ function sessionCookie(accessToken, refreshToken, expiresAt) {
 	})}`;
 }
 
-// Builds the forged variants from one genuine provider token. Only the genuine
-// token can authenticate; the archived forms never carry its signature.
 export function forgedSessions(genuine, otherUserId) {
 	const [header, payload, signature] = genuine.access_token.split('.');
 	const claims = decode(payload);

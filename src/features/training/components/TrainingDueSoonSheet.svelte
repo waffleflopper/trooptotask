@@ -10,13 +10,10 @@
 	import type { TrainingDueSoon, TrainingDueSoonPerson } from '../utils/dueSoon';
 
 	interface Props {
-		/** Null while the lists are still loading. */
 		dueSoon: readonly TrainingDueSoon[] | null;
 		personnel: readonly Personnel[];
 		trainingTypes: readonly TrainingType[];
-		/** The Organization's calendar day, "YYYY-MM-DD". */
 		asOf: string;
-		/** Present where the viewer may record training. */
 		onRecordClass?: (trainingTypeId: string) => void;
 		onClose: () => void;
 	}

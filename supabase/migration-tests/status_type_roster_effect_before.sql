@@ -1,4 +1,3 @@
--- Saved status types before each one gets a duty roster effect.
 BEGIN;
 DO $$
 BEGIN

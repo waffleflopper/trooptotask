@@ -20,9 +20,7 @@
 		fallback
 	}: {
 		kind: CalendarTypeKind;
-		/** Offer a way to build the types by hand, which the Calendar settings page itself has no use for. */
 		settingsLink?: boolean;
-		/** Shown when the viewer cannot configure this kind, or every suggestion already exists. */
 		fallback: Snippet;
 	} = $props();
 
@@ -64,8 +62,6 @@
 	const catalogIds = () =>
 		new Set((kind === 'status' ? statusTypesStore.items : dailyAssignmentsStore.types).map(({ id }) => id));
 
-	// Adds only the rows the store had not seen when the save went out, so a type saved or deleted meanwhile stays as
-	// the store has it.
 	function adopt(result: CalendarSuggestionsResult, orgId: string, before: ReadonlySet<string>) {
 		if (kind === 'status') {
 			statusTypesStore.load(
@@ -92,7 +88,6 @@
 		const orgId = catalogOrg();
 		if (!orgUrlSegment || saving || toAdd.length === 0) return;
 		const before = catalogIds();
-		// The saved types belong in the shared store even when the picker closed during the save, but never in a later visit.
 		const inLifetime = stillInOrganizationLifetime();
 		const sameOrg = () => inLifetime() && setup?.().orgUrlSegment === orgUrlSegment && catalogOrg() === orgId;
 		const stillHere = () => alive && sameOrg();
@@ -108,10 +103,7 @@
 						? calendarAssignmentSuggestions.filter(({ id }) => picked.has(id)).map(({ id }) => id)
 						: []
 			});
-			// The reply carries the catalog just read back. Loading it keeps the open picker or dialog mounted, which a
-			// calendar-data reload would replace with the page skeleton.
 			if (orgId && sameOrg()) adopt(result, orgId, before);
-			// A partial save leaves the catalog nonempty, which unmounts this offer, so the miss is told in a toast.
 			if (sameOrg() && result.failed.length > 0)
 				toastStore.error(`${result.failed.map((item) => item.name).join(', ')} could not be added. Try again.`);
 		} catch (cause) {

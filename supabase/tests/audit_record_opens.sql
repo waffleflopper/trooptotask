@@ -1,6 +1,3 @@
--- Opening a counseling record, a leader note or a document writes one entry that names the member who opened it and
--- the person it belongs to, and never the title, text or file name. Only the server writes it, a repeat within ten
--- minutes writes nothing, and a client can neither write nor forge one.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

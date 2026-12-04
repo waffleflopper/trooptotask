@@ -23,7 +23,6 @@ function assertPersonnelOrganizationExportAccess(
 	}
 }
 
-/** Read all retained Personnel history after the Organization export policy admits the actor. */
 export function createSupabasePersonnelOrganizationExportPort(
 	getAdminClient: () => SupabaseClient
 ): PersonnelOrganizationExportPort {

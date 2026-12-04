@@ -8,7 +8,6 @@
 	import MarkerListPopover from './MarkerListPopover.svelte';
 
 	type Props = {
-		/** Names the control, including how many it stands for. */
 		label: string;
 		class?: string;
 		title?: string;
@@ -23,7 +22,6 @@
 	const cards = getProjectionCards();
 
 	function openOne(event: MouseEvent, target: ProjectionTarget) {
-		// A modified click keeps the link's own behaviour, such as a new tab.
 		if (!cards || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 		event.preventDefault();
 		cards.open({ kind: 'one', target }, event.currentTarget as HTMLElement);

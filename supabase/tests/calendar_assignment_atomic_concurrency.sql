@@ -1,5 +1,3 @@
--- A successful occupied-slot replacement survives a failed contender. Two
--- distinct slots on an initially empty day also share the advisory lock.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA extensions;
@@ -16,7 +14,6 @@ SELECT dblink_connect('atomic_contender', 'hostaddr=' || host(inet_server_addr()
 SELECT dblink_exec('atomic_winner', $$SET statement_timeout='10s'$$);
 SELECT dblink_exec('atomic_contender', $$SET statement_timeout='10s'$$);
 
--- A prior interrupted run may have left only this committed synthetic fixture.
 SELECT dblink_exec('atomic_fixture', $cleanup$
   DROP TRIGGER IF EXISTS t3_fail_atomic_assignment_insert ON public.daily_assignments;
   DROP FUNCTION IF EXISTS public.t3_fail_atomic_assignment_insert();
@@ -163,8 +160,6 @@ SELECT is((SELECT created_at FROM dblink('atomic_fixture',$query$
 $query$) AS result(created_at timestamptz)), '2029-01-02 03:04:05+00'::timestamptz,
   'the committed winner keeps the original creation time after the contender fails');
 
--- With no prior rows and different type IDs, a row lock or unique conflict
--- cannot explain the wait: the RPC's Organization/day advisory lock does.
 SELECT is((SELECT saved FROM dblink('atomic_fixture',$query$
   SELECT count(*)::integer FROM public.daily_assignments
   WHERE organization_id='b1110000-0000-4000-8000-000000000101'

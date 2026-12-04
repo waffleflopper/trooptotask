@@ -37,7 +37,6 @@ export interface ColumnSplitter<C extends ImportColumns> {
 	label: string;
 	aliases: readonly string[];
 	fills: readonly (keyof C & string)[];
-	/** Fields the split may also supply. A mapped column with a value for the row wins over them. */
 	fallbackFills?: readonly (keyof C & string)[];
 
 	split(raw: string): Partial<Record<keyof C & string, string>> | null;
@@ -62,7 +61,6 @@ export interface ReferenceOption<T> {
 export type ReferenceMatch<T> =
 	| { kind: 'one'; option: ReferenceOption<T> }
 	| { kind: 'many'; candidates: readonly ReferenceOption<T>[]; suggestion?: ReferenceOption<T> }
-	/** `reason` replaces the generic "Unknown" heading when the name is known but cannot be used. */
 	| { kind: 'none'; suggestion?: ReferenceOption<T>; reason?: string };
 
 export type ImportNoun = { one: string; other: string };
@@ -89,7 +87,6 @@ export interface ImportReference<C extends ImportColumns, T> {
 
 	create?: {
 		noun: ImportNoun;
-		/** Calls `saved` for each record it writes, as it writes it; a record it only resolved to is not saved. */
 		run(name: string, saved: (record: SavedRecord) => void): Promise<CreateOptionResult<T>>;
 	};
 }
@@ -136,7 +133,6 @@ export type RowReview<Change> = (
 			key: string;
 			change: Change;
 			diff: readonly FieldDiff[];
-			/** Keys of saved records this change deletes, in the form an Unchanged row gives the same record. */
 			removes?: readonly string[];
 	  }
 	| { outcome: 'unchanged'; key: string }
@@ -177,7 +173,6 @@ export interface ImportLane<C extends ImportColumns, Refs extends ImportReferenc
 		columnLabel?: string;
 	};
 	savedIn?: string;
-	/** Offers one action that imports the rows with no fix waiting and lists every row needing a fix as not imported. */
 	skipRowsNeedingFixes?: true;
 	columns: C;
 	splitters?: readonly ColumnSplitter<C>[];
@@ -188,7 +183,6 @@ export interface ImportLane<C extends ImportColumns, Refs extends ImportReferenc
 
 	review(input: ReviewInput<C, Refs>): RowReview<Change>;
 
-	/** Changes in one group that overlap hold both rows until the question is answered; skip drops the later row. */
 	inFileOverlap?: {
 		group(change: Change): string;
 		overlaps(a: Change, b: Change): boolean;

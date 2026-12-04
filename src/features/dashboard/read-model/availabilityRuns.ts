@@ -4,15 +4,9 @@ import { fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
 export interface AvailabilityRun {
 	startDate: string;
 	endDate: string;
-	/** The entry that opens the run; it names the status a Person leaves for. */
 	first: AvailabilityEntry;
 }
 
-/**
- * Each Person's covered days as continuous runs, soonest first. Overlapping or back-to-back entries
- * join one run, so a change of status inside it is neither a departure nor a return. A Person leaves
- * on a run's first day and is back the day after it ends.
- */
 export function availabilityRuns(
 	entries: readonly AvailabilityEntry[]
 ): ReadonlyMap<string, readonly AvailabilityRun[]> {
@@ -40,12 +34,10 @@ export function availabilityRuns(
 	return runs;
 }
 
-/** The first day a run no longer covers its Person. */
 export function backDate(run: AvailabilityRun): string {
 	return fromDayNumber(toDayNumber(run.endDate) + 1);
 }
 
-/** The last day of each Person's run that covers `day`. */
 export function runEndsCovering(entries: readonly AvailabilityEntry[], day: string): Map<string, string> {
 	const ends = new Map<string, string>();
 	for (const [personnelId, runs] of availabilityRuns(entries)) {

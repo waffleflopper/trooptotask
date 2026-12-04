@@ -126,8 +126,6 @@ const caseySteps = [
 	step({ id: 's-old', stepName: 'Legacy form', sortOrder: 2, active: false, completed: false })
 ];
 
-// Today is 2026-10-13. Four completed packets finished in the last 90 days take 10, 12, 14 and 40 days, so the
-// typical figure is 13 days and the 40-day packet took long.
 const packets: PersonnelOnboarding[] = [
 	packet('casey', 'p-casey', 't-new', '2026-09-01', { completedAt: '2026-09-11' }, caseySteps),
 	packet('drew', 'p-drew', 't-pcs', '2026-09-20', { cancelledAt: '2026-09-25T10:00:00Z' }),

@@ -1,4 +1,10 @@
--- Shared fresh/populated SQL contract, distinct from provider file byte proof.
+CREATE FUNCTION pg_temp.as_service_role() RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM set_config('request.jwt.claims','',true);
+  PERFORM set_config('request.jwt.claim.sub','',true);
+  PERFORM set_config('request.jwt.claim.role','service_role',true);
+  SET LOCAL ROLE service_role;
+END; $$;
 SELECT is((SELECT count(*)::integer FROM upgrade_fixture.organization_file_upload_current_rows),17,'all historical witnesses remain');
 SELECT results_eq($$SELECT * FROM upgrade_fixture.organization_file_upload_current_rows ORDER BY 1,2$$,
   $$SELECT * FROM upgrade_fixture.organization_file_upload_before_rows ORDER BY 1,2$$,'upgrade preserves every historical ID and saved value');
@@ -29,10 +35,7 @@ SELECT throws_ok($$INSERT INTO storage.objects(bucket_id,name) VALUES('counselin
 SELECT throws_ok($$DELETE FROM public.organizations WHERE id='fa180000-0000-4000-8000-000000000101'$$,
   'P0001','Organization files must be removed before deletion','case-variant historical files refuse ordinary parent deletion');
 RESET ROLE;
--- Clear all claims explicitly; RESET ROLE alone is insufficient for trusted metadata setup.
-SELECT set_config('request.jwt.claim.sub','',true);
-SELECT set_config('request.jwt.claim.role','service_role',true);
-SET LOCAL ROLE service_role;
+SELECT pg_temp.as_service_role();
 SELECT throws_ok($$INSERT INTO storage.objects(bucket_id,name) VALUES('personnel-documents','fa180000-0000-4000-8000-000000000101/unregistered.pdf')$$,
   '42501',NULL,'even service Storage writes require a committed exact registration');
 SELECT throws_ok($$SELECT public.register_organization_file_upload('fa180000-0000-4000-8000-000000000601','fa180000-0000-4000-8000-000000000101','fa180000-0000-4000-8000-000000000003','counseling-files','fa180000-0000-4000-8000-000000000101/new.pdf')$$,
@@ -64,9 +67,7 @@ SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
 SELECT throws_ok($$INSERT INTO storage.objects(bucket_id,name) VALUES('counseling-files','fa180000-0000-4000-8000-000000000101/counseling-records/fa180000-0000-4000-8000-000000000301/new.pdf')$$,
   '42501',NULL,'ordinary upload cannot borrow an active server registration');
 RESET ROLE;
-SELECT set_config('request.jwt.claim.sub','',true);
-SELECT set_config('request.jwt.claim.role','service_role',true);
-SET LOCAL ROLE service_role;
+SELECT pg_temp.as_service_role();
 SELECT lives_ok($$INSERT INTO storage.objects(id,bucket_id,name,version) VALUES('fa180000-0000-4000-8000-000000000506','counseling-files','fa180000-0000-4000-8000-000000000101/counseling-records/fa180000-0000-4000-8000-000000000301/new.pdf','synthetic-version')$$,
   'committed registration permits trusted preflight/final metadata');
 SELECT ok(NOT public.settle_organization_file_upload('fa180000-0000-4000-8000-000000000601','fa180000-0000-4000-8000-000000000101','fa180000-0000-4000-8000-000000000001','personnel-documents','fa180000-0000-4000-8000-000000000101/counseling-records/fa180000-0000-4000-8000-000000000301/new.pdf'),
@@ -102,9 +103,7 @@ SELECT set_config('request.jwt.claim.sub','fa180000-0000-4000-8000-000000000001'
 WITH removed AS(DELETE FROM public.organizations WHERE id='fa180000-0000-4000-8000-000000000101' RETURNING id)
 SELECT is(count(*)::integer,1,'ordinary current owner can delete after files and registrations are empty') FROM removed;
 RESET ROLE;
-SELECT set_config('request.jwt.claim.sub','',true);
-SELECT set_config('request.jwt.claim.role','service_role',true);
-SET LOCAL ROLE service_role;
+SELECT pg_temp.as_service_role();
 SELECT throws_ok($$SELECT public.register_organization_file_upload('fa180000-0000-4000-8000-000000000602','fa180000-0000-4000-8000-000000000101','fa180000-0000-4000-8000-000000000001','personnel-documents','fa180000-0000-4000-8000-000000000101/late.pdf')$$,
   'P0001',NULL,'deleted Organization rejects admission before bytes');
 RESET ROLE;

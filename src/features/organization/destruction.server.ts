@@ -29,8 +29,6 @@ type DestructionPorts = {
 	sensitiveActionAuthorizer: SensitiveActionAuthorizer;
 };
 
-// Storage and database writes cannot commit together. Never turn an uncertain
-// provider result into a success or promise that previously removed bytes return.
 async function providerResult<T>(read: () => Promise<T>): Promise<T> {
 	try {
 		return await read();
@@ -88,13 +86,10 @@ export async function deleteOrganization(
 
 	await authorizeSensitiveAction();
 	await requireCurrentTarget();
-	// Discover completely before effects, so our own removals cannot change pagination.
 	const files = await providerResult(() => ports.destruction.discoverFiles(orgId));
 	for (const bucket of ['counseling-files', 'personnel-documents', 'training-certificates'] as const) {
 		const paths = files.filter((file) => file.bucket === bucket).map((file) => file.path);
 		for (let start = 0; start < paths.length; start += 1000) {
-			// Former owners become admins, whose retained live-parent policies may
-			// still allow Storage removal. This operation must recheck owner authority.
 			await authorizeSensitiveAction();
 			await requireCurrentTarget();
 			await providerResult(() => ports.destruction.removeFiles(orgId, bucket, paths.slice(start, start + 1000)));

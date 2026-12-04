@@ -14,13 +14,10 @@
 		training: PersonnelTraining | undefined;
 		statusInfo: TrainingStatusInfo;
 		orgId: string;
-		/** The Organization's calendar day: the default completion date. */
 		today: string;
-		/** True while the popover is still open on this person and type. */
 		isCurrent: () => boolean;
 		onSave: (data: TrainingRecordSave) => void | Promise<void>;
 		onOpenRecord?: (person: Personnel) => void;
-		/** Offers Mark exempt, or Remove exemption on an exempt cell. Resolves false when the change was not saved. */
 		onExempt?: (exempt: boolean) => Promise<boolean>;
 		onClose: () => void;
 	}

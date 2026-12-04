@@ -10,9 +10,7 @@
 		ctx: OnboardingPageContext;
 		step: OnboardingStepProgress;
 		canManage: boolean;
-		/** Shows only the newest note, for places too small for the whole thread. */
 		latestOnly?: boolean;
-		/** Held by the caller when the draft must survive this component being replaced. */
 		draft?: NoteDraft;
 	}
 

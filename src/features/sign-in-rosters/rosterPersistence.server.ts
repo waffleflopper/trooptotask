@@ -5,9 +5,7 @@ import { sanitizeFilterConfig, type PreparedSignInRosterSnapshot } from './snaps
 
 export interface SignInRosterListInput {
 	title: string;
-	/** Inclusive lower bound on `created_at`, an ISO instant. */
 	createdFrom: string | null;
-	/** Exclusive upper bound on `created_at`, an ISO instant. */
 	createdBefore: string | null;
 	limit: number;
 	offset: number;
@@ -27,7 +25,6 @@ export interface SignInRosterCreateInput {
 }
 
 export interface SignInRosterPersistence {
-	/** `count` and `unsigned` cover every roster matching the filters, not just the page; `unsigned` lacks a signed scan. */
 	list(input: SignInRosterListInput): Promise<{ data: SignInRoster[]; count: number | null; unsigned: number }>;
 	find(id: string): Promise<SignInRoster | null>;
 	create(input: SignInRosterCreateInput): Promise<SignInRoster>;

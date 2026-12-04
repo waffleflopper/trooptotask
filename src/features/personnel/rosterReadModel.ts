@@ -6,7 +6,6 @@ import type { Personnel } from './personnel.types';
 import { matchesSearchTokens } from './personSearch';
 
 export interface PersonnelGroup {
-	/** `null` is the ungrouped band. */
 	groupId: string | null;
 	group: string;
 	personnel: Personnel[];
@@ -32,7 +31,6 @@ export interface RosterGroupOrder {
 	pinnedGroupIds: readonly string[];
 }
 
-/** A roster band: a Group by id, or the ungrouped band (`groupId` null, empty name). */
 export interface RosterBand {
 	groupId: string | null;
 	name: string;
@@ -47,7 +45,6 @@ export interface CreateRosterReadModelInput extends RosterGroupOrder {
 export interface RosterViewOptions {
 	status?: RosterStatus;
 	groupId?: string | null;
-	/** A top-level Group, matching its subtree, or a band outside the tree such as Unassigned. Anything else is all. */
 	groupFilter?: string;
 	search?: string;
 }
@@ -166,7 +163,6 @@ function applyRosterSearch(groups: PersonnelGroup[], search: string | undefined)
 		.filter((group) => group.personnel.length > 0);
 }
 
-/** All, then each top-level Group with people under it, then bands outside the tree such as Unassigned. */
 function buildRosterGroupFilterOptions(groups: PersonnelGroup[], tree: GroupTree): RosterGroupFilterOption[] {
 	const count = (bands: PersonnelGroup[]) => bands.reduce((sum, group) => sum + group.personnel.length, 0);
 	const roots = tree.roots.flatMap((root) => {
@@ -187,17 +183,12 @@ function buildRosterGroupFilterOptions(groups: PersonnelGroup[], tree: GroupTree
 	];
 }
 
-/** The Organization's Group order: `sortOrder`, then name, then id. */
 export function organizationGroupOrder<T extends RosterGroupCatalogEntry>(groups: readonly T[]): T[] {
 	return [...groups].sort(
 		(a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
 	);
 }
 
-/**
- * Pinned Groups first in pin order, then the Organization's Group order, then bands outside the catalog by name,
- * then the ungrouped band.
- */
 export function compareRosterBands({
 	groups,
 	pinnedGroupIds

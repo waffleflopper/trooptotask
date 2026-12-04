@@ -3,7 +3,6 @@ import type { PersonnelExtendedInfo } from './personnelExtendedInfo.types';
 import { isInLossWindow } from './upcomingLoss';
 import { normalizeDodId } from './dodId';
 
-/** The Data sheet form: basic info and extended info as the strings the fields edit. */
 export interface DataSheetValues {
 	dodId: string;
 	rank: string;
@@ -11,7 +10,6 @@ export interface DataSheetValues {
 	lastName: string;
 	mos: string;
 	clinicRole: string;
-	/** An empty Group means unassigned. */
 	groupId: string;
 	ets: string;
 	deros: string;
@@ -20,11 +18,9 @@ export interface DataSheetValues {
 	dateOfRank: string;
 	maritalStatus: string;
 	maritalStatusDate: string;
-	/** A number input binds a number, or null when empty. */
 	numberOfDependents: DataSheetNumber;
 	children: { name: string; age: DataSheetNumber }[];
 	civilianEducation: string;
-	/** One course per line. */
 	militaryEducation: string;
 	emergencyContactName: string;
 	emergencyContactRelationship: string;
@@ -42,7 +38,6 @@ export interface DataSheetValues {
 	addressZip: string;
 }
 
-/** What a number input holds: its text before binding, then a number, or null once cleared. */
 type DataSheetNumber = string | number | null;
 
 export type DataSheetField = keyof DataSheetValues;
@@ -143,7 +138,6 @@ export interface DataSheetSavePayload {
 	extendedInfo: Record<string, unknown>;
 }
 
-/** The sheet save replaces every sheet field, so the payload always carries all of them. */
 export function dataSheetSavePayload(draft: DataSheetValues): DataSheetSavePayload {
 	const basic: Record<string, string> = {};
 	for (const field of BASIC_FIELDS) basic[field] = draft[field].trim();
@@ -183,14 +177,12 @@ const FIELD_NAMES = new Set<string>(Object.keys(dataSheetValues(emptyPerson, nul
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** "2027-03-14" as "14 Mar 2027". */
 export function formatSheetDate(isoDate: string): string {
 	const [year, month, day] = isoDate.split('-').map(Number);
 	if (!year || !month || !day) return isoDate;
 	return `${day} ${MONTHS[month - 1]} ${year}`;
 }
 
-/** The read view's footer: when and by whom the sheet was last saved, then where to edit. */
 export function lastUpdatedLine(info: Pick<PersonnelExtendedInfo, 'updatedAt' | 'updatedBy'> | null): string {
 	const editHint = 'Use Edit in the header to change these fields.';
 	if (!info?.updatedAt) return editHint;
@@ -202,7 +194,6 @@ export function lastUpdatedLine(info: Pick<PersonnelExtendedInfo, 'updatedAt' | 
 	return `Last updated ${formatSheetDate(day)}${by}. ${editHint}`;
 }
 
-/** A date or ETS or DEROS draft's consequence line; null while the draft matches the saved date. */
 export function lossWindowHint(
 	saved: string,
 	draft: string,
@@ -240,7 +231,6 @@ export function vehicleSummary(values: DataSheetValues): string {
 	);
 }
 
-/** The count when it is set, else the number of saved children; the children are listed whenever there are any. */
 function dependentsLine(count: number | null, children: PersonnelExtendedInfo['children']): string {
 	if (count === null && children.length === 0) return '';
 	const names =
@@ -250,7 +240,6 @@ function dependentsLine(count: number | null, children: PersonnelExtendedInfo['c
 	return `${count ?? children.length} · ${names}`;
 }
 
-/** What the read view shows for the saved sheet. Each value is already display text. */
 export function dataSheetReadModel(person: Personnel, info: PersonnelExtendedInfo | null) {
 	const date = (value: string | null | undefined) => (value ? formatSheetDate(value) : '');
 	const join = (parts: (string | null | undefined)[], separator: string) =>
@@ -286,7 +275,6 @@ export const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 export const MARITAL_STATUSES = ['Single', 'Married', 'Divorced', 'Widowed', 'Separated'];
 export const EMERGENCY_RELATIONSHIPS = ['Spouse', 'Parent', 'Sibling', 'Child', 'Partner', 'Friend', 'Other'];
 
-/** Free text saved before these selects existed stays selectable until it is changed. */
 export function optionsKeeping(options: string[], current: string): string[] {
 	return current && !options.includes(current) ? [current, ...options] : options;
 }

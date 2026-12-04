@@ -16,7 +16,6 @@
 </script>
 
 <div class="px-6 py-8">
-	<!-- Another Person's rows must never stay on screen while this Person's reads are pending. -->
 	{#key person.id}
 		<PersonnelFilesPageView orgId={org.orgId} personnelId={person.id} asOf={data.asOf} files={data.files} {canManage} />
 	{/key}

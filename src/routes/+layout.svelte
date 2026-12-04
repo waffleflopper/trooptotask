@@ -22,9 +22,7 @@
 					inject();
 					injectSpeedInsights();
 				})
-				.catch(() => {
-					// Best-effort: analytics failure should not surface to the user
-				});
+				.catch(() => {});
 		});
 
 		return () => {

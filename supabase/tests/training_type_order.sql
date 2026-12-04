@@ -47,7 +47,6 @@ FROM (VALUES
   (pg_temp.id(101), 7, 'configure', 'organization')
 ) AS actors(org, actor, capability, scope_kind);
 INSERT INTO public.user_suspensions (user_id, suspended_by, reason) VALUES (pg_temp.id(7), pg_temp.id(1), 'synthetic');
--- Annual and Safety share sort_order 0, so the saved order breaks the tie by id.
 INSERT INTO public.training_types (id, organization_id, name, sort_order) VALUES
 (pg_temp.id(401), pg_temp.id(101), 'Annual', 0),
 (pg_temp.id(402), pg_temp.id(101), 'Safety', 0),
@@ -174,8 +173,6 @@ RESET ROLE;
 SELECT is(pg_temp.rows(101), (SELECT value FROM snapshots WHERE label = 'before-invalid'),
   'rejected orders change no type');
 
--- Authority is revoked while the final write runs. The trigger demotes the
--- actor as the first Training type row changes.
 CREATE FUNCTION public.t1916_revoke_during_training_write() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN

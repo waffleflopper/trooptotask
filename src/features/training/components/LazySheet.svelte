@@ -1,5 +1,4 @@
 <script lang="ts" module>
-	/** Caches a dynamic import once it succeeds, so a failed chunk download can be retried. */
 	export function lazyModule<M>(importer: () => Promise<M>): () => Promise<M> {
 		let pending: Promise<M> | undefined;
 		return () =>
@@ -28,7 +27,6 @@
 		load: () => Promise<M>;
 		title: string;
 		size?: 'default' | 'wide';
-		/** The frame shown while loading or failed; match the component it loads. */
 		presentation?: 'dialog' | 'sheet';
 		onClose: () => void;
 		children: Snippet<[M]>;

@@ -7,7 +7,6 @@ import {
 	createSupabaseOrganizationPlatformMembershipPort
 } from '$features/organization/index.server';
 
-/** Bind the hook-verified administrator and request assurance at the server delivery edge. */
 export async function createPlatformOrganizationMembershipCommands(event: RequestEvent) {
 	const { actor, adminClient, requestInfo } = await admitPlatformAdministrator(event);
 	const administration = createOrganizationPlatformMembershipAdministration({

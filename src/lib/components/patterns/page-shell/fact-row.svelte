@@ -6,34 +6,25 @@
 
 	type Shared = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
 		label: string;
-		/** The id of the control the label names, so the row reads as a form field. */
 		labelFor?: string;
-		/** Marks a field whose draft differs from the saved record. */
 		changed?: boolean;
 	};
 	type Value = {
-		/** A plain value; an empty one reads "Not set". Pass children for anything richer. */
 		value?: string | null;
 		mono?: boolean;
 		hint?: string;
 		error?: string;
-		/** The value lane of a two-column row. */
 		children?: Snippet;
 	};
 	type NoValue = { [K in keyof Value]?: never };
 	type NoLanes = { holds?: never; control?: never; details?: never };
 	type Display = {
-		/** `display` sets the label in large condensed type over its `description`, for an editorial settings row. */
 		variant: 'display';
-		/** One sentence under the label on what the row controls or what changing it does. */
 		description?: string;
-		/** Mutes the label, for something that is switched off. */
 		muted?: boolean;
-		/** Where the label and value sit side by side; `xl` for a row that shares the width with a section nav. */
 		stackBelow?: 'md' | 'xl';
 	};
 
-	/** `compact` keeps a narrow label beside its value at every width, for a facts card in a side rail. */
 	type Props =
 		| (Shared &
 				Value &
@@ -42,11 +33,8 @@
 		| (Shared &
 				NoValue &
 				Display & {
-					/** The mono lane for what the row holds, between the label and the control. */
 					holds?: Snippet;
-					/** The control lane on the right, such as a switch or the saved state of a field. */
 					control?: Snippet;
-					/** A full-width area under the lanes, such as a field with its live sentence. */
 					details?: Snippet;
 				});
 

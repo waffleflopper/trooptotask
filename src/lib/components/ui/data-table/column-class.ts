@@ -7,7 +7,6 @@ const HIDDEN_BELOW = {
 	'@xl': '@max-xl/data-table:hidden!'
 } as const;
 
-/** A column's alignment and narrow-width hiding, for its header and every body cell, including a `row` snippet's. */
 export function columnCellClass(column: Pick<ColumnDef<never>, 'align' | 'hiddenBelow' | 'hidden'>): string {
 	return cn(
 		column.align === 'center' && 'text-center',

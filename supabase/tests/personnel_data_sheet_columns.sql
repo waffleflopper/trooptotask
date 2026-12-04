@@ -1,4 +1,3 @@
--- The Data sheet stores when a marital status began and which member last saved the sheet.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

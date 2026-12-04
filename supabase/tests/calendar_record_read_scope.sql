@@ -1,5 +1,3 @@
--- Calendar availability and assignment reads: every actor kind sees exactly
--- these records, and exactly what the replaced per-row policies admitted.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -45,7 +43,6 @@ INSERT INTO public.availability_entries (id, organization_id, personnel_id, stat
   ('c6d06000-0000-4000-8000-000000000504', 'c6d06000-0000-4000-8000-000000000101', 'c6d06000-0000-4000-8000-000000000304', 'c6d06000-0000-4000-8000-000000000401', '2030-04-01', '2030-04-02'),
   ('c6d06000-0000-4000-8000-000000000505', 'c6d06000-0000-4000-8000-000000000102', 'c6d06000-0000-4000-8000-000000000305', 'c6d06000-0000-4000-8000-000000000402', '2030-04-01', '2030-04-02'),
   ('c6d06000-0000-4000-8000-000000000506', 'c6d06000-0000-4000-8000-000000000103', 'c6d06000-0000-4000-8000-000000000306', 'c6d06000-0000-4000-8000-000000000403', '2030-04-01', '2030-04-02');
--- 607 and 608 name an assignee of the other kind than their type; no actor sees them.
 INSERT INTO public.daily_assignments (id, organization_id, assignment_type_id, date, assignee_id) VALUES
   ('c6d06000-0000-4000-8000-000000000601', 'c6d06000-0000-4000-8000-000000000101', 'c6d06000-0000-4000-8000-000000000411', '2030-04-01', 'c6d06000-0000-4000-8000-000000000301'),
   ('c6d06000-0000-4000-8000-000000000602', 'c6d06000-0000-4000-8000-000000000101', 'c6d06000-0000-4000-8000-000000000411', '2030-04-02', 'c6d06000-0000-4000-8000-000000000302'),
@@ -75,7 +72,6 @@ INSERT INTO public.organization_memberships (
 INSERT INTO public.user_suspensions (user_id, suspended_by, reason) VALUES
   ('c6d06000-0000-4000-8000-000000000008', 'c6d06000-0000-4000-8000-000000000001', 'Synthetic account suspension');
 
--- The replaced policies' predicates, evaluated as the table owner for the current claims.
 CREATE FUNCTION pg_temp.replaced_availability_policy_ids() RETURNS SETOF uuid
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   SELECT a.id FROM public.availability_entries a

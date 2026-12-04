@@ -10,7 +10,6 @@ function describeChips(chips: ApplicabilityChip[], separator: string): string {
 	}).join('; ');
 }
 
-/** One line for who a Training type applies to, such as "Role: Driver" or "Everyone except MOS 68W". */
 export function summarizeApplicability(applicability: ApplicabilityDraft): string {
 	if (applicability.mode === 'optional') return 'Optional';
 	const only = applicability.mode === 'onlySome' ? describeChips(applicability.only, ': ') : '';

@@ -1,7 +1,6 @@
 import type { SupabaseClient } from '$lib/server/database';
 import { checkDurableRateLimit, createSupabaseDurableRateLimitStore } from '$lib/access/index.server';
 
-/** Limit repeated admin-generated OTP replacements and outbound email per target user and action. */
 export async function checkAdminAuthEmailRateLimit(
 	supabase: SupabaseClient,
 	userId: string,

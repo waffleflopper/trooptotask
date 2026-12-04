@@ -87,7 +87,6 @@ export interface RankPickerOption extends PersonnelDraftOption {
 	group: string;
 }
 
-/** The Organization's active ranks for a picker, grouped Enlisted, Warrant, Officer, Civilian, Other in catalog order. */
 export function rankPickerOptionsFor(rankCatalog: readonly RankCatalogEntry[]): RankPickerOption[] {
 	const order = Object.keys(RANK_CATEGORY_GROUPS);
 	return rankCatalog
@@ -102,7 +101,6 @@ export function rankPickerOptionsFor(rankCatalog: readonly RankCatalogEntry[]): 
 		}));
 }
 
-/** The draft after a person is added with Add and add another: Rank, MOS and Group carry over, the rest clears. */
 export function nextPersonnelDraft(added: PersonnelDraft): PersonnelDraft {
 	return { ...personnelDraftOf(null, added.rank), mos: added.mos, groupId: added.groupId };
 }

@@ -4,9 +4,7 @@
 	import CalendarViewSkeleton from './calendar-agenda/CalendarViewSkeleton.svelte';
 
 	interface Props {
-		/** `grid`: the Calendar page, shaped like the view it opens on. `page`: any other Calendar page. */
 		shape: 'grid' | 'page';
-		/** The remembered view, or null while the width alone decides. */
 		view?: CalendarViewMode | null;
 	}
 
@@ -19,7 +17,6 @@
 	aria-live="polite"
 >
 	<p class="sr-only">Loading Calendar data</p>
-	<!-- The title row is this tall once loaded: stacked on a phone, two rows on a tablet, one row from 1024px. -->
 	<div
 		class="flex h-[166px] shrink-0 flex-col justify-between overflow-hidden sm:h-[106px] lg:h-[62px]"
 		aria-hidden="true"

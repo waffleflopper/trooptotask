@@ -14,7 +14,6 @@ INSERT INTO public.personnel (id,organization_id,rank,first_name,last_name,slug,
  ('e1360000-0000-4000-8000-000000000305','e1360000-0000-4000-8000-000000000102','SGT','Foreign','Sentinel','retention-sql-foreign','2020-01-01Z'),
  ('e1360000-0000-4000-8000-000000000306','e1360000-0000-4000-8000-000000000101','SGT','Unselected','Expired','retention-sql-unselected','2020-01-01Z'),
  ('e1360000-0000-4000-8000-000000000307','e1360000-0000-4000-8000-000000000101','SGT','Rated','Active','retention-sql-rated',NULL);
--- Candidate discovery preceded a restore. Eligibility must be rechecked by the DELETE.
 UPDATE public.personnel SET archived_at=NULL WHERE id='e1360000-0000-4000-8000-000000000302';
 INSERT INTO public.personnel_documents (id,organization_id,personnel_id,title,file_path,uploaded_by,file_size_bytes,content_type) VALUES
  ('e1360000-0000-4000-8000-000000000401','e1360000-0000-4000-8000-000000000101','e1360000-0000-4000-8000-000000000301','Active child','synthetic/retention/document.pdf','fixture',1,'application/pdf'),

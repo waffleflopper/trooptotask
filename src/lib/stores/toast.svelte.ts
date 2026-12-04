@@ -8,20 +8,16 @@ export interface ToastAction {
 	onClick: () => void;
 }
 
-/** Long enough to read the failure and reach the action without hurrying. */
 export const REPORTABLE_ERROR_TOAST_MS = 15_000;
 
 export interface ErrorReportHandler {
-	/** The Organization URL segment this handler serves; a failure from another one is not offered. */
 	org: string | null;
 	open(reference: PendingErrorReference): void;
 }
 
 let errorReportHandler: ErrorReportHandler | null = null;
-/** Toasts whose action needs the current handler; they go with it, so no button is left that can open nothing. */
 const reportToasts = new Set<ToastId>();
 
-/** Let failure toasts offer "Report error" while a surface that can take the report is mounted. Returns its unregister. */
 export function registerErrorReportHandler(handler: ErrorReportHandler): () => void {
 	errorReportHandler = handler;
 	return () => {
@@ -33,12 +29,14 @@ export function registerErrorReportHandler(handler: ErrorReportHandler): () => v
 }
 
 export interface PersistentToast {
-	/** A fixed id, so announcing the same thing again updates this toast instead of stacking another. */
 	id: ToastId;
 	message: string;
 	action: ToastAction;
-	/** Label of the only way to dismiss it. */
 	dismissLabel: string;
+}
+
+function keepToastOpen(event: Event): void {
+	event.preventDefault();
 }
 
 class ToastStore {
@@ -81,10 +79,6 @@ class ToastStore {
 		return sonnerToast.error(message, this.#options(duration ?? 6000, action, description));
 	}
 
-	/**
-	 * A change no reply confirmed or refused. Trying again could repeat it or fail on what already landed, so the
-	 * action reloads the page to show what saved.
-	 */
 	unconfirmed(message: string): ToastId {
 		return sonnerToast.error(
 			message,
@@ -100,10 +94,6 @@ class ToastStore {
 		return sonnerToast.info(message, this.#options(duration ?? 4000, action, description));
 	}
 
-	/**
-	 * A toast that stays until the user answers it, for news that does not expire. It sits top center, because the
-	 * bottom-right corner covers the footer of a side sheet, where Save lives.
-	 */
 	persistent({ id, message, action, dismissLabel }: PersistentToast): ToastId {
 		return sonnerToast(message, {
 			id,
@@ -112,9 +102,8 @@ class ToastStore {
 			closeButton: false,
 			action: {
 				label: action.label,
-				// Keep the toast, so a navigation the browser's leave prompt cancels still leaves the action to retry.
 				onClick: (event) => {
-					event.preventDefault();
+					keepToastOpen(event);
 					action.onClick();
 				}
 			},

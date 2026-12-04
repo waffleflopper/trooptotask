@@ -1,4 +1,3 @@
--- Full-replay SQL authority; fixtures contain metadata, not Storage file bytes.
 BEGIN;
 \ir organization_storage_cleanup_before.sql
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;

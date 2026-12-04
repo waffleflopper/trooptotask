@@ -13,7 +13,6 @@
 	let { ctx, modals }: { ctx: TrainingPageContext; modals: ModalRegistry } = $props();
 
 	type ManageViewsPayload = { returnFocusTo: () => HTMLElement | null };
-	/** Read inside the sheet so it follows the page's Group, search and view as they change. */
 	type DueSoonPayload = { read: () => { loading: boolean; dueSoon: readonly TrainingDueSoon[] } };
 
 	const loadTrainingRecordSheet = lazyModule(() => import('$features/training/components/TrainingRecordSheet.svelte'));

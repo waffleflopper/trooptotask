@@ -5,7 +5,6 @@
 	import CalendarWeekSkeleton from './CalendarWeekSkeleton.svelte';
 
 	interface Props {
-		/** The view the Calendar will show; null while the width alone decides, so CSS picks between Agenda and Month. */
 		view: CalendarViewMode | null;
 	}
 

@@ -1,5 +1,3 @@
-// Ordinary same-origin requests from a normally signed-in owned page. Targets
-// are resolved by control.mjs from this worker's recorded synthetic prerequisites.
 export async function requestPlatform(target, { origin, family, targetId, body }) {
 	if (target.location.origin !== origin) throw new Error('Use an owned app page');
 	const fields = {

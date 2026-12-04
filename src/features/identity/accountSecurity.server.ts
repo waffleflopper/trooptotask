@@ -14,25 +14,27 @@ function getPendingEmail(user: User): string | null {
 	return typeof value === 'string' && value ? value : null;
 }
 
+async function readHasVerifiedTotp(supabase: SupabaseClient): Promise<boolean | null> {
+	try {
+		const result = await supabase.auth.mfa.listFactors();
+		const totp = result?.data?.totp;
+		const readable =
+			result?.error === null &&
+			Array.isArray(totp) &&
+			totp.every((factor) => factor && (factor.status === 'verified' || factor.status === 'unverified'));
+		return readable ? totp.some((factor) => factor.status === 'verified') : null;
+	} catch {
+		return null;
+	}
+}
+
 export async function readIdentitySecurity({
 	supabase,
 	actor,
 	user
 }: SecurityContext): Promise<AccountSecurityOverview | null> {
 	if (!actor?.userId || user?.id !== actor.userId) return null;
-	let hasMFA: boolean | null = null;
-	try {
-		const result = await supabase.auth.mfa.listFactors();
-		const totp = result?.data?.totp;
-		if (
-			result?.error === null &&
-			Array.isArray(totp) &&
-			totp.every((factor) => factor && (factor.status === 'verified' || factor.status === 'unverified'))
-		)
-			hasMFA = totp.some((factor) => factor.status === 'verified');
-	} catch {
-		// Unknown provider state must not be presented as disabled MFA.
-	}
+	const hasMFA = await readHasVerifiedTotp(supabase);
 	return { hasMFA, currentEmail: user.email ?? '', pendingEmail: getPendingEmail(user) };
 }
 
@@ -107,7 +109,6 @@ export async function updateIdentityEmail(
 	if (assurance === 'unavailable') return { status: 'assurance-unavailable', email };
 	if (assurance === 'expired') return { status: 'inactive' };
 	if (assurance === 'mfa_required') return { status: 'mfa-required', email };
-	// A lost response does not prove rollback. Reload recovers the provider's pending address.
 	try {
 		const result = await supabase.auth.updateUser({ email });
 		if (

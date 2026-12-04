@@ -1,6 +1,3 @@
--- The range projection feeds the Calendar matrix. It shows what the caller's
--- policies already allow and nothing more. Every call below runs as an ordinary
--- signed-in member, never a superuser.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -9,8 +6,6 @@ CREATE FUNCTION pg_temp.id(p_suffix text) RETURNS uuid LANGUAGE sql IMMUTABLE AS
   SELECT ('7a540000-0000-4000-8000-' || lpad(p_suffix, 12, '0'))::uuid;
 $$;
 
--- 1 owner, 2 Organization-wide operator, 3 Alpha-scoped operator, 4 Alpha-scoped viewer,
--- 5 member without Calendar, 6 another Organization's owner, 7 Organization-wide viewer.
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at)
 SELECT pg_temp.id(n::text), 'authenticated', 'authenticated', 'projection-' || n || '@example.test', now()
 FROM generate_series(1, 7) AS n;
@@ -32,7 +27,6 @@ INSERT INTO public.organization_memberships (
   (pg_temp.id('102'), pg_temp.id('6'), 'owner', 'editor', '{}', 'organization', ARRAY[]::uuid[]),
   (pg_temp.id('101'), pg_temp.id('7'), 'member', 'viewer', '{"calendar":"view"}', 'organization', ARRAY[]::uuid[]);
 
--- 301 inside the range, 302 starts before it, 303 after it, 304 another Organization, 305 cancelled.
 INSERT INTO public.calendar_events (id, organization_id, title, starts_on, ends_on, coordinator_user_id) VALUES
   (pg_temp.id('301'), pg_temp.id('101'), 'Best Medic Competition', '2030-10-19', '2030-10-23', pg_temp.id('1')),
   (pg_temp.id('302'), pg_temp.id('101'), 'Straddles the start', '2030-09-28', '2030-10-02', pg_temp.id('1')),
@@ -40,10 +34,6 @@ INSERT INTO public.calendar_events (id, organization_id, title, starts_on, ends_
   (pg_temp.id('304'), pg_temp.id('102'), 'Other Organization event', '2030-10-19', '2030-10-23', pg_temp.id('6')),
   (pg_temp.id('305'), pg_temp.id('101'), 'Cancelled event', '2030-10-10', '2030-10-11', pg_temp.id('1'));
 
--- The range is 2030-10-01 to 2030-10-31.
--- 401 Alpha, 402 Bravo, 403 Organization-level, 404 Alpha with its suspense after the range but execution in it,
--- 405 Alpha completed, 406 Bravo standalone without execution, 407 Alpha cancelled, 408 Alpha with its suspense before the range,
--- 409 Bravo work on the Event that straddles the start, 410 Alpha work on the cancelled Event, itself cancelled.
 INSERT INTO public.calendar_taskings (
   id, organization_id, title, event_id, responsible_group_id, suspense_on, execution_starts_on, execution_ends_on
 ) VALUES
@@ -57,14 +47,12 @@ INSERT INTO public.calendar_taskings (
   (pg_temp.id('408'), pg_temp.id('101'), 'Alpha already due', NULL, pg_temp.id('201'), '2030-09-30', NULL, NULL),
   (pg_temp.id('409'), pg_temp.id('101'), 'Bravo early support', pg_temp.id('302'), pg_temp.id('202'), '2030-12-15', NULL, NULL),
   (pg_temp.id('410'), pg_temp.id('101'), 'Alpha dropped support', pg_temp.id('305'), pg_temp.id('201'), '2030-12-16', NULL, NULL);
--- 501 and 502 are in Alpha, 503 and 504 in Bravo, 505 has no Group.
 INSERT INTO public.personnel (id, organization_id, group_id, rank, first_name, last_name, slug) VALUES
   (pg_temp.id('501'), pg_temp.id('101'), pg_temp.id('201'), 'SPC', 'Dana', 'Aldrin', 'aldrin-dana'),
   (pg_temp.id('502'), pg_temp.id('101'), pg_temp.id('201'), 'SGT', 'Eli', 'Alvarez', 'alvarez-eli'),
   (pg_temp.id('503'), pg_temp.id('101'), pg_temp.id('202'), 'PFC', 'Fay', 'Brooks', 'brooks-fay'),
   (pg_temp.id('504'), pg_temp.id('101'), pg_temp.id('202'), 'PFC', 'Gus', 'Bell', 'bell-gus'),
   (pg_temp.id('505'), pg_temp.id('101'), NULL, 'CPT', 'Hal', 'Unit', 'unit-hal');
--- 502's pick is under review, so it commits nobody.
 INSERT INTO public.calendar_tasking_participants (organization_id, tasking_id, personnel_id, review_since) VALUES
   (pg_temp.id('101'), pg_temp.id('401'), pg_temp.id('501'), NULL),
   (pg_temp.id('101'), pg_temp.id('401'), pg_temp.id('502'), now()),
@@ -93,18 +81,15 @@ SELECT public.cancel_calendar_event(pg_temp.id('101'), pg_temp.id('305'), 'Moved
 CREATE FUNCTION pg_temp.projection(p_org text DEFAULT '101') RETURNS jsonb LANGUAGE sql AS $$
   SELECT public.calendar_range_projection(pg_temp.id(p_org), '2030-10-01', '2030-10-31');
 $$;
--- The values of one key of one section, in the order the read returned them.
 CREATE FUNCTION pg_temp.column_of(p_section text, p_key text, p_org text DEFAULT '101') RETURNS uuid[] LANGUAGE sql AS $$
   SELECT coalesce(array_agg((item ->> p_key)::uuid ORDER BY position), ARRAY[]::uuid[])
   FROM jsonb_array_elements(pg_temp.projection(p_org) -> p_section) WITH ORDINALITY AS rows(item, position);
 $$;
--- "person:tasking" for each commitment, in the order the read returned them.
 CREATE FUNCTION pg_temp.commitments(p_org text DEFAULT '101') RETURNS text[] LANGUAGE sql AS $$
   SELECT coalesce(array_agg(
     right((item ->> 'personnelId'), 3) || ':' || right((item ->> 'taskingId'), 3) ORDER BY position), ARRAY[]::text[])
   FROM jsonb_array_elements(pg_temp.projection(p_org) -> 'commitments') WITH ORDINALITY AS rows(item, position);
 $$;
--- The Events the read says the caller has work on, in the order it returned them.
 CREATE FUNCTION pg_temp.events_with_work() RETURNS uuid[] LANGUAGE sql AS $$
   SELECT coalesce(array_agg((item ->> 'id')::uuid ORDER BY position), ARRAY[]::uuid[])
   FROM jsonb_array_elements(pg_temp.projection() -> 'events') WITH ORDINALITY AS rows(item, position)
@@ -113,7 +98,6 @@ $$;
 
 SET LOCAL ROLE authenticated;
 
--- An Organization-wide reader sees every Event and Tasking that overlaps the range.
 SELECT pg_temp.act_as('7');
 SELECT is(pg_temp.column_of('events', 'id'), ARRAY[pg_temp.id('302'), pg_temp.id('305'), pg_temp.id('301')],
   'Events that overlap the range come back in date order, including one that starts before it and a cancelled one');
@@ -135,7 +119,6 @@ SELECT is(
 SELECT is((SELECT count(*)::int FROM public.availability_entries WHERE organization_id = pg_temp.id('101')), 1,
   'the projection never creates availability');
 
--- A Group-scoped reader sees every Event but only the Taskings and People their scope covers.
 SELECT pg_temp.act_as('4');
 SELECT is(pg_temp.column_of('events', 'id'), ARRAY[pg_temp.id('302'), pg_temp.id('305'), pg_temp.id('301')],
   'an Alpha viewer sees the same Events');
@@ -158,12 +141,10 @@ SELECT is(pg_temp.column_of('suspenses', 'taskingId'), ARRAY[pg_temp.id('401')],
 SELECT is(pg_temp.commitments(), ARRAY['501:401', '501:404'], 'an Alpha operator sees the same commitments');
 SELECT is(pg_temp.events_with_work(), ARRAY[pg_temp.id('301')], 'an Alpha operator has work on the same Events');
 
--- An Organization-wide operator reads what the Organization-wide viewer does.
 SELECT pg_temp.act_as('2');
 SELECT is(pg_temp.commitments(), ARRAY['501:401', '501:403', '501:404', '503:402', '503:403', '505:403'],
   'an Organization-wide operator sees every counted commitment');
 
--- The range bounds are the only filter on dates.
 SELECT is(
   (SELECT jsonb_array_length(public.calendar_range_projection(pg_temp.id('101'), '2030-11-01', '2030-11-30') -> 'suspenses')),
   1, 'a later range holds only the Tasking whose suspense falls in it');
@@ -175,7 +156,6 @@ SELECT throws_ok($$SELECT public.calendar_range_projection(pg_temp.id('101'), '2
 SELECT throws_ok($$SELECT public.calendar_range_projection(pg_temp.id('101'), '2030-01-01', '2031-12-31')$$,
   '22023', NULL, 'a range over a year is refused');
 
--- No Calendar access, another Organization, no session.
 SELECT pg_temp.act_as('5');
 SELECT is(pg_temp.projection(), '{"events": [], "suspenses": [], "commitments": []}'::jsonb,
   'a member without Calendar access gets nothing');
@@ -191,7 +171,6 @@ SELECT throws_ok($$SELECT public.calendar_range_projection(pg_temp.id('101'), '2
   '42501', NULL, 'the anonymous role cannot call the read');
 RESET ROLE;
 
--- The switch hides everything from everyone.
 UPDATE public.organizations SET disabled_features = ARRAY['eventsAndTaskings'] WHERE id = pg_temp.id('101');
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('7');

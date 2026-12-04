@@ -44,7 +44,6 @@ export type {
 	TrainingStatus
 } from './training.types';
 
-/** Matches the `training_types.color` column default and the seeded value, so a type saved without a color renders gray. */
 export const DEFAULT_TRAINING_TYPE_COLOR = '#6b7280';
 export { isTrainingApplicable } from './utils/applicability';
 export { trainingExpirationDate } from './utils/trainingStatus';
@@ -83,7 +82,6 @@ export interface TrainingBatchImportInput {
 	records: TrainingBatchRecord[];
 }
 
-/** The most records one batch request saves; the client splits a larger class into requests of this size. */
 export const TRAINING_BATCH_LIMIT = 500;
 
 export interface TrainingBatchImportResult {
@@ -93,7 +91,6 @@ export interface TrainingBatchImportResult {
 	errors: Array<{ index: number; message: string }>;
 }
 
-/** Trusted request facts for Training references consumed by Onboarding. */
 export interface TrainingOnboardingActor {
 	readonly userId: string;
 	readonly orgId: string;
@@ -103,7 +100,6 @@ export interface TrainingOnboardingActor {
 	readonly scopeSet: GroupCoverage;
 }
 
-/** A type's name for labels and pickers. `archivedAt` is present only on an archived type. */
 export type TrainingTypeLabel = Pick<TrainingType, 'id' | 'name'> & { archivedAt?: string | null };
 
 export interface TrainingOnboardingReferencesPort {
@@ -118,21 +114,17 @@ export interface TrainingOnboardingReferencesPort {
 	): Promise<Map<string, Set<string>>>;
 }
 
-/** Every expired applicable Person for one training type, uncapped. */
 export interface ExpiredTrainingType {
 	trainingTypeId: string;
 	personnelIds: string[];
-	/** Days since the oldest of these expirations. */
 	maxDaysLate: number;
 }
 
 export interface TrainingSummary {
 	stats: TrainingStats;
 	expiredByType: ExpiredTrainingType[];
-	/** Every Person inside a warning window, per type, uncapped. */
 	dueSoonByType: TrainingDueSoon[];
 	expiredPersonnelCount: number;
-	/** People missing an applicable required record, other than those already expired. */
 	missingPersonnelCount: number;
 	groupDelinquencies: Array<{
 		groupId: string | null;
@@ -156,7 +148,6 @@ export interface TrainingSummaryInput {
 
 export interface DashboardTrainingSummaryInput extends TrainingSummaryInput {
 	onboardingPersonnelIds: string[];
-	/** The viewer's "YYYY-MM-DD" day that currency is judged on. */
 	asOf: string;
 }
 
@@ -165,7 +156,6 @@ export interface TrainingBriefingOption {
 	name: string;
 }
 
-/** Choices drawn from the caller's authorized roster and catalog; `types` are the selected view's required columns. */
 export interface TrainingBriefingFilterOptions {
 	views: TrainingBriefingOption[];
 	groups: TrainingBriefingOption[];
@@ -176,7 +166,6 @@ export interface TrainingBriefingFilterOptions {
 }
 
 export interface TrainingBriefingReportData {
-	/** The request after catalog normalization; the page and its URL mirror this value. */
 	input: TrainingBriefingReportInput;
 	organizationName: string;
 	briefing: TrainingBriefing;
@@ -214,7 +203,6 @@ export interface TrainingReportWorkbookExport {
 export const TRAINING_WORKSPACE_LANE_KEY = 'training' as const;
 export type TrainingWorkspaceItems<T> = T[] | Promise<T[]>;
 export interface TrainingWorkspaceReadiness {
-	/** Null when the Organization's goal could not be read: the day and the counts still hold. */
 	readinessGoalPercent: number | null;
 	readinessAsOf: string;
 }
@@ -230,7 +218,6 @@ export interface TrainingWorkspaceData {
 }
 export interface TrainingWorkspaceHydration {
 	orgId: string;
-	/** Each tab's latest confirmed change when the request left; see `confirmedBeforeRequest`. */
 	confirmedChangesByTab: ConfirmedChangesByTab;
 	personnel: LaneSnapshot<Personnel[]>;
 	groups: LaneSnapshot<Group[]>;
@@ -271,7 +258,6 @@ export interface TrainingPageAccess {
 	) => TrainingAffordance;
 }
 export type TrainingMatrixViewMode = 'alphabetical' | 'by-group';
-/** What a current cell shows: its month, a check mark, or nothing. */
 export type TrainingMatrixCurrentMark = 'date' | 'check' | 'blank';
 export interface TrainingPagePreferences {
 	selectedGroupId: string | null;
@@ -303,7 +289,6 @@ export interface TrainingSuggestionsResult {
 	trainingTypes: SavedTrainingType[];
 }
 
-/** What the training type editor needs: the catalog, the active personnel it previews against, and the ranks. */
 export interface TrainingTypeEditorData {
 	trainingTypes: SavedTrainingType[];
 	personnel: Personnel[];
@@ -324,7 +309,6 @@ export type TrainingTypeCreate = Pick<TrainingType, 'name'> & Partial<Omit<Train
 export type TrainingTypePatch = Partial<Omit<TrainingType, 'id' | 'sortOrder' | 'archivedAt'>>;
 export type TrainingViewCreate = Pick<TrainingView, 'name'> & Partial<Pick<TrainingView, 'columnIds'>>;
 export type TrainingViewPatch = Partial<Pick<TrainingView, 'name' | 'columnIds'>>;
-/** Record counts keyed by Training type id. */
 export type TrainingTypeUsage = Record<string, number>;
 export type TrainingTypeTiming = {
 	expirationMonths: number | null;
@@ -343,25 +327,18 @@ export type TrainingRankApplicabilityReference = {
 export interface TrainingCatalogPersistence {
 	listTypes(): Promise<SavedTrainingType[]>;
 	listViews(): Promise<SavedTrainingView[]>;
-	/** Each type's name and the rule that dates its expiry, so a reader can label and date a completion from one read. */
 	listTypeLabels(): Promise<Array<Pick<TrainingType, 'id' | 'name' | 'expirationMonths' | 'expirationDateOnly'>>>;
 	listRankApplicabilityReferences(): Promise<TrainingRankApplicabilityReference[]>;
 	findTypeByName(name: string): Promise<SavedTrainingType | null>;
 	findTypeTiming(id: string): Promise<TrainingTypeTiming | null>;
 	listTypeImportReferences(ids: readonly string[]): Promise<TrainingTypeImportReference[]>;
 	findTypeId(id: string): Promise<Pick<TrainingType, 'id'> | null>;
-	/** Adds or removes one Person; repeating either is a no-op. */
 	setPersonExemption(typeId: string, personnelId: string, exempt: boolean): Promise<void>;
 	createType(input: TrainingTypeCreate): Promise<SavedTrainingType>;
-	/** Resolves null when no active Training type with this id exists in the Organization: an archived type is not edited. */
 	patchType(id: string, fields: TrainingTypePatch): Promise<SavedTrainingType | null>;
-	/** Saves every position at once, or refuses with 409 when `expectedIds` is no longer the saved order. */
 	setTypeOrder(ids: readonly string[], expectedIds: readonly string[]): Promise<void>;
-	/** Archives or restores a type without touching its records; null when no Training type with this id exists. */
 	setTypeArchived(id: string, archived: boolean): Promise<SavedTrainingType | null>;
-	/** How many records (current and history, any Person) use each type; every type in the Organization appears. */
 	countTypeRecords(): Promise<TrainingTypeUsage>;
-	/** Refuses with 409 when the type has records. */
 	deleteType(id: string): Promise<void>;
 	createView(input: TrainingViewCreate): Promise<SavedTrainingView>;
 	patchView(id: string, fields: TrainingViewPatch): Promise<SavedTrainingView | null>;
@@ -419,13 +396,11 @@ export interface TrainingCompletionPersistence {
 	listPersonCompletions(personnelId: string): Promise<PersonnelTraining[]>;
 	listPersonHistory(personnelId: string): Promise<TrainingCompletionHistoryEntry[]>;
 	findEntry(kind: TrainingCompletionKind, id: string): Promise<TrainingCompletionEntryResource | null>;
-	/** Edits the entry in place without superseding it; null when the caller cannot change it. */
 	correctEntry(
 		kind: TrainingCompletionKind,
 		id: string,
 		fields: TrainingCompletionCorrection
 	): Promise<CorrectedTrainingCompletion | null>;
-	/** Returns null when the pair already exists, so a racing create can re-read and patch it. */
 	createRecord(input: TrainingCompletionCreate): Promise<SavedTrainingCompletion | null>;
 	patchRecord(id: string, fields: TrainingCompletionPatch): Promise<SavedTrainingCompletion>;
 	deleteRecord(id: string): Promise<void>;

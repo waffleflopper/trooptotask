@@ -37,15 +37,11 @@ interface WorkflowStepRecord {
 	value: string;
 	label: string;
 	color: string;
-	/** Which of the five progress phases the step belongs to. */
 	phase: 1 | 2 | 3 | 4 | 5;
-	/** The evaluator the step waits on; the step is absent from an entry that has no one in that role. */
 	role?: 'intermediateRater' | 'reviewer';
-	/** An optional step is offered by its own button and skipped by Back and Next. */
 	optional?: true;
 }
 
-/** The Evaluation lifecycle in chain order. `null` is "Not tracked" and sits outside the chain. */
 const STEP_RECORDS = [
 	{ value: 'drafting', label: 'Drafting', color: '#6b7280', phase: 1 },
 	{ value: 'command-review', label: 'Command Review', color: '#0ea5e9', phase: 1, optional: true },
@@ -94,17 +90,14 @@ export interface RatingSchemeEntry {
 	notes: string | null;
 	reportType: ReportType | null;
 	workflowStatus: WorkflowStatus | null;
-	/** When an operator took the entry off the rating scheme; null while it is listed. Independent of the step. */
 	archivedAt: string | null;
 }
 
 export interface EvaluationPhase {
-	/** 0 when the evaluation is not tracked. */
 	step: 0 | 1 | 2 | 3 | 4 | 5;
 	label: string;
 }
 
-/** The rated Person's newest noncompleted evaluation, with evaluator display names resolved. */
 export interface PersonnelActiveEvaluation {
 	entryId: string;
 	evalType: RatingSchemeEntry['evalType'];

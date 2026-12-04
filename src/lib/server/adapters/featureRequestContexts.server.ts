@@ -248,7 +248,6 @@ export function createRequestRatingSchemeDeletionContext(
 	};
 }
 
-/** The feature that owns a request target describes it with the requester's access. */
 export function createRequestDeletionRequestSubmissionContext(request: AdmittedOrganizationRequest) {
 	const owners = {
 		auth: request.auth,

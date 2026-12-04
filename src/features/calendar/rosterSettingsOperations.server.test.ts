@@ -137,8 +137,6 @@ describe('saveRosterSettings', () => {
 			ends_on: null,
 			rules: { pool: null, weekendMode: 'separate' }
 		});
-		// Counts move only on days the duty is pulled. Pike pulled both, so he ends at 0. Kim gained one on the
-		// 15th and held it on leave the 16th. Same count carries into both Separate tracks.
 		expect(await numbersOf(ctx, next.id)).toEqual([
 			[PIKE, 'weekday', 0],
 			[PIKE, 'weekend', 0],
@@ -171,7 +169,6 @@ describe('saveRosterSettings', () => {
 
 		await saveRosterSettings(ctx, settings({ weekendMode: 'none' }));
 
-		// The 15th moved Pike and Kim to 3. Pike pulled the 16th and Kim moved to 4.
 		expect(await numbersOf(ctx, (await forms(ctx))[1].id)).toEqual([
 			[PIKE, 'weekday', 0],
 			[KIM, 'weekday', 4]

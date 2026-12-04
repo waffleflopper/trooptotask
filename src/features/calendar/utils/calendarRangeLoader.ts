@@ -31,7 +31,6 @@ export async function loadCalendarRange(orgId: string, read: CalendarRangeReques
 	return response.json() as Promise<CalendarRangeData>;
 }
 
-/** Begin before requesting a range so applying it keeps saves and deletes confirmed meanwhile. */
 export function beginCalendarRangeRead(): CalendarRangeRead {
 	const reads = {
 		availability: calendarAvailabilitySnapshots.beginSnapshot(),
@@ -48,7 +47,6 @@ export function beginCalendarRangeRead(): CalendarRangeRead {
 	};
 }
 
-/** Applies each collection the read returned; a collection it did not request keeps its rows. */
 export function mergeCalendarRangeIntoStores(orgId: string, data: CalendarRangeData, read: CalendarRangeRead): void {
 	const range = { rangeStart: data.rangeStart, rangeEnd: data.rangeEnd };
 	if (data.availabilityEntries) read.availability.apply(data.availabilityEntries, orgId, { range });
@@ -62,11 +60,6 @@ export function mergeCalendarRangeIntoStores(orgId: string, data: CalendarRangeD
 
 export type RereadResult = 'read' | 'failed' | 'abandoned';
 
-/**
- * Reads the assignments of `range` again, held or not, after a write the server refused because another operator
- * changed them. Nothing is applied once the user has left the Organization or `isCurrent` turns false; a failed read
- * leaves the stores as they were.
- */
 export async function rereadAssignments(
 	orgId: string,
 	range: CalendarBufferedRange,

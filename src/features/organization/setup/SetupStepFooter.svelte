@@ -12,9 +12,7 @@
 		note = 'Changes save as you make them',
 		continueLabel
 	}: {
-		/** Replaces the default save, which records the step reviewed unless its data already makes it Done. */
 		save?: SetupStepSave;
-		/** Why Continue is unavailable. Shown in place of the note while set. */
 		blocked?: string | null;
 		note?: string;
 		continueLabel?: string;

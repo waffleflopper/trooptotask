@@ -1,5 +1,3 @@
--- Calendar availability writes its own audit entries with labels saved at the time of the change. Every write and
--- read below runs as an ordinary signed-in member unless it is unit setup or readback.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -12,7 +10,6 @@ CREATE FUNCTION pg_temp.act_as(p_user text) RETURNS void LANGUAGE sql AS $$
     set_config('request.jwt.claims', json_build_object('sub', pg_temp.id(p_user), 'role', 'authenticated')::text, true);
 $$;
 
--- 1 owner with a profile, 2 admin, 3 Calendar operator without a profile, 4 Calendar viewer, 5 another unit's owner.
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at)
 SELECT pg_temp.id(n::text), 'authenticated', 'authenticated', 'audit-' || n || '@example.test', now()
 FROM generate_series(1, 5) AS n;
@@ -87,7 +84,6 @@ SELECT results_eq(
        '{"startDate": "2030-11-12", "endDate": "2030-11-20"}'::jsonb) $$,
   'a deleted entry keeps the labels it had, after the person and status type are renamed; a member without a profile is named by email');
 
--- Rollback: a constraint the audit row cannot meet makes the audit write fail.
 ALTER TABLE public.audit_logs ADD CONSTRAINT audit_test_rejects_created CHECK (action <> 'availability.created') NOT VALID;
 SELECT pg_temp.act_as('3');
 SET LOCAL ROLE authenticated;

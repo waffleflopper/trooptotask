@@ -7,10 +7,8 @@ const ROSTER_VIEW_OPTIONS = [
 ];
 
 export interface PersonnelToolbarInput {
-	/** Null when the roster has one way to read it, so there is no choice to offer. */
 	viewMode: RosterViewMode | null;
 	onViewModeChange: (mode: RosterViewMode) => void;
-	/** Null when no visible Group has sub-groups. */
 	showSubGroups: ToolbarMenuToggle | null;
 	onManageGroups: (() => void) | null;
 	importHref: string | null;

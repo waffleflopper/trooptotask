@@ -1,4 +1,3 @@
--- Rating Scheme lane alone can read its references, with strict Group scope.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

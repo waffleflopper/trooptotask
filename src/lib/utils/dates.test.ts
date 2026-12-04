@@ -228,16 +228,16 @@ describe('getMonthDates', () => {
 
 describe('isWeekend', () => {
 	it('returns true for Saturday', () => {
-		expect(isWeekend(new Date(2026, 2, 14))).toBe(true); // Saturday
+		expect(isWeekend(new Date(2026, 2, 14))).toBe(true);
 	});
 
 	it('returns true for Sunday', () => {
-		expect(isWeekend(new Date(2026, 2, 15))).toBe(true); // Sunday
+		expect(isWeekend(new Date(2026, 2, 15))).toBe(true);
 	});
 
 	it('returns false for weekdays', () => {
-		expect(isWeekend(new Date(2026, 2, 13))).toBe(false); // Friday
-		expect(isWeekend(new Date(2026, 2, 9))).toBe(false); // Monday
+		expect(isWeekend(new Date(2026, 2, 13))).toBe(false);
+		expect(isWeekend(new Date(2026, 2, 9))).toBe(false);
 	});
 });
 
@@ -265,7 +265,7 @@ describe('getMonthName', () => {
 
 describe('getDayName', () => {
 	it('returns short day name by default', () => {
-		expect(getDayName(new Date(2026, 2, 13))).toBe('Fri'); // Friday
+		expect(getDayName(new Date(2026, 2, 13))).toBe('Fri');
 	});
 
 	it('returns full day name when short=false', () => {

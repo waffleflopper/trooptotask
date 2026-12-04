@@ -29,7 +29,6 @@ const { heldPosts, heldSubmissions, submittedForms, invalidateAll } = vi.hoisted
 vi.mock('$lib/stores/toast.svelte', () => ({ toastStore: { success: vi.fn() } }));
 vi.mock('$app/navigation', () => ({ invalidateAll }));
 
-// Rank on/off changes post with fetch; the names editor posts through enhance. Both hold until the test answers.
 vi.mock('$app/forms', () => ({
 	deserialize: (text: string) => JSON.parse(text),
 	enhance: (
@@ -218,7 +217,6 @@ function renderRankPage(ranks: SettingsRankCatalogRow[], canManageCatalog = true
 		view.rerender({ data: { ranksSettings: rankSettings(next) } as never, form, params: { orgId: 'org-1' } });
 	return {
 		unmount: view.unmount,
-		/** The catalog SvelteKit loads after a successful write. */
 		reload: async (next: SettingsRankCatalogRow[]) => {
 			await show(next, null);
 			await vi.runAllTimersAsync();

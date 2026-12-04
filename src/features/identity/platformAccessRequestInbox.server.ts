@@ -22,13 +22,11 @@ export interface AccessRequestInboxPage {
 
 export interface IdentityAccessRequestInboxReader {
 	readOpen(input: { limit: number }): Promise<AccessRequestInboxPage>;
-	/** Requests an operator approved or rejected since `since`. Invitation auto-approvals were never in the queue. */
 	readClosed(input: { since: Date; limit: number }): Promise<AccessRequestInboxPage>;
 	get(id: string): Promise<AccessRequestInboxRow | null>;
 	accountExists(email: string): Promise<boolean>;
 }
 
-/** Bounded reads for the platform Inbox; the page and its count come from one statement. */
 export function createIdentityAccessRequestInboxReader(client: SupabaseClient): IdentityAccessRequestInboxReader {
 	function page(result: { data: unknown; error: unknown; count: number | null }): AccessRequestInboxPage {
 		if (result.error || !Array.isArray(result.data) || typeof result.count !== 'number')

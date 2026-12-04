@@ -12,7 +12,6 @@
 	}: {
 		eyebrow: string;
 		title: string;
-		/** Absent while the viewer is still choosing the item. */
 		status?: ReadinessItemStatus;
 		standing?: string;
 	} = $props();

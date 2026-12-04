@@ -3,7 +3,6 @@ import { sendAuthEmail } from './authEmailDelivery.server';
 import { createIdentityPlatformSupportReader } from './platformSupportReader.server';
 import type { IdentityPlatformAccountEmailPort } from './contracts';
 
-/** Source-owned account lookup and OTP delivery for already-authorized Platform commands. */
 export function createIdentityPlatformAccountEmailPort(client: SupabaseClient): IdentityPlatformAccountEmailPort {
 	const accounts = createIdentityPlatformSupportReader(client);
 	return {

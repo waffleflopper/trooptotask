@@ -38,10 +38,7 @@ export async function requestPublicPasswordRecovery(
 	}
 
 	const redirectTo = getAuthConfirmRedirectTo(input.origin, 'recovery');
-	try {
-		await (deps.sendEmail ?? sendPublicRecoveryEmail)(email, redirectTo);
-	} catch {
-		// Public recovery never reveals whether this address has an account or delivery succeeded.
-	}
+	const sendEmail = deps.sendEmail ?? sendPublicRecoveryEmail;
+	await sendEmail(email, redirectTo).catch(() => undefined);
 	return { status: 'accepted', email };
 }

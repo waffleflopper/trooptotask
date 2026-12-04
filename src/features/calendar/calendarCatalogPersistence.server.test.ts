@@ -329,7 +329,6 @@ describe('Calendar ordinary catalog persistence', () => {
 			if (method === 'PATCH') expect(body).not.toHaveProperty('sort_order');
 			expect(body).not.toHaveProperty('show_on_calendar');
 		}
-		// Roster rules change only when a DA 6 form closes, so a details edit never writes them.
 		const typePatches = state.requests.filter(
 			({ table, method }) => table === 'assignment_types' && method === 'PATCH'
 		);

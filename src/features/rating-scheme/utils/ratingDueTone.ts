@@ -2,13 +2,10 @@ import type { RatingDueStatus } from '../rating-scheme.types';
 
 export interface RatingDueTone {
 	text: string;
-	/** Fill for the left rail of a row or sheet header. */
 	rail: string;
-	/** A 3 px inset edge on the first cell of a table row; it adds no width. */
 	insetRail: string;
 }
 
-/** Readiness reads green, amber, orange, red; a completed entry is muted. */
 export const ratingDueTone: Record<RatingDueStatus, RatingDueTone> = {
 	current: {
 		text: 'text-success-foreground',

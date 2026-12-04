@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { nextCleanupRun, retentionCutoff, retentionDeletionDate } from './retentionCutoff';
+import { readFileSync } from 'node:fs';
+import { CLEANUP_RUN_HOUR_UTC, nextCleanupRun, nominalRetentionDeletionRun, retentionCutoff } from './retentionCutoff';
 
 const cases = [
 	{
@@ -72,9 +73,9 @@ const cases = [
 	}
 ];
 
-describe('retentionDeletionDate', () => {
+describe('nominalRetentionDeletionRun', () => {
 	it.each(cases)('$name', ({ archivedAt, months, run }) => {
-		const deletion = retentionDeletionDate(archivedAt, months);
+		const deletion = nominalRetentionDeletionRun(archivedAt, months);
 
 		expect(deletion.toISOString()).toBe(run);
 		expect(archivedAt <= retentionCutoff(deletion, months)).toBe(true);
@@ -83,7 +84,7 @@ describe('retentionDeletionDate', () => {
 	});
 
 	it('accepts a Date', () => {
-		expect(retentionDeletionDate(new Date('2024-11-02T03:00:00.000Z'), 24).toISOString()).toBe(
+		expect(nominalRetentionDeletionRun(new Date('2024-11-02T03:00:00.000Z'), 24).toISOString()).toBe(
 			'2026-11-02T05:00:00.000Z'
 		);
 	});
@@ -94,7 +95,7 @@ describe('retentionDeletionDate', () => {
 		{ archivedAt: '2024-11-02T03:00:00.000Z', months: 1.5 },
 		{ archivedAt: '2024-11-02T03:00:00.000Z', months: Number.NaN }
 	])('rejects archivedAt=$archivedAt months=$months', ({ archivedAt, months }) => {
-		expect(() => retentionDeletionDate(archivedAt, months)).toThrow(RangeError);
+		expect(() => nominalRetentionDeletionRun(archivedAt, months)).toThrow(RangeError);
 	});
 });
 
@@ -105,5 +106,17 @@ describe('nextCleanupRun', () => {
 		{ now: '2026-12-31T23:00:00.000Z', run: '2027-01-01T05:00:00.000Z' }
 	])('after $now is $run', ({ now, run }) => {
 		expect(nextCleanupRun(new Date(now)).toISOString()).toBe(run);
+	});
+});
+
+describe('CLEANUP_RUN_HOUR_UTC', () => {
+	it('matches the daily hour Vercel runs the archived records cleanup', () => {
+		const cleanup = (
+			JSON.parse(readFileSync(new URL('../../../vercel.json', import.meta.url), 'utf8')) as {
+				crons: { path: string; schedule: string }[];
+			}
+		).crons.find((cron) => cron.path === '/api/cleanup-archived-records');
+
+		expect(cleanup?.schedule).toBe(`0 ${CLEANUP_RUN_HOUR_UTC} * * *`);
 	});
 });

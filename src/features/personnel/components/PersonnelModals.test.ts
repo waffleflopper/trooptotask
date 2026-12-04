@@ -510,7 +510,6 @@ describe('scoped Personnel creation', () => {
 		expect(personnelStore.items).toEqual([]);
 		expect(modals.isOpen('personnel-modal')).toBe(true);
 		expect((screen.getByLabelText('Last name') as HTMLInputElement).value).toBe('Scoped');
-		// The only permitted Group, once chosen, leaves nothing to pick, so the field reads as text.
 		expect(screen.getByText('Group:').parentElement?.textContent?.trim()).toBe('Group: Alpha');
 		fail = false;
 		await fireEvent.click(screen.getByTestId('personnel-save'));

@@ -9,7 +9,6 @@ import type {
 	PolicyResource
 } from '$lib/access/policyEvaluator';
 
-/** Delivery supplies advisory UI decisions; server operations still enforce policy. */
 export interface RatingSchemeAffordance {
 	readonly allowed: boolean;
 	readonly visible: boolean;
@@ -46,13 +45,11 @@ export {
 
 export const RATING_SCHEME_WORKSPACE_LANE_KEY = 'ratingScheme' as const;
 
-/** Authorized Evals facts; Personnel owns the active reference lookup. */
 export interface RatingSchemeWorkspaceData {
 	personnelLookup: PersonnelLookup[];
 	ratingSchemeEntries: RatingSchemeEntry[];
 }
 
-/** One entry with the roster references its editor offers. */
 export interface RatingSchemeEntryEditorData {
 	entry: RatingSchemeEntry;
 	personnelLookup: PersonnelLookup[];
@@ -91,14 +88,12 @@ export interface RatingSchemeWriteReference {
 	reviewerPersonId: string | null;
 }
 
-/** The current rater's last day closes this evaluation as a Change of Rater; the new rater starts the next one. */
 export interface RatingSchemeRaterChange {
 	changeDate: string;
 	raterPersonId: string | null;
 	raterName: string | null;
 }
 
-/** A workflow move names the step the caller saw, so a move from a stale view is refused. */
 export interface RatingSchemeMove {
 	from: WorkflowStatus | null;
 	to: WorkflowStatus | null;
@@ -106,26 +101,22 @@ export interface RatingSchemeMove {
 
 export interface RatingSchemeTransition {
 	entry: SavedRatingSchemeEntry;
-	/** False when the evaluation was already at the requested step. */
 	moved: boolean;
 }
 
 export interface RatingSchemeRaterChangeResult {
 	entry: SavedRatingSchemeEntry;
-	/** Null when the evaluation was already completed, so nothing changed. */
 	successor: SavedRatingSchemeEntry | null;
 }
 
 export interface RatingSchemeArchiveResult {
 	entry: SavedRatingSchemeEntry;
-	/** False when the entry was already archived or already listed, as asked. */
 	changed: boolean;
 }
 
 export interface RatingSchemePersistence {
 	listWorkspace(): Promise<SavedRatingSchemeEntry[]>;
 	findWriteReference(id: string): Promise<RatingSchemeWriteReference | null>;
-	/** The rated Person's entries, newest rating period end first. */
 	listPersonReadiness(personnelId: string): Promise<SavedRatingSchemeEntry[]>;
 	countEntries(): Promise<number>;
 	create(input: RatingSchemeCreateValues): Promise<SavedRatingSchemeEntry>;
@@ -154,7 +145,6 @@ export interface RatingSchemeWorkspaceRouteData {
 	ratingScheme: { data: Promise<RatingSchemeWorkspaceResult | RatingSchemeWorkspaceRestricted> };
 }
 
-/** Evaluation facts the Dashboard needs to bucket due dates and name an overdue entry; evaluators and notes stay out. */
 export interface RatingSchemeDueEntry {
 	id: string;
 	ratedPersonId: string;
@@ -164,7 +154,6 @@ export interface RatingSchemeDueEntry {
 	workflowStatus: WorkflowStatus | null;
 }
 
-/** Trusted request facts supplied after Organization admission. */
 export interface RatingSchemeDueActor {
 	readonly userId: string;
 	readonly orgId: string;
@@ -174,7 +163,6 @@ export interface RatingSchemeDueActor {
 	readonly scopeSet: GroupCoverage;
 }
 
-/** Optional Dashboard projection governed by Rating Scheme's own lane and row scope. */
 export interface RatingSchemeDuePort {
 	listDueEntries(actor: RatingSchemeDueActor): Promise<RatingSchemeDueEntry[]>;
 }

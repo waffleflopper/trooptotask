@@ -29,7 +29,6 @@ function renderR4(view: Da6View | null = r4) {
 	});
 }
 
-/** The visible text of one person's cells, from 1 Oct, read through the table's own headers. */
 function rowCells(lastName: string, from: number, through: number): string[] {
 	const row = screen.getByRole('rowheader', { name: lastName }).closest('tr')!;
 	return within(row)

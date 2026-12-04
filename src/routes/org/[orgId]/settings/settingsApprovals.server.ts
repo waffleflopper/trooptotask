@@ -2,7 +2,6 @@ import { listDeletionRequests, type DeletionRequestReadContext } from '$features
 import type { DeletionRequestApproval } from '$features/deletion-requests/contracts';
 
 export type ApprovalsSettingsData = {
-	/** Newest first. */
 	pendingRequests: DeletionRequestApproval[];
 };
 

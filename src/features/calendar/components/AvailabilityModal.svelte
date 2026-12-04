@@ -22,7 +22,6 @@
 	interface Props {
 		request: AvailabilityEditorRequest;
 		statusTypes: StatusType[];
-		/** The type a new entry starts on; the first type when omitted. */
 		defaultStatusTypeId?: string;
 		existingEntries: AvailabilityEntry[];
 		saving: boolean;
@@ -69,7 +68,6 @@
 	let note = $state('');
 	let uncertain = $state(false);
 
-	// An archived type is chosen only by the entry already using it, so saving other fields keeps its status.
 	const choices = $derived(
 		statusTypes.filter((status) => !status.archivedAt || status.id === editingEntry?.statusTypeId)
 	);
@@ -98,7 +96,6 @@
 		resetForm();
 	}
 
-	// Starter types can be added from the empty picker while the dialog stays open.
 	$effect(() => {
 		if (!selectedStatusId && choices.length > 0) selectedStatusId = defaultStatusTypeId || choices[0].id;
 	});

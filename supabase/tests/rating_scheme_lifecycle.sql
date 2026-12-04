@@ -1,13 +1,3 @@
--- An Evaluation jumps to any present step, as an ordinary signed-in Evals operator.
--- Each refusals row names, for the evaluators an entry has and a group of steps it may sit at, the targets that are
--- "refused" (SQLSTATE 55000): the steps an absent evaluator leaves out, and Not tracked unless the entry is at drafting
--- or completed. Every other target moves, and the current step is "unchanged" (the call returns false). The same rows
--- are asserted against isWorkflowMoveAllowed in evaluationWorkflow.test.ts, so the rule cannot change on one side alone.
---
---   none      no intermediate rater, no reviewer
---   both      an intermediate rater and a reviewer, by Person
---   reviewer  a reviewer by name only
---   legacy    left at With Intermediate Rater after the intermediate rater was cleared to a blank name
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -42,7 +32,6 @@ BEGIN
   RETURN v_id;
 END;
 $$;
--- Puts an entry at a step by one jump; the legacy entry then loses its intermediate rater.
 CREATE FUNCTION pg_temp.at_step(p_roles text, p_label text) RETURNS uuid LANGUAGE plpgsql AS $$
 DECLARE v_id uuid := pg_temp.new_entry(p_roles);
 BEGIN
@@ -56,8 +45,7 @@ BEGIN
   RETURN v_id;
 END;
 $$;
--- Tries one move and undoes it, so every target is tried from the same starting step.
-CREATE FUNCTION pg_temp.attempt(p_entry uuid, p_to text) RETURNS text LANGUAGE plpgsql AS $$
+CREATE FUNCTION pg_temp.attempt_then_undo(p_entry uuid, p_to text) RETURNS text LANGUAGE plpgsql AS $$
 BEGIN
   IF NOT (public.transition_rating_scheme_entry(pg_temp.id('101'), p_entry,
     (SELECT workflow_status FROM public.rating_scheme_entries WHERE id = p_entry), pg_temp.step(p_to)) ->> 'moved')::boolean THEN
@@ -134,7 +122,7 @@ UPDATE matrix SET entry = pg_temp.at_step(roles, from_step);
 SELECT is((SELECT count(*)::int FROM matrix m JOIN public.rating_scheme_entries r ON r.id = m.entry
     WHERE r.workflow_status IS NOT DISTINCT FROM pg_temp.step(m.from_step)), 40,
   'every starting step was reached by one jump');
-SELECT is(pg_temp.attempt(m.entry, t.target),
+SELECT is(pg_temp.attempt_then_undo(m.entry, t.target),
     CASE WHEN t.target = m.from_step THEN 'unchanged' WHEN t.target = ANY (m.refused) THEN 'refused' ELSE t.target END,
     m.roles || ': ' || m.from_step || ' to ' || t.target)
 FROM matrix m CROSS JOIN unnest(pg_temp.steps()) AS t(target)
@@ -188,7 +176,6 @@ SELECT is((SELECT result FROM returned WHERE label = 'repeat'),
 SELECT is((SELECT workflow_status FROM public.rating_scheme_entries WHERE id = (SELECT entry FROM stale)), 'rater-signed',
   'the repeated move left the entry where the first move put it');
 
--- Out of scope and view-only members.
 INSERT INTO probe SELECT pg_temp.at_step('none', 'with-rater');
 SELECT pg_temp.act_as('3');
 SELECT throws_ok(format($$ SELECT public.transition_rating_scheme_entry(%L, %L, 'with-rater', 'rater-signed') $$, pg_temp.id('101'),
@@ -208,7 +195,6 @@ SELECT pg_temp.act_as('2');
 SELECT is((SELECT workflow_status FROM public.rating_scheme_entries WHERE id = (SELECT entry FROM probe)), 'with-rater',
   'denied calls left the entry where it was');
 
--- Change of rater.
 INSERT INTO changed (entry) SELECT pg_temp.at_step('both', 'with-rater');
 INSERT INTO returned SELECT 'change', public.change_rating_scheme_rater(pg_temp.id('101'), entry, '2030-06-15', pg_temp.id('303'), NULL)
 FROM changed;

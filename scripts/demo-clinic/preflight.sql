@@ -1,4 +1,3 @@
--- Owner-run read-only preview of the exact target. No data changes.
 BEGIN READ ONLY;
 SELECT id, name, suspended_at FROM public.organizations
 WHERE id = '3d4fe26d-6bf1-4165-af93-2907373bbfd4';

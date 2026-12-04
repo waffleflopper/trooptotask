@@ -2,8 +2,6 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
 
--- created_at and updated_at describe row storage, not domain transitions. All other
--- *_at columns are reviewed, including operational timers and user-entered dates.
 CREATE TEMP TABLE lifecycle_allowlist (
   table_name text, columns text[], privileges text[], reason text NOT NULL CHECK (length(reason) > 0),
   table_schema text NOT NULL DEFAULT 'public'

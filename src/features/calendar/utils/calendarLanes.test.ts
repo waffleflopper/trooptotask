@@ -196,7 +196,6 @@ describe('buildCalendarLanes', () => {
 
 describe('assignment lanes on days a type takes no duty', () => {
 	const actions = { editDay: () => {}, openDay: () => {} };
-	// 3 and 4 October 2026 are the Saturday and Sunday; the closure makes Friday the 2nd a holiday.
 	const closure = specialDay('2026-10-02', 'Training holiday');
 	const buttons = (lane: CalendarLane) => days(lane).filter((day) => day.open).length;
 

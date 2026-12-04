@@ -4,7 +4,6 @@ export function normalizeOrganizationName(value: string): string {
 	return value.trim().replace(/\s+/g, ' ');
 }
 
-/** "02 NOV 24" for the day `dateStr` falls on in `timeZone`. */
 export function formatRosterDate(dateStr: string, timeZone: string): string {
 	const parts = new Intl.DateTimeFormat('en-US', {
 		timeZone,

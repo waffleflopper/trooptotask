@@ -32,7 +32,6 @@ export interface StatusImportSource {
 	nameSplitter: ColumnSplitter<StatusImportColumns>;
 	statusTypes: readonly StatusType[];
 	entries: readonly AvailabilityEntry[];
-	/** Ranges already read for this import; outlives the lane, which is rebuilt as the stores change. */
 	loaded: CalendarDateRange[];
 	createStatusType?: (name: string) => Promise<StatusType | null>;
 	reloadEntries(range: CalendarDateRange): Promise<void>;

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { scrollLeftToRevealColumn } from './revealColumn';
 
-// A 390 px phone: 120 px sticky name column, so 270 px of date area showing 8 columns of 32 px plus 14 px.
 const phone = { clientWidth: 390, leadingWidth: 120, columnWidth: 32 };
 
 describe('scrollLeftToRevealColumn', () => {

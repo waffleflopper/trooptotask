@@ -1,4 +1,3 @@
-// A bounded ordinary authenticated PUT, distinct from native Training editor proof.
 export async function requestAuditTrainingUpdate(target, { origin, orgId, body }) {
 	if (target.location.origin !== origin) throw new Error('Use an owned app page');
 	if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(orgId))

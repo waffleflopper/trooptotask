@@ -170,7 +170,6 @@ async function cleanup() {
 		state = await readJSON(path.join(session, 'session.json'));
 	} catch (error) {
 		if (error.code === 'ENOENT') {
-			// Remove only an empty allocation; never infer ownership of its contents.
 			try {
 				await fs.rmdir(session);
 			} catch (missing) {

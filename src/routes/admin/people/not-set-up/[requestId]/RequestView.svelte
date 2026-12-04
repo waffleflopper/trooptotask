@@ -17,8 +17,6 @@
 	const retry = () => void invalidateAll();
 	const request = $derived(data.request);
 
-	// A failed command can follow a write that took effect, so every result re-reads the page. Only a finished
-	// rescission leaves instead, because the request no longer waits.
 	function afterCommand(succeeded: boolean, action: string | null) {
 		if (!(succeeded && action === 'rescindAccess')) void invalidateAll();
 	}

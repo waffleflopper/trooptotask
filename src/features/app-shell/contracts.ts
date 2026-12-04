@@ -34,7 +34,6 @@ export interface ReadyAppShell {
 	};
 	preferences: UserOrgPreferences;
 	announcements: Announcement[];
-	/** The newest published entries the What's New dialog shows. */
 	whatsNew: PublishedWhatsNewEntry[];
 }
 

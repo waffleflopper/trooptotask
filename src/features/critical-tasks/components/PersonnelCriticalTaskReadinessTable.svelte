@@ -13,7 +13,6 @@
 		readiness: PersonnelCriticalTaskReadiness;
 		orgId: string;
 		onOpen: (taskId: string) => void;
-		/** Absent when the viewer cannot record validations. */
 		onRecord?: () => void;
 	} = $props();
 

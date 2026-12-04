@@ -18,7 +18,6 @@ export function resetHistory(): void {
 	page.shallow = null;
 }
 
-/** A shallow goto adds or replaces a history entry that carries its state; any other goto leaves the page alone. */
 export async function goto(
 	href: string,
 	options?: { shallow?: boolean; replace?: boolean; state?: HistoryState }

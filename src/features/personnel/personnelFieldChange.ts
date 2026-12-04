@@ -13,7 +13,6 @@ export function personnelBulkFieldLabel(field: PersonnelBulkField): string {
 	return PERSONNEL_BULK_FIELDS.find((entry) => entry.field === field)?.label ?? field;
 }
 
-/** The Person's saved value, or '' when there is none. */
 export function personnelFieldValue(person: Personnel, field: PersonnelBulkField): string {
 	return (person[field] ?? '').trim();
 }
@@ -37,7 +36,6 @@ export function withFieldChange(person: Personnel, change: PersonnelFieldChange)
 }
 
 export interface PersonnelFieldPlan {
-	/** People whose value differs, in the order given. */
 	changing: Array<{ person: Personnel; from: string }>;
 	alreadySet: number;
 }

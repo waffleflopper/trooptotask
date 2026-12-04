@@ -41,7 +41,6 @@ const lanes = [
 	{ name: 'Training reports', load: trainingReports },
 	{ name: 'Training workspace', load: trainingWorkspace }
 ];
-// These check only the Organization and its switch; each load beneath them checks membership.
 const featureLayouts = [
 	{ name: 'Critical Tasks', load: criticalTasks },
 	{ name: 'Training', load: training }
@@ -86,7 +85,6 @@ function eventFor<TEvent>(
 									access_scope_group_ids: []
 								}
 					);
-				// A viewer's private reads stay pending, so the load must return without them.
 				if (state === 'viewer') return new Promise<Response>(() => {});
 				throw new Error(`Private data must not be loaded: ${url.pathname}`);
 			}

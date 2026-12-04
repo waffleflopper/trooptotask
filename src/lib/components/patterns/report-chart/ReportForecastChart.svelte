@@ -11,7 +11,6 @@
 		percent: number;
 	}
 
-	/** Lapses between two consecutive points; `emphasized` bars sit inside the highlighted band. */
 	export interface ReportForecastBar {
 		start: string;
 		end: string;
@@ -79,10 +78,6 @@
 		return b.left >= a.right + LABEL_GAP;
 	}
 
-	/**
-	 * Distance from a point to the nearest glyph edge of its value label, moved past any
-	 * horizontal rule the glyphs would otherwise strike. `direction` is -1 above, 1 below.
-	 */
 	function valueLabelOffset(pointY: number, direction: 1 | -1, ruleYs: number[], minOffset: number): number {
 		let offset = minOffset;
 		for (const distance of ruleYs.map((y) => (y - pointY) * direction).sort((a, b) => a - b)) {
@@ -272,7 +267,6 @@
 							class="fill-foreground text-[11px] font-mono font-semibold"
 						/>
 					{/each}
-					<!-- The forecast never rises, so the line stays below the start point and above the end point. -->
 					<Circle cx={firstX} cy={firstY} r={4} class="fill-foreground" />
 					<Text
 						value={`${first.percent}%`}

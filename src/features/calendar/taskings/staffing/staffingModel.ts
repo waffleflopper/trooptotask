@@ -5,7 +5,6 @@ import { TASKING_STAFFING_MAX, type StaffingCount, type Tasking, type TaskingRes
 
 export type { NamedPeople, StaffingCount } from '../taskingModel';
 
-/** A picked Person whose roster scope the reader covers. Picks outside it are only counted. */
 export interface TaskingPick {
 	personnelId: string;
 	rank: string;
@@ -16,11 +15,9 @@ export interface TaskingPick {
 	clinicRole: string;
 	archived: boolean;
 	selectedAt: string;
-	/** When the pick stopped qualifying. Only an explicit keep or removal clears it; restoring the Person does not. */
 	reviewSince: string | null;
 }
 
-/** One read's answer: the picks it checked and how many of them lack Availability on an execution day. */
 export interface AvailabilityCoverage {
 	checked: number;
 	uncovered: number;
@@ -29,12 +26,10 @@ export interface AvailabilityCoverage {
 export const NO_STAFFING: StaffingCount = { picked: 0, needsReview: 0, outsideScope: 0 };
 
 export interface TaskingStaffing extends StaffingCount {
-	/** The staffing revision a save must name; it moves with every saved change. */
 	revision: number;
 	picks: TaskingPick[];
 }
 
-/** Why a pick is under review, from the roster facts as they stand now. */
 export type PickReview = 'archived' | 'left_group' | 'eligible_again';
 
 export function pickReview(
@@ -48,7 +43,6 @@ export function pickReview(
 	return 'eligible_again';
 }
 
-/** Someone the operator may newly pick: active and on the Tasking's roster. */
 export interface StaffingCandidate {
 	personnelId: string;
 	rank: string;
@@ -67,7 +61,6 @@ export function isCandidateFor(
 	return responsibility.kind === 'organization' || tree.contains(responsibility.groupId, person.groupId);
 }
 
-/** Another fact over the execution dates. An inaccessible Tasking is only "committed elsewhere". */
 export type StaffingAdvisory =
 	| {
 			kind: 'availability';
@@ -81,7 +74,6 @@ export type StaffingAdvisory =
 	| { kind: 'tasking'; taskingId: string; title: string; startsOn: string; endsOn: string }
 	| { kind: 'committed_elsewhere' };
 
-/** Absent dates and a failed read are both different from "no conflicts". */
 export type StaffingAdvisories =
 	| { kind: 'no_execution' }
 	| { kind: 'failed' }
@@ -98,11 +90,9 @@ export interface StaffingPicker {
 export const personName = (person: Pick<TaskingPick, 'rank' | 'firstName' | 'lastName'>) =>
 	[person.rank, `${person.lastName}, ${person.firstName}`].filter(Boolean).join(' ');
 
-/** `RANK Last`, short enough for a chip or a toast. */
 export const shortPersonName = (person: Pick<TaskingPick, 'rank' | 'lastName'>) =>
 	[person.rank, person.lastName].filter(Boolean).join(' ');
 
-/** `picked of required`, or just the picked count when nothing is required. Picks under review never count. */
 export function staffingLabel(picked: number, required: number | null): string | null {
 	if (required !== null) return `${picked} of ${required} picked`;
 	return picked > 0 ? `${picked} picked` : null;
@@ -110,12 +100,10 @@ export function staffingLabel(picked: number, required: number | null): string |
 
 export const outsideScopeLabel = (count: number) => `${count} ${count === 1 ? 'person' : 'people'} outside your Groups`;
 
-/** One person the picker lists: a candidate, or someone already picked who no longer is one. */
 export interface PickerRow extends StaffingCandidate {
 	review: PickReview | null;
 }
 
-/** Candidates plus every current pick, so an operator can see and drop a pick that stopped qualifying. */
 export function pickerRows(
 	picker: StaffingPicker,
 	responsibility: TaskingResponsibility,
@@ -149,7 +137,6 @@ export const staffingSaveSchema = z
 	.object({
 		personnelIds: z.array(uuidSchema).max(TASKING_STAFFING_MAX).refine(uniqueIds, 'Pick each person once.'),
 		keep: z.array(uuidSchema).max(TASKING_STAFFING_MAX).refine(uniqueIds, 'Keep each person once.'),
-		/** Picks outside the operator's roster scope stay unless this removes them all. */
 		removeOutsideScope: z.boolean(),
 		expectedRevision: z.number().int().min(0)
 	})
@@ -163,13 +150,8 @@ export type StaffingSave = z.output<typeof staffingSaveSchema>;
 
 export type StaffingSaveOutcome = { outcome: 'saved' | 'unchanged' | 'conflict'; revision: number };
 
-/**
- * `conflict` means someone else saved first; nothing was written and `staffing` is what they saved.
- * `revision` is the one this save wrote or found; `staffing` is read afterwards and may already be newer.
- */
 export type StaffingSaveResult = StaffingSaveOutcome & { staffing: TaskingStaffing };
 
-/** The selection a save asks for, kept apart from what is stored so a failed or refused save loses nothing. */
 export interface StaffingDraft {
 	personnelIds: string[];
 	keep: string[];

@@ -18,7 +18,6 @@ export const _postConfig = {
 	fn: (ctx, input) => createAvailability(ctx, input)
 } satisfies RouteConfig<Record<string, unknown>, unknown, ReturnType<typeof createRequestAvailabilityContext>>;
 
-// Editing updates one saved row. The strict input prevents changing its Person or Organization.
 export const _putConfig = {
 	context: createRequestAvailabilityContext,
 	mutation: true,

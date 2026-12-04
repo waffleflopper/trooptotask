@@ -15,10 +15,8 @@ const MS_PER_DAY = 1000 * 60 * 60 * 24;
 export const CRITICAL_TASK_READINESS_THRESHOLD_PERCENT = 70;
 const CRITICAL_TASK_READINESS_GOAL_PERCENT = CRITICAL_TASK_READINESS_THRESHOLD_PERCENT + 10;
 
-/** Red below the threshold, amber up to the goal, green from the goal. */
 export type CriticalTaskReadinessTier = 'below' | 'near' | 'goal' | 'none';
 
-/** Compares the exact ratio, so 16 of 23 (shown as 70%) still falls below 70. */
 export function isCriticalTaskReadinessAtLeast(ready: number, applicable: number, percent: number): boolean {
 	return ready * 100 >= percent * applicable;
 }
@@ -30,16 +28,8 @@ export function criticalTaskReadinessTier(ready: number, applicable: number): Cr
 	return 'goal';
 }
 
-/** The one home for Critical Tasks' "ready" definition. */
 export const ICT_READY_STATES = ['current', 'expiring-soon'] as const satisfies readonly IctStatus[];
 
-/**
- * Critical Tasks' Readiness Rollup convention: ready = current OR
- * expiring-soon, applicability is gated at fact emission rather than by state,
- * and counting surfaces report 0% on an empty denominator. The MOS × category
- * readiness matrix diverges to a null zero-applicable percent through
- * ICT_MATRIX_ROLLUP in ictReports.ts.
- */
 export const ICT_READINESS_ROLLUP: ReadinessTallyConfig<IctStatus, 0> = {
 	readyStates: ICT_READY_STATES,
 	zeroApplicablePercent: 0
@@ -132,7 +122,6 @@ function daysBetweenDates(start: Date, end: Date): number {
 	return Math.max(0, endDay - startDay);
 }
 
-/** A timestamp's calendar day in `timeZone`, or in the runtime's zone when none is given. */
 function dateOnlyFromTimestamp(timestamp: string, timeZone?: string): Date {
 	const instant = new Date(timestamp);
 	return timeZone ? parseDate(localDateIn(timeZone, instant)) : toStartOfDay(instant);
@@ -211,12 +200,6 @@ function appendPersonIctReadinessFacts(
 	}
 }
 
-/**
- * Classifies every applicable (Soldier × Critical Task) pair into a Readiness
- * Rollup fact. Owns the gates that run BEFORE the fold — archived Personnel
- * Records are skipped in-loop and MOS-inapplicable tasks emit no fact — and
- * the getIctStatus classification, including asOf time travel.
- */
 export function buildIctReadinessFacts(
 	input: IctReadinessFactInput & { personnel: Personnel[] }
 ): ReadinessFact<IctStatus>[] {
@@ -305,8 +288,6 @@ export function buildCriticalTasksReadinessSnapshot(input: {
 	const personnelById = new Map(input.personnel.map((person) => [person.id, person]));
 	const tasksById = new Map(input.activeTasks.map((task) => [task.id, task]));
 
-	// One classification pass, three folds: overall, per Soldier, per task. A
-	// Soldier with zero applicable tasks emits no facts and so gets no row.
 	const facts = buildIctReadinessFacts({ ...input, latestCompletions });
 	const overall = tallyReadiness(facts, ICT_READINESS_ROLLUP);
 	const bySoldier = tallyReadinessBy(facts, ICT_READINESS_ROLLUP, (fact) => fact.subjectKey);
@@ -374,9 +355,6 @@ export function countCriticalTasksExpiringSoon(input: {
 	settings?: CriticalTasksSettingsInput | null;
 	asOf?: string | Date;
 }): { count: number; affectedSoldiers: number } {
-	// The expiring-soon window test is the `expiring-soon` classification:
-	// getIctStatus marks a pair expiring-soon exactly when its expiration date
-	// falls inside [asOf, asOf + expiringSoonWarningDays].
 	const facts = buildIctReadinessFacts(input);
 	const overall = tallyReadiness(facts, ICT_READINESS_ROLLUP);
 	const bySoldier = tallyReadinessBy(facts, ICT_READINESS_ROLLUP, (fact) => fact.subjectKey);
@@ -423,8 +401,6 @@ export function buildCriticalTasksReadinessCounts(input: {
 		asOf: input.asOf
 	});
 	const overall = tallyReadiness(facts, ICT_READINESS_ROLLUP);
-	// Seeds keep every comparison MOS present (at zero) even when none of its
-	// Soldiers have applicable tasks; non-comparison MOS keys are simply unread.
 	const byMos = tallyReadinessBy(facts, ICT_READINESS_ROLLUP, (fact) => mosByPersonnelId.get(fact.subjectKey)!, {
 		seedKeys: comparisonMos.map(({ mos }) => mos)
 	});

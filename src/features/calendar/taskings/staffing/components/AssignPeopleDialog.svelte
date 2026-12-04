@@ -14,7 +14,7 @@
 	import * as Select from '$lib/components/ui/select';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { Spinner } from '$lib/components/ui/spinner';
-	import { rejectedRequestMessage, withinOrganizationLifetime } from '$lib/stores/core';
+	import { rejectedRequestMessage, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { formatDate } from '$lib/utils/dates';
 	import { PendingSave } from '$lib/utils/pendingSave.svelte';
 	import { eventDayRange } from '../../../events/eventModel';
@@ -37,13 +37,10 @@
 
 	interface Props {
 		orgId: string;
-		/** Title and dates are optional so a caller that only staffs can open it; they make the subtitle. */
 		tasking: Pick<Tasking, 'id' | 'responsibility' | 'requirement'> &
 			Partial<Pick<Tasking, 'title' | 'execution' | 'suspenseOn'>>;
 		groups: readonly Group[];
-		/** The viewer's day, for date labels; the browser's day when omitted. */
 		today?: string;
-		/** `before` is the selection the picker opened on, so a caller can offer to put it back. */
 		onSaved: (result: StaffingSaveResult, before?: TaskingStaffing) => unknown;
 		onClose: () => void;
 	}
@@ -72,7 +69,10 @@
 	async function load() {
 		picker = null;
 		try {
-			const loaded = await withinOrganizationLifetime(loadStaffingPickerRequest(orgId, tasking.id), () => open);
+			const loaded = await settleOnlyWithinOrganizationLifetime(
+				loadStaffingPickerRequest(orgId, tasking.id),
+				() => open
+			);
 			const picked = loaded.staffing.picks.map((pick) => pick.personnelId);
 			initial = picked;
 			selected.clear();
@@ -93,7 +93,6 @@
 	const ownerName = $derived(
 		responsibility.kind === 'organization' ? null : groupLabel(responsibility.groupId, labels)
 	);
-	// Who was picked when the sheet opened leads the list, so ticking someone never moves a row.
 	const rows = $derived.by(() => {
 		if (typeof picker !== 'object' || !picker) return [];
 		const all = pickerRows(picker, responsibility, tree);
@@ -104,9 +103,7 @@
 	const groupFilterLabel = $derived(
 		groupFilter === ALL_GROUPS ? 'All' : groupFilter === UNASSIGNED ? 'Unassigned' : (labels[groupFilter] ?? 'All')
 	);
-	// What the picker read is current; a caller's copy, such as a Calendar card's, may be partial.
 	const requirement = $derived(typeof picker === 'object' && picker ? picker.tasking.requirement : tasking.requirement);
-	// The requirement names an MOS only as free text, so the toggle appears only when that text names one people hold.
 	const qualifications = $derived(
 		qualificationTokens(
 			requirement?.qualifications ?? null,
@@ -178,7 +175,7 @@
 					removeOutsideScope,
 					expectedRevision: revision
 				});
-				const result = await withinOrganizationLifetime(request, () => open);
+				const result = await settleOnlyWithinOrganizationLifetime(request, () => open);
 				if (result.outcome !== 'conflict') {
 					await onSaved(result, before);
 					return;

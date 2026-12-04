@@ -1,6 +1,3 @@
-/**
- * Import this module early (e.g., in hooks.server.ts) to catch missing secrets at startup.
- */
 import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY } from '$env/static/public';
 import { env } from '$env/dynamic/private';
 
@@ -54,13 +51,11 @@ function validateOriginList(name: string, value: string | undefined): string[] {
 
 export function validateEnvironmentConfig(input: EnvironmentConfigInput): EnvironmentConfigValidationResult {
 	const vars: EnvVar[] = [
-		// Static public (build would fail if completely absent, but could be empty)
 		{ name: 'PUBLIC_SUPABASE_URL', value: input.env.PUBLIC_SUPABASE_URL, required: true },
 		{ name: 'PUBLIC_SUPABASE_ANON_KEY', value: input.env.PUBLIC_SUPABASE_ANON_KEY, required: true },
 
 		{ name: 'SUPABASE_SERVICE_ROLE_KEY', value: input.env.SUPABASE_SERVICE_ROLE_KEY, required: true },
 
-		// Optional — only needed for email invitations
 		{ name: 'RESEND_API_KEY', value: input.env.RESEND_API_KEY, required: false },
 		{ name: 'RESEND_FROM_EMAIL', value: input.env.RESEND_FROM_EMAIL, required: false },
 		{ name: 'RESEND_WEBHOOK_SECRET', value: input.env.RESEND_WEBHOOK_SECRET, required: false }
@@ -121,7 +116,7 @@ function currentEnv(): Record<string, string | undefined> {
 	};
 }
 
-function validateEnv(): void {
+export function validateEnv(): void {
 	const result = validateEnvironmentConfig({ mode: currentMode(), env: currentEnv() });
 	const optionalNames = result.warnings.map((warning) => warning.split(' ')[0]);
 	const missingNames = result.errors
@@ -141,5 +136,3 @@ function validateEnv(): void {
 		);
 	}
 }
-
-validateEnv();

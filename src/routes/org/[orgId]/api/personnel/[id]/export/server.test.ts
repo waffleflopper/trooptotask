@@ -77,7 +77,6 @@ describe('GET /api/personnel/[id]/export', () => {
 				}
 			]);
 			const requestRead = ctx.rawStore.findMany.bind(ctx.rawStore);
-			// The real request store applies Training RLS; this in-memory store does not.
 			ctx.rawStore.findMany = async (...args) =>
 				trainingAccess === 'none' && ['personnel_trainings', 'training_types'].includes(args[0])
 					? []

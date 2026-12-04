@@ -1,4 +1,3 @@
--- Training-only access to scoped records without Personnel-lane SELECT.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -100,7 +99,6 @@ SET LOCAL ROLE anon;
 SELECT is((SELECT count(*)::integer FROM public.personnel_trainings), 0, 'anonymous cannot read Training records');
 RESET ROLE;
 
--- Read matrix: every actor kind sees exactly these records.
 SELECT ok(NOT has_schema_privilege('anon', 'member_access_private', 'USAGE')
        AND NOT has_function_privilege('anon', 'member_access_private.viewable_personnel(text)', 'EXECUTE'),
        'anonymous callers cannot reach the visible-People helper');
@@ -134,7 +132,6 @@ INSERT INTO public.organization_memberships (
 INSERT INTO public.user_suspensions (user_id, suspended_by, reason) VALUES
 ('b6000000-0000-4000-8000-000000000010', 'b6000000-0000-4000-8000-000000000007', 'Synthetic account suspension');
 
--- The replaced policy's predicate, evaluated as the table owner for the current claims.
 CREATE FUNCTION pg_temp.replaced_training_policy_ids() RETURNS SETOF uuid
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   SELECT t.id FROM public.personnel_trainings t

@@ -1,4 +1,3 @@
--- Saved assignment types before Calendar lanes replace the single date header.
 BEGIN;
 DO $$
 BEGIN

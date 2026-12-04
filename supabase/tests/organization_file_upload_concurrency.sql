@@ -1,4 +1,3 @@
--- Real SQL sessions and lock ordering; not Storage/API byte or native UI proof.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA extensions;
@@ -58,7 +57,6 @@ END;
 $$;
 CREATE TEMP TABLE d17_upload_results(case_name text,result jsonb);
 
--- An admission committed while DELETE waits must be visible after its row lock.
 SELECT dblink_exec('d17_service', $$BEGIN; SET LOCAL ROLE service_role; SET LOCAL "request.jwt.claim.role" = 'service_role'$$);
 INSERT INTO d17_upload_results SELECT 'initial-admission',result FROM dblink('d17_service', $$SELECT d17_upload_test.capture($query$SELECT public.register_organization_file_upload('fa181000-0000-4000-8000-000000000601','fa181000-0000-4000-8000-000000000101','fa181000-0000-4000-8000-000000000001','personnel-documents','fa181000-0000-4000-8000-000000000101/held.pdf')$query$)$$) AS r(result jsonb);
 SELECT is((SELECT result->>'code' FROM d17_upload_results WHERE case_name='initial-admission'),'00000','the blocking admission succeeds before DELETE starts');
@@ -73,7 +71,6 @@ SELECT is((SELECT result->>'message' FROM d17_upload_results WHERE case_name='ad
 SELECT dblink_exec('d17_owner','ROLLBACK');
 SELECT is((SELECT count(*)::integer FROM organization_private.file_uploads WHERE id='fa181000-0000-4000-8000-000000000601'),1,'registration survives the refused deletion');
 
--- Settlement and metadata commit together while DELETE has an earlier snapshot.
 SELECT dblink_exec('d17_holder', $$BEGIN; DO $body$ BEGIN PERFORM 1 FROM public.organizations WHERE id='fa181000-0000-4000-8000-000000000101' FOR UPDATE; END $body$;$$);
 SELECT dblink_exec('d17_owner', $$BEGIN; SET LOCAL ROLE authenticated; SET LOCAL "request.jwt.claim.role" = 'authenticated'; SET LOCAL "request.jwt.claims" = '{"aal":"aal2"}'; SET LOCAL "request.jwt.claim.sub" = 'fa181000-0000-4000-8000-000000000001'$$);
 SELECT dblink_send_query('d17_owner', $$SELECT d17_upload_test.capture($query$DELETE FROM public.organizations WHERE id='fa181000-0000-4000-8000-000000000101' AND name='D17 lock A'$query$)$$);
@@ -89,7 +86,6 @@ SELECT is((SELECT count(*)::integer FROM organization_private.file_uploads WHERE
 SELECT is((SELECT count(*)::integer FROM storage.objects WHERE id='fa181000-0000-4000-8000-000000000501'),1,'completed file metadata remains');
 SELECT dblink_exec('d17_holder', $$BEGIN; SET LOCAL "storage.allow_delete_query" = 'true'; DELETE FROM storage.objects WHERE id='fa181000-0000-4000-8000-000000000501'; COMMIT$$);
 
--- A winning parent deletion excludes the waiting begin before any byte call.
 SELECT dblink_exec('d17_owner', $$BEGIN; SET LOCAL ROLE authenticated; SET LOCAL "request.jwt.claim.role" = 'authenticated'; SET LOCAL "request.jwt.claims" = '{"aal":"aal2"}'; SET LOCAL "request.jwt.claim.sub" = 'fa181000-0000-4000-8000-000000000001'; DELETE FROM public.organizations WHERE id='fa181000-0000-4000-8000-000000000103'$$);
 SELECT dblink_exec('d17_service', $$BEGIN; SET LOCAL ROLE service_role; SET LOCAL "request.jwt.claim.role" = 'service_role'$$);
 SELECT dblink_send_query('d17_service', $$SELECT d17_upload_test.capture($query$SELECT public.register_organization_file_upload('fa181000-0000-4000-8000-000000000603','fa181000-0000-4000-8000-000000000103','fa181000-0000-4000-8000-000000000001','personnel-documents','fa181000-0000-4000-8000-000000000103/late.pdf')$query$)$$);
@@ -102,7 +98,6 @@ SELECT dblink_exec('d17_service','ROLLBACK');
 SELECT is((SELECT count(*)::integer FROM organization_private.file_uploads WHERE id='fa181000-0000-4000-8000-000000000603'),0,'losing admission creates no registration');
 SELECT is((SELECT count(*)::integer FROM public.organizations WHERE id='fa181000-0000-4000-8000-000000000103'),0,'winning parent deletion is committed');
 
--- Authority changed while the final DELETE waited must also be read freshly.
 SELECT dblink_exec('d17_holder', $$BEGIN; DO $body$ BEGIN PERFORM 1 FROM public.organizations WHERE id='fa181000-0000-4000-8000-000000000101' FOR UPDATE; END $body$;$$);
 SELECT dblink_exec('d17_owner', $$BEGIN; SET LOCAL ROLE authenticated; SET LOCAL "request.jwt.claim.role" = 'authenticated'; SET LOCAL "request.jwt.claims" = '{"aal":"aal2"}'; SET LOCAL "request.jwt.claim.sub" = 'fa181000-0000-4000-8000-000000000001'$$);
 SELECT dblink_send_query('d17_owner', $$SELECT d17_upload_test.capture($query$DELETE FROM public.organizations WHERE id='fa181000-0000-4000-8000-000000000101' AND name='D17 lock A'$query$)$$);
@@ -116,7 +111,6 @@ SELECT dblink_exec('d17_owner','ROLLBACK');
 SELECT is((SELECT count(*)::integer FROM public.organizations WHERE id='fa181000-0000-4000-8000-000000000101'),1,'Organization survives owner loss');
 SELECT dblink_exec('d17_holder', $$UPDATE public.organization_memberships SET role=CASE user_id WHEN 'fa181000-0000-4000-8000-000000000001'::uuid THEN 'owner'::public.organization_role ELSE 'admin'::public.organization_role END WHERE organization_id='fa181000-0000-4000-8000-000000000101'$$);
 
--- A changed name is re-evaluated by the original conditional DELETE predicate.
 SELECT dblink_exec('d17_holder', $$BEGIN; UPDATE public.organizations SET name='D17 renamed while waiting' WHERE id='fa181000-0000-4000-8000-000000000101'$$);
 SELECT dblink_exec('d17_owner', $$BEGIN; SET LOCAL ROLE authenticated; SET LOCAL "request.jwt.claim.role" = 'authenticated'; SET LOCAL "request.jwt.claims" = '{"aal":"aal2"}'; SET LOCAL "request.jwt.claim.sub" = 'fa181000-0000-4000-8000-000000000001'$$);
 SELECT dblink_send_query('d17_owner', $$SELECT d17_upload_test.capture($query$DELETE FROM public.organizations WHERE id='fa181000-0000-4000-8000-000000000101' AND name='D17 lock A'$query$)$$);
@@ -129,7 +123,6 @@ SELECT is((SELECT (result->>'affected')::integer FROM d17_upload_results WHERE c
 SELECT dblink_exec('d17_owner','ROLLBACK');
 SELECT is((SELECT name FROM public.organizations WHERE id='fa181000-0000-4000-8000-000000000101'),'D17 renamed while waiting','renamed parent remains');
 
--- Stronger transaction snapshots cannot masquerade as the fresh-query contract.
 SELECT dblink_exec('d17_service', $$BEGIN ISOLATION LEVEL REPEATABLE READ; SET LOCAL ROLE service_role; SET LOCAL "request.jwt.claim.role" = 'service_role'; SET LOCAL "request.jwt.claim.sub" = 'fa181000-0000-4000-8000-000000000001'$$);
 INSERT INTO d17_upload_results SELECT 'repeatable-register',result FROM dblink('d17_service', $$SELECT d17_upload_test.capture($query$SELECT public.register_organization_file_upload('fa181000-0000-4000-8000-000000000604','fa181000-0000-4000-8000-000000000101','fa181000-0000-4000-8000-000000000001','personnel-documents','fa181000-0000-4000-8000-000000000101/strong.pdf')$query$)$$) AS r(result jsonb);
 SELECT dblink_exec('d17_service','ROLLBACK');

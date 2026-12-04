@@ -19,22 +19,14 @@
 		type: TrainingType;
 		training: PersonnelTraining | undefined;
 		orgId: string;
-		/** The Organization's calendar day: the default completion date. */
 		today: string;
-		/** True while the surface that shows this form is still open on this person and type. */
 		isCurrent: () => boolean;
-		/** Start from the record's stored date instead of today, so a correction does not move the completion. */
 		keepRecordedDate?: boolean;
-		/** A save elsewhere on the surface is in flight: hold this one back. */
 		busy?: boolean;
 		onSave: (data: TrainingRecordSave) => void | Promise<void>;
-		/** Runs after a save that this form is still showing; `isUpdate` is true when it replaced a record. */
 		onSaved?: (isUpdate: boolean) => void;
-		/** Reports whether the date or an extra differs from what the form opened with; false once it goes. */
 		onDirtyChange?: (dirty: boolean) => void;
-		/** Context shown above the date field, ruled off from it. */
 		header?: Snippet;
-		/** Anything that belongs under Save; given true while this form's save is in flight. */
 		footer?: Snippet<[boolean]>;
 	}
 
@@ -82,7 +74,6 @@
 		return () => onDirtyChange?.(false);
 	});
 
-	// Only a date-only type stores its expiration date; the others show a preview and save none.
 	const storedExpirationDate = $derived(kind === 'cardDate' ? date || null : null);
 	const expirationDate = $derived(
 		kind === 'cardDate'
@@ -91,7 +82,6 @@
 				? calculateExpirationDate(date, type.expirationMonths)
 				: null
 	);
-	// A never-expiring completion may be stored without a date; editing it keeps that allowed.
 	const dateOptional = untrack(() => kind === 'never' && keepRecordedDate && !!training && !training.completionDate);
 	const canSave = $derived((date !== '' || dateOptional) && !saving && !busy);
 
@@ -104,7 +94,6 @@
 			: { ok: false, text: `Expired ${label}` };
 	});
 
-	// The date field is a button, so Enter would open its calendar instead of saving.
 	function submitOnEnterInDate(event: KeyboardEvent) {
 		if (event.key !== 'Enter' || !(event.target instanceof HTMLElement) || event.target.id !== `${uid}-date`) return;
 		event.preventDefault();

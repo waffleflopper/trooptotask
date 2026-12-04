@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
-	import { withinOrganizationLifetime } from '$lib/stores/core';
+	import { settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { deserialize } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import type { RankState } from '$features/personnel/contracts';
@@ -32,9 +32,7 @@
 	}: {
 		ranksSettings: RanksSettingsData;
 		form: { [key: string]: unknown; rankError?: string } | null;
-		/** The Settings › Ranks path, when the editor is shown on another page. Its actions live there. */
 		actionBase?: string;
-		/** A rank request is in flight. */
 		saving?: boolean;
 	} = $props();
 
@@ -68,7 +66,6 @@
 	);
 	const onCount = $derived(countOn(shown));
 	const addableBranches = $derived(ranks.servicePacks.filter((pack) => pack.existingCount === 0));
-	// Older editors let an Organization file its own ranks under a branch, so those need names too.
 	const nameRows = $derived(
 		[...board.custom, ...board.branches.flatMap((branch) => branch.ranks)].filter((entry) => entry.commands.canEdit)
 	);
@@ -89,12 +86,11 @@
 		return entry.referenceSummary.activeReferences.personnel;
 	}
 
-	/** Resolves with the failure message, or null once saved. */
 	async function post(url: string, fields: string[][]): Promise<string | null> {
 		const body = new FormData();
 		for (const [name, value] of fields) body.append(name, value);
 		try {
-			const response = await withinOrganizationLifetime(
+			const response = await settleOnlyWithinOrganizationLifetime(
 				fetch(url, {
 					method: 'POST',
 					body,
@@ -102,7 +98,7 @@
 				}),
 				() => edits.current
 			);
-			const result = deserialize(await withinOrganizationLifetime(response.text(), () => edits.current));
+			const result = deserialize(await settleOnlyWithinOrganizationLifetime(response.text(), () => edits.current));
 			if (result.type === 'success') {
 				void invalidateAll();
 				return null;

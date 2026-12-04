@@ -4,7 +4,6 @@ import type { ProjectionCardChoice, ProjectionTarget } from './projectionCards';
 import { indexSpan, type IndexedSpan } from './projectionLayout';
 import { eventDatesLabel, type ProjectionLinks } from './projectionLanes';
 
-/** A Person's committed stretch of one row: one Tasking, or several where picks overlap. */
 export type CommitmentSegment =
 	| {
 			readonly conflicts: boolean;
@@ -37,10 +36,6 @@ export function commitmentsOf(by: CommitmentsByPerson | undefined, personnelId: 
 	return by?.get(personnelId) ?? NONE;
 }
 
-/**
- * Each Person's commitments as segments over the visible days. Taskings that overlap share one segment that opens
- * a list, so a row never stacks more than the one reserved slot.
- */
 export function commitmentsByPerson(
 	commitments: readonly ProjectedCommitment[],
 	firstVisibleDateKey: string,
@@ -76,7 +71,6 @@ export function commitmentsByPerson(
 	return result;
 }
 
-/** The Taskings covering days `start` to `end` of a row, which all cover every one of them. */
 function commitmentSegment(
 	personnelId: string,
 	covering: readonly IndexedSpan<ProjectedCommitment>[],

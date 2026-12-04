@@ -3,7 +3,7 @@ import {
 	defineStore,
 	organizationLifetime,
 	rejectedRequestMessage,
-	withinOrganizationLifetime
+	settleOnlyWithinOrganizationLifetime
 } from '$lib/stores/core';
 import type { DeleteResult, Store } from '$lib/stores/core';
 import { z } from 'zod';
@@ -20,7 +20,6 @@ export type FederalHolidayResetResult =
 	| 'stale';
 
 export type ClosureDaysResult =
-	/** `skipped` counts requested dates the server found already taken. */
 	| { status: 'saved'; created: SpecialDay[]; skipped: number }
 	| { status: 'not-saved'; message: string }
 	| { status: 'unconfirmed' | 'unconfirmed-unrefreshed' | 'stale' };
@@ -43,7 +42,6 @@ interface SpecialDayExtensions extends Record<string, unknown> {
 function enhance(base: Store<SpecialDay>): SpecialDayExtensions {
 	let resetSequence = 0;
 	let loadGeneration = 0;
-	// Bumped when another Organization loads, so a request from a visit the user left stays stale on return.
 	let organizationVisit = 0;
 	const latestResetByOrg: Record<string, number> = {};
 	let mutationsByOrg: Record<string, { version: number; pending: Promise<unknown>[] }> = {};
@@ -60,7 +58,6 @@ function enhance(base: Store<SpecialDay>): SpecialDayExtensions {
 		state.pending.push(tracked);
 		return tracked;
 	}
-	/** Rereads every day once no mutation overlaps the read; `isCurrent` says the caller still wants the answer. */
 	async function refreshAfterOverlappingMutation(
 		orgId: string,
 		isCurrent: () => boolean
@@ -73,15 +70,14 @@ function enhance(base: Store<SpecialDay>): SpecialDayExtensions {
 			const requestLoadGeneration = loadGeneration;
 			const read = base.beginAdoption();
 			try {
-				const response = await withinOrganizationLifetime(fetch(`/org/${orgId}/api/special-days`));
+				const response = await settleOnlyWithinOrganizationLifetime(fetch(`/org/${orgId}/api/special-days`));
 				if (!response.ok) return 'refresh-failed';
-				const savedDays = specialDaysSchema.safeParse(await withinOrganizationLifetime(response.json()));
+				const savedDays = specialDaysSchema.safeParse(await settleOnlyWithinOrganizationLifetime(response.json()));
 				if (!isCurrent()) return 'stale';
 				if (!savedDays.success) return 'refresh-failed';
 				if (state.version !== version || state.pending.length > 0 || loadGeneration !== requestLoadGeneration) {
 					continue;
 				}
-				// A read of every day, not a confirmed change, so it supersedes older snapshots.
 				base.load(read.adopt(savedDays.data), orgId);
 				return 'saved';
 			} catch {
@@ -104,7 +100,7 @@ function enhance(base: Store<SpecialDay>): SpecialDayExtensions {
 	): Promise<ClosureDaysResult | 'unconfirmed'> {
 		let res: Response;
 		try {
-			res = await withinOrganizationLifetime(
+			res = await settleOnlyWithinOrganizationLifetime(
 				fetch(`/org/${orgId}/api/special-days`, {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
@@ -117,10 +113,10 @@ function enhance(base: Store<SpecialDay>): SpecialDayExtensions {
 		if (!isCurrent()) return { status: 'stale' };
 		if (!res.ok) {
 			if (!confirmedNotSaved(res)) return 'unconfirmed';
-			const rejection = await withinOrganizationLifetime(buildRequestError(res, 'POST', 'special-days'));
+			const rejection = await settleOnlyWithinOrganizationLifetime(buildRequestError(res, 'POST', 'special-days'));
 			return { status: 'not-saved', message: rejectedRequestMessage(rejection, CLOSURE_NOT_SAVED) };
 		}
-		const reply = closureDaysReply.safeParse(await withinOrganizationLifetime(res.json()).catch(() => null));
+		const reply = closureDaysReply.safeParse(await settleOnlyWithinOrganizationLifetime(res.json()).catch(() => null));
 		if (!isCurrent()) return { status: 'stale' };
 		if (!reply.success) return 'unconfirmed';
 		base.appendLocal(reply.data.created);
@@ -129,7 +125,6 @@ function enhance(base: Store<SpecialDay>): SpecialDayExtensions {
 	return {
 		load(items, orgId) {
 			loadGeneration++;
-			// Mutations from an Organization the user left never settle, so a later reset must not wait on them.
 			if (orgId !== base.orgId) {
 				mutationsByOrg = {};
 				organizationVisit++;
@@ -142,7 +137,6 @@ function enhance(base: Store<SpecialDay>): SpecialDayExtensions {
 			const isCurrent = () => base.orgId === orgId && organizationVisit === visit;
 			const outcome = await trackMutation(orgId, submitClosureDays(orgId, name, dates, isCurrent));
 			if (outcome !== 'unconfirmed') return outcome;
-			// Settled outside the tracked request so the reread does not wait on itself.
 			return { status: await unconfirmed(orgId, isCurrent) };
 		},
 		update: (id, data) => trackMutation(base.orgId, base.update(id, data)),
@@ -158,7 +152,7 @@ function enhance(base: Store<SpecialDay>): SpecialDayExtensions {
 			const isCurrent = () => base.orgId === orgId && latestResetByOrg[orgId] === requestReset;
 			let res: Response;
 			try {
-				res = await withinOrganizationLifetime(
+				res = await settleOnlyWithinOrganizationLifetime(
 					fetch(`/org/${orgId}/api/special-days`, {
 						method: 'POST',
 						headers: { 'Content-Type': 'application/json' },
@@ -170,7 +164,9 @@ function enhance(base: Store<SpecialDay>): SpecialDayExtensions {
 			}
 			if (!isCurrent()) return 'stale';
 			if (!res.ok) return confirmedNotSaved(res) ? 'not-saved' : unconfirmed(orgId, isCurrent);
-			const savedHolidays = specialDaysSchema.safeParse(await withinOrganizationLifetime(res.json()).catch(() => null));
+			const savedHolidays = specialDaysSchema.safeParse(
+				await settleOnlyWithinOrganizationLifetime(res.json()).catch(() => null)
+			);
 			if (!isCurrent()) return 'stale';
 			if (!savedHolidays.success) return unconfirmed(orgId, isCurrent);
 			const mutations = mutationState(orgId);
@@ -203,7 +199,6 @@ function enhance(base: Store<SpecialDay>): SpecialDayExtensions {
 	};
 }
 
-// The generic create methods would post the retired single-row body; closures are added through addClosureDays.
 export const specialDaysStore: Omit<Store<SpecialDay>, 'add' | 'addBatch'> & SpecialDayExtensions = defineStore<
 	SpecialDay,
 	SpecialDayExtensions

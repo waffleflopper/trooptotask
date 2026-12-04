@@ -44,7 +44,6 @@
 	let paragraphs = $state<string[]>(['']);
 	let loadedKey = $state<string | null>(null);
 	let lastEntry = $state.raw<WhatsNewEntry | null>(null);
-	// A read that has not confirmed the entry gone (still loading, or failed) keeps the editor and its draft.
 	const keepsDraft = $derived(selection !== null && selection === loadedKey && (listPending || listFailed));
 	const editorEntry = $derived(selectedEntry ?? (keepsDraft ? lastEntry : null));
 	const editing = $derived(selection === 'new' || editorEntry !== null);
@@ -55,9 +54,6 @@
 		paragraphs = selectedEntry && selectedEntry.paragraphs.length > 0 ? [...selectedEntry.paragraphs] : [''];
 	}
 
-	// The editor takes the entry's text when the selection changes or its entry first arrives. After that only a
-	// confirmed write reloads it, and the fields are read-only from submit until the fresh read lands, so no
-	// keystroke can be overwritten. A failed read leaves the draft where it is.
 	$effect(() => {
 		const key = selection === 'new' ? 'new' : selectedEntry ? selectedEntry.id : keepsDraft ? selection : null;
 		if (selectedEntry) lastEntry = selectedEntry;
@@ -82,8 +78,6 @@
 	let deleteTarget = $state<{ id: string; title: string; published: boolean } | null>(null);
 	let deleteForm = $state<HTMLFormElement | null>(null);
 	let confirmedDelete = false;
-	// A write or reload stays pending until the read it triggered has replied, so the next write only starts from a
-	// list that includes this one.
 	let awaitingRead = $state<{ stale: Promise<unknown>; done: (ok: boolean) => void } | null>(null);
 
 	$effect(() => {
@@ -192,7 +186,6 @@
 			actionError = null;
 			return async (outcome) => {
 				const { result } = outcome;
-				// A 5xx or an unexpected error may have saved, so writes wait for a read-only reload.
 				const unconfirmed = result.type === 'error' || (result.type === 'failure' && result.status >= 500);
 				await settleAction(outcome, {
 					isCurrent,

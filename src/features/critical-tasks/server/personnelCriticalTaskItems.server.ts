@@ -6,7 +6,6 @@ import {
 } from '../utils/personnelCriticalTaskItems';
 import { fetchCriticalTasksSettings } from './criticalTasksSettingsRead.server';
 
-/** Critical Tasks owns the item read; delivery supplies the Person after Critical Tasks readiness admission. */
 export async function loadPersonnelCriticalTaskReadiness(input: {
 	organizationSettings: Parameters<typeof fetchCriticalTasksSettings>[0]['organizationSettings'];
 	criticalTaskLibrary: Pick<CriticalTaskLibraryPersistence, 'listCatalog'>;

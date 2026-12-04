@@ -1,5 +1,3 @@
-// Provider proof around an actual native document upload. The caller owns and
-// authenticates the disposable worker; this helper accepts no URL or credentials.
 const buckets = ['counseling-files', 'personnel-documents', 'training-certificates'];
 
 function checked(result) {
@@ -70,8 +68,6 @@ export async function inspectUploadOverlap(client, prepared) {
 }
 
 export async function deleteAfterUploadOverlap(ownerClient, prepared) {
-	// Same ordinary SDK boundary as destructionProvider.deleteConfirmedTarget.
-	// This is provider concurrency proof, not application Identity/step-up proof.
 	const result = await ownerClient
 		.from('organizations')
 		.delete()

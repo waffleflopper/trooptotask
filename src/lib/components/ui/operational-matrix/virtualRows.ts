@@ -19,7 +19,6 @@ export type PositionedVirtualMatrixItem<Row extends OperationalMatrixRow = Opera
 	VirtualMatrixItem<Row> & {
 		top: number;
 		virtualIndex: number;
-		/** Height of the omitted items between this and the previous visible item. */
 		gapBefore: number;
 	};
 
@@ -34,7 +33,6 @@ interface VirtualMatrixWindowInput {
 	scrollTop: number;
 	viewportHeight: number;
 	overscanPx: number;
-	/** Stays visible outside the window, e.g. the row holding keyboard focus. */
 	pinnedKey?: string | null;
 }
 

@@ -19,7 +19,6 @@ import {
 import { validateUUID } from '$lib/server/validation';
 import { json } from '@sveltejs/kit';
 
-/** The active people the viewer's Group scope admits, as the compact index behind the Cmd/Ctrl+K palette. */
 export const _getConfig: RouteConfig<
 	void,
 	{ people: PersonSearchEntry[] },

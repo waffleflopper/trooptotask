@@ -1,22 +1,18 @@
 import { invalidate } from '$app/navigation';
-import { buildRequestError, rejectedRequestMessage, withinOrganizationLifetime } from '$lib/stores/core';
+import { buildRequestError, rejectedRequestMessage, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 import { toastStore, type ToastAction } from '$lib/stores/toast.svelte';
 
-/** How long an archive offers Undo. */
 export const ARCHIVE_UNDO_MS = 10_000;
 
 export interface ArchiveUndone {
 	restoredIds: string[];
-	/** Restored, archived again or moved out of reach since; left as they are. */
 	changedIds: string[];
 	withdrawnRequestIds: string[];
-	/** Already reviewed or withdrawn, so there was nothing left to cancel. */
 	reviewedRequestIds: string[];
 }
 
 const UNCONFIRMED = 'Undo could not be confirmed';
 
-/** Sends the token an archive returned, which names exactly what it archived and requested. */
 export async function undoArchive(orgId: string, token: string): Promise<ArchiveUndone> {
 	let response: Response;
 	try {
@@ -43,7 +39,6 @@ export async function undoArchive(orgId: string, token: string): Promise<Archive
 const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
 const requests = (n: number) => `${n} archival ${n === 1 ? 'request' : 'requests'}`;
 
-/** What to tell the person once an Undo ran; `undone` is false when it changed nothing. */
 export function describeArchiveUndo(done: ArchiveUndone): { message: string; description?: string; undone: boolean } {
 	const parts = [
 		done.restoredIds.length > 0 && `${people(done.restoredIds.length)} restored`,
@@ -60,10 +55,6 @@ export function describeArchiveUndo(done: ArchiveUndone): { message: string; des
 	};
 }
 
-/**
- * The toast action that takes an archive back. It does nothing, and writes and says nothing later, once `isCurrent`
- * is false or the Organization has changed.
- */
 export function archiveUndoAction(
 	orgId: string,
 	token: string,
@@ -76,7 +67,7 @@ export function archiveUndoAction(
 			if (!isCurrent()) return;
 			void (async () => {
 				try {
-					const done = await withinOrganizationLifetime(undoArchive(orgId, token), isCurrent);
+					const done = await settleOnlyWithinOrganizationLifetime(undoArchive(orgId, token), isCurrent);
 					const { message, description, undone } = describeArchiveUndo(done);
 					if (undone) toastStore.success(message, undefined, undefined, description);
 					else toastStore.warning(message, undefined, undefined, description);

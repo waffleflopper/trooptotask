@@ -48,8 +48,6 @@ export function createSupabaseOrganizationDestructionPort(
 				const seenCursors = new Set<string>();
 				let cursor: string | undefined;
 				for (;;) {
-					// V1 listing folds path case and returns relative names. Flat V2 preserves
-					// exact keys, including case-distinct UUID prefixes and orphan objects.
 					const { data, error } = await supabase.storage.from(bucket).listV2({
 						prefix: '',
 						with_delimiter: false,

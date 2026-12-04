@@ -12,22 +12,15 @@ import {
 } from './forecastLanes';
 import { buildNeedsYouQueue, type NeedsYouItem, type NeedsYouQueue } from './needsYou';
 
-/** Availability and Calendar and Administration are always on; every other section belongs to one feature switch. */
 export type DashboardSectionId = 'availability' | 'administration' | FeatureKey;
 
 export type NeedsYouSource = (inputs: DashboardInputs) => readonly NeedsYouItem[];
 
-/** A source that loads on its own: until it settles the queue shows a placeholder, and a failure names it. */
 export type NeedsYouLoad = {
 	label: string;
 	retry: (updates: DashboardPageUpdates) => void;
-} & (
-	| { state: 'pending' | 'failed' }
-	/** Rows the source counted but did not list, so the header still counts them. */
-	| { state: 'partial'; unlisted: number; href: string }
-);
+} & ({ state: 'pending' | 'failed' } | { state: 'partial'; unlisted: number; href: string });
 
-/** Green for good, amber for warning, red only for the worst share. */
 export type ReadinessTone = 'good' | 'warning' | 'critical';
 
 export interface ReadinessShare {
@@ -38,16 +31,13 @@ export interface ReadinessShare {
 
 export type ReadinessGraphic =
 	| { kind: 'shares'; shares: readonly ReadinessShare[] }
-	/** One tick per date across a window, nearest first; offsets run 0 to 100. */
 	| { kind: 'timeline'; ticks: readonly { id: string; offsetPercent: number }[] };
 
 export interface ReadinessFigures {
 	state: 'ready';
 	figure: string;
-	/** Absent paints the figure in the body color. */
 	figureTone?: ReadinessTone;
 	suffix: string;
-	/** Points gained or lost over the last 30 days; absent or zero shows nothing. */
 	trend?: number;
 	graphic: ReadinessGraphic;
 	note: string;
@@ -59,7 +49,6 @@ export type ReadinessColumn = {
 	link: { label: string; href: string };
 } & (ReadinessFigures | { state: 'failed'; subject: string });
 
-/** A section's column, or null when the viewer has nothing to see in it. */
 export type ReadinessSource = (inputs: DashboardInputs, access: DashboardAccess) => ReadinessColumn | null;
 
 export type DashboardPartAvailability = (inputs: DashboardInputs, access: DashboardAccess) => boolean;
@@ -67,10 +56,8 @@ export type DashboardPartAvailability = (inputs: DashboardInputs, access: Dashbo
 export interface ForecastLane {
 	id: string;
 	label: string;
-	/** Said in place of the marks when the lane has none. */
 	empty: string;
 	legend: readonly ForecastLegendEntry[];
-	/** Null leaves the lane out, as when its source is not read for this viewer. */
 	read: (inputs: DashboardInputs) => ForecastLaneRead | null;
 }
 
@@ -81,7 +68,6 @@ export interface DashboardBlock {
 }
 
 export interface OnDutyBlock extends DashboardBlock {
-	/** Ascending slots: 10 Tonight and tomorrow, 20 Taskings due, 30 Coming and going. */
 	order: number;
 }
 
@@ -96,19 +82,14 @@ export interface QuickAddEntry {
 	id: string;
 	label: string;
 	icon: Component;
-	/** Ascending slots: 10 Status, 20 Training record, 30 Start onboarding, 40 Tasking. */
 	order: number;
-	/** Filled; when several entries ask, only the last shown is filled, so a page keeps one (frames 01 and 05). */
 	primary?: boolean;
-	/** Loaded on first open, so the dialogs stay out of the page's first load. */
 	loadDialog: () => Promise<{ default: Component<QuickAddDialogProps> }>;
 	available?: DashboardPartAvailability;
 }
 
-/** How a feature that is on can still have nothing to show: the gap and the place that fills it. */
 export interface SetupCheck {
 	isNotSetUp: (inputs: DashboardInputs) => boolean;
-	/** Completes "<Feature> is on, but …", as in "there are no templates yet". */
 	gap: string;
 	fix: { label: string; href: (inputs: DashboardInputs) => string };
 }
@@ -122,14 +103,10 @@ export interface SetupHint {
 
 export interface DashboardSection {
 	id: DashboardSectionId;
-	/** The switch that turns the section off, or null when it is always on. */
 	feature: FeatureKey | null;
-	/** A section whose data the viewer may not read adds nothing, rather than reading empty data as fact. */
 	available?: DashboardPartAvailability;
-	/** A section that is not set up adds nothing; owners and admins see a hint instead. */
 	setup: SetupCheck | null;
 	needsYou: readonly NeedsYouSource[];
-	/** The load state of a Needs you source that arrives after the page, or null once it has settled. */
 	needsYouLoad: ((inputs: DashboardInputs) => NeedsYouLoad | null) | null;
 	readiness: ReadinessSource | null;
 	quickAdd: readonly QuickAddEntry[];
@@ -162,18 +139,14 @@ export function activeDashboardSections(
 	return sections.filter((entry) => entry.feature === null || !disabledFeatures.includes(entry.feature));
 }
 
-/** Everything the active sections add to the page, computed from one read of the inputs. */
 export interface DashboardSectionParts {
 	needsYou: NeedsYouQueue;
 	forecastLanes: readonly DashboardForecastLaneView[];
 	quickAdd: readonly QuickAddEntry[];
 	readinessColumns: readonly ReadinessColumn[];
-	/** Titles of the sections whose Needs you items could not load, so the queue is incomplete. */
 	needsYouUnavailable: readonly string[];
-	/** Needs you sources still loading or failed, which the queue shows beside the rows it has. */
 	needsYouLoads: readonly NeedsYouLoad[];
 	onDutyBlocks: readonly OnDutyBlock[];
-	/** Owners and admins only; one per feature that is on but not set up. */
 	setupHints: readonly SetupHint[];
 }
 
@@ -187,7 +160,6 @@ function setupHint(feature: FeatureKey, setup: SetupCheck, inputs: DashboardInpu
 	};
 }
 
-/** A row keeps its link when the viewer may not act on it; only the action goes. */
 function permittedActions(items: readonly NeedsYouItem[], access: DashboardAccess): readonly NeedsYouItem[] {
 	return items.map((item) =>
 		item.action && !access.can(item.action.policy, item.action.resource) ? { ...item, action: null } : item

@@ -18,7 +18,6 @@ export interface SignInRosterSnapshotContext {
 	orgId: string;
 	scopeSet: GroupCoverage;
 	personnelLookup?: SignInRosterPersonnelLookupPort;
-	/** The Groups this saver can see. */
 	listGroupCatalog(): Promise<Group[]>;
 	loadRankCatalog(): Promise<RankCatalogEntry[]>;
 }
@@ -30,7 +29,6 @@ export type CanonicalSignInRosterSnapshot = {
 	firstName: string;
 	group: string;
 	groupId: string | null;
-	/** The saver's visible Groups above `groupId`, top first, so a reprint labels every section as it was saved. */
 	groupAncestors: SavedGroup[];
 };
 

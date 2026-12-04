@@ -1,5 +1,3 @@
--- The writer for entries the server writes. Only the service role can call it. It reads the actor's label and a
--- person's label itself, so a caller cannot send a label that disagrees with the records.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -57,7 +55,6 @@ SELECT throws_ok(
   '22023', 'Audit subject not found', 'an entry about a person who does not exist is refused');
 RESET ROLE;
 
--- One call writes the entries of one action together.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims', json_build_object('sub', pg_temp.id('1'), 'role', 'authenticated')::text, true);
 SELECT throws_ok(

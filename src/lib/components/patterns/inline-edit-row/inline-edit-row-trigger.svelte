@@ -3,7 +3,6 @@
 	import { cn } from '$lib/utils';
 
 	interface Props extends Pick<ButtonProps, 'onclick' | 'children'> {
-		/** Mutes and strikes the text, for a row that is finished. */
 		struck?: boolean;
 		ref?: HTMLElement | null;
 	}

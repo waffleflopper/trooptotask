@@ -151,14 +151,6 @@ function readsFor(gaps: readonly { collection: CalendarRangeCollection; span: Ca
 	);
 }
 
-/**
- * The Calendar Lane workspace's date ranges beyond the months it carries. Every component under the Calendar layout
- * declares the days it shows with `need`; the coordinator reads the days no read has answered since the workspace
- * last refreshed, once for all needs, and fills the lane's stores.
- *
- * A refresh in the same scope keeps every held day on screen and reads it again when a need still shows it. A change
- * of Organization or access, which empties the workspace, forgets every day and drops the replies still on their way.
- */
 export class CalendarRangeCoordinator {
 	projection = $state.raw<CalendarProjection>(EMPTY_PROJECTION);
 	taskingFacts = $state.raw<CalendarTaskingFacts>(EMPTY_TASKING_FACTS);
@@ -170,7 +162,6 @@ export class CalendarRangeCoordinator {
 	#needs = $state.raw<(() => CalendarCoverage | null)[]>([]);
 
 	#refreshEpoch = 0;
-	// Rereads after Tasking writes overlap without starting a range read, so they keep their own order.
 	#eventsSerial = 0;
 	#queue: RangeRead[] = [];
 	#inFlight = 0;
@@ -243,16 +234,10 @@ export class CalendarRangeCoordinator {
 		};
 	}
 
-	/** Whether the stores hold rows for every day of `coverage`, read since the refresh or kept from before it. */
 	holds(coverage: CalendarCoverage): boolean {
 		return covers(this.#held, coverage);
 	}
 
-	/**
-	 * Reads the assignments of `range` again, held or not, after a write the server refused because another operator
-	 * changed them. Coverage and every need's status stay as they are. Nothing is applied once the user has left the
-	 * Organization, its access changed or the workspace refreshed; a failed read leaves the stores as they were.
-	 */
 	rereadAssignments(range: CalendarBufferedRange): Promise<RereadResult> {
 		const orgId = untrack(() => this.#orgId);
 		if (!orgId) return Promise.resolve('abandoned');
@@ -263,10 +248,6 @@ export class CalendarRangeCoordinator {
 		});
 	}
 
-	/**
-	 * Reads the held Events again after a Tasking write, so markers, cards and the badge show the result. Nothing is
-	 * applied once the user has left the Organization, the workspace refreshed or another reread started meanwhile.
-	 */
 	async rereadEvents(): Promise<RereadResult> {
 		const orgId = untrack(() => this.#orgId);
 		const events = untrack(() => this.#held.events) ?? [];
@@ -379,7 +360,6 @@ export class CalendarRangeCoordinator {
 		const current = () =>
 			read.refreshEpoch === this.#refreshEpoch && read.sameOrganization() && this.#stillReads(orgId);
 		const eventsSerial = this.#eventsSerial;
-		// Events read before a Tasking write may show its old state, so those days are read again instead.
 		const eventsAnswered = () => eventsSerial === this.#eventsSerial;
 		const snapshot = beginCalendarRangeRead();
 		try {

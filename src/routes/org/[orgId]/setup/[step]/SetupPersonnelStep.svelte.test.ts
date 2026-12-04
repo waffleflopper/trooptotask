@@ -42,7 +42,6 @@ const added: Personnel = {
 	groupName: ''
 };
 
-/** Lets a replaced load promise reach the step's blocks and effects. */
 async function settle() {
 	for (let turn = 0; turn < 5; turn++) await tick();
 }
@@ -59,7 +58,6 @@ function renderPersonnelStep(setupFacts?: Promise<never>) {
 }
 
 it('matches a person added on the step when the roster is imported', async () => {
-	// The load-time roster was empty; the person added on the step is only on the live roster.
 	personnelStubs.ctx = {
 		orgId: 'alpha',
 		orgUrlSegment: 'alpha',

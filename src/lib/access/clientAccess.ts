@@ -53,7 +53,6 @@ function toInputAccessor(input: ClientAccessFacts | ClientAccessInputAccessor): 
 	return typeof input === 'function' ? input : () => input;
 }
 
-/** Live advisory access for controls. Server policy remains authoritative. */
 export function createClientAccess(input: ClientAccessFacts | ClientAccessInputAccessor): ClientAccess {
 	const getInput = toInputAccessor(input);
 	const getAccessShape = () => {

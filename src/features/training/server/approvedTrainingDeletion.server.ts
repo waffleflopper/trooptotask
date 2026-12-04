@@ -27,7 +27,6 @@ export interface ApprovedTrainingDeletionPort {
 	): Promise<void>;
 }
 
-/** Delete a Training resource and approve its pending Organization review in one database command. */
 export function createSupabaseApprovedTrainingDeletionPort(
 	getAdminClient: () => SupabaseClient
 ): ApprovedTrainingDeletionPort {

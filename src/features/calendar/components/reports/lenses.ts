@@ -10,11 +10,8 @@ export interface LensDefinition {
 	id: LensId;
 	label: string;
 	component: Component<LensProps, LensHandle>;
-	/** Reads the span and the shared Group, MOS and Counts as away filters; a lens without them brings its own date range. */
 	sharedControls: boolean;
-	/** Whether the span looks ahead from today or back to yesterday, and its default length. */
 	span: LensSpan;
-	/** Days of data wanted after the span end, fetched in the same request; the span's own figures never count them. */
 	loadAfterDays: number;
 }
 

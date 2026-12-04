@@ -55,7 +55,6 @@ export function compareRankPrecedence(a: SettingsRankCatalogRow, b: SettingsRank
 	);
 }
 
-/** People first, because a rank people hold is the reason it cannot be removed. */
 export function rankInUse(summary: OrganizationRankCatalogReferenceSummary): RankInUse {
 	const { activeReferences, historicalReferences } = summary;
 	if (activeReferences.personnel > 0) {
@@ -68,7 +67,6 @@ export function rankInUse(summary: OrganizationRankCatalogReferenceSummary): Ran
 	if (historicalReferences.total > 0) {
 		return { kind: 'history', count: historicalReferences.total, text: `${historicalReferences.total} in history` };
 	}
-	// A summary with no references that still blocks removal is the loader's stand-in for a failed reference check.
 	if (!summary.canDelete) return { kind: 'unknown', count: 0, text: 'Unknown' };
 	return { kind: 'none', count: 0, text: 'Not in use' };
 }
@@ -83,14 +81,12 @@ function compareInUse(a: SettingsRankCatalogRow, b: SettingsRankCatalogRow): num
 	);
 }
 
-/** Ascending order for each sortable catalog lane; ties fall back to rank precedence. */
 export const RANK_LANE_ORDER = {
 	rank: compareRankPrecedence,
 	grade: compareRankPrecedence,
 	inUse: compareInUse
 } satisfies Record<string, RankComparator>;
 
-/** What removing or retiring this rank would do: its reference warnings, else why it stays, else that it can go. */
 export function rankSentence(entry: SettingsRankCatalogRow): string {
 	if (entry.warnings.length > 0) return entry.warnings.join(' ');
 	return entry.commands.deleteDisabledReason ?? (entry.commands.canDelete ? REMOVABLE_SENTENCE : '');
@@ -109,15 +105,10 @@ const HISTORY_CODES = new Set(
 );
 const CATEGORY_ORDER = ['officer', 'warrant', 'enlisted', 'civilian', 'custom'];
 
-/** A built-in rank that only old records use, such as SP4. */
 export function isHistoryRank(entry: SettingsRankCatalogRow): boolean {
 	return entry.source === 'built-in' && HISTORY_CODES.has(entry.code);
 }
 
-/**
- * Branch tabs in `services` order, each split into categories in pay grade order. Ranks of the custom service are
- * the Organization's own and sit apart from the branches.
- */
 export function groupRanks(
 	ranks: readonly SettingsRankCatalogRow[],
 	services: readonly { value: RankService }[]

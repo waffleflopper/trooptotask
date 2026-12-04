@@ -1,5 +1,3 @@
--- Each bulk availability action writes one audit entry per row, all sharing one batch id that the database assigns
--- per transaction. The actions commit through a separate signed-in member connection, so each is its own transaction.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA extensions;

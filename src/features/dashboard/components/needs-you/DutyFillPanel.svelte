@@ -43,14 +43,11 @@
 	const type = $derived(inputs.assignmentTypes.find((candidate) => candidate.id === assignmentTypeId) ?? null);
 	const openDates = $derived(type ? openDutyDates(inputs, type) : []);
 
-	// Like the duty planner, only an Organization-wide operator fills from the roster, since it counts the whole
-	// Organization. Everyone else gets suggestions in name order.
-	const byRoster = $derived(
-		type?.assignTo === 'personnel' &&
-			access.can(POLICY_ACTION_CATALOG.calendar.manageAssignments, { kind: 'organization' })
+	const assignsAcrossOrganization = $derived(
+		access.can(POLICY_ACTION_CATALOG.calendar.manageAssignments, { kind: 'organization' })
 	);
+	const byRoster = $derived(type?.assignTo === 'personnel' && assignsAcrossOrganization);
 
-	// A day swapped on the roster path is saved at once, and keeps its card so the list does not shift under the operator.
 	const swapped = new SvelteSet<string>();
 	const listed = $derived([...new Set([...openDates, ...swapped])].sort());
 	const dates = $derived(listed.slice(0, DUTY_FILL_DAYS));
@@ -66,8 +63,6 @@
 	let previews = $state(0);
 	let swapsSaving = $state(0);
 	let swapFailure = $state<string | null>(null);
-	// The range whose assignments could not be re-read after a refused fill. Planning from the old rows would list
-	// a day another operator filled as open, so no preview runs until a retry reads it.
 	let staleRange = $state<{ from: string; through: string } | null>(null);
 	let retrying = $state(false);
 	let gone = false;
@@ -75,8 +70,6 @@
 		gone = true;
 	});
 
-	// One preview covers every shown open day. It runs again after any confirmed assignment write, so a swap re-plans
-	// the later days, and waits while a write is in flight so it never plans from a half-saved state.
 	$effect(() => {
 		if (!byRoster || !from || !through) return;
 		const request = { typeId: assignmentTypeId, today: inputs.today, from, through };
@@ -108,7 +101,6 @@
 	const personById = $derived(new Map(inputs.personnel.map((person) => [person.id, person])));
 	const availabilityByPerson = $derived(indexDutyAvailability(inputs.availability));
 
-	// The name-order path keeps the viewer's swaps local until Assign all, and never suggests anyone twice.
 	const picks = new SvelteMap<string, string>();
 	const nameOrder = $derived(
 		type && !byRoster
@@ -212,7 +204,6 @@
 				}))
 	);
 
-	// What Assign all writes: the preview's picks for the shown open days, or the name-order choices.
 	const rosterFill = $derived(
 		byRoster && plan.status === 'ready' && from && through
 			? {
@@ -234,7 +225,6 @@
 	const ready = $derived(!byRoster || (plan.status === 'ready' && swapsSaving === 0));
 	const canAssign = $derived(ready && fillCount > 0 && !saving);
 
-	// The swap picker reads its day's roster standing on open, as the Calendar lane picker does.
 	const rosterRead = new PlannerRosterRead();
 	const dayRequest = (date: string) => ({
 		orgId: inputs.page.orgId,

@@ -23,7 +23,6 @@ function configFor(ctx: ReturnType<typeof createTestContext>, effects: Partial<A
 	}));
 }
 
-// The route fake acknowledges the target and status together, like the database command.
 function approveWith(
 	ctx: ReturnType<typeof createTestContext>,
 	table: string,

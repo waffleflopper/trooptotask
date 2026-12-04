@@ -80,13 +80,10 @@
 		};
 		rangeStatus?: 'ready' | 'loading' | 'error';
 		onRetryRange?: () => void;
-		/** Events, suspenses and commitments for the shown dates; read apart so their failure leaves the matrix usable. */
 		projection?: CalendarProjection;
 		projectionStatus?: 'ready' | 'loading' | 'error';
 		onRetryProjection?: () => void;
-		/** Tasking facts from the same read, for the quick cards and the toolbar badge. */
 		taskingFacts?: CalendarTaskingFacts;
-		/** Reads the Events region again after a Tasking write. */
 		onTaskingsChanged?: () => Promise<'read' | 'failed' | 'abandoned'>;
 	}
 
@@ -181,7 +178,6 @@
 		})
 	);
 
-	// Commitments stay on the Person rows, so only the suspense entry follows the lanes.
 	const shownEventsLegend = $derived.by(() => {
 		const legend = eventsLegend();
 		return ctx.showEventLanes
@@ -189,7 +185,6 @@
 			: { ...legend, entries: legend.entries.filter((entry) => entry.key !== 'suspense') };
 	});
 
-	// An archived type stays in the legend only while an entry in view uses it.
 	const legendStatusTypes = $derived.by(() => {
 		const first = viewDates.at(0);
 		const last = viewDates.at(-1);
@@ -203,7 +198,6 @@
 		return statusTypesStore.items.filter((status) => !status.archivedAt || inUse.has(status.id));
 	});
 	const showsGrid = $derived(ctx.viewMode === 'month' || ctx.viewMode === 'week');
-	// A touch screen cannot drag-select, so its hint teaches the two-tap range instead.
 	const coarsePointer = new MediaQuery('pointer: coarse', false);
 
 	const legend = $derived([
@@ -227,7 +221,6 @@
 			tasking: (id) => `${calendarHref}/taskings/${id}`
 		};
 	});
-	// The viewer's day, matching the server's notion of overdue for this read.
 	const today = formatDate(new Date());
 	const viewDates = $derived.by(() => {
 		switch (ctx.viewMode) {
@@ -262,8 +255,6 @@
 			: undefined
 	);
 
-	// One quick card at a time; opening another marker replaces it. A card belongs to the period it was opened in,
-	// so moving to another month or view drops it with its marker.
 	const period = $derived(`${ctx.viewMode}:${viewDates[0]?.getTime()}`);
 	let opened = $state.raw<{ request: ProjectionCardRequest; anchor: HTMLElement; period: string } | null>(null);
 	const card = $derived(opened?.period === period ? opened : null);
@@ -292,7 +283,6 @@
 		return current() ? 'done' : 'abandoned';
 	}
 
-	// The write saved; a failed reread must not leave old markers and counts looking current.
 	async function refreshTaskings(current: () => boolean) {
 		if ((await onTaskingsChanged?.()) === 'failed' && current())
 			toastStore.error('Saved, but the Calendar could not refresh.', undefined, {
@@ -336,7 +326,6 @@
 			: undefined
 	);
 
-	// The planner's check: a person-assigned duty on a day an entry covers whose status does not leave them available.
 	const availabilityByPerson = $derived(
 		indexDutyAvailability(blockingAvailability(availabilityStore.items, statusTypesStore.items))
 	);
@@ -355,7 +344,6 @@
 		);
 	});
 
-	// Built apart from the roster rows so search and Group filter changes do not rebuild lanes.
 	const allLanes = $derived(
 		buildCalendarLanes({
 			dates: viewDates,
@@ -368,7 +356,6 @@
 			unavailable: unavailableSlots,
 			actions: ctx.canManageAssignments
 				? {
-						// An open day offers no picker until the shown range has loaded, so it knows the slot's assignee.
 						openDay:
 							rangeStatus === 'ready' ? (typeId, date, anchor) => ctx.openDutyPicker(typeId, date, anchor) : undefined,
 						editDay: (date) => ctx.handleDateClick(date)
@@ -380,7 +367,6 @@
 		allLanes.filter((lane) => (lane.kind === 'days' ? ctx.showDaysLane : ctx.showAssignmentLanes))
 	);
 
-	// Week and Agenda wait for their own days, so a gap read shows in their body instead of above it.
 	type PeriodRegion = { kind: 'ready' } | { kind: 'loading' } | { kind: 'error'; retry?: () => void };
 	const weekPeriod = $derived(ctx.viewMode === 'week' || ctx.viewMode === 'agenda');
 	const periodRegion = $derived.by((): PeriodRegion => {
@@ -417,7 +403,6 @@
 		untrack(() => ctx.closePopover());
 	});
 
-	// The picker reads its roster day when it opens. Writes anywhere on the page refetch it through the shared read.
 	const rosterRead = new PlannerRosterRead();
 	const dayRequest = (typeId: string, date: string) => ({
 		orgId: data.orgId,
@@ -463,7 +448,6 @@
 		};
 	});
 
-	// Keyed by the slot alone, so a status change never starts the read again.
 	const dutyPickDay = $derived(dutyPick?.counted ? `${dutyPick.type.id}|${dutyPick.dateKey}` : null);
 	$effect(() => {
 		if (!dutyPickDay) return;
@@ -595,7 +579,7 @@
 						specialDays={specialDaysStore.items}
 						lanes={projectionLanes}
 						{commitments}
-						todayRequests={ctx.todayRequests}
+						todayPresses={ctx.todayPresses}
 						onDateColumnClick={(date) => ctx.navigateToMonth(date)}
 						onOpenEntry={(person, entry, anchor) => ctx.openEntry(person, entry.id, anchor)}
 						onOpenOverflow={(person, entryIds, anchor) => ctx.openOverflow(person, entryIds, anchor)}
@@ -625,7 +609,7 @@
 						lanes={[...projectionLanes, ...lanes]}
 						suspenses={headerSuspenses}
 						{commitments}
-						todayRequests={ctx.todayRequests}
+						todayPresses={ctx.todayPresses}
 						activeOnboardingPersonnelIds={ctx.activeOnboardingPersonnelIds}
 						highlightOnboarding={ctx.highlightOnboarding}
 						canEdit={ctx.canManageAvailability}

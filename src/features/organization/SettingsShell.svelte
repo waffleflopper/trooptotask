@@ -58,7 +58,6 @@
 	const loadingKey = $derived(
 		visiblePages.find(([key]) => key !== activeKey && `${baseHref}/${key}` === navigating.to?.url.pathname)?.[0]
 	);
-	// The nav answers a click right away; the body waits for the page or the skeleton below.
 	const shownKey = $derived(loadingKey ?? activeKey);
 	const pages = $derived(
 		visiblePages.map(([key, page]) => ({
@@ -80,7 +79,6 @@
 		}))
 	);
 	const apart = $derived(pages.find(({ group }) => group === null)?.item);
-	// A navigation that settles within the delay keeps the current page, so fast switches do not flash a skeleton.
 	let slowKey = $state<SettingsPageKey | null>(null);
 	$effect(() => {
 		const key = loadingKey;
@@ -123,7 +121,6 @@
 			</SettingsPageHeader>
 			<SettingsSkeleton page={slowKey} />
 		{/if}
-		<!-- Hidden, not unmounted, so a page keeps its state if the navigation does not complete. -->
 		<div class="contents" hidden={slowKey !== null}>{@render children()}</div>
 	</div>
 </PageShell.Root>

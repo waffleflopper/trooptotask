@@ -69,7 +69,6 @@ export type CalendarPopover =
 export type AvailabilityEditorRequest =
 	| { readonly kind: 'create'; readonly person: Personnel; readonly startDate: string; readonly endDate: string }
 	| { readonly kind: 'edit'; readonly person: Personnel; readonly entry: AvailabilityEntry }
-	/** No one chosen yet. Holds only people the actor may manage, never empty. */
 	| { readonly kind: 'pick'; readonly date: string; readonly people: readonly [Personnel, ...Personnel[]] };
 
 export interface TodayAvailability {
@@ -85,10 +84,8 @@ export interface CalendarDisplayPreferences {
 	showDaysLane: boolean;
 	showEventLanes: boolean;
 	showAssignmentLanes: boolean;
-	/** A top-level Group id or an outside-tree band value; null is All. */
 	groupFilter: string | null;
 	lastStatusTypeId: string | null;
-	/** The view the person last chose; null until they choose one, when the screen width decides. */
 	viewMode: CalendarViewMode | null;
 }
 
@@ -136,7 +133,6 @@ export class CalendarPageContext {
 	assignmentDate = $state<Date | null>(null);
 	savingAvailability = $state(false);
 
-	/** Read once per context, so a resize or a preference re-sync never switches the view under the reader. */
 	readonly #openingView: CalendarViewMode = initialCalendarView();
 	#chosenView = $state<CalendarViewMode | null>(null);
 
@@ -149,15 +145,12 @@ export class CalendarPageContext {
 	#groupFilter = $state<string | null>(null);
 	#lastStatusTypeId = $state<string | null>(null);
 	calendarPersonnelSearch = $state('');
-	/** Bumped by each Today press, so the grid reveals today even when the month does not change. */
-	todayRequests = $state(0);
+	todayPresses = $state(0);
 
-	/** Visible only while this page's history entry for it is current, so browser Back closes it. */
 	get editor(): AvailabilityEditorRequest | null {
 		return page.state.calendarEditor ? this.#request : null;
 	}
 
-	/** The saved view, or null until the reader chooses one. */
 	get chosenView(): CalendarViewMode | null {
 		return this.#chosenView;
 	}
@@ -208,7 +201,6 @@ export class CalendarPageContext {
 		).allowed;
 	}
 
-	/** The DA 6 read needs Calendar view across the Organization, so a Group-scoped reader is not offered it. */
 	get canReadDa6(): boolean {
 		return this.#org.affordanceForFeatureAction(POLICY_ACTION_CATALOG.calendar.viewAvailability, {
 			kind: 'organization'
@@ -222,7 +214,6 @@ export class CalendarPageContext {
 		).allowed;
 	}
 
-	/** Adding a Tasking from the Calendar lands on an Event, which any Tasking manager may add to. */
 	get canAddTaskings(): boolean {
 		return this.#org.affordanceForFeatureAction(POLICY_ACTION_CATALOG.calendar.manageTaskings, { kind: 'unscoped' })
 			.allowed;
@@ -232,7 +223,6 @@ export class CalendarPageContext {
 		return this.#org.affordanceForFeatureAction(POLICY_ACTION_CATALOG.calendar.manageTaskings, responsibility).allowed;
 	}
 
-	/** Roster counts span the whole Organization, so the picker shows them only to an Organization-wide operator. */
 	get seesRosterCounts(): boolean {
 		return this.canManageAssignments && this.#org.scopeSet.kind === 'organization';
 	}
@@ -265,14 +255,12 @@ export class CalendarPageContext {
 		return this.#scopedRoster.groupFilterOptions;
 	}
 
-	/** The remembered Group, or All ('') once that Group is no longer among the options. */
 	readonly calendarGroupFilter: string = $derived(
 		this.#groupFilter !== null && this.groupFilterOptions.some((option) => option.value === this.#groupFilter)
 			? this.#groupFilter
 			: ''
 	);
 
-	/** The status this viewer last added from the Calendar, or the first type when it is gone. */
 	readonly defaultStatusTypeId: string = $derived(
 		statusTypesStore.active.find((status) => status.id === this.#lastStatusTypeId)?.id ??
 			statusTypesStore.active[0]?.id ??
@@ -283,7 +271,6 @@ export class CalendarPageContext {
 		buildGroupTree(groupsStore.items, { pinnedIds: this.canPinGroups ? pinnedGroupsStore.list : [] })
 	);
 
-	/** One Group with nothing under it is the reader's whole Calendar, so the matrix draws no band header. */
 	get showGroupHeaders(): boolean {
 		return soleLeafGroup(this.groupTree, this.canPinGroups) === null;
 	}
@@ -309,7 +296,6 @@ export class CalendarPageContext {
 				: 'no-personnel'
 	);
 
-	/** Exports always write each Group's own people under its path, whatever the screen shows. */
 	get exportPBG(): NestedRosterBand[] {
 		return nestRosterBands(this.groupTree, this.#filteredSections);
 	}
@@ -338,7 +324,6 @@ export class CalendarPageContext {
 		return { date: parseDate(this.#today), available: people.length - out, total: people.length };
 	});
 
-	/** The loss warning window could not be read, so the Calendar shows no loss flags. */
 	get lossWarningsUnavailable(): boolean {
 		return this.#workspaceData?.lossWarningWindowDays === null;
 	}
@@ -417,14 +402,13 @@ export class CalendarPageContext {
 	}
 
 	requestToday(): void {
-		this.todayRequests += 1;
+		this.todayPresses += 1;
 	}
 
 	setCalendarPersonnelSearch(value: string): void {
 		this.calendarPersonnelSearch = value;
 	}
 
-	/** Pins belong to Organization-wide readers; a Group-scoped reader's saved pins are ignored. */
 	get canPinGroups(): boolean {
 		return this.#org.scopeSet.kind === 'organization';
 	}
@@ -455,7 +439,6 @@ export class CalendarPageContext {
 		if (visible) historyBack();
 	}
 
-	/** Everyone in the reader's scope the actor may mark out. The picker has its own search, so the Group filter does not apply. */
 	readonly #statusPickPeople = $derived.by(() => {
 		const allowedInGroup: Record<string, boolean> = {};
 		return this.allPersonnelFlat.filter((person) => {

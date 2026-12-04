@@ -1,5 +1,3 @@
--- #1999 Activity searches on the server: by person, member, kind and day, paged on (timestamp, id).
--- The paging predicate below is the one src/lib/audit/supabaseOrganizationAudit.server.ts sends through PostgREST.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -12,7 +10,6 @@ CREATE FUNCTION pg_temp.act_as(p_user text) RETURNS void LANGUAGE sql AS $$
     set_config('request.jwt.claims', json_build_object('sub', pg_temp.id(p_user), 'role', 'authenticated')::text, true);
 $$;
 
--- 1 owner, 2 admin, 3 member without admin, 4 another unit's owner.
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at)
 SELECT pg_temp.id(n::text), 'authenticated', 'authenticated', 'search-' || n || '@example.test', now()
 FROM generate_series(1, 4) AS n;
@@ -27,8 +24,6 @@ INSERT INTO public.organization_memberships (
   (pg_temp.id('101'), pg_temp.id('3'), 'member', 'viewer', '{}', 'organization', ARRAY[]::uuid[], NULL),
   (pg_temp.id('102'), pg_temp.id('4'), 'owner', 'editor', '{}', 'organization', ARRAY[]::uuid[], NULL);
 
--- Entry n=1 is the newest. Four entries share each timestamp, 40 minutes apart, so every page boundary can fall inside a tie.
--- Person 399, member 3, kind 'availability.deleted' and the day 2029-12-01 each match a few entries far past the newest 100.
 INSERT INTO public.audit_logs (
   id, "timestamp", user_id, org_id, action, resource_type, resource_id, subject_personnel_id, subject_label, actor_label,
   record_label, batch_id, details
@@ -51,11 +46,9 @@ SELECT
 FROM generate_series(1, 4000) AS n;
 UPDATE public.audit_logs SET user_id = pg_temp.id('3'), actor_label = 'PFC Member, Lone'
 WHERE id = md5('entry-3995')::uuid;
--- The day 2029-12-01 holds entries 3980 to 3999 only.
 UPDATE public.audit_logs SET "timestamp" = timestamptz '2029-12-01 12:00:00+00' + (n - 3980) * interval '1 second'
 FROM (SELECT md5('entry-' || n)::uuid AS id, n FROM generate_series(3980, 3999) AS n) AS day_entries
 WHERE audit_logs.id = day_entries.id;
--- Sign-ins are excluded from the unit log; they outnumber everything else and are the newest rows.
 INSERT INTO public.audit_logs (id, "timestamp", user_id, org_id, action, resource_type)
 SELECT md5('login-' || n)::uuid, timestamptz '2030-01-02 00:00:00+00' - n * interval '14 minutes', pg_temp.id('2'),
   pg_temp.id('101'), 'auth.login_success', 'auth'
@@ -87,7 +80,6 @@ CREATE FUNCTION pg_temp.page_sql(p_where text, p_limit integer, p_ts timestamptz
     || ' ORDER BY "timestamp" DESC, id DESC LIMIT ' || p_limit;
 $$;
 
--- The ids every page returns, in order. One more than a page is read, as the server does, to know a page follows.
 CREATE FUNCTION pg_temp.walk(p_where text, p_limit integer) RETURNS uuid[] LANGUAGE plpgsql AS $$
 DECLARE
   seen uuid[] := ARRAY[]::uuid[];
@@ -120,7 +112,6 @@ CREATE FUNCTION pg_temp.sorted(p_ids uuid[]) RETURNS uuid[] LANGUAGE sql AS $$
   SELECT coalesce(array_agg(id ORDER BY id), ARRAY[]::uuid[]) FROM unnest(p_ids) AS ids(id);
 $$;
 
--- The plan's nodes in order, each with the index it reads and the rows it returned, then buffers and time.
 CREATE FUNCTION pg_temp.explain(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
 DECLARE plan jsonb;
 BEGIN
@@ -142,7 +133,6 @@ CREATE FUNCTION pg_temp.deep_page_plan(p_where text, p_limit integer) RETURNS te
   SELECT pg_temp.explain(pg_temp.page_sql(p_where, p_limit, timestamptz '2029-12-15 00:00:00+00', md5('entry-3900')::uuid));
 $$;
 
--- The Organization's own unit-log entries: four thousand, not the sign-ins and not another unit's.
 SELECT is(cardinality(pg_temp.everything(pg_temp.filter(NULL, NULL, NULL, NULL, NULL))), 4000,
   'the unit log holds 4000 entries once sign-ins are left out');
 
@@ -191,9 +181,6 @@ SELECT is(pg_temp.everything(pg_temp.filter(NULL, NULL, NULL, NULL, NULL)), ARRA
   'another unit''s owner reads none of this unit''s entries');
 RESET ROLE;
 
--- The app reads as the service role after its own admission, so plans are read as that role. Each filter that
--- matches many entries reads its index newest first and sorts nothing. A value that matches a handful of entries
--- unit-wide may use a narrower index and sort them, which costs nothing.
 SET LOCAL ROLE service_role;
 CREATE TEMP TABLE plans AS
 SELECT label, pg_temp.first_page_plan(filter_sql, 51) AS plan FROM (VALUES

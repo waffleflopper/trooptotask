@@ -1,4 +1,3 @@
--- Only the server's roster write path marks an assignment as a roster pick.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -120,7 +119,6 @@ SELECT results_eq($$ SELECT date, source FROM public.list_roster_detail_days(
   $$ VALUES ('2030-04-07'::date, 'roster'::text), ('2030-04-08'::date, 'roster'::text) $$,
   'the roster read carries each day''s source');
 
--- A roster pick an operator edits by hand is a hand assignment, so a later re-pick leaves it alone.
 SELECT set_config('request.jwt.claim.sub','b1727000-0000-4000-8000-000000000002',true);
 UPDATE public.daily_assignments SET assignee_id = 'b1727000-0000-4000-8000-000000000302'
   WHERE organization_id = 'b1727000-0000-4000-8000-000000000101' AND date = '2030-04-07';
@@ -153,7 +151,6 @@ SELECT is((SELECT source FROM public.daily_assignments
   WHERE organization_id = 'b1727000-0000-4000-8000-000000000101' AND date = '2030-04-11'),
   'manual', 'a later write in the same transaction is a hand edit');
 
--- Find replacement: a conflicted day and the later roster days it re-picks go in together or not at all.
 SELECT set_config('calendar.roster_write','on',true);
 INSERT INTO public.daily_assignments(organization_id,assignment_type_id,date,assignee_id,source) VALUES
   ('b1727000-0000-4000-8000-000000000101','b1727000-0000-4000-8000-000000000401','2030-05-01','b1727000-0000-4000-8000-000000000301','manual'),

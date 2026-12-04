@@ -16,7 +16,6 @@
 	}: {
 		lane: DurableFeatureLane;
 		level: Exclude<CapabilityLevel, 'none'>;
-		/** The page reads every Group, so Group-scoped access at this level is still denied. */
 		wholeUnit?: boolean;
 	} = $props();
 

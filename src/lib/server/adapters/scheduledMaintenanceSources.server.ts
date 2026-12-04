@@ -15,9 +15,6 @@ import {
 	createSupabasePersonnelRetentionSource
 } from '$features/personnel/index.server';
 
-// Scheduled maintenance runs without a member session. Call these only after cron authorization;
-// each binds service-role retention sources for one admitted job.
-
 function createRequiredNotificationDelivery(admin: ReturnType<typeof getAdminClient>) {
 	return createSupabaseNotificationDelivery({
 		getAdminClient: () => admin,

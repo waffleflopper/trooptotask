@@ -16,7 +16,6 @@ interface RatingSchemeWorkspaceContext {
 	>;
 }
 
-/** Load the complete authorized workspace independently of Personnel's view capability. */
 export async function loadRatingSchemeWorkspace(ctx: RatingSchemeWorkspaceContext): Promise<RatingSchemeWorkspaceData> {
 	await requireFeaturePolicy(
 		ctx,
@@ -38,7 +37,6 @@ export async function loadRatingSchemeWorkspace(ctx: RatingSchemeWorkspaceContex
 	};
 }
 
-/** One entry for an editor opened outside the Evals page; null when it is missing or its rated Person is archived. */
 export async function loadRatingSchemeEntryEditor(
 	ctx: RatingSchemeWorkspaceContext,
 	id: string

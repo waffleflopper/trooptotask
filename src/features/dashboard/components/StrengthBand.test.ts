@@ -11,7 +11,6 @@ afterEach(cleanup);
 
 const leave = { id: 'leave', name: 'Leave', color: '#aa0000', textColor: '#ffffff', sortOrder: 0 } as StatusType;
 
-/** `size` people spread across seven groups; the first `out` are on Leave today. */
 function band(out: number, size = 42) {
 	const groups = Array.from(
 		{ length: 7 },

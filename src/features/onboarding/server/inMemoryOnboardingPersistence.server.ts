@@ -164,7 +164,6 @@ export function createInMemoryOnboardingWorkflowPersistence(
 	store: OnboardingMemoryStore,
 	orgId: string
 ): OnboardingWorkflowPersistence {
-	/** Mirrors the database trigger that moves `progress_changed_at` only on real progress. */
 	async function saveProgress(stepId: string, patch: Pick<ProgressRow, 'completed'> & Partial<ProgressRow>) {
 		const before = await store.findOne<ProgressRow>('onboarding_step_progress', orgId, { id: stepId });
 		const moved =

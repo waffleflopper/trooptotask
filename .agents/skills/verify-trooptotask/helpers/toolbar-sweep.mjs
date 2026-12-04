@@ -1,12 +1,7 @@
-// Width sweep of a workspace toolbar. `readToolbar` runs inside the owned page and only observes;
-// `checkSweep` judges the saved reads in Node; `runSweep` drives resizes through an injected page API.
-
 export const restoreViewport = { width: 1280, height: 800 };
 const holdMs = 250;
 const holdReads = 3;
 
-// Runs in the owned page. Reads layout and keeps one MutationObserver on the toolbar root that counts
-// per-id membership changes between reads; it never writes to the app's DOM or state.
 export function readToolbar(target, label) {
 	const document = target.document;
 	const roots = [...document.querySelectorAll('[role="toolbar"]')].filter(
@@ -68,14 +63,13 @@ export function readToolbar(target, label) {
 		...[...root.querySelectorAll('[data-toolbar-more]')]
 			.filter((n) => !n.closest('[data-toolbar-measure]'))
 			.map((n) => ['more', n]),
-		// Everything else on the row is the live search control: the field, the icon, or the open field and Close.
 		...[...row.children].filter((n) => !n.matches('[data-toolbar-item], [data-toolbar-more]')).map((n) => ['search', n])
 	];
 	const boxes = parts.map(([id, n]) => ({ id, rect: n.getBoundingClientRect() }));
-	// Rows compare by vertical centre: a 32px button beside a 36px field has different tops on one row.
 	const centres = boxes.map(({ rect }) => (rect.top + rect.bottom) / 2).sort((a, b) => a - b);
+	const sameRowByCentre = (a, b) => Math.abs(a - b) <= 8;
 	const rows = [];
-	for (const centre of centres) if (!rows.length || centre - rows[rows.length - 1] > 8) rows.push(centre);
+	for (const centre of centres) if (!rows.length || !sameRowByCentre(centre, rows[rows.length - 1])) rows.push(centre);
 	return {
 		...base,
 		fitted: true,
@@ -111,8 +105,6 @@ const tolerance = 0.5;
 const signature = (read) => `${read.ids.join(',')}|${read.search}|${read.more}`;
 const widthKey = (read) => String(Math.round(read.contentWidth * 2) / 2);
 
-// Pure. `down` and `up` are steps `{ width, read, holds }`; `expect` lists the ids in the order they must fold.
-// `pinned` lists the ids that must be on the row, and `search` says search must be present, in every read.
 export function checkSweep({ down, up }, { expect, pinned = [], search = false, moreAlways = false }) {
 	const failures = [];
 	const fail = (check, width, detail) => failures.push({ check, width, detail });
@@ -198,18 +190,17 @@ export function checkSweep({ down, up }, { expect, pinned = [], search = false, 
 			const width = list[i].width;
 			for (const id of removed) foldedAt[id] ??= width;
 			if (direction === 'up') for (const id of added) restoredAt[id] = width;
-			// The toolbar fits its own row, and the shell can change the row's width without the viewport moving
-			// the same way (the sidebar docks at 768px). Judge direction by the row's content width.
-			const rowDelta = list[i].read.contentWidth - list[i - 1].read.contentWidth;
-			const jump = Math.abs(rowDelta - (width - list[i - 1].width)) > tolerance;
-			const wrong = rowDelta > tolerance ? removed : rowDelta < -tolerance ? added : [...removed, ...added];
+			const rowContentWidthDelta = list[i].read.contentWidth - list[i - 1].read.contentWidth;
+			const jump = Math.abs(rowContentWidthDelta - (width - list[i - 1].width)) > tolerance;
+			const wrong =
+				rowContentWidthDelta > tolerance ? removed : rowContentWidthDelta < -tolerance ? added : [...removed, ...added];
 			if (wrong.length)
 				fail(
 					'direction',
 					width,
-					`${wrong.join(', ')} ${rowDelta > tolerance ? 'left while the row widened' : rowDelta < -tolerance ? 'came back while the row narrowed' : 'changed at the same row width'} going ${direction}.`
+					`${wrong.join(', ')} ${rowContentWidthDelta > tolerance ? 'left while the row widened' : rowContentWidthDelta < -tolerance ? 'came back while the row narrowed' : 'changed at the same row width'} going ${direction}.`
 				);
-			const moved = rowDelta > tolerance ? added : removed;
+			const moved = rowContentWidthDelta > tolerance ? added : removed;
 			if (moved.length > 1 && !jump)
 				fail(
 					'one-at-a-time',
@@ -301,8 +292,6 @@ export function sweepWidths(from, to, step) {
 	return widths;
 }
 
-// `page` is `{ resize(width, height), read(), startRecording(file), stopRecording() }`. The recording stops,
-// the viewport returns to 1280x800 and the trace is written even when the drive throws.
 export async function runSweep({
 	page,
 	expect,

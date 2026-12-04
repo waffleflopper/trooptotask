@@ -4,7 +4,7 @@
 	import * as Field from '$lib/components/ui/field';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { Textarea } from '$lib/components/ui/textarea';
-	import { rejectedRequestMessage, withinOrganizationLifetime } from '$lib/stores/core';
+	import { rejectedRequestMessage, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { StreamedValue } from '$lib/utils/streamedValue.svelte';
 	import ReviewTaskingList from '../../taskings/components/ReviewTaskingList.svelte';
 	import { isActiveStatus, type GroupLabels, type Tasking } from '../../taskings/taskingModel';
@@ -40,7 +40,7 @@
 		saveError = '';
 		try {
 			const request = cancelEventRequest(org.orgId, event.id, reason.trim() || null);
-			onCancelled(await withinOrganizationLifetime(request, () => open));
+			onCancelled(await settleOnlyWithinOrganizationLifetime(request, () => open));
 		} catch (error) {
 			saveError = rejectedRequestMessage(error, 'The event was not cancelled. Try again.');
 		}

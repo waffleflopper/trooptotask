@@ -3,8 +3,8 @@ import type { PersonnelFollowUp, PersonnelFollowUpLifecycleState, PersonnelOpenF
 import { fail } from '$lib/errors';
 import {
 	canReadSensitivePersonnelArtifacts,
-	contributorLabelsForWriteResponse,
-	contributorLabelsWithStamps,
+	contributorLabelsBestEffort,
+	contributorLabelsRequired,
 	optionalContributorLabel,
 	personnelArtifactWriter,
 	requirePersonnelArtifactAccess,
@@ -61,7 +61,7 @@ export async function listOpenPersonnelFollowUps(
 }
 
 function followUpLabels(ctx: PersonnelArtifactsContext, rows: FollowUpRow[]): Promise<Map<string, string>> {
-	return contributorLabelsWithStamps(
+	return contributorLabelsRequired(
 		ctx,
 		rows.flatMap((row) => (row.created_by ? [row.created_by] : [])),
 		rows.flatMap((row) => [row.completed_by, row.archived_by])
@@ -95,13 +95,9 @@ export async function createPersonnelFollowUp(
 }
 
 function followUpWriteLabels(ctx: PersonnelArtifactsContext, row: FollowUpRow): Promise<Map<string, string>> {
-	return contributorLabelsForWriteResponse(ctx, row.created_by ? [row.created_by] : [], [
-		row.completed_by,
-		row.archived_by
-	]);
+	return contributorLabelsBestEffort(ctx, row.created_by ? [row.created_by] : [], [row.completed_by, row.archived_by]);
 }
 
-/** What a write may say about the follow-up it changed: the row for a reader of sensitive records, else only its state. */
 async function followUpLifecycleResult(
 	ctx: PersonnelArtifactsContext,
 	personnelId: string,
@@ -129,13 +125,11 @@ export async function setPersonnelFollowUpStatus(
 	if (!current) fail(404, 'Follow-up not found');
 	if (current.status === 'archived') {
 		if (input.status !== 'archived') fail(409, 'Archived follow-ups cannot be reopened');
-		// A new archive time would no longer match the Person's archive event, and restoring the Person would miss it.
 		return followUpLifecycleResult(ctx, input.personnelId, current);
 	}
 
 	const now = new Date().toISOString();
 	const stamp = { at: now, by: ctx.actor.userId };
-	// Archiving keeps the completion so a restore puts the follow-up back where it was.
 	const row = await writer.patchFollowUp(input.followUpId, {
 		status: input.status,
 		...(input.status === 'archived' ? {} : { completed: input.status === 'completed' ? stamp : null }),

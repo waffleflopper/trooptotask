@@ -1,5 +1,3 @@
--- Direct Soldier Data Sheet access requires operate; the roster's badge is a
--- separate view-only, Person-scoped ID projection.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

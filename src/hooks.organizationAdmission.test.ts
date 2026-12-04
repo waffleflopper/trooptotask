@@ -19,7 +19,7 @@ vi.mock('$env/static/public', () => ({
 	PUBLIC_SUPABASE_URL: 'http://organization.invalid',
 	PUBLIC_SUPABASE_ANON_KEY: 'synthetic-key'
 }));
-vi.mock('$lib/server/env', () => ({}));
+vi.mock('$lib/server/env', () => ({ validateEnv: () => {} }));
 vi.mock('$lib/server/supabase', async (original) => ({
 	...(await original<typeof import('$lib/server/supabase')>()),
 	getAdminClient: adminClient
@@ -75,7 +75,6 @@ function fixture() {
 		user_profiles: [{ user_id: USER, first_name: 'Emma', last_name: 'Hayes', rank: 'SGT' }]
 	};
 	const state = { failedTable: '', membershipReads: 0, organizationReads: 0 };
-	// Real SDK, synthetic transport; filters apply to independent rows, with no simulated RLS.
 	const transport = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
 		const url = new URL(String(input));
 		expect(url.origin).toBe('http://organization.invalid');
@@ -113,7 +112,7 @@ function fixture() {
 		let rows = tables[table].filter((row) =>
 			[...url.searchParams].every(([key, filter]) => {
 				if (['select', 'offset', 'limit', 'order'].includes(key)) return true;
-				if (table === 'platform_announcements' && key === 'or') return true; // Empty optional chrome fixture.
+				if (table === 'platform_announcements' && key === 'or') return true;
 				if (filter.startsWith('eq.')) return String(row[key]) === filter.slice(3);
 				if (filter === 'is.null') return row[key] == null;
 				if (filter === 'not.is.null') return row[key] != null;
@@ -224,7 +223,6 @@ describe('Organization request suspension admission', () => {
 		async (segment) => {
 			const f = fixture();
 			f.tables.organizations[0].suspended_at = SUSPENDED_AT;
-			// Group creation is an Organization-wide governance operation.
 			f.tables.organization_memberships[0].role = 'owner';
 			await expect(handle({ event: f.event(segment), resolve: f.dispatch })).rejects.toMatchObject({ status: 403 });
 			expect(f.tables.groups).toEqual([]);

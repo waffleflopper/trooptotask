@@ -20,7 +20,6 @@ const LIST_CLOSED = 'A completed or cancelled tasking cannot change. Reopen it f
 
 export interface CalendarTaskingListsPersistence {
 	list(taskingId: string): Promise<TaskingLists>;
-	/** Retrying the same id converges on the item the first attempt added, with `created` false. */
 	addEquipment(
 		taskingId: string,
 		id: string,
@@ -31,7 +30,6 @@ export interface CalendarTaskingListsPersistence {
 	addChecklistItem(taskingId: string, id: string, label: string): Promise<{ item: ChecklistItem; created: boolean }>;
 	updateChecklistItem(taskingId: string, id: string, change: ChecklistChange): Promise<ChecklistItem | null>;
 	removeChecklistItem(taskingId: string, id: string): Promise<ChecklistItem | null>;
-	/** Ids listed come first in that order; items not listed keep their order after them. */
 	reorder(taskingId: string, list: TaskingListKind, ids: string[]): Promise<void>;
 }
 

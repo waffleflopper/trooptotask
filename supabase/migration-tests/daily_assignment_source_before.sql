@@ -1,4 +1,3 @@
--- Saved daily assignments before each one records whether a person or the roster placed it.
 BEGIN;
 DO $$
 BEGIN

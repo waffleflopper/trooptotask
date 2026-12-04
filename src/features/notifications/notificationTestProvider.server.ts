@@ -1,7 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Notification } from './contracts';
 
-/** Synthetic PostgREST transport. It filters stored rows from the actual SDK request. */
 export function notificationTestProvider(rows: Notification[] = [], actingUserId?: string) {
 	const state = {
 		rows: structuredClone(rows),

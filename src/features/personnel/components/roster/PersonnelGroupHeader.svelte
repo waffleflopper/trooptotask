@@ -14,9 +14,7 @@
 
 	interface Props {
 		group: GroupHeaderContext;
-		/** 0 for a top band, then 1 and 2 for the sub-groups drawn under it. */
 		level?: number;
-		/** The Group's own name; `group.label` is its full path, which names it for assistive technology. */
 		name?: string;
 		people: readonly Personnel[];
 		ctx: PersonnelPageContext;

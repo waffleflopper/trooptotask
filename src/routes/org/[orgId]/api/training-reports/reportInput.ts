@@ -9,7 +9,6 @@ import {
 } from '$features/training/contracts';
 import { viewerToday } from '$lib/server/viewerDay.server';
 
-/** A report request evaluated on the viewer's day, kept out of the bookmarkable report URL. */
 export interface ViewerDayRequest<T> {
 	request: T;
 	asOf: string;
@@ -43,7 +42,6 @@ export const trainingBriefingDetailRequest = z.object({
 	asOf: z.string()
 }) satisfies z.ZodType<ViewerDayRequest<TrainingBriefingDetailInput>>;
 
-/** Unvalidated scope fields; `trainingBriefingDetailInput` rejects a scope without its required keys. A cell omits `row` only for the Total row. */
 export function parseTrainingBriefingDetailRequest(event: Pick<RequestEvent, 'url' | 'cookies'>) {
 	const params = event.url.searchParams;
 	const kind = params.get('scope');

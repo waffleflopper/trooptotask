@@ -10,10 +10,6 @@ export function authCookieName(providerUrl) {
 	return `sb-${new URL(providerUrl).hostname.split('.')[0]}-auth-token`;
 }
 
-/**
- * The cookie the app's sign-in action stores for a provider session: the session without its user,
- * under the app's auth cookie options. Browsers accept Secure cookies from the loopback origin.
- */
 export function sessionCookie(origin, providerUrl, grant, now = Date.now()) {
 	const { user: _user, ...stored } = grant;
 	return {
@@ -38,7 +34,6 @@ function assuranceLevel(grant) {
 	}
 }
 
-/** Where the sign-in action redirects: a verified authenticator still owes its code unless the session is aal2. */
 export function entryPath(grant, destination) {
 	return assuranceLevel(grant) !== 'aal2' && grant.user?.factors?.some((factor) => factor.status === 'verified')
 		? `/auth/mfa-verify?next=${encodeURIComponent(destination)}`
@@ -47,11 +42,6 @@ export function entryPath(grant, destination) {
 
 const ACTOR_FLAGS = ['--form', '--show-whats-new', '--aal1', '--stale-mfa'];
 
-/**
- * `actor --form ROLE ...` signs in through the visible form; plain `actor ROLE ...` uses a provider session.
- * The operator's session is aal2 unless `--aal1` keeps it at the password step or `--stale-mfa` makes its
- * MFA verification older than the 10 minutes a suspension accepts.
- */
 export function actorArguments(args) {
 	return {
 		form: args.includes('--form'),
@@ -74,7 +64,6 @@ async function providerPost(fetch, provider, path, body, bearer = provider.ANON_
 	return result;
 }
 
-/** Completes the account's verified TOTP at the provider; `stale` back-dates that verification before refreshing. */
 async function elevate(grant, mfa, { provider, session, fetch, environment }) {
 	const factor = grant.user.factors?.find((candidate) => candidate.status === 'verified');
 	if (!factor) fail('PROVIDER_MFA', 'This synthetic account has no verified authenticator to complete.');
@@ -100,7 +89,6 @@ async function elevate(grant, mfa, { provider, session, fetch, environment }) {
 	});
 }
 
-/** The entry the What's New dialog would show first, which dismissing it records as seen. */
 export async function newestWhatsNewEntryId(fetch, provider, bearer) {
 	const response = await fetch(
 		`${provider.API_URL}/rest/v1/whats_new_entries?select=id&published_seq=not.is.null&order=published_seq.desc&limit=1`,
@@ -119,15 +107,9 @@ export function whatsNewPreferenceScript(userId, newestEntryId, showWhatsNew = f
 		: `() => { localStorage.setItem(${JSON.stringify(key)}, ${JSON.stringify(newestEntryId)}); return true; }`;
 }
 
-/**
- * Opens a page in a new isolated context, signs the actor in at the disposable provider and stores
- * that genuine session as the app's auth cookie, without spending the app's `/auth/` request budget.
- * The page starts on a static image; the caller navigates it.
- */
 export async function sessionPage(
 	{ state, session, input, call, provider },
 	{
-		// Loaded on use: these bring the DevTools client, which only this command needs.
 		inspectOwnership = async (...args) => (await import('./print-capture.mjs')).ownedPrintEndpoint(...args),
 		connect = async (options) =>
 			(await import('../../node_modules/chrome-devtools-mcp/build/src/third_party/index.js')).puppeteer.connect(

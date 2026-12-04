@@ -11,7 +11,6 @@ import {
 
 export interface FeaturesSettingsPorts {
 	auth: { orgId: string };
-	/** The admitted request already read the switches with the organization row. */
 	disabledFeatures: readonly FeatureKey[];
 	organizationSettings: Pick<OrganizationSettingsReader, 'findPolicies'>;
 	unitCounts: OrganizationUnitCountsPort;

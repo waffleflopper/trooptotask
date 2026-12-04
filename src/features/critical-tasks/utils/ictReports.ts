@@ -31,11 +31,6 @@ import {
 	type IctTaskBelowThresholdRow
 } from './ictReadinessSnapshot';
 
-/**
- * The readiness matrix's declared divergence from the shared counting
- * convention: an empty denominator renders as a null "not applicable" cell
- * rather than 0% (see ICT_READINESS_ROLLUP).
- */
 const ICT_MATRIX_ROLLUP: ReadinessTallyConfig<IctStatus, null> = {
 	readyStates: ICT_READY_STATES,
 	zeroApplicablePercent: null
@@ -85,7 +80,6 @@ export interface BuildIctReportInput {
 	completions: PersonnelIctCompletion[];
 	settings?: CriticalTasksSettingsInput | null;
 	asOf?: string | Date;
-	/** The viewer's IANA zone for reading timestamps as days; the runtime's zone when omitted. */
 	timeZone?: string;
 }
 
@@ -244,7 +238,6 @@ export interface IctReportDashboardSummary {
 	};
 	atRiskSoldiers: {
 		totalApplicable: number;
-		/** At or above the threshold with a task expiring soon, so disjoint from the Soldiers below it. */
 		lapsingAboveThresholdCount: number;
 		rows: IctAtRiskSoldierRow[];
 	};
@@ -295,7 +288,6 @@ function selectTopMosByHeadcount(personnel: Personnel[], limit = 4): { mos: stri
 		.slice(0, limit);
 }
 
-/** The heat map splits the red and green tiers in two at 60 and 90. */
 function readinessMatrixTier(ready: number, applicable: number): IctReadinessMatrixTier {
 	switch (criticalTaskReadinessTier(ready, applicable)) {
 		case 'none':
@@ -371,8 +363,6 @@ function buildReadinessMatrix(input: {
 		headcounts.set(mos, (headcounts.get(mos) ?? 0) + 1);
 	}
 
-	// Seeded rows keep every MOS visible even when none of its Soldiers have
-	// applicable tasks; seeded columns keep the grid rectangular per category.
 	const facts = buildIctReadinessFacts(input);
 	const rowKeyOf = (fact: ReadinessFact<IctStatus>) => mosByPersonnelId.get(fact.subjectKey)!;
 	const colKeyOf = (fact: ReadinessFact<IctStatus>) => categoryKeyByTaskId.get(fact.requirementKey)!;

@@ -3,7 +3,6 @@ import type { PasswordCompletionState, PendingAuthFlow } from './contracts';
 import type { Cookies } from '@sveltejs/kit';
 import { readAuthSessionMarker } from './mfaGate.server';
 
-// The caller supplies hook-verified identity, including limited recovery/invite sessions.
 type PasswordCompletionIdentity = {
 	user: { id: string } | null;
 	session: { access_token: string; expires_at?: number } | null;
@@ -26,7 +25,6 @@ export async function passwordAttempt(
 ): Promise<Result> {
 	if (!identity.user || !identity.session) return null;
 	try {
-		// Claims belong to the token already verified by hook admission.
 		const claims = JSON.parse(Buffer.from(identity.session.access_token.split('.')[1], 'base64url').toString());
 		if (claims.sub !== identity.user.id || !uuid.test(claims.session_id)) return 'unavailable';
 		const result = await getAdminClient().rpc('password_change_attempt', {
@@ -68,7 +66,6 @@ export async function passwordCompletionState(identity: PasswordCompletionIdenti
 	return typeof attempt === 'object' ? (attempt?.state ?? null) : attempt;
 }
 
-/** The reset page is available only to a verified recovery flow or its completed OTP session. */
 export async function recoveryPasswordPageState(
 	identity: PasswordCompletionIdentity & {
 		session: (NonNullable<PasswordCompletionIdentity['session']> & { user: { id: string } }) | null;

@@ -25,7 +25,6 @@ type Graph = {
 };
 type Violation = { kind: string; file: string; message: string; packet: string };
 const NODE_BUILTINS = new Set(builtinModules);
-// Portable contracts may reach only declared runtime dependencies; test and build tooling is never portable.
 const RUNTIME_PACKAGES = new Set(
 	Object.keys(
 		(
@@ -35,8 +34,6 @@ const RUNTIME_PACKAGES = new Set(
 		).dependencies ?? {}
 	)
 );
-// Current runtime dependencies that are Svelte, stylesheet, build or file-generation packages, including subpaths.
-// Review this inventory when adding dependencies.
 const WEB_PACKAGES = [
 	'svelte-sonner',
 	'@lucide/svelte',
@@ -53,7 +50,6 @@ const WEB_PACKAGES = [
 ];
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/;
 const STYLESHEET = /\.(?:css|less|sass|scss|styl|stylus|pcss|postcss|sss)(?:[?#].*)?$/;
-// These existing cross-runtime parsing/encoding APIs supplement the ECMAScript library.
 const PORTABLE_WEB_GLOBALS = new Set([
 	'structuredClone',
 	'URL',
@@ -311,7 +307,6 @@ function portableGlobals(contents: Map<string, string>): Map<string, string[]> {
 					if (!member) found.add('globalThis alias or computed access');
 					else if (!allowed(checker.getTypeAtLocation(node).getProperty(member))) found.add(`globalThis.${member}`);
 				} else {
-					// Member names and labels do not refer to variables; shorthand properties do.
 					const memberName =
 						(ts.isPropertyAccessExpression(parent) && parent.name === node) ||
 						(ts.isQualifiedName(parent) && parent.right === node) ||

@@ -6,7 +6,6 @@
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
 	import { PanelSection } from '$lib/components/patterns/panel-section';
 
-	/** Rows shown in a narrow container before "Show N more". */
 	const NARROW_ROWS = 3;
 
 	let {
@@ -21,24 +20,14 @@
 		notice,
 		children
 	}: {
-		/** Frames the picks as a titled section with a selected count. Without it the picks sit inline in the host. */
 		title?: string;
 		suggestions: readonly T[];
-		/**
-		 * Unchecked rather than checked picks, so suggestions that arrive later, as after turning a feature back on, start
-		 * checked.
-		 */
 		unpicked: SvelteSet<string>;
-		/** A suggestion already saved, shown checked and locked. */
 		added?: (suggestion: T) => boolean;
-		/** The saved rows are still loading, so the count is unknown. */
 		loading?: boolean;
 		loadingLabel?: string;
-		/** Skeleton rows to hold while loading, when which suggestions show depends on the saved rows. */
 		placeholderRows?: number;
-		/** The row's trailing detail. */
 		detail: Snippet<[T, boolean]>;
-		/** Shown above the rows, as a load error. */
 		notice?: Snippet;
 		children: Snippet;
 	} = $props();

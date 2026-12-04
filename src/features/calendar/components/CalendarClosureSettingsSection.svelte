@@ -34,7 +34,6 @@
 	let { canMutate, searchQuery }: Props = $props();
 
 	let composerOpen = $state(false);
-	// Each opening gets a fresh composer, so a discarded draft never survives a second New closure.
 	let composerSession = $state(0);
 	let composerView = $state<ClosureComposer>();
 	let confirmDiscard = $state(false);
@@ -173,7 +172,6 @@
 		return `${n} ${n === 1 ? 'day' : 'days'}`;
 	}
 
-	// A range never crosses a month, so its first and last day share one.
 	function rangeDays(days: SpecialDay[]): string {
 		return `${parseDate(days[0].date).getDate()}–${parseDate(days[days.length - 1].date).getDate()}`;
 	}
@@ -223,10 +221,13 @@
 {/snippet}
 
 {#snippet monthGroups(months: ClosureListMonth[])}
-	{#each months as group (group.month)}
-		<section class="flex flex-col gap-2" aria-labelledby="closures-month-{filterYear}-{group.month}">
-			<h4 id="closures-month-{filterYear}-{group.month}" class="font-display text-sm font-bold tracking-wide uppercase">
-				{getMonthName(group.month)}
+	{#each months as group (group.monthIndex)}
+		<section class="flex flex-col gap-2" aria-labelledby="closures-month-{filterYear}-{group.monthIndex}">
+			<h4
+				id="closures-month-{filterYear}-{group.monthIndex}"
+				class="font-display text-sm font-bold tracking-wide uppercase"
+			>
+				{getMonthName(group.monthIndex)}
 			</h4>
 			<ul class="divide-y rounded-md border bg-card">
 				{#each group.rows as row (row.kind === 'day' ? row.day.id : row.days[0].id)}

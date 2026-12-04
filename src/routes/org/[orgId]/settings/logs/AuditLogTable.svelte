@@ -22,7 +22,6 @@
 		today
 	}: { auditLog: AuditLogQueryResult; filters: AuditLogFilters; timeZone: string; today: string } = $props();
 
-	/** Pages read after this one, tied to the page they follow so a new first page starts the list over. */
 	let more = $state.raw<{ after: AuditLogQueryResult; logs: AuditLogEntry[]; nextCursor: string | null } | null>(null);
 	let loadingMore = $state(false);
 	let loadMoreFailed = $state(false);
@@ -32,7 +31,6 @@
 	const entries = $derived(
 		[...auditLog.logs, ...(current?.logs ?? [])].map((entry) => viewAuditEntry(entry, timeZone))
 	);
-	/** The oldest loaded entry's action may have written more entries than are loaded until the next page arrives. */
 	const partialBatchId = $derived(
 		nextCursor && entries.length > 0 ? (entries[entries.length - 1]?.batchId ?? null) : null
 	);
@@ -57,7 +55,6 @@
 		for (const line of lines) counts.set(line.day, (counts.get(line.day) ?? 0) + Math.max(1, line.batch.length));
 		return counts;
 	});
-	/** The oldest loaded day may go on past the loaded entries, so its count reads as a floor. */
 	const cutOffDay = $derived(nextCursor && entries.length > 0 ? entries[entries.length - 1]?.day : undefined);
 	const dayStarts = $derived.by(() => {
 		const starts = new SvelteSet<string>();

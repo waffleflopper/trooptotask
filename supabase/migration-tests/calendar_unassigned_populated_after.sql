@@ -1,4 +1,3 @@
--- The Calendar scope repair changes authorization, not saved Calendar facts.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -15,11 +14,8 @@ SELECT 'public.organization_memberships', id, to_jsonb(row_value) FROM public.or
 UNION ALL
 SELECT 'public.personnel', id, to_jsonb(row_value) FROM public.personnel AS row_value WHERE id IN ('d5000000-0000-4000-8000-000000000301','d5000000-0000-4000-8000-000000000302')
 UNION ALL
--- The later status label upgrade adds a column that these rows leave NULL.
 SELECT 'public.status_types', id, to_jsonb(row_value) - 'short_label' - 'roster_effect' FROM public.status_types AS row_value WHERE id = 'd5000000-0000-4000-8000-000000000401'
 UNION ALL
--- The later Calendar lanes upgrade renames the date-header column. The later
--- duty roster upgrade replaces exemptions with excusals and adds roster rules.
 SELECT 'public.assignment_types', id, to_jsonb(row_value) - 'show_on_calendar' - 'roster_pool_rules' - 'roster_weekend_mode'
   || jsonb_build_object('show_in_date_header', row_value.show_on_calendar) FROM public.assignment_types AS row_value WHERE id = 'd5000000-0000-4000-8000-000000000402'
 UNION ALL

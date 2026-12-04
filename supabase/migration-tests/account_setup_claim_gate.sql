@@ -1,5 +1,3 @@
--- Reapply the forward claim gate with two historical held claims and a fresh
--- link on separate approved requests for the same email.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

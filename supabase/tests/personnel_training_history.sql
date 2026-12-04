@@ -1,4 +1,3 @@
--- Superseded Training completions, corrections, certificates and exemptions.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -14,8 +13,6 @@ INSERT INTO public.groups (id, organization_id, name) VALUES
 ('f7100000-0000-4000-8000-000000000201', 'f7100000-0000-4000-8000-000000000101', 'Alpha One'),
 ('f7100000-0000-4000-8000-000000000202', 'f7100000-0000-4000-8000-000000000101', 'Alpha Two');
 
--- 1 owner, 2 Group viewer, 3 Group operator, 4 Group configurator,
--- 5 Organization configurator member, 6 Bravo owner.
 INSERT INTO public.organization_memberships (
   organization_id, user_id, role, member_preset, capability_overrides, access_scope_kind, access_scope_group_ids
 ) VALUES
@@ -326,7 +323,6 @@ SELECT is(pg_temp.history('509'), ARRAY['before the cycle ' || pg_temp.cert('301
   'an undated completion is kept after its type gains a cycle');
 SELECT pg_temp.act_as_fixture();
 
--- Read matrix. 7 admin with no Training lane, 8 Organization-scoped member with no Training lane.
 INSERT INTO auth.users (id, email)
 SELECT ('f7100000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid, 'training-history-' || n || '@example.test'
 FROM generate_series(7, 8) AS n;

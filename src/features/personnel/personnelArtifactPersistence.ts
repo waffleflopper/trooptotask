@@ -71,17 +71,14 @@ export interface PersonnelArtifactReadPersistence {
 		options: { archived: boolean; limit?: number; offset?: number; onOrBefore?: string }
 	): Promise<CounselingRecordRow[]>;
 	countActiveCounselingRecords(personnelId: string): Promise<number>;
-	/** Conducted dates of active records on or after `since`, in no particular order. */
 	listActiveCounselingDates(personnelId: string, since: string): Promise<string[]>;
 	findCounseling(personnelId: string, counselingId: string): Promise<CounselingRecordRow | null>;
 	listDocuments(
 		personnelId: string,
 		options: { archived: boolean; limit?: number; offset?: number }
 	): Promise<PersonnelDocumentRow[]>;
-	/** Active documents only: the figure the Person's storage cap counts. */
 	summarizeActiveDocuments(personnelId: string): Promise<PersonnelDocumentUsage>;
 	listFollowUps(personnelId: string, options: { archived: boolean; limit?: number }): Promise<FollowUpRow[]>;
-	/** Open follow-ups by due date, undated last, with the open total. */
 	listOpenFollowUps(personnelId: string, limit: number): Promise<{ rows: FollowUpRow[]; total: number }>;
 	findDocument(personnelId: string, documentId: string): Promise<PersonnelDocumentRow | null>;
 	listLeaderNotePage(
@@ -115,7 +112,6 @@ export interface FollowUpCreate {
 	createdAt: string;
 	updatedAt: string;
 }
-/** When and by whom an artifact was completed or archived; `null` clears both. */
 export interface ActorStamp {
 	at: string;
 	by: string;

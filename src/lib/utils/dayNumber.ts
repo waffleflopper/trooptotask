@@ -1,6 +1,9 @@
 export type DayNumber = number & { readonly __brand: 'DayNumber' };
 
 export const DAY_MS = 86_400_000;
+export const VIEWER_DAY_DRIFT_FROM_UTC = 1;
+const THURSDAY = 4;
+const WEEKDAY_OF_DAY_NUMBER_ZERO = THURSDAY;
 
 export function toDayNumber(dateKey: string): DayNumber {
 	const [year, month, day] = dateKey.split('-').map(Number);
@@ -21,8 +24,11 @@ export function dayWindow(firstDateKey: string, days: number): DayWindow {
 	return { key: `${firstDateKey}+${days}`, start: toDayNumber(firstDateKey), days };
 }
 
+export function weekdayOfDayNumber(day: number): number {
+	return (day + WEEKDAY_OF_DAY_NUMBER_ZERO) % 7;
+}
+
 export function mondayOf(dateKey: string): string {
 	const day = toDayNumber(dateKey);
-	// Day 0 is Thursday 1 Jan 1970, so (day + 4) % 7 is 0 on Sunday.
-	return fromDayNumber(day - ((((day + 4) % 7) + 6) % 7));
+	return fromDayNumber(day - ((weekdayOfDayNumber(day) + 6) % 7));
 }

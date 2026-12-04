@@ -15,7 +15,7 @@
 	import * as Select from '$lib/components/ui/select';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { Spinner } from '$lib/components/ui/spinner';
-	import { rejectedRequestMessage, withinOrganizationLifetime } from '$lib/stores/core';
+	import { rejectedRequestMessage, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { formatDate, formatDayMonth, formatWeekdayDayMonth } from '$lib/utils/dates';
 	import { PendingSave } from '$lib/utils/pendingSave.svelte';
 	import { StreamedValue } from '$lib/utils/streamedValue.svelte';
@@ -64,10 +64,8 @@
 		choices: Promise<EventRead<TaskingChoices | null>>;
 		people: Promise<EventRead<TaskingStaffing>>;
 		pickStates: Promise<EventRead<Record<string, StaffingPersonState>>>;
-		/** The Event's other Taskings as counts, for a reader who cannot open them all. */
 		restOfEvent: Promise<EventRead<EventContribution[]>>;
 		availabilityGaps: Promise<EventRead<AvailabilityCoverage>>;
-		/** Opens Edit once, for a link that asks to change this Tasking's dates. */
 		editOnArrival?: boolean;
 	}
 
@@ -117,7 +115,6 @@
 		() => org.orgId
 	);
 
-	// A save answers with the stored Tasking; it stands until the refreshed detail arrives.
 	let saved = $state.raw<{ tasking: Tasking; over: unknown } | null>(null);
 	let dialog = $state<{ kind: 'edit'; choices: TaskingChoices } | { kind: 'block' | 'complete' | 'cancel' } | null>(
 		null
@@ -125,7 +122,6 @@
 	let actionError = $state('');
 	let movingBy = $state<TaskingAction | null>(null);
 	let alive = true;
-	// Choosing any other action drops an Edit still waiting on its choices.
 	let editIntent = 0;
 	const moving = new PendingSave();
 
@@ -167,7 +163,6 @@
 	const organizationWide = $derived(
 		org.affordanceForFeatureAction(POLICY_ACTION_CATALOG.calendar.manageTaskings, { kind: 'organization' }).allowed
 	);
-	// A reader who sees every Group opens the Event itself; anyone narrower gets the other Taskings as counts.
 	const seesWholeOrganization = $derived(
 		org.affordanceForFeatureAction(POLICY_ACTION_CATALOG.calendar.viewAvailability, { kind: 'organization' }).allowed
 	);
@@ -207,7 +202,10 @@
 			movingBy = action;
 			try {
 				stored(
-					await withinOrganizationLifetime(transitionTaskingRequest(org.orgId, current.id, { action }), () => alive)
+					await settleOnlyWithinOrganizationLifetime(
+						transitionTaskingRequest(org.orgId, current.id, { action }),
+						() => alive
+					)
 				);
 			} catch (error) {
 				actionError = rejectedRequestMessage(error, 'The status did not change. Try again.');
@@ -217,7 +215,6 @@
 		});
 	}
 
-	/** Each status the Select offers, with the action that moves there. Cancel stays in the overflow menu. */
 	function moves(current: Tasking): Map<TaskingStatusKind, TaskingAction> {
 		const map = new Map<TaskingStatusKind, TaskingAction>();
 		for (const action of availableActions(current.status.kind))

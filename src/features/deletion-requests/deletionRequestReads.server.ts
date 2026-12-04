@@ -46,7 +46,6 @@ export async function readPendingDeletionRequestSummary(
 	return ctx.store.readPendingSummary(ctx.auth.orgId, requestedBy);
 }
 
-/** A fresh ordinary-client exact-binding read, not a token or a lock over later effects. */
 export async function requirePendingDeletionRequest(
 	store: Pick<DeletionRequestStore, 'findPendingById'>,
 	orgId: string,
@@ -58,7 +57,6 @@ export async function requirePendingDeletionRequest(
 		fail(404, 'Pending deletion request not found');
 }
 
-/** Delivery already admits Organization export; the supplied ordinary store retains RLS. */
 export function listDeletionRequestExportRows(
 	store: Pick<DeletionRequestStore, 'listExportRows'>,
 	orgId: string

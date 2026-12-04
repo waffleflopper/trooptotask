@@ -70,7 +70,6 @@ function followUp(id: string, title: string, dueDate: string | null): PersonnelF
 	};
 }
 
-/** Answers every follow-up PATCH as completed and keeps each request for the test to read. */
 function completingFetch() {
 	const requests: { url: string; method: string; body: unknown }[] = [];
 	vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -231,7 +230,6 @@ describe('Personnel Overview', () => {
 		expect(
 			Array.from(document.querySelectorAll('[aria-busy="true"]'), (section) => section.getAttribute('aria-label'))
 		).toEqual(expect.arrayContaining(['Open follow-ups', 'Reach', 'Last counseled', 'Latest note']));
-		// The Rating chain card is absent without an active evaluation, so it holds no place while pending.
 		expect(screen.queryByLabelText('Rating chain')).toBeNull();
 	});
 

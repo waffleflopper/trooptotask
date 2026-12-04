@@ -12,7 +12,6 @@
 	const percent = (count: number, of: number) => `${of > 0 ? (count / of) * 100 : 0}%`;
 </script>
 
-<!-- The minimum height is what the loading skeleton holds for two duties, so one or two types do not move the page. -->
 <div class="min-h-[14.35rem] min-w-0 md:min-h-[11.06rem] lg:min-h-0">
 	<ul class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1" aria-label="Bar key">
 		<li class="inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">

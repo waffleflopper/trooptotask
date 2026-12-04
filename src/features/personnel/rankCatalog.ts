@@ -297,7 +297,6 @@ function compareEntries(a: RankCatalogEntry, b: RankCatalogEntry): number {
 	);
 }
 
-/** Active built-in Army codes from lowest to highest, then Civilian. */
 export const BUILT_IN_ARMY_RANK_OPTIONS: readonly string[] = [
 	...BUILT_IN_RANK_CATALOG.filter((entry) => entry.service === 'army' && entry.state === 'active')
 		.map((entry) => entry.code)

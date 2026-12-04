@@ -8,7 +8,6 @@ const checked = (result) => {
 	return result.data;
 };
 
-// Temporary rows and object paths are recorded before any write, including interrupted setup.
 export async function seedPersonnelRetention({ client, fixture, kind, tag, ownedState, save }) {
 	const recentAt = new Date(Date.now() - 86400000).toISOString();
 	const count = kind === 'personnel-retention-1001' ? 1001 : 2;
@@ -77,8 +76,6 @@ export async function seedPersonnelRetention({ client, fixture, kind, tag, owned
 	}
 	const pageMarkerIds = {};
 	if (kind === 'personnel-retention-dense') {
-		// Metadata-only rows carry valid synthetic paths without stored objects. A
-		// real final-page PDF detects truncated manifests in each bucket.
 		for (const type of ['document', 'counseling']) {
 			const rows = type === 'document' ? documents : counselings;
 			for (let index = 0; index < 1000; index++) {
@@ -120,7 +117,6 @@ export async function seedPersonnelRetention({ client, fixture, kind, tag, owned
 			addFile(people[0], type, 'active', marker);
 		}
 	}
-	// Unrelated real bytes without artifact metadata must survive the job.
 	for (const bucket of ['personnel-documents', 'counseling-files']) {
 		const pdf = new jsPDF();
 		pdf.text('Synthetic unrelated retention object ' + tag + ' ' + bucket, 10, 20);

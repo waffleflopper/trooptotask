@@ -1,4 +1,3 @@
--- Populate the predecessor schema before the #1356 Training catalog policy repair.
 BEGIN;
 DO $$
 BEGIN
@@ -76,8 +75,6 @@ INSERT INTO public.onboarding_step_progress (
   ('c8100000-0000-4000-8000-000000001003', 'c8100000-0000-4000-8000-000000000101',
    'c8100000-0000-4000-8000-000000000901', 'Alpha Delete Progress', 'training', 'c8100000-0000-4000-8000-000000000402');
 
--- Prove the predecessor's global ID foreign keys affect Bravo when Alpha's
--- type is deleted, then roll the demonstration back before the upgrade.
 SAVEPOINT legacy_type_delete;
 DELETE FROM public.training_types WHERE id = 'c8100000-0000-4000-8000-000000000401';
 DO $$

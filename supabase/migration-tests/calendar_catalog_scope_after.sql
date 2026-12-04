@@ -1,5 +1,3 @@
--- A populated upgrade preserves saved Calendar facts and historical mismatches
--- while enforcing Organization-scoped configuration and new status references.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -24,13 +22,10 @@ SELECT is((SELECT confdeltype::text FROM pg_constraint
   'same-Organization availability still cascades with status deletion');
 
 CREATE TEMP TABLE calendar_catalog_current_rows AS
--- The later status label upgrade adds a column that these rows leave NULL.
 SELECT 'status_types'::text AS table_name, id AS row_id, to_jsonb(row_value) - 'short_label' - 'roster_effect' AS row_data
   FROM public.status_types AS row_value
   WHERE id IN ('e5000000-0000-4000-8000-000000000401', 'e5000000-0000-4000-8000-000000000402')
 UNION ALL
--- The later Calendar lanes upgrade renames the date-header column. The later
--- duty roster upgrade replaces exemptions with excusals and adds roster rules.
 SELECT 'assignment_types', id, to_jsonb(row_value) - 'show_on_calendar' - 'roster_pool_rules' - 'roster_weekend_mode'
   || jsonb_build_object('show_in_date_header', row_value.show_on_calendar) FROM public.assignment_types AS row_value
   WHERE id = 'e5000000-0000-4000-8000-000000000501'
@@ -53,8 +48,6 @@ SELECT is((SELECT count(*)::integer FROM public.availability_entries a
              AND a.organization_id <> s.organization_id), 1,
   'preexisting foreign-Organization status reference remains historical');
 
--- A normal Bravo row would be removed by the composite cascade. The rejected
--- Bravo deletion must roll that removal back along with the parent deletion.
 INSERT INTO public.personnel (id, organization_id, rank, first_name, last_name, slug)
 VALUES ('e5000000-0000-4000-8000-000000000302',
         'e5000000-0000-4000-8000-000000000102',
@@ -114,8 +107,6 @@ SELECT throws_ok($$ INSERT INTO public.status_types (organization_id, name)
   VALUES ('e5000000-0000-4000-8000-000000000101', 'Denied Status') $$,
   '42501', NULL, 'Group-scoped configure cannot mutate Organization catalog after upgrade');
 
--- This configurator can delete Bravo statuses but cannot see Alpha's
--- historical availability. The deferred global FK must still stop the delete.
 SELECT set_config('request.jwt.claim.sub', 'e5000000-0000-4000-8000-000000000003', true);
 SELECT is((SELECT count(*)::integer FROM public.availability_entries
            WHERE id = 'e5000000-0000-4000-8000-000000000702'), 0,

@@ -3,7 +3,6 @@ import type { LaneSnapshot } from '$lib/utils/laneSnapshot';
 import type { AdvisoryGroupScope } from '$lib/access/memberAccessShape';
 import type { FeatureLanePolicyAction, PolicyResource } from '$lib/access/policyEvaluator';
 
-/** Live routing, scope and advisory decisions supplied by Delivery. */
 export interface OnboardingPageAccess {
 	readonly orgId: string;
 	readonly orgUrlSegment?: string;
@@ -40,7 +39,6 @@ export type {
 	PersonnelOnboardingSummary
 } from './onboarding.types';
 
-/** Only the active Personnel IDs needed for Calendar's onboarding markers. */
 export interface OnboardingCalendarMarkersPort {
 	listActivePersonnelIds(orgId: string): Promise<string[]>;
 }
@@ -55,20 +53,14 @@ export interface OnboardingBootstrap {
 	trainingTypes: TrainingTypeLabel[];
 	rankCatalog: OrganizationRankCatalogEntry[];
 	rankCatalogUnavailable: boolean;
-	/** Median days to finish over recent completed packets, or null below three. */
 	typicalDaysToFinish: number | null;
-	/** Display names of the people who wrote notes on these packets, by user id. */
 	noteAuthors: NoteAuthorLabels;
-	/** Months the Organization keeps finished packets. Read for History only; null elsewhere. */
 	archiveRetentionMonths: number | null;
 }
 export type OnboardingWorkspaceData = OnboardingBootstrap;
-/** The most people one Start Onboarding request may name. */
 export const START_ONBOARDING_BATCH_LIMIT = 100;
 
-/** The `RequestFailure.reason` for a start refused because the Person already has an active packet. */
 export const ALREADY_ONBOARDING = 'already_onboarding';
-/** What happened to one person in a Start Onboarding request. A failure for one person leaves the others unchanged. */
 export type StartOnboardingOutcome =
 	| { personnelId: string; outcome: 'started'; onboarding: PersonnelOnboarding }
 	| { personnelId: string; outcome: 'already_onboarding' }
@@ -76,7 +68,6 @@ export type StartOnboardingOutcome =
 export interface StartOnboardingBatchResult {
 	results: StartOnboardingOutcome[];
 }
-/** What starting a packet needs outside the Onboarding workspace. */
 export interface OnboardingStartOptions extends Pick<OnboardingBootstrap, 'rankCatalog' | 'rankCatalogUnavailable'> {
 	templates: OnboardingTemplate[];
 	hasTemplateSteps: boolean;
@@ -87,7 +78,6 @@ export interface OnboardingTemplatesSnapshot {
 }
 export interface OnboardingWorkspaceHydration {
 	orgId: string;
-	/** Each tab's latest confirmed change when the request left; see `confirmedBeforeRequest`. */
 	confirmedChangesByTab: ConfirmedChangesByTab;
 	personnel: LaneSnapshot<Personnel[]>;
 	groups: LaneSnapshot<Group[]>;
@@ -106,7 +96,6 @@ export interface OnboardingWorkspaceRouteData {
 	};
 }
 
-/** Saved progress returned by the atomic packet reconciliation, including inactive history. */
 export interface OnboardingReconciliationStepRow {
 	id: string;
 	onboarding_id: string;
@@ -131,7 +120,6 @@ export interface OnboardingReconciliationResult {
 }
 
 export interface OnboardingReconciliationPort {
-	/** Null selects the packet's current template while holding its database lock. */
 	reconcile(
 		organizationId: string,
 		onboardingId: string,
@@ -139,35 +127,29 @@ export interface OnboardingReconciliationPort {
 	): Promise<OnboardingReconciliationResult>;
 }
 
-/** Authoritative saved notes after one atomic database append. */
 export interface OnboardingNoteAppendResult {
 	id: string;
 	notes: OnboardingStepNote[];
 }
 
 export interface OnboardingNoteAppendPort {
-	/** Attribution and timestamp come from the ordinary authenticated database request. */
 	append(organizationId: string, stepId: string, text: string): Promise<OnboardingNoteAppendResult>;
 }
 
 export type OnboardingLifecycleTransition =
 	| { kind: 'cancel'; at: string }
-	/** `at` is the date-only local day the member completed the packet. */
 	| { kind: 'complete'; at: string }
 	| { kind: 'reopen' };
 
-/** Only the saved parent fields consumed by lifecycle responses. */
 export interface OnboardingLifecycleTransitionResult {
 	id: string;
 	status: OnboardingStatus;
 	cancelled_at: string | null;
 	completed_at: string | null;
-	/** A completion's active incomplete step count, read in the same statement as the transition. */
 	incomplete?: readonly [{ count: number }];
 }
 
 export interface OnboardingLifecycleTransitionPort {
-	/** Null means the parent no longer matches this transition's required status. */
 	transition(
 		organizationId: string,
 		onboardingId: string,
@@ -176,11 +158,9 @@ export interface OnboardingLifecycleTransitionPort {
 }
 
 export interface OnboardingInactiveStepRemovalPort {
-	/** Null means no row still matches the inactive-only deletion predicate. */
 	remove(organizationId: string, stepId: string): Promise<{ id: string } | null>;
 }
 
-/** Prepared catalog snapshots; fresh identities and workflow defaults belong to creation. */
 export interface OnboardingStartStepSnapshot extends Pick<
 	OnboardingReconciliationStepRow,
 	'step_name' | 'step_type' | 'training_type_id' | 'stages' | 'sort_order' | 'completed'
@@ -195,7 +175,6 @@ export interface OnboardingPacketCreationInput {
 	steps: OnboardingStartStepSnapshot[];
 }
 
-/** Authoritative saved parent and snapshots from one creation transaction. */
 export interface OnboardingPacketCreationResult {
 	onboarding: {
 		id: string;
@@ -210,11 +189,6 @@ export interface OnboardingPacketCreationResult {
 }
 
 export interface OnboardingPacketCreationPort {
-	/**
-	 * Save the new packet and its template's current steps together, or save
-	 * neither. The database derives Training completion from saved records, not
-	 * from the prepared steps.
-	 */
 	create(organizationId: string, input: OnboardingPacketCreationInput): Promise<OnboardingPacketCreationResult>;
 }
 

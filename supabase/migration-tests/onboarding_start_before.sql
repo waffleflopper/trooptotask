@@ -1,4 +1,3 @@
--- A preceding populated schema; Start must add no automatic data changes.
 BEGIN;
 DO $$ BEGIN IF to_regprocedure('public.start_onboarding_packet(uuid,uuid,uuid,date,jsonb)') IS NOT NULL THEN RAISE EXCEPTION 'Start fixture requires preceding schema'; END IF; END; $$;
 CREATE SCHEMA IF NOT EXISTS upgrade_fixture;

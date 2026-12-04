@@ -13,11 +13,8 @@
 		band: StrengthBand;
 		today: string;
 		calendarHref: string;
-		/** Runs when Open calendar is chosen, before the navigation. */
 		onOpenCalendar?: () => void;
-		/** Overlay lanes under the day labels. */
 		lanes?: Snippet;
-		/** Legend entries for the lanes' marks, after the statuses. */
 		laneLegend?: Snippet;
 	}
 
@@ -27,7 +24,6 @@
 
 	const headline = $derived(formatForecastHeadline(band.headline, today));
 	const labels = $derived(band.forecast.map((column) => (column.isToday ? 'Today' : forecastDayLabel(column.date))));
-	/** Contiguous flagged columns share one amber band, as 1-based grid columns. */
 	const flaggedRuns = $derived.by(() => {
 		const runs: { start: number; span: number }[] = [];
 		band.forecast.forEach((column, index) => {
@@ -53,7 +49,6 @@
 	}
 	const floorOffset = $derived(Math.round(BAR_HEIGHT * (1 - Math.min(band.floorPercent, 100) / 100)));
 
-	// A narrow screen scrolls the days sideways; the fade says more days wait past the edge.
 	let scroller = $state<HTMLDivElement>();
 	let moreDays = $state(false);
 	function measure() {

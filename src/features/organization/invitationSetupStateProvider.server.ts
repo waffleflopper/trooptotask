@@ -28,14 +28,6 @@ interface HeldClaimRow {
 	access_requests: { email: string } | { email: string }[] | null;
 }
 
-/**
- * Reads Account Setup state for an Organization's own pending Organization Invitations.
- *
- * Service-role because `access_requests` and its link table are readable only under
- * `is_platform_operator()`. The invitation query is constrained to the calling Organization;
- * the held-claim query is batched by those invitees' emails. Only derived setup state
- * leaves this adapter — see ADR 0012.
- */
 export function createSupabaseOrganizationInvitationSetupStateLookupPort(
 	getAdminClient: () => SupabaseClient
 ): OrganizationInvitationSetupStateLookupPort {
@@ -77,7 +69,6 @@ export function createSupabaseOrganizationInvitationSetupStateLookupPort(
 			];
 			const heldClaimEmails = new Set<string>();
 			if (emails.length > 0) {
-				// One email-scoped lookup catches a claim on an older or different Access Request.
 				const { data: heldClaims, error: heldClaimError } = await adminClient
 					.from('account_setup_links')
 					.select('access_requests!inner(email)')

@@ -1,7 +1,6 @@
 import { buildRequestError } from '$lib/stores/core';
 import type { TrainingPageAccess, TrainingTypeEditorData } from './contracts';
 
-/** The editor's data and the Organization it was loaded for, which its saves go to. */
 export interface LoadedTrainingTypeEditor extends TrainingTypeEditorData {
 	org: TrainingPageAccess;
 }

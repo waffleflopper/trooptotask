@@ -12,7 +12,6 @@ type OriginRow = Omit<OrganizationSupportInvitationOriginFact, 'organizations'> 
 		| NonNullable<OrganizationSupportInvitationOriginFact['organizations']>[];
 };
 
-/** Organization owns invitation provenance; Identity supplies account labels separately. */
 export function createOrganizationPlatformInvitationReader(
 	client: SupabaseClient
 ): OrganizationPlatformInvitationReader {

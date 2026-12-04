@@ -1,18 +1,12 @@
 import type { OnboardingStepProgress, OnboardingStepType, PersonnelOnboarding } from './onboarding.types';
 import { localDateIn } from '$lib/utils/dates';
 
-/** A paperwork step that has not moved stage in this many whole days is stalled. */
 export const STALL_DAYS = 7;
 
 const TYPICAL_WINDOW_DAYS = 90;
 const TYPICAL_MIN_PACKETS = 3;
 const TOOK_LONG_MARGIN_DAYS = 7;
 
-/**
- * The viewer's calendar day. Packet dates (`startedAt`, `completedAt`) are
- * plain dates and compare as written. `progressChangedAt` is an instant, so
- * it is converted to a calendar date in `timeZone` before counting days.
- */
 export interface Today {
 	date: string;
 	timeZone: string;
@@ -28,7 +22,6 @@ export type DetailLine =
 	| { kind: 'all_done' }
 	| { kind: 'none' };
 
-/** Day 1 is the start date. A start date in the future has not begun counting days. */
 export type PacketClock = { kind: 'day'; day: number } | { kind: 'starts_in'; days: number };
 
 export interface PacketSummary {
@@ -37,9 +30,7 @@ export interface PacketSummary {
 	done: number;
 	total: number;
 	stalledCount: number;
-	/** Days at stage of the longest-stalled step, or 0 when nothing is stalled. */
 	stallDays: number;
-	/** The step the Soldier is waiting on, or null when every active step is done. */
 	focus: OnboardingStepProgress | null;
 	detail: DetailLine;
 	clock: PacketClock;
@@ -56,7 +47,6 @@ export function todayIn(timeZone: string, now: Date): Today {
 	return { date: localDateIn(timeZone, now), timeZone };
 }
 
-/** Whole calendar days from one YYYY-MM-DD date to another. */
 export function calendarDaysBetween(from: string, to: string): number {
 	return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 }
@@ -148,7 +138,6 @@ function detailLine(
 
 const STATUS_RANK: Record<PacketStatus, number> = { stalled: 0, ready: 1, on_track: 2, new: 3 };
 
-/** Stalled first, longest stall first, then Ready, On track and New; oldest start first within each. */
 export function comparePacketSummaries(a: PacketSummary, b: PacketSummary): number {
 	return (
 		STATUS_RANK[a.status] - STATUS_RANK[b.status] ||
@@ -158,7 +147,6 @@ export function comparePacketSummaries(a: PacketSummary, b: PacketSummary): numb
 	);
 }
 
-/** Soldiers on each open step, grouped by step name across templates, busiest first. */
 export function waitingBySteps(packets: readonly PersonnelOnboarding[], today: Today): WaitingStep[] {
 	const groups = new Map<string, WaitingStep & { order: number }>();
 	for (const packet of packets) {
@@ -195,19 +183,16 @@ export function waitingBySteps(packets: readonly PersonnelOnboarding[], today: T
 
 type FinishedPacket = Pick<PersonnelOnboarding, 'status' | 'startedAt' | 'completedAt'>;
 
-/** A start date after the completion day counts as finishing the same day. */
 export function daysToFinish(packet: { startedAt: string; completedAt: string }): number {
 	return Math.max(0, calendarDaysBetween(packet.startedAt, packet.completedAt));
 }
 
-/** The first `completed_at` date inside the typical-days window ending on `todayDate`. */
 export function typicalWindowStart(todayDate: string): string {
 	const start = new Date(`${todayDate}T00:00:00Z`);
 	start.setUTCDate(start.getUTCDate() - (TYPICAL_WINDOW_DAYS - 1));
 	return start.toISOString().slice(0, 10);
 }
 
-/** Exact median days to finish over packets completed in the last 90 days, or null below 3 packets. */
 export function typicalDaysToFinish(packets: readonly FinishedPacket[], todayDate: string): number | null {
 	const since = typicalWindowStart(todayDate);
 	const days = packets

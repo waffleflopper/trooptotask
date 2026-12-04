@@ -10,7 +10,6 @@
 
 	interface Props {
 		ctx: OnboardingPageContext;
-		/** The packets that pass the page's search and Group filter. */
 		packets: PersonnelOnboarding[];
 		today: Today;
 	}
@@ -29,7 +28,6 @@
 
 	let root = $state<HTMLElement>();
 	let target = $state<Target | null>(null);
-	/** Where focus returns when the popover closes. Kept outside state because closing clears the target. */
 	let returnTo: { packetId: string; columnId: string } | null = null;
 
 	const active = $derived.by(() => {
@@ -43,7 +41,6 @@
 		return null;
 	});
 
-	// A search, Group filter or sync can take the cell away while its popover is open.
 	$effect(() => {
 		if (target && !active) target = null;
 	});

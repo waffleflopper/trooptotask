@@ -21,7 +21,6 @@ export const addDays = (date: DateKey, days: number) => fromDayNumber(toDayNumbe
 type PeopleFacts = Pick<RosterFacts, 'people' | 'rankCatalog' | 'statusTypes' | 'groups'>;
 type CalendarFacts = Pick<RosterFacts, 'availability' | 'holidays'>;
 
-/** Shared people and catalogs for the period being simulated. */
 export async function readRosterPeople(ctx: RosterFactsPorts, span: DateSpan): Promise<PeopleFacts> {
 	const [timelines, rankCatalog, statusTypes, groups] = await Promise.all([
 		ctx.personnelCalendarRoster.listAttributeTimelines(ctx.auth, span),
@@ -42,14 +41,12 @@ export async function readRosterPeople(ctx: RosterFactsPorts, span: DateSpan): P
 		})),
 		groups,
 		rankCatalog,
-		// An archived status no longer counts, so an entry that names one leaves the open form's numbers.
 		statusTypes: statusTypes
 			.filter((status) => !status.archivedAt)
 			.map(({ id, name, rosterEffect }) => ({ id, name, rosterEffect }))
 	};
 }
 
-/** Availability and Special Days from `span.from` through `span.through`. */
 export async function readRosterCalendar(ctx: RosterFactsPorts, span: DateSpan): Promise<CalendarFacts> {
 	const range = { rangeStart: span.from, rangeEnd: span.through };
 	const [availability, specialDays] = await Promise.all([
@@ -77,11 +74,6 @@ export function rosterFacts(
 const personTypeNames = (types: readonly SavedAssignmentType[]) =>
 	new Map(types.filter((type) => type.assignTo === 'personnel').map((type) => [type.id, type.name]));
 
-/**
- * The facts of every live roster over `window`, or of `typeIds` only. The Organization-wide facts are read once,
- * and each person-assigned type's duty days with one query from the earlier of its open form's start and the
- * window's day before, so counts are exact and other rosters' D covers the window plus a day each side.
- */
 export async function loadRosters(
 	ctx: RosterFactsPorts,
 	input: { today: DateKey; window: DateSpan; typeIds?: readonly string[] }

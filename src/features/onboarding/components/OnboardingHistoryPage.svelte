@@ -37,9 +37,7 @@
 		templates: OnboardingTemplate[];
 		groups: Group[];
 		noteAuthorName: NoteAuthorLookup;
-		/** Months the Organization keeps finished packets, the same figure the cleanup job uses. */
 		archiveRetentionMonths: number | null;
-		/** Whether this member may open Unit settings, where the retention period is set. */
 		canOpenOrganizationSettings: boolean;
 	}
 
@@ -62,7 +60,6 @@
 	];
 
 	const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-	// Finish dates are the member's local days, so the 90-day window is counted from the viewer's day.
 	const todayDate = todayIn(timeZone, new Date()).date;
 
 	let expandedId = $state('');

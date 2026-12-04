@@ -1,5 +1,3 @@
--- Renewal locks an unclaimed link before inserting its replacement. Recovery
--- must not take a request lock that blocks that INSERT's FK KEY SHARE.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA extensions;
@@ -10,7 +8,6 @@ SELECT dblink_connect('recovery','hostaddr=' || host(inet_server_addr()) || ' po
  ' user=postgres password=postgres dbname=' || current_database() || ' application_name=t3_setup_recovery');
 SELECT dblink_exec('renewal', $$SET statement_timeout='5s'$$);
 SELECT dblink_exec('recovery', $$SET statement_timeout='5s'$$);
--- A previous interrupted dblink run can leave its committed synthetic rows.
 SELECT dblink_exec('renewal',$cleanup$
  DELETE FROM public.access_requests WHERE id IN
  ('e4000000-0000-4000-8000-000000000001','e4000000-0000-4000-8000-000000000002');

@@ -34,7 +34,6 @@ import {
 import { keepStreamedRejectionObserved } from './streamedWorkspace';
 import { issueMessage } from '$lib/utils/inputSchemas';
 
-/** Construct Feedback collaborators only after the route admits the account. */
 export function createRequestFeedbackSubmission() {
 	const context = createSupabaseFeedbackOrganizationContextPort(getAdminClient);
 	const errorReferences = createSupabaseErrorReferenceStore(getAdminClient);
@@ -45,7 +44,6 @@ export function createRequestFeedbackSubmission() {
 	});
 }
 
-/** Bind Identity's personal preferences to the admitted ordinary request client. */
 export function createRequestAccountPreferencesProvider(locals: App.Locals) {
 	const { supabase } = getAdmittedRequestClient(locals);
 	return { supabase };
@@ -55,12 +53,10 @@ export function createRequestAccountAnnouncementDismissals(locals: Pick<App.Loca
 	return createSupabaseAccountAnnouncementDismissals(locals.supabase, userId);
 }
 
-/** Bind only the ordinary authenticated request client to the owned workflow. */
 export function createRequestDeletionRequestStore(locals: Pick<App.Locals, 'supabase'>) {
 	return createSupabaseDeletionRequestStore(locals.supabase);
 }
 
-/** Client roles cannot insert requests; creation runs after the owning feature describes the target. */
 export function createRequestDeletionRequestSubmission() {
 	return createSupabaseDeletionRequestSubmission(getAdminClient);
 }
@@ -75,11 +71,9 @@ interface PublicFailure {
 	status: number;
 	message: string;
 	details: RequestFailureDetails;
-	/** Set when the failure was captured; the response names it so a report can point at exactly this failure. */
 	errorReference?: string;
 }
 
-/** Only an app-created 4xx carries its message to the client; anything else is logged, captured and generic. */
 function toPublicFailure(err: unknown): PublicFailure {
 	if (err instanceof RequestFailure && err.status >= 400 && err.status <= 499) {
 		const { reason, requiresStepUp, stepUpPath } = err;
@@ -91,7 +85,6 @@ function toPublicFailure(err: unknown): PublicFailure {
 	return { status, message, details: {}, errorReference: noteUnhandledFailure(err) };
 }
 
-/** Log and capture a failure the app did not raise as a 4xx, for a handler that answers it in its own words. */
 export function noteUnhandledFailure(err: unknown): string | undefined {
 	console.error('[http-adapter] Unhandled route error:', sanitizeErrorForLog(err));
 	const appRaised5xx = err instanceof RequestFailure && err.status >= 500 && err.status <= 599;
@@ -204,7 +197,6 @@ type RequestLoadConfig<T, TContext> = LoadOperationConfig<T, TContext> & {
 	context: RequestContextBuilder<TContext>;
 };
 type LoadConfig<T, TContext> = RequestLoadConfig<T, TContext> & {
-	/** The page's event, for a load that must write audit entries. Without it the load's audit sink writes nothing. */
 	auditEvent?: Pick<RequestEvent, 'getClientAddress' | 'request' | 'locals'>;
 };
 
@@ -279,7 +271,6 @@ export async function loadWithContext<T, TContext>(
 	return loadWithRequest(request, config);
 }
 
-/** Read a JSON object request body, failing 400 for malformed JSON or a non-object body. */
 export async function readJsonBody(event: Pick<RequestEvent, 'request'>): Promise<Record<string, unknown>> {
 	let body: unknown;
 	try {
@@ -291,7 +282,6 @@ export async function readJsonBody(event: Pick<RequestEvent, 'request'>): Promis
 	return body as Record<string, unknown>;
 }
 
-/** Read a multipart or urlencoded request body, failing 400 for any other payload. */
 export async function readFormData(event: Pick<RequestEvent, 'request'>): Promise<FormData> {
 	try {
 		return await event.request.formData();
@@ -310,7 +300,6 @@ export const PRIVATE_RESPONSE_HEADERS = {
 	Vary: 'Cookie'
 } as const;
 
-/** A per-user JSON read that neither the browser nor an intermediary may store. */
 export function privateJson(result: unknown): Response {
 	return json(result, { headers: PRIVATE_RESPONSE_HEADERS });
 }

@@ -349,7 +349,6 @@ describe('cleanupExpiredOnboardings', () => {
 	it('respects per-org retention settings', async () => {
 		const ports = buildPorts();
 		const { store } = ports;
-		// org-1 has 12-month retention, org-2 has 6-month retention
 		store.seed('personnel_onboardings', [
 			{
 				id: 'ob-org1',

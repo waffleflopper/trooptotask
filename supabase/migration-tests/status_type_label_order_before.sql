@@ -1,4 +1,3 @@
--- Saved status types before the one-day label and the order command.
 BEGIN;
 DO $$
 BEGIN
@@ -23,7 +22,6 @@ INSERT INTO public.organization_memberships (
 INSERT INTO public.personnel (id, organization_id, rank, first_name, last_name, slug) VALUES
   ('e1684000-0000-4000-8000-000000000301', 'e1684000-0000-4000-8000-000000000101',
    'SPC', 'Status', 'Person', 'status-order-upgrade');
--- Types created before append-on-create all stored sort_order 0.
 INSERT INTO public.status_types (id, organization_id, name, color, text_color, sort_order) VALUES
   ('e1684000-0000-4000-8000-000000000501', 'e1684000-0000-4000-8000-000000000101', 'Leave', '#2563eb', '#ffffff', 0),
   ('e1684000-0000-4000-8000-000000000502', 'e1684000-0000-4000-8000-000000000101', 'Sick', '#dc2626', '#ffffff', 0),

@@ -321,7 +321,6 @@ describe('removeInactiveStep', () => {
 			id: 'step-1'
 		});
 		const reactivated = { ...before!, active: true };
-		// A controlled boundary outcome, not an in-memory conditional-delete algorithm or concurrency proof.
 		ctx.onboardingInactiveStepRemoval = {
 			async remove() {
 				await ctx.store.update('onboarding_step_progress', ctx.auth.orgId, 'step-1', { active: true });

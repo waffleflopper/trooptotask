@@ -13,6 +13,7 @@ import { isDateOnly } from '$lib/utils/dates';
 import { DATE_ONLY_MESSAGE, isUuid } from '$lib/utils/inputSchemas';
 import { TRAINING_BATCH_LIMIT } from '../contracts';
 import { TRAINING_TYPE_UNAVAILABLE_MESSAGE } from './trainingPersistenceMapping.server';
+import { historyAllowsClearingExpiration } from './completionHistory.server';
 
 const AUDIT_RESOURCE = 'training_record';
 
@@ -113,9 +114,8 @@ export async function importTrainingRecords(
 		}
 
 		const existing = existingMap.get(`${rec.personnelId}:${rec.trainingTypeId}`);
-		// Re-recording the same completion keeps an old stored date, so the history trigger adds no row for it.
 		const keptDate =
-			!isExpirationDateOnly && existing && existing.completionDate === (completionDate ?? null)
+			!isExpirationDateOnly && existing && !historyAllowsClearingExpiration(existing, completionDate ?? null)
 				? existing.expirationDate
 				: null;
 		completedRows.push({

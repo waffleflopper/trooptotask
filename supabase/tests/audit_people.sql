@@ -1,6 +1,3 @@
--- People records write their own audit entries with the person's roster label saved at the time of the change: the
--- person, their extended info and award flag, Groups, and pinned Groups. Every write below runs as an ordinary
--- signed-in member; setup and readback are the only privileged steps.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

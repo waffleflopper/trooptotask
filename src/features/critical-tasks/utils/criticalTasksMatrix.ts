@@ -38,13 +38,9 @@ export interface CriticalTasksMatrixRow {
 
 export interface CriticalTasksMatrixGroup {
 	key: string;
-	/** The Group's own name below a top band. */
 	label: string;
-	/** 0 for a top band, then 1 and 2 for the sub-groups below it. */
 	level: number;
-	/** The band's own people; its sub-groups' people follow in their own bands. */
 	rows: CriticalTasksMatrixRow[];
-	/** Everyone in the band's Group and its sub-groups. */
 	personnelCount: number;
 	readinessPercent: number;
 	readyCount: number;
@@ -68,7 +64,6 @@ export interface BuildCriticalTasksMatrixOptions {
 	selectedGroupId?: string;
 	selectedGroupFilter?: string;
 	gapsOnly?: boolean;
-	/** False rolls each top-level Group's subtree into one band. */
 	showSubGroups?: boolean;
 	asOf?: string | Date;
 	orgName?: string;
@@ -154,7 +149,6 @@ export function buildCriticalTasksMatrix({
 	orgName = 'Unassigned'
 }: BuildCriticalTasksMatrixOptions): CriticalTasksMatrix {
 	const activeTasks = getActiveIctTasksForLibrary(tasks);
-	// The matrix shows the latest saved capture; asOf only evaluates its status.
 	const latestCompletions = buildLatestIctCompletionLookup(completions);
 	const sections = createRosterReadModel({
 		personnel,
@@ -205,7 +199,6 @@ export function buildCriticalTasksMatrix({
 	};
 	const rowsByPerson = new Map(bands.flatMap((band) => band.personnel).map((person) => [person.id, rowFor(person)]));
 
-	// A band's header counts its whole subtree, so a Group with only sub-group people still heads them.
 	const groupsOf = (keep: (row: CriticalTasksMatrixRow) => CriticalTasksMatrixRow | null) =>
 		bands.flatMap((band): CriticalTasksMatrixGroup[] => {
 			const pick = (people: Personnel[]) => people.flatMap((person) => keep(rowsByPerson.get(person.id)!) ?? []);

@@ -5,7 +5,6 @@ import { vi } from 'vitest';
 type Observer = { callback: ResizeObserverCallback; targets: Set<Element> };
 
 export type ToolbarWidths = {
-	/** Delivers one layout: the live row is `row` wide and every other measured control is `control` wide. */
 	layOut(row: number, control?: number): Promise<void>;
 	foldAll(): Promise<void>;
 };

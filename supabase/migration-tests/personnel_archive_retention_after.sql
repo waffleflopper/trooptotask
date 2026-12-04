@@ -1,4 +1,3 @@
--- Reuse the legitimate pre-evaluator legacy rows; never disable the new guards.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -12,8 +11,6 @@ SELECT results_eq($$ SELECT * FROM retention_upgrade_rows ORDER BY table_name,ro
  $$ SELECT * FROM upgrade_fixture.rating_scheme_evaluator_before ORDER BY table_name,row_id $$,
  'all thirteen predecessor Personnel/evaluation rows remain byte-for-byte unchanged after both migrations');
 
--- These are unrelated archive-field edits on the legitimately preserved legacy
--- people, not newly created foreign links. Snapshot their actual prepared state.
 UPDATE public.personnel SET archived_at='2000-01-01Z' WHERE id IN
  ('d1602000-0000-4000-8000-000000000302','d1602000-0000-4000-8000-000000000305');
 INSERT INTO public.personnel (id,organization_id,rank,first_name,last_name,slug,archived_at) VALUES
@@ -37,8 +34,6 @@ CREATE TEMP TABLE retention_upgrade_before AS SELECT * FROM retention_upgrade_ef
 CREATE FUNCTION pg_temp.retention_legacy_batch_rejected(org_id uuid,ids uuid[]) RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER AS $$
 BEGIN
  PERFORM public.delete_expired_personnel(org_id,ids,'2025-05-30T12:00:00Z');
- -- The old global guards are deferred. Make the check happen inside this
- -- exception subtransaction so rejection rolls back the whole attempted batch.
  SET CONSTRAINTS ALL IMMEDIATE;
  RETURN false;
 EXCEPTION WHEN foreign_key_violation THEN RETURN true;

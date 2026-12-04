@@ -8,7 +8,6 @@ import { createRequestNotificationSelfContext } from '$lib/server/adapters/reque
 import type { PageServerLoad } from './$types';
 import { sanitizeErrorForLog } from '$lib/utils/logSanitize';
 
-/** `notifications` is null when the read failed, so the page shows its load error inside the Account layout. */
 export const load: PageServerLoad = async ({ locals, cookies, params, depends }) => {
 	depends(ACCOUNT_NOTIFICATIONS_DEPENDENCY);
 	try {

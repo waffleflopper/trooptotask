@@ -21,7 +21,6 @@ const range = {
 	collections: ['availability', 'assignments'] as const
 };
 
-// The edited slot was generated for p-alpha, but its saved assignee is now p-bravo.
 const savedSlots = [
 	{
 		id: 'manual-person',
@@ -192,7 +191,6 @@ describe('persisted Calendar preservation (R1/R6)', () => {
 		});
 		const result = await query(ctx, range);
 		expect(await result.dailyAssignments).toEqual(retainedSlots);
-		// Reading cannot rewrite a generated fact or delete an out-of-scope fact.
 		expect(await ctx.rawStore.findMany('daily_assignments', 'test-org')).toEqual(savedSlots.slice(0, 7));
 		expect(await ctx.rawStore.findMany('daily_assignments', 'other-org')).toEqual([savedSlots[7]]);
 		expect(retiredReads).toEqual([]);

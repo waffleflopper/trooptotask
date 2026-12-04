@@ -55,11 +55,26 @@ function assertArtifactTable(table: string): void {
 
 type ArtifactFileKind = 'counseling' | 'document';
 
-function artifactFileOwned(kind: ArtifactFileKind, orgId: string, personnelId: string, path: string): boolean {
-	const prefix =
-		kind === 'counseling'
-			? `${orgId}/counseling-records/${personnelId}/`
-			: `${orgId}/personnel/${personnelId}/documents/`;
+interface ArtifactOwner {
+	kind: ArtifactFileKind;
+	orgId: string;
+	personnelId: string;
+}
+
+function ownedArtifactPrefix({ kind, orgId, personnelId }: ArtifactOwner): string {
+	return kind === 'counseling'
+		? `${orgId}/counseling-records/${personnelId}/`
+		: `${orgId}/personnel/${personnelId}/documents/`;
+}
+
+const withDatabaseUuidCasing = ({ kind, orgId, personnelId }: ArtifactOwner): ArtifactOwner => ({
+	kind,
+	orgId: orgId.toLowerCase(),
+	personnelId: personnelId.toLowerCase()
+});
+
+function artifactFileOwned(owner: ArtifactOwner, path: string): boolean {
+	const prefix = ownedArtifactPrefix(owner);
 	return (
 		path.startsWith(prefix) &&
 		path.length > prefix.length &&
@@ -71,27 +86,20 @@ const artifactBucket = (kind: ArtifactFileKind) =>
 	kind === 'counseling' ? SENSITIVE_FILE_BUCKET : 'personnel-documents';
 
 export function artifactFileTarget(kind: ArtifactFileKind, orgId: string, personnelId: string, path: string) {
-	if (!artifactFileOwned(kind, orgId, personnelId, path))
+	if (!artifactFileOwned({ kind, orgId, personnelId }, path))
 		fail(400, 'Artifact file path is outside the authorized Person');
 	return artifactBucket(kind);
 }
 
-interface FileDeletionOwner {
-	kind: ArtifactFileKind;
-	orgId: string;
-	personnelId: string;
-	/** The deleted artifact's file path when known; null when it had none. */
+interface FileDeletionOwner extends ArtifactOwner {
 	expectedPath?: string | null;
 }
 
 export interface FileDeletion {
-	/** Null when the RPC reports no `deleted` column. */
 	deleted: boolean | null;
-	/** The owned key still holding bytes, or null when nothing remains to remove. */
 	retired: RetiredOrganizationFile | null;
 }
 
-/** Accepts only receipt rows the SQL can emit for this owner; null only for no receipt. */
 export function parseFileDeletion(data: unknown, owner: FileDeletionOwner): FileDeletion | null {
 	if (Array.isArray(data) && data.length === 0) return null;
 	const row: unknown = Array.isArray(data) && data.length === 1 ? data[0] : null;
@@ -101,12 +109,11 @@ export function parseFileDeletion(data: unknown, owner: FileDeletionOwner): File
 	if (deleted === null || typeof deleted === 'boolean') {
 		if (removed === true && key === null && (bucket === null || bucket === expectedBucket))
 			return { deleted, retired: null };
-		// SQL derives owned prefixes from uuid::text, which is lowercase whatever the route casing.
 		if (
 			removed === false &&
 			bucket === expectedBucket &&
 			typeof key === 'string' &&
-			artifactFileOwned(owner.kind, owner.orgId.toLowerCase(), owner.personnelId.toLowerCase(), key) &&
+			artifactFileOwned(withDatabaseUuidCasing(owner), key) &&
 			(owner.expectedPath === undefined || key === owner.expectedPath)
 		)
 			return { deleted, retired: { bucket_id: expectedBucket, object_name: key } };
@@ -114,17 +121,12 @@ export function parseFileDeletion(data: unknown, owner: FileDeletionOwner): File
 	throw new Error('File artifact deletion was not acknowledged');
 }
 
-/** Removes a deletion's retired bytes now when possible; scheduled cleanup owns the rest. */
 export async function finishFileCleanup(admin: SupabaseClient, deletion: FileDeletion): Promise<FileCleanup> {
 	return deletion.retired ? removeRetiredOrganizationFiles(admin, [deletion.retired]) : 'complete';
 }
 
 type ArtifactRow = Record<string, unknown>;
 
-/**
- * Writes run as the admitted member through service-role commands, because an operator may write a record they cannot
- * read back. The database audits each row and names that member.
- */
 function artifactCommands(admin: SupabaseClient, actor: { orgId: string; userId: string }) {
 	return {
 		async insert(table: ArtifactTable, rows: ArtifactRow[]): Promise<ArtifactRow[]> {
@@ -167,7 +169,6 @@ function artifactCommands(admin: SupabaseClient, actor: { orgId: string; userId:
 	};
 }
 
-/** Bind service-role operations to a Person only after the request actor is admitted. */
 export function createSupabasePersonnelArtifactWritePort(
 	requestClient: SupabaseClient,
 	getAdminClient: () => SupabaseClient
@@ -192,7 +193,6 @@ export function createSupabasePersonnelArtifactWritePort(
 			);
 			const admin = getAdminClient();
 			const commands = artifactCommands(admin, actor);
-			// The insert command refuses an archived Person too; this answers before a file is uploaded.
 			const requireActivePerson = () => {
 				if (person.archived_at) fail(409, ARCHIVED_PERSON_MESSAGE);
 			};
@@ -380,7 +380,6 @@ export function createSupabasePersonnelArtifactWritePort(
 						if (data?.path !== path || data.fullPath !== `${bucket}/${path}`)
 							throw new Error('Storage upload was not acknowledged');
 					} catch (error) {
-						// A failed upload may still have stored bytes; retire the key before releasing the registration.
 						await writer.reconcileFileAttachment(kind, path);
 						await registration.complete();
 						throw error;

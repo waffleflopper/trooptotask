@@ -5,7 +5,6 @@ import { isCandidateFor, pickReview, type TaskingPick } from './staffingModel';
 
 const tree = buildGroupTree(NESTED_GROUPS);
 
-// Candidacy cases exercised by supabase/tests/nested_group_scope.sql.
 it.each([
 	['squad HQ', 'squad', 'squad', true],
 	['Alpha Team', 'squad', 'alpha', true],

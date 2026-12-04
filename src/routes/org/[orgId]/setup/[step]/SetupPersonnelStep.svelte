@@ -18,7 +18,6 @@
 
 	const flow = getSetupFlow();
 
-	// The roster store is live after an import or an added person; the setup facts catch up on their next read.
 	const activePeople = $derived.by(() => {
 		if (rosterStore.orgId === page.data.orgId) {
 			return rosterStore.items.filter((person) => !person.archivedAt).length;
@@ -47,7 +46,6 @@
 		};
 	}
 
-	/** Leaving with nobody on the roster, or before the count loads, records Later; people on it make the step Done. */
 	async function save() {
 		if (!activePeople) await flow.answer('personnel', 'later');
 	}

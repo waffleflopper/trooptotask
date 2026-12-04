@@ -32,7 +32,6 @@
 		rankCatalogUnavailable: boolean;
 		templates: OnboardingTemplate[];
 		hasTemplateSteps?: boolean;
-		/** Resolves each person's outcome, or null when the request no longer applies. */
 		onSubmit: (
 			personnelIds: string[],
 			startedAt: string,

@@ -24,7 +24,6 @@ function patchFile({ filePath, patchName, replacements }) {
 	console.log(`[patch-bits-ui] Applied ${patchName} patch.`);
 }
 
-// bits-ui 2.20.0 fixes both defects below; delete this script when upgrading to it.
 const auditedBitsUiVersion = '2.19.5';
 const bitsUiPackageRoot = join(process.cwd(), 'node_modules', 'bits-ui');
 const bitsUiPackageJsonPath = join(bitsUiPackageRoot, 'package.json');

@@ -8,7 +8,6 @@ const checked = (result) => {
 	return result.data;
 };
 
-/** Journal entries whose IDs `roster-replace PAGE ORG ID delete` may target. */
 export function recordedRosterInsertTarget(ownedState, orgKey, rosterId) {
 	return (ownedState.seeded ?? []).some(
 		(item) =>
@@ -18,10 +17,6 @@ export function recordedRosterInsertTarget(ownedState, orgKey, rosterId) {
 	);
 }
 
-/**
- * One ordinary authenticated PostgREST insert that names an explicit roster ID. `signIn` returns a provider
- * client for the actor's normal password session; the insert runs under that actor's RLS, never the service role.
- */
 export async function insertRosterWithId({ service, signIn, fixture, args, tag, ownedState, save }) {
 	const [role, orgKey, requestedId] = args;
 	if (args.length !== 3 || !ROSTER_INSERT_ROLES.includes(role) || !people[orgKey] || !uuid.test(requestedId ?? ''))

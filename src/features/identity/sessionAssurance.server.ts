@@ -4,7 +4,6 @@ import { isMfaStepUpRequired } from './mfaGate.server';
 
 type SessionAssurance = 'allowed' | 'mfa_required' | 'expired' | 'unavailable';
 
-/** Read fresh assurance for an already identity-verified session before auth effects. */
 export async function checkSessionAssurance(
 	{ supabase }: { supabase: SupabaseClient },
 	session: Pick<Session, 'access_token' | 'expires_at'>
@@ -25,7 +24,6 @@ export async function checkSessionAssurance(
 			return 'expired';
 		return isMfaStepUpRequired(result.data) ? 'mfa_required' : 'allowed';
 	} catch {
-		// Provider exceptions may contain credentials; return only an admission outcome.
 		return 'unavailable';
 	}
 }

@@ -24,7 +24,6 @@ import { sanitizeErrorForLog } from '$lib/utils/logSanitize';
 
 export interface CalendarEventPorts {
 	auth: OrganizationAccessGrant;
-	/** Records denied attempts. The changes themselves are audited by the database. */
 	audit?: AuditPort;
 	calendarEvents: CalendarEventPersistence;
 	memberLabels(): Promise<MemberLabels>;
@@ -57,7 +56,6 @@ export async function loadEventDetail(ctx: CalendarEventPorts, id: string): Prom
 	return { event, members, memberOptions: memberOptions(members), currentUserId: ctx.auth.userId };
 }
 
-/** The coordinator choices for Create event, or nothing for a reader who cannot create one. */
 export async function loadEventMembers(ctx: CalendarEventPorts): Promise<MemberLabels | null> {
 	await requireCalendarPolicy(ctx, CALENDAR_POLICY_ACTIONS.viewEvents);
 	const decision = await evaluateAuthoritativePolicyDecision(ctx, CALENDAR_POLICY_ACTIONS.manageEvents, ORGANIZATION);

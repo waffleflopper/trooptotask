@@ -1,6 +1,3 @@
--- Fictional troop-clinic demonstration data. Run the entire file as one transaction.
--- Additive only: existing people, Groups, memberships and settings are preserved.
--- Run locally first; see README.md for the owner-operated live import.
 BEGIN;
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '60s';
@@ -8,7 +5,6 @@ SET LOCAL statement_timeout = '60s';
 CREATE TEMP TABLE clinic_demo_config (organization_id uuid NOT NULL, as_of date NOT NULL) ON COMMIT DROP;
 INSERT INTO clinic_demo_config VALUES ('3d4fe26d-6bf1-4165-af93-2907373bbfd4', CURRENT_DATE);
 
--- Deterministic IDs are scoped to this Organization and this fixture version.
 CREATE OR REPLACE FUNCTION pg_temp.clinic_demo_id(label text) RETURNS uuid
 LANGUAGE sql STABLE AS $$
   SELECT md5(organization_id::text || ':clinic-demo-v1:' || label)::uuid FROM pg_temp.clinic_demo_config;
@@ -74,7 +70,6 @@ DECLARE
   target uuid := (SELECT organization_id FROM pg_temp.clinic_demo_config);
   org_name text;
 BEGIN
-  -- Lock the parent to serialize this import and protect referenced Organization state.
   SELECT name INTO org_name FROM public.organizations WHERE id = target FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Target Organization % does not exist; no data imported', target; END IF;
   IF EXISTS (SELECT 1 FROM public.personnel WHERE organization_id = target AND slug LIKE 'clinic-demo-%')
@@ -108,7 +103,6 @@ FROM clinic_demo_people p CROSS JOIN clinic_demo_config c
 JOIN public.groups g ON g.organization_id = c.organization_id
 WHERE lower(btrim(g.name)) = lower(p.group_name);
 
--- Display names carry a demo marker so existing configuration is never silently reused or overwritten.
 CREATE TEMP TABLE clinic_demo_training (n integer, name text, months integer, mos text[], optional boolean) ON COMMIT DROP;
 INSERT INTO clinic_demo_training VALUES
   (1, 'Cyber Awareness (Demo)', 12, '{}', false),
@@ -129,8 +123,6 @@ SELECT pg_temp.clinic_demo_id('training-' || t.n), c.organization_id, t.name,
   t.optional, (ARRAY['#2563eb','#0891b2','#059669','#7c3aed'])[1 + t.n % 4], 100 + t.n
 FROM clinic_demo_training t CROSS JOIN clinic_demo_config c;
 
--- Keep onboarding-linked training consistent: people 43-48 are arrivals, 49-50 completed orientation.
--- Other missing rows deliberately represent training that has not been completed.
 INSERT INTO public.personnel_trainings (id, organization_id, personnel_id, training_type_id,
   completion_date, expiration_date, notes)
 SELECT pg_temp.clinic_demo_id('training-record-' || p.n || '-' || t.n), c.organization_id,
@@ -152,7 +144,6 @@ WHERE (cardinality(t.mos) = 0 OR p.mos = ANY(t.mos))
     ELSE (p.n + t.n) % 7 <> 0
   END;
 
--- Fictional task codes are intentionally not official task numbers or procedural instructions.
 CREATE TEMP TABLE clinic_demo_tasks (n integer, title text, category text, mos text[]) ON COMMIT DROP;
 INSERT INTO clinic_demo_tasks VALUES
   (1, 'Prepare a patient-care area', 'Clinic fundamentals', '{}'),
@@ -219,7 +210,6 @@ CROSS JOIN LATERAL (SELECT CASE WHEN s.kind = 'training' THEN EXISTS (
 ) ELSE p.n >= 49 OR s.n <= p.n - 42 END completed) done
 WHERE p.n >= 43;
 
--- 12 evaluation packets: officer/NCO chains, current/due/overdue, and completed examples.
 CREATE TEMP TABLE clinic_demo_evals (n integer, rater integer, senior integer, days_remaining integer, workflow text) ON COMMIT DROP;
 INSERT INTO clinic_demo_evals VALUES
   (2,1,NULL,120,'drafting'), (3,1,NULL,45,'with-rater'), (4,2,1,15,'with-senior-rater'),
@@ -237,7 +227,6 @@ SELECT pg_temp.clinic_demo_id('eval-' || e.n), c.organization_id, pg_temp.clinic
   'Fictional evaluation tracking example; no actual performance assessment.'
 FROM clinic_demo_evals e JOIN clinic_demo_people p USING(n) CROSS JOIN clinic_demo_config c;
 
--- Demo-only Calendar configuration avoids altering the standard pack or its existing assignments.
 INSERT INTO public.status_types (id, organization_id, name, color, text_color, sort_order)
 SELECT pg_temp.clinic_demo_id('status-' || name), c.organization_id, name || ' (Demo)', color, '#ffffff', 100 + n
 FROM clinic_demo_config c CROSS JOIN (VALUES
@@ -277,7 +266,6 @@ SELECT pg_temp.clinic_demo_id('follow-up-' || p.n), c.organization_id, pg_temp.c
   c.as_of + p.n - 45, 'open', 'SSG Owen Brooks (fictional)'
 FROM clinic_demo_people p CROSS JOIN clinic_demo_config c WHERE p.n BETWEEN 43 AND 48;
 
--- Report committed scope without exposing account credentials or touching user access.
 SELECT o.id AS organization_id, o.name, c.as_of AS demo_date,
   (SELECT count(*) FROM public.personnel p WHERE p.organization_id = o.id) AS total_personnel,
   (SELECT count(*) FROM public.personnel p WHERE p.organization_id = o.id AND p.slug LIKE 'clinic-demo-%') AS demo_personnel,

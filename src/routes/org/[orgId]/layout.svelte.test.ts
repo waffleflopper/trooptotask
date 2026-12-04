@@ -8,7 +8,7 @@ import { getDefaultUserOrgPreferences } from '$features/identity/contracts';
 import type { ReadyAppShell } from '$features/app-shell/contracts';
 import { createCapabilityMap } from '$lib/access/memberAccessShape';
 import Layout from './+layout.svelte';
-import { withinOrganizationLifetime } from '$lib/stores/core';
+import { settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 import { settles } from '$lib/test-support/settles';
 import PreferenceProbe from '$features/app-shell/test-support/PreferenceProbe.svelte';
 import type { LayoutData } from './$types';
@@ -56,7 +56,6 @@ vi.mock('$app/state', () => ({
 	}
 }));
 vi.mock('$app/env', () => ({ browser: true, dev: true, building: false, version: 'test' }));
-// The neutral browser-storage adapter intentionally refuses Node, including happy-dom.
 vi.mock('$lib/utils/browserStorage', () => ({ getBrowserLocalStorage: () => window.localStorage }));
 
 const children = createRawSnippet(() => ({ render: () => '<section>Org child</section>' }));
@@ -301,7 +300,7 @@ describe('organization layout scope lifetime', () => {
 	] as const)('retires Organization work when its %s owner is replaced', async (_owner, replacement) => {
 		const view = render(Layout, { data: workspace(), children });
 		const retired = deferred<string>();
-		const retiredWork = withinOrganizationLifetime(retired.promise);
+		const retiredWork = settleOnlyWithinOrganizationLifetime(retired.promise);
 
 		await view.rerender({ data: replacement });
 		retired.resolve('late result');
@@ -312,7 +311,7 @@ describe('organization layout scope lifetime', () => {
 	it('keeps Organization work through same-session refreshes', async () => {
 		const view = render(Layout, { data: workspace(), children });
 		const current = deferred<string>();
-		const currentWork = withinOrganizationLifetime(current.promise);
+		const currentWork = settleOnlyWithinOrganizationLifetime(current.promise);
 
 		await view.rerender({ data: workspace() });
 		current.resolve('current result');
@@ -359,7 +358,6 @@ describe('organization layout scope lifetime', () => {
 		expect(secondStatus.checked).toBe(false);
 		await openWhatsNew(first.container);
 		await screen.findByRole('dialog', { name: "What's New" });
-		// A single owner's action must not also open a dialog in the other tree.
 		expect(screen.getByRole('dialog', { name: "What's New", hidden: true })).toBeTruthy();
 		await fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
 		expect(screen.queryByRole('dialog', { name: "What's New" })).toBeNull();

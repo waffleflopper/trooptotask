@@ -7,21 +7,14 @@ export interface PersonnelLossDate {
 }
 
 export interface PersonnelLossReadiness {
-	/** Null while the unit has Losses and awards off: the dates show with no window state. */
 	windowDays: number | null;
 	ets: PersonnelLossDate | null;
 	deros: PersonnelLossDate | null;
-	/** The nearest loss date inside the Organization's window and the day the Person entered it. */
 	inWindow: { trigger: LossTriggerType; date: string; daysRemaining: number; enteredOn: string } | null;
 }
 
-/**
- * A source's result as the attention builder receives it: a value, a failed or denied read, or a
- * feature the unit turned off, which was not read and is not missing.
- */
 export type ReadinessSourceResult<T> = { ok: true; value: T } | { ok: false; off?: true };
 
-/** The fields the attention builder reads from each feature's item read. Features own the full shapes. */
 export interface AttentionInput {
 	training: ReadinessSourceResult<{
 		items: Array<{
@@ -66,7 +59,6 @@ export interface AttentionInput {
 
 export type AttentionSource = keyof AttentionInput;
 
-/** Where an attention row leads: an item's Readiness drawer, the Evals entry, or the Data sheet. */
 export type AttentionTarget =
 	| { tab: 'readiness'; item: { kind: 'training' | 'critical-task'; id: string } }
 	| { tab: 'evals'; entryId: string }
@@ -91,9 +83,7 @@ export type AttentionStatus = AttentionItem['status'];
 type Checked<T> = ({ state: 'checked' } & T) | { state: 'failed' } | { state: 'off' };
 
 export interface PersonnelAttention {
-	/** Most urgent first. */
 	items: AttentionItem[];
-	/** Readiness tab badge: expired, missing and expiring training and critical-task items. */
 	readinessBadge: { count: number; complete: boolean };
 	checked: {
 		training: Checked<{ currentCount: number }>;

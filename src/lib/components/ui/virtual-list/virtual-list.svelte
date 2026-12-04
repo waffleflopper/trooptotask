@@ -7,7 +7,6 @@
 	type Props = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
 		items: readonly T[];
 		key: (item: T) => string;
-		/** Declared, never measured, so rows cannot shift when they render. */
 		height: (item: T) => number;
 		item: Snippet<[T, number]>;
 		header?: Snippet;

@@ -22,7 +22,6 @@ export interface PersonnelDetailLayoutStreams {
 	readinessBadge: Promise<PersonnelAttention['readinessBadge'] | null>;
 }
 
-/** The newest notes and how many active notes the Soldier has in all. */
 export interface PersonnelLogNotes {
 	notes: PersonnelLeaderNote[];
 	total: number;
@@ -34,7 +33,6 @@ export interface PersonnelLogPageData {
 }
 
 export interface PersonnelDataSheetPageData {
-	/** Null until the Soldier's sheet is first saved. */
 	dataSheet: Promise<PersonnelExtendedInfo | null>;
 }
 
@@ -42,7 +40,6 @@ export interface PersonnelArchivedPageData {
 	archived: Promise<PersonnelArchivedArtifact[]>;
 }
 
-/** Today's Calendar status for the header pill: present, or the status the Person is away on. */
 export interface PersonnelAvailabilityToday {
 	value: string;
 	detail: string;

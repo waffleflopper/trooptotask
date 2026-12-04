@@ -2,9 +2,6 @@ import { randomUUID } from 'node:crypto';
 
 const HOUR = 3_600_000;
 
-// Pending invitations in Organization A at the states the Needs you rows and the Settings badge tell apart. Expected
-// results belong to the Organization invitations and Dashboard recipes. Expiry is stamped from the clock now, so read
-// the rows soon after seeding.
 const CASES = [
 	{ key: 'failed', hoursToExpiry: 240, delivery: 'failed' },
 	{ key: 'soon', hoursToExpiry: 48, delivery: 'sent' },
@@ -22,7 +19,6 @@ export async function seedInvitationAttention({ client, fixture, tag, ownedState
 		id: randomUUID(),
 		email: `attention-${entry.key.toLowerCase()}-${tag}@example.test`
 	}));
-	// Recorded before insertion so an interrupted seed is still cleaned; deleting an invitation removes its outbox rows.
 	ownedState.seeded.push({
 		kind: 'invitation-attention',
 		tag,

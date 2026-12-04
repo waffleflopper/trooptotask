@@ -9,7 +9,6 @@ import {
 	type WorkflowRoles
 } from './evaluationWorkflow';
 
-// The database test owns the rule; reading it here keeps the client and the database from drifting apart.
 const sql = readFileSync(new URL('../../../../supabase/tests/rating_scheme_lifecycle.sql', import.meta.url), 'utf8');
 const block = /INSERT INTO refusals \(roles, from_steps, refused\) VALUES\n([\s\S]*?);\n/.exec(sql)?.[1] ?? '';
 const rowPattern = /\('(\w+)', ARRAY\[([^\]]*)\](?:::text\[\])?,\s*ARRAY\[([^\]]*)\](?:::text\[\])?\)/g;
@@ -34,7 +33,6 @@ const steps = (labels: string) =>
 		.filter(Boolean)
 		.map(step);
 
-// Each database row is a group of starting steps that refuse the same targets.
 const rows = [...block.matchAll(rowPattern)].map(([, roles, from, refused]) => ({
 	roles,
 	from: steps(from),

@@ -39,7 +39,6 @@ function makeTrainingType(id: string, name = 'CPR') {
 	};
 }
 
-/** A completion of a 12-month type that expires on `expiry`; a type that never expires has no expiry. */
 function completedForExpiry(expiry: string | null | undefined): string {
 	return expiry ? `${Number(expiry.slice(0, 4)) - 1}${expiry.slice(4)}` : '2025-09-29';
 }

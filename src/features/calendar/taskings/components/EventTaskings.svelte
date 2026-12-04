@@ -24,12 +24,9 @@
 		today: string;
 		event: CalendarEvent;
 		taskings: Promise<EventRead<EventTaskingList>>;
-		/** The Taskings outside the reader's scope, as one-line rows. */
 		summaries: Promise<EventRead<TaskingSummary[]>>;
-		/** The Event's totals and each visible Tasking's staffing, equipment and conflict facts. */
 		workspace: Promise<EventRead<TaskingWorkspace>>;
 		choices: Promise<EventRead<TaskingChoices | null>>;
-		/** Opens Create tasking once, for "Create and add tasking". */
 		addOnArrival: boolean;
 	}
 
@@ -45,7 +42,6 @@
 	const streamed = new StreamedValue(() => taskings);
 	const streamedSummaries = new StreamedValue(() => summaries);
 	const streamedWorkspace = new StreamedValue(() => workspace);
-	// A created Tasking shows at once and stands until the refreshed list arrives.
 	let added = $state.raw<{ tasking: Tasking; over: unknown } | null>(null);
 	let creating = $state<TaskingChoices | null>(null);
 	let createError = $state('');
@@ -59,7 +55,6 @@
 		if (current.state !== 'ready') return current.state === 'failed' ? ('failed' as const) : null;
 		return current.value.status === 'loaded' ? current.value.value : ('failed' as const);
 	});
-	// Rows need their facts, so a failed facts read fails the region instead of reading as zeros.
 	const loaded = $derived.by(() => {
 		const current = streamed.current;
 		if (current.state === 'failed' || facts === 'failed') return 'failed' as const;
@@ -70,7 +65,6 @@
 		return { ...list, taskings: [...list.taskings, added.tasking] };
 	});
 
-	// The other contributions settle with the rest, so the groups do not reshuffle when they arrive.
 	const otherWork = $derived.by(() => {
 		const current = streamedSummaries.current;
 		if (current.state !== 'ready') return current.state === 'failed' ? ('failed' as const) : null;
@@ -114,7 +108,6 @@
 		void startCreate();
 	});
 
-	/** Add tasking lives in the page header; the page calls this. */
 	export async function startCreate() {
 		createError = '';
 		const requested = choices;
@@ -195,7 +188,6 @@
 			</Alert.Root>
 		{/if}
 		{#if work && work.length > 0}
-			<!-- One row markup for both layouts: below the container breakpoint the status sits beside the title and the dates drop under it. -->
 			<div class="@container">
 				<div class="overflow-hidden rounded-lg border border-border bg-card">
 					{#each work as group (group.phase)}

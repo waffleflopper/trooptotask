@@ -13,7 +13,6 @@ export interface OverviewSources extends SettingsOverviewData {
 	invitationsToFollowUp: Promise<InvitationFollowUpCounts>;
 }
 
-/** `path` is under `/org/<segment>/`. */
 export interface OverviewFix {
 	label: string;
 	path: string;

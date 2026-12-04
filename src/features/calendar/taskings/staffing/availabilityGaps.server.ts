@@ -9,7 +9,6 @@ import { TASKING_GONE } from '../taskingPersistence.server';
 import type { AvailabilityCoverage } from './staffingModel';
 
 export interface CalendarAvailabilityGapsPersistence {
-	/** Of the picked People the reader may set Availability for, how many leave an execution day uncovered. */
 	listGaps(taskingId: string): Promise<AvailabilityCoverage>;
 }
 

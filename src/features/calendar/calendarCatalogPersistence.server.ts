@@ -180,7 +180,6 @@ export function createSupabaseCalendarCatalogPersistence(
 			return data ? toStatusType(data) : null;
 		},
 		async setStatusTypeArchived(id, archived) {
-			// The database stamps the archive time, so this value only marks the type archived.
 			const { data, error } = await client
 				.from('status_types')
 				.update({ archived_at: archived ? new Date().toISOString() : null })

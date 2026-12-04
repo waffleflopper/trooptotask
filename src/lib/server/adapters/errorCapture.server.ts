@@ -15,10 +15,6 @@ import { sanitizeErrorForLog } from '$lib/utils/logSanitize';
 
 type CaptureEvent = Pick<RequestEvent, 'locals' | 'params' | 'route' | 'request'>;
 
-/**
- * Attribution comes from what the request proved: the admitted actor, the route's id (never its URL) and an
- * Organization only when this request admitted one. Each is read when the failure is noted, not when the scope opens.
- */
 export function captureConfigFor(event: CaptureEvent): CaptureConfig {
 	return {
 		record: (occurrence) => createSupabaseErrorRecordingStore(getAdminClient).record(occurrence),
@@ -33,7 +29,6 @@ export function captureConfigFor(event: CaptureEvent): CaptureConfig {
 	};
 }
 
-/** A report that cannot be stored must not try to store itself. */
 function isReportingEndpoint(event: Pick<RequestEvent, 'route'>): boolean {
 	return event.route?.id?.endsWith('/api/errors') ?? false;
 }
@@ -49,10 +44,6 @@ function withReference(response: Response, reference: string): Response {
 	}
 }
 
-/**
- * Runs outside the app's own `handle`, so it sees every failure noted while a request resolves and the final status.
- * A 5xx nothing noted (a route that returned `json(..., { status: 500 })`) is noted here as a generic response.
- */
 export const captureHandle: Handle = async ({ event, resolve }) => {
 	const { result: response, reference } = await runInErrorScope(captureConfigFor(event), async (scope) => {
 		const response = await resolve(event);
@@ -76,7 +67,6 @@ export const captureHandle: Handle = async ({ event, resolve }) => {
 	return reference ? withReference(response, reference) : response;
 };
 
-/** Replaces SvelteKit's default stack output for an unknown error; each cause is masked like any other server log. */
 function logUnknownError(error: unknown) {
 	let cause = error;
 	while (cause instanceof Error) {
@@ -87,9 +77,8 @@ function logUnknownError(error: unknown) {
 }
 
 /**
- * Records the errors SvelteKit catches: unknown exceptions and `error(5xx)`. An error `rethrowOrWrap` already noted
- * carries its reference, so one failure is one occurrence. Stays synchronous while the request scope is open, because
- * SvelteKit discards an async result when the error came from server rendering.
+ * Stays synchronous while the request scope is open, because SvelteKit discards an async result when the error came
+ * from server rendering.
  */
 export const handleServerError: HandleServerError = (input) => {
 	if (input.kind === 'validation' || isReportingEndpoint(input.event)) return;

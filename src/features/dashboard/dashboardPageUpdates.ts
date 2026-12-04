@@ -3,12 +3,10 @@ import type { RatingSchemeDueEntry } from '$features/rating-scheme/contracts';
 import { isDueSoon, type TrainingStatus } from '$features/training';
 import type { DashboardPageSummaryData, DashboardWorkspaceResult } from './contracts';
 
-/** A record the viewer just saved, for the list in the static page data it belongs to. */
 export type DashboardRecordChange =
 	| { list: 'activeOnboardings'; record: PersonnelOnboarding }
 	| { list: 'ratingSchemeEntries'; record: RatingSchemeDueEntry }
 	| { list: 'awardTrackingAcknowledgedPersonnelIds'; personnelId: string }
-	/** Completions only the summary derives from, with the status each saved record now gives its Person. */
 	| { list: 'trainingCompletions'; trainingTypeId: string; saved: readonly SavedTrainingStatus[] };
 
 export interface SavedTrainingStatus {
@@ -16,27 +14,19 @@ export interface SavedTrainingStatus {
 	status: TrainingStatus;
 }
 
-/** How a save made on the Dashboard shows up without reloading the page. */
 export interface DashboardPageUpdates {
-	/** Rereads the server summary in the background; the page keeps its last values until the read lands, and keeps them if it fails. */
 	refreshSummary(): void;
-	/** Rereads Tasking attention after a save, keeping the last rows if the read fails; settles once it has landed. */
 	refreshTaskings(): Promise<void>;
-	/** Reads Tasking attention again after its load failed. */
 	retryTaskings(): void;
-	/** Reads what waits on an owner or admin again after its load failed. */
 	retryAdminAttention(): void;
-	/** Shows a record saved in the Organization in its list until the page data is next read; ignored once the page has moved to another Organization. */
 	putRecord(orgId: string, change: DashboardRecordChange): void;
 }
 
-/** A change with the page's running save number, so a summary read can tell whether it started after the save. */
 export interface SavedRecordChange {
 	change: DashboardRecordChange;
 	saveNumber: number;
 }
 
-/** Records saved on top of one workspace read; a newer read already includes them, so the overlay drops. */
 export interface DashboardRecordOverlay {
 	base: DashboardWorkspaceResult;
 	changes: readonly SavedRecordChange[];
@@ -51,7 +41,6 @@ export function putDashboardRecord(
 	return { base, changes: [...(overlay?.base === base ? overlay.changes : []), { change, saveNumber }] };
 }
 
-/** A summary read that started after a Training save already reflects it, so that save's projection retires. */
 export function retireTrainingCompletions(
 	overlay: DashboardRecordOverlay | null,
 	readStartedAfterSave: number
@@ -95,7 +84,6 @@ export function overlayDashboardRecords(
 	return { ...dashboard, data };
 }
 
-/** A saved Person leaves a list only when their new record no longer puts them on it, such as a backdated date. */
 function withoutRecorded(
 	training: NonNullable<DashboardPageSummaryData['trainingSummary']>,
 	trainingTypeId: string,
@@ -119,7 +107,6 @@ function withoutRecorded(
 	return { ...training, expiredByType, dueSoonByType };
 }
 
-/** Projects saved records onto the summary; counts the server derives wait for the refresh. */
 export function overlayDashboardSummary(
 	summary: DashboardPageSummaryData,
 	dashboard: DashboardWorkspaceResult,

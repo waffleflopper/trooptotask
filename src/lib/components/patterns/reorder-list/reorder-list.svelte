@@ -5,9 +5,7 @@
 	import { ReorderController, setReorderController, type ReorderEntry } from './reorder-controller.svelte.js';
 
 	interface Props extends WithElementRef<HTMLAttributes<HTMLDivElement>, HTMLDivElement> {
-		/** The rows in their current order. `label` names a row to screen readers. */
 		entries: ReorderEntry[];
-		/** Called as soon as a row is dropped or moved by key. Update the order at once, then save. */
 		onmove: (id: string, toIndex: number) => unknown;
 		children?: Snippet;
 	}

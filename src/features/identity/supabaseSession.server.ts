@@ -10,8 +10,6 @@ export async function readSessionLifetime(
 	accessToken: string
 ): Promise<'active' | 'expired' | 'unavailable'> {
 	try {
-		// The RPC reads only the session identified by this verified bearer token.
-		// Token iat/AMR and account last_sign_in_at cannot establish its original age.
 		const result = await supabase
 			.rpc('get_current_session_started_at')
 			.setHeader('Authorization', `Bearer ${accessToken}`);
@@ -36,7 +34,6 @@ export function hasSupabaseAuthCookie(cookieNames: string[], storageKey: string)
 	return cookieNames.some((name) => name === storageKey || name.startsWith(`${storageKey}.`));
 }
 
-// Removal is local only; callers must separately establish provider revocation.
 export function clearSupabaseAuthCookies(cookies: Cookies, storageKey: string): void {
 	for (const { name } of cookies.getAll()) {
 		if (
@@ -55,8 +52,6 @@ export function buildTrustedUserFromClaims(claims: JwtPayload, sessionUser?: Use
 		app_metadata: (claims.app_metadata ?? sessionUser?.app_metadata ?? {}) as User['app_metadata'],
 		user_metadata: (claims.user_metadata ?? sessionUser?.user_metadata ?? {}) as User['user_metadata'],
 		aud: Array.isArray(claims.aud) ? (claims.aud[0] ?? 'authenticated') : claims.aud,
-		// The hook verifies this provider user against claims.sub. Email can change
-		// before the admitted token expires; never restore its stale email claim.
 		email: sessionUser?.id === claims.sub ? sessionUser.email : claims.email,
 		phone: claims.phone ?? sessionUser?.phone,
 		created_at: sessionUser?.created_at ?? new Date(claims.iat * 1000).toISOString(),

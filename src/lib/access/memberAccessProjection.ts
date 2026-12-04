@@ -33,7 +33,6 @@ export interface MemberAccessInvitationProjectionRow {
 	access_scope_group_ids?: unknown;
 }
 
-/** Unit-wide facts read from the Organization row the request already selects. */
 export interface OrganizationFeatureSwitches {
 	disabledFeatures: readonly FeatureKey[];
 }
@@ -47,7 +46,6 @@ export interface EffectiveMemberAccessProjection {
 	memberPreset: MemberPreset;
 	capabilityMap: CapabilityMap;
 	scopeSet: ScopeSet;
-	/** Off for the unit, as distinct from a lane the member has no permission for. */
 	disabledFeatures: readonly FeatureKey[];
 }
 
@@ -86,7 +84,6 @@ export function projectEffectiveMemberAccess(
 	};
 }
 
-/** The levels the row keeps on file. Owners and admins project to Manage everywhere but still carry these. */
 export function storedCapabilityMap(
 	row: Pick<MemberAccessProjectionRow, 'member_preset' | 'capability_overrides'>
 ): CapabilityMap {

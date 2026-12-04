@@ -55,7 +55,6 @@ export function buildSettingsAccessShape(
 	>,
 	membershipRole: MembershipRole
 ): SettingsAccessShape {
-	// Settings edits the stored levels, which feature switches never change.
 	const projection = projectEffectiveMemberAccess(
 		{ ...row, role: membershipRole } satisfies MemberAccessProjectionRow,
 		{

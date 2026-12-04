@@ -1,5 +1,3 @@
--- Run only after `supabase migration up --local` applies the three migrations to the
--- populated disposable project. No migration SQL is included or reapplied here.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

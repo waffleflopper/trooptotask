@@ -56,7 +56,6 @@ const statusTypes: StatusType[] = [
 	}
 ];
 
-// Two of Alpha's three are on leave on 4 Nov, so that day holds 3 of 5 here.
 const entries = [
 	{ id: 'e1', personnelId: 'a1', statusTypeId: 'leave', startDate: '2026-11-04', endDate: '2026-11-04' },
 	{ id: 'e2', personnelId: 'a2', statusTypeId: 'leave', startDate: '2026-11-04', endDate: '2026-11-04' }
@@ -169,7 +168,6 @@ describe('CalendarReports lenses', () => {
 	});
 });
 
-// Alpha's Able is on leave 4 Nov, Adams 4 to 6 Nov and out again 1 Dec; Bravo is never away.
 const timeAwayEntries = [
 	{ id: 'e1', personnelId: 'a1', statusTypeId: 'leave', startDate: '2026-11-04', endDate: '2026-11-04' },
 	{ id: 'e2', personnelId: 'a2', statusTypeId: 'leave', startDate: '2026-11-04', endDate: '2026-11-06' },
@@ -300,8 +298,6 @@ const duty = (date: string, assigneeId: string): DailyAssignment => ({
 	assigneeId
 });
 
-// Four CQ days for five people; Able and Adams are on leave 4 Nov. Fair shares: Able and Adams 0.6, the rest 14/15.
-// Able drew 3 (+2.4), Baker 1 (+0.1), Adams nothing (-0.6), Avery and Bell nothing (-0.9 each).
 const loadData = {
 	entries,
 	assignmentTypes: [cq],

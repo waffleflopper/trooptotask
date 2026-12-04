@@ -10,11 +10,8 @@
 	type Props = Omit<DialogContentProps, 'children' | 'size'> & {
 		children?: Snippet;
 		showCloseButton?: boolean;
-		/** A sheet takes only `wide`, for a form whose side-by-side choices need the room. */
 		size?: 'default' | 'wide' | 'fullscreen';
-		/** A side sheet keeps the same dismissal and busy rules as the centered dialog. */
 		presentation?: 'dialog' | 'sheet';
-		/** `sheet` fills the screen below 640 px, for a form typed into repeatedly on a phone. */
 		narrow?: 'centered' | 'sheet';
 	};
 

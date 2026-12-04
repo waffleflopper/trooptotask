@@ -86,7 +86,6 @@ interface DashboardOrgAccessInput {
 	userId: string;
 	email?: string | null;
 	forceShow: boolean;
-	/** The Organization this person opened last, already matched to them; null when there is none. */
 	lastOrganizationId: string | null;
 }
 
@@ -138,7 +137,6 @@ export async function loadDashboardOrgAccess(
 	};
 }
 
-/** Where sign-in lands, first match wins. Invitations always get seen before any Organization opens. */
 export function chooseDashboardLanding(input: {
 	forceShow: boolean;
 	organizations: DashboardOrganizationSummary[];

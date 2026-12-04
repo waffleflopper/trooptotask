@@ -31,7 +31,6 @@ async function readLastExport(ports: SettingsUnitSummaryPorts): Promise<LastExpo
 	return latest && { format: EXPORT_AUDIT_ACTIONS[latest.action], at: latest.createdAt, actor: latest.actor };
 }
 
-/** The export tiles render on first paint; the scope counts stream. */
 export function loadExportsSettings(ports: SettingsExportsPorts): ExportsSettingsData {
 	return {
 		disabledFeatures: ports.disabledFeatures,
@@ -39,7 +38,6 @@ export function loadExportsSettings(ports: SettingsExportsPorts): ExportsSetting
 	};
 }
 
-/** Streams the newest export event. Its own load, so a finished download re-reads it without recounting the unit. */
 export function loadLastExport(ports: SettingsUnitSummaryPorts): LastExportData {
 	return canReadAuditLog(ports.auth) ? keepStreamedRejectionObserved(readLastExport(ports)) : null;
 }

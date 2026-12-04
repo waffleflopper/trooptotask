@@ -28,104 +28,50 @@ function getObservedDate(date: Date): Date {
 	return date;
 }
 
+const JANUARY = 0;
+const FEBRUARY = 1;
+const MAY = 4;
+const JUNE = 5;
+const JULY = 6;
+const SEPTEMBER = 8;
+const OCTOBER = 9;
+const NOVEMBER = 10;
+const DECEMBER = 11;
+const MONDAY = 1;
+const THURSDAY = 4;
+
+type HolidayRule = { slug: string; name: string; month: number } & (
+	| { day: number }
+	| { weekday: number; nth: number | 'last' }
+);
+
+const FEDERAL_HOLIDAY_RULES: readonly HolidayRule[] = [
+	{ slug: 'new-years', name: "New Year's Day", month: JANUARY, day: 1 },
+	{ slug: 'mlk-day', name: 'Martin Luther King Jr. Day', month: JANUARY, weekday: MONDAY, nth: 3 },
+	{ slug: 'presidents-day', name: 'Presidents Day', month: FEBRUARY, weekday: MONDAY, nth: 3 },
+	{ slug: 'memorial-day', name: 'Memorial Day', month: MAY, weekday: MONDAY, nth: 'last' },
+	{ slug: 'juneteenth', name: 'Juneteenth', month: JUNE, day: 19 },
+	{ slug: 'independence-day', name: 'Independence Day', month: JULY, day: 4 },
+	{ slug: 'labor-day', name: 'Labor Day', month: SEPTEMBER, weekday: MONDAY, nth: 1 },
+	{ slug: 'columbus-day', name: 'Columbus Day', month: OCTOBER, weekday: MONDAY, nth: 2 },
+	{ slug: 'veterans-day', name: 'Veterans Day', month: NOVEMBER, day: 11 },
+	{ slug: 'thanksgiving', name: 'Thanksgiving Day', month: NOVEMBER, weekday: THURSDAY, nth: 4 },
+	{ slug: 'christmas', name: 'Christmas Day', month: DECEMBER, day: 25 }
+];
+
+function holidayDate(year: number, rule: HolidayRule): Date {
+	if ('day' in rule) return getObservedDate(new Date(year, rule.month, rule.day));
+	if (rule.nth === 'last') return getLastWeekdayOfMonth(year, rule.month, rule.weekday);
+	return getNthWeekdayOfMonth(year, rule.month, rule.weekday, rule.nth);
+}
+
 export function getFederalHolidays(year: number): SpecialDay[] {
-	const holidays: SpecialDay[] = [];
-
-	const newYears = getObservedDate(new Date(year, 0, 1));
-	holidays.push({
-		id: `new-years-${year}`,
-		date: formatDate(newYears),
-		name: "New Year's Day",
+	return FEDERAL_HOLIDAY_RULES.map((rule) => ({
+		id: `${rule.slug}-${year}`,
+		date: formatDate(holidayDate(year, rule)),
+		name: rule.name,
 		type: 'federal-holiday'
-	});
-
-	// Martin Luther King Jr. Day - 3rd Monday of January
-	const mlkDay = getNthWeekdayOfMonth(year, 0, 1, 3);
-	holidays.push({
-		id: `mlk-day-${year}`,
-		date: formatDate(mlkDay),
-		name: 'Martin Luther King Jr. Day',
-		type: 'federal-holiday'
-	});
-
-	// Presidents Day - 3rd Monday of February
-	const presidentsDay = getNthWeekdayOfMonth(year, 1, 1, 3);
-	holidays.push({
-		id: `presidents-day-${year}`,
-		date: formatDate(presidentsDay),
-		name: 'Presidents Day',
-		type: 'federal-holiday'
-	});
-
-	// Memorial Day - Last Monday of May
-	const memorialDay = getLastWeekdayOfMonth(year, 4, 1);
-	holidays.push({
-		id: `memorial-day-${year}`,
-		date: formatDate(memorialDay),
-		name: 'Memorial Day',
-		type: 'federal-holiday'
-	});
-
-	const juneteenth = getObservedDate(new Date(year, 5, 19));
-	holidays.push({
-		id: `juneteenth-${year}`,
-		date: formatDate(juneteenth),
-		name: 'Juneteenth',
-		type: 'federal-holiday'
-	});
-
-	const independenceDay = getObservedDate(new Date(year, 6, 4));
-	holidays.push({
-		id: `independence-day-${year}`,
-		date: formatDate(independenceDay),
-		name: 'Independence Day',
-		type: 'federal-holiday'
-	});
-
-	// Labor Day - 1st Monday of September
-	const laborDay = getNthWeekdayOfMonth(year, 8, 1, 1);
-	holidays.push({
-		id: `labor-day-${year}`,
-		date: formatDate(laborDay),
-		name: 'Labor Day',
-		type: 'federal-holiday'
-	});
-
-	// Columbus Day - 2nd Monday of October
-	const columbusDay = getNthWeekdayOfMonth(year, 9, 1, 2);
-	holidays.push({
-		id: `columbus-day-${year}`,
-		date: formatDate(columbusDay),
-		name: 'Columbus Day',
-		type: 'federal-holiday'
-	});
-
-	const veteransDay = getObservedDate(new Date(year, 10, 11));
-	holidays.push({
-		id: `veterans-day-${year}`,
-		date: formatDate(veteransDay),
-		name: 'Veterans Day',
-		type: 'federal-holiday'
-	});
-
-	// Thanksgiving Day - 4th Thursday of November
-	const thanksgiving = getNthWeekdayOfMonth(year, 10, 4, 4);
-	holidays.push({
-		id: `thanksgiving-${year}`,
-		date: formatDate(thanksgiving),
-		name: 'Thanksgiving Day',
-		type: 'federal-holiday'
-	});
-
-	const christmas = getObservedDate(new Date(year, 11, 25));
-	holidays.push({
-		id: `christmas-${year}`,
-		date: formatDate(christmas),
-		name: 'Christmas Day',
-		type: 'federal-holiday'
-	});
-
-	return holidays;
+	}));
 }
 
 export function getDefaultFederalHolidays(): SpecialDay[] {

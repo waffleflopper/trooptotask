@@ -21,7 +21,6 @@
 	let status = $state<'loading' | 'ready' | 'error'>('loading');
 	let retryCount = $state(0);
 	let recordHref = $state<string | null>(null);
-	// Each open loads the current scoped index, so a person archived or moved out of scope since the last open never shows.
 	let people = $state<PersonSearchEntry[]>([]);
 
 	const open = $derived(page.state.personSearch === true);
@@ -36,7 +35,6 @@
 		return `${matches.length} ${matches.length === 1 ? 'person' : 'people'} found.`;
 	});
 
-	// A response is used only while this effect run is current: closing the palette or switching Organization aborts it.
 	$effect(() => {
 		if (!open) return;
 		void orgId;

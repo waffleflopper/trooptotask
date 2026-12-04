@@ -3,10 +3,6 @@ import { auditKind, savedLabel } from './shared';
 
 const aboutPerson = z.object({ subject: savedLabel, details: z.object({}) });
 
-/**
- * A change to a record that belongs to one person, written by the database with the change. Titles and text are never
- * kept, the entry names whose record it was.
- */
 const onRecord = (verb: string, noun: string) =>
 	auditKind({
 		writer: 'database',
@@ -15,10 +11,6 @@ const onRecord = (verb: string, noun: string) =>
 		batch: { verb, one: noun, many: `${noun}s` }
 	});
 
-/**
- * A member opened a record's file, or read a person's leader notes. The server writes it before it hands out the content,
- * and the entry names the person and the type of record, never the title, text or file name.
- */
 const opened = (sentence: string, noun: string) =>
 	auditKind({
 		writer: 'app',

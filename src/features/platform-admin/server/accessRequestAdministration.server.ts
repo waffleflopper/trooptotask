@@ -165,7 +165,6 @@ function resolveSetupState(
 		setup_link_claimed_at: latestLink?.claimed_at ?? null,
 		setup_link_failed_at: latestLink?.failed_at ?? null,
 		setup_link_failure_reason: latestLink?.failure_reason ?? null,
-		// A completed setup's link was used, not replaced, even if it also carries a revocation stamp.
 		setup_link_replaced_at: setupState === 'completed' ? null : (latestLink?.revoked_at ?? null),
 		setup_link_revocation_reason: latestLink?.revocation_reason ?? null,
 		setup_delivery_id: latestDelivery?.id ?? null,
@@ -230,19 +229,6 @@ function getSetupStateCopy(
 	}
 }
 
-/**
- * The invitation origin that actually did the approving.
- *
- * One person can invite the same address from two Organizations, and both origins then match
- * `reviewed_by`. Only the invite that found the request `pending` approved it: the approving
- * update is `WHERE status = 'pending'`, so later invites reuse an already-approved row and leave
- * the reviewer and review timestamp alone. The approving origin is therefore the most recent one
- * that pre-dates the review, not simply the most recent one.
- *
- * `invited_at` and `reviewed_at` come from different clocks, so a single matching origin is
- * credited without consulting either, and an undecidable comparison falls back to the oldest
- * match rather than defaulting to the newest Organization.
- */
 function findApprovingInvitationOrigin(request: PlatformAccessRequestAdminRow): AccessRequestInvitationOrigin | null {
 	const byInviter = request.invitation_origins.filter((origin) => origin.inviter_user_id === request.reviewed_by);
 	if (byInviter.length <= 1) return byInviter[0] ?? null;
@@ -615,8 +601,6 @@ export function createPlatformAccessRequestAdministration(
 					rateLimit: rateLimit.rateLimit
 				});
 
-				// The request is already marked approved, so anything short of a live link is a
-				// failed approval — except a sibling writer having just minted one.
 				if (issued.status === 'not_created') {
 					return issued.reason === 'concurrent-create' ? { status: 'concurrent_create' } : { status: 'failed' };
 				}
@@ -660,7 +644,6 @@ export function createPlatformAccessRequestAdministration(
 					rateLimit: rateLimit.rateLimit
 				});
 
-				// A resend reports why no link was created; the request state is unchanged.
 				if (issued.status === 'not_created') return mapSetupLinkFailureToStatus(issued.reason);
 
 				return mapSetupLinkDeliveryToStatus(issued);

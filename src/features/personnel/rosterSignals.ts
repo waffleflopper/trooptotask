@@ -189,7 +189,6 @@ function isExpiringSoon(item: SignalItem): boolean {
 	);
 }
 
-// The chip is a fixed 30-day lens, so it also takes items a shorter configured warning window still calls current.
 function currentWithinExpiringChip({
 	training,
 	criticalTasks

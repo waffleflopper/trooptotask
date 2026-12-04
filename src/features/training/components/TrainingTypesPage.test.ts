@@ -93,7 +93,6 @@ const legacyNever: TrainingType = {
 
 type Request = { url: string; method: string; body: Record<string, unknown> };
 
-/** Answers Training type writes the way the server does; `fail` and `hold` shape the PUT and POST answers. */
 function stubServer(options: { fail?: { status: number; message: string }; hold?: Promise<void> } = {}) {
 	const requests: Request[] = [];
 	vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
@@ -117,7 +116,6 @@ type CatalogStub = {
 	deleteReplyLost?: boolean;
 };
 
-/** Answers the archive, usage and delete routes the way the server does. */
 function stubCatalog(options: CatalogStub = {}) {
 	const requests: Request[] = [];
 	let usageFailures = options.usageFailures ?? 0;

@@ -496,8 +496,6 @@ with tempfile.TemporaryDirectory() as directory:
                 sentinel_process = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'],
                                                     cwd=sentinel_directory)
                 (process_view / str(sentinel_process.pid)).symlink_to(Path('/proc') / str(sentinel_process.pid))
-                # A stable Linux process-view fixture uses real /proc entries for
-                # the test's processes, excluding unrelated workstation daemons.
                 entry = root / 'entry.py'
                 entry.write_text('''import os, pathlib, sys
 sys.path.insert(0, sys.argv.pop(1))
@@ -755,8 +753,6 @@ database.run([sys.executable, str(root / 'cli.py'), str(root)], root, quiet=True
                         self.fail("Cancelled entry did not quiesce its startup processes within grace")
                     self.assertEqual(process.returncode, 128 + signum, output)
                     (workdir / "owned-resource").unlink()
-                    # Let a leaked writer attempt recreation; this observes an effect,
-                    # rather than treating an exited entry PID as descendant cleanup.
                     time.sleep(0.1)
                     self.assertFalse((workdir / "late-recreation").exists())
                     self.assertFalse((workdir / "owned-resource").exists())

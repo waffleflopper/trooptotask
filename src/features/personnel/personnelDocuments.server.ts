@@ -8,7 +8,7 @@ import { pdfOrPhotoFileProblem, type PdfOrPhotoProblem } from '$lib/storage/pdfO
 import {
 	personnelArtifactWriter,
 	requirePersonnelArtifactAccess,
-	contributorLabelsWithStamps,
+	contributorLabelsRequired,
 	optionalContributorLabel,
 	resolveContributorLabel,
 	type PersonnelArtifactsContext,
@@ -78,7 +78,7 @@ export async function listPersonnelDocuments(
 		limit,
 		offset: options.offset
 	});
-	const labels = await contributorLabelsWithStamps(
+	const labels = await contributorLabelsRequired(
 		ctx,
 		rows.flatMap((row) => (row.uploaded_by ? [row.uploaded_by] : [])),
 		rows.map((row) => row.archived_by)
@@ -86,7 +86,6 @@ export async function listPersonnelDocuments(
 	return rows.map((row) => mapDocumentRow(row, labels));
 }
 
-/** The Files tab's first page of documents with the Person's storage use against the Organization's cap. */
 export async function readPersonnelDocuments(
 	ctx: PersonnelArtifactsContext,
 	input: { personnelId: string; limit: number }

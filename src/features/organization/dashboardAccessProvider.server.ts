@@ -86,7 +86,6 @@ export function createSupabaseDashboardOrgAccessPort(locals: Pick<App.Locals, 's
 		},
 
 		async declineInvitation(input): Promise<DashboardInvitationDeclineResult> {
-			// The RPC derives actor id and email from the Supabase JWT, not spoofable app-provided fields.
 			const { data, error } = await supabase
 				.rpc('decline_organization_invitation', {
 					p_invitation_id: input.invitationId

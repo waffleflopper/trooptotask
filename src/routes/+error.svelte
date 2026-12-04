@@ -3,10 +3,8 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Empty from '$lib/components/ui/empty';
 
-	// A failed client-side data refresh can land here with a non-error status, so only a real 4xx is final.
 	const label = $derived(page.status >= 400 ? String(page.status) : 'Error');
 	const retryable = $derived(page.status < 400 || page.status >= 500);
-	// Signed in, home is the last Organization (or the list); inside an Organization it is that Organization.
 	const homeHref = $derived(
 		page.data.shell ? `/org/${page.data.shell.org.urlSegment}` : page.data.viewer ? '/dashboard' : '/'
 	);

@@ -144,7 +144,6 @@ export function calendarProvider(initial: Partial<Record<CalendarTable, Row[]>> 
 	return { client, state };
 }
 
-/** Top-level column names. An embed such as `roster_excusals(personnel_id,reason)` returns its seeded rows whole. */
 function projectedColumns(projection: string): string[] {
 	return projection
 		.replace(/\([^)]*\)/g, '')

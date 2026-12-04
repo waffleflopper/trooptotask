@@ -1,6 +1,3 @@
--- The upgrade opens one DA 6 form per person-assigned type, dated from its
--- first saved assignment, turns its exemptions into open excusals, and records
--- each Person's attributes from the day they were added.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

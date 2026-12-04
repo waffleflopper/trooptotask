@@ -7,7 +7,6 @@ export interface TrainingReportWorkbookInput {
 	groups: readonly Group[];
 	personnel: readonly { id: string; groupId: string | null }[];
 	report: TrainingBriefingReportData;
-	/** Every affected requirement of the filtered briefing, unpaginated, in drill-down order. */
 	requirements: TrainingBriefingDetailRow[];
 }
 
@@ -103,7 +102,6 @@ function focusRows({ report }: TrainingReportWorkbookInput): WorkbookRow[] {
 	}));
 }
 
-/** The displayed briefing as five native sheets; every label stays a text cell. */
 export async function buildTrainingReportWorkbook(input: TrainingReportWorkbookInput): Promise<Workbook> {
 	const tree = buildGroupTree(input.groups);
 	const groupByPerson = new Map(input.personnel.map((person) => [person.id, person.groupId]));

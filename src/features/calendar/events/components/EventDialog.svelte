@@ -10,7 +10,7 @@
 	import * as RadioGroup from '$lib/components/ui/radio-group';
 	import { Spinner } from '$lib/components/ui/spinner';
 	import { Textarea } from '$lib/components/ui/textarea';
-	import { rejectedRequestMessage, withinOrganizationLifetime } from '$lib/stores/core';
+	import { rejectedRequestMessage, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { PendingSave } from '$lib/utils/pendingSave.svelte';
 	import {
 		eventDraftSchema,
@@ -24,13 +24,10 @@
 
 	interface Props {
 		orgId: string;
-		/** Names the hosting choice; without it the choice reads "This organization runs it". */
 		orgName?: string;
-		/** The event to edit. Without it the dialog creates one. */
 		event?: CalendarEvent;
 		members: MemberLabels;
 		currentUserId: string;
-		/** Offers "Create and add tasking" beside Create event. */
 		offerTasking?: boolean;
 		onSaved: (event: CalendarEvent, next?: 'add-tasking') => void;
 		onClose: () => void;
@@ -42,7 +39,6 @@
 
 	const [initial, creator] = untrack(() => [event, currentUserId] as const);
 	const id = initial?.id ?? crypto.randomUUID();
-	// An Organization-hosted event saved before source references moved under the outside host keeps its own field.
 	const legacySource = initial?.host.kind === 'organization' && Boolean(initial.sourceReference);
 	let title = $state(initial?.title ?? '');
 	let startsOn = $state(initial?.startsOn ?? '');
@@ -131,7 +127,7 @@
 			saveError = '';
 			try {
 				const request = initial ? updateEventRequest(orgId, id, draft) : createEventRequest(orgId, id, draft);
-				const saved = await withinOrganizationLifetime(request, () => open);
+				const saved = await settleOnlyWithinOrganizationLifetime(request, () => open);
 				if (next) onSaved(saved, next);
 				else onSaved(saved);
 			} catch (error) {

@@ -12,20 +12,12 @@ export interface SettleOptions {
 	 * after the form is destroyed, so a response that arrives once this is false changes nothing.
 	 */
 	isCurrent: () => boolean;
-	/**
-	 * Applies the outcome to the view: receives the in-context error message and ends busy state. The message is
-	 * null only when the result applied cleanly; gate success-only effects (closing a sheet, clearing a draft) on
-	 * it. Runs before focus moves, so the message renders and a re-enabled control can take focus.
-	 */
 	settled: (error: string | null) => void;
-	/** Focus candidates, tried in order once the result renders. Return the initiating control first. */
 	focus: () => ReadonlyArray<HTMLElement | null | undefined>;
-	/** Pass false when the view owns its field values, so SvelteKit's form reset does not blank them. */
 	reset?: boolean;
 }
 
 const UNEXPECTED_ERROR_MESSAGE = "The request didn't complete. Try again.";
-// The request may already have taken effect, so this asks for a reload rather than a retry.
 const REFRESH_FAILED_MESSAGE = "The page couldn't refresh after this request. Reload to see the current state.";
 
 /**
@@ -56,10 +48,6 @@ export async function settleAction(
 	restoreFocus(focus());
 }
 
-/**
- * Focuses the first candidate that takes focus, scrolled into view. A control in a hidden panel refuses focus, so
- * the next candidate gets it.
- */
 export function restoreFocus(candidates: ReadonlyArray<HTMLElement | null | undefined>): void {
 	for (const target of candidates) {
 		if (!canTakeFocus(target)) continue;

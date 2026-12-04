@@ -16,13 +16,11 @@
 		request: ProjectionCardRequest;
 		anchor: HTMLElement;
 		today: string;
-		/** The card for a target from the latest read, or null once the read no longer holds it. */
 		cardFor: (target: ProjectionTarget) => EventCard | TaskingCard | null;
 		groupName: (groupId: string) => string;
 		personName: (personnelId: string) => string;
 		canAddTasking: boolean;
 		canManage: (card: TaskingCard) => boolean;
-		/** Resolves once the change is saved and the Calendar has read it, or with why it did not land. */
 		onStatus: (card: TaskingCard, action: CardStatusAction) => Promise<'done' | 'failed' | 'abandoned'>;
 		onAssign: (card: TaskingCard) => void;
 		onClose: () => void;
@@ -49,7 +47,6 @@
 	};
 
 	const isMobile = new IsMobile();
-	// A list opens on its choices; choosing one shows its card in the same place.
 	let chosen = $state.raw<ProjectionTarget | null>(null);
 	const target = $derived(request.kind === 'one' ? request.target : chosen);
 	const card = $derived(target ? cardFor(target) : null);
@@ -69,12 +66,10 @@
 	async function runStatus(current: TaskingCard) {
 		if (busy) return;
 		busy = current.next;
-		// Completing a Tasking drops it from the read, so the card keeps its title to say what was saved.
 		lastTitle = current.title;
 		failure = '';
 		notice = '';
 		const outcome = await onStatus(current, current.next);
-		// The card may have closed or moved on to another target while the change was saved.
 		if (!alive || target?.kind !== 'tasking' || target.id !== current.id) return;
 		busy = null;
 		if (outcome === 'failed') failure = 'The status did not change. Try again.';

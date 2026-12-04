@@ -29,7 +29,6 @@ export {
 export { default as RatingSchemePageView } from './components/RatingSchemePageView.svelte';
 export { default as PersonnelEvaluationCard } from './components/PersonnelEvaluationCard.svelte';
 
-/** Keep the editor deferred while delivery consumes the public Web seam. */
 export function loadRatingSchemeModals() {
 	return import('./components/RatingSchemeModals.svelte');
 }

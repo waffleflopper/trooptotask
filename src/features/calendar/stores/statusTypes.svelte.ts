@@ -1,12 +1,8 @@
-/**
- * `setOrder(ids)` saves a new order through one compare-and-replace command. Moves made while
- * it is in flight fold into one follow-up save. Create, update and delete are refused until it settles.
- */
 import {
 	buildRequestError,
 	defineStore,
 	stillInOrganizationLifetime,
-	withinOrganizationLifetime
+	settleOnlyWithinOrganizationLifetime
 } from '$lib/stores/core';
 import type { DeleteResult, Store } from '$lib/stores/core';
 import { toastStore } from '$lib/stores/toast.svelte';
@@ -21,7 +17,6 @@ import { sameIdList } from '$features/calendar/utils/idList';
 import { getCatalogUsage, putCatalogArchive, type CatalogUsage } from '$lib/stores/core/catalogArchive';
 import { confirmedNotSaved } from './calendarCommandResponse';
 
-/** The fields an operator edits. Order changes only through `setOrder`. */
 export type StatusTypeDraft = Pick<StatusType, 'name' | 'color' | 'textColor' | 'shortLabel' | 'rosterEffect'>;
 
 export type StatusOrderChange =
@@ -36,19 +31,14 @@ type OrderFlight = {
 };
 
 interface StatusTypeExtensions extends Record<string, unknown> {
-	/** Types that are not archived, in catalog order. Pickers and counts read this; id lookups use `items`. */
 	readonly active: StatusType[];
 	readonly orderBusy: boolean;
-	/** The order being saved, or null when no order save is in flight. */
 	readonly pendingOrder: readonly string[] | null;
 	add: (data: StatusTypeDraft) => Promise<StatusType | null>;
 	update: (id: string, data: Partial<StatusTypeDraft>) => Promise<boolean>;
 	remove: (id: string) => Promise<DeleteResult>;
-	/** Archives or restores a type. Rejects with the server's reason; the type keeps its place in the store. */
 	setArchived: (id: string, archived: boolean) => Promise<void>;
-	/** How many schedule entries use each type. */
 	loadUsage: () => Promise<CatalogUsage>;
-	/** The numbers on open DA 6 forms that giving the status `rosterEffect` would change. Saves nothing. */
 	previewEffect: (id: string, rosterEffect: RosterEffect, today: string) => Promise<StatusEffectChange[]>;
 	setOrder: (ids: readonly string[]) => Promise<StatusOrderChange>;
 }
@@ -85,9 +75,9 @@ function enhance(base: Store<StatusType>): StatusTypeExtensions {
 	async function adoptSavedIfUnchanged(orgId: string, owns: () => boolean): Promise<boolean> {
 		const loadVersion = base.loadVersion;
 		try {
-			const res = await withinOrganizationLifetime(fetch(`/org/${orgId}/api/status-types`));
+			const res = await settleOnlyWithinOrganizationLifetime(fetch(`/org/${orgId}/api/status-types`));
 			if (!res.ok || !owns()) return false;
-			const saved = statusTypesSchema.safeParse(await withinOrganizationLifetime(res.json()));
+			const saved = statusTypesSchema.safeParse(await settleOnlyWithinOrganizationLifetime(res.json()));
 			if (!saved.success || !owns() || base.loadVersion !== loadVersion) return false;
 			base.load(saved.data, orgId);
 			return true;
@@ -102,7 +92,6 @@ function enhance(base: Store<StatusType>): StatusTypeExtensions {
 		return result;
 	}
 
-	// A snapshot replays this change later, so a type the order does not name keeps its saved position.
 	function applySavedOrder(sent: readonly string[]) {
 		const position = new Map(sent.map((id, index) => [id, index]));
 		base.updateLocalWhere(
@@ -111,8 +100,6 @@ function enhance(base: Store<StatusType>): StatusTypeExtensions {
 		);
 	}
 
-	// Moves made while a save is in flight fold into one follow-up save of the
-	// latest order, sent with the order the previous save confirmed.
 	async function run(owner: OrderFlight): Promise<StatusOrderChange> {
 		const owns = () => currentFlight() === owner;
 		let expected: readonly string[] = active.map((type) => type.id);
@@ -122,7 +109,7 @@ function enhance(base: Store<StatusType>): StatusTypeExtensions {
 				const loadVersion = base.loadVersion;
 				let res: Response;
 				try {
-					res = await withinOrganizationLifetime(
+					res = await settleOnlyWithinOrganizationLifetime(
 						fetch(`/org/${owner.orgId}/api/status-types/order`, {
 							method: 'PUT',
 							headers: { 'Content-Type': 'application/json' },
@@ -147,7 +134,9 @@ function enhance(base: Store<StatusType>): StatusTypeExtensions {
 						return report(owner, { status: 'unconfirmed', showsSaved });
 					}
 				} else {
-					const message = confirmedNotSaved(res) ? await withinOrganizationLifetime(responseMessage(res)) : null;
+					const message = confirmedNotSaved(res)
+						? await settleOnlyWithinOrganizationLifetime(responseMessage(res))
+						: null;
 					const showsSaved = await adoptSavedIfUnchanged(owner.orgId, owns);
 					return report(
 						owner,
@@ -177,7 +166,6 @@ function enhance(base: Store<StatusType>): StatusTypeExtensions {
 
 		async add(data: StatusTypeDraft) {
 			if (currentFlight()) return null;
-			// The server appends the new type; until it replies, the row without a position sorts last.
 			return base.add(data as Omit<StatusType, 'id'>);
 		},
 
@@ -188,15 +176,15 @@ function enhance(base: Store<StatusType>): StatusTypeExtensions {
 
 		async previewEffect(id: string, rosterEffect: RosterEffect, today: string) {
 			const resource = `/org/${base.orgId}/api/status-types/preview`;
-			const res = await withinOrganizationLifetime(
+			const res = await settleOnlyWithinOrganizationLifetime(
 				fetch(resource, {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
 					body: JSON.stringify({ id, rosterEffect, today })
 				})
 			);
-			if (!res.ok) throw await withinOrganizationLifetime(buildRequestError(res, 'POST', resource));
-			return statusEffectChangesSchema.parse(await withinOrganizationLifetime(res.json()));
+			if (!res.ok) throw await settleOnlyWithinOrganizationLifetime(buildRequestError(res, 'POST', resource));
+			return statusEffectChangesSchema.parse(await settleOnlyWithinOrganizationLifetime(res.json()));
 		},
 
 		async remove(id: string): Promise<DeleteResult> {

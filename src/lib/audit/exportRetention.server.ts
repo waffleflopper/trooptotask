@@ -6,7 +6,6 @@ export interface AuditExportReader {
 	listRows(): Promise<Record<string, unknown>[]>;
 }
 
-/** Every column an entry saves except where it came from: the address and browser of the member are never exported. */
 const EXPORT_COLUMNS =
 	'id, timestamp, user_id, actor_label, org_id, action, resource_type, resource_id, record_label, subject_personnel_id, subject_label, batch_id, severity, details';
 
@@ -28,7 +27,6 @@ export function createSupabaseAuditExportReader(client: SupabaseClient, orgId: s
 	};
 }
 
-/** Scheduled delivery admits the configured credential before this owned operation. */
 export async function cleanupAuditLogs(client: SupabaseClient): Promise<number> {
 	const response = await client.rpc('cleanup_old_audit_logs');
 	assertAuditQuerySuccess('Audit retention', response);

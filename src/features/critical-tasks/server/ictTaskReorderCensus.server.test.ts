@@ -24,7 +24,6 @@ it.each(cases)(
 		const totals = { assignments: orders.length ** count, schedules: 0, accepted: 0, refused: 0, failures: 0 };
 		const failuresByEdges: Record<string, number> = {};
 		const examples: unknown[] = [];
-		// Moving edge e down plans the same swap as moving e + 1 up, so each edge is scheduled once and the mirror is asserted.
 		const moves = Array.from({ length: count - 1 }, (_, edge) => ({ index: edge, direction: 1 as const }));
 		for (let assignment = 0; assignment < totals.assignments; assignment += 1) {
 			const rows = Array.from({ length: count }, (_, index) => ({

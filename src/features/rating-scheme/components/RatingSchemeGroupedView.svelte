@@ -22,7 +22,6 @@
 
 	const groups = $derived(groupRatingSchemeEntries(entries, personnel, sort));
 
-	// Tracks shrink from their widest toward their narrowest together, so a 1184 px workspace still fits one line.
 	const rowClass =
 		'relative grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 py-3 pr-3.5 pl-3 text-left @3xl:grid-cols-[minmax(7rem,190px)_minmax(8.5rem,180px)_minmax(9.5rem,180px)_minmax(5.5rem,150px)_minmax(6rem,1fr)_1rem]';
 

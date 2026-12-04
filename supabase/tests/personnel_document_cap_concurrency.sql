@@ -1,5 +1,3 @@
--- Real metadata transactions only; this proves neither HTTP status, Storage
--- compensation/bytes, native UI nor RLS. Run only through the disposable DB runner.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA extensions;
@@ -17,8 +15,6 @@ SELECT dblink_connect('document_cap_b', 'hostaddr=' || host(inet_server_addr()) 
 SELECT dblink_exec('document_cap_a', $$SET statement_timeout='10s'; SET default_transaction_isolation='read committed'$$);
 SELECT dblink_exec('document_cap_b', $$SET statement_timeout='10s'; SET default_transaction_isolation='read committed'$$);
 
--- These committed rows belong only to this contract. Inserting the 50-byte
--- archived row before lowering the cap avoids mistaking setup for cap failure.
 SELECT dblink_exec('document_cap_holder', $fixture$
   INSERT INTO auth.users(id,email) VALUES
     ('d136c000-0000-4000-8000-000000000001','document-cap-concurrency@example.test');
@@ -115,8 +111,6 @@ SELECT * FROM dblink('document_cap_holder',$lock$
     WHERE id='d136c000-0000-4000-8000-000000000301'
       AND organization_id='d136c000-0000-4000-8000-000000000101' FOR UPDATE
 $lock$) AS locked(id uuid);
--- Each asynchronous INSERT is its own real implicit transaction. Autocommit
--- lets whichever wins release its parent lock without prescribing a winner.
 SELECT dblink_send_query('document_cap_a',$insert$
   INSERT INTO public.personnel_documents(id,organization_id,personnel_id,title,file_path,file_size_bytes,content_type,uploaded_by)
   VALUES ('d136c000-0000-4000-8000-000000000405','d136c000-0000-4000-8000-000000000101','d136c000-0000-4000-8000-000000000301','Concurrent A','d136c000-0000-4000-8000-000000000101/personnel/d136c000-0000-4000-8000-000000000301/documents/concurrent-a.pdf',4,'application/pdf','synthetic-sql')

@@ -9,7 +9,6 @@ function readCount(value: unknown): number {
 	return count;
 }
 
-/** Bound after platform support admission; Personnel retains the active-roster predicate. */
 export function createPersonnelSupportReader(client: SupabaseClient): PersonnelSupportReader {
 	return {
 		async countActivePersonnelByOrganization(organizationIds) {

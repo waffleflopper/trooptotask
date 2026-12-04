@@ -9,7 +9,6 @@
 	interface Props {
 		typeId: string;
 		shortName: string;
-		/** Leaving for the DA 6 would drop unsaved changes in the sheet. */
 		blocked: boolean;
 	}
 

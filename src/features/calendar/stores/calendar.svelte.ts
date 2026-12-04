@@ -1,10 +1,3 @@
-/**
- * The Calendar focuses one day. Month views show its month and week views its Monday-start week, so
- * `currentDate` stays the first of that month for every consumer that thinks in months.
- * The anchor cookie mirrors the month so the server bootstraps the month the viewer left.
- * The store starts from that cookie, so a reload shows the month the bootstrap holds, and on today
- * when the remembered month contains it.
- */
 import { getMonthDates } from '$lib/utils/dates';
 import { buildCalendarAnchorCookie, readCalendarAnchorCookie } from '../utils/calendarAnchorDate';
 import { weekDates } from '../utils/calendarRange';
@@ -32,7 +25,6 @@ function isSameMonth(a: Date, b: Date): boolean {
 
 class CalendarStore {
 	#focusDay = $state(initialFocusDay());
-	// Keyed by the month alone, so moving within a month leaves the month's derivations alone.
 	readonly #monthIndex = $derived(this.#focusDay.getFullYear() * 12 + this.#focusDay.getMonth());
 	readonly #currentDate = $derived(new Date(Math.floor(this.#monthIndex / 12), this.#monthIndex % 12, 1));
 	readonly #dates = $derived(getMonthDates(this.#currentDate.getFullYear(), this.#currentDate.getMonth()));

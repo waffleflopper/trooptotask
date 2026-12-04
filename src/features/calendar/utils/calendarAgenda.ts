@@ -9,7 +9,6 @@ import { dayWindow, toDayNumber } from '$lib/utils/dayNumber';
 export interface AgendaDuty {
 	readonly assignment: DailyAssignment;
 	readonly type: AssignmentType;
-	/** Why the person is unavailable that day, the reason the grid's duty lane shows. */
 	readonly conflict?: string;
 }
 
@@ -49,14 +48,9 @@ export interface AgendaInput {
 	readonly specialDays: readonly SpecialDay[];
 	readonly assignments: readonly DailyAssignment[];
 	readonly assignmentTypes: readonly AssignmentType[];
-	/** Conflict reasons by `assignmentSlotKey`, as the grid's duty lane receives them. */
 	readonly unavailable?: ReadonlyMap<string, string>;
 }
 
-/**
- * One entry per day, listing the same entries the month grid draws for `people`: the statuses covering the day,
- * and the person-assigned duties the grid marks on their row.
- */
 export function buildCalendarAgenda(input: AgendaInput): AgendaDay[] {
 	const days = buildCalendarDays(input.dates, input.specialDays);
 	if (days.length === 0) return [];

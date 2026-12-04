@@ -2,7 +2,6 @@ import type { SupabaseClient } from '$lib/server/database';
 import { validateUUID } from '$lib/server/validation';
 import type { OrganizationFileUploadRegistration } from './contracts';
 
-/** Called only by an already authorized, resource-bound server uploader. */
 export async function registerOrganizationFileUpload(
 	admin: SupabaseClient,
 	input: {
@@ -26,8 +25,6 @@ export async function registerOrganizationFileUpload(
 	}
 	return {
 		async complete() {
-			// No finally, expiry or uncertain-outcome retry: the caller must first
-			// acknowledge its attachment or actual file compensation.
 			const settled = await admin.rpc('settle_organization_file_upload', args);
 			if (settled.error || settled.data !== true) throw new Error('File upload completion could not be confirmed');
 		}

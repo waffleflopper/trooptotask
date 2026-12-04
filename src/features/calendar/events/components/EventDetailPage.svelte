@@ -44,7 +44,6 @@
 		activity: Promise<EventRead<EventActivity[]>>;
 		taskings: Promise<EventRead<EventTaskingList>>;
 		taskingSummaries: Promise<EventRead<TaskingSummary[]>>;
-		/** This Event's Tasking totals and each visible Tasking's staffing, equipment and conflict facts. */
 		workspace: Promise<EventRead<TaskingWorkspace>>;
 		taskingChoices: Promise<EventRead<TaskingChoices | null>>;
 		addTasking: boolean;
@@ -64,10 +63,8 @@
 	const streamedActivity = new StreamedValue(() => activity);
 	let eventTaskings = $state<ReturnType<typeof EventTaskings>>();
 
-	// A save answers with the stored event; it stands until the refreshed detail arrives.
 	let saved = $state.raw<{ event: CalendarEvent; over: unknown } | null>(null);
 	let dialog = $state<'edit' | 'cancel' | 'delete' | null>(null);
-	// After a date change the Taskings left to review stand until dismissed, and survive Back from a Tasking's edit.
 	const dateReview = $derived(page.state.eventDateReview ?? null);
 
 	const loaded = $derived.by(() => {
@@ -96,7 +93,6 @@
 		saved = { event: next, over: streamedDetail.current };
 		dialog = null;
 		await reloadCalendarEvents();
-		// The reader may have moved on while the refresh ran.
 		if (before && datesChanged(before, next) && save === latestSave && page.url.pathname === eventUrl)
 			setEventPageState({
 				...page.state,
@@ -107,7 +103,6 @@
 			});
 	}
 
-	/** The Calendar opens where it was last left, so the link moves it to the Event's first day first. */
 	function showOnAvailability(startsOn: string) {
 		calendarStore.goToDay(parseDate(startsOn));
 	}

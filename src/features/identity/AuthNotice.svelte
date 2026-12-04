@@ -33,7 +33,6 @@
 	tabindex={-1}
 	class={centered ? 'justify-items-center text-center outline-none' : 'outline-none'}
 >
-	<!-- Alert sets the icon beside the text only when the svg is its direct child; a centered notice stacks it. -->
 	{#if centered}
 		<span class="mt-0.5 inline-flex size-4 items-center justify-center"><Icon aria-hidden="true" /></span>
 	{:else}

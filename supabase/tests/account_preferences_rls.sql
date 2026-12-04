@@ -40,7 +40,6 @@ FROM (VALUES
 	('30000000-0000-4000-8000-000000137405', '20000000-0000-4000-8000-000000137402', '10000000-0000-4000-8000-000000137404', 'member', 'preferences-multiple-orgs@example.test')
 ) AS fixture(id, org_id, user_id, role, email);
 
--- A self action remains available to an ordinary member with no feature lanes.
 UPDATE public.organization_memberships
 SET capability_overrides = '{"personnel":"none","training":"none","calendar":"none","criticalTasks":"none","onboarding":"none","ratingScheme":"none"}'
 WHERE id = '30000000-0000-4000-8000-000000137401';

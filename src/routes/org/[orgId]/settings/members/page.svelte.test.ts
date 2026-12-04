@@ -22,7 +22,6 @@ vi.mock('$lib/stores/toast.svelte', () => ({
 	toastStore: { success: (message: string) => toasts.push(message) }
 }));
 
-// Holds each enhanced submission until the test settles it.
 vi.mock('$app/forms', () => ({
 	enhance: (
 		form: HTMLFormElement,
@@ -832,7 +831,6 @@ describe('manage access sheet', () => {
 
 		await choose(sheet, 'Preset', 'Viewer');
 
-		// The preset, and all six lanes now at View.
 		expect(save.textContent?.trim()).toBe('Save 7 changes');
 		expect(within(sheet).getByText('Matches Viewer')).toBeTruthy();
 
@@ -871,7 +869,6 @@ describe('manage access sheet', () => {
 
 		expect(within(training).getByRole('radio', { name: 'View' }).getAttribute('aria-checked')).toBe('true');
 		expect(within(sheet).getByText('Matches Operator')).toBeTruthy();
-		// The preset, and the five lanes that are on and moved to Update.
 		expect(within(sheet).getByRole('button', { name: 'Save 6 changes' })).toBeTruthy();
 	});
 

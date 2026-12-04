@@ -309,7 +309,6 @@ if (process.argv.includes('--staged-upgrade')) {
 		[102, 391, 305],
 		[101, 392, 302]
 	]) {
-		// Await the actual RPC response, including its transaction-end FK check.
 		const result = await service.rpc('delete_expired_personnel', {
 			p_org_id: legacyId(org),
 			p_candidate_ids: [legacyId(freelyDeletable), legacyId(blocked)],

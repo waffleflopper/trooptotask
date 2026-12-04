@@ -5,33 +5,25 @@ import { layoutBars } from '$lib/components/patterns/calendar-bars';
 import type { CalendarBarLayout, CalendarSpan } from '$features/calendar/utils/calendarBars';
 import { DAY_MS, dayWindow, toDayNumber, type DayWindow } from '$lib/utils/dayNumber';
 
-/** Ranges up to this many days draw a day strip per person; longer ranges show only the hint text. */
 export const MAX_STRIP_DAYS = 31;
 
 export interface RosterDayHeading {
 	readonly key: string;
-	/** One letter, as on the strip's column header. */
 	readonly weekday: string;
 	readonly day: number;
-	/** The full date, for the accessible name of the heading. */
 	readonly label: string;
 }
 
 export interface BulkRosterAvailabilityRow {
 	readonly kind: 'available' | 'overlap' | 'already-on-status';
-	/** The row cannot be selected, and `hint` says why. */
 	readonly blocked: boolean;
-	/** Names every intersecting entry, same status first; null when the person has none. */
 	readonly hint: string | null;
-	/** The person's bars over `window`; null when the range is too long to draw. */
 	readonly bars: CalendarBarLayout | null;
 }
 
 export interface BulkRosterAvailability {
-	/** The strip's days; null when the range is longer than `MAX_STRIP_DAYS` or not a valid range. */
 	readonly window: DayWindow | null;
 	readonly headings: readonly RosterDayHeading[];
-	/** Only people with an intersecting entry; everyone else reads as `AVAILABLE_ROW`. */
 	readonly rows: ReadonlyMap<string, BulkRosterAvailabilityRow>;
 }
 

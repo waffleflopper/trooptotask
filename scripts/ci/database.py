@@ -26,10 +26,7 @@ EXCLUDED_SERVICES = (
     "studio,imgproxy,realtime,storage-api,edge-runtime,logflare,vector,"
     "mailpit,supavisor"
 )
-# Matches Supabase CLI 2.101.0's pgTAP runner. Unlike `test db <file>`,
-# mounting the copied tree lets migration tests resolve relative psql includes.
 PG_PROVE_IMAGE = "public.ecr.aws/supabase/pg_prove:3.36"
-# Pinned setup-cli also supports the same image through its GHCR mirror.
 PG_PROVE_IMAGES = (PG_PROVE_IMAGE, "ghcr.io/" + PG_PROVE_IMAGE.split('/', 1)[1])
 ACCOUNT_SETUP_UPGRADE_MIGRATIONS = (
     "20260923000100_guard_account_setup_claims.sql",
@@ -146,7 +143,6 @@ STAGED_UPGRADE_MIGRATIONS = (
     "20261105100100_availability_audit_trigger.sql",
     "20261105120000_audit_log_search_indexes.sql",
 )
-# The Group audit trigger reads the tree columns, so these apply after the tree migration, not with the historical stage.
 POST_TREE_UPGRADE_MIGRATIONS = (
     "20261105130000_audit_app_entry_writer.sql",
     "20261105130100_calendar_catalog_audit_triggers.sql",
@@ -182,7 +178,6 @@ POST_TREE_UPGRADE_MIGRATIONS = (
     "20261112120000_evaluation_jump_steps.sql",
     "20261112130000_rating_scheme_membership.sql",
 )
-# Rows that must exist before the post-tree migrations apply, and the contracts that read them afterwards.
 POST_TREE_FIXTURES = (
     "equipment_returned_bound_before.sql",
     "evaluation_lifecycle_before.sql",
@@ -318,7 +313,6 @@ STAGED_UPGRADE_CONTRACTS = (
     "platform_organization_directory_after.sql",
     "feedback_staff_notes_after.sql",
 )
-# Fresh SQL contracts that must also hold after the staged upgrade.
 STAGED_UPGRADE_SQL_TESTS = (
     "audit_log_search.sql",
     "personnel_dod_id.sql",
@@ -394,11 +388,9 @@ def denied_cwd_excluded(pid, start, producer_start, inits):
     proc = PROC_ROOT / str(pid)
     try:
         cgroup = (proc / 'cgroup').read_text() if start >= producer_start else ''
-        # Identity is read last, so an unchanged start proves the scanned process supplied the cgroup.
         current = int((proc / 'stat').read_text().rsplit(')', 1)[1].split()[19])
     except OSError:
         return False
-    # Producer descendants start no earlier than the producer and never outlive the boot.
     return current == start and (start < producer_start or (pid in inits and inits[pid] in cgroup))
 
 
@@ -666,15 +658,12 @@ def prepare_project(repository, workdir, project_id, ports):
     package = json.loads((repository / "package.json").read_text())
     if any(key in package["scripts"] for key in ("predb:test", "postdb:test")):
         raise ValueError("Review database lifecycle hooks before isolated validation")
-    # Carry only the existing SQL contract command; no install/prepare hooks or deps.
     (workdir / "package.json").write_text(json.dumps({
         "private": True, "scripts": {"db:test": package["scripts"]["db:test"]}
     }))
     return config
 
 
-# Not a credential. supabase/setup-cli sets it so the CLI pulls its images from
-# GHCR, because the ECR Public default rate-limits shared CI runners.
 INHERITED_SUPABASE_SETTINGS = ("SUPABASE_INTERNAL_IMAGE_REGISTRY",)
 
 
@@ -695,8 +684,6 @@ def local_docker_environment(workdir):
     environment = clean_environment()
     context = environment.get("DOCKER_CONTEXT")
     endpoint = environment.get("DOCKER_HOST")
-    # Docker context overrides DOCKER_HOST, but not all Docker SDKs resolve
-    # contexts. Resolve once, then pin both CLI and Supabase to the same socket.
     if context or not endpoint:
         command = ["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"]
         if context:
@@ -712,6 +699,11 @@ def local_docker_environment(workdir):
     return environment
 
 
+CREDENTIAL_SUFFIX = re.compile(
+    r'''(\b[\w-]*(?:key|token|jwt|password|secret|auth)[\w-]*\b["']?'''
+    r'(?:\s*[:=]\s*|\s+)).*', re.IGNORECASE)
+
+
 def startup_diagnostics(output):
     lines = []
     for line in output.splitlines():
@@ -722,10 +714,7 @@ def startup_diagnostics(output):
             r'\b(?:eyJ[\w-]*\.[\w-]+\.[\w-]+|sb_(?:secret|publishable)_[\w-]+|sbp_\w+|'
             r'gh[pousr]_\w+|github_pat_\w+|sk-[\w-]+)\b', '[REDACTED]', line)
         line = re.sub(r'\b(?:Bearer|Basic)\s+\S+', '[REDACTED]', line, flags=re.IGNORECASE)
-        # Opaque or quoted credentials can contain spaces. Suppress the whole value suffix.
-        line = re.sub(
-            r'''(\b[\w-]*(?:key|token|jwt|password|secret|auth)[\w-]*\b["']?'''
-            r'(?:\s*[:=]\s*|\s+)).*', r'\1[REDACTED]', line, flags=re.IGNORECASE)
+        line = CREDENTIAL_SUFFIX.sub(r'\1[REDACTED]', line)
         lines.append(line)
     return '\n'.join(lines)
 
@@ -784,8 +773,6 @@ def run(command, workdir, *, quiet=False, check=True, environment=None, input_te
 
 def _provider_environment(repository, workdir, execute):
     status_output = execute(["supabase", "status", "-o", "json"], workdir, quiet=True).stdout
-    # CLI notices can surround the JSON in combined output. Never print the
-    # credential-bearing body; expose only this disposable project's values.
     json_start = status_output.find("{")
     if json_start < 0:
         raise RuntimeError("Disposable Supabase status contained no JSON")
@@ -820,7 +807,6 @@ def validate_seeds(repository, workdir, execute, psql):
             errors.append(f'{name}: {reason or "psql failed"}. Update the seed for the replayed schema.')
 
     demo = (repository / 'scripts/demo-clinic/seed.sql').read_text()
-    # The demo owns its transaction. Move its boundary around the prerequisite fixture too.
     demo, starts = re.subn(r'^BEGIN;\s*$', '', demo, count=1, flags=re.MULTILINE)
     demo, ends = re.subn(r'COMMIT;\s*$', '', demo)
     if starts != 1 or ends != 1:
@@ -881,6 +867,11 @@ def generate_schema(repository, workdir, execute, container, *, cli_version, wri
         print('Generated database types and current schema match migrations.', flush=True)
 
 
+def disable_supautils_denial_hints(execute, psql, workdir):
+    execute([*psql, "-c", "ALTER SYSTEM SET supautils.hint_roles = '';",
+             "-c", "SELECT pg_reload_conf();"], workdir)
+
+
 def validate(repository, *, staged_upgrade=False, setup_people_explain=False, sql_tests=None,
              write_schema=False, contracts_only=False):
     global _spawning, _deferred_signal
@@ -923,16 +914,13 @@ def validate(repository, *, staged_upgrade=False, setup_people_explain=False, sq
         print(f'Supabase CLI {cli_version}', flush=True)
         for sock in held_ports:
             sock.close()
-        started = True  # Partial startup also needs exact-project cleanup.
+        started = True
         execute(["supabase", "start", "--exclude", EXCLUDED_SERVICES], workdir, quiet=True)
         psql = ["docker", "exec", "-e", "PGPASSWORD=postgres", container,
                 "psql", "-U", "supabase_admin",
                 "-d", "postgres", "-v", "ON_ERROR_STOP=1"]
         execute([*psql, "-c", "SHOW server_version;"], workdir)
-        # Known 17.6.1.106 supautils denial-hint crash; only this new DB is changed.
-        # Grants, RLS, SQLSTATE expectations and test assertions remain intact.
-        execute([*psql, "-c", "ALTER SYSTEM SET supautils.hint_roles = '';",
-             "-c", "SELECT pg_reload_conf();"], workdir)
+        disable_supautils_denial_hints(execute, psql, workdir)
         if staged_upgrade:
             for name in STAGED_UPGRADE_FIXTURES:
                 fixture = workdir / "supabase/migration-tests" / name
@@ -967,7 +955,6 @@ def validate(repository, *, staged_upgrade=False, setup_people_explain=False, sq
                     PG_PROVE_IMAGE, "pg_prove", "--verbose",
                     f"/tests/{path}",
                 ], workdir)
-            # Historical contracts compare whole Group rows before tree columns exist.
             snapshot_sql = "SELECT json_build_object('groups', (SELECT json_agg(g ORDER BY id) FROM public.groups g), 'memberships', (SELECT json_agg(m ORDER BY id) FROM public.organization_memberships m));"
             before = json.loads(execute([*psql, '-t', '-A', '-c', snapshot_sql], workdir, quiet=True).stdout)
             shutil.copy2(repository / "supabase/migrations" / GROUP_TREE_MIGRATION,
@@ -1041,9 +1028,6 @@ def validate(repository, *, staged_upgrade=False, setup_people_explain=False, sq
                 PG_PROVE_IMAGE, "pg_prove", "--verbose",
                 f"/tests/migration-tests/{migration_test}",
             ], workdir)
-        # Exercise actual GoTrue admin calls after historical migration
-        # reapplication tests. The provider probe persists new failure reasons
-        # that older migrations correctly did not know about.
         provider_environment = _provider_environment(repository, workdir, execute)
         run(["node", str(repository / "scripts/ci/account_setup_provider_probe.mjs")],
             workdir, environment=provider_environment)
@@ -1071,7 +1055,6 @@ def validate(repository, *, staged_upgrade=False, setup_people_explain=False, sq
 
 
 def cleanup_standalone(execute, workdir, project_id, runner, started, runner_started):
-    # A second termination signal must not interrupt cleanup of our own resources.
     previous_handlers = {}
     for sig in (signal.SIGINT, signal.SIGTERM):
         previous_handlers[sig] = signal.signal(sig, signal.SIG_IGN)

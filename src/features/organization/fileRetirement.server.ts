@@ -10,11 +10,6 @@ export interface RetiredOrganizationFile {
 const DRAIN_PAGE_SIZE = 100;
 const DRAIN_MAX_PAGES = 10;
 
-/**
- * Removes bytes under keys the database already retired. A retired key never
- * accepts new bytes, so removal and completion can repeat safely; an
- * unconfirmed removal leaves the key pending for scheduled cleanup.
- */
 export async function removeRetiredOrganizationFiles(
 	admin: SupabaseClient,
 	files: RetiredOrganizationFile[]
@@ -41,11 +36,9 @@ export async function removeRetiredOrganizationFiles(
 export interface RetiredFileDrainResult {
 	removed: number;
 	failed: number;
-	/** The page budget ended on a full page, so more keys may be pending. It is not proof that any remain. */
 	limitReached: boolean;
 }
 
-/** One bounded scheduled pass. Overlapping passes converge without a lease. */
 export async function drainRetiredOrganizationFiles(admin: SupabaseClient): Promise<RetiredFileDrainResult> {
 	let removed = 0;
 	let failed = 0;

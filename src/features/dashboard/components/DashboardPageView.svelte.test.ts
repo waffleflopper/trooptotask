@@ -42,7 +42,6 @@ const frame = {
 	updates
 };
 
-/** Everyone on the roster is available today. */
 function strengthOf(assigned: number, group: { id: string; name: string } | null = null) {
 	const personnel = Array.from(
 		{ length: assigned },

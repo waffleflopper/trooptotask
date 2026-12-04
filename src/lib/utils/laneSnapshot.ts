@@ -11,5 +11,4 @@ export interface LaneSnapshot<V> {
 
 export type DatedLaneSnapshot<V> = LaneSnapshot<V> & { range: SnapshotDateRange };
 
-/** The confirmed-change sequence each tab's cookie carried on one request. */
 export type ConfirmedChangesByTab = Record<string, number>;

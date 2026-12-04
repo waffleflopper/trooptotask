@@ -12,7 +12,6 @@ export type RetainedImportData =
 	| ({ orgId: string; state: 'ready'; stale?: true } & ImportData)
 	| { orgId: string; state: 'denied' | 'failed' };
 
-/** An import's own refresh replaces the streamed data; keep the last of it so the flow, and its receipt, stay mounted. */
 export function retainImportData(source: () => { orgId: string; streamed: Loaded | Promise<Loaded> }) {
 	let data = $state<RetainedImportData | null>(null);
 	$effect(() => {

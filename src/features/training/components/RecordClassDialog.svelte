@@ -13,13 +13,9 @@
 
 	interface Props {
 		trainingType: TrainingType;
-		/** The people the class can be recorded for, each checked or not as the dialog opens. */
 		candidates: readonly RecordClassCandidate[];
-		/** Lets the viewer narrow the list to a Group; only the checked people in view are recorded. */
 		groupFilter?: RecordClassGroupFilter;
-		/** The default completion date, "YYYY-MM-DD". */
 		today: string;
-		/** Rejects with the message to show when the class was not recorded. */
 		onSave: (records: (TrainingBatchRecord & { status: 'completed' })[]) => Promise<void>;
 		onClose: () => void;
 	}

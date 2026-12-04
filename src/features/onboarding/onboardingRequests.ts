@@ -7,7 +7,6 @@ export interface OnboardingStartRequest {
 	templateId: string;
 }
 
-/** Starts the template for every person in one request. Each person's outcome is in `results`. */
 export async function startOnboardingPackets(
 	orgId: string,
 	start: OnboardingStartRequest

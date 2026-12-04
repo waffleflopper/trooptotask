@@ -16,7 +16,6 @@
 	let loading = $state(false);
 	let codeField = $state<ReturnType<typeof CodeField>>();
 
-	// A rejected code stays flagged until the user changes it.
 	const codeError = $derived(rejection?.code === code ? rejection.message : '');
 
 	function getNextPath(): string | null {

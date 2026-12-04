@@ -4,7 +4,6 @@ import { getRequestInfo } from '$lib/audit/index.server';
 import { readIdentityMfaStatus } from '$features/identity/index.server';
 
 export async function admitPlatformAdministrator(event: RequestEvent) {
-	// Pending MFA withholds the hook actor; the aal2 check below still gates every platform read and write.
 	const actor =
 		event.locals.actor ??
 		(event.locals.mfaPending && !event.locals.authFlow && event.locals.user ? { userId: event.locals.user.id } : null);

@@ -39,7 +39,6 @@ export const actions: Actions = {
 		const formData = await request.formData();
 		const name = String(formData.get('name') ?? '');
 		const submittedRequestId = String(formData.get('requestId') ?? '');
-		// A page rendered before request ids existed still creates, without retry identity for that submission.
 		const requestId = validateUUID(submittedRequestId) ? submittedRequestId : crypto.randomUUID();
 		const retained = { name, requestId };
 

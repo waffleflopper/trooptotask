@@ -1,6 +1,3 @@
--- Events are Organization-wide context: every Calendar reader sees them, only
--- Organization-wide Calendar operators write them, and the database owns
--- attribution and Activity. Every write below runs as an ordinary signed-in member.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -9,8 +6,6 @@ CREATE FUNCTION pg_temp.id(p_suffix text) RETURNS uuid LANGUAGE sql IMMUTABLE AS
   SELECT ('e1e10000-0000-4000-8000-' || lpad(p_suffix, 12, '0'))::uuid;
 $$;
 
--- 1 Alpha owner, 2 Organization-wide Calendar operator, 3 Group-scoped Calendar operator,
--- 4 Calendar viewer, 5 member without Calendar, 6 Bravo owner.
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at)
 SELECT pg_temp.id(n::text), 'authenticated', 'authenticated', 'events-' || n || '@example.test', now()
 FROM generate_series(1, 6) AS n;
@@ -55,7 +50,6 @@ UPDATE public.organizations SET disabled_features = '{}' WHERE id = pg_temp.id('
 
 SET LOCAL ROLE authenticated;
 
--- Organization-wide operator creates.
 SELECT pg_temp.act_as('2');
 SELECT lives_ok($$SELECT pg_temp.insert_event('301', '4')$$, 'an Organization-wide Calendar operator creates an event');
 SELECT is((SELECT created_by FROM public.calendar_events WHERE id = pg_temp.id('301')), pg_temp.id('2'),
@@ -113,7 +107,6 @@ SELECT is(
   ARRAY[true, true, true, false, false, false, false],
   'order identifiers and http(s) links are kept; other schemes are refused');
 
--- Edits record dates and coordination changes, never who wrote them as supplied.
 UPDATE public.calendar_events SET starts_on = '2030-10-18', ends_on = '2030-10-24' WHERE id = pg_temp.id('301');
 UPDATE public.calendar_events SET coordinator_user_id = pg_temp.id('2'), host_name = NULL WHERE id = pg_temp.id('301');
 UPDATE public.calendar_events SET location = 'Range 4' WHERE id = pg_temp.id('301');
@@ -126,7 +119,6 @@ SELECT results_eq(
       'to', jsonb_build_object('hostName', NULL, 'coordinatorUserId', pg_temp.id('2'))))$$,
   'date and coordination changes are recorded; a location edit is not');
 
--- Group-scoped operators and viewers read every event but cannot write.
 SELECT pg_temp.act_as('3');
 SELECT is((SELECT count(*)::int FROM public.calendar_events WHERE id = pg_temp.id('301')), 1,
   'a Group-scoped Calendar operator reads Organization events');
@@ -157,7 +149,6 @@ SELECT throws_ok(
 SELECT throws_ok($$SELECT public.cancel_calendar_event(pg_temp.id('101'), pg_temp.id('301'), NULL)$$, '42501', NULL,
   'another Organization cannot cancel an event here');
 
--- Cancellation is explicit, attributed by the database, final and idempotent.
 SELECT pg_temp.act_as('2');
 SELECT lives_ok($$SELECT public.cancel_calendar_event(pg_temp.id('101'), pg_temp.id('301'), '  Range closed  ')$$,
   'an Organization-wide Calendar operator cancels an event');
@@ -179,7 +170,6 @@ SELECT throws_ok($$UPDATE public.calendar_events SET title = 'Revived' WHERE id 
 SELECT throws_ok($$SELECT public.cancel_calendar_event(pg_temp.id('101'), pg_temp.id('399'), NULL)$$, 'P0002', NULL,
   'cancelling an unknown event reports not found');
 
--- Turning the switch off hides and freezes events for every role, owners included.
 RESET ROLE;
 UPDATE public.organizations SET disabled_features = ARRAY['eventsAndTaskings'] WHERE id = pg_temp.id('101');
 SET LOCAL ROLE authenticated;

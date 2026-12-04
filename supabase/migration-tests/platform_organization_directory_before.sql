@@ -1,4 +1,3 @@
--- Saved suspended and active Organizations before the directory functions and suspension notes exist.
 CREATE SCHEMA IF NOT EXISTS upgrade_fixture;
 RESET ROLE;
 SELECT set_config('request.jwt.claim.sub', '', false);

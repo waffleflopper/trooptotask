@@ -1,5 +1,3 @@
--- Personnel Group scope covers assigned active and archived rows, never the
--- Organization-wide unassigned rows, even when the member has no Groups.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

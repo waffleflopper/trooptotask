@@ -14,7 +14,6 @@
 
 	let { id, label, value, people, onChange, class: className }: Props = $props();
 
-	// No person id starts with this; the option's value carries the typed name.
 	const EXTERNAL_PREFIX = '\u0000external:';
 	// Pins the option to the end of the list: it scores zero against anything typed and `forceMount` keeps it shown.
 	const NEVER_MATCHES = '\u200b';

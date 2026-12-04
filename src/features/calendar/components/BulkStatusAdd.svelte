@@ -26,7 +26,7 @@
 	import BulkStepHeading from './BulkStepHeading.svelte';
 	import RosterPicker from './RosterPicker.svelte';
 	import { SvelteSet } from 'svelte/reactivity';
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 
@@ -40,7 +40,6 @@
 		personnelByGroup: GroupData[];
 		statusTypes: StatusType[];
 		availabilityEntries: readonly AvailabilityEntry[];
-		/** Applies the status to the given people and resolves with the entries that were inserted. */
 		onApply: (
 			personnelIds: string[],
 			statusTypeId: string,
@@ -49,11 +48,8 @@
 			note: string | null
 		) => Promise<AvailabilityEntry[]>;
 		onComplete: () => void;
-		/** Builds the Undo for a success toast; without it the toast offers none. */
 		undoAction?: (change: AvailabilityUndoChange) => ToastAction;
-		/** People and dates a Tasking asks for; only those on this roster are selected. */
 		prefill?: AvailabilityPrefill | null;
-		/** Shown while the form keeps dates a workspace refresh could not read again. */
 		staleRefreshAlert?: Snippet;
 	}
 
@@ -70,11 +66,8 @@
 
 	const todayStr = formatDate(new Date());
 	let statusSelection = $state('');
-	// The prefill is read once; a different one remounts this form.
-	// svelte-ignore state_referenced_locally
-	let startDate = $state(prefill?.startDate ?? todayStr);
-	// svelte-ignore state_referenced_locally
-	let endDate = $state(prefill?.endDate ?? todayStr);
+	let startDate = $state(untrack(() => prefill?.startDate) ?? todayStr);
+	let endDate = $state(untrack(() => prefill?.endDate) ?? todayStr);
 	let note = $state('');
 	let isSubmitting = $state(false);
 
@@ -86,7 +79,6 @@
 	}
 	selectPrefilled();
 
-	// Archived types stay in `statusTypes` so overlapping entries still name theirs, but cannot be added.
 	const pickable = $derived(statusTypes.filter((status) => !status.archivedAt));
 	const statusId = $derived(pickable.some((s) => s.id === statusSelection) ? statusSelection : (pickable[0]?.id ?? ''));
 	const selectedStatus = $derived(statusTypes.find((s) => s.id === statusId));
@@ -104,7 +96,6 @@
 	);
 	const availability = $derived(projectBulkRosterAvailability({ overlaps, statusTypes, range: readRange }));
 
-	// A selected person who becomes blocked stays selected but is never part of the batch.
 	const batch = $derived(selection.selectedRows.filter((p) => overlaps.get(p.id)?.kind !== 'already-on-status'));
 	const overlapping = $derived(batch.filter((p) => overlaps.get(p.id)?.kind === 'overlap'));
 	const overlappedStatusNames = $derived.by(() => {

@@ -3,7 +3,6 @@ import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { evaluateFeaturePolicy } from '$lib/access/index.server';
 import type { PersonnelAwardAcknowledgementPort } from './contracts';
 
-/** Keep Dashboard optional for actors without Personnel while SQL enforces scoped access. */
 export function createSupabasePersonnelAwardAcknowledgementPort(
 	supabase: SupabaseClient
 ): PersonnelAwardAcknowledgementPort {

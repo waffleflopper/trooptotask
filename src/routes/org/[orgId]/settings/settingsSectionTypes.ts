@@ -59,7 +59,6 @@ export type SettingsRankCatalogRow = {
 	source: 'built-in' | 'discovered' | 'custom';
 	sortOrder: number;
 	referenceSummary: OrganizationRankCatalogReferenceSummary;
-	/** What the rank's references mean for removing it, one sentence each. */
 	warnings: string[];
 	commands: {
 		canEdit: boolean;
@@ -98,18 +97,13 @@ export type RanksSettingsData = {
 
 export interface LogsSettingsData {
 	auditLog: Promise<AuditLogQueryResult>;
-	/** The filters the address names, which the entries were read with. */
 	filters: AuditLogFilters;
-	/** The viewer's IANA time zone; day heads and clock times use it so server and browser render the same text. */
 	timeZone: string;
-	/** "YYYY-MM-DD" in `timeZone` when the page loaded. */
 	today: string;
 }
 
-/** What the Logs pickers offer. */
 export interface LogsFilterOptions {
 	people: { id: string; label: string; archived: boolean }[];
 	members: { userId: string; label: string }[];
-	/** Every action the unit has recorded, cataloged or older. */
 	actions: string[];
 }

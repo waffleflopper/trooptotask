@@ -66,10 +66,6 @@ function trainingType(id: string, overrides: Partial<TrainingType> = {}): Traini
 	};
 }
 
-/**
- * A completion that expires on `expirationDate` under the 12-month types here, completed a year earlier unless
- * `completionDate` says otherwise. The date is also stored, which only a date-only type reads.
- */
 function record(
 	personnelId: string,
 	trainingTypeId: string,
@@ -93,7 +89,6 @@ function validRecords(people: Personnel[], typeIds: string[]): PersonnelTraining
 	return people.flatMap((p) => typeIds.map((typeId) => record(p.id, typeId, VALID)));
 }
 
-/** Each Group the people name, as top-level Groups. */
 function flatCatalog(personnel: readonly Personnel[]): Group[] {
 	const names = new Map(personnel.flatMap((p) => (p.groupId ? [[p.groupId, p.groupName] as const] : [])));
 	return [...names].map(([id, name], sortOrder) => ({ id, name, sortOrder, parentId: null, depth: 1 }));

@@ -17,7 +17,6 @@ export const _postConfig = {
 
 export const POST = handle(_postConfig);
 
-/** The branch the starter list is chosen by, for a Training configurer who never ran setup's Training step. */
 export const _getConfig = {
 	context: (request: AdmittedOrganizationRequest) => ({
 		orgId: request.auth.orgId,

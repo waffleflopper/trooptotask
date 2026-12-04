@@ -79,8 +79,6 @@ describe('tallyReadiness', () => {
 	});
 
 	it('demonstrates that a complement rate needs its own fold, never 100 − percent', () => {
-		// 1 of 3 ready → 33%; 2 of 3 in the complement → 67%. 33 + 67 = 100 here,
-		// but with 1 of 8: round(12.5) = 13 and round(87.5) = 88, summing to 101.
 		const facts = [
 			fact('p1', 'r1', 'current'),
 			...Array.from({ length: 7 }, (_, index) => fact(`p${index + 2}`, 'r1', 'expired'))

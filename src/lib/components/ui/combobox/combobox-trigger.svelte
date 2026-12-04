@@ -25,7 +25,6 @@
 		placeholder?: string;
 		clearable?: boolean;
 		children?: Snippet<[string[]]>;
-		/** Renders the caller's own trigger in place of the field, given the props that make it open the list. */
 		child?: Snippet<[{ props: HTMLButtonAttributes }]>;
 	} = $props();
 

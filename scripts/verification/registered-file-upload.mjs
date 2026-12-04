@@ -1,7 +1,3 @@
-// Disposable, provider-seeded prerequisites only; this is not native upload proof.
-// The caller records every uploadId/path before setup effects. Unknown outcomes
-// retain their registration until this owned worker is disposed. `open` keeps the
-// registration unsettled, like an upload whose attachment never completed.
 export function fixtureUploadActor(fixture, organization) {
 	return organization === 'orgA'
 		? (fixture.actors.orgOwner ?? fixture.actors.manager)

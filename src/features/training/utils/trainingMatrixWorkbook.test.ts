@@ -56,7 +56,6 @@ function record(
 	};
 }
 
-/** The completion that expires on `expires` under a 12-month type. */
 function yearBefore(expires: string): string {
 	return `${Number(expires.slice(0, 4)) - 1}${expires.slice(4)}`;
 }
@@ -87,7 +86,6 @@ function cellColors(sheet: ExcelJS.Worksheet, address: string): { fill: unknown;
 	return { fill: (cell.fill as ExcelJS.FillPattern).fgColor?.argb, font: cell.font?.color?.argb };
 }
 
-/** One person, one expiring type; person i of the input lands on sheet row i + 3 in column D. */
 async function expiryColors(daysFromExport: number[], typeOverrides: Partial<TrainingType> = {}): Promise<unknown[]> {
 	const people = daysFromExport.map((_, index) => person(`p${index}`, `Person${String(index).padStart(2, '0')}`, 'A'));
 	const sheet = await exportSheet({

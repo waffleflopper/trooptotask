@@ -40,6 +40,7 @@ import { policyResourceForGroup, requireFeaturePolicy } from '$lib/access/index.
 import { fail } from '$lib/errors';
 import type { z } from 'zod';
 import { issueMessage } from '$lib/utils/inputSchemas';
+import { historyAllowsClearingExpiration } from './completionHistory.server';
 
 const AUDIT_RESOURCE = 'training_record';
 const CERTIFICATE_LINK_SECONDS = 5 * 60;
@@ -130,7 +131,6 @@ async function loadTrainingRecordResource(
 	return { record, resource: await policyResourceForTrainingPersonnel(ctx, record.personnelId, recordId) };
 }
 
-/** A certificate path is set only by the upload flow, so it travels beside the parsed input rather than inside it. */
 type TrainingCompletionInput = z.infer<typeof trainingCompletionCreateInput> & { certificateUrl?: string | null };
 
 async function authorizeTrainingCompletion(
@@ -160,7 +160,6 @@ async function writeTrainingCompletion(
 	const completionDate = validated.completionDate ?? null;
 	const isExpirationDateOnly = trainingType.expirationDateOnly ?? false;
 
-	// Only a date-only type stores an expiration date; every other type derives it when read.
 	const expirationDate = isExpirationDateOnly ? (validated.expirationDate ?? null) : null;
 
 	let existing = await ctx.trainingCompletions.findPair(personnelId, trainingTypeId);
@@ -180,12 +179,13 @@ async function writeTrainingCompletion(
 	if (validated.completionDate !== undefined) updates.completionDate = validated.completionDate;
 	if (isExpirationDateOnly) {
 		if (validated.expirationDate !== undefined) updates.expirationDate = validated.expirationDate;
-	} else if (validated.completionDate !== undefined && validated.completionDate !== existing.completionDate) {
-		// An unchanged completion keeps its row as is, because clearing an old stored date would add a history row for nothing.
+	} else if (
+		validated.completionDate !== undefined &&
+		historyAllowsClearingExpiration(existing, validated.completionDate)
+	) {
 		updates.expirationDate = null;
 	}
 	if (validated.notes !== undefined) updates.notes = validated.notes;
-	// Logging the same dates again without a file keeps that completion's certificate, as no history row takes it.
 	const sameCompletion =
 		(updates.completionDate === undefined || updates.completionDate === existing.completionDate) &&
 		(updates.expirationDate === undefined || updates.expirationDate === existing.expirationDate);
@@ -195,7 +195,6 @@ async function writeTrainingCompletion(
 	return ctx.trainingCompletions.patchRecord(existing.id, updates);
 }
 
-/** A Person's current records, for the record editor opened outside the Training workspace. */
 export async function listPersonTrainingRecords(
 	ctx: TrainingPersonnelWriteAuthority & {
 		readonly trainingCompletions: Pick<TrainingCompletionPersistence, 'listPersonCompletions'>;
@@ -226,7 +225,6 @@ const CERTIFICATE_FILE_PROBLEMS: Record<PdfOrPhotoProblem, string> = {
 	contents: "The certificate's contents don't match its file type."
 };
 
-/** Records a new completion; the superseded one keeps its notes and certificate in history. */
 export async function recordTrainingCompletion(
 	ctx: TrainingCompletionRecordContext,
 	input: TrainingCompletionRecordInput
@@ -274,7 +272,6 @@ async function loadTrainingCompletionEntry(
 	return entry;
 }
 
-/** Fixes a recorded completion in place, so the mistake leaves no history row. */
 export async function correctTrainingCompletion(
 	ctx: TrainingCompletionCorrectionContext,
 	input: Record<string, unknown>
@@ -346,8 +343,7 @@ export async function updateTrainingRecord(
 		if (fields.expirationDate !== undefined) {
 			updates.expirationDate = fields.expirationDate;
 		}
-	} else if (fields.completionDate !== undefined && fields.completionDate !== existing.completionDate) {
-		// An unchanged completion keeps its row as is, because clearing an old stored date would add a history row for nothing.
+	} else if (fields.completionDate !== undefined && historyAllowsClearingExpiration(existing, fields.completionDate)) {
 		updates.expirationDate = null;
 	}
 
@@ -372,7 +368,6 @@ export async function deleteTrainingRecord(
 	await ctx.trainingCompletions.deleteRecord(id);
 }
 
-/** Describes a deletion request from the Training record the requester may change. */
 export async function describeTrainingRecordDeletionRequest(
 	ctx: TrainingRecordDeletionRequestContext,
 	id: string

@@ -1,4 +1,3 @@
-/** The sections of the platform admin. `matches` lists the path prefixes that keep a section selected. */
 export const ADMIN_SECTIONS = [
 	{ key: 'inbox', label: 'Inbox', href: '/admin', matches: [] },
 	{ key: 'organizations', label: 'Organizations', href: '/admin/organizations', matches: ['/admin/organizations'] },

@@ -1,6 +1,3 @@
--- #1352: Calendar catalog configuration needs Organization scope, and saved
--- availability may reference only a status from its own Organization.
--- Run only against the isolated synthetic SQL test database.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -54,8 +51,6 @@ INSERT INTO public.availability_entries (
   '2030-04-01', '2030-04-02'
 );
 
--- Accept an integrity or authorization rejection, while surfacing unrelated
--- errors such as malformed SQL. An accepted command returns false.
 CREATE FUNCTION pg_temp.reference_write_rejected(command text) RETURNS boolean
 LANGUAGE plpgsql SECURITY INVOKER AS $fn$
 DECLARE state text;
@@ -167,8 +162,6 @@ WITH removed AS (DELETE FROM public.special_days
   WHERE id = 'd5000000-0000-4000-8000-000000000611' RETURNING id)
 SELECT is(count(*)::integer, 1, 'Organization configurator can delete a special day') FROM removed;
 
--- A dual-Organization actor can see both statuses; access to the foreign
--- catalog must not make it a valid reference for Alpha availability.
 SELECT set_config('request.jwt.claim.sub', 'd5000000-0000-4000-8000-000000000004', true);
 SELECT is((SELECT count(*)::integer FROM public.status_types
   WHERE id IN ('d5000000-0000-4000-8000-000000000401', 'd5000000-0000-4000-8000-000000000402')),

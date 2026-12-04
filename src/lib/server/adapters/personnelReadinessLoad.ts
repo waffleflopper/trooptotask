@@ -22,14 +22,12 @@ import { loadWithContext } from './httpAdapter';
 import { createRequestPersonnelReadinessContext } from './requestContexts.server';
 import { keepStreamedRejectionObserved } from './streamedWorkspace';
 
-/** A source the unit turned off is null: nothing is read and the page leaves its block out. */
 export interface PersonnelReadinessStreams {
 	training: Promise<PersonnelTrainingReadiness> | null;
 	criticalTasks: Promise<PersonnelCriticalTaskReadiness> | null;
 	evaluation: Promise<PersonnelActiveEvaluation | null> | null;
 	loss: Promise<PersonnelLossReadiness>;
 	onboarding: Promise<PersonnelOnboardingSummary> | null;
-	/** Settles every source, so it never rejects; a failed source reads as unchecked. */
 	attention: Promise<PersonnelAttention>;
 }
 
@@ -115,10 +113,6 @@ interface PersonnelReadinessRequest {
 	params: { orgId: string };
 }
 
-/**
- * The Readiness page and the detail layout's badge share one set of item reads per request, so a
- * save that refreshes both loads reads each source once.
- */
 export function loadRequestPersonnelReadiness(
 	{ locals, cookies, params }: PersonnelReadinessRequest,
 	person: Personnel,
@@ -141,7 +135,6 @@ export function loadRequestPersonnelReadiness(
 	return streams;
 }
 
-/** The Readiness tab badge. Null hides it from a viewer who cannot read the Person's sensitive records. */
 export function loadRequestPersonnelReadinessBadge(
 	request: PersonnelReadinessRequest,
 	person: Personnel,

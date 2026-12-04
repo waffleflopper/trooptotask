@@ -8,7 +8,6 @@
 
 	export type RouteTabBadge = {
 		value: string | number;
-		/** Announced in place of the bare value, e.g. `2 pending requests`. */
 		label?: string;
 		variant?: BadgeVariant;
 	};
@@ -18,13 +17,9 @@
 		href: `/${string}`;
 		active?: boolean;
 		icon?: Component<{ class?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
-		/** A streamed badge shows a skeleton while pending; `null` shows no badge. */
 		badge?: RouteTabBadge | Promise<RouteTabBadge | null>;
-		/** Sits apart at the end of the strip, for a secondary section such as Archived. */
 		trailing?: boolean;
-		/** A short trailing label, such as `Owner`. */
 		tag?: string;
-		/** The destructive color, for a section such as Danger zone. */
 		destructive?: boolean;
 		disabled?: boolean;
 	};
@@ -32,7 +27,6 @@
 	type Props = HTMLAttributes<HTMLElement> & {
 		items?: RouteTabItem[];
 		label?: string;
-		/** `segmented` draws a few sibling pages as one track with the current page raised, beside other page controls. */
 		variant?: 'underline' | 'segmented';
 	};
 

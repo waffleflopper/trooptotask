@@ -12,13 +12,10 @@
 
 	interface Props {
 		prefill: FeedbackIssuePrefill;
-		/** Null when the feedback was sent outside an Organization, so there is nothing to add. */
 		organizationName: string | null;
 		pending: boolean;
-		/** An earlier command may have committed and the item is still reloading, so nothing can be sent yet. */
 		held: boolean;
 		error: string | null;
-		/** GitHub made this issue but the feedback did not save its link: show it instead of offering to create another. */
 		unlinked: FeedbackIssue | null;
 		onSubmit: (issue: { title: string; description: string; includeOrganization: boolean }) => void;
 		onClose: () => void;
@@ -26,7 +23,6 @@
 
 	let { prefill, organizationName, pending, held, error, unlinked, onSubmit, onClose }: Props = $props();
 
-	// The draft starts from the prefill once, so a reload behind the dialog never rewrites what is being edited.
 	let title = $state(untrack(() => prefill.title));
 	let description = $state(untrack(() => prefill.description));
 	let includeOrganization = $state(false);

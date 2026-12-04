@@ -21,9 +21,7 @@
 		model: DashboardScreenModel;
 		access: DashboardAccess;
 		updates: DashboardPageUpdates;
-		/** Features whose rows could not load; the queue is then incomplete, not clear. */
 		unavailable?: readonly string[];
-		/** Sources that arrive after the page: a placeholder row while pending, a note with Try again when failed. */
 		loads?: readonly NeedsYouLoad[];
 	}
 
@@ -41,7 +39,6 @@
 
 	const rows = $derived(showAll ? queue.ranked : queue.rows);
 
-	// Each row's action, by item id; an idle row has no entry.
 	const actions = new SvelteMap<string, NeedsYouActionState<NeedsYouPanel>>();
 	let disposed = false;
 	onDestroy(() => {
@@ -68,7 +65,6 @@
 	const actionId = (id: string) => `needs-you-action-${id}`;
 	const panelIdOf = (id: string) => `needs-you-panel-${id}`;
 
-	// A closed panel or a row that left takes focus with it: return it to the action, or to the row now in its place.
 	async function keepFocus(id: string, index: number) {
 		await tick();
 		if (disposed || (document.activeElement && document.activeElement !== document.body)) return;
@@ -81,7 +77,6 @@
 		)?.focus();
 	}
 
-	// An optimistic save that took the row away and then failed brings it back as a new row: focus its submit again.
 	async function restoreFocusAfterFailure(id: string) {
 		await tick();
 		if (disposed || (document.activeElement && document.activeElement !== document.body)) return;
@@ -95,10 +90,6 @@
 
 	type OpenAction = Extract<NeedsYouAction, { open: unknown }>;
 
-	// Pointing at or focusing an action starts its panel loading; the click takes that promise. A load that fails, or
-	// whose action the pointer or focus has left, is dropped, so a later click loads fresh data. A touch has no hover
-	// and leaves before its click, so it does not warm. Keyed by the action, so a refreshed row never opens its
-	// previous action's panel.
 	const warm = new WeakMap<OpenAction, Promise<NeedsYouPanel>>();
 
 	function warmUp(id: string, action: OpenAction) {
@@ -118,7 +109,6 @@
 	}
 
 	async function open(id: string, action: OpenAction) {
-		// One row works in place at a time; a row mid-save keeps its panel until the save lands.
 		if (action.mode === 'expand')
 			for (const [other, state] of actions)
 				if (other !== id && (state.status === 'opening' || (state.status !== 'saving' && panelOf(state))))
@@ -146,7 +136,6 @@
 		}
 	}
 
-	// Escape inside a panel opened in place folds it; focus returns to the action as for any close.
 	function escapeCloses(id: string): Attachment<HTMLElement> {
 		return (node) => {
 			function onKeydown(event: KeyboardEvent) {
@@ -159,7 +148,6 @@
 		};
 	}
 
-	// The fold row leaves with its button, so focus moves to the first row it revealed.
 	async function expand() {
 		const firstRevealed = queue.rows.length;
 		showAll = true;

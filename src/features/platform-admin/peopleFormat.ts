@@ -5,7 +5,6 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** When something happened, as a person would say it: "12 min ago", "3 days ago", "20 Oct". */
 export function formatAgo(iso: string, now: Date): string {
 	const at = new Date(iso);
 	const elapsed = Math.max(0, now.getTime() - at.getTime());
@@ -37,7 +36,6 @@ export const PERSON_STATE_VIEW: Record<PersonState['kind'], { label: string; var
 	suspended: { label: 'Suspended', variant: 'danger' }
 };
 
-/** Where a person's page lives: an account page, or the request page for someone who has no account yet. */
 export function personHref(state: PersonState): string {
 	return state.kind === 'notSetUp' ? `/admin/people/not-set-up/${state.requestId}` : `/admin/people/${state.userId}`;
 }

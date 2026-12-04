@@ -20,8 +20,6 @@
 	const list = untrack(
 		() => new FollowUpList(initial, { orgId, personnelId, fetch: (input, init) => fetch(input, init) })
 	);
-	// The rows shown when the section opens stay in place, so a row completed here stays struck
-	// through with Reopen instead of vanishing under the leader's pointer. The next open rows fill in below.
 	const pinnedIds = untrack(() =>
 		groupFollowUps(initial, today)
 			.open.slice(0, SHOWN)

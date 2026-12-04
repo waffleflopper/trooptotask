@@ -21,9 +21,7 @@
 		rosterEmpty: RosterEmpty | null;
 		onClearFilters: () => void;
 		personnelHref?: string;
-		/** Without it, a duty is plain text, as a row marker is for a reader who cannot edit assignments. */
 		onDutyClick?: (date: Date) => void;
-		/** Offers each day an Add status row, for a reader who can mark someone out; the day is the one tapped. */
 		onAddStatus?: (date: Date) => void;
 		onOpenEntry?: (person: Personnel, entry: AvailabilityEntry, anchor: HTMLElement) => void;
 		popoverEntry?: { personId: string; entryId: string } | null;

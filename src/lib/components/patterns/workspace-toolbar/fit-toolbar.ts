@@ -7,7 +7,6 @@ export type MeasuredItem = {
 	menuOnly: boolean;
 };
 
-/** Widths are CSS pixels. `pinnedWidth` is the primary's width, or 0 when there is no primary. */
 export type FitInput = {
 	available: number;
 	gap: number;
@@ -20,7 +19,6 @@ export type FitResult = { visibleIds: string[]; searchCollapsed: boolean };
 
 const foldOrder: ToolbarSection[] = ['actions', 'filters', 'view'];
 
-/** Folds the least important item of the lowest section until the row fits; `items` arrive in rank order. */
 export function fitToolbar(input: FitInput): FitResult {
 	const candidates = input.items.filter((item) => !item.menuOnly);
 	const visible = new Set(candidates.map((item) => item.id));
@@ -57,6 +55,5 @@ export function fitToolbar(input: FitInput): FitResult {
 			hasMore = true;
 		}
 	}
-	// Only pinned controls remain, so search is the last thing allowed to shrink.
 	return result(hasSearch && !fits());
 }

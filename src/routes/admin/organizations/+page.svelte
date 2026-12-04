@@ -46,8 +46,6 @@
 		{ key: 'status', header: 'Status', value: (org) => org.status }
 	];
 
-	// The last settled read stays on screen while the next one loads. The chips keep their counts through a filter
-	// change and the rows keep their place through Load more; only a new search, filter or order swaps in the skeleton.
 	const region = settleRead(() => {
 		const { q, filter, pages, sort } = data.query;
 		return {

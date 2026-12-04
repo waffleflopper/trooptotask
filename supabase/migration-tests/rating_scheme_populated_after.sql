@@ -1,4 +1,3 @@
--- Preserve saved Rating Scheme data while tightening only access to NULL Group.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

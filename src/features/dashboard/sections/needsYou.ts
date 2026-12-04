@@ -9,35 +9,26 @@ import type { DashboardInputs } from './dashboardInputs';
 
 export type NeedsYouSeverity = 'danger' | 'warning' | 'info';
 
-/** Something a viewer can clear from the Dashboard; the owning page remains the full workflow. */
 interface NeedsYouItemBase {
-	/** Stable across reloads so a cleared row can be removed by id. */
 	id: string;
 	title: string;
 	subtitle: string;
 	timing: string;
 	href: string;
-	/** Runs before the link navigates, for an owning page that opens from client state rather than the URL. */
 	onOpen?: () => void;
 	action: NeedsYouAction | null;
 }
 
-/**
- * What every panel an action opens receives from the row, beside its own props. A panel marks its submit
- * control `data-needs-you-submit` (focusable while it waits) so a failed save can return focus to it.
- */
 export interface NeedsYouPanelProps {
 	model: DashboardScreenModel;
 	access: DashboardAccess;
 	updates: DashboardPageUpdates;
-	/** Saves through the row: resolves once saved, rejects with the message the row shows. */
 	save: (command: () => Promise<void>) => Promise<void>;
 	saving: boolean;
 	failure: string | null;
 	close: () => void;
 }
 
-/** A panel component with its own props bound, ready for the row to render. */
 export interface NeedsYouPanel {
 	component: Component<NeedsYouPanelProps & Record<string, unknown>>;
 	props: Record<string, unknown>;
@@ -47,13 +38,8 @@ export function needsYouPanel<P extends object>(component: Component<NeedsYouPan
 	return { component: component as unknown as NeedsYouPanel['component'], props: props as Record<string, unknown> };
 }
 
-/**
- * Acting on a row in place. A `run` saves from the row itself, a `dialog` or `expand` opens a panel
- * (loaded with whatever it reads first), and a `link` opens the owning page at the step.
- */
 export type NeedsYouAction = {
 	label: string;
-	/** The action is absent when the viewer may not do this; the row keeps its link. */
 	policy: FeatureLanePolicyAction;
 	resource?: PolicyResource;
 } & (
@@ -67,7 +53,6 @@ interface LateItem {
 }
 
 interface DatedItem {
-	/** The date the row is about, "YYYY-MM-DD"; sooner ranks higher. */
 	urgency: { date: string };
 }
 
@@ -85,7 +70,6 @@ export type NeedsYouItem =
 
 export type NeedsYouKind = NeedsYouItem['kind'];
 
-/** A lower tier always ranks above a higher one; kinds in one tier rank together by urgency. */
 export const NEEDS_YOU_KINDS = [
 	{ kind: 'overdue', label: 'Past thru', severity: 'danger', tier: 0 },
 	{ kind: 'taskingOverdue', label: 'Overdue', severity: 'danger', tier: 0 },
@@ -110,13 +94,8 @@ export function needsYouKindInfo(kind: NeedsYouKind): NeedsYouKindInfo {
 	return KIND_INFO.get(kind)!;
 }
 
-/** A fill offers at most this many open days; the duty planner takes the rest. */
 export const DUTY_FILL_DAYS = 7;
 
-/**
- * A duty's open forecast days. Under No duty a person-assigned roster details nobody on weekends or Special Days,
- * so those stay out. A Group duty ignores the setting, which it may keep from before it became a Group duty.
- */
 export function openDutyDates(inputs: DashboardInputs, type: AssignmentType): string[] {
 	const holidays = new Set(inputs.specialDays.map((day) => toDayNumber(day.date)));
 	const dutyDays = inputs.forecastDays.filter((date) => takesDutyOn(type, toDayNumber(date), holidays));
@@ -132,9 +111,7 @@ export interface NeedsYouFold {
 }
 
 export interface NeedsYouQueue {
-	/** Every item, ranked; "Show all" renders this list. */
 	ranked: readonly NeedsYouItem[];
-	/** The rows shown before the fold. */
 	rows: readonly NeedsYouItem[];
 	fold: NeedsYouFold | null;
 }
@@ -154,7 +131,6 @@ function compareItems(a: NeedsYouItem, b: NeedsYouItem): number {
 	);
 }
 
-/** Merges every source's items, ranks them by kind then urgency, and folds a long queue. */
 export function buildNeedsYouQueue(sources: readonly (readonly NeedsYouItem[])[]): NeedsYouQueue {
 	const ranked = sources.flat().sort(compareItems);
 	if (ranked.length <= NEEDS_YOU_FULL_LENGTH) return { ranked, rows: ranked, fold: null };

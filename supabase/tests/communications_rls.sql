@@ -4,9 +4,6 @@ CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
 SELECT plan(54);
 
--- Global content and account dismissals do not require Organization membership.
--- Active/expiry filtering and admitted identity are application responsibilities;
--- these checks exercise the existing provider permissions, not those policies.
 INSERT INTO auth.users (
 	instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
 	raw_app_meta_data, raw_user_meta_data, created_at, updated_at
@@ -213,9 +210,6 @@ WITH removed AS (
 )
 SELECT is((SELECT count(*)::integer FROM removed), 0, 'account cannot delete a foreign-Organization peer notification');
 
--- Notification DELETE RLS checks account identity, even without membership in
--- the saved Organization. The application operation separately restricts the
--- requested Organization; do not invent that restriction in the SQL policy.
 WITH removed AS (
 	DELETE FROM public.notifications
 	WHERE id = '60000000-0000-4000-8000-000000136803' RETURNING id
@@ -233,8 +227,6 @@ SELECT is(
 	0, 'Organization owner cannot read foreign account feedback'
 );
 
--- Feedback RLS binds the submitting account, not its Organization membership.
--- The feedback submission operation separately rejects foreign Organization context.
 SELECT lives_ok(
 	$$ INSERT INTO public.beta_feedback (id, user_id, user_email, organization_id, organization_name, message)
 	VALUES ('50000000-0000-4000-8000-000000136804', '10000000-0000-4000-8000-000000136802', 'communications-alpha-owner@example.test', '20000000-0000-4000-8000-000000136802', 'Communications Bravo', 'Raw own feedback with foreign context') $$,
@@ -283,7 +275,6 @@ SELECT lives_ok(
  'operator can save a staff-only note through its attributed command'
 );
 
--- Banner writes belong to the server command, which binds attribution and awaits the audit row.
 SELECT throws_ok(
 	$$ INSERT INTO public.platform_announcements (id, title, message, created_by)
 	VALUES ('40000000-0000-4000-8000-000000136804', 'Support-created content', 'Direct write', '10000000-0000-4000-8000-000000136804') $$,

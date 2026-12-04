@@ -64,7 +64,6 @@
 	);
 	const nestedMatrix = $derived(hasSubGroups(matrixTree) && showSubGroups.current);
 	const treeOrder = $derived(new Map(matrixTree.ordered.map((node, index) => [node.id, index])));
-	// With sub-groups hidden a root's band holds and sorts its whole subtree.
 	const bandKey = (person: Personnel): string =>
 		(nestedMatrix ? person.groupId : (matrixTree.rootOf(person.groupId)?.id ?? person.groupId)) ?? NO_GROUP;
 	const bandLabel = (key: string): string => {

@@ -63,11 +63,9 @@
 	const canAddPersonnel = $derived(ctx.canAddPersonnel);
 	const tree = $derived(ctx.groupTree);
 	const soleLeaf = $derived(ctx.soleLeafGroup);
-	// One Group with nothing under it is the reader's whole roster: no band to draw and no A-Z or Group choice to make.
 	const banded = $derived(soleLeaf === null);
 	const nestedTree = $derived(hasSubGroups(tree));
 	const nested = $derived(nestedTree && showSubGroups.current);
-	// With sub-groups hidden a root's band sorts its whole subtree as one list.
 	const groupKey = (person: Personnel): string =>
 		(nested ? person.groupId : (tree.rootOf(person.groupId)?.id ?? person.groupId)) ?? '';
 	const viewMode = $derived(banded ? ctx.viewMode : 'alphabetical');
@@ -239,14 +237,11 @@
 	interface RosterSection extends DataTableGroup<Personnel> {
 		level: number;
 		name: string;
-		/** Everyone in the section's Group and its sub-groups, which the header counts and acts on. */
 		people: Personnel[];
 		topLevel: boolean;
 		parentKey: string | null;
 	}
 
-	// Each Group is a section of its own members in tree order, its sub-groups' sections after it. Collapsing a Group
-	// hides its members and every section below it.
 	const sections = $derived.by((): RosterSection[] => {
 		const sorted = new Map(groupedTable.groups.map((group) => [group.key, group.rows]));
 		const out: RosterSection[] = [];
@@ -269,7 +264,6 @@
 			if (!collapsed) band.children.forEach(visit);
 		};
 		tree.bands(visibleFilteredPersonnel, groupOf, { nested }).forEach(visit);
-		// People outside the tree: Unassigned last, and before it anyone whose Group left the catalog, by name, as today.
 		const loose = groupedTable.groups
 			.filter((group) => !tree.node(group.key))
 			.toSorted(
@@ -294,11 +288,9 @@
 	});
 	const sectionByKey = $derived(new Map(sections.map((section) => [section.key, section])));
 	let bandedPage = $state(1);
-	// Counts the reader's own page changes, so a slow save can tell whether the reader has moved on.
 	let pageTurns = 0;
 	let bandedPageSize = $state<number>(ROSTER_PAGE_SIZE);
 	const bandedPages = $derived(pageSections<Personnel, RosterSection>(sections, bandedPageSize, bandedPage));
-	// A roster that shrinks past the page keeps the last page, so growing it again does not jump back.
 	$effect(() => {
 		if (bandedPage !== bandedPages.page) bandedPage = bandedPages.page;
 	});
@@ -614,8 +606,6 @@
 		document.querySelector<HTMLElement>(`[data-roster-row="${CSS.escape(personnelId)}"]`)?.focus();
 	}
 
-	// Pinning or collapsing can move a Group's header to another page and drop focus. Turn to the page that shows
-	// the header and put focus back on the control unless focus moved elsewhere.
 	async function followGroup(groupKey: string, control: string) {
 		if (!bandedPages.sections.some((section) => section.key === groupKey))
 			bandedPage = bandedPages.opensOn.get(groupKey) ?? bandedPage;
@@ -631,13 +621,11 @@
 		await followGroup(groupKey, pin);
 		const turns = pageTurns;
 		await saved;
-		// A failed save moves the Group back; follow it only if the reader has not turned the page or left meanwhile.
 		if (active && orgId === pinOrgId && pageTurns === turns) await followGroup(groupKey, pin);
 	}
 
 	function setRosterSearch(value: string): void {
 		showSearch(value);
-		// The text still filters the roster when the address cannot be written.
 		void searchAddress
 			.write({
 				url: (url) =>
@@ -652,7 +640,6 @@
 		showFirstPages();
 	}
 
-	// Back or Forward onto another search of this roster changes the address without touching the box.
 	$effect(() => {
 		const fromAddress = urlSearch;
 		untrack(() => {
@@ -671,14 +658,18 @@
 		bandedPageSize = size;
 		pageTurns++;
 		bandedPage = 1;
+		rememberPageSize(size);
+	}
+
+	function rememberPageSize(size: number): boolean {
 		try {
 			getBrowserLocalStorage()?.setItem(PAGE_SIZE_KEY, String(size));
+			return true;
 		} catch {
-			// A browser that cannot store keeps the size until the page reloads.
+			return false;
 		}
 	}
 
-	// Applied after mount so the server-rendered first page matches hydration.
 	onMount(() => {
 		const stored = Number(getBrowserLocalStorage()?.getItem(PAGE_SIZE_KEY));
 		if (stored !== ROSTER_PAGE_SIZE && ROSTER_PAGE_SIZES.some((size) => size === stored)) setPageSize(stored);

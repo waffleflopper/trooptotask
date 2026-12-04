@@ -18,7 +18,6 @@ import { onboardingResponse, trainingStepsAreManual } from './manualTrainingStep
 
 export interface FetchOnboardingBootstrapOptions {
 	mode?: OnboardingBootstrapMode;
-	/** The viewer's day, which ends the typical-days window. The UTC day when unknown. */
 	today?: string;
 }
 
@@ -43,7 +42,6 @@ async function loadPersonnelCreationRanks(
 	}
 }
 
-/** Templates for the packet, and the rank catalog when the viewer may add the Person on the way. */
 export async function fetchOnboardingStartOptions(ctx: OnboardingStartOptionsPorts): Promise<OnboardingStartOptions> {
 	const [{ templates, templateSteps }, ranks] = await Promise.all([
 		fetchOnboardingTemplatesData(ctx),
@@ -74,7 +72,6 @@ async function readCompletedTrainingTypeIdsByPersonnelId(
 	return ctx.trainingOnboardingReferences.completedTypeIds(ctx, personnelIds, trainingTypeIds);
 }
 
-/** Names are decoration on the notes, so a failed lookup leaves them unnamed rather than failing the page. */
 async function readNoteAuthorLabels(
 	ctx: OnboardingQueryPorts,
 	packets: PersonnelOnboarding[]
@@ -98,14 +95,11 @@ export async function fetchOnboardingBootstrap(
 		ctx.auth.scopeSet.kind === 'groups' && mode === 'all'
 			? ctx.personnelOnboardingRoster.listRoster(ctx.auth, 'all')
 			: null;
-	// completed_at is the member's local day, so the window ends on the viewer's day.
 	const today = options.today ?? new Date().toISOString().slice(0, 10);
-	// Active loads only open packets, so it reads completed dates separately.
 	const recentCompletions =
 		mode === 'active' ? ctx.onboardingWorkflow.listCompletionsSince(typicalWindowStart(today)) : null;
 
 	const packetsRead = ctx.onboardingWorkflow.listPackets(mode);
-	// Authors are known once packets arrive, so their names load alongside the remaining reads.
 	const noteAuthorLabelsRead = packetsRead.then((packets) => readNoteAuthorLabels(ctx, packets));
 	const retentionRead = mode === 'history' ? ctx.organizationSettings.findArchiveRetentionMonths(ctx.auth.orgId) : null;
 
@@ -143,7 +137,6 @@ export async function fetchOnboardingBootstrap(
 		onboardings = allOnboardings.filter((o) => scopedPersonnelIds.has(o.personnelId));
 	}
 
-	// Hydrate training-backed steps from current training records without requiring edit access.
 	const activeOnboardings = onboardings.filter((o) => o.status === 'in_progress');
 	const trainingOnboardings = activeOnboardings.filter((o) =>
 		o.steps.some((s) => s.stepType === 'training' && s.active)
@@ -182,7 +175,6 @@ export async function fetchOnboardingBootstrap(
 			completions?.map((completion) => ({ status: 'completed' as const, ...completion })) ?? onboardings,
 			today
 		),
-		// Only authors of packets this member's scope shows keep a name.
 		noteAuthors: pickNoteAuthorLabels(onboardings, noteAuthorLabels, ctx.auth.userId),
 		archiveRetentionMonths: mode === 'history' ? normalizeRetentionMonths(retentionMonths) : null
 	};

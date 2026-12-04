@@ -10,7 +10,6 @@ import type { PageServerLoadEvent } from './$types';
 export const load = async ({ params, locals, cookies, depends, url }: PageServerLoadEvent) => {
 	depends('app:org-core', 'app:calendar-events', VIEWER_DAY_DEPENDENCY);
 	const today = viewerToday(cookies);
-	// Only the view picks what loads; the other filters narrow it on the page, so typing a search never refetches.
 	const scope = scopeOfView(parseTaskingView(url.searchParams));
 
 	return loadWithContext(locals, cookies, params.orgId, {

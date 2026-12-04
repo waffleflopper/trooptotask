@@ -3,7 +3,6 @@
 
 	interface Props {
 		replies: FeedbackReply[];
-		/** Each side's name as the reader should hear it, such as "You" for the reader's own side. */
 		labels: Record<FeedbackAuthor, string>;
 		formatSent: (sentAt: string) => string;
 	}

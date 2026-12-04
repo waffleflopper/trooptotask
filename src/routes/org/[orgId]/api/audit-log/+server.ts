@@ -13,7 +13,6 @@ const auditLogPageInput = z.object({
 	timeZone: z.string()
 });
 
-/** The page of entries older than `after`, for Activity's load more. The first page comes with the Logs page load. */
 export const _getConfig: RouteConfig<
 	z.infer<typeof auditLogPageInput>,
 	AuditLogQueryResult,

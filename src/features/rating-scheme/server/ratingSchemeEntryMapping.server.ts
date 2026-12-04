@@ -5,7 +5,6 @@ import type { RatingSchemeCreateValues, RatingSchemePatchValues, SavedRatingSche
 import { parseWorkflowStatus } from '../utils/evaluationWorkflow';
 import { WORKFLOW_STEPS, type WorkflowStatus } from '../rating-scheme.types';
 
-/** archived_by is stamped by the database and never part of the entry a client sees. */
 export type RatingSchemeRow = Omit<Database['public']['Tables']['rating_scheme_entries']['Row'], 'archived_by'>;
 
 export const RATING_SCHEME_SELECT =
@@ -28,12 +27,10 @@ const ratingSchemeEntryFields = z.object({
 	reportType: z.string().nullable().optional()
 });
 
-/** Only the lifecycle actions move the step or the scheme listing, so a client still sending one learns that instead of losing the change. */
 const notAField = (message: string) => z.never({ error: message }).optional();
 const workflowNotAField = notAField('The workflow step changes through its own action, not a save');
 const archiveNotAField = notAField('Archiving changes through its own action, not a save');
 
-/** A new entry starts not tracked; the client's optimistic row says so. */
 export const ratingSchemeEntryCreateSchema = ratingSchemeEntryFields.extend({
 	status: workflowNotAField,
 	workflowStatus: z.null({ error: 'A new evaluation starts not tracked' }).optional(),

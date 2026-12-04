@@ -13,7 +13,6 @@ interface MemoryAuditRows {
 	): Promise<T[]>;
 }
 
-/** Newest first on the instant, then id: the order the database pages on. */
 function newestFirst(
 	a: Pick<OrganizationAuditRow, 'timestamp' | 'id'>,
 	b: Pick<OrganizationAuditRow, 'timestamp' | 'id'>

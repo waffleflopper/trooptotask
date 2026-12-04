@@ -90,7 +90,6 @@ async function summarize(
 	const [trainingData, ictlSummary] = await Promise.all([
 		reads('trainingSummary')
 			? readTrainingPopulation().then(async (inputs) => {
-					// The packet population is Onboarding's fact, whichever read supplied it.
 					const onboardingPersonnelIds = reads('activeOnboardings') ? [...new Set(inputs.onboardingPersonnelIds)] : [];
 					return {
 						onboardingPersonnelIds,

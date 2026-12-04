@@ -1,13 +1,8 @@
-/**
- * Combines two collections in one store: `types` (named Calendar assignments like "CQ", "SDO")
- * and `assignments` (the actual date-assignee records). Kept together because every
- * mutation needs both collections in scope.
- */
 import {
 	buildRequestError,
 	defineStore,
 	stillInOrganizationLifetime,
-	withinOrganizationLifetime
+	settleOnlyWithinOrganizationLifetime
 } from '$lib/stores/core';
 import type { DeleteResult, Store, StoreInternals } from '$lib/stores/core';
 import { toastStore } from '$lib/stores/toast.svelte';
@@ -70,9 +65,7 @@ interface AssignmentExtensions extends Record<string, unknown> {
 	readonly pendingLaneIds: readonly string[] | null;
 	load: (types: AssignmentType[], assignments: DailyAssignment[], orgId: string) => void;
 	addType: (data: Omit<AssignmentType, 'id'>) => Promise<AssignmentType | null>;
-	/** A switch to Group closes the type's open DA 6 form on `today`, the editor's calendar day. */
 	updateType: (id: string, data: Partial<Omit<AssignmentType, 'id'>>, today?: string) => Promise<boolean>;
-	/** Resolves null when the save no longer belongs to the shown Organization, or a later roster save replaced it. */
 	saveRosterSettings: (id: string, settings: RosterSettingsInput) => Promise<AssignmentType | null>;
 	removeType: (id: string) => Promise<DeleteResult>;
 	setCalendarLanes: (laneTypeIds: readonly string[]) => Promise<LaneChange>;
@@ -82,19 +75,11 @@ interface AssignmentExtensions extends Record<string, unknown> {
 	setAssignmentBatch: (
 		assignments: { date: string; assignmentTypeId: string; assigneeId: string }[]
 	) => Promise<boolean>;
-	/**
-	 * Writes previewed roster picks into open days. Resolves `changed` without a toast when the roster moved since
-	 * the preview, so the caller can show the new picks.
-	 */
 	fillFromRoster: (fill: RosterFill) => Promise<'saved' | 'changed' | 'failed'>;
-	/** Like `fillFromRoster`, but rejects with the failure message instead of showing a toast. */
 	fillFromRosterOrThrow: (fill: RosterFill) => Promise<'saved' | 'changed'>;
 	replaceFromRoster: (replacement: RosterReplacementWrite) => Promise<'saved' | 'changed' | 'failed'>;
-	/** `changed`: the roster moved since the preview. `refused` carries the server's reason, such as a past day. */
 	swapRosterDays: (swap: RosterSwapWrite) => Promise<RosterSwapOutcome>;
-	/** Puts both people back on their original days. Shows a toast and resolves false when it was not undone. */
 	undoRosterSwap: (swapId: string, today: string) => Promise<boolean>;
-	/** Like `setAssignmentBatch`, but rejects with the failure message instead of showing a toast. */
 	setAssignmentBatchOrThrow: (
 		assignments: { date: string; assignmentTypeId: string; assigneeId: string }[]
 	) => Promise<void>;
@@ -114,7 +99,6 @@ export interface StartingNumbersSave {
 	typeId: string;
 	formId: string;
 	today: string;
-	/** A null count clears that box. A person or track left out keeps the number saved for them. */
 	numbers: (Omit<StartingNumberInput, 'count'> & { count: number | null })[];
 }
 
@@ -126,7 +110,6 @@ export interface RosterFill {
 	picks: { date: string; personId: string }[];
 }
 
-/** A previewed Find replacement: the conflicted day's new assignee and the later roster days it re-picks. */
 export interface RosterReplacementWrite {
 	typeId: string;
 	today: string;
@@ -173,7 +156,6 @@ function enhance(base: Store<DailyAssignment>, internals: StoreInternals<DailyAs
 	let confirmedCatalog: ConfirmedCatalog | null = null;
 	let disputedDuringWrites: ConfirmedCatalog | null = null;
 	let typeWrites: ConfirmedCatalog[] = [];
-	// A save that outlives its Organization never settles, so only this Organization's saves count.
 	let rosterSaves = $state.raw<ConfirmedCatalog[]>([]);
 	let latestRosterSave: ConfirmedCatalog | null = null;
 	let catalogEpoch = 0;
@@ -232,9 +214,9 @@ function enhance(base: Store<DailyAssignment>, internals: StoreInternals<DailyAs
 		if (!owns()) return null;
 		const loadVersion = typesStore.loadVersion;
 		try {
-			const res = await withinOrganizationLifetime(fetch(`/org/${orgId}/api/assignment-types`));
+			const res = await settleOnlyWithinOrganizationLifetime(fetch(`/org/${orgId}/api/assignment-types`));
 			if (!res.ok || !owns()) return null;
-			const saved = assignmentTypesSchema.safeParse(await withinOrganizationLifetime(res.json()));
+			const saved = assignmentTypesSchema.safeParse(await settleOnlyWithinOrganizationLifetime(res.json()));
 			if (!saved.success || !owns() || typesStore.loadVersion !== loadVersion) return null;
 			typesStore.load(saved.data, orgId);
 			return typesStore.loadVersion;
@@ -291,8 +273,6 @@ function enhance(base: Store<DailyAssignment>, internals: StoreInternals<DailyAs
 		);
 	}
 
-	// Moves made while a save is in flight fold into one follow-up save of the
-	// latest order, sent with the order the previous save confirmed.
 	async function runLaneFlight(flight: LaneFlight): Promise<LaneChange> {
 		const owns = () => isCurrentLaneFlight(flight);
 		const savedTypesShown = async () =>
@@ -304,7 +284,7 @@ function enhance(base: Store<DailyAssignment>, internals: StoreInternals<DailyAs
 				const loadVersion = typesStore.loadVersion;
 				let res: Response;
 				try {
-					res = await withinOrganizationLifetime(
+					res = await settleOnlyWithinOrganizationLifetime(
 						fetch(`/org/${flight.orgId}/api/assignment-types/lanes`, {
 							method: 'PUT',
 							headers: { 'Content-Type': 'application/json' },
@@ -324,7 +304,9 @@ function enhance(base: Store<DailyAssignment>, internals: StoreInternals<DailyAs
 					}
 				} else {
 					const message = confirmedNotSaved(res)
-						? await withinOrganizationLifetime(readResponseErrorMessage(res, 'Failed to update the calendar lanes'))
+						? await settleOnlyWithinOrganizationLifetime(
+								readResponseErrorMessage(res, 'Failed to update the calendar lanes')
+							)
 						: null;
 					const showsSaved = await savedTypesShown();
 					return reportLaneOutcome(
@@ -377,7 +359,6 @@ function enhance(base: Store<DailyAssignment>, internals: StoreInternals<DailyAs
 		}
 	}
 
-	// The two saved days keep their row identities, so they replace the shown rows of the same slots.
 	async function sendSwap(method: 'POST' | 'DELETE', body: unknown): Promise<'saved' | 'changed'> {
 		const res = await internals.withinOrganization(
 			fetch(`/org/${internals.orgId()}/api/duty-rosters/swap`, {
@@ -534,15 +515,15 @@ function enhance(base: Store<DailyAssignment>, internals: StoreInternals<DailyAs
 			rosterSaves = [...rosterSaves, write];
 			latestRosterSave = write;
 			try {
-				const res = await withinOrganizationLifetime(
+				const res = await settleOnlyWithinOrganizationLifetime(
 					fetch(resource, {
 						method: 'PUT',
 						headers: { 'Content-Type': 'application/json' },
 						body: JSON.stringify({ id, ...settings })
 					})
 				);
-				if (!res.ok) throw await withinOrganizationLifetime(buildRequestError(res, 'PUT', resource));
-				const saved = assignmentTypesSchema.element.parse(await withinOrganizationLifetime(res.json()));
+				if (!res.ok) throw await settleOnlyWithinOrganizationLifetime(buildRequestError(res, 'PUT', resource));
+				const saved = assignmentTypesSchema.element.parse(await settleOnlyWithinOrganizationLifetime(res.json()));
 				if (latestRosterSave !== write || !write.inLifetime() || typesStore.orgId !== write.orgId) return null;
 				typesStore.mergeBatchResults([], [saved]);
 				confirmedCatalog = write;
@@ -765,10 +746,6 @@ function enhance(base: Store<DailyAssignment>, internals: StoreInternals<DailyAs
 		},
 
 		setAssignmentBatchOrThrow,
-		/**
-		 * Saves an open form's typed starting numbers and swaps in the roster picks they re-picked. A refusal carries
-		 * the server's reason, such as duty already pulled on the form.
-		 */
 		async saveStartingNumbers(
 			input: StartingNumbersSave
 		): Promise<{ status: 'saved' } | { status: 'refused'; message: string } | { status: 'failed' }> {

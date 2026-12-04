@@ -12,7 +12,6 @@ import type { Personnel } from '$features/personnel/contracts';
 import type { PersonnelTraining, TrainingType } from '$features/training/training.types';
 
 const AS_OF = '2026-06-15';
-/** With the base 12-month type, a completion on these dates expires this many days after AS_OF. */
 const COMPLETED_EXPIRING_IN = {
 	'-5': '2025-06-10',
 	'15': '2025-06-30',

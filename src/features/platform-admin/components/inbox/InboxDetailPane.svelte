@@ -17,7 +17,6 @@
 	let reloadFailed = $state(false);
 	let controller: AbortController | undefined;
 
-	// A response for an item the person already left, or for an older attempt, changes nothing.
 	async function read(readKey: string, keepOnError = false) {
 		controller?.abort();
 		const mine = new AbortController();
@@ -38,7 +37,6 @@
 					: { key: readKey, status: 'notFound' };
 		} catch {
 			if (mine.signal.aborted) return;
-			// After a command, the item on screen may hold a draft or a result the person still needs.
 			if (keepOnError && view?.key === readKey && view.status === 'ok') reloadFailed = true;
 			else view = { key: readKey, status: 'error' };
 		}

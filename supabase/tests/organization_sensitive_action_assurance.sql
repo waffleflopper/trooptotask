@@ -59,7 +59,6 @@ FROM (VALUES
 CREATE TEMP TABLE assurance_before AS
 SELECT id, to_jsonb(m) AS row_data FROM public.organization_memberships m WHERE id::text LIKE 'c6430000-%';
 
--- Claims mirror a Supabase access token: aal plus amr entries with Unix-second timestamps.
 CREATE FUNCTION pg_temp.act_with_claims(p_user text, p_claims jsonb) RETURNS void LANGUAGE sql AS $$
 	SELECT set_config('request.jwt.claim.sub', 'c6430000-0000-4000-8000-0000000000' || p_user, true);
 	SELECT set_config('request.jwt.claim.email', 'assurance-' || p_user || '@example.test', true);
@@ -94,8 +93,6 @@ CREATE FUNCTION pg_temp.unchanged(p_ids text[]) RETURNS boolean LANGUAGE sql AS 
 		WHERE id::text = ANY (SELECT 'c6430000-0000-4000-8000-000000000' || s FROM unnest(p_ids) s)
 	)
 $$;
-
--- Admin invitations follow the sensitive-action session rule.
 
 SELECT pg_temp.act_with_claims('01', jsonb_build_object('aal', 'aal2'));
 SET LOCAL ROLE authenticated;
@@ -185,8 +182,6 @@ SELECT is(
 	'only assured admin invitations and the ordinary member invitation persist'
 );
 
--- Owner changes to admin access follow the same rule; ordinary member edits do not.
-
 SELECT pg_temp.act_as('01', 'aal1', 960);
 SET LOCAL ROLE authenticated;
 SELECT throws_ok(
@@ -256,8 +251,6 @@ SELECT is(
 	'assured admin-access changes persist exactly'
 );
 
--- Ownership transfer requires an assured session inside the command.
-
 SELECT pg_temp.act_as('01', 'aal1', 960);
 SET LOCAL ROLE authenticated;
 SELECT throws_ok(
@@ -293,8 +286,6 @@ SELECT is(
 	'{"c6430000-0000-4000-8000-000000000001": "admin", "c6430000-0000-4000-8000-000000000008": "owner"}'::jsonb,
 	'the assured transfer swaps exactly the owner and the target'
 );
-
--- Organization deletion requires an assured owner session.
 
 SELECT pg_temp.act_as('01', 'aal1', 960);
 SET LOCAL ROLE authenticated;

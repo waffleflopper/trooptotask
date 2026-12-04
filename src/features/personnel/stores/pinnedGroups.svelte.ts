@@ -1,10 +1,3 @@
-/**
- * Pin and unpin are optimistic: the UI updates instantly, rolls back on API failure, and says so. Pins hold Group ids.
- * A `#pendingMutations` counter prevents same-Organization hydration from overwriting in-flight client changes.
- * A failed write rolls back locally; once no write is in flight the store rereads the saved pins, so a race with another
- * pin, a move or a delete cannot leave them out of step. A response from another Organization or a shell lifetime the user has left
- * changes nothing and says nothing.
- */
 import {
 	CONFIRMED_CHANGE_RETENTION_MS,
 	nextConfirmedSequence,
@@ -27,13 +20,11 @@ export class PinnedGroupsStore {
 	#pinnedGroups = $state.raw<string[]>([]);
 	#orgId = $state('');
 	#pendingMutations = 0;
-	/** Advances whenever the list changes from somewhere other than a reread: a write, a hydration or a forgotten Group. */
 	#version = 0;
 	#rereadAfterSettle = false;
 	#organizationVersion = 0;
 	#loadedLifetime = organizationLifetime();
 	#loadVersion = 0;
-	/** Saved pins and unpins, numbered so a snapshot requested before one of them has it applied again. */
 	#confirmed: { sequence: number; confirmedAt: number; groupId: string; pinned: boolean }[] = [];
 	#openReadsSince: number[] = [];
 	#prunedThrough = 0;
@@ -50,7 +41,6 @@ export class PinnedGroupsStore {
 		return this.#orgId;
 	}
 
-	/** `since` is the confirmed-change sequence the snapshot's request carried; later pins and unpins are kept. */
 	load(pinnedGroups: string[], orgId: string, since?: number) {
 		if (orgId !== this.#orgId || this.#loadedLifetime !== organizationLifetime()) {
 			this.#organizationVersion++;
@@ -75,7 +65,6 @@ export class PinnedGroupsStore {
 		this.#orgId = orgId;
 	}
 
-	/** Keeps every pin change a snapshot begun at `since` may still need until the read closes. */
 	beginRead(since: number): SnapshotRead<string[]> {
 		this.#openReadsSince = [...this.#openReadsSince, since];
 		let open = true;
@@ -101,11 +90,8 @@ export class PinnedGroupsStore {
 		this.#confirmed = [...kept, { sequence: nextConfirmedSequence(), confirmedAt, groupId, pinned }];
 	}
 
-	/** The database drops a deleted or moved-down Group's pins; this keeps the open page in step without a reload. */
 	forgetGroup(groupId: string) {
-		// Even when this tab does not show the pin, a reread still out may hold it.
 		this.#version++;
-		// An older snapshot still out may hold the pin too.
 		this.#confirm(groupId, false);
 		if (!this.#pinnedGroups.includes(groupId)) return;
 		this.#pinnedGroups = this.#pinnedGroups.filter((id) => id !== groupId);
@@ -121,11 +107,6 @@ export class PinnedGroupsStore {
 		return () => sameLifetime() && version === this.#organizationVersion;
 	}
 
-	/**
-	 * Ends one write. After a failure, the last write to settle rereads the saved pins in the background, so the write
-	 * reports at once. A reread overtaken by a newer write, hydration or forgotten Group is discarded and asked again, at
-	 * most three times, or left to the next write.
-	 */
 	async #settle(orgId: string, current: () => boolean) {
 		if (!current()) return;
 		this.#pendingMutations--;
@@ -228,7 +209,6 @@ export class PinnedGroupsStore {
 
 const pinnedGroupManagementStore = new PinnedGroupsStore();
 
-/** Other feature lanes can read pins and use the Personnel-owned toggle. */
 export const pinnedGroupsStore = {
 	get list() {
 		return pinnedGroupManagementStore.list;

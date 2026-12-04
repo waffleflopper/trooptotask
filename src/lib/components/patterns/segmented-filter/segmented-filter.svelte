@@ -4,7 +4,6 @@
 	interface Option {
 		value: T;
 		label: string;
-		/** `null` is a count still loading: its space is held so the option keeps its width when the number arrives. */
 		count?: number | null;
 	}
 
@@ -12,9 +11,7 @@
 		options: readonly Option[];
 		value: T;
 		label: string;
-		/** Shows the chosen option but takes no input, such as a setting the unit turned off. */
 		disabled?: boolean;
-		/** The id of visible help text for the choice, such as a preset's description. */
 		describedBy?: string;
 	}
 

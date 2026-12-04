@@ -24,7 +24,6 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const CLOSURE_LABELS = { 'org-closure': 'DONSA', 'federal-holiday': 'Holiday' } as const;
 const UNKNOWN_STATUS = { name: 'Unavailable', shortLabel: null, color: '#78716c', textColor: '#ffffff' };
 
-/** Draws one Person's window as strip columns, bars and a legend that names everything the strip shows. */
 export function buildPersonnelNextDays(window: PersonnelCalendarWindow): PersonnelNextDays {
 	const first = toDayNumber(window.rangeStart);
 	const days = toDayNumber(window.rangeEnd) - first + 1;

@@ -11,7 +11,6 @@ const slot = z.object({
 });
 const assignee = slot.refine(({ subject, details }) => Boolean(subject) || details.group !== null);
 const who = ({ subject, details }: z.infer<typeof slot>) => subject ?? details.group;
-/** A clear saved before clears named who held the slot carries only its day. */
 const clearedSlot = z.union([
 	slot,
 	z.object({ record: savedLabel, subject: z.null(), details: z.object({ date: dateOnlySchema }) })

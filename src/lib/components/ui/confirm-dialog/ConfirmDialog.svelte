@@ -9,7 +9,6 @@
 		message: string;
 		confirmLabel?: string;
 		cancelLabel?: string;
-		/** A third choice between Cancel and Confirm, such as "Discard and open". It does not close on its own. */
 		alternateLabel?: string;
 		onAlternate?: () => void | Promise<void>;
 		variant?: 'destructive' | 'default' | 'secondary';
@@ -17,7 +16,6 @@
 		loading?: boolean;
 		onConfirm: () => void | Promise<void>;
 		onCancel: () => void;
-		/** Where focus goes once the dialog closes, for when the control that opened it may be gone; null keeps the default. */
 		returnFocus?: () => HTMLElement | null;
 		children?: Snippet;
 	}

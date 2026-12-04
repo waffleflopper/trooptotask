@@ -10,7 +10,6 @@ import type {
 import type { PlatformAccessRequestAdminRow } from '../accessRequestTypes';
 import type { AccessRequestInvitationOrigin } from '../accessRequestTypes';
 
-/** Compose only source-owned facts; Account Setup credentials never enter this read model. */
 export async function readPlatformAccessRequestRows(input: {
 	requests: IdentityPlatformAccessRequestStore;
 	invitations: OrganizationPlatformInvitationReader;

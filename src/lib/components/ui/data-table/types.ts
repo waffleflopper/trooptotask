@@ -10,24 +10,13 @@ export interface ColumnDef<T> {
 	headerAriaLabel?: string;
 	searchValue?: (row: T) => string;
 	compare?: (a: T, b: T) => number;
-	/**
-	 * Rows this returns true for follow every other row in both directions, ordered among themselves by the column's
-	 * usual sort. Without `compare`, rows whose value is null already sort last; this gives a column with `compare` the same.
-	 */
 	sortsLast?: (row: T) => boolean;
 	searchable?: boolean;
 	sortable?: boolean;
 	align?: 'left' | 'center' | 'right';
 	width?: string;
-	/** `'none'` lifts the default 20rem body-cell cap, for content with its own fixed width. */
 	maxWidth?: 'none';
-	/** Body cells in this column are the row's header (`th scope="row"`). */
 	rowHeader?: boolean;
-	/**
-	 * Hides the column's header and cells with CSS, so the server render already fits a narrow screen.
-	 * `'md'` follows the viewport; `'@3xl'` and `'@xl'` follow the table's own width (below 48rem and 36rem), for a table
-	 * beside other columns or on a phone.
-	 */
 	hiddenBelow?: 'md' | '@3xl' | '@xl';
 	hidden?: boolean;
 }
@@ -35,7 +24,6 @@ export interface ColumnDef<T> {
 export interface PageLabels {
 	previous: string;
 	next: string;
-	/** The editorial pager's range line, for a table whose rows are only part of a larger set. */
 	range?: (range: { first: number; last: number; total: number }) => string;
 }
 

@@ -19,7 +19,6 @@ import {
 	createSupabasePlatformAccessRequestRateLimitStore
 } from './accessRequestRateLimit.server';
 
-/** Review commands bind the verified reviewer, request assurance, audit attribution and public origin. */
 export async function createPlatformAccessRequestOperations(event: RequestEvent) {
 	const { actor, adminClient, requestInfo } = await admitPlatformAdministrator(event);
 	const requests = createIdentityPlatformAccessRequestStore(adminClient);

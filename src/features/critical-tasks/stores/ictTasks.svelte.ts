@@ -16,7 +16,6 @@ import type { ChunkReply } from '$lib/components/patterns/import-flow';
 interface IctTasksExtensions extends Record<string, unknown> {
 	load: (items: IctTask[], orgId: string) => void;
 	importChunk: (records: IctTaskImportRecord[]) => Promise<ChunkReply>;
-	/** Sends every participant, including guards, in one move and adopts the full acknowledgement. */
 	reorder: (changes: IctTaskOrderChange[]) => Promise<void>;
 }
 

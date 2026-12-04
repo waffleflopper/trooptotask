@@ -16,7 +16,6 @@ async function send<T = CalendarEvent>(
 	return response.json();
 }
 
-/** `id` is minted once per draft, so a resend after a lost reply finds the event instead of adding another. */
 export const createEventRequest = (orgId: string, id: string, draft: EventDraft) =>
 	send(orgId, '', 'POST', { id, draft });
 

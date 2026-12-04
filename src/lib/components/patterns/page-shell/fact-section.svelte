@@ -7,18 +7,14 @@
 
 	type Props = Omit<HTMLAttributes<HTMLElement>, 'title'> & {
 		open?: boolean;
-		/** `destructive` draws the section's 2px rule in the destructive color, for Danger zone. */
 		variant?: 'default' | 'destructive';
-		/** Closes the untitled rows with a rule after the last one, for a page that ends on them. */
 		endRule?: boolean;
 		children?: Snippet;
 	} & (
 			| {
 					title: string;
-					/** A one-line digest that makes the section collapsible, shown beside the title while it is closed. */
 					summary?: string;
 			  }
-			/** Without a title the rows open under the page header, as the settings pages do. */
 			| { title?: undefined; summary?: undefined }
 		);
 

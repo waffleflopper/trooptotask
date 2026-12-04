@@ -239,7 +239,6 @@ function lineHeight(sheet: Sheet, line: SheetLine): number {
 	return line.kind === 'group' ? geometry.groupHeight : geometry.rowHeight;
 }
 
-/** Keeps a group header with at least one of its people, and repeats it when a group runs onto another page. */
 function paginate(sheet: Sheet, capacity: number): SheetLine[][] {
 	const pages: SheetLine[][] = [[]];
 	let used = 0;
@@ -370,7 +369,6 @@ function drawQuarterHead(doc: jsPDF, sheet: Sheet, gridLeft: number, dayWidth: n
 	});
 }
 
-/** Month draws every day; 3-Month draws week starts, with a firmer rule where a month begins. */
 function drawDayRules(doc: jsPDF, sheet: Sheet, gridLeft: number, dayWidth: number, top: number, bottom: number): void {
 	sheet.days.forEach((day, index) => {
 		if (index === 0) return;
@@ -440,7 +438,6 @@ function pieceBox(piece: TrackPiece, gridLeft: number, dayWidth: number) {
 	return { x, width };
 }
 
-/** Duty markers can cut an item into pieces; its label goes on the widest one. */
 function widest(boxes: readonly { width: number }[]): number {
 	return boxes.reduce((best, box, index) => (box.width > boxes[best].width ? index : best), 0);
 }
@@ -492,10 +489,6 @@ function drawBar(
 	});
 }
 
-/**
- * The layout fits labels to a whole span at the full-lane size. A lane bar draws smaller text, and a duty day can cut it,
- * so its label is fitted again to the piece that carries it.
- */
 function laneLabel(sheet: Sheet, bar: CalendarBar, width: number, index: number, count: number): BarLabel {
 	const days = toDayNumber(bar.entry.endDate) - toDayNumber(bar.entry.startDate) + 1;
 	const chevrons = Number(index === 0 && bar.continuesBefore) + Number(index === count - 1 && bar.continuesAfter);
@@ -676,7 +669,6 @@ function wrapLegend(items: readonly LegendItem[]): LegendItem[][] {
 	return rows;
 }
 
-/** Names each closure while that fits, then counts them; past the row limit the rest is counted too. */
 function legendRows(doc: jsPDF, sheet: Sheet): LegendItem[][] {
 	const named = wrapLegend(legendItems(doc, sheet, 'named'));
 	const rows = named.length <= LEGEND_MAX_ROWS ? named : wrapLegend(legendItems(doc, sheet, 'counted'));
@@ -719,7 +711,6 @@ function drawFooter(doc: jsPDF, organizationName: string, page: number, pages: n
 	tracked(doc, `Page ${page} of ${pages}`, PAGE.width - PAGE.marginX, y, 5.5, FAINT, 'right');
 }
 
-/** Draws bold uppercase text with the screen's letter spacing and returns where it ends. */
 function tracked(
 	doc: jsPDF,
 	value: string,

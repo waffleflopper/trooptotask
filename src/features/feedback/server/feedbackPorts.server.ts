@@ -25,7 +25,6 @@ export interface FeedbackReview {
 	update(input: FeedbackUpdateInput): Promise<FeedbackUpdateResult>;
 }
 
-/** Facts resolved by Organization's exact account-membership read, bound by delivery. */
 export interface FeedbackOrganizationContext {
 	organizationId: string;
 	organizationName: string;
@@ -41,7 +40,6 @@ export interface FeedbackSubmissionRecord {
 	message: string;
 	pageUrl: string | null;
 	pageSection: string | null;
-	/** A captured failure this report names, already proven to belong to the submitter. */
 	errorReference: string | null;
 }
 
@@ -51,7 +49,6 @@ export interface FeedbackSubmissionStore {
 
 export interface FeedbackSubmissionDependencies {
 	store: FeedbackSubmissionStore;
-	/** Whether the captured failure exists and was attributed to this account. */
 	isOwnedErrorReference?(input: { reference: string; userId: string }): Promise<boolean>;
 	resolveOrganizationContext?(input: {
 		userId: string;
@@ -63,7 +60,6 @@ export interface FeedbackSubmission {
 	submit(input: FeedbackSubmissionInput): Promise<FeedbackSubmitResult>;
 }
 
-/** Exact saved values retained by Organization JSON and workbook exports. */
 export type FeedbackExportRow = {
 	id: string;
 	user_id: string;

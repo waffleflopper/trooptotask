@@ -50,7 +50,6 @@
 		group: `${data.status}|${data.page}`,
 		promise: data.errors.catch(() => unavailable)
 	}));
-	// A different filter or page never shows another one's rows.
 	const settled = $derived(region.settled?.group === view ? region.settled.value : null);
 	const result = $derived(settled?.status === 'ok' ? settled.data : null);
 
@@ -103,7 +102,6 @@
 		const onView = view;
 		const actor = data.adminUserId;
 		const lifetime = pageLifetime;
-		// A reply for another filter, page or operator no longer belongs on screen.
 		const sameView = () => onView === view && actor === data.adminUserId;
 		resolving = groupId;
 		actionError = null;
@@ -115,7 +113,6 @@
 						sameView() && outcome.result.type !== 'failure' ? outcome.update(options) : Promise.resolve()
 				},
 				{
-					// A reply for an earlier visit changes nothing.
 					isCurrent: () => lifetime === pageLifetime,
 					settled: (error) => {
 						if (resolving === groupId) resolving = null;

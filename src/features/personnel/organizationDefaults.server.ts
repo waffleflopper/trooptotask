@@ -1,6 +1,5 @@
 import { buildDefaultRankCatalogSeeds } from './rankCatalogOperations.server';
 
-/** Rows a new Organization starts with, written by Organization's creation transaction. */
 export function getPersonnelOrganizationDefaults() {
 	return {
 		groups: [],

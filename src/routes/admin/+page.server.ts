@@ -25,7 +25,6 @@ async function readItemForm(event: {
 	return { id: value, formData };
 }
 
-/** The queue and its stats stream in parallel; each settles to its own result, so one failed read never blanks the rest. */
 export const load: PageServerLoad = async (event) => {
 	event.depends('admin:inbox');
 	const operations = await createPlatformInboxOperations(event);

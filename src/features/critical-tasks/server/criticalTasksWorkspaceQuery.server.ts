@@ -53,7 +53,6 @@ export async function fetchCriticalTasksBootstrap(
 		throw error;
 	});
 	const groups = loadCriticalTasksItems(orgId, 'groups', ctx.groups.listCatalog());
-	// Pins only reorder Groups, so a failed read shows the Organization's order instead of failing the workspace.
 	const pinnedGroups = loadCriticalTasksItems(
 		orgId,
 		'pinned groups',

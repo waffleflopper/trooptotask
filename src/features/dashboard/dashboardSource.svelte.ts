@@ -6,10 +6,6 @@ export type DashboardSourceState<T extends object> =
 	| { status: 'off' | 'pending' | 'failed' }
 	| ({ status: 'ready' } & T);
 
-/**
- * A read behind part of the Dashboard, apart from the rest of the page: a failure shows on its own rows, and a read
- * answers only for the Organization it started in. A null answer means the source is not read for this viewer or unit.
- */
 export class DashboardSource<T extends object> {
 	#outcome = $state.raw<Outcome<T> | null>(null);
 	#request = 0;
@@ -27,7 +23,6 @@ export class DashboardSource<T extends object> {
 		return outcome.status === 'ready' ? { status: 'ready', ...outcome.value } : { status: outcome.status };
 	}
 
-	/** Follows the page load's stream; the returned function stops following it. */
 	track(streamed: Streamed<T>, orgId: string): () => void {
 		const request = ++this.#request;
 		if (streamed === undefined) return () => {};
@@ -51,7 +46,6 @@ export class DashboardSource<T extends object> {
 		};
 	}
 
-	/** Rereads after a save: the rows stay as they were until the read lands, and stay if it fails. */
 	async refresh(orgId: string, asOf: string, stillHere: () => boolean): Promise<void> {
 		const request = ++this.#request;
 		const value = await this.#fetch(orgId, asOf);
@@ -59,7 +53,6 @@ export class DashboardSource<T extends object> {
 		this.#outcome = value ? { orgId, status: 'ready', value } : { orgId, status: 'off' };
 	}
 
-	/** Reads again after a failure, showing the loading rows until the read lands. */
 	async retry(orgId: string, asOf: string, stillHere: () => boolean): Promise<void> {
 		const request = ++this.#request;
 		this.#outcome = null;

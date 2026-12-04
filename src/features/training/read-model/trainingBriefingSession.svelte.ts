@@ -8,7 +8,6 @@ import {
 	type TrainingBriefingReportInput
 } from '../contracts';
 
-/** The briefing on screen always belongs to `report.input`; a request in flight or failed names the input it tried. */
 export type BriefingRequestState =
 	| { status: 'ready' }
 	| { status: 'loading'; input: TrainingBriefingReportInput }
@@ -20,7 +19,6 @@ export interface BriefingDetailRequest {
 	pageSize: number;
 }
 
-/** `request` names the page last asked for; `detail` is the page on screen, kept for the same scope while another page loads or fails. */
 export type BriefingDetailState =
 	| { status: 'idle' }
 	| { status: 'loading'; request: BriefingDetailRequest; detail: TrainingBriefingDetail | null }
@@ -31,7 +29,6 @@ export interface TrainingBriefingSessionOptions {
 	orgId: string;
 	initialReport: TrainingBriefingReportData;
 	fetch: typeof fetch;
-	/** Mirrors the report params for `input` into the address bar without navigating. */
 	syncAddress: (input: TrainingBriefingReportInput) => void;
 }
 
@@ -43,7 +40,6 @@ function sameScope(a: BriefingScope, b: BriefingScope): boolean {
 	return JSON.stringify(a) === JSON.stringify(b);
 }
 
-/** Filter, refetch and drill-down lifecycle for one Organization's Training Reports page. */
 export class TrainingBriefingSession {
 	report = $state.raw<TrainingBriefingReportData>() as TrainingBriefingReportData;
 	selected = $state.raw<TrainingBriefingReportInput>() as TrainingBriefingReportInput;
@@ -109,7 +105,6 @@ export class TrainingBriefingSession {
 		if (this.request.status === 'error') this.select(this.request.input);
 	}
 
-	/** Opens a cell or focus area at its first page, keeping the page size already chosen. */
 	requestDetail(scope: BriefingScope): void {
 		const pageSize = this.detail.status === 'idle' ? DEFAULT_BRIEFING_DETAIL_PAGE_SIZE : this.detail.request.pageSize;
 		this.#loadDetail({ scope, page: 1, pageSize });
@@ -160,19 +155,16 @@ export class TrainingBriefingSession {
 			);
 	}
 
-	/** Shows a fresh server load of the briefing on screen; a filter change the viewer already made wins. */
 	receive(report: TrainingBriefingReportData): void {
 		if (report === this.report || this.request.status !== 'ready') return;
 		if (queryFor(report.input) === queryFor(this.report.input)) this.#show(report, false);
 	}
 
-	/** Abandons every request so no late response can write into a page that has gone away. */
 	dispose(): void {
 		this.#cancel(this.#reportRequest);
 		this.#cancel(this.#detailRequest);
 	}
 
-	/** Puts the report params of the briefing on screen into the address bar. */
 	syncQuery(): void {
 		this.#options.syncAddress(this.report.input);
 	}

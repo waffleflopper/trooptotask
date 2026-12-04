@@ -26,7 +26,6 @@
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof SheetPortal>>;
 		side?: Side;
 		showCloseButton?: boolean;
-		/** `dialog` lifts a sheet opened from inside a dialog onto the dialog's layer, where it paints above it. */
 		layer?: 'sheet' | 'dialog';
 		children: Snippet;
 	} = $props();

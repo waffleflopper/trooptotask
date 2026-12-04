@@ -34,7 +34,6 @@ INSERT INTO public.personnel (id, organization_id, group_id, rank, first_name, l
 INSERT INTO public.status_types (id, organization_id, name, roster_effect)
 VALUES (pg_temp.id(601), pg_temp.id(101), 'Away', 'A');
 
--- Observe the FK's hidden provenance column without granting clients a read or bypassing RLS.
 CREATE TEMP TABLE provenance_updates (id uuid, tasking_id uuid);
 GRANT SELECT, INSERT ON pg_temp.provenance_updates TO authenticated;
 CREATE FUNCTION pg_temp.observe_provenance() RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$

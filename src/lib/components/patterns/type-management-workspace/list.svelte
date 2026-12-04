@@ -20,7 +20,6 @@
 		wasHidden = mobileHidden;
 	});
 
-	// A resize that hides this pane would strand focus on an invisible row.
 	$effect(() =>
 		whenSinglePaneStarts(() => {
 			if (mobileHidden && ref?.contains(document.activeElement)) focusDetailHeading(ref.closest(LAYOUT));

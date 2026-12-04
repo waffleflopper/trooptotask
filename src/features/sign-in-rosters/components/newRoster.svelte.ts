@@ -1,5 +1,5 @@
 import type { GroupTree, Personnel, RankCatalogEntry } from '$features/personnel/contracts';
-import { stillInOrganizationLifetime, withinOrganizationLifetime } from '$lib/stores/core';
+import { stillInOrganizationLifetime, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 import { formatToday } from '$lib/utils/dates';
 import { emptySignInRosterFilter, filterSignInRosterPersonnel, type SignInRosterFilter } from '../signInRosterFilter';
 import type { SignInRoster } from '../sign-in-rosters.types';
@@ -25,7 +25,6 @@ interface Inputs {
 	rankCatalog: () => readonly RankCatalogEntry[] | undefined;
 }
 
-/** The new-roster form: its fields, who they select, and the order that selection prints and saves in. */
 export class NewRoster {
 	#inputs: Inputs;
 	#openedOn = formatToday();
@@ -87,7 +86,6 @@ export class NewRoster {
 		this.filter = emptySignInRosterFilter();
 	}
 
-	/** Selects every rank of a shortcut, or drops them all when they are already all selected. */
 	toggleRanks(ranks: readonly string[]) {
 		if (ranks.length === 0) return;
 		const all = ranks.every((rank) => this.filter.ranks.includes(rank));
@@ -96,7 +94,6 @@ export class NewRoster {
 			: [...this.filter.ranks, ...ranks.filter((rank) => !this.filter.ranks.includes(rank))];
 	}
 
-	/** Saves the roster. Resolves the stored roster, or null when it was refused or the sheet is no longer open. */
 	async save(): Promise<SignInRoster | null> {
 		if (!this.canSave || this.saving) return null;
 		this.saving = true;
@@ -114,7 +111,7 @@ export class NewRoster {
 		};
 
 		try {
-			const res = await withinOrganizationLifetime(
+			const res = await settleOnlyWithinOrganizationLifetime(
 				fetch(`/org/${this.#inputs.orgId}/api/sign-in-rosters`, {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
@@ -125,7 +122,7 @@ export class NewRoster {
 					})
 				})
 			);
-			const payload = (await withinOrganizationLifetime(res.json().catch(() => ({})))) as SignInRoster & {
+			const payload = (await settleOnlyWithinOrganizationLifetime(res.json().catch(() => ({})))) as SignInRoster & {
 				message?: unknown;
 			};
 			if (!alive()) return null;

@@ -133,8 +133,6 @@ function mapOutboxRow(row: OrganizationInvitationEmailOutboxRow): OrganizationIn
 	};
 }
 
-// The account-setup invitation links to setup-link recovery, never to the setup link
-// itself: the raw setup token is stored hashed, and outbox retry re-renders this URL from scratch.
 function makeSetupLinkRecoveryPath(email: string | undefined): string {
 	const recipient = normalizeEmail(email ?? '');
 	if (!recipient) {

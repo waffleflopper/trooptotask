@@ -10,9 +10,7 @@ const projectedEventSchema = z.object({
 	startsOn: dateOnlySchema,
 	endsOn: dateOnlySchema,
 	cancelled: z.boolean(),
-	/** A Tasking on the Event that is not cancelled is in the reader's scope. The Calendar does not use it. */
 	hasWork: z.boolean(),
-	/** The other Organization running the Event; null when we host it. */
 	host: z.string().nullable()
 });
 
@@ -32,38 +30,26 @@ const projectedCommitmentSchema = z.object({
 	endsOn: dateOnlySchema
 });
 
-/** What `calendar_range_projection` returns; the database has already applied the reader's read policy. */
 export const calendarProjectionSchema = z.object({
 	events: z.array(projectedEventSchema),
 	suspenses: z.array(projectedSuspenseSchema),
 	commitments: z.array(projectedCommitmentSchema)
 });
 
-/** An Event that overlaps the range. A cancelled Event stays so the Calendar can say so. */
 export type ProjectedEvent = z.infer<typeof projectedEventSchema>;
 
-/** An open, in progress or blocked Tasking the reader can see, due inside the range. */
 export type ProjectedSuspense = z.infer<typeof projectedSuspenseSchema>;
 
-/**
- * A picked Person committed to an active Tasking over its execution dates, which may run past the range.
- * Only People in the reader's Calendar roster scope, on Taskings the reader can see, whose pick counts.
- */
 export type ProjectedCommitment = z.infer<typeof projectedCommitmentSchema>;
 
 export type CalendarProjection = z.infer<typeof calendarProjectionSchema>;
 
-/** What the Calendar's quick cards and toolbar badge need beyond the projection, from the same read. */
 export interface CalendarTaskingFacts {
-	/** Every open, in progress or blocked Tasking the reader can see. */
 	taskings: Record<string, TaskingRowFacts>;
-	/** The Tasking summary of each Event in the range. */
 	events: Record<string, EventTaskingSummary>;
-	/** Active Taskings that are overdue, blocked or short of people, across the Organization. */
 	needAction: number;
 }
 
-/** The projection of one range read: the facts, or the one region that could not load. */
 export type CalendarProjectionRead =
 	| ({ kind: 'loaded'; facts: CalendarTaskingFacts } & CalendarProjection)
 	| { kind: 'failed' };
@@ -72,12 +58,10 @@ export const EMPTY_PROJECTION: CalendarProjection = { events: [], suspenses: [],
 
 export const EMPTY_TASKING_FACTS: CalendarTaskingFacts = { taskings: {}, events: {}, needAction: 0 };
 
-/** The same rule as an Event's `needAction` count in `calendar_tasking_workspace`. */
 export function taskingNeedsAction(facts: TaskingRowFacts, today: string): boolean {
 	return facts.status === 'blocked' || facts.suspenseOn < today || facts.picked < (facts.required ?? 0);
 }
 
-/** Trims the workspace to active Taskings and the range's Events, so a long history does not ride every read. */
 export function calendarTaskingFacts(
 	projection: CalendarProjection,
 	workspace: TaskingWorkspace,
@@ -98,12 +82,10 @@ export function calendarTaskingFacts(
 	return { taskings, events, needAction };
 }
 
-/** The latest read answers for every active Tasking; Event summaries from earlier ranges stay. */
 export function mergeTaskingFacts(current: CalendarTaskingFacts, next: CalendarTaskingFacts): CalendarTaskingFacts {
 	return { taskings: next.taskings, events: { ...current.events, ...next.events }, needAction: next.needAction };
 }
 
-/** Reads of adjacent ranges both return an Event or commitment that spans their edge, so each identity is kept once. */
 export function mergeProjections(current: CalendarProjection, next: CalendarProjection): CalendarProjection {
 	return {
 		events: uniqueBy([...current.events, ...next.events], (event) => event.id).sort(
@@ -117,7 +99,6 @@ export function mergeProjections(current: CalendarProjection, next: CalendarProj
 	};
 }
 
-/** A fresh read of `range` replaces what an earlier read held there, so a completed Tasking's rail does not linger. */
 export function replaceProjectionRange(
 	current: CalendarProjection,
 	range: { rangeStart: string; rangeEnd: string },

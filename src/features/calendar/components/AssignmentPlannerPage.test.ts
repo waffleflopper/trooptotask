@@ -78,7 +78,6 @@ const personnel: Personnel[] = [
 	}
 ];
 
-/** Answers month roster reads with `rosters`, day reads with a type that has no open roster, and every other request with `rest`. */
 function routedFetch(
 	rest: (url: string, init?: RequestInit) => Promise<Response>,
 	rosters: () => Promise<Response> = async () => Response.json([])
@@ -125,7 +124,6 @@ function renderPage(
 	});
 }
 
-// Roster counts load on every Organization-wide render; a test that reads them stubs fetch itself.
 beforeEach(() => {
 	vi.stubGlobal(
 		'fetch',
@@ -415,10 +413,6 @@ describe('planner roster replacement', () => {
 		assigneeId
 	});
 
-	/**
-	 * Routes the Organization's duty roster and calendar range reads; `replaceStatus` answers the replacement write and
-	 * a Fill from roster. `failedRanges` range reads fail before the rest answer.
-	 */
 	function replacementFetch(
 		replaceStatus: number,
 		rangeAssignments: () => ReturnType<typeof planned>[],
@@ -614,7 +608,6 @@ describe('planner duty swaps', () => {
 	const exchanged = [planned('a-20', '2026-10-20', 'person-2'), planned('a-23', '2026-10-23', 'person-1')];
 	const restored = [planned('a-20', '2026-10-20', 'person-1'), planned('a-23', '2026-10-23', 'person-2')];
 
-	/** Answers the roster month read with whatever swaps `state.swaps` holds, and the swap endpoints with `reply`. */
 	function swapFetch(state: { swaps: unknown[] }, reply: (method: string) => Response) {
 		const requests: { method: string; url: string; body?: unknown }[] = [];
 		const monthReads = vi.fn();
@@ -793,7 +786,6 @@ describe('planner visible-month loading', () => {
 			specialDays: []
 		});
 	}
-	/** Answers a range read with exactly the collections its URL names. */
 	function answer(url: string, dailyAssignments = [saved]) {
 		const params = new URL(url, 'http://localhost').searchParams;
 		const collections = params.get('collections')?.split(',') ?? [];

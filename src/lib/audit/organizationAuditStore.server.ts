@@ -6,7 +6,6 @@ export interface OrganizationAuditRow {
 	resource_id: string | null;
 	details: Record<string, unknown> | null;
 	timestamp: string;
-	/** Saved labels; absent or null on entries written before them. */
 	actor_label?: string | null;
 	record_label?: string | null;
 	subject_personnel_id?: string | null;
@@ -23,10 +22,6 @@ export interface OrganizationAuditFilters {
 }
 
 export interface OrganizationAuditStore {
-	/**
-	 * The newest `limit` entries after `after`, ordered on (timestamp, id) descending, and whether older ones remain.
-	 * Both are unique together, so a page never repeats or skips an entry that shares a timestamp.
-	 */
 	listLogs(input: {
 		orgId: string;
 		filters: OrganizationAuditFilters;

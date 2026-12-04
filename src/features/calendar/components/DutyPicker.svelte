@@ -18,15 +18,9 @@
 		typeName: string;
 		assignTo: AssignmentType['assignTo'];
 		date: Date;
-		/** Where the popup is positioned. */
 		anchor: HTMLElement;
-		/** Where focus lands on close, for an anchor that may be gone by then; defaults to the anchor. */
 		returnFocusTo?: () => HTMLElement | null;
 		options: readonly DutyPickerOption[];
-		/**
-		 * The read of this day's roster counts, for an operator who sees them. `stale`: a refresh failed, so the counts
-		 * shown may miss the latest write. `before`: the day is before the roster's form, and what saving duty there does.
-		 */
 		counts?: {
 			status: 'loading' | 'ready' | 'error';
 			stale?: boolean;
@@ -34,13 +28,9 @@
 			before?: BeforeRosterForm;
 		};
 		onAssign: (assigneeId: string) => Promise<boolean>;
-		/** Offered only for a slot that already has someone. */
 		onClear?: () => Promise<boolean>;
-		/** Offered on a filled roster day that can trade with another day. Picking it hands the day to the swap popover. */
 		onSwap?: () => void;
-		/** The day is half of a swap. `onUndo` is absent once either day has passed. */
 		swapped?: { note: string; onUndo?: () => Promise<boolean> };
-		/** Opened from a roster replacement's Someone else, so a pick re-picks the later roster days too. */
 		replacing?: boolean;
 		onClose: () => void;
 	}
@@ -65,8 +55,6 @@
 	const searching = $derived(search.trim().length > 0);
 	const inPool = (option: DutyPickerOption) =>
 		option.kind === 'group' || (!option.offRoster && !option.countUnavailable);
-	// People outside the pool appear only for a name search, so the list is the roster until someone looks further.
-	// A pool with no one in it that day, such as before anyone's history starts, lists them instead of nothing.
 	const poolEmpty = $derived(!options.some(inPool));
 	const visibleOptions = $derived(
 		searching
@@ -91,7 +79,6 @@
 	);
 
 	type PersonOption = Extract<DutyPickerOption, { kind: 'personnel' }>;
-	/** An unavailable person the operator chose, held until they confirm or go back to the list. */
 	let confirming = $state<PersonOption | null>(null);
 	let pending = $state(false);
 	let dismissed = false;

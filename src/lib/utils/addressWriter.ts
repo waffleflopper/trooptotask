@@ -6,11 +6,8 @@ import { visibleUrl } from './visibleUrl';
 type PageState = typeof page.state;
 
 export interface AddressWrite {
-	/** Edits a copy of the address bar's URL, for example to set or delete a search param. */
 	url?: (url: URL) => void;
-	/** Defaults to the current `page.state`, so an open drawer or Help keeps its history. */
 	state?: PageState;
-	/** Adds a history entry, so Back undoes the write. Otherwise the write replaces the current entry. */
 	push?: boolean;
 }
 
@@ -38,15 +35,10 @@ export function takeOneTimeParam(name: string): string | null {
 	return value;
 }
 
-/**
- * Writes one at a time and keeps only the latest write still waiting, so fast typing lands in order and does not pile
- * up history writes. A run stops once the reader has left the page it started on, and a failed write drops the rest.
- */
 export class LatestAddressWriter {
 	#next: AddressWrite | null = null;
 	#run: Promise<void> | null = null;
 
-	/** Whether a write is still landing, so the address may not show the latest one yet. */
 	get writing(): boolean {
 		return this.#run !== null;
 	}

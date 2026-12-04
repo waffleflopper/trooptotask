@@ -17,7 +17,6 @@ INSERT INTO public.account_setup_links(id,access_request_id,token_hash,expires_a
  ('e2000000-0000-4000-8000-000000000004','e1000000-0000-4000-8000-000000000004','create-source','2030-01-01'),
  ('e2000000-0000-4000-8000-000000000005','e1000000-0000-4000-8000-000000000005','create-target','2030-01-01'),
  ('e2000000-0000-4000-8000-000000000007','e1000000-0000-4000-8000-000000000007','legacy-target','2030-01-01');
--- An upgraded held claim predates the attempt trigger, so it has no witness.
 INSERT INTO public.account_setup_links(id,access_request_id,token_hash,expires_at,claimed_at)
 VALUES ('e2000000-0000-4000-8000-000000000006','e1000000-0000-4000-8000-000000000006','legacy-source','2030-01-01',now());
 INSERT INTO auth.users(id,email,encrypted_password,raw_user_meta_data)
@@ -41,7 +40,6 @@ SELECT throws_ok($$SELECT public.reconcile_account_setup_claim('e2000000-0000-40
  '42501',NULL,'browser recovery RPC denied');
 RESET ROLE;
 
--- A malformed approved request cannot enter the email-scoped recovery lock.
 INSERT INTO public.access_requests(id,email,name,status, approval_basis) VALUES
  ('e1000000-0000-4000-8000-000000000010','','Blank Email','approved', 'platform_review');
 INSERT INTO public.account_setup_links(id,access_request_id,token_hash,expires_at) VALUES
@@ -136,8 +134,6 @@ SELECT is(public.complete_account_setup_recovery('e2000000-0000-4000-8000-000000
 SELECT is((SELECT setup_user_id FROM public.access_requests WHERE id='e1000000-0000-4000-8000-000000000002'),
  'e3000000-0000-4000-8000-000000000001'::uuid,'request linked to witnessed user');
 
--- A new Auth user is confirmed by the INSERT itself. A later replacement of
--- the source link does not erase the committed password or block finalization.
 SET LOCAL ROLE service_role;
 SELECT is((SELECT claim_status FROM public.claim_account_setup_link_for_session(
  'e2000000-0000-4000-8000-000000000004','e1000000-0000-4000-8000-000000000004',now())),
@@ -260,8 +256,6 @@ SELECT is((SELECT count(*)::integer FROM public.account_setup_links WHERE id IN
  ('e2000000-0000-4000-8000-000000000004','e2000000-0000-4000-8000-000000000005')
  AND claimed_at IS NOT NULL AND used_at IS NOT NULL),2,'source and target links are consumed');
 
--- If Auth's email changes after the witnessed write, old-email setup proof
--- cannot finalize that user even though the original marker still committed.
 INSERT INTO public.access_requests(id,email,name,status, approval_basis) VALUES
  ('e1000000-0000-4000-8000-000000000008','changed@example.test','Changed Source','approved', 'platform_review'),
  ('e1000000-0000-4000-8000-000000000009','changed@example.test','Changed Target','approved', 'platform_review');

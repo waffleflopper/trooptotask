@@ -1,5 +1,3 @@
--- Calendar readers get the pool each DA 6 form drew from, whatever their Group scope, and never a form's record.
--- Run only against the isolated synthetic SQL test database.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -54,7 +52,6 @@ INSERT INTO public.assignment_types (id, organization_id, name, short_name, assi
   (pg_temp.id(402), pg_temp.id(101), 'Charge of Quarters', 'CQ', 'personnel'),
   (pg_temp.id(403), pg_temp.id(102), 'Bravo Duty', 'BD', 'personnel');
 
--- Staff Duty drew from everyone, then from 68W up to SGT, then from NCOICs only. Each closed form keeps a record.
 SELECT pg_temp.form_edits(true);
 UPDATE public.roster_forms SET starts_on = '2026-10-01',
   rules = '{"pool": {"mos": [], "role": ["NCOIC"], "groupIds": [], "rank": null}, "weekendMode": "same"}'

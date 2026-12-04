@@ -5,7 +5,6 @@
 	import { groupManagementStore } from '../stores/groups.svelte';
 	import GroupTreeEditor from './GroupTreeEditor.svelte';
 
-	/** The Group tree editor wired to the Organization's stores, for pages outside Manage Groups. */
 	let { ctx }: { ctx: PersonnelPageContext } = $props();
 
 	const commands = $derived(createGroupStructureCommands(ctx.peek));

@@ -56,10 +56,6 @@ function parseFeatureSwitch(value: unknown): FeatureSwitchChange | undefined {
 
 const SWITCH_WRITE_ATTEMPTS = 3;
 
-/**
- * Reads what a switch or floor change replaces. A switch applies to the stored set and writes only while
- * that set is unchanged, so two admins' overlapping saves both land and each audit names what it replaced.
- */
 async function withFeatureSettings(
 	port: OrganizationPolicyWritePort,
 	orgId: string,

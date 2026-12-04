@@ -42,7 +42,6 @@
 				data?: CalendarWorkspaceData;
 			};
 		};
-		/** Shown while the planner keeps days a workspace refresh could not read again. */
 		staleRefreshAlert?: Snippet;
 	}
 
@@ -61,15 +60,12 @@
 	const month = calendarRange.need(() => (canMutate ? monthCoverage : null));
 	const rangeReady = $derived(dailyAssignmentsStore.orgId === data.orgId && month.matrixStatus === 'ready');
 
-	// Copy takes from the month before the shown one, which also holds the days a first week reaches back to.
 	const copySourceCoverage = $derived.by((): CalendarCoverage => {
 		const previous = addMonths(startOfMonth(calendarStore.currentDate), -1);
 		return { assignments: { rangeStart: formatDate(previous), rangeEnd: formatDate(endOfMonth(previous)) } };
 	});
 	const copySource = calendarRange.need(() => (canMutate && rangeReady ? copySourceCoverage : null));
 
-	// Counts span the whole Organization, so only an Organization-wide operator reads them. The read starts
-	// beside the range read and never waits on it.
 	const rosterRead = new PlannerRosterRead();
 	const showsRosters = $derived(canMutate && org.scopeSet.kind === 'organization');
 	const rosterMonth = $derived(formatDate(calendarStore.currentDate).slice(0, 7));
@@ -78,8 +74,6 @@
 		rosterRead.load({ orgId: data.orgId, month: rosterMonth, today: formatDate(new Date()) });
 	});
 
-	// A refused roster write means another operator changed assignments, which the grid must show before anyone
-	// assigns again. When that re-read fails, the month stays locked until a retry reads it.
 	let staleRead = $state<{ orgId: string; days: CalendarBufferedRange } | null>(null);
 	let retryingRead = $state(false);
 
@@ -111,8 +105,6 @@
 			: undefined
 	);
 
-	// Every confirmed write refreshes the counts on its own. A refused fill wrote nothing, so the counts are read
-	// again for the next preview.
 	async function fillFromRoster(fill: Parameters<typeof dailyAssignmentsStore.fillFromRoster>[0]) {
 		const result = await dailyAssignmentsStore.fillFromRoster(fill);
 		if (result === 'changed') await rereadAfterRefusal();

@@ -75,7 +75,6 @@ const pick = (
 	...more
 });
 
-/** What the planner's Fill from roster previews for Tue 20 through Mon 26: Adams and Baker take turns. */
 const ROTATION: RosterFillPreview = {
 	picks: [
 		pick('2026-10-20', 'p-adams', 4),
@@ -101,7 +100,6 @@ const fetchMock = vi.fn();
 
 type Days = { from: string; through: string };
 
-/** Answers each fill preview with the rotation's picks on its days unless a test overrides it; any other request fails the test. */
 function answerPreviews(
 	answer: (days: Days) => Promise<Response> = ({ from, through }) =>
 		respond({ picks: ROTATION.picks.filter(({ date }) => date >= from && date <= through), unfilled: [] })

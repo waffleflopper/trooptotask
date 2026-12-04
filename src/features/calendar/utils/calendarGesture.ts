@@ -1,4 +1,3 @@
-/** A touch start day waiting for its end tap. */
 export interface Armed {
 	readonly personId: string;
 	readonly day: number;
@@ -13,7 +12,6 @@ export type GestureState =
 			readonly day: number;
 			readonly x: number;
 			readonly pointerId: number;
-			/** The start day this touch would complete, restored if the touch turns out to be a pan. */
 			readonly armed: Armed | null;
 	  }
 	| {
@@ -62,15 +60,12 @@ export type GestureEvent =
 	  }
 	| { readonly type: 'move'; readonly day: number; readonly x: number; readonly pointerId: number }
 	| { readonly type: 'release'; readonly pointerId: number }
-	/** The browser took the touch for scrolling. */
 	| { readonly type: 'pointer-cancel'; readonly pointerId: number }
-	/** An explicit dismiss: Escape, a tap elsewhere, a page change or unmount. */
 	| { readonly type: 'cancel' };
 
 export type GestureEffect =
 	| { readonly type: 'none' }
 	| { readonly type: 'capture' }
-	/** The tap that ended this step must not also reach the cell's own click. */
 	| { readonly type: 'consume-click' }
 	| { readonly type: 'quick-add'; readonly personId: string; readonly start: number; readonly end: number }
 	| {
@@ -90,7 +85,6 @@ export const IDLE: GestureState = { kind: 'idle' };
 
 export const DRAG_THRESHOLD_PX = 4;
 
-/** Wider than the browser's own tap slop, so a touch it still delivers as a click is never taken for a pan. */
 export const TAP_SLOP_PX = 16;
 
 const NONE: GestureEffect = { type: 'none' };
@@ -109,7 +103,6 @@ export function armedStart(state: GestureState): Armed | null {
 	return state.kind === 'tapping' ? state.armed : null;
 }
 
-/** The pointer is captured on entering `selecting`, not on press, so a click on the pressed day still reaches it. */
 export function gestureStep(state: GestureState, event: GestureEvent): GestureStep {
 	if (event.type === 'cancel') return stay(IDLE);
 
@@ -225,7 +218,6 @@ export function gestureStep(state: GestureState, event: GestureEvent): GestureSt
 	}
 }
 
-/** The days the overlay marks: a drag or resize in progress, or the single armed start day. */
 export function gestureRange(state: GestureState): { readonly start: number; readonly end: number } | null {
 	switch (state.kind) {
 		case 'armed':

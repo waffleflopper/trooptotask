@@ -12,7 +12,6 @@
 		announcement: Announcement;
 		action?: Snippet;
 		below?: Snippet;
-		/** A preview is not a live message, so it is not announced as one. */
 		preview?: boolean;
 	} = $props();
 

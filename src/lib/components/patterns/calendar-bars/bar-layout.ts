@@ -1,7 +1,6 @@
 import { DAY_MS, type DayNumber, type DayWindow } from '$lib/utils/dayNumber';
 import { oneDayLabel } from './one-day-label';
 
-/** The entry fields a bar reads; callers keep their own entry type through the generics. */
 export interface BarEntry {
 	readonly id: string;
 	readonly note?: string | null;
@@ -9,7 +8,6 @@ export interface BarEntry {
 
 export interface BarStatus {
 	readonly name: string;
-	/** The stored one-day label, or null to derive one from the name. */
 	readonly shortLabel: string | null;
 	readonly color: string;
 	readonly textColor: string;
@@ -22,12 +20,10 @@ export interface AvailabilitySpan<E extends BarEntry = BarEntry, S extends BarSt
 	readonly end: DayNumber;
 }
 
-/** Whether `text` fits a bar `width` wide that also draws `chevrons` continuation marks. */
 export type LabelFit = (text: string, width: number, chevrons: number) => boolean;
 
 export type LabelPolicy =
 	| { readonly view: 'month'; readonly showStatusText: boolean }
-	/** The status name alone; the strip's legend carries dates and notes. */
 	| { readonly view: 'strip' }
 	| { readonly view: '3-month'; readonly dayPx: number }
 	| { readonly view: 'print'; readonly dayWidth: number; readonly fits: LabelFit };
@@ -41,11 +37,9 @@ export type BarLabel =
 
 export type BarLane = 'full' | 'top' | 'bottom';
 
-/** A drawn part of a lower bar or summary that marker days cut. */
 export interface TrackPiece {
 	readonly start: number;
 	readonly end: number;
-	/** Stops a quarter of the way into `end`, leaving the rest of that day to its marker. */
 	readonly yieldsEnd: boolean;
 }
 
@@ -59,7 +53,6 @@ export interface Bar<E extends BarEntry = BarEntry, S extends BarStatus = BarSta
 	readonly continuesAfter: boolean;
 	readonly label: BarLabel;
 	readonly description: string;
-	/** Set by `fitMarkers` when marker days cut the bar; absent when it is drawn whole. */
 	readonly pieces?: readonly TrackPiece[];
 }
 
@@ -175,7 +168,6 @@ export function barLabel(placed: Placed, policy: LabelPolicy): BarLabel {
 	return fittedLabel(span.status, spanDays(span), visibleDays * dayWidth, chevrons, fits);
 }
 
-/** The longest of name with length, one-day label with length, or one-day label alone that fits `width`. */
 export function fittedLabel(
 	status: Pick<BarStatus, 'name' | 'shortLabel'>,
 	days: number,
@@ -275,7 +267,6 @@ export function layoutBars<E extends BarEntry, S extends BarStatus>(
 		const lanes = new Map(cluster.map((item, at) => [item, assigned[at]] as const));
 		const lower = cluster.filter((item) => lanes.get(item)! > 0);
 		for (const item of cluster) if (lanes.get(item) === 0) bars.push(bar(item, 'top'));
-		// Only a run of lower entries that needs a third lane folds; the rest of the bottom lane stays bars.
 		for (const run of overlapGroups(lower)) {
 			if (run.some((item) => lanes.get(item)! > 1)) overflows.push(overflowFor(run));
 			else bars.push(...run.map((item) => bar(item, 'bottom')));
@@ -284,7 +275,6 @@ export function layoutBars<E extends BarEntry, S extends BarStatus>(
 	return { bars, overflows };
 }
 
-/** Splits start-sorted items into runs that share a day, directly or through each other. */
 function overlapGroups<T extends Placed<BarEntry, BarStatus>>(items: readonly T[]): T[][] {
 	const groups: T[][] = [];
 	let reach = -Infinity;
@@ -298,7 +288,6 @@ function overlapGroups<T extends Placed<BarEntry, BarStatus>>(items: readonly T[
 
 export interface MarkedDay {
 	readonly day: number;
-	/** A lower bar or summary keeps the first quarter of this day's bottom lane. */
 	readonly shared: boolean;
 }
 
@@ -307,11 +296,6 @@ export interface MarkerFit<E extends BarEntry = BarEntry, S extends BarStatus = 
 	readonly markers: readonly MarkedDay[];
 }
 
-/**
- * A duty marker takes the bottom lane of its day, so every marker and every entry keeps a target of its own.
- * A full-height bar across it drops to the top lane. A lower bar or summary already in that lane keeps the
- * first quarter of the day and resumes on the next, because a fixed-height row has no third lane to move to.
- */
 export function fitMarkers<E extends BarEntry, S extends BarStatus>(
 	layout: BarLayout<E, S>,
 	markerDays: readonly number[]

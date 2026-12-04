@@ -85,7 +85,6 @@ export class OnboardingPageContext {
 			: rosterStore.readModel().scoped(this.#org.scopeSet, { status: 'active' })
 	);
 
-	/** Who wrote a note: "You", the author's name, or "Former member" when no name is known. */
 	readonly noteAuthorName: NoteAuthorLookup;
 
 	constructor(
@@ -169,7 +168,6 @@ export class OnboardingPageContext {
 		return this.rosterView.displayName(personnelId);
 	}
 
-	/** The Group's path, such as "1st Platoon › 2nd Squad", or the saved name of a Group outside the reader's tree. */
 	getPersonGroupName(personnelId: string): string | null {
 		const groupId = this.rosterView.getById(personnelId)?.groupId;
 		return groupId && this.groupTree.node(groupId)
@@ -181,7 +179,6 @@ export class OnboardingPageContext {
 		return this.rosterView.getById(personnelId);
 	}
 
-	/** The Soldier's personnel record, when this member may read it (the record page requires sensitive-record reads). */
 	profileUrl(personnelId: string): string | null {
 		const person = this.rosterView.getById(personnelId);
 		if (!person?.slug) return null;

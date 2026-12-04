@@ -6,12 +6,10 @@
 
 	interface Props {
 		region: Promise<PersonRegion<T>>;
-		/** Names the region in its error and its loading status. */
 		label: string;
 		skeleton: Snippet;
 		children: Snippet<[T]>;
 		onRetry: () => void;
-		/** Another region already reports this failure, so this one says `Unavailable` instead of a second alert. */
 		quietOnError?: boolean;
 	}
 

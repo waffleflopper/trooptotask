@@ -49,7 +49,6 @@ const nameOf = (id: string) => NAMES[Number(id.slice(-2))].toLowerCase();
 
 type Rules = { pool: { rank: null; mos: string[]; role: string[]; groupIds: string[] } | null; weekendMode: string };
 
-/** Paper frame R4 in storage: Staff Duty from 1 Oct, its first 16 days served, today 16 Oct. */
 function seedR4(ctx: Context, { rules = { pool: null, weekendMode: 'same' } as Rules, medics = [] as string[] } = {}) {
 	const org = ctx.auth.orgId;
 	ctx.store.seed('personnel', [
@@ -172,7 +171,6 @@ const fillInput = (overrides: Record<string, unknown> = {}) => ({
 	...overrides
 });
 
-/** One readable line per standing entry: `kim 12`, `ortiz A12 TDY`. */
 function standingLines(roster: PlannerRoster, standing: readonly number[]) {
 	const lines: string[] = [];
 	for (let at = 0; at < standing.length; at += 3) {
@@ -198,7 +196,6 @@ describe('loadPlannerRosters', () => {
 	it("returns today's counts, today's assignee, the excused and the month's detail days and conflicts", async () => {
 		const ctx = createWriteWithNotificationsPortsContext();
 		seedR4(ctx);
-		// Patel on a detail the 28th is a D conflict on a hand-assigned day.
 		ctx.store.seed('availability_entries', [availability(ctx.auth.orgId, 'patel', DETAIL, '2026-10-28', '2026-10-28')]);
 		ctx.store.seed('daily_assignments', [assignment(ctx.auth.orgId, '2026-10-28', 'patel')]);
 
@@ -304,7 +301,6 @@ describe('loadPlannerRosters', () => {
 	});
 });
 
-/** One readable line per picker entry: `kim 12`, `ortiz A12 TDY`. */
 function dayLines(day: RosterDay) {
 	if (day.track === null) return 'pool' in day ? day.pool.map(nameOf) : [];
 	return day.standing.map(({ personId, count, effect }) =>
@@ -384,7 +380,6 @@ describe("a duty saved before the roster's DA 6", () => {
 			'fuller 1'
 		]);
 		expect((await todayLines(ctx)).slice(0, 2)).toEqual(['ortiz A12 TDY', 'kim 11']);
-		// An excusal that ended before the form started still keeps Grant out of that day.
 		ctx.store.seed('roster_excusals', [
 			{
 				id: 'excusal-grant',
@@ -399,7 +394,6 @@ describe("a duty saved before the roster's DA 6", () => {
 		expect(dayLines((await loadRosterDay(ctx, { typeId: TYPE, today: TODAY, date: '2026-09-29' }))!)[0]).toBe(
 			'patel 12'
 		);
-		// Before anyone in the Organization was added, no one is in the pool to count the day.
 		expect(await loadRosterDay(ctx, { typeId: TYPE, today: TODAY, date: '2025-12-31' })).toEqual({
 			track: null,
 			formStartsOn: '2026-10-01',
@@ -409,7 +403,6 @@ describe("a duty saved before the roster's DA 6", () => {
 		await setDailyAssignmentSlot(ctx, { date: '2026-09-30', assignmentTypeId: TYPE, assigneeId: idOf('kim') });
 
 		expect((await ctx.calendarCatalogs.findOpenRosterForm(TYPE))?.startsOn).toBe('2026-09-30');
-		// Everyone but Ortiz has served since, so only Ortiz carries the extra day.
 		expect((await todayLines(ctx)).slice(0, 2)).toEqual(['ortiz A13 TDY', 'kim 11']);
 	});
 
@@ -541,10 +534,6 @@ describe('Fill from roster', () => {
 	});
 });
 
-/**
- * R4 with Okafor hand-assigned on the 20th, inside his leave, Moss by hand on the 22nd, and the open days filled.
- * The Organization keeps the built-in rank catalog, so ties go to the higher rank.
- */
 async function seedConflict(ctx: Context, options?: Parameters<typeof seedR4>[1]) {
 	seedR4(ctx, options);
 	ctx.store.seed(

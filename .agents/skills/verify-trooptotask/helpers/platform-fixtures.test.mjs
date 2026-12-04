@@ -149,7 +149,6 @@ test('failed deletion retains its recorded targets for a later cleanup attempt',
 	assert.deepEqual(saved, ownedState);
 });
 
-// Interpret the provider's documented logical filters independently of the helper.
 function splitFilters(value) {
 	let depth = 0,
 		start = 0;

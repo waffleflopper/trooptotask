@@ -24,7 +24,6 @@ export interface DataSheetDraftDeps {
 interface FieldRejection {
 	field: DataSheetField;
 	message: string;
-	/** The field's value when the server refused it, so the message goes away once the field changes. */
 	value: string;
 }
 
@@ -54,7 +53,6 @@ export class DataSheetDraft {
 		this.values = dataSheetValues(input.person, input.info);
 	}
 
-	/** Once the editor is gone, a save still in flight finishes on the server but writes nothing here. */
 	dispose = (): void => {
 		this.#disposed = true;
 	};
@@ -67,7 +65,6 @@ export class DataSheetDraft {
 		return fieldKey(this.values[field]) === rejection.value ? rejection.message : undefined;
 	};
 
-	/** Resolves with the saved record, or null when the save was refused or failed or the draft was disposed. */
 	save = async (): Promise<SavedDataSheet | null> => {
 		if (this.saving || this.changeCount === 0) return null;
 		const { orgId, person } = this.#input;

@@ -97,9 +97,6 @@ describe('Tasking actions', () => {
 		expect(availableActions('cancelled')).toEqual([]);
 	});
 
-	// The same 30 cells are asserted against transition_calendar_tasking in
-	// supabase/tests/calendar_tasking_transitions.sql. Change one side and the other test fails.
-	// An outcome is the resulting status, 'unchanged' (the action's target is already the status) or 'refused'.
 	const MATRIX: Record<TaskingStatusKind, Record<TaskingAction, TaskingStatusKind | 'unchanged' | 'refused'>> = {
 		open: {
 			start: 'in_progress',

@@ -12,7 +12,6 @@ const PLATFORM_USER_AUDIT_ACTIONS = [
 	'admin.user.resend_invite'
 ];
 
-// Store every target before inserting. No original Organization or access request is changed.
 export async function seedPlatform({ client, fixture, tag, ownedState, save }) {
 	if (ownedState.platform) throw new Error('Clean the existing platform seed first.');
 	const organization = {
@@ -66,7 +65,6 @@ export async function seedPlatform({ client, fixture, tag, ownedState, save }) {
 		access_scope_kind: 'organization',
 		access_scope_group_ids: []
 	}));
-	// An unconfirmed account is the only one whose User detail offers Resend Invite.
 	const pendingUser = { id: randomUUID(), email: `platform-pending-${tag}@example.test` };
 	ownedState.platform = {
 		organization,
@@ -87,7 +85,6 @@ export async function seedPlatform({ client, fixture, tag, ownedState, save }) {
 	return { ...ownedState.platform, boundary: 'Privileged synthetic prerequisites; no UI or authorization proof.' };
 }
 
-// Thirty extra Organizations put the Organizations index past one 25-row page. Clean-seeds deletes them by recorded ID.
 export async function seedOrganizationPages({ client, fixture, tag, ownedState, save }) {
 	if (ownedState.seeded.some((item) => item.kind === 'organization-pages'))
 		throw new Error('Clean the existing Organization paging seed before preparing another cohort.');
@@ -102,8 +99,6 @@ export async function seedOrganizationPages({ client, fixture, tag, ownedState, 
 	return { tag, names: rows.map(({ name }) => name), boundary: 'Privileged synthetic prerequisites; no UI proof.' };
 }
 
-// Stored Activity events across every category, severity and day, with one legacy row that carries IDs only.
-// Clean-seeds deletes them by recorded ID. The 55 filler events put Activity past one 50-row page.
 export async function seedPlatformActivity({ client, fixture, tag, ownedState, save }) {
 	if (ownedState.seeded.some((item) => item.kind === 'platform-activity'))
 		throw new Error('Clean the existing platform Activity seed before preparing another cohort.');
@@ -199,7 +194,6 @@ export async function readPlatform({ client, fixture, ownedState }) {
 	const requestIds = Object.values(seed.requests).map(({ id }) => id);
 	const userIds = seed.memberships.map(({ user_id }) => user_id);
 	const pendingUserIds = seed.pendingUser ? [seed.pendingUser.id] : [];
-	// Reused fixture Users retain unrelated Identity history from the same run.
 	const auditFilters = [
 		`org_id.eq.${seed.organization.id}`,
 		`resource_id.in.(${[seed.organization.id, ...requestIds, ...pendingUserIds].join(',')})`,
@@ -280,7 +274,6 @@ export async function readPlatform({ client, fixture, ownedState }) {
 	};
 }
 
-// Explicitly record observed User operation events; ambient history grants no deletion authority.
 export async function recordPlatformUserAudit({ client, ownedState, ids, save }) {
 	const seed = ownedState.platform;
 	if (!seed) throw new Error('Seed platform-admin first.');
@@ -318,7 +311,6 @@ export async function recordPlatformUserAudit({ client, ownedState, ids, save })
 export async function cleanPlatform({ client, fixture, ownedState, save }) {
 	const seed = ownedState.platform;
 	if (!seed) return;
-	// Restore User suspension through the UI first. Cleanup cannot silently repair product state.
 	const suspended = checked(
 		await client
 			.from('user_suspensions')

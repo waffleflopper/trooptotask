@@ -2,7 +2,6 @@ import type { SupabaseClient } from '$lib/server/database';
 import { fail } from '$lib/errors';
 import type { OnboardingLifecycleTransitionPort, OnboardingLifecycleTransitionResult } from '../contracts';
 
-/** One ordinary authenticated parent UPDATE requires the transition's current status. */
 export function createSupabaseOnboardingLifecycleTransitionPort(
 	supabase: SupabaseClient
 ): OnboardingLifecycleTransitionPort {

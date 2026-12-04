@@ -21,7 +21,6 @@ function provider(
 				const args = JSON.parse(String(init.body)) as Record<string, unknown>;
 				if (url.pathname === '/rest/v1/rpc/register_organization_file_upload') {
 					if (binding) return Response.json({ message: 'Duplicate key', code: '23505' }, { status: 409 });
-					// Admission can commit before its response is lost or malformed.
 					binding = args;
 					if (fault === 'admission-error') return Response.json({ message: 'Response unavailable' }, { status: 503 });
 					return Response.json(fault === 'admission-ack' ? 'aa181000-0000-4000-8000-000000000999' : args.p_upload_id);

@@ -3,7 +3,6 @@ import { checkDurableRateLimit, type DurableRateLimitStore } from '$lib/access/i
 const WINDOW_MS = 60 * 60 * 1000;
 export const MAX_CLIENT_REPORTS_PER_HOUR = 30;
 
-/** One budget per signed-in account, shared by the account and Organization report endpoints. */
 export async function isClientReportLimited(input: {
 	userId: string;
 	now?: Date;

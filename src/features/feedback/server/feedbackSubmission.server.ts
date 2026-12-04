@@ -123,7 +123,6 @@ export function createFeedbackSubmission(deps: FeedbackSubmissionDependencies): 
 				if (!isUuid(input.errorReference)) {
 					return { status: 'validation_error', message: 'Invalid error reference' };
 				}
-				// A reference that is missing and one that belongs to someone else look the same to the caller.
 				try {
 					const owned = await deps.isOwnedErrorReference?.({ reference: input.errorReference, userId: input.userId });
 					if (owned) errorReference = input.errorReference;

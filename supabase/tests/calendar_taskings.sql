@@ -1,7 +1,3 @@
--- Taskings belong to one Group or to the Organization. Readers see what their
--- scope covers, operators write what their scope covers, only Organization-wide
--- operators move responsibility, and status changes only through the transition
--- function. Every write below runs as an ordinary signed-in member.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -10,9 +6,6 @@ CREATE FUNCTION pg_temp.id(p_suffix text) RETURNS uuid LANGUAGE sql IMMUTABLE AS
   SELECT ('7a510000-0000-4000-8000-' || lpad(p_suffix, 12, '0'))::uuid;
 $$;
 
--- 1 owner, 2 Organization-wide Calendar operator, 3 Alpha-scoped Calendar operator,
--- 4 Organization-wide Calendar viewer, 5 member without Calendar, 6 another Organization's owner,
--- 7 Alpha-scoped Calendar viewer, 8 Calendar operator scoped to Alpha and Bravo.
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at)
 SELECT pg_temp.id(n::text), 'authenticated', 'authenticated', 'taskings-' || n || '@example.test', now()
 FROM generate_series(1, 8) AS n;
@@ -62,7 +55,6 @@ $$;
 
 SET LOCAL ROLE authenticated;
 
--- Organization-wide operators create at any responsibility.
 SELECT pg_temp.act_as('2');
 SELECT lives_ok($$SELECT pg_temp.insert_tasking('401', '201', '301')$$,
   'an Organization-wide operator creates an Alpha Tasking under an Event');
@@ -76,7 +68,6 @@ SELECT results_eq(
   'a new Tasking is Open and attributed to the signed-in member');
 SELECT is(pg_temp.kinds('401'), ARRAY['created'], 'creating a Tasking records one created entry');
 
--- Attribution and status are the database's to write.
 SELECT throws_ok(
   $$INSERT INTO public.calendar_taskings (organization_id, title, suspense_on, created_by)
     VALUES (pg_temp.id('101'), 'Forged', '2030-01-01', pg_temp.id('1'))$$,
@@ -105,7 +96,6 @@ SELECT throws_ok($$INSERT INTO public.calendar_tasking_activity (organization_id
 SELECT throws_ok($$DELETE FROM public.calendar_taskings WHERE id = pg_temp.id('401')$$,
   '42501', NULL, 'Taskings are never deleted by a client');
 
--- Shape rules.
 SELECT throws_ok(
   $$INSERT INTO public.calendar_taskings (organization_id, title, suspense_on, execution_starts_on)
     VALUES (pg_temp.id('101'), 'Half dates', '2030-01-01', '2030-01-01')$$,
@@ -135,7 +125,6 @@ SELECT throws_ok(
     VALUES (pg_temp.id('101'), 'Foreign Event', '2030-01-01', pg_temp.id('302'))$$,
   '23503', NULL, 'an Event from another Organization cannot be linked');
 
--- Edits record their own Activity.
 UPDATE public.calendar_taskings
 SET suspense_on = '2030-10-22', execution_starts_on = '2030-10-19', execution_ends_on = '2030-10-23', report_time = '05:30'
 WHERE id = pg_temp.id('401');
@@ -157,7 +146,6 @@ SELECT results_eq(
 SELECT is((SELECT id FROM public.calendar_taskings WHERE id = pg_temp.id('401')), pg_temp.id('401'),
   'unlinking and relinking keeps the same Tasking');
 
--- An Organization-wide operator reroutes; the change is recorded.
 SELECT lives_ok($$UPDATE public.calendar_taskings SET responsible_group_id = pg_temp.id('201') WHERE id = pg_temp.id('403')$$,
   'an Organization-wide operator changes responsibility');
 SELECT is(
@@ -166,7 +154,6 @@ SELECT is(
   'a responsibility change records both Groups');
 UPDATE public.calendar_taskings SET responsible_group_id = pg_temp.id('202') WHERE id = pg_temp.id('403');
 
--- A Group-scoped operator works only inside their Groups and never moves responsibility.
 SELECT pg_temp.act_as('3');
 SELECT lives_ok($$SELECT pg_temp.insert_tasking('404', '201')$$, 'an Alpha operator creates a standalone Alpha Tasking');
 SELECT lives_ok($$SELECT pg_temp.insert_tasking('405', '201', '301')$$, 'an Alpha operator creates an Alpha Tasking under an Event');
@@ -198,7 +185,6 @@ SELECT pg_temp.act_as('8');
 SELECT throws_ok($$UPDATE public.calendar_taskings SET responsible_group_id = pg_temp.id('202') WHERE id = pg_temp.id('404')$$,
   '42501', NULL, 'an operator scoped to both Groups still cannot move responsibility between them');
 
--- Readers.
 SELECT pg_temp.act_as('7');
 SELECT is((SELECT count(*)::int FROM public.calendar_taskings), 3, 'an Alpha viewer sees the three Alpha Taskings');
 SELECT is((SELECT count(*)::int FROM public.calendar_taskings WHERE id = pg_temp.id('403')), 0,
@@ -220,7 +206,6 @@ SELECT is((SELECT count(*)::int FROM public.calendar_taskings), 0, 'another Orga
 SELECT throws_ok($$SELECT pg_temp.insert_tasking('409', NULL)$$, '42501', NULL, 'another Organization cannot create here');
 SELECT throws_ok($$SELECT pg_temp.move('401', 'start')$$, 'P0002', NULL, 'another Organization cannot change status here');
 
--- The lifecycle, through the one transition function.
 SELECT pg_temp.act_as('3');
 SELECT throws_ok($$SELECT pg_temp.move('404', 'unblock')$$, '55000', NULL, 'an Open Tasking cannot be unblocked');
 SELECT throws_ok($$SELECT pg_temp.move('404', 'reopen')$$, '55000', NULL, 'an Open Tasking cannot be reopened');
@@ -279,7 +264,6 @@ SELECT results_eq(
   'cancelling a Blocked Tasking clears the block');
 SELECT throws_ok($$SELECT pg_temp.move('499', 'start')$$, 'P0002', NULL, 'an unknown Tasking reports not found');
 
--- The switch hides and freezes Taskings for every role.
 RESET ROLE;
 UPDATE public.organizations SET disabled_features = ARRAY['eventsAndTaskings'] WHERE id = pg_temp.id('101');
 SET LOCAL ROLE authenticated;
@@ -288,7 +272,6 @@ SELECT is((SELECT count(*)::int FROM public.calendar_taskings), 0, 'an owner see
 SELECT throws_ok($$SELECT pg_temp.insert_tasking('410', NULL)$$, '42501', NULL, 'an owner cannot create while the switch is off');
 SELECT throws_ok($$SELECT pg_temp.move('401', 'start')$$, 'P0002', NULL, 'status cannot change while the switch is off');
 
--- Group deletion never clears responsibility; Organization deletion takes its Taskings with it.
 RESET ROLE;
 UPDATE public.organizations SET disabled_features = '{}' WHERE id = pg_temp.id('101');
 SELECT throws_ok($$DELETE FROM public.groups WHERE id = pg_temp.id('202')$$, '23503', NULL,

@@ -8,7 +8,7 @@ import {
 	getMonthName,
 	parseDate
 } from '$lib/utils/dates';
-import { fromDayNumber, mondayOf, toDayNumber } from '$lib/utils/dayNumber';
+import { fromDayNumber, mondayOf, toDayNumber, VIEWER_DAY_DRIFT_FROM_UTC } from '$lib/utils/dayNumber';
 
 export interface CalendarBufferedRange {
 	rangeStart: string;
@@ -17,15 +17,12 @@ export interface CalendarBufferedRange {
 
 export type CalendarViewMode = 'agenda' | 'week' | 'month' | '3-month';
 
-/** Below this width a month grid needs sideways scrolling, so the Calendar opens on Agenda; matches Tailwind's `max-[641px]`. */
 export const PHONE_WIDTH_QUERY = '(width < 641px)';
 
-/** The view a Calendar opens on. Only the opening view depends on width; the view is never switched on resize. */
 export function initialCalendarView(): CalendarViewMode {
 	return typeof window !== 'undefined' && window.matchMedia?.(PHONE_WIDTH_QUERY).matches ? 'agenda' : 'month';
 }
 
-/** What a view shows from its anchor: one Monday-start week, or whole months from the anchor's month. */
 type PeriodSpan = { readonly unit: 'week' } | { readonly unit: 'months'; readonly count: number };
 
 export interface CalendarPeriod {
@@ -51,7 +48,6 @@ function monthTitle(date: Date): string {
 	return `${getMonthName(date.getMonth())} ${date.getFullYear()}`;
 }
 
-/** "9–15 Nov 2026", "27 Oct – 2 Nov 2026" or "28 Dec 2026 – 3 Jan 2027". */
 function weekTitle(mondayKey: string, sundayKey: string): string {
 	if (mondayKey.slice(0, 7) === sundayKey.slice(0, 7)) {
 		return `${Number(mondayKey.slice(8))}–${formatDayMonthYear(sundayKey)}`;
@@ -98,27 +94,20 @@ export function weekDates(anchor: Date): Date[] {
 	);
 }
 
-/** The longest span one `/api/calendar-range` or `/api/calendar-reports/status-days` read accepts, in inclusive days. */
 export const MAX_CALENDAR_RANGE_DAYS = 366;
 
-/** A view starting up to this many days after today also reads availability back to today, for the title row's count. */
 const TODAY_READ_BACK_DAYS = 90;
 
-/** The collections one range read returns; Special Days travel with assignments. */
 export const CALENDAR_RANGE_COLLECTIONS = ['availability', 'assignments', 'events'] as const;
 
 export type CalendarRangeCollection = (typeof CALENDAR_RANGE_COLLECTIONS)[number];
 
-/** What a read without `collections` returns: a tab loaded before `events` existed never asks for it. */
 export const DEFAULT_CALENDAR_RANGE_COLLECTIONS = ['availability', 'assignments'] as const;
 
-/** The collections every Calendar view needs; `events` joins them only behind the Events & Taskings switch. */
 type BaseCoverage = Required<Pick<CalendarCoverage, (typeof DEFAULT_CALENDAR_RANGE_COLLECTIONS)[number]>>;
 
-/** The days of each collection that a view needs or a coordinator holds. */
 export type CalendarCoverage = Partial<Record<CalendarRangeCollection, CalendarBufferedRange>>;
 
-/** One `/api/calendar-range` read: the collections it returns over one span. */
 export interface CalendarRangeRequest extends CalendarBufferedRange {
 	collections: CalendarRangeCollection[];
 }
@@ -139,7 +128,6 @@ export function calendarViewCoverage(
 ): BaseCoverage {
 	const { first, last } = visibleDays(anchor, view);
 	if (PERIODS[view].span.unit !== 'week') return coverageThrough(formatDate(first), formatDate(last), today);
-	// Export from a week writes the focus month, so a week reads that whole month as well as its own days.
 	const month = visibleDays(anchor, 'month');
 	return coverageThrough(
 		formatDate(first < month.first ? first : month.first),
@@ -148,7 +136,6 @@ export function calendarViewCoverage(
 	);
 }
 
-/** Every day of the three months a 3-Month view shows, from the anchor's month. */
 export function longRangeDates(anchor: Date): Date[] {
 	const first = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
 	return [0, 1, 2].flatMap((offset) => {
@@ -157,15 +144,12 @@ export function longRangeDates(anchor: Date): Date[] {
 	});
 }
 
-/**
- * The bootstrap holds the anchor month's view and the month after it, so Next month needs no read.
- * The server knows only its UTC day, and every viewer's day is within one day of it, so availability
- * starts at the earliest of those days within the read-back and covers each viewer's today.
- */
 export function initialCalendarCoverage(anchor: Date, serverToday: string): BaseCoverage {
 	const firstVisible = formatDate(new Date(anchor.getFullYear(), anchor.getMonth(), 1));
 	const readBackStart = shiftDate(firstVisible, -TODAY_READ_BACK_DAYS);
-	const viewerDays = [-1, 0, 1].map((days) => shiftDate(serverToday, days));
+	const viewerDays = Array.from({ length: 2 * VIEWER_DAY_DRIFT_FROM_UTC + 1 }, (_, index) =>
+		shiftDate(serverToday, index - VIEWER_DAY_DRIFT_FROM_UTC)
+	);
 	return coverageThrough(
 		firstVisible,
 		formatDate(endOfMonth(new Date(anchor.getFullYear(), anchor.getMonth() + 1, 1))),
@@ -177,7 +161,6 @@ function shiftDate(dateKey: string, days: number): string {
 	return fromDayNumber(toDayNumber(dateKey) + days);
 }
 
-/** The parts of `requested` that `loaded` lacks; a request that misses `loaded` entirely is its own only gap. */
 export function getCalendarRangeGaps(
 	loaded: CalendarBufferedRange | null,
 	requested: CalendarBufferedRange
@@ -196,7 +179,6 @@ export function getCalendarRangeGaps(
 	return gaps;
 }
 
-/** Adjacent spans of at most `MAX_CALENDAR_RANGE_DAYS` inclusive days that together cover `range`. */
 export function chunkCalendarReadRange(range: CalendarBufferedRange): CalendarBufferedRange[] {
 	const last = toDayNumber(range.rangeEnd);
 	const chunks: CalendarBufferedRange[] = [];
@@ -209,10 +191,6 @@ export function chunkCalendarReadRange(range: CalendarBufferedRange): CalendarBu
 	return chunks;
 }
 
-/**
- * The reads that bring `loaded` up to `needed`: each collection's missing days, in spans of at most
- * `MAX_CALENDAR_RANGE_DAYS`. Collections whose missing days overlap share one read over both spans.
- */
 export function planCalendarRangeReads(loaded: CalendarCoverage, needed: CalendarCoverage): CalendarRangeRequest[] {
 	let reads: CalendarRangeRequest[] = [];
 	for (const collection of CALENDAR_RANGE_COLLECTIONS) {
@@ -240,7 +218,6 @@ export function planCalendarRangeReads(loaded: CalendarCoverage, needed: Calenda
 	);
 }
 
-/** Whether a range read returns this span; it returns every span that overlaps the range. */
 export function rangeCoversSpan(range: CalendarBufferedRange) {
 	return (item: { startDate: string; endDate: string }) =>
 		item.endDate >= range.rangeStart && item.startDate <= range.rangeEnd;

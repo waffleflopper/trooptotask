@@ -55,9 +55,7 @@ BEGIN
   PERFORM dblink_exec(connection_name, format('SET LOCAL request.jwt.claim.sub = %L',
     'd1684055-0000-4000-8000-' || lpad(actor::text, 12, '0')));
 END; $$;
--- Scheduling setup, not an assertion: the waiter must be blocked before the
--- blocker finishes, or the interleaving under test never happened.
-CREATE FUNCTION pg_temp.await_wait(waiter text, blocker text) RETURNS void LANGUAGE plpgsql AS $$
+CREATE FUNCTION pg_temp.wait_until_blocked(waiter text, blocker text) RETURNS void LANGUAGE plpgsql AS $$
 DECLARE deadline timestamptz := clock_timestamp() + interval '5 seconds';
 BEGIN
   LOOP
@@ -114,7 +112,7 @@ SELECT pg_temp.begin_as('a', 1);
 SELECT pg_temp.call('a', pg_temp.order_sql('402,403,401', '401,402,403'));
 SELECT pg_temp.begin_as('b', 3);
 SELECT pg_temp.send('b', pg_temp.order_sql('403,401,402', '401,402,403'));
-SELECT pg_temp.await_wait('b', 'a');
+SELECT pg_temp.wait_until_blocked('b', 'a');
 SELECT pg_temp.exec('a', 'COMMIT');
 SELECT is(pg_temp.result('b'), '{"sqlstate":"STO01"}', 'a different reorder from the same old order is a conflict');
 SELECT pg_temp.exec('b', 'ROLLBACK');
@@ -124,7 +122,7 @@ SELECT pg_temp.begin_as('a', 1);
 SELECT pg_temp.call('a', pg_temp.order_sql('401,402,403', '402,403,401'));
 SELECT pg_temp.begin_as('b', 3);
 SELECT pg_temp.send('b', pg_temp.order_sql('401,402,403', '402,403,401'));
-SELECT pg_temp.await_wait('b', 'a');
+SELECT pg_temp.wait_until_blocked('b', 'a');
 SELECT pg_temp.exec('a', 'COMMIT');
 SELECT is(pg_temp.result('b'), '{"value":""}', 'the same reorder from two people converges without a conflict');
 SELECT pg_temp.exec('b', 'COMMIT');
@@ -152,7 +150,7 @@ SELECT pg_temp.hold('a', $$WITH gone AS (DELETE FROM public.status_types WHERE i
   SELECT to_jsonb(count(*)) FROM gone$$);
 SELECT pg_temp.begin_as('b', 1);
 SELECT pg_temp.send('b', pg_temp.order_sql('404,401,402,403', '403,402,401,404'));
-SELECT pg_temp.await_wait('b', 'a');
+SELECT pg_temp.wait_until_blocked('b', 'a');
 SELECT pg_temp.exec('a', 'COMMIT');
 SELECT is(pg_temp.result('b'), '{"sqlstate":"STO01"}', 'the waiting reorder sees the deletion as a conflict');
 SELECT pg_temp.exec('b', 'ROLLBACK');
@@ -174,7 +172,7 @@ SELECT pg_temp.begin_as('a', 1);
 SELECT pg_temp.call('a', $$SELECT to_jsonb(pg_advisory_xact_lock(hashtextextended('calendar-status-order:' || #101::text, 0))::text)$$);
 SELECT pg_temp.begin_as('b', 2);
 SELECT pg_temp.send('b', pg_temp.order_sql('403,402,401', '401,402,403'));
-SELECT pg_temp.await_wait('b', 'a');
+SELECT pg_temp.wait_until_blocked('b', 'a');
 SELECT pg_temp.set_calendar(2, 'view');
 SELECT pg_temp.exec('a', 'COMMIT');
 SELECT is(pg_temp.result('b'), '{"sqlstate":"42501"}', 'access revoked during the advisory wait denies the reorder');
@@ -186,7 +184,7 @@ SELECT pg_temp.hold('a', $$WITH changed AS (UPDATE public.status_types SET color
   SELECT to_jsonb(count(*)) FROM changed$$);
 SELECT pg_temp.begin_as('b', 2);
 SELECT pg_temp.send('b', pg_temp.order_sql('403,402,401', '401,402,403'));
-SELECT pg_temp.await_wait('b', 'a');
+SELECT pg_temp.wait_until_blocked('b', 'a');
 SELECT pg_temp.set_calendar(2, 'view');
 SELECT pg_temp.exec('a', 'COMMIT');
 SELECT is(pg_temp.result('b'), '{"sqlstate":"42501"}', 'access revoked during the row wait denies the reorder');

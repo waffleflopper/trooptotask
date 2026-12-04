@@ -12,8 +12,6 @@
 
 	let { filters, options }: { filters: AuditLogFilters; options: Promise<LogsFilterOptions> } = $props();
 
-	// A second change made before the first navigation commits builds on the first. Once new filters arrive
-	// (a commit, or Back superseding the request), they are the truth and the pending set is dropped.
 	let pending: AuditLogFilters | null = null;
 	let latest = 0;
 	$effect.pre(() => {

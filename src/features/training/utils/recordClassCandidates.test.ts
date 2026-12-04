@@ -41,7 +41,6 @@ const cpr: TrainingType = {
 	archivedAt: null
 };
 
-/** A completion of a 12-month type, dated so that it expires on `expires`. */
 function record(personnelId: string, expires: string, trainingTypeId = 'cpr'): PersonnelTraining {
 	return {
 		id: `${personnelId}-${trainingTypeId}`,

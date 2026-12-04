@@ -75,7 +75,6 @@ function trainingType(id: string, name: string, sortOrder: number, overrides: Re
 	};
 }
 
-/** A completion of a 12-month type, dated so that it expires on `expires`. */
 function completion(personId: string, typeId: string, expires: string) {
 	return {
 		id: `pt-${personId}-${typeId}`,

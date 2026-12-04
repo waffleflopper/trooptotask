@@ -7,7 +7,6 @@ import type { CalendarAssignmentsHydrationItems } from './calendar.types';
 import { rangeCoversDate, rangeCoversSpan } from './utils/calendarRange';
 import { collectionSnapshots, storeSnapshotRead, type SnapshotRead, type SnapshotTarget } from '$lib/stores/core';
 
-/** Live Calendar facts for another feature's screen model. */
 export const calendarStatusSource = {
 	get items(): StatusType[] {
 		return statusTypesStore.items;

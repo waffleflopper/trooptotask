@@ -94,7 +94,6 @@ const summaryRow = z.object({
 });
 export const REPORTER_FEEDBACK_LIST_LIMIT = 50;
 
-/** Bind the ordinary request client so feedback and reply RLS remain in force. */
 export function createSupabaseReporterFeedbackReader(client: SupabaseClient): ReporterFeedbackReader {
 	return {
 		async reply(input) {
@@ -114,7 +113,6 @@ export function createSupabaseReporterFeedbackReader(client: SupabaseClient): Re
 			if (!row) return null;
 			return reporterFeedback(row, await readReplies(client, id));
 		},
-		/** The newest of one account's own feedback; an operator's client would otherwise read everyone's. */
 		async list(userId: string): Promise<ReporterFeedbackSummary[]> {
 			const { data, error } = await client
 				.from('beta_feedback')
@@ -139,7 +137,6 @@ export function createSupabaseReporterFeedbackReader(client: SupabaseClient): Re
 	};
 }
 
-/** The request client supplies auth.uid() to staff RPCs; no actor is accepted as input. */
 export function createSupabaseFeedbackStaffStore(client: SupabaseClient): FeedbackStaffStore {
 	return {
 		async detail(id) {

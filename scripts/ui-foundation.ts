@@ -13,7 +13,6 @@ const PROVIDER_SPECIFIER = /^(?:@supabase\/|\$env\/|\$app\/server$|node:)/;
 const PRIVILEGED_TARGET =
 	/^src\/(?:features|routes|lib\/server|lib\/storage|lib\/access)\/|\.server\.[^/]+$|\/\+server\.[jt]s$/;
 
-/** `src/lib/components/<ui|patterns>/<family>/` for a file inside a shared family, else undefined. */
 function familyRoot(file: string): string | undefined {
 	const match = file.match(/^src\/lib\/components\/(ui|patterns)\/([^/]+)\//);
 	return match ? match[0] : undefined;
@@ -23,13 +22,11 @@ function isFoundationSource(file: string): boolean {
 	return FAMILY_LAYERS.some((layer) => file.startsWith(`${COMPONENTS}${layer}/`));
 }
 
-/** References to SvelteKit's ambient `App` namespace, which carries the provider session and user. */
 function ambientAppTypes(file: string, content: string): string[] {
 	let sections: { content: string; offset: number }[];
 	try {
 		sections = file.endsWith('.svelte') ? sourceSections(file, content).scripts : [{ content, offset: 0 }];
 	} catch {
-		// The import graph already reports the Svelte parse failure as a source-graph finding.
 		return [];
 	}
 	const found = new Set<string>();
@@ -87,12 +84,10 @@ function checkUiFoundation(graph: Graph): Finding[] {
 			if (!localEdges.has(edge.from)) localEdges.set(edge.from, []);
 			localEdges.get(edge.from)!.push(edge.to);
 		} else if (edge.specifier.startsWith('@supabase/') || /(?:^|\/)\$types$/.test(edge.specifier)) {
-			// Route `$types` page and layout data carry the provider session.
 			providerTyped.add(edge.from);
 		}
 	}
 	const reachesProviderTypes = new Map<string, string | undefined>();
-	/** The first reachable non-foundation file exposing provider types, so a re-export cannot launder them. */
 	function providerTypeSource(start: string): string | undefined {
 		if (reachesProviderTypes.has(start)) return reachesProviderTypes.get(start);
 		const seen = new Set([start]);

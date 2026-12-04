@@ -21,7 +21,6 @@ export function calendarLaneTypes(types: readonly AssignmentType[]): AssignmentT
 	return types.filter((type) => type.showOnCalendar && !type.archivedAt).sort(bySortOrder);
 }
 
-/** The Duty planner's columns: the Calendar's lane types in lane order, then the planner-only types. */
 export function plannerColumns(types: readonly AssignmentType[]): AssignmentType[] {
 	return [
 		...calendarLaneTypes(types),
@@ -46,9 +45,7 @@ export interface CalendarLane {
 	readonly label: string;
 	readonly color?: string;
 	readonly detail?: string;
-	/** Makes `detail` a link, such as to the full list the lane samples. */
 	readonly detailHref?: string;
-	/** Rows of lane height the lane takes; one unless it stacks overlapping spans. */
 	readonly rows?: number;
 	readonly summary: string;
 	readonly track: LaneTrack;
@@ -61,17 +58,14 @@ export type LaneTrack =
 			readonly Segment: Component<{ value: unknown }>;
 			readonly segments: readonly LaneSegment<unknown>[];
 	  }
-	// One component over every day, for a lane that is loading or could not load.
 	| { readonly shape: 'status'; readonly Status: Component<{ value: unknown }>; readonly value: unknown };
 
-/** `start` and `end` are inclusive indexes into the visible dates. */
 export interface LaneSegment<T> {
 	readonly start: number;
 	readonly end: number;
 	readonly value: T;
 }
 
-// The only place a kind's value type meets its renderer. Layout hands each value back to that renderer.
 export function dayTrack<T>(Day: Component<{ value: T }>, days: readonly T[]): LaneTrack {
 	return { shape: 'day', Day: Day as Component<{ value: unknown }>, days };
 }
@@ -87,7 +81,6 @@ export function statusTrack<T>(Status: Component<{ value: T }>, value: T): LaneT
 export type { AssignmentLaneDay, DaysLaneSegment };
 
 export interface CalendarLaneActions {
-	/** Absent while an open day cannot offer a picker, so it renders no button. */
 	openDay?: (typeId: string, date: Date, anchor: HTMLElement) => void;
 	editDay(date: Date): void;
 }
@@ -99,9 +92,7 @@ export interface CalendarLaneInput {
 	specialDays: readonly SpecialDay[];
 	personnel: readonly Personnel[];
 	groups: readonly Group[];
-	/** False while the range's assignments are unread or failed to load, so no lane claims a count. Defaults to true. */
 	assignmentsLoaded?: boolean;
-	/** Why an assigned slot's person is unavailable that day, by slot key. Slots absent from it show no conflict. */
 	unavailable?: ReadonlyMap<string, string>;
 	actions?: CalendarLaneActions;
 }
@@ -160,7 +151,6 @@ export function buildCalendarLanes(input: CalendarLaneInput): CalendarLane[] {
 			type.id,
 			dateKeys.filter((_, index) => dutyDay[index])
 		).length;
-		// A stored assignment on a day the type takes no duty still counts as assigned, so the counts stay consistent.
 		const assigned = dateKeys.filter((key) => assigneeBySlot.has(assignmentSlotKey(key, type.id))).length;
 		return {
 			key: `assignment:${type.id}`,

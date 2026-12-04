@@ -1,5 +1,3 @@
-// Ordinary authenticated requests from an owned app page. The optional capture
-// mode records pending HTTP outcomes; it never invokes handlers or edits app state.
 export async function requestOnboarding(target, { origin, organizationSegment, method, family, body, mode = 'await' }) {
 	if (target.location.origin !== origin) throw new Error('Use an owned app page');
 	if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(organizationSegment)) throw new Error('Invalid Organization segment');
@@ -17,7 +15,6 @@ export async function requestOnboarding(target, { origin, organizationSegment, m
 	if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('Use a JSON object');
 	for (const [key, value] of Object.entries(body)) {
 		if (!fields[family][method].includes(key)) throw new Error('Unsupported Onboarding field');
-		// Start names its people as a list of IDs; every other field is a scalar.
 		const isPersonnelList =
 			family === 'onboarding' &&
 			method === 'POST' &&

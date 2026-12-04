@@ -11,14 +11,11 @@ export interface InboxKindView<K extends InboxKind> {
 	label: string;
 	filterLabel: string;
 	tone: InboxTone;
-	/** Marks a kind that goes away with the closed beta. */
 	badge?: string;
-	/** The short line over a queue row: the kind and the one fact that sorts it. */
 	eyebrow: (item: InboxItemOf<K>) => string;
 	Detail: Component<InboxDetailProps<K>>;
 }
 
-/** Adding an Inbox kind adds one entry here, one in `InboxSources` and its detail component. */
 export const INBOX_KIND_VIEWS: { [K in InboxKind]: InboxKindView<K> } = {
 	accessRequest: {
 		label: 'Access request',
@@ -44,7 +41,6 @@ export const INBOX_KIND_VIEWS: { [K in InboxKind]: InboxKindView<K> } = {
 	}
 };
 
-/** The registry is keyed per kind; an item or detail carries its own kind, so dispatch widens once, here. */
 export function detailComponentFor(kind: InboxKind) {
 	return INBOX_KIND_VIEWS[kind].Detail as Component<InboxDetailProps<InboxKind>>;
 }

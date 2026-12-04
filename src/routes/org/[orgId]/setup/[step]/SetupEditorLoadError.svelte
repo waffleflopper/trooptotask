@@ -3,7 +3,6 @@
 	import * as Alert from '$lib/components/ui/alert/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 
-	/** `stale`: a refresh failed after the editor loaded, so it stays on screen with what it last read. */
 	let { subject, stale = false }: { subject: string; stale?: boolean } = $props();
 </script>
 

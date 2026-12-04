@@ -9,15 +9,10 @@
 	interface Props {
 		orgUrlSegment: string;
 		section: 'events' | 'taskings';
-		/** Null while a record's title loads. */
 		title: string | null;
-		/** List pages put the viewer's day in the eyebrow. */
 		today?: string;
-		/** Detail pages name their list in the eyebrow and link back to it. */
 		detail?: boolean;
-		/** The page's primary commands, top right. */
 		actions?: Snippet;
-		/** The end of the navigation strip: filters on a list; status, links and the overflow menu on a record. */
 		strip?: Snippet;
 	}
 
@@ -45,7 +40,6 @@
 	{/if}
 {/snippet}
 
-<!-- The strip's end takes its own row below the container breakpoint, so filters and record controls never squeeze the tabs. -->
 <div class="grid gap-5 @container" data-slot="events-taskings-header">
 	<PageShell.Header variant="headline" {eyebrow} title={headline} aside={actions} />
 	<div class="flex min-w-0 flex-wrap items-center gap-2">

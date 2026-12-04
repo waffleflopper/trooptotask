@@ -410,9 +410,9 @@ describe('PersonnelPageContext', () => {
 			];
 			const ctx = new PersonnelPageContext(makeData(), makeModals(), makeOrg(), people);
 			const sorted = ctx.alphabeticalPersonnel;
-			expect(sorted[0].id).toBe('p2'); // Adams
-			expect(sorted[1].id).toBe('p3'); // Smith, Alice
-			expect(sorted[2].id).toBe('p1'); // Smith, Bob
+			expect(sorted[0].id).toBe('p2');
+			expect(sorted[1].id).toBe('p3');
+			expect(sorted[2].id).toBe('p1');
 		});
 	});
 
@@ -511,14 +511,12 @@ describe('PersonnelPageContext', () => {
 		});
 
 		it('respects a custom lossWarningWindowDays from page data', () => {
-			// ETS 17 days from today — inside 180d default but outside 10d custom window
 			const people = [makePerson({ id: 'p1', ets: '2026-05-01' })];
 			const ctx = new PersonnelPageContext(makeData({ lossWarningWindowDays: 10 }), makeModals(), makeOrg(), people);
 			expect(ctx.upcomingLossMap.has('p1')).toBe(false);
 		});
 
 		it('includes a person when lossWarningWindowDays is wide enough to cover their ETS', () => {
-			// ETS 17 days from today — inside a 30-day custom window
 			const people = [makePerson({ id: 'p1', ets: '2026-05-01' })];
 			const ctx = new PersonnelPageContext(makeData({ lossWarningWindowDays: 30 }), makeModals(), makeOrg(), people);
 			expect(ctx.upcomingLossMap.has('p1')).toBe(true);
@@ -539,7 +537,6 @@ describe('PersonnelPageContext', () => {
 		});
 
 		it('uses 180 days as default window when lossWarningWindowDays is not in page data', () => {
-			// ETS 120 days from today — inside 180-day default
 			const people = [makePerson({ id: 'p1', ets: '2026-08-12' })];
 			const ctx = new PersonnelPageContext(makeData(), makeModals(), makeOrg(), people);
 			expect(ctx.upcomingLossMap.has('p1')).toBe(true);

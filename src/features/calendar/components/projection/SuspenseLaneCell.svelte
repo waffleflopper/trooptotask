@@ -3,9 +3,7 @@
 
 	export interface SuspenseLaneDay {
 		readonly dateLabel: string;
-		/** Every active suspense due this day. */
 		readonly markers: readonly (ProjectionCardChoice & { readonly label: string })[];
-		/** The day has passed, so its suspenses are overdue. */
 		readonly overdue: boolean;
 	}
 </script>
@@ -24,7 +22,6 @@
 	);
 </script>
 
-<!-- One control a day: a header corner and a ten pixel column have room for nothing more. -->
 {#snippet diamond()}
 	<svg aria-hidden="true" width="9" height="9" viewBox="0 0 10 10" class="shrink-0">
 		<path

@@ -54,11 +54,9 @@
 		onToggleTheme: () => void;
 		isDarkTheme: boolean;
 		onFeedback?: () => void;
-		/** Opens, or closes, the Help drawer. */
 		onHelp?: () => void;
 		helpOpen?: boolean;
 		onWhatsNew?: () => void;
-		/** Quiet top-bar actions placed before Feedback. */
 		actions?: Snippet;
 		sidebarOpen?: boolean;
 		banner?: Snippet;
@@ -86,10 +84,8 @@
 		banner,
 		children
 	}: Props = $props();
-	// Seeds from the first paint only: a later layout response must not undo a newer toggle.
 	let sidebarIsOpen = $state(untrack(() => sidebarOpen));
 
-	// The mobile drawer leaves no room beside it, so its menus open vertically as in the shadcn sidebar blocks.
 	const isMobile = new IsMobile();
 	const drawerMenuSide = $derived(isMobile.current ? 'bottom' : 'right');
 	let orgSwitcherOpen = $state(false);
@@ -126,14 +122,11 @@
 	const accountPath = $derived(`/org/${orgUrlSegment}/account`);
 	const inAccount = $derived(pathname.startsWith(`${accountPath}/`));
 	const signedInAs = $derived(accountLabel(account));
-	// Between settings pages the crumb names the target right away, as the settings nav does.
 	const crumbPath = $derived.by(() => {
 		const target = navigating.to?.url.pathname;
 		return target && inSettings(target) && inSettings(pathname) ? target : pathname;
 	});
 	const breadcrumbs = $derived(getOrgBreadcrumbs(crumbPath, orgName, allNavItems, routeLeafLabel));
-	// A narrow header clips the unit name first, then the crumbs between, and keeps the page name. Flex shrinks in
-	// proportion, so a smaller factor on the unit name still clips the others by a fraction of a pixel.
 	function crumbClass(index: number, count: number) {
 		if (count > 1 && index === 0) return 'min-w-10 shrink-[100000]';
 		if (count > 1 && index === count - 1) return 'max-w-3/5 shrink-0';
@@ -340,7 +333,6 @@
 			}
 			notificationsWriting = false;
 			void invalidate(ACCOUNT_NOTIFICATIONS_DEPENDENCY, true);
-			// The removed row held focus; keep it in the menu on the row that took its place.
 			await tick();
 			const rows = menu?.querySelectorAll<HTMLElement>('[data-notification-open]');
 			const next = rows?.[Math.min(index, rows.length - 1)] ?? menu?.querySelector<HTMLElement>('[data-view-all]');
@@ -353,7 +345,6 @@
 		}
 	}
 
-	/** Drops what the bell holds so its badge and list match changes made elsewhere, such as the Notifications page. */
 	export function refreshNotifications() {
 		const scope = notificationScope;
 		const generation = ++notificationGeneration;
@@ -367,7 +358,6 @@
 	}
 
 	$effect(() => {
-		// Retire pending organization-switcher requests whenever the admitted actor scope changes.
 		void notificationScope;
 		++orgSwitcherGeneration;
 		orgSwitcherOrgs = [];

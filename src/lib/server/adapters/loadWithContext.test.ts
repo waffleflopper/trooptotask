@@ -280,7 +280,6 @@ describe('deferred loads that SvelteKit discards', () => {
 		defer: true
 	} as const;
 
-	/** SvelteKit drops a page's streamed promise when a sibling layout load throws, so nobody ever awaits it. */
 	async function unhandledRejectionsWhileUnawaited(start: () => unknown) {
 		const reasons: unknown[] = [];
 		const record = (reason: unknown) => reasons.push(reason);

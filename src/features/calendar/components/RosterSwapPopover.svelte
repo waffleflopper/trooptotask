@@ -16,15 +16,11 @@
 	interface Props {
 		typeName: string;
 		dateKey: string;
-		/** The day's cell. The popover sits beside it, never over it. */
 		anchor: HTMLElement;
-		/** Where focus lands on close, for a control that may be gone by then; defaults to the anchor. */
 		returnFocusTo?: () => HTMLElement | null;
-		/** Who holds `dateKey` when the popover opens. */
 		holderId: string;
 		personById: ReadonlyMap<string, Personnel>;
 		load: () => Promise<RosterSwapOptions>;
-		/** Trades `dateKey`, held by `holderId`, with `other`'s day. */
 		commit: (holderId: string, other: { date: string; personId: string }) => Promise<RosterSwapOutcome>;
 		onClose: () => void;
 	}
@@ -80,7 +76,6 @@
 		return found ? { prefix: found.rank, name: found.lastName } : { prefix: '', name: 'Outside your roster' };
 	}
 
-	// The latest read names who holds the day now, which a 409 re-read can change.
 	const holderNow = $derived(options?.personId ?? holderId);
 	const holder = $derived(person(holderNow));
 	const chosen = $derived(options?.days.find((day) => day.date === chosenDate));

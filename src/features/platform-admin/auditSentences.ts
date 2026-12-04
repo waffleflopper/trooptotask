@@ -4,7 +4,6 @@ export const ACTIVITY_CATEGORIES = ['access', 'accounts', 'organizations', 'secu
 export type ActivityCategory = (typeof ACTIVITY_CATEGORIES)[number];
 export type AuditSeverity = 'info' | 'warning' | 'critical';
 
-/** A stored audit row as Activity reads it. Rows written before write-time labels carry IDs only. */
 export interface AuditEventRecord {
 	id: string;
 	timestamp: string;
@@ -13,7 +12,6 @@ export interface AuditEventRecord {
 	userId: string | null;
 	orgId: string | null;
 	orgName: string | null;
-	/** The actor's account as it stands now. Absent on rows from callers that do not look accounts up. */
 	actorEmail?: string | null;
 	actorName?: string | null;
 	currentOrganizationSuspensionReason?: string | null;
@@ -30,9 +28,7 @@ export interface AuditField {
 
 export interface DescribedAuditEvent {
 	sentence: string;
-	/** The line under the sentence: the reason or outcome, then the Organization the event happened in. */
 	secondary: string | null;
-	/** `null` for platform events outside the four filters, which show under All only. */
 	category: ActivityCategory | null;
 	severity: AuditSeverity;
 	fields: AuditField[];
@@ -42,7 +38,6 @@ interface Subjects {
 	actor: string;
 	target: string;
 	details: Record<string, unknown>;
-	/** An Organization's owners can read the rows written for it, so a typed reason is not shown on them. */
 	organizationScoped: boolean;
 	currentOrganizationSuspensionReason: string | null;
 }
@@ -74,7 +69,6 @@ const organizationEntry = (verb: string): RegistryEntry => ({
 	activity: false
 });
 
-/** Sentence text lives here and nowhere else. A new platform action is one more entry. */
 const REGISTRY: Record<string, RegistryEntry> = {
 	'access_request.account_setup_link_recording_failed': entry(
 		'access',
@@ -238,7 +232,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
 	'policy.denied': organizationEntry('was refused an action they lack access to')
 };
 
-/** An action with no entry yet still belongs to Activity when it starts with one of these. It shows under All, by its name. */
 const PLATFORM_PREFIXES = [
 	'access_request.',
 	'account_setup.',
@@ -253,7 +246,6 @@ export function isActivityCategory(value: unknown): value is ActivityCategory {
 	return (ACTIVITY_CATEGORIES as readonly unknown[]).includes(value);
 }
 
-/** The four filters hold registered actions only. */
 export function activityScope(category: ActivityCategory | null): { actions: string[]; prefixes: string[] } {
 	const actions = Object.keys(REGISTRY).filter(
 		(action) => REGISTRY[action].activity !== false && (!category || REGISTRY[action].category === category)
@@ -301,7 +293,6 @@ function targetLabel(event: AuditEventRecord, details: Record<string, unknown>):
 	if (event.resourceType === 'platform_announcement')
 		return text(details.title) ?? (event.resourceId ? shortId(event.resourceId) : 'an announcement');
 	if (event.resourceType === 'whats_new_entry') return text(details.title) ?? "a What's New entry";
-	// Older access request rows kept only a masked address, which still tells the operator who it was.
 	if (event.resourceType === 'access_request' && text(details.email)) return text(details.email)!;
 	const noun = (event.resourceType && RESOURCE_NOUNS[event.resourceType]) || event.resourceType;
 	if (event.resourceId) return `${noun ?? 'record'} ${shortId(event.resourceId)}`.replace(/^./, (c) => c.toUpperCase());
@@ -356,10 +347,6 @@ function severityOf(stored: string, fallback: AuditSeverity): AuditSeverity {
 	return stored === 'info' || stored === 'warning' || stored === 'critical' ? stored : fallback;
 }
 
-/**
- * Everything Activity shows for one stored event. Pass the signed-in operator's ID and their own actions read "You".
- * Other admin pages call this for their own recent-event lists.
- */
 function describeActivityEvent(
 	event: AuditEventRecord,
 	options: { viewerId?: string | null } = {}

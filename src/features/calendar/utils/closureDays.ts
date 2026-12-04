@@ -1,6 +1,5 @@
 import type { SpecialDay } from '$features/calendar/contracts';
 
-/** The most days one closure request may create; the server enforces the same bound. */
 export const MAX_CLOSURE_DAYS = 366;
 
 export interface ClosureDraft {
@@ -15,7 +14,6 @@ export type ClosureDates =
 
 const DAY_MS = 86_400_000;
 
-// UTC midnights keep every step one calendar day, whatever the viewer's daylight-saving rules.
 const toUtc = (date: string) => Date.parse(`${date}T00:00:00Z`);
 const fromUtc = (time: number) => new Date(time).toISOString().slice(0, 10);
 const isWeekendUtc = (time: number) => {
@@ -26,7 +24,6 @@ const isWeekendUtc = (time: number) => {
 export function closureDates({ startDate, endDate, skipWeekends }: ClosureDraft): ClosureDates {
 	const start = toUtc(startDate);
 	const end = toUtc(endDate);
-	// A date picker clears its value when its selected day is clicked again.
 	if (Number.isNaN(start) || Number.isNaN(end)) return { ok: false, reason: 'missing-date' };
 	if (end < start) return { ok: false, reason: 'end-before-start' };
 	const dates: string[] = [];
@@ -38,7 +35,6 @@ export function closureDates({ startDate, endDate, skipWeekends }: ClosureDraft)
 	return { ok: true, dates };
 }
 
-/** Splits the draft's dates into those to create and those that already have a holiday or closure. */
 export function partitionClosureDates(
 	dates: readonly string[],
 	existing: readonly Pick<SpecialDay, 'date'>[]
@@ -47,19 +43,14 @@ export function partitionClosureDates(
 	return { create: dates.filter((date) => !taken.has(date)), skip: dates.filter((date) => taken.has(date)) };
 }
 
-export type ClosureListRow =
-	| { kind: 'day'; day: SpecialDay }
-	/** Two or more closure days with one name in one month, separated only by weekends. */
-	| { kind: 'range'; name: string; days: SpecialDay[] };
+export type ClosureListRow = { kind: 'day'; day: SpecialDay } | { kind: 'range'; name: string; days: SpecialDay[] };
 
 export interface ClosureListMonth {
-	/** 0 for January. */
-	month: number;
+	monthIndex: number;
 	rows: ClosureListRow[];
 }
 
 export interface ClosureListView {
-	/** Months wholly before the viewer's current month, collapsed behind one disclosure. */
 	past: { throughMonth: number; dayCount: number; months: ClosureListMonth[] } | null;
 	months: ClosureListMonth[];
 }
@@ -74,10 +65,6 @@ function onlyWeekendsBetween(earlier: string, later: string): boolean {
 	return true;
 }
 
-/**
- * Groups one year's Special Days into month rows; a range row never crosses a month boundary.
- * `today` is the viewer's local date; a past year collapses entirely and a future year collapses nothing.
- */
 export function closureListView(days: readonly SpecialDay[], year: number, today: string): ClosureListView {
 	const sorted = [...days].sort(
 		(a, b) => a.date.localeCompare(b.date) || a.type.localeCompare(b.type) || a.name.localeCompare(b.name)
@@ -101,17 +88,17 @@ export function closureListView(days: readonly SpecialDay[], year: number, today
 
 	const months: ClosureListMonth[] = [];
 	for (const members of rows) {
-		const month = monthOf(members[0].date);
+		const monthIndex = monthOf(members[0].date);
 		const row: ClosureListRow =
 			members.length === 1 ? { kind: 'day', day: members[0] } : { kind: 'range', name: members[0].name, days: members };
 		const group = months.at(-1);
-		if (group?.month === month) group.rows.push(row);
-		else months.push({ month, rows: [row] });
+		if (group?.monthIndex === monthIndex) group.rows.push(row);
+		else months.push({ monthIndex, rows: [row] });
 	}
 
 	const todayYear = Number(today.slice(0, 4));
 	const firstOpenMonth = year < todayYear ? 12 : year > todayYear ? 0 : monthOf(today);
-	const pastMonths = months.filter((group) => group.month < firstOpenMonth);
+	const pastMonths = months.filter((group) => group.monthIndex < firstOpenMonth);
 	if (pastMonths.length === 0) return { past: null, months };
 	return {
 		past: {
@@ -122,6 +109,6 @@ export function closureListView(days: readonly SpecialDay[], year: number, today
 			),
 			months: pastMonths
 		},
-		months: months.filter((group) => group.month >= firstOpenMonth)
+		months: months.filter((group) => group.monthIndex >= firstOpenMonth)
 	};
 }

@@ -98,11 +98,7 @@ async function cleanup() {
 			await Promise.allSettled(['restore', 'mail-restore', 'fault-restore'].map((action) => serverSource(action)));
 		}
 		if (recordingActive) {
-			try {
-				await call('screencast_stop', {}, 15000);
-			} catch {
-				// The DevTools process is closed below, which also ends its recorder.
-			}
+			await call('screencast_stop', {}, 15000).catch(() => undefined);
 		}
 		const results = await Promise.allSettled([
 			(async () => {
@@ -172,6 +168,11 @@ async function copyCandidate() {
 	state.revision = (await execute('git', ['rev-parse', 'HEAD'], { cwd: repository })).stdout.trim();
 	verified.clear();
 }
+const appResponds = (url) =>
+	fetch(url, { signal: AbortSignal.timeout(2000) }).then(
+		(response) => response.ok,
+		() => false
+	);
 async function buildAndServe() {
 	const copy = path.join(session, 'app');
 	const sourcePreload = pathToFileURL(path.join(copy, 'scripts/verification/server-source-control.mjs'));
@@ -212,12 +213,7 @@ async function buildAndServe() {
 	for (let attempt = 0; ; attempt++) {
 		if (app.exitCode !== null || attempt > 100)
 			throw new Blocked('APP_START', 'Production preview did not start on its reserved port. Inspect private app.log.');
-		try {
-			const response = await fetch(state.origin + '/auth/login', { signal: AbortSignal.timeout(2000) });
-			if (response.ok) break;
-		} catch {
-			/* Wait for owned app. */
-		}
+		if (await appResponds(state.origin + '/auth/login')) break;
 		await sleep(200);
 	}
 	sourceControl = await readJSON(path.join(session, 'server-source-control-ready.json'));
@@ -431,7 +427,6 @@ try {
 									result = await client.listTools();
 									break;
 								case 'tool':
-									// A tool given its own timeout, such as a slow navigation, keeps it.
 									result = await call(input.name, input.args, Math.max(45000, (input.args?.timeout ?? 0) + 5000));
 									break;
 								case 'login':
@@ -504,10 +499,6 @@ try {
 		message: error instanceof Blocked ? error.message : 'Launch failed; inspect private logs and cleanup.'
 	};
 	await writeJSON(path.join(session, 'session.json'), state);
-	try {
-		await cleanup();
-	} catch {
-		/* Preserve marker for retry. */
-	}
+	await cleanup().catch(() => undefined);
 	process.exitCode = 2;
 }

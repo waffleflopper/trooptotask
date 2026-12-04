@@ -1,6 +1,5 @@
 export type ReadinessBandTier = 'danger' | 'warn' | 'caution' | 'okay' | 'good' | 'not-applicable';
 
-/** `ramp` is the stepped Critical Tasks scale; `semantic` reads success → warning → destructive from theme tokens. */
 export type ReadinessBandPalette = 'ramp' | 'semantic';
 
 type TierClasses = Record<ReadinessBandTier, string>;
@@ -49,7 +48,6 @@ export const readinessBandSwatchFill: Record<ReadinessBandPalette, TierClasses> 
 	}
 };
 
-/** Text tone for a readiness value outside a cell: success at goal, warning within 20 points, destructive below. */
 export const readinessBandTone: Record<ReadinessBandTier, string> = {
 	good: 'text-success-foreground',
 	okay: 'text-warning-foreground',

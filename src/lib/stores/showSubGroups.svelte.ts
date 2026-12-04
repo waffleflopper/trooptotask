@@ -1,13 +1,7 @@
 import { getBrowserLocalStorage } from '$lib/utils/browserStorage';
 
-/** The head script in `app.html` reads the same key. */
 const STORAGE_KEY = 't2t:show-sub-groups';
 
-/**
- * Whether Group-aware screens show sub-groups, remembered on this device for every screen and Organization. The server
- * and hydration render the default; `init()` in the root layout's `onMount` reads the device's choice. Rows that render
- * on the server carry `data-sub-group-row`, which the head script hides until then.
- */
 export class ShowSubGroupsPreference {
 	#show = $state(true);
 	readonly #storage: () => Storage | null;
@@ -31,12 +25,17 @@ export class ShowSubGroupsPreference {
 
 	set(show: boolean): void {
 		this.#show = show;
+		this.#persist(show);
+		this.#applyToDocument();
+	}
+
+	#persist(show: boolean): boolean {
 		try {
 			this.#storage()?.setItem(STORAGE_KEY, String(show));
+			return true;
 		} catch {
-			// A browser that cannot store keeps the choice until the page reloads.
+			return false;
 		}
-		this.#applyToDocument();
 	}
 
 	#applyToDocument(): void {
@@ -48,7 +47,6 @@ export class ShowSubGroupsPreference {
 
 export const showSubGroups = new ShowSubGroupsPreference();
 
-/** The one switch every Group-aware screen puts in its Display menu, shaped as a workspace toolbar menu toggle. */
 export function showSubGroupsToggle(preference: ShowSubGroupsPreference = showSubGroups) {
 	return {
 		kind: 'toggle' as const,

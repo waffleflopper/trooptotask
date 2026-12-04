@@ -23,7 +23,6 @@ async function applyPicked<Suggestion extends CalendarSuggestion>(
 ): Promise<Outcome[]> {
 	const names = new Set(saved.map(({ name }) => normalizeName(name)));
 	const outcomes: Outcome[] = [];
-	// Each create appends after the saved maximum, so picks within a catalog save in preset order.
 	for (const suggestion of picked) {
 		if (names.has(normalizeName(suggestion.name))) {
 			outcomes.push({ kind: 'skipped', suggestion });
@@ -47,7 +46,6 @@ async function applyPicked<Suggestion extends CalendarSuggestion>(
 							(readError.status === 401 || readError.status === 403)
 						)
 							throw readError;
-						// An unconfirmed conflict stays failed so the owner can retry the pick.
 					}
 				}
 			}

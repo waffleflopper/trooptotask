@@ -15,7 +15,6 @@ export const ORGANIZATION_INVITATION_RESEND_RATE_LIMIT_MESSAGE =
 	'Too many organization invitation resend attempts. Please wait before trying again.';
 
 const WINDOW_MS = 15 * 60 * 1000;
-// One full invite submission fits inside the window.
 const ACTOR_MAX_ATTEMPTS: Record<OrganizationInvitationRateLimitAction, number> = {
 	create: MAX_INVITES_PER_SUBMISSION,
 	resend: 30

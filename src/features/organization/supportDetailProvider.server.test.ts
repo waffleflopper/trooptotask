@@ -17,8 +17,6 @@ const ORGANIZATIONS = [
 	}
 ];
 
-// This provider has only retained organization columns. Commercial reads fail,
-// and filtering is evaluated against distinct rows rather than a canned result.
 function retainedOrganizationClient(): SupabaseClient {
 	return {
 		from(table: string) {

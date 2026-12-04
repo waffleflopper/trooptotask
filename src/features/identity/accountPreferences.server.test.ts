@@ -12,8 +12,6 @@ interface SavedRow {
 	created_at: string;
 }
 
-// A synthetic PostgREST transport filters independent saved rows from actual SDK requests.
-// It does not establish RLS; the ordinary-role SQL and live HTTP contracts own that proof.
 function provider(rows: SavedRow[] = []) {
 	const state = {
 		rows: structuredClone(rows),

@@ -12,12 +12,10 @@ export interface DutyRow {
 	assignmentTypeId: string;
 	name: string;
 	color: string;
-	/** Who holds the duty, or null when the day is open. */
 	today: string | null;
 	tomorrow: string | null;
 }
 
-/** One row per Calendar lane, in lane order, naming today's and tomorrow's assignee. */
 export function tonightAndTomorrow(inputs: DashboardInputs): DutyRow[] {
 	const slots = indexAssignmentsBySlot(inputs.assignments);
 	const people = new Map(inputs.personnel.map((person) => [person.id, `${person.rank} ${person.lastName}`]));
@@ -45,11 +43,9 @@ export interface DutyChange {
 	date: string;
 	direction: 'leaving' | 'returning';
 	personName: string;
-	/** The status a Person leaves for; returns read "Returning". */
 	label: string;
 }
 
-/** Departures and returns after today through `days` ahead, soonest first, at the edges of each continuous absence. */
 export function comingAndGoing(inputs: DashboardInputs, days: number): DutyChange[] {
 	const people = new Map(inputs.personnel.map((person) => [person.id, person]));
 	const statusNames = new Map(inputs.statusTypes.map((status) => [status.id, status.name]));
@@ -90,15 +86,12 @@ export interface OnTrackTasking {
 	title: string;
 	suspenseOn: string;
 	href: string;
-	/** The owner, then the staffing or the status. */
 	detail: string;
-	/** Every Person the Tasking needs is picked. */
 	staffed: boolean;
 }
 
 const STATUS_WORDS = { open: 'open', in_progress: 'in progress', blocked: 'blocked' } as const;
 
-/** On-track Taskings due within the week, in the soonest-first order the Tasking read gives them. */
 export function taskingsOnTrack(inputs: DashboardInputs, onTrack: readonly TaskingOnTrackRow[]): OnTrackTasking[] {
 	const groups = new Map(inputs.groups.map((group) => [group.id, group.name]));
 	return onTrack.map((row) => {

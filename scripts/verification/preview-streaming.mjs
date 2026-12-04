@@ -1,4 +1,3 @@
-// Loaded only by the owned verification preview through Node's --import option.
 // `vite preview` gzips every response with @polka/compression, which never flushes a streamed
 // write, so a streamed document or `__data.json` reaches the browser only when about 16 KB of
 // compressed output exists or the stream ends. Production streams its chunks as they are

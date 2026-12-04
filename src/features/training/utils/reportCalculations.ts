@@ -1,8 +1,6 @@
 import type { Personnel } from '$features/personnel/contracts';
 
-/** MOS and duty role accept one value or a multi-selection; an empty selection matches everyone. */
 export interface PersonnelFilters {
-	/** A picked Group and every Group below it. */
 	groupIds?: readonly string[];
 	rank?: string;
 	mos?: string | string[];

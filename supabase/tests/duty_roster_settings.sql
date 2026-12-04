@@ -1,7 +1,3 @@
--- Duty roster settings: excusals are configured by Organization-wide Calendar
--- configurators, rules, forms and starting numbers change only by closing a
--- form, and Person attribute history is written only by its trigger.
--- Run only against the isolated synthetic SQL test database.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -9,7 +5,6 @@ SELECT no_plan();
 CREATE FUNCTION pg_temp.id(n integer) RETURNS uuid LANGUAGE sql AS $$
   SELECT ('d2261022-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid;
 $$;
--- The configurator holds no Personnel capability, so results name people by number.
 CREATE FUNCTION pg_temp.n(person uuid) RETURNS integer LANGUAGE sql AS $$
   SELECT right(person::text, 12)::integer;
 $$;
@@ -166,7 +161,6 @@ RESET ROLE;
 ROLLBACK TO SAVEPOINT read_scope;
 RELEASE SAVEPOINT read_scope;
 
--- Row security.
 SELECT pg_temp.act(3);
 SELECT is((SELECT count(*)::integer FROM public.roster_forms WHERE organization_id = pg_temp.id(101)), 2,
   'a Calendar viewer reads the Organization''s DA 6 forms');
@@ -230,7 +224,6 @@ SELECT throws_ok(format($$UPDATE public.roster_starting_numbers SET count = 4 WH
 SELECT throws_ok(format($$DELETE FROM public.roster_starting_numbers WHERE form_id = %L$$, pg_temp.open_form(403)),
   '42501', NULL, 'a configurator cannot remove a starting number directly');
 
--- Excusal reasons.
 SELECT throws_ok(format($$INSERT INTO public.roster_excusals (organization_id, assignment_type_id, personnel_id, reason, starts_on)
   VALUES (%L, %L, %L, '', %L)$$, pg_temp.id(101), pg_temp.id(403), pg_temp.id(303), pg_temp.today()),
   '23514', NULL, 'an excusal needs a reason');
@@ -241,7 +234,6 @@ SELECT throws_ok(pg_temp.excusals_sql(pg_temp.today(), jsonb_build_array(
   jsonb_build_object('personnel_id', pg_temp.id(301), 'reason', '  '))),
   '22023', NULL, 'set_roster_excusals rejects a whitespace reason');
 
--- set_roster_excusals.
 SELECT pg_temp.act(3);
 SELECT throws_ok(pg_temp.excusals_sql(pg_temp.today(), '[]'), '42501', NULL, 'a Calendar viewer cannot set excusals');
 SELECT pg_temp.act(2);
@@ -265,7 +257,6 @@ SELECT lives_ok(pg_temp.excusals_sql(pg_temp.today(), '[]'), 'a configurator rei
 SELECT is(pg_temp.excusals(401), '[[303, "Temporary profile", -5, -1]]',
   'an older excusal ends yesterday and one that started today is gone');
 
--- close_roster_form on a form that started before today.
 RESET ROLE;
 SELECT pg_temp.as_close_rpc(true);
 UPDATE public.roster_forms SET starts_on = pg_temp.today() - 10 WHERE id = pg_temp.open_form(401);
@@ -279,7 +270,6 @@ SELECT throws_ok(pg_temp.close_sql(pg_temp.open_form(401), pg_temp.today() + 2, 
   'RSD01', NULL, 'close_roster_form rejects a day two days after the server day');
 SELECT throws_ok(pg_temp.close_sql(pg_temp.open_form(401), pg_temp.today(), NULL, 'same', NULL, '[]'),
   '22023', NULL, 'a form with days to record cannot close without its record');
--- Rules the application could not read are refused before anything is written.
 CREATE FUNCTION pg_temp.roster_state() RETURNS jsonb LANGUAGE sql AS $$
   SELECT jsonb_build_array(
     (SELECT jsonb_agg(jsonb_build_array(id, ends_on, rules) ORDER BY starts_on) FROM public.roster_forms
@@ -335,7 +325,6 @@ SELECT is((SELECT jsonb_build_array(roster_pool_rules, roster_weekend_mode) FROM
 SELECT throws_ok(pg_temp.close_sql((SELECT value FROM saved WHERE label = 'first form'), pg_temp.today(), NULL, 'same',
   '{"rows": []}', '[]'), 'RSF01', NULL, 'a second close with the old form id fails');
 
--- A second change the same day edits the form that has not started.
 INSERT INTO saved VALUES ('next form', pg_temp.open_form(401));
 SELECT throws_ok(pg_temp.close_sql(pg_temp.open_form(401), pg_temp.today(), NULL, 'none', '{"rows": []}', '[]'),
   '22023', NULL, 'a form that has not started has no record to keep');
@@ -352,7 +341,6 @@ SELECT is(pg_temp.starting_numbers(pg_temp.open_form(401)), '[[301, "all", 2, "c
 SELECT is((SELECT jsonb_build_array(roster_pool_rules, roster_weekend_mode) FROM public.assignment_types WHERE id = pg_temp.id(401)),
   '[null, "none"]', 'the type takes the newest rules');
 
--- Rules and closed forms change only through close_roster_form.
 SELECT throws_ok(format($$UPDATE public.assignment_types SET roster_pool_rules = '{"rank": null, "mos": [], "role": [], "groupIds": []}' WHERE id = %L$$, pg_temp.id(401)),
   '42501', NULL, 'a configurator cannot write pool rules directly');
 SELECT throws_ok(format($$UPDATE public.assignment_types SET roster_weekend_mode = 'separate' WHERE id = %L$$, pg_temp.id(401)),
@@ -366,7 +354,6 @@ SELECT throws_ok(format($$UPDATE public.roster_starting_numbers SET count = 9 WH
 SELECT throws_ok(format($$DELETE FROM public.roster_starting_numbers WHERE form_id = %L$$, pg_temp.open_form(401)),
   '42501', NULL, 'a configurator cannot remove a carried starting number');
 
--- Every person-assigned type has one open form.
 SELECT lives_ok(format($$INSERT INTO public.assignment_types (id, organization_id, name, short_name, assign_to)
   VALUES (%L, %L, 'Fire Guard', 'FG', 'personnel'), (%L, %L, 'Area Beautification', 'AB', 'group')$$,
   pg_temp.id(404), pg_temp.id(101), pg_temp.id(405), pg_temp.id(101)), 'a configurator adds a person and a Group type');
@@ -379,7 +366,6 @@ UPDATE public.assignment_types SET assign_to = 'personnel' WHERE id = pg_temp.id
 SELECT is((SELECT count(*)::integer FROM public.roster_forms WHERE assignment_type_id = pg_temp.id(405) AND ends_on IS NULL), 1,
   'a Group type switched to person-assigned has exactly one open form');
 
--- A switch to Group closes the open form through close_roster_form.
 SELECT throws_ok(format($$UPDATE public.assignment_types SET assign_to = 'group' WHERE id = %L$$, pg_temp.id(405)),
   '55000', NULL, 'a type with an open form cannot become a Group assignment directly');
 SELECT throws_ok(format('SELECT pg_temp.close_as_service_role(%L, %L, %L, %L, NULL, NULL, %L, %L)', pg_temp.id(101), pg_temp.id(403),
@@ -406,14 +392,12 @@ SELECT is((SELECT pg_temp.close_as_service_role(pg_temp.id(101), pg_temp.id(403)
 SELECT is((SELECT jsonb_build_array(count(*), bool_and(ends_on IS NOT NULL)) FROM public.roster_forms
   WHERE assignment_type_id = pg_temp.id(403)), '[1, true]', 'a form that had not started is removed and the closed one stays');
 
--- Deleting a type or a Person still removes its forms and starting numbers.
 SELECT lives_ok(format('DELETE FROM public.assignment_types WHERE id = %L', pg_temp.id(403)),
   'a configurator deletes a type with a closed form');
 RESET ROLE;
 SELECT is((SELECT count(*)::integer FROM public.roster_forms WHERE assignment_type_id = pg_temp.id(403)), 0,
   'deleting a type removes its forms');
 
--- Duty days whose assignee was deleted.
 INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id) VALUES
   (pg_temp.id(101), pg_temp.id(401), pg_temp.today() - 3, pg_temp.id(301)::text),
   (pg_temp.id(101), pg_temp.id(401), pg_temp.today() - 2, pg_temp.id(305)::text),
@@ -436,7 +420,6 @@ SELECT pg_temp.act(4);
 SELECT throws_ok(format('SELECT * FROM public.list_roster_detail_days(%L, %L, %L, %L)', pg_temp.id(101), pg_temp.id(401),
   pg_temp.today() - 10, pg_temp.today()), '42501', NULL, 'another Organization''s member cannot read the duty days');
 
--- Person attribute history, written by an ordinary member with Personnel configure.
 RESET ROLE;
 UPDATE public.personnel_attribute_history SET effective_on = '2026-01-05' WHERE personnel_id IN (pg_temp.id(302), pg_temp.id(303));
 SELECT pg_temp.act(5);

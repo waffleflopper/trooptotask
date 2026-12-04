@@ -12,15 +12,11 @@
 	interface Props {
 		title: string;
 		description: string;
-		/** Only the people the viewer may act on. */
 		people: readonly Personnel[];
-		/** False while the extra fields are incomplete or do not apply to this person. */
 		ready?: (person: Personnel) => boolean;
-		/** Shown when continuing fails without a reason of its own. */
 		failureMessage: string;
 		onContinue: (person: Personnel) => void | Promise<void>;
 		onClose: () => void;
-		/** Extra fields, disabled while continuing. */
 		children?: Snippet<[{ busy: boolean; person: Personnel | undefined }]>;
 	}
 

@@ -28,7 +28,6 @@
 	import { RANK_LANE_ORDER, rankInUse, rankSentence } from './ranksCatalog';
 
 	type RankErrorField = 'code' | 'label' | 'sortOrder';
-	/** At most one editor is open: the new-rank draft or one rank's row. */
 	export type OpenEditor = { kind: 'new' } | { kind: 'rank'; code: string } | null;
 	type CatalogRow = { kind: 'new' } | { kind: 'rank'; rank: SettingsRankCatalogRow };
 
@@ -53,13 +52,11 @@
 		focusAfterClose
 	}: {
 		ranks: SettingsRanksSectionData;
-		/** The ranks whose names this Organization owns. */
 		rows: SettingsRankCatalogRow[];
 		form: { [key: string]: unknown; rankError?: string } | null;
 		actionBase: string;
 		openEditor?: OpenEditor;
 		saving?: boolean;
-		/** Where focus goes when the new-rank draft closes without a saved rank to land on. */
 		focusAfterClose: () => HTMLElement | null;
 	} = $props();
 
@@ -88,7 +85,6 @@
 		...rows.map((rank) => ({ kind: 'rank', rank }) as const)
 	]);
 
-	// Errors return from the server without naming the form, so attribute them to the last submitter.
 	const rankErrorScope = $derived<'add' | 'edit' | 'global' | null>(
 		!rankError ? null : lastActionKey === NEW_RANK_KEY ? 'add' : lastActionKey?.startsWith('edit-') ? 'edit' : 'global'
 	);
@@ -124,7 +120,6 @@
 		rowKey: (row) => (row.kind === 'new' ? 'new-rank' : `rank-${row.rank.code}`)
 	});
 
-	// The table multiplies a comparator by the sort direction, so the draft's lead flips with it to stay first.
 	function draftFirst(compare: (a: SettingsRankCatalogRow, b: SettingsRankCatalogRow) => number) {
 		return (a: CatalogRow, b: CatalogRow): number => {
 			if (a.kind === 'rank' && b.kind === 'rank') return compare(a.rank, b.rank);
@@ -185,7 +180,6 @@
 		return () => node.removeEventListener('keydown', onkeydown);
 	};
 
-	// Rank mutations run one at a time: savingAction is a single slot, so a second submission would clear it early.
 	function enhancedForm(
 		key: string | ((data: FormData) => string),
 		focusAfter: (succeeded: boolean, code: string | null, current: () => boolean) => Promise<void>
@@ -243,7 +237,6 @@
 		};
 	}
 
-	// A new rank's draft closes into its row; a saved rank's editor stays open on Save.
 	function saveFocus(editor: NonNullable<OpenEditor>, submitter: () => HTMLElement | null) {
 		return async (succeeded: boolean, code: string | null, current: () => boolean) => {
 			if ((await keepAnotherEditor(editor, current)) || !current()) return;

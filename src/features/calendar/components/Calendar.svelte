@@ -22,7 +22,6 @@
 	import { untrack } from 'svelte';
 	import { scrollLeftToRevealColumn } from '$features/calendar/utils/revealColumn';
 
-	// A top band, then the slimmer sub-group headers below it.
 	const GROUP_ROW_HEIGHTS = [35, 28, 26];
 	const PERSON_ROW_HEIGHT_WITH_ROLES = 46;
 	const PERSON_ROW_HEIGHT_WITHOUT_ROLES = 36;
@@ -33,10 +32,8 @@
 		groupId: string | null;
 		group: string;
 		personnel: Personnel[];
-		/** 0 for a top band; sub-groups follow their parent at 1 and 2. */
 		level?: number;
 		name?: string;
-		/** Everyone in the Group and its sub-groups; defaults to `personnel`. */
 		people?: Personnel[];
 		pinnable?: boolean;
 	}
@@ -52,9 +49,7 @@
 		assignmentTypes: AssignmentType[];
 		assignments: DailyAssignment[];
 		lanes?: readonly CalendarLane[];
-		/** Active suspenses by date, drawn in the date headers. */
 		suspenses?: readonly SuspenseLaneDay[];
-		/** Taskings each Person is picked for over these dates; awareness only, never availability. */
 		commitments?: CommitmentsByPerson;
 		activeOnboardingPersonnelIds?: string[];
 		highlightOnboarding?: boolean;
@@ -62,29 +57,23 @@
 		canEditAssignments?: boolean;
 		showStatusText?: boolean;
 		showPersonnelRoles?: boolean;
-		/** Map of personId → UpcomingLossRecord for per-row loss indicators. */
 		upcomingLossMap?: ReadonlyMap<string, UpcomingLossRecord>;
 		onCellClick?: (person: Personnel, date: Date) => void;
 		onPersonClick?: (person: Personnel) => void;
-		/** Omitted for a Group-scoped reader, who has no pins. */
 		onPinToggle?: (groupId: string) => void;
 		onDateClick?: (date: Date) => void;
-		/** Opens the assignments for a marked date. Without it, row markers are not interactive. */
 		onMarkerClick?: (date: Date) => void;
 		onOpenEntry?: (person: Personnel, entry: AvailabilityEntry, anchor: HTMLElement) => void;
 		onOpenOverflow?: (person: Personnel, entryIds: readonly string[], anchor: HTMLElement) => void;
 		canEditAvailabilityFor?: (person: Personnel) => boolean;
 		popoverEntry?: { personId: string; entryId: string } | null;
 		quickAddSelection?: { personId: string; startDate: string; endDate: string } | null;
-		/** A change is settling; no new drag starts until it does. */
 		saving?: boolean;
 		onQuickAdd?: (person: Personnel, startDate: string, endDate: string, anchor: HTMLElement) => void;
 		onResize?: (person: Personnel, entry: AvailabilityEntry, startDate: string, endDate: string) => void;
 		personnelHref?: string;
-		/** Off for a reader whose whole view is one Group with no sub-groups; the title row names it instead. */
 		showGroupHeaders?: boolean;
-		/** Each increase brings today's column into view, as does the first render. */
-		todayRequests?: number;
+		todayPresses?: number;
 	}
 
 	let {
@@ -122,7 +111,7 @@
 		onResize,
 		personnelHref,
 		showGroupHeaders = true,
-		todayRequests = 0
+		todayPresses = 0
 	}: Props = $props();
 
 	const collapsedGroups = new SvelteSet<string>();
@@ -189,12 +178,11 @@
 		});
 		if (target === null) return;
 		calendarBodyEl.scrollLeft = target;
-		// The date header follows this state, so it moves in the same frame as the body.
 		updateScrollMetrics();
 	}
 
 	$effect(() => {
-		todayRequests;
+		void todayPresses;
 		if (calendarBodyEl) untrack(revealToday);
 	});
 
@@ -216,7 +204,6 @@
 			| { type: 'person'; key: string; person: Personnel; height: number }
 		)[] = [];
 
-		// A collapsed band hides its own people and every sub-group band after it.
 		let collapsedLevel = Infinity;
 		for (const grp of personnelByGroup) {
 			const band = grp.groupId ?? '';
@@ -254,8 +241,6 @@
 
 	const rosterLayout = $derived.by(() => buildVirtualRowLayout(rosterRows));
 
-	// In a nested tree the top band whose people fill the top of the viewport stays in view above them, pushed up by
-	// the next top band as it arrives. It takes the place of its own row, so the header is never rendered twice.
 	const stuckBand = $derived.by(() => {
 		if (!nested) return null;
 		let current: (typeof rosterLayout.rows)[number] | null = null;
@@ -288,7 +273,6 @@
 	const onboardingIds = $derived(new Set(activeOnboardingPersonnelIds));
 
 	const gesture = new CalendarGesture();
-	// A start day is a position in this window, so changing the window or leaving drops it.
 	const windowKey = $derived(`${visibleDays.start}:${days.length}`);
 	$effect(() => {
 		void windowKey;

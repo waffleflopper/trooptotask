@@ -1,5 +1,3 @@
--- #1643: a Critical Tasks library move changes every affected sort order in one
--- command, or none of them, for an Organization-scoped configurator only.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

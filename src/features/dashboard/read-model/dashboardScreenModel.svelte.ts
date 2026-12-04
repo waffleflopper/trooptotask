@@ -60,7 +60,6 @@ export class DashboardScreenModel {
 		}).full({ status: 'active' })
 	);
 
-	/** The loaded data as plain values, for the Dashboard sections. */
 	inputs = $derived.by<DashboardInputs>(() => ({
 		today: this.today,
 		timeZone: this.data.viewerDay.timeZone,
@@ -75,7 +74,6 @@ export class DashboardScreenModel {
 		page: this.data
 	}));
 
-	/** The strength band: bottom line, forecast, headline and groups, rebuilt only when the loaded data changes. */
 	strength = $derived.by<StrengthBand>(() =>
 		buildStrengthBand({
 			...this.inputs,

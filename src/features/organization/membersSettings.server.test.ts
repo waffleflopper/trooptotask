@@ -22,10 +22,8 @@ const ALL_SETUP_STATES: AccessRequestSetupState[] = [
 	'completed'
 ];
 
-/** Delivery or setup is in progress; a held claim receives separate support guidance. */
 const CREDENTIAL_IN_HAND_STATES: AccessRequestSetupState[] = ['pending', 'delivery_pending', 'claimed', 'replaced'];
 
-/** The rest of the incomplete states: no credential the invitee can act on, one shared remedy. */
 const NO_USABLE_CREDENTIAL_STATES: AccessRequestSetupState[] = ['delivery_failed', 'failed', 'not_sent', 'expired'];
 
 const LOCKED_FUNNEL_LABELS = [
@@ -35,12 +33,6 @@ const LOCKED_FUNNEL_LABELS = [
 	'Waiting on them to accept'
 ];
 
-/**
- * The subset of setup states whose names are unique to the platform. The rest — `not_sent`,
- * `pending`, `expired`, `failed`, `completed` — collide with the organization's own invitation
- * and invitation-email vocabulary, so a whole-payload string search cannot tell them apart.
- * Those are covered instead by asserting every state collapses to a locked funnel label.
- */
 const PLATFORM_ONLY_SETUP_VOCABULARY: AccessRequestSetupState[] = [
 	'delivery_failed',
 	'delivery_pending',

@@ -34,7 +34,6 @@ function data(stored: Stored, counts: Promise<FeatureCounts> = Promise.resolve(C
 	} as unknown as ComponentProps<typeof Page>['data'];
 }
 
-/** Applies each save to `stored` the way the settings endpoint does, after `gate` lets it through. */
 function serve(
 	stored: Stored,
 	gate: (body: Record<string, unknown>) => Promise<Response | void> = async () => {},
@@ -62,7 +61,6 @@ function featureSwitch(name: string) {
 	return screen.getByRole('switch', { name });
 }
 
-/** Flips an on switch and accepts the confirmation that turning a feature off asks for. */
 async function turnOff(name: string) {
 	await fireEvent.click(featureSwitch(name));
 	const confirm = await screen.findByRole('alertdialog');

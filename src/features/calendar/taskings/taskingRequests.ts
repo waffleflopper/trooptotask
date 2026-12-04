@@ -11,7 +11,6 @@ async function send(orgId: string, path: string, method: 'POST' | 'PATCH', body:
 	return response.json();
 }
 
-/** `id` is minted once per draft, so a resend after a lost reply finds the Tasking instead of adding another. */
 export const createTaskingRequest = (orgId: string, id: string, draft: TaskingDraft) =>
 	send(orgId, '', 'POST', { id, draft });
 

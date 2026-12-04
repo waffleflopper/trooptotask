@@ -12,14 +12,12 @@
 		orgUrlSegment: string;
 		tasking: Tasking;
 		execution: TaskingExecution;
-		/** Picks that count, among those the reader may set Availability for. */
 		targets: TaskingPick[];
 		gaps: Promise<EventRead<AvailabilityCoverage>>;
 	}
 
 	let { orgUrlSegment, tasking, execution, targets, gaps }: Props = $props();
 
-	// Shows only the answer to the read in hand: a refresh checks again rather than keep the last count.
 	let answer = $state<{ read: Promise<unknown>; coverage: AvailabilityCoverage | 'failed' } | null>(null);
 	$effect(() => {
 		const read = gaps;

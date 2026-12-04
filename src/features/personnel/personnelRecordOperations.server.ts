@@ -33,7 +33,6 @@ const editableShape = {
 	clinicRole: z.string({ error: 'Duty role is required' }),
 	ets: dateOnlySchema.nullable().optional(),
 	deros: dateOnlySchema.nullable().optional(),
-	/** An empty Group choice means unassigned. */
 	groupId: z.preprocess((value) => (value === '' ? null : value), uuidSchema.nullable().optional())
 };
 const createInput = z.object(editableShape);
@@ -105,7 +104,6 @@ export async function createPersonnelRecord(ctx: PersonnelRecordContext, data: R
 	return row;
 }
 
-/** A validated, authorized Person update; applying it is the only write. */
 export interface PreparedPersonnelRecordUpdate {
 	id: string;
 	patch: Omit<z.infer<typeof updateInput>, 'id'> & { slug?: string };

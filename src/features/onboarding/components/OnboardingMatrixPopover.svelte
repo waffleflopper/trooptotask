@@ -10,7 +10,6 @@
 	interface Props {
 		ctx: OnboardingPageContext;
 		step: OnboardingStepProgress;
-		/** Surname of the Soldier whose packet this step belongs to. */
 		surname: string;
 		today: Today;
 		canManage: boolean;

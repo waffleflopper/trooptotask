@@ -1,10 +1,3 @@
-/**
- * When steps are added/removed from an onboarding template after active onboarding records
- * exist, `resyncOnboarding(ctx, onboardingId)` adds missing step rows and retains
- * removed steps as inactive history, preserving completion and attributed notes.
- *
- * SQL locks the packet and reconciles its saved progress in one transaction.
- */
 import type { OnboardingReconciliationPort, OnboardingReconciliationStepRow } from '../contracts';
 import type { OnboardingReconciliationPorts } from './onboardingPorts.server';
 import {

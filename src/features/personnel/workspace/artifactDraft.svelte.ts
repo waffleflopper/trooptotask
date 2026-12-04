@@ -30,7 +30,6 @@ export interface ArtifactDraftSpec<TInput extends object, TResult extends { id: 
 export interface ArtifactDraftDeps {
 	context: ArtifactDraftContext | (() => ArtifactDraftContext);
 	fetch: typeof fetch;
-	/** Whether the view that started a save is still on screen; a save that lands after it left refreshes nothing. */
 	isCurrent?: () => boolean;
 }
 
@@ -69,7 +68,6 @@ export class ArtifactDraft<TInput extends object, TResult extends { id: string }
 		return this.issue?.field === field ? this.issue.message : '';
 	}
 
-	/** Resolves true when the draft was saved and its fields were reset. */
 	submit = async (): Promise<boolean> => {
 		this.error = '';
 		this.issue = this.#spec.validate(this.fields);

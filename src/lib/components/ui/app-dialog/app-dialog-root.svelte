@@ -6,15 +6,9 @@
 	import { setAppDialogState, type AppDialogTone, type AppDialogVoice } from './app-dialog-context';
 
 	type Props = DialogPrimitive.RootProps & {
-		/**
-		 * Work is in flight: the dialog announces aria-busy and blocks dismissal. Once the Organization lifetime the
-		 * dialog opened in ends, that work never settles here, so neither this nor `closeBlocked` holds it open.
-		 */
 		busy?: boolean;
-		/** Dismissal would lose something (a draft, an unresolved outcome) without work being in flight. */
 		closeBlocked?: boolean;
 		onClose?: () => void;
-		/** `destructive` marks a dialog that confirms an irreversible action. */
 		tone?: AppDialogTone;
 		voice?: AppDialogVoice;
 		children?: Snippet;

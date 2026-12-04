@@ -29,7 +29,6 @@
 	let slugSaveButton = $state<HTMLButtonElement | null>(null);
 	let slugResetButton = $state<HTMLButtonElement | null>(null);
 
-	// A name save replaces the organization object; keying on the saved string keeps a typed address draft.
 	const savedSlug = $derived(organization.urlSlug ?? '');
 	let slugDraft = $derived(savedSlug);
 	const slugChanged = $derived(
@@ -112,7 +111,6 @@
 			{/if}
 			{#if workspace.nameEditing}
 				<div class="flex flex-wrap items-start gap-2">
-					<!-- Explicit IDs associate a server error in server-rendered HTML, before hydration runs. -->
 					<Input
 						bind:ref={nameInput}
 						id="name"

@@ -92,12 +92,10 @@ describe('fitToolbar', () => {
 			{ id: 'filter', width: 60, section: 'filters', menuOnly: false },
 			{ id: 'view', width: 80, section: 'view', menuOnly: false }
 		];
-		// Full row: 230 items + 100 + 160 + 4 gaps = 530. Folding the action: 140 + 100 + 160 + 32 + 40 = 472.
 		expect(fitToolbar(input(529, { items: interleaved }))).toEqual({
 			visibleIds: ['filter', 'view'],
 			searchCollapsed: false
 		});
-		// Folding the filter next: 80 + 100 + 160 + 32 + 30 = 402.
 		expect(fitToolbar(input(471, { items: interleaved }))).toEqual({ visibleIds: ['view'], searchCollapsed: false });
 	});
 
@@ -116,7 +114,6 @@ describe('fitToolbar', () => {
 			{ id: 'x', width: 20, section: 'actions', menuOnly: false },
 			{ id: 'y', width: 20, section: 'actions', menuOnly: false }
 		];
-		// Full row 50. Without y: 20 + 32 + 10 = 62, still too wide. Without both: More alone, 32.
 		expect(fitToolbar(input(49, { items: narrow, pinnedWidth: 0, ...noSearch }))).toEqual({
 			visibleIds: [],
 			searchCollapsed: false

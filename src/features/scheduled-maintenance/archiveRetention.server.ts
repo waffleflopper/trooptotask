@@ -141,7 +141,6 @@ export async function cleanupArchivedRecords(
 			}
 		}
 	} catch (error) {
-		// Files queued by any run, including this failed one, still get removed.
 		await ports.files.drainRetiredFiles().catch(() => undefined);
 		throw error;
 	}

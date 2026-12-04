@@ -1,5 +1,3 @@
--- #2030 Calendar status types archive instead of deleting their schedule entries. Every write below runs as an ordinary
--- signed-in admin or member; setup and readback are the only privileged steps.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -12,7 +10,6 @@ CREATE FUNCTION pg_temp.act_as(p_user text) RETURNS void LANGUAGE sql AS $$
     set_config('request.jwt.claims', json_build_object('sub', pg_temp.id(p_user), 'role', 'authenticated')::text, true);
 $$;
 
--- 1 owner, 2 admin, 3 viewer who can see the Calendar but not configure it.
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at)
 SELECT pg_temp.id(n::text), 'authenticated', 'authenticated', 'archive-status-' || n || '@example.test', now()
 FROM generate_series(1, 3) AS n;
@@ -40,7 +37,6 @@ INSERT INTO public.availability_entries (id, organization_id, personnel_id, stat
   (pg_temp.id('701'), pg_temp.id('101'), pg_temp.id('201'), pg_temp.id('601'), '2030-03-01', '2030-03-03');
 DELETE FROM public.audit_logs WHERE org_id = pg_temp.id('101');
 
--- Archive and restore.
 SELECT pg_temp.act_as('2');
 SET LOCAL ROLE authenticated;
 UPDATE public.status_types SET archived_at = '1999-01-01T00:00:00Z' WHERE id = pg_temp.id('601');
@@ -87,7 +83,6 @@ SELECT bag_eq(
     ('status_type.archived', pg_temp.id('2'), 'SFC Admin, Ada', 'Leave', '{}'::jsonb) $$,
   'archiving and restoring write their own entries naming the admin, and a repeat save writes nothing');
 
--- A member without configure access cannot archive, restore or delete.
 SELECT pg_temp.act_as('3');
 SET LOCAL ROLE authenticated;
 UPDATE public.status_types SET archived_at = now() WHERE id = pg_temp.id('603');
@@ -102,7 +97,6 @@ SELECT results_eq(
   $$ VALUES (2) $$,
   'a viewer changed and removed nothing, so both the archived and the unused types are as they were');
 
--- A type with entries cannot be deleted, however it is reached.
 SELECT pg_temp.act_as('2');
 SET LOCAL ROLE authenticated;
 SELECT throws_ok($$ DELETE FROM public.status_types WHERE id = 'a2030100-0000-4000-8000-000000000601' $$,
@@ -114,7 +108,6 @@ SELECT results_eq(
   $$ VALUES (1, 1) $$,
   'the refused delete left the type and its entry in place');
 
--- A type without entries deletes.
 SELECT pg_temp.act_as('2');
 SET LOCAL ROLE authenticated;
 DELETE FROM public.status_types WHERE id = pg_temp.id('603');
@@ -124,7 +117,6 @@ SELECT results_eq(
   $$ VALUES (0) $$,
   'an admin deletes a type that has no entries');
 
--- Usage counts.
 SELECT pg_temp.act_as('2');
 SET LOCAL ROLE authenticated;
 SELECT results_eq(
@@ -135,7 +127,6 @@ SELECT throws_ok($$ SELECT * FROM public.status_type_record_counts('a2030100-000
   '42501', NULL, 'an admin of one Organization cannot read another''s usage');
 RESET ROLE;
 
--- Reordering covers active types only.
 SELECT pg_temp.act_as('2');
 SET LOCAL ROLE authenticated;
 UPDATE public.status_types SET archived_at = NULL WHERE id = pg_temp.id('601');
@@ -159,7 +150,6 @@ SELECT results_eq(
   $$ VALUES (1) $$,
   'archived types keep the position they had');
 
--- Deleting an Organization still removes its types together with their entries.
 SELECT set_config('request.jwt.claim.sub', pg_temp.id('1')::text, true);
 DELETE FROM public.organizations WHERE id = pg_temp.id('101');
 SELECT results_eq(

@@ -6,7 +6,6 @@
 	interface Props {
 		entries: TimelineEntry[];
 		label: string;
-		/** Shown when nothing has happened yet. */
 		empty?: string;
 	}
 

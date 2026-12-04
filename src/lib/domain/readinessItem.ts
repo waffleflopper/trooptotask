@@ -1,6 +1,5 @@
 import { formatDayMonth, formatDayMonthYear } from '$lib/utils/dates';
 
-/** A required, dated item on one Person's readiness record, as leaders read it. */
 export type ReadinessItemStatus = 'expired' | 'missing' | 'expiring' | 'current';
 export type ReadinessProblemStatus = Exclude<ReadinessItemStatus, 'current'>;
 
@@ -16,7 +15,6 @@ export interface RankedReadinessItem {
 	name: string;
 }
 
-/** Expired before missing before expiring before current; within a status the nearest expiry first, never-expiring last. */
 export function compareReadinessItems(a: RankedReadinessItem, b: RankedReadinessItem): number {
 	return (
 		STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
@@ -29,7 +27,6 @@ function days(count: number): string {
 	return `${count} ${count === 1 ? 'day' : 'days'}`;
 }
 
-/** The drawer header's status line, such as "Expired 24 Sep · 12 days ago". */
 export function describeReadinessStanding(item: {
 	status: ReadinessItemStatus;
 	expirationDate: string | null;
@@ -47,7 +44,6 @@ export function describeReadinessStanding(item: {
 
 export type RenewalPreview = { tone: 'current' | 'expired'; text: string };
 
-/** What saving a completion does to the item, previewed before the save. */
 export function previewRenewal(
 	expirationDate: string | null,
 	cycleMonths: number | null,

@@ -1,4 +1,3 @@
--- The #1360 upgrade retains saved facts and prevents foreign Group side effects.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -65,8 +64,6 @@ SELECT throws_ok($$ UPDATE public.groups SET id = 'd1200000-0000-4000-8000-00000
   '23503', NULL, 'a referenced Group cannot change identity underneath saved Personnel');
 RESET ROLE;
 
--- Checking the deferred global reference at transaction end must roll back
--- both the Group deletion and the valid Bravo links it would otherwise clear.
 CREATE FUNCTION pg_temp.personnel_foreign_group_delete_rejected() RETURNS boolean
 LANGUAGE plpgsql SECURITY INVOKER AS $fn$
 BEGIN

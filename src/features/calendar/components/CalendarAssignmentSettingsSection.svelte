@@ -58,7 +58,6 @@
 	const visibleLanes = $derived(lanes.filter(matches));
 	const visiblePlannerOnly = $derived(plannerOnly.filter(matches));
 	const noMatches = $derived(Boolean(query) && visibleLanes.length === 0 && visiblePlannerOnly.length === 0);
-	// Lane moves fold into one ordered save, so only a details write in progress locks the lane controls.
 	const lanesLocked = $derived(!canMutate || dailyAssignmentsStore.typeWritesBusy);
 	const roster = $derived(rosterStore.items.filter((person) => !person.archivedAt));
 
@@ -99,7 +98,6 @@
 			{type.assignTo === 'personnel' ? 'Person' : 'Group'}
 		</span>
 	</div>
-	<!-- On a narrow screen the controls wrap below the name instead of squeezing it. -->
 	<div class="ml-auto flex shrink-0 items-center gap-3">
 		<label class="flex items-center gap-2 text-sm text-muted-foreground">
 			{shown ? 'On calendar' : 'Planner only'}

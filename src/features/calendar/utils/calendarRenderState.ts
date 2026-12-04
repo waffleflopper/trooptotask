@@ -58,7 +58,6 @@ export function buildCalendarDays(
 
 export type DutyMarkersByPersonAndDay = ReadonlyMap<string, ReadonlyMap<number, readonly CalendarCellMarkerState[]>>;
 
-/** Whether the grid draws a row marker for this duty type; archived personnel types still do. */
 export function drawsDutyMarker(type: AssignmentType): boolean {
 	return type.assignTo === 'personnel';
 }

@@ -85,7 +85,6 @@ function fixture(options: ProviderOptions = {}) {
 	getAdminClient.mockReturnValue(client(SERVICE_KEY, privilegedFetch));
 	const supabase = client('synthetic-session-key', sessionFetch, `Bearer ${token}`);
 	const verifyToken = supabase.auth.mfa.getAuthenticatorAssuranceLevel.bind(supabase.auth.mfa);
-	// Admission reads the request's own MFA status; the authorizer verifies the bound token.
 	supabase.auth.mfa.getAuthenticatorAssuranceLevel = ((jwt?: string) =>
 		jwt
 			? verifyToken(jwt)

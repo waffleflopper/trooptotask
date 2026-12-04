@@ -31,7 +31,6 @@
 	interface Props {
 		orgName: string;
 		orgUrlSegment: string;
-		/** Null while the form loads. */
 		setup: Da6Setup | null;
 	}
 
@@ -46,8 +45,6 @@
 	const savedValues = (current: Da6SetupForm) =>
 		Object.fromEntries(current.numbers.map(({ personId, track, count }) => [keyOf(personId, track), `${count}`]));
 
-	// Typed values belong to the form they were typed on, so a reload after a refusal keeps them on the same form.
-	// Once the numbers are part of the record, the record shows instead.
 	let edits = $state.raw<{ formId: string; values: Record<string, string> } | null>(null);
 	const values = $derived(form ? (editable && edits?.formId === form.id ? edits.values : savedValues(form)) : {});
 	let refusal = $state.raw<{ formId: string; message: string } | null>(null);
@@ -70,7 +67,6 @@
 		edits = { formId: current.id, values: { ...values, [key]: value.replace(/\D/g, '').slice(0, 4) } };
 	}
 
-	// Tab moves down the column, then to the top of the next one, so a person reads straight down the paper form.
 	function moveDown(event: KeyboardEvent, current: Da6SetupForm, row: number, column: number) {
 		if (event.key !== 'Tab') return;
 		const step = event.shiftKey ? -1 : 1;
@@ -104,7 +100,6 @@
 			today: formatDate(new Date()),
 			numbers
 		});
-		// Someone who left setup mode while the save ran stays where they went.
 		if (page.url.pathname !== path || page.url.searchParams.get('setup') !== '1' || form !== current) return;
 		if (result.status === 'saved') leave();
 		else if (result.status === 'refused') {

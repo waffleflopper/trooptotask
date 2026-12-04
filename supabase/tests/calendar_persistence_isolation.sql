@@ -1,8 +1,6 @@
--- R1/R6: saved Calendar facts, multi-Group authorization and reference semantics.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
--- Preserve pre-existing disposable-stack facts in the full-table expectations.
 CREATE TEMP TABLE assignments_existing AS
 SELECT id,organization_id,date,assignment_type_id,assignee_id FROM public.daily_assignments;
 INSERT INTO auth.users(id,email) VALUES ('a3000000-0000-4000-8000-000000000001','calendar1@example.test');
@@ -78,7 +76,6 @@ SELECT is((SELECT assignee_id FROM public.daily_assignments WHERE id='a3000000-0
 SELECT throws_ok($$ INSERT INTO public.daily_assignments(organization_id,assignment_type_id,date,assignee_id) VALUES ('a3000000-0000-4000-8000-000000000101','a3000000-0000-4000-8000-000000000401','2030-03-01','a3000000-0000-4000-8000-000000000301') $$,'23505',NULL,'one Organization/type/date slot remains unique');
 SELECT throws_ok($$ INSERT INTO public.daily_assignments(organization_id,assignment_type_id,date,assignee_id) VALUES ('a3000000-0000-4000-8000-000000000101','a3000000-0000-4000-8000-000000000999','2030-03-01','a3000000-0000-4000-8000-000000000301') $$,'23503',NULL,'missing assignment type is rejected by FK');
 SELECT is((SELECT count(*)::integer FROM public.daily_assignments WHERE date='2030-03-03'),0,'computed-only overlay invents no persisted fact');
--- Changing only the lane grant must remove write authority while retaining reads.
 UPDATE public.organization_memberships SET capability_overrides='{"calendar":"view"}' WHERE user_id='a3000000-0000-4000-8000-000000000002';
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','a3000000-0000-4000-8000-000000000002',true);

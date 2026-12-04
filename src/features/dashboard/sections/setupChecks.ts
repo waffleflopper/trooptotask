@@ -31,7 +31,6 @@ export const trainingSetup: SetupCheck = {
 	}
 };
 
-/** A failed or withheld summary is unknown, not empty, so only a read that found no task counts. */
 export const criticalTasksSetup: SetupCheck = {
 	isNotSetUp: (inputs) =>
 		setupHasData.criticalTasks({ hasActiveCriticalTasks: inputs.page.ictlSummary?.hasActiveTasks ?? null }) === false,

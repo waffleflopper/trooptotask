@@ -2,7 +2,6 @@ import type { SupabaseClient } from '$lib/server/database';
 import { fail } from '$lib/errors';
 import type { OnboardingNoteAppendPort, OnboardingNoteAppendResult } from '../contracts';
 
-/** The ordinary authenticated database request appends without replacing another writer's notes. */
 export function createSupabaseOnboardingNoteAppendPort(supabase: SupabaseClient): OnboardingNoteAppendPort {
 	return {
 		async append(organizationId, stepId, text) {

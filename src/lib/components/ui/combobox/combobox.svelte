@@ -21,7 +21,6 @@
 		loading?: boolean;
 		loadingText?: string;
 		open?: boolean;
-		/** The text typed into the search box. Bind it to offer an option built from what was typed. */
 		search?: string;
 		label?: string;
 		class?: ClassValue;

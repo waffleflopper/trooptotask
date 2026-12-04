@@ -237,8 +237,6 @@ describe('Person-bound artifact writes', () => {
 	});
 });
 
-// SDK serialization and effect state, separately from the operation lifetime
-// tests and the actual SQL/RLS/native provider proofs.
 describe('Person-bound registered Storage transport', () => {
 	const kinds = ['document', 'counseling'] as const;
 	type Fault = 'stored' | 'rejected' | 'upload-lost' | 'upload-key' | 'reconcile-down';

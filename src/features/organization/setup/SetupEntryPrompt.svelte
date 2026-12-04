@@ -16,7 +16,6 @@
 		orgName: string;
 		entry: Promise<SetupEntryData | null> | null;
 		invitationProgress: Promise<SetupInvitationProgress | null> | null;
-		/** Called once per visit, when the first entry decision arrives. */
 		onDecide?: (prompted: boolean) => void;
 	}
 
@@ -25,7 +24,6 @@
 	type Prompt =
 		| { kind: 'invitation'; progress: SetupInvitationProgress | null; progressFailed: boolean }
 		| { kind: 'newFeature'; step: SetupStep };
-	/** The first decision of this Dashboard visit is final, so a reload after a choice never opens a second prompt. */
 	type Visit = { phase: 'waiting' } | { phase: 'open'; prompt: Prompt } | { phase: 'closed' };
 
 	let visit = $state<Visit>({ phase: 'waiting' });
@@ -51,7 +49,6 @@
 			if (!current()) return;
 			const prompt = data?.orgId === orgId ? data.entry.prompt : null;
 			if (prompt?.kind === 'invitation') {
-				// The invitation opens with its count so the dialog does not grow under the owner's cursor.
 				const progress = await Promise.resolve(pendingProgress).then(
 					(value) => ({ value: value?.orgId === orgId ? value : null, failed: false }),
 					() => ({ value: null, failed: true })
@@ -96,7 +93,6 @@
 		await invalidate('app:organization-setup');
 	}
 
-	/** Escape or an outside click is Not now with its default, so the invitation does not return on the next visit. */
 	function dismiss(event: Event, prompt: Prompt) {
 		event.preventDefault();
 		void choose(prompt, 'tomorrow');

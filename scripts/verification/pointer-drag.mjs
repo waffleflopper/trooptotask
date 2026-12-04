@@ -32,11 +32,6 @@ function dragInput(input, origin) {
 	return { ...input, steps: input.steps ?? 10, device: input.device ?? 'mouse' };
 }
 
-/**
- * Drags with real trusted pointer input from the centre of one element to the centre of another. The native
- * `drag` tool needs snapshot UIDs, which aria-hidden pointer-only targets such as resize grips never get, and it
- * only sends mouse input. A touch from an element to itself is a tap.
- */
 export async function pointerDrag(
 	{ state, session, input, call },
 	{ inspectOwnership = ownedPrintEndpoint, connect = (options) => puppeteer.connect(options) } = {}

@@ -1,6 +1,5 @@
 import type { Personnel } from '$features/personnel/contracts';
 
-/** Every word of the query must appear in the person's rank, name or MOS, in any order and case. */
 export function matchesPersonnelSearch(person: Personnel, query: string): boolean {
 	const words = query
 		.toLowerCase()

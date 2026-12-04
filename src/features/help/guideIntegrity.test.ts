@@ -14,7 +14,6 @@ const pageKeys = new Set(
 		})
 );
 
-/** A page key, or the concrete path of a page the dynamic `setup/[step]` route serves, whose slugs the setup route test owns. */
 const isRealPage = (key: string) => pageKeys.has(key) || /^setup\/[a-z0-9-]+$/.test(key);
 
 describe('the real page keys', () => {

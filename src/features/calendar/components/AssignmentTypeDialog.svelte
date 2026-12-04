@@ -30,7 +30,6 @@
 	import { fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
 
 	interface Props {
-		/** The type to edit. Without it the dialog adds a new type. */
 		type?: AssignmentType;
 		roster: readonly Personnel[];
 		groups: readonly Group[];
@@ -40,10 +39,8 @@
 
 	let { type, roster, groups, rankCatalog, onClose }: Props = $props();
 
-	// A color input only accepts #rrggbb, and the chosen value is saved as the type's color.
 	const DEFAULT_ASSIGNMENT_COLOR = '#c47f00';
 
-	// Once an add has saved, the dialog keeps editing that type so a failed lane change can be retried.
 	let createdId = $state<string | null>(null);
 	const editing = $derived(dailyAssignmentsStore.types.find((candidate) => candidate.id === (createdId ?? type?.id)));
 	const initial = untrack(() => type);
@@ -54,7 +51,6 @@
 	let rosterDraft = $state(rosterDraftFrom(initial));
 	let triedSave = $state(false);
 	let confirmingNewForm = $state(false);
-	// The editor's calendar day, read again when Save is pressed. A rule change closes the open DA 6 on it.
 	let today = $state(formatDate(new Date()));
 	let shown = $state(initial?.showOnCalendar ?? false);
 	let lanesNotice = $state('');
@@ -63,7 +59,6 @@
 	const laneIds = $derived(dailyAssignmentsStore.pendingLaneIds ?? calendarLaneIds(dailyAssignmentsStore.types));
 	const savedLaneIndex = $derived(editing ? laneIds.indexOf(editing.id) : -1);
 	const savedShown = $derived(savedLaneIndex >= 0);
-	// Turning a lane on appends it, so an unsaved lane is always the last one.
 	const lanePosition = $derived(savedShown ? savedLaneIndex + 1 : laneIds.length + 1);
 	const laneCount = $derived(savedShown ? laneIds.length : laneIds.length + 1);
 	const details = $derived({
@@ -73,9 +68,7 @@
 		assignTo
 	});
 	const isRoster = $derived(assignTo === 'personnel');
-	// Ending a roster closes its DA 6 with a record the rank catalog computes.
 	const groupLocked = $derived(rankCatalog === 'failed' && editing?.assignTo === 'personnel');
-	// A rule change on a type that already keeps a DA 6 closes it, so it asks first.
 	const closesForm = $derived(
 		isRoster && editing?.assignTo === 'personnel' && rosterRulesChanged(editing, rosterDraft)
 	);
@@ -118,7 +111,6 @@
 				else toastStore.error(failure);
 				return created;
 			}
-			// Becoming a Group assignment closes the open DA 6 on the editor's day.
 			if (detailsDirty && !(await dailyAssignmentsStore.updateType(editing.id, details, today))) {
 				toastStore.error(failure);
 				return null;
@@ -130,7 +122,6 @@
 		}
 	}
 
-	/** Resolves false when the roster was not saved, or the save no longer belongs to this dialog. */
 	async function saveRoster(target: AssignmentType): Promise<boolean> {
 		if (!isRoster || (!rosterRulesChanged(target, rosterDraft) && !rosterExcusalsChanged(target, rosterDraft)))
 			return true;

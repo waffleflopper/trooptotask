@@ -60,7 +60,6 @@ function options(overrides: Partial<CalendarPrintOptions> = {}): CalendarPrintOp
 	};
 }
 
-/** The text runs a reader sees on each page, read back from the PDF's page content streams. */
 function printedPages(doc: jsPDF): string[][] {
 	const bytes = new Uint8Array(doc.output('arraybuffer'));
 	const pdf = Array.from(bytes, (byte) => String.fromCharCode(byte)).join('');

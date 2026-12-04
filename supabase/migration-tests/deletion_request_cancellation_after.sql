@@ -1,4 +1,3 @@
--- Installation preserves every saved field before the new operation is used.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

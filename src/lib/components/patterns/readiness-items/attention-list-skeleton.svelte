@@ -2,7 +2,6 @@
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
 </script>
 
-<!-- Two rows, one per typical problem in the Readiness tables, with each line at its loaded row's height. -->
 <div class="overflow-clip rounded-[4px] border" aria-hidden="true">
 	{#each { length: 2 }, index (index)}
 		<div

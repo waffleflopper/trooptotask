@@ -1,4 +1,3 @@
--- Historical Critical Tasks rows before the independent read-scope migration.
 BEGIN;
 DO $$
 BEGIN

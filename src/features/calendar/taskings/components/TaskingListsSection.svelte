@@ -12,7 +12,6 @@
 		taskingId: string;
 		lists: Promise<EventRead<TaskingLists>>;
 		canEdit: boolean;
-		/** A Completed Tasking counts returned equipment instead of secured. */
 		returning: boolean;
 		canReturn: boolean;
 		blocked: boolean;

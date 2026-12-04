@@ -18,7 +18,6 @@ export function _createPersonnelImportPageLoad(deps: PersonnelImportPageLoadDeps
 		depends('app:personnel-import', 'app:personnel-data');
 		const { orgId } = params;
 
-		// Access gates the page; the data streams so a failed read after a commit cannot replace the import's receipt.
 		const { importData } = await loadWithContextFn(locals, cookies, orgId, {
 			context: createRequestPersonnelRecordContext,
 			policyAction: POLICY_ACTION_CATALOG.personnel.importRecords,

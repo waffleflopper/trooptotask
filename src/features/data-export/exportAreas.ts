@@ -1,7 +1,6 @@
 import { FEATURE_SWITCHES, type FeatureKey } from '$lib/access/featureSwitches';
 import type { ExportScopeCounts } from './exportsSettingsTypes';
 
-/** The export area keys a turned-off feature removes from an export: its lane, or its key without one, kebab-cased. */
 export function disabledExportAreaKeys(disabledFeatures: readonly FeatureKey[]): Set<string> {
 	return new Set(
 		disabledFeatures.map((key) =>
@@ -27,7 +26,6 @@ const SCOPE_CHIPS = [
 	{ area: 'training', label: () => 'Sign-in rosters' }
 ];
 
-/** What an export of the unit contains: the areas whose feature is on. */
 export function exportScopeChips(counts: ExportScopeCounts | null, disabledFeatures: readonly FeatureKey[]): string[] {
 	const omitted = disabledExportAreaKeys(disabledFeatures);
 	return SCOPE_CHIPS.filter(({ area }) => !omitted.has(area)).map(({ label }) => label(counts));

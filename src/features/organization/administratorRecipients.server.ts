@@ -1,7 +1,6 @@
 import type { SupabaseClient } from '$lib/server/database';
 import { selectAllSupabaseRows } from '$lib/server/supabasePagination.server';
 
-/** Current administrator membership facts; notification delivery supplies actor exclusion. */
 export function createSupabaseOrganizationAdministratorRecipients(getAdminClient: () => SupabaseClient) {
 	return async (orgId: string): Promise<{ userIds: string[]; errorMessage: string | null }> => {
 		const admin = getAdminClient();

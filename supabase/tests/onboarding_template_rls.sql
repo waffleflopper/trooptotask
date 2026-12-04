@@ -1,5 +1,3 @@
--- 05-01-02-R01: independent Onboarding configuration, shared reads and tenant references.
--- Exercise the authenticated SQL boundary; helpers below remain SECURITY INVOKER.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -145,9 +143,7 @@ SELECT set_config('request.jwt.claim.sub', 'a4000000-0000-4000-8000-000000000009
 SELECT * FROM pg_temp.alpha_reads('Nonmember', 0);
 SELECT * FROM pg_temp.denied_mutations('Nonmember');
 
--- Both tenants are authorized: visibility alone cannot validate a reference.
 SELECT set_config('request.jwt.claim.sub', 'a4000000-0000-4000-8000-000000000010', true);
--- No child FK can conceal an ownership-check bypass on this template.
 INSERT INTO public.onboarding_templates (id, organization_id, name)
 VALUES ('a4000000-0000-4000-8000-000000000304', 'a4000000-0000-4000-8000-000000000101', 'Unreferenced Packet');
 SELECT throws_ok($$
@@ -190,7 +186,6 @@ SELECT throws_ok($$
   WHERE id = 'a4000000-0000-4000-8000-000000000401'
 $$, '42501', NULL, 'dual-org configurator cannot update to a foreign Training Type association');
 
--- A genuine demotion must take effect for an actor who just configured templates.
 RESET ROLE;
 UPDATE public.organization_memberships SET capability_overrides = '{"onboarding":"none","personnel":"none","calendar":"none"}'
 WHERE organization_id = 'a4000000-0000-4000-8000-000000000101' AND user_id = 'a4000000-0000-4000-8000-000000000003';
@@ -205,8 +200,6 @@ SELECT set_config('request.jwt.claims', '{}', true);
 SELECT * FROM pg_temp.alpha_reads('Anonymous', 0);
 SELECT * FROM pg_temp.denied_mutations('Anonymous');
 RESET ROLE;
--- A dual-Organization configurator must not transfer an existing step's identity.
--- Include a real progress reference: its single-column FK cannot enforce tenancy.
 INSERT INTO public.personnel (id, organization_id, rank, first_name, last_name, slug)
 VALUES ('a4000000-0000-4000-8000-000000000601', 'a4000000-0000-4000-8000-000000000101', 'SPC', 'Synthetic', 'Arrival', 'arrival-synthetic');
 INSERT INTO public.personnel_onboardings (id, organization_id, personnel_id, template_id)

@@ -1,6 +1,6 @@
 import { SvelteMap, SvelteSet, SvelteURLSearchParams } from 'svelte/reactivity';
 import { validateSensitiveFileSelection } from '$lib/storage/sensitiveFiles';
-import { stillInOrganizationLifetime, withinOrganizationLifetime } from '$lib/stores/core';
+import { stillInOrganizationLifetime, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 import { toastStore } from '$lib/stores/toast.svelte';
 import { rosterCreatedRange } from '../rosterCreatedRange';
 import type { SignInRoster } from '../sign-in-rosters.types';
@@ -18,11 +18,9 @@ function cleanupNotice(payload: { fileCleanup?: string }) {
 	return payload.fileCleanup === 'pending' ? '. Its stored file will be removed automatically.' : '';
 }
 
-/** The saved rosters, their signed scans and the list's filters. Nothing is written after `dispose()`. */
 export class RosterList {
 	rosters = $state<SignInRoster[]>([]);
 	total = $state(0);
-	/** Rosters matching the filters that have no signed scan, across every page. */
 	waitingOnScan = $state(0);
 	loading = $state(true);
 	loadError = $state('');
@@ -147,10 +145,10 @@ export class RosterList {
 		try {
 			const formData = new FormData();
 			formData.append('file', file);
-			const response = await withinOrganizationLifetime(
+			const response = await settleOnlyWithinOrganizationLifetime(
 				fetch(this.#scanUrl(roster.id), { method: 'POST', body: formData })
 			);
-			const payload = (await withinOrganizationLifetime(response.json().catch(() => ({})))) as {
+			const payload = (await settleOnlyWithinOrganizationLifetime(response.json().catch(() => ({})))) as {
 				filePath?: string;
 				message?: unknown;
 			};
@@ -190,14 +188,14 @@ export class RosterList {
 
 		this.removing.add(roster.id);
 		try {
-			const response = await withinOrganizationLifetime(
+			const response = await settleOnlyWithinOrganizationLifetime(
 				fetch(this.#scanUrl(roster.id), {
 					method: 'DELETE',
 					headers: { 'Content-Type': 'application/json' },
 					body: JSON.stringify({ filePath: roster.signedFilePath })
 				})
 			);
-			const payload = (await withinOrganizationLifetime(response.json().catch(() => ({})))) as {
+			const payload = (await settleOnlyWithinOrganizationLifetime(response.json().catch(() => ({})))) as {
 				message?: unknown;
 				fileCleanup?: string;
 			};
@@ -222,15 +220,14 @@ export class RosterList {
 		}
 	}
 
-	/** Resolves true once the roster is gone, so the caller can close its confirm. */
 	async deleteRoster(roster: SignInRoster): Promise<boolean> {
 		this.deleting = roster.id;
 		this.deleteError = '';
 		try {
-			const res = await withinOrganizationLifetime(
+			const res = await settleOnlyWithinOrganizationLifetime(
 				fetch(`/org/${this.#orgId}/api/sign-in-rosters/${roster.id}`, { method: 'DELETE' })
 			);
-			const payload = (await withinOrganizationLifetime(res.json().catch(() => ({})))) as {
+			const payload = (await settleOnlyWithinOrganizationLifetime(res.json().catch(() => ({})))) as {
 				message?: unknown;
 				fileCleanup?: string;
 			};

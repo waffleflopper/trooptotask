@@ -58,8 +58,6 @@ export function getComboboxContext() {
 	return context;
 }
 
-// The Command state stays above both the trigger and the portaled popup. Its
-// DOM props belong on the popup element that actually contains the options.
 const COMBOBOX_COMMAND_CONTEXT = Symbol('combobox-command');
 
 interface ComboboxCommandContext {

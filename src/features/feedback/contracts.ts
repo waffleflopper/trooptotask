@@ -102,14 +102,12 @@ export interface FeedbackUpdateInput {
 export type FeedbackUpdateResult = { status: 'updated'; id: string } | { status: 'not_found' };
 
 export interface FeedbackSubmissionInput {
-	/** Supplied by delivery from the admitted account, never from request input. */
 	userId: string;
 	userEmail?: string | null;
 	category?: unknown;
 	message?: unknown;
 	pageUrl?: unknown;
 	organizationId?: unknown;
-	/** The reference of a captured failure this report is about. */
 	errorReference?: unknown;
 }
 

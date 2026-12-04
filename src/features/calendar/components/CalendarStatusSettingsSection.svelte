@@ -28,7 +28,6 @@
 	let { canMutate, searchQuery }: Props = $props();
 
 	let composer = $state<ComposerTarget | null>(null);
-	// Each opening gets a fresh composer, so a discarded draft never survives a second Add.
 	let composerSession = $state(0);
 	let composerView = $state<StatusTypeComposer>();
 	let discard = $state<{ next: ComposerTarget | null } | null>(null);
@@ -37,7 +36,6 @@
 	let addOpener: HTMLElement | null = null;
 
 	const items = $derived(statusTypesStore.active);
-	// A save in flight shows the order being saved; a type it does not name still shows, last.
 	const statuses = $derived.by(() => {
 		const pending = statusTypesStore.pendingOrder;
 		if (!pending) return items;
@@ -46,7 +44,6 @@
 	});
 	const statusIds = $derived(statuses.map((status) => status.id));
 	const query = $derived(searchQuery.trim().toLowerCase());
-	// The row being edited stays, so a filter never destroys an unsaved draft.
 	const visibleStatuses = $derived(
 		statuses.filter((status) => !query || status.name.toLowerCase().includes(query) || editing(status))
 	);
@@ -98,7 +95,6 @@
 		alive = false;
 	});
 
-	/** True while this section is still shown for the Organization the request started in. */
 	function stillHereFor(orgId: string) {
 		return () => alive && statusTypesStore.orgId === orgId;
 	}

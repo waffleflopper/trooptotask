@@ -1,16 +1,12 @@
-// Loaded only by the owned verification preview through Node's --import option.
-// Application code and the provider are never modified to install these controls.
 import { createServer } from 'node:http';
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import { createMailSink, createProviderFaultController, providerOrigin } from './outbound-controls.mjs';
 
-// Calendar and Personnel read the loss window alone; the Dashboard reads it with the strength floor in the policy read.
 const LOSS_WINDOW_READS = [
 	'loss_warning_window_days',
 	'archive_retention_months,loss_warning_window_days,training_readiness_goal_percent,strength_floor_percent'
 ];
-// Only the Policies loss sentence reads People this narrowly, so roster, record and archive reads pass through.
 const NARROW_READS = {
 	organizations: LOSS_WINDOW_READS,
 	personnel: ['id,rank,last_name,ets,deros,group_id']
@@ -151,7 +147,6 @@ export function createServerSourceController({ providerUrl, orgId, fetch: origin
 		const selection = url.searchParams.getAll('select');
 		const narrow = NARROW_READS[control.table];
 		const matchesSelection = !narrow || (selection.length === 1 && narrow.includes(selection[0]));
-		// Counts are HEAD reads; the narrow reads stay GET only.
 		const readMethod = rpc || method === 'GET' || (method === 'HEAD' && !narrow);
 		if (
 			!readMethod ||

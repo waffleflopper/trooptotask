@@ -1,4 +1,3 @@
--- R2/R3: only an approved, live credential may acquire the one setup session.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -99,8 +98,6 @@ SELECT is((SELECT claim_status FROM public.claim_account_setup_link_for_session(
 RESET ROLE;
 SELECT is((SELECT claimed_at FROM public.account_setup_links WHERE id='a1000000-0000-4000-8000-000000000011'),'2030-01-01T00:00:00Z'::timestamptz,'the winning claim time persists');
 SELECT is((SELECT setup_completed_at FROM public.access_requests WHERE id='a1000000-0000-4000-8000-000000000001'),NULL::timestamptz,'claim does not complete account setup');
--- A claimed credential blocks replacement on its own request and every other
--- approved Access Request for the same normalized email, even after expiry and revocation.
 INSERT INTO public.account_setup_links (id,access_request_id,token_hash,expires_at)
 VALUES ('a1000000-0000-4000-8000-000000000012','a1000000-0000-4000-8000-000000000001','synthetic-replacement-hash','2030-01-02T00:00:00Z');
 INSERT INTO public.access_requests (id,email,name,status, approval_basis)

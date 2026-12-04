@@ -5,7 +5,6 @@ import { createRawSnippet } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CoachMark from './coach-mark.svelte';
 
-/** Stands in for the dialog that closes on an Escape reaching the document. */
 const outside = vi.fn();
 
 beforeEach(() => document.addEventListener('keydown', outside));

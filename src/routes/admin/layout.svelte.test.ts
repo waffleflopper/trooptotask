@@ -40,8 +40,6 @@ afterEach(() => {
 	(window as unknown as HappyDOMWindow).happyDOM.setViewport({ width: 1024, height: 768 });
 });
 
-// Mirrors a browser link choice under SvelteKit: the link's own handlers run, pending work settles before the
-// document listener's beforeNavigate, and focus resets to the body before afterNavigate.
 function routeLinkClicks() {
 	let navigated = Promise.resolve();
 	const route = (event: MouseEvent) => {

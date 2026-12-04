@@ -3,7 +3,7 @@ import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { invalidate } from '$app/navigation';
 import { isTimeZone, localDateIn } from '$lib/utils/dates';
 import { rememberViewerTimeZone } from '$lib/utils/viewerTimeZone';
-import { withinOrganizationLifetime } from '$lib/stores/core';
+import { settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 import {
 	NO_SIGNAL_ACCESS,
 	PERSONNEL_SIGNALS_DEPENDENCY,
@@ -97,7 +97,7 @@ export class RosterSignals {
 			this.asOf = asOf;
 			this.noticeDay();
 			const current = () => this.#lane === lane && this.#orgId === orgId;
-			withinOrganizationLifetime(lane, current).then(
+			settleOnlyWithinOrganizationLifetime(lane, current).then(
 				(read) => this.#settle(read, generation),
 				() => {
 					this.#cores.clear();
@@ -184,7 +184,7 @@ export class RosterSignals {
 		}
 		const owns = (id: string) => this.#orgId === orgId && this.#latestRefresh.get(id) === serial;
 		try {
-			const read = await withinOrganizationLifetime(this.#readPeople(orgId, ids), () => ids.some(owns));
+			const read = await settleOnlyWithinOrganizationLifetime(this.#readPeople(orgId, ids), () => ids.some(owns));
 			if (this.asOf !== asOf || this.#settledGeneration > generation) return;
 			if (read.asOf !== asOf) return await this.#invalidate(PERSONNEL_SIGNALS_DEPENDENCY);
 			const cores = new Map(read.people.map((core) => [core.personnelId, core]));

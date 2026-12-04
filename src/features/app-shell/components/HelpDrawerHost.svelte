@@ -9,10 +9,6 @@
 
 	type DrawerProps = Omit<ComponentProps<HelpModule['HelpDrawer']>, 'guides'>;
 
-	/**
-	 * Help is a lazy chunk. The skeleton holds its place while it loads. A failed load keeps the frame with Close and a
-	 * page reload, since the browser may cache a failed import.
-	 */
 	let { load = () => import('$features/help'), ...drawer }: { load?: () => Promise<HelpModule> } & DrawerProps =
 		$props();
 </script>

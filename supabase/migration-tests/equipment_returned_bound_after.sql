@@ -1,4 +1,3 @@
--- The upgrade trims returns down to what was secured, quietly, and keeps everything else about each item.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

@@ -5,11 +5,9 @@ const checked = (result) => {
 	return result.data;
 };
 
-// Only the owned mail sink mints these IDs, so a bounce can never name a real Resend message.
 const SYNTHETIC_MAIL_ID = /^synthetic-mail-\d+$/;
 const SECRET = /^whsec_[A-Za-z0-9+/]+={0,2}$/;
 
-// A Svix-signed Resend bounce for one synthetic message, exactly as the webhook verifies it.
 export function signedBounce({ secret, emailId, reason, now = new Date() }) {
 	if (!SECRET.test(secret ?? '')) throw new Error('Use the owned session webhook secret.');
 	if (!SYNTHETIC_MAIL_ID.test(emailId ?? '')) throw new Error('Use a synthetic mail ID from the owned mail sink.');
@@ -58,7 +56,6 @@ async function newestLink(client, requestId) {
 	return links[0];
 }
 
-// Posts a bounce for the request's newest setup link to the owned app's real webhook route.
 export async function bounceSetupLink({ client, seed, targetKey, secret, origin, reason, fetch: send = fetch }) {
 	const link = await newestLink(client, requestOf(seed, targetKey).id);
 	if (!link.resend_email_id) throw new Error('The newest setup link has no recorded mail ID. Send its email first.');
@@ -67,7 +64,6 @@ export async function bounceSetupLink({ client, seed, targetKey, secret, origin,
 	return { status: response.status, body: await response.text(), emailId: link.resend_email_id };
 }
 
-// Moves the newest unused link past its expiry without touching anything else.
 export async function expireSetupLink({ client, seed, targetKey }) {
 	const link = await newestLink(client, requestOf(seed, targetKey).id);
 	if (link.used_at || link.revoked_at) throw new Error('Only the live setup link can be expired.');
@@ -80,7 +76,6 @@ export async function expireSetupLink({ client, seed, targetKey }) {
 	return { linkId: link.id };
 }
 
-// Exact synthetic readback: link lifecycle, delivery, the request, the audit trail and any inviter notification.
 export async function readSetupEmail({ client, seed, targetKey }) {
 	const request = requestOf(seed, targetKey);
 	return {

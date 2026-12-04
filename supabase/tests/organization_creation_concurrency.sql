@@ -49,7 +49,6 @@ CREATE FUNCTION pg_temp.created_rows(p_name text) RETURNS jsonb LANGUAGE sql AS 
   'requests', (SELECT count(*) FROM public.organization_creation_requests r JOIN public.organizations o ON o.id = r.organization_id WHERE o.name = p_name));
 $$;
 
--- A previous interrupted dblink run can leave its committed synthetic rows.
 SELECT pg_temp.cleanup();
 SELECT dblink_exec('first',$fixture$
  INSERT INTO auth.users(id,email,email_confirmed_at) VALUES

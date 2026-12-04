@@ -22,7 +22,6 @@
 		assignments: DailyAssignment[];
 		personnelByGroup: GroupData[];
 		groups: readonly Group[];
-		/** Entries that take a person off duty, by person. Someone covered on the shown date is flagged and asks first. */
 		availabilityByPerson: DutyAvailabilityIndex;
 		statusTypes: readonly StatusType[];
 		onSetAssignment: (date: string, typeId: string, assigneeId: string) => Promise<boolean> | void;
@@ -70,10 +69,8 @@
 			})
 		)
 	);
-	/** The person a choice is waiting on, until the operator confirms or cancels. */
 	let confirming = $state<{ typeId: string; assigneeId: string; name: string; reason: string } | null>(null);
 	const tree = $derived(buildGroupTree(groups));
-	// Group ids are UUIDs, so this never collides with one.
 	const NO_GROUP = '__none';
 	const groupLabel = (id: string) => (tree.node(id) ? tree.label(id) : 'Another group');
 
@@ -84,7 +81,6 @@
 		return [...nodes, ...kept, { id: NO_GROUP, label: 'No group', depth: 0, aside: true }];
 	}
 
-	// A current excused assignee stays listed so the assignment can still be seen and cleared.
 	function personnelChoices(type: AssignmentType) {
 		const current = getCurrentAssignee(type.id);
 		return personnelOptions.filter(
@@ -150,7 +146,6 @@
 								class="h-9 w-full justify-between"
 							/>
 						{:else}
-							<!-- Bound to the saved assignee, so a choice that is not confirmed leaves the old name showing. -->
 							<Combobox.Root
 								items={personnelChoices(type)}
 								bind:value={

@@ -1,4 +1,3 @@
--- Equipment saved with more returned than secured, as the old quantity-only bound allowed.
 BEGIN;
 DO $$
 BEGIN

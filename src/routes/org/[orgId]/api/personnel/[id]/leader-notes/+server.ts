@@ -21,7 +21,6 @@ interface LeaderNotePageInput {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** `limit` with `before` (the last note already shown) reads the next older page; neither reads every note. */
 function parseNotePage(event: RequestEvent): LeaderNotePageInput {
 	const { searchParams } = event.url;
 	const personnelId = routePersonnelId(event);

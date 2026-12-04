@@ -7,7 +7,6 @@
 		title: string;
 		description?: string;
 		meta?: string;
-		/** `briefing` drops the card for an open section under a heavy rule with a small-caps eyebrow. */
 		variant?: 'card' | 'briefing';
 		eyebrow?: string;
 		children?: Snippet;

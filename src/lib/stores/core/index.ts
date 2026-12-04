@@ -17,7 +17,7 @@ export {
 	organizationLifetime,
 	onWriteConfirmedAfterLifetime,
 	stillInOrganizationLifetime,
-	withinOrganizationLifetime,
+	settleOnlyWithinOrganizationLifetime,
 	withinOrganizationWrite
 } from './lifetime.svelte';
 

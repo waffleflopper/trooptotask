@@ -21,7 +21,7 @@
 		buildRequestError,
 		organizationLifetime,
 		rejectedRequestMessage,
-		withinOrganizationLifetime
+		settleOnlyWithinOrganizationLifetime
 	} from '$lib/stores/core';
 	import { createSettingsArchivedPersonnelState } from '../settingsWorkspaceState.svelte';
 	import { nextCleanupRun } from '$lib/utils/retentionCutoff';
@@ -50,7 +50,6 @@
 
 	const months = $derived(archived.retention.months);
 	const timeZone = $derived(data.archivesSettings.timeZone);
-	// Retention is one length for the unit, so the oldest archive is always the next to be deleted.
 	const rows = $derived(
 		archived.rows
 			.filter((row) => !removedIds.has(row.id))
@@ -62,7 +61,6 @@
 	const shownCount = $derived(query ? rows.filter(matches).length : rows.length);
 	const countdowns = $derived(new Map(rows.map((row) => [row.id, deletionCountdown(row.archivedAt, months, now)])));
 
-	// While the table is narrower than 48rem the name cell carries the detail lanes, and the actions stack.
 	const columns = (
 		[
 			['name', 'Name', undefined],
@@ -95,7 +93,6 @@
 		return restoring === id || exportingPerson === id;
 	}
 
-	/** The row that takes focus when `id` leaves the list: the next shown row, else the previous, else the heading. */
 	function focusTargetAfter(id: string): () => HTMLElement | null {
 		const shown = rows.filter(matches);
 		const index = shown.findIndex((row) => row.id === id);
@@ -108,7 +105,7 @@
 	async function handleRestore(id: string) {
 		restoring = id;
 		try {
-			const res = await withinOrganizationLifetime(
+			const res = await settleOnlyWithinOrganizationLifetime(
 				fetch(`/org/${orgId}/api/personnel`, {
 					method: 'PATCH',
 					headers: { 'Content-Type': 'application/json' },
@@ -116,7 +113,7 @@
 				})
 			);
 			if (!res.ok) {
-				const errData = await withinOrganizationLifetime(res.json());
+				const errData = await settleOnlyWithinOrganizationLifetime(res.json());
 				toastStore.error(errData.message ?? 'Failed to restore');
 				return;
 			}
@@ -137,7 +134,7 @@
 		if (permanentlyDeletingPerson === id) return;
 		permanentlyDeletingPerson = id;
 		try {
-			await withinOrganizationLifetime(
+			await settleOnlyWithinOrganizationLifetime(
 				(async () => {
 					const res = await fetch(`/org/${orgId}/api/personnel/permanent`, {
 						method: 'DELETE',
@@ -169,7 +166,6 @@
 			const blob = await res.blob();
 			downloadBlob(blob, `${name}-records.xlsx`);
 		} catch {
-			// A requested download still completes after leaving; its failure is not reported elsewhere.
 			if (lifetime === organizationLifetime()) toastStore.error('Failed to export records');
 		} finally {
 			exportingPerson = null;

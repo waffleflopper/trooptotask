@@ -72,13 +72,10 @@
 		specialDays: readonly SpecialDay[];
 		personnelByGroup: readonly GroupData[];
 		groups: readonly Group[];
-		/** The read of the days Copy takes from, before and beside the shown month, which `rangeStatus` does not cover. */
 		copySource: { status: 'ready' | 'loading' | 'error'; onRetry: () => void };
 		onSetAssignment: (date: string, typeId: string, assigneeId: string) => Promise<boolean>;
 		onSetAssignmentBatch: (assignments: AssignmentWrite[]) => Promise<boolean>;
-		/** Roster counts, for an operator who sees the whole Organization. Absent hides counts and Fill from roster. */
 		rosters?: {
-			/** The DA 6 page of a roster for a month. */
 			da6Href: (typeId: string, month: string) => string;
 			status: PlannerRosterStatus;
 			stale: boolean;
@@ -91,25 +88,19 @@
 				through: string,
 				picks: RosterFillPick[]
 			) => Promise<'saved' | 'changed' | 'failed'>;
-			/** Find replacement for a conflicted roster day. Without an assignee the preview takes the rule's pick. */
 			replacement: (typeId: string, date: string, assigneeId?: string) => Promise<RosterReplacement>;
 			replace: (typeId: string, preview: RosterReplacement) => Promise<'saved' | 'changed' | 'failed'>;
-			/** The days `date` could trade with on a roster, read when Swap with… opens. */
 			swapOptions: (typeId: string, date: string) => Promise<RosterSwapOptions>;
-			/** Trades two days of a roster between their holders. `was` is who holds each now. */
 			swap: (
 				typeId: string,
 				days: readonly [{ date: string; was: string }, { date: string; was: string }]
 			) => Promise<RosterSwapOutcome>;
 			undoSwap: (swapId: string) => Promise<boolean>;
-			/** The picker's roster day, read when the picker opens it. */
 			day: (typeId: string, date: string) => RosterDayRead | undefined;
 			loadDay: (typeId: string, date: string) => void;
 			retryDay: (typeId: string, date: string) => void;
 		};
-		/** A refused roster write's re-read failed, so the month may show a day another operator filled as open. */
 		staleAssignments?: { retrying: boolean; onRetry: () => void };
-		/** True while a Quick fill, Fill from roster or Clear month write is in flight, so the page can hold navigation. */
 		busy?: boolean;
 	}
 
@@ -132,9 +123,7 @@
 		busy = $bindable(false)
 	}: Props = $props();
 
-	// The table stays on screen while its month loads, with every day's assignee still unknown.
 	const loading = $derived(rangeStatus === 'loading');
-	// Nothing assigns while a write is in flight or the month may show a filled day as open.
 	const locked = $derived(busy || staleAssignments !== undefined || loading);
 
 	const monthStart = $derived(new Date(currentDate.getFullYear(), currentDate.getMonth(), 1));
@@ -155,7 +144,6 @@
 	const conflicts = $derived(
 		findDutyConflicts({ assignments, assignmentTypes: columns, availabilityByPerson, range: monthRange })
 	);
-	// A stale view trails the saved availability, so it must not replace the local A, D and U check on the days it covers.
 	const rosterViews = $derived(rosters?.status === 'ready' && !rosters.stale ? rosters.views : null);
 	const table = $derived(
 		buildPlannerTable({
@@ -175,7 +163,6 @@
 	const swappedDays = $derived(
 		new Map([...(rosterViews ?? [])].map(([typeId, view]) => [typeId, indexSwappedDays(view.swaps)]))
 	);
-	// Saving the person a day already has keeps its swap, so only a write that moves a swapped day ends one.
 	const swapsEndedByWrites = (typeId: string, writes: readonly { date: string; assigneeId: string }[]) =>
 		swapsEndedBy(
 			rosterViews?.get(typeId)?.swaps ?? [],
@@ -187,7 +174,6 @@
 	let countTypeId = $state<string | null>(null);
 	const countType = $derived(rosterTypes.find((type) => type.id === countTypeId) ?? rosterTypes[0]);
 
-	// The fill may start on any day of the shown month from today on, by default tomorrow.
 	const fillDays = $derived(table.rows.map((row) => row.dateKey).filter((dateKey) => dateKey >= todayKey));
 	const fillFrom = $derived(fillDays.find((dateKey) => dateKey > todayKey) ?? fillDays[0]);
 
@@ -222,7 +208,6 @@
 		};
 	}
 
-	/** Someone chosen through the duty picker for a replacement, with what the picker showed about them. */
 	type ReplacementPick = { personId: string; count?: number; note?: string };
 	type ReplacementTarget = {
 		typeId: string;
@@ -231,16 +216,13 @@
 		returnTo: HTMLElement;
 		picked?: ReplacementPick;
 	};
-	/** `replacing`: the picker was opened by Someone else, so a pick returns to that replacement instead of saving. */
 	type PickerTarget = { typeId: string; dateKey: string; anchor: HTMLElement; replacing?: ReplacementTarget };
 	let pickerTarget = $state<PickerTarget | null>(null);
 	let replacementTarget = $state<ReplacementTarget | null>(null);
 	let swapTarget = $state<{ typeId: string; dateKey: string; anchor: HTMLElement; holderId: string } | null>(null);
 	let clearTypeId = $state<string | null>(null);
-	/** The open Copy dialog. A new object per opening, so a reply for an earlier one is told apart from the current. */
 	let copyTarget = $state<{ kind: 'week' | 'month' } | null>(null);
 
-	// Changing the month or losing the read window ends whatever was open on the old slots.
 	$effect(() => {
 		void [monthRange.rangeStart, rangeStatus];
 		untrack(() => {
@@ -252,7 +234,6 @@
 		});
 	});
 
-	// The picker reads its roster day when it opens, keyed by the slot alone so a status change never reads it again.
 	const pickerDay = $derived.by(() => {
 		if (!pickerTarget || !rosters) return null;
 		const { typeId, dateKey } = pickerTarget;
@@ -291,7 +272,6 @@
 			replacing,
 			date: parseDate(dateKey),
 			occupied: current !== undefined && !replacing,
-			// A swap is entered from a filled detail day that is not yet in one, and undone while both days are ahead.
 			canSwap:
 				current !== undefined &&
 				!replacing &&
@@ -315,7 +295,6 @@
 						before: beforeRosterForm(read?.status === 'ready' ? read.day : undefined)
 					}
 				: undefined,
-			// The person being replaced is not a replacement.
 			options: replacing ? options.filter((option) => option.id !== current?.assigneeId) : options
 		};
 	});
@@ -351,7 +330,6 @@
 		return true;
 	}
 
-	// Closing a picker opened by Someone else goes back to the replacement as it was.
 	function closePicker() {
 		if (pickerTarget?.replacing) replacementTarget = pickerTarget.replacing;
 		pickerTarget = null;
@@ -360,7 +338,6 @@
 	const slotCell = (typeId: string, dateKey: string) =>
 		document.querySelector<HTMLElement>(`[data-duty-slot="${assignmentSlotKey(dateKey, typeId)}"]`);
 
-	// A roster day's conflict opens the replacement beside its cell. Any other conflict opens the duty picker.
 	function findReplacement(typeId: string, dateKey: string, button: HTMLElement) {
 		if (rangeStatus !== 'ready' || locked) return;
 		const cell = slotCell(typeId, dateKey);
@@ -400,7 +377,6 @@
 					]);
 				} finally {
 					busy = false;
-					// A refused swap whose re-read failed locks the month, and the banner says why.
 					if (staleAssignments) swapTarget = null;
 				}
 			}
@@ -433,7 +409,6 @@
 					return await replace(typeId, preview);
 				} finally {
 					busy = false;
-					// A refused replacement whose re-read failed locks the month, and the banner says why.
 					if (staleAssignments) replacementTarget = null;
 				}
 			}
@@ -469,7 +444,6 @@
 
 	async function copyPeriod(target: NonNullable<typeof copyTarget>, writes: AssignmentWrite[]): Promise<boolean> {
 		if (!(await writeBatch(writes))) return false;
-		// The month, Organization or dialog changed while the save was out, so nothing here belongs to the reply.
 		if (copyTarget !== target) return false;
 		copyTarget = null;
 		toastStore.success(`Copied ${writes.length} ${writes.length === 1 ? 'slot' : 'slots'} into ${monthTitle}`);
@@ -547,7 +521,6 @@
 						<Table.Head scope="col" class="w-40 px-3 font-mono text-xs tracking-widest uppercase">Date</Table.Head>
 						{#each table.columns as column (column.type.id)}
 							<Table.Head scope="col" class="min-w-44 px-3 py-2">
-								<!-- The column menu's buttons fill the last column, the actions beside the name and Fill beside the count. -->
 								<div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5">
 									<div class="row-span-2 flex">
 										<AssignmentCodeChip code={column.type.shortName} color={column.type.color} size="row" />

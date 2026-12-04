@@ -15,7 +15,6 @@
 	import SetupWelcomeStep from './SetupWelcomeStep.svelte';
 	import { SETUP_FACT_LABELS, SETUP_GROUP_LABELS, getSetupFlow } from './setupFlow.svelte';
 
-	/** A step's body renders its editor and its own `SetupStepFooter`. Steps without one show a placeholder. */
 	const bodies: Partial<Record<SetupStepKey, Component>> = {
 		training: SetupTrainingStep,
 		criticalTasks: SetupCriticalTasksStep,
@@ -32,7 +31,6 @@
 		delivered = {}
 	}: {
 		orgName?: string;
-		/** Bodies that embed another feature's editor. Organization cannot import those, so the route composes them. */
 		delivered?: Partial<Record<SetupStepKey, Component>>;
 	} = $props();
 

@@ -73,7 +73,6 @@ const matrixProps = {
 	goalPercent: 90
 };
 
-/** A completion of the 12-month type. `expirationDate` names the day it lapses, which the matrix derives from the completion. */
 function record({ expirationDate = '2027-06-15', ...overrides }: Partial<PersonnelTraining> = {}): PersonnelTraining {
 	const completionDate = `${Number(expirationDate?.slice(0, 4)) - 1}${expirationDate?.slice(4)}`;
 	return { ...persistedTraining, completionDate, expirationDate: null, ...overrides };
@@ -180,8 +179,6 @@ describe('TrainingMatrix', () => {
 	it('sorts a training column by status, then by days left within each status', async () => {
 		const names = ['Adams', 'Baker', 'Cole', 'Dunn', 'Estes', 'Ford', 'Gray', 'Hill'];
 		const people = names.map((lastName, index) => ({ ...person, id: `p-${index}`, lastName, firstName: 'Pat' }));
-		// Expiry dates against 2026-10-25: Hill expired 9 days ago, Ford 3 days ago, Baker is 5 days out (orange),
-		// Adams 16 (orange), Estes 37 (yellow), Dunn has no record, Cole and Gray are current.
 		const expiries: Array<[number, string]> = [
 			[0, '2026-11-10'],
 			[1, '2026-10-30'],

@@ -1,5 +1,3 @@
--- Observe real row-lock waits in separate committed synthetic transactions.
--- This tests cancellation's own terminal check, not later approve/deny effects.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA extensions;
@@ -83,7 +81,6 @@ CREATE TEMP TABLE sources_before AS SELECT id,to_jsonb(r) row_data FROM public.p
 CREATE TEMP TABLE replies(connection_name text,value boolean);
 CREATE TEMP TABLE loser(connection_name text);
 
--- Both duplicate commands actually wait on the same request before release.
 SELECT dblink_exec('holder','BEGIN');
 SELECT * FROM dblink('holder',$$ SELECT id FROM public.deletion_requests WHERE id='d1802000-0000-4000-8000-000000000801' FOR UPDATE $$) held(id uuid);
 SELECT pg_temp.cancel_begin('first',1);
@@ -97,7 +94,6 @@ SELECT results_eq(
   $$ SELECT id,row_data FROM requests_before ORDER BY id $$,
   'both observed waits leave all committed request fields unchanged');
 SELECT dblink_exec('holder','ROLLBACK');
--- Either may win. Commit the first ready acknowledgement to release the loser.
 DO $drain$
 DECLARE connection_name text; deadline timestamptz:=clock_timestamp()+interval '5 seconds';
 BEGIN
@@ -125,7 +121,6 @@ SELECT results_eq(
     FROM requests_before ORDER BY id $$,
   'overlap changes exactly one status and no neighboring request or saved field');
 
--- A request row hold does not create an Organization-wide cancellation queue.
 SELECT dblink_exec('holder','BEGIN');
 SELECT * FROM dblink('holder',$$ SELECT id FROM public.deletion_requests WHERE id='d1802000-0000-4000-8000-000000000801' FOR UPDATE $$) held(id uuid);
 SELECT pg_temp.cancel_begin('second',1);
@@ -134,8 +129,6 @@ SELECT is((SELECT value FROM dblink('second',pg_temp.cancel_sql(806)) r(value bo
 SELECT dblink_exec('second','COMMIT');
 SELECT dblink_exec('holder','ROLLBACK');
 
--- A terminal review row committed ahead of the waiting command wins.
--- This is not a test of the existing effect-before-status review implementation.
 SELECT dblink_exec('holder','BEGIN');
 SELECT dblink_exec('holder',$$ UPDATE public.deletion_requests SET status='approved',reviewed_by='d1802000-0000-4000-8000-000000000002',
   reviewed_at='2030-05-01T00:00:00.456Z',denial_reason=NULL WHERE id='d1802000-0000-4000-8000-000000000802' $$);
@@ -152,7 +145,6 @@ SELECT is((SELECT to_jsonb(r) FROM public.deletion_requests r WHERE id='d1802000
     FROM requests_before WHERE id='d1802000-0000-4000-8000-000000000802'),
   'waiting cancellation preserves the complete committed reviewer row');
 
--- membership removal is committed after admission during the observed row wait.
 SELECT dblink_exec('holder','BEGIN');
 SELECT * FROM dblink('holder',$$ SELECT id FROM public.deletion_requests WHERE id='d1802000-0000-4000-8000-000000000803' FOR UPDATE $$) held(id uuid);
 SELECT pg_temp.cancel_begin('first',3);
@@ -168,7 +160,6 @@ SELECT is((SELECT to_jsonb(r) FROM public.deletion_requests r WHERE id='d1802000
   (SELECT row_data FROM requests_before WHERE id='d1802000-0000-4000-8000-000000000803'),
   'membership removal denial preserves every field of the pending request');
 
--- account suspension is committed after admission during the observed row wait.
 SELECT dblink_exec('holder','BEGIN');
 SELECT * FROM dblink('holder',$$ SELECT id FROM public.deletion_requests WHERE id='d1802000-0000-4000-8000-000000000804' FOR UPDATE $$) held(id uuid);
 SELECT pg_temp.cancel_begin('first',4);
@@ -184,7 +175,6 @@ SELECT is((SELECT to_jsonb(r) FROM public.deletion_requests r WHERE id='d1802000
   (SELECT row_data FROM requests_before WHERE id='d1802000-0000-4000-8000-000000000804'),
   'account suspension denial preserves every field of the pending request');
 
--- Organization suspension is committed after admission during the observed row wait.
 SELECT dblink_exec('holder','BEGIN');
 SELECT * FROM dblink('holder',$$ SELECT id FROM public.deletion_requests WHERE id='d1802000-0000-4000-8000-000000000805' FOR UPDATE $$) held(id uuid);
 SELECT pg_temp.cancel_begin('first',5);
@@ -200,7 +190,6 @@ SELECT is((SELECT to_jsonb(r) FROM public.deletion_requests r WHERE id='d1802000
   (SELECT row_data FROM requests_before WHERE id='d1802000-0000-4000-8000-000000000805'),
   'Organization suspension denial preserves every field of the pending request');
 
--- Fixed snapshots cannot promise fresh access checks after a wait.
 SELECT pg_temp.cancel_begin('first',1,'REPEATABLE READ');
 SELECT throws_ok($$ SELECT value FROM dblink('first',pg_temp.cancel_sql(811)) r(value boolean) $$,
   '25001','Cancellation requires READ COMMITTED','repeatable-read transactions are rejected explicitly');

@@ -20,17 +20,12 @@
 		children
 	}: {
 		draft: FieldDraft<T>;
-		/** Prefixes the sentence and error ids the field is described by. */
 		id: string;
-		/** What the field is, for the Save and Undo names, such as "strength floor". */
 		name: string;
-		/** The saved value as the status states it, such as "80%". */
 		was: string;
 		save: (value: T) => Promise<void>;
-		/** False when the row shows `DraftField.Status` in its control lane instead. */
 		inlineStatus?: boolean;
 		field: Snippet<[FieldAria]>;
-		/** The live sentence that restates the draft's consequence. */
 		children?: Snippet;
 	} = $props();
 
@@ -41,7 +36,6 @@
 
 	let form = $state<HTMLFormElement>();
 
-	// A landed save or an undo removes the focused button; keep focus in the field instead of the page body.
 	async function keepFocusInField() {
 		await tick();
 		if (document.activeElement === document.body) form?.querySelector('input')?.focus();
@@ -59,7 +53,6 @@
 	}
 </script>
 
-<!-- novalidate lets the server's field error show instead of the browser's range message. -->
 <form
 	bind:this={form}
 	data-slot="draft-field"
@@ -72,7 +65,6 @@
 	onsubmit={submit}
 >
 	<div class="flex shrink-0 items-center gap-3">{@render field(aria)}</div>
-	<!-- A div, not a p, so a sentence can hold a block skeleton while part of it streams. -->
 	<div id="{id}-sentence" class="min-w-0 flex-1 text-sm text-foreground">{@render children?.()}</div>
 	{#if inlineStatus || draft.changed}
 		<div class="flex shrink-0 flex-wrap items-center gap-2">
@@ -81,7 +73,6 @@
 				<Button type="button" size="sm" variant="ghost" onclick={undo} disabled={draft.saving}>
 					Undo <span class="sr-only">{name} change</span>
 				</Button>
-				<!-- aria-disabled keeps focus on Save while it saves. -->
 				<Button type="submit" size="sm" aria-disabled={draft.saving || undefined} aria-busy={draft.saving || undefined}>
 					{#if draft.saving}<Spinner />{/if}
 					{draft.saving ? 'Saving...' : 'Save'} <span class="sr-only">{name}</span>

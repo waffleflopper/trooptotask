@@ -1,4 +1,3 @@
--- Synthetic saved request history and source/file metadata, not stored byte proof.
 CREATE SCHEMA IF NOT EXISTS upgrade_fixture;
 RESET ROLE;
 SELECT set_config('request.jwt.claim.sub', '', false);

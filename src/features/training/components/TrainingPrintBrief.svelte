@@ -16,7 +16,6 @@
 
 	interface Props {
 		report: TrainingBriefingReportData;
-		/** The loaded page of affected soldiers, captured with `report`; null when none is open. */
 		detail: TrainingBriefingDetail | null;
 	}
 

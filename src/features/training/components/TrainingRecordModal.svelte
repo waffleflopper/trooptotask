@@ -21,7 +21,6 @@
 		trainingType: TrainingType;
 		existingTraining: PersonnelTraining | undefined;
 		onSave: (data: TrainingRecordSave) => void | Promise<void>;
-		/** Offers Delete on an existing record when given. */
 		onRemove?: (id: string, isCurrent?: () => boolean) => void | Promise<void>;
 		onClose: () => void;
 		canBeExempted?: boolean;

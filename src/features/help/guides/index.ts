@@ -19,7 +19,6 @@ import { startOnboarding } from './start-onboarding';
 import { trackRatingChain } from './track-rating-chain';
 import { turnFeaturesOnOff } from './turn-features-on-off';
 
-/** Every guide, in the order Help lists them within a page. The most-missed come first. */
 export const HELP_GUIDES: readonly HelpGuide[] = [
 	addAssignmentTypes,
 	chooseWhoPullsDuty,

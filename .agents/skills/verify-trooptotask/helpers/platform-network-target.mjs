@@ -1,6 +1,5 @@
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// Resolve only named targets already owned by this verification worker.
 export function platformFormNetworkTarget(family, fixture, seed) {
 	const contentActions = {
 		'admin-announcements/create': ['/admin/announcements', 'create'],

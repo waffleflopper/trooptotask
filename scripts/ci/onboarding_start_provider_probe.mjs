@@ -4,8 +4,6 @@ import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 
-// Run only inside database.py's new seed-disabled disposable project. Setup and
-// observations use its private provider; all Start calls use ordinary GoTrue users.
 const url = process.env.T2T_PROBE_API_URL;
 const serviceKey = process.env.T2T_PROBE_SERVICE_KEY;
 const anonKey = process.env.T2T_PROBE_ANON_KEY;
@@ -198,7 +196,8 @@ async function hold(table, rowId) {
 		child.once('error', reject);
 		child.once('close', (code) => {
 			holders.delete(owned);
-			code === 0 ? resolve() : reject(new Error(`Owned holder failed (${code}): ${errors}`));
+			if (code === 0) resolve();
+			else reject(new Error(`Owned holder failed (${code}): ${errors}`));
 		});
 	});
 	const owned = { child, finished };
@@ -263,7 +262,7 @@ try {
 			groups,
 			client: createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } })
 		};
-		actors.push(actor); // Record before later setup can fail, for exact cleanup.
+		actors.push(actor);
 		resultData(await actor.client.auth.signInWithPassword({ email, password }));
 	}
 	await insert('organizations', [
@@ -387,7 +386,6 @@ try {
 		record(label, before, [result], after);
 	}
 
-	// Parent FK holder forces both real requests into an observed blocking chain.
 	let before = await state();
 	let holder = await hold('personnel', id(301));
 	const first = start(actors[0], 301);
@@ -404,7 +402,6 @@ try {
 	assertOriginal(after);
 	record('same-Person-winner-complete-loser-conflict', before, results, after, [...firstWait, ...bothWait]);
 
-	// First contender fails after parent/prior child; the awaiting second can win.
 	sql(`CREATE FUNCTION public.atomic_start_probe_fault() RETURNS trigger LANGUAGE plpgsql SET search_path='' AS $$ BEGIN
     IF auth.uid()='${actors[0].userId}' AND NEW.step_name='Current Prepared Paperwork' AND EXISTS(SELECT 1 FROM public.personnel_onboardings WHERE id=NEW.onboarding_id AND personnel_id='${id(302)}') THEN
       IF NOT EXISTS(SELECT 1 FROM public.onboarding_step_progress WHERE onboarding_id=NEW.onboarding_id AND step_name='Current Prepared Orientation') THEN RAISE EXCEPTION 'Missing partial fault witness' USING ERRCODE='XX000'; END IF;
@@ -443,7 +440,6 @@ try {
 	assertOriginal(after);
 	record('different-Person-independent-before-release', before, [independent, resumed], after, independentWait);
 
-	// Both actual FK boundaries must honor newly committed capability/scope loss.
 	for (const [label, table, person, actor, change] of [
 		['parent-FK-capability-loss', 'personnel', 305, actors[3], 'capability'],
 		['parent-FK-Person-scope-loss', 'personnel', 306, actors[2], 'scope'],
@@ -500,7 +496,6 @@ try {
 			);
 	}
 
-	// PostgREST must report a deferred commit failure, with no saved parent/child.
 	sql(`CREATE FUNCTION public.atomic_start_probe_deferred() RETURNS trigger LANGUAGE plpgsql SET search_path='' AS $$ BEGIN
     IF EXISTS(SELECT 1 FROM public.personnel_onboardings WHERE id=NEW.onboarding_id AND personnel_id='${id(309)}') THEN
       IF (SELECT count(*) FROM public.onboarding_step_progress WHERE onboarding_id=NEW.onboarding_id)<>3 THEN RAISE EXCEPTION 'Missing full packet witness' USING ERRCODE='XX000'; END IF;

@@ -61,7 +61,6 @@ describe('Organization invitation setup-state lookup', () => {
 						return Response.json([]);
 					}
 					expect(url.pathname).toBe('/rest/v1/access_request_organization_invitation_links');
-					// Apply the actual wire filters to adversarial rows; omitted scope leaks a fixture.
 					const selected = rows.filter((row) => {
 						const org = url.searchParams.get('organization_id');
 						const ids = url.searchParams.get('organization_invitation_id');

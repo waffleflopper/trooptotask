@@ -10,7 +10,6 @@ import { keepStreamedRejectionObserved } from '$lib/server/adapters/streamedWork
 import { localDateIn } from '$lib/utils/dates';
 import type { LogsFilterOptions, LogsSettingsData } from './settingsSectionTypes';
 
-/** The header and filters render on first paint; the entries stream, so a failed read stays inside the page. */
 export function loadLogsSettings(
 	ctx: { auth: Pick<OrganizationAccessGrant, 'orgId'> },
 	store: OrganizationAuditStore,
@@ -31,11 +30,6 @@ export function loadLogsSettings(
 	};
 }
 
-/**
- * Who and what the pickers offer, read once per visit. People come from the roster the viewer can see, archived ones
- * included, because entries about them stay in the log. Members are the current ones. Actions are those the unit
- * has recorded, so an older action stays pickable after it leaves the catalog.
- */
 export function loadLogsFilterOptions(
 	ctx: { auth: Pick<OrganizationAccessGrant, 'orgId'> },
 	reads: {

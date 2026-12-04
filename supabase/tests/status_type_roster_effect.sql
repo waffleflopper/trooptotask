@@ -1,7 +1,3 @@
--- A status type's roster effect: the default, the allowed values, the same row
--- security as the rest of status_types, new Organizations, and closed DA 6 forms
--- that an effect change never touches.
--- Run only against the isolated synthetic SQL test database.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -37,7 +33,6 @@ INSERT INTO public.status_types (id, organization_id, name, color, text_color) V
   (pg_temp.id(501), pg_temp.id(101), 'Leave', '#2563eb', '#ffffff'),
   (pg_temp.id(511), pg_temp.id(102), 'Bravo Leave', '#2563eb', '#ffffff');
 
--- Column default and CHECK.
 SELECT is(pg_temp.effect(501), 'A', 'a status type inserted without an effect reads A');
 SELECT throws_ok(format($$INSERT INTO public.status_types (organization_id, name, roster_effect) VALUES (%L, 'Bad', 'X')$$,
   pg_temp.id(101)), '23514', NULL, 'an unknown effect is rejected');
@@ -46,7 +41,6 @@ SELECT throws_ok(format($$INSERT INTO public.status_types (organization_id, name
 SELECT throws_ok(format($$INSERT INTO public.status_types (organization_id, name, roster_effect) VALUES (%L, 'Bad', NULL)$$,
   pg_temp.id(101)), '23502', NULL, 'a status type must have an effect');
 
--- A closed form with a saved record, set up before the effect changes.
 SELECT set_config('trooptotask.roster_close', 'on', true);
 UPDATE public.roster_forms SET starts_on = '2026-01-05' WHERE assignment_type_id = pg_temp.id(401) AND ends_on IS NULL;
 SELECT set_config('trooptotask.roster_close', '', true);
@@ -61,7 +55,6 @@ CREATE TEMP TABLE closed_form_before AS
   FROM public.roster_forms f WHERE assignment_type_id = pg_temp.id(401) AND ends_on IS NOT NULL;
 SELECT is((SELECT count(*)::integer FROM closed_form_before), 1, 'the type has one closed form');
 
--- Row security matches the rest of status_types.
 SELECT pg_temp.act(2);
 SELECT is(pg_temp.effect(501), 'A', 'a Calendar viewer reads the effect');
 WITH changed AS (UPDATE public.status_types SET roster_effect = 'D' WHERE id = pg_temp.id(501) RETURNING id)
@@ -84,13 +77,11 @@ SELECT lives_ok(format($$UPDATE public.status_types SET roster_effect = 'U' WHER
   'a configurator changes an effect again');
 SELECT is(pg_temp.effect(501), 'U', 'the second change is saved');
 
--- An effect change leaves closed forms exactly as they were.
 RESET ROLE;
 SELECT is((SELECT count(*)::integer FROM public.roster_forms f JOIN closed_form_before b USING (id)
   WHERE f.record::text = b.record_text AND to_jsonb(f)::text = b.row_text), 1,
   'the closed form''s record and row are byte-identical after effect changes');
 
--- New Organizations read A through the creation command.
 SELECT pg_temp.act(4);
 SELECT lives_ok($$SELECT public.create_organization('Effect Charlie', 'd2271022-0000-4000-8000-000000000901',
   '{"groups":[],

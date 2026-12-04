@@ -22,6 +22,8 @@ Direct API and SQL checks prove their own boundaries; they do not replace visibl
 
 Database changes need fresh migration replay, upgrade from the existing chain, and the SQL contract and RLS checks. `scripts/ci/database.py` runs them in a disposable stack. Make sure `supabase test db` resolves to a disposable stack, never existing local data.
 
+A change to a persistence adapter, or to a rule its contract tests pin, passes `npm run test:db`. Pin a new persistence rule in a `*.contract.test.ts` file, never in an in-memory fake ([ADR 0014](adrs/0014-database-owns-persistence-rules.md)).
+
 Verify allowed and denied Organization, Group and privilege cases, effective functions, grants, triggers and foreign keys, and retained row identities and values before and after upgrade. Clean up only what the check created. An unavailable database check blocks database acceptance; it never passes.
 
 A completed schema change that needs a remote migration, hosted configuration or deployment follow-up must be called out to Robert before merge. Never run it as part of verification.

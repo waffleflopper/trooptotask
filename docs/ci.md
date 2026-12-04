@@ -16,6 +16,8 @@ The repository is private, so every job spends the account's free Actions minute
 
 Database contracts rejects drift in the generated public-schema TypeScript types and the app-owned SQL schema snapshot. Regenerate both with `mise exec node@24 -- npm run db:schema`. The snapshot covers app schemas only; read the [migrations](../supabase/migrations/) for triggers and policies on `auth.users` and `storage.objects`.
 
+Database contracts also runs the `*.contract.test.ts` files with `vitest.db.config.ts`, against the same disposable stack. The scope job starts it when a migration, a database script or any file those tests import changes. Run them locally with `npm run test:db`, which replays migrations into a new stack, runs the contracts and deletes the stack.
+
 Run `python3 scripts/ci/migrations.py --base origin/main` to check migration versions locally.
 
 ## Vercel

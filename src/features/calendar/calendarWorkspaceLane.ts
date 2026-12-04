@@ -22,5 +22,4 @@ export const calendarWorkspaceLane: Lane<CalendarWorkspaceHydration> = {
 
 export const [getCalendarWorkspace, setCalendarWorkspace] = createContext<LaneWorkspace<CalendarWorkspaceResult>>();
 
-/** The date ranges past the months the Calendar Lane workspace carries; one per workspace. */
 export const [getCalendarRangeCoordinator, setCalendarRangeCoordinator] = createContext<CalendarRangeCoordinator>();

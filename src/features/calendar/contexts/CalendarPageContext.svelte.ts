@@ -114,7 +114,6 @@ export interface CalendarPageData {
 	};
 	activeOnboardingPersonnelIds?: string[];
 	disabledFeatures?: readonly FeatureKey[];
-	/** Whether the stores hold rows for every day of `coverage`. */
 	holds?: (coverage: CalendarCoverage) => boolean;
 	[key: string]: unknown;
 }

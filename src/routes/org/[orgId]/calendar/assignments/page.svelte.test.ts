@@ -47,7 +47,6 @@ const personnel = [
 	}
 ];
 
-/** Answers a range read with exactly the collections its URL names, and one saved duty on 22 September. */
 function answer(url: string) {
 	const params = new URL(url, 'http://localhost').searchParams;
 	const collections = params.get('collections')?.split(',') ?? [];

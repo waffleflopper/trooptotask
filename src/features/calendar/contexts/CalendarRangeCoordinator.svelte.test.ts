@@ -27,7 +27,6 @@ const duty = (id: string, date: string, assigneeId = 'p-1'): DailyAssignment => 
 	assigneeId
 });
 
-/** The Calendar workspace the server streams for `orgId`, carrying `carried` with `assignments` in it. */
 function calendarWorkspace(
 	orgId: string,
 	carried: Range,
@@ -51,7 +50,6 @@ function calendarWorkspace(
 	};
 }
 
-/** What the server returns for `read`: exactly the collections it asked for. */
 function answerTo(read: CalendarRangeRequest, overrides: Partial<CalendarRangeData> = {}): CalendarRangeData {
 	return {
 		rangeStart: read.rangeStart,
@@ -70,7 +68,6 @@ interface HeldRead {
 }
 
 let reads: HeldRead[];
-/** How the fake server replies to each read; by default at once, with nothing in it. */
 let reply: (held: HeldRead) => void;
 let shell: {
 	org: { id: string };
@@ -99,7 +96,6 @@ const settle = async () => {
 	flushSync();
 };
 
-/** Mounts the Calendar layout: its workspace, shown from `source`, and the range module over it. */
 function mountCalendar() {
 	const state = $state({ source, shell });
 	const harness = {
@@ -129,7 +125,6 @@ function mountCalendar() {
 	return harness;
 }
 
-/** A component that shows `coverage` for as long as it is mounted. */
 function mountNeed(coverage: () => CalendarCoverage | null) {
 	let need!: CalendarRangeNeed;
 	const unmount = $effect.root(() => {
@@ -165,12 +160,12 @@ describe('CalendarRangeCoordinator', () => {
 		const juneOnly = mountNeed(() => both(june));
 		await settle();
 
-		expect(march.status).toBe('ready');
+		expect(march.matrixStatus).toBe('ready');
 		expect(asked()).toEqual([
 			{ rangeStart: '2026-05-01', rangeEnd: '2026-06-30', collections: ['availability', 'assignments'] }
 		]);
-		expect(mayAndJune.status).toBe('ready');
-		expect(juneOnly.status).toBe('ready');
+		expect(mayAndJune.matrixStatus).toBe('ready');
+		expect(juneOnly.matrixStatus).toBe('ready');
 		expect(range.holds(both({ rangeStart: '2026-03-01', rangeEnd: '2026-06-30' }))).toBe(true);
 	});
 
@@ -201,7 +196,7 @@ describe('CalendarRangeCoordinator', () => {
 		const need = mountNeed(() => both(may));
 		await settle();
 
-		expect(need.status).toBe('ready');
+		expect(need.matrixStatus).toBe('ready');
 		expect(dailyAssignmentsStore.assignments.map(({ id }) => id).sort()).toEqual(['carried', 'read']);
 	});
 
@@ -224,11 +219,11 @@ describe('CalendarRangeCoordinator', () => {
 		});
 		reads[2].answer();
 		await settle();
-		expect(need.status).toBe('loading');
+		expect(need.matrixStatus).toBe('loading');
 
 		reads[1].answer();
 		await settle();
-		expect(need.status).toBe('ready');
+		expect(need.matrixStatus).toBe('ready');
 	});
 
 	it('keeps an answered far span when a read of other days answers after it', async () => {
@@ -242,8 +237,8 @@ describe('CalendarRangeCoordinator', () => {
 		reads[0].answer();
 		await settle();
 
-		expect(far.status).toBe('ready');
-		expect(near.status).toBe('ready');
+		expect(far.matrixStatus).toBe('ready');
+		expect(near.matrixStatus).toBe('ready');
 		expect(range.holds(both(spring))).toBe(true);
 	});
 
@@ -270,15 +265,15 @@ describe('CalendarRangeCoordinator', () => {
 		mountNeed(() => both(may));
 		await settle();
 
-		expect(failing.status).toBe('error');
-		expect(other.status).toBe('ready');
+		expect(failing.matrixStatus).toBe('error');
+		expect(other.matrixStatus).toBe('ready');
 		expect(reads.filter(({ read }) => read.rangeStart === may.rangeStart)).toHaveLength(1);
 
 		reply = (held) => held.answer();
 		failing.retry();
 		await settle();
 
-		expect(failing.status).toBe('ready');
+		expect(failing.matrixStatus).toBe('ready');
 		expect(reads.filter(({ read }) => read.rangeStart === may.rangeStart)).toHaveLength(2);
 	});
 
@@ -289,13 +284,13 @@ describe('CalendarRangeCoordinator', () => {
 		await settle();
 
 		expect(asked()).toEqual([]);
-		expect(need.status).toBe('loading');
+		expect(need.matrixStatus).toBe('loading');
 
 		coverage = both(may);
 		await settle();
 
 		expect(asked()).toHaveLength(1);
-		expect(need.status).toBe('ready');
+		expect(need.matrixStatus).toBe('ready');
 	});
 
 	describe('after a workspace refresh in the same scope', () => {
@@ -321,7 +316,7 @@ describe('CalendarRangeCoordinator', () => {
 			reply = () => {};
 			await refresh();
 
-			expect(shown.status).toBe('ready');
+			expect(shown.matrixStatus).toBe('ready');
 			expect(range.holds(both(june))).toBe(true);
 			expect(asked()).toEqual([{ ...may, collections: ['availability', 'assignments'] }]);
 			reads[0].answer();
@@ -341,10 +336,10 @@ describe('CalendarRangeCoordinator', () => {
 			const unheld = mountNeed(() => both({ rangeStart: '2026-09-01', rangeEnd: '2026-09-30' }));
 			await refresh();
 
-			expect(shown.status).toBe('ready');
-			expect(shown.refreshFailed).toBe(true);
-			expect(unheld.status).toBe('error');
-			expect(unheld.refreshFailed).toBe(false);
+			expect(shown.matrixStatus).toBe('ready');
+			expect(shown.heldRereadFailed).toBe(true);
+			expect(unheld.matrixStatus).toBe('error');
+			expect(unheld.heldRereadFailed).toBe(false);
 		});
 
 		it('leaves a failed refresh to the workspace when the workspace refresh itself failed', async () => {
@@ -353,8 +348,8 @@ describe('CalendarRangeCoordinator', () => {
 			calendar.show(Promise.reject(new Error('offline')));
 			await settle();
 
-			expect(shown.status).toBe('ready');
-			expect(shown.refreshFailed).toBe(false);
+			expect(shown.matrixStatus).toBe('ready');
+			expect(shown.heldRereadFailed).toBe(false);
 		});
 
 		it('reports the failed refresh of held days even when their Events were never read', async () => {
@@ -362,8 +357,8 @@ describe('CalendarRangeCoordinator', () => {
 			const shown = mountNeed(() => ({ ...both(may), events: may }));
 			await refresh();
 
-			expect(shown.refreshFailed).toBe(true);
-			expect(shown.projectionStatus).toBe('error');
+			expect(shown.heldRereadFailed).toBe(true);
+			expect(shown.eventsStatus).toBe('error');
 		});
 
 		it('leaves a failed first Events read of carried days to the Events region', async () => {
@@ -371,8 +366,8 @@ describe('CalendarRangeCoordinator', () => {
 			const shown = mountNeed(() => ({ ...both(april), events: april }));
 			await refresh();
 
-			expect(shown.refreshFailed).toBe(false);
-			expect(shown.projectionStatus).toBe('error');
+			expect(shown.heldRereadFailed).toBe(false);
+			expect(shown.eventsStatus).toBe('error');
 		});
 
 		it('drops the reply to a read a newer refresh superseded, and reads the days again', async () => {
@@ -413,7 +408,7 @@ describe('CalendarRangeCoordinator', () => {
 			expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual(['org-2-slot']);
 			expect(range.holds(both(june))).toBe(true);
 			expect(range.holds(both(spring))).toBe(false);
-			expect(need.status).toBe('loading');
+			expect(need.matrixStatus).toBe('loading');
 			expect(reads.at(-1)).toMatchObject({ orgId: 'org-2', read: { ...may } });
 		});
 
@@ -507,7 +502,7 @@ describe('CalendarRangeCoordinator', () => {
 
 			expect(asked()).toEqual([{ ...april, collections: ['events'] }]);
 			expect(range.projection.events).toEqual(projection.events);
-			expect(need.projectionStatus).toBe('ready');
+			expect(need.eventsStatus).toBe('ready');
 		});
 
 		it('asks for no Events when the need shows none', async () => {
@@ -516,7 +511,7 @@ describe('CalendarRangeCoordinator', () => {
 			await settle();
 
 			expect(asked()).toEqual([]);
-			expect(need.projectionStatus).toBe('ready');
+			expect(need.eventsStatus).toBe('ready');
 		});
 
 		it('leaves the matrix ready when only the projection failed, and reads again only on retry', async () => {
@@ -528,15 +523,15 @@ describe('CalendarRangeCoordinator', () => {
 			await settle();
 
 			expect(asked()).toHaveLength(1);
-			expect(need.status).toBe('ready');
-			expect(need.projectionStatus).toBe('error');
+			expect(need.matrixStatus).toBe('ready');
+			expect(need.eventsStatus).toBe('error');
 
 			reply = (held) => held.answer(loaded());
 			need.retry();
 			await settle();
 
 			expect(asked()).toHaveLength(2);
-			expect(need.projectionStatus).toBe('ready');
+			expect(need.eventsStatus).toBe('ready');
 			expect(range.projection.events).toEqual(projection.events);
 		});
 

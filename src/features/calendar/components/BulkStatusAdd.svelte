@@ -90,9 +90,8 @@
 	const readRange = $derived(range.valid ? { rangeStart: startDate, rangeEnd: endDate } : null);
 	const readNeed = $derived(readRange ? { availability: readRange } : null);
 
-	// Reads the entries that overlap the chosen dates into the availability store.
 	const read = getCalendarRangeCoordinator().need(() => readNeed);
-	const readStatus = $derived(readNeed ? read.status : null);
+	const readStatus = $derived(readNeed ? read.matrixStatus : null);
 
 	const overlaps = $derived(
 		readRange && statusId

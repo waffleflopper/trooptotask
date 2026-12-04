@@ -95,7 +95,9 @@ function renderPage(
 		orgName?: string;
 		personnel?: Personnel[];
 		allPersonnel?: Personnel[];
-		calendar?: { data: CalendarWorkspaceData & NonNullable<ComponentProps<typeof CalendarRangeHost>['carried']> };
+		calendar?: {
+			data: CalendarWorkspaceData & Exclude<ComponentProps<typeof CalendarRangeHost>['carried'], 'pending'>;
+		};
 	} = {
 		orgId: 'org-1',
 		orgName: 'Test Org',
@@ -848,7 +850,6 @@ describe('planner visible-month loading', () => {
 		);
 	});
 	it('loads far-month assignments after navigation and keeps the shown month when an earlier month answers late', async () => {
-		// Today falls after every month shown, so no read reaches back to take in its availability.
 		vi.setSystemTime(new Date(2027, 5, 1));
 		const pending: Array<{ url: string; resolve: (value: Response) => void }> = [];
 		vi.stubGlobal(

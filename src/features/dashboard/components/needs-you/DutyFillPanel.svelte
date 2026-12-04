@@ -316,8 +316,7 @@
 		}
 	}
 
-	// A refused roster fill means another operator changed assignments, which this range must show before it plans again.
-	function readAssignments(orgId: string, range: { from: string; through: string }) {
+	function rereadAfterRefusedFill(orgId: string, range: { from: string; through: string }) {
 		return rereadAssignments(orgId, { rangeStart: range.from, rangeEnd: range.through });
 	}
 
@@ -334,7 +333,7 @@
 		void save(async () => {
 			if ((await dailyAssignmentsStore.fillFromRosterOrThrow(fill)) === 'changed') {
 				const range = { from: fill.from, through: fill.through };
-				const read = await readAssignments(orgId, range);
+				const read = await rereadAfterRefusedFill(orgId, range);
 				if (!gone && inputs.page.orgId === orgId) {
 					if (read === 'failed') staleRange = range;
 					else previews += 1;
@@ -353,7 +352,7 @@
 		const orgId = inputs.page.orgId;
 		retrying = true;
 		try {
-			const read = await readAssignments(orgId, range);
+			const read = await rereadAfterRefusedFill(orgId, range);
 			if (gone || inputs.page.orgId !== orgId || staleRange !== range) return;
 			if (read === 'read') staleRange = null;
 		} finally {

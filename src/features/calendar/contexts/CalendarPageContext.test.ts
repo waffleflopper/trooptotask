@@ -1021,7 +1021,6 @@ describe('CalendarPageContext', () => {
 		} satisfies StatusType;
 		const carol: Personnel = { ...mockPersonnel[0], id: 'p3', firstName: 'Carol', lastName: 'Diaz' };
 		const roster = [...mockPersonnel, carol];
-		/** The stores hold availability for the given days. */
 		const loaded = (rangeStart: string, rangeEnd: string): CalendarPageData => ({
 			...mockData,
 			calendar: { data: { rangeStart, rangeEnd, personnel: roster, allPersonnel: roster } },

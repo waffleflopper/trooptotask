@@ -56,10 +56,9 @@
 	const calendarRange = getCalendarRangeCoordinator();
 	const monthCoverage = $derived(calendarViewCoverage(calendarStore.currentDate, 'month'));
 	const month = calendarRange.need(() => (canMutate ? monthCoverage : null));
-	const rangeReady = $derived(dailyAssignmentsStore.orgId === data.orgId && month.status === 'ready');
+	const rangeReady = $derived(dailyAssignmentsStore.orgId === data.orgId && month.matrixStatus === 'ready');
 
 	// Copy takes from the month before the shown one, which also holds the days a first week reaches back to.
-	// It reads once the shown month is ready, so the planner never waits for it.
 	const copySourceCoverage = $derived.by((): CalendarCoverage => {
 		const previous = addMonths(startOfMonth(calendarStore.currentDate), -1);
 		return { assignments: { rangeStart: formatDate(previous), rangeEnd: formatDate(endOfMonth(previous)) } };
@@ -228,7 +227,7 @@
 		<MonthlyAssignmentPlanner
 			bind:busy={batchBusy}
 			currentDate={calendarStore.currentDate}
-			rangeStatus={rangeReady ? 'ready' : month.status === 'error' ? 'error' : 'loading'}
+			rangeStatus={rangeReady ? 'ready' : month.matrixStatus === 'error' ? 'error' : 'loading'}
 			onRetry={() => month.retry()}
 			assignmentTypes={dailyAssignmentsStore.types}
 			assignments={dailyAssignmentsStore.assignments}
@@ -237,7 +236,7 @@
 			specialDays={specialDaysStore.items}
 			personnelByGroup={scopedPBG}
 			groups={scopedGroups}
-			copySource={{ status: copySource.status, onRetry: () => copySource.retry() }}
+			copySource={{ status: copySource.matrixStatus, onRetry: () => copySource.retry() }}
 			{rosters}
 			{staleAssignments}
 			onSetAssignment={(date, typeId, assigneeId) => dailyAssignmentsStore.setAssignment(date, typeId, assigneeId)}

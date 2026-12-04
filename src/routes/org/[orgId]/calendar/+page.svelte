@@ -70,16 +70,16 @@
 	});
 </script>
 
-{#if view.refreshFailed}
+{#if view.heldRereadFailed}
 	<WorkspaceLoadError subject="Calendar" stale />
 {/if}
 <CalendarPageView
 	{ctx}
 	data={viewData}
-	rangeStatus={view.status}
+	rangeStatus={view.matrixStatus}
 	onRetryRange={() => view.retry()}
 	projection={range.projection}
-	projectionStatus={view.projectionStatus}
+	projectionStatus={view.eventsStatus}
 	onRetryProjection={() => view.retry()}
 	taskingFacts={range.taskingFacts}
 	onTaskingsChanged={() => range.rereadEvents()}

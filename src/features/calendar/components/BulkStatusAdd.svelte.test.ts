@@ -94,7 +94,6 @@ function renderAdd(
 ) {
 	const onApply = options.onApply ?? vi.fn<Apply>();
 	const onComplete = options.onComplete ?? vi.fn<() => void>();
-	// Unless `loaded` is false, the Calendar workspace already carries the dates the tests choose.
 	const carried =
 		options.loaded === false
 			? { rangeStart: '2025-01-01', rangeEnd: '2025-01-31' }
@@ -244,7 +243,6 @@ it('waits for the read of the new dates when the dates change while an earlier r
 	await fireEvent.click(checkbox('Select SPC Able, Pat'));
 	await setDates('2026-10-05', '2026-10-07');
 	await waitFor(() => expect(pending.has('2026-10-05')).toBe(true));
-	// Answer the read of the default dates so the next read is not queued behind it.
 	for (const [start, answer] of pending) if (start !== '2026-10-05') answer();
 	await setDates('2026-08-03', '2026-08-05');
 	await waitFor(() => expect(pending.has('2026-08-03')).toBe(true));

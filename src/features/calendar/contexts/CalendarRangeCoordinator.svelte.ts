@@ -33,33 +33,26 @@ import {
 type CarriedRange = Pick<CalendarBootstrap, 'rangeStart' | 'rangeEnd' | 'availabilityRange'>;
 
 export interface CalendarRangeOptions {
-	/** The Calendar Lane workspace whose stores the reads fill. Its months need no read. */
 	workspace: { readonly state: LaneWorkspaceState<{ data: CarriedRange }> };
-	/** Who is looking at which Organization. Only a Calendar viewer reads. */
 	shell: () => { org: { id: string }; member?: { capabilityMap: CapabilityMap } } | null | undefined;
 	loadRange?: typeof loadCalendarRange;
 }
 
 export type CalendarRangeStatus = 'ready' | 'loading' | 'error';
 
-/** What a component shows of the days it declared. It lasts as long as the component. */
 export interface CalendarRangeNeed {
-	/** The matrix days; the Events region alone has `projectionStatus`. */
-	readonly status: CalendarRangeStatus;
-	/** Days shown from before the workspace refreshed could not be read again. */
-	readonly refreshFailed: boolean;
-	readonly projectionStatus: CalendarRangeStatus;
-	/** Reads again the days of this need that failed. */
+	readonly matrixStatus: CalendarRangeStatus;
+	readonly heldRereadFailed: boolean;
+	readonly eventsStatus: CalendarRangeStatus;
 	retry(): void;
 }
 
-/** Disjoint spans per collection. */
-type Spans = Partial<Record<CalendarRangeCollection, readonly CalendarBufferedRange[]>>;
+type DisjointSpans = Partial<Record<CalendarRangeCollection, readonly CalendarBufferedRange[]>>;
 
 interface RangeRead {
 	orgId: string;
 	request: CalendarRangeRequest;
-	generation: number;
+	refreshEpoch: number;
 }
 
 const MAX_READS_IN_FLIGHT = 2;
@@ -70,7 +63,6 @@ const overlaps = (a: CalendarBufferedRange, b: CalendarBufferedRange) =>
 const touches = (a: CalendarBufferedRange, b: CalendarBufferedRange) =>
 	toDayNumber(a.rangeStart) <= toDayNumber(b.rangeEnd) + 1 && toDayNumber(b.rangeStart) <= toDayNumber(a.rangeEnd) + 1;
 
-/** The days of `range` that none of `spans` covers. */
 function missing(spans: readonly CalendarBufferedRange[] | undefined, range: CalendarBufferedRange) {
 	return (spans ?? []).reduce<CalendarBufferedRange[]>(
 		(gaps, span) => gaps.flatMap((gap) => getCalendarRangeGaps(span, gap)),
@@ -78,8 +70,11 @@ function missing(spans: readonly CalendarBufferedRange[] | undefined, range: Cal
 	);
 }
 
-/** `spans` with the collections' days of `read` added; spans that overlap or touch it join it. */
-function withRead(spans: Spans, read: CalendarBufferedRange, collections: readonly CalendarRangeCollection[]): Spans {
+function withRead(
+	spans: DisjointSpans,
+	read: CalendarBufferedRange,
+	collections: readonly CalendarRangeCollection[]
+): DisjointSpans {
 	const next = { ...spans };
 	for (const collection of collections) {
 		let joined: CalendarBufferedRange = { rangeStart: read.rangeStart, rangeEnd: read.rangeEnd };
@@ -97,23 +92,21 @@ function withRead(spans: Spans, read: CalendarBufferedRange, collections: readon
 	return next;
 }
 
-function spansOf(reads: readonly CalendarRangeRequest[]): Spans {
-	return reads.reduce<Spans>((spans, read) => withRead(spans, read, read.collections), {});
+function spansOf(reads: readonly CalendarRangeRequest[]): DisjointSpans {
+	return reads.reduce<DisjointSpans>((spans, read) => withRead(spans, read, read.collections), {});
 }
 
-function covers(spans: Spans, coverage: CalendarCoverage): boolean {
+function covers(spans: DisjointSpans, coverage: CalendarCoverage): boolean {
 	return CALENDAR_RANGE_COLLECTIONS.every((collection) => {
 		const range = coverage[collection];
 		return !range || missing(spans[collection], range).length === 0;
 	});
 }
 
-/** The matrix does not wait for Events, so their days are not part of its status. */
-function withoutEvents({ events: _events, ...coverage }: CalendarCoverage): CalendarCoverage {
+function matrixCoverage({ events: _events, ...coverage }: CalendarCoverage): CalendarCoverage {
 	return coverage;
 }
 
-/** One read per span of missing days, in spans of at most 366 days; collections whose days overlap share it. */
 function readsFor(gaps: readonly { collection: CalendarRangeCollection; span: CalendarBufferedRange }[]) {
 	let reads: CalendarRangeRequest[] = [];
 	for (const { collection, span } of gaps) {
@@ -144,24 +137,17 @@ function readsFor(gaps: readonly { collection: CalendarRangeCollection; span: Ca
  * of Organization or access, which empties the workspace, forgets every day and drops the replies still on their way.
  */
 export class CalendarRangeCoordinator {
-	/** Events, suspenses and commitments of the days read so far; every read adds to it. */
 	projection = $state.raw<CalendarProjection>(EMPTY_PROJECTION);
 	taskingFacts = $state.raw<CalendarTaskingFacts>(EMPTY_TASKING_FACTS);
 
-	/** The days whose rows the stores hold. A refresh keeps them on screen. */
-	#held = $state.raw<Spans>({});
-	/** The days read since the workspace last refreshed, or carried by it; always within `#held`. */
-	#current = $state.raw<Spans>({});
-	/** Reads asked for since the last refresh and not answered yet. */
+	#held = $state.raw<DisjointSpans>({});
+	#readSinceRefresh = $state.raw<DisjointSpans>({});
 	#reading = $state.raw<RangeRead[]>([]);
-	/** Reads that failed since the last refresh; their days wait for a retry. A refused projection fails `events`. */
 	#failed = $state.raw<CalendarRangeRequest[]>([]);
 	#needs = $state.raw<(() => CalendarCoverage | null)[]>([]);
 
-	/** Changes on every refresh and reset: replies to reads asked before it are dropped. */
-	#generation = 0;
-	/** Changes on every reset. */
-	#scope = 0;
+	#refreshEpoch = 0;
+	#resetEpoch = 0;
 	// Rereads after Tasking writes overlap without starting a range read, so they keep their own order.
 	#eventsSerial = 0;
 	#queue: RangeRead[] = [];
@@ -184,7 +170,7 @@ export class CalendarRangeCoordinator {
 		this.#loadRange = options.loadRange ?? loadCalendarRange;
 		$effect(() => {
 			const carried = this.#carried;
-			untrack(() => (carried ? this.#revalidate(carried) : this.#reset()));
+			untrack(() => (carried ? this.#keepHeldAndCarry(carried) : this.#reset()));
 		});
 		$effect(() => {
 			const orgId = this.#orgId;
@@ -203,15 +189,15 @@ export class CalendarRangeCoordinator {
 			untrack(() => (this.#needs = [...this.#needs, coverage]));
 			return () => untrack(() => (this.#needs = this.#needs.filter((need) => need !== coverage)));
 		});
-		const status = (): CalendarRangeStatus => {
+		const matrixStatus = (): CalendarRangeStatus => {
 			const needed = coverage();
-			return needed ? this.#statusOf(withoutEvents(needed)) : 'loading';
+			return needed ? this.#statusOf(matrixCoverage(needed)) : 'loading';
 		};
-		const refreshFailed = () => {
+		const heldRereadFailed = () => {
 			const needed = coverage();
-			return needed ? this.#refreshFailed(needed) : false;
+			return needed ? this.#heldRereadFailed(needed) : false;
 		};
-		const projectionStatus = (): CalendarRangeStatus => {
+		const eventsStatus = (): CalendarRangeStatus => {
 			const needed = coverage();
 			if (!needed) return 'loading';
 			return needed.events ? this.#statusOf({ events: needed.events }) : 'ready';
@@ -221,14 +207,14 @@ export class CalendarRangeCoordinator {
 			if (needed) this.#retry(needed);
 		};
 		return {
-			get status() {
-				return status();
+			get matrixStatus() {
+				return matrixStatus();
 			},
-			get refreshFailed() {
-				return refreshFailed();
+			get heldRereadFailed() {
+				return heldRereadFailed();
 			},
-			get projectionStatus() {
-				return projectionStatus();
+			get eventsStatus() {
+				return eventsStatus();
 			},
 			retry
 		};
@@ -247,9 +233,9 @@ export class CalendarRangeCoordinator {
 	rereadAssignments(range: CalendarBufferedRange): Promise<RereadResult> {
 		const orgId = untrack(() => this.#orgId);
 		if (!orgId) return Promise.resolve('abandoned');
-		const scope = this.#scope;
+		const scope = this.#resetEpoch;
 		return rereadOrganizationAssignments(orgId, range, {
-			isCurrent: () => scope === this.#scope,
+			isCurrent: () => scope === this.#resetEpoch,
 			loadRange: this.#loadRange
 		});
 	}
@@ -262,10 +248,11 @@ export class CalendarRangeCoordinator {
 		const orgId = untrack(() => this.#orgId);
 		const events = untrack(() => this.#held.events) ?? [];
 		if (!orgId || events.length === 0) return 'read';
-		const generation = this.#generation;
+		const generation = this.#refreshEpoch;
 		const eventsSerial = ++this.#eventsSerial;
 		const sameOrganization = stillInOrganizationLifetime();
-		const current = () => sameOrganization() && generation === this.#generation && eventsSerial === this.#eventsSerial;
+		const current = () =>
+			sameOrganization() && generation === this.#refreshEpoch && eventsSerial === this.#eventsSerial;
 		try {
 			const reads = events.flatMap((span) => planCalendarRangeReads({}, { events: span }));
 			const rangeDataSets = await Promise.all(reads.map((read) => this.#loadRange(orgId, read)));
@@ -283,25 +270,23 @@ export class CalendarRangeCoordinator {
 		return this.#failedFor(coverage) ? 'error' : 'loading';
 	}
 
-	/**
-	 * The matrix or the Events region keeps rows read before the workspace refreshed, but reading them again failed.
-	 * Each region is checked alone, since either may show while the other has never been read. A failed refresh of
-	 * the workspace itself already says so.
-	 */
-	#refreshFailed(coverage: CalendarCoverage): boolean {
+	get #workspaceRefreshFailed(): boolean {
 		const { state } = this.#options.workspace;
-		if (state.status === 'ready' && state.refresh === 'failed') return false;
-		const regions = [withoutEvents(coverage), coverage.events ? { events: coverage.events } : {}];
+		return state.status === 'ready' && state.refresh === 'failed';
+	}
+
+	#heldRereadFailed(coverage: CalendarCoverage): boolean {
+		if (this.#workspaceRefreshFailed) return false;
+		const regions = [matrixCoverage(coverage), coverage.events ? { events: coverage.events } : {}];
 		return regions.some((region) => covers(this.#held, region) && this.#failedFor(region));
 	}
 
-	/** Whether a failed read covered days of `coverage` that no read has answered since the refresh. */
 	#failedFor(coverage: CalendarCoverage): boolean {
 		const failed = spansOf(this.#failed);
 		return CALENDAR_RANGE_COLLECTIONS.some((collection) => {
 			const range = coverage[collection];
 			if (!range) return false;
-			return missing(this.#current[collection], range).some((gap) =>
+			return missing(this.#readSinceRefresh[collection], range).some((gap) =>
 				(failed[collection] ?? []).some((span) => overlaps(span, gap))
 			);
 		});
@@ -317,7 +302,6 @@ export class CalendarRangeCoordinator {
 		);
 	}
 
-	/** The reads that answer every need's unread days, leaving out days already asked for or waiting for a retry. */
 	#plan(): CalendarRangeRequest[] {
 		const failed = spansOf(this.#failed);
 		let asked = spansOf(this.#reading.map((read) => read.request));
@@ -328,7 +312,7 @@ export class CalendarRangeCoordinator {
 			for (const collection of CALENDAR_RANGE_COLLECTIONS) {
 				const range = coverage[collection];
 				if (!range) continue;
-				for (const gap of missing(this.#current[collection], range)) {
+				for (const gap of missing(this.#readSinceRefresh[collection], range)) {
 					for (const span of missing(asked[collection], gap).flatMap((part) => missing(failed[collection], part))) {
 						gaps.push({ collection, span });
 						asked = withRead(asked, span, [collection]);
@@ -340,7 +324,7 @@ export class CalendarRangeCoordinator {
 	}
 
 	#start(orgId: string, requests: CalendarRangeRequest[]): void {
-		const reads = requests.map((request) => ({ orgId, request, generation: this.#generation }));
+		const reads = requests.map((request) => ({ orgId, request, refreshEpoch: this.#refreshEpoch }));
 		this.#reading = [...this.#reading, ...reads];
 		this.#queue.push(...reads);
 		this.#pump();
@@ -361,25 +345,28 @@ export class CalendarRangeCoordinator {
 	async #read(read: RangeRead): Promise<void> {
 		const { orgId } = read;
 		const sameOrganization = stillInOrganizationLifetime();
-		const current = () => read.generation === this.#generation && sameOrganization();
+		const current = () => read.refreshEpoch === this.#refreshEpoch && sameOrganization();
 		const snapshot = beginCalendarRangeRead();
 		try {
 			const rangeData = await this.#loadRange(orgId, read.request);
 			if (!current()) return;
 			mergeCalendarRangeIntoStores(orgId, rangeData, snapshot);
-			// A refused projection waits for a retry rather than reading again on every pass.
 			const projectionFailed = rangeData.projection?.kind === 'failed';
 			this.#applyProjection(rangeData);
 			const answered = read.request.collections.filter((collection) => !projectionFailed || collection !== 'events');
 			this.#held = withRead(this.#held, read.request, answered);
-			this.#current = withRead(this.#current, read.request, answered);
-			if (projectionFailed) this.#failed = [...this.#failed, { ...read.request, collections: ['events'] }];
+			this.#readSinceRefresh = withRead(this.#readSinceRefresh, read.request, answered);
+			if (projectionFailed) this.#holdRefusedEventsForRetry(read.request);
 		} catch {
 			if (current()) this.#failed = [...this.#failed, read.request];
 		} finally {
 			snapshot.close();
-			if (read.generation === this.#generation) this.#reading = this.#reading.filter((other) => other !== read);
+			if (read.refreshEpoch === this.#refreshEpoch) this.#reading = this.#reading.filter((other) => other !== read);
 		}
+	}
+
+	#holdRefusedEventsForRetry(request: CalendarRangeRequest): void {
+		this.#failed = [...this.#failed, { ...request, collections: ['events'] }];
 	}
 
 	#applyProjection(rangeData: CalendarRangeData): void {
@@ -388,27 +375,23 @@ export class CalendarRangeCoordinator {
 		this.taskingFacts = mergeTaskingFacts(this.taskingFacts, rangeData.projection.facts);
 	}
 
-	/**
-	 * A refreshed workspace is current only for the dates it carries. Every other held day stays on screen and is read
-	 * again when a need shows it; replies to reads asked before the refresh may predate it and are dropped.
-	 */
-	#revalidate(carried: CarriedRange): void {
-		const carry = (spans: Spans) =>
+	#keepHeldAndCarry(carried: CarriedRange): void {
+		const carry = (spans: DisjointSpans) =>
 			withRead(withRead(spans, carried.availabilityRange, ['availability']), carried, ['assignments']);
-		this.#generation += 1;
+		this.#refreshEpoch += 1;
 		this.#queue = [];
 		this.#held = carry(this.#held);
-		this.#current = carry({});
+		this.#readSinceRefresh = carry({});
 		this.#reading = [];
 		this.#failed = [];
 	}
 
 	#reset(): void {
-		this.#generation += 1;
-		this.#scope += 1;
+		this.#refreshEpoch += 1;
+		this.#resetEpoch += 1;
 		this.#queue = [];
 		this.#held = {};
-		this.#current = {};
+		this.#readSinceRefresh = {};
 		this.#reading = [];
 		this.#failed = [];
 		this.projection = EMPTY_PROJECTION;

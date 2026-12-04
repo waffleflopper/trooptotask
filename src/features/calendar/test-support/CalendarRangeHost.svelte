@@ -16,17 +16,17 @@
 		component: Component<Props>;
 		props: Props;
 		orgId?: string;
-		/** The days the Calendar Lane workspace carries; without them it is still loading. */
-		carried?: Range & { availabilityRange: Range };
+		carried: (Range & { availabilityRange: Range }) | 'pending';
 		loadRange?: CalendarRangeOptions['loadRange'];
 	} = $props();
 
-	// Renders `component` under a Calendar layout whose workspace carries `carried` for a Calendar viewer of `orgId`.
 	setCalendarRangeCoordinator(
 		new CalendarRangeCoordinator({
 			workspace: {
 				get state(): CalendarRangeOptions['workspace']['state'] {
-					return carried ? { status: 'ready', value: { data: carried }, refresh: 'idle' } : { status: 'pending' };
+					return carried === 'pending'
+						? { status: 'pending' }
+						: { status: 'ready', value: { data: carried }, refresh: 'idle' };
 				}
 			},
 			shell: () => ({ org: { id: orgId }, member: { capabilityMap: createCapabilityMap('view') } }),

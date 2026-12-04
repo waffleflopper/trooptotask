@@ -80,10 +80,10 @@ unsuccessful request.
    `Last day`) show the browser day, `Skip weekends` is on and the button reads `Add 1 day` once a name is typed. On a
    weekend browser day the hint reads `These are all weekend days. Turn off Skip weekends to add them.` and the button
    `Add 0 days` stays disabled. Picking a first day after the last moves the last day with it. Clicking a picker's
-   selected day clears it, and the hint then reads `Pick a first and last day.` with `Add 0 days` disabled; pick the
-   last day only when it differs. Pick a last day before the first (for example Oct 10 with the first day Oct 17): the
-   hint reads `End date must be on or after the start date.`, `Add 0 days` stays disabled, and the snapshot marks
-   `Last day` invalid with that message as its description; picking a later last day clears both. Fill `Name` with
+   selected day keeps it and closes the picker, and the button's day count does not change. Pick a last day before the
+   first (for example Oct 10 with the first day Oct 17): the hint reads `End date must be on or after the start date.`,
+   `Add 0 days` stays disabled, and the snapshot marks `Last day` invalid with that message as its description; picking
+   a later last day clears both. Fill `Name` with
    `Verification DONSA <tag>`, set both days to Friday 2026-11-27 and capture the `On the calendar` week strip: November
    22–28 with the new name in its `Days` row. Click `Add 1 day`. The toast reads `Added 1 day`, the composer closes with
    focus back on `New closure`, and `November` lists `27 FRI Verification DONSA <tag>` with `Closure`.

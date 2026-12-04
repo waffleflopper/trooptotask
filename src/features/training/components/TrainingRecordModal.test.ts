@@ -1,11 +1,13 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import TrainingRecordModal from './TrainingRecordModal.svelte';
 import type { Personnel } from '$features/personnel/contracts';
 import type { TrainingType } from '$features/training/training.types';
 import { toast } from 'svelte-sonner';
 import { tick } from 'svelte';
+import { registerErrorReportHandler } from '$lib/stores/toast.svelte';
+import { recordErrorReference } from '$lib/stores/errorReportLedger';
 
 const person: Personnel = {
 	id: 'person-1',
@@ -78,6 +80,41 @@ describe('TrainingRecordModal', () => {
 		await fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
 		await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
 		expect(onRemove.mock.calls.map(([id]) => id)).toEqual(['record-1', 'record-1']);
+	});
+
+	it('offers Report error on a failed removal when an error report surface is mounted', async () => {
+		const errorToast = vi.spyOn(toast, 'error').mockImplementation(() => 'error');
+		onTestFinished(registerErrorReportHandler({ org: 'org-1', open: vi.fn() }));
+		render(TrainingRecordModal, {
+			props: {
+				person,
+				trainingType,
+				existingTraining: {
+					id: 'record-1',
+					personnelId: person.id,
+					trainingTypeId: trainingType.id,
+					completionDate: '2026-01-05',
+					expirationDate: '2027-01-05',
+					notes: null,
+					certificateUrl: null
+				},
+				onSave: vi.fn(),
+				onRemove: vi.fn().mockImplementation(async () => {
+					recordErrorReference('ref-1', 'org-1');
+					throw new Error('Removal failed');
+				}),
+				onClose: vi.fn()
+			}
+		});
+		await fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+		await fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
+
+		await waitFor(() =>
+			expect(errorToast).toHaveBeenCalledWith(
+				'Removal failed',
+				expect.objectContaining({ action: expect.objectContaining({ label: 'Report error' }) })
+			)
+		);
 	});
 
 	it('ignores repeated save clicks while a save is already pending', async () => {

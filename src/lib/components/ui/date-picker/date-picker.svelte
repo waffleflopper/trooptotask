@@ -15,6 +15,7 @@
 		disabled?: boolean;
 		class?: ClassValue;
 		iconOnly?: boolean;
+		allowDeselect?: boolean;
 		'aria-label'?: string;
 		onValueChange?: (value: string) => void;
 	}
@@ -26,6 +27,7 @@
 		disabled = false,
 		class: className,
 		iconOnly = false,
+		allowDeselect = false,
 		'aria-label': ariaLabel,
 		onValueChange
 	}: Props = $props();
@@ -54,9 +56,11 @@
 	}
 
 	function handleCalendarValueChange(nextValue: DateValue | undefined) {
-		value = nextValue?.toString() ?? '';
-		onValueChange?.(value);
+		const next = nextValue?.toString() ?? '';
 		if (nextValue) open = false;
+		if (next === value) return;
+		value = next;
+		onValueChange?.(value);
 	}
 </script>
 
@@ -84,6 +88,7 @@
 		<Calendar
 			type="single"
 			value={calendarValue}
+			preventDeselect={!allowDeselect}
 			captionLayout="dropdown"
 			onValueChange={(nextValue) => handleCalendarValueChange(nextValue as DateValue | undefined)}
 		/>

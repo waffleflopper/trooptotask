@@ -288,8 +288,8 @@ export async function inviteOrganizationMembers(
 		await authorizeMemberManagementSensitiveAction(ports, {
 			action: ORGANIZATION_MEMBER_INVITE_HIGH_PRIVILEGE_ACTION,
 			deniedAuditAction: 'member.high_privilege_invite_authorization_denied',
-			targetId: valid.join(','),
-			targetType: 'organization_invitation',
+			targetId: ports.auth.orgId,
+			targetType: 'organization',
 			details: {
 				emails: valid,
 				membershipRole: accessCommand.role,

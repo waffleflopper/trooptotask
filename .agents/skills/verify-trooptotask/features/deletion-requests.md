@@ -108,10 +108,11 @@ preserve their original rows. Setup is provider seeding, not native creation/upl
    after acknowledged review; capture Settings counts and source/provider persistence after reload. If readback fails
    after acknowledgment, report completed review with refresh uncertainty and do not offer the same mutation again.
    Synthetic response/rejection controls establish client recovery, not provider atomicity; component tests own
-   malformed/null error bodies and refresh failure. As `orgOwner`, open `Settings → Logs`, select `Deletions` and use
-   `Search audit log` to find the reviewed description. Require the approved or denied event with its actor after
-   reload; reviewed requests no longer appear in Approvals. Logs is owner-only, so use a separate owner page rather
-   than the admin `deletionReviewer` page.
+   malformed/null error bodies and refresh failure. As `orgOwner`, open `Settings → Logs`, open the `Kind` filter and
+   choose `Deletion request approved` or `Deletion request denied` under `Approvals` (type in `Search kind...` to
+   narrow). Find the row `Approved deletion of <description>` or `Denied deletion of <description>` (a Personnel request
+   reads `Approved archive of <description>` or `Denied archive of <description>`) and require it with its actor after
+   reload; reviewed requests no longer appear in Approvals. Logs is open to the owner and admins.
 3. **Every approved source.** Submit retained `training_type` and `counseling_record` through
    `$V deletion-request PAGE orgA submit JSON` with the seed's exact type/id and the source URL. A Training type request
    needs Organization-wide Training configure; a counseling request needs Personnel operate on the record's Person

@@ -146,7 +146,7 @@
 				<span class="font-mono text-[0.625rem] tracking-[0.08em] text-muted-foreground uppercase">Today</span>
 			{/if}
 		</div>
-		<DatePicker id="{uid}-date" bind:value={date} disabled={saving || busy} />
+		<DatePicker id="{uid}-date" bind:value={date} disabled={saving || busy} allowDeselect={dateOptional} />
 		{#if preview}
 			<p class={['flex items-center gap-1.5 text-sm', preview.ok ? 'text-foreground' : 'text-danger-foreground']}>
 				{#if preview.ok}<CheckIcon class="size-3.5 text-success-foreground" aria-hidden="true" />{/if}

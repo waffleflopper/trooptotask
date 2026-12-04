@@ -73,7 +73,7 @@
 		{@const name = `${personLabel}, ${bar.description}`}
 		{@const selected = bar.entry.id === selectedEntryId}
 		{@const pieces = piecesOf(bar)}
-		{#each pieces as piece, at (piece.start)}
+		{#each pieces as piece, at (at)}
 			{@const first = at === 0}
 			<button
 				type="button"

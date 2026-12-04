@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy, tick, untrack } from 'svelte';
-	import { toast } from 'svelte-sonner';
+	import { toastStore } from '$lib/stores/toast.svelte';
 	import { beforeNavigate } from '$app/navigation';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import ChevronUpIcon from '@lucide/svelte/icons/chevron-up';
@@ -182,7 +182,7 @@
 			}
 		});
 		if (!sameSheet(personId)) return;
-		toast.success(isUpdate ? 'Training record updated' : 'Training record saved');
+		toastStore.success(isUpdate ? 'Training record updated' : 'Training record saved');
 		await focusNextAction();
 	}
 
@@ -210,7 +210,7 @@
 			await saving.run(() => onSaveBatch(records));
 		} catch (error) {
 			if (sameSheet(personId))
-				toast.error(error instanceof Error ? error.message : 'Could not record. Try again.', { duration: 6000 });
+				toastStore.error(error instanceof Error ? error.message : 'Could not record. Try again.', 6000);
 			return;
 		}
 		if (!sameSheet(personId)) return;
@@ -239,9 +239,10 @@
 				if (removed && typeId && sameSheet(personId)) collapse(typeId);
 			} catch (error) {
 				if (sameSheet(personId))
-					toast.error(error instanceof Error ? error.message : 'Could not remove training record. Try again.', {
-						duration: 6000
-					});
+					toastStore.error(
+						error instanceof Error ? error.message : 'Could not remove training record. Try again.',
+						6000
+					);
 			} finally {
 				settling = null;
 			}

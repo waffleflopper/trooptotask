@@ -72,3 +72,29 @@ describe('raw palette colors in app source', () => {
 		).toEqual([]);
 	});
 });
+
+describe('toasts go through toastStore', { timeout: 30_000 }, () => {
+	const sonner = "import { toast } from 'svelte-sonner';";
+
+	it.each([feature, 'src/routes/org/[orgId]/example/+page.svelte', 'src/lib/components/Example.svelte'])(
+		'rejects svelte-sonner in %s',
+		async (filePath) => {
+			expect(await restrictedRules(svelte(sonner), filePath)).toEqual(['no-restricted-imports']);
+		}
+	);
+
+	it.each([
+		['src/lib/stores/toast.svelte.ts', sonner],
+		['src/lib/components/ui/sonner/sonner.svelte', svelte(sonner)],
+		['src/features/example/Example.test.ts', sonner]
+	])('allows svelte-sonner in %s', async (filePath, code) => {
+		expect(await restrictedRules(code, filePath)).toEqual([]);
+	});
+
+	it.each(['src/lib/stores/toast.svelte.ts', 'src/features/example/Example.test.ts'])(
+		'still rejects the icon package root in %s',
+		async (filePath) => {
+			expect(await restrictedRules("import { X } from '@lucide/svelte';", filePath)).toEqual(['no-restricted-imports']);
+		}
+	);
+});

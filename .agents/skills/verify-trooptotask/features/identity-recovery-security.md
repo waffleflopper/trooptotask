@@ -340,8 +340,8 @@ The private-credential controls fill visible fields without printing values:
    `mfa-code ... "Verification Code"` admits the session. With two-factor on, the row reads `On · Authenticator app`
    with a red Turn off. Turn off opens a red in-row panel with focus in the six-digit AUTHENTICATOR CODE field; Keep it
    on comes first, and Turn off two-factor stays disabled until six digits are in. Type a wrong code with native
-   `type_text`: `Invalid authenticator code. Try again.` is tied to the field, the digits stay and focus returns to
-   them. Keep it on restores the row with focus on Turn off. Reopen, fill the code with
+   `type_text`, then choose Turn off two-factor (or press Enter): `Invalid authenticator code. Try again.` is tied to
+   the field, the digits stay and focus returns to them. Keep it on restores the row with focus on Turn off. Reopen, fill the code with
    `$V mfa-code PAGE ROLE "AUTHENTICATOR CODE"` and confirm: require `Off`, `Two-factor is off.` and focus on Turn on.
    `identityMfa` (seeded factor) works for the turn-off path without setup. Removal shares the account's 10 codes per 15
    minutes with the sign-in challenge: after 10 wrong codes the 11th shows

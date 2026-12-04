@@ -229,7 +229,7 @@ saving, and keep helper-created rows marked for `clean-seeds`.
    refusal reason. After either failure, unsent rows in the current chunk and later chunks count as Not attempted.
 
 4. **Removal:** In Remove, select `Verification Training` and Baker, keeping the default today dates; choosing today
-   again in a date picker clears that date. Observe the range request with
+   again in a date picker keeps that date. Observe the range request with
    `$V network arm-observe $PAGE calendar-range`: it records the GET and its status (`200`) but no IDs or counts
    (`count` stays 0), and the canonical fixture Organization ID is read from the page URL; a malformed Organization path
    is a failed review, not an authorization denial. `Review Matching Entries` must warn that the partial overlap will be
@@ -348,10 +348,10 @@ saving, and keep helper-created rows marked for `clean-seeds`.
 8. **Validation and selection.** In Add, choose an `End date` before `Start date`. The date error must be announced
    (`role="alert"`, `End date must be on or after start date`) in Step 1 beside the dates whether or not a Person is
    selected, and the summary bar repeats it, `Preview` must ask for valid dates, the hints and strip must drop out, and
-   `Add to N people` must be disabled; restore the dates. In Remove, with a Person selected, clear `Start Date` (choose
-   its current day again), then restore it and clear `End Date`: the alert and summary must name the missing date, no
-   `Invalid Date` may appear and Review stays disabled. Set Remove's dates to 2026-01-01 through 2027-01-02 (367
-   inclusive days): `Remove date range cannot exceed 366 days` appears and `Review Matching Entries` stays disabled.
+   `Add to N people` must be disabled; restore the dates. In Remove, with a Person selected, choose `Start Date`'s
+   current day again, then `End Date`'s: each keeps its date, the picker closes and Review stays enabled. Set Remove's
+   dates to 2026-01-01 through 2027-01-02 (367 inclusive days): `Remove date range cannot exceed 366 days` appears and
+   `Review Matching Entries` stays disabled.
    Restore valid dates. Using the keyboard, Tab to a `Select <Group> group` checkbox and press Space: every enabled
    Person in it becomes selected and the count updates (a Group whose people are all disabled
    has a disabled checkbox, and a disabled Person is never selected through it). Press Enter on `Collapse <Group> <N>`:

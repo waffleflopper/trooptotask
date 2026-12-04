@@ -128,7 +128,13 @@
 		{#snippet lead()}
 			<div class="flex items-center gap-2.5">
 				<span class="text-sm text-muted-foreground">Due</span>
-				<DatePicker bind:value={edit.dueDate} aria-label="Follow-up due date" placeholder="No due date" class="w-40" />
+				<DatePicker
+					allowDeselect
+					bind:value={edit.dueDate}
+					aria-label="Follow-up due date"
+					placeholder="No due date"
+					class="w-40"
+				/>
 			</div>
 		{/snippet}
 	</InlineEditRow.Root>

@@ -4,7 +4,7 @@
 	import type { TrainingType, PersonnelTraining, TrainingRecordSave } from '$features/training/training.types';
 	import { calculateExpirationDate, getTrainingStatus } from '$features/training/utils/trainingStatus';
 	import { formatDate } from '$lib/utils/dates';
-	import { toast } from 'svelte-sonner';
+	import { toastStore } from '$lib/stores/toast.svelte';
 	import * as Alert from '$lib/components/ui/alert';
 	import * as AppDialog from '$lib/components/ui/app-dialog';
 	import { Badge } from '$lib/components/ui/badge';
@@ -127,7 +127,7 @@
 		try {
 			await onSave(saveData);
 			if (!isCurrent()) return;
-			toast.success(isUpdate ? 'Training record updated' : 'Training record saved');
+			toastStore.success(isUpdate ? 'Training record updated' : 'Training record saved');
 			onClose();
 		} catch (error) {
 			if (isCurrent()) saveError = getErrorMessage(error);
@@ -148,9 +148,7 @@
 				onClose();
 			} catch (err) {
 				if (!isCurrent()) return;
-				toast.error(err instanceof Error ? err.message : 'Could not remove training record. Try again.', {
-					duration: 6000
-				});
+				toastStore.error(err instanceof Error ? err.message : 'Could not remove training record. Try again.', 6000);
 			}
 		}
 	}
@@ -225,7 +223,7 @@
 
 					<Field.Root>
 						<Field.Label for="completion-date">Completion Date (Optional)</Field.Label>
-						<DatePicker id="completion-date" disabled={!isComplete} bind:value={completionDate} />
+						<DatePicker id="completion-date" disabled={!isComplete} allowDeselect bind:value={completionDate} />
 						<Field.Description>Record when training was completed for your records.</Field.Description>
 					</Field.Root>
 				{:else}

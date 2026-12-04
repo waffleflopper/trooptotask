@@ -68,7 +68,12 @@
 			placeholder="Add a follow-up…"
 		/>
 		<InputGroup.Addon align="inline-end">
-			<DatePicker bind:value={list.draft.fields.dueDate} aria-label="Follow-up due date" placeholder="Due date" />
+			<DatePicker
+				allowDeselect
+				bind:value={list.draft.fields.dueDate}
+				aria-label="Follow-up due date"
+				placeholder="Due date"
+			/>
 		</InputGroup.Addon>
 	</InputGroup.Root>
 	{#if list.draft.fieldError('title')}

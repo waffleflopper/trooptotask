@@ -1,9 +1,8 @@
 import { fail } from '$lib/errors';
 import type { RatingSchemePersistence } from '../contracts';
-import { isEvaluationCompleted, isWorkflowMoveAllowed, workflowRoles } from '../utils/evaluationWorkflow';
 import { calculateThruDate } from '../utils/ratingScheme';
 import { formatDate, parseDate } from '$lib/utils/dates';
-import { EVALUATION_GONE, EVALUATION_MOVED } from './ratingSchemeLifecycleFailure.server';
+import { EVALUATION_GONE } from './ratingSchemeLifecycleFailure.server';
 import {
 	mapRatingSchemeEntry,
 	ratingSchemeCreateValues,
@@ -30,6 +29,10 @@ interface RatingSchemeMemoryStore {
 	deleteWhere(table: string, orgId: string, filters: Record<string, unknown>): Promise<void>;
 }
 
+/**
+ * Storage only. The lifecycle rules live in Postgres and ratingSchemePersistence.server.contract.test.ts pins them;
+ * a test that needs a refusal stubs the method.
+ */
 export function createInMemoryRatingSchemePersistence(
 	store: RatingSchemeMemoryStore,
 	orgId: string
@@ -100,17 +103,13 @@ export function createInMemoryRatingSchemePersistence(
 		delete(id) {
 			return store.deleteWhere('rating_scheme_entries', orgId, { id });
 		},
-		async transition(id, { from, to }) {
-			const entry = await findEntry(id);
-			if (entry.workflowStatus === to) return { entry, moved: false };
-			if (entry.workflowStatus !== from || !isWorkflowMoveAllowed(entry.workflowStatus, to, workflowRoles(entry)))
-				return fail(409, EVALUATION_MOVED);
+		async transition(id, { to }) {
+			await findEntry(id);
 			const moved = await store.update<RatingSchemeRow>('rating_scheme_entries', orgId, id, { workflow_status: to });
 			return { entry: mapRatingSchemeEntry(moved), moved: true };
 		},
 		async setArchived(id, archived) {
-			const entry = await findEntry(id);
-			if ((entry.archivedAt !== null) === archived) return { entry, changed: false };
+			await findEntry(id);
 			const row = await store.update<RatingSchemeRow>('rating_scheme_entries', orgId, id, {
 				archived_at: archived ? new Date().toISOString() : null
 			});
@@ -121,34 +120,6 @@ export function createInMemoryRatingSchemePersistence(
 			const next = parseDate(change.changeDate);
 			next.setDate(next.getDate() + 1);
 			const start = formatDate(next);
-			if (isEvaluationCompleted(entry.workflowStatus)) {
-				const replay = entry.reportType === 'CR' && entry.ratingPeriodEnd === change.changeDate;
-				const candidates = replay
-					? await store.findMany<RatingSchemeRow>('rating_scheme_entries', orgId, {
-							rated_person_id: entry.ratedPersonId,
-							eval_type: entry.evalType,
-							rating_period_start: start
-						})
-					: [];
-				const successor = candidates.find((row) =>
-					change.raterPersonId !== null
-						? row.rater_person_id === change.raterPersonId
-						: row.rater_person_id === null &&
-							row.rater_name?.trim().toLowerCase() === change.raterName?.trim().toLowerCase()
-				);
-				return { entry, successor: successor ? mapRatingSchemeEntry(successor) : null };
-			}
-			if (entry.archivedAt !== null) return fail(409, EVALUATION_MOVED);
-			const sameExternalRater =
-				change.raterPersonId === null &&
-				entry.raterPersonId === null &&
-				change.raterName?.trim().toLowerCase() === entry.raterName?.trim().toLowerCase();
-			if ((change.raterPersonId !== null && change.raterPersonId === entry.raterPersonId) || sameExternalRater) {
-				return fail(400, "The new rater is already this evaluation's rater");
-			}
-			if (change.changeDate < entry.ratingPeriodStart || change.changeDate > entry.ratingPeriodEnd) {
-				return fail(400, 'The last day with the current rater must fall within the rating period');
-			}
 			const closed = await store.update<RatingSchemeRow>('rating_scheme_entries', orgId, id, {
 				rating_period_end: change.changeDate,
 				report_type: 'CR',

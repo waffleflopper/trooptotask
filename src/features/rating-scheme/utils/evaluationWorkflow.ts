@@ -97,14 +97,3 @@ export function workflowMoves(workflowStatus: WorkflowStatus | null, roles: Work
 	if (workflowStatus === 'completed') moves.push({ kind: 'reopen', to: null });
 	return moves;
 }
-
-/** Any step to any present step; Not tracked is reachable only from drafting or completed. The database enforces the same rule. */
-export function isWorkflowMoveAllowed(
-	from: WorkflowStatus | null,
-	to: WorkflowStatus | null,
-	roles: WorkflowRoles
-): boolean {
-	if (from === to) return false;
-	if (to === null) return from === 'drafting' || from === 'completed';
-	return isPresentStep(STEP_BY_VALUE.get(to)!, roles);
-}

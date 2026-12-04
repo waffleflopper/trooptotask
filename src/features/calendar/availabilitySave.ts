@@ -6,20 +6,16 @@ import {
 	rereadDatesFor,
 	type AvailabilityChange
 } from '$features/calendar/utils/availabilityMutation';
-import { loadCalendarRange } from '$features/calendar/utils/calendarRangeLoader';
-import { calendarAvailabilitySnapshots } from '$features/calendar/webSources.svelte';
-import {
-	classifyWrite,
-	rejectedRequestMessage,
-	settleOnlyWithinOrganizationLifetime,
-	type SaveOutcome
-} from '$lib/stores/core';
+import type { RereadResult } from '$features/calendar/contexts/CalendarRangeCoordinator.svelte';
+import { rangeCoversSpan, type CalendarBufferedRange } from '$features/calendar/utils/calendarRange';
+import { classifyWrite, rejectedRequestMessage, type SaveOutcome } from '$lib/stores/core';
 import { toastStore } from '$lib/stores/toast.svelte';
 import { availabilityUndoAction, AVAILABILITY_UNDO_MS, type AvailabilityUndoScope } from './availabilityUndo';
 
 export interface AvailabilitySaveScope {
 	readonly orgId: string;
 	readonly isCurrent: () => boolean;
+	readonly reread: (coverage: { availability: CalendarBufferedRange }) => Promise<RereadResult>;
 	readonly undo?: Pick<AvailabilityUndoScope, 'isCurrent' | 'onUndone'>;
 }
 
@@ -63,30 +59,11 @@ export async function reconcileAvailability(
 	scope: AvailabilitySaveScope
 ): Promise<AvailabilityEntry[] | null> {
 	if (!scope.isCurrent()) return null;
-	const read = calendarAvailabilitySnapshots.beginSnapshot();
-	try {
-		let ranges: Awaited<ReturnType<typeof loadCalendarRange>>[];
-		try {
-			ranges = await settleOnlyWithinOrganizationLifetime(
-				Promise.all(
-					[...new Set(dates)].map((date) =>
-						loadCalendarRange(scope.orgId, { rangeStart: date, rangeEnd: date, collections: ['availability'] })
-					)
-				)
-			);
-		} catch (error) {
-			if (!scope.isCurrent()) return null;
-			throw error;
-		}
-		if (!scope.isCurrent()) return null;
-		const entriesByRange = ranges.map((range) => ({ range, entries: range.availabilityEntries ?? [] }));
-		for (const { range, entries } of entriesByRange) {
-			read.apply(entries, scope.orgId, { range: { rangeStart: range.rangeStart, rangeEnd: range.rangeEnd } });
-		}
-		return [...new Map(entriesByRange.flatMap(({ entries }) => entries.map((entry) => [entry.id, entry]))).values()];
-	} finally {
-		read.close();
-	}
+	const days = [...new Set(dates)].map((date) => ({ rangeStart: date, rangeEnd: date }));
+	const results = await Promise.all(days.map((availability) => scope.reread({ availability })));
+	if (!scope.isCurrent() || results.includes('abandoned')) return null;
+	if (results.includes('failed')) throw new Error('Could not read the saved dates');
+	return availabilityStore.items.filter((entry) => days.some((day) => rangeCoversSpan(day)(entry)));
 }
 
 interface WrittenAvailability {

@@ -16,7 +16,10 @@
 	import * as Field from '$lib/components/ui/field';
 	import { NativeSelect } from '$lib/components/ui/native-select';
 	import { Spinner } from '$lib/components/ui/spinner';
+	import { onDestroy } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
+	import { getCalendarRangeCoordinator } from '$features/calendar/calendarWorkspaceLane';
+	import { availabilityStore } from '$features/calendar/stores/availability.svelte';
 	import {
 		classifyAvailabilityOverlaps,
 		validateDateRange,
@@ -44,24 +47,19 @@
 	interface Props {
 		personnelByGroup: GroupData[];
 		statusTypes: StatusType[];
-		availabilityEntries: AvailabilityEntry[];
 		personnelList: Personnel[];
-		loadAvailabilityRange?: (range: { rangeStart: string; rangeEnd: string }) => Promise<AvailabilityEntry[]>;
 		onRemove: (ids: string[]) => Promise<BatchRemovalOutcome>;
 		onComplete: () => void;
 		undoAction?: (change: AvailabilityUndoChange) => ToastAction;
 	}
 
-	let {
-		personnelByGroup,
-		statusTypes,
-		availabilityEntries,
-		personnelList,
-		loadAvailabilityRange = async () => availabilityEntries,
-		onRemove,
-		onComplete,
-		undoAction
-	}: Props = $props();
+	let { personnelByGroup, statusTypes, personnelList, onRemove, onComplete, undoAction }: Props = $props();
+
+	const calendarRange = getCalendarRangeCoordinator();
+	let mounted = true;
+	onDestroy(() => {
+		mounted = false;
+	});
 
 	const todayStr = formatDate(new Date());
 
@@ -127,11 +125,18 @@
 		isLoadingMatches = true;
 		matchLoadError = null;
 		try {
-			const loadedEntries = await loadAvailabilityRange({
-				rangeStart: criteria.startDate,
-				rangeEnd: criteria.endDate
+			const read = await calendarRange.reread({
+				availability: { rangeStart: criteria.startDate, rangeEnd: criteria.endDate }
 			});
-			matchResult = classifyAvailabilityOverlaps(loadedEntries, {
+			if (!mounted) return;
+			if (read !== 'read') {
+				matchLoadError =
+					read === 'failed'
+						? 'Unable to load status entries for the selected date range. Try again.'
+						: 'Your access changed. Find matches again.';
+				return;
+			}
+			matchResult = classifyAvailabilityOverlaps(availabilityStore.items, {
 				personnelIds: criteria.personnelIds,
 				statusTypeId: criteria.statusTypeId,
 				startDate: criteria.startDate,
@@ -142,8 +147,6 @@
 			removedAcrossRetries = 0;
 			removedEntries = [];
 			step = 'confirm';
-		} catch {
-			matchLoadError = 'Unable to load status entries for the selected date range. Try again.';
 		} finally {
 			isLoadingMatches = false;
 		}

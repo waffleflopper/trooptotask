@@ -1,15 +1,13 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { reconcileAvailability, saveAvailabilityChange } from './availabilitySave';
+import { reconcileAvailability, saveAvailabilityChange, type AvailabilitySaveScope } from './availabilitySave';
+import type { AvailabilityEntry } from '$features/calendar/contracts';
+import type { RereadResult } from '$features/calendar/contexts/CalendarRangeCoordinator.svelte';
 import { availabilityStore } from '$features/calendar/stores/availability.svelte';
-import { loadCalendarRange } from '$features/calendar/utils/calendarRangeLoader';
 import type { AvailabilityChange } from '$features/calendar/utils/availabilityMutation';
-import { buildRequestError, endOrganizationLifetime } from '$lib/stores/core';
+import { buildRequestError } from '$lib/stores/core';
 import { settles } from '$lib/test-support/settles';
 import { toastStore } from '$lib/stores/toast.svelte';
 
-vi.mock('$features/calendar/utils/calendarRangeLoader', () => ({
-	loadCalendarRange: vi.fn()
-}));
 vi.mock('$features/calendar/stores/availability.svelte', () => ({
 	availabilityStore: {
 		items: [],
@@ -27,12 +25,32 @@ vi.mock('$features/calendar/stores/statusTypes.svelte', () => ({
 }));
 
 let current = true;
-const scope = { orgId: 'org1', isCurrent: () => current };
+const reread = vi.fn<AvailabilitySaveScope['reread']>();
+const scope: AvailabilitySaveScope = { orgId: 'org1', isCurrent: () => current, reread };
 const save = (change: AvailabilityChange) => saveAvailabilityChange(change, scope);
+const day = (date: string) => ({ availability: { rangeStart: date, rangeEnd: date } });
+
+function storeHolds(entries: AvailabilityEntry[]) {
+	Object.assign(availabilityStore, { items: entries });
+}
+
+function readsAs(entries: AvailabilityEntry[]) {
+	return async (): Promise<RereadResult> => {
+		storeHolds(entries);
+		return 'read';
+	};
+}
+
+function held<T>() {
+	let resolve!: (value: T) => void;
+	const promise = new Promise<T>((settle) => (resolve = settle));
+	return { promise, resolve };
+}
 
 beforeEach(() => {
 	current = true;
-	vi.mocked(loadCalendarRange).mockReset();
+	storeHolds([]);
+	reread.mockReset();
 	vi.mocked(availabilityStore.load).mockReset();
 	vi.mocked(availabilityStore.add).mockReset();
 	vi.mocked(availabilityStore.updateOrThrow).mockReset();
@@ -48,36 +66,25 @@ describe('saveAvailabilityChange', () => {
 		endDate: '2026-04-08',
 		note: null as string | null
 	};
-	const range = (availabilityEntries: (typeof record & { id: string })[]) => ({
-		rangeStart: '2026-04-01',
-		rangeEnd: '2026-04-30',
-		availabilityEntries,
-		specialDays: [],
-		dailyAssignments: []
-	});
 
 	it('reports a create as saved when its reply is lost but the re-read holds the new row', async () => {
 		vi.mocked(availabilityStore.add).mockRejectedValueOnce(new Error('POST availability failed'));
-		vi.mocked(loadCalendarRange).mockResolvedValueOnce(range([{ id: 'saved-1', ...record }]));
+		reread.mockImplementationOnce(readsAs([{ id: 'saved-1', ...record }]));
 
 		expect(await save({ kind: 'create', record })).toBe('saved');
-		expect(loadCalendarRange).toHaveBeenCalledExactlyOnceWith('org1', {
-			rangeStart: '2026-04-07',
-			rangeEnd: '2026-04-07',
-			collections: ['availability']
-		});
+		expect(reread).toHaveBeenCalledExactlyOnceWith(day('2026-04-07'));
 	});
 
 	it('reports a refused create as not saved when the re-read lacks it', async () => {
 		vi.mocked(availabilityStore.add).mockRejectedValueOnce(new Error('POST availability failed'));
-		vi.mocked(loadCalendarRange).mockResolvedValueOnce(range([]));
+		reread.mockImplementationOnce(readsAs([]));
 
 		expect(await save({ kind: 'create', record })).toBe('not-saved');
 	});
 
 	it('reports the write as unconfirmed when the re-read fails too', async () => {
 		vi.mocked(availabilityStore.removeBool).mockResolvedValueOnce(false);
-		vi.mocked(loadCalendarRange).mockRejectedValueOnce(new Error('Range unavailable'));
+		reread.mockResolvedValueOnce('failed');
 
 		expect(await save({ kind: 'remove', entry: { id: 'e1', ...record } })).toBe('unconfirmed');
 	});
@@ -88,16 +95,6 @@ describe('saveAvailabilityChange', () => {
 		changes: { statusTypeId: 'leave', startDate: '2026-04-07', endDate: '2026-04-10', note: 'Block leave' }
 	} as const;
 	const edited = { id: 'entry-1', ...record, endDate: '2026-04-10', note: 'Block leave' };
-
-	function held<T>() {
-		let resolve!: (value: T) => void;
-		const promise = new Promise<T>((settle) => (resolve = settle));
-		return { promise, resolve };
-	}
-	const readOfApril7 = [
-		'org1',
-		{ rangeStart: '2026-04-07', rangeEnd: '2026-04-07', collections: ['availability'] }
-	] as const;
 
 	it('saves an edit as one update of the same entry and announces it only once the update lands', async () => {
 		const success = vi.spyOn(toastStore, 'success');
@@ -138,7 +135,7 @@ describe('saveAvailabilityChange', () => {
 	it('offers no Undo for a create that was only confirmed by the re-read', async () => {
 		const success = vi.spyOn(toastStore, 'success');
 		vi.mocked(availabilityStore.add).mockRejectedValueOnce(new Error('POST availability failed'));
-		vi.mocked(loadCalendarRange).mockResolvedValueOnce(range([{ id: 'saved-1', ...record }]));
+		reread.mockImplementationOnce(readsAs([{ id: 'saved-1', ...record }]));
 
 		expect(await save({ kind: 'create', record })).toBe('saved');
 		expect(success.mock.calls.map(([, duration, action]) => [duration, action])).toEqual([[5000, undefined]]);
@@ -149,22 +146,23 @@ describe('saveAvailabilityChange', () => {
 		const error = vi.spyOn(toastStore, 'error');
 		const lookAlike = { ...edited, id: 'other-entry' };
 		vi.mocked(availabilityStore.updateOrThrow).mockRejectedValue(new Error('PUT availability failed'));
-		const unchanged = held<ReturnType<typeof range>>();
-		vi.mocked(loadCalendarRange).mockReturnValueOnce(unchanged.promise);
+		const unchanged = held<RereadResult>();
+		reread.mockReturnValueOnce(unchanged.promise);
 		const refused = save(edit);
 
-		await vi.waitFor(() => expect(loadCalendarRange).toHaveBeenCalledExactlyOnceWith(...readOfApril7));
+		await vi.waitFor(() => expect(reread).toHaveBeenCalledExactlyOnceWith(day('2026-04-07')));
 		expect(await settles(refused)).toBe(false);
 		expect(error).not.toHaveBeenCalled();
 
-		unchanged.resolve(range([{ id: 'entry-1', ...record }, lookAlike]));
+		storeHolds([{ id: 'entry-1', ...record }, lookAlike]);
+		unchanged.resolve('read');
 
 		expect(await refused).toBe('not-saved');
 		expect(error).toHaveBeenCalledTimes(1);
 		expect(success).not.toHaveBeenCalled();
 		expect(availabilityStore.updateOrThrow).toHaveBeenCalledTimes(1);
 
-		vi.mocked(loadCalendarRange).mockResolvedValueOnce(range([edited, lookAlike]));
+		reread.mockImplementationOnce(readsAs([edited, lookAlike]));
 		expect(await save(edit)).toBe('saved');
 		expect(success).toHaveBeenCalledTimes(1);
 		expect(error).toHaveBeenCalledTimes(1);
@@ -179,24 +177,23 @@ describe('saveAvailabilityChange', () => {
 	it.each([
 		['edit', edit],
 		['removal', { kind: 'remove', entry: { id: 'entry-1', ...record } }]
-	] as const)('restores the saved row and reports a refused %s once the re-read lands', async (_, change) => {
+	] as const)('reports a refused %s once the re-read finds the saved row unchanged', async (_, change) => {
 		const success = vi.spyOn(toastStore, 'success');
 		const error = vi.spyOn(toastStore, 'error');
 		vi.mocked(availabilityStore.updateOrThrow).mockResolvedValueOnce(false);
 		vi.mocked(availabilityStore.removeBool).mockResolvedValueOnce(false);
-		const reread = held<ReturnType<typeof range>>();
-		vi.mocked(loadCalendarRange).mockReturnValueOnce(reread.promise);
+		const read = held<RereadResult>();
+		reread.mockReturnValueOnce(read.promise);
 		const pending = save(change);
 
-		await vi.waitFor(() => expect(loadCalendarRange).toHaveBeenCalledExactlyOnceWith(...readOfApril7));
+		await vi.waitFor(() => expect(reread).toHaveBeenCalledExactlyOnceWith(day('2026-04-07')));
 		expect(await settles(pending)).toBe(false);
 		expect(error).not.toHaveBeenCalled();
-		expect(availabilityStore.load).not.toHaveBeenCalled();
 
-		reread.resolve(range([{ id: 'entry-1', ...record }]));
+		storeHolds([{ id: 'entry-1', ...record }]);
+		read.resolve('read');
 
 		expect(await pending).toBe('not-saved');
-		expect(availabilityStore.load).toHaveBeenCalledWith([{ id: 'entry-1', ...record }], 'org1');
 		expect(error).toHaveBeenCalledTimes(1);
 		expect(success).not.toHaveBeenCalled();
 		expect(
@@ -219,7 +216,7 @@ describe('saveAvailabilityChange', () => {
 
 		expect(await save(edit)).toBe('not-saved');
 		expect(error.mock.calls).toEqual([['This status type was deleted.']]);
-		expect(loadCalendarRange).not.toHaveBeenCalled();
+		expect(reread).not.toHaveBeenCalled();
 		expect(success).not.toHaveBeenCalled();
 
 		vi.mocked(availabilityStore.updateOrThrow).mockResolvedValueOnce(true);
@@ -231,29 +228,29 @@ describe('saveAvailabilityChange', () => {
 		vi.mocked(availabilityStore.updateOrThrow).mockRejectedValueOnce(
 			await buildRequestError(Response.json({ message: 'relation missing' }, { status: 500 }), 'PUT', 'availability')
 		);
-		vi.mocked(loadCalendarRange).mockResolvedValueOnce(range([{ id: 'entry-1', ...record }]));
+		reread.mockImplementationOnce(readsAs([{ id: 'entry-1', ...record }]));
 
 		expect(await save(edit)).toBe('not-saved');
-		expect(loadCalendarRange).toHaveBeenCalledExactlyOnceWith(...readOfApril7);
+		expect(reread).toHaveBeenCalledExactlyOnceWith(day('2026-04-07'));
 		expect(error.mock.calls).toEqual([['Could not save status. Try again.']]);
 	});
 
 	it('stays silent when the Organization changes while a lost reply is being checked', async () => {
 		const success = vi.spyOn(toastStore, 'success');
 		const error = vi.spyOn(toastStore, 'error');
-		let resolveRead!: (value: ReturnType<typeof range>) => void;
+		const read = held<RereadResult>();
 		vi.mocked(availabilityStore.add).mockRejectedValueOnce(new Error('POST availability failed'));
-		vi.mocked(loadCalendarRange).mockImplementationOnce(() => new Promise((resolve) => (resolveRead = resolve)));
+		reread.mockReturnValueOnce(read.promise);
 		const pending = save({ kind: 'create', record });
-		await vi.waitFor(() => expect(loadCalendarRange).toHaveBeenCalled());
+		await vi.waitFor(() => expect(reread).toHaveBeenCalled());
 
 		current = false;
-		resolveRead(range([{ id: 'saved-1', ...record }]));
+		storeHolds([{ id: 'saved-1', ...record }]);
+		read.resolve('read');
 
 		expect(await pending).toBe('stale');
 		expect(success).not.toHaveBeenCalled();
 		expect(error).not.toHaveBeenCalled();
-		expect(availabilityStore.load).not.toHaveBeenCalled();
 	});
 
 	it('does not report an old Organization edit as saved after navigation', async () => {
@@ -276,113 +273,49 @@ describe('saveAvailabilityChange', () => {
 });
 
 describe('reconcileAvailability', () => {
-	it('reads both the clicked date and replacement date after an uncertain edit', async () => {
-		const savedEntry = {
-			id: 'saved-2',
-			personnelId: 'p1',
-			statusTypeId: 'leave',
-			startDate: '2026-04-09',
-			endDate: '2026-04-09',
-			note: null
-		};
-		vi.mocked(loadCalendarRange)
-			.mockResolvedValueOnce({
-				rangeStart: '2026-04-07',
-				rangeEnd: '2026-04-07',
-				availabilityEntries: [],
-				specialDays: [],
-				dailyAssignments: []
-			})
-			.mockResolvedValueOnce({
-				rangeStart: '2026-04-09',
-				rangeEnd: '2026-04-09',
-				availabilityEntries: [savedEntry],
-				specialDays: [],
-				dailyAssignments: []
-			});
-
-		const saved = await reconcileAvailability(['2026-04-07', '2026-04-09'], scope);
-
-		expect(loadCalendarRange).toHaveBeenCalledWith('org1', {
-			rangeStart: '2026-04-07',
-			rangeEnd: '2026-04-07',
-			collections: ['availability']
-		});
-		expect(loadCalendarRange).toHaveBeenCalledWith('org1', {
-			rangeStart: '2026-04-09',
-			rangeEnd: '2026-04-09',
-			collections: ['availability']
-		});
-		expect(saved).toEqual([savedEntry]);
+	const entryOn = (id: string, date: string): AvailabilityEntry => ({
+		id,
+		personnelId: 'p1',
+		statusTypeId: 'leave',
+		startDate: date,
+		endDate: date,
+		note: null
 	});
 
-	it('does not reload availability for an old Organization after navigation', async () => {
+	it('reads both the clicked date and the replacement date and returns the entries on them', async () => {
+		const saved = entryOn('saved-2', '2026-04-09');
+		reread.mockImplementation(readsAs([saved, entryOn('elsewhere', '2026-04-20')]));
+
+		expect(await reconcileAvailability(['2026-04-07', '2026-04-09', '2026-04-07'], scope)).toEqual([saved]);
+		expect(reread.mock.calls).toEqual([[day('2026-04-07')], [day('2026-04-09')]]);
+	});
+
+	it('reads nothing for an old Organization after navigation', async () => {
 		current = false;
-		const result = await reconcileAvailability(['2026-04-07'], scope);
 
-		expect(result).toBeNull();
-		expect(loadCalendarRange).not.toHaveBeenCalled();
-		expect(availabilityStore.load).not.toHaveBeenCalled();
+		expect(await reconcileAvailability(['2026-04-07'], scope)).toBeNull();
+		expect(reread).not.toHaveBeenCalled();
 	});
 
-	it('does not apply a late response after switching Organizations', async () => {
-		let resolveRange!: (value: Awaited<ReturnType<typeof loadCalendarRange>>) => void;
-		vi.mocked(loadCalendarRange).mockImplementation(() => new Promise((resolve) => (resolveRange = resolve)));
+	it.each(['read', 'failed'] as const)('drops a late %s after the caller moves on', async (result) => {
+		const read = held<RereadResult>();
+		reread.mockReturnValueOnce(read.promise);
 		const pending = reconcileAvailability(['2026-04-07'], scope);
 		current = false;
-		resolveRange({
-			rangeStart: '2026-04-07',
-			rangeEnd: '2026-04-07',
-			availabilityEntries: [],
-			specialDays: [],
-			dailyAssignments: []
-		});
+		read.resolve(result);
 
 		expect(await pending).toBeNull();
-		expect(availabilityStore.load).not.toHaveBeenCalled();
 	});
 
-	it('treats a failed late range read as abandoned after an Organization switch', async () => {
-		let rejectRange!: (error: Error) => void;
-		vi.mocked(loadCalendarRange).mockImplementation(() => new Promise((_, reject) => (rejectRange = reject)));
-		const pending = reconcileAvailability(['2026-04-07'], scope);
-		current = false;
-		rejectRange(new Error('Old range unavailable'));
+	it('drops a reread its reader abandoned', async () => {
+		reread.mockResolvedValueOnce('abandoned');
 
-		expect(await pending).toBeNull();
-		expect(availabilityStore.load).not.toHaveBeenCalled();
+		expect(await reconcileAvailability(['2026-04-07'], scope)).toBeNull();
 	});
 
-	it.each(['response', 'failure'] as const)(
-		'drops a recovery %s that arrives after its Organization shell ends',
-		async (outcome) => {
-			let settle!: {
-				resolve: (value: Awaited<ReturnType<typeof loadCalendarRange>>) => void;
-				reject: (error: Error) => void;
-			};
-			vi.mocked(loadCalendarRange).mockImplementation(
-				() => new Promise((resolve, reject) => (settle = { resolve, reject }))
-			);
-			const pending = reconcileAvailability(['2026-04-07'], scope);
-			endOrganizationLifetime();
-			if (outcome === 'response')
-				settle.resolve({
-					rangeStart: '2026-04-07',
-					rangeEnd: '2026-04-07',
-					availabilityEntries: [],
-					specialDays: [],
-					dailyAssignments: []
-				});
-			else settle.reject(new Error('Old range unavailable'));
+	it('reports a failed reread while the caller is still current', async () => {
+		reread.mockResolvedValueOnce('failed');
 
-			expect(await settles(pending)).toBe(false);
-			expect(availabilityStore.load).not.toHaveBeenCalled();
-		}
-	);
-
-	it('reports a failed range read while the same Organization is still open', async () => {
-		vi.mocked(loadCalendarRange).mockRejectedValueOnce(new Error('Current range unavailable'));
-
-		await expect(reconcileAvailability(['2026-04-07'], scope)).rejects.toThrow('Current range unavailable');
+		await expect(reconcileAvailability(['2026-04-07'], scope)).rejects.toThrow();
 	});
 });

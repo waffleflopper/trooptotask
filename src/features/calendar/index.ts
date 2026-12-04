@@ -53,7 +53,7 @@ export { calendarLaneTypes } from './utils/calendarLanes';
 export { indexDutyAvailability } from './utils/dutyReadModel';
 export { isFreeForDuty, planDutyFill, type DutyFillSlot } from './utils/dutyFill';
 export { dutyPickerOptions, type DutyPickerOption } from './utils/dutyPickerOptions';
-export { rereadAssignments } from './utils/calendarRangeLoader';
+export { rereadCalendarRange, type RereadResult } from './contexts/CalendarRangeCoordinator.svelte';
 export { PlannerRosterRead, previewRosterFill } from './contexts/PlannerRosterRead.svelte';
 export { rosterSkipNote } from './utils/plannerRosters';
 export { takesDutyOn, trackOf } from './roster/rosterCalendar';

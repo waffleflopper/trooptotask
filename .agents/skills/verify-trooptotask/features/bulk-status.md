@@ -211,7 +211,11 @@ saving, and keep helper-created rows marked for `clean-seeds`.
    Release and restore; the File step arrives without a shift. With `server-source arm availability_entries fail-hard 1`
    the page shows the Calendar layout's `Unable to load Calendar` with `Retry Calendar`, and Retry recovers. On Columns,
    the same failure on `Review` keeps Columns with `The calendar for these dates could not be loaded. Try again.` and a
-   later Review reaches Review. Review reads saved entries over the file's dates in `calendar-range` requests of at most
+   later Review reaches Review. **Review across a workspace refresh:** on Columns with dates past the workspace's months,
+   arm `$V network arm-hold $PAGE calendar-range`, click `Review`, run the
+   [workspace refresh](README.md#workspace-refresh) drive while it is held, then release and restore. Review must open
+   with the overlaps for those dates. Held across a change of access instead, Columns shows
+   `Calendar access changed. Start the import again.` Review reads saved entries over the file's dates in `calendar-range` requests of at most
    366 days that skip years the file never mentions. At 900 the rail sits above the rows; at 390 Review shows cards and
    `scrollWidth` equals `innerWidth`. Tab from `Find a status` reaches the rail's radios, its Skip, each problem cell
    and row Skip in order, then `Back to columns`, each with a visible focus ring. For size, a 3,000-row workbook of
@@ -246,6 +250,17 @@ saving, and keep helper-created rows marked for `clean-seeds`.
    Organization menu or schema-supported native `navigate_page` Back, then release. Confirm B's admitted route and
    unchanged rows before and after release; old A results must not populate B or produce stale feedback. Preserve the
    actual navigation receipt and distinguish a script-based history observation from a native Back action.
+
+   **Find matches across a workspace refresh:** in a fresh `actor` context, choose Remove dates past the workspace's
+   months (for example 8–12 March 2027), select Baker and arm `$V network arm-hold $PAGE calendar-range`. Click
+   `Review Matching Entries`, then run the [workspace refresh](README.md#workspace-refresh) drive while the read is held.
+   Release and restore: the review must still open with the matches for those dates, and the refresh must send one more
+   `calendar-range` read over them rather than abandoning Find matches. Switch to `Add` with the same dates: no further
+   `calendar-range` request is sent, because Remove's read is held for the Calendar. With the read held instead across a
+   change of access (a second tab narrows the actor's Calendar scope, then the focus refresh), the form is rebuilt:
+   Remove returns to a blank Step 1 listing only the narrowed scope, with no review, no message and no rows from before
+   the change. Leaving the page while held shows nothing.
+
 5. **Zero-save recovery and partial retry:** Run `$V seed bulk-501`, reload `/calendar/bulk` so the new People join the
    loaded roster, and retain the returned tag and Person IDs for both checks. Use a nondefault status, a nondefault
    valid date range and separate unique notes for each check. Record the exact submitted values and zero marked A/B rows

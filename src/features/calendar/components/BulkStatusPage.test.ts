@@ -2,13 +2,11 @@
 import { createClientAccess, type ClientAccessFacts } from '$lib/access/clientAccess';
 import { createCapabilityMap } from '$lib/access/memberAccessShape';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, act, within } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
 import BulkStatusPage from './BulkStatusPage.svelte';
 
-const { gotoMock, loadCalendarRangeMock, mergeCalendarRangeIntoStoresMock, pageMock } = vi.hoisted(() => ({
+const { gotoMock, pageMock } = vi.hoisted(() => ({
 	gotoMock: vi.fn(),
-	loadCalendarRangeMock: vi.fn(),
-	mergeCalendarRangeIntoStoresMock: vi.fn(),
 	pageMock: {
 		url: new URL('http://localhost/org/org-1/calendar/bulk?tab=add'),
 		shallow: null as { url: URL } | null,
@@ -45,7 +43,7 @@ vi.mock('./BulkStatusAdd.svelte', async () => ({
 }));
 
 vi.mock('./BulkStatusRemove.svelte', async () => ({
-	default: (await import('../test-support/BulkStatusRemoveLoadRangeStub.svelte')).default
+	default: (await import('../test-support/BulkStatusRemoveFinishStub.svelte')).default
 }));
 
 vi.mock('$features/calendar/stores/statusTypes.svelte', () => ({
@@ -54,12 +52,6 @@ vi.mock('$features/calendar/stores/statusTypes.svelte', () => ({
 
 vi.mock('$features/calendar/stores/availability.svelte', () => ({
 	availabilityStore: { items: [], addBatch: vi.fn(), removeBatch: vi.fn() }
-}));
-
-vi.mock('$features/calendar/utils/calendarRangeLoader', () => ({
-	beginCalendarRangeRead: () => ({ close: () => {} }),
-	loadCalendarRange: loadCalendarRangeMock,
-	mergeCalendarRangeIntoStores: mergeCalendarRangeIntoStoresMock
 }));
 
 vi.mock('$features/personnel', async (importOriginal) => ({
@@ -77,15 +69,6 @@ describe('BulkStatusPage', () => {
 	beforeEach(() => {
 		cleanup();
 		gotoMock.mockReset();
-		loadCalendarRangeMock.mockReset();
-		loadCalendarRangeMock.mockResolvedValue({
-			rangeStart: '2026-01-01',
-			rangeEnd: '2026-01-31',
-			availabilityEntries: [],
-			specialDays: [],
-			dailyAssignments: []
-		});
-		mergeCalendarRangeIntoStoresMock.mockReset();
 		pageMock.url = new URL('http://localhost/org/org-1/calendar/bulk?tab=add');
 		pageMock.shallow = null;
 		pageMock.state = {};
@@ -155,95 +138,4 @@ describe('BulkStatusPage', () => {
 		expect(within(sections).getByRole('radio', { name: 'Remove' }).getAttribute('aria-checked')).toBe('true');
 		expect(within(sections).getByRole('radio', { name: 'Add' }).getAttribute('aria-checked')).toBe('false');
 	});
-
-	it('loads Remove review ranges with the canonical organization id', async () => {
-		pageMock.url = new URL('http://localhost/org/local-dev-test/calendar/bulk?tab=remove');
-		orgUrlSegment = 'local-dev-test';
-
-		renderPage('canonical-org-id');
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Load Remove Range' }));
-
-		await waitFor(() => {
-			expect(loadCalendarRangeMock).toHaveBeenCalledWith('canonical-org-id', {
-				rangeStart: '2026-01-01',
-				rangeEnd: '2026-01-31',
-				collections: ['availability']
-			});
-		});
-		expect(mergeCalendarRangeIntoStoresMock).toHaveBeenCalledWith(
-			'canonical-org-id',
-			expect.objectContaining({ rangeStart: '2026-01-01', rangeEnd: '2026-01-31' }),
-			expect.anything()
-		);
-	});
-
-	it('does not merge Remove review ranges after the organization changes', async () => {
-		let resolveRange: ((value: Awaited<ReturnType<typeof loadCalendarRangeMock>>) => void) | undefined;
-		loadCalendarRangeMock.mockImplementation(
-			() =>
-				new Promise((resolve) => {
-					resolveRange = resolve;
-				})
-		);
-		pageMock.url = new URL('http://localhost/org/org-a/calendar/bulk?tab=remove');
-		orgUrlSegment = 'org-a';
-
-		const view = renderPage('org-a');
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Load Remove Range' }));
-
-		await waitFor(() => {
-			expect(loadCalendarRangeMock).toHaveBeenCalledWith('org-a', {
-				rangeStart: '2026-01-01',
-				rangeEnd: '2026-01-31',
-				collections: ['availability']
-			});
-		});
-		await view.rerender({ org, data: { orgId: 'org-b' } });
-		resolveRange?.({
-			rangeStart: '2026-01-01',
-			rangeEnd: '2026-01-31',
-			availabilityEntries: [],
-			specialDays: [],
-			dailyAssignments: []
-		});
-
-		await waitFor(() => {
-			expect(screen.getByRole('status').textContent).toContain('Remove range load failed');
-		});
-		expect(mergeCalendarRangeIntoStoresMock).not.toHaveBeenCalled();
-	});
-	it.each(['unmounted', 'returned-to-A'])(
-		'discards a held Remove range after its instance is %s',
-		async (retirement) => {
-			let release!: (value: unknown) => void;
-			const pending = new Promise((resolve) => {
-				release = resolve;
-			});
-			loadCalendarRangeMock.mockReturnValueOnce(pending);
-			pageMock.url = new URL('http://localhost/org/org-a/calendar/bulk?tab=remove');
-			const old = renderPage('org-a');
-			await fireEvent.click(screen.getByRole('button', { name: 'Load Remove Range' }));
-			old.unmount();
-			if (retirement === 'returned-to-A') {
-				const peer = renderPage('org-b');
-				peer.unmount();
-				renderPage('org-a');
-				await fireEvent.click(screen.getByRole('button', { name: 'Load Remove Range' }));
-				await waitFor(() => expect(mergeCalendarRangeIntoStoresMock).toHaveBeenCalledOnce());
-			}
-			await act(async () => {
-				release({
-					rangeStart: '2026-01-01',
-					rangeEnd: '2026-01-31',
-					availabilityEntries: [],
-					specialDays: [],
-					dailyAssignments: []
-				});
-				await pending;
-			});
-			expect(mergeCalendarRangeIntoStoresMock).toHaveBeenCalledTimes(retirement === 'returned-to-A' ? 1 : 0);
-		}
-	);
 });

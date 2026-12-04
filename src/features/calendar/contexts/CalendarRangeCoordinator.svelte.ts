@@ -45,34 +45,31 @@ export interface CalendarRangeNeed {
 	retry(): void;
 }
 
-/** What a caller waiting on a reread hears. `abandoned`: the Organization or access changed, or the Calendar was left. */
+/**
+ * What a caller waiting on a reread hears. `abandoned`: the Organization or access changed, the Calendar was left, or
+ * the caller's own `isCurrent` turned false.
+ */
 export type RereadResult = 'read' | 'failed' | 'abandoned';
 
-/** Days of the collections the stores hold; Events live in the coordinator's projection, not in a store. */
 export type CalendarStoreCoverage = Partial<Record<Exclude<CalendarRangeCollection, 'events'>, CalendarBufferedRange>>;
 
 type DisjointSpans = Partial<Record<CalendarRangeCollection, readonly CalendarBufferedRange[]>>;
 
 type Gap = { collection: CalendarRangeCollection; span: CalendarBufferedRange };
 
-/**
- * How far a reread reaches in each collection. `supersedes`: which replies already on their way when the reread is asked
- * may no longer apply: every one of the collection, or those over the days asked. Events replies carry
- * Organization-wide Tasking facts, and an availability row spans several days, so a reply over other days can still
- * carry what the write changed; assignments and special days are per day. `marksUnread`: whether held days of the
- * collection outside the reread count as unread too, which only the Organization-wide Tasking facts call for.
- */
-const REACH = {
-	events: { supersedes: 'collection', marksUnread: true },
-	availability: { supersedes: 'collection', marksUnread: false },
-	assignments: { supersedes: 'days', marksUnread: false }
-} as const satisfies Record<CalendarRangeCollection, { supersedes: 'collection' | 'days'; marksUnread: boolean }>;
+const REPLY_REACH = {
+	events: 'organization-wide facts',
+	availability: 'rows spanning days',
+	assignments: 'one day per row'
+} as const satisfies Record<CalendarRangeCollection, string>;
 
-interface RereadIntent {
+const supersedesEveryReplyOf = (collection: CalendarRangeCollection) => REPLY_REACH[collection] !== 'one day per row';
+const marksOtherHeldDaysUnread = (collection: CalendarRangeCollection) =>
+	REPLY_REACH[collection] === 'organization-wide facts';
+
+interface PendingReread {
 	readonly coverage: CalendarCoverage;
-	/** Days no reply sent since the reread was asked has applied yet. */
-	remaining: DisjointSpans;
-	/** Resolves the caller once; later calls do nothing. */
+	unanswered: DisjointSpans;
 	readonly settle: (result: RereadResult) => void;
 }
 
@@ -86,7 +83,6 @@ interface Attempt {
 	readonly orgId: string;
 	readonly epoch: number;
 	readonly sameOrganization: () => boolean;
-	/** Collections a later reread took over: the reply applies none of them, so their days are read again. */
 	readonly superseded: CalendarRangeCollection[];
 }
 
@@ -206,7 +202,6 @@ function matrixCoverage({ events: _events, ...coverage }: CalendarCoverage): Cal
 	return coverage;
 }
 
-/** The only read planner: overlapping gaps share one read across collections, in spans of at most 366 days. */
 function readsFor(gaps: readonly Gap[]): CalendarRangeRequest[] {
 	let reads: CalendarRangeRequest[] = [];
 	for (const { collection, span } of gaps) {
@@ -228,11 +223,6 @@ function readsFor(gaps: readonly Gap[]): CalendarRangeRequest[] {
 	);
 }
 
-/**
- * Reads `request` into the stores and says whether the reply applied. The snapshot opens as the request leaves and
- * stays open across the wait, so saves confirmed meanwhile stay applied. Once the reply arrives, `applicable` names the
- * collections to merge, null for none, and `landed` hears what merged, all in one step so no refresh falls between.
- */
 async function readIntoStores(
 	orgId: string,
 	request: CalendarRangeRequest,
@@ -300,19 +290,17 @@ export class CalendarRangeCoordinator {
 
 	#held = $state.raw<DisjointSpans>({});
 	#readSinceRefresh = $state.raw<DisjointSpans>({});
-	/** Jobs of the current epoch waiting for a transport; rereads leave before needs. */
-	#queue = $state.raw<ReadJob[]>([]);
-	/** Attempts of the current epoch on their way. */
-	#active = $state.raw<Attempt[]>([]);
+	#rereadQueue = $state.raw<ReadJob[]>([]);
+	#needQueue = $state.raw<ReadJob[]>([]);
+	#currentAttempts = $state.raw<Attempt[]>([]);
 	#failed = $state.raw<CalendarRangeRequest[]>([]);
 	#needs = $state.raw<(() => CalendarCoverage | null)[]>([]);
 
 	#epoch = 0;
-	/** Unsettled rereads, oldest first. */
-	#intents: RereadIntent[] = [];
-	/** Transports on their way, whatever their epoch: a slot frees only when its transport settles. */
-	#inFlight = 0;
+	#pendingRereads: PendingReread[] = [];
+	#transportsInFlight = 0;
 	#sameOrganization: () => boolean;
+	#left = false;
 
 	readonly #options: CalendarRangeOptions;
 	readonly #loadRange: typeof loadCalendarRange;
@@ -345,7 +333,7 @@ export class CalendarRangeCoordinator {
 			if (!orgId) return;
 			const requests = this.#plan();
 			if (requests.length > 0) {
-				untrack(() => this.#enqueue(requests.map((request) => ({ kind: 'need', request }))));
+				untrack(() => this.#enqueueNeeds(requests.map((request) => ({ kind: 'need', request }))));
 			}
 		});
 		$effect(() => () => untrack(() => this.#leave()));
@@ -398,28 +386,28 @@ export class CalendarRangeCoordinator {
 
 	/**
 	 * Reads `coverage` fresh, held or not, ahead of every need, and holds its days once read. Call it after the write it
-	 * follows: replies already on their way that `REACH` says the write may have changed stop applying, and their days
-	 * are read again. A same-scope refresh reads it again rather than giving up; its reply applies even after the asking
-	 * component has gone, so the caller checks its own mounted state afterwards. A failure is the caller's alone: no need
-	 * reports it. Rereading Events also counts every held Events day outside `coverage` as unread, so a need showing one
-	 * reads it again. A span that ends before it starts, or names no date, covers no days.
+	 * follows: replies already on their way that the write may have changed stop applying, and their days are read
+	 * again. A same-scope refresh reads it again rather than giving up; its reply applies even after the asking component
+	 * has gone, so the caller checks its own mounted state afterwards. A failure is the caller's alone: no need reports
+	 * it. Rereading Events also counts every held Events day outside `coverage` as unread, so a need showing one reads it
+	 * again. A span that ends before it starts, or names no date, covers no days.
 	 */
 	reread(coverage: CalendarCoverage): Promise<RereadResult> {
 		return untrack(() => {
 			const gaps = gapsOf(coverage);
 			if (gaps.length === 0) return Promise.resolve<RereadResult>('read');
-			if (!this.#orgId || !this.#sameOrganization()) return Promise.resolve<RereadResult>('abandoned');
+			if (this.#left || !this.#orgId || !this.#sameOrganization()) return Promise.resolve<RereadResult>('abandoned');
 			const { promise, resolve } = Promise.withResolvers<RereadResult>();
-			const intent: RereadIntent = {
+			const pending: PendingReread = {
 				coverage,
-				remaining: spansOfCoverage(coverage),
+				unanswered: spansOfCoverage(coverage),
 				settle: (result) => {
-					if (!this.#intents.includes(intent)) return;
-					this.#intents = this.#intents.filter((other) => other !== intent);
+					if (!this.#pendingRereads.includes(pending)) return;
+					this.#pendingRereads = this.#pendingRereads.filter((other) => other !== pending);
 					resolve(result);
 				}
 			};
-			this.#intents = [...this.#intents, intent];
+			this.#pendingRereads = [...this.#pendingRereads, pending];
 			this.#supersede(gaps);
 			this.#markUnreadOutside(gaps);
 			this.#planRereads();
@@ -465,9 +453,8 @@ export class CalendarRangeCoordinator {
 		);
 	}
 
-	/** The reads on their way whose replies may still apply, without the collections a reread took over. */
-	#onTheirWay(): CalendarRangeRequest[] {
-		return this.#active.map(({ job: { request }, superseded }) => ({
+	#stillApplying(): CalendarRangeRequest[] {
+		return this.#currentAttempts.map(({ job: { request }, superseded }) => ({
 			...request,
 			collections: request.collections.filter((collection) => !superseded.includes(collection))
 		}));
@@ -475,7 +462,9 @@ export class CalendarRangeCoordinator {
 
 	#plan(): CalendarRangeRequest[] {
 		const failed = spansOf(this.#failed);
-		let asked = spansOf([...this.#queue.map(({ request }) => request), ...this.#onTheirWay()]);
+		let asked = spansOf(
+			[...this.#rereadQueue, ...this.#needQueue].map(({ request }) => request).concat(this.#stillApplying())
+		);
 		const gaps: Gap[] = [];
 		for (const need of this.#needs) {
 			const coverage = need();
@@ -494,18 +483,12 @@ export class CalendarRangeCoordinator {
 		return readsFor(gaps);
 	}
 
-	/**
-	 * Queues, in the order asked and ahead of every need, a read of each unsettled reread's remaining days that no read
-	 * on its way still asks for. Every such read left after the reread was asked, or it would have been taken over, so
-	 * its reply answers the reread. Rereads no longer waiting drop their queued reads, and while any reread waits, the
-	 * queued needs plan again around it so no day is asked twice.
-	 */
 	#planRereads(): void {
 		const jobs: ReadJob[] = [];
-		let asked = spansOf(this.#onTheirWay());
-		for (const intent of this.#intents) {
+		let asked = spansOf(this.#stillApplying());
+		for (const pending of this.#pendingRereads) {
 			const gaps = CALENDAR_RANGE_COLLECTIONS.flatMap((collection) =>
-				(intent.remaining[collection] ?? []).flatMap((span) =>
+				(pending.unanswered[collection] ?? []).flatMap((span) =>
 					missing(asked[collection], span).map((gap) => ({ collection, span: gap }))
 				)
 			);
@@ -514,44 +497,49 @@ export class CalendarRangeCoordinator {
 				asked = withRead(asked, request, request.collections);
 			}
 		}
-		this.#queue = jobs.length > 0 ? jobs : this.#queue.filter((job) => job.kind === 'need');
+		this.#rereadQueue = jobs;
+		if (jobs.length > 0) this.#planNeedsAgainAroundRereads();
 	}
 
 	#supersede(gaps: readonly Gap[]): void {
-		for (const attempt of this.#active) {
+		for (const attempt of this.#currentAttempts) {
 			for (const { collection, span } of gaps) {
 				if (!attempt.job.request.collections.includes(collection) || attempt.superseded.includes(collection)) continue;
-				if (REACH[collection].supersedes === 'collection' || overlaps(attempt.job.request, span)) {
+				if (supersedesEveryReplyOf(collection) || overlaps(attempt.job.request, span)) {
 					attempt.superseded.push(collection);
 				}
 			}
 		}
-		// `superseded` grows in place; a new list tells the needs to plan the superseded days again.
-		this.#active = [...this.#active];
+		this.#currentAttempts = [...this.#currentAttempts];
 	}
 
 	#markUnreadOutside(gaps: readonly Gap[]): void {
 		let readSinceRefresh = this.#readSinceRefresh;
 		for (const { collection, span } of gaps) {
-			if (REACH[collection].marksUnread) {
+			if (marksOtherHeldDaysUnread(collection)) {
 				readSinceRefresh = { ...readSinceRefresh, [collection]: within(readSinceRefresh[collection], span) };
 			}
 		}
 		this.#readSinceRefresh = readSinceRefresh;
 	}
 
-	#enqueue(jobs: readonly ReadJob[]): void {
-		this.#queue = [...this.#queue, ...jobs];
+	#planNeedsAgainAroundRereads(): void {
+		this.#needQueue = [];
+	}
+
+	#enqueueNeeds(jobs: readonly ReadJob[]): void {
+		this.#needQueue = [...this.#needQueue, ...jobs];
 		this.#pump();
 	}
 
 	#pump(): void {
-		while (this.#inFlight < MAX_READS_IN_FLIGHT) {
+		while (this.#transportsInFlight < MAX_READS_IN_FLIGHT) {
 			const orgId = this.#orgId;
-			if (!orgId || !this.#sameOrganization()) return;
-			const [job, ...rest] = this.#queue;
+			if (this.#left || !orgId || !this.#sameOrganization()) return;
+			const job = this.#rereadQueue[0] ?? this.#needQueue[0];
 			if (!job) return;
-			this.#queue = rest;
+			if (job === this.#rereadQueue[0]) this.#rereadQueue = this.#rereadQueue.slice(1);
+			else this.#needQueue = this.#needQueue.slice(1);
 			const attempt: Attempt = {
 				job,
 				orgId,
@@ -559,10 +547,10 @@ export class CalendarRangeCoordinator {
 				sameOrganization: this.#sameOrganization,
 				superseded: []
 			};
-			this.#active = [...this.#active, attempt];
-			this.#inFlight += 1;
+			this.#currentAttempts = [...this.#currentAttempts, attempt];
+			this.#transportsInFlight += 1;
 			void this.#read(attempt).finally(() => {
-				this.#inFlight -= 1;
+				this.#transportsInFlight -= 1;
 				this.#pump();
 			});
 		}
@@ -596,7 +584,7 @@ export class CalendarRangeCoordinator {
 	}
 
 	#landed(attempt: Attempt, data: CalendarRangeData, applied: readonly CalendarRangeCollection[]): void {
-		this.#active = this.#active.filter((other) => other !== attempt);
+		this.#currentAttempts = this.#currentAttempts.filter((other) => other !== attempt);
 		const { job } = attempt;
 		const eventsRefused = applied.includes('events') && data.projection?.kind === 'failed';
 		const answered = applied.filter((collection) => collection !== 'events' || !eventsRefused);
@@ -606,28 +594,28 @@ export class CalendarRangeCoordinator {
 		if (job.kind === 'need' && eventsRefused) {
 			this.#failed = [...this.#failed, { ...job.request, collections: ['events'] }];
 		}
-		for (const intent of this.#intents) {
-			if (job.kind === 'reread' && eventsRefused && within(intent.remaining.events, job.request).length > 0) {
-				intent.settle('failed');
+		for (const pending of this.#pendingRereads) {
+			if (job.kind === 'reread' && eventsRefused && within(pending.unanswered.events, job.request).length > 0) {
+				pending.settle('failed');
 				continue;
 			}
-			intent.remaining = withoutRead(intent.remaining, job.request, answered);
-			if (isEmpty(intent.remaining)) intent.settle('read');
+			pending.unanswered = withoutRead(pending.unanswered, job.request, answered);
+			if (isEmpty(pending.unanswered)) pending.settle('read');
 		}
 		this.#planRereads();
 	}
 
 	#settleFailed(attempt: Attempt): void {
 		if (!this.#current(attempt)) return this.#dropped(attempt);
-		this.#active = this.#active.filter((other) => other !== attempt);
+		this.#currentAttempts = this.#currentAttempts.filter((other) => other !== attempt);
 		const { job } = attempt;
 		const collections = job.request.collections.filter((collection) => !attempt.superseded.includes(collection));
 		if (job.kind === 'need') {
 			if (collections.length > 0) this.#failed = [...this.#failed, { ...job.request, collections }];
 		} else {
-			for (const intent of this.#intents) {
-				if (collections.some((collection) => within(intent.remaining[collection], job.request).length > 0)) {
-					intent.settle('failed');
+			for (const pending of this.#pendingRereads) {
+				if (collections.some((collection) => within(pending.unanswered[collection], job.request).length > 0)) {
+					pending.settle('failed');
 				}
 			}
 		}
@@ -636,7 +624,7 @@ export class CalendarRangeCoordinator {
 
 	#dropped(attempt: Attempt): void {
 		if (attempt.epoch !== this.#epoch) return;
-		this.#active = this.#active.filter((other) => other !== attempt);
+		this.#currentAttempts = this.#currentAttempts.filter((other) => other !== attempt);
 		this.#planRereads();
 	}
 
@@ -647,13 +635,14 @@ export class CalendarRangeCoordinator {
 	}
 
 	#abandonRereads(): void {
-		for (const intent of this.#intents) intent.settle('abandoned');
+		for (const pending of this.#pendingRereads) pending.settle('abandoned');
 	}
 
 	#nextEpoch(): void {
 		this.#epoch += 1;
-		this.#queue = [];
-		this.#active = [];
+		this.#rereadQueue = [];
+		this.#needQueue = [];
+		this.#currentAttempts = [];
 		this.#failed = [];
 	}
 
@@ -663,8 +652,8 @@ export class CalendarRangeCoordinator {
 		this.#nextEpoch();
 		this.#held = carry(this.#held);
 		this.#readSinceRefresh = carry({});
-		for (const intent of this.#intents) {
-			intent.remaining = spansOfCoverage(intent.coverage);
+		for (const pending of this.#pendingRereads) {
+			pending.unanswered = spansOfCoverage(pending.coverage);
 		}
 		this.#planRereads();
 		this.#pump();
@@ -683,7 +672,6 @@ export class CalendarRangeCoordinator {
 	#leave(): void {
 		this.#abandonRereads();
 		this.#nextEpoch();
-		// A callback kept past teardown, such as a toast's Retry, may still call reread; it must read nothing.
-		this.#sameOrganization = () => false;
+		this.#left = true;
 	}
 }

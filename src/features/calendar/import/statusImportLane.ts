@@ -36,9 +36,7 @@ export interface StatusImportSource {
 	/** Ranges already read for this import; outlives the lane, which is rebuilt as the stores change. */
 	loaded: CalendarDateRange[];
 	createStatusType?: (name: string) => Promise<StatusType | null>;
-	/** Reads the days fresh into the availability store and holds them for the Calendar. */
 	reread(coverage: { availability: CalendarDateRange }): Promise<RereadResult>;
-	/** Whether the import page is still open; once it is not, the import reads nothing more and reports nothing. */
 	isMounted(): boolean;
 }
 
@@ -193,7 +191,6 @@ export function createStatusImportLane(source: StatusImportSource) {
 		return { kind: 'saved', results };
 	}
 
-	/** Reads `ranges` fresh in turn, and stops without a word once the import page has gone. */
 	async function readFresh(ranges: readonly CalendarDateRange[], onRead?: (range: CalendarDateRange) => void) {
 		for (const range of ranges) {
 			if (!source.isMounted()) return;

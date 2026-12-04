@@ -14,7 +14,6 @@ import {
 	type CalendarCoverage
 } from './calendarRange';
 
-/** The days of each collection `needed` names that `loaded` lacks. */
 const missingDays = (loaded: CalendarCoverage, needed: CalendarCoverage) =>
 	CALENDAR_RANGE_COLLECTIONS.flatMap((collection) => {
 		const range = needed[collection];

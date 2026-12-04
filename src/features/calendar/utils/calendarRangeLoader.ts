@@ -48,7 +48,6 @@ export function beginCalendarRangeRead(): CalendarRangeRead {
 	};
 }
 
-/** Applies the named collections of a reply; Special Days travel with assignments. Other collections keep their rows. */
 export function mergeCalendarRangeIntoStores(
 	orgId: string,
 	data: CalendarRangeData,

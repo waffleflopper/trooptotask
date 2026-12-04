@@ -116,7 +116,6 @@ export interface CalendarPageData {
 	activeOnboardingPersonnelIds?: string[];
 	disabledFeatures?: readonly FeatureKey[];
 	holds?: (coverage: CalendarCoverage) => boolean;
-	/** Reads days fresh through the Calendar's range coordinator. */
 	reread: (coverage: CalendarCoverage) => Promise<RereadResult>;
 	[key: string]: unknown;
 }

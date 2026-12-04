@@ -16,7 +16,6 @@ export interface AvailabilitySaveScope {
 	readonly orgId: string;
 	/** False once the caller's Organization or access has moved on; a stale save stays silent. */
 	readonly isCurrent: () => boolean;
-	/** Reads the given days of availability fresh into the store, through whichever reader owns them. */
 	readonly reread: (coverage: { availability: CalendarBufferedRange }) => Promise<RereadResult>;
 	/** For a caller that closes right after saving: where Undo still applies, and what to refresh after it. */
 	readonly undo?: Pick<AvailabilityUndoScope, 'isCurrent' | 'onUndone'>;
@@ -59,7 +58,6 @@ export async function saveAvailabilityChange(
 	return outcome;
 }
 
-/** Re-reads each date into the store and returns its entries there. Null when the scope went stale before the read landed. */
 export async function reconcileAvailability(
 	dates: string[],
 	scope: AvailabilitySaveScope

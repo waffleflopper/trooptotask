@@ -3,8 +3,7 @@
 This is the user-facing map for the owned synthetic web app. The [verification skill](../SKILL.md) owns planning,
 launch, driving, evidence and cleanup.
 
-Expected results come from the selected issue's acceptance and the
-[Organization/Group authorization rules](../../../../docs/architecture/AUTHORIZATION_AND_PROVIDER_BOUNDARIES.md).
+Expected results come from the selected issue's acceptance and the Organization/Group authorization rules.
 Fixture identities make those rules observable; application output does not define the expectation.
 
 ## Baseline preconditions

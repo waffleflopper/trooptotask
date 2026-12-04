@@ -113,7 +113,7 @@ export default ts.config(
 		}
 	},
 	{
-		// Testing strategy: a committed test never narrows or skips the suite, and never snapshots markup.
+		// A committed test never narrows or skips the suite, and never snapshots markup.
 		files: ['src/**/*.test.ts', 'scripts/**/*.test.ts', '.agents/**/*.test.mjs'],
 		rules: {
 			'no-restricted-syntax': [

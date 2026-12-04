@@ -8,4 +8,3 @@ Never reset, migrate, delete tables from, delete entries in, or otherwise touch 
 
 - Publication, merge, tracker writes and asking Robert: [Operating rules](docs/agents/operating-rules.md) and [Issue tracker](docs/agents/issue-tracker.md).
 - Driving the real app: [verify-trooptotask](.agents/skills/verify-trooptotask/SKILL.md) and `npm run verify:app -- --help`. Use its native browser controls, not an integrated browser, unless Robert asks. Update affected feature recipes alongside behavior changes.
-- SQL, RLS and provider boundaries: [Authorization and provider boundaries](docs/architecture/AUTHORIZATION_AND_PROVIDER_BOUNDARIES.md).

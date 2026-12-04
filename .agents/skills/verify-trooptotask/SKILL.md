@@ -47,8 +47,7 @@ For date boundaries, launch with `--browser-timezone` and follow the
 
 ## Doctor
 
-Run `doctor` again whenever the page, provider or build looks wrong. Select reruns under
-[verification after a fix](../../../docs/architecture/DEFINITION_OF_DONE.md#verification-after-a-fix).
+Run `doctor` again whenever the page, provider or build looks wrong.
 
 ## Drive
 

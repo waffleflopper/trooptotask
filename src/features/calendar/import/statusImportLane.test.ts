@@ -71,6 +71,7 @@ function source({
 		entries: [],
 		loaded: [],
 		reread: async () => 'read',
+		isMounted: () => true,
 		...overrides
 	};
 }
@@ -381,6 +382,29 @@ describe('calendar status import lane', () => {
 			[{ availability: { rangeStart: '2064-01-02', rangeEnd: '2064-06-30' } }]
 		]);
 	});
+
+	it.each(['read', 'failed', 'abandoned'] as const)(
+		'stops reading, and says nothing, once the import page has unmounted during a read that %s',
+		async (result) => {
+			let mounted = true;
+			const reread = vi.fn(async (): Promise<RereadResult> => {
+				mounted = false;
+				return result;
+			});
+			const lane = createStatusImportLane(source({ reread, isMounted: () => mounted }));
+			const session = new ImportSession(() => lane);
+			await session.chooseFile([
+				new File(
+					[`${HEADER}\n"Diaz, Renata",Leave,2026-11-20,2026-11-21,\n"Diaz, Renata",Leave,2062-03-01,2062-03-01,`],
+					'statuses.csv'
+				)
+			]);
+
+			session.goTo('review');
+			await vi.waitFor(() => expect(session.phase).toEqual({ step: 'review' }));
+			expect(reread).toHaveBeenCalledTimes(1);
+		}
+	);
 
 	it('holds two rows for one person that overlap each other until the user keeps both or skips one', async () => {
 		const session = await reviewed(

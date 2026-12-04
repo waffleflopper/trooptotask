@@ -145,7 +145,8 @@ describe('Calendar-only group-scoped status import', () => {
 				);
 				source.entries = result.availabilityEntries ?? [];
 				return 'read';
-			}
+			},
+			isMounted: () => true
 		};
 		const session = new ImportSession(() => createStatusImportLane(source));
 		await session.chooseFile([

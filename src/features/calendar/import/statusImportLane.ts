@@ -38,6 +38,8 @@ export interface StatusImportSource {
 	createStatusType?: (name: string) => Promise<StatusType | null>;
 	/** Reads the days fresh into the availability store and holds them for the Calendar. */
 	reread(coverage: { availability: CalendarDateRange }): Promise<RereadResult>;
+	/** Whether the import page is still open; once it is not, the import reads nothing more and reports nothing. */
+	isMounted(): boolean;
 }
 
 const replySchema = z.object({
@@ -191,10 +193,16 @@ export function createStatusImportLane(source: StatusImportSource) {
 		return { kind: 'saved', results };
 	}
 
-	async function readFresh(range: CalendarDateRange): Promise<void> {
-		const result = await source.reread({ availability: range });
-		if (result === 'failed') throw new Error('The calendar for these dates could not be loaded. Try again.');
-		if (result === 'abandoned') throw new Error('Calendar access changed. Start the import again.');
+	/** Reads `ranges` fresh in turn, and stops without a word once the import page has gone. */
+	async function readFresh(ranges: readonly CalendarDateRange[], onRead?: (range: CalendarDateRange) => void) {
+		for (const range of ranges) {
+			if (!source.isMounted()) return;
+			const result = await source.reread({ availability: range });
+			if (!source.isMounted()) return;
+			if (result === 'failed') throw new Error('The calendar for these dates could not be loaded. Try again.');
+			if (result === 'abandoned') throw new Error('Calendar access changed. Start the import again.');
+			onRead?.(range);
+		}
 	}
 
 	return defineImportLane({
@@ -216,10 +224,7 @@ export function createStatusImportLane(source: StatusImportSource) {
 			status: statusReference(source.statusTypes, source.createStatusType)
 		},
 		async beforeReview(rows) {
-			for (const range of calendarReadsCovering(rows, source.loaded)) {
-				await readFresh(range);
-				source.loaded.push(range);
-			}
+			await readFresh(calendarReadsCovering(rows, source.loaded), (range) => source.loaded.push(range));
 		},
 		review({ values, refs, ask }): RowReview<AvailabilityImportEntry> {
 			const { startDate, endDate } = values;
@@ -295,7 +300,7 @@ export function createStatusImportLane(source: StatusImportSource) {
 		async afterCommit() {
 			const entries = sentEntries.splice(0);
 			written.clear();
-			for (const range of calendarReadsCovering(entries)) await readFresh(range);
+			await readFresh(calendarReadsCovering(entries));
 		},
 		savedIn: 'the calendar',
 		exit: { href: `/org/${source.orgUrlSegment}/calendar`, label: 'Open the calendar' }

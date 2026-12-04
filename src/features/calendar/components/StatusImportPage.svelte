@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { lastFirstSplitter, rosterPersonReference, rosterStore } from '$features/personnel';
 	import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 	import { ImportFlow } from '$lib/components/patterns/import-flow';
@@ -14,6 +15,10 @@
 	const range = getCalendarRangeCoordinator();
 
 	const loaded: CalendarDateRange[] = [];
+	let mounted = true;
+	onDestroy(() => {
+		mounted = false;
+	});
 
 	const canConfigureStatusTypes = $derived(
 		org.affordanceForFeatureAction(POLICY_ACTION_CATALOG.calendar.configureStatusTypes).allowed
@@ -35,7 +40,8 @@
 					createStatusType: canConfigureStatusTypes
 						? (name) => statusTypesStore.add({ name, ...NEW_STATUS_TYPE_COLORS, shortLabel: null, rosterEffect: 'A' })
 						: undefined,
-					reread: (coverage) => range.reread(coverage)
+					reread: (coverage) => range.reread(coverage),
+					isMounted: () => mounted
 				})
 			: null
 	);

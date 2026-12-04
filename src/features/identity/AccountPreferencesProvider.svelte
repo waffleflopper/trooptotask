@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy, untrack, type Snippet } from 'svelte';
-	import { toast } from 'svelte-sonner';
+	import { toastStore } from '$lib/stores/toast.svelte';
 	import type { UserOrgPreferences } from './accountPreferences';
 	import { AccountPreferencesState } from './accountPreferences.svelte';
 	import { setAccountPreferencesContext } from './accountPreferencesContext';
@@ -18,8 +18,7 @@
 	} = $props();
 
 	const state = untrack(
-		() =>
-			new AccountPreferencesState({ userId, orgId, preferences }, (message) => toast.error(message, { duration: 6000 }))
+		() => new AccountPreferencesState({ userId, orgId, preferences }, (message) => toastStore.error(message, 6000))
 	);
 	setAccountPreferencesContext(state);
 	onDestroy(() => state.dispose());

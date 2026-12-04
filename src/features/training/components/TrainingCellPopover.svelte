@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { toast } from 'svelte-sonner';
+	import { toastStore } from '$lib/stores/toast.svelte';
 	import type { Personnel } from '$features/personnel/contracts';
 	import type { PersonnelTraining, TrainingRecordSave, TrainingType } from '$features/training/training.types';
 	import type { TrainingStatusInfo } from '$features/training/utils/trainingStatus';
@@ -32,7 +32,7 @@
 	});
 
 	function saved(isUpdate: boolean) {
-		toast.success(isUpdate ? 'Training record updated' : 'Training record saved');
+		toastStore.success(isUpdate ? 'Training record updated' : 'Training record saved');
 		onClose();
 	}
 

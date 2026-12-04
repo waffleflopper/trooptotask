@@ -9,6 +9,11 @@ const iconImports = [
 	{ name: '@lucide/svelte', message: "Import each icon from '@lucide/svelte/icons/<name>'." },
 	{ name: '@lucide/svelte/icons', message: "Import each icon from '@lucide/svelte/icons/<name>'." }
 ];
+const sonnerImport = {
+	name: 'svelte-sonner',
+	message: "Use toastStore from '$lib/stores/toast.svelte' so failure toasts can offer Report error."
+};
+const sonnerImporters = ['src/lib/stores/toast.svelte.ts', 'src/lib/components/ui/sonner/sonner.svelte'];
 const palette =
 	'(bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|inset-ring|inset-shadow|fill|stroke|from|to|via|outline|divide|decoration|placeholder|caret|accent|shadow)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]+';
 const paletteMessage = 'Use a design token class from src/app.css, not a raw Tailwind palette color.';
@@ -56,8 +61,12 @@ export default ts.config(
 
 			'no-fallthrough': ['error', { commentPattern: 'falls?\\s*through' }],
 
-			'no-restricted-imports': ['error', { paths: iconImports }]
+			'no-restricted-imports': ['error', { paths: [...iconImports, sonnerImport] }]
 		}
+	},
+	{
+		files: [...sonnerImporters, 'src/**/*.test.ts'],
+		rules: { 'no-restricted-imports': ['error', { paths: iconImports }] }
 	},
 	{
 		files: ['src/**/*.ts', 'src/**/*.svelte'],
@@ -86,6 +95,7 @@ export default ts.config(
 				{
 					paths: [
 						...iconImports,
+						sonnerImport,
 						{
 							name: 'bits-ui',
 							importNames: ['Dialog', 'AlertDialog'],

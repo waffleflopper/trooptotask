@@ -13,7 +13,6 @@ import { statusTypesStore } from '$features/calendar/stores/statusTypes.svelte';
 import { groupsStore } from '$features/personnel';
 import { NESTED_GROUPS } from '$lib/test-support/nestedGroups';
 import { go, goto, historyLength, page, position, resetHistory } from '$lib/test-support/shallowHistory.svelte';
-import { loadCalendarRange } from '$features/calendar/utils/calendarRangeLoader';
 import type { Personnel } from '$features/personnel/contracts';
 import type { AvailabilityEntry, StatusType } from '$features/calendar/contracts';
 import { toastStore } from '$lib/stores/toast.svelte';
@@ -23,9 +22,6 @@ vi.mock('$app/state', async () => ({ page: (await import('$lib/test-support/shal
 vi.mock('$app/navigation', async () => ({
 	goto: (await import('$lib/test-support/shallowHistory.svelte')).goto,
 	invalidate: vi.fn()
-}));
-vi.mock('$features/calendar/utils/calendarRangeLoader', () => ({
-	loadCalendarRange: vi.fn()
 }));
 vi.mock('$features/calendar/stores/availability.svelte', () => ({
 	availabilityStore: {
@@ -98,10 +94,13 @@ const mockPersonnel: Personnel[] = [
 	}
 ];
 
+const reread = vi.fn<CalendarPageData['reread']>();
+
 const mockData: CalendarPageData = {
 	orgId: 'org1',
 	orgName: 'Test Org',
 	userId: 'user1',
+	reread: (coverage) => reread(coverage),
 	personnel: mockPersonnel,
 	allPersonnel: mockPersonnel
 };
@@ -137,7 +136,7 @@ describe('CalendarPageContext', () => {
 		org = makeMockOrg();
 		savePreferences.mockClear();
 		resetHistory();
-		vi.mocked(loadCalendarRange).mockReset();
+		reread.mockReset();
 		vi.mocked(availabilityStore.load).mockReset();
 		vi.mocked(availabilityStore.add).mockReset();
 		vi.mocked(availabilityStore.updateOrThrow).mockReset();
@@ -619,9 +618,9 @@ describe('CalendarPageContext', () => {
 
 		it('stays silent when Calendar scope narrows while a lost reply is being checked', async () => {
 			let access = makeMockOrg();
-			let resolveRange!: (value: Awaited<ReturnType<typeof loadCalendarRange>>) => void;
+			let resolveRead!: (result: 'read') => void;
 			vi.mocked(availabilityStore.add).mockRejectedValueOnce(new Error('POST availability failed'));
-			vi.mocked(loadCalendarRange).mockImplementation(() => new Promise((resolve) => (resolveRange = resolve)));
+			reread.mockImplementation(() => new Promise((resolve) => (resolveRead = resolve)));
 			const mutableOrg = new Proxy(org, {
 				get(_target, property) {
 					return Reflect.get(access, property);
@@ -629,19 +628,12 @@ describe('CalendarPageContext', () => {
 			});
 			const error = vi.spyOn(toastStore, 'error');
 			const pending = makeContext(mockData, mutableOrg).saveAvailability({ kind: 'create', record });
-			await vi.waitFor(() => expect(loadCalendarRange).toHaveBeenCalled());
+			await vi.waitFor(() => expect(reread).toHaveBeenCalled());
 			access = makeMockOrg({ scopeSet: { kind: 'groups', groupIds: [] } });
-			resolveRange({
-				rangeStart: '2026-04-07',
-				rangeEnd: '2026-04-07',
-				availabilityEntries: [{ id: 'saved-1', ...record }],
-				specialDays: [],
-				dailyAssignments: []
-			});
+			resolveRead('read');
 
 			expect(await pending).toBe('stale');
 			expect(error).not.toHaveBeenCalled();
-			expect(availabilityStore.load).not.toHaveBeenCalled();
 		});
 	});
 

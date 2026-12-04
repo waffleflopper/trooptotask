@@ -12,7 +12,7 @@
 		loadDutyPicker,
 		planDutyFill,
 		previewRosterFill,
-		rereadAssignments,
+		rereadCalendarRange,
 		rosterSkipNote,
 		type DutyPickerOption
 	} from '$features/calendar';
@@ -317,7 +317,11 @@
 	}
 
 	function rereadAfterRefusedFill(orgId: string, range: { from: string; through: string }) {
-		return rereadAssignments(orgId, { rangeStart: range.from, rangeEnd: range.through });
+		return rereadCalendarRange({
+			orgId,
+			coverage: { assignments: { rangeStart: range.from, rangeEnd: range.through } },
+			isCurrent: () => true
+		});
 	}
 
 	function assignAll() {

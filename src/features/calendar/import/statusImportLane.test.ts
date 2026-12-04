@@ -4,6 +4,7 @@ import type { Personnel } from '$features/personnel/contracts';
 import { buildNotImported, ImportSession, questionKey } from '$lib/components/patterns/import-flow';
 import type { AvailabilityEntry, StatusType } from '../contracts';
 import { createStatusImportLane, type StatusImportColumns, type StatusImportSource } from './statusImportLane';
+import type { RereadResult } from '../contexts/CalendarRangeCoordinator.svelte';
 
 function person(id: string, overrides: Partial<Personnel> = {}): Personnel {
 	return {
@@ -69,7 +70,7 @@ function source({
 		statusTypes: [leave, appointment, tdy],
 		entries: [],
 		loaded: [],
-		reloadEntries: async () => {},
+		reread: async () => 'read',
 		...overrides
 	};
 }
@@ -353,16 +354,16 @@ describe('calendar status import lane', () => {
 	});
 
 	it('loads saved entries across every date in the file before Review opens', async () => {
-		const reloadEntries = vi.fn(async () => {});
+		const reread = vi.fn(async (): Promise<RereadResult> => 'read');
 		await reviewed(
 			`${HEADER}\n"Diaz, Renata",Leave,2026-11-20,2026-11-30,\n"Diaz, Renata",Leave,2027-01-02,2026-12-30,\n"Diaz, Renata",Leave,2026-10-01,bad,`,
-			source({ reloadEntries })
+			source({ reread })
 		);
-		expect(reloadEntries).toHaveBeenCalledWith({ rangeStart: '2026-10-01', rangeEnd: '2027-01-02' });
+		expect(reread).toHaveBeenCalledWith({ availability: { rangeStart: '2026-10-01', rangeEnd: '2027-01-02' } });
 	});
 
 	it('reads saved entries in windows the calendar allows, skipping years the file never mentions', async () => {
-		const reloadEntries = vi.fn(async () => {});
+		const reread = vi.fn(async (): Promise<RereadResult> => 'read');
 		await reviewed(
 			[
 				HEADER,
@@ -371,13 +372,13 @@ describe('calendar status import lane', () => {
 				'"Diaz, Renata",Leave,2026-01-10,2026-01-12,',
 				'"Castillo, Mateo",TDY,2063-01-01,2064-06-30,'
 			].join('\n'),
-			source({ reloadEntries })
+			source({ reread })
 		);
-		expect(reloadEntries.mock.calls).toEqual([
-			[{ rangeStart: '2026-01-10', rangeEnd: '2027-01-05' }],
-			[{ rangeStart: '2062-03-01', rangeEnd: '2062-03-01' }],
-			[{ rangeStart: '2063-01-01', rangeEnd: '2064-01-01' }],
-			[{ rangeStart: '2064-01-02', rangeEnd: '2064-06-30' }]
+		expect(reread.mock.calls).toEqual([
+			[{ availability: { rangeStart: '2026-01-10', rangeEnd: '2027-01-05' } }],
+			[{ availability: { rangeStart: '2062-03-01', rangeEnd: '2062-03-01' } }],
+			[{ availability: { rangeStart: '2063-01-01', rangeEnd: '2064-01-01' } }],
+			[{ availability: { rangeStart: '2064-01-02', rangeEnd: '2064-06-30' } }]
 		]);
 	});
 
@@ -426,8 +427,8 @@ describe('calendar status import lane', () => {
 	});
 
 	it('reads only the dates a correction adds, once', async () => {
-		const reloadEntries = vi.fn(async () => {});
-		const session = await reviewed(`${HEADER}\n"Diaz, Renata",Leave,2026-11-20,2026-11-21,`, source({ reloadEntries }));
+		const reread = vi.fn(async (): Promise<RereadResult> => 'read');
+		const session = await reviewed(`${HEADER}\n"Diaz, Renata",Leave,2026-11-20,2026-11-21,`, source({ reread }));
 		const row = session.sourceRows[0].id;
 
 		session.editCell(row, 'endDate', '2026-12-10');
@@ -435,11 +436,32 @@ describe('calendar status import lane', () => {
 		session.editCell(row, 'endDate', '2026-12-05');
 		await vi.waitFor(() => expect(session.commitBlocker).toBeNull());
 
-		expect(reloadEntries.mock.calls).toEqual([
-			[{ rangeStart: '2026-11-20', rangeEnd: '2026-11-21' }],
-			[{ rangeStart: '2026-11-22', rangeEnd: '2026-12-10' }]
+		expect(reread.mock.calls).toEqual([
+			[{ availability: { rangeStart: '2026-11-20', rangeEnd: '2026-11-21' } }],
+			[{ availability: { rangeStart: '2026-11-22', rangeEnd: '2026-12-10' } }]
 		]);
 	});
+
+	it.each([
+		['failed', 'The calendar for these dates could not be loaded. Try again.'],
+		['abandoned', 'Calendar access changed. Start the import again.']
+	] as const)(
+		'keeps Review closed and says why when the read is %s, and reads it again next time',
+		async (result, message) => {
+			const reread = vi.fn(async (): Promise<RereadResult> => result);
+			const lane = createStatusImportLane(source({ reread }));
+			const session = new ImportSession(() => lane);
+			await session.chooseFile([new File([`${HEADER}\n"Diaz, Renata",Leave,2026-11-20,2026-11-21,`], 'statuses.csv')]);
+
+			session.goTo('review');
+			await vi.waitFor(() => expect(session.phase).toEqual({ step: 'columns', error: message }));
+
+			reread.mockResolvedValueOnce('read');
+			session.goTo('review');
+			await vi.waitFor(() => expect(session.phase.step).toBe('review'));
+			expect(reread).toHaveBeenCalledTimes(2);
+		}
+	);
 
 	it('tells the server which saved rows from earlier requests a row may overlap', async () => {
 		const bodies: { entries: Record<string, unknown>[] }[] = [];
@@ -632,16 +654,16 @@ describe('calendar status import lane', () => {
 				})
 			)
 		);
-		const reloadEntries = vi.fn(async () => {});
-		const lane = createStatusImportLane(source({ reloadEntries }));
+		const reread = vi.fn(async (): Promise<RereadResult> => 'read');
+		const lane = createStatusImportLane(source({ reread }));
 		const base = { personnelId: 'diaz', statusTypeId: 'leave', note: null, overlap: 'none' as const };
 		await lane.commitChunk([{ ...base, startDate: '2026-11-03', endDate: '2026-11-09' }]);
 		await lane.commitChunk([{ ...base, startDate: '2027-02-01', endDate: '2027-02-03' }]);
 		await lane.commitChunk([{ ...base, startDate: '2029-05-01', endDate: '2029-05-01' }]);
 		await lane.afterCommit?.();
-		expect(reloadEntries.mock.calls).toEqual([
-			[{ rangeStart: '2026-11-03', rangeEnd: '2027-02-03' }],
-			[{ rangeStart: '2029-05-01', rangeEnd: '2029-05-01' }]
+		expect(reread.mock.calls).toEqual([
+			[{ availability: { rangeStart: '2026-11-03', rangeEnd: '2027-02-03' } }],
+			[{ availability: { rangeStart: '2029-05-01', rangeEnd: '2029-05-01' } }]
 		]);
 	});
 });

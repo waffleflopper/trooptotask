@@ -1,10 +1,17 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import type { ComponentProps } from 'svelte';
 import { formatDate } from '$lib/utils/dates';
 import type { Personnel } from '$features/personnel/contracts';
 import type { AvailabilityEntry, StatusType } from '$features/calendar/contracts';
+import type { CalendarRangeData } from '$features/calendar/calendar.types';
+import type { CalendarRangeOptions } from '$features/calendar/contexts/CalendarRangeCoordinator.svelte';
+import { availabilityStore } from '$features/calendar/stores/availability.svelte';
+import type { CalendarRangeRequest } from '$features/calendar/utils/calendarRange';
+import { endOrganizationLifetime } from '$lib/stores/core';
 import { toastStore } from '$lib/stores/toast.svelte';
+import CalendarRangeHost from '../test-support/CalendarRangeHost.svelte';
 import BulkStatusRemove from './BulkStatusRemove.svelte';
 
 vi.mock('$lib/components/ui/date-picker', async () => ({
@@ -46,18 +53,46 @@ function availabilityEntry(overrides: Partial<AvailabilityEntry> = {}): Availabi
 	};
 }
 
-function renderRemove(overrides: Partial<Parameters<typeof render>[1]['props']> = {}) {
-	return render(BulkStatusRemove, {
+type Props = ComponentProps<typeof BulkStatusRemove>;
+type LoadRange = NonNullable<CalendarRangeOptions['loadRange']>;
+
+const replyWith =
+	(entries: AvailabilityEntry[]) =>
+	(read: CalendarRangeRequest): CalendarRangeData => ({
+		rangeStart: read.rangeStart,
+		rangeEnd: read.rangeEnd,
+		availabilityEntries: entries
+	});
+
+function renderRemove({
+	entries = [],
+	loadRange = async (_orgId, read) => replyWith(entries)(read),
+	...props
+}: Partial<Props> & { entries?: AvailabilityEntry[]; loadRange?: LoadRange } = {}) {
+	const carried = { rangeStart: '2000-01-01', rangeEnd: '2000-01-31' };
+	return render(CalendarRangeHost<Props>, {
 		props: {
-			personnelByGroup: [{ groupId: 'group-1', group: 'Alpha', personnel: [person] }],
-			statusTypes: [leave],
-			availabilityEntries: [],
-			personnelList: [person],
-			onRemove: vi.fn(),
-			onComplete: vi.fn(),
-			...overrides
+			component: BulkStatusRemove,
+			carried: { ...carried, availabilityRange: carried },
+			loadRange,
+			props: {
+				personnelByGroup: [{ groupId: 'group-1', group: 'Alpha', personnel: [person] }],
+				statusTypes: [leave],
+				personnelList: [person],
+				onRemove: vi.fn(),
+				onComplete: vi.fn(),
+				...props
+			}
 		}
 	});
+}
+
+function heldRead() {
+	let answer!: (entries: AvailabilityEntry[]) => void;
+	const loadRange = vi.fn<LoadRange>(
+		(_orgId, read) => new Promise((resolve) => (answer = (entries) => resolve(replyWith(entries)(read))))
+	);
+	return { loadRange, answer: (entries: AvailabilityEntry[]) => answer(entries) };
 }
 
 function formatDateDisplay(dateStr: string): string {
@@ -80,6 +115,10 @@ async function selectPersonAndReview() {
 }
 
 describe('BulkStatusRemove', () => {
+	beforeEach(() => {
+		availabilityStore.load([], 'org-1');
+	});
+
 	afterEach(() => {
 		cleanup();
 		vi.restoreAllMocks();
@@ -87,14 +126,18 @@ describe('BulkStatusRemove', () => {
 
 	it('loads the selected date range before classifying matching entries', async () => {
 		const today = formatDate(new Date());
-		const loadAvailabilityRange = vi.fn().mockResolvedValue([availabilityEntry()]);
+		const loadRange = vi.fn<LoadRange>(async (_orgId, read) => replyWith([availabilityEntry()])(read));
 
-		renderRemove({ loadAvailabilityRange });
+		renderRemove({ loadRange });
 
 		await selectPersonAndReview();
 
 		await waitFor(() => {
-			expect(loadAvailabilityRange).toHaveBeenCalledWith({ rangeStart: today, rangeEnd: today });
+			expect(loadRange).toHaveBeenCalledWith('org-1', {
+				rangeStart: today,
+				rangeEnd: today,
+				collections: ['availability']
+			});
 		});
 		await waitFor(() => {
 			expect(screen.getByText(/exact match will be removed/)).toBeTruthy();
@@ -112,9 +155,7 @@ describe('BulkStatusRemove', () => {
 		const onRemove = vi.fn().mockResolvedValue({ kind: 'removed', deleted: 1 });
 		const onComplete = vi.fn();
 		renderRemove({
-			loadAvailabilityRange: vi
-				.fn()
-				.mockResolvedValue([availabilityEntry({ id: 'availability-1' }), availabilityEntry({ id: 'availability-2' })]),
+			entries: [availabilityEntry({ id: 'availability-1' }), availabilityEntry({ id: 'availability-2' })],
 			onRemove,
 			onComplete
 		});
@@ -132,7 +173,7 @@ describe('BulkStatusRemove', () => {
 		const error = vi.spyOn(toastStore, 'error').mockImplementation(() => 'toast-id');
 		const onComplete = vi.fn();
 		renderRemove({
-			loadAvailabilityRange: vi.fn().mockResolvedValue([availabilityEntry()]),
+			entries: [availabilityEntry()],
 			onRemove: vi.fn().mockResolvedValue({ kind: 'removed', deleted: 0 }),
 			onComplete
 		});
@@ -149,7 +190,7 @@ describe('BulkStatusRemove', () => {
 		const error = vi.spyOn(toastStore, 'error').mockImplementation(() => 'toast-id');
 		const onComplete = vi.fn();
 		renderRemove({
-			loadAvailabilityRange: vi.fn().mockResolvedValue([availabilityEntry()]),
+			entries: [availabilityEntry()],
 			onRemove: vi.fn().mockResolvedValue({ kind: 'failed' }),
 			onComplete
 		});
@@ -171,13 +212,11 @@ describe('BulkStatusRemove', () => {
 			.mockResolvedValueOnce({ kind: 'removed', deleted: 1 });
 		const onComplete = vi.fn();
 		renderRemove({
-			loadAvailabilityRange: vi
-				.fn()
-				.mockResolvedValue([
-					availabilityEntry({ id: 'availability-1' }),
-					availabilityEntry({ id: 'availability-2' }),
-					availabilityEntry({ id: 'availability-3' })
-				]),
+			entries: [
+				availabilityEntry({ id: 'availability-1' }),
+				availabilityEntry({ id: 'availability-2' }),
+				availabilityEntry({ id: 'availability-3' })
+			],
 			onRemove,
 			onComplete
 		});
@@ -206,13 +245,11 @@ describe('BulkStatusRemove', () => {
 			.mockResolvedValueOnce({ kind: 'partial', deleted: 1, completedIds: ['availability-1', 'availability-2'] })
 			.mockResolvedValueOnce({ kind: 'removed', deleted: 1 });
 		renderRemove({
-			loadAvailabilityRange: vi
-				.fn()
-				.mockResolvedValue([
-					availabilityEntry({ id: 'availability-1' }),
-					availabilityEntry({ id: 'availability-2' }),
-					availabilityEntry({ id: 'availability-3' })
-				]),
+			entries: [
+				availabilityEntry({ id: 'availability-1' }),
+				availabilityEntry({ id: 'availability-2' }),
+				availabilityEntry({ id: 'availability-3' })
+			],
 			onRemove
 		});
 
@@ -234,7 +271,7 @@ describe('BulkStatusRemove', () => {
 			.fn()
 			.mockResolvedValueOnce({ kind: 'partial', deleted: 2, completedIds: ['availability-1', 'availability-2'] })
 			.mockResolvedValueOnce({ kind: 'removed', deleted: 1 });
-		renderRemove({ loadAvailabilityRange: vi.fn().mockResolvedValue(entries), onRemove, undoAction });
+		renderRemove({ entries: entries, onRemove, undoAction });
 
 		await selectPersonAndReview();
 		await confirmRemoval();
@@ -251,9 +288,7 @@ describe('BulkStatusRemove', () => {
 		const success = vi.spyOn(toastStore, 'success').mockImplementation(() => 'toast-id');
 		const undoAction = vi.fn(() => ({ label: 'Undo', onClick: vi.fn() }));
 		renderRemove({
-			loadAvailabilityRange: vi
-				.fn()
-				.mockResolvedValue([availabilityEntry({ id: 'availability-1' }), availabilityEntry({ id: 'availability-2' })]),
+			entries: [availabilityEntry({ id: 'availability-1' }), availabilityEntry({ id: 'availability-2' })],
 			onRemove: vi.fn().mockResolvedValue({ kind: 'removed', deleted: 1 }),
 			undoAction
 		});
@@ -267,9 +302,11 @@ describe('BulkStatusRemove', () => {
 	});
 
 	it('keeps the no-matches state hidden when selected range loading fails', async () => {
-		const loadAvailabilityRange = vi.fn().mockRejectedValue(new Error('boom'));
-
-		renderRemove({ loadAvailabilityRange });
+		renderRemove({
+			loadRange: async () => {
+				throw new Error('boom');
+			}
+		});
 
 		await selectPersonAndReview();
 
@@ -281,16 +318,23 @@ describe('BulkStatusRemove', () => {
 		expect(screen.getByRole('button', { name: 'Review Matching Entries' })).toBeTruthy();
 	});
 
-	it('disables review while the selected range is loading', async () => {
-		let resolveRange: ((entries: AvailabilityEntry[]) => void) | undefined;
-		const loadAvailabilityRange = vi.fn(
-			() =>
-				new Promise<AvailabilityEntry[]>((resolve) => {
-					resolveRange = resolve;
-				})
-		);
+	it('asks to find matches again when the read is abandoned as the Organization ends', async () => {
+		const read = heldRead();
+		renderRemove({ loadRange: read.loadRange });
 
-		renderRemove({ loadAvailabilityRange });
+		await selectPersonAndReview();
+		await waitFor(() => expect(read.loadRange).toHaveBeenCalled());
+		endOrganizationLifetime();
+		read.answer([availabilityEntry()]);
+
+		expect(await screen.findByText('Your access changed. Find matches again.')).toBeTruthy();
+		expect(screen.queryByRole('button', { name: 'Confirm Removal' })).toBeNull();
+	});
+
+	it('disables review while the selected range is loading', async () => {
+		const read = heldRead();
+
+		renderRemove({ loadRange: read.loadRange });
 
 		await selectPersonAndReview();
 
@@ -300,7 +344,7 @@ describe('BulkStatusRemove', () => {
 		expect((screen.getByRole('button', { name: /Loading entries/ }) as HTMLButtonElement).disabled).toBe(true);
 		expect(screen.queryByText('No matching status entries were found for the selected criteria.')).toBeNull();
 
-		resolveRange?.([availabilityEntry()]);
+		read.answer([availabilityEntry()]);
 
 		await waitFor(() => {
 			expect(screen.getByText(/exact match will be removed/)).toBeTruthy();
@@ -309,21 +353,15 @@ describe('BulkStatusRemove', () => {
 
 	it('reviews against the criteria captured before async range loading resolves', async () => {
 		const today = formatDate(new Date());
-		let resolveRange: ((entries: AvailabilityEntry[]) => void) | undefined;
-		const loadAvailabilityRange = vi.fn(
-			() =>
-				new Promise<AvailabilityEntry[]>((resolve) => {
-					resolveRange = resolve;
-				})
-		);
+		const read = heldRead();
 
-		renderRemove({ loadAvailabilityRange });
+		renderRemove({ loadRange: read.loadRange });
 
 		await selectPersonAndReview();
 		await setDate('Start Date', '2026-02-01');
 		await setDate('End Date', '2026-02-01');
 
-		resolveRange?.([availabilityEntry({ startDate: today, endDate: today })]);
+		read.answer([availabilityEntry({ startDate: today, endDate: today })]);
 
 		await waitFor(() => {
 			expect(screen.getByText(/exact match will be removed/)).toBeTruthy();

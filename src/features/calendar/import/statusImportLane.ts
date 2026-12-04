@@ -19,6 +19,7 @@ import {
 	type CalendarDateRange,
 	type StatusType
 } from '../contracts';
+import type { RereadResult } from '../contexts/CalendarRangeCoordinator.svelte';
 import { MAX_CALENDAR_RANGE_DAYS } from '../utils/calendarRange';
 import { statusImportColumns as columns } from './statusImportColumns';
 import { statusReference } from './statusReference';
@@ -35,7 +36,8 @@ export interface StatusImportSource {
 	/** Ranges already read for this import; outlives the lane, which is rebuilt as the stores change. */
 	loaded: CalendarDateRange[];
 	createStatusType?: (name: string) => Promise<StatusType | null>;
-	reloadEntries(range: CalendarDateRange): Promise<void>;
+	/** Reads the days fresh into the availability store and holds them for the Calendar. */
+	reread(coverage: { availability: CalendarDateRange }): Promise<RereadResult>;
 }
 
 const replySchema = z.object({
@@ -189,6 +191,12 @@ export function createStatusImportLane(source: StatusImportSource) {
 		return { kind: 'saved', results };
 	}
 
+	async function readFresh(range: CalendarDateRange): Promise<void> {
+		const result = await source.reread({ availability: range });
+		if (result === 'failed') throw new Error('The calendar for these dates could not be loaded. Try again.');
+		if (result === 'abandoned') throw new Error('Calendar access changed. Start the import again.');
+	}
+
 	return defineImportLane({
 		id: 'calendar-statuses',
 		noun: { one: 'status', other: 'statuses' },
@@ -209,7 +217,7 @@ export function createStatusImportLane(source: StatusImportSource) {
 		},
 		async beforeReview(rows) {
 			for (const range of calendarReadsCovering(rows, source.loaded)) {
-				await source.reloadEntries(range);
+				await readFresh(range);
 				source.loaded.push(range);
 			}
 		},
@@ -287,7 +295,7 @@ export function createStatusImportLane(source: StatusImportSource) {
 		async afterCommit() {
 			const entries = sentEntries.splice(0);
 			written.clear();
-			for (const range of calendarReadsCovering(entries)) await source.reloadEntries(range);
+			for (const range of calendarReadsCovering(entries)) await readFresh(range);
 		},
 		savedIn: 'the calendar',
 		exit: { href: `/org/${source.orgUrlSegment}/calendar`, label: 'Open the calendar' }

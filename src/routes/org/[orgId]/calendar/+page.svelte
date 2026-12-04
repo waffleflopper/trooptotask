@@ -23,6 +23,7 @@
 			userId: shell?.user.id ?? null,
 			calendar: calendarBootstrap ? { data: calendarBootstrap.data } : undefined,
 			holds: (coverage) => range.holds(coverage),
+			reread: (coverage) => range.reread(coverage),
 			activeOnboardingPersonnelIds: calendarBootstrap?.data.activeOnboardingPersonnelIds,
 			disabledFeatures: shell?.org.disabledFeatures
 		})
@@ -82,5 +83,6 @@
 	projectionStatus={view.eventsStatus}
 	onRetryProjection={() => view.retry()}
 	taskingFacts={range.taskingFacts}
-	onTaskingsChanged={() => range.rereadEvents()}
+	onTaskingsChanged={() =>
+		range.reread({ events: calendarViewCoverage(calendarStore.focusDay, ctx.viewMode).assignments })}
 />

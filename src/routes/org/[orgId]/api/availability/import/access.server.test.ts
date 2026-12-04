@@ -136,7 +136,7 @@ describe('Calendar-only group-scoped status import', () => {
 			})),
 			entries: [],
 			loaded: [],
-			async reloadEntries(range) {
+			async reread({ availability: range }) {
 				const result = await handleUseCaseRequest(
 					_getConfig,
 					request,
@@ -144,6 +144,7 @@ describe('Calendar-only group-scoped status import', () => {
 					() => ctx
 				);
 				source.entries = result.availabilityEntries ?? [];
+				return 'read';
 			}
 		};
 		const session = new ImportSession(() => createStatusImportLane(source));

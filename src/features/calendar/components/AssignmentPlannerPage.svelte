@@ -87,7 +87,7 @@
 		const orgId = data.orgId;
 		const days = monthCoverage.assignments;
 		rosterRead.refresh();
-		if ((await calendarRange.rereadAssignments(days)) === 'failed') staleRead = { orgId, days };
+		if ((await calendarRange.reread({ assignments: days })) === 'failed') staleRead = { orgId, days };
 	}
 
 	async function retryRead() {
@@ -95,7 +95,7 @@
 		if (!stale || retryingRead) return;
 		retryingRead = true;
 		try {
-			const read = await calendarRange.rereadAssignments(stale.days);
+			const read = await calendarRange.reread({ assignments: stale.days });
 			if (read === 'read' && staleRead === stale) staleRead = null;
 		} finally {
 			retryingRead = false;

@@ -22,11 +22,6 @@
 	import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 	import { buildAddRecords } from '$features/calendar/utils/availabilityMutation';
 	import { availabilityUndoAction, type AvailabilityUndoChange } from '$features/calendar/availabilityUndo';
-	import {
-		beginCalendarRangeRead,
-		loadCalendarRange,
-		mergeCalendarRangeIntoStores
-	} from '$features/calendar/utils/calendarRangeLoader';
 	import type { Personnel } from '$features/personnel/contracts';
 	import type { AvailabilityEntry } from '$features/calendar/contracts';
 	import type { CalendarWorkspaceData } from '$features/calendar/calendar.types';
@@ -156,24 +151,6 @@
 		return availabilityStore.removeBatch(ids);
 	}
 
-	async function loadAvailabilityEntriesForRange(range: {
-		rangeStart: string;
-		rangeEnd: string;
-	}): Promise<AvailabilityEntry[]> {
-		const orgId = data.orgId;
-		const read = beginCalendarRangeRead();
-		try {
-			const rangeData = await loadCalendarRange(orgId, { ...range, collections: ['availability'] });
-			if (!active || data.orgId !== orgId) {
-				throw new Error('Organization changed while loading availability range');
-			}
-			mergeCalendarRangeIntoStores(orgId, rangeData, read, ['availability']);
-			return availabilityStore.items;
-		} finally {
-			read.close();
-		}
-	}
-
 	function refreshCalendar() {
 		invalidate('app:calendar-data');
 	}
@@ -240,9 +217,7 @@
 				<BulkStatusRemove
 					personnelByGroup={scopedPBG}
 					statusTypes={statusTypesStore.items}
-					availabilityEntries={availabilityStore.items}
 					personnelList={calendarPersonnel}
-					loadAvailabilityRange={loadAvailabilityEntriesForRange}
 					onRemove={handleBulkRemove}
 					onComplete={refreshCalendar}
 					{undoAction}

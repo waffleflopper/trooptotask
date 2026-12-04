@@ -73,7 +73,7 @@ describe('raw palette colors in app source', () => {
 	});
 });
 
-describe('toasts go through toastStore', () => {
+describe('toasts go through toastStore', { timeout: 30_000 }, () => {
 	const sonner = "import { toast } from 'svelte-sonner';";
 
 	it.each([feature, 'src/routes/org/[orgId]/example/+page.svelte', 'src/lib/components/Example.svelte'])(

@@ -136,7 +136,8 @@
 						: 'Your access changed. Find matches again.';
 				return;
 			}
-			matchResult = classifyAvailabilityOverlaps(availabilityStore.items, {
+			const saved = availabilityStore.items.filter((entry) => !entry.id.startsWith('temp-'));
+			matchResult = classifyAvailabilityOverlaps(saved, {
 				personnelIds: criteria.personnelIds,
 				statusTypeId: criteria.statusTypeId,
 				startDate: criteria.startDate,

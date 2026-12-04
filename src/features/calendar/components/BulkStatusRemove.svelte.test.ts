@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import type { ComponentProps } from 'svelte';
 import { formatDate } from '$lib/utils/dates';
@@ -166,6 +166,31 @@ describe('BulkStatusRemove', () => {
 		await waitFor(() => expect(onComplete).toHaveBeenCalledOnce());
 		expect(onRemove).toHaveBeenCalledWith(['availability-1', 'availability-2']);
 		expect(success.mock.calls[0][0].match(/\d+/)?.[0]).toBe('1');
+	});
+
+	it('leaves out an entry a Bulk Add is still saving and removes only saved matches', async () => {
+		let failSave!: () => void;
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(() => new Promise<Response>((_, reject) => (failSave = () => reject(new Error('offline')))))
+		);
+		const onRemove = vi.fn().mockResolvedValue({ kind: 'removed', deleted: 1 });
+		renderRemove({ entries: [availabilityEntry({ id: 'availability-1' })], onRemove });
+		const today = formatDate(new Date());
+		const unsaved = { personnelId: person.id, statusTypeId: leave.id, startDate: today, endDate: today, note: null };
+		const saving = availabilityStore.addBatch([unsaved]).catch(() => []);
+		onTestFinished(async () => {
+			failSave();
+			await saving;
+			vi.unstubAllGlobals();
+		});
+		await waitFor(() => expect(availabilityStore.items).toHaveLength(1));
+
+		await selectPersonAndReview();
+		await confirmRemoval();
+
+		await waitFor(() => expect(onRemove).toHaveBeenCalledOnce());
+		expect(onRemove).toHaveBeenCalledWith(['availability-1']);
 	});
 
 	it('treats a removal that deleted nothing as complete and reports zero', async () => {

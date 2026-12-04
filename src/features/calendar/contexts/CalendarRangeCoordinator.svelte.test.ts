@@ -685,17 +685,51 @@ describe('CalendarRangeCoordinator', () => {
 			expect(reads).toHaveLength(2);
 		});
 
-		it('reads nothing for a span that ends before it starts, and reports it read', async () => {
+		it.each([
+			['ends before it starts', { rangeStart: '2026-05-10', rangeEnd: '2026-05-01' }],
+			['names no date', { rangeStart: 'bad', rangeEnd: 'bad' }]
+		])('reads nothing for a span that %s, and reports it read', async (_, span) => {
 			mountCalendar();
-			const inverted = { rangeStart: '2026-05-10', rangeEnd: '2026-05-01' };
 
 			const result = await Promise.race([
-				range.reread({ events: inverted, availability: inverted }),
+				range.reread({ events: span, availability: span }),
 				settle().then(() => 'waiting')
 			]);
 
 			expect(result).toBe('read');
 			expect(asked()).toEqual([]);
+		});
+
+		it('reports a reply the stores cannot take as failed, and holds none of its days', async () => {
+			reply = (held) => held.answer({ dailyAssignments: [null as never] });
+			mountCalendar();
+
+			expect(await range.reread({ assignments: june })).toBe('failed');
+			expect(range.holds({ assignments: june })).toBe(false);
+		});
+
+		it('reads the days a queued need also waits for only once', async () => {
+			reply = () => {};
+			mountCalendar();
+			mountNeed(() => both({ rangeStart: '2027-01-01', rangeEnd: '2027-01-31' }));
+			mountNeed(() => both({ rangeStart: '2027-02-01', rangeEnd: '2027-02-28' }));
+			await settle();
+			const september = { rangeStart: '2027-09-01', rangeEnd: '2027-09-30' };
+			const need = mountNeed(() => ({ assignments: september }));
+			await settle();
+			const pending = range.reread({ assignments: september });
+
+			reads[0].answer();
+			reads[1].answer();
+			await settle();
+			reads.slice(2).forEach((held) => held.answer());
+
+			expect(await pending).toBe('read');
+			await settle();
+			expect(asked().filter(({ rangeStart }) => rangeStart === september.rangeStart)).toEqual([
+				{ ...september, collections: ['assignments'] }
+			]);
+			expect(need.matrixStatus).toBe('ready');
 		});
 
 		it.each([0, 1, 2, 3, 4, 5, 6])(

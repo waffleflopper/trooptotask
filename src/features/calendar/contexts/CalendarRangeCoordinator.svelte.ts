@@ -2,6 +2,7 @@ import type { CalendarBootstrap, CalendarRangeData } from '$features/calendar/ca
 import { untrack } from 'svelte';
 import { capabilityMeets, type CapabilityMap } from '$lib/access/memberAccessShape';
 import { organizationLifetime, stillInOrganizationLifetime } from '$lib/stores/core';
+import { isDateOnly } from '$lib/utils/dates';
 import { toDayNumber } from '$lib/utils/dayNumber';
 import type { LaneWorkspaceState } from '$lib/utils/laneWorkspace.svelte';
 import {
@@ -180,7 +181,9 @@ function spansOf(reads: readonly CalendarRangeRequest[]): DisjointSpans {
 function gapsOf(coverage: CalendarCoverage): Gap[] {
 	return CALENDAR_RANGE_COLLECTIONS.flatMap((collection) => {
 		const span = coverage[collection];
-		return span && span.rangeStart <= span.rangeEnd ? [{ collection, span }] : [];
+		return span && isDateOnly(span.rangeStart) && isDateOnly(span.rangeEnd) && span.rangeStart <= span.rangeEnd
+			? [{ collection, span }]
+			: [];
 	});
 }
 
@@ -227,21 +230,24 @@ function readsFor(gaps: readonly Gap[]): CalendarRangeRequest[] {
 
 /**
  * Reads `request` into the stores and says whether the reply applied. The snapshot opens as the request leaves and
- * stays open across the wait, so saves confirmed meanwhile stay applied. `land` is asked once the reply arrives, in the
- * same step that merges the collections it returns: null applies nothing.
+ * stays open across the wait, so saves confirmed meanwhile stay applied. Once the reply arrives, `applicable` names the
+ * collections to merge, null for none, and `landed` hears what merged, all in one step so no refresh falls between.
  */
 async function readIntoStores(
 	orgId: string,
 	request: CalendarRangeRequest,
 	loadRange: typeof loadCalendarRange,
-	land: (data: CalendarRangeData) => readonly CalendarRangeCollection[] | null
+	applicable: () => readonly CalendarRangeCollection[] | null,
+	landed?: (data: CalendarRangeData, applied: readonly CalendarRangeCollection[]) => void
 ): Promise<boolean> {
 	const snapshot = beginCalendarRangeRead();
 	try {
 		const data = await loadRange(orgId, request);
-		const applied = land(data);
-		if (applied) mergeCalendarRangeIntoStores(orgId, data, snapshot, applied);
-		return applied !== null;
+		const applied = applicable();
+		if (!applied) return false;
+		mergeCalendarRangeIntoStores(orgId, data, snapshot, applied);
+		landed?.(data, applied);
+		return true;
 	} finally {
 		snapshot.close();
 	}
@@ -396,7 +402,7 @@ export class CalendarRangeCoordinator {
 	 * are read again. A same-scope refresh reads it again rather than giving up; its reply applies even after the asking
 	 * component has gone, so the caller checks its own mounted state afterwards. A failure is the caller's alone: no need
 	 * reports it. Rereading Events also counts every held Events day outside `coverage` as unread, so a need showing one
-	 * reads it again. A span that ends before it starts covers no days.
+	 * reads it again. A span that ends before it starts, or names no date, covers no days.
 	 */
 	reread(coverage: CalendarCoverage): Promise<RereadResult> {
 		return untrack(() => {
@@ -491,7 +497,8 @@ export class CalendarRangeCoordinator {
 	/**
 	 * Queues, in the order asked and ahead of every need, a read of each unsettled reread's remaining days that no read
 	 * on its way still asks for. Every such read left after the reread was asked, or it would have been taken over, so
-	 * its reply answers the reread. Rereads no longer waiting drop their queued reads.
+	 * its reply answers the reread. Rereads no longer waiting drop their queued reads, and while any reread waits, the
+	 * queued needs plan again around it so no day is asked twice.
 	 */
 	#planRereads(): void {
 		const jobs: ReadJob[] = [];
@@ -507,7 +514,7 @@ export class CalendarRangeCoordinator {
 				asked = withRead(asked, request, request.collections);
 			}
 		}
-		this.#queue = [...jobs, ...this.#queue.filter((job) => job.kind === 'need')];
+		this.#queue = jobs.length > 0 ? jobs : this.#queue.filter((job) => job.kind === 'need');
 	}
 
 	#supersede(gaps: readonly Gap[]): void {
@@ -566,24 +573,31 @@ export class CalendarRangeCoordinator {
 	}
 
 	async #read(attempt: Attempt): Promise<void> {
+		const { request } = attempt.job;
+		let applied: boolean;
 		try {
-			await readIntoStores(attempt.orgId, attempt.job.request, this.#loadRange, (data) =>
-				untrack(() => this.#land(attempt, data))
+			applied = await readIntoStores(
+				attempt.orgId,
+				request,
+				this.#loadRange,
+				() =>
+					untrack(() =>
+						this.#current(attempt)
+							? request.collections.filter((collection) => !attempt.superseded.includes(collection))
+							: null
+					),
+				(data, collections) => untrack(() => this.#landed(attempt, data, collections))
 			);
 		} catch {
 			untrack(() => this.#settleFailed(attempt));
+			return;
 		}
+		if (!applied) untrack(() => this.#dropped(attempt));
 	}
 
-	/** Records a reply in the step that merges it, so no refresh can fall between the two. */
-	#land(attempt: Attempt, data: CalendarRangeData): readonly CalendarRangeCollection[] | null {
-		if (!this.#current(attempt)) {
-			this.#dropped(attempt);
-			return null;
-		}
+	#landed(attempt: Attempt, data: CalendarRangeData, applied: readonly CalendarRangeCollection[]): void {
 		this.#active = this.#active.filter((other) => other !== attempt);
 		const { job } = attempt;
-		const applied = job.request.collections.filter((collection) => !attempt.superseded.includes(collection));
 		const eventsRefused = applied.includes('events') && data.projection?.kind === 'failed';
 		const answered = applied.filter((collection) => collection !== 'events' || !eventsRefused);
 		if (answered.includes('events')) this.#applyProjection(data);
@@ -601,7 +615,6 @@ export class CalendarRangeCoordinator {
 			if (isEmpty(intent.remaining)) intent.settle('read');
 		}
 		this.#planRereads();
-		return applied;
 	}
 
 	#settleFailed(attempt: Attempt): void {

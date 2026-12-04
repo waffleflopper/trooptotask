@@ -615,42 +615,112 @@ describe('CalendarRangeCoordinator', () => {
 			expect(assignmentIds()).toEqual(['after-refresh']);
 		});
 
-		it('takes the overlapping days over from a read already on its way, whose other days are read again', async () => {
+		it('takes the overlapping assignment days over from a read already on its way, whose other days are read again', async () => {
 			reply = () => {};
 			mountCalendar();
-			const may = mountNeed(() => ({ availability: { rangeStart: '2026-05-01', rangeEnd: '2026-05-31' } }));
+			const may = mountNeed(() => ({ assignments: { rangeStart: '2026-05-01', rangeEnd: '2026-05-31' } }));
 			await settle();
 			const beforeSave = reads[0];
-			reply = (held) => held.answer({ availabilityEntries: [availabilityOf('saved', '2026-05-04')] });
+			reply = (held) => held.answer({ dailyAssignments: [duty('saved', '2026-05-04')] });
 
-			expect(await range.reread({ availability: { rangeStart: '2026-05-04', rangeEnd: '2026-05-04' } })).toBe('read');
-			reply = (held) => held.answer({ availabilityEntries: [availabilityOf('saved', '2026-05-04')] });
-			beforeSave.answer({ availabilityEntries: [availabilityOf('before-save', '2026-05-10')] });
+			expect(await range.reread({ assignments: { rangeStart: '2026-05-04', rangeEnd: '2026-05-04' } })).toBe('read');
+			beforeSave.answer({ dailyAssignments: [duty('before-save', '2026-05-10')] });
 			await settle();
 
-			expect(availabilityIds()).toEqual(['saved']);
+			expect(assignmentIds()).toEqual(['saved']);
 			expect(asked().slice(2)).toEqual([
-				{ rangeStart: '2026-05-01', rangeEnd: '2026-05-03', collections: ['availability'] },
-				{ rangeStart: '2026-05-05', rangeEnd: '2026-05-31', collections: ['availability'] }
+				{ rangeStart: '2026-05-01', rangeEnd: '2026-05-03', collections: ['assignments'] },
+				{ rangeStart: '2026-05-05', rangeEnd: '2026-05-31', collections: ['assignments'] }
 			]);
 			expect(may.matrixStatus).toBe('ready');
 		});
 
-		it('leaves a read already on its way over other days to apply', async () => {
+		it('leaves an assignments read already on its way over other days to apply', async () => {
 			reply = () => {};
 			mountCalendar();
-			mountNeed(() => ({ availability: { rangeStart: '2026-09-01', rangeEnd: '2026-09-30' } }));
+			mountNeed(() => ({ assignments: { rangeStart: '2026-09-01', rangeEnd: '2026-09-30' } }));
 			await settle();
 			const september = reads[0];
-			reply = (held) => held.answer({ availabilityEntries: [availabilityOf('saved', '2026-05-04')] });
+			reply = (held) => held.answer({ dailyAssignments: [duty('saved', '2026-05-04')] });
 
-			expect(await range.reread({ availability: { rangeStart: '2026-05-04', rangeEnd: '2026-05-04' } })).toBe('read');
-			september.answer({ availabilityEntries: [availabilityOf('september', '2026-09-10')] });
+			expect(await range.reread({ assignments: { rangeStart: '2026-05-04', rangeEnd: '2026-05-04' } })).toBe('read');
+			september.answer({ dailyAssignments: [duty('september', '2026-09-10')] });
 			await settle();
 
-			expect(availabilityIds()).toEqual(['saved', 'september']);
+			expect(assignmentIds()).toEqual(['saved', 'september']);
 			expect(asked()).toHaveLength(2);
 		});
+
+		it('drops an availability reply sent before a write over other days, since its rows can reach the reread days', async () => {
+			reply = () => {};
+			mountCalendar();
+			const may10 = { rangeStart: '2026-05-10', rangeEnd: '2026-05-10' };
+			const shown = mountNeed(() => ({ availability: may10 }));
+			await settle();
+			const beforeDelete = reads[0];
+			reply = (held) => held.answer();
+
+			expect(await range.reread({ availability: { rangeStart: '2026-05-04', rangeEnd: '2026-05-04' } })).toBe('read');
+			beforeDelete.answer({
+				availabilityEntries: [{ ...availabilityOf('deleted', '2026-05-04'), endDate: '2026-05-10' }]
+			});
+			await settle();
+
+			expect(availabilityIds()).toEqual([]);
+			expect(asked().at(-1)).toEqual({ ...may10, collections: ['availability'] });
+			expect(shown.matrixStatus).toBe('ready');
+		});
+
+		it('sends no more chunks once it has failed', async () => {
+			reply = () => {};
+			mountCalendar();
+			const pending = range.reread({ availability: { rangeStart: '2027-01-01', rangeEnd: '2029-03-10' } });
+			await settle();
+
+			reads[0].fail();
+			expect(await pending).toBe('failed');
+			reads[1].answer();
+			await settle();
+
+			expect(reads).toHaveLength(2);
+		});
+
+		it('reads nothing for a span that ends before it starts, and reports it read', async () => {
+			mountCalendar();
+			const inverted = { rangeStart: '2026-05-10', rangeEnd: '2026-05-01' };
+
+			const result = await Promise.race([
+				range.reread({ events: inverted, availability: inverted }),
+				settle().then(() => 'waiting')
+			]);
+
+			expect(result).toBe('read');
+			expect(asked()).toEqual([]);
+		});
+
+		it.each([0, 1, 2, 3, 4, 5, 6])(
+			'settles from the reply only when no refresh %i microtasks after it read the days again',
+			async (ticks) => {
+				reply = () => {};
+				const calendar = mountCalendar();
+				let result: string | undefined;
+				void range.reread({ assignments: april }).then((value) => (result = value));
+				await settle();
+
+				reads[0].answer({ dailyAssignments: [duty('before-refresh', '2026-04-04')] });
+				for (let i = 0; i < ticks; i += 1) await Promise.resolve();
+				calendar.show(calendarWorkspace('org-1', spring));
+				await settle();
+
+				expect([
+					[undefined, 2],
+					['read', 1]
+				]).toContainEqual([result, reads.length]);
+				reads[1]?.answer();
+				await settle();
+				expect(result).toBe('read');
+			}
+		);
 
 		it('waits on a newer reread over the same days instead of reading them a third time', async () => {
 			reply = () => {};
@@ -710,6 +780,36 @@ describe('CalendarRangeCoordinator', () => {
 
 			expect(await pending).toBe('abandoned');
 			expect(assignmentIds()).toEqual([]);
+		});
+
+		it('keeps a reread asked in the next Organization when a late reply from the last one lands', async () => {
+			reply = () => {};
+			const calendar = mountCalendar();
+			mountNeed(() => both(may)).unmount();
+			await settle();
+			const late = reads[0];
+
+			endOrganizationLifetime();
+			calendar.signIn('org-2');
+			calendar.show(calendarWorkspace('org-2', spring));
+			await settle();
+			const pending = range.reread({ assignments: april });
+			await settle();
+			late.answer();
+			await settle();
+			reads[1].answer({ dailyAssignments: [duty('org-2-slot', '2026-04-04')] });
+
+			expect(reads[1]).toMatchObject({ orgId: 'org-2', read: { ...april, collections: ['assignments'] } });
+			expect(await pending).toBe('read');
+			expect(assignmentIds()).toEqual(['org-2-slot']);
+		});
+
+		it('reads nothing and abandons when asked after the Calendar is left', async () => {
+			const calendar = mountCalendar();
+			calendar.leave();
+
+			expect(await range.reread({ assignments: april })).toBe('abandoned');
+			expect(asked()).toEqual([]);
 		});
 
 		it('abandons when the Calendar is left, and applies nothing more', async () => {
@@ -968,6 +1068,88 @@ describe('CalendarRangeCoordinator', () => {
 				{ ...april, collections: ['events'] },
 				{ ...may, collections: ['events'] }
 			]);
+		});
+
+		const withEvent = (needAction: number, id: string, startsOn: string) => ({
+			projection: {
+				...loaded(needAction).projection,
+				events: [{ ...projection.events[0], id, startsOn, endsOn: startsOn }]
+			}
+		});
+
+		it('drops an Events reply sent before a reread that waited for a slot, and reads its days again', async () => {
+			reply = (held) => held.answer(loaded(2));
+			mountCalendar();
+			mountNeed(() => withEvents);
+			await settle();
+			reply = () => {};
+			mountNeed(() => ({ events: may }));
+			mountNeed(() => ({ events: june }));
+			await settle();
+			const [beforeMay, beforeJune] = reads.slice(1);
+
+			const pending = range.reread({ events: april });
+			await settle();
+			expect(reads).toHaveLength(3);
+			beforeMay.answer(withEvent(3, 'before-write', '2026-05-10'));
+			await settle();
+			reads[3].answer(loaded(1));
+			beforeJune.answer(loaded(3));
+
+			expect(await pending).toBe('read');
+			await settle();
+			expect(range.taskingFacts.needAction).toBe(1);
+			expect(range.projection.events.map(({ id }) => id)).not.toContain('before-write');
+			expect(asked().slice(4)).toContainEqual({ ...may, collections: ['events'] });
+		});
+
+		it('applies every chunk of an Events reread over 366 days', async () => {
+			reply = () => {};
+			mountCalendar();
+			const pending = range.reread({ events: { rangeStart: '2026-01-01', rangeEnd: '2027-06-30' } });
+			await settle();
+
+			reads[0].answer(withEvent(1, 'first-chunk', '2026-02-01'));
+			reads[1].answer(withEvent(1, 'second-chunk', '2027-02-01'));
+
+			expect(await pending).toBe('read');
+			expect(range.projection.events.map(({ id }) => id).sort()).toEqual(['first-chunk', 'second-chunk']);
+		});
+
+		it('fails an older Events reread over other days when its days are refused after a newer reread', async () => {
+			reply = () => {};
+			mountCalendar();
+			const older = range.reread({ events: april });
+			await settle();
+			const beforeWrite = reads[0];
+
+			reply = (held) => held.answer({ projection: { kind: 'failed' } });
+			const newer = range.reread({ events: june });
+			beforeWrite.answer(loaded(2));
+
+			expect(await newer).toBe('failed');
+			expect(await older).toBe('failed');
+		});
+
+		it("reads a need's superseded Events again while the read that showed them is still on its way", async () => {
+			reply = (held) => held.answer(loaded(2));
+			mountCalendar();
+			mountNeed(() => withEvents);
+			await settle();
+			reply = () => {};
+			const mayNeed = mountNeed(() => ({ events: may }));
+			await settle();
+
+			reply = (held) => held.answer(loaded(1));
+			expect(await range.reread({ events: april })).toBe('read');
+			await settle();
+
+			expect(asked().slice(1)).toEqual([
+				{ ...may, collections: ['events'] },
+				{ ...april, collections: ['events'] },
+				{ ...may, collections: ['events'] }
+			]);
+			expect(mayNeed.eventsStatus).toBe('ready');
 		});
 
 		it('lets an older Events reread wait on a newer one, so its late reply never rolls the facts back', async () => {

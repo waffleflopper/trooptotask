@@ -55,26 +55,30 @@ type DisjointSpans = Partial<Record<CalendarRangeCollection, readonly CalendarBu
 type Gap = { collection: CalendarRangeCollection; span: CalendarBufferedRange };
 
 /**
- * How far a write reaches in each collection. Events replies carry Organization-wide Tasking facts, so a Tasking write
- * can change Events on any day; a save or a refused fill changes availability or assignments only on the days written.
+ * How far a reread reaches in each collection. `supersedes`: which replies already on their way when the reread is asked
+ * may no longer apply: every one of the collection, or those over the days asked. Events replies carry
+ * Organization-wide Tasking facts, and an availability row spans several days, so a reply over other days can still
+ * carry what the write changed; assignments and special days are per day. `marksUnread`: whether held days of the
+ * collection outside the reread count as unread too, which only the Organization-wide Tasking facts call for.
  */
 const REACH = {
-	events: 'organization',
-	availability: 'days',
-	assignments: 'days'
-} as const satisfies Record<CalendarRangeCollection, 'organization' | 'days'>;
+	events: { supersedes: 'collection', marksUnread: true },
+	availability: { supersedes: 'collection', marksUnread: false },
+	assignments: { supersedes: 'days', marksUnread: false }
+} as const satisfies Record<CalendarRangeCollection, { supersedes: 'collection' | 'days'; marksUnread: boolean }>;
 
 interface RereadIntent {
 	readonly coverage: CalendarCoverage;
-	/** Days no reply carrying this reread has applied yet. */
+	/** Days no reply sent since the reread was asked has applied yet. */
 	remaining: DisjointSpans;
 	/** Resolves the caller once; later calls do nothing. */
 	readonly settle: (result: RereadResult) => void;
 }
 
-type ReadJob =
-	| { readonly kind: 'need'; readonly request: CalendarRangeRequest }
-	| { readonly kind: 'reread'; readonly request: CalendarRangeRequest; readonly carries: RereadIntent[] };
+interface ReadJob {
+	readonly kind: 'need' | 'reread';
+	readonly request: CalendarRangeRequest;
+}
 
 interface Attempt {
 	readonly job: ReadJob;
@@ -176,7 +180,7 @@ function spansOf(reads: readonly CalendarRangeRequest[]): DisjointSpans {
 function gapsOf(coverage: CalendarCoverage): Gap[] {
 	return CALENDAR_RANGE_COLLECTIONS.flatMap((collection) => {
 		const span = coverage[collection];
-		return span ? [{ collection, span }] : [];
+		return span && span.rangeStart <= span.rangeEnd ? [{ collection, span }] : [];
 	});
 }
 
@@ -222,22 +226,22 @@ function readsFor(gaps: readonly Gap[]): CalendarRangeRequest[] {
 }
 
 /**
- * Reads `request` into the stores. The snapshot opens as the request leaves and stays open across the wait, so saves
- * confirmed meanwhile stay applied. `eligible` is asked once the reply arrives: null applies nothing.
+ * Reads `request` into the stores and says whether the reply applied. The snapshot opens as the request leaves and
+ * stays open across the wait, so saves confirmed meanwhile stay applied. `land` is asked once the reply arrives, in the
+ * same step that merges the collections it returns: null applies nothing.
  */
 async function readIntoStores(
 	orgId: string,
 	request: CalendarRangeRequest,
 	loadRange: typeof loadCalendarRange,
-	eligible: () => readonly CalendarRangeCollection[] | null
-): Promise<{ data: CalendarRangeData; applied: readonly CalendarRangeCollection[] } | null> {
+	land: (data: CalendarRangeData) => readonly CalendarRangeCollection[] | null
+): Promise<boolean> {
 	const snapshot = beginCalendarRangeRead();
 	try {
 		const data = await loadRange(orgId, request);
-		const applied = eligible();
-		if (!applied) return null;
-		mergeCalendarRangeIntoStores(orgId, data, snapshot, applied);
-		return { data, applied };
+		const applied = land(data);
+		if (applied) mergeCalendarRangeIntoStores(orgId, data, snapshot, applied);
+		return applied !== null;
 	} finally {
 		snapshot.close();
 	}
@@ -268,7 +272,7 @@ export async function rereadCalendarRange({
 			(request) => readIntoStores(orgId, request, loadRange, () => (current() ? request.collections : null)),
 			current
 		);
-		return current() && replies.filter(Boolean).length === requests.length ? 'read' : 'abandoned';
+		return current() && replies.every(Boolean) ? 'read' : 'abandoned';
 	} catch {
 		return current() ? 'failed' : 'abandoned';
 	}
@@ -278,7 +282,8 @@ export async function rereadCalendarRange({
  * The Calendar Lane workspace's date ranges beyond the months it carries, and the only reader of Calendar days under
  * the Calendar layout. Every component declares the days it shows with `need`; the coordinator reads the days no read
  * has answered since the workspace last refreshed, once for all needs, and fills the lane's stores. A caller that must
- * see given days fresh, such as after a write whose reply was lost or refused, asks with `reread`.
+ * see given days fresh, such as after a write whose reply was lost or refused, asks with `reread`: every reply already
+ * on its way that the reread reaches stops applying, and any reply sent after it answers it.
  *
  * A refresh in the same scope keeps every held day on screen and reads it again when a need still shows it. A change
  * of Organization or access, which empties the workspace, forgets every day and drops the replies still on their way.
@@ -386,10 +391,12 @@ export class CalendarRangeCoordinator {
 	}
 
 	/**
-	 * Reads `coverage` fresh, held or not, ahead of every need, and holds its days once read. A same-scope refresh
-	 * reads it again rather than giving up; its reply applies even after the asking component has gone, so the caller
-	 * checks its own mounted state afterwards. A failure is the caller's alone: no need reports it. Rereading Events
-	 * also counts every held Events day outside `coverage` as unread, so a need showing one reads it again.
+	 * Reads `coverage` fresh, held or not, ahead of every need, and holds its days once read. Call it after the write it
+	 * follows: replies already on their way that `REACH` says the write may have changed stop applying, and their days
+	 * are read again. A same-scope refresh reads it again rather than giving up; its reply applies even after the asking
+	 * component has gone, so the caller checks its own mounted state afterwards. A failure is the caller's alone: no need
+	 * reports it. Rereading Events also counts every held Events day outside `coverage` as unread, so a need showing one
+	 * reads it again. A span that ends before it starts covers no days.
 	 */
 	reread(coverage: CalendarCoverage): Promise<RereadResult> {
 		return untrack(() => {
@@ -407,7 +414,8 @@ export class CalendarRangeCoordinator {
 				}
 			};
 			this.#intents = [...this.#intents, intent];
-			this.#markUnreadOutside(coverage);
+			this.#supersede(gaps);
+			this.#markUnreadOutside(gaps);
 			this.#planRereads();
 			this.#pump();
 			return promise;
@@ -451,19 +459,17 @@ export class CalendarRangeCoordinator {
 		);
 	}
 
-	/** The days queued or on their way, all of them or only those of reads carrying one reread. */
-	#asked(carrying?: RereadIntent): DisjointSpans {
-		const jobs = [...this.#queue, ...this.#active.map(({ job }) => job)];
-		return spansOf(
-			jobs
-				.filter((job) => !carrying || (job.kind === 'reread' && job.carries.includes(carrying)))
-				.map(({ request }) => request)
-		);
+	/** The reads on their way whose replies may still apply, without the collections a reread took over. */
+	#onTheirWay(): CalendarRangeRequest[] {
+		return this.#active.map(({ job: { request }, superseded }) => ({
+			...request,
+			collections: request.collections.filter((collection) => !superseded.includes(collection))
+		}));
 	}
 
 	#plan(): CalendarRangeRequest[] {
 		const failed = spansOf(this.#failed);
-		let asked = this.#asked();
+		let asked = spansOf([...this.#queue.map(({ request }) => request), ...this.#onTheirWay()]);
 		const gaps: Gap[] = [];
 		for (const need of this.#needs) {
 			const coverage = need();
@@ -482,25 +488,45 @@ export class CalendarRangeCoordinator {
 		return readsFor(gaps);
 	}
 
-	/** Queues, in the order asked, a read of every remaining day of each reread that no read carrying it still asks for. */
+	/**
+	 * Queues, in the order asked and ahead of every need, a read of each unsettled reread's remaining days that no read
+	 * on its way still asks for. Every such read left after the reread was asked, or it would have been taken over, so
+	 * its reply answers the reread. Rereads no longer waiting drop their queued reads.
+	 */
 	#planRereads(): void {
 		const jobs: ReadJob[] = [];
+		let asked = spansOf(this.#onTheirWay());
 		for (const intent of this.#intents) {
-			const asked = this.#asked(intent);
 			const gaps = CALENDAR_RANGE_COLLECTIONS.flatMap((collection) =>
 				(intent.remaining[collection] ?? []).flatMap((span) =>
 					missing(asked[collection], span).map((gap) => ({ collection, span: gap }))
 				)
 			);
-			for (const request of readsFor(gaps)) jobs.push({ kind: 'reread', request, carries: [intent] });
+			for (const request of readsFor(gaps)) {
+				jobs.push({ kind: 'reread', request });
+				asked = withRead(asked, request, request.collections);
+			}
 		}
-		if (jobs.length > 0) this.#enqueue(jobs);
+		this.#queue = [...jobs, ...this.#queue.filter((job) => job.kind === 'need')];
 	}
 
-	#markUnreadOutside(coverage: CalendarCoverage): void {
+	#supersede(gaps: readonly Gap[]): void {
+		for (const attempt of this.#active) {
+			for (const { collection, span } of gaps) {
+				if (!attempt.job.request.collections.includes(collection) || attempt.superseded.includes(collection)) continue;
+				if (REACH[collection].supersedes === 'collection' || overlaps(attempt.job.request, span)) {
+					attempt.superseded.push(collection);
+				}
+			}
+		}
+		// `superseded` grows in place; a new list tells the needs to plan the superseded days again.
+		this.#active = [...this.#active];
+	}
+
+	#markUnreadOutside(gaps: readonly Gap[]): void {
 		let readSinceRefresh = this.#readSinceRefresh;
-		for (const { collection, span } of gapsOf(coverage)) {
-			if (REACH[collection] === 'organization') {
+		for (const { collection, span } of gaps) {
+			if (REACH[collection].marksUnread) {
 				readSinceRefresh = { ...readSinceRefresh, [collection]: within(readSinceRefresh[collection], span) };
 			}
 		}
@@ -516,9 +542,9 @@ export class CalendarRangeCoordinator {
 		while (this.#inFlight < MAX_READS_IN_FLIGHT) {
 			const orgId = this.#orgId;
 			if (!orgId || !this.#sameOrganization()) return;
-			const job = this.#queue.find((queued) => queued.kind === 'reread') ?? this.#queue[0];
+			const [job, ...rest] = this.#queue;
 			if (!job) return;
-			this.#queue = this.#queue.filter((queued) => queued !== job);
+			this.#queue = rest;
 			const attempt: Attempt = {
 				job,
 				orgId,
@@ -526,7 +552,6 @@ export class CalendarRangeCoordinator {
 				sameOrganization: this.#sameOrganization,
 				superseded: []
 			};
-			if (job.kind === 'reread') this.#supersedeOlder(job);
 			this.#active = [...this.#active, attempt];
 			this.#inFlight += 1;
 			void this.#read(attempt).finally(() => {
@@ -536,69 +561,39 @@ export class CalendarRangeCoordinator {
 		}
 	}
 
-	/**
-	 * A reread leaving takes its collections over from every attempt already on its way that it reaches: over
-	 * overlapping days, or over any days for an Organization-wide collection. An older reread's callers then wait on
-	 * the newer one instead of reading their days again, which would in turn take them over from the newer one.
-	 */
-	#supersedeOlder(job: Extract<ReadJob, { kind: 'reread' }>): void {
-		for (const older of this.#active) {
-			const taken = job.request.collections.filter(
-				(collection) =>
-					older.job.request.collections.includes(collection) &&
-					!older.superseded.includes(collection) &&
-					(REACH[collection] === 'organization' || overlaps(older.job.request, job.request))
-			);
-			if (taken.length === 0) continue;
-			older.superseded.push(...taken);
-			if (older.job.kind !== 'reread') continue;
-			for (const intent of older.job.carries) {
-				if (!job.carries.includes(intent)) job.carries.push(intent);
-				for (const collection of taken) {
-					if (REACH[collection] === 'organization') {
-						intent.remaining = { ...intent.remaining, [collection]: within(intent.remaining[collection], job.request) };
-					}
-				}
-			}
-		}
-	}
-
 	#current(attempt: Attempt): boolean {
 		return attempt.epoch === this.#epoch && attempt.sameOrganization() && this.#orgId === attempt.orgId;
 	}
 
 	async #read(attempt: Attempt): Promise<void> {
-		const { request } = attempt.job;
-		const applicable = () =>
-			untrack(() =>
-				this.#current(attempt)
-					? request.collections.filter((collection) => !attempt.superseded.includes(collection))
-					: null
-			);
-		let reply: Awaited<ReturnType<typeof readIntoStores>>;
 		try {
-			reply = await readIntoStores(attempt.orgId, request, this.#loadRange, applicable);
+			await readIntoStores(attempt.orgId, attempt.job.request, this.#loadRange, (data) =>
+				untrack(() => this.#land(attempt, data))
+			);
 		} catch {
 			untrack(() => this.#settleFailed(attempt));
-			return;
 		}
-		untrack(() => (reply ? this.#landed(attempt, reply.data, reply.applied) : this.#dropped(attempt)));
 	}
 
-	#landed(attempt: Attempt, data: CalendarRangeData, applied: readonly CalendarRangeCollection[]): void {
+	/** Records a reply in the step that merges it, so no refresh can fall between the two. */
+	#land(attempt: Attempt, data: CalendarRangeData): readonly CalendarRangeCollection[] | null {
+		if (!this.#current(attempt)) {
+			this.#dropped(attempt);
+			return null;
+		}
 		this.#active = this.#active.filter((other) => other !== attempt);
 		const { job } = attempt;
+		const applied = job.request.collections.filter((collection) => !attempt.superseded.includes(collection));
 		const eventsRefused = applied.includes('events') && data.projection?.kind === 'failed';
 		const answered = applied.filter((collection) => collection !== 'events' || !eventsRefused);
 		if (answered.includes('events')) this.#applyProjection(data);
 		this.#held = withRead(this.#held, job.request, answered);
 		this.#readSinceRefresh = withRead(this.#readSinceRefresh, job.request, answered);
-		if (job.kind === 'need') {
-			if (eventsRefused) this.#failed = [...this.#failed, { ...job.request, collections: ['events'] }];
-			return;
+		if (job.kind === 'need' && eventsRefused) {
+			this.#failed = [...this.#failed, { ...job.request, collections: ['events'] }];
 		}
-		for (const intent of job.carries) {
-			if (eventsRefused && intent.coverage.events && overlaps(intent.coverage.events, job.request)) {
+		for (const intent of this.#intents) {
+			if (job.kind === 'reread' && eventsRefused && within(intent.remaining.events, job.request).length > 0) {
 				intent.settle('failed');
 				continue;
 			}
@@ -606,6 +601,7 @@ export class CalendarRangeCoordinator {
 			if (isEmpty(intent.remaining)) intent.settle('read');
 		}
 		this.#planRereads();
+		return applied;
 	}
 
 	#settleFailed(attempt: Attempt): void {
@@ -615,14 +611,17 @@ export class CalendarRangeCoordinator {
 		const collections = job.request.collections.filter((collection) => !attempt.superseded.includes(collection));
 		if (job.kind === 'need') {
 			if (collections.length > 0) this.#failed = [...this.#failed, { ...job.request, collections }];
-			return;
+		} else {
+			for (const intent of this.#intents) {
+				if (collections.some((collection) => within(intent.remaining[collection], job.request).length > 0)) {
+					intent.settle('failed');
+				}
+			}
 		}
-		if (collections.length > 0) for (const intent of job.carries) intent.settle('failed');
 		this.#planRereads();
 	}
 
 	#dropped(attempt: Attempt): void {
-		if (!attempt.sameOrganization()) this.#abandonRereads();
 		if (attempt.epoch !== this.#epoch) return;
 		this.#active = this.#active.filter((other) => other !== attempt);
 		this.#planRereads();
@@ -655,6 +654,7 @@ export class CalendarRangeCoordinator {
 			intent.remaining = spansOfCoverage(intent.coverage);
 		}
 		this.#planRereads();
+		this.#pump();
 	}
 
 	#reset(): void {
@@ -670,5 +670,7 @@ export class CalendarRangeCoordinator {
 	#leave(): void {
 		this.#abandonRereads();
 		this.#nextEpoch();
+		// A callback kept past teardown, such as a toast's Retry, may still call reread; it must read nothing.
+		this.#sameOrganization = () => false;
 	}
 }

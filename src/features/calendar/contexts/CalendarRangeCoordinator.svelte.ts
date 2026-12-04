@@ -58,11 +58,15 @@ interface RangeRead {
 
 const MAX_READS_IN_FLIGHT = 2;
 
-async function atMostReadsInFlight<T, R>(items: readonly T[], load: (item: T) => Promise<R>): Promise<R[]> {
+async function atMostReadsInFlight<T, R>(
+	items: readonly T[],
+	load: (item: T) => Promise<R>,
+	current: () => boolean
+): Promise<R[]> {
 	const results: R[] = [];
 	let next = 0;
 	const reader = async () => {
-		while (next < items.length) {
+		while (next < items.length && current()) {
 			const index = next++;
 			try {
 				results[index] = await load(items[index]);
@@ -278,10 +282,10 @@ export class CalendarRangeCoordinator {
 			this.#stillReads(orgId);
 		try {
 			const reads = events.flatMap((span) => planCalendarRangeReads({}, { events: span }));
-			const rangeDataSets = await atMostReadsInFlight(reads, (read) => this.#loadRange(orgId, read));
+			const rangeDataSets = await atMostReadsInFlight(reads, (read) => this.#loadRange(orgId, read), current);
 			if (!current()) return 'abandoned';
 			if (rangeDataSets.some((rangeData) => rangeData.projection?.kind !== 'loaded')) return 'failed';
-			rangeDataSets.forEach((rangeData) => this.#applyProjection(rangeData, true));
+			rangeDataSets.forEach((rangeData) => this.#applyProjection(rangeData));
 			return 'read';
 		} catch {
 			return current() ? 'failed' : 'abandoned';
@@ -381,12 +385,16 @@ export class CalendarRangeCoordinator {
 			const rangeData = await this.#loadRange(orgId, read.request);
 			if (!current()) return;
 			mergeCalendarRangeIntoStores(orgId, rangeData, snapshot);
+			// Events read before a Tasking write may show its old state, so those days are read again instead.
+			const eventsAnswered = eventsSerial === this.#eventsSerial;
 			const projectionFailed = rangeData.projection?.kind === 'failed';
-			this.#applyProjection(rangeData, eventsSerial === this.#eventsSerial);
-			const answered = read.request.collections.filter((collection) => !projectionFailed || collection !== 'events');
+			if (eventsAnswered) this.#applyProjection(rangeData);
+			const answered = read.request.collections.filter(
+				(collection) => collection !== 'events' || (eventsAnswered && !projectionFailed)
+			);
 			this.#held = withRead(this.#held, read.request, answered);
 			this.#readSinceRefresh = withRead(this.#readSinceRefresh, read.request, answered);
-			if (projectionFailed) this.#holdRefusedEventsForRetry(read.request);
+			if (eventsAnswered && projectionFailed) this.#holdRefusedEventsForRetry(read.request);
 		} catch {
 			if (current()) this.#failed = [...this.#failed, read.request];
 		} finally {
@@ -399,13 +407,10 @@ export class CalendarRangeCoordinator {
 		this.#failed = [...this.#failed, { ...request, collections: ['events'] }];
 	}
 
-	#applyProjection(rangeData: CalendarRangeData, newestFacts: boolean): void {
+	#applyProjection(rangeData: CalendarRangeData): void {
 		if (rangeData.projection?.kind !== 'loaded') return;
-		const { facts } = rangeData.projection;
 		this.projection = replaceProjectionRange(this.projection, rangeData, rangeData.projection);
-		this.taskingFacts = newestFacts
-			? mergeTaskingFacts(this.taskingFacts, facts)
-			: mergeTaskingFacts(facts, this.taskingFacts);
+		this.taskingFacts = mergeTaskingFacts(this.taskingFacts, rangeData.projection.facts);
 	}
 
 	#dropOutstandingReads(): void {

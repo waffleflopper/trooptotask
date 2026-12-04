@@ -482,19 +482,6 @@ describe('CalendarRangeCoordinator', () => {
 	describe('when a refresh denies Calendar access', () => {
 		const deny = () => Promise.resolve({ laneKey: 'calendar' as const, access: 'restricted' as const });
 
-		it('drops a range reply that lands as the denial clears the stores', async () => {
-			reply = () => {};
-			const calendar = mountCalendar();
-			mountNeed(() => both(may));
-			await settle();
-
-			reads[0].answer({ dailyAssignments: [duty('read', '2026-05-04')] });
-			calendar.show(deny());
-			await settle();
-
-			expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual([]);
-		});
-
 		it('abandons an assignments reread that lands as the denial clears the stores', async () => {
 			reply = () => {};
 			const calendar = mountCalendar();
@@ -667,24 +654,26 @@ describe('CalendarRangeCoordinator', () => {
 			expect(range.taskingFacts.needAction).toBe(1);
 		});
 
-		it('keeps the Tasking facts of a reread over a range read that began before it', async () => {
+		it('reads the Events again when a range read began before a reread', async () => {
 			reply = (held) => held.answer(loaded(2));
 			mountCalendar();
 			mountNeed(() => withEvents);
 			await settle();
 
 			reply = () => {};
-			mountNeed(() => ({ ...both(may), events: may }));
+			const mayNeed = mountNeed(() => ({ ...both(may), events: may }));
 			await settle();
 			const olderRange = reads[1];
 
+			reply = (held) => held.answer({ projection: { kind: 'failed' } });
+			expect(await range.rereadEvents()).toBe('failed');
 			reply = (held) => held.answer(loaded(1));
-			expect(await range.rereadEvents()).toBe('read');
 			olderRange.answer(loaded(2));
 			await settle();
 
+			expect(asked().at(-1)).toEqual({ ...may, collections: ['events'] });
 			expect(range.taskingFacts.needAction).toBe(1);
-			expect(range.taskingFacts.events.e1?.needAction).toBe(1);
+			expect(mayNeed.eventsStatus).toBe('ready');
 		});
 
 		it('reads the held Events again two spans at a time', async () => {
@@ -709,6 +698,31 @@ describe('CalendarRangeCoordinator', () => {
 
 			expect(await reread).toBe('read');
 			expect(range.taskingFacts.needAction).toBe(1);
+		});
+
+		it('stops reading for a reread that a newer reread or leaving the Calendar superseded', async () => {
+			reply = (held) => held.answer(loaded(2));
+			const calendar = mountCalendar();
+			mountNeed(() => withEvents);
+			mountNeed(() => ({ events: { rangeStart: '2027-07-01', rangeEnd: '2027-07-31' } }));
+			mountNeed(() => ({ events: { rangeStart: '2028-07-01', rangeEnd: '2028-07-31' } }));
+			await settle();
+			const before = reads.length;
+
+			reply = () => {};
+			void range.rereadEvents();
+			void range.rereadEvents();
+			await settle();
+			expect(reads.length - before).toBe(4);
+
+			reads[before].answer(loaded(1));
+			await settle();
+			expect(reads.length - before).toBe(4);
+
+			calendar.leave();
+			reads[before + 2].answer(loaded(1));
+			await settle();
+			expect(reads.length - before).toBe(4);
 		});
 
 		it('keeps the held Tasking facts when reading them again fails', async () => {

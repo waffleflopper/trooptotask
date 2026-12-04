@@ -60,7 +60,7 @@ it('publishes the availability tracks once through search and onboarding changes
 	statusTypesStore.load([leave], 'org1');
 	availabilityStore.load([entry('a', '2026-04-07')], 'org1');
 	const ctx = new CalendarPageContext(
-		{ orgId: 'org1', personnel, allPersonnel: personnel },
+		{ orgId: 'org1', personnel, allPersonnel: personnel, reread: async () => 'read' },
 		{
 			userId: 'u1',
 			...createClientAccess({ membershipRole: 'admin', capabilityMap: createCapabilityMap('configure') })

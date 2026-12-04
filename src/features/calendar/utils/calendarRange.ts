@@ -209,37 +209,6 @@ export function chunkCalendarReadRange(range: CalendarBufferedRange): CalendarBu
 	return chunks;
 }
 
-/**
- * The reads that bring `loaded` up to `needed`: each collection's missing days, in spans of at most
- * `MAX_CALENDAR_RANGE_DAYS`. Collections whose missing days overlap share one read over both spans.
- */
-export function planCalendarRangeReads(loaded: CalendarCoverage, needed: CalendarCoverage): CalendarRangeRequest[] {
-	let reads: CalendarRangeRequest[] = [];
-	for (const collection of CALENDAR_RANGE_COLLECTIONS) {
-		const range = needed[collection];
-		if (!range) continue;
-		for (const gap of getCalendarRangeGaps(loaded[collection] ?? null, range)) {
-			const overlapping = reads.filter((read) => read.rangeStart <= gap.rangeEnd && gap.rangeStart <= read.rangeEnd);
-			const merged = overlapping.reduce<CalendarRangeRequest>(
-				(read, other) => ({
-					rangeStart: other.rangeStart < read.rangeStart ? other.rangeStart : read.rangeStart,
-					rangeEnd: other.rangeEnd > read.rangeEnd ? other.rangeEnd : read.rangeEnd,
-					collections: CALENDAR_RANGE_COLLECTIONS.filter(
-						(name) => read.collections.includes(name) || other.collections.includes(name)
-					)
-				}),
-				{ ...gap, collections: [collection] }
-			);
-			const at = overlapping.length > 0 ? reads.indexOf(overlapping[0]) : reads.length;
-			reads = reads.filter((read) => !overlapping.includes(read));
-			reads.splice(at, 0, merged);
-		}
-	}
-	return reads.flatMap(({ collections, ...span }) =>
-		chunkCalendarReadRange(span).map((chunk) => ({ ...chunk, collections }))
-	);
-}
-
 /** Whether a range read returns this span; it returns every span that overlaps the range. */
 export function rangeCoversSpan(range: CalendarBufferedRange) {
 	return (item: { startDate: string; endDate: string }) =>

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CalendarRangeData } from '$features/calendar/calendar.types';
+import type { CalendarRangeCollection } from './calendarRange';
 
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);
@@ -22,9 +23,9 @@ const cq = {
 	sortOrder: 0
 };
 
-function applyRange(data: CalendarRangeData) {
+function applyRange(data: CalendarRangeData, collections: CalendarRangeCollection[] = ['availability', 'assignments']) {
 	const read = beginCalendarRangeRead();
-	mergeCalendarRangeIntoStores('org-1', data, read);
+	mergeCalendarRangeIntoStores('org-1', data, read, collections);
 	read.close();
 }
 
@@ -81,6 +82,22 @@ describe('calendarRangeLoader', () => {
 		expect(availabilityStore.items).toEqual([]);
 		expect(specialDaysStore.items).toEqual([]);
 		expect(dailyAssignmentsStore.assignments).toEqual([]);
+	});
+
+	it('keeps the rows of a collection the reply carries but the read no longer applies', () => {
+		applyRange(
+			{
+				rangeStart: '2026-03-01',
+				rangeEnd: '2026-03-31',
+				availabilityEntries: [],
+				specialDays: [],
+				dailyAssignments: []
+			},
+			['availability']
+		);
+		expect(availabilityStore.items).toEqual([]);
+		expect(specialDaysStore.items.map(({ id }) => id)).toEqual(['sd1']);
+		expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual(['da1']);
 	});
 
 	it('replaces stale in-range calendar data while keeping existing out-of-range store state', () => {

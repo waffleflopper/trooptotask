@@ -110,6 +110,7 @@ const mockData: CalendarPageData = {
 	orgId: 'org1',
 	orgName: 'Test Org',
 	userId: 'user1',
+	reread: async () => 'read',
 	personnel: [],
 	allPersonnel: []
 };

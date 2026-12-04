@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import {
 		loadAvailabilityModal,
+		rereadCalendarRange,
 		saveAvailabilityChange,
 		type AvailabilityChange,
 		type AvailabilityEditorRequest
@@ -36,12 +37,14 @@
 		saving = true;
 		try {
 			const pathname = page.url.pathname;
+			const savingOrgId = orgId;
 			return await saveAvailabilityChange(change, {
-				orgId,
+				orgId: savingOrgId,
 				isCurrent: () => active,
+				reread: (coverage) => rereadCalendarRange({ orgId: savingOrgId, coverage, isCurrent: () => active }),
 				// The dialog closes on save; Undo stays good for as long as the reader is still on this dashboard.
 				undo: {
-					isCurrent: () => model.data.orgId === orgId && page.url.pathname === pathname,
+					isCurrent: () => model.data.orgId === savingOrgId && page.url.pathname === pathname,
 					onUndone: () => void invalidate('app:dashboard-data')
 				}
 			});

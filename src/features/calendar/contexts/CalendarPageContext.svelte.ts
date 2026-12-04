@@ -5,6 +5,7 @@ import type { AvailabilityEntry } from '$features/calendar/contracts';
 import { buildAvailabilityTracks } from '$features/calendar/utils/availabilityTracks';
 import type { AvailabilityChange } from '$features/calendar/utils/availabilityMutation';
 import { saveAvailabilityChange } from '$features/calendar/availabilitySave';
+import type { RereadResult } from '$features/calendar/contexts/CalendarRangeCoordinator.svelte';
 import type { SaveOutcome } from '$lib/stores/core';
 import { toastStore } from '$lib/stores/toast.svelte';
 import { formatDate, formatToday, parseDate } from '$lib/utils/dates';
@@ -115,6 +116,7 @@ export interface CalendarPageData {
 	activeOnboardingPersonnelIds?: string[];
 	disabledFeatures?: readonly FeatureKey[];
 	holds?: (coverage: CalendarCoverage) => boolean;
+	reread: (coverage: CalendarCoverage) => Promise<RereadResult>;
 	[key: string]: unknown;
 }
 
@@ -503,7 +505,7 @@ export class CalendarPageContext {
 			return 'busy';
 		}
 		this.savingAvailability = true;
-		const orgId = this.#data.orgId;
+		const { orgId, reread } = this.#data;
 		const accessKey = this.#calendarAccessKey();
 		const isCurrent = () => this.#data.orgId === orgId && this.#calendarAccessKey() === accessKey;
 		const pathname = page.url.pathname;
@@ -512,7 +514,7 @@ export class CalendarPageContext {
 			onUndone: () => void invalidate('app:calendar-data')
 		};
 		try {
-			const outcome = await saveAvailabilityChange(change, { orgId, isCurrent, undo });
+			const outcome = await saveAvailabilityChange(change, { orgId, isCurrent, reread, undo });
 			const statusTypeId = change.kind === 'create' ? change.record.statusTypeId : null;
 			if (outcome === 'saved' && statusTypeId !== null && statusTypeId !== this.#lastStatusTypeId && isCurrent()) {
 				this.#lastStatusTypeId = statusTypeId;

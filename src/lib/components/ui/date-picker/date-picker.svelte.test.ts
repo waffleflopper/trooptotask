@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import DatePicker from './date-picker.svelte';
 
 afterEach(cleanup);
@@ -22,6 +22,7 @@ describe('DatePicker', () => {
 
 		expect(onValueChange).not.toHaveBeenCalled();
 		expect(screen.getByRole('button', { name: 'Start Date' })).toHaveTextContent('Nov 11, 2026');
+		await waitFor(() => expect(screen.queryByRole('grid')).not.toBeInTheDocument());
 	});
 
 	it('clears an optional date when the selected day is picked again with allowDeselect', async () => {

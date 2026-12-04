@@ -1,11 +1,10 @@
-import type { TrainingStatusInfo } from './trainingStatus';
+import { neverExpires, type TrainingStatusInfo } from './trainingStatus';
 import type { PersonnelTraining, TrainingType } from '$features/training/training.types';
 import type { TrainingMatrixCurrentMark } from '../contracts';
 import { formatDayMonthYear } from '$lib/utils/dates';
 
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** "Jun ’27" for a date-only string (YYYY-MM-DD). */
 function formatMonthYear(dateOnly: string): string | null {
 	const [year, month] = dateOnly.split('-');
 	const name = SHORT_MONTHS[Number(month) - 1];
@@ -14,21 +13,12 @@ function formatMonthYear(dateOnly: string): string | null {
 
 type RenewalKind = Pick<TrainingType, 'expirationMonths' | 'expirationDateOnly'>;
 
-/** True for a type that never lapses; a stored expiration date from before it became so no longer counts. */
-export function neverExpires(type: RenewalKind): boolean {
-	return !type.expirationDateOnly && type.expirationMonths === null;
-}
-
 export type RenewalMode = 'months' | 'cardDate' | 'never';
 
 export function renewalMode(type: RenewalKind): RenewalMode {
 	return type.expirationDateOnly ? 'cardDate' : neverExpires(type) ? 'never' : 'months';
 }
 
-/**
- * What a matrix cell shows. A current cell shows the month it lapses, or the completion month when it never does,
- * unless the reader chose a check mark or nothing.
- */
 export function getCellDisplayText(
 	statusInfo: TrainingStatusInfo,
 	training: Pick<PersonnelTraining, 'completionDate'> | undefined,
@@ -58,13 +48,11 @@ export function getCellDisplayText(
 	}
 }
 
-/** The renewal interval under a column name. */
 export function getColumnIntervalLabel(type: RenewalKind): string {
 	if (type.expirationDateOnly) return 'Date';
 	return type.expirationMonths === null ? 'No expiry' : `${type.expirationMonths} mo`;
 }
 
-/** The status spoken for a cell, in the words the cell shows: voice control says what it sees. */
 export function getCellStatusLabel(statusInfo: TrainingStatusInfo): string {
 	switch (statusInfo.status) {
 		case 'not-completed':
@@ -81,7 +69,6 @@ export interface StatusLine {
 	text: string;
 }
 
-/** One line on where a record stands, such as "Expired 4 Aug 2026 · 76 days ago". */
 export function getStatusLine(statusInfo: TrainingStatusInfo): StatusLine {
 	const { status, daysUntilExpiration: days, expirationDate } = statusInfo;
 	const until = expirationDate ? formatDayMonthYear(expirationDate) : null;

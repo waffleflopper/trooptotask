@@ -31,20 +31,14 @@ import type {
 	WeekendMode
 } from './roster/rosterTypes';
 
-/**
- * One closed form's saved record for a month. A readable record's segment is null when nobody held the duty that
- * month. An unreadable record is reported, not thrown, so the rest of the month still shows.
- */
 export type ClosedFormMonth = {
 	readonly id: string;
 	readonly startsOn: DateKey;
 	readonly endsOn: DateKey;
 } & ({ readonly readable: true; readonly segment: Da6Segment | null } | { readonly readable: false });
 
-/** The most records or IDs one availability batch request accepts; the batch RPCs enforce it too. */
 export const AVAILABILITY_BATCH_LIMIT = 500;
 
-/** Live advisory facts supplied by Delivery for Calendar operations. */
 export interface CalendarOperationsPageAccess {
 	readonly orgUrlSegment: string;
 	readonly scopeSet: AdvisoryGroupScope;
@@ -54,7 +48,6 @@ export interface CalendarOperationsPageAccess {
 	) => Pick<ClientAffordance, 'allowed'>;
 }
 
-/** Live advisory facts supplied by Delivery for the Event pages. */
 export interface CalendarEventsPageAccess {
 	readonly orgId: string;
 	readonly orgUrlSegment: string;
@@ -79,12 +72,9 @@ export interface StatusType {
 	name: string;
 	color: string;
 	textColor: string;
-	/** The stored one-day label, 1-3 code points, or null to derive one from the name. */
 	shortLabel: string | null;
-	/** What this status does to a person's place on a duty roster. */
 	rosterEffect: RosterEffect;
 	sortOrder: number;
-	/** When the type was archived, or null while active. An archived type keeps its entries and can be restored. */
 	archivedAt: string | null;
 }
 
@@ -106,14 +96,12 @@ export interface SpecialDay {
 	type: 'federal-holiday' | 'org-closure';
 }
 
-/** Someone kept off one duty roster from `startsOn` until they are reinstated. */
 export interface RosterExcusal {
 	personId: string;
 	reason: string;
 	startsOn: string;
 }
 
-/** Days one person was kept off one duty roster, as Assignment load reads them; `through` is null while still excused. */
 export interface RosterExcusalSpan {
 	assignmentTypeId: string;
 	personId: string;
@@ -121,7 +109,6 @@ export interface RosterExcusalSpan {
 	through: string | null;
 }
 
-/** The pool one duty drew from over a span of days, as Assignment load reads it; `through` is null while the form is open and `pool` null means everyone. */
 export interface RosterPoolSpan {
 	assignmentTypeId: string;
 	from: string;
@@ -136,10 +123,8 @@ export interface AssignmentType {
 	assignTo: 'personnel' | 'group';
 	color: string;
 	textColor?: string;
-	/** Null means Everyone. Only person-assigned types are rosters. */
 	poolRules: PoolRules | null;
 	weekendMode: WeekendMode;
-	/** Current excusals only. Reinstated people are back in the pool. */
 	excusals: RosterExcusal[];
 	showOnCalendar: boolean;
 	sortOrder: number;
@@ -158,7 +143,6 @@ export const poolRulesSchema = z.object({
 export const rosterEffectSchema = z.enum(['available', 'A', 'D', 'U']) satisfies z.ZodType<RosterEffect>;
 export const weekendModeSchema = z.enum(['same', 'separate', 'none']) satisfies z.ZodType<WeekendMode>;
 
-/** One spelling per rule set, so equal rules compare equal and a rule set with nothing in it means Everyone. */
 export function normalizePoolRules(rules: PoolRules): PoolRules | null {
 	const distinct = (values: readonly string[]) => [...new Set(values.map((value) => value.trim()))].sort();
 	// Saved rules come back from jsonb with its own key order, so every key is rebuilt in one order.
@@ -260,7 +244,6 @@ export interface StatusTypeCreate {
 
 export type StatusTypePatch = Partial<StatusTypeCreate>;
 
-/** Schedule entry counts keyed by status type id. */
 export type StatusTypeUsage = Record<string, number>;
 
 export interface AssignmentTypeDetails {
@@ -270,7 +253,6 @@ export interface AssignmentTypeDetails {
 	color?: string;
 }
 
-/** A new type opens its first DA 6 form under these rules. */
 export interface AssignmentTypeCreate extends AssignmentTypeDetails {
 	poolRules?: PoolRules | null;
 	weekendMode?: WeekendMode;
@@ -283,26 +265,19 @@ export interface RosterExcusalInput {
 	reason: string;
 }
 
-/** The roster settings an editor wants. Changed rules close the open DA 6 form on `today`. */
 export interface RosterSettingsInput {
 	poolRules: PoolRules | null;
 	weekendMode: WeekendMode;
 	excusals: RosterExcusalInput[];
-	/** The editor's calendar day. */
 	today: string;
 }
 
-/** One person's change on one roster's open DA 6 form that a status effect change would cause. */
 export interface StatusEffectChange {
 	assignmentTypeId: string;
-	/** The roster's name, as in "on the CQ DA 6". */
 	rosterName: string;
-	/** True when the roster keeps a separate weekend and holiday count, so the line names its track. */
 	track: TrackId;
 	personId: string;
-	/** "SGT Kim". */
 	person: string;
-	/** `earlier` when every changed day is before today. `days` when today or a planned day also changes. */
 	change: { kind: 'number'; from: number; to: number } | { kind: 'earlier' | 'days'; days: number };
 }
 
@@ -323,24 +298,15 @@ export const statusEffectChangesSchema = z.array(
 const trackSchema = z.enum(['all', 'weekday', 'weekend']);
 const rosterCodeSchema = z.enum(['A', 'D', 'U']);
 
-/**
- * One roster in the Duty planner. Standings are flat runs of [person, count, effect] that index `people`,
- * with effect 0 for available and n for `effects[n - 1]`, highest count first and ties in DA 6 order.
- */
 export interface PlannerRoster {
 	typeId: string;
 	people: string[];
 	effects: { code: RosterCode; reason: string }[];
-	/** Counts after the last detail on or before today, per track. Null when today is outside the open form. */
 	current: { track: TrackId; standing: number[] }[] | null;
 	todayAssignee: string | null;
-	/** Excused today, for the panel footer. */
 	excused: string[];
-	/** The month's days the roster details. On these days its conflicts replace the availability check. */
 	covered: string[];
-	/** Exchanges with either day in the shown month. */
 	swaps: readonly RosterSwap[];
-	/** Days in the month whose assignee has A, D or U, including assignees outside the pool. */
 	conflicts: { date: string; personId: string; code: RosterCode; reason: string }[];
 }
 
@@ -405,15 +371,6 @@ export const plannerRostersSchema = z.array(
 	})
 ) satisfies z.ZodType<PlannerRoster[]>;
 
-/**
- * One roster on one day, for the duty picker. A detail day carries the standing going into it, highest count first
- * and ties in DA 6 order. Any other day, such as a No duty weekend, carries only the pool in DA 6 order.
- *
- * A day before the open form carries `formStartsOn`, the form's current start. Duty saved there moves the start of a
- * form that can still move back to that day. It counts when the roster would detail that day and someone was in the
- * pool, so the day carries the standing as if the form began on it. Otherwise the day carries no one, and `movesStart`
- * says whether saving still moves the start.
- */
 export type RosterDay =
 	| {
 			track: TrackId;
@@ -445,13 +402,10 @@ export interface RosterFillPick {
 	date: string;
 	personId: string;
 	count: number;
-	/** Higher counts the rule passed over, each with the code that kept them off. */
 	passedOver: { personId: string; count: number; code: RosterCode; reason: string }[];
-	/** The status the pick was away on at their last detail on this track, as in "back from TDY". */
 	returningFrom: string | null;
 }
 
-/** The engine's fill plan for open days. Nobody could take an unfilled day; the fill leaves it open. */
 export interface RosterFillPreview {
 	picks: RosterFillPick[];
 	unfilled: string[];
@@ -472,22 +426,14 @@ export const rosterFillPreviewSchema = z.object({
 	unfilled: z.array(z.string())
 }) satisfies z.ZodType<RosterFillPreview>;
 
-/** Find replacement on one roster day. Nothing is written. */
 export interface RosterReplacement {
 	date: string;
-	/** The assignee being replaced. `count` is their number that day, null for someone outside the pool. */
 	replacing: { personId: string; count: number | null; effect: { code: RosterCode; reason: string } | null };
-	/** The rule's pick, null when nobody in the pool is available. */
 	nextUp: string | null;
-	/** Available pool members, highest count first, with any duty they hold the day before or after. */
 	candidates: { personId: string; count: number; adjacent: { name: string; day: 'before' | 'after' }[] }[];
-	/** Higher counts the rule passed over, each with the code that keeps them off. */
 	cantPull: { personId: string; count: number; code: RosterCode; reason: string }[];
-	/** Who `repicks` and `unfilled` are for: the person asked for, candidate or not, or else the rule's pick. */
 	selected: string | null;
-	/** Later roster days whose pick changes when `selected` takes the day. Hand-assigned days never appear. */
 	repicks: { date: string; was: string; personId: string }[];
-	/** Later roster days nobody could take after the change. The replacement cannot be saved while any remain. */
 	unfilled: string[];
 }
 
@@ -511,16 +457,10 @@ export const rosterReplacementSchema = z.object({
 	repicks: z.array(z.object({ date: z.string(), was: z.string(), personId: z.string() })),
 	unfilled: z.array(z.string())
 }) satisfies z.ZodType<RosterReplacement>;
-/**
- * Where a roster's open DA 6 form stands for typed starting numbers. `editable` until a detail on the form is
- * served, then `locked`. A form that carried its numbers from the last one is `carried` and never takes typed ones.
- */
 export type StartingNumbersState = 'editable' | 'locked' | 'carried';
 
-/** The Starting numbers row in the assignment type sheet. Null for a type that keeps no open form. */
 export interface StartingNumbersStatus {
 	state: StartingNumbersState;
-	/** True when the form holds any starting number. */
 	numbered: boolean;
 }
 
@@ -528,14 +468,12 @@ export const startingNumbersStatusSchema = z
 	.object({ state: z.enum(['editable', 'locked', 'carried']), numbered: z.boolean() })
 	.nullable() satisfies z.ZodType<StartingNumbersStatus | null>;
 
-/** One typed starting number. A person without one starts at the pool's lowest number. */
 export interface StartingNumberInput {
 	personId: string;
 	track: TrackId;
 	count: number;
 }
 
-/** The whole typed set for an open form, and the roster picks after `today` that it moves. */
 export interface RosterStartingNumbersWrite {
 	assignmentTypeId: string;
 	formId: string;
@@ -625,13 +563,9 @@ export interface CalendarCatalogPersistence {
 	listStatusTypes(): Promise<SavedStatusType[]>;
 	listStatusTypeLabels(): Promise<Array<{ id: string; name: string }>>;
 	createStatusType(input: StatusTypeCreate): Promise<SavedStatusType>;
-	/** Resolves null when no active status type with this id exists in the Organization: an archived type is not edited. */
 	updateStatusType(id: string, patch: StatusTypePatch): Promise<SavedStatusType | null>;
-	/** Archives or restores a type without touching its entries; null when no status type with this id exists. */
 	setStatusTypeArchived(id: string, archived: boolean): Promise<SavedStatusType | null>;
-	/** How many schedule entries use each type; every type in the Organization appears. */
 	countStatusTypeRecords(): Promise<StatusTypeUsage>;
-	/** Resolves whether a row was removed; a missing id is not an error. Refuses with 409 when the type has entries. */
 	deleteStatusType(id: string): Promise<boolean>;
 	setStatusTypeOrder(statusTypeIds: readonly string[], expectedStatusTypeIds: readonly string[]): Promise<void>;
 	listAssignmentTypes(): Promise<SavedAssignmentType[]>;
@@ -640,37 +574,20 @@ export interface CalendarCatalogPersistence {
 	updateAssignmentType(id: string, patch: AssignmentTypePatch): Promise<SavedAssignmentType | null>;
 	deleteAssignmentType(id: string): Promise<boolean>;
 	listSpecialDays(range?: CalendarDateRange): Promise<SavedSpecialDay[]>;
-	/** Adds one closure per date, skipping dates that already hold a Special Day; returns the added rows by date. */
 	addClosureDays(name: string, dates: readonly string[]): Promise<SavedSpecialDay[]>;
 	updateSpecialDay(id: string, patch: SpecialDayPatch): Promise<SavedSpecialDay | null>;
 	deleteSpecialDay(id: string): Promise<boolean>;
 	resetFederalHolidays(holidays: FederalHolidayDefault[]): Promise<SavedFederalHoliday[]>;
 	setCalendarLanes(laneTypeIds: readonly string[], expectedLaneTypeIds: readonly string[]): Promise<void>;
-	/** Null for a group-assigned type, or a person-assigned type whose form a concurrent save is replacing. */
 	findOpenRosterForm(assignmentTypeId: string): Promise<OpenForm | null>;
-	/** Whether any form of this type has closed, which fixes the open form's start. */
 	hasClosedRosterForm(assignmentTypeId: string): Promise<boolean>;
-	/** Closed forms that overlap `month`, oldest first, each carrying only that month's saved segment. */
 	listClosedRosterForms(assignmentTypeId: string, month: MonthKey): Promise<ClosedFormMonth[]>;
-	/** Excusals overlapping the simulated period, including reinstated ones. */
 	listRosterExcusals(assignmentTypeId: string, span: DateSpan): Promise<Excusal[]>;
-	/** Every roster's excusals overlapping `span`, including reinstated ones, without their reasons. */
 	listRosterExcusalSpans(span: DateSpan): Promise<RosterExcusalSpan[]>;
-	/** Every roster's DA 6 forms overlapping `span`, open one included, as the pool each drew from and without their records. */
 	listRosterPoolSpans(span: DateSpan): Promise<RosterPoolSpan[]>;
-	/** Swaps with either day inside the simulated span. */
 	listRosterSwaps(assignmentTypeId: string, span: DateSpan): Promise<RosterSwap[]>;
-	/** Makes `excusals` the open set from `today` on, ending the others yesterday. */
 	setRosterExcusals(assignmentTypeId: string, today: string, excusals: readonly RosterExcusalInput[]): Promise<void>;
-	/**
-	 * Sets the type's rules and returns the open form's id. A null record rewrites a form that starts after
-	 * `today` in place. Otherwise the open form closes on `today` with this record and the next opens on `today + 1`.
-	 */
 	closeRosterForm(input: RosterFormClose): Promise<string>;
-	/**
-	 * Closes the open form on `today` with this record, or removes it when it starts after `today` (a null record),
-	 * and makes the type a Group assignment, which keeps no form.
-	 */
 	endRosterForm(input: Omit<RosterFormClose, 'poolRules' | 'weekendMode' | 'carry'>): Promise<void>;
 }
 
@@ -693,22 +610,14 @@ export interface CalendarAvailabilityPersistence extends CalendarAvailabilityRem
 	create(input: AvailabilityCreate): Promise<SavedAvailabilityEntry>;
 	update(id: string, patch: AvailabilityPatch): Promise<SavedAvailabilityEntry>;
 	createMany(inputs: AvailabilityCreate[]): Promise<SavedAvailabilityEntry[]>;
-	/** Deletes each entry only while its saved row still has these values, in the same statement; resolves to the ids deleted. */
 	deleteUnchanged(entries: readonly AvailabilityEntry[]): Promise<string[]>;
-	/**
-	 * Restores the caller's own recent removals from the server's undo record, with the values that were deleted and
-	 * under their own ids. Skips any whose Person now has that status over those dates or whose id exists again, and
-	 * any whose window has passed. Resolves to the entries restored.
-	 */
 	restoreRemoved(entries: readonly { id: string; personnelId: string }[]): Promise<SavedAvailabilityEntry[]>;
-	/** Skips, by index, each entry whose overlaps changed since review; writes the rest in one transaction. */
 	insertReplacing(
 		entries: readonly AvailabilityImportWrite[]
 	): Promise<{ inserted: number; deleted: number; stale: number[] }>;
 }
 
 export interface CalendarAssignmentReader {
-	/** `assigneeIds` narrows the read to those Personnel and Groups. */
 	listRange(range: CalendarDateRange & { assigneeIds?: readonly string[] }): Promise<SavedAssignment[]>;
 	listDayReferences(
 		date: string,
@@ -719,10 +628,6 @@ export interface CalendarAssignmentReader {
 			assigneeId: string;
 		}>
 	>;
-	/**
-	 * Every duty day of this type from `from` through `through`, including days whose assignee was deleted, which
-	 * `listRange` leaves out. Days of people outside the reader's Calendar scope stay hidden.
-	 */
 	listRosterDetailDays(
 		assignmentTypeId: string,
 		span: { from: string; through: string }
@@ -736,21 +641,9 @@ export interface CalendarAssignmentReader {
 	>;
 }
 
-/**
- * Saves selected slots or complete days atomically, preserving surviving slot identities and unchanged rows.
- * Returns every requested non-empty slot, including unchanged rows; a failure keeps the existing assignments.
- */
 export interface CalendarAssignmentReplacementPort {
 	replace(orgId: string, replaceDays: string[], slots: AssignmentSlotChange[]): Promise<SavedAssignment[]>;
-	/**
-	 * Writes roster slots as the signed-in operator, all or none. A slot whose assignee is no longer `was` fails with
-	 * 409. Only slots whose source is roster become roster picks.
-	 */
 	writeRoster(orgId: string, slots: readonly RosterSlotWrite[]): Promise<SavedAssignment[]>;
-	/**
-	 * Replaces the open form's typed starting numbers and writes the re-picks as roster picks, all or none. Refused
-	 * with 409 once a detail on the form is served, on carried numbers, or when a re-picked slot changed.
-	 */
 	setRosterStartingNumbers(orgId: string, input: RosterStartingNumbersWrite): Promise<SavedAssignment[]>;
 }
 

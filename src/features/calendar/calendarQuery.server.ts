@@ -35,7 +35,6 @@ interface CalendarQueryPorts {
 	calendarAvailability: Pick<CalendarAvailabilityPersistence, 'listOverlapping'>;
 	calendarAssignments: Pick<CalendarAssignmentReader, 'listRange'>;
 	personnelCalendarRoster?: Pick<PersonnelCalendarRosterPort, 'listAssigneeIds'>;
-	/** Needed only to read the `events` collection. */
 	calendarProjection?: CalendarProjectionReader;
 	taskingWorkspace?: CalendarTaskingWorkspaceReader;
 	disabledFeatures?: readonly FeatureKey[];
@@ -50,12 +49,10 @@ export type CalendarQueryInput = CalendarDateRange;
 
 export interface CalendarRangeQueryInput extends CalendarQueryInput {
 	collections: readonly CalendarRangeCollection[];
-	/** The reader's day, which decides what is overdue. */
 	today: string;
 }
 
 export interface CalendarBootstrapQueryInput extends CalendarQueryInput {
-	/** Defaults to the assignment span. */
 	availabilityRange?: CalendarDateRange;
 	specialDaysRange?: CalendarDateRange;
 }
@@ -66,6 +63,10 @@ export interface CalendarData {
 	assignmentTypes: AssignmentType[];
 	dailyAssignments: DailyAssignment[];
 	pinnedGroups: string[];
+}
+
+function observeEarlyRejection(read: Promise<unknown>): void {
+	void read.catch(() => undefined);
 }
 
 export async function getActiveOnboardingPersonnelIds(ctx: {
@@ -169,11 +170,9 @@ export async function fetchCalendarBootstrap(
 	});
 	const specialDays = listSpecialDaysInRange(ctx.calendarCatalogs, specialDaysRange);
 	const dailyAssignments = listDailyAssignments(ctx, { rangeStart, rangeEnd }, calendarScope);
-	// Handle early rejections until streaming attaches its consumers. The returned
-	// original promises still reject, so hydration can show the source error.
-	void availabilityEntries.catch(() => undefined);
-	void specialDays.catch(() => undefined);
-	void dailyAssignments.catch(() => undefined);
+	observeEarlyRejection(availabilityEntries);
+	observeEarlyRejection(specialDays);
+	observeEarlyRejection(dailyAssignments);
 
 	const [assignmentTypes, pinnedGroups, personnel, groups, statusTypes, lossWarningWindowDays] = await Promise.all([
 		listAssignmentTypes(ctx.calendarCatalogs),

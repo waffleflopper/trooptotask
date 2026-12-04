@@ -36,7 +36,6 @@ export async function buildNotImported(
 		const headerIndex = layout.sheets[index]?.headerRow;
 		return headerIndex === null || headerIndex === undefined ? [] : (file.sheets[index].rows[headerIndex] ?? []);
 	};
-	// Every retry sheet gets the same added columns so re-import still sees one header layout.
 	const addedHeaders = new Map<string, string>();
 	for (const item of receipt.notImported) {
 		const name = pivotName(item.row);

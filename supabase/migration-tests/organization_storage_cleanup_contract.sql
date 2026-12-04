@@ -1,4 +1,3 @@
--- Shared SQL/RLS contract. Wrappers own transaction, fixture and pgTAP plan.
 SELECT is((SELECT count(*)::integer FROM upgrade_fixture.organization_storage_cleanup_current_rows),
   37, 'all saved Auth, Organization, membership, artifact, bucket and object witnesses remain');
 SELECT results_eq(
@@ -97,7 +96,6 @@ SELECT results_eq(
   $$ SELECT * FROM upgrade_fixture.organization_storage_cleanup_before_rows ORDER BY table_name, row_id $$,
   'every denied mutation preserves every target and foreign saved value');
 
--- Scoped reads and metadata edits remain; new bytes use registered server upload.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'fa170000-0000-4000-8000-000000000003', true);
 SELECT throws_ok($$ INSERT INTO storage.objects (id, bucket_id, name) VALUES
@@ -116,7 +114,6 @@ SELECT set_config('request.jwt.claim.sub', 'fa170000-0000-4000-8000-000000000003
 WITH changed AS (UPDATE storage.objects SET metadata = '{"size":128}'
   WHERE id IN ('fa170000-0000-4000-8000-000000000701', 'fa170000-0000-4000-8000-000000000702') RETURNING id)
 SELECT is((SELECT count(*)::integer FROM changed), 2, 'existing configurator can edit both newly uploaded live-parent files');
--- The server removes artifact files after archive-before-delete.
 WITH removed AS (DELETE FROM storage.objects
   WHERE id IN ('fa170000-0000-4000-8000-000000000701', 'fa170000-0000-4000-8000-000000000702') RETURNING id)
 SELECT is((SELECT count(*)::integer FROM removed), 0, 'existing configurator cannot remove live-parent files through Storage');
@@ -127,8 +124,6 @@ WITH removed AS (DELETE FROM storage.objects
 SELECT is((SELECT count(*)::integer FROM removed), 2, 'the server removes both live-parent files');
 RESET ROLE;
 
--- Direct Storage does not run application admission. Test the added scope's
--- fresh suspension and ownership checks separately from unchanged parent rules.
 INSERT INTO public.user_suspensions (user_id, suspended_by, reason) VALUES
   ('fa170000-0000-4000-8000-000000000001', 'fa170000-0000-4000-8000-000000000005', 'synthetic D17 guard');
 SET LOCAL ROLE authenticated;
@@ -200,7 +195,6 @@ SELECT is((SELECT count(*)::integer FROM public.organizations WHERE id = 'fa1700
   1, 'refused parent remains');
 DELETE FROM storage.objects WHERE id = 'fa170000-0000-4000-8000-000000000519';
 DELETE FROM public.organizations WHERE id = 'fa170000-0000-4000-8000-000000000101';
--- Metadata-only historical orphan, deliberately created after the parent is gone.
 INSERT INTO storage.objects (id, bucket_id, name) VALUES
   ('fa170000-0000-4000-8000-000000000519', 'counseling-files', 'fa170000-0000-4000-8000-000000000101/leftover.pdf');
 SET LOCAL ROLE authenticated;

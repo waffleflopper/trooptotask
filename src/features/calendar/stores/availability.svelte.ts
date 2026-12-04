@@ -49,18 +49,12 @@ function createAvailabilityBatchAdapter(): BatchApiAdapter<AvailabilityEntry> {
 			return outcome === 'saved' ? 'deleted' : outcome;
 		},
 
-		/**
-		 * Chunked batch create. Keeps going past a failed chunk and returns the entries that
-		 * made it in, so callers detect partial failure by comparing attempted and inserted
-		 * counts. Throws the first chunk's failure only when nothing was inserted at all.
-		 */
 		async createBatch(items) {
 			const inserted: AvailabilityEntry[] = [];
 			let firstFailure: unknown = null;
 			const organizationId = orgIdRef;
 			const sameLifetime = stillInOrganizationLifetime();
 			for (let i = 0; i < items.length; i += AVAILABILITY_BATCH_LIMIT) {
-				// Later chunks belong to the Organization lifetime that started the import.
 				if (!sameLifetime() || orgIdRef !== organizationId) break;
 				const chunk = items.slice(i, i + AVAILABILITY_BATCH_LIMIT);
 				try {
@@ -73,7 +67,6 @@ function createAvailabilityBatchAdapter(): BatchApiAdapter<AvailabilityEntry> {
 					const data = await res.json();
 					inserted.push(...(data.inserted ?? []));
 				} catch (failure) {
-					// A failed chunk must not abandon the remaining chunks.
 					firstFailure ??= failure;
 				}
 			}

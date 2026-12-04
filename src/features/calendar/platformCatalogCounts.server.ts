@@ -44,7 +44,6 @@ async function countCatalog(
 	return counts;
 }
 
-/** Calendar keeps the setup catalog selection inside its own provider. */
 export function createCalendarSupportReader(client: SupabaseClient): CalendarSupportReader {
 	return {
 		async countCatalogsByOrganization(organizationIds) {

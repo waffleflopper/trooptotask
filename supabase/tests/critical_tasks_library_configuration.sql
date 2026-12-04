@@ -1,5 +1,3 @@
--- #1358: a Critical Tasks configurator can manage only its Organization's
--- library, while weaker or Group-scoped grants cannot change definitions.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

@@ -38,10 +38,6 @@ export function historyLength(): number {
 	return entries.length;
 }
 
-/**
- * A shallow goto adds or replaces an entry carrying its state, as SvelteKit does. Any other goto replaces the current
- * entry's state with a plain page when it replaces, and otherwise pushes one.
- */
 export async function goto(
 	href: string,
 	options?: { replaceState?: boolean; replace?: boolean; shallow?: boolean; state?: SearchState }

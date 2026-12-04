@@ -8,19 +8,14 @@ import {
 } from '$features/personnel/contracts';
 import { fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
 
-/** How far past the span end the report looks for the next time a person goes out. */
 export const NEXT_OUT_WINDOW_DAYS = 60;
 
 export interface TimeAwayInput {
-	/** Everyone counted, already narrowed by the Group and MOS filters. */
 	personnel: Personnel[];
-	/** The span's entries and those after it; only the span's days are counted, the rest only feed `nextOut`. */
 	entries: AvailabilityEntry[];
 	statusTypes: readonly StatusType[];
-	/** Only entries of these Status Types make a person away. */
 	awayStatusTypeIds: ReadonlySet<string>;
 	groups: readonly Group[];
-	/** Shows each Group's sub-groups below it. */
 	showSubGroups: boolean;
 	startDate: string;
 	endDate: string;
@@ -31,36 +26,27 @@ export interface StatusDays {
 	days: number;
 }
 
-/** The next away day after the span, with the status of the entry that holds it. */
 export interface NextOut {
 	statusTypeId: string;
 	date: string;
-	/** True when the person is away on the span's last day and the day after, so they never came back. */
 	ongoing: boolean;
 }
 
 export interface PersonTimeAway {
 	person: Personnel;
-	/** Days away in the span; each day counts once, under the first entry that covers it. */
 	totalDays: number;
-	/** In Status Type order; a status with no days is absent. The days sum to `totalDays`. */
 	byStatus: StatusDays[];
-	/** Still away past the span if `ongoing`, else the first departure after it. */
 	nextOut: NextOut | null;
-	/** The first day the person leaves again after being back, within the window after the span; null if they don't. */
 	departsAgain: string | null;
 }
 
 export interface GroupTimeAway {
-	/** A Group id, `hq:` and a Group id for its own people, or `unassigned`. */
 	key: string;
 	label: string;
 	level: number;
 	people: number;
 	totalDays: number;
-	/** Days away per person; 0 for an empty Group. */
 	perPerson: number;
-	/** The days away per person split by status, in Status Type order. */
 	byStatus: { statusTypeId: string; perPerson: number }[];
 }
 
@@ -72,25 +58,19 @@ export interface GroupTimeAwaySet {
 export interface StatusShare {
 	statusTypeId: string;
 	days: number;
-	/** Of all days away, 0 to 1. */
 	share: number;
 }
 
 export interface TimeAwayReport {
 	spanDays: number;
 	peopleCount: number;
-	/** Every person times every day of the span. */
 	personDays: number;
 	awayDays: number;
-	/** The share of person-days away, 0 to 1; 0 when nobody is counted. */
 	awayShare: number;
-	/** Days away per person across everyone counted. */
 	averagePerPerson: number;
 	neverAway: number;
-	/** The largest status first, ties in Status Type order. */
 	byStatus: StatusShare[];
 	groups: GroupTimeAwaySet[];
-	/** In rank then name order; rank them with `rankPeople`. */
 	people: PersonTimeAway[];
 }
 
@@ -121,7 +101,6 @@ function personTimeAway(
 		}
 	}
 
-	// Back-to-back or overlapping entries are one stretch away, so continuity is read across entries, not per entry.
 	const awayOn = (date: string) => entries.some((entry) => entry.startDate <= date && date <= entry.endDate);
 	const dayAfterSpan = nextDay(endDate);
 	const continuing = awayOn(endDate)
@@ -231,11 +210,8 @@ export function computeTimeAway(input: TimeAwayInput): TimeAwayReport {
 }
 
 export interface TimeAwaySummary {
-	/** People away `flagDays` or more. */
 	flagged: number;
-	/** Of the flagged, those who come back and go out again within the window after the span; someone still away is not counted. */
 	flaggedOutAgain: number;
-	/** The top-level Group with the most days away per person, the first on a tie; null when fewer than two have people. */
 	busiestGroup: GroupTimeAway | null;
 }
 
@@ -254,7 +230,6 @@ export function summarizeTimeAway(report: TimeAwayReport, flagDays: number): Tim
 
 export type PersonOrder = 'most' | 'least';
 
-/** Most or least days away first; ties keep rank then name order. */
 export function rankPeople(people: readonly PersonTimeAway[], order: PersonOrder): PersonTimeAway[] {
 	const sign = order === 'most' ? -1 : 1;
 	return [...people].sort(
@@ -262,7 +237,6 @@ export function rankPeople(people: readonly PersonTimeAway[], order: PersonOrder
 	);
 }
 
-/** A flag at a fraction of the span, so the choice keeps its meaning when the span changes. */
 export const FLAG_CHOICES = [
 	{ id: 'sixth', fraction: 1 / 6 },
 	{ id: 'quarter', fraction: 1 / 4 },
@@ -272,13 +246,11 @@ export const FLAG_CHOICES = [
 export type FlagChoiceId = (typeof FLAG_CHOICES)[number]['id'];
 export const DEFAULT_FLAG_CHOICE: FlagChoiceId = 'third';
 
-/** Whole days away that flag a person for a span of `spanDays`, at least 1. */
 export function flagDays(spanDays: number, choice: FlagChoiceId): number {
 	const fraction = FLAG_CHOICES.find((candidate) => candidate.id === choice)?.fraction ?? 1 / 3;
 	return Math.max(1, Math.round(spanDays * fraction));
 }
 
-/** An axis from 0 to the first 1, 2 or 5 times a power of ten step multiple at or above `max`, with at most five steps. */
 export function niceScale(max: number): { max: number; ticks: number[] } {
 	if (!(max > 0)) return { max: 1, ticks: [0, 1] };
 	let step = 1;

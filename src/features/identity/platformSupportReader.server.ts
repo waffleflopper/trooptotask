@@ -35,6 +35,34 @@ function isMissingUser(error: unknown): boolean {
 	);
 }
 
+async function addProfileNames(
+	client: SupabaseClient,
+	ids: string[],
+	labels: Map<string, IdentitySupportUserLabel>
+): Promise<void> {
+	for (let offset = 0; offset < ids.length; offset += 200) {
+		const { data, error } = await selectAllSupabaseRows<{
+			user_id: string;
+			first_name: string | null;
+			last_name: string | null;
+		}>(async (from, to) =>
+			client
+				.from('user_profiles')
+				.select('user_id, first_name, last_name')
+				.in('user_id', ids.slice(offset, offset + 200))
+				.order('user_id')
+				.range(from, to)
+		);
+		if (error) continue;
+		for (const profile of data ?? []) {
+			const label = labels.get(profile.user_id);
+			if (!label) continue;
+			label.firstName = typeof profile.first_name === 'string' ? profile.first_name : null;
+			label.lastName = typeof profile.last_name === 'string' ? profile.last_name : null;
+		}
+	}
+}
+
 function mapAccount(user: RawAuthUser): IdentitySupportAccount {
 	if (
 		typeof user.id !== 'string' ||
@@ -72,7 +100,6 @@ function mapSuspension(row: SuspensionRow, userId: string): IdentitySupportSuspe
 	};
 }
 
-/** Account source facts only. Platform composition supplies current support authority. */
 export function createIdentityPlatformSupportReader(client: SupabaseClient): IdentityPlatformSupportReader {
 	const reader: IdentityPlatformSupportReader = {
 		listPeople: (input) => readAccountDirectory(client, input),
@@ -138,35 +165,7 @@ export function createIdentityPlatformSupportReader(client: SupabaseClient): Ide
 					})
 				);
 			}
-			// These are optional review labels. A profile outage retains the known account
-			// email (or unknown-inviter context); it never changes review authorization.
-			try {
-				for (let offset = 0; offset < ids.length; offset += 200) {
-					const { data, error } = await selectAllSupabaseRows<{
-						user_id: string;
-						first_name: string | null;
-						last_name: string | null;
-					}>(async (from, to) =>
-						client
-							.from('user_profiles')
-							.select('user_id, first_name, last_name')
-							.in('user_id', ids.slice(offset, offset + 200))
-							.order('user_id')
-							.range(from, to)
-					);
-					if (!error) {
-						for (const profile of data ?? []) {
-							const label = labels.get(profile.user_id);
-							if (label) {
-								label.firstName = typeof profile.first_name === 'string' ? profile.first_name : null;
-								label.lastName = typeof profile.last_name === 'string' ? profile.last_name : null;
-							}
-						}
-					}
-				}
-			} catch {
-				// Optional profile enrichment retains its current fallback behavior.
-			}
+			await addProfileNames(client, ids, labels).catch(() => undefined);
 			return labels;
 		}
 	};

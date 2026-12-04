@@ -17,7 +17,6 @@
 	let { session, onBack }: { session: FlowSession; onBack: () => void } = $props();
 
 	const COMPACT_BELOW = 640;
-	/** List and card borders, margin and padding, plus room for a scrollbar. */
 	const CARD_TEXT_INSET = 48;
 	const ROWS = { one: 'row', other: 'rows' };
 	const CHANGES = { one: 'change', other: 'changes' };
@@ -235,7 +234,6 @@
 		</div>
 	</div>
 
-	<!-- A host with its own sticky footer sets --import-flow-bar-offset so this bar stacks above it. -->
 	<div
 		class="sticky bottom-[var(--import-flow-bar-offset,0px)] z-20 -mx-1 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-chrome px-4 py-3 text-chrome-text"
 	>

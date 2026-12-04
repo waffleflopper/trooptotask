@@ -3,7 +3,6 @@
 	import type { ToastAction } from '$lib/stores/toast.svelte';
 	import { removedEntry } from './BulkStatusRemoveUndoStub.svelte';
 
-	/** Runs the page's save, then builds the Undo its toast would offer. */
 	export const saves: (() => Promise<ToastAction>)[] = [];
 </script>
 

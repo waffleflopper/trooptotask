@@ -34,7 +34,6 @@ function type(id: string, overrides: Partial<TrainingType> = {}): TrainingType {
 	};
 }
 
-/** A completion of a 12-month type, dated so that it expires on `expires`. */
 function record(personnelId: string, trainingTypeId: string, expires: string): PersonnelTraining {
 	return {
 		id: `${personnelId}-${trainingTypeId}`,

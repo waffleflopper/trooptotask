@@ -59,8 +59,6 @@ export const POST: RequestHandler = async ({ locals, cookies }) => {
 		);
 	}
 
-	// Completion grants membership and clears the pending flow. Recheck the admitted
-	// token immediately before these effects, including when hook admission was stale.
 	const assurance = await checkSessionAssurance(locals, session);
 	if (assurance === 'unavailable')
 		return json(

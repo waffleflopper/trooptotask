@@ -42,32 +42,19 @@ export default ts.config(
 	},
 	{
 		rules: {
-			// No `any` — use `unknown` and narrow the type. To override per-line:
-			//   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- <reason>
 			'@typescript-eslint/no-explicit-any': 'error',
 
 			'@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
 
-			// Svelte reactive statements trigger this incorrectly
-			'@typescript-eslint/no-unused-expressions': 'off',
-
-			// This app uses static href strings, not resolve() — not applicable
 			'svelte/no-navigation-without-resolve': 'off',
 
-			// SvelteMap/SvelteDate not needed for non-reactive contexts (stores, server code)
-			// and would require large refactors — warn for awareness, don't block
 			'svelte/prefer-svelte-reactivity': 'warn',
 
-			// Good practice but not blocking — many existing {#each} blocks lack keys
-			'svelte/require-each-key': 'warn',
+			'svelte/require-each-key': 'error',
 
-			// Writable $derived is a newer Svelte 5 pattern — refactor incrementally
-			'svelte/prefer-writable-derived': 'warn',
+			'svelte/prefer-writable-derived': 'error',
 
 			'no-fallthrough': ['error', { commentPattern: 'falls?\\s*through' }],
-
-			// Allow hasOwnProperty — Object.hasOwn not available in all target envs
-			'no-prototype-builtins': 'off',
 
 			'no-restricted-imports': ['error', { paths: iconImports }]
 		}
@@ -76,7 +63,6 @@ export default ts.config(
 		files: ['src/**/*.ts', 'src/**/*.svelte'],
 		ignores: ['src/**/*.test.ts', 'src/**/test-support/**'],
 		rules: {
-			// Server boundaries trust only RequestFailure; a structural { status } error becomes a generic 500.
 			'no-restricted-syntax': [
 				'error',
 				{
@@ -92,7 +78,6 @@ export default ts.config(
 		}
 	},
 	{
-		// Routes and features compose the shared dialog and chart patterns instead of the primitives under them.
 		files: ['src/routes/**/*.{ts,svelte}', 'src/features/**/*.{ts,svelte}'],
 		ignores: ['src/**/*.test.ts', 'src/**/test-support/**'],
 		rules: {
@@ -124,7 +109,6 @@ export default ts.config(
 		}
 	},
 	{
-		// A committed test never narrows or skips the suite, and never snapshots markup.
 		files: ['src/**/*.test.ts', 'scripts/**/*.test.{ts,mjs}', '.agents/**/*.test.mjs'],
 		rules: {
 			'no-restricted-syntax': [
@@ -152,7 +136,6 @@ export default ts.config(
 		}
 	},
 	{
-		// Vercel can drop work still running after the response, so a discarded promise fails lint; mark intentional fire-and-forget with `void`.
 		files: ['src/**/*.ts'],
 		ignores: ['src/**/*.test.ts', 'src/**/test-support/**'],
 		languageOptions: {

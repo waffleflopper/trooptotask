@@ -12,10 +12,8 @@ export const TASKING_NOTE_MAX = 1000;
 export const TASKING_STAFFING_MAX = 9999;
 export const DUE_SOON_DAYS = 7;
 
-/** Exactly one Group, or the Organization itself. Organization level is always an explicit choice. */
 export type TaskingResponsibility = { kind: 'group'; groupId: string } | { kind: 'organization' };
 
-/** When selected people are committed. `reportTime` is local "HH:MM" on the first day, never a timestamp. */
 export interface TaskingExecution {
 	startsOn: string;
 	endsOn: string;
@@ -27,7 +25,6 @@ export interface StaffingRequirement {
 	qualifications: string | null;
 }
 
-/** `by` is null only when the acting account no longer exists. */
 export type TaskingStatus =
 	| { kind: 'open' }
 	| { kind: 'in_progress' }
@@ -37,7 +34,6 @@ export type TaskingStatus =
 
 export type TaskingStatusKind = TaskingStatus['kind'];
 
-/** The linked Event's shared context, which every Calendar reader may see. */
 export interface TaskingEventRef {
 	id: string;
 	title: string;
@@ -51,7 +47,6 @@ export interface Tasking {
 	title: string;
 	event: TaskingEventRef | null;
 	responsibility: TaskingResponsibility;
-	/** When the outcome is due. It does not occupy anyone on that date. */
 	suspenseOn: string;
 	execution: TaskingExecution | null;
 	requirement: StaffingRequirement | null;
@@ -65,16 +60,12 @@ export interface TaskingSchedule {
 	execution: TaskingExecution | null;
 }
 
-/** Every pick of a Tasking, counted the same way for every reader. */
 export interface StaffingCount {
-	/** Picks that fill the requirement. A pick under review never does. */
 	picked: number;
 	needsReview: number;
-	/** Picks whose person is outside the reader's roster scope, shown only as a number. */
 	outsideScope: number;
 }
 
-/** People named in an Activity entry: names the reader's roster scope covers, and how many others. */
 export interface NamedPeople {
 	names: string[];
 	others: number;
@@ -91,7 +82,6 @@ export type TaskingActivityFact =
 	| { kind: 'requirement_changed'; from: StaffingRequirement | null; to: StaffingRequirement | null }
 	| { kind: 'instructions_changed' }
 	| { kind: 'started' }
-	/** `edited` corrects the reason of a Tasking that stays Blocked. */
 	| { kind: 'blocked'; reason: string; edited?: boolean }
 	| { kind: 'unblocked' }
 	| { kind: 'completed'; note: string | null }
@@ -102,10 +92,8 @@ export type TaskingActivityFact =
 
 export type TaskingActivity = TaskingActivityFact & { id: number; at: string; actorUserId: string | null };
 
-/** Groups the viewer's scope covers, by id, labelled with their path. A responsible Group missing here is outside that scope. */
 export type GroupLabels = Record<string, string>;
 
-/** What the server loads; Overdue and Blocked narrow Active on the page. */
 export type TaskingListScope = 'active' | 'completed' | 'cancelled';
 export const CLOSED_TASKING_LIMIT = 100;
 
@@ -113,13 +101,10 @@ export interface TaskingList {
 	scope: TaskingListScope;
 	taskings: Tasking[];
 	groups: GroupLabels;
-	/** The same Groups with their parents, for pickers that show the tree. */
 	groupCatalog: Group[];
-	/** By Tasking id; a Tasking missing here has no picks. */
 	staffing: Record<string, StaffingCount>;
 }
 
-/** The Taskings under one Event that the reader's scope covers. */
 export type EventTaskingList = Omit<TaskingList, 'scope' | 'groupCatalog'>;
 
 export interface TaskingDetail {
@@ -131,7 +116,6 @@ export interface TaskingDetail {
 
 export interface TaskingActivityLog {
 	entries: TaskingActivity[];
-	/** Titles of the Events named by link and unlink entries. */
 	eventTitles: Record<string, string>;
 }
 
@@ -142,7 +126,6 @@ export interface TaskingEventOption {
 	endsOn: string;
 }
 
-/** What the create and edit form offers: the Groups in the viewer's scope and the Events still ahead. */
 export interface TaskingChoices {
 	groups: Group[];
 	events: TaskingEventOption[];
@@ -150,7 +133,6 @@ export interface TaskingChoices {
 
 export type TaskingAction = 'start' | 'block' | 'unblock' | 'complete' | 'reopen' | 'cancel';
 
-/** Mirrors `transition_calendar_tasking`, which is the authority. */
 export const TASKING_TRANSITIONS: Record<TaskingAction, { from: readonly TaskingStatusKind[]; to: TaskingStatusKind }> =
 	{
 		start: { from: ['open'], to: 'in_progress' },
@@ -170,7 +152,6 @@ export function availableActions(status: TaskingStatusKind): TaskingAction[] {
 export const isActiveStatus = (status: TaskingStatusKind) =>
 	status === 'open' || status === 'in_progress' || status === 'blocked';
 
-/** Completed and Cancelled Taskings are a record; reopening a completed one is the way back to editing. */
 export const isEditable = (tasking: Tasking) => isActiveStatus(tasking.status.kind);
 
 export function addDays(dateOnly: string, days: number): string {
@@ -180,14 +161,12 @@ export function addDays(dateOnly: string, days: number): string {
 
 export type TaskingAttention = 'overdue' | 'due_today' | 'due_soon';
 
-/** The state and dates a Tasking row reads, whether the reader sees the whole Tasking or another scope's summary. */
 export interface TaskingTimeline {
 	status: Pick<TaskingStatus, 'kind'>;
 	suspenseOn: string;
 	execution: (Pick<TaskingExecution, 'startsOn' | 'endsOn'> & { reportTime?: string | null }) | null;
 }
 
-/** Derived from the viewer's day at read time; never stored. Only active Taskings ask for attention. */
 export function taskingAttention(
 	tasking: Pick<TaskingTimeline, 'status' | 'suspenseOn'>,
 	today: string
@@ -203,7 +182,6 @@ export interface TaskingNextDate {
 	on: string;
 }
 
-/** An active Tasking whose execution is still ahead of its suspense shows when it starts; anything else shows when it is due. */
 export function nextTaskingDate(tasking: TaskingTimeline, today: string): TaskingNextDate {
 	const startsOn = tasking.execution?.startsOn;
 	if (isActiveStatus(tasking.status.kind) && startsOn && startsOn >= today && startsOn < tasking.suspenseOn)
@@ -214,12 +192,9 @@ export function nextTaskingDate(tasking: TaskingTimeline, today: string): Taskin
 export type TaskingView = 'active' | 'overdue' | 'blocked' | 'needs_people' | 'completed' | 'cancelled';
 export type TaskingWithin = 'any' | '7' | '14' | '30';
 
-/** Every list filter, as it lives in the URL. */
 export interface TaskingFilters {
 	view: TaskingView;
-	/** `all`, `standalone`, or an Event id. */
 	event: string;
-	/** `all`, `organization`, or a Group id. */
 	responsibility: string;
 	within: TaskingWithin;
 	search: string;
@@ -257,7 +232,6 @@ export function parseTaskingFilters(params: Pick<URLSearchParams, 'get'>): Taski
 	};
 }
 
-/** The query string for these filters, leaving defaults out so the plain list has a plain URL. */
 export function taskingFiltersQuery(filters: TaskingFilters): string {
 	const params = new URLSearchParams();
 	for (const key of Object.keys(PARAMS) as (keyof TaskingFilters)[]) {
@@ -271,8 +245,6 @@ export function taskingFiltersQuery(filters: TaskingFilters): string {
 export const responsibilityKey = (responsibility: TaskingResponsibility) =>
 	responsibility.kind === 'group' ? responsibility.groupId : 'organization';
 
-/** An active Tasking with fewer counted picks than it requires. */
-/** An active Tasking still short of the people it requires. */
 export const needsPeople = ({ status, picked, required }: Pick<TaskingRowFacts, 'status' | 'picked' | 'required'>) =>
 	isActiveStatus(status) && required !== null && picked < required;
 
@@ -281,17 +253,12 @@ function touchesWindow(tasking: Tasking, from: string, to: string): boolean {
 	return tasking.execution !== null && tasking.execution.startsOn <= to && tasking.execution.endsOn >= from;
 }
 
-/**
- * The Responsible filter: the Organization's own Taskings, or a top-level Group's Taskings and those of every Group
- * under it. Any other value is all.
- */
 function responsibleMatcher(value: string, tree: GroupTree): (responsibility: TaskingResponsibility) => boolean {
 	if (value === 'organization') return (responsibility) => responsibility.kind === 'organization';
 	if (tree.node(value)?.level !== 0) return () => true;
 	return (responsibility) => responsibility.kind === 'group' && tree.contains(value, responsibility.groupId);
 }
 
-/** Narrows a loaded list to the filters. Active views sort by the date each row shows; closed views keep the newest first. */
 export function filterTaskings(
 	taskings: Tasking[],
 	filters: TaskingFilters,

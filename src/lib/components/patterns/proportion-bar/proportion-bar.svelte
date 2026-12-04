@@ -1,10 +1,8 @@
 <script lang="ts" module>
 	export interface ProportionBarSegment {
 		key: string;
-		/** Spoken with the count, so the color is never the only signal. */
 		label: string;
 		count: number;
-		/** Any CSS color, usually a token variable or a catalog color. */
 		color: string;
 	}
 </script>
@@ -19,9 +17,7 @@
 		class: className
 	}: {
 		segments: ProportionBarSegment[];
-		/** Names the bar for assistive technology, which hears each segment's label and count. */
 		label: string;
-		/** `compact` sits in a slim row, such as a sub-group header. */
 		size?: 'default' | 'compact';
 		class?: string;
 	} = $props();

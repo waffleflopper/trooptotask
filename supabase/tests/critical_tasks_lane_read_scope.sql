@@ -1,4 +1,3 @@
--- Critical Tasks-only reads and active read models must not borrow Personnel RLS.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -105,7 +104,6 @@ SELECT is((SELECT count(*)::integer FROM public.latest_active_personnel_ict_comp
 SELECT is((SELECT count(*)::integer FROM public.personnel_ict_completions), 0, 'anonymous cannot read completions');
 RESET ROLE;
 
--- Read matrix: every actor kind sees exactly these completions.
 SELECT ok(NOT has_schema_privilege('anon', 'member_access_private', 'USAGE')
           AND NOT has_function_privilege('anon', 'member_access_private.viewable_personnel(text)', 'EXECUTE'),
           'anonymous callers cannot reach the visible-People helper');
@@ -138,8 +136,6 @@ INSERT INTO public.organization_memberships (
 INSERT INTO public.user_suspensions (user_id, suspended_by, reason) VALUES
 ('b8000000-0000-4000-8000-000000000010', 'b8000000-0000-4000-8000-000000000007', 'Synthetic account suspension');
 
--- The replaced per-row rule (can_view_personnel_ict_completion_record), evaluated
--- as the table owner for the current claims.
 CREATE FUNCTION pg_temp.replaced_completion_policy_ids() RETURNS SETOF uuid
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   SELECT c.id FROM public.personnel_ict_completions c
@@ -180,8 +176,6 @@ END;
 $$;
 SELECT * FROM pg_temp.completion_read_matrix();
 
--- Read-model RPCs: the newest active completion per Person and task, and monthly
--- counts of active completions, for exactly the People each actor may view.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'b8000000-0000-4000-8000-000000000003', true);
 SELECT set_eq($$SELECT id FROM public.latest_active_personnel_ict_completions('b8000000-0000-4000-8000-000000000101')$$,

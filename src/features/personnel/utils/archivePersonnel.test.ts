@@ -22,7 +22,6 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 const goTo = (path: string) => (appPage.url = new URL(`http://localhost${path}`));
 const restored = { restoredIds: ['person-a'], changedIds: [], withdrawnRequestIds: [], reviewedRequestIds: [] };
 
-/** Answers each endpoint the way the server does; `undo` is the one request the test watches. */
 function server(routes: { delete?: Response; batch?: Response; undo?: Response }) {
 	return vi.fn(async (url: string, init?: RequestInit) => {
 		if (url.endsWith('/archive-batch/undo')) return routes.undo ?? Response.json(restored);

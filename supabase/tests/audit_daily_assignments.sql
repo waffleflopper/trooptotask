@@ -1,6 +1,3 @@
--- Daily assignments write their own audit entries, one per day and assignment type. A member's slot replacement names
--- that member, and a roster fill the server writes names the member it was told to act for. Marking a pick as made by
--- the roster, or leaving a slot as it was, writes nothing.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

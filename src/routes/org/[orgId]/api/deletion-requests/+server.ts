@@ -45,8 +45,6 @@ export function _createGetConfig(
 	};
 }
 
-// Only the request target comes from the client. The owning feature checks the
-// requester's access and supplies the text and link reviewers act on.
 const submissionInput = z.object({
 	resourceType: z.enum([
 		'personnel',

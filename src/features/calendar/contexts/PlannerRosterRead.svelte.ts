@@ -14,17 +14,12 @@ import {
 import { availabilityStore } from '$features/calendar/stores/availability.svelte';
 import { dailyAssignmentsStore } from '$features/calendar/stores/dailyAssignments.svelte';
 import { decodePlannerRosters, type RosterView } from '$features/calendar/utils/plannerRosters';
-import { buildRequestError, withinOrganizationLifetime } from '$lib/stores/core';
+import { buildRequestError, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 
 export type PlannerRosterStatus = 'idle' | 'loading' | 'ready' | 'error';
 
-/**
- * One roster day for the duty picker. A refetch after a write keeps the shown day until the new one arrives, and
- * marks it stale if the refetch fails.
- */
 export type RosterDayRead =
 	| { readonly status: 'loading' }
-	/** A null day is a type with no open roster form. */
 	| { readonly status: 'ready'; readonly day: RosterDay | null; readonly stale?: true }
 	| { readonly status: 'error' };
 
@@ -33,23 +28,15 @@ type DayRequest = { readonly orgId: string; readonly typeId: string; readonly da
 
 const dayKey = (request: DayRequest) => `${request.typeId}|${request.date}`;
 
-/**
- * Roster counts for one Organization month, and the roster days the duty picker opens. Nothing retries on its own:
- * a failed read waits for `retry` or `retryDay`. Every assignment or availability write this client confirms
- * refetches the month and the open picker's day, and any other cached day on its next open. A reply for an
- * Organization, month or request the page has left is dropped. Create it during component setup.
- */
 export class PlannerRosterRead {
 	status = $state<PlannerRosterStatus>('idle');
 	rosters = $state.raw<ReadonlyMap<string, RosterView>>(new Map());
-	/** A refresh failed, so the shown counts may miss the latest write. */
 	stale = $state(false);
 
 	#request: MonthRequest | null = null;
 	#serial = 0;
 	#days = new SvelteMap<string, RosterDayRead>();
 	#dayOrg = $state<string | null>(null);
-	/** Bumped by each write, so a day read before it no longer counts as asked for. */
 	#generation = $state(0);
 	#dayGeneration = new Map<string, number>();
 
@@ -63,7 +50,6 @@ export class PlannerRosterRead {
 		});
 	}
 
-	/** Starts the read for `month` unless that month was already requested, even if it failed. */
 	load(request: MonthRequest): void {
 		untrack(() => {
 			const current = this.#request;
@@ -80,7 +66,6 @@ export class PlannerRosterRead {
 		});
 	}
 
-	/** Reads the current month again after a write elsewhere moved the counts. */
 	refresh(): void {
 		if (this.#request) void this.#read(this.#request);
 	}
@@ -101,15 +86,10 @@ export class PlannerRosterRead {
 		});
 	}
 
-	/** The roster day the picker shows, or undefined before `loadDay` asked for it. */
 	day(request: DayRequest): RosterDayRead | undefined {
 		return request.orgId === this.#dayOrg ? this.#days.get(dayKey(request)) : undefined;
 	}
 
-	/**
-	 * Starts the read for one roster day unless it was asked for since the last write, even if it failed. Called from
-	 * an effect, the effect reruns after a write and refetches the day it shows.
-	 */
 	loadDay(request: DayRequest): void {
 		void this.#generation;
 		untrack(() => {
@@ -141,9 +121,9 @@ export class PlannerRosterRead {
 		const owns = () => serial === this.#serial;
 		const resource = `/org/${request.orgId}/api/duty-rosters?today=${request.today}&month=${request.month}`;
 		try {
-			const res = await withinOrganizationLifetime(fetch(resource), owns);
-			if (!res.ok) throw await withinOrganizationLifetime(buildRequestError(res, 'GET', resource), owns);
-			const rosters = plannerRostersSchema.parse(await withinOrganizationLifetime(res.json(), owns));
+			const res = await settleOnlyWithinOrganizationLifetime(fetch(resource), owns);
+			if (!res.ok) throw await settleOnlyWithinOrganizationLifetime(buildRequestError(res, 'GET', resource), owns);
+			const rosters = plannerRostersSchema.parse(await settleOnlyWithinOrganizationLifetime(res.json(), owns));
 			this.rosters = decodePlannerRosters(rosters);
 			this.status = 'ready';
 			this.stale = false;
@@ -163,9 +143,9 @@ export class PlannerRosterRead {
 		const owns = () => request.orgId === this.#dayOrg && this.#dayGeneration.get(key) === generation;
 		const resource = `/org/${request.orgId}/api/duty-rosters/day?typeId=${request.typeId}&date=${request.date}&today=${request.today}`;
 		try {
-			const res = await withinOrganizationLifetime(fetch(resource), owns);
-			if (!res.ok) throw await withinOrganizationLifetime(buildRequestError(res, 'GET', resource), owns);
-			const day = rosterDayReplySchema.parse(await withinOrganizationLifetime(res.json(), owns));
+			const res = await settleOnlyWithinOrganizationLifetime(fetch(resource), owns);
+			if (!res.ok) throw await settleOnlyWithinOrganizationLifetime(buildRequestError(res, 'GET', resource), owns);
+			const day = rosterDayReplySchema.parse(await settleOnlyWithinOrganizationLifetime(res.json(), owns));
 			this.#days.set(key, { status: 'ready', day });
 		} catch {
 			if (!owns()) return;
@@ -175,52 +155,48 @@ export class PlannerRosterRead {
 	}
 }
 
-/** Changes whenever this client confirms an assignment or availability write, either of which can move counts. */
 function rosterInputWrites(): number {
 	return dailyAssignmentsStore.writes + availabilityStore.writes;
 }
 
-/** The picks Fill from roster would make. Nothing is written. */
 export async function previewRosterFill(
 	orgId: string,
 	input: { typeId: string; today: string; from: string; through: string }
 ): Promise<RosterFillPreview> {
 	const resource = `/org/${orgId}/api/duty-rosters/fill/preview`;
-	const res = await withinOrganizationLifetime(
+	const res = await settleOnlyWithinOrganizationLifetime(
 		fetch(resource, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify(input)
 		})
 	);
-	if (!res.ok) throw await withinOrganizationLifetime(buildRequestError(res, 'POST', resource));
-	return rosterFillPreviewSchema.parse(await withinOrganizationLifetime(res.json()));
+	if (!res.ok) throw await settleOnlyWithinOrganizationLifetime(buildRequestError(res, 'POST', resource));
+	return rosterFillPreviewSchema.parse(await settleOnlyWithinOrganizationLifetime(res.json()));
 }
 
-/** Who could take a conflicted roster day, and the later roster days `assigneeId` taking it would re-pick. */
 export async function previewRosterReplacement(
 	orgId: string,
 	input: { typeId: string; today: string; date: string; assigneeId?: string }
 ): Promise<RosterReplacement> {
 	const resource = `/org/${orgId}/api/duty-rosters/replacement/preview`;
-	const res = await withinOrganizationLifetime(
+	const res = await settleOnlyWithinOrganizationLifetime(
 		fetch(resource, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify(input)
 		})
 	);
-	if (!res.ok) throw await withinOrganizationLifetime(buildRequestError(res, 'POST', resource));
-	return rosterReplacementSchema.parse(await withinOrganizationLifetime(res.json()));
+	if (!res.ok) throw await settleOnlyWithinOrganizationLifetime(buildRequestError(res, 'POST', resource));
+	return rosterReplacementSchema.parse(await settleOnlyWithinOrganizationLifetime(res.json()));
 }
 
-/** The other days of a roster `date` could trade with, and the A, D or U each new placement would carry. */
 export async function previewRosterSwap(
 	orgId: string,
 	input: { typeId: string; today: string; date: string }
 ): Promise<RosterSwapOptions> {
 	const resource = `/org/${orgId}/api/duty-rosters/swap?typeId=${input.typeId}&today=${input.today}&date=${input.date}`;
-	const res = await withinOrganizationLifetime(fetch(resource));
-	if (!res.ok) throw await withinOrganizationLifetime(buildRequestError(res, 'GET', resource));
-	return rosterSwapOptionsSchema.parse(await withinOrganizationLifetime(res.json()));
+	const res = await settleOnlyWithinOrganizationLifetime(fetch(resource));
+	if (!res.ok) throw await settleOnlyWithinOrganizationLifetime(buildRequestError(res, 'GET', resource));
+	return rosterSwapOptionsSchema.parse(await settleOnlyWithinOrganizationLifetime(res.json()));
 }

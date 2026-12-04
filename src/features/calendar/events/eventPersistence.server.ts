@@ -21,7 +21,6 @@ export interface CalendarEventPersistence {
 	listEvents(when: EventListWhen, today: string): Promise<CalendarEvent[]>;
 	findEvent(id: string): Promise<CalendarEvent | null>;
 	listActivity(eventId: string): Promise<EventActivity[]>;
-	/** Retrying the same id converges on the event the first attempt created, with `created` false. */
 	createEvent(id: string, draft: EventDraft): Promise<{ event: CalendarEvent; created: boolean }>;
 	updateEvent(id: string, draft: EventDraft): Promise<CalendarEvent | null>;
 	cancelEvent(id: string, reason: string | null): Promise<CalendarEvent>;

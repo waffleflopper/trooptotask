@@ -4,7 +4,6 @@
 	import { cn } from '$lib/utils.js';
 
 	type Density = 'default' | 'dense';
-	/** `editorial` drops the frame and fill so the table reads as ruled rows on the page, as editorial settings lists do. */
 	type Variant = 'framed' | 'editorial';
 
 	type Props = HTMLAttributes<HTMLDivElement> & {

@@ -101,8 +101,6 @@
 	);
 	const selectedPersonId = $derived(selectedPerson?.id ?? '');
 	const selectedTaskKey = $derived(selectedTask?.id ?? '');
-	// The pair's capture is resolved when the pair is chosen, not on every store change: a save in flight adds or
-	// replaces the capture optimistically and rolls it back on failure, and neither may retitle or reseed the dialog.
 	const activeExistingCompletion = $derived.by(() => {
 		if (existingCompletion) return existingCompletion;
 		if (!selectedPersonId || !selectedTaskKey) return undefined;

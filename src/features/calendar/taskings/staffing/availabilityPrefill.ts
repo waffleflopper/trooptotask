@@ -2,10 +2,8 @@ import { dateOnlySchema, isUuid } from '$lib/utils/inputSchemas';
 import type { TaskingExecution } from '../taskingModel';
 import type { TaskingPick } from './staffingModel';
 
-/** What fits in a link; Bulk Status takes at most this many People from one. */
 export const PREFILL_PEOPLE_LIMIT = 200;
 
-/** The People and dates a Tasking hands to Bulk Status. The link is a request, never an authorization. */
 export interface AvailabilityPrefill {
 	taskingId: string;
 	personnelIds: string[];
@@ -16,7 +14,6 @@ export interface AvailabilityPrefill {
 export const taskingHref = (orgUrlSegment: string, taskingId: string) =>
 	`/org/${orgUrlSegment}/calendar/taskings/${taskingId}`;
 
-/** Picks that count, among those the reader may set Availability for. */
 export function availabilityTargets(picks: TaskingPick[], canSet: (groupId: string | null) => boolean): TaskingPick[] {
 	return picks.filter((pick) => pick.reviewSince === null && !pick.archived && canSet(pick.groupId));
 }
@@ -37,7 +34,6 @@ export function setAvailabilityHref(
 	return `/org/${orgUrlSegment}/calendar/bulk?${params}`;
 }
 
-/** Anything malformed is dropped; a prefill without a Tasking or valid dates is no prefill at all. */
 export function readAvailabilityPrefill(params: Pick<URLSearchParams, 'get'>): AvailabilityPrefill | null {
 	const taskingId = params.get('tasking');
 	const startDate = dateOnlySchema.safeParse(params.get('from'));

@@ -1,5 +1,3 @@
--- Sign-in, failed sign-in, MFA and every rate-limit entry keep for 90 days, every other entry for 3 years. Only the server
--- runs the cleanup, and it removes exactly the rows past their own limit.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -8,8 +6,6 @@ CREATE FUNCTION pg_temp.id(p_suffix text) RETURNS uuid LANGUAGE sql IMMUTABLE AS
   SELECT ('d2560000-0000-4000-8000-' || lpad(p_suffix, 12, '0'))::uuid;
 $$;
 
--- Written out here, not read from the function, so the test fails if the saved list drifts from the TypeScript one in
--- src/lib/audit/retention.ts.
 CREATE FUNCTION pg_temp.short_kinds() RETURNS text[] LANGUAGE sql IMMUTABLE AS $$
   SELECT ARRAY[
     'auth.login_success', 'auth.login_failure', 'auth.mfa_verify', 'security.rate_limit_violation',

@@ -23,13 +23,9 @@
 		setUp,
 		footer = {}
 	}: {
-		/** What Set it up now leads to on this step. */
 		setUpHint: string;
-		/** What Later leaves in place on this step. */
 		laterHint: string;
-		/** The step's editor or entry point, shown while Set it up now is chosen and the feature is on. */
 		setUp: Snippet;
-		/** The footer while Set it up now is chosen and the feature is on. */
 		footer?: SetupFooterProps;
 	} = $props();
 

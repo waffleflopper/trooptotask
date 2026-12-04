@@ -19,15 +19,10 @@
 		title: string;
 		subtitle: string;
 		timing: string;
-		/** The owning page at this record; the whole row opens it. */
 		href: string;
-		/** Runs before the link navigates, for a destination that opens from client state rather than the URL. */
 		onOpen?: () => void;
-		/** Buttons that act in place, beside the chevron. */
 		action?: Snippet;
-		/** An expanded panel under the row, inside the same rule. */
 		children?: Snippet;
-		/** The row and its panel share an accent tint while the viewer works in the panel. */
 		expanded?: boolean;
 	}
 

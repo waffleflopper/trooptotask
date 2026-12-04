@@ -3,7 +3,6 @@ import { selectAllSupabaseRows } from '$lib/server/supabasePagination.server';
 import type { Notification } from './contracts';
 import type { NotificationStore } from './contracts.server';
 
-/** The supplied request-user client retains notification RLS, including concealed peer rows. */
 export function createSupabaseNotificationStore(supabase: SupabaseClient): NotificationStore {
 	return {
 		async findNotification(orgId, id) {

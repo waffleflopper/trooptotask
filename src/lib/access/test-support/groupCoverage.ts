@@ -1,7 +1,6 @@
 import { projectOrganizationAccessGrant } from '../memberAccessProjection';
 import type { GroupCoverage, ScopeSet } from '../memberAccessShape';
 
-/** Synthetic SQL result for tests. Omitting coverage models a flat Organization. */
 export function groupCoverageForTest(scope: ScopeSet, coveredGroupIds?: readonly string[]): GroupCoverage {
 	return projectOrganizationAccessGrant(
 		{

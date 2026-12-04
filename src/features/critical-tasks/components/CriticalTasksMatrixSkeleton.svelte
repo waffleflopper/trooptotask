@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { Skeleton } from '$lib/components/ui/skeleton';
 
-	/** `toolbar`: also stand in for the controls, for a page that has not mounted yet. */
 	let { toolbar = false }: { toolbar?: boolean } = $props();
 </script>
 
@@ -20,7 +19,6 @@
 			<Skeleton class="h-5 w-20 shrink-0" />
 		{/each}
 	</div>
-	<!-- One wide Soldier column, a tall header for the rotated task names, then a row per person. -->
 	<div
 		class="grid min-h-0 flex-1 grid-cols-[minmax(9rem,1fr)_repeat(3,minmax(4rem,9.375rem))] content-start gap-px overflow-hidden rounded-lg border bg-border"
 		aria-hidden="true"

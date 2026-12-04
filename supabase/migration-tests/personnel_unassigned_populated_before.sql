@@ -1,4 +1,3 @@
--- Saved Personnel identities and values on the schema before the row-scope repair.
 BEGIN;
 DO $$
 BEGIN

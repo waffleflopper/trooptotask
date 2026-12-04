@@ -59,9 +59,7 @@
 		shell.affordanceForFeatureAction(POLICY_ACTION_CATALOG.criticalTasks.recordCompletion, personResource).allowed
 	);
 
-	/** `fromUrl` marks a drawer the address names, so Back closes it with the intent. */
 	let drawer = $state<(ReadinessDrawerTarget & { fromUrl: boolean }) | null>(null);
-	/** A link to an item that no longer applies opens the picker instead of an empty drawer. */
 	const drawerItemId = $derived.by(() => {
 		if (!drawer?.id) return null;
 		const id = drawer.id;
@@ -113,7 +111,6 @@
 	</section>
 {/snippet}
 
-<!-- Shaped like each block with the least it shows: the Evaluation card's empty state, both Loss dates, one Onboarding line. -->
 {#snippet railSkeleton(label: string, lines: number)}
 	<div class="flex flex-col gap-2 px-1" aria-busy="true" aria-label={label}>
 		<Skeleton class="h-3.5 w-20" />

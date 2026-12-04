@@ -15,7 +15,6 @@
 		items?: ReadinessBandLegendItem[];
 		ariaLabel?: string;
 		palette?: ReadinessBandPalette;
-		/** Key for the upcoming hot-spot marker drawn by a cell's `drop`. */
 		dropLabel?: string;
 	} = $props();
 </script>

@@ -2,7 +2,6 @@ import type { SupabaseClient } from '$lib/server/database';
 import { selectAllSupabaseRows } from '$lib/server/supabasePagination.server';
 import type { TrainingSupportReader } from '../supportReadTypes';
 
-/** Training selects and maps its own saved configuration, after delivery admission. */
 export function createTrainingSupportReader(client: SupabaseClient): TrainingSupportReader {
 	return {
 		async countTrainingTypesByOrganization(organizationIds) {

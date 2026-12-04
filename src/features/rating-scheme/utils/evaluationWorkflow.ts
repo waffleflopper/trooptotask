@@ -38,14 +38,14 @@ export function workflowStatusLabel(workflowStatus: WorkflowStatus | null): stri
 	return STEP_BY_VALUE.get(workflowStatus)?.label ?? workflowStatus;
 }
 
-/** Maps the fourteen steps onto five phases: drafting, rater, senior or intermediate rater, reviewer and Soldier, submitted. */
 export function evaluationPhase(workflowStatus: WorkflowStatus | null): EvaluationPhase {
 	if (!workflowStatus) return { step: 0, label: 'Not tracked' };
 	return { step: STEP_BY_VALUE.get(workflowStatus)!.phase, label: workflowStatusLabel(workflowStatus) };
 }
 
-// Matches the database's btrim, which strips spaces only, so a tab-only name still counts as an evaluator.
-const hasRole = (personId: string | null, name: string | null) => personId !== null || /[^ ]/.test(name ?? '');
+const hasNonSpaceName = (name: string | null) => /[^ ]/.test(name ?? '');
+
+const hasRole = (personId: string | null, name: string | null) => personId !== null || hasNonSpaceName(name);
 
 export function workflowRoles(
 	entry: Pick<
@@ -63,20 +63,14 @@ function isPresentStep(step: WorkflowStep, roles: WorkflowRoles): boolean {
 	return !step.role || roles[step.role];
 }
 
-/** The steps an entry's evaluators make possible, in chain order. */
 function presentSteps(roles: WorkflowRoles): WorkflowStep[] {
 	return WORKFLOW_STEPS.filter((step) => isPresentStep(step, roles));
 }
 
-/** Where the Jump to step control can send an entry: every present step but the one it is on, in chain order. */
 export function workflowJumpTargets(workflowStatus: WorkflowStatus | null, roles: WorkflowRoles): WorkflowStep[] {
 	return presentSteps(roles).filter((step) => step.value !== workflowStatus);
 }
 
-/**
- * The one-step buttons. Back and Next walk the present steps and skip the optional Command Review, which drafting
- * reaches with its own button. A step left by a removed role still moves to its present neighbours.
- */
 export function workflowMoves(workflowStatus: WorkflowStatus | null, roles: WorkflowRoles): WorkflowMove[] {
 	if (workflowStatus === null) {
 		return [

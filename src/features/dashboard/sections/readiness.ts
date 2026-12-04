@@ -11,7 +11,6 @@ import { hasOnboardingTemplate } from './setupChecks';
 const { criticalTasks, onboarding, ratingScheme, training } = POLICY_ACTION_CATALOG;
 const NAMED_LOSSES = 3;
 
-/** The bands Training reports color by, read as the Dashboard's three tones. */
 const TONE_BY_BAND = {
 	goal: 'good',
 	near: 'warning',
@@ -25,7 +24,6 @@ function percentOf(part: number, whole: number): number {
 	return whole === 0 ? 100 : Math.max(0, Math.floor((part * 100) / whole));
 }
 
-/** Person-based currency: a Person with any expired, missing or orange-warning requirement is not current. */
 export const trainingReadiness: ReadinessSource = (inputs, access) => {
 	const summary = inputs.page.trainingSummary;
 	const column = {
@@ -89,7 +87,6 @@ export const trainingReadiness: ReadinessSource = (inputs, access) => {
 	};
 };
 
-/** The Group with the lowest currency, among two or more Groups that have People. */
 function lowestGroupCurrency(
 	inputs: DashboardInputs,
 	delinquentByGroup: ReadonlyMap<string | null, number>
@@ -112,10 +109,6 @@ function lowestGroupCurrency(
 	return { name: lowest.name, percent: percentOf(lowest.current, lowest.total) };
 }
 
-/**
- * Readiness is per task and Soldier; the bar is per Soldier so its shares add up: below the threshold,
- * at risk (at or above it with a task expiring soon), and ready (everyone else with an applicable task).
- */
 export const criticalTasksReadiness: ReadinessSource = (inputs, access) => {
 	const summary = inputs.page.ictlSummary;
 	const column = {

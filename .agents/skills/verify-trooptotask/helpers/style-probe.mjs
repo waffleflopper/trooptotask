@@ -1,6 +1,3 @@
-// Read-only computed-style probe for equivalence checks across a styling migration.
-// `readStyleProbe` runs inside the owned page; `diffStyleProbes` compares two saved reads in Node.
-
 export const styleProperties = [
 	'background-color',
 	'background-image',
@@ -68,11 +65,9 @@ export const defaultStyleSelectors = [
 	'[data-slot="alert"]'
 ];
 
-// Runs in the owned page. Pure read: no events, no attribute writes, no scrolling.
 export function readStyleProbe(target, selectors, properties, limit) {
 	const document = target.document;
 	const text = (n) => (n.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
-	// SVG geometry stays whole so a reshaped chart mark with the same box still differs.
 	const geometry = /^(d|points|viewBox|transform)$/;
 	const attributes = (n) =>
 		Object.fromEntries(
@@ -84,7 +79,6 @@ export function readStyleProbe(target, selectors, properties, limit) {
 	for (const selector of selectors) {
 		let nodes;
 		try {
-			// A toolbar's hidden measuring copies would double every match and carry no visible style.
 			nodes = [...document.querySelectorAll(selector)].filter((n) => !n.closest('[data-toolbar-measure]'));
 		} catch {
 			entries.push({ selector, error: 'invalid selector' });
@@ -115,15 +109,10 @@ export function readStyleProbe(target, selectors, properties, limit) {
 	};
 }
 
-// Extra selectors add to the defaults; a repeated selector is read once.
 export function resolveStyleSelectors(extras = []) {
 	return [...new Set([...defaultStyleSelectors, ...extras])];
 }
 
-// Reads from a different page, viewport or theme are not comparable, so those differences
-// come first. Elements pair by selector and index. A selector read by only one side, a changed
-// count, text or attribute shows the page state differed or a role/name changed; a changed
-// style property shows a visual change.
 export function diffStyleProbes(before, after, { ignoreAttributes = [] } = {}) {
 	const differences = [];
 	const note = (selector, index, field, was, now) => differences.push({ selector, index, field, was, now });
@@ -140,7 +129,6 @@ export function diffStyleProbes(before, after, { ignoreAttributes = [] } = {}) {
 			note(entry.selector, null, 'selector-removed', 'present', 'absent');
 			continue;
 		}
-		// A selector that failed on either side measured nothing, so it cannot count as equal.
 		if (entry.error || other.error) {
 			note(entry.selector, null, 'selector-error', entry.error ?? null, other.error ?? null);
 			continue;

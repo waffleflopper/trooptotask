@@ -3,7 +3,6 @@ import type { OnboardingWorkflowPersistence } from '../persistenceContracts';
 import type { PersonnelOnboardingSummary } from '../onboarding.types';
 import { getProgress } from '../onboardingProgress';
 
-/** Onboarding owns the per-Person packet summary; delivery supplies the Person after Onboarding view admission. */
 export async function loadPersonnelOnboardingSummary(input: {
 	onboardingWorkflow: Pick<OnboardingWorkflowPersistence, 'findLatestPacketForPersonnel'>;
 	loadAuthorizedPerson: () => Promise<Personnel>;

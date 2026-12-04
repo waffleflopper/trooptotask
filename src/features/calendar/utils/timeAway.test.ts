@@ -46,20 +46,14 @@ const adams = person('adams', 'Adams', 'alpha');
 const baker = person('baker', 'Baker', 'bravo');
 const bell = person('bell', 'Bell', 'bravo');
 
-// A 10-day span, 1 to 10 March 2026, for four people.
 const entries: AvailabilityEntry[] = [
-	// Able: leave 1-3 (starts before the span), then TDY from 8 that runs past the end.
 	away('e1', 'able', 'leave', '2026-02-27', '2026-03-03'),
 	away('e2', 'able', 'tdy', '2026-03-08', '2026-03-14'),
-	// Adams: leave 4-5 and an appointment 5-6; 5 March counts once, under the entry listed first.
 	away('e3', 'adams', 'leave', '2026-03-04', '2026-03-05'),
 	away('e4', 'adams', 'appt', '2026-03-05', '2026-03-06'),
-	// Adams goes out again on 30 March and, first, on 20 March.
 	away('e5', 'adams', 'tdy', '2026-03-30', '2026-04-02'),
 	away('e6', 'adams', 'appt', '2026-03-20', '2026-03-21'),
-	// Baker: sick, which is not counted as away below.
 	away('e7', 'baker', 'sick', '2026-03-02', '2026-03-03'),
-	// Bell: leave the whole span, and an earlier stretch outside it.
 	away('e8', 'bell', 'leave', '2026-03-01', '2026-03-10'),
 	away('e9', 'bell', 'leave', '2026-02-01', '2026-02-05')
 ];

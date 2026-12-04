@@ -24,7 +24,6 @@ function at(url: string, help?: HelpState | null) {
 	current.state = help === undefined ? {} : { help };
 }
 
-/** A shallow entry: the address bar shows `visible` while `page.url` is still the loaded page. */
 function atShallow(loaded: string, visible: string, help: HelpState) {
 	at(loaded);
 	current.shallow = { url: new URL(visible) };
@@ -153,7 +152,6 @@ describe('closing Help', () => {
 	});
 });
 
-/** A browser history stack that applies what helpNavigation asks of `goto` and `history`. */
 function browserHistory(startUrl: string) {
 	type Entry = { url: string; state: { help?: HelpState | null } };
 	const entries: Entry[] = [{ url: startUrl, state: {} }];
@@ -181,7 +179,6 @@ function browserHistory(startUrl: string) {
 		get urls() {
 			return entries.map((entry) => entry.url);
 		},
-		/** The entries from the first page up to the one showing, which Back would have to cross to leave. */
 		get depth() {
 			return index + 1;
 		},
@@ -268,7 +265,6 @@ describe('Help after an invalidation resets the page state', () => {
 
 	const guide = { guide: 'a', depth: 2 };
 
-	/** What `invalidate()` leaves behind: the shallow entry and its URL, without the state. */
 	function invalidated(visible: string) {
 		current.shallow = { url: new URL(visible) };
 		current.state = {};

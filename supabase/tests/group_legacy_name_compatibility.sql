@@ -17,7 +17,6 @@ INSERT INTO public.groups (id, organization_id, name, sort_order) VALUES
   (pg_temp.id(202), pg_temp.id(101), 'Legacy HQ', 1),
   (pg_temp.id(203), pg_temp.id(101), 'Legacy Ward', 2);
 
--- These names could exist before the tree migration reserved its path separator.
 ALTER TABLE public.groups DISABLE TRIGGER groups_set_path;
 UPDATE public.groups SET name = 'HQ / Supply' WHERE id = pg_temp.id(202);
 UPDATE public.groups SET name = 'Ward / Desk' WHERE id = pg_temp.id(203);

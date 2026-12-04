@@ -5,7 +5,6 @@ export const hostLabel = (host: EventHost, orgName: string) => (host.kind === 'o
 export const memberLabel = (userId: string | null, members: MemberLabels) =>
 	(userId && members[userId]) || 'Former member';
 
-/** One Activity line, with the cancellation reason kept apart so it reads as the canceller's own words. */
 export function describeActivity(
 	fact: EventActivityFact,
 	members: MemberLabels,

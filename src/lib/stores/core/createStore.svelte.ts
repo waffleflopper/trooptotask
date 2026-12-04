@@ -10,7 +10,7 @@ import type { BeforeAddHook } from './optimistic';
 import {
 	organizationLifetime,
 	stillInOrganizationLifetime,
-	withinOrganizationLifetime,
+	settleOnlyWithinOrganizationLifetime,
 	withinOrganizationWrite
 } from './lifetime.svelte';
 import {
@@ -32,28 +32,16 @@ export interface StoreConfig<T extends { id: string }> {
 	onError?: (operation: string, error?: unknown) => void;
 }
 
-/**
- * A snapshot read whose request left at a known point in the confirmed history. Reconciling it
- * replaces what the snapshot covers, then re-applies every change the store confirmed after the
- * request left, because the server may have read before them. A snapshot whose request left
- * before an adopted full read changes nothing; one older than the retained changes throws
- * `SnapshotTooOldError`.
- */
 export interface StoreRead<T extends { id: string }> {
 	reconcile(snapshot: T[], covers: (item: T) => boolean): T[];
 	close(): void;
 }
 
-/** A read of every row that supersedes snapshots whose requests left before it began. */
 export interface StoreAdoption<T extends { id: string }> {
 	adopt(snapshot: T[]): T[];
 	close(): void;
 }
 
-/**
- * `removed` carries the real deleted count, which is zero when the rows were already gone. `partial`
- * stopped before the last ID: `completedIds` left the store and the rest remain. `failed` removed nothing.
- */
 export type BatchRemovalOutcome =
 	| { kind: 'removed'; deleted: number }
 	| { kind: 'partial'; deleted: number; completedIds: string[] }
@@ -64,19 +52,14 @@ export interface Store<T extends { id: string }> {
 	readonly rawItems: T[];
 	readonly orgId: string;
 	readonly loadVersion: number;
-	/** Writes the server confirmed. Loads and reads leave it unchanged, so a reader can refetch what a write moved. */
 	readonly writes: number;
 	readonly busy: boolean;
 	load(items: T[], orgId: string): void;
-	/** `since` is the sequence the request carried; it defaults to now for a request about to leave. */
 	beginRead(since?: number): StoreRead<T>;
-	/** Begin just before requesting every row. */
 	beginAdoption(): StoreAdoption<T>;
 	add(data: Omit<T, 'id'>): Promise<T | null>;
-	/** Resolves to the saved entries (a partial batch may save fewer); rejects with the error when none saved. */
 	addBatch(entries: Omit<T, 'id'>[]): Promise<T[]>;
 	update(id: string, data: Partial<Omit<T, 'id'>>): Promise<boolean>;
-	/** Like `update`, but a failed write rejects with its error and skips `onError`, so the caller can show the reason. */
 	updateOrThrow(id: string, data: Partial<Omit<T, 'id'>>): Promise<boolean>;
 	remove(id: string): Promise<DeleteResult>;
 	removeBool(id: string): Promise<boolean>;
@@ -117,7 +100,6 @@ export function createStoreWithInternals<T extends { id: string }>(
 	let prunedThrough = 0;
 	let supersededBefore = 0;
 
-	// A response can arrive well after its request left, so keep recent changes and any an open read needs.
 	function pruneConfirmedChanges() {
 		const expired = Date.now() - CONFIRMED_CHANGE_RETENTION_MS;
 		const needed = Math.min(...openReads.map((read) => read.since));
@@ -138,7 +120,6 @@ export function createStoreWithInternals<T extends { id: string }>(
 		writesVal.set(++writes);
 	}
 
-	// Writers outside this module only report a new array, so their change is the difference.
 	const serverState: typeof loadedState = {
 		get items() {
 			return loadedState.items;
@@ -184,7 +165,6 @@ export function createStoreWithInternals<T extends { id: string }>(
 	}
 
 	function beginAdoption(): StoreAdoption<T> {
-		// A fresh number orders this read after every request that already left, even one with no change between.
 		const barrier = nextConfirmedSequence();
 		const read = beginRead(barrier);
 		return {
@@ -197,10 +177,9 @@ export function createStoreWithInternals<T extends { id: string }>(
 		};
 	}
 
-	// A response also goes stale when the store loads another Organization without a shell remount.
 	function withinOrganization<R>(work: Promise<R>): Promise<R> {
 		const version = organizationVersion;
-		return withinOrganizationLifetime(work, () => version === organizationVersion);
+		return settleOnlyWithinOrganizationLifetime(work, () => version === organizationVersion);
 	}
 
 	function withinWrite<R>(
@@ -212,8 +191,6 @@ export function createStoreWithInternals<T extends { id: string }>(
 		const version = organizationVersion;
 		const sameLifetime = stillInOrganizationLifetime();
 		const isCurrent = () => version === organizationVersion;
-		// Start now, while adapter URLs still belong to this Organization, and capture synchronous throws too.
-		// The commit and the log entry's removal land in one step, so no render shows the saved row beside its draft.
 		const settled = new Promise<R>((resolve) => resolve(work())).then(
 			(value) => {
 				try {

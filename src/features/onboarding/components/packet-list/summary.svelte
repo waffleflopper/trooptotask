@@ -8,10 +8,8 @@
 		template: string;
 		dates: string;
 		took: string;
-		/** Took well past the typical time. */
 		tookLong: boolean;
 		final: string;
-		/** The packet stopped before every step was done. */
 		finalShort: boolean;
 		outcome: PacketOutcome;
 	}
@@ -19,7 +17,6 @@
 	let { name, meta, template, dates, took, tookLong, final, finalShort, outcome }: Props = $props();
 
 	const cell = 'grid min-w-0 content-start gap-0.5';
-	// The header names these columns on wide screens; stacked rows name them in place.
 	const label = 'font-mono text-xs tracking-wider text-muted-foreground uppercase md:sr-only';
 </script>
 

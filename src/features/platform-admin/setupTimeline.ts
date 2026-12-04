@@ -24,9 +24,6 @@ function expiresIn(iso: string, now: Date): string {
 	return `in ${days} ${days === 1 ? 'day' : 'days'}`;
 }
 
-/**
- * The setup email's story as sentences, oldest first. Links arrive newest first; only the newest can still be waiting.
- */
 export function setupTimelineEntries(timeline: SetupEmailTimeline, now: Date, email?: string): TimelineEntry[] {
 	const entries: TimelineEntry[] = [];
 	const add = (entry: TimelineEntry) => entries.push(entry);
@@ -104,7 +101,6 @@ export function sortByTime(entries: TimelineEntry[]): TimelineEntry[] {
 		.map(({ entry }) => entry);
 }
 
-/** How a person got in: each access request for their email, as short sentences. */
 export function accessHistoryEntries(history: PersonAccessHistory[]): TimelineEntry[] {
 	const entries: TimelineEntry[] = [];
 	for (const request of history) {
@@ -139,7 +135,6 @@ export function accessHistoryEntries(history: PersonAccessHistory[]): TimelineEn
 	return sortByTime(entries);
 }
 
-/** The request's own steps for a person who has not finished setup, ahead of the setup email's story. */
 export function requestEntries(request: {
 	id: string;
 	created_at: string;

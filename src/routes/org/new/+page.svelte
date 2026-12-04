@@ -12,18 +12,15 @@
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 	let loading = $state(false);
-	// A no-JS failure re-renders with the submitted name; with JS, later edits must survive a delayed failure.
 	let nameDraft = $state(untrack(() => form?.name ?? ''));
 	let createButton = $state<HTMLElement | null>(null);
 	let unexpectedError = $state<string | null>(null);
-	// A new submission supersedes the failure on screen; only a failure the server returns for it shows again.
 	let supersededForm = $state.raw<ActionData | undefined>(undefined);
 	const failure = $derived(form === supersededForm ? undefined : form?.error);
 	let active = true;
 	onDestroy(() => {
 		active = false;
 	});
-	// Only a 400 rejects the name itself; other failures belong to the request.
 	const nameError = $derived(page.status === 400 && failure ? failure : '');
 	const requestError = $derived(unexpectedError ?? (failure && !nameError ? failure : ''));
 </script>

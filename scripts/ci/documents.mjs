@@ -2,7 +2,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** @param {string} markdown */
 function prose(markdown) {
 	let fence = '';
 	let width = 0;
@@ -27,7 +26,6 @@ function prose(markdown) {
 		.join('\n');
 }
 
-/** @param {string} text */
 function anchors(text) {
 	const found = new Set();
 	const lines = prose(text).split('\n');
@@ -54,12 +52,13 @@ function anchors(text) {
 	return found;
 }
 
-/** @param {string} label */
 function referenceKey(label) {
 	return label.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
-/** @param {string} markdown */
+const LINK_DESTINATION_BALANCED_PARENS =
+	/(?<!\\)!?\[([^\]\n]*(?:\[[^\]\n]*\][^\]\n]*)*)\](?:\(\s*(?:<([^>\n]*)>|((?:[^\s()\\]|\\.|\((?:[^()\\]|\\.)*\))*))(?:\s+["'][^\n]*?["'])?\s*\)|\[([^\]\n]*)\])?/g;
+
 function destinations(markdown) {
 	const text = prose(markdown).replace(/(`+)([\s\S]*?)\1(?!`)/g, '');
 	const definitions = new Map();
@@ -68,23 +67,13 @@ function destinations(markdown) {
 		return '';
 	});
 	const found = [];
-	// Balanced parentheses cover file names such as guide(old).md and optional titles.
-	const links =
-		/(?<!\\)!?\[([^\]\n]*(?:\[[^\]\n]*\][^\]\n]*)*)\](?:\(\s*(?:<([^>\n]*)>|((?:[^\s()\\]|\\.|\((?:[^()\\]|\\.)*\))*))(?:\s+["'][^\n]*?["'])?\s*\)|\[([^\]\n]*)\])?/g;
-	for (const match of body.matchAll(links)) {
+	for (const match of body.matchAll(LINK_DESTINATION_BALANCED_PARENS)) {
 		const destination = match[2] ?? match[3] ?? definitions.get(referenceKey(match[4] || match[1]));
 		if (destination !== undefined) found.push(destination.replace(/\\([\\()[\] ])/g, '$1'));
 	}
 	return found;
 }
 
-/** External URLs are never fetched.
- * Non-Markdown destinations are checked for existence; their fragment semantics
- * belong to their renderer (for example GitHub source-code line links).
- * @param {string} repoRoot
- * @param {string[]} files
- * @returns {string[]}
- */
 export function checkDocuments(repoRoot, files) {
 	const root = path.resolve(repoRoot);
 	const errors = [];

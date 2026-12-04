@@ -21,6 +21,12 @@ from urllib.parse import urlsplit
 import uuid
 
 
+SUPABASE_CLI_ID_LIMIT = 40
+SUPABASE_CLI_ID_HEADROOM = 5
+PROJECT_PREFIX = "t2t-verify-"
+PROJECT_SUFFIX_LENGTH = SUPABASE_CLI_ID_LIMIT - SUPABASE_CLI_ID_HEADROOM - len(PROJECT_PREFIX)
+
+
 class Blocked(Exception):
     """Safe public failure, without provider command output."""
 
@@ -51,8 +57,6 @@ def load_database(repository):
 def execute(command, directory, environment, *, suppress_diagnostic=False, stream="stdout"):
     result = subprocess.run(command, cwd=directory, env=environment, capture_output=True, text=True)
     if result.returncode:
-        # The controlled psql command contains no provider tokens. Other outputs
-        # (especially Supabase startup and Docker inspect) may contain credentials.
         diagnostic = result.stderr[-4000:] if command[:2] == ["docker", "exec"] and not suppress_diagnostic else "Credential-bearing provider output suppressed."
         save(directory / "last-error.json", {"operation": command[:2], "exit": result.returncode, "diagnostic": diagnostic})
         raise Blocked(f"{command[0]} {command[1]} failed (exit {result.returncode}); inspect private provider/last-error.json, then retry cleanup.")
@@ -70,7 +74,7 @@ def owned(session):
     state = json.loads(marker.read_text())
     project = state.get("project", "")
     if (state.get("version") != 1 or state.get("session") != str(session)
-            or not re.fullmatch(r"t2t-verify-[0-9a-f]{24}", project)):
+            or not re.fullmatch(f"{PROJECT_PREFIX}[0-9a-f]{{{PROJECT_SUFFIX_LENGTH}}}", project)):
         raise Blocked("Missing or foreign provider ownership; create a new toolkit session.")
     workdir = session / "provider"
     config_path = workdir / "supabase/config.toml"
@@ -279,7 +283,6 @@ class ReviewFailureDatabase(OwnedDatabase):
         return json.loads(output)
 
     def arm(self, control):
-        # The lock repeats admission at the mutation boundary, closing the preflight race.
         self._execute(f"""
             BEGIN;
             SET LOCAL lock_timeout = '5s';
@@ -403,7 +406,6 @@ def deletion_review_failure(session, action, request_id=None):
                        "constraint": REVIEW_FAILURE_PREFIX + nonce, "request_id": request_id,
                        "organization_id": request["organization_id"], "resource_type": request["resource_type"],
                        "resource_id": request["resource_id"], "phase": "arming"}
-        # Retain the receipt if installation or its readback is interrupted.
         control["phase"] = "arming"
         save_review_failure_receipt(session, control)
         if not armed:
@@ -438,7 +440,6 @@ def totp(secret, at):
 
 
 def totp_code(session, user_id, at=None):
-    # The secret stays in this process; callers receive only the current short-lived code.
     user_id = canonical_uuid(user_id)
     factor = OwnedDatabase(session).totp_factor(user_id)
     if not factor or not re.fullmatch(r"[A-Z2-7]+=*", factor.get("secret") or ""):
@@ -447,8 +448,6 @@ def totp_code(session, user_id, at=None):
 
 
 def session_age(session, user_id, hours):
-    # Ages the provider's own session start so the app's real 24-hour check runs;
-    # it proves the hook's exit, not elapsed wall-clock time.
     user_id = canonical_uuid(user_id)
     if not re.fullmatch(r"[1-9]|[1-3][0-9]|4[0-8]", str(hours)):
         raise Blocked("Use session-age with 1 to 48 hours.")
@@ -459,7 +458,6 @@ def session_age(session, user_id, hours):
 
 
 def mfa_age(session, user_id, minutes):
-    # Back-dates the provider's own MFA verification so the app's real 10-minute check runs.
     user_id = canonical_uuid(user_id)
     if not re.fullmatch(r"[1-9]|[1-5][0-9]|60", str(minutes)):
         raise Blocked("Use mfa-age with 1 to 60 minutes.")
@@ -477,9 +475,6 @@ def session_count(session, user_id):
 def verification_auth_config(config, origin):
     config["auth"]["site_url"] = origin
     config["auth"]["additional_redirect_urls"] = [origin]
-    # The app's MFA challenge and account security use Supabase TOTP, which the
-    # repository's local config leaves off. Enable it only for this disposable
-    # provider; signup, password policies and all abuse limits stay as configured.
     config["auth"]["mfa"]["totp"]["enroll_enabled"] = True
     config["auth"]["mfa"]["totp"]["verify_enabled"] = True
     return config
@@ -487,9 +482,6 @@ def verification_auth_config(config, origin):
 
 def verification_excluded_services(excluded):
     """CI's exclusions minus the services verification journeys use."""
-    # Sign-in Roster verification exercises real private PDF upload/download. The
-    # provider sends email-change confirmations itself; without its local Mailpit
-    # capture the change fails and Account Security cannot reach its pending state.
     return ",".join(service for service in excluded.split(",") if service not in ("storage-api", "mailpit"))
 
 
@@ -504,16 +496,13 @@ def create(session, repository, origin):
             or parsed.username or parsed.password or parsed.path not in ("", "/") or parsed.query or parsed.fragment):
         raise Blocked("App origin must be http://127.0.0.1:<owned-app-port>.")
     database = load_database(repository)
-    # Existing CI helper logs commands; capture those so stdout stays JSON-only.
     with contextlib.redirect_stdout(io.StringIO()):
         environment = database.local_docker_environment(repository)
     source = tomllib.loads((repository / "supabase/config.toml").read_text())
     held = database.reserve_ports(len(list(database.port_fields(source))))
     workdir = session / "provider"
     workdir.mkdir(mode=0o700)
-    # Supabase CLI truncates IDs at 40 chars, including in resource labels.
-    # Keep the entire chosen identity below that limit (35 chars / 96 random bits).
-    project = "t2t-verify-" + uuid.uuid4().hex[:24]
+    project = PROJECT_PREFIX + uuid.uuid4().hex[:PROJECT_SUFFIX_LENGTH]
     attempted = False
     try:
         ports = [sock.getsockname()[1] for sock in held]
@@ -535,7 +524,6 @@ def create(session, repository, origin):
                 workdir, environment)
         if not containers(state, workdir, environment):
             raise Blocked("Supabase returned success without containers bearing the exact owned project label.")
-        # Same pinned-image workaround as CI; applies only to the new disposable DB.
         execute(["docker", "exec", "-e", "PGPASSWORD=postgres", f"supabase_db_{project}",
                  "psql", "-U", "supabase_admin", "-d", "postgres", "-v", "ON_ERROR_STOP=1",
                  "-c", "ALTER SYSTEM SET supautils.hint_roles = '';", "-c", "SELECT pg_reload_conf();"],
@@ -553,7 +541,6 @@ def create(session, repository, origin):
         return status(session)
     except BaseException:
         if attempted:
-            # Retain the ownership marker when cleanup fails so it can be retried.
             try:
                 cleanup(session)
             except Exception:

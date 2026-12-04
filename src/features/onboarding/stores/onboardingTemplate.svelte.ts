@@ -23,7 +23,6 @@ export interface OnboardingTemplateWorkspaceOrganization {
 	actorId: string;
 	routeSegment: string;
 	canConfigure: boolean;
-	/** Only an Organization owner or admin may choose the default template. */
 	canSetDefault: boolean;
 }
 
@@ -107,7 +106,6 @@ export interface OnboardingTemplateWorkspaceAdapter {
 	createTemplate(input: CreateTemplateInput): Promise<OnboardingTemplateWorkspaceResult<OnboardingTemplate>>;
 	updateTemplate(input: UpdateTemplateInput): Promise<OnboardingTemplateWorkspaceResult<OnboardingTemplate>>;
 	deleteTemplate(id: string): Promise<OnboardingTemplateWorkspaceResult<{ success: true }>>;
-	/** A null template clears the default. */
 	setDefaultTemplate(
 		templateId: string | null
 	): Promise<OnboardingTemplateWorkspaceResult<{ templateId: string | null }>>;
@@ -186,7 +184,6 @@ export const onboardingTemplateStore = {
 		hydrationVersion += 1;
 	},
 
-	/** Records saved Templates edits without counting as a new workspace snapshot. */
 	publish(templates: OnboardingTemplate[], steps: OnboardingTemplateStep[], orgId: string) {
 		hydratedTemplates = [...templates];
 		hydratedSteps = [...steps];
@@ -412,7 +409,6 @@ export class OnboardingTemplateWorkspace {
 		return this.#trainingTypes;
 	}
 
-	/** Types a step can name: not archived, except the one this step already uses. */
 	get stepTrainingTypeChoices(): TrainingTypeLabel[] {
 		return this.#trainingTypes.filter((type) => !type.archivedAt || type.id === this.stepDraft.trainingTypeId);
 	}
@@ -446,7 +442,6 @@ export class OnboardingTemplateWorkspace {
 		return true;
 	}
 
-	/** True when the open step form (new or edited) differs from what it opened with. */
 	get stepDraftDirty(): boolean {
 		if (!this.#addingStep && !this.#editingStepId) return false;
 		return this.newStageName.trim() !== '' || JSON.stringify(this.stepDraft) !== this.#stepDraftBaseline;
@@ -581,7 +576,6 @@ export class OnboardingTemplateWorkspace {
 		}
 	}
 
-	/** Makes the template the Organization's default, or clears the default when `templateId` is null. */
 	async setDefaultTemplate(templateId: string | null): Promise<OnboardingTemplateWorkspaceResult> {
 		if (!this.canSetDefault || this.templateActionDisabled)
 			return this.rememberError({
@@ -733,7 +727,6 @@ export class OnboardingTemplateWorkspace {
 			});
 			if (revision !== this.#organizationRevision) return organizationChanged();
 			if (!result.ok) return this.rememberError(result);
-			// The answer predates any reorder made meanwhile, so the position shown stays.
 			this.#steps = this.#steps.map((step) =>
 				step.id === result.value.id ? { ...result.value, sortOrder: step.sortOrder } : step
 			);
@@ -745,7 +738,6 @@ export class OnboardingTemplateWorkspace {
 		}
 	}
 
-	/** Moves a step to `toIndex` at once and saves the order, folding moves made while that template's save is in flight into the next one. */
 	async reorderStep(stepId: string, toIndex: number): Promise<OnboardingTemplateWorkspaceResult> {
 		this.#error = null;
 		if (!this.canMutate)
@@ -793,7 +785,6 @@ export class OnboardingTemplateWorkspace {
 					applyOrders(saved);
 					return this.rememberError(result);
 				}
-				// Only the positions are the server's to acknowledge; names and fields saved meanwhile stay.
 				const acknowledged = Object.fromEntries(result.value.map((item) => [item.id, item.sortOrder]));
 				saved = { ...saved, ...acknowledged };
 				if (orderedIds().join() === sent.join()) {
@@ -1046,6 +1037,15 @@ function validationError<T>(message: string): OnboardingTemplateWorkspaceResult<
 	};
 }
 
+function errorBodyMessage(text: string): string {
+	try {
+		const body = JSON.parse(text);
+		return typeof body?.message === 'string' ? body.message : 'Request failed';
+	} catch {
+		return text || 'Request failed';
+	}
+}
+
 async function requestJson<T>(
 	fetchImpl: FetchLike,
 	url: string,
@@ -1055,18 +1055,11 @@ async function requestJson<T>(
 		const response = await fetchImpl(url, init);
 		if (!response.ok) {
 			const text = await response.text();
-			let message = text || 'Request failed';
-			try {
-				const body = JSON.parse(text);
-				message = typeof body?.message === 'string' ? body.message : 'Request failed';
-			} catch {
-				// Plain-text error responses remain readable.
-			}
 			return {
 				ok: false,
 				error: {
 					code: errorCodeForStatus(response.status),
-					message
+					message: errorBodyMessage(text)
 				}
 			};
 		}

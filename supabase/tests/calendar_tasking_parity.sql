@@ -1,6 +1,3 @@
--- The Dashboard's Tasking attention puts each active Tasking under its most urgent kind from the viewer's
--- day, counts only picks that fill a requirement, and shows each reader only the work their scope covers.
--- Every read below runs as an ordinary signed-in member.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -9,8 +6,6 @@ CREATE FUNCTION pg_temp.id(p_suffix text) RETURNS uuid LANGUAGE sql IMMUTABLE AS
   SELECT ('7a5d0000-0000-4000-8000-' || lpad(p_suffix, 12, '0'))::uuid;
 $$;
 
--- 1 owner, 2 Organization-wide Calendar operator, 3 Alpha-scoped Calendar operator,
--- 4 Organization-wide Calendar viewer, 5 member without Calendar, 6 another Organization's owner.
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at)
 SELECT pg_temp.id(n::text), 'authenticated', 'authenticated', 'parity-' || n || '@example.test', now()
 FROM generate_series(1, 6) AS n;

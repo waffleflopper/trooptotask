@@ -50,11 +50,6 @@ function sortIctTasksForLibrary(a: IctTask, b: IctTask): number {
 
 export type IctTaskMovePlan = { status: 'ready'; changes: IctTaskOrderChange[] } | { status: 'unsupported' };
 
-/**
- * Plans swapping a task with its neighbour in the displayed active order. Each position keeps the sort order
- * already shown there; a shared or crowded value is raised just enough that the saved order matches the display.
- * A move that would need more participants, or a larger sort order, than one command may carry is unsupported.
- */
 export function planIctTaskMove(activeTasks: IctTask[], index: number, direction: -1 | 1): IctTaskMovePlan {
 	const neighbour = index + direction;
 	if (!activeTasks[index] || !activeTasks[neighbour]) return { status: 'ready', changes: [] };

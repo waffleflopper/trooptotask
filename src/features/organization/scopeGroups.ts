@@ -2,12 +2,10 @@ import type { TreeSelectOption } from '$lib/components/patterns/tree-select';
 import type { ScopeGroup } from './memberSettingsTypes';
 
 export interface ScopeTree {
-	/** Depth first, siblings in the order given. */
 	readonly ordered: readonly (ScopeGroup & { level: number })[];
 	readonly options: TreeSelectOption[];
 	path(id: string): string;
 	has(id: string): boolean;
-	/** Drops ids an ancestor in the list already covers, and ids no Group has. */
 	canonical(ids: readonly string[]): string[];
 	summary(ids: readonly string[]): string;
 }
@@ -15,7 +13,6 @@ export interface ScopeTree {
 const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
 function list(items: readonly string[]): string {
-	// "plus" rather than "and", which already joins a Group to its sub-groups.
 	return items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} plus ${items.at(-1)}`;
 }
 

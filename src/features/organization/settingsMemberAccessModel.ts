@@ -18,7 +18,6 @@ export interface SettingsMemberAccessRow {
 	membershipRole: MembershipRole;
 	createdAt: string;
 	access: SettingsAccessShape;
-	/** The levels on file. `access` projects Owners and Admins to Manage, but a save keeps these for lanes whose feature is off. */
 	storedLevels: CapabilityMap;
 }
 
@@ -37,10 +36,6 @@ export interface SettingsInvitationAccessRow {
 	access: SettingsAccessShape;
 }
 
-/**
- * The expired history rows that may offer a new invitation: the newest row for its address, and only while no
- * invitation to that address is still waiting. `history` is newest first.
- */
 export function reinvitableInvitationIds(
 	history: readonly { id: string; email: string; lifecycleStatus: string }[],
 	waitingEmails: readonly string[]

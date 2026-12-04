@@ -1,5 +1,3 @@
--- Saved Personnel and file objects on the preceding schema, including an
--- unassigned Person's counseling file that Group scope currently exposes.
 BEGIN;
 DO $$
 BEGIN

@@ -25,7 +25,6 @@ export interface OrgNavItem {
 	children?: OrgNavSubItem[];
 }
 
-/** A page under a section. It stays current on every route that starts with one of its `routes`. */
 export interface OrgNavSubItem {
 	id: string;
 	href: string;
@@ -64,7 +63,6 @@ const ORG_ROUTE_CHILD_BREADCRUMBS: Record<string, Record<string, string>> = {
 	}
 };
 
-// Account belongs to the person, not the unit, so its trail leaves the unit name out.
 const SUPPORT_ROUTE_BREADCRUMBS: Record<string, { label: string; children: Record<string, string>; personal?: true }> =
 	{
 		settings: {

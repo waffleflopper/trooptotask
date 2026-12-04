@@ -6,10 +6,8 @@
 		indeterminate?: boolean;
 		disabled?: boolean;
 		ariaLabel: string;
-		/** The row cannot be selected because its data is invalid; `describedBy` names the reason. */
 		invalid?: boolean;
 		describedBy?: string;
-		/** `shiftKey` is true when a Shift-click made the change, so a table can select the range. */
 		onCheckedChange?: (checked: boolean, change: { shiftKey: boolean }) => void;
 	};
 

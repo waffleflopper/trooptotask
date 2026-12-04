@@ -10,14 +10,12 @@ function startOfMonth(now: Date): Date {
 	return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 }
 
-/** Reads and commands behind the Inbox, bound to the admitted operator. */
 export async function createPlatformInboxOperations(event: RequestEvent) {
 	const { adminClient, requestInfo } = await admitPlatformAdministrator(event);
 	const sources = createInboxSources(adminClient);
 	const feedback = createSupabaseFeedbackInboxReader(adminClient);
 
 	return {
-		/** Each source settles on its own, so a failed one is that kind's error and the rest still render. */
 		queue: (tab: InboxTab) => readInboxSources(sources, tab),
 
 		async stats(now = new Date()): Promise<InboxStatsResult> {

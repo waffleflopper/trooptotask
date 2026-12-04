@@ -1,4 +1,3 @@
--- The #1356 upgrade keeps saved facts, closes direct writes and isolates type deletion.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -68,7 +67,6 @@ SELECT is((SELECT count(*)::integer FROM (
   WHERE legacy.organization_id <> t.organization_id), 3,
   'the three historical Bravo references remain identifiable');
 
--- New mismatched references fail even though the historical ones remain.
 SELECT throws_ok($$ INSERT INTO public.personnel_trainings (
   organization_id, personnel_id, training_type_id
 ) VALUES (
@@ -151,8 +149,6 @@ SELECT results_eq(
      ORDER BY table_name, row_id $$,
   'rejected delete and denied writes leave both Organizations unchanged');
 
--- A type with only Alpha references still deletes its completion and clears
--- only the type column of its Onboarding rows.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'c8100000-0000-4000-8000-000000000001', true);
 SELECT lives_ok($$ DELETE FROM public.training_types

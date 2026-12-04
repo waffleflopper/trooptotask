@@ -16,10 +16,13 @@
 		navigate = async () => {}
 	}: { source: SetupFlowSource; support?: SetupStepSupport; navigate?: (href: string) => Promise<void> } = $props();
 
-	// svelte-ignore state_referenced_locally
-	setSetupFlow(new SetupFlow(() => source, navigate));
+	setSetupFlow(
+		new SetupFlow(
+			() => source,
+			(href) => navigate(href)
+		)
+	);
 
-	// Read through the props, so a rerender with new access reaches the step, as the app shell's access does.
 	setSetupStepSupport({
 		get access() {
 			return support.access;

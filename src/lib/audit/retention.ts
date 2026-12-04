@@ -1,4 +1,3 @@
-/** Entries that keep for 90 days instead of 3 years. Mirrors `audit_private.short_retention_actions()`. */
 export const SHORT_RETENTION_AUDIT_ACTIONS = [
 	'auth.login_success',
 	'auth.login_failure',

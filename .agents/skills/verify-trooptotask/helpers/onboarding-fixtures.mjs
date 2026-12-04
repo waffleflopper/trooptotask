@@ -1,14 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
 const expiredAt = '2000-01-01T12:00:00.000Z';
-// The Active page counts days from the viewer's calendar day, so its start dates come from the fixture's local date. After local evening the UTC date is already tomorrow. History counts in UTC and keeps UTC dates.
 const localDateAgo = (fixture, days) =>
 	new Date(Date.parse(fixture.dates.ui + 'T12:00:00Z') - days * 86400000).toISOString().slice(0, 10);
 const checked = (result) => {
 	if (result.error) throw new Error('Owned Onboarding setup failed: ' + result.error.message);
 };
 
-// Record every temporary ID before writing, so interrupted setup is still removable.
 export async function seedOnboarding({ client, fixture, kind, tag, ownedState, save }) {
 	const recentAt = new Date(Date.now() - 86400000).toISOString();
 	const batches = [];
@@ -150,7 +148,6 @@ export async function seedOnboarding({ client, fixture, kind, tag, ownedState, s
 	} else if (kind === 'onboarding-status') {
 		const daysAgo = (days) => new Date(Date.now() - days * 86400000).toISOString();
 		const dateAgo = (days) => localDateAgo(fixture, days);
-		// Each active packet pins one List status; the paperwork step's progress time sets its days at stage.
 		const examples = [
 			['stalled', 'groupA', 20, { completed: false, current_stage: 'Reviewed', changed: 7 }],
 			['ready', 'groupA', 10, { completed: true, current_stage: 'Filed', changed: 3 }],
@@ -177,7 +174,6 @@ export async function seedOnboarding({ client, fixture, kind, tag, ownedState, s
 			cancelled_at: null,
 			key
 		}));
-		// Three finished packets inside the 90-day window give a typical figure of 10 days.
 		const finished = [8, 10, 12].map((days, index) => ({
 			id: randomUUID(),
 			organization_id: fixture.ids.orgA,
@@ -245,7 +241,6 @@ export async function seedOnboarding({ client, fixture, kind, tag, ownedState, s
 			fixture.ids.onboardingPaperwork,
 			fixture.ids.onboardingTraining
 		];
-		// One Standard grid with a stalled, a ready (its Training step has a record), a missing-step and a fresh packet, plus a Reserve grid and a packet with no template.
 		const examples = [
 			['stalled', 'groupA', 'standard', 20, { done: [true, false, false], stage: 'Reviewed', changed: 9 }],
 			['ready', 'groupA', 'standard', 10, { done: [true, true, true], stage: 'Filed', changed: 3 }],
@@ -507,16 +502,64 @@ export async function seedOnboarding({ client, fixture, kind, tag, ownedState, s
 			description: 'Temporary second template for the History filters'
 		};
 		const examples = [
-			// key, group, template, started days ago, finished days ago, status
-			['alphaFast', 'groupA', 'onboardingTemplate', 40, 31, 'completed'],
-			['alphaMid', 'groupA', secondTemplate.id, 50, 39, 'completed'],
-			['bravoMid', 'groupB', 'onboardingTemplate', 45, 32, 'completed'],
-			['bravoSlow', 'groupB', secondTemplate.id, 80, 34, 'completed'],
-			['alphaCancelled', 'groupA', 'onboardingTemplate', 20, 12, 'cancelled'],
-			['bravoOld', 'groupB', 'onboardingTemplate', 130, 120, 'completed'],
-			['bravoCancelledLate', 'groupB', 'onboardingTemplate', 15, 12, 'cancelled']
+			{
+				key: 'alphaFast',
+				group: 'groupA',
+				template: 'onboardingTemplate',
+				startedDaysAgo: 40,
+				finishedDaysAgo: 31,
+				status: 'completed'
+			},
+			{
+				key: 'alphaMid',
+				group: 'groupA',
+				template: secondTemplate.id,
+				startedDaysAgo: 50,
+				finishedDaysAgo: 39,
+				status: 'completed'
+			},
+			{
+				key: 'bravoMid',
+				group: 'groupB',
+				template: 'onboardingTemplate',
+				startedDaysAgo: 45,
+				finishedDaysAgo: 32,
+				status: 'completed'
+			},
+			{
+				key: 'bravoSlow',
+				group: 'groupB',
+				template: secondTemplate.id,
+				startedDaysAgo: 80,
+				finishedDaysAgo: 34,
+				status: 'completed'
+			},
+			{
+				key: 'alphaCancelled',
+				group: 'groupA',
+				template: 'onboardingTemplate',
+				startedDaysAgo: 20,
+				finishedDaysAgo: 12,
+				status: 'cancelled'
+			},
+			{
+				key: 'bravoOld',
+				group: 'groupB',
+				template: 'onboardingTemplate',
+				startedDaysAgo: 130,
+				finishedDaysAgo: 120,
+				status: 'completed'
+			},
+			{
+				key: 'bravoCancelledLate',
+				group: 'groupB',
+				template: 'onboardingTemplate',
+				startedDaysAgo: 15,
+				finishedDaysAgo: 12,
+				status: 'cancelled'
+			}
 		];
-		people = examples.map(([key, group]) => ({
+		people = examples.map(({ key, group }) => ({
 			id: randomUUID(),
 			organization_id: fixture.ids.orgA,
 			group_id: fixture.ids[group],
@@ -526,21 +569,21 @@ export async function seedOnboarding({ client, fixture, kind, tag, ownedState, s
 			mos: key.endsWith('Mid') ? '68W' : '11B',
 			slug: 'map-history-view-' + key.toLowerCase() + '-' + tag
 		}));
-		packets = examples.map(([key, _group, template, started, finished, status], index) => ({
+		packets = examples.map(({ key, template, startedDaysAgo, finishedDaysAgo, status }, index) => ({
 			id: randomUUID(),
 			organization_id: fixture.ids.orgA,
 			personnel_id: people[index].id,
 			template_id: fixture.ids[template] ?? template,
-			started_at: dateAgo(started),
-			completed_at: status === 'completed' ? dateAgo(finished) : null,
-			// Both cancellations fall on one day, so their order shows in the list.
+			started_at: dateAgo(startedDaysAgo),
+			completed_at: status === 'completed' ? dateAgo(finishedDaysAgo) : null,
 			cancelled_at:
-				status === 'cancelled' ? dateAgo(finished) + (key === 'alphaCancelled' ? 'T09:00:00Z' : 'T17:00:00Z') : null,
+				status === 'cancelled'
+					? dateAgo(finishedDaysAgo) + (key === 'alphaCancelled' ? 'T09:00:00Z' : 'T17:00:00Z')
+					: null,
 			status,
 			key
 		}));
 		const former = randomUUID();
-		// orgAdmin's membership carries an email, which is the label the app shows for it.
 		const authors = [fixture.actors.onboardingConfigure.id, fixture.actors.orgAdmin.id, former];
 		progress = packets.flatMap((packet, packetIndex) =>
 			[

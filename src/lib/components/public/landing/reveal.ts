@@ -7,11 +7,6 @@ export function motionAllowed(): boolean {
 	);
 }
 
-/**
- * Server HTML is the final state. A block below the fold is armed as `data-reveal="pending"` and becomes `shown` once
- * it scrolls into view, so descendants style the hidden state with `in-data-[reveal=pending]:`. A block already on
- * screen stays as rendered rather than blinking out and back in.
- */
 export const reveal: Attachment<HTMLElement> = (node) => {
 	if (!motionAllowed() || node.getBoundingClientRect().top < window.innerHeight) return;
 	node.dataset.reveal = 'pending';

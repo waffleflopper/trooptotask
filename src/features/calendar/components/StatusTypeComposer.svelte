@@ -26,11 +26,8 @@
 	import RosterCodeChip from './RosterCodeChip.svelte';
 
 	interface Props {
-		/** The type to edit in place. Without it the composer adds a new type. */
 		status?: StatusType;
-		/** Cancel and a successful save close at once. */
 		onClose: () => void;
-		/** Escape asks to close, so the owner can confirm before unsaved changes go. */
 		onDismiss: () => void;
 	}
 
@@ -55,12 +52,10 @@
 	const initial = untrack(() => status);
 	const id = initial?.id ?? 'new';
 	let name = $state(initial?.name ?? '');
-	// A saved label shows as typed; with none saved the field follows the name until someone types in it.
 	let typedLabel = $state<string | null>(initial?.shortLabel ?? null);
 	let color = $state(initial?.color ?? DEFAULT_COLOR);
 	let textColor = $state(initial?.textColor ?? WHITE_TEXT);
 	let rosterEffect = $state<RosterEffect>(initial?.rosterEffect ?? DEFAULT_EFFECT);
-	// Editing an effect lists the numbers it changes before saving. A failed look stays unsaved.
 	let review = $state<
 		{ kind: 'changes'; changes: StatusEffectChange[]; saveError?: string } | { kind: 'failed'; message: string } | null
 	>(null);
@@ -109,7 +104,6 @@
 		return initial && rosterEffect !== initial.rosterEffect ? reviewEffect(initial) : commit();
 	}
 
-	// Nothing to confirm when no number changes, so the save goes straight through.
 	async function reviewEffect(saved: StatusType) {
 		let changes: StatusEffectChange[];
 		try {
@@ -127,7 +121,6 @@
 		if (initial) await reviewEffect(initial);
 	}
 
-	// Saves and closes. A failure goes to `report` and leaves the composer open.
 	async function commit(report: (message: string) => void = (message) => toastStore.error(message)) {
 		const failure = initial ? 'Failed to save status type' : 'Failed to add status type';
 		try {
@@ -145,7 +138,6 @@
 		if (alive) onClose();
 	}
 
-	// The dialog stays up and the form stays locked until the save settles, so edits cannot slip in underneath it.
 	function confirmReview() {
 		return saving.run(async () => {
 			if (review?.kind !== 'changes') return;

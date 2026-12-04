@@ -98,7 +98,6 @@ export async function updateTrainingType(
 	fail(saved ? 409 : 404, saved ? TRAINING_TYPE_ARCHIVED_MESSAGE : TRAINING_TYPE_UNAVAILABLE_MESSAGE);
 }
 
-/** Archives or restores a type. Its records stay either way; the database sets the archive time. */
 export async function archiveTrainingType(
 	ctx: TrainingTypeArchiveContext,
 	input: Record<string, unknown>
@@ -112,13 +111,11 @@ export async function archiveTrainingType(
 	return row;
 }
 
-/** How many records use each type, for the Delete offer and the archive confirmation. */
 export async function readTrainingTypeUsage(ctx: TrainingTypeUsageContext): Promise<TrainingTypeUsage> {
 	await requireFeaturePolicy(ctx, configureAction, catalogResource, 'training_type');
 	return ctx.trainingCatalog.countTypeRecords();
 }
 
-/** Exempts one Person from a shared Training type without rewriting its other exemptions. */
 export async function setTrainingExemption(
 	ctx: TrainingExemptionContext,
 	input: Record<string, unknown>
@@ -137,7 +134,6 @@ export async function deleteTrainingType(ctx: TrainingTypeDeleteContext, id: str
 	await ctx.notifyTrainingTypeDeleted();
 }
 
-/** Describes a deletion request from the Organization type the requester may configure. */
 export async function describeTrainingTypeDeletionRequest(
 	ctx: TrainingTypeDeletionRequestContext,
 	id: string

@@ -1,4 +1,3 @@
-/** OR within a facet, AND across facets, ignoring case and surrounding space. An empty selection leaves its facet unconstrained. */
 export function matchesFacets<F extends string>(
 	values: Readonly<Record<F, string>>,
 	selection: Readonly<Record<F, readonly string[]>>

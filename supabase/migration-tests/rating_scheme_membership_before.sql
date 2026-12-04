@@ -1,7 +1,3 @@
--- Evaluations as the old schema left them, with the audit entries its status column wrote. One person has a completed
--- evaluation a later one supersedes, an open one a later one supersedes, and one whose status last moved to completed.
--- Others have a completed evaluation whose status moved to completed and back, a completed newest one the log never
--- shows closing, and an open one.
 BEGIN;
 DO $$
 BEGIN

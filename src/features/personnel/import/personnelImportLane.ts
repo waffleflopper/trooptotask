@@ -163,7 +163,6 @@ export function createPersonnelImportLane(source: PersonnelImportSource) {
 				.filter((person) => !knownIds.has(person.id))
 				.map((person) => [newPersonKey(person.lastName, person.firstName, person.groupId, person.rank), person.id])
 		);
-		// Namesakes told apart only by DoD ID cannot be paired with the saved rows; the server keeps their IDs anyway.
 		const createKey = (record: Extract<PersonnelImportRecordsRecord, { op: 'create' }>) =>
 			newPersonKey(record.lastName, record.firstName, record.groupId, record.rank);
 		const createCounts = keyCounts(records.flatMap((record) => (record.op === 'create' ? [createKey(record)] : [])));

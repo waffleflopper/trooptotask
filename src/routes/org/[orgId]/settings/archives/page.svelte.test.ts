@@ -102,7 +102,6 @@ function bodyRows() {
 	return screen.getAllByRole('row', { hidden: true }).slice(1);
 }
 
-/** A row's countdown label. The row carries it twice, once per layout, so read the first. */
 function countdown(row: HTMLElement) {
 	return within(row)
 		.getAllByText(/^(\d+ (day|days|months)|Due now)$/)[0]
@@ -309,7 +308,6 @@ describe('Archived personnel permanent delete', () => {
 });
 
 describe('Archived personnel actions after leaving the Organization', () => {
-	/** Holds the next fetch. Answering it waits until the page has handled the response. */
 	function heldFetch() {
 		let respond!: (response: Response) => void;
 		const reply = new Promise<Response>((resolve) => (respond = resolve));

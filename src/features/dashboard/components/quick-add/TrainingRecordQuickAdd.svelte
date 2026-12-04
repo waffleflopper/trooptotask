@@ -42,7 +42,6 @@
 	const typeOptions = $derived(types.map((type) => ({ value: type.id, label: type.name })));
 	const selectedType = $derived(types.find((candidate) => candidate.id === typeId));
 
-	// The record editor shows nothing to save for an exemption, and lifting one belongs to the Training page.
 	function isExempt(person: Personnel, type: TrainingType) {
 		return type.canBeExempted && type.exemptPersonnelIds.includes(person.id);
 	}

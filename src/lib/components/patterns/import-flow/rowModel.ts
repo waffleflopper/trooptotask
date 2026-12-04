@@ -178,7 +178,6 @@ export interface ReviewState<Change> {
 	counts: Readonly<Record<Outcome, number>>;
 	changeCount: number;
 	commitBlocker: string | null;
-	/** What stops the import when rows needing a fix are skipped instead of fixed. */
 	skipFixesBlocker: string | null;
 }
 

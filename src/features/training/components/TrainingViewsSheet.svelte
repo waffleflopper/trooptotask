@@ -35,15 +35,10 @@
 		canMutate: boolean;
 		saveView: (draft: { id: string | null; name: string; columnIds: string[] }) => Promise<TrainingView | 'stale'>;
 		deleteView: (id: string) => Promise<'deleted' | 'failed' | 'unconfirmed' | 'stale'>;
-		/** The control that opened the sheet, which gets focus back when it closes. */
 		returnFocusTo?: () => HTMLElement | null;
 		onClose: () => void;
 	} = $props();
 
-	/**
-	 * An editor draft belongs to one view, or to a new one when `viewId` is null. `columnIds` is the checked list in order,
-	 * including archived types the picker hides, so a save keeps them and Restore brings their columns back.
-	 */
 	type Editor = {
 		viewId: string | null;
 		heading: string;
@@ -123,7 +118,6 @@
 		document.getElementById(`view-type-${id}`)?.focus();
 	}
 
-	/** `toIndex` counts shown columns only; archived ones keep their place in the saved order. */
 	function moveColumn(id: string, toIndex: number) {
 		if (!editor) return;
 		const next = editor.columnIds.filter((columnId) => columnId !== id);

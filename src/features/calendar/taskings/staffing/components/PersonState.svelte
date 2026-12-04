@@ -7,7 +7,6 @@
 	let { line }: { line: PersonStateLine } = $props();
 </script>
 
-<!-- An overlap asks someone to look, so it is amber like other attention; another commitment is only information. -->
 {#if line}
 	<span
 		class={[

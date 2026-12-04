@@ -6,7 +6,6 @@ import {
 	type OnboardingPacketCreationResult
 } from '../contracts';
 
-/** The ordinary request client saves the prepared packet in one database transaction. */
 export function createSupabaseOnboardingPacketCreationPort(supabase: SupabaseClient): OnboardingPacketCreationPort {
 	return {
 		async create(organizationId, input) {

@@ -1,4 +1,3 @@
--- Saved feature rows before direct writes follow app authority.
 CREATE SCHEMA IF NOT EXISTS upgrade_fixture;
 RESET ROLE;
 SELECT set_config('request.jwt.claim.sub', '', false);
@@ -18,7 +17,6 @@ INSERT INTO public.organization_memberships(
 INSERT INTO public.personnel(id,organization_id,rank,last_name,first_name,slug,archived_at) VALUES
 ('f4600000-0000-4000-8000-000000000301','f4600000-0000-4000-8000-000000000101','SGT','Active','Avery','feature-upgrade-active',NULL),
 ('f4600000-0000-4000-8000-000000000302','f4600000-0000-4000-8000-000000000101','SPC','Archived','Blake','feature-upgrade-archived','2029-01-01T00:00:00Z');
--- A saved path from before upload binding stays readable and editable.
 INSERT INTO public.counseling_records(id,organization_id,personnel_id,date_conducted,subject,title,uploaded_by,file_path) VALUES
 ('f4600000-0000-4000-8000-000000000501','f4600000-0000-4000-8000-000000000101','f4600000-0000-4000-8000-000000000301',
   '2030-01-01','Legacy','Legacy path','fixture','legacy/counseling.pdf');
@@ -35,8 +33,6 @@ INSERT INTO public.onboarding_step_progress(id,organization_id,onboarding_id,ste
 ('f4600000-0000-4000-8000-000000000711','f4600000-0000-4000-8000-000000000101','f4600000-0000-4000-8000-000000000701',
   'Orientation','checkbox',1,false,
   '[{"text":"Saved note","timestamp":"2030-01-01T00:00:00Z","userId":"f4600000-0000-4000-8000-000000000001"}]');
--- A request saved before submission binding names a Training record that
--- never existed in its Organization.
 INSERT INTO public.deletion_requests(id,organization_id,requested_by,requested_by_email,resource_type,resource_id,resource_description) VALUES
 ('f4600000-0000-4000-8000-000000000801','f4600000-0000-4000-8000-000000000101','f4600000-0000-4000-8000-000000000002',
   'feature-writes-upgrade-2@example.test','personnel_training','f4600000-0000-4000-8000-000000000899','Unbound record');

@@ -102,7 +102,6 @@ export function createSupabasePersonnelSheetPersistence(
 			return [];
 		} catch (error) {
 			if (error instanceof PersonnelDodIdConflict && rows.length > 1) {
-				// A rejected statement wrote nothing. Split it so an ID race does not block unrelated People.
 				const midpoint = Math.floor(rows.length / 2);
 				return [...(await saveDodIds(rows.slice(0, midpoint))), ...(await saveDodIds(rows.slice(midpoint)))];
 			}

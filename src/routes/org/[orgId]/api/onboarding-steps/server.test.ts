@@ -212,7 +212,6 @@ describe('/api/onboarding-steps route config', () => {
 		const ctx = createTestContext({
 			onboardingInactiveStepRemoval: {
 				async remove(orgId, stepId) {
-					// Explicit sequential fixture persistence; provider atomicity has separate live proof.
 					await ctx.store.delete('onboarding_step_progress', orgId, stepId);
 					return { id: stepId };
 				}
@@ -250,7 +249,6 @@ describe('/api/onboarding-steps route config', () => {
 		const ctx = createTestContext({
 			onboardingInactiveStepRemoval: {
 				async remove() {
-					// Arrange the owned provider's no-match outcome and the now-active fixture, not a lock algorithm.
 					await ctx.store.update('onboarding_step_progress', ctx.auth.orgId, STEP_1, { active: true });
 					return null;
 				}

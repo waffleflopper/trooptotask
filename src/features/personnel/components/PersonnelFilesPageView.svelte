@@ -38,7 +38,6 @@
 	const documents = new StreamedValue(() => files.documents);
 	const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-	/** `fromUrl` marks a flow the address names, so Back closes it with the intent. */
 	let flow = $state<{ id: number; kind: UploadKind | null; file: File | null; fromUrl: boolean } | null>(null);
 	let dropError = $state<string | null>(null);
 	let flowCount = 0;
@@ -80,7 +79,6 @@
 	}
 
 	async function uploaded() {
-		// A shallow address write throws away a reload still loading, so the write lands first.
 		await closeFlow().catch(() => {});
 		await invalidate('app:personnel-detail-files');
 	}
@@ -113,7 +111,6 @@
 	</section>
 {/snippet}
 
-<!-- One record at its loaded row's height, close to the empty state's when there are none. -->
 {#snippet listSkeleton(label: string, row: Snippet)}
 	<section class="flex flex-col gap-4" aria-busy="true" aria-label={label}>
 		<div class="flex flex-col gap-0.5">

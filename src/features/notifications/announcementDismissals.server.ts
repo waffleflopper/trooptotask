@@ -8,7 +8,6 @@ export interface AccountAnnouncementDismissals {
 	dismiss(announcementId: string): Promise<void>;
 }
 
-/** Request-user provider access is bound to one admitted account across its Organizations. */
 export function createSupabaseAccountAnnouncementDismissals(
 	client: SupabaseClient,
 	userId: string
@@ -36,7 +35,6 @@ export function createSupabaseAccountAnnouncementDismissals(
 	};
 }
 
-/** Account admission and valid identity are independent of Organization membership or content visibility. */
 export async function dismissAccountAnnouncement(
 	ports: { userId: string; dismissals: AccountAnnouncementDismissals },
 	announcementId: unknown

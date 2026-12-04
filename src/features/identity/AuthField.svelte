@@ -124,7 +124,6 @@
 	{/if}
 
 	{#if labelAction}
-		<!-- After the control in the DOM so Tab moves from the label straight into the field. -->
 		<div class="absolute -top-0.5 right-0 w-fit!">{@render labelAction()}</div>
 	{/if}
 

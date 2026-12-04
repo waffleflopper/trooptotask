@@ -10,7 +10,6 @@
 		label?: string;
 		labels?: PageLabels;
 		variant?: 'framed' | 'editorial';
-		/** Page sizes the reader may choose from; the pager stays while a smaller size would still split the rows. */
 		sizes?: readonly number[];
 		onSizeChange?: (size: number) => void;
 	};
@@ -48,8 +47,6 @@
 		table.setPage(page);
 	}
 
-	// A pressed button disables at either end of the range, possibly only after a server page arrives.
-	// Hand focus to the other button instead of letting it fall to the page.
 	$effect(() => {
 		void table.page;
 		void table.totalPages;
@@ -60,11 +57,9 @@
 			(from === previous ? next : previous)?.focus();
 	});
 
-	// When the range shrinks to one page the pager disappears; keep focus in the table it belonged to.
 	function keepFocusInTable(nav: HTMLElement) {
 		const root = nav.closest<HTMLElement>('[data-slot="data-table"]');
 		let focused = nav.contains(document.activeElement);
-		// Removing the focused button may fire focusout with no destination; only a real move clears the flag.
 		const track = (event: FocusEvent) => {
 			if (event.type === 'focusin') focused = true;
 			else if (event.relatedTarget instanceof Node) focused = nav.contains(event.relatedTarget);

@@ -21,7 +21,6 @@ interface AccountPreferenceScope {
 interface AccountPreferenceWritePorts {
 	auth: Pick<OrganizationAccessGrant, 'userId' | 'role' | 'capabilityMap' | 'scopeSet'> & AccountPreferenceScope;
 	audit: PolicyAuditSink;
-	/** Ordinary request-user client: personal choices never use a service-role bypass. */
 	supabase: SupabaseClient;
 }
 
@@ -43,7 +42,6 @@ async function readPreferenceSnapshot(
 	return { raw: data.preferences, value: normalizeUserOrgPreferences(data.preferences) };
 }
 
-/** Read only an already-admitted account/Organization scope; RLS remains authoritative. */
 export async function loadUserOrgPreferences(
 	provider: { supabase: SupabaseClient },
 	scope: AccountPreferenceScope
@@ -64,8 +62,6 @@ export async function patchUserOrgPreferences(
 	const patch = UserOrgPreferencesPatchSchema.safeParse(input);
 	if (!patch.success) fail(400, issueMessage(patch.error));
 
-	// Match the raw snapshot in the database, so another request's newer fields
-	// cannot be overwritten. A collision retries only this caller's patch.
 	for (let attempt = 0; attempt < 3; attempt++) {
 		const snapshot = await readPreferenceSnapshot(ports, ports.auth);
 		const merged = mergeUserOrgPreferences(snapshot?.value ?? getDefaultUserOrgPreferences(), patch.data);
@@ -83,7 +79,6 @@ export async function patchUserOrgPreferences(
 		const { data, error } = await write.select('user_id, organization_id, preferences');
 		if (error !== null || !Array.isArray(data) || data.length > 1)
 			throw new Error('Unable to confirm your preference save');
-		// A changed/deleted snapshot or competing first insert is not a successful save.
 		if (data.length === 0) continue;
 		const savedRow = data[0];
 		const acknowledged = UserOrgPreferencesPatchSchema.safeParse(savedRow?.preferences);

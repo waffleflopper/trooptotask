@@ -1,5 +1,3 @@
--- #1356: Organization-wide Training configuration owns shared types and views.
--- Exercise the authenticated table boundary in a disposable SQL test project.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -160,8 +158,6 @@ SELECT is((SELECT name FROM public.training_views
   WHERE id = 'c8000000-0000-4000-8000-000000000401'), 'Alpha View',
   'denied writes leave the original view unchanged');
 
--- New foreign references fail at the database boundary. Deleting a type with
--- only same-Organization references keeps the retained CASCADE/SET NULL effects.
 INSERT INTO public.personnel (id, organization_id, group_id, rank, first_name, last_name, slug) VALUES
   ('c8000000-0000-4000-8000-000000000501', 'c8000000-0000-4000-8000-000000000101',
    'c8000000-0000-4000-8000-000000000201', 'SPC', 'Training', 'Alpha', 'training-catalog-alpha'),

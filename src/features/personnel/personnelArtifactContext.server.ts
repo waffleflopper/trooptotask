@@ -41,19 +41,17 @@ export interface PersonnelArtifactsContext {
 	createCounselingSignedUrl(filePath: string, expiresInSeconds: number): Promise<string>;
 }
 
-// The same request context is shared by the three Dashboard reads. Cache rejection
-// as well as admission, and keep write admission independent from sensitive reads.
-const accessCache = new WeakMap<PersonnelArtifactsContext, Map<string, Promise<void>>>();
+const admissionResults = new WeakMap<PersonnelArtifactsContext, Map<string, Promise<void>>>();
 
 export async function requirePersonnelArtifactAccess(
 	ctx: PersonnelArtifactsContext,
 	personnelId: string,
 	purpose: 'read' | 'write'
 ): Promise<void> {
-	let cache = accessCache.get(ctx);
+	let cache = admissionResults.get(ctx);
 	if (!cache) {
 		cache = new Map();
-		accessCache.set(ctx, cache);
+		admissionResults.set(ctx, cache);
 	}
 	const key = `${ctx.actor.orgId}:${personnelId}:${purpose}`;
 	let check = cache.get(key);
@@ -83,7 +81,6 @@ async function requireAccessUncached(
 	await ctx.scope.requireGroupAccess(personnelId);
 }
 
-/** Whether a write may answer with the sensitive record it changed. It runs after the commit, so a failed check answers no. */
 export async function canReadSensitivePersonnelArtifacts(
 	ctx: {
 		actor: OrganizationAccessGrant;
@@ -113,16 +110,11 @@ export async function personnelArtifactWriter(
 	return ctx.writerFor(personnelId);
 }
 
-/** The label of the member behind a database-stamped column; null when nobody was recorded or the member is unknown. */
 export function optionalContributorLabel(labels: Map<string, string>, value: string | null | undefined): string | null {
 	return value ? (labels.get(value) ?? null) : null;
 }
 
-/**
- * Labels for the members a row names. `people` are required: a failed lookup fails the read. `stamped` are the
- * database-stamped completer and archiver ids: a failed lookup leaves them unnamed instead of failing the read.
- */
-export async function contributorLabelsWithStamps(
+export async function contributorLabelsRequired(
 	ctx: Pick<PersonnelArtifactsContext, 'contributorLabels'>,
 	people: string[],
 	stamped: Array<string | null | undefined>
@@ -137,17 +129,13 @@ export async function contributorLabelsWithStamps(
 
 export const UNNAMED_LEADER = 'Unknown leader';
 
-/**
- * Labels for a write response. The write has already committed, so a failed lookup leaves the `people` unnamed
- * instead of reporting the save as failed and inviting a retry that would duplicate it.
- */
-export async function contributorLabelsForWriteResponse(
+export async function contributorLabelsBestEffort(
 	ctx: Pick<PersonnelArtifactsContext, 'contributorLabels'>,
 	people: string[],
 	stamped: Array<string | null | undefined> = []
 ): Promise<Map<string, string>> {
 	try {
-		return await contributorLabelsWithStamps(ctx, people, stamped);
+		return await contributorLabelsRequired(ctx, people, stamped);
 	} catch {
 		return new Map(people.map((id) => [id, UNNAMED_LEADER]));
 	}

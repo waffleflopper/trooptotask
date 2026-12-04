@@ -36,20 +36,12 @@ const undoInput = z
 
 export interface AvailabilityUndoResult {
 	removedIds: string[];
-	/** The rows the server put back, with the values it deleted. */
 	restored: SavedAvailabilityEntry[];
-	/** Entries that were edited, removed or re-added since, or whose Person is gone; left exactly as they are. */
 	changedIds: string[];
 }
 
 const noteOf = (entry: { note?: string | null }) => entry.note ?? null;
 
-/**
- * Reverses a status change by the rows it wrote. `remove` deletes entries an add created, only while each is still
- * as it was saved. `restore` names entries a removal deleted; the database puts back its own record of what it
- * deleted, for this actor and a short window, unless the id exists again or the Person now has the same status over
- * those dates. Anything else is reported and left alone.
- */
 export async function undoAvailabilityChange(
 	ctx: CalendarAvailabilityPorts,
 	input: Record<string, unknown>

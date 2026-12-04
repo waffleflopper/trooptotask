@@ -6,7 +6,6 @@ import {
 } from '$features/personnel/contracts';
 
 export type SignInRosterFilter = {
-	/** Top-level Groups; each covers its sub-groups. */
 	groups: string[];
 	ranks: string[];
 	mos: string[];
@@ -29,7 +28,6 @@ export function emptySignInRosterFilter(): SignInRosterFilter {
 	return { groups: [], ranks: [], mos: [], roles: [] };
 }
 
-/** The chosen Groups that are still the reader's top-level Groups. None left means every Group matches. */
 export function chosenRosterGroups(filter: Pick<SignInRosterFilter, 'groups'>, tree: GroupTree): string[] {
 	return filter.groups.filter((id) => tree.node(id)?.level === 0);
 }

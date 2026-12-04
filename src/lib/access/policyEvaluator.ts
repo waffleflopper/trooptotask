@@ -49,7 +49,6 @@ export interface FeatureLanePolicyAction {
 	accessMode: Exclude<PolicyActionAccessMode, 'governance'>;
 	owner: FeatureLanePolicyActionOwner;
 	requiredCapability: Exclude<CapabilityLevel, 'none'>;
-	/** A lane-less switch that also gates the action, read directly because it projects to no lane. */
 	feature?: FeatureKey;
 }
 

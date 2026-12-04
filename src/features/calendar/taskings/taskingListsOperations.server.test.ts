@@ -84,7 +84,6 @@ function memoryLists() {
 	return { port, equipment, checklist };
 }
 
-/** The audit write lands a tick after it is called, so only an awaited write is visible when the operation returns. */
 function slowAudit() {
 	const entries: AuditEvent[] = [];
 	return {

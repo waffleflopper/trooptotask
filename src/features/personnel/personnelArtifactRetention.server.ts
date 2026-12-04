@@ -9,11 +9,6 @@ export interface PersonnelArtifactRetentionSource {
 
 type ArtifactTable = 'personnel_follow_ups' | 'counseling_records' | 'personnel_documents' | 'leader_notes';
 
-/**
- * Bind only after cron admission. Each family is one conditional statement, so
- * PostgreSQL rechecks a record restored while the statement waits, and the
- * file trigger retires the stored keys of deleted records in that transaction.
- */
 export function createSupabasePersonnelArtifactRetentionSource(
 	client: SupabaseClient
 ): PersonnelArtifactRetentionSource {

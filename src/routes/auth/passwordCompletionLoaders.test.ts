@@ -21,7 +21,6 @@ it.each([
 		};
 		const session = {
 			user: { id: 'actor' },
-			// Synthetic claims at the already-verified hook boundary.
 			access_token: `synthetic.${Buffer.from(JSON.stringify({ sub: 'actor', session_id: '00000000-0000-4000-8000-000000000001' })).toString('base64url')}.signature`,
 			expires_at: Date.now() / 1000 + 60
 		};

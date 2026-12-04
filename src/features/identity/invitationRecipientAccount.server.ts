@@ -14,7 +14,6 @@ interface AuthUserConfirmationRow {
 	email_confirmed_at?: string | null;
 }
 
-/** Only the account facts an Organization invitation needs leave Identity. */
 export async function findInvitationRecipientAccount(
 	adminClient: SupabaseClient,
 	email: string

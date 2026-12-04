@@ -1,8 +1,6 @@
--- Direct reconciliation requests keep Configure and the saved Person's scope.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
--- Synthetic packet fixture; all saved work and attribution are independently specified.
 INSERT INTO auth.users(id, email)
 SELECT ('d1503000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid,
   'packet-reconciliation-' || n || '@example.test' FROM generate_series(1, 7) n;

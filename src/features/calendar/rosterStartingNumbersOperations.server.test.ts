@@ -17,10 +17,6 @@ type AssignmentRow = { date: string; assignee_id: string; source?: string };
 
 const NAMES: Record<string, string> = { [PIKE]: 'pike', [KIM]: 'kim', [LEE]: 'lee' };
 
-/**
- * Staff Duty with a form opened today. The roster planned 17 to 19 Oct, Lee was assigned the 20th by hand, and
- * nothing is served yet.
- */
 function seed(
 	ctx: Context,
 	{
@@ -155,7 +151,6 @@ describe('saveStartingNumbers', () => {
 		]);
 		const view = await loadDa6View(ctx, { typeId: SD, month: '2026-10', today: TODAY });
 
-		// Pike's blank starts at Lee's 4, the lowest typed number. Kim's 9 counts until the 17th, Lee's 4 until the 18th.
 		expect(gridLines(view.sheets[0].segment!)).toEqual(['PFC Lee 5 *6 1 *2', 'SGT Pike 5 6 *7 1', 'SPC Kim *10 1 2 3']);
 	});
 

@@ -8,13 +8,11 @@
 		hints: readonly SetupHint[];
 		overviewHref: string;
 		onDismiss: (feature: FeatureKey) => void;
-		/** Takes focus once the last hint is gone. */
 		onEmptied: () => void;
 	}
 
 	let { hints, overviewHref, onDismiss, onEmptied }: Props = $props();
 
-	// Keep keyboard focus among the hints rather than dropping it to the page.
 	function dismiss(event: MouseEvent & { currentTarget: Element }, feature: FeatureKey) {
 		const hint = event.currentTarget.closest('[data-setup-hint]');
 		const neighbour = [hint?.nextElementSibling, hint?.previousElementSibling].find((element) =>

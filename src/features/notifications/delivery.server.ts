@@ -2,7 +2,6 @@ import type { SupabaseClient } from '$lib/server/database';
 import type { NotificationDeliveryPort, NotificationPayload } from './contracts';
 import { sanitizeErrorForLog } from '$lib/utils/logSanitize';
 
-/** Delivery composition supplies Organization facts without a reverse owner import. */
 export type AdministratorRecipientLookup = (
 	orgId: string
 ) => Promise<{ userIds: readonly string[]; errorMessage: string | null }>;
@@ -10,7 +9,6 @@ export type AdministratorRecipientLookup = (
 interface NotificationDeliveryOptions {
 	getAdminClient: () => SupabaseClient;
 	resolveAdministratorRecipients: AdministratorRecipientLookup;
-	/** Retention jobs currently fail on delivery errors; ordinary producers report returned write errors. */
 	failureMode?: 'best-effort' | 'required';
 }
 
@@ -39,7 +37,6 @@ export function createSupabaseNotificationDelivery(options: NotificationDelivery
 
 	return {
 		async notifyUser(orgId, userId, notification) {
-			// Explicit recipients remain valid after a producer removes their Organization membership.
 			await insert(orgId, [userId], notification, `Failed to create notification for user ${userId}:`);
 		},
 		async notifyAdmins(orgId, excludeUserId, notification) {

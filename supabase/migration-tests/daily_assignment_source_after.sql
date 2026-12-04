@@ -1,5 +1,3 @@
--- The upgrade reads every saved assignment as a hand assignment and keeps every
--- other saved value and every signed-in write.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

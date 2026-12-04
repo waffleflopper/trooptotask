@@ -10,7 +10,6 @@ type Drop = { id: string; edge: 'before' | 'after' };
 const CONTROLLER = Symbol('reorder-list');
 const ITEM = Symbol('reorder-item');
 
-/** Moves entries by drag or arrow keys and says where they went. The consumer owns the order. */
 export class ReorderController {
 	dragId = $state<string | null>(null);
 	drop = $state<Drop | null>(null);
@@ -35,7 +34,6 @@ export class ReorderController {
 		return this.#entries().find((entry) => entry.id === id)?.label ?? '';
 	}
 
-	/** `focus` is the element to keep focused after the move; the row's grip by default. */
 	async move(id: string, toIndex: number, focus?: HTMLElement): Promise<void> {
 		const entries = this.#entries();
 		const from = entries.findIndex((entry) => entry.id === id);
@@ -54,7 +52,6 @@ export class ReorderController {
 		(focus && row?.contains(focus) ? focus : row?.querySelector<HTMLElement>('[data-reorder-grip]'))?.focus();
 		await moving;
 		if (move !== this.#moves) return;
-		// A consumer that could not keep the move shows its saved order; say where the row really is.
 		const settled = this.#entries();
 		const at = settled.findIndex((entry) => entry.id === id);
 		if (at >= 0 && at !== to) this.message = `${name} is now at position ${at + 1} of ${settled.length}`;
@@ -71,7 +68,6 @@ export class ReorderController {
 		void this.move(id, from + (event.key === 'ArrowUp' ? -1 : 1));
 	}
 
-	/** Alt+ArrowUp/Down moves the row from any focused control inside it, except a text field. */
 	itemKeydown(id: string, event: KeyboardEvent): void {
 		if (!event.altKey || event.defaultPrevented || this.dragId) return;
 		if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;

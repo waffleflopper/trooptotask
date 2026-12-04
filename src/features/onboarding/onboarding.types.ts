@@ -7,7 +7,6 @@ export interface OnboardingTemplate {
 	name: string;
 	description: string | null;
 	createdAt: string | null;
-	/** The Organization's default, preselected when starting onboarding. At most one template per Organization. */
 	isDefault: boolean;
 }
 
@@ -41,7 +40,6 @@ export interface OnboardingStepProgress {
 	notes: OnboardingStepNote[];
 	templateStepId: string | null;
 	active: boolean;
-	/** When `completed` or `currentStage` last changed; notes do not count. */
 	progressChangedAt: string;
 }
 
@@ -56,7 +54,6 @@ export interface PersonnelOnboarding {
 	templateId: string | null;
 }
 
-/** One Person's latest non-cancelled packet, as the Personnel Readiness tab shows it. */
 export type PersonnelOnboardingSummary =
 	| { state: 'none' }
 	| { state: 'in-progress'; startedAt: string; completedSteps: number; totalSteps: number }

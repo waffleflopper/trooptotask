@@ -15,7 +15,6 @@ function compact(value: unknown): string {
 	return typeof value === 'string' ? value.trim() : '';
 }
 
-/** The name alone, empty when the member has none, so a caller can show the email beside it. */
 export function memberNameText(row: Pick<OrganizationMemberLabelRow, 'rank' | 'first_name' | 'last_name'>): string {
 	const first = compact(row.first_name);
 	const last = compact(row.last_name);
@@ -47,7 +46,6 @@ const memberRowSchema = z.object({
 	name_source: z.enum(['account', 'organization']).nullable()
 });
 
-/** One read of the resolver: every member, or only `userIds` when given. */
 export async function readOrganizationMemberRows(
 	client: SupabaseClient,
 	orgId: string,
@@ -61,7 +59,6 @@ export async function readOrganizationMemberRows(
 	return z.array(memberRowSchema).parse(data);
 }
 
-/** Every current member's label, by user id. */
 export function createSupabaseOrganizationMemberLabelsReader(
 	client: SupabaseClient,
 	orgId: string

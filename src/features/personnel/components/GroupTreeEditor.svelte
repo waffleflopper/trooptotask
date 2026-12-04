@@ -28,17 +28,13 @@
 
 	interface Props {
 		groups: readonly Group[];
-		/** Everyone on the roster, for each Group's count and what a delete moves. */
 		people: readonly { groupId: string | null }[];
 		commands: GroupStructureCommands;
 		loading?: boolean;
-		/** Makes the rows selectable, as Manage Groups does to show one Group's members. */
 		selectedId?: string | null;
 		onSelect?: (id: string) => void;
 		pinnedIds?: readonly string[];
-		/** True while a change saves. */
 		busy?: boolean;
-		/** True while a typed name is not yet added or saved. */
 		dirty?: boolean;
 	}
 
@@ -54,12 +50,10 @@
 		dirty = $bindable(false)
 	}: Props = $props();
 
-	// Group ids are UUIDs, so this never collides with one.
 	const TOP_LEVEL = 'top-level';
 	const ARCHIVED_LOAD_FAILED_MESSAGE = 'Could not check for archived people in this Group. Try again.';
 	const SQUAD_COUNTS = [1, 2, 3, 4, 5, 6];
 
-	/** Archived People are not on the roster the editor holds, so a delete asks the server how many it moves. */
 	type ArchivedMembers =
 		| { status: 'loading' }
 		| { status: 'ready'; count: number }
@@ -143,7 +137,6 @@
 		const name = action.draft.trim();
 		if (!name) return;
 		const current = action;
-		// The field stays open so a run of squads or teams goes in one after another.
 		if ((await run(keyOf('add-child', id), () => commands.add(name, id))) && action === current) current.draft = '';
 	}
 

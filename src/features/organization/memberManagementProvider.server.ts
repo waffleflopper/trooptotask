@@ -55,15 +55,18 @@ interface SetOrganizationMemberNameRpcRow {
 	saved_last_name: string | null;
 }
 
-// Bounds the single-row inserts that find which address a refused batch insert rejected.
 const RETRY_CONCURRENCY = 5;
 
-/** What the set_organization_member_name RPC raises: 42501 refused, P0002 no such member, 23514 or 22023 bad value. */
+const INSUFFICIENT_PRIVILEGE = '42501';
+const NO_DATA_FOUND = 'P0002';
+const CHECK_VIOLATION = '23514';
+const INVALID_PARAMETER_VALUE = '22023';
+
 const MEMBER_NAME_FAILURE_BY_CODE: Record<string, 'denied' | 'not_found' | 'invalid'> = {
-	'42501': 'denied',
-	P0002: 'not_found',
-	'23514': 'invalid',
-	'22023': 'invalid'
+	[INSUFFICIENT_PRIVILEGE]: 'denied',
+	[NO_DATA_FOUND]: 'not_found',
+	[CHECK_VIOLATION]: 'invalid',
+	[INVALID_PARAMETER_VALUE]: 'invalid'
 };
 
 interface OrganizationRow {

@@ -38,14 +38,12 @@ SELECT is((SELECT raw_user_meta_data FROM auth.users WHERE id='10000000-0000-400
 ROLLBACK TO provider_transaction;
 SELECT is((SELECT state FROM public.password_change_attempts WHERE actor='10000000-0000-4000-8000-000000000401'),'started','provider rollback also rolls back confirmation');
 SELECT is((SELECT encrypted_password FROM auth.users WHERE id='10000000-0000-4000-8000-000000000401'),'old-hash','rollback retains password');
--- Fence the uncertain request before retry. Its delayed transaction must fail.
 SELECT is(public.password_change_attempt('10000000-0000-4000-8000-000000000401','20000000-0000-4000-8000-000000000401','reconcile','recovery',NULL,(SELECT id FROM public.password_change_attempts WHERE actor='10000000-0000-4000-8000-000000000401'))->>'state','failed','reconcile fences an uncommitted attempt');
 SELECT throws_ok($$UPDATE auth.users SET encrypted_password='late-hash', raw_user_meta_data=raw_user_meta_data || jsonb_build_object('ttt_password_attempt',(SELECT id FROM public.password_change_attempts WHERE actor=auth.users.id)) WHERE id='10000000-0000-4000-8000-000000000401'$$,'42501','Password attempt fenced','late password and metadata transaction rejected');
 SELECT is((SELECT encrypted_password FROM auth.users WHERE id='10000000-0000-4000-8000-000000000401'),'old-hash','fenced mutation did not change password');
 CREATE TEMP TABLE fenced_attempt AS SELECT id FROM public.password_change_attempts WHERE actor='10000000-0000-4000-8000-000000000401';
 SELECT is(public.password_change_attempt('10000000-0000-4000-8000-000000000401','20000000-0000-4000-8000-000000000401','restart','recovery')->'state','null'::jsonb,'explicit restart after fencing');
 SELECT public.password_change_attempt('10000000-0000-4000-8000-000000000401','20000000-0000-4000-8000-000000000401','begin','recovery',now()+interval '10 minutes');
--- The fenced request's reconcile or completion arrives after its replacement began.
 CREATE TEMP TABLE replacement_attempt AS SELECT * FROM public.password_change_attempts WHERE actor='10000000-0000-4000-8000-000000000401';
 SELECT isnt((SELECT id FROM replacement_attempt),(SELECT id FROM fenced_attempt),'restart and begin replace the fenced attempt');
 SELECT throws_ok($$SELECT public.password_change_attempt('10000000-0000-4000-8000-000000000401','20000000-0000-4000-8000-000000000401','reconcile','recovery',NULL,(SELECT id FROM fenced_attempt))$$,'PT409','Password attempt changed','stale reconcile is a non-retryable conflict');
@@ -57,8 +55,6 @@ UPDATE auth.users SET encrypted_password='confirmed-hash', raw_user_meta_data=ra
 SELECT is(public.password_change_attempt('10000000-0000-4000-8000-000000000401','20000000-0000-4000-8000-000000000401','reconcile','recovery',NULL,(SELECT id FROM public.password_change_attempts WHERE actor='10000000-0000-4000-8000-000000000401'))->>'state','pending','lost response reconciles commit without another mutation');
 SELECT is(public.password_change_attempt('10000000-0000-4000-8000-000000000401','20000000-0000-4000-8000-000000000401','complete','recovery',NULL,(SELECT id FROM public.password_change_attempts WHERE actor='10000000-0000-4000-8000-000000000401'))->>'state','complete','revocation acknowledgment persists');
 SELECT throws_ok($$UPDATE auth.users SET encrypted_password='replay-hash', raw_user_meta_data=raw_user_meta_data || jsonb_build_object('ttt_password_attempt',(SELECT id FROM public.password_change_attempts WHERE actor=auth.users.id)) WHERE id='10000000-0000-4000-8000-000000000401'$$,'42501','Password attempt fenced','completed marker replay rejected');
--- A completed change must not lock out a subsequent sign-in/recovery session.
--- Preserve the original fixture so the expiry contracts below remain independent.
 SAVEPOINT fresh_recovery;
 CREATE TEMP TABLE completed_attempt AS SELECT * FROM public.password_change_attempts WHERE actor='10000000-0000-4000-8000-000000000401';
 DELETE FROM auth.sessions WHERE id='20000000-0000-4000-8000-000000000401';
@@ -72,7 +68,6 @@ SELECT is((SELECT encrypted_password FROM auth.users WHERE id='10000000-0000-400
 SELECT lives_ok($$UPDATE auth.users SET encrypted_password='fresh-recovery-hash', raw_user_meta_data=raw_user_meta_data || jsonb_build_object('ttt_password_attempt',(SELECT id FROM public.password_change_attempts WHERE actor=auth.users.id)) WHERE id='10000000-0000-4000-8000-000000000401'$$,'fresh recovery password transaction succeeds');
 SELECT is((SELECT state FROM public.password_change_attempts WHERE actor='10000000-0000-4000-8000-000000000401'),'pending','only the new recovery mutation awaits revocation');
 ROLLBACK TO fresh_recovery;
--- A later sign-in sees no attempt; the completing session still sees completion.
 SET LOCAL ROLE service_role;
 SELECT is(public.password_change_attempt('10000000-0000-4000-8000-000000000401','20000000-0000-4000-8000-000000000403','read')->'state','null'::jsonb,'another session reads a completed attempt as absent');
 SELECT is(public.password_change_attempt('10000000-0000-4000-8000-000000000401','20000000-0000-4000-8000-000000000401','read','recovery')->>'state','complete','the completing session still reads completion');

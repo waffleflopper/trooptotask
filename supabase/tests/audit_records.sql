@@ -1,6 +1,3 @@
--- Training, critical tasks and Rating Scheme entries write their own audit entries. Records about a person save the
--- person's roster label at the time. Every write below runs as an ordinary signed-in member; setup and readback are
--- the only privileged steps.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -121,7 +118,6 @@ SELECT bag_eq(
   'a Rating Scheme entry saves the rated person and period, its step changes, and a change of raters and notes without them');
 
 UPDATE public.personnel SET last_name = 'Smith' WHERE id = pg_temp.id('301');
--- A Training type with history rows is archived, not deleted; clear them so the type can be removed.
 DELETE FROM public.personnel_training_history WHERE training_type_id = pg_temp.id('401');
 SELECT pg_temp.act_as('2');
 SET LOCAL ROLE authenticated;

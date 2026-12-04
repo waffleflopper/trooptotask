@@ -32,7 +32,6 @@
 		id: string;
 		label: string;
 		description: string;
-		/** Names the Save and Undo buttons. */
 		name: string;
 		unit: string;
 		width: string;
@@ -194,7 +193,6 @@
 	{/if}
 {/snippet}
 
-<!-- Sized to the typical streamed text, so it wraps where that text does and the row below stays put. -->
 {#snippet pendingTail(width: string, label: string)}
 	<Skeleton class="inline-block h-3.5 max-w-full {width} bg-foreground/10 align-middle" aria-hidden="true" />
 	<span class="sr-only">{label}</span>
@@ -204,7 +202,6 @@
 	{retentionSentence(policies.oldestArchivedAt, months, now)}
 {/snippet}
 
-<!-- One block, so the settings body's gap does not separate the ranges line from the last row. -->
 <div>
 	<PageShell.FactSection>
 		{@render policyRow(lossWindow, !lossesOn, lossSentence)}

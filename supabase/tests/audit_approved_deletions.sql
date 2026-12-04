@@ -1,6 +1,3 @@
--- An approved deletion runs through the service role for the reviewer, so the entry names the reviewer and not System.
--- A signed-in client has no way to choose whose name an entry carries: it cannot run the command, cannot write an
--- entry, and its own writes always carry its own id.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

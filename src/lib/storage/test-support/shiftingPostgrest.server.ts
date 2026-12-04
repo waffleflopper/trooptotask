@@ -3,7 +3,6 @@ import type { Database, SupabaseClient } from '$lib/server/database';
 
 type Row = Record<string, unknown>;
 
-/** Sorted, zero-padded IDs so string order and numeric order agree past one page. */
 export function pagedIds(count: number, prefix = 'row'): string[] {
 	return Array.from({ length: count }, (_, index) => `${prefix}-${String(index).padStart(5, '0')}`);
 }

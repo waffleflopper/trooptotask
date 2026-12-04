@@ -1,17 +1,12 @@
 import type { ActionResult } from '$app/forms';
 
 export interface FrameworkPage {
-	/** Applies an action's data to the component's `form` prop, like `applyAction` does. */
 	applyForm: (data: unknown) => Promise<void>;
-	/** Renders the redirect target, like the `goto` that `applyAction` awaits. */
 	navigate?: (location: string) => Promise<void>;
-	/** Reloads page data, like the `invalidateAll` a success awaits. A test can hold or reject it. */
 	invalidate?: () => Promise<void>;
-	/** The user left the action's page, so a success or failure no longer applies `form`. */
 	away?: boolean;
 	form?: HTMLFormElement;
 	location?: string;
-	/** The page the form is on; an action result from another page navigates there unless `navigate` is false. */
 	path?: string;
 	errorPage?: boolean;
 }
@@ -66,13 +61,8 @@ function focusBody() {
 
 type EnhanceCallback = (outcome: ReturnType<typeof frameworkOutcome>) => Promise<void>;
 
-/** The requests that `simulateEnhance` let through, in order. A submission the handler cancelled is not here. */
 export const enhanceRequests: EnhanceCallback[] = [];
 
-/**
- * `use:enhance` for a mocked `$app/forms`: each submit event on the form runs the handler like SvelteKit does
- * and keeps the callback of every submission the handler did not cancel, so a test can hold and release it.
- */
 export function simulateEnhance(
 	form: HTMLFormElement,
 	submit: (input: {

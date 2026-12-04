@@ -9,7 +9,6 @@
 		status: Pick<BarStatus, 'color' | 'textColor'>;
 		label: BarLabel;
 		size?: 'regular' | 'lane' | 'compact';
-		/** The entry starts before the visible days, so the start is square with a chevron. */
 		continuesBefore?: boolean;
 		continuesAfter?: boolean;
 	}

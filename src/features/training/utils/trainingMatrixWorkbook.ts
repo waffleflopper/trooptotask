@@ -10,7 +10,6 @@ export interface TrainingMatrixWorkbookInput {
 	personnel: Personnel[];
 	trainingTypes: TrainingType[];
 	trainings: PersonnelTraining[];
-	/** Local `YYYY-MM-DD` captured once when the export starts; drives every status, the notice and the filename. */
 	exportDate: string;
 }
 
@@ -86,7 +85,6 @@ export async function buildTrainingMatrixWorkbook(input: TrainingMatrixWorkbookI
 	const workbook = await createWorkbook();
 	const sheet = addTableSheet(workbook, { name: 'Training Matrix', columns, rows, freezeHeader: false });
 
-	// Bounded so the wrapped notice sits inside the first screen however many training columns follow.
 	const noticeColumns = columns.slice(0, NOTICE_MAX_COLUMNS);
 	const noticeWidth = noticeColumns.reduce((sum, column) => sum + column.width, 0);
 	const noticeText = exportNotice(input.exportDate);

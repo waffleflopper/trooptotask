@@ -36,7 +36,6 @@ export type {
 export { saveAvailabilityChange } from './availabilitySave';
 export type { AvailabilityChange } from './utils/availabilityMutation';
 
-/** The status editor, loaded on first open. */
 export function loadAvailabilityModal() {
 	return import('./components/AvailabilityModal.svelte');
 }
@@ -59,12 +58,9 @@ export { PlannerRosterRead, previewRosterFill } from './contexts/PlannerRosterRe
 export { rosterSkipNote } from './utils/plannerRosters';
 export { takesDutyOn, trackOf } from './roster/rosterCalendar';
 
-/** The duty picker popover, loaded when a slot first opens it. */
 export function loadDutyPicker() {
 	return import('./components/DutyPicker.svelte');
 }
-
-// Routed page components are separate public files so each route loads only its own page.
 
 export { CalendarStatusBadge } from './components/calendar-status-badge';
 export { default as PersonnelNextDays } from './components/PersonnelNextDays.svelte';
@@ -102,11 +98,9 @@ export type {
 	TaskingLists,
 	TaskingReadiness
 } from './taskings/taskingListsModel';
-/** The Assign people picker, loaded on first open. */
 export function loadAssignPeopleDialog() {
 	return import('./taskings/staffing/components/AssignPeopleDialog.svelte');
 }
-/** The Create tasking form, loaded on first open. */
 export function loadTaskingForm() {
 	return import('./taskings/components/TaskingForm.svelte');
 }

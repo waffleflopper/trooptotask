@@ -15,28 +15,23 @@ import {
 } from '$features/personnel/contracts';
 import { availabilityPercent, isBelowStrengthFloor } from '$features/organization/contracts';
 import { formatDayMonth } from '$lib/utils/dates';
-import { fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
+import { fromDayNumber, toDayNumber, weekdayOfDayNumber } from '$lib/utils/dayNumber';
 import { availabilityRuns, backDate, type AvailabilityRun } from './availabilityRuns';
 
-/** Up to this many people the strip draws a block and the out list a row per person. */
 export const PEOPLE_MODE_LIMIT = 40;
-/** Up to this many top-level groups all are listed; past it, the lowest `GROUPS_FOLDED_TO` show with their sub-groups. */
 export const GROUPS_SHOWN_LIMIT = 6;
 export const GROUPS_FOLDED_TO = 5;
 const ORIGINS_SHOWN = 2;
 
 export interface StrengthInputs {
-	/** The viewer's day, "YYYY-MM-DD"; the first forecast day. */
 	today: string;
 	forecastDays: readonly string[];
-	/** Active personnel inside the viewer's scope. */
 	personnel: readonly Personnel[];
 	availability: readonly AvailabilityEntry[];
 	statusTypes: readonly StatusType[];
 	specialDays: readonly SpecialDay[];
 	groups: readonly Group[];
 	floorPercent: number;
-	/** Rows for sub-groups under each top-level Group; off rolls each subtree into one row. */
 	showSubGroups?: boolean;
 }
 
@@ -48,13 +43,10 @@ export interface StatusCount {
 export interface ForecastColumn {
 	date: string;
 	isToday: boolean;
-	/** False on weekends and stored Special Days, which are never flagged. */
 	isDutyDay: boolean;
-	/** "Weekend" or the stored Special Day's name; null on a duty day. */
 	offDutyLabel: string | null;
 	assigned: number;
 	available: number;
-	/** People out that day per status, in catalog order, nonzero only. */
 	byStatus: readonly StatusCount[];
 	belowFloor: boolean;
 }
@@ -66,7 +58,6 @@ export type ForecastHeadline =
 	| { kind: 'above'; min: number; max: number; lowest: string };
 
 export interface StripSegment {
-	/** Null for the available people. */
 	statusTypeId: string | null;
 	count: number;
 }
@@ -75,7 +66,6 @@ export interface OutPersonRow {
 	personnelId: string;
 	name: string;
 	statusTypeId: string;
-	/** The first day the person is available again, "YYYY-MM-DD". */
 	back: string;
 	backLabel: string;
 }
@@ -83,11 +73,8 @@ export interface OutPersonRow {
 export interface OutStatusRow {
 	statusTypeId: string;
 	count: number;
-	/** The largest source groups: "B Co 9 · HHC 6". */
 	originsLabel: string;
-	/** Source groups past those named. */
 	moreOrigins: number;
-	/** The soonest return: "back tomorrow", "2 back 23 Oct". */
 	returnLabel: string;
 }
 
@@ -97,9 +84,7 @@ export interface BottomLine {
 	percent: number;
 	belowFloor: boolean;
 	mode: 'people' | 'counts';
-	/** Available first, then each status in catalog order. */
 	strip: readonly StripSegment[];
-	/** Every person out today, grouped by status in catalog order. */
 	outPeople: readonly OutPersonRow[];
 	outByStatus: readonly OutStatusRow[];
 	tomorrow: string;
@@ -109,7 +94,6 @@ export interface GroupStrengthRow {
 	id: string;
 	name: string;
 	level: number;
-	/** The row totals the rows below it. */
 	subtotal: boolean;
 	available: number;
 	assigned: number;
@@ -119,16 +103,12 @@ export interface GroupStrengthRow {
 
 export interface GroupStrengthSet {
 	top: GroupStrengthRow;
-	/** The top row's HQ and sub-group rows in tree order; empty with sub-groups off. */
 	below: readonly GroupStrengthRow[];
 }
 
 export interface GroupStrength {
-	/** Lowest top-level percent first, Unassigned last. */
 	sets: readonly GroupStrengthSet[];
-	/** How many sets show before "All N groups". */
 	shown: number;
-	/** Whether the reader's Groups have sub-groups to show or roll up. */
 	hasSubGroups: boolean;
 }
 
@@ -137,13 +117,11 @@ export interface StrengthBand {
 	bottomLine: BottomLine;
 	forecast: readonly ForecastColumn[];
 	headline: ForecastHeadline;
-	/** Status types out on any forecast day, in catalog order. */
 	legend: readonly StatusType[];
 	statusById: ReadonlyMap<string, StatusType>;
 	groups: GroupStrength;
 }
 
-/** Per forecast day, the entry each person out that day shows. */
 type DayStatuses = ReadonlyMap<string, ReadonlyMap<string, AvailabilityEntry>>;
 
 export function buildStrengthBand(inputs: StrengthInputs): StrengthBand {
@@ -185,7 +163,6 @@ function indexDayStatuses(inputs: StrengthInputs): DayStatuses {
 	return days;
 }
 
-/** One column per forecast day: who is out by status, and whether a duty day falls below the floor. */
 export function buildForecastColumns(inputs: StrengthInputs, statuses = indexDayStatuses(inputs)): ForecastColumn[] {
 	const specialDayNames = new Map(inputs.specialDays.map((day) => [day.date, day.name]));
 	const order = sortedStatusTypes(inputs.statusTypes);
@@ -213,11 +190,6 @@ export function buildForecastColumns(inputs: StrengthInputs, statuses = indexDay
 	});
 }
 
-/**
- * The forecast's headline. A run of flagged days is consecutive flagged duty days; a weekend or
- * closure between them neither ends the run nor counts toward it. A flagged day always outranks
- * Steady, and the range and lowest day of the unflagged headlines come from duty days alone.
- */
 export function pickForecastHeadline(columns: readonly ForecastColumn[], floorPercent: number): ForecastHeadline {
 	const dutyDays = columns.filter((column) => column.isDutyDay);
 	const firstFlagged = dutyDays.findIndex((column) => column.belowFloor);
@@ -421,7 +393,6 @@ function countByStatus(entries: Iterable<AvailabilityEntry>): Map<string, number
 	return counts;
 }
 
-/** Counts by Group id so Groups sharing a name, or named "Unassigned", stay apart from each other and from ungrouped people. */
 function countOrigins(
 	groupIds: readonly (string | null)[],
 	groupNameById: ReadonlyMap<string, string>
@@ -435,12 +406,10 @@ function countOrigins(
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-/** 0 is Sunday. Day 0 of the day-number epoch, 1970-01-01, was a Thursday. */
 function weekdayOf(date: string): number {
-	return (toDayNumber(date) + 4) % 7;
+	return weekdayOfDayNumber(toDayNumber(date));
 }
 
-/** "T 20": the weekday's initial and the day of the month. */
 export function forecastDayLabel(date: string): string {
 	return `${WEEKDAYS[weekdayOf(date)][0]} ${dayOfMonth(date)}`;
 }
@@ -460,12 +429,10 @@ function ordinal(day: number): string {
 	return `${day}${{ 1: 'st', 2: 'nd', 3: 'rd' }[day % 10] ?? 'th'}`;
 }
 
-/** "Monday 26th". */
 export function longDay(date: string): string {
 	return `${WEEKDAYS[weekdayOf(date)]} ${ordinal(dayOfMonth(date))}`;
 }
 
-/** The weekday alone inside the coming week, else "Thursday 29th". */
 function weekdayWithin(date: string, today: string): string {
 	return toDayNumber(date) - toDayNumber(today) < 7 ? WEEKDAYS[weekdayOf(date)] : longDay(date);
 }

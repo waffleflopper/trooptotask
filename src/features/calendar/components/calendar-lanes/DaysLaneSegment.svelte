@@ -6,7 +6,6 @@
 		readonly type: SpecialDay['type'];
 		readonly label: string;
 		readonly days: number;
-		/** Free columns after the segment that its name may use before the next segment or the range edge. */
 		readonly room: number;
 	}
 </script>

@@ -2,12 +2,6 @@ import type { ConfirmedChangesByTab } from '$lib/utils/laneSnapshot';
 
 export type { ConfirmedChangesByTab };
 
-/**
- * Changes the server confirmed, numbered by one sequence per browser tab. Each tab writes its
- * latest number to its own cookie, so a snapshot request carries the change its tab confirmed
- * last before the request left. Applying the snapshot re-applies every later change, which the
- * server may not have read.
- */
 export type ConfirmedChange<T> = { sequence: number; confirmedAt: number } & ConfirmedChangeInput<T>;
 
 export type ConfirmedChangeInput<T> =
@@ -15,10 +9,8 @@ export type ConfirmedChangeInput<T> =
 	| { deletedWhere: (item: T) => boolean }
 	| { updatedWhere: (item: T) => boolean; update: (item: T) => T };
 
-/** Requests echo these cookies back; the suffix names the tab that wrote one. */
 export const CONFIRMED_CHANGE_COOKIE_PREFIX = 't2t-confirmed-';
 
-/** How long a store keeps changes for responses whose requests have not arrived yet. */
 export const CONFIRMED_CHANGE_RETENTION_MS = 10 * 60 * 1000;
 
 // Bounds cookies left by tabs that closed without a final `pagehide`; a live tab refreshes its own.
@@ -44,7 +36,6 @@ function writeCookie(value: number | null) {
 }
 
 if (typeof window !== 'undefined') {
-	// A closed tab's cookie would otherwise ride along on every later request.
 	window.addEventListener('pagehide', (event) => {
 		if (!event.persisted) writeCookie(null);
 	});
@@ -55,7 +46,6 @@ if (typeof window !== 'undefined') {
 	setInterval(refresh, COOKIE_REFRESH_MS);
 }
 
-/** Number a change and send it with every request this tab starts afterwards. */
 export function nextConfirmedSequence(): number {
 	writeCookie(++sequence);
 	return sequence;
@@ -65,7 +55,6 @@ export function confirmedSequence(): number {
 	return sequence;
 }
 
-/** The sequence this tab's cookie carried, from the values a delivery echoed; 0 before its first change. */
 export function confirmedBeforeRequest(byTab: ConfirmedChangesByTab): number {
 	return byTab[tab] ?? 0;
 }

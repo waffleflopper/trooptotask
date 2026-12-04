@@ -2,8 +2,6 @@ import type { SupabaseClient } from '$lib/server/database';
 
 type LoginResult = { status: 'authenticated'; mfaPending: boolean } | { status: 'invalid' | 'unavailable' };
 
-// Credentials and provider sessions stay at the Identity server edge. The caller
-// receives only the outcome needed to continue authentication.
 export async function loginIdentity(
 	{ supabase }: { supabase: SupabaseClient },
 	credentials: { email: string; password: string }
@@ -39,7 +37,6 @@ export async function loginIdentity(
 			mfaPending: assurance.nextLevel === 'aal2' && assurance.currentLevel === 'aal1'
 		};
 	} catch {
-		// Provider exceptions can contain submitted credentials. Never log them.
 		console.error('Login provider unavailable');
 		return { status: 'unavailable' };
 	}

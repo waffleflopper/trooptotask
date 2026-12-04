@@ -21,7 +21,6 @@ import { TASKING_GONE } from './taskingPersistence.server';
 
 export interface CalendarTaskingListsPorts extends CalendarTaskingPorts {
 	taskingLists: CalendarTaskingListsPersistence;
-	/** Reordering is audited here: it changes only positions, which the database triggers do not record. */
 	audit: AuditPort;
 }
 
@@ -46,10 +45,6 @@ const reordered = (list: TaskingListKind, tasking: Tasking) => ({
 	details: { item: null }
 });
 
-/**
- * A Tasking the operator can change: visible, in their scope, and not Completed or Cancelled.
- * Equipment comes back after the work, so a return alone may still be recorded on a Completed Tasking.
- */
 async function requireEditable(ctx: CalendarTaskingListsPorts, id: string, returnOnly = false): Promise<Tasking> {
 	if (!uuidSchema.safeParse(id).success) fail(404, TASKING_GONE);
 	await requireCalendarPolicy(ctx, CALENDAR_POLICY_ACTIONS.viewEvents);
@@ -60,7 +55,6 @@ async function requireEditable(ctx: CalendarTaskingListsPorts, id: string, retur
 	return tasking;
 }
 
-/** Nothing for a Tasking the viewer cannot see, so another Group's items stay concealed. */
 export async function loadTaskingLists(ctx: CalendarTaskingListsPorts, taskingId: string): Promise<TaskingLists> {
 	await requireCalendarPolicy(ctx, CALENDAR_POLICY_ACTIONS.viewEvents);
 	if (!uuidSchema.safeParse(taskingId).success) fail(404, TASKING_GONE);
@@ -92,7 +86,6 @@ export async function updateEquipment(
 	return item;
 }
 
-/** Removing an item that is already gone succeeds, so a retried removal converges. */
 export async function removeEquipment(
 	ctx: CalendarTaskingListsPorts,
 	taskingId: string,

@@ -36,7 +36,6 @@ export type PreparedOnboardingTemplateStep = OnboardingTemplateStepData & {
 export interface DuplicatedOnboardingTemplate {
 	template: SavedOnboardingTemplate;
 	steps: SavedOnboardingTemplateStep[];
-	/** False when this request already made the copy and this call only returned it. */
 	created: boolean;
 }
 
@@ -50,18 +49,14 @@ export interface OnboardingCatalogPersistence {
 	hasAnyTemplate(): Promise<boolean>;
 	createTemplate(data: OnboardingTemplateData): Promise<SavedOnboardingTemplate>;
 	updateTemplate(id: string, data: Partial<OnboardingTemplateData>): Promise<SavedOnboardingTemplate>;
-	/** Copies the template and its steps once per request id; a retry returns the same copy. */
 	duplicateTemplate(sourceTemplateId: string, requestId: string): Promise<DuplicatedOnboardingTemplate>;
-	/** Makes the template the Organization's only default, or clears the default when null. Only an Organization admin may. */
 	setDefaultTemplate(templateId: string | null): Promise<void>;
-	/** Returns false when there was no such template. Steps go with it; packets keep their saved steps. */
 	deleteTemplate(id: string): Promise<boolean>;
 	createStep(data: PreparedOnboardingTemplateStep): Promise<SavedOnboardingTemplateStep>;
 	updateStep(
 		id: string,
 		data: Partial<Omit<OnboardingTemplateStepData, 'sortOrder'>>
 	): Promise<SavedOnboardingTemplateStep>;
-	/** Saves positions in the given order; the ids must be exactly the template's current steps. */
 	reorderSteps(templateId: string, orderedStepIds: readonly string[]): Promise<SavedOnboardingTemplateStep[]>;
 	deleteStep(id: string): Promise<void>;
 }
@@ -101,17 +96,13 @@ export interface OnboardingCompletion {
 
 export interface OnboardingWorkflowPersistence {
 	listPackets(mode: OnboardingBootstrapMode): Promise<PersonnelOnboarding[]>;
-	/** Start and finish dates of packets completed on or after `since` (YYYY-MM-DD). */
 	listCompletionsSince(since: string): Promise<OnboardingCompletion[]>;
 	listSavedActivePackets(): Promise<PersonnelOnboarding[]>;
-	/** The distinct people with an in-progress packet among the packets the requester may see, without steps or notes. Pass `personnelIds` to look only at those people. */
 	listActivePacketPersonnelIds(personnelIds?: readonly string[]): Promise<string[]>;
 	findPacketReference(id: string): Promise<OnboardingPacketReference | null>;
 	findStepReference(id: string): Promise<OnboardingProgressReference | null>;
-	/** The Person's most recently started packet that was not cancelled. */
 	findLatestPacketForPersonnel(personnelId: string): Promise<PersonnelOnboarding | null>;
 	saveCheckboxCompletion(stepId: string, completed: boolean): Promise<SavedOnboardingProgress>;
 	savePaperworkProgress(stepId: string, currentStage: string, completed: boolean): Promise<SavedOnboardingProgress>;
-	/** In-progress packets per template, counted among the packets the requester may see. Templates without packets map to 0. */
 	countActivePacketsByTemplate(): Promise<Record<string, number>>;
 }

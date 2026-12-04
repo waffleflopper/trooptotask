@@ -102,7 +102,6 @@ interface Analysis {
 	columns: TrainingType[];
 	entries: Entry[];
 	rows: Row[];
-	/** The grid's rows: each top-level Group with its HQ and sub-group rows, or the `rows` themselves. */
 	sets: RowSet[];
 	horizonEnd: string;
 	bucketEnds: number[];
@@ -196,7 +195,6 @@ function soldiers(count: number): string {
 	return `${count} ${count === 1 ? 'soldier' : 'soldiers'}`;
 }
 
-/** A Group row is labelled by its path from the reader's visible root, so same-named teams print apart. */
 function rowIdentity(person: Personnel, rowsBy: BriefingRowsBy, tree?: GroupTree): { key: string; label: string } {
 	if (rowsBy === 'group') {
 		const path = person.groupId ? tree?.label(person.groupId) : '';
@@ -726,7 +724,6 @@ export function summarizeTrainingReadiness(input: TrainingReadinessInput): Train
 	return readinessSummary(input, requirementEntries({ ...input, types }));
 }
 
-/** The requirements the readiness numbers count, one per Person and Training type that applies and is not exempt. */
 export function trainingRequirements(input: Omit<TrainingReadinessInput, 'goalPercent'>): BriefingRequirement[] {
 	return requirementEntries({ ...input, goalPercent: 0 }).map((entry) => entry.requirement);
 }
@@ -793,7 +790,6 @@ function compareAffected(a: Entry, b: Entry): number {
 	);
 }
 
-/** Every requirement the filtered briefing marks not ready today or lapsing in the horizon, in drill-down order. */
 export function affectedBriefingRequirements(input: TrainingBriefingInput): BriefingRequirement[] {
 	return analyze(input)
 		.entries.filter(isAffected)
@@ -801,10 +797,6 @@ export function affectedBriefingRequirements(input: TrainingBriefingInput): Brie
 		.map((entry) => entry.requirement);
 }
 
-/**
- * The requirements behind a grid cell (not ready today or lapsing in the horizon) or a selected focus area.
- * Returns null when the scope names a row, type or focus area the same input does not produce.
- */
 export function matchBriefingRequirements(
 	input: TrainingBriefingInput,
 	scope: BriefingScope

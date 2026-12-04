@@ -22,7 +22,6 @@ FROM (VALUES
 	('10000000-0000-4000-8000-000000129506', 'export-foreign-owner-1295@example.test')
 ) AS fixture(id, email);
 
--- Ownership transfer preserves created_by; membership is the current authority.
 INSERT INTO public.organizations (id, name, created_by, url_slug)
 VALUES
 	('20000000-0000-4000-8000-000000129501', 'Export Alpha', '10000000-0000-4000-8000-000000129501', 'export-alpha-1295'),
@@ -123,7 +122,6 @@ SELECT ok(
 
 SELECT pg_temp.start_export('40000000-0000-4000-8000-000000129504', '20000000-0000-4000-8000-000000129501', '10000000-0000-4000-8000-000000129503');
 
--- Feature overrides cannot confer Organization governance (ADR 0001).
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000129504', true);
 
 SELECT throws_ok(

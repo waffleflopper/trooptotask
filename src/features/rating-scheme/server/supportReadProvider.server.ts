@@ -2,7 +2,6 @@ import type { SupabaseClient } from '$lib/server/database';
 import { selectAllSupabaseRows } from '$lib/server/supabasePagination.server';
 import type { RatingSchemeSupportReader } from '../supportReadTypes';
 
-/** Rating-Scheme selects and maps its own saved configuration, after delivery admission. */
 export function createRatingSchemeSupportReader(client: SupabaseClient): RatingSchemeSupportReader {
 	return {
 		async countEntriesByOrganization(organizationIds) {

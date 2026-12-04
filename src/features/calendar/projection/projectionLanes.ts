@@ -30,12 +30,7 @@ export interface ProjectionLaneInput {
 	dates: readonly Date[];
 	region: ProjectionRegion;
 	links: ProjectionLinks;
-	/**
-	 * The month and week draw suspenses as diamonds in the date headers. Ten pixel columns have no header room, so
-	 * the compact view keeps a Suspenses lane whose day offers one control that opens a list.
-	 */
 	density: 'week' | 'month' | 'compact';
-	/** The reader's day, after which an active suspense is overdue. */
 	today: string;
 }
 
@@ -105,7 +100,6 @@ function eventsLane(
 	const dateKeys = input.dates.map(formatDate);
 	const first = toDayNumber(dateKeys[0]);
 	const inView = projection.events.filter((event) => event.startsOn <= dateKeys.at(-1)! && event.endsOn >= dateKeys[0]);
-	// Live Events first, then by start with the longer first, so an Event inside another drops to the second row.
 	const ordered = [...inView].sort(
 		(a, b) =>
 			Number(a.cancelled) - Number(b.cancelled) ||
@@ -129,7 +123,6 @@ function eventsLane(
 
 	const segments = runs.map((run): LaneSegment<EventsLaneSegment> => {
 		const nextInRow = runs.find((other) => other.row === run.row && other.start > run.end);
-		// What fits no row is offered from the bottom-row Events it overlaps.
 		const others =
 			run.row === EVENT_ROWS - 1
 				? overflow.filter((event) => {
@@ -173,7 +166,6 @@ function eventsLane(
 	};
 }
 
-/** Each visible day's active suspenses, for the date headers or the compact lane. */
 export function suspenseDays(
 	input: Pick<ProjectionLaneInput, 'dates' | 'links' | 'today'>,
 	projection: CalendarProjection

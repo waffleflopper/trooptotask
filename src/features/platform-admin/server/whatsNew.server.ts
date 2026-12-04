@@ -18,11 +18,9 @@ export interface WhatsNewStoreWrite {
 }
 
 export interface WhatsNewStore {
-	/** Drafts first, then published entries newest first. */
 	listEntries(): Promise<WhatsNewEntry[]>;
 	getEntry(id: string): Promise<WhatsNewEntry | null>;
 	createEntry(input: WhatsNewStoreWrite): Promise<WhatsNewEntry>;
-	/** Leaves `published_on` as it is unless `publishedOn` is given. */
 	updateEntry(input: {
 		id: string;
 		title: string;
@@ -50,7 +48,6 @@ const DAY_MS = 86_400_000;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Imported entries keep their readable text ids, which the uuid `audit_logs.resource_id` column cannot hold. */
 function auditTarget(id: string, title: string) {
 	return {
 		resourceType: 'whats_new_entry',
@@ -69,7 +66,6 @@ export function markShownToUsers(entries: WhatsNewEntry[]): WhatsNewListEntry[] 
 	return entries.map((entry) => ({ ...entry, shownToUsers: shown.has(entry.id) }));
 }
 
-/** The client names the operator's own calendar day. It must sit within a day of the server's date, so a time zone cannot date an entry in the future. */
 export function validateWhatsNewDraft(
 	input: { title: string; paragraphs: string[]; publishOn?: string },
 	now: Date = new Date()

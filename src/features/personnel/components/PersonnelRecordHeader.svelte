@@ -30,7 +30,6 @@
 		today: string;
 		activeTab: string;
 		access: Pick<PersonnelPageAccess, 'affordanceForFeatureAction'>;
-		/** The open Data sheet edit, when there is one. Its actions replace the toolbar and the other tabs dim. */
 		edit?: DataSheetEditSession | null;
 	}
 

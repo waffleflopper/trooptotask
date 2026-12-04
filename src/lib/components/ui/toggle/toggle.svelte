@@ -9,7 +9,6 @@
 				outline: 'border-input hover:bg-muted border bg-transparent',
 				chip: 'border-border bg-card hover:bg-muted aria-pressed:border-transparent aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground/90 data-[state=on]:bg-foreground data-[state=on]:text-background rounded-full border',
 				pill: 'hover:bg-muted aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground/90 data-[state=on]:bg-foreground data-[state=on]:text-background rounded-full bg-transparent',
-				/** Dashed while off and filled while on, for a set of items each switched on or off in one click. */
 				tag: 'rounded-md border border-dashed border-muted-foreground/40 bg-transparent font-mono font-semibold text-muted-foreground hover:border-foreground/50 hover:bg-transparent aria-pressed:border-solid aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground/90 data-[state=on]:bg-foreground data-[state=on]:text-background'
 			},
 			size: {

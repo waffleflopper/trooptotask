@@ -99,15 +99,12 @@ export function buildSettingsPageOrganization(organization: OrganizationRouteIde
 
 export type SettingsAuditReader = Pick<OrganizationAccessGrant, 'role' | 'userId' | 'capabilityMap' | 'scopeSet'>;
 
-/** What a page with unit counts and an audit-derived line reads: General and Exports. */
 export interface SettingsUnitSummaryPorts {
 	auth: SettingsAuditReader;
 	unitCounts: OrganizationUnitCountsPort;
-	/** Reads the audit log with privileged access, so it runs only after the audit-log policy admits the member. */
 	readLatestAuditEvent: (action: string) => Promise<AuditLogEntry | null>;
 }
 
-/** Audit-derived lines such as "Last changed" show only to members the audit-log policy admits. */
 export function canReadAuditLog(auth: SettingsAuditReader): boolean {
 	return evaluatePolicyDecision({
 		decisionKind: 'server-authoritative',

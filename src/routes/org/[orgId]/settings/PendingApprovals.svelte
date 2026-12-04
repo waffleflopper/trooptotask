@@ -45,7 +45,6 @@
 		return request.resource_description ?? approvalKind(request.resource_type).label;
 	}
 
-	/** The row that takes focus when `id` leaves the list: the next request, else the previous, else the end line. */
 	function focusTargetAfter(id: string): () => HTMLElement | null {
 		const index = pending.findIndex((request) => request.id === id);
 		const neighbor = pending[index + 1] ?? pending[index - 1];
@@ -98,7 +97,6 @@
 			}
 			const body: unknown = await res.json().catch(() => null);
 			if (!active) return;
-			// HTTP acknowledgment is separate from refreshing the current read model.
 			const focusTarget = focusTargetAfter(id);
 			const reviewed = requests.find((request) => request.id === id);
 			announcement = `${action === 'approve' ? 'Approved' : 'Denied'} ${reviewed ? requestName(reviewed) : 'request'}.`;

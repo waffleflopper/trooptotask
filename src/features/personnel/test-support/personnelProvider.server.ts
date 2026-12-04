@@ -53,7 +53,6 @@ export function personnelProvider(initial: Partial<Record<PersonnelTable, Row[]>
 		id: input.id ?? `saved-${nextId++}`,
 		created_at: input.created_at ?? '2026-10-08T12:00:00.123456Z'
 	});
-	/** The service-role record commands, bound to the unit and person they are given, as the SQL functions are. */
 	const artifactCommand = (url: URL, args: Record<string, unknown>): Response => {
 		const name = url.pathname.slice('/rest/v1/rpc/'.length);
 		const table = String(args.p_table);

@@ -6,14 +6,12 @@ import { settleAction, type SettleOptions } from '$lib/utils/settleAction';
 type SubmitCallback = Exclude<Awaited<ReturnType<SubmitFunction>>, void>;
 type SlugAction = 'update' | 'clear';
 
-/** A name save: `from` is what Undo writes back, and an undo save offers no further Undo. */
 export interface NameChange {
 	from: string | null;
 	to: string;
 	undo: boolean;
 }
 
-/** One General settings lifetime, recreated by the canonical Organization key. */
 export class GeneralSettingsWorkspace {
 	#active = true;
 	#undoToast: ToastId | null = null;
@@ -151,7 +149,6 @@ export class GeneralSettingsWorkspace {
 				},
 				focus: focus(action)
 			});
-			// A saved web address answers with a redirect to the General page at its new path.
 			const { result } = outcome;
 			if (this.#active && result.type === 'redirect' && result.location.endsWith('/settings/general'))
 				toastStore.success(

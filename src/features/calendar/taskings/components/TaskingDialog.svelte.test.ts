@@ -66,7 +66,6 @@ const organizationCard = () => screen.getByRole('radio', { name: /Organization l
 const sentBody = (send: { mock: { calls: unknown[][] } }, call = 0) =>
 	JSON.parse(((send.mock.calls[call] as [string, RequestInit])[1].body as string) ?? 'null');
 
-/** Any day will do; the visible month follows the real clock, so no test reads which day it was. */
 async function chooseSuspense() {
 	await fireEvent.click(screen.getByLabelText('Suspense'));
 	await fireEvent.click(document.querySelector('[data-bits-day]:not([data-disabled])') as HTMLElement);

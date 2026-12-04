@@ -123,7 +123,6 @@ SELECT lives_ok(pg_temp.close_sql(2, pg_temp.open_form(), pg_temp.today(), NULL,
   'another Group switch removes the future form and keeps the closed predecessor');
 RESET ROLE;
 
--- Model several days spent as a Group assignment without changing the server clock.
 SELECT set_config('trooptotask.roster_close', 'on', true);
 UPDATE public.roster_forms SET starts_on = pg_temp.today() - 5, ends_on = pg_temp.today() - 3
 WHERE id = (SELECT id FROM original_form);

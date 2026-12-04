@@ -1,9 +1,6 @@
 <script lang="ts">
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
 
-	// The count isn't known before the read, so this is the smallest typical table: one problem, the
-	// Current group row, one current item and the counts footer. Each block matches its loaded row's height.
-	// On a phone the note wraps under the count and names wrap in the narrow column; two lines is typical.
 	let { label }: { label: string } = $props();
 </script>
 

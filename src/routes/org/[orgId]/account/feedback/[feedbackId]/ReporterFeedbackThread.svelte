@@ -43,7 +43,6 @@
 				focus: () => [replyField],
 				reset: false
 			});
-			// A refusal because the item closed meanwhile swaps the composer for the closed notice.
 			if (isCurrent() && outcome.result.type === 'failure' && outcome.result.status === 409) await invalidateAll();
 		};
 	};

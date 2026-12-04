@@ -25,7 +25,6 @@
 	const workspace = getOnboardingWorkspace();
 	const onboardingBootstrap = $derived(workspace.value ?? null);
 	const noteAuthorName = $derived(noteAuthorLookup(onboardingBootstrap?.data.noteAuthors ?? {}, org.userId));
-	// One context serves an Organization across its refreshes, so what it has open outlives them.
 	const loaded = $derived(onboardingBootstrap !== null);
 	const ctx = $derived(loaded ? new OnboardingPageContext(modals, org, (userId) => noteAuthorName(userId)) : null);
 	$effect(() => {

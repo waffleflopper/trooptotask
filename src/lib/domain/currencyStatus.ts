@@ -1,52 +1,24 @@
-/**
- * Currency Status — the single, provider-free currency clock behind both
- * Training Type status and Critical Task status.
- *
- * It answers one question: given an effective expiration date and a set of
- * ordered warning thresholds, is a dated requirement `not-recorded`, `current`,
- * `expiring`, or `expired` as of a reference date?
- *
- * Deliberately shallow surface, deep logic. What it does NOT do (each feature owns these):
- *   - applicability / exemption — a gate that runs BEFORE the core
- *   - color / label text — a presenter that runs AFTER the core
- *   - interpreting a null expiration window — `null` means "never expires" for
- *     Training but "use the org default" for Critical Tasks, so each adapter
- *     resolves its own effective expiration date before calling in.
- *
- * Pure module: no SvelteKit, no Supabase, no I/O. Importable from both client
- * feature utils and server use cases. The only clock dependency is the optional
- * `asOf` param (defaults to now), mirroring the existing ICT status helper.
- *
- * Date-only strings are parsed with `parseDate` (local calendar) on BOTH sides,
- * matching the existing ICT helper. Training and Critical Tasks both derive the
- * effective date when read (completion date plus the current months); only a
- * date-only Training Type takes it from the stored certificate date.
- */
 import { parseDate } from '$lib/utils/dates';
 
 export type CurrencyState = 'not-recorded' | 'current' | 'expiring' | 'expired';
 
 export interface CurrencyWarnBand {
 	id: string;
-	withinDays: number; // inclusive upper bound: matches when daysUntilExpiration <= withinDays
+	withinDays: number;
 }
 
 export interface CurrencyConfig {
-	/** Record carries the expiration date directly; no completion date is required. */
 	expirationDateOnly?: boolean;
-	/** Matched nearest-first (smallest withinDays wins). */
 	warnBands: CurrencyWarnBand[];
 }
 
 export interface CurrencyRecord {
 	completionDate: string | null;
-	/** The EFFECTIVE expiration date, already resolved by the caller. */
 	expirationDate: string | null;
 }
 
 export interface CurrencyStatusResult {
 	state: CurrencyState;
-	/** The matched warnBand id when state === 'expiring', else null. */
 	band: string | null;
 	expirationDate: string | null;
 	daysUntilExpiration: number | null;
@@ -82,7 +54,6 @@ function classify(
 		return { state: 'expired', band: null, expirationDate, daysUntilExpiration: days };
 	}
 
-	// Nearest-first: the smallest matching withinDays wins, independent of config order.
 	const orderedBands = [...warnBands].sort((a, b) => a.withinDays - b.withinDays);
 	for (const band of orderedBands) {
 		if (days <= band.withinDays) {
@@ -114,8 +85,6 @@ export function currencyStatus(
 
 	if (record.completionDate == null) return NOT_RECORDED;
 
-	// Completed, but no effective expiration date → current (a never-expiring Training Type).
-	// Critical Tasks never reaches here because its adapter always supplies a computed expiration date.
 	if (record.expirationDate == null) {
 		return { state: 'current', band: null, expirationDate: null, daysUntilExpiration: null };
 	}

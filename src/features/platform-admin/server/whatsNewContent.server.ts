@@ -1,7 +1,6 @@
 import type { SupabaseClient } from '$lib/server/database';
 import type { PublishedWhatsNewEntry } from '../whatsNewTypes';
 
-/** Platform owns the entries. The caller's own client reads them, so row security keeps drafts private. */
 export async function listPublishedWhatsNew(client: SupabaseClient, limit: number): Promise<PublishedWhatsNewEntry[]> {
 	const { data, error } = await client
 		.from('whats_new_entries')

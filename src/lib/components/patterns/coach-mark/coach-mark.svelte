@@ -13,12 +13,10 @@
 		class: className
 	}: {
 		open: boolean;
-		/** Point the anchored control's aria-describedby here while the hint is open. */
 		id: string;
 		title: string;
 		body?: string;
 		onDismiss: () => void;
-		/** The control the hint points at. The hint sits under it in flow, so it never covers what follows. */
 		children: Snippet;
 		class?: string;
 	} = $props();
@@ -26,7 +24,6 @@
 	function dismissOnEscape(node: HTMLElement) {
 		function onkeydown(event: KeyboardEvent) {
 			if (!open || event.key !== 'Escape') return;
-			// Escape closes the hint before the dialog or sheet around it.
 			event.preventDefault();
 			event.stopPropagation();
 			onDismiss();

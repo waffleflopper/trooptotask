@@ -23,7 +23,6 @@
 		ctx: OnboardingPageContext;
 		onboarding: PersonnelOnboarding;
 		today: Today;
-		/** Owned by the caller, which blocks closing while it holds unsaved text. */
 		draft: NoteDraft;
 		onClose?: () => void;
 	}
@@ -57,7 +56,6 @@
 			.join(' · ')
 	);
 
-	/** Undefined shows the focus step as the open card. Ignored once that step is no longer open. */
 	let openCardId = $state<string | undefined>(undefined);
 	let doneExpandedId = $state<string | null>(null);
 	let doneOpen = $state(false);

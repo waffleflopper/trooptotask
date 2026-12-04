@@ -71,7 +71,6 @@ export interface OnboardingQueryPorts extends OnboardingPolicyPorts {
 	readonly disabledFeatures: readonly FeatureKey[];
 	readonly onboardingCatalog: Pick<OnboardingCatalogPersistence, 'listTemplates' | 'listSteps'>;
 	readonly onboardingWorkflow: Pick<OnboardingWorkflowPersistence, 'listPackets' | 'listCompletionsSince'>;
-	/** Read as the viewer, so Organization Row Level Security decides which members and settings they see. */
 	readonly organizationSettings: Pick<OrganizationSettingsReader, 'findMemberLabels' | 'findArchiveRetentionMonths'>;
 	readonly loadRankCatalog: () => Promise<import('$features/personnel/contracts').OrganizationRankCatalogEntry[]>;
 	readonly personnelOnboardingRoster: Pick<PersonnelOnboardingRosterPort, 'listRoster'>;

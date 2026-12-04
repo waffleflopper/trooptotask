@@ -20,7 +20,6 @@
 		selectedRow(grid)?.focus();
 	}
 
-	// One Tab stop: the selected row, or the first row. Row actions are reached with ArrowRight.
 	function rovingTabStop(grid: HTMLElement) {
 		const sync = () => {
 			const stop = selectedRow(grid);
@@ -49,7 +48,6 @@
 		...restProps
 	}: WithElementRef<HTMLAttributes<HTMLDivElement>> = $props();
 
-	// With one pane showing, the list is hidden after a create: the new item's detail is where focus can land.
 	export function focusSelected() {
 		if (!ref) return;
 		if (isSinglePane() && ref.closest('[data-slot="type-management-workspace-list"][data-mobile-hidden]')) {

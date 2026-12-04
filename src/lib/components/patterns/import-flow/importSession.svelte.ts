@@ -74,7 +74,6 @@ export class ImportSession<C extends ImportColumns, Refs extends ImportReference
 		this.file && this.layout ? buildSourceRows(this.file, this.layout, this.lane) : []
 	);
 	readonly review: ReviewState<Change> = $derived.by(() => {
-		// A create can add an option to the memo without answering a question, so re-read the rows.
 		void this.#memoVersion;
 		return reviewRows(applyEdits(this.sourceRows, this.edits), this.lane, this.answers, this.skipped, this.#memo);
 	});

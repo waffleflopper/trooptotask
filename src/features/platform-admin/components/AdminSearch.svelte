@@ -13,7 +13,6 @@
 	let isOpen = $state(false);
 	let loading = $state(false);
 	let errorMsg = $state('');
-	// Focus or typing asks for the list; blur and Escape dismiss it, including results still on their way.
 	let listWanted = false;
 	let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 	let blurTimer: ReturnType<typeof setTimeout> | undefined;

@@ -16,7 +16,6 @@ import {
 	type RatingSchemeWorkspaceResult
 } from '$features/rating-scheme/contracts';
 
-/** Delivery owns streaming and translates only explicit access denial. */
 export async function _streamRatingSchemeWorkspace(
 	context: FeatureLaneWorkspaceRequestContext
 ): Promise<RatingSchemeWorkspaceRouteData> {

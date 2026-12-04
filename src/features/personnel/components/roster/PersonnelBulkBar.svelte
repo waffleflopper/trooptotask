@@ -10,7 +10,7 @@
 	import XIcon from '@lucide/svelte/icons/x';
 	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
-	import { stillInOrganizationLifetime, withinOrganizationLifetime } from '$lib/stores/core';
+	import { stillInOrganizationLifetime, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { toastStore, type ToastAction } from '$lib/stores/toast.svelte';
 	import { reportClientFailure } from '$lib/stores/errorReportLedger';
 	import type { PersonnelPageContext } from '../../contexts/PersonnelPageContext.svelte';
@@ -33,7 +33,6 @@
 		oncompose: (kind: ComposerKind) => void;
 		onclear: () => void;
 		onarchived: (result: { archivedIds: string[]; approvalRequestedIds: string[] }) => void;
-		/** People an archive Undo brought back, so the roster shows them again. */
 		onrestored: (ids: string[]) => void;
 		isCurrent: (orgId: string) => boolean;
 	}
@@ -42,7 +41,6 @@
 
 	let busy = $state(false);
 	let confirmingArchive = $state(false);
-	/** The People the open Set field dialog is changing, fixed when it opened so a save does not reshuffle its review. */
 	let fieldTargets = $state.raw<{ people: readonly Personnel[]; notEditable: number } | null>(null);
 
 	const writable = $derived(people.filter((person) => ctx.canManagePersonnelRecord(person)));
@@ -58,7 +56,6 @@
 	const indent = ['', 'pl-6', 'pl-10'];
 	const groupNameOf = (id: string | null) => (id ? (groupTree.node(id)?.name ?? '') : '');
 
-	/** How long a move offers Undo. */
 	const MOVE_UNDO_MS = 10_000;
 	const count = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
 	const skippedNote = (n: number) => (n > 0 ? ` · ${count(n)} skipped` : '');
@@ -71,10 +68,12 @@
 		const isCurrent = () => inLifetime() && rosterIsCurrent(orgId);
 		busy = true;
 		try {
-			const result = await withinOrganizationLifetime(moveGroupMembers(orgId, submitted, target.id), isCurrent);
+			const result = await settleOnlyWithinOrganizationLifetime(
+				moveGroupMembers(orgId, submitted, target.id),
+				isCurrent
+			);
 			const previousGroup = result.previousGroupIds;
 			const changed = new Set(previousGroup.keys());
-			// The roster can be behind the server: someone it still shows elsewhere may already be in the target Group.
 			const shownGroup = new Map(
 				result.movedIds.flatMap((id) => {
 					const shown = personnelStore.getById(id)?.groupId ?? null;
@@ -113,7 +112,6 @@
 		}
 	}
 
-	/** Puts the People a move changed back where they were, unless the roster or Organization has moved on. */
 	function undoMoveAction(orgId: string, moves: GroupMoveUndo[], isCurrent: () => boolean): ToastAction {
 		return {
 			label: 'Undo',
@@ -121,7 +119,7 @@
 				if (!isCurrent()) return;
 				void (async () => {
 					try {
-						const { restoredIds, changedIds } = await withinOrganizationLifetime(
+						const { restoredIds, changedIds } = await settleOnlyWithinOrganizationLifetime(
 							undoGroupMoves(orgId, moves),
 							isCurrent
 						);

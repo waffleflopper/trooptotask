@@ -409,7 +409,6 @@ SELECT json_build_object('event','fault-installed');
                     and after["trigger"]["marker"] == self.marker and after["trigger"]["function_oid"] == after["function_oid"],
                     "Fault object installation did not match exact ownership.")
         except BaseException as original_error:
-            # Installation may have committed even when its output was lost.
             self.cleanup_failed_install(original_error)
             raise
         self.fault_installed = True
@@ -589,7 +588,6 @@ class Holder:
             except subprocess.TimeoutExpired:
                 self.process.kill()
                 self.process.wait(timeout=3)
-        # Closing docker alone does not establish in-container backend absence.
         if not self.identity:
             candidates = self.probe.sql("holder-recover-identity", f"""SELECT json_build_object('holders',COALESCE(json_agg(
  json_build_object('pid',pid,'backend_start',backend_start::text)),'[]'::json)) FROM pg_stat_activity

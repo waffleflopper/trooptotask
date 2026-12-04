@@ -15,7 +15,6 @@ function daysBetween(from: string, to: string): number {
 	return toDayNumber(to) - toDayNumber(from);
 }
 
-/** The calendar day an instant falls on for the viewer, "YYYY-MM-DD". */
 function viewerDay(timeZone: string, instant: string): string {
 	return new Date(instant).toLocaleDateString('en-CA', { timeZone });
 }
@@ -64,7 +63,6 @@ function invitationItem(inputs: DashboardInputs, invitation: InvitationAttention
 			};
 }
 
-/** Approvals first, then invitations; ranking across kinds belongs to the queue. Pending and failed states belong to the queue too. */
 export const adminAttention: NeedsYouSource = (inputs) => {
 	const { adminAttention: state } = inputs.page;
 	if (state.status !== 'ready') return [];

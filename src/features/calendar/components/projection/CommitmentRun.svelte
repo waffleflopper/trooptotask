@@ -5,8 +5,6 @@
 
 	let { segment }: { segment: CommitmentSegment } = $props();
 
-	// A thin amber underline reads as "committed", apart from the availability fills above it. A commitment that
-	// clashes with the Person's availability breaks into dashes and carries a warning mark, amber rather than red.
 	const target =
 		'group relative flex size-full items-center focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:outline-none after:absolute after:inset-x-0 after:-inset-y-1 after:content-[""]';
 	const rail = $derived([

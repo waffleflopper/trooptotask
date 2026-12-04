@@ -1,6 +1,3 @@
--- Synthetic saved rows shared by fresh and populated-upgrade proof. The
--- staged runner loads this before the new migration; its after test verifies
--- that the migration was absent and orphan visibility was zero at this point.
 CREATE SCHEMA IF NOT EXISTS upgrade_fixture;
 INSERT INTO auth.users (id, email) VALUES
   ('fa170000-0000-4000-8000-000000000001', 'd17-owner@example.test'),
@@ -43,7 +40,6 @@ INSERT INTO public.counseling_records (id, organization_id, personnel_id, date_c
 INSERT INTO public.personnel_documents (id, organization_id, personnel_id, title, file_path, file_size_bytes, content_type, uploaded_by) VALUES
   ('fa170000-0000-4000-8000-000000000602', 'fa170000-0000-4000-8000-000000000101', 'fa170000-0000-4000-8000-000000000301', 'Retained document', 'fa170000-0000-4000-8000-000000000101/personnel/fa170000-0000-4000-8000-000000000301/documents/saved.pdf', 256, 'application/pdf', 'fixture');
 INSERT INTO storage.buckets (id, name, public) VALUES ('d17-unrelated', 'd17-unrelated', false);
--- The original uploader is neither an Organization member nor its owner.
 INSERT INTO storage.objects (id, bucket_id, name, owner, owner_id, metadata)
 SELECT id::uuid, bucket, object_name,
   'fa170000-0000-4000-8000-000000000005'::uuid,

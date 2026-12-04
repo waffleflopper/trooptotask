@@ -1,7 +1,6 @@
 import { fetchCalendarReportData, type CalendarReportData } from './calendarReportData';
 import type { ReportRange } from './reportQuery';
 
-/** `key` names the range a state belongs to, so a view never shows data for another span. */
 export type CalendarReportFeedState =
 	| { status: 'idle' }
 	| { status: 'loading'; key: string }
@@ -10,15 +9,10 @@ export type CalendarReportFeedState =
 
 type FetchData = (orgId: string, start: string, end: string, signal: AbortSignal) => Promise<CalendarReportData>;
 
-/** The `key` a feed state carries for `range`. */
 export function reportFeedKey(range: ReportRange): string {
 	return `${range.start}|${range.end}`;
 }
 
-/**
- * One Organization's calendar data for the span on screen. Asking for the span already loading or loaded does nothing,
- * a new span cancels the one in flight, and a response that is no longer current never reaches `state`.
- */
 export class CalendarReportFeed {
 	state = $state.raw<CalendarReportFeedState>({ status: 'idle' });
 

@@ -57,7 +57,6 @@ function toItem(inputs: DashboardInputs, row: TaskingAttentionRow): NeedsYouItem
 				urgency: { date: row.suspenseOn }
 			};
 		case 'short': {
-			// The server sends an execution start only when that window applies; otherwise this is short against its suspense.
 			const startsOn = row.executionStartsOn;
 			const away = startsOn === null ? 0 : daysBetween(inputs.today, startsOn);
 			const missing = (row.required ?? 0) - row.picked;
@@ -66,7 +65,6 @@ function toItem(inputs: DashboardInputs, row: TaskingAttentionRow): NeedsYouItem
 				kind: 'taskingShort',
 				subtitle: subtitle(),
 				timing: startsOn === null ? due : away < 0 ? 'underway' : `starts ${formatDayOffset(away)}`,
-				// Short on equipment alone: picking people cannot fix it, so the row only links to the Tasking.
 				action: missing > 0 ? pickPeopleAction(inputs, row, `Pick ${missing}`, base.href) : null,
 				urgency: { date: startsOn ?? row.suspenseOn }
 			};
@@ -85,7 +83,6 @@ function toItem(inputs: DashboardInputs, row: TaskingAttentionRow): NeedsYouItem
 	}
 }
 
-/** The Tasking source's rows; its pending and failed states belong to the queue, not to this list. */
 export const taskingAttention: NeedsYouSource = (inputs) =>
 	inputs.page.taskings.status === 'ready' ? inputs.page.taskings.attention.rows.map((row) => toItem(inputs, row)) : [];
 

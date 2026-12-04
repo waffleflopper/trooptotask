@@ -47,7 +47,6 @@ async function mapExtendedInfoRow(
 ): Promise<PersonnelExtendedInfo> {
 	let labels = new Map<string, string>();
 	if (row.updated_by) {
-		// The saver's name is a caption; a failed lookup leaves it unnamed rather than failing the sheet.
 		labels = await ctx.contributorLabels([row.updated_by]).catch(() => labels);
 	}
 	return {
@@ -135,7 +134,6 @@ export async function readPersonnelExtendedInfo(
 	return row ? mapExtendedInfoRow(ctx, row) : null;
 }
 
-/** A validated, authorized replacement of one Person's sheet; applying it is the only write. */
 export interface PreparedExtendedInfoUpdate {
 	input: PersonnelExtendedInfoInput;
 }
@@ -156,12 +154,10 @@ export async function applyExtendedInfoUpdate(
 	{ input }: PreparedExtendedInfoUpdate
 ): Promise<PersonnelExtendedInfo> {
 	const existing = await ctx.personnelSheets.findSheetForPerson(input.personnelId);
-	// A tab opened before DoD IDs existed omits the field; keep the stored ID rather than clear it.
 	const data = toRowData({ ...input, dodId: input.dodId ?? existing?.dod_id ?? '' }, ctx.auth.userId);
 	const row = existing
 		? await ctx.personnelSheets.replaceEditableSheetFields(existing.id, data)
 		: await ctx.personnelSheets.createSheet(input.personnelId, data);
 
-	// The sheet is already written; a missing saver name must not stop the Person write that follows.
 	return mapExtendedInfoRow(ctx, row);
 }

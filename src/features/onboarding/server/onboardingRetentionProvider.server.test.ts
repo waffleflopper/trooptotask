@@ -90,8 +90,6 @@ describe('Supabase Onboarding retention deletion', () => {
 						expect(init?.method).toBe('DELETE');
 						expect(url.pathname).toBe('/rest/v1/personnel_onboardings');
 						expect(url.searchParams.get('select')).toBe('id');
-						// Interpret the wire filters independently, so omitted/loosened
-						// predicates delete protected rows and fail the stored-state check.
 						const deleted = rows.filter((row) => {
 							for (const [column, expression] of url.searchParams) {
 								if (column === 'select') continue;
@@ -110,7 +108,6 @@ describe('Supabase Onboarding retention deletion', () => {
 						});
 						const deletedIds = new Set(deleted.map((row) => row.id));
 						rows = rows.filter((row) => !deletedIds.has(row.id));
-						// Model the schema's existing cascade; actual FK/lock proof is separate.
 						for (const id of deletedIds) witnesses.delete(id);
 						return Response.json(deleted.map((row) => ({ id: row.id })));
 					}

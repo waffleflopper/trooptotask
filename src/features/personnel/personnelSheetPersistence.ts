@@ -24,7 +24,6 @@ export interface PersonnelSheetEditableValues {
 	address_city: string | null;
 	address_state: string | null;
 	address_zip: string | null;
-	/** The saving member's user id; readers resolve it to a label. */
 	updated_by: string | null;
 }
 export class PersonnelDodIdConflict extends Error {

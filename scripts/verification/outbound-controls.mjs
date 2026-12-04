@@ -1,9 +1,5 @@
 export const MAIL_KINDS = Object.freeze(['account-setup', 'auth', 'invitation']);
 const write = (method, path, options = {}) => Object.freeze({ method, path, ...options });
-// `afterCommit` lets the provider commit, then loses its reply as a synthetic 503. `transport` loses it as a
-// fetch exception instead, which the Supabase SDK reports without a database code. `pause` (milliseconds)
-// holds a committed reply until an explicit release, restore or that deadline, then loses it. With `hold` it
-// replaces the four-second pre-dispatch deadline that scripted holders use, so a driver can act in between.
 const HOLD_DEADLINE_MS = 4000;
 const COMMITTED_PAUSE_MS = 120_000;
 const transportLoss = (options = {}) => ({ afterCommit: true, transport: true, ...options });
@@ -396,7 +392,6 @@ export function createProviderFaultController({ providerUrl, fetch: originalFetc
 		if (entry.afterCommit) {
 			const committed = await originalFetch(input, init);
 			control.call.providerStatus = committed.status;
-			// Only a committed write can lose its reply; a provider failure stays visible.
 			if (!committed.ok) {
 				control.phase = 'provider-failed';
 				return committed;

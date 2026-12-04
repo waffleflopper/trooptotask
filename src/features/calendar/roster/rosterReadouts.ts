@@ -24,7 +24,6 @@ import type {
 	WeekendMode
 } from './rosterTypes';
 
-/** People ahead of the rule's pick in standing. Every one of them has a code. */
 export function passedOver(day: RosterDay): Standing[] {
 	const at = day.standing.findIndex((entry) => entry.personId === day.rulePick);
 	return day.standing.slice(0, at < 0 ? day.standing.length : at);
@@ -38,7 +37,6 @@ function countedPerson(day: RosterDay): string | null {
 	return day.detail?.kind === 'stored' ? (day.detail.heldBy ?? day.detail.personId) : assigneeOf(day);
 }
 
-/** R3b from the base run: the rule's pick, available candidates with next-door duty hints, and who cannot pull. */
 export function replacementOptions(run: RosterRun, date: DateKey): ReplacementOptions {
 	const day = run.byDate.get(date);
 	if (!day) throw new RangeError(`${date} is not a detail date inside the window.`);
@@ -66,16 +64,10 @@ export function replacementOptions(run: RosterRun, date: DateKey): ReplacementOp
 	};
 }
 
-/** Days in the window whose assignee has A, D or U that day. */
 export function detailConflicts(run: RosterRun): RosterDay[] {
 	return run.days.filter((day) => day.detail?.kind === 'stored' && day.detail.effect.code !== 'available');
 }
 
-/**
- * Changed numbers or codes over matching whole-form windows, including historical and planned columns.
- * Both runs must preserve stored assignments and load whole-form D and U facts.
- * Ordered by date, then DA 6 order.
- */
 export function countChanges(before: RosterRun, after: RosterRun): CountChange[] {
 	if (
 		before.facts.form.id !== after.facts.form.id ||
@@ -118,7 +110,6 @@ function sameNumberAndCode(a: Da6Cell, b: Da6Cell): boolean {
 	return a.kind === b.kind && a.count === b.count && (a.kind !== 'code' || (b.kind === 'code' && a.code === b.code));
 }
 
-/** The plan's picks as roster writes, each with the assignee it replaces. */
 export function slotChanges(run: RosterRun): RosterSlotChange[] {
 	return run.changes.map((change) => ({
 		date: change.date,
@@ -129,7 +120,6 @@ export function slotChanges(run: RosterRun): RosterSlotChange[] {
 	}));
 }
 
-/** The open form's part of `month`, or null when the month has no detail day. Columns are detail days only. */
 export function da6Segment(run: RosterRun, month: MonthKey): Da6Segment | null {
 	return segment(run, month, 'open');
 }
@@ -272,10 +262,6 @@ function remarks(
 	return dated.sort((a, b) => a.date.localeCompare(b.date)).map(({ remark }) => remark);
 }
 
-/**
- * Closes the open form on `closeOn`. `facts` must cover the whole form, D and U included,
- * because the saved cells carry codes. The same facts give the same record.
- */
 export function closeForm(
 	facts: RosterFacts,
 	closeOn: DateKey
@@ -301,10 +287,6 @@ function nextMonth(month: MonthKey): MonthKey {
 	return value === 12 ? `${year + 1}-01` : `${year}-${String(value + 1).padStart(2, '0')}`;
 }
 
-/**
- * Maps carried numbers across a weekend-mode change. Separate to Same or None carries the weekday count.
- * Same or None to Separate copies the count to both tracks. Same and None share one sequence.
- */
 export function carryOver(carry: readonly StartingNumber[], from: WeekendMode, to: WeekendMode): StartingNumber[] {
 	if (from === to) return [...carry];
 	const primary: TrackId = from === 'same' ? 'all' : 'weekday';

@@ -1,5 +1,3 @@
--- A staff attestation releases a held setup claim only after the operator has
--- established the prior provider operation is terminal or quiescent.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

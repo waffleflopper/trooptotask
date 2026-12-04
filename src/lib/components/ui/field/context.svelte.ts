@@ -13,7 +13,6 @@ class FieldState {
 		return () => untrack(() => (this[key] = this[key].filter((existing) => existing !== id)));
 	}
 
-	/** ARIA for a contained control; the caller's own values stay first and win. */
 	controlAria(describedBy: string | null | undefined, invalid: AriaInvalid) {
 		const ids = [...(describedBy?.split(/\s+/) ?? []), ...this.descriptionIds, ...this.errorIds].filter(
 			(id, index, all) => id && all.indexOf(id) === index

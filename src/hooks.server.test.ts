@@ -265,7 +265,7 @@ describe('server auth hook', () => {
 			PUBLIC_SUPABASE_URL: 'https://example.supabase.co',
 			PUBLIC_SUPABASE_ANON_KEY: 'anon-key'
 		}));
-		vi.doMock('$lib/server/env', () => ({}));
+		vi.doMock('$lib/server/env', () => ({ validateEnv: () => {} }));
 
 		const { handle } = await import('./hooks.server');
 		function createEvent(
@@ -403,7 +403,6 @@ describe('server auth hook', () => {
 		it.each(['pending at hook', 'newly pending', 'unavailable after hook'])(
 			'denies finalization for %s without writes or clearing the invite marker, then retries',
 			async (mode) => {
-				// Auth completion retains its existing availability for suspended accounts.
 				const h = await createAuthenticatedHookHarness({ data: true, error: null });
 				const { POST } = await import('./routes/api/auth/finalize-invite/+server');
 				const complete = { data: { currentLevel: 'aal2', nextLevel: 'aal2' }, error: null };
@@ -1061,7 +1060,6 @@ describe('server auth hook', () => {
 			expect(h.resolve).not.toHaveBeenCalled();
 			expect(h.event.locals.session).toBeNull();
 			expect(h.event.locals.user).toBeNull();
-			// A separately verified current session has its own provider start fact.
 			const current = h.createEvent();
 			expect((await h.handle({ event: current, resolve: h.resolve })).status).toBe(200);
 			expect(current.locals.user?.id).toBe('user-1');
@@ -1582,7 +1580,7 @@ describe('server auth hook', () => {
 			PUBLIC_SUPABASE_URL: 'https://example.supabase.co',
 			PUBLIC_SUPABASE_ANON_KEY: 'anon-key'
 		}));
-		vi.doMock('$lib/server/env', () => ({}));
+		vi.doMock('$lib/server/env', () => ({ validateEnv: () => {} }));
 
 		const { handle } = await import('./hooks.server');
 

@@ -28,7 +28,6 @@ async function render(path: string): Promise<RenderedPage> {
 	return { status: response.status, directives, inlineScriptNonces };
 }
 
-// SvelteKit renders through the app's real config and hooks; the first server render compiles them, which is slow.
 beforeAll(async () => {
 	server = await createServer({
 		configFile: fileURLToPath(new URL('../vite.config.ts', import.meta.url)),
@@ -65,7 +64,6 @@ describe('Content Security Policy on a rendered page', () => {
 	});
 
 	it('gives the browser no provider origin to connect to', () => {
-		// The browser has no provider client; only the server talks to Supabase.
 		expect(first.directives.get('connect-src')).toEqual(["'self'", 'https://vitals.vercel-insights.com']);
 	});
 });

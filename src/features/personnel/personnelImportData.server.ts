@@ -6,7 +6,6 @@ export interface PersonnelImportData {
 	archived: Personnel[];
 }
 
-/** What the import needs beyond the roster: who holds each DoD ID, and who is archived and so may be restored. */
 export async function loadPersonnelImportData(ctx: {
 	personnelSheets: Pick<PersonnelSheetPersistence, 'listDodIds'>;
 	roster: Pick<PersonnelRosterReader, 'list'>;

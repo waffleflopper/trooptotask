@@ -66,10 +66,6 @@ export interface AwayPerson {
 	statusTypeId: string;
 	statusName: string;
 	statusColor: string;
-	/**
-	 * The first day after the recorded away days, following entries that start the day the last one ends.
-	 * Null when those days reach the range end, because entries after the range are not loaded.
-	 */
 	returnDate: string | null;
 }
 
@@ -80,7 +76,6 @@ export interface ForecastDay {
 	availableCount: number;
 	availablePercent: number;
 	unavailablePersonnel: AwayPerson[];
-	/** Away people per status, in Status Type order; a status with nobody away is absent. */
 	awayByStatus: { statusTypeId: string; count: number }[];
 }
 
@@ -92,7 +87,6 @@ function nextDay(date: string): string {
 	return fromDayNumber(toDayNumber(date) + 1);
 }
 
-/** The day `first` ends or, when another entry of the same person starts the next day or earlier, the day that one ends. */
 function lastAwayDay(first: AvailabilityEntry, personEntries: readonly AvailabilityEntry[]): string {
 	let end = first.endDate;
 	for (let extended = true; extended; ) {
@@ -179,19 +173,13 @@ export interface ReadinessCell {
 }
 
 export interface ReadinessGroupRow {
-	/** A Group id, or `hq:<id>` for a Group's direct people. */
 	groupId: string;
 	groupName: string;
 	level: number;
-	/** The row totals the rows below it. */
 	subtotal: boolean;
 	cells: ReadinessCell[];
 }
 
-/**
- * Green at 80% available, amber at 50%, red below, on the exact fraction: 159 of 200 shows as 80% but is amber.
- * An empty Group reads as fully available.
- */
 export function readinessTone(cell: ReadinessCell): 'success' | 'warning' | 'destructive' {
 	const atLeast = (percent: number) => cell.availableCount * 100 >= percent * cell.totalPersonnel;
 	if (atLeast(80)) return 'success';
@@ -201,22 +189,15 @@ export function readinessTone(cell: ReadinessCell): 'success' | 'warning' | 'des
 
 export interface ReadinessGroupSet {
 	top: ReadinessGroupRow;
-	/** The top-level Group's HQ and sub-group rows in tree order. */
 	below: ReadinessGroupRow[];
 }
 
 export interface GroupReadinessResult {
-	/** One row per Group in the selected subtrees, counting its direct people, as the workbook writes them. */
 	groups: ReadinessGroupRow[];
-	/** One set per selected top-level Group, counting its whole subtree. */
 	sets: ReadinessGroupSet[];
 	dates: string[];
 }
 
-/**
- * Availability per day for each selected top-level Group's subtree. `includeUnassigned` adds people outside the Group
- * tree as an Unassigned row, for a caller whose selection is every Group.
- */
 export function computeGroupReadiness(
 	personnel: Personnel[],
 	entries: AvailabilityEntry[],

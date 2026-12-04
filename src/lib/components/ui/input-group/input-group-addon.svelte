@@ -42,7 +42,6 @@
 		...restProps
 	}: WithElementRef<HTMLAttributes<HTMLDivElement>> & {
 		align?: InputGroupAddonAlign;
-		/** `muted` fills the addon and rules it off, for a fixed prefix such as the host before an editable path. */
 		variant?: InputGroupAddonVariant;
 	} = $props();
 </script>

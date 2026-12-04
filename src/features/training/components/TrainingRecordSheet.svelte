@@ -28,12 +28,9 @@
 		trainingTypes: TrainingType[];
 		trainings: PersonnelTraining[];
 		orgId: string;
-		/** The Organization's calendar day: what Today records. */
 		asOf: string;
-		/** True until the types, records and day this sheet reads are in. */
 		loading: boolean;
 		profileHref: string;
-		/** Exempting changes the training type, which only people who configure types may do. */
 		canExempt: boolean;
 		canStep: { previous: boolean; next: boolean };
 		onStep: (direction: -1 | 1) => void;
@@ -73,14 +70,11 @@
 	let formDirty = $state(false);
 	let saveError = $state<string | null>(null);
 	let expandedTypeId = $state<string | null>(null);
-	/** The open form fixes the stored record, so it starts from that record's date; otherwise it renews from today. */
 	let correcting = $state(false);
 	let seededFor: string | null = null;
 	let titleElement = $state<HTMLElement | null>(null);
 	let bodyElement = $state<HTMLDivElement | null>(null);
 
-	// A renewal or removal moves its row as soon as the store takes it. The form stays where it is until the write
-	// settles, so a refused or unconfirmed write leaves the draft in place.
 	let settling = $state.raw<PersonnelTraining[] | null>(null);
 	const sheet = $derived(
 		buildTrainingRecordSheet({ person, types: trainingTypes, records: settling ?? trainings, asOf })
@@ -112,12 +106,10 @@
 		missing: 'border-2 border-destructive'
 	};
 
-	/** A row that changed section unmounts its form, so leave nothing expanded on it. */
 	function collapse(...typeIds: string[]) {
 		if (expandedTypeId && typeIds.includes(expandedTypeId)) open(null);
 	}
 
-	// What to do once the user agrees to drop the open form's changes.
 	let afterDiscard = $state.raw<(() => void) | null>(null);
 
 	function open(typeId: string | null, isCorrection = false) {
@@ -126,7 +118,6 @@
 	}
 
 	function expand(typeId: string | null, isCorrection = false) {
-		// A pending form stays mounted, so a refused save can still show its error.
 		if (saving.pending) return;
 		if (typeId === expandedTypeId && (typeId === null || isCorrection === correcting)) return;
 		if (formDirty) afterDiscard = () => open(typeId, isCorrection);

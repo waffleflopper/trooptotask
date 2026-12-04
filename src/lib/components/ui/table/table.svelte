@@ -10,9 +10,7 @@
 		children,
 		...restProps
 	}: WithElementRef<HTMLTableAttributes> & {
-		/** Names the scroll container as a focusable region so keyboard users can scroll a wide table. */
 		scrollRegionLabel?: string;
-		/** Sizes the scroll container, for a table that scrolls vertically inside its own region. */
 		containerClass?: string;
 	} = $props();
 </script>

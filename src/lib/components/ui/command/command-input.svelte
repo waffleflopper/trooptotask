@@ -12,7 +12,6 @@
 		end,
 		...restProps
 	}: CommandPrimitive.InputProps & {
-		/** Trailing content inside the field, such as a keyboard shortcut hint. */
 		end?: Snippet;
 	} = $props();
 </script>

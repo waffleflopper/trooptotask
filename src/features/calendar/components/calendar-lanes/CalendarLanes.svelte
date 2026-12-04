@@ -58,7 +58,6 @@
 			{/each}
 			{#if lane.track.shape === 'span'}
 				{#each lane.track.segments as segment, segmentIndex (segmentIndex)}
-					<!-- Positioned grid items take their column without displacing the auto-placed day cells. -->
 					<div
 						class="absolute inset-0 z-[1] min-w-0"
 						style:grid-row="1"
@@ -70,7 +69,6 @@
 			{/if}
 			{#if lane.track.shape === 'status'}
 				<div class="absolute inset-y-0 right-0 left-(--calendar-personnel-column-width) z-[1] min-w-0">
-					<!-- Sticky, so the message stays in view while the dates scroll. -->
 					<div class="sticky left-(--calendar-personnel-column-width) flex h-full w-max max-w-full items-center">
 						<lane.track.Status value={lane.track.value} />
 					</div>

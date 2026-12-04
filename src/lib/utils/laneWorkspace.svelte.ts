@@ -18,10 +18,8 @@ type SnapshotKeys<H> = {
 	[K in keyof H]-?: NonNullable<H[K]> extends LaneSnapshot<unknown> ? K : never;
 }[keyof H];
 
-/** The store each of a lane's snapshots fills. A store whose snapshot the server left out is still cleared on denial. */
 export type Lane<H> = { [K in SnapshotKeys<H>]-?: SnapshotTarget<SnapshotValue<NonNullable<H[K]>>> };
 
-/** A store whose snapshot reaches past its date range, so the lane says what the snapshot replaces. */
 export function overrideCoverage<V, T>(
 	target: SnapshotTarget<V, T>,
 	covers: (value: V, range: SnapshotDateRange | undefined) => (item: T) => boolean
@@ -63,7 +61,6 @@ interface ShellAccess {
 
 export interface LaneWorkspaceOptions<W extends { hydration: LaneHydration }> {
 	source: () => W | Restricted | Promise<W | Restricted> | null | undefined;
-	/** Who is looking at which Organization. A workspace is never shown under another scope. */
 	shell: () => ShellAccess | null | undefined;
 	lane: Lane<W['hydration']>;
 }
@@ -110,11 +107,6 @@ function workspaceScope(shell: ShellAccess | null | undefined): string {
 	]);
 }
 
-/**
- * One mount's Lane workspace: it fills the lane's stores from the streamed workspace and says what the region shows.
- * A refresh in the same scope keeps the last workspace on screen until the new one is applied, and keeps it when the
- * refresh fails. A change of Organization or access drops it and clears the lane's stores; so does a denial.
- */
 export class LaneWorkspace<W extends { hydration: LaneHydration }> {
 	readonly #options: LaneWorkspaceOptions<W>;
 	readonly #applied = new Map<SnapshotTarget<unknown>, Applied>();
@@ -158,7 +150,6 @@ export class LaneWorkspace<W extends { hydration: LaneHydration }> {
 		return this.#state;
 	}
 
-	/** The workspace on screen: the last one applied in this scope. */
 	get value(): W | undefined {
 		return this.#state.status === 'ready' ? this.#state.value : undefined;
 	}

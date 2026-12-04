@@ -8,6 +8,10 @@ export const FEEDBACK_CATEGORY_LABELS: Record<FeedbackCategory, string[]> = {
 	general: ['needs-triage', 'user-feedback']
 };
 
+function publishableArea(pageSection: string | null): string | undefined {
+	return pageSection?.split('/')[0];
+}
+
 export function buildFeedbackIssuePrefill(
 	input: {
 		category: FeedbackCategory;
@@ -18,8 +22,7 @@ export function buildFeedbackIssuePrefill(
 	includeOrganization = false
 ): FeedbackIssuePrefill {
 	const description = [input.message, '', `Category: ${input.category}`];
-	// A record page saves its slug in the section (personnel/smith-jane); only the area is safe to publish.
-	const section = input.pageSection?.split('/')[0];
+	const section = publishableArea(input.pageSection);
 	if (section) description.push(`Section: ${section}`);
 	if (includeOrganization && input.organizationName) description.push(`Organization: ${input.organizationName}`);
 	return {

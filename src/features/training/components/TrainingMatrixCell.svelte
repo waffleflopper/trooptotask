@@ -1,7 +1,6 @@
 <script lang="ts" module>
 	import type { TrainingStatus } from '../contracts';
 
-	/** Quiet when nothing is needed; amber for expiring, red for expired or missing. */
 	export const trainingMatrixCellClasses: Record<TrainingStatus, string> = {
 		current: 'text-foreground',
 		'warning-yellow': 'text-warning-foreground ring-2 ring-warning ring-inset font-bold',
@@ -12,7 +11,6 @@
 		exempt: 'text-muted-foreground uppercase'
 	};
 
-	/** With every status colored, current reads green and exempt blue instead of plain text. */
 	const colorAllClasses: Partial<Record<TrainingStatus, string>> = {
 		current: 'bg-success-muted text-success-foreground',
 		exempt: 'bg-info-muted text-info-foreground uppercase'

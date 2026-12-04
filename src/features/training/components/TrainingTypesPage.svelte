@@ -42,7 +42,6 @@
 		};
 		org: TrainingPageAccess;
 		orgName?: string;
-		/** The types or personnel are still on their way. */
 		loading?: boolean;
 	} = $props();
 
@@ -53,12 +52,10 @@
 	const workspaceData = $derived(data.training?.data);
 	const matrixHref = $derived(resolve(`/org/${org.orgUrlSegment ?? org.orgId}/training` as '/'));
 
-	/** The edited type is kept as it was opened, so a delete that removes it from the store does not unmount the sheet early. */
 	type Sheet = { type: TrainingType | null };
 	let sheet = $state.raw<Sheet | null>(null);
 	let focusAfterClose: () => HTMLElement | null | undefined = () => undefined;
 	type OrderRequest = { orgId: string; ids: string[] };
-	// The order shown while saving. Moves made during a save replace it and go out as one follow-up save.
 	let pendingOrder = $state.raw<OrderRequest | null>(null);
 	let orderInFlight = false;
 	let alive = true;
@@ -68,12 +65,9 @@
 	let newTypeButton = $state<HTMLElement | null>(null);
 	let list = $state<HTMLDivElement | null>(null);
 	const today = formatToday();
-	// The columns' minimum widths, gaps and padding need 920 px, so the grid waits for a 58rem container.
 	const GRID =
 		'grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-x-3 gap-y-2 @min-[58rem]:grid-cols-[2rem_minmax(12rem,2.2fr)_10rem_6.5rem_minmax(9rem,1.6fr)_6.5rem_5.5rem] @min-[58rem]:items-center';
 
-	// Ties break by id, as the server lists them, so the expected order a reorder sends matches the stored one.
-	// Only active types are ordered; an archived type has no place in the matrix.
 	const orderedTypes = $derived(
 		[...trainingTypesStore.active].sort((a, b) => a.sortOrder - b.sortOrder || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 	);

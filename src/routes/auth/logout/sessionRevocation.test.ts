@@ -83,7 +83,6 @@ it.each([
 				['sb-unrelated-auth-token', 'other-session']
 			])
 		);
-		// Each HTTP request constructs a new SSR client from the surviving cookies.
 		event.locals.supabase = createClient();
 		expect((await event.locals.supabase.auth.getSession()).data.session).toBeNull();
 

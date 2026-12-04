@@ -30,7 +30,6 @@ type LinkRow = Omit<AccessRequestSetupLink, 'failure_reason' | 'revocation_reaso
 };
 type DeliveryRow = Omit<AccessRequestAuthEmailOutbox, 'status'> & { access_request_id: string; status: string };
 
-/** Identity's source reads/effects; caller policy and Organization origin projection stay outside. */
 export function createIdentityPlatformAccessRequestStore(client: SupabaseClient): IdentityPlatformAccessRequestStore {
 	async function findRequest(accessRequestId: string, status: 'pending' | 'approved') {
 		const { data, error } = await client
@@ -75,8 +74,7 @@ export function createIdentityPlatformAccessRequestStore(client: SupabaseClient)
 			}));
 			const byId = new Map(requests.map((request) => [request.id, request]));
 			const ids = [...byId.keys()];
-			// Independent, complete child pagination avoids the provider's nested-row cap.
-			// Bounded ID batches also keep the filter URL small for large review histories.
+			// Bounded ID batches keep the filter URL small for large review histories.
 			for (let offset = 0; offset < ids.length; offset += 200) {
 				const batch = ids.slice(offset, offset + 200);
 				const [links, deliveries] = await Promise.all([

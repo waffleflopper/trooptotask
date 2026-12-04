@@ -1,4 +1,3 @@
--- New completion writes cannot point at another Organization's ICT task.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

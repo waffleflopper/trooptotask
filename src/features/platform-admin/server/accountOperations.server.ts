@@ -5,7 +5,6 @@ import { admitPlatformAdministrator } from './admission.server';
 import { createPlatformUserIdentityCommands } from './userIdentityCommands.server';
 import { checkAdminAuthEmailRateLimit } from './accountEmailRateLimit.server';
 
-/** Used account support operations bound to current platform authority and this request origin. */
 export async function createPlatformAccountOperations(event: RequestEvent) {
 	const { actor, adminClient, requestInfo } = await admitPlatformAdministrator(event);
 	const commands = createPlatformUserIdentityCommands({

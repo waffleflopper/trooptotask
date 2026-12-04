@@ -1,4 +1,3 @@
-/** Exact Organization invitation provenance consumed by privileged Access Request review. */
 export interface OrganizationSupportInvitationOriginFact {
 	id: string;
 	organization_invitation_id: string;

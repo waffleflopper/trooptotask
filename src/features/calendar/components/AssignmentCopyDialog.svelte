@@ -21,22 +21,17 @@
 
 	interface Props {
 		kind: 'week' | 'month';
-		/** The first day of the shown month. */
 		anchor: Date;
 		todayKey: string;
 		columns: readonly AssignmentType[];
-		/** Source and target slots alike. */
 		assignmentsBySlot: ReadonlyMap<string, DailyAssignment>;
 		availabilityByPerson: DutyAvailabilityIndex;
 		personnelIds: ReadonlySet<string>;
 		statusTypes: readonly StatusType[];
 		specialDays: readonly SpecialDay[];
 		assigneeName: (type: AssignmentType, assigneeId: string) => string;
-		/** The read of the days copied from, which the shown month's own read does not cover. */
 		source: { status: 'ready' | 'loading' | 'error'; onRetry: () => void };
-		/** Something else is saving, or the month may show a filled day as open. */
 		locked: boolean;
-		/** Saves the writes; resolves false when nothing was saved. The caller closes the dialog on success. */
 		onCopy: (writes: AssignmentWrite[]) => Promise<boolean>;
 		onClose: () => void;
 	}
@@ -71,7 +66,6 @@
 
 	const weekStarts = $derived(monthWeekStarts(anchor));
 	const monthPrefix = $derived(`${anchor.getFullYear()}-${String(anchor.getMonth() + 1).padStart(2, '0')}`);
-	// Today's week when today is in the shown month, otherwise the first week.
 	const defaultWeek = $derived(
 		todayKey.startsWith(monthPrefix)
 			? (weekStarts.findLast((start) => start <= todayKey) ?? weekStarts[0])

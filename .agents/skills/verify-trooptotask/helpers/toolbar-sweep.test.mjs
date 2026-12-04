@@ -15,8 +15,6 @@ import {
 const expect = ['export', 'import', 'library', 'reports', 'gaps', 'group', 'view'];
 const pinned = ['record'];
 
-// Literal accepted trace: [viewport width, folded count, search mode]. The ids are written out by the
-// test, never derived from any fold rule.
 const table = [
 	[1440, 0, 'field'],
 	[1300, 1, 'field'],
@@ -115,8 +113,6 @@ test('reports, without hiding it, a step that folds two controls at once', () =>
 	assert.match(failures[1].detail, /export, import restored in one step/);
 });
 
-// [viewport width, folded count, search mode, row content width]. The sidebar docks at 768px, so the row
-// is wider just below it than just above it.
 function shellSweep(rows) {
 	const steps = rows.map(([width, folded, search, contentWidth]) => step([width, folded, search], { contentWidth }));
 	return { down: steps, up: [...steps].reverse().slice(1) };

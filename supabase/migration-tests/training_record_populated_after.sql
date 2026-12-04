@@ -1,4 +1,3 @@
--- Validate retained Training rows and the changed policy after staged migration.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

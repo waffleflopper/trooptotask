@@ -95,7 +95,6 @@ describe('Resolve action', () => {
 		const { result } = await runInErrorScope(config, async () => actions.resolve(resolveEvent(GROUP_ID) as never));
 
 		expect(result).toMatchObject({ status: 500, data: { error: expect.stringContaining('Reload') } });
-		// An enhanced action failure answers HTTP 200, so the action itself must record it.
 		expect(stored).toMatchObject([{ kind: 'server_exception', routeId: '/admin/errors' }]);
 	});
 

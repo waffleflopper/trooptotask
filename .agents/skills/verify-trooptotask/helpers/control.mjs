@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { registeredFixtureFileWrite } from '../../../../scripts/verification/registered-file-upload.mjs';
 import { isUnderEvidence, interactByRole } from '../../../../scripts/verification/browser.mjs';
-// Controls only this checkout's owned synthetic worker. No claim runner is used.
 import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import { execFile } from 'node:child_process';
@@ -71,7 +70,7 @@ import {
 	redactAuthTokens,
 	setupAccountUrl,
 	syntheticEmail,
-	namedUid
+	namedUidIgnoringCase
 } from './identity-controls.mjs';
 import {
 	prepareUploadOverlap,
@@ -85,6 +84,9 @@ const [command, ...args] = argv;
 const session = sessionPath(worker);
 const scratch = path.join(session, 'verify-trooptotask-owned.json');
 const evidenceRoot = path.join(repository, '.verification/evidence/verify-trooptotask');
+// One base64 result for a multi-megabyte Organization export crashes Chromium, so exports are read in slices.
+const EVALUATE_SLICE_BYTES = 1 << 20;
+const capturesFetchAtCreation = (family, shellPart) => family.startsWith('onboarding-') || Boolean(shellPart);
 const tableColumns = {
 	organizations: 'id',
 	groups: 'organization_id',
@@ -166,7 +168,6 @@ const tableSelect = {
 	organization_invitation_email_outbox:
 		'id,organization_id,invitation_id,recipient,purpose,status,attempt_count,updated_at,sent_at'
 };
-// Tables keyed by more than one column have no id to page on.
 const tableOrder = {
 	roster_starting_numbers: 'form_id,personnel_id,track',
 	personnel_attribute_history: 'personnel_id,effective_on',
@@ -617,12 +618,12 @@ async function main() {
 		await tool(state, 'fill_form', {
 			pageId,
 			elements: [
-				{ uid: namedUid(snapshot, 'textbox', 'Email Address'), value: fixture.actors[role].email },
-				{ uid: namedUid(snapshot, 'textbox', 'Password'), value: fixture.actors[role].password }
+				{ uid: namedUidIgnoringCase(snapshot, 'textbox', 'Email Address'), value: fixture.actors[role].email },
+				{ uid: namedUidIgnoringCase(snapshot, 'textbox', 'Password'), value: fixture.actors[role].password }
 			]
 		});
 		const ready = text(await tool(state, 'take_snapshot', { pageId }));
-		await tool(state, 'click', { pageId, uid: namedUid(ready, 'button', 'Sign In') });
+		await tool(state, 'click', { pageId, uid: namedUidIgnoringCase(ready, 'button', 'Sign In') });
 		await tool(state, 'wait_for', { pageId, text: ['Danger zone'], timeout: 20000 });
 		note({
 			pageId,
@@ -642,7 +643,12 @@ async function main() {
 		return pageId;
 	};
 	const fillPrivate = async (pageId, label, occurrence, value) => {
-		const uid = namedUid(text(await tool(state, 'take_snapshot', { pageId })), 'textbox', label, occurrence);
+		const uid = namedUidIgnoringCase(
+			text(await tool(state, 'take_snapshot', { pageId })),
+			'textbox',
+			label,
+			occurrence
+		);
 		await tool(state, 'fill', { pageId, uid, value });
 	};
 	const pendingPasswords = path.join(session, 'identity-pending-passwords.json');
@@ -1027,12 +1033,12 @@ async function main() {
 			await tool(state, 'fill_form', {
 				pageId,
 				elements: [
-					{ uid: namedUid(snapshot, 'textbox', 'Email Address'), value: fixture.actors[role].email },
-					{ uid: namedUid(snapshot, 'textbox', 'Password'), value: fixture.actors[role].password }
+					{ uid: namedUidIgnoringCase(snapshot, 'textbox', 'Email Address'), value: fixture.actors[role].email },
+					{ uid: namedUidIgnoringCase(snapshot, 'textbox', 'Password'), value: fixture.actors[role].password }
 				]
 			});
 			const ready = text(await tool(state, 'take_snapshot', { pageId }));
-			await tool(state, 'click', { pageId, uid: namedUid(ready, 'button', 'Sign In') });
+			await tool(state, 'click', { pageId, uid: namedUidIgnoringCase(ready, 'button', 'Sign In') });
 		} else {
 			const signedIn = await run(state, {
 				command: 'session-page',
@@ -1975,7 +1981,6 @@ async function main() {
 			add('counseling-files', `${org('orgA')}/destruction-${tag}-root.pdf`, 'target-root');
 			for (const bucket of ['counseling-files', 'personnel-documents']) {
 				add(bucket, `${org('orgB')}/destruction-${tag}/foreign.pdf`, 'foreign');
-				// Invalid namespace lookalikes are historical SQL fixtures; runtime writes now require a canonical Organization.
 			}
 			const source = objects.find((file) => file.classification === 'target-lowercase');
 			const prefixRoot = {
@@ -1985,7 +1990,6 @@ async function main() {
 				copyFrom: source.path
 			};
 			// SDK upload trims trailing slashes; copy preserves this valid raw key.
-			// Ledger the destination before any effect and copy only after its source exists.
 			objects.push(prefixRoot);
 			for (const file of objects) file.uploadId = randomUUID();
 			const files = objects.map(({ bytes: _bytes, ...file }) => file);
@@ -2120,8 +2124,6 @@ async function main() {
 					])
 				)
 			];
-			// Save every row and actual path before effects; attach files once so
-			// reverse cleanup deletes children and parents before the B membership.
 			for (const [table, organization, records] of batches)
 				ownedState.seeded.push({
 					kind,
@@ -2412,7 +2414,6 @@ async function main() {
 					]
 				]
 			];
-			// Record all dependent IDs before any insert so interrupted setup is recoverable.
 			for (const [table, records] of batches)
 				ownedState.seeded.push({ kind, table, ids: records.map((row) => row.id), tag });
 			await save(ownedState);
@@ -2668,13 +2669,11 @@ async function main() {
 				'settings/ranks/deleteRank': 'rankError',
 				'settings/ranks/addServicePack': 'rankError'
 			};
-			// Account-level forms outside an Organization: [path, action search, failure field].
 			const accountForm = {
 				'dashboard/acceptInvitation': ['/dashboard', '?/acceptInvitation', 'error'],
 				'dashboard/declineInvitation': ['/dashboard', '?/declineInvitation', 'error'],
 				'org/new': ['/org/new', '', 'error']
 			}[family];
-			// Org pages whose streamed regions load after the page: path under /org/ORG/.
 			const orgPage =
 				{ 'org-page/whats-new': 'whats-new/__data.json', 'org-page/setup-training': 'setup/training/__data.json' }[
 					family
@@ -2683,7 +2682,6 @@ async function main() {
 				/^settings-page\/(general|features|policies|ranks|members|approvals|archives|logs|exports|danger)$/.exec(
 					family
 				)?.[1] ?? null;
-			// Org Account pages: [path under /org/ORG/account/, action search, failure field]; no search holds the load.
 			const accountPage =
 				{
 					'account-page/profile': ['profile/__data.json', null, null],
@@ -2976,8 +2974,8 @@ async function main() {
 									? 'GET'
 									: null);
 			const install = `(${installNetworkControl.toString()})(window, ${JSON.stringify({ mode, ordinal, suffix, search, failureField, failureStatus: action === 'arm-fail-400' ? 400 : 503, requestTarget, sameOrigin, requestMethod })})`;
-			// Onboarding's HTTP adapter captures fetch at creation, so install before page code.
-			if (family.startsWith('onboarding-') || shellPart) {
+			const reloadsToCapture = capturesFetchAtCreation(family, shellPart);
+			if (reloadsToCapture) {
 				const armed = await evaluate(state, pageId, '() => !!window.__mapNetwork');
 				if (armed) throw new Error('Restore the existing map network control first');
 				await tool(state, 'navigate_page', { pageId, type: 'reload', initScript: install });
@@ -2985,7 +2983,7 @@ async function main() {
 			const result = await evaluate(
 				state,
 				pageId,
-				family.startsWith('onboarding-') || shellPart
+				reloadsToCapture
 					? '() => ({ armed: !!window.__mapNetwork, mode: window.__mapNetwork?.mode, suffix: window.__mapNetwork?.suffix, ordinal: window.__mapNetwork?.ordinal, reloaded: true })'
 					: `() => ${install}`
 			);
@@ -3041,7 +3039,6 @@ async function main() {
 			if (!['json', 'excel'].includes(format) || args.length !== 4)
 				throw new Error('Use export request PAGE orgA|orgB json|excel.');
 			const endpoint = `/org/${org(orgKey)}/api/${format === 'json' ? 'export' : 'export-excel'}`;
-			// Separate ordinary HTTP proof through the signed-in synthetic page, never a native download claim.
 			note(
 				await evaluate(
 					state,
@@ -3118,16 +3115,14 @@ async function main() {
 			'() => { const blob = window.__mapExport?.blob; if (!blob) return { captured: false }; window.__mapExportSaving = blob; return { captured: true, size: blob.size, filename: window.__mapExport.filename, mimeType: blob.type }; }'
 		);
 		if (!result.captured) throw new Error('No workbook Blob was captured.');
-		// One base64 result for a multi-megabyte Organization export crashes Chromium, so read it in slices,
-		// all from the Blob pinned above in case another download replaces the capture meanwhile.
 		const chunks = [];
 		try {
-			for (let offset = 0; offset < result.size; offset += 1 << 20) {
+			for (let offset = 0; offset < result.size; offset += EVALUATE_SLICE_BYTES) {
 				const base64 = await evaluate(
 					state,
 					pageId,
 					`async () => {
-					const bytes = new Uint8Array(await window.__mapExportSaving.slice(${offset}, ${offset + (1 << 20)}).arrayBuffer());
+					const bytes = new Uint8Array(await window.__mapExportSaving.slice(${offset}, ${offset + EVALUATE_SLICE_BYTES}).arrayBuffer());
 					let binary = '';
 					for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
 					return btoa(binary);

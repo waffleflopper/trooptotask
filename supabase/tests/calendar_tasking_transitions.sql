@@ -1,17 +1,3 @@
--- Every Tasking action from every status, as an ordinary Calendar operator.
--- The same 30 cells are asserted against TASKING_TRANSITIONS in taskingModel.test.ts, so the table cannot
--- change on one side alone. An outcome is the resulting status, "unchanged" (the call returns false) or
--- "refused" (SQLSTATE 55000).
---
---             start        block        unblock      complete   reopen       cancel
--- open        in_progress  blocked      refused      completed  refused      cancelled
--- in_progress unchanged    blocked      unchanged    completed  unchanged    cancelled
--- blocked     refused      unchanged*   in_progress  completed  refused      cancelled
--- completed   refused      refused      refused      unchanged  in_progress  refused
--- cancelled   refused      refused      refused      refused    refused      unchanged
---
--- * Blocking a blocked Tasking with the reason it already has changes nothing. A different reason edits the
---   reason in place and returns true; that is asserted separately below.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -91,7 +77,6 @@ INSERT INTO matrix VALUES
 SELECT is((SELECT count(*)::int FROM matrix), 30, 'the matrix covers five statuses and six actions');
 SELECT is(pg_temp.attempt(status, action), outcome, status || ' + ' || action || ' is ' || outcome) FROM matrix;
 
--- Blocking a blocked Tasking with a different reason edits the reason in place.
 SELECT results_eq($$SELECT * FROM pg_temp.reblock()$$, $$VALUES (true, 'blocked'::text, 'Now waiting on parts'::text)$$,
   'a new reason on a blocked Tasking is saved and reported as a change');
 

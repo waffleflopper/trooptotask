@@ -1,4 +1,3 @@
-// Runs in the owned browser, like the adjacent feedback control.
 export function installBusyControl(target) {
 	if (target.__mapBusy) throw new Error('Restore the previous busy observer first');
 	const document = target.document;

@@ -1,5 +1,3 @@
--- Returned equipment never exceeds what was secured. Lowering what is secured on a reopened Tasking trims
--- the returns it can no longer hold. Every write below runs as an ordinary signed-in member.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

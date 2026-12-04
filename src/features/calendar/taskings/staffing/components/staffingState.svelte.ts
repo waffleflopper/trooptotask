@@ -1,5 +1,5 @@
 import { invalidate } from '$app/navigation';
-import { rejectedRequestMessage, withinOrganizationLifetime } from '$lib/stores/core';
+import { rejectedRequestMessage, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 import { toastStore } from '$lib/stores/toast.svelte';
 import { StreamedValue } from '$lib/utils/streamedValue.svelte';
 import type { EventRead } from '../../../events/eventModel';
@@ -8,16 +8,11 @@ import { shortPersonName, type StaffingSaveResult, type TaskingStaffing } from '
 import { saveStaffingRequest } from '../staffingRequests';
 import { savedSelectionToast } from './staffingLabels';
 
-/**
- * Who is picked for one Tasking, shared by the page header, the People card and the picker.
- * A save answers with the stored selection; it stands until the refreshed load arrives.
- */
 export class TaskingStaffingState {
 	#streamed: StreamedValue<EventRead<TaskingStaffing>>;
 	#saved = $state.raw<{ staffing: TaskingStaffing; over: unknown } | null>(null);
 	#alive = true;
 	assigning = $state(false);
-	/** People this reader added in their last save, marked until they save again or leave. */
 	added = $state.raw<ReadonlySet<string>>(new Set());
 
 	#orgId: () => string;
@@ -40,7 +35,6 @@ export class TaskingStaffingState {
 		if (result.outcome !== 'unchanged') void invalidate('app:calendar-events');
 	}
 
-	/** A picker save: shows the new selection, marks who joined and offers to put the old one back. */
 	saved(tasking: Tasking, before: TaskingStaffing, result: StaffingSaveResult, today: string) {
 		this.show(result);
 		this.assigning = false;
@@ -58,13 +52,11 @@ export class TaskingStaffingState {
 			tasking.execution,
 			today
 		);
-		// Picks outside the operator's Groups were never shown to them, so a removal of those cannot be put back.
 		const removedHidden = result.staffing.outsideScope < before.outsideScope;
 		const undo = { label: 'Undo', onClick: () => void this.#undo(tasking, before, result) };
 		toastStore.success(title, 10000, removedHidden ? undefined : undo, description);
 	}
 
-	/** Puts the earlier selection back only if nobody saved over this one since. */
 	async #undo(tasking: Tasking, before: TaskingStaffing, result: StaffingSaveResult) {
 		try {
 			const request = saveStaffingRequest(this.#orgId(), tasking.id, {
@@ -73,7 +65,7 @@ export class TaskingStaffingState {
 				removeOutsideScope: false,
 				expectedRevision: result.revision
 			});
-			const undone = await withinOrganizationLifetime(request, () => this.#alive);
+			const undone = await settleOnlyWithinOrganizationLifetime(request, () => this.#alive);
 			this.show(undone);
 			this.added = new Set();
 			if (undone.outcome === 'conflict')

@@ -32,7 +32,6 @@
 		allowUnassigned?: boolean;
 		rankCatalog?: RankCatalogEntry[];
 		organizationName?: string;
-		/** Offers Add and add another. A caller that needs the one person it adds turns it off. */
 		addAnother?: boolean;
 		onSubmit: (data: Omit<Personnel, 'id'>) => void | Promise<void>;
 		onClose: () => void;
@@ -63,7 +62,6 @@
 	let isSaving = $state(false);
 	let added = $state<string[]>([]);
 	let failure = $state<{ who: string; message: string; mode: SubmitMode; confirmed: boolean } | null>(null);
-	// Without a server rejection the create may have committed, and resending would add the person twice.
 	const unconfirmed = $derived(failure !== null && !failure.confirmed);
 	const dirty = $derived(personnelDraftChanges(opening, draft, groups).length > 0);
 

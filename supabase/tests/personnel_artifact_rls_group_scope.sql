@@ -479,7 +479,6 @@ SELECT is(
 	0,
 	'group-scoped Personnel configurator cannot update follow ups for unassigned personnel'
 );
--- Permanent deletion follows archiving, so scope decides these deletes.
 RESET ROLE;
 UPDATE public.personnel_follow_ups SET status = 'archived', archived_at = now()
 WHERE id IN (

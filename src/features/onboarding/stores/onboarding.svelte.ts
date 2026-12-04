@@ -1,7 +1,3 @@
-/**
- * Step and lifecycle writes roll back and throw the request error when the server refuses them,
- * so callers can show its reason. They resolve false when the organization changed meanwhile.
- */
 import { buildRequestError, defineStore } from '$lib/stores/core';
 import type { Store, StoreInternals } from '$lib/stores/core';
 import { formatToday } from '$lib/utils/dates';
@@ -16,7 +12,6 @@ interface OnboardingExtensions extends Record<string, unknown> {
 	load: (onboardings: PersonnelOnboarding[], orgId: string) => void;
 	getByPersonnelId: (personnelId: string) => PersonnelOnboarding | undefined;
 	getById: (id: string) => PersonnelOnboarding | undefined;
-	/** Starts the template for everyone in one request. Resolves each person's outcome, or null when the organization changed meanwhile. */
 	startOnboarding: (
 		personnelIds: string[],
 		startedAt: string,
@@ -76,8 +71,6 @@ function enhance(
 
 	function rebaseStepMutations() {
 		if (!pendingStepMutations.length) return;
-		// Rebuild existing log entries from saved state so one pending step cannot
-		// replace another step's confirmed work with an earlier checklist snapshot.
 		for (const mutation of pendingStepMutations) internals.log.resolve(mutation.mutationId);
 		const stepsByPacket = new Map(getDisplay().map((packet) => [packet.id, packet.steps]));
 		for (const mutation of pendingStepMutations) {
@@ -93,7 +86,6 @@ function enhance(
 		}
 	}
 
-	/** The database restarts the step's clock only when it moves, so a click on where it already is keeps its time. */
 	function withProgress(
 		step: OnboardingStepProgress,
 		next: Pick<OnboardingStepProgress, 'completed' | 'currentStage'>
@@ -102,7 +94,6 @@ function enhance(
 		return { ...step, ...next, progressChangedAt: moved ? new Date().toISOString() : step.progressChangedAt };
 	}
 
-	/** Notes are append-only, so an answer older than what is already shown must not drop the newer notes. */
 	function mergeNotes(current: OnboardingStepNote[], saved: OnboardingStepNote[]): OnboardingStepNote[] {
 		const noteKey = (note: OnboardingStepNote) => `${note.timestamp}|${note.userId}|${note.text}`;
 		const known = new Set(current.map(noteKey));
@@ -157,9 +148,6 @@ function enhance(
 					.getSnapshot()
 					.map((o) => (o.id === mutation.onboardingId ? { ...o, steps: update(o.steps) } : o))
 			);
-			// Keep only confirmed, later changes to progress/removal while an older
-			// checklist response is pending. Replay their narrow updaters onto its
-			// fresh definitions and notes rather than retaining whole old rows.
 			for (const pending of pendingReconciliations) {
 				if (
 					!pending.superseded &&
@@ -170,8 +158,6 @@ function enhance(
 				}
 			}
 			if (mutation.progress) {
-				// Only confirmed newer checkbox/stage progress supersedes older selections. Failed
-				// requests still roll back to saved state and leave a usable retry.
 				for (const pending of pendingStepMutations) {
 					if (pending === mutation) break;
 					if (pending.progress && pending.stepId === mutation.stepId) pending.superseded = true;
@@ -184,12 +170,10 @@ function enhance(
 	async function parseErrorMessage(res: Response, fallback: string): Promise<string> {
 		const text = await res.text();
 		try {
-			const parsed = JSON.parse(text);
-			if (parsed.message) return parsed.message;
+			return JSON.parse(text).message || fallback;
 		} catch {
-			// ignore parse errors
+			return fallback;
 		}
-		return fallback;
 	}
 
 	async function reconcile(
@@ -230,8 +214,6 @@ function enhance(
 						pending.superseded = true;
 					}
 				}
-				// A confirmed newer checklist can reset progress when a stage is
-				// removed. Earlier pending responses must not restore the old fields.
 				for (const pending of pendingStepMutations) {
 					if (
 						pending.progress &&

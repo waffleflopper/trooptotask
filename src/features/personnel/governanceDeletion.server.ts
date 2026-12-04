@@ -4,7 +4,6 @@ import type { PersonnelGovernanceDeletionPort } from './contracts';
 import { finishFileCleanup, parseFileDeletion, type FileDeletion } from './artifactWrites.server';
 import { fail } from '$lib/errors';
 
-/** An Organization reviewer can delete exactly one of its counseling records. */
 export function createSupabasePersonnelGovernanceDeletionPort(
 	getAdminClient: () => SupabaseClient,
 	requirePending: (

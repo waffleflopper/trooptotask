@@ -16,13 +16,11 @@
 		orgId?: string;
 		orgName?: string;
 		pageUrl?: string;
-		/** Opens the report as a bug about one captured failure; a pending report settles to its reference or to nothing. */
 		errorReference?: PendingErrorReference;
 	}
 
 	let { onClose, orgId, orgName, pageUrl, errorReference }: Props = $props();
 
-	// The modal mounts per opening, so the failure it reports is fixed for its lifetime.
 	const initialReference = untrack(() => errorReference);
 	const reportsError = initialReference !== undefined;
 	let attachedReference = $state<string | null>(typeof initialReference === 'string' ? initialReference : null);

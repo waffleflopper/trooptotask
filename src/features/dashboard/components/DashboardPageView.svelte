@@ -32,16 +32,12 @@
 
 	interface Props {
 		orgName: string;
-		/** The Organization's URL segment (an id or a slug), which keys the forecast height the head script also reads. */
 		orgSegment?: string;
 		viewerDay: DashboardViewerDay;
-		/** Null until the workspace and the summary, or its failure, have arrived. */
 		ctx: DashboardScreenModel | null;
-		/** Every section the page can show; those whose feature is off add nothing. */
 		sections: readonly DashboardSection[];
 		access: DashboardAccess;
 		updates: DashboardPageUpdates;
-		/** Offered once above the bands when a summary source failed; the bands that do not need it stay. */
 		summaryFailure?: Snippet;
 	}
 
@@ -67,10 +63,8 @@
 		userId: model?.data.userId ?? ''
 	}));
 	const setupHints = $derived(parts ? hintDismissals.visible(parts.setupHints) : []);
-	// With every optional feature off or not set up, Readiness has nothing to say.
 	const showsReadiness = $derived(!parts || parts.readinessColumns.length > 0 || setupHints.length > 0);
 	const showsOnDuty = $derived(!parts || parts.onDutyBlocks.length > 0);
-	/** Withheld or empty data would read as everyone available, so the band says why it is blank instead. */
 	const strengthNote = $derived(
 		!model
 			? null
@@ -81,8 +75,6 @@
 					: null
 	);
 
-	// The skeleton reserves the forecast column's last height on this device, so lanes and Group rows arriving with the
-	// data do not push the bands below them down.
 	let forecast = $state<HTMLElement>();
 	let rememberedForecast = '';
 
@@ -92,18 +84,15 @@
 		if (height) document.documentElement.style.setProperty(FORECAST_HEIGHT_VARIABLE, `${height}px`);
 		else document.documentElement.style.removeProperty(FORECAST_HEIGHT_VARIABLE);
 	});
-	// Once per Organization and choice, so opening a Group or "All N groups" does not teach the next load a taller column.
 	$effect(() => {
 		const key = `${orgSegment}:${showSubGroups.current}`;
 		if (!orgSegment || !model || rememberedForecast === key) return;
-		// Effects run after the DOM update, so this reads the column as rendered for the current choice.
 		const height = forecast?.getBoundingClientRect().height ?? 0;
 		if (height <= 0) return;
 		rememberForecastHeight(getBrowserLocalStorage(), orgSegment, showSubGroups.current, height, window.innerWidth);
 		rememberedForecast = key;
 	});
 
-	// The last hint can take the Readiness band with it when no column is left.
 	async function focusAfterHints() {
 		await tick();
 		(document.getElementById('dashboard-readiness') ?? document.getElementById('dashboard-needs-you'))?.focus();
@@ -112,7 +101,6 @@
 	let QuickAddDialog = $state.raw<Component<QuickAddDialogProps> | null>(null);
 	let latestOpen = 0;
 
-	// An Organization switch unloads the model; the open or loading dialog belongs to the old one.
 	$effect(() => {
 		if (model) return;
 		QuickAddDialog = null;
@@ -224,7 +212,6 @@
 						<div class="relative">
 							<h2 class={EYEBROW}>Available · next 14 days</h2>
 							{#if model?.strength.groups.hasSubGroups}
-								<!-- Out of flow, so the switch arriving with the data moves nothing. -->
 								<div class="absolute top-1/2 right-0 -translate-y-1/2">
 									<WorkspaceToolbar ariaLabel="Group strength display" bare items={strengthDisplayItems} />
 								</div>

@@ -33,7 +33,6 @@ export function createPlatformErrors(deps: PlatformErrorsDependencies): Platform
 		},
 
 		async resolve(groupId) {
-			// The resolver attributes the resolution to the admitted operator; a client never supplies it.
 			const result = await deps.resolver.resolve({ groupId, actorUserId: deps.actorUserId });
 			if (result.status === 'not_open') return result;
 			try {
@@ -44,7 +43,6 @@ export function createPlatformErrors(deps: PlatformErrorsDependencies): Platform
 					severity: 'info'
 				});
 			} catch (cause) {
-				// Without its audit the resolution must not stand, or a retry would find it resolved and never audit it.
 				await deps.resolver
 					.reopen({ groupId, actorUserId: deps.actorUserId, resolvedAt: result.resolvedAt })
 					.catch((reopenCause) =>

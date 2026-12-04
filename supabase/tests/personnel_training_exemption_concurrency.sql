@@ -45,9 +45,7 @@ CREATE FUNCTION pg_temp.set_training(capability text) RETURNS text LANGUAGE sql 
     SET capability_overrides = capability_overrides || jsonb_build_object('training', %L::text)
     WHERE organization_id = #101 AND user_id = #002$q$, capability));
 $$;
--- Scheduling setup, not an assertion: the writer must be blocked before the
--- holder commits, or the interleaving under test never happened.
-CREATE FUNCTION pg_temp.await_wait() RETURNS void LANGUAGE plpgsql AS $$
+CREATE FUNCTION pg_temp.wait_until_blocked() RETURNS void LANGUAGE plpgsql AS $$
 DECLARE deadline timestamptz := clock_timestamp() + interval '5 seconds';
 BEGIN
   LOOP
@@ -76,9 +74,7 @@ BEGIN
   PERFORM 1 FROM dblink_get_result('writer', false) AS r(value boolean);
   RETURN v_result;
 END; $$;
--- Holds the Training type row, then starts the configurator's exemption call
--- behind it and optionally changes their Training access while it waits.
-CREATE FUNCTION pg_temp.race(p_exempt boolean, p_capability text) RETURNS jsonb LANGUAGE plpgsql AS $$
+CREATE FUNCTION pg_temp.exempt_behind_held_type(p_exempt boolean, p_capability text) RETURNS jsonb LANGUAGE plpgsql AS $$
 DECLARE v_result jsonb;
 BEGIN
   PERFORM pg_temp.exec('holder', 'BEGIN');
@@ -88,7 +84,7 @@ BEGIN
   PERFORM pg_temp.exec('writer', $q$SET LOCAL request.jwt.claim.sub = 'f7101000-0000-4000-8000-000000000002'$q$);
   PERFORM dblink_send_query('writer', pg_temp.expand(format(
     'SELECT public.set_training_exemption(#101, #401, #301, %L)', p_exempt)));
-  PERFORM pg_temp.await_wait();
+  PERFORM pg_temp.wait_until_blocked();
   PERFORM pg_temp.set_training(p_capability);
   PERFORM pg_temp.exec('holder', 'COMMIT');
   v_result := pg_temp.result();
@@ -97,14 +93,14 @@ BEGIN
   RETURN v_result;
 END; $$;
 
-SELECT is(pg_temp.race(true, 'none'), '{"sqlstate":"42501"}',
+SELECT is(pg_temp.exempt_behind_held_type(true, 'none'), '{"sqlstate":"42501"}',
   'Training access revoked while an exemption waits for the type denies it');
 SELECT is(pg_temp.exemptions(), '[]', 'the denied exemption leaves the list unchanged');
 
-SELECT is(pg_temp.race(true, 'configure'), '{"value":true}', 'a waiting exemption with access kept is saved');
+SELECT is(pg_temp.exempt_behind_held_type(true, 'configure'), '{"value":true}', 'a waiting exemption with access kept is saved');
 SELECT is(pg_temp.exemptions(), '["f7101000-0000-4000-8000-000000000301"]', 'the kept exemption is on the list');
 
-SELECT is(pg_temp.race(false, 'view'), '{"sqlstate":"42501"}',
+SELECT is(pg_temp.exempt_behind_held_type(false, 'view'), '{"sqlstate":"42501"}',
   'Training access reduced while an exemption removal waits denies it');
 SELECT is(pg_temp.exemptions(), '["f7101000-0000-4000-8000-000000000301"]',
   'the denied removal keeps the Person exempt');

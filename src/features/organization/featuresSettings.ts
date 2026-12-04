@@ -15,7 +15,6 @@ export const FEATURE_COUNT_KEYS = [
 
 export type FeatureCounts = UnitCounts<(typeof FEATURE_COUNT_KEYS)[number]>;
 
-/** The switches and the floor come from the organization row on first paint; the counts stream. */
 export interface FeaturesSettingsData {
 	disabledFeatures: FeatureKey[];
 	strengthFloorPercent: number;
@@ -23,7 +22,6 @@ export interface FeaturesSettingsData {
 	counts: Promise<FeatureCounts>;
 }
 
-/** What a row holds; `missing` names what the feature lacks when it holds nothing. */
 export type FeatureHolds = { text: string; missing: string | null };
 
 export interface FeatureRow {
@@ -31,7 +29,6 @@ export interface FeatureRow {
 	label: string;
 	description: string;
 	offDescription: string;
-	/** Null for Losses and awards, whose lane is the warning window from the organization row. */
 	holds: ((counts: FeatureCounts) => FeatureHolds) | null;
 }
 
@@ -44,7 +41,6 @@ type SetupCountKey = 'trainingTypes' | 'criticalTaskLists' | 'ratingSchemeEntrie
 interface FeatureSetup {
 	count: SetupCountKey;
 	missing: string;
-	/** Where to fix it; `path` is under `/org/<segment>/`. */
 	fix: { label: string; path: string };
 }
 
@@ -148,14 +144,12 @@ export function lossWindowHolds(days: number): string {
 
 export type HoldsLane = { text: string; notSetUp: boolean };
 
-/** "Not set up" applies only to a feature that is on; an off feature just says what it lacks. */
 export function holdsLane(holds: FeatureHolds, on: boolean): HoldsLane {
 	if (holds.missing === null) return { text: holds.text, notSetUp: false };
 	if (on) return { text: `Not set up · no ${holds.missing}`, notSetUp: true };
 	return { text: `No ${holds.missing}`, notSetUp: false };
 }
 
-/** States the unit-wide cutoff the dashboard applies. */
 export function strengthFloorSentence(floorPercent: number, activePersonnel: number): string {
 	const flagged = highestFlaggedAvailable(activePersonnel, floorPercent);
 	if (flagged === null) return 'No one is on the roster yet, so nothing is flagged.';

@@ -1,7 +1,5 @@
--- R2/R3: two real sessions contend for the same committed synthetic row.
 -- Connect back to this server interface; loopback uses trust and dblink rejects
 -- trust authentication for the non-superuser test runner. The password below is the standard synthetic local-stack credential.
--- Run only in the disposable local project. All committed fixtures are removed below.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA extensions;
@@ -47,9 +45,6 @@ SELECT dblink_exec('winner','COMMIT');
 SELECT is((SELECT status FROM dblink_get_result('contender') AS result(status text)),'claimed','competing setup claim observes the winner and cannot repeat it');
 SELECT * FROM dblink_get_result('contender') AS result(status text);
 SELECT dblink_exec('contender','COMMIT');
--- Two different Access Request rows cannot each claim a link for the same
--- stored email. The contender must wait on the email advisory lock, then see
--- the winner's committed claim in a fresh statement snapshot.
 SELECT dblink_exec('winner','BEGIN');
 SELECT dblink_exec('winner','SET LOCAL ROLE service_role');
 SELECT dblink_exec('contender','BEGIN');
@@ -67,8 +62,6 @@ SELECT dblink_exec('contender','BEGIN');
 SELECT dblink_exec('contender','SET LOCAL ROLE service_role');
 SELECT is((SELECT status FROM dblink('contender',$call$ SELECT claim_status FROM public.claim_account_setup_link_for_session('a4000000-0000-4000-8000-000000000303','a4000000-0000-4000-8000-000000000203') $call$) AS result(status text)),'claim-started','explicitly failed winner releases other same-email request');
 SELECT dblink_exec('contender','COMMIT');
--- Staff release and a new same-email claim use the same advisory lock.
--- The contender must see the release only after its audit and link update commit.
 SELECT dblink_exec('winner','BEGIN');
 SELECT dblink_exec('winner','SET LOCAL ROLE service_role');
 SELECT dblink_exec('contender','BEGIN');

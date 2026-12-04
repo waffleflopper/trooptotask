@@ -47,21 +47,18 @@ const resource = { kind: 'unscoped' } as const;
 const MAX_FILL_DAYS = 366;
 const MAX_REPICK_DAYS = 366;
 
-/** The last day a roster is simulated to, as in `loadRosterFacts`; the engine builds a standing for every day up to it. */
 export const planningHorizon = (today: string) => addDays(today, MAX_CALENDAR_RANGE_DAYS);
 
 export function requireWithinHorizon(first: string, today: string) {
 	if (first > planningHorizon(today)) fail(400, 'Duty rosters are planned at most a year ahead.');
 }
 
-/** A roster counts everyone in the Organization, so its counts and picks are for Organization-wide operators only. */
 export function requireOrganizationWide(ctx: RosterSettingsPorts) {
 	if (!ctx.auth.isPrivileged && ctx.auth.scopeSet.kind !== 'organization') {
 		fail(403, 'Duty roster counts need Organization-wide Calendar access.');
 	}
 }
 
-/** Every live roster's counts today, today's assignee, the excused, and the month's detail days and A, D and U days. */
 export async function loadPlannerRosters(
 	ctx: RosterSettingsPorts,
 	input: Record<string, unknown>
@@ -81,8 +78,6 @@ export async function loadPlannerRosters(
 	};
 	const rosters = await loadRosters(ctx, { today, window: read });
 	return rosters.map((facts) => {
-		// The engine builds a standing for every window day, so a month away from today runs once for the month and
-		// once for today rather than over every day between.
 		const monthRun = simulateRoster({ ...facts, window: shown });
 		const todayRun =
 			today >= shown.from && today <= shown.through
@@ -134,11 +129,6 @@ function plannerRoster(monthRun: RosterRun, todayRun: RosterRun): PlannerRoster 
 	};
 }
 
-/**
- * One roster on `date`, for the duty picker: the standing going into a detail day, or else who is in the pool, and
- * before the open form whether duty there would count.
- * Null for a type with no open roster form, which keeps the plain picker.
- */
 export async function loadRosterDay(
 	ctx: RosterSettingsPorts,
 	input: Record<string, unknown>
@@ -167,13 +157,8 @@ export async function loadRosterDay(
 	return { track: null, pool: members.map((person) => person.id) };
 }
 
-/**
- * A day before the open form. Duty saved there moves the start of a form that can still move back to that day, and it
- * counts only where the roster would detail that day and someone was in the pool to count it.
- */
 async function beforeForm(ctx: RosterSettingsPorts, facts: RosterFacts, date: string): Promise<RosterDay> {
 	const formStartsOn = facts.form.startsOn;
-	// The facts hold excusals from the form's start, so one that ended before it is read again for this day.
 	const [hasClosedPredecessor, excusals] = await Promise.all([
 		ctx.calendarCatalogs.hasClosedRosterForm(facts.type.id),
 		ctx.calendarCatalogs.listRosterExcusals(facts.type.id, { from: date, through: date })
@@ -223,7 +208,6 @@ async function planFill(
 	return simulateRoster(facts, { kind: 'fill', days: { from, through } });
 }
 
-/** The picks Fill from roster would make on the open days from `from` through `through`. Nothing is written. */
 export async function previewRosterFill(
 	ctx: RosterSettingsPorts,
 	input: Record<string, unknown>
@@ -245,10 +229,6 @@ export async function previewRosterFill(
 	};
 }
 
-/**
- * Writes the previewed picks as roster picks in one batch. The plan is recomputed first, and a plan that no longer
- * matches the preview is refused so the operator reviews the new picks.
- */
 export async function commitRosterFill(
 	ctx: RosterPlannerPorts,
 	input: Record<string, unknown>
@@ -267,12 +247,6 @@ export async function commitRosterFill(
 	return { saved };
 }
 
-/**
- * Find replacement on one roster day: the day's options, and for `assigneeId`, or else the rule's pick, the later
- * roster days the change re-picks. `assigneeId` may be anyone the duty picker offers: an active person in the
- * Organization who is not excused that day, on the roster or off it, available or not. Re-picks reach at most a
- * year out.
- */
 async function planReplacement(
 	ctx: RosterSettingsPorts,
 	input: { typeId: string; today: string; date: string; assigneeId?: string }
@@ -287,7 +261,6 @@ async function planReplacement(
 	const horizon = repickEnd < planningHorizon(today) ? repickEnd : planningHorizon(today);
 	const [facts] = await loadRosters(ctx, { today, window: { from: date, through: horizon }, typeIds: [typeId] });
 	if (!facts) fail(404, 'That duty roster is no longer available.');
-	// The run stops at the last planned roster day, the last day a re-pick can touch.
 	const through = facts.assignments.reduce(
 		(last, assignment) =>
 			assignment.assignmentTypeId === typeId && assignment.source === 'roster' && assignment.date > last
@@ -322,7 +295,6 @@ async function planReplacement(
 	return { detail, options, selected, source, repick };
 }
 
-/** Find replacement's preview for a conflicted roster day. Nothing is written. */
 export async function previewRosterReplacement(
 	ctx: RosterSettingsPorts,
 	input: Record<string, unknown>
@@ -355,13 +327,6 @@ export async function previewRosterReplacement(
 	};
 }
 
-/**
- * Puts the chosen person on the conflicted day and writes the later roster days it re-picks, all or none. The day is
- * a roster pick when the chosen person is the rule's pick and a hand assignment otherwise, as for someone off the
- * roster. The plan is recomputed
- * first, and a plan that no longer matches the preview, including who held each re-picked day, or that leaves a
- * later day with nobody, is refused.
- */
 export async function commitRosterReplacement(
 	ctx: RosterPlannerPorts,
 	input: Record<string, unknown>

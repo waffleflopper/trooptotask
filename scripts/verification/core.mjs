@@ -15,6 +15,23 @@ export const sessions = path.join(
 	'.local/state/trooptotask-verification',
 	createHash('sha256').update(repository).digest('hex').slice(0, 16)
 );
+const AGENT_SKILLS_ALIAS = '.claude/skills';
+const isDotenvFile = (file) => path.basename(file).startsWith('.env');
+const isExecutable = (file) =>
+	fs.access(file, fs.constants.X_OK).then(
+		() => true,
+		() => false
+	);
+const markObserved = (promise) => {
+	promise.catch(() => undefined);
+};
+function parseJsonOrNull(text) {
+	try {
+		return JSON.parse(text);
+	} catch {
+		return null;
+	}
+}
 export const execute = promisify(execFile);
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export const readJSON = async (file) => JSON.parse(await fs.readFile(file, 'utf8'));
@@ -77,8 +94,6 @@ export async function terminateOwnedGroup(identity) {
 			'PROCESS_REPLACED',
 			'Cannot establish ownership of the launch process group; refusing termination.'
 		);
-	// The supervisor was spawned detached: its group contains only toolkit children.
-	// Forced cancellation prevents a hung build/provider client from retaining the worker.
 	process.kill(-current.pid, 'SIGKILL');
 }
 export async function profileProcess(profile) {
@@ -88,7 +103,6 @@ export async function profileProcess(profile) {
 		try {
 			identity = await processIdentity(Number(name));
 		} catch {
-			// Other users' /proc entries may be unreadable; keep looking for our browser.
 			continue;
 		}
 		if (identity?.command.split('\0').includes(`--user-data-dir=${profile}`)) return identity;
@@ -116,11 +130,9 @@ export async function files() {
 	const { stdout } = await execute('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
 		cwd: repository
 	});
-	// .claude/skills aliases the hashed .agents/skills tree for agent tooling; every other link stays rejected.
-	return [...new Set(stdout.split('\0').filter((file) => file && file !== '.claude/skills'))].sort();
+	return [...new Set(stdout.split('\0').filter((file) => file && file !== AGENT_SKILLS_ALIAS))].sort();
 }
-export const changesServedApp = (file) =>
-	!file.endsWith('.md') && !file.startsWith('.agents/') && !path.basename(file).startsWith('.env');
+export const changesServedApp = (file) => !file.endsWith('.md') && !file.startsWith('.agents/') && !isDotenvFile(file);
 async function contentDigest(file) {
 	try {
 		const stat = await fs.lstat(file);
@@ -145,10 +157,6 @@ export async function candidateSnapshot(base = repository, sourceFiles) {
 export async function candidate(base = repository) {
 	return (await candidateSnapshot(base)).digest;
 }
-/**
- * Paths whose content differs from the launched snapshot. `verified` caches a stat key per file proven
- * unchanged, so a repeat check rehashes only files touched since the last one.
- */
 export async function candidateChanges(recorded, verified = new Map(), base = repository, listed) {
 	const current = new Set((listed ?? (await files())).filter(changesServedApp));
 	const changed = Object.keys(recorded).filter((file) => !current.has(file) && recorded[file] !== 'DELETED');
@@ -197,8 +205,7 @@ export async function assertWorkerSession(state, worker, session = sessionPath(w
 export async function snapshot(destination) {
 	await fs.mkdir(destination, { recursive: true, mode: 0o700 });
 	for (const file of await files()) {
-		// Vite must never discover contributor/provider dotenv files in the copy.
-		if (path.basename(file).startsWith('.env')) continue;
+		if (isDotenvFile(file)) continue;
 		const source = path.join(repository, file);
 		try {
 			if (!(await fs.lstat(source)).isFile())
@@ -212,14 +219,12 @@ export async function snapshot(destination) {
 	await fs.symlink(path.join(repository, 'node_modules'), path.join(destination, 'node_modules'), 'dir');
 }
 export function cleanEnvironment() {
-	// Allowlist: never inherit provider, deployment, proxy, or app secrets.
 	return Object.fromEntries(
 		['PATH', 'HOME', 'TMPDIR', 'LANG', 'DISPLAY', 'XDG_RUNTIME_DIR']
 			.filter((key) => process.env[key])
 			.map((key) => [key, process.env[key]])
 	);
 }
-/** Parses `launch`/`restart` arguments; only `--browser-timezone <IANA>` is accepted. */
 export function launchOptions(args) {
 	if (args.length === 0) return {};
 	const [flag, timeZone, ...rest] = args;
@@ -234,27 +239,20 @@ export function launchOptions(args) {
 	}
 	return { browserTimeZone: timeZone };
 }
-/** `restart` keeps the zone the previous session ran in unless its arguments name another. */
 export function restartOptions(args, previous) {
 	if (args.length || !previous?.browserTimeZone) return launchOptions(args);
 	return launchOptions(['--browser-timezone', previous.browserTimeZone]);
 }
-/** The browser runs in the chosen zone, or the host zone when none was chosen. */
 export function browserEnvironment(browserTimeZone) {
 	return browserTimeZone ? { ...cleanEnvironment(), TZ: browserTimeZone } : cleanEnvironment();
 }
 export async function onPath(binary, searchPath = process.env.PATH ?? '') {
 	for (const directory of searchPath.split(path.delimiter)) {
-		try {
-			await fs.access(path.join(directory, binary), 1);
-			return path.join(directory, binary);
-		} catch {
-			/* Next PATH entry. */
-		}
+		const candidatePath = path.join(directory, binary);
+		if (await isExecutable(candidatePath)) return candidatePath;
 	}
 	return undefined;
 }
-// Screencast needs ffmpeg on the PATH the owned DevTools process receives, which is the clean allowlist.
 export async function recording(searchPath = cleanEnvironment().PATH) {
 	const ffmpeg = await onPath('ffmpeg', searchPath);
 	return ffmpeg
@@ -271,20 +269,24 @@ export function recordingTransition(name, result) {
 	if (name === 'screencast_stop' && text.includes('The screencast recording has been stopped')) return 'stopped';
 	return null;
 }
+async function probeBrowser(binary) {
+	try {
+		const executable = path.isAbsolute(binary) ? binary : await onPath(binary);
+		if (!executable) return null;
+		const { stdout } = await execute(executable, ['--version'], { env: cleanEnvironment() });
+		const major = Number(stdout.match(/(\d+)\./)?.[1]);
+		return major >= 149 ? { executable, version: stdout.trim() } : null;
+	} catch {
+		return null;
+	}
+}
 export async function browser(provision = false) {
 	const cacheDir = path.join(root, 'browsers');
 	const buildId = '154.0.8037.57';
 	const cached = computeExecutablePath({ browser: Browser.CHROME, buildId, cacheDir });
 	for (const binary of [cached, 'google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) {
-		try {
-			const executable = path.isAbsolute(binary) ? binary : await onPath(binary);
-			if (!executable) continue;
-			const { stdout } = await execute(executable, ['--version'], { env: cleanEnvironment() });
-			const major = Number(stdout.match(/(\d+)\./)?.[1]);
-			if (major >= 149) return { executable, version: stdout.trim(), provisioned: binary === cached };
-		} catch {
-			/* Try the next installed browser. */
-		}
+		const found = await probeBrowser(binary);
+		if (found) return { ...found, provisioned: binary === cached };
 	}
 	if (provision) {
 		await fs.mkdir(root, { recursive: true, mode: 0o700 });
@@ -338,18 +340,17 @@ export async function environment(command, session, ...extra) {
 		);
 		return JSON.parse(stdout);
 	} catch (error) {
-		let detail;
-		try {
-			detail = JSON.parse(error.stdout);
-		} catch {
-			/* Do not expose potentially credential-bearing subprocess output. */
-		}
-		throw new Blocked(
-			'PROVIDER_' + command.toUpperCase(),
-			detail?.message ??
-				'Disposable provider operation failed. Inspect the private session log and retry cleanup before launch.'
-		);
+		throw providerFailure(command, error);
 	}
+}
+export function providerFailure(command, { stdout }) {
+	const detail = parseJsonOrNull(stdout);
+	return new Blocked(
+		'PROVIDER_' + command.toUpperCase(),
+		typeof detail?.message === 'string'
+			? detail.message
+			: 'Disposable provider operation failed. Inspect the private session log and retry cleanup before launch.'
+	);
 }
 export async function runLogged(command, args, cwd, env, log) {
 	const fd = await fs.open(log, 'a', 0o600);
@@ -358,8 +359,7 @@ export async function runLogged(command, args, cwd, env, log) {
 		child.once('error', reject);
 		child.once('exit', resolve);
 	});
-	// Observe immediately, even if the caller only waits after the process exits.
-	child.completion.catch(() => {});
+	markObserved(child.completion);
 	await fd.close();
 	return child;
 }

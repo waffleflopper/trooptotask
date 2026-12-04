@@ -170,7 +170,7 @@ describe('Tasking equipment and checklist', () => {
 
 		await fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
 
-		await waitFor(() => expect(refresh).toHaveBeenCalledWith('app:calendar-events'));
+		await waitFor(() => expect(refresh).toHaveBeenCalledWith('app:calendar-events', true));
 		expect(screen.queryByRole('region', { name: 'Equipment' })).toBeNull();
 		expect(screen.queryByRole('region', { name: 'Checklist' })).toBeNull();
 	});

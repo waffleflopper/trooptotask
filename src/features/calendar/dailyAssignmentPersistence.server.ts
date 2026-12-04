@@ -19,7 +19,6 @@ type DailyAssignmentRow = {
 	created_at: string;
 };
 
-/** Only the server may mark a pick as roster, so roster writes run with the service role on behalf of `actorId`. */
 export function createSupabaseCalendarAssignmentReplacementPort(
 	supabase: SupabaseClient,
 	roster: { admin: () => SupabaseClient; actorId: string }

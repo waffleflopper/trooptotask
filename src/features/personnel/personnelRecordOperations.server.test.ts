@@ -63,8 +63,6 @@ function buildScopedCreatorContext() {
 	});
 }
 
-// The ordinary request client cannot read another Group, while the database's
-// Organization-wide slug constraint still rejects a conflicting write.
 function scopedSlugProvider(ctx: ReturnType<typeof buildContext>) {
 	const rawStore = ctx.rawStore ?? ctx.store;
 	const findAll = rawStore.findMany.bind(rawStore);

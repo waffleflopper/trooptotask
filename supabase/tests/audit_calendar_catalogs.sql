@@ -1,5 +1,3 @@
--- Status types, Special Days and assignment types write their own audit entries with labels saved at the time of the
--- change. Every write below runs as an ordinary signed-in member; setup and readback are the only privileged steps.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -15,7 +13,6 @@ CREATE FUNCTION pg_temp.entry(p_record text, p_kind text) RETURNS public.audit_l
   SELECT * FROM public.audit_logs WHERE resource_id = pg_temp.id(p_record) AND action = p_kind;
 $$;
 
--- 1 owner with a profile, 2 admin without one.
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at)
 SELECT pg_temp.id(n::text), 'authenticated', 'authenticated', 'catalog-' || n || '@example.test', now()
 FROM generate_series(1, 2) AS n;
@@ -112,7 +109,6 @@ SELECT is(
     WHERE action IN ('status_type.deleted', 'special_day.deleted') AND resource_id IN (pg_temp.id('403'), pg_temp.id('412'))),
   0, 'catalog entries removed with their unit leave the unit deletion as the audited event');
 
--- Resetting the federal holidays writes one entry for each holiday it removes and adds, in one batch.
 INSERT INTO public.organizations (id, name, created_by) VALUES (pg_temp.id('102'), 'Catalog Bravo', pg_temp.id('1'));
 INSERT INTO public.organization_memberships (
   organization_id, user_id, role, member_preset, capability_overrides, access_scope_kind, access_scope_group_ids
@@ -135,8 +131,6 @@ SELECT is(
     WHERE org_id = pg_temp.id('102') AND resource_type = 'special_day'),
   1, 'and the entries share one batch');
 
--- Reordering the calendar lanes is recorded by the database in the same transaction, once, as the signed-in member.
--- Showing or hiding a lane moves positions but not the order of the lanes that stay.
 CREATE FUNCTION pg_temp.reorders() RETURNS jsonb LANGUAGE sql AS $$
   SELECT coalesce(jsonb_agg(jsonb_build_array(user_id, resource_type, resource_id, details) ORDER BY id), '[]')
   FROM public.audit_logs

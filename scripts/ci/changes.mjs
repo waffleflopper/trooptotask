@@ -68,7 +68,6 @@ function git(root, ...args) {
 }
 
 export function changedFiles(root, base) {
-	// No rename detection: both the removed and added paths affect job selection.
 	return [
 		...new Set(
 			(
@@ -110,7 +109,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 				stdio: 'inherit'
 			});
 		}
-		// Check incoming links too: deleting a target or heading can break unchanged prose.
 		const linkedDocuments = [
 			...new Set(git(root, 'ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', '*.md').split('\0'))
 		].filter((file) => file && existsSync(path.join(root, file)));

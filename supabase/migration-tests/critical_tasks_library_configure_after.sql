@@ -1,4 +1,3 @@
--- The upgrade grants only Organization-scoped Critical Tasks configuration.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

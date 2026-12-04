@@ -4,23 +4,14 @@ import type { Personnel } from './personnel.types';
 import type { PersonnelGroup } from './rosterReadModel';
 
 export interface NestedRosterBand extends PersonnelGroup {
-	/** 0 for a top band, then 1 and 2 for the sub-groups below it. */
 	level: number;
-	/** The Group's own name; `group` is its full path, which flat views and exports print. */
 	name: string;
-	/** Everyone in the band's Group and its sub-groups. */
 	people: Personnel[];
-	/** Only top-level Groups can be pinned. */
 	pinnable: boolean;
 }
 
 const groupOf = (person: Personnel) => person.groupId;
 
-/**
- * The reader's roster sections in tree order: each Group's own people, then its sub-groups. Not `nested`, each root is
- * one band of its whole subtree by rank and name. People whose Group is outside the tree, and Unassigned, keep the
- * sections' order after them.
- */
 export function nestRosterBands(
 	tree: GroupTree,
 	sections: readonly PersonnelGroup[],

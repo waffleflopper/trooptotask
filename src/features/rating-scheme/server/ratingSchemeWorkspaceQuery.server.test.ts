@@ -54,7 +54,6 @@ function context() {
 	return ctx;
 }
 
-/** Real request adapter, synthetic PostgREST responses; no provider/network claim. */
 function pagedStore(rows: ReturnType<typeof row>[], failSecondPage = false) {
 	const client = createClient('http://127.0.0.1:1', 'synthetic-anon-key', {
 		auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },

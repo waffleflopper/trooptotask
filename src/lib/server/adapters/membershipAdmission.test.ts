@@ -33,8 +33,6 @@ const member: OrganizationMembershipFacts = {
 };
 type Row = Record<string, unknown>;
 
-// A small PostgREST transport fake: it applies the filters actually emitted by the SDK.
-// It deliberately supplies no RLS, so missing application filters cannot pass by accident.
 function fixture(membership: OrganizationMembershipFacts = member) {
 	const tables: Record<string, Row[]> = {
 		organization_memberships: [
@@ -121,7 +119,6 @@ function fixture(membership: OrganizationMembershipFacts = member) {
 		auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
 		global: { fetch }
 	});
-	// The service client is never used to establish membership. Keep any audit output local too.
 	adminClient.mockReturnValue(supabase);
 	const locals = { actor: { userId: USER }, user: { id: USER }, supabase, session: null } as App.Locals;
 	return { tables, state, fetch, locals };

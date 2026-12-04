@@ -45,10 +45,6 @@ export interface CalendarRangeNeed {
 	retry(): void;
 }
 
-/**
- * What a caller waiting on a reread hears. `abandoned`: the Organization or access changed, the Calendar was left, or
- * the caller's own `isCurrent` turned false.
- */
 export type RereadResult = 'read' | 'failed' | 'abandoned';
 
 export type CalendarStoreCoverage = Partial<Record<Exclude<CalendarRangeCollection, 'events'>, CalendarBufferedRange>>;
@@ -243,11 +239,6 @@ async function readIntoStores(
 	}
 }
 
-/**
- * Reads `coverage` fresh into the Calendar stores where no Range coordinator is mounted, such as the Dashboard. Nothing
- * is applied once the user has left the Organization or `isCurrent` turns false; a failed read leaves the stores as
- * they were.
- */
 export async function rereadCalendarRange({
 	orgId,
 	coverage,
@@ -275,16 +266,6 @@ export async function rereadCalendarRange({
 	}
 }
 
-/**
- * The Calendar Lane workspace's date ranges beyond the months it carries, and the only reader of Calendar days under
- * the Calendar layout. Every component declares the days it shows with `need`; the coordinator reads the days no read
- * has answered since the workspace last refreshed, once for all needs, and fills the lane's stores. A caller that must
- * see given days fresh, such as after a write whose reply was lost or refused, asks with `reread`: every reply already
- * on its way that the reread reaches stops applying, and any reply sent after it answers it.
- *
- * A refresh in the same scope keeps every held day on screen and reads it again when a need still shows it. A change
- * of Organization or access, which empties the workspace, forgets every day and drops the replies still on their way.
- */
 export class CalendarRangeCoordinator {
 	projection = $state.raw<CalendarProjection>(EMPTY_PROJECTION);
 	taskingFacts = $state.raw<CalendarTaskingFacts>(EMPTY_TASKING_FACTS);
@@ -380,19 +361,10 @@ export class CalendarRangeCoordinator {
 		};
 	}
 
-	/** Whether the stores hold rows for every day of `coverage`, read since the refresh or kept from before it. */
 	holds(coverage: CalendarCoverage): boolean {
 		return covers(this.#held, coverage);
 	}
 
-	/**
-	 * Reads `coverage` fresh, held or not, ahead of every need, and holds its days once read. Call it after the write it
-	 * follows: replies already on their way that the write may have changed stop applying, and their days are read
-	 * again. A same-scope refresh reads it again rather than giving up; its reply applies even after the asking component
-	 * has gone, so the caller checks its own mounted state afterwards. A failure is the caller's alone: no need reports
-	 * it. Rereading Events also counts every held Events day outside `coverage` as unread, so a need showing one reads it
-	 * again. A span that ends before it starts, or names no date, covers no days.
-	 */
 	reread(coverage: CalendarCoverage): Promise<RereadResult> {
 		return untrack(() => {
 			const gaps = gapsOf(coverage);

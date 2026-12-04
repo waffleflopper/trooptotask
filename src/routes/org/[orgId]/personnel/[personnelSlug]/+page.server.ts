@@ -20,10 +20,6 @@ import type { PageServerLoadEvent } from './$types';
 
 const NEXT_DAYS = 14;
 
-/**
- * A section the viewer may not read hides; any other failure still rejects to its error state.
- * Streams settle after the request boundary, so their denials arrive as the raw RequestFailure.
- */
 function hiddenWhenDenied<T>(source: Promise<T>): Promise<T | null> {
 	return source.catch((error: unknown) => {
 		if (error instanceof RequestFailure && error.status === 403) return null;

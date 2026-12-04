@@ -1,5 +1,3 @@
--- Calendar-only members may read and change only assigned Personnel in their Group.
--- Unassigned Personnel belong to Organization-wide Calendar scope, never an empty Group scope.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

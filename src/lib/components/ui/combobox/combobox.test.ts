@@ -169,7 +169,6 @@ describe('Combobox single', () => {
 		const search = await screen.findByRole('combobox', { name: 'Person' });
 		await waitFor(() => expect(document.activeElement).toBe(search));
 		const outside = screen.getByRole('button', { name: 'Outside control' });
-		// A native pointer press moves focus before Svelte flushes the close.
 		void fireEvent.pointerDown(outside);
 		outside.focus();
 		await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());

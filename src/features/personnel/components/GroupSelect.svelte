@@ -7,7 +7,6 @@
 
 	interface Props {
 		groups: readonly Group[];
-		/** The chosen Group's id, or an empty string for no Group. */
 		value: string;
 		allowUnassigned: boolean;
 		id?: string;

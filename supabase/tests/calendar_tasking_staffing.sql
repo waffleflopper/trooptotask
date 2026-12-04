@@ -1,7 +1,3 @@
--- Staffing picks People for a Tasking from its roster, replaces the whole
--- selection at once against a revision, keeps picks that stop qualifying under
--- review, and names picked People only to readers whose scope covers them.
--- Every staffing call below runs as an ordinary signed-in member.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -10,9 +6,6 @@ CREATE FUNCTION pg_temp.id(p_suffix text) RETURNS uuid LANGUAGE sql IMMUTABLE AS
   SELECT ('7a540000-0000-4000-8000-' || lpad(p_suffix, 12, '0'))::uuid;
 $$;
 
--- 1 owner, 2 Organization-wide Calendar operator, 3 Alpha-scoped Calendar operator,
--- 4 Organization-wide Calendar viewer, 5 member without Calendar, 6 another Organization's owner,
--- 7 Alpha-scoped Calendar viewer, 8 Organization-wide Personnel configurer without Calendar.
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at)
 SELECT pg_temp.id(n::text), 'authenticated', 'authenticated', 'staffing-' || n || '@example.test', now()
 FROM generate_series(1, 8) AS n;
@@ -34,7 +27,6 @@ INSERT INTO public.organization_memberships (
   (pg_temp.id('102'), pg_temp.id('6'), 'owner', 'editor', '{}', 'organization', ARRAY[]::uuid[]),
   (pg_temp.id('101'), pg_temp.id('7'), 'member', 'viewer', '{"calendar":"view"}', 'groups', ARRAY[pg_temp.id('201')]),
   (pg_temp.id('101'), pg_temp.id('8'), 'member', 'viewer', '{"calendar":"none","personnel":"configure"}', 'organization', ARRAY[]::uuid[]);
--- 501 and 502 Alpha, 503 Bravo, 504 ungrouped, 505 archived Alpha, 506 another Organization.
 INSERT INTO public.personnel (id, organization_id, group_id, rank, first_name, last_name, slug, archived_at) VALUES
   (pg_temp.id('501'), pg_temp.id('101'), pg_temp.id('201'), 'SPC', 'Ana', 'Adams', 'staffing-501', NULL),
   (pg_temp.id('502'), pg_temp.id('101'), pg_temp.id('201'), 'SGT', 'Ben', 'Baker', 'staffing-502', NULL),
@@ -77,7 +69,6 @@ INSERT INTO public.calendar_taskings (id, organization_id, title, responsible_gr
   (pg_temp.id('404'), pg_temp.id('101'), 'Alpha litter carry', pg_temp.id('201'), '2030-10-22',
     '2030-10-21', '2030-10-22');
 
--- Organization-wide operators staff Group Taskings from the Group and Organization-level work from everyone.
 SELECT is(pg_temp.save('401', ARRAY['501', '502'], 0), 'saved:1', 'an Organization-wide operator staffs an Alpha Tasking');
 SELECT is(pg_temp.picks('401'), ARRAY['501', '502'], 'both picks are stored once');
 SELECT results_eq(
@@ -101,7 +92,6 @@ SELECT is(
   (SELECT array_agg(kind ORDER BY id) FROM public.read_calendar_tasking_activity(pg_temp.id('101')) WHERE tasking_id = pg_temp.id('401')),
   ARRAY['created', 'staffing_changed'], 'one staffing change is recorded per saved selection');
 
--- Group-scoped operators staff only their Group's Taskings, and only from that Group.
 SELECT pg_temp.act_as('3');
 SELECT is(pg_temp.save('401', ARRAY['501'], 1), 'saved:2', 'an Alpha operator changes the Alpha selection');
 SELECT throws_ok($$SELECT pg_temp.save('401', ARRAY['501', '503'], 2)$$, '23514', NULL,
@@ -121,7 +111,6 @@ SELECT throws_ok($$DELETE FROM public.calendar_tasking_participants$$, '42501', 
 SELECT throws_ok($$UPDATE public.calendar_taskings SET staffing_revision = 9 WHERE id = pg_temp.id('401')$$,
   '42501', NULL, 'a client cannot set the staffing revision');
 
--- Readers without operation access cannot staff.
 SELECT pg_temp.act_as('4');
 SELECT throws_ok($$SELECT pg_temp.save('401', ARRAY[]::text[], 2)$$, '42501', NULL, 'a Calendar viewer cannot staff');
 SELECT pg_temp.act_as('7');
@@ -139,7 +128,6 @@ SELECT throws_ok($$SELECT pg_temp.save('401', ARRAY[]::text[], 2)$$, 'P0002', NU
 SELECT is((SELECT count(*)::int FROM public.read_calendar_tasking_activity(pg_temp.id('101'), pg_temp.id('401'))), 0,
   'another Organization reads no Activity even with its Tasking id');
 
--- Advisories show other commitments over the execution dates; hidden work stays anonymous.
 SELECT pg_temp.act_as('2');
 SELECT is(pg_temp.save('402', ARRAY['501', '503', '504'], 1), 'saved:2', 'an Alpha Person is also picked as a grader');
 SELECT is(pg_temp.save('404', ARRAY['501'], 0), 'saved:1', 'and for the litter carry');
@@ -171,13 +159,11 @@ SELECT pg_temp.act_as('4');
 SELECT ok((SELECT count(*) FROM public.calendar_tasking_advisories(pg_temp.id('101'), pg_temp.id('401'))) > 0,
   'a Calendar viewer reads scoped advisories for Tasking detail');
 
--- Staffing a closed Tasking is refused; resubmitting its stored selection is harmless.
 SELECT pg_temp.act_as('2');
 SELECT throws_ok($$SELECT pg_temp.save('404', ARRAY[]::text[], 1)$$, '55000', NULL,
   'a Completed Tasking keeps its staffing');
 SELECT is(pg_temp.save('404', ARRAY['501'], 0), 'unchanged:1', 'resubmitting the stored selection is a no-op');
 
--- A pick that stops qualifying is kept under review until someone removes or keeps it.
 RESET ROLE;
 UPDATE public.personnel SET group_id = pg_temp.id('202') WHERE id = pg_temp.id('501');
 SET LOCAL ROLE authenticated;
@@ -253,7 +239,6 @@ SELECT lives_ok($$UPDATE public.calendar_taskings SET responsible_group_id = pg_
   'an Organization-wide operator reroutes the Alpha Tasking to Bravo');
 SELECT is(pg_temp.picks('401'), ARRAY['501?'], 'rerouting flags the picks the new Group does not hold');
 
--- Permanent deletion of a referenced Person or Group is refused and explained, only to whoever may delete it.
 SELECT pg_temp.act_as('8');
 SELECT results_eq(
   $$SELECT tasking_id, title FROM public.calendar_deletion_references(pg_temp.id('101'), pg_temp.id('502'), NULL)$$,
@@ -334,7 +319,6 @@ SET LOCAL ROLE anon;
 SELECT throws_ok($$SELECT * FROM public.read_calendar_tasking_activity(pg_temp.id('101'))$$, '42501', NULL,
   'anonymous callers cannot execute the Activity read');
 
--- The switch freezes staffing for every role.
 RESET ROLE;
 UPDATE public.organizations SET disabled_features = ARRAY['eventsAndTaskings'] WHERE id = pg_temp.id('101');
 SET LOCAL ROLE authenticated;

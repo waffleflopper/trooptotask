@@ -5,8 +5,7 @@ import { parse as parseSvelte } from 'svelte/compiler';
 import ts from 'typescript';
 
 const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|svelte)$/;
-// Installed Vite/Svelte resolution order. Declaration files are type targets, never runtime fallbacks.
-const RUNTIME_EXTENSIONS = ['.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json', '.svelte'];
+const VITE_RESOLVE_EXTENSIONS = ['.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json', '.svelte'];
 const TYPE_EXTENSIONS = ['.ts', '.tsx', '.d.ts', '.js', '.jsx'];
 const ROUTE_MODULE_FILES = [
 	'+page.svelte',
@@ -217,7 +216,7 @@ function resolveImport(
 						? ['.cts', ...(mode === 'type' ? ['.d.cts'] : [])]
 						: [];
 	const replacements = substitutions.map((suffix) => `${stem}${suffix}`);
-	const extensions = mode === 'type' ? TYPE_EXTENSIONS : RUNTIME_EXTENSIONS;
+	const extensions = mode === 'type' ? TYPE_EXTENSIONS : VITE_RESOLVE_EXTENSIONS;
 	const candidates = [
 		...(mode === 'value' ? [base, ...replacements] : [...replacements, base]),
 		...(mode === 'type' && (extension === '.js' || extension === '.jsx')

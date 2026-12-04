@@ -45,7 +45,6 @@
 
 	let search = $state('');
 	let groupId = $state(ALL_GROUPS);
-	// `?packet=<id>` opens that packet, as a link from the Dashboard; an id no longer in processing selects nothing.
 	let selectedId = $state<string | null>(takeOneTimeParam('packet'));
 	let view = $state<View>('list');
 
@@ -99,10 +98,8 @@
 			.join(' · ');
 	}
 
-	// One draft per opened packet: a note typed in one packet never carries into another.
 	const noteDraft = $derived(selectedId ? new NoteDraft() : null);
 	const busy = $derived(noteDraft?.saving ?? false);
-	// A draft on a step that has since completed has no editor left, so it must not trap the sheet.
 	const closeBlocked = $derived(
 		!!noteDraft?.dirty &&
 			!!selected?.steps.some((step) => step.id === noteDraft.stepId && step.active && !step.completed)

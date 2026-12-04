@@ -11,8 +11,6 @@ test('the highest number pulls it, ties go higher on the form, away holds and ot
 		otherDuty: (slot, day) => slot === 2 && day === 2
 	});
 
-	// Day 0 all tie at 1. Day 1 B is away, C pulls at 2. Day 2 C is on other duty, B (1) and A (2): A.
-	// Day 3 has no duty. Day 4: A 2, B 3, C 3, so B is higher on the form.
 	assert.deepEqual(picks, [0, 2, 0, null, 1]);
 });
 

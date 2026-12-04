@@ -4,7 +4,6 @@ import { CALENDAR_POLICY_ACTIONS, requireCalendarPolicy } from '../calendarPolic
 import { ATTENTION_ROW_LIMIT, taskingDashboardSchema, type TaskingAttentionProjection } from './taskingAttentionModel';
 
 export interface CalendarTaskingAttentionReader {
-	/** The viewer's active Taskings needing attention on `today`; a reader sees only the work their scope covers. */
 	read(today: string): Promise<TaskingAttentionProjection>;
 }
 

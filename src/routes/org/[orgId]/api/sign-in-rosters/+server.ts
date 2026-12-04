@@ -13,7 +13,6 @@ import { json, type RequestEvent } from '@sveltejs/kit';
 import { fail } from '$lib/errors';
 import { z } from 'zod';
 
-/** A missing or malformed paging value falls back to 0 rather than reaching the query as NaN. */
 function nonNegativeIntegerParam(value: string | null): number {
 	const parsed = Number(value);
 	return Number.isInteger(parsed) && parsed > 0 ? parsed : 0;
@@ -35,7 +34,6 @@ export const _getConfig: RouteConfig<
 	policyAction: POLICY_ACTION_CATALOG.training.viewRecords,
 	policyResource: { kind: 'unscoped' },
 	parseInput: (event: RequestEvent) => {
-		// A tab loaded before the instant bounds still sends day-only from/to; refuse it rather than list every roster.
 		if (event.url.searchParams.get('from') || event.url.searchParams.get('to')) fail(400, 'Use a valid date range');
 		return {
 			title: event.url.searchParams.get('title') || '',

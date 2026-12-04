@@ -3,7 +3,6 @@
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
 	import { cn } from '$lib/utils.js';
 
-	/** The body of a settings page while it loads, shaped like the page so nothing moves when it arrives. */
 	let { page, skip }: { page: SettingsPageKey; skip?: SettingsSkeletonBlock['kind'] } = $props();
 	const blocks = $derived<readonly SettingsSkeletonBlock[]>(
 		SETTINGS_PAGES[page].skeleton.filter((block) => block.kind !== skip)

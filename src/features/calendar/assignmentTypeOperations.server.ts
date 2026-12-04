@@ -23,7 +23,6 @@ export async function createAssignmentType(ctx: CalendarCatalogPorts, input: Rec
 	return ctx.calendarCatalogs.createAssignmentType(parsed.data);
 }
 
-/** A switch to Group closes the type's open DA 6 form on the editor's `today` first. */
 export async function updateAssignmentType(ctx: RosterSettingsPorts, input: Record<string, unknown>) {
 	const parsed = assignmentTypeUpdateInput.safeParse(input);
 	if (!parsed.success) throw error(400, issueMessage(parsed.error));

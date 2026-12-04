@@ -18,7 +18,6 @@
 		onNewType
 	}: {
 		org: Pick<TrainingPageAccess, 'orgId'>;
-		/** Opens the editor for a type of the viewer's own. */
 		onNewType: (event: MouseEvent & { currentTarget: HTMLElement }) => void;
 	} = $props();
 
@@ -66,7 +65,6 @@
 		const orgId = org.orgId;
 		if (!branch || saving || toAdd.length === 0) return;
 		const before = new Set(trainingTypesStore.items.map(({ id }) => id));
-		// The saved types belong in the shared store even when the page was left during the save, but never in a later visit.
 		const inLifetime = stillInOrganizationLifetime();
 		const sameOrg = () => inLifetime() && trainingTypesStore.orgId === orgId;
 		const stillHere = () => alive && org.orgId === orgId;
@@ -77,8 +75,6 @@
 				branch,
 				suggestionIds: toAdd.map(({ id }) => id)
 			});
-			// The reply carries the catalog just read back, so the page keeps its place instead of reloading.
-			// Only rows the store had not seen are added, so a type saved or deleted meanwhile stays as the store has it.
 			if (sameOrg())
 				trainingTypesStore.load(
 					mergeById(
@@ -87,7 +83,6 @@
 					),
 					orgId
 				);
-			// A partial save leaves the catalog nonempty, which unmounts this offer, so the miss is told in a toast.
 			if (sameOrg() && result.failed.length > 0)
 				toastStore.error(`${result.failed.map((item) => item.name).join(', ')} could not be added. Try again.`);
 		} catch (cause) {
@@ -105,7 +100,6 @@
 		<Button variant="link" size="none" class="align-baseline underline" onclick={() => lookUp(org.orgId)}>Retry</Button>
 	</p>
 {:else if lookup.state === 'loading' || open.length > 0}
-	<!-- Most units are Army, so the wait holds the Army list's rows rather than shifting the page when it arrives. -->
 	<SuggestionPanel
 		title="Common Army annual training"
 		suggestions={open}

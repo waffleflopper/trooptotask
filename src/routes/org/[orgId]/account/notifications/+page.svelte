@@ -31,7 +31,6 @@
 	let summary = $state<HTMLParagraphElement>();
 	const unread = $derived(notifications.filter((notification) => !notification.read).length);
 
-	/** Sends one command for the Organization the page was in, and reports whether the page may apply its result. */
 	async function send(method: 'PUT' | 'DELETE', body: object, failure: string): Promise<boolean> {
 		const orgId = shell.orgId;
 		const isCurrent = () => active && shell.orgId === orgId;
@@ -42,7 +41,6 @@
 				body: JSON.stringify(body)
 			});
 			if (!response.ok) throw new Error(failure);
-			// Opening a linked item leaves this page first, and the bell still needs the new count.
 			if (shell.orgId === orgId) shell.refreshNotifications();
 			return isCurrent();
 		} catch {
@@ -80,7 +78,6 @@
 			() => (notifications = notifications.filter((item) => item.id !== notification.id))
 		);
 		await tick();
-		// Disabling or removing the pressed button dropped focus; give it to the row that took its place.
 		if (!active || document.activeElement !== document.body) return;
 		const buttons = Array.from(list?.querySelectorAll<HTMLElement>('[data-delete-notification]') ?? []);
 		(buttons[Math.min(index, buttons.length - 1)] ?? summary)?.focus();

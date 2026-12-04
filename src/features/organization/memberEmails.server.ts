@@ -31,7 +31,6 @@ export function createSupabaseOrganizationMemberEmailsReader(
 			else withoutEmail.push(userId);
 		}
 		if (withoutEmail.length === 0) return emails;
-		// organization_memberships.email is nullable; the account identity still names a current member.
 		const identities = await selectAllSupabaseRows<IdentityEmailRow>(async (from, to) => {
 			const { data, error } = await client
 				.from('user_email_identities')

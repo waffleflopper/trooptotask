@@ -21,7 +21,6 @@ afterEach(() => {
 });
 
 const children = createRawSnippet(() => ({ render: () => '<p>Page</p>' }));
-// Every rendered Account navigation, whichever responsive variants are mounted, must offer the same sections.
 const sections = () => {
 	const navs = screen.getAllByRole('navigation', { name: 'Account' }).map((nav) =>
 		within(nav)

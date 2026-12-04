@@ -11,7 +11,6 @@ controlCodeFieldTimers();
 
 const transport = vi.hoisted(() => ({ send: vi.fn(), update: vi.fn() }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: vi.fn() }));
-// Exercise the component's actual enhancement callbacks; only framework transport is replaced.
 vi.mock('$app/forms', () => ({
 	enhance: (node: HTMLFormElement, submit: SubmitFunction) => {
 		const listener = async (event: Event) => {

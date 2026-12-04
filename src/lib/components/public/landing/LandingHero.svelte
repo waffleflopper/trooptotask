@@ -9,7 +9,6 @@
 
 	let { action }: Props = $props();
 
-	// @starting-style plays the wipe on first paint without hiding server HTML from visitors who have no motion.
 	const wipe =
 		'motion-safe:transition-[clip-path] motion-safe:duration-700 motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:[clip-path:inset(-20%_-5%_-20%_0)] motion-safe:starting:[clip-path:inset(-20%_100%_-20%_0)]';
 </script>

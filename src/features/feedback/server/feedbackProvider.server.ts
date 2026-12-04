@@ -22,7 +22,6 @@ function mapFeedback(row: FeedbackReviewRow): FeedbackItem {
 	};
 }
 
-/** Constructed after Platform admission; no caller-supplied table/query interface leaves the owner. */
 export function createSupabaseFeedbackReviewStore(client: SupabaseClient): FeedbackReviewStore {
 	return {
 		async listFeedback() {
@@ -65,7 +64,6 @@ export function createSupabaseFeedbackReviewStore(client: SupabaseClient): Feedb
 	};
 }
 
-/** Delivery binds a purpose-specific privileged client; access is lazy until an insert is needed. */
 export function createSupabaseFeedbackSubmissionStore(getClient: () => SupabaseClient): FeedbackSubmissionStore {
 	return {
 		async insertFeedbackSubmission(input) {
@@ -85,7 +83,6 @@ export function createSupabaseFeedbackSubmissionStore(getClient: () => SupabaseC
 	};
 }
 
-/** Platform's existing dashboard composes this count after its admin admission. */
 export async function countPendingFeedback(client: SupabaseClient): Promise<number> {
 	const { count, error } = await client
 		.from('beta_feedback')
@@ -97,7 +94,6 @@ export async function countPendingFeedback(client: SupabaseClient): Promise<numb
 	return count;
 }
 
-/** Already-authorized Organization exports keep the caller's request client and its row-level access. */
 export async function listFeedbackExportRows(
 	client: SupabaseClient,
 	organizationId: string

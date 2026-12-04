@@ -11,7 +11,6 @@
 
 	interface Props {
 		typeId: string;
-		/** The month's days a fill may start on, today or later. */
 		days: readonly string[];
 		defaultFrom: string;
 		busy: boolean;
@@ -30,10 +29,8 @@
 	const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
 	const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
 
-	// svelte-ignore state_referenced_locally
-	let from = $state(defaultFrom);
-	// svelte-ignore state_referenced_locally
-	let through = $state(days[days.length - 1]);
+	let from = $state(untrack(() => defaultFrom));
+	let through = $state(untrack(() => days[days.length - 1]));
 	let plan = $state<
 		{ status: 'loading' } | { status: 'ready'; preview: RosterFillPreview } | { status: 'error'; message: string }
 	>({ status: 'loading' });
@@ -55,7 +52,6 @@
 		const mine = ++serial;
 		plan = { status: 'loading' };
 		expanded = false;
-		// The parent rebuilds `preview` whenever assignments change, which a fill itself causes.
 		untrack(() => preview(request.from, request.through)).then(
 			(result) => {
 				if (mine === serial) plan = { status: 'ready', preview: result };

@@ -78,7 +78,6 @@ CREATE FUNCTION pg_temp.orders() RETURNS jsonb LANGUAGE sql AS $$
   SELECT pg_temp.call('fixture', $q$SELECT jsonb_object_agg(task_code, sort_order) FROM public.ict_tasks
     WHERE organization_id = #101 AND archived_at IS NULL$q$);
 $$;
--- Each argument is task, expected order, new order.
 CREATE FUNCTION pg_temp.move_sql(VARIADIC changes integer[]) RETURNS text LANGUAGE sql AS $$
   SELECT format($q$SELECT to_jsonb(count(*)) FROM public.reorder_ict_tasks(#101, %L)$q$, (
     SELECT jsonb_agg(jsonb_build_object(

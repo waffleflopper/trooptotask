@@ -20,10 +20,6 @@
 	const NO_FACT = { text: '—', tone: 'muted' } as const;
 </script>
 
-<!--
-	One row markup for both layouts: below the container breakpoint the cells stack into a card, and the
-	responsibility, people and equipment cells share a wrapping line that becomes `contents` in the table.
--->
 <div class="@container">
 	<div class="overflow-hidden rounded-lg border border-border bg-card">
 		<div

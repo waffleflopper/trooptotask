@@ -47,7 +47,6 @@ const status = (id: string, name: string, sortOrder: number) => ({
 
 type Picked = { statusIds: string[]; assignmentIds: string[] };
 
-/** A Calendar configurer on a unit with the given statuses and no assignment types. */
 function renderPicker(saved: ReturnType<typeof status>[], reply: (body: Picked) => unknown) {
 	allowed.add('calendar.configureStatusTypes').add('calendar.configureAssignmentTypes');
 	page.data = { calendar: { data: Promise.resolve(calendarWorkspace('alpha', { statusTypes: saved })) } };

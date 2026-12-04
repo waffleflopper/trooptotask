@@ -38,7 +38,6 @@ async function open() {
 	return screen.findByRole('combobox', { name: 'Find a part' });
 }
 
-/** The option a row stands for, found through the row's accessible name. */
 const optionOf = (item: Element | null) =>
 	options.find(
 		(option) =>

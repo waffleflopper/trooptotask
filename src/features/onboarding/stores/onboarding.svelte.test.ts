@@ -159,7 +159,6 @@ function deferredResponse() {
 describe('onboardingStore - load during in-flight mutations (issue #113)', () => {
 	beforeEach(() => {
 		vi.restoreAllMocks();
-		// Optimistic progress stamps now; pin it so these cases compare ordering only.
 		vi.useFakeTimers({ toFake: ['Date'] });
 		vi.setSystemTime(new Date(SAVED_AT));
 		onboardingStore.load([], 'reset');

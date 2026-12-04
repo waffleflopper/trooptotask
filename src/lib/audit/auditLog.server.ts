@@ -184,12 +184,6 @@ function sanitizeDetails(
 	return Object.keys(sanitized).length > 0 ? sanitized : undefined;
 }
 
-/**
- * Platform events keep the target's name beside the IDs so Activity reads as sentences. Events with no Organization
- * also keep the actor's email and the operator's typed reason as written. An Organization's owners can read their own
- * rows, so Organization-scoped events keep the redaction above and Activity looks the actor up when it reads.
- * Other callers keep the redaction as well.
- */
 async function platformDetails(
 	admin: ReturnType<typeof getAdminClient>,
 	event: AuditEvent,
@@ -254,7 +248,6 @@ const requestColumns = (requestInfo: RequestInfo) => ({
 	p_user_agent: requestInfo.userAgent ?? undefined
 });
 
-/** The database labels the person and the member itself and skips a repeat of the same open within ten minutes. */
 async function writeRecordOpen(
 	admin: ReturnType<typeof getAdminClient>,
 	event: AuditEvent,
@@ -275,7 +268,6 @@ async function writeRecordOpen(
 	if (result.error) throw new Error('Audit log write failed');
 }
 
-/** A cataloged entry carries the labels the caller saved, and only the details its kind declares. */
 async function writeCatalogedEntry(
 	admin: ReturnType<typeof getAdminClient>,
 	event: AuditEvent,
@@ -299,10 +291,6 @@ async function writeCatalogedEntry(
 	if (result.error) throw new Error('Audit log write failed');
 }
 
-/**
- * The entries of one action in a single round trip and a single transaction. They belong to one Organization and
- * share the batch id, so the first event's own values stand for all of them.
- */
 export async function auditLogMany(events: AuditEvent[], requestInfo: RequestInfo): Promise<void> {
 	if (events.length === 0) return;
 	try {
@@ -323,12 +311,6 @@ export async function auditLogMany(events: AuditEvent[], requestInfo: RequestInf
 	}
 }
 
-/**
- * Uses service role client (append-only, bypasses RLS).
- * A cataloged kind saves the labels the caller passes and always confirms the write. `required` marks a platform
- * command: it must confirm the write and records the platform labels. `confirm` makes any other write reject when
- * it fails; without it an uncataloged write stays best-effort.
- */
 export async function auditLog(
 	event: AuditEvent,
 	requestInfo: RequestInfo,

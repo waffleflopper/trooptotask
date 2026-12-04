@@ -45,7 +45,6 @@ export function createIdentityPersonReader(client: SupabaseClient) {
 			if (error) throw new Error('Unable to load access request');
 			return data ? personAccessRequestSchema.parse(data) : null;
 		},
-		/** A person's requests by the address they asked with and by the account they set up, which can have changed address. */
 		async history(email: string, userId?: string) {
 			const columns = 'id, name, email, status, created_at, reviewed_at, setup_completed_at, rescinded_at';
 			const [byEmail, byAccount] = await Promise.all([

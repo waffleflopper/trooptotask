@@ -134,7 +134,6 @@ interface SetupDeliveryInput {
 
 function createOrganizationSettingsMemberManagementPort(
 	options: {
-		/** Addresses a pending invitation already covers. */
 		pendingEmails?: string[];
 		createInvitationError?: string | null;
 		existingUserAccount?: { id: string; email: string; emailConfirmed?: boolean } | null;
@@ -159,7 +158,6 @@ function createOrganizationSettingsMemberManagementPort(
 		} | null;
 		removeMembershipError?: string | null;
 		updateMembershipError?: string | null;
-		/** What the name write answers; by default it saves what it is sent over an unnamed member. */
 		setMemberNameResult?: (sent: {
 			userId: string;
 			rank: string;
@@ -178,7 +176,6 @@ function createOrganizationSettingsMemberManagementPort(
 	accessRequestBridges: OrganizationInvitationAccessRequestBridgeInput[];
 	blockedInvitations: Array<{ organizationId: string; invitationId: string; blockedBy: string; reason: string }>;
 	revokedInvitations: Array<{ orgId: string; inviteId: string }>;
-	/** Each created invitation's current status, by invitation id. */
 	invitationStatuses: Map<string, { email: string; status: 'pending' | 'revoked' }>;
 	pendingInvitationByIdLookups: Array<{ orgId: string; inviteId: string }>;
 	membershipLookups: Array<{ orgId: string; membershipId: string }>;
@@ -1452,7 +1449,6 @@ describe('inviteOrganizationMembers', () => {
 				severity: 'info'
 			})
 		);
-		// The invitee gets two emails, and the invitation stands on its own.
 		expect(delivery.deliveries).toHaveLength(1);
 		expect(port.blockedInvitations).toEqual([]);
 	});
@@ -1548,7 +1544,6 @@ describe('inviteOrganizationMembers', () => {
 			}
 		);
 
-		// A live 14-day link exists; destroying the invitation would destroy the recovery path.
 		expect(result.inviteSuccess).toBe(true);
 		expect(port.blockedInvitations).toEqual([]);
 		expect(ctx.auditPort.events).toContainEqual(
@@ -2131,7 +2126,6 @@ describe('inviteOrganizationMembers', () => {
 		});
 		const messages: { text: string; html: string }[] = [];
 		let outboxRow: Record<string, unknown> = {};
-		// Fake only persistence/transport; exercise the actual delivery adapter and renderer.
 		const client = createClient('http://127.0.0.1:9', 'synthetic-test-key', {
 			auth: { persistSession: false, autoRefreshToken: false },
 			global: {
@@ -3946,8 +3940,6 @@ describe('invitation credential and governance boundaries', () => {
 	);
 });
 
-// Real SDK transport composed with the operation. The cohort applies documented
-// PostgREST eq predicates to current rows after an independently scheduled change.
 function ordinaryMutationScenario(options: {
 	action: 'update' | 'remove' | 'leave';
 	actorRole?: 'owner' | 'admin' | 'member';
@@ -4154,8 +4146,6 @@ describe('ordinary membership mutation safety', () => {
 			await expect(run()).rejects.toMatchObject({ status: 500 });
 			expect(ctx.auditPort.events).toEqual([]);
 			expect(ctx.notificationPort.notifications).toEqual([]);
-			// The write may already have committed before a bad response. No compensation
-			// or unchanged-target claim is inferred from acknowledgement rejection.
 		}
 	);
 });

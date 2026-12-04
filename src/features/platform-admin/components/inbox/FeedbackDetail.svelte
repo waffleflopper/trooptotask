@@ -48,7 +48,7 @@
 	]);
 
 	const view = $derived(staff.region);
-	const held = $derived(staff.uncertain);
+	const held = $derived(staff.writeOutcomeUnknown);
 	const busy = $derived(staff.pending !== null || held || actions.pending !== null);
 	const sending = $derived(staff.pending === 'reply' || staff.pending === 'replyAndClose');
 
@@ -93,7 +93,6 @@
 			replyError = REFUSALS[outcome.result.status];
 			replyClosed = outcome.result.status === 'closed';
 		}
-		// A refusal for a closed item leaves the draft in place until the operator chooses to reload.
 		if (!replyClosed) onChanged();
 	}
 

@@ -124,7 +124,6 @@ function fixture(member: OrganizationMembershipFacts = membership) {
 	};
 	const requests: { client: string; path: string; method: string; body: unknown }[] = [];
 	const state = { failedTable: '', failSigning: false };
-	// Real SDK and adapters; this transport applies emitted filters, with no implicit RLS.
 	function client(kind: 'caller' | 'service') {
 		return createClient(`http://${kind}.invalid`, `synthetic-${kind}-key`, {
 			auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },

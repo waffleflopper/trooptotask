@@ -5,10 +5,6 @@ import {
 	registeredFixtureFileWrite
 } from '../../../../scripts/verification/registered-file-upload.mjs';
 
-// One stored key per case. `owner` decides the key's path and which record owns it; `references` are the
-// other records that point at the same key. Each release names who can perform it: `native` uses the
-// visible roster controls, `ordinary` an authenticated app request (artifact-http), `fixture` this
-// helper's bounded service-role release where the roster commands refuse an unowned pointer (22023).
 export const SHARED_KEY_CASES = Object.freeze({
 	ownerRelease: { owner: 'roster', references: ['counseling'], releases: ['native', 'ordinary'] },
 	nonowningRoster: { owner: 'roster', references: ['roster'], releases: ['native', 'fixture'] },
@@ -30,7 +26,6 @@ function pdf(text) {
 	return Buffer.from(document.output('arraybuffer'));
 }
 
-/** Builds every row, key and byte before any effect, so the manifest can be journaled first. */
 export function sharedKeyManifest({ fixture, tag, archivedAt }) {
 	const { ids, actors } = fixture;
 	const person = (organization, label) => ({
@@ -197,7 +192,6 @@ const recorded = (ownedState) => {
 	return manifest;
 };
 
-/** Clears one recorded reference roster pointer that no member command may change. */
 export async function releaseSharedKey({ client, fixture, ownedState, caseName }) {
 	const manifest = recorded(ownedState);
 	if (!FIXTURE_RELEASES.includes(caseName))
@@ -232,7 +226,6 @@ export async function releaseSharedKey({ client, fixture, ownedState, caseName }
 	};
 }
 
-/** Asks the registration fence every app upload passes to admit the recorded key again; expects 23514. */
 export async function probeSharedKeyReuse({ client, fixture, ownedState, save, caseName }) {
 	const manifest = recorded(ownedState);
 	const target = manifest.cases[caseName];
@@ -277,7 +270,6 @@ const settleArgs = (file) => ({
 	p_object_name: file.path
 });
 
-/** Reference rows go first, so deleting an owner retires its key instead of leaving a hold. */
 export async function cleanRosterSharedKeys({ client, fixture, ownedState, save }) {
 	const manifest = ownedState.rosterSharedKeys;
 	if (!manifest) return null;

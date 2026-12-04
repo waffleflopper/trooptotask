@@ -3,19 +3,15 @@ import { availabilityStore } from '$features/calendar/stores/availability.svelte
 import { buildRequestError, rejectedRequestMessage, stillInOrganizationLifetime } from '$lib/stores/core';
 import { toastStore, type ToastAction } from '$lib/stores/toast.svelte';
 
-/** How long a success toast offers Undo. */
 export const AVAILABILITY_UNDO_MS = 10_000;
 
-/** What an action wrote: undo deletes the added entries, or has the server put the removed ones back. */
 export type AvailabilityUndoChange =
 	| { remove: readonly AvailabilityEntry[] }
 	| { restore: readonly AvailabilityEntry[] };
 
 export interface AvailabilityUndoScope {
 	readonly orgId: string;
-	/** False once the caller's Organization, access or page has moved on; a stale Undo stays silent. */
 	readonly isCurrent: () => boolean;
-	/** Runs after an Undo changed something, for callers whose other views read from the server. */
 	readonly onUndone?: () => void;
 }
 
@@ -60,7 +56,6 @@ function replyOf(value: unknown): UndoReply {
 	return { removedIds: reply.removedIds, restored: restored as AvailabilityEntry[], changedIds: reply.changedIds };
 }
 
-/** An add's Undo names the values it must still find; a removal's Undo names only the entry, for the server's record. */
 const wire = (change: AvailabilityUndoChange) =>
 	'restore' in change
 		? change.restore.map(({ id, personnelId }) => ({ id, personnelId }))
@@ -73,7 +68,6 @@ const wire = (change: AvailabilityUndoChange) =>
 				note: note ?? null
 			}));
 
-/** The toast action for a status change: takes back exactly the rows it wrote, only while the caller is still here. */
 export function availabilityUndoAction(change: AvailabilityUndoChange, scope: AvailabilityUndoScope): ToastAction {
 	const sameLifetime = stillInOrganizationLifetime();
 	const here = () => sameLifetime() && scope.isCurrent();
@@ -116,7 +110,6 @@ async function undoAvailability(change: AvailabilityUndoChange, scope: Availabil
 		if (removed.size) availabilityStore.removeLocalWhere((entry) => removed.has(entry.id));
 		if (restored.length) availabilityStore.appendLocal(restored);
 	}
-	// A failed request may still have applied part of its batch on the server, so the Calendar rereads either way.
 	if (failure || removedIds.length || restored.length) scope.onUndone?.();
 	if (failure) {
 		const done = removedIds.length + restored.length;

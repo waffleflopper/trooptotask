@@ -1,8 +1,6 @@
 <script lang="ts">
 	interface Props {
-		/** Duties above fair share, negative when below. */
 		difference: number;
-		/** The difference that fills half the bar. */
 		scale: number;
 		label: string;
 	}

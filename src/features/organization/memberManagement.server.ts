@@ -112,7 +112,6 @@ interface OrganizationMembershipRecord {
 	role: string | null;
 	email: string | null;
 	canManageMembers: boolean | null;
-	/** The levels on file, which a lane whose feature is off keeps through any save. */
 	storedLevels: CapabilityMap;
 }
 
@@ -140,11 +139,9 @@ export type OrganizationMemberNameWriteResult =
 	| { status: 'failed'; reason: 'denied' | 'not_found' | 'invalid' | 'error' };
 
 export interface OrganizationSettingsMemberManagementPort {
-	/** The given addresses that a live pending invitation in this Organization already covers. */
 	findPendingInvitationEmails(orgId: string, emails: string[]): Promise<string[]>;
 	findPendingInvitationById(orgId: string, inviteId: string): Promise<OrganizationInvitationResendLookupResult | null>;
 	findUserAccountByEmail(email: string): Promise<{ id: string; email: string; emailConfirmed?: boolean } | null>;
-	/** Creates the invitations in one write where it can, answering each input in order. */
 	createInvitations(inputs: OrganizationInvitationCreateInput[]): Promise<OrganizationInvitationCreateResult[]>;
 	createOrLinkApprovedAccessRequestForInvitation(
 		input: OrganizationInvitationAccessRequestBridgeInput
@@ -197,11 +194,6 @@ interface OrganizationSettingsMemberManagementPorts {
 	sensitiveActionAuthorizer?: SensitiveActionAuthorizer;
 }
 
-/**
- * The invite path composes `accountSetupLinkIssuance` from these two, exactly as the
- * platform-admin path does. They are required rather than optional because an invite
- * that silently issues no credential is the dead end this bridge exists to remove.
- */
 interface OrganizationInvitationAccountSetupPorts {
 	setupLinks: AccountSetupLinkIssuanceCreator;
 	setupDelivery: AccountSetupLinkIssuanceDelivery;
@@ -211,7 +203,6 @@ type InviteOrganizationMemberPorts = OrganizationSettingsMemberManagementPorts &
 	OrganizationInvitationAccountSetupPorts;
 
 interface InviteOrganizationMembersInput {
-	/** The pasted addresses, separated by commas, semicolons, spaces or line breaks. */
 	emails: string;
 	membershipRole?: EditableMembershipRole | null;
 	memberAccess?: TargetMemberAccessCommand | null;
@@ -245,7 +236,6 @@ interface SetOrganizationMemberNameInput {
 	rank: unknown;
 	firstName: unknown;
 	lastName: unknown;
-	/** The ranks the name form accepts, which the route supplies from the Personnel rank list. */
 	allowedRanks: readonly string[];
 }
 
@@ -382,7 +372,6 @@ export async function inviteOrganizationMembers(
 				link: `/org/${ports.auth.orgId}/settings/general`
 			});
 		} catch (error) {
-			// The invitations already exist, so the admin still needs each address's result.
 			console.error('[org-settings-member-management]', {
 				status: 'invited-notification-failed',
 				organizationId: ports.auth.orgId,
@@ -397,13 +386,8 @@ export async function inviteOrganizationMembers(
 const ADDRESS_FAILED_MESSAGE = "This invitation couldn't be created. Try again.";
 const ADDRESS_UNFINISHED_MESSAGE =
 	"This invitation was created but couldn't be finished. Resend or revoke it from Waiting on them.";
-// Bounds the per-address lookups and follow-ups a submission runs at once.
 const ADDRESS_CONCURRENCY = 5;
 
-/**
- * Runs `work` for each item, a few at a time. A failure becomes that address's result and drops it from the
- * returned values, so one address never stops the rest.
- */
 async function settleEachAddress<T extends string | { email: string }, R>(
 	items: readonly T[],
 	results: Map<string, InviteAddressResult>,
@@ -458,11 +442,6 @@ function inviteOutcome(
 	return { inviteSuccess: true, inviteResults, inviteMessage };
 }
 
-/**
- * Everything one created invitation still needs: its audit row first, then platform access setup, notices and
- * its email. An invitation whose audit row fails is withdrawn before anything reaches the invitee; if the withdraw
- * fails too, it stays pending and the address reports it as unfinished.
- */
 async function completeInvitation(
 	ports: InviteOrganizationMemberPorts,
 	invitation: {
@@ -487,8 +466,6 @@ async function completeInvitation(
 			details: { role: accessCommand.role }
 		});
 	} catch (error) {
-		// Nothing has reached the invitee yet. Revoking writes no audit row, so it works while the audit store is down,
-		// and the address can be sent again.
 		const withdrawn = await ports.settings.revokeInvitation(ports.auth.orgId, invitationId);
 		if (withdrawn.status !== 'revoked') throw error;
 		console.error('[org-settings-member-management]', {
@@ -560,7 +537,6 @@ async function completeInvitation(
 	};
 }
 
-/** One in-app notice per created invitation, in the bell of every Organization the person opens. */
 async function notifyInvitedAccount(
 	ports: OrganizationSettingsMemberManagementPorts,
 	input: { userId: string; invitationId: string; organizationName: string }
@@ -634,12 +610,6 @@ async function bridgeInvitationToAccessRequest(
 	return { status: result.status, accessRequestId: result.accessRequestId };
 }
 
-/**
- * Blocks the just-created invitation, records why, and fails the invite with copy that
- * matches what the block left behind. Shared by the two ways platform access setup can
- * leave an invitation stranded: the Access Request bridge failing, and the setup link
- * failing to be created.
- */
 async function blockInvitationAndFail(
 	ports: OrganizationSettingsMemberManagementPorts,
 	input: {
@@ -692,12 +662,6 @@ async function blockInvitationAndFail(
 	fail(500, input.publicMessages[blockResult.status], { publicMessage: true });
 }
 
-/**
- * Issues the invitee's Account Setup Link through the shared issuance module. The Access
- * Request is already approved by this point, so anything short of a live link is a failed
- * invitation — except `concurrent-create`, which means a sibling writer just minted one.
- * Delivery failure is non-fatal: it leaves a valid link and working recovery routes.
- */
 async function issueInvitationAccountSetupLink(
 	ports: InviteOrganizationMemberPorts,
 	input: {
@@ -1181,7 +1145,6 @@ const MEMBER_NAME_FAILURES = {
 	error: [500, 'Member name could not be saved']
 } as const;
 
-/** The name an owner or admin gives a member whose own account has none. The member's account name still outranks it on display. */
 export async function setOrganizationMemberName(
 	ports: OrganizationSettingsMemberManagementPorts,
 	input: SetOrganizationMemberNameInput

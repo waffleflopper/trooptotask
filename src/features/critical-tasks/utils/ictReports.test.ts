@@ -1062,7 +1062,6 @@ describe('ictReports readiness tiers at a rounding edge', () => {
 	const completionsFor = (personnelId: string, tasks: IctTask[]) =>
 		tasks.map((task) => completion({ id: `${personnelId}:${task.id}`, personnelId, ictTaskId: task.id }));
 
-	// 16 of 23 is 69.57%, shown as 70%; 35 of 44 is 79.55%, shown as 80%.
 	const allMosTasks = numberedTasks('all', 23, []);
 	const infantryTasks = numberedTasks('11b', 21, ['11B']);
 	const soldierInput = {

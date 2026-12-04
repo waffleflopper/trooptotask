@@ -8,7 +8,6 @@ export async function loadPlatformAdminNavigation(event: ServerLoadEvent) {
 	return {
 		adminUserId: actor.userId,
 		adminEmail: requestInfo.userEmail ?? undefined,
-		/** Streams, so the shell never waits on the count. */
 		inboxOpenCount: countOpenInboxItems(createInboxSources(adminClient))
 	};
 }

@@ -1,6 +1,3 @@
--- Leader notes, counseling records, documents and follow-ups write their own audit entries. The server writes them
--- through service-role commands for the member it authorized, so each entry names that member. A signed-in client
--- cannot run those commands or write an entry, and the text of a record is never saved.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

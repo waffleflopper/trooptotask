@@ -1,5 +1,3 @@
--- Real independent transactions append to one saved array after observed waits.
--- Only this synthetic committed fixture is removed at the end.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA extensions;
@@ -109,7 +107,6 @@ CREATE TEMP TABLE before_progress AS SELECT id,to_jsonb(p) row_data FROM public.
   WHERE organization_id IN ('d1504000-0000-4000-8000-000000000101','d1504000-0000-4000-8000-000000000102');
 CREATE TEMP TABLE replies(actor integer,value jsonb);
 
--- Both ordinary requests reach the same locked step; neither can write yet.
 SELECT dblink_exec('holder','BEGIN');
 SELECT * FROM dblink('holder',$$ SELECT id FROM public.onboarding_step_progress
   WHERE id='d1504000-0000-4000-8000-000000000801' FOR UPDATE $$) held(id uuid);
@@ -128,7 +125,6 @@ SELECT results_eq($$ SELECT id,row_data FROM dblink('fixture',$q$ SELECT id,to_j
   r(id uuid,row_data jsonb) $$,$$ SELECT id,row_data FROM before_progress ORDER BY id $$,
   'both waits leave every committed progress field unchanged');
 SELECT dblink_exec('holder','ROLLBACK');
--- Either request may win. Drain/commit the ready one before awaiting the other.
 DO $drain$
 DECLARE connection_name text; actor_number integer;
   deadline timestamptz:=clock_timestamp()+interval '5 seconds';
@@ -183,7 +179,6 @@ SELECT results_eq($$ SELECT id,row_data FROM dblink('fixture',$q$ SELECT id,to_j
   $$ SELECT id,row_data FROM before_progress WHERE id<>'d1504000-0000-4000-8000-000000000801' ORDER BY id $$,
   'only the targeted progress row changes');
 
--- Capability loss committed during a real row-lock wait is denied with no write.
 TRUNCATE before_progress;
 INSERT INTO before_progress SELECT id,to_jsonb(p) FROM public.onboarding_step_progress p
   WHERE organization_id IN ('d1504000-0000-4000-8000-000000000101','d1504000-0000-4000-8000-000000000102');
@@ -206,7 +201,6 @@ SELECT results_eq($$ SELECT id,row_data FROM dblink('fixture',$q$ SELECT id,to_j
   r(id uuid,row_data jsonb) $$,$$ SELECT id,row_data FROM before_progress ORDER BY id $$,
   'post-wait capability denial retains all saved rows');
 
--- Moving the Person outside Alpha scope also takes effect after the step wait.
 SELECT dblink_exec('holder','BEGIN');
 SELECT * FROM dblink('holder',$$ SELECT id FROM public.onboarding_step_progress
   WHERE id='d1504000-0000-4000-8000-000000000801' FOR UPDATE $$) held(id uuid);
@@ -231,9 +225,6 @@ SELECT results_eq($$ SELECT id,row_data FROM dblink('fixture',$q$ SELECT id,to_j
 SELECT dblink_exec('fixture',$$ UPDATE public.personnel SET group_id='d1504000-0000-4000-8000-000000000201'
   WHERE id='d1504000-0000-4000-8000-000000000301' $$);
 
--- One ordinary append can finish while reconciliation waits on an unchanged
--- progress hold. Multi-call explicit SQL transactions are not this RPC boundary:
--- PostgreSQL can recheck unchanged FKs on a tuple written by that transaction.
 SELECT pg_temp.note_begin('first',1);
 SELECT * FROM dblink('first',$$ SELECT id FROM public.onboarding_step_progress
   WHERE id='d1504000-0000-4000-8000-000000000801' FOR UPDATE $$) held(id uuid);
@@ -260,7 +251,6 @@ SELECT is((SELECT template_step_id FROM dblink('fixture',$q$ SELECT template_ste
   WHERE id='d1504000-0000-4000-8000-000000000801' $q$) r(template_step_id uuid)),
   'd1504000-0000-4000-8000-000000000501'::uuid,'the waited reconciliation commits its expected definition metadata');
 
--- A held step is not an Organization-wide append queue.
 SELECT dblink_exec('holder','BEGIN');
 SELECT * FROM dblink('holder',$$ SELECT id FROM public.onboarding_step_progress
   WHERE id='d1504000-0000-4000-8000-000000000801' FOR UPDATE $$) held(id uuid);

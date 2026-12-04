@@ -29,7 +29,6 @@ describe('indexSwappedDays', () => {
 });
 
 describe('swapsEndedBy', () => {
-	// Patel stands the 12th and Kim the 19th.
 	const holders: Record<string, string> = { '2026-10-12': 'p-patel', '2026-10-19': 'p-kim', '2026-10-14': 'p-reed' };
 	const holderOn = (date: string) => holders[date];
 

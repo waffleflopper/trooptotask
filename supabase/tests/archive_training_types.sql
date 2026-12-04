@@ -1,5 +1,3 @@
--- #2030 Training types archive instead of deleting their records. Every write below runs as an ordinary signed-in
--- admin or member; setup and readback are the only privileged steps.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -12,7 +10,6 @@ CREATE FUNCTION pg_temp.act_as(p_user text) RETURNS void LANGUAGE sql AS $$
     set_config('request.jwt.claims', json_build_object('sub', pg_temp.id(p_user), 'role', 'authenticated')::text, true);
 $$;
 
--- 1 owner, 2 admin, 3 viewer who can see Training but not configure it.
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at)
 SELECT pg_temp.id(n::text), 'authenticated', 'authenticated', 'archive-types-' || n || '@example.test', now()
 FROM generate_series(1, 3) AS n;
@@ -47,7 +44,6 @@ INSERT INTO public.onboarding_template_steps (id, organization_id, name, step_ty
   (pg_temp.id('502'), pg_temp.id('101'), 'Take the unused course', 'training', pg_temp.id('303'), pg_temp.id('501'));
 DELETE FROM public.audit_logs WHERE org_id = pg_temp.id('101');
 
--- Archive and restore.
 SELECT pg_temp.act_as('2');
 SET LOCAL ROLE authenticated;
 UPDATE public.training_types SET archived_at = '1999-01-01T00:00:00Z' WHERE id = pg_temp.id('301');
@@ -97,7 +93,6 @@ SELECT bag_eq(
     ('training_type.archived', pg_temp.id('2'), 'SFC Admin, Ada', 'Has a record (renamed)', '{}'::jsonb) $$,
   'archiving and restoring write their own entries naming the admin, and a repeat save writes nothing');
 
--- A member without configure access cannot archive, restore or delete.
 SELECT pg_temp.act_as('3');
 SET LOCAL ROLE authenticated;
 UPDATE public.training_types SET archived_at = now() WHERE id = pg_temp.id('303');
@@ -112,7 +107,6 @@ SELECT results_eq(
   $$ VALUES (2) $$,
   'a viewer changed and removed nothing, so both the archived and the unused types are as they were');
 
--- A type with records cannot be deleted, however it is reached.
 SELECT pg_temp.act_as('2');
 SET LOCAL ROLE authenticated;
 SELECT throws_ok($$ DELETE FROM public.training_types WHERE id = 'a2030000-0000-4000-8000-000000000301' $$,
@@ -136,7 +130,6 @@ SELECT results_eq(
   $$ VALUES (1, 1, 2) $$,
   'every refused delete left the type and its records in place');
 
--- A type without records deletes, and onboarding steps that named it lose the reference.
 SELECT pg_temp.act_as('2');
 SET LOCAL ROLE authenticated;
 DELETE FROM public.training_types WHERE id = pg_temp.id('303');
@@ -147,7 +140,6 @@ SELECT results_eq(
   $$ VALUES (0, NULL::uuid) $$,
   'an admin deletes a type that has no records, and the onboarding step that named it is kept without it');
 
--- Usage counts.
 SELECT pg_temp.act_as('2');
 SET LOCAL ROLE authenticated;
 SELECT results_eq(
@@ -158,7 +150,6 @@ SELECT throws_ok($$ SELECT * FROM public.training_type_record_counts('a2030000-0
   '42501', NULL, 'an admin of one Organization cannot read another''s usage');
 RESET ROLE;
 
--- Reordering covers active types only.
 SELECT pg_temp.act_as('2');
 SET LOCAL ROLE authenticated;
 UPDATE public.training_types SET archived_at = NULL WHERE id = pg_temp.id('301');
@@ -182,7 +173,6 @@ SELECT results_eq(
   $$ VALUES (1) $$,
   'archived types keep the position they had');
 
--- Readiness reads only active Training types, and the archived type's completions stay out of the count.
 SELECT pg_temp.act_as('2');
 SET LOCAL ROLE authenticated;
 SELECT results_eq(
@@ -196,7 +186,6 @@ SELECT results_eq(
   'the roster signal lists active Training types and their completions only');
 RESET ROLE;
 
--- Deleting an Organization still removes its types together with their records.
 SELECT set_config('request.jwt.claim.sub', pg_temp.id('1')::text, true);
 DELETE FROM public.organizations WHERE id = pg_temp.id('101');
 SELECT results_eq(

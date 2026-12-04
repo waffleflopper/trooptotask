@@ -20,7 +20,6 @@ interface MembershipOrganizationRow {
 		| null;
 }
 
-/** Exact admitted-account membership context; Feedback never reads the membership table. */
 export function createSupabaseFeedbackOrganizationContextPort(
 	getClient: () => SupabaseClient
 ): FeedbackOrganizationContextPort {

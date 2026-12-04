@@ -1,6 +1,3 @@
--- A Critical Tasks import is one command, so its entries share one batch. Each row saves or fails alone: a failing row
--- leaves no change and no entry. The command writes as the signed-in member, so row security decides each row and the
--- member is the actor.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

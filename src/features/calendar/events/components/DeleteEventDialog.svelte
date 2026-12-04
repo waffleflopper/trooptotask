@@ -5,7 +5,7 @@
 	import { ConfirmDialog } from '$lib/components/ui/confirm-dialog';
 	import * as RadioGroup from '$lib/components/ui/radio-group';
 	import { Skeleton } from '$lib/components/ui/skeleton';
-	import { rejectedRequestMessage, withinOrganizationLifetime } from '$lib/stores/core';
+	import { rejectedRequestMessage, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import { StreamedValue } from '$lib/utils/streamedValue.svelte';
 	import { STATUS_BADGES } from '../../taskings/components/taskingLabels';
@@ -35,13 +35,11 @@
 		if (current.state !== 'ready') return current.state === 'failed' ? ('failed' as const) : null;
 		return current.value.status === 'loaded' ? current.value.value.taskings : ('failed' as const);
 	});
-	// Delete mode removes only active Taskings, so the choice matters only while some are active.
 	const counts = $derived.by(() => {
 		if (!Array.isArray(linked)) return null;
 		const active = linked.filter((tasking) => isActiveStatus(tasking.status.kind)).length;
 		return { active, closed: linked.length - active };
 	});
-	// A list that failed to load may still hide active Taskings, so the reader still chooses.
 	const asks = $derived(linked === 'failed' || (counts !== null && counts.active > 0));
 	const staysAsStandalone = $derived(!asks && counts !== null && counts.closed > 0);
 	const confirmLabel = $derived.by(() => {
@@ -63,9 +61,8 @@
 		saveError = '';
 		try {
 			const request = deleteEventRequest(org.orgId, event.id, asks ? mode : 'standalone');
-			const result = await withinOrganizationLifetime(request, () => open);
+			const result = await settleOnlyWithinOrganizationLifetime(request, () => open);
 			toastStore.success(deletedMessage(result));
-			// Busy until the page leaves, so a second click cannot ask to delete a deleted Event.
 			await goto(`/org/${org.orgUrlSegment}/calendar/events`);
 		} catch (error) {
 			saveError = rejectedRequestMessage(error, 'The event was not deleted. Try again.');

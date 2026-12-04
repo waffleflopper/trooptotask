@@ -1,6 +1,3 @@
--- The upgrade keeps workflow_status as the one lifecycle. A closed status completes its entry, and a change-of-rater
--- entry becomes a Change of Rater (CR) report. An open entry past its senior rater steps back so its intermediate rater
--- signs next; every other entry keeps its step, and every other saved fact stays as it was.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

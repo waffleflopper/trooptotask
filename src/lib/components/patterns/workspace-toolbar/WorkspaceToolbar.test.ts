@@ -32,9 +32,6 @@ class FakeResizeObserver {
 	}
 }
 
-// Natural widths with no gap. With Archive menu-only, More is always counted and the full row needs
-// 972px. Import, Planning, Reports, Gaps, Status, Group and View fold below 972, 872, 782, 692, 612,
-// 522 and 412 respectively; below 292 only Add status, More and the search icon remain.
 const naturalWidths: Record<string, number> = {
 	view: 120,
 	group: 110,

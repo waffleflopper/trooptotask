@@ -8,13 +8,11 @@
 		row: T;
 		actions: DataTableRowAction<T>[];
 		ariaLabel?: string;
-		/** A request for this row is in flight: the menu cannot open and the trigger reports busy. */
 		busy?: boolean;
 	};
 
 	let { row, actions, ariaLabel = 'Open row actions', busy = false }: Props = $props();
 
-	// A table mounts one menu per row and most never open, so the menu content mounts on first open.
 	let opened = $state(false);
 </script>
 

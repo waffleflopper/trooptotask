@@ -36,12 +36,10 @@ export { default as OnboardingActiveView } from './components/OnboardingActiveVi
 export { default as OnboardingHistoryPage } from './components/OnboardingHistoryPage.svelte';
 export { default as PersonnelOnboardingLine } from './components/PersonnelOnboardingLine.svelte';
 
-/** Keep packet dialogs lazy behind their consumed Web entry. */
 export function loadOnboardingModals() {
 	return import('./components/OnboardingModals.svelte');
 }
 
-/** The start dialog alone, for starting a packet outside the Onboarding workspace. */
 export function loadStartOnboardingModal() {
 	return import('./components/StartOnboardingModal.svelte');
 }

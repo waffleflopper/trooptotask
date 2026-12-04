@@ -1,12 +1,10 @@
 <script lang="ts" module>
-	/** One day column of a regular strip, in the viewer's day. */
 	export interface StripDay {
 		key: string;
 		weekday: string;
 		date: number;
 		today: boolean;
 		weekend: boolean;
-		/** A Special Day's short label, named in the day header and outlined over any bar. */
 		closure: string | null;
 	}
 </script>
@@ -29,7 +27,6 @@
 	}
 </script>
 
-<!-- Both sizes are drawings for sighted users; each consumer names every entry in text beside the strip. -->
 {#if props.size === 'regular'}
 	{@const days = props.columns.length}
 	{@const hasClosure = props.columns.some((day) => day.closure)}
@@ -137,8 +134,6 @@
 {/if}
 
 <style>
-	/* One box per day drawn as a tiled mask, so a row with no entries is a single element. The tile
-	   pitch is the grid's column pitch: (width + 1px of column gap) / days. */
 	.day-boxes::before,
 	.day-boxes::after {
 		content: '';

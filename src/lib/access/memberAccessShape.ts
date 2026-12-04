@@ -36,7 +36,6 @@ export type CapabilityOverrideMap = Partial<Record<DurableFeatureLane, Capabilit
 
 export type ScopeSet = { kind: 'organization' } | { kind: 'groups'; groupIds: string[] };
 
-/** Read-only scope facts for advisory consumers. SQL has already resolved the covered ids. */
 export type AdvisoryGroupScope =
 	| { readonly kind: 'organization' }
 	| { readonly kind: 'groups'; readonly groupIds: readonly string[]; readonly grantedGroupIds?: readonly string[] };

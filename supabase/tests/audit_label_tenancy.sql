@@ -1,8 +1,3 @@
--- An audit entry reads every label inside its own Organization. An admin who puts a Person of another unit into their
--- own training type's exemption list, the one reference no foreign key or policy guards, is refused, and nothing of
--- the other unit's names reaches their log. The server's service role skips row level security, so the other
--- records are checked at the trigger as that role. Setup, the stale-list fixture and readback are the only
--- privileged steps.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -67,7 +62,6 @@ SELECT lives_ok(
   'a training type created with a list is saved; no exemption entry is written for it, so no label is read');
 RESET ROLE;
 
--- Writes that skip row level security, as the server's service role does, still stop at the trigger.
 SET LOCAL ROLE service_role;
 SELECT throws_ok(
   $$ INSERT INTO public.personnel_trainings (organization_id, personnel_id, training_type_id, completion_date)
@@ -102,8 +96,6 @@ SELECT is(
      AND concat_ws(' ', record_label, subject_label, actor_label, details::text) ~ '(Zulu|Secret)'),
   0, 'nothing of the other unit''s names is in the first unit''s log after every refused write');
 
--- A list saved before this check can already hold another unit's person. Taking that person out must still work, and
--- it writes no entry, since the person cannot be named in this unit.
 SET LOCAL session_replication_role = replica;
 UPDATE public.training_types SET exempt_personnel_ids = jsonb_build_array(pg_temp.id('302'), pg_temp.id('301'))
 WHERE id = pg_temp.id('401');

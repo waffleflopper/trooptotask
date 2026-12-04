@@ -17,7 +17,6 @@ const accessChange = z.object({
 	})
 });
 
-/** "Editor preset, Groups Alpha and Bravo, Calendar Manage and Evaluations None": what the entry saved of the new access. */
 function accessSummary({ preset, scope, groups, capabilities }: z.infer<typeof accessChange>['details']): string {
 	const lanes = (Object.keys(ACCESS_LANE_LABELS) as Array<keyof typeof ACCESS_LANE_LABELS>).flatMap((lane) => {
 		const level = capabilities?.[lane];
@@ -39,7 +38,6 @@ const memberName = z.object({
 	lastName: savedLabel.nullable()
 });
 
-/** "SFC Ada Lovelace": a name as the unit reads it, rank first. */
 function nameText({ rank, firstName, lastName }: z.infer<typeof memberName>): string {
 	return [rank, firstName, lastName].filter(Boolean).join(' ');
 }

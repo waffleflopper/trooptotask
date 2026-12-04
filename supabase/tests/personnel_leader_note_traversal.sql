@@ -3,9 +3,6 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT plan(32);
 
--- Independent provider contract: UUID tie-breaks and timestamp microseconds survive
--- bounded descending reads; scoped writes preserve persisted values.
--- HTTP composition/complete-array behavior is tested separately in TS.
 INSERT INTO auth.users (id, email)
 VALUES
  ('10000000-0000-4000-8000-000000070401', 'note-traversal@example.test'),
@@ -37,7 +34,6 @@ VALUES
  ('50000000-0000-4000-8000-000000070403', '20000000-0000-4000-8000-000000070401', '30000000-0000-4000-8000-000000070402', 'SGT', 'Notes', 'Denied', 'Medic', '68W', 'note-traversal-denied'),
  ('50000000-0000-4000-8000-000000070404', '20000000-0000-4000-8000-000000070402', NULL, 'SGT', 'Notes', 'Foreign', 'Medic', '68W', 'note-traversal-foreign');
 
--- 205 tied active rows, 40 rows one microsecond older and 110 archived rows.
 INSERT INTO public.leader_notes (id, organization_id, personnel_id, author, text, created_at, archived_at)
 SELECT ('60000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid,
  '20000000-0000-4000-8000-000000070401'::uuid, '50000000-0000-4000-8000-000000070401'::uuid,
@@ -64,12 +60,10 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000070401', true);
 SELECT set_config('request.jwt.claim.email', 'note-traversal@example.test', true);
 
--- No Organization/Personnel predicate here: these assertions exercise actual RLS.
 SELECT is((SELECT count(*)::integer FROM public.leader_notes), 356, 'scoped reader sees own Group including a different in-scope Soldier');
 SELECT is((SELECT count(*)::integer FROM public.leader_notes WHERE id = '63000000-0000-4000-8000-000000000002'), 0, 'note RLS denies another Group');
 SELECT is((SELECT count(*)::integer FROM public.leader_notes WHERE id = '63000000-0000-4000-8000-000000000003'), 0, 'note RLS denies another Organization');
 
--- The view is SECURITY INVOKER so its reads retain the authenticated RLS context.
 RESET ROLE;
 CREATE TEMP VIEW active_notes WITH (security_invoker = true) AS
  SELECT * FROM public.leader_notes
@@ -110,9 +104,6 @@ SELECT results_eq(
  $$SELECT ('62000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid FROM generate_series(10, 1, -1) n$$,
  'archived continuation reaches all remaining tied notes');
 
--- Actual write RLS, independent of application lifecycle preconditions. The
--- existing policies require Personnel operate capability and matching parent
--- Organization/Group for both the old row and the proposed replacement row.
 SELECT lives_ok(
  $$INSERT INTO public.leader_notes (id, organization_id, personnel_id, author, text, created_at)
  VALUES ('64000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000070401',
@@ -206,7 +197,6 @@ WITH deleted AS (
 )
 SELECT is((SELECT count(*)::integer FROM deleted), 0, 'viewer cannot delete an in-scope note');
 
--- Inspect persisted rows without RLS hiding a mistakenly altered fixture.
 RESET ROLE;
 SELECT results_eq(
  $$SELECT id, organization_id, personnel_id, text, archived_at FROM public.leader_notes

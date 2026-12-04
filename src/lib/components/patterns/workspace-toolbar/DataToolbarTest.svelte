@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { WorkspaceToolbar, type ToolbarItem } from './index.js';
 
 	type Props = {
@@ -43,14 +44,12 @@
 
 	let view = $state('month');
 	let group = $state('');
-	// svelte-ignore state_referenced_locally
-	let status = $state<string[]>(initialStatus);
+	let status = $state<string[]>(untrack(() => initialStatus));
 	let gaps = $state(false);
 	let roles = $state(true);
 	let compact = $state(false);
 	let density = $state('normal');
-	// svelte-ignore state_referenced_locally
-	let search = $state(initialSearch);
+	let search = $state(untrack(() => initialSearch));
 	let runs = $state<string[]>([]);
 
 	function log(name: string): void {

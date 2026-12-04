@@ -16,7 +16,6 @@ const GROUP_DEPTH_MESSAGE = 'Groups can nest at most three levels deep.';
 function isDepthViolation(error: { code?: string; message: string }) {
 	return error.code === '23514' && error.message.includes('groups_path_shape');
 }
-// `set_group_path` raises the parent key's 23503 itself, before the constraint runs, so the message may not name it.
 function isMissingParent(error: { code?: string; message: string }) {
 	return (
 		error.code === '23503' &&

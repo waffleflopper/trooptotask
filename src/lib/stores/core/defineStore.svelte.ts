@@ -2,9 +2,7 @@ import { createStoreWithInternals } from './createStore.svelte';
 import type { Store, StoreConfig, StoreInternals } from './createStore.svelte';
 
 export interface DefineStoreConfig<T extends { id: string }> {
-	/** DB table name, e.g. 'training_types'. Derives API resource as 'training-types'. */
 	table: string;
-	/** Sort order using camelCase field names. Auto-generates comparator. */
 	orderBy?: Array<{ field: keyof T & string; ascending?: boolean }>;
 	overrides?: Partial<StoreConfig<T>>;
 }
@@ -66,8 +64,6 @@ export function defineStore<T extends { id: string }, E extends Record<string, u
 
 	if (!enhance) return store;
 
-	// Always pass both arguments — Tier 2 callers simply ignore the second.
-	// This avoids fragile Function.length detection which breaks with default params.
 	const extensions = (enhance as (base: Store<T>, internals: StoreInternals<T>) => E)(store, internals);
 	const merged = Object.create(null) as Store<T> & E;
 

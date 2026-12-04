@@ -40,7 +40,6 @@ export type PlatformSuspensionResult =
 	| { status: 'already_suspended' }
 	| { status: 'invalid_input'; message: string };
 
-/** Delivery supplies admitted actor identity and source-owned capabilities. */
 export interface PlatformSupportAdministrationDependencies {
 	identity: Pick<IdentityPlatformSupportReader, 'searchUsersByEmail'>;
 	organizations: Pick<OrganizationSupportReader, 'searchOrganizationsByName' | 'listMembershipUserIds'>;

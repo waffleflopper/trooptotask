@@ -242,8 +242,6 @@ describe('Personnel route archive retry lifetime', () => {
 		});
 		await select(['Select SGT Alpha, Test', 'Select SGT Bravo, Test']);
 		await submit();
-		// The invalidation returns with a new pending stream; a later rejection is
-		// handled by the real Layout/Page, outside the bulk caller's awaited refresh.
 		await waitFor(() => expect(archiveButton()).toHaveProperty('disabled', false));
 		expect(navigation.invalidate).toHaveBeenCalledExactlyOnceWith('app:personnel-data');
 		expect(feedback.info).toHaveBeenCalledOnce();

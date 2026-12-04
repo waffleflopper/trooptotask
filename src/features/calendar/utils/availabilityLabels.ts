@@ -4,7 +4,6 @@ import { parseDate } from '$lib/utils/dates';
 const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric' });
 const DAY_MONTH = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
 
-/** "Leave 26 Oct", "Leave 20–23 Oct" or "Leave 26 Oct – 3 Nov"; an unknown status reads "Unavailable". */
 export function availabilityEntryLabel(
 	entry: Pick<AvailabilityEntry, 'statusTypeId' | 'startDate' | 'endDate'>,
 	statusNames: ReadonlyMap<string, string>

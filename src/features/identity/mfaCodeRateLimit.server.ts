@@ -7,9 +7,6 @@ export type MfaCodeAdmission =
 	| { status: 'limited'; retryAfterSeconds: number }
 	| { status: 'limit-unavailable' };
 
-// Codes for a verified factor are limited per account across every address, so
-// a stolen password cannot search the six-digit space. Shared unit networks are
-// not limited together because the key is the account alone.
 export async function admitMfaCodeAttempt(
 	userId: string,
 	options: { now?: Date; store?: DurableRateLimitStore } = {}

@@ -214,7 +214,6 @@ describe('DailyAssignmentModal: choosing someone who is unavailable that day', (
 		rosterEffect: 'A',
 		archivedAt: null
 	};
-	// Smith is on leave 5 to 7 April, Taylor on 8 April only.
 	const availabilityByPerson = indexDutyAvailability([
 		{ id: 'e-1', personnelId: 'person-1', statusTypeId: 'leave', startDate: '2026-04-05', endDate: '2026-04-07' },
 		{ id: 'e-2', personnelId: 'person-2', statusTypeId: 'leave', startDate: '2026-04-08', endDate: '2026-04-08' }

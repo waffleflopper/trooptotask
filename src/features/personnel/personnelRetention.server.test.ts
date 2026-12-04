@@ -93,7 +93,6 @@ function fixture() {
 
 function largeFixture() {
 	const run = fixture();
-	// Together with the two original expired parents, this is 1,001 candidates.
 	for (let index = 7; index <= 1005; index++)
 		run.state.personnel.unshift({ id: personId(index), organization_id: ORG, archived_at: EXPIRED });
 	return run;

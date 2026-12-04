@@ -17,8 +17,6 @@ CREATE FUNCTION pg_temp.id(p_suffix text) RETURNS uuid LANGUAGE sql IMMUTABLE AS
 	SELECT ('c6430000-0000-4000-8000-' || lpad(p_suffix, 12, '0'))::uuid;
 $$;
 
--- 1 Alpha owner, 2 Alpha admin, 3 Organization-wide member of Alpha and Bravo,
--- 4 Group-scoped member of Alpha Group One, 5 Bravo owner, 6 Alpha member with no feature lanes.
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at)
 SELECT pg_temp.id(n::text), 'authenticated', 'authenticated', 'switches-' || n || '@example.test', now()
 FROM generate_series(1, 6) AS n;
@@ -51,7 +49,6 @@ INSERT INTO public.organization_memberships (
 		'{"calendar":"view","personnel":"configure","training":"configure","criticalTasks":"configure","onboarding":"configure","ratingScheme":"configure"}',
 		'organization', ARRAY[]::uuid[], 'switches-3@example.test');
 
--- Person 301 is the shared subject. 302 sits outside Group One. 303 and 304 start Onboarding packets.
 INSERT INTO public.personnel (id, organization_id, group_id, rank, last_name, first_name, clinic_role, mos, slug, ets) VALUES
 	(pg_temp.id('301'), pg_temp.id('101'), pg_temp.id('201'), 'SGT', 'Alpha', 'Avery', 'Medic', '68W', 'switches-301', '2030-01-01'),
 	(pg_temp.id('302'), pg_temp.id('101'), pg_temp.id('202'), 'SPC', 'Alpha', 'Blake', 'Medic', '68W', 'switches-302', NULL),
@@ -156,8 +153,6 @@ CREATE FUNCTION pg_temp.switch_off(p_org text, p_features text[]) RETURNS void L
 	UPDATE public.organizations SET disabled_features = p_features WHERE id = pg_temp.id(p_org);
 $$;
 
--- Everything a member can read directly in one Organization. Feature data first,
--- then the Personnel, Calendar and Group data that shares tables and buckets with it.
 CREATE FUNCTION pg_temp.readable(p_org uuid) RETURNS text[] LANGUAGE sql AS $$
 	SELECT ARRAY(SELECT name FROM (
 		SELECT 1, 'training_types' FROM public.training_types WHERE organization_id = p_org
@@ -190,7 +185,6 @@ CREATE FUNCTION pg_temp.readable(p_org uuid) RETURNS text[] LANGUAGE sql AS $$
 	) AS visible(position, name) GROUP BY position, name ORDER BY position);
 $$;
 
--- Each write runs and is rolled back; the result names the writes the database accepted.
 CREATE FUNCTION pg_temp.writable(p_org uuid) RETURNS text[] LANGUAGE plpgsql AS $$
 DECLARE
 	accepted text[] := ARRAY[]::text[];

@@ -1,6 +1,3 @@
--- This committed fixture is loaded into a disposable project at migration 138.
--- The snapshot survives the CLI migration process, so the post-upgrade test
--- compares persisted row identities and every stored value across processes.
 BEGIN;
 DO $$
 BEGIN

@@ -1,4 +1,3 @@
--- Populated synthetic fixtures in the database runner's owned disposable project.
 CREATE SCHEMA IF NOT EXISTS upgrade_fixture;
 RESET ROLE;
 SET search_path = public, extensions;
@@ -33,7 +32,6 @@ UNION ALL SELECT 'preferences', id::text, to_jsonb(r) FROM public.user_org_prefe
 CREATE TABLE upgrade_fixture.account_preferences_before_rows AS
 SELECT * FROM upgrade_fixture.account_preferences_current_rows;
 
--- Capture unaffected enforcement objects rather than freezing their SQL spelling.
 CREATE VIEW upgrade_fixture.account_preferences_current_metadata AS
 SELECT c.relname object_name, jsonb_build_object(
   'oid', c.oid, 'rls', c.relrowsecurity, 'forceRls', c.relforcerowsecurity, 'grants', c.relacl,
@@ -42,7 +40,6 @@ SELECT c.relname object_name, jsonb_build_object(
   'columns', (SELECT jsonb_agg(to_jsonb(a) ORDER BY a.attnum) FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attnum > 0)
 ) metadata
 FROM pg_class c WHERE c.oid = 'public.user_org_preferences'::regclass
--- Suspension SQL admission (20261012000500) later redefines the helper body.
 UNION ALL SELECT 'is_org_member', jsonb_build_object('grants', p.proacl)
 FROM pg_proc p WHERE p.oid = 'public.is_org_member(uuid)'::regprocedure
 UNION ALL SELECT 'preference_policies', jsonb_agg(to_jsonb(p) ORDER BY p.polname)

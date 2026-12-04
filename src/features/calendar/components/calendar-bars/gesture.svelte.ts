@@ -49,7 +49,6 @@ export class CalendarGesture {
 		return suppress;
 	}
 
-	/** Drops whatever is in progress, including an armed touch start day. */
 	cancel(): void {
 		this.#send({ type: 'cancel' });
 	}
@@ -63,7 +62,6 @@ export class CalendarGesture {
 		return true;
 	}
 
-	// Measured on every move because the grid can scroll under a held pointer.
 	#dayAt(clientX: number): number {
 		const rect = this.#track!.getBoundingClientRect();
 		const dayWidth = rect.width / this.#days || 1;
@@ -77,21 +75,22 @@ export class CalendarGesture {
 			try {
 				this.#row.setPointerCapture(event.pointerId);
 			} catch {
-				// The pointer was already released, so the gesture cannot continue.
 				this.cancel();
 				return;
 			}
 			this.#capturedPointer = event.pointerId;
 		} else if (effect.type === 'quick-add' || effect.type === 'resize' || effect.type === 'consume-click') {
-			this.#suppressClick = true;
-			// A click that a browser does not deliver must not swallow a later one.
-			setTimeout(() => (this.#suppressClick = false));
+			this.#suppressClickThisTask();
 			if (effect.type !== 'consume-click') this.#commit?.(effect);
 		}
 		this.#listen(state);
 	}
 
-	/** Window listeners follow the state: a pointer is down, or a start day waits for the next tap. */
+	#suppressClickThisTask(): void {
+		this.#suppressClick = true;
+		setTimeout(() => (this.#suppressClick = false));
+	}
+
 	#listen({ kind }: GestureState): void {
 		const held = kind === 'pressing' || kind === 'selecting' || kind === 'resizing' || kind === 'tapping';
 		const toggle = <K extends keyof WindowEventMap>(
@@ -127,14 +126,12 @@ export class CalendarGesture {
 		this.#send({ type: 'pointer-cancel', pointerId: event.pointerId });
 	};
 
-	// Any click that is not the tap that just armed or finished a selection means the user moved on.
 	#click = () => {
 		if (!this.#suppressClick) this.cancel();
 	};
 
 	#key = (event: KeyboardEvent) => {
 		if (event.key !== 'Escape') return;
-		// An armed start day is not a modal state, so Escape still reaches whatever else is open.
 		if (this.state.kind !== 'armed') {
 			event.preventDefault();
 			event.stopPropagation();

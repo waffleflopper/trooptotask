@@ -4,7 +4,6 @@ import { handle, privateJson, type RouteConfig } from '$lib/server/adapters/http
 import { createRequestCalendarTaskingContext } from '$lib/server/adapters/requestContexts.server';
 import { viewerToday } from '$lib/server/viewerDay.server';
 
-/** The Groups and Events the Create tasking sheet offers, for a sheet opened away from the Taskings pages. */
 export const _getConfig = {
 	context: createRequestCalendarTaskingContext,
 	policyAction: POLICY_ACTION_CATALOG.calendar.manageTaskings,

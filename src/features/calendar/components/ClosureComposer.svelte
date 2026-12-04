@@ -17,9 +17,7 @@
 	import ClosureCalendarPreview from './ClosureCalendarPreview.svelte';
 
 	interface Props {
-		/** Cancel and a successful save close at once. */
 		onClose: () => void;
-		/** Escape and the close button ask to close, so the owner can confirm before unsaved changes go. */
 		onDismiss: () => void;
 	}
 
@@ -85,7 +83,6 @@
 			onClose();
 			return;
 		}
-		// The draft stays open: a refused save can be corrected, and repeating an unconfirmed one adds only missing days.
 		const message = result.status === 'not-saved' ? result.message : UNSETTLED[result.status];
 		if (message) toastStore.error(message);
 	}

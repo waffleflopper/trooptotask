@@ -3,8 +3,7 @@ import { PROVIDER_FAULTS } from '../../../../scripts/verification/outbound-contr
 
 const confirmDestinations = { recovery: '/auth/reset-password', invite: '/auth/accept-invite' };
 
-// Auth labels are styled upper case, and Chromium's accessible names follow the rendered case.
-export function namedUid(snapshot, role, name, occurrence) {
+export function namedUidIgnoringCase(snapshot, role, name, occurrence) {
 	const wanted = `${role} ${JSON.stringify(name)}`.toLowerCase();
 	const matches = snapshot.split('\n').filter((line) => line.toLowerCase().includes(wanted));
 	const index = occurrence === undefined ? 0 : Number(occurrence) - 1;
@@ -26,7 +25,6 @@ export function redactAuthTokens(value) {
 	return value.replace(/([?&](?:token_hash|token)=)[^&\s"'#]+/g, '$1[REDACTED]');
 }
 
-/** The same `/auth/confirm` shape the app's auth email delivery builds. */
 export function authConfirmUrl(origin, type, tokenHash) {
 	const next = confirmDestinations[type];
 	if (!next || !tokenHash) throw new Error('Use a recovery or invite link with a provider token.');
@@ -45,7 +43,6 @@ export function syntheticEmail(value) {
 	return email;
 }
 
-/** Public synthetic addresses for the identity actors; passwords and factors stay private. */
 export function identityEmails(fixture) {
 	return Object.fromEntries(fixture.identityActors.map((role) => [role, fixture.actors[role].email]));
 }
@@ -60,7 +57,6 @@ const setupLinkStates = {
 };
 export const setupLinkClasses = Object.keys(setupLinkStates);
 
-/** One synthetic Access Request and Account Setup Link per page state; the app stores only the token hash. */
 export function accountSetupSeed(tag, now = Date.now()) {
 	const recent = new Date(now - 3_600_000).toISOString();
 	return Object.fromEntries(

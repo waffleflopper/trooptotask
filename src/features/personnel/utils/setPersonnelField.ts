@@ -3,10 +3,6 @@ import type { PersonnelFieldBulkResult, PersonnelFieldChange } from '../contract
 
 export const PERSONNEL_FIELD_UNCONFIRMED_MESSAGE = "We couldn't confirm the change. Reload to see what saved.";
 
-/**
- * Rejects with a `StoreRequestError` carrying the reply's status, or with a plain `Error` when no reply proved the
- * outcome, so `classifyWrite` tells a refusal from an unconfirmed change.
- */
 export async function setPersonnelField(
 	orgId: string,
 	personnelIds: string[],

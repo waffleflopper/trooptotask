@@ -12,12 +12,6 @@ type DataSheetContext = Parameters<typeof prepareExtendedInfoUpdate>[0] &
 const fieldValues = z.record(z.string(), z.unknown());
 const dataSheetInput = z.object({ basicInfo: fieldValues, extendedInfo: fieldValues });
 
-/**
- * Saves a Person's basic info and extended info as one command. Both halves are validated and
- * authorized before either is written, so an invalid half leaves the record untouched. The two writes are
- * separate provider calls, so a database failure on the Person write after the sheet write leaves the sheet saved.
- * Saving again converges both.
- */
 export async function savePersonnelDataSheet(
 	ctx: DataSheetContext,
 	personnelId: string,
@@ -29,7 +23,6 @@ export async function savePersonnelDataSheet(
 
 	let prepared;
 	try {
-		// Sheet preparation conceals a Person outside the saver's Groups before any other check can answer for them.
 		const extended = await prepareExtendedInfoUpdate(ctx, { ...extendedInfo, personnelId });
 		const basic = await preparePersonnelRecordUpdate(ctx, { ...basicInfo, id: personnelId });
 		prepared = { extended, basic };
@@ -40,7 +33,6 @@ export async function savePersonnelDataSheet(
 		return { saved: false, field, message: error.message };
 	}
 
-	// The Person write goes last because a name change replaces the slug the client navigates to.
 	let savedExtendedInfo;
 	try {
 		savedExtendedInfo = await applyExtendedInfoUpdate(ctx, prepared.extended);

@@ -1,12 +1,10 @@
 <script lang="ts" module>
 	export type ReadinessCertificate =
 		| { kind: 'stored'; href: string }
-		/** A legacy link to another site, named so the reader sees where it leads. */
 		| { kind: 'external'; href: string; host: string };
 
 	export interface ReadinessHistoryEntry {
 		id: string;
-		/** Such as "24 Sep 2024 → 24 Sep 2026". */
 		label: string;
 		detail: string | null;
 		certificate: ReadinessCertificate | null;
@@ -21,10 +19,8 @@
 		editingId = null,
 		onEdit
 	}: {
-		/** Newest first. */
 		entries: ReadinessHistoryEntry[];
 		editingId?: string | null;
-		/** Absent when the viewer cannot correct records. */
 		onEdit?: (id: string) => void;
 	} = $props();
 </script>

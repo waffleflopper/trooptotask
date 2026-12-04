@@ -86,7 +86,6 @@ export async function deleteOnboardingTemplate(ctx: OnboardingTemplateWriteConte
 
 const setDefaultSchema = z.object({ templateId: uuidSchema.nullable() });
 
-/** A null template clears the Organization's default. Setting it is for owners and admins, not every configurator. */
 export async function setDefaultOnboardingTemplate(
 	ctx: OnboardingTemplateWriteContext,
 	input: Record<string, unknown>
@@ -116,7 +115,6 @@ export async function createOnboardingTemplateStep(
 	return insertTemplateStep(ctx, parsed);
 }
 
-/** Starter packs retain their deterministic step IDs for concurrent, missing-only application. */
 export async function createStarterOnboardingTemplateStep(
 	ctx: OnboardingTemplateWriteContext,
 	input: StepCreateInput

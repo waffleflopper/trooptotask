@@ -257,7 +257,6 @@ describe('TrainingPageContext', () => {
 	describe('availableRoles', () => {
 		it('returns sorted unique non-null clinic roles', () => {
 			const ctx = makeContext(makeData(), makeOrg());
-			// mockPerson has null clinicRole, mockPerson2 has 'Medic'
 			expect(ctx.availableRoles).toEqual(['Medic']);
 		});
 

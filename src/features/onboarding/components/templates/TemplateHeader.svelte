@@ -22,7 +22,6 @@
 		onduplicate
 	}: {
 		workspace: OnboardingTemplateWorkspace;
-		/** Null while a new template is being written. */
 		template: OnboardingTemplate | null;
 		stepCount: number;
 		onsave: () => void | Promise<void>;

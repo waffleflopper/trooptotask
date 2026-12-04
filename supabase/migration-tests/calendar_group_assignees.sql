@@ -1,5 +1,3 @@
--- Regression: upgrade name-valued assignments without losing slot identity or
--- tenant isolation. Reapply the actual forward migration to legacy fixtures.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -29,8 +27,6 @@ SELECT results_eq($$ SELECT assignee_id FROM public.daily_assignments ORDER BY i
 SELECT results_eq($$ SELECT id,to_jsonb(assignment)-'assignee_id' FROM public.daily_assignments AS assignment ORDER BY id $$,$$ SELECT * FROM before_conversion ORDER BY id $$,'all slot IDs, dates, types, lineage, timestamps and other fields survive');
 \ir ../migrations/20260918000300_canonicalize_calendar_group_assignees.sql
 SELECT results_eq($$ SELECT id,to_jsonb(assignment)-'assignee_id' FROM public.daily_assignments AS assignment ORDER BY id $$,$$ SELECT * FROM before_conversion ORDER BY id $$,'reapplying is idempotent');
--- Expected migration failures are enclosed in savepoints; assert both the
--- SQLSTATE and unchanged rows. These are not ignored migration errors.
 UPDATE public.daily_assignments SET assignee_id='Alpha' WHERE id='b1000000-0000-4000-8000-000000000401';
 UPDATE public.daily_assignments SET assignee_id='Deleted Group' WHERE id='b1000000-0000-4000-8000-000000000402';
 CREATE TEMP TABLE before_rejection AS SELECT * FROM public.daily_assignments;

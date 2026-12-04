@@ -1,5 +1,3 @@
--- An Evaluation stays on the rating scheme until an Evals operator archives it, whatever step its evaluation has
--- reached. Every call below is made as an ordinary signed-in member.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -57,7 +55,6 @@ SELECT hasnt_column('public', 'rating_scheme_entries', 'status', 'membership doe
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('2');
 
--- Archive and restore, with the evaluation open and then completed.
 INSERT INTO probe (label, entry) VALUES ('open', pg_temp.new_entry()), ('completed', pg_temp.new_entry());
 UPDATE probe SET result = public.transition_rating_scheme_entry(pg_temp.id('101'), entry, NULL, 'completed')
 WHERE label = 'completed';
@@ -108,7 +105,6 @@ SELECT throws_ok(format($$ SELECT public.set_rating_scheme_entry_archived(%L, %L
     (SELECT entry FROM changed)), '22023', 'Choose whether to archive or restore the evaluation',
   'an unnamed request is refused');
 
--- Direct writes to either column are refused, on update and on insert.
 SELECT throws_ok(format($$ UPDATE public.rating_scheme_entries SET archived_at = now() WHERE id = %L $$,
     (SELECT entry FROM changed)), '42501', NULL, 'an operator cannot write archived_at directly');
 SELECT throws_ok(format($$ UPDATE public.rating_scheme_entries SET archived_by = %L WHERE id = %L $$,
@@ -124,7 +120,6 @@ SELECT throws_ok(format($$ INSERT INTO public.rating_scheme_entries (organizatio
 SELECT is((SELECT count(*)::int FROM public.rating_scheme_entries WHERE rating_period_start = '2031-01-01'), 0,
   'the refused inserts created nothing');
 
--- The first member to archive stays named when another member repeats or changes the entry later.
 INSERT INTO probe (label, entry) VALUES ('named', pg_temp.new_entry());
 SELECT public.set_rating_scheme_entry_archived(pg_temp.id('101'), entry, true) FROM probe WHERE label = 'named';
 SELECT pg_temp.act_as('1');
@@ -133,7 +128,6 @@ SELECT is((SELECT archived_by FROM public.rating_scheme_entries WHERE id = (SELE
   pg_temp.id('2')::text, 'a repeated archive does not name a second member');
 SELECT pg_temp.act_as('2');
 
--- Scope and access.
 INSERT INTO probe (label, entry) VALUES ('scope', pg_temp.new_entry());
 SELECT pg_temp.act_as('3');
 SELECT throws_ok(format($$ SELECT public.set_rating_scheme_entry_archived(%L, %L, true) $$, pg_temp.id('101'),
@@ -154,7 +148,6 @@ SELECT throws_ok(format($$ SELECT public.set_rating_scheme_entry_archived(%L, %L
 SELECT is((SELECT archived_at FROM public.rating_scheme_entries WHERE id = (SELECT entry FROM probe WHERE label = 'scope')),
   NULL::timestamptz, 'denied calls left the entry on the scheme');
 
--- Change of rater takes the closed entry off the scheme and starts the successor on it.
 INSERT INTO changed (entry) SELECT pg_temp.new_entry('301', '2032-01-01', '2032-12-31');
 UPDATE changed SET successor = (public.change_rating_scheme_rater(pg_temp.id('101'), entry, '2032-06-15', pg_temp.id('303'), NULL)
   -> 'successor' ->> 'id')::uuid WHERE entry NOT IN (SELECT entry FROM probe) AND successor IS NULL
@@ -187,7 +180,6 @@ SELECT results_eq(
   $$ VALUES (NULL::text, '2033-12-31'::date, pg_temp.id('2')::text, 0::bigint) $$,
   'the refused change left the archived entry open and opened no successor');
 
--- The rating scheme the Person's card and the roster read lists only entries still on it.
 INSERT INTO probe (label, entry) VALUES ('roster', pg_temp.new_entry('304'));
 CREATE FUNCTION pg_temp.roster_entries() RETURNS jsonb LANGUAGE sql AS $$
   SELECT public.roster_signals(pg_temp.id('101'), '2030-06-01', '2029-06-01', ARRAY['evaluations'], ARRAY[pg_temp.id('304')])
@@ -201,7 +193,6 @@ SELECT public.set_rating_scheme_entry_archived(pg_temp.id('101'), entry, false) 
 SELECT is(pg_temp.roster_entries() -> 0 ->> 1, (SELECT entry::text FROM probe WHERE label = 'roster'),
   'restoring it makes the evaluation active again');
 
--- The audit log names the member for each change.
 RESET ROLE;
 SELECT results_eq(
   $$ SELECT action, user_id, details -> 'change' FROM public.audit_logs

@@ -14,14 +14,11 @@ import { availabilityUndoAction, AVAILABILITY_UNDO_MS, type AvailabilityUndoScop
 
 export interface AvailabilitySaveScope {
 	readonly orgId: string;
-	/** False once the caller's Organization or access has moved on; a stale save stays silent. */
 	readonly isCurrent: () => boolean;
 	readonly reread: (coverage: { availability: CalendarBufferedRange }) => Promise<RereadResult>;
-	/** For a caller that closes right after saving: where Undo still applies, and what to refresh after it. */
 	readonly undo?: Pick<AvailabilityUndoScope, 'isCurrent' | 'onUndone'>;
 }
 
-/** Writes one change through the shared availability store; when the reply is lost, re-reads the dates to learn whether it landed. */
 export async function saveAvailabilityChange(
 	change: AvailabilityChange,
 	scope: AvailabilitySaveScope
@@ -39,7 +36,6 @@ export async function saveAvailabilityChange(
 		announceSaved(change, scope, written.created);
 		return 'saved';
 	}
-	// A refused write saved nothing, so there is nothing to reconcile.
 	if (classifyWrite(failure) === 'not-saved') {
 		toastStore.error(rejectedRequestMessage(failure, 'Could not save status. Try again.'));
 		return 'not-saved';
@@ -72,7 +68,6 @@ export async function reconcileAvailability(
 
 interface WrittenAvailability {
 	confirmed: boolean;
-	/** The saved entry of a create, which Undo takes back. */
 	created?: AvailabilityEntry;
 }
 

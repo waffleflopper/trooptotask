@@ -5,10 +5,6 @@ export interface PersonnelRetentionSource {
 	deleteExpired(orgId: string, cutoff: string): Promise<number>;
 }
 
-/**
- * Bind only after cron admission. Parent deletion is one database transaction;
- * its cascades retire the deleted records' stored keys for scheduled cleanup.
- */
 export function createSupabasePersonnelRetentionSource(client: SupabaseClient): PersonnelRetentionSource {
 	return {
 		async deleteExpired(orgId, cutoff) {

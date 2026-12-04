@@ -1,16 +1,10 @@
 export interface MoreRecordsDeps {
-	/** Endpoint that lists the next page from `?offset=`. */
 	endpoint: () => string;
-	/** The records the page already shows, in list order. */
 	shown: () => readonly { id: string }[];
 	fetch: typeof fetch;
 	failureMessage: string;
 }
 
-/**
- * Pages older records in after the first read. The owning view is keyed on the read it came from,
- * so a refresh discards what was paged in instead of splicing it into shifted rows.
- */
 export class MoreRecords<T extends { id: string }> {
 	records = $state<T[]>([]);
 	loading = $state(false);

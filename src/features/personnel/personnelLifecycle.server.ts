@@ -29,7 +29,6 @@ type PersonnelArchiveOutcome =
 	| { kind: 'requiresApproval'; resourceDescription: string }
 	| { kind: 'error'; message: string };
 
-/** The event time an archive wrote and the People it newly archived, which an Undo is bound to. */
 export interface PersonnelArchiveEvent {
 	archivedAt: string;
 	archivedIds: string[];
@@ -38,7 +37,6 @@ export interface PersonnelArchiveEvent {
 interface PreparedPersonnelArchiveBatch {
 	readonly ids: readonly string[];
 	admit(id: string): Promise<PersonnelArchiveOutcome>;
-	/** Resolves null when nothing was admitted. */
 	archiveAdmitted(): Promise<PersonnelArchiveEvent | null>;
 }
 
@@ -48,7 +46,6 @@ function personnelName(person: Pick<PersonnelLifecycleReference, 'rank' | 'lastN
 	return `${person.rank} ${person.lastName}, ${person.firstName}`;
 }
 
-/** `archivedAt` is null when the Person was already archived, so there is nothing this call can take back. */
 export type PersonnelArchiveResult =
 	| { requiresApproval: true }
 	| { requiresApproval?: undefined; archivedAt: string | null };
@@ -88,7 +85,6 @@ export async function archivePersonnelRecord(
 	return { archivedAt: currentRecord?.archivedAt ? null : archivedAt };
 }
 
-/** Describes an archive request from the Person the requester may manage. */
 export async function describePersonnelArchiveRequest(
 	ctx: Pick<PersonnelLifecycleContext, 'auth' | 'audit'> & {
 		personnel: Pick<PersonnelRecordPersistence, 'findWriteReference'>;
@@ -240,12 +236,6 @@ export async function preparePersonnelArchiveBatch(
 
 const RESTORE_CONCURRENCY = 10;
 
-/**
- * Restores People an archive wrote, only while each still carries that archive's event time. The actor needs what
- * archiving directly needed in the Person's Group, which is also what `restore_personnel` checks, not the route-level
- * restore permission. Anyone restored, archived again, moved out of reach or out of the actor's access since is left
- * as they are.
- */
 export async function restoreArchivedPersonnel(
 	ctx: Pick<PersonnelLifecycleContext, 'auth' | 'audit' | 'personnel' | 'personnelLifecycle'>,
 	archive: { archivedAt: string; personnelIds: readonly string[] }

@@ -1,27 +1,18 @@
 export interface PageableSection<T> {
 	key: string;
-	/** The enclosing section, which leads a page that starts inside this one. */
 	parentKey?: string | null;
 	rows: T[];
 	collapsed: boolean;
 }
 
 export interface SectionPage<S, T> {
-	/** The page's sections in tree order, each holding only its rows on this page. */
 	sections: S[];
-	/** Every row the pages show, in display order: collapsed sections contribute none. */
 	rows: T[];
 	page: number;
 	totalPages: number;
-	/** The page where each section's header first shows. */
 	opensOn: Map<string, number>;
 }
 
-/**
- * Cuts tree-ordered sections into pages of `size` displayed rows. A section appears where its rows fall, and a
- * collapsed or empty one on the page where its rows would start. The first section's ancestors lead each page with
- * no rows of their own, so a page that starts inside a sub-group still names the Groups above it.
- */
 export function pageSections<T, S extends PageableSection<T>>(
 	sections: readonly S[],
 	size: number,

@@ -14,7 +14,6 @@ export interface ArchivesSettingsData {
 	sections: {
 		archivedPersonnel: SettingsArchivesSectionData;
 	};
-	/** The viewer's IANA zone, so the server and the browser show the same archive day. */
 	timeZone: string;
 }
 
@@ -66,7 +65,6 @@ export function buildArchivesSettingsData(
 ): ArchivesSettingsData {
 	const isOwner = ctx.auth.role === 'owner';
 	const canManageMembers = ctx.auth.canManageMembers;
-	// The cleanup run reads a missing or non-positive retention as the default, so the countdown does too.
 	const archiveRetentionMonths =
 		input.archiveRetentionMonths && input.archiveRetentionMonths > 0
 			? input.archiveRetentionMonths

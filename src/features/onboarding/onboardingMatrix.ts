@@ -7,12 +7,6 @@ import type {
 } from './onboarding.types';
 import { daysAtStage, isStepStalled, summarizePacket, type PacketSummary, type Today } from './onboardingStatus';
 
-/**
- * What one packet shows for one template step. `stage` is a paperwork step
- * that has reached a stage, `open` is every other unfinished step, and
- * `missing` is a step the packet has no row for yet (it was added to the
- * template after the packet last synced).
- */
 export type MatrixCell =
 	| { kind: 'missing' }
 	| { kind: 'done'; step: OnboardingStepProgress }
@@ -28,35 +22,27 @@ export type MatrixCell =
 	  };
 
 export interface MatrixColumn {
-	/** The template step's id, which each packet step row points back to. */
 	id: string;
 	name: string;
 	stepType: OnboardingStepType;
-	/** Soldiers in this grid who are not done with the step. */
 	open: number;
-	/** Soldiers in this grid who are stalled on the step. */
 	stalled: number;
 }
 
 export interface MatrixRow {
 	summary: PacketSummary;
-	/** Every active step is done, so the row collapses to one line with Close out. */
 	ready: boolean;
-	/** One cell per grid column, in column order. */
 	cells: MatrixCell[];
 }
 
 export interface MatrixGrid {
 	template: OnboardingTemplate;
 	columns: MatrixColumn[];
-	/** Oldest start first. */
 	rows: MatrixRow[];
 }
 
 export interface PacketMatrix {
-	/** Templates with packets in the filtered set, most packets first. */
 	grids: MatrixGrid[];
-	/** Packets that belong to no grid because they have no template. */
 	withoutTemplate: number;
 }
 
@@ -116,7 +102,6 @@ function buildGrid(
 	return { template, columns, rows };
 }
 
-/** One grid per template that has in-progress packets, built from the already filtered packets. */
 export function buildPacketMatrix(
 	packets: readonly PersonnelOnboarding[],
 	templates: readonly OnboardingTemplate[],
@@ -144,7 +129,6 @@ function dayLabel(days: number): string {
 	return days === 1 ? '1 day' : `${days} days`;
 }
 
-/** The accessible name of a cell: the step and where it stands. */
 export function describeCell(cell: MatrixCell, stepName: string): string {
 	switch (cell.kind) {
 		case 'missing':
@@ -158,7 +142,6 @@ export function describeCell(cell: MatrixCell, stepName: string): string {
 	}
 }
 
-/** The one-line headline a cell's popover opens with. */
 export function stepHeadline(step: OnboardingStepProgress, today: Today): string {
 	if (step.completed) return 'Done';
 	if (step.stepType === 'paperwork') {

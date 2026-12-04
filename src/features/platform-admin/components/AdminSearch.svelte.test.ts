@@ -123,7 +123,6 @@ it('opens server-matched User and Organization records by keyboard with accessib
 	const input = screen.getByRole('combobox');
 	expect(input.getAttribute('aria-expanded')).toBe('false');
 	input.focus();
-	// Server matches may use fields that are absent from the displayed label.
 	await fireEvent.input(input, { target: { value: 'server-match' } });
 	await vi.advanceTimersByTimeAsync(250);
 	vi.useRealTimers();

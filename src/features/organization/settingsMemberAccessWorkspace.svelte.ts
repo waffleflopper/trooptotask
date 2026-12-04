@@ -27,11 +27,9 @@ export interface SettingsMemberAccessData {
 	members: SettingsMemberRow[];
 	groups: ScopeGroup[];
 	isOwner: boolean;
-	/** Lanes whose feature the unit turned off. Their stored level is shown and kept, never edited. */
 	offLanes: DurableFeatureLane[];
 }
 
-/** The Manage access sheet edits one member at a time; the draft is that member's access as it would save. */
 export interface MemberAccessDraft {
 	memberId: string;
 	role: EditableMembershipRole;
@@ -41,11 +39,9 @@ export interface MemberAccessDraft {
 }
 
 export interface InviteDraft {
-	/** The pasted addresses, as typed. */
 	emails: string;
 	role: EditableMembershipRole;
 	preset: EditablePreset;
-	/** Empty means every group. */
 	groupIds: string[];
 }
 
@@ -85,14 +81,12 @@ export function memberInitials(email: string | null | undefined): string {
 		.join('');
 }
 
-/** Initials for a member's avatar: first and last name when they have one, else the email's. */
 export function memberRowInitials(member: Pick<SettingsMemberRow, 'email' | 'name'>): string {
 	const { firstName, lastName } = member.name ?? {};
 	const named = [firstName, lastName].flatMap((part) => (part?.trim() ? [part.trim()[0].toUpperCase()] : []));
 	return named.length > 0 ? named.join('') : memberInitials(member.email);
 }
 
-/** An Admin save stores the default access, whatever the sheet showed before the role changed. */
 function adminDraft(memberId: string): MemberAccessDraft {
 	const { memberPreset, scopeSet } = defaultMemberAccessForRole('admin');
 	return {
@@ -108,10 +102,6 @@ function editablePreset(memberPreset: MemberPreset): StoredMemberPreset {
 	return memberPreset === 'custom' ? 'editor' : memberPreset;
 }
 
-/**
- * A lane whose feature is off shows the level on file, which differs from the projection for an Admin. A stored scope
- * reads as its roots, so a covered sub-group or a deleted Group left in it is not a change to save.
- */
 function savedDraft(
 	member: SettingsMemberRow,
 	offLanes: readonly DurableFeatureLane[],
@@ -143,12 +133,10 @@ function sameScope(a: ScopeSet, b: ScopeSet): boolean {
 export class SettingsMemberAccessWorkspace {
 	readonly #getData: () => SettingsMemberAccessData;
 
-	/** The member the sheet is open on; `draft` is null when their access is locked and only the name is editable. */
 	#sheet = $state<{ memberId: string; draft: MemberAccessDraft | null } | null>(null);
 	invite = $state<InviteDraft>({ emails: '', role: 'member', preset: 'editor', groupIds: [] });
 	filter = $state('');
 	readonly #tree = $derived(scopeTree(this.#data.groups));
-	/** The owner first, then everyone by email. */
 	readonly #members = $derived(
 		[...this.#data.members].sort((a, b) => {
 			if (a.membershipRole === 'owner' && b.membershipRole !== 'owner') return -1;
@@ -161,7 +149,6 @@ export class SettingsMemberAccessWorkspace {
 		this.#getData = typeof data === 'function' ? data : () => data;
 	}
 
-	/** The Groups a scope can cover, as a tree. */
 	get scopeTree(): ScopeTree {
 		return this.#tree;
 	}
@@ -174,7 +161,6 @@ export class SettingsMemberAccessWorkspace {
 		return this.#members;
 	}
 
-	/** The open member's access as it would save, or null when the sheet is closed or shows only the name. */
 	get draft(): MemberAccessDraft | null {
 		return this.#sheet?.draft ?? null;
 	}
@@ -205,7 +191,6 @@ export class SettingsMemberAccessWorkspace {
 		this.#sheet = { memberId: member.id, draft: savedDraft(member, this.#data.offLanes, this.#tree) };
 	}
 
-	/** Opens the sheet on a member whose access is locked, with only their name to edit. */
 	openName(member: SettingsMemberRow): void {
 		this.#sheet = { memberId: member.id, draft: null };
 	}
@@ -218,7 +203,6 @@ export class SettingsMemberAccessWorkspace {
 		if (this.draft && this.#data.isOwner) this.draft.role = role;
 	}
 
-	/** A preset rewrites every lane the unit has on; returning to the saved preset restores the saved levels. */
 	setPreset(preset: EditablePreset): void {
 		const member = this.editingMember;
 		if (!this.draft || !member) return;
@@ -239,13 +223,11 @@ export class SettingsMemberAccessWorkspace {
 		this.draft.scope = kind === 'groups' ? { kind: 'groups', groupIds: [] } : { kind: 'organization' };
 	}
 
-	/** Stores the roots of the selection: a squad covers its teams, so the teams are not listed again. */
 	setScopeGroups(groupIds: readonly string[]): void {
 		const scope = this.draft?.scope;
 		if (scope?.kind === 'groups') scope.groupIds = this.#tree.canonical(groupIds);
 	}
 
-	/** "<preset> gives <level>" for a lane that differs from the chosen preset, or null when it matches or is off. */
 	presetGap(lane: DurableFeatureLane): string | null {
 		const draft = this.draft;
 		if (!draft || this.isOff(lane)) return null;
@@ -259,7 +241,6 @@ export class SettingsMemberAccessWorkspace {
 		return SETTINGS_ACCESS_LANES.filter(({ id }) => this.presetGap(id) !== null).length;
 	}
 
-	/** One change each for role, preset, scope, and every lane the save moves. The server keeps off lanes as stored. */
 	get changeCount(): number {
 		const member = this.editingMember;
 		const draft = this.draft;
@@ -274,7 +255,6 @@ export class SettingsMemberAccessWorkspace {
 		].filter(Boolean).length;
 	}
 
-	/** The groups picker offers "Whole unit" beside the tree; picking it clears the rest, and clearing the rest picks it. */
 	setInviteGroups(values: readonly string[]): void {
 		const hadAll = this.invite.groupIds.length === 0;
 		const groupIds = this.#tree.canonical(values.filter((value) => value !== ALL_GROUPS));
@@ -295,7 +275,6 @@ export class SettingsMemberAccessWorkspace {
 		return presetAreaAccess(this.invite.preset, this.#data.offLanes);
 	}
 
-	/** Clears the sent addresses. Any listed in `retry` stay, with the access they were sent with. */
 	resetInvite(retry: readonly string[] = []): void {
 		this.invite =
 			retry.length > 0

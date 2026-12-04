@@ -19,7 +19,6 @@ interface RosterKeys {
 	rosterId: string;
 }
 
-// SQL derives owned prefixes from uuid::text, which is lowercase whatever the route casing.
 function rosterKeys(actor: SignInRosterFileActor, rosterId: string): RosterKeys {
 	if (!validateUUID(rosterId)) fail(404, ROSTER_UNAVAILABLE_MESSAGE);
 	return { orgId: actor.orgId.toLowerCase(), rosterId: rosterId.toLowerCase() };

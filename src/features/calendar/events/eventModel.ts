@@ -10,7 +10,6 @@ export const EVENT_DESCRIPTION_MAX = 4000;
 export const EVENT_SOURCE_MAX = 500;
 export const EVENT_CANCELLATION_REASON_MAX = 1000;
 
-/** The current Organization runs it, or another host named in free text. No tenant relationship is implied. */
 export type EventHost = { kind: 'organization' } | { kind: 'external'; name: string };
 
 export interface EventDates {
@@ -20,7 +19,6 @@ export interface EventDates {
 
 export interface EventCancellation {
 	at: string;
-	/** Null only when the cancelling account no longer exists. */
 	by: string | null;
 	reason: string | null;
 }
@@ -29,7 +27,6 @@ export interface CalendarEvent extends EventDates {
 	id: string;
 	title: string;
 	host: EventHost;
-	/** A member contact. It grants nothing. */
 	coordinatorUserId: string;
 	location: string | null;
 	description: string | null;
@@ -50,7 +47,6 @@ export type EventActivityFact =
 
 export type EventActivity = EventActivityFact & { id: number; at: string; actorUserId: string | null };
 
-/** Every current member of the Organization, by user id. A coordinator or actor missing here has left. */
 export type MemberLabels = Record<string, string>;
 
 export interface OrganizationMemberOption {
@@ -84,10 +80,8 @@ export interface EventDetail {
 	currentUserId: string;
 }
 
-/** A streamed read that answers instead of rejecting, so one failed region leaves the rest of the page working. */
 export type EventRead<T> = { status: 'loaded'; value: T } | { status: 'failed' } | { status: 'gone' };
 
-/** Upcoming lists every event not yet over; past lists the most recent ones that are. */
 export type EventListWhen = 'upcoming' | 'past';
 export const PAST_EVENT_LIMIT = 100;
 
@@ -98,7 +92,6 @@ export function eventPhase(dates: EventDates, today: string): EventPhase {
 	return today > dates.endsOn ? 'past' : 'ongoing';
 }
 
-/** "19 Oct 2026", "19 – 23 Oct 2026", "28 Oct – 2 Nov 2026" or "30 Dec 2026 – 2 Jan 2027". */
 export function eventDateRange({ startsOn, endsOn }: EventDates): string {
 	if (startsOn === endsOn) return formatDayMonthYear(startsOn);
 	if (startsOn.slice(0, 4) !== endsOn.slice(0, 4))
@@ -116,7 +109,6 @@ export function daysBetween(from: string, to: string): number {
 const yearUnlessThis = (date: string, today: string) =>
 	date.slice(0, 4) === today.slice(0, 4) ? '' : ` ${date.slice(0, 4)}`;
 
-/** "19 – 23 Oct" or "30 Oct – 2 Nov", with the year only when it is not the viewer's. */
 export function shortEventDateRange({ startsOn, endsOn }: EventDates, today: string): string {
 	const year = startsOn.slice(0, 4) === endsOn.slice(0, 4) ? yearUnlessThis(endsOn, today) : null;
 	if (year === null) return eventDateRange({ startsOn, endsOn });
@@ -128,7 +120,6 @@ export function shortEventDateRange({ startsOn, endsOn }: EventDates, today: str
 
 const weekday = (date: string) => getDayName(parseDate(date));
 
-/** "Mon 19 – Fri 23 Oct", "Fri 30 Oct – Mon 2 Nov" or "Mon 19 Oct", with the year only when it is not the viewer's. */
 export function eventDayRange({ startsOn, endsOn }: EventDates, today: string): string {
 	const end = `${weekday(endsOn)} ${formatDayMonth(endsOn)}${yearUnlessThis(endsOn, today)}`;
 	if (startsOn === endsOn) return end;
@@ -139,7 +130,6 @@ export function eventDayRange({ startsOn, endsOn }: EventDates, today: string): 
 	return `${start} – ${end}`;
 }
 
-/** How far the viewer's day is from the Event, for the line above its dates. */
 export function eventCountdown(
 	event: EventDates & Pick<CalendarEvent, 'cancellation'>,
 	today: string
@@ -158,7 +148,6 @@ export function eventCountdown(
 
 export type EventSource = { kind: 'link'; url: string } | { kind: 'order'; text: string };
 
-/** Mirrors `calendar_events.source_reference`: an http(s) link, or an order identifier that is not a link at all. */
 export function parseSourceReference(value: string): EventSource | null {
 	if (/^https?:\/\/\S+$/i.test(value)) return { kind: 'link', url: value };
 	if (/^\s*[a-z][a-z0-9+.-]*:\/\//i.test(value) || /^\s*(javascript|data|vbscript|file|blob):/i.test(value))
@@ -211,5 +200,4 @@ export const eventCancellationSchema = z
 export const eventDeletionSchema = z.object({ taskings: z.enum(['standalone', 'delete']) }).strict();
 
 export type EventDeletionMode = z.output<typeof eventDeletionSchema>['taskings'];
-/** Delete mode removes only active Taskings; `kept` counts everything that stayed behind as standalone. */
 export type EventDeletionResult = { deleted: number; kept: number };

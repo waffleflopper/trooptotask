@@ -6,7 +6,6 @@ const now = new Date('2026-09-17T12:00:00Z');
 type Policy = {
 	name: string;
 	check: (store: DurableRateLimitStore) => Promise<{ limited: boolean; retryAfterMs?: number }>;
-	// Independently retained abuse budgets: [window seconds, maximum attempts] per dimension.
 	budgets: [number, number][];
 };
 const policies: Policy[] = [

@@ -10,7 +10,6 @@ export interface AppShellContext extends ClientAccess {
 	readonly orgName: string;
 	readonly userId: string;
 	autoShowWhatsNew(): void;
-	/** Resyncs the header bell after notifications change outside it. */
 	refreshNotifications(): void;
 }
 

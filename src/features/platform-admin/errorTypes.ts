@@ -14,7 +14,6 @@ export function parseErrorPage(value: string | null): number {
 	return Number.isSafeInteger(page) && page > 0 ? Math.min(page, 2_147_483_647) : 1;
 }
 
-/** One read settles to its page or to a message, so a failed read shows its own error instead of breaking the page. */
 export type ErrorGroupRegion = { status: 'ok'; data: ErrorGroupPage } | { status: 'error'; message: string };
 
 export type ResolveErrorGroupOutcome = { status: 'resolved' } | { status: 'not_open' };

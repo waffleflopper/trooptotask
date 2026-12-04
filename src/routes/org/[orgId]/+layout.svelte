@@ -20,7 +20,6 @@
 		if (readyShell) rememberLastOrganization({ userId: readyShell.user.id, organizationId: readyShell.org.id });
 	});
 
-	// Failure toasts on Organization routes offer "Report error" while this shell can take the report.
 	const reportOrg = $derived(page.params.orgId ?? null);
 	$effect(() => {
 		const shell = appShell;
@@ -31,7 +30,6 @@
 		});
 	});
 
-	// A route that found its feature turned off after this shell loaded refreshes the shell, so navigation drops the feature too.
 	$effect(() => {
 		if (featureOff && readyShell && !readyShell.org.disabledFeatures.includes(featureOff)) {
 			void invalidate('app:org-core');

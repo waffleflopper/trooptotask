@@ -1,4 +1,3 @@
--- Only populated synthetic fixtures in the CI runner's disposable project.
 CREATE SCHEMA IF NOT EXISTS upgrade_fixture;
 INSERT INTO auth.users(id,email) SELECT ('d2120000-0000-4000-8000-' || lpad(n::text,12,'0'))::uuid,'d21-upgrade-' || n || '@example.test' FROM generate_series(1,4) n;
 INSERT INTO public.platform_admins(user_id,role) VALUES('d2120000-0000-4000-8000-000000000001','super_admin');

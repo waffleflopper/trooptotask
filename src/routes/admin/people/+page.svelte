@@ -49,7 +49,6 @@
 		promise: data.people.catch(() => unavailable)
 	}));
 	const group = $derived(`${data.filter}|${data.search}|${data.sort.key}|${data.sort.direction}|${data.page}`);
-	// A different filter, search, order or page never shows another one's rows.
 	const settled = $derived(region.settled?.group === group ? region.settled.value : null);
 	const result = $derived(settled?.status === 'ok' ? settled.data : null);
 

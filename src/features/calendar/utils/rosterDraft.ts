@@ -6,7 +6,6 @@ import {
 } from '$features/calendar/contracts';
 import type { PoolRules, WeekendMode } from '$features/calendar/roster/rosterTypes';
 
-/** A rule row the editor has not added is null. A rank range has an empty end until both are picked. */
 export interface RosterDraft {
 	mode: 'everyone' | 'match';
 	rank: { from: string; to: string } | null;
@@ -31,7 +30,6 @@ export function rosterDraftFrom(type?: Pick<AssignmentType, 'poolRules' | 'weeke
 	};
 }
 
-/** The rules the draft would save. A half-picked rank range and empty rows constrain nothing. */
 export function draftPoolRules(draft: RosterDraft): PoolRules | null {
 	if (draft.mode === 'everyone') return null;
 	return normalizePoolRules({
@@ -42,7 +40,6 @@ export function draftPoolRules(draft: RosterDraft): PoolRules | null {
 	});
 }
 
-/** Why the draft cannot save, or null. */
 export function rosterDraftProblem(draft: RosterDraft): string | null {
 	if (draft.mode === 'everyone') return null;
 	if (draft.rank && (!draft.rank.from || !draft.rank.to)) return 'Pick both ends of the rank range.';
@@ -54,7 +51,6 @@ export function rosterSettingsFrom(draft: RosterDraft, today: string): RosterSet
 	return { poolRules: draftPoolRules(draft), weekendMode: draft.weekendMode, excusals: draft.excusals, today };
 }
 
-/** Whether saving the draft closes the open DA 6 form. */
 export function rosterRulesChanged(type: Pick<AssignmentType, 'poolRules' | 'weekendMode'>, draft: RosterDraft) {
 	return (
 		draft.weekendMode !== type.weekendMode ||

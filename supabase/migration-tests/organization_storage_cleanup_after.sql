@@ -1,5 +1,3 @@
--- Populated predecessor upgrade: prove both the denied baseline and unchanged
--- saved values before exercising the same fresh SQL/RLS contract.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

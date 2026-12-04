@@ -56,7 +56,6 @@ async function writablePeople(ctx: PersonnelLogBatchContext, ids: string[]): Pro
 	return active.filter((person) => allowed.get(person.groupId)).map((person) => person.id);
 }
 
-/** The database audits each written row, one entry per Person under the transaction's batch id. */
 async function writeBatch(
 	ctx: PersonnelLogBatchContext,
 	requested: string[],

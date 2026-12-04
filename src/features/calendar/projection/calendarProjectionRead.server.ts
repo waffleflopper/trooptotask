@@ -13,7 +13,6 @@ import {
 import { sanitizeErrorForLog } from '$lib/utils/logSanitize';
 
 export interface CalendarProjectionReader {
-	/** Runs as the signed-in reader, so the database applies the read policy to every row. */
 	read(range: CalendarDateRange): Promise<CalendarProjection>;
 }
 
@@ -48,11 +47,6 @@ export function createSupabaseCalendarProjectionReader(
 	};
 }
 
-/**
- * The Events, suspenses and commitments for one range, with the Tasking facts the Calendar's cards read. With the
- * switch off nothing is read. A failed read is reported as `failed` rather than thrown, so the region that shows it
- * can fail without taking its siblings down.
- */
 export async function readCalendarProjection(
 	ctx: {
 		calendarProjection: CalendarProjectionReader;

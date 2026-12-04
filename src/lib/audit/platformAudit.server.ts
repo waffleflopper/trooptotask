@@ -21,7 +21,6 @@ export interface PlatformAuditRecord {
 
 export interface PlatformAuditStore {
 	listRecentActivity(input: { limit: number }): Promise<PlatformAuditDashboardActivity[]>;
-	/** A page of matching events. An offset past the end clamps to the last page, and the offset used comes back. */
 	listActivity(
 		input: Omit<PlatformActivityInput, 'page' | 'limit'> & { offset: number; limit: number }
 	): Promise<{ events: PlatformActivityEvent[]; totalCount: number; offset: number }>;

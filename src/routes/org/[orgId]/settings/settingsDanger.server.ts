@@ -17,7 +17,6 @@ export interface DangerSettingsPorts {
 	unitCounts: OrganizationUnitCountsPort;
 }
 
-/** The route admits owners only. The transfer candidates render on first paint; the counts stream beside them. */
 export async function loadDangerSettings(ports: DangerSettingsPorts): Promise<DangerSettingsData> {
 	const destructionCounts = keepStreamedRejectionObserved(readUnitCounts(ports.unitCounts, DESTRUCTION_COUNT_KEYS));
 	return { transferOwnershipCandidates: await loadOwnershipTransferCandidates(ports), destructionCounts };

@@ -12,7 +12,6 @@ export function parseCalendarAnchorDate(value: string | null | undefined): Date 
 	return parseDate(value);
 }
 
-/** The anchor a `document.cookie` string holds, or null when it holds none or an invalid date. */
 export function readCalendarAnchorCookie(cookies: string): Date | null {
 	const prefix = `${CALENDAR_ANCHOR_COOKIE}=`;
 	const value = cookies

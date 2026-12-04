@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { jsPDF } from 'jspdf';
 import { registeredFixtureFileWrite } from '../../../../scripts/verification/registered-file-upload.mjs';
 
-// Temporary prerequisites, recorded before insertion for interruption-safe cleanup.
 export async function seedDeletionSources({ client, fixture, tag, ownedState, save }) {
 	const sources = {};
 	const batches = [];
@@ -123,7 +122,6 @@ export async function seedDeletionSources({ client, fixture, tag, ownedState, sa
 	};
 }
 
-// Ordinary authenticated HTTP on the signed-in owned page; never provider credentials.
 export async function requestDeletion(target, { origin, orgId, action, body }) {
 	if (target.location.origin !== origin) throw new Error('Use an owned app page');
 	if (!/^[0-9a-f-]{36}$/.test(orgId)) throw new Error('Use a synthetic Organization UUID');

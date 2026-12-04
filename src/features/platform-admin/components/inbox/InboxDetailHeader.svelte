@@ -8,7 +8,6 @@
 		eyebrow: string;
 		badges?: { label: string; variant: BadgeVariant }[];
 		title: string;
-		/** The mono line under the title: who, and when. */
 		meta: string;
 	}
 

@@ -22,7 +22,6 @@ export type TrainingTypeDraft = Pick<
 > & {
 	renewal: RenewalDraft;
 	applicability: ApplicabilityDraft;
-	// Hidden renewal fields must survive editing a saved type with another renewal kind.
 	preservedRenewalFields: Pick<TrainingType, 'expirationMonths' | 'warningDaysYellow' | 'warningDaysOrange'>;
 };
 

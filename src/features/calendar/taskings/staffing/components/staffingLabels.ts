@@ -32,7 +32,6 @@ export function availabilityGapLabel(uncovered: number, total: number): string {
 	return `${uncovered} of ${total} picked ${total === 1 ? 'person has' : 'people have'} no Availability covering every execution day.`;
 }
 
-/** What a Person's other commitments say about these dates. Unknown claims nothing, so it has no line. */
 export type PersonStateLine = { tone: 'clear' | 'conflict' | 'elsewhere'; text: string } | null;
 
 const more = (count: number, noun: string) => (count > 0 ? ` And ${count} more ${noun}${count === 1 ? '' : 's'}.` : '');
@@ -70,7 +69,6 @@ export function personStateLine(
 const nameList = (names: string[]) =>
 	names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
-/** The toast after a picker save: the new count, then what changed for the people and that nobody was told. */
 export function savedSelectionToast(
 	picked: number,
 	required: number | null,
@@ -91,7 +89,6 @@ export function savedSelectionToast(
 	return { title, description: sentences.join(' ') };
 }
 
-/** The MOS codes the qualifications text names that someone on the roster holds, upper-cased. */
 export function qualificationTokens(qualifications: string | null, held: string[]): string[] {
 	if (!qualifications) return [];
 	const roster = new Set(held.map((mos) => mos.trim().toUpperCase()).filter(Boolean));

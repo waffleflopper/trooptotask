@@ -6,12 +6,7 @@ export interface SnapshotLoadOptions<T> {
 	overrideCoverage?: (item: T) => boolean;
 }
 
-/** One snapshot on its way into a store. Close it once the snapshot is applied, superseded or failed. */
 export interface SnapshotRead<V, T = never> {
-	/**
-	 * Applies a snapshot of `orgId`. While the store still holds that Organization, the snapshot replaces only what it
-	 * covers, and every change the store confirmed after the request left is applied on top.
-	 */
 	apply(value: V, orgId: string, options?: SnapshotLoadOptions<T>): void;
 	close(): void;
 }
@@ -19,11 +14,8 @@ export interface SnapshotRead<V, T = never> {
 export interface SnapshotTarget<V, T = never> {
 	readonly orgId: string;
 	readonly loadVersion?: number;
-	/** Begin before the request leaves, or pass the confirmed sequence the request carried. */
 	beginSnapshot(since?: number): SnapshotRead<V, T>;
-	/** Empties the store and leaves it belonging to no Organization. */
 	unload(): void;
-	/** Runs when the Lane workspace that fills this store leaves the screen. */
 	leave?(): void;
 }
 

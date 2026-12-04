@@ -18,10 +18,6 @@ const action = CALENDAR_POLICY_ACTIONS.configureStatusTypes;
 const resource = { kind: 'organization' } as const;
 const LAST_DAY = '9999-12-31';
 
-/**
- * Every number an effect change would move on each roster's open DA 6 form, one entry per person and track.
- * Authorized like the edit it previews. Closed forms are not read, because saving never recalculates them.
- */
 export async function previewStatusEffect(
 	ctx: RosterSettingsPorts,
 	input: Record<string, unknown>
@@ -46,7 +42,6 @@ export async function previewStatusEffect(
 			.map(async (type) => {
 				const form = await ctx.calendarCatalogs.findOpenRosterForm(type.id);
 				if (!form) return [];
-				// Planned days count too, so the form is read through its last stored duty day.
 				const stored = await ctx.calendarAssignments.listRosterDetailDays(type.id, {
 					from: form.startsOn,
 					through: LAST_DAY
@@ -60,7 +55,6 @@ export async function previewStatusEffect(
 }
 
 function changesOn(before: RosterFacts, statusTypeId: string, rosterEffect: RosterEffect): StatusEffectChange[] {
-	// The effect reaches a roster only through people who held the status.
 	if (!before.availability.some((entry) => entry.statusTypeId === statusTypeId)) return [];
 	const after: RosterFacts = {
 		...before,
@@ -76,7 +70,6 @@ function changesOn(before: RosterFacts, statusTypeId: string, rosterEffect: Rost
 	const oldCounts = counts(oldRun);
 	const newCounts = counts(newRun);
 
-	// Everyone whose number today or any day on the form changes, including people who have left the pool.
 	const changed = new Map<string, { personId: string; track: TrackId; earlier: Set<string>; later: Set<string> }>();
 	const entry = (personId: string, track: TrackId) => {
 		const key = keyOf(personId, track);

@@ -100,7 +100,6 @@ function open(
 		...support
 	};
 	const { rerender } = render(SetupFlowHarness, { props: { source, support: fullSupport, navigate } });
-	/** Stands in for the layout and app shell reloading after a write. */
 	const reload = (next: { disabledFeatures: FeatureKey[]; support: Partial<SetupStepSupport> }) =>
 		rerender({
 			source: { ...source, disabledFeatures: next.disabledFeatures },
@@ -254,7 +253,6 @@ it('checks every suggestion that arrives after Training is turned back on', asyn
 		'POST /api/organization/settings': () => respond(200, { success: true }),
 		'POST /api/training-types/suggestions': () => respond(200, { failed: [], trainingTypes: [] })
 	});
-	// A switched-off feature projects no Training access, so the step mounts without suggestions.
 	const trainingOff = createClientAccess({
 		membershipRole: 'owner',
 		capabilityMap: { ...createCapabilityMap('configure'), training: 'none' }

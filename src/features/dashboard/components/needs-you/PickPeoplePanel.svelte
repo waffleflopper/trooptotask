@@ -6,7 +6,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Combobox from '$lib/components/ui/combobox';
 	import { Skeleton } from '$lib/components/ui/skeleton';
-	import { rejectedRequestMessage, withinOrganizationLifetime } from '$lib/stores/core';
+	import { rejectedRequestMessage, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { formatWeekdayDay } from '$lib/utils/dates';
 	import type { NeedsYouPanelProps } from '../../sections/needsYou';
 	import {
@@ -42,7 +42,6 @@
 		orgId: string;
 		taskingId: string;
 		title: string;
-		/** The Tasking's page, where Assign people takes a requirement too big to draw here. */
 		href: string;
 		required: number | null;
 		swap: PickSwap | null;
@@ -53,7 +52,6 @@
 		'Someone else saved people for this Tasking first. Their picks are shown; your choices are kept, so confirm again.';
 
 	let picker = $state.raw<StaffingPicker | 'loading' | 'failed'>('loading');
-	// A slot the viewer changed, by slot key; every other open slot takes a suggestion.
 	const choices = new SvelteMap<string, string>();
 	let gone = false;
 	onDestroy(() => {
@@ -63,7 +61,7 @@
 	async function load() {
 		picker = 'loading';
 		try {
-			picker = await withinOrganizationLifetime(loadStaffingPickerRequest(orgId, taskingId), () => !gone);
+			picker = await settleOnlyWithinOrganizationLifetime(loadStaffingPickerRequest(orgId, taskingId), () => !gone);
 		} catch {
 			if (!gone) picker = 'failed';
 		}
@@ -89,7 +87,10 @@
 		void save(async () => {
 			let result;
 			try {
-				result = await withinOrganizationLifetime(saveStaffingRequest(orgId, taskingId, request), () => !gone);
+				result = await settleOnlyWithinOrganizationLifetime(
+					saveStaffingRequest(orgId, taskingId, request),
+					() => !gone
+				);
 			} catch (error) {
 				throw new Error(
 					rejectedRequestMessage(error, 'The picks were not saved. Your choices are kept, so try again.')

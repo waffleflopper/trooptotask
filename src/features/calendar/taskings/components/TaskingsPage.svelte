@@ -39,7 +39,6 @@
 		today: string;
 		filters: TaskingFilters;
 		list: Promise<EventRead<TaskingList>>;
-		/** Row facts and chip counts for every Tasking the reader can see. */
 		workspace: Promise<EventRead<TaskingWorkspace>>;
 		choices: Promise<EventRead<TaskingChoices | null>>;
 		eventMembers: Promise<EventRead<MemberLabels | null>>;
@@ -66,8 +65,6 @@
 		if (current.state === 'failed' || current.value.status !== 'loaded') return 'failed' as const;
 		return current.value.value;
 	});
-	// A refresh keeps the shown list; moving to a view that loads another list shows the skeleton until it arrives.
-	// Rows need their facts too, so a failed facts read fails the table instead of reading as zeros.
 	const loaded = $derived.by(() => {
 		const current = streamed.current;
 		if (current.state === 'pending' || current.state === 'absent' || facts === null) return null;

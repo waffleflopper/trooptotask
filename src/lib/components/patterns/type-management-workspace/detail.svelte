@@ -16,7 +16,6 @@
 		wasHidden = mobileHidden;
 	});
 
-	// A resize that hides this pane would strand focus on an invisible control.
 	$effect(() =>
 		whenSinglePaneStarts(() => {
 			if (!mobileHidden || !ref?.contains(document.activeElement)) return;

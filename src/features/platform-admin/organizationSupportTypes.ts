@@ -4,7 +4,6 @@ import type { MembershipRole } from '$lib/access/memberAccessShape';
 export const PLATFORM_ORGANIZATION_FILTERS = ['all', 'active-week', 'quiet', 'suspended'] as const;
 export type PlatformOrganizationFilter = (typeof PLATFORM_ORGANIZATION_FILTERS)[number];
 
-/** Quiet is no audit event for 30 days; the database owns the rule so the list and the page agree. */
 export type PlatformOrganizationStatus = 'active' | 'quiet' | 'suspended';
 
 export const PLATFORM_ORGANIZATION_STATUS_LABELS: Record<PlatformOrganizationStatus, string> = {
@@ -29,7 +28,6 @@ export interface PlatformOrganizationSort {
 }
 
 export const PLATFORM_ORGANIZATIONS_PAGE_SIZE = 25;
-/** Load more stops here, so one request never reads more than this many pages of rows. */
 export const PLATFORM_ORGANIZATIONS_MAX_PAGES = 20;
 
 export interface PlatformOrganizationListInput {
@@ -41,7 +39,6 @@ export interface PlatformOrganizationListInput {
 }
 
 export interface PlatformOrganizationListQuery {
-	/** How many pages of rows are shown. Load more asks for one more, so the list always starts at the top. */
 	pages: number;
 	q: string;
 	filter: PlatformOrganizationFilter;
@@ -60,7 +57,6 @@ export interface PlatformOrganizationRow {
 	ownerEmail: string | null;
 }
 
-/** How many Organizations each filter would list under the current search. */
 export interface PlatformOrganizationFilterCounts {
 	all: number;
 	activeWeek: number;
@@ -103,7 +99,6 @@ export interface PlatformOrganizationDetail {
 	lastActiveAt: string | null;
 	personnelCount: number;
 	suspendedAt: string | null;
-	/** Absent for an Organization suspended before reasons were recorded. */
 	suspension: PlatformOrganizationSuspension | null;
 	members: PlatformOrganizationMember[];
 	invitations: PlatformOrganizationInvitation[];

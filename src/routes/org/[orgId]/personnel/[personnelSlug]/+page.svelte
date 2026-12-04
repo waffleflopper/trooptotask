@@ -8,7 +8,6 @@
 </script>
 
 <div class="px-6 py-7 lg:px-9">
-	<!-- Another Person's sections must never stay on screen while this Person's reads are pending. -->
 	{#key data.personnelDetailHeader.person.id}
 		<OverviewTabView
 			orgId={org.orgId}

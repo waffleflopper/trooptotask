@@ -1,6 +1,3 @@
-/**
- * Lifecycle transitions require the expected saved status at the parent mutation.
- */
 import { fail, RequestFailure } from '$lib/errors';
 import type { OnboardingTrainingPorts, OnboardingLifecyclePorts } from './onboardingPorts.server';
 import {
@@ -23,11 +20,9 @@ interface StartBatchInput {
 	personnelIds: readonly string[];
 	templateId: string;
 	startedAt?: string;
-	/** Records a save failure the app did not raise as a 4xx, before it is reported to the operator in generic words. */
 	noteUnexpectedFailure?: (error: unknown) => void;
 }
 
-/** Each person's packet is saved in its own transaction, a few at a time. */
 const START_CONCURRENCY = 8;
 
 function startFailureMessage(error: unknown): string {
@@ -46,11 +41,6 @@ function admitPersonnelIds(personnelIds: readonly unknown[]): string[] {
 	return unique;
 }
 
-/**
- * Starts the same template for several people. The template is read once and Training is asked once.
- * Anyone the requester may not manage rejects the whole request before anything is saved.
- * After that, one person's failure is reported on that person and does not undo the others.
- */
 export async function startOnboardingBatch(
 	ctx: OnboardingTrainingPorts,
 	input: StartBatchInput
@@ -64,7 +54,6 @@ export async function startOnboardingBatch(
 	if (!(await ctx.onboardingCatalog.findTemplate(input.templateId))) fail(404, 'Onboarding template not found');
 	const packetCreation = ctx.onboardingPacketCreation;
 
-	// The creation transaction also enforces one active packet per person, for starts that overlap this check.
 	const alreadyOnboarding = new Set(await ctx.onboardingWorkflow.listActivePacketPersonnelIds(personnelIds));
 	const toStart = personnelIds.filter((personnelId) => !alreadyOnboarding.has(personnelId));
 	const outcomes = new Map<string, StartOnboardingOutcome>(
@@ -126,7 +115,6 @@ export async function startOnboardingBatch(
 							active: step.active,
 							progressChangedAt: step.progress_changed_at
 						}))
-						// Database CHECK constraints bound status and step_type to the contract's unions.
 					}) as PersonnelOnboarding
 				};
 			} catch (error) {
@@ -218,7 +206,6 @@ interface CompleteResult extends LifecycleResult {
 	incompleteCount: number;
 }
 
-/** `completedOn` is the member's local calendar day; the database admits only a day within one UTC day of its own. */
 export async function completeOnboarding(
 	ctx: OnboardingLifecyclePorts,
 	id: string,

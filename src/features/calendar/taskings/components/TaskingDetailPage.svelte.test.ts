@@ -160,7 +160,6 @@ describe('TaskingDetailPage', () => {
 	describe('undoing a picker save', () => {
 		const staffed: Tasking = { ...tasking, requirement: { count: 2, qualifications: null } };
 		const before = staffing(1, pick(BRUNO, 'Baker'));
-		// Read after the save, so it may already carry a newer revision than the one the save wrote.
 		const after = staffing(3, pick(ALICE, 'Avery'), pick(BRUNO, 'Baker'));
 		const picker: StaffingPicker = {
 			tasking: staffed,

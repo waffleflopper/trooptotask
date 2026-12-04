@@ -39,7 +39,6 @@
 	let entryDialogEntryId: string | null = null;
 	let entryDialogWasOpen = false;
 
-	// The edited row can remount (it changes group) or disappear (it left the filter), so the opener is not enough.
 	$effect.pre(() => {
 		const open = ctx.ratingModalOpen;
 		if (open && !entryDialogWasOpen) {
@@ -84,7 +83,6 @@
 	const ratingSchemeWriteAffordance = $derived(ctx.ratingSchemeWriteAffordance);
 	const showRatingSchemeWriteActions = $derived(ratingSchemeWriteAffordance.visible);
 	const canUseRatingSchemeWriteActions = $derived(ratingSchemeWriteAffordance.allowed);
-	// `?entry=<id>` opens that entry once, as a link from the person page; the param is then dropped so closing stays closed.
 	$effect(() => {
 		const id = visibleUrl().searchParams.get('entry');
 		if (!id) return;

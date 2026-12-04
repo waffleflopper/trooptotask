@@ -31,7 +31,6 @@ interface NotificationRow {
 	link: string | null;
 }
 
-/** A provider boundary with real filtering, pagination and observable inserted rows. */
 function createProvider(memberships: Membership[] = []) {
 	const state = {
 		memberships,
@@ -242,7 +241,6 @@ describe('notification producers', () => {
 			expect(provider.attempts).toHaveLength(1);
 			expect(logged).toHaveBeenCalledWith(expect.any(String), 'message=provider unavailable');
 
-			// There is no automatic retry or delivery guarantee: a caller initiates this second attempt.
 			provider.insertError = null;
 			await send();
 

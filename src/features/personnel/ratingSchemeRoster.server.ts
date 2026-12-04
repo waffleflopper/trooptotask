@@ -45,8 +45,6 @@ export function createSupabasePersonnelRatingSchemeRosterPort(
 				{ kind: 'unscoped' },
 				'personnel'
 			);
-			// Organization-wide so hiding does not depend on Group scope matching the entry's Person;
-			// the inner join bounds the read to rated People rather than the whole archive.
 			const rows = await queryScopedPersonnelRows(
 				getAdminClient,
 				actor.orgId,
@@ -81,8 +79,6 @@ export function createSupabasePersonnelRatingSchemeRosterPort(
 			);
 			const ids = [...new Set(personnelIds.map((id) => id.toLowerCase()))];
 			if (!ids.length) return true;
-			// The rated Person anchors write scope. This existence-only check admits
-			// evaluators elsewhere in the same Organization, including archived People.
 			const rows = await queryScopedPersonnelRows(
 				getAdminClient,
 				actor.orgId,

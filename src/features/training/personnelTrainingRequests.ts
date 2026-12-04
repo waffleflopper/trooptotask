@@ -6,7 +6,6 @@ import type { PersonnelTraining, TrainingRecordSave } from './training.types';
 export interface TrainingCompletionLog {
 	personnelId: string;
 	trainingTypeId: string;
-	/** Exactly one is set: the completion date, or the expiration date for an expiration-date-only type. */
 	completionDate: string | null;
 	expirationDate: string | null;
 	notes: string | null;
@@ -21,11 +20,6 @@ export interface TrainingCorrectionRequest {
 	notes?: string | null;
 }
 
-/**
- * Records many completions, in requests no larger than the server accepts. Per-record failures come back in `errors`,
- * indexed into `records`. A request that fails after an earlier one saved reports its records and the rest as errors,
- * so the caller keeps what saved; a failure before anything saved throws.
- */
 export async function recordTrainingCompletions(
 	orgId: string,
 	records: readonly TrainingBatchRecord[]
@@ -62,7 +56,6 @@ async function postTrainingBatch(
 	return response.json();
 }
 
-/** "2 not recorded. Baker: <reason>; <reason>": each failed record, by the Person's last name where it is known. */
 export function batchFailureMessage(
 	records: readonly Pick<TrainingBatchRecord, 'personnelId'>[],
 	errors: TrainingBatchImportResult['errors'],
@@ -83,7 +76,6 @@ export async function loadPersonTrainingRecords(orgId: string, personnelId: stri
 	return response.json();
 }
 
-/** Creates the Person's record for the type, or updates the one they have. */
 export async function saveTrainingRecord(orgId: string, record: TrainingRecordSave): Promise<PersonnelTraining> {
 	const response = await fetch(`/org/${orgId}/api/personnel-trainings`, {
 		method: 'POST',
@@ -129,7 +121,6 @@ export async function setTrainingExemption(
 	if (!response.ok) throw await buildRequestError(response, 'PUT', 'training exemption');
 }
 
-/** An uploaded certificate opens through the app; a legacy link to another site opens there and names it. */
 export function trainingCertificateLink(
 	orgId: string,
 	kind: 'current' | 'history',

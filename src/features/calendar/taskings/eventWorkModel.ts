@@ -11,10 +11,6 @@ export interface EventWorkDates {
 	execution: Pick<TaskingExecution, 'startsOn' | 'endsOn'> | null;
 }
 
-/**
- * Where a Tasking sits against its Event. Execution when its commitment or its suspense touches the
- * Event's dates; otherwise preparation when it is due before the Event starts, closeout when after it ends.
- */
 export function eventWorkPhase(work: EventWorkDates, event: EventDates): EventWorkPhase {
 	const touches =
 		(work.suspenseOn >= event.startsOn && work.suspenseOn <= event.endsOn) ||
@@ -23,7 +19,6 @@ export function eventWorkPhase(work: EventWorkDates, event: EventDates): EventWo
 	return work.suspenseOn < event.startsOn ? 'preparation' : 'closeout';
 }
 
-/** Another Group's or the Organization's Tasking under a shared Event, as the one-line row a reader outside it gets. */
 export type SummaryResponsibility = { kind: 'organization' } | { kind: 'group'; name: string };
 
 export interface TaskingSummary extends EventWorkDates {
@@ -31,7 +26,6 @@ export interface TaskingSummary extends EventWorkDates {
 	title: string;
 	responsibility: SummaryResponsibility;
 	status: TaskingStatusKind;
-	/** People required. Picked people are not counted until staffing exists. */
 	requiredCount: number | null;
 	pickedCount: number;
 }
@@ -68,7 +62,6 @@ export const taskingSummaryRowSchema = z
 		})
 	);
 
-/** Another Tasking under the same Event, as counts a reader outside it may see. */
 export interface EventContribution {
 	id: string;
 	title: string;
@@ -90,7 +83,6 @@ const itemDates = (item: EventWorkItem): EventWorkDates => (item.kind === 'full'
 const itemTitle = (item: EventWorkItem) => (item.kind === 'full' ? item.tasking.title : item.summary.title);
 const itemId = (item: EventWorkItem) => (item.kind === 'full' ? item.tasking.id : item.summary.id);
 
-/** Phases in order, each ordered by suspense, then outcome, then id. A phase with nothing in it is left out. */
 export function groupEventWork(event: EventDates, taskings: Tasking[], summaries: TaskingSummary[]): EventWorkGroup[] {
 	const items: EventWorkItem[] = [
 		...taskings.map((tasking): EventWorkItem => ({ kind: 'full', tasking })),
@@ -110,14 +102,9 @@ export function groupEventWork(event: EventDates, taskings: Tasking[], summaries
 export interface DateReviewItem {
 	tasking: Tasking;
 	phase: EventWorkPhase;
-	/** Set when the Event's new dates moved the Tasking into another phase. */
 	movedFrom: EventWorkPhase | null;
 }
 
-/**
- * The active Taskings an Event's date change leaves for review: the ones that changed phase and the
- * ones sitting outside the new dates. Nothing here is changed for the operator.
- */
 export function taskingsToReview(taskings: Tasking[], before: EventDates, after: EventDates): DateReviewItem[] {
 	return taskings
 		.filter((tasking) => isActiveStatus(tasking.status.kind))

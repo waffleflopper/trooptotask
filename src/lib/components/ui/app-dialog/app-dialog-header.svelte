@@ -11,7 +11,6 @@
 		children,
 		...restProps
 	}: WithElementRef<HTMLAttributes<HTMLDivElement>, HTMLDivElement> & {
-		/** A short mono line above the title. */
 		eyebrow?: string;
 		children?: Snippet;
 	} = $props();

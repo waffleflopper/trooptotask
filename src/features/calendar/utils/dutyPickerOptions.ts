@@ -3,7 +3,6 @@ import { buildGroupTree, type Group, type Personnel } from '$features/personnel/
 import { coveringLabel, type DutyAvailabilityIndex } from './dutyReadModel';
 import { effectLabel } from './plannerRosters';
 
-/** Someone or something a duty of this type may be given to, in name order. */
 export type AssigneeChoice =
 	| { readonly kind: 'group'; readonly id: string; readonly label: string }
 	| { readonly kind: 'personnel'; readonly id: string; readonly label: string; readonly prefix: string };
@@ -16,13 +15,9 @@ export type DutyPickerOption =
 			readonly label: string;
 			readonly prefix: string;
 			readonly current: boolean;
-			/** Roster code and reason, such as "Leave (A)", or without roster counts every availability entry covering the date whose status is not Still available. */
 			readonly unavailable?: string;
-			/** The roster count going into the date. Absent without roster counts. */
 			readonly count?: number;
-			/** Outside the roster's pool, so offered only to a name search. */
 			readonly offRoster: boolean;
-			/** The roster day failed to load, so the person has no count and is offered only to a name search. */
 			readonly countUnavailable?: true;
 	  };
 
@@ -33,17 +28,11 @@ export interface DutyPickerInput {
 	groups: readonly Group[];
 	availabilityByPerson: DutyAvailabilityIndex;
 	statusTypes: readonly StatusType[];
-	/** The roster on the date, when the operator can see roster counts. */
 	roster?: RosterDay;
-	/** A counted type whose roster day is not read yet: `loading` offers no one, `error` offers everyone not excused without counts. */
 	unreadRoster?: 'loading' | 'error';
 	currentAssigneeId?: string;
 }
 
-/**
- * A Group type offers every Group at any level, labelled by path; sorting the paths keeps each Group above the
- * ones under it. A person type offers everyone it does not excuse.
- */
 export function eligibleAssignees(
 	type: AssignmentType,
 	personnel: readonly Personnel[],
@@ -58,13 +47,6 @@ export function eligibleAssignees(
 	return notExcused(type, personnel).map(personChoice);
 }
 
-/**
- * Options for one slot. With a roster, the pool comes first and everyone else follows as off the roster. On a detail
- * day the pool is in roster order with counts, highest first and ties in DA 6 order; on any other day it is in DA 6
- * order without counts. Without a roster, or on a day before the roster's form that would not count, people are in
- * name order. While the roster day is unread, no one is offered on `loading`, and everyone not excused is tagged
- * `countUnavailable` on `error`.
- */
 export function dutyPickerOptions(input: DutyPickerInput): DutyPickerOption[] {
 	const isCurrent = (id: string) => id === input.currentAssigneeId;
 	if (input.type.assignTo === 'group') {
@@ -122,7 +104,6 @@ export function dutyPickerOptions(input: DutyPickerInput): DutyPickerOption[] {
 	return [...pool, ...others];
 }
 
-/** What saving duty on a day before the roster's form does: count, only move the form's start back, or neither. */
 export type BeforeRosterForm = { saving: 'counts' | 'moves-start' | 'ignored'; formStartsOn: string };
 
 export function beforeRosterForm(day: RosterDay | null | undefined): BeforeRosterForm | undefined {
@@ -131,10 +112,6 @@ export function beforeRosterForm(day: RosterDay | null | undefined): BeforeRoste
 	return { saving, formStartsOn: day.formStartsOn };
 }
 
-/**
- * The picker's Command filter: 1 when every typed word appears in the option's text, else 0.
- * Words match in any order, so "ortiz spc" finds the same person as "spc ortiz".
- */
 export function dutySearchScore(_value: string, search: string, keywords: readonly string[] = []): 1 | 0 {
 	const haystack = keywords.join(' ').toLowerCase();
 	return search

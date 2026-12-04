@@ -23,7 +23,6 @@ const resource = { kind: 'organization' } as const;
 
 const utcDate = (offsetDays: number) => addDays(new Date().toISOString().slice(0, 10), offsetDays);
 
-/** The device day must sit within a day of the server's UTC day, so a wrong clock cannot place a form boundary. */
 export function requireDeviceDate(today: string | undefined): asserts today is string {
 	if (!today || today < utcDate(-1) || today > utcDate(1)) fail(400, DEVICE_DATE_MESSAGE);
 }
@@ -32,11 +31,6 @@ const sameRules = (a: RosterRules, b: RosterRules) =>
 	a.weekendMode === b.weekendMode &&
 	JSON.stringify(a.pool && normalizePoolRules(a.pool)) === JSON.stringify(b.pool && normalizePoolRules(b.pool));
 
-/**
- * Saves one roster's settings. Excusals change in place. Changed rules close the open DA 6 form on `today`
- * with the record the engine computes, and the next form opens tomorrow carrying everyone's count.
- * Each step converges, so a retry after a partial failure finishes the save.
- */
 export async function saveRosterSettings(
 	ctx: RosterSettingsPorts,
 	input: Record<string, unknown>
@@ -86,10 +80,6 @@ export async function saveRosterSettings(
 	return excusalsChanged || rulesChanged ? findRosterType(ctx, id) : type;
 }
 
-/**
- * A type that becomes a Group assignment closes its open DA 6 form on `today` with the record the engine computes,
- * and keeps no form. Resolves without a change when the type keeps no form.
- */
 export async function endRoster(ctx: RosterSettingsPorts, id: string, today: string | undefined): Promise<void> {
 	const form = await ctx.calendarCatalogs.findOpenRosterForm(id);
 	if (!form) return;
@@ -112,7 +102,6 @@ async function findRosterType(ctx: RosterSettingsPorts, id: string): Promise<Sav
 	return type;
 }
 
-/** A form that has not started yet has no day to record, so it takes the new rules in place. */
 async function closing(
 	ctx: RosterSettingsPorts,
 	type: SavedAssignmentType,
@@ -126,11 +115,6 @@ async function closing(
 	return { record: { segments }, carry: carryOver(carry, form.rules.weekendMode, weekendMode) };
 }
 
-/**
- * The whole open form's facts through `through` (today unless a caller reads planned days too), capped at today
- * plus the Calendar's planning horizon, plus the day each side the engine reads for D and U. This type's duty days
- * include those of deleted assignees, which still moved everyone else's count.
- */
 export async function loadRosterFacts(
 	ctx: RosterSettingsPorts,
 	type: Pick<SavedAssignmentType, 'id' | 'name'>,

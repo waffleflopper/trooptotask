@@ -23,7 +23,6 @@
 		orgId: string;
 		personnelId: string;
 		asOf: string;
-		/** The viewer's IANA time zone, which decides the day an upload is dated. */
 		timeZone: string;
 		canManage: boolean;
 		onArchive: (record: PersonnelCounselingRecord) => Promise<void>;

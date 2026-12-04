@@ -34,16 +34,12 @@ export interface PersonnelPageData {
 	pinnedGroups: string[];
 	rankCatalog?: RankCatalogEntry[];
 	personnel?: Personnel[];
-	/** Org-configured loss warning window in days; `null` when the setting could not be read. */
 	lossWarningWindowDays?: number | null;
 	awardTrackingAcknowledgedPersonnelIds?: string[];
-	/** Features off for the unit, from the app shell's Organization row. */
 	disabledFeatures?: readonly FeatureKey[];
 	[key: string]: unknown;
 }
 
-// Reactive store accessors — injected so the context is testable without
-// importing the real module-singleton stores.
 export interface PersonnelStoreAccessor {
 	readonly items: Personnel[];
 }
@@ -193,14 +189,12 @@ export class PersonnelPageContext {
 		).allowed;
 	}
 
-	/** The detail page requires sensitive-record reading unscoped, so an actor without it can open no record. */
 	get canReadPersonnelDetails(): boolean {
 		return this.#org.affordanceForFeatureAction(POLICY_ACTION_CATALOG.personnel.readSensitiveRecords, {
 			kind: 'unscoped'
 		}).allowed;
 	}
 
-	/** The detail page also admits only records the header lets the actor manage. */
 	canOpenPersonnelDetail(person: Personnel): boolean {
 		return this.canReadPersonnelDetails && this.canManagePersonnelRecord(person);
 	}
@@ -287,7 +281,6 @@ export class PersonnelPageContext {
 		);
 	}
 
-	/** The loss warning window could not be read, so the roster shows no loss flags. */
 	get lossWarningsUnavailable(): boolean {
 		return this.#data.lossWarningWindowDays === null;
 	}
@@ -340,7 +333,6 @@ export class PersonnelPageContext {
 		return organizationGroupOrder(this.catalogGroups);
 	}
 
-	/** Pins belong to Organization-wide readers; a Group-scoped reader's saved pins are ignored. */
 	get canPinGroups(): boolean {
 		return this.#org.scopeSet.kind === 'organization';
 	}

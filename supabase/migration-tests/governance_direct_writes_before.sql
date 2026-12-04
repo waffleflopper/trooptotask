@@ -1,4 +1,3 @@
--- Saved governance rows before direct write authority narrows.
 CREATE SCHEMA IF NOT EXISTS upgrade_fixture;
 RESET ROLE;
 SELECT set_config('request.jwt.claim.sub', '', false);

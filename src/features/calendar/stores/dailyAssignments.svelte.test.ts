@@ -324,7 +324,6 @@ describe('dailyAssignmentsStore - core primitives composition', () => {
 			expect(result).toBe('unconfirmed');
 			expect(dailyAssignmentsStore.types).toEqual([guardType]);
 			expect(dailyAssignmentsStore.assignments).toEqual([assignment]);
-			// The caller names the failure, so the store adds no second message.
 			expect(errorToast).not.toHaveBeenCalled();
 		});
 
@@ -1619,7 +1618,6 @@ describe('dailyAssignmentsStore - roster saves', () => {
 	beforeEach(() => {
 		vi.restoreAllMocks();
 		releases = [];
-		// Only roster saves answer. Reads left over from earlier tests stay pending.
 		fetchMock = vi.fn((url: string) =>
 			url.endsWith('/roster') ? new Promise((resolve) => releases.push(resolve)) : new Promise(() => {})
 		);

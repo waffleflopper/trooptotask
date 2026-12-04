@@ -1,10 +1,3 @@
-/**
- * Auth events (login, MFA, rate-limit) are excluded from the results by default since
- * they are high-frequency and not useful in the general activity feed. They remain stored
- * in the database and could be queried directly if a dedicated security log view is added.
- *
- * Results are sorted newest-first and paged by cursor on (timestamp, id).
- */
 import { startOfDayIn, startOfNextDayIn } from '$lib/utils/dates';
 import { decodeAuditLogCursor, encodeAuditLogCursor, type AuditLogFilters } from './auditLogFilters';
 import type { AuditLogEntry, AuditLogQueryInput, AuditLogQueryResult } from './contracts';
@@ -14,7 +7,6 @@ import type {
 	OrganizationAuditStore
 } from './organizationAuditStore.server';
 
-/** Delivery binds source-owned reads after Audit admission, without producer imports here. */
 export interface AuditLabelReads {
 	personnelNames(ids: string[]): Promise<Map<string, string>>;
 	trainingTypeNames(ids: string[]): Promise<Map<string, string>>;
@@ -65,7 +57,6 @@ function enrichDetails(
 	return enriched;
 }
 
-/** An entry with saved labels reads as written. Only older entries look names up, which can change or vanish. */
 function hasSavedLabels(log: OrganizationAuditRow): boolean {
 	return !!(log.record_label || log.subject_label);
 }
@@ -111,7 +102,6 @@ async function hydrateAuditLogRows(rows: OrganizationAuditRow[], labels: AuditLa
 
 export const AUDIT_LOG_PAGE_SIZE = 50;
 
-/** The filters as the store reads them: the first day starts at its midnight and the last day ends at the next one. */
 function storeFilters(filters: AuditLogFilters, timeZone: string): OrganizationAuditFilters {
 	return {
 		personId: filters.personId,
@@ -122,10 +112,6 @@ function storeFilters(filters: AuditLogFilters, timeZone: string): OrganizationA
 	};
 }
 
-/**
- * One page of the unit log, newest first. Paging is by entries, not by action, so an action that wrote many entries can
- * span two pages. Its entries share one timestamp, so they sit together, and Activity joins them once both pages are loaded.
- */
 export async function fetchAuditLogs(
 	orgId: string,
 	store: OrganizationAuditStore,
@@ -147,7 +133,6 @@ export async function fetchAuditLogs(
 	};
 }
 
-/** The newest entry for one action, or null once retention has removed every one. */
 export async function fetchLatestAuditEvent(
 	orgId: string,
 	store: OrganizationAuditStore,

@@ -2,7 +2,6 @@ import type { SupabaseClient } from '$lib/server/database';
 import { selectAllSupabaseRows } from '$lib/server/supabasePagination.server';
 import type { OrganizationRetentionSettingsReader } from './settingsTypes';
 
-/** Bind after cron admission. Complete discovery precedes every resource owner's cleanup. */
 export function createSupabaseOrganizationRetentionSettingsReader(
 	client: SupabaseClient
 ): OrganizationRetentionSettingsReader {

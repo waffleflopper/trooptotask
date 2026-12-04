@@ -11,15 +11,12 @@ import {
 } from './calendarReports';
 
 export interface AvailabilityBoardInput {
-	/** Everyone counted, already narrowed by the Group and MOS filters. */
 	personnel: Personnel[];
 	entries: AvailabilityEntry[];
 	statusTypes: StatusType[];
-	/** Only entries of these Status Types make a person away. */
 	awayStatusTypeIds: ReadonlySet<string>;
 	groups: readonly Group[];
 	selectedRootIds: ReadonlySet<string>;
-	/** People outside the Group tree get an Unassigned row. */
 	includeUnassigned: boolean;
 	startDate: string;
 	endDate: string;
@@ -28,11 +25,8 @@ export interface AvailabilityBoardInput {
 export interface AvailabilityBoard {
 	days: ForecastDay[];
 	readiness: GroupReadinessResult;
-	/** The day with the smallest exact share here, the earliest on a tie; null for an empty selection. */
 	lowest: ForecastDay | null;
-	/** Days below 80% here, on the exact fraction. */
 	daysUnderTarget: number;
-	/** Top-level Group rows that fall below 50% on any day. */
 	groupsUnderHalf: string[];
 }
 
@@ -40,7 +34,6 @@ export function availableShare(cell: ReadinessCell): number {
 	return cell.totalPersonnel > 0 ? cell.availableCount / cell.totalPersonnel : 1;
 }
 
-/** The smallest exact share, the earliest cell on a tie. */
 export function lowestCell<T extends ReadinessCell>(cells: readonly T[]): T | null {
 	return cells.reduce<T | null>(
 		(lowest, cell) => (lowest === null || availableShare(cell) < availableShare(lowest) ? cell : lowest),
@@ -72,15 +65,12 @@ export function computeAvailabilityBoard(input: AvailabilityBoardInput): Availab
 	};
 }
 
-/** The day dated `date`, or the first day when the range does not hold it. */
 export function dayOnOrFirst(days: readonly ForecastDay[], date: string | null): ForecastDay | null {
 	return days.find((day) => day.date === date) ?? days[0] ?? null;
 }
 
 export interface AwayCauses {
-	/** The largest statuses by head count, ties in Status Type order. */
 	top: { statusTypeId: string; count: number }[];
-	/** Away people in the statuses left out of `top`. */
 	otherCount: number;
 }
 
@@ -98,13 +88,10 @@ export interface WhoIsOutGroup {
 	statusColor: string;
 	statusTextColor: string;
 	people: AwayPerson[];
-	/** Earliest known return, or null when nobody's return falls inside the range. */
 	earliestReturn: string | null;
-	/** Latest return, or null when someone is still away at the range end. */
 	latestReturn: string | null;
 }
 
-/** The people away on `day` grouped by status, the largest group first and ties in Status Type order. */
 export function groupWhoIsOut(day: ForecastDay, statusTypes: readonly StatusType[]): WhoIsOutGroup[] {
 	const byId = new Map(statusTypes.map((status) => [status.id, status]));
 	return day.awayByStatus

@@ -91,7 +91,6 @@ function staffingChanges(fact: Extract<TaskingActivityFact, { kind: 'staffing_ch
 	return changes.filter(Boolean).join('. ') || 'Changed who is picked';
 }
 
-/** One Activity line, with a reason or note kept apart so it reads as the actor's own words. */
 export function describeActivity(
 	fact: TaskingActivityFact,
 	groups: GroupLabels,
@@ -169,7 +168,6 @@ export function describeActivity(
 
 const dayCount = (days: number) => `${days} ${days === 1 ? 'day' : 'days'}`;
 
-/** How the suspense stands today, or how it was met once the Tasking closed. */
 export function suspenseNote(tasking: Pick<Tasking, 'status' | 'suspenseOn'>, today: string): string {
 	const { status } = tasking;
 	if (status.kind === 'completed') {
@@ -182,7 +180,6 @@ export function suspenseNote(tasking: Pick<Tasking, 'status' | 'suspenseOn'>, to
 	return days > 0 ? `In ${dayCount(days)}` : `Overdue by ${dayCount(-days)}`;
 }
 
-/** The rail's one sentence on what the status means and what does not change it. */
 export function statusSentence(tasking: Tasking, picked: number | null, today: string): string {
 	switch (tasking.status.kind) {
 		case 'open':
@@ -205,7 +202,6 @@ export function statusSentence(tasking: Tasking, picked: number | null, today: s
 	}
 }
 
-/** Who may act on this Tasking now, said in a sentence instead of role names. Nothing once it is cancelled. */
 export function whoCanNote(
 	tasking: Pick<Tasking, 'status' | 'responsibility'>,
 	groups: GroupLabels,
@@ -229,7 +225,6 @@ export function whoCanNote(
 	return { label, text: `${group} leaders who manage the calendar, from ${group}'s roster. ${staff}.` };
 }
 
-/** "Wed 14 Oct, 1720": when a status was set, in the reader's day and military time. */
 export function statusMoment(at: string): string {
 	const date = new Date(at);
 	const time = `${String(date.getHours()).padStart(2, '0')}${String(date.getMinutes()).padStart(2, '0')}`;

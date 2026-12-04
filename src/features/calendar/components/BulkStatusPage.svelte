@@ -39,7 +39,6 @@
 				data?: CalendarWorkspaceData;
 			};
 		};
-		/** Shown while Add keeps dates a workspace refresh could not read again. */
 		staleRefreshAlert?: Snippet;
 	}
 
@@ -60,14 +59,11 @@
 
 	const tabFrom = (params: Pick<URLSearchParams, 'get'>): Tab => (params.get('tab') === 'remove' ? 'remove' : 'add');
 
-	// Read on navigation only. Closing Help steps back through the entry it opened from before restoring the tab, and
-	// following the URL there would swap the form out and drop its selection.
 	let activeTab = $state<Tab>(tabFrom(visibleUrl().searchParams));
 	afterNavigate(() => {
 		activeTab = tabFrom(visibleUrl().searchParams);
 	});
 
-	// Only the Add form takes a prefill, and only while Taskings exist; it travels in the link so a reload keeps it.
 	const prefill = $derived(
 		activeTab === 'add' && !data.disabledFeatures?.includes('eventsAndTaskings')
 			? readAvailabilityPrefill(visibleUrl().searchParams)
@@ -76,7 +72,6 @@
 	const prefillKey = $derived(prefill ? JSON.stringify(prefill) : '');
 	const backHref = $derived(prefill ? taskingHref(orgUrlSegment, prefill.taskingId) : `/org/${orgUrlSegment}/calendar`);
 
-	// Switching tabs replaces the form, so a save that finishes later belongs to a form that is gone.
 	let formGeneration = 0;
 	let applyingGeneration = -1;
 
@@ -98,14 +93,12 @@
 		}).scoped(org.scopeSet, { status: 'active' })
 	);
 	const scopedPBG = $derived(rosterView.personnelByGroup);
-	// Each mounted scope owns its pending range loads, even after A → B → A.
 	let active = true;
 	onDestroy(() => {
 		active = false;
 	});
 
 	let applyingOrgId = '';
-	/** The Tasking a prefilled Add returns to, fixed when the save starts. */
 	let applyingTaskingPath: string | null = null;
 
 	async function handleBulkApply(
@@ -126,11 +119,6 @@
 		);
 	}
 
-	// Undo belongs to this route and Organization: leaving either turns it off. The page component is replaced whenever
-	// the Calendar data refreshes after a save, so the route is compared by URL, not by this component's lifetime. It is
-	// fixed at mount: a save that lands after the reader left still binds its Undo to this page.
-	// A prefilled Add returns to its Tasking on its own, so its Undo also works there, and refreshes that Tasking's
-	// coverage, which loads under the Calendar events dependency.
 	const path = page.url.pathname;
 	function undoAction(change: AvailabilityUndoChange) {
 		const orgId = data.orgId;
@@ -156,11 +144,9 @@
 	}
 
 	function handleAddComplete() {
-		// The reader already chose to go elsewhere; returning or refreshing now would cancel that navigation.
 		if (navigating.to) return;
 		const sameForm = applyingGeneration === formGeneration;
 		const returnTo = prefill && sameForm && active && data.orgId === applyingOrgId ? backHref : null;
-		// A separate invalidate would cancel a navigation started before it, so refresh as part of leaving.
 		if (returnTo) {
 			void goto(resolve(returnTo as '/'), {
 				invalidate: ['app:calendar-data']

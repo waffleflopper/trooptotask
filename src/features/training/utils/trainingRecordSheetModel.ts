@@ -12,7 +12,6 @@ export interface RecordSheetItem {
 	record: PersonnelTraining | undefined;
 	statusInfo: TrainingStatusInfo;
 	renewal: RenewalMode;
-	/** Why the type does not apply, for a not-required item. */
 	reason: string | null;
 }
 
@@ -23,7 +22,6 @@ export interface TrainingRecordSheetModel {
 	current: RecordSheetItem[];
 	notRequired: RecordSheetItem[];
 	exempt: RecordSheetItem[];
-	/** Needs-action items one click can record: a card-date type needs the date on the card. */
 	recordableToday: RecordSheetItem[];
 	segments: ReadinessSegment[];
 	ready: number;
@@ -49,7 +47,6 @@ function daysLeft(item: RecordSheetItem): number {
 	return item.statusInfo.daysUntilExpiration ?? 0;
 }
 
-/** What one Soldier still owes, in the order a leader works through it, and the readiness bar above it. */
 export function buildTrainingRecordSheet(input: {
 	person: Personnel;
 	types: TrainingType[];

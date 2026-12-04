@@ -5,25 +5,17 @@
 
 	interface Props {
 		editing: boolean;
-		/** `row` drops the card chrome for an editor that sits inside a surface the host already draws, such as a table row. */
 		variant?: 'card' | 'row';
-		/** Names the open editor for assistive technology. */
 		label: string;
-		/** The command in flight. It disables every footer action so a second command cannot overlap it. */
 		pending?: 'save' | 'archive' | null;
 		error?: string;
-		/** Holds Save back, such as while nothing has changed. */
 		saveDisabled?: boolean;
 		onSave: () => void;
 		onCancel: () => void;
-		/** Shows an Archive action in the editor; the read view carries none. */
 		onArchive?: () => void;
-		/** What shows when the row is not editing. A host that mounts the editor only while editing omits it. */
 		display?: Snippet;
 		editor: Snippet;
-		/** A control that sits before Archive in the editor footer, such as a due date. */
 		lead?: Snippet;
-		/** A control that sits before Cancel, such as a link to the full form. */
 		actions?: Snippet;
 	}
 

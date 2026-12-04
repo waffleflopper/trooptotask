@@ -1,4 +1,3 @@
--- Retain history while rejecting new foreign links and cross-Organization delete effects.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -35,8 +34,6 @@ SELECT results_eq($$ SELECT to_jsonb(e) - 'updated_at' FROM public.rating_scheme
   $$ SELECT (row_data - 'updated_at') || jsonb_build_object('notes', 'Unrelated historical edit')
     FROM upgrade_fixture.rating_scheme_evaluator_before WHERE row_id = 'd1602000-0000-4000-8000-000000000402' $$,
   'the unrelated edit retains all four historical links and every other saved fact');
--- Capture the actual post-edit state, including the normal update timestamp,
--- so rejected deletion must restore every byte of both Organizations' rows.
 CREATE TEMP TABLE evaluator_delete_before AS SELECT * FROM evaluator_current_rows;
 
 SET LOCAL ROLE service_role;
@@ -67,8 +64,6 @@ SELECT results_eq($$ SELECT * FROM evaluator_current_rows ORDER BY table_name, r
   $$ SELECT * FROM evaluator_delete_before ORDER BY table_name, row_id $$,
   'rejected deletion rolls back both Organizations, all four local clears, timestamps and the rated cascade');
 
--- Several SET NULL actions can recheck untouched legacy-invalid slots on the
--- same row. Preserve that row and reject deletion; do not hide this release limit.
 SET LOCAL ROLE service_role;
 SELECT throws_ok($$ DELETE FROM public.personnel WHERE id = 'd1602000-0000-4000-8000-000000000302'; SET CONSTRAINTS ALL IMMEDIATE $$,
   '23503', NULL, 'mixed legacy evaluator slots can block deletion of a local Person');

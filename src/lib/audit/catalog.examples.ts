@@ -1,7 +1,6 @@
 import type { AuditKindName } from './catalog';
 import type { SavedAuditEntry } from './kinds/shared';
 
-/** A complete saved entry and its sentence for every cataloged kind; adding a kind without one fails to compile. */
 export const EXAMPLES: Record<AuditKindName, { entry: Omit<SavedAuditEntry, 'action'>; sentence: string }> = {
 	'availability.created': {
 		entry: {

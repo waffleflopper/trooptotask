@@ -4,9 +4,7 @@
 
 	interface Props {
 		groupName: string;
-		/** 0 for a top band; sub-group headers are slimmer, indented and unshaded. */
 		level?: number;
-		/** People in the Group and its sub-groups, shown in a nested tree. */
 		count?: number;
 		isCollapsed?: boolean;
 		isPinned?: boolean;

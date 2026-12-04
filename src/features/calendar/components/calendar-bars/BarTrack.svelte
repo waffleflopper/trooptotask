@@ -15,10 +15,8 @@
 		onPressEdge?: (event: PointerEvent, bar: CalendarBar, edge: 'start' | 'end') => void;
 		onOpenEntry?: (entry: AvailabilityEntry, anchor: HTMLElement) => void;
 		onOpenOverflow?: (entryIds: readonly string[], anchor: HTMLElement) => void;
-		/** Days whose bottom lane holds a marker; `fitMarkers` keeps bars out of their space. */
 		markers?: readonly MarkedDay[];
 		marker?: Snippet<[number]>;
-		/** Taskings the Person is picked for, drawn in the reserved last row. */
 		commitments?: readonly CommitmentSegment[];
 	}
 
@@ -60,7 +58,6 @@
 	}
 </script>
 
-<!-- The last grid row is the reserved commitment slot, so filling it can never move a bar. -->
 <div
 	data-slot="bar-track"
 	class={[
@@ -78,7 +75,6 @@
 		{@const pieces = piecesOf(bar)}
 		{#each pieces as piece, at (piece.start)}
 			{@const first = at === 0}
-			<!-- Later pieces repeat the first one's action for the pointer only, so the entry stays one stop. -->
 			<button
 				type="button"
 				class={[
@@ -96,7 +92,6 @@
 				data-entry-id={first ? bar.entry.id : undefined}
 				onclick={(event) => onOpenEntry?.(bar.entry, event.currentTarget)}
 			>
-				<!-- Hover text sits inside the button, where it cannot become a description that repeats the name. -->
 				<StatusBar
 					class="h-full w-full"
 					title={name}
@@ -112,7 +107,6 @@
 			{#each EDGES as edge (edge)}
 				{@const piece = edge === 'start' ? pieces[0] : pieces[pieces.length - 1]}
 				{#if !(edge === 'start' ? bar.continuesBefore : bar.continuesAfter)}
-					<!-- A sibling of the bar rather than a child, because pointer events on a button's children are not reliable. -->
 					<span
 						aria-hidden="true"
 						data-edge={edge}

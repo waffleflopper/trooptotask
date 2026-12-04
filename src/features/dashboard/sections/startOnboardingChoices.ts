@@ -8,11 +8,9 @@ const { onboarding, personnel } = POLICY_ACTION_CATALOG;
 export interface StartOnboardingChoices {
 	people: Personnel[];
 	startedPersonnelIds: string[];
-	/** Groups the viewer may add a Person to. */
 	groups: Group[];
 	allowUnassigned: boolean;
 	canAddPerson: boolean;
-	/** Someone can be chosen or added, so the dialog can finish. */
 	usable: boolean;
 }
 

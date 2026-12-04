@@ -19,7 +19,6 @@ export async function autoAcceptOrgInvites(
 	try {
 		const normalizedEmail = email.trim().toLowerCase();
 		if (!normalizedEmail) throw new InvitationAcceptanceError(0);
-		// Validate each page before pagination can turn a missing payload into an empty list.
 		const { data: invitations, error } = await selectAllSupabaseRows<{ id: string }>(async (from, to) => {
 			const result = await supabase
 				.from('organization_invitations')
@@ -37,7 +36,6 @@ export async function autoAcceptOrgInvites(
 			return result;
 		});
 		if (error || !invitations) throw new InvitationAcceptanceError(0);
-		// Fetch the whole snapshot before mutations remove rows from the pending query.
 		for (const invitation of invitations) {
 			const result = await supabase
 				.rpc('accept_organization_invitation', { p_invitation_id: invitation.id })

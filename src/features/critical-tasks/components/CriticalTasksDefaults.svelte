@@ -108,8 +108,6 @@
 			close();
 			toastStore.success('Critical Tasks defaults saved');
 		}
-		// Even after leaving the dialog, so this Organization's workspace never keeps the old thresholds.
-		// Last, because the workspace layout unmounts this page while the refresh loads.
 		if (page.params.orgId === requestOrgSegment) await invalidate('app:critical-tasks-data');
 	}
 </script>

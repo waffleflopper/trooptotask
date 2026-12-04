@@ -211,10 +211,8 @@ describe('training types page', () => {
 			}
 		});
 		const shown = await screen.findByRole('button', { name: 'CPR' });
-		// The first load is over only once every lane has landed.
 		await new Promise((resolve) => setTimeout(resolve, 0));
 
-		// A refresh under the same access keeps the rows on screen while its roster is still out.
 		await view.rerender({
 			data: {
 				shell: shellWith('admin'),
@@ -236,7 +234,6 @@ describe('training types page', () => {
 			} as never
 		});
 
-		// The types have landed; the roster alone holds the page back.
 		for (let turn = 0; turn < 5; turn++) {
 			expect(screen.queryByRole('button', { name: 'CPR' })).toBeNull();
 			expect(screen.getByRole('status', { name: 'Loading training types' })).toBeTruthy();

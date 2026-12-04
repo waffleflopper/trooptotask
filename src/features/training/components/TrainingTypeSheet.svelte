@@ -43,22 +43,16 @@
 		returnFocus,
 		onClose
 	}: {
-		/** Nothing is written once the page shows another Organization than the one the sheet opened in. */
 		org: TrainingPageAccess;
-		/** The type being edited, or null for a new one that goes to the end of the order. */
 		type: TrainingType | null;
-		/** The edited type's place in the column order. */
 		position: number;
 		catalogSize: number;
 		nextSortOrder: number;
-		/** Active personnel, who the applies-to counts and name previews come from. */
 		personnel: Personnel[];
 		rankCatalog: RankCatalogEntry[] | undefined;
 		today: string;
 		onSaved: (typeId: string) => void;
-		/** The type was archived. Its records stay, and the page lists it under Archived. */
 		onArchived: () => void;
-		/** Puts focus back where the sheet came from; the page knows whether that row or button still exists. */
 		returnFocus: () => void;
 		onClose: () => void;
 	} = $props();
@@ -147,7 +141,6 @@
 		return more > 0 ? `${shownNames.join(', ')} and ${more} more` : shownNames.join(', ');
 	}
 
-	// Values typed before switching how a type renews come back when the user switches back.
 	let lastRenewal = untrack(() => ({
 		months: draft.preservedRenewalFields.expirationMonths ?? 12,
 		firstWarningDays: draft.preservedRenewalFields.warningDaysYellow,

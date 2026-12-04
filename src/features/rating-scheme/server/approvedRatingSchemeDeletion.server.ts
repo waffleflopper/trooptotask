@@ -20,7 +20,6 @@ export interface ApprovedRatingSchemeDeletionPort {
 	): Promise<void>;
 }
 
-/** Delete an entry and approve its pending Organization review in one database command. */
 export function createSupabaseApprovedRatingSchemeDeletionPort(
 	getAdminClient: () => SupabaseClient
 ): ApprovedRatingSchemeDeletionPort {

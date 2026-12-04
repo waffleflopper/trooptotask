@@ -1,4 +1,3 @@
-// Synthetic claims for already-verified request fixtures. Not a signed provider token.
 export function passwordSessionToken(
 	actor: string,
 	label = 'admitted',

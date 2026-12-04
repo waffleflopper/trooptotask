@@ -94,7 +94,6 @@ export function rosterFacts(
 	};
 }
 
-/** Paper frame R4: Staff Duty, 1 to 24 Oct 2026, one track, today 16 Oct. */
 export const R4_STARTING: readonly [rank: string, lastName: string, count: number][] = [
 	['SSG', 'Alvarez', 9],
 	['SSG', 'Hale', 4],
@@ -142,7 +141,6 @@ export function octoberDate(day: number): DateKey {
 	return `2026-10-${String(day).padStart(2, '0')}`;
 }
 
-/** R4 with no assignments: the facts a fill starts from. */
 export function r4Facts(): RosterFacts {
 	return rosterFacts({
 		window: { from: '2026-10-01', through: '2026-10-24' },
@@ -157,7 +155,6 @@ export function r4Facts(): RosterFacts {
 	});
 }
 
-/** R4 with its 24 assignments stored: manual through today, roster picks after. */
 export function storedR4(): RosterFacts {
 	return {
 		...r4Facts(),
@@ -167,7 +164,6 @@ export function storedR4(): RosterFacts {
 	};
 }
 
-/** One line per row as the paper form reads: `*13` pulled duty, `A` away, `D5` other duty, `.` not on the roster. */
 export function gridLines(segment: Da6Segment): string[] {
 	return segment.rows.map((row, index) =>
 		[
@@ -183,7 +179,6 @@ export function gridLines(segment: Da6Segment): string[] {
 	);
 }
 
-/** Kim and Patel's published exchange, with Moss next in the rotation. */
 export function swapExample(swapped = false): RosterFacts {
 	return rosterFacts({
 		today: '2026-10-20',

@@ -8,7 +8,6 @@
 	interface Props {
 		headerCells: readonly CalendarDateHeaderState[];
 		lanes?: readonly CalendarLane[];
-		/** Suspenses by visible day, drawn in each date header's corner. */
 		suspenses?: readonly SuspenseLaneDay[];
 		onDateClick?: (date: Date) => void;
 		scrollLeft?: number;
@@ -38,7 +37,6 @@
 			</div>
 			{#each headerCells as header, index (header.dateKey)}
 				{@const suspense = suspenses?.[index]}
-				<!-- The diamond is the header's sibling: a control cannot sit inside the date's button. -->
 				<div class="relative grid min-w-0">
 					<Button
 						variant="cell"

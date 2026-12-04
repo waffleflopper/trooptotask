@@ -146,10 +146,6 @@ function currentCount(items: ReadonlyArray<{ status: string }>): number {
 	return items.filter((item) => item.status === 'current').length;
 }
 
-/**
- * Ranks every readiness problem for one Person. A failed source is reported, never read as clear; a
- * feature the unit turned off is neither.
- */
 export function buildPersonnelAttention(input: AttentionInput): PersonnelAttention {
 	const training = trainingItems(input.training);
 	const criticalTasks = criticalTaskItems(input.criticalTasks);

@@ -25,7 +25,6 @@
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import { cn } from '$lib/utils.js';
 
-	/** `compact` draws each row on one line, title then state and timing, for a narrow side panel. */
 	let { rows, label, compact = false }: { rows: AttentionListRow[]; label: string; compact?: boolean } = $props();
 </script>
 

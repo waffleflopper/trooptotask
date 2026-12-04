@@ -18,7 +18,7 @@
 	import * as Select from '$lib/components/ui/select';
 	import { Spinner } from '$lib/components/ui/spinner';
 	import { Textarea } from '$lib/components/ui/textarea';
-	import { rejectedRequestMessage, withinOrganizationLifetime } from '$lib/stores/core';
+	import { rejectedRequestMessage, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import { PendingSave } from '$lib/utils/pendingSave.svelte';
 	import { eventDateRange } from '../../events/eventModel';
@@ -37,18 +37,13 @@
 	interface Props {
 		orgId: string;
 		orgName: string;
-		/** The Tasking to edit. Without it the dialog creates one. */
 		tasking?: Tasking;
-		/** The Event a new Tasking starts linked to. */
 		linkTo?: TaskingEventOption;
 		choices: TaskingChoices;
-		/** Organization level, and moving responsibility at all, belong to Organization-wide operators. */
 		organizationWide: boolean;
 		onSaved: (tasking: Tasking) => void;
 		onClose: () => void;
-		/** Saving is in flight. The hosting dialog blocks dismissal while it is. */
 		busy?: boolean;
-		/** The entries differ from where the form started. The hosting dialog blocks dismissal while they do. */
 		dirty?: boolean;
 	}
 
@@ -66,7 +61,6 @@
 	}: Props = $props();
 
 	type Owner = 'group' | 'organization' | '';
-	/** Each row's id is minted once and becomes the item's id, so a resend finds the item instead of adding another. */
 	type EquipmentRow = { id: string; name: string; quantity: string };
 	type ChecklistRow = { id: string; label: string };
 
@@ -220,20 +214,19 @@
 		void focusLater('tasking-instructions');
 	}
 
-	/** The Tasking already exists, so a list item that fails is named for the operator to add again. */
 	async function addLists(saved: Tasking, equipment: EquipmentRow[], checklist: ChecklistRow[]) {
 		const unsaved: string[] = [];
 		for (const row of equipment) {
 			const draft = { name: row.name.trim(), quantity: Number(row.quantity), securedQuantity: 0 };
 			try {
-				await withinOrganizationLifetime(addEquipmentRequest(orgId, saved.id, row.id, draft), () => open);
+				await settleOnlyWithinOrganizationLifetime(addEquipmentRequest(orgId, saved.id, row.id, draft), () => open);
 			} catch {
 				unsaved.push(draft.name);
 			}
 		}
 		for (const row of checklist) {
 			try {
-				await withinOrganizationLifetime(
+				await settleOnlyWithinOrganizationLifetime(
 					addChecklistItemRequest(orgId, saved.id, row.id, row.label.trim()),
 					() => open
 				);
@@ -255,7 +248,7 @@
 			let saved: Tasking;
 			try {
 				const request = initial ? updateTaskingRequest(orgId, id, draft) : createTaskingRequest(orgId, id, draft);
-				saved = await withinOrganizationLifetime(request, () => open);
+				saved = await settleOnlyWithinOrganizationLifetime(request, () => open);
 			} catch (error) {
 				saveError = rejectedRequestMessage(error, 'The tasking was not saved. Your entries are kept, so try again.');
 				return;

@@ -1,4 +1,3 @@
-/** Posts one change to the unit's settings. A refusal throws the server's reason. */
 export async function saveOrganizationSettings(orgUrlSegment: string, body: Record<string, unknown>): Promise<void> {
 	const response = await fetch(`/org/${orgUrlSegment}/api/organization/settings`, {
 		method: 'POST',

@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 
-// Source facts for a combined Dashboard run. Expected results belong to its recipe.
 export async function seedDashboard({ client, fixture, tag, ownedState, save }) {
 	if (ownedState.seeded.some((item) => item.kind === 'dashboard'))
 		throw new Error('Clean the existing Dashboard seed before preparing another cohort.');
@@ -10,7 +9,6 @@ export async function seedDashboard({ client, fixture, tag, ownedState, save }) 
 		value.setDate(value.getDate() + offset);
 		return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
 	};
-	// Required and Targeted renew every 12 months, so a completion one year before a date expires on that date.
 	const completedYearBefore = (offset) =>
 		`${Number(date(offset).slice(0, 4)) - 1}${date(offset).slice(4).replace('-02-29', '-02-28')}`;
 	const loss = randomUUID();
@@ -304,7 +302,6 @@ export async function seedDashboardCurrency({ client, fixture, tag, ownedState, 
 	};
 }
 
-/** Seven Alpha People out today and returning within a week, four with an ETS, so Coming and going and Needs you pass their row limits while Bottom line lists all eight People out without a toggle. */
 export async function seedDashboardOverflow({ client, fixture, tag, ownedState, save }) {
 	if (ownedState.seeded.some((item) => item.kind === 'dashboard-overflow'))
 		throw new Error('Clean the existing Dashboard overflow seed before preparing another cohort.');

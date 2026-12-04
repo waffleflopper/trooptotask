@@ -56,7 +56,6 @@ describe('fetchOnboardingBootstrap', () => {
 		try {
 			const ctx = createWritePortsContext({ auth: { orgId: ORG } });
 			ctx.store.seed('personnel', [{ id: 'p1', organization_id: ORG, rank: 'SPC', archived_at: null }]);
-			// The window on 2027-01-10 starts on 2026-10-13.
 			ctx.store.seed('personnel_onboardings', [
 				makeOnboardingRow({ id: 'edge', status: 'completed', started_at: '2026-10-01', completed_at: '2026-10-13' }),
 				makeOnboardingRow({ id: 'two', status: 'completed', started_at: '2027-01-01', completed_at: '2027-01-03' }),
@@ -130,7 +129,6 @@ describe('fetchOnboardingBootstrap', () => {
 			const findMemberLabels = ctx.organizationSettings.findMemberLabels;
 			const listRoster = ctx.personnelOnboardingRoster.listRoster;
 
-			// The roster read cannot finish until the lookup has begun, so a lookup after the reads would never run.
 			const result = await fetchOnboardingBootstrap(
 				{
 					...ctx,
@@ -803,7 +801,6 @@ describe('fetchOnboardingBootstrap', () => {
 				]
 			}
 		]);
-		// Training-backed hydration reads step progress directly.
 		ctx.store.seed('onboarding_step_progress', [
 			{
 				id: 'sp1',

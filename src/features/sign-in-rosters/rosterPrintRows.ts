@@ -6,16 +6,12 @@ export interface RosterPrintPerson {
 	lastName: string;
 	firstName: string;
 	group: string;
-	/** Absent on Rosters saved before snapshots carried the Group id. */
 	groupId?: string | null;
-	/** The Groups above `groupId` when it was saved; absent on Rosters saved before Groups nested. */
 	groupAncestors?: readonly { id: string; name: string }[];
 }
 
-/** How a printed Roster splits. `groupIds` are the top-level Groups it was drawn from; none means the whole view. */
 export type RosterSplit = { separateByGroup: false } | { separateByGroup: true; groupIds: readonly string[] };
 
-/** A saved Roster splits by the Groups its filter chose; an old filter without them splits like the whole view. */
 export function rosterSplit(roster: {
 	separateByGroup: boolean;
 	filterConfig: { groups?: readonly string[] } | null;
@@ -29,7 +25,6 @@ export type RosterPrintRow =
 	| { kind: 'group'; name: string }
 	| { kind: 'person'; number: number; rank: string; name: string };
 
-/** The page's rows in print order, shared by the PDF and the preview so the two cannot drift. */
 export function rosterPrintRows(
 	snapshot: readonly RosterPrintPerson[],
 	split: RosterSplit,
@@ -51,12 +46,6 @@ export function rosterPrintRows(
 	return rows;
 }
 
-/**
- * Sections for each top-level Group the Roster was drawn from, or each one when it was drawn from everyone. A Group whose
- * sub-groups hold saved people opens into its HQ and then each such sub-group's whole subtree, path-labelled. A Roster prints under the Groups
- * and the nesting saved with it, so a reprint after a rename, move or delete reads as printed; Groups it never saved keep
- * today's names and parents. People whose Group is not in either keep their saved Group name, and the ungrouped print last.
- */
 function sectionsByGroup(
 	snapshot: readonly RosterPrintPerson[],
 	groupIds: readonly string[],
@@ -64,7 +53,6 @@ function sectionsByGroup(
 	groups: readonly Group[]
 ): { name: string; people: readonly RosterPrintPerson[] }[] {
 	const printed = buildGroupTree(savedGroups(snapshot, groups), { pinnedIds: tree.roots.map((root) => root.id) });
-	// How many roots the printed tree has depends on who reprints it, so the root stays in every path.
 	const label = (id: string) => printed.label(id, { keepRoot: true });
 	const idsByName = new Map<string, string[]>();
 	for (const group of groups) idsByName.set(group.name, [...(idsByName.get(group.name) ?? []), group.id]);
@@ -107,11 +95,6 @@ function sectionsByGroup(
 	return sections;
 }
 
-/**
- * Today's catalog with every Group the Roster saved restored to its saved name and, where the snapshot carries ancestry,
- * its saved parent. The top of each saved chain was a root for the saver. Rosters saved before Groups nested restore
- * names only.
- */
 function savedGroups(snapshot: readonly RosterPrintPerson[], groups: readonly Group[]): Group[] {
 	const byId = new Map(groups.map((group) => [group.id, group]));
 	for (const person of snapshot) {

@@ -17,7 +17,6 @@ export interface DeletionRequestCancellationContext {
 	cancellation: DeletionRequestCancellationPort;
 }
 
-/** Keep request history; cancellation never applies the requested source effect. */
 export async function cancelDeletionRequest(ctx: DeletionRequestCancellationContext, requestId: string): Promise<void> {
 	const request = await ctx.store.findPendingById(ctx.auth.orgId, requestId);
 	if (!request) fail(404, 'Pending deletion request not found');

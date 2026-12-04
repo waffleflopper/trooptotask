@@ -24,7 +24,6 @@
 
 	let edit = $state<FollowUpEdit>({ title: '', notes: '', dueDate: '' });
 	let pending = $state<'save' | 'archive' | null>(null);
-	// A save or archive that finishes after its editor closed or reopened must not close the newer editor.
 	let session = 0;
 	$effect(() => () => session++);
 	let titleButton = $state<HTMLElement | null>(null);

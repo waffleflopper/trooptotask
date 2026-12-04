@@ -9,7 +9,6 @@
 	const PLATOON = SQUAD * 3;
 	const platoons = ['1ST PLATOON', '2ND PLATOON', '3RD PLATOON'];
 
-	// Each tier covers a contiguous run of the 81 Soldier cells, platoon by platoon and squad by squad.
 	const tiers = [
 		{
 			role: 'COMMANDER · 1SG',

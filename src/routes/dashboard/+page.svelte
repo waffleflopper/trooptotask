@@ -24,12 +24,9 @@
 	let loading = $state<string | null>(null);
 	let respondedInvitationId = $state<string | null>(null);
 	let requestError = $state<string | null>(null);
-	// A new response supersedes the failure on screen; only a failure the server returns for it shows again.
 	let supersededForm = $state.raw<typeof form | undefined>(undefined);
 	const failure = $derived(form === supersededForm ? undefined : form?.error);
 	let successMessage = $state<string | null>(null);
-	// The service answers 400 or 404 when an invitation can no longer be answered (expired, revoked, already
-	// answered), so that row keeps its message and loses its buttons.
 	let closedInvitations = $state<Record<string, string>>({});
 	let orgFilter = $state('');
 	let listHeading = $state<HTMLElement | null>(null);
@@ -45,12 +42,10 @@
 			successMessage = null;
 			supersededForm = form;
 			return async ({ result, update }) => {
-				// Without show=all the reload would send someone left with one Organization straight into it.
 				const stay =
 					result.type === 'success' && page.url.searchParams.get('show') !== 'all'
 						? () => goto(listHref, { replace: true, reset: false, refreshAll: true })
 						: update;
-				// A resolved invitation leaves the list; a failed one keeps its row and button.
 				await settleAction(
 					{ result, update: stay },
 					{

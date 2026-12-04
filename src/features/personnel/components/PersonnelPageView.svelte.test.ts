@@ -3492,7 +3492,6 @@ describe('PersonnelPageView', () => {
 						? { ok: false, json: async () => null }
 						: batchResponse({ archivedIds: ['person-1'], approvalRequestedIds: [], errors: [] })
 				);
-			// The next event loop turn lets the held continuation finish without a timing assertion.
 			await new Promise((resolve) => setTimeout(resolve, 0));
 			expect(invalidateMock).not.toHaveBeenCalled();
 			expect(toastSuccessMock).not.toHaveBeenCalled();

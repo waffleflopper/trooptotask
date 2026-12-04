@@ -42,7 +42,6 @@
 	);
 	const stale = $derived(workspace.state.status === 'ready' && workspace.state.refresh === 'failed');
 
-	// Statuses and assignments added here change setup's counts, so the Done page rereads them once the write lands.
 	const sizes = $derived(
 		view === 'ready' && !saving ? `${statusTypesStore.active.length}:${dailyAssignmentsStore.types.length}` : null
 	);
@@ -54,7 +53,6 @@
 	});
 
 	type Pick = { id: string; name: string; color: string; catalog: 'status' | 'assignment' };
-	// The endpoint needs status configure for any pick, and assignment configure for Staff Duty as well.
 	const canStatuses = $derived(
 		org.affordanceForFeatureAction(POLICY_ACTION_CATALOG.calendar.configureStatusTypes).allowed
 	);
@@ -81,8 +79,6 @@
 	);
 	const unpicked = new SvelteSet<string>();
 	const toAdd = $derived(open.filter((pick) => !unpicked.has(pick.id)));
-	// Setup's counts predict the rows a loading panel holds. Until they arrive it assumes a new unit, where every pick
-	// shows.
 	const placeholderRows = $derived.by(() => {
 		const facts = flow.facts;
 		if (!facts || facts.statusTypes.status !== 'ready' || facts.assignmentTypes.status !== 'ready') return picks.length;
@@ -96,7 +92,6 @@
 			assignmentIds: picked.filter((pick) => pick.catalog === 'assignment').map((pick) => pick.id)
 		});
 		if (!result) return;
-		// A reread, not the reply's rows, so an editor change saved while this was pending isn't overwritten.
 		await invalidate('app:calendar-data');
 		if (result.failed.length > 0) {
 			throw new Error(`${result.failed.map((item) => item.name).join(', ')} could not be added. Try again.`);

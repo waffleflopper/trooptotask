@@ -3,7 +3,7 @@ import {
 	DEFAULT_STRENGTH_FLOOR_PERCENT,
 	DEFAULT_TRAINING_READINESS_GOAL_PERCENT
 } from '$features/organization/contracts';
-import type { DashboardBootstrap } from '../contracts';
+import { FORECAST_DAYS, type DashboardBootstrap } from '../contracts';
 import type { OrganizationAccessGrant } from '$lib/access/memberAccessShape';
 import type { FeatureKey } from '$lib/access/featureSwitches';
 import type { CalendarCatalogPersistence, CalendarDateRange } from '$features/calendar/contracts';
@@ -25,7 +25,7 @@ import {
 } from '$features/calendar/index.server';
 import type { OnboardingCatalogPersistence, OnboardingWorkflowPersistence } from '$features/onboarding/contracts';
 import type { TrainingCatalogPersistence } from '$features/training/contracts';
-import { fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
+import { fromDayNumber, toDayNumber, VIEWER_DAY_DRIFT_FROM_UTC } from '$lib/utils/dayNumber';
 import { listReaderPinnedGroupIds } from '$features/personnel/index.server';
 import { dashboardSourceAccess } from './dashboardSources.server';
 import { runEndsCovering } from '../read-model/availabilityRuns';
@@ -51,22 +51,20 @@ async function loadRatingSchemeDueEntries(ctx: DashboardQueryContext): Promise<R
 	return ctx.ratingSchemeDue.listDueEntries(ctx.auth);
 }
 
-/**
- * The layout bootstrap does not know the viewer's day, and rerunning it when the zone cookie first lands
- * would repeat the whole read. Every viewer's day is within one day of the server's UTC day, so reading
- * UTC day -2 through +15 covers viewer day -1 through +14 everywhere.
- */
+const DAYS_READ_BEFORE_TODAY = 1;
+
 function viewerDayWindowCoverage(now: Date) {
 	const serverDay = toDayNumber(now.toISOString().slice(0, 10));
-	return { rangeStart: fromDayNumber(serverDay - 2), rangeEnd: fromDayNumber(serverDay + 15) };
+	const earliestViewerToday = serverDay - VIEWER_DAY_DRIFT_FROM_UTC;
+	const latestViewerToday = serverDay + VIEWER_DAY_DRIFT_FROM_UTC;
+	return {
+		rangeStart: fromDayNumber(earliestViewerToday - DAYS_READ_BEFORE_TODAY),
+		rangeEnd: fromDayNumber(latestViewerToday + FORECAST_DAYS)
+	};
 }
 
 const CONTINUATION_LOOKAHEAD_DAYS = 31;
 
-/**
- * Window entries plus every entry that continues an absence past the window's last day, so a return
- * date is never the end of an entry the window cut off. Each pass reads all still-absent people at once.
- */
 async function listAvailabilityThroughReturns(ctx: DashboardQueryContext, range: CalendarDateRange) {
 	const entries = await listAvailabilityEntries(ctx, range);
 	const loaded = new Set(entries.map((entry) => entry.id));

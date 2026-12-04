@@ -23,7 +23,6 @@
 	const notes = $derived(data.notes);
 </script>
 
-<!-- Each column's header, its add form and one row, at their loaded heights. -->
 {#snippet columnSkeleton(form: string)}
 	<div aria-hidden="true">
 		<div class="grid gap-0.5">

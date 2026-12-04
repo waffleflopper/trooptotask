@@ -17,9 +17,7 @@
 
 	interface Props {
 		options: readonly TreeSelectOption[];
-		/** The chosen nodes: at most one unless `multiple`. */
 		value: readonly string[];
-		/** Rows carry checkboxes and stay open on a pick; nodes under a chosen node show as included. */
 		multiple: boolean;
 		onSelect: (id: string) => void;
 		searchPlaceholder: string;
@@ -33,7 +31,6 @@
 	const shape = $derived(treeShape(options));
 	const chosen = $derived(new Set(value));
 	const implied = $derived(multiple ? impliedIds(shape, value) : new Set<string>());
-	// A single pick opens on itself; several open only far enough to show each one.
 	const expanded = new SvelteSet(
 		untrack(() => {
 			const initial = treeShape(options);
@@ -47,8 +44,6 @@
 	const rows = $derived(visibleRows(options, shape, expanded, query));
 	const unavailable = (option: TreeSelectOption) => option.disabled || implied.has(option.id);
 	const enabledRows = $derived(rows.filter((row) => !unavailable(row.option)));
-	// A disabled row still takes arrow keys when it has children, so they can be opened; included rows only hold more of
-	// the same.
 	const reachableRows = $derived(
 		rows.filter((row) => !unavailable(row.option) || (row.hasChildren && !implied.has(row.option.id)))
 	);
@@ -155,7 +150,6 @@
 			{#if option.aside}
 				<div role="none" class="my-1 border-t border-border"></div>
 			{/if}
-			<!-- Focus stays in the search field; the field names the active row through aria-activedescendant. -->
 			<!-- svelte-ignore a11y_click_events_have_key_events -->
 			<div
 				id={rowId(option.id)}

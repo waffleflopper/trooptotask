@@ -51,15 +51,12 @@
 		isCurrentWorkspace: () => boolean;
 		onSave: (data: RatingSchemeEntrySaveData, isCurrent: () => boolean) => Promise<void>;
 		onDelete?: (id: string, isCurrent: () => boolean) => Promise<boolean>;
-		/** Resolves to the saved step, or undefined when the workspace changed first. */
 		onMove?: (
 			id: string,
 			move: RatingSchemeMove,
 			isCurrent: () => boolean
 		) => Promise<WorkflowStatus | null | undefined>;
-		/** Resolves to the saved listing time (null when restored), or undefined when the workspace changed first. */
 		onArchive?: (id: string, archived: boolean, isCurrent: () => boolean) => Promise<string | null | undefined>;
-		/** Resolves true when a successor was opened, false when the evaluation was already completed. */
 		onChangeRater?: (id: string, change: RatingSchemeRaterChange, isCurrent: () => boolean) => Promise<boolean>;
 		onClose: () => void;
 	}

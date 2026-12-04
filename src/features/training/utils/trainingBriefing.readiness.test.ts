@@ -46,7 +46,6 @@ function type(id: string, overrides: Partial<TrainingType> = {}): TrainingType {
 	};
 }
 
-/** A completion that expires on `expirationDate` under a 12-month type, which is also stored for a date-only type. */
 function record(
 	personnelId: string,
 	trainingTypeId: string,

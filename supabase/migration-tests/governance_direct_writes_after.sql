@@ -1,4 +1,3 @@
--- Narrowed direct governance writes keep saved rows and retire pending owner invitations.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

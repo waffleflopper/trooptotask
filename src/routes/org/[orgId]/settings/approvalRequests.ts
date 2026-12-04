@@ -13,7 +13,6 @@ export const APPROVAL_KINDS = {
 	rating_scheme_entry: { label: 'Rating scheme', approveLabel: 'Approve delete' }
 } as const satisfies Record<DeletionRequestResourceType, ApprovalKind>;
 
-/** Saved requests keep their original type, so one from a retired kind still gets a row. */
 export function approvalKind(resourceType: string): ApprovalKind {
 	return (
 		APPROVAL_KINDS[resourceType as DeletionRequestResourceType] ?? { label: 'Record', approveLabel: 'Approve delete' }
@@ -34,13 +33,11 @@ function elapsed(since: string, now: Date): Elapsed {
 
 const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
 
-/** "5 minutes ago", "2 hours ago", "yesterday", "3 days ago". */
 export function requestedAgo(createdAt: string, now: Date): string {
 	const { value, unit } = elapsed(createdAt, now);
 	return relative.format(-value, unit);
 }
 
-/** "3 waiting · oldest 2 days" for pending requests, `null` when none wait. */
 export function waitingSummary(createdAts: string[], now: Date): string | null {
 	if (createdAts.length === 0) return null;
 	const oldest = createdAts.reduce((a, b) => (Date.parse(a) <= Date.parse(b) ? a : b));

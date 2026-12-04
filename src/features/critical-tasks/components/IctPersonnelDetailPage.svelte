@@ -342,7 +342,6 @@
 		return calculateIctExpirationDate(row.completion.completedAt, row.task, settings);
 	}
 
-	// Both tables keep the task library order, so no column sorts or searches.
 	function column<Row>(key: string, header: string, value: (row: Row) => unknown): ColumnDef<Row> {
 		return { key, header, value, sortable: false, searchable: false };
 	}

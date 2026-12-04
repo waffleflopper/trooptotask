@@ -27,7 +27,6 @@ export class ArchivedList {
 	#busyKeys = $state<string[]>([]);
 	filter = $state<ArchivedFilter>('all');
 	error = $state('');
-	/** Set when a deleted item's stored file will be removed later. */
 	notice = $state('');
 	readonly #all: PersonnelArchivedArtifact[];
 	readonly records: PersonnelArchivedArtifact[];

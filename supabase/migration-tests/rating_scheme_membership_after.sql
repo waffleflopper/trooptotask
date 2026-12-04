@@ -1,5 +1,3 @@
--- The upgrade archives a completed evaluation that a later one supersedes, or whose status last moved to completed.
--- It leaves every other entry on the scheme, names no member, and changes nothing else about any entry.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

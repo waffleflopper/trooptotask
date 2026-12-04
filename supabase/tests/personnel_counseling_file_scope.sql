@@ -1,5 +1,3 @@
--- Direct Storage access must follow the Person's Personnel scope, including
--- unassigned People, while Sign-In Roster files retain Training-lane access.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

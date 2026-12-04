@@ -1,10 +1,7 @@
 import type { Attachment } from 'svelte/attachments';
 
-/** Turns an element into a file drop target, so a row or a card can take a drop without being a Dropzone. */
 export function fileDrop(options: {
-	/** Called with every file dropped; the owner decides which it can take. */
 	onFiles: (files: File[]) => void;
-	/** True from the first drag over the element until it leaves or drops. */
 	onDraggingChange?: (dragging: boolean) => void;
 }): Attachment<HTMLElement> {
 	return (node) => {

@@ -4,7 +4,7 @@
 	import { ConfirmDialog } from '$lib/components/ui/confirm-dialog';
 	import * as Field from '$lib/components/ui/field';
 	import { Textarea } from '$lib/components/ui/textarea';
-	import { rejectedRequestMessage, withinOrganizationLifetime } from '$lib/stores/core';
+	import { rejectedRequestMessage, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { TASKING_NOTE_MAX, type Tasking, type TaskingTransition } from '../taskingModel';
 	import { transitionTaskingRequest } from '../taskingRequests';
 
@@ -49,7 +49,6 @@
 			required: false
 		}
 	};
-	// Blocking a Blocked Tasking again corrects its reason and keeps who blocked it and since when.
 	const correcting = $derived(tasking.status.kind === 'blocked' && action === 'block');
 	const copy = $derived(
 		correcting
@@ -82,7 +81,7 @@
 		saveError = '';
 		try {
 			const request = transitionTaskingRequest(orgId, tasking.id, transition());
-			onMoved(await withinOrganizationLifetime(request, () => open));
+			onMoved(await settleOnlyWithinOrganizationLifetime(request, () => open));
 		} catch (error) {
 			saveError = rejectedRequestMessage(error, 'The status did not change. Your entry is kept, so try again.');
 		}

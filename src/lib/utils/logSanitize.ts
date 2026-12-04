@@ -8,10 +8,6 @@ const LOG_OBJECT_KEYS = ['name', 'message', 'code', 'details', 'hint'] as const;
 const FAILING_ROW = /Failing row contains[\s\S]*/i;
 const KEY_VALUE = /\)=\(.*?\)(?=[\s.,;]|$)/g;
 
-/**
- * Never serializes arbitrary object graphs — only named diagnostic fields —
- * so row payloads inside Supabase/Postgres errors can't leak into logs.
- */
 export function sanitizeErrorForLog(err: unknown): string {
 	const extracted = extractDiagnosticString(err);
 	const masked = maskSensitiveText(extracted);

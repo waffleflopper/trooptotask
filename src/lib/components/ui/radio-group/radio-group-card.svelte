@@ -10,7 +10,6 @@
 		description?: string;
 		disabled?: boolean;
 		class?: string;
-		/** Controls that belong to this choice, such as the Select that completes it. */
 		children?: Snippet;
 	}
 

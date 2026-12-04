@@ -3,7 +3,6 @@ import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import { createServer } from 'vite';
 
-// Read only the synthetic populated-upgrade rows after their SQL contracts.
 const url = process.env.T2T_PROBE_API_URL;
 const serviceKey = process.env.T2T_PROBE_SERVICE_KEY;
 assert.ok(url && serviceKey, 'Disposable provider coordinates are required');
@@ -29,8 +28,6 @@ try {
 	const { createSupabaseSignInRosterPersonnelLookupPort } = await vite.ssrLoadModule(
 		'/src/features/personnel/signInRosterPersonnelLookup.server.ts'
 	);
-	// The already-deployed preparation remains usable between the manual
-	// migration and this application's release, with both relationships present.
 	const { data: preparedRows, error: preparedError } = await service
 		.from('personnel')
 		.select('id, group_id, slug, groups:groups!personnel_group_id_fkey(name)')

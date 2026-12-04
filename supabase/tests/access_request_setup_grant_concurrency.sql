@@ -34,7 +34,6 @@ LANGUAGE sql AS $$
   %L,%L,%L,%L,now(),'member',NULL,'{}'::jsonb,'organization',ARRAY[]::uuid[]) $q$, p_invitation, p_org, p_email, p_inviter);
 $$;
 
--- A previous interrupted dblink run can leave its committed synthetic rows.
 SELECT pg_temp.cleanup();
 SELECT dblink_exec('first',$fixture$
  INSERT INTO auth.users(id,email) VALUES

@@ -37,7 +37,6 @@
 		orgId: string;
 		personnelId: string;
 		personName: string;
-		/** Applicable tasks; the drawer opens one, or asks which when `taskId` is null. */
 		items: PersonnelCriticalTaskItem[];
 		taskId: string | null;
 		asOf: string;

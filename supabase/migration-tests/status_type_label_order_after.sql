@@ -1,5 +1,3 @@
--- The upgrade adds an empty one-day label to every saved status type and keeps
--- every saved fact, so the existing order and availability are unchanged.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

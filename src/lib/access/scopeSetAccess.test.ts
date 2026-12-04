@@ -38,7 +38,6 @@ describe('Scope Set access', () => {
 
 const groupId = (suffix: number) => `7a510000-0000-4000-8000-${String(suffix).padStart(12, '0')}`;
 
-// The same platoon, squad, team, overlap, empty and deleted-grant rows as nested_group_scope.sql.
 describe('SQL coverage parity', () => {
 	it.each([
 		{ label: 'Organization', roots: null, covered: [], allowed: [true, true, true, true, true, true] },

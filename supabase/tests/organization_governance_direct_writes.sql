@@ -115,8 +115,6 @@ CREATE FUNCTION pg_temp.unchanged(p_ids text[]) RETURNS boolean LANGUAGE sql AS 
 	)
 $$;
 
--- Membership admission is only through SECURITY DEFINER commands.
-
 SELECT pg_temp.act_as('05');
 SET LOCAL ROLE authenticated;
 SELECT throws_ok(
@@ -220,8 +218,6 @@ SELECT is(
 	'[["c6420000-0000-4000-8000-000000000007", "owner"]]'::jsonb,
 	'Organization creation still admits its creator as the only owner'
 );
-
--- Direct membership UPDATE follows the member-access governance rules.
 
 SELECT pg_temp.act_as('02');
 SET LOCAL ROLE authenticated;
@@ -346,8 +342,6 @@ SELECT is((SELECT count(*)::integer FROM updated), 0, 'a member cannot raise the
 RESET ROLE;
 SELECT ok(pg_temp.unchanged(ARRAY['304']), 'the member self-edit denial leaves the row unchanged');
 
--- Removal and leaving use the service-role command path; direct DELETE is not authority.
-
 SELECT pg_temp.act_as('02');
 SET LOCAL ROLE authenticated;
 WITH deleted AS (
@@ -379,8 +373,6 @@ WITH deleted AS (
 )
 SELECT is((SELECT count(*)::integer FROM deleted), 1, 'the service-role removal path deletes a member');
 RESET ROLE;
-
--- Organization settings writers cannot reach platform or identity columns.
 
 SELECT pg_temp.act_as('02');
 SET LOCAL ROLE authenticated;
@@ -469,8 +461,6 @@ SELECT is(
 	'the direct Organization insert denial persists nothing'
 );
 
--- Invitations cannot grant ownership, and only owners invite admins.
-
 SELECT pg_temp.act_as('02');
 SET LOCAL ROLE authenticated;
 SELECT throws_ok(
@@ -538,8 +528,6 @@ SELECT throws_ok(
 	'no writer can store an acceptable owner invitation'
 );
 
--- Ownership changes remain available through the transfer command.
-
 SELECT pg_temp.act_as('01');
 SET LOCAL ROLE authenticated;
 SELECT lives_ok(
@@ -553,8 +541,6 @@ SELECT is(
 	'{"c6420000-0000-4000-8000-000000000001": "admin", "c6420000-0000-4000-8000-000000000013": "owner"}'::jsonb,
 	'ownership transfer swaps exactly the owner and the target'
 );
-
--- Invitation lifecycle writers cannot rewrite the invitation they transition.
 
 SELECT pg_temp.act_as('14');
 SET LOCAL ROLE authenticated;
@@ -653,8 +639,6 @@ SELECT is(
 			[], null, null]}'::jsonb,
 	'lifecycle transitions persist only their lifecycle fields'
 );
-
--- Member access scopes name Groups only from the same Organization.
 
 SELECT pg_temp.act_as('02');
 SET LOCAL ROLE authenticated;

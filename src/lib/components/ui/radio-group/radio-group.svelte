@@ -1,7 +1,6 @@
 <script lang="ts" module>
 	import { getContext, setContext } from 'svelte';
 
-	/** `segmented` draws the options as one muted track with the chosen option raised. */
 	export type RadioGroupVariant = 'default' | 'segmented';
 
 	const RADIO_GROUP_CONTEXT = Symbol('radio-group');

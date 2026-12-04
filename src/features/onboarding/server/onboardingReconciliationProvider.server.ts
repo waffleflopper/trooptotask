@@ -2,7 +2,6 @@ import type { SupabaseClient } from '$lib/server/database';
 import { fail } from '$lib/errors';
 import type { OnboardingReconciliationPort, OnboardingReconciliationResult } from '../contracts';
 
-/** Uses the ordinary authenticated client; SQL retains policy and atomic packet reconciliation. */
 export function createSupabaseOnboardingReconciliationPort(supabase: SupabaseClient): OnboardingReconciliationPort {
 	return {
 		async reconcile(organizationId, onboardingId, newTemplateId) {

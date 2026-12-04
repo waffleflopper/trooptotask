@@ -59,7 +59,6 @@ export async function readGroupEditorCatalog(ctx: GroupWriteContext) {
 	return ctx.groups.listCatalog();
 }
 
-/** Archived People in the Group and every Group under it: the ones a delete moves that the roster does not show. */
 export async function countArchivedGroupMembers(ctx: GroupWriteContext, input: Record<string, unknown>) {
 	const { groupId } = validatedInput(archivedMembersInput, input);
 	await requireGroupManager(ctx, groupId);
@@ -142,7 +141,6 @@ export interface GroupMembershipResult {
 	groupId: string | null;
 	movedIds: string[];
 	unavailableIds: string[];
-	/** The Group each Person this call changed was in just before it, for an Undo that puts back only this change. */
 	previousGroupIds: Record<string, string | null>;
 }
 
@@ -169,7 +167,6 @@ export async function moveGroupMembers(
 	const bySource = new Map<string | null, string[]>();
 	for (const person of active)
 		if (person.groupId !== groupId) bySource.set(person.groupId, [...(bySource.get(person.groupId) ?? []), person.id]);
-	// Each source Group moves only People still in it, so the reported previous Group is the one this update left.
 	const moves = await Promise.all(
 		[...bySource].map(async ([from, members]) => ({
 			from,
@@ -201,14 +198,9 @@ const undoMoveInput = z.object({
 
 export interface GroupMembershipUndoResult {
 	restoredIds: string[];
-	/** People who were archived, removed or moved again since; left in the Group they are in now. */
 	changedIds: string[];
 }
 
-/**
- * Puts People back in the Group a move took them from, only while each is still in the Group the move put them in.
- * The actor needs the same Personnel access as for a move, in both Groups of every pair.
- */
 export async function undoGroupMembers(
 	ctx: GroupMembershipContext,
 	input: Record<string, unknown>

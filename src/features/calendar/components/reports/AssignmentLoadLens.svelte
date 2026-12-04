@@ -13,7 +13,6 @@
 	let { personnel, groups, rankCatalog, filters, range, feedKey, feed, onRetry }: LensProps = $props();
 
 	let order = $state<LoadOrder>('over');
-	// Kept as the types switched off, so every type, including one that first appears in a later span, starts counted.
 	let excludedTypeIds = $state<string[]>([]);
 
 	const data = $derived(feed.status === 'ready' && feed.key === feedKey ? feed.data : null);
@@ -119,7 +118,6 @@
 		<div class="flex flex-col gap-10">
 			<div class="grid gap-12 lg:grid-cols-[21.25rem_minmax(0,1fr)]">
 				<ReportWorkspace.Section variant="briefing" title="Bottom line">
-					<!-- A short result keeps the skeleton height so the sections below do not move. -->
 					<div class="min-h-[24.7rem] lg:min-h-[26.325rem]">
 						{#if report && range}
 							<AssignmentLoadBottomLine {report} start={range.start} end={range.end} />

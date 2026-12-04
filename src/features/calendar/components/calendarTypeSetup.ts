@@ -11,12 +11,10 @@ export interface CalendarTypeSetup {
 
 const KEY = Symbol('calendar-type-setup');
 
-/** The getter keeps the viewer's access current while the page stays mounted. */
 export function setCalendarTypeSetup(get: () => CalendarTypeSetup): void {
 	setContext(KEY, get);
 }
 
-/** Absent outside the Calendar pages, where an empty state only tells the viewer to ask. */
 export function getCalendarTypeSetup(): (() => CalendarTypeSetup) | undefined {
 	return getContext<(() => CalendarTypeSetup) | undefined>(KEY);
 }

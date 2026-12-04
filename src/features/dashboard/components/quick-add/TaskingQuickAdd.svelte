@@ -48,7 +48,6 @@
 		}
 	});
 
-	// The new Tasking joins Needs you or On duty when it needs attention or falls due this week.
 	async function saved(tasking: Tasking) {
 		onClose();
 		toastStore.success(`${tasking.title} created`, 5000, {

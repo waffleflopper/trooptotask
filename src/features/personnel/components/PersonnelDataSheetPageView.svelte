@@ -15,7 +15,6 @@
 		today: string;
 		editing: boolean;
 		dataSheet: Promise<PersonnelExtendedInfo | null>;
-		/** The Personnel workspace streamed by the parent layout, which carries the edit form's catalogs. */
 		workspace: Promise<PersonnelWorkspaceResult | PersonnelWorkspaceRestricted>;
 		disabledFeatures: readonly FeatureKey[];
 	}

@@ -1,63 +1,48 @@
-# Dependencies
 node_modules
 __pycache__/
 *.pyc
 
-# Build outputs
 .svelte-kit
 build
 
-# Environment files
 .env
 .env.local
 .env.prod
 .env.*.local
 
-# IDE
 .idea
 .vscode
 *.swp
 *.swo
 
-# OS
 .DS_Store
 Thumbs.db
 
-# Logs
 *.log
 npm-debug.log*
 
-# Vercel
 .vercel
 
-# Supabase generated remote dumps
 supabase/seed_remote.sql
 supabase/schema_remote.sql
 supabase/schema_remote_live.sql
 
 .worktrees/
 
-# Claude Code (skills are shared from .agents/skills)
 .claude/*
 !.claude/skills
 
-# Superpowers
 .superpowers/
 
-# Impeccable local artifacts
 .impeccable/
 
-# Test data
 test-data/
 tmp/
 
 .env*.local
 
-# Local v2 workspace
 /v2/
 
-# Teaching workspace (/teach skill)
 /.teach/
 
-# Owned verification sessions and private raw browser evidence
 /.verification/

@@ -9,7 +9,7 @@
 	import { moveGroupMembers } from '../utils/moveGroupMembers';
 	import { createGroupStructureCommands, setLocalGroup } from '../groupStructureCommands';
 	import { withPendingOrder } from '../groupStructure';
-	import { stillInOrganizationLifetime, withinOrganizationLifetime } from '$lib/stores/core';
+	import { stillInOrganizationLifetime, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import type { PersonnelPageContext } from '$features/personnel/contexts/PersonnelPageContext.svelte';
 	import type { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
 
@@ -28,7 +28,10 @@
 	async function moveMembers(personnelIds: string[], groupId: string | null) {
 		const orgId = ctx.orgId;
 		const inLifetime = stillInOrganizationLifetime();
-		const result = await withinOrganizationLifetime(moveGroupMembers(orgId, personnelIds, groupId), inLifetime);
+		const result = await settleOnlyWithinOrganizationLifetime(
+			moveGroupMembers(orgId, personnelIds, groupId),
+			inLifetime
+		);
 		if (inLifetime() && personnelStore.orgId === orgId) {
 			const moved = new Set(result.movedIds);
 			setLocalGroup(ctx.peek, (person) => moved.has(person.id) && person.groupId !== groupId, groupId);

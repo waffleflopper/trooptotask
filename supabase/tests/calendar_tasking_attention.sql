@@ -1,6 +1,3 @@
--- The Dashboard's Tasking attention puts each active Tasking under its most urgent kind from the viewer's
--- day, counts only picks that fill a requirement, and shows each reader only the work their scope covers.
--- Every read below runs as an ordinary signed-in member.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -9,8 +6,6 @@ CREATE FUNCTION pg_temp.id(p_suffix text) RETURNS uuid LANGUAGE sql IMMUTABLE AS
   SELECT ('7a570000-0000-4000-8000-' || lpad(p_suffix, 12, '0'))::uuid;
 $$;
 
--- 1 owner, 2 Organization-wide Calendar operator, 3 Alpha-scoped Calendar operator,
--- 4 Organization-wide Calendar viewer, 5 member without Calendar, 6 another Organization's owner.
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at)
 SELECT pg_temp.id(n::text), 'authenticated', 'authenticated', 'attention-' || n || '@example.test', now()
 FROM generate_series(1, 6) AS n;
@@ -36,10 +31,6 @@ INSERT INTO public.personnel (id, organization_id, group_id, rank, first_name, l
 INSERT INTO public.calendar_events (id, organization_id, title, starts_on, ends_on, coordinator_user_id) VALUES
   (pg_temp.id('301'), pg_temp.id('101'), 'Ranger Challenge', '2030-10-22', '2030-10-26', pg_temp.id('1'));
 
--- The viewer's day is 2030-10-20. 401 and 402 are overdue (402 Bravo's), 403 is Blocked, 404 is short on people,
--- 405 is Organization-level and short on equipment, 406 is due in four days, and 407 is eleven days out.
--- 408 is overdue, blocked and short, so it shows once as Overdue. 409 is Completed, 410 has finished executing
--- unstaffed, 411 has its only pick under review, and 412 is due today.
 INSERT INTO public.calendar_taskings (
   id, organization_id, event_id, title, responsible_group_id, suspense_on, execution_starts_on, execution_ends_on,
   staffing_required

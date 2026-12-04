@@ -30,7 +30,6 @@ function savedFeedback(overrides: Partial<FeedbackExportRow> = {}): FeedbackExpo
 	};
 }
 
-/** Fake only the provider query protocol; owner mapping and pagination execute unchanged. */
 function provider(rows: FeedbackExportRow[] = []) {
 	const state = {
 		rows,

@@ -6,14 +6,15 @@ import type { TrainingCertificateStore } from './trainingCompletionPorts.server'
 
 export const TRAINING_CERTIFICATE_BUCKET = 'training-certificates';
 
-// The database derives the owned folder from uuid::text, which is lowercase.
+const canonicalUuid = (id: string): string => id.toLowerCase();
+
 function certificateScope(personnelId: string): string {
-	return `personnel/${personnelId.toLowerCase()}/training-certificates`;
+	return `personnel/${canonicalUuid(personnelId)}/training-certificates`;
 }
 
 export function trainingCertificatePath(orgId: string, personnelId: string, filename: string): string {
 	return buildSensitiveFilePath({
-		orgId: orgId.toLowerCase(),
+		orgId: canonicalUuid(orgId),
 		scope: certificateScope(personnelId),
 		recordId: crypto.randomUUID(),
 		filename
@@ -21,7 +22,7 @@ export function trainingCertificatePath(orgId: string, personnelId: string, file
 }
 
 export function isOwnedTrainingCertificate(orgId: string, personnelId: string, path: string): boolean {
-	const prefix = `${orgId.toLowerCase()}/${certificateScope(personnelId)}/`;
+	const prefix = `${canonicalUuid(orgId)}/${certificateScope(personnelId)}/`;
 	return (
 		path.startsWith(prefix) &&
 		path.length > prefix.length &&
@@ -29,7 +30,6 @@ export function isOwnedTrainingCertificate(orgId: string, personnelId: string, p
 	);
 }
 
-/** Uploads through the service role after the operation admits the actor; viewers sign links under RLS. */
 export function createSupabaseTrainingCertificateStore(
 	requestClient: SupabaseClient,
 	getAdminClient: () => SupabaseClient,
@@ -69,7 +69,6 @@ export function createSupabaseTrainingCertificateStore(
 				if (data?.path !== path || data.fullPath !== `${TRAINING_CERTIFICATE_BUCKET}/${path}`)
 					throw new Error('Storage upload was not acknowledged');
 			} catch (error) {
-				// A failed upload may still have stored bytes; retire the key before releasing the registration.
 				await reconcile(personnelId, path);
 				await registration.complete();
 				throw error;

@@ -86,7 +86,6 @@ describe('Dashboard packet read', () => {
 			{ ...active, id: 'packet-completed', status: 'completed' },
 			{ ...active, id: 'packet-foreign', organization_id: 'another-org' }
 		]);
-		// The Dashboard uses saved snapshots. Only Onboarding's workspace hydrates current Training facts.
 		const trainingReferences = ctx.trainingOnboardingReferences!;
 		const hydrateTraining = vi
 			.spyOn(trainingReferences, 'completedTypeIds')
@@ -127,7 +126,6 @@ describe('Dashboard packet read', () => {
 				}
 			}
 		});
-		// RLS lets a Personnel reader select packets, so the store would return this one.
 		const store = ctx.store as ReturnType<typeof createInMemoryDataStore>;
 		store.seed('personnel_onboardings', [
 			{ id: 'packet-active', organization_id: ORG, personnel_id: 'p1', status: 'in_progress' }
@@ -314,7 +312,6 @@ describe('fetchDashboardBootstrap', () => {
 		};
 	}
 
-	/** Each gated read throws, so a result proves the read never ran. */
 	function refuseGatedReads(ctx: ReturnType<typeof buildCtx>) {
 		ctx.ratingSchemeDue = { listDueEntries: refuse('Rating Scheme entries') };
 		ctx.onboardingWorkflow.listSavedActivePackets = refuse('Onboarding packets');

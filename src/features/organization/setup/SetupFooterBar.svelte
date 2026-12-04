@@ -3,7 +3,6 @@
 
 	let { error, children }: { error: string | null; children: Snippet } = $props();
 
-	/** The setup layout keeps focused controls and an embedded import's sticky bar clear of this footer. */
 	function publishHeight(footer: HTMLElement) {
 		const observer = new ResizeObserver(() => {
 			document.documentElement.style.setProperty('--setup-footer-height', `${footer.offsetHeight}px`);
@@ -16,7 +15,6 @@
 	}
 </script>
 
-<!-- The rule and fill run past the column to the page edges, under the rail too. -->
 <div
 	{@attach publishHeight}
 	class="sticky bottom-0 isolate z-10 mt-auto grid gap-2 py-3 [--setup-scroll-margin:0px] before:absolute before:inset-y-0 before:-inset-x-[100vmax] before:-z-10 before:border-t before:border-border before:bg-background max-sm:before:border-chrome-border max-sm:before:bg-chrome sm:py-3.5"

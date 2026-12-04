@@ -12,7 +12,6 @@
 	}: WithElementRef<HTMLAttributes<HTMLSpanElement>> & {
 		tier: ReadinessBandTier;
 		palette?: ReadinessBandPalette;
-		/** Draws the upcoming hot-spot marker instead of a tier fill. */
 		drop?: boolean;
 	} = $props();
 </script>

@@ -92,7 +92,6 @@ function person(id: string, rank: string, lastName: string, firstName: string, m
 	return { id, rank, lastName, firstName, mos, clinicRole: '', groupId: null, groupName: '' };
 }
 
-/** Smith is 14 days stalled at Finance, Jones is on track, Lee is ready, Diaz is on the Reserve template and Park has none. */
 const packets = [
 	packet('p-smith', 'person-1', 'standard', '2026-06-01', [
 		progress('p-smith', 'Brief', { completed: true }),

@@ -3,7 +3,6 @@ import type { SupabaseClient } from '$lib/server/database';
 import type { OrganizationMembershipFacts } from '$lib/access/memberAccessProjection';
 import { sanitizeErrorForLog } from '$lib/utils/logSanitize';
 
-/** Stored grants and SQL coverage for the signed-in account; Delivery owns request-level reuse. */
 export async function readOrganizationMembershipAccess(
 	supabase: SupabaseClient,
 	_userId: string,

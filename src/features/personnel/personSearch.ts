@@ -1,6 +1,5 @@
 import type { Personnel } from './personnel.types';
 
-/** What the Cmd/Ctrl+K palette needs to find a Person and open their record. */
 export interface PersonSearchEntry {
 	id: string;
 	slug: string;
@@ -21,7 +20,6 @@ export function toPersonSearchEntry(person: Personnel): PersonSearchEntry {
 	};
 }
 
-/** Lower-cases and turns every run of punctuation or spaces into one space, so "Smith, John" and "smith john" agree. */
 function searchWords(value: string | null | undefined): string {
 	return (value ?? '')
 		.toLowerCase()
@@ -29,10 +27,6 @@ function searchWords(value: string | null | undefined): string {
 		.trim();
 }
 
-/**
- * Whether every word of the query appears inside at least one field. Word order, case and punctuation do not matter,
- * so "SGT Smith", "Smith SGT" and "smith, sgt" find the same Person. An empty query matches everyone.
- */
 export function matchesSearchTokens(fields: ReadonlyArray<string | null | undefined>, query: string): boolean {
 	const tokens = searchWords(query).split(' ').filter(Boolean);
 	if (tokens.length === 0) return true;

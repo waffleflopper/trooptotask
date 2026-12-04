@@ -1,7 +1,4 @@
 <script lang="ts" module>
-	// Each row's `placeholder` bars stand in for its value lane while the page loads, sized to the loaded lane. A list
-	// page's `list` skeleton repeats one item's bars `count` times under an optional toolbar line. A `thread` section's
-	// nested pages, such as one feedback item, load behind the conversation skeleton.
 	export const ACCOUNT_PAGES = {
 		profile: {
 			label: 'Profile',
@@ -77,7 +74,6 @@
 		activePath,
 		children
 	}: {
-		/** `/account` is the standalone shell for an account with no Organization, which has no Organization pages. */
 		baseHref: `/org/${string}/account` | '/account';
 		activePath: string;
 		children: Snippet;
@@ -89,7 +85,6 @@
 		)
 	);
 	const keyOf = (path: string | undefined) => keys.find((key) => path === `${baseHref}/${key}`);
-	// A page below a section, such as one feedback item, keeps its section marked in the nav.
 	const sectionOf = (path: string) => keyOf(path) ?? keys.find((key) => path.startsWith(`${baseHref}/${key}/`));
 	const pageKey = $derived(keyOf(activePath));
 	const activeKey = $derived(sectionOf(activePath));
@@ -113,7 +108,6 @@
 		}
 	]);
 	const actions: SectionNavAction[] = [{ label: 'Sign out', icon: LogOut, action: '/auth/logout' }];
-	// A navigation that settles within the delay keeps the current page, so fast switches do not flash a skeleton.
 	let slow = $state<typeof loading>();
 	$effect(() => {
 		const target = loading;
@@ -188,7 +182,6 @@
 				{/if}
 			</div>
 		{/if}
-		<!-- Hidden, not unmounted, so a page keeps its state if the navigation does not complete. -->
 		<div class="contents" hidden={slow !== undefined}>{@render children()}</div>
 	</div>
 </PageShell.Root>

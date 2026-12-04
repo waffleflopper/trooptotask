@@ -22,7 +22,6 @@
 	const focus = 'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
 	const chip = `flex shrink-0 items-center rounded-sm border border-dashed border-muted-foreground px-1 font-mono text-[11px] leading-none font-semibold text-foreground ${focus}`;
 
-	/** A span too short for its title shows the title beside it, in the free days that follow. */
 	function titleBeside(mark: PlacedLaneMark): boolean {
 		return mark.kind === 'span' && mark.span < 3 && mark.room > 0 && mark.more.length === 0;
 	}

@@ -23,7 +23,6 @@
 
 	type Props = {
 		icon?: WorkspaceToolbarIcon;
-		/** Keep an icon-sized empty box when there is no icon, so sibling labels line up. */
 		reserve?: boolean;
 	};
 

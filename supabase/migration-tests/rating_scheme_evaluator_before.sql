@@ -1,4 +1,3 @@
--- Populate the predecessor schema before the #1364 evaluator repair.
 BEGIN;
 DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '20260930000100') THEN
@@ -70,7 +69,6 @@ INSERT INTO public.rating_scheme_entries (
   '2026-01-01', '2026-12-31', 'active', 'Retained external evaluator names'
 );
 
--- Show the old global action, then restore all rows before applying the migration.
 SAVEPOINT old_evaluator_delete;
 DELETE FROM public.personnel WHERE id = 'd1602000-0000-4000-8000-000000000305';
 DO $$ BEGIN

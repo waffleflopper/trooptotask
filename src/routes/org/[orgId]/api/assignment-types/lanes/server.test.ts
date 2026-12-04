@@ -9,7 +9,6 @@ vi.mock('$lib/server/adapters/requestContexts.server', async (importOriginal) =>
 	buildRouteRequest: vi.fn()
 }));
 
-// Demo-seeded ids come from md5(...)::uuid and carry no RFC version or variant.
 const STAFF = 'e6110000-0000-0000-0000-000000000401';
 const GROUP = 'e6110000-0000-0000-0000-000000000402';
 let provider: { calls: Array<{ path: string; body: unknown }>; reply: () => Response | Promise<Response> };

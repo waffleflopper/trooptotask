@@ -14,12 +14,6 @@ import { readJsonBody, rethrowOrWrap } from './httpAdapter';
 
 const KNOWN_ROUTE_IDS = new Set(__APP_ROUTE_IDS__);
 
-/**
- * Receive one failure a signed-in browser saw: a render error, a transport failure or a write whose result it never
- * learned. The body is strict, so it cannot name a user, Organization, origin or reference. The server generates the
- * reference and attributes the account from the session and the Organization from this request's admission. Each
- * account may send 30 an hour across both endpoints.
- */
 export async function receiveClientErrorReport(
 	event: Pick<RequestEvent, 'locals' | 'params' | 'request'>,
 	scope: 'account' | 'organization',
@@ -28,8 +22,6 @@ export async function receiveClientErrorReport(
 	const actor = event.locals.actor;
 	if (!actor) error(401, 'Authentication required');
 
-	// Past the hourly budget the report is dropped quietly: the browser reads an empty answer as "no reference".
-	// A check that cannot run stores nothing and answers like a failed store.
 	const limited = await isClientReportLimited({ userId: actor.userId, store: rateLimitStore }).catch(() =>
 		error(503, 'Report could not be stored')
 	);
@@ -39,7 +31,6 @@ export async function receiveClientErrorReport(
 	const parsed = clientErrorReportSchema.safeParse(body);
 	if (!parsed.success) error(400, issueMessage(parsed.error));
 	const report = parsed.data;
-	// A shaped path such as /org/alpha/personnel/Jane-Smith is not a route id and would store its values.
 	if (report.routeId !== null && !KNOWN_ROUTE_IDS.has(report.routeId)) error(400, 'Invalid route');
 
 	let organizationId: string | null = null;

@@ -33,7 +33,6 @@ INSERT INTO public.onboarding_template_steps (id, organization_id, template_id, 
 INSERT INTO public.training_types (id, organization_id, name) VALUES
 	('f3100000-0000-4000-8000-000000000801', 'f3100000-0000-4000-8000-000000000101', 'Alpha CLS');
 
--- Person, packet, template, NULL template, step and Training type, NULL step references.
 CREATE FUNCTION pg_temp.alpha_helper_answers(p_user_id uuid) RETURNS boolean[]
 LANGUAGE sql AS $$
 	SELECT set_config('request.jwt.claim.sub', p_user_id::text, true);

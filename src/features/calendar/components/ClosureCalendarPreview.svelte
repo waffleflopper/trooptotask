@@ -6,10 +6,8 @@
 	import CalendarLanes from './calendar-lanes/CalendarLanes.svelte';
 
 	interface Props {
-		/** First and last day of the draft; the preview shows the weeks around them. */
 		startDate: string;
 		endDate: string;
-		/** Saved days plus the draft's new closure days. */
 		specialDays: readonly SpecialDay[];
 	}
 

@@ -3,7 +3,7 @@
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import * as Popover from '$lib/components/ui/popover';
-	import { withinOrganizationLifetime } from '$lib/stores/core';
+	import { settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import { staysOnPage } from '$lib/utils/staysOnPage';
 	import type { PersonnelPageContext } from '../../contexts/PersonnelPageContext.svelte';
@@ -44,7 +44,7 @@
 	const people = (count: number) => `${count} ${count === 1 ? 'person' : 'people'}`;
 
 	async function save(entry: ComposerEntry): Promise<void> {
-		const result = await withinOrganizationLifetime(
+		const result = await settleOnlyWithinOrganizationLifetime(
 			saveRosterEntryBatch(fetch, ctx.orgId, personnelIds, entry),
 			() => alive
 		);

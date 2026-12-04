@@ -1,6 +1,3 @@
--- Tasking detail reads each in-scope pick's MOS and clinic role, an operator corrects a Blocked tasking's
--- reason without unblocking it, and a Completed tasking still takes equipment returns and nothing else.
--- Every read and write below runs as an ordinary signed-in member.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -9,7 +6,6 @@ CREATE FUNCTION pg_temp.id(p_suffix text) RETURNS uuid LANGUAGE sql IMMUTABLE AS
   SELECT ('7a5e0000-0000-4000-8000-' || lpad(p_suffix, 12, '0'))::uuid;
 $$;
 
--- 1 owner, 2 Organization-wide Calendar operator, 3 Alpha-scoped Calendar operator, 4 Organization-wide viewer.
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at)
 SELECT pg_temp.id(n::text), 'authenticated', 'authenticated', 'detail-' || n || '@example.test', now()
 FROM generate_series(1, 4) AS n;

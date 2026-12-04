@@ -31,7 +31,6 @@ VALUES (pg_temp.u(801), pg_temp.u(101), pg_temp.u(701), 'Paperwork', 'checkbox',
 INSERT INTO public.personnel_follow_ups (id, organization_id, personnel_id, title, status, created_by)
 VALUES (pg_temp.u(1101), pg_temp.u(101), pg_temp.u(301), 'Open item', 'open', 'fixture');
 
--- An archive cancels the Person's in-progress packet with its reason, and restore leaves it cancelled.
 SELECT pg_temp.act(1);
 SET LOCAL ROLE authenticated;
 SELECT is(public.archive_personnel(pg_temp.u(101), ARRAY[pg_temp.u(301)], '2030-02-03T04:05:06Z'), 1, 'the owner archives the Person');
@@ -82,7 +81,6 @@ SELECT throws_ok(
   $$ UPDATE public.personnel_onboardings SET cancellation_reason = 'archived' WHERE id = pg_temp.u(701) $$,
   '23514', NULL, 'only a cancelled packet can keep a cancellation reason');
 
--- New artifacts are refused for an archived Person, the whole batch at once.
 SET LOCAL ROLE service_role;
 SELECT throws_ok(
   $$ SELECT public.insert_personnel_artifacts(pg_temp.u(1), pg_temp.u(101), 'leader_notes', jsonb_build_array(
@@ -97,7 +95,6 @@ RESET ROLE;
 SELECT is((SELECT count(*)::integer FROM public.leader_notes WHERE organization_id = pg_temp.u(101)), 1,
   'only the active Person''s note was saved');
 
--- A purge cancels the pending deletion requests for the Person and their records.
 INSERT INTO public.counseling_records (id, organization_id, personnel_id, date_conducted, subject, title, uploaded_by)
 VALUES (pg_temp.u(901), pg_temp.u(101), pg_temp.u(305), '2019-06-01', 'Subject', 'Counseling', 'fixture');
 INSERT INTO public.training_types (id, organization_id, name) VALUES (pg_temp.u(601), pg_temp.u(101), 'CPR');

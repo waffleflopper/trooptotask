@@ -35,7 +35,6 @@ function seedPendingRequest(ctx: ReturnType<typeof buildContext>, overrides?: Re
 	]);
 }
 
-// The workflow fake acknowledges each record approval's pair together. SQL/provider tests own actual atomicity.
 function transactionalApproval(ctx: ReturnType<typeof buildContext>, table: string, resourceType: string) {
 	return async (requestId: string, id: string, reviewedAt: string) => {
 		const before = structuredClone(

@@ -1,4 +1,3 @@
--- Read-only acceptance checks for the committed demo. Run after seed.sql.
 BEGIN READ ONLY;
 DO $$
 DECLARE

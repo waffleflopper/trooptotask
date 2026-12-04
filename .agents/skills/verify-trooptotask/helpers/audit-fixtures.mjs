@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 
-// These are stored-event prerequisites, not proof that a producer sanitized input.
 export async function seedAudit({ client, fixture, tag, ownedState, save }) {
 	if (ownedState.seeded.some((item) => item.kind === 'audit'))
 		throw new Error('Clean the existing audit seed before preparing another cohort.');
@@ -36,7 +35,6 @@ export async function seedAudit({ client, fixture, tag, ownedState, save }) {
 		training_type_id: randomUUID(),
 		status_type_id: randomUUID()
 	});
-	// The only seeded entry with a saved person, a different member and a registered action, so each Logs filter finds it past the newest 100.
 	const old = {
 		...rows[4],
 		id: randomUUID(),

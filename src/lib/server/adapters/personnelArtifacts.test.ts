@@ -20,7 +20,6 @@ const families = [
 	{ table: 'personnel_follow_ups', list: listPersonnelFollowUps, label: 'createdBy' }
 ] as const;
 
-/** Real SDK serialization against a finite provider model; no live SQL/RLS claims. */
 function fixture(family: (typeof families)[number], failure?: 'artifact-page' | 'label-page') {
 	const rows = Array.from({ length: 1001 }, (_, index) => ({
 		id: `artifact-${String(index).padStart(4, '0')}`,

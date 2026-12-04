@@ -89,7 +89,6 @@ function normalizeMemberAccessStorageCommand(command: {
 	});
 }
 
-/** Sets each of `lanes` to its stored level, so a save cannot move a lane nobody could edit. */
 export function keepStoredLanes(
 	memberAccess: TargetMemberAccessCommand,
 	storedLevels: CapabilityMap,

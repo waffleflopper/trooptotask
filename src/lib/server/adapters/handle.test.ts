@@ -359,8 +359,6 @@ describe('rethrowOrWrap', () => {
 	});
 });
 
-// Exercise the dispatcher with a real, observable write and no second policy gate
-// in the callback: removing route authorization must expose a failing contract.
 describe('policy dispatch write safety', () => {
 	const noCapabilities = {
 		calendar: 'none',
@@ -400,8 +398,6 @@ describe('policy dispatch write safety', () => {
 	}
 
 	async function expectDenied(f: ReturnType<typeof fixture>, reasonCode: string) {
-		// Assert state before checking the response so a controlled guard fault proves
-		// detection of the unauthorized effect, not just an error-message mismatch.
 		const outcome = await handleUseCaseRequest(f.config, f.request, undefined, f.selectContext).then(
 			() => ({ status: 200 }),
 			(error: unknown) => error

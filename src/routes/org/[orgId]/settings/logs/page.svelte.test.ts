@@ -80,7 +80,6 @@ async function renderLogs(setup: Setup = {}) {
 
 type Day = { title: string; count: string; entries: string[] };
 
-/** Each day head on the page with its entry count and the instants of the rows under it, in order. */
 function days(table: ReturnType<typeof within>): Day[] {
 	const result: Day[] = [];
 	for (const row of table.getAllByRole('row').slice(1)) {

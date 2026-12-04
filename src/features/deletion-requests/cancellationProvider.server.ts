@@ -2,7 +2,6 @@ import type { SupabaseClient } from '$lib/server/database';
 import { fail } from '$lib/errors';
 import type { DeletionRequestCancellationPort } from './cancelDeletionRequest.server';
 
-/** The ordinary request client supplies the authenticated identity to the narrow RPC. */
 export function createSupabaseDeletionRequestCancellation(supabase: SupabaseClient): DeletionRequestCancellationPort {
 	return {
 		async cancelPendingRequest(organizationId, requestId) {

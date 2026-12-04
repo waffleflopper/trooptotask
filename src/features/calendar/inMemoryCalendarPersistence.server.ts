@@ -66,7 +66,6 @@ export function createInMemoryCalendarCatalogPersistence(
 	store: CalendarMemoryStore,
 	orgId: string
 ): CalendarCatalogPersistence {
-	// Rows seeded without the column read as the database default does.
 	const withEffectDefault = (row: StatusTypeRow): StatusTypeRow => ({
 		...row,
 		roster_effect: row.roster_effect ?? 'A'
@@ -127,7 +126,6 @@ export function createInMemoryCalendarCatalogPersistence(
 		};
 	}
 
-	// Mirrors calendar_private.open_roster_form.
 	async function ensureOpenForm(row: AssignmentTypeRow) {
 		if (row.assign_to !== 'personnel' || (await openForm(row.id))) return;
 		const closed = await store.findMany<RosterFormMemoryRow>('roster_forms', orgId, { assignment_type_id: row.id });
@@ -386,7 +384,6 @@ export function createInMemoryCalendarCatalogPersistence(
 					pool: row.rules.pool ?? null
 				}));
 		},
-		// Mirrors public.set_roster_excusals.
 		async setRosterExcusals(assignmentTypeId, today, excusals) {
 			checkDeviceDate(today);
 			await rosterType(assignmentTypeId);
@@ -413,7 +410,6 @@ export function createInMemoryCalendarCatalogPersistence(
 					ends_on: null
 				});
 		},
-		// Mirrors public.close_roster_form.
 		async closeRosterForm(input) {
 			checkDeviceDate(input.today);
 			await rosterType(input.assignmentTypeId);

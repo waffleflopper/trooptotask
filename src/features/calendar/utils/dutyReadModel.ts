@@ -7,7 +7,6 @@ export type DutyAvailabilityIndex = ReadonlyMap<string, readonly AvailabilityEnt
 
 export interface DutyConflict {
 	readonly assignment: DailyAssignment;
-	/** Every availability entry that covers the assignment's date. */
 	readonly entries: readonly [AvailabilityEntry, ...AvailabilityEntry[]];
 }
 
@@ -26,7 +25,6 @@ export function indexDutyAvailability(entries: readonly AvailabilityEntry[]): Du
 	return byPerson;
 }
 
-/** The entries that take a person off duty: every status except the ones that leave them available. */
 export function blockingAvailability(
 	entries: readonly AvailabilityEntry[],
 	statusTypes: readonly StatusType[]
@@ -37,7 +35,6 @@ export function blockingAvailability(
 	return entries.filter((entry) => !stillAvailable.has(entry.statusTypeId));
 }
 
-/** Why a person is unavailable on `dateKey`, such as "Leave 20–23 Oct; TDY 21–25 Oct", or undefined when nothing covers it. */
 export function coveringLabel(
 	entries: readonly AvailabilityEntry[] | undefined,
 	dateKey: string,
@@ -50,7 +47,6 @@ export function coveringLabel(
 	return labels?.length ? labels.join('; ') : undefined;
 }
 
-/** The label of each conflict by slot, for a surface that shows why an assigned day is unavailable. */
 export function dutyConflictReasons(
 	conflicts: DutyConflicts,
 	statusTypes: readonly StatusType[]
@@ -64,10 +60,6 @@ export function dutyConflictReasons(
 	);
 }
 
-/**
- * Person assignments inside `range` whose date an availability entry covers, one pass for both
- * the date-ordered list and the slot lookup. Ties on date follow the order of `assignmentTypes`.
- */
 export function findDutyConflicts(input: {
 	assignments: readonly DailyAssignment[];
 	assignmentTypes: readonly AssignmentType[];

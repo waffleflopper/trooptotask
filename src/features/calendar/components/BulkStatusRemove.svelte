@@ -50,7 +50,6 @@
 		personnelList: Personnel[];
 		onRemove: (ids: string[]) => Promise<BatchRemovalOutcome>;
 		onComplete: () => void;
-		/** Builds the Undo for a success toast; without it the toast offers none. */
 		undoAction?: (change: AvailabilityUndoChange) => ToastAction;
 	}
 
@@ -76,7 +75,6 @@
 	let isSubmitting = $state(false);
 	let entriesInReview = $state(0);
 	let removedAcrossRetries = $state(0);
-	/** Entries removed by earlier passes of this review, which Undo puts back together with the last pass. */
 	let removedEntries: AvailabilityEntry[] = [];
 
 	const allPersonnel = $derived(personnelByGroup.flatMap((g) => g.personnel));
@@ -172,7 +170,6 @@
 			if (outcome.kind === 'removed') {
 				const deleted = removedAcrossRetries + outcome.deleted;
 				const alreadyGone = entriesInReview - deleted;
-				// A count alone cannot say which entries a colleague had already removed, and Undo must not bring those back.
 				const undo =
 					undoAction && alreadyGone === 0
 						? undoAction({ restore: [...removedEntries, ...matchResult.exact, ...matchResult.partial] })

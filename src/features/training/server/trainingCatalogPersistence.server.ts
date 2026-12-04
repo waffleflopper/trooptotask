@@ -222,7 +222,6 @@ export function createSupabaseTrainingCatalogPersistence(
 			return data ? toTrainingType(data) : null;
 		},
 		async setTypeArchived(id, archived) {
-			// The database stamps the archive time, so this value only marks the type archived.
 			const { data, error } = await client
 				.from('training_types')
 				.update({ archived_at: archived ? new Date().toISOString() : null })

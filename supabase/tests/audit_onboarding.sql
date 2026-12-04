@@ -1,5 +1,3 @@
--- Onboarding writes its own audit entries: templates and their steps, a person's onboarding and the steps within it.
--- Every write below runs as an ordinary signed-in member; setup and readback are the only privileged steps.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

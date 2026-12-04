@@ -2,7 +2,7 @@ import {
 	classifyWrite,
 	rejectedRequestMessage,
 	stillInOrganizationLifetime,
-	withinOrganizationLifetime
+	settleOnlyWithinOrganizationLifetime
 } from '$lib/stores/core';
 import { PERSONNEL_FIELD_BATCH_LIMIT, type PersonnelFieldBulkResult, type PersonnelFieldChange } from './contracts';
 import type { Personnel } from './personnel.types';
@@ -13,34 +13,24 @@ import { PERSONNEL_FIELD_UNCONFIRMED_MESSAGE, setPersonnelField } from './utils/
 
 export interface RosterFieldSaveDeps {
 	orgId: string;
-	/** False once the roster that started the save is gone, such as after switching Organization. */
 	isCurrent: () => boolean;
 	peek: Pick<RosterPeek, 'changed'>;
 	refreshSignals: (ids: string[]) => void;
 	save?: typeof setPersonnelField;
 }
 
-/** A batch that failed. The batches after it were never sent. */
 export interface RosterFieldInterruption {
 	outcome: 'not-saved' | 'unconfirmed';
-	/** The failed batch's People. */
 	failedIds: string[];
-	/** People in the later batches, which were not saved. */
 	unsentIds: string[];
 	message: string;
 }
 
 export interface RosterFieldSaveResult {
-	/** What the batches the server answered did. */
 	answered: PersonnelFieldBulkResult;
 	interrupted: RosterFieldInterruption | null;
 }
 
-/**
- * Saves one field for these People in batches the endpoint accepts, mirroring each batch's updated People into the
- * roster before sending the next, so a later failure leaves the confirmed ones shown and reported. A reply that
- * arrives after the user left the Organization never settles and writes nothing.
- */
 export async function saveRosterField(
 	targets: readonly Personnel[],
 	change: PersonnelFieldChange,
@@ -59,7 +49,10 @@ export async function saveRosterField(
 		const batch = ids.slice(start, start + PERSONNEL_FIELD_BATCH_LIMIT);
 		let result: PersonnelFieldBulkResult;
 		try {
-			result = await withinOrganizationLifetime(save(orgId, batch, change), () => inLifetime() && isCurrent());
+			result = await settleOnlyWithinOrganizationLifetime(
+				save(orgId, batch, change),
+				() => inLifetime() && isCurrent()
+			);
 		} catch (error) {
 			const outcome = classifyWrite(error) === 'not-saved' ? 'not-saved' : 'unconfirmed';
 			const fallback = outcome === 'not-saved' ? 'The change was not saved.' : PERSONNEL_FIELD_UNCONFIRMED_MESSAGE;

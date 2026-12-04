@@ -7,7 +7,6 @@ export type DeletionRequestResourceType =
 	| 'personnel_training'
 	| 'rating_scheme_entry';
 
-/** Saved request history retains its original values, including historical resource types. */
 export interface DeletionRequest {
 	id: string;
 	organization_id: string;
@@ -36,7 +35,6 @@ export type DeletionRequestApproval = Pick<
 	| 'denial_reason'
 >;
 
-/** A request on a person archives them; a request on any other record deletes it. */
 export const ARCHIVE_RESOURCE_TYPE = 'personnel' satisfies DeletionRequestResourceType;
 
 export type PendingApprovalKind = 'archive' | 'deletion';
@@ -47,5 +45,4 @@ export interface PendingApprovalGroup {
 	oldestCreatedAt: string;
 }
 
-/** Pending requests by kind, oldest first within each; a kind with none waiting is left out. */
 export type PendingDeletionRequestSummary = readonly PendingApprovalGroup[];

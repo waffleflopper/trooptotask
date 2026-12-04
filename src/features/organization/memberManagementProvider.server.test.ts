@@ -37,7 +37,6 @@ function createMembershipLookupBuilder() {
 	return { builder, calls };
 }
 
-/** A query chain that records each call and answers `returns()` with the next queued result. */
 function createReturningBuilder(results: Array<{ data: unknown; error: { message: string } | null }>) {
 	const calls: Call[] = [];
 
@@ -1017,8 +1016,6 @@ describe('invitation Organization isolation', () => {
 	});
 });
 
-// Interprets PostgREST's documented equality filters against independently stored
-// rows. It does not return an arranged success for a particular query chain.
 function membershipCohort(
 	options: {
 		initialRole?: 'member' | 'admin';

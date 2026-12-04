@@ -8,13 +8,9 @@
 		title: string;
 		detail?: string;
 		detailTone?: 'default' | 'destructive';
-		/** `compact` titles one section among several on a page, such as the person Overview's. */
 		size?: 'default' | 'compact';
-		/** Draws the 2px rule that opens the list below, for a page with several lists such as a settings page. */
 		ruled?: boolean;
-		/** Sits at the end of the headline row, such as a link to the section's full page. */
 		action?: Snippet;
-		/** Sits below the headline, such as a filter for the list the header introduces. */
 		children?: Snippet;
 	};
 

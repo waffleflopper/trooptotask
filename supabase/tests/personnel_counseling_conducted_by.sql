@@ -1,4 +1,3 @@
--- A counseling record may name who conducted it. Readers treat a missing name as unrecorded.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

@@ -42,7 +42,6 @@ export function jsonResponse(body: unknown, status = 200): Response {
 	return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 }
 
-/** A fetch whose responses come from `respond`, with every request kept for the test to read. */
 export function recordingFetch(respond: (request: RecordedRequest) => Response | Promise<Response>) {
 	const requests: RecordedRequest[] = [];
 	const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {

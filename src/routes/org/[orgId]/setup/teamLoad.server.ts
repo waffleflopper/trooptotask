@@ -18,7 +18,6 @@ type SetupTeamContext = Parameters<typeof loadPendingInvitationsSettings>[0] &
 		auth: Pick<OrganizationAccessGrant, 'role' | 'userId' | 'capabilityMap' | 'scopeSet'>;
 	};
 
-/** A viewer without the invite action gets an empty step: its form and the invitations it would list stay unread. */
 export async function readSetupTeam(ctx: SetupTeamContext): Promise<SetupTeamData> {
 	const canInvite = evaluatePolicyDecision({
 		decisionKind: 'server-authoritative',
@@ -34,7 +33,6 @@ export async function readSetupTeam(ctx: SetupTeamContext): Promise<SetupTeamDat
 	return { canInvite, isOwner, groups, invitations };
 }
 
-/** Streams so the step paints its skeleton while the form's groups and the pending invitations load. */
 export function loadSetupTeam(event: { locals: App.Locals; params: { orgId: string } }): Promise<SetupTeamData> {
 	return keepStreamedRejectionObserved(
 		buildLayoutRequest(event.locals, event.params.orgId).then((request) =>

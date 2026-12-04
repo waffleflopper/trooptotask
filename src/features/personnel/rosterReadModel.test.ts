@@ -307,7 +307,6 @@ describe('roster Group filter on nested Groups', () => {
 });
 
 describe('formatRosterPersonDisplayName', () => {
-	// supabase/tests/audit_availability_entries.sql holds the database's audit labels to this same form.
 	it('names a person as rank, last name, first name', () => {
 		expect(formatRosterPersonDisplayName({ rank: 'SPC', lastName: 'Doe', firstName: 'Jane' } as Personnel)).toBe(
 			'SPC Doe, Jane'

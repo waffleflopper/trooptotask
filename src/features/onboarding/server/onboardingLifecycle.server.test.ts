@@ -70,7 +70,6 @@ const reopenedSaved: OnboardingLifecycleTransitionResult = {
 	completed_at: null
 };
 
-// Controlled provider outcomes exercise orchestration, not database locking or persistence.
 function buildTransitionContext(
 	saved: OnboardingLifecycleTransitionResult | null,
 	overrides?: Parameters<typeof buildContext>[0]
@@ -181,7 +180,6 @@ const savedPacket: OnboardingPacketCreationResult = {
 	]
 };
 
-// Simple saved outcomes protect application preparation/mapping, not SQL persistence or rollback.
 function buildStartContext(overrides?: Parameters<typeof buildContext>[0], saved = savedPacket) {
 	const create = vi.fn<OnboardingPacketCreationPort['create']>().mockResolvedValue(saved);
 	const ctx = buildContext({ ...overrides, onboardingPacketCreation: { create } });

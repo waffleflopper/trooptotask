@@ -29,9 +29,7 @@
 		orgUrlSegment: string;
 		typeId: string;
 		month: string;
-		/** Where Back goes, which depends on what the reader may open. */
 		back: { href: string; label: string };
-		/** Null while the month loads. */
 		view: Da6View | null;
 	}
 

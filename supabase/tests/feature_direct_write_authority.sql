@@ -1,8 +1,3 @@
--- Direct feature-record writes follow the same operation rules as the app:
--- Personnel lifecycle needs configure and archive-before-delete, approval-gated
--- deletes keep their stronger authority, stored artifact files are removed by
--- the server, Onboarding packets, steps, configuration and note authorship stay
--- with their commands, and deletion requests start pending.
 BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
@@ -121,7 +116,6 @@ LANGUAGE sql AS $$
 		set_config('request.jwt.claims', json_build_object('sub', p_user_id, 'role', 'authenticated')::text, true);
 $$;
 
--- What an API caller observes from one call: its value or its error.
 CREATE FUNCTION pg_temp.rpc_answer(p_call text) RETURNS text
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -150,8 +144,6 @@ $$;
 
 SET LOCAL ROLE authenticated;
 
--- Personnel lifecycle: operate edits and imports; configure archives, restores
--- and permanently deletes only archived People.
 SELECT pg_temp.act_as('f4000000-0000-4000-8000-000000000002');
 WITH changed AS (
 	UPDATE public.personnel SET first_name = 'Edited' WHERE id = 'f4000000-0000-4000-8000-000000000301' RETURNING id
@@ -195,7 +187,6 @@ WITH removed AS (
 	DELETE FROM public.personnel WHERE id = 'f4000000-0000-4000-8000-000000000303' RETURNING id
 ) SELECT is((SELECT count(*)::integer FROM removed), 1, 'a Group configurator permanently deletes an archived in-Group Person');
 
--- Approval-gated hard deletes keep their app authority.
 SELECT pg_temp.act_as('f4000000-0000-4000-8000-000000000002');
 WITH removed AS (
 	DELETE FROM public.personnel_trainings WHERE id = 'f4000000-0000-4000-8000-000000000411' RETURNING id
@@ -235,7 +226,6 @@ WITH removed AS (
 	DELETE FROM public.rating_scheme_entries WHERE id = 'f4000000-0000-4000-8000-000000000422' RETURNING id
 ) SELECT is((SELECT count(*)::integer FROM removed), 1, 'an admin deletes a Rating Scheme entry');
 
--- Stored artifact files stay under their own Organization and Person.
 SELECT pg_temp.act_as('f4000000-0000-4000-8000-000000000002');
 SELECT throws_ok($$ INSERT INTO public.counseling_records (organization_id, personnel_id, date_conducted, subject, title, file_path) VALUES ('f4000000-0000-4000-8000-000000000101', 'f4000000-0000-4000-8000-000000000301', '2030-04-01', 'Crafted', 'Crafted', 'f4000000-0000-4000-8000-000000000102/counseling-records/f4000000-0000-4000-8000-000000000304/foreign.pdf') $$,
 	'23514', NULL, 'a counseling file path cannot point at another Organization');
@@ -250,8 +240,6 @@ SELECT throws_ok($$ UPDATE public.personnel_documents SET personnel_id = 'f40000
 	WHERE id = 'f4000000-0000-4000-8000-000000000511' $$,
 	'23514', NULL, 'a document cannot move to another Person while its file stays behind');
 
--- Stored artifact files are removed by the server after archive-before-delete;
--- an Organization owner still removes retained files during cleanup.
 SELECT pg_temp.act_as('f4000000-0000-4000-8000-000000000003');
 SELECT is((SELECT count(*)::integer FROM storage.objects WHERE id::text LIKE 'f4000000-%'), 4,
 	'a Personnel configurator reads the in-Group document and counseling files');
@@ -273,9 +261,6 @@ WITH removed AS (
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 
--- Onboarding: operate starts packets, changes progress and lifecycle status;
--- template choice, step shape and removal of active work need configure
--- commands. Packets and steps are created only by those commands.
 SELECT pg_temp.act_as('f4000000-0000-4000-8000-000000000002');
 SELECT throws_ok($$ UPDATE public.personnel_onboardings SET template_id = 'f4000000-0000-4000-8000-000000000602'
 	WHERE id = 'f4000000-0000-4000-8000-000000000701' $$,
@@ -341,11 +326,6 @@ SELECT is(
 	'f4000000-0000-4000-8000-000000000002',
 	'an Onboarding operator appends an attributed note through the command');
 
--- Direct progress and lifecycle updates follow the app's operations. A
--- checkbox step toggles, a Paperwork step saves one of its stages and is
--- complete exactly at the last, and Training completion stays with Start and
--- reconciliation. A packet completes or cancels from in progress and reopens
--- from cancelled, and the database dates each transition.
 SELECT throws_ok($$ UPDATE public.onboarding_step_progress SET completed = true WHERE id = 'f4000000-0000-4000-8000-000000000715' $$,
 	'42501', NULL, 'an Onboarding operator cannot complete a Training step the Person has no record for');
 SELECT throws_ok($$ UPDATE public.onboarding_step_progress SET current_stage = 'Signed' WHERE id = 'f4000000-0000-4000-8000-000000000715' $$,
@@ -475,9 +455,6 @@ SELECT is(
 		'f4000000-0000-4000-8000-000000000601', 'f4000000-0000-4000-8000-000000000719', 'f4000000-0000-4000-8000-000000000611'),
 	'a Group configurator cannot tell an out-of-Group Person or packet from a missing one');
 
--- Onboarding scope and reference checks are not API calls; no Onboarding call
--- tells a member without Onboarding, Personnel or Calendar access which saved
--- IDs exist, and accounts outside the Organization learn nothing either.
 SELECT pg_temp.act_as('f4000000-0000-4000-8000-000000000007');
 SELECT is(
 	pg_temp.onboarding_rpc_answers('f4000000-0000-4000-8000-000000000301', 'f4000000-0000-4000-8000-000000000701',
@@ -493,8 +470,6 @@ SELECT is(
 		'f4000000-0000-4000-8000-000000000699', 'f4000000-0000-4000-8000-000000000719', 'f4000000-0000-4000-8000-000000000699'),
 	'an unrelated account cannot tell saved Onboarding IDs from missing ones');
 
--- Deletion requests are created only by the server submission path, which
--- loads the target with the requester's access and writes its description.
 SELECT pg_temp.act_as('f4000000-0000-4000-8000-000000000006');
 SELECT throws_ok($$ INSERT INTO public.deletion_requests (organization_id, requested_by, requested_by_email, resource_type, resource_id, resource_description, resource_url)
 	VALUES ('f4000000-0000-4000-8000-000000000101', 'f4000000-0000-4000-8000-000000000006', 'feature-writes-viewer@example.test',

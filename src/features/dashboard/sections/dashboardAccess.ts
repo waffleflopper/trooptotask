@@ -3,9 +3,7 @@ import { POLICY_ACTION_CATALOG, type FeatureLanePolicyAction, type PolicyResourc
 import { scopeSetResourceForGroupId } from '$lib/access/scopeSetAccess';
 
 export interface DashboardAccess {
-	/** Advisory permission to act on the resource, or somewhere within the viewer's scope when none is given. */
 	readonly can: (action: FeatureLanePolicyAction, resource?: PolicyResource) => boolean;
-	/** Owners and admins, who set the unit up and switch its features. */
 	readonly isPrivileged: boolean;
 }
 
@@ -32,7 +30,6 @@ export function actionablePersonnel<P extends { readonly groupId?: string | null
 	return personnel.filter((person) => access.can(action, personnelResource(person)));
 }
 
-/** The server withholds availability and duty assignments from a viewer without the Calendar lane. */
 export function seesCalendar(access: DashboardAccess): boolean {
 	return access.can(POLICY_ACTION_CATALOG.calendar.viewAvailability);
 }

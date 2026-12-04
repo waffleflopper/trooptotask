@@ -125,7 +125,6 @@ function makeMockOrg(
 	};
 }
 
-/** The all-option's wording is incidental; its value and count are what the filter offers. */
 const groupOption = ({ value, label, count }: { value: string; label: string; count?: number }) =>
 	value ? [value, label, count] : [value, count];
 describe('CalendarPageContext', () => {
@@ -258,10 +257,10 @@ describe('CalendarPageContext', () => {
 
 	describe('requestToday', () => {
 		it('counts each Today press so the grid reveals today again', () => {
-			expect(ctx.todayRequests).toBe(0);
+			expect(ctx.todayPresses).toBe(0);
 			ctx.requestToday();
 			ctx.requestToday();
-			expect(ctx.todayRequests).toBe(2);
+			expect(ctx.todayPresses).toBe(2);
 		});
 	});
 
@@ -1078,9 +1077,7 @@ describe('CalendarPageContext', () => {
 
 	describe('upcomingLossMap', () => {
 		const TODAY = '2026-04-14';
-		// 48 days from TODAY — well within the 180-day default window
 		const IN_WINDOW = '2026-06-01';
-		// 382 days from TODAY — beyond any reasonable window
 		const OUT_OF_WINDOW = '2027-05-01';
 
 		function makePersonWithEts(id: string, ets: string): (typeof mockPersonnel)[0] {
@@ -1135,7 +1132,6 @@ describe('CalendarPageContext', () => {
 		});
 
 		it('respects a custom lossWarningWindowDays from workspace data (too narrow)', () => {
-			// ETS 17 days from today — inside 180d default but outside a 10-day window
 			const personnel = [makePersonWithEts('p1', '2026-05-01')];
 			const ctxLoss = makeContext(
 				{
@@ -1151,7 +1147,6 @@ describe('CalendarPageContext', () => {
 		});
 
 		it('respects a custom lossWarningWindowDays from workspace data (wide enough)', () => {
-			// ETS 17 days from today — inside a 30-day window
 			const personnel = [makePersonWithEts('p1', '2026-05-01')];
 			const ctxLoss = makeContext(
 				{
@@ -1199,7 +1194,6 @@ describe('CalendarPageContext', () => {
 		});
 
 		it('defaults to a 180-day window when lossWarningWindowDays is absent', () => {
-			// ETS 120 days from today — inside the 180-day default
 			const personnel = [makePersonWithEts('p1', '2026-08-12')];
 			const ctxLoss = makeContext({ ...mockData, personnel, allPersonnel: personnel }, org, TODAY);
 			expect(ctxLoss.upcomingLossMap.has('p1')).toBe(true);

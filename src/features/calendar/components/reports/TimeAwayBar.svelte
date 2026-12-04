@@ -2,13 +2,10 @@
 	import type { StatusType } from '$features/calendar/contracts';
 
 	interface Props {
-		/** Stacked left to right; a segment's width is `value` over `max`. */
 		segments: { statusTypeId: string; value: number }[];
 		max: number;
 		statusTypes: readonly StatusType[];
-		/** Names the bar and its figures for assistive technology. */
 		label: string;
-		/** A dashed line at this value on the same scale. */
 		marker?: number | null;
 		class?: string;
 	}

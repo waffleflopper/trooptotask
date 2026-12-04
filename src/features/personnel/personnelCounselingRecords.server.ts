@@ -19,7 +19,7 @@ import { buildSensitiveFilePath, validateSensitiveFileSelection } from '$lib/sto
 import {
 	personnelArtifactWriter,
 	requirePersonnelArtifactAccess,
-	contributorLabelsWithStamps,
+	contributorLabelsRequired,
 	optionalContributorLabel,
 	resolveContributorLabel,
 	type PersonnelArtifactsContext,
@@ -74,7 +74,7 @@ export async function listPersonnelCounselingRecords(
 		limit,
 		offset: options.offset
 	});
-	const labels = await contributorLabelsWithStamps(
+	const labels = await contributorLabelsRequired(
 		ctx,
 		rows.flatMap((row) => (row.uploaded_by ? [row.uploaded_by] : [])),
 		rows.map((row) => row.archived_by)
@@ -82,13 +82,11 @@ export async function listPersonnelCounselingRecords(
 	return rows.map((row) => mapCounselingRow(row, labels));
 }
 
-/** A member label that fell back to the bare user id names no one, so it is not offered as a conductor. */
 function nameOf(labels: Map<string, string>, userId: string): string | null {
 	const label = labels.get(userId);
 	return label && label !== userId ? label : null;
 }
 
-/** The newest active counseling held on or before `asOf`; a record dated later is not yet "last counseled". */
 async function newestHeldCounseling(
 	ctx: PersonnelArtifactsContext,
 	personnelId: string,
@@ -112,7 +110,6 @@ export async function readLastPersonnelCounseling(
 	return mapCounselingRow(row, await ctx.contributorLabels(row.uploaded_by ? [row.uploaded_by] : []));
 }
 
-/** The Files tab's first page of counselings with the figures its header, coverage bar and upload form need. */
 export async function readPersonnelCounselings(
 	ctx: PersonnelArtifactsContext,
 	input: { personnelId: string; asOf: string; limit: number }
@@ -251,7 +248,6 @@ export async function deletePersonnelCounselingRecord(
 	return { fileCleanup: result.fileCleanup };
 }
 
-/** Describes a deletion request from the counseling record of a Person the requester may manage. */
 export async function describeCounselingDeletionRequest(
 	ctx: {
 		auth: OrganizationAccessGrant;
@@ -264,7 +260,6 @@ export async function describeCounselingDeletionRequest(
 	const action = POLICY_ACTION_CATALOG.personnel.manageRecords;
 	await requireFeaturePolicy(ctx, action, { kind: 'unscoped' }, 'counseling_record', id);
 	const personnelId = await ctx.personnelArtifactWrites.findCounselingPersonId(ctx.auth, id);
-	// The scoped Personnel read hides an out-of-scope Person like a missing record.
 	const person = personnelId ? await ctx.personnel.findWriteReference(personnelId) : null;
 	if (!person) fail(404, 'Counseling record not found');
 	await requireFeaturePolicy(ctx, action, policyResourceForGroup(person.groupId), 'counseling_record', id);

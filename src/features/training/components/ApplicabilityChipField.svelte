@@ -11,7 +11,6 @@
 	}: {
 		id: string;
 		label: string;
-		/** Every role, MOS and rank that can be added. Chips already chosen stay selectable even when missing here. */
 		options: ApplicabilityChip[];
 		chips: ApplicabilityChip[];
 		placeholder?: string;

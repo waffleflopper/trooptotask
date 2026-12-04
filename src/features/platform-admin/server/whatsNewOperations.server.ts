@@ -14,7 +14,6 @@ export async function createPlatformWhatsNewOperations(event: RequestEvent) {
 	});
 }
 
-/** What a signed-in account sees: published entries only, through its own request client. */
 export function readPublishedWhatsNew(event: Pick<RequestEvent, 'locals'>, limit: number) {
 	return listPublishedWhatsNew(event.locals.supabase, limit);
 }

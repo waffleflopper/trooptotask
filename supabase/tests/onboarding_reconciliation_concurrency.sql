@@ -1,10 +1,7 @@
--- Independent authenticated transactions serialize one packet, not an Organization.
--- This committed fixture is synthetic and is removed explicitly at the end.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA extensions;
 SELECT no_plan();
--- Synthetic packet fixture; all saved work and attribution are independently specified.
 INSERT INTO auth.users(id, email)
 SELECT ('d1503000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid,
   'packet-reconciliation-' || n || '@example.test' FROM generate_series(1, 7) n;
@@ -114,9 +111,16 @@ BEGIN
     PERFORM pg_sleep(0.01);
   END LOOP;
 END; $$;
+CREATE FUNCTION pg_temp.move_person_without_audit() RETURNS text LANGUAGE sql AS $$
+  SELECT dblink_exec('fixture',$move$
+    SET session_replication_role = replica;
+    UPDATE public.personnel SET group_id='d1503000-0000-4000-8000-000000000202'
+    WHERE organization_id='d1503000-0000-4000-8000-000000000101' AND id='d1503000-0000-4000-8000-000000000301';
+    SET session_replication_role = origin;
+  $move$);
+$$;
 CREATE TEMP TABLE async_result(value jsonb);
 
--- The second first-assignment reads the committed selection after waiting.
 SELECT pg_temp.packet_begin('winner',1);
 SELECT pg_temp.packet_begin('contender',7);
 SELECT is((SELECT value->>'template_id' FROM dblink('winner',pg_temp.packet_call_sql(701,401)) AS result(value jsonb)),
@@ -140,7 +144,6 @@ $query$) AS result(id uuid,completed boolean,notes jsonb) $$,
   'same-template overlap retains completed adopted and inactive linked work with notes');
 TRUNCATE async_result;
 
--- A second template uses distinct rows and leaves the first template as history.
 SELECT pg_temp.packet_begin('winner',1);
 SELECT pg_temp.packet_begin('contender',7);
 SELECT is((SELECT value->>'template_id' FROM dblink('winner',pg_temp.packet_call_sql(702,401)) AS result(value jsonb)),
@@ -164,7 +167,6 @@ $query$) AS result(template_step_id uuid) $$,
   'only the final selected Template B definitions are active');
 TRUNCATE async_result;
 
--- An ordinary resync must derive the selection after its parent-lock wait.
 SELECT pg_temp.packet_begin('winner',1);
 SELECT pg_temp.packet_begin('contender',7);
 SELECT is((SELECT value->>'template_id' FROM dblink('winner',pg_temp.packet_call_sql(701,402)) AS result(value jsonb)),
@@ -183,7 +185,6 @@ SELECT is((SELECT saved FROM dblink('fixture',$query$
 $query$) AS result(saved integer)),0,'resync leaves no active definitions from the old template');
 TRUNCATE async_result;
 
--- Genuine failure after waiting rolls back only the contender, not the winner.
 SELECT dblink_exec('fixture',$trigger$
   CREATE FUNCTION public.t3_fail_packet_contender() RETURNS trigger LANGUAGE plpgsql AS $body$
   BEGIN
@@ -223,7 +224,6 @@ SELECT dblink_exec('fixture',$cleanup$
   DROP FUNCTION public.t3_fail_packet_contender();
 $cleanup$);
 
--- A progress edit already in flight must not be replaced by a stale full row.
 SELECT dblink_exec('fixture',$setup$
   UPDATE public.onboarding_step_progress SET completed=false WHERE id='d1503000-0000-4000-8000-000000000809';
 $setup$);
@@ -247,7 +247,6 @@ $query$) AS result(completed boolean,notes jsonb) $$,
   'metadata reconciliation retains the committed checkbox value and both attributed notes');
 TRUNCATE async_result;
 
--- Locking one parent cannot turn another packet into a shared global queue.
 SELECT pg_temp.packet_begin('winner',1);
 SELECT is((SELECT value->>'template_id' FROM dblink('winner',pg_temp.packet_call_sql(701,401)) AS result(value jsonb)),
   'd1503000-0000-4000-8000-000000000401','first packet remains locked in its transaction');
@@ -257,9 +256,6 @@ SELECT is((SELECT value->>'template_id' FROM dblink('contender',pg_temp.packet_c
 SELECT dblink_exec('contender','COMMIT');
 SELECT dblink_exec('winner','COMMIT');
 
--- The caller's Person can leave its Group while the saved parent is awaited.
--- Fixture reassignment is a committed same-Organization edit; the waiting RPC
--- remains an ordinary Group-scoped Configure caller with unchanged capability.
 SELECT pg_temp.packet_begin('winner',1);
 SELECT pg_temp.packet_begin('contender',5);
 SELECT is((SELECT value->>'template_id' FROM dblink('winner',pg_temp.packet_call_sql(701,401)) AS result(value jsonb)),
@@ -298,7 +294,6 @@ SELECT results_eq($$ SELECT value FROM dblink('fixture',$query$
 $query$) AS result(value jsonb) $$,$$ SELECT value FROM person_scope_winner $$,
   'scope-rejected contender retains every committed parent/progress field in both Organizations');
 
--- Configure can be revoked while an ordinary caller is waiting on the parent.
 SELECT pg_temp.packet_begin('winner',1);
 SELECT pg_temp.packet_begin('contender',7);
 SELECT is((SELECT value->>'template_id' FROM dblink('winner',pg_temp.packet_call_sql(701,401)) AS result(value jsonb)),
@@ -319,8 +314,6 @@ SELECT is((SELECT template_id FROM dblink('fixture',$query$
   SELECT template_id::text FROM public.personnel_onboardings WHERE id='d1503000-0000-4000-8000-000000000701'
 $query$) AS result(template_id text)),'d1503000-0000-4000-8000-000000000401',
   'revoked Configure cannot replace the committed parent selection');
--- A new step's insert can wait on the Organization row after every earlier
--- check. Access lost during that wait denies the whole reconciliation.
 SELECT dblink_exec('fixture',$$SET statement_timeout='10s'$$);
 SELECT dblink_exec('fixture',$setup$
   UPDATE public.organization_memberships SET capability_overrides='{"onboarding":"configure","personnel":"none","training":"none"}'
@@ -367,13 +360,7 @@ SELECT * FROM dblink('editor',$$ SELECT id FROM public.organizations
 SELECT pg_temp.packet_begin('contender',5);
 SELECT dblink_send_query('contender',pg_temp.packet_call_sql(701));
 SELECT ok(pg_temp.packet_waits('contender','editor'),'Group Configure resync reaches its new-step insert and waits on the Organization row');
--- Replica mode skips the audit trigger, whose entry would queue behind the held Organization row.
-SELECT dblink_exec('fixture',$move$
-  SET session_replication_role = replica;
-  UPDATE public.personnel SET group_id='d1503000-0000-4000-8000-000000000202'
-  WHERE organization_id='d1503000-0000-4000-8000-000000000101' AND id='d1503000-0000-4000-8000-000000000301';
-  SET session_replication_role = origin;
-$move$);
+SELECT pg_temp.move_person_without_audit();
 SELECT dblink_exec('editor','ROLLBACK');
 SELECT * FROM dblink_get_result('contender',false) AS result(value jsonb);
 SELECT ok(dblink_error_message('contender') LIKE '%Onboarding configuration is not allowed%',

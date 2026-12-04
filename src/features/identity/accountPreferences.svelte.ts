@@ -39,7 +39,6 @@ function remainingDirtyFields(dirty: UserOrgPreferencesPatch, sent: UserOrgPrefe
 	return remaining;
 }
 
-/** One account/Organization lifetime. Its layout owner replaces it when that scope changes. */
 export class AccountPreferencesState {
 	#value = $state<UserOrgPreferences>(getDefaultUserOrgPreferences());
 	#dirty: UserOrgPreferencesPatch = {};
@@ -102,26 +101,20 @@ export class AccountPreferencesState {
 			if (!this.#active) return;
 			if (!response.ok) {
 				let message = SAVE_ERROR;
-				try {
-					const body: unknown = await response.json();
-					if (body && typeof body === 'object' && 'message' in body && typeof body.message === 'string')
-						message = body.message;
-				} catch {
-					// The transport may have no JSON error body.
-				}
+				const body: unknown = await response.json().catch(() => null);
+				if (body && typeof body === 'object' && 'message' in body && typeof body.message === 'string')
+					message = body.message;
 				throw new Error(message);
 			}
 			const saved = UserOrgPreferencesSchema.safeParse(await response.json());
 			if (!this.#active) return;
 			if (!saved.success || !confirmsPatch(saved.data, sent)) throw new Error('Unable to confirm your preference save');
-			// Acknowledgments sit underneath all newer or previously failed caller intent.
 			this.#dirty = remainingDirtyFields(this.#dirty, sent);
 			this.#value = mergeUserOrgPreferences(saved.data, this.#dirty);
 		} catch (error) {
 			if (this.#active) this.#onError(error instanceof Error ? error.message : SAVE_ERROR);
 		} finally {
 			this.#saving = false;
-			// Only another explicit edit can arm this next save; failures do not retry themselves.
 			if (this.#active && this.#ready) void this.#flush();
 		}
 	}

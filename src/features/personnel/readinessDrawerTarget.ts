@@ -2,7 +2,6 @@ import type { AttentionTarget } from './personnelReadiness.types';
 
 export type ReadinessItemKind = 'training' | 'critical-task';
 
-/** The Readiness drawer to open: one item, or a picker when `id` is null. */
 export interface ReadinessDrawerTarget {
 	kind: ReadinessItemKind;
 	id: string | null;
@@ -14,7 +13,6 @@ function isKind(value: string | null): value is ReadinessItemKind {
 	return KINDS.includes(value as ReadinessItemKind);
 }
 
-/** Reads `?item=<kind>:<id>` or the Add to record intent `?add=<kind>`. */
 export function readinessDrawerFromSearch(search: URLSearchParams): ReadinessDrawerTarget | null {
 	const item = search.get('item');
 	if (item) {
@@ -27,7 +25,6 @@ export function readinessDrawerFromSearch(search: URLSearchParams): ReadinessDra
 	return isKind(add) ? { kind: add, id: null } : null;
 }
 
-/** The page an attention row opens, under the Person's detail path and the Organization's path. */
 export function attentionTargetHref(target: AttentionTarget, paths: { person: string; org: string }): string {
 	switch (target.tab) {
 		case 'readiness':

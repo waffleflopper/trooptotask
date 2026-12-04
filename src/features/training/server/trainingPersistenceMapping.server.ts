@@ -344,7 +344,6 @@ export const trainingTypeCreateInput = trainingTypeFieldsInput.refine(
 		}).success,
 	warningOrderError
 );
-// Strict so a sortOrder is refused: set_training_type_order alone moves a saved type.
 export const trainingTypeUpdateInput = trainingTypeFieldsInput
 	.omit({ sortOrder: true })
 	.partial()

@@ -1,5 +1,3 @@
--- Moving a critical task completion to another person or task is audited, and a person move also appears under the
--- person it left. Every write runs as an ordinary signed-in member; setup and readback are the only privileged steps.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

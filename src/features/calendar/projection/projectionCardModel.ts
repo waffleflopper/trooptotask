@@ -11,14 +11,12 @@ export interface EventCard {
 	readonly startsOn: string;
 	readonly endsOn: string;
 	readonly cancelled: boolean;
-	/** The other Organization running it; null when we host it. */
 	readonly host: string | null;
 	readonly taskings: EventTaskingSummary | null;
 	readonly href: string;
 	readonly addTaskingHref: string;
 }
 
-/** The one status step a card offers: the move that carries the work forward. */
 export type CardStatusAction = 'start' | 'complete' | 'unblock';
 
 export interface TaskingCard {
@@ -30,9 +28,7 @@ export interface TaskingCard {
 	readonly responsibility: TaskingResponsibility;
 	readonly picked: number;
 	readonly required: number | null;
-	/** Picked People whose availability clashes with the execution dates. */
 	readonly conflicts: number;
-	/** The row the card was opened from, when that Person's commitment clashes. */
 	readonly conflictingPersonId: string | null;
 	readonly next: CardStatusAction;
 	readonly href: string;
@@ -44,7 +40,6 @@ const NEXT: Record<TaskingCard['status'], CardStatusAction> = {
 	blocked: 'unblock'
 };
 
-/** What a card shows for `target`, or null once the read no longer holds it, such as after it completes. */
 export function projectionCard(
 	target: ProjectionTarget,
 	projection: CalendarProjection,

@@ -10,7 +10,6 @@
 	}: WithElementRef<HTMLAttributes<HTMLDivElement>> = $props();
 </script>
 
-<!-- A div, not shadcn's main: each shell renders its own main around page content, apart from its header. -->
 <div
 	bind:this={ref}
 	data-slot="sidebar-inset"

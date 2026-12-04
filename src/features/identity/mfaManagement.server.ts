@@ -4,8 +4,17 @@ import { admitMfaCodeAttempt, type MfaCodeAdmission } from './mfaCodeRateLimit.s
 
 type MfaManagementContext = { supabase: SupabaseClient; actor: AdmittedActor | null };
 
-// Management requires complete hook admission. Pending MFA/recovery/invite
-// sessions may complete their flow but may not change account factors.
+async function discardAbandonedTotpEnrollments(
+	supabase: SupabaseClient,
+	abandoned: ReadonlyArray<{ id: string }>
+): Promise<boolean> {
+	for (const factor of abandoned) {
+		const { error } = await supabase.auth.mfa.unenroll({ factorId: factor.id });
+		if (error) return false;
+	}
+	return true;
+}
+
 export async function enrollIdentityMfa({
 	supabase,
 	actor
@@ -19,11 +28,7 @@ export async function enrollIdentityMfa({
 		if (lookupError || !factors) return { status: 'unavailable' };
 		const totpFactors = factors.all.filter((factor) => factor.factor_type === 'totp');
 		if (totpFactors.some((factor) => factor.status === 'verified')) return { status: 'enabled' };
-		// A setup page that was left or reloaded leaves its unverified factor behind; starting again replaces it.
-		for (const abandoned of totpFactors) {
-			const { error } = await supabase.auth.mfa.unenroll({ factorId: abandoned.id });
-			if (error) return { status: 'unavailable' };
-		}
+		if (!(await discardAbandonedTotpEnrollments(supabase, totpFactors))) return { status: 'unavailable' };
 
 		const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp' });
 		if (error) {

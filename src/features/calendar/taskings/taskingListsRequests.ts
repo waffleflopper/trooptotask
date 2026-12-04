@@ -19,7 +19,6 @@ async function send<T>(orgId: string, path: string, method: 'POST' | 'PATCH' | '
 	return (await response.json()) as T;
 }
 
-/** `id` is minted once per entry, so a resend after a lost reply finds the item instead of adding another. */
 export const addEquipmentRequest = (orgId: string, taskingId: string, id: string, draft: EquipmentDraft) =>
 	send<EquipmentRequirement>(orgId, `${taskingId}/equipment`, 'POST', { id, draft });
 

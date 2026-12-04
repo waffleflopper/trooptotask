@@ -36,7 +36,6 @@
 		today: string;
 		when: EventListWhen;
 		list: Promise<EventRead<EventList>>;
-		/** Per-Event Tasking totals, need-action and conflict counts. */
 		workspace: Promise<EventRead<TaskingWorkspace>>;
 		choices: Promise<EventRead<TaskingChoices | null>>;
 	}
@@ -55,7 +54,6 @@
 	const eventsHref = $derived(`/org/${org.orgUrlSegment}/calendar/events`);
 	const streamed = new StreamedValue(() => list);
 	const streamedWorkspace = new StreamedValue(() => workspace);
-	// A refresh keeps the shown list; switching between upcoming and past shows the skeleton until the other list arrives.
 	const shown = $derived.by(() => {
 		const current = streamed.current;
 		if (current.state === 'pending' || current.state === 'absent') return null;
@@ -91,7 +89,6 @@
 	const hostText = (host: EventHost) =>
 		host.kind === 'organization' ? `${org.orgName} (this organization)` : host.name;
 
-	/** The coordinator picker needs the member list, which arrives with the events. */
 	async function startCreate() {
 		createError = '';
 		const requested = list;
@@ -193,7 +190,6 @@
 					Tasking counts could not be loaded. The events are still listed.
 				</p>
 			{/if}
-			<!-- One row markup for both layouts: below the container breakpoint the dates sit over the title and the host and taskings share a line. -->
 			<div class="@container">
 				<div class="overflow-hidden rounded-lg border border-border bg-card">
 					<div

@@ -5,11 +5,6 @@ export type StreamedRead<T> =
 	| { status: 'loaded'; value: T; refreshing: boolean }
 	| { status: 'failed' };
 
-/**
- * Follows a streamed read. A refresh keeps the last loaded value on screen, so a save does not flash a skeleton,
- * and a reply for a promise that has since been replaced is ignored. `settled` is the promise whose reply
- * `current` last applied, so a caller can tell a reply to a read it started from one to an older read.
- */
 export function followStreamedRead<T>(getPromise: () => Promise<T>): {
 	readonly current: StreamedRead<T>;
 	readonly settled: Promise<T> | null;

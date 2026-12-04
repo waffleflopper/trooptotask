@@ -1,10 +1,8 @@
 import type { BriefingRowsBy } from './trainingBriefing.types';
 
-/** CSS px widths that fit Letter landscape with 12 mm margins, the narrowest supported sheet. */
 export const PRINT_MATRIX_WIDTHS = {
 	sheet: 966,
 	type: 194,
-	/** Also carries the 4px gap border after the total column. */
 	all: 68,
 	count: 52,
 	minColumn: 64,

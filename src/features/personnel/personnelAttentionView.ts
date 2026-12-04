@@ -33,12 +33,10 @@ export function attentionRows(
 	}));
 }
 
-/** "Couldn't check <source>" for every source that failed or was denied, so silence never reads as clear. */
 export function uncheckedSources(attention: PersonnelAttention): string[] {
 	return attention.failed.map((source) => SOURCE_NAME[source]);
 }
 
-/** What was checked and found fine, so the list can show problems only. A zero count reassures no one. */
 export function alsoChecked(checked: PersonnelAttention['checked']): string[] {
 	const facts: string[] = [];
 	if (checked.training.state === 'checked' && checked.training.currentCount > 0)

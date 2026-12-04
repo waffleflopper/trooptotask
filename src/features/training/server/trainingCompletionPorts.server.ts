@@ -5,7 +5,6 @@ import type { TrainingCatalogPersistence, TrainingCompletionPersistence } from '
 
 export interface TrainingCertificateStore {
 	upload(personnelId: string, path: string, file: File): Promise<{ complete(): Promise<void> }>;
-	/** The record id still naming an uploaded path, or null after retiring the unattached bytes. */
 	reconcile(personnelId: string, path: string): Promise<string | null>;
 	signedUrl(path: string, expiresInSeconds: number): Promise<string>;
 }

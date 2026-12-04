@@ -172,10 +172,67 @@ export function createSensitiveActionAuthorizer(input: {
 	};
 }
 
+type AssuranceFacts = Required<
+	Pick<SensitiveActionActorFacts, 'sessionStartedAt' | 'mfaVerifiedAt' | 'currentAssuranceLevel' | 'nextAssuranceLevel'>
+>;
+
+async function readAssurance(supabase: SupabaseClient, token: string, now: () => number): Promise<AssuranceFacts> {
+	const facts: AssuranceFacts = {
+		sessionStartedAt: null,
+		mfaVerifiedAt: null,
+		currentAssuranceLevel: null,
+		nextAssuranceLevel: null
+	};
+	try {
+		const result = await supabase.auth.mfa.getAuthenticatorAssuranceLevel(token);
+		const data = result?.data;
+		if (
+			result?.error !== null ||
+			!data ||
+			!['aal1', 'aal2'].includes(data.currentLevel ?? '') ||
+			!['aal1', 'aal2'].includes(data.nextLevel ?? '')
+		)
+			return facts;
+		facts.currentAssuranceLevel = data.currentLevel;
+		facts.nextAssuranceLevel = data.nextLevel;
+		const methods = data.currentAuthenticationMethods;
+		if (
+			!Array.isArray(methods) ||
+			methods.length === 0 ||
+			!methods.every(
+				(method): method is { method: string; timestamp: number } =>
+					typeof method === 'object' &&
+					method !== null &&
+					typeof method.method === 'string' &&
+					method.method.trim().length > 0 &&
+					Number.isSafeInteger(method.timestamp) &&
+					method.timestamp > 0 &&
+					method.timestamp * 1000 <= now()
+			)
+		)
+			return facts;
+		facts.sessionStartedAt = new Date(Math.max(...methods.map((method) => method.timestamp)) * 1000);
+		const mfaMethods = methods.filter((method) => method.method === 'totp');
+		if (mfaMethods.length)
+			facts.mfaVerifiedAt = new Date(Math.max(...mfaMethods.map((method) => method.timestamp)) * 1000);
+		return facts;
+	} catch {
+		return facts;
+	}
+}
+
+async function readSuspension(supabase: SupabaseClient, userId: string): Promise<boolean | null> {
+	try {
+		const result = await supabase.rpc('is_user_suspended', { check_user_id: userId });
+		return result?.error === null && typeof result.data === 'boolean' ? result.data : null;
+	} catch {
+		return null;
+	}
+}
+
 export function createSupabaseSensitiveActionAuthorizer(input: {
 	supabase: SupabaseClient;
 	session: Session | null;
-	/** Identity verified by the request hook; never taken from action input. */
 	authenticatedUserId: string | null;
 	now?: () => Date;
 	recentSessionWindowMs?: number;
@@ -200,64 +257,12 @@ export function createSupabaseSensitiveActionAuthorizer(input: {
 				);
 			if (typeof token !== 'string' || !sessionIsValid()) return { userId: null };
 
-			let currentAssuranceLevel: string | null = null;
-			let nextAssuranceLevel: string | null = null;
-			let sessionStartedAt: Date | null = null;
-			let mfaVerifiedAt: Date | null = null;
-			try {
-				// Bind provider assurance and AMR to the hook-verified request token.
-				const result = await input.supabase.auth.mfa.getAuthenticatorAssuranceLevel(token);
-				const data = result?.data;
-				if (
-					result?.error === null &&
-					data &&
-					['aal1', 'aal2'].includes(data.currentLevel ?? '') &&
-					['aal1', 'aal2'].includes(data.nextLevel ?? '')
-				) {
-					currentAssuranceLevel = data.currentLevel;
-					nextAssuranceLevel = data.nextLevel;
-					const methods = data.currentAuthenticationMethods;
-					if (
-						Array.isArray(methods) &&
-						methods.length > 0 &&
-						methods.every(
-							(method): method is { method: string; timestamp: number } =>
-								typeof method === 'object' &&
-								method !== null &&
-								typeof method.method === 'string' &&
-								method.method.trim().length > 0 &&
-								Number.isSafeInteger(method.timestamp) &&
-								method.timestamp > 0 &&
-								method.timestamp * 1000 <= now()
-						)
-					) {
-						sessionStartedAt = new Date(Math.max(...methods.map((method) => method.timestamp)) * 1000);
-						const mfaMethods = methods.filter((method) => method.method === 'totp');
-						if (mfaMethods.length)
-							mfaVerifiedAt = new Date(Math.max(...mfaMethods.map((method) => method.timestamp)) * 1000);
-					}
-				}
-			} catch {
-				// Unavailable assurance cannot fall back to recent-session permission.
-			}
-			let isSuspended: boolean | null = null;
-			try {
-				const suspensionResult = await input.supabase.rpc('is_user_suspended', {
-					check_user_id: actorUserId
-				});
-				if (suspensionResult?.error === null && typeof suspensionResult.data === 'boolean') {
-					isSuspended = suspensionResult.data;
-				}
-			} catch {
-				// An unavailable lookup must never become an unsuspended actor.
-			}
+			const assurance = await readAssurance(input.supabase, token, now);
+			const isSuspended = await readSuspension(input.supabase, actorUserId);
 
 			return {
 				userId: sessionIsValid() ? actorUserId : null,
-				sessionStartedAt,
-				mfaVerifiedAt,
-				currentAssuranceLevel,
-				nextAssuranceLevel,
+				...assurance,
 				isSuspended,
 				suspensionStatusAvailable: isSuspended !== null
 			};

@@ -53,7 +53,6 @@ function fixture() {
 					throw new Error('Unexpected provider operation');
 				}
 				const body = await call.json();
-				// This fake accepts only the independently specified Organization/request command.
 				if (Object.keys(body).sort().join(',') !== 'p_organization_id,p_request_id') {
 					throw new Error('Cancellation must not accept an actor or arbitrary patch');
 				}

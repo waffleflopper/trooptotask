@@ -18,7 +18,6 @@ export type RatingSchemeRequiredField =
 	| 'rater'
 	| 'seniorRater';
 export type RatingSchemeEntryEvalType = RatingSchemeEntry['evalType'];
-/** The workflow step and the scheme listing move on their own, so a save never carries them. */
 export type RatingSchemeEntrySaveData = Omit<RatingSchemeEntry, 'id' | 'workflowStatus' | 'archivedAt'>;
 
 export interface RatingSchemeEntryDraft {

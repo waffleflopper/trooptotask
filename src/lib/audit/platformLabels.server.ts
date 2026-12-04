@@ -11,7 +11,6 @@ function metadataText(metadata: unknown, key: string): string | null {
 	return clip(value);
 }
 
-/** The account's rank and name from its saved profile, else sign-in metadata; null when no name was ever set. */
 function personName(
 	profile: { first_name?: unknown; last_name?: unknown; rank?: unknown } | null,
 	metadata: unknown
@@ -25,10 +24,6 @@ function personName(
 	return [rank, name].filter(Boolean).join(' ');
 }
 
-/**
- * The name Activity shows for the record a platform event acted on, read when the event is written.
- * A missing record or a failed read leaves the label out; the audit write must never fail for it.
- */
 export async function resolvePlatformTargetName(
 	admin: SupabaseClient,
 	event: Pick<AuditEvent, 'resourceType' | 'resourceId' | 'details'>

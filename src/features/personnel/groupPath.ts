@@ -2,11 +2,6 @@ import type { GroupTree } from './groupTree';
 
 export const GROUP_PATH_SEPARATOR = ' / ';
 
-/**
- * Includes the reader's visible root, even when display labels omit a single root.
- * Legacy names containing " / " stay literal. Import must match a whole visible name first,
- * then match the full export path so separators inside a name remain literal.
- */
 export function groupExportPath(groups: GroupTree, id: string | null): string {
 	if (id === null) return '';
 	return groups.ordered
@@ -17,14 +12,9 @@ export function groupExportPath(groups: GroupTree, id: string | null): string {
 
 export type GroupPathMatch =
 	| { kind: 'found'; id: string }
-	/** Two or more Groups answer to the value, such as "Alpha Team" under two squads. */
 	| { kind: 'ambiguous'; ids: readonly string[] }
 	| { kind: 'missing' };
 
-/**
- * Reads a Group value the way `groupExportPath` writes it. A whole visible name wins, so a legacy name containing
- * " / " still matches itself. Otherwise every visible Group's export path participates, including legacy names.
- */
 export function resolveGroupPath(
 	groups: GroupTree,
 	text: string,

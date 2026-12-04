@@ -18,7 +18,6 @@
 	interface Props {
 		popover: BarPopover;
 		statusTypes: readonly StatusType[];
-		/** Listed first with shortcut 1 in a quick add; the usual order when omitted. */
 		defaultStatusTypeId?: string;
 		spans: readonly CalendarSpan[];
 		canEdit: boolean;
@@ -141,7 +140,6 @@
 			popover.anchor.focus();
 			return;
 		}
-		// The bar leaves with its entry, so focus stays in that person's row instead of falling to the page.
 		const personId = popover.person.id;
 		requestAnimationFrame(() =>
 			document.querySelector<HTMLElement>(`[data-person-id="${CSS.escape(personId)}"] button`)?.focus()

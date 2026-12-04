@@ -54,7 +54,6 @@
 		onPageSizeChange?: (size: number) => void;
 		headerCell?: DataTableHeaderSnippet<T>;
 		groupHeader?: DataTableGroupHeaderSnippet;
-		/** A group whose header stays in view under the column header while its rows scroll, until the next one replaces it. */
 		stickyGroup?: (key: string) => boolean;
 		toolbar?: DataTableStateSnippet<T>;
 		footer?: DataTableStateSnippet<T>;

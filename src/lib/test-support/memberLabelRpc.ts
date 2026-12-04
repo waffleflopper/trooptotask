@@ -1,9 +1,5 @@
 type Row = Record<string, unknown>;
 
-/**
- * What `organization_member_labels` answers for a fake transport: the account profile when it has a first or last
- * name, else the Organization's own value on the membership, else no name. The rank travels with the name.
- */
 export function memberLabelRpcRows(
 	memberships: readonly Row[],
 	profiles: readonly Row[],

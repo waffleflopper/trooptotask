@@ -1,10 +1,8 @@
 <script lang="ts">
 	interface Props {
 		code: string;
-		/** The type color outlines the chip; the code stays in the foreground color so any color reads. */
 		color: string;
 		size?: 'marker' | 'row';
-		/** Names a marker. A chip beside its type's name needs none. */
 		label?: string;
 		onclick?: () => void;
 	}

@@ -7,7 +7,7 @@ vi.mock('$env/static/public', () => ({
 	PUBLIC_SUPABASE_URL: 'https://refresh.invalid',
 	PUBLIC_SUPABASE_ANON_KEY: 'synthetic-anon'
 }));
-vi.mock('$lib/server/env', () => ({}));
+vi.mock('$lib/server/env', () => ({ validateEnv: () => {} }));
 
 const NOW = new Date('2026-10-18T12:00:00Z');
 const USER_ID = '00000000-0000-4000-8000-000000000001';

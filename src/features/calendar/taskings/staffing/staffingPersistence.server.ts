@@ -19,11 +19,8 @@ const STAFFING_CLOSED = 'A completed or cancelled tasking keeps its staffing. Re
 const STAFFING_DENIED = 'You do not have Calendar operation access to staff this tasking.';
 
 export interface CalendarStaffingPersistence {
-	/** Null when the reader cannot see the Tasking. */
 	findStaffing(taskingId: string): Promise<TaskingStaffing | null>;
-	/** Counts for the given Taskings the reader can see; others are absent. */
 	countStaffing(taskingIds: string[]): Promise<Record<string, StaffingCount>>;
-	/** By Person, over the Tasking's execution dates; empty unless the reader may staff it. */
 	listAdvisories(taskingId: string): Promise<Record<string, StaffingAdvisory[]>>;
 	saveStaffing(taskingId: string, save: StaffingSave): Promise<StaffingSaveOutcome>;
 }
@@ -153,7 +150,6 @@ export function createSupabaseCalendarStaffingPersistence(
 
 	return {
 		async findStaffing(taskingId) {
-			// Picks read after the revision are never older than it, so a save naming it cannot drop a newer pick.
 			const [count] = await countRows([taskingId]);
 			if (!count) return null;
 			const picks = await rpcRows('calendar_tasking_people', { p_organization_id: orgId, p_tasking_id: taskingId });
@@ -190,7 +186,6 @@ export function createSupabaseCalendarStaffingPersistence(
 	};
 }
 
-/** Reads Calendar's references for Personnel's permanent deletion, scoped like the actor's Calendar view. */
 export function createSupabaseCalendarDeletionReferences(
 	client: SupabaseClient,
 	orgId: string

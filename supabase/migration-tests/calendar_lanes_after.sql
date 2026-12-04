@@ -1,5 +1,3 @@
--- The upgrade makes each former date header the first Calendar lane and keeps
--- every other saved assignment-type fact and daily assignment.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -27,7 +25,6 @@ SELECT results_eq($$
             ('Bravo One', false, 0), ('Bravo Two', false, 1),
             ('Archived Header', false, 0), ('Charlie Active', false, 1) $$,
   'the header ranks first and the others keep their (sort_order, id) order');
--- The later duty roster upgrade replaces exemptions with excusals and adds roster rules.
 SELECT results_eq($$
   SELECT row_id, row_data - 'show_on_calendar' - 'sort_order' - 'roster_pool_rules' - 'roster_weekend_mode' FROM (
     SELECT id AS row_id, to_jsonb(t) AS row_data FROM public.assignment_types t WHERE organization_id::text LIKE 'e1683000-%'

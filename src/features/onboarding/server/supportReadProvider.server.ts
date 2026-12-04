@@ -2,7 +2,6 @@ import type { SupabaseClient } from '$lib/server/database';
 import { selectAllSupabaseRows } from '$lib/server/supabasePagination.server';
 import type { OnboardingSupportReader } from '../supportReadTypes';
 
-/** Onboarding selects and maps its own saved configuration, after delivery admission. */
 export function createOnboardingSupportReader(client: SupabaseClient): OnboardingSupportReader {
 	return {
 		async countTemplateStepsByOrganization(organizationIds) {

@@ -40,7 +40,6 @@
 				})
 			: null
 	);
-	// The grid's rows do not depend on the data, so the skeleton holds the height the grid will take.
 	const gridRows = $derived(
 		range
 			? computeAvailabilityBoard({

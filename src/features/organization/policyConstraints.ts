@@ -8,7 +8,6 @@ export const DEFAULT_LOSS_WARNING_WINDOW_DAYS = 180;
 export const DEFAULT_TRAINING_READINESS_GOAL_PERCENT = 90;
 export const DEFAULT_STRENGTH_FLOOR_PERCENT = 80;
 
-/** A missing setting takes the default; a failed read is `null` (unavailable), never a guessed window. */
 export function readLossWarningWindowDays(read: Promise<number | null | undefined>): Promise<number | null> {
 	return read.then(
 		(days) => days ?? DEFAULT_LOSS_WARNING_WINDOW_DAYS,

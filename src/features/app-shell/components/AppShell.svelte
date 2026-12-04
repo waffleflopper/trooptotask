@@ -48,11 +48,11 @@
 	let showFeedback = $state(false);
 	let feedbackPageUrl = $state('');
 	let feedbackErrorReference = $state<PendingErrorReference>();
-	/** Each opening is a new report, so Feedback remounts rather than keep an earlier report's reference. */
 	let feedbackOpening = $state(0);
 	let showWhatsNew = $state(false);
 	let hasAutoShownWhatsNew = false;
 	const newestWhatsNewId = $derived(shell.whatsNew[0]?.id);
+	const whatsNewStorageKey = $derived(`changelog-last-seen-${shell.user.id}`);
 	let header = $state<AppShellHeader>();
 	const helpUrl = $derived(visibleUrl());
 	const helpView = $derived(readHelpView(page.state, helpUrl));
@@ -69,11 +69,8 @@
 			refreshNotifications: () => header?.refreshNotifications()
 		})
 	);
-	// The Organization layout keys this shell by user, Organization and session; its teardown ends that lifetime.
 	$effect(() => endOrganizationLifetime);
 	const CONFIRMED_AFTER_SWITCH_TOAST_MS = 5000;
-	// The earlier Organization's dialogs are gone, so this one says their writes landed. A burst of confirmations
-	// from one switch shares a single toast.
 	$effect(() => {
 		let lastToldAt = -Infinity;
 		return onWriteConfirmedAfterLifetime(() => {
@@ -86,16 +83,10 @@
 
 	function autoShowWhatsNew() {
 		if (!browser || hasAutoShownWhatsNew || !newestWhatsNewId) return;
-		const storage = getBrowserLocalStorage();
-		if (!storage) return;
-		try {
-			if (storage.getItem(`changelog-last-seen-${shell.user.id}`) !== newestWhatsNewId) {
-				hasAutoShownWhatsNew = true;
-				showWhatsNew = true;
-			}
-		} catch {
-			/* Storage is optional. Manual opening remains available. */
-		}
+		const lastSeenId = readStorage(whatsNewStorageKey);
+		if (lastSeenId === undefined || lastSeenId === newestWhatsNewId) return;
+		hasAutoShownWhatsNew = true;
+		showWhatsNew = true;
 	}
 	function openWhatsNew() {
 		showWhatsNew = true;
@@ -106,7 +97,6 @@
 		feedbackOpening += 1;
 		showFeedback = true;
 	}
-	/** Opens Feedback as a bug report about one captured failure, from a failure toast. */
 	export function reportError(reference: PendingErrorReference) {
 		feedbackPageUrl = page.url.pathname;
 		feedbackErrorReference = reference;
@@ -116,18 +106,25 @@
 	function closeWhatsNew() {
 		showWhatsNew = false;
 		if (!browser || !newestWhatsNewId) return;
+		writeStorage(whatsNewStorageKey, newestWhatsNewId);
+	}
+	function readStorage(key: string): string | null | undefined {
 		try {
-			getBrowserLocalStorage()?.setItem(`changelog-last-seen-${shell.user.id}`, newestWhatsNewId);
+			return getBrowserLocalStorage()?.getItem(key);
 		} catch {
-			/* Closing the dialog does not depend on persistent browser storage. */
+			return undefined;
+		}
+	}
+	function writeStorage(key: string, value: string): void {
+		try {
+			getBrowserLocalStorage()?.setItem(key, value);
+		} catch {
+			return undefined;
 		}
 	}
 	const FOCUS_REFRESH_AWAY_MS = 60_000;
-	const FOCUS_REFRESH_COOLDOWN_MS = 90_000;
+	const REFRESH_AFTER_ABSENCE_MS = 90_000;
 
-	// Re-fetch shared data only after a meaningful absence. This still catches
-	// idle tabs and cross-user changes, but avoids refreshing every time someone
-	// alt-tabs to Excel or email for a few seconds.
 	onMount(() => {
 		let blurredAt = 0;
 		let lastRefreshAt = Date.now();
@@ -146,7 +143,7 @@
 			blurredAt = 0;
 
 			if (awayMs < FOCUS_REFRESH_AWAY_MS) return;
-			if (now - lastRefreshAt < FOCUS_REFRESH_COOLDOWN_MS) return;
+			if (now - lastRefreshAt < REFRESH_AFTER_ABSENCE_MS) return;
 
 			clearTimeout(debounceTimer);
 			debounceTimer = setTimeout(() => {

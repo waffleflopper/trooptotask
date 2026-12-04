@@ -44,13 +44,11 @@
 		orgId: string;
 		personnelId: string;
 		personName: string;
-		/** Required items; the drawer opens one, or asks which when `typeId` is null. */
 		items: PersonnelTrainingItem[];
 		typeId: string | null;
 		asOf: string;
 		canRecord: boolean;
 		canExempt: boolean;
-		/** Refreshes the loads that show this Person's training. */
 		onSaved: () => Promise<void>;
 		onClose: () => void;
 	} = $props();

@@ -26,7 +26,6 @@ interface PersonnelDetailContext {
 	scope: { requireGroupAccess(personnelId: string): Promise<void> };
 }
 
-/** Resolve the shared detail header without excluding archived Personnel. */
 export async function loadPersonnelDetailHeader(
 	ctx: PersonnelDetailContext,
 	personnelSlug: string
@@ -66,10 +65,6 @@ export async function loadPersonnelPeekPerson(
 	return person;
 }
 
-/**
- * The page resolves the Person and its Group access once through the header; each lane still
- * requires its own feature action against that Person before it reads.
- */
 export async function authorizePersonnelLane(
 	ctx: Pick<PersonnelDetailContext, 'auth' | 'audit'>,
 	person: Personnel,
@@ -90,7 +85,6 @@ function dateRangeDetail(entry: PersonnelAvailabilityPeriod): string {
 	return entry.endDate ? `through ${formatDisplayDate(entry.endDate)}` : `since ${formatDisplayDate(entry.startDate)}`;
 }
 
-/** The header pill hides, rather than fails, for a viewer who cannot see Calendar availability. */
 export async function loadAvailabilityToday(
 	ctx: Pick<PersonnelDetailContext, 'auth'>,
 	person: Personnel,
@@ -121,7 +115,6 @@ export async function loadAvailabilityToday(
 	return { value: statusName, detail: `${statusName} ${dateRangeDetail(current)}.${note}`, tone: 'watch' };
 }
 
-/** Tab badges hide, rather than fail, for a viewer who may manage but not read sensitive records. */
 export async function loadPersonnelDetailTabCounts(
 	ctx: Pick<PersonnelDetailContext, 'auth'> & { artifactReads: Pick<PersonnelArtifactReadPersistence, 'countRecords'> },
 	person: Personnel

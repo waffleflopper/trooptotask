@@ -76,7 +76,6 @@ describe('ordinary deletion request provider', () => {
 			{ kind: 'archive', count: 1, oldestCreatedAt: '2026-09-15T10:00:00Z' },
 			{ kind: 'deletion', count: 2, oldestCreatedAt: '2026-09-01T10:00:00.123456Z' }
 		]);
-		// One request per kind that reads only the oldest date, not the rows: the payload stays flat as requests pile up.
 		expect(provider.state.calls).toHaveLength(2);
 		for (const call of provider.state.calls) {
 			const url = new URL(call.url);

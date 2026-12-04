@@ -59,7 +59,6 @@ function context(
 	return ctx;
 }
 
-/** Withdraws a request the way the database does: only a pending one, by changing its status. */
 function cancellationFor(ctx: Context) {
 	return {
 		async cancelPendingRequest(orgId: string, requestId: string) {

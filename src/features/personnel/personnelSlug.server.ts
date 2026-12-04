@@ -45,8 +45,6 @@ export async function buildUniquePersonnelSlug(input: UniquePersonnelSlugInput):
 			.map((row) => row.slug)
 			.filter((slug): slug is string => typeof slug === 'string' && slug.length > 0)
 	);
-	// A unique-constraint rejection reserves a candidate even when request-user
-	// reads cannot see the Person that owns it in another Group.
 	for (const slug of input.rejectedSlugs ?? []) used.add(slug);
 
 	return buildAvailablePersonnelSlug(base, used);
@@ -64,7 +62,6 @@ export function isPersonnelSlugUniqueConstraintError(error: unknown): boolean {
 	);
 }
 
-/** A named constraint can be confirmed even when the provider conceals its key values. */
 export function isRedactedPersonnelSlugConstraintError(error: unknown): boolean {
 	if (typeof error !== 'object' || error === null) return false;
 	const conflict = error as { code?: unknown; message?: unknown; details?: unknown };
@@ -76,7 +73,6 @@ export function isRedactedPersonnelSlugConstraintError(error: unknown): boolean 
 	);
 }
 
-/** Retry only the submitted candidate rejected by this Organization's slug index. */
 export function conflictingPersonnelSlug(
 	error: unknown,
 	orgId: string,

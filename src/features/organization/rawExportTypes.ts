@@ -13,7 +13,6 @@ export function isOrganizationRawExportTable(table: string): table is Organizati
 	return (ORGANIZATION_RAW_EXPORT_TABLES as readonly string[]).includes(table);
 }
 
-/** Raw Organization records visible to the admitted export request's ordinary RLS client. */
 export interface OrganizationRawExportReader {
 	listRows(orgId: string, table: OrganizationRawExportTable): Promise<Record<string, unknown>[]>;
 }

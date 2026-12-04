@@ -15,29 +15,19 @@ import { toDayNumber } from '$lib/utils/dayNumber';
 import { compilePoolRules } from '../roster/rosterPool';
 import type { PersonState, PoolRules } from '../roster/rosterTypes';
 
-/** How many duties from fair share still count as on share. */
 export const ON_SHARE_BAND = 1;
-/** How many duties over fair share a person is flagged at. */
 export const OVER_FLAG = 2;
-// Fair shares are sums of fractions, so a difference that is exactly a whole duty can land a hair either side of it.
-// Bands read the exact difference, never the rounded one the page shows.
-const EPSILON = 1e-9;
+const FAIR_SHARE_FLOAT_TOLERANCE = 1e-9;
 
 export interface AssignmentLoadInput {
-	/** Everyone the reader can see. Each duty is shared among the people of this list who are eligible and present. */
 	roster: readonly Personnel[];
-	/** The people reported on, narrowed by the Group and MOS filters; their fair share is still worked out against `roster`. */
 	shown: readonly Personnel[];
 	assignments: readonly DailyAssignment[];
 	assignmentTypes: readonly AssignmentType[];
-	/** Every excusal that overlaps the span, reinstated ones included; a person excused on a day does not share it. */
 	excusals: readonly RosterExcusalSpan[];
-	/** Every DA 6 form that overlaps the span; a day a form covers is shared by that form's pool, any other day by the duty's current pool. */
 	poolSpans: readonly RosterPoolSpan[];
-	/** The duty types counted; a type outside `dutyTypes(...)` is ignored. */
 	typeIds: ReadonlySet<string>;
 	entries: readonly AvailabilityEntry[];
-	/** Only entries of these Status Types make a person away, and a person away on a day does not share that day's duty. */
 	awayStatusTypeIds: ReadonlySet<string>;
 	rankCatalog: readonly RankCatalogEntry[];
 	groups: readonly Group[];
@@ -52,29 +42,19 @@ export interface TypeCount {
 
 export interface PersonLoad {
 	person: Personnel;
-	/** Duties of the counted types in the span. */
 	total: number;
-	/** In duty type order; a type with no duties is absent. The counts sum to `total`. */
 	byType: TypeCount[];
-	/** The duties the person would have drawn had each day's duty been shared evenly among those eligible and present. */
 	expected: number;
-	/** `total` minus `expected`, exact: positive means more than a fair share. */
 	difference: number;
-	/** Days of the span the person was not away. */
 	presentDays: number;
-	/** The date of the person's latest duty, or null. */
 	lastDuty: string | null;
 }
 
 export interface DutyLoad {
 	assignmentTypeId: string;
-	/** Duties of this type drawn by the people reported on. */
 	duties: number;
-	/** People reported on who shared this duty on at least one day or drew it. */
 	eligible: number;
-	/** Eligible people who never drew it. */
 	never: number;
-	/** The eligible people by how their count of this duty compares with their fair share of it. */
 	over: number;
 	onShare: number;
 	under: number;
@@ -82,32 +62,24 @@ export interface DutyLoad {
 
 export interface AssignmentLoadSummary {
 	duties: number;
-	/** People who shared at least one duty or drew one. */
 	eligible: number;
 	never: number;
 	overFlagged: number;
-	/** The people within `ON_SHARE_BAND` duties of their fair share, 0 to 1; null when nobody is eligible. */
 	onShareFraction: number | null;
 	onShare: number;
-	/** The person furthest over fair share, or null when nobody is over it. */
 	heaviest: PersonLoad | null;
-	/** Of the people who drew nothing, the one owed the most. */
 	owedMost: PersonLoad | null;
 }
 
 export interface AssignmentLoadReport {
 	spanDays: number;
-	/** The counted duty types that were assigned in the span, in catalog order. */
 	dutyTypes: AssignmentType[];
 	duties: DutyLoad[];
-	/** The people who shared a duty or drew one, in rank then name order; order them with `rankLoad`. */
 	people: PersonLoad[];
-	/** Everyone reported on in rank then name order, including people with no duty and no share, for the workbook. */
 	everyone: PersonLoad[];
 	summary: AssignmentLoadSummary;
 }
 
-/** The person-assigned duty types worth reporting on: live ones, and archived ones still assigned in the span. */
 export function dutyTypes(
 	assignmentTypes: readonly AssignmentType[],
 	assignments: readonly DailyAssignment[],
@@ -129,7 +101,6 @@ const stateOf = (person: Personnel): PersonState => ({
 	groupId: person.groupId
 });
 
-/** Day offsets from the span start on which each person is away; a person with none is absent. */
 function awayDays(
 	entries: readonly AvailabilityEntry[],
 	awayStatusTypeIds: ReadonlySet<string>,
@@ -149,7 +120,6 @@ function awayDays(
 	return byPerson;
 }
 
-/** Expected duties per person for one duty type, summed over the days it was assigned. */
 function expectedShares(
 	type: AssignmentType,
 	excusals: readonly RosterExcusalSpan[],
@@ -192,7 +162,7 @@ function expectedShares(
 }
 
 function onShare(difference: number): boolean {
-	return Math.abs(difference) <= ON_SHARE_BAND + EPSILON;
+	return Math.abs(difference) <= ON_SHARE_BAND + FAIR_SHARE_FLOAT_TOLERANCE;
 }
 
 export function computeAssignmentLoad(input: AssignmentLoadInput): AssignmentLoadReport {
@@ -305,17 +275,16 @@ function summarize(people: readonly PersonLoad[]): AssignmentLoadSummary {
 		duties: people.reduce((sum, entry) => sum + entry.total, 0),
 		eligible: people.length,
 		never: none.length,
-		overFlagged: people.filter((entry) => entry.difference >= OVER_FLAG - EPSILON).length,
+		overFlagged: people.filter((entry) => entry.difference >= OVER_FLAG - FAIR_SHARE_FLOAT_TOLERANCE).length,
 		onShareFraction: people.length > 0 ? onShareCount / people.length : null,
 		onShare: onShareCount,
-		heaviest: heaviest && heaviest.difference > EPSILON ? heaviest : null,
+		heaviest: heaviest && heaviest.difference > FAIR_SHARE_FLOAT_TOLERANCE ? heaviest : null,
 		owedMost: best((a, b) => a.expected > b.expected, none)
 	};
 }
 
 export type LoadOrder = 'over' | 'under';
 
-/** Furthest over fair share first, or furthest under; people level on the difference keep their rank then name order. */
 export function rankLoad(people: readonly PersonLoad[], order: LoadOrder): PersonLoad[] {
 	const sign = order === 'over' ? -1 : 1;
 	return [...people].sort((a, b) => sign * (a.difference - b.difference));

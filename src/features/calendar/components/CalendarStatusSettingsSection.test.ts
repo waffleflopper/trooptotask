@@ -146,7 +146,6 @@ describe('Status type save feedback in Calendar settings', () => {
 
 type Sent = { url: string; method: string; body: Record<string, unknown> };
 
-/** Answers the archive, usage and delete routes the way the server does. */
 function stubCatalog(
 	options: { usage?: Record<string, number>; usageFailures?: number; usageHold?: Promise<void> } = {}
 ) {

@@ -35,12 +35,10 @@
 		};
 	});
 
-	// One search field at a time: the top bar holds it from 640 px up, the Menu below that.
 	const phone = new MediaQuery('max-width: 639.98px', false);
 
 	let menuOpen = $state(false);
 	let menuButton = $state<HTMLButtonElement | null>(null);
-	// A link chosen in the menu closes it; focus returns to the Menu button rather than the top of the document.
 	let returnFocusToMenu = false;
 	beforeNavigate(({ type }) => {
 		returnFocusToMenu = menuOpen && (type === 'link' || type === 'goto');

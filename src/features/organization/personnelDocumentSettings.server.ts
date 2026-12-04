@@ -2,7 +2,6 @@ export interface OrganizationPersonnelDocumentSettingsReader {
 	findStorageCapBytes(orgId: string): Promise<number | null | undefined>;
 }
 
-/** An admitted artifact write reads this Organization's per-Person storage setting. */
 export async function loadPersonnelDocumentStorageCapBytes(
 	reader: OrganizationPersonnelDocumentSettingsReader,
 	orgId: string

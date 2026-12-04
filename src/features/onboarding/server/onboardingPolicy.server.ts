@@ -48,7 +48,6 @@ export async function requireOnboardingViewPolicy(ports: OnboardingPolicyPorts):
 	await requireOnboardingPolicy(ports, ONBOARDING_POLICY_ACTIONS.viewWorkflows, UNSCOPED_ONBOARDING_RESOURCE);
 }
 
-/** Every person must be one the requester may manage. One roster read serves the whole list. */
 export async function requireOnboardingManagePolicyForPersonnelList(
 	ports: OnboardingResourcePorts,
 	personnelIds: readonly string[]

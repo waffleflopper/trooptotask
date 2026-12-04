@@ -1,12 +1,9 @@
-/** One node of the tree, listed depth first. A node's children are the rows after it one level deeper. */
 export interface TreeSelectOption {
 	id: string;
 	label: string;
-	/** 0 at the top level. */
 	depth: number;
 	count?: number;
 	disabled?: boolean;
-	/** Sets the row apart below a divider, for an entry outside the tree such as "nobody's". */
 	aside?: boolean;
 }
 
@@ -15,7 +12,6 @@ export interface TreeSelectRow {
 	hasChildren: boolean;
 	expanded: boolean;
 	parentId: string | null;
-	/** False for an ancestor shown only as context for a query match. */
 	match: boolean;
 }
 
@@ -46,10 +42,6 @@ export function ancestorsOf(shape: TreeShape, id: string): string[] {
 	return ancestors;
 }
 
-/**
- * The rows a reader sees. Without a query a row shows when every ancestor is expanded. With one, the matches show with
- * their ancestors, all open, so a match deep in the tree keeps its context.
- */
 export function visibleRows(
 	options: readonly TreeSelectOption[],
 	shape: TreeShape,
@@ -81,7 +73,6 @@ export function visibleRows(
 		.map((option) => row(option, expanded.has(option.id)));
 }
 
-/** Nodes under a chosen ancestor: shown chosen, never stored, since the ancestor already covers them. */
 export function impliedIds(shape: TreeShape, value: readonly string[]): Set<string> {
 	const chosen = new Set(value);
 	const implied = new Set<string>();
@@ -91,10 +82,6 @@ export function impliedIds(shape: TreeShape, value: readonly string[]): Set<stri
 	return implied;
 }
 
-/**
- * Flips one node and returns the canonical value: chosen nodes in tree order with no node under another, then any ids
- * the tree does not know, untouched. Unchoosing a node never brings back what it covered.
- */
 export function toggleSelection(
 	options: readonly TreeSelectOption[],
 	shape: TreeShape,

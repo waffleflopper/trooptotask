@@ -57,7 +57,6 @@
 		);
 	}
 
-	// A refresh after an import or an added person keeps the step on screen until the new roster arrives.
 	const workspace = new LaneWorkspace<PersonnelWorkspaceResult>({
 		source: () => streamed?.data,
 		shell: () => page.data.shell,
@@ -66,8 +65,6 @@
 	const ctx = $derived(workspace.value && context(workspace.value.data));
 	const stale = $derived(workspace.state.status === 'ready' && workspace.state.refresh === 'failed');
 
-	// Groups and people added here change setup's counts, so the rail and Done page reread them once the write lands;
-	// an added row shows before the server has it.
 	const sizes = $derived(
 		ctx && !personnelStore.busy && !groupsStore.busy
 			? `${groupsStore.items.length}:${ctx.allActivePersonnel.length}`

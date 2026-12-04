@@ -11,9 +11,7 @@ export interface CalendarToolbarInput {
 	canManageAssignments: boolean;
 	canManageConfig: boolean;
 	showEvents: boolean;
-	/** The DA 6 to open, or null when the reader cannot read it or no duty type is assigned to people. */
 	da6Href: string | null;
-	/** Active Taskings that are overdue, blocked or short of people. */
 	taskingsNeedingAction: number;
 	groupOptions: ToolbarOption[];
 	groupFilter: string;
@@ -23,7 +21,6 @@ export interface CalendarToolbarInput {
 	showEventLanes: boolean;
 	showAssignmentLanes: boolean;
 	showOnboardingToggle: boolean;
-	/** Null when no visible Group has sub-groups. */
 	showSubGroups: ToolbarMenuToggle | null;
 	highlightOnboarding: boolean;
 	onGroupFilterChange: (value: string) => void;

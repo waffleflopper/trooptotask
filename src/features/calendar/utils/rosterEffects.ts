@@ -3,10 +3,8 @@ import type { StatusEffectChange } from '$features/calendar/contracts';
 
 interface RosterEffectOption {
 	readonly value: RosterEffect;
-	/** The DA PAM 220-45 code, or null when the status does not touch a roster. */
 	readonly code: RosterCode | null;
 	readonly title: string;
-	/** The short text each status row shows. */
 	readonly rowText: string;
 	readonly summary: string;
 	readonly examples: string;
@@ -53,7 +51,6 @@ export function rosterEffectOption(effect: RosterEffect): RosterEffectOption {
 
 const TRACK_SUFFIX = { all: '', weekday: ' (weekdays)', weekend: ' (weekends and holidays)' } as const;
 
-/** One confirmation line, such as "SGT Kim 11 → 9 on the CQ DA 6". */
 export function statusEffectChangeText({ person, rosterName, track, change }: StatusEffectChange): string {
 	const form = `on the ${rosterName} DA 6${TRACK_SUFFIX[track]}`;
 	return change.kind === 'number'

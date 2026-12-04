@@ -1,7 +1,18 @@
+<script module lang="ts">
+	import type { SubmitFunction } from '$app/forms';
+	import type { ActionOutcome, SettleOptions } from '$lib/utils/settleAction';
+
+	export type InviteSettlement = { outcome: ActionOutcome; options: SettleOptions } | null;
+
+	export type InviteSubmit = (
+		input: Parameters<SubmitFunction>[0]
+	) => ((outcome: ActionOutcome) => InviteSettlement) | void;
+</script>
+
 <script lang="ts">
 	import { TreeSelect } from '$lib/components/patterns/tree-select';
-	import type { SubmitFunction } from '$app/forms';
 	import { enhance } from '$app/forms';
+	import { settleAction } from '$lib/utils/settleAction';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Label } from '$lib/components/ui/label/index.js';
 	import * as Select from '$lib/components/ui/select/index.js';
@@ -23,19 +34,16 @@
 		type SettingsMemberAccessWorkspace
 	} from './settingsMemberAccessWorkspace.svelte';
 
-	/** The invitation strip Settings › Members and Organization setup share. The caller owns the request's state. */
 	type Props = {
 		workspace: SettingsMemberAccessWorkspace;
 		isOwner: boolean;
-		/** The Members page action that creates the invitation. Another route may post to it by full path. */
 		action?: string;
-		submit: SubmitFunction;
+		submit: InviteSubmit;
 		pending: boolean;
 		loading: boolean;
 		error?: string | null;
 		confirmed: boolean;
 		message?: string;
-		/** Each address's outcome from the last submission, shown while `confirmed`. */
 		results?: readonly InviteAddressResult[];
 		emailsInput?: HTMLTextAreaElement | null;
 		idPrefix?: string;
@@ -70,14 +78,18 @@
 	const groupOptions = $derived([{ id: ALL_GROUPS, label: 'Whole unit', depth: 0 }, ...workspace.scopeTree.options]);
 	const addressCount = $derived(parseInviteAddresses(workspace.invite.emails).length);
 	const overLimit = $derived(addressCount > MAX_INVITES_PER_SUBMISSION);
-	// One address answers in the helper's line; several list their outcomes below it.
 	const shownResults = $derived(confirmed && results.length > 1 ? results : []);
 	const soleFailure = $derived(confirmed && results.length === 1 && results[0].status === 'failed' ? results[0] : null);
 	const retryLeft = $derived(shownResults.some((result) => result.status === 'failed'));
 
 	const send: SubmitFunction = (input) => {
 		if (overLimit) return input.cancel();
-		return submit(input);
+		const settlementFor = submit(input);
+		if (!settlementFor) return;
+		return async (outcome) => {
+			const settlement = settlementFor(outcome);
+			if (settlement) await settleAction(settlement.outcome, settlement.options);
+		};
 	};
 
 	function submitOnModifiedEnter(event: KeyboardEvent & { currentTarget: HTMLTextAreaElement }) {
@@ -88,7 +100,6 @@
 </script>
 
 <section aria-label="Invite members">
-	<!-- eslint-disable-next-line local/require-settled-enhance -- each caller builds `submit` with settleAction -->
 	<form {action} method="POST" class="grid gap-2.5 rounded-sm border bg-muted p-3.5" use:enhance={send}>
 		<input type="hidden" name="membershipRole" value={workspace.invite.role} />
 		{#if workspace.invite.role === 'member'}
@@ -180,7 +191,6 @@
 				{/if}
 			</Button>
 		</div>
-		<!-- The outcome takes the helper's line so the strip keeps its height. -->
 		{#if overLimit}
 			<p id="{idPrefix}-helper" role="alert" class="text-sm text-destructive-text sm:pl-16">
 				That's {addressCount} addresses. Send up to {MAX_INVITES_PER_SUBMISSION} at a time.

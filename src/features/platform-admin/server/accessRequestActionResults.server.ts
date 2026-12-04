@@ -1,7 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import type { PlatformAccessRequestAdminRejectResult, PlatformAccessRequestAdminSendResult } from '../contracts';
 
-/** Page-action results for access request commands. A `failed` outcome can follow a confirmed write. */
 const RELOAD_ADVICE = 'Reload this item to see where it stands before trying again.';
 
 export function mapApproveResult(result: PlatformAccessRequestAdminSendResult) {

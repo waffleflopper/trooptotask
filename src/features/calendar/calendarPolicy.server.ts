@@ -89,7 +89,6 @@ export async function requireCalendarPersonnelPolicy(
 	const personnelById = await requirePersonnelCalendarRoster(ports).findGroupIds(ports.auth, uniquePersonnelIds);
 	for (const id of uniquePersonnelIds) {
 		if (!personnelById.has(id)) {
-			// Group-scoped missing rows cannot become an Organization-level grant.
 			await requireCalendarPolicy(ports, action, { kind: 'organization' });
 			continue;
 		}

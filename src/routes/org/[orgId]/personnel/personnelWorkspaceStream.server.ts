@@ -8,7 +8,6 @@ import { createRequestPersonnelWorkspaceContext } from '$lib/server/adapters/req
 import { settleWorkspaceDenial } from '$lib/server/adapters/streamedWorkspace';
 import { readConfirmedChangeCookies } from '$lib/stores/core';
 
-/** The roster, Groups and rank catalog behind the Personnel pages and the setup steps that embed their editors. */
 export async function streamPersonnelWorkspace({
 	request,
 	cookies

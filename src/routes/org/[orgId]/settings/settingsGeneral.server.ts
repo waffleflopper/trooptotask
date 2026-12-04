@@ -8,7 +8,6 @@ import {
 } from '$features/organization/contracts';
 import { canReadAuditLog, type SettingsUnitSummaryPorts } from './settingsLoad.server';
 
-/** The name and web address render on first paint; the last rename and the Calendar counts stream. */
 export function loadGeneralSettings(
 	ports: SettingsUnitSummaryPorts,
 	organization: GeneralSettingsOrganization

@@ -447,7 +447,6 @@ function unavailableCriticalTasksReadModel(): CriticalTasksReadModelPort {
 	};
 }
 
-/** The Organization's own name for a member. The fixture store holds no account profiles, so it never reports one. */
 export function createStoreMemberLabelReader(store: FixtureRowStore): OrganizationMemberLabelReader {
 	return {
 		async findMembers(orgId, userIds) {
@@ -491,14 +490,12 @@ type CompareAndUpdateResult<T> = { status: 'updated'; rows: T[] } | { status: 'm
 
 export function createInMemoryDataStore(): FixtureRowStore & {
 	seed(table: string, rows: Row[]): void;
-	/** Checks every row, then updates them all with no await between, so overlapping commands cannot interleave. */
 	compareAndUpdateMany<T>(
 		table: string,
 		orgId: string,
 		updates: CompareAndUpdate[],
 		scope?: Pick<FixtureFindOptions, 'filters' | 'isNull'>
 	): Promise<CompareAndUpdateResult<T>>;
-	/** Changed slots without a source become hand assignments; unchanged slots retain their source. */
 	replaceDailyAssignmentSlots(
 		orgId: string,
 		replaceDays: string[],
@@ -601,7 +598,7 @@ export function createInMemoryDataStore(): FixtureRowStore & {
 	function applyPagination<T>(results: Row[], options?: FixtureFindOptions): T[] {
 		let sliced = results;
 		if (options?.range) {
-			sliced = sliced.slice(options.range.from, options.range.to + 1);
+			sliced = sliced.slice(options.range.from, options.range.toInclusive + 1);
 		}
 		if (options?.limit !== undefined) {
 			sliced = sliced.slice(0, options.limit);
@@ -963,7 +960,6 @@ function createInMemoryCalendarAssignmentReplacementPort(
 			}
 			return rawStore.replaceDailyAssignmentSlots(orgId, [], slots);
 		},
-		// Mirrors public.set_roster_starting_numbers, except that a No duty weekend assignment also locks.
 		async setRosterStartingNumbers(orgId, input) {
 			const typeId = input.assignmentTypeId;
 			const forms = await rawStore.findMany<{ id: string; starts_on: string; ends_on: string | null }>(
@@ -1040,7 +1036,6 @@ function createInMemoryCalendarAvailabilityRemovalPort(
 			});
 			return [...new Set(rows.map((row) => row.personnel_id))];
 		},
-		// Stands in for the database's private undo record: the rows a removal deleted, keyed by their own id.
 		async deleteIds(ids) {
 			const removed = await store.findMany<Record<string, unknown> & { id: string }>(
 				'availability_entries',
@@ -1907,7 +1902,6 @@ function createInMemoryOrganizationPolicyWritePort(
 				orgId.toLowerCase(),
 				{}
 			);
-			// The check and the write run in one turn, as the provider's conditional update does in one statement.
 			const stored = row?.disabled_features ?? [];
 			if (
 				ifDisabledFeatures &&
@@ -2004,8 +1998,8 @@ export function createTestDataExportLifecycleWriter(store: FixtureRowStore, orgI
 function pageOptions(limit?: number, offset = 0): Pick<FixtureFindOptions, 'limit' | 'range'> {
 	if (!offset) return { limit };
 	return limit === undefined
-		? { range: { from: offset, to: Number.MAX_SAFE_INTEGER } }
-		: { range: { from: offset, to: offset + limit - 1 } };
+		? { range: { from: offset, toInclusive: Number.MAX_SAFE_INTEGER } }
+		: { range: { from: offset, toInclusive: offset + limit - 1 } };
 }
 
 function createTestArtifactReadPersistence(store: FixtureRowStore, orgId: string): PersonnelArtifactReadPersistence {

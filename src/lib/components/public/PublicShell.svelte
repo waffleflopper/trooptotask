@@ -14,7 +14,6 @@
 	let { signedIn = false, active, showCta = true, children }: Props = $props();
 </script>
 
-<!-- Public pages render the same light and dark bands whatever theme the app stored. -->
 <div
 	data-theme="light"
 	class="relative min-h-screen overflow-x-hidden bg-background font-body text-base leading-[1.65] font-light text-foreground"

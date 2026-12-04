@@ -1,6 +1,5 @@
 import type { DateKey } from './rosterTypes';
 
-/** Only the inaugural form, without carried numbers, can include duty entered before its stored start. */
 export function formStartFollowsDuty(input: { hasClosedPredecessor: boolean; hasCarriedNumbers: boolean }): boolean {
 	return !input.hasClosedPredecessor && !input.hasCarriedNumbers;
 }

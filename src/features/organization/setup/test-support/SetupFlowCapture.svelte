@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import SetupStepPage from '../SetupStepPage.svelte';
 	import { SetupFlow, setSetupFlow, type SetupFlowSource } from '../setupFlow.svelte';
 
@@ -9,8 +10,7 @@
 		async () => {}
 	);
 	setSetupFlow(flow);
-	// svelte-ignore state_referenced_locally
-	onflow(flow);
+	untrack(() => onflow(flow));
 </script>
 
 <SetupStepPage />

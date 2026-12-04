@@ -6,7 +6,6 @@ export type RenewalTimeline = {
 	firstWarning: string;
 	finalWarning: string;
 	expires: string;
-	/** Where each warning starts along the bar, as a share of the span from done to expires. */
 	firstWarningShare: number;
 	finalWarningShare: number;
 };
@@ -17,7 +16,6 @@ function daysBefore(date: string, days: number): string {
 	return formatDate(day);
 }
 
-/** A training done on `done`, with when each warning starts. Null while the draft cannot be drawn. */
 export function renewalTimeline(
 	done: string,
 	months: number,

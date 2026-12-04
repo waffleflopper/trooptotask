@@ -1,5 +1,3 @@
--- Seed saved Calendar facts, including a historical foreign-Organization
--- status reference, before the #1352 catalog/integrity migration.
 BEGIN;
 DO $$
 BEGIN

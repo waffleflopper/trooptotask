@@ -33,7 +33,6 @@
 	const types = $derived(catalog.state === 'ready' ? catalog.catalog.trainingTypes : []);
 	const activeTypes = $derived(types.filter((type) => !type.archivedAt));
 	const added = (name: string) => types.some((type) => type.name === name);
-	// An archived type keeps its name, so the suggestion stays taken; restoring it is the way back.
 	const archived = (name: string) => types.some((type) => type.name === name && type.archivedAt);
 	const anyArchived = $derived(suggestions.some((suggestion) => archived(suggestion.name)));
 	const open = $derived(suggestions.filter((suggestion) => !added(suggestion.name)));
@@ -60,7 +59,6 @@
 
 	async function changed() {
 		editing = null;
-		// A new type can make the step Done from data, which the rail reads from the reloaded facts.
 		await Promise.all([loadCatalog({ quiet: true }), invalidate('app:organization-setup')]);
 	}
 

@@ -10,7 +10,6 @@ export interface AdminSort<K extends string> {
 
 export interface AdminSortSpec<K extends string> {
 	keys: readonly K[];
-	/** The direction a column sorts in when first picked: text A to Z, counts and dates largest or newest first. */
 	first: Record<K, AdminSortDirection>;
 	fallback: AdminSort<K>;
 }
@@ -35,7 +34,6 @@ export const ORGANIZATION_SORT: AdminSortSpec<PlatformOrganizationSortKey> = {
 	fallback: { key: 'lastActive', direction: 'desc' }
 };
 
-/** Reads `sort` and `dir`. An unknown key falls back; a missing or unknown direction takes the key's first direction. */
 export function parseAdminSort<K extends string>(spec: AdminSortSpec<K>, params: URLSearchParams): AdminSort<K> {
 	const key = params.get('sort');
 	if (!spec.keys.includes(key as K)) return spec.fallback;
@@ -43,7 +41,6 @@ export function parseAdminSort<K extends string>(spec: AdminSortSpec<K>, params:
 	return { key: key as K, direction: dir === 'asc' || dir === 'desc' ? dir : spec.first[key as K] };
 }
 
-/** Writes `sort` and `dir`, leaving both out for the default order so the plain URL stays plain. */
 export function writeAdminSort<K extends string>(
 	spec: AdminSortSpec<K>,
 	sort: AdminSort<K>,
@@ -54,7 +51,6 @@ export function writeAdminSort<K extends string>(
 	params.set('dir', sort.direction);
 }
 
-/** The same column flips direction; another column starts in its first direction. */
 export function nextAdminSort<K extends string>(spec: AdminSortSpec<K>, current: AdminSort<K>, key: K): AdminSort<K> {
 	if (current.key === key) return { key, direction: current.direction === 'asc' ? 'desc' : 'asc' };
 	return { key, direction: spec.first[key] };

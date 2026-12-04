@@ -51,7 +51,6 @@
 	const lens = $derived(lensDefinition(query.lens));
 	const Lens = $derived(lens.component);
 
-	// The viewer's own day, known only after mount so the server and the first client render agree.
 	let today = $state<string | null>(null);
 	onMount(() => {
 		today = formatDate(new Date());

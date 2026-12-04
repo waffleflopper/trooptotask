@@ -4,8 +4,6 @@ import type { SupabaseClient } from '$lib/server/database';
 import { getPendingAuthFlowCookieName } from './mfaGate.server';
 import { clearSupabaseAuthCookies, getSupabaseAuthStorageKey } from './supabaseSession.server';
 
-// Logout deliberately reads the provider again: it must allow retries even when
-// request admission could not establish a session. Cookie deletion is not revocation.
 export async function signOutIdentity({
 	locals,
 	cookies

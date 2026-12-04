@@ -23,7 +23,6 @@
 
 	interface Props {
 		readiness: GroupReadinessResult;
-		/** The whole selection per day, for the total row. */
 		days: ForecastDay[];
 		selectedDate: string | null;
 		onSelect: (date: string) => void;

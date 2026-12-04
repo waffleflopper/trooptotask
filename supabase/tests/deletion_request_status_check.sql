@@ -26,19 +26,16 @@ INSERT INTO public.deletion_requests (
   (pg_temp.id(201), pg_temp.id(101), pg_temp.id(2), 'deletion-status-2@example.test', 'personnel', pg_temp.id(301), 'Archive A'),
   (pg_temp.id(202), pg_temp.id(101), pg_temp.id(2), 'deletion-status-2@example.test', 'personnel', pg_temp.id(302), 'Archive B');
 
--- Owner-level: the constraint is saved and validated, so existing rows were checked at migration time.
 SELECT ok(EXISTS (
   SELECT 1 FROM pg_constraint
   WHERE conrelid = 'public.deletion_requests'::regclass AND conname = 'deletion_requests_status_check'
     AND contype = 'c' AND convalidated
 ), 'deletion_requests_status_check is a validated CHECK constraint');
--- Owner-level: no ordinary role can insert a request, so the insert path is proved as the table owner.
 SELECT throws_ok($$
   INSERT INTO public.deletion_requests (organization_id, requested_by, requested_by_email, resource_type, resource_id, resource_description, status)
   VALUES (pg_temp.id(101), pg_temp.id(2), 'deletion-status-2@example.test', 'personnel', pg_temp.id(303), 'Archive C', 'withdrawn')
 $$, '23514', NULL, 'an owner-level insert of an unknown status violates the CHECK constraint');
 
--- Owner-level: review commands are the only client writers, so the constraint is proved as the table owner.
 SELECT throws_ok($$ UPDATE public.deletion_requests SET status = 'withdrawn' WHERE id = pg_temp.id(201) $$,
   '23514', NULL, 'an unknown status cannot be saved');
 SELECT throws_ok($$ UPDATE public.deletion_requests SET status = 'Approved' WHERE id = pg_temp.id(201) $$,

@@ -66,7 +66,6 @@ const reads: ReadCase[] = [
 	}
 ];
 
-/** Model PostgREST reads over an unchanged dataset whose physical scan order varies per request. */
 function pagedClient(testCase: ReadCase) {
 	const rows: Record<string, unknown>[] = EXPECTED_IDS.map((id) => ({
 		id,
@@ -89,7 +88,6 @@ function pagedClient(testCase: ReadCase) {
 		type: 'info'
 	}));
 	if (testCase.review) {
-		// Their identities sort opposite to their dates; review must retain newest-first ordering.
 		rows.push(
 			{ ...rows[0], id: 'zz-new-review', created_at: '2026-10-01T12:00:00Z' },
 			{ ...rows[0], id: '00-old-review', created_at: '2026-09-01T12:00:00Z' }

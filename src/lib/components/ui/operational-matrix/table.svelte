@@ -6,7 +6,6 @@
 		variants: {
 			variant: {
 				default: '',
-				// Small tinted cells set 2px apart; the selected cell is dashed-outlined and the focused one ringed.
 				heat: [
 					'min-w-max border-separate border-spacing-[2px]',
 					'[&_[data-slot=operational-matrix-cell-trigger]]:block [&_[data-slot=operational-matrix-cell-trigger]]:w-full [&_[data-slot=operational-matrix-cell-trigger]]:rounded-[2px] [&_[data-slot=operational-matrix-cell-trigger]]:outline-none',
@@ -28,7 +27,6 @@
 
 	type Props = HTMLAttributes<HTMLTableElement> & {
 		ariaLabel: string;
-		/** `heat` styles the cells as a dense heat map. */
 		variant?: OperationalMatrixTableVariant;
 		children?: Snippet;
 	};

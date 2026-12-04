@@ -26,7 +26,6 @@ import {
 } from '../inboxTypes';
 import { sanitizeErrorForLog } from '$lib/utils/logSanitize';
 
-/** What the Inbox needs from one item kind. Adding a kind adds one entry to `InboxSources`. */
 export interface InboxSource<K extends InboxKind> {
 	read(tab: InboxTab): Promise<{ count: number; items: InboxItemOf<K>[] }>;
 	countOpen(): Promise<number>;
@@ -175,7 +174,6 @@ export function createInboxSources(client: SupabaseClient): InboxSources {
 	};
 }
 
-/** One source read; a failure is that source's own error and never an empty list. */
 export async function readInboxSource<K extends InboxKind>(
 	source: InboxSource<K>,
 	tab: InboxTab
@@ -189,7 +187,6 @@ export async function readInboxSource<K extends InboxKind>(
 	}
 }
 
-/** The result type is exhaustive over `InboxKind`, so a new kind fails to compile until it is read here. */
 export function readInboxSources(
 	sources: InboxSources,
 	tab: InboxTab
@@ -201,7 +198,6 @@ export function readInboxSources(
 	};
 }
 
-/** The open total for the navigation badge; null when any kind could not be counted, so the badge never undercounts. */
 export async function countOpenInboxItems(sources: InboxSources): Promise<number | null> {
 	try {
 		const counts = await Promise.all(INBOX_KINDS.map((kind) => sources[kind].countOpen()));

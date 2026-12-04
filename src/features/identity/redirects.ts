@@ -1,9 +1,5 @@
 const API_PATH = /^(\/org\/[^/]+|\/admin)?\/api(\/|$)/;
 
-/**
- * Where a signed-out request goes to sign in. Only a browser page visit is a place to return to:
- * a form action, a background data read or an endpoint response is not.
- */
 export function signInPathFor(request: {
 	url: URL;
 	method: string;
@@ -18,8 +14,7 @@ export function signInPathFor(request: {
 }
 
 /**
- * Keeps auth return paths inside the app. Backslashes are rejected instead of
- * normalized because browsers and URL parsers can treat them like path slashes.
+ * Backslashes are rejected instead of normalized because browsers and URL parsers can treat them like path slashes.
  */
 export function sanitizeAuthNextPath(value: unknown): string | null {
 	if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) {

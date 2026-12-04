@@ -12,10 +12,6 @@ const CONFIRMATIONS: Record<string, string> = {
 };
 const UNEXPECTED_ERROR = "The request didn't complete. Reload this item to see where it stands before trying again.";
 
-/**
- * Runs an Inbox item's form actions one at a time. Any settled result asks the Inbox to re-read, because a failure
- * can follow a write that already took effect. A result that arrives after `dispose` changes nothing.
- */
 export function createInboxActions(onSettled: (succeeded: boolean) => void) {
 	let pending = $state<string | null>(null);
 	let steppingUp = $state(false);
@@ -42,7 +38,6 @@ export function createInboxActions(onSettled: (succeeded: boolean) => void) {
 					return;
 				}
 				await settleAction(
-					// The Inbox re-reads through onSettled, so only a redirect needs SvelteKit's own handling.
 					{ result, update: () => (result.type === 'redirect' ? applyAction(result) : Promise.resolve()) },
 					{
 						isCurrent: () => mine === run,
@@ -54,7 +49,6 @@ export function createInboxActions(onSettled: (succeeded: boolean) => void) {
 									| { error?: unknown; emailSent?: unknown; notificationSent?: unknown }
 									| undefined;
 								const message = typeof data?.error === 'string' ? data.error : UNEXPECTED_ERROR;
-								// The email or notification already went out: this is not a failed send, and a retry would send twice.
 								if (data?.emailSent === true || data?.notificationSent === true) notice = message;
 								else error = message;
 							} else if (result.type === 'error' || refreshError) error = UNEXPECTED_ERROR;
@@ -65,11 +59,9 @@ export function createInboxActions(onSettled: (succeeded: boolean) => void) {
 								if (typeof done?.action === 'string') confirmation = CONFIRMATIONS[done.action] ?? null;
 								else if (typeof done?.message === 'string') confirmation = done.message;
 							}
-							// The re-read can close the item and unmount the inline notice, so the warning also stays on screen.
 							if (notice) toastStore.warning(notice, Number.POSITIVE_INFINITY);
 							onSettled(result.type === 'success');
 						},
-						// The re-read may remove the item and its button, in which case nothing takes focus.
 						focus: () => [submitter]
 					}
 				);
@@ -88,15 +80,12 @@ export function createInboxActions(onSettled: (succeeded: boolean) => void) {
 		get error() {
 			return error;
 		},
-		/** A command took effect but something the person needs to know about did not complete. */
 		get notice() {
 			return notice;
 		},
-		/** What a command that took effect did, in a sentence. */
 		get confirmation() {
 			return confirmation;
 		},
-		/** Ends the wait after the person abandons the step-up and comes back. */
 		resumeAfterStepUp() {
 			steppingUp = false;
 			pending = null;

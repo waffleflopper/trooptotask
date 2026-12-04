@@ -10,9 +10,7 @@
 		name
 	}: {
 		id: string;
-		/** The exact text the person must type, shown in the label. */
 		phrase: string;
-		/** The caller's match rule, so each dialog keeps its own (case, spacing) comparison. */
 		matches: boolean;
 		value?: string;
 		name?: string;

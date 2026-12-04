@@ -59,7 +59,6 @@ const statusTypes: StatusType[] = [
 const START = '2026-09-22';
 const END = '2026-09-24';
 
-// Baker already has Training on the first day; Cole is already on Leave for the last two.
 const entries: AvailabilityEntry[] = [
 	{ id: 'e1', personnelId: baker.id, statusTypeId: 'training', startDate: START, endDate: START, note: null },
 	{ id: 'e2', personnelId: cole.id, statusTypeId: 'leave', startDate: '2026-09-23', endDate: '2026-09-30', note: null }

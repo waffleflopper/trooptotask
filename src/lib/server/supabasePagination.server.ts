@@ -7,7 +7,6 @@ export function isRangePastResults(error: unknown): boolean {
 	return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === RANGE_PAST_RESULTS_CODE;
 }
 
-/** The last page of a directory, so an out-of-range request can land on a page that exists. */
 export function lastPage(totalCount: number, pageSize: number): number {
 	return Math.max(1, Math.ceil(totalCount / pageSize));
 }

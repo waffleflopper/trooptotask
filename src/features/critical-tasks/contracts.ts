@@ -20,7 +20,6 @@ export const ICT_TASK_MOVE_UNSUPPORTED_MESSAGE =
 
 export type CriticalTasksAffordance = Pick<ClientAffordance, 'allowed' | 'visible'>;
 
-/** Live advisory decisions supplied by Delivery; server operations enforce policy. */
 export interface CriticalTasksPageAccess {
 	readonly affordanceForFeatureAction: (
 		action: FeatureLanePolicyAction,
@@ -61,14 +60,8 @@ export interface CriticalTaskLibraryPersistence {
 	listReferenced(ids: string[]): Promise<IctTask[]>;
 	findReference(id: string): Promise<CriticalTaskReference | null>;
 	create(input: IctTaskCreate): Promise<IctTask>;
-	/**
-	 * Saves an import in one command, so its audit entries share one batch. Each row resolves to its saved task or to the
-	 * error that undid that row alone.
-	 */
 	importMany(writes: IctTaskImportWrite[]): Promise<Array<IctTask | Error>>;
-	/** Resolves null when no task with this id exists in the Organization. */
 	update(id: string, patch: IctTaskPatch): Promise<IctTask | null>;
-	/** Checks all participants atomically, updates changed orders only, and returns every participant, including guards. */
 	reorder(changes: IctTaskOrderChange[]): Promise<IctTask[]>;
 }
 
@@ -89,10 +82,6 @@ export interface CriticalTaskCompletionPersistence {
 	listImportHistory(pairs: CriticalTaskCompletionPair[]): Promise<PersonnelIctCompletion[]>;
 	findReference(id: string): Promise<CriticalTaskCompletionReference | null>;
 	create(input: PersonnelIctCompletionCreate): Promise<PersonnelIctCompletion>;
-	/**
-	 * Saves an import in one command, so its audit entries share one batch. Each row resolves to its saved completion or
-	 * to the error that undid that row alone.
-	 */
 	importMany(writes: IctCompletionImportWrite[]): Promise<Array<PersonnelIctCompletion | Error>>;
 	update(id: string, patch: PersonnelIctCompletionPatch): Promise<PersonnelIctCompletion>;
 	delete(id: string): Promise<void>;
@@ -214,7 +203,6 @@ export interface CriticalTasksWorkspaceData {
 
 export interface CriticalTasksWorkspaceHydration {
 	orgId: string;
-	/** Each tab's latest confirmed change when the request left; see `confirmedBeforeRequest`. */
 	confirmedChangesByTab: ConfirmedChangesByTab;
 	personnel: LaneSnapshot<Personnel[]>;
 	groups: LaneSnapshot<Group[]>;

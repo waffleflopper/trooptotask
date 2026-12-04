@@ -1,5 +1,3 @@
--- The upgrade gives every saved status type the effect A and keeps every other
--- saved fact, so availability and the status list are unchanged.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

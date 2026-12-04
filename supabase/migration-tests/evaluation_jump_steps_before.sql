@@ -1,5 +1,3 @@
--- Evaluations saved before the lifecycle migration, one of them submitted to S1, one untracked and two at other steps.
--- The step after the rated Soldier signs is renamed to submitted-to-hrc by a later migration and no other step changes.
 BEGIN;
 DO $$
 BEGIN

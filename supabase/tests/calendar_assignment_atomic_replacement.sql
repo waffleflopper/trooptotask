@@ -1,4 +1,3 @@
--- Phase 11-02: replacement authorization and rollback are database contracts.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -86,8 +85,6 @@ SELECT results_eq($$ SELECT id,assignee_id FROM public.daily_assignments WHERE o
     ('b1100000-0000-4000-8000-000000000502'::uuid,'b1100000-0000-4000-8000-000000000202'::text) $$,
   'hidden-slot denial preserves both exact row IDs and assignees');
 
--- The save reads only the days it touches. A hidden row on a touched day blocks
--- it only when that row is replaced; one on another slot's day still blocks it.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','b1100000-0000-4000-8000-000000000002',true);
 SELECT is((SELECT count(*)::integer FROM public.replace_daily_assignment_slots(

@@ -21,9 +21,7 @@
 		tab: InboxTab;
 		shownKinds: readonly InboxKind[];
 		selected: InboxItemRef | null;
-		/** Null until every source has settled once. */
 		results: { [K in InboxKind]: InboxSourceResult<K> } | null;
-		/** A newer read is in flight; the rows on screen are the last settled ones. */
 		refreshing: boolean;
 		hrefFor: (item: InboxItemRef) => string;
 		onSelect: (item: InboxItemRef) => void;

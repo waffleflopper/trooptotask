@@ -4,15 +4,9 @@
 	import { cn } from '$lib/utils.js';
 
 	type Props = Omit<HTMLAttributes<HTMLElement>, 'title'> & {
-		/** A snippet renders inside the h1, for a title that is itself a control. */
 		title: string | Snippet;
 		eyebrow?: string;
-		/** Muted, mono and not uppercased, in parentheses after the title. It wraps to the next line as a unit. */
 		titleNote?: string;
-		/**
-		 * `display` sets the title large, condensed and uppercase, for the record a page is about. `headline` sets it
-		 * larger than the default in mixed case, for a workspace whose own name or record leads the page.
-		 */
 		variant?: 'default' | 'headline' | 'display';
 		subtitle?: string | Snippet;
 		back?: Snippet;

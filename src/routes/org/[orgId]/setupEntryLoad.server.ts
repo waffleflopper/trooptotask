@@ -76,7 +76,6 @@ export function streamSetupInvitationProgress({
 			if (request.auth.role !== 'owner' || data?.entry.prompt?.kind !== 'invitation') return null;
 			const facts = await streamSetupFacts(request, {
 				groups: async () => (await workspace).data.groups.length,
-				// Review-only steps never use rank counts to decide whether they are done.
 				activeRanks: async () => 0,
 				activePeople: async () => (await workspace).data.personnel.length,
 				statusTypes: async () => (await workspace).data.statusTypes.filter((type) => !type.archivedAt).length,

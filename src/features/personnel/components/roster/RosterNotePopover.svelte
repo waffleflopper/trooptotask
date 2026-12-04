@@ -3,7 +3,7 @@
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import * as Popover from '$lib/components/ui/popover';
-	import { withinOrganizationLifetime } from '$lib/stores/core';
+	import { settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { staysOnPage } from '$lib/utils/staysOnPage';
 	import type { PersonnelPageContext } from '../../contexts/PersonnelPageContext.svelte';
 	import type { Personnel } from '../../personnel.types';
@@ -43,7 +43,9 @@
 
 	async function save(entry: ComposerEntry): Promise<void> {
 		const target = person;
-		await withinOrganizationLifetime(saveRosterEntry(fetch, { orgId: ctx.orgId, personId: target.id }, entry));
+		await settleOnlyWithinOrganizationLifetime(
+			saveRosterEntry(fetch, { orgId: ctx.orgId, personId: target.id }, entry)
+		);
 		rosterEntrySaved(ctx, target, entry);
 		if (alive) close();
 	}

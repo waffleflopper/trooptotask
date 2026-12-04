@@ -20,10 +20,6 @@ export function savedRequest(id: string, overrides: Partial<DeletionRequest> = {
 	};
 }
 
-/**
- * Synthetic transport exercises actual SDK filters/projection. SQL tests own real RLS and lock waits.
- * `deny_deletion_request` models the database function's outcome: it names `actingUserId` as the reviewer.
- */
 export function deletionRequestTestProvider(rows: DeletionRequest[] = [], actingUserId?: string) {
 	const state = {
 		rows: structuredClone(rows),

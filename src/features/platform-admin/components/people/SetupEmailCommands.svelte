@@ -9,17 +9,11 @@
 
 	interface Props {
 		name: string;
-		/** The setup link an Inbox item is about. Pages whose URL names the request send nothing. */
 		linkId?: string;
-		/** Offers Ask the inviter: true when a current member can be asked, false when none can. Omit where it never applies. */
 		canAskInviter?: boolean;
-		/** Which command leads: the dark button. */
 		primary?: 'ask' | 'resend';
-		/** A resolved item keeps no commands. */
 		disabled?: boolean;
-		/** Runs after any settled command, so the page can read what changed. */
 		onSettled: (succeeded: boolean, action: string | null) => void;
-		/** A command that ends the person's access leaves the page it was run from. */
 		onRescinded?: () => void;
 	}
 

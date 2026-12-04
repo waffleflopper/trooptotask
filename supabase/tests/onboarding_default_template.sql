@@ -1,5 +1,3 @@
--- #2033 One default onboarding template per Organization, set only by an owner or admin.
--- Every write below runs as the ordinary `authenticated` role; setup and readback are the only privileged steps.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -52,7 +50,6 @@ SELECT is(public.set_default_onboarding_template(pg_temp.id('101'), pg_temp.id('
   'choosing the current default again is allowed');
 SELECT is(pg_temp.defaults('101'), ARRAY['Alpha Two'], 'choosing the current default again changes nothing');
 
--- A member who may configure templates is not an admin.
 SELECT pg_temp.act_as('3');
 SELECT throws_ok($$ SELECT public.set_default_onboarding_template(pg_temp.id('101'), pg_temp.id('403')) $$,
   '42501', NULL, 'a member with Onboarding configure cannot set the default through the command');
@@ -76,7 +73,6 @@ SELECT pg_temp.act_as('4');
 SELECT throws_ok($$ SELECT public.set_default_onboarding_template(pg_temp.id('101'), pg_temp.id('403')) $$,
   '42501', NULL, 'a view-only member cannot set the default');
 
--- Another Organization's owner, and templates of another Organization.
 SELECT pg_temp.act_as('5');
 SELECT throws_ok($$ SELECT public.set_default_onboarding_template(pg_temp.id('101'), pg_temp.id('403')) $$,
   '42501', NULL, 'an admin of another Organization cannot set this Organization''s default');
@@ -92,7 +88,6 @@ SELECT is(pg_temp.defaults('101'), ARRAY['Alpha Two Renamed'], 'a rejected comma
 
 RESET ROLE;
 SELECT is(pg_temp.defaults('102'), ARRAY['Bravo One'], 'changing Alpha''s default left Bravo''s alone');
--- The database refuses a second default no matter who writes it.
 SELECT throws_ok($$ UPDATE public.onboarding_templates SET is_default = true WHERE id = pg_temp.id('403') $$,
   '23505', NULL, 'the partial unique index rejects a second default in one Organization');
 

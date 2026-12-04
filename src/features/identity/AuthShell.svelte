@@ -26,11 +26,8 @@
 		headline: [string, string];
 		lede: string;
 		steps?: { label: string; items: AuthStep[] };
-		/** What happens after this page, under the lede from 1024 px; `tag` marks the step this page does. */
 		outline?: { label: string; items: { title: string; tag?: string }[] };
-		/** A signed-in page trades the marketing link for Account, Sign out and the theme toggle. */
 		signedIn?: { account?: boolean };
-		/** `wide` fits a list with actions on each row: top-aligned so it can grow, without the lede below 640 px. */
 		panelWidth?: 'default' | 'wide';
 		panelEyebrow: string;
 		panelTitle: string;

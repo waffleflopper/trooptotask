@@ -1,6 +1,3 @@
--- Evaluations saved with both lifecycle columns, including pairs that disagree. The change-of-rater entries, one of
--- them already completed, are saved as Annual reports. Entries with an intermediate rater sit at each step of the old
--- senior-rater-first order.
 BEGIN;
 DO $$
 BEGIN

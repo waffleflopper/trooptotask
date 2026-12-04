@@ -1,4 +1,3 @@
--- Populate the predecessor schema before the #1360 Personnel Group repair.
 BEGIN;
 DO $$
 BEGIN
@@ -65,7 +64,6 @@ INSERT INTO public.personnel_follow_ups (
   'Upgrade Alpha', 'completed', '2026-07-16T12:00:00Z'
 );
 
--- Independently expose the old delete behavior, then restore the saved rows.
 SAVEPOINT old_group_delete;
 DELETE FROM public.groups WHERE id = 'd1200000-0000-4000-8000-000000000203';
 DO $$

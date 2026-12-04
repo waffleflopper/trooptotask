@@ -19,10 +19,8 @@ export { ERROR_REFERENCE_HEADER } from '$lib/errors';
 export type ErrorOrigin = 'server' | 'client_reported';
 export type ErrorGroupStatus = 'open' | 'resolved';
 
-/** Occurrences are kept this long; Scheduled maintenance deletes older ones and the groups left empty. */
 export const ERROR_RETENTION_DAYS = 30;
 
-/** One failure to store. The server generates `reference` and attributes `userId` and `organizationId`. */
 export interface ErrorOccurrenceInput {
 	reference: string;
 	origin: ErrorOrigin;
@@ -43,7 +41,6 @@ export interface ErrorGroupLinkedReport {
 	createdAt: string;
 }
 
-/** A fingerprint's recent occurrences, counted from the retained window. */
 export interface ErrorGroup {
 	id: string;
 	origin: ErrorOrigin;
@@ -69,7 +66,6 @@ export interface ErrorGroupPage {
 
 export const ERROR_GROUP_PAGE_SIZE = 25;
 
-/** Route ids look like `/org/[orgId]/api/availability`: no query, no host, no values. */
 const ROUTE_ID_SHAPE = /^\/[A-Za-z0-9_\-.[\]()=~@+*/]*$/;
 export const MAX_ROUTE_ID_LENGTH = 200;
 
@@ -77,10 +73,6 @@ export function isRouteId(value: unknown): value is string {
 	return typeof value === 'string' && value.length <= MAX_ROUTE_ID_LENGTH && ROUTE_ID_SHAPE.test(value);
 }
 
-/**
- * What a signed-in browser may send. The schema is strict, so an attribution field (user, Organization, reference,
- * origin) is rejected instead of ignored.
- */
 export const clientErrorReportSchema = z
 	.object({
 		kind: z.enum(CLIENT_REPORT_KINDS),

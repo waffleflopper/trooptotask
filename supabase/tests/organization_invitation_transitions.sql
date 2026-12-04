@@ -1,4 +1,3 @@
--- R3: exercise the database transitions, history, snapshots and rollback.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

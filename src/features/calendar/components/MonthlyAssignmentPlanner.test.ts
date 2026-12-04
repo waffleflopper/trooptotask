@@ -147,7 +147,6 @@ async function openColumnMenu(typeName = 'Staff Duty') {
 	return screen.findByRole('dialog', { name: `Quick fill, ${typeName}` });
 }
 
-// The planner offers fills only from today on, so the shown October must not depend on the real date.
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ['Date'] });
 	vi.setSystemTime(new Date(2026, 9, 1));
@@ -1044,7 +1043,6 @@ describe('MonthlyAssignmentPlanner roster counts', () => {
 });
 
 describe('MonthlyAssignmentPlanner duty swaps', () => {
-	// Kim holds Tue 20 Oct and Okafor Tue 27 Oct, the two days a swap trades. Both lie after the faked today.
 	const planned = [duty('2026-10-20', 'type-sd', 'p-kim'), duty('2026-10-27', 'type-sd', 'p-okafor')];
 	const swapped = {
 		id: 'swap-1',
@@ -1309,7 +1307,6 @@ describe('MonthlyAssignmentPlanner duty swaps', () => {
 });
 
 describe('MonthlyAssignmentPlanner Copy', () => {
-	// The shown month is October 2026 and today is Thursday 1 October, so the default week is Mon 28 Sep to Sun 4 Oct.
 	const leaveOn2nd: AvailabilityEntry = {
 		id: 'leave-okafor',
 		personnelId: 'p-okafor',
@@ -1443,7 +1440,6 @@ describe('MonthlyAssignmentPlanner Copy', () => {
 		});
 		await fireEvent.click(within(dialog).getByRole('button', { name: /^Copy \d slots$/ }));
 
-		// What the page does when the Organization changes: the shown range stops being ready.
 		await rerender({ rangeStatus: 'loading' });
 		await rerender({ rangeStatus: 'ready' });
 		reply(true);

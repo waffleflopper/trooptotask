@@ -1,4 +1,3 @@
--- Historical Rating Scheme rows include active and archived unassigned People.
 BEGIN;
 DO $$
 BEGIN

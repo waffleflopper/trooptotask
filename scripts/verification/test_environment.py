@@ -53,7 +53,6 @@ class SyntheticReviewDatabase:
                 "comment": f"{PROJECT}:{control['nonce']}:{REQUEST}"}
 
     def arm(self, control):
-        # Recovery ownership must exist even if the provider commits then disconnects.
         receipt = json.loads((self.session / "deletion-review-failure.json").read_text())
         if receipt["request_id"] != REQUEST or receipt["phase"] != "arming":
             raise AssertionError("The mutation was dispatched before a recoverable ownership receipt")
@@ -215,7 +214,6 @@ class ReviewFailureOwnershipTests(unittest.TestCase):
                 self.database.fail_restore = interruption if interruption != "readback" else None
                 self.database.fail_readback = interruption == "readback"
                 if interruption == "readback":
-                    # Fail the post-drop readback, rather than the initial snapshot.
                     real_snapshot = self.database.snapshot
                     reads = 0
 
@@ -253,7 +251,6 @@ class ReviewFailureOwnershipTests(unittest.TestCase):
 
         def interrupted(value, output, *args, **kwargs):
             if value.get("phase") == phase:
-                # Fail after bytes have reached the real file, not before opening it.
                 self.assertEqual(os.fstat(output.fileno()).st_mode & 0o077, 0)
                 output.write('{"version": 1, "phase": "')
                 output.flush()

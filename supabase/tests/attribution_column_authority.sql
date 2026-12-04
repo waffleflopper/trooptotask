@@ -1,6 +1,3 @@
--- A signed-in member writing through the Data API is recorded as the author of what they
--- create and cannot rename the author of what they edit. Deletion review, document storage
--- limits and member labels hold the same line. Every assertion runs as `authenticated`.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -35,7 +32,6 @@ VALUES (pg_temp.id(301), pg_temp.id(101), 'SGT', 'Attribution', 'Subject', 'attr
 INSERT INTO public.ict_tasks (id, organization_id, task_code, title)
 VALUES (pg_temp.id(401), pg_temp.id(101), 'ATTR-1', 'Attribution task');
 
--- Saved rows written by the commander, before the actor edits them.
 INSERT INTO public.leader_notes (id, organization_id, personnel_id, author, text)
 VALUES (pg_temp.id(501), pg_temp.id(101), pg_temp.id(301), pg_temp.id(2)::text, 'Commander note');
 INSERT INTO public.personnel_follow_ups (id, organization_id, personnel_id, title, created_by)
@@ -62,8 +58,9 @@ VALUES
   (pg_temp.id(701), pg_temp.id(101), 'attribution-actor@example.test', pg_temp.id(2)),
   (pg_temp.id(702), pg_temp.id(101), 'attribution-invitee@example.test', pg_temp.id(2));
 
--- (table, author column, saved row, inserted row, insert statement whose author names the commander)
-CREATE TEMP TABLE authored (tbl text, col text, saved uuid, inserted uuid, forged_insert text) ON COMMIT DROP;
+CREATE TEMP TABLE authored (
+  table_name text, author_column text, saved_row uuid, inserted_row uuid, insert_naming_commander text
+) ON COMMIT DROP;
 GRANT SELECT ON authored TO authenticated;
 INSERT INTO authored VALUES
   ('leader_notes', 'author', pg_temp.id(501), pg_temp.id(801), format(
@@ -88,7 +85,6 @@ INSERT INTO authored VALUES
     'INSERT INTO public.training_views (id, organization_id, name, created_by) VALUES (%L, %L, %L, %L)',
     pg_temp.id(808), pg_temp.id(101), 'Forged view', pg_temp.id(2)));
 
--- Reads the stored value past RLS; some inserted rows are outside the actor's read scope.
 CREATE FUNCTION pg_temp.author_of(p_table text, p_column text, p_id uuid) RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER AS $$
 DECLARE answer text;
@@ -113,19 +109,21 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as(1, 'attribution-actor@example.test');
 SELECT is(current_user, 'authenticated'::name, 'security assertions run as an ordinary signed-in role');
 
--- Authors
-SELECT pg_temp.run(forged_insert) FROM authored;
--- A signed-in roster insert gets a database-chosen id.
+SELECT pg_temp.run(insert_naming_commander) FROM authored;
 RESET ROLE;
-UPDATE authored SET inserted = (SELECT id FROM public.sign_in_rosters WHERE title = 'Forged roster') WHERE tbl = 'sign_in_rosters';
+UPDATE authored SET inserted_row = (SELECT id FROM public.sign_in_rosters WHERE title = 'Forged roster')
+WHERE table_name = 'sign_in_rosters';
 SET LOCAL ROLE authenticated;
-SELECT is(pg_temp.author_of(tbl, col, inserted),
-  pg_temp.id(1)::text, tbl || '.' || col || ' records the caller, not the commander named in the insert') FROM authored;
-SELECT is(pg_temp.rewrite_author(tbl, col, saved, pg_temp.id(1)), 1, tbl || ' update reaches the saved row') FROM authored WHERE tbl NOT IN ('counseling_records','personnel_follow_ups');
-SELECT throws_ok(format('UPDATE public.%I SET %I = %L WHERE id = %L', tbl, col, pg_temp.id(1), saved),
-  '42501', NULL, tbl || ' author is not client-updatable') FROM authored WHERE tbl IN ('counseling_records','personnel_follow_ups');
-SELECT is(pg_temp.author_of(tbl, col, saved), pg_temp.id(2)::text,
-  tbl || '.' || col || ' keeps the saved author when an edit names the caller') FROM authored;
+SELECT is(pg_temp.author_of(table_name, author_column, inserted_row), pg_temp.id(1)::text,
+  table_name || '.' || author_column || ' records the caller, not the commander named in the insert') FROM authored;
+SELECT is(pg_temp.rewrite_author(table_name, author_column, saved_row, pg_temp.id(1)), 1,
+  table_name || ' update reaches the saved row')
+FROM authored WHERE table_name NOT IN ('counseling_records','personnel_follow_ups');
+SELECT throws_ok(format('UPDATE public.%I SET %I = %L WHERE id = %L', table_name, author_column, pg_temp.id(1), saved_row),
+  '42501', NULL, table_name || ' author is not client-updatable')
+FROM authored WHERE table_name IN ('counseling_records','personnel_follow_ups');
+SELECT is(pg_temp.author_of(table_name, author_column, saved_row), pg_temp.id(2)::text,
+  table_name || '.' || author_column || ' keeps the saved author when an edit names the caller') FROM authored;
 
 SELECT throws_ok($$ UPDATE public.data_exports SET requested_by = pg_temp.id(1) WHERE id = pg_temp.id(507) $$,
   '42501', NULL, 'export requester cannot be rewritten');
@@ -139,7 +137,6 @@ SELECT results_eq($$ SELECT author, text FROM public.leader_notes WHERE id = pg_
 SELECT throws_ok($$ UPDATE public.counseling_records SET conducted_by = 'CPT Typed Name' WHERE id = pg_temp.id(804) $$,
   '42501', NULL, 'counselor names are written through the server artifact command');
 
--- Document storage
 SELECT throws_ok($$ UPDATE public.personnel_documents SET file_size_bytes = 1 WHERE id = pg_temp.id(503) $$,
   '42501', NULL, 'a member cannot shrink a saved document size to free storage');
 SELECT lives_ok($$ UPDATE public.personnel_documents SET title = 'Renamed' WHERE id = pg_temp.id(503) $$,
@@ -151,7 +148,6 @@ SELECT throws_ok($$ UPDATE public.organizations SET personnel_document_storage_c
 SELECT lives_ok($$ UPDATE public.organizations SET personnel_document_storage_cap_bytes = 1073741824 WHERE id = pg_temp.id(101) $$,
   'a storage cap of exactly 1 GiB is accepted');
 
--- Deletion review
 SELECT throws_ok($$ UPDATE public.deletion_requests SET status = 'pending', reviewed_by = NULL WHERE id = pg_temp.id(602) $$,
   '42501', NULL, 'an admin cannot reopen or rewrite a deletion request directly');
 SELECT is(public.deny_deletion_request(pg_temp.id(101), pg_temp.id(602), 'personnel', pg_temp.id(301), 'Too late'), false,
@@ -167,7 +163,6 @@ SELECT results_eq(
 SELECT results_eq($$ SELECT status, reviewed_by FROM public.deletion_requests WHERE id = pg_temp.id(602) $$,
   $$ VALUES ('approved'::text, pg_temp.id(2)) $$, 'the approved request keeps its status and reviewer');
 
--- Feedback reporter
 INSERT INTO public.beta_feedback (id, user_id, user_email, organization_id, organization_name, message)
 VALUES (pg_temp.id(901), pg_temp.id(1), 'commander@example.test', pg_temp.id(101), 'Spoofed Organization', 'Reported issue');
 INSERT INTO public.beta_feedback (id, user_id, user_email, organization_id, organization_name, message)
@@ -176,13 +171,11 @@ SELECT results_eq($$ SELECT user_email, organization_name FROM public.beta_feedb
   $$ VALUES ('attribution-actor@example.test'::text, 'Attribution Alpha'::text), ('attribution-actor@example.test'::text, NULL::text) $$,
   'feedback shows the reporter account email and only the name of an Organization they belong to');
 
--- Invitations: each lifecycle actor column only accompanies its own transition.
 SELECT throws_ok($$ UPDATE public.organization_invitations SET status = 'declined', declined_at = now(), declined_by = pg_temp.id(1),
   revoked_by = pg_temp.id(2) WHERE id = pg_temp.id(701) $$, '23514', NULL, 'an invitee who declines cannot name a revoker');
 SELECT throws_ok($$ UPDATE public.organization_invitations SET status = 'revoked', revoked_at = now(), revoked_by = pg_temp.id(1),
   declined_by = pg_temp.id(2) WHERE id = pg_temp.id(702) $$, '23514', NULL, 'a member manager who revokes cannot name a decliner');
 
--- Member labels
 SELECT is((SELECT count(*) FROM public.organization_member_labels(pg_temp.id(101))), 3::bigint,
   'an admitted member reads every member label');
 SELECT pg_temp.act_as(3, 'attribution-suspended@example.test');
@@ -197,7 +190,6 @@ SELECT pg_temp.act_as(4, 'attribution-bravo@example.test');
 SELECT is((SELECT count(*) FROM public.organization_member_labels(pg_temp.id(102))), 0::bigint,
   'a member of a suspended Organization reads no member labels');
 
--- Service-role writes keep the value the server supplies.
 RESET ROLE;
 SET LOCAL ROLE service_role;
 SELECT set_config('request.jwt.claim.sub', '', true);
@@ -207,7 +199,6 @@ VALUES (pg_temp.id(811), pg_temp.id(101), pg_temp.id(301), pg_temp.id(2)::text, 
 SELECT is((SELECT author FROM public.leader_notes WHERE id = pg_temp.id(811)), pg_temp.id(2)::text,
   'a service-role write keeps the author the server supplies');
 
--- Privileges
 RESET ROLE;
 SELECT is(has_function_privilege('anon', 'public.deny_deletion_request(uuid,uuid,text,uuid,text)', 'EXECUTE'), false,
   'anonymous callers cannot review deletion requests');

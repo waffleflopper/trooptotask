@@ -39,7 +39,6 @@
 		(patch) => preferences.patch({ calendar: patch })
 	);
 	ctx.syncUserPreferences(untrack(() => preferences.value.calendar));
-	// Events load with the visible range, sharing its read, but only behind the Events & Taskings switch.
 	const viewCoverage = $derived.by(() => {
 		const base = calendarViewCoverage(calendarStore.focusDay, ctx.viewMode);
 		return ctx.showEvents ? { ...base, events: base.assignments } : base;

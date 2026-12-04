@@ -14,15 +14,10 @@
 	type Props = {
 		member: SettingsMemberRow;
 		ranks: readonly string[];
-		/** Owners and admins only. The server refuses anyone else whatever this says. */
 		canEdit: boolean;
-		/** The server's answer to the last name save, shown only for the member it was about. */
 		nameError: string | undefined;
-		/** Another request in the sheet is running. */
 		blocked: boolean;
-		/** True while the name request is in flight, so the sheet cannot close under it. */
 		saving: boolean;
-		/** Open the editor as soon as the section mounts, when the name is all the sheet offers. */
 		startEditing?: boolean;
 	};
 
@@ -34,7 +29,6 @@
 	});
 
 	const name = $derived(member.name);
-	/** The member's own account name outranks one an admin gives, so there is nothing here to edit. */
 	const fromAccount = $derived(name?.source === 'account');
 
 	let editing = $state(false);

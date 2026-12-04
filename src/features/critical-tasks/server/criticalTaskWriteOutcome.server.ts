@@ -99,11 +99,6 @@ const importReplySchema = z.array(
 	])
 );
 
-/**
- * Reads the reply of one import command. Each row is its saved record or the error that undid that row alone. A reply
- * that is lost or unreadable leaves the outcome unknown, so the created rows are read back. A created row that reads
- * back is its saved record; a missing one and every update stay unconfirmed, since a read cannot prove an update landed.
- */
 export async function importOutcomes<S, T extends { id: string }>(
 	rows: ImportRow[],
 	reply: { data: unknown; error: { message: string } | null; status: number },

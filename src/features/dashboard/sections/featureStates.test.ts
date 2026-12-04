@@ -28,7 +28,6 @@ interface SetUp {
 	summaryFailed: boolean;
 }
 
-/** A unit with one Person and every feature set up unless the case says otherwise. */
 function unit(overrides: Partial<SetUp> = {}): DashboardInputs {
 	const setUp: SetUp = {
 		trainingTypes: true,

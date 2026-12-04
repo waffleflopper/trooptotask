@@ -2,22 +2,21 @@ export interface TrainingType {
 	id: string;
 	name: string;
 	description: string | null;
-	expirationMonths: number | null; // null = never expires (ignored when expirationDateOnly is true)
-	warningDaysYellow: number; // default 60
-	warningDaysOrange: number; // default 30
-	appliesToRoles: string[]; // empty = no role filter (everyone, minus exclusions)
-	appliesToMos: string[]; // empty = no MOS filter
-	appliesToRanks: string[]; // empty = no rank filter
+	expirationMonths: number | null;
+	warningDaysYellow: number;
+	warningDaysOrange: number;
+	appliesToRoles: string[];
+	appliesToMos: string[];
+	appliesToRanks: string[];
 	excludedRoles: string[];
 	excludedMos: string[];
 	excludedRanks: string[];
 	color: string;
 	sortOrder: number;
-	expirationDateOnly: boolean; // if true, record stores expiration date directly (no completion date)
+	expirationDateOnly: boolean;
 	canBeExempted: boolean;
 	exemptPersonnelIds: string[];
 	isOptional: boolean;
-	/** When the type was archived, or null while active. An archived type keeps its records and can be restored. */
 	archivedAt: string | null;
 }
 
@@ -27,13 +26,12 @@ export interface PersonnelTraining {
 	id: string;
 	personnelId: string;
 	trainingTypeId: string;
-	completionDate: string | null; // YYYY-MM-DD, null for never-expires when marked complete without date
-	expirationDate: string | null; // read only for expirationDateOnly types; other types derive it when read and ignore any stored value (see trainingExpirationDate)
+	completionDate: string | null;
+	expirationDate: string | null;
 	notes: string | null;
 	certificateUrl: string | null;
 }
 
-/** What a record editor sends: the certificate arrives only through the upload flow. */
 export type TrainingRecordSave = Omit<PersonnelTraining, 'id' | 'certificateUrl'>;
 
 export type TrainingCompletionFacts = Pick<
@@ -41,7 +39,6 @@ export type TrainingCompletionFacts = Pick<
 	'personnelId' | 'trainingTypeId' | 'completionDate' | 'expirationDate'
 >;
 
-/** A completion the Person's current record replaced, kept by the `personnel_trainings` history trigger. */
 export interface TrainingCompletionHistoryEntry {
 	id: string;
 	personnelId: string;

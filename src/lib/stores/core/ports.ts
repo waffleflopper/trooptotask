@@ -1,6 +1,5 @@
 import { classifyWrite, type SaveOutcome } from './saveOutcome';
 
-/** `not-saved` means the server refused the delete; `unconfirmed` means no reply proved whether it landed. */
 export type DeleteResult = 'deleted' | 'approval_required' | Extract<SaveOutcome, 'not-saved' | 'unconfirmed'>;
 
 export interface ApiAdapter<T extends { id: string }> {
@@ -11,27 +10,19 @@ export interface ApiAdapter<T extends { id: string }> {
 
 export interface BatchApiAdapter<T extends { id: string }> extends ApiAdapter<T> {
 	createBatch(items: Omit<T, 'id'>[]): Promise<T[]>;
-	/**
-	 * Resolves with how many rows the server actually deleted, which can be fewer than requested, and the
-	 * IDs of the requests that completed. A chunked adapter that stopped early resolves with fewer than
-	 * all of `ids` and rejects only when nothing completed.
-	 */
 	removeBatch?(ids: string[]): Promise<{ deleted: number; completedIds: string[] }>;
 }
 
-/** A failed store request; `status` lets a form tell a correctable 4xx from a server or transport failure. */
 export class StoreRequestError extends Error {
 	constructor(
 		message: string,
 		readonly status: number,
-		/** The message came from the server's response body rather than the request description. */
 		readonly fromServer = false
 	) {
 		super(message);
 	}
 }
 
-/** The server's reason for a rejected request, or `fallback` when the failure is not the user's to correct. */
 export function rejectedRequestMessage(error: unknown, fallback: string): string {
 	return error instanceof StoreRequestError && error.status < 500 && error.fromServer ? error.message : fallback;
 }
@@ -40,23 +31,25 @@ export async function buildRequestError(res: Response, method: string, resource:
 	let message = `${method} ${resource} failed (${res.status})`;
 	let fromServer = false;
 
+	let body: unknown;
 	try {
-		const body = await res.json();
-		if (typeof body === 'string' && body.trim()) {
-			message = body.trim();
-			fromServer = true;
-		} else if (body && typeof body === 'object') {
-			const record = body as Record<string, unknown>;
-			const detail = [record.message, record.error, record.details, record.hint].find(
-				(value) => typeof value === 'string' && value.trim().length > 0
-			);
-			if (typeof detail === 'string') {
-				message = detail;
-				fromServer = true;
-			}
-		}
+		body = await res.json();
 	} catch {
-		// Ignore response parsing errors and keep the fallback message.
+		return new StoreRequestError(message, res.status, fromServer);
+	}
+
+	if (typeof body === 'string' && body.trim()) {
+		message = body.trim();
+		fromServer = true;
+	} else if (body && typeof body === 'object') {
+		const record = body as Record<string, unknown>;
+		const detail = [record.message, record.error, record.details, record.hint].find(
+			(value) => typeof value === 'string' && value.trim().length > 0
+		);
+		if (typeof detail === 'string') {
+			message = detail;
+			fromServer = true;
+		}
 	}
 
 	return new StoreRequestError(message, res.status, fromServer);
@@ -102,7 +95,6 @@ export function createRestAdapter<T extends { id: string }>(getOrgId: () => stri
 				return 'unconfirmed';
 			}
 			if (res.status === 202) {
-				// A 202 may only queue an approval, so an unreadable body proves nothing was deleted either way.
 				const body = await res.json().catch(() => undefined);
 				if (body === undefined) return 'unconfirmed';
 				if (body?.requiresApproval) return 'approval_required';

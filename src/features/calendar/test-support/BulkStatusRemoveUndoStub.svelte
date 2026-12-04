@@ -4,7 +4,6 @@
 	import type { ToastAction } from '$lib/stores/toast.svelte';
 
 	export const offered: ToastAction[] = [];
-	/** The page's Undo factory, for a save that finishes after the page is gone. */
 	export const factories: ((change: AvailabilityUndoChange) => ToastAction)[] = [];
 	export const removedEntry: AvailabilityEntry = {
 		id: 'entry-1',

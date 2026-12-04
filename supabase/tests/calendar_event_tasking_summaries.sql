@@ -1,5 +1,3 @@
--- The summary read shows a shared Event's other contributions as one-line rows.
--- Every call below runs as an ordinary signed-in member, never a superuser.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -8,8 +6,6 @@ CREATE FUNCTION pg_temp.id(p_suffix text) RETURNS uuid LANGUAGE sql IMMUTABLE AS
   SELECT ('7a530000-0000-4000-8000-' || lpad(p_suffix, 12, '0'))::uuid;
 $$;
 
--- 1 owner, 2 Organization-wide operator, 3 Alpha-scoped operator, 4 Alpha-scoped viewer,
--- 5 member without Calendar, 6 another Organization's owner, 7 Organization-wide viewer.
 INSERT INTO auth.users (id, aud, role, email, email_confirmed_at)
 SELECT pg_temp.id(n::text), 'authenticated', 'authenticated', 'summaries-' || n || '@example.test', now()
 FROM generate_series(1, 7) AS n;
@@ -35,8 +31,6 @@ INSERT INTO public.calendar_events (id, organization_id, title, starts_on, ends_
   (pg_temp.id('302'), pg_temp.id('101'), 'Another Event', '2030-11-01', '2030-11-02', pg_temp.id('1')),
   (pg_temp.id('303'), pg_temp.id('102'), 'Other Organization event', '2030-10-19', '2030-10-23', pg_temp.id('6'));
 
--- 401 Alpha, 402 Bravo (staffed, blocked, instructions), 403 Organization-level, all under Event 301.
--- 404 Bravo standalone, 405 Bravo under Event 302.
 INSERT INTO public.calendar_taskings (
   id, organization_id, title, event_id, responsible_group_id, suspense_on,
   execution_starts_on, execution_ends_on, report_time, staffing_required, qualifications, instructions
@@ -51,7 +45,6 @@ INSERT INTO public.calendar_taskings (
     NULL, NULL, NULL, NULL, NULL, NULL),
   (pg_temp.id('405'), pg_temp.id('101'), 'Bravo other event', pg_temp.id('302'), pg_temp.id('202'), '2030-11-01',
     NULL, NULL, NULL, NULL, NULL, NULL);
--- Bravo's Tasking has two picks that count and one under review that does not.
 INSERT INTO public.personnel (id, organization_id, group_id, rank, first_name, last_name, slug) VALUES
   (pg_temp.id('501'), pg_temp.id('101'), pg_temp.id('202'), 'SPC', 'Dana', 'Secretname', 'secretname-dana'),
   (pg_temp.id('502'), pg_temp.id('101'), pg_temp.id('202'), 'SGT', 'Eli', 'Hiddenname', 'hiddenname-eli'),
@@ -73,7 +66,6 @@ $$;
 
 SET LOCAL ROLE authenticated;
 
--- An Alpha-scoped reader sees Bravo's and the Organization's contributions, in suspense order.
 SELECT pg_temp.act_as('4');
 SELECT is(pg_temp.summary_ids('301'), ARRAY[pg_temp.id('402'), pg_temp.id('403')],
   'an Alpha viewer gets a summary for the Bravo and Organization-level Taskings under the Event, not their own');
@@ -108,7 +100,6 @@ SELECT is((SELECT count(*)::int FROM public.calendar_taskings WHERE id IN (pg_te
 SELECT is((SELECT count(*)::int FROM public.read_calendar_tasking_activity(pg_temp.id('101')) WHERE tasking_id IN (pg_temp.id('402'), pg_temp.id('403'))), 0,
   'a summary grants no access to its Activity');
 
--- Standalone Taskings outside the reader's scope are never shown, whatever Event is asked about.
 SELECT ok(NOT pg_temp.id('404') = ANY (pg_temp.summary_ids('301') || pg_temp.summary_ids('302')),
   'a standalone Bravo Tasking is never summarised');
 SELECT is(pg_temp.summary_ids('302'), ARRAY[pg_temp.id('405')],
@@ -120,18 +111,15 @@ SELECT throws_ok($$SELECT * FROM public.list_calendar_event_tasking_summaries(pg
 SELECT throws_ok($$SELECT * FROM public.list_calendar_event_tasking_summaries(pg_temp.id('101'), pg_temp.id('399'))$$,
   'P0002', NULL, 'an unknown Event is not found');
 
--- A Group-scoped operator is a reader here too.
 SELECT pg_temp.act_as('3');
 SELECT is(pg_temp.summary_ids('301'), ARRAY[pg_temp.id('402'), pg_temp.id('403')],
   'an Alpha operator gets the same summaries');
 
--- An Organization-wide reader already sees every Tasking in full, so nothing is left to summarise.
 SELECT pg_temp.act_as('7');
 SELECT is(pg_temp.summary_ids('301'), ARRAY[]::uuid[], 'an Organization-wide viewer gets no summaries');
 SELECT pg_temp.act_as('2');
 SELECT is(pg_temp.summary_ids('301'), ARRAY[]::uuid[], 'an Organization-wide operator gets no summaries');
 
--- No Calendar access, no session, another Organization.
 SELECT pg_temp.act_as('5');
 SELECT throws_ok($$SELECT * FROM public.list_calendar_event_tasking_summaries(pg_temp.id('101'), pg_temp.id('301'))$$,
   'P0002', NULL, 'a member without Calendar access learns nothing');
@@ -147,7 +135,6 @@ SELECT throws_ok($$SELECT * FROM public.list_calendar_event_tasking_summaries(pg
   '42501', NULL, 'the anonymous role cannot call the read');
 RESET ROLE;
 
--- A cancelled Event still shows its contributions; the switch hides them for everyone.
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('2');
 SELECT public.cancel_calendar_event(pg_temp.id('101'), pg_temp.id('301'), 'Moved');

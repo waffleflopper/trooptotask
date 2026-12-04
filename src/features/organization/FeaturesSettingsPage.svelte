@@ -31,16 +31,17 @@
 
 	const counts = new StreamedValue(() => features.counts);
 
-	const saveSettings = (body: Record<string, unknown>) => saveOrganizationSettings(orgUrlSegment, body);
+	type FeatureSettingsChange =
+		| { featureSwitch: { feature: FeatureKey; on: boolean } }
+		| { strengthFloorPercent: number | null };
 
-	/** The state each switch is saving toward; a switch shows it until the refreshed organization row agrees. */
+	const saveSettings = (body: FeatureSettingsChange) => saveOrganizationSettings(orgUrlSegment, body);
+
 	let pending = $state<Partial<Record<FeatureKey, boolean>>>({});
-	// One save at a time, so each change applies to the set the previous one stored.
 	let saves = Promise.resolve();
 
 	const isOn = (key: FeatureKey) => pending[key] ?? !features.disabledFeatures.includes(key);
 
-	/** Turning a feature off hides it for everyone, so it waits for one confirmation; turning it on does not. */
 	let confirmOff = $state<FeatureRow | null>(null);
 
 	function requestFeature(row: FeatureRow, on: boolean) {
@@ -49,14 +50,12 @@
 		else confirmOff = row;
 	}
 
-	/** Resolves true once the switch is saved, false when it failed or another save for it was already running. */
 	function setFeature(row: FeatureRow, on: boolean): Promise<boolean> {
 		if (pending[row.key] !== undefined) return Promise.resolve(false);
 		pending[row.key] = on;
 		const save = saves.then(async () => {
 			try {
 				await saveSettings({ featureSwitch: { feature: row.key, on } });
-				// The sidebar and the dashboard read the switches from the organization row the layout loads.
 				await invalidate('app:org-core');
 				toastStore.success(
 					on ? `${row.label} is on for ${unitName}.` : `${row.label} is off for ${unitName}. Its records are kept.`
@@ -79,7 +78,6 @@
 	);
 
 	async function saveFloor(value: number | null) {
-		// JSON drops an undefined key, and the server answers a missing key with the generic error, not the floor's.
 		await saveSettings({ strengthFloorPercent: value ?? null });
 		toastStore.success(`Strength floor saved at ${value}%.`);
 	}

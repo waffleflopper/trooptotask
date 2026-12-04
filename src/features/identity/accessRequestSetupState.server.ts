@@ -6,12 +6,6 @@ import type {
 } from './contracts';
 export type { AccessRequestSetupLink, AccessRequestAuthEmailOutbox } from './contracts';
 
-/**
- * The label on the invitation email's recovery link to `/auth/renew-invite`.
- *
- * Fixed, not stylistic: the organization members screen instructs an admin to point the invitee
- * at this link by name, so the two must stay in step (ADR 0012).
- */
 export const ACCOUNT_SETUP_RECOVERY_LINK_LABEL = "Didn't get your setup link?";
 
 export interface AccessRequestSetupStateSource {
@@ -21,7 +15,6 @@ export interface AccessRequestSetupStateSource {
 	auth_email_outbox: AccessRequestAuthEmailOutbox | AccessRequestAuthEmailOutbox[] | null;
 }
 
-/** Setup links for one Access Request, newest first. */
 export function normalizeAccessRequestSetupLinks(
 	links: AccessRequestSetupStateSource['account_setup_links']
 ): AccessRequestSetupLink[] {
@@ -30,7 +23,6 @@ export function normalizeAccessRequestSetupLinks(
 	return normalized.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 }
 
-/** Setup-email outbox rows for one Access Request, newest first. */
 export function normalizeAccessRequestSetupDeliveries(
 	rows: AccessRequestSetupStateSource['auth_email_outbox']
 ): AccessRequestAuthEmailOutbox[] {
@@ -39,7 +31,6 @@ export function normalizeAccessRequestSetupDeliveries(
 	return normalized.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 }
 
-/** The delivery row for the newest setup link, falling back to the newest delivery when no link exists. */
 export function findLatestAccessRequestSetupDelivery(
 	links: AccessRequestSetupLink[],
 	deliveries: AccessRequestAuthEmailOutbox[]
@@ -49,14 +40,6 @@ export function findLatestAccessRequestSetupDelivery(
 	return deliveries.find((delivery) => delivery.setup_link_id === latestLink.id) ?? null;
 }
 
-/**
- * Classifies where one Access Request has reached in account setup, from its newest link and
- * that link's delivery row.
- *
- * This is the single source of truth for setup state. The platform-admin read model adds labels
- * and link detail on top; the organization-scoped invitation lookup collapses it to
- * organization-facing vocabulary. Neither re-derives it.
- */
 export function classifyAccessRequestSetupState(input: {
 	status: AccessRequestStatus;
 	setupCompletedAt: string | null;
@@ -73,14 +56,10 @@ export function classifyAccessRequestSetupState(input: {
 	if (latestLink.claimed_at) return 'claimed';
 	if (latestLink.revoked_at) return 'replaced';
 	if (new Date(latestLink.expires_at) <= input.now) return 'expired';
-	if (latestDelivery?.status === 'failed') return 'delivery_failed';
-	if (latestDelivery?.status === 'pending') return 'delivery_pending';
+	if (!latestDelivery) return 'pending';
+	if (latestDelivery.status === 'failed') return 'delivery_failed';
+	if (latestDelivery.status === 'pending') return 'delivery_pending';
 
-	// A link with no delivery row at all lands here too. That is normally a row a moment behind its
-	// link, but it also covers an outbox insert that never landed — a live link nobody was emailed.
-	// Splitting the two would change what platform admins see for a case that only arises while the
-	// outbox store itself is failing, and the invitee still holds the invitation email's recovery
-	// link on that path, so it stays folded in.
 	return 'pending';
 }
 

@@ -24,9 +24,7 @@
 	}: {
 		orgId: string;
 		personnelId: string;
-		/** The uploader's name, offered as the counseling's conductor. */
 		uploaderLabel: string | null;
-		/** What the flow opens with: a file from a drop, a kind from `?add=`, or neither. */
 		initial: { kind: UploadKind | null; file: File | null };
 		onClose: () => void;
 		onUploaded: (kind: UploadKind) => void;

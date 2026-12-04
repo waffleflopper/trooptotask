@@ -34,12 +34,9 @@
 	interface Props {
 		guides: readonly HelpGuide[];
 		viewer: HelpViewer;
-		/** The current page's key, or null when the page is not an Organization page. */
 		routeKey: HelpRouteKey | null;
 		orgUrlSegment: string;
-		/** The visible URL, which Help adds its param to. */
 		url: HelpPageUrl;
-		/** The guide to show, or null for the list. An id that names no available guide shows the list. */
 		guideId: string | null;
 		onOpenGuide: (id: string) => void;
 		onShowList: () => void;
@@ -85,7 +82,6 @@
 		);
 	}
 
-	/** A plain click stays inside Help's history; a modified click keeps the link's own behavior. */
 	function follow(event: MouseEvent, id: string) {
 		if (!isPlainClick(event)) return;
 		event.preventDefault();
@@ -122,7 +118,6 @@
 		}
 	}
 
-	/** Escape closes Help only while focus is inside it, so it never takes an Escape meant for a menu or dialog. */
 	function onKeydown(event: KeyboardEvent) {
 		if (event.key !== 'Escape' || event.defaultPrevented || !panel?.contains(document.activeElement)) return;
 		event.preventDefault();
@@ -130,7 +125,6 @@
 	}
 
 	onMount(() => {
-		// A page loaded on `?help` opens with focus on the body, which is no place to return to.
 		const active = document.activeElement;
 		const opener = active instanceof HTMLElement && active !== document.body ? active : null;
 		panel?.focus();

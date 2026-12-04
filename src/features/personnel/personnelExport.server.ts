@@ -30,7 +30,6 @@ interface PersonnelExportContext {
 
 export interface PersonnelExportInput {
 	personnelId: string;
-	/** The viewer's "YYYY-MM-DD" day, which names the file. */
 	asOf: string;
 }
 
@@ -79,7 +78,6 @@ export async function exportPersonnelWorkbook(
 		listGroupCatalog(ctx)
 	]);
 
-	// Extended info is independently scoped to this Organization and Person.
 	const extResults = await ctx.personnelWorkbookHistory.listExtendedInfoExportFacts(id);
 	const ext = extResults[0] ?? null;
 

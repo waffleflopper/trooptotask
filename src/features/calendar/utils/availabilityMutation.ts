@@ -1,4 +1,3 @@
-/** It is intentionally pure: no store, no fetch, no `$app`. */
 import type { AvailabilityEntry } from '$features/calendar/contracts';
 
 export interface AvailabilityRecord {
@@ -10,15 +9,11 @@ export interface AvailabilityRecord {
 }
 
 export interface DateRangeValidation {
-	/** True only when both dates are present and start is on or before end. */
 	valid: boolean;
-	/** Inclusive number of days the range covers, or 0 when the range is empty or invalid. */
 	dayCount: number;
-	/** Human-facing validation message, or null when there is nothing to report. */
 	error: string | null;
 }
 
-/** A `has`-only view of selected personnel ids (e.g. a Set or a DataTable selection's key set). */
 export interface PersonnelIdMembership {
 	has(id: string): boolean;
 }
@@ -31,18 +26,12 @@ export interface AvailabilityOverlapCriteria {
 }
 
 export interface ClassifiedOverlaps {
-	/** Entries fully inside the selected range. */
 	exact: AvailabilityEntry[];
-	/** Entries that overlap the selected range but extend beyond it. */
 	partial: AvailabilityEntry[];
 }
 
 const DAY_MS = 1000 * 60 * 60 * 24;
 
-/**
- * Parse an ISO `YYYY-MM-DD` date to UTC midnight millis. UTC avoids the daylight-saving
- * off-by-one that local-midnight arithmetic can introduce in a day count.
- */
 function utcMillis(isoDate: string): number {
 	const [year, month, day] = isoDate.split('-').map(Number);
 	return Date.UTC(year, month - 1, day);
@@ -65,16 +54,10 @@ export function validateDateRange(startDate: string, endDate: string): DateRange
 	return { valid: true, dayCount, error: null };
 }
 
-/** Canonical inclusive interval-overlap predicate for ISO `YYYY-MM-DD` ranges. */
 export function rangesOverlap(aStart: string, aEnd: string, bStart: string, bEnd: string): boolean {
 	return aStart <= bEnd && aEnd >= bStart;
 }
 
-/**
- * Classify the Availability Status entries a removal over [startDate, endDate] would touch
- * for the selected personnel and status. Overlapping entries are removed in full, so the
- * partial set is what the review step must warn about.
- */
 export function classifyAvailabilityOverlaps(
 	entries: readonly AvailabilityEntry[],
 	criteria: AvailabilityOverlapCriteria
@@ -98,17 +81,9 @@ export function classifyAvailabilityOverlaps(
 	return { exact, partial };
 }
 
-/**
- * A person's existing entries against a bulk add. `already-on-status` means some entry of the status being
- * added intersects the range, so adding it would stack a duplicate; the person cannot be selected. `overlap`
- * means only other statuses intersect, which stacks legitimately. Same status wins when both are present.
- * A person with no intersecting entry is absent from the classification.
- */
 export interface BulkAddOverlap {
 	readonly kind: 'overlap' | 'already-on-status';
-	/** Intersecting entries of the status being added; the reason a row is blocked. */
 	readonly sameStatus: readonly AvailabilityEntry[];
-	/** Intersecting entries of other statuses. */
 	readonly otherStatus: readonly AvailabilityEntry[];
 }
 

@@ -1,4 +1,3 @@
-/** Dashboard Training currency and Onboarding completion keys share one owned completion read. */
 import type { Personnel } from '$features/personnel/contracts';
 import type {
 	TrainingType,
@@ -44,7 +43,6 @@ function buildTrainingSummary(
 
 	const delinquent = getDelinquentTrainings(personnel, trainingTypes, trainings, { groupId: options.groupId, asOf });
 
-	// Literal person attribution uses the complete applicable result; multiple requirements count once.
 	const expiredPersonnel = new Set<string>();
 	const missingPersonnel = new Set<string>();
 	const expiredByType = new Map<string, ExpiredTrainingType>();

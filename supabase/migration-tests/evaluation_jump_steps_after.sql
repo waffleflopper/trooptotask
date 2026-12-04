@@ -1,5 +1,3 @@
--- The upgrade renames submitted-to-s1 to submitted-to-hrc. It leaves every other step and every saved fact as it was,
--- including updated_at, records the rename in the audit log with no member named, and accepts the new step names.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

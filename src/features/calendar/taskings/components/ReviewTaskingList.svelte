@@ -8,7 +8,6 @@
 		org: CalendarEventsPageAccess;
 		items: { tasking: Tasking; note?: string }[];
 		groupLabels: GroupLabels;
-		/** Opens the Tasking's own edit, so dates are changed there and never here. */
 		edit?: boolean;
 	}
 

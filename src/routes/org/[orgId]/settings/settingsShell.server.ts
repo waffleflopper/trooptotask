@@ -4,7 +4,6 @@ import { keepStreamedRejectionObserved } from '$lib/server/adapters/streamedWork
 
 export type SettingsNavCountsContext = Omit<AdminAttentionContext, 'readPendingApprovals'>;
 
-/** The Settings badges are the totals of what the Dashboard lists as needing an admin, read once. */
 export function streamSettingsNavCounts(
 	ctx: SettingsNavCountsContext,
 	readPendingApprovals: AdminAttentionContext['readPendingApprovals']

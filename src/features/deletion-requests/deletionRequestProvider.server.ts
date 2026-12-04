@@ -12,14 +12,12 @@ import { TABLE } from './deletionRequestSupport.server';
 
 type DeletionRequestRow = Database['public']['Tables']['deletion_requests']['Row'];
 
-/** The column's CHECK constraint keeps every saved status inside the union; a value outside it is a broken contract. */
 function toDeletionRequest(row: DeletionRequestRow): DeletionRequest {
 	const status = DELETION_REQUEST_STATUSES.find((known) => known === row.status);
 	if (!status) throw new Error(`Deletion request ${row.id} has an unknown status`);
 	return { ...row, status };
 }
 
-/** The supplied request-user client preserves RLS; this factory creates no privileged client. */
 export function createSupabaseDeletionRequestStore(supabase: SupabaseClient): DeletionRequestStore {
 	return {
 		async findPendingById(orgId, requestId, target) {
@@ -94,7 +92,6 @@ function sameUuid(saved: unknown, sent: string): boolean {
 	return typeof saved === 'string' && saved.toLowerCase() === sent.toLowerCase();
 }
 
-/** Service-role submission; the caller binds the Organization and requester from the admitted actor. */
 export function createSupabaseDeletionRequestSubmission(
 	getClient: () => SupabaseClient
 ): DeletionRequestSubmissionPort {

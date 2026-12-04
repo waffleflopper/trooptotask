@@ -89,7 +89,6 @@ export interface PlatformAccessRequestAdminRescindCommand {
 }
 
 export interface PlatformAccessRequestAdminRejectCommand extends PlatformAccessRequestAdminRescindCommand {
-	/** Optional operator note, kept in the audit row. */
 	reason?: string | null;
 }
 

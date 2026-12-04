@@ -1,6 +1,8 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parse as parseToml } from 'smol-toml';
 import { runModuleGovernance } from './module-governance.ts';
 
 const repoRoot = process.cwd();
@@ -320,7 +322,6 @@ function checkDeletedRouteAuthorizationFramework() {
 	}
 }
 
-// Migrations after the tree migration that store or copy grant roots without comparing them, each reviewed by hand.
 const GROUP_SCOPE_REVIEWED_MIGRATIONS = new Map();
 
 function collectGroupScopeMigrationIssues(migrations, reviewed = GROUP_SCOPE_REVIEWED_MIGRATIONS) {
@@ -394,7 +395,6 @@ function exportedRouteHandlers(code) {
 	return [...new Set(names)];
 }
 
-/** Vercel calls each cron path without a session, so the route serves only GET, and GET rejects a caller before doing anything else. */
 function collectCronAuthorizationIssues(cronPaths, readRoute) {
 	const issues = [];
 	for (const cronPath of cronPaths) {
@@ -426,8 +426,42 @@ function checkCronAuthorization() {
 	);
 }
 
+const SUPABASE_SECRET_SETTINGS = /(^|_)(secret|secret_key|access_key|auth_token|pass|password|api_key)$/;
+const SUPABASE_SECRET_FILE_SETTINGS = /^(signing_keys_path|key_path)$/;
+
+function supabaseSettings(table, prefix = []) {
+	return Object.entries(table).flatMap(([key, value]) =>
+		value && typeof value === 'object' && !Array.isArray(value)
+			? supabaseSettings(value, [...prefix, key])
+			: [{ name: [...prefix, key].join('.'), key, value }]
+	);
+}
+
+function collectSupabaseConfigSecretIssues(toml, isTrackedFile) {
+	const issues = [];
+	for (const { name, key, value } of supabaseSettings(parseToml(toml))) {
+		if (typeof value !== 'string') continue;
+		if (SUPABASE_SECRET_SETTINGS.test(key) && value !== '' && !/^env\([A-Z0-9_]+\)$/.test(value)) {
+			issues.push(`supabase/config.toml ${name} must be empty or an env(...) substitution`);
+		}
+		const candidates = [path.posix.join('supabase', value), path.posix.normalize(value)];
+		if (SUPABASE_SECRET_FILE_SETTINGS.test(key) && candidates.some(isTrackedFile)) {
+			issues.push(`supabase/config.toml ${name} points at a committed file`);
+		}
+	}
+	return issues;
+}
+
+function checkSupabaseConfigSecrets() {
+	const tracked = new Set(execFileSync('git', ['ls-files'], { cwd: repoRoot, encoding: 'utf8' }).split('\n'));
+	errors.push(
+		...collectSupabaseConfigSecretIssues(readRelativeFile('supabase/config.toml'), (file) => tracked.has(file))
+	);
+}
+
 function runGovernanceChecks() {
 	checkCronAuthorization();
+	checkSupabaseConfigSecrets();
 	checkRouteProviderUsage();
 	checkFeaturePermissionCouplings();
 	checkDeletedRouteAuthorizationFramework();
@@ -461,6 +495,7 @@ export {
 	collectFeaturePermissionCouplingIssues,
 	collectGroupScopeMigrationIssues,
 	collectPermissionPatterns,
+	collectSupabaseConfigSecretIssues,
 	hasRouteAdminProviderUsage,
 	hasRouteSupabaseUsage,
 	runGovernanceChecks

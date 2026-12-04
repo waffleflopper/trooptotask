@@ -2,7 +2,6 @@ import type { PageServerLoad } from './$types';
 import { readPublishedWhatsNew } from '$features/platform-admin/index.server';
 import { sanitizeErrorForLog } from '$lib/utils/logSanitize';
 
-/** Entries are plain text, so this bound is far above what a person scrolls and below anything heavy. */
 const ENTRY_LIMIT = 200;
 
 export const load: PageServerLoad = (event) => ({

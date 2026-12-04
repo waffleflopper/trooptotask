@@ -24,10 +24,8 @@ export type UserOrgPreferences = {
 		showDaysLane: boolean;
 		showEventLanes: boolean;
 		showAssignmentLanes: boolean;
-		/** A top-level Group id or an outside-tree band value; null is All. */
 		groupFilter: string | null;
 		lastStatusTypeId: string | null;
-		/** The view the person last chose; null until they choose one, when the screen width decides. */
 		viewMode: CalendarViewPreference | null;
 	};
 	training: {
@@ -49,7 +47,6 @@ export interface UserOrgPreferencesPatch {
 	roster?: Partial<UserOrgPreferences['roster']>;
 }
 
-/** A save acknowledgment must contain every retained preference, without normalization. */
 export const UserOrgPreferencesSchema = z.object({
 	calendar: z.object({
 		showStatusText: z.boolean(),

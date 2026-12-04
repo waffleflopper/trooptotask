@@ -14,19 +14,13 @@
 	interface Props {
 		typeName: string;
 		dateKey: string;
-		/** The conflicted cell. The popover sits beside it, never over it. */
 		anchor: HTMLElement;
-		/** Where focus lands on close, for a control that may be gone by then; defaults to the anchor. */
 		returnFocusTo?: () => HTMLElement | null;
-		/** The person on the day when the popover opens. */
 		assignee: Personnel | undefined;
-		/** Someone chosen through Someone else, selected when the popover opens. `note` is what the picker showed. */
 		picked?: { personId: string; count?: number; note?: string };
 		personById: ReadonlyMap<string, Personnel>;
-		/** Without an assignee the server previews the rule's pick. */
 		load: (assigneeId?: string) => Promise<RosterReplacement>;
 		commit: (preview: RosterReplacement) => Promise<'saved' | 'changed' | 'failed'>;
-		/** How many duty swaps assigning this preview ends. */
 		endsSwaps?: (preview: RosterReplacement) => number;
 		onSomeoneElse: () => void;
 		onClose: () => void;
@@ -55,15 +49,11 @@
 	const date = $derived(parseDate(dateKey));
 	const dateTitle = $derived(`${WEEKDAY.format(date)} ${DAY.format(date)}`);
 
-	/** The last preview that arrived. A new selection keeps it on screen until its own preview replaces it. */
 	let shown = $state.raw<RosterReplacement | null>(null);
 	let status = $state<'loading' | 'ready' | 'error'>('loading');
 	let failure = $state('');
-	/** The operator's choice. Undefined takes the rule's pick. */
-	// svelte-ignore state_referenced_locally
-	let chosen = $state<string | undefined>(picked?.personId);
-	// svelte-ignore state_referenced_locally
-	let outsider = $state(picked);
+	let chosen = $state<string | undefined>(untrack(() => picked?.personId));
+	let outsider = $state(untrack(() => picked));
 	let planToken = $state(0);
 	let notice = $state<string | null>(null);
 	let committing = $state(false);
@@ -84,7 +74,6 @@
 						const first = shown === null;
 						shown = result;
 						status = 'ready';
-						// The chosen person can no longer take the day, so the preview fell back to the rule's pick.
 						if (request.assigneeId !== undefined && result.selected !== request.assigneeId) {
 							if (request.assigneeId === outsider?.personId) {
 								notice = `${person(outsider.personId).name} can't take this day anymore.`;
@@ -110,7 +99,6 @@
 	});
 
 	const selected = $derived(chosen ?? shown?.selected ?? undefined);
-	// Someone else's pick is listed beside the candidates unless the roster already lists them.
 	const extra = $derived(
 		outsider && !shown?.candidates.some((candidate) => candidate.personId === outsider?.personId) ? outsider : null
 	);
@@ -123,9 +111,7 @@
 		return found ? { prefix: found.rank, name: found.lastName } : { prefix: '', name: 'Outside your roster' };
 	}
 
-	// A save shows the new assignee in the slot at once, so the title keeps the person the popover opened for.
-	// svelte-ignore state_referenced_locally
-	const opened = assignee;
+	const opened = untrack(() => assignee);
 	const replaced = $derived(
 		shown ? person(shown.replacing.personId) : opened ? { prefix: opened.rank, name: opened.lastName } : person('')
 	);

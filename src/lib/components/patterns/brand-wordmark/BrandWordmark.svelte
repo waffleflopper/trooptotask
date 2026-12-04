@@ -4,10 +4,6 @@
 	interface Props {
 		class?: string;
 		hideSubtitleOnMobile?: boolean;
-		/**
-		 * `on-chrome` lifts the subtitle to the muted chrome tone for a wordmark sitting on the dark app chrome.
-		 * `platform` marks the operator's admin on the chrome with an accent "Platform" subtitle.
-		 */
 		variant?: 'default' | 'on-chrome' | 'platform';
 	}
 

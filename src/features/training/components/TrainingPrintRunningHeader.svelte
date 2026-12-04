@@ -5,7 +5,6 @@
 		organizationName: string;
 		context: string;
 		colspan: number;
-		/** Section title shown beside the organization; defaults to the brief's name. */
 		children?: Snippet;
 	}
 

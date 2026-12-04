@@ -26,7 +26,6 @@ interface PersonnelWorkspaceQueryContext {
 	disabledFeatures: readonly FeatureKey[];
 }
 
-/** Delivery supplies adjacent owners' reads using the admitted request context. */
 export interface PersonnelWorkspaceSources {
 	listStatusTypes(orgId: string): Promise<PersonnelCalendarStatusSnapshot[]>;
 	loadLossWarningWindowDays(orgId: string): Promise<number | null | undefined>;

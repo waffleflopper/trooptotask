@@ -23,20 +23,13 @@
 		onDelete,
 		leading
 	}: {
-		/** The section's name, such as "Archived training types". The count follows it. */
 		title: string;
 		types: ArchivedTypeRow[];
-		/** How many records each type has. A type can be deleted only once this says none. */
 		usage: CatalogUsageView;
-		/** What the counted records are called, such as `{ one: 'record', many: 'records' }`. */
 		recordNoun: { one: string; many: string };
-		/** Called each time the section opens, so the counts are read fresh. */
 		onOpen: () => void;
-		/** Restores the type. The owner reports a failure; the row is busy until this settles. */
 		onRestore: (id: string) => Promise<void>;
-		/** Asks to delete a type that has no records. The owner confirms and deletes. */
 		onDelete: (id: string) => void;
-		/** What marks the row, such as the type's color. */
 		leading?: Snippet<[ArchivedTypeRow]>;
 	} = $props();
 

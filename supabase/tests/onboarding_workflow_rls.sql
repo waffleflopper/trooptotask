@@ -1,4 +1,3 @@
--- Operational Onboarding rows, scoped Calendar markers, and cross-tenant references.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -71,7 +70,6 @@ SELECT is((SELECT count(*)::integer FROM public.personnel_onboardings), 3, 'Onbo
 SELECT is((SELECT count(*)::integer FROM public.onboarding_step_progress), 4, 'Onboarding-only operator reads step progress');
 SELECT lives_ok($$ UPDATE public.personnel_onboardings SET status = 'completed' WHERE id = 'a5000000-0000-4000-8000-000000000702' $$, 'Onboarding-only operator updates workflow');
 SELECT lives_ok($$ UPDATE public.onboarding_step_progress SET completed = true WHERE id = 'a5000000-0000-4000-8000-000000000801' $$, 'Onboarding-only operator updates progress');
--- Start and reconcile are the only commands that create packets and steps.
 SELECT throws_ok($$ INSERT INTO public.personnel_onboardings (id, organization_id, personnel_id, status) VALUES ('a5000000-0000-4000-8000-000000000705', 'a5000000-0000-4000-8000-000000000101', 'a5000000-0000-4000-8000-000000000301', 'cancelled') $$, '42501', NULL, 'Onboarding-only operator cannot insert a workflow outside Start');
 SELECT throws_ok($$ INSERT INTO public.onboarding_step_progress (id, organization_id, onboarding_id, step_name, step_type, active) VALUES ('a5000000-0000-4000-8000-000000000805', 'a5000000-0000-4000-8000-000000000101', 'a5000000-0000-4000-8000-000000000701', 'New', 'checkbox', false) $$, '42501', NULL, 'Onboarding-only operator cannot insert progress outside Start or reconcile');
 SAVEPOINT operator_workflow_rows;

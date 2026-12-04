@@ -205,7 +205,6 @@ CREATE TRIGGER reject_test_insert BEFORE INSERT ON public.special_days
 CREATE TRIGGER reject_test_insert BEFORE INSERT ON public.organization_rank_catalog
 	FOR EACH ROW EXECUTE FUNCTION pg_temp.reject_test_insert();
 
--- A failure at any write must roll back the creation request, the Organization and every earlier row.
 SELECT set_config('trooptotask.test.fail_table', 'organizations', true);
 SET LOCAL ROLE authenticated;
 SELECT throws_ok(
@@ -298,7 +297,6 @@ DROP TRIGGER reject_test_insert ON public.assignment_types;
 DROP TRIGGER reject_test_insert ON public.special_days;
 DROP TRIGGER reject_test_insert ON public.organization_rank_catalog;
 
--- The same request id that just failed now completes, since nothing was left behind.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000003001', true);
 SELECT set_config(
@@ -381,7 +379,6 @@ SELECT is(
 
 CREATE TEMP TABLE after_first_totals AS SELECT pg_temp.totals() AS totals;
 
--- Retrying the same request returns the same Organization and writes nothing.
 SET LOCAL ROLE authenticated;
 SELECT is(
 	public.create_organization('Retry With Another Name', '30000000-0000-4000-8000-000000000001', '{"groups": [{"name": "Extra", "sort_order": 9}], "status_types": [], "assignment_types": [], "special_days": [], "rank_catalog": []}'::jsonb),
@@ -391,7 +388,6 @@ SELECT is(
 RESET ROLE;
 SELECT is(pg_temp.totals(), (SELECT totals FROM after_first_totals), 'a retried request adds no rows');
 
--- A new request is a new, intentional creation even with the same name.
 SET LOCAL ROLE authenticated;
 SELECT set_config(
 	'trooptotask.test.second_org_id',
@@ -417,7 +413,6 @@ SELECT is(
 	'the second Organization receives its own defaults'
 );
 
--- Request ids belong to the user, so another user's identical id is a separate creation.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000003002', true);
 SELECT set_config(
@@ -440,7 +435,6 @@ SELECT isnt(
 	'the other user does not receive the first user''s Organization'
 );
 
--- Only the definer function may touch the request identity.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000003001', true);
 SELECT throws_ok(

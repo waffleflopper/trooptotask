@@ -89,7 +89,6 @@ CREATE FUNCTION pg_temp.set_calendar(actor integer, capability text) RETURNS tex
     SET capability_overrides = capability_overrides || jsonb_build_object('calendar', %L::text)
     WHERE organization_id = #101 AND user_id = #%s$q$, capability, lpad(actor::text, 3, '0')));
 $$;
--- Returns the inserted dates so a result shows exactly which days each session created.
 CREATE FUNCTION pg_temp.add_sql(name text, dates text) RETURNS text LANGUAGE sql AS $$
   SELECT format($q$SELECT coalesce(jsonb_agg(date ORDER BY date), '[]') FROM public.add_closure_days(#101, %L, %L::date[])$q$,
     name, dates);

@@ -11,7 +11,7 @@ import {
 	readAccessRequests,
 	redactAuthTokens,
 	setupAccountUrl,
-	namedUid,
+	namedUidIgnoringCase,
 	syntheticEmail
 } from './identity-controls.mjs';
 
@@ -21,14 +21,17 @@ const security = [
 	'uid=1_10 textbox "New password"'
 ].join('\n');
 
-test('namedUid selects one named control or an explicit occurrence, whatever its rendered case', () => {
-	assert.equal(namedUid(security, 'textbox', 'New password'), '1_10');
-	assert.equal(namedUid(security, 'textbox', 'Current password', 2), '1_9');
-	assert.equal(namedUid('uid=5_15 textbox "VERIFICATION CODE" focusable', 'textbox', 'Verification Code'), '5_15');
-	assert.throws(() => namedUid(security, 'textbox', 'Current password'), /found 2/);
-	assert.throws(() => namedUid(security, 'textbox', 'Current password', 3), /found 2/);
-	assert.throws(() => namedUid(security, 'textbox', 'Verification Code'), /found 0/);
-	assert.throws(() => namedUid(security, 'button', 'New password'), /found 0/);
+test('namedUidIgnoringCase selects one named control or an explicit occurrence, whatever its rendered case', () => {
+	assert.equal(namedUidIgnoringCase(security, 'textbox', 'New password'), '1_10');
+	assert.equal(namedUidIgnoringCase(security, 'textbox', 'Current password', 2), '1_9');
+	assert.equal(
+		namedUidIgnoringCase('uid=5_15 textbox "VERIFICATION CODE" focusable', 'textbox', 'Verification Code'),
+		'5_15'
+	);
+	assert.throws(() => namedUidIgnoringCase(security, 'textbox', 'Current password'), /found 2/);
+	assert.throws(() => namedUidIgnoringCase(security, 'textbox', 'Current password', 3), /found 2/);
+	assert.throws(() => namedUidIgnoringCase(security, 'textbox', 'Verification Code'), /found 0/);
+	assert.throws(() => namedUidIgnoringCase(security, 'button', 'New password'), /found 0/);
 });
 
 test('authConfirmUrl builds the app confirmation link for each supported flow', () => {

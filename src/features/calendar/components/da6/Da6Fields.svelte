@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { cn } from '$lib/utils.js';
 
-	/** The DA 6 header: Nature of duty, Organization, From and To. */
 	let { fields }: { fields: readonly { label: string; value: string }[] } = $props();
 </script>
 

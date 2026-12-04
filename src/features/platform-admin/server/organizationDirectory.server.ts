@@ -81,7 +81,6 @@ const detail = z.object({
 	)
 });
 
-/** Bound after platform admission; the service-role functions read one page or one Organization per call. */
 export function createSupabasePlatformOrganizationDirectory(client: SupabaseClient): PlatformOrganizationDirectory {
 	return {
 		async listOrganizations(query) {

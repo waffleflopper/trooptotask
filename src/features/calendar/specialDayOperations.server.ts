@@ -8,7 +8,6 @@ import { issueMessage } from '$lib/utils/inputSchemas';
 const action = CALENDAR_POLICY_ACTIONS.configureSpecialDays;
 const resource = { kind: 'organization' } as const;
 
-/** One Special Day per new date; dates that already hold a holiday or closure are skipped. */
 export async function addClosureDays(
 	ctx: CalendarCatalogPorts,
 	input: Record<string, unknown>

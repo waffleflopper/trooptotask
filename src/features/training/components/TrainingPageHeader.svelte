@@ -4,7 +4,6 @@
 	import type { TrainingReadinessSummary } from '../utils/trainingBriefing';
 
 	interface Props {
-		/** Null while the workspace loads. */
 		summary: TrainingReadinessSummary | null;
 	}
 

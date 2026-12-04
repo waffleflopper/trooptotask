@@ -7,7 +7,6 @@
 	let { navItems, pathname }: { navItems: OrgNavItem[]; pathname: string } = $props();
 	const sidebar = Sidebar.useSidebar();
 	const linkName = (item: OrgNavItem) => item.compactLabel ?? item.label;
-	// Collapsed to icons, the sub-items hide, so the section icon carries the current page.
 	const showsSubItems = $derived(sidebar.isMobile || sidebar.state === 'expanded');
 	afterNavigate(() => {
 		if (sidebar.isMobile) sidebar.setOpenMobile(false);

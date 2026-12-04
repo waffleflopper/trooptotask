@@ -81,7 +81,6 @@
 			onReject: (error) => {
 				if (latestSummary?.orgId !== summaryOrgId) summaryError = error;
 			},
-			// A refresh that is still pending or has failed must not drop this stream; one that landed has newer numbers.
 			isCancelled: () => cancelled || (latestSummary?.request ?? 0) > request
 		});
 
@@ -117,7 +116,6 @@
 		};
 	}
 
-	// A failed summary still opens the page; the columns it feeds say they could not load.
 	const ctx = $derived(
 		dashboardBootstrap && (summaryData || summaryError)
 			? createDashboardScreenModel(toDashboardPageData(data, dashboardBootstrap, summaryData))
@@ -138,7 +136,6 @@
 			latestSummary = { orgId: savedIn, request, summary };
 			recordOverlay = retireTrainingCompletions(recordOverlay, savedBefore);
 		} catch (error) {
-			// The last numbers outlive a failed refresh; with none yet, the columns say they could not load.
 			if (current() && latestSummary?.orgId !== savedIn)
 				summaryError = normalizeDeferredError(error, 'Failed to refresh dashboard summary');
 		}
@@ -166,7 +163,6 @@
 		}
 	};
 
-	// What's New waits for the setup decision so a visit never stacks two dialogs.
 	let setupPrompted = $state<boolean | null>(null);
 	$effect(() => {
 		if (ctx && (!data.organizationSetup || setupPrompted === false)) shellUI.autoShowWhatsNew();

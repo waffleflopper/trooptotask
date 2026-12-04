@@ -36,7 +36,6 @@
 	const describedBy = $derived(error ? errorId : hint ? hintId : undefined);
 	const compact = $derived(size === 'compact');
 
-	// The HTML autofocus attribute only applies on a full page load, so a client-side navigation focuses here.
 	$effect(() => {
 		if (autofocus && inputRef) inputRef.focus();
 	});
@@ -76,7 +75,6 @@
 		class={compact ? 'w-80! max-w-full gap-2' : undefined}
 	>
 		{#snippet children({ cells })}
-			<!-- The cells only draw the real input's value, so assistive tech reads the input alone. -->
 			<InputOTP.Group aria-hidden="true">
 				{#each cells.slice(0, 3) as cell, index (index)}
 					<InputOTP.Slot {cell} class={compact ? 'h-11 text-xl' : undefined} />

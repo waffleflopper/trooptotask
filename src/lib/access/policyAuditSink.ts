@@ -1,4 +1,3 @@
-/** Delivery supplies this collaborator; Access does not import an event consumer. */
 export interface PolicyAuditSink {
 	log(event: {
 		action: string;

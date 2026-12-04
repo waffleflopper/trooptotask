@@ -35,42 +35,24 @@ export interface SettingsNavCounts {
 
 export const SETTINGS_GROUPS = ['Unit', 'Access', 'Records'] as const;
 
-/**
- * One block of a page's loading skeleton, sized from the page at 1440 px. A `heading` or `strip` after the first block
- * starts a new section, 40 px below the one above, as the pages set their sections apart.
- */
 export type SettingsSkeletonBlock =
 	| { kind: 'summary' }
-	/** Rows under a 2px rule, one height in px per row; `endRule` closes them as FactSection's does. */
 	| { kind: 'rows'; heights: readonly number[]; rule?: 'destructive'; endRule?: boolean }
-	/** A compact section title over a 2px rule, with a control on the right when `action` is set. */
 	| { kind: 'heading'; action?: boolean }
-	/** A row of filters above a list, `height` px from its top to the list. */
 	| { kind: 'toolbar'; height: number }
-	/** A search field, then a segmented filter and a count, wrapping as the Logs controls do, 16 px above the list. */
 	| { kind: 'filters' }
-	/** A muted strip of inputs, as Members' invite strip. */
 	| { kind: 'strip' }
-	/**
-	 * `rows` rows of `height` px on 1px rules, under a column-header row of `header` px when set. `stacked` holds the
-	 * heights a stacked DataTable takes when its container is narrower than 42rem.
-	 */
 	| { kind: 'list'; rows: number; height: number; header?: number; stacked?: { header: number; height: number } };
 
 export interface SettingsPage {
 	label: string;
-	/** `null` sets the page apart below the groups, as Danger zone is. */
 	group: (typeof SETTINGS_GROUPS)[number] | null;
 	ownerOnly: boolean;
-	/** `form` pages hold rows of settings; `table` pages hold wide lists and get more room. */
 	width: 'form' | 'table';
-	/** What the shell draws under the page header while the page loads, shaped like the page body. */
 	skeleton: readonly SettingsSkeletonBlock[];
-	/** Lines the subtitle wraps to at 1440 px, so the loading header holds the page's height. Two when unset. */
 	subtitleLines?: 1;
 }
 
-/** Every settings page in nav order. Admins do not see owner-only pages; those routes guard themselves. */
 export const SETTINGS_PAGES = {
 	overview: {
 		label: 'Overview',

@@ -73,7 +73,6 @@
 		[INCORRECT_CURRENT_PASSWORD_MESSAGE, 'password']
 	]);
 
-	// A failed no-script submit reopens the email row with what the server sent back.
 	let openRow = $state<Row | null>(untrack(() => (form?.emailError ? 'email' : null)));
 	let disableCodeField = $state<ReturnType<typeof CodeField>>();
 	let turnOnLink = $state<HTMLElement | null>(null);
@@ -108,7 +107,6 @@
 	const confirmError = $derived(confirmPassword && newPassword !== confirmPassword ? PASSWORD_MISMATCH_MESSAGE : '');
 	const passwordReady = $derived(currentPassword.length > 0 && checklist.every((item) => item.met));
 
-	// Local acknowledgments apply until authoritative loader data changes.
 	let mfaEnabled = $derived(security.hasMFA);
 	let checkingMfaStatus = $state(false);
 	let disabling = $state(false);
@@ -117,8 +115,6 @@
 	let mfaError = $state('');
 	let mfaSuccess = $state('');
 
-	// Opening or closing a row starts a new version. A request's row-local writes apply only to the version that sent
-	// it; account-wide outcomes (a pending email, a changed password, two-factor off) apply regardless.
 	let rowVersion = 0;
 
 	function resetDrafts() {
@@ -143,7 +139,6 @@
 		resetDrafts();
 		mfaSuccess = '';
 		openRow = row;
-		// CodeField focuses itself; the other rows start at their first field.
 		if (row !== 'turn-off') void focusFirstField(row);
 	}
 
@@ -157,13 +152,8 @@
 
 	async function retryMfaStatus() {
 		checkingMfaStatus = true;
-		try {
-			await invalidateAll();
-		} catch {
-			// Keep the unknown state and retry available without exposing transport errors.
-		} finally {
-			checkingMfaStatus = false;
-		}
+		await invalidateAll().catch(() => undefined);
+		checkingMfaStatus = false;
 	}
 
 	const submitEmail: SubmitFunction = ({ cancel, formElement }) => {
@@ -182,7 +172,6 @@
 			await settleAction(
 				{
 					result,
-					// The failures and the acceptance below are this form's own outcome, so SvelteKit applies only a redirect.
 					update: async (options) => {
 						if (result.type === 'redirect') return outcome.update(options);
 						if (!sameRow() && result.type !== 'success') return;
@@ -237,7 +226,6 @@
 							openRow = null;
 						}
 					},
-					// A row the user opened meanwhile keeps its own focus.
 					focus: () => {
 						if (!sameRow()) return [];
 						if (accepted) return [rowTriggers.email];
@@ -349,7 +337,6 @@
 			mfaSuccess = 'Two-factor is off.';
 			disableCode = '';
 			if (openRow === 'turn-off') openRow = null;
-			// The account menu's two-factor prompt reads the shell's load data.
 			void invalidateAll();
 		} catch (cause: unknown) {
 			if (sameRow()) mfaError = cause instanceof Error ? cause.message : 'Failed to disable MFA';

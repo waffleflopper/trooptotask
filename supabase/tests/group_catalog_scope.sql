@@ -1,8 +1,3 @@
--- #1383 / #1642: owners, admins and Organization-scoped lane viewers read the
--- full same-Organization Group catalog; a Group-scoped member reads only the
--- Groups in its scope, and an empty scope reads none. Only Organization-wide
--- Personnel configurers write Groups.
--- Run only against the isolated synthetic SQL test database.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

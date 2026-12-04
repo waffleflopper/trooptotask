@@ -54,7 +54,6 @@ export const load = async ({ params, locals, cookies, depends }: PageServerLoadE
 		() => createRequestDashboardTaskingContext(ctx)
 	);
 
-	// Only an owner or admin has these rows; for anyone else the reader is never built or called.
 	const adminAttention =
 		ctx.auth.role === 'owner' || ctx.auth.role === 'admin'
 			? loadWithContextCore(

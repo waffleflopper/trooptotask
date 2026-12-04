@@ -22,15 +22,10 @@
 	} from '../../personnelFieldChange';
 
 	interface Props {
-		/** The selected People the viewer can edit, as they were when the dialog opened. */
 		people: readonly Personnel[];
-		/** Selected People the viewer cannot edit. */
 		notEditable: number;
-		/** The Organization's active rank codes. */
 		rankCodes: readonly string[];
-		/** Saves the change for these People and reports what each batch did. */
 		onsave: (change: PersonnelFieldChange, ids: string[]) => Promise<RosterFieldSaveResult>;
-		/** Everyone sent was updated. The caller reports it and closes the dialog. */
 		ondone: (summary: { field: PersonnelBulkField; updated: number; alreadySet: number }) => void;
 		onclose: () => void;
 	}

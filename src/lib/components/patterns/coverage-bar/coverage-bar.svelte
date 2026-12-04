@@ -19,11 +19,8 @@
 		children
 	}: {
 		segments: CoverageBarSegment[];
-		/** Names the list for assistive technology. */
 		label: string;
-		/** Spoken for a filled segment, after its label. */
 		coveredText: string;
-		/** Spoken for a dashed segment, after its label. */
 		gapText: string;
 		class?: string;
 		children?: Snippet;

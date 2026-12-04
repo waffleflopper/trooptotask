@@ -52,10 +52,8 @@
 	let attempt = $state(0);
 	const key = $derived(activitySearchParams(query).toString());
 	const scopeKey = $derived(activitySearchParams({ ...query, page: 1 }).toString());
-	// The pager stays mounted while a page loads, so the button that was pressed keeps focus.
 	let known = $state<{ scope: string; pages: number } | null>(null);
 
-	// A reply that lands after the filters moved on must not change the screen, so each run aborts its predecessor.
 	$effect(() => {
 		void key;
 		void attempt;

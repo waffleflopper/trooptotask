@@ -27,7 +27,6 @@
 		active = false;
 	});
 
-	/** Settles a form here: a thrown action shows in place and keeps the typed passwords, instead of the error page. */
 	function submitWith(setBusy: (busy: boolean) => void): SubmitFunction {
 		return ({ submitter }) => {
 			setBusy(true);

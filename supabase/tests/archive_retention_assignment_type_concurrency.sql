@@ -1,5 +1,3 @@
--- A saved Calendar assignment committed while retention waits must survive the FK cascade.
--- The two dblink sessions use only this disposable local database and clean their fixture.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA extensions;

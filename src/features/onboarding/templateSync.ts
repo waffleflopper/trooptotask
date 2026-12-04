@@ -3,11 +3,8 @@ import type { PersonnelOnboarding } from './onboarding.types';
 const SYNC_CONCURRENCY = 4;
 
 export interface TemplateSyncInput {
-	/** The in-progress packets on the template that this client holds. */
 	packets: PersonnelOnboarding[];
-	/** In-progress packets the server counted on the template. It can exceed what the client holds. */
 	counted: number;
-	/** The same per-packet manage and configure checks the packet panel applies. */
 	mayManage: (packet: PersonnelOnboarding) => boolean;
 	resync: (onboardingId: string) => Promise<{ success: boolean }>;
 }
@@ -19,7 +16,6 @@ export interface TemplateSyncResult {
 	failed: number;
 }
 
-/** Re-syncs each in-progress packet on a template that the member may manage, a few at a time. */
 export async function syncTemplatePackets({
 	packets,
 	counted,

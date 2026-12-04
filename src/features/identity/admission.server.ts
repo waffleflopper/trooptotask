@@ -24,8 +24,6 @@ type AdmissionResult =
 	| { status: 'redirect'; code: 302 | 303; location: string }
 	| { status: 'unavailable'; code: 500 | 503; message: string };
 
-// Only the Identity transport edge supplies the already verified session/user pair.
-// A completion-route exception permits that route, never general application authority.
 export async function readIdentityAdmission({
 	supabase,
 	session,
@@ -55,7 +53,6 @@ export async function readIdentityAdmission({
 	}
 
 	if (session && pathname !== '/auth/logout') {
-		// readIdentitySession has already hydrated this request-local session with verified user factors.
 		// Supplying a JWT here would repeat the provider user request in the current SDK.
 		const assurance = await supabase.auth.mfa.getAuthenticatorAssuranceLevel().catch(() => null);
 		const data = assurance?.data;

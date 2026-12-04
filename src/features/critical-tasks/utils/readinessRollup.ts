@@ -1,24 +1,12 @@
-/** Aggregates already-classified facts for Critical Tasks. Callers own classification, exclusions and latest-record selection. */
-
-/** One already-classified (subject × requirement) cell. Keys are opaque join keys. */
 export interface ReadinessFact<S extends string = string> {
 	subjectKey: string;
 	requirementKey: string;
-	/** Feature-owned, already-classified state. Opaque to this module. */
 	state: S;
 }
 
-/** The divergence knobs. Build ONE const per feature context and share it across folds. */
 export interface ReadinessTallyConfig<S extends string = string, Z extends 0 | null = 0 | null> {
-	/** Percent numerator. Need not mean "good" — see module header. */
 	readyStates: readonly S[];
-	/**
-	 * Counted in stateCounts, excluded from applicable AND ready
-	 * (Training: 'not-required', 'exempt'). Default: none. Keep disjoint from
-	 * readyStates; on overlap, inapplicable wins.
-	 */
 	inapplicableStates?: readonly S[];
-	/** Reported percent when applicable === 0. Training: 0. ICT matrix: null. */
 	zeroApplicablePercent: Z;
 }
 
@@ -26,18 +14,15 @@ export interface ReadinessTally<S extends string = string, Z extends 0 | null = 
 	applicable: number;
 	ready: number;
 	percent: number | Z;
-	/** Every fact's state, INCLUDING inapplicable ones. Missing key = 0. */
 	stateCounts: ReadonlyMap<S, number>;
 }
 
 export interface ReadinessFoldOptions {
-	/** Keys guaranteed present in the result (empty tally if no facts), iterated first, in this order. */
 	seedKeys?: readonly string[];
 }
 
 export interface ReadinessGridOptions {
 	seedRowKeys?: readonly string[];
-	/** Every row receives a cell for every column key (seeded ∪ encountered). */
 	seedColKeys?: readonly string[];
 }
 
@@ -99,11 +84,6 @@ export function tallyReadiness<S extends string, Z extends 0 | null>(
 	return finalize(tally, config.zeroApplicablePercent);
 }
 
-/**
- * 1D: one tally per key. Covers by-requirement, by-subject, and
- * by-subject-group (Group / MOS) — the key function closes over whatever
- * feature-owned join it needs (e.g. personId → groupId).
- */
 export function tallyReadinessBy<S extends string, Z extends 0 | null>(
 	facts: readonly ReadinessFact<S>[],
 	config: ReadinessTallyConfig<S, Z>,
@@ -131,11 +111,6 @@ export function tallyReadinessBy<S extends string, Z extends 0 | null>(
 	return result;
 }
 
-/**
- * 2D: row × column tallies (MOS × task-category). Rectangular — every row
- * holds every column key. Row totals are the coarser 1D fold; call
- * `tallyReadinessBy(facts, config, rowKeyOf)` rather than widening this shape.
- */
 export function tallyReadinessGrid<S extends string, Z extends 0 | null>(
 	facts: readonly ReadinessFact<S>[],
 	config: ReadinessTallyConfig<S, Z>,
@@ -145,7 +120,6 @@ export function tallyReadinessGrid<S extends string, Z extends 0 | null>(
 ): ReadonlyMap<string, ReadonlyMap<string, ReadinessTally<S, Z>>> {
 	const { readyStates, inapplicableStates } = configSets(config);
 
-	// Column domain first (seeded ∪ encountered) so every row can be rectangular.
 	const colKeys: string[] = [];
 	const colKeySet = new Set<string>();
 	const addColKey = (key: string) => {

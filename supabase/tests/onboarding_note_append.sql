@@ -1,4 +1,3 @@
--- Atomic note append retains work and existing attribution under ordinary RLS.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -187,7 +186,6 @@ SELECT results_eq($$ SELECT id,to_jsonb(p) FROM public.onboarding_step_progress 
     'd1504000-0000-4000-8000-000000000807','d1504000-0000-4000-8000-000000000808') ORDER BY id $$,
   'unselected, foreign and malformed rows remain fully unchanged');
 
--- A genuine post-write failure rolls back the append, including updated_at.
 CREATE TEMP TABLE before_failure AS SELECT to_jsonb(p) row_data FROM public.onboarding_step_progress p
   WHERE id='d1504000-0000-4000-8000-000000000801';
 CREATE FUNCTION public.t3_fail_note_append() RETURNS trigger LANGUAGE plpgsql AS $$

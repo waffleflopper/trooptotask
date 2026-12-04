@@ -1,4 +1,3 @@
--- Populate Training records before the strict scope migration in a disposable project.
 BEGIN;
 DO $$
 BEGIN

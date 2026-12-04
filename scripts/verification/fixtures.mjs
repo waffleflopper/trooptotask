@@ -5,6 +5,9 @@ import { jsPDF } from 'jspdf';
 import { readJSON, writeJSON, Blocked, environment } from './core.mjs';
 import path from 'node:path';
 
+function clampLeapDay(date) {
+	if (date.getMonth() === 1 && date.getDate() === 29) date.setDate(28);
+}
 export function checked(result) {
 	if (result.error)
 		throw new Blocked(
@@ -256,9 +259,7 @@ export async function seed(session) {
 		orgAdmin: ids.orgAdminMembership,
 		orgMember: ids.orgMemberMembership
 	};
-	// Dedicated Organization A members whose credentials, factor or suspension identity journeys may change.
 	const identityActors = ['identityMfa', 'identityRecovery', 'identitySecurity', 'identitySuspended'];
-	// The one platform operator, enrolled with a verified authenticator. The other platform actors hold no operator row.
 	const operatorActors = ['platformReviewer'];
 	const dashboardActors = {
 		dashboardView: { level: 'view', scope: 'organization' },
@@ -323,8 +324,6 @@ export async function seed(session) {
 			{ id: ids.groupForeign, organization_id: ids.orgB, name: 'Foreign' }
 		])
 	);
-	// Personnel create/import needs an active catalog; direct Organization fixtures
-	// do not run the application's provisioning workflow.
 	checked(
 		await service.from('organization_rank_catalog').insert([
 			...[ids.orgA, ids.orgB].flatMap((organizationId) =>
@@ -762,9 +761,8 @@ export async function seed(session) {
 	dates.ui = localDate(now);
 	dates.uiBefore = localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
 	dates.uiAfter = localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
-	// Clamp the anniversary before deriving a 12-month completion for leap years.
 	const ictWarningExpiration = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 15);
-	if (ictWarningExpiration.getMonth() === 1 && ictWarningExpiration.getDate() === 29) ictWarningExpiration.setDate(28);
+	clampLeapDay(ictWarningExpiration);
 	dates.ictWarningExpires = localDate(ictWarningExpiration);
 	dates.ictWarningCompleted = localDate(
 		new Date(ictWarningExpiration.getFullYear() - 1, ictWarningExpiration.getMonth(), ictWarningExpiration.getDate())
@@ -776,14 +774,10 @@ export async function seed(session) {
 	dates.trainingExpires = localDate(
 		new Date(trainingCompleted.getFullYear() + 1, trainingCompleted.getMonth(), trainingCompleted.getDate())
 	);
-	// Completion/report journeys add these records through the UI; keep D08's
-	// original missing-completion examples unchanged at launch.
 	dates.trainingExpiredCompleted = localDate(new Date(now.getFullYear() - 2, now.getMonth(), now.getDate()));
 	dates.trainingExpiredExpires = localDate(new Date(now.getFullYear() - 1, now.getMonth(), now.getDate()));
 	const trainingWarningExpires = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 15);
-	// A 12-month completion cannot expire on Feb 29 after a non-leap year.
-	if (trainingWarningExpires.getMonth() === 1 && trainingWarningExpires.getDate() === 29)
-		trainingWarningExpires.setDate(28);
+	clampLeapDay(trainingWarningExpires);
 	dates.trainingWarningDays = String(
 		Math.round(
 			(Date.UTC(
@@ -920,7 +914,6 @@ export async function seed(session) {
 		}
 	];
 	checked(await service.from('onboarding_template_steps').insert(onboardingSteps));
-	// Completed history provides a linked snapshot without changing active Calendar markers.
 	checked(
 		await service.from('personnel_onboardings').insert({
 			id: ids.onboardingPacket,

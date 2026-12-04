@@ -4,12 +4,10 @@
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 
 	interface Props {
-		/** What the item is, so the menu names it: "Actions for Litters". */
 		name: string;
 		first: boolean;
 		last: boolean;
 		disabled: boolean;
-		/** Omitted where an item's place is fixed, such as equipment being returned. */
 		onMove?: (step: -1 | 1) => void;
 		onEdit: () => void;
 		editLabel?: string;

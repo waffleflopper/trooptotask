@@ -144,7 +144,6 @@ export function buildRanksSettingsData(input: BuildRanksSettingsDataInput): Rank
 	};
 }
 
-/** Built-in ranks of an added branch pack that the catalog lacks. They show as off, and turning one on adds it. */
 function missingPackRanks(catalog: OrganizationRankCatalogEntry[]): OrganizationRankCatalogEntry[] {
 	const added = new Set(catalog.filter((entry) => entry.source === 'built-in').map((entry) => entry.service));
 	const codes = new Set(catalog.map((entry) => entry.code));

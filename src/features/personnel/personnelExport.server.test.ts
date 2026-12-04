@@ -367,7 +367,6 @@ describe('Personnel export use case', () => {
 		});
 		seedPersonnelExportDataset(ctx);
 		const requestRead = ctx.rawStore.findMany.bind(ctx.rawStore);
-		// The in-memory store has no RLS. Model the verified request-client result explicitly.
 		ctx.rawStore.findMany = async (...args) => (args[0] === 'personnel_trainings' ? [] : requestRead(...args));
 
 		const result = await exportPersonnelWorkbook(

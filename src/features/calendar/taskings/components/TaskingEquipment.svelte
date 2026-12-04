@@ -33,11 +33,8 @@
 		taskingId: string;
 		items: EquipmentRequirement[];
 		canEdit: boolean;
-		/** A Completed Tasking counts what came back instead of what was secured. */
 		returning: boolean;
-		/** Whether the reader may record returns on a Completed Tasking. */
 		canReturn: boolean;
-		/** A Blocked Tasking shows missing equipment as the problem it is. */
 		blocked: boolean;
 		onChanged: () => void;
 	}
@@ -59,7 +56,6 @@
 		if (!canEdit) editing = null;
 		if (!canReturn) counting = null;
 	});
-	// A refreshed load replaces what is shown only while no write of ours is still on its way.
 	$effect(() => {
 		const next = loaded;
 		untrack(() => {
@@ -71,7 +67,6 @@
 	const summary = $derived.by(() => {
 		if (!readiness) return { text: 'None needed', tone: 'text-muted-foreground' };
 		if (returning) {
-			// An item with nothing secured has nothing to bring back.
 			const returnable = items.filter((item) => item.securedQuantity > 0);
 			if (returnable.length === 0) return { text: 'Nothing to return', tone: 'text-muted-foreground' };
 			const back = returnable.filter(isReturned).length;

@@ -9,7 +9,7 @@ vi.mock('$env/static/public', () => ({
 	PUBLIC_SUPABASE_URL: 'https://signout.invalid',
 	PUBLIC_SUPABASE_ANON_KEY: 'synthetic-anon'
 }));
-vi.mock('$lib/server/env', () => ({}));
+vi.mock('$lib/server/env', () => ({ validateEnv: () => {} }));
 afterEach(() => vi.unstubAllGlobals());
 
 it.each([

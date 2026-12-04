@@ -16,9 +16,7 @@ import type { DateKey, OpenForm, PersonRef, RosterPerson } from './roster/roster
 import type { Da6Setup, Da6SetupForm } from './utils/da6View';
 
 const MAX_COUNT = 9999;
-/** Roster picks can sit anywhere ahead of today, so the re-pick read runs to the end of the calendar. */
 const LAST_DAY = '9999-12-31';
-/** A track's first day is at most a week out, unless a long run of holidays pushes it. */
 const COLUMN_SEARCH_DAYS = 62;
 
 const later = (a: DateKey, b: DateKey) => (a > b ? a : b);
@@ -53,11 +51,6 @@ async function findRoster(ctx: RosterSettingsPorts, typeId: string) {
 	return { type, form };
 }
 
-/**
- * The open form as setup mode shows it: the first day of each track from today or the form's first day, the pool
- * that day in DA 6 order, the saved numbers, and whether they can still change. Only this type's detail days up to
- * today are read, which is all the lock needs.
- */
 async function readSetup(
 	ctx: RosterSettingsPorts,
 	type: Pick<SavedAssignmentType, 'id' | 'name'>,
@@ -145,7 +138,6 @@ async function readSetup(
 	};
 }
 
-/** Setup mode on the DA 6 page. The pool spans every Group, so only an Organization-wide Calendar viewer may read it. */
 export async function loadDa6Setup(
 	ctx: RosterSettingsPorts,
 	{ typeId, today }: { typeId: string; today: DateKey }
@@ -159,7 +151,6 @@ export async function loadDa6Setup(
 	};
 }
 
-/** Whether the type sheet offers Copy it in. Null for a type that keeps no open form. */
 export async function loadStartingNumbersStatus(
 	ctx: RosterSettingsPorts,
 	input: Record<string, unknown>
@@ -175,12 +166,6 @@ export async function loadStartingNumbersStatus(
 	return { state, numbered: form.startingNumbers.length > 0 };
 }
 
-/**
- * Applies the submitted numbers to the open form's typed ones, a null count clearing that box, and leaves every
- * person or track not submitted as saved. Until a detail on the form is served, the roster's planned
- * picks after today re-pick under the new numbers in the same write, and hand-assigned days stay. A re-pick nobody
- * can take is refused rather than leaving the old pick on numbers that no longer chose it.
- */
 export async function saveStartingNumbers(
 	ctx: RosterPlannerPorts,
 	input: Record<string, unknown>

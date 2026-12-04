@@ -61,7 +61,6 @@ function acknowledgeSuspension(response: Response<unknown>): void {
 	if (success(response) !== true) throw new Error('Suspension change could not be confirmed');
 }
 
-/** One SQL command keeps the suspension and its operator note together and checks the actor is an operator. */
 export function createOrganizationSupportSuspensionCommands(
 	client: SupabaseClient
 ): OrganizationSupportSuspensionCommands {
@@ -90,7 +89,6 @@ export function createOrganizationSupportSuspensionCommands(
 	};
 }
 
-/** Bound only after platform support admission at the server delivery edge. */
 export function createOrganizationSupportReader(client: SupabaseClient): OrganizationSupportReader {
 	return {
 		async listCurrentSuspensions(organizationIds) {

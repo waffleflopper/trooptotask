@@ -31,7 +31,6 @@ export async function loadCalendarRange(orgId: string, read: CalendarRangeReques
 	return response.json() as Promise<CalendarRangeData>;
 }
 
-/** Begin before requesting a range so applying it keeps saves and deletes confirmed meanwhile. */
 export function beginCalendarRangeRead(): CalendarRangeRead {
 	const reads = {
 		availability: calendarAvailabilitySnapshots.beginSnapshot(),

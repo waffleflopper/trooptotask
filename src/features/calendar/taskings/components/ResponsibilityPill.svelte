@@ -20,7 +20,6 @@
 	);
 </script>
 
-<!-- The Organization is outlined in ink so Organization-level work never reads as one more Group. -->
 <span
 	class={[
 		'inline-flex max-w-full shrink-0 items-center rounded-full border font-mono text-[10px] leading-3 font-semibold tracking-[0.08em] uppercase',

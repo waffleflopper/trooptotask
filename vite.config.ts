@@ -14,7 +14,6 @@ if (projectRoot.includes(`${sep}.worktrees${sep}`)) {
 	fsAllow.push(resolve(projectRoot, '..', '..'));
 }
 
-/** Every route id in the app, so a browser's error report can be held to a real route template rather than a path. */
 function appRouteIds(): string[] {
 	const root = resolve(projectRoot, 'src/routes');
 	const ids = new Set<string>();

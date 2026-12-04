@@ -1,5 +1,4 @@
 <script lang="ts">
-	import type { SubmitFunction } from '$app/forms';
 	import Mail from '@lucide/svelte/icons/mail';
 	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -9,9 +8,8 @@
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
 	import { formatRelativeDate } from '$lib/utils/dates';
-	import { settleAction } from '$lib/utils/settleAction';
 	import { StreamedValue } from '$lib/utils/streamedValue.svelte';
-	import MemberInviteForm from '../MemberInviteForm.svelte';
+	import MemberInviteForm, { type InviteSubmit } from '../MemberInviteForm.svelte';
 	import { addressesToRetry, type InviteAddressResult } from '../inviteAddresses';
 	import { accessLabel, createSettingsMemberAccessWorkspace } from '../settingsMemberAccessWorkspace.svelte';
 	import SetupStepFooter from './SetupStepFooter.svelte';
@@ -34,34 +32,31 @@
 	let pending = $state(false);
 	let error = $state<string | null>(null);
 	let message = $state<string | undefined>(undefined);
-	// The confirmation stays until the next invite starts taking shape.
 	let confirmedDraft = $state<string | null>(null);
 	const confirmed = $derived(confirmedDraft !== null && confirmedDraft === JSON.stringify(workspace.invite));
 
-	// The members action answers by full path, so the form posts from this route without a Setup copy of the action.
 	const action = $derived(`${flow.dashboardHref}/settings/members?/invite`);
 
-	const submit: SubmitFunction = ({ submitter, cancel }) => {
+	const submit: InviteSubmit = ({ submitter, cancel }) => {
 		if (pending) return cancel();
 		const stillHere = flow.stillHere();
 		pending = true;
 		error = null;
 		confirmedDraft = null;
-		return async (outcome) => {
-			if (!stillHere()) return;
+		return (outcome) => {
+			if (!stillHere()) return null;
 			const { result } = outcome;
 			if (result.type === 'failure' && redirectToSensitiveActionStepUp(result.data)) {
 				pending = false;
-				return;
+				return null;
 			}
-			await settleAction(
-				{
+			return {
+				outcome: {
 					result,
-					// The invitation reshapes the pending list and the rail's Invite your team state, both read at load.
 					update: (options) =>
 						result.type === 'success' ? invalidate('app:organization-setup') : outcome.update(options)
 				},
-				{
+				options: {
 					isCurrent: stillHere,
 					reset: false,
 					settled: (failure) => {
@@ -77,7 +72,7 @@
 					},
 					focus: () => [submitter as HTMLElement | null, emailsInput]
 				}
-			);
+			};
 		};
 	};
 

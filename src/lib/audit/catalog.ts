@@ -11,7 +11,6 @@ import type { AuditKind, AuditSentenceContext, SavedAuditEntry } from './kinds/s
 
 export type { AuditKind, AuditSentenceContext, SavedAuditEntry };
 
-/** Every cataloged kind. A kind written here is read only from its saved labels. */
 export const AUDIT_KINDS = {
 	...calendarKinds,
 	...calendarAppKinds,
@@ -30,15 +29,10 @@ export function auditKindOf(action: string): AuditKind | undefined {
 	return Object.hasOwn(AUDIT_KINDS, action) ? AUDIT_KINDS[action as AuditKindName] : undefined;
 }
 
-/** The cataloged sentence for a saved entry, or null for an uncataloged action or an entry missing what its kind requires. */
 export function catalogSentence(entry: SavedAuditEntry, context: AuditSentenceContext): string | null {
 	return auditKindOf(entry.action)?.read(entry, context) ?? null;
 }
 
-/**
- * One line for entries a single action wrote: "Added 3 availability entries, deleted 1 availability entry".
- * `partial` marks an action whose older entries were not loaded, so each count is a floor.
- */
 export function batchSentence(actions: readonly string[], { partial = false } = {}): string {
 	const counts = new Map<string, number>();
 	for (const action of actions) counts.set(action, (counts.get(action) ?? 0) + 1);

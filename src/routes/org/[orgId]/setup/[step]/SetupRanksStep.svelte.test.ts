@@ -93,7 +93,6 @@ async function renderRanksStep() {
 	return { fetch, navigate };
 }
 
-// The editor posts to Settings › Ranks, so SvelteKit treats the setup page as one the action does not belong to.
 const failOnSettingsRoute = () =>
 	enhanceRequests[0](
 		frameworkOutcome(

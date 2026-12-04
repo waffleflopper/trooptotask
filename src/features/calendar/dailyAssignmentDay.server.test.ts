@@ -179,7 +179,6 @@ describe('replaceDailyAssignmentDay', () => {
 					}
 				}
 			});
-			// The caller's RLS-scoped provider cannot return hidden-person.
 			ctx.store.seed('personnel', [
 				{ id: VISIBLE_PERSON, organization_id: 'test-org', group_id: GROUP_A },
 				{ id: UNGROUPED_PERSON, organization_id: 'test-org', group_id: null }

@@ -26,7 +26,6 @@ export function formatWeekdayDayMonth(dateOnly: string): string {
 
 export const nowIso = (): string => new Date().toISOString();
 
-/** `15 Oct` for a timestamp, on the viewer's calendar day. */
 export function formatTimestampDayMonth(timestamp: string): string {
 	return dayMonthOf(new Date(timestamp));
 }

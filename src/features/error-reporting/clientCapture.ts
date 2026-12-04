@@ -7,10 +7,8 @@ import {
 	type ClientReportKind
 } from './contracts';
 
-/** The same failure inside this window is reported once, so a retry loop or a re-render does not flood the page. */
 export const DUPLICATE_WINDOW_MS = 60_000;
 export const MAX_REPORTS_PER_PAGE = 20;
-/** A stalled report must not hold the person's Feedback open; it is treated as not sent. */
 export const REPORT_DEADLINE_MS = 5000;
 
 const ORG_PATH = /^\/org\/([^/]+)(?:\/|$)/;
@@ -23,25 +21,18 @@ export interface ClientFailure {
 	status?: number | null;
 }
 
-/** Where a failure happened, read before any await so a later navigation cannot change who it belongs to. */
 export interface FailureContext {
 	org: string | null;
 	routeId: string | null;
 }
 
 export interface ClientErrorReporter {
-	/**
-	 * Send one failure. Returns its reference, which settles once the server stored it, or null when the page already
-	 * reported too many or there is no route to attribute it to.
-	 */
 	report(input: ClientFailure, context: FailureContext): PendingErrorReference | null;
-	/** Send again the reports the network refused, once the browser is back online. */
 	resendUnsent(): void;
 }
 
 interface ReporterEnvironment {
-	/** Not the instrumented fetch: a report must not report its own failure. */
-	fetch: typeof fetch;
+	uninstrumentedFetch: typeof fetch;
 	now(): number;
 }
 
@@ -61,7 +52,7 @@ export function createClientErrorReporter(env: ReporterEnvironment): ClientError
 		resendUnsent() {
 			const waiting = unsent;
 			unsent = [];
-			for (const report of waiting) void send(env.fetch, report, keep);
+			for (const report of waiting) void send(env.uninstrumentedFetch, report, keep);
 		},
 		report({ failure, kind, method = null, status = null }, { org, routeId }) {
 			const captured = sanitizeFailureForCapture(failure);
@@ -74,7 +65,7 @@ export function createClientErrorReporter(env: ReporterEnvironment): ClientError
 			sent += 1;
 
 			const reference = send(
-				env.fetch,
+				env.uninstrumentedFetch,
 				{
 					url: org ? `/org/${encodeURIComponent(org)}/api/errors` : '/api/errors',
 					body: JSON.stringify({
@@ -150,11 +141,6 @@ type CaptureWindow = EventTarget & {
 	fetch: typeof fetch;
 };
 
-/**
- * Watch this page for failures a person cannot see the cause of. A response that carries a reference was already
- * stored by the server, so the page only remembers it for the failure toast. A request that never got an answer, a
- * script error and an unhandled rejection are reported by the browser. Returns the function that undoes it.
- */
 export function installClientErrorCapture(
 	win: CaptureWindow,
 	options: { routeId(): string | null; now?: () => number; ignoreRejection?(reason: unknown): boolean }
@@ -166,7 +152,7 @@ export function installClientErrorCapture(
 	const now = options.now ?? Date.now;
 	const nativeFetch = win.fetch.bind(win);
 	const reporter = createClientErrorReporter({
-		fetch: nativeFetch,
+		uninstrumentedFetch: nativeFetch,
 		now
 	});
 	const currentContext = (): FailureContext => ({
@@ -205,7 +191,6 @@ export function installClientErrorCapture(
 			}
 			throw thrown;
 		}
-		// A failed form action answers HTTP 200 with its status in the body, so the header decides, not the status.
 		const reference = response.headers.get(ERROR_REFERENCE_HEADER);
 		if (reference) recordErrorReference(reference, context.org, now());
 		else if (response.status >= 500) {

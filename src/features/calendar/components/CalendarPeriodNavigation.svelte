@@ -15,7 +15,6 @@
 		class?: string;
 	}
 
-	/** The controls a page arranges itself, all sharing one anchor and one picker. */
 	export interface PeriodControls {
 		monthPicker: Snippet<[MonthPickerStyle?]>;
 		previous: Snippet;
@@ -33,10 +32,8 @@
 
 	interface Props {
 		view: CalendarViewMode;
-		/** Any day of the period; month views read its month. */
 		anchor: Date;
 		onAnchorChange: (anchor: Date) => void;
-		/** Called after the anchor moves, so a grid can bring today into view even when the period did not change. */
 		onToday?: () => void;
 		disabled?: boolean;
 		layout: Snippet<[PeriodControls]>;

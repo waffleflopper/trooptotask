@@ -6,7 +6,6 @@
 
 	interface Props {
 		conflicts: readonly PlannerConflict[];
-		/** The month is still loading, so its conflicts are not known yet. */
 		loading?: boolean;
 		busy: boolean;
 		onFindReplacement: (typeId: string, dateKey: string, anchor: HTMLElement) => void;

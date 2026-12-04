@@ -1,5 +1,5 @@
 import type { ImportReference, ReferenceMatch, ReferenceOption } from '$lib/components/patterns/import-flow';
-import { organizationLifetime, withinOrganizationLifetime } from '$lib/stores/core';
+import { organizationLifetime, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 import type { Group } from '../contracts';
 import type { Personnel } from '../personnel.types';
 import type { PersonnelDodId } from '../personnelSheetPersistence';
@@ -35,7 +35,6 @@ function uniqueBy<T>(items: readonly T[], value: (item: T) => string): Map<strin
 	return index;
 }
 
-/** What a file row matched, and how: a DoD ID is proof, a name alone is a guess, and a pick is the user's word. */
 export type PersonMatch =
 	| { kind: 'new' }
 	| { kind: 'person'; person: Personnel; archived: boolean; by: 'dodId' | 'name' | 'choice' };
@@ -157,8 +156,6 @@ export function groupReference(
 ): ImportReference<Columns, Group | null> {
 	const tree = buildGroupTree(groups);
 	const byId = new Map(groups.map((group) => [group.id, group]));
-	// Full display paths tell apart the Alpha Teams of two squads, a legacy "Clinic / Lab" from Clinic › Lab, and a
-	// root from a same-named child in a "Which group?" question.
 	const option = (group: Group): ReferenceOption<Group> => ({
 		id: group.id,
 		label: tree.label(group.id, { keepRoot: true }) || group.name,
@@ -194,7 +191,7 @@ export function groupReference(
 						const finished = Promise.withResolvers<void>();
 						groupCreation = { lifetime, done: finished.promise };
 						try {
-							await withinOrganizationLifetime(previous);
+							await settleOnlyWithinOrganizationLifetime(previous);
 							let steps = name
 								.split(GROUP_PATH_SEPARATOR)
 								.map((step) => step.trim())

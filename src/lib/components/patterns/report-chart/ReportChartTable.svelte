@@ -3,7 +3,6 @@
 
 	export interface ReportChartTableRow {
 		key: string;
-		/** The first cell names the row; the rest line up with the remaining columns. */
 		cells: Array<string | number>;
 	}
 

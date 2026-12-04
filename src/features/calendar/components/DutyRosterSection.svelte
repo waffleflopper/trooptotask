@@ -27,21 +27,16 @@
 
 	interface Props {
 		draft: RosterDraft;
-		/** Active people in the Organization. */
 		roster: readonly Personnel[];
 		groups: readonly Group[];
-		/** Rules and weekends close a DA 6 form, which needs the catalog; excusals do not. */
 		rankCatalog: readonly RankCatalogEntry[] | 'loading' | 'failed';
 		today: string;
-		/** Set once a save was tried, so an unfinished rule shows its error. */
 		showProblems: boolean;
-		/** A saved type's open DA 6. A new type has none until it is added. */
 		startingNumbers?: { typeId: string; shortName: string; blocked: boolean };
 	}
 
 	let { draft = $bindable(), roster, groups, rankCatalog, today, showProblems, startingNumbers }: Props = $props();
 
-	// Segments share the width and wrap their label on a narrow sheet instead of overflowing it.
 	const SEGMENT = 'h-auto min-h-8 flex-1 shrink whitespace-normal py-1';
 
 	const WEEKEND_HELP: Record<WeekendMode, string> = {
@@ -110,7 +105,6 @@
 		}))
 	);
 	const groupTree = $derived(buildGroupTree(groups));
-	// A Group deleted since the rule was saved stays listed so it can be taken off.
 	const groupOptions = $derived<TreeSelectOption[]>([
 		...groupTree.ordered.map((node) => ({ id: node.id, label: node.name, depth: node.level })),
 		...(draft.groupIds ?? [])
@@ -160,7 +154,6 @@
 </script>
 
 {#snippet ruleRow(label: string, remove: () => void, controls: Snippet)}
-	<!-- On a narrow sheet the controls take their own line under the label. -->
 	<div
 		class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-t px-4 py-3 first:border-t-0 @xs:grid-cols-[3.5rem_minmax(0,1fr)_auto]"
 	>

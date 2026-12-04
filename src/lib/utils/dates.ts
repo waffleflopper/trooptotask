@@ -1,6 +1,5 @@
 import { CalendarDate, toZoned } from '@internationalized/date';
 
-/** "Jan 5, 2026" — for displaying date-only strings (YYYY-MM-DD) */
 export function formatDisplayDate(dateStr: string | null): string {
 	if (!dateStr) return '-';
 	// Append T00:00:00 so date-only strings parse as local time, not UTC
@@ -8,7 +7,6 @@ export function formatDisplayDate(dateStr: string | null): string {
 	return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-/** "Jan 5, 2026, 2:30 PM" — for displaying timestamps */
 export function formatDisplayDateTime(dateStr: string | null): string {
 	if (!dateStr) return '-';
 	return new Date(dateStr).toLocaleDateString('en-US', {
@@ -20,7 +18,6 @@ export function formatDisplayDateTime(dateStr: string | null): string {
 	});
 }
 
-/** "today", "yesterday", "3 days ago", "tomorrow", "in 3 days" for a whole-day offset from today. */
 export function formatDayOffset(days: number): string {
 	if (days === 0) return 'today';
 	if (days === 1) return 'tomorrow';
@@ -28,7 +25,6 @@ export function formatDayOffset(days: number): string {
 	return days > 0 ? `in ${days} days` : `${-days} days ago`;
 }
 
-/** Within a week of today as a day offset, else the date. Counted in local calendar days, so 23:00 viewed at 08:00 is "yesterday" */
 export function formatRelativeDate(dateStr: string): string {
 	const date = new Date(dateStr);
 	const diffDays = calendarDayDiff(new Date(), date);
@@ -36,7 +32,6 @@ export function formatRelativeDate(dateStr: string): string {
 	return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-/** Whole local calendar days from `from` to `to`; daylight-saving days still count as one. */
 export function calendarDayDiff(from: Date, to: Date): number {
 	const day = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
 	return Math.round((day(to) - day(from)) / 86_400_000);
@@ -44,33 +39,27 @@ export function calendarDayDiff(from: Date, to: Date): number {
 
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** "24 Sep" — day and month for date-only strings (YYYY-MM-DD) when the year is evident */
 export function formatDayMonth(dateOnly: string): string {
 	const [, month, day] = dateOnly.slice(0, 10).split('-');
 	return `${Number(day)} ${SHORT_MONTHS[Number(month) - 1]}`;
 }
 
-/** Weekday and day of month, such as "Mon 19", for a date-only string (YYYY-MM-DD) inside a short window. */
 export function formatWeekdayDay(dateOnly: string): string {
 	return `${getDayName(parseDate(dateOnly))} ${Number(dateOnly.slice(8, 10))}`;
 }
 
-/** "Thu 15 Oct" — weekday, day and month for a date-only string (YYYY-MM-DD) when the year is evident */
 export function formatWeekdayDayMonth(dateOnly: string): string {
 	return `${getDayName(parseDate(dateOnly))} ${formatDayMonth(dateOnly)}`;
 }
 
-/** "24 Sep 2024" — the military day-month-year order for date-only strings (YYYY-MM-DD) */
 export function formatDayMonthYear(dateOnly: string): string {
 	return `${formatDayMonth(dateOnly)} ${dateOnly.slice(0, 4)}`;
 }
 
-/** "08 Sep 24" — two-digit day, month and two-digit year, so a column of them lines up */
 export function formatDayMonthShortYear(dateOnly: string): string {
 	return `${formatDayMonth(dateOnly).padStart(6, '0')} ${dateOnly.slice(2, 4)}`;
 }
 
-/** "YYYY-MM-DD" — for form values and API data */
 export function formatDate(date: Date): string {
 	const year = date.getFullYear();
 	const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -78,14 +67,12 @@ export function formatDate(date: Date): string {
 	return `${year}-${month}-${day}`;
 }
 
-/** Current local "YYYY-MM-DD" date, injectable for timezone-boundary tests */
 export function formatToday(date = new Date()): string {
 	return formatDate(date);
 }
 
 const TIME_ZONE_PATTERN = /^[A-Za-z][A-Za-z0-9_+\-/]*$/;
 
-/** True for an IANA time zone name this runtime recognizes, such as "America/New_York". */
 export function isTimeZone(value: unknown): value is string {
 	if (typeof value !== 'string' || value.length > 64 || !TIME_ZONE_PATTERN.test(value)) return false;
 	try {
@@ -96,7 +83,6 @@ export function isTimeZone(value: unknown): value is string {
 	}
 }
 
-/** The "YYYY-MM-DD" calendar day `now` falls on in `timeZone`. */
 export function localDateIn(timeZone: string, now: Date): string {
 	const parts = new Intl.DateTimeFormat('en-US', {
 		timeZone,
@@ -114,7 +100,6 @@ export function startOfDayIn(timeZone: string, day: string): Date {
 	return toZoned(new CalendarDate(year, month, date), timeZone, 'compatible').toDate();
 }
 
-/** The instant the day after the "YYYY-MM-DD" day began in `timeZone`, so a range of days ends before it. */
 export function startOfNextDayIn(timeZone: string, day: string): Date {
 	const [year, month, date] = day.split('-').map(Number);
 	return toZoned(new CalendarDate(year, month, date).add({ days: 1 }), timeZone, 'compatible').toDate();
@@ -122,7 +107,6 @@ export function startOfNextDayIn(timeZone: string, day: string): Date {
 
 const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-/** True for a strict "YYYY-MM-DD" string naming a real calendar day from year 1000; no timezone is involved. */
 export function isDateOnly(value: unknown): value is string {
 	if (typeof value !== 'string') return false;
 	const match = DATE_ONLY_PATTERN.exec(value);

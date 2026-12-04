@@ -1,18 +1,10 @@
-/**
- * `add` silently no-ops on empty strings or a sibling's name (case-insensitive).
- * `rename` returns false for an empty name or a Group no longer loaded, and rejects a sibling's name.
- * `setOrder(ids, parentId)` saves one sibling set's order through one compare-and-replace command. Moves in the same
- * set made while it is in flight fold into one follow-up save; a move in another set waits for it. `add`, `move` and
- * `deleteWithReassignment` wait for it to settle.
- * `move` and `deleteWithReassignment` change a whole subtree, so they update every Group in it locally.
- */
 import {
 	buildRequestError,
 	collectionSnapshots,
 	defineStore,
 	rejectedRequestMessage,
 	stillInOrganizationLifetime,
-	withinOrganizationLifetime
+	settleOnlyWithinOrganizationLifetime
 } from '$lib/stores/core';
 import type { Store, StoreInternals } from '$lib/stores/core';
 import { nextSortOrder } from '../groupStructure';
@@ -43,7 +35,6 @@ export interface PendingGroupOrder {
 
 export interface GroupDeleteResult {
 	movedCount: number;
-	/** The Group and every sub-group under it. */
 	deletedIds: string[];
 }
 
@@ -92,9 +83,9 @@ function enhance(base: Store<Group>, internals: StoreInternals<Group>): GroupExt
 	async function adoptSaved(orgId: string, owns: () => boolean): Promise<void> {
 		const loadVersion = base.loadVersion;
 		try {
-			const res = await withinOrganizationLifetime(fetch(`/org/${orgId}/api/groups`));
+			const res = await settleOnlyWithinOrganizationLifetime(fetch(`/org/${orgId}/api/groups`));
 			if (!res.ok || !owns()) return;
-			const saved: unknown = await withinOrganizationLifetime(res.json());
+			const saved: unknown = await settleOnlyWithinOrganizationLifetime(res.json());
 			if (isGroupList(saved) && owns() && base.loadVersion === loadVersion) base.load(saved, orgId);
 		} catch {
 			return;
@@ -119,7 +110,7 @@ function enhance(base: Store<Group>, internals: StoreInternals<Group>): GroupExt
 				const sent = desired;
 				let res: Response;
 				try {
-					res = await withinOrganizationLifetime(
+					res = await settleOnlyWithinOrganizationLifetime(
 						fetch(`/org/${owner.orgId}/api/groups/order`, {
 							method: 'PUT',
 							headers: { 'Content-Type': 'application/json' },
@@ -133,11 +124,11 @@ function enhance(base: Store<Group>, internals: StoreInternals<Group>): GroupExt
 				}
 				if (!owns()) return { status: 'stale' };
 				if (!res.ok) {
-					const failure = await withinOrganizationLifetime(buildRequestError(res, 'PUT', 'groups/order'));
+					const failure = await settleOnlyWithinOrganizationLifetime(buildRequestError(res, 'PUT', 'groups/order'));
 					await adoptSaved(owner.orgId, owns);
 					if (!owns()) return { status: 'stale' };
 					if (res.status === 409) {
-						await withinOrganizationLifetime(invalidate('app:personnel-data'), owns);
+						await settleOnlyWithinOrganizationLifetime(invalidate('app:personnel-data'), owns);
 						if (!owns()) return { status: 'stale' };
 					}
 					const message =
@@ -241,7 +232,6 @@ function enhance(base: Store<Group>, internals: StoreInternals<Group>): GroupExt
 			return moved;
 		},
 
-		/** Archived People in the Group and its sub-groups, which a delete moves with the active ones. */
 		async archivedMemberCount(id: string): Promise<number> {
 			const orgId = base.orgId;
 			const res = await fetch(`/org/${orgId}/api/groups/archived-members?groupId=${encodeURIComponent(id)}`);
@@ -271,7 +261,6 @@ export const groupManagementStore = defineStore<Group, GroupExtensions>(
 	enhance
 );
 
-/** Other feature lanes can read the current Organization catalog without mutating it. */
 export const groupsStore: Pick<Store<Group>, 'items' | 'orgId' | 'busy'> = {
 	get items() {
 		return groupManagementStore.items;

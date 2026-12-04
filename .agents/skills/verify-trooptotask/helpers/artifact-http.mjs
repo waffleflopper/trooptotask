@@ -32,8 +32,6 @@ async function evidenceFile(root, input) {
 	}
 }
 
-// This private jar is saved only in the owned worker's private session. The sole admitted host is the owned,
-// trustworthy loopback app, where Secure cookies are usable by the native browser.
 function cookieJar(origin, secrets, stored = []) {
 	const cookies = new Map();
 	for (const cookie of stored) {
@@ -211,7 +209,6 @@ function sanitizer(secrets) {
 	return { clean, count: () => redactedValues };
 }
 
-/** Normal app authentication and one explicit artifact request; no provider/browser access. */
 export async function artifactHttp({
 	origin: originInput,
 	fixture,

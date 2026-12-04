@@ -11,7 +11,6 @@ const archivePersonnelBatch = (
 ) => deliverArchivePersonnelBatch(ctx, input, createDeletionRequestTestStore(ctx.store));
 type TestDataStore = ReturnType<typeof createTestContext>['store'];
 
-/** What the Undo token of a result lets its owner take back, at a moment inside its window. */
 function undoClaims(ctx: ReturnType<typeof createTestContext>, result: { undo?: string }) {
 	const verdict = verifyArchiveUndo(result.undo, { orgId: ctx.auth.orgId, actorId: ctx.auth.userId }, Date.now());
 	return verdict.ok ? verdict.claims : verdict;
@@ -208,7 +207,6 @@ describe('Personnel — archive batch', () => {
 				...(failSecond ? {} : { undo: expect.any(String) })
 			});
 			const requests = await ctx.rawStore.findMany<{ id: string }>('deletion_requests', ctx.auth.orgId);
-			// Only a request this call created can be withdrawn by its Undo, never an earlier pending one.
 			if (!failSecond) expect(undoClaims(ctx, result)).toMatchObject({ requestIds: [requests[2].id] });
 			expect(requests.slice(0, 2)).toEqual(pending);
 			expect(requests).toHaveLength(failSecond ? 2 : 3);

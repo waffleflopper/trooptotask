@@ -12,10 +12,6 @@ export interface ActiveOrganization {
 	disabledFeatures: FeatureKey[];
 }
 
-/**
- * Check fresh Organization status with the caller's RLS-scoped client and return its canonical id and
- * feature switches. The result is shared by every consumer of the same request and Organization route segment.
- */
 export function requireActiveOrganization(
 	request: OrganizationAdmissionRequest,
 	segment: string

@@ -40,10 +40,6 @@ const fieldBatchInput = z.discriminatedUnion('field', [
 	z.object({ personnelIds, field: z.literal('ets'), value: dateOnlySchema })
 ]);
 
-/**
- * Sets one field for many People. Each Person is judged on their own Group: People the actor cannot manage
- * come back refused, and People who are missing, archived or unreadable come back unavailable. Neither stops the rest.
- */
 export async function setPersonnelField(
 	ctx: PersonnelFieldBulkContext,
 	input: Record<string, unknown>

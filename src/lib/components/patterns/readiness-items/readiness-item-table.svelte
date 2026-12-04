@@ -45,7 +45,6 @@
 		action?: Snippet;
 		itemLabel: string;
 		recordedLabel: string;
-		/** Ranked: problems first, then current by soonest expiry. */
 		rows: ReadinessItemRow[];
 		emptyMessage: string;
 		onOpen: (id: string) => void;

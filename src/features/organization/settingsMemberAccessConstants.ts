@@ -40,7 +40,6 @@ export const SETTINGS_CAPABILITY_OPTIONS: Array<{ value: CapabilityLevel; label:
 	(value) => ({ value, label: CAPABILITY_LEVEL_LABELS[value] })
 );
 
-/** What a level lets someone change in an area, in the words the invite form's preset table uses. */
 export const CHANGE_LABELS: Record<CapabilityLevel, string> = {
 	none: 'No',
 	view: 'No',
@@ -50,7 +49,6 @@ export const CHANGE_LABELS: Record<CapabilityLevel, string> = {
 
 export type PresetAreaAccess = { id: DurableFeatureLane; label: string; level: CapabilityLevel };
 
-/** Each area the unit has turned on, with the level the preset grants there. */
 export function presetAreaAccess(preset: EditablePreset, offLanes: readonly DurableFeatureLane[]): PresetAreaAccess[] {
 	const levels = TARGET_MEMBER_PRESET_CAPABILITIES[preset];
 	return SETTINGS_ACCESS_LANES.flatMap(({ id, label }) =>

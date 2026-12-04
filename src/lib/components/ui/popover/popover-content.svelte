@@ -16,7 +16,6 @@
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof PopoverPortal>>;
 	} = $props();
 
-	// Controls inside the layer belong to the popup, not to the Field around its trigger.
 	setFieldContext(undefined);
 </script>
 

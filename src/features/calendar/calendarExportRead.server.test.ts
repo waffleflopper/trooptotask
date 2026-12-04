@@ -5,7 +5,6 @@ import { createShiftingPostgrestClient, pagedIds } from '$lib/storage/test-suppo
 
 type Row = Record<string, unknown>;
 const ORG = 'org-a';
-// These tables export named columns; availability_entries hides set_for_tasking_id from ordinary readers.
 const EXPLICIT_COLUMNS = new Set<CalendarExportTable>(['status_types', 'availability_entries']);
 const cases = [
 	{

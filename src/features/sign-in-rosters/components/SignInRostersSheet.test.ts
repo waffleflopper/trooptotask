@@ -84,7 +84,6 @@ function renderSheet(canEdit = true) {
 	});
 }
 
-/** The numbers in the sheet's description: how many are saved, then how many wait on a scan when any do. */
 function headerCounts() {
 	const id = screen.getByRole('dialog').getAttribute('aria-describedby');
 	const description = id ? document.getElementById(id) : null;

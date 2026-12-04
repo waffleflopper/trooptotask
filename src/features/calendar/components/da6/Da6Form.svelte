@@ -108,7 +108,6 @@
 							<span aria-hidden="true" class="font-heading text-base font-semibold">{dayOfMonth(column.date)}</span>
 							<span class="sr-only">{formatDayMonth(column.date)}</span>
 						</button>
-						<!-- A repeated header page does not paint a button's contents, so print draws the day as plain text. -->
 						<div
 							aria-hidden="true"
 							class={cn(

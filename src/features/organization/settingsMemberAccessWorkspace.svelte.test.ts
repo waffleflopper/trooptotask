@@ -123,7 +123,6 @@ describe('settings member access workspace', () => {
 
 		expect(workspace.draft?.levels).toEqual(createCapabilityMap('view'));
 		expect(workspace.areaChangeCount).toBe(0);
-		// The preset, and the five lanes that moved from Update to View.
 		expect(workspace.changeCount).toBe(6);
 
 		workspace.setPreset('operator');
@@ -154,7 +153,6 @@ describe('settings member access workspace', () => {
 
 		expect(workspace.draft?.levels).toEqual({ ...createCapabilityMap('configure'), training: 'view' });
 		expect(workspace.areaChangeCount).toBe(0);
-		// The preset, and the five lanes that are on and moved from Update to Manage.
 		expect(workspace.changeCount).toBe(6);
 	});
 
@@ -182,7 +180,6 @@ describe('settings member access workspace', () => {
 			workspace.setLevel(lane, 'none');
 		}
 
-		// Training is off, so the save keeps it and only the five lanes that are on count.
 		expect(workspace.changeCount).toBe(7);
 	});
 

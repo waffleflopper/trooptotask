@@ -1,4 +1,3 @@
--- A populated upgrade keeps historical mismatches but fences all new task references.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

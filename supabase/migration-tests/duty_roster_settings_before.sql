@@ -1,4 +1,3 @@
--- Saved duty rosters before DA 6 forms, dated excusals and attribute history.
 BEGIN;
 DO $$
 BEGIN
@@ -17,7 +16,6 @@ INSERT INTO public.personnel (
 ) VALUES
   ('e1690000-0000-4000-8000-000000000301', 'e1690000-0000-4000-8000-000000000101', 'SPC', '68W', 'Medic',
    'Roster', 'Able', 'roster-upgrade-able', '2026-01-05T12:00:00Z', NULL),
-  -- Created on the evening of 5 January in UTC-5, which is 6 January in UTC.
   ('e1690000-0000-4000-8000-000000000302', 'e1690000-0000-4000-8000-000000000101', 'SGT', '68W', 'NCOIC',
    'Roster', 'Baker', 'roster-upgrade-baker', '2026-01-05T23:30:00-05:00', NULL),
   ('e1690000-0000-4000-8000-000000000303', 'e1690000-0000-4000-8000-000000000101', 'PFC', '68C', '',

@@ -10,11 +10,6 @@ import type {
 	AccountSetupLinkIssuanceDelivery
 } from './accountSetupLinkIssuance.server';
 
-/**
- * The service-role halves of `accountSetupLinkIssuance`. Every issuer composes the module
- * itself; what they share is this wiring, so the table and outbox knowledge lives here
- * instead of in each caller.
- */
 export function createSupabaseAccountSetupLinkIssuancePorts(client: SupabaseClient): {
 	setupLinks: AccountSetupLinkIssuanceCreator;
 	setupDelivery: AccountSetupLinkIssuanceDelivery;

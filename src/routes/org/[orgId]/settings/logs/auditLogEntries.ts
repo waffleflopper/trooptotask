@@ -4,42 +4,58 @@ import { formatDayMonth, localDateIn } from '$lib/utils/dates';
 
 export type AuditScope = 'access' | 'records' | 'deletions';
 
-/** First match wins, so Deletions is checked before Access; anything unmatched is a record change. */
-const SCOPE_RULES: readonly (readonly [AuditScope, RegExp])[] = [
-	['deletions', /^deletion_request\./],
-	['deletions', /[._](deleted|archived|purged)$/],
-	['access', /^(member|organization_invitation|access_request|org|organization|policy)\./]
-];
+const DELETION_ACTION = /^deletion_request\.|[._](deleted|archived|purged)$/;
+const ACCESS_ACTION = /^(member|organization_invitation|access_request|org|organization|policy)\./;
 
 export function auditScope(action: string): AuditScope {
-	return SCOPE_RULES.find(([, pattern]) => pattern.test(action))?.[0] ?? 'records';
+	if (DELETION_ACTION.test(action)) return 'deletions';
+	return ACCESS_ACTION.test(action) ? 'access' : 'records';
 }
 
-/** First match wins, so the narrower `organization.rank_catalog.` sits above `organization.`. */
-const AREA_RULES: readonly (readonly [RegExp, string])[] = [
-	[/^organization\.rank_catalog\./, 'Ranks'],
-	[/^organization\.settings_updated$/, 'Policies'],
-	[/^(member|organization_invitation|access_request)\./, 'Members'],
-	[/^deletion_request\./, 'Approvals'],
-	[/^(org|organization)\./, 'Unit'],
-	[/^personnel\.(permanently_deleted|restored)$/, 'Archives'],
-	[/^(personnel_ict_completion|ict_task|critical_tasks)\./, 'Critical tasks'],
-	[/^(training|training_type|training_view|training_record)\./, 'Training'],
-	[
-		/^(availability|status_type|assignment_type|special_day|calendar_report|daily_assignment|calendar_event|calendar_tasking)\./,
-		'Calendar'
+function byArea(areas: Record<string, readonly string[]>): ReadonlyMap<string, string> {
+	return new Map(Object.entries(areas).flatMap(([area, keys]) => keys.map((key) => [key, area] as const)));
+}
+
+const AREA_BY_ACTION = byArea({
+	Policies: ['organization.settings_updated'],
+	Archives: ['personnel.permanently_deleted', 'personnel.restored']
+});
+
+const AREA_BY_PREFIX = byArea({
+	Ranks: ['organization.rank_catalog.'],
+	Members: ['member.', 'organization_invitation.', 'access_request.'],
+	Approvals: ['deletion_request.'],
+	Unit: ['org.', 'organization.'],
+	'Critical tasks': ['personnel_ict_completion.', 'ict_task.', 'critical_tasks.'],
+	Training: ['training.', 'training_type.', 'training_view.', 'training_record.'],
+	Calendar: [
+		'availability.',
+		'status_type.',
+		'assignment_type.',
+		'special_day.',
+		'calendar_report.',
+		'daily_assignment.',
+		'calendar_event.',
+		'calendar_tasking.'
 	],
-	[/^onboarding/, 'Onboarding'],
-	[/^rating_scheme\./, 'Evals'],
-	[/^sign_in_roster\./, 'Rosters'],
-	[/^personnel\./, 'Personnel'],
-	[/^(group|pinned_group)\./, 'Groups'],
-	[/^export\./, 'Exports'],
-	[/^policy\./, 'Access'],
-	[/^(auth|account_setup|security)\./, 'Security'],
-	[/^(notification|user_preferences)\./, 'Account'],
-	[/^(admin\.|announcement_|(un)?suspend_)/, 'Platform']
-];
+	Onboarding: ['onboarding'],
+	Evals: ['rating_scheme.'],
+	Rosters: ['sign_in_roster.'],
+	Personnel: ['personnel.'],
+	Groups: ['group.', 'pinned_group.'],
+	Exports: ['export.'],
+	Access: ['policy.'],
+	Security: ['auth.', 'account_setup.', 'security.'],
+	Account: ['notification.', 'user_preferences.'],
+	Platform: ['admin.', 'announcement_', 'suspend_', 'unsuspend_']
+});
+
+function longestPrefixArea(action: string): string | undefined {
+	const [longest] = [...AREA_BY_PREFIX.keys()]
+		.filter((prefix) => action.startsWith(prefix))
+		.sort((a, b) => b.length - a.length);
+	return longest === undefined ? undefined : AREA_BY_PREFIX.get(longest);
+}
 
 function words(segment: string): string {
 	return segment.replace(/[._>]+/g, ' ').trim();
@@ -50,7 +66,7 @@ function capitalize(text: string): string {
 }
 
 export function auditArea(action: string): string {
-	return AREA_RULES.find(([pattern]) => pattern.test(action))?.[1] ?? capitalize(words(action.split('.')[0] ?? action));
+	return AREA_BY_ACTION.get(action) ?? longestPrefixArea(action) ?? capitalize(words(action.split('.')[0] ?? action));
 }
 
 export interface AuditKindOption {
@@ -59,7 +75,6 @@ export interface AuditKindOption {
 	group: string;
 }
 
-/** Every cataloged kind and every older action the unit has recorded, named for its area, so no entry is out of reach. */
 export function auditKindOptions(recorded: readonly string[]): AuditKindOption[] {
 	return [...new Set([...Object.keys(AUDIT_KINDS), ...recorded])]
 		.map((action) => ({ value: action, label: capitalize(words(action)), group: auditArea(action) }))
@@ -68,7 +83,6 @@ export function auditKindOptions(recorded: readonly string[]): AuditKindOption[]
 
 type Details = Record<string, unknown>;
 
-/** A shown value: the sanitizer stores `[redacted]` in place of anything it will not keep. */
 function str(details: Details, key: string): string | undefined {
 	const value = details[key];
 	return typeof value === 'string' && value.trim() && value !== '[redacted]' ? value.trim() : undefined;
@@ -83,7 +97,6 @@ function plural(count: number, one: string, many: string): string {
 	return `${count.toLocaleString('en-US')} ${count === 1 ? one : many}`;
 }
 
-/** "3 people" from a count in the details, or just "people" when the writer kept no count. */
 function amount(details: Details, key: string, one: string, many: string): string {
 	const count = num(details, key);
 	return count === undefined ? many : plural(count, one, many);
@@ -172,7 +185,6 @@ function emailed(template: (email: string) => string, fallback: string): (detail
 	};
 }
 
-/** A change to one equipment or checklist item, with the Tasking it belongs to. */
 const taskingItem =
 	(verb: string, kind: string) =>
 	(details: Details): string => {
@@ -183,7 +195,6 @@ const taskingItem =
 
 type Sentence = string | ((details: Details) => string);
 
-/** Exact actions whose wording the generic verb and noun below would get wrong. */
 const SENTENCES: Record<string, Sentence> = {
 	'organization.settings_updated': settingsUpdated,
 	'calendar_tasking.equipment_added': taskingItem('Added', 'equipment'),
@@ -396,13 +407,11 @@ const SENTENCES: Record<string, Sentence> = {
 	'user_preferences.updated': 'Updated preferences'
 };
 
-/** Families of actions sharing one wording, checked when no exact sentence applies. */
 const SENTENCE_PATTERNS: readonly (readonly [RegExp, (match: RegExpExecArray) => string])[] = [
 	[/^.*\.(.+)_authorization_denied$/, (match) => `Blocked ${words(match[1])} until identity is confirmed again`],
 	[/^.*\.(.+)_rate_limited$/, (match) => `Blocked ${words(match[1])} over the rate limit`]
 ];
 
-/** What each record family is called in a sentence. */
 const NOUNS: Record<string, string> = {
 	assignment_type: 'assignment type',
 	availability: 'availability entry',
@@ -475,18 +484,14 @@ export function auditSentence(action: string, details: Details | null): string {
 export interface AuditEntryView {
 	id: string;
 	action: string;
-	/** Shared by every entry one action wrote. */
 	batchId: string | null;
-	/** Shared by the two entries one completion move saves, one under each person. */
 	moveKey: string | null;
 	at: number;
-	/** "YYYY-MM-DD" in the viewer's time zone. */
 	day: string;
 	clock: string;
 	scope: AuditScope;
 	area: string;
 	sentence: string;
-	/** The member's label, "Unknown member" when the member can no longer be named, or "System" for an entry with no actor. */
 	actor: string;
 	system: boolean;
 }
@@ -520,15 +525,10 @@ export function viewAuditEntry(entry: AuditLogEntry, timeZone: string): AuditEnt
 	};
 }
 
-/** One row of the log: an entry, or the entries one action wrote, which `batch` lists newest first. */
 export interface AuditLine extends AuditEntryView {
 	batch: readonly AuditEntryView[];
 }
 
-/**
- * Collapses the entries each action wrote into one line, at its newest entry. `partialBatchId` names an action
- * whose older entries were not loaded, so its counts read as a floor.
- */
 export function auditLines(loaded: readonly AuditEntryView[], partialBatchId?: string | null): AuditLine[] {
 	const written = new Set<string>();
 	const entries = loaded.filter((entry) => {
@@ -558,10 +558,6 @@ function previousDay(day: string): string {
 	return new Date(Date.UTC(year, month - 1, date - 1)).toISOString().slice(0, 10);
 }
 
-/**
- * The heading over one day's rows; `day` and `today` are "YYYY-MM-DD" in the viewer's time zone.
- * `cutOff` marks the oldest loaded day when older entries were not loaded, so its count is a floor.
- */
 export function auditDayHead(
 	day: string,
 	today: string,

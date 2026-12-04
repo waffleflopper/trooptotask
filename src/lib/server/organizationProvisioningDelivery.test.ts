@@ -3,8 +3,6 @@ import { createClient } from '@supabase/supabase-js';
 import { createOrganizationProvisioningDelivery } from './organizationProvisioningDelivery';
 import { provisionOrganization, type OrganizationDefaults } from '$features/organization/index.server';
 
-// Exercise the real SDK wire format without connecting to a provider. SQL/RLS and
-// transaction guarantees belong to the isolated database contract in org_ownership_rpc_contract.sql.
 function httpPort(handle: (request: Request) => Promise<Response>) {
 	const supabase = createClient('http://127.0.0.1:9', 'synthetic-anon-key', {
 		auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
@@ -71,7 +69,6 @@ describe('Organization provisioning delivery boundary', () => {
 			])
 		);
 		expect(new Set(defaults.rank_catalog.map((row) => row.service))).toEqual(new Set(['army', 'civilian', 'custom']));
-		// One duplicate code would fail organization_rank_catalog_org_code_key and so every creation.
 		const codes = defaults.rank_catalog.map((row) => row.code);
 		expect(codes).toHaveLength(30);
 		expect(new Set(codes).size).toBe(codes.length);

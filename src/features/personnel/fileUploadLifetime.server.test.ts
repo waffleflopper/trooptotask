@@ -12,8 +12,6 @@ const cases = [
 
 type Fault = 'none' | 'attachment' | 'attachment-ack' | 'compensation' | 'reconciliation' | 'upload' | 'settlement';
 
-// A finite registration and actual in-memory bytes exercise the real operations.
-// SQL locking and Storage serialization are verified at their separate boundaries.
 function fixture(fault: Fault) {
 	const ctx = createTestContext();
 	const storage = ctx.storagePort;

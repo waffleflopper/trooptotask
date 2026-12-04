@@ -27,7 +27,6 @@ export type {
 	PersonnelImportRecordsResult
 } from './personnelImportRecords.contracts';
 
-/** Personnel consumes routing, scope and live advisory decisions from Delivery. */
 export interface PersonnelPageAccess {
 	readonly orgUrlSegment?: string;
 	readonly scopeSet: AdvisoryGroupScope;
@@ -72,7 +71,6 @@ export type {
 export { ROSTER_PEEK_DAYS, ROSTER_PEEK_FOLLOW_UPS, ROSTER_PEEK_SECTIONS, isRosterPeekSection } from './rosterPeek';
 export type { RosterPeekRead, RosterPeekSection, RosterPeekValues } from './rosterPeek';
 
-// Failures the Personnel forms attach to one field. Servers emit and forms match these exact strings.
 export const PERSONNEL_LAST_NAME_REQUIRED_MESSAGE = 'Last name is required';
 export const GROUP_NAME_EXISTS_MESSAGE = 'A Group with that name already exists.';
 export const GROUP_UNAVAILABLE_MESSAGE = 'That Group is no longer available.';
@@ -87,7 +85,6 @@ export interface PersonnelRosterReader {
 	list(options?: { status?: 'active' | 'archived' | 'all'; order?: 'archived-newest' }): Promise<Personnel[]>;
 	countArchived(): Promise<number>;
 	findOldestArchivedAt(): Promise<string | null>;
-	/** Active people with an ETS or DEROS date, holding only the fields the loss window reads. */
 	listLossCandidates(): Promise<LossCandidate[]>;
 }
 
@@ -123,10 +120,8 @@ export interface PersonnelEditableFields {
 export type PersonnelInsert = Pick<PersonnelEditableFields, 'rank' | 'lastName' | 'firstName' | 'clinicRole'> &
 	Partial<Pick<PersonnelEditableFields, 'mos' | 'ets' | 'deros' | 'groupId'>> & { slug: string };
 
-/** The most People one field-batch request may name. */
 export const PERSONNEL_FIELD_BATCH_LIMIT = 500;
 
-/** One field set to one non-empty value for many People. `ets` is a YYYY-MM-DD date. */
 export type PersonnelFieldChange =
 	| { field: 'rank'; value: string }
 	| { field: 'mos'; value: string }
@@ -135,15 +130,11 @@ export type PersonnelFieldChange =
 
 export type PersonnelBulkField = PersonnelFieldChange['field'];
 
-/** Every requested id lands in exactly one list. */
 export interface PersonnelFieldBulkResult {
 	field: PersonnelBulkField;
-	/** As saved: a rank is its catalog code. */
 	value: string;
 	updatedIds: string[];
-	/** The actor cannot manage records in the Person's Group. */
 	refusedIds: string[];
-	/** Missing, archived or outside what the actor can read. */
 	unavailableIds: string[];
 }
 
@@ -157,23 +148,16 @@ export interface PersonnelRecordPersistence {
 	listSlugCandidates(prefix: string): Promise<Array<{ id: string; slug: string | null }>>;
 	listBackfillCandidates(): Promise<PersonnelDateCandidate[]>;
 	listRankReferences(): Promise<Array<{ rank?: string | null }>>;
-	/** "RANK Last" for each readable Person; unreadable ids are absent. */
 	findDisplayNamesByIds(ids: string[]): Promise<Map<string, string>>;
 	create(input: PersonnelInsert): Promise<Personnel>;
 	createMany(inputs: PersonnelInsert[]): Promise<Personnel[]>;
-	/** Resolves null when the Person is no longer in the Organization. */
 	updateEditable(
 		id: string,
 		patch: Partial<PersonnelEditableFields> & { slug?: string },
 		options?: { onlyActive: true }
 	): Promise<Personnel | null>;
 	updateDates(id: string, patch: { ets?: string; deros?: string }): Promise<Personnel>;
-	/**
-	 * One statement moving these active People to the Group (null is Unassigned); resolves the ids it moved.
-	 * With `from`, only People still in that Group move, so a change made since is left alone.
-	 */
 	moveToGroup(ids: readonly string[], groupId: string | null, from?: { groupId: string | null }): Promise<string[]>;
-	/** One statement setting the field on these active People; resolves the ids it updated. */
 	setEditableField(ids: readonly string[], change: PersonnelFieldChange): Promise<string[]>;
 	delete(id: string): Promise<void>;
 }
@@ -182,27 +166,16 @@ export interface GroupPersistence {
 	listCatalog(): Promise<Group[]>;
 	findReference(id: string): Promise<{ id: string } | null>;
 	create(input: { name: string; sortOrder?: number; parentId?: string | null }): Promise<Group>;
-	/** Renames the Group. Fails 404 when the Group is gone. */
 	rename(id: string, name: string): Promise<Group>;
-	/** Compares and replaces one sibling set's order; fails 409 when it differs from `expectedIds`. */
 	setOrder(ids: readonly string[], expectedIds: readonly string[], parentId?: string | null): Promise<void>;
-	/** Puts the Group last under `parentId` (null is the top level); its sub-groups move with it. Fails 404 when it is gone. */
 	move(id: string, parentId: string | null): Promise<Group>;
-	/** Active People directly in each Group the reader can see, keyed by Group id. */
 	countActiveMembers(): Promise<Map<string, number>>;
-	/** Archived People filed directly in any of these Groups. */
 	countArchivedMembers(groupIds: readonly string[]): Promise<number>;
-	/**
-	 * Moves every subtree member to `targetId` (null is Unassigned), deletes the subtree and its pins in one transaction,
-	 * and resolves how many People moved. Fails 404 when either Group is gone.
-	 */
 	deleteWithReassignment(id: string, targetId: string | null): Promise<number>;
 }
 
-/** Taskings that still point at a Person or Group, as the actor may see them. Any keeps it from permanent deletion. */
 export interface PersonnelDeletionReferences {
 	taskingTitles: string[];
-	/** Referencing Taskings outside the actor's Calendar scope, only counted. */
 	hiddenTaskings: number;
 }
 
@@ -210,7 +183,6 @@ export interface PersonnelDeletionReferencesPort {
 	find(target: { personnelId: string } | { groupId: string }): Promise<PersonnelDeletionReferences>;
 }
 
-/** The 409 a referenced Person or Group gets, naming what holds it and what to do first. */
 export function deletionBlockedMessage(
 	subject: string,
 	holds: 'picked for' | 'responsible for',
@@ -237,15 +209,12 @@ export interface PinnedGroupResult {
 	sortOrder: number;
 }
 
-/** The signed-in user's Group pins. The database hides and refuses them for a Group-scoped reader. */
 export interface SelfPinPersistence {
-	/** Pinned Group ids in pin order. */
 	listGroupIds(): Promise<string[]>;
 	insert(input: { groupId: string; sortOrder?: number }): Promise<PinnedGroupResult>;
 	remove(groupId: string): Promise<void>;
 }
 
-/** Calendar status facts admitted to Personnel workspace snapshots at delivery. */
 export interface PersonnelCalendarStatusSnapshot {
 	id: string;
 	name: string;
@@ -281,7 +250,6 @@ export {
 	RANK_TIE_BREAK_WHOLE_NUMBER_MESSAGE
 } from './rankCatalogContracts';
 
-/** Canonical Personnel facts used when saving a Sign-in Roster snapshot. */
 export interface SignInRosterPersonnelLookupRecord {
 	id: string;
 	rank: string | null;
@@ -292,7 +260,6 @@ export interface SignInRosterPersonnelLookupRecord {
 }
 
 export interface SignInRosterPersonnelLookupPort {
-	/** People outside the actor's scope are omitted like missing People. */
 	findPersonnelForRosterSnapshot(
 		orgId: string,
 		scopeSet: GroupCoverage,
@@ -302,7 +269,6 @@ export interface SignInRosterPersonnelLookupPort {
 
 export type PersonnelRosterActor = OrganizationAccessGrant;
 
-/** One dated state: the values in effect from `from` until the next state. */
 export interface PersonnelAttributeState {
 	from: string;
 	archived: boolean;
@@ -312,19 +278,16 @@ export interface PersonnelAttributeState {
 	groupId: string | null;
 }
 
-/** A Person's current name and rank, with dated attributes for the requested period. */
 export interface PersonnelAttributeTimeline {
 	id: string;
 	rank: string;
 	lastName: string;
 	firstName: string;
-	/** Ascending by `from`, never empty. */
 	states: [PersonnelAttributeState, ...PersonnelAttributeState[]];
 }
 
 export interface PersonnelCalendarRosterPort {
 	listActive(actor: PersonnelRosterActor): Promise<Personnel[]>;
-	/** State at the period's start plus changes within it; keeps archived people referenced by assignments, remarks or open-form numbers. */
 	listAttributeTimelines(
 		actor: PersonnelRosterActor,
 		span: { from: string; through: string }
@@ -333,41 +296,34 @@ export interface PersonnelCalendarRosterPort {
 	findGroupIds(actor: PersonnelRosterActor, personnelIds: string[]): Promise<Map<string, string | null>>;
 }
 
-/** Personnel facts exposed to the Onboarding lane after Onboarding authorization. */
 export interface PersonnelOnboardingRosterPort {
 	listRoster(actor: PersonnelRosterActor, status: 'active' | 'all'): Promise<Personnel[]>;
 	findGroupIds(actor: PersonnelRosterActor, personnelIds: string[]): Promise<Map<string, string | null>>;
 }
 
-/** Scope anchor and display name of a Person admitted for a lane write. */
 export interface PersonnelWriteSubject {
 	groupId: string | null;
 	rank: string;
 	lastName: string;
 }
 
-/** Personnel facts exposed to the Training lane after purpose-specific authorization. */
 export interface PersonnelTrainingRosterPort {
 	listActiveForWorkspace(actor: PersonnelRosterActor): Promise<Personnel[]>;
 	listActiveForReports(actor: PersonnelRosterActor): Promise<Personnel[]>;
 	findWriteSubjects(actor: PersonnelRosterActor, personnelIds: string[]): Promise<Map<string, PersonnelWriteSubject>>;
 }
 
-/** Scoped Personnel references for the independently authorized Rating Scheme lane. */
 export interface PersonnelRatingSchemeRosterPort {
 	listActiveReferences(
 		actor: Pick<PersonnelRosterActor, 'orgId' | 'role' | 'capabilityMap' | 'scopeSet'>
 	): Promise<PersonnelLookup[]>;
-	/** Archived People rated in an evaluation, IDs only, so Rating can hide their entries without Personnel access. */
 	listArchivedRatedPersonIds(
 		actor: Pick<PersonnelRosterActor, 'orgId' | 'role' | 'capabilityMap' | 'scopeSet'>
 	): Promise<string[]>;
 	findRatedPersonForWrite(actor: PersonnelRosterActor, personnelId: string): Promise<PersonnelWriteSubject | null>;
-	/** Evaluators may be archived or in another Group, but must belong to this Organization. */
 	hasEvaluatorReferences(actor: PersonnelRosterActor, personnelIds: string[]): Promise<boolean>;
 }
 
-/** Narrow award acknowledgement flags visible with the Personnel roster. */
 export interface PersonnelAwardAcknowledgementPort {
 	listAcknowledgedPersonnelIds(actor: PersonnelRosterActor): Promise<string[]>;
 }
@@ -389,33 +345,23 @@ export interface PersonnelArtifactWriter {
 	setLeaderNoteText(id: string, text: string, updatedAt: string): Promise<LeaderNoteRow>;
 	deleteLeaderNote(id: string): Promise<void>;
 	sumActiveDocumentBytes(): Promise<number>;
-	/** The server implementation accepts only a File after runtime validation. */
 	uploadFile(kind: 'counseling' | 'document', path: string, file: unknown): Promise<OrganizationFileUploadRegistration>;
-	/**
-	 * Deletes the record only while it is still archived at `archivedAt`. A
-	 * retry after the record is gone answers from its deletion receipt; null
-	 * means neither applies.
-	 */
 	deleteArchivedFileArtifact(
 		kind: 'counseling' | 'document',
 		id: string,
 		archivedAt: string | null
 	): Promise<{ deleted: boolean; fileCleanup: FileCleanup } | null>;
-	/** After an unconfirmed attachment: the record holding `path`, or null once the key is retired. */
 	reconcileFileAttachment(kind: 'counseling' | 'document', path: string): Promise<string | null>;
 }
 
 export interface PersonnelArtifactWritePort {
-	/** The caller admits the requester against the returned Person before revealing anything about it. */
 	findCounselingPersonId(actor: PersonnelRosterActor, recordId: string): Promise<string | null>;
 	forPerson(actor: PersonnelRosterActor, personnelId: string): Promise<PersonnelArtifactWriter>;
-	/** One insert of the same follow-up for People the caller already admitted. Returns the People written. */
 	createFollowUps(
 		actor: PersonnelRosterActor,
 		personnelIds: string[],
 		entry: { title: string; notes: string; dueDate: string | null; createdBy: string; createdAt: string }
 	): Promise<string[]>;
-	/** One insert of the same note for People the caller already admitted. Returns the People written. */
 	createLeaderNotes(
 		actor: PersonnelRosterActor,
 		personnelIds: string[],
@@ -423,22 +369,12 @@ export interface PersonnelArtifactWritePort {
 	): Promise<string[]>;
 }
 
-/**
- * Commands through the requester's own database session. Each commits the
- * Person's archive event with every event-owned Follow-up, counseling record,
- * document and Leader Note, or changes nothing. The database rechecks configure
- * access, Group scope and Organization review after any wait. A saved event is
- * never replaced, so a retry finishes an interrupted change.
- */
 export interface PersonnelLifecycleCommandPort {
-	/** Each admitted Person keeps its saved event, or takes `archivedAt` when active. */
 	archive(personnelIds: readonly string[], archivedAt: string): Promise<void>;
-	/** False when the Person is no longer archived. */
 	restore(personnelId: string): Promise<boolean>;
 	approveArchiveRequest(requestId: string, personnelId: string, reviewedAt: string): Promise<void>;
 }
 
-/** Organization governance approval of one retained counseling deletion request. */
 export interface PersonnelGovernanceDeletionPort {
 	deleteApprovedCounselingRecord(
 		actor: PersonnelRosterActor,
@@ -448,7 +384,6 @@ export interface PersonnelGovernanceDeletionPort {
 	): Promise<{ fileCleanup: FileCleanup }>;
 }
 
-/** Raw Personnel history included only in an authorized Organization data export. */
 export const PERSONNEL_ORGANIZATION_EXPORT_TABLES = [
 	'personnel_extended_info',
 	'counseling_records',
@@ -467,7 +402,6 @@ export interface PersonnelOrganizationExportPort {
 	listRows(actor: PersonnelRosterActor, table: PersonnelOrganizationExportTable): Promise<Record<string, unknown>[]>;
 }
 
-/** Personnel facts exposed to Critical Tasks after its own lane admission. */
 export interface PersonnelCriticalTasksRosterPort {
 	listActiveForReadiness(actor: PersonnelRosterActor): Promise<Personnel[]>;
 	findForHistory(actor: PersonnelRosterActor, personnelId: string): Promise<Personnel | null>;
@@ -533,7 +467,6 @@ export type { ArchivePersonnelBatchResult } from './personnelArchive.types';
 
 export const PERSONNEL_WORKSPACE_LANE_KEY = 'personnel' as const;
 
-/** Authorized Personnel workspace facts shared by Server and Web consumers. */
 export interface PersonnelWorkspaceData {
 	personnel: Personnel[];
 	personnelLookup: PersonnelLookup[];
@@ -541,7 +474,6 @@ export interface PersonnelWorkspaceData {
 	statusTypes: PersonnelCalendarStatusSnapshot[];
 	rankCatalog: OrganizationRankCatalogEntry[];
 	pinnedGroups: string[];
-	/** Organization loss warning window in days; `null` when the setting could not be read. */
 	lossWarningWindowDays: number | null;
 	awardTrackingAcknowledgedPersonnelIds: string[];
 }
@@ -570,7 +502,6 @@ export interface PersonnelWorkspaceRouteData {
 	[PERSONNEL_WORKSPACE_LANE_KEY]: { data: Promise<PersonnelWorkspaceResult | PersonnelWorkspaceRestricted> };
 }
 
-/** Detail delivery shares the parent identity and independent streamed lanes. */
 export type {
 	PersonnelDetailHeader,
 	PersonnelDetailLayoutStreams,
@@ -590,7 +521,6 @@ export { buildPersonnelAttention } from './personnelAttention';
 export { evaluateUpcomingLosses } from './upcomingLoss';
 export type { LossCandidate, UpcomingLossRecord } from './upcomingLoss';
 
-/** Soldier Data Sheet fields shared by its Server read and Web editor. */
 export type { PersonnelDataSheetSaveResult, PersonnelExtendedInfo } from './personnelExtendedInfo.types';
 
 const childSchema = z.object({

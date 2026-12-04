@@ -38,7 +38,6 @@
 		Dialog: RecordClassDialog;
 	} = $props();
 
-	// The row lists everyone expired in scope; the dialog offers only those the viewer can record for.
 	const recordable = $derived(actionablePersonnel(people, access, POLICY_ACTION_CATALOG.training.recordCompletions));
 	const candidates = $derived(recordable.map((person) => ({ person, statusLabel: null, checked: true })));
 
@@ -46,7 +45,6 @@
 		return save(async () => {
 			const result = await recordTrainingCompletions(orgId, records);
 			const byId = new Map(recordable.map((person) => [person.id, person]));
-			// An old completion date can leave a Person expired or due soon, so each row follows the status it now has.
 			const saved = [...result.inserted, ...result.updated].flatMap((record) => {
 				const person = byId.get(record.personnelId);
 				return person

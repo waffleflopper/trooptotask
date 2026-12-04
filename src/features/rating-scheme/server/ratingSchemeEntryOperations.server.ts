@@ -1,8 +1,3 @@
-/**
- * The rated Person anchors Group access; internal evaluators stay Organization-local.
- *
- * Empty string fields are coerced to null before persistence (optional fields pattern).
- */
 import type { z } from 'zod';
 import { POLICY_ACTION_CATALOG, type FeatureLanePolicyAction, type PolicyResource } from '$lib/access/policyEvaluator';
 import type { OrganizationAccessGrant } from '$lib/access/memberAccessShape';
@@ -70,8 +65,6 @@ async function ratedPersonForWrite(
 	if (!ctx.personnelRatingSchemeRoster) throw new Error('Personnel Rating Scheme roster provider unavailable');
 	const person = await ctx.personnelRatingSchemeRoster.findRatedPersonForWrite(ctx.auth, personnelId);
 	if (!person) {
-		// The provider hides missing and out-of-scope People alike. Group members
-		// receive the usual policy denial; Organization-wide members get a 404.
 		await requireFeaturePolicy(ctx, denialAction, { kind: 'organization' }, AUDIT_RESOURCE, personnelId);
 		throw new RequestFailure(404, 'Rated person not found');
 	}
@@ -102,8 +95,6 @@ async function requireEvaluatorReferences(
 ): Promise<void> {
 	const ids = evaluatorFields.flatMap((field) => {
 		const id = patch[field];
-		// NOT VALID database constraints preserve historical links. Unrelated edits
-		// must also allow the UI to resubmit an unchanged historical evaluator ID.
 		return typeof id === 'string' && id !== '' && id.toLowerCase() !== current?.[field]?.toLowerCase() ? [id] : [];
 	});
 	if (!ids.length) return;
@@ -189,7 +180,6 @@ async function requireEntryUpdatePolicy(
 	return current;
 }
 
-/** Moves an evaluation to another present step; the database refuses any other move. */
 export async function transitionRatingSchemeEntry(
 	ctx: RatingSchemeEntryWriteContext,
 	id: string,
@@ -200,7 +190,6 @@ export async function transitionRatingSchemeEntry(
 	return ctx.ratingScheme.transition(id, move);
 }
 
-/** Takes an evaluation off the rating scheme or puts it back, whatever step it has reached. */
 export async function setRatingSchemeEntryArchived(
 	ctx: RatingSchemeEntryWriteContext,
 	id: string,
@@ -211,7 +200,6 @@ export async function setRatingSchemeEntryArchived(
 	return ctx.ratingScheme.setArchived(id, archived);
 }
 
-/** Completes the evaluation as a Change of Rater report and opens the next one for the new rater. */
 export async function changeRatingSchemeRater(
 	ctx: RatingSchemeEntryWriteContext,
 	id: string,
@@ -240,7 +228,6 @@ export async function removeRatingSchemeEntry(
 	await ctx.notifyRatingSchemeEntryDeleted();
 }
 
-/** Describes a deletion request from the entry the requester may ask to remove. */
 export async function describeRatingSchemeEntryDeletionRequest(
 	ctx: RatingSchemeEntryWriteContext,
 	id: string

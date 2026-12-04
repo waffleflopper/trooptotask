@@ -1,5 +1,3 @@
--- Saved Personnel files before durable retirement. The after test deletes
--- these predecessor rows and proves each stored key follows its references.
 CREATE SCHEMA IF NOT EXISTS upgrade_fixture;
 INSERT INTO auth.users (id, email) VALUES
   ('f6431000-0000-4000-8000-000000000001', 'f643-owner@example.test');

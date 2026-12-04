@@ -73,9 +73,7 @@ export class TrainingPageContext {
 	readonly #submitRemovalRequest: TrainingRemovalRequest;
 	readonly #savePreferences: (patch: TrainingPreferencesPatch) => void;
 	#hydratedSelectionFingerprint: string | null = null;
-	/** The Group in the saved preference, which only the viewer's own choices and a failed lookup change. */
 	#savedGroupId = '';
-	/** Set while the page rewrites its own `?group=`, so the half-updated URL is not read back over the choice. */
 	#writingGroupParam = false;
 	readonly #deletingViewIds = new SvelteSet<string>();
 	#disposed = false;
@@ -86,7 +84,6 @@ export class TrainingPageContext {
 	viewMode = $state<TrainingMatrixViewMode>('by-group');
 	matrixDisplay = $state<TrainingMatrixDisplay>({ ...DEFAULT_MATRIX_DISPLAY });
 	collapsedGroups = $state<SvelteSet<string>>(new SvelteSet());
-	/** The matrix's visible row order: what the record sheet steps through. */
 	rowOrder = $state.raw<string[]>([]);
 	#recordOpener: HTMLElement | null = null;
 	#steppedFrom: string | null = null;
@@ -231,7 +228,6 @@ export class TrainingPageContext {
 		}
 	}
 
-	/** The `?person=` the page was opened on, even when it names nobody the viewer may see. */
 	get recordPersonId(): string | null {
 		return page.url.searchParams.get(RECORD_PARAM);
 	}
@@ -250,7 +246,6 @@ export class TrainingPageContext {
 		return this.personnel.find((person) => person.id === id) ?? null;
 	}
 
-	/** The Soldiers either side of the open record in the matrix's visible order. */
 	get recordNeighbours(): { previous: Personnel | null; next: Personnel | null } {
 		const at = this.rowOrder.indexOf(this.recordPersonId ?? '');
 		if (at === -1) return { previous: null, next: null };
@@ -279,7 +274,6 @@ export class TrainingPageContext {
 		});
 	}
 
-	/** Closes the sheet: back to the entry that opened it, or off the param when the page was loaded on it. */
 	closeRecord(): void {
 		if (page.state.trainingRecord) history.back();
 		else this.dropRecordParam();
@@ -289,7 +283,6 @@ export class TrainingPageContext {
 		void goto(this.#recordTarget(null), { replace: true, reset: false });
 	}
 
-	/** Puts focus back on the name (or cell) that opened the record, or on the open Soldier's name if that scrolled away. */
 	async restoreRecordFocus(): Promise<void> {
 		await tick();
 		const opener = this.#recordOpener;
@@ -319,12 +312,7 @@ export class TrainingPageContext {
 		this.#writeGroupParam(this.selectedGroupId);
 	}
 
-	/**
-	 * Keeps `?group=` and the Group filter in step; the URL wins. Opened without it, the saved Group is written into the
-	 * URL; opened on a Group that is not there, the filter shows all Groups and the param is dropped. Runs once the Groups have loaded.
-	 */
 	syncGroupParam(): void {
-		// Read before any early return, so the effect calling this keeps following the URL and the Groups.
 		const param = page.url.searchParams.get(GROUP_PARAM);
 		const groupsReady = groupsStore.orgId === this.orgId && this.rosterReady;
 		if (this.#disposed || this.#writingGroupParam || !groupsReady) return;
@@ -388,12 +376,10 @@ export class TrainingPageContext {
 		return !this.#disposed && personnelTrainingsStore.orgId === this.orgId;
 	}
 
-	/** False once the viewer has left this Organization's Training workspace. */
 	get workspaceIsCurrent(): boolean {
 		return this.#isCurrentWorkspace();
 	}
 
-	/** Everyone in the Group, its sub-Groups included. */
 	personnelIdsInGroup(groupId: string): ReadonlySet<string> {
 		return new SvelteSet(this.trainingRosterView({ groupFilter: groupId }).flatPersonnel.map((person) => person.id));
 	}
@@ -402,7 +388,6 @@ export class TrainingPageContext {
 		return !this.#disposed && trainingViewsStore.orgId === this.orgId;
 	}
 
-	/** Saves a view and applies it to the matrix. `'stale'` means the user left, so nothing was written. */
 	async saveView(draft: { id: string | null; name: string; columnIds: string[] }): Promise<TrainingView | 'stale'> {
 		if (!this.#isCurrentViewsWorkspace()) return 'stale';
 		const { name, columnIds } = draft;
@@ -437,7 +422,6 @@ export class TrainingPageContext {
 
 	async handleSaveTraining(data: TrainingRecordSave): Promise<void> {
 		const saved = personnelTrainingsStore.getByPersonnelAndType(data.personnelId, data.trainingTypeId);
-		// The server keeps the saved certificate, so the row shows it while the save is in flight.
 		await personnelTrainingsStore.add({ ...data, certificateUrl: saved?.certificateUrl ?? null });
 	}
 
@@ -453,7 +437,6 @@ export class TrainingPageContext {
 		}
 	}
 
-	/** Resolves false when the removal was not confirmed, so the sheet keeps the record's editor and its draft. */
 	async handleRemoveTraining(id: string, isCurrentEditor: () => boolean = () => true): Promise<boolean> {
 		const isCurrent = () => this.#isCurrentWorkspace() && isCurrentEditor();
 		if (!isCurrent()) return false;
@@ -483,7 +466,6 @@ export class TrainingPageContext {
 		return true;
 	}
 
-	/** Resolves false when the change was not saved; the error toast is already shown. */
 	async handleToggleExempt(typeId: string, personId: string, exempt: boolean): Promise<boolean> {
 		const type = trainingTypesStore.items.find((t) => t.id === typeId);
 		if (!type) return false;
@@ -510,8 +492,6 @@ export class TrainingPageContext {
 
 		this.#savedGroupId = selectedGroupId ?? '';
 		const groupsReady = groupsLoaded && rosterLoaded;
-		// A Group in the URL is the filter, ahead of the saved one. It is taken only once it checks out: an unchecked
-		// one would be cleared later from inside a reactive read, which Svelte rejects. syncGroupParam applies it then.
 		const urlGroupId = page.url.searchParams.get(GROUP_PARAM);
 		if (urlGroupId) this.selectedGroupId = groupsReady && this.isValidGroupId(urlGroupId) ? urlGroupId : '';
 		else

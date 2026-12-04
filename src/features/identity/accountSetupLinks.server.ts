@@ -71,7 +71,6 @@ export type IssueAccountSetupLinkResult =
 
 export interface AccountSetupLinkStore {
 	getAccessRequest(id: string): Promise<AccountSetupLinkAccessRequest | null>;
-	/** Revokes the request's unclaimed active links as replaced and inserts the new one atomically. */
 	issueSetupLink(input: CreateAccountSetupLinkInput): Promise<IssueAccountSetupLinkResult>;
 	findByTokenHash(tokenHash: string): Promise<AccountSetupLinkRecord | null>;
 	getSetupLink(id: string): Promise<AccountSetupLinkRecord | null>;
@@ -248,7 +247,6 @@ function mapClaimRpcRow(row: ClaimAccountSetupLinkRpcRow): ClaimAccountSetupLink
 		link: mapSetupLinkRow({
 			id: row.setup_link_id,
 			access_request_id: row.access_request_id,
-			// The claim RPC intentionally excludes token_hash so raw setup-token material stays database-only.
 			token_hash: '',
 			expires_at: row.expires_at,
 			created_at: row.created_at,

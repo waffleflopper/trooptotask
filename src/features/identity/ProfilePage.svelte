@@ -30,10 +30,8 @@
 		ranks: readonly string[];
 		form: { error?: string; success?: string } | null;
 		securityHref: `/org/${string}/account/security` | '/account/security';
-		/** Absent for an account that belongs to no unit yet. */
 		unit?: { name: string; role: MembershipRole };
 		onretry: () => void;
-		/** Absent for an owner, who must transfer the unit before leaving it. */
 		onleave?: () => void;
 	} = $props();
 

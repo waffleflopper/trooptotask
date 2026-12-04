@@ -1,4 +1,3 @@
--- A step's progress timestamp moves only when its completion or stage changes.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -37,7 +36,6 @@ SELECT ok(NOT has_column_privilege('authenticated', 'public.onboarding_step_prog
   AND NOT has_column_privilege('anon', 'public.onboarding_step_progress', 'progress_changed_at', 'UPDATE'),
   'clients cannot write progress_changed_at directly');
 
--- Backdate both steps so a move to now() is observable inside one transaction.
 UPDATE public.onboarding_step_progress SET progress_changed_at = '2030-01-01T00:00:00Z'
 WHERE onboarding_id = 'd1665000-0000-4000-8000-000000000701';
 SELECT is((SELECT count(*)::int FROM public.onboarding_step_progress

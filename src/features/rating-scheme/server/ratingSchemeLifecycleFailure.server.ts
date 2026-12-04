@@ -5,7 +5,6 @@ export const EVALUATION_MOVED = 'This evaluation has changed since you opened it
 const EVALUATION_DENIED = 'You do not have permission to update this evaluation';
 const EVALUATOR_OUTSIDE = 'Evaluators must belong to this Organization';
 
-/** The lifecycle functions raise these codes; their 22023 messages are written for the user. */
 export function lifecycleFailure(error: { code?: string; message: string }): never {
 	switch (error.code) {
 		case '42501':

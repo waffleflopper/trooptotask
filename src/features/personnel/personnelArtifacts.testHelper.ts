@@ -6,7 +6,6 @@ import {
 import { SENSITIVE_FILE_BUCKET } from '$lib/storage/sensitiveFiles';
 import type { PersonnelArtifactsContext } from './personnelArtifactContext.server';
 
-/** In-memory collaborators for owned operation tests; SDK delivery has separate checks. */
 export function testPersonnelArtifactsContext(ctx: ReturnType<typeof createTestContext>): PersonnelArtifactsContext {
 	const orgId = ctx.auth.orgId;
 	return {

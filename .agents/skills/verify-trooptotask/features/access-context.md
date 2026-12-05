@@ -100,7 +100,7 @@ consumer, select its existing feature recipe and repeat its affected allowed/den
 
 Lower-level checks cover membership projection, the six-lane evaluator, empty/out-of-Group matching, identity-owned and
 governance decisions, request-local membership reuse and rejected-load retry. Read the actual checks before selecting
-them. They include `src/lib/access/{memberAccessProjection,memberAccessShape,policyEvaluator,scopeSetAccess}.test.ts`,
+them. They include `src/lib/access/{memberAccessProjection,policyEvaluator,scopeSetAccess}.test.ts`,
 `src/lib/access/requestMembershipCache.server.test.ts`,
 `src/lib/access/{policyAdapter,policyAuthorization,policyDenial,routeAuthorization}.server.test.ts` and
 `src/lib/server/adapters/{requestContexts.server,membershipAdmission,loadWithContext}.test.ts`. SQL suites separately

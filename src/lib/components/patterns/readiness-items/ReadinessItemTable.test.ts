@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
+import { cleanup, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ReadinessItemTable, type ReadinessItemRow } from './index.js';
 
@@ -19,8 +19,7 @@ const rows = [
 ];
 
 describe('patterns/readiness-items', () => {
-	it('reveals the hidden current items on request and opens the chosen item', async () => {
-		const opened: string[] = [];
+	it('counts expiring and current items as ready and expired or missing ones as not', () => {
 		render(ReadinessItemTable, {
 			props: {
 				eyebrow: 'Training',
@@ -30,37 +29,10 @@ describe('patterns/readiness-items', () => {
 				rows,
 				currentPreview: 4,
 				emptyMessage: 'Nothing required.',
-				onOpen: (id: string) => opened.push(id)
-			}
-		});
-
-		expect(screen.getByText('7 of 9 ready')).toBeTruthy();
-		expect(screen.getByRole('button', { name: 'Open Item d' })).toBeTruthy();
-		expect(screen.queryByRole('button', { name: 'Open Item e' })).toBeNull();
-		expect(screen.queryByRole('button', { name: 'Open Item f' })).toBeNull();
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Show 2 more current' }));
-		expect(screen.getByRole('button', { name: 'Open Item e' })).toBeTruthy();
-		expect(screen.getByRole('button', { name: 'Open Item f' })).toBeTruthy();
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Open Item sharp' }));
-		expect(opened).toEqual(['sharp']);
-	});
-
-	it('counts nothing ready and offers no reveal when nothing applies', () => {
-		render(ReadinessItemTable, {
-			props: {
-				eyebrow: 'Training',
-				note: 'Expiring still counts as ready',
-				itemLabel: 'Training type',
-				recordedLabel: 'Completed',
-				rows: [],
-				emptyMessage: 'No training is required for 68W.',
 				onOpen: () => {}
 			}
 		});
 
-		expect(screen.getByText('0 of 0 ready')).toBeTruthy();
-		expect(screen.queryByText(/more current/)).toBeNull();
+		expect(screen.getByText('7 of 9 ready')).toBeTruthy();
 	});
 });

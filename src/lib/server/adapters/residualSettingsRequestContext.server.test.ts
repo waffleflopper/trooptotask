@@ -1,12 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it, vi } from 'vitest';
 import { loadMembersSettings, loadOwnershipTransferCandidates } from '$features/organization/index.server';
-import { fetchCriticalTasksSettings } from '$features/critical-tasks/index.server';
 import {
 	createSettingsMembersContext,
 	createSettingsDangerContext
 } from '../../../routes/org/[orgId]/settings/settingsRequestContexts.server';
-import { createRequestCriticalTasksReadContext } from './featureRequestContexts.server';
 import { createTestContext } from './inMemory';
 
 const { getAdminClient } = vi.hoisted(() => ({ getAdminClient: vi.fn() }));
@@ -152,12 +150,5 @@ describe('residual settings through actual admitted request factories', () => {
 		expect(await loadOwnershipTransferCandidates(createSettingsDangerContext(fixture.request))).toEqual([]);
 		expect(fixture.calls).toEqual([]);
 		expect(getAdminClient).not.toHaveBeenCalled();
-	});
-	it('uses the same ordinary client for the Critical Tasks pair without the generic store', async () => {
-		const fixture = request();
-		const ctx = createRequestCriticalTasksReadContext(fixture.request);
-		expect(fixture.calls).toEqual([]);
-		expect(await fetchCriticalTasksSettings(ctx)).toEqual({ defaultExpirationMonths: 18, expiringSoonWarningDays: 45 });
-		expect(fixture.calls).toHaveLength(1);
 	});
 });

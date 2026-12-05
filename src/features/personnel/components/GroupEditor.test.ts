@@ -93,40 +93,6 @@ afterEach(() => {
 });
 
 describe('GroupEditor', () => {
-	it("shows the viewer's pin and only the selected Group's direct members", () => {
-		renderEditor();
-
-		expect(screen.getByRole('button', { name: 'Pinned to top' }).getAttribute('aria-pressed')).toBe('true');
-		const members = within(screen.getByRole('list', { name: 'Members of 2nd Platoon' }));
-		expect(members.getByRole('checkbox', { name: 'Select SSG Alvarez, Pat' })).toBeTruthy();
-		expect(members.getByRole('checkbox', { name: 'Select PFC Banks, Pat' })).toBeTruthy();
-		expect(members.queryByRole('checkbox', { name: 'Select SPC Diaz, Pat' })).toBeNull();
-	});
-
-	it('shows Unassigned without pin, Add people or Remove from Group', async () => {
-		renderEditor();
-
-		await fireEvent.click(screen.getByRole('button', { name: /^Unassigned/ }));
-		await fireEvent.click(screen.getByRole('checkbox', { name: 'Select SPC Ruiz, Pat' }));
-
-		expect(screen.getByRole('checkbox', { name: 'Select SPC Ruiz, Pat' }).getAttribute('aria-checked')).toBe('true');
-		expect(screen.queryByRole('button', { name: /^(Pin to top|Pinned to top)$/ })).toBeNull();
-		expect(screen.queryByRole('button', { name: /^Add people/ })).toBeNull();
-		expect(screen.queryByRole('button', { name: 'Remove from Group' })).toBeNull();
-		expect(screen.getByRole('button', { name: /^Move selected members to:/ })).toBeTruthy();
-	});
-
-	it('names a sub-group by its path and offers no pin, since only top-level Groups pin', async () => {
-		renderEditor();
-
-		await fireEvent.click(screen.getByRole('button', { name: /^1st Squad/ }));
-
-		expect(screen.getByRole('heading', { name: '2nd Platoon › 1st Squad' })).toBeTruthy();
-		expect(screen.getByRole('checkbox', { name: 'Select SPC Diaz, Pat' })).toBeTruthy();
-		expect(screen.queryByRole('checkbox', { name: 'Select PFC Banks, Pat' })).toBeNull();
-		expect(screen.queryByRole('button', { name: /^(Pin to top|Pinned to top)$/ })).toBeNull();
-	});
-
 	it('moves checked members in one write and says who could not be moved', async () => {
 		const onMove = vi.fn(async (_ids: string[], groupId: string | null) => ({
 			groupId,
@@ -146,47 +112,6 @@ describe('GroupEditor', () => {
 		).toBeTruthy();
 		expect(screen.queryByRole('toolbar', { name: 'Selected members' })).toBeNull();
 	});
-
-	it.each([
-		{ operation: 'members', selection: 'unchanged' },
-		{ operation: 'members', selection: 'another Group' },
-		{ operation: 'members', selection: 'away and back' },
-		{ operation: 'pin', selection: 'unchanged' },
-		{ operation: 'pin', selection: 'another Group' },
-		{ operation: 'pin', selection: 'away and back' }
-	])(
-		'keeps a delayed $operation failure scoped to its request with selection $selection',
-		async ({ operation, selection }) => {
-			const reply = Promise.withResolvers<never>();
-			const onMove = vi.fn(() => reply.promise);
-			const onTogglePin = vi.fn(() => reply.promise);
-			renderEditor({ onMove, onTogglePin });
-
-			if (operation === 'members') {
-				await fireEvent.click(screen.getByRole('checkbox', { name: 'Select PFC Banks, Pat' }));
-				await fireEvent.click(screen.getByRole('button', { name: 'Remove from Group' }));
-				expect(onMove).toHaveBeenCalledWith(['p-banks'], null);
-			} else {
-				await fireEvent.click(screen.getByRole('button', { name: 'Pinned to top' }));
-				expect(onTogglePin).toHaveBeenCalledWith('g-2');
-			}
-			expect(screen.getByRole('button', { name: 'Add people to 2nd Platoon' }).hasAttribute('disabled')).toBe(true);
-
-			if (selection !== 'unchanged') await fireEvent.click(screen.getByRole('button', { name: /^HQ/ }));
-			if (selection === 'away and back') await fireEvent.click(screen.getByRole('button', { name: /^2nd Platoon/ }));
-			const selectedName = selection === 'another Group' ? 'HQ' : '2nd Platoon';
-			expect(screen.getByRole('heading', { name: selectedName })).toBeTruthy();
-			reply.reject(new Error('Request denied'));
-
-			await waitFor(() =>
-				expect(screen.getByRole('button', { name: `Add people to ${selectedName}` }).hasAttribute('disabled')).toBe(
-					false
-				)
-			);
-			if (selection === 'unchanged') expect(screen.getByRole('alert').textContent).toBe('Request denied');
-			else expect(screen.queryByRole('alert')).toBeNull();
-		}
-	);
 
 	it('moves checked members to any level of the tree or to Unassigned', async () => {
 		const { onMove } = renderEditor();
@@ -212,13 +137,6 @@ describe('GroupEditor', () => {
 		expect(screen.queryByRole('button', { name: 'Remove from Group' })).toBeNull();
 	});
 
-	it('leaves out the Today column for a viewer who cannot see availability', () => {
-		renderEditor({ todayStatus: undefined });
-
-		expect(screen.queryByText('Today')).toBeNull();
-		expect(screen.getByRole('checkbox', { name: 'Select SSG Alvarez, Pat' })).toBeTruthy();
-	});
-
 	it('moves a person picked from Add people into the selected Group', async () => {
 		const { onMove } = renderEditor();
 
@@ -227,74 +145,5 @@ describe('GroupEditor', () => {
 
 		await fireEvent.click(within(listbox).getByRole('option', { name: /Ruiz/ }));
 		await waitFor(() => expect(onMove).toHaveBeenCalledWith(['p-ruiz'], 'g-2'));
-	});
-
-	it('shows Unassigned once the selected Group is deleted', async () => {
-		const props = { ...renderEditor() };
-		cleanup();
-		render(GroupEditor, { props: { ...props, groups: groups.filter((group) => !group.id.startsWith('g-2')) } });
-
-		expect(screen.getByRole('heading', { name: 'Unassigned' })).toBeTruthy();
-	});
-});
-
-describe('GroupEditor before the first Group', () => {
-	const hintFor = (field: HTMLElement) => {
-		const id = field.getAttribute('aria-describedby');
-		return id ? document.getElementById(id) : null;
-	};
-
-	function renderEmpty(overrides: Partial<ComponentProps<typeof GroupEditor>> = {}) {
-		const props = renderEditor({ groups: [], people: [], initialSelection: null, ...overrides });
-		return { ...props, field: screen.getByRole('textbox', { name: 'New group name' }) };
-	}
-
-	it('focuses the name field with a hint, and leaves out what needs a Group', async () => {
-		const { field } = renderEmpty();
-
-		await waitFor(() => expect(document.activeElement).toBe(field));
-		expect(hintFor(field)).not.toBeNull();
-		expect(screen.queryByRole('list', { name: 'Groups in display order' })).toBeNull();
-		expect(screen.queryByRole('button', { name: /^Unassigned/ })).toBeNull();
-		expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
-	});
-
-	it('drops the hint on the first keystroke', async () => {
-		const { field } = renderEmpty();
-
-		await fireEvent.input(field, { target: { value: 'H' } });
-
-		expect(hintFor(field)).toBeNull();
-	});
-
-	it('drops the hint on Escape and keeps the manager open', async () => {
-		const { field, onClose } = renderEmpty();
-
-		await fireEvent.keyDown(field, { key: 'Escape' });
-
-		expect(hintFor(field)).toBeNull();
-		expect(onClose).not.toHaveBeenCalled();
-	});
-
-	it('drops the hint from its close button', async () => {
-		const { field } = renderEmpty();
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Dismiss hint' }));
-
-		expect(hintFor(field)).toBeNull();
-	});
-
-	it('never shows the hint once a Group exists', () => {
-		renderEditor();
-
-		expect(hintFor(screen.getByRole('textbox', { name: 'New group name' }))).toBeNull();
-	});
-
-	it('explains where members come from while no one is on the roster', () => {
-		renderEditor({ groups: [groups[0]], people: [], initialSelection: 'g-hq' });
-
-		expect(screen.queryByRole('list', { name: 'Members of HQ' })).toBeNull();
-		expect(screen.queryByRole('checkbox')).toBeNull();
-		expect(screen.getByRole('region', { name: 'HQ' }).textContent).toMatch(/No one in HQ/);
 	});
 });

@@ -20,32 +20,6 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('critical task report input parsing', () => {
-	it('parses repeated and comma-separated MOS filters into a shared multi-select filter', () => {
-		const parsed = parseCriticalTasksReportInput(event('groupId=alpha&mos=68W&mos=11B,18D&rank=SGT&role=Medic'));
-
-		expect(parsed).toEqual({
-			groupId: 'alpha',
-			mos: ['68W', '11B', '18D'],
-			role: 'Medic',
-			rank: 'SGT',
-			asOf: '2026-10-15',
-			timeZone: 'UTC'
-		});
-		expect(toCriticalTasksReportInput(parsed).filters?.mos).toEqual(['68W', '11B', '18D']);
-	});
-
-	it('preserves synthetic roster group filters for matrix exports', () => {
-		const parsed = parseCriticalTasksMatrixExportInput(event('groupFilter=name%3AUnassigned&gapsOnly=1'));
-
-		expect(toCriticalTasksMatrixExportInput(parsed)).toEqual({
-			selectedGroupId: undefined,
-			selectedGroupFilter: 'name:Unassigned',
-			gapsOnly: true,
-			search: undefined,
-			asOf: '2026-10-15'
-		});
-	});
-
 	it('evaluates reports and matrix exports on the viewer day from the time zone cookie', () => {
 		const report = toCriticalTasksReportInput(parseCriticalTasksReportInput(event('', 'America/Los_Angeles')));
 		const matrix = toCriticalTasksMatrixExportInput(

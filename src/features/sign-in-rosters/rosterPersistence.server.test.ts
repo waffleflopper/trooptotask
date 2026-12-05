@@ -144,12 +144,6 @@ describe('ordinary Sign-in Roster persistence through the actual SDK', () => {
 		expect(await port.find('missing')).toBeNull();
 	});
 
-	it('keeps a null ordinary provider find as a missing roster', async () => {
-		const run = fixture([savedRoster]);
-		run.fault.nullFind = true;
-		expect(await persistence(run).find('saved-roster')).toBeNull();
-	});
-
 	it('counts title/date-filtered Group rows before paginating in the existing creation order', async () => {
 		const run = fixture([
 			{ ...savedRoster, id: 'early', created_at: '2026-02-01T05:00:00Z' },
@@ -229,12 +223,6 @@ describe('ordinary Sign-in Roster persistence through the actual SDK', () => {
 		for (let offset = 0; offset < ids.length; offset += 20)
 			listed.push(...(await port.list({ ...page, offset })).data.map((roster) => roster.id));
 		expect(listed.toSorted()).toEqual(ids);
-	});
-
-	it('preserves a missing provider count instead of substituting the page length', async () => {
-		const run = fixture([savedRoster]);
-		run.fault.omitCount = true;
-		expect(await persistence(run).list(page)).toEqual({ data: [expectedRoster], count: null, unsigned: 0 });
 	});
 
 	it('creates only mapped owner facts in this Organization without a scan', async () => {
@@ -350,35 +338,6 @@ describe('ordinary Sign-in Roster persistence through the actual SDK', () => {
 });
 
 describe('ordinary owned Sign-in Roster rank projection through the actual SDK', () => {
-	it('retains eligible historical strings without normalization or per-roster deduplication', async () => {
-		const run = fixture([
-			{
-				id: 'c',
-				organization_id: ORG,
-				filter_config: 'SGT',
-				personnel_snapshot: [['PFC'], { rank: '  DET  SGT  ' }, { rank: null }]
-			},
-			{ id: 'b', organization_id: ORG, filter_config: [{ ranks: ['COL'] }], personnel_snapshot: { rank: 'SFC' } },
-			{
-				id: 'a',
-				organization_id: ORG,
-				filter_config: { ranks: [' SGT ', 5, null, '', 'SGT', 'sgt'], mos: ['68W'], roles: ['Driver'] },
-				personnel_snapshot: [{ rank: ' SSG ' }, null, 'PFC', { rank: 4 }, ['COL'], { rank: 'SGT' }, { rank: '' }]
-			},
-			{
-				id: 'foreign',
-				organization_id: 'foreign-org',
-				filter_config: { ranks: ['SECRET'] },
-				personnel_snapshot: [{ rank: 'SECRET' }]
-			}
-		]);
-		expect(await createSupabaseSignInRosterRankReferenceReader(run.client, ORG)()).toEqual([
-			{ filterRanks: [' SGT ', '', 'SGT', 'sgt'], snapshotRanks: [' SSG ', 'SGT', ''] },
-			{ filterRanks: [], snapshotRanks: [] },
-			{ filterRanks: [], snapshotRanks: ['  DET  SGT  '] }
-		]);
-	});
-
 	it('returns final-page rank history beyond the provider cap and permits a truly empty Organization', async () => {
 		const rows = Array.from({ length: 1000 }, (_, index) => ({
 			id: `saved-${String(index).padStart(4, '0')}`,

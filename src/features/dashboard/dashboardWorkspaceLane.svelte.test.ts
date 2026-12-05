@@ -1,9 +1,8 @@
 // @vitest-environment happy-dom
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { calendarAvailabilitySnapshots, calendarAvailabilitySource, dailyAssignmentsStore } from '$features/calendar';
-import type { AssignmentType, AvailabilityEntry, DailyAssignment } from '$features/calendar/contracts';
-import { endOrganizationLifetime } from '$lib/stores/core';
+import { calendarAvailabilitySnapshots, calendarAvailabilitySource } from '$features/calendar';
+import type { AvailabilityEntry } from '$features/calendar/contracts';
 import { confirmedChangesSentNow } from '$lib/test-support/confirmedChangeCookies';
 import { LaneWorkspace } from '$lib/utils/laneWorkspace.svelte';
 import type { DashboardWorkspaceHydration } from './contracts';
@@ -19,8 +18,6 @@ afterEach(() => {
 	for (const target of Object.values(dashboardWorkspaceLane)) target.unload();
 	vi.unstubAllGlobals();
 });
-
-const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 function dashboard(overrides: Partial<DashboardWorkspaceHydration> = {}): DashboardWorkspaceHydration {
 	return {
@@ -74,44 +71,5 @@ describe('Dashboard workspace lane', () => {
 		);
 
 		expect(calendarAvailabilitySource.items).toEqual([later, otherPerson, deployment]);
-	});
-
-	it("lists only saved types' duty after a type deletion overtakes a Dashboard read", async () => {
-		const today = '2026-05-01';
-		const chargeOfQuarters = {
-			id: 'cq',
-			name: 'Charge of Quarters',
-			shortName: 'CQ',
-			assignTo: 'group',
-			color: '#2563eb',
-			poolRules: null,
-			weekendMode: 'same',
-			excusals: [],
-			showOnCalendar: false,
-			sortOrder: 0
-		} satisfies AssignmentType;
-		const runnerTeam = { ...chargeOfQuarters, id: 'rt', name: 'Runner Team', shortName: 'RT' };
-		const cqDuty = { id: 'cq-duty', date: today, assignmentTypeId: 'cq', assigneeId: 'g1' };
-		const runnerDutyByB = { id: 'runner-by-b', date: today, assignmentTypeId: 'rt', assigneeId: 'g1' };
-		vi.stubGlobal(
-			'fetch',
-			vi.fn(async (_url: string, init?: RequestInit) =>
-				Response.json(init?.method === 'DELETE' ? { success: true } : [chargeOfQuarters])
-			)
-		);
-		const assignments = (snapshotKey: string, items: DashboardWorkspaceHydration['calendarAssignments']['items']) =>
-			dashboard({ calendarAssignments: { snapshotKey, items, range: DASHBOARD_RANGE } });
-		endOrganizationLifetime();
-		const shown = showDashboard(assignments('first', { types: [chargeOfQuarters, runnerTeam], assignments: [cqDuty] }));
-		let deliver!: (value: { types: AssignmentType[]; assignments: DailyAssignment[] }) => void;
-		shown.refresh(assignments('late', new Promise((resolve) => (deliver = resolve))));
-
-		expect(await dailyAssignmentsStore.removeType('rt')).toBe('deleted');
-		deliver({ types: [chargeOfQuarters, runnerTeam], assignments: [cqDuty, runnerDutyByB] });
-		await settle();
-
-		expect(shown.workspace.state).toMatchObject({ status: 'ready', refresh: 'idle' });
-		expect(dailyAssignmentsStore.types.map(({ id }) => id)).toEqual(['cq']);
-		expect(dailyAssignmentsStore.assignments.map(({ id }) => id)).toEqual(['cq-duty']);
 	});
 });

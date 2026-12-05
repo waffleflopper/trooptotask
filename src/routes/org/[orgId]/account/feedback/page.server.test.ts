@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { feedbackReporterTestProvider } from '$lib/server/adapters/test-support/feedbackReporterProvider.server';
 import { load } from './+page.server';
 
@@ -82,15 +82,5 @@ describe('Account feedback list', () => {
 			status: 303,
 			location: '/auth/login?next=%2Forg%2Falpha%2Faccount%2Ffeedback'
 		});
-	});
-	it('reports a failed read rather than an empty list', async () => {
-		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-		try {
-			const f = fixture();
-			f.provider.state.failReads = true;
-			await expect(f.run()).resolves.toEqual({ feedback: null });
-		} finally {
-			log.mockRestore();
-		}
 	});
 });

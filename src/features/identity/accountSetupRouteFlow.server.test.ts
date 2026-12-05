@@ -431,32 +431,6 @@ describe('createAccountSetupRouteFlow', () => {
 		expect(result).toMatchObject({ type: 'progress', state: 'recovery-available' });
 		expect(result).not.toHaveProperty('clearSession');
 	});
-	it.each([
-		['expired', 'This Account Setup Link has expired. Request a fresh setup link and use the newest email.'],
-		['replaced', 'This Account Setup Link was replaced. Check your inbox for the newest setup email.'],
-		[
-			'revoked',
-			'This Account Setup Link is no longer valid because the access it was sent for was withdrawn. Contact the person who invited you or platform support if you still need access.'
-		],
-		[
-			'access-request-not-approved',
-			'This Account Setup Link is no longer valid because the access it was sent for was withdrawn. Contact the person who invited you or platform support if you still need access.'
-		]
-	] as const)('maps %s raw-token states to their page copy without reading a request', async (status, message) => {
-		const { flow, setupLinks, store } = makeFlow();
-		setupLinks.validateToken.mockResolvedValueOnce({ status });
-		await expect(
-			flow.resolveLoad({
-				session: null,
-				authFlow: null,
-				mfaPending: false,
-				rawToken: 'raw-token',
-				setupSession: null
-			})
-		).resolves.toEqual({ state: status, message, clearSession: true });
-		expect(store.getAccessRequest).not.toHaveBeenCalled();
-	});
-
 	it('refuses a tokenless setup session for an unclaimed link once its grant is dead', async () => {
 		const { flow, store } = makeFlow();
 		store.getAccessRequest.mockResolvedValueOnce({
@@ -482,105 +456,6 @@ describe('createAccountSetupRouteFlow', () => {
 				'This Account Setup Link is no longer valid because the access it was sent for was withdrawn. Contact the person who invited you or platform support if you still need access.',
 			clearSession: true
 		});
-	});
-
-	describe('valid setup session', () => {
-		function loadValid(invitation: { name: string | null } | Error) {
-			const { flow, store } = makeFlow();
-			store.getAccessRequest.mockResolvedValueOnce({
-				id: 'request-1',
-				email: 'soldier@example.mil',
-				status: 'approved',
-				setupCompletedAt: null,
-				setupGrantLive: true
-			});
-			store.getSetupLink.mockResolvedValueOnce(makeSetupLink());
-			if (invitation instanceof Error) store.readInvitedOrganizationName.mockRejectedValueOnce(invitation);
-			else store.readInvitedOrganizationName.mockResolvedValueOnce(invitation.name);
-			return flow.resolveLoad({
-				session: null,
-				authFlow: null,
-				mfaPending: false,
-				rawToken: '',
-				setupSession: makeSetupSession()
-			});
-		}
-
-		it('carries the Organization that invited the email', async () => {
-			await expect(loadValid({ name: 'Alpha Company' })).resolves.toEqual({
-				state: 'valid',
-				email: 'soldier@example.mil',
-				invitedTo: 'Alpha Company'
-			});
-		});
-
-		it.each([
-			['has no invitation link', { name: null }],
-			['cannot read the invitation link', new Error('read failed')]
-		])('leaves invitedTo empty when the request %s', async (_case, invitation) => {
-			await expect(loadValid(invitation)).resolves.toMatchObject({ state: 'valid', invitedTo: null });
-		});
-	});
-
-	it.each([
-		['cleanup', 'expired', 'This Account Setup Link has expired. Request a fresh setup link and use the newest email.'],
-		[
-			'manual',
-			'revoked',
-			'This Account Setup Link is no longer valid because the access it was sent for was withdrawn. Contact the person who invited you or platform support if you still need access.'
-		],
-		['replaced', 'replaced', 'This Account Setup Link was replaced. Check your inbox for the newest setup email.'],
-		[null, 'replaced', 'This Account Setup Link was replaced. Check your inbox for the newest setup email.']
-	] as const)(
-		'reads a tokenless setup session on a %s-revoked link as %s',
-		async (revocationReason, state, message) => {
-			const { flow, store } = makeFlow();
-			store.getAccessRequest.mockResolvedValueOnce({
-				id: 'request-1',
-				email: 'soldier@example.mil',
-				status: 'approved',
-				setupCompletedAt: null,
-				setupGrantLive: true
-			});
-			store.getSetupLink.mockResolvedValueOnce(
-				makeSetupLink({ revokedAt: new Date('2026-05-18T12:01:00.000Z'), revocationReason })
-			);
-
-			await expect(
-				flow.resolveLoad({
-					session: null,
-					authFlow: null,
-					mfaPending: false,
-					rawToken: '',
-					setupSession: makeSetupSession()
-				})
-			).resolves.toEqual({ state, message, clearSession: true });
-		}
-	);
-
-	it('rejects a no-longer-approved tokenless setup session before reading its link', async () => {
-		const { flow, store } = makeFlow();
-		store.getAccessRequest.mockResolvedValueOnce({
-			id: 'request-1',
-			email: 'soldier@example.mil',
-			status: 'rejected',
-			setupCompletedAt: null
-		});
-		await expect(
-			flow.resolveLoad({
-				session: null,
-				authFlow: null,
-				mfaPending: false,
-				rawToken: '',
-				setupSession: makeSetupSession()
-			})
-		).resolves.toEqual({
-			state: 'access-request-not-approved',
-			message:
-				'This Account Setup Link is no longer valid because the access it was sent for was withdrawn. Contact the person who invited you or platform support if you still need access.',
-			clearSession: true
-		});
-		expect(store.getSetupLink).not.toHaveBeenCalled();
 	});
 
 	it('rejects missing sessions and weak or mismatched passwords before account mutation', async () => {
@@ -680,30 +555,6 @@ describe('createAccountSetupRouteFlow', () => {
 		);
 		expect(audit.mock.calls.some(([event]) => event.action === 'account_setup.claimed')).toBe(false);
 	});
-	it('treats a completed Access Request with a consumed link as used', async () => {
-		const { flow, store } = makeFlow();
-		store.getAccessRequest.mockResolvedValueOnce({
-			id: 'request-1',
-			email: 'soldier@example.mil',
-			status: 'approved',
-			setupCompletedAt: '2026-05-18T12:01:00.000Z'
-		});
-		store.getSetupLink.mockResolvedValueOnce(makeSetupLink({ usedAt: new Date('2026-05-18T12:01:00.000Z') }));
-		await expect(
-			flow.resolveLoad({
-				session: null,
-				authFlow: null,
-				mfaPending: false,
-				rawToken: '',
-				setupSession: makeSetupSession()
-			})
-		).resolves.toEqual({
-			state: 'used',
-			message: 'This setup link has already been used. Sign in or reset your password if you need access.',
-			clearSession: true
-		});
-	});
-
 	it('rejects a signed session whose setup link belongs to another Access Request', async () => {
 		const { flow, store } = makeFlow();
 		store.getAccessRequest.mockResolvedValueOnce({

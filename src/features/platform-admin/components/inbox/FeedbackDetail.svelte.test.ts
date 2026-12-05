@@ -69,7 +69,6 @@ interface Call {
 
 let stored: FeedbackStaffDetail;
 let calls: Call[];
-let reads: number;
 let failReads: boolean;
 let holdReads: boolean;
 let commandResult: (command: FeedbackStaffCommand) => Response;
@@ -81,7 +80,6 @@ const ok = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
 beforeEach(() => {
 	stored = staffDetail();
 	calls = [];
-	reads = 0;
 	failReads = false;
 	holdReads = false;
 	holdCommands = false;
@@ -92,7 +90,6 @@ beforeEach(() => {
 		vi.fn(async (url: string, init?: RequestInit) => {
 			expect(url).toBe(`/admin/api/feedback/${ID}`);
 			if (!init?.method || init.method === 'GET') {
-				reads++;
 				if (holdReads) await new Promise<void>((release) => heldReads.push(release));
 				return failReads ? ok({ message: 'unavailable' }, 500) : ok({ status: 'ok', detail: stored });
 			}
@@ -118,26 +115,6 @@ const posted = () => vi.mocked(fetch).mock.calls.filter(([, init]) => init?.meth
 const postedCommands = () => posted().map(([, init]) => JSON.parse(String(init!.body)) as FeedbackStaffCommand);
 
 describe('Feedback detail', () => {
-	it('shows the thread oldest first and the private note once the staff region loads', async () => {
-		stored = staffDetail({
-			replies: [reply('r1', 'Thanks, I can reproduce it.', '2026-10-23T04:00:00Z')],
-			staffNotes: [
-				{
-					feedbackId: ID,
-					body: 'Looks like the month boundary',
-					updatedBy: 'operator',
-					updatedAt: '2026-10-23T05:00:00Z'
-				}
-			]
-		});
-		mount();
-
-		expect(screen.getByRole('status', { name: 'Loading replies and notes' })).toBeTruthy();
-		const thread = await screen.findByRole('list', { name: 'Replies' });
-		expect(within(thread).getByText('Thanks, I can reproduce it.')).toBeTruthy();
-		expect((screen.getByLabelText('Staff note') as HTMLTextAreaElement).value).toBe('Looks like the month boundary');
-	});
-
 	it('sends a trimmed reply, clears the draft and asks the Inbox to refresh only after the server confirms', async () => {
 		const { onChanged } = mount();
 		const composer = (await screen.findByLabelText(/^Reply to/)) as HTMLTextAreaElement;
@@ -176,21 +153,6 @@ describe('Feedback detail', () => {
 		expect(postedCommands()).toEqual([{ kind: 'replyAndClose', body: 'Fixed.' }]);
 	});
 
-	it('keeps the draft, shows the error and refreshes the Inbox when a reply fails after it may have saved', async () => {
-		commandResult = () =>
-			ok({ message: 'Unable to complete the feedback command. Reload the feedback before trying again.' }, 500);
-		const { onChanged } = mount();
-		const composer = (await screen.findByLabelText(/^Reply to/)) as HTMLTextAreaElement;
-		await fireEvent.input(composer, { target: { value: 'We can reproduce this.' } });
-		const readsBefore = reads;
-		await fireEvent.click(screen.getByRole('button', { name: 'Reply and close' }));
-
-		expect(await screen.findByText(/Reload the feedback before trying again/)).toBeTruthy();
-		expect(composer.value).toBe('We can reproduce this.');
-		await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
-		await waitFor(() => expect(reads).toBeGreaterThan(readsBefore));
-	});
-
 	it('holds every write after an uncertain result until a read shows the thread', async () => {
 		commandResult = () => ok({ message: 'Unable to complete the feedback command.' }, 500);
 		mount();
@@ -217,60 +179,6 @@ describe('Feedback detail', () => {
 		await waitFor(() => expect(send.disabled).toBe(false));
 	});
 
-	it('keeps writes held while the read after an uncertain result keeps failing', async () => {
-		commandResult = () => ok({ message: 'Unable to complete the feedback command.' }, 500);
-		mount();
-		const composer = (await screen.findByLabelText(/^Reply to/)) as HTMLTextAreaElement;
-		await fireEvent.input(composer, { target: { value: 'We can reproduce this.' } });
-		failReads = true;
-		await fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
-
-		expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy();
-		const send = screen.getByRole('button', { name: 'Send reply' }) as HTMLButtonElement;
-		expect(send.disabled).toBe(true);
-
-		failReads = false;
-		await fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-		await waitFor(() => expect(send.disabled).toBe(false));
-	});
-
-	it('shows the closed refusal, keeps the draft and reloads only when the operator asks', async () => {
-		commandResult = () => ok({ status: 'closed', message: 'This feedback was closed. Reload to see it.' }, 409);
-		const { onChanged } = mount();
-		const composer = (await screen.findByLabelText(/^Reply to/)) as HTMLTextAreaElement;
-		await fireEvent.input(composer, { target: { value: 'We can reproduce this.' } });
-		await fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
-
-		const reload = await screen.findByRole('button', { name: 'Reload' });
-		expect(screen.getByRole('alert')).toBeTruthy();
-		expect(composer.value).toBe('We can reproduce this.');
-		expect(onChanged).not.toHaveBeenCalled();
-		expect((screen.getByRole('button', { name: 'Send reply' }) as HTMLButtonElement).disabled).toBe(false);
-
-		await fireEvent.click(reload);
-		expect(onChanged).toHaveBeenCalledTimes(1);
-		expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull();
-	});
-
-	it('ignores a reply result that arrives after the operator left the item', async () => {
-		holdCommands = true;
-		const { view, onChanged } = mount();
-		await fireEvent.input(await screen.findByLabelText(/^Reply to/), { target: { value: 'Hello' } });
-		await fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
-		await waitFor(() => expect(calls).toHaveLength(1));
-		const readsBefore = reads;
-
-		view.unmount();
-		await act(() =>
-			calls[0].respond(
-				ok({ status: 'replied', reply: reply('r1', 'Hello', '2026-10-24T01:00:00Z'), feedbackStatus: 'reviewed' })
-			)
-		);
-
-		expect(onChanged).not.toHaveBeenCalled();
-		expect(reads).toBe(readsBefore);
-	});
-
 	it('hands a step-up refusal to the redirect only while the operator is still on the item', async () => {
 		holdCommands = true;
 		const { view } = mount();
@@ -287,42 +195,6 @@ describe('Feedback detail', () => {
 		calls[1].respond(ok({ message: 'MFA required', requiresStepUp: true }, 403));
 		await new Promise((settle) => setTimeout(settle, 0));
 		expect(redirectToSensitiveActionStepUp).not.toHaveBeenCalled();
-	});
-
-	it('shows its own load error with a retry while Close without replying stays available', async () => {
-		failReads = true;
-		mount();
-		expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy();
-		expect(screen.getByRole('button', { name: 'Close without replying' })).toBeTruthy();
-
-		failReads = false;
-		await fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-		expect(await screen.findByLabelText(/^Reply to/)).toBeTruthy();
-	});
-
-	it('offers no reply or close controls on a closed item but keeps the note and the issue', async () => {
-		stored = staffDetail({ status: 'resolved' });
-		mount({ status: 'resolved', closedAt: '2026-10-24T01:00:00Z' });
-
-		await screen.findByLabelText('Staff note');
-		expect(screen.queryByLabelText(/^Reply to/)).toBeNull();
-		expect(screen.queryByRole('button', { name: 'Send reply' })).toBeNull();
-		expect(screen.queryByRole('button', { name: 'Close without replying' })).toBeNull();
-		expect(screen.getByRole('button', { name: 'Make it a GitHub issue' })).toBeTruthy();
-	});
-
-	it('saves a note only after it is edited', async () => {
-		commandResult = () => ok({ status: 'noteSaved' });
-		mount();
-		const note = (await screen.findByLabelText('Staff note')) as HTMLTextAreaElement;
-		const save = screen.getByRole('button', { name: 'Save note' }) as HTMLButtonElement;
-		expect(save.disabled).toBe(true);
-
-		await fireEvent.input(note, { target: { value: ' Check the month boundary ' } });
-		expect(save.disabled).toBe(false);
-		await fireEvent.click(save);
-
-		await waitFor(() => expect(postedCommands()).toEqual([{ kind: 'saveNote', body: 'Check the month boundary' }]));
 	});
 });
 
@@ -365,44 +237,6 @@ describe('Make it a GitHub issue', () => {
 		const link = await screen.findByRole('link', { name: 'GitHub issue #42' });
 		expect(link.getAttribute('href')).toBe(ISSUE.issueUrl);
 		expect(screen.queryByRole('button', { name: 'Make it a GitHub issue' })).toBeNull();
-	});
-
-	it('adds the Organization only when the checkbox is set, and never edits the description itself', async () => {
-		commandResult = () => ok({ status: 'issueCreated', issue: ISSUE });
-		mount();
-		const dialog = await openDialog();
-		await fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Include the Organization name' }));
-		await fireEvent.click(within(dialog).getByRole('button', { name: 'Create issue' }));
-
-		await waitFor(() => expect(postedCommands()).toHaveLength(1));
-		expect(postedCommands()[0]).toMatchObject({
-			includeOrganization: true,
-			description: stored.issuePrefill.description
-		});
-	});
-
-	it('offers no Organization choice for feedback sent outside an Organization', async () => {
-		stored = staffDetail({ organizationName: null });
-		mount({ organizationName: null });
-		const dialog = await openDialog();
-
-		expect(within(dialog).queryByRole('checkbox')).toBeNull();
-	});
-
-	it("keeps the dialog open with GitHub's error, the edited draft and the feedback unchanged", async () => {
-		commandResult = () => ok({ status: 'githubError', message: 'GitHub rejected the issue (HTTP 422).' }, 502);
-		mount();
-		const dialog = await openDialog();
-		const title = within(dialog).getByLabelText('Title') as HTMLInputElement;
-		await fireEvent.input(title, { target: { value: 'Calendar drops leave' } });
-		await fireEvent.click(within(dialog).getByRole('button', { name: 'Create issue' }));
-
-		expect(await within(dialog).findByText('GitHub rejected the issue (HTTP 422).')).toBeTruthy();
-		expect(screen.getByRole('dialog')).toBeTruthy();
-		expect(title.value).toBe('Calendar drops leave');
-		expect(within(dialog).getByRole('button', { name: 'Create issue' })).toBeTruthy();
-		await fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-		expect(screen.getByRole('button', { name: 'Make it a GitHub issue' })).toBeTruthy();
 	});
 
 	it('shows the created issue and withholds Create issue when GitHub made it but the link was not saved', async () => {

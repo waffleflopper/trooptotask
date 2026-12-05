@@ -131,15 +131,6 @@ describe('Calendar assignment-type operations', () => {
 		expect(ctx.audit.events).toEqual([]);
 	});
 
-	it('writes no app entry when the lanes are reordered, because the database records it', async () => {
-		const ctx = createWriteWithNotificationsPortsContext();
-		const lanes = seedTypes(ctx);
-		await setCalendarLanes(ctx, { laneTypeIds: [OTHER, ID], expectedLaneTypeIds: [ID] });
-		await setCalendarLanes(ctx, { laneTypeIds: [ID, OTHER], expectedLaneTypeIds: [OTHER, ID] });
-		expect(await lanes()).toEqual(['Staff', 'Group']);
-		expect(ctx.audit.events).toEqual([]);
-	});
-
 	it('accepts 201 desired and expected lane IDs', async () => {
 		const ctx = createWriteWithNotificationsPortsContext();
 		const ids = Array.from({ length: 201 }, (_, index) => `00000000-0000-4000-b000-${String(index).padStart(12, '0')}`);

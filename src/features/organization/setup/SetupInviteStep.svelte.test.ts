@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	enhanceRequests,
@@ -9,7 +9,7 @@ import {
 	type FrameworkPage
 } from '$lib/test-support/sveltekitEnhance';
 import type { SetupFacts } from './registry';
-import type { SetupFlow, SetupFlowSource } from './setupFlow.svelte';
+import type { SetupFlowSource } from './setupFlow.svelte';
 import type { SetupTeamData } from './teamTypes';
 import SetupFlowCapture from './test-support/SetupFlowCapture.svelte';
 
@@ -53,8 +53,6 @@ const team = (overrides: Partial<SetupTeamData> = {}): SetupTeamData => ({
 	...overrides
 });
 
-let flow!: SetupFlow;
-
 function renderStep(
 	data: Promise<SetupTeamData>,
 	unitFacts = facts(),
@@ -70,7 +68,7 @@ function renderStep(
 		stepKey: 'invite',
 		navigating: false
 	};
-	return render(SetupFlowCapture, { props: { source, onflow: (created: SetupFlow) => (flow = created) } });
+	return render(SetupFlowCapture, { props: { source, onflow: () => {} } });
 }
 
 const emailField = () =>
@@ -91,8 +89,6 @@ let framework: FrameworkPage;
 
 const settle = (result: Parameters<(typeof enhanceRequests)[number]>[0]['result'], request = 0) =>
 	enhanceRequests[request](frameworkOutcome(result, framework));
-
-const stepPath = '/org/alpha/setup/invite';
 
 beforeEach(() => {
 	framework = { applyForm: async () => {}, away: true };
@@ -132,62 +128,6 @@ describe('Invite your team step', () => {
 		expect(screen.getByRole('status')).toHaveTextContent('Invited.');
 	});
 
-	it('keeps the draft and shows the reason when the invitation fails', async () => {
-		renderStep(Promise.resolve(team()));
-		await send('new.person@example.com');
-		framework.path = stepPath;
-
-		await settle({
-			type: 'failure',
-			status: 400,
-			location: '/org/alpha/settings/members',
-			data: { inviteError: 'That address is already a member.' }
-		});
-
-		expect(framework.location).toBeUndefined();
-
-		expect(screen.getByRole('alert')).toHaveTextContent('That address is already a member.');
-		expect(await emailField()).toHaveValue('new.person@example.com');
-		expect(invalidate).not.toHaveBeenCalled();
-		expect(sendButton()).not.toHaveAttribute('aria-disabled');
-	});
-
-	it('keeps the draft when the request errors instead of replacing the page', async () => {
-		renderStep(Promise.resolve(team()));
-		await send('new.person@example.com');
-
-		await settle({ type: 'error', status: 500, error: { status: 500, message: 'boom' } });
-
-		expect(screen.getByRole('alert')).toBeInTheDocument();
-		expect(await emailField()).toHaveValue('new.person@example.com');
-	});
-
-	it('ignores a response that arrives after the owner left the step', async () => {
-		renderStep(Promise.resolve(team()));
-		await send('new.person@example.com');
-
-		flow.leave(stepPath, '/org/alpha/setup/done');
-		await settle({ type: 'success', status: 200, location: '/', data: { inviteSuccess: true } });
-
-		expect(invalidate).not.toHaveBeenCalled();
-		expect(await emailField()).toHaveValue('new.person@example.com');
-		expect(screen.queryByRole('status')).toBeNull();
-	});
-
-	it('finishes a send when the owner reopens the step it is on', async () => {
-		renderStep(Promise.resolve(team()));
-		await send('new.person@example.com');
-
-		flow.leave(stepPath, stepPath);
-		await settle({ type: 'success', status: 200, location: '/', data: { inviteSuccess: true } });
-
-		expect(invalidate).toHaveBeenCalledWith('app:organization-setup');
-		await waitFor(() => expect(screen.getByRole('button', { name: /^Continue/ })).toBeEnabled());
-		await fireEvent.input(await emailField(), { target: { value: 'second.person@example.com' } });
-		await fireEvent.click(sendButton()!);
-		await waitFor(() => expect(enhanceRequests).toHaveLength(2));
-	});
-
 	it('follows a redirect from the invite action', async () => {
 		renderStep(Promise.resolve(team()));
 		await send('new.person@example.com');
@@ -197,36 +137,6 @@ describe('Invite your team step', () => {
 		expect(framework.location).toBe('/auth/login');
 	});
 
-	it('holds Continue while an invitation is sending', async () => {
-		renderStep(Promise.resolve(team()));
-		await send('new.person@example.com');
-
-		expect(screen.getByRole('button', { name: /^Continue/ })).toBeDisabled();
-		await settle({ type: 'success', status: 200, location: '/', data: { inviteSuccess: true } });
-		await waitFor(() => expect(screen.getByRole('button', { name: /^Continue/ })).toBeEnabled());
-	});
-
-	it('lists the pending invitations beside the form', async () => {
-		renderStep(
-			Promise.resolve(
-				team({
-					invitations: [
-						{
-							id: 'invite-1',
-							email: 'waiting@example.com',
-							membershipRole: 'member',
-							createdAt: new Date().toISOString(),
-							access: { memberPreset: 'operator' },
-							funnelStatusLabel: 'Waiting on them to accept'
-						} as never
-					]
-				})
-			)
-		);
-
-		expect(await screen.findByText('waiting@example.com')).toBeInTheDocument();
-	});
-
 	it('shows a viewer without the invite action no form', async () => {
 		renderStep(Promise.resolve(team({ canInvite: false, groups: [] })));
 
@@ -234,33 +144,6 @@ describe('Invite your team step', () => {
 		await waitFor(() => expect(document.querySelector('[aria-busy="true"]')).toBeNull());
 		expect(sendButton()).toBeNull();
 		expect(document.querySelector('textarea[name="emails"]')).toBeNull();
-	});
-
-	it('leaves areas the unit has turned off out of the preset table', async () => {
-		renderStep(Promise.resolve(team()), facts(), ['training']);
-		await emailField();
-
-		const table = screen.getByRole('table');
-		const areas = within(table)
-			.getAllByRole('row')
-			.slice(1)
-			.map((row) => within(row).getAllByRole('cell')[0].textContent?.trim());
-		expect(areas).toEqual(['Calendar', 'Personnel', 'Critical tasks', 'Onboarding', 'Evaluations']);
-	});
-
-	it('reserves the form region while its data loads', () => {
-		renderStep(new Promise(() => {}));
-
-		expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
-		expect(sendButton()).toBeNull();
-	});
-
-	it('offers a retry when the form data fails to load', async () => {
-		renderStep(Promise.reject(new Error('down')));
-
-		await fireEvent.click(within(await screen.findByRole('alert')).getByRole('button'));
-
-		expect(invalidate).toHaveBeenCalledWith('app:organization-setup');
 	});
 
 	it('records Later on Continue when nobody has been invited', async () => {

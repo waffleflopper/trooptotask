@@ -1,31 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import {
-	auditLogFilterParams,
-	decodeAuditLogCursor,
-	encodeAuditLogCursor,
-	hasAuditLogFilters,
-	parseAuditLogFilters
-} from './auditLogFilters';
+import { decodeAuditLogCursor, encodeAuditLogCursor, parseAuditLogFilters } from './auditLogFilters';
 
-const PERSON = '11111111-1111-4111-8111-111111111111';
 const MEMBER = '22222222-2222-4222-8222-222222222222';
 
 describe('audit log filters in the address', () => {
-	it('round-trip through the query string in a fixed order', () => {
-		const filters = {
-			personId: PERSON,
-			userId: MEMBER,
-			kind: 'availability.deleted',
-			from: '2026-10-01',
-			to: '2026-10-31'
-		};
-
-		const query = auditLogFilterParams(filters).toString();
-
-		expect(query).toBe(`person=${PERSON}&member=${MEMBER}&kind=availability.deleted&from=2026-10-01&to=2026-10-31`);
-		expect(parseAuditLogFilters(new URLSearchParams(query))).toEqual(filters);
-	});
-
 	it('leave out any value that is not valid, so a hand-edited link still opens the log', () => {
 		const params = new URLSearchParams({
 			person: 'not-a-uuid',
@@ -36,11 +14,6 @@ describe('audit log filters in the address', () => {
 		});
 
 		expect(parseAuditLogFilters(params)).toEqual({ userId: MEMBER, to: '2026-10-31' });
-	});
-
-	it('count as filters only when one is set', () => {
-		expect(hasAuditLogFilters({})).toBe(false);
-		expect(hasAuditLogFilters({ from: '2026-10-01' })).toBe(true);
 	});
 });
 

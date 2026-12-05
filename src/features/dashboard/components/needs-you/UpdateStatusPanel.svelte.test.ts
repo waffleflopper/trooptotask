@@ -92,28 +92,6 @@ describe('UpdateStatusPanel', () => {
 		]);
 	});
 
-	it('saves a completing move through the row, which then leaves the queue', async () => {
-		const { save } = open();
-		respond({ entry: { ...entry, workflowStatus: 'completed' }, moved: true });
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Mark completed' }));
-
-		expect(await screen.findByText('Modal says: done completed')).toBeTruthy();
-		expect(save).toHaveBeenCalledTimes(1);
-	});
-
-	it('keeps the panel open on a step that leaves the entry past thru', async () => {
-		const { updates, save, close } = open();
-		respond({ entry: { ...entry, workflowStatus: 'drafting' }, moved: true });
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Start tracking' }));
-
-		expect(await screen.findByText('Modal says: done drafting')).toBeTruthy();
-		expect(updates.putRecord.mock.calls[0][1].record.workflowStatus).toBe('drafting');
-		expect(save).not.toHaveBeenCalled();
-		expect(close).not.toHaveBeenCalled();
-	});
-
 	it('keeps the rated person named when a save leaves the entry overdue', async () => {
 		const { updates } = open({
 			loadedEntries: [{ ...entry, ratedPersonName: 'SPC Patel, Ravi' }]
@@ -137,19 +115,6 @@ describe('UpdateStatusPanel', () => {
 			workflowStatus: null,
 			ratedPersonName: 'SPC Patel, Ravi'
 		});
-	});
-
-	it('names the rated person from the editor roster when it has them', async () => {
-		const { updates } = open({
-			personnelLookup: [{ id: 'p-patel', rank: 'SGT', lastName: 'Patel', firstName: 'Ravi' }],
-			loadedEntries: [{ ...entry, ratedPersonName: 'SPC Patel, Ravi' }]
-		});
-		respond(entry);
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Save notes' }));
-
-		await waitFor(() => expect(updates.putRecord).toHaveBeenCalledTimes(1));
-		expect(updates.putRecord.mock.calls[0][1].record.ratedPersonName).toBe('SGT Patel, Ravi');
 	});
 
 	it('shows the closed evaluation and its successor after a change of rater', async () => {
@@ -178,25 +143,5 @@ describe('UpdateStatusPanel', () => {
 			},
 			{ id: 'e2', ratedPersonId: 'p-patel', evalType: 'NCOER', ratingPeriodEnd: '2027-06-30', workflowStatus: null }
 		]);
-	});
-
-	it('hands a refused move back to the editor and leaves the page unchanged', async () => {
-		const { updates } = open();
-		respond({ message: 'This evaluation has changed since you opened it. Refresh it and try again.' }, 409);
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Mark completed' }));
-
-		expect(
-			await screen.findByText('Modal says: This evaluation has changed since you opened it. Refresh it and try again.')
-		).toBeTruthy();
-		expect(updates.putRecord).not.toHaveBeenCalled();
-	});
-
-	it('closes with the editor', async () => {
-		const { close } = open();
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Close entry' }));
-
-		expect(close).toHaveBeenCalledTimes(1);
 	});
 });

@@ -1,6 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
-import { tick } from 'svelte';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CriticalTasksRoute from './criticalTasksRoute.test.svelte';
 import { criticalTasksWorkspaceLane } from '$features/critical-tasks';
@@ -72,21 +71,6 @@ function person(overrides: Partial<Personnel> = {}): Personnel {
 	};
 }
 
-function completion(overrides: Partial<PersonnelIctCompletion>): PersonnelIctCompletion {
-	return {
-		id: 'completion-1',
-		personnelId: 'person-1',
-		ictTaskId: 'task-1',
-		completedAt: '2098-01-01',
-		validationMethod: 'Demonstration',
-		validatedBy: 'SFC Observer',
-		notes: null,
-		loggedBy: 'user-1',
-		createdAt: '2098-01-01T12:00:00Z',
-		...overrides
-	};
-}
-
 interface RouteRows {
 	personnel?: Personnel[];
 	groups?: Group[];
@@ -150,103 +134,6 @@ describe('critical tasks page', () => {
 		Object.values(criticalTasksWorkspaceLane).forEach((store) => store.unload());
 	});
 
-	it('shows the reports and task library affordances to owners and admins', async () => {
-		renderRoute({ ictTasks: [ictTask] });
-
-		const reportsLink = screen.getByRole('link', { name: 'Reports' });
-		expect(reportsLink.getAttribute('href')).toBe('/org/org-1/critical-tasks/reports');
-		const libraryLink = screen.getByRole('link', { name: 'Task Library' });
-		expect(libraryLink.getAttribute('href')).toBe('/org/org-1/critical-tasks/library');
-	});
-
-	it('uses Critical Tasks Policy Decisions for page affordances', () => {
-		mockOrgContext.role = 'member';
-		mockOrgContext.isOwner = false;
-		mockOrgContext.isAdmin = false;
-		mockOrgContext.isPrivileged = false;
-		mockOrgContext.capabilityMap.criticalTasks = 'configure';
-		renderRoute({ personnel: [person()], groups: [alphaGroup], ictTasks: [ictTask] });
-
-		expect(screen.queryByRole('heading', { name: 'Access Restricted' })).toBeNull();
-		expect(screen.getByRole('link', { name: 'Task Library' }).getAttribute('href')).toBe(
-			'/org/org-1/critical-tasks/library'
-		);
-		expect(screen.getByRole('link', { name: 'Import Completions' }).getAttribute('href')).toBe(
-			'/org/org-1/critical-tasks/import'
-		);
-		expect(screen.getByRole('button', { name: 'Record Completion' })).toBeTruthy();
-	});
-
-	it('keeps Record Completion and Import Completions out of reach until completions have loaded', async () => {
-		let deliver!: (rows: PersonnelIctCompletion[]) => void;
-		const completions = new Promise<PersonnelIctCompletion[]>((resolve) => (deliver = resolve));
-		renderRoute({ personnel: [person()], groups: [alphaGroup], ictTasks: [ictTask], completions });
-
-		expect(screen.getByRole('status', { name: 'Loading Critical Tasks' })).toBeTruthy();
-		expect(screen.queryByRole('button', { name: 'Record Completion' })).toBeNull();
-		expect(screen.queryByRole('link', { name: 'Import Completions' })).toBeNull();
-
-		deliver([completion({})]);
-		const record = await screen.findByRole<HTMLButtonElement>('button', { name: 'Record Completion' });
-		expect([record.disabled, record.getAttribute('title')]).toEqual([false, null]);
-		expect(screen.getByRole('link', { name: 'Import Completions' }).getAttribute('href')).toBe(
-			'/org/org-1/critical-tasks/import'
-		);
-	});
-
-	it('shows an empty roster and a filter miss as distinct Empty states', async () => {
-		const view = renderRoute({ ictTasks: [ictTask] });
-
-		expect(screen.getByText('No personnel yet.')).toBeTruthy();
-		expect(screen.queryByRole('table', { name: 'Critical Tasks readiness matrix' })).toBeNull();
-		view.unmount();
-
-		renderRoute({ personnel: [person()], ictTasks: [ictTask] });
-		await fireEvent.input(screen.getByRole('searchbox', { name: 'Search by name, rank, or MOS' }), {
-			target: { value: 'nobody' }
-		});
-
-		expect(await screen.findByText('No personnel match the current filters.')).toBeTruthy();
-		expect(screen.queryByRole('table', { name: 'Critical Tasks readiness matrix' })).toBeNull();
-		expect(screen.queryByText('No personnel yet.')).toBeNull();
-	});
-
-	it('keeps Export Excel focused and busy while the matrix downloads, refusing another press', async () => {
-		const fetchMock = vi.fn(() => new Promise<Response>(() => {}));
-		vi.stubGlobal('fetch', fetchMock);
-
-		renderRoute({ personnel: [person()], groups: [alphaGroup], ictTasks: [ictTask] });
-		const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Export Excel' });
-		button.focus();
-		await fireEvent.click(button);
-
-		const exporting = await screen.findByRole<HTMLButtonElement>('button', { name: 'Exporting...' });
-		expect([
-			exporting === document.activeElement,
-			exporting.disabled,
-			exporting.getAttribute('aria-disabled'),
-			exporting.getAttribute('aria-busy')
-		]).toEqual([true, false, 'true', 'true']);
-		await fireEvent.click(exporting);
-		expect(fetchMock).toHaveBeenCalledOnce();
-	});
-
-	it('reports a failed matrix export as an alert whose Retry requests the export again', async () => {
-		const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 503 } as Response);
-		vi.stubGlobal('fetch', fetchMock);
-
-		renderRoute({ personnel: [person()], groups: [alphaGroup], ictTasks: [ictTask] });
-		await fireEvent.click(screen.getByRole('button', { name: 'Export Excel' }));
-
-		const alert = await screen.findByRole('alert');
-		expect(within(alert).getByText('Unable to export the matrix')).toBeTruthy();
-		expect(within(alert).getByText('Failed to export critical task matrix')).toBeTruthy();
-
-		await fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }));
-		await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-		expect(fetchMock.mock.calls[1][0]).toBe('/org/org-1/api/critical-tasks/matrix/export');
-	});
-
 	it('exports the matrix with the group, gaps and trimmed search chosen in the toolbar', async () => {
 		const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 503 } as Response);
 		vi.stubGlobal('fetch', fetchMock);
@@ -275,48 +162,5 @@ describe('critical tasks page', () => {
 		expect(fetchMock.mock.calls[0][0]).toBe(
 			'/org/org-1/api/critical-tasks/matrix/export?groupFilter=group-alpha&search=smith&gapsOnly=true'
 		);
-	});
-
-	it('keeps actions a Critical Tasks viewer may not use out of More when every control folds', async () => {
-		mockOrgContext.role = 'member';
-		mockOrgContext.isOwner = false;
-		mockOrgContext.isPrivileged = false;
-		mockOrgContext.capabilityMap.criticalTasks = 'view';
-		const observers: { callback: ResizeObserverCallback; targets: Element[] }[] = [];
-		vi.stubGlobal(
-			'ResizeObserver',
-			class {
-				targets: Element[] = [];
-				constructor(callback: ResizeObserverCallback) {
-					observers.push({ callback, targets: this.targets });
-				}
-				observe(target: Element) {
-					this.targets.push(target);
-				}
-				unobserve() {}
-				disconnect() {}
-			}
-		);
-
-		renderRoute({ personnel: [person()], groups: [alphaGroup], ictTasks: [ictTask] });
-		for (const { callback, targets } of observers) {
-			const entries = targets.map((target) => {
-				const box = [{ inlineSize: target.hasAttribute('data-toolbar-row') ? 1 : 40, blockSize: 32 }];
-				return { target, borderBoxSize: box, contentBoxSize: box };
-			});
-			callback(entries as unknown as ResizeObserverEntry[], {} as ResizeObserver);
-		}
-		await tick();
-
-		const more = screen.getByRole('button', { name: 'More Critical Tasks controls' });
-		more.focus();
-		await fireEvent.keyDown(more, { key: 'Enter' });
-		const menu = await screen.findByRole('menu');
-		expect(within(menu).getByRole('menuitem', { name: 'Group, All groups' })).toBeTruthy();
-		expect(within(menu).getByRole('menuitem', { name: 'Export Excel' })).toBeTruthy();
-		expect(within(menu).getByRole('menuitem', { name: 'Reports' })).toBeTruthy();
-		expect(within(menu).queryByRole('menuitem', { name: 'Task Library' })).toBeNull();
-		expect(within(menu).queryByRole('menuitem', { name: 'Import Completions' })).toBeNull();
-		expect(screen.queryByRole('button', { name: 'Record Completion' })).toBeNull();
 	});
 });

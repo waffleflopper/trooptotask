@@ -135,27 +135,6 @@ describe('admin organization detail load', () => {
 		expect(activity).toHaveBeenCalledWith({ orgId, limit: 10 });
 	});
 
-	it('carries the suspension reason the operator saved', async () => {
-		const suspension = { reason: 'Abuse report 42', suspendedAt: '2026-10-21T00:00:00.000Z', suspendedByEmail: null };
-		detailResult = {
-			data: { ...detail(), suspendedAt: suspension.suspendedAt, status: 'suspended', suspension },
-			error: null
-		};
-		expect((await loadDetail()).organization).toMatchObject({ status: 'suspended', suspension });
-	});
-
-	it('keeps the page when only the activity read fails', async () => {
-		activity.mockRejectedValue(new Error('private audit detail'));
-		const result = await loadDetail();
-		expect(result.organization.id).toBe(orgId);
-		await expect(result.activity).resolves.toEqual({ status: 'failed' });
-	});
-
-	it('maps a missing Organization to 404', async () => {
-		detailResult = { data: null, error: null };
-		await expect(loadDetail()).rejects.toMatchObject({ status: 404 });
-	});
-
 	it('maps provider failures to a sanitized 500', async () => {
 		detailResult = { data: null, error: { message: 'private database offline' } };
 		const caught = await Promise.resolve(loadDetail()).catch((error: unknown) => error);

@@ -56,27 +56,6 @@ describe('createDeletionRequest', () => {
 		});
 	});
 
-	it('creates a pending personnel archival request', async () => {
-		const ctx = buildContext();
-
-		const created = await createDeletionRequest(
-			{ ...ctx, store: ctx.requests },
-			{
-				...validInput,
-				resourceType: 'personnel',
-				resourceId: 'p-1',
-				resourceDescription: 'Archive SGT Smith, Jane',
-				resourceUrl: '/org/test-org/personnel'
-			}
-		);
-
-		expect(created).toMatchObject({
-			resource_type: 'personnel',
-			resource_id: 'p-1',
-			status: 'pending'
-		});
-	});
-
 	it('rejects unknown resource types without creating a request', async () => {
 		const ctx = buildContext();
 

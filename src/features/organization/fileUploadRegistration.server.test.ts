@@ -64,12 +64,6 @@ describe('Organization file registration SDK protocol', () => {
 			expect(run.binding()?.p_object_name).toBe(input.path);
 		}
 	);
-	it.each(['settlement-error', 'settlement-ack'] as const)('does not report completion for %s', async (fault) => {
-		const run = provider(fault);
-		const registration = await registerOrganizationFileUpload(run.client, input);
-		await expect(registration.complete()).rejects.toThrow();
-		expect(run.binding()?.p_object_name).toBe(input.path);
-	});
 	it('reports a lost settlement response even when its safe completion already committed', async () => {
 		const run = provider('settlement-response');
 		const registration = await registerOrganizationFileUpload(run.client, input);

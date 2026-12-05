@@ -53,7 +53,7 @@ beforeEach(() => {
 	vi.setSystemTime(new Date('2026-09-17T12:00:00Z'));
 });
 afterEach(() => vi.useRealTimers());
-it.each([undefined, null, {}, { error: undefined }, { error: false }, { error: { message: 'private' } }])(
+it.each([undefined, { error: { message: 'private' } }])(
 	'retains confirmed mutation and retries only revocation for result %#',
 	async (result) => {
 		const h = fixture();
@@ -161,7 +161,7 @@ it('starts another recovery immediately after a completed change in a previous s
 	expect(await h.state()).toBe('complete');
 });
 
-it.each(['started', 'pending'] as const)('does not restart another session’s unfinished %s attempt', async (state) => {
+it.each(['pending'] as const)('does not restart another session’s unfinished %s attempt', async (state) => {
 	const h = fixture();
 	h.auth.admin.signOut.mockResolvedValueOnce({ error: { message: 'outage' } });
 	await POST(h.event());

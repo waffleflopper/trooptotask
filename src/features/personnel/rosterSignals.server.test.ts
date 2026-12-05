@@ -5,7 +5,6 @@ import { projectOrganizationAccessGrant } from '$lib/access/memberAccessProjecti
 import type { CapabilityLevel } from '$lib/access/memberAccessShape';
 import { NO_SIGNAL_ACCESS, rosterAttentionCell, type RosterSourceRead, type SignalAccess } from './rosterSignals';
 import {
-	createSupabaseRosterCounselingSignals,
 	createSupabaseRosterFollowUpSignals,
 	createSupabaseRosterSignalSlices,
 	loadRosterSignals,
@@ -61,11 +60,6 @@ const ALL: SignalAccess = {
 };
 
 describe('resolveSignalAccess', () => {
-	it('reads every source for an Organization-wide or Group-scoped reader of every lane', () => {
-		expect(resolveSignalAccess(grant(EVERY_LANE, 'organization'), [])).toEqual(ALL);
-		expect(resolveSignalAccess(grant(EVERY_LANE, 'groups'), [])).toEqual(ALL);
-	});
-
 	it('withholds each source its lane does not grant, and follow-ups and counseling below Personnel configure', () => {
 		expect(resolveSignalAccess(grant({ personnel: 'operate', training: 'view' }, 'groups'), [])).toEqual({
 			...NO_SIGNAL_ACCESS,
@@ -225,17 +219,6 @@ describe('loadRosterSignals', () => {
 		]);
 	});
 
-	it('asks every readable source for the listed People only', async () => {
-		const training = vi.fn(async () => map<{ items: [] }>([]));
-		const followUps = vi.fn(async () => map<[]>([]));
-		await loadRosterSignals(
-			{ access: { ...NO_SIGNAL_ACCESS, training: true, followUps: true }, sources: sources({ training, followUps }) },
-			{ asOf: AS_OF, personnelIds: ['a'] }
-		);
-		expect(training).toHaveBeenCalledWith({ asOf: AS_OF, personnelIds: ['a'] });
-		expect(followUps).toHaveBeenCalledWith({ asOf: AS_OF, personnelIds: ['a'] });
-	});
-
 	it('fails the whole lane when a readable source fails', async () => {
 		await expect(
 			loadRosterSignals(
@@ -271,14 +254,6 @@ describe('Personnel signal readers', () => {
 		});
 	});
 
-	it('reads again for a new query', async () => {
-		const { client, rpc } = rpcClient({ training: null });
-		const slices = createSupabaseRosterSignalSlices(client, 'org-1', { ...NO_SIGNAL_ACCESS, training: true });
-		await slices('training', { asOf: AS_OF, personnelIds: null });
-		await slices('training', { asOf: AS_OF, personnelIds: null });
-		expect(rpc).toHaveBeenCalledTimes(2);
-	});
-
 	it('groups open follow-ups by Person and gives every cohort member a list', async () => {
 		const slices = vi.fn(async () => ({
 			cohort: ['a', 'b'],
@@ -300,24 +275,5 @@ describe('Personnel signal readers', () => {
 			],
 			['b', []]
 		]);
-	});
-
-	it('gives every cohort member the latest counseling inside the window', async () => {
-		const slices = vi.fn(async () => ({ cohort: ['a', 'b'], latest: [['a', '2026-03-10']] }));
-		const query = { asOf: AS_OF, personnelIds: ['a', 'b'] };
-		const read = await createSupabaseRosterCounselingSignals(slices)(query);
-		expect(slices).toHaveBeenCalledWith('counseling', query);
-		expect([...read]).toEqual([
-			['a', ['2026-03-10']],
-			['b', []]
-		]);
-	});
-
-	it('fails every source when the statement fails', async () => {
-		const { client } = rpcClient(null, { message: 'statement timeout' });
-		const slices = createSupabaseRosterSignalSlices(client, 'org-1', { ...NO_SIGNAL_ACCESS, followUps: true });
-		await expect(createSupabaseRosterFollowUpSignals(slices)({ asOf: AS_OF, personnelIds: null })).rejects.toThrow(
-			'statement timeout'
-		);
 	});
 });

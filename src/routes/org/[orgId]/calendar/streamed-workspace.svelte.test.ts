@@ -84,12 +84,6 @@ function workspace() {
 	};
 	return {
 		value,
-		resolveExcept(target?: 'availability' | 'specialDays' | 'assignments') {
-			const october = range('10');
-			if (target !== 'availability') availability.resolve(october.availabilityEntries);
-			if (target !== 'specialDays') specialDays.resolve(october.specialDays);
-			if (target !== 'assignments') assignments.resolve({ types: [], assignments: october.dailyAssignments });
-		},
 		resolve() {
 			const october = range('10');
 			availability.resolve(october.availabilityEntries);
@@ -104,35 +98,6 @@ afterEach(() => {
 	Object.values(calendarWorkspaceLane).forEach((store) => store.unload());
 	vi.unstubAllGlobals();
 });
-
-it.each(['availability', 'specialDays', 'assignments'] as const)(
-	'keeps child actions and requests unavailable while the %s bootstrap stream is pending',
-	async (target) => {
-		const bootstrap = workspace();
-		bootstrap.resolveExcept(target);
-		const nextRange = range('12');
-		const fetchMock = vi.fn(async () => ({ ok: true, json: async () => nextRange }));
-		vi.stubGlobal('fetch', fetchMock);
-		let rangeLoaded = false;
-		const children = createRawSnippet(() => ({
-			render: () => '<section>Calendar workspace</section>',
-			setup() {
-				void fetch('/org/org-1/api/calendar-range?rangeStart=2026-12-01&rangeEnd=2026-12-31').then(() => {
-					rangeLoaded = true;
-				});
-			}
-		}));
-		render(Layout, { props: { children, data: { calendar: { data: Promise.resolve(bootstrap.value) } } } });
-		await waitFor(() => expect(screen.getByRole('status')).toBeTruthy());
-		expect(screen.queryByText('Calendar workspace')).toBeNull();
-		expect(fetchMock).not.toHaveBeenCalled();
-		bootstrap.resolve();
-		await waitFor(() => expect(rangeLoaded).toBe(true));
-		expect(screen.getByText('Calendar workspace')).toBeTruthy();
-		expect(calendarAvailabilitySource.items.map((item) => item.id)).toEqual(['availability-10']);
-		expect(calendarAssignmentsSource.assignments.map((item) => item.id)).toEqual(['assignment-10']);
-	}
-);
 
 it('does not reopen a denied workspace when its abandoned bootstrap streams resolve', async () => {
 	const bootstrap = workspace();
@@ -177,29 +142,6 @@ async function typedDraft(shell = shellFor('org-1')) {
 	await fireEvent.input(draft(), { target: { value: 'Keep this draft' } });
 	return { children, ...view };
 }
-
-it('keeps the child workspace and its unsaved state while a refresh of the same Organization streams', async () => {
-	const { children, rerender } = await typedDraft();
-	const next = workspace();
-	await rerender({ children, data: { shell: shellFor('org-1'), calendar: { data: Promise.resolve(next.value) } } });
-	await new Promise((resolve) => setTimeout(resolve, 0));
-	expect(draft().value).toBe('Keep this draft');
-	expect(screen.queryByRole('status')).toBeNull();
-
-	next.resolve();
-	await waitFor(() => expect(calendarAssignmentsSource.assignments.map((item) => item.id)).toEqual(['assignment-10']));
-	expect(draft().value).toBe('Keep this draft');
-});
-
-it('keeps the child workspace and reports the failure when a refresh rejects', async () => {
-	const { children, rerender } = await typedDraft();
-	const rejected = Promise.reject(new Error('availability failed'));
-	rejected.catch(() => {});
-	await rerender({ children, data: { shell: shellFor('org-1'), calendar: { data: rejected } } });
-	expect((await screen.findByRole('alert')).textContent).toContain('could not be refreshed');
-	expect(draft().value).toBe('Keep this draft');
-	expect(calendarAvailabilitySource.items.map((item) => item.id)).toEqual(['availability-10']);
-});
 
 it.each([
 	['Organization', shellFor('org-2')],
@@ -246,16 +188,4 @@ it('replaces the child workspace when a refresh comes back access restricted', a
 	await waitFor(() => expect(screen.getByRole('heading', { name: 'Access Restricted' })).toBeTruthy());
 	expect(screen.queryByLabelText('Unsaved notes')).toBeNull();
 	expect(calendarAvailabilitySource.items).toEqual([]);
-});
-
-it('preserves unsaved child state when page data retains the same workspace', async () => {
-	const bootstrap = workspace();
-	bootstrap.resolve();
-	const data = Promise.resolve(bootstrap.value);
-	const children = createRawSnippet(() => ({ render: () => '<input aria-label="Unsaved notes" />' }));
-	const { rerender } = render(Layout, { props: { children, data: { calendar: { data } } } });
-	await waitFor(() => expect(screen.getByLabelText('Unsaved notes')).toBeTruthy());
-	await fireEvent.input(screen.getByLabelText('Unsaved notes'), { target: { value: 'Keep this draft' } });
-	await rerender({ children, data: { calendar: { data }, pageResult: 'Updated report' } });
-	expect((screen.getByLabelText('Unsaved notes') as HTMLInputElement).value).toBe('Keep this draft');
 });

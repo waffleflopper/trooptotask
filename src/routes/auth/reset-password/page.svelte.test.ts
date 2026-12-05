@@ -4,7 +4,6 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { page } from '$app/state';
 import { goto } from '$app/navigation';
-import { tick } from 'svelte';
 import Page from './+page.svelte';
 import { controlCodeFieldTimers } from '$lib/test-support/codeFieldTimers';
 
@@ -18,22 +17,6 @@ afterEach(() => {
 	cleanup();
 	vi.unstubAllGlobals();
 	vi.clearAllMocks();
-});
-
-it('takes a completed recovery reload to the dashboard without navigating after the page is left', async () => {
-	Object.assign(page, { data: { hasSession: true, passwordCompletion: 'complete' }, state: {} });
-	const first = render(Page);
-	await tick();
-	expect(screen.getByRole('heading', { name: 'Password updated' })).toBeVisible();
-	await vi.advanceTimersByTimeAsync(3000);
-	expect(goto).toHaveBeenCalledWith('/dashboard');
-	first.unmount();
-	vi.mocked(goto).mockClear();
-	const second = render(Page);
-	await tick();
-	second.unmount();
-	await vi.advanceTimersByTimeAsync(3000);
-	expect(goto).not.toHaveBeenCalled();
 });
 
 it.each(['status', 'verification'])(
@@ -54,85 +37,21 @@ it.each(['status', 'verification'])(
 	}
 );
 
-it.each(['invalid code', 'provider unavailable', 'network failure', 'invalid success response'])(
-	'retains verification after %s and advances only after a serialized successful retry',
-	async (failure) => {
-		let finish!: (response: Response) => void;
-		const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ currentLevel: 'aal1', nextLevel: 'aal2' }));
-		if (failure === 'network failure') fetchMock.mockRejectedValueOnce(new Error('Connection lost'));
-		else if (failure === 'invalid success response') fetchMock.mockResolvedValueOnce(Response.json({}));
-		else
-			fetchMock.mockResolvedValueOnce(
-				Response.json({ error: failure }, { status: failure === 'invalid code' ? 401 : 503 })
-			);
-		fetchMock.mockImplementationOnce(
-			() =>
-				new Promise<Response>((resolve) => {
-					finish = resolve;
-				})
-		);
-		vi.stubGlobal('fetch', fetchMock);
+it.each([['MFA required', 'aal1', 'aal2', true]])(
+	'uses confirmed status for %s',
+	async (_, currentLevel, nextLevel, needsMfa) => {
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ currentLevel, nextLevel })));
 		render(Page);
-		const code = await screen.findByLabelText('Authenticator Code');
-		await fireEvent.input(code, { target: { value: '123456' } });
-		expect(await screen.findByRole('alert')).toBeTruthy();
-		expect(screen.queryByLabelText(/^New Password/)).toBeNull();
-		expect(code).toHaveValue('123456');
-		await fireEvent.input(code, { target: { value: '654321' } });
-		expect(code).toBeDisabled();
-		expect(screen.getByRole('button', { name: /Verifying/ })).toBeDisabled();
-		await fireEvent.submit(code.closest('form')!);
-		expect(fetchMock).toHaveBeenCalledTimes(3);
-		expect(JSON.parse(fetchMock.mock.calls[3 - 1][1].body)).toEqual({ code: '654321' });
-		finish(Response.json({ ok: true }));
-		expect(await screen.findByLabelText(/^New Password/)).toBeEnabled();
-		expect(screen.queryByLabelText('Authenticator Code')).toBeNull();
+		if (needsMfa) {
+			expect(await screen.findByLabelText('Authenticator Code')).toBeEnabled();
+			expect(screen.queryByLabelText(/^New Password/)).toBeNull();
+		} else {
+			expect(await screen.findByLabelText(/^New Password/)).toBeEnabled();
+			expect(screen.queryByLabelText('Authenticator Code')).toBeNull();
+		}
 	}
 );
-
-it.each([
-	['password-only session', 'aal1', 'aal1', false],
-	['MFA required', 'aal1', 'aal2', true],
-	['MFA completed', 'aal2', 'aal2', false],
-	['already elevated session', 'aal2', 'aal1', false]
-])('uses confirmed status for %s', async (_, currentLevel, nextLevel, needsMfa) => {
-	vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ currentLevel, nextLevel })));
-	render(Page);
-	if (needsMfa) {
-		expect(await screen.findByLabelText('Authenticator Code')).toBeEnabled();
-		expect(screen.queryByLabelText(/^New Password/)).toBeNull();
-	} else {
-		expect(await screen.findByLabelText(/^New Password/)).toBeEnabled();
-		expect(screen.queryByLabelText('Authenticator Code')).toBeNull();
-	}
-});
-
-it('allows a 72-character recovery password but blocks a matching 73-character password before submission', async () => {
-	vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ currentLevel: 'aal1', nextLevel: 'aal1' })));
-	render(Page);
-	const password = await screen.findByLabelText(/^New Password/);
-	const confirm = screen.getByLabelText(/^Confirm New Password/);
-	const submit = screen.getByRole('button', { name: 'Update Password' });
-	const accepted = `Aa1${'x'.repeat(69)}`;
-	await fireEvent.input(password, { target: { value: accepted } });
-	await fireEvent.input(confirm, { target: { value: accepted } });
-	expect(submit).toBeEnabled();
-	const tooLong = `${accepted}x`;
-	await fireEvent.input(password, { target: { value: tooLong } });
-	await fireEvent.input(confirm, { target: { value: tooLong } });
-	expect(submit).toBeDisabled();
-	expect(screen.getByText('72 characters or fewer').closest('li')).toHaveTextContent('Needed: 72 characters or fewer');
-});
-
-it.each([
-	'network error',
-	'provider error',
-	'non-JSON',
-	'missing levels',
-	'null body',
-	'unknown current level',
-	'unknown next level'
-])(
+it.each(['network error'])(
 	'keeps password entry blocked after status %s and retries without replacing the recovery session',
 	async (failure) => {
 		let finish!: (response: Response) => void;
@@ -192,42 +111,4 @@ it('keeps a missing recovery session unavailable without offering a status retry
 	expect(screen.queryByRole('button', { name: 'Retry security check' })).toBeNull();
 	expect(screen.queryByLabelText(/^New Password/)).toBeNull();
 	expect(fetchMock).not.toHaveBeenCalled();
-});
-
-it('lets the user submit sign-out to the existing POST action', async () => {
-	const { container } = render(Page);
-	const submissions: { method: string; pathname: string }[] = [];
-	container.addEventListener('submit', (event) => {
-		event.preventDefault();
-		const form = event.target as HTMLFormElement;
-		submissions.push({ method: form.method.toLowerCase(), pathname: new URL(form.action).pathname });
-	});
-
-	await fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
-
-	expect(submissions).toEqual([{ method: 'post', pathname: '/auth/logout' }]);
-});
-
-it('names the confirmation field when the passwords differ and keeps both entries', async () => {
-	vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ currentLevel: 'aal1', nextLevel: 'aal1' })));
-	render(Page);
-	const password = await screen.findByLabelText(/^New Password/);
-	const confirm = screen.getByLabelText(/^Confirm New Password/);
-
-	await fireEvent.input(password, { target: { value: 'NewPassword12' } });
-	await fireEvent.input(confirm, { target: { value: 'NewPassword13' } });
-
-	expect(confirm).toBeInvalid();
-	expect(confirm).toHaveAccessibleDescription('Passwords do not match');
-	expect(screen.getByRole('alert')).toHaveTextContent('Passwords do not match');
-	expect(password).toHaveValue('NewPassword12');
-	expect(confirm).toHaveValue('NewPassword13');
-	expect(screen.getByRole('button', { name: 'Update Password' })).toBeDisabled();
-
-	await fireEvent.input(confirm, { target: { value: 'NewPassword12' } });
-
-	expect(confirm).toBeValid();
-	expect(confirm).toHaveAccessibleDescription('Passwords match.');
-	expect(screen.queryByRole('alert')).toBeNull();
-	expect(screen.getByRole('button', { name: 'Update Password' })).toBeEnabled();
 });

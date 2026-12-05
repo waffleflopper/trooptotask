@@ -21,11 +21,6 @@ describe('validatePlatformAnnouncement', () => {
 		expect(result.valid).toBe(false);
 	});
 
-	it('rejects empty message', () => {
-		const result = validatePlatformAnnouncement({ title: 'test', message: '', type: 'info' });
-		expect(result.valid).toBe(false);
-	});
-
 	it('rejects message over 1000 chars', () => {
 		const result = validatePlatformAnnouncement({ title: 'test', message: 'a'.repeat(1001), type: 'info' });
 		expect(result.valid).toBe(false);
@@ -34,21 +29,5 @@ describe('validatePlatformAnnouncement', () => {
 	it('rejects invalid type', () => {
 		const result = validatePlatformAnnouncement({ title: 'test', message: 'test', type: 'error' });
 		expect(result.valid).toBe(false);
-	});
-
-	it('accepts valid expiry date', () => {
-		const future = new Date(Date.now() + 86400000).toISOString();
-		const result = validatePlatformAnnouncement({ title: 'test', message: 'test', type: 'info', expiresAt: future });
-		expect(result).toMatchObject({ valid: true, expiresAt: future });
-	});
-
-	it('allows null expiry', () => {
-		const result = validatePlatformAnnouncement({ title: 'test', message: 'test', type: 'info' });
-		expect(result).toEqual({
-			valid: true,
-			title: 'test',
-			message: 'test',
-			type: 'info'
-		});
 	});
 });

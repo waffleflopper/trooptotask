@@ -134,21 +134,6 @@ describe('Organization runtime settings with the actual SDK', () => {
 		]);
 		await expect(fixture('failure').reader.findMemberLabels(ORG, [first])).rejects.toThrow('Settings unavailable');
 	});
-	it('reads many contributors in a single request instead of one per chunk', async () => {
-		const ids = Array.from({ length: 250 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`);
-		let requests = 0;
-		const client = createClient('http://settings.invalid', 'synthetic-request-key', {
-			auth: { persistSession: false, autoRefreshToken: false },
-			global: {
-				fetch: async () => {
-					requests += 1;
-					return Response.json([]);
-				}
-			}
-		});
-		await createSupabaseOrganizationSettingsReader(client).findMemberLabels(ORG, ids);
-		expect(requests).toBe(1);
-	});
 	it('constructs lazily and reads only the requested policy/scalar facts for the canonical Organization', async () => {
 		const { reader, requests } = fixture(0);
 		expect(requests).toEqual([]);
@@ -208,13 +193,6 @@ describe('Organization runtime settings with the actual SDK', () => {
 			}
 		]);
 	});
-	it.each([null, 'missing'] as const)(
-		'keeps missing document defaults at the owning application boundary (%s)',
-		async (value) => {
-			const { reader } = fixture(value);
-			expect(await loadPersonnelDocumentStorageCapBytes(reader, ORG)).toBe(104857600);
-		}
-	);
 	it('propagates provider failures from each narrow read and document-cap loading', async () => {
 		const { reader } = fixture('failure');
 		await expect(reader.findPolicies(ORG)).rejects.toThrow('Settings unavailable');

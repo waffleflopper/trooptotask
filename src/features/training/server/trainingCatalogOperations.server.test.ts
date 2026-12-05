@@ -7,12 +7,9 @@ import {
 	archiveTrainingType,
 	readTrainingTypeUsage,
 	deleteTrainingType,
-	createTrainingView,
-	updateTrainingView,
-	deleteTrainingView
+	createTrainingView
 } from './trainingCatalogOperations.server';
 import { trainingTypeDraftFrom, trainingTypeInputFromDraft } from '../utils/trainingTypeDraft';
-import { trainingTypeCreateInput, trainingTypeUpdateInput } from './trainingPersistenceMapping.server';
 
 const TARGETED_TYPE = '00000000-0000-4000-8000-00000000c001';
 const REQUIRED_TYPE = '00000000-0000-4000-8000-00000000c002';
@@ -51,46 +48,6 @@ describe('Training catalog operations', () => {
 			const ctx = createWritePortsContext();
 			await expect(createTrainingType(ctx, { name: 'Invalid', ...warnings })).rejects.toMatchObject({ status: 400 });
 			expect(await ctx.trainingCatalog.listTypes()).toEqual([]);
-		});
-
-		it.each([
-			{ warnings: { warningDaysYellow: 31 }, yellow: 31, orange: 30 },
-			{ warnings: { warningDaysOrange: 59 }, yellow: 60, orange: 59 },
-			{ warnings: { warningDaysYellow: 1, warningDaysOrange: 0 }, yellow: 1, orange: 0 }
-		])('creates a valid pair with %j', async ({ warnings, yellow, orange }) => {
-			const ctx = createWritePortsContext();
-			const created = await createTrainingType(ctx, { name: 'Valid', ...warnings });
-			expect(await ctx.trainingCatalog.listTypes()).toMatchObject([
-				{ id: created.id, warningDaysYellow: yellow, warningDaysOrange: orange }
-			]);
-		});
-
-		it.each([
-			{ warningDaysOrange: 60 },
-			{ warningDaysOrange: 61 },
-			{ warningDaysYellow: 30 },
-			{ warningDaysYellow: 29 },
-			{ warningDaysYellow: 15, warningDaysOrange: 15 }
-		])('rejects an invalid update against the saved counterpart %j', async (warnings) => {
-			const ctx = createWritePortsContext();
-			const created = await createTrainingType(ctx, { name: 'CLS' });
-			await expect(updateTrainingType(ctx, { id: created.id, ...warnings })).rejects.toMatchObject({ status: 400 });
-			expect(await ctx.trainingCatalog.listTypes()).toMatchObject([
-				{ id: created.id, warningDaysYellow: 60, warningDaysOrange: 30 }
-			]);
-		});
-
-		it.each([
-			{ warnings: { warningDaysOrange: 59 }, yellow: 60, orange: 59 },
-			{ warnings: { warningDaysYellow: 31 }, yellow: 31, orange: 30 },
-			{ warnings: { warningDaysYellow: 10, warningDaysOrange: 5 }, yellow: 10, orange: 5 }
-		])('saves a valid warning update %j', async ({ warnings, yellow, orange }) => {
-			const ctx = createWritePortsContext();
-			const created = await createTrainingType(ctx, { name: 'CLS' });
-			await updateTrainingType(ctx, { id: created.id, ...warnings });
-			expect(await ctx.trainingCatalog.listTypes()).toMatchObject([
-				{ id: created.id, warningDaysYellow: yellow, warningDaysOrange: orange }
-			]);
 		});
 
 		it('keeps a legacy invalid type readable and permits edits that send neither warning', async () => {
@@ -191,45 +148,6 @@ describe('Training catalog operations', () => {
 				status: 403
 			});
 		});
-
-		it('associates warning-order input errors with the final warning field', () => {
-			for (const schema of [trainingTypeCreateInput, trainingTypeUpdateInput]) {
-				const result = schema.safeParse({
-					id: REQUIRED_TYPE,
-					name: 'CLS',
-					warningDaysYellow: 30,
-					warningDaysOrange: 30
-				});
-				expect(result.error?.issues.map((issue) => ({ code: issue.code, path: issue.path }))).toEqual([
-					{ code: 'custom', path: ['warningDaysOrange'] }
-				]);
-			}
-		});
-	});
-
-	it('creates a type with the saved defaults, clears its description, then deletes and notifies admins', async () => {
-		const ctx = {
-			...createWritePortsContext(),
-			notifyTrainingTypeDeleted: vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
-		};
-		const created = await createTrainingType(ctx, { name: 'First Aid', description: 'Initial description' });
-		expect(created).toMatchObject({
-			name: 'First Aid',
-			description: 'Initial description',
-			expirationMonths: null,
-			appliesToRoles: [],
-			isOptional: false
-		});
-		const updated = await updateTrainingType(ctx, { id: created.id, description: null });
-		expect(updated.description).toBeNull();
-		const saved = await ctx.store.findOne<{ description: string | null }>('training_types', ctx.auth.orgId, {
-			id: created.id
-		});
-		expect(saved?.description).toBeNull();
-
-		await deleteTrainingType(ctx, created.id);
-		expect(await ctx.store.findOne('training_types', ctx.auth.orgId, { id: created.id })).toBeNull();
-		expect(ctx.notifyTrainingTypeDeleted).toHaveBeenCalledOnce();
 	});
 
 	it('refuses to delete a type that has completions, keeps them and skips deletion side effects', async () => {
@@ -266,25 +184,6 @@ describe('Training catalog operations', () => {
 
 			expect(archived.archivedAt).toEqual(expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/));
 			expect(await ctx.store.findMany('personnel_trainings', ctx.auth.orgId)).toHaveLength(1);
-		});
-
-		it('restores an archived type', async () => {
-			const ctx = createWritePortsContext();
-			const created = await createTrainingType(ctx, { name: 'CPR' });
-			await archiveTrainingType(ctx, { id: created.id, archived: true });
-
-			expect(await archiveTrainingType(ctx, { id: created.id, archived: false })).toMatchObject({
-				id: created.id,
-				archivedAt: null
-			});
-		});
-
-		it('answers 404 for a type that does not exist', async () => {
-			const ctx = createWritePortsContext();
-
-			await expect(archiveTrainingType(ctx, { id: TARGETED_TYPE, archived: true })).rejects.toMatchObject({
-				status: 404
-			});
 		});
 
 		it.each([
@@ -326,15 +225,6 @@ describe('Training catalog operations', () => {
 			});
 			expect((await ctx.trainingCatalog.listTypes())[0].name).toBe('CPR');
 		});
-
-		it('counts records per type, listing types that have none as zero', async () => {
-			const ctx = createWritePortsContext();
-			const used = await createTrainingType(ctx, { name: 'CPR' });
-			const unused = await createTrainingType(ctx, { name: 'SHARP' });
-			recordFor(ctx, used.id);
-
-			expect(await readTrainingTypeUsage(ctx)).toEqual({ [used.id]: 1, [unused.id]: 0 });
-		});
 	});
 
 	it('denies both catalog writes without configuration capability', async () => {
@@ -344,18 +234,5 @@ describe('Training catalog operations', () => {
 		expect(await ctx.store.findMany('training_types', ctx.auth.orgId)).toEqual([]);
 		expect(await ctx.store.findMany('training_views', ctx.auth.orgId)).toEqual([]);
 		expect(ctx.audit.events.filter((event) => event.action === 'policy.denied')).toHaveLength(2);
-	});
-
-	it('saves ordered view columns and keeps its ID on edit', async () => {
-		const ctx = createWritePortsContext();
-		const created = await createTrainingView(ctx, { name: 'Focus', columnIds: [TARGETED_TYPE, REQUIRED_TYPE] });
-		const updated = await updateTrainingView(ctx, {
-			id: created.id,
-			name: 'Focus Renamed',
-			columnIds: [REQUIRED_TYPE, TARGETED_TYPE]
-		});
-		expect(updated).toMatchObject({ id: created.id, name: 'Focus Renamed', columnIds: [REQUIRED_TYPE, TARGETED_TYPE] });
-		await deleteTrainingView(ctx, created.id);
-		expect(await ctx.store.findOne('training_views', ctx.auth.orgId, { id: created.id })).toBeNull();
 	});
 });

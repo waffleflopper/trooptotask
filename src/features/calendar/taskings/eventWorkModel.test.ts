@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-	datesChanged,
 	eventWorkPhase,
 	groupEventWork,
 	taskingSummaryRowSchema,
@@ -91,10 +90,6 @@ describe('groupEventWork', () => {
 			['closeout', ['b', 't']]
 		]);
 	});
-
-	it('returns nothing when no Tasking is linked', () => {
-		expect(groupEventWork(EVENT, [], [])).toEqual([]);
-	});
 });
 
 describe('taskingsToReview', () => {
@@ -135,13 +130,6 @@ describe('taskingsToReview', () => {
 	});
 });
 
-describe('datesChanged', () => {
-	it('compares both dates', () => {
-		expect(datesChanged(EVENT, { ...EVENT })).toBe(false);
-		expect(datesChanged(EVENT, { ...EVENT, endsOn: '2026-10-24' })).toBe(true);
-	});
-});
-
 describe('taskingSummaryRowSchema', () => {
 	const row = {
 		id: 'x',
@@ -154,22 +142,6 @@ describe('taskingSummaryRowSchema', () => {
 		execution_starts_on: '2026-10-20',
 		execution_ends_on: '2026-10-22'
 	};
-
-	it('reads a Group row and an Organization row', () => {
-		expect(taskingSummaryRowSchema.parse(row)).toEqual({
-			id: 'x',
-			title: 'Bravo litter teams',
-			responsibility: { kind: 'group', name: 'Bravo' },
-			status: 'blocked',
-			requiredCount: 6,
-			pickedCount: 2,
-			suspenseOn: '2026-10-22',
-			execution: { startsOn: '2026-10-20', endsOn: '2026-10-22' }
-		});
-		expect(taskingSummaryRowSchema.parse({ ...row, responsible_group_name: null })).toMatchObject({
-			responsibility: { kind: 'organization' }
-		});
-	});
 
 	it('refuses a row carrying any field beyond the summary', () => {
 		expect(() => taskingSummaryRowSchema.parse({ ...row, block_reason: 'No vehicle' })).toThrow();

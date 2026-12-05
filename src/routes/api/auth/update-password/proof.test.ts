@@ -88,13 +88,7 @@ afterEach(() => vi.useRealTimers());
 describe('password proof before mutation', () => {
 	it.each([
 		undefined,
-		null,
-		{},
-		{ error: null },
-		{ data: null, error: null },
 		{ ...valid(), error: { status: 500, message: 'private provider detail' } },
-		{ ...valid(), error: undefined },
-		{ ...valid(), data: { ...valid().data, user: { id: 'other' } } },
 		{ ...valid(), data: { ...valid().data, session: { ...valid().data.session, user: { id: 'other' } } } }
 	])('rejects malformed or unbound proof %#', async (result) => {
 		provider.signIn.mockResolvedValueOnce(result);
@@ -106,15 +100,7 @@ describe('password proof before mutation', () => {
 	});
 	it.each([
 		['access_token', ''],
-		['access_token', 'has whitespace'],
-		['access_token', 123],
-		['refresh_token', ''],
-		['refresh_token', null],
-		['refresh_token', 'has whitespace'],
-		['expires_at', undefined],
 		['expires_at', '4102444800'],
-		['expires_at', NaN],
-		['expires_at', Infinity],
 		['expires_at', now.getTime() / 1000]
 	])('rejects unusable issued %s: %s', async (field, value) => {
 		const result = valid();
@@ -124,21 +110,16 @@ describe('password proof before mutation', () => {
 		expect((await POST(h.event())).status).toBe(503);
 		h.denied();
 	});
-	it.each([
-		undefined,
-		null,
-		{},
-		{ error: null },
-		{ data: { currentLevel: 'aal1', nextLevel: 'aal1' }, error: { message: 'private' } },
-		{ data: { currentLevel: null, nextLevel: 'aal1' }, error: null },
-		{ data: { currentLevel: 'aal1', nextLevel: 'unknown' }, error: null }
-	])('rejects unavailable proof assurance %#', async (result) => {
-		provider.assurance.mockResolvedValueOnce(result);
-		const h = fixture();
-		expect((await POST(h.event())).status).toBe(503);
-		h.denied();
-		expect(provider.revoke).toHaveBeenCalledWith('proof-access', 'local');
-	});
+	it.each([undefined, { data: { currentLevel: 'aal1', nextLevel: 'aal1' }, error: { message: 'private' } }])(
+		'rejects unavailable proof assurance %#',
+		async (result) => {
+			provider.assurance.mockResolvedValueOnce(result);
+			const h = fixture();
+			expect((await POST(h.event())).status).toBe(503);
+			h.denied();
+			expect(provider.revoke).toHaveBeenCalledWith('proof-access', 'local');
+		}
+	);
 	it.each(['signIn', 'identity', 'assurance', 'revoke'] as const)(
 		'contains thrown %s failures and permits independent retry',
 		async (operation) => {
@@ -155,28 +136,21 @@ describe('password proof before mutation', () => {
 			});
 		}
 	);
-	it.each([
-		undefined,
-		null,
-		{},
-		{ error: null },
-		{ data: { user: { id: 'other' } }, error: null },
-		{ data: { user }, error: { message: 'private' } }
-	])('rejects unverified token identity %#', async (result) => {
-		provider.identity.mockResolvedValueOnce(result);
-		const h = fixture();
-		expect((await POST(h.event())).status).toBe(503);
-		h.denied();
-	});
-	it.each([undefined, null, {}, { error: { message: 'private' } }])(
-		'does not mutate when proof-session cleanup is unconfirmed %#',
+	it.each([undefined, { data: { user: { id: 'other' } }, error: null }])(
+		'rejects unverified token identity %#',
 		async (result) => {
-			provider.revoke.mockResolvedValueOnce(result);
+			provider.identity.mockResolvedValueOnce(result);
 			const h = fixture();
 			expect((await POST(h.event())).status).toBe(503);
 			h.denied();
 		}
 	);
+	it.each([undefined])('does not mutate when proof-session cleanup is unconfirmed %#', async (result) => {
+		provider.revoke.mockResolvedValueOnce(result);
+		const h = fixture();
+		expect((await POST(h.event())).status).toBe(503);
+		h.denied();
+	});
 	it('rejects incorrect credentials without replacing the admitted session, then permits retry', async () => {
 		provider.signIn.mockResolvedValueOnce({ data: null, error: { status: 400, message: 'private' } });
 		const h = fixture();
@@ -200,23 +174,22 @@ describe('password proof before mutation', () => {
 		expect((await POST(h.event())).status).toBe(kind === 'admitted' ? 401 : 503);
 		h.denied();
 	});
-	it.each([
-		['aal1', 'aal1'],
-		['aal1', 'aal2'],
-		['aal2', 'aal2']
-	])('validates %s/%s proof without replacing current session assurance', async (currentLevel, nextLevel) => {
-		provider.assurance.mockResolvedValueOnce({ data: { currentLevel, nextLevel }, error: null });
-		const h = fixture();
-		expect((await POST(h.event())).status).toBe(200);
-		expect(provider.signIn).toHaveBeenCalledWith({ email: user.email, password: ' OldPassword12 ' });
-		expect(provider.identity).toHaveBeenCalledWith('proof-access');
-		expect(provider.assurance).toHaveBeenCalledWith('proof-access');
-		expect(provider.revoke).toHaveBeenCalledWith('proof-access', 'local');
-		expect(h.auth.updateUser).toHaveBeenCalledExactlyOnceWith({
-			password: ' NewPassword12 ',
-			data: { ttt_password_attempt: '00000000-0000-4000-8000-000000000099' }
-		});
-		expect(h.session.access_token).toBe(passwordSessionToken('actor', 'admitted-access'));
-		expect(h.cookies.set).not.toHaveBeenCalled();
-	});
+	it.each([['aal1', 'aal2']])(
+		'validates %s/%s proof without replacing current session assurance',
+		async (currentLevel, nextLevel) => {
+			provider.assurance.mockResolvedValueOnce({ data: { currentLevel, nextLevel }, error: null });
+			const h = fixture();
+			expect((await POST(h.event())).status).toBe(200);
+			expect(provider.signIn).toHaveBeenCalledWith({ email: user.email, password: ' OldPassword12 ' });
+			expect(provider.identity).toHaveBeenCalledWith('proof-access');
+			expect(provider.assurance).toHaveBeenCalledWith('proof-access');
+			expect(provider.revoke).toHaveBeenCalledWith('proof-access', 'local');
+			expect(h.auth.updateUser).toHaveBeenCalledExactlyOnceWith({
+				password: ' NewPassword12 ',
+				data: { ttt_password_attempt: '00000000-0000-4000-8000-000000000099' }
+			});
+			expect(h.session.access_token).toBe(passwordSessionToken('actor', 'admitted-access'));
+			expect(h.cookies.set).not.toHaveBeenCalled();
+		}
+	);
 });

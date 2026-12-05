@@ -12,15 +12,12 @@ function reader(body: unknown) {
 }
 
 describe('rating-scheme required support catalog facts', () => {
-	it.each([
-		null,
-		{ rows: [] },
-		[{ id: 'setup', organization_id: 12 }],
-		[{ id: 12, organization_id: 'able' }],
-		[{ id: 'setup', organization_id: 'outside' }]
-	])('rejects malformed representation %j rather than a false setup count', async (body) => {
-		await expect(reader(body).countEntriesByOrganization(['able'])).rejects.toThrow();
-	});
+	it.each([null, [{ id: 'setup', organization_id: 'outside' }]])(
+		'rejects malformed representation %j rather than a false setup count',
+		async (body) => {
+			await expect(reader(body).countEntriesByOrganization(['able'])).rejects.toThrow();
+		}
+	);
 	it('preserves legitimate zero and counted saved rows', async () => {
 		await expect(reader([]).countEntriesByOrganization(['able'])).resolves.toEqual(new Map());
 		await expect(

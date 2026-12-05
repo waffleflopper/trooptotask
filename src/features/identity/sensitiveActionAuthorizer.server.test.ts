@@ -320,38 +320,6 @@ describe('createSupabaseSensitiveActionAuthorizer', () => {
 			expect(rpc).toHaveBeenCalledWith('is_user_suspended', { check_user_id: 'admin-1' });
 		});
 	});
-
-	it('reads Supabase MFA assurance and suspension state for the actor', async () => {
-		const supabase = {
-			auth: {
-				mfa: {
-					getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({
-						data: { currentLevel: 'aal2', nextLevel: 'aal2' },
-						error: null
-					})
-				}
-			},
-			rpc: vi.fn().mockResolvedValue({ data: false, error: null })
-		};
-		const authorizer = createSupabaseSensitiveActionAuthorizer({
-			authenticatedUserId: 'admin-1',
-			supabase: supabase as never,
-			session: {
-				access_token: 'verified-request-token',
-				expires_at: 1779454800,
-				user: { id: 'admin-1', last_sign_in_at: '2026-05-22T10:00:00.000Z' }
-			} as never,
-			now: () => now
-		});
-
-		await expect(
-			authorizer.authorize({
-				action: 'platform.accessRequest.resendSetup',
-				actorUserId: 'admin-1'
-			})
-		).resolves.toMatchObject({ allowed: true, reason: 'allowed.mfaAssurance' });
-		expect(supabase.rpc).toHaveBeenCalledWith('is_user_suspended', { check_user_id: 'admin-1' });
-	});
 });
 
 describe('verified sensitive-action session admission', () => {

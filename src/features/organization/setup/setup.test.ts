@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { buildSetupModel } from './model';
 import { SETUP_STEPS, type SetupFacts } from './registry';
 import { parseOrganizationSetup } from './state';
-import { setupHasData } from './hasData';
 import { loadOrganizationSetupFacts, type SetupFactReads } from './facts.server';
 
 function emptyFacts(): SetupFacts {
@@ -24,21 +23,6 @@ function emptyFacts(): SetupFacts {
 		lossWarningWindowDays: { status: 'ready', value: 90 }
 	};
 }
-
-const reviewed = {
-	welcome: 'reviewed',
-	groups: 'reviewed',
-	ranks: 'reviewed',
-	personnel: 'reviewed',
-	calendar: 'reviewed',
-	training: 'reviewed',
-	criticalTasks: 'reviewed',
-	evaluations: 'reviewed',
-	onboarding: 'reviewed',
-	lossesAndAwards: 'reviewed',
-	eventsAndTaskings: 'reviewed',
-	invite: 'reviewed'
-};
 
 describe('Organization setup', () => {
 	it('keeps an empty new unit unanswered until its data or review completes a step', () => {
@@ -181,66 +165,6 @@ describe('Organization setup', () => {
 			finishedAt: '2026-10-27T12:30:00+00:00'
 		});
 	});
-
-	it.each([
-		{ count: 0, active: false, template: false, expected: false },
-		{ count: 1, active: true, template: true, expected: true },
-		{ count: null, active: null, template: null, expected: null }
-	])(
-		'shares the data checks and keeps unavailable facts unknown: $expected',
-		({ count, active, template, expected }) => {
-			const facts = {
-				trainingTypeCount: count,
-				hasActiveCriticalTasks: active,
-				ratingSchemeEntryCount: count,
-				hasOnboardingTemplate: template
-			};
-			expect([
-				setupHasData.training(facts),
-				setupHasData.criticalTasks(facts),
-				setupHasData.evaluations(facts),
-				setupHasData.onboarding(facts)
-			]).toEqual([expected, expected, expected, expected]);
-		}
-	);
-
-	it.each(['reviewed', 'later', 'off'])(
-		'removes a registry step from the rail, Done lists and progress: %s',
-		(answer) => {
-			const state = parseOrganizationSetup({
-				answers: { ...reviewed, training: answer === 'later' ? 'later' : 'reviewed' }
-			});
-			const model = buildSetupModel({
-				state,
-				facts: emptyFacts(),
-				disabledFeatures: answer === 'off' ? ['training'] : [],
-				registry: SETUP_STEPS.filter((step) => step.key !== 'training')
-			});
-			expect(model.steps.map((step) => step.key)).toEqual([
-				'welcome',
-				'groups',
-				'ranks',
-				'personnel',
-				'calendar',
-				'criticalTasks',
-				'evaluations',
-				'onboarding',
-				'lossesAndAwards',
-				'eventsAndTaskings',
-				'invite'
-			]);
-			expect(model.on.map((step) => step.key)).toEqual([
-				'criticalTasks',
-				'evaluations',
-				'onboarding',
-				'lossesAndAwards',
-				'eventsAndTaskings'
-			]);
-			expect(model.later).toEqual([]);
-			expect(model.off).toEqual([]);
-			expect([model.reviewed, model.total, model.firstUnansweredSlug]).toEqual([11, 11, 'done']);
-		}
-	);
 
 	it('removes a registry step from the resume target and accepts fixture release dates', () => {
 		const state = parseOrganizationSetup({

@@ -1,7 +1,6 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
-import type { SupabaseClient } from '$lib/server/database';
 import { createSupabaseSignInRosterPersonnelLookupPort } from './signInRosterPersonnelLookup.server';
 
 function createPersonnelRestFake(rows: Record<string, unknown>[]) {
@@ -97,14 +96,6 @@ describe('SupabaseSignInRosterPersonnelLookupPort', () => {
 			{ id: 'person-1', rank: 'SGT', lastName: 'Smith', firstName: 'Jane', groupId: 'group-1', groupName: 'Alpha' },
 			{ id: 'person-2', rank: null, lastName: null, firstName: null, groupId: null, groupName: null }
 		]);
-	});
-
-	it('does not create the admin client for empty lookups', async () => {
-		const getAdminClient = vi.fn();
-		const port = createSupabaseSignInRosterPersonnelLookupPort(getAdminClient as () => SupabaseClient);
-
-		await expect(port.findPersonnelForRosterSnapshot('org-1', { kind: 'organization' }, [])).resolves.toEqual([]);
-		expect(getAdminClient).not.toHaveBeenCalled();
 	});
 
 	it('throws query errors', async () => {

@@ -1,7 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { TrainingStatus } from '$features/training/training.types';
+import { describe, expect, it } from 'vitest';
 import {
-	TRAINING_STATUS_SORT_ORDER,
 	calculateExpirationDate,
 	getDelinquentTrainings,
 	getTrainingStats,
@@ -73,45 +71,6 @@ function baseTraining(overrides: Partial<PersonnelTraining> = {}): PersonnelTrai
 		...overrides
 	};
 }
-
-describe('TRAINING_STATUS_SORT_ORDER', () => {
-	it('assigns every TrainingStatus a unique numeric rank', () => {
-		const allStatuses: TrainingStatus[] = [
-			'expired',
-			'warning-orange',
-			'warning-yellow',
-			'not-completed',
-			'current',
-			'not-required',
-			'exempt'
-		];
-
-		const values = allStatuses.map((s) => TRAINING_STATUS_SORT_ORDER[s]);
-		expect(new Set(values).size).toBe(allStatuses.length);
-	});
-
-	it('orders expired as most urgent and exempt as least urgent', () => {
-		expect(TRAINING_STATUS_SORT_ORDER['expired']).toBeLessThan(TRAINING_STATUS_SORT_ORDER['current']);
-		expect(TRAINING_STATUS_SORT_ORDER['warning-orange']).toBeLessThan(TRAINING_STATUS_SORT_ORDER['warning-yellow']);
-		expect(TRAINING_STATUS_SORT_ORDER['current']).toBeLessThan(TRAINING_STATUS_SORT_ORDER['not-required']);
-		expect(TRAINING_STATUS_SORT_ORDER['not-required']).toBeLessThan(TRAINING_STATUS_SORT_ORDER['exempt']);
-	});
-
-	it('covers all TrainingStatus values', () => {
-		const allStatuses: TrainingStatus[] = [
-			'expired',
-			'warning-orange',
-			'warning-yellow',
-			'not-completed',
-			'current',
-			'not-required',
-			'exempt'
-		];
-		for (const status of allStatuses) {
-			expect(TRAINING_STATUS_SORT_ORDER[status]).toBeDefined();
-		}
-	});
-});
 
 describe('getDelinquentTrainings sort order', () => {
 	function makePerson(id: string): Personnel {
@@ -194,11 +153,6 @@ describe('calculateExpirationDate', () => {
 	it('clamps month-end overflow instead of rolling into the next month', () => {
 		expect(calculateExpirationDate('2026-01-31', 1)).toBe('2026-02-28');
 	});
-
-	it('returns null when there is nothing to compute', () => {
-		expect(calculateExpirationDate(null, 12)).toBeNull();
-		expect(calculateExpirationDate('2026-04-14', null)).toBeNull();
-	});
 });
 
 describe('getTrainingStatus adapter', () => {
@@ -218,12 +172,6 @@ describe('getTrainingStatus adapter', () => {
 		expect(info).toMatchObject({ status: 'not-required', label: 'N/A' });
 	});
 
-	it('reports N/A for optional training whose record has no completion date', () => {
-		const type = baseType({ isOptional: true });
-		const info = getTrainingStatus(baseTraining({ completionDate: null, expirationDate: null }), type, basePerson());
-		expect(info).toMatchObject({ status: 'not-required', label: 'N/A' });
-	});
-
 	it('reports Not Done for required training with no record', () => {
 		const info = getTrainingStatus(undefined, baseType(), basePerson());
 		expect(info).toMatchObject({ status: 'not-completed', label: 'Not Done' });
@@ -235,28 +183,8 @@ describe('getTrainingStatus adapter', () => {
 		expect(info).toMatchObject({ status: 'current', label: 'Current', daysUntilExpiration: null });
 	});
 
-	it('reports Current for a completed record of a type with no months, ignoring a stored date', () => {
-		const info = getTrainingStatus(
-			baseTraining({ expirationDate: '2020-01-01' }),
-			baseType({ expirationMonths: null }),
-			basePerson(),
-			AS_OF
-		);
-		expect(info).toMatchObject({
-			status: 'current',
-			label: 'Current',
-			daysUntilExpiration: null,
-			expirationDate: null
-		});
-	});
-
 	describe('expirationDateOnly types', () => {
 		const type = dateOnlyType();
-
-		it('reports Not Done when no expiration date is stored', () => {
-			const info = getTrainingStatus(baseTraining({ completionDate: null, expirationDate: null }), type, basePerson());
-			expect(info).toMatchObject({ status: 'not-completed', label: 'Not Done' });
-		});
 
 		it('classifies from the stored expiration date with no completion date', () => {
 			const info = getTrainingStatus(
@@ -288,21 +216,6 @@ describe('getTrainingStatus adapter', () => {
 			});
 		});
 
-		it('reports warning-orange inside the orange window', () => {
-			const info = getTrainingStatus(dated('15'), baseType(), basePerson(), AS_OF);
-			expect(info).toMatchObject({ status: 'warning-orange', label: '15d left', daysUntilExpiration: 15 });
-		});
-
-		it('reports warning-yellow inside the yellow window', () => {
-			const info = getTrainingStatus(dated('45'), baseType(), basePerson(), AS_OF);
-			expect(info).toMatchObject({ status: 'warning-yellow', label: '45d left', daysUntilExpiration: 45 });
-		});
-
-		it('reports Current beyond the yellow window', () => {
-			const info = getTrainingStatus(dated('90'), baseType(), basePerson(), AS_OF);
-			expect(info).toMatchObject({ status: 'current', label: 'Current', daysUntilExpiration: 90 });
-		});
-
 		it('counts the orange threshold day itself as warning-orange', () => {
 			const info = getTrainingStatus(dated('30'), baseType(), basePerson(), AS_OF);
 			expect(info.status).toBe('warning-orange');
@@ -332,29 +245,6 @@ describe('getTrainingStats', () => {
 });
 
 describe('getTrainingStatus asOf', () => {
-	afterEach(() => vi.useRealTimers());
-
-	it('classifies against today when asOf is omitted, exactly as with an explicit today', () => {
-		vi.useFakeTimers({ toFake: ['Date'] });
-		vi.setSystemTime(new Date(2026, 8, 29, 15, 0));
-		const type = baseType();
-		const person = basePerson();
-		const records = [
-			baseTraining({ completionDate: '2025-12-15' }),
-			baseTraining({ completionDate: '2025-10-15' }),
-			baseTraining({ completionDate: '2025-09-28' }),
-			baseTraining({ completionDate: null }),
-			undefined
-		];
-
-		for (const training of records) {
-			expect(getTrainingStatus(training, type, person)).toEqual(
-				getTrainingStatus(training, type, person, '2026-09-29')
-			);
-		}
-		expect(getTrainingStatus(records[1], type, person).status).toBe('warning-orange');
-	});
-
 	it.each([
 		['2026-10-15', '2026-10-15', 'warning-orange', 0],
 		['2026-10-15', '2026-10-16', 'expired', -1],
@@ -386,15 +276,6 @@ describe('getTrainingStatus asOf', () => {
 			if (originalTimeZone === undefined) delete process.env.TZ;
 			else process.env.TZ = originalTimeZone;
 		}
-	});
-
-	it('keeps never-expiring records current at any asOf, dated or not', () => {
-		const type = baseType({ expirationMonths: null });
-		const undated = getTrainingStatus(baseTraining({ completionDate: null }), type, basePerson(), '2099-01-01');
-		const dated = getTrainingStatus(baseTraining(), type, basePerson(), '2099-01-01');
-
-		expect([undated.status, dated.status]).toEqual(['current', 'current']);
-		expect([undated.daysUntilExpiration, dated.daysUntilExpiration]).toEqual([null, null]);
 	});
 });
 

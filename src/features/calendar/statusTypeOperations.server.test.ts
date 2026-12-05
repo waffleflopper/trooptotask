@@ -30,19 +30,6 @@ function seedOrdered(ctx: ReturnType<typeof createWriteWithNotificationsPortsCon
 }
 
 describe('StatusType CRUD use case', () => {
-	it('creates a status type and leaves its entry to the database', async () => {
-		const ctx = createWriteWithNotificationsPortsContext();
-
-		const result = (await createStatusType(ctx, {
-			name: 'On Leave',
-			color: '#00ff00',
-			textColor: '#000000'
-		})) as { name: string };
-
-		expect(result).toMatchObject({ name: 'On Leave' });
-		expect(ctx.audit.events).toEqual([]);
-	});
-
 	it('creates a status type that is away by default and one with the chosen effect', async () => {
 		const ctx = createWriteWithNotificationsPortsContext();
 
@@ -85,38 +72,6 @@ describe('StatusType CRUD use case', () => {
 		expect(
 			(await ctx.store.findOne<{ roster_effect: string }>('status_types', ctx.auth.orgId, { id: ST_ID }))?.roster_effect
 		).toBe('U');
-	});
-
-	it('edits a status label and color while retaining its other fields', async () => {
-		const ctx = createWriteWithNotificationsPortsContext();
-		const historical = {
-			id: ST_ID,
-			organization_id: ctx.auth.orgId,
-			name: 'Leave',
-			color: '#00ff00',
-			text_color: '#ffffff',
-			sort_order: 3,
-			created_at: '2030-01-01T00:00:00Z'
-		};
-		ctx.store.seed('status_types', [historical]);
-		const result = await updateStatusType(ctx, { id: ST_ID, name: 'Annual Leave', color: '#22c55e' });
-		expect(result).toEqual({
-			id: ST_ID,
-			archivedAt: null,
-			organization_id: ctx.auth.orgId,
-			name: 'Annual Leave',
-			color: '#22c55e',
-			textColor: '#ffffff',
-			rosterEffect: 'A',
-			sortOrder: 3,
-			created_at: '2030-01-01T00:00:00Z'
-		});
-		expect(await ctx.store.findOne('status_types', ctx.auth.orgId, { id: ST_ID })).toEqual({
-			...historical,
-			name: 'Annual Leave',
-			color: '#22c55e'
-		});
-		expect(ctx.audit.events).toEqual([]);
 	});
 
 	it('requires Calendar configure capability through the CRUD interface', async () => {

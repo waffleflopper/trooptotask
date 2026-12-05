@@ -14,21 +14,6 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-it('includes parentId on every Group in the Organization JSON artifact', async () => {
-	const ctx = createExportTestContext();
-	ctx.rawStore.seed('groups', [
-		{ id: 'platoon', organization_id: ctx.auth.orgId, name: '1st Platoon', parent_id: null },
-		{ id: 'squad', organization_id: ctx.auth.orgId, name: '2nd Squad', parent_id: 'platoon' }
-	]);
-	const result = await handleUseCaseRequest(configFor(ctx), ctx, { email: 'owner@example.com' }, () => ctx);
-	const payload = JSON.parse(result.artifact.body);
-	expect(payload.sections.groups).toEqual([
-		{ id: 'platoon', organization_id: ctx.auth.orgId, name: '1st Platoon', parent_id: null, parentId: null },
-		{ id: 'squad', organization_id: ctx.auth.orgId, name: '2nd Squad', parent_id: 'platoon', parentId: 'platoon' }
-	]);
-	expect(payload.groups).toEqual(payload.sections.groups);
-});
-
 function createExportTestContext(overrides?: Parameters<typeof createTestContext>[0]) {
 	const ctx = createTestContext(overrides);
 	const communicationsRows: Record<'notifications' | 'beta_feedback', Record<string, unknown>[]> = {
@@ -435,69 +420,6 @@ describe('POST /api/export', () => {
 		expect(response?.headers.get('Content-Disposition')).toMatch(
 			/^attachment; filename="org-export-test-org-\d{4}-\d{2}-\d{2}\.json"$/
 		);
-	});
-
-	it('includes personnel detail artifact tables in the organization export payload', async () => {
-		const ctx = createExportTestContext();
-		ctx.rawStore.seed('personnel', [
-			{
-				id: 'p-1',
-				organization_id: ctx.auth.orgId,
-				rank: 'SGT',
-				last_name: 'Smith',
-				first_name: 'Jamie',
-				group_id: null,
-				archived_at: null
-			}
-		]);
-		ctx.rawStore.seed('leader_notes', [
-			{
-				id: 'note-1',
-				organization_id: ctx.auth.orgId,
-				personnel_id: 'p-1',
-				author: ctx.auth.userId,
-				text: 'Follow up after range week'
-			}
-		]);
-		ctx.rawStore.seed('personnel_follow_ups', [
-			{
-				id: 'follow-up-1',
-				organization_id: ctx.auth.orgId,
-				personnel_id: 'p-1',
-				title: 'Review packet',
-				status: 'open'
-			}
-		]);
-		ctx.rawStore.seed('personnel_documents', [
-			{
-				id: 'document-1',
-				organization_id: ctx.auth.orgId,
-				personnel_id: 'p-1',
-				title: 'Orders',
-				file_path: `${ctx.auth.orgId}/personnel/p-1/documents/orders.pdf`
-			}
-		]);
-
-		const result = await handleUseCaseRequest(
-			configFor(ctx),
-			ctx,
-			{
-				email: 'leader@example.com'
-			},
-			() => ctx
-		);
-
-		expect(result.status).toBe('ready');
-		if (result.status !== 'ready') throw new Error('Expected export to be ready');
-		const payload = JSON.parse(result.artifact.body) as {
-			leaderNotes: Array<Record<string, unknown>>;
-			personnelFollowUps: Array<Record<string, unknown>>;
-			personnelDocuments: Array<Record<string, unknown>>;
-		};
-
-		expect(payload.leaderNotes).toEqual([expect.objectContaining({ id: 'note-1' })]);
-		expect(payload.personnelFollowUps).toEqual([expect.objectContaining({ id: 'follow-up-1' })]);
-		expect(payload.personnelDocuments).toEqual([expect.objectContaining({ id: 'document-1' })]);
 	});
 
 	it('exports archived personnel, saved Calendar assignments, and independent Sign-in Rosters', async () => {

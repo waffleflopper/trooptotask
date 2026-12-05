@@ -152,118 +152,7 @@ function renderOverview(value: Overview = overview()) {
 	return render(OverviewTabView, props(value));
 }
 
-const never = () => new Promise<never>(() => {});
-
 describe('Personnel Overview', () => {
-	it('links each attention row to the place a leader fixes it and names the source it could not check', async () => {
-		renderOverview();
-
-		const list = await screen.findByRole('list', { name: 'Needs attention' });
-		const links = within(list).getAllByRole('link');
-		expect(links.map((link) => link.getAttribute('href'))).toEqual([
-			'/org/org-1/personnel/rivera-monica/readiness?item=training%3Acpr',
-			'/org/org-1/evals?entry=entry-1'
-		]);
-		expect(screen.getByText(/Couldn't check critical tasks/)).toBeTruthy();
-	});
-
-	it('shows who to reach, the rating chain, the last counseling and the latest note', async () => {
-		renderOverview();
-
-		const chain = await screen.findByRole('region', { name: 'Rating chain' });
-		expect(within(chain).getByText('Rating chain · NCOER')).toBeTruthy();
-		for (const text of ['Rater', 'SSG Alvarez', 'Senior rater', '1SG Brooks', 'Reviewer', 'Not set']) {
-			expect(within(chain).getByText(text)).toBeTruthy();
-		}
-		const reach = screen.getByRole('region', { name: 'Reach' });
-		expect(within(reach).getByText('907-555-0102')).toBeTruthy();
-		expect(within(reach).getByText('Emergency · Spouse')).toBeTruthy();
-		const counseled = screen.getByRole('region', { name: 'Last counseled' });
-		expect(within(counseled).getByText('3 days ago')).toBeTruthy();
-		expect(within(counseled).getByText('Monthly performance · SSG Alvarez')).toBeTruthy();
-		expect(screen.getByText('“Ready for the board.”')).toBeTruthy();
-	});
-
-	it('names the uploader on the Last counseled card when no conductor was recorded', async () => {
-		renderOverview(
-			overview({
-				lastCounseling: Promise.resolve({
-					id: 'counseling-2',
-					personnelId: 'person-1',
-					dateConducted: '2026-10-03',
-					title: 'Monthly performance',
-					status: 'uploaded',
-					conductedBy: null,
-					uploadedBy: 'SFC Diaz',
-					fileName: 'monthly.pdf',
-					createdAt: '2026-10-03T15:00:00Z'
-				})
-			})
-		);
-
-		const counseled = await screen.findByRole('region', { name: 'Last counseled' });
-		expect(await within(counseled).findByText('Monthly performance · SFC Diaz')).toBeTruthy();
-	});
-
-	it('hides the Calendar and the rating chain when the viewer may not read them', async () => {
-		renderOverview(overview({ nextDays: Promise.resolve(null), evaluation: Promise.resolve(null) }));
-
-		await screen.findByRole('list', { name: 'Needs attention' });
-		expect(screen.queryByRole('region', { name: 'Next 14 days' })).toBeNull();
-		expect(screen.queryByRole('region', { name: 'Rating chain' })).toBeNull();
-	});
-
-	it('keeps every section on its own skeleton until it arrives', () => {
-		renderOverview(
-			overview({
-				nextDays: never(),
-				attention: never(),
-				openFollowUps: never(),
-				evaluation: never(),
-				reach: never(),
-				lastCounseling: never(),
-				latestNote: never()
-			})
-		);
-
-		expect(screen.queryByRole('list', { name: 'Needs attention' })).toBeNull();
-		expect(
-			Array.from(document.querySelectorAll('[aria-busy="true"]'), (section) => section.getAttribute('aria-label'))
-		).toEqual(expect.arrayContaining(['Open follow-ups', 'Reach', 'Last counseled', 'Latest note']));
-		expect(screen.queryByLabelText('Rating chain')).toBeNull();
-	});
-
-	it('fails a section on its own while the rest of the Overview loads', async () => {
-		renderOverview(
-			overview({
-				nextDays: Promise.reject(new Error('Calendar read failed')),
-				latestNote: Promise.reject(new Error('Notes read failed'))
-			})
-		);
-
-		const calendar = await screen.findByRole('region', { name: 'Next 14 days' });
-		expect(within(calendar).getByText(/Couldn't load/)).toBeTruthy();
-		expect(within(screen.getByRole('region', { name: 'Latest note' })).getByText(/Couldn't load/)).toBeTruthy();
-		expect(screen.getByRole('list', { name: 'Needs attention' })).toBeTruthy();
-		expect(screen.getByText('Monthly performance · SSG Alvarez')).toBeTruthy();
-	});
-
-	it('counts open follow-ups and shows the three due soonest', async () => {
-		renderOverview();
-
-		const section = await screen.findByRole('region', { name: 'Open follow-ups' });
-		expect(await within(section).findByText('4 open · 1 overdue')).toBeTruthy();
-		expect(
-			within(section)
-				.getAllByRole('checkbox')
-				.map((box) => box.getAttribute('aria-label'))
-		).toEqual(['Complete Dental readiness', 'Complete Range card', 'Complete PT test makeup']);
-		expect(within(section).getByText('Overdue 4 days')).toBeTruthy();
-		expect(within(section).getByRole('link', { name: 'Open log' }).getAttribute('href')).toBe(
-			'/org/org-1/personnel/rivera-monica/log'
-		);
-	});
-
 	it('completes a follow-up in one click, keeps it in place to reopen and shows the next open one below', async () => {
 		const requests = completingFetch();
 		renderOverview();
@@ -289,20 +178,5 @@ describe('Personnel Overview', () => {
 				body: { status: 'completed' }
 			}
 		]);
-	});
-
-	it('keeps a completion made here when the page receives a new data object holding the same loads', async () => {
-		completingFetch();
-		const loads = overview();
-		const view = renderOverview({ ...loads });
-		const section = await screen.findByRole('region', { name: 'Open follow-ups' });
-		await fireEvent.click(await within(section).findByRole('checkbox', { name: 'Complete Dental readiness' }));
-		await within(section).findByText('3 open');
-
-		await view.rerender(props({ ...loads }));
-
-		const refreshed = screen.getByRole('region', { name: 'Open follow-ups' });
-		expect(await within(refreshed).findByText('3 open')).toBeTruthy();
-		expect(within(refreshed).getByRole('checkbox', { name: 'Reopen Dental readiness' })).toBeTruthy();
 	});
 });

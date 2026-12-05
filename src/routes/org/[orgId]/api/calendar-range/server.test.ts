@@ -66,23 +66,6 @@ describe('GET /api/calendar-range', () => {
 		).rejects.toThrow('Calendar range cannot exceed 366 days');
 	});
 
-	it.each([
-		[[], 'Too small'],
-		[['availability', 'availability'], 'collections must not repeat'],
-		[['availability', 'personnel'], 'Invalid']
-	])('rejects the collection list %j', async (collections, message) => {
-		const ctx = createTestContext();
-
-		await expect(
-			handleUseCaseRequest(
-				_getConfig,
-				ctx,
-				{ rangeStart: '2026-03-01', rangeEnd: '2026-03-31', today: '2026-03-15', collections } as never,
-				() => ctx
-			)
-		).rejects.toThrow(message);
-	});
-
 	function seedMarch(ctx: ReturnType<typeof createTestContext>) {
 		ctx.store.seed('availability_entries', [
 			{

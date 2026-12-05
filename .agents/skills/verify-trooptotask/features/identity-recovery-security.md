@@ -107,9 +107,7 @@ token-redacted snapshot. `fixture` lists the identity actors' addresses under `i
 Access's submission at the server (`arm-fail`) or the transport (`arm-reject`).
 
 The disposable provider also runs its local Mailpit capture, so the provider's own email-change mail succeeds without
-leaving the worker. Run `node --test .agents/skills/verify-trooptotask/helpers/identity-controls.test.mjs` and
-`python3 -m unittest scripts.verification.test_environment` for these boundaries, and
-`node --test .agents/skills/verify-trooptotask/helpers/busy-control.test.mjs` for the busy observer.
+leaving the worker. Run `python3 -m unittest scripts.verification.test_environment` for these boundaries.
 
 The [identity recipe](identity-recovery-security.md) owns the identity faults: `password-update` (`PUT /auth/v1/user`
 with a `password` field, before commit), `password-reconcile` (the `password_change_attempt` RPC with `p_action`
@@ -122,8 +120,7 @@ with a `password` field, before commit), `password-reconcile` (the `password_cha
 `admission-probe ROLE OTHER_ROLE` signs ROLE in through the provider privately, sends the owned app its genuine session
 cookie as a control plus malformed, bad-signature, subject-swapped and `alg: none` variants on legacy
 `/account/security` and `/api/auth/mfa/status`, prints statuses and the forged tokens with the genuine signature
-withheld, and revokes only that probe session;
-`node --test .agents/skills/verify-trooptotask/helpers/admission-probe.test.mjs` covers it.
+withheld, and revokes only that probe session.
 
 `access-request EMAIL` also returns `reviewed_by`, the invitation bridge rows with each linked invitation's `status`,
 `approval_basis` and `setup_grant_live`, which reports whether the derived invitation or platform grant can still mint

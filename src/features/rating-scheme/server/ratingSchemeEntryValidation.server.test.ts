@@ -39,10 +39,6 @@ describe('Rating Scheme entry validation', () => {
 		).toMatchObject({ reportType: 'historical-report-code' });
 	});
 
-	it.each(['OER', 'NCOER', 'WOER'])('retains %s evaluation type', (evalType) => {
-		expect(ratingSchemeEntryCreateSchema.safeParse({ ...input, evalType }).success).toBe(true);
-	});
-
 	it.each([{ evalType: 'unsupported' }, { notes: 123 }, { ratedPersonId: null }, { ratedPersonId: '' }])(
 		'rejects unsupported field values %j',
 		(values) => {

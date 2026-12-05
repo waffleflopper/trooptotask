@@ -63,16 +63,4 @@ describe('logs settings layout server', () => {
 
 		await expect(load(event())).rejects.toMatchObject({ status: 403 });
 	});
-
-	it.each(['owner', 'admin'] as const)('streams the people, members and actions to an %s', async (role) => {
-		admit(role);
-
-		const result = (await load(event())) as { filterOptions: Promise<unknown> };
-
-		await expect(result.filterOptions).resolves.toEqual({
-			people: [{ id: 'p-1', label: 'SGT Rivera, Sam', archived: false }],
-			members: [{ userId: 'u-1', label: 'SSG Doe, Pat' }],
-			actions: ['org.renamed']
-		});
-	});
 });

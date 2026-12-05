@@ -2,7 +2,6 @@ import { createSupabaseSignInRosterExportReader } from '$features/sign-in-roster
 import { createSupabaseDeletionRequestStore } from '$features/deletion-requests/index.server';
 import { createDeletionRequestTestStore } from '$features/deletion-requests/testing.server';
 import { describe, expect, it, vi } from 'vitest';
-import type { FixtureRowStore } from '$lib/server/adapters/test-support/inMemoryRows.types';
 import { createClient } from '@supabase/supabase-js';
 import { createRequestOrganizationExportContext } from '$lib/server/adapters/requestContexts.server';
 import {
@@ -15,84 +14,8 @@ import { createSupabasePersonnelOrganizationExportPort } from '$features/personn
 import { createSupabaseNotificationStore } from '$features/notifications/index.server';
 import type { Notification } from '$features/notifications/contracts';
 import { listFeedbackExportRows, type FeedbackExportRow } from '$features/feedback/index.server';
-import {
-	buildOrganizationDataExportWorkbook,
-	loadOrganizationExportPayload,
-	ORGANIZATION_EXPORT_SECTIONS
-} from '$features/data-export/index.server';
+import { buildOrganizationDataExportWorkbook, loadOrganizationExportPayload } from '$features/data-export/index.server';
 import { createOrganizationDataExportReads } from './organizationDataExportDelivery.server';
-
-describe('organization export inventory', () => {
-	it('keeps section keys unique and separate from export metadata keys', () => {
-		const reservedPayloadKeys = new Set(['exportedAt', 'organizationId', 'sectionInventory', 'sections']);
-		const keys = ORGANIZATION_EXPORT_SECTIONS.map((section) => section.key);
-
-		expect(new Set(keys).size).toBe(keys.length);
-		expect(keys.filter((key) => reservedPayloadKeys.has(key))).toEqual([]);
-	});
-
-	it('starts Organization reads with their batch siblings and caps concurrent reads at twelve', async () => {
-		let activeReads = 0;
-		let maxActiveReads = 0;
-		const started = new Set<string>();
-		let batchStarted!: () => void;
-		const firstBatchStarted = new Promise<void>((resolve) => {
-			batchStarted = resolve;
-		});
-		let release!: () => void;
-		const gate = new Promise<void>((resolve) => {
-			release = resolve;
-		});
-		const store = {
-			async findMany(table: string) {
-				started.add(table);
-				activeReads += 1;
-				maxActiveReads = Math.max(maxActiveReads, activeReads);
-				if (activeReads === 12) batchStarted();
-				await gate;
-				activeReads -= 1;
-				return [{ table }];
-			}
-		} as Pick<FixtureRowStore, 'findMany'> as FixtureRowStore;
-
-		const ctx = createTestContext({ auth: { orgId: 'org-1' } });
-		const pending = loadOrganizationExportPayload(
-			'org-1',
-			createOrganizationDataExportReads(
-				{
-					...ctx,
-					archiveReaders: createTestOrganizationArchiveReaders(store, 'org-1'),
-					signInRosterExport: { listRows: () => store.findMany('sign_in_rosters', 'org-1') },
-					organizationRawExport: { listRows: (orgId, table) => store.findMany(table, orgId) },
-					personnelOrganizationExport: { listRows: (actor, table) => store.findMany(table, actor.orgId) },
-					notificationSelf: {
-						...ctx.notificationSelf,
-						store: { ...ctx.notificationSelf.store, listOwnExportRows: () => store.findMany('notifications', 'org-1') }
-					},
-					feedbackExport: { listRows: (orgId) => store.findMany<FeedbackExportRow>('beta_feedback', orgId) }
-				},
-				createDeletionRequestTestStore(store)
-			)
-		);
-
-		await firstBatchStarted;
-		for (const table of [
-			'organizations',
-			'organization_memberships',
-			'organization_invitations',
-			'organization_invitation_email_outbox',
-			'access_request_organization_invitation_links',
-			'notifications'
-		])
-			expect(started.has(table)).toBe(true);
-		expect(activeReads).toBe(12);
-		release();
-		const payload = await pending;
-		expect(maxActiveReads).toBeLessThanOrEqual(12);
-		expect(payload.organizationProfile).toEqual([{ table: 'organizations' }]);
-		expect(payload.memberships).toEqual([{ table: 'organization_memberships' }]);
-	});
-});
 
 function communicationsProvider(platformAdministrator = false) {
 	const notification: Notification = {

@@ -11,12 +11,11 @@ import { trainingTypesStore } from '$features/training/stores/trainingTypes.svel
 import { personnelTrainingsStore } from '$features/training/stores/personnelTrainings.svelte';
 import { TrainingPageContext } from './TrainingPageContext.svelte';
 
-const { gotoMock, pageMock } = vi.hoisted(() => ({
-	gotoMock: vi.fn(),
+const { pageMock } = vi.hoisted(() => ({
 	pageMock: { url: new URL('http://localhost/org/org-1/training'), state: {} as Record<string, unknown> }
 }));
 
-vi.mock('$app/navigation', () => ({ goto: gotoMock, invalidate: vi.fn(), invalidateAll: vi.fn() }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidate: vi.fn(), invalidateAll: vi.fn() }));
 vi.mock('$app/state', () => ({ page: pageMock }));
 
 function person(id: string, lastName: string): Personnel {
@@ -32,7 +31,6 @@ function person(id: string, lastName: string): Personnel {
 	};
 }
 const mockPerson = person('p-1', 'Smith');
-const mockPerson2 = person('p-2', 'Adams');
 
 function org(training: 'configure' | 'view') {
 	return {
@@ -44,7 +42,7 @@ function org(training: 'configure' | 'view') {
 		})
 	};
 }
-const makeOrg = () => org('configure');
+
 const makeData = () => ({ orgId: 'org-1', orgName: 'Test Org', workspaceReady: true, isOwner: false, isAdmin: false });
 
 function makeContext(data: ReturnType<typeof makeData>, access: ReturnType<typeof org>) {
@@ -54,7 +52,7 @@ function makeContext(data: ReturnType<typeof makeData>, access: ReturnType<typeo
 describe('TrainingPageContext record sheet', () => {
 	beforeEach(() => {
 		vi.restoreAllMocks();
-		personnelRosterSnapshots.load([mockPerson, mockPerson2], 'org-1');
+		personnelRosterSnapshots.load([mockPerson], 'org-1');
 		groupCatalogSnapshots.load(
 			[{ id: 'g-1', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const }],
 			'org-1'
@@ -65,145 +63,10 @@ describe('TrainingPageContext record sheet', () => {
 		personnelTrainingsStore.load([], 'org-1');
 	});
 
-	describe('the open record (?person=)', () => {
-		type Entry = { url: URL; state: Record<string, unknown> };
-		let entries: Entry[];
-		let at: number;
+	it('opens the linked record for a viewer who can record training, and nothing for one who cannot', () => {
+		pageMock.url = new URL('http://localhost/org/org-1/training?person=p-1');
 
-		function show(entry: Entry) {
-			pageMock.url = entry.url;
-			pageMock.state = entry.state;
-		}
-
-		beforeEach(() => {
-			entries = [{ url: new URL('http://localhost/org/org-1/training'), state: {} }];
-			at = 0;
-			show(entries[0]);
-			gotoMock.mockReset().mockImplementation(async (href: string, options: Record<string, unknown> = {}) => {
-				const entry = {
-					url: new URL(href, 'http://localhost'),
-					state: (options.state as Record<string, unknown> | undefined) ?? {}
-				};
-				if (options.replace) entries[at] = entry;
-				else entries.splice(++at, entries.length, entry);
-				show(entries[at]);
-			});
-			vi.spyOn(history, 'back').mockImplementation(() => show(entries[--at]));
-		});
-
-		const openOnLoad = (personId: string) => {
-			entries[0] = { url: new URL(`http://localhost/org/org-1/training?person=${personId}`), state: {} };
-			show(entries[0]);
-		};
-
-		it('pushes a history entry that opens the record for the clicked Soldier', async () => {
-			const ctx = makeContext(makeData(), makeOrg());
-			ctx.handlePersonClick(mockPerson);
-			await Promise.resolve();
-
-			expect(pageMock.url.searchParams.get('person')).toBe('p-1');
-			expect(ctx.recordPerson?.id).toBe('p-1');
-			expect(entries).toHaveLength(2);
-		});
-
-		it('closes by going back, which removes the param and the sheet', async () => {
-			const ctx = makeContext(makeData(), makeOrg());
-			ctx.handlePersonClick(mockPerson);
-			await Promise.resolve();
-
-			ctx.closeRecord();
-
-			expect(pageMock.url.searchParams.has('person')).toBe(false);
-			expect(ctx.recordPerson).toBeNull();
-		});
-
-		it('keeps the page entry when the sheet was opened by a link and only strips the param on close', async () => {
-			openOnLoad('p-2');
-			const ctx = makeContext(makeData(), makeOrg());
-			expect(ctx.recordPerson?.id).toBe('p-2');
-
-			ctx.closeRecord();
-			await Promise.resolve();
-
-			expect(history.back).not.toHaveBeenCalled();
-			expect(ctx.recordPerson).toBeNull();
-			expect(entries).toHaveLength(1);
-		});
-
-		it('names an unknown Soldier without opening anything', () => {
-			openOnLoad('nobody');
-			const ctx = makeContext(makeData(), makeOrg());
-
-			expect(ctx.recordPersonId).toBe('nobody');
-			expect(ctx.recordPerson).toBeNull();
-		});
-
-		it('opens nothing for a viewer who cannot record training', () => {
-			openOnLoad('p-1');
-			const ctx = makeContext(makeData(), org('view'));
-
-			expect(ctx.recordPerson).toBeNull();
-		});
-
-		it('steps through the order the matrix reported, replacing the entry instead of stacking one', async () => {
-			const ctx = makeContext(makeData(), makeOrg());
-			ctx.rowOrder = ['p-2', 'p-1'];
-			ctx.handlePersonClick(mockPerson2);
-			await Promise.resolve();
-			expect(ctx.recordNeighbours.previous).toBeNull();
-			expect(ctx.recordNeighbours.next?.id).toBe('p-1');
-
-			ctx.stepRecord(1);
-			await Promise.resolve();
-
-			expect(ctx.recordPerson?.id).toBe('p-1');
-			expect(entries).toHaveLength(2);
-			expect(ctx.recordNeighbours.next).toBeNull();
-			expect(ctx.recordNeighbours.previous?.id).toBe('p-2');
-
-			ctx.stepRecord(1);
-			await Promise.resolve();
-			expect(ctx.recordPerson?.id).toBe('p-1');
-		});
-
-		it('still closes with Back after stepping', async () => {
-			const ctx = makeContext(makeData(), makeOrg());
-			ctx.rowOrder = ['p-2', 'p-1'];
-			ctx.handlePersonClick(mockPerson2);
-			await Promise.resolve();
-			ctx.stepRecord(1);
-			await Promise.resolve();
-
-			ctx.closeRecord();
-
-			expect(ctx.recordPerson).toBeNull();
-			expect(entries).toHaveLength(2);
-		});
-
-		it('returns focus to the control that opened the record', async () => {
-			const opener = document.createElement('button');
-			document.body.append(opener);
-			const ctx = makeContext(makeData(), makeOrg());
-			ctx.handlePersonClick(mockPerson, opener);
-
-			await ctx.restoreRecordFocus();
-
-			expect(document.activeElement).toBe(opener);
-			opener.remove();
-		});
-
-		it('falls back to the open Soldier name when the opener scrolled out of the matrix', async () => {
-			const name = document.createElement('button');
-			name.dataset.personOpener = 'p-1';
-			const gone = document.createElement('button');
-			document.body.append(name);
-			const ctx = makeContext(makeData(), makeOrg());
-			ctx.handlePersonClick(mockPerson, gone);
-
-			await ctx.restoreRecordFocus();
-
-			expect(document.activeElement).toBe(name);
-			name.remove();
-		});
+		expect(makeContext(makeData(), org('configure')).recordPerson?.id).toBe('p-1');
+		expect(makeContext(makeData(), org('view')).recordPerson).toBeNull();
 	});
 });

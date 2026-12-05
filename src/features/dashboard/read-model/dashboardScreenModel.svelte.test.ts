@@ -133,34 +133,6 @@ describe('Dashboard today availability', () => {
 			['school', 1]
 		]);
 	});
-
-	it('reuses the strength rows until a source changes', () => {
-		const availability = $state({
-			items: [
-				{ id: 'a1', personnelId: 'p1', statusTypeId: 'leave', startDate: '2026-04-23', endDate: '2026-04-23' }
-			] as AvailabilityEntry[]
-		});
-		const model = createDashboardScreenModel(makeData({ viewerDay: { date: '2026-04-23', timeZone: 'UTC' } }), {
-			sources: { ...makeSources(roster), availability }
-		});
-
-		const strength = model.strength;
-		expect(model.strength).toBe(strength);
-
-		availability.items = [
-			...availability.items,
-			{
-				id: 'a2',
-				personnelId: 'p2',
-				statusTypeId: 'school',
-				startDate: '2026-04-23',
-				endDate: '2026-04-23'
-			} as AvailabilityEntry
-		];
-
-		expect(model.strength).not.toBe(strength);
-		expect(model.strength.bottomLine.outPeople.map(({ personnelId }) => personnelId)).toEqual(['p1', 'p2']);
-	});
 });
 
 describe('Dashboard losses', () => {

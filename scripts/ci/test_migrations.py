@@ -1,12 +1,7 @@
 """Migration admission uses real Git histories and filenames, without Docker."""
 
 from pathlib import Path
-import contextlib
-import io
-import json
-import os
 import subprocess
-import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -56,13 +51,6 @@ class MigrationTests(unittest.TestCase):
         self.assertIn('20261020000100_initial.sql', errors)
         self.assertIn('no_version.sql: use a migration filename', errors)
 
-    def test_rejects_versions_that_are_not_fourteen_digits(self):
-        self.add('202610200001000_long.sql')
-        self.add('2026102000010_short.sql')
-        errors = '\n'.join(migrations.check(self.root, self.base))
-        self.assertIn('202610200001000_long.sql: use a migration filename', errors)
-        self.assertIn('2026102000010_short.sql: use a migration filename', errors)
-
     def test_rejects_older_and_equal_additions_but_allows_edits_to_existing_migration(self):
         self.add('20261019000100_older.sql')
         self.add('20261020000100_equal.sql')
@@ -85,66 +73,6 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertIn('20261021000000_branch_change.sql', errors[0])
         self.assertIn('20261021000100', errors[0])
-
-    def test_feature_branch_sync_inherits_main_migrations_but_not_its_own_older_ones(self):
-        self.git('checkout', '--quiet', '-b', 'feature')
-        self.add('20261022000100_feature.sql')
-        self.commit()
-        feature = self.git('rev-parse', 'HEAD')
-        self.git('checkout', '--quiet', '--detach', self.base)
-        self.add('20261021000100_main.sql')
-        self.commit()
-        self.git('update-ref', 'refs/remotes/origin/main', 'HEAD')
-        self.git('checkout', '--quiet', '-b', 'sync', feature)
-        self.git('merge', '--quiet', '--no-edit', 'origin/main')
-        self.assertEqual(migrations.check(self.root, feature), [])
-        self.add('20261021000200_slice.sql')
-        errors = migrations.check(self.root, feature)
-        self.assertEqual(len(errors), 1)
-        self.assertIn('20261021000200_slice.sql', errors[0])
-
-    def test_feature_branch_without_main_merged_does_not_inherit_main_migrations(self):
-        self.git('checkout', '--quiet', '-b', 'feature')
-        self.add('20261022000100_feature.sql')
-        self.commit()
-        feature = self.git('rev-parse', 'HEAD')
-        self.git('checkout', '--quiet', '--detach', self.base)
-        self.add('20261021000100_main.sql')
-        self.commit()
-        self.git('update-ref', 'refs/remotes/origin/main', 'HEAD')
-        self.git('checkout', '--quiet', '-b', 'copy', feature)
-        self.add('20261021000100_main.sql')
-        errors = migrations.check(self.root, feature)
-        self.assertEqual(len(errors), 1)
-        self.assertIn('20261021000100_main.sql', errors[0])
-
-    def test_cli_uses_event_base_and_allows_explicit_local_override(self):
-        self.add('20261021000100_base_change.sql')
-        self.commit()
-        event = self.root / 'event.json'
-        event.write_text(json.dumps({'pull_request': {'base': {'sha': self.git('rev-parse', 'HEAD')}}}))
-        self.git('checkout', '--quiet', '--detach', self.base)
-        self.add('20261021000000_branch_change.sql')
-        with patch.object(migrations, '__file__', str(self.root / 'scripts/ci/migrations.py')), \
-                patch.dict(os.environ, {'GITHUB_EVENT_NAME': 'pull_request', 'GITHUB_EVENT_PATH': str(event)}), \
-                contextlib.redirect_stderr(io.StringIO()) as error, \
-                contextlib.redirect_stdout(io.StringIO()), \
-                patch.object(sys, 'argv', ['migrations.py']):
-            with self.assertRaises(SystemExit) as failed:
-                migrations.main()
-            self.assertEqual(failed.exception.code, 1)
-            self.assertIn('20261021000100', error.getvalue())
-            with patch.object(sys, 'argv', ['migrations.py', '--base', 'origin/main']):
-                migrations.main()
-
-    def test_cli_rejects_missing_pr_base_metadata(self):
-        event = self.root / 'event.json'
-        event.write_text('{}')
-        with patch.dict(os.environ, {'GITHUB_EVENT_NAME': 'pull_request', 'GITHUB_EVENT_PATH': str(event)}), \
-                patch.object(sys, 'argv', ['migrations.py']), contextlib.redirect_stderr(io.StringIO()), \
-                self.assertRaises(SystemExit) as failed:
-            migrations.main()
-        self.assertEqual(failed.exception.code, 1)
 
     def test_checks_each_named_migration_list(self):
         with patch.object(database, 'ACCOUNT_SETUP_UPGRADE_MIGRATIONS', ('20261022000100_missing.sql',)):

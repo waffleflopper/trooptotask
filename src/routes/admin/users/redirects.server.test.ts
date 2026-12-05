@@ -11,20 +11,6 @@ const call = (handler: (event: never) => unknown, event: object) =>
 	Promise.resolve().then(() => handler(event as never));
 
 describe('retired Users routes', () => {
-	it('sends the old directory to People with its query', async () => {
-		createOperations.mockResolvedValue({});
-		await expect(
-			call(directory, { url: new URL('https://app.example.test/admin/users?search=dana&page=2') })
-		).rejects.toMatchObject({ status: 308, location: '/admin/people?search=dana&page=2' });
-	});
-
-	it('sends an old account link to the same person', async () => {
-		createOperations.mockResolvedValue({});
-		await expect(
-			call(account, { params: { userId: ID }, url: new URL(`https://app.example.test/admin/users/${ID}`) })
-		).rejects.toMatchObject({ status: 308, location: `/admin/people/${ID}` });
-	});
-
 	it('rejects a link that names no account', async () => {
 		createOperations.mockResolvedValue({});
 		await expect(

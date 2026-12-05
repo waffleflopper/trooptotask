@@ -27,20 +27,6 @@ describe('/api/personnel/[id]/data-sheet', () => {
 		await expect(_putConfig.parseInput?.(putEvent('not-a-uuid', {}))).rejects.toMatchObject({ status: 404 });
 	});
 
-	it('answers a rejected field with a 400 that names the field', async () => {
-		const response = _putConfig.formatOutput?.({
-			saved: false,
-			field: 'personalEmail',
-			message: 'Enter a valid email.'
-		});
-		expect(response?.status).toBe(400);
-		await expect(response?.json()).resolves.toEqual({
-			saved: false,
-			field: 'personalEmail',
-			message: 'Enter a valid email.'
-		});
-	});
-
 	it('requires Personnel operate capability', async () => {
 		const ctx = createTestContext({
 			auth: {

@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'vitest';
-import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { _createPersonnelDetailLayoutLoad } from './+layout.server';
 
 function makeAuth(overrides: Record<string, unknown> = {}) {
@@ -53,60 +52,6 @@ function makeLoad(ctx: Record<string, unknown>) {
 }
 
 describe('personnel detail layout server load', () => {
-	it('returns the header with service dates and the breadcrumb leaf, then streams the tab counts', async () => {
-		const ctx = {
-			organizationPersonnel: {
-				findBySlug: vi.fn(async () => makePersonnel())
-			},
-			personnelSheets: {
-				findSheetForPerson: vi.fn(async () => ({
-					id: 'sheet-1',
-					personnel_id: 'person-1',
-					basd: '2019-06-11',
-					date_of_rank: '2023-02-01'
-				}))
-			},
-			artifactReads: { countRecords: vi.fn(async () => ({ openFollowUps: 3, archived: 4 })) },
-			auth: makeAuth({ capabilityMap: { ...makeAuth().capabilityMap, calendar: 'none', personnel: 'configure' } }),
-			scope: makeScope(),
-			audit: { log: vi.fn() }
-		};
-		const depends = vi.fn();
-		const { load, loadWithContext } = makeLoad(ctx);
-
-		const result = await load({
-			params: { orgId: 'org-1', personnelSlug: 'rivera-monica' },
-			locals: {} as App.Locals,
-			cookies: { get: () => undefined } as never,
-			depends
-		} as never);
-
-		expect(depends).toHaveBeenCalledWith(
-			'app:personnel-detail-header',
-			'app:personnel-detail-counts',
-			'app:viewer-day'
-		);
-		expect(ctx.organizationPersonnel.findBySlug).toHaveBeenCalledWith('rivera-monica');
-		expect(loadWithContext).toHaveBeenCalledWith(
-			expect.anything(),
-			expect.anything(),
-			'org-1',
-			expect.objectContaining({
-				policyAction: POLICY_ACTION_CATALOG.personnel.manageRecords,
-				policyResource: { kind: 'unscoped' }
-			})
-		);
-		expect(ctx.scope.requireGroupAccess).toHaveBeenCalledWith('person-1');
-		expect(result.personnelDetailHeader).toMatchObject({
-			person: { id: 'person-1', rank: 'SGT', firstName: 'Monica', lastName: 'Rivera', groupName: 'Alpha' },
-			basd: '2019-06-11',
-			dateOfRank: '2023-02-01'
-		});
-		expect(result.breadcrumbLabel).toBe('Rivera, Monica');
-		await expect(result.personnelDetailLayout.tabCounts).resolves.toEqual({ log: 3, archived: 4 });
-		await expect(result.personnelDetailLayout.availabilityToday).resolves.toBeNull();
-	});
-
 	it("streams the readiness badge for the viewer's day from the time zone cookie", async () => {
 		vi.useFakeTimers({ toFake: ['Date'] });
 		vi.setSystemTime(new Date('2026-10-15T02:00:00Z'));
@@ -142,34 +87,6 @@ describe('personnel detail layout server load', () => {
 			await expect(result.personnelDetailLayout.readinessBadge).resolves.toEqual({ label: 'as of 2026-10-14' });
 		} finally {
 			vi.useRealTimers();
-		}
-	});
-
-	it('keeps a count read that fails before the page renders from crashing the server', async () => {
-		const failure = new Error('count read failed');
-		const ctx = {
-			organizationPersonnel: { findBySlug: vi.fn(async () => makePersonnel()) },
-			personnelSheets: { findSheetForPerson: vi.fn(async () => null) },
-			artifactReads: { countRecords: vi.fn(async () => Promise.reject(failure)) },
-			auth: makeAuth({ capabilityMap: { ...makeAuth().capabilityMap, calendar: 'none', personnel: 'configure' } }),
-			scope: makeScope(),
-			audit: { log: vi.fn() }
-		};
-		const unhandled = vi.fn();
-		process.on('unhandledRejection', unhandled);
-		try {
-			const result = await makeLoad(ctx).load({
-				params: { orgId: 'org-1', personnelSlug: 'rivera-monica' },
-				locals: {} as App.Locals,
-				cookies: { get: () => undefined } as never,
-				depends: vi.fn()
-			} as never);
-			await new Promise((resolve) => setTimeout(resolve, 0));
-
-			expect(unhandled).not.toHaveBeenCalled();
-			await expect(result.personnelDetailLayout.tabCounts).rejects.toBe(failure);
-		} finally {
-			process.off('unhandledRejection', unhandled);
 		}
 	});
 

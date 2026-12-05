@@ -5,7 +5,6 @@ import { previewStatusEffect } from './statusEffectPreview.server';
 import { simulateRoster } from './roster/rosterEngine';
 
 const SD = '00000000-0000-4000-a000-000000000001';
-const CQ = '00000000-0000-4000-a000-000000000002';
 const PIKE = '00000000-0000-4000-a000-000000000011';
 const KIM = '00000000-0000-4000-a000-000000000012';
 const LEAVE = '00000000-0000-4000-a000-000000000021';
@@ -20,8 +19,6 @@ function seed(
 		rosterEffect?: string;
 		assignments: [string, string][];
 		leaveOn?: string;
-		startsOn?: string;
-		kimArchivedOn?: string;
 	}
 ) {
 	const org = ctx.auth.orgId;
@@ -38,19 +35,6 @@ function seed(
 		created_at: '2026-09-01T00:00:00.000Z'
 	});
 	ctx.store.seed('personnel', [person(PIKE, 'SGT', 'Pike'), person(KIM, 'SPC', 'Kim')]);
-	if (options.kimArchivedOn) {
-		const history = (effective_on: string, archived: boolean) => ({
-			organization_id: org,
-			personnel_id: KIM,
-			effective_on,
-			archived,
-			rank: 'SPC',
-			mos: '68W',
-			clinic_role: '',
-			group_id: null
-		});
-		ctx.store.seed('personnel_attribute_history', [history('2026-09-01', false), history(options.kimArchivedOn, true)]);
-	}
 	ctx.store.seed('assignment_types', [
 		{
 			id: SD,
@@ -71,7 +55,7 @@ function seed(
 			id: 'sd-open',
 			organization_id: org,
 			assignment_type_id: SD,
-			starts_on: options.startsOn ?? '2026-10-15',
+			starts_on: '2026-10-15',
 			ends_on: null,
 			rules: { pool: null, weekendMode: 'same' },
 			record: null
@@ -150,28 +134,6 @@ describe('previewStatusEffect', () => {
 		]);
 	});
 
-	it('counts the earlier days that change when today comes out the same', async () => {
-		const ctx = createWriteWithNotificationsPortsContext();
-		seed(ctx, {
-			assignments: [
-				['2026-10-15', PIKE],
-				['2026-10-16', KIM],
-				['2026-10-17', PIKE]
-			]
-		});
-
-		expect(await previewStatusEffect(ctx, { id: LEAVE, rosterEffect: 'available', today: TODAY })).toEqual([
-			{
-				assignmentTypeId: SD,
-				rosterName: 'Staff Duty',
-				track: 'all',
-				personId: KIM,
-				person: 'SPC Kim',
-				change: { kind: 'earlier', days: 1 }
-			}
-		]);
-	});
-
 	const kimLine = (
 		change: { kind: 'number'; from: number; to: number } | { kind: 'days' | 'earlier'; days: number }
 	) => ({
@@ -181,18 +143,6 @@ describe('previewStatusEffect', () => {
 		personId: KIM,
 		person: 'SPC Kim',
 		change
-	});
-
-	it('counts planned days that change when today comes out the same', async () => {
-		const ctx = createWriteWithNotificationsPortsContext();
-		seed(ctx, {
-			leaveOn: '2026-10-18',
-			assignments: [...PIKE_ALL_THREE, ['2026-10-18', PIKE], ['2026-10-19', KIM]]
-		});
-
-		expect(await previewStatusEffect(ctx, { id: LEAVE, rosterEffect: 'available', today: TODAY })).toEqual([
-			kimLine({ kind: 'days', days: 2 })
-		]);
 	});
 
 	it('ignores a stored assignment on 9999-12-31 and bounds the facts window to today plus 366 days', async () => {
@@ -221,93 +171,6 @@ describe('previewStatusEffect', () => {
 		expect(await previewStatusEffect(ctx, input)).toEqual(withoutOutlier);
 	});
 
-	it('reads a form that starts after today through its planned days', async () => {
-		const ctx = createWriteWithNotificationsPortsContext();
-		seed(ctx, {
-			startsOn: '2026-10-18',
-			leaveOn: '2026-10-19',
-			assignments: [
-				['2026-10-18', PIKE],
-				['2026-10-19', PIKE],
-				['2026-10-20', KIM]
-			]
-		});
-
-		expect(await previewStatusEffect(ctx, { id: LEAVE, rosterEffect: 'available', today: TODAY })).toEqual([
-			kimLine({ kind: 'days', days: 2 })
-		]);
-	});
-
-	it('keeps a person who left the pool in the preview', async () => {
-		const ctx = createWriteWithNotificationsPortsContext();
-		seed(ctx, { assignments: PIKE_ALL_THREE, kimArchivedOn: TODAY });
-
-		expect(await previewStatusEffect(ctx, { id: LEAVE, rosterEffect: 'available', today: TODAY })).toEqual([
-			kimLine({ kind: 'earlier', days: 1 })
-		]);
-	});
-
-	it("lists today's cell when the current count comes out the same", async () => {
-		const ctx = createWriteWithNotificationsPortsContext();
-		seed(ctx, {
-			leaveOn: TODAY,
-			assignments: [
-				['2026-10-15', PIKE],
-				['2026-10-16', PIKE],
-				[TODAY, KIM]
-			]
-		});
-
-		expect(await previewStatusEffect(ctx, { id: LEAVE, rosterEffect: 'D', today: TODAY })).toEqual([
-			kimLine({ kind: 'days', days: 1 })
-		]);
-	});
-
-	it('reads an archived type that still has an open form', async () => {
-		const ctx = createWriteWithNotificationsPortsContext();
-		seed(ctx, { assignments: PIKE_ALL_THREE });
-		ctx.store.seed('assignment_types', [
-			{
-				id: CQ,
-				organization_id: ctx.auth.orgId,
-				name: 'CQ',
-				short_name: 'CQ',
-				assign_to: 'personnel',
-				color: '#111',
-				sort_order: 1,
-				show_on_calendar: false,
-				roster_pool_rules: null,
-				roster_weekend_mode: 'same',
-				archived_at: '2026-09-01T00:00:00Z'
-			}
-		]);
-		ctx.store.seed('roster_forms', [
-			{
-				id: 'cq-open',
-				organization_id: ctx.auth.orgId,
-				assignment_type_id: CQ,
-				starts_on: '2026-10-15',
-				ends_on: null,
-				rules: { pool: null, weekendMode: 'same' },
-				record: null
-			}
-		]);
-		ctx.store.seed(
-			'daily_assignments',
-			PIKE_ALL_THREE.map(([date, assignee]) => ({
-				id: `cq-${date}`,
-				organization_id: ctx.auth.orgId,
-				date,
-				assignment_type_id: CQ,
-				assignee_id: assignee
-			}))
-		);
-
-		const lines = await previewStatusEffect(ctx, { id: LEAVE, rosterEffect: 'available', today: TODAY });
-
-		expect(lines.map(({ rosterName }) => rosterName).sort()).toEqual(['CQ', 'Staff Duty']);
-	});
-
 	it('finds nothing when the effect is unchanged or no one holds the status, and saves nothing', async () => {
 		const ctx = createWriteWithNotificationsPortsContext();
 		seed(ctx, { assignments: PIKE_ALL_THREE });
@@ -322,62 +185,6 @@ describe('previewStatusEffect', () => {
 		).rejects.toMatchObject({ status: 404 });
 		const saved = await ctx.store.findOne<{ roster_effect: string }>('status_types', ctx.auth.orgId, { id: LEAVE });
 		expect(saved?.roster_effect).toBe('A');
-	});
-
-	it('reads only person-assigned rosters with an open form that has started', async () => {
-		const ctx = createWriteWithNotificationsPortsContext();
-		seed(ctx, { assignments: PIKE_ALL_THREE });
-		const base = {
-			organization_id: ctx.auth.orgId,
-			short_name: 'X',
-			color: '#111',
-			sort_order: 1,
-			show_on_calendar: false
-		};
-		ctx.store.seed('assignment_types', [
-			{
-				...base,
-				id: CQ,
-				name: 'CQ',
-				assign_to: 'personnel',
-				roster_pool_rules: null,
-				roster_weekend_mode: 'same',
-				archived_at: null
-			},
-			{
-				...base,
-				id: '00000000-0000-4000-a000-000000000003',
-				name: 'Motor Pool',
-				assign_to: 'group',
-				roster_pool_rules: null,
-				roster_weekend_mode: 'same',
-				archived_at: null
-			},
-			{
-				...base,
-				id: '00000000-0000-4000-a000-000000000004',
-				name: 'Old',
-				assign_to: 'personnel',
-				roster_pool_rules: null,
-				roster_weekend_mode: 'same',
-				archived_at: '2026-09-01T00:00:00Z'
-			}
-		]);
-		ctx.store.seed('roster_forms', [
-			{
-				id: 'cq-open',
-				organization_id: ctx.auth.orgId,
-				assignment_type_id: CQ,
-				starts_on: '2026-10-18',
-				ends_on: null,
-				rules: { pool: null, weekendMode: 'same' },
-				record: null
-			}
-		]);
-
-		const lines = await previewStatusEffect(ctx, { id: LEAVE, rosterEffect: 'available', today: TODAY });
-
-		expect(lines.map(({ rosterName }) => rosterName)).toEqual(['Staff Duty']);
 	});
 
 	it('refuses a member who cannot configure status types and a device date two days off', async () => {

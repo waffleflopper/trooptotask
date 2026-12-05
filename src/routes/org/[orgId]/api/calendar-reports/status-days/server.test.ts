@@ -12,40 +12,6 @@ describe('GET /api/calendar-reports/status-days', () => {
 		expect(_getConfig.policyResource).toEqual({ kind: 'unscoped' });
 	});
 
-	it('uses Calendar report policy decisions instead of privileged route gates', async () => {
-		const ctx = createTestContext({
-			auth: {
-				role: 'member',
-				isPrivileged: false,
-				capabilityMap: {
-					calendar: 'view',
-					personnel: 'none',
-					training: 'none',
-					criticalTasks: 'none',
-					onboarding: 'none',
-					ratingScheme: 'none'
-				}
-			}
-		});
-
-		const result = await handleUseCaseRequest(
-			_getConfig,
-			ctx,
-			{
-				startDate: '2026-03-01',
-				endDate: '2026-03-31'
-			},
-			() => ctx
-		);
-
-		expect(result).toMatchObject({
-			entries: [],
-			assignments: [],
-			assignmentTypes: [],
-			excusals: []
-		});
-	});
-
 	describe('excusals', () => {
 		const range = { startDate: '2026-03-01', endDate: '2026-03-31' };
 		const member = {

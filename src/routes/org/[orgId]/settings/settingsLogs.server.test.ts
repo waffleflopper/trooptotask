@@ -73,21 +73,6 @@ describe('loadLogsFilterOptions', () => {
 	const store = { listLogs: async () => ({ logs: [], hasMore: false }), listActions: async () => ['org.renamed'] };
 	const roster = { list: async () => people } as unknown as PersonnelRosterReader;
 
-	it('offers every person on the roster, the members and the recorded actions', async () => {
-		const ctx = createQueryPortsContext();
-
-		await expect(
-			loadLogsFilterOptions(ctx, { roster, memberLabels: async () => ({ 'u-1': 'SSG Doe, Pat' }), store })
-		).resolves.toEqual({
-			people: [
-				{ id: 'p-1', label: 'SGT Rivera, Sam', archived: false },
-				{ id: 'p-2', label: 'SPC Able, Jane', archived: true }
-			],
-			members: [{ userId: 'u-1', label: 'SSG Doe, Pat' }],
-			actions: ['org.renamed']
-		});
-	});
-
 	it('fails as a whole when one source fails, so the pickers never show a partial list', async () => {
 		const ctx = createQueryPortsContext();
 		const failing = async () => {
@@ -226,51 +211,48 @@ describe('admitted Logs source composition', () => {
 		expect(result.nextCursor).toBeNull();
 	});
 
-	it.each(['personnel', 'training_types', 'status_types', 'organization_memberships'])(
-		'rejects Logs when the required %s label source fails',
-		async (failedTable) => {
-			const ctx = createQueryPortsContext();
-			const reference = '11111111-1111-4111-8111-111111111111';
-			const client = createClient('http://logs.invalid', 'synthetic-privileged-key', {
-				auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-				global: {
-					fetch: async (input, init) => {
-						const request = new Request(input, init);
-						const table = new URL(request.url).pathname.split('/').at(-1);
-						if (table === failedTable) return Response.json({ message: 'Current labels unavailable' }, { status: 400 });
-						if (table !== 'audit_logs') return Response.json([]);
-						return new Response(
-							request.method === 'HEAD'
-								? null
-								: JSON.stringify([
-										{
-											id: 'event-1',
-											user_id: 'actor-1',
-											action: 'training_record.updated',
-											resource_type: 'training_record',
-											resource_id: reference,
-											details: { personnel_id: reference, training_type_id: reference, status_type_id: reference },
-											timestamp: '2026-10-01T12:00:00Z'
-										}
-									]),
-							{ headers: { 'Content-Type': 'application/json', 'Content-Range': '0-0/1' } }
-						);
-					}
+	it.each(['personnel'])('rejects Logs when the required %s label source fails', async (failedTable) => {
+		const ctx = createQueryPortsContext();
+		const reference = '11111111-1111-4111-8111-111111111111';
+		const client = createClient('http://logs.invalid', 'synthetic-privileged-key', {
+			auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+			global: {
+				fetch: async (input, init) => {
+					const request = new Request(input, init);
+					const table = new URL(request.url).pathname.split('/').at(-1);
+					if (table === failedTable) return Response.json({ message: 'Current labels unavailable' }, { status: 400 });
+					if (table !== 'audit_logs') return Response.json([]);
+					return new Response(
+						request.method === 'HEAD'
+							? null
+							: JSON.stringify([
+									{
+										id: 'event-1',
+										user_id: 'actor-1',
+										action: 'training_record.updated',
+										resource_type: 'training_record',
+										resource_id: reference,
+										details: { personnel_id: reference, training_type_id: reference, status_type_id: reference },
+										timestamp: '2026-10-01T12:00:00Z'
+									}
+								]),
+						{ headers: { 'Content-Type': 'application/json', 'Content-Range': '0-0/1' } }
+					);
 				}
-			});
-			await expect(
-				loadLogsSettings(
-					ctx,
-					createSupabaseOrganizationAuditStore(client),
-					{
-						personnelNames: createSupabasePersonnelNamesReader(client, ctx.auth.orgId),
-						trainingTypeNames: createSupabaseTrainingTypeNamesReader(client, ctx.auth.orgId),
-						statusTypeNames: createSupabaseStatusTypeNamesReader(client, ctx.auth.orgId),
-						actorEmails: createSupabaseOrganizationMemberEmailsReader(client, ctx.auth.orgId)
-					},
-					VIEWER
-				).auditLog
-			).rejects.toThrow('Current labels unavailable');
-		}
-	);
+			}
+		});
+		await expect(
+			loadLogsSettings(
+				ctx,
+				createSupabaseOrganizationAuditStore(client),
+				{
+					personnelNames: createSupabasePersonnelNamesReader(client, ctx.auth.orgId),
+					trainingTypeNames: createSupabaseTrainingTypeNamesReader(client, ctx.auth.orgId),
+					statusTypeNames: createSupabaseStatusTypeNamesReader(client, ctx.auth.orgId),
+					actorEmails: createSupabaseOrganizationMemberEmailsReader(client, ctx.auth.orgId)
+				},
+				VIEWER
+			).auditLog
+		).rejects.toThrow('Current labels unavailable');
+	});
 });

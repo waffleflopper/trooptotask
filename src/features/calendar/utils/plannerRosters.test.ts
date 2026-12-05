@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PlannerRoster } from '$features/calendar/contracts';
-import { decodePlannerRosters, indexSwappedDays, swapsEndedBy } from './plannerRosters';
+import { indexSwappedDays, swapsEndedBy } from './plannerRosters';
 
 const swap = {
 	id: 'swap-1',
@@ -61,23 +60,5 @@ describe('swapsEndedBy', () => {
 
 	it('counts only the swaps a write reaches', () => {
 		expect(swapsEndedBy([swap, other], [{ date: '2026-10-14', assigneeId: 'p-kim' }], holderOn)).toBe(1);
-	});
-});
-
-describe('decodePlannerRosters', () => {
-	it("carries a roster's swaps to its view", () => {
-		const roster: PlannerRoster = {
-			typeId: 'type-sd',
-			people: [],
-			effects: [],
-			current: null,
-			todayAssignee: null,
-			excused: [],
-			covered: [],
-			swaps: [swap],
-			conflicts: []
-		};
-
-		expect(decodePlannerRosters([roster]).get('type-sd')?.swaps).toEqual([swap]);
 	});
 });

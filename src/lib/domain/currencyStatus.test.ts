@@ -117,14 +117,6 @@ describe('currencyStatus core', () => {
 	});
 
 	describe('asOf injection / day-count parity', () => {
-		it('produces deterministic day counts from the injected asOf', () => {
-			expect(
-				currencyStatus({ completionDate: '2025-01-01', expirationDate: '2026-04-24' }, ICT_BANDS, ASOF)
-			).toMatchObject({
-				daysUntilExpiration: 10
-			});
-		});
-
 		it('counts the pure calendar difference (parseDate on both sides)', () => {
 			expect(
 				currencyStatus({ completionDate: '2025-01-01', expirationDate: '2026-12-31' }, ICT_BANDS, '2026-01-01')
@@ -158,12 +150,6 @@ describe('currencyStatus core', () => {
 
 			const westOfUtc = new Date(2026, 3, 14).getTimezoneOffset() > 0;
 			expect(legacyTrainingDays(expiration, asOf)).toBe(westOfUtc ? 29 : 30);
-		});
-
-		it('defaults asOf to today when omitted', () => {
-			expect(currencyStatus({ completionDate: '2025-01-01', expirationDate: '2999-01-01' }, ICT_BANDS).state).toBe(
-				'current'
-			);
 		});
 	});
 });

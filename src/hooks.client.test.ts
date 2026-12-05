@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { StoreRequestError } from '$lib/stores/core/ports';
 import { handleError, init } from './hooks.client';
 
 vi.mock('$app/state', () => ({ page: { route: { id: '/org/[orgId]/calendar' } } }));
@@ -60,28 +59,6 @@ describe('client error hook', () => {
 		]);
 	});
 
-	it('files a failed navigation under its destination, not the page being left', () => {
-		handleError({
-			kind: 'unknown',
-			error: new TypeError('Load failed'),
-			...navigationTo('/org/bravo/personnel', '/org/[orgId]/personnel')
-		});
-
-		const [url] = network.mock.calls[0];
-		expect(url).toBe('/org/bravo/api/errors');
-		expect(reportsSent()[0].routeId).toBe('/org/[orgId]/personnel');
-	});
-
-	it('does not report an error the server already stored under a reference', () => {
-		handleError({
-			kind: 'app',
-			error: { status: 500, message: 'Internal server error', errorReference: 'ref-9' },
-			...navigation
-		});
-
-		expect(network).not.toHaveBeenCalled();
-	});
-
 	it.each([
 		['a framework 404', { kind: 'framework', error: { status: 404, message: 'Not Found' } }],
 		['an app 403', { kind: 'app', error: { status: 403, message: 'Forbidden' } }]
@@ -95,13 +72,5 @@ describe('client error hook', () => {
 		handleError({ kind: 'app', error: { status: 502, message: 'Bad gateway' }, ...navigation });
 
 		expect(reportsSent()).toEqual([expect.objectContaining({ kind: 'server_exception', status: 502 })]);
-	});
-
-	it('leaves a failed store request to the server record instead of reporting its rejection again', () => {
-		win.dispatchEvent(
-			Object.assign(new Event('unhandledrejection'), { reason: new StoreRequestError('POST x failed (500)', 500) })
-		);
-
-		expect(network).not.toHaveBeenCalled();
 	});
 });

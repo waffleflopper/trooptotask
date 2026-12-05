@@ -108,47 +108,6 @@ describe('streamCalendarWorkspaceBootstrap', () => {
 		vi.useRealTimers();
 	});
 
-	it('streams a lane-keyed Calendar workspace result with explicit range hydration targets', async () => {
-		const routeData = await streamCalendarWorkspaceBootstrap({
-			request,
-			cookies: emptyCookies
-		});
-
-		const workspace = await routeData.calendar.data;
-		if ('access' in workspace) throw new Error('Expected an authorized Calendar workspace');
-
-		expect(routeData.calendar.data).toBeInstanceOf(Promise);
-		expect(workspace).toEqual({
-			laneKey: 'calendar',
-			data: {
-				...calendarBootstrap,
-				activeOnboardingPersonnelIds: ['p1']
-			},
-			hydration: expect.objectContaining({
-				orgId,
-				availabilityEntries: {
-					items: availabilityEntries,
-					snapshotKey: expect.any(String),
-					range: { rangeStart: '2026-04-01', rangeEnd: '2026-05-31' }
-				},
-				specialDays: {
-					items: specialDays,
-					snapshotKey: expect.any(String),
-					range: { rangeStart: '2025-01-01', rangeEnd: '2028-12-31' }
-				},
-				calendarAssignments: expect.objectContaining({
-					items: expect.any(Promise),
-					snapshotKey: expect.any(String),
-					range: { rangeStart: '2026-03-01', rangeEnd: '2026-05-31' }
-				})
-			})
-		});
-		await expect(workspace.hydration.calendarAssignments.items).resolves.toEqual({
-			types: calendarBootstrap.assignmentTypes,
-			assignments: [{ id: 'da1', date: '2026-05-01' }]
-		});
-	});
-
 	it('settles a revoked Calendar grant as restricted instead of streaming a rejected workspace', async () => {
 		let deny!: (reason: unknown) => void;
 		const data = new Promise<never>((_resolve, reject) => {
@@ -167,26 +126,6 @@ describe('streamCalendarWorkspaceBootstrap', () => {
 		);
 		deny(makeHttpError(403, 'Calendar access denied'));
 		expect(await result).toEqual({ value: { laneKey: 'calendar', access: 'restricted' } });
-	});
-
-	it('still rejects unexpected Calendar workspace failures', async () => {
-		let fail!: (reason: unknown) => void;
-		const data = new Promise<never>((_resolve, reject) => {
-			fail = reject;
-		});
-		loadWithRequestMock.mockResolvedValueOnce({ data });
-
-		const routeData = await streamCalendarWorkspaceBootstrap({
-			request,
-			cookies: emptyCookies
-		});
-
-		const result = routeData.calendar.data.then(
-			(value) => ({ value }),
-			(cause) => ({ cause })
-		);
-		fail(makeHttpError(500, 'Unavailable'));
-		expect(await result).toMatchObject({ cause: { status: 500 } });
 	});
 
 	it('covers the Settings years around today when the saved anchor is in another year', async () => {

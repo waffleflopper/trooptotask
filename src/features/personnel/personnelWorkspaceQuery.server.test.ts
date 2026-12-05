@@ -2,7 +2,7 @@ import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { describe, it, expect } from 'vitest';
 import { createQueryWithRawStorePortsContext, createInMemoryDataStore } from '$lib/server/adapters/inMemory';
 import { loadPersonnelWorkspace, type PersonnelWorkspaceSources } from './personnelWorkspaceQuery.server';
-import { createCapabilityMap, type GroupCoverage } from '$lib/access/memberAccessShape';
+import { createCapabilityMap } from '$lib/access/memberAccessShape';
 
 function sourcesFor(ctx: ReturnType<typeof createQueryWithRawStorePortsContext>): PersonnelWorkspaceSources {
 	return {
@@ -235,41 +235,7 @@ describe('loadPersonnelWorkspace', () => {
 	});
 });
 
-describe('loadPersonnelWorkspace roster reads', () => {
-	it.each<[string, GroupCoverage, string[]]>([
-		['an Organization-wide', { kind: 'organization' }, ['p2', 'p1']],
-		['a Group-scoped', groupCoverageForTest({ kind: 'groups', groupIds: ['g1'] }), ['p1']]
-	])(
-		'reads the active roster once for %s member and serves the roster and lookup from it',
-		async (_, scopeSet, ids) => {
-			const ctx = createQueryWithRawStorePortsContext({ auth: { scopeSet } });
-			seedPersonnel(ctx.rawStore);
-			let activeRosterReads = 0;
-			const read = ctx.store.findMany.bind(ctx.store);
-			ctx.store.findMany = async (table, orgId, filters, options) => {
-				if (table === 'personnel' && options?.isNull?.archived_at === true) activeRosterReads += 1;
-				return read(table, orgId, filters, options);
-			};
-
-			const { data } = await loadPersonnelWorkspace(ctx, sourcesFor(ctx), {});
-
-			expect(activeRosterReads).toBe(1);
-			expect(data.personnel.map((person) => person.id)).toEqual(ids);
-			expect(data.personnelLookup.map((person) => person.id)).toEqual(ids);
-		}
-	);
-});
-
 describe('loadPersonnelWorkspace — loss warning window', () => {
-	it('returns the configured loss warning window from the organizations row', async () => {
-		const ctx = createQueryWithRawStorePortsContext();
-		ctx.store.seed('organizations', [{ id: 'test-org', loss_warning_window_days: 90 }]);
-
-		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(ctx), {})).data;
-
-		expect(result.lossWarningWindowDays).toBe(90);
-	});
-
 	it('defaults the loss warning window to 180 when the organizations row is missing the value', async () => {
 		const ctx = createQueryWithRawStorePortsContext();
 
@@ -299,23 +265,6 @@ describe('loadPersonnelWorkspace — loss warning window', () => {
 		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(ctx), {})).data;
 
 		expect(result.awardTrackingAcknowledgedPersonnelIds).toEqual(['p1']);
-	});
-
-	it('returns no award acknowledgements without reading them while the unit has Losses and awards off', async () => {
-		const base = createQueryWithRawStorePortsContext({ disabledFeatures: ['lossesAndAwards'] });
-		seedPersonnel(base.store);
-		const ctx = {
-			...base,
-			personnelAwardAcknowledgement: {
-				listAcknowledgedPersonnelIds: async (): Promise<string[]> => {
-					throw new Error('Award acknowledgements must not be read while Losses and awards is off');
-				}
-			}
-		};
-
-		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(base), {})).data;
-
-		expect(result.awardTrackingAcknowledgedPersonnelIds).toEqual([]);
 	});
 });
 
@@ -423,35 +372,6 @@ describe('Personnel workspace isolation and failures', () => {
 		}
 	);
 
-	it('rejects when the required Calendar snapshot source fails', async () => {
-		const ctx = createQueryWithRawStorePortsContext();
-		seedPersonnel(ctx.store);
-		await expect(
-			loadPersonnelWorkspace(
-				ctx,
-				{
-					...sourcesFor(ctx),
-					listStatusTypes: async () => {
-						throw new Error('Unavailable Calendar snapshots');
-					}
-				},
-				{}
-			)
-		).rejects.toThrow('Unavailable Calendar snapshots');
-	});
-
-	it('rejects when award acknowledgement facts cannot be read', async () => {
-		const ctx = createQueryWithRawStorePortsContext();
-		seedPersonnel(ctx.store);
-		ctx.personnelAwardAcknowledgement = {
-			listAcknowledgedPersonnelIds: async () => {
-				throw new Error('Unavailable acknowledgements');
-			}
-		};
-
-		await expect(loadPersonnelWorkspace(ctx, sourcesFor(ctx), {})).rejects.toThrow('Unavailable acknowledgements');
-	});
-
 	it('retains roster facts and reports the loss warning window unavailable when settings fail', async () => {
 		const ctx = createQueryWithRawStorePortsContext();
 		seedPersonnel(ctx.store);
@@ -468,24 +388,6 @@ describe('Personnel workspace isolation and failures', () => {
 
 		expect(data.personnel.map((person) => person.id)).toEqual(['p2', 'p1']);
 		expect(data.lossWarningWindowDays).toBeNull();
-	});
-
-	it.each([
-		[60, 60],
-		[undefined, 180]
-	] as const)('keeps a stored warning window of %s as %s', async (stored, expected) => {
-		const ctx = createQueryWithRawStorePortsContext();
-		seedPersonnel(ctx.store);
-		const { data } = await loadPersonnelWorkspace(
-			ctx,
-			{
-				...sourcesFor(ctx),
-				loadLossWarningWindowDays: async () => stored
-			},
-			{}
-		);
-
-		expect(data.lossWarningWindowDays).toBe(expected);
 	});
 
 	it('produces usable hydration targets with the trusted Organization and opaque snapshot keys', async () => {

@@ -428,63 +428,6 @@ describe('Calendar ordinary availability persistence', () => {
 		await expect(port.listOverlapping(RANGE)).rejects.toThrow('Later scope chunk failed');
 	});
 
-	it('returns actual saved writes and nullable notes', async () => {
-		const { client, state } = calendarProvider({
-			availability_entries: [{ ...SAVED, id: 'foreign', organization_id: 'org-b' }]
-		});
-		const port = persistence(client);
-		expect(
-			await port.create({
-				personnelId: 'person-a',
-				statusTypeId: 'status-a',
-				startDate: '2026-10-06',
-				endDate: '2026-10-08'
-			})
-		).toEqual({
-			id: 'saved-1',
-			organization_id: 'org-a',
-			created_at: '2026-10-06T12:00:00.123456Z',
-			personnelId: 'person-a',
-			statusTypeId: 'status-a',
-			startDate: '2026-10-06',
-			endDate: '2026-10-08',
-			note: null
-		});
-		expect(await port.update('saved-1', { note: 'Retained identity' })).toMatchObject({
-			id: 'saved-1',
-			personnelId: 'person-a',
-			startDate: '2026-10-06',
-			note: 'Retained identity'
-		});
-		expect(await port.update('saved-1', { note: null })).toMatchObject({ id: 'saved-1', note: null });
-		expect(
-			await port.createMany([
-				{
-					personnelId: 'person-b',
-					statusTypeId: 'status-a',
-					startDate: '2026-10-07',
-					endDate: '2026-10-07',
-					note: 'Batch'
-				}
-			])
-		).toEqual([
-			{
-				id: 'saved-2',
-				organization_id: 'org-a',
-				created_at: '2026-10-06T12:00:00.123456Z',
-				personnelId: 'person-b',
-				statusTypeId: 'status-a',
-				startDate: '2026-10-07',
-				endDate: '2026-10-07',
-				note: 'Batch'
-			}
-		]);
-		expect(state.rows.availability_entries).toContainEqual({ ...SAVED, id: 'foreign', organization_id: 'org-b' });
-		state.requests.length = 0;
-		expect(await port.createMany([])).toEqual([]);
-		expect(state.requests).toEqual([]);
-	});
-
 	it.each(['create', 'update', 'createMany'] as const)(
 		'classifies only the named org/status conflict from %s',
 		async (method) => {

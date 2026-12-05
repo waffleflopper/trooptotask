@@ -142,27 +142,6 @@ describe('Calendar ordinary catalog persistence', () => {
 		}
 	);
 
-	it('retains returned null sort order and omission without inventing saved metadata', async () => {
-		const { client } = calendarProvider({
-			status_types: [
-				{ id: 'null', name: 'Null', color: '#111111', text_color: '#ffffff', sort_order: null, organization_id: ORG },
-				{ id: 'omitted', name: 'Omitted', color: '#222222', text_color: '#000000', organization_id: ORG }
-			]
-		});
-		expect(await createSupabaseCalendarCatalogPersistence(client, ORG).listStatusTypes()).toEqual([
-			{
-				id: 'null',
-				name: 'Null',
-				color: '#111111',
-				textColor: '#ffffff',
-				sortOrder: null,
-				archivedAt: null,
-				organization_id: ORG
-			},
-			{ id: 'omitted', name: 'Omitted', color: '#222222', textColor: '#000000', archivedAt: null, organization_id: ORG }
-		]);
-	});
-
 	it.each(['listStatusTypes', 'listStatusTypeLabels', 'listAssignmentTypes', 'listSpecialDays'] as const)(
 		'rejects first and late failures in %s without partial results',
 		async (method) => {
@@ -559,21 +538,6 @@ describe('Calendar configuration commands', () => {
 			{
 				path: '/rest/v1/rpc/set_calendar_lanes',
 				body: { p_organization_id: COMMAND_ORG, p_lane_type_ids: [GROUP, STAFF], p_expected_lane_type_ids: [STAFF] }
-			}
-		]);
-	});
-
-	it('saves the status order in one call and accepts the empty acknowledgment', async () => {
-		const { calls, port } = calendarRpc(() => new Response(null, { status: 204 }));
-		await expect(port.setStatusTypeOrder([STAFF, GROUP], [GROUP, STAFF])).resolves.toBeUndefined();
-		expect(calls).toEqual([
-			{
-				path: '/rest/v1/rpc/set_status_type_order',
-				body: {
-					p_organization_id: COMMAND_ORG,
-					p_status_type_ids: [STAFF, GROUP],
-					p_expected_status_type_ids: [GROUP, STAFF]
-				}
 			}
 		]);
 	});

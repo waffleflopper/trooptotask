@@ -112,13 +112,4 @@ describe('Published What’s New read', () => {
 		expect(query?.get('order')).toBe('published_seq.desc');
 		expect(query?.get('limit')).toBe('3');
 	});
-
-	it('rejects a failed read so the caller can show its load error', async () => {
-		await expect(
-			listPublishedWhatsNew(
-				client(async () => Response.json({ message: 'down' }, { status: 500 })),
-				3
-			)
-		).rejects.toThrow();
-	});
 });

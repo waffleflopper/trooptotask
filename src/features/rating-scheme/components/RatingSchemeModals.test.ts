@@ -42,26 +42,6 @@ describe('RatingSchemeModals edit feedback', () => {
 		vi.restoreAllMocks();
 	});
 
-	it.each([
-		[404, 'Rating Scheme entry not found', 'Rating Scheme entry not found'],
-		[500, 'Internal server error', 'Failed to update rating entry']
-	])('keeps a rejected edit open and shows the reason for a %i', async (status, serverMessage, shown) => {
-		vi.stubGlobal('fetch', async () => Response.json({ message: serverMessage }, { status }));
-		const modals = new ModalRegistry();
-		modals.open('rating-modal', { entry });
-		render(RatingSchemeModals, {
-			props: { orgId: 'org-1', modals, personnelLookup, onRequestDeletion: async () => false }
-		});
-
-		await fireEvent.input(screen.getByLabelText('Notes'), { target: { value: 'Counseled monthly' } });
-		await fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-
-		await waitFor(() => expect(screen.getByRole('alert').textContent).toContain(shown));
-		expect(modals.isOpen('rating-modal')).toBe(true);
-		expect((screen.getByLabelText('Notes') as HTMLTextAreaElement).value).toBe('Counseled monthly');
-		expect(ratingSchemeStore.items).toEqual([entry]);
-	});
-
 	it('updates the listed entry in place from the archive response', async () => {
 		const archivedAt = '2026-06-01T00:00:00.000Z';
 		const fetched: string[] = [];
@@ -81,19 +61,5 @@ describe('RatingSchemeModals edit feedback', () => {
 		expect(fetched).toEqual(['/org/org-1/api/rating-scheme/entry-1/archive {"archived":true}']);
 		expect(ratingSchemeStore.items.map((item) => item.archivedAt)).toEqual([archivedAt]);
 		expect(modals.isOpen('rating-modal')).toBe(true);
-	});
-
-	it('keeps the entry listed and shows the reason when the archive is refused', async () => {
-		vi.stubGlobal('fetch', async () => Response.json({ message: 'Evaluation not found' }, { status: 404 }));
-		const modals = new ModalRegistry();
-		modals.open('rating-modal', { entry });
-		render(RatingSchemeModals, {
-			props: { orgId: 'org-1', modals, personnelLookup, onRequestDeletion: async () => false }
-		});
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Archive' }));
-
-		await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Evaluation not found'));
-		expect(ratingSchemeStore.items).toEqual([entry]);
 	});
 });

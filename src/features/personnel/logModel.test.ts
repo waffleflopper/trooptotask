@@ -1,27 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { PersonnelArchivedArtifact } from './contracts';
-import { archivedStamp, dueLabel, formatTimestampDayMonth, groupFollowUps } from './logModel';
-import { makeFollowUp, makeLeaderNote } from './logFixtures.testHelper';
+import { formatTimestampDayMonth, groupFollowUps } from './logModel';
+import { makeFollowUp } from './logFixtures.testHelper';
 
 const TODAY = '2026-10-19';
-
-describe('dueLabel', () => {
-	it.each([
-		{ dueDate: '2026-10-17', expected: { text: 'Overdue 2 days', overdue: true } },
-		{ dueDate: '2026-10-18', expected: { text: 'Overdue 1 day', overdue: true } },
-		{ dueDate: '2026-10-19', expected: { text: 'Mon 19 Oct', overdue: false } },
-		{ dueDate: '2026-10-22', expected: { text: 'Thu 22 Oct', overdue: false } },
-		{ dueDate: '2026-11-05', expected: { text: 'Thu 5 Nov', overdue: false } }
-	])('labels a follow-up due $dueDate on $expected.text', ({ dueDate, expected }) => {
-		expect(dueLabel(dueDate, TODAY)).toEqual(expected);
-	});
-});
-
-describe('dueLabel without a due date', () => {
-	it('is never overdue', () => {
-		expect(dueLabel(null, TODAY).overdue).toBe(false);
-	});
-});
 
 describe('groupFollowUps', () => {
 	const rows = [
@@ -45,28 +26,6 @@ describe('groupFollowUps', () => {
 		const groups = groupFollowUps(rows, TODAY);
 
 		expect(groups.completed.map((row) => row.id)).toEqual(['done-new', 'done-old']);
-	});
-});
-
-describe('archived records', () => {
-	const followUp: PersonnelArchivedArtifact = {
-		kind: 'follow-up',
-		...makeFollowUp({
-			status: 'completed',
-			completedAt: '2026-10-05T10:00:00.000Z',
-			dueDate: '2026-09-08',
-			archivedAt: '2026-10-14T15:00:00.000Z',
-			archivedBy: 'SFC Diaz'
-		})
-	};
-	const note: PersonnelArchivedArtifact = {
-		kind: 'note',
-		...makeLeaderNote({ text: 'Late to formation', archivedAt: '2026-10-16T15:00:00.000Z' })
-	};
-
-	it('stamps who archived an item, and omits the name when none was recorded', () => {
-		expect(archivedStamp(followUp)).toBe('Archived 14 Oct · SFC Diaz');
-		expect(archivedStamp(note)).toBe('Archived 16 Oct');
 	});
 });
 

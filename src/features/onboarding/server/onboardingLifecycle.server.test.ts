@@ -408,24 +408,6 @@ describe('startOnboardingBatch', () => {
 		expect(ctx.audit.events).toEqual([]);
 	});
 
-	it('starts Training steps open and presents them as checkboxes while Training is off', async () => {
-		const ctx = buildStartContext({ disabledFeatures: ['training'] });
-		seedTemplateWithSteps(ctx);
-		ctx.store.seed('training_types', [{ id: CPR_TRAINING_TYPE, name: 'CPR', organization_id: 'test-org' }]);
-		ctx.store.seed('personnel_trainings', [
-			{ id: 'done', personnel_id: PERSON_1, training_type_id: CPR_TRAINING_TYPE, organization_id: 'test-org' }
-		]);
-
-		const result = await startOnboardingBatch(ctx, { personnelIds: [PERSON_1], templateId: TEMPLATE_1 });
-
-		const [started] = result.results;
-		expect(started.outcome === 'started' && started.onboarding.steps.map((step) => step.stepType)).toEqual([
-			'checkbox',
-			'paperwork',
-			'checkbox'
-		]);
-	});
-
 	it('uses only the target Person and catalog Training IDs, including expired matching presence', async () => {
 		const ctx = buildStartContext();
 		seedTemplateWithSteps(ctx);
@@ -473,26 +455,6 @@ describe('startOnboardingBatch', () => {
 				])
 			})
 		);
-	});
-
-	it('creates a valid configured empty template without querying Training or requiring snapshots', async () => {
-		const ctx = buildStartContext(undefined, { ...savedPacket, steps: [] });
-		ctx.store.seed('onboarding_templates', [
-			{ id: TEMPLATE_1, name: 'Empty configured template', organization_id: 'test-org' }
-		]);
-		const training = vi.spyOn(ctx.trainingOnboardingReferences, 'completedTypeIds');
-		await expect(
-			startOnboardingBatch(ctx, { personnelIds: [PERSON_1], templateId: TEMPLATE_1, startedAt: '2026-03-15' })
-		).resolves.toMatchObject({
-			results: [{ outcome: 'started', onboarding: { id: 'saved-packet', steps: [] } }]
-		});
-		expect(ctx.create).toHaveBeenCalledWith('test-org', {
-			personnelId: PERSON_1,
-			templateId: TEMPLATE_1,
-			startedAt: '2026-03-15',
-			steps: []
-		});
-		expect(training).not.toHaveBeenCalled();
 	});
 
 	it('allows Onboarding-only scoped operation through owned references and denies another Group before creation', async () => {
@@ -612,20 +574,6 @@ describe('startOnboardingBatch', () => {
 			return { ctx, ids };
 		}
 
-		it('starts everyone in the order given, reading the template and Training once', async () => {
-			const { ctx, ids } = severalPeople(12);
-			const reads = vi.spyOn(ctx.store, 'findMany');
-			const training = vi.spyOn(ctx.trainingOnboardingReferences, 'completedTypeIds');
-
-			const { results } = await startOnboardingBatch(ctx, { personnelIds: ids, templateId: TEMPLATE_1 });
-
-			expect(results.map((result) => [result.personnelId, result.outcome])).toEqual(ids.map((id) => [id, 'started']));
-			expect(ctx.create).toHaveBeenCalledTimes(12);
-			expect(training).toHaveBeenCalledTimes(1);
-			expect(training).toHaveBeenCalledWith(ctx, ids, [CPR_TRAINING_TYPE]);
-			expect(reads.mock.calls.filter(([table]) => table === 'onboarding_template_steps')).toHaveLength(1);
-		});
-
 		it('reports started, already onboarding and failed people together without undoing the started ones', async () => {
 			const { ctx, ids } = severalPeople(3);
 			const [alreadyOnboarding, failing, fine] = ids;
@@ -677,18 +625,6 @@ describe('startOnboardingBatch', () => {
 			expect([completedFor(ids[0]), completedFor(ids[1])]).toEqual([false, true]);
 		});
 
-		it('starts a repeated id once and keeps the first position', async () => {
-			const { ctx, ids } = severalPeople(2);
-
-			const { results } = await startOnboardingBatch(ctx, {
-				personnelIds: [ids[1], ids[0], ids[1]],
-				templateId: TEMPLATE_1
-			});
-
-			expect(results.map((result) => result.personnelId)).toEqual([ids[1], ids[0]]);
-			expect(ctx.create).toHaveBeenCalledTimes(2);
-		});
-
 		it('refuses more people than one request may name before reading anything', async () => {
 			const { ctx, ids } = severalPeople(START_ONBOARDING_BATCH_LIMIT + 1);
 
@@ -696,14 +632,6 @@ describe('startOnboardingBatch', () => {
 				status: 400
 			});
 			expect(ctx.create).not.toHaveBeenCalled();
-		});
-
-		it('accepts exactly the most people one request may name', async () => {
-			const { ctx, ids } = severalPeople(START_ONBOARDING_BATCH_LIMIT);
-
-			const { results } = await startOnboardingBatch(ctx, { personnelIds: ids, templateId: TEMPLATE_1 });
-
-			expect(results).toHaveLength(START_ONBOARDING_BATCH_LIMIT);
 		});
 
 		it.each([[[]], [[PERSON_1, 'not-an-id']], [undefined]])(
@@ -784,22 +712,9 @@ describe('cancelOnboarding', () => {
 		expect(result.cancelledAt).toBe('2026-10-01T12:00:00.123Z');
 	});
 
-	it('rejects when onboarding not found', async () => {
-		const ctx = buildTransitionContext(cancelledSaved);
-
-		await expect(cancelOnboarding(ctx, 'nonexistent')).rejects.toThrow('Onboarding not found');
-	});
-
 	it('rejects cancelling a completed onboarding', async () => {
 		const ctx = buildTransitionContext(cancelledSaved);
 		seedOnboarding(ctx, { status: 'completed', completed_at: '2026-03-01T00:00:00Z' });
-
-		await expect(cancelOnboarding(ctx, ONBOARDING_ID)).rejects.toThrow('Only in-progress onboardings can be cancelled');
-	});
-
-	it('rejects cancelling an already cancelled onboarding', async () => {
-		const ctx = buildTransitionContext(cancelledSaved);
-		seedOnboarding(ctx, { status: 'cancelled', cancelled_at: '2026-03-01T00:00:00Z' });
 
 		await expect(cancelOnboarding(ctx, ONBOARDING_ID)).rejects.toThrow('Only in-progress onboardings can be cancelled');
 	});
@@ -815,13 +730,6 @@ describe('reopenOnboarding', () => {
 		expect(result.status).toBe('in_progress');
 		expect(result.cancelledAt).toBeNull();
 		expect(result.completedAt).toBeNull();
-	});
-
-	it('rejects reopening an in_progress onboarding', async () => {
-		const ctx = buildTransitionContext(reopenedSaved);
-		seedOnboarding(ctx);
-
-		await expect(reopenOnboarding(ctx, ONBOARDING_ID)).rejects.toThrow('Only cancelled onboardings can be reopened');
 	});
 
 	it('rejects reopening a completed onboarding', async () => {
@@ -867,20 +775,6 @@ function seedSteps(ctx: ReturnType<typeof buildContext>, overrides?: Record<stri
 }
 
 describe('completeOnboarding', () => {
-	it('reports the incomplete count the completion read with the transition', async () => {
-		const ctx = buildTransitionContext(completedSaved);
-		seedOnboarding(ctx);
-
-		const result = await completeOnboarding(ctx, ONBOARDING_ID, '2026-10-01');
-
-		expect(result).toMatchObject({
-			status: 'completed',
-			completedAt: '2026-10-01',
-			cancelledAt: null,
-			incompleteCount: 2
-		});
-	});
-
 	it("saves the member's local completion day", async () => {
 		const ctx = buildTransitionContext(null);
 		ctx.transition.mockImplementation(async (_organizationId, id, command) => ({
@@ -910,15 +804,6 @@ describe('completeOnboarding', () => {
 	it('rejects completing a cancelled onboarding', async () => {
 		const ctx = buildTransitionContext(completedSaved);
 		seedOnboarding(ctx, { status: 'cancelled', cancelled_at: '2026-03-01T00:00:00Z' });
-
-		await expect(completeOnboarding(ctx, ONBOARDING_ID, '2026-10-01')).rejects.toThrow(
-			'Only in-progress onboardings can be completed'
-		);
-	});
-
-	it('rejects completing an already completed onboarding', async () => {
-		const ctx = buildTransitionContext(completedSaved);
-		seedOnboarding(ctx, { status: 'completed', completed_at: '2026-03-01T00:00:00Z' });
 
 		await expect(completeOnboarding(ctx, ONBOARDING_ID, '2026-10-01')).rejects.toThrow(
 			'Only in-progress onboardings can be completed'

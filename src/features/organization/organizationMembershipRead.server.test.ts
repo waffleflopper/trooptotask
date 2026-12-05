@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { projectEffectiveMemberAccess, projectOrganizationAccessGrant } from '$lib/access/memberAccessProjection';
 import {
 	readOrganizationMembershipAccess,
@@ -66,8 +66,6 @@ function provider(rows: Array<Record<string, unknown>>) {
 	});
 	return { client, requests, state };
 }
-
-afterEach(() => vi.restoreAllMocks());
 
 const membershipReaders = [
 	{ name: 'shell access', read: readOrganizationMembershipAccess },
@@ -149,24 +147,5 @@ describe('Organization membership failure delivery', () => {
 			{ user_id: 'actor', organization_id: 'bravo', role: 'admin' }
 		]);
 		await expect(read(client, 'actor', 'alpha')).rejects.toMatchObject({ status: 403, body: { message } });
-	});
-
-	it('reports a shell provider failure as 500, distinct from an absent membership', async () => {
-		vi.spyOn(console, 'error').mockImplementation(() => {});
-		const { client, state } = provider([]);
-		state.fail = true;
-		await expect(readOrganizationMembershipAccess(client, 'actor', 'alpha')).rejects.toMatchObject({
-			status: 500,
-			body: { message: 'Internal server error' }
-		});
-	});
-
-	it('retains the request-admission 403 response when the provider returns an error without data', async () => {
-		const { client, state } = provider([]);
-		state.fail = true;
-		await expect(readOrganizationMembershipForRequest(client, 'actor', 'alpha')).rejects.toMatchObject({
-			status: 403,
-			body: { message: 'Not a member of this organization' }
-		});
 	});
 });

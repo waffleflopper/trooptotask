@@ -9,12 +9,6 @@ import { personnelTrainingsStore } from '$features/training/stores/personnelTrai
 import type { TrainingPageContext } from '$features/training/contexts/TrainingPageContext.svelte';
 import { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
 vi.mock('$app/navigation', () => ({ beforeNavigate: vi.fn() }));
-const { loadRecordClassDialog } = vi.hoisted(() => ({ loadRecordClassDialog: vi.fn() }));
-vi.mock('$features/training', async (importOriginal) => {
-	const actual = await importOriginal<typeof import('$features/training')>();
-	loadRecordClassDialog.mockImplementation(actual.loadRecordClassDialog);
-	return { ...actual, loadRecordClassDialog };
-});
 
 import TrainingModals from './TrainingModals.svelte';
 
@@ -72,60 +66,6 @@ function fakeContext(initial: { recordPerson: Personnel | null; recordPersonId: 
 afterEach(cleanup);
 
 describe('TrainingModals record sheet host', () => {
-	it('hands focus back to the opener once the record closes', async () => {
-		trainingTypesStore.load([], 'org-1');
-		personnelTrainingsStore.load([], 'org-1');
-		const ctx = fakeContext({ recordPerson: person, recordPersonId: 'p1' });
-		render(TrainingModals, { props: { ctx: ctx as unknown as TrainingPageContext, modals: new ModalRegistry() } });
-		await screen.findByRole('dialog');
-		expect(ctx.restoreRecordFocus).not.toHaveBeenCalled();
-
-		ctx.recordPerson = null;
-		ctx.recordPersonId = null;
-
-		await waitFor(() => expect(ctx.restoreRecordFocus).toHaveBeenCalledOnce());
-		expect(screen.queryByRole('dialog')).toBeNull();
-	});
-
-	it('drops a ?person= that names nobody once the roster is in, and opens nothing', async () => {
-		trainingTypesStore.load([], 'org-1');
-		personnelTrainingsStore.load([], 'org-1');
-		const ctx = fakeContext({ recordPerson: null, recordPersonId: 'nobody' });
-		render(TrainingModals, { props: { ctx: ctx as unknown as TrainingPageContext, modals: new ModalRegistry() } });
-
-		await waitFor(() => expect(ctx.dropRecordParam).toHaveBeenCalledOnce());
-		expect(screen.queryByRole('dialog')).toBeNull();
-	});
-
-	it('waits for the roster before judging a ?person= link', async () => {
-		trainingTypesStore.load([], 'org-1');
-		personnelTrainingsStore.load([], 'org-1');
-		const ctx = fakeContext({ recordPerson: null, recordPersonId: 'p1' });
-		ctx.rosterReady = false;
-		render(TrainingModals, { props: { ctx: ctx as unknown as TrainingPageContext, modals: new ModalRegistry() } });
-
-		expect(ctx.dropRecordParam).not.toHaveBeenCalled();
-
-		ctx.recordPerson = person;
-		ctx.rosterReady = true;
-
-		expect(await screen.findByRole('dialog')).toBeTruthy();
-		expect(ctx.dropRecordParam).not.toHaveBeenCalled();
-	});
-
-	it('lists only active types on a Soldier record sheet', async () => {
-		trainingTypesStore.load(
-			[fitnessType, { ...fitnessType, id: 'old', name: 'Old course', archivedAt: '2030-01-02T03:04:05Z' }],
-			'org-1'
-		);
-		personnelTrainingsStore.load([], 'org-1');
-		const ctx = fakeContext({ recordPerson: person, recordPersonId: 'p1' });
-		render(TrainingModals, { props: { ctx: ctx as unknown as TrainingPageContext, modals: new ModalRegistry() } });
-
-		expect(await screen.findByRole('button', { name: 'More actions for Fitness' })).toBeTruthy();
-		expect(screen.queryByRole('button', { name: 'More actions for Old course' })).toBeNull();
-	});
-
 	it('offers Exempt only when the viewer may configure training types', async () => {
 		const user = userEvent.setup();
 		const exemptable = { ...fitnessType, canBeExempted: true };
@@ -210,30 +150,5 @@ describe('TrainingModals Record class host', () => {
 		expect(ctx.handleSaveTrainingBatch).toHaveBeenCalledExactlyOnceWith([
 			{ personnelId: 'p1', trainingTypeId: 'fit', completionDate: '2026-10-25', status: 'completed' }
 		]);
-	});
-
-	it('offers Retry when the dialog fails to load, and opens it on Retry', async () => {
-		loadRecordClassDialog.mockRejectedValueOnce(new Error('chunk failed'));
-		const { ctx } = classContext();
-		openClass(ctx);
-
-		await fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
-
-		expect((await screen.findByLabelText(/Brooks, Jalen/)).getAttribute('aria-checked')).toBe('true');
-	});
-
-	it('closes the dialog when the Organization changes, and a save that lands later opens nothing', async () => {
-		const { ctx, saved } = classContext();
-		const modals = openClass(ctx);
-		await fireEvent.click(await screen.findByRole('button', { name: 'Record 1' }));
-
-		ctx.workspaceIsCurrent = false;
-		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-		expect(modals.isOpen('record-class')).toBe(false);
-
-		saved.resolve();
-		await Promise.resolve();
-		expect(screen.queryByRole('dialog')).toBeNull();
-		expect(modals.isOpen('record-class')).toBe(false);
 	});
 });

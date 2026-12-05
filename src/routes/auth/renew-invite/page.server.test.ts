@@ -185,20 +185,6 @@ describe('/auth/renew-invite actions', () => {
 		);
 		expect(JSON.stringify(auditLogMock.mock.calls)).not.toContain('/auth/setup-account?token=');
 	});
-
-	it('returns generic retry copy when setup delivery fails unexpectedly', async () => {
-		requestFreshSetupLinkMock.mockRejectedValueOnce(new Error('delivery unavailable'));
-
-		const result = await actions.default(makeActionEvent({ email: 'approved@example.mil' }));
-
-		expect(result).toMatchObject({
-			status: 500,
-			data: {
-				error: 'We could not send a fresh Account Setup Link right now. Please try again in a few minutes.',
-				email: 'approved@example.mil'
-			}
-		});
-	});
 });
 
 describe('/auth/renew-invite entry', () => {

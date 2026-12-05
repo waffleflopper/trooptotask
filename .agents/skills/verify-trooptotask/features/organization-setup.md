@@ -407,4 +407,4 @@ the Dashboard. A choice reruns only the Organization layout's `app:organization-
 its data. The setup state persists across workers' sessions until reseed, so record the starting `prompts` from the
 first POST response, `restart` between cases, or set a prompt back through the prompt endpoint as the owner with
 `evaluate_script` `fetch`. Chromium's Slow 3G emulation does not slow the loopback prompt POST, so the popover's pending
-`Never ask again` cannot be held live; `SetupResume.svelte.test.ts` holds it.
+`Never ask again` cannot be held live.

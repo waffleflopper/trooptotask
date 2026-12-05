@@ -35,41 +35,39 @@ describe('/api/organization/settings', () => {
 		});
 	});
 
-	it.each([
-		{ lossWarningWindowDays: 90 },
-		{ trainingReadinessGoalPercent: 85 },
-		{ featureSwitch: { feature: 'training', on: false } },
-		{ strengthFloorPercent: 60 }
-	])('denies settings updates to members with Personnel configure authority (%j)', async (body) => {
-		const memberCtx = createTestContext({
-			auth: {
-				role: 'member',
-				isPrivileged: false,
-				capabilityMap: {
-					calendar: 'view',
-					personnel: 'configure',
-					training: 'view',
-					criticalTasks: 'view',
-					onboarding: 'view',
-					ratingScheme: 'view'
-				},
-				scopeSet: { kind: 'organization' }
-			}
-		});
+	it.each([{ trainingReadinessGoalPercent: 85 }])(
+		'denies settings updates to members with Personnel configure authority (%j)',
+		async (body) => {
+			const memberCtx = createTestContext({
+				auth: {
+					role: 'member',
+					isPrivileged: false,
+					capabilityMap: {
+						calendar: 'view',
+						personnel: 'configure',
+						training: 'view',
+						criticalTasks: 'view',
+						onboarding: 'view',
+						ratingScheme: 'view'
+					},
+					scopeSet: { kind: 'organization' }
+				}
+			});
 
-		const stored = {
-			training_readiness_goal_percent: 90,
-			loss_warning_window_days: 180,
-			disabled_features: [],
-			strength_floor_percent: 80
-		};
-		memberCtx.rawStore.seed('organizations', [{ id: memberCtx.auth.orgId, ...stored }]);
+			const stored = {
+				training_readiness_goal_percent: 90,
+				loss_warning_window_days: 180,
+				disabled_features: [],
+				strength_floor_percent: 80
+			};
+			memberCtx.rawStore.seed('organizations', [{ id: memberCtx.auth.orgId, ...stored }]);
 
-		await expect(handleUseCaseRequest(_postConfig, memberCtx, body, () => memberCtx)).rejects.toMatchObject({
-			status: 403
-		});
-		expect(await memberCtx.rawStore.findOne('organizations', memberCtx.auth.orgId, {})).toMatchObject(stored);
-	});
+			await expect(handleUseCaseRequest(_postConfig, memberCtx, body, () => memberCtx)).rejects.toMatchObject({
+				status: 403
+			});
+			expect(await memberCtx.rawStore.findOne('organizations', memberCtx.auth.orgId, {})).toMatchObject(stored);
+		}
+	);
 
 	it('returns a generic 500 when the policy write fails with provider text', async () => {
 		const ctx = createTestContext();

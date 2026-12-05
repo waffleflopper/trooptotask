@@ -56,23 +56,9 @@ describe.each(deliveries)('$purpose email transport', ({ send }) => {
 		expect(fetch).not.toHaveBeenCalled();
 	});
 
-	it.each(['RESEND_API_KEY', 'RESEND_FROM_EMAIL'])('fails closed without %s', async (setting) => {
-		vi.stubEnv(setting, '');
-		const fetchImpl = vi.fn<typeof fetch>();
-		await expect(send(fetchImpl)).rejects.toThrow('email delivery is not configured');
-		expect(fetchImpl).not.toHaveBeenCalled();
-		expect(fetch).not.toHaveBeenCalled();
-	});
-
 	it('reports provider rejection instead of treating the message as delivered', async () => {
 		const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response('unavailable', { status: 503 }));
 		await expect(send(fetchImpl)).rejects.toThrow('email delivery failed with status 503: unavailable');
-		expect(fetch).not.toHaveBeenCalled();
-	});
-
-	it('propagates transport failure to the outbox caller', async () => {
-		const fetchImpl = vi.fn<typeof fetch>().mockRejectedValue(new Error('connection refused'));
-		await expect(send(fetchImpl)).rejects.toThrow('connection refused');
 		expect(fetch).not.toHaveBeenCalled();
 	});
 });

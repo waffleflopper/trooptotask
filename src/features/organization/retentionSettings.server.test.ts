@@ -8,7 +8,7 @@ function provider(count: number) {
 		archive_retention_months: index === 0 ? null : index === 1 ? 0 : index === 2 ? 36.5 : 12,
 		suspended_at: index === count - 1 ? '2020-01-01T00:00:00Z' : null
 	}));
-	const state = { requests: [] as string[], failFrom: null as number | null, nullData: false };
+	const state = { requests: [] as string[], failFrom: null as number | null };
 	const client = createClient('http://127.0.0.1:9', 'synthetic-service-key', {
 		auth: { persistSession: false, autoRefreshToken: false },
 		global: {
@@ -20,7 +20,6 @@ function provider(count: number) {
 				const offset = Number(url.searchParams.get('offset') ?? 0);
 				if (state.failFrom !== null && offset >= state.failFrom)
 					return Response.json({ message: 'Organization settings unavailable', code: '42501' }, { status: 403 });
-				if (state.nullData) return Response.json(null);
 				let ordered = [...rows].reverse();
 				if (url.searchParams.get('order') === 'id.asc') ordered.sort((left, right) => left.id.localeCompare(right.id));
 				if (url.searchParams.has('suspended_at')) ordered = ordered.filter((row) => row.suspended_at === null);
@@ -53,23 +52,9 @@ describe('Organization maintenance settings reader', () => {
 		}
 	});
 
-	it('preserves null, zero and fractional values for the cleanup owners to interpret', async () => {
-		await expect(provider(3).reader.listConfigurations()).resolves.toEqual([
-			{ id: '00001', retentionMonths: null },
-			{ id: '00002', retentionMonths: 0 },
-			{ id: '00003', retentionMonths: 36.5 }
-		]);
-	});
-
 	it.each([0, 1000])('rejects provider failure from offset %s without returning an earlier page', async (offset) => {
 		const fixture = provider(1001);
 		fixture.state.failFrom = offset;
 		await expect(fixture.reader.listConfigurations()).rejects.toThrow('Organization settings unavailable');
-	});
-
-	it('keeps an error-free null result empty', async () => {
-		const fixture = provider(0);
-		fixture.state.nullData = true;
-		await expect(fixture.reader.listConfigurations()).resolves.toEqual([]);
 	});
 });

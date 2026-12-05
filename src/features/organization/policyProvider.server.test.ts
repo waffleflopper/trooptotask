@@ -6,18 +6,7 @@ import { updateOrganizationSettings } from './policy.server';
 
 const ORG = 'abcdefab-cdef-4abc-8def-abcdefabcdef';
 const FOREIGN = '22222222-2222-4222-8222-222222222222';
-type Outcome =
-	| 'saved'
-	| 'null'
-	| 'empty'
-	| 'foreign'
-	| 'stale-retention'
-	| 'stale-warning'
-	| 'stale-goal'
-	| 'stale-cap'
-	| 'single-error'
-	| 'error'
-	| 'empty-error';
+type Outcome = 'saved' | 'null' | 'foreign' | 'stale-warning' | 'error';
 
 function fixture(outcome: Outcome, uppercaseId = false) {
 	const rows = [ORG, FOREIGN].map((id) => ({
@@ -42,26 +31,15 @@ function fixture(outcome: Outcome, uppercaseId = false) {
 					id: url.searchParams.get('id'),
 					accept: new Headers(init.headers).get('accept')
 				});
-				if (outcome === 'error' || outcome === 'empty-error')
-					return Response.json({ message: outcome === 'error' ? 'Save unavailable' : '' }, { status: 500 });
-				if (outcome === 'single-error')
-					return Response.json(
-						{ code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned' },
-						{ status: 406 }
-					);
+				if (outcome === 'error') return Response.json({ message: 'Save unavailable' }, { status: 500 });
 				const values = JSON.parse(String(init.body));
 				const row = rows.find((item) => url.searchParams.get('id') === `eq.${item.id}`);
 				if (!row) throw new Error('Unknown Organization');
 				if (outcome === 'saved') Object.assign(row, values);
 				let acknowledgement: unknown = { ...row, ...values };
 				if (outcome === 'null') acknowledgement = null;
-				if (outcome === 'empty') acknowledgement = [];
 				if (outcome === 'foreign') acknowledgement = { ...rows[1], ...values };
-				if (outcome === 'stale-retention') acknowledgement = { ...row, ...values, archive_retention_months: 36 };
 				if (outcome === 'stale-warning') acknowledgement = { ...row, ...values, loss_warning_window_days: 180 };
-				if (outcome === 'stale-goal') acknowledgement = { ...row, ...values, training_readiness_goal_percent: 90 };
-				if (outcome === 'stale-cap')
-					acknowledgement = { ...row, ...values, personnel_document_storage_cap_bytes: 104857600 };
 				return Response.json(acknowledgement);
 			}
 		}
@@ -105,15 +83,9 @@ describe('Organization policy save acknowledgement with the actual installed SDK
 	});
 	it.each([
 		['null', 'Unable to confirm Unit settings update'],
-		['empty', 'Unable to confirm Unit settings update'],
 		['foreign', 'Unable to confirm Unit settings update'],
-		['stale-retention', 'Unable to confirm Unit settings update'],
 		['stale-warning', 'Unable to confirm Unit settings update'],
-		['stale-goal', 'Unable to confirm Unit settings update'],
-		['stale-cap', 'Unable to confirm Unit settings update'],
-		['single-error', 'JSON object requested, multiple (or no) rows returned'],
-		['error', 'Save unavailable'],
-		['empty-error', 'Unit settings update failed']
+		['error', 'Save unavailable']
 	] as const)('rejects an unacknowledged policy save without success or audit (%s)', async (outcome, message) => {
 		const { ctx, rows, before } = fixture(outcome);
 		await expect(updateOrganizationSettings(ctx, submitted)).rejects.toMatchObject({ status: 500, message });

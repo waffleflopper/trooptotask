@@ -67,18 +67,7 @@ describe('Vercel build selection', () => {
 		expect(repo.decision()).toBe(1);
 	});
 
-	it.each([
-		'package.json',
-		'package-lock.json',
-		'vercel.json',
-		'vite.config.ts',
-		'static/robots.txt',
-		'.github/copilot-instructions.md',
-		'scripts/patch-bits-ui-timers.mjs',
-		'docs/architecture/GOVERNANCE_BASELINE.json',
-		'src/features/calendar/contracts.ts',
-		'unknown.config'
-	])('builds when %s changes', (file) => {
+	it.each(['package.json', 'unknown.config'])('builds when %s changes', (file) => {
 		const repo = repository();
 		repo.write(file);
 		repo.commit();

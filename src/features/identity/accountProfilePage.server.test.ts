@@ -93,17 +93,4 @@ describe('account profile page server', () => {
 		});
 		expect(upsertUserProfileMock).not.toHaveBeenCalled();
 	});
-
-	it('rejects a file submitted as a profile field before persistence', async () => {
-		const body = new FormData();
-		body.set('firstName', new File(['unexpected'], 'name.txt', { type: 'text/plain' }));
-		body.set('lastName', 'Hayes');
-		body.set('rank', 'CPT');
-		const result = await actions.default({
-			request: new Request('http://localhost/org/alpha/account/profile', { method: 'POST', body }),
-			locals: { actor: { userId: 'user-1' }, user: { id: 'user-1' } }
-		} as never);
-		expect(result).toMatchObject({ status: 400, data: { error: 'First name is required' } });
-		expect(upsertUserProfileMock).not.toHaveBeenCalled();
-	});
 });

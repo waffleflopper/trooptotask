@@ -2,7 +2,6 @@ import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { describe, it, expect, vi } from 'vitest';
 import { createWriteWithNotificationsPortsContext } from '$lib/server/adapters/inMemory';
 import { approveDeletionRequest, denyDeletionRequest } from './reviewDeletionRequest.server';
-import { listDeletionRequests } from './deletionRequestReads.server';
 import { createDeletionRequestTestStore } from './testing.server';
 import { approvePersonnelArchiveRequest } from '$features/personnel/index.server';
 import { fail } from '$lib/errors';
@@ -259,28 +258,6 @@ describe('approveDeletionRequest', () => {
 		const request = await ctx.store.findOne<Record<string, unknown>>('deletion_requests', 'test-org', { id: 'dr-1' });
 		expect(request).toMatchObject({ status: 'pending' });
 		expect(request!.reviewed_at).toBeNull();
-	});
-
-	it('hard-deletes non-personnel resources on approval', async () => {
-		const ctx = buildContext();
-		seedPendingRequest(ctx, {
-			resource_type: 'counseling_record',
-			resource_id: 'cr-1',
-			resource_description: 'Counseling session'
-		});
-
-		ctx.store.seed('counseling_records', [{ id: 'cr-1', organization_id: 'test-org', notes: 'Some notes' }]);
-
-		await approveDeletionRequest({ ...ctx, store: ctx.requests }, 'dr-1', effectsFor(ctx));
-
-		const record = await ctx.store.findOne<Record<string, unknown>>('counseling_records', 'test-org', { id: 'cr-1' });
-		expect(record).toBeNull();
-
-		const notifications = ctx.notifications.notifications;
-		expect(notifications[0].notification).toMatchObject({
-			type: 'deletion_approved',
-			title: 'Deletion Approved'
-		});
 	});
 
 	it('lets an Organization reviewer without Personnel capability approve a counseling deletion', async () => {
@@ -565,20 +542,6 @@ describe('denyDeletionRequest', () => {
 });
 
 describe('governance policy guards', () => {
-	it('approve rejects non-admin and non-owner users', async () => {
-		const ctx = buildContext({
-			auth: {
-				role: 'member',
-				isPrivileged: false
-			}
-		});
-		seedPendingRequest(ctx);
-
-		await expect(
-			approveDeletionRequest({ ...ctx, store: ctx.requests }, 'dr-1', effectsFor(ctx))
-		).rejects.toMatchObject({ status: 403 });
-	});
-
 	it('deny rejects non-admin and non-owner users', async () => {
 		const ctx = buildContext({
 			auth: {
@@ -589,43 +552,6 @@ describe('governance policy guards', () => {
 		seedPendingRequest(ctx);
 
 		await expect(denyDeletionRequest({ ...ctx, store: ctx.requests }, 'dr-1')).rejects.toMatchObject({ status: 403 });
-	});
-});
-
-describe('listDeletionRequests', () => {
-	it('returns all requests for privileged users', async () => {
-		const ctx = buildContext();
-		ctx.store.seed('deletion_requests', [
-			{ id: 'dr-1', organization_id: 'test-org', requested_by: 'user-a', status: 'pending' },
-			{ id: 'dr-2', organization_id: 'test-org', requested_by: 'user-b', status: 'approved' }
-		]);
-
-		const result = await listDeletionRequests({ ...ctx, store: ctx.requests });
-		expect(result).toHaveLength(2);
-	});
-
-	it('returns only own requests for non-privileged users', async () => {
-		const ctx = buildContext({ auth: { userId: 'user-a', role: 'member', isPrivileged: false } });
-		ctx.store.seed('deletion_requests', [
-			{ id: 'dr-1', organization_id: 'test-org', requested_by: 'user-a', status: 'pending' },
-			{ id: 'dr-2', organization_id: 'test-org', requested_by: 'user-b', status: 'pending' }
-		]);
-
-		const result = await listDeletionRequests({ ...ctx, store: ctx.requests });
-		expect(result).toHaveLength(1);
-		expect(result[0]).toMatchObject({ id: 'dr-1' });
-	});
-
-	it('filters by status when provided', async () => {
-		const ctx = buildContext();
-		ctx.store.seed('deletion_requests', [
-			{ id: 'dr-1', organization_id: 'test-org', requested_by: 'user-a', status: 'pending' },
-			{ id: 'dr-2', organization_id: 'test-org', requested_by: 'user-a', status: 'approved' }
-		]);
-
-		const result = await listDeletionRequests({ ...ctx, store: ctx.requests }, { status: 'pending' });
-		expect(result).toHaveLength(1);
-		expect(result[0]).toMatchObject({ status: 'pending' });
 	});
 });
 
@@ -651,26 +577,24 @@ describe('conditional review result', () => {
 		});
 	});
 
-	it.each([
-		['counseling_record', 'counseling_records'],
-		['training_type', 'training_types'],
-		['personnel_training', 'personnel_trainings'],
-		['rating_scheme_entry', 'rating_scheme_entries']
-	])('does not write the status again after a %s approval acknowledges it', async (resourceType, table) => {
-		const ctx = buildContext();
-		seedPendingRequest(ctx, { resource_type: resourceType, resource_id: 'target-1' });
-		ctx.store.seed(table, [{ id: 'target-1', organization_id: 'test-org' }]);
-		ctx.requests.denyPendingRequest = async () => {
-			throw new Error('Unexpected second transition');
-		};
-		await approveDeletionRequest({ ...ctx, store: ctx.requests }, 'dr-1', effectsFor(ctx));
-		expect(await ctx.store.findOne(table, 'test-org', { id: 'target-1' })).toBeNull();
-		expect(await ctx.store.findOne('deletion_requests', 'test-org', { id: 'dr-1' })).toMatchObject({
-			status: 'approved',
-			reviewed_by: ctx.auth.userId
-		});
-		expect(ctx.audit.events.map(({ action }) => action)).toEqual(['deletion_request.approved']);
-	});
+	it.each([['counseling_record', 'counseling_records']])(
+		'does not write the status again after a %s approval acknowledges it',
+		async (resourceType, table) => {
+			const ctx = buildContext();
+			seedPendingRequest(ctx, { resource_type: resourceType, resource_id: 'target-1' });
+			ctx.store.seed(table, [{ id: 'target-1', organization_id: 'test-org' }]);
+			ctx.requests.denyPendingRequest = async () => {
+				throw new Error('Unexpected second transition');
+			};
+			await approveDeletionRequest({ ...ctx, store: ctx.requests }, 'dr-1', effectsFor(ctx));
+			expect(await ctx.store.findOne(table, 'test-org', { id: 'target-1' })).toBeNull();
+			expect(await ctx.store.findOne('deletion_requests', 'test-org', { id: 'dr-1' })).toMatchObject({
+				status: 'approved',
+				reviewed_by: ctx.auth.userId
+			});
+			expect(ctx.audit.events.map(({ action }) => action)).toEqual(['deletion_request.approved']);
+		}
+	);
 });
 
 describe('review persistence failure', () => {

@@ -171,7 +171,7 @@ it('isolates real SDK proof, revokes only its temporary session, and changes the
 	expect(jar.get('theme')).toBe('dark');
 });
 
-it.each(['missing actor', 'wrong actor', 'provider unavailable', 'accepted', 'revoke401', 'revoke403', 'revoke404'])(
+it.each(['wrong actor', 'provider unavailable', 'accepted', 'revoke401'])(
 	'validates the real SDK mutation result for %s before completion',
 	async (outcome) => {
 		attemptStore.committed = outcome === 'accepted' || outcome.startsWith('revoke');

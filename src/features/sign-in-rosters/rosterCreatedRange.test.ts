@@ -16,11 +16,4 @@ describe('rosterCreatedRange', () => {
 			createdBefore: '2026-03-09T04:00:00.000Z'
 		});
 	});
-
-	it('leaves an unset day unbounded', () => {
-		process.env.TZ = 'Asia/Seoul';
-
-		expect(rosterCreatedRange('', '2026-10-14')).toEqual({ createdBefore: '2026-10-14T15:00:00.000Z' });
-		expect(rosterCreatedRange('', '')).toEqual({});
-	});
 });

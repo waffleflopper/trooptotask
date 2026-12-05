@@ -83,13 +83,6 @@ it('adds exactly the checked suggestions, then moves on', async () => {
 	]);
 });
 
-it('hides a suggestion the unit already has under any casing', async () => {
-	renderPicker([status('s-1', ' leave ', 0)], created);
-
-	await screen.findByRole('checkbox', { name: /^School/ });
-	expect(screen.queryByRole('checkbox', { name: /^Leave/ })).toBeNull();
-});
-
 it('keeps the owner on the step with the failed rows named and rereads the saved rows', async () => {
 	const { navigate } = renderPicker([], (body) => ({
 		...created({ statusIds: body.statusIds.filter((id) => id !== 'sick') }),
@@ -131,18 +124,4 @@ it('holds Continue while a calendar setting saves, then stays on the step when i
 	expect(navigate).not.toHaveBeenCalled();
 	await fireEvent.click(next);
 	await waitFor(() => expect(navigate).toHaveBeenCalledWith('/org/alpha/setup/training'));
-});
-
-it('rereads the setup counts once an assignment added here is saved', async () => {
-	page.data = { calendar: { data: Promise.resolve(calendarWorkspace('alpha')) } };
-	render(SetupStepHarness, {
-		props: { source: stepSource('calendar'), navigate: vi.fn(async () => {}), step: SetupCalendarStep }
-	});
-	await screen.findByTestId('visible-stub');
-	await new Promise((settle) => setTimeout(settle));
-	expect(invalidate).not.toHaveBeenCalled();
-
-	dailyAssignmentsStore.load([{ id: 'cq', name: 'CQ' } as never], [], 'alpha');
-
-	await waitFor(() => expect(invalidate).toHaveBeenCalledWith('app:organization-setup'));
 });

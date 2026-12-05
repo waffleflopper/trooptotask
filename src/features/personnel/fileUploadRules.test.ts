@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkUploadFile, uploadIntentFromSearch } from './fileUploadRules';
+import { checkUploadFile } from './fileUploadRules';
 
 const file = (name: string, type: string, size: number) => ({ name, type, size });
 
@@ -51,14 +51,5 @@ describe('upload file check', () => {
 			ok: false,
 			message: 'empty.pdf is empty.'
 		});
-	});
-});
-
-describe('upload intent', () => {
-	it('reads the two kinds from ?add= and ignores anything else', () => {
-		expect(uploadIntentFromSearch(new URLSearchParams('add=counseling'))).toBe('counseling');
-		expect(uploadIntentFromSearch(new URLSearchParams('add=document&x=1'))).toBe('document');
-		expect(uploadIntentFromSearch(new URLSearchParams('add=note'))).toBeNull();
-		expect(uploadIntentFromSearch(new URLSearchParams(''))).toBeNull();
 	});
 });

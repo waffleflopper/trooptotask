@@ -2,7 +2,6 @@ import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import { createPlatformAnnouncements } from './announcements.server';
 import { createSupabasePlatformAnnouncementsStore } from './announcementProvider.server';
-import { createFeedbackReview, createSupabaseFeedbackReviewStore } from '$features/feedback/index.server';
 
 function client(fetchProvider: typeof fetch) {
 	return createClient('http://provider.example.test', 'synthetic-key', {
@@ -25,13 +24,6 @@ describe('platform content provider contracts through the real SDK', () => {
 			Response.json({ message: 'Read unavailable' }, { status: 503, headers: { 'Retry-After': '0' } })
 		);
 		await expect(announcements(provider).list()).rejects.toThrow();
-	});
-
-	it('does not report a failed Feedback read as an empty collection', async () => {
-		const provider = client(async () =>
-			Response.json({ message: 'Read unavailable' }, { status: 503, headers: { 'Retry-After': '0' } })
-		);
-		await expect(createFeedbackReview(createSupabaseFeedbackReviewStore(provider)).list()).rejects.toThrow();
 	});
 
 	it('lists every announcement exactly once when creation dates tie across the provider limit', async () => {

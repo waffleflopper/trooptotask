@@ -12,6 +12,12 @@ A user-visible feature or workflow change puts a proposed What's New entry in th
 
 Before requesting review, count all added, modified and deleted files against the PR base and compare with the review tool's limits. Split oversized work into cohesive PRs without shrinking acceptance. A skipped or partial review is not a clean review of the full candidate.
 
+## Which tests to write
+
+Add a test only when a realistic bug would fail it and types, lint, svelte-check or another test would not. Good targets are authorization and scope checks, authentication, the payload sent to Supabase or another service, input validation, audit writes, and logic where a wrong answer is silent: date ranges, expiry, imports and exports, ordering.
+
+Don't add tests for timers or debounce, rendering, focus and other DOM basics, shapes the types already prove, small formatting helpers, calls to your own mocks, or test helpers. Cover a parameter matrix with one case per distinct rule. Each new test file costs import and setup time on every CI run, so add a case to an existing file when one fits.
+
 ## Computer-use flow evidence
 
 For changed user journeys, drive the affected flows with [verify-trooptotask](../../.agents/skills/verify-trooptotask/SKILL.md). Derive expected results from the requirement, not from what the app does. Keep baseline and final observations distinct. Record role, scope, steps, and expected and observed results, including denied and error states, keyboard and focus behavior, and persistence after reload where relevant.

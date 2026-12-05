@@ -31,27 +31,6 @@ async function seedPerson(ctx: ReturnType<typeof createTestContext>, overrides: 
 }
 
 describe('personnel detail header reads', () => {
-	it('flags an active Calendar status for attention', async () => {
-		const ctx = createTestContext();
-		const person = await seedPerson(ctx);
-		const listEntries = vi.fn().mockResolvedValue([
-			{
-				id: 'availability-1',
-				personnelId: 'person-1',
-				statusTypeId: 'tdy',
-				startDate: '2026-05-13',
-				endDate: '2026-05-15',
-				note: 'Range support'
-			}
-		]);
-
-		await expect(loadAvailabilityToday(ctx, person, AS_OF, listEntries, listStatusTypes)).resolves.toEqual({
-			value: 'TDY',
-			detail: 'TDY through May 15, 2026. Range support',
-			tone: 'watch'
-		});
-	});
-
 	it('reports present when Calendar entries are outside today', async () => {
 		const ctx = createTestContext();
 		const person = await seedPerson(ctx);
@@ -125,16 +104,6 @@ describe('personnel detail header reads', () => {
 			basd: '2019-06-11',
 			dodId: '0123456789',
 			dateOfRank: '2023-02-01'
-		});
-	});
-
-	it('leaves service dates empty when the Person has no data sheet', async () => {
-		const ctx = createTestContext();
-		await seedPerson(ctx, { slug: 'rivera-monica' });
-		await expect(loadPersonnelDetailHeader(ctx, 'rivera-monica')).resolves.toMatchObject({
-			dodId: null,
-			basd: null,
-			dateOfRank: null
 		});
 	});
 

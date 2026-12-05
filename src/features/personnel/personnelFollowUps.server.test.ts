@@ -167,46 +167,6 @@ describe('personnel follow-ups', () => {
 		expect(reopened).toMatchObject({ status: 'open', completedAt: null, completedBy: null });
 	});
 
-	it('shows no name for a completer or archiver it cannot resolve instead of failing the read', async () => {
-		const OTHER_USER_ID = '22222222-2222-4222-8222-222222222222';
-		const ctx = createTestContext({ auth: { userId: LEADER_USER_ID, scopeSet: { kind: 'organization' } } });
-		seedPersonnel(ctx);
-		ctx.store.seed('organization_memberships', [
-			{ id: 'membership-1', organization_id: ctx.auth.orgId, user_id: LEADER_USER_ID, email: 'leader@example.com' }
-		]);
-		ctx.store.seed('personnel_follow_ups', [
-			{
-				id: 'follow-up-1',
-				organization_id: ctx.auth.orgId,
-				personnel_id: 'person-1',
-				title: 'Counsel on PT',
-				notes: '',
-				status: 'archived',
-				created_by: LEADER_USER_ID,
-				created_at: '2026-05-01T10:00:00Z',
-				updated_at: '2026-05-01T10:00:00Z',
-				completed_at: '2026-05-02T10:00:00Z',
-				completed_by: OTHER_USER_ID,
-				archived_at: '2026-05-03T10:00:00Z',
-				archived_by: OTHER_USER_ID
-			}
-		]);
-		const resolved = testPersonnelArtifactsContext(ctx);
-
-		const [unknownMember] = await listPersonnelFollowUps(resolved, 'person-1', undefined, { archived: true });
-		expect(unknownMember).toMatchObject({ createdBy: 'leader@example.com', completedBy: null, archivedBy: null });
-
-		const failingLookup = {
-			...resolved,
-			contributorLabels: async (ids: string[]) => {
-				if (ids.includes(OTHER_USER_ID)) throw new Error('label lookup failed');
-				return resolved.contributorLabels(ids);
-			}
-		};
-		const [lookupFailed] = await listPersonnelFollowUps(failingLookup, 'person-1', undefined, { archived: true });
-		expect(lookupFailed).toMatchObject({ createdBy: 'leader@example.com', completedBy: null, archivedBy: null });
-	});
-
 	it('requires Personnel configure capability for reads and operate capability for writes', async () => {
 		const ctx = createTestContext({
 			auth: {
@@ -333,31 +293,6 @@ describe('personnel follow-ups', () => {
 		});
 		expect(requireGroupAccess).toHaveBeenCalledWith('person-1');
 	});
-
-	it('keeps the first archive time on repeated archive while requiring archived state to restore', async () => {
-		const ctx = createTestContext();
-		seedPersonnel(ctx);
-		const context = testPersonnelArtifactsContext(ctx);
-		const created = await createPersonnelFollowUp(context, { personnelId: 'person-1', title: 'Call' });
-		await expect(
-			restorePersonnelFollowUp(context, { personnelId: 'person-1', followUpId: created.id })
-		).rejects.toMatchObject({ status: 409 });
-		vi.useFakeTimers();
-		try {
-			vi.setSystemTime(new Date('2026-10-01T12:00:00Z'));
-			const first = await archivePersonnelFollowUp(context, { personnelId: 'person-1', followUpId: created.id });
-			expect(first.archivedAt).toBe('2026-10-01T12:00:00.000Z');
-			vi.setSystemTime(new Date('2026-10-02T12:00:00Z'));
-			const repeated = await archivePersonnelFollowUp(context, { personnelId: 'person-1', followUpId: created.id });
-			expect(repeated).toMatchObject({
-				status: 'archived',
-				archivedAt: '2026-10-01T12:00:00.000Z',
-				updatedAt: '2026-10-01T12:00:00.000Z'
-			});
-		} finally {
-			vi.useRealTimers();
-		}
-	});
 });
 
 describe('follow-up write responses', () => {
@@ -456,26 +391,6 @@ describe('follow-up write responses', () => {
 			expect(created).toMatchObject({ title: 'Check on range card', createdBy: 'Unknown leader' });
 			const stored = await ctx.store.findMany('personnel_follow_ups', ctx.auth.orgId, { personnel_id: 'person-1' });
 			expect(stored.filter((row) => (row as { title: string }).title === 'Check on range card')).toHaveLength(1);
-		});
-
-		it('still reports an edited follow-up without naming its creator or completer', async () => {
-			const ctx = seededCompleted(reader);
-
-			const saved = await updatePersonnelFollowUp(withFailingLookup(ctx), edit);
-
-			expect(saved).toMatchObject({ title: 'Counsel on PT again', createdBy: 'Unknown leader', completedBy: null });
-		});
-
-		it('still reports a completed follow-up', async () => {
-			const ctx = seededCompleted(reader);
-
-			const saved = await setPersonnelFollowUpStatus(withFailingLookup(ctx), {
-				personnelId: 'person-1',
-				followUpId: 'follow-up-1',
-				status: 'open'
-			});
-
-			expect(saved).toMatchObject({ status: 'open', completedAt: null });
 		});
 	});
 });

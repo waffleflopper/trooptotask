@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StaffingPicker, TaskingPick } from '$features/calendar';
-import {
-	availabilityNote,
-	confirmLabel,
-	pickPeople,
-	planPickSlots,
-	slotNote,
-	slotOptions,
-	type PickSwap
-} from './pickSlots';
+import { planPickSlots, type PickSwap } from './pickSlots';
 
 const GRADERS = 'Provide 3 lane graders (E-6+)';
 
@@ -93,13 +85,6 @@ describe('planPickSlots', () => {
 		expect(plan.changed).toBe(2);
 	});
 
-	it('takes a person the viewer chose even when they are on leave, and suggests around them', () => {
-		const plan = planPickSlots(picker(), GRADERS, null, new Map([['open:0', 'p-okafor']]));
-
-		expect(plan.selection).toEqual(['p-novak', 'p-okafor', 'p-hale']);
-		expect(availabilityNote(picker(), 'p-okafor')).toEqual({ text: 'Leave 4 of 5 days', warning: true });
-	});
-
 	it('opens the conflicting person’s slot for a replacement and keeps every other pick', () => {
 		const swap: PickSwap = {
 			personnelId: 'p-okafor',
@@ -128,63 +113,11 @@ describe('planPickSlots', () => {
 		expect(plan.changed).toBe(1);
 	});
 
-	it('names slots by position and suggests in name order when nothing states a role or a grade', () => {
-		const tasking = { ...picker().tasking, requirement: { count: 3, qualifications: '68W' } };
-
-		const plan = planPickSlots(picker({ tasking }), 'Range coverage', null, new Map());
-
-		expect(plan.slots.map(({ label, personnelId }) => [label, personnelId])).toEqual([
-			['Selected', 'p-novak'],
-			['Person 2', 'p-able'],
-			['Person 3', 'p-hale']
-		]);
-		expect(confirmLabel('Range coverage', 3, 2)).toBe('Confirm 2 people');
-	});
-
 	it('suggests nobody when conflicts could not be checked', () => {
 		const states = { 'p-hale': { kind: 'unknown' as const, reason: 'failed' as const } };
 		const plan = planPickSlots(picker({ advisories: { kind: 'failed' }, states }), GRADERS, null, new Map());
 
 		expect(plan.slots.slice(1).map((slot) => slot.personnelId)).toEqual([null, null]);
 		expect(plan.changed).toBe(0);
-	});
-
-	it('draws four open slots of a bigger requirement and leaves the rest to the full picker', () => {
-		const tasking = { requirement: { count: 7, qualifications: null }, execution: null };
-
-		const advisories = { kind: 'no_execution' as const };
-
-		const plan = planPickSlots(picker({ tasking, advisories, states: {} }), 'Provide 7 medics', null, new Map());
-
-		expect(plan.slots.map((slot) => slot.label)).toEqual(['Medic 2', 'Medic 3', 'Medic 4', 'Medic 5']);
-		expect(plan.hidden).toBe(2);
-		expect(plan.selection).toEqual(['p-novak']);
-	});
-});
-
-describe('slotOptions', () => {
-	it('offers everyone the save would not already name, free people first and the conflicting last', () => {
-		const plan = planPickSlots(picker(), GRADERS, null, new Map());
-
-		const options = slotOptions(picker(), plan, plan.slots[1]);
-
-		expect(options.map((person) => person.personnelId)).toEqual(['p-able', 'p-hale', 'p-ames', 'p-okafor']);
-	});
-});
-
-describe('slotNote', () => {
-	it('names a kept pick by Group and anyone else by availability, and never hides a conflict', () => {
-		const people = pickPeople(picker());
-		const groups = { 'g-hq': 'HQ', 'g-alpha': 'Alpha' };
-
-		expect(slotNote(picker(), people.get('p-novak')!, groups, true)).toEqual({ text: 'E-7 · HQ', warning: false });
-		expect(slotNote(picker(), people.get('p-hale')!, groups, false)).toEqual({
-			text: 'E-6 · free all 5 days',
-			warning: false
-		});
-		expect(slotNote(picker(), people.get('p-okafor')!, groups, true)).toEqual({
-			text: 'E-5 · Leave 4 of 5 days',
-			warning: true
-		});
 	});
 });

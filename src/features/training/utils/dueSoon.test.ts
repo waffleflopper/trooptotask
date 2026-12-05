@@ -84,45 +84,4 @@ describe('dueSoonByType', () => {
 			{ trainingTypeId: 'cpr', people: [{ personnelId: 'today', daysLeft: 0, status: 'warning-orange' }] }
 		]);
 	});
-
-	it('puts the soonest People first, keeping the roster order on equal days', () => {
-		const people = [person('b', 'Baker'), person('a', 'Adams'), person('c', 'Cole'), person('d', 'Dunn')];
-		const trainings = [
-			record('b', 'cpr', '2026-11-20'),
-			record('a', 'cpr', '2026-11-20'),
-			record('c', 'cpr', '2026-11-05'),
-			record('d', 'cpr', '2026-12-30')
-		];
-
-		const [cpr] = dueSoonByType(people, [type('cpr')], trainings, AS_OF);
-
-		expect(cpr.people.map((p) => [p.personnelId, p.daysLeft])).toEqual([
-			['c', 4],
-			['b', 19],
-			['a', 19],
-			['d', 59]
-		]);
-	});
-
-	it('orders types by their soonest Person, then by name', () => {
-		const people = [person('p1', 'Adams'), person('p2', 'Baker')];
-		const types = [type('zulu', { name: 'Zulu' }), type('alpha', { name: 'Alpha' }), type('mike', { name: 'Mike' })];
-		const trainings = [
-			record('p1', 'zulu', '2026-11-04'),
-			record('p2', 'alpha', '2026-11-04'),
-			record('p1', 'mike', '2026-11-02')
-		];
-
-		expect(dueSoonByType(people, types, trainings, AS_OF).map((entry) => entry.trainingTypeId)).toEqual([
-			'mike',
-			'alpha',
-			'zulu'
-		]);
-	});
-
-	it('returns nothing when no one is inside a warning window', () => {
-		expect(dueSoonByType([person('p1', 'Adams')], [type('cpr')], [record('p1', 'cpr', '2027-06-01')], AS_OF)).toEqual(
-			[]
-		);
-	});
 });

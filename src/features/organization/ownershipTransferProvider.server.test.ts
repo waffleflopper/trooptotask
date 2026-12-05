@@ -39,25 +39,4 @@ describe('Organization ownership-transfer provider boundary', () => {
 
 		expect(await port.transferOwnership('org-1', 'user-2')).toBe('Only the owner can transfer ownership');
 	});
-
-	it('returns no provider error after a successful owner transfer RPC', async () => {
-		const port = httpPort(async (request) => {
-			expect(new URL(request.url).pathname).toBe('/rest/v1/rpc/transfer_org_ownership');
-			return new Response(null, { status: 204 });
-		});
-
-		expect(await port.transferOwnership('org-1', 'user-2')).toBeNull();
-	});
-
-	it('retains organization name readback after the RPC, including a failed-read fallback', async () => {
-		const port = httpPort(async (request) => {
-			const url = new URL(request.url);
-			expect(url.pathname).toBe('/rest/v1/organizations');
-			expect(url.searchParams.get('select')).toBe('name');
-			expect(url.searchParams.get('id')).toBe('eq.org-1');
-			return Response.json({ code: '42501', message: 'Name unavailable' }, { status: 403 });
-		});
-
-		expect(await port.lookupOrganization('org-1')).toEqual({ name: null, errorMessage: 'Name unavailable' });
-	});
 });

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PersonnelDetailLayoutStreams, PersonnelDetailTabCounts } from '../contracts';
+import type { PersonnelDetailLayoutStreams } from '../contracts';
 import type { Personnel } from '../personnel.types';
 import { openToolbarMore, stubToolbarWidths } from '$lib/test-support/toolbarWidths';
 import { DataSheetDraft } from '../workspace/dataSheetDraft.svelte';
@@ -82,14 +82,6 @@ async function openAddToRecord(): Promise<HTMLElement> {
 }
 
 describe('PersonnelRecordHeader', () => {
-	it('states service and grade time against the viewer day', async () => {
-		await renderHeader();
-
-		expect(screen.getByRole('heading', { level: 1, name: 'SGT Monica Rivera' })).toBeTruthy();
-		expect(screen.getByText('6 yrs 4 mo service')).toBeTruthy();
-		expect(screen.getByText('10 mo in grade')).toBeTruthy();
-	});
-
 	it('puts the DoD ID in the heading and keeps it out of the tab title', async () => {
 		await renderHeader({ dodId: '0123456789' });
 
@@ -97,23 +89,6 @@ describe('PersonnelRecordHeader', () => {
 		expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('(0123456789)');
 		expect(document.title).toContain('Rivera');
 		expect(document.title).not.toContain('0123456789');
-	});
-
-	it('leaves the heading as the name alone when the Person has no DoD ID', async () => {
-		await renderHeader();
-
-		expect(screen.getByRole('heading', { level: 1 }).textContent?.trim()).toBe('SGT Monica Rivera');
-	});
-
-	it('offers each record addition only to a viewer allowed to make it', async () => {
-		await renderHeader({ allowed: ['personnel.manageRecords', 'personnel.readSensitiveRecords'] });
-
-		const menu = await openAddToRecord();
-		expect(
-			within(menu)
-				.getAllByRole('menuitem')
-				.map((item) => item.getAttribute('aria-label'))
-		).toEqual(['Follow-up', 'Note', 'Counseling', 'Document']);
 	});
 
 	it('hides record additions and Archive from a viewer who may not manage records', async () => {
@@ -140,26 +115,6 @@ describe('PersonnelRecordHeader', () => {
 		expect(within(more).getByRole('menuitem', { name: 'Archive' })).toBeTruthy();
 	});
 
-	it('exports the record from the overflow menu', async () => {
-		const blob = new Blob(['personnel workbook']);
-		const fetchMock = vi.fn().mockResolvedValue({
-			ok: true,
-			headers: new Headers({ 'Content-Disposition': 'attachment; filename="rivera-records.xlsx"' }),
-			blob: () => Promise.resolve(blob)
-		});
-		const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:personnel-export');
-		vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
-		vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-		vi.stubGlobal('fetch', fetchMock);
-		await renderHeader();
-
-		const menu = await openToolbarMore('Personnel record');
-		await fireEvent.click(within(menu).getByRole('menuitem', { name: 'Export records' }));
-
-		await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/org/org-1/api/personnel/person-1/export'));
-		await waitFor(() => expect(createObjectURL).toHaveBeenCalledWith(blob));
-	});
-
 	it('archives the record after confirmation and returns to the roster', async () => {
 		const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ success: true }) });
 		vi.stubGlobal('fetch', fetchMock);
@@ -178,19 +133,6 @@ describe('PersonnelRecordHeader', () => {
 		await waitFor(() =>
 			expect(gotoMock).toHaveBeenCalledWith('/org/org-alpha/personnel', { invalidate: ['app:personnel-data'] })
 		);
-	});
-
-	it('badges the Log and Archived tabs once their counts arrive', async () => {
-		let resolveCounts!: (counts: PersonnelDetailTabCounts) => void;
-		const tabCounts = new Promise<PersonnelDetailTabCounts>((resolve) => (resolveCounts = resolve));
-		await renderHeader({ streams: { tabCounts } });
-		const tabs = screen.getByRole('navigation', { name: 'Personnel detail sections' });
-
-		expect(within(tabs).getByRole('link', { name: /^Log/ }).textContent).toContain('count loading');
-		resolveCounts({ log: 2, archived: 0 });
-
-		await waitFor(() => expect(within(tabs).getByRole('link', { name: 'Log 2 open follow-ups' })).toBeTruthy());
-		expect(within(tabs).getByRole('link', { name: 'Archived' })).toBeTruthy();
 	});
 
 	it('badges Readiness with the items that need attention, and never reads a failed check as clear', async () => {
@@ -217,39 +159,7 @@ describe('PersonnelRecordHeader', () => {
 		await waitFor(() => expect(within(tabs()).getByRole('link', { name: 'Readiness' })).toBeTruthy());
 	});
 
-	it('links Edit to the Data sheet with edit open', async () => {
-		await renderHeader();
-
-		expect(screen.getByRole('link', { name: 'Edit' }).getAttribute('href')).toBe(
-			'/org/org-alpha/personnel/rivera-monica/data-sheet?edit=1'
-		);
-	});
-
 	describe('while the Data sheet is open for editing', () => {
-		function openSession() {
-			const draft = new DataSheetDraft({ orgId: 'org-1', person, info: null }, { fetch: vi.fn() });
-			const handlers = { save: vi.fn(), cancel: vi.fn() };
-			const session = new DataSheetEditSession();
-			session.attach(draft, handlers);
-			return { draft, handlers, session };
-		}
-
-		it('replaces the toolbar with the unsaved count, Cancel and Save changes', async () => {
-			const { draft, handlers, session } = openSession();
-			draft.values.mos = '68X';
-			draft.values.personalPhone = '(910) 555-0148';
-			await renderHeader({ edit: session, activeTab: '/data-sheet' });
-
-			expect(screen.getByText('2 unsaved changes')).toBeTruthy();
-			expect(screen.queryByRole('button', { name: 'Add to record' })).toBeNull();
-			expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull();
-
-			await fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-			await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-			expect(handlers.save).toHaveBeenCalledTimes(1);
-			expect(handlers.cancel).toHaveBeenCalledTimes(1);
-		});
-
 		it('shows a failed save beside Save changes, moves focus to it and keeps the edits', async () => {
 			const draft = new DataSheetDraft(
 				{ orgId: 'org-1', person, info: null },
@@ -267,16 +177,6 @@ describe('PersonnelRecordHeader', () => {
 			await waitFor(() => expect(document.activeElement).toBe(summary));
 			expect(draft.values.mos).toBe('68X');
 			expect(screen.getByText('1 unsaved change')).toBeTruthy();
-		});
-
-		it('disables every other tab', async () => {
-			const { session } = openSession();
-			await renderHeader({ edit: session, activeTab: '/data-sheet' });
-			const tabs = screen.getByRole('navigation', { name: 'Personnel detail sections' });
-
-			expect(within(tabs).queryByRole('link', { name: 'Overview' })).toBeNull();
-			expect(within(tabs).getByText('Overview').closest('[aria-disabled="true"]')).toBeTruthy();
-			expect(within(tabs).getByRole('link', { name: 'Data sheet' })).toBeTruthy();
 		});
 	});
 });

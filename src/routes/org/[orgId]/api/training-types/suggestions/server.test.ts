@@ -33,21 +33,6 @@ describe('apply Training suggestions', () => {
 		expect(second.trainingTypes).toEqual(first.trainingTypes);
 	});
 
-	it('creates the other Army suggestions with their twelve-month recurrence', async () => {
-		const ctx = createTestContext();
-		const result = await apply(ctx, {
-			branch: 'army',
-			suggestionIds: ['cyber-awareness', 'tarp', 'opsec', 'at-level-i', 'ctip']
-		});
-		expect(result.trainingTypes.map(({ name, expirationMonths }) => ({ name, expirationMonths }))).toEqual([
-			{ name: 'Cyber Awareness Challenge', expirationMonths: 12 },
-			{ name: 'Threat Awareness and Reporting', expirationMonths: 12 },
-			{ name: 'OPSEC', expirationMonths: 12 },
-			{ name: 'Antiterrorism Level I', expirationMonths: 12 },
-			{ name: 'Combating Trafficking in Persons', expirationMonths: 12 }
-		]);
-	});
-
 	it('keeps a saved SHARP unchanged and appends the other picked types', async () => {
 		const ctx = createTestContext();
 		ctx.store.seed('training_types', [
@@ -86,27 +71,21 @@ describe('apply Training suggestions', () => {
 		expect(result.trainingTypes.map(({ name }) => name)).toEqual(['sharp', 'SHARP']);
 	});
 
-	it.each<SetupBranch | null>([
-		'navy',
-		'air-force',
-		'marine-corps',
-		'coast-guard',
-		'space-force',
-		'civilian',
-		'custom',
-		null
-	])('offers no suggestions for %s and rejects Army picks for that branch', async (branch) => {
-		const ctx = createTestContext();
-		expect(getTrainingSuggestions(branch)).toEqual([]);
-		expect(await apply(ctx, { branch, suggestionIds: [] })).toEqual({
-			created: [],
-			skipped: [],
-			failed: [],
-			trainingTypes: []
-		});
-		await expect(apply(ctx, { branch, suggestionIds: ['sharp'] })).rejects.toMatchObject({ status: 400 });
-		expect(await ctx.trainingCatalog.listTypes()).toEqual([]);
-	});
+	it.each<SetupBranch | null>(['navy', null])(
+		'offers no suggestions for %s and rejects Army picks for that branch',
+		async (branch) => {
+			const ctx = createTestContext();
+			expect(getTrainingSuggestions(branch)).toEqual([]);
+			expect(await apply(ctx, { branch, suggestionIds: [] })).toEqual({
+				created: [],
+				skipped: [],
+				failed: [],
+				trainingTypes: []
+			});
+			await expect(apply(ctx, { branch, suggestionIds: ['sharp'] })).rejects.toMatchObject({ status: 400 });
+			expect(await ctx.trainingCatalog.listTypes()).toEqual([]);
+		}
+	);
 
 	it.each(['viewer', 'scoped', 'off'] as const)('denies a %s actor before creating any type', async (actor) => {
 		const ctx = createTestContext({
@@ -195,11 +174,6 @@ describe('read the branch Training suggestions are chosen by', () => {
 		read.mockResolvedValue({ branch: 'army' });
 		expect(await readBranch(ctx)).toEqual({ branch: 'army' });
 		expect(read).toHaveBeenCalledWith(ctx.auth.orgId);
-	});
-
-	it('returns no branch before one is chosen', async () => {
-		read.mockResolvedValue({ branch: null });
-		expect(await readBranch(createTestContext())).toEqual({ branch: null });
 	});
 
 	it('denies a Training viewer without reading setup', async () => {

@@ -171,13 +171,7 @@
 				"src/routes/security/",
 				"src/routes/terms/"
 			],
-			"files": [
-				"src/routes/+error.svelte",
-				"src/routes/error.svelte.test.ts",
-				"src/routes/+page.server.ts",
-				"src/routes/+page.svelte",
-				"src/routes/page.svelte.test.ts"
-			],
+			"files": ["src/routes/+error.svelte", "src/routes/+page.server.ts", "src/routes/+page.svelte"],
 			"packet": "08-M17"
 		},
 		"rating-scheme": {
@@ -209,11 +203,9 @@
 				"src/lib/utils/laneWorkspace.svelte.test.ts",
 				"src/lib/utils/laneWorkspace.svelte.ts",
 				"src/lib/utils/mergeById.ts",
-				"src/lib/utils/sameUrlLinkClick.test.ts",
 				"src/lib/utils/sameUrlLinkClick.ts",
 				"src/lib/utils/streamedRouteData.test.ts",
 				"src/lib/utils/streamedRouteData.ts",
-				"src/lib/utils/streamedValue.svelte.test.ts",
 				"src/lib/utils/streamedValue.svelte.ts",
 				"src/lib/utils/workbook.test.ts",
 				"src/lib/utils/workbook.ts",
@@ -223,14 +215,10 @@
 				"src/lib/utils/logSanitize.ts",
 				"src/lib/utils/logSanitize.test.ts",
 				"src/lib/utils/downloadBlob.ts",
-				"src/lib/utils/downloadBlob.test.ts",
-				"src/lib/utils/addressWriter.test.ts",
 				"src/lib/utils/addressWriter.ts",
-				"src/lib/utils/historyBack.test.ts",
 				"src/lib/utils/historyBack.ts",
 				"src/lib/utils/importChunkRequest.test.ts",
 				"src/lib/utils/importChunkRequest.ts",
-				"src/lib/utils/staysOnPage.test.ts",
 				"src/lib/utils/staysOnPage.ts",
 				"src/lib/utils/viewerTimeZone.ts",
 				"src/lib/utils/visibleUrl.ts"
@@ -253,26 +241,20 @@
 			"packet": "08-M16"
 		},
 		"web-ui": {
-			"roots": ["src/lib/components/ui/", "src/lib/hooks/", "src/lib/test-stubs/", "src/lib/test/"],
+			"roots": ["src/lib/components/ui/", "src/lib/hooks/", "src/lib/test-stubs/"],
 			"files": [
 				"src/app.css",
 				"src/lib/utils.ts",
-				"src/lib/stores/showSubGroups.svelte.test.ts",
 				"src/lib/stores/showSubGroups.svelte.ts",
-				"src/lib/stores/theme.svelte.test.ts",
 				"src/lib/stores/theme.svelte.ts",
 				"src/lib/stores/toast.svelte.ts",
 				"src/lib/utils/browserStorage.ts",
-				"src/lib/utils/deferToIdle.test.ts",
 				"src/lib/utils/deferToIdle.ts",
-				"src/lib/utils/modalRegistry.svelte.test.ts",
 				"src/lib/utils/modalRegistry.svelte.ts",
 				"src/lib/utils/pendingSave.svelte.ts",
-				"src/lib/utils/settleAction.test.ts",
 				"src/lib/utils/settleAction.ts",
 				"src/lib/stores/errorReportLedger.ts",
-				"src/lib/stores/errorReportLedger.test.ts",
-				"src/lib/stores/toast.svelte.test.ts"
+				"src/lib/stores/errorReportLedger.test.ts"
 			],
 			"packet": "08-M16"
 		}
@@ -281,9 +263,7 @@
 		"src/routes/": [
 			"src/routes/+page.server.ts",
 			"src/routes/+page.svelte",
-			"src/routes/page.svelte.test.ts",
 			"src/routes/+error.svelte",
-			"src/routes/error.svelte.test.ts",
 			"src/routes/about/",
 			"src/routes/privacy/",
 			"src/routes/security/",
@@ -664,15 +644,10 @@
 		"src/tests/fixtures/passwordAttempt.ts",
 		"src/tests/fixtures/passwordSession.ts",
 		"src/lib/test-stubs/VisibleStub.svelte",
-		"src/lib/test/chartLayout.ts",
 		"src/lib/server/adapters/inMemory.ts",
-		"src/features/app-shell/test-support/PreferenceProbe.svelte",
 		"src/features/calendar/test-support/DatePickerInputStub.svelte",
 		"src/features/calendar/calendarPersistence.test-support.server.ts",
 		"src/features/calendar/test-support/calendarProvider.ts",
-		"src/features/calendar/test-support/calendarStoreRows.ts",
-		"src/features/calendar/test-support/CalendarNeedProbe.svelte",
-		"src/routes/org/[orgId]/calendar/import/calendarRoute.test.svelte",
 		"src/features/calendar/inMemoryCalendarPersistence.server.ts",
 		"src/features/personnel/leaderNotes.testHelper.ts",
 		"src/features/personnel/inMemoryPersonnelPersistence.server.ts",
@@ -688,7 +663,6 @@
 		"src/features/rating-scheme/server/ratingSchemePersistence.test-support.server.ts",
 		"src/features/rating-scheme/server/inMemoryRatingSchemePersistence.server.ts",
 		"src/features/rating-scheme/ratingSchemeStore.test-support.svelte.ts",
-		"src/features/deletion-requests/submission.test-support.ts",
 		"src/features/training/server/trainingPersistence.test-support.server.ts",
 		"src/features/training/server/inMemoryTrainingPersistence.server.ts",
 		"src/features/training/server/test-support/trainingProvider.server.ts",

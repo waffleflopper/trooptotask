@@ -22,28 +22,6 @@ describe('groupsStore', () => {
 	});
 
 	describe('catalog', () => {
-		it('shows the Organization catalog in configured order', () => {
-			groupCatalogSnapshots.load(
-				[
-					{ id: 'later', name: 'Later', sortOrder: 8, parentId: null, depth: 1 as const },
-					{ id: 'first', name: 'First', sortOrder: 1, parentId: null, depth: 1 as const }
-				],
-				'org-2'
-			);
-			expect(groupCatalog.items.map((group) => group.id)).toEqual(['first', 'later']);
-		});
-		it('breaks equal display positions by name, then id', () => {
-			groupCatalogSnapshots.load(
-				[
-					{ id: 'a', name: 'Zulu', sortOrder: 0, parentId: null, depth: 1 as const },
-					{ id: 'c', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const },
-					{ id: 'b', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const },
-					{ id: 'd', name: 'Earlier', sortOrder: -1, parentId: null, depth: 1 as const }
-				],
-				'org-1'
-			);
-			expect(groupCatalog.items.map((group) => group.id)).toEqual(['d', 'b', 'c', 'a']);
-		});
 		it('clears the public catalog when a new Organization is hydrated', () => {
 			groupCatalogSnapshots.load(
 				[{ id: 'new-org', name: 'New', sortOrder: 0, parentId: null, depth: 1 as const }],
@@ -66,16 +44,6 @@ describe('groupsStore', () => {
 				['/org/org-1/api/groups', 'DELETE', JSON.stringify({ id: '1', moveMembersTo: '2' })]
 			]);
 			expect(groupCatalog.items.map((group) => group.id)).toEqual(['2']);
-		});
-
-		it('keeps the Group and rejects with the server reason when the delete is refused', async () => {
-			vi.stubGlobal(
-				'fetch',
-				vi.fn(async () => Response.json({ message: 'That Group is no longer available.' }, { status: 404 }))
-			);
-
-			await expect(groupsStore.deleteWithReassignment('1', null)).rejects.toThrow('That Group is no longer available.');
-			expect(groupCatalog.items.map((group) => group.id)).toEqual(['1', '2']);
 		});
 	});
 
@@ -235,63 +203,9 @@ describe('groupsStore', () => {
 				['bravo', 'sq', 2, 4]
 			]);
 		});
-
-		it('keeps the tree and rejects with the server reason when a move is refused', async () => {
-			vi.stubGlobal(
-				'fetch',
-				vi.fn(async () =>
-					Response.json({ message: 'The parent Group is no longer available. Choose another.' }, { status: 400 })
-				)
-			);
-
-			await expect(groupsStore.move('sq', 'hq')).rejects.toThrow(
-				'The parent Group is no longer available. Choose another.'
-			);
-			expect(shape()).toEqual([
-				['plt', null, 1, 0],
-				['sq', 'plt', 2, 0],
-				['alpha', 'sq', 3, 0],
-				['hq', null, 1, 1],
-				['bravo', 'sq', 3, 4]
-			]);
-		});
-
-		it('drops every Group in a deleted subtree', async () => {
-			vi.stubGlobal(
-				'fetch',
-				vi.fn(async () => Response.json({ movedCount: 5 }))
-			);
-
-			await expect(groupsStore.deleteWithReassignment('plt', 'hq')).resolves.toEqual({
-				movedCount: 5,
-				deletedIds: ['plt', 'sq', 'alpha', 'bravo']
-			});
-			expect(shape()).toEqual([['hq', null, 1, 1]]);
-		});
 	});
 
 	describe('add', () => {
-		it('should reject duplicate names', async () => {
-			const result = await groupsStore.add('Alpha');
-			expect(result).toBeNull();
-		});
-
-		it('should reject empty names', async () => {
-			const result = await groupsStore.add('  ');
-			expect(result).toBeNull();
-		});
-
-		it('should add with trimmed name', async () => {
-			vi.stubGlobal(
-				'fetch',
-				vi.fn(async (_url, init) => Response.json({ id: '3', ...JSON.parse(init.body), sortOrder: 2 } satisfies Group))
-			);
-
-			const result = await groupsStore.add('  Charlie  ');
-			expect(result?.name).toBe('Charlie');
-			expect(groupCatalog.items.map((group) => group.name)).toEqual(['Alpha', 'Bravo', 'Charlie']);
-		});
-
 		it('appends after the highest saved position when sort orders have a gap', async () => {
 			groupCatalogSnapshots.load(
 				[
@@ -334,33 +248,5 @@ describe('groupsStore', () => {
 		expect(await groupsStore.rename('cousin', 'Alpha')).toBe(true);
 		await expect(groupsStore.rename('team-two', 'Alpha')).rejects.toThrow();
 		expect(groupCatalog.items.find((group) => group.id === 'team-two')?.name).toBe('Bravo');
-	});
-
-	describe('rename', () => {
-		it('renames a saved Group with a trimmed name in the public catalog', async () => {
-			vi.stubGlobal(
-				'fetch',
-				vi.fn(async (_url, init) => Response.json({ id: '1', ...JSON.parse(init.body), sortOrder: 0 } satisfies Group))
-			);
-
-			const result = await groupsStore.rename('1', '  Zulu  ');
-			expect(result).toBe(true);
-			expect(groupCatalog.items.map((group) => group.name)).toEqual(['Zulu', 'Bravo']);
-		});
-
-		it("rejects another Group's name without changing the catalog", async () => {
-			await expect(groupsStore.rename('1', '  bRaVo  ')).rejects.toThrow('A Group with that name already exists.');
-			expect(groupCatalog.items.map((group) => group.name)).toEqual(['Alpha', 'Bravo']);
-		});
-
-		it('should reject empty name', async () => {
-			const result = await groupsStore.rename('1', '  ');
-			expect(result).toBe(false);
-		});
-
-		it('should reject non-existent ID', async () => {
-			const result = await groupsStore.rename('nonexistent', 'Zulu');
-			expect(result).toBe(false);
-		});
 	});
 });

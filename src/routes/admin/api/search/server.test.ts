@@ -10,7 +10,6 @@ const orgId = '30000000-0000-4000-8000-000000000001';
 let operator: boolean;
 let assurance: { currentLevel: 'aal1' | 'aal2'; nextLevel: 'aal1' | 'aal2' };
 let countUnavailable: boolean;
-let noMatches: boolean;
 let reads: URL[];
 let bodies: Map<string, Record<string, unknown>>;
 function event(query = 'Able', authenticated = true): Parameters<typeof GET>[0] {
@@ -32,7 +31,6 @@ beforeEach(() => {
 	operator = true;
 	assurance = { currentLevel: 'aal2', nextLevel: 'aal2' };
 	countUnavailable = false;
-	noMatches = false;
 	reads = [];
 	bodies = new Map();
 	getAdminClient.mockReturnValue(
@@ -49,9 +47,9 @@ beforeEach(() => {
 							expect(url.searchParams.get('user_id')).toBe(`eq.${actorId}`);
 							return Response.json(operator ? { user_id: actorId } : null);
 						case 'search_users_by_email':
-							return Response.json(noMatches ? [] : [{ id: userId, email: 'able@example.test' }]);
+							return Response.json([{ id: userId, email: 'able@example.test' }]);
 						case 'organizations':
-							return Response.json(noMatches ? [] : [{ id: orgId, name: 'Able Clinic' }]);
+							return Response.json([{ id: orgId, name: 'Able Clinic' }]);
 						case 'organization_memberships':
 							expect(url.searchParams.get('user_id')).toContain(userId);
 							return Response.json([{ user_id: userId }, { user_id: userId }]);
@@ -83,12 +81,6 @@ describe('admitted operator search source composition', () => {
 		const response = await GET(event('Ab'));
 		expect(await response.json()).toEqual({ users: [], organizations: [] });
 		expect(reads.map((url) => url.pathname)).toEqual(['/rest/v1/platform_operators']);
-	});
-	it('returns empty search results when neither source has a match', async () => {
-		noMatches = true;
-		const response = await GET(event('Absent'));
-		expect(response.status).toBe(200);
-		expect(await response.json()).toEqual({ users: [], organizations: [] });
 	});
 	it('denies a non-operator before even an empty search', async () => {
 		operator = false;

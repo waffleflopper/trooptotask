@@ -1,27 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { AssignmentType, AvailabilityEntry } from '$features/calendar/contracts';
+import type { AvailabilityEntry } from '$features/calendar/contracts';
 import type { Personnel } from '$features/personnel/contracts';
 import type { DashboardInputs } from './dashboardInputs';
-import { comingAndGoing, taskingsOnTrack, tonightAndTomorrow } from './onDuty';
+import { comingAndGoing } from './onDuty';
 
 function person(id: string, rank: string, lastName: string): Personnel {
 	return { id, rank, lastName, firstName: 'A', mos: '68W', clinicRole: '', groupId: 'alpha', groupName: 'Alpha' };
-}
-
-function lane(id: string, name: string, overrides: Partial<AssignmentType> = {}): AssignmentType {
-	return {
-		id,
-		name,
-		shortName: name.slice(0, 2),
-		assignTo: 'personnel',
-		color: '#1f6feb',
-		poolRules: null,
-		weekendMode: 'same',
-		excusals: [],
-		showOnCalendar: true,
-		sortOrder: 0,
-		...overrides
-	};
 }
 
 function entry(id: string, personnelId: string, startDate: string, endDate: string): AvailabilityEntry {
@@ -55,33 +39,6 @@ function inputs(loaded: Partial<DashboardInputs>): DashboardInputs {
 		...loaded
 	};
 }
-
-describe('tonightAndTomorrow', () => {
-	it('names each Calendar lane in lane order with today and tomorrow, including a tomorrow-only duty', () => {
-		const rows = tonightAndTomorrow(
-			inputs({
-				assignmentTypes: [
-					lane('cq', 'CQ', { sortOrder: 1 }),
-					lane('staff-duty', 'Staff Duty', { sortOrder: 0 }),
-					lane('clinic', 'Clinic Coverage', { sortOrder: 2, assignTo: 'group', color: '#2da44e' }),
-					lane('hidden', 'Hidden', { showOnCalendar: false })
-				],
-				assignments: [
-					{ id: 'a1', date: '2026-10-20', assignmentTypeId: 'staff-duty', assigneeId: 'p-okafor' },
-					{ id: 'a2', date: '2026-10-19', assignmentTypeId: 'cq', assigneeId: 'p-liang' },
-					{ id: 'a3', date: '2026-10-19', assignmentTypeId: 'clinic', assigneeId: 'alpha' },
-					{ id: 'a4', date: '2026-10-21', assignmentTypeId: 'cq', assigneeId: 'p-okafor' }
-				]
-			})
-		);
-
-		expect(rows).toEqual([
-			{ assignmentTypeId: 'staff-duty', name: 'Staff Duty', color: '#1f6feb', today: null, tomorrow: 'SSG Okafor' },
-			{ assignmentTypeId: 'cq', name: 'CQ', color: '#1f6feb', today: 'SPC Liang', tomorrow: null },
-			{ assignmentTypeId: 'clinic', name: 'Clinic Coverage', color: '#2da44e', today: 'Alpha Platoon', tomorrow: null }
-		]);
-	});
-});
 
 describe('comingAndGoing', () => {
 	it('lists departures and returns inside the window soonest first, returning the day after a status ends', () => {
@@ -159,45 +116,5 @@ describe('comingAndGoing', () => {
 		expect(comingAndGoing(inputs({ availability: [entry('x', 'p-bravo', '2026-10-21', '2026-10-22')] }), 7)).toEqual(
 			[]
 		);
-	});
-});
-
-describe('taskingsOnTrack', () => {
-	it('links each Tasking and names its owner, then its staffing or, with no requirement, its status', () => {
-		const rows = taskingsOnTrack(inputs({ page: { orgId: 'org-1' } as DashboardInputs['page'] }), [
-			{
-				taskingId: 't-roster',
-				title: 'Submit roster',
-				suspenseOn: '2026-10-21',
-				responsibleGroupId: 'alpha',
-				picked: 2,
-				required: 2,
-				status: 'in_progress'
-			},
-			{
-				taskingId: 't-slides',
-				title: 'Brief slides',
-				suspenseOn: '2026-10-22',
-				responsibleGroupId: null,
-				picked: 0,
-				required: null,
-				status: 'open'
-			}
-		]);
-
-		expect(rows).toMatchObject([
-			{
-				taskingId: 't-roster',
-				href: '/org/org-1/calendar/taskings/t-roster',
-				detail: expect.stringMatching(/^Alpha Platoon · 2 \/ 2/),
-				staffed: true
-			},
-			{
-				taskingId: 't-slides',
-				href: '/org/org-1/calendar/taskings/t-slides',
-				detail: expect.stringMatching(/^Organization · open$/),
-				staffed: false
-			}
-		]);
 	});
 });

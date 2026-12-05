@@ -11,7 +11,6 @@ import {
 	createRequestPersonnelDetailLayoutContext,
 	type createRequestPersonnelOverviewContext
 } from '$lib/server/adapters/requestContexts.server';
-import { _createPersonnelDetailLayoutLoad } from './+layout.server';
 import { _createPersonnelOverviewPageLoad } from './+page.server';
 
 const operateAuth = {
@@ -113,10 +112,6 @@ function detailEvent(overrides: Record<string, unknown> = {}) {
 	} as never;
 }
 
-function settleOverview(overview: Record<string, Promise<unknown>>) {
-	return Promise.allSettled(Object.values(overview));
-}
-
 describe('personnel Overview page server load', () => {
 	it("shows the slug-resolved Person's latest active counseling held by the viewer's day", async () => {
 		vi.useFakeTimers({ toFake: ['Date'] });
@@ -209,30 +204,6 @@ describe('personnel Overview page server load', () => {
 		}
 	});
 
-	it('reaches the Person through the phone, email and emergency contact on their Data sheet', async () => {
-		const ctx = detailTestContext();
-		ctx.store.seed('personnel_extended_info', [
-			{
-				id: 'info-1',
-				organization_id: 'org-1',
-				personnel_id: 'person-1',
-				personal_phone: '907-555-0102',
-				personal_email: 'rivera@example.com',
-				emergency_contact_name: 'Jamie Rivera',
-				emergency_contact_relationship: 'Spouse',
-				emergency_contact_phone: '907-555-0100'
-			}
-		]);
-
-		const result = await overviewLoad(ctx)(detailEvent());
-
-		await expect(result.overview.reach).resolves.toEqual({
-			phone: '907-555-0102',
-			email: 'rivera@example.com',
-			emergency: { name: 'Jamie Rivera', relationship: 'Spouse', phone: '907-555-0100' }
-		});
-	});
-
 	it('keeps a saved emergency phone even when the contact has no name', async () => {
 		const ctx = detailTestContext();
 		ctx.store.seed('personnel_extended_info', [
@@ -260,65 +231,6 @@ describe('personnel Overview page server load', () => {
 
 		await expect(result.overview.nextDays).resolves.toBeNull();
 		await expect(result.overview.evaluation).resolves.toBeNull();
-	});
-
-	it('fails only the section whose read failed', async () => {
-		const ctx = detailTestContext();
-		const read = ctx.store.findMany.bind(ctx.store);
-		vi.spyOn(ctx.store, 'findMany').mockImplementation(async (table, ...args) => {
-			if (table === 'availability_entries') throw new Error('Calendar read failed');
-			return read(table, ...args);
-		});
-		const providerDown = new Error('Rating scheme read failed');
-
-		const result = await overviewLoad(
-			ctx,
-			readiness(async () => {
-				throw providerDown;
-			})
-		)(detailEvent());
-		const [nextDays, attention, evaluation, openFollowUps, reach, lastCounseling, latestNote] =
-			await Promise.allSettled([
-				result.overview.nextDays,
-				result.overview.attention,
-				result.overview.evaluation,
-				result.overview.openFollowUps,
-				result.overview.reach,
-				result.overview.lastCounseling,
-				result.overview.latestNote
-			]);
-
-		expect(nextDays).toMatchObject({ status: 'rejected', reason: { message: 'Calendar read failed' } });
-		expect(evaluation).toEqual({ status: 'rejected', reason: providerDown });
-		expect([attention, openFollowUps, reach, lastCounseling, latestNote].map((section) => section.status)).toEqual([
-			'fulfilled',
-			'fulfilled',
-			'fulfilled',
-			'fulfilled',
-			'fulfilled'
-		]);
-	});
-
-	it('resolves the Person by slug once for the detail layout and the Overview in one request', async () => {
-		const ctx = detailTestContext(
-			'person-1',
-			{ scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: ['group-1'] }) },
-			'group-1'
-		);
-		const findBySlug = vi.spyOn(ctx.organizationPersonnel, 'findBySlug');
-		const findById = vi.spyOn(ctx.organizationPersonnel, 'findById');
-		const loadWithContext = loadWithSelectedContexts(ctx);
-		const event = detailEvent();
-
-		const [layout, page] = await Promise.all([
-			_createPersonnelDetailLayoutLoad({ loadWithContext, loadReadinessBadge: async () => null })(event),
-			_createPersonnelOverviewPageLoad({ loadWithContext, loadReadiness: readiness() })(event)
-		]);
-		await settleOverview(page.overview);
-
-		expect(layout.personnelDetailHeader.person.id).toBe('person-1');
-		expect(findBySlug.mock.calls).toEqual([['rivera-monica']]);
-		expect(findById.mock.calls).toEqual([]);
 	});
 
 	it.each<[string, Parameters<typeof createTestAuthContext>[0], string, number]>([

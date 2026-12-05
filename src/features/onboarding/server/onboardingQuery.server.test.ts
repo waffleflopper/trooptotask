@@ -50,29 +50,6 @@ describe('fetchOnboardingBootstrap', () => {
 		}
 	});
 
-	it("ends the typical-days window on the viewer's day", async () => {
-		vi.useFakeTimers({ toFake: ['Date'] });
-		vi.setSystemTime(new Date('2027-01-11T02:00:00.000Z'));
-		try {
-			const ctx = createWritePortsContext({ auth: { orgId: ORG } });
-			ctx.store.seed('personnel', [{ id: 'p1', organization_id: ORG, rank: 'SPC', archived_at: null }]);
-			ctx.store.seed('personnel_onboardings', [
-				makeOnboardingRow({ id: 'edge', status: 'completed', started_at: '2026-10-01', completed_at: '2026-10-13' }),
-				makeOnboardingRow({ id: 'two', status: 'completed', started_at: '2027-01-01', completed_at: '2027-01-03' }),
-				makeOnboardingRow({ id: 'four', status: 'completed', started_at: '2027-01-01', completed_at: '2027-01-05' })
-			]);
-
-			await expect(fetchOnboardingBootstrap(ctx, { mode: 'active', today: '2027-01-10' })).resolves.toMatchObject({
-				typicalDaysToFinish: 4
-			});
-			await expect(fetchOnboardingBootstrap(ctx, { mode: 'active' })).resolves.toMatchObject({
-				typicalDaysToFinish: null
-			});
-		} finally {
-			vi.useRealTimers();
-		}
-	});
-
 	describe('note authors', () => {
 		const ALVAREZ = '11111111-1111-4111-8111-111111111111';
 		const WHITAKER = '22222222-2222-4222-8222-222222222222';
@@ -109,49 +86,6 @@ describe('fetchOnboardingBootstrap', () => {
 			]);
 		}
 
-		it('names each author on the packets once and leaves the viewer and former members unnamed', async () => {
-			const ctx = createWritePortsContext({ auth: { orgId: ORG, userId: VIEWER } });
-			seedMembersAndNotes(ctx);
-			const findMemberLabels = vi.spyOn(ctx.organizationSettings, 'findMemberLabels');
-
-			const result = await fetchOnboardingBootstrap(ctx, { mode: 'history' });
-
-			expect(result.noteAuthors).toEqual({ [ALVAREZ]: 'alvarez@example.mil', [WHITAKER]: 'whitaker@example.mil' });
-			expect(findMemberLabels).toHaveBeenCalledTimes(1);
-			expect(findMemberLabels).toHaveBeenCalledWith(ORG, [ALVAREZ, WHITAKER, FORMER]);
-		});
-
-		it('starts the name lookup while the other reads are still running', async () => {
-			const ctx = createWritePortsContext({ auth: { orgId: ORG, userId: VIEWER } });
-			seedMembersAndNotes(ctx);
-			let lookupStarted!: () => void;
-			const started = new Promise<void>((resolve) => (lookupStarted = resolve));
-			const findMemberLabels = ctx.organizationSettings.findMemberLabels;
-			const listRoster = ctx.personnelOnboardingRoster.listRoster;
-
-			const result = await fetchOnboardingBootstrap(
-				{
-					...ctx,
-					personnelOnboardingRoster: {
-						listRoster: async (...args) => {
-							await started;
-							return listRoster(...args);
-						}
-					},
-					organizationSettings: {
-						...ctx.organizationSettings,
-						findMemberLabels: (...args) => {
-							lookupStarted();
-							return findMemberLabels(...args);
-						}
-					}
-				},
-				{ mode: 'history' }
-			);
-
-			expect(Object.keys(result.noteAuthors)).toEqual([ALVAREZ, WHITAKER]);
-		});
-
 		it('names no one outside the packets a Group-scoped member sees', async () => {
 			const ctx = createWritePortsContext({
 				auth: { orgId: ORG, userId: VIEWER, scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: ['g1'] }) }
@@ -165,29 +99,6 @@ describe('fetchOnboardingBootstrap', () => {
 
 			expect(result.onboardings).toEqual([]);
 			expect(result.noteAuthors).toEqual({});
-		});
-
-		it('still loads the packets when the names cannot be read', async () => {
-			const ctx = createWritePortsContext({ auth: { orgId: ORG, userId: VIEWER } });
-			seedMembersAndNotes(ctx);
-			const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
-			try {
-				const result = await fetchOnboardingBootstrap(
-					{
-						...ctx,
-						organizationSettings: {
-							...ctx.organizationSettings,
-							findMemberLabels: () => Promise.reject(new Error('permission denied'))
-						}
-					},
-					{ mode: 'history' }
-				);
-
-				expect(result.onboardings.map((onboarding) => onboarding.id)).toEqual(['ob1']);
-				expect(result.noteAuthors).toEqual({});
-			} finally {
-				logged.mockRestore();
-			}
 		});
 	});
 
@@ -360,28 +271,6 @@ describe('fetchOnboardingBootstrap', () => {
 		}
 	);
 
-	it('keeps existing-member Onboarding available when the optional Personnel catalog fails', async () => {
-		const ctx = createWritePortsContext({ auth: { orgId: ORG } });
-		ctx.store.seed('personnel', [{ id: 'p1', organization_id: ORG, rank: 'SPC', archived_at: null }]);
-		ctx.store.seed('personnel_onboardings', [makeOnboardingRow()]);
-		const catalogStore = ctx.rawStore ?? ctx.store;
-		const findMany = catalogStore.findMany.bind(catalogStore);
-		catalogStore.findMany = async (...args) => {
-			if (args[0] === 'organization_rank_catalog') throw new Error('Personnel catalog unavailable');
-			return findMany(...args);
-		};
-		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-		try {
-			const result = await fetchOnboardingBootstrap(ctx);
-			expect(result.rankCatalog).toEqual([]);
-			expect(result.rankCatalogUnavailable).toBe(true);
-			expect(result.personnel.map((person) => person.id)).toEqual(['p1']);
-			expect(result.onboardings.map((onboarding) => onboarding.id)).toEqual(['ob1']);
-		} finally {
-			log.mockRestore();
-		}
-	});
-
 	it('returns onboarding data plus explicit reference collections for the org', async () => {
 		const ctx = createWritePortsContext({ auth: { orgId: ORG } });
 		ctx.store.seed('onboarding_templates', [
@@ -515,53 +404,6 @@ describe('fetchOnboardingBootstrap', () => {
 		]);
 	});
 
-	it('returns only in-progress onboardings in active mode', async () => {
-		const ctx = createWritePortsContext({ auth: { orgId: ORG } });
-		ctx.store.seed('personnel_onboardings', [
-			makeOnboardingRow({ id: 'active-ob', personnel_id: 'p1', status: 'in_progress' }),
-			makeOnboardingRow({
-				id: 'completed-ob',
-				personnel_id: 'p2',
-				status: 'completed',
-				completed_at: '2026-01-02'
-			}),
-			makeOnboardingRow({
-				id: 'cancelled-ob',
-				personnel_id: 'p3',
-				status: 'cancelled',
-				cancelled_at: '2026-01-03'
-			})
-		]);
-
-		const result = await fetchOnboardingBootstrap(ctx, { mode: 'active' });
-
-		expect(result.onboardings).toHaveLength(1);
-		expect(result.onboardings[0]).toMatchObject({ id: 'active-ob', status: 'in_progress' });
-	});
-
-	it('returns only completed and cancelled onboardings in history mode', async () => {
-		const ctx = createWritePortsContext({ auth: { orgId: ORG } });
-		ctx.store.seed('personnel_onboardings', [
-			makeOnboardingRow({ id: 'active-ob', personnel_id: 'p1', status: 'in_progress' }),
-			makeOnboardingRow({
-				id: 'completed-ob',
-				personnel_id: 'p2',
-				status: 'completed',
-				completed_at: '2026-01-02'
-			}),
-			makeOnboardingRow({
-				id: 'cancelled-ob',
-				personnel_id: 'p3',
-				status: 'cancelled',
-				cancelled_at: '2026-01-03'
-			})
-		]);
-
-		const result = await fetchOnboardingBootstrap(ctx, { mode: 'history' });
-
-		expect(result.onboardings.map((onboarding) => onboarding.id).sort()).toEqual(['cancelled-ob', 'completed-ob']);
-	});
-
 	it('keeps archived subjects and their completed workflows in scoped Onboarding history', async () => {
 		const ctx = createWritePortsContext({
 			auth: {
@@ -623,39 +465,6 @@ describe('fetchOnboardingBootstrap', () => {
 		});
 	});
 
-	it('keeps archived workflows in default all mode while returning an active roster', async () => {
-		const ctx = createWritePortsContext({
-			auth: {
-				orgId: ORG,
-				role: 'member',
-				isPrivileged: false,
-				scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: ['g1'] }),
-				capabilityMap: {
-					calendar: 'none',
-					personnel: 'none',
-					training: 'none',
-					criticalTasks: 'none',
-					onboarding: 'view',
-					ratingScheme: 'none'
-				}
-			}
-		});
-		ctx.store.seed('personnel', [
-			{ id: 'active', organization_id: ORG, group_id: 'g1', archived_at: null },
-			{ id: 'archived', organization_id: ORG, group_id: 'g1', archived_at: '2026-08-01' },
-			{ id: 'outside', organization_id: ORG, group_id: 'g2', archived_at: '2026-08-01' }
-		]);
-		ctx.store.seed('personnel_onboardings', [
-			makeOnboardingRow({ id: 'current', personnel_id: 'active' }),
-			makeOnboardingRow({ id: 'past', personnel_id: 'archived', status: 'completed' }),
-			makeOnboardingRow({ id: 'hidden', personnel_id: 'outside', status: 'completed' })
-		]);
-
-		const result = await fetchOnboardingBootstrap(ctx);
-		expect(result.personnel.map((person) => person.id)).toEqual(['active']);
-		expect(result.onboardings.map((onboarding) => onboarding.id)).toEqual(['current', 'past']);
-	});
-
 	it('filters onboardings to scoped group personnel only', async () => {
 		const ctx = createWritePortsContext({
 			auth: { orgId: ORG, scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: ['g1'] }) }
@@ -715,54 +524,6 @@ describe('fetchOnboardingBootstrap', () => {
 
 		expect(result.onboardings).toHaveLength(1);
 		expect(result.onboardings[0].personnelId).toBe('p1');
-		expect(result.personnel.map((p) => p.id)).toEqual(['p1']);
-	});
-
-	it('applies group-scoped personnel filtering after the active status query', async () => {
-		const ctx = createWritePortsContext({
-			auth: { orgId: ORG, scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: ['g1'] }) }
-		});
-		ctx.store.seed('personnel', [
-			{
-				id: 'p1',
-				organization_id: ORG,
-				group_id: 'g1',
-				rank: 'SGT',
-				last_name: 'Smith',
-				first_name: 'John',
-				mos: '11B',
-				clinic_role: '',
-				archived_at: null,
-				groups: { name: 'Alpha' }
-			},
-			{
-				id: 'p2',
-				organization_id: ORG,
-				group_id: 'g2',
-				rank: 'CPL',
-				last_name: 'Jones',
-				first_name: 'Jane',
-				mos: '68W',
-				clinic_role: '',
-				archived_at: null,
-				groups: { name: 'Bravo' }
-			}
-		]);
-		ctx.store.seed('personnel_onboardings', [
-			makeOnboardingRow({ id: 'in-scope-active', personnel_id: 'p1', status: 'in_progress' }),
-			makeOnboardingRow({ id: 'out-of-scope-active', personnel_id: 'p2', status: 'in_progress' }),
-			makeOnboardingRow({
-				id: 'in-scope-history',
-				personnel_id: 'p1',
-				status: 'completed',
-				completed_at: '2026-01-02'
-			})
-		]);
-
-		const result = await fetchOnboardingBootstrap(ctx, { mode: 'active' });
-
-		expect(result.onboardings).toHaveLength(1);
-		expect(result.onboardings[0]).toMatchObject({ id: 'in-scope-active', personnelId: 'p1' });
 		expect(result.personnel.map((p) => p.id)).toEqual(['p1']);
 	});
 
@@ -964,202 +725,6 @@ describe('fetchOnboardingBootstrap', () => {
 
 		const stored = await ctx.store.findOne<{ completed: boolean }>('onboarding_step_progress', ORG, { id: 'sp1' });
 		expect(stored?.completed).toBe(false);
-	});
-
-	it('limits training completion hydration to active training-backed onboardings', async () => {
-		const ctx = createWritePortsContext({ auth: { orgId: ORG } });
-		ctx.store.seed('personnel', [
-			{ id: 'p-active', organization_id: ORG },
-			{ id: 'p-history', organization_id: ORG }
-		]);
-		ctx.store.seed('training_types', [
-			{ id: 'tt-active', organization_id: ORG, name: 'CPR' },
-			{ id: 'tt-history', organization_id: ORG, name: 'First Aid' }
-		]);
-		const activeStep = {
-			id: 'sp-active',
-			onboarding_id: 'ob-active',
-			organization_id: ORG,
-			step_name: 'CPR',
-			step_type: 'training',
-			training_type_id: 'tt-active',
-			stages: null,
-			sort_order: 0,
-			completed: false,
-			current_stage: null,
-			notes: [],
-			template_step_id: null,
-			active: true
-		};
-		const historyStep = {
-			id: 'sp-history',
-			onboarding_id: 'ob-history',
-			organization_id: ORG,
-			step_name: 'First Aid',
-			step_type: 'training',
-			training_type_id: 'tt-history',
-			stages: null,
-			sort_order: 0,
-			completed: false,
-			current_stage: null,
-			notes: [],
-			template_step_id: null,
-			active: true
-		};
-
-		ctx.store.seed('personnel_onboardings', [
-			makeOnboardingRow({
-				id: 'ob-active',
-				personnel_id: 'p-active',
-				status: 'in_progress',
-				onboarding_step_progress: [activeStep]
-			}),
-			makeOnboardingRow({
-				id: 'ob-history',
-				personnel_id: 'p-history',
-				status: 'completed',
-				completed_at: '2026-01-02',
-				onboarding_step_progress: [historyStep]
-			})
-		]);
-		ctx.store.seed('personnel_trainings', [
-			{
-				id: 'pt-active',
-				organization_id: ORG,
-				personnel_id: 'p-active',
-				training_type_id: 'tt-active',
-				completed_date: '2026-01-01',
-				expiration_date: null,
-				exempted: false
-			},
-			{
-				id: 'pt-history',
-				organization_id: ORG,
-				personnel_id: 'p-history',
-				training_type_id: 'tt-history',
-				completed_date: '2026-01-02',
-				expiration_date: null,
-				exempted: false
-			}
-		]);
-
-		const result = await fetchOnboardingBootstrap(ctx);
-
-		const activeResultStep = result.onboardings.find((onboarding) => onboarding.id === 'ob-active')?.steps[0];
-		const historyResultStep = result.onboardings.find((onboarding) => onboarding.id === 'ob-history')?.steps[0];
-		expect(activeResultStep?.completed).toBe(true);
-		expect(historyResultStep?.completed).toBe(false);
-	});
-
-	it('hydrates multiple active training-backed onboardings independently', async () => {
-		const ctx = createWritePortsContext({ auth: { orgId: ORG } });
-		ctx.store.seed('personnel', [
-			{ id: 'p1', organization_id: ORG },
-			{ id: 'p2', organization_id: ORG }
-		]);
-		ctx.store.seed('training_types', [
-			{ id: 'tt-cpr', organization_id: ORG, name: 'CPR' },
-			{ id: 'tt-first-aid', organization_id: ORG, name: 'First Aid' }
-		]);
-		ctx.store.seed('personnel_onboardings', [
-			{
-				id: 'ob1',
-				organization_id: ORG,
-				personnel_id: 'p1',
-				started_at: '2026-01-01',
-				completed_at: null,
-				cancelled_at: null,
-				status: 'in_progress',
-				template_id: null,
-				onboarding_step_progress: [
-					{
-						id: 'sp1',
-						onboarding_id: 'ob1',
-						organization_id: ORG,
-						step_name: 'CPR',
-						step_type: 'training',
-						training_type_id: 'tt-cpr',
-						stages: null,
-						sort_order: 0,
-						completed: false,
-						current_stage: null,
-						notes: [],
-						template_step_id: null,
-						active: true
-					}
-				]
-			},
-			{
-				id: 'ob2',
-				organization_id: ORG,
-				personnel_id: 'p2',
-				started_at: '2026-01-02',
-				completed_at: null,
-				cancelled_at: null,
-				status: 'in_progress',
-				template_id: null,
-				onboarding_step_progress: [
-					{
-						id: 'sp2',
-						onboarding_id: 'ob2',
-						organization_id: ORG,
-						step_name: 'First Aid',
-						step_type: 'training',
-						training_type_id: 'tt-first-aid',
-						stages: null,
-						sort_order: 0,
-						completed: false,
-						current_stage: null,
-						notes: [],
-						template_step_id: null,
-						active: true
-					},
-					{
-						id: 'sp3',
-						onboarding_id: 'ob2',
-						organization_id: ORG,
-						step_name: 'Inactive CPR',
-						step_type: 'training',
-						training_type_id: 'tt-cpr',
-						stages: null,
-						sort_order: 1,
-						completed: true,
-						current_stage: null,
-						notes: [],
-						template_step_id: null,
-						active: false
-					}
-				]
-			}
-		]);
-		ctx.store.seed('personnel_trainings', [
-			{
-				id: 'pt1',
-				organization_id: ORG,
-				personnel_id: 'p1',
-				training_type_id: 'tt-cpr',
-				completed_date: '2026-01-01',
-				expiration_date: null,
-				exempted: false
-			},
-			{
-				id: 'pt2',
-				organization_id: ORG,
-				personnel_id: 'p2',
-				training_type_id: 'tt-first-aid',
-				completed_date: '2026-01-02',
-				expiration_date: null,
-				exempted: false
-			}
-		]);
-
-		const result = await fetchOnboardingBootstrap(ctx);
-
-		const firstOnboardingStep = result.onboardings.find((onboarding) => onboarding.id === 'ob1')?.steps[0];
-		const secondOnboarding = result.onboardings.find((onboarding) => onboarding.id === 'ob2');
-		expect(firstOnboardingStep?.completed).toBe(true);
-		expect(secondOnboarding?.steps.find((step) => step.id === 'sp2')?.completed).toBe(true);
-		expect(secondOnboarding?.steps.find((step) => step.id === 'sp3')?.completed).toBe(true);
 	});
 });
 

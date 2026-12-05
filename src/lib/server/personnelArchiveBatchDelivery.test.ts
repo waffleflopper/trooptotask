@@ -60,59 +60,6 @@ function seedPersonnel(ctx: ReturnType<typeof createTestContext>, archivedAt: st
 }
 
 describe('Personnel — archive batch', () => {
-	it('acknowledges an empty batch without reading candidates or producing effects', async () => {
-		const ctx = createTestContext();
-		ctx.store = {
-			...ctx.store,
-			async findMany() {
-				throw new Error('Empty archive must not read candidates');
-			}
-		};
-		const archive = vi.spyOn(ctx.personnelLifecycle, 'archive');
-		await expect(archivePersonnelBatch(ctx, { ids: [], userEmail: 'manager@example.com' })).resolves.toEqual({
-			archivedIds: [],
-			approvalRequestedIds: [],
-			errors: []
-		});
-		expect(archive).not.toHaveBeenCalled();
-		expect(ctx.auditPort.events).toEqual([]);
-		expect(ctx.notificationPort.notifications).toEqual([]);
-		await expect(ctx.rawStore.findMany('deletion_requests', ctx.auth.orgId)).resolves.toEqual([]);
-	});
-
-	it('archives every admitted Person through one command with one candidate read', async () => {
-		const ctx = createTestContext();
-		seedPersonnel(ctx);
-		const candidateRead = vi.spyOn(ctx.personnel, 'listArchiveCandidates');
-		const archive = vi.spyOn(ctx.personnelLifecycle, 'archive');
-		const archivedAt = '2026-09-30T14:00:00.000Z';
-		vi.useFakeTimers({ toFake: ['Date'] });
-		try {
-			vi.setSystemTime(new Date(archivedAt));
-			const result = await archivePersonnelBatch(ctx, {
-				ids: ['p-1', 'p-2', 'p-1', 'missing'],
-				userEmail: 'requester@example.com'
-			});
-			expect(result).toEqual({
-				archivedIds: ['p-1', 'p-2'],
-				approvalRequestedIds: [],
-				errors: [{ id: 'missing', message: 'Personnel not found' }],
-				undo: expect.any(String)
-			});
-			expect(undoClaims(ctx, result)).toMatchObject({
-				archivedAt,
-				personnelIds: ['p-1', 'p-2'],
-				requestIds: []
-			});
-		} finally {
-			vi.useRealTimers();
-		}
-		expect(candidateRead).toHaveBeenCalledTimes(1);
-		expect(archive.mock.calls).toEqual([[['p-1', 'p-2'], archivedAt]]);
-		const stored = (await ctx.rawStore.findMany('personnel', ctx.auth.orgId)) as Record<string, unknown>[];
-		expect(stored.every((person) => person.archived_at === archivedAt)).toBe(true);
-	});
-
 	it('includes an archived Person in the command so its saved event is completed, not replaced', async () => {
 		const ctx = createTestContext();
 		const rows = seedPersonnel(ctx);

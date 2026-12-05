@@ -8,18 +8,6 @@ const ORG = 'org-a';
 const USER = 'user-a';
 const cases = [
 	{
-		table: 'groups',
-		selfOwned: false,
-		saved: {
-			id: 'group-a',
-			organization_id: ORG,
-			name: 'Alpha',
-			sort_order: 4,
-			created_at: '2026-01-02T03:04:05.123456Z',
-			retained_extra: { color: null }
-		}
-	},
-	{
 		table: 'personnel',
 		selfOwned: false,
 		saved: {
@@ -37,24 +25,6 @@ const cases = [
 			created_at: '2020-01-01T01:02:03.123456Z',
 			updated_at: '2026-09-01T04:05:06.654321Z',
 			retained_extra: ['history', null]
-		}
-	},
-	{
-		table: 'organization_rank_catalog',
-		selfOwned: false,
-		saved: {
-			id: 'rank-a',
-			organization_id: ORG,
-			code: 'LEGACY',
-			label: 'Retired rank',
-			service: 'custom',
-			category: 'custom',
-			pay_grade: 'ungraded',
-			state: 'retired',
-			source: 'custom',
-			sort_order: 9,
-			created_at: '2020-01-01T01:02:03.123456Z',
-			updated_at: '2026-09-01T04:05:06.654321Z'
 		}
 	},
 	{

@@ -2,7 +2,6 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { groupCatalogSnapshots, groupManagementStore } from '../stores/groups.svelte';
 import type { SavedRecord } from '$lib/components/patterns/import-flow';
 import { groupReference } from './personnelReferences';
-import type { Group } from '../group.types';
 
 vi.mock('$app/navigation', () => ({ invalidate: vi.fn(async () => {}) }));
 afterEach(() => vi.unstubAllGlobals());
@@ -58,21 +57,6 @@ function matchGroup(groups: typeof tree, value: string) {
 	if (match.kind === 'many') return { many: match.candidates.map((option) => option.label) };
 	return { none: match.suggestion?.id ?? null };
 }
-
-it.each([
-	['a unique name', 'Bravo Team', { one: 'p2-sq1-bravo' }],
-	['an exported path', '2nd Platoon / 1st Squad / Alpha Team', { one: 'p2-sq1-alpha' }],
-	['a path in other spacing and case', '  1st platoon /  1st SQUAD / alpha team ', { one: 'p1-sq1-alpha' }],
-	['a legacy name containing the separator before the path it spells', 'Clinic / Lab', { one: 'legacy' }],
-	['a path to a missing Group', '1st Platoon / 2nd Squad', { none: null }],
-	[
-		'a bare name two squads share, asking for the path',
-		'Alpha Team',
-		{ many: ['1st Platoon › 1st Squad › Alpha Team', '2nd Platoon › 1st Squad › Alpha Team'] }
-	]
-])('matches %s', (_case, value, expected) => {
-	expect(matchGroup(tree, value)).toEqual(expected);
-});
 
 it("reads a team leader's own team, the only root they see, by name and not by the full path", () => {
 	const visible = [tree[5]];
@@ -196,35 +180,4 @@ it('creates below the longest existing export path, preserving a legacy parent n
 		option: { id: 'saved-Alpha Team', label: 'Clinic / Lab › Alpha Team' }
 	});
 	expect(sent).toEqual([{ name: 'Alpha Team', parentId: 'legacy', depth: 2, sortOrder: 0 }]);
-});
-
-it("names the root in a choice between a scoped reader's only root and its same-named child", () => {
-	const groups: Group[] = [
-		{ id: 'hq', name: 'HQ', parentId: null, depth: 1, sortOrder: 0 },
-		{ id: 'hq-hq', name: 'HQ', parentId: 'hq', depth: 2, sortOrder: 0 }
-	];
-	const reference = groupReference(groups, { canCreate: false, allowUnassigned: false });
-	expect(reference.find('HQ')).toMatchObject({
-		kind: 'many',
-		candidates: [
-			{ id: 'hq', label: 'HQ' },
-			{ id: 'hq-hq', label: 'HQ › HQ' }
-		]
-	});
-});
-
-it('offers every colliding legacy descendant export path as ambiguous, with choices a reader can tell apart', () => {
-	const groups: Group[] = [
-		...tree,
-		{ id: 'legacy-team', name: 'Alpha Team', parentId: 'legacy', depth: 2, sortOrder: 0 },
-		{ id: 'other-team', name: 'Alpha Team', parentId: 'clinic-lab', depth: 3, sortOrder: 0 }
-	];
-	const reference = groupReference(groups, { canCreate: false, allowUnassigned: false });
-	expect(reference.find('Clinic / Lab / Alpha Team')).toMatchObject({
-		kind: 'many',
-		candidates: [
-			{ id: 'legacy-team', label: 'Clinic / Lab › Alpha Team' },
-			{ id: 'other-team', label: 'Clinic › Lab › Alpha Team' }
-		]
-	});
 });

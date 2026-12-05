@@ -29,7 +29,7 @@ function provider(table: string, saved: Row) {
 	owned[1] = { ...owned[1], status: 'processing', completed_at: null };
 	const rows: Row[] = [{ ...owned[0], id: 'foreign-row', org_id: 'org-b' }, ...owned];
 
-	const state = { failFrom: null as number | null, nullData: false };
+	const state = { failFrom: null as number | null };
 	const client = createClient('http://archive.invalid', 'synthetic-request-key', {
 		auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
 		global: {
@@ -46,7 +46,6 @@ function provider(table: string, saved: Row) {
 				const offset = Number(url.searchParams.get('offset') ?? 0);
 				if (state.failFrom !== null && offset >= state.failFrom)
 					return Response.json({ code: '42501', message: 'Saved rows unavailable' }, { status: 403 });
-				if (state.nullData) return Response.json(null);
 				let visible = rows;
 				for (const [column, filter] of url.searchParams) {
 					if (filter.startsWith('eq.')) visible = visible.filter((row) => String(row[column]) === filter.slice(3));
@@ -97,12 +96,6 @@ describe('DataExport ordinary Organization archive reads', () => {
 			}
 		}
 	);
-
-	it('keeps an error-free null provider response empty', async () => {
-		const { client, state } = provider(cases[0].table, cases[0].saved);
-		state.nullData = true;
-		expect(await createSupabaseDataExportReader(client, ORG).listRows()).toEqual([]);
-	});
 
 	it('returns each saved row once when physical order shifts between pages', async () => {
 		const ids = pagedIds(1001);

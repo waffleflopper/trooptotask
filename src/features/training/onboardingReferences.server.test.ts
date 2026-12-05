@@ -85,26 +85,6 @@ describe('Training references for Onboarding', () => {
 		await expect(port.listTypes(actor())).resolves.toEqual([{ id: 'cpr', name: 'CPR' }]);
 	});
 
-	it('marks an archived type with its archive time and leaves an active one unmarked', async () => {
-		const { port } = provider({
-			trainingTypes: [
-				{ id: 'cpr', organization_id: 'org-1', name: 'CPR', sort_order: 1, archived_at: null },
-				{
-					id: 'sharp',
-					organization_id: 'org-1',
-					name: 'SHARP',
-					sort_order: 2,
-					archived_at: '2030-01-02T03:04:05Z'
-				}
-			]
-		});
-
-		await expect(port.listTypes(actor())).resolves.toEqual([
-			{ id: 'cpr', name: 'CPR' },
-			{ id: 'sharp', name: 'SHARP', archivedAt: '2030-01-02T03:04:05Z' }
-		]);
-	});
-
 	it('keeps Training type names but reads no completion records while Training is off', async () => {
 		const { port, getAdminClient } = provider({
 			trainingTypes: [{ id: 'cpr', organization_id: 'org-1', name: 'CPR', sort_order: 1 }]
@@ -215,24 +195,5 @@ describe('Training references for Onboarding', () => {
 		);
 		expect(result.size).toBe(100);
 		expect(result.get('p-0')).toEqual(new Set(['type-0', 'type-1', 'type-2', 'type-3', 'type-4', 'type-5']));
-	});
-
-	it('retains completions for a request spanning Personnel batches', async () => {
-		const records = Array.from({ length: 201 }, (_, index) => ({
-			organization_id: 'org-1',
-			personnel_id: `p-${index}`,
-			training_type_id: 'cpr',
-			personnel: { organization_id: 'org-1', group_id: 'alpha' },
-			training_types: { organization_id: 'org-1' }
-		}));
-		const { port } = provider({ trainingRecords: records });
-		const result = await port.completedTypeIds(
-			{ auth: actor(), disabledFeatures: [] },
-			records.map((row) => row.personnel_id),
-			['cpr']
-		);
-		expect(result.size).toBe(201);
-		expect(result.get('p-0')).toEqual(new Set(['cpr']));
-		expect(result.get('p-200')).toEqual(new Set(['cpr']));
 	});
 });

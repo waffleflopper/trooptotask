@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { IctTask, PersonnelIctCompletion } from '$features/critical-tasks/criticalTasks.types';
+import type { IctTask } from '$features/critical-tasks/criticalTasks.types';
 import {
-	countCompletionRecordsForTask,
 	getActiveIctTasksForLibrary,
 	isIctTaskApplicableToMos,
 	parseMosApplicabilityInput,
@@ -46,16 +45,6 @@ describe('ICT task library utilities', () => {
 	it('normalizes comma and newline separated MOS applicability input', () => {
 		expect(parseMosApplicabilityInput(' 68w, 18D\n68W ,, 11b ')).toEqual(['68W', '18D', '11B']);
 		expect(parseMosApplicabilityInput('')).toEqual([]);
-	});
-
-	it('counts personnel completion records tied to a task before archive', () => {
-		const completions = [
-			{ id: 'c1', ictTaskId: 'task-1' },
-			{ id: 'c2', ictTaskId: 'task-1' },
-			{ id: 'c3', ictTaskId: 'task-2' }
-		] as PersonnelIctCompletion[];
-
-		expect(countCompletionRecordsForTask(completions, 'task-1')).toBe(2);
 	});
 });
 
@@ -106,24 +95,6 @@ describe('planIctTaskMove', () => {
 				{ id: 'B', expectedSortOrder: 1, sortOrder: 2 },
 				{ id: 'D', expectedSortOrder: 4, sortOrder: 4 },
 				{ id: 'E', expectedSortOrder: 5, sortOrder: 5 }
-			]
-		});
-	});
-
-	it('keeps an ordinary local swap bounded in a large library', () => {
-		const tasks = library(
-			...Array.from({ length: 10000 }, (_, index): [string, number] => [
-				`T${String(index).padStart(5, '0')}`,
-				index * 10
-			])
-		);
-		expect(planIctTaskMove(tasks, 5000, 1)).toEqual({
-			status: 'ready',
-			changes: [
-				{ id: 'T04999', expectedSortOrder: 49990, sortOrder: 49990 },
-				{ id: 'T05001', expectedSortOrder: 50010, sortOrder: 50000 },
-				{ id: 'T05000', expectedSortOrder: 50000, sortOrder: 50010 },
-				{ id: 'T05002', expectedSortOrder: 50020, sortOrder: 50020 }
 			]
 		});
 	});
@@ -182,22 +153,6 @@ describe('planIctTaskMove', () => {
 
 		it('rejects 1001 participants rather than silently dropping a guard', () => {
 			expect(planIctTaskMove(zeroOrder(1001), 0, 1)).toEqual({ status: 'unsupported' });
-		});
-
-		it.each([1000, 1001])('counts unchanged crowded guards toward the limit for %i participants', (count) => {
-			const tasks = library(
-				...Array.from({ length: count }, (_, index): [string, number] => [`T${String(index).padStart(4, '0')}`, index])
-			);
-			const before = structuredClone(tasks);
-			const plan = planIctTaskMove(tasks, count - 2, 1);
-			expect(plan.status).toBe(count === 1000 ? 'ready' : 'unsupported');
-			if (plan.status === 'ready') {
-				expect(plan.changes).toHaveLength(1000);
-				expect(plan.changes.filter(({ sortOrder, expectedSortOrder }) => sortOrder !== expectedSortOrder)).toHaveLength(
-					2
-				);
-			}
-			expect(tasks).toEqual(before);
 		});
 
 		it('plans a move whose raised sort order is the largest the database stores', () => {

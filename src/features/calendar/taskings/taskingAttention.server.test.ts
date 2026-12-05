@@ -36,13 +36,6 @@ function ports(calendar: CapabilityLevel, projection: TaskingAttentionProjection
 const projection: TaskingAttentionProjection = { rows: [], total: 0, onTrack: [] };
 
 describe('loadTaskingAttention', () => {
-	it('reads the viewer day for a member who can see Events', async () => {
-		const ctx = ports('view', projection);
-
-		await expect(loadTaskingAttention(ctx, '2026-10-26')).resolves.toBe(projection);
-		expect(ctx.taskingAttention.read).toHaveBeenCalledWith('2026-10-26');
-	});
-
 	it('refuses a member without the Calendar lane before reading', async () => {
 		const ctx = ports('none', projection);
 
@@ -107,17 +100,5 @@ describe('createSupabaseCalendarTaskingAttentionReader', () => {
 		const { rows } = await reader.read('2026-10-26');
 
 		expect(rows[0]?.responsibility).toEqual({ kind: 'organization' });
-	});
-
-	it('returns an empty projection when nothing needs attention', async () => {
-		const { reader } = client({ data: { rows: [], total: 0, onTrack: [] }, error: null });
-
-		await expect(reader.read('2026-10-26')).resolves.toEqual({ rows: [], total: 0, onTrack: [] });
-	});
-
-	it('throws the database message on a failed read', async () => {
-		const { reader } = client({ data: null, error: { message: 'permission denied' } });
-
-		await expect(reader.read('2026-10-26')).rejects.toThrow('permission denied');
 	});
 });

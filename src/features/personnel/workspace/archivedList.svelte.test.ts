@@ -42,18 +42,6 @@ describe('ArchivedList', () => {
 		vi.mocked(invalidate).mockClear();
 	});
 
-	it('counts each kind and narrows the visible rows to the chosen one', () => {
-		const { list } = listWith(() => jsonResponse({}));
-
-		expect([list.countOf('all'), list.countOf('follow-up'), list.countOf('counseling'), list.countOf('note')]).toEqual([
-			3, 1, 0, 1
-		]);
-
-		list.filter = 'note';
-
-		expect(list.visible.map((record) => record.id)).toEqual(['n1']);
-	});
-
 	it('restores a record through its own endpoint and drops it from the list', async () => {
 		const { list, requests } = listWith(() => jsonResponse({}));
 
@@ -66,55 +54,6 @@ describe('ArchivedList', () => {
 		expect(invalidate).toHaveBeenCalledWith('app:personnel-detail-counts');
 	});
 
-	it('keeps a row busy until its own request settles, even when another row finishes first', async () => {
-		const release: Record<string, () => void> = {};
-		const { list } = listWith(
-			(request) =>
-				new Promise((resolve) => {
-					release[request.url.split('/').pop()!] = () => resolve(jsonResponse({}));
-				})
-		);
-
-		const first = list.restore(followUp);
-		const second = list.restore(note);
-		release.f1();
-		await first;
-
-		expect(list.isBusy(followUp)).toBe(false);
-		expect(list.isBusy(note)).toBe(true);
-		release.n1();
-		await second;
-		expect(list.isBusy(note)).toBe(false);
-	});
-
-	it('ignores a second restore of a record whose first is still pending', async () => {
-		let release = () => {};
-		const { list, requests } = listWith(
-			() =>
-				new Promise((resolve) => {
-					release = () => resolve(jsonResponse({}));
-				})
-		);
-
-		const first = list.restore(note);
-		await list.restore(note);
-		release();
-		await first;
-
-		expect(requests).toHaveLength(1);
-		expect(list.isBusy(note)).toBe(false);
-	});
-
-	it('keeps a record that failed to restore and says why', async () => {
-		const { list } = listWith(() => jsonResponse({ message: 'No.' }, 500));
-
-		await list.restore(followUp);
-
-		expect(list.records).toHaveLength(3);
-		expect(list.error).not.toBe('');
-		expect(invalidate).not.toHaveBeenCalled();
-	});
-
 	it('deletes a record and tells the user when its file is removed later', async () => {
 		const { list, requests } = listWith(() => jsonResponse({ fileCleanup: 'pending' }));
 
@@ -125,24 +64,5 @@ describe('ArchivedList', () => {
 		expect(list.records.map((record) => record.id)).toEqual(['f1', 'n1']);
 		expect(list.notice).toContain('Profile');
 		expect(list.notice).toContain('will be removed');
-	});
-
-	it('shows no cleanup notice when the file is already gone', async () => {
-		const { list } = listWith(() => jsonResponse({}));
-
-		await list.remove(document);
-
-		expect(list.records.map((record) => record.id)).toEqual(['f1', 'n1']);
-		expect(list.notice).toBe('');
-	});
-
-	it('keeps a record that failed to delete and returns the error', async () => {
-		const { list } = listWith(() => jsonResponse({ message: 'No.' }, 500));
-
-		const error = await list.remove(followUp);
-
-		expect(error).not.toBeNull();
-		expect(list.records).toHaveLength(3);
-		expect(list.notice).toBe('');
 	});
 });

@@ -15,12 +15,7 @@ vi.mock('$app/navigation', async (importOriginal) => ({
 	invalidate: navigation.invalidate
 }));
 import type { CriticalTasksWorkspaceResult } from '$features/critical-tasks/contracts';
-import {
-	criticalTasksWorkspaceLane,
-	personnelIctCompletionsStore,
-	type PersonnelIctCompletion
-} from '$features/critical-tasks';
-import { requestArchivedCompletionsRefresh } from '$features/critical-tasks';
+import { criticalTasksWorkspaceLane, personnelIctCompletionsStore } from '$features/critical-tasks';
 
 vi.mock('$app/state', () => ({
 	page: { route: { id: null }, data: { shell: { org: { id: 'org-1', name: 'Alpha Company', urlSegment: 'alpha' } } } }
@@ -36,7 +31,6 @@ function deferred<T>() {
 
 const shell = (orgId: string) => ({ org: { id: orgId } });
 const loadingSkeleton = () => screen.queryByRole('status', { name: 'Loading Critical Tasks' });
-const workspaceSettings = () => JSON.parse(screen.getByTestId('workspace-settings').textContent ?? 'null');
 
 function createWorkspace(): CriticalTasksWorkspaceResult {
 	return {
@@ -111,39 +105,6 @@ describe('critical tasks layout client hydration', () => {
 		window.removeEventListener('error', onError);
 	});
 
-	it('replaces the workspace with a load error and a working retry when the streamed source rejects', async () => {
-		const reload = vi.fn();
-		vi.stubGlobal('location', { ...window.location, reload });
-		const rejected = Promise.reject(new Error('personnel_ict_completions failed'));
-		rejected.catch(() => {});
-		const children = createRawSnippet(() => ({ render: () => '<section>Critical Tasks child</section>' }));
-
-		render(Layout, { props: { children, data: { shell: shell('org-1'), criticalTasks: { data: rejected } } } });
-
-		const alert = await screen.findByRole('alert');
-		expect(alert.textContent).toContain('Unable to load Critical Tasks');
-		expect(screen.queryByText('Critical Tasks child')).toBeNull();
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Retry Critical Tasks' }));
-		expect(reload).toHaveBeenCalledTimes(1);
-	});
-
-	it('refreshes the workspace once after a navigation that follows a refresh request', () => {
-		const children = createRawSnippet(() => ({ render: () => '<section>Critical Tasks child</section>' }));
-		render(Layout, {
-			props: { children, data: { shell: shell('org-1'), criticalTasks: { data: createWorkspace() } } }
-		});
-		const navigated = () => navigation.afterNavigateCallbacks.forEach((callback) => callback());
-
-		navigated();
-		expect(navigation.invalidate).not.toHaveBeenCalled();
-
-		requestArchivedCompletionsRefresh();
-		navigated();
-		navigated();
-		expect(navigation.invalidate.mock.calls).toEqual([['app:critical-tasks-data']]);
-	});
-
 	it.each(['response', 'body'] as const)(
 		'stops an import during %s delivery before the next workspace resolves',
 		async (stage) => {
@@ -193,76 +154,6 @@ describe('critical tasks layout client hydration', () => {
 		}
 	);
 
-	it('restores the unchanged workspace after invalidating a pending import', async () => {
-		const workspace = createWorkspace();
-		const savedCompletion: PersonnelIctCompletion = {
-			id: 'saved-completion',
-			personnelId: 'saved-person',
-			ictTaskId: 'saved-task',
-			completedAt: '2026-09-29',
-			validationMethod: 'Demonstration',
-			validatedBy: null,
-			notes: 'Saved before import',
-			loggedBy: null,
-			createdAt: '2026-09-29T12:00:00Z'
-		};
-		workspace.data.personnelIctCompletions = [savedCompletion];
-		workspace.hydration.personnelIctCompletions = {
-			snapshotKey: 'completions:saved',
-			items: [savedCompletion]
-		};
-		const children = createRawSnippet(() => ({ render: () => '<section>Critical Tasks child</section>' }));
-		const { rerender } = render(Layout, {
-			props: { children, data: { shell: shell('org-1'), criticalTasks: { data: workspace } } }
-		});
-		await waitFor(() => expect(screen.getByText('Critical Tasks child')).toBeTruthy());
-		const response = deferred<Response>();
-		const fetchMock = vi.fn(() => response.promise);
-		vi.stubGlobal('fetch', fetchMock);
-		const pendingImport = personnelIctCompletionsStore.importChunk([
-			{ personnelId: 'saved-person', ictTaskId: 'saved-task', completedAt: '2026-09-29' }
-		]);
-		const replacement = deferred<CriticalTasksWorkspaceResult>();
-		await rerender({ children, data: { shell: shell('org-1'), criticalTasks: { data: replacement.promise } } });
-		expect(screen.getByText('Critical Tasks child')).toBeTruthy();
-		replacement.resolve(workspace);
-		await new Promise((resolve) => setTimeout(resolve, 0));
-		expect(screen.getByText('Critical Tasks child')).toBeTruthy();
-		response.resolve({ ok: true, json: async () => ({ results: [] }) } as Response);
-		await expect(pendingImport).rejects.toThrow('Critical Tasks workspace changed during import');
-		expect(fetchMock).toHaveBeenCalledTimes(1);
-		expect(personnelIctCompletionsStore.items).toEqual([savedCompletion]);
-	});
-
-	it('gates children until the top-level Critical Tasks workspace promise resolves', async () => {
-		const workspace = createWorkspace();
-		const streamedWorkspace = deferred<CriticalTasksWorkspaceResult>();
-		const children = createRawSnippet(() => ({
-			render: () => '<section data-testid="critical-tasks-child">Critical Tasks child</section>'
-		}));
-
-		render(LayoutWithSettings, {
-			props: {
-				children,
-				data: {
-					shell: shell('org-1'),
-					criticalTasks: {
-						data: streamedWorkspace.promise
-					}
-				}
-			}
-		});
-
-		expect(screen.queryByTestId('critical-tasks-child')).toBeNull();
-		expect(loadingSkeleton()).toBeTruthy();
-
-		streamedWorkspace.resolve(workspace);
-
-		await waitFor(() => expect(screen.getByTestId('critical-tasks-child')).toBeTruthy());
-		expect(loadingSkeleton()).toBeNull();
-		expect(workspaceSettings()).toEqual(workspace.data.settings);
-	});
-
 	const draftChild = () => createRawSnippet(() => ({ render: () => '<input aria-label="Unsaved notes" />' }));
 	const draft = () => screen.getByLabelText('Unsaved notes') as HTMLInputElement;
 
@@ -276,53 +167,6 @@ describe('critical tasks layout client hydration', () => {
 		await fireEvent.input(draft(), { target: { value: 'Keep this draft' } });
 		return { children, workspace, ...view };
 	}
-
-	it('keeps the workspace, its unsaved state and its settings while a refresh of the same Organization loads', async () => {
-		const { children, workspace, rerender } = await typedDraft();
-		const refresh = deferred<CriticalTasksWorkspaceResult>();
-		await rerender({ children, data: { shell: shell('org-1'), criticalTasks: { data: refresh.promise } } });
-		expect(draft().value).toBe('Keep this draft');
-		expect(screen.queryByRole('status')).toBeNull();
-		expect(workspaceSettings()).toEqual(workspace.data.settings);
-
-		const refreshed = createWorkspace();
-		refreshed.data.settings = { defaultExpirationMonths: 12, expiringSoonWarningDays: 30 };
-		refresh.resolve(refreshed);
-		await waitFor(() => expect(workspaceSettings()).toEqual(refreshed.data.settings));
-		expect(draft().value).toBe('Keep this draft');
-	});
-
-	it('keeps the workspace and reports the failure when a refresh rejects', async () => {
-		const { children, rerender } = await typedDraft();
-		const rejected = Promise.reject(new Error('personnel_ict_completions failed'));
-		rejected.catch(() => {});
-		await rerender({ children, data: { shell: shell('org-1'), criticalTasks: { data: rejected } } });
-		expect((await screen.findByRole('alert')).textContent).toContain('could not be refreshed');
-		expect(draft().value).toBe('Keep this draft');
-	});
-
-	it('keeps the rows it shows when a superseded refresh delivers its rows after a later refresh failed', async () => {
-		const { children, rerender } = await typedDraft();
-		const shown = personnelIctCompletionsStore.items;
-		const lateRows = deferred<PersonnelIctCompletion[]>();
-		const superseded = createWorkspace();
-		superseded.hydration.personnelIctCompletions = {
-			snapshotKey: 'completions:superseded',
-			items: lateRows.promise
-		};
-		await rerender({ children, data: { shell: shell('org-1'), criticalTasks: { data: Promise.resolve(superseded) } } });
-		await new Promise((resolve) => setTimeout(resolve, 0));
-		const rejected = Promise.reject(new Error('ict_tasks failed'));
-		rejected.catch(() => {});
-		await rerender({ children, data: { shell: shell('org-1'), criticalTasks: { data: rejected } } });
-		await screen.findByRole('alert');
-
-		lateRows.resolve([{ id: 'late', personnelId: 'p1', ictTaskId: 't1' } as PersonnelIctCompletion]);
-		await new Promise((resolve) => setTimeout(resolve, 0));
-
-		expect(personnelIctCompletionsStore.items).toEqual(shown);
-		expect(draft().value).toBe('Keep this draft');
-	});
 
 	it('removes the workspace at once when the Organization changes, and ignores its late refresh', async () => {
 		const { children, rerender } = await typedDraft();

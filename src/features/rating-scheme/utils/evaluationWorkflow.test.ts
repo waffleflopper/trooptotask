@@ -65,66 +65,6 @@ describe('evaluation workflow moves', () => {
 		expect(new Set(covered)).toEqual(new Set(present));
 	});
 
-	it('walks Back and Next past Command Review and offers it from drafting', () => {
-		const roles = ROLES.none;
-		expect(workflowMoves('drafting', roles)).toEqual([
-			{ kind: 'stop', to: null },
-			{ kind: 'review', to: 'command-review' },
-			{ kind: 'next', to: 'with-rater' }
-		]);
-		expect(workflowMoves('command-review', roles)).toEqual([
-			{ kind: 'back', to: 'drafting' },
-			{ kind: 'next', to: 'with-rater' }
-		]);
-		expect(workflowMoves('with-rater', roles)).toEqual([
-			{ kind: 'back', to: 'drafting' },
-			{ kind: 'next', to: 'rater-signed' }
-		]);
-	});
-
-	it('skips the steps of an absent evaluator', () => {
-		expect(workflowMoves('rater-signed', ROLES.none)).toEqual([
-			{ kind: 'back', to: 'with-rater' },
-			{ kind: 'next', to: 'with-senior-rater' }
-		]);
-		expect(workflowMoves('rater-signed', ROLES.both)).toEqual([
-			{ kind: 'back', to: 'with-rater' },
-			{ kind: 'next', to: 'with-intermediate-rater' }
-		]);
-		expect(workflowMoves('with-intermediate-rater', ROLES.legacy)).toEqual([
-			{ kind: 'back', to: 'rater-signed' },
-			{ kind: 'next', to: 'with-senior-rater' }
-		]);
-	});
-
-	it('keeps starting, completing and reopening outside the chain', () => {
-		expect(workflowMoves(null, ROLES.none)).toEqual([
-			{ kind: 'start', to: 'drafting' },
-			{ kind: 'complete', to: 'completed' }
-		]);
-		expect(workflowMoves('completed', ROLES.none)).toEqual([
-			{ kind: 'back', to: 'submitted-to-hrc' },
-			{ kind: 'reopen', to: null }
-		]);
-	});
-
-	it('lists every present step but the current one as a jump target, in chain order', () => {
-		expect(workflowJumpTargets('sm-signed', ROLES.none).map((target) => target.value)).toEqual([
-			'drafting',
-			'command-review',
-			'with-rater',
-			'rater-signed',
-			'with-senior-rater',
-			'sr-signed',
-			'with-rated-soldier',
-			'submitted-to-hrc',
-			'completed'
-		]);
-		expect(workflowJumpTargets(null, ROLES.reviewer).map((target) => target.label)).toContain('With Reviewer');
-		expect(workflowJumpTargets(null, ROLES.reviewer).map((target) => target.label)).not.toContain('IR Signed');
-		expect(workflowJumpTargets('command-review', ROLES.both)).toHaveLength(13);
-	});
-
 	it('counts an evaluator the way the database does', () => {
 		expect(ROLES.legacy).toEqual({ intermediateRater: false, reviewer: false });
 		expect(

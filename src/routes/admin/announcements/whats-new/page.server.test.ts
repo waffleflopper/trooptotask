@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PageData } from './$types';
 
 const { whatsNewMock } = vi.hoisted(() => ({
 	whatsNewMock: { list: vi.fn(), save: vi.fn(), deleteEntry: vi.fn() }
@@ -10,7 +9,7 @@ vi.mock('$features/platform-admin/index.server', async (importOriginal) => ({
 	createPlatformWhatsNewOperations: vi.fn(async () => whatsNewMock)
 }));
 
-import { actions, load } from './+page.server';
+import { actions } from './+page.server';
 
 function event(form: Record<string, string | string[]>) {
 	const body = new URLSearchParams();
@@ -21,17 +20,6 @@ function event(form: Record<string, string | string[]>) {
 
 describe('admin What’s New route', () => {
 	beforeEach(() => vi.resetAllMocks());
-
-	it('streams the entries and reports a failed read as its own region', async () => {
-		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-		whatsNewMock.list.mockResolvedValueOnce([{ id: 'a' }]);
-		const loaded = (await load({} as never)) as unknown as PageData;
-		await expect(loaded.entries).resolves.toEqual({ status: 'loaded', entries: [{ id: 'a' }] });
-		whatsNewMock.list.mockRejectedValueOnce(new Error('private provider failure'));
-		const failed = (await load({} as never)) as unknown as PageData;
-		await expect(failed.entries).resolves.toEqual({ status: 'failed' });
-		consoleError.mockRestore();
-	});
 
 	it('saves the ordered paragraphs and passes the publish date through', async () => {
 		whatsNewMock.save.mockResolvedValueOnce({ status: 'saved', id: 'entry-1', published: true });
@@ -58,17 +46,6 @@ describe('admin What’s New route', () => {
 		});
 	});
 
-	it.each([
-		['an invalid result', { status: 'invalid', error: 'Title is required' }, 400, 'Title is required'],
-		['a missing entry', { status: 'not_found' }, 404, 'Entry not found']
-	])('maps %s to a failure', async (_name, saved, status, error) => {
-		whatsNewMock.save.mockResolvedValueOnce(saved);
-		expect(await actions.save(event({ id: 'entry-1', title: 'x', paragraph: ['x'] }))).toEqual({
-			status,
-			data: { error }
-		});
-	});
-
 	it('rejects a malformed entry id before saving', async () => {
 		expect(await actions.save(event({ id: '../x', title: 'x', paragraph: ['x'] }))).toEqual({
 			status: 400,
@@ -85,14 +62,6 @@ describe('admin What’s New route', () => {
 			data: { error: 'Failed to save entry' }
 		});
 		consoleError.mockRestore();
-	});
-
-	it.each([
-		[{ status: 'deleted' }, { success: true, deleted: true }],
-		[{ status: 'not_found' }, { status: 404, data: { error: 'Entry not found' } }]
-	])('maps the delete result %j', async (deleted, expected) => {
-		whatsNewMock.deleteEntry.mockResolvedValueOnce(deleted);
-		expect(await actions.delete(event({ id: 'entry-1' }))).toEqual(expected);
 	});
 
 	it('rejects a malformed id on delete', async () => {

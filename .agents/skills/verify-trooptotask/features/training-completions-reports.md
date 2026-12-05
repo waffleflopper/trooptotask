@@ -145,9 +145,7 @@ the existing report query keys and a new `.pdf` beneath `.verification/evidence/
 mismatched native page IDs, duplicate exact URLs, changed documents, stale ownership, symlinks and existing files.
 Capture has a 20-second deadline, a 20 MiB limit and at most two seconds for temporary protocol cleanup. It never
 navigates or closes the native page/browser. Preserve the native click receipt and pre-capture event state separately
-from the PDF. A PDF establishes print rendering, not a system dialog, physical printing or feature permission. Run
-`node --test scripts/verification/print-capture.test.mjs .agents/skills/verify-trooptotask/helpers/print-observation.test.mjs`
-for the fixed control boundaries.
+from the PDF. A PDF establishes print rendering, not a system dialog, physical printing or feature permission.
 
 ```bash
 $V print arm 2 # observe real beforeprint/afterprint events
@@ -546,8 +544,7 @@ The helper journals every intended row before the first provider insert. `clean-
 cohort from this worker's toolkit-owned disposable provider, including Print A and partially inserted cohorts; it also
 clears those seed journals. Complete all selected comparisons that depend on any journaled cohort before cleanup,
 including pagination and reverse-consumer comparisons when their seeds remain present. Preserve the original fixture
-rows separately and compare them before and after cleanup. Do not reset a database. Run
-`node --test .agents/skills/verify-trooptotask/helpers/training-print-fixtures.test.mjs` for offline recovery proof.
+rows separately and compare them before and after cleanup. Do not reset a database.
 
 As `trainingConfigure`, open Reports. Select the returned `Print A Dense <tag>` view, rank PFC, MOS 68V and 90 days.
 These filters isolate the new cohort without changing the ordinary fixture expectations. There are 14 named Groups, 14
@@ -608,9 +605,7 @@ Support leads the worst-first type-risk summary.
    Require fresh loaded data, an unchanged working screen after return, and no extra refetch. In headless Chrome, native
    `Ctrl+p` produces zero events and exposes no OS dialog, and sending Escape afterward does not prove cancellation.
    Record keyboard invocation and live cancellation as **unavailable**, never passed. Retain the pre-PDF button
-   observation, browser PDF before/after events, and meaningful `trainingPrintCycle.svelte.test.ts` checks for release,
-   fresh capture, duplicate invocation, thrown printing, and disposal. Unit checks complement the unavailable native
-   path without replacing it or relaxing the data and lifecycle gates. During a held `training-reports` filter response,
+   observation and browser PDF before/after events without relaxing the data and lifecycle gates. During a held `training-reports` filter response,
    print the loaded briefing with its canonical filters rather than the attempted selection. Release and print the new
    briefing. Fail the filter request and require the same loaded briefing. During a held or failed
    `training-reports/detail` page request, print the retained loaded page with its own range. For a new scope with no

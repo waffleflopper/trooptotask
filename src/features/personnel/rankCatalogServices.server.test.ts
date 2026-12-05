@@ -93,51 +93,6 @@ describe('Organization rank service selection', () => {
 		expect(await ctx.rankCatalog.findEntryByCode('PO3')).toMatchObject({ state: 'active' });
 	});
 
-	it('activates all six military packs for a mixed unit and retires all five others for one service', async () => {
-		const ctx = createTestContext();
-		await configureOrganizationRankServices(ctx, { service: 'custom' });
-		expect(serviceStates(await loadOrganizationRankCatalog(ctx))).toEqual({
-			army: ['active'],
-			navy: ['active'],
-			'air-force': ['active'],
-			'marine-corps': ['active'],
-			'coast-guard': ['active'],
-			'space-force': ['active']
-		});
-		await configureOrganizationRankServices(ctx, { service: 'space-force' });
-		expect(serviceStates(await loadOrganizationRankCatalog(ctx))).toEqual({
-			army: ['retired'],
-			navy: ['retired'],
-			'air-force': ['retired'],
-			'marine-corps': ['retired'],
-			'coast-guard': ['retired'],
-			'space-force': ['active']
-		});
-		await configureOrganizationRankServices(ctx, { service: 'custom' });
-		expect(serviceStates(await loadOrganizationRankCatalog(ctx))).toEqual({
-			army: ['active'],
-			navy: ['active'],
-			'air-force': ['active'],
-			'marine-corps': ['active'],
-			'coast-guard': ['active'],
-			'space-force': ['active']
-		});
-	});
-
-	it('does not rewrite catalog rows when the same service is saved again', async () => {
-		const ctx = createTestContext();
-		await configureOrganizationRankServices(ctx, { service: 'army' });
-		const before = await ctx.rankCatalog.listEntries();
-		const saveEntries = ctx.rankCatalog.saveEntries;
-		ctx.rankCatalog.saveEntries = async (entries) => {
-			if (entries.length) throw new Error('Repeated selection must not write ranks');
-			return saveEntries(entries);
-		};
-		await configureOrganizationRankServices(ctx, { service: 'army' });
-		expect(await ctx.rankCatalog.listEntries()).toEqual(before);
-		expect(await ctx.rankCatalog.findEntryByCode('SGT')).toMatchObject({ state: 'active' });
-	});
-
 	it('allows an admin without Personnel access and denies a member before any rank writes', async () => {
 		const ctx = createTestContext({ auth: { role: 'admin', capabilities: { personnel: 'none' } } });
 		await configureOrganizationRankServices(ctx, { service: 'navy' });

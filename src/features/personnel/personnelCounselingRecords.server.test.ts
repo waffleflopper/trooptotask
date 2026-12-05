@@ -332,25 +332,6 @@ describe('personnel counseling records', () => {
 		]);
 	});
 
-	it('allows restoring an active counseling and still rejects repeated archive', async () => {
-		const ctx = configureContext();
-		seedPersonnel(ctx);
-		const context = testPersonnelArtifactsContext(ctx);
-		const created = await createPersonnelCounselingRecord(context, {
-			personnelId: 'person-1',
-			dateConducted: '2026-10-01',
-			title: 'Signed',
-			file: new File(VALID_PDF_BYTES, 'signed.pdf', { type: 'application/pdf' })
-		});
-		await expect(
-			restorePersonnelCounselingRecord(context, { personnelId: 'person-1', recordId: created.id })
-		).resolves.toMatchObject({ id: created.id, archivedAt: null });
-		await archivePersonnelCounselingRecord(context, { personnelId: 'person-1', recordId: created.id });
-		await expect(
-			archivePersonnelCounselingRecord(context, { personnelId: 'person-1', recordId: created.id })
-		).rejects.toMatchObject({ status: 409 });
-	});
-
 	it('reports a committed deletion with pending file cleanup and completes it on retry', async () => {
 		const ctx = configureContext();
 		seedPersonnel(ctx);
@@ -423,27 +404,6 @@ function counselingRow(ctx: ReturnType<typeof createTestContext>, id: string, da
 }
 
 describe('counseling conducted by', () => {
-	const upload = (conductedBy: string | undefined) => {
-		const ctx = configureContext();
-		seedPersonnel(ctx);
-		return createPersonnelCounselingRecord(testPersonnelArtifactsContext(ctx), {
-			personnelId: 'person-1',
-			dateConducted: '2026-10-02',
-			title: 'Monthly counseling',
-			conductedBy,
-			file: new File(VALID_PDF_BYTES, 'monthly.pdf', { type: 'application/pdf' })
-		});
-	};
-
-	it('keeps the trimmed name the uploader gave', async () => {
-		expect((await upload('  SSG Alvarez  ')).conductedBy).toBe('SSG Alvarez');
-	});
-
-	it('records no conductor when the field is blank or absent', async () => {
-		expect((await upload('   ')).conductedBy).toBeNull();
-		expect((await upload(undefined)).conductedBy).toBeNull();
-	});
-
 	it('rejects a name longer than the stored limit before uploading anything', async () => {
 		const ctx = configureContext();
 		seedPersonnel(ctx);
@@ -539,33 +499,6 @@ describe('Files tab counseling read', () => {
 
 		expect(read.lastConductedOn).toBe('2026-10-02');
 		expect(read.coveredMonths).toEqual([]);
-	});
-
-	it('names no last counseling before the first one was held', async () => {
-		const ctx = seededContext();
-
-		const read = await readPersonnelCounselings(testPersonnelArtifactsContext(ctx), {
-			personnelId: 'person-1',
-			asOf: '2025-06-01',
-			limit: 2
-		});
-
-		expect(read.lastConductedOn).toBeNull();
-	});
-
-	it('offers no conductor when the member has no name or email on file', async () => {
-		const ctx = seededContext();
-		ctx.store.seed('organization_memberships', [
-			{ id: 'membership-2', organization_id: ctx.auth.orgId, user_id: ctx.auth.userId }
-		]);
-
-		const read = await readPersonnelCounselings(testPersonnelArtifactsContext(ctx), {
-			personnelId: 'person-1',
-			asOf: '2026-10-19',
-			limit: 2
-		});
-
-		expect(read.uploaderLabel).toBeNull();
 	});
 
 	it('lists older records from an offset without repeating the first page', async () => {

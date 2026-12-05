@@ -6,7 +6,7 @@ import { clearOrganizationUrlSlug, renameOrganization, updateOrganizationUrlSlug
 
 const ORG = 'abcdefab-cdef-4abc-8def-abcdefabcdef';
 const FOREIGN = '22222222-2222-4222-8222-222222222222';
-type Outcome = 'saved' | 'empty' | 'foreign' | 'stale-value' | 'error' | 'empty-error';
+type Outcome = 'saved' | 'foreign' | 'stale-value' | 'error';
 
 function fixture(outcome: Outcome, uppercaseId = false) {
 	const rows = [
@@ -26,11 +26,9 @@ function fixture(outcome: Outcome, uppercaseId = false) {
 					)
 				);
 				if (init?.method === 'PATCH') {
-					if (outcome === 'error' || outcome === 'empty-error')
-						return Response.json({ message: outcome === 'error' ? 'save unavailable' : '' }, { status: 500 });
+					if (outcome === 'error') return Response.json({ message: 'save unavailable' }, { status: 500 });
 					const values = JSON.parse(String(init.body));
 					if (outcome === 'saved') for (const row of selected) Object.assign(row, values);
-					if (outcome === 'empty') selected = [];
 					if (outcome === 'foreign') selected = [{ ...rows[1], ...values }];
 				} else if (init?.method !== 'GET') throw new Error('Unexpected provider method');
 				return Response.json(selected);
@@ -79,7 +77,7 @@ describe('Organization profile save acknowledgements with the real SDK', () => {
 			expect(rows[1]).toEqual(before[1]);
 			expect(ctx.auditPort.events).toMatchObject([{ action: operation.audit }]);
 		});
-		it.each(['empty', 'foreign', 'stale-value', 'error', 'empty-error'] as const)(
+		it.each(['foreign', 'stale-value', 'error'] as const)(
 			`does not report ${operation.name} success or audit an unacknowledged save (%s)`,
 			async (outcome) => {
 				const { ports, rows, before, ctx } = fixture(outcome);

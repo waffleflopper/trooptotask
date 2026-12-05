@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	createSupabaseOrganizationMemberLabelsReader,
-	labelForRow,
 	loadOrganizationMemberLabels,
-	memberNameText,
 	readOrganizationMemberRows,
 	type OrganizationMemberLabelRow
 } from './memberLabels.server';
@@ -22,34 +20,6 @@ function row(overrides: Partial<OrganizationMemberLabelRow> = {}): OrganizationM
 		...overrides
 	};
 }
-
-describe('a member label', () => {
-	it('puts the rank first and trims the parts', () => {
-		expect(
-			labelForRow(row({ rank: ' SFC ', first_name: ' Dana ', last_name: ' Whitaker ', name_source: 'account' }))
-		).toBe('SFC Dana Whitaker');
-	});
-
-	it('names a member by either name part without the rank alone standing for a name', () => {
-		expect(memberNameText(row({ first_name: 'Dana', name_source: 'account' }))).toBe('Dana');
-		expect(memberNameText(row({ rank: 'CPT', last_name: 'Whitaker', name_source: 'organization' }))).toBe(
-			'CPT Whitaker'
-		);
-		expect(memberNameText(row({ rank: 'CPT', name_source: 'account' }))).toBe('');
-	});
-
-	it('falls back to the email, then to the user id, when no name is on file', () => {
-		expect(labelForRow(row({ rank: 'CPT', email: ' dana@example.test ' }))).toBe('dana@example.test');
-		expect(labelForRow(row())).toBe(LEADER);
-	});
-
-	it('reads the same whichever source supplied the name', () => {
-		const fields = { rank: 'SGT', first_name: 'Jo', last_name: 'Reyes', email: 'jo@example.test' };
-		expect(labelForRow(row({ ...fields, name_source: 'account' }))).toBe(
-			labelForRow(row({ ...fields, name_source: 'organization' }))
-		);
-	});
-});
 
 describe('Organization member labels', () => {
 	it('resolves admitted member names in one scoped read and leaves historical authors unchanged', async () => {
@@ -80,15 +50,6 @@ describe('Organization member labels', () => {
 			[SECOND, 'second@example.test']
 		]);
 	});
-
-	it('preserves a contributor identity that has neither a name nor an email', async () => {
-		const labels = await loadOrganizationMemberLabels(
-			{ findMembers: async () => [row({ user_id: SECOND })] },
-			'org-1',
-			[SECOND]
-		);
-		expect(labels.get(SECOND)).toBe(SECOND);
-	});
 });
 
 function directory(rows: OrganizationMemberLabelRow[], calls: Array<{ fn: string; args: unknown }> = []) {
@@ -101,17 +62,6 @@ function directory(rows: OrganizationMemberLabelRow[], calls: Array<{ fn: string
 }
 
 describe('the member directory read', () => {
-	it('uses short IDs only for the Calendar member directory', async () => {
-		const read = createSupabaseOrganizationMemberLabelsReader(
-			directory([
-				row({ rank: 'SFC', first_name: 'Dana', last_name: 'Whitaker', name_source: 'organization' }),
-				row({ user_id: SECOND })
-			]),
-			'org-1'
-		);
-		expect(await read()).toEqual({ [LEADER]: 'SFC Dana Whitaker', [SECOND]: '22222222...' });
-	});
-
 	it('reads members past the first page of the directory', async () => {
 		const filler = Array.from({ length: 1000 }, (_, i) =>
 			row({

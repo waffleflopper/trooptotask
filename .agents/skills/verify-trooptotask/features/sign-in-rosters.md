@@ -359,11 +359,7 @@ partial seed or cleanup. Remove scans attached natively to seeded rosters before
 journaled. A hold created during the run can remain after cleanup until the next drain or worker disposal. Cleanup
 touches only recorded keys and inventories no other orphans.
 
-Run
-`node --test scripts/verification/outbound-controls.test.mjs .agents/skills/verify-trooptotask/helpers/roster-controls.test.mjs`,
-`npx vitest run scripts/verification/rosterLostAck.test.ts` (the real controller, installed SDK, roster provider and
-HTTP error mapping against a stateful fake that models neither SQL locking nor Storage bytes) and
-`python3 .agents/skills/verify-trooptotask/helpers/roster-provider.test.py` for the target and recorded-key boundaries.
+Run `node --test scripts/verification/outbound-controls.test.mjs` and `python3 .agents/skills/verify-trooptotask/helpers/roster-provider.test.py` for the target and recorded-key boundaries.
 Native replacement, provider overlap, ordinary HTTP and privileged readback remain distinct proof.
 `supabase/tests/sign_in_roster_scan_lifecycle{,_concurrency}.sql` prove the commands, waits and retirement in SQL.
 

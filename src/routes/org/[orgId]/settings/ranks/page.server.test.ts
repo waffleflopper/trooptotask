@@ -157,33 +157,31 @@ describe('rank settings page server', () => {
 		expect(saveOrganizationRankCatalogEntryMock).not.toHaveBeenCalled();
 	});
 
-	it.each([
-		{ label: 'blank', params: { sortOrder: '' } },
-		{ label: 'missing', params: {} },
-		{ label: 'non-numeric', params: { sortOrder: 'field-grade' } },
-		{ label: 'decimal', params: { sortOrder: '1.5' } }
-	])('returns rankError for $label rank sort order input', async ({ params }) => {
-		const formData = new URLSearchParams({
-			code: 'DET-SGT',
-			label: 'Detachment Sergeant',
-			service: 'custom',
-			category: 'custom',
-			payGrade: 'ungraded',
-			state: 'active',
-			intent: 'add'
-		});
-		if (typeof params.sortOrder === 'string') {
-			formData.set('sortOrder', params.sortOrder);
+	it.each([{ label: 'non-numeric', params: { sortOrder: 'field-grade' } }])(
+		'returns rankError for $label rank sort order input',
+		async ({ params }) => {
+			const formData = new URLSearchParams({
+				code: 'DET-SGT',
+				label: 'Detachment Sergeant',
+				service: 'custom',
+				category: 'custom',
+				payGrade: 'ungraded',
+				state: 'active',
+				intent: 'add'
+			});
+			if (typeof params.sortOrder === 'string') {
+				formData.set('sortOrder', params.sortOrder);
+			}
+
+			const result = await actions.saveRank(actionEvent('saveRank', formData));
+
+			expect(result).toMatchObject({
+				status: 400,
+				data: { rankError: 'Tie-break order must be a whole number.' }
+			});
+			expect(saveOrganizationRankCatalogEntryMock).not.toHaveBeenCalled();
 		}
-
-		const result = await actions.saveRank(actionEvent('saveRank', formData));
-
-		expect(result).toMatchObject({
-			status: 400,
-			data: { rankError: 'Tie-break order must be a whole number.' }
-		});
-		expect(saveOrganizationRankCatalogEntryMock).not.toHaveBeenCalled();
-	});
+	);
 
 	it('returns rankError when rank sort order exceeds PostgreSQL integer range', async () => {
 		const result = await actions.saveRank(

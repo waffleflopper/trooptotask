@@ -236,23 +236,6 @@ describe('buildPlannerTable', () => {
 		]);
 	});
 
-	it('labels each date with its weekend, today, past and holiday treatment', () => {
-		const rows = new Map(table().rows.map((row) => [row.dateKey, row]));
-
-		expect(rows.get('2026-10-12')).toMatchObject({ specialDayName: 'Columbus Day', past: true });
-		expect(rows.get('2026-10-16')).toMatchObject({ today: true, past: false, weekend: false });
-		expect(rows.get('2026-10-17')).toMatchObject({ weekend: true, past: false, specialDayName: null });
-	});
-
-	it('shows assigned people by rank and last name, Groups by name and an unknown person without hiding them', () => {
-		const cells = new Map(table().rows.map((row) => [row.dateKey, row.cells]));
-
-		expect(cells.get('2026-10-21')![0].assignee).toMatchObject({ id: 'p-okafor', prefix: 'SGT', name: 'Okafor' });
-		expect(cells.get('2026-10-22')![1].assignee).toMatchObject({ id: 'g-2nd', prefix: null, name: '2nd Platoon' });
-		expect(cells.get('2026-10-23')![0].assignee).toMatchObject({ id: 'p-gone', prefix: null });
-		expect(cells.get('2026-10-20')![0].assignee).toBeNull();
-	});
-
 	it('presents each conflict once, on its cell and in the list', () => {
 		const result = table();
 

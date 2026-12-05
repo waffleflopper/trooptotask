@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Personnel } from './personnel.types';
-import { personnelFieldDisplay, planPersonnelFieldChange, withFieldChange } from './personnelFieldChange';
+import { planPersonnelFieldChange } from './personnelFieldChange';
 
 const person = (id: string, overrides: Partial<Personnel> = {}): Personnel => ({
 	id,
@@ -35,24 +35,5 @@ describe('planPersonnelFieldChange', () => {
 
 		expect(plan.changing.map(({ person: changing, from }) => [changing.id, from])).toEqual([['a', '']]);
 		expect(plan.alreadySet).toBe(1);
-	});
-});
-
-describe('withFieldChange', () => {
-	it('changes only the chosen field', () => {
-		expect(withFieldChange(person('a'), { field: 'clinicRole', value: 'Driver' })).toEqual(
-			person('a', { clinicRole: 'Driver' })
-		);
-		expect(withFieldChange(person('a'), { field: 'ets', value: '2027-03-04' })).toEqual(
-			person('a', { ets: '2027-03-04' })
-		);
-	});
-});
-
-describe('personnelFieldDisplay', () => {
-	it('shows an empty value as None and an ETS day-month-year', () => {
-		expect(personnelFieldDisplay('mos', '')).toBe('None');
-		expect(personnelFieldDisplay('ets', '2027-03-04')).toBe('4 Mar 2027');
-		expect(personnelFieldDisplay('rank', 'SSG')).toBe('SSG');
 	});
 });

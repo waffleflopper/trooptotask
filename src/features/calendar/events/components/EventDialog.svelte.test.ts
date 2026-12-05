@@ -67,37 +67,6 @@ describe('EventDialog', () => {
 		await waitFor(() => expect(onSaved).toHaveBeenCalledWith(stored));
 	});
 
-	it('keeps the draft and reopens the form when the save fails', async () => {
-		vi.stubGlobal(
-			'fetch',
-			vi.fn(async () => new Response('boom', { status: 500 }))
-		);
-		const { onSaved } = open({ event: saved });
-
-		await fireEvent.input(titleInput(), { target: { value: 'Best Medic 2026' } });
-		await fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-
-		await waitFor(() => expect(titleInput().disabled).toBe(false));
-		expect(titleInput().value).toBe('Best Medic 2026');
-		expect(onSaved).not.toHaveBeenCalled();
-		expect(screen.getByRole('alert')).toBeTruthy();
-	});
-
-	it('defaults a new event to the creator as coordinator and sends nothing without the required fields', async () => {
-		const send = vi.fn();
-		vi.stubGlobal('fetch', send);
-		open();
-
-		expect(screen.getByLabelText('Coordinator').textContent).toContain(`${members[LEE]} (you)`);
-		await fireEvent.click(screen.getByRole('button', { name: 'Create event' }));
-
-		expect(send).not.toHaveBeenCalled();
-		expect(titleInput().getAttribute('aria-invalid')).toBe('true');
-		const dateError = (label: string) =>
-			document.getElementById(screen.getByLabelText(label).getAttribute('aria-describedby') ?? '')?.textContent;
-		expect(dateError('Ends')).toBe(dateError('Starts'));
-	});
-
 	it('drops the outside host and its source reference when the Organization hosts instead', async () => {
 		const send = vi.fn(async () => Response.json(saved));
 		vi.stubGlobal('fetch', send);

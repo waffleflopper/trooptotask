@@ -106,14 +106,6 @@ describe('members settings actions', () => {
 		expect(result).toEqual({ status: 500, data: { inviteError: 'Internal server error' } });
 	});
 
-	it('forwards an app-created failure for the whole submission', async () => {
-		inviteOrganizationMembersMock.mockRejectedValue(new RequestFailure(400, 'Invite up to 50 addresses at a time'));
-
-		const result = await actions.invite(actionEvent('invite', inviteForm()));
-
-		expect(result).toEqual({ status: 400, data: { inviteError: 'Invite up to 50 addresses at a time' } });
-	});
-
 	it('passes every pasted address to one invite submission', async () => {
 		inviteOrganizationMembersMock.mockResolvedValue({ inviteSuccess: true, inviteResults: [], inviteMessage: '' });
 
@@ -148,14 +140,6 @@ describe('members settings actions', () => {
 			lastName: 'Reyes'
 		});
 		expect(input.allowedRanks).toContain('SGT');
-	});
-
-	it('reports a refused name save under the name error key', async () => {
-		setOrganizationMemberNameMock.mockRejectedValue(new RequestFailure(403, 'You cannot name this member'));
-
-		const result = await actions.setMemberName(actionEvent('setMemberName', nameForm()));
-
-		expect(result).toEqual({ status: 403, data: { nameError: 'You cannot name this member' } });
 	});
 
 	it('keeps step-up fields on a sensitive-action denial', async () => {

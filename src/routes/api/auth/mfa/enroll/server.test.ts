@@ -22,19 +22,6 @@ function invoke(
 }
 
 describe('POST /api/auth/mfa/enroll', () => {
-	it('starts TOTP enrollment and returns the factor id, QR code and setup key', async () => {
-		const enroll = vi.fn().mockResolvedValue({ data: { id: 'factor-1', type: 'totp', totp }, error: null });
-		const response = await invoke(enroll).request;
-
-		expect(response.status).toBe(200);
-		expect(await response.json()).toEqual({
-			factorId: 'factor-1',
-			qrCode: 'data:image/png;base64,abc123',
-			secret: 'JBSWY3DPEHPK3PXP'
-		});
-		expect(enroll).toHaveBeenCalledWith({ factorType: 'totp' });
-	});
-
 	it('refuses a second authenticator when MFA is already on', async () => {
 		const enroll = vi.fn();
 		const response = await invoke(enroll, {

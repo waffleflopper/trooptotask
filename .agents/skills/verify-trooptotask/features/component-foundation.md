@@ -300,15 +300,9 @@ it.
 ## Gotchas
 
 The reader's `name` approximates the accessible name; the snapshot's role and name are authoritative. Happy-dom
-component tests do not prove native focus. `src/lib/components/ui/form-controls.test.ts`, `combobox/combobox.test.ts`,
-`app-dialog/AppDialog.test.ts`, `confirm-dialog/ConfirmDialog.test.ts`, `overlay-teardown.test.ts`,
-`sonner/sonner.test.ts`, `tabs/tabs.test.ts`, `dropdown-menu/dropdown-menu.test.ts`, `button/button.test.ts`,
-`spinner/spinner.test.ts`, `tooltip/tooltip.test.ts`, `overlay-dismissal.test.ts`,
-`patterns/workspace-toolbar/WorkspaceToolbar.test.ts` and `patterns/report-workspace/DateRangeField.test.ts` are the
-lower-level proof. Happy-dom does not move focus on a mouse press, so only this recipe proves that pressing a dialog's
+component tests do not prove native focus. Happy-dom does not move focus on a mouse press, so only this recipe proves that pressing a dialog's
 backdrop keeps focus in the dialog. Each Personnel save completes a real write; restore Able's MOS to `68W`, compare the
-other fields and ignore `updated_at`. `form-controls.test.ts` renders Field descriptions and errors without caller IDs,
-so it proves the Field family's own association. Manage Groups also blocks closing while its input holds text, so clear
+other fields and ignore `updated_at`. Manage Groups also blocks closing while its input holds text, so clear
 the draft before Done. Its duplicate-name check runs before any request, so a duplicate never reaches a `groups` network
 control. Feedback writes a real row; use a unique message and read it back with `$V communications manager`. Critical
 Tasks Reports' Filter by group options may be absent from the snapshot; open the filter and choose a Group with

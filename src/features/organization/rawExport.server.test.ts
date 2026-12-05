@@ -82,7 +82,7 @@ function provider(table: (typeof tables)[number], count = 1, platformAdministrat
 			? { ...profile, id: 'org-b' }
 			: { ...ownRows[0], id: 'foreign', organization_id: 'org-b' };
 	const rows = [...ownRows].reverse().concat(foreign);
-	const state = { requests: [] as string[], failFrom: null as number | null, nullData: false };
+	const state = { requests: [] as string[], failFrom: null as number | null };
 	const client = createClient('http://127.0.0.1:9', 'synthetic-ordinary-key', {
 		auth: { persistSession: false, autoRefreshToken: false },
 		global: {
@@ -94,7 +94,6 @@ function provider(table: (typeof tables)[number], count = 1, platformAdministrat
 				const offset = Number(url.searchParams.get('offset') ?? 0);
 				if (state.failFrom !== null && offset >= state.failFrom)
 					return Response.json({ message: 'Saved Organization rows unavailable', code: '42501' }, { status: 403 });
-				if (state.nullData) return Response.json(null);
 				if (table === 'access_request_organization_invitation_links' && !platformAdministrator)
 					return Response.json([]);
 				const scopeColumn = table === 'organizations' ? 'id' : 'organization_id';
@@ -182,12 +181,6 @@ describe('ordinary Organization raw export provider', () => {
 			await expect(fixture.reader.listRows('org-a', table)).rejects.toThrow('Saved Organization rows unavailable');
 		}
 	);
-
-	it('keeps an error-free missing profile empty', async () => {
-		const fixture = provider('organizations');
-		fixture.state.nullData = true;
-		await expect(fixture.reader.listRows('org-a', 'organizations')).resolves.toEqual([]);
-	});
 
 	it('rejects unrelated raw platform tables before provider access', async () => {
 		const fixture = provider('organizations');

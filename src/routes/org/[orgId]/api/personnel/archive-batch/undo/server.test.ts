@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { createDeletionRequestTestStore } from '$features/deletion-requests/testing.server';
 import { ARCHIVE_UNDO_WINDOW_MS, issueArchiveUndo } from '$features/personnel/index.server';
@@ -87,15 +86,6 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('POST /api/personnel/archive-batch/undo', () => {
-	it('declares policy-first authorization', () => {
-		const ctx = context();
-		expect(undoConfig(store(ctx), cancellationFor(ctx))).toMatchObject({
-			mutation: true,
-			policyAction: POLICY_ACTION_CATALOG.personnel.manageRecords,
-			policyResource: { kind: 'unscoped' }
-		});
-	});
-
 	it('restores exactly the People the archive wrote and leaves earlier archives archived', async () => {
 		const ctx = context();
 		const { undo: token } = await archive(ctx, [ABLE, BAKER, EARLIER]);
@@ -231,13 +221,5 @@ describe('POST /api/personnel/archive-batch/undo', () => {
 
 		await expect(undo(viewer, token)).rejects.toMatchObject({ status: 403 });
 		expect(await archivedAt(viewer, ABLE)).toBe(NOW.toISOString());
-	});
-
-	it('issues no token when nothing was archived or requested', async () => {
-		const ctx = context();
-
-		const result = await archive(ctx, [EARLIER]);
-
-		expect(result).toEqual({ archivedIds: [EARLIER], approvalRequestedIds: [], errors: [] });
 	});
 });

@@ -8,7 +8,6 @@ const ORG = 'org-a';
 const OTHER = 'org-b';
 
 function fakeClient(tables: Record<string, Row[]>) {
-	const requests: Array<{ method: string; table: string }> = [];
 	const client = createClient('http://overview.invalid', 'ordinary-request-key', {
 		auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
 		global: {
@@ -16,7 +15,6 @@ function fakeClient(tables: Record<string, Row[]>) {
 				const request = new Request(input, init);
 				const url = new URL(request.url);
 				const table = url.pathname.replace('/rest/v1/', '');
-				requests.push({ method: request.method, table });
 				const matching = (tables[table] ?? []).filter((row) => {
 					for (const [column, filter] of url.searchParams) {
 						if (['select', 'order', 'offset', 'limit'].includes(column)) continue;
@@ -46,7 +44,7 @@ function fakeClient(tables: Record<string, Row[]>) {
 			}
 		}
 	});
-	return { requests, port: createSupabaseOrganizationOverviewCountsPort(client, ORG) };
+	return { port: createSupabaseOrganizationOverviewCountsPort(client, ORG) };
 }
 
 function member(id: string, scope: Row, organizationId = ORG): Row {
@@ -66,24 +64,6 @@ describe('people without a Group', () => {
 		});
 
 		expect(await port.countActiveUngroupedPeople()).toBe(2);
-	});
-
-	it('answers with an exact head count and reads no rows', async () => {
-		const { port, requests } = fakeClient({ personnel: [] });
-
-		expect(await port.countActiveUngroupedPeople()).toBe(0);
-		expect(requests).toEqual([{ method: 'HEAD', table: 'personnel' }]);
-	});
-
-	it('rejects when the provider refuses the count', async () => {
-		const client = createClient('http://overview.invalid', 'ordinary-request-key', {
-			auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-			global: { fetch: async () => Response.json({ message: 'permission denied' }, { status: 403 }) }
-		});
-
-		await expect(
-			createSupabaseOrganizationOverviewCountsPort(client, ORG).countActiveUngroupedPeople()
-		).rejects.toThrow();
 	});
 });
 
@@ -113,16 +93,6 @@ describe('members whose scope covers no Groups', () => {
 		expect(await port.countMembersCoveringNoGroups()).toBe(3);
 	});
 
-	it('reads the Group ids, then answers with an exact head count of memberships', async () => {
-		const { port, requests } = fakeClient({ groups, organization_memberships: [] });
-
-		expect(await port.countMembersCoveringNoGroups()).toBe(0);
-		expect(requests).toEqual([
-			{ method: 'GET', table: 'groups' },
-			{ method: 'HEAD', table: 'organization_memberships' }
-		]);
-	});
-
 	it('counts every member scoped to Groups when the unit has no Groups left', async () => {
 		const { port } = fakeClient({
 			groups: [],
@@ -133,12 +103,6 @@ describe('members whose scope covers no Groups', () => {
 		});
 
 		expect(await port.countMembersCoveringNoGroups()).toBe(2);
-	});
-
-	it('counts none when the unit has no members scoped to Groups', async () => {
-		const { port } = fakeClient({ groups: [], organization_memberships: [] });
-
-		expect(await port.countMembersCoveringNoGroups()).toBe(0);
 	});
 
 	it('rejects rather than undercount when a read fails', async () => {

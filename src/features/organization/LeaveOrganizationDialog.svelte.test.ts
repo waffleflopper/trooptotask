@@ -23,17 +23,3 @@ it('posts the membership to the leave action only after YES is typed', async () 
 	await fireEvent.input(screen.getByRole('textbox', { name: 'Type YES to confirm' }), { target: { value: 'YES' } });
 	expect(submit).toBeEnabled();
 });
-
-it('explains a missing membership and keeps the leave disabled', async () => {
-	render(LeaveOrganizationDialog, {
-		props: { open: true, orgName: 'Test Org', orgUrlSegment: 'alpha', membershipId: null }
-	});
-
-	await fireEvent.input(await screen.findByRole('textbox', { name: 'Type YES to confirm' }), {
-		target: { value: 'YES' }
-	});
-	expect(
-		screen.getByText('We could not identify your organization membership. Refresh the page and try again.')
-	).toBeTruthy();
-	expect(screen.getByRole('button', { name: 'Leave Organization' })).toBeDisabled();
-});

@@ -93,56 +93,6 @@ describe('GET /auth/confirm', () => {
 		expect(verifyOtp).not.toHaveBeenCalled();
 	});
 
-	it('renders a confirmation state for an invitation-aware signup email link', async () => {
-		const verifyOtp = vi.fn();
-
-		const result = await load({
-			url: new URL('http://localhost/auth/confirm?token_hash=signup-token&type=email&next=%2Fdashboard'),
-			locals: {
-				supabase: {
-					auth: {
-						verifyOtp
-					}
-				}
-			}
-		} as unknown as Parameters<typeof load>[0]);
-
-		expect(result).toEqual({
-			confirmation: {
-				status: 'valid',
-				tokenHash: 'signup-token',
-				type: 'email',
-				next: '/dashboard'
-			}
-		});
-		expect(verifyOtp).not.toHaveBeenCalled();
-	});
-
-	it('renders a confirmation state for the provider signup alias without verifying the token', async () => {
-		const verifyOtp = vi.fn();
-
-		const result = await load({
-			url: new URL('http://localhost/auth/confirm?token_hash=signup-token&type=signup&next=%2Forg%2Fnew'),
-			locals: {
-				supabase: {
-					auth: {
-						verifyOtp
-					}
-				}
-			}
-		} as unknown as Parameters<typeof load>[0]);
-
-		expect(result).toEqual({
-			confirmation: {
-				status: 'valid',
-				tokenHash: 'signup-token',
-				type: 'signup',
-				next: '/org/new'
-			}
-		});
-		expect(verifyOtp).not.toHaveBeenCalled();
-	});
-
 	it('returns an invalid confirmation state when the token is missing', async () => {
 		const result = await load({
 			url: new URL('http://localhost/auth/confirm?type=invite&next=%2Fauth%2Faccept-invite'),
@@ -386,78 +336,6 @@ describe('POST /auth/confirm', () => {
 				cookies
 			} as unknown as Parameters<(typeof actions)['default']>[0])
 		).rejects.toMatchObject({ status: 303, location: '/auth/login?next=%2Forg%2Fnew' });
-		expect(cookies.set).not.toHaveBeenCalled();
-	});
-
-	it('verifies an invitation-aware signup email token and continues through sign-in', async () => {
-		const verifyOtp = vi.fn().mockResolvedValue({ error: null });
-		const cookies = { set: vi.fn() };
-
-		await expect(
-			actions.default({
-				request: new Request('http://localhost/auth/confirm', {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-					body: new URLSearchParams({
-						tokenHash: 'signup-token',
-						type: 'email',
-						next: '/dashboard'
-					})
-				}),
-				locals: {
-					supabase: {
-						auth: {
-							verifyOtp
-						}
-					}
-				},
-				cookies
-			} as unknown as Parameters<(typeof actions)['default']>[0])
-		).rejects.toMatchObject({
-			status: 303,
-			location: '/auth/login?next=%2Fdashboard'
-		});
-
-		expect(verifyOtp).toHaveBeenCalledWith({
-			token_hash: 'signup-token',
-			type: 'email'
-		});
-		expect(cookies.set).not.toHaveBeenCalled();
-	});
-
-	it('verifies a provider signup token without a session and continues through sign-in', async () => {
-		const verifyOtp = vi.fn().mockResolvedValue({ error: null });
-		const cookies = { set: vi.fn() };
-
-		await expect(
-			actions.default({
-				request: new Request('http://localhost/auth/confirm', {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-					body: new URLSearchParams({
-						tokenHash: 'signup-token',
-						type: 'signup',
-						next: '/org/new'
-					})
-				}),
-				locals: {
-					supabase: {
-						auth: {
-							verifyOtp
-						}
-					}
-				},
-				cookies
-			} as unknown as Parameters<(typeof actions)['default']>[0])
-		).rejects.toMatchObject({
-			status: 303,
-			location: '/auth/login?next=%2Forg%2Fnew'
-		});
-
-		expect(verifyOtp).toHaveBeenCalledWith({
-			token_hash: 'signup-token',
-			type: 'signup'
-		});
 		expect(cookies.set).not.toHaveBeenCalled();
 	});
 

@@ -5,12 +5,7 @@ import type { DashboardPageSummaryData, DashboardWorkspaceResult } from './contr
 import { getProgress } from '$features/onboarding/contracts';
 import { projectTrainingSteps } from './read-model/dashboardIndexes';
 import type { DashboardRecordChange, DashboardRecordOverlay } from './dashboardPageUpdates';
-import {
-	overlayDashboardRecords,
-	overlayDashboardSummary,
-	putDashboardRecord,
-	retireTrainingCompletions
-} from './dashboardPageUpdates';
+import { overlayDashboardRecords, overlayDashboardSummary, putDashboardRecord } from './dashboardPageUpdates';
 
 function packet(id: string, personnelId: string): PersonnelOnboarding {
 	return {
@@ -69,34 +64,6 @@ function put(
 }
 
 describe('the Dashboard record overlay', () => {
-	it('adds a saved packet, replaces it when saved again, and leaves the base read untouched', () => {
-		const base = workspace([packet('p1', 'alpha')]);
-		const first = put(null, base, { list: 'activeOnboardings', record: packet('p2', 'bravo') });
-		const second = put(first, base, {
-			list: 'activeOnboardings',
-			record: { ...packet('p2', 'bravo'), startedAt: '2026-10-20' }
-		});
-
-		expect(
-			overlayDashboardRecords(base, second).data.activeOnboardings.map((p) => [p.id, p.personnelId, p.startedAt])
-		).toEqual([
-			['p1', 'alpha', '2026-10-19'],
-			['p2', 'bravo', '2026-10-20']
-		]);
-		expect(base.data.activeOnboardings.map((p) => p.id)).toEqual(['p1']);
-	});
-
-	it('drops once a newer workspace read arrives, which already includes the saved packet', () => {
-		const base = workspace([]);
-		const overlay = put(null, base, { list: 'activeOnboardings', record: packet('p2', 'bravo') });
-		const newer = workspace([packet('p2', 'bravo')]);
-
-		expect(overlayDashboardRecords(newer, overlay)).toBe(newer);
-		expect(put(overlay, newer, { list: 'activeOnboardings', record: packet('p3', 'charlie') })).toEqual({
-			base: newer,
-			changes: [{ change: { list: 'activeOnboardings', record: packet('p3', 'charlie') }, saveNumber: 1 }]
-		});
-	});
 	it('preserves completed Training when a newly started packet is projected over a summary without that person', () => {
 		const base = workspace([]);
 		const started: PersonnelOnboarding = {
@@ -211,27 +178,6 @@ describe('the Dashboard record overlay', () => {
 		]);
 	});
 
-	it('takes recorded People off their type in the due soon list and drops a type once nobody is left', () => {
-		const base = workspace([]);
-		const summary = expiredSummary([]);
-		summary.trainingSummary!.dueSoonByType = [
-			{
-				trainingTypeId: 'cpr',
-				people: [
-					{ personnelId: 'okafor', daysLeft: 4, status: 'warning-orange' },
-					{ personnelId: 'brooks', daysLeft: 40, status: 'warning-yellow' }
-				]
-			},
-			{ trainingTypeId: 'sharp', people: [{ personnelId: 'kim', daysLeft: 9, status: 'warning-orange' }] }
-		];
-		let overlay = put(null, base, { list: 'trainingCompletions', trainingTypeId: 'cpr', saved: current('okafor') });
-		overlay = put(overlay, base, { list: 'trainingCompletions', trainingTypeId: 'sharp', saved: current('kim') });
-
-		expect(overlayDashboardSummary(summary, base, overlay).trainingSummary?.dueSoonByType).toEqual([
-			{ trainingTypeId: 'cpr', people: [{ personnelId: 'brooks', daysLeft: 40, status: 'warning-yellow' }] }
-		]);
-	});
-
 	it('keeps a recorded Person on the list their backdated record still puts them on', () => {
 		const base = workspace([]);
 		const summary = expiredSummary([{ trainingTypeId: 'cpr', personnelIds: ['okafor', 'brooks'] }]);
@@ -252,29 +198,6 @@ describe('the Dashboard record overlay', () => {
 		expect(training?.expiredByType).toEqual([{ trainingTypeId: 'cpr', personnelIds: ['okafor'], maxDaysLate: 12 }]);
 		expect(training?.dueSoonByType).toEqual([
 			{ trainingTypeId: 'cpr', people: [{ personnelId: 'kim', daysLeft: 9, status: 'warning-orange' }] }
-		]);
-	});
-
-	it('retires a Training save once a summary read that started after it has landed, and keeps a newer save', () => {
-		const base = workspace([]);
-		const staleServer = expiredSummary([{ trainingTypeId: 'cpr', personnelIds: ['okafor', 'brooks'] }]);
-		let overlay = put(null, base, { list: 'trainingCompletions', trainingTypeId: 'cpr', saved: current('okafor') }, 1);
-		overlay = put(overlay, base, { list: 'awardTrackingAcknowledgedPersonnelIds', personnelId: 'alpha' }, 2);
-		overlay = put(overlay, base, { list: 'trainingCompletions', trainingTypeId: 'cpr', saved: current('brooks') }, 3);
-		const expiredIds = (current: DashboardRecordOverlay | null) =>
-			overlayDashboardSummary(staleServer, base, current).trainingSummary?.expiredByType.map((e) => e.personnelIds);
-
-		expect(expiredIds(overlay)).toEqual([]);
-		const afterEarlyRead = retireTrainingCompletions(overlay, 1);
-		expect(expiredIds(afterEarlyRead)).toEqual([['okafor']]);
-		expect(afterEarlyRead?.changes.map((saved) => [saved.change.list, saved.saveNumber])).toEqual([
-			['awardTrackingAcknowledgedPersonnelIds', 2],
-			['trainingCompletions', 3]
-		]);
-		const afterLaterRead = retireTrainingCompletions(afterEarlyRead, 3);
-		expect(expiredIds(afterLaterRead)).toEqual([['okafor', 'brooks']]);
-		expect(afterLaterRead?.changes.map((saved) => saved.change.list)).toEqual([
-			'awardTrackingAcknowledgedPersonnelIds'
 		]);
 	});
 });

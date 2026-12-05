@@ -103,22 +103,6 @@ describe('Personnel current names with supplied Supabase authority', () => {
 			new Map([['referenced', 'SFC Foreign Person']])
 		);
 	});
-
-	it('does not access persistence when no IDs are referenced', async () => {
-		const { client, state } = provider([]);
-		state.failFrom = 0;
-		expect(await createSupabasePersonnelNamesReader(client, ORG)([])).toEqual(new Map());
-		expect(state.requests).toHaveLength(0);
-	});
-
-	it('keeps empty and error-free null provider results empty', async () => {
-		const { client, state } = provider([]);
-		const read = createSupabasePersonnelNamesReader(client, ORG);
-		expect(await read(['missing'])).toEqual(new Map());
-		state.response = { data: null };
-		expect(await read(['missing'])).toEqual(new Map());
-	});
-
 	it.each([{ unexpected: 'envelope' }, [null]])('rejects a malformed successful provider response %#', async (data) => {
 		const { client, state } = provider([]);
 		state.response = { data };

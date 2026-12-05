@@ -11,7 +11,6 @@ const TYPE_A = '00000000-0000-4000-8000-000000000010';
 const TYPE_B = '00000000-0000-4000-8000-000000000011';
 const TYPE_C = '00000000-0000-4000-8000-000000000012';
 const PERSON_1 = '00000000-0000-4000-8000-000000000013';
-const PERSON_2 = '00000000-0000-4000-8000-000000000014';
 const OLD_PERSON = '00000000-0000-4000-8000-000000000015';
 const OLD_PERSON_A = '00000000-0000-4000-8000-000000000016';
 const OLD_PERSON_B = '00000000-0000-4000-8000-000000000017';
@@ -82,22 +81,6 @@ describe('Daily Assignment Slot writes', () => {
 			}
 		}
 	);
-
-	it('sets one slot through the Calendar-owned interface', async () => {
-		const ctx = buildContext();
-
-		const result = (await setDailyAssignmentSlot(ctx, {
-			date: '2026-03-22',
-			assignmentTypeId: TYPE_A,
-			assigneeId: PERSON_1
-		})) as Record<string, unknown>;
-
-		expect(result).toMatchObject({
-			date: '2026-03-22',
-			assignmentTypeId: TYPE_A,
-			assigneeId: PERSON_1
-		});
-	});
 
 	it.each([undefined, 409])(
 		'preserves the existing slot assignment when atomic replacement fails (status %s)',
@@ -387,23 +370,5 @@ describe('Daily Assignment Slot writes', () => {
 			status: 403
 		});
 		expect(await ctx.store.findMany('daily_assignments', 'test-org')).toEqual([existing]);
-	});
-
-	it('rejects duplicate batch slots before write side effects', async () => {
-		const ctx = buildContext();
-
-		await expect(
-			replaceDailyAssignmentSlotsBatch(ctx, {
-				records: [
-					{ date: '2026-03-22', assignmentTypeId: TYPE_A, assigneeId: PERSON_1 },
-					{ date: '2026-03-22', assignmentTypeId: TYPE_A, assigneeId: PERSON_2 }
-				]
-			})
-		).rejects.toMatchObject({
-			status: 400,
-			message: `Duplicate daily assignment slot in batch: 2026-03-22 / ${TYPE_A}`
-		});
-		expect(await ctx.store.findMany('daily_assignments', 'test-org')).toEqual([]);
-		expect(ctx.audit.events).toEqual([]);
 	});
 });

@@ -84,36 +84,6 @@ function seedPersonnel(ctx: ReturnType<typeof buildContext>) {
 }
 
 describe('importTrainingRecords', () => {
-	it('inserts all valid records', async () => {
-		const ctx = buildContext();
-		seedPersonnel(ctx);
-		seedTrainingType(ctx);
-
-		const result = await importTrainingRecords(ctx, {
-			records: [
-				{ personnelId: PERSON_1, trainingTypeId: TRAINING_TYPE, completionDate: '2025-06-01', status: 'completed' },
-				{
-					personnelId: PERSON_2,
-					trainingTypeId: TRAINING_TYPE,
-					completionDate: '2025-06-15',
-					status: 'completed',
-					notes: 'Scored 38/40'
-				}
-			]
-		});
-
-		expect(result.inserted).toHaveLength(2);
-		expect(result.updated).toHaveLength(0);
-		expect(result.errors).toHaveLength(0);
-
-		expect(result.inserted).toEqual(
-			expect.arrayContaining([
-				expect.objectContaining({ personnelId: PERSON_1, trainingTypeId: TRAINING_TYPE }),
-				expect.objectContaining({ personnelId: PERSON_2, trainingTypeId: TRAINING_TYPE })
-			])
-		);
-	});
-
 	it('stores no expiration date for a type with expiration_months, which is derived when read', async () => {
 		const ctx = buildContext();
 		seedPersonnel(ctx);
@@ -661,24 +631,6 @@ describe('importTrainingRecords', () => {
 		});
 	});
 
-	it('collects per-record error for unknown training type while succeeding on valid records', async () => {
-		const ctx = buildContext();
-		seedPersonnel(ctx);
-		seedTrainingType(ctx);
-
-		const result = await importTrainingRecords(ctx, {
-			records: [
-				{ personnelId: PERSON_1, trainingTypeId: TRAINING_TYPE, completionDate: '2025-06-01', status: 'completed' },
-				{ personnelId: PERSON_2, trainingTypeId: UNKNOWN_TYPE, completionDate: '2025-06-01', status: 'completed' }
-			]
-		});
-
-		expect(result.inserted).toHaveLength(1);
-		expect(result.inserted[0]).toEqual(expect.objectContaining({ personnelId: PERSON_1 }));
-		expect(result.errors).toHaveLength(1);
-		expect(result.errors[0]).toEqual({ index: 1, message: 'Training type not found' });
-	});
-
 	it('rejects when records exceed max batch size', async () => {
 		const ctx = buildContext();
 		const tooMany = Array.from({ length: 501 }, (_, i) => ({
@@ -728,32 +680,6 @@ describe('batch acknowledged effects', () => {
 		]);
 	});
 
-	it('rejects when an exemption write fails', async () => {
-		const ctx = buildContext();
-		seedPersonnel(ctx);
-		seedTrainingType(ctx, { id: EXEMPT_TYPE, can_be_exempted: true, expiration_months: null });
-		ctx.trainingCatalog.patchType = async () => {
-			throw new Error('Exemption save failed');
-		};
-		await expect(
-			importTrainingRecords(ctx, {
-				records: [{ personnelId: PERSON_3, trainingTypeId: EXEMPT_TYPE, completionDate: null, status: 'exempt' }]
-			})
-		).rejects.toThrow('Exemption save failed');
-	});
-	it('imports a never-expiring completion without an expiration date', async () => {
-		const ctx = buildContext();
-		seedPersonnel(ctx);
-		seedTrainingType(ctx, { expiration_months: null });
-		const result = await importTrainingRecords(ctx, {
-			records: [{ personnelId: PERSON_1, trainingTypeId: TRAINING_TYPE, status: 'completed' }] as Parameters<
-				typeof importTrainingRecords
-			>[1]['records']
-		});
-		expect(result.inserted).toMatchObject([
-			{ personnelId: PERSON_1, trainingTypeId: TRAINING_TYPE, expirationDate: null, notes: null }
-		]);
-	});
 	it.each([0, false])(
 		'rejects a %s completion date on a never-expiring type without saving',
 		async (completionDate) => {

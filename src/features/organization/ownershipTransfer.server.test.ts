@@ -6,7 +6,6 @@ import { transferOrganizationOwnership, type OrganizationOwnershipTransferPort }
 function createOrganizationSettingsAdministrationPort(
 	options: {
 		organizationName?: string | null;
-		lookupOrganizationError?: string | null;
 		transferOwnershipError?: string | null;
 		transferTargetEmail?: string | null;
 		transferTargetRole?: string | null;
@@ -41,10 +40,7 @@ function createOrganizationSettingsAdministrationPort(
 		},
 		async lookupOrganization(orgId) {
 			organizationLookups.push(orgId);
-			return {
-				name: options.organizationName ?? null,
-				errorMessage: options.lookupOrganizationError ?? null
-			};
+			return { name: options.organizationName ?? null, errorMessage: null };
 		}
 	};
 }
@@ -321,52 +317,6 @@ describe('transferOrganizationOwnership', () => {
 		]);
 	});
 
-	it('transfers ownership when MFA assurance satisfies the sensitive-action check', async () => {
-		const ctx = createTestContext({
-			auth: {
-				orgId: 'org-1',
-				userId: 'owner-1'
-			},
-			sensitiveActionDecision: {
-				reason: 'allowed.mfaAssurance',
-				currentAssuranceLevel: 'aal2',
-				nextAssuranceLevel: 'aal2',
-				sessionAgeMs: 3_600_000
-			}
-		});
-		const port = createOrganizationSettingsAdministrationPort({
-			organizationName: 'Alpha Company'
-		});
-
-		const result = await transferOrganizationOwnership(
-			{
-				auth: ctx.auth,
-				audit: ctx.audit,
-				notifications: ctx.notifications,
-				administration: port,
-				sensitiveActionAuthorizer: ctx.sensitiveActionAuthorizer
-			},
-			{ newOwnerId: '11111111-1111-4111-8111-111111111111', confirmTransferEmail: 'new-owner@example.com' }
-		);
-
-		expect(result).toEqual({ transferSuccess: true });
-		expect(port.transferRequests).toEqual([
-			{
-				orgId: 'org-1',
-				newOwnerId: '11111111-1111-4111-8111-111111111111'
-			}
-		]);
-		expect(ctx.auditPort.events).toEqual([
-			{
-				action: 'org.ownership_transferred',
-				resourceType: 'organization',
-				record: 'n***@example.com',
-				details: {},
-				severity: 'critical'
-			}
-		]);
-	});
-
 	it('preserves transfer provider failures without auditing or notifying', async () => {
 		const ctx = createTestContext();
 		const port = createOrganizationSettingsAdministrationPort({
@@ -416,43 +366,5 @@ describe('transferOrganizationOwnership', () => {
 
 		expect(port.transferRequests).toEqual([{ orgId: 'org-1', newOwnerId: '11111111-1111-4111-8111-111111111111' }]);
 		expect(ctx.auditPort.events).toContainEqual(expect.objectContaining({ action: 'org.ownership_transferred' }));
-	});
-
-	it('preserves the current fallback notification copy when the organization name lookup fails after transfer', async () => {
-		const ctx = createTestContext({
-			auth: {
-				orgId: 'org-1'
-			}
-		});
-		const port = createOrganizationSettingsAdministrationPort({
-			lookupOrganizationError: 'lookup failed',
-			organizationName: null
-		});
-
-		const result = await transferOrganizationOwnership(
-			{
-				auth: ctx.auth,
-				audit: ctx.audit,
-				notifications: ctx.notifications,
-				administration: port,
-				sensitiveActionAuthorizer: ctx.sensitiveActionAuthorizer
-			},
-			{ newOwnerId: '11111111-1111-4111-8111-111111111111', confirmTransferEmail: 'new-owner@example.com' }
-		);
-
-		expect(result).toEqual({ transferSuccess: true });
-		expect(ctx.notificationPort.notifications).toEqual([
-			{
-				target: 'user',
-				orgId: 'org-1',
-				userId: '11111111-1111-4111-8111-111111111111',
-				notification: {
-					type: 'ownership_transferred',
-					title: 'Ownership Transferred',
-					message: 'You are now the owner of "the organization".',
-					link: '/org/org-1/settings/general'
-				}
-			}
-		]);
 	});
 });

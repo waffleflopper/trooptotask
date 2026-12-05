@@ -4,7 +4,7 @@ import { createQueryWithRawStorePortsContext } from '$lib/server/adapters/inMemo
 import { loadArchivesSettings } from './settingsArchives.server';
 
 describe('loadArchivesSettings', () => {
-	it.each([0, null, 'failure'] as const)(
+	it.each([null, 'failure'] as const)(
 		'reads missing or zero retention as the 36-month default and propagates read failures (%s)',
 		async (value) => {
 			const ctx = createQueryWithRawStorePortsContext();

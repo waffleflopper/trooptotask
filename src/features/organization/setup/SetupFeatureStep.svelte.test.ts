@@ -127,18 +127,6 @@ it('turns a feature off through the Settings switch, then opens the next step', 
 	]);
 });
 
-it('keeps the owner on the step when the switch write fails', async () => {
-	stubFetch({ 'POST /api/organization/settings': () => respond(409, { message: 'Settings changed. Try again.' }) });
-	const { navigate } = open('evaluations');
-
-	await fireEvent.click(screen.getByRole('radio', { name: /We won’t use it/ }));
-	await fireEvent.click(screen.getByRole('button', { name: /turn off evaluations/i }));
-
-	expect(await screen.findByRole('alert')).toHaveTextContent('Settings changed. Try again.');
-	expect(navigate).not.toHaveBeenCalled();
-	expect(invalidate).not.toHaveBeenCalled();
-});
-
 it('opens an off feature on We won’t use it and turns it back on in place', async () => {
 	const posts = stubFetch({ 'POST /api/organization/settings': () => respond(200, { success: true }) });
 	open('criticalTasks', { disabledFeatures: ['criticalTasks'] });
@@ -182,50 +170,6 @@ it('adds only the picked suggestions the unit does not have yet', async () => {
 
 	await waitFor(() => expect(navigate).toHaveBeenCalledWith('/org/alpha/setup/critical-tasks'));
 	expect(posts).toEqual([{ path: '/api/training-types/suggestions', body: { branch: 'army', suggestionIds: ['eo'] } }]);
-});
-
-it('shows a suggested type the unit archived as archived, not added, and leaves it taken', async () => {
-	stubFetch({});
-	open('training', {
-		catalog: [{ id: 'sharp-type', name: 'SHARP', expirationMonths: 12, archivedAt: '2026-11-01T00:00:00.000Z' }]
-	});
-
-	const sharp = await screen.findByRole('checkbox', { name: /SHARP/ });
-	await waitFor(() => expect(sharp).toBeDisabled());
-	expect(sharp.closest('label')?.textContent).toContain('Archived');
-	expect(sharp.closest('label')?.textContent).not.toContain('Added');
-});
-
-it("lists the unit's own active types to edit, and leaves archived ones out", async () => {
-	stubFetch({});
-	open('training', {
-		catalog: [
-			{ id: 'land-nav', name: 'Land Navigation', expirationMonths: 12, archivedAt: null },
-			{ id: 'old-range', name: 'Retired Range Card', expirationMonths: 6, archivedAt: '2026-11-01T00:00:00.000Z' }
-		]
-	});
-
-	expect(await screen.findByRole('button', { name: /Land Navigation/ })).toBeInTheDocument();
-	expect(screen.queryByRole('button', { name: /Retired Range Card/ })).toBeNull();
-});
-
-it('stays on Training when some suggestions fail', async () => {
-	stubFetch({
-		'POST /api/training-types/suggestions': () =>
-			respond(200, {
-				failed: [{ id: 'opsec', name: 'OPSEC', expirationMonths: 12, message: 'Try again.' }],
-				trainingTypes: [{ name: 'SHARP' }, { name: 'Equal Opportunity' }, { name: 'Suicide Prevention (ACE)' }]
-			})
-	});
-	const { navigate } = open('training');
-
-	await waitFor(() => expect(continueButton()).toBeEnabled());
-	await fireEvent.click(continueButton());
-
-	expect(await screen.findByRole('alert')).toHaveTextContent('OPSEC');
-	expect(navigate).not.toHaveBeenCalled();
-	expect(screen.getByRole('checkbox', { name: /SHARP/ })).toBeDisabled();
-	expect(screen.getByRole('checkbox', { name: /OPSEC/ })).toBeEnabled();
 });
 
 it('shows a viewer without Training configure the step but no picks', async () => {

@@ -43,31 +43,4 @@ describe('root layout viewer day', () => {
 		expect(serverDay()).toBe('2026-10-14');
 		expect(invalidate.mock.calls).toEqual([['app:viewer-day']]);
 	});
-
-	it('reruns the viewer-day loads once on the browser day when the cookie names the zone the viewer left', () => {
-		document.cookie = 't2t_tz=Asia/Seoul; Path=/';
-		expect(serverDay()).toBe('2026-10-15');
-
-		render(Layout, { props: { children } });
-
-		expect(serverDay()).toBe('2026-10-14');
-		expect(invalidate.mock.calls).toEqual([['app:viewer-day']]);
-	});
-
-	it('does not reload when the cookie already names the browser zone', () => {
-		document.cookie = 't2t_tz=America/New_York; Path=/';
-
-		render(Layout, { props: { children } });
-
-		expect(invalidate).not.toHaveBeenCalled();
-	});
-
-	it('does not reload when the browser refuses to store the cookie', () => {
-		Object.defineProperty(document, 'cookie', { configurable: true, get: () => '', set: () => {} });
-
-		render(Layout, { props: { children } });
-
-		expect(serverDay()).toBe('2026-10-15');
-		expect(invalidate).not.toHaveBeenCalled();
-	});
 });

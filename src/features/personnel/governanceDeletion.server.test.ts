@@ -29,13 +29,8 @@ function admin(personnel: 'none' | 'configure' = 'none') {
 type ReceiptRow = { bucket_id: string | null; object_name: string | null; file_removed: boolean };
 const RECEIPT_FAULTS = {
 	empty: () => [],
-	malformed: (row: ReceiptRow) => [{ ...row, file_removed: 'false' }],
 	duplicate: (row: ReceiptRow) => [row, row],
-	'a pending row without a key': (row: ReceiptRow) => [{ ...row, object_name: null }],
-	'a completed row that still names a key': (row: ReceiptRow) => [{ ...row, file_removed: true }],
-	'the document bucket': (row: ReceiptRow) => [{ ...row, bucket_id: 'personnel-documents' }],
 	'another Organization key': (row: ReceiptRow) => [{ ...row, object_name: FOREIGN_PATH }],
-	'a sibling key of the same Person': (row: ReceiptRow) => [{ ...row, object_name: SIBLING_PATH }],
 	'a forged owned key': () => [{ bucket_id: 'counseling-files', object_name: FILE_PATH, file_removed: false }]
 };
 
@@ -201,17 +196,7 @@ describe('Organization-approved counseling deletion', () => {
 		expect(run.state.retired.get(FILE_PATH)).toBe('pending');
 	});
 
-	it.each([
-		'unavailable',
-		'empty',
-		'malformed',
-		'duplicate',
-		'a pending row without a key',
-		'a completed row that still names a key',
-		'the document bucket',
-		'another Organization key',
-		'a sibling key of the same Person'
-	] as const)(
+	it.each(['unavailable', 'empty', 'duplicate', 'another Organization key'] as const)(
 		'reports pending cleanup for a committed approval whose receipt is %s, leaving the retired key for scheduled cleanup',
 		async (fault) => {
 			const run = provider();

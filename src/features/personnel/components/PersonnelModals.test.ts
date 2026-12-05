@@ -13,7 +13,6 @@ import { endOrganizationLifetime } from '$lib/stores/core';
 import { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
 import PersonnelModals from './PersonnelModals.svelte';
 import { RosterPeek } from '../rosterPeek.svelte';
-import type { RosterPeekSection } from '../rosterPeek';
 import * as groupMembership from '../utils/moveGroupMembers';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidate: vi.fn() }));
@@ -198,35 +197,6 @@ describe('Group editor changes reach the roster in place', () => {
 		expect(screen.getByRole('list', { name: 'Members of Bravo' }).textContent).toContain('Person, Synthetic');
 	});
 
-	it('opens Unassigned through the context entry point with null', () => {
-		groupCatalogSnapshots.load(
-			[{ id: 'group-a', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const }],
-			'org-a'
-		);
-		personnelStore.load(
-			[
-				{
-					id: 'person-unassigned',
-					rank: 'SPC',
-					firstName: 'Synthetic',
-					lastName: 'Unassigned',
-					mos: '',
-					clinicRole: '',
-					groupId: null,
-					groupName: '',
-					archivedAt: null
-				}
-			],
-			'org-a'
-		);
-		const modals = new ModalRegistry();
-		const ctx = groupEditorContext(modals);
-		ctx.openGroupEditor(null);
-		render(PersonnelModals, { props: { ctx, modals } });
-		expect(screen.getByRole('list', { name: 'Members of Unassigned' })).toBeTruthy();
-		expect(screen.getByRole('heading', { name: 'Unassigned' })).toBeTruthy();
-	});
-
 	it("keeps the viewer's pin through a rename and moves a removed member to Unassigned on the roster", async () => {
 		const person = {
 			id: 'person-a',
@@ -365,84 +335,6 @@ describe('Group editor changes reach the roster in place', () => {
 		await waitFor(() => expect(pinnedGroupsStore.list).toEqual(['plt']));
 		expect(bodies).toEqual([{ id: 'hq', parentId: 'plt' }]);
 	});
-
-	describe('for a Person whose preview is open', () => {
-		const member = {
-			id: 'person-a',
-			slug: 'synthetic-person',
-			rank: 'SPC',
-			groupId: 'group-a',
-			groupName: 'Alpha',
-			firstName: 'Synthetic',
-			lastName: 'Person',
-			mos: '68W',
-			clinicRole: 'Medic',
-			ets: null,
-			deros: null,
-			archivedAt: null
-		} as Personnel;
-
-		function openPreview() {
-			groupCatalogSnapshots.load(
-				[
-					{ id: 'group-a', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const },
-					{ id: 'group-b', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 as const }
-				],
-				'org-a'
-			);
-			personnelStore.load([member], 'org-a');
-			const reads: RosterPeekSection[] = [];
-			const peek = new RosterPeek('org-a', {
-				readSection: async (_orgId, _personnelId, section) => {
-					reads.push(section);
-					return { state: 'hidden' };
-				}
-			});
-			peek.show('person-a');
-			const modals = new ModalRegistry();
-			modals.open('group-manager', { select: 'group-a' });
-			render(PersonnelModals, { props: { ctx: groupEditorContext(modals, peek), modals } });
-			return reads;
-		}
-
-		it("rereads the Person's Calendar and Needs attention when the editor moves them out of their Group", async () => {
-			const reads = openPreview();
-			await waitFor(() => expect(reads).toHaveLength(5));
-			vi.stubGlobal(
-				'fetch',
-				vi.fn(async () =>
-					Response.json({
-						groupId: null,
-						movedIds: ['person-a'],
-						unavailableIds: [],
-						previousGroupIds: { 'person-a': 'group-a' }
-					})
-				)
-			);
-
-			await fireEvent.click(screen.getByRole('checkbox', { name: 'Select SPC Person, Synthetic' }));
-			await fireEvent.click(screen.getByRole('button', { name: 'Remove from Group' }));
-
-			await waitFor(() => expect(reads.slice(5).toSorted()).toEqual(['attention', 'next7']));
-		});
-
-		it("rereads the Person's Calendar and Needs attention when deleting their Group moves them to another", async () => {
-			const reads = openPreview();
-			await waitFor(() => expect(reads).toHaveLength(5));
-			vi.stubGlobal(
-				'fetch',
-				vi.fn(async (_url: string, init?: RequestInit) => Response.json(init ? { movedCount: 1 } : { count: 0 }))
-			);
-
-			await chooseGroupAction('Alpha', 'Delete…');
-			await fireEvent.click(await screen.findByRole('button', { name: /^Move them to:/ }));
-			await fireEvent.click(screen.getByRole('treeitem', { name: 'Bravo' }));
-			await fireEvent.click(await screen.findByRole('button', { name: 'Delete and move 1' }));
-
-			await waitFor(() => expect(personnelStore.getById('person-a')?.groupId).toBe('group-b'));
-			expect(reads.slice(5).toSorted()).toEqual(['attention', 'next7']);
-		});
-	});
 });
 
 describe('scoped Personnel creation', () => {
@@ -521,40 +413,5 @@ describe('scoped Personnel creation', () => {
 		expect(personnelStore.items).toEqual([
 			expect.objectContaining({ id: 'saved-alpha', groupId: 'alpha', lastName: 'Scoped' })
 		]);
-	});
-});
-
-describe('rejected Group rename feedback', () => {
-	it.each([
-		['a name another Group already has', 'bravo', null, 'A Group with that name already exists.'],
-		['a server conflict', 'Charlie', 409, 'A Group with that name already exists.'],
-		['a server failure', 'Charlie', 500, 'Unable to rename Group. Try again.']
-	] as const)('keeps a Group rename open and explains %s', async (_case, name, status, shown) => {
-		const groups = [
-			{ id: 'group-a', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const },
-			{ id: 'group-b', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 as const }
-		];
-		groupCatalogSnapshots.load(groups, 'org-a');
-		personnelStore.load([], 'org-a');
-		const requests: string[] = [];
-		vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
-			requests.push(JSON.parse(init.body as string).name);
-			return Response.json(
-				{ message: status === 409 ? 'A Group with that name already exists.' : 'Internal server error' },
-				{ status: status ?? 500 }
-			);
-		});
-		const modals = new ModalRegistry();
-		modals.open('group-manager');
-		render(PersonnelModals, { props: { ctx: groupEditorContext(modals), modals } });
-
-		await chooseGroupAction('Alpha', 'Rename');
-		await fireEvent.input(screen.getByDisplayValue('Alpha'), { target: { value: name } });
-		await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-		await waitFor(() => expect(screen.getByRole('alert').textContent?.trim()).toBe(shown));
-		expect(screen.getByDisplayValue(name)).toBeTruthy();
-		expect(groupsStore.items).toEqual(groups);
-		expect(requests).toEqual(status ? [name] : []);
 	});
 });

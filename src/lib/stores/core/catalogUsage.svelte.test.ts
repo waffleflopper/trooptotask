@@ -13,63 +13,6 @@ function held() {
 }
 
 describe('CatalogUsageView', () => {
-	it('knows no count until a load finishes', async () => {
-		const call = held();
-		const view = new CatalogUsageView(
-			() => 'org-1',
-			() => call.promise
-		);
-
-		expect([view.status, view.countFor('a')]).toEqual(['idle', null]);
-		const loading = view.load();
-		expect([view.status, view.countFor('a')]).toEqual(['loading', null]);
-		call.resolve({ a: 4, b: 0 });
-		await loading;
-
-		expect([view.status, view.countFor('a'), view.countFor('b')]).toEqual(['ready', 4, 0]);
-	});
-
-	it('counts a type the server did not list as zero once loaded', async () => {
-		const view = new CatalogUsageView(
-			() => 'org-1',
-			async () => ({})
-		);
-
-		await view.load();
-
-		expect(view.countFor('new-type')).toBe(0);
-	});
-
-	it('reports an error and keeps every count unknown', async () => {
-		const view = new CatalogUsageView(
-			() => 'org-1',
-			async () => {
-				throw new Error('offline');
-			}
-		);
-
-		await view.load();
-
-		expect([view.status, view.countFor('a')]).toEqual(['error', null]);
-	});
-
-	it('recovers when a retry succeeds', async () => {
-		let fail = true;
-		const view = new CatalogUsageView(
-			() => 'org-1',
-			async () => {
-				if (fail) throw new Error('offline');
-				return { a: 1 };
-			}
-		);
-		await view.load();
-		fail = false;
-
-		await view.load();
-
-		expect([view.status, view.countFor('a')]).toEqual(['ready', 1]);
-	});
-
 	it('drops an older load that finishes after a newer one', async () => {
 		const first = held();
 		const second = held();

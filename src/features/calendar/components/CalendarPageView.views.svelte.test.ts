@@ -16,7 +16,7 @@ import type { Personnel } from '$features/personnel/contracts';
 import type { AssignmentType, AvailabilityEntry, DailyAssignment } from '$features/calendar/contracts';
 import { CALENDAR_DATE_LABEL } from '../utils/calendarRenderState';
 import { fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
-import { go, resetHistory } from '$lib/test-support/shallowHistory.svelte';
+import { resetHistory } from '$lib/test-support/shallowHistory.svelte';
 
 vi.mock('$app/state', async () => ({ page: (await import('$lib/test-support/shallowHistory.svelte')).page }));
 vi.mock('$app/navigation', async (importOriginal) => ({
@@ -273,12 +273,6 @@ function normalize(shown: Shown): Shown {
 	};
 }
 
-function availableByDay(): string[] {
-	return [...document.querySelectorAll<HTMLElement>('[data-testid="calendar-agenda"] li[data-date]')].map(
-		(item) => `${item.dataset.date}:${/(\d+) available/.exec(item.textContent!)![1]}`
-	);
-}
-
 const ALL_GROUPS: Shown = {
 	statuses: [
 		'p1|2026-11-10|e-leave',
@@ -292,12 +286,6 @@ const ALL_GROUPS: Shown = {
 	],
 	duties: ['p1|2026-11-11|a-adams', 'p3|2026-11-10|a-cole'],
 	conflicts: ['2026-11-10|Staff Duty|Leave 2–10 Nov', '2026-11-11|Staff Duty|Leave 10–12 Nov; Sick 11 Nov']
-};
-
-const BRAVO_ONLY: Shown = {
-	statuses: ['p2|2026-11-14|e-tdy', 'p2|2026-11-15|e-tdy'],
-	duties: [],
-	conflicts: []
 };
 
 describe('Calendar views over one week', () => {
@@ -322,17 +310,6 @@ describe('Calendar views over one week', () => {
 		expect(await shownIn('Agenda')).toEqual(month);
 	});
 
-	it('follows a picked Group in all three views the same way', async () => {
-		const ctx = await renderAt('Month');
-		ctx.setCalendarGroupFilter('g2');
-		await tick();
-
-		const month = await shownIn('Month');
-		expect(month).toEqual(BRAVO_ONLY);
-		expect(await shownIn('Week')).toEqual(month);
-		expect(await shownIn('Agenda')).toEqual(month);
-	});
-
 	it('never shows someone outside the reader’s scope, though the data holds their entry and duty', async () => {
 		await renderAt('Agenda');
 
@@ -341,55 +318,6 @@ describe('Calendar views over one week', () => {
 		expect(agenda.statuses.some((status) => status.startsWith('p4|'))).toBe(false);
 		expect(agenda.duties.some((duty) => duty.startsWith('p4|'))).toBe(false);
 		expect(stores.availability.items.some((item) => item.personnelId === 'p4')).toBe(true);
-	});
-
-	it('counts who is available each day from the people it lists', async () => {
-		const ctx = await renderAt('Agenda');
-
-		expect(availableByDay()).toEqual([
-			'2026-11-09:2',
-			'2026-11-10:1',
-			'2026-11-11:2',
-			'2026-11-12:2',
-			'2026-11-13:3',
-			'2026-11-14:2',
-			'2026-11-15:2'
-		]);
-
-		ctx.setCalendarGroupFilter('g1');
-		await tick();
-		expect(availableByDay()).toEqual([
-			'2026-11-09:1',
-			'2026-11-10:0',
-			'2026-11-11:1',
-			'2026-11-12:1',
-			'2026-11-13:2',
-			'2026-11-14:2',
-			'2026-11-15:2'
-		]);
-	});
-
-	it('names a Special Day on its date and lists no one on a day no one is out or on duty', async () => {
-		await renderAt('Agenda');
-
-		const veterans = document.querySelector<HTMLElement>('li[data-date="2026-11-11"]')!;
-		const quiet = document.querySelector<HTMLElement>('li[data-date="2026-11-13"]')!;
-
-		expect(within(veterans).getByText('Veterans Day')).toBeTruthy();
-		expect(quiet.querySelector('[data-person-id]')).toBeNull();
-		expect(within(quiet).queryByText('Veterans Day')).toBeNull();
-	});
-
-	it('opens the entry popover from an Agenda status and the Daily Assignments editor from a duty for an assignment manager', async () => {
-		const ctx = await renderAt('Agenda');
-
-		const status = document.querySelector<HTMLButtonElement>('li[data-date="2026-11-14"] [data-entry-id="e-tdy"]')!;
-		await fireEvent.click(status);
-		expect(ctx.popover).toMatchObject({ kind: 'entry', entryId: 'e-tdy', person: { id: 'p2' } });
-
-		const duty = document.querySelector<HTMLButtonElement>('li[data-date="2026-11-10"] [data-assignment-id="a-cole"]')!;
-		await fireEvent.click(duty);
-		expect(ctx.assignmentDate).toEqual(new Date(2026, 10, 10));
 	});
 
 	it('offers no duty action in Agenda to someone who cannot manage assignments', async () => {
@@ -441,88 +369,6 @@ describe('Calendar views over one week', () => {
 				]
 			]);
 			expect(screen.getByTestId('calendar-agenda')).toBeTruthy();
-		});
-
-		it('closes the dialog when the reader presses Back', async () => {
-			await renderAt('Agenda');
-			await fireEvent.click(addStatus('12 Nov')!);
-			await screen.findByRole('dialog', { name: 'Set Personnel Status' });
-
-			go(-1);
-
-			await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Set Personnel Status' })).toBeNull());
-			expect(screen.getByTestId('calendar-agenda')).toBeTruthy();
-		});
-	});
-
-	it('points to Personnel instead of an agenda when the roster is empty', async () => {
-		const ctx = new CalendarPageContext(
-			{ ...mockData, personnel: [], allPersonnel: [] },
-			makeOrg(),
-			vi.fn(),
-			'2026-11-11'
-		);
-		await renderAt('Agenda', ctx);
-
-		expect(document.querySelector('a[href="/org/org1/personnel"]')).toBeTruthy();
-		expect(document.querySelector('[data-testid="calendar-agenda"]')).toBeNull();
-		expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull();
-	});
-
-	describe.each<View>(['Month', 'Agenda'])('%s when the filters hide everyone', (view) => {
-		it('shows no one and no Personnel link, and clearing the filters brings the same people back', async () => {
-			const ctx = await renderAt(view);
-			const everyone = await shownIn(view);
-			expect(everyone).toEqual(ALL_GROUPS);
-
-			ctx.setCalendarGroupFilter('g2');
-			ctx.setCalendarPersonnelSearch('Adams');
-			await tick();
-
-			expect(await shownIn(view)).toEqual({ statuses: [], duties: [], conflicts: [] });
-			expect(document.querySelector('[data-person-id]')).toBeNull();
-			expect(document.querySelector('a[href="/org/org1/personnel"]')).toBeNull();
-
-			await fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
-
-			expect(ctx.calendarPersonnelSearch).toBe('');
-			expect(ctx.calendarGroupFilter).toBe('');
-			expect(await shownIn(view)).toEqual(everyone);
-		});
-	});
-
-	describe.each<View>(['Week', 'Agenda'])('%s while its dates are read', (view) => {
-		const body = () =>
-			view === 'Week'
-				? document.querySelector('[data-testid="calendar-week-skeleton"]')
-				: document.querySelector('[data-testid="calendar-agenda-skeleton"]');
-		const content = () =>
-			view === 'Week'
-				? document.querySelector('.calendar-rows')
-				: document.querySelector('[data-testid="calendar-agenda"]');
-
-		function renderWith(rangeStatus: 'loading' | 'error', onRetryRange = vi.fn()) {
-			render(CalendarPageView, {
-				props: { ctx: makeContext(), data: { orgId: 'org1', orgName: 'Test Org' }, rangeStatus, onRetryRange }
-			});
-			return onRetryRange;
-		}
-
-		it('shows its skeleton in place of the body', async () => {
-			renderWith('loading');
-			await showView(view);
-
-			expect(body()).toBeTruthy();
-			expect(content()).toBeNull();
-		});
-
-		it('shows the load error with a retry in place of the body', async () => {
-			const retry = renderWith('error');
-			await showView(view);
-
-			expect(content()).toBeNull();
-			await fireEvent.click(screen.getByRole('button', { name: 'Retry calendar load' }));
-			expect(retry).toHaveBeenCalledTimes(1);
 		});
 	});
 });

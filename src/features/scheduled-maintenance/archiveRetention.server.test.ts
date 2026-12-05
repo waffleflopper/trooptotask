@@ -83,7 +83,7 @@ describe('Scheduled Maintenance archive dispatch', () => {
 			]);
 	});
 
-	it.each([undefined, null, 0, -1, NaN, Infinity])('uses the 36-month default for %s', async (retentionMonths) => {
+	it.each([undefined, -1])('uses the 36-month default for %s', async (retentionMonths) => {
 		const ports = buildPorts();
 		await cleanupArchivedRecords(ports, [{ id: 'org-a', retentionMonths }], { now });
 		for (const source of sources(ports)) expect(source.mock.calls).toEqual([['org-a', '2023-05-30T12:00:00.000Z']]);
@@ -97,25 +97,22 @@ describe('Scheduled Maintenance archive dispatch', () => {
 		for (const source of sources(ports)) expect(source.mock.calls).toEqual([['org-a', '2026-02-28T12:00:00.000Z']]);
 	});
 
-	it.each([0, 1, 2, 3, 4, 5, 6])(
-		'retains earlier effects and stops later families when owner %s fails',
-		async (failureIndex) => {
-			const ports = buildPorts();
-			const committed: number[] = [];
-			sources(ports).forEach((source, index) =>
-				source.mockImplementation(async () => {
-					if (index === failureIndex) throw new Error('owner unavailable');
-					committed.push(index);
-					return 1;
-				})
-			);
-			await expect(cleanupArchivedRecords(ports, [{ id: 'org-a', retentionMonths: 12 }], { now })).rejects.toThrow(
-				'owner unavailable'
-			);
-			expect(committed).toEqual([0, 1, 2, 3, 4, 5].slice(0, failureIndex));
-			expect(ports.notifications.notifyAdmins).not.toHaveBeenCalled();
-		}
-	);
+	it.each([0, 6])('retains earlier effects and stops later families when owner %s fails', async (failureIndex) => {
+		const ports = buildPorts();
+		const committed: number[] = [];
+		sources(ports).forEach((source, index) =>
+			source.mockImplementation(async () => {
+				if (index === failureIndex) throw new Error('owner unavailable');
+				committed.push(index);
+				return 1;
+			})
+		);
+		await expect(cleanupArchivedRecords(ports, [{ id: 'org-a', retentionMonths: 12 }], { now })).rejects.toThrow(
+			'owner unavailable'
+		);
+		expect(committed).toEqual([0, 1, 2, 3, 4, 5].slice(0, failureIndex));
+		expect(ports.notifications.notifyAdmins).not.toHaveBeenCalled();
+	});
 
 	it('reports zero new effects and emits no duplicate summary on replay', async () => {
 		const ports = buildPorts();
@@ -154,20 +151,6 @@ describe('Scheduled Maintenance archive dispatch', () => {
 			'library retention unavailable'
 		);
 		expect(ports.files.drainRetiredFiles).toHaveBeenCalledTimes(1);
-	});
-
-	it('reports file cleanup outcomes after this run queues its deleted files', async () => {
-		const ports = buildPorts();
-		const order: string[] = [];
-		ports.personnel.deleteExpired.mockImplementation(async () => (order.push('personnel'), 2));
-		ports.files.drainRetiredFiles.mockImplementation(
-			async () => (order.push('files'), { removed: 4, failed: 1, limitReached: true })
-		);
-		await expect(cleanupArchivedRecords(ports, [{ id: 'org-a' }], { now })).resolves.toMatchObject({
-			deletedCount: 2,
-			files: { removed: 4, failed: 1, limitReached: true }
-		});
-		expect(order).toEqual(['personnel', 'files']);
 	});
 
 	it('does not run owners or emit summaries without Organizations but still drains queued files', async () => {

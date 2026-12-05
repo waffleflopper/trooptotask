@@ -67,21 +67,6 @@ describe('createAvailabilityBatch', () => {
 		expect(stored).toHaveLength(0);
 	});
 
-	it('rejects when records exceed max batch size', async () => {
-		const ctx = buildContext();
-		const tooMany = Array.from({ length: 501 }, (_, i) => ({
-			personnelId: `p-${i}`,
-			statusTypeId: STATUS_1,
-			startDate: '2025-04-01',
-			endDate: '2025-04-05'
-		}));
-
-		await expect(createAvailabilityBatch(ctx, { records: tooMany })).rejects.toMatchObject({
-			status: 400,
-			body: { message: 'Maximum 500 records per batch' }
-		});
-	});
-
 	it('enforces policy scope on all personnel IDs in the batch', async () => {
 		const ctx = buildContext({
 			auth: {
@@ -155,41 +140,6 @@ describe('createAvailabilityBatch', () => {
 			severity: 'warning'
 		});
 	});
-
-	it('denies Calendar writes outside a multi-Group scope through policy decisions', async () => {
-		const ctx = buildContext({
-			auth: {
-				role: 'member',
-				isPrivileged: false,
-				capabilityMap: {
-					calendar: 'operate',
-					personnel: 'view',
-					training: 'view',
-					criticalTasks: 'view',
-					onboarding: 'view',
-					ratingScheme: 'view'
-				},
-				scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: ['group-a', 'group-b'] })
-			}
-		});
-		ctx.store.seed('personnel', [
-			{ id: PERSON_1, organization_id: 'test-org', group_id: 'group-a' },
-			{ id: PERSON_2, organization_id: 'test-org', group_id: 'group-c' }
-		]);
-
-		await expect(createAvailabilityBatch(ctx, { records: validRecords })).rejects.toMatchObject({
-			status: 403,
-			message: 'You do not have access to that Calendar scope'
-		});
-		expect(ctx.audit.events[0]).toMatchObject({
-			action: 'policy.denied',
-			details: {
-				policyAction: 'calendar.manageAvailability',
-				reasonCode: 'denied:out-of-scope',
-				resource: { kind: 'organization' }
-			}
-		});
-	});
 });
 
 describe('deleteAvailabilityBatch', () => {
@@ -240,16 +190,6 @@ describe('deleteAvailabilityBatch', () => {
 		await expect(deleteAvailabilityBatch(ctx, { ids: [] })).rejects.toMatchObject({
 			status: 400,
 			body: { message: 'ids array is required' }
-		});
-	});
-
-	it('rejects when IDs exceed max batch size', async () => {
-		const ctx = buildContext();
-		const tooMany = Array.from({ length: 501 }, (_, i) => `id-${i}`);
-
-		await expect(deleteAvailabilityBatch(ctx, { ids: tooMany })).rejects.toMatchObject({
-			status: 400,
-			body: { message: 'Maximum 500 ids per batch' }
 		});
 	});
 

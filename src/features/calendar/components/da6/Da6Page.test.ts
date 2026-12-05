@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
+import { cleanup, render, screen, within } from '@testing-library/svelte';
 import Da6Page from './Da6Page.svelte';
 import { closeForm, da6Segment, simulateRoster } from '../../roster/rosterEngine';
 import { storedR4, swapExample } from '../../roster/rosterFixtures.test-support';
@@ -54,89 +54,11 @@ describe('DA 6 for the R4 fixture', () => {
 			0
 		);
 	});
-
-	it('gives every code a text equivalent under its row and column headers', () => {
-		renderR4();
-
-		const ortiz = screen.getByRole('rowheader', { name: 'Ortiz' }).closest('tr')!;
-		const twelfth = within(ortiz).getAllByRole('cell')[11];
-		expect(twelfth.textContent).toContain('A, away (TDY), count holds at 12');
-		const grant = screen.getByRole('rowheader', { name: 'Grant' }).closest('tr')!;
-		expect(within(grant).getAllByRole('cell')[0].textContent).toContain('Pulled duty at 13');
-		expect(screen.getByRole('columnheader', { name: '12 Oct' }).getAttribute('scope')).toBe('col');
-	});
-
-	it('works out the day a column header selects', async () => {
-		renderR4();
-		const strip = screen.getByRole('region', { name: 'Show the work' });
-		within(strip).getByRole('heading', { name: '16 Oct, worked out' });
-
-		await fireEvent.click(screen.getByRole('button', { name: '20 Oct' }));
-
-		within(strip).getByRole('heading', { name: '20 Oct, planned' });
-		expect(strip.textContent).toContain('Okafor is away (Leave), so Nguyen pulls it.');
-		expect(screen.getByRole('button', { name: '20 Oct' }).getAttribute('aria-pressed')).toBe('true');
-	});
-
-	it('switches roster and keeps the month', async () => {
-		renderR4();
-
-		await fireEvent.click(screen.getByRole('radio', { name: 'Charge of Quarters' }));
-
-		expect(gotoMock).toHaveBeenCalledWith('/org/c-co/calendar/rosters/cq?month=2026-10');
-	});
-
-	it('shows a closed form it cannot read as a load error and keeps the rest of the month', async () => {
-		renderR4({
-			...r4,
-			sheets: [{ formId: 'broken', from: '2026-10-01', to: '2026-10-05', segment: null }, ...r4.sheets]
-		});
-
-		const error = screen.getByRole('alert');
-		expect(error.textContent).toContain('Unable to load this DA 6');
-		expect(error.textContent).toContain('1 Oct 2026 to 5 Oct 2026');
-		expect(rowCells('Patel', 6, 9)).toEqual(['4', 'D5', 'D6', '7']);
-		await fireEvent.click(screen.getByRole('button', { name: '20 Oct' }));
-		expect(screen.getByRole('region', { name: 'Show the work' }).textContent).toContain('so Nguyen pulls it.');
-		expect((screen.getByRole('button', { name: /Print DA 6/ }) as HTMLButtonElement).disabled).toBe(false);
-	});
-
-	it('holds the grid with a skeleton until the month arrives', () => {
-		renderR4(null);
-
-		expect(screen.getByRole('status').textContent).toContain('Loading the DA 6');
-		expect(screen.queryByRole('table')).toBeNull();
-		expect((screen.getByRole('button', { name: /Print DA 6/ }) as HTMLButtonElement).disabled).toBe(true);
-	});
-});
-
-describe('DA 6 Back link', () => {
-	it('goes where the page was told to send the reader', () => {
-		render(Da6Page, {
-			orgName: 'C Co, 526th BSB',
-			orgUrlSegment: 'c-co',
-			typeId: 'staff-duty',
-			month: '2026-10',
-			back: { href: '/org/c-co/calendar', label: 'Back to calendar' },
-			view: r4
-		});
-
-		expect(screen.getByRole('link', { name: 'Back to calendar' }).getAttribute('href')).toBe('/org/c-co/calendar');
-		expect(screen.queryByRole('link', { name: 'Back to planner' })).toBeNull();
-	});
 });
 
 describe('DA 6 with a duty swap', () => {
 	const view = (sheets: Da6View['sheets']): Da6View => ({ ...r4, roster: STAFF_DUTY, sheets });
 	const remark = 'SPC Kim and SPC Patel exchanged 12 and 19 Oct. Numbers as published.';
-
-	it('numbers the swap among the remarks of an open form', () => {
-		const open = da6Segment(simulateRoster(swapExample(true)), '2026-10')!;
-		renderR4(view([{ formId: 'open', from: '2026-10-12', to: null, segment: open }]));
-
-		const remarks = screen.getAllByRole('listitem').filter((item) => item.textContent?.includes('exchanged'));
-		expect(remarks.map((item) => item.textContent)).toEqual([`(1) ${remark}`]);
-	});
 
 	it('keeps the swap in the remarks of a closed form', () => {
 		const closed = closeForm(swapExample(true), '2026-10-20').segments[0];

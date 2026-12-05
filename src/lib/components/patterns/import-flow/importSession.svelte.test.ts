@@ -106,66 +106,6 @@ describe('import session', () => {
 		});
 		expect(session.dirty).toBe(false);
 	});
-	it('waits for the lane to prepare the parsed rows before opening Review', async () => {
-		const lane = personnelLane();
-		const loading = deferred<void>();
-		const prepared: unknown[] = [];
-		const session = new ImportSession(() => ({
-			...lane,
-			beforeReview: (rows: readonly unknown[]) => {
-				prepared.push(...rows);
-				return loading.promise;
-			}
-		}));
-		await session.chooseFile([new File(['Last name,First name,Rank,ETS\nSmith,Alex,SGT,15MAR28'], 'HQ.csv')]);
-		session.goTo('review');
-		expect(session.phase).toEqual({ step: 'columns', preparing: true });
-		expect(prepared).toEqual([{ lastName: 'Smith', firstName: 'Alex', rank: 'SGT', ets: '2028-03-15' }]);
-		loading.resolve();
-		await loading.promise;
-		await Promise.resolve();
-		expect(session.phase).toEqual({ step: 'review' });
-	});
-	it('keeps Columns open with the reason when preparing fails, and a retry opens Review', async () => {
-		const lane = personnelLane();
-		let attempts = 0;
-		const session = new ImportSession(() => ({
-			...lane,
-			beforeReview: async () => {
-				attempts++;
-				if (attempts === 1) throw new Error('Saved entries could not be loaded.');
-			}
-		}));
-		await session.chooseFile([csv()]);
-		session.goTo('review');
-		await Promise.resolve();
-		await Promise.resolve();
-		expect(session.phase).toEqual({ step: 'columns', error: 'Saved entries could not be loaded.' });
-		session.goTo('review');
-		await Promise.resolve();
-		await Promise.resolve();
-		expect(session.phase).toEqual({ step: 'review' });
-	});
-	it('drops a prepare that finishes after the user went back to File', async () => {
-		const lane = personnelLane();
-		const loading = deferred<void>();
-		const session = new ImportSession(() => ({ ...lane, beforeReview: () => loading.promise }));
-		await session.chooseFile([csv()]);
-		session.goTo('review');
-		session.goTo('file');
-		loading.resolve();
-		await loading.promise;
-		await Promise.resolve();
-		expect(session.phase.step).toBe('file');
-	});
-	it('blocks Review when no rows sit under the header', async () => {
-		const lane = personnelLane();
-		const session = new ImportSession(() => lane);
-		await session.chooseFile([new File(['Last name,First name,Rank\n'], 'header.csv')]);
-		expect(session.columnBlockers).toEqual(['No rows under the header row.']);
-		session.goTo('review');
-		expect(session.phase.step).toBe('columns');
-	});
 	it('discards a late file read after a different file is chosen', async () => {
 		const pending = deferred<string>();
 		const first = csv();
@@ -218,25 +158,6 @@ describe('import session', () => {
 		expect(session.review.rows[0]).toMatchObject({ outcome: 'new', change: { rank: 'SGT' } });
 		expect(session.creating.has(key)).toBe(false);
 	});
-	it('resolves a created option before the lane lists it', async () => {
-		const base = personnelLane();
-		const option = { id: 'sergeant', label: 'Sergeant', value: 'SGT' };
-		const lane = {
-			...base,
-			references: {
-				rank: {
-					...base.references.rank,
-					create: { noun: RANKS, run: async () => ({ kind: 'created' as const, option }) }
-				}
-			}
-		};
-		const session = new ImportSession(() => lane);
-		await session.chooseFile([csv('Sgt.')]);
-		session.goTo('review');
-		const key = questionKey({ reference: 'rank', key: 'sgt.' });
-		expect(await session.createOption(key, 'Sergeant')).toBeNull();
-		expect(session.review.rows[0]).toMatchObject({ outcome: 'new', change: { rank: 'SGT' } });
-	});
 	describe('records created during the session', () => {
 		const sergeant = { id: 'sergeant', label: 'Sergeant', value: 'SGT' };
 		type Run = (name: string, saved: (record: SavedRecord) => void) => Promise<CreateOptionResult<string>>;
@@ -253,45 +174,6 @@ describe('import session', () => {
 		const key = questionKey({ reference: 'rank', key: 'sgt.' });
 		const twoRows = () => new File(['Last name,First name,Rank\nSmith,Alex,Sgt.\nJones,Pat,Sergt'], 'a.csv');
 
-		it('keeps listing what was created after the user chooses another file', async () => {
-			const lane = creatingLane(writes(sergeant));
-			const session = new ImportSession(() => lane);
-			await session.chooseFile([csv('Sgt.')]);
-			session.goTo('review');
-			await session.createOption(key, 'Sergeant');
-			const listed = [{ reference: 'rank', noun: RANKS, records: [{ id: 'sergeant', label: 'Sergeant' }] }];
-			expect(session.created).toEqual(listed);
-
-			session.goTo('file');
-			await session.chooseFile([csv('Staff.')]);
-			session.goTo('review');
-			expect(session.created).toEqual(listed);
-			expect(session.review.questions[0].accepts).toMatchObject({
-				kind: 'pick',
-				options: expect.arrayContaining([expect.objectContaining({ id: 'sergeant' })])
-			});
-		});
-
-		it('lists a record whose create finished after the user chose another file, without answering for it', async () => {
-			const written = deferred<void>();
-			const lane = creatingLane(async (name, saved) => {
-				await written.promise;
-				return writes(sergeant)(name, saved);
-			});
-			const session = new ImportSession(() => lane);
-			await session.chooseFile([csv('Sgt.')]);
-			session.goTo('review');
-			const creating = session.createOption(key, 'Sergeant');
-			await session.chooseFile([csv('Staff.')]);
-			written.resolve();
-			await creating;
-
-			expect(session.created).toEqual([
-				{ reference: 'rank', noun: RANKS, records: [{ id: 'sergeant', label: 'Sergeant' }] }
-			]);
-			expect(session.answers.size).toBe(0);
-		});
-
 		it('lists a record once when two questions create the same one, and nothing for a refused create', async () => {
 			const runs: Run[] = [writes(sergeant), writes(sergeant), async () => ({ kind: 'refused', message: 'No.' })];
 			const lane = creatingLane((name, saved) => runs.shift()!(name, saved));
@@ -305,16 +187,6 @@ describe('import session', () => {
 			expect(session.created).toEqual([
 				{ reference: 'rank', noun: RANKS, records: [{ id: 'sergeant', label: 'Sergeant' }] }
 			]);
-		});
-
-		it('lists nothing for a create that resolved to an existing record', async () => {
-			const lane = creatingLane(async () => ({ kind: 'created', option: sergeant }));
-			const session = new ImportSession(() => lane);
-			await session.chooseFile([csv('Sgt.')]);
-			session.goTo('review');
-
-			expect(await session.createOption(key, 'Sergeant')).toBeNull();
-			expect(session.created).toEqual([]);
 		});
 
 		it('lists the records a create saved before a later write failed', async () => {

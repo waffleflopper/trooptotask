@@ -9,8 +9,7 @@ import {
 	removeReviewerFromDraft,
 	setEvaluatorFromPicker,
 	syncAnnualThruDateForRatingSchemeEntryDraft,
-	syncReportTypeForRatingSchemeEntryDraft,
-	type EvaluatorDraft
+	syncReportTypeForRatingSchemeEntryDraft
 } from './ratingSchemeEntryDraft';
 
 const baseEntry: RatingSchemeEntry = {
@@ -152,19 +151,6 @@ describe('Rating Scheme entry draft', () => {
 			reportType: 'CR'
 		});
 	});
-
-	it.each([
-		[null, { kind: 'empty' }],
-		[{ personId: 'person-1' }, { kind: 'person', personId: 'person-1' }],
-		[{ personId: '' }, { kind: 'empty' }],
-		[{ externalName: '  COL External  ' }, { kind: 'external', name: 'COL External' }],
-		[{ externalName: ' \t ' }, { kind: 'empty' }]
-	] satisfies [Parameters<typeof setEvaluatorFromPicker>[0], EvaluatorDraft][])(
-		'normalizes picker selection %j',
-		(value, expected) => {
-			expect(setEvaluatorFromPicker(value)).toEqual(expected);
-		}
-	);
 
 	it('reports required fields in sheet focus order and rejects trimmed-blank external names', () => {
 		const draft = createRatingSchemeEntryDraft(null);

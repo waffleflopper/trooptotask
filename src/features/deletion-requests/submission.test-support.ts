@@ -1,1 +1,0 @@
-export { submitDeletionRequest } from './submitDeletionRequest';

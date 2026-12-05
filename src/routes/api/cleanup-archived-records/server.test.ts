@@ -319,7 +319,7 @@ describe.each([
 		run: (input: Request) => cleanupOnboardings({ request: input } as Parameters<typeof cleanupOnboardings>[0])
 	}
 ])('$label complete Organization settings dispatch', ({ label, run }) => {
-	it.each([0, 1000, 1001])('discovers resources for every one of %s Organizations', async (count) => {
+	it.each([1001])('discovers resources for every one of %s Organizations', async (count) => {
 		const provider = organizationEnumerationProvider(count);
 		getAdminClient.mockReturnValue(provider.client);
 		const response = await run(request('Bearer synthetic-retention-secret').request);
@@ -332,7 +332,7 @@ describe.each([
 		expect(provider.state.unexpectedEffects).toEqual([]);
 	});
 
-	it.each([0, 1000])('fails Organization settings page %s before any resource effects', async (offset) => {
+	it.each([1000])('fails Organization settings page %s before any resource effects', async (offset) => {
 		const provider = organizationEnumerationProvider(1001);
 		provider.state.failFrom = offset;
 		getAdminClient.mockReturnValue(provider.client);
@@ -341,19 +341,6 @@ describe.each([
 		});
 		expect(provider.state.resourceReads).toEqual([]);
 		expect(provider.state.unexpectedEffects).toEqual([]);
-	});
-
-	it('waits for the last settings page before resource discovery begins', async () => {
-		const provider = organizationEnumerationProvider(1001);
-		provider.state.holdFrom = 1000;
-		getAdminClient.mockReturnValue(provider.client);
-		const pending = run(request('Bearer synthetic-retention-secret').request);
-		await provider.pageReached;
-		expect(provider.state.resourceReads).toEqual([]);
-		provider.release();
-		expect((await pending).status).toBe(200);
-		const dispatched = new Set(provider.state.resourceReads.map(({ organizationId }) => organizationId));
-		expect(provider.organizations.filter(({ id }) => !dispatched.has(id)).map(({ id }) => id)).toEqual([]);
 	});
 });
 

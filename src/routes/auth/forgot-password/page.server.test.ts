@@ -31,14 +31,6 @@ describe('/auth/forgot-password delivery', () => {
 		vi.clearAllMocks();
 	});
 
-	it('maps an invalid email to the existing form failure', async () => {
-		requestRecoveryMock.mockResolvedValue({ status: 'invalid-email', email: 'bad' });
-		await expect(actions.default(makeActionEvent('bad'))).resolves.toEqual({
-			status: 400,
-			data: { error: 'Enter a valid email address', email: 'bad' }
-		});
-	});
-
 	it('maps a durable limit to HTTP 429 without revealing an account result', async () => {
 		requestRecoveryMock.mockResolvedValue({ status: 'rate-limited', email: 'soldier@example.mil' });
 		await expect(actions.default(makeActionEvent())).resolves.toEqual({

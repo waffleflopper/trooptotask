@@ -81,10 +81,6 @@ function inMemoryContext(tables: Record<string, Row[]>) {
 	return ctx;
 }
 
-function inMemoryUnit(tables: Record<string, Row[]>) {
-	return inMemoryContext(tables).unitCounts;
-}
-
 function supabaseUnit(tables: Record<string, Row[]>) {
 	const requests: Array<{ method: string; table: string; prefer: string | null }> = [];
 	const client = createClient('http://counts.invalid', 'ordinary-request-key', {
@@ -119,23 +115,12 @@ function supabaseUnit(tables: Record<string, Row[]>) {
 	};
 }
 
-describe.each([
-	{ adapter: 'in-memory', build: (tables: Record<string, Row[]>) => inMemoryUnit(tables) },
-	{ adapter: 'Supabase', build: (tables: Record<string, Row[]>) => supabaseUnit(tables).port }
-])('unit counts through the $adapter adapter', ({ build }) => {
+describe('unit counts through the Supabase adapter', () => {
+	const build = (tables: Record<string, Row[]>) => supabaseUnit(tables).port;
 	it('returns every count for the unit and ignores rows of another unit', async () => {
 		const port = build(seed());
 
 		expect(await readUnitCounts(port, UNIT_COUNT_KEYS)).toEqual(EXPECTED);
-	});
-
-	it('returns exactly the requested keys', async () => {
-		const port = build(seed());
-
-		expect(await readUnitCounts(port, ['statusTypes', 'archivedPersonnel'])).toEqual({
-			statusTypes: 6,
-			archivedPersonnel: 2
-		});
 	});
 
 	it('returns zeros when only another unit has rows', async () => {

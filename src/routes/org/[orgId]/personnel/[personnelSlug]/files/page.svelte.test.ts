@@ -58,16 +58,6 @@ function data(personId: string, read: Promise<PersonnelCounselingsRead>) {
 }
 
 describe('Files page', () => {
-	it("drops the previous Person's rows while the next Person's reads are pending", async () => {
-		const view = render(Page, { props: { data: data('person-1', Promise.resolve(counselings('Alpha counseling'))) } });
-		await screen.findByText('Alpha counseling');
-
-		await view.rerender({ data: data('person-2', new Promise(() => {})) });
-
-		expect(screen.queryByText('Alpha counseling')).toBeNull();
-		expect(screen.getByLabelText('Counselings').getAttribute('aria-busy')).toBe('true');
-	});
-
 	it('offers the dropzone to a role that manages records', async () => {
 		render(Page, { props: { data: data('person-1', Promise.resolve(counselings('Alpha counseling'))) } });
 

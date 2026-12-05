@@ -18,27 +18,6 @@ const RACED_TRAINING_TYPE = '00000000-0000-4000-8000-000000000010';
 const RACED_TEMPLATE = '00000000-0000-4000-8000-000000000011';
 
 describe('starter configuration packs', () => {
-	it('applies starter artifacts for an empty Organization', async () => {
-		const ctx = createTestContext();
-
-		const result = await applyStarterConfigurationPack(ctx, 'first-week-operations');
-
-		expect(result.failed).toEqual([]);
-		expect(result.created.map((item) => item.name)).toEqual([
-			'Unit Orientation',
-			'Required Annual Training',
-			'New Arrival Packet',
-			'Confirm contact and roster details',
-			'Complete unit orientation',
-			'Review required documents',
-			'Assign duty role and Group'
-		]);
-		expect(await ctx.store.findMany('training_types', ctx.auth.orgId)).toHaveLength(2);
-		expect(await ctx.store.findMany('onboarding_templates', ctx.auth.orgId)).toHaveLength(1);
-		expect(await ctx.store.findMany('onboarding_template_steps', ctx.auth.orgId)).toHaveLength(4);
-		expect(await ctx.store.findMany('assignment_types', ctx.auth.orgId)).toEqual([]);
-	});
-
 	it('applies starter artifacts while preserving saved Calendar facts', async () => {
 		const ctx = createTestContext();
 		const calendarType = {

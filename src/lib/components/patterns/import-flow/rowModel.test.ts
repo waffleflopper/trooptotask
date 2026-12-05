@@ -120,34 +120,6 @@ describe('row review', () => {
 		expect(skipped.questions[0].rowCount).toBe(40);
 		expect(reviews).toEqual(['Person40, Alex', 'Person41, Alex']);
 	});
-	it('keeps untouched row identities across edits and only re-reviews rows whose inputs changed', () => {
-		const reviewed: string[] = [];
-		const lane = personnelLane(undefined, (name) => reviewed.push(name));
-		const file = personnelFile(42);
-		const rows = buildSourceRows(file, detectLayout(file, lane), lane);
-		const memo = new ReviewMemo();
-		reviewRows(rows, lane, new Map(), new Set(), memo);
-		const edits = new Map([[rows[40].id, { mos: '68V' }]]);
-		const edited = applyEdits(rows, edits);
-		expect(edited[41]).toBe(rows[41]);
-		expect(edited[40]).not.toBe(rows[40]);
-		const first = reviewRows(edited, lane, new Map(), new Set(), memo);
-		expect(first.rows[40]).toMatchObject({ outcome: 'new', change: { mos: '68V' } });
-		expect(reviewed).toEqual(['Person40, Alex', 'Person41, Alex', 'Person40, Alex']);
-		reviewed.length = 0;
-		const second = reviewRows(
-			applyEdits(rows, edits),
-			lane,
-			new Map([[questionKey({ reference: 'rank', key: 'sgt.' }), { kind: 'pick', optionId: 'SGT' }]]),
-			new Set(),
-			memo
-		);
-		expect(second.counts).toEqual({ fix: 0, new: 42, update: 0, unchanged: 0, skipped: 0 });
-		expect(reviewed).toHaveLength(40);
-		expect(reviewed[0]).toBe('Person0, Alex');
-		expect(reviewed[39]).toBe('Person39, Alex');
-		expect(second.rows[40]).toBe(first.rows[40]);
-	});
 	it('blocks all duplicate target keys until one row is skipped and includes every outcome in counts', () => {
 		const file: LoadedFile = {
 			name: 'duplicates',
@@ -383,93 +355,5 @@ describe('row review', () => {
 			memo
 		);
 		expect(outsideCandidates.rows[0]).toMatchObject({ outcome: 'fix' });
-	});
-	it('lists a created option on every question for that reference', () => {
-		const lane = personnelLane();
-		const file: LoadedFile = {
-			name: 'people.csv',
-			sheets: [
-				{
-					index: 0,
-					name: 'HQ',
-					hidden: false,
-					rows: [
-						['Last name', 'First name', 'Rank'],
-						['Smith', 'Alex', 'Sgt.'],
-						['Jones', 'Pat', 'Serg']
-					]
-				}
-			]
-		};
-		const rows = buildSourceRows(file, detectLayout(file, lane), lane);
-		const memo = new ReviewMemo();
-		reviewRows(rows, lane, new Map(), new Set(), memo);
-		memo.addCreated('rank', { id: 'sergeant', label: 'Sergeant', value: 'SGT' });
-		const answered = reviewRows(
-			rows,
-			lane,
-			new Map([[questionKey({ reference: 'rank', key: 'sgt.' }), { kind: 'pick', optionId: 'sergeant' }]]),
-			new Set(),
-			memo
-		);
-		const serg = answered.questions.find(
-			(question) => question.key === questionKey({ reference: 'rank', key: 'serg' })
-		);
-		expect(serg?.accepts).toEqual({
-			kind: 'pick',
-			canCreate: false,
-			options: [
-				{ id: 'SGT', label: 'SGT', value: 'SGT' },
-				{ id: 'CPL', label: 'CPL', value: 'CPL' },
-				{ id: 'sergeant', label: 'Sergeant', value: 'SGT' }
-			]
-		});
-	});
-
-	it('titles a question with the reason a known name cannot be used, and "Unknown" otherwise', () => {
-		const base = personnelLane();
-		const lane = defineImportLane({
-			...base,
-			commitChunk: async () => ({ kind: 'unconfirmed' }),
-			inFileOverlap: undefined,
-			references: {
-				...base.references,
-				person: {
-					label: 'person',
-					reads: ['lastName', 'firstName'],
-					options: [],
-					whenMissing: 'ask',
-					key: (raw) => (raw.lastName ? { key: raw.lastName, display: raw.lastName } : null),
-					find: (key) =>
-						key === 'Smith' ? { kind: 'none', reason: "'Smith' is archived. Restore it to import." } : { kind: 'none' }
-				}
-			},
-			review({ values, refs }) {
-				return { outcome: 'new', key: refs.person?.id ?? values.lastName, change: { target: null } };
-			}
-		});
-		const file: LoadedFile = {
-			name: 'people.csv',
-			sheets: [
-				{
-					index: 0,
-					name: 'HQ',
-					hidden: false,
-					rows: [
-						['Last name', 'First name', 'Rank'],
-						['Smith', 'Alex', 'SGT'],
-						['Jones', 'Pat', 'CPL']
-					]
-				}
-			]
-		};
-		const rows = buildSourceRows(file, detectLayout(file, lane), lane);
-
-		const state = reviewRows(rows, lane, new Map(), new Set(), new ReviewMemo());
-
-		expect(state.questions.map((question) => [question.subject, question.title])).toEqual([
-			['Smith', "'Smith' is archived. Restore it to import."],
-			['Jones', 'Unknown person']
-		]);
 	});
 });

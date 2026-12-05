@@ -75,19 +75,6 @@ it('preserves counts, picks, pool changes, closed records and DA 6 with three ye
 		'2026-10-20'
 	]);
 	expect(bounded.some(({ id }) => id === 'person-496')).toBe(false);
-	const bytes = (people: PersonnelAttributeTimeline[]) => Buffer.byteLength(JSON.stringify(people));
-	if (process.env.ROSTER_PAYLOAD_REPORT === '1')
-		process.stdout.write(
-			JSON.stringify({
-				workload: '400 active and 100 archived people, 36 monthly states plus one change',
-				fullPeople: full.length,
-				boundedPeople: bounded.length,
-				fullStates: full.reduce((n, p) => n + p.states.length, 0),
-				boundedStates: bounded.reduce((n, p) => n + p.states.length, 0),
-				fullBytes: bytes(full),
-				boundedBytes: bytes(bounded)
-			}) + '\n'
-		);
 });
 
 describe('bounded roster loader', () => {

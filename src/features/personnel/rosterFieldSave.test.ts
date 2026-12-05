@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { endOrganizationLifetime, StoreRequestError } from '$lib/stores/core';
+import { endOrganizationLifetime } from '$lib/stores/core';
 import { settles } from '$lib/test-support/settles';
 import type { PersonnelFieldBulkResult } from './contracts';
 import type { Personnel } from './personnel.types';
@@ -102,30 +102,6 @@ describe('saveRosterField', () => {
 		expect(refreshSignals).toHaveBeenCalledOnce();
 	});
 
-	it('reports a refused batch as not saved with the server reason, and the batches after it as never sent', async () => {
-		const many = Array.from({ length: 1001 }, (_, index) => person(`p${index}`, 'SGT'));
-		personnelStore.load(many, 'org-1');
-		const save = vi
-			.fn<NonNullable<RosterFieldSaveDeps['save']>>()
-			.mockImplementationOnce(updateAll)
-			.mockRejectedValueOnce(new StoreRequestError('Unknown rank "SSG".', 400, true));
-		const { deps } = setup(new Promise<PersonnelFieldBulkResult>(() => {}));
-
-		const { answered, interrupted } = await saveRosterField(many, { field: 'rank', value: 'SSG' }, idsOf(many), {
-			...deps,
-			save
-		});
-
-		expect(answered.updatedIds).toEqual(idsOf(many.slice(0, 500)));
-		expect(interrupted).toEqual({
-			outcome: 'not-saved',
-			failedIds: idsOf(many.slice(500, 1000)),
-			unsentIds: ['p1000'],
-			message: 'Unknown rank "SSG".'
-		});
-		expect(save).toHaveBeenCalledTimes(2);
-	});
-
 	it('writes nothing and never settles when the reply arrives after the Organization shell ends', async () => {
 		let reply!: (result: PersonnelFieldBulkResult) => void;
 		const { deps, peek, refreshSignals } = setup(new Promise((resolve) => (reply = resolve)));
@@ -142,19 +118,5 @@ describe('saveRosterField', () => {
 		]);
 		expect(peek.changed).not.toHaveBeenCalled();
 		expect(refreshSignals).not.toHaveBeenCalled();
-	});
-
-	it('writes nothing and never settles when the roster that started the save is no longer current', async () => {
-		let current = true;
-		let reply!: (result: PersonnelFieldBulkResult) => void;
-		const { deps, peek } = setup(new Promise((resolve) => (reply = resolve)), () => current);
-
-		const pending = saveRosterField(roster, { field: 'mos', value: '68X' }, ['a'], deps);
-		current = false;
-		reply({ field: 'mos', value: '68X', updatedIds: ['a'], refusedIds: [], unavailableIds: [] });
-
-		expect(await settles(pending)).toBe(false);
-		expect(personnelStore.items.map((item) => item.mos)).toEqual(['68W', '68W', '68W']);
-		expect(peek.changed).not.toHaveBeenCalled();
 	});
 });

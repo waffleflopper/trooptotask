@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { createTestContext } from '$features/onboarding/server/onboardingPersistence.test-support.server';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
 import { _postConfig } from './+server';
@@ -26,12 +25,6 @@ function seedResyncFixtures(ctx: ReturnType<typeof createTestContext>) {
 }
 
 describe('/api/onboarding-resync route config', () => {
-	it('uses a policy-first route config for onboarding resync', () => {
-		expect('permission' in _postConfig).toBe(false);
-		expect(_postConfig.policyAction).toBe(POLICY_ACTION_CATALOG.onboarding.configureWorkflows);
-		expect(_postConfig.policyResource).toEqual({ kind: 'unscoped' });
-	});
-
 	it('allows onboarding configurators to resync through the policy decision', async () => {
 		const ctx = createTestContext({
 			onboardingReconciliation: {

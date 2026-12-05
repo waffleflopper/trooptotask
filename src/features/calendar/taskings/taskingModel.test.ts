@@ -5,10 +5,8 @@ import {
 	availableActions,
 	filterTaskings,
 	nextTaskingDate,
-	parseTaskingFilters,
 	taskingAttention,
 	taskingDraftSchema,
-	taskingFiltersQuery,
 	DEFAULT_TASKING_FILTERS,
 	TASKING_TRANSITIONS,
 	type Tasking,
@@ -160,15 +158,6 @@ describe('Tasking actions', () => {
 });
 
 describe('Tasking list filters', () => {
-	it('round-trips every filter through the URL and leaves defaults out', () => {
-		const filters = { view: 'overdue', event: EVENT, responsibility: ALPHA, within: '14', search: 'medics' } as const;
-		const query = taskingFiltersQuery(filters);
-
-		expect(parseTaskingFilters(new URLSearchParams(query))).toEqual(filters);
-		expect(taskingFiltersQuery(DEFAULT_TASKING_FILTERS)).toBe('');
-		expect(parseTaskingFilters(new URLSearchParams('view=bogus&within=9'))).toEqual(DEFAULT_TASKING_FILTERS);
-	});
-
 	it('narrows by view, Event, responsibility, date window and search, and sorts by the shown date', () => {
 		const event = {
 			id: EVENT,

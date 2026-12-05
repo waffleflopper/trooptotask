@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { cleanup, render, screen, waitFor } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 
 const { page } = vi.hoisted(() => ({
@@ -50,45 +50,4 @@ it('settles a revoked Calendar grant and removes the previous child workspace', 
 	await waitFor(() => expect(screen.getByRole('heading', { name: 'Access Restricted' })).toBeTruthy());
 	expect(screen.queryByTestId('calendar-child')).toBeNull();
 	expect(screen.queryByRole('status')).toBeNull();
-});
-
-it('replaces the Calendar workspace with a load error and a working retry when the streamed workspace rejects', async () => {
-	const reload = vi.fn();
-	vi.stubGlobal('location', { ...window.location, reload });
-	const rejected = Promise.reject(new Error('availability failed'));
-	rejected.catch(() => {});
-	const children = createRawSnippet(() => ({
-		render: () => '<section data-testid="calendar-child">Calendar workspace</section>'
-	}));
-
-	render(Layout, {
-		props: { children, data: { shell: { org: { id: 'org-1' } }, calendar: { data: rejected } } }
-	});
-
-	expect((await screen.findByRole('alert')).textContent).toContain('Unable to load Calendar');
-	expect(screen.queryByTestId('calendar-child')).toBeNull();
-	expect(screen.queryByRole('status')).toBeNull();
-	await fireEvent.click(screen.getByRole('button', { name: 'Retry Calendar' }));
-	expect(reload).toHaveBeenCalledTimes(1);
-});
-
-it('keeps the status import mounted with its own skeleton while the workspace loads, and still fails as a whole', async () => {
-	page.data = {
-		ownsWorkspaceLoading: true,
-		shell: { org: { id: 'org-1', name: 'Alpha Company', urlSegment: 'alpha' } }
-	};
-	const rejected = Promise.reject(new Error('availability failed'));
-	rejected.catch(() => {});
-	const children = createRawSnippet(() => ({
-		render: () => '<section data-testid="calendar-child">Status import</section>'
-	}));
-
-	render(Layout, {
-		props: { children, data: { shell: { org: { id: 'org-1' } }, calendar: { data: rejected } } }
-	});
-
-	expect(screen.getByTestId('calendar-child')).toBeTruthy();
-	expect(screen.queryByText('Loading Calendar data')).toBeNull();
-	await screen.findByRole('alert');
-	expect(screen.queryByTestId('calendar-child')).toBeNull();
 });

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { formatDate } from '$lib/utils/dates';
 import {
 	CALENDAR_RANGE_COLLECTIONS,
-	calendarPeriod,
 	calendarViewCoverage,
 	chunkCalendarReadRange,
 	getCalendarRangeGaps,
@@ -145,11 +144,6 @@ describe('chunkCalendarReadRange', () => {
 });
 
 describe('calendarPeriod', () => {
-	it('names one month in Month and three months across a year boundary in 3-Month', () => {
-		expect(calendarPeriod(new Date(2026, 10, 18), 'month').title).toBe('November 2026');
-		expect(calendarPeriod(new Date(2026, 10, 18), '3-month').title).toBe('November 2026 – January 2027');
-	});
-
 	it('steps one month in Month and three in 3-Month, landing on the first of the month', () => {
 		const anchor = new Date(2026, 11, 31);
 		expect(formatDate(shiftCalendarPeriod(anchor, 'month', 1))).toBe('2027-01-01');
@@ -160,20 +154,6 @@ describe('calendarPeriod', () => {
 });
 
 describe('week periods', () => {
-	it.each(['agenda', 'week'] as const)('names the Monday-start week of any day in %s', (view) => {
-		const period = calendarPeriod(new Date(2026, 10, 11), view);
-
-		expect(period.title).toBe('9–15 Nov 2026');
-		expect(formatDate(period.start)).toBe('2026-11-09');
-		expect([period.previousLabel, period.nextLabel]).toEqual(['Previous week', 'Next week']);
-	});
-
-	it('names a week across a month end and across a year end', () => {
-		expect(calendarPeriod(new Date(2026, 9, 28), 'week').title).toBe('26 Oct – 1 Nov 2026');
-		expect(calendarPeriod(new Date(2026, 10, 2), 'week').title).toBe('2–8 Nov 2026');
-		expect(calendarPeriod(new Date(2026, 11, 31), 'week').title).toBe('28 Dec 2026 – 3 Jan 2027');
-	});
-
 	it('steps seven days from the anchor in either direction, across a month end', () => {
 		const anchor = new Date(2026, 9, 29);
 		expect(formatDate(shiftCalendarPeriod(anchor, 'week', 1))).toBe('2026-11-05');

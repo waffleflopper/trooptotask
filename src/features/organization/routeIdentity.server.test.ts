@@ -34,30 +34,6 @@ function fixture() {
 }
 
 describe('request-local Organization identity', () => {
-	it.each(['identity-first', 'admission-first'])(
-		'shares one row across serial slug and id consumers, %s',
-		async (order) => {
-			const provider = fixture();
-			const request = { supabase: provider.supabase };
-			if (order === 'identity-first') {
-				await resolveOrganizationRouteIdentity(request, 'alpha');
-				await requireActiveOrganization(request, ORG);
-			} else {
-				await requireActiveOrganization(request, 'alpha');
-				await resolveOrganizationRouteIdentity(request, ORG);
-			}
-			expect(await resolveOrganizationRouteIdentity(request, 'alpha')).toEqual({
-				id: ORG,
-				name: 'Alpha',
-				urlSlug: 'alpha',
-				createdAt: '2025-06-01T12:00:00Z',
-				suspendedAt: null,
-				disabledFeatures: ['training']
-			});
-			expect(await requireActiveOrganization(request, ORG)).toEqual({ id: ORG, disabledFeatures: ['training'] });
-			expect(provider.readCount()).toBe(1);
-		}
-	);
 	it('shares an in-flight read and observes fresh suspension on the next request', async () => {
 		const provider = fixture();
 		const request = { supabase: provider.supabase };

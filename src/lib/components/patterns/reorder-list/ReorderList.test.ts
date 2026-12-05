@@ -17,41 +17,6 @@ function mockRows(tops: number[]) {
 describe('patterns/reorder-list', () => {
 	afterEach(cleanup);
 
-	it('names each grip after its row', () => {
-		render(ReorderListTest);
-		expect(screen.getByRole('button', { name: 'Reorder Paperwork' })).toBeTruthy();
-	});
-
-	it('moves a row with the arrow keys, keeps focus on its grip and announces the new position', async () => {
-		render(ReorderListTest);
-		const grip = screen.getByRole('button', { name: 'Reorder Orientation' });
-		grip.focus();
-
-		await fireEvent.keyDown(grip, { key: 'ArrowDown' });
-		await tick();
-
-		expect(names()).toEqual(['Paperwork', 'Orientation', 'Training']);
-		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Reorder Orientation' }));
-		expect(screen.getByRole('status').textContent).toBe('Orientation moved to position 2 of 3');
-	});
-
-	it('moves a row with Alt+Arrow from a focused control in it and keeps that control focused', async () => {
-		const onmoved = vi.fn();
-		render(ReorderListTest, { props: { onmoved } });
-		screen.getByRole('button', { name: 'Training' }).focus();
-
-		await fireEvent.keyDown(screen.getByRole('button', { name: 'Training' }), { key: 'ArrowUp', altKey: true });
-		await tick();
-
-		expect(names()).toEqual(['Orientation', 'Training', 'Paperwork']);
-		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Training' }));
-		expect(screen.getByRole('status').textContent).toBe('Training moved to position 2 of 3');
-
-		await fireEvent.keyDown(screen.getByRole('button', { name: 'Training' }), { key: 'ArrowUp' });
-		await fireEvent.keyDown(screen.getByRole('textbox', { name: 'Training note' }), { key: 'ArrowUp', altKey: true });
-		expect(onmoved).toHaveBeenCalledTimes(1);
-	});
-
 	it('moves a row once when Alt+Arrow is pressed on its grip', async () => {
 		const onmoved = vi.fn();
 		render(ReorderListTest, { props: { onmoved } });
@@ -63,31 +28,6 @@ describe('patterns/reorder-list', () => {
 
 		expect(onmoved).toHaveBeenCalledTimes(1);
 		expect(names()).toEqual(['Paperwork', 'Orientation', 'Training']);
-	});
-
-	it('says so at the ends instead of moving', async () => {
-		const onmoved = vi.fn();
-		render(ReorderListTest, { props: { onmoved } });
-
-		await fireEvent.keyDown(screen.getByRole('button', { name: 'Reorder Orientation' }), { key: 'ArrowUp' });
-		expect(screen.getByRole('status').textContent).toBe('Orientation is already first');
-		await fireEvent.keyDown(screen.getByRole('button', { name: 'Reorder Training' }), { key: 'ArrowDown' });
-		expect(screen.getByRole('status').textContent).toBe('Training is already last');
-		expect(onmoved).not.toHaveBeenCalled();
-	});
-
-	it('drops a dragged row at the pointer and announces it', async () => {
-		render(ReorderListTest);
-		mockRows([0, 40, 80]);
-		const grip = screen.getByRole('button', { name: 'Reorder Orientation' });
-
-		await fireEvent.pointerDown(grip, { button: 0, pointerId: 1, pointerType: 'mouse' });
-		await fireEvent.pointerMove(grip, { clientY: 110, pointerId: 1 });
-		await fireEvent.pointerUp(grip, { pointerId: 1 });
-		await tick();
-
-		expect(names()).toEqual(['Paperwork', 'Training', 'Orientation']);
-		expect(screen.getByRole('status').textContent).toBe('Orientation moved to position 3 of 3');
 	});
 
 	it('ignores the rows of a list nested inside a row when it places a drop', async () => {

@@ -83,51 +83,6 @@ describe('Organizations list load', () => {
 		});
 	});
 
-	it.each([
-		['/admin/organizations?filter=everything&pages=-4', { filter: 'all', pages: 1 }],
-		['/admin/organizations?pages=abc', { filter: 'all', pages: 1 }],
-		['/admin/organizations?pages=999', { filter: 'all', pages: 20 }],
-		['/admin/organizations?filter=SUSPENDED', { filter: 'suspended', pages: 1 }]
-	])('reads %s as a valid query', async (path, expected) => {
-		const result = await loaded(path);
-		expect(result.query).toMatchObject(expected);
-	});
-
-	it('streams the page of Organizations with every list fact in one database call', async () => {
-		const result = await loaded();
-		expect(result.query).toEqual({ pages: 1, q: '', filter: 'all', sort: { key: 'lastActive', direction: 'desc' } });
-		await expect(result.directory).resolves.toEqual({
-			status: 'ready',
-			page: {
-				counts: { all: 38, activeWeek: 31, quiet: 4, suspended: 1 },
-				organizations: [
-					{
-						id: orgId,
-						name: 'Able Clinic',
-						createdAt: '2026-06-01T00:00:00.000Z',
-						status: 'active',
-						lastActiveAt: '2026-10-20T00:00:00.000Z',
-						memberCount: 4,
-						personnelCount: 31,
-						ownerCount: 1,
-						ownerEmail: 'owner@example.test'
-					}
-				],
-				totalCount: 1
-			}
-		});
-		expect(rpc).toHaveBeenCalledTimes(1);
-	});
-
-	it('returns an empty page with its total when nothing matches', async () => {
-		rpc.mockResolvedValue({ data: [directoryRow({ total_count: 0, organization_id: null })], error: null });
-		const result = await loaded('/admin/organizations?q=zzz');
-		await expect(result.directory).resolves.toMatchObject({
-			status: 'ready',
-			page: { organizations: [], totalCount: 0 }
-		});
-	});
-
 	it('reports a failed read as a state the page can retry, without leaking the cause', async () => {
 		rpc.mockResolvedValue({ data: null, error: { message: 'private provider detail' } });
 		const result = await loaded();

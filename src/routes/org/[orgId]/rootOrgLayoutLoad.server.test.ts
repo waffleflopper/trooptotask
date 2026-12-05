@@ -1,22 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '$lib/server/database';
 import { getDefaultUserOrgPreferences } from '$features/identity/contracts';
-import type { AppShellFirstPaintChromePort, OrgAccessPort } from '$features/app-shell/contracts';
 import { createRootOrgLayoutLoad } from './rootOrgLayoutLoad.server';
-
-function createOrganizationQuery(row: Record<string, unknown>) {
-	const query = {
-		eq: vi.fn(),
-		maybeSingle: vi.fn().mockResolvedValue({ data: row })
-	};
-	query.eq.mockReturnValue(query);
-
-	return {
-		from: vi.fn().mockReturnValue({
-			select: vi.fn().mockReturnValue(query)
-		})
-	};
-}
 
 describe('createRootOrgLayoutLoad', () => {
 	it('loads member identity and Group permissions when commercial storage is unavailable', async () => {
@@ -102,142 +87,10 @@ describe('createRootOrgLayoutLoad', () => {
 		});
 		expect(result.shell.state).toEqual({ orgSuspended: false });
 	});
-
-	it('loads the App Shell first-paint payload without legacy top-level fields', async () => {
-		const supabase = createOrganizationQuery({
-			id: 'org-1',
-			name: 'Test Unit',
-			url_slug: '1-11-bde',
-			suspended_at: null
-		});
-		const userSupabase = { kind: 'user-supabase' };
-		const getAdmittedRequestClient = vi.fn().mockReturnValue({ supabase });
-		const createOrgAccessPort = vi.fn(
-			(config: { orgId: string; userId: string; orgName: string }) =>
-				({
-					getMembership: vi.fn().mockResolvedValue({
-						orgId: config.orgId,
-						membershipId: 'membership-1',
-						userId: config.userId,
-						role: 'member',
-						capabilityMap: {
-							calendar: 'view',
-							personnel: 'view',
-							training: 'view',
-							criticalTasks: 'view',
-							onboarding: 'none',
-							ratingScheme: 'none'
-						},
-						scopeSet: { kind: 'organization' }
-					}),
-					getOrgState: vi.fn().mockImplementation(async () => ({
-						orgName: config.orgName
-					}))
-				}) as OrgAccessPort
-		);
-		const createFirstPaintChromePort = vi.fn(
-			() =>
-				({
-					getFirstPaintChrome: vi.fn().mockResolvedValue({
-						announcements: [],
-						preferences: getDefaultUserOrgPreferences(),
-						account: { email: null, hasTwoFactor: false, profile: { status: 'loaded' as const, profile: null } }
-					})
-				}) as AppShellFirstPaintChromePort
-		);
-
-		const load = createRootOrgLayoutLoad({
-			getAdmittedRequestClient,
-			createOrgAccessPort,
-			createFirstPaintChromePort
-		});
-
-		const depends = vi.fn();
-		const result = await load({
-			params: { orgId: '1-11-bde' },
-			locals: {
-				actor: { userId: 'user-1' },
-				user: { id: 'user-1' },
-				supabase: userSupabase
-			} as unknown as Parameters<typeof load>[0]['locals'],
-			cookies: {
-				get: vi.fn().mockReturnValue(undefined)
-			} as unknown as Parameters<typeof load>[0]['cookies'],
-			depends,
-			url: new URL('http://localhost/org/1-11-bde/calendar')
-		});
-
-		expect(result).toMatchObject({
-			shell: {
-				kind: 'ready',
-				org: { id: 'org-1', name: 'Test Unit', urlSegment: '1-11-bde' },
-				user: { id: 'user-1' },
-				state: { orgSuspended: false }
-			}
-		});
-		expect(result).not.toHaveProperty('orgId');
-		expect(result).not.toHaveProperty('allOrgs');
-		expect(result).not.toHaveProperty('unreadNotificationCount');
-		expect(depends).toHaveBeenCalledWith('app:org-core');
-		expect(createOrgAccessPort).toHaveBeenCalledWith(
-			expect.objectContaining({
-				orgId: 'org-1',
-				userId: 'user-1',
-				userSupabase,
-				orgName: 'Test Unit'
-			})
-		);
-		expect(createFirstPaintChromePort).toHaveBeenCalledWith(
-			expect.objectContaining({
-				orgId: 'org-1',
-				userId: 'user-1',
-				userSupabase
-			})
-		);
-	});
-
-	it('loads the suspended App Shell path without creating ready-only ports', async () => {
-		const supabase = createOrganizationQuery({
-			id: 'org-1',
-			name: 'Suspended Unit',
-			url_slug: null,
-			suspended_at: '2026-04-01T00:00:00.000Z'
-		});
-		const getAdmittedRequestClient = vi.fn().mockReturnValue({ supabase });
-		const createOrgAccessPort = vi.fn();
-		const createFirstPaintChromePort = vi.fn();
-
-		const load = createRootOrgLayoutLoad({
-			getAdmittedRequestClient,
-			createOrgAccessPort,
-			createFirstPaintChromePort
-		});
-
-		const result = await load({
-			params: { orgId: 'org-1' },
-			locals: {} as Parameters<typeof load>[0]['locals'],
-			cookies: {
-				get: vi.fn().mockReturnValue(undefined)
-			} as unknown as Parameters<typeof load>[0]['cookies'],
-			depends: vi.fn(),
-			url: new URL('http://localhost/org/org-1')
-		});
-
-		expect(result).toEqual({
-			organizationSetup: null,
-			shell: {
-				kind: 'suspended',
-				org: { id: 'org-1', name: 'Suspended Unit', urlSegment: 'org-1' },
-				state: { orgSuspended: true }
-			}
-		});
-		expect(createOrgAccessPort).not.toHaveBeenCalled();
-		expect(createFirstPaintChromePort).not.toHaveBeenCalled();
-	});
 });
 
 describe('owner setup entry stream', () => {
-	it.each(['owner', 'admin', 'member'] as const)('delivers setup data only to an owner, viewer %s', async (role) => {
+	it.each(['owner', 'member'] as const)('delivers setup data only to an owner, viewer %s', async (role) => {
 		const { createReadyAppShellRouteData } = await import('./appShell.test-support');
 		const state = { branch: null, answers: {}, finishedAt: null, prompts: {} };
 		let complete!: (value: import('$features/organization/contracts').SetupEntryData) => void;

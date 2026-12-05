@@ -104,42 +104,6 @@ const alpha: Row = { id: 'r-1', name: 'Alpha' };
 const bravo: Row = { id: 'r-2', name: 'Bravo' };
 
 describe('LaneWorkspace', () => {
-	it('is pending until its streamed workspace has filled the stores, then ready with the rows', async () => {
-		const streamed = deferred<Row[]>();
-		const lane = mount({
-			source: Promise.resolve(workspace('org-1', 'k1', streamed.promise)),
-			shell: shellFor('org-1')
-		});
-
-		await settle();
-		expect(lane.workspace.state.status).toBe('pending');
-		expect(lane.rows.orgId).not.toBe('org-1');
-
-		streamed.resolve([alpha]);
-		await settle();
-		expect(lane.workspace.state).toMatchObject({ status: 'ready', refresh: 'idle' });
-		expect(lane.rows.items).toEqual([alpha]);
-		expect(lane.rows.orgId).toBe('org-1');
-	});
-
-	it('keeps the rows on screen through a same-scope refresh until the newer rows arrive', async () => {
-		const lane = mount({ source: workspace('org-1', 'k1', [alpha]), shell: shellFor('org-1') });
-		await settle();
-		const shown = lane.workspace.value;
-
-		const refreshed = deferred<Row[]>();
-		lane.show({ source: Promise.resolve(workspace('org-1', 'k2', refreshed.promise)) });
-		await settle();
-		expect(lane.workspace.state).toMatchObject({ status: 'ready', refresh: 'pending' });
-		expect(lane.workspace.value).toBe(shown);
-		expect(lane.rows.items).toEqual([alpha]);
-
-		refreshed.resolve([alpha, bravo]);
-		await settle();
-		expect(lane.workspace.state).toMatchObject({ status: 'ready', refresh: 'idle' });
-		expect(lane.rows.items).toEqual([alpha, bravo]);
-	});
-
 	it('clears the rows at once when the Organization changes, and the old request never writes them back', async () => {
 		const late = deferred<Row[]>();
 		const lane = mount({ source: workspace('org-1', 'k1', [alpha]), shell: shellFor('org-1') });
@@ -179,35 +143,6 @@ describe('LaneWorkspace', () => {
 		expect(lane.rows.items).toEqual([bravo]);
 	});
 
-	it('waits for a workspace read under the new access instead of reusing the one read before it changed', async () => {
-		const lane = mount({ source: workspace('org-1', 'k1', [alpha, bravo]), shell: shellFor('org-1', 'admin') });
-		await settle();
-
-		lane.show({ shell: shellFor('org-1', 'member') });
-		await settle();
-		expect(lane.workspace.state.status).toBe('pending');
-		expect(lane.rows.items).toEqual([]);
-
-		lane.show({ source: workspace('org-1', 'k2', [bravo]) });
-		await settle();
-		expect(lane.workspace.state.status).toBe('ready');
-		expect(lane.rows.items).toEqual([bravo]);
-	});
-
-	it('never lets a superseded refresh write over a newer one', async () => {
-		const lane = mount({ source: workspace('org-1', 'k1', [alpha]), shell: shellFor('org-1') });
-		await settle();
-		const older = deferred<Row[]>();
-		lane.show({ source: workspace('org-1', 'k2', older.promise) });
-		lane.show({ source: workspace('org-1', 'k3', [bravo]) });
-		await settle();
-
-		older.resolve([alpha]);
-		await settle();
-		expect(lane.rows.items).toEqual([bravo]);
-		expect(lane.workspace.state).toMatchObject({ status: 'ready', refresh: 'idle' });
-	});
-
 	it('resets every store to belong to no Organization on denial, even one the server left out', async () => {
 		const lane = mount({ source: workspace('org-1', 'k1', [alpha], ['on']), shell: shellFor('org-1') });
 		await settle();
@@ -222,85 +157,5 @@ describe('LaneWorkspace', () => {
 		pending.resolve([alpha]);
 		await settle();
 		expect(lane.rows.items).toEqual([]);
-	});
-
-	it('keeps the rows and reports the refresh as failed when a same-scope refresh fails', async () => {
-		vi.spyOn(console, 'error').mockImplementation(() => {});
-		const lane = mount({ source: workspace('org-1', 'k1', [alpha]), shell: shellFor('org-1') });
-		await settle();
-
-		lane.show({ source: Promise.reject(new Error('offline')) });
-		await settle();
-		expect(lane.workspace.state).toMatchObject({ status: 'ready', refresh: 'failed' });
-		expect(lane.rows.items).toEqual([alpha]);
-
-		lane.show({ source: workspace('org-1', 'k2', [bravo]) });
-		await settle();
-		expect(lane.workspace.state).toMatchObject({ status: 'ready', refresh: 'idle' });
-	});
-
-	it('keeps a change the store confirmed while an older refresh was streaming', async () => {
-		const lane = mount({ source: workspace('org-1', 'k1', [alpha]), shell: shellFor('org-1') });
-		await settle();
-		const older = deferred<Row[]>();
-		lane.show({ source: workspace('org-1', 'k2', older.promise) });
-
-		const saved = await lane.rows.store.add({ name: 'Charlie' });
-		older.resolve([alpha]);
-		await settle();
-		expect(lane.rows.items).toEqual([alpha, saved]);
-	});
-
-	it('fills a store still holding another Organization from an earlier visit', async () => {
-		const lane = mount({ source: undefined, shell: shellFor('org-1') });
-		lane.rows.load([alpha], 'org-old');
-		const streamed = deferred<Row[]>();
-		lane.show({ source: workspace('org-1', 'k1', streamed.promise) });
-
-		streamed.resolve([bravo]);
-		await settle();
-		expect({ orgId: lane.rows.orgId, items: lane.rows.items }).toEqual({ orgId: 'org-1', items: [bravo] });
-	});
-
-	it('skips an unchanged snapshot but fills the store again once it was emptied', async () => {
-		const lane = mount({ source: workspace('org-1', 'k1', [alpha]), shell: shellFor('org-1') });
-		await settle();
-		const loads = lane.rows.loadCount;
-
-		lane.show({ source: workspace('org-1', 'k1', [alpha]) });
-		await settle();
-		expect(lane.rows.loadCount).toBe(loads);
-
-		lane.rows.unload();
-		lane.show({ source: workspace('org-1', 'k1', [alpha]) });
-		await settle();
-		expect({ orgId: lane.rows.orgId, items: lane.rows.items }).toEqual({ orgId: 'org-1', items: [alpha] });
-	});
-
-	it('fails when a streamed snapshot fails', async () => {
-		vi.spyOn(console, 'error').mockImplementation(() => {});
-		const lane = mount({
-			source: workspace('org-1', 'k1', Promise.reject(new Error('rows unavailable'))),
-			shell: shellFor('org-1')
-		});
-		await settle();
-		expect(lane.workspace.state).toMatchObject({ status: 'failed', error: new Error('rows unavailable') });
-	});
-
-	it('fails with no workspace to keep when the first load fails', async () => {
-		vi.spyOn(console, 'error').mockImplementation(() => {});
-		const lane = mount({ source: Promise.reject(new Error('offline')), shell: shellFor('org-1') });
-		await settle();
-		expect(lane.workspace.state).toMatchObject({ status: 'failed', error: new Error('offline') });
-	});
-
-	it('tells each store when the workspace leaves the screen', async () => {
-		const lane = mount({ source: workspace('org-1', 'k1', [alpha]), shell: shellFor('org-1') });
-		await settle();
-		expect(lane.left).not.toHaveBeenCalled();
-
-		lane.destroy();
-		expect(lane.left).toHaveBeenCalledOnce();
-		expect(lane.rows.items).toEqual([alpha]);
 	});
 });

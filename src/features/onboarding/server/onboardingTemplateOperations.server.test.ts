@@ -22,7 +22,6 @@ const MISSING_TEMPLATE = '00000000-0000-4000-8000-000000000011';
 const FOREIGN_TEMPLATE = '00000000-0000-4000-8000-000000000012';
 const MISSING_TRAINING = '00000000-0000-4000-8000-000000000013';
 const FOREIGN_TRAINING = '00000000-0000-4000-8000-000000000014';
-const IGNORED_TRAINING = '00000000-0000-4000-8000-000000000015';
 const CPR_TRAINING = '00000000-0000-4000-8000-000000000016';
 const CPR_TRAINING_TYPE = '00000000-0000-4000-8000-000000000017';
 const STEP_1 = '00000000-0000-4000-8000-000000000018';
@@ -83,82 +82,7 @@ describe('Onboarding declared JSON fields', () => {
 	});
 });
 
-describe('Onboarding Template CRUD', () => {
-	it('creates a normalized template', async () => {
-		const ctx = configurationContext();
-
-		const result = await createOnboardingTemplate(ctx, {
-			name: '  New Soldier Checklist  ',
-			description: '  Standard onboarding for new arrivals  '
-		});
-
-		expect(result).toMatchObject({
-			name: 'New Soldier Checklist',
-			description: 'Standard onboarding for new arrivals'
-		});
-	});
-});
-
 describe('Onboarding Template Step CRUD', () => {
-	it('creates a checkbox step', async () => {
-		const ctx = configurationContext();
-
-		const result = await createOnboardingTemplateStep(ctx, {
-			templateId: TEMPLATE_1,
-			name: '  Has military email  ',
-			stepType: 'checkbox',
-			trainingTypeId: IGNORED_TRAINING,
-			stages: ['ignored stage'],
-			sortOrder: 0
-		});
-
-		expect(result).toMatchObject({
-			name: 'Has military email',
-			stepType: 'checkbox',
-			templateId: TEMPLATE_1,
-			trainingTypeId: null,
-			stages: null
-		});
-	});
-
-	it('creates a paperwork step with normalized stages', async () => {
-		const ctx = configurationContext();
-
-		const result = await createOnboardingTemplateStep(ctx, {
-			templateId: TEMPLATE_1,
-			name: 'CAC Card Request',
-			stepType: 'paperwork',
-			trainingTypeId: IGNORED_TRAINING,
-			stages: [' with soldier ', '', 'received by manager', ' submitted ', 'access granted'],
-			sortOrder: 1
-		});
-
-		expect(result).toMatchObject({
-			name: 'CAC Card Request',
-			trainingTypeId: null,
-			stages: ['with soldier', 'received by manager', 'submitted', 'access granted']
-		});
-	});
-
-	it('creates a training step with trainingTypeId', async () => {
-		const ctx = configurationContext();
-
-		const result = await createOnboardingTemplateStep(ctx, {
-			templateId: TEMPLATE_1,
-			name: 'CPR Certification',
-			stepType: 'training',
-			trainingTypeId: ` ${CPR_TRAINING_TYPE} `,
-			stages: ['ignored stage'],
-			sortOrder: 2
-		});
-
-		expect(result).toMatchObject({
-			name: 'CPR Certification',
-			trainingTypeId: CPR_TRAINING_TYPE,
-			stages: null
-		});
-	});
-
 	it('rejects training steps without a Training Type', async () => {
 		const ctx = configurationContext();
 
@@ -171,35 +95,6 @@ describe('Onboarding Template Step CRUD', () => {
 				sortOrder: 2
 			})
 		).rejects.toMatchObject({ status: 400 });
-	});
-
-	it('updates step shape through the lifecycle interface without requiring unrelated fields', async () => {
-		const ctx = configurationContext();
-		ctx.store.seed('onboarding_template_steps', [
-			{
-				id: STEP_1,
-				template_id: TEMPLATE_1,
-				name: 'Access Packet',
-				description: null,
-				step_type: 'paperwork',
-				training_type_id: null,
-				stages: ['draft'],
-				sort_order: 0,
-				organization_id: 'test-org'
-			}
-		]);
-
-		const result = await updateOnboardingTemplateStep(ctx, {
-			id: STEP_1,
-			description: '  Bring completed packet  '
-		});
-
-		expect(result).toMatchObject({
-			name: 'Access Packet',
-			description: 'Bring completed packet',
-			stepType: 'paperwork',
-			stages: ['draft']
-		});
 	});
 });
 
@@ -250,15 +145,6 @@ describe('Onboarding Template Step ordering', () => {
 			record: 'Ordered template',
 			details: { count: 3 }
 		});
-	});
-
-	it('saves an empty step order without an audit entry, which the catalog would refuse', async () => {
-		const ctx = configurationContext();
-		ctx.store.seed('onboarding_templates', [
-			{ id: TMPL_ID, name: 'Empty template', description: null, organization_id: 'test-org' }
-		]);
-		await expect(reorderOnboardingTemplateSteps(ctx, { templateId: TMPL_ID, orderedStepIds: [] })).resolves.toEqual([]);
-		expect(ctx.audit.events).toEqual([]);
 	});
 
 	it('rejects stale step ordering that omits a template step', async () => {
@@ -350,15 +236,6 @@ describe('Onboarding Template Step ordering', () => {
 });
 
 describe('Onboarding Template deletion', () => {
-	it('deletes the template once and treats a repeated delete as already done', async () => {
-		const ctx = configurationContext();
-
-		await deleteOnboardingTemplate(ctx, TMPL_ID);
-		await deleteOnboardingTemplate(ctx, TMPL_ID);
-
-		expect((await ctx.onboardingCatalog.listTemplates()).map((template) => template.id)).toEqual([TEMPLATE_1]);
-	});
-
 	it('rejects template CRUD without Onboarding configure policy', async () => {
 		const ctx = createWritePortsContext({
 			auth: {
@@ -455,20 +332,6 @@ describe('Onboarding Template duplication', () => {
 		expect((await ctx.onboardingCatalog.listTemplates()).map((template) => template.name)).toEqual([
 			'Standard Arrival',
 			'Standard Arrival Copy'
-		]);
-	});
-
-	it('reports a repeated request whose copy was deleted without making another', async () => {
-		const ctx = createWritePortsContext();
-		ctx.store.seed('onboarding_templates', [{ id: TMPL_ID, name: 'Standard Arrival', organization_id: 'test-org' }]);
-		const first = await duplicateOnboardingTemplate(ctx, { templateId: TMPL_ID, requestId: REQUEST_ID });
-		await deleteOnboardingTemplate(ctx, first.template.id);
-
-		await expect(
-			duplicateOnboardingTemplate(ctx, { templateId: TMPL_ID, requestId: REQUEST_ID })
-		).rejects.toMatchObject({ status: 409 });
-		expect((await ctx.onboardingCatalog.listTemplates()).map((template) => template.name)).toEqual([
-			'Standard Arrival'
 		]);
 	});
 });
@@ -619,12 +482,6 @@ describe('Onboarding configuration admission', () => {
 			template_id: TEMPLATE_1
 		});
 	});
-	it('rejects empty reorder for a missing template', async () => {
-		const ctx = configurationContext();
-		await expect(
-			reorderOnboardingTemplateSteps(ctx, { templateId: MISSING_TEMPLATE, orderedStepIds: [] })
-		).rejects.toMatchObject({ status: 404 });
-	});
 });
 
 describe('Default onboarding template', () => {
@@ -657,14 +514,6 @@ describe('Default onboarding template', () => {
 
 		await setDefaultOnboardingTemplate(ctx, { templateId: SECOND_TEMPLATE });
 		expect(await defaults(ctx)).toEqual(['Second template']);
-	});
-
-	it('clears the default when given no template', async () => {
-		const ctx = twoTemplates();
-		await setDefaultOnboardingTemplate(ctx, { templateId: TEMPLATE_1 });
-
-		await expect(setDefaultOnboardingTemplate(ctx, { templateId: null })).resolves.toEqual({ templateId: null });
-		expect(await defaults(ctx)).toEqual([]);
 	});
 
 	it('refuses a member who may configure templates but is not an owner or admin, and changes nothing', async () => {

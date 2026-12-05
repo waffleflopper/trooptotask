@@ -919,8 +919,8 @@ Tasking under `Brigade CG visit`, then cancel that Event. Note the Tasking ids.
 
 ### Lower-level checks
 
-`src/features/calendar/events/eventModel.test.ts`, `eventOperations.server.test.ts`,
-`components/EventDialog.svelte.test.ts` and `components/eventLabels.test.ts` cover the draft rules, the operations and
+`src/features/calendar/events/eventModel.test.ts`, `eventOperations.server.test.ts` and
+`components/EventDialog.svelte.test.ts` cover the draft rules, the operations and
 the dialog below the UI. The Tasking counterparts live under `src/features/calendar/taskings/`, and
 `supabase/tests/calendar_taskings.sql` covers Tasking access, attribution, Activity and the transition function.
 `supabase/tests/calendar_event_tasking_summaries.sql` proves, as ordinary Organization-wide and Group-scoped users, that

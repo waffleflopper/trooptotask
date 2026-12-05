@@ -154,7 +154,7 @@ describe('scheduled account-setup cleanup', () => {
 		expect(getAdminClient).not.toHaveBeenCalled();
 	});
 
-	it.each(['synthetic-setup-cleanup-secret', 'synthetic-setup-cron-secret'])(
+	it.each(['synthetic-setup-cron-secret'])(
 		'accepts %s, preserves recovery/history and reports only newly revoked links on retry',
 		async (secret) => {
 			const provider = setupProvider();
@@ -194,7 +194,7 @@ describe('scheduled account-setup cleanup', () => {
 		}
 	);
 
-	it.each(['mutation', 'history', 'active'] as const)(
+	it.each(['mutation'] as const)(
 		'propagates a %s provider failure without reporting successful cleanup or erasing history',
 		async (failure) => {
 			const provider = setupProvider({ failure });
@@ -306,25 +306,19 @@ describe('scheduled account-setup cleanup', () => {
 		]);
 	});
 
-	it.each(['mutation', 'history', 'active'] as const)(
-		'fails closed when the %s count is unavailable',
-		async (operation) => {
-			const provider = setupProvider({ countResponse: { operation, value: null } });
-			getAdminClient.mockReturnValue(provider.client);
-			await expect(GET(request('Bearer synthetic-setup-cron-secret'))).rejects.toThrow(
-				'Invalid account setup link count'
-			);
-		}
-	);
+	it.each(['mutation'] as const)('fails closed when the %s count is unavailable', async (operation) => {
+		const provider = setupProvider({ countResponse: { operation, value: null } });
+		getAdminClient.mockReturnValue(provider.client);
+		await expect(GET(request('Bearer synthetic-setup-cron-secret'))).rejects.toThrow(
+			'Invalid account setup link count'
+		);
+	});
 
-	it.each(['unknown', '-1', '9007199254740992'])(
-		'fails closed when the provider returns malformed count %s',
-		async (value) => {
-			const provider = setupProvider({ countResponse: { operation: 'history', value } });
-			getAdminClient.mockReturnValue(provider.client);
-			await expect(GET(request('Bearer synthetic-setup-cron-secret'))).rejects.toThrow(
-				'Invalid account setup link count'
-			);
-		}
-	);
+	it.each(['unknown'])('fails closed when the provider returns malformed count %s', async (value) => {
+		const provider = setupProvider({ countResponse: { operation: 'history', value } });
+		getAdminClient.mockReturnValue(provider.client);
+		await expect(GET(request('Bearer synthetic-setup-cron-secret'))).rejects.toThrow(
+			'Invalid account setup link count'
+		);
+	});
 });

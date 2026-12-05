@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RanksSettingsData, SettingsRankCatalogRow, SettingsRankServicePackOption } from '../settingsSectionTypes';
 import Page from './+page.svelte';
 import { toastStore } from '$lib/stores/toast.svelte';
-import { endOrganizationLifetime } from '$lib/stores/core';
 
 type ActionResult = { type: 'success' | 'failure' | 'error'; status?: number; data?: Record<string, unknown> };
 type HeldSubmission = (opts: {
@@ -216,7 +215,6 @@ function renderRankPage(ranks: SettingsRankCatalogRow[], canManageCatalog = true
 	const show = (next: SettingsRankCatalogRow[], form: { rankError?: string; success?: boolean } | null) =>
 		view.rerender({ data: { ranksSettings: rankSettings(next) } as never, form, params: { orgId: 'org-1' } });
 	return {
-		unmount: view.unmount,
 		reload: async (next: SettingsRankCatalogRow[]) => {
 			await show(next, null);
 			await vi.runAllTimersAsync();
@@ -228,33 +226,6 @@ function renderRankPage(ranks: SettingsRankCatalogRow[], canManageCatalog = true
 				update: async () => {
 					await show(next, { success: true });
 					(document.activeElement as HTMLElement | null)?.blur();
-				}
-			});
-			await vi.runAllTimersAsync();
-		},
-		// A thrown action: SvelteKit's update() would apply the error page, replacing the editor.
-		throws: async () => {
-			const update = vi.fn(async () => {
-				document.body.innerHTML = '<h1>500</h1>';
-			});
-			await heldSubmissions[heldSubmissions.length - 1]({ result: { type: 'error', status: 500 }, update });
-			await vi.runAllTimersAsync();
-			return update;
-		},
-		saveThenRefreshFails: async (data: Record<string, unknown> = {}) => {
-			await heldSubmissions[heldSubmissions.length - 1]({
-				result: { type: 'success', data },
-				update: async () => {
-					throw new Error('refresh failed');
-				}
-			});
-			await vi.runAllTimersAsync();
-		},
-		fail: async (message: string) => {
-			await heldSubmissions[heldSubmissions.length - 1]({
-				result: { type: 'failure' },
-				update: async () => {
-					await show(ranks, { rankError: message });
 				}
 			});
 			await vi.runAllTimersAsync();
@@ -276,120 +247,6 @@ async function click(element: HTMLElement) {
 }
 
 describe('turning ranks on and off', () => {
-	it('Turn all on sends no request and shows no note when the block is already on', async () => {
-		renderRankPage([WO1, CW2]);
-
-		await click(screen.getByRole('button', { name: 'Turn all Warrant Officer ranks on' }));
-
-		expect(heldPosts).toEqual([]);
-		expect(within(block('Warrant Officer')).getByRole('status')).toBeEmptyDOMElement();
-		expect(chip('Warrant Officer 1')).toHaveAttribute('aria-pressed', 'true');
-		expect(chip('Chief Warrant Officer 2')).toHaveAttribute('aria-pressed', 'true');
-	});
-
-	it('Turn all on overrides a pending off toggle when confirmed ranks are already on', async () => {
-		renderRankPage([WO1, CW2]);
-		await click(chip('Chief Warrant Officer 2'));
-		await click(screen.getByRole('button', { name: 'Turn all Warrant Officer ranks on' }));
-		await heldPosts[0].answer({ type: 'success', data: { success: true } });
-
-		expect(heldPosts[1].fields).toEqual([
-			['code', 'CW2'],
-			['state', 'active'],
-			['code', 'WO1'],
-			['state', 'active']
-		]);
-		await heldPosts[1].answer({ type: 'success', data: { success: true } });
-		expect(chip('Chief Warrant Officer 2')).toHaveAttribute('aria-pressed', 'true');
-	});
-
-	it('accepts edits after the previous Organization shell finishes disposal', async () => {
-		renderRankPage([SGT]);
-		endOrganizationLifetime();
-		await click(chip('Sergeant'));
-		expect(heldPosts.map((post) => post.path)).toEqual(['/org/org-1/settings/ranks']);
-		await heldPosts[0].answer({ type: 'success', data: { success: true } });
-		expect(chip('Sergeant')).toHaveAttribute('aria-pressed', 'false');
-	});
-
-	it.each(['page', 'Organization'])('drops queued edits and completion effects after leaving the %s', async (scope) => {
-		const page = renderRankPage([SGT]);
-		await click(chip('Sergeant'));
-		await click(chip('Sergeant'));
-		if (scope === 'page') page.unmount();
-		else endOrganizationLifetime();
-		history.replaceState(null, '', '/org/org-2/settings/ranks');
-		await heldPosts[0].answer({ type: 'success', data: { success: true } });
-		expect(heldPosts.map((post) => post.path)).toEqual(['/org/org-1/settings/ranks']);
-		expect(invalidateAll).not.toHaveBeenCalled();
-		if (scope === 'Organization') {
-			expect(chip('Sergeant')).toHaveAttribute('aria-pressed', 'true');
-		}
-	});
-
-	it('Turn all off includes a pending toggle that fails and Undo restores confirmed states', async () => {
-		const page = renderRankPage([WO1, CW2, CW3]);
-		await click(chip('Chief Warrant Officer 2'));
-		await click(screen.getByRole('button', { name: 'Turn all Warrant Officer ranks off' }));
-		await heldPosts[0].answer({ type: 'failure', status: 500 });
-		expect(heldPosts[1].fields).toEqual([
-			['code', 'CW3'],
-			['state', 'retired'],
-			['code', 'CW2'],
-			['state', 'retired'],
-			['code', 'WO1'],
-			['state', 'retired']
-		]);
-		await heldPosts[1].answer({ type: 'success', data: { success: true } });
-		await page.reload([off(WO1), off(CW2), CW3]);
-		expect(chip('Chief Warrant Officer 2')).toHaveAttribute('aria-pressed', 'false');
-		await click(screen.getByRole('button', { name: 'Undo' }));
-		expect(heldPosts[2].fields).toEqual([
-			['code', 'CW3'],
-			['state', 'retired'],
-			['code', 'CW2'],
-			['state', 'active'],
-			['code', 'WO1'],
-			['state', 'active']
-		]);
-	});
-
-	it('keeps a failed chip error when a different chip in its category saves', async () => {
-		renderRankPage([WO1, CW2]);
-		await click(chip('Chief Warrant Officer 2'));
-		await click(chip('Warrant Officer 1'));
-		await heldPosts[0].answer({ type: 'failure', status: 403, data: { rankError: 'Access denied.' } });
-		await heldPosts[1].answer({ type: 'success', data: { success: true } });
-		expect(chip('Chief Warrant Officer 2')).toHaveAttribute('aria-pressed', 'true');
-		expect(chip('Warrant Officer 1')).toHaveAttribute('aria-pressed', 'false');
-		expect(within(block('Warrant Officer')).getByRole('alert')).toHaveTextContent('Access denied.');
-	});
-
-	it('Undo uses a confirmed toggle before the refreshed catalog arrives', async () => {
-		renderRankPage([WO1, CW2]);
-		await click(chip('Chief Warrant Officer 2'));
-		await heldPosts[0].answer({ type: 'success', data: { success: true } });
-		await click(screen.getByRole('button', { name: 'Turn all Warrant Officer ranks off' }));
-		await heldPosts[1].answer({ type: 'success', data: { success: true } });
-		await click(screen.getByRole('button', { name: 'Undo' }));
-		expect(heldPosts[2].fields).toEqual([
-			['code', 'CW2'],
-			['state', 'retired'],
-			['code', 'WO1'],
-			['state', 'active']
-		]);
-		expect(chip('Chief Warrant Officer 2')).toHaveAttribute('aria-pressed', 'false');
-		expect(chip('Warrant Officer 1')).toHaveAttribute('aria-pressed', 'true');
-	});
-
-	it('shows each branch with how many of its ranks are on', () => {
-		renderRankPage([LT, WO1, CW2, CW3, SGT]);
-
-		expect(screen.getByRole('tab', { name: /Army/ })).toHaveTextContent(/4 of 5 on/);
-		expect(chip('Warrant Officer 1')).toHaveAttribute('aria-pressed', 'true');
-		expect(chip('Chief Warrant Officer 3')).toHaveAttribute('aria-pressed', 'false');
-	});
-
 	it('turns a rank off at once and saves it as one change', async () => {
 		const page = renderRankPage([LT, WO1, SGT]);
 
@@ -411,40 +268,6 @@ describe('turning ranks on and off', () => {
 
 		await page.reload([LT, WO1, off(SGT)]);
 		expect(chip('Sergeant')).toHaveAttribute('aria-pressed', 'false');
-	});
-
-	it('puts the rank back and shows the server message when the change fails', async () => {
-		renderRankPage([LT, WO1, SGT]);
-
-		await click(chip('Sergeant'));
-		await heldPosts[0].answer({ type: 'failure', status: 403, data: { rankError: 'Access denied.' } });
-
-		expect(chip('Sergeant')).toHaveAttribute('aria-pressed', 'true');
-		expect(within(block('Enlisted')).getByRole('alert')).toHaveTextContent('Access denied.');
-	});
-
-	it('keeps the last click on a rank when an earlier one fails', async () => {
-		renderRankPage([LT, WO1, SGT]);
-
-		await click(chip('Sergeant'));
-		await click(chip('Sergeant'));
-		await heldPosts[0].answer({ type: 'failure', status: 500 });
-
-		expect(chip('Sergeant')).toHaveAttribute('aria-pressed', 'true');
-		expect(heldPosts[1].fields).toEqual([
-			['code', 'SGT'],
-			['state', 'active']
-		]);
-	});
-
-	it('names the people who keep a held rank that is turned off', async () => {
-		renderRankPage([LT, WO1, CW2, SGT]);
-
-		await click(chip('Chief Warrant Officer 2'));
-
-		const note = within(block('Warrant Officer')).getByRole('status');
-		expect(note).toHaveTextContent(/CW2/);
-		expect(note).toHaveTextContent(/\b3 people\b/);
 	});
 
 	it('turns a whole category off in one write and Undo restores each rank as it was', async () => {
@@ -563,121 +386,6 @@ describe('custom rank names', () => {
 		expect(document.activeElement).toBe(nameButton('DET-SGT'));
 	});
 
-	it.each(['unmount', 'Organization lifetime'] as const)(
-		'ignores a save reply after %s without moving focus',
-		async (leave) => {
-			const page = renderRankPage([rankEntry()]);
-			await openNames();
-			await click(nameButton('DET-SGT'));
-			submitWith(screen.getByRole('button', { name: 'Save DET-SGT' }));
-			const reply = heldSubmissions[0];
-			if (leave === 'unmount') {
-				page.unmount();
-				renderRankPage([rankEntry()]);
-				await openNames();
-				await click(nameButton('DET-SGT'));
-			} else {
-				endOrganizationLifetime();
-			}
-			const label = screen.getByLabelText('Label');
-			label.focus();
-			const update = vi.fn(async () => {});
-
-			await reply({ result: { type: 'success', data: { code: 'DET-SGT' } }, update });
-			await vi.runAllTimersAsync();
-
-			expect(update).not.toHaveBeenCalled();
-			expect(toastStore.success).not.toHaveBeenCalled();
-			expect(document.activeElement).toBe(label);
-			expect(screen.getByRole('button', { name: 'Save DET-SGT' })).toBeEnabled();
-		}
-	);
-
-	it('ignores feedback and focus if the Organization lifetime ends while applying a save', async () => {
-		renderRankPage([rankEntry()]);
-		await openNames();
-		await click(nameButton('DET-SGT'));
-		submitWith(screen.getByRole('button', { name: 'Save DET-SGT' }));
-		const label = screen.getByLabelText('Label');
-		await heldSubmissions[0]({
-			result: { type: 'success', data: { code: 'DET-SGT' } },
-			update: async () => {
-				endOrganizationLifetime();
-				label.focus();
-			}
-		});
-		await vi.runAllTimersAsync();
-
-		expect(toastStore.success).not.toHaveBeenCalled();
-		expect(document.activeElement).toBe(label);
-		expect(screen.getByRole('button', { name: 'Save DET-SGT' })).toBeEnabled();
-	});
-
-	it('renames and removes an Organization rank filed under a branch', async () => {
-		const lead = rankEntry({ code: 'SEC-LEAD', service: 'army', serviceLabel: 'Army' });
-		const page = renderRankPage([SGT, lead]);
-
-		await openNames();
-		await click(nameButton('SEC-LEAD'));
-		await fireEvent.input(screen.getByLabelText('Label'), { target: { value: 'Section Lead' } });
-		submitWith(screen.getByRole('button', { name: 'Save SEC-LEAD' }));
-		expect(submittedForms.map(({ action, fields }) => [action, fields.code, fields.service, fields.label])).toEqual([
-			['?/saveRank', 'SEC-LEAD', 'army', 'Section Lead']
-		]);
-		await page.succeedWith([SGT, { ...lead, label: 'Section Lead' }]);
-
-		await click(screen.getByRole('button', { name: 'Remove' }));
-		await fireEvent.click(
-			within(screen.getByRole('alertdialog', { name: 'Remove SEC-LEAD' })).getByRole('button', { name: 'Remove rank' })
-		);
-		expect(submittedForms.at(-1)).toEqual({ action: '?/deleteRank', fields: { code: 'SEC-LEAD' } });
-	});
-
-	it('keeps the typed values and marks the field the server rejected', async () => {
-		const page = renderRankPage([rankEntry()]);
-
-		await openNames();
-		await click(nameButton('DET-SGT'));
-		await fireEvent.input(screen.getByLabelText('Label'), { target: { value: 'Detachment Lead' } });
-		await fireEvent.input(screen.getByLabelText('Tie-break'), { target: { value: '' } });
-		submitWith(screen.getByRole('button', { name: 'Save DET-SGT' }));
-		await page.fail('Tie-break order must be a whole number.');
-
-		const tieBreak = screen.getByLabelText('Tie-break');
-		expect(tieBreak).toHaveAttribute('aria-invalid', 'true');
-		expect(tieBreak).toHaveAccessibleDescription(expect.stringContaining('Tie-break order must be a whole number.'));
-		expect(screen.getByLabelText('Label')).toHaveValue('Detachment Lead');
-	});
-
-	it('keeps the typed values and shows an error in place when the save action throws', async () => {
-		const page = renderRankPage([rankEntry()]);
-
-		await openNames();
-		await click(nameButton('DET-SGT'));
-		await fireEvent.input(screen.getByLabelText('Label'), { target: { value: 'Detachment Lead' } });
-		submitWith(screen.getByRole('button', { name: 'Save DET-SGT' }));
-		const update = await page.throws();
-
-		expect(update).not.toHaveBeenCalled();
-		expect(screen.getByLabelText('Label')).toHaveValue('Detachment Lead');
-		expect(screen.getByRole('alert')).toBeVisible();
-		expect(screen.getByRole('button', { name: 'Save DET-SGT' })).toBeEnabled();
-	});
-
-	it('keeps the draft and shows the reload error when a saved rank cannot refresh the page', async () => {
-		const page = renderRankPage([rankEntry()]);
-
-		await openNames();
-		await click(nameButton('DET-SGT'));
-		await fireEvent.input(screen.getByLabelText('Label'), { target: { value: 'Detachment Lead' } });
-		submitWith(screen.getByRole('button', { name: 'Save DET-SGT' }));
-		await page.saveThenRefreshFails({ code: 'DET-SGT' });
-
-		expect(screen.getByLabelText('Label')).toHaveValue('Detachment Lead');
-		expect(screen.getByRole('alert')).toBeVisible();
-		expect(toastStore.success).not.toHaveBeenCalled();
-	});
-
 	it('removes an unused custom rank after a destructive confirmation', async () => {
 		const page = renderRankPage([rankEntry(), rankEntry({ code: 'OTHER', label: 'Other Sergeant' })]);
 
@@ -719,17 +427,6 @@ describe('custom rank names', () => {
 		await page.succeedWith([SGT, rankEntry({ code: 'NEW-1', label: 'New rank' })], { code: 'NEW-1' });
 		expect(screen.queryByLabelText('Code')).toBeNull();
 		expect(chip('New rank')).toHaveAttribute('aria-pressed', 'true');
-	});
-
-	it('closes the draft on Escape and returns focus to + Custom rank', async () => {
-		renderRankPage([SGT]);
-
-		await click(screen.getByRole('button', { name: '+ Custom rank' }));
-		await fireEvent.keyDown(screen.getByLabelText('Code'), { key: 'Escape' });
-		await vi.runAllTimersAsync();
-
-		expect(screen.queryByLabelText('Code')).toBeNull();
-		expect(document.activeElement).toBe(screen.getByRole('button', { name: '+ Custom rank' }));
 	});
 });
 

@@ -52,30 +52,6 @@ const template = {
 };
 
 describe('/api/onboarding/start-options route config', () => {
-	it('reads templates and the rank catalog for someone who can also add the Person', async () => {
-		const ctx = createTestContext();
-		seedStartOptions(ctx);
-
-		expect(await handleUseCaseRequest(_getConfig, ctx, {}, () => ctx)).toEqual({
-			templates: [template],
-			hasTemplateSteps: true,
-			rankCatalog: [
-				{
-					organizationId: 'test-org',
-					code: 'SPC',
-					label: 'Specialist',
-					service: 'army',
-					category: 'enlisted',
-					payGrade: 'E-4',
-					state: 'active',
-					source: 'default',
-					sortOrder: 0
-				}
-			],
-			rankCatalogUnavailable: false
-		});
-	});
-
 	it('leaves the rank catalog out for an Onboarding operator who cannot add People, and refuses a viewer', async () => {
 		const auth = (onboarding: 'operate' | 'view') => ({
 			role: 'member' as const,

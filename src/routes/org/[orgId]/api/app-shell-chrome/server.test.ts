@@ -28,19 +28,4 @@ describe('GET AppShell chrome HTTP mapping', () => {
 			expect(createAppShellRequest).not.toHaveBeenCalled();
 		}
 	);
-
-	it.each(['notification-count', 'organization-switcher'] as const)(
-		'preserves generic optional %s failure as JSON',
-		async (part) => {
-			deferred.mockResolvedValue({ part, ok: false, reason: 'Unable to load app shell chrome' });
-			const response = await GET(event(`?part=${part}`));
-			expect(response.status).toBe(200);
-			expect(await response.json()).toEqual({ part, ok: false, reason: 'Unable to load app shell chrome' });
-		}
-	);
-
-	it('retains the canonical redirect instead of wrapping it in optional-chrome JSON', async () => {
-		deferred.mockRejectedValue({ status: 308, location: '/org/clinic/api/app-shell-chrome?part=notification-count' });
-		await expect(GET(event('?part=notification-count'))).rejects.toMatchObject({ status: 308 });
-	});
 });

@@ -4,7 +4,6 @@ import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { personnelStore } from '$features/personnel';
 import type { Personnel, PersonnelWorkspaceResult } from '$features/personnel/contracts';
-import { getDefaultUserOrgPreferences } from '$features/identity/contracts';
 
 const navigation = vi.hoisted(() => ({
 	goto: vi.fn(),
@@ -127,61 +126,6 @@ afterEach(() => {
 });
 
 describe('Personnel route archive retry lifetime', () => {
-	it.each(['immediate', 'deferred'] as const)(
-		'preserves failed-only selection through same-Organization refresh after %s bootstrap',
-		async (bootstrap) => {
-			const firstWorkspace = deferred<PersonnelWorkspaceResult>();
-			const nextWorkspace = deferred<PersonnelWorkspaceResult>();
-			const refreshCompleted = deferred<void>();
-			const send = vi
-				.fn()
-				.mockResolvedValueOnce(
-					Response.json({
-						archivedIds: [],
-						approvalRequestedIds: ['bravo'],
-						errors: [{ id: 'alpha', message: 'source write failed' }]
-					})
-				)
-				.mockResolvedValueOnce(Response.json({ archivedIds: ['alpha'], approvalRequestedIds: [], errors: [] }));
-			vi.stubGlobal('fetch', send);
-			const view = render(RouteHarness, {
-				Layout,
-				Page,
-				data: routeData('a', bootstrap === 'immediate' ? workspace('a', [alpha, bravo]) : firstWorkspace.promise)
-			});
-			if (bootstrap === 'deferred') firstWorkspace.resolve(workspace('a', [alpha, bravo]));
-			await screen.findByText('Alpha, Test');
-			navigation.invalidate.mockImplementationOnce(async () => {
-				await view.rerender({ data: routeData('a', nextWorkspace.promise) });
-				await refreshCompleted.promise;
-			});
-			await select(['Select SGT Alpha, Test', 'Select SGT Bravo, Test']);
-			await submit();
-			await waitFor(() => expect(navigation.invalidate).toHaveBeenCalledExactlyOnceWith('app:personnel-data'));
-			expect(screen.getByRole('checkbox', { name: 'Select SGT Alpha, Test' }).getAttribute('aria-checked')).toBe(
-				'true'
-			);
-			expect(screen.getByRole('checkbox', { name: 'Select SGT Bravo, Test' }).getAttribute('aria-checked')).toBe(
-				'false'
-			);
-			expect(send).toHaveBeenCalledOnce();
-
-			nextWorkspace.resolve(workspace('a', [alpha, bravo]));
-			await settle(nextWorkspace.promise);
-			expect(screen.getByRole('checkbox', { name: 'Select SGT Alpha, Test' }).getAttribute('aria-checked')).toBe(
-				'true'
-			);
-			expect(archiveButton()).toHaveProperty('disabled', true);
-			refreshCompleted.resolve();
-			await waitFor(() => expect(archiveButton()).toHaveProperty('disabled', false));
-			expect(send).toHaveBeenCalledOnce();
-			await submit();
-			await waitFor(() => expect(feedback.success).toHaveBeenCalledOnce());
-			expect(submittedIds(send)).toEqual([['alpha', 'bravo'], ['alpha']]);
-			expect(personnelStore.getById('bravo')).toBeTruthy();
-		}
-	);
-
 	it.each(['success', 'failure'] as const)(
 		'disposes A’s held %s result while B retains its own pending selection',
 		async (outcome) => {
@@ -257,72 +201,5 @@ describe('Personnel route archive retry lifetime', () => {
 		await waitFor(() => expect(feedback.success).toHaveBeenCalledOnce());
 		expect(submittedIds(send)).toEqual([['alpha', 'bravo'], ['alpha']]);
 		expect(personnelStore.getById('bravo')).toBeTruthy();
-	});
-
-	it.each(['initial', 'new-Organization'] as const)(
-		'replaces the roster with a load error and a working retry when the %s load rejects with no saved workspace for that Organization',
-		async (phase) => {
-			const reload = vi.fn();
-			vi.stubGlobal('location', { ...window.location, reload });
-			const pending = deferred<PersonnelWorkspaceResult>();
-			const initialWorkspace = deferred<PersonnelWorkspaceResult>();
-			const view = render(RouteHarness, {
-				data: routeData('a', phase === 'initial' ? pending.promise : initialWorkspace.promise),
-				Layout,
-				Page
-			});
-			if (phase === 'new-Organization') {
-				initialWorkspace.resolve(workspace('a', [alpha]));
-				await settle(initialWorkspace.promise);
-				await screen.findByText('Alpha, Test');
-				await view.rerender({ data: routeData('b', pending.promise) });
-			}
-			pending.reject(new Error(`${phase} workspace unavailable`));
-			const alert = await screen.findByRole('alert');
-			expect(alert.textContent).toContain('Unable to load Personnel');
-			expect(screen.queryByText('Alpha, Test')).toBeNull();
-			expect(screen.queryByRole('button', { name: 'Archive' })).toBeNull();
-			await fireEvent.click(screen.getByRole('button', { name: 'Retry Personnel' }));
-			expect(reload).toHaveBeenCalledTimes(1);
-		}
-	);
-});
-
-describe('Personnel route roster view mode', () => {
-	const prefersAlphabetical = () => ({
-		...getDefaultUserOrgPreferences(),
-		roster: { viewMode: 'alphabetical' as const }
-	});
-	const pressed = (name: 'A-Z' | 'Group') => screen.getByRole('button', { name }).getAttribute('aria-pressed');
-
-	it('opens each Organization in the view its viewer saved for that Organization', async () => {
-		const first = render(RouteHarness, {
-			Layout,
-			Page,
-			data: routeData('a', workspace('a', [alpha])),
-			preferences: prefersAlphabetical()
-		});
-		await screen.findByText('Alpha, Test');
-		expect([pressed('A-Z'), pressed('Group')]).toEqual(['true', 'false']);
-		first.unmount();
-
-		render(RouteHarness, { Layout, Page, data: routeData('b', workspace('b', [currentB])) });
-		await screen.findByText('CurrentB, Test');
-		expect([pressed('A-Z'), pressed('Group')]).toEqual(['false', 'true']);
-	});
-
-	it('saves the view the viewer picks to their preferences for the Organization', async () => {
-		const saved = prefersAlphabetical();
-		const send = vi.fn().mockResolvedValue(Response.json(saved));
-		vi.stubGlobal('fetch', send);
-		render(RouteHarness, { Layout, Page, data: routeData('a', workspace('a', [alpha])) });
-		await screen.findByText('Alpha, Test');
-
-		await fireEvent.click(screen.getByRole('button', { name: 'A-Z' }));
-
-		expect(pressed('A-Z')).toBe('true');
-		await waitFor(() => expect(send).toHaveBeenCalledOnce());
-		expect(send.mock.calls[0][0]).toBe('/org/a/api/user-preferences');
-		expect(JSON.parse(String(send.mock.calls[0][1].body))).toEqual({ roster: { viewMode: 'alphabetical' } });
 	});
 });

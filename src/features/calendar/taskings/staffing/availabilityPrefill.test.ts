@@ -16,18 +16,6 @@ const execution = { startsOn: '2030-10-19', endsOn: '2030-10-23' };
 const query = (href: string) => new URL(href, 'https://app.test').searchParams;
 
 describe('Set availability link', () => {
-	it('is read back as the same people and dates', () => {
-		const href = setAvailabilityHref('c-co', TASKING, execution, [ALICE, BRUNO]);
-
-		expect(new URL(href, 'https://app.test').pathname).toBe('/org/c-co/calendar/bulk');
-		expect(readAvailabilityPrefill(query(href))).toEqual({
-			taskingId: TASKING,
-			personnelIds: [ALICE, BRUNO],
-			startDate: '2030-10-19',
-			endDate: '2030-10-23'
-		});
-	});
-
 	it('drops anything that is not a person id, and repeats', () => {
 		const params = new URLSearchParams({
 			tasking: TASKING,

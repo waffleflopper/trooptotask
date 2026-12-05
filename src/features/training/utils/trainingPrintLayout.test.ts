@@ -13,17 +13,6 @@ function printed(rows: Row[]): Row[] {
 }
 
 describe('chunkPrintColumns', () => {
-	it('prints every short group once, in order', () => {
-		const rows: Row[] = [
-			{ label: '1st Platoon', percent: 92 },
-			{ label: 'Headquarters', percent: 71 },
-			{ label: 'Dental', percent: null }
-		];
-
-		printed(rows).forEach((row, index) => expect(row).toBe(rows[index]));
-		expect(printed(rows)).toHaveLength(rows.length);
-	});
-
 	it('prints every duty role of a wide roster once, in order, including roles with no applicable requirements', () => {
 		const rows: Row[] = Array.from({ length: 22 }, (_, index) => ({
 			label: `Patient Administration Specialist ${index + 1}`,
@@ -46,9 +35,5 @@ describe('chunkPrintColumns', () => {
 		];
 
 		expect(printed(rows)).toEqual(rows);
-	});
-
-	it('prints no matrix sheets for an empty roster', () => {
-		expect(chunkPrintColumns([], label)).toEqual([]);
 	});
 });

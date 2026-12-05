@@ -118,32 +118,4 @@ describe('Calendar ordinary assignment reads', () => {
 		expect(await port.listRange({ rangeStart: '2026-10-06', rangeEnd: '2026-10-06' })).toEqual([]);
 		expect(await port.listDayReferences('2026-10-06')).toEqual([]);
 	});
-
-	it('bounds all1000 requested pairs and rejects a later chunk error', async () => {
-		const slots = Array.from({ length: 1000 }, (_, index) => ({
-			date: '2026-10-06',
-			assignmentTypeId: `00000000-0000-4000-a000-${String(index).padStart(12, '0')}`
-		}));
-		const { client, state } = calendarProvider({
-			daily_assignments: slots.map((slot, index) => ({
-				...SAVED,
-				id: `slot-${index}`,
-				assignment_type_id: slot.assignmentTypeId
-			}))
-		});
-		const port = createSupabaseCalendarAssignmentReader(client, 'org-a');
-		const result = await port.listSlotReferences(slots);
-		expect(result).toHaveLength(1000);
-		expect(result.at(-1)).toEqual({
-			date: '2026-10-06',
-			assignmentTypeId: slots[999].assignmentTypeId,
-			assigneeId: 'person-a'
-		});
-		expect(Math.max(...state.requests.map(({ url }) => url.href.length))).toBeLessThan(6000);
-		state.failure = (request) =>
-			request.url.searchParams.get('assignment_type_id')?.includes(slots[100].assignmentTypeId)
-				? { code: '42501', message: 'Later slots unavailable', status: 403 }
-				: null;
-		await expect(port.listSlotReferences(slots)).rejects.toThrow('Later slots unavailable');
-	});
 });

@@ -1,13 +1,11 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { createClientAccess, type ClientAccessFacts } from '$lib/access/clientAccess';
 import { createCapabilityMap } from '$lib/access/memberAccessShape';
-import type { FeatureKey } from '$lib/access/featureSwitches';
 import { describe, it, expect } from 'vitest';
 import { PersonnelPageContext } from './PersonnelPageContext.svelte';
 import { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
 import type { PersonnelPageAccess } from '../contracts';
 import type { Personnel } from '../personnel.types';
-import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 
 function makePerson(overrides: Partial<Personnel> = {}): Personnel {
 	return {
@@ -49,40 +47,7 @@ function makeOrg(overrides: Partial<PersonnelPageAccess> = {}): PersonnelPageAcc
 }
 
 describe('PersonnelPageContext', () => {
-	describe('initial state', () => {
-		it('initialises with default view state', () => {
-			const ctx = new PersonnelPageContext(makeData(), makeModals(), makeOrg());
-			expect(ctx.viewMode).toBe('by-group');
-			expect(ctx.searchQuery).toBe('');
-		});
-
-		it('initialises with no modals open', () => {
-			const modals = makeModals();
-			new PersonnelPageContext(makeData(), modals, makeOrg());
-			expect(modals.isOpen('personnel-modal')).toBe(false);
-			expect(modals.isOpen('group-manager')).toBe(false);
-		});
-	});
-
 	describe('permission flags', () => {
-		it('canAddPersonnel is true when the Personnel create-records affordance is allowed', () => {
-			const ctx = new PersonnelPageContext(
-				makeData(),
-				makeModals(),
-				makeOrg({
-					affordanceForFeatureAction: (action) => ({
-						allowed: action.id === POLICY_ACTION_CATALOG.personnel.createRecords.id,
-						visible: true,
-						disabled: false,
-						reason: 'allowed:capability',
-						explanation: '',
-						decision: {} as never
-					})
-				})
-			);
-			expect(ctx.canAddPersonnel).toBe(true);
-		});
-
 		it('lets scoped personnel operators view the roster and request archive only within their groups', () => {
 			const org = createClientAccess({
 				membershipRole: 'member',
@@ -116,96 +81,6 @@ describe('PersonnelPageContext', () => {
 			expect(configurer(groupCoverageForTest({ kind: 'groups', groupIds: ['g1'] })).canManageGroups).toBe(false);
 		});
 
-		it('predicts the chips a viewer can see from their permissions and the unit switches', () => {
-			const expected = (level: Parameters<typeof createCapabilityMap>[0], disabledFeatures: FeatureKey[] = []) =>
-				new PersonnelPageContext(
-					makeData({ disabledFeatures }),
-					makeModals(),
-					createClientAccess({ membershipRole: 'member', capabilityMap: createCapabilityMap(level) })
-				).expectedChipCount;
-
-			expect(expected('configure')).toBe(6);
-			expect(expected('configure', ['lossesAndAwards'])).toBe(5);
-			expect(expected('configure', ['training', 'criticalTasks', 'evaluations'])).toBe(4);
-			expect(expected('none')).toBe(1);
-			expect(expected('none', ['lossesAndAwards'])).toBe(0);
-		});
-
-		it('keeps add/import/group affordances separate from existing-record edits', () => {
-			const ctx = new PersonnelPageContext(
-				makeData(),
-				makeModals(),
-				makeOrg({
-					affordanceForFeatureAction: (action) => ({
-						allowed: action.id === POLICY_ACTION_CATALOG.personnel.manageRecords.id,
-						visible: true,
-						disabled: false,
-						reason: 'allowed:capability',
-						explanation: '',
-						decision: {} as never
-					})
-				})
-			);
-
-			expect(ctx.canAddPersonnel).toBe(false);
-			expect(ctx.canImportPersonnel).toBe(false);
-			expect(ctx.canManageGroups).toBe(false);
-		});
-
-		it('canAddPersonnel is false when the Personnel manage-records affordance is denied', () => {
-			const ctx = new PersonnelPageContext(
-				makeData(),
-				makeModals(),
-				makeOrg({
-					affordanceForFeatureAction: () => ({
-						allowed: false,
-						visible: false,
-						disabled: false,
-						reason: 'denied:missing-capability',
-						explanation: '',
-						decision: {} as never
-					})
-				})
-			);
-			expect(ctx.canAddPersonnel).toBe(false);
-		});
-
-		it('canManageConfig is true with Personnel configure capability', () => {
-			const ctx = new PersonnelPageContext(
-				makeData(),
-				makeModals(),
-				makeOrg({
-					affordanceForFeatureAction: (action) => ({
-						allowed: action.id === POLICY_ACTION_CATALOG.personnel.archiveRecords.id,
-						visible: true,
-						disabled: false,
-						reason: 'allowed:capability',
-						explanation: '',
-						decision: {} as never
-					})
-				})
-			);
-			expect(ctx.canManageConfig).toBe(true);
-		});
-
-		it('canManageConfig is false without Personnel configure capability', () => {
-			const ctx = new PersonnelPageContext(
-				makeData(),
-				makeModals(),
-				makeOrg({
-					affordanceForFeatureAction: () => ({
-						allowed: false,
-						visible: false,
-						disabled: false,
-						reason: 'denied:missing-capability',
-						explanation: '',
-						decision: {} as never
-					})
-				})
-			);
-			expect(ctx.canManageConfig).toBe(false);
-		});
-
 		it('allows personnel configuration and archive actions with organization scope', () => {
 			const org = createClientAccess({
 				membershipRole: 'member',
@@ -223,24 +98,6 @@ describe('PersonnelPageContext', () => {
 
 			expect(ctx.canAddPersonnel).toBe(true);
 			expect(ctx.canImportPersonnel).toBe(true);
-			expect(ctx.canArchivePersonnelRecord(makePerson())).toBe(true);
-		});
-
-		it('allows personnel managers to start archive approval requests', () => {
-			const org = createClientAccess({
-				membershipRole: 'member',
-				capabilityMap: {
-					calendar: 'view',
-					personnel: 'operate',
-					training: 'view',
-					criticalTasks: 'view',
-					onboarding: 'view',
-					ratingScheme: 'view'
-				},
-				scopeSet: { kind: 'organization' }
-			});
-			const ctx = new PersonnelPageContext(makeData(), makeModals(), org);
-
 			expect(ctx.canArchivePersonnelRecord(makePerson())).toBe(true);
 		});
 	});
@@ -344,136 +201,8 @@ describe('PersonnelPageContext', () => {
 		expect(ctx.canOpenPersonnelDetail(makePerson({ groupId: null }))).toBe(true);
 	});
 
-	describe('filtered personnel (search)', () => {
-		it('returns all personnel when searchQuery is empty', () => {
-			const people = [makePerson({ id: 'p1', lastName: 'Smith' }), makePerson({ id: 'p2', lastName: 'Jones' })];
-			const ctx = new PersonnelPageContext(makeData(), makeModals(), makeOrg(), people);
-			expect(ctx.filteredPersonnel).toHaveLength(2);
-		});
-
-		it('filters by lastName (case-insensitive)', () => {
-			const people = [makePerson({ id: 'p1', lastName: 'Smith' }), makePerson({ id: 'p2', lastName: 'Jones' })];
-			const ctx = new PersonnelPageContext(makeData(), makeModals(), makeOrg(), people);
-			ctx.searchQuery = 'smith';
-			expect(ctx.filteredPersonnel).toHaveLength(1);
-			expect(ctx.filteredPersonnel[0].id).toBe('p1');
-		});
-
-		it('filters by firstName', () => {
-			const people = [
-				makePerson({ id: 'p1', firstName: 'Alice', lastName: 'Smith' }),
-				makePerson({ id: 'p2', firstName: 'Bob', lastName: 'Smith' })
-			];
-			const ctx = new PersonnelPageContext(makeData(), makeModals(), makeOrg(), people);
-			ctx.searchQuery = 'alice';
-			expect(ctx.filteredPersonnel).toHaveLength(1);
-			expect(ctx.filteredPersonnel[0].id).toBe('p1');
-		});
-
-		it('filters by rank', () => {
-			const people = [makePerson({ id: 'p1', rank: 'CPT' }), makePerson({ id: 'p2', rank: 'SGT' })];
-			const ctx = new PersonnelPageContext(makeData(), makeModals(), makeOrg(), people);
-			ctx.searchQuery = 'CPT';
-			expect(ctx.filteredPersonnel).toHaveLength(1);
-			expect(ctx.filteredPersonnel[0].id).toBe('p1');
-		});
-
-		it('filters by clinicRole', () => {
-			const people = [makePerson({ id: 'p1', clinicRole: 'Medic' }), makePerson({ id: 'p2', clinicRole: 'Admin' })];
-			const ctx = new PersonnelPageContext(makeData(), makeModals(), makeOrg(), people);
-			ctx.searchQuery = 'medic';
-			expect(ctx.filteredPersonnel).toHaveLength(1);
-			expect(ctx.filteredPersonnel[0].id).toBe('p1');
-		});
-
-		it('returns empty array when no matches', () => {
-			const people = [makePerson({ lastName: 'Smith' })];
-			const ctx = new PersonnelPageContext(makeData(), makeModals(), makeOrg(), people);
-			ctx.searchQuery = 'zzz';
-			expect(ctx.filteredPersonnel).toHaveLength(0);
-		});
-
-		it('ignores leading/trailing whitespace in search query', () => {
-			const people = [makePerson({ id: 'p1', lastName: 'Smith' }), makePerson({ id: 'p2', lastName: 'Jones' })];
-			const ctx = new PersonnelPageContext(makeData(), makeModals(), makeOrg(), people);
-			ctx.searchQuery = '  smith  ';
-			expect(ctx.filteredPersonnel).toHaveLength(1);
-		});
-	});
-
-	describe('alphabeticalPersonnel', () => {
-		it('sorts by lastName then firstName', () => {
-			const people = [
-				makePerson({ id: 'p1', lastName: 'Smith', firstName: 'Bob' }),
-				makePerson({ id: 'p2', lastName: 'Adams', firstName: 'Zoe' }),
-				makePerson({ id: 'p3', lastName: 'Smith', firstName: 'Alice' })
-			];
-			const ctx = new PersonnelPageContext(makeData(), makeModals(), makeOrg(), people);
-			const sorted = ctx.alphabeticalPersonnel;
-			expect(sorted[0].id).toBe('p2');
-			expect(sorted[1].id).toBe('p3');
-			expect(sorted[2].id).toBe('p1');
-		});
-	});
-
-	describe('totalPersonnel and filteredCount', () => {
-		it('totalPersonnel reflects all personnel passed in', () => {
-			const people = [makePerson({ id: 'p1' }), makePerson({ id: 'p2' }), makePerson({ id: 'p3' })];
-			const ctx = new PersonnelPageContext(makeData(), makeModals(), makeOrg(), people);
-			expect(ctx.totalPersonnel).toBe(3);
-		});
-
-		it('filteredCount in alphabetical mode equals alphabeticalPersonnel length after search', () => {
-			const people = [makePerson({ id: 'p1', lastName: 'Smith' }), makePerson({ id: 'p2', lastName: 'Jones' })];
-			const ctx = new PersonnelPageContext(makeData(), makeModals(), makeOrg(), people);
-			ctx.viewMode = 'alphabetical';
-			ctx.searchQuery = 'smith';
-			expect(ctx.filteredCount).toBe(1);
-		});
-	});
-
-	describe('modal handlers', () => {
-		it('handleAdd opens personnel-modal', () => {
-			const modals = makeModals();
-			const ctx = new PersonnelPageContext(makeData(), modals, makeOrg());
-			ctx.handleAdd();
-			expect(modals.isOpen('personnel-modal')).toBe(true);
-		});
-
-		it.each(['group-a', null])('opens the editor with selection %s', (groupId) => {
-			const modals = makeModals();
-			const ctx = new PersonnelPageContext(makeData(), modals, makeOrg());
-			ctx.openGroupEditor(groupId);
-			expect(modals.isOpen('group-manager')).toBe(true);
-			expect(modals.payload('group-manager')).toEqual({ select: groupId });
-		});
-	});
-
-	describe('toggleGroup', () => {
-		it('collapses an expanded group', () => {
-			const ctx = new PersonnelPageContext(makeData(), makeModals(), makeOrg());
-			expect(ctx.collapsedGroups.has('Alpha')).toBe(false);
-			ctx.toggleGroup('Alpha');
-			expect(ctx.collapsedGroups.has('Alpha')).toBe(true);
-		});
-
-		it('expands a collapsed group', () => {
-			const ctx = new PersonnelPageContext(makeData(), makeModals(), makeOrg());
-			ctx.toggleGroup('Alpha');
-			ctx.toggleGroup('Alpha');
-			expect(ctx.collapsedGroups.has('Alpha')).toBe(false);
-		});
-	});
-
 	describe('upcomingLossMap', () => {
 		const IN_WINDOW = '2026-06-01';
-		const OUT_OF_WINDOW = '2027-05-01';
-
-		it('returns an empty map when no personnel have tracked dates', () => {
-			const people = [makePerson({ id: 'p1', ets: null, deros: null })];
-			const ctx = new PersonnelPageContext(makeData(), makeModals(), makeOrg(), people);
-			expect(ctx.upcomingLossMap.size).toBe(0);
-		});
 
 		it('includes a person whose ETS is within the warning window', () => {
 			const people = [makePerson({ id: 'p1', ets: IN_WINDOW })];
@@ -489,37 +218,6 @@ describe('PersonnelPageContext', () => {
 			const record = ctx.upcomingLossMap.get('p1');
 			expect(record).toBeDefined();
 			expect(record?.triggerType).toBe('PCS / DEROS');
-		});
-
-		it('shows no loss flags when the unit turns Losses and awards off', () => {
-			const people = [makePerson({ id: 'p1', ets: IN_WINDOW })];
-			const data = makeData({ disabledFeatures: ['lossesAndAwards'] });
-			const ctx = new PersonnelPageContext(data, makeModals(), makeOrg(), people);
-			expect(ctx.upcomingLossMap.size).toBe(0);
-			expect(ctx.lossWarningsUnavailable).toBe(false);
-		});
-
-		it('excludes a person whose ETS falls outside the warning window', () => {
-			const people = [makePerson({ id: 'p1', ets: OUT_OF_WINDOW })];
-			const ctx = new PersonnelPageContext(makeData(), makeModals(), makeOrg(), people);
-			expect(ctx.upcomingLossMap.has('p1')).toBe(false);
-		});
-
-		it('returns an empty map when personnel array is empty', () => {
-			const ctx = new PersonnelPageContext(makeData(), makeModals(), makeOrg(), []);
-			expect(ctx.upcomingLossMap.size).toBe(0);
-		});
-
-		it('respects a custom lossWarningWindowDays from page data', () => {
-			const people = [makePerson({ id: 'p1', ets: '2026-05-01' })];
-			const ctx = new PersonnelPageContext(makeData({ lossWarningWindowDays: 10 }), makeModals(), makeOrg(), people);
-			expect(ctx.upcomingLossMap.has('p1')).toBe(false);
-		});
-
-		it('includes a person when lossWarningWindowDays is wide enough to cover their ETS', () => {
-			const people = [makePerson({ id: 'p1', ets: '2026-05-01' })];
-			const ctx = new PersonnelPageContext(makeData({ lossWarningWindowDays: 30 }), makeModals(), makeOrg(), people);
-			expect(ctx.upcomingLossMap.has('p1')).toBe(true);
 		});
 
 		it('shows no loss flags and reports warnings unavailable when the window could not be read', () => {

@@ -16,15 +16,6 @@ function seedPeople(ctx: ReturnType<typeof createTestContext>) {
 }
 
 describe('Personnel artifact request admission', () => {
-	it('shares one admitted parent read across concurrent Dashboard artifact streams', async () => {
-		const ctx = createTestContext();
-		seedPeople(ctx);
-		const parentRead = vi.spyOn(ctx.rawStore, 'findOne');
-		const context = testPersonnelArtifactsContext(ctx);
-		await expect(Promise.all(lists.map((list) => list(context, 'alpha')))).resolves.toEqual([[], [], []]);
-		expect(parentRead.mock.calls.filter(([table]) => table === 'personnel')).toHaveLength(1);
-	});
-
 	it('caches Group rejection without reading any of the three sensitive tables', async () => {
 		const ctx = createTestContext();
 		seedPeople(ctx);

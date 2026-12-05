@@ -53,11 +53,4 @@ describe('Organization invitation support facts', () => {
 			])
 		).rejects.toThrow('Unable');
 	});
-	it('needs no provider access when there are no Access Requests', async () => {
-		await expect(
-			reader(async () => {
-				throw new Error('No read should be needed');
-			}).listInvitationOrigins([])
-		).resolves.toEqual(new Map());
-	});
 });

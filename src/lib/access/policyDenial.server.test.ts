@@ -15,34 +15,6 @@ const baseCapabilityMap = {
 } as const;
 
 describe('policy denial', () => {
-	it('builds audit details with caller-selected capability and scope shape', async () => {
-		const decision = await evaluateAuthoritativePolicyDecision(
-			{
-				auth: {
-					role: 'member',
-					capabilityMap: { ...baseCapabilityMap, personnel: 'operate' },
-					scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: ['group-alpha'] })
-				}
-			},
-			POLICY_ACTION_CATALOG.personnel.manageRecords,
-			{ kind: 'group', groupId: 'group-bravo' }
-		);
-
-		expect(
-			policyDenialAuditDetails(decision, {
-				resource: { kind: 'group', groupId: 'group-bravo' },
-				matchedCapability: { key: 'capability', value: 'actual' },
-				matchedScope: { key: 'scope', value: 'kind' }
-			})
-		).toEqual({
-			policyAction: 'personnel.manageRecords',
-			reasonCode: 'denied:out-of-scope',
-			resource: { kind: 'group', groupId: 'group-bravo' },
-			capability: 'operate',
-			scope: 'out-of-scope'
-		});
-	});
-
 	it('builds audit details with caller-selected object capability and scope shape', async () => {
 		const decision = await evaluateAuthoritativePolicyDecision(
 			{

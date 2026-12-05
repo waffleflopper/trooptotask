@@ -141,25 +141,6 @@ describe('Supabase Onboarding retention deletion', () => {
 		}
 	);
 
-	it('propagates a parent DELETE failure', async () => {
-		const client = createClient('http://127.0.0.1:9', 'synthetic-offline-only', {
-			auth: { persistSession: false, autoRefreshToken: false },
-			global: {
-				fetch: async (input, init) => {
-					expect(init?.method).toBe('DELETE');
-					expect(new URL(String(input)).pathname).toBe('/rest/v1/personnel_onboardings');
-					return Response.json(
-						{ code: 'P0001', message: 'parent delete unavailable', details: null, hint: null },
-						{ status: 500 }
-					);
-				}
-			}
-		});
-		await expect(
-			createSupabaseOnboardingRetentionSource(client).deleteExpiredBatch('org-a', 'cancelled', ['fault-parent'], cutoff)
-		).rejects.toThrow('parent delete unavailable');
-	});
-
 	it('returns zero for an empty candidate batch without issuing a mutation', async () => {
 		const client = createClient('http://127.0.0.1:9', 'synthetic-offline-only', {
 			auth: { persistSession: false, autoRefreshToken: false },

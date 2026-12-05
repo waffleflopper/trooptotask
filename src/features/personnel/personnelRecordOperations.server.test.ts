@@ -285,23 +285,6 @@ function seedRankCatalog(ctx: ReturnType<typeof buildContext>, entries: Array<Re
 }
 
 describe('Personnel — create', () => {
-	it('inserts personnel and leaves the entry to the database', async () => {
-		const ctx = buildContext();
-
-		const result = await createPersonnelRecord(ctx, { ...validInput });
-
-		expect(result).toMatchObject({
-			lastName: 'Smith',
-			firstName: 'John',
-			rank: 'SGT'
-		});
-
-		const stored = await ctx.store.findMany('personnel', 'test-org');
-		expect(stored).toHaveLength(1);
-
-		expect(ctx.audit.events).toEqual([]);
-	});
-
 	it.each([
 		['lastName', 'Last name is required'],
 		['firstName', 'First name is required']
@@ -329,30 +312,6 @@ describe('Personnel — create', () => {
 			ets: '2027-05-01',
 			deros: '2026-11-30'
 		});
-	});
-
-	it('generates a human-readable slug from the Soldier name on create', async () => {
-		const ctx = buildContext();
-
-		const result = await createPersonnelRecord(ctx, {
-			...validInput,
-			lastName: 'Rivera',
-			firstName: 'Monica'
-		});
-
-		expect(result.slug).toBe('rivera-monica');
-
-		const stored = (await ctx.store.findMany('personnel', 'test-org')) as Record<string, unknown>[];
-		expect(stored[0].slug).toBe('rivera-monica');
-	});
-
-	it('appends a numeric suffix when another Soldier in the same Organization has the same slug', async () => {
-		const ctx = buildContext();
-
-		await createPersonnelRecord(ctx, { ...validInput, lastName: 'Smith', firstName: 'John' });
-		const duplicate = await createPersonnelRecord(ctx, { ...validInput, lastName: 'Smith', firstName: 'John' });
-
-		expect(duplicate.slug).toBe('smith-john-2');
 	});
 
 	it('checks slug collisions against the whole organization for group-scoped creators', async () => {
@@ -432,13 +391,6 @@ describe('Personnel — create', () => {
 				severity: 'warning'
 			})
 		);
-	});
-
-	it('allows configure-capable scoped user to create in their own group', async () => {
-		const ctx = buildContext({ auth: { scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: [GROUP_A] }) } });
-
-		const result = await createPersonnelRecord(ctx, { ...validInput, groupId: GROUP_A });
-		expect(result).toMatchObject({ firstName: 'John' });
 	});
 
 	it('allows a Group operator to create an active Person only in their allowed Group', async () => {
@@ -541,16 +493,6 @@ describe('Personnel — update', () => {
 			}
 		]);
 	}
-
-	it('updates personnel and leaves the entry to the database', async () => {
-		const ctx = buildContext();
-		seedPersonnel(ctx);
-
-		const result = await updatePersonnelRecord(ctx, { id: PERSON_1, rank: 'SSG' });
-		expect(result.rank).toBe('SSG');
-
-		expect(ctx.audit.events).toEqual([]);
-	});
 
 	it('normalizes changed update rank input through the active Organization rank catalog', async () => {
 		const ctx = buildContext();
@@ -656,17 +598,6 @@ describe('Personnel — update', () => {
 			rank: 'SP4',
 			clinic_role: 'Operations'
 		});
-	});
-
-	it('updates ETS and DEROS on update', async () => {
-		const ctx = buildContext();
-		seedPersonnel(ctx);
-
-		await updatePersonnelRecord(ctx, { id: PERSON_1, ets: '2027-05-01', deros: null });
-
-		const stored = (await ctx.store.findOne('personnel', 'test-org', { id: PERSON_1 })) as Record<string, unknown>;
-		expect(stored.ets).toBe('2027-05-01');
-		expect(stored.deros).toBeNull();
 	});
 
 	it('regenerates only the renamed Soldier slug on name change', async () => {

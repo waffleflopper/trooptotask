@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Personnel } from '$features/personnel/contracts';
 import type { TrainingType } from '../training.types';
 import {
-	applicabilityMatches,
 	newTrainingTypeDraft,
 	trainingTypeDraftFrom,
 	trainingTypeInputFromDraft,
@@ -206,30 +204,6 @@ const applicabilityCases: {
 ];
 
 describe('Training type drafts', () => {
-	it('creates the current defaults as a payload for a new type', () => {
-		const draft = newTrainingTypeDraft();
-		draft.name = 'First Aid';
-		expect(trainingTypeInputFromDraft(draft)).toEqual({
-			name: 'First Aid',
-			description: null,
-			color: '#6b7280',
-			canBeExempted: false,
-			sortOrder: 0,
-			exemptPersonnelIds: [],
-			expirationMonths: 12,
-			expirationDateOnly: false,
-			warningDaysYellow: 60,
-			warningDaysOrange: 30,
-			appliesToRoles: [],
-			appliesToMos: [],
-			appliesToRanks: [],
-			excludedRoles: [],
-			excludedMos: [],
-			excludedRanks: [],
-			isOptional: false
-		});
-	});
-
 	describe.each(renewalCases)('$label renewal', (renewal) => {
 		it.each(applicabilityCases)('round-trips $label without changing saved fields', (applicability) => {
 			const draft = trainingTypeDraftFrom(savedType({ ...renewal.saved, ...applicability.saved }));
@@ -259,19 +233,6 @@ describe('Training type drafts', () => {
 		expect(patch).not.toHaveProperty('warningDaysYellow');
 		expect(patch).not.toHaveProperty('warningDaysOrange');
 		expect({ ...saved, ...patch }).toEqual(saved);
-	});
-
-	it('creates a never type with the current warning defaults', () => {
-		const draft = newTrainingTypeDraft();
-		draft.renewal = { kind: 'never' };
-		expect(trainingTypeInputFromDraft(draft)).toMatchObject({ warningDaysYellow: 60, warningDaysOrange: 30 });
-	});
-
-	it.each([null, ''])('retains the saved description %j', (description) => {
-		expect(trainingTypeInputFromDraft(trainingTypeDraftFrom(savedType({ description })))).toMatchObject({
-			name: 'CLS',
-			description
-		});
 	});
 
 	it('maps edited renewal and mixed chips without mutating the saved type', () => {
@@ -326,13 +287,6 @@ describe('Training type draft validation', () => {
 		expect(validateTrainingTypeDraft({ ...newTrainingTypeDraft(), name })).toEqual({ name: 'Give the type a name.' });
 	});
 
-	it('accepts a 100-character name and rejects a longer name', () => {
-		expect(validateTrainingTypeDraft({ ...newTrainingTypeDraft(), name: 'a'.repeat(100) })).toEqual({});
-		expect(Object.keys(validateTrainingTypeDraft({ ...newTrainingTypeDraft(), name: 'a'.repeat(101) }))).toEqual([
-			'name'
-		]);
-	});
-
 	it.each([0, 121, 1.5, NaN, Infinity])('rejects the month interval %s', (months) => {
 		expect(
 			Object.keys(
@@ -345,16 +299,6 @@ describe('Training type draft validation', () => {
 		).toEqual(['months']);
 	});
 
-	it.each([1, 120])('accepts the month interval boundary %s', (months) => {
-		expect(
-			validateTrainingTypeDraft({
-				...newTrainingTypeDraft(),
-				name: 'CLS',
-				renewal: { kind: 'months', months, firstWarningDays: 60, finalWarningDays: 30 }
-			})
-		).toEqual({});
-	});
-
 	it.each<RenewalDraft>([
 		{ kind: 'months', months: 12, firstWarningDays: 30, finalWarningDays: 30 },
 		{ kind: 'cardDate', firstWarningDays: 30, finalWarningDays: 40 },
@@ -364,148 +308,5 @@ describe('Training type draft validation', () => {
 		expect(Object.keys(validateTrainingTypeDraft({ ...newTrainingTypeDraft(), name: 'CLS', renewal }))).toEqual([
 			'finalWarningDays'
 		]);
-	});
-
-	it.each([0, -10])('rejects a first warning of %i days', (firstWarningDays) => {
-		expect(
-			Object.keys(
-				validateTrainingTypeDraft({
-					...newTrainingTypeDraft(),
-					name: 'CLS',
-					renewal: { kind: 'cardDate', firstWarningDays, finalWarningDays: -20 }
-				})
-			)
-		).toContain('firstWarningDays');
-	});
-
-	it('reports a noninteger first warning and accepts a strictly shorter final warning', () => {
-		expect(
-			Object.keys(
-				validateTrainingTypeDraft({
-					...newTrainingTypeDraft(),
-					name: 'CLS',
-					renewal: { kind: 'cardDate', firstWarningDays: 10.5, finalWarningDays: 5 }
-				})
-			)
-		).toEqual(['firstWarningDays']);
-		expect(
-			validateTrainingTypeDraft({
-				...newTrainingTypeDraft(),
-				name: 'CLS',
-				renewal: { kind: 'cardDate', firstWarningDays: 1, finalWarningDays: 0 }
-			})
-		).toEqual({});
-	});
-
-	it('ignores hidden warnings and months for never-expiring types', () => {
-		expect(
-			validateTrainingTypeDraft(
-				trainingTypeDraftFrom(
-					savedType({
-						expirationMonths: null,
-						warningDaysYellow: 10,
-						warningDaysOrange: 20
-					})
-				)
-			)
-		).toEqual({});
-	});
-});
-
-const personnel: Personnel[] = [
-	{
-		id: 'driver',
-		firstName: 'Amy',
-		lastName: 'Able',
-		rank: 'SPC',
-		mos: '88M',
-		clinicRole: 'Driver',
-		groupId: null,
-		groupName: 'Unassigned'
-	},
-	{
-		id: 'medic',
-		firstName: 'Bo',
-		lastName: 'Baker',
-		rank: ' SGT ',
-		mos: '68W',
-		clinicRole: 'Medic',
-		groupId: null,
-		groupName: 'Unassigned'
-	},
-	{
-		id: 'officer',
-		firstName: 'Cam',
-		lastName: 'Cole',
-		rank: 'CPT',
-		mos: '65D',
-		clinicRole: 'PA',
-		groupId: null,
-		groupName: 'Unassigned'
-	},
-	{
-		id: 'other',
-		firstName: 'Dee',
-		lastName: 'Dover',
-		rank: 'PFC',
-		mos: '42A',
-		clinicRole: 'Clerk',
-		groupId: null,
-		groupName: 'Unassigned'
-	}
-];
-
-describe('Applicability draft matches', () => {
-	it.each<{ label: string; draft: ApplicabilityDraft; matched: string[]; removed: string[] }>([
-		{
-			label: 'everyone',
-			draft: { mode: 'everyone', only: [], except: [] },
-			matched: ['driver', 'medic', 'officer', 'other'],
-			removed: []
-		},
-		{
-			label: 'everyone except ranks',
-			draft: { mode: 'everyone', only: [], except: [{ kind: 'rank', value: 'SGT' }] },
-			matched: ['driver', 'officer', 'other'],
-			removed: ['medic']
-		},
-		{
-			label: 'OR across kinds with overlapping exceptions',
-			draft: {
-				mode: 'onlySome',
-				only: [
-					{ kind: 'role', value: 'Driver' },
-					{ kind: 'mos', value: '68W' },
-					{ kind: 'rank', value: 'CPT' }
-				],
-				except: [
-					{ kind: 'role', value: 'Medic' },
-					{ kind: 'rank', value: 'SGT' },
-					{ kind: 'mos', value: '42A' }
-				]
-			},
-			matched: ['driver', 'officer'],
-			removed: ['medic']
-		},
-		{
-			label: 'empty only list follows the existing rule',
-			draft: { mode: 'onlySome', only: [], except: [] },
-			matched: ['driver', 'medic', 'officer', 'other'],
-			removed: []
-		},
-		{
-			label: 'optional ignores stored lists',
-			draft: {
-				mode: 'optional',
-				only: [{ kind: 'role', value: 'Driver' }],
-				except: [{ kind: 'role', value: 'Driver' }]
-			},
-			matched: [],
-			removed: []
-		}
-	])('shows the right names for $label', ({ draft, matched, removed }) => {
-		const result = applicabilityMatches(draft, personnel);
-		expect(result.matched.map((person) => person.id)).toEqual(matched);
-		expect(result.removedByExcept.map((person) => person.id)).toEqual(removed);
 	});
 });

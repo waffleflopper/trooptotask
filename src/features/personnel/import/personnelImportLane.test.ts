@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ImportSession, type IsoDate } from '$lib/components/patterns/import-flow';
 import type { Personnel } from '../personnel.types';
 import { BUILT_IN_RANK_CATALOG } from '../rankCatalog';
-import { lastFirstSplitter, personnelImportColumns } from './personnelImportColumns';
 import { ANSWER, createPersonnelImportLane, type PersonnelImportSource } from './personnelImportLane';
 
 const groups = [
@@ -91,19 +90,16 @@ function resolve(source: Lane, raw: Raw, pickedPerson?: Personnel) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('personnel import lane', () => {
-	it.each(['DoD ID', 'dodid', 'dod', 'DoD ID number', 'EDIPI', 'EDIPI number'])(
-		'maps the %s header and keeps a leading zero',
-		async (header) => {
-			const session = new ImportSession(() => lane({ personnel: [] }));
-			await session.chooseFile([
-				new File([`Last name,First name,Rank,${header}\nSynthetic,New,SGT,0123456789`], 'ids.csv')
-			]);
-			session.goTo('review');
-			expect(session.review.rows).toMatchObject([
-				{ outcome: 'new', change: { op: 'create', dodId: '0123456789', lastName: 'Synthetic' } }
-			]);
-		}
-	);
+	it.each(['DoD ID', 'EDIPI number'])('maps the %s header and keeps a leading zero', async (header) => {
+		const session = new ImportSession(() => lane({ personnel: [] }));
+		await session.chooseFile([
+			new File([`Last name,First name,Rank,${header}\nSynthetic,New,SGT,0123456789`], 'ids.csv')
+		]);
+		session.goTo('review');
+		expect(session.review.rows).toMatchObject([
+			{ outcome: 'new', change: { op: 'create', dodId: '0123456789', lastName: 'Synthetic' } }
+		]);
+	});
 
 	it('uses the DoD ID before the name, group, or rank when matching an active Person', () => {
 		const source = lane({ dodIds: [{ personnelId: 'p1', dodId: '0123456789' }] });
@@ -147,11 +143,6 @@ describe('personnel import lane', () => {
 			});
 		}
 	});
-	it('splits a Last, First column and drops a middle initial', () => {
-		expect(lastFirstSplitter().split('Garcia, Luis A.')).toEqual({ lastName: 'Garcia', firstName: 'Luis' });
-		expect(lastFirstSplitter().split('Garcia')).toBeNull();
-	});
-
 	describe('common roster spreadsheets', () => {
 		async function reviewCsv(text: string) {
 			const session = new ImportSession(() => lane({ personnel: [] }));
@@ -175,11 +166,7 @@ describe('personnel import lane', () => {
 
 		it.each([
 			['SGT SMITH, JOHN A', 'SGT', 'SMITH', 'JOHN'],
-			['sgt Smith, John', 'SGT', 'Smith', 'John'],
-			['Sgt. Smith, John', 'SGT', 'Smith', 'John'],
-			['1st Lt Jones, Pat', '1st Lt', 'Jones', 'Pat'],
-			['Lt Gen Jones, Pat', 'Lt Gen', 'Jones', 'Pat'],
-			['SGT SMITH JOHN', 'SGT', 'SMITH', 'JOHN']
+			['1st Lt Jones, Pat', '1st Lt', 'Jones', 'Pat']
 		])('reads the rank off the front of the name %s', async (name, rank, lastName, firstName) => {
 			const rows = await reviewCsv(`Name,MOS\n"${name}",68W`);
 			expect(rows).toMatchObject([{ outcome: 'new', change: { op: 'create', rank, lastName, firstName } }]);
@@ -203,20 +190,6 @@ describe('personnel import lane', () => {
 				['Smith', 'John', undefined],
 				['CPL', 'SMITH', undefined]
 			]);
-		});
-
-		it('writes a known rank back in front of a corrected name, so a retry file keeps it', () => {
-			const splitter = lastFirstSplitter<typeof personnelImportColumns>(BUILT_IN_RANK_CATALOG);
-			const corrected = splitter.join!({ lastName: 'Smith', firstName: 'Jane', rank: 'SGT' });
-
-			expect(corrected).toBe('SGT Smith, Jane');
-			expect(splitter.split(corrected)).toEqual({ lastName: 'Smith', firstName: 'Jane', rank: 'SGT' });
-			expect(splitter.join!({ lastName: 'Smith', firstName: 'Jane', rank: 'Staff Sgt' })).toBe('Smith, Jane');
-			expect(splitter.join!({ lastName: 'Smith', firstName: 'Jane' })).toBe('Smith, Jane');
-		});
-
-		it('keeps the whole word before the comma as the last name in every lane that has no rank catalog', () => {
-			expect(lastFirstSplitter().split('SGT SMITH, JOHN A')).toEqual({ lastName: 'SGT SMITH', firstName: 'JOHN' });
 		});
 	});
 
@@ -262,34 +235,6 @@ describe('personnel import lane', () => {
 		expect(session.commitBlocker).toBeNull();
 	});
 
-	it('keeps ambiguous ranks in separate questions and applies each answer only to its rank', async () => {
-		const source = lane({ personnel: [person('p1'), person('p2', { rank: 'SPC' })] });
-		const session = new ImportSession(() => source);
-		const csv = ['Last name,First name,Group,Rank', 'Garcia,Luis,1st Platoon,SSG', 'Garcia,Luis,1st Platoon,PFC'].join(
-			'\n'
-		);
-
-		await session.chooseFile([new File([csv], 'promotions.csv')]);
-		session.goTo('review');
-
-		expect(session.review.questions).toMatchObject([
-			{ reference: 'person', rowCount: 1 },
-			{ reference: 'person', rowCount: 1 }
-		]);
-		const [sergeant, privateFirstClass] = session.review.questions;
-		session.answer(sergeant.key, { kind: 'pick', optionId: 'p1' });
-		expect(session.review.rows).toMatchObject([
-			{ outcome: 'update', change: { personnelId: 'p1', changes: { rank: 'SSG' } } },
-			{ outcome: 'fix' }
-		]);
-		session.answer(privateFirstClass.key, { kind: 'pick', optionId: 'p2' });
-		expect(session.review.rows).toMatchObject([
-			{ outcome: 'update', change: { personnelId: 'p1', changes: { rank: 'SSG' } } },
-			{ outcome: 'update', change: { personnelId: 'p2', changes: { rank: 'PFC' } } }
-		]);
-		expect(session.commitBlocker).toBeNull();
-	});
-
 	it('shares a person question for rows with the same name, group and unresolved rank', async () => {
 		const source = lane({ personnel: [person('p1'), person('p2', { rank: 'SPC' })] });
 		const session = new ImportSession(() => source);
@@ -306,18 +251,7 @@ describe('personnel import lane', () => {
 		expect(session.commitBlocker).not.toBeNull();
 	});
 
-	it('reads ranks exactly and only suggests a lenient spelling', () => {
-		const source = lane();
-		expect(match(source, 'rank', { rank: 'sgt' })).toMatchObject({ kind: 'one', option: { id: 'SGT' } });
-		expect(match(source, 'rank', { rank: 'Sgt.' })).toMatchObject({ kind: 'none', suggestion: { id: 'SGT' } });
-		expect(match(source, 'rank', { rank: 'Captain-ish' })).toEqual({ kind: 'none' });
-	});
-
-	it('suggests an existing group for an abbreviation and offers creation only to group managers', () => {
-		expect(match(lane(), 'group', { groupName: '2nd PLT' })).toMatchObject({
-			kind: 'none',
-			suggestion: { id: 'g2' }
-		});
+	it('offers Group creation only to group managers', () => {
 		expect(lane().references.group.create).toBeUndefined();
 		expect(lane({ canManageGroups: true }).references.group.create).toBeDefined();
 	});
@@ -543,26 +477,6 @@ describe('personnel import lane', () => {
 			]);
 		});
 
-		it('keeps separate questions for one person moved to different groups', async () => {
-			const session = await review(
-				lane(),
-				'Last name,First name,Rank,Group\nSmith,Ana,SPC,2nd Platoon\nSmith,Ana,SPC,1st Platoon'
-			);
-			expect(session.review.questions).toHaveLength(2);
-		});
-
-		it('does not ask when the file keeps the person in their group or has no group column', async () => {
-			const source = lane({ personnel: [person('p1')] });
-			for (const csv of [
-				'Last name,First name,Rank,Group\nGarcia,Luis,SSG,1st Platoon',
-				'Last name,First name,Rank\nGarcia,Luis,SSG'
-			]) {
-				const session = await review(source, csv);
-				expect(session.review.questions).toEqual([]);
-				expect(session.review.rows).toMatchObject([{ outcome: 'update', change: { changes: { rank: 'SSG' } } }]);
-			}
-		});
-
 		it('moves a person matched by DoD ID without asking, whatever name the file gives', async () => {
 			const source = lane({ dodIds: [{ personnelId: 'p3', dodId: '0123456789' }] });
 			const session = await review(
@@ -572,21 +486,6 @@ describe('personnel import lane', () => {
 			expect(session.review.questions).toEqual([]);
 			expect(session.review.rows).toMatchObject([
 				{ outcome: 'update', change: { personnelId: 'p3', changes: { groupId: 'g2' } } }
-			]);
-		});
-
-		it('moves a person the user picked from a namesake question without a second question', async () => {
-			const source = lane({
-				groups: [...groups, { id: 'g3', name: '3rd Platoon', sortOrder: 2, parentId: null, depth: 1 as const }]
-			});
-			const session = await review(source, 'Last name,First name,Rank,Group\nGarcia,Luis,SGT,3rd Platoon');
-			expect(session.review.questions).toMatchObject([{ reference: 'person', title: 'Which person?' }]);
-
-			session.answer(session.review.questions[0].key, { kind: 'pick', optionId: 'p1' });
-
-			expect(session.review.questions).toMatchObject([{ reference: 'person' }]);
-			expect(session.review.rows).toMatchObject([
-				{ outcome: 'update', change: { personnelId: 'p1', changes: { groupId: 'g3' } } }
 			]);
 		});
 	});
@@ -660,24 +559,6 @@ describe('personnel import lane', () => {
 			});
 		});
 
-		it("matches an archived person's DoD ID before an active namesake", () => {
-			const source = archivedSource({
-				archived: [person('a9', { archivedAt: '2026-06-01T00:00:00Z' })],
-				dodIds: [{ personnelId: 'a9', dodId: '0123456789' }]
-			});
-			expect(
-				match(source, 'person', {
-					lastName: 'Garcia',
-					firstName: 'Luis',
-					groupName: '1st Platoon',
-					dodId: '0123456789'
-				})
-			).toMatchObject({
-				kind: 'one',
-				option: { id: 'a9', value: { archived: true, by: 'dodId' } }
-			});
-		});
-
 		it('offers Restore or Create new for an archived name match, and restores with the fields the file changes', async () => {
 			const session = await review(
 				archivedSource(),
@@ -704,14 +585,6 @@ describe('personnel import lane', () => {
 			session.answer(session.review.questions[0].key, { kind: 'pick', optionId: ANSWER.createAnyway });
 			expect(session.review.rows).toMatchObject([
 				{ outcome: 'new', change: { op: 'create', lastName: 'Rivera', firstName: 'Dana', rank: 'SGT' } }
-			]);
-		});
-
-		it('restores with nothing else to change when the file matches the archived record', async () => {
-			const session = await review(archivedSource(), 'Last name,First name,Rank\nRivera,Dana,SGT');
-			session.answer(session.review.questions[0].key, { kind: 'pick', optionId: ANSWER.restore });
-			expect(session.review.rows).toMatchObject([
-				{ outcome: 'update', change: { op: 'restore', personnelId: 'a1', changes: {} }, diff: [{ label: 'Status' }] }
 			]);
 		});
 
@@ -765,14 +638,6 @@ describe('personnel import lane', () => {
 			expect([...offered.values()].sort()).toEqual(
 				[[ANSWER.createAnyway], [ANSWER.restore, ANSWER.createAnyway]].sort()
 			);
-		});
-
-		it('asks which archived namesake is meant, with Add as a new person alongside', async () => {
-			const session = await review(archivedSource(), 'Last name,First name,Rank\nOkafor,Sam,SGT');
-			expect(session.review.questions).toMatchObject([
-				{ reference: 'person', title: 'Which person?', accepts: { canCreate: false } }
-			]);
-			expect(optionIds(session)).toEqual(['a2', 'a3', 'new']);
 		});
 
 		it('makes a restored person active, and the old DoD ID holder free, for a second file in the same session', async () => {

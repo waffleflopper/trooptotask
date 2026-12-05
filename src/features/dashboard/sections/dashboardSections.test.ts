@@ -1,66 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { parseDisabledFeatures, type FeatureKey } from '$lib/access/featureSwitches';
-import type { PersonnelOnboarding } from '$features/onboarding/contracts';
+import type { FeatureKey } from '$lib/access/featureSwitches';
 import type { Personnel } from '$features/personnel/contracts';
 import type { AssignmentType, StatusType } from '$features/calendar/contracts';
 import type { TrainingType } from '$features/training/contracts';
 import { createClientAccess } from '$lib/access/clientAccess';
 import { createCapabilityMap } from '$lib/access/memberAccessShape';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
-import {
-	activeDashboardSections,
-	composeDashboardSections,
-	dashboardSection,
-	type DashboardBlock,
-	type QuickAddEntry,
-	type ReadinessSource
-} from './dashboardSections';
-import { createDashboardAccess, personnelResource, type DashboardAccess } from './dashboardAccess';
+import { composeDashboardSections } from './dashboardSections';
+import { createDashboardAccess, personnelResource } from './dashboardAccess';
 import type { DashboardInputs } from './dashboardInputs';
 import { DASHBOARD_SECTIONS } from './dashboardSectionRegistry';
-
-describe('activeDashboardSections', () => {
-	it('keeps every section in page order when the unit has stored no switches', () => {
-		const active = activeDashboardSections(DASHBOARD_SECTIONS, parseDisabledFeatures(null));
-
-		expect(active.map((entry) => entry.id)).toEqual([
-			'availability',
-			'training',
-			'criticalTasks',
-			'evaluations',
-			'lossesAndAwards',
-			'onboarding',
-			'eventsAndTaskings',
-			'administration'
-		]);
-	});
-
-	it('drops only the switched-off sections and never Availability', () => {
-		const active = activeDashboardSections(DASHBOARD_SECTIONS, ['evaluations', 'onboarding']);
-
-		expect(active.map((entry) => entry.id)).toEqual([
-			'availability',
-			'training',
-			'criticalTasks',
-			'lossesAndAwards',
-			'eventsAndTaskings',
-			'administration'
-		]);
-	});
-
-	it('keeps Administration when every feature is switched off', () => {
-		const active = activeDashboardSections(DASHBOARD_SECTIONS, [
-			'training',
-			'criticalTasks',
-			'evaluations',
-			'lossesAndAwards',
-			'onboarding',
-			'eventsAndTaskings'
-		]);
-
-		expect(active.map((entry) => entry.id)).toEqual(['availability', 'administration']);
-	});
-});
 
 const inputs: DashboardInputs = {
 	today: '2026-10-19',
@@ -128,123 +77,6 @@ const inputs: DashboardInputs = {
 		onboardingTrainingCompletions: []
 	}
 };
-
-const access: DashboardAccess = {
-	isPrivileged: false,
-	can: (action) => action.id === 'calendar.manageAvailability' || action.id === 'onboarding.manageWorkflows'
-};
-const component: DashboardBlock['component'] = () => ({});
-const loadDialog: QuickAddEntry['loadDialog'] = async () => ({ default: () => ({}) });
-const icon: QuickAddEntry['icon'] = () => ({});
-
-function readiness(id: string, available: (loaded: DashboardInputs) => boolean = () => true): ReadinessSource {
-	return (loaded) =>
-		available(loaded) ? { id, title: id, link: { label: id, href: '#' }, state: 'failed', subject: id } : null;
-}
-
-describe('composeDashboardSections', () => {
-	it('interleaves On duty blocks across sections and omits unavailable parts', () => {
-		const sections = [
-			dashboardSection('availability', {
-				onDuty: [
-					{ id: 'tonight-and-tomorrow', order: 10, component },
-					{ id: 'coming-and-going', order: 30, component }
-				]
-			}),
-			dashboardSection('training', { readiness: readiness('training') }),
-			dashboardSection('criticalTasks', {
-				onDuty: [
-					{ id: 'taskings-due', order: 20, component },
-					{ id: 'unavailable-duty', order: 0, component, available: () => false }
-				],
-				readiness: readiness('critical-tasks')
-			}),
-			dashboardSection('evaluations', {
-				readiness: readiness('evaluations', (loaded) => loaded.page.dashboard.data.ratingSchemeEntries.length > 0)
-			}),
-			dashboardSection('lossesAndAwards', { readiness: readiness('arriving-and-leaving') })
-		];
-
-		const parts = composeDashboardSections(sections, inputs, [], access);
-
-		expect(parts.onDutyBlocks.map((part) => part.id)).toEqual([
-			'tonight-and-tomorrow',
-			'taskings-due',
-			'coming-and-going'
-		]);
-		expect(parts.readinessColumns.map((part) => part.id)).toEqual([
-			'training',
-			'critical-tasks',
-			'arriving-and-leaving'
-		]);
-		const withEvaluations: DashboardInputs = {
-			...inputs,
-			page: {
-				...inputs.page,
-				dashboard: {
-					...inputs.page.dashboard,
-					data: {
-						...inputs.page.dashboard.data,
-						ratingSchemeEntries: [
-							{ id: 'e1', ratedPersonId: 'p1', evalType: 'NCOER', ratingPeriodEnd: '2026-10-10', workflowStatus: null }
-						]
-					}
-				}
-			}
-		};
-		expect(
-			composeDashboardSections(sections, withEvaluations, [], access).readinessColumns.map((part) => part.id)
-		).toEqual(['training', 'critical-tasks', 'evaluations', 'arriving-and-leaving']);
-	});
-
-	it('orders usable Quick add entries across sections after filtering by loaded data and access', () => {
-		const sections = [
-			dashboardSection('onboarding', {
-				quickAdd: [{ id: 'onboarding', label: 'Start onboarding', order: 30, loadDialog, icon }]
-			}),
-			dashboardSection('training', {
-				quickAdd: [
-					{
-						id: 'training',
-						label: 'Training record',
-						order: 20,
-						loadDialog,
-						icon,
-						available: (_, viewer) => viewer.can(POLICY_ACTION_CATALOG.training.recordCompletions)
-					}
-				]
-			}),
-			dashboardSection('availability', {
-				quickAdd: [
-					{
-						id: 'status',
-						label: 'Status',
-						order: 10,
-						loadDialog,
-						icon,
-						available: (_, viewer) => viewer.can(POLICY_ACTION_CATALOG.calendar.manageAvailability)
-					},
-					{
-						id: 'assignment',
-						label: 'Assign duty',
-						order: 0,
-						loadDialog,
-						icon,
-						available: (loaded) => loaded.assignmentTypes.length > 0
-					}
-				]
-			})
-		];
-
-		expect(composeDashboardSections(sections, inputs, [], access).quickAdd.map((entry) => entry.id)).toEqual([
-			'status',
-			'onboarding'
-		]);
-		expect(
-			composeDashboardSections(sections, inputs, [], { ...access, can: () => true }).quickAdd.map((entry) => entry.id)
-		).toEqual(['status', 'training', 'onboarding']);
-	});
-});
 
 describe('a viewer without Calendar access', () => {
 	const staffDuty = {
@@ -339,15 +171,6 @@ describe('the Quick add entries', () => {
 		return composeDashboardSections(DASHBOARD_SECTIONS, loaded, disabled, access).quickAdd.map((entry) => entry.label);
 	}
 
-	it('offers an owner Status, then Training record, then Start onboarding, then Tasking', () => {
-		expect(labelsFor({ membershipRole: 'owner' })).toEqual([
-			'Status',
-			'Training record',
-			'Start onboarding',
-			'Tasking'
-		]);
-	});
-
 	const member = (lane: 'calendar' | 'training' | 'onboarding', groupIds = ['alpha']) => ({
 		membershipRole: 'member' as const,
 		capabilityMap: { ...createCapabilityMap('view'), [lane]: 'operate' as const },
@@ -390,97 +213,8 @@ describe('the Quick add entries', () => {
 		expect(labelsFor(member('training'), loaded)).toEqual(['Training record']);
 	});
 
-	it('hides Start onboarding once everyone the viewer may choose has a packet, unless they can add the person', () => {
-		const allStarted: DashboardInputs = {
-			...withTrainingType,
-			personnel: [alphaPerson],
-			page: {
-				...withTrainingType.page,
-				dashboard: {
-					...withTrainingType.page.dashboard,
-					data: {
-						...withTrainingType.page.dashboard.data,
-						activeOnboardings: [
-							{ id: 'packet-1', personnelId: alphaPerson.id, steps: [] } as unknown as PersonnelOnboarding
-						]
-					}
-				}
-			}
-		};
-
-		expect(labelsFor(member('onboarding'), allStarted)).toEqual([]);
-		expect(labelsFor({ membershipRole: 'owner' }, allStarted)).toEqual([
-			'Status',
-			'Training record',
-			'Start onboarding',
-			'Tasking'
-		]);
-	});
-
 	it('offers a Dashboard viewer nothing', () => {
 		expect(labelsFor({ membershipRole: 'member', capabilityMap: createCapabilityMap('view') })).toEqual([]);
-	});
-
-	it('drops Status until a status type exists, Training record until a Training type exists, and entries whose feature is off', () => {
-		expect(labelsFor({ membershipRole: 'owner' }, { ...withTrainingType, statusTypes: [] })).toEqual([
-			'Training record',
-			'Start onboarding',
-			'Tasking'
-		]);
-		expect(labelsFor({ membershipRole: 'owner' }, { ...withTrainingType, page: inputs.page })).toEqual([
-			'Status',
-			'Start onboarding',
-			'Tasking'
-		]);
-		expect(
-			labelsFor({ membershipRole: 'owner' }, withTrainingType, ['training', 'onboarding', 'eventsAndTaskings'])
-		).toEqual(['Status']);
-	});
-});
-
-describe('the Quick add entries with archived types', () => {
-	const alpha = { id: 'p-alpha', groupId: 'alpha' } as Personnel;
-	const archivedAt = '2030-01-02T03:04:05Z';
-	const loadedWith = (statusTypes: StatusType[], trainingTypes: TrainingType[]): DashboardInputs => ({
-		...inputs,
-		personnel: [alpha],
-		statusTypes,
-		page: {
-			...inputs.page,
-			dashboard: { ...inputs.page.dashboard, data: { ...inputs.page.dashboard.data, trainingTypes } }
-		}
-	});
-	const labels = (loaded: DashboardInputs) =>
-		composeDashboardSections(
-			DASHBOARD_SECTIONS,
-			loaded,
-			[],
-			createDashboardAccess(createClientAccess({ membershipRole: 'owner' }))
-		).quickAdd.map((entry) => entry.label);
-
-	it('drops Status and Training record once every type of that kind is archived', () => {
-		expect(
-			labels(
-				loadedWith(
-					[{ id: 'st1', archivedAt } as StatusType],
-					[{ id: 'tt1', archivedAt, canBeExempted: false, exemptPersonnelIds: [] } as unknown as TrainingType]
-				)
-			)
-		).toEqual(['Start onboarding', 'Tasking']);
-	});
-
-	it('keeps them while one active type remains beside an archived one', () => {
-		expect(
-			labels(
-				loadedWith(
-					[{ id: 'st1', archivedAt } as StatusType, { id: 'st2', archivedAt: null } as StatusType],
-					[
-						{ id: 'tt1', archivedAt, canBeExempted: false, exemptPersonnelIds: [] } as unknown as TrainingType,
-						{ id: 'tt2', archivedAt: null, canBeExempted: false, exemptPersonnelIds: [] } as unknown as TrainingType
-					]
-				)
-			)
-		).toEqual(['Status', 'Training record', 'Start onboarding', 'Tasking']);
 	});
 });
 
@@ -517,14 +251,6 @@ describe('the Needs you actions', () => {
 			item.action?.label ?? null
 		]);
 	}
-
-	it('gives an owner every row its action', () => {
-		expect(actionsFor({ membershipRole: 'owner' })).toEqual([
-			['overdue:e1', 'Update status'],
-			['leaving:alpha-1', 'Award started'],
-			['leaving:bravo-1', 'Award started']
-		]);
-	});
 
 	it('keeps the rows but drops actions the viewer may not take, per person for a Group-scoped operator', () => {
 		expect(

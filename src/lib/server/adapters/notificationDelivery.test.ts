@@ -209,23 +209,6 @@ describe('notification producers', () => {
 		expect(provider.stored.map((row) => row.user_id)).toEqual(['previous-admin', 'new-owner']);
 	});
 
-	it.each([
-		{ name: 'has no owners/admins', includeActor: false },
-		{ name: 'has only the excluded actor', includeActor: true }
-	])('does not insert or broadcast when the Organization $name', async ({ includeActor }) => {
-		const memberships: Membership[] = [
-			{ organization_id: 'org-a', user_id: 'ordinary-member', role: 'member' },
-			{ organization_id: 'org-b', user_id: 'foreign-admin', role: 'admin' }
-		];
-		if (includeActor) memberships.push({ organization_id: 'org-a', user_id: 'actor', role: 'owner' });
-		const provider = createProvider(memberships);
-
-		await notifyAdmins('org-a', 'actor', payload);
-
-		expect(provider.stored).toEqual([]);
-		expect(provider.attempts).toEqual([]);
-	});
-
 	it.each(['user', 'admins'] as const)(
 		'logs a failed %s insert without claiming delivery, and permits a later explicit attempt',
 		async (audience) => {

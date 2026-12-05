@@ -75,46 +75,4 @@ describe('loadPoliciesSettings', () => {
 			'2026-10-21'
 		);
 	});
-
-	it('takes the defaults for missing settings', async () => {
-		const { value } = ports([], null);
-
-		const data = await loadPoliciesSettings(value, { today: '2026-10-21' });
-
-		expect([data.lossWarningWindowDays, data.trainingReadinessGoalPercent, data.archiveRetentionMonths]).toEqual([
-			180, 90, 36
-		]);
-	});
-
-	it('skips the loss dates and the training briefing for features that are off', async () => {
-		const { value, listLossCandidates, readTrainingBriefing } = ports(['lossesAndAwards', 'training'], null);
-
-		const data = await loadPoliciesSettings(value, { today: '2026-10-21' });
-
-		expect(data.lossCandidates).toBeNull();
-		expect(data.groupReadiness).toBeNull();
-		expect(readTrainingBriefing).not.toHaveBeenCalled();
-		expect(listLossCandidates).not.toHaveBeenCalled();
-	});
-
-	it('returns the saved settings while the loss dates and briefing reads fail, which only their sentences report', async () => {
-		const { value, listLossCandidates, readTrainingBriefing } = ports([], null);
-		listLossCandidates.mockRejectedValue(new Error('roster down'));
-		readTrainingBriefing.mockRejectedValue(new Error('briefing down'));
-
-		const data = await loadPoliciesSettings(value, { today: '2026-10-21' });
-
-		expect(data.lossWarningWindowDays).toBe(180);
-		await expect(data.lossCandidates).rejects.toThrow('roster down');
-		await expect(data.groupReadiness).rejects.toThrow('briefing down');
-	});
-
-	it('returns the saved settings before the loss dates arrive', async () => {
-		const { value, listLossCandidates } = ports([], null);
-		listLossCandidates.mockReturnValue(new Promise(() => {}));
-
-		const data = await loadPoliciesSettings(value, { today: '2026-10-21' });
-
-		expect(data.archiveRetentionMonths).toBe(36);
-	});
 });

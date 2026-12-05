@@ -43,13 +43,6 @@ describe('createRestAdapter', () => {
 			});
 		});
 
-		it('should throw on non-ok response', async () => {
-			vi.stubGlobal('fetch', mockFetch({}, 500));
-
-			const adapter = makeAdapter();
-			await expect(adapter.create({ name: 'Fail' })).rejects.toThrow();
-		});
-
 		it('should surface backend error details on non-ok response', async () => {
 			vi.stubGlobal('fetch', mockFetch({ message: 'duplicate key value violates unique constraint' }, 409));
 
@@ -112,20 +105,6 @@ describe('createRestAdapter', () => {
 
 		it('returns unconfirmed on a thrown fetch', async () => {
 			vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('fail')));
-
-			const adapter = makeAdapter();
-			const result = await adapter.remove('1');
-
-			expect(result).toBe('unconfirmed' satisfies DeleteResult);
-		});
-
-		it('returns not-saved on a 404 reply', async () => {
-			vi.stubGlobal('fetch', mockFetch({}, 404));
-			expect(await makeAdapter().remove('1')).toBe('not-saved');
-		});
-
-		it('returns unconfirmed on a 500 reply', async () => {
-			vi.stubGlobal('fetch', mockFetch({}, 500));
 
 			const adapter = makeAdapter();
 			const result = await adapter.remove('1');

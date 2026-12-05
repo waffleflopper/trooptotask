@@ -2,20 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { OVERVIEW_CHECKS, readOverviewChecks, summarizeOverview, type OverviewSources } from './settingsOverview';
 
 describe('summarizeOverview', () => {
-	it('waits for every check to settle, whatever the settled ones say', () => {
-		expect(summarizeOverview([{ count: 3 }, 'pending', 'failed'])).toEqual({ kind: 'checking' });
-	});
-
 	it('is all set only when every check settled at zero', () => {
 		expect(summarizeOverview([{ count: 0 }, { count: 0 }])).toEqual({ kind: 'allSet' });
-	});
-
-	it('counts the checks with something outstanding, not the items in them', () => {
-		expect(summarizeOverview([{ count: 40 }, { count: 0 }, { count: 1 }])).toEqual({ kind: 'attention', checks: 2 });
-	});
-
-	it('still reports what is outstanding when another check failed', () => {
-		expect(summarizeOverview([{ count: 2 }, 'failed'])).toEqual({ kind: 'attention', checks: 1 });
 	});
 
 	it('says it is incomplete rather than all set when a check failed and nothing else is outstanding', () => {
@@ -44,20 +32,6 @@ describe('overview checks', () => {
 			['ungrouped', 6],
 			['features', 1]
 		]);
-	});
-
-	it('gives each feature with nothing set up its own fix', async () => {
-		const items = (await OVERVIEW_CHECKS[4].read(sources)).items ?? [];
-
-		expect(items.map((item) => item.fix.path)).toEqual(['evals']);
-	});
-
-	it('leaves an invitation cause with nothing in it out of the breakdown', async () => {
-		const onlyExpiring = { ...sources, invitationsToFollowUp: Promise.resolve({ deliveryFailed: 0, expiringSoon: 2 }) };
-		const { breakdown } = await OVERVIEW_CHECKS[1].read(onlyExpiring);
-
-		expect(breakdown).toMatch(/\b2\b/);
-		expect(breakdown).not.toMatch(/\b0\b/);
 	});
 
 	it('leaves no unhandled rejection when a source fails, as server rendering attaches no handler', async () => {

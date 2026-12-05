@@ -101,18 +101,6 @@ const failOnSettingsRoute = () =>
 		)
 	);
 
-it('shows a rejected rank on its field and keeps the draft', async () => {
-	await renderRanksStep();
-
-	await failOnSettingsRoute();
-
-	const code = await screen.findByLabelText('Code');
-	await waitFor(() => expect(code).toHaveAttribute('aria-invalid', 'true'));
-	expect(code).toHaveAccessibleDescription(expect.stringContaining(DUPLICATE));
-	expect(code).toHaveValue('SGT');
-	expect(screen.getByLabelText('Label')).toHaveValue('Squad Sergeant');
-});
-
 it('holds Continue while a rank save is in flight, then stays on the step when it fails', async () => {
 	const { fetch, navigate } = await renderRanksStep();
 	const next = screen.getByRole('button', { name: /Continue to/ });
@@ -130,21 +118,4 @@ it('holds Continue while a rank save is in flight, then stays on the step when i
 	expect(screen.getByLabelText('Code')).toHaveValue('SGT');
 	await fireEvent.click(next);
 	await waitFor(() => expect(navigate).toHaveBeenCalledWith('/org/alpha/setup/personnel'));
-});
-
-it('keeps the editor and offers Retry when a refresh after a change fails', async () => {
-	page.data = { ranksSettings: Promise.resolve(ranksSettings) };
-	vi.stubGlobal('fetch', vi.fn(answerEndpoint()));
-	render(SetupStepHarness, {
-		props: { source: stepSource('ranks'), navigate: vi.fn(async () => {}), step: SetupRanksStep }
-	});
-	await screen.findByRole('button', { name: '+ Custom rank' });
-	expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
-
-	const refresh = Promise.reject(new Error('upstream'));
-	refresh.catch(() => {});
-	page.data = { ranksSettings: refresh };
-
-	await screen.findByRole('button', { name: 'Retry' });
-	expect(screen.getByRole('button', { name: '+ Custom rank' })).toBeInTheDocument();
 });

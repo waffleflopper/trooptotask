@@ -79,14 +79,6 @@ describe('Update status', () => {
 		expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/org/org-1/api/rating-scheme?entry=e1']);
 		expect(panel.props).toMatchObject({ orgId: 'org-1', editor });
 	});
-
-	it('does not open when the entry cannot be read', async () => {
-		const action = updateStatusAction(inputs, 'e1');
-		if (action.mode !== 'dialog') throw new Error('Update status opens a dialog');
-		fetchMock.mockReturnValueOnce(respond({ message: 'Rating Scheme entry not found' }, 404));
-
-		await expect(action.open()).rejects.toThrow('Rating Scheme entry not found');
-	});
 });
 
 describe('a Tasking status action', () => {
@@ -121,21 +113,5 @@ describe('a Tasking status action', () => {
 			{ action: 'complete', note: null }
 		]);
 		expect(order).toEqual(['transition', 'refresh']);
-	});
-
-	it('fails with the server message and leaves the rows as they were', async () => {
-		const action = taskingStatusAction(inputs, row, 'Unblock', { action: 'unblock' });
-		if (action.mode !== 'run') throw new Error('A status action runs in place');
-		const updates = {
-			refreshSummary: vi.fn(),
-			refreshTaskings: vi.fn(),
-			retryTaskings: vi.fn(),
-			retryAdminAttention: vi.fn(),
-			putRecord: vi.fn()
-		};
-		fetchMock.mockReturnValueOnce(respond({ message: 'Tasking is not blocked' }, 409));
-
-		await expect(action.run(updates)).rejects.toThrow('Tasking is not blocked');
-		expect(updates.refreshTaskings).not.toHaveBeenCalled();
 	});
 });

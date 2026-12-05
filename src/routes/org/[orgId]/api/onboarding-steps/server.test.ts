@@ -1,6 +1,5 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { describe, expect, it, vi } from 'vitest';
-import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { createTestContext } from '$features/onboarding/server/onboardingPersistence.test-support.server';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
 import { _deleteConfig, _putConfig } from './+server';
@@ -65,14 +64,6 @@ function seedOnboardingStep(
 }
 
 describe('/api/onboarding-steps route config', () => {
-	it('uses policy-first route configs for onboarding step mutations', () => {
-		for (const config of [_putConfig, _deleteConfig]) {
-			expect('permission' in config).toBe(false);
-			expect(config.policyAction).toBe(POLICY_ACTION_CATALOG.onboarding.manageWorkflows);
-			expect(config.policyResource).toEqual({ kind: 'unscoped' });
-		}
-	});
-
 	it('allows onboarding operators to toggle step progress through the policy decision', async () => {
 		const ctx = createTestContext({
 			auth: {

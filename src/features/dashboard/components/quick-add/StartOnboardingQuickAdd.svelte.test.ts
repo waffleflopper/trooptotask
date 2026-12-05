@@ -87,15 +87,4 @@ describe('Start onboarding from the Dashboard', () => {
 			startedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)
 		});
 	});
-
-	it('keeps a failed start out of the population and permits another attempt', async () => {
-		startPacket.mockRejectedValueOnce(new Error('Start failed')).mockResolvedValueOnce(startedPacket);
-		const view = openStart();
-		await submitStart();
-		await screen.findByRole('alert');
-		expect(view.saved).toEqual([]);
-		expect(view.refreshPopulations).toEqual([]);
-		await fireEvent.click(screen.getByRole('button', { name: 'Start onboarding for 1 person' }));
-		await waitFor(() => expect(view.refreshPopulations).toEqual([['person-1']]));
-	});
 });

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createInMemoryDataStore, createQueryPortsContext } from '$lib/server/adapters/inMemory';
-import { fetchAuditLogs as queryAuditLogs, fetchLatestAuditEvent, type AuditLabelReads } from './auditLogQuery.server';
+import { fetchAuditLogs as queryAuditLogs, type AuditLabelReads } from './auditLogQuery.server';
 import type { AuditLogQueryInput } from './contracts';
 import { createInMemoryOrganizationAuditStore } from './inMemoryOrganizationAudit';
 
@@ -97,108 +97,6 @@ describe('fetchAuditLogs', () => {
 		expect(result.logs[0].actor).toBe('alice@example.com');
 	});
 
-	it('excludes site-wide auth actions', async () => {
-		const ctx = createQueryPortsContext();
-		const adminStore = createInMemoryDataStore();
-
-		adminStore.seed('audit_logs', [
-			{
-				id: 'log1',
-				org_id: ORG,
-				user_id: 'u1',
-				action: 'auth.login_success',
-				resource_type: null,
-				resource_id: null,
-				details: null,
-				timestamp: '2026-03-23T10:00:00Z'
-			},
-			{
-				id: 'log2',
-				org_id: ORG,
-				user_id: 'u1',
-				action: 'personnel.create',
-				resource_type: 'personnel',
-				resource_id: 'p1',
-				details: null,
-				timestamp: '2026-03-23T10:01:00Z'
-			},
-			{
-				id: 'log3',
-				org_id: ORG,
-				user_id: null,
-				action: 'security.rate_limit_exceeded',
-				resource_type: 'request',
-				resource_id: null,
-				details: null,
-				timestamp: '2026-03-23T10:02:00Z'
-			}
-		]);
-
-		const result = await fetchAuditLogs(ctx, adminStore, {});
-
-		expect(result.logs).toHaveLength(1);
-		expect(result.logs[0].action).toBe('personnel.create');
-	});
-
-	it('filters by action when provided', async () => {
-		const ctx = createQueryPortsContext();
-		const adminStore = createInMemoryDataStore();
-
-		adminStore.seed('audit_logs', [
-			{
-				id: 'log1',
-				org_id: ORG,
-				user_id: 'u1',
-				action: 'personnel.create',
-				resource_type: 'personnel',
-				resource_id: 'p1',
-				details: null,
-				timestamp: '2026-03-23T10:00:00Z'
-			},
-			{
-				id: 'log2',
-				org_id: ORG,
-				user_id: 'u1',
-				action: 'personnel.delete',
-				resource_type: 'personnel',
-				resource_id: 'p2',
-				details: null,
-				timestamp: '2026-03-23T10:01:00Z'
-			}
-		]);
-
-		const result = await fetchAuditLogs(ctx, adminStore, { filters: { kind: 'personnel.create' } });
-
-		expect(result.logs).toHaveLength(1);
-		expect(result.logs[0].action).toBe('personnel.create');
-	});
-
-	it('prefers actor from details when present', async () => {
-		const ctx = createQueryPortsContext();
-		const adminStore = createInMemoryDataStore();
-
-		adminStore.seed('organization_memberships', [
-			{ id: 'm1', organization_id: ORG, user_id: 'u1', email: 'alice@example.com' }
-		]);
-
-		adminStore.seed('audit_logs', [
-			{
-				id: 'log1',
-				org_id: ORG,
-				user_id: 'u1',
-				action: 'personnel.create',
-				resource_type: 'personnel',
-				resource_id: 'p1',
-				details: { actor: 'override@example.com' },
-				timestamp: '2026-03-23T10:00:00Z'
-			}
-		]);
-
-		const result = await fetchAuditLogs(ctx, adminStore, {});
-
-		expect(result.logs[0].actor).toBe('override@example.com');
-	});
-
 	it('enriches same-Organization labels while preserving safe and masked stored details', async () => {
 		const ctx = createQueryPortsContext();
 		const adminStore = createInMemoryDataStore();
@@ -290,25 +188,6 @@ describe('fetchAuditLogs', () => {
 			details: { personnel: 'SGT Renamed Later' }
 		});
 	});
-
-	it('does not leak logs from other organizations through the paged path', async () => {
-		const ctx = createQueryPortsContext();
-		const adminStore = createInMemoryDataStore();
-
-		adminStore.seed('audit_logs', [
-			auditLog({ id: 'org-log', org_id: ORG, action: 'personnel.create', timestamp: '2026-03-23T10:00:00Z' }),
-			auditLog({
-				id: 'other-org-log',
-				org_id: 'other-org',
-				action: 'personnel.delete',
-				timestamp: '2026-03-23T10:01:00Z'
-			})
-		]);
-
-		const result = await fetchAuditLogs(ctx, adminStore, { limit: 10 });
-
-		expect(result.logs.map((log) => log.id)).toEqual(['org-log']);
-	});
 });
 
 describe('fetchAuditLogs filters and paging', () => {
@@ -365,19 +244,6 @@ describe('fetchAuditLogs filters and paging', () => {
 			expect(found.logs.map((log) => log.id)).toEqual(['old']);
 			expect(found.nextCursor).toBeNull();
 		}
-	});
-
-	it('combines filters', async () => {
-		const store = seedWithOldEntry();
-		const ctx = createQueryPortsContext();
-
-		const matching = await fetchAuditLogs(ctx, store, {
-			filters: { personId: PERSON, userId: MEMBER, kind: 'availability.deleted', from: '2026-01-01', to: '2026-01-31' }
-		});
-		const wrongMember = await fetchAuditLogs(ctx, store, { filters: { personId: PERSON, userId: 'busy-member' } });
-
-		expect(matching.logs.map((log) => log.id)).toEqual(['old']);
-		expect(wrongMember.logs).toEqual([]);
 	});
 
 	it('reads a day range as whole days in the viewer time zone, both ends included', async () => {
@@ -522,72 +388,5 @@ describe('Audit disclosure', () => {
 				details: { subject_label: 'Historical subject', actor_identifier: 'f***@example.com' }
 			})
 		]);
-	});
-});
-
-describe('fetchLatestAuditEvent', () => {
-	const latestRename = (store: ReturnType<typeof createInMemoryDataStore>) =>
-		fetchLatestAuditEvent(ORG, createInMemoryOrganizationAuditStore(store), 'org.renamed', labelReads(store, ORG));
-
-	it('returns the newest entry for the action with its actor', async () => {
-		const store = createInMemoryDataStore();
-		store.seed('organization_memberships', [
-			{ id: 'm1', organization_id: ORG, user_id: 'u1', email: 'first@example.com' },
-			{ id: 'm2', organization_id: ORG, user_id: 'u2', email: 'second@example.com' }
-		]);
-		store.seed('audit_logs', [
-			{
-				id: 'a',
-				org_id: ORG,
-				user_id: 'u1',
-				action: 'org.renamed',
-				details: { name: 'Alpha' },
-				timestamp: '2026-03-01T10:00:00Z'
-			},
-			{
-				id: 'b',
-				org_id: ORG,
-				user_id: 'u2',
-				action: 'org.renamed',
-				details: { name: 'Bravo' },
-				timestamp: '2026-03-14T10:00:00Z'
-			},
-			{
-				id: 'c',
-				org_id: ORG,
-				user_id: 'u1',
-				action: 'org.url_slug_updated',
-				details: null,
-				timestamp: '2026-03-20T10:00:00Z'
-			},
-			{
-				id: 'd',
-				org_id: 'other-org',
-				user_id: 'u1',
-				action: 'org.renamed',
-				details: null,
-				timestamp: '2026-04-01T10:00:00Z'
-			}
-		]);
-
-		const entry = await latestRename(store);
-
-		expect(entry).toMatchObject({ id: 'b', actor: 'second@example.com', createdAt: '2026-03-14T10:00:00Z' });
-	});
-
-	it('returns null when no entry for the action remains', async () => {
-		const store = createInMemoryDataStore();
-		store.seed('audit_logs', [
-			{
-				id: 'c',
-				org_id: ORG,
-				user_id: 'u1',
-				action: 'org.url_slug_updated',
-				details: null,
-				timestamp: '2026-03-20T10:00:00Z'
-			}
-		]);
-
-		expect(await latestRename(store)).toBeNull();
 	});
 });

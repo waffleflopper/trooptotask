@@ -91,7 +91,7 @@
 		"jspdf-autotable": "^5.0.9",
 		"layerchart": "^2.9.1",
 		"svelte-sonner": "^1.1.1",
-		"svix": "^2.9.0",
+		"svix": "^2.11.2",
 		"tailwind-merge": "^3.5.0",
 		"tailwind-variants": "^4.0.1",
 		"tailwindcss": "^4.3.3",

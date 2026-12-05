@@ -76,8 +76,12 @@ function matchingOwners(file: string, manifest: Manifest): string[] {
 	return owners;
 }
 
+function isTestSupport(file: string): boolean {
+	return TEST_SUPPORT.test(file) && !path.posix.basename(file).startsWith('+');
+}
+
 function isTestCode(file: string): boolean {
-	return TEST_FILE.test(file) || TEST_SUPPORT.test(file);
+	return TEST_FILE.test(file) || isTestSupport(file);
 }
 
 function checkModuleBoundaries(graph: Graph, manifest: Manifest): Violation[] {
@@ -139,12 +143,10 @@ function checkModuleBoundaries(graph: Graph, manifest: Manifest): Violation[] {
 	const actualDependencies: { from: string; to: string }[] = [];
 	for (const edge of graph.edges) {
 		if (edge.classification !== 'local' || !edge.to) continue;
-		if (TEST_SUPPORT.test(edge.to)) {
-			if (!isTestCode(edge.from)) {
-				add('test-support', edge.from, `Production source imports test support: ${edge.specifier} (${edge.to})`);
-			}
-			continue;
+		if (isTestCode(edge.to) && !isTestCode(edge.from)) {
+			add('test-support', edge.from, `Production source imports test code: ${edge.specifier} (${edge.to})`);
 		}
+		if (isTestSupport(edge.to)) continue;
 		const from = sourceOwners.get(edge.from);
 		const to = targetOwners.get(edge.to);
 		if (!from || !to || from === to) continue;
@@ -431,5 +433,5 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
 	if (violations.length) process.exitCode = 1;
 }
 
-export { checkModuleBoundaries, matchingOwners };
+export { checkModuleBoundaries };
 export type { Manifest, Violation };

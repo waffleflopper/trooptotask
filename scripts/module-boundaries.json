@@ -29,7 +29,6 @@
 				"src/routes/",
 				"src/lib/server/adapters/",
 				"src/tests/",
-				"scripts/",
 				"src/app.d.ts",
 				"src/hooks.client.ts",
 				"src/hooks.server.ts",

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkModuleBoundaries, matchingOwners, type Manifest } from './module-boundaries';
+import { checkModuleBoundaries, type Manifest } from './module-boundaries';
 import { buildImportGraph } from './module-imports';
 
 function fixture(
@@ -44,7 +44,8 @@ describe('module boundary declaration', () => {
 	it.each([
 		['consumer.ts', false],
 		['consumer.test.ts', true],
-		['consumer.test-support.ts', true]
+		['consumer.test-support.ts', true],
+		['test-support/+page.server.ts', false]
 	])('keeps test support unavailable to production imports (%s)', (fileName, isTest) => {
 		const { graph, manifest } = fixture(
 			[
@@ -78,7 +79,7 @@ describe('module boundary declaration', () => {
 		expect(checkModuleBoundaries(graph, manifest).filter((issue) => issue.kind === 'test-support')).toMatchObject([
 			{
 				file: 'src/features/alpha/index.ts',
-				message: `Production source imports test support: ${specifier} (${target})`
+				message: `Production source imports test code: ${specifier} (${target})`
 			}
 		]);
 	});
@@ -364,11 +365,38 @@ describe('module boundary declaration', () => {
 	});
 
 	it('gives a file to the owner of its most specific root', () => {
-		const { manifest } = fixture([]);
+		const { graph, manifest } = fixture(
+			[
+				{ path: 'src/features/alpha/index.ts', content: "import './nested/deep/file'; import './single';" },
+				{ path: 'src/features/alpha/nested/deep/file.ts', content: '' },
+				{ path: 'src/features/alpha/single.ts', content: '' },
+				{ path: 'src/features/beta/index.ts', content: '' }
+			],
+			{ alpha: [], beta: [] }
+		);
 		manifest.owners.beta.roots.push('src/features/alpha/nested/', 'src/features/alpha/single.ts');
-		expect(matchingOwners('src/features/alpha/index.ts', manifest)).toEqual(['alpha']);
-		expect(matchingOwners('src/features/alpha/nested/deeper/file.ts', manifest)).toEqual(['beta']);
-		expect(matchingOwners('src/features/alpha/single.ts', manifest)).toEqual(['beta']);
-		expect(matchingOwners('src/features/alpha/single.tsx', manifest)).toEqual(['alpha']);
+		expect(
+			checkModuleBoundaries(graph, manifest)
+				.filter((issue) => issue.kind === 'undeclared')
+				.map((issue) => issue.message)
+		).toEqual([
+			'alpha → beta: ./nested/deep/file (src/features/alpha/nested/deep/file.ts)',
+			'alpha → beta: ./single (src/features/alpha/single.ts)'
+		]);
+	});
+
+	it('rejects a production import of a test in the same owner', () => {
+		const { graph, manifest } = fixture([
+			{ path: 'src/features/alpha/index.ts', content: "import { cases } from './dates.test';" },
+			{ path: 'src/features/alpha/dates.test.ts', content: 'export const cases = [];' },
+			{ path: 'src/features/beta/index.ts', content: '' }
+		]);
+		expect(checkModuleBoundaries(graph, manifest)).toMatchObject([
+			{
+				kind: 'test-support',
+				file: 'src/features/alpha/index.ts',
+				message: 'Production source imports test code: ./dates.test (src/features/alpha/dates.test.ts)'
+			}
+		]);
 	});
 });

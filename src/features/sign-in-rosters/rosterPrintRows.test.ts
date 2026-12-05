@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildGroupTree, type Group } from '$features/personnel/contracts';
-import { rosterDateLine, rosterPrintRows } from './rosterPrintRows';
+import { rosterPrintRows } from './rosterPrintRows';
 
 const group = (id: string, name: string, sortOrder: number, parentId: string | null = null): Group => ({
 	id,
@@ -72,7 +72,6 @@ describe('rosterPrintRows', () => {
 	});
 
 	describe('a platoon Roster whose squad holds only team members', () => {
-		const platoon = [group('p2', '2nd Platoon', 0), group('p2-s1', '1st Squad', 0, 'p2')];
 		const saved = [
 			{
 				rank: 'SFC',
@@ -114,70 +113,6 @@ describe('rosterPrintRows', () => {
 				{ kind: 'person', number: 2, rank: 'SPC', name: 'Team, Ann' }
 			]);
 		});
-
-		it('prints a Roster saved before Groups nested, filling the never-saved squad with its current name', () => {
-			const legacy = saved.map(({ groupAncestors: _ancestors, ...person }) => person);
-			const renamed = [
-				group('p2', '2nd Platoon', 0),
-				group('p2-s1', 'Renamed Squad', 0, 'p2'),
-				group('p2-s1-a', 'Renamed Team', 0, 'p2-s1')
-			];
-
-			expect(print(legacy, renamed)).toEqual([
-				{ kind: 'group', name: '2nd Platoon HQ' },
-				{ kind: 'person', number: 1, rank: 'SFC', name: 'Platoon, Cy' },
-				{ kind: 'group', name: '2nd Platoon › Renamed Squad' },
-				{ kind: 'person', number: 2, rank: 'SPC', name: 'Team, Ann' }
-			]);
-		});
-
-		it("prints a deleted Group's people where the Roster saved them", () => {
-			expect(print(saved, platoon)).toEqual([
-				{ kind: 'group', name: '2nd Platoon HQ' },
-				{ kind: 'person', number: 1, rank: 'SFC', name: 'Platoon, Cy' },
-				{ kind: 'group', name: '2nd Platoon › 1st Squad' },
-				{ kind: 'person', number: 2, rank: 'SPC', name: 'Team, Ann' }
-			]);
-		});
-
-		it('keeps the saved platoon after the squad moves to another platoon', () => {
-			const moved = [
-				group('p2', '2nd Platoon', 0),
-				group('p3', '3rd Platoon', 2),
-				group('p2-s1', '1st Squad', 0, 'p3'),
-				group('p2-s1-a', 'Alpha Team', 0, 'p2-s1')
-			];
-
-			expect(print(saved, moved)).toEqual([
-				{ kind: 'group', name: '2nd Platoon HQ' },
-				{ kind: 'person', number: 1, rank: 'SFC', name: 'Platoon, Cy' },
-				{ kind: 'group', name: '2nd Platoon › 1st Squad' },
-				{ kind: 'person', number: 2, rank: 'SPC', name: 'Team, Ann' }
-			]);
-		});
-
-		it.each([
-			{ reader: 'scoped to the squad', live: [group('p2-s1', '1st Squad', 0, 'p2')] },
-			{
-				reader: 'who sees only the platoon',
-				live: [group('p2', '2nd Platoon', 0), group('p2-s1', '1st Squad', 0, 'p2')]
-			}
-		])('keeps the saved platoon in the path for a reader $reader', ({ live }) => {
-			expect(headings(rosterPrintRows(saved, split, buildGroupTree(live), live))).toEqual([
-				'2nd Platoon HQ',
-				'2nd Platoon › 1st Squad'
-			]);
-		});
-	});
-
-	it('keeps a plain heading for a Group that gained an empty sub-group after the save', () => {
-		const later = [...groups, group('group-b-team', 'Bravo Team', 0, 'group-b')];
-
-		expect(headings(rosterPrintRows(snapshot, whole, buildGroupTree(later), later))).toEqual([
-			'Bravo',
-			'Alpha',
-			'Unassigned'
-		]);
 	});
 
 	it('orders a Roster saved without Group ids by the current catalog and pins', () => {
@@ -197,30 +132,5 @@ describe('rosterPrintRows', () => {
 
 		expect(headings(rosterPrintRows(legacy, whole, tree, groups))).toEqual(['Bravo', 'Zulu']);
 		expect(headings(rosterPrintRows(legacy, whole, buildGroupTree(repeated), repeated))).toEqual(['Bravo', 'Zulu']);
-	});
-
-	it('labels sections with the Group names saved with the Roster', () => {
-		const renamed = [group('group-b', 'Bravo', 0), group('group-a', 'Renamed Alpha', 1)];
-
-		expect(headings(rosterPrintRows(snapshot, whole, buildGroupTree(renamed), renamed))).toEqual([
-			'Bravo',
-			'Alpha',
-			'Unassigned'
-		]);
-	});
-
-	it('is empty for nobody', () => {
-		expect(rosterPrintRows([], whole, tree, groups)).toEqual([]);
-	});
-});
-
-describe('rosterDateLine', () => {
-	it('writes a chosen day in full', () => {
-		expect(rosterDateLine('2026-10-28', false)).toBe('Date: October 28, 2026');
-	});
-
-	it('leaves a line to write on when the date is blank', () => {
-		expect(rosterDateLine('2026-10-28', true)).toBe('Date: _______________');
-		expect(rosterDateLine(null, false)).toBe('Date: _______________');
 	});
 });

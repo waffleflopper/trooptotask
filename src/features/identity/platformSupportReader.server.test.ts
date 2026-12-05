@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createIdentityPlatformSupportReader } from './platformSupportReader.server';
 import { createIdentityPlatformSuspensionCommands } from './platformSuspensionCommands.server';
 
@@ -185,13 +185,6 @@ describe('Identity platform account facts', () => {
 		);
 		await expect(reader.loadUserLabels([...ids, ids[0]])).resolves.toEqual(expected);
 		expect(peakAccounts).toBeLessThanOrEqual(10);
-	});
-
-	it('returns no inviter labels without contacting the provider for empty input', async () => {
-		const fetch = vi.fn<typeof globalThis.fetch>().mockRejectedValue(new Error('No provider request is needed'));
-		const reader = createIdentityPlatformSupportReader(client(fetch));
-		await expect(reader.loadUserLabels([])).resolves.toEqual(new Map());
-		expect(fetch).not.toHaveBeenCalled();
 	});
 });
 

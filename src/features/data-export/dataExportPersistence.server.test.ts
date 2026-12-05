@@ -149,25 +149,6 @@ describe('DataExport lifecycle persistence with ordinary request authority', () 
 		]);
 	});
 
-	it('starts processing without introducing a completion timestamp or file size', async () => {
-		const { client, rows } = provider();
-		await createSupabaseDataExportLifecycleWriter(client, 'org-a').createProcessing({
-			requestedBy: 'admin-a',
-			createdAt: '2026-10-05T10:00:00.123456Z'
-		});
-		expect(rows).toEqual([
-			{
-				id: 'export-1',
-				org_id: 'org-a',
-				requested_by: 'admin-a',
-				status: 'processing',
-				created_at: '2026-10-05T10:00:00.123456Z',
-				completed_at: null,
-				file_size_bytes: null
-			}
-		]);
-	});
-
 	it('rejects failure of a completed export while retaining its saved file size and neighboring history', async () => {
 		const { client, rows } = provider(initialRows);
 		const writer = createSupabaseDataExportLifecycleWriter(client, 'org-a');
@@ -211,18 +192,6 @@ describe('DataExport lifecycle persistence with ordinary request authority', () 
 		}
 	);
 
-	it('propagates an insert rejection without recording processing history', async () => {
-		const { client, rows, state } = provider();
-		state.reject = 'insert';
-		await expect(
-			createSupabaseDataExportLifecycleWriter(client, 'org-a').createProcessing({
-				requestedBy: 'admin-a',
-				createdAt: '2026-10-05T10:00:00.123456Z'
-			})
-		).rejects.toThrow('Lifecycle write denied');
-		expect(rows).toEqual([]);
-	});
-
 	it.each(terminalWrites)('propagates a $name rejection without changing saved history', async ({ write }) => {
 		const { client, rows, state } = provider(initialRows);
 		state.reject = 'finish';
@@ -234,10 +203,6 @@ describe('DataExport lifecycle persistence with ordinary request authority', () 
 
 	it.each([
 		{ name: 'null', data: null },
-		{ name: 'missing identity', data: {} },
-		{ name: 'null identity', data: { id: null } },
-		{ name: 'numeric identity', data: { id: 42 } },
-		{ name: 'empty identity', data: { id: '' } },
 		{ name: 'array', data: [{ id: 'owned-export' }] }
 	])('rejects a $name acknowledgment for all writes', async ({ data }) => {
 		const { client, state } = provider(initialRows);

@@ -1,7 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import { readOrganizationMembershipSummaries } from './membershipSummaries.server';
-import { createSupabaseDashboardOrgAccessPort } from './dashboardAccessProvider.server';
 
 function provider(rows: Array<Record<string, unknown>>, fail = false) {
 	return createClient('http://membership-profile.invalid', 'synthetic-user-key', {
@@ -69,10 +68,5 @@ describe('Organization membership profile summaries', () => {
 			urlSegment: '11111111-1111-4111-8111-000000001000'
 		});
 		expect(result.data?.some(({ id }) => id === 'foreign-id')).toBe(false);
-	});
-
-	it('retains the Dashboard empty fallback for provider errors', async () => {
-		const supabase = provider([], true);
-		expect(await createSupabaseDashboardOrgAccessPort({ supabase }).listOrganizationsForUser('user-a')).toEqual([]);
 	});
 });

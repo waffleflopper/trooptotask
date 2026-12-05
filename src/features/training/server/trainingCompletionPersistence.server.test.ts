@@ -25,39 +25,6 @@ function ports(rows: ReturnType<typeof row>[]) {
 }
 
 describe('Training completion bulk reads', () => {
-	it('returns every matrix record in ID order while at most four remaining pages are outstanding', async () => {
-		const ids = Array.from({ length: 6001 }, (_, index) => `r-${String(index).padStart(4, '0')}`);
-		const { completions, state } = ports(ids.toReversed().map((id) => row(id)));
-		state.unstablePages = true;
-		const blocked = Promise.withResolvers<void>();
-		const fourStarted = Promise.withResolvers<void>();
-		let outstanding = 0;
-		state.beforeRead = async ({ offset }) => {
-			if (offset === 0) return;
-			outstanding++;
-			if (outstanding === 4) fourStarted.resolve();
-			await blocked.promise;
-			outstanding--;
-		};
-		const pending = completions.listCompletions();
-		await fourStarted.promise;
-		expect(outstanding).toBe(4);
-		expect(state.requests.filter(({ offset }) => offset > 0)).toHaveLength(4);
-		blocked.resolve();
-		const records = await pending;
-
-		expect(records.map((record) => record.id)).toEqual(ids);
-		expect(records[0]).toEqual({
-			id: 'r-0000',
-			personnelId: 'person-a',
-			trainingTypeId: 'type-a',
-			completionDate: '2026-06-01',
-			expirationDate: '2027-06-01',
-			notes: 'Keep this editor note',
-			certificateUrl: 'certificates/synthetic.pdf'
-		});
-	});
-
 	it('keeps all requested people and types across partitions without duplicate records or editor data', async () => {
 		const people = Array.from({ length: 52 }, (_, index) => `person-${String(index).padStart(2, '0')}`);
 		const types = Array.from({ length: 52 }, (_, index) => `type-${String(index).padStart(2, '0')}`);

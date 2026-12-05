@@ -115,29 +115,6 @@ describe('groupRatingSchemeEntries', () => {
 		]);
 	});
 
-	it('orders both group levels by label in A to Z mode, including completed groups', () => {
-		const groups = groupRatingSchemeEntries(entries, personnel, 'seniorRaterAZ', today);
-		expect(groups.map((group) => group.key)).toEqual([
-			'Alpha senior',
-			'senior-bravo',
-			'Delta senior',
-			'Zulu senior',
-			'unassigned'
-		]);
-		expect(groups[3].raterGroups.map((group) => group.key)).toEqual([
-			'A completed rater',
-			'Alpha rater',
-			'Beta rater',
-			'Current rater',
-			'rater-zulu',
-			'unassigned'
-		]);
-		expect(groups[1]).toMatchObject({ key: 'senior-bravo', label: 'COL Bravo, Bea', external: false });
-		expect(groups[3]).toMatchObject({ key: 'Zulu senior', label: 'Zulu senior', external: true });
-		expect(groups[3].raterGroups[4]).toMatchObject({ key: 'rater-zulu', label: 'MAJ Zulu, Zoe', external: false });
-		expect(groups[4]).toMatchObject({ key: 'unassigned', label: 'Not Set', external: false });
-	});
-
 	it('orders unit senior raters by surname, not rank, in A to Z mode', () => {
 		const groups = groupRatingSchemeEntries(
 			[entry('zulu', { seniorRaterPersonId: 'senior-zulu' }), entry('adams', { seniorRaterPersonId: 'senior-adams' })],

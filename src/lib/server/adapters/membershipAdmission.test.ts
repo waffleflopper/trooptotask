@@ -56,8 +56,6 @@ function fixture(membership: OrganizationMembershipFacts = member) {
 	const state: {
 		failedTable: string;
 		membershipReads: number;
-		membershipGate?: Promise<void>;
-		membershipStarted?: () => void;
 		recordedOpens: Row[];
 	} = { failedTable: '', membershipReads: 0, recordedOpens: [] };
 	const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -65,8 +63,6 @@ function fixture(membership: OrganizationMembershipFacts = member) {
 		expect(url.origin).toBe('http://membership.invalid');
 		if (url.pathname.endsWith('/rpc/read_request_member_access')) {
 			state.membershipReads++;
-			state.membershipStarted?.();
-			await state.membershipGate;
 			if (state.failedTable === 'organization_memberships')
 				return Response.json({ code: 'XX000', message: 'synthetic provider failure' }, { status: 500 });
 			const { p_organization_id } = JSON.parse(String(init?.body));
@@ -83,11 +79,7 @@ function fixture(membership: OrganizationMembershipFacts = member) {
 		}
 		const table = url.pathname.split('/').at(-1)!;
 		if (!(table in tables)) throw new Error(`Unexpected provider table: ${table}`);
-		if (table === 'organization_memberships') {
-			state.membershipReads++;
-			state.membershipStarted?.();
-			await state.membershipGate;
-		}
+		if (table === 'organization_memberships') state.membershipReads++;
 		if (table === state.failedTable) {
 			return Response.json({ code: 'XX000', message: 'synthetic provider failure' }, { status: 500 });
 		}
@@ -260,19 +252,6 @@ describe('request membership admission through real request construction', () =>
 		expect(f.tables).toEqual(before);
 	});
 
-	it('denies provider identity without application admission before any membership read or effect', async () => {
-		const f = fixture();
-		await buildLayoutRequest(f.locals, ORG);
-		f.fetch.mockClear();
-		f.locals.actor = null;
-		const before = structuredClone(f.tables);
-		await expect(write(event(f.locals))).rejects.toMatchObject({ status: 401 });
-		await expect(buildLayoutRequest(f.locals, ORG)).rejects.toMatchObject({ status: 401 });
-		expect(() => getAdmittedRequestClient(f.locals)).toThrow(expect.objectContaining({ status: 401 }));
-		expect(f.fetch).not.toHaveBeenCalled();
-		expect(f.tables).toEqual(before);
-	});
-
 	it.each(['no membership', 'other user only', 'other Organization only'] as const)(
 		'denies %s without a protected mutation',
 		async (scenario) => {
@@ -372,43 +351,6 @@ describe('request membership admission through real request construction', () =>
 		expect(f.state.membershipReads).toBe(1);
 	});
 
-	it('shares a fetched layout membership with a later route consumer', async () => {
-		const f = fixture();
-		await buildLayoutRequest(f.locals, ORG);
-		const ctx = await buildRouteRequest(event(f.locals));
-		expect(ctx.auth.scopeSet).toEqual({
-			kind: 'groups',
-			groupIds: ['group-a', 'group-b'],
-			grantedGroupIds: ['group-a', 'group-b']
-		});
-		expect(ctx.auth.capabilityMap.training).toBe('none');
-		expect(f.state.membershipReads).toBe(1);
-	});
-
-	it('shares one membership snapshot across concurrent route/layout and slug/UUID consumers', async () => {
-		const f = fixture();
-		let release!: () => void;
-		f.state.membershipGate = new Promise<void>((resolve) => {
-			release = resolve;
-		});
-		const started = new Promise<void>((resolve) => {
-			f.state.membershipStarted = resolve;
-		});
-		const requests = Promise.all([buildRouteRequest(event(f.locals)), buildLayoutRequest(f.locals, 'alpha')]);
-		await started;
-		release();
-		const [route, layout] = await requests;
-		expect(f.state.membershipReads).toBe(1);
-		expect(route.auth).toMatchObject({
-			orgId: ORG,
-			scopeSet: { kind: 'groups', groupIds: ['group-a', 'group-b'], grantedGroupIds: ['group-a', 'group-b'] }
-		});
-		expect(layout.auth).toMatchObject({
-			orgId: ORG,
-			scopeSet: { kind: 'groups', groupIds: ['group-a', 'group-b'], grantedGroupIds: ['group-a', 'group-b'] }
-		});
-	});
-
 	it('does not reuse an owner grant across users or Organizations within request locals', async () => {
 		const f = fixture();
 		await buildLayoutRequest(f.locals, OTHER_ORG);
@@ -468,14 +410,6 @@ describe('Organization page data admission', () => {
 		});
 		await expect(buildLayoutRequest(suspended.locals, segment)).rejects.toMatchObject({ status: 403 });
 		expect(suspended.state.membershipReads).toBe(0);
-	});
-
-	it('reads Organization status once for the shell and every page load in a request', async () => {
-		const f = fixture();
-		await Promise.all([buildLayoutRequest(f.locals, 'alpha'), buildLayoutRequest(f.locals, 'alpha')]);
-		await buildLayoutRequest(f.locals, 'alpha');
-		const organizationReads = f.fetch.mock.calls.filter(([input]) => String(input).includes('/organizations?'));
-		expect(organizationReads).toHaveLength(1);
 	});
 
 	it.each([

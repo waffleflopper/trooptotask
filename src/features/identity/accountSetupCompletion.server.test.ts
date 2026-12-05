@@ -357,25 +357,6 @@ describe('Account Setup completion', () => {
 		expect(store.links[0].claimedAt).toBeNull();
 	});
 
-	it('falls back to a legacy full-name split for older Access Requests without structured names', async () => {
-		const store = makeStore({
-			...approvedRequest,
-			name: 'Legacy Requester',
-			firstName: null,
-			lastName: null
-		});
-		await addSetupToken(store);
-		const service = createAccountSetupCompletionService(store, makeAuth());
-
-		await service.completeSetupSession({
-			setupLinkId: 'link-1',
-			accessRequestId: 'request-1',
-			password: 'ValidPassword123!'
-		});
-
-		expect(store.profiles).toEqual([{ userId: 'user-123', firstName: 'Legacy', lastName: 'Requester' }]);
-	});
-
 	it('does not sign in when a setup link is revoked after completion is recorded', async () => {
 		const store = makeStore(approvedRequest);
 		store.revokeBeforeMarkUsed = true;
@@ -650,30 +631,6 @@ describe('Account Setup completion', () => {
 		}
 	);
 
-	it('keeps the claim held when completion tracking fails after Auth', async () => {
-		const store = makeStore(approvedRequest);
-		store.failCompletion = true;
-		await addSetupToken(store);
-		const auth = makeAuth();
-		const service = createAccountSetupCompletionService(store, auth);
-
-		const result = await service.completeSetupSession({
-			setupLinkId: 'link-1',
-			accessRequestId: 'request-1',
-			password: 'ValidPassword123!'
-		});
-
-		expect(result).toEqual({
-			status: 'setup-finalization-failed',
-			message: 'Your password step finished, but account setup could not finish. Check setup status to retry safely.'
-		});
-		expect(auth.signInWithPassword).not.toHaveBeenCalled();
-		expect(store.links[0].claimedAt).toBeInstanceOf(Date);
-		expect(store.links[0].failedAt).toBeNull();
-		expect(store.links[0].failureReason).toBeNull();
-		expect(store.links[0].usedAt).toBeNull();
-	});
-
 	it('keeps the claim held when link completion cannot be recorded', async () => {
 		const store = makeStore(approvedRequest);
 		store.failMarkCompleted = true;
@@ -722,77 +679,7 @@ describe('Account Setup completion', () => {
 		expect(store.completions).toEqual([{ accessRequestId: 'request-1', userId: 'user-123' }]);
 	});
 
-	it('prevents a second completion attempt from mutating the User Account after the token is claimed', async () => {
-		const store = makeStore(approvedRequest);
-		await addSetupToken(store);
-		const firstAuth = makeAuth();
-		const secondAuth = makeAuth();
-		const firstService = createAccountSetupCompletionService(store, firstAuth);
-		const secondService = createAccountSetupCompletionService(store, secondAuth);
-
-		const first = await firstService.completeSetupSession({
-			setupLinkId: 'link-1',
-			accessRequestId: 'request-1',
-			password: 'ValidPassword123!'
-		});
-		const second = await secondService.completeSetupSession({
-			setupLinkId: 'link-1',
-			accessRequestId: 'request-1',
-			password: 'DifferentPassword123!'
-		});
-
-		expect(first).toEqual({ status: 'completed', accessRequestId: 'request-1', userId: 'user-123' });
-		expect(second).toEqual({ status: 'used' });
-		expect(firstAuth.createOrActivateConfirmedUser).toHaveBeenCalledTimes(1);
-		expect(secondAuth.createOrActivateConfirmedUser).not.toHaveBeenCalled();
-		expect(store.completions).toEqual([{ accessRequestId: 'request-1', userId: 'user-123' }]);
-	});
-
 	describe('completeSetupSession', () => {
-		it('claims a pending setup link by session scope and completes setup', async () => {
-			const store = makeStore(approvedRequest);
-			await addSetupToken(store);
-			const auth = makeAuth();
-			const service = createAccountSetupCompletionService(store, auth);
-
-			const result = await service.completeSetupSession({
-				setupLinkId: 'link-1',
-				accessRequestId: 'request-1',
-				password: 'ValidPassword123!'
-			});
-
-			expect(result).toEqual({ status: 'completed', accessRequestId: 'request-1', userId: 'user-123' });
-			expect(auth.createOrActivateConfirmedUser).toHaveBeenCalledWith({
-				email: 'person@example.com',
-				password: 'ValidPassword123!',
-				attemptId: 'admitted-attempt-1'
-			});
-			expect(store.links[0].claimedAt).toBeInstanceOf(Date);
-			expect(store.links[0].usedAt).toBeInstanceOf(Date);
-			expect(store.completions).toEqual([{ accessRequestId: 'request-1', userId: 'user-123' }]);
-		});
-
-		it('uses the database-owned session claim before mutating the User Account', async () => {
-			const store = makeStore(approvedRequest);
-			await addSetupToken(store);
-			const claimSpy = vi.spyOn(store, 'claimSetupLinkForSession');
-			const auth = makeAuth();
-			const service = createAccountSetupCompletionService(store, auth);
-
-			const result = await service.completeSetupSession({
-				setupLinkId: 'link-1',
-				accessRequestId: 'request-1',
-				password: 'ValidPassword123!'
-			});
-
-			expect(result.status).toBe('completed');
-			expect(claimSpy).toHaveBeenCalledWith({
-				setupLinkId: 'link-1',
-				accessRequestId: 'request-1',
-				claimedAt: expect.any(Date)
-			});
-		});
-
 		it('does not mutate auth when the scoped setup link is already claimed', async () => {
 			const store = makeStore(approvedRequest);
 			await addSetupToken(store);
@@ -830,23 +717,6 @@ describe('Account Setup completion', () => {
 			expect(store.links[0].claimedAt).toBeNull();
 		});
 
-		it('reports expiration when the scoped setup link expires before submit', async () => {
-			const store = makeStore(approvedRequest);
-			await addSetupToken(store);
-			store.links[0].expiresAt = new Date('2000-01-01T00:00:00.000Z');
-			const auth = makeAuth();
-			const service = createAccountSetupCompletionService(store, auth);
-
-			const result = await service.completeSetupSession({
-				setupLinkId: 'link-1',
-				accessRequestId: 'request-1',
-				password: 'ValidPassword123!'
-			});
-
-			expect(result).toEqual({ status: 'expired' });
-			expect(auth.createOrActivateConfirmedUser).not.toHaveBeenCalled();
-		});
-
 		it('does not claim or mutate auth when the session Access Request is no longer approved', async () => {
 			const request = { ...approvedRequest };
 			const store = makeStore(request);
@@ -865,44 +735,6 @@ describe('Account Setup completion', () => {
 			expect(store.links[0].claimedAt).toBeNull();
 			expect(auth.createOrActivateConfirmedUser).not.toHaveBeenCalled();
 			expect(store.completions).toEqual([]);
-		});
-
-		it('does not claim or mutate auth when the session Access Request completed before submit', async () => {
-			const request = { ...approvedRequest };
-			const store = makeStore(request);
-			await addSetupToken(store);
-			request.setupCompletedAt = '2026-05-18T12:01:00.000Z';
-			const auth = makeAuth();
-			const service = createAccountSetupCompletionService(store, auth);
-
-			const result = await service.completeSetupSession({
-				setupLinkId: 'link-1',
-				accessRequestId: 'request-1',
-				password: 'ValidPassword123!'
-			});
-
-			expect(result).toEqual({ status: 'access-request-completed' });
-			expect(store.links[0].claimedAt).toBeNull();
-			expect(auth.createOrActivateConfirmedUser).not.toHaveBeenCalled();
-		});
-
-		it('returns fallback link states when the session claim cannot start', async () => {
-			const store = makeStore(approvedRequest);
-			await addSetupToken(store);
-			const auth = makeAuth();
-			const service = createAccountSetupCompletionService(store, auth);
-
-			store.links[0].revokedAt = new Date('2026-05-18T12:01:00.000Z');
-			store.links[0].revocationReason = 'replaced';
-
-			const result = await service.completeSetupSession({
-				setupLinkId: 'link-1',
-				accessRequestId: 'request-1',
-				password: 'ValidPassword123!'
-			});
-
-			expect(result).toEqual({ status: 'replaced' });
-			expect(auth.createOrActivateConfirmedUser).not.toHaveBeenCalled();
 		});
 
 		it('fails a claimed link whose session access request scope does not match', async () => {

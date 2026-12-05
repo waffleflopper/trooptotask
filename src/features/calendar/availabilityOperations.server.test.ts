@@ -1,5 +1,5 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createTestContext } from './calendarPersistence.test-support.server';
 import { createAvailability, deleteAvailability, updateAvailability } from './availabilityOperations.server';
 

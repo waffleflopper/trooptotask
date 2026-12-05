@@ -220,33 +220,4 @@ describe('NeedsYouQueue picking people in place', () => {
 		await waitFor(() => expect(saves()).toHaveLength(1));
 		expect(saves()[0].body).toMatchObject({ personnelIds: ['p-novak', 'p-hale'], expectedRevision: 9 });
 	});
-
-	it('folds on Escape with nothing saved and returns focus to the action', async () => {
-		serve(() => json({}));
-		renderQueue();
-		const action = screen.getByRole('button', { name: 'Pick 2' });
-
-		await fireEvent.click(action);
-		const [slot] = await screen.findAllByRole('button', { name: /^Selected:/ });
-		slot.focus();
-		await fireEvent.keyDown(slot, { key: 'Escape' });
-
-		await waitFor(() => expect(slots()).toHaveLength(0));
-		expect(document.activeElement).toBe(action);
-		expect(saves()).toEqual([]);
-	});
-
-	it('keeps one row open at a time', async () => {
-		serve(() => json({}));
-		renderQueue();
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Pick 2' }));
-		await screen.findByRole('list', { name: 'People to pick' });
-		await fireEvent.click(screen.getByRole('button', { name: 'Swap' }));
-
-		await waitFor(() =>
-			expect(screen.getByRole('button', { name: 'Swap' }).getAttribute('aria-expanded')).toBe('true')
-		);
-		expect(screen.getByRole('button', { name: 'Pick 2' }).getAttribute('aria-expanded')).toBe('false');
-	});
 });

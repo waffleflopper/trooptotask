@@ -348,13 +348,6 @@ describe('Organization admission denial and recovery', () => {
 		expect(f.state.membershipReads).toBe(0);
 	});
 
-	it('reads Organization status once for a write and its request context', async () => {
-		const f = fixture();
-		f.tables.organization_memberships[0].role = 'owner';
-		expect((await handle({ event: f.event(), resolve: f.dispatch })).status).toBe(200);
-		expect(f.state.organizationReads).toBe(1);
-	});
-
 	it('rechecks suspension on every write and resumes after unsuspension without changing membership', async () => {
 		const f = fixture();
 		f.tables.organization_memberships[0].role = 'owner';

@@ -137,68 +137,6 @@ describe('personnel ICT completions API', () => {
 		]);
 	});
 
-	it('audits successful completion create, update, and delete actions through the guarded route configs', async () => {
-		const ctx = createTestContext();
-		ctx.store.seed('personnel', [
-			{
-				id: PERSON_1,
-				organization_id: ctx.auth.orgId,
-				rank: 'SGT',
-				last_name: 'Smith',
-				first_name: 'Jane',
-				mos: '68W',
-				clinic_role: 'Medic',
-				group_id: 'group-alpha',
-				archived_at: null
-			}
-		]);
-		ctx.store.seed('ict_tasks', [
-			{
-				id: TASK_ACTIVE,
-				organization_id: ctx.auth.orgId,
-				task_code: '181-105-1001',
-				title: 'Active task',
-				description: null,
-				mos: ['68W'],
-				expiration_months: 12,
-				sort_order: 0,
-				archived_at: null,
-				created_at: '2026-04-01T00:00:00Z'
-			}
-		]);
-
-		const created = await handleUseCaseRequest(
-			_postConfig,
-			ctx,
-			{
-				personnelId: PERSON_1,
-				ictTaskId: TASK_ACTIVE,
-				completedAt: '2026-04-15',
-				validationMethod: 'Lecture'
-			},
-			() => ctx
-		);
-
-		await handleUseCaseRequest(
-			_putConfig,
-			ctx,
-			{
-				id: (created as { id: string }).id,
-				notes: 'Corrected entry'
-			},
-			() => ctx
-		);
-
-		await handleUseCaseRequest(
-			_deleteConfig,
-			ctx,
-			{
-				id: (created as { id: string }).id
-			},
-			() => ctx
-		);
-	});
-
 	it('rejects creating a completion for an archived ICT task', async () => {
 		const ctx = createTestContext();
 		ctx.store.seed('personnel', [

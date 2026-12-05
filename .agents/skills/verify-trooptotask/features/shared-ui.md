@@ -79,8 +79,7 @@ reported with both ids, never hidden; rerun with `--step 1` before blaming the t
 `--record` captures the old layout. `finally` always stops the recording, restores 1280x800 and writes
 `RUN_DIR/toolbar-sweep.json` (`down`, `up`, `verdict` with `foldedAt` and `restoredAt` widths); the command exits 1 when
 the verdict fails. The sweep takes minutes at `--step 2` and prints progress to stderr. Run it once per theme after
-choosing the theme with the visible **Toggle theme** control, and restore the theme afterward. Run
-`node --test .agents/skills/verify-trooptotask/helpers/toolbar-sweep.test.mjs` for its accepted and rejected traces. To
+choosing the theme with the visible **Toggle theme** control, and restore the theme afterward. To
 find one control on the row or in More, follow the
 [shared UI recipe](shared-ui.md#find-a-toolbar-control-on-the-row-or-in-more).
 
@@ -219,13 +218,6 @@ the black frame's top left.
 
 ## Gotchas
 
-Run
-`npm run test -- src/lib/components/ui/tooltip/tooltip.test.ts src/lib/components/ui/sidebar/sidebar-menu-button.test.ts`
-under the required Node/npm versions. These render the public barrels and assert caller-visible values, keyboard focus
-and selected semantics. Tooltip checks cover generated and caller IDs, resolving descriptions, dismissal, custom child
-rendering, references and Escape callbacks. Unconsumed components need this proof rather than a new test route.
-
-Sidebar MenuButton checks cover current/ordinary destination closure, caller cancellation, modified/nonprimary
-activation, non-navigation controls and the desktop preference. Retain AppDialog, ConfirmDialog and AppShellHeader
+Retain AppDialog, ConfirmDialog and AppShellHeader
 interaction tests alongside affected consumer tests. Text-only assertions cannot detect an empty ID or a broken
 description.

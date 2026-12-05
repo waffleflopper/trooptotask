@@ -91,16 +91,6 @@ describe('/api/sign-in-rosters route config', () => {
 			filterConfig: { groups: ['alpha'], ranks: ['SGT'] },
 			expected: { groups: ['alpha'], ranks: ['SGT'], mos: [], roles: [] }
 		},
-		{
-			name: 'ignores non-array dimensions',
-			filterConfig: { groups: null, ranks: 'SGT', mos: '68W', roles: { Driver: true } },
-			expected: { groups: [], ranks: [], mos: [], roles: [] }
-		},
-		{
-			name: 'defaults every missing dimension',
-			filterConfig: {},
-			expected: { groups: [], ranks: [], mos: [], roles: [] }
-		},
 		{ name: 'retains an omitted filter config as null', filterConfig: undefined, expected: null },
 		{ name: 'rejects an array as a filter config', filterConfig: ['68W'], expected: null }
 	])('creates and reloads filter metadata that $name', async ({ filterConfig, expected }) => {

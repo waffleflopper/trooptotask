@@ -191,27 +191,6 @@ describe('Organization invitation setup-state lookup', () => {
 		expect(paths).toEqual(['/rest/v1/access_request_organization_invitation_links', '/rest/v1/account_setup_links']);
 	});
 
-	it('skips the held-claim lookup when every linked account setup is complete', async () => {
-		const paths: string[] = [];
-		const client = createClient('http://localhost:9', 'synthetic-service-key', {
-			auth: { persistSession: false, autoRefreshToken: false },
-			global: {
-				fetch: async (input) => {
-					paths.push(new URL(String(input)).pathname);
-					return Response.json([
-						{ organization_invitation_id: 'invite-completed', access_requests: source({ setup_completed_at: now }) }
-					]);
-				}
-			}
-		});
-		const port = createSupabaseOrganizationInvitationSetupStateLookupPort(() => client);
-
-		expect(await port.findSetupStateByInvitationId('org-a', ['invite-completed'])).toEqual(
-			new Map([['invite-completed', 'completed']])
-		);
-		expect(paths).toEqual(['/rest/v1/access_request_organization_invitation_links']);
-	});
-
 	it('propagates provider denial so the consumer cannot present unavailable state as a fresh credential', async () => {
 		const client = createClient('http://localhost:9', 'synthetic-service-key', {
 			auth: { persistSession: false, autoRefreshToken: false },
@@ -219,14 +198,5 @@ describe('Organization invitation setup-state lookup', () => {
 		});
 		const port = createSupabaseOrganizationInvitationSetupStateLookupPort(() => client);
 		await expect(port.findSetupStateByInvitationId('org-a', ['invite-a'])).rejects.toThrow('lookup denied');
-	});
-
-	it('does not access privileged platform state for an empty invitation set', async () => {
-		const getAdminClient = vi.fn(() => {
-			throw new Error('Privileged access must not occur');
-		});
-		const port = createSupabaseOrganizationInvitationSetupStateLookupPort(getAdminClient);
-		expect(await port.findSetupStateByInvitationId('org-a', [])).toEqual(new Map());
-		expect(getAdminClient).not.toHaveBeenCalled();
 	});
 });

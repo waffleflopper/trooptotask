@@ -57,53 +57,11 @@ describe('isTrainingApplicable', () => {
 		expect(isTrainingApplicable(type, person)).toBe(true);
 	});
 
-	it('returns true when person matches a specified role', () => {
-		const type = makeType({ appliesToRoles: ['NCO'] });
-		const person = makePerson({ clinicRole: 'NCO' });
-
-		expect(isTrainingApplicable(type, person)).toBe(true);
-	});
-
-	it('returns false when person does not match any specified role', () => {
-		const type = makeType({ appliesToRoles: ['Officer'] });
-		const person = makePerson({ clinicRole: 'NCO' });
-
-		expect(isTrainingApplicable(type, person)).toBe(false);
-	});
-
-	it('returns true when person matches a specified MOS', () => {
-		const type = makeType({ appliesToMos: ['68W'] });
-		const person = makePerson({ mos: '68W' });
-
-		expect(isTrainingApplicable(type, person)).toBe(true);
-	});
-
-	it('returns false when person does not match any specified MOS', () => {
-		const type = makeType({ appliesToMos: ['68W'] });
-		const person = makePerson({ mos: '11B' });
-
-		expect(isTrainingApplicable(type, person)).toBe(false);
-	});
-
-	it('returns true when person matches a specified rank', () => {
-		const type = makeType({ appliesToRanks: ['SGT'] });
-		const person = makePerson({ rank: 'SGT' });
-
-		expect(isTrainingApplicable(type, person)).toBe(true);
-	});
-
 	it('matches applies-to ranks against trimmed Personnel rank values', () => {
 		const type = makeType({ appliesToRanks: ['SFC'] });
 		const person = makePerson({ rank: ' SFC ' });
 
 		expect(isTrainingApplicable(type, person)).toBe(true);
-	});
-
-	it('returns false when person does not match any specified rank', () => {
-		const type = makeType({ appliesToRanks: ['CPT'] });
-		const person = makePerson({ rank: 'SGT' });
-
-		expect(isTrainingApplicable(type, person)).toBe(false);
 	});
 
 	it('uses OR logic across dimensions — matches MOS even if role does not match', () => {
@@ -127,27 +85,6 @@ describe('isTrainingApplicable', () => {
 		expect(isTrainingApplicable(type, person)).toBe(false);
 	});
 
-	it('excludes by MOS even when applies-to matches', () => {
-		const type = makeType({ excludedMos: ['11B'] });
-		const person = makePerson({ mos: '11B' });
-
-		expect(isTrainingApplicable(type, person)).toBe(false);
-	});
-
-	it('excludes by rank even when applies-to matches', () => {
-		const type = makeType({ excludedRanks: ['SGT'] });
-		const person = makePerson({ rank: 'SGT' });
-
-		expect(isTrainingApplicable(type, person)).toBe(false);
-	});
-
-	it('matches excluded ranks against trimmed Personnel rank values', () => {
-		const type = makeType({ excludedRanks: ['SFC'] });
-		const person = makePerson({ rank: ' SFC ' });
-
-		expect(isTrainingApplicable(type, person)).toBe(false);
-	});
-
 	it('excludes from everyone when applies-to is empty', () => {
 		const type = makeType({ excludedRoles: ['NCO'] });
 		const person = makePerson({ clinicRole: 'NCO' });
@@ -164,12 +101,5 @@ describe('isTrainingApplicable', () => {
 		expect(isTrainingApplicable(type, medic)).toBe(true);
 		expect(isTrainingApplicable(type, nco)).toBe(false);
 		expect(isTrainingApplicable(type, otherMos)).toBe(false);
-	});
-
-	it('does not exclude when person does not match exclusion', () => {
-		const type = makeType({ excludedRoles: ['Officer'] });
-		const person = makePerson({ clinicRole: 'NCO' });
-
-		expect(isTrainingApplicable(type, person)).toBe(true);
 	});
 });

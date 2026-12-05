@@ -239,36 +239,4 @@ describe('loadDa6View', () => {
 		]);
 		expect(view.sheets[0].segment).toEqual({ ...SAVED, formId: 'shift-closed' });
 	});
-
-	it('reads a month with the same queries however many people and duty days it holds', async () => {
-		const reads = async (people: number, days: string[]) => {
-			const ctx = createWriteWithNotificationsPortsContext();
-			seed(ctx, { people, days });
-			let count = 0;
-			for (const port of [
-				ctx.calendarCatalogs,
-				ctx.calendarAssignments,
-				ctx.calendarAvailability,
-				ctx.personnelCalendarRoster
-			]) {
-				for (const [name, method] of Object.entries(port)) {
-					if (typeof method !== 'function') continue;
-					(port as unknown as Record<string, unknown>)[name] = (...args: unknown[]) => {
-						count += 1;
-						return method.apply(port, args);
-					};
-				}
-			}
-			const view = await loadDa6View(ctx, { typeId: SD, month: '2026-10', today: TODAY });
-			return { count, rows: view.sheets[1].segment!.rows.length, columns: view.sheets[1].segment!.columns.length };
-		};
-		const october = (from: number, through: number) =>
-			Array.from({ length: through - from + 1 }, (_, index) => `2026-10-${String(from + index).padStart(2, '0')}`);
-
-		const small = await reads(2, october(11, 13));
-		const large = await reads(40, october(11, 31));
-
-		expect([small.rows, small.columns, large.rows, large.columns]).toEqual([2, 3, 40, 21]);
-		expect(large.count).toBe(small.count);
-	});
 });

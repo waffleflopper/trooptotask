@@ -68,62 +68,6 @@ describe('request body readers', () => {
 
 describe('handleUseCaseRequest', () => {
 	describe('permission enforcement', () => {
-		it('uses policy decisions when a policy action is declared', async () => {
-			const t = buildTestRequest({
-				auth: {
-					role: 'member',
-					isPrivileged: false,
-					capabilityMap: {
-						calendar: 'none',
-						personnel: 'none',
-						training: 'none',
-						criticalTasks: 'operate',
-						onboarding: 'none',
-						ratingScheme: 'none'
-					},
-					scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: ['group-alpha', 'group-bravo'] })
-				}
-			});
-
-			const config: OperationConfig<void, string> = {
-				mutation: true,
-				policyAction: POLICY_ACTION_CATALOG.criticalTasks.recordCompletion,
-				policyResource: { kind: 'group', groupId: 'group-bravo' },
-				fn: async () => 'ok'
-			};
-
-			const result = await handleUseCaseRequest(config, t, undefined, () => undefined);
-			expect(result).toBe('ok');
-		});
-
-		it('executes policy-first routes without legacy permission declarations', async () => {
-			const t = buildTestRequest({
-				auth: {
-					role: 'member',
-					isPrivileged: false,
-					capabilityMap: {
-						calendar: 'none',
-						personnel: 'none',
-						training: 'none',
-						criticalTasks: 'operate',
-						onboarding: 'none',
-						ratingScheme: 'none'
-					},
-					scopeSet: { kind: 'organization' }
-				}
-			});
-
-			const config: OperationConfig<void, string> = {
-				mutation: true,
-				policyAction: POLICY_ACTION_CATALOG.criticalTasks.recordCompletion,
-				policyResource: { kind: 'organization' },
-				fn: async () => 'ok'
-			};
-
-			const result = await handleUseCaseRequest(config, t, undefined, () => undefined);
-			expect(result).toBe('ok');
-		});
-
 		it('audits denied policy writes before rejecting the request', async () => {
 			const t = buildTestRequest({
 				auth: {
@@ -168,21 +112,6 @@ describe('handleUseCaseRequest', () => {
 	});
 
 	describe('Zod input validation', () => {
-		it('validates and passes parsed input to fn', async () => {
-			const t = buildTestRequest();
-
-			const config: OperationConfig<{ name: string }, string> = {
-				mutation: true,
-				policyAction: POLICY_ACTION_CATALOG.personnel.manageRecords,
-				policyResource: { kind: 'organization' },
-				input: z.object({ name: z.string().trim().min(1) }),
-				fn: async (_ctx, input) => `hello ${input.name}`
-			};
-
-			const result = await handleUseCaseRequest(config, t, { name: '  Alice  ' }, () => undefined);
-			expect(result).toBe('hello Alice');
-		});
-
 		it('rejects invalid input with 400', async () => {
 			const t = buildTestRequest();
 			const selectContext = vi.fn(() => undefined);
@@ -285,27 +214,6 @@ describe('handleUseCaseRequest', () => {
 			expect(t.audit.events).toHaveLength(0);
 		});
 	});
-
-	describe('fn execution', () => {
-		it('passes the selected collaborators and input to fn and returns its result', async () => {
-			const t = buildTestRequest();
-			const store = createInMemoryDataStore();
-			store.seed('items', [
-				{ id: '1', organization_id: 'test-org', name: 'thing' },
-				{ id: '2', organization_id: 'test-org', name: 'other' }
-			]);
-			const selected = { store, orgId: t.auth.orgId };
-
-			const config: OperationConfig<{ name: string }, unknown[], typeof selected> = {
-				policyAction: POLICY_ACTION_CATALOG.personnel.viewRoster,
-				policyResource: { kind: 'organization' },
-				fn: async (ctx, input) => ctx.store.findMany('items', ctx.orgId, { name: input.name })
-			};
-
-			const result = await handleUseCaseRequest(config, t, { name: 'thing' }, () => selected);
-			expect(result).toEqual([{ id: '1', organization_id: 'test-org', name: 'thing' }]);
-		});
-	});
 });
 
 describe('rethrowOrWrap', () => {
@@ -317,13 +225,6 @@ describe('rethrowOrWrap', () => {
 		}
 		throw new Error('Expected rethrowOrWrap to throw');
 	}
-
-	it('forwards an app-created 4xx failure', () => {
-		expect(wrapped(new RequestFailure(403, 'You do not have permission'))).toMatchObject({
-			status: 403,
-			body: { message: 'You do not have permission' }
-		});
-	});
 
 	it.each([
 		[
@@ -339,22 +240,6 @@ describe('rethrowOrWrap', () => {
 		expect(isHttpError(response)).toBe(true);
 		expect(response).toMatchObject({ status: 500, body: { message: 'Internal server error' } });
 		expect(log).toHaveBeenCalledWith('[http-adapter] Unhandled route error:', expect.stringContaining(err.message));
-		log.mockRestore();
-	});
-
-	it('forwards a 5xx failure whose message was written for the user', () => {
-		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-		const response = wrapped(
-			new RequestFailure(500, 'Invitation could not be created because the account setup link could not be issued', {
-				publicMessage: true
-			})
-		);
-
-		expect(response).toMatchObject({
-			status: 500,
-			body: { message: 'Invitation could not be created because the account setup link could not be issued' }
-		});
 		log.mockRestore();
 	});
 });

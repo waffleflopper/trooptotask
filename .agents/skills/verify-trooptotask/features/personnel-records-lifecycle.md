@@ -155,9 +155,7 @@ Personnel bulk proof uses `personnel-archive-batch PAGE orgA|orgB JSON_UUID_ARRA
 batch, separately from native roster interaction. Only nonempty UUID arrays and the owned fixture Organizations are
 admitted. The `personnel/archive-batch` network family supports failure, rejection, hold, held failure and observation;
 every mode matches only the exact A POST and records its public selected IDs/count. Preserve the real response and
-per-record outcomes; no helper retries a mutation. Run
-`node --test .agents/skills/verify-trooptotask/helpers/deletion-requests.test.mjs .agents/skills/verify-trooptotask/helpers/network-control.test.mjs`
-for the control boundaries.
+per-record outcomes; no helper retries a mutation.
 
 ## Driving it with verify:app
 

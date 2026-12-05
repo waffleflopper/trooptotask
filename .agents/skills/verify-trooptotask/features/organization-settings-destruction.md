@@ -134,9 +134,6 @@ observations.
 `actor` also accepts `training/reports`, `settings/members`, `settings/exports`, `settings/danger`, `dashboard`, and
 `org/new`; its `access` field reports an explicit visible settings-page denial or `not-assessed`.
 
-Scoped settings/Onboarding capture checks:
-`node --test .agents/skills/verify-trooptotask/helpers/settings-request.test.mjs .agents/skills/verify-trooptotask/helpers/onboarding-request.test.mjs`.
-
 ## Driving it with verify:app
 
 Preconditions: run the owned worker's `doctor` and `fixture`; retain candidate, origin, actor and exact A/B Organization

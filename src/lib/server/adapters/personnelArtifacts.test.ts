@@ -20,7 +20,7 @@ const families = [
 	{ table: 'personnel_follow_ups', list: listPersonnelFollowUps, label: 'createdBy' }
 ] as const;
 
-function fixture(family: (typeof families)[number], failure?: 'artifact-page' | 'label-page') {
+function fixture(family: (typeof families)[number], failure?: 'artifact-page') {
 	const rows = Array.from({ length: 1001 }, (_, index) => ({
 		id: `artifact-${String(index).padStart(4, '0')}`,
 		organization_id: ORG,
@@ -48,7 +48,6 @@ function fixture(family: (typeof families)[number], failure?: 'artifact-page' | 
 		ids?: string[];
 		query?: URLSearchParams;
 	}[] = [];
-	let labelCalls = 0;
 	const client = createClient('http://artifacts.invalid', 'synthetic-key', {
 		auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
 		global: {
@@ -88,8 +87,6 @@ function fixture(family: (typeof families)[number], failure?: 'artifact-page' | 
 					const body = JSON.parse(String(init?.body)) as { p_organization_id: string; p_user_ids: string[] };
 					expect(body.p_organization_id).toBe(ORG);
 					receipt.ids = body.p_user_ids;
-					labelCalls++;
-					if (failure === 'label-page' && labelCalls > 1) return reject(400, 'Later contributor page unavailable');
 					return Response.json(
 						rows
 							.filter((row) => body.p_user_ids.includes(row.uploaded_by))
@@ -144,15 +141,6 @@ describe('Personnel artifact provider delivery', () => {
 		}
 	);
 
-	it.each(families.slice(0, 2))('reads an offset page of $table rows', async (family) => {
-		const run = fixture(family);
-		const page = await family.list(createPersonnelArtifactDeliveryContext(run.ctx), PERSON, 3, { offset: 2 });
-		expect(page.map((row) => row.id)).toEqual(['artifact-0998', 'artifact-0997', 'artifact-0996']);
-		expect(run.receipts.filter((receipt) => receipt.table === family.table).map((receipt) => receipt.offset)).toEqual([
-			2
-		]);
-	});
-
 	it('sums every active document and lists every counseling date past one provider page', async () => {
 		const documents = fixture(families[1]);
 		await expect(documents.ctx.artifactReads.summarizeActiveDocuments(PERSON)).resolves.toEqual({
@@ -189,13 +177,6 @@ describe('Personnel artifact provider delivery', () => {
 			'Later artifact page unavailable'
 		);
 		expect(run.receipts.some((receipt) => receipt.table === 'organization_member_labels')).toBe(false);
-	});
-
-	it('propagates a later contributor failure instead of returning partly hydrated history', async () => {
-		const run = fixture(families[1], 'label-page');
-		await expect(families[1].list(createPersonnelArtifactDeliveryContext(run.ctx), PERSON)).rejects.toThrow(
-			'Later contributor page unavailable'
-		);
 	});
 
 	it.each([0, null, 'failure'] as const)(

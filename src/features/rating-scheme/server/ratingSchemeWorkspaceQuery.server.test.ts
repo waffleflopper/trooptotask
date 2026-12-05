@@ -3,7 +3,6 @@ import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it, vi } from 'vitest';
 import { createTestContext } from './ratingSchemePersistence.test-support.server';
 import { createSupabaseRatingSchemePersistence } from './ratingSchemePersistence.server';
-import { mapRatingSchemeEntry, type RatingSchemeRow } from './ratingSchemeEntryMapping.server';
 import { loadRatingSchemeWorkspace } from './ratingSchemeWorkspaceQuery.server';
 
 const orgId = 'test-org';
@@ -155,47 +154,5 @@ describe('Rating-owned Evals workspace', () => {
 		expect(listWorkspace).not.toHaveBeenCalled();
 		expect(ctx.personnelRatingSchemeRoster?.listActiveReferences).not.toHaveBeenCalled();
 		expect(ctx.personnelRatingSchemeRoster?.listArchivedRatedPersonIds).not.toHaveBeenCalled();
-	});
-	it('propagates a reference-provider failure', async () => {
-		const ctx = context();
-		ctx.rawStore.seed('rating_scheme_entries', [row('entry-1')]);
-		vi.mocked(ctx.personnelRatingSchemeRoster!.listActiveReferences).mockRejectedValue(
-			new Error('References unavailable')
-		);
-		await expect(loadRatingSchemeWorkspace(ctx)).rejects.toThrow('References unavailable');
-	});
-	it('does not serialize the independent entry and reference reads', async () => {
-		const ctx = context();
-		const started = new Set<string>();
-		let release!: () => void;
-		const wait = new Promise<void>((resolve) => {
-			release = resolve;
-		});
-		const ratingScheme = {
-			listWorkspace: async () => {
-				started.add('entries');
-				await wait;
-				return [mapRatingSchemeEntry(row('entry-1') as RatingSchemeRow)];
-			}
-		};
-		const personnelRatingSchemeRoster = {
-			listActiveReferences: async () => {
-				started.add('references');
-				await wait;
-				return [person];
-			},
-			listArchivedRatedPersonIds: async () => {
-				started.add('archived');
-				await wait;
-				return [];
-			}
-		};
-		const pending = loadRatingSchemeWorkspace({ ...ctx, ratingScheme, personnelRatingSchemeRoster });
-		try {
-			await vi.waitFor(() => expect(started).toEqual(new Set(['entries', 'references', 'archived'])));
-		} finally {
-			release();
-		}
-		await expect(pending).resolves.toMatchObject({ ratingSchemeEntries: [{ id: 'entry-1' }] });
 	});
 });

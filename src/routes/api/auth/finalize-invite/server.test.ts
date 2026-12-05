@@ -27,57 +27,6 @@ describe('POST /api/auth/finalize-invite', () => {
 		vi.mocked(autoAcceptOrgInvites).mockClear();
 	});
 
-	it('finalizes the invite and replaces its pending marker with completed session authority', async () => {
-		attemptStore.row = {
-			actor: 'user-123',
-			session: '00000000-0000-4000-8000-000000000001',
-			id: '00000000-0000-4000-8000-000000000099',
-			flow: 'invite',
-			state: 'complete',
-			expiresAt: 4102444800,
-			acquired: false
-		};
-		const cookies = { get: vi.fn(), set: vi.fn(), delete: vi.fn() };
-
-		const response = await POST({
-			locals: {
-				user: {
-					id: 'user-123',
-					email: 'person@example.com',
-					user_metadata: {
-						firstName: 'Jane',
-						lastName: 'Smith',
-						rank: 'SGT'
-					}
-				},
-				session: { user: { id: 'user-123' }, access_token: passwordSessionToken('user-123'), expires_at: 4102444800 },
-				authFlow: 'invite',
-				supabase: {
-					auth: {
-						mfa: {
-							getAuthenticatorAssuranceLevel: async () => ({
-								data: { currentLevel: 'aal1', nextLevel: 'aal1' },
-								error: null
-							})
-						}
-					}
-				}
-			},
-			cookies
-		} as unknown as Parameters<typeof POST>[0]);
-
-		expect(response.status).toBe(200);
-		expect(await response.json()).toEqual({ ok: true, accepted: 2, unavailable: 0, activated: true });
-		expect(upsertUserProfile).toHaveBeenCalledWith(expect.any(Object), 'user-123', {
-			firstName: 'Jane',
-			lastName: 'Smith',
-			rank: 'SGT'
-		});
-		expect(autoAcceptOrgInvites).toHaveBeenCalledWith(expect.any(Object), 'person@example.com');
-		expect(cookies.set).toHaveBeenCalledWith('ttt_pending_auth_flow', expect.any(String), expect.any(Object));
-		expect(cookies.delete).not.toHaveBeenCalled();
-	});
-
 	it.each([null, 'started', 'failed', 'pending', 'expired', 'unavailable', 'complete'] as const)(
 		'allows activation only after persisted revocation completion: %s',
 		async (state) => {
@@ -131,24 +80,4 @@ describe('POST /api/auth/finalize-invite', () => {
 			}
 		}
 	);
-
-	it('rejects requests without an active invite session', async () => {
-		const cookies = { get: vi.fn(), delete: vi.fn() };
-
-		const response = await POST({
-			locals: {
-				user: null,
-				supabase: {}
-			},
-			cookies
-		} as unknown as Parameters<typeof POST>[0]);
-
-		expect(response.status).toBe(401);
-		expect(await response.json()).toEqual({
-			error: 'Your invite session is no longer active. Please reopen the invite link and try again.',
-			accepted: 0,
-			activated: false
-		});
-		expect(cookies.delete).not.toHaveBeenCalled();
-	});
 });

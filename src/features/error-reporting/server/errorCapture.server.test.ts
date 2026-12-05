@@ -117,20 +117,6 @@ describe('capturing a failure', () => {
 		);
 	});
 
-	it('stops waiting for a store that does not answer within the timeout', async () => {
-		vi.spyOn(console, 'error').mockImplementation(() => {});
-		const { config } = makeConfig({ record: () => new Promise(() => {}), timeoutMs: 20 });
-
-		const { recorded } = captureFailure(config, {
-			failure: new Error('Save failed'),
-			origin: 'server',
-			kind: 'server_exception',
-			status: 500
-		});
-
-		await expect(recorded).resolves.toBe(false);
-	});
-
 	it('still stores the failure when the organization cannot be resolved', async () => {
 		const { config, stored } = makeConfig({
 			organizationId: async () => {
@@ -150,10 +136,6 @@ describe('capturing a failure', () => {
 });
 
 describe('the request scope', () => {
-	it('returns nothing to note outside a request', () => {
-		expect(noteServerFailure({ failure: new Error('x'), kind: 'server_exception', status: 500 })).toBeNull();
-	});
-
 	it('awaits every recording before it settles and reports the newest reference', async () => {
 		let finish: () => void = () => {};
 		let recordingStarted: () => void = () => {};

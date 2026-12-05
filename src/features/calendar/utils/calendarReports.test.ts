@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Group, Personnel } from '$features/personnel/contracts';
-import type { AssignmentType, AvailabilityEntry, StatusType } from '$features/calendar/contracts';
+import type { AvailabilityEntry, StatusType } from '$features/calendar/contracts';
 import { computeAvailabilityForecast, computeGroupReadiness, readinessTone } from './calendarReports';
 
 function person(overrides: Partial<Personnel>): Personnel {

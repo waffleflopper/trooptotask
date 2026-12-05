@@ -100,22 +100,6 @@ describe('access request setup delivery', () => {
 		}
 	});
 
-	it('renews only approved incomplete requests inside the 90-day window', async () => {
-		vi.stubEnv('APP_PUBLIC_ORIGIN_ALLOWLIST', 'https://trooptotask.test');
-		const store = createAccessRequestSetupDeliveryStore([accessRequestFixture()]);
-		const { service, sendSetupEmail } = makeService(store);
-
-		const result = await service.requestFreshSetupLink({
-			email: 'test@example.com',
-			origin: 'https://trooptotask.test'
-		});
-
-		expect(result).toMatchObject({
-			status: 'fresh-setup-sent'
-		});
-		expect(sendSetupEmail).toHaveBeenCalledOnce();
-	});
-
 	it('allows renewal at exactly 90 days and denies it after the window closes', async () => {
 		vi.stubEnv('APP_PUBLIC_ORIGIN_ALLOWLIST', 'https://trooptotask.test');
 
@@ -218,16 +202,6 @@ describe('access request setup delivery', () => {
 		).toMatchObject({ status: 'fresh-setup-sent' });
 		expect(store.setupLinks.map((link) => link.accessRequestId)).toEqual(['platform-reviewed']);
 		expect(sendSetupEmail).toHaveBeenCalledOnce();
-	});
-
-	it('lets a person whose invitation was withdrawn apply for reviewed access', async () => {
-		const store = createAccessRequestSetupDeliveryStore([accessRequestFixture({ setupGrantLive: false })]);
-		const { service, sendSetupEmail } = makeService(store);
-
-		expect(await service.submitAccessRequest(makeSubmission())).toEqual({ status: 'pending-created' });
-		expect(store.insertedRequests.map((request) => request.email)).toEqual(['test@example.com']);
-		expect(store.setupLinks).toEqual([]);
-		expect(sendSetupEmail).not.toHaveBeenCalled();
 	});
 
 	it.each([

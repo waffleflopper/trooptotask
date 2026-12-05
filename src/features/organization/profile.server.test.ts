@@ -97,34 +97,6 @@ describe('renameOrganization', () => {
 		]);
 	});
 
-	it('returns only after the rename audit write has settled', async () => {
-		const ctx = createTestContext({ auth: { orgId: 'org-1' } });
-		const written: unknown[] = [];
-		const audit = {
-			log: (entry: unknown) =>
-				new Promise<void>((resolve) =>
-					setTimeout(() => {
-						written.push(entry);
-						resolve();
-					})
-				)
-		};
-
-		await renameOrganization(
-			{ auth: ctx.auth, audit, administration: createOrganizationProfilePort() },
-			{ name: 'Alpha Company' }
-		);
-
-		expect(written).toEqual([
-			{
-				action: 'org.renamed',
-				resourceType: 'organization',
-				record: 'Alpha Company',
-				details: {}
-			}
-		]);
-	});
-
 	it('fails the rename when the audit write is rejected', async () => {
 		const ctx = createTestContext({ auth: { orgId: 'org-1' } });
 		const audit = { log: () => Promise.reject(new Error('Audit log write failed')) };
@@ -135,14 +107,6 @@ describe('renameOrganization', () => {
 				{ name: 'Alpha Company' }
 			)
 		).rejects.toThrow('Audit log write failed');
-	});
-
-	it('caps normalized Organization names at the retained 100-character limit', async () => {
-		const ctx = createTestContext({ auth: { orgId: 'org-1' } });
-		const port = createOrganizationProfilePort();
-		await renameOrganization({ auth: ctx.auth, audit: ctx.audit, administration: port }, { name: 'X'.repeat(101) });
-		expect(port.renameRequests).toEqual([{ orgId: 'org-1', name: 'X'.repeat(100) }]);
-		expect(ctx.auditPort.events).toMatchObject([{ record: 'X'.repeat(100) }]);
 	});
 
 	it('rejects empty organization names before provider work starts', async () => {

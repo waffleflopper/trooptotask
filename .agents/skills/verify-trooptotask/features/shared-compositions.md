@@ -55,8 +55,7 @@ detail), Calendar (Bulk, Reports) and settings (General, Members, Ranks). Accoun
 Styling-migration equivalence uses the [shared composition recipe](shared-compositions.md).
 `style-probe PAGE FILE.json [SELECTOR ...]` writes a new evidence-root `.json` of tag, role, text, attributes, size and
 computed styles for the default shared-composition selectors and any extras, without events, attribute writes or
-scrolling. `style-diff BEFORE.json AFTER.json` lists every difference between two such files. Run
-`node --test .agents/skills/verify-trooptotask/helpers/style-probe.test.mjs` for its boundaries.
+scrolling. `style-diff BEFORE.json AFTER.json` lists every difference between two such files.
 
 ### Journeys
 
@@ -115,8 +114,6 @@ run holds a candidate: edit, commit and relaunch first.
    selectors, with no action labels to hide. Training's search stacks above the row below a 480px toolbar width;
    compare that state separately from controls folding into More.
 8. Failure states: `network arm-fail` for the Types and Templates create, then `network restore`.
-
-Run `node --test .agents/skills/verify-trooptotask/helpers/style-probe.test.mjs` for the probe and diff boundaries.
 
 ## Gotchas
 

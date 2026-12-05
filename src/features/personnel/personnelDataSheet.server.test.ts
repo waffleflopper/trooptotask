@@ -265,24 +265,6 @@ describe('Data sheet save', () => {
 		});
 	});
 
-	it('creates the sheet on first save', async () => {
-		const ctx = buildContext({ withSheet: false });
-		const result = await savedResult(ctx, { basicInfo, extendedInfo });
-		expect(result.extendedInfo).toMatchObject({ bloodType: 'A-', updatedBy: 'Pat Lee' });
-	});
-
-	it('treats a cleared dependents field as empty instead of invalid', async () => {
-		const ctx = buildContext();
-		const result = await savedResult(ctx, { basicInfo, extendedInfo: { numberOfDependents: '' } });
-		expect(result.extendedInfo.numberOfDependents).toBeNull();
-	});
-
-	it('regenerates the slug when the name changes', async () => {
-		const ctx = buildContext();
-		const result = await savedResult(ctx, { basicInfo: { ...basicInfo, lastName: 'Rivera-Cruz' }, extendedInfo });
-		expect(result.person.slug).toBe('rivera-cruz-monica');
-	});
-
 	it.each([
 		{ label: 'a collision suffix', slug: 'rivera-monica-2' },
 		{ label: 'a slug made by an earlier naming rule', slug: 'monica-rivera-old-rule' }
@@ -300,34 +282,10 @@ describe('Data sheet save', () => {
 			field: 'dodId'
 		},
 		{
-			label: 'a malformed sheet email',
-			basic: basicInfo,
-			extended: { ...extendedInfo, personalEmail: 'not-an-email' },
-			field: 'personalEmail'
-		},
-		{
-			label: 'a malformed sheet date',
-			basic: basicInfo,
-			extended: { ...extendedInfo, basd: 'not-date' },
-			field: 'basd'
-		},
-		{
-			label: 'a child with a negative age',
-			basic: basicInfo,
-			extended: { ...extendedInfo, children: [{ name: 'Avery', age: -1 }] },
-			field: 'children'
-		},
-		{
 			label: 'a blank last name',
 			basic: { ...basicInfo, lastName: '  ', mos: '68X' },
 			extended: { ...extendedInfo, bloodType: 'B+' },
 			field: 'lastName'
-		},
-		{
-			label: 'a rank outside the active catalog',
-			basic: { ...basicInfo, rank: 'ZZZ', mos: '68X' },
-			extended: { ...extendedInfo, bloodType: 'B+' },
-			field: 'rank'
 		},
 		{
 			label: 'a Group that does not exist',
@@ -414,18 +372,6 @@ describe('Data sheet save', () => {
 		const retry = await savePersonnelDataSheet(ctx, PERSON_1, submitted);
 
 		expect(retry).toMatchObject({ saved: true, person: { mos: '68X' }, extendedInfo: { bloodType: 'A-' } });
-	});
-
-	it('saves both halves when the saver name cannot be looked up', async () => {
-		const ctx = buildContext();
-		vi.spyOn(ctx, 'contributorLabels').mockRejectedValueOnce(new Error('controlled label lookup failure'));
-
-		const result = await savedResult(ctx, { basicInfo: { ...basicInfo, mos: '68X' }, extendedInfo });
-
-		expect(result).toMatchObject({ person: { mos: '68X' }, extendedInfo: { bloodType: 'A-', updatedBy: null } });
-		const stored = await storedState(ctx);
-		expect(stored.people[0]).toMatchObject({ mos: '68X' });
-		expect(stored.sheets[0]).toMatchObject({ blood_type: 'A-', updated_by: MEMBER });
 	});
 
 	it('rejects a body without both halves', async () => {

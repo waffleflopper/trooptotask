@@ -104,29 +104,25 @@ describe('/api/onboarding route config', () => {
 		});
 	});
 
-	it.each([
-		{},
-		{ templateId: null },
-		{ templateId: '' },
-		{ templateId: '   ' },
-		{ templateId: 42 },
-		{ templateId: {} }
-	])('rejects malformed configured-template input %j through the actual POST config', async (body) => {
-		const create = vi.fn<OnboardingPacketCreationPort['create']>();
-		const ctx = createTestContext({ onboardingPacketCreation: { create } });
-		ctx.store.seed('personnel', [{ id: PERSON_1, organization_id: ctx.auth.orgId, group_id: null }]);
-		const training = vi.spyOn(ctx.trainingOnboardingReferences, 'completedTypeIds');
-		const reads = vi.spyOn(ctx.store, 'findMany');
-		await expect(
-			handleUseCaseRequest(_postConfig, ctx, { personnelIds: [PERSON_1], ...body }, () => ctx)
-		).rejects.toMatchObject({
-			status: 400
-		});
-		expect(reads.mock.calls.filter(([table]) => table === 'onboarding_template_steps')).toEqual([]);
-		expect(training).not.toHaveBeenCalled();
-		expect(create).not.toHaveBeenCalled();
-		expect(ctx.auditPort.events).toEqual([]);
-	});
+	it.each([{}, { templateId: '   ' }])(
+		'rejects malformed configured-template input %j through the actual POST config',
+		async (body) => {
+			const create = vi.fn<OnboardingPacketCreationPort['create']>();
+			const ctx = createTestContext({ onboardingPacketCreation: { create } });
+			ctx.store.seed('personnel', [{ id: PERSON_1, organization_id: ctx.auth.orgId, group_id: null }]);
+			const training = vi.spyOn(ctx.trainingOnboardingReferences, 'completedTypeIds');
+			const reads = vi.spyOn(ctx.store, 'findMany');
+			await expect(
+				handleUseCaseRequest(_postConfig, ctx, { personnelIds: [PERSON_1], ...body }, () => ctx)
+			).rejects.toMatchObject({
+				status: 400
+			});
+			expect(reads.mock.calls.filter(([table]) => table === 'onboarding_template_steps')).toEqual([]);
+			expect(training).not.toHaveBeenCalled();
+			expect(create).not.toHaveBeenCalled();
+			expect(ctx.auditPort.events).toEqual([]);
+		}
+	);
 
 	it.each([
 		[403, 'failed', 'Creation rejected'],

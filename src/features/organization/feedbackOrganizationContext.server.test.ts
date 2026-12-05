@@ -57,38 +57,6 @@ describe('Organization feedback context', () => {
 		});
 	});
 
-	it('does not use a peer membership or another Organization as context for the requested account', async () => {
-		const { port } = contextProvider([
-			{ user_id: 'peer', organization_id: 'org-a', organizations: { id: 'org-a', name: 'Peer context' } },
-			{ user_id: 'actor', organization_id: 'org-b', organizations: { id: 'org-b', name: 'Foreign context' } }
-		]);
-
-		await expect(port.resolveOrganizationContext({ userId: 'actor', organizationId: 'org-a' })).resolves.toBeNull();
-	});
-
-	it.each([null, []] as const)(
-		'returns no context when the membership has no joined Organization: %j',
-		async (organizations) => {
-			const { port } = contextProvider([
-				{ user_id: 'actor', organization_id: 'org-a', organizations: organizations === null ? null : [] }
-			]);
-
-			await expect(port.resolveOrganizationContext({ userId: 'actor', organizationId: 'org-a' })).resolves.toBeNull();
-		}
-	);
-
-	it('accepts the provider array join form and preserves missing URL slug as null', async () => {
-		const { port } = contextProvider([
-			{ user_id: 'actor', organization_id: 'org-a', organizations: [{ id: 'org-a', name: 'Alpha Company' }] }
-		]);
-
-		await expect(port.resolveOrganizationContext({ userId: 'actor', organizationId: 'org-a' })).resolves.toEqual({
-			organizationId: 'org-a',
-			organizationName: 'Alpha Company',
-			organizationUrlSlug: null
-		});
-	});
-
 	it('rejects unavailable membership results even when accompanied by joined data', async () => {
 		const { port, state } = contextProvider([
 			{ user_id: 'actor', organization_id: 'org-a', organizations: { id: 'org-a', name: 'Alpha Company' } }

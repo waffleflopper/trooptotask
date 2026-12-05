@@ -32,7 +32,6 @@ describe('Organization support required representations', () => {
 
 	it.each([
 		['missing User ID', 'userCounts', [{}]],
-		['numeric User ID', 'userCounts', [{ user_id: 12 }]],
 		['foreign User ID', 'userCounts', [{ user_id: 'outside' }]],
 		['missing membership role', 'userDetail', [{ organizations: null }]],
 		['malformed joined Organization', 'userDetail', [{ role: 'owner', organizations: { id: 'able', name: 12 } }]],

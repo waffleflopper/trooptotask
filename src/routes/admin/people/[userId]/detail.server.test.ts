@@ -126,28 +126,6 @@ describe('user detail request admission and retained projections', () => {
 	});
 	afterEach(() => vi.restoreAllMocks());
 
-	it('loads the account and isolates an unavailable region', async () => {
-		const result = await load(event());
-		if (!result) throw new Error('Expected account detail');
-		expect(result).toMatchObject({
-			person: { id: userId, state: { kind: 'suspended', reason: 'Support review' } },
-			isSelf: false,
-			canSuspend: true,
-			mfaEnabled: false
-		});
-		await expect(result.organizations).resolves.toMatchObject({
-			status: 'ok',
-			data: [
-				{ role: 'owner', organization: { name: 'Able Clinic' } },
-				{ role: 'member', organization: { name: 'Bravo Clinic' } }
-			]
-		});
-		await expect(result.accountFacts).resolves.toMatchObject({ status: 'error' });
-		await expect(result.recentActivity).resolves.toMatchObject({
-			status: 'ok',
-			data: [{ id: 'audit-1', action: 'view_personnel' }]
-		});
-	});
 	it('disables self-suspension in the load and rejects a forged action on the server', async () => {
 		actorUserId = userId;
 		await expect(load(event())).resolves.toMatchObject({

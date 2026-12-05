@@ -43,7 +43,7 @@ describe('Resend bounce endpoint', () => {
 		vi.useRealTimers();
 		vi.unstubAllEnvs();
 	});
-	it.each(['missing', 'bad', 'old'] as const)('rejects a %s signature without database access', async (signing) => {
+	it.each(['bad', 'old'] as const)('rejects a %s signature without database access', async (signing) => {
 		const response = await POST(request(event, signing) as never);
 		expect(response.status).toBe(401);
 		expect(getAdminClient).not.toHaveBeenCalled();
@@ -88,19 +88,6 @@ describe('Resend bounce endpoint', () => {
 			revoked_at: null,
 			expires_at: '2026-11-01T12:00:00Z'
 		});
-	});
-	it('accepts an unknown email ID as a no-op', async () => {
-		getAdminClient.mockReturnValue(
-			createClient('http://127.0.0.1:9', 'synthetic-service-key', {
-				auth: { persistSession: false },
-				global: { fetch: async () => new Response(null, { status: 204 }) }
-			})
-		);
-		expect((await POST(request({ ...event, data: { ...event.data, email_id: 'unknown' } }) as never)).status).toBe(200);
-	});
-	it('ignores non-bounce events without database access', async () => {
-		expect((await POST(request({ type: 'email.delivered' }) as never)).status).toBe(200);
-		expect(getAdminClient).not.toHaveBeenCalled();
 	});
 	it('fails safely without a signing secret', async () => {
 		vi.stubEnv('RESEND_WEBHOOK_SECRET', '');

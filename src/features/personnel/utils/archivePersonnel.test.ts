@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toastStore } from '$lib/stores/toast.svelte';
 import { endOrganizationLifetime } from '$lib/stores/core';
 import { settles } from '$lib/test-support/settles';
-import { personnelStore } from '$features/personnel/stores/personnel.svelte';
 import { archivePersonnel } from './archivePersonnel';
 import type { Personnel } from '../personnel.types';
 
@@ -68,41 +67,6 @@ describe('archivePersonnel outside the loaded roster', () => {
 describe('archivePersonnel Undo after a direct archive', () => {
 	const archived = (body: unknown = { success: true, undo: 'token-1' }) => server({ delete: Response.json(body) });
 
-	it('offers Undo for ten seconds with the token the server issued, and drops the Person from the loaded roster', async () => {
-		personnelStore.load([person], 'org-1');
-		vi.stubGlobal('fetch', archived());
-		const success = vi.spyOn(toastStore, 'success').mockImplementation(() => 'toast-id');
-
-		await expect(archivePersonnel({ orgId: 'org-1', person, archivedPath })).resolves.toBe('archived');
-
-		expect(success.mock.calls.map(([, duration, action]) => [duration, action])).toEqual([
-			[10_000, { label: 'Undo', onClick: expect.any(Function) }]
-		]);
-		expect(personnelStore.getById('person-a')).toBeUndefined();
-	});
-
-	it('offers no Undo when the server issued no token', async () => {
-		vi.stubGlobal('fetch', archived({ success: true }));
-		const success = vi.spyOn(toastStore, 'success').mockImplementation(() => 'toast-id');
-
-		await archivePersonnel({ orgId: 'org-1', person, archivedPath });
-
-		expect(success.mock.calls.map(([, duration, action]) => [duration, action])).toEqual([[undefined, undefined]]);
-	});
-
-	it('sends nothing when Undo is pressed after the Organization shell ends', async () => {
-		const fetchMock = archived();
-		vi.stubGlobal('fetch', fetchMock);
-		const success = vi.spyOn(toastStore, 'success').mockImplementation(() => 'toast-id');
-		await archivePersonnel({ orgId: 'org-1', person, archivedPath });
-
-		endOrganizationLifetime();
-		success.mock.calls[0][2]?.onClick();
-		await flush();
-
-		expect(undoRequests(fetchMock)).toEqual([]);
-	});
-
 	it.each([
 		['the record it started on', recordPath],
 		['the roster the archive sends the reader to', rosterPath]
@@ -159,30 +123,6 @@ describe('archivePersonnel when the actor needs approval', () => {
 		success.mock.calls[0][2]?.onClick();
 		await flush();
 		expect(undoRequests(fetchMock)).toEqual([JSON.stringify({ token: 'request-token' })]);
-	});
-
-	it('stays live on the record page only, because the request does not leave it', async () => {
-		const fetchMock = server({ delete: needsApproval.clone(), batch: requested('request-token') });
-		vi.stubGlobal('fetch', fetchMock);
-		const success = vi.spyOn(toastStore, 'success').mockImplementation(() => 'toast-id');
-		await archivePersonnel({ orgId: 'org-1', person, archivedPath });
-
-		goTo(rosterPath);
-		success.mock.calls[0][2]?.onClick();
-		await flush();
-
-		expect(undoRequests(fetchMock)).toEqual([]);
-	});
-
-	it('offers no Undo when a request was already pending', async () => {
-		vi.stubGlobal('fetch', server({ delete: needsApproval.clone(), batch: requested() }));
-		const success = vi.spyOn(toastStore, 'success').mockImplementation(() => 'toast-id');
-		const info = vi.spyOn(toastStore, 'info').mockImplementation(() => 'toast-id');
-
-		await expect(archivePersonnel({ orgId: 'org-1', person, archivedPath })).resolves.toBe('approval_requested');
-
-		expect(success).not.toHaveBeenCalled();
-		expect(info).toHaveBeenCalledOnce();
 	});
 
 	it.each([

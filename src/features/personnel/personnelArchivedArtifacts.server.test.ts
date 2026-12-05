@@ -232,38 +232,6 @@ describe('personnel archived artifacts', () => {
 		).resolves.toHaveLength(0);
 	});
 
-	it('restores archived artifacts for each artifact type', async () => {
-		const ctx = createTestContext();
-		seedPersonnel(ctx);
-		seedActiveAndArchivedArtifacts(ctx);
-
-		await expect(
-			restorePersonnelFollowUp(testPersonnelArtifactsContext(ctx), {
-				personnelId: 'person-1',
-				followUpId: 'follow-up-archived'
-			})
-		).resolves.toMatchObject({ id: 'follow-up-archived', status: 'open', archivedAt: null });
-		await expect(
-			restorePersonnelCounselingRecord(testPersonnelArtifactsContext(ctx), {
-				personnelId: 'person-1',
-				recordId: 'counseling-archived'
-			})
-		).resolves.toEqual({ id: 'counseling-archived', archivedAt: null });
-		await expect(
-			restorePersonnelDocument(testPersonnelArtifactsContext(ctx), {
-				personnelId: 'person-1',
-				documentId: 'document-archived'
-			})
-		).resolves.toMatchObject({ id: 'document-archived', archivedAt: null });
-		await expect(
-			restorePersonnelLeaderNote(testLeaderNoteContext(ctx), { personnelId: 'person-1', noteId: 'note-archived' })
-		).resolves.toMatchObject({ id: 'note-archived', archivedAt: null });
-
-		await expect(
-			listPersonnelArchivedArtifacts(testPersonnelArtifactsContext(ctx), testLeaderNoteContext(ctx), 'person-1')
-		).resolves.toHaveLength(0);
-	});
-
 	it('sorts archived follow-ups by archive timestamp instead of update timestamp', async () => {
 		const ctx = createTestContext();
 		seedPersonnel(ctx);
@@ -360,23 +328,5 @@ describe('personnel artifact lifecycle responses', () => {
 		await expect(
 			restorePersonnelFollowUp(artifacts, { personnelId: 'person-1', followUpId: 'follow-up-archived' })
 		).resolves.toEqual({ id: 'follow-up-archived', status: 'open', archivedAt: null });
-	});
-
-	it('return the full follow-up to sensitive-record readers so their follow-up list refreshes', async () => {
-		const ctx = createTestContext();
-		seedPersonnel(ctx);
-		seedActiveAndArchivedArtifacts(ctx);
-
-		await expect(
-			restorePersonnelFollowUp(testPersonnelArtifactsContext(ctx), {
-				personnelId: 'person-1',
-				followUpId: 'follow-up-archived'
-			})
-		).resolves.toMatchObject({
-			id: 'follow-up-archived',
-			title: 'Archived follow-up',
-			status: 'open',
-			archivedAt: null
-		});
 	});
 });

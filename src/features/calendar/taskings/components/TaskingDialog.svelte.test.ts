@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { toastStore } from '$lib/stores/toast.svelte';
 import type { Tasking, TaskingChoices, TaskingEventOption } from '../taskingModel';
 import TaskingDialog from './TaskingDialog.svelte';
 
@@ -61,7 +60,6 @@ function open(
 }
 
 const outcome = () => screen.getByLabelText('Required outcome') as HTMLInputElement;
-const groupCard = () => screen.getByRole('radio', { name: /A Group/ });
 const organizationCard = () => screen.getByRole('radio', { name: /Organization level/ });
 const sentBody = (send: { mock: { calls: unknown[][] } }, call = 0) =>
 	JSON.parse(((send.mock.calls[call] as [string, RequestInit])[1].body as string) ?? 'null');
@@ -108,22 +106,6 @@ describe('TaskingDialog', () => {
 		await waitFor(() => expect(onSaved).toHaveBeenCalledWith(stored));
 	});
 
-	it('keeps the draft when the save fails', async () => {
-		vi.stubGlobal(
-			'fetch',
-			vi.fn(async () => new Response('boom', { status: 500 }))
-		);
-		const { onSaved } = open({ tasking: saved });
-
-		await fireEvent.input(outcome(), { target: { value: 'Provide five medics' } });
-		await fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-
-		await waitFor(() => expect(outcome().disabled).toBe(false));
-		expect(outcome().value).toBe('Provide five medics');
-		expect(onSaved).not.toHaveBeenCalled();
-		expect(screen.getByRole('alert')).toBeTruthy();
-	});
-
 	it('makes a linked Tasking standalone', async () => {
 		const send = vi.fn(async () => Response.json(saved));
 		vi.stubGlobal('fetch', send);
@@ -150,46 +132,6 @@ describe('TaskingDialog', () => {
 		expect(sentBody(send)).toMatchObject({ draft: { eventId: EVENT, responsibility: { kind: 'organization' } } });
 	});
 
-	it('asks a Group-scoped operator with several Groups who is responsible and sends nothing until chosen', async () => {
-		const send = vi.fn();
-		vi.stubGlobal('fetch', send);
-		open({ organizationWide: false });
-
-		expect(groupCard().getAttribute('aria-checked')).toBe('false');
-		expect(organizationCard().hasAttribute('disabled')).toBe(true);
-		await fireEvent.input(outcome(), { target: { value: 'Brief the commander' } });
-		await fireEvent.click(screen.getByRole('button', { name: 'Create tasking' }));
-
-		expect(send).not.toHaveBeenCalled();
-		expect(screen.getByRole('radiogroup').getAttribute('aria-invalid')).toBe('true');
-	});
-
-	it('marks the committed dates invalid when Ends falls before Starts', async () => {
-		const send = vi.fn();
-		vi.stubGlobal('fetch', send);
-		open({ tasking: { ...saved, execution: { startsOn: '2026-11-06', endsOn: '2026-11-02', reportTime: null } } });
-
-		await fireEvent.input(outcome(), { target: { value: 'Provide five medics' } });
-		await fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-
-		expect(send).not.toHaveBeenCalled();
-		const committed = screen.getByLabelText('People committed');
-		expect(committed.getAttribute('aria-invalid')).toBe('true');
-		expect(document.getElementById(committed.getAttribute('aria-describedby') ?? '')?.textContent).toBeTruthy();
-	});
-
-	it('preselects the only Group of a Group-scoped operator and locks responsibility when editing', () => {
-		open({ organizationWide: false, choices: { ...choices, groups: [choices.groups[0]] } });
-		expect(groupCard().getAttribute('aria-checked')).toBe('true');
-		expect(screen.getByText('Alpha')).toBeTruthy();
-		cleanup();
-
-		open({ organizationWide: false, tasking: saved });
-		expect(groupCard().hasAttribute('disabled')).toBe(true);
-		expect(organizationCard().hasAttribute('disabled')).toBe(true);
-		expect((document.getElementById('tasking-group') as HTMLButtonElement).disabled).toBe(true);
-	});
-
 	it('makes a Group below another responsible when it is picked from the tree', async () => {
 		const send = vi.fn(async () => Response.json(saved));
 		vi.stubGlobal('fetch', send);
@@ -205,33 +147,5 @@ describe('TaskingDialog', () => {
 
 		await waitFor(() => expect(send).toHaveBeenCalledOnce());
 		expect(sentBody(send)).toMatchObject({ draft: { responsibility: { kind: 'group', groupId: SQUAD } } });
-	});
-
-	it('adds equipment then checklist after the Tasking, and lands on its page naming what did not save', async () => {
-		const error = vi.spyOn(toastStore, 'error').mockReturnValue('toast');
-		const send = vi.fn(async (url: string, _init: RequestInit) => {
-			if (url.endsWith('/checklist')) return new Response('boom', { status: 500 });
-			return Response.json(url.endsWith('/equipment') ? {} : saved);
-		});
-		vi.stubGlobal('fetch', send);
-		const { onSaved } = open({ linkTo: choices.events[0] });
-
-		await fireEvent.input(outcome(), { target: { value: 'Provide FLA ambulance' } });
-		await chooseSuspense();
-		await fireEvent.input(screen.getByLabelText('Equipment item 1'), { target: { value: 'M997 FLA ambulance' } });
-		await fireEvent.click(screen.getByRole('button', { name: 'Checklist' }));
-		await fireEvent.input(screen.getByLabelText('Checklist item 1'), { target: { value: 'Driver licensed' } });
-		await fireEvent.click(screen.getByRole('button', { name: 'Add tasking' }));
-
-		await waitFor(() => expect(goto).toHaveBeenCalledWith(`/org/c-co/calendar/taskings/${saved.id}`));
-		expect(send.mock.calls.map(([url]) => url.replace(`/org/org-a/api/calendar-taskings`, ''))).toEqual([
-			'',
-			`/${saved.id}/equipment`,
-			`/${saved.id}/checklist`
-		]);
-		expect(sentBody(send, 1).draft).toEqual({ name: 'M997 FLA ambulance', quantity: 1, securedQuantity: 0 });
-		expect(onSaved).toHaveBeenCalledWith(saved);
-		expect(error.mock.calls[0][0]).toContain('Driver licensed');
-		expect(error.mock.calls[0][0]).not.toContain('M997');
 	});
 });

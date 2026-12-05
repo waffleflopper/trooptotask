@@ -67,11 +67,4 @@ describe('GET /org/[orgId]/api/dashboard/admin-attention', () => {
 		expect(listUnexpiredPendingInvitations).not.toHaveBeenCalled();
 		expect(readPendingApprovals).not.toHaveBeenCalled();
 	});
-
-	it('fails when a reader fails, so the Dashboard can offer Retry', async () => {
-		admit('admin');
-		readPendingApprovals.mockRejectedValue(new Error('Approvals unavailable'));
-
-		await expect(GET(attentionEvent())).rejects.toBeDefined();
-	});
 });

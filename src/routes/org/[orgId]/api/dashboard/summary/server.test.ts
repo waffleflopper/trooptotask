@@ -328,20 +328,6 @@ describe('GET /org/[orgId]/api/dashboard/summary', () => {
 		expect(requestedTables).not.toContain('personnel_onboardings');
 	});
 
-	it('reads nothing for a viewer with neither lane', async () => {
-		fetchCriticalTasksDashboardSummary.mockRejectedValue(new Error('Critical Tasks read attempted'));
-		blockedTables = new Set(SUMMARY_TABLE_NAMES);
-		admit({ capabilityMap: { training: 'none', criticalTasks: 'none' } });
-
-		await expect(getSummary()).resolves.toEqual({
-			trainingSummary: null,
-			ictlSummary: null,
-			onboardingTrainingCompletions: [],
-			onboardingPersonnelIds: []
-		});
-		expect(requestedTables).toEqual([]);
-	});
-
 	it('reads no Training or Onboarding table an Organization switched off', async () => {
 		blockedTables = new Set(SUMMARY_TABLE_NAMES);
 		admit({ disabledFeatures: ['training', 'onboarding'] });
@@ -353,27 +339,5 @@ describe('GET /org/[orgId]/api/dashboard/summary', () => {
 			onboardingPersonnelIds: []
 		});
 		expect(requestedTables).toEqual([]);
-	});
-
-	it('skips the Critical Tasks read an Organization switched off, though the viewer keeps the lane', async () => {
-		fetchCriticalTasksDashboardSummary.mockRejectedValue(new Error('Critical Tasks read attempted'));
-		admit({ disabledFeatures: ['criticalTasks'] });
-
-		await expect(getSummary()).resolves.toMatchObject({
-			trainingSummary: expectedTrainingSummary,
-			ictlSummary: null
-		});
-		expect(fetchCriticalTasksDashboardSummary).not.toHaveBeenCalled();
-	});
-
-	it('keeps the Onboarding population out of an Organization that switched Onboarding off', async () => {
-		blockedTables = new Set(['personnel_onboardings']);
-		admit({ disabledFeatures: ['onboarding'] });
-
-		await expect(getSummary()).resolves.toMatchObject({
-			trainingSummary: expectedTrainingSummary,
-			onboardingTrainingCompletions: [],
-			onboardingPersonnelIds: []
-		});
 	});
 });

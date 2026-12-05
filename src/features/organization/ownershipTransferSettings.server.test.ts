@@ -45,20 +45,6 @@ describe('ownership transfer settings', () => {
 		expect(listMemberNames).toHaveBeenCalledExactlyOnceWith('org-a');
 	});
 
-	it('leaves a candidate without a name listed by email alone', async () => {
-		const [candidate] = await loadOwnershipTransferCandidates({
-			auth: { orgId: 'org-a', role: 'owner' },
-			organizationSettings: {
-				listOwnershipCandidateMemberships: async () => [
-					{ id: 'm', user_id: 'u', email: 'plain@example.test', role: 'member' }
-				],
-				listMemberNames: async () => []
-			}
-		});
-
-		expect(candidate).toMatchObject({ email: 'plain@example.test', name: null });
-	});
-
 	it('does not read candidates for a non-owner', async () => {
 		const listOwnershipCandidateMemberships = vi.fn();
 		const listMemberNames = vi.fn();

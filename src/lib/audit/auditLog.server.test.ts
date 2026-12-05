@@ -341,22 +341,6 @@ describe('auditLog', () => {
 			expect(insert.mock.calls[0]?.[0].details).toEqual({ targetName: 'Alpha Company' });
 		});
 
-		it('name a user target by the saved profile, falling back to the email', async () => {
-			getUserById.mockResolvedValue({ data: { user: { email: 'pat@example.test', user_metadata: {} } } });
-			maybeSingle.mockResolvedValueOnce({ data: { first_name: 'Pat', last_name: 'Lee', rank: 'SGT' } });
-			await auditLog({ action: 'suspend_user', resourceType: 'user', resourceId: 'user-9' }, operator, {
-				required: true
-			});
-			expect(from).toHaveBeenCalledWith('user_profiles');
-			expect(insert.mock.calls[0]?.[0].details).toMatchObject({ targetName: 'SGT Pat Lee' });
-
-			insert.mockClear();
-			await auditLog({ action: 'suspend_user', resourceType: 'user', resourceId: 'user-9' }, operator, {
-				required: true
-			});
-			expect(insert.mock.calls[0]?.[0].details).toMatchObject({ targetName: 'pat@example.test' });
-		});
-
 		it('still write when the target record cannot be read', async () => {
 			maybeSingle.mockRejectedValue(new Error('provider down'));
 

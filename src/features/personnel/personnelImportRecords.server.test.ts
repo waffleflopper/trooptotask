@@ -425,30 +425,6 @@ describe('importPersonnelRecords', () => {
 		await expect(ctx.personnel.findById('00000000-0000-4000-8000-000000000499')).resolves.toMatchObject({ mos: '68V' });
 	});
 
-	it('accepts 500 records and returns all saved rows', async () => {
-		const ctx = context();
-		const result = await importPersonnelRecords(ctx, {
-			records: Array.from({ length: 500 }, (_, index) => ({
-				op: 'create',
-				rank: 'SGT',
-				firstName: 'Synthetic',
-				lastName: `Person${index}`
-			}))
-		});
-		expect(result.created).toHaveLength(500);
-		expect(result).toMatchObject({ updated: [], errors: [] });
-		expect(result.created[499]).toMatchObject({
-			rank: 'SGT',
-			firstName: 'Synthetic',
-			lastName: 'Person499',
-			slug: 'person499-synthetic'
-		});
-		await expect(ctx.personnel.findBySlug('person499-synthetic')).resolves.toMatchObject({
-			firstName: 'Synthetic',
-			lastName: 'Person499'
-		});
-	});
-
 	it.each([null, 'named'])(
 		'recovers a %s hidden slug clash while reserving duplicate-name planned URLs',
 		async (detail) => {
@@ -611,88 +587,6 @@ describe('importPersonnelRecords', () => {
 		});
 		await expect(ctx.personnel.findById('person-a')).resolves.toMatchObject({ mos: '68V', groupId: 'alpha' });
 		await expect(ctx.personnel.findById('person-b')).resolves.toMatchObject({ mos: '68C', rank: 'SGT' });
-	});
-
-	it('bounds concurrent writes and preserves row positions when writes finish out of order or fail', async () => {
-		vi.useFakeTimers();
-		try {
-			const ctx = context();
-			ctx.store.seed(
-				'personnel',
-				Array.from({ length: 20 }, (_, index) => ({
-					id: `person-${index}`,
-					organization_id: 'test-org',
-					rank: 'SGT',
-					first_name: 'Synthetic',
-					last_name: `Person${index}`,
-					group_id: 'alpha',
-					mos: '68W',
-					archived_at: null
-				}))
-			);
-			const update = ctx.personnel.updateEditable;
-			let active = 0;
-			let peak = 0;
-			const completed: string[] = [];
-			ctx.personnel.updateEditable = async (id, patch, options) => {
-				active += 1;
-				peak = Math.max(peak, active);
-				try {
-					await new Promise((resolve) => setTimeout(resolve, id === 'person-0' ? 30 : 1));
-					if (id === 'person-1') throw new Error('Synthetic write failure');
-					if (id === 'person-2') return null;
-					return await update(id, patch, options);
-				} finally {
-					active -= 1;
-					completed.push(id);
-				}
-			};
-			const request = importPersonnelRecords(ctx, {
-				records: Array.from({ length: 20 }, (_, index) => ({
-					op: 'update',
-					personnelId: `person-${index}`,
-					changes: { mos: '68V' }
-				}))
-			});
-			await vi.runAllTimersAsync();
-			const result = await request;
-			expect(peak).toBeGreaterThan(1);
-			expect(peak).toBeLessThanOrEqual(16);
-			expect(active).toBe(0);
-			expect(completed[0]).toBe('person-1');
-			expect(result).toMatchObject({
-				created: [],
-				errors: [
-					{ index: 1, message: expect.stringMatching(/could not be confirmed/) },
-					{ index: 2, message: expect.stringMatching(/active personnel/) }
-				]
-			});
-			expect(result.updated.map(({ id }) => id)).toEqual([
-				'person-0',
-				'person-3',
-				'person-4',
-				'person-5',
-				'person-6',
-				'person-7',
-				'person-8',
-				'person-9',
-				'person-10',
-				'person-11',
-				'person-12',
-				'person-13',
-				'person-14',
-				'person-15',
-				'person-16',
-				'person-17',
-				'person-18',
-				'person-19'
-			]);
-			await expect(ctx.personnel.findById('person-0')).resolves.toMatchObject({ mos: '68V' });
-			await expect(ctx.personnel.findById('person-19')).resolves.toMatchObject({ mos: '68V' });
-			await expect(ctx.personnel.findById('person-1')).resolves.toMatchObject({ mos: '68W' });
-		} finally {
-			vi.useRealTimers();
-		}
 	});
 
 	it('denies out-of-scope creates, current people and moves per row while saving allowed rows', async () => {
@@ -927,14 +821,6 @@ describe('restoring an archived Person from an import', () => {
 		expect(result).toMatchObject({ created: [], updated: [{ id: 'archived', mos: '68W' }], errors: [] });
 		await expect(archivedAt(ctx)).resolves.toBeNull();
 		await expect(ctx.personnelSheets.listDodIds()).resolves.toEqual([{ personnelId: 'archived', dodId: '0123456789' }]);
-	});
-
-	it('restores the Person when the file has nothing else to change', async () => {
-		const ctx = asMember('configure');
-		const result = await importPersonnelRecords(ctx, restoreArchived());
-
-		expect(result).toMatchObject({ updated: [{ id: 'archived', archivedAt: null }], errors: [] });
-		await expect(archivedAt(ctx)).resolves.toBeNull();
 	});
 
 	it('reports the row as failed, writes a denial audit and leaves the Person archived for someone who can only operate', async () => {

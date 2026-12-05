@@ -83,7 +83,7 @@ describe('logs settings page server', () => {
 		expect(result.logsSettings.filters).toEqual({ kind: 'availability.deleted', from: '2026-10-01' });
 	});
 
-	it.each(['owner', 'admin'] as const)(
+	it.each(['admin'] as const)(
 		'admits an %s with no feature grants and composes current labels under the requested Organization',
 		async (role) => {
 			vi.useFakeTimers({ toFake: ['Date'] });

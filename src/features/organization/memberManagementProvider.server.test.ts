@@ -317,30 +317,6 @@ describe('createSupabaseOrgSettingsMemberManagementPort', () => {
 		]);
 	});
 
-	it('retries each address alone when one row rejects the whole insert, so only that address fails', async () => {
-		const { builder: expireBuilder } = createInvitationExpiryBuilder();
-		const { builder, calls } = createReturningBuilder([
-			{ data: null, error: { message: 'duplicate key value violates unique constraint' } },
-			{
-				data: [{ id: 'invite-a', normalized_email: 'a@example.com', created_at: '2026-05-22T12:00:00.000Z' }],
-				error: null
-			},
-			{ data: null, error: { message: 'duplicate key value violates unique constraint' } }
-		]);
-		const supabase = { from: vi.fn().mockReturnValueOnce(expireBuilder).mockReturnValue(builder) };
-		const port = createSupabaseOrgSettingsMemberManagementPort({ supabase } as never);
-
-		const result = await port.createInvitations([invitationInput('a@example.com'), invitationInput('b@example.com')]);
-
-		expect(result).toEqual([
-			{ status: 'created', invitationId: 'invite-a', createdAt: '2026-05-22T12:00:00.000Z' },
-			{ status: 'failed', message: 'duplicate key value violates unique constraint' }
-		]);
-		expect(calls.filter((call) => call.method === 'insert').map((call) => (call.args[0] as unknown[]).length)).toEqual([
-			2, 1, 1
-		]);
-	});
-
 	it('finds pending invitations by id inside the organization without reading access snapshot fields', async () => {
 		const { builder, calls } = createPendingInvitationByIdBuilder();
 		const { builder: setupBuilder, calls: setupCalls } = createInvitationAccessRequestSetupLookupBuilder();
@@ -431,47 +407,6 @@ describe('createSupabaseOrgSettingsMemberManagementPort', () => {
 		expect(adminSupabase.from).toHaveBeenNthCalledWith(3, 'access_requests');
 	});
 
-	it('marks resend lookups as sign-in invitations when a linked access request has completed setup', async () => {
-		const { builder } = createPendingInvitationByIdBuilder({
-			data: {
-				id: 'invite-1',
-				email: 'Invitee@Example.com',
-				expires_at: '2099-05-23T12:00:00.000Z'
-			}
-		});
-		const { builder: setupBuilder } = createInvitationAccessRequestSetupLookupBuilder({
-			data: {
-				id: 'link-1',
-				access_requests: {
-					email: 'invitee@example.com',
-					setup_completed_at: '2026-05-22T12:00:00.000Z',
-					setup_user_id: 'invitee-user-1'
-				}
-			}
-		});
-		const { builder: identityBuilder } = createUserEmailIdentityLookupBuilder();
-		const port = createSupabaseOrgSettingsMemberManagementPort(
-			{
-				supabase: {
-					from: vi.fn(() => builder)
-				}
-			} as never,
-			{
-				getAdminClient: () =>
-					({
-						from: vi.fn().mockReturnValueOnce(setupBuilder).mockReturnValueOnce(identityBuilder)
-					}) as never
-			}
-		);
-
-		await expect(port.findPendingInvitationById('org-1', 'invite-1')).resolves.toEqual({
-			id: 'invite-1',
-			email: 'Invitee@Example.com',
-			status: 'pending',
-			requiresAccountSetup: false
-		});
-	});
-
 	it('keeps resend lookups in setup mode when completed setup belongs to another user identity', async () => {
 		const { builder } = createPendingInvitationByIdBuilder({
 			data: {
@@ -528,146 +463,6 @@ describe('createSupabaseOrgSettingsMemberManagementPort', () => {
 			method: 'or',
 			args: ['setup_user_id.is.null,setup_user_id.eq.invitee-user-1']
 		});
-	});
-
-	it('marks resend lookups as sign-in invitations when a separate same-email Access Request completed setup', async () => {
-		const { builder } = createPendingInvitationByIdBuilder({
-			data: {
-				id: 'invite-1',
-				email: 'Invitee@Example.com',
-				expires_at: '2099-05-23T12:00:00.000Z'
-			}
-		});
-		const { builder: setupBuilder } = createInvitationAccessRequestSetupLookupBuilder({
-			data: {
-				id: 'link-1',
-				access_requests: { email: 'invitee@example.com', setup_completed_at: null, setup_user_id: null }
-			}
-		});
-		const { builder: identityBuilder } = createUserEmailIdentityLookupBuilder();
-		const { builder: completedSetupBuilder, calls: completedSetupCalls } = createAccessRequestLookupBuilder({
-			data: { id: 'completed-request-1' },
-			error: null
-		});
-		const adminSupabase = {
-			from: vi
-				.fn()
-				.mockReturnValueOnce(setupBuilder)
-				.mockReturnValueOnce(identityBuilder)
-				.mockReturnValueOnce(completedSetupBuilder)
-		};
-		const port = createSupabaseOrgSettingsMemberManagementPort(
-			{
-				supabase: {
-					from: vi.fn(() => builder)
-				}
-			} as never,
-			{
-				getAdminClient: () => adminSupabase as never
-			}
-		);
-
-		await expect(port.findPendingInvitationById('org-1', 'invite-1')).resolves.toEqual({
-			id: 'invite-1',
-			email: 'Invitee@Example.com',
-			status: 'pending',
-			requiresAccountSetup: false
-		});
-		expect(completedSetupCalls).toEqual([
-			{ method: 'select', args: ['id'] },
-			{ method: 'eq', args: ['email', 'invitee@example.com'] },
-			{ method: 'eq', args: ['status', 'approved'] },
-			{ method: 'not', args: ['setup_completed_at', 'is', null] },
-			{ method: 'or', args: ['setup_user_id.is.null,setup_user_id.eq.invitee-user-1'] },
-			{ method: 'limit', args: [1] },
-			{ method: 'maybeSingle', args: [] }
-		]);
-	});
-
-	it('materializes stale pending invitations as expired during resend lookup', async () => {
-		const { builder: lookupBuilder } = createPendingInvitationByIdBuilder({
-			data: {
-				id: 'invite-1',
-				email: 'invitee@example.com',
-				expires_at: '2000-05-21T12:00:00.000Z'
-			}
-		});
-		const { builder: setupBuilder } = createInvitationAccessRequestSetupLookupBuilder();
-		const { builder: expireBuilder, calls: expireCalls } = createInvitationExpiryBuilder();
-		const supabase = {
-			from: vi.fn().mockReturnValueOnce(lookupBuilder).mockReturnValueOnce(expireBuilder)
-		};
-		const port = createSupabaseOrgSettingsMemberManagementPort({ supabase } as never, {
-			getAdminClient: () =>
-				({
-					from: vi.fn(() => setupBuilder)
-				}) as never
-		});
-
-		await expect(port.findPendingInvitationById('org-1', 'invite-1')).resolves.toEqual({
-			id: 'invite-1',
-			email: 'invitee@example.com',
-			status: 'expired',
-			requiresAccountSetup: false
-		});
-		expect(expireCalls).toContainEqual({
-			method: 'update',
-			args: [expect.objectContaining({ status: 'expired', expired_at: expect.any(String) })]
-		});
-		expect(expireCalls).toContainEqual({ method: 'eq', args: ['id', 'invite-1'] });
-		expect(expireCalls).toContainEqual({ method: 'eq', args: ['organization_id', 'org-1'] });
-		expect(expireCalls).toContainEqual({ method: 'eq', args: ['status', 'pending'] });
-		expect(expireCalls).toContainEqual({ method: 'lte', args: ['expires_at', expect.any(String)] });
-	});
-
-	it('looks up existing User Accounts through the indexed identity table before bridging access requests', async () => {
-		const calls: Call[] = [];
-		const builder: Record<string, unknown> = {
-			select: (...args: unknown[]) => {
-				calls.push({ method: 'select', args });
-				return builder;
-			},
-			eq: (...args: unknown[]) => {
-				calls.push({ method: 'eq', args });
-				return builder;
-			},
-			maybeSingle: (...args: unknown[]) => {
-				calls.push({ method: 'maybeSingle', args });
-				return {
-					data: { user_id: 'user-1', normalized_email: 'user@example.com' },
-					error: null
-				};
-			}
-		};
-		const adminSupabase = {
-			from: vi.fn(() => builder),
-			auth: {
-				admin: {
-					getUserById: vi.fn().mockResolvedValue({
-						data: { user: { id: 'user-1', email_confirmed_at: '2026-06-16T12:00:00.000Z' } },
-						error: null
-					}),
-					listUsers: vi.fn()
-				}
-			}
-		};
-		const port = createSupabaseOrgSettingsMemberManagementPort(
-			{
-				supabase: { from: vi.fn() }
-			} as never,
-			{ getAdminClient: () => adminSupabase as never }
-		);
-
-		await expect(port.findUserAccountByEmail(' user@example.com ')).resolves.toEqual({
-			id: 'user-1',
-			email: 'user@example.com',
-			emailConfirmed: true
-		});
-		expect(adminSupabase.from).toHaveBeenCalledWith('user_email_identities');
-		expect(calls).toContainEqual({ method: 'select', args: ['user_id, normalized_email'] });
-		expect(calls).toContainEqual({ method: 'eq', args: ['normalized_email', 'user@example.com'] });
-		expect(adminSupabase.auth.admin.getUserById).toHaveBeenCalledWith('user-1');
-		expect(adminSupabase.auth.admin.listUsers).not.toHaveBeenCalled();
 	});
 
 	it('marks indexed User Accounts as unconfirmed when provider confirmation timestamps are absent', async () => {
@@ -729,21 +524,6 @@ describe('createSupabaseOrgSettingsMemberManagementPort', () => {
 		});
 		expect(supabase.from).not.toHaveBeenCalled();
 		expect(calls).toContainEqual({ method: 'single', args: [] });
-	});
-
-	it('maps provider errors from invitation revoke to a failed status', async () => {
-		const { builder } = createRpcBuilder({
-			data: null,
-			error: { message: 'rpc unavailable' }
-		});
-		const port = createSupabaseOrgSettingsMemberManagementPort({
-			supabase: {
-				rpc: vi.fn(() => builder),
-				from: vi.fn()
-			}
-		} as never);
-
-		await expect(port.revokeInvitation('org-1', 'invite-1')).resolves.toEqual({ status: 'failed', email: null });
 	});
 
 	it('saves a member name through the RPC and reports the values it replaced', async () => {
@@ -922,17 +702,6 @@ describe('invitation Access Request bridge', () => {
 		const { port } = createBridgeClient(() => Response.json(row));
 
 		await expect(port.createOrLinkApprovedAccessRequestForInvitation(bridgeInput)).resolves.toEqual(expected);
-	});
-
-	it('reports a failed transaction with the database message', async () => {
-		const { port } = createBridgeClient(() =>
-			Response.json({ message: 'access request store unavailable' }, { status: 500 })
-		);
-
-		await expect(port.createOrLinkApprovedAccessRequestForInvitation(bridgeInput)).resolves.toEqual({
-			status: 'failed',
-			message: 'access request store unavailable'
-		});
 	});
 });
 

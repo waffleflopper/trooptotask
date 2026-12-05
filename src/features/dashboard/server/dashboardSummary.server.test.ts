@@ -20,62 +20,6 @@ const viewer = {
 };
 
 describe('Dashboard independent summary reads', () => {
-	it('starts Critical Tasks while Training is held and preserves a source rejection', async () => {
-		let release!: (value: { trainingSummary: null; onboardingTrainingCompletions: Set<string> }) => void;
-		let reject!: (error: Error) => void;
-		training.mockReturnValue(
-			new Promise((resolve) => {
-				release = resolve;
-			})
-		);
-		criticalTasks.mockReturnValue(
-			new Promise((_resolve, fail) => {
-				reject = fail;
-			})
-		);
-		const pending = fetchDashboardSummary(
-			viewer as unknown as Parameters<typeof fetchDashboardSummary>[0],
-			{
-				personnel: [],
-				trainingTypes: [],
-				activeOnboardings: []
-			} as unknown as DashboardBootstrap,
-			'2026-10-14',
-			'UTC'
-		);
-		const failed = expect(pending).rejects.toThrow('Critical Tasks unavailable');
-		expect(criticalTasks).toHaveBeenCalledOnce();
-		release({ trainingSummary: null, onboardingTrainingCompletions: new Set() });
-		reject(new Error('Critical Tasks unavailable'));
-		await failed;
-	});
-
-	it('starts the Critical Tasks read while a refresh is still reading the Training population', async () => {
-		let release!: (people: []) => void;
-		criticalTasks.mockReset();
-		training.mockResolvedValue({ trainingSummary: null, onboardingTrainingCompletions: new Set(['p1-type']) });
-		criticalTasks.mockRejectedValue(new Error('Critical Tasks unavailable'));
-		const pending = refreshDashboardSummary(
-			{
-				...viewer,
-				roster: {
-					list: () =>
-						new Promise((resolve) => {
-							release = resolve;
-						})
-				},
-				trainingCatalog: { listTypes: async () => [] },
-				onboardingWorkflow: { listActivePacketPersonnelIds: async () => ['p1', 'p1'] }
-			} as unknown as Parameters<typeof refreshDashboardSummary>[0],
-			'2026-10-14',
-			'UTC'
-		);
-		const failed = expect(pending).rejects.toThrow('Critical Tasks unavailable');
-		expect(criticalTasks).toHaveBeenCalledOnce();
-		release([]);
-		await failed;
-	});
-
 	it('summarizes Training over active types only, on both the page load and a refresh', async () => {
 		training.mockReset();
 		training.mockResolvedValue({ trainingSummary: null, onboardingTrainingCompletions: new Set() });

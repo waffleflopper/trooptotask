@@ -76,9 +76,7 @@ at once and withholds every streamed region until `release`, so the Banners, dis
 What's new skeletons stay on screen; `arm-fail-regions` rejects each streamed region of the selected read, so each
 region shows its own load error while the rest of the page stays usable. Both accept `admin-announcements-read`,
 `admin-whats-new-read` and `org-page/whats-new` (the member all-updates page, resolved against the `orgA` Organization).
-Restore hooks, original flags and UI-created announcement rows before owned cleanup. Run
-`node --test .agents/skills/verify-trooptotask/helpers/platform-network-target.test.mjs` for target isolation and
-explicit retry.
+Restore hooks, original flags and UI-created announcement rows before owned cleanup.
 
 ## Driving it with verify:app
 

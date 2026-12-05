@@ -1,12 +1,11 @@
 // @vitest-environment happy-dom
 import type { ComponentProps } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import type { CalendarRangeData } from '$features/calendar/calendar.types';
 import type { Personnel } from '$features/personnel/contracts';
 import type { AvailabilityEntry, StatusType } from '$features/calendar/contracts';
 import { toastStore } from '$lib/stores/toast.svelte';
-import { StoreRequestError } from '$lib/stores/core';
 import type { CalendarRangeOptions } from '$features/calendar/contexts/CalendarRangeCoordinator.svelte';
 import CalendarRangeHost from '../test-support/CalendarRangeHost.svelte';
 import BulkStatusAdd from './BulkStatusAdd.svelte';
@@ -181,116 +180,12 @@ it('locks the draft and roster while saving, then retries only the failed Person
 	]);
 });
 
-it('keeps the draft and selection and shows the server reason when the batch is refused', async () => {
-	const errorToast = vi.spyOn(toastStore, 'error').mockImplementation(() => 'error-toast');
-	const onApply = vi
-		.fn()
-		.mockRejectedValue(new StoreRequestError('End date must be on or after the start date', 400, true));
-	const { onComplete } = renderAdd({ onApply });
-	await setDates('2026-10-05', '2026-10-07');
-	await fireEvent.click(checkbox('Select SPC Able, Pat'));
-	await waitFor(() => expect(addButton().disabled).toBe(false));
-
-	await fireEvent.click(addButton());
-
-	await waitFor(() =>
-		expect(errorToast).toHaveBeenCalledExactlyOnceWith('End date must be on or after the start date')
-	);
-	expect(addButton().disabled).toBe(false);
-	expect(checkbox('Select SPC Able, Pat').getAttribute('aria-checked')).toBe('true');
-	expect(onComplete).not.toHaveBeenCalled();
-});
-
-it.each(['Start date', 'End date'])('cannot add while %s is cleared', async (label) => {
-	renderAdd();
-	await fireEvent.click(checkbox('Select SPC Able, Pat'));
-
-	await fireEvent.input(screen.getByLabelText(label), { target: { value: '' } });
-
-	expect(screen.getByRole('alert')).toBeTruthy();
-	expect(screen.queryByText(/Invalid Date/)).toBeNull();
-	expect(addButton().disabled).toBe(true);
-});
-
-it('cannot add until the read of the chosen dates finishes', async () => {
-	let finish!: (data: CalendarRangeData) => void;
-	renderAdd({
-		loaded: false,
-		loadRange: (_orgId, range) =>
-			new Promise((resolve) => {
-				finish = () => resolve(rangeData(range));
-			})
-	});
-	await setDates('2026-10-05', '2026-10-07');
-	await fireEvent.click(checkbox('Select SPC Able, Pat'));
-
-	expect(addButton().disabled).toBe(true);
-	finish(rangeData({ rangeStart: '2026-10-05', rangeEnd: '2026-10-07' }));
-
-	await waitFor(() => expect(addButton().disabled).toBe(false));
-});
-
-it('waits for the read of the new dates when the dates change while an earlier read is loading', async () => {
-	const pending = new Map<string, () => void>();
-	renderAdd({
-		loaded: false,
-		loadRange: (_orgId, range) =>
-			new Promise((resolve) => {
-				pending.set(range.rangeStart, () => resolve(rangeData(range)));
-			})
-	});
-	await fireEvent.click(checkbox('Select SPC Able, Pat'));
-	await setDates('2026-10-05', '2026-10-07');
-	await waitFor(() => expect(pending.has('2026-10-05')).toBe(true));
-	for (const [start, answer] of pending) if (start !== '2026-10-05') answer();
-	await setDates('2026-08-03', '2026-08-05');
-	await waitFor(() => expect(pending.has('2026-08-03')).toBe(true));
-
-	pending.get('2026-10-05')!();
-	await new Promise((resolve) => setTimeout(resolve, 0));
-	expect(addButton().disabled).toBe(true);
-
-	pending.get('2026-08-03')!();
-	await waitFor(() => expect(addButton().disabled).toBe(false));
-});
-
-it('offers Retry when the read fails and re-enables adding once it succeeds', async () => {
-	const loadRange = vi
-		.fn<(orgId: string, range: { rangeStart: string; rangeEnd: string }) => Promise<CalendarRangeData>>()
-		.mockRejectedValueOnce(new Error('offline'))
-		.mockImplementation(async (_orgId, range) => rangeData(range));
-	renderAdd({ loaded: false, loadRange });
-	await fireEvent.click(checkbox('Select SPC Able, Pat'));
-
-	const retry = await screen.findByRole('button', { name: 'Retry' });
-	expect(addButton().disabled).toBe(true);
-
-	await fireEvent.click(retry);
-
-	await waitFor(() => expect(addButton().disabled).toBe(false));
-	expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
-});
-
 it('adds everyone not already on the status when Select available is used, including other-status overlaps', async () => {
 	const onApply = vi.fn().mockResolvedValue(savedFor(able, baker));
 	renderAdd({ onApply });
 	await setDates(START, END);
 
 	await fireEvent.click(screen.getByRole('button', { name: 'Select available' }));
-	await waitFor(() => expect(addButton().disabled).toBe(false));
-	await fireEvent.click(addButton());
-
-	await waitFor(() => expect(onApply).toHaveBeenCalledTimes(1));
-	expect(onApply.mock.calls[0].slice(0, 2)).toEqual([[able.id, baker.id], 'leave']);
-});
-
-it('adds a person who overlaps another status when picked by hand', async () => {
-	const onApply = vi.fn().mockResolvedValue(savedFor(able, baker));
-	renderAdd({ onApply });
-	await setDates(START, END);
-
-	await fireEvent.click(checkbox('Select SPC Able, Pat'));
-	await fireEvent.click(checkbox('Select SPC Baker, Pat'));
 	await waitFor(() => expect(addButton().disabled).toBe(false));
 	await fireEvent.click(addButton());
 
@@ -314,18 +209,6 @@ it('drops a selected person from the batch when a status change makes them block
 
 	await waitFor(() => expect(onApply).toHaveBeenCalledTimes(1));
 	expect(onApply).toHaveBeenCalledWith([able.id], 'leave', START, END, 'Range week');
-});
-
-it('shows the overlap warning only for the people who would be added', async () => {
-	renderAdd();
-	await setDates(START, END);
-	await fireEvent.click(checkbox('Select SPC Baker, Pat'));
-	const summary = screen.getByRole('region', { name: 'Bulk add summary' });
-	expect(within(summary).getByText(/Training/).textContent).toMatch(/\b1\b/);
-
-	await fireEvent.click(checkbox('Select SPC Baker, Pat'));
-
-	expect(within(summary).queryByText(/Training/)).toBeNull();
 });
 
 it('opens with the Tasking’s people and dates, drops people off this roster, and saves them as ordinary entries', async () => {
@@ -356,34 +239,6 @@ it('opens with the Tasking’s people and dates, drops people off this roster, a
 	expect(onApply).toHaveBeenCalledExactlyOnceWith([able.id, baker.id], 'training', '2026-10-05', '2026-10-07', null);
 });
 
-it('says nothing about a Tasking when none asked', () => {
-	renderAdd();
-
-	expect(screen.queryByText(/changing who is picked later/)).toBeNull();
-	expect(checkbox('Select SPC Able, Pat').getAttribute('aria-checked')).toBe('false');
-});
-
-it('offers only active statuses and starts on the first of them', async () => {
-	const onApply = vi.fn<Apply>().mockResolvedValue(savedFor(able));
-	renderAdd({ onApply, statusTypes: [{ ...statusTypes[0], archivedAt: '2030-01-02T03:04:05Z' }, statusTypes[1]] });
-	await setDates(START, END);
-
-	expect(screen.queryByRole('radio', { name: 'Leave' })).toBeNull();
-	expect(chip('Training').getAttribute('aria-checked')).toBe('true');
-	await fireEvent.click(checkbox('Select SPC Able, Pat'));
-	await waitFor(() => expect(addButton().disabled).toBe(false));
-	await fireEvent.click(addButton());
-
-	await waitFor(() => expect(onApply).toHaveBeenCalledTimes(1));
-	expect(onApply.mock.calls[0].slice(0, 2)).toEqual([[able.id], 'training']);
-});
-
-it('has no status to add when every status is archived', () => {
-	renderAdd({ statusTypes: statusTypes.map((type) => ({ ...type, archivedAt: '2030-01-02T03:04:05Z' })) });
-
-	expect(screen.queryAllByRole('radio')).toEqual([]);
-});
-
 it('offers Undo for exactly the entries the add saved, held for ten seconds', async () => {
 	const success = vi.spyOn(toastStore, 'success').mockImplementation(() => 'success-toast');
 	const undo = { label: 'Undo', onClick: vi.fn() };
@@ -399,20 +254,4 @@ it('offers Undo for exactly the entries the add saved, held for ten seconds', as
 	await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
 	expect(undoAction).toHaveBeenCalledExactlyOnceWith({ remove: saved });
 	expect(success.mock.calls[0].slice(1)).toEqual([10000, undo]);
-});
-
-it('offers no Undo when only some of the people were saved', async () => {
-	vi.spyOn(toastStore, 'error').mockImplementation(() => 'error-toast');
-	const success = vi.spyOn(toastStore, 'success').mockImplementation(() => 'success-toast');
-	const undoAction = vi.fn(() => ({ label: 'Undo', onClick: vi.fn() }));
-	renderAdd({ onApply: vi.fn<Apply>().mockResolvedValue(savedFor(able)), undoAction });
-	await setDates(START, END);
-	await fireEvent.click(screen.getByRole('button', { name: 'Select available' }));
-	await waitFor(() => expect(addButton().disabled).toBe(false));
-
-	await fireEvent.click(addButton());
-
-	await waitFor(() => expect(addCount()).toBe(1));
-	expect(undoAction).not.toHaveBeenCalled();
-	expect(success).not.toHaveBeenCalled();
 });

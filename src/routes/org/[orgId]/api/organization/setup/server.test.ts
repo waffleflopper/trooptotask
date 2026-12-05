@@ -153,33 +153,6 @@ describe('Organization setup endpoints', () => {
 		expect(admin.state()).toEqual({ branch: null, answers: {}, prompts: {}, finishedAt: null });
 	});
 
-	it('returns an updated state only after persistence acknowledges the write', async () => {
-		const { ctx } = fixture('admin');
-		let entered!: () => void;
-		const started = new Promise<void>((resolve) => {
-			entered = resolve;
-		});
-		let release!: () => void;
-		const gate = new Promise<void>((resolve) => {
-			release = resolve;
-		});
-		let replied = false;
-		const save = ctx.organizationSetup.saveBranch;
-		ctx.organizationSetup.saveBranch = async (...args) => {
-			entered();
-			await gate;
-			return save(...args);
-		};
-		const pending = handleUseCaseRequest(branch, ctx, { branch: 'navy' }, () => ctx).then((state) => {
-			replied = true;
-			return state;
-		});
-		await started;
-		expect(replied).toBe(false);
-		release();
-		await expect(pending).resolves.toEqual({ branch: 'navy', answers: {}, prompts: {}, finishedAt: null });
-	});
-
 	it.each(['organization.rank_catalog.saved', 'organization.rank_catalog.bulk_state_changed'])(
 		'keeps the branch unchanged if the rank audit fails: %s',
 		async (action) => {

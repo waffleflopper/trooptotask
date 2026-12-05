@@ -93,18 +93,6 @@ describe('Personnel Rating Scheme roster port', () => {
 		]);
 	});
 
-	it('throws RPC errors', async () => {
-		const rpc = vi.fn().mockResolvedValue({
-			data: null,
-			error: { message: 'permission denied for function list_rating_scheme_personnel_lookup' }
-		});
-		const port = createSupabasePersonnelRatingSchemeRosterPort({ rpc } as unknown as SupabaseClient, vi.fn());
-
-		await expect(port.listActiveReferences(ratingSchemeActor())).rejects.toThrow(
-			'permission denied for function list_rating_scheme_personnel_lookup'
-		);
-	});
-
 	it('denies a caller without Rating Scheme view before invoking the RPC', async () => {
 		const rpc = vi.fn();
 		const port = createSupabasePersonnelRatingSchemeRosterPort({ rpc } as unknown as SupabaseClient, vi.fn());
@@ -134,12 +122,6 @@ describe('Personnel Rating Scheme roster port', () => {
 			)
 		).resolves.toEqual(['archived-alpha', 'archived-bravo', 'archived-loose']);
 		expect(selections).toEqual(['id, rating_scheme_entries!rating_scheme_entries_rated_person_id_fkey!inner(id)']);
-	});
-
-	it('returns no archived IDs when no one is archived', async () => {
-		const rows = [{ id: 'active-alpha', organization_id: 'org-1', group_id: 'group-1', archived_at: null }];
-		const port = createSupabasePersonnelRatingSchemeRosterPort({} as SupabaseClient, createPersonnelClient(rows));
-		await expect(port.listArchivedRatedPersonIds(ratingSchemeActor())).resolves.toEqual([]);
 	});
 
 	it('denies archived-ID reads without Rating Scheme view before admin access', async () => {

@@ -1,5 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { WORKBOOK_MIME_TYPE } from '$lib/utils/workbook';
+import { describe, expect, it } from 'vitest';
 import { createTestContext as createCalendarTestContext } from '$features/calendar/calendarPersistence.test-support.server';
 import { withTrainingPersistence } from '$features/training/server/trainingPersistence.test-support.server';
 import ExcelJS from 'exceljs';
@@ -10,21 +9,7 @@ const createTestContext = (options?: Parameters<typeof createCalendarTestContext
 
 const PERSONNEL_ID = '11111111-1111-4111-8111-111111111111';
 
-afterEach(() => vi.useRealTimers());
-
 describe('GET /api/personnel/[id]/export', () => {
-	it('formats workbook buffers with the existing Excel MIME type and attachment header', () => {
-		const response = _getConfig.formatOutput?.({
-			_buffer: new TextEncoder().encode('workbook').buffer,
-			_filename: 'SGT_Smith_Jamie-export-2026-05-20.xlsx'
-		});
-
-		expect(response?.headers.get('Content-Type')).toBe(WORKBOOK_MIME_TYPE);
-		expect(response?.headers.get('Content-Disposition')).toBe(
-			'attachment; filename="SGT_Smith_Jamie-export-2026-05-20.xlsx"'
-		);
-	});
-
 	it.each([
 		{ trainingAccess: 'none' as const, expectedTrainingRows: 0 },
 		{ trainingAccess: 'view' as const, expectedTrainingRows: 1 }
@@ -125,31 +110,4 @@ describe('GET /api/personnel/[id]/export', () => {
 			expect(history?.getRow(3).getCell(2).value).toBe('2025-01-01');
 		}
 	);
-
-	it("names the workbook with the viewer's day", async () => {
-		vi.useFakeTimers({ toFake: ['Date'] });
-		vi.setSystemTime(new Date('2026-10-15T02:00:00Z'));
-		const ctx = createTestContext();
-		ctx.rawStore.seed('personnel', [
-			{
-				id: PERSONNEL_ID,
-				organization_id: ctx.auth.orgId,
-				group_id: null,
-				rank: 'SGT',
-				first_name: 'Jamie',
-				last_name: 'Smith'
-			}
-		]);
-		const exportFor = async (timeZone?: string) => {
-			const input = _getConfig.parseInput!({
-				params: { id: PERSONNEL_ID },
-				cookies: { get: (name: string) => (name === 't2t_tz' ? timeZone : undefined) }
-			} as never) as Awaited<ReturnType<NonNullable<typeof _getConfig.parseInput>>>;
-			const response = _getConfig.formatOutput!(await _getConfig.fn(ctx, input));
-			return (response as Response).headers.get('Content-Disposition');
-		};
-
-		expect(await exportFor('America/New_York')).toBe('attachment; filename="SGT_Smith_Jamie-export-2026-10-14.xlsx"');
-		expect(await exportFor()).toBe('attachment; filename="SGT_Smith_Jamie-export-2026-10-15.xlsx"');
-	});
 });

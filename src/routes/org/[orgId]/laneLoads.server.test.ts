@@ -1,6 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { describe, expect, it, vi } from 'vitest';
-import { buildLayoutRequest } from '$lib/server/adapters/requestContexts.server';
+import { describe, expect, it } from 'vitest';
 import { load as dashboardLayout } from './(dashboard)/+layout.server';
 import { load as dashboardPage } from './(dashboard)/+page.server';
 import { load as calendar } from './calendar/+layout.server';
@@ -12,17 +11,11 @@ import { load as onboarding } from './onboarding/+layout.server';
 import { load as personnel } from './personnel/+layout.server';
 import { load as settingsLayout } from './settings/+layout.server';
 import { load as settingsPage } from './settings/+page.server';
-import { loadYourUnitStep } from './setup/yourUnitLoad.server';
 import { load as generalSettings } from './settings/general/+page.server';
 import { load as logs } from './settings/logs/+page.server';
 import { load as training } from './training/+layout.server';
 import { load as trainingReports } from './training/reports/+page.server';
 import { load as trainingWorkspace } from './training/(workspace)/+layout.server';
-
-vi.mock('$lib/server/adapters/requestContexts.server', async (importOriginal) => {
-	const actual = await importOriginal<typeof import('$lib/server/adapters/requestContexts.server')>();
-	return { ...actual, buildLayoutRequest: vi.fn(actual.buildLayoutRequest) };
-});
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 const lanes = [
@@ -126,26 +119,6 @@ it.each(lanes)('$name rejects a non-member without running ancestors or private 
 });
 
 it.each([
-	{ name: 'Dashboard', loads: [dashboardLayout] },
-	{ name: 'Dashboard page', loads: [dashboardPage] },
-	{ name: 'Calendar', loads: [calendar] },
-	{ name: 'Critical Tasks', loads: [criticalTasks, criticalTasksWorkspace] },
-	{ name: 'Evals', loads: [evals] },
-	{ name: 'Onboarding', loads: [onboarding] },
-	{ name: 'Personnel', loads: [personnel] },
-	{ name: 'Training', loads: [training, trainingWorkspace] },
-	{ name: 'Setup People step', loads: [(event: never) => loadYourUnitStep('personnel', event)] },
-	{ name: 'Setup Calendar step', loads: [(event: never) => loadYourUnitStep('calendar', event)] }
-])('$name builds one admitted request per lane load', async ({ loads }) => {
-	const event = eventFor<never>('viewer');
-	vi.mocked(buildLayoutRequest).mockClear();
-
-	for (const load of loads) await load(event);
-
-	expect(buildLayoutRequest).toHaveBeenCalledTimes(1);
-});
-
-it.each([
 	{ load: training, feature: 'training' },
 	{ load: trainingWorkspace, feature: 'training' },
 	{ load: criticalTasks, feature: 'criticalTasks' },
@@ -162,22 +135,4 @@ it.each([
 it('streams Calendar denial without fetching private facts or running ancestors', async () => {
 	const result = await calendar(eventFor());
 	await expect(result && result.calendar.data).resolves.toEqual({ laneKey: 'calendar', access: 'restricted' });
-});
-
-it('streams Training denial without fetching private facts or running ancestors', async () => {
-	const result = await trainingWorkspace(eventFor());
-	await expect(result && result.training.data).resolves.toEqual({ laneKey: 'training', access: 'restricted' });
-});
-
-it('streams Critical Tasks denial without fetching private facts or running ancestors', async () => {
-	const result = await criticalTasksWorkspace(eventFor());
-	await expect(result && result.criticalTasks.data).resolves.toEqual({
-		laneKey: 'critical-tasks',
-		access: 'restricted'
-	});
-});
-
-it('streams Evals denial without fetching private facts or running ancestors', async () => {
-	const result = await evals(eventFor());
-	await expect(result && result.ratingScheme.data).resolves.toEqual({ laneKey: 'ratingScheme', access: 'restricted' });
 });

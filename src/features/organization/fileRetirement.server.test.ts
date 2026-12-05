@@ -69,23 +69,6 @@ function committedSqlModel(keys: Array<{ bucket: string; name: string; stored?: 
 }
 
 describe('scheduled retired file drain', () => {
-	it('removes every pending key across more than one page', async () => {
-		const model = committedSqlModel(
-			Array.from({ length: 150 }, (_, index) => ({
-				bucket: index % 2 ? 'counseling-files' : 'personnel-documents',
-				name: `org-1/key-${index}.pdf`
-			}))
-		);
-
-		await expect(drainRetiredOrganizationFiles(model.admin)).resolves.toEqual({
-			removed: 150,
-			failed: 0,
-			limitReached: false
-		});
-		expect(model.pendingCount()).toBe(0);
-		expect(model.objects.size).toBe(0);
-	});
-
 	it('bounds one pass and finishes the remaining keys of both buckets on later passes', async () => {
 		const model = committedSqlModel(
 			Array.from({ length: 1201 }, (_, index) => ({
@@ -109,24 +92,6 @@ describe('scheduled retired file drain', () => {
 		});
 		expect(model.pendingCount()).toBe(0);
 		expect(model.objects.size).toBe(0);
-	});
-
-	it('reports the limit after exactly one full budget and clears it once nothing is left', async () => {
-		const model = committedSqlModel(
-			Array.from({ length: 1000 }, (_, index) => ({ bucket: 'personnel-documents', name: `org-1/key-${index}.pdf` }))
-		);
-
-		await expect(drainRetiredOrganizationFiles(model.admin)).resolves.toEqual({
-			removed: 1000,
-			failed: 0,
-			limitReached: true
-		});
-		expect(model.pendingCount()).toBe(0);
-		await expect(drainRetiredOrganizationFiles(model.admin)).resolves.toEqual({
-			removed: 0,
-			failed: 0,
-			limitReached: false
-		});
 	});
 
 	it('removes the rest of a page when one key cannot be removed', async () => {

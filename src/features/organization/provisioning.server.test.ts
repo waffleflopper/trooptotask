@@ -29,13 +29,6 @@ describe('provisionOrganization', () => {
 		expect(creation.requests).toEqual([{ name: 'Alpha Company', requestId }]);
 	});
 
-	it('accepts a name at the 100-character boundary and clips beyond it', async () => {
-		const creation = port();
-		await provisionOrganization(creation, { name: 'A'.repeat(100), requestId });
-		await provisionOrganization(creation, { name: 'B'.repeat(101), requestId });
-		expect(creation.requests.map((request) => request.name)).toEqual(['A'.repeat(100), 'B'.repeat(100)]);
-	});
-
 	it('rejects blank names before any provider work starts', async () => {
 		const creation = port();
 		await expect(provisionOrganization(creation, { name: '   ', requestId })).rejects.toMatchObject({

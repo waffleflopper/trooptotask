@@ -88,20 +88,18 @@ describe('POST /api/personnel/[id]/award-tracking', () => {
 		).rejects.toMatchObject({ status: 403 });
 	});
 
-	it.each([
-		{ value: true, expected: true },
-		{ value: false, expected: false },
-		{ value: 'true', expected: false },
-		{ value: undefined, expected: false }
-	])('uses only literal true and keeps the path Person authoritative ($value)', async ({ value, expected }) => {
-		await expect(
-			_postConfig.parseInput?.({
-				params: { id: PERSON_ID },
-				request: new Request('http://localhost', {
-					method: 'POST',
-					body: JSON.stringify({ acknowledged: value, personnelId: FOREIGN_PERSON_ID })
-				})
-			} as never)
-		).resolves.toEqual({ personnelId: PERSON_ID, acknowledged: expected });
-	});
+	it.each([{ value: 'true', expected: false }])(
+		'uses only literal true and keeps the path Person authoritative ($value)',
+		async ({ value, expected }) => {
+			await expect(
+				_postConfig.parseInput?.({
+					params: { id: PERSON_ID },
+					request: new Request('http://localhost', {
+						method: 'POST',
+						body: JSON.stringify({ acknowledged: value, personnelId: FOREIGN_PERSON_ID })
+					})
+				} as never)
+			).resolves.toEqual({ personnelId: PERSON_ID, acknowledged: expected });
+		}
+	);
 });

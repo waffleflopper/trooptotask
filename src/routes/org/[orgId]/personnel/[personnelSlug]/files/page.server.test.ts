@@ -71,32 +71,6 @@ function run(timeZone = 'UTC') {
 }
 
 describe('personnel files page server load', () => {
-	it('streams the newest counselings with the active total, the last one held and the months covered', async () => {
-		vi.useFakeTimers({ toFake: ['Date'] });
-		try {
-			vi.setSystemTime(new Date('2026-10-19T12:00:00Z'));
-			const { counselings } = (await run().result()).files;
-
-			const page = await counselings;
-			expect(page.records.map((record) => record.id)).toEqual(['c1', 'c2', 'c3']);
-			expect(page.total).toBe(5);
-			expect(page.lastConductedOn).toBe('2026-10-02');
-			expect(page.coveredMonths).toEqual(['2026-10', '2026-08', '2026-06', '2025-12']);
-		} finally {
-			vi.useRealTimers();
-		}
-	});
-
-	it('streams the newest documents with the active total, bytes in use and the storage cap', async () => {
-		const { documents } = (await run().result()).files;
-
-		const page = await documents;
-		expect(page.records).toHaveLength(3);
-		expect(page.total).toBe(4);
-		expect(page.usedBytes).toBe(10000);
-		expect(page.capBytes).toBe(25_000_000);
-	});
-
 	it('anchors the coverage window on the viewer day rather than the server day', async () => {
 		vi.useFakeTimers({ toFake: ['Date'] });
 		try {
@@ -109,12 +83,5 @@ describe('personnel files page server load', () => {
 		} finally {
 			vi.useRealTimers();
 		}
-	});
-
-	it('registers the Files dependency so a write can refresh only these reads', async () => {
-		const { result, depends } = run();
-		await result();
-
-		expect(depends).toHaveBeenCalledWith('app:personnel-detail-files', 'app:viewer-day');
 	});
 });

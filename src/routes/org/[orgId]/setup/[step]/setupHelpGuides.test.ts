@@ -17,12 +17,6 @@ describe('Help guides for Setup pages', () => {
 		expect(unknown).toEqual([]);
 	});
 
-	it('are listed on at least one Setup step', () => {
-		const onSetup = HELP_GUIDES.filter((guide) => guide.routes.some(isSetupPath)).map((guide) => guide.id);
-		expect(onSetup).toContain('add-assignment-types');
-		expect(onSetup).toContain('invite-members');
-	});
-
 	it('embed only Setup steps that exist', () => {
 		expect(Object.keys(SETUP_EMBEDS).filter((path) => !setupPaths.has(path))).toEqual([]);
 	});

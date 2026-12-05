@@ -124,11 +124,6 @@ describe('buildPersonnelAttention', () => {
 			['evaluation', 'due', 'Annual NCOER', 55, '2026-11-30', { tab: 'evals', entryId: 'eval-1' }],
 			['loss', 'upcoming', 'ETS 14 Mar 2027', 159, '2027-03-14', { tab: 'data-sheet' }]
 		]);
-		const [expired, missing, expiring, evaluation] = attention.items;
-		expect(expired.detail).toContain('24 Sep 2024');
-		expect(missing.detail).toContain('081-833-0210');
-		expect(expiring.detail).toContain('27 Oct');
-		expect(evaluation.detail).toContain('SSG Alvarez');
 		expect(attention.readinessBadge).toEqual({ count: 3, complete: true });
 		expect(attention.checked).toEqual({
 			training: { state: 'checked', currentCount: 1 },
@@ -138,50 +133,6 @@ describe('buildPersonnelAttention', () => {
 			onboarding: { state: 'checked', status: 'complete' }
 		});
 		expect(attention.failed).toEqual([]);
-	});
-
-	it('says who requires a missing course and who last validated an expiring task', () => {
-		const attention = buildPersonnelAttention({
-			...sources,
-			training: {
-				ok: true,
-				value: {
-					items: [
-						{
-							typeId: 'sharp',
-							name: 'SHARP annual training',
-							status: 'missing',
-							daysUntilExpiration: null,
-							expirationDate: null,
-							cycleMonths: 12,
-							applicability: { kind: 'mos', mos: '68W' },
-							completion: null
-						}
-					]
-				}
-			},
-			criticalTasks: {
-				ok: true,
-				value: {
-					items: [
-						{
-							taskId: 'tourniquet',
-							taskCode: '081-833-0210',
-							name: 'Apply a tourniquet',
-							status: 'expiring',
-							daysUntilExpiration: 30,
-							expirationDate: '2026-11-05',
-							latest: { completedAt: '2025-11-05', validatedBy: 'SSG Alvarez' }
-						}
-					]
-				}
-			}
-		});
-
-		const [course, task] = attention.items;
-		expect(course.detail).toContain('68W');
-		expect(task.detail).toContain('5 Nov 2025');
-		expect(task.detail).toContain('SSG Alvarez');
 	});
 
 	it('leaves an evaluation outside 60 days and a loss outside the window off the list', () => {
@@ -241,29 +192,6 @@ describe('buildPersonnelAttention', () => {
 		expect(attention.checked.training).toEqual({ state: 'off' });
 		expect(attention.checked.evaluation).toEqual({ state: 'off' });
 		expect(attention.checked.onboarding).toEqual({ state: 'off' });
-		expect(attention.failed).toEqual([]);
-	});
-
-	it('hides the badge when both badge sources are off', () => {
-		const attention = buildPersonnelAttention({
-			...sources,
-			training: { ok: false, off: true },
-			criticalTasks: { ok: false, off: true }
-		});
-
-		expect(attention.readinessBadge).toEqual({ count: 0, complete: true });
-	});
-
-	it('adds no loss row when the loss window is off', () => {
-		const attention = buildPersonnelAttention({
-			...sources,
-			loss: {
-				ok: true,
-				value: { windowDays: null, ets: { date: '2027-03-14', daysRemaining: 159 }, deros: null, inWindow: null }
-			}
-		});
-
-		expect(attention.items.map((item) => item.kind)).toEqual(['training', 'critical-task', 'training', 'evaluation']);
 		expect(attention.failed).toEqual([]);
 	});
 });

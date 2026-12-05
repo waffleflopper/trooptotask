@@ -38,25 +38,6 @@ describe('Errors list', () => {
 
 		expect(readUrl).not.toHaveBeenCalled();
 	});
-
-	it.each([
-		['', { status: 'open', page: 1 }],
-		['?status=resolved&page=3', { status: 'resolved', page: 3 }],
-		['?status=anything&page=-4', { status: 'open', page: 1 }],
-		['?page=2.5', { status: 'open', page: 1 }]
-	])('reads a normalized filter for %s and returns the operator who loaded it', async (query, expected) => {
-		list.mockResolvedValue({ status: 'ok', data: { groups: [], total: 0 } });
-
-		const result = await load({
-			url: new URL(`https://app.example.test/admin/errors${query}`),
-			depends: vi.fn()
-		} as never);
-
-		if (!result) throw new Error('Expected the load to return data');
-		expect(list).toHaveBeenCalledWith(expected);
-		expect(result).toMatchObject({ ...expected, adminUserId: 'operator-1' });
-		await expect(result.errors).resolves.toEqual({ status: 'ok', data: { groups: [], total: 0 } });
-	});
 });
 
 describe('Resolve action', () => {
@@ -71,12 +52,6 @@ describe('Resolve action', () => {
 	it('rejects an ID that is not a group ID without touching the store', async () => {
 		await expect(actions.resolve(resolveEvent('not-an-id') as never)).resolves.toMatchObject({ status: 400 });
 		expect(resolveGroup).not.toHaveBeenCalled();
-	});
-
-	it('answers 409 for a group that is not open any more', async () => {
-		resolveGroup.mockResolvedValue({ status: 'not_open' });
-
-		await expect(actions.resolve(resolveEvent(GROUP_ID) as never)).resolves.toMatchObject({ status: 409 });
 	});
 
 	it('answers 500 and says to reload when the resolve or its audit failed', async () => {

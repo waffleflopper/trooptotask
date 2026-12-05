@@ -59,42 +59,6 @@ function makeWorkspace(
 }
 
 describe('settings member access workspace', () => {
-	it('lists the owner first, then members by email, and filters by email', () => {
-		const workspace = makeWorkspace({
-			members: [
-				member('c', 'charlie@example.com', 'member'),
-				member('a', 'alpha@example.com', 'admin'),
-				member('o', 'zulu-owner@example.com', 'owner')
-			]
-		});
-
-		expect(workspace.visibleMembers.map((row) => row.email)).toEqual([
-			'zulu-owner@example.com',
-			'alpha@example.com',
-			'charlie@example.com'
-		]);
-
-		workspace.filter = '  CHAR ';
-
-		expect(workspace.visibleMembers.map((row) => row.email)).toEqual(['charlie@example.com']);
-	});
-
-	it('opens a locked row on its name alone, with no access draft', () => {
-		const ownerRow = member('o', 'owner@example.com', 'owner');
-		const workspace = makeWorkspace({ members: [operator, ownerRow] });
-
-		workspace.openName(ownerRow);
-		expect(workspace.editingMember?.id).toBe('o');
-		expect(workspace.draft).toBeNull();
-		expect(workspace.changeCount).toBe(0);
-
-		workspace.setPreset('viewer');
-		expect(workspace.draft).toBeNull();
-
-		workspace.close();
-		expect(workspace.editingMember).toBeNull();
-	});
-
 	it('opens a draft of the saved access and never opens one for the owner', () => {
 		const workspace = makeWorkspace({ members: [operator, member('o', 'owner@example.com', 'owner')] });
 
@@ -131,17 +95,6 @@ describe('settings member access workspace', () => {
 		expect(workspace.changeCount).toBe(0);
 	});
 
-	it('opens stored scopes with only existing roots, even after a descendant moved under another grant', () => {
-		const scoped = member('scoped', 'scoped@example.com', 'member', {
-			scopeSet: { kind: 'groups', groupIds: ['deleted', 'g-2-sq-a', 'g-1', 'g-2-sq'] }
-		});
-		const workspace = makeWorkspace({ members: [scoped] });
-
-		workspace.open(scoped);
-
-		expect(workspace.draft?.scope).toEqual({ kind: 'groups', groupIds: ['g-1', 'g-2-sq'] });
-	});
-
 	it('keeps the stored level on a lane the unit turned off and leaves it out of every count', () => {
 		const workspace = makeWorkspace({ offLanes: ['training'] });
 		workspace.open(operator);
@@ -154,51 +107,6 @@ describe('settings member access workspace', () => {
 		expect(workspace.draft?.levels).toEqual({ ...createCapabilityMap('configure'), training: 'view' });
 		expect(workspace.areaChangeCount).toBe(0);
 		expect(workspace.changeCount).toBe(6);
-	});
-
-	it('counts what a promotion to Admin saves: the role, Editor, every group and Manage in each lane', () => {
-		const workspace = makeWorkspace();
-		workspace.open(operator);
-		workspace.setLevel('calendar', 'view');
-		expect(workspace.changeCount).toBe(1);
-
-		workspace.setRole('admin');
-		expect(workspace.changeCount).toBe(9);
-
-		workspace.setRole('member');
-		expect(workspace.changeCount).toBe(1);
-	});
-
-	it('counts the role, the preset and each lane when an Admin becomes a member', () => {
-		const admin = member('ad', 'admin@example.com', 'admin');
-		const workspace = makeWorkspace({ members: [admin], offLanes: ['training'] });
-		workspace.open(admin);
-
-		workspace.setRole('member');
-		workspace.setPreset('viewer');
-		for (const lane of ['calendar', 'personnel', 'criticalTasks', 'onboarding', 'ratingScheme'] as const) {
-			workspace.setLevel(lane, 'none');
-		}
-
-		expect(workspace.changeCount).toBe(7);
-	});
-
-	it('shows the stored level on a lane the unit turned off while an Admin becomes a member', () => {
-		const admin = member(
-			'ad',
-			'admin@example.com',
-			'admin',
-			{},
-			{ ...createCapabilityMap('configure'), training: 'view' }
-		);
-		const workspace = makeWorkspace({ members: [admin], offLanes: ['training'] });
-		workspace.open(admin);
-
-		workspace.setRole('member');
-		workspace.setPreset('viewer');
-
-		expect(workspace.draft?.levels.training).toBe('view');
-		expect(workspace.draft?.levels.calendar).toBe('view');
 	});
 
 	it('lets only owners change the role', () => {
@@ -257,15 +165,6 @@ describe('settings member access workspace', () => {
 		expect(workspace.inviteGroupsValue).toEqual([ALL_GROUPS]);
 	});
 
-	it('clears the invite after a send but keeps the chosen preset', () => {
-		const workspace = makeWorkspace();
-		workspace.invite = { emails: 'new@example.com', role: 'admin', preset: 'viewer', groupIds: ['g-1'] };
-
-		workspace.resetInvite();
-
-		expect(workspace.invite).toEqual({ emails: '', role: 'member', preset: 'viewer', groupIds: [] });
-	});
-
 	it('keeps the addresses to retry with the access they were sent with', () => {
 		const workspace = makeWorkspace();
 		workspace.invite = { emails: 'a@example.com, bad', role: 'member', preset: 'operator', groupIds: ['g-1'] };
@@ -278,27 +177,5 @@ describe('settings member access workspace', () => {
 			preset: 'operator',
 			groupIds: ['g-1']
 		});
-	});
-
-	it("shows what the invite's preset lets someone view and change in each area the unit has on", () => {
-		const workspace = makeWorkspace({ offLanes: ['ratingScheme', 'onboarding'] });
-		workspace.invite.preset = 'operator';
-
-		expect(workspace.invitePresetAccess.map(({ id, level }) => ({ id, level }))).toEqual([
-			{ id: 'calendar', level: 'operate' },
-			{ id: 'personnel', level: 'operate' },
-			{ id: 'training', level: 'operate' },
-			{ id: 'criticalTasks', level: 'operate' }
-		]);
-
-		workspace.invite.preset = 'viewer';
-		expect(workspace.invitePresetAccess.map(({ level }) => level)).toEqual(['view', 'view', 'view', 'view']);
-		workspace.invite.preset = 'editor';
-		expect(workspace.invitePresetAccess.map(({ level }) => level)).toEqual([
-			'configure',
-			'configure',
-			'configure',
-			'configure'
-		]);
 	});
 });

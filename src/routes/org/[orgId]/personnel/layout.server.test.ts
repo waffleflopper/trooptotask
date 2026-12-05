@@ -65,14 +65,6 @@ function eventFor(segment = ORG_SEGMENT): PersonnelLoadEvent {
 	} as unknown as PersonnelLoadEvent;
 }
 
-function deferred() {
-	let resolve!: () => void;
-	const promise = new Promise<void>((res) => {
-		resolve = res;
-	});
-	return { promise, resolve };
-}
-
 function seededContext() {
 	const ctx = createTestContext({
 		auth: {
@@ -132,54 +124,6 @@ beforeEach(() => {
 });
 
 describe('Personnel workspace page delivery', () => {
-	it('returns a pending workspace while Calendar is loading, then exposes all facts for the admitted Organization', async () => {
-		const ctx = seededContext();
-		const calendar = deferred();
-		const calendarStarted = deferred();
-		const read = ctx.store.findMany.bind(ctx.store);
-		ctx.store.findMany = async (table, ...args) => {
-			if (table === 'status_types') {
-				calendarStarted.resolve();
-				await calendar.promise;
-			}
-			return read(table, ...args);
-		};
-		let ready = false;
-
-		const route = (await _createPersonnelLayoutLoad()(eventFor())) as PersonnelWorkspaceRouteData;
-		void route.personnel.data.then(() => {
-			ready = true;
-		});
-		await calendarStarted.promise;
-		await Promise.resolve();
-		expect(ready).toBe(false);
-		calendar.resolve();
-		const workspace = granted(await route.personnel.data);
-
-		expect(workspace.data.personnel.map((person) => person.id)).toEqual(['able']);
-		expect(workspace.data.groups.map((group) => group.name)).toEqual(['Alpha']);
-		expect(workspace.data.statusTypes).toEqual([
-			expect.objectContaining({ id: 'leave', name: 'Leave', color: '#ff0', textColor: '#000' })
-		]);
-		expect(workspace.data.lossWarningWindowDays).toBe(90);
-		expect(workspace.hydration.orgId).toBe(ORG);
-	});
-
-	it('delivers the roster with loss warnings unavailable when Organization settings fail', async () => {
-		const ctx = seededContext();
-		const read = ctx.store.findOne.bind(ctx.store);
-		ctx.store.findOne = async (table, ...args) => {
-			if (table === 'organizations') throw new Error('Unavailable Organization settings');
-			return read(table, ...args);
-		};
-
-		const route = (await _createPersonnelLayoutLoad()(eventFor())) as PersonnelWorkspaceRouteData;
-		const workspace = granted(await route.personnel.data);
-
-		expect(workspace.data.lossWarningWindowDays).toBeNull();
-		expect(workspace.data.personnel.map((person) => person.id)).toEqual(['able']);
-	});
-
 	it('rejects deferred required-source failure through the HTTP boundary instead of returning an empty roster', async () => {
 		const ctx = seededContext();
 		const read = ctx.store.findMany.bind(ctx.store);

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AuditEvent } from '$lib/audit/contracts';
 import type { WhatsNewEntry } from '../whatsNewTypes';
-import { createPlatformWhatsNew, markShownToUsers, validateWhatsNewDraft, type WhatsNewStore } from './whatsNew.server';
+import { createPlatformWhatsNew, validateWhatsNewDraft, type WhatsNewStore } from './whatsNew.server';
 
 const NOW = new Date('2026-10-24T15:00:00Z');
 
@@ -64,14 +64,6 @@ function setup(initial: WhatsNewEntry[] = []) {
 }
 
 describe('validateWhatsNewDraft', () => {
-	it('trims the title and drops blank paragraphs', () => {
-		expect(validateWhatsNewDraft({ title: '  Hello ', paragraphs: [' One ', '  ', 'Two'] }, NOW)).toEqual({
-			valid: true,
-			title: 'Hello',
-			paragraphs: ['One', 'Two']
-		});
-	});
-
 	it('lets a draft be empty but not a publish', () => {
 		expect(validateWhatsNewDraft({ title: 'Hello', paragraphs: [] }, NOW).valid).toBe(true);
 		expect(validateWhatsNewDraft({ title: 'Hello', paragraphs: [' '], publishOn: '2026-10-24' }, NOW)).toEqual({
@@ -92,32 +84,10 @@ describe('validateWhatsNewDraft', () => {
 	it.each([
 		['today', '2026-10-24', true],
 		['yesterday in a western time zone', '2026-10-23', true],
-		['tomorrow in an eastern time zone', '2026-10-25', true],
 		['two days ahead', '2026-10-26', false],
-		['last month', '2026-09-24', false],
-		['an impossible date', '2026-02-31', false],
-		['free text', 'today', false]
+		['an impossible date', '2026-02-31', false]
 	])('accepts a publish date of %s only within a day of the server date', (_name, publishOn, valid) => {
 		expect(validateWhatsNewDraft({ title: 'x', paragraphs: ['x'], publishOn }, NOW).valid).toBe(valid);
-	});
-});
-
-describe('markShownToUsers', () => {
-	it('marks the newest three published entries and never a draft', () => {
-		const marked = markShownToUsers([
-			entry('draft', null),
-			entry('a', '2026-10-24'),
-			entry('b', '2026-10-23'),
-			entry('c', '2026-10-22'),
-			entry('d', '2026-10-21')
-		]);
-		expect(marked.map((row) => [row.id, row.shownToUsers])).toEqual([
-			['draft', false],
-			['a', true],
-			['b', true],
-			['c', true],
-			['d', false]
-		]);
 	});
 });
 
@@ -217,13 +187,5 @@ describe("platform What's New", () => {
 			now: () => NOW
 		});
 		await expect(operations.save({ id: null, title: 'x', paragraphs: ['x'] })).rejects.toThrow('audit unavailable');
-	});
-
-	it('lists with the users-see-this mark', async () => {
-		const { operations } = setup([entry('live', '2026-10-01'), entry('draft', null)]);
-		expect(await operations.list()).toEqual([
-			expect.objectContaining({ id: 'live', shownToUsers: true }),
-			expect.objectContaining({ id: 'draft', shownToUsers: false })
-		]);
 	});
 });

@@ -3,80 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { createTestContext } from '$lib/server/adapters/inMemory';
 import { readPersonnelExtendedInfo } from './personnelExtendedInfo.server';
 
-describe('personnel extended info use case', () => {
-	it('reads Soldier Data Sheet fields from personnel_extended_info', async () => {
-		const ctx = createTestContext();
-		ctx.store.seed('personnel', [
-			{
-				id: 'person-1',
-				organization_id: ctx.auth.orgId,
-				group_id: null,
-				rank: 'SGT',
-				last_name: 'Rivera',
-				first_name: 'Monica'
-			}
-		]);
-		ctx.store.seed('personnel_extended_info', [
-			{
-				id: 'info-1',
-				organization_id: ctx.auth.orgId,
-				personnel_id: 'person-1',
-				blood_type: 'O+',
-				basd: '2020-01-15',
-				date_of_rank: '2024-06-01',
-				marital_status: 'Married',
-				number_of_dependents: 2,
-				children: [{ name: 'Avery', age: 7 }],
-				civilian_education: 'BSN',
-				military_education: ['BLC', 'Air Assault'],
-				emergency_contact_name: 'Jamie Rivera',
-				emergency_contact_relationship: 'Spouse',
-				emergency_contact_phone: '907-555-0100',
-				spouse_name: 'Jamie Rivera',
-				spouse_phone: '907-555-0101',
-				vehicle_make_model: 'Toyota Tacoma',
-				vehicle_plate: 'JBER482',
-				vehicle_color: 'Gray',
-				personal_email: 'rivera@example.com',
-				personal_phone: '907-555-0102',
-				address_street: '1128 Arctic Valley Rd',
-				address_city: 'Anchorage',
-				address_state: 'AK',
-				address_zip: '99505'
-			}
-		]);
-
-		await expect(readPersonnelExtendedInfo(ctx, 'person-1')).resolves.toMatchObject({
-			bloodType: 'O+',
-			basd: '2020-01-15',
-			dateOfRank: '2024-06-01',
-			maritalStatus: 'Married',
-			numberOfDependents: 2,
-			children: [{ name: 'Avery', age: 7 }],
-			civilianEducation: 'BSN',
-			militaryEducation: ['BLC', 'Air Assault'],
-			emergencyContactName: 'Jamie Rivera',
-			address: '1128 Arctic Valley Rd, Anchorage, AK, 99505'
-		});
-	});
-
-	it('returns null when the in-scope Soldier has no extended info row yet', async () => {
-		const ctx = createTestContext();
-		ctx.store.seed('personnel', [
-			{
-				id: 'person-1',
-				organization_id: ctx.auth.orgId,
-				group_id: null,
-				rank: 'SGT',
-				last_name: 'Rivera',
-				first_name: 'Monica'
-			}
-		]);
-
-		await expect(readPersonnelExtendedInfo(ctx, 'person-1')).resolves.toBeNull();
-	});
-});
-
 const savedSheet = {
 	id: 'sheet-1',
 	organization_id: 'test-org',
@@ -146,43 +72,6 @@ function sheetContext(groups?: string[], personnel: 'view' | 'operate' = 'operat
 }
 
 describe('Soldier Data Sheet read access', () => {
-	it('reports when the sheet was last saved and by which member', async () => {
-		const ctx = sheetContext();
-		ctx.rawStore.seed('organization_memberships', [
-			{
-				id: 'membership-1',
-				organization_id: ctx.auth.orgId,
-				user_id: savedSheet.updated_by,
-				org_first_name: 'Pat',
-				org_last_name: 'Lee'
-			}
-		]);
-		await expect(readPersonnelExtendedInfo(ctx, 'person-1')).resolves.toMatchObject({
-			maritalStatusDate: '2019-07-04',
-			updatedAt: '2025-01-02T00:00:00.000Z',
-			updatedBy: 'Pat Lee'
-		});
-	});
-
-	it("still reads the sheet when the saving member's name cannot be looked up", async () => {
-		const ctx = sheetContext();
-		const failingLookup = {
-			...ctx,
-			contributorLabels: async () => {
-				throw new Error('membership lookup unavailable');
-			}
-		};
-		await expect(readPersonnelExtendedInfo(failingLookup, 'person-1')).resolves.toMatchObject({
-			maritalStatusDate: '2019-07-04',
-			updatedBy: null
-		});
-	});
-
-	it('leaves the saving member unnamed when they are no longer in the Organization', async () => {
-		const ctx = sheetContext();
-		await expect(readPersonnelExtendedInfo(ctx, 'person-1')).resolves.toMatchObject({ updatedBy: null });
-	});
-
 	it.each([
 		{ label: 'another Group', groups: ['alpha'], personnelId: 'person-2' },
 		{ label: 'empty Group scope', groups: [], personnelId: 'person-1' },

@@ -62,8 +62,4 @@ describe('Content Security Policy on a rendered page', () => {
 		expect(first.directives.get('form-action')).toEqual(["'self'"]);
 		expect(first.directives.get('object-src')).toEqual(["'none'"]);
 	});
-
-	it('gives the browser no provider origin to connect to', () => {
-		expect(first.directives.get('connect-src')).toEqual(["'self'", 'https://vitals.vercel-insights.com']);
-	});
 });

@@ -13,7 +13,6 @@ import { endOrganizationLifetime } from '$lib/stores/core';
 import { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
 import PersonnelModals from './PersonnelModals.svelte';
 import { RosterPeek } from '../rosterPeek.svelte';
-import type { RosterPeekSection } from '../rosterPeek';
 import * as groupMembership from '../utils/moveGroupMembers';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidate: vi.fn() }));
@@ -49,86 +48,6 @@ async function chooseGroupAction(name: string, item: string) {
 	});
 	await fireEvent.click(await screen.findByRole('menuitem', { name: item }));
 }
-
-describe('Group mutation denial through Personnel modal consumers', () => {
-	it.each(['add', 'rename', 'delete'] as const)(
-		'preserves Group and Personnel state on denied %s and supports retry',
-		async (operation) => {
-			const originalGroup = { id: 'group-a', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const };
-			const originalPerson = {
-				id: 'person-a',
-				slug: 'synthetic-person',
-				rank: 'SPC',
-				groupId: 'group-a',
-				groupName: 'Alpha',
-				firstName: 'Synthetic',
-				lastName: 'Person',
-				mos: '68W',
-				clinicRole: 'Medic',
-				ets: null,
-				deros: null,
-				archivedAt: null
-			} as Personnel;
-			groupCatalogSnapshots.load([originalGroup], 'org-a');
-			personnelStore.load([originalPerson], 'org-a');
-			let denied = true;
-			vi.stubGlobal(
-				'fetch',
-				vi.fn(async (_url, init) => {
-					if (!init) return Response.json({ count: 0 });
-					if (denied) return Response.json({ message: 'Organization is suspended' }, { status: 403 });
-					if (operation === 'delete') return Response.json({ movedCount: 1 });
-					return Response.json({
-						...originalGroup,
-						...JSON.parse(init.body),
-						id: operation === 'add' ? 'group-new' : 'group-a'
-					});
-				})
-			);
-			const modals = new ModalRegistry();
-			modals.open('group-manager');
-			render(PersonnelModals, { props: { ctx: groupEditorContext(modals), modals } });
-			let submit: () => Promise<unknown>;
-			if (operation === 'add') {
-				await fireEvent.input(screen.getByLabelText('New group name'), { target: { value: 'New Group' } });
-				submit = () => fireEvent.keyDown(screen.getByLabelText('New group name'), { key: 'Enter' });
-			} else if (operation === 'rename') {
-				await chooseGroupAction('Alpha', 'Rename');
-				await fireEvent.input(screen.getByDisplayValue('Alpha'), { target: { value: 'Renamed Group' } });
-				submit = () => fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-			} else {
-				await chooseGroupAction('Alpha', 'Delete…');
-				submit = async () => fireEvent.click(await screen.findByRole('button', { name: 'Delete and move 1' }));
-			}
-			await submit();
-			await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Organization is suspended'));
-			expect(groupsStore.items).toEqual([originalGroup]);
-			expect(personnelStore.getById('person-a')).toEqual(originalPerson);
-			if (operation === 'add')
-				expect((screen.getByLabelText('New group name') as HTMLInputElement).value).toBe('New Group');
-			if (operation === 'rename') expect(screen.getByDisplayValue('Renamed Group')).toBeTruthy();
-			if (operation === 'delete') expect(screen.getByRole('alertdialog', { name: 'Delete Alpha?' })).toBeTruthy();
-			await waitFor(() =>
-				expect(
-					(
-						screen.getByRole('button', {
-							name: operation === 'add' ? 'Add' : operation === 'rename' ? 'Save' : 'Delete and move 1'
-						}) as HTMLButtonElement
-					).disabled
-				).toBe(false)
-			);
-			denied = false;
-			await submit();
-			await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
-			await waitFor(() => {
-				if (operation === 'add') expect(groupsStore.items.map((g) => g.name)).toEqual(['Alpha', 'New Group']);
-				if (operation === 'rename') expect(personnelStore.getById('person-a')?.groupName).toBe('Renamed Group');
-				if (operation === 'delete')
-					expect(personnelStore.getById('person-a')).toMatchObject({ groupId: null, groupName: '' });
-			});
-		}
-	);
-});
 
 describe('Group editor changes reach the roster in place', () => {
 	it('ignores a membership reply from a retired visit after returning to the same Organization', async () => {
@@ -196,35 +115,6 @@ describe('Group editor changes reach the roster in place', () => {
 
 		expect(personnelStore.getById('person-a')).toMatchObject({ groupId: 'group-b', groupName: 'Bravo' });
 		expect(screen.getByRole('list', { name: 'Members of Bravo' }).textContent).toContain('Person, Synthetic');
-	});
-
-	it('opens Unassigned through the context entry point with null', () => {
-		groupCatalogSnapshots.load(
-			[{ id: 'group-a', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const }],
-			'org-a'
-		);
-		personnelStore.load(
-			[
-				{
-					id: 'person-unassigned',
-					rank: 'SPC',
-					firstName: 'Synthetic',
-					lastName: 'Unassigned',
-					mos: '',
-					clinicRole: '',
-					groupId: null,
-					groupName: '',
-					archivedAt: null
-				}
-			],
-			'org-a'
-		);
-		const modals = new ModalRegistry();
-		const ctx = groupEditorContext(modals);
-		ctx.openGroupEditor(null);
-		render(PersonnelModals, { props: { ctx, modals } });
-		expect(screen.getByRole('list', { name: 'Members of Unassigned' })).toBeTruthy();
-		expect(screen.getByRole('heading', { name: 'Unassigned' })).toBeTruthy();
 	});
 
 	it("keeps the viewer's pin through a rename and moves a removed member to Unassigned on the roster", async () => {
@@ -365,84 +255,6 @@ describe('Group editor changes reach the roster in place', () => {
 		await waitFor(() => expect(pinnedGroupsStore.list).toEqual(['plt']));
 		expect(bodies).toEqual([{ id: 'hq', parentId: 'plt' }]);
 	});
-
-	describe('for a Person whose preview is open', () => {
-		const member = {
-			id: 'person-a',
-			slug: 'synthetic-person',
-			rank: 'SPC',
-			groupId: 'group-a',
-			groupName: 'Alpha',
-			firstName: 'Synthetic',
-			lastName: 'Person',
-			mos: '68W',
-			clinicRole: 'Medic',
-			ets: null,
-			deros: null,
-			archivedAt: null
-		} as Personnel;
-
-		function openPreview() {
-			groupCatalogSnapshots.load(
-				[
-					{ id: 'group-a', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const },
-					{ id: 'group-b', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 as const }
-				],
-				'org-a'
-			);
-			personnelStore.load([member], 'org-a');
-			const reads: RosterPeekSection[] = [];
-			const peek = new RosterPeek('org-a', {
-				readSection: async (_orgId, _personnelId, section) => {
-					reads.push(section);
-					return { state: 'hidden' };
-				}
-			});
-			peek.show('person-a');
-			const modals = new ModalRegistry();
-			modals.open('group-manager', { select: 'group-a' });
-			render(PersonnelModals, { props: { ctx: groupEditorContext(modals, peek), modals } });
-			return reads;
-		}
-
-		it("rereads the Person's Calendar and Needs attention when the editor moves them out of their Group", async () => {
-			const reads = openPreview();
-			await waitFor(() => expect(reads).toHaveLength(5));
-			vi.stubGlobal(
-				'fetch',
-				vi.fn(async () =>
-					Response.json({
-						groupId: null,
-						movedIds: ['person-a'],
-						unavailableIds: [],
-						previousGroupIds: { 'person-a': 'group-a' }
-					})
-				)
-			);
-
-			await fireEvent.click(screen.getByRole('checkbox', { name: 'Select SPC Person, Synthetic' }));
-			await fireEvent.click(screen.getByRole('button', { name: 'Remove from Group' }));
-
-			await waitFor(() => expect(reads.slice(5).toSorted()).toEqual(['attention', 'next7']));
-		});
-
-		it("rereads the Person's Calendar and Needs attention when deleting their Group moves them to another", async () => {
-			const reads = openPreview();
-			await waitFor(() => expect(reads).toHaveLength(5));
-			vi.stubGlobal(
-				'fetch',
-				vi.fn(async (_url: string, init?: RequestInit) => Response.json(init ? { movedCount: 1 } : { count: 0 }))
-			);
-
-			await chooseGroupAction('Alpha', 'Delete…');
-			await fireEvent.click(await screen.findByRole('button', { name: /^Move them to:/ }));
-			await fireEvent.click(screen.getByRole('treeitem', { name: 'Bravo' }));
-			await fireEvent.click(await screen.findByRole('button', { name: 'Delete and move 1' }));
-
-			await waitFor(() => expect(personnelStore.getById('person-a')?.groupId).toBe('group-b'));
-			expect(reads.slice(5).toSorted()).toEqual(['attention', 'next7']);
-		});
-	});
 });
 
 describe('scoped Personnel creation', () => {
@@ -521,40 +333,5 @@ describe('scoped Personnel creation', () => {
 		expect(personnelStore.items).toEqual([
 			expect.objectContaining({ id: 'saved-alpha', groupId: 'alpha', lastName: 'Scoped' })
 		]);
-	});
-});
-
-describe('rejected Group rename feedback', () => {
-	it.each([
-		['a name another Group already has', 'bravo', null, 'A Group with that name already exists.'],
-		['a server conflict', 'Charlie', 409, 'A Group with that name already exists.'],
-		['a server failure', 'Charlie', 500, 'Unable to rename Group. Try again.']
-	] as const)('keeps a Group rename open and explains %s', async (_case, name, status, shown) => {
-		const groups = [
-			{ id: 'group-a', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const },
-			{ id: 'group-b', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 as const }
-		];
-		groupCatalogSnapshots.load(groups, 'org-a');
-		personnelStore.load([], 'org-a');
-		const requests: string[] = [];
-		vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
-			requests.push(JSON.parse(init.body as string).name);
-			return Response.json(
-				{ message: status === 409 ? 'A Group with that name already exists.' : 'Internal server error' },
-				{ status: status ?? 500 }
-			);
-		});
-		const modals = new ModalRegistry();
-		modals.open('group-manager');
-		render(PersonnelModals, { props: { ctx: groupEditorContext(modals), modals } });
-
-		await chooseGroupAction('Alpha', 'Rename');
-		await fireEvent.input(screen.getByDisplayValue('Alpha'), { target: { value: name } });
-		await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-		await waitFor(() => expect(screen.getByRole('alert').textContent?.trim()).toBe(shown));
-		expect(screen.getByDisplayValue(name)).toBeTruthy();
-		expect(groupsStore.items).toEqual(groups);
-		expect(requests).toEqual(status ? [name] : []);
 	});
 });

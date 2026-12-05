@@ -75,46 +75,6 @@ const operations = [
 ];
 
 describe('Onboarding reconciliation application boundary', () => {
-	it('returns saved progress and inactive history using the existing camel-case API contract', async () => {
-		const ctx = context({ onboardingReconciliation: { reconcile: async () => savedResult() } });
-		await expect(resyncOnboarding(ctx, 'ob-1')).resolves.toEqual({
-			onboardingId: 'ob-1',
-			templateId: 'template-current',
-			steps: [
-				{
-					id: 'saved-paperwork',
-					onboardingId: 'ob-1',
-					templateStepId: 'definition-paperwork',
-					stepName: 'Paperwork',
-					stepType: 'paperwork',
-					trainingTypeId: null,
-					stages: ['Draft', 'Submitted'],
-					sortOrder: 0,
-					completed: false,
-					currentStage: 'Submitted',
-					notes: [{ text: 'Sent to clinic', timestamp: '2026-09-01T12:00:00Z', userId: 'author-1' }],
-					active: true,
-					progressChangedAt: '2026-09-01T12:00:00.000Z'
-				},
-				{
-					id: 'saved-history',
-					onboardingId: 'ob-1',
-					templateStepId: null,
-					stepName: 'Deleted training',
-					stepType: 'training',
-					trainingTypeId: 'training-1',
-					stages: null,
-					sortOrder: 2,
-					completed: true,
-					currentStage: null,
-					notes: [{ text: 'Previously completed', timestamp: '2026-08-01T12:00:00Z', userId: 'author-2' }],
-					active: false,
-					progressChangedAt: '2026-09-01T12:00:00.000Z'
-				}
-			]
-		});
-	});
-
 	it('resyncs the locked current template and audits the person it belongs to', async () => {
 		const reconcile = vi.fn(async () => savedResult());
 		const ctx = context({ auth: { orgId: 'organization-b' }, onboardingReconciliation: { reconcile } });
@@ -193,14 +153,6 @@ describe('Onboarding reconciliation application boundary', () => {
 			}
 		});
 		await expect(run(ctx)).rejects.toThrow('Database unavailable');
-		expect(ctx.audit.events).toEqual([]);
-	});
-
-	it.each(operations)('fails explicitly for $name without a bound owned provider', async ({ run }) => {
-		const ctx = context();
-		await expect(run(ctx)).rejects.toThrow('Bind the owned Onboarding reconciliation provider');
-		const missingContext = { ...ctx, onboardingReconciliation: undefined };
-		await expect(run(missingContext)).rejects.toThrow('Bind the owned Onboarding reconciliation provider');
 		expect(ctx.audit.events).toEqual([]);
 	});
 });

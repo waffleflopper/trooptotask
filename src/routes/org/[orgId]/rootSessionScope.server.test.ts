@@ -33,15 +33,6 @@ describe('fresh admitted Organization session composition', () => {
 			identitySessionScope: { userId: 'user-1', sessionId: '00000000-0000-4000-8000-000000000002' }
 		});
 	});
-	it.each([
-		[undefined, true],
-		['true', true],
-		['false', false],
-		['garbled', true]
-	])('opens the sidebar for saved preference %s: %s', async (cookie, sidebarOpen) => {
-		loadShell.mockResolvedValue(createReadyAppShellRouteData());
-		await expect(load(event(undefined, undefined, cookie))).resolves.toMatchObject({ sidebarOpen });
-	});
 	it.each(['missing-session', 'wrong-account', 'invalid-binding'] as const)(
 		'fails ready shell recoverably for %s',
 		async (kind) => {

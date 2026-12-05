@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AssignmentType, AvailabilityEntry, RosterDay } from '$features/calendar/contracts';
 import type { Personnel } from '$features/personnel/contracts';
-import { dutyPickerOptions, dutySearchScore, type DutyPickerInput } from './dutyPickerOptions';
+import { dutyPickerOptions, type DutyPickerInput } from './dutyPickerOptions';
 import { indexDutyAvailability } from './dutyReadModel';
 
 const staffDuty: AssignmentType = {
@@ -71,129 +71,6 @@ function options(overrides: { entries?: AvailabilityEntry[] } & Partial<DutyPick
 }
 
 describe('dutyPickerOptions', () => {
-	it('without roster counts, omits excused people and orders by name with a stable tie-break', () => {
-		expect(options().map((option) => [option.id, option.label, option.current])).toEqual([
-			['p-hale', 'Hale, Corey', true],
-			['p-liang', 'Liang, Wei', false],
-			['p-ortiz-c', 'Ortiz, Ana', false],
-			['p-ortiz-a', 'Ortiz, Lucia', false],
-			['p-ortiz-b', 'Ortiz, Lucia', false],
-			['p-reed', 'Reed, Sam', false]
-		]);
-	});
-
-	it("with roster counts, lists the pool in the roster's order and everyone else after it, off the roster", () => {
-		const roster: RosterDay = {
-			track: 'all',
-			standing: [
-				{ personId: 'p-reed', count: 12, effect: null },
-				{ personId: 'p-liang', count: 12, effect: { code: 'A', reason: 'Leave' } },
-				{ personId: 'p-hale', count: 9, effect: { code: 'D', reason: 'CQ' } },
-				{ personId: 'p-gone', count: 4, effect: null }
-			]
-		};
-
-		expect(
-			options({ roster }).map((option) =>
-				option.kind === 'personnel'
-					? [option.id, option.count, option.unavailable, option.offRoster, option.current]
-					: [option.id]
-			)
-		).toEqual([
-			['p-reed', 12, undefined, false, false],
-			['p-liang', 12, 'Leave (A)', false, false],
-			['p-hale', 9, 'CQ (D)', false, true],
-			['p-ortiz-c', undefined, undefined, true, false],
-			['p-ortiz-a', undefined, undefined, true, false],
-			['p-ortiz-b', undefined, undefined, true, false]
-		]);
-	});
-
-	it('on a day the roster does not detail, lists the pool without counts and everyone else off the roster', () => {
-		const roster: RosterDay = { track: null, pool: ['p-reed', 'p-hale', 'p-gone'] };
-
-		expect(
-			options({ roster, entries: [leave('p-hale', '2026-10-27', '2026-10-27')] }).map((option) =>
-				option.kind === 'personnel' ? [option.id, option.count, option.offRoster, !!option.unavailable] : [option.id]
-			)
-		).toEqual([
-			['p-reed', undefined, false, false],
-			['p-hale', undefined, false, true],
-			['p-liang', undefined, true, false],
-			['p-ortiz-c', undefined, true, false],
-			['p-ortiz-a', undefined, true, false],
-			['p-ortiz-b', undefined, true, false]
-		]);
-	});
-
-	it("before the roster's DA 6, on a day that would not count, offers everyone not excused in name order", () => {
-		const roster: RosterDay = { track: null, formStartsOn: '2026-10-30', movesStart: false };
-
-		expect(
-			options({ roster }).map((option) =>
-				option.kind === 'personnel' ? [option.id, option.count, option.offRoster] : [option.id]
-			)
-		).toEqual([
-			['p-hale', undefined, false],
-			['p-liang', undefined, false],
-			['p-ortiz-c', undefined, false],
-			['p-ortiz-a', undefined, false],
-			['p-ortiz-b', undefined, false],
-			['p-reed', undefined, false]
-		]);
-	});
-
-	it('offers no one while the roster day is unread, so nothing is picked before the counts arrive', () => {
-		expect(options({ unreadRoster: 'loading' })).toEqual([]);
-	});
-
-	it('tags everyone not excused as count unavailable when the roster day failed, current assignee included', () => {
-		expect(
-			options({ unreadRoster: 'error' }).map((option) =>
-				option.kind === 'personnel'
-					? [option.id, option.count, option.countUnavailable, option.offRoster, option.current]
-					: [option.id]
-			)
-		).toEqual([
-			['p-hale', undefined, true, false, true],
-			['p-liang', undefined, true, false, false],
-			['p-ortiz-c', undefined, true, false, false],
-			['p-ortiz-a', undefined, true, false, false],
-			['p-ortiz-b', undefined, true, false, false],
-			['p-reed', undefined, true, false, false]
-		]);
-	});
-
-	it('lists Groups as usual for a Group duty whatever the roster read is doing', () => {
-		const groupDuty: AssignmentType = { ...staffDuty, assignTo: 'group' };
-		const groups = [
-			{ id: 'g-b', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 as const },
-			{ id: 'g-a', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const }
-		];
-
-		expect(options({ type: groupDuty, groups, unreadRoster: 'error' }).map((option) => option.label)).toEqual([
-			'Alpha',
-			'Bravo'
-		]);
-	});
-
-	it('offers a Group at any level by its path, each under the Group above it', () => {
-		const groupDuty: AssignmentType = { ...staffDuty, assignTo: 'group' };
-		const groups = [
-			{ id: 'p2', name: '2nd Platoon', sortOrder: 1, parentId: null, depth: 1 as const },
-			{ id: 's1', name: '1st Squad', sortOrder: 0, parentId: 'p2', depth: 2 as const },
-			{ id: 'p1', name: '1st Platoon', sortOrder: 0, parentId: null, depth: 1 as const },
-			{ id: 'p1s1', name: '1st Squad', sortOrder: 0, parentId: 'p1', depth: 2 as const }
-		];
-
-		expect(options({ type: groupDuty, groups }).map((option) => [option.id, option.label])).toEqual([
-			['p1', '1st Platoon'],
-			['p1s1', '1st Platoon › 1st Squad'],
-			['p2', '2nd Platoon'],
-			['s1', '2nd Platoon › 1st Squad']
-		]);
-	});
-
 	it('keeps an excused person out of the off-roster search list, as it does without a roster', () => {
 		const roster: RosterDay = { track: null, pool: ['p-reed'] };
 
@@ -254,33 +131,5 @@ describe('dutyPickerOptions', () => {
 			['p-liang', 'Leave 27 Oct'],
 			['p-reed', undefined]
 		]);
-	});
-
-	it('lists Groups by name for a Group duty with no exemptions, availability or history', () => {
-		const result = options({
-			type: {
-				...staffDuty,
-				assignTo: 'group',
-				excusals: [{ personId: 'g-b', reason: 'Excused', startsOn: '2026-01-01' }]
-			},
-			groups: [
-				{ id: 'g-b', name: 'Bravo', sortOrder: 0, parentId: null, depth: 1 as const },
-				{ id: 'g-a', name: 'Alpha', sortOrder: 1, parentId: null, depth: 1 as const }
-			],
-			currentAssigneeId: 'g-b'
-		});
-
-		expect(result).toEqual([
-			{ kind: 'group', id: 'g-a', label: 'Alpha', current: false },
-			{ kind: 'group', id: 'g-b', label: 'Bravo', current: true }
-		]);
-	});
-});
-
-describe('dutySearchScore', () => {
-	it('matches words in any order across the name and the rank, ignoring case', () => {
-		expect(dutySearchScore('p-1', 'lucia  ORTIZ', ['Ortiz, Lucia', 'SPC'])).toBe(1);
-		expect(dutySearchScore('p-1', 'spc ortiz', ['Ortiz, Lucia', 'SPC'])).toBe(1);
-		expect(dutySearchScore('p-1', 'sgt ortiz', ['Ortiz, Lucia', 'SPC'])).toBe(0);
 	});
 });

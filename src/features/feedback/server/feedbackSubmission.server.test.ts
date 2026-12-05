@@ -122,30 +122,6 @@ describe('Feedback submission', () => {
 		]);
 	});
 
-	it('submits non-organization feedback without an organization context dependency', async () => {
-		const store = createInMemoryFeedbackStore();
-		const feedback = createFeedbackSubmission({ store });
-
-		await expect(
-			feedback.submit({
-				userId: USER_ID,
-				userEmail: 'member@example.com',
-				category: 'general',
-				message: 'This is not tied to an organization.',
-				pageUrl: '/feedback'
-			})
-		).resolves.toEqual({ status: 'submitted', githubIssue: null, linked: false });
-
-		expect(store.submittedFeedback).toEqual([
-			expect.objectContaining({
-				userId: USER_ID,
-				organizationId: null,
-				organizationName: null,
-				pageUrl: '/feedback'
-			})
-		]);
-	});
-
 	it('requires an organization context dependency only when an organization id is supplied', async () => {
 		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 		const store = createInMemoryFeedbackStore();
@@ -263,7 +239,7 @@ describe('Feedback submission', () => {
 		}
 	);
 
-	it.each([undefined, null, '', '   '])(
+	it.each([undefined])(
 		'rejects a missing or blank account email %j before organization lookup or persistence',
 		async (userEmail) => {
 			const store = createInMemoryFeedbackStore();

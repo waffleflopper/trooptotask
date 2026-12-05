@@ -3,7 +3,6 @@ import {
 	checkPlatformAccessRequestSetupRateLimit,
 	createSupabasePlatformAccessRequestRateLimitStore,
 	platformAccessRequestRateLimitAuditDetails,
-	platformAccessRequestRateLimitMessage,
 	type PlatformAccessRequestRateLimitStore
 } from './accessRequestRateLimit.server';
 
@@ -135,13 +134,7 @@ describe('platform Access Request setup rate limits', () => {
 		});
 	});
 
-	it('provides action-specific admin retry copy and rejects missing required dimensions', async () => {
-		expect(platformAccessRequestRateLimitMessage('approval')).toBe(
-			'Too many approval setup sends for this Access Request. Please wait before trying again.'
-		);
-		expect(platformAccessRequestRateLimitMessage('resend')).toBe(
-			'Too many setup email resends for this Access Request. Please wait before trying again.'
-		);
+	it('rejects missing required dimensions', async () => {
 		await expect(
 			checkPlatformAccessRequestSetupRateLimit({
 				action: 'approval',

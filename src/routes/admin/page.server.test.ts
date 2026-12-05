@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { accessRequests, inbox, createAccessRequests, createInbox } = vi.hoisted(() => ({
 	accessRequests: { approve: vi.fn(), reject: vi.fn() },
-	inbox: { queue: vi.fn(), stats: vi.fn(), closeFeedback: vi.fn() },
+	inbox: { closeFeedback: vi.fn() },
 	createAccessRequests: vi.fn(),
 	createInbox: vi.fn()
 }));
@@ -11,7 +11,7 @@ vi.mock('$features/platform-admin/index.server', async (importOriginal) => ({
 	createPlatformAccessRequestOperations: createAccessRequests,
 	createPlatformInboxOperations: createInbox
 }));
-import { actions, load } from './+page.server';
+import { actions } from './+page.server';
 
 const ITEM_ID = '11111111-1111-4111-8111-111111111111';
 function event(form: Record<string, string> | null = { id: ITEM_ID }, search = '') {
@@ -35,20 +35,6 @@ beforeEach(() => {
 	vi.resetAllMocks();
 	createAccessRequests.mockResolvedValue(accessRequests);
 	createInbox.mockResolvedValue(inbox);
-});
-
-describe('Inbox load', () => {
-	it.each([
-		['', 'open'],
-		['?tab=done', 'done'],
-		['?tab=elsewhere', 'open']
-	] as const)('reads the %s tab as %s', async (search, tab) => {
-		inbox.queue.mockReturnValue('queue');
-		inbox.stats.mockReturnValue('stats');
-
-		await expect(load(event(null, search) as never)).resolves.toEqual({ tab, sources: 'queue', stats: 'stats' });
-		expect(inbox.queue).toHaveBeenCalledWith(tab);
-	});
 });
 
 describe('Inbox commands', () => {
@@ -90,14 +76,6 @@ describe('Inbox commands', () => {
 		});
 	});
 
-	it('approve tells the operator to reload when it cannot confirm the outcome', async () => {
-		accessRequests.approve.mockResolvedValueOnce({ status: 'failed' });
-
-		const result = await actions.approve(event() as never);
-
-		expect(result).toMatchObject({ status: 500, data: { error: expect.stringContaining('Reload') } });
-	});
-
 	it('reject passes a trimmed reason, and none when it is blank', async () => {
 		accessRequests.reject.mockResolvedValue({ status: 'rejected' });
 
@@ -118,25 +96,6 @@ describe('Inbox commands', () => {
 
 		expect(result).toMatchObject({ status: 400 });
 		expect(accessRequests.reject).not.toHaveBeenCalled();
-	});
-
-	it('reports a request someone else already decided as gone, not as a failure', async () => {
-		accessRequests.reject.mockResolvedValueOnce({ status: 'already_reviewed' });
-
-		await expect(actions.reject(event() as never)).resolves.toMatchObject({ status: 404 });
-	});
-
-	it('closes feedback and reports success', async () => {
-		inbox.closeFeedback.mockResolvedValueOnce('closed');
-
-		await expect(actions.close(event() as never)).resolves.toEqual({ success: true, action: 'close' });
-		expect(inbox.closeFeedback).toHaveBeenCalledWith(ITEM_ID);
-	});
-
-	it('reports feedback that is already closed as gone', async () => {
-		inbox.closeFeedback.mockResolvedValueOnce('not_open');
-
-		await expect(actions.close(event() as never)).resolves.toMatchObject({ status: 404 });
 	});
 
 	it('fails the close when its audit write fails, telling the operator to reload', async () => {

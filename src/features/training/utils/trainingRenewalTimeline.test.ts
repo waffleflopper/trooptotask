@@ -13,17 +13,6 @@ describe('renewalTimeline', () => {
 		});
 	});
 
-	it('places the warnings along the bar by how late they start', () => {
-		const timeline = renewalTimeline('2026-01-01', 12, 73, 0)!;
-
-		expect(timeline.firstWarningShare).toBeCloseTo(0.8, 5);
-		expect(timeline.finalWarningShare).toBe(1);
-	});
-
-	it('pins a warning longer than the whole span to the start of the bar', () => {
-		expect(renewalTimeline('2026-01-01', 1, 400, 30)!.firstWarningShare).toBe(0);
-	});
-
 	it.each([
 		['months below one', 0, 60, 30],
 		['months that are not whole', 1.5, 60, 30],

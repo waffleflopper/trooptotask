@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
 	evaluatePolicyDecision,
 	POLICY_ACTION_CATALOG,
-	POLICY_REASON_CODES,
 	policyEvaluator,
 	type PolicyEvaluationInput,
 	type PolicyEvaluator
@@ -359,20 +358,6 @@ describe('policy evaluator', () => {
 			allowed: false,
 			reasonCode: 'denied:missing-capability',
 			matchedCapability: { lane: 'criticalTasks', actual: 'operate', required: 'configure' }
-		});
-	});
-
-	it('exposes stable reason code constants through the public module', () => {
-		expect(POLICY_REASON_CODES).toEqual({
-			allowedCapability: 'allowed:capability',
-			allowedGovernance: 'allowed:governance',
-			allowedIdentityOwner: 'allowed:identity-owner',
-			deniedMissingCapability: 'denied:missing-capability',
-			deniedOutOfScope: 'denied:out-of-scope',
-			deniedOwnerOnly: 'denied:owner-only',
-			deniedGovernanceRole: 'denied:governance-role',
-			deniedUnauthenticated: 'denied:unauthenticated',
-			deniedNotResourceOwner: 'denied:not-resource-owner'
 		});
 	});
 

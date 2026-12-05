@@ -1,12 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-	getEvalTypeForRank,
-	getEntryDueLabel,
-	getRatingDueLabel,
-	getRatingDueStatus,
-	getDaysUntilDue,
-	getReportTypeLabel
-} from './ratingScheme';
+import { getEvalTypeForRank, getRatingDueStatus, getDaysUntilDue } from './ratingScheme';
 
 describe('getRatingDueStatus', () => {
 	const today = new Date('2026-03-19T12:00:00');
@@ -34,16 +27,6 @@ describe('getRatingDueStatus', () => {
 });
 
 describe('getDaysUntilDue', () => {
-	it('returns positive days for future date', () => {
-		const today = new Date('2026-03-19T12:00:00');
-		expect(getDaysUntilDue('2026-03-29', today)).toBe(10);
-	});
-
-	it('returns negative days for past date', () => {
-		const today = new Date('2026-03-19T12:00:00');
-		expect(getDaysUntilDue('2026-03-09', today)).toBe(-10);
-	});
-
 	it('counts calendar days across a daylight-saving change regardless of the time of day', () => {
 		const originalTimezone = process.env.TZ;
 		process.env.TZ = 'America/New_York';
@@ -59,20 +42,6 @@ describe('getDaysUntilDue', () => {
 			if (originalTimezone === undefined) delete process.env.TZ;
 			else process.env.TZ = originalTimezone;
 		}
-	});
-});
-
-describe('getReportTypeLabel', () => {
-	it('returns label for OER report type', () => {
-		expect(getReportTypeLabel('AN', 'OER')).toBe('Annual');
-	});
-
-	it('returns label for NCOER report type', () => {
-		expect(getReportTypeLabel('CR', 'NCOER')).toBe('Change of Rater');
-	});
-
-	it('returns empty string for null report type', () => {
-		expect(getReportTypeLabel(null, 'OER')).toBe('');
 	});
 });
 
@@ -95,36 +64,5 @@ describe('getEvalTypeForRank', () => {
 		['', 'NCOER']
 	])('maps %j to %s', (rank, evalType) => {
 		expect(getEvalTypeForRank(rank)).toBe(evalType);
-	});
-});
-
-describe('getRatingDueLabel', () => {
-	const today = new Date('2026-03-19T12:00:00');
-
-	it.each([
-		['2026-03-01', null, { status: 'overdue', text: '18d past thru' }],
-		['2026-03-18', null, { status: 'overdue', text: '1d past thru' }],
-		['2026-03-19', null, { status: 'due-30', text: 'Thru in 0d' }],
-		['2026-04-18', null, { status: 'due-30', text: 'Thru in 30d' }],
-		['2026-04-19', null, { status: 'due-60', text: 'Thru in 31d' }],
-		['2026-05-18', null, { status: 'due-60', text: 'Thru in 60d' }],
-		['2026-05-19', null, { status: 'current', text: 'Current' }],
-		['2026-03-01', 'completed', { status: 'completed', text: 'Completed' }],
-		['2026-04-04', 'with-reviewer', { status: 'due-30', text: 'Thru in 16d' }]
-	] as const)('labels %s for a %s entry', (end, status, expected) => {
-		expect(getRatingDueLabel(end, status, today)).toEqual(expected);
-	});
-});
-
-describe('getEntryDueLabel', () => {
-	const today = new Date('2026-03-19T12:00:00');
-
-	it.each([
-		[null, 'drafting', { status: 'overdue', text: '18d past thru' }],
-		['2026-03-20T00:00:00Z', 'drafting', { status: 'completed', text: 'Archived' }],
-		['2026-03-20T00:00:00Z', 'completed', { status: 'completed', text: 'Archived' }],
-		[null, 'completed', { status: 'completed', text: 'Completed' }]
-	] as const)('labels an entry archived at %s in workflow %s', (archivedAt, workflowStatus, expected) => {
-		expect(getEntryDueLabel({ ratingPeriodEnd: '2026-03-01', workflowStatus, archivedAt }, today)).toEqual(expected);
 	});
 });

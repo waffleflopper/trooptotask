@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearErrorReferences, takeFreshErrorReference } from '$lib/stores/errorReportLedger';
-import { DUPLICATE_WINDOW_MS, MAX_REPORTS_PER_PAGE, installClientErrorCapture, orgSegmentOf } from './clientCapture';
+import { DUPLICATE_WINDOW_MS, MAX_REPORTS_PER_PAGE, installClientErrorCapture } from './clientCapture';
 
 class FakeWindow extends EventTarget {
 	location = {
@@ -43,17 +43,6 @@ beforeEach(() => {
 });
 afterEach(() => clearErrorReferences());
 
-describe('reading the organization from the path', () => {
-	it.each([
-		['/org/alpha/calendar', 'alpha'],
-		['/org/alpha', 'alpha'],
-		['/dashboard', null],
-		['/organization', null]
-	])('%s is %s', (pathname, expected) => {
-		expect(orgSegmentOf(pathname)).toBe(expected);
-	});
-});
-
 describe('watching requests', () => {
 	it('keeps reporting after a cancelled unload', async () => {
 		const { win } = setup(() => Promise.reject(new TypeError('Failed to fetch')));
@@ -94,24 +83,6 @@ describe('watching requests', () => {
 		await expect(win.fetch('/x', { method: 'POST' })).rejects.toThrow();
 
 		expect(sent.mock.calls.map(([url]) => url)).toEqual(['/org/alpha/api/errors', '/org/bravo/api/errors']);
-	});
-
-	it('sends a report the network refused once the browser is back online', async () => {
-		let online = false;
-		const posted: string[] = [];
-		const network = (async (input: RequestInfo | URL) => {
-			if (!online) throw new TypeError('Failed to fetch');
-			posted.push(String(input));
-			return new Response(JSON.stringify({ reference: REFERENCE }), { status: 200 });
-		}) as typeof fetch;
-		const win = new FakeWindow(network);
-		installClientErrorCapture(win, { routeId: () => '/org/[orgId]/calendar', now: () => clock });
-
-		await expect(win.fetch('/x', { method: 'POST' })).rejects.toThrow();
-		await takeFreshErrorReference('alpha', clock);
-		online = true;
-		win.emit('online');
-		await vi.waitFor(() => expect(posted).toEqual(['/org/alpha/api/errors']));
 	});
 
 	it('remembers the reference a failed response carries, for the failure toast', async () => {

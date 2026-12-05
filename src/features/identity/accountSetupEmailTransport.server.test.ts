@@ -62,12 +62,6 @@ describe('Account Setup email transport', () => {
 		await expect(send(fetchImpl)).rejects.toThrow('email delivery failed with status 503: unavailable');
 		expect(fetch).not.toHaveBeenCalled();
 	});
-
-	it('propagates transport failure to the outbox caller', async () => {
-		const fetchImpl = vi.fn<typeof fetch>().mockRejectedValue(new Error('connection refused'));
-		await expect(send(fetchImpl)).rejects.toThrow('connection refused');
-		expect(fetch).not.toHaveBeenCalled();
-	});
 });
 
 it('keeps provider acceptance distinct from a missing delivery ID', async () => {

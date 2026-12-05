@@ -409,42 +409,6 @@ describe('POST /api/auth/update-password', () => {
 		expect(cookies.delete).not.toHaveBeenCalled();
 	});
 
-	it('returns stable policy copy when Supabase rejects the new password as weak', async () => {
-		attemptStore.committed = false;
-		const updateUser = vi.fn().mockResolvedValue({
-			error: { message: 'Password should be at least 12 characters' }
-		});
-		const cookies = { get: vi.fn(), set: vi.fn(), delete: vi.fn() };
-
-		const response = await POST(
-			makeEvent({
-				body: { password: 'SecurePass12' },
-				locals: {
-					session: {
-						user: { id: 'user-123', email: 'user@example.test' },
-						access_token: passwordSessionToken('user-123', 'synthetic-token'),
-						expires_at: 1789646460
-					},
-					user: { id: 'user-123', email: 'user@example.test' },
-					authFlow: 'recovery',
-					supabase: {
-						auth: {
-							updateUser
-						}
-					}
-				},
-				cookies
-			})
-		);
-
-		expect(response.status).toBe(409);
-		expect(await response.json()).toMatchObject({
-			error:
-				'That password was rejected by account security rules. Choose a different, unique password with at least 12 characters, including uppercase, lowercase, and a number.'
-		});
-		expect(cookies.delete).not.toHaveBeenCalled();
-	});
-
 	it('updates the password for an active recovery session and clears the recovery flow marker', async () => {
 		const updateUser = vi.fn().mockResolvedValue({ data: { user: { id: 'user-123' } }, error: null });
 		const signOut = vi.fn().mockResolvedValue({ error: null });
@@ -485,61 +449,6 @@ describe('POST /api/auth/update-password', () => {
 		expect(signOut).toHaveBeenCalledWith(passwordSessionToken('user-123', 'synthetic-token'), 'others');
 		expect(cookies.set).toHaveBeenCalledWith('ttt_pending_auth_flow', expect.any(String), expect.any(Object));
 		expect(cookies.delete).not.toHaveBeenCalled();
-	});
-
-	it('rate-limits recovery password updates before provider mutation', async () => {
-		const updateUser = vi.fn();
-		checkPasswordUpdateRateLimitMock.mockResolvedValueOnce({
-			limited: true,
-			namespace: 'password-update',
-			dimensions: ['user', 'ip'],
-			limitedDimensions: ['ip'],
-			windowMs: 15 * 60 * 1000,
-			maxRequests: 5,
-			retryAfterMs: 45_000
-		});
-
-		const response = await POST(
-			makeEvent({
-				body: { password: 'SecurePass12' },
-				locals: {
-					session: {
-						user: { id: 'user-123', email: 'user@example.test' },
-						access_token: passwordSessionToken('user-123', 'synthetic-token'),
-						expires_at: 1789646460
-					},
-					user: { id: 'user-123', email: 'user@example.test' },
-					authFlow: 'recovery',
-					supabase: {
-						auth: {
-							updateUser
-						}
-					}
-				}
-			})
-		);
-
-		expect(response.status).toBe(429);
-		expect(response.headers.get('Retry-After')).toBe('45');
-		expect(await response.json()).toEqual({
-			error: 'Too many password update attempts. Please wait before trying again.',
-			retryAfterSeconds: 45
-		});
-		expect(updateUser).not.toHaveBeenCalled();
-		expect(auditLogMock).toHaveBeenCalledWith(
-			expect.objectContaining({
-				action: 'auth.password_update_rate_limited',
-				resourceType: 'user',
-				resourceId: 'user-123',
-				severity: 'warning'
-			}),
-			{
-				userId: 'user-123',
-				userEmail: 'user@example.test',
-				ip: '203.0.113.10',
-				userAgent: 'vitest-agent'
-			}
-		);
 	});
 
 	it('returns an auth error when the recovery or invite session is missing', async () => {

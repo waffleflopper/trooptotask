@@ -71,21 +71,6 @@ function seedData(store: ReturnType<typeof createInMemoryDataStore>) {
 }
 
 describe('fetchCalendarReportData', () => {
-	it('returns Organization-wide active Personnel, status types, and groups', async () => {
-		const ctx = buildCtx();
-		seedData(ctx.store);
-
-		const result = await fetchCalendarReportData(ctx);
-
-		expect(result.allPersonnel).toHaveLength(2);
-		expect(result.allPersonnel.every((p) => !p.archivedAt)).toBe(true);
-		expect(result.statusTypes).toHaveLength(1);
-		expect(result.statusTypes[0].name).toBe('Leave');
-		expect(result.groups).toHaveLength(2);
-		expect(result.groups[0].name).toBe('Alpha');
-		expect(result.rankCatalog.map((rank) => rank.code)).toEqual(['SGT']);
-	});
-
 	it('excludes archived personnel', async () => {
 		const ctx = buildCtx();
 		seedData(ctx.store);

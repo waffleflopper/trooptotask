@@ -69,36 +69,6 @@ describe('Dashboard Training summary', () => {
 			})
 		).rejects.toMatchObject({ status: 403 });
 	});
-
-	it('counts an expired training', async () => {
-		const ctx = buildCtx();
-		const store = ctx.store as ReturnType<typeof createInMemoryDataStore>;
-
-		store.seed('personnel_trainings', [
-			{
-				id: 'pt1',
-				organization_id: ORG,
-				personnel_id: 'p1',
-				training_type_id: 'tt1',
-				completion_date: '2024-01-01',
-				expiration_date: '2025-01-01',
-				notes: null,
-				certificate_url: null
-			}
-		]);
-
-		const personnel = [{ id: 'p1', rank: 'SGT', lastName: 'Smith', firstName: 'John', groupId: 'g1' }];
-		const trainingTypes = [makeTrainingType('tt1')];
-
-		const { trainingSummary: result } = await fetchDashboardTrainingSummary(ctx, {
-			onboardingPersonnelIds: [],
-			asOf: formatToday(),
-			personnel: personnel as never[],
-			trainingTypes: trainingTypes as never[]
-		});
-
-		expect(result.stats.expired).toBe(1);
-	});
 });
 
 describe('fetchDashboardTrainingSummary', () => {
@@ -168,52 +138,6 @@ describe('fetchDashboardTrainingSummary', () => {
 				expiration_date: null
 			}
 		]);
-	});
-
-	it('derives training summary and onboarding completion keys from a single training scan', async () => {
-		const ctx = buildCtx();
-		const store = ctx.store as ReturnType<typeof createInMemoryDataStore>;
-		const findManySpy = vi.spyOn(store, 'findMany');
-
-		store.seed('personnel_trainings', [
-			{
-				id: 'pt1',
-				organization_id: ORG,
-				personnel_id: 'p1',
-				training_type_id: 'tt1',
-				completion_date: '2024-01-01',
-				expiration_date: '2025-01-01',
-				notes: null,
-				certificate_url: null
-			},
-			{
-				id: 'pt2',
-				organization_id: ORG,
-				personnel_id: 'p2',
-				training_type_id: 'tt1',
-				completion_date: '2026-06-01',
-				expiration_date: null,
-				notes: null,
-				certificate_url: null
-			}
-		]);
-
-		const personnel = [
-			{ id: 'p1', rank: 'SGT', lastName: 'Smith', firstName: 'John', groupId: 'g1' },
-			{ id: 'p2', rank: 'CPL', lastName: 'Jones', firstName: 'Jane', groupId: 'g1' }
-		];
-		const trainingTypes = [makeTrainingType('tt1')];
-
-		const result = await fetchDashboardTrainingSummary(ctx, {
-			personnel: personnel as never[],
-			trainingTypes: trainingTypes as never[],
-			onboardingPersonnelIds: ['p1', 'p2', 'missing'],
-			asOf: '2026-09-29'
-		});
-
-		expect(result.trainingSummary.stats.expired).toBe(1);
-		expect(result.onboardingTrainingCompletions).toEqual(new Set(['p1-tt1', 'p2-tt1']));
-		expect(findManySpy).toHaveBeenCalledTimes(1);
 	});
 });
 

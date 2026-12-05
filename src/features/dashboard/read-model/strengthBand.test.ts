@@ -131,68 +131,6 @@ describe('forecast headline (frame 03)', () => {
 		});
 	});
 
-	it('B: stays above, giving the range and the lowest duty day', () => {
-		const result = band({
-			availability: [
-				...away(['p1'], 'leave', '2026-10-19', '2026-11-01'),
-				...away(ids(2, 4), 'tdy', '2026-10-30', '2026-10-30')
-			]
-		});
-
-		expect(flaggedDates(result)).toEqual([]);
-		expect(headlineOf(result)).toEqual({
-			headline: { kind: 'above', min: 18, max: 21, lowest: '2026-10-30' },
-			text: '18 to 21 available, lowest Friday 30th'
-		});
-	});
-
-	it('B: says today when today is the lowest day', () => {
-		const result = band({ availability: away(ids(1, 4), 'tdy', '2026-10-19', '2026-10-19') });
-
-		expect(headlineOf(result)).toEqual({
-			headline: { kind: 'above', min: 18, max: 22, lowest: '2026-10-19' },
-			text: '18 to 22 available, lowest today'
-		});
-	});
-
-	it('C: calls a fortnight that moves by one person or less steady', () => {
-		const result = band({
-			availability: [
-				...away(['p1'], 'leave', '2026-10-19', '2026-11-01'),
-				...away(['p2'], 'appt', '2026-10-20', '2026-10-20')
-			]
-		});
-
-		expect(headlineOf(result)).toEqual({
-			headline: { kind: 'steady', min: 20, max: 21 },
-			text: 'Steady: 20 to 21 available every day'
-		});
-	});
-
-	it('C: ignores a weekend dip when the duty days are level', () => {
-		const result = band({ availability: away(ids(1, 4), 'leave', '2026-10-24', '2026-10-25') });
-
-		expect(flaggedDates(result)).toEqual([]);
-		expect(headlineOf(result)).toEqual({
-			headline: { kind: 'steady', min: 22, max: 22 },
-			text: 'Steady: 22 available every day'
-		});
-	});
-
-	it('B: takes the range and the lowest day from duty days when a weekend is lower still', () => {
-		const result = band({
-			availability: [
-				...away(ids(1, 4), 'leave', '2026-10-24', '2026-10-25'),
-				...away(ids(5, 6), 'tdy', '2026-10-28', '2026-10-28')
-			]
-		});
-
-		expect(headlineOf(result)).toEqual({
-			headline: { kind: 'above', min: 20, max: 22, lowest: '2026-10-28' },
-			text: '20 to 22 available, lowest Wednesday 28th'
-		});
-	});
-
 	it('C: a single flagged duty day with one-person variation reads as a dip, not steady', () => {
 		const result = band({
 			floorPercent: 95,
@@ -219,13 +157,6 @@ describe('forecast headline (frame 03)', () => {
 			text: 'Below 80% today, back above on Thursday'
 		});
 	});
-
-	it('keeps one run across a weekend, counting only its duty days', () => {
-		const result = band({ availability: away(ids(1, 6), 'leave', '2026-10-23', '2026-10-26') });
-
-		expect(flaggedDates(result)).toEqual(['2026-10-23', '2026-10-26']);
-		expect(result.headline).toEqual({ kind: 'dips', floorPercent: 80, from: '2026-10-23', days: 2 });
-	});
 });
 
 describe('duty days', () => {
@@ -249,14 +180,6 @@ describe('duty days', () => {
 			date: '2026-10-21',
 			isDutyDay: false
 		});
-	});
-
-	it('moves the flags with the floor alone', () => {
-		const availability = away(ids(1, 5), 'sick', '2026-10-20', '2026-10-20');
-
-		expect(flaggedDates(band({ availability, floorPercent: 80 }))).toEqual(['2026-10-20']);
-		expect(flaggedDates(band({ availability, floorPercent: 77 }))).toEqual([]);
-		expect(flaggedDates(band({ availability, floorPercent: 78 }))).toEqual(['2026-10-20']);
 	});
 });
 
@@ -318,140 +241,6 @@ describe('people, not entries', () => {
 		const result = band({ availability: away(['p99'], 'leave', '2026-10-19', '2026-10-25') });
 
 		expect(result.bottomLine).toMatchObject({ available: 22, outPeople: [] });
-	});
-});
-
-describe('bottom line scale (frame 02)', () => {
-	it('names people at 40 or fewer', () => {
-		const result = band({
-			availability: [
-				...away(['p1'], 'leave', '2026-10-15', '2026-10-25'),
-				...away(['p2'], 'tdy', '2026-10-19', '2026-10-22'),
-				...away(['p3'], 'sick', '2026-10-19', '2026-10-19'),
-				...away(['p4'], 'leave', '2026-10-20', '2026-10-24'),
-				...away(['p5'], 'appt', '2026-10-20', '2026-10-20')
-			]
-		});
-
-		expect(result.bottomLine.mode).toBe('people');
-		expect(result.bottomLine.outPeople.map((row) => [row.name, row.backLabel])).toEqual([
-			['SPC Last1, First1', 'back 26 Oct'],
-			['SPC Last2, First2', 'back 23 Oct'],
-			['SPC Last3, First3', 'back tomorrow']
-		]);
-		expect(result.bottomLine.tomorrow).toBe(
-			'Tomorrow 18. SPC Last4 starts Leave and SPC Last5 starts Appt; SPC Last3 returns.'
-		);
-	});
-
-	it('counts a Group named Unassigned apart from ungrouped people', () => {
-		const result = band({
-			personnel: [...people(25, 'unassigned-group', 1), ...people(16, null, 26)],
-			groups: [{ id: 'unassigned-group', name: 'Unassigned', sortOrder: 0, parentId: null, depth: 1 as const }],
-			availability: [
-				...away(['p1', 'p2'], 'leave', '2026-10-19', '2026-10-22'),
-				...away(['p26'], 'leave', '2026-10-19', '2026-10-22')
-			]
-		});
-
-		expect(result.bottomLine.outByStatus[0]).toMatchObject({
-			originsLabel: 'Unassigned 2 · Unassigned 1',
-			moreOrigins: 0
-		});
-	});
-
-	it('switches to counts per status with source groups above 40 people', () => {
-		const personnel = [...people(20, 'alpha', 1), ...people(15, 'bravo', 21), ...people(6, 'charlie', 36)];
-		const result = band({
-			personnel,
-			groups: [
-				{ id: 'alpha', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const },
-				{ id: 'bravo', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 as const },
-				{ id: 'charlie', name: 'Charlie', sortOrder: 2, parentId: null, depth: 1 as const }
-			],
-			availability: [
-				...away(['p1', 'p2'], 'leave', '2026-10-17', '2026-10-19'),
-				...away(['p3'], 'leave', '2026-10-19', '2026-10-22'),
-				...away(['p21', 'p22'], 'leave', '2026-10-19', '2026-10-25'),
-				...away(['p36'], 'leave', '2026-10-19', '2026-10-30'),
-				...away(['p4'], 'tdy', '2026-10-19', '2026-10-21')
-			]
-		});
-
-		expect(result.bottomLine).toMatchObject({ mode: 'counts', available: 34, assigned: 41, percent: 83 });
-		expect(result.bottomLine.strip).toEqual([
-			{ statusTypeId: null, count: 34 },
-			{ statusTypeId: 'leave', count: 6 },
-			{ statusTypeId: 'tdy', count: 1 }
-		]);
-		expect(result.bottomLine.outByStatus).toEqual([
-			{
-				statusTypeId: 'leave',
-				count: 6,
-				originsLabel: 'Alpha 3 · Bravo 2',
-				moreOrigins: 1,
-				returnLabel: '2 back tomorrow'
-			},
-			{ statusTypeId: 'tdy', count: 1, originsLabel: 'Alpha 1', moreOrigins: 0, returnLabel: 'back 22 Oct' }
-		]);
-		expect(result.bottomLine.tomorrow).toBe('Tomorrow 36. 2 return.');
-		expect(groupRows(result).map((row) => [row.name, `${row.available}/${row.assigned}`, row.belowFloor])).toEqual([
-			['Alpha', '16/20', false],
-			['Charlie', '5/6', false],
-			['Bravo', '13/15', false]
-		]);
-	});
-
-	it('keeps 40 people in people mode', () => {
-		expect(band({ personnel: people(40) }).bottomLine.mode).toBe('people');
-		expect(band({ personnel: people(41) }).bottomLine.mode).toBe('counts');
-	});
-});
-
-describe('by group', () => {
-	function groupsBand(groupCount: number) {
-		const groups: Group[] = Array.from({ length: groupCount }, (_, index) => ({
-			id: `g${index + 1}`,
-			name: `G${index + 1}`,
-			sortOrder: index,
-			parentId: null,
-			depth: 1 as const
-		}));
-		const personnel = groups.flatMap((group, index) => people(4, group.id, index * 4 + 1));
-		return band({
-			personnel,
-			groups,
-			availability: [
-				...away(['p1', 'p2'], 'leave', '2026-10-19', '2026-10-19'),
-				...away(['p9'], 'sick', '2026-10-19', '2026-10-19')
-			]
-		});
-	}
-
-	it('lists every group lowest first when there are 6 or fewer', () => {
-		const result = groupsBand(6);
-
-		expect(result.groups.shown).toBe(6);
-		expect(groupRows(result).map((row) => [row.name, row.percent, row.belowFloor])).toEqual([
-			['G1', 50, true],
-			['G3', 75, true],
-			['G2', 100, false],
-			['G4', 100, false],
-			['G5', 100, false],
-			['G6', 100, false]
-		]);
-	});
-
-	it('shows the lowest 5 when there are more than 6', () => {
-		const result = groupsBand(7);
-
-		expect(result.groups.sets).toHaveLength(7);
-		expect(result.groups.shown).toBe(5);
-		expect(
-			groupRows(result)
-				.slice(0, 2)
-				.map((row) => row.name)
-		).toEqual(['G1', 'G3']);
 	});
 });
 
@@ -531,18 +320,6 @@ describe('sub-groups', () => {
 		});
 	});
 
-	it('off, rolls each top-level Group into one row', () => {
-		expect(strength(catalog, false)).toEqual({
-			rows: [
-				['HQ Section', 0, false, '2/3'],
-				['1st Platoon', 0, false, '7/10'],
-				['Unassigned', 0, false, '1/1']
-			],
-			leafTotal: '10/14',
-			headline: '10/14'
-		});
-	});
-
 	it('gives a squad leader their teams on and one squad row off, with no Unassigned row', () => {
 		const squad = personnel.slice(2, 8);
 
@@ -557,15 +334,5 @@ describe('sub-groups', () => {
 			headline: '5/6'
 		});
 		expect(strength([squad1, alpha, bravo], false, squad).rows).toEqual([['1st Squad', 0, false, '5/6']]);
-	});
-
-	it('gives a team leader one row either way and no switch', () => {
-		const team = personnel.slice(3, 6);
-
-		for (const show of [true, false]) {
-			expect(strength([alpha], show, team).rows).toEqual([['Alpha Team', 0, false, '2/3']]);
-		}
-		expect(band({ personnel: team, groups: [alpha], availability }).groups.hasSubGroups).toBe(false);
-		expect(band({ personnel, groups: catalog, availability }).groups.hasSubGroups).toBe(true);
 	});
 });

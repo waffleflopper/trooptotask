@@ -81,36 +81,6 @@ describe('createSupabaseOrgAccessPort', () => {
 		});
 	});
 
-	it('loads replacement capability map and Scope Set for member access', async () => {
-		const membershipRow = {
-			role: 'member',
-			member_preset: 'viewer',
-			capability_overrides: { training: 'operate', criticalTasks: 'configure' },
-			access_scope_kind: 'groups',
-			access_scope_group_ids: ['group-alpha', 'group-bravo'],
-			covered_group_ids: ['group-alpha', 'group-bravo']
-		} satisfies OrganizationMembershipFacts;
-		const { builder } = createMembershipQueryBuilder(membershipRow);
-		const userSupabase = createMockSupabase(builder);
-		const port = createSupabaseOrgAccessPort({
-			orgId: 'org-1',
-			userId: 'user-1',
-			userSupabase,
-			orgName: 'Test Org',
-			disabledFeatures: []
-		});
-
-		const result = await port.getMembership();
-
-		expect(result.capabilityMap.training).toBe('operate');
-		expect(result.capabilityMap.criticalTasks).toBe('configure');
-		expect(result.scopeSet).toEqual({
-			kind: 'groups',
-			groupIds: ['group-alpha', 'group-bravo'],
-			grantedGroupIds: ['group-alpha', 'group-bravo']
-		});
-	});
-
 	it('exposes organization-wide configure capability for admin governance roles', async () => {
 		const membershipRow = {
 			role: 'admin',

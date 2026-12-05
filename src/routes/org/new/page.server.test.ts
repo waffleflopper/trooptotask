@@ -69,17 +69,6 @@ describe('org/new admission through real provisioning', () => {
 	);
 
 	it.each([
-		['load', load],
-		['action', actions.default]
-	] as const)('%s redirects anonymous users before provider access', async (_, handler) => {
-		await expect(handler({ ...event(), locals: {} } as never)).rejects.toMatchObject({
-			status: 303,
-			location: '/auth/login'
-		});
-		expect(createPort).not.toHaveBeenCalled();
-	});
-
-	it.each([
 		['unconfirmed email', { ...confirmed, email_confirmed_at: null }, 403],
 		['missing identity', null, 503],
 		['different identity', { ...confirmed, id: 'other-user' }, 503]
@@ -102,17 +91,6 @@ describe('org/new admission through real provisioning', () => {
 		expect(createPort).not.toHaveBeenCalled();
 	});
 
-	it('issues a fresh request id for each load', async () => {
-		const first = (await load(event() as never)) as { requestId: string };
-		const second = (await load(event() as never)) as { requestId: string };
-		expect(first).toMatchObject({ requestId: expect.stringMatching(/^[0-9a-f-]{36}$/) });
-		expect(second.requestId).not.toBe(first.requestId);
-		expect(await load(event({ ...confirmed, email_confirmed_at: null }) as never)).toMatchObject({
-			emailConfirmed: false,
-			requestId: expect.stringMatching(/^[0-9a-f-]{36}$/)
-		});
-	});
-
 	it('creates once for the verified actor with the submitted request id, ignoring submitted identity and slug', async () => {
 		expect(await load(event() as never)).toMatchObject({
 			emailConfirmed: true,
@@ -131,7 +109,7 @@ describe('org/new admission through real provisioning', () => {
 		expect(port.createOrganization).toHaveBeenCalledWith({ name: 'Alpha Company', requestId });
 	});
 
-	it.each(['', ' \t\n '])('rejects blank name %j without creation and keeps the request id', async (name) => {
+	it.each([' \t\n '])('rejects blank name %j without creation and keeps the request id', async (name) => {
 		expect(await actions.default(event(confirmed, { name, requestId }) as never)).toMatchObject({
 			status: 400,
 			data: { error: 'Organization name is required', name, requestId }

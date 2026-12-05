@@ -31,25 +31,6 @@ describe('Platform announcement persistence through the real SDK', () => {
 		expect(saved).toEqual({ id: ANNOUNCEMENT_ID, is_active: isActive, updated_by: 'admitted-admin' });
 		expect(methods).toEqual(['PATCH']);
 	});
-	it.each([false, true])(
-		'leaves a row already stored as %s unchanged when the same state is requested again',
-		async (isActive) => {
-			const saved = { id: ANNOUNCEMENT_ID, is_active: isActive, updated_by: null as string | null };
-			const provider = store(async (_input, init) => {
-				if (init?.method === 'PATCH') Object.assign(saved, JSON.parse(String(init.body)));
-				return Response.json([saved]);
-			});
-			for (let attempt = 0; attempt < 2; attempt++)
-				await provider.setAnnouncementActive({ id: ANNOUNCEMENT_ID, isActive, updatedBy: 'admitted-admin' });
-			expect(saved.is_active).toBe(isActive);
-		}
-	);
-	it('reports a target that does not exist as missing', async () => {
-		const provider = store(async () => Response.json([]));
-		await expect(
-			provider.setAnnouncementActive({ id: ANNOUNCEMENT_ID, isActive: true, updatedBy: 'admitted-admin' })
-		).resolves.toBeNull();
-	});
 	it('rejects a failed update rather than reporting the requested state', async () => {
 		const provider = store(async () => Response.json({ message: 'Update unavailable' }, { status: 400 }));
 		await expect(

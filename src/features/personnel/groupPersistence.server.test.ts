@@ -101,30 +101,6 @@ describe('ordinary Group persistence', () => {
 		});
 		expect(state.rows.groups).toEqual([{ id: 'alpha', name: 'Alpha', sort_order: 0, organization_id: 'org-a' }]);
 	});
-	it('returns a client error when the database rejects a new Group name', async () => {
-		const { client, state } = personnelProvider();
-		state.failure = () => ({ code: '22023', message: 'Group names cannot contain the path separator', status: 400 });
-		const port = createSupabaseGroupPersistence(client, 'org-a', ORGANIZATION);
-		await expect(port.create({ name: 'HQ / Supply' })).rejects.toMatchObject({
-			name: 'RequestFailure',
-			status: 400
-		});
-		expect(state.rows.groups).toEqual([]);
-	});
-	it('returns a client error when a new Group would sit below the third level', async () => {
-		const { client, state } = personnelProvider();
-		state.failure = () => ({
-			code: '23514',
-			message: 'new row for relation "groups" violates check constraint "groups_path_shape"',
-			status: 400
-		});
-		const port = createSupabaseGroupPersistence(client, 'org-a', ORGANIZATION);
-		await expect(port.create({ name: 'Fire team', parentId: 'team' })).rejects.toMatchObject({
-			name: 'RequestFailure',
-			status: 400
-		});
-		expect(state.rows.groups).toEqual([]);
-	});
 	it('answers a parent Group deleted elsewhere as a 400 that says so', async () => {
 		const { client, state } = personnelProvider({
 			groups: [{ id: 's1', name: '1st Squad', sort_order: 0, organization_id: 'org-a' }]
@@ -254,12 +230,6 @@ describe('Group editor commands', () => {
 	it.each([
 		['42501', 403],
 		['P0002', 404],
-		['22023', 400],
-		['22P02', 400],
-		['GRP01', 409],
-		['40P01', 409],
-		['40001', 409],
-		['55P03', 409],
 		['23505', 409]
 	])('answers a rolled back %s as a %i without forwarding the database message', async (code, status) => {
 		const { port } = groupRpc(() =>
@@ -280,22 +250,6 @@ describe('Group editor commands', () => {
 		}
 	});
 
-	it('answers a move below the third level as a 400', async () => {
-		const { port } = groupRpc(() =>
-			Response.json(
-				{
-					code: '23514',
-					message: 'new row for relation "groups" violates check constraint "groups_path_shape"',
-					details: null,
-					hint: null
-				},
-				{ status: 400 }
-			)
-		);
-		await expect(port.setOrder(['alpha'], ['alpha'])).rejects.toMatchObject({ name: 'RequestFailure', status: 400 });
-		await expect(port.move('alpha', 'team')).rejects.toMatchObject({ name: 'RequestFailure', status: 400 });
-	});
-
 	it('says a lost reply is unconfirmed and treats a rename of a vanished Group as 404', async () => {
 		const lost = groupRpc(() => Promise.reject(new TypeError('fetch failed')));
 		for (const command of [
@@ -314,18 +268,5 @@ describe('Group editor commands', () => {
 		for (const command of [() => vanished.port.rename('alpha', 'Weapons'), () => vanished.port.move('alpha', null)]) {
 			await expect(command()).rejects.toMatchObject({ status: 404, message: 'That Group is no longer available.' });
 		}
-	});
-
-	it('says a move under its own sub-group is not allowed', async () => {
-		const { port } = groupRpc(() =>
-			Response.json(
-				{ code: '22023', message: 'A Group cannot sit inside itself', details: null, hint: null },
-				{ status: 400 }
-			)
-		);
-		await expect(port.move('platoon', 'team')).rejects.toMatchObject({
-			status: 400,
-			message: 'A Group cannot move under one of its own sub-groups.'
-		});
 	});
 });

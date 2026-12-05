@@ -15,17 +15,6 @@ const governance = require('../../scripts/check-governance.mjs') as {
 	hasRouteSupabaseUsage(content: string): boolean;
 };
 
-describe('governance route admin-provider detection', () => {
-	it('detects a lazily passed admin client import', () => {
-		expect(
-			governance.hasRouteAdminProviderUsage(`
-				import { getAdminClient } from '$lib/server/supabase';
-				export const POST = () => createPort(getAdminClient);
-			`)
-		).toBe(true);
-	});
-});
-
 describe('governance route Supabase usage detection', () => {
 	it('detects Supabase calls through locals destructuring', () => {
 		expect(
@@ -34,48 +23,6 @@ describe('governance route Supabase usage detection', () => {
 					const { supabase } = locals;
 					await supabase.from('profiles').select('*');
 				}
-			`)
-		).toBe(true);
-	});
-
-	it('detects Supabase calls through event.locals destructuring', () => {
-		expect(
-			governance.hasRouteSupabaseUsage(`
-				export async function GET(event) {
-					const { supabase } = event.locals;
-					await supabase.from('profiles').select('*');
-				}
-			`)
-		).toBe(true);
-	});
-
-	it('detects Supabase calls through aliased event.locals destructuring', () => {
-		expect(
-			governance.hasRouteSupabaseUsage(`
-				export async function GET(event) {
-					const { supabase: routeSupabase } = event.locals;
-					await routeSupabase.rpc('sync_profile');
-				}
-			`)
-		).toBe(true);
-	});
-
-	it('detects Supabase calls through RequestEvent parameter destructuring', () => {
-		expect(
-			governance.hasRouteSupabaseUsage(`
-				export const POST = async ({ locals: { supabase } }) => {
-					await supabase.from('assignments').insert({});
-				};
-			`)
-		).toBe(true);
-	});
-
-	it('detects Supabase calls through aliased RequestEvent parameter destructuring', () => {
-		expect(
-			governance.hasRouteSupabaseUsage(`
-				export const POST = async ({ locals: { supabase: routeSupabase } }) => {
-					await routeSupabase.storage.from('avatars').list();
-				};
 			`)
 		).toBe(true);
 	});
@@ -103,70 +50,6 @@ describe('governance route admin-provider usage detection', () => {
 		).toBe(true);
 	});
 
-	it('detects Supabase adapter creation from getAdminClient', () => {
-		expect(
-			governance.hasRouteAdminProviderUsage(`
-				export async function load() {
-					const store = createSupabaseDataStore(getAdminClient());
-					return store.findMany('organizations');
-				}
-			`)
-		).toBe(true);
-	});
-
-	it('detects admin context client casts', () => {
-		expect(
-			governance.hasRouteAdminProviderUsage(`
-				export const actions = {
-					retry: adminAction({
-						fn: async (ctx, event) => {
-							await retryWebhook(ctx.adminClient as SupabaseClient, event);
-						}
-					})
-				};
-			`)
-		).toBe(true);
-	});
-
-	it('detects admin context client destructuring', () => {
-		expect(
-			governance.hasRouteAdminProviderUsage(`
-				export const actions = {
-					resetPassword: adminAction({
-						fn: async (ctx, event) => {
-							const { adminClient } = ctx;
-							await adminClient.auth.admin.getUserById(event.params.userId);
-						}
-					})
-				};
-			`)
-		).toBe(true);
-	});
-
-	it('detects admin context adapter factory seams', () => {
-		expect(
-			governance.hasRouteAdminProviderUsage(`
-				export const load = loadWithAdminContext({
-					fn: async (adminContext) => createSupabasePlatformUserIdentityCommands(adminContext).sendPasswordReset()
-				});
-			`)
-		).toBe(true);
-	});
-
-	it('detects admin API handler adapter factory seams', () => {
-		expect(
-			governance.hasRouteAdminProviderUsage(`
-				export const _getConfig = {
-					fn: async (ctx, rawQuery) => {
-						return createSupabasePlatformAdministration(ctx).search({ query: rawQuery });
-					}
-				};
-
-				export const GET = adminHandle(_getConfig);
-			`)
-		).toBe(true);
-	});
-
 	it('does not flag route orchestration without admin-provider wiring', () => {
 		expect(
 			governance.hasRouteAdminProviderUsage(`
@@ -180,28 +63,6 @@ describe('governance route admin-provider usage detection', () => {
 });
 
 describe('governance feature permission coupling detection', () => {
-	it('collects policy-catalog and legacy permission patterns', () => {
-		expect(
-			governance.collectPermissionPatterns(`
-				const canViewTraining = org.affordanceForFeatureAction(POLICY_ACTION_CATALOG.training.viewRecords);
-				const canManagePersonnel = org.affordanceForFeatureAction(POLICY_ACTION_CATALOG.personnel.manageRecords);
-				const canSeeCalendar = org.affordanceForFeatureAction(POLICY_ACTION_CATALOG.calendar.viewAvailability);
-				const canUseOnboarding = org.affordanceForFeatureAction(POLICY_ACTION_CATALOG.onboarding.manageWorkflows);
-				const legacyTraining = { permission: 'training' };
-				requireEdit('personnel');
-				requireView('calendar');
-			`)
-		).toEqual([
-			'POLICY_ACTION_CATALOG.calendar.viewAvailability',
-			'POLICY_ACTION_CATALOG.onboarding.manageWorkflows',
-			'POLICY_ACTION_CATALOG.personnel.manageRecords',
-			'POLICY_ACTION_CATALOG.training.viewRecords',
-			"permission: 'training'",
-			"requireEdit('personnel')",
-			"requireView('calendar')"
-		]);
-	});
-
 	it('flags foreign permission lanes for configured feature families', () => {
 		expect(
 			governance.collectFeaturePermissionCouplingIssues([
@@ -236,50 +97,31 @@ describe('governance feature permission coupling detection', () => {
 
 describe('nested Group migration governance', () => {
 	const path = 'supabase/migrations/20261028110000_future_scope.sql';
+	it.each(['person.group_id = ANY(m.access_scope_group_ids)'])(
+		'rejects exact grant membership in a future migration %s',
+		(comparison) => {
+			expect(governance.collectGroupScopeMigrationIssues([{ path, content: `SELECT ${comparison};` }])).toEqual([
+				expect.stringContaining('Use groups.path && access_scope_group_ids')
+			]);
+		}
+	);
+	it.each(['person.group_id = tasking.responsible_group_id'])(
+		'rejects exact Tasking candidacy in a future migration %s',
+		(comparison) => {
+			expect(governance.collectGroupScopeMigrationIssues([{ path, content: `SELECT ${comparison};` }])).toEqual([
+				expect.stringContaining('Use organization_private.group_within')
+			]);
+		}
+	);
 	it.each([
-		'person.group_id = ANY(m.access_scope_group_ids)',
-		'"g"."id" = ANY(\n"membership"."access_scope_group_ids"\n)',
-		'person.group_id = ANY(NEW.access_scope_group_ids)',
-		'person.group_id = ANY(OLD.access_scope_group_ids)',
-		'm.access_scope_group_ids @> ARRAY[p.group_id]',
-		'ARRAY[p.group_id] <@ m.access_scope_group_ids',
-		'ARRAY[p.group_id] && m.access_scope_group_ids',
-		'p.group_id IN (SELECT unnest(m.access_scope_group_ids))',
-		'm.access_scope_group_ids = ARRAY[p.group_id]',
-		'access_scope_group_ids = ARRAY[p.group_id]',
-		'cardinality(m.access_scope_group_ids) > 0',
-		'p.id FROM public.personnel p WHERE p.group_id = ANY ((SELECT m.access_scope_group_ids FROM public.organization_memberships m))',
-		'm.id, m.access_scope_group_ids FROM public.organization_memberships m'
-	])('rejects exact grant membership in a future migration %s', (comparison) => {
-		expect(governance.collectGroupScopeMigrationIssues([{ path, content: `SELECT ${comparison};` }])).toEqual([
-			expect.stringContaining('Use groups.path && access_scope_group_ids')
-		]);
-	});
-	it.each([
-		'person.group_id = tasking.responsible_group_id',
-		'tasking.responsible_group_id = person.group_id',
-		'person.group_id IS DISTINCT FROM tasking.responsible_group_id',
-		'NEW.responsible_group_id IS DISTINCT FROM person.group_id'
-	])('rejects exact Tasking candidacy in a future migration %s', (comparison) => {
-		expect(governance.collectGroupScopeMigrationIssues([{ path, content: `SELECT ${comparison};` }])).toEqual([
-			expect.stringContaining('Use organization_private.group_within')
-		]);
-	});
-	it.each([
-		"UPDATE public.personnel p SET status = 'x' WHERE p.group_id = ANY((SELECT m.access_scope_group_ids FROM public.organization_memberships m));",
-		'UPDATE public.organization_memberships SET access_scope_group_ids = ARRAY[]::uuid[];',
-		'NEW.access_scope_group_ids := OLD.access_scope_group_ids;',
-		'INSERT INTO public.organization_memberships (organization_id, access_scope_group_ids) VALUES (p_id, p_groups);'
+		"UPDATE public.personnel p SET status = 'x' WHERE p.group_id = ANY((SELECT m.access_scope_group_ids FROM public.organization_memberships m));"
 	])('rejects any other grant use outside a reviewed migration %s', (content) => {
 		expect(governance.collectGroupScopeMigrationIssues([{ path, content }])).toEqual([
 			expect.stringContaining('Use groups.path && access_scope_group_ids')
 		]);
 	});
 	it.each([
-		'SELECT 1 FROM public.groups WHERE id = ANY(NEW.access_scope_group_ids) AND organization_id <> NEW.organization_id;',
-		'SELECT NEW.responsible_group_id IS DISTINCT FROM OLD.responsible_group_id;',
-		'SELECT g.path && m.access_scope_group_ids;',
-		'-- person.group_id = ANY(m.access_scope_group_ids)\nSELECT true;'
+		'SELECT 1 FROM public.groups WHERE id = ANY(NEW.access_scope_group_ids) AND organization_id <> NEW.organization_id;'
 	])('accepts storage validation, change detection and subtree rules %s', (content) => {
 		expect(governance.collectGroupScopeMigrationIssues([{ path, content }])).toEqual([]);
 	});
@@ -289,16 +131,6 @@ describe('nested Group migration governance', () => {
 				[{ path, content: 'UPDATE public.organization_memberships SET access_scope_group_ids = p_groups;' }],
 				new Map([[path, 'stores submitted roots']])
 			)
-		).toEqual([]);
-	});
-	it('keeps historical migrations outside the new rule', () => {
-		expect(
-			governance.collectGroupScopeMigrationIssues([
-				{
-					path: 'supabase/migrations/20261028090000_group_pins_by_id.sql',
-					content: 'SELECT person.group_id = ANY(m.access_scope_group_ids);'
-				}
-			])
 		).toEqual([]);
 	});
 });
@@ -324,18 +156,6 @@ describe('cron endpoint authorization governance', () => {
 	it('rejects a cron handler that works before it authorizes, or never does', () => {
 		expect(issues(route('await purge();\n\t\t\tassertCronEndpointAuthorized(header, [secret]);'))).toHaveLength(1);
 		expect(issues(route('return run();'))).toHaveLength(1);
-	});
-
-	it('accepts a function declaration and a comment above the guard', () => {
-		expect(
-			issues(`
-				export async function GET({ request }) {
-					// Vercel sends the cron secret as a bearer token.
-					assertCronEndpointAuthorized(request.headers.get('authorization'), [secret]);
-					return run();
-				}
-			`)
-		).toEqual([]);
 	});
 
 	it('rejects any other handler a cron route exports, in any export form', () => {

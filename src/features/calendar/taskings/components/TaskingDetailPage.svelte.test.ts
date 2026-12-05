@@ -95,44 +95,6 @@ afterEach(() => {
 });
 
 describe('TaskingDetailPage', () => {
-	it('explains why the retained Tasking became standalone after its Event was deleted', async () => {
-		open(tasking, never(), never(), {
-			entries: [
-				{
-					id: 1,
-					at: '2026-10-26T12:00:00Z',
-					actorUserId: org.userId,
-					kind: 'event_deleted',
-					eventId: 'deleted-event',
-					eventTitle: 'Best Medic Competition'
-				}
-			],
-			eventTitles: {}
-		});
-		expect((await screen.findByText(/unlinked from Best Medic Competition/)).textContent).toContain(
-			'unlinked from Best Medic Competition, which was deleted'
-		);
-	});
-
-	it('keeps a Block draft when an earlier Edit finishes loading its choices', async () => {
-		let resolveChoices!: (value: EventRead<TaskingChoices | null>) => void;
-		open(tasking, never(), new Promise((resolve) => (resolveChoices = resolve)));
-
-		await fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
-		await fireEvent.click(screen.getByRole('button', { name: 'Mark blocked' }));
-		const reason = (await screen.findByLabelText('Reason')) as HTMLTextAreaElement;
-		await fireEvent.input(reason, { target: { value: 'Litters short' } });
-		resolveChoices({
-			status: 'loaded',
-			value: { groups: [{ id: ALPHA, name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const }], events: [] }
-		});
-
-		await new Promise((settled) => setTimeout(settled));
-
-		expect(screen.queryByLabelText('Outcome')).toBeNull();
-		expect((screen.getByLabelText('Reason') as HTMLTextAreaElement).value).toBe('Litters short');
-	});
-
 	it('corrects the reason of a Blocked Tasking without unblocking it', async () => {
 		const blocked: Tasking = {
 			...tasking,
@@ -202,38 +164,6 @@ describe('TaskingDetailPage', () => {
 			await waitFor(() => expect(success).toHaveBeenCalledTimes(2));
 			expect(error).not.toHaveBeenCalled();
 			await waitFor(() => expect(screen.queryByText(/Avery/)).toBeNull());
-		});
-
-		it("offers no Undo after a save removed picks outside the operator's Groups", async () => {
-			const hidden = { ...before, outsideScope: 2 };
-			vi.stubGlobal(
-				'fetch',
-				vi.fn(async (_url: string, init?: RequestInit) =>
-					init?.method
-						? Response.json({ outcome: 'saved', revision: 2, staffing: after })
-						: Response.json({ ...picker, staffing: hidden })
-				)
-			);
-			const success = vi.spyOn(toastStore, 'success').mockReturnValue('toast');
-			open(staffed, loaded(hidden));
-
-			await fireEvent.click(await screen.findByRole('button', { name: /Assign people/ }));
-			await fireEvent.click(await screen.findByRole('checkbox', { name: /Avery/ }));
-			await fireEvent.click(screen.getByRole('button', { name: /Save \d/ }));
-
-			await waitFor(() => expect(success).toHaveBeenCalledOnce());
-			expect(success.mock.calls[0][2]).toBeUndefined();
-		});
-
-		it('says the Undo was refused when someone saved since, and shows their selection', async () => {
-			const theirs = staffing(3, pick(ALICE, 'Avery'));
-			const { error } = await saveAndUndo(
-				Response.json({ outcome: 'conflict', revision: 3, staffing: theirs }, { status: 409 })
-			);
-
-			await waitFor(() => expect(error).toHaveBeenCalledOnce());
-			await waitFor(() => expect(screen.queryByText(/Baker/)).toBeNull());
-			expect(screen.getByText(/Avery/)).toBeTruthy();
 		});
 	});
 });

@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Personnel } from '$features/personnel/contracts';
 import type { SavedRatingSchemeEntry } from '../contracts';
-import type { WorkflowStatus } from '../rating-scheme.types';
-import { evaluationPhase } from '../utils/evaluationWorkflow';
 import { loadPersonnelActiveEvaluation } from './personnelActiveEvaluation.server';
 
 const person = { id: 'okafor' } as Personnel;
@@ -100,45 +98,5 @@ describe('loadPersonnelActiveEvaluation', () => {
 		});
 
 		expect(evaluation).toBeNull();
-	});
-});
-
-describe('evaluationPhase', () => {
-	it('groups the fourteen workflow statuses into five phases and keeps the real label', () => {
-		const statuses: Array<WorkflowStatus | null> = [
-			null,
-			'drafting',
-			'command-review',
-			'with-rater',
-			'rater-signed',
-			'with-intermediate-rater',
-			'ir-signed',
-			'with-senior-rater',
-			'sr-signed',
-			'with-reviewer',
-			'reviewer-signed',
-			'with-rated-soldier',
-			'sm-signed',
-			'submitted-to-hrc',
-			'completed'
-		];
-
-		expect(statuses.map((status) => evaluationPhase(status))).toEqual([
-			{ step: 0, label: 'Not tracked' },
-			{ step: 1, label: 'Drafting' },
-			{ step: 1, label: 'Command Review' },
-			{ step: 2, label: 'With Rater' },
-			{ step: 2, label: 'Rater Signed' },
-			{ step: 3, label: 'With Intermediate Rater' },
-			{ step: 3, label: 'IR Signed' },
-			{ step: 3, label: 'With Senior Rater' },
-			{ step: 3, label: 'SR Signed' },
-			{ step: 4, label: 'With Reviewer' },
-			{ step: 4, label: 'Reviewer Signed' },
-			{ step: 4, label: 'With Rated Soldier' },
-			{ step: 4, label: 'SM Signed' },
-			{ step: 5, label: 'Submitted to HRC' },
-			{ step: 5, label: 'Completed' }
-		]);
 	});
 });

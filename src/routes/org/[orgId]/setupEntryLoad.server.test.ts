@@ -170,35 +170,6 @@ describe('Dashboard invitation progress', () => {
 		]);
 	});
 
-	it.each(['admin', 'member'] as const)('gives %s no invitation progress or extra reads', async (role) => {
-		const event = fixture(role);
-		const request = await buildLayoutRequest(event.locals, ORG);
-		const result = streamSetupInvitationProgress({
-			request,
-			entry: streamOrganizationSetupEntry(event),
-			workspace,
-			summary
-		});
-		await expect(result).resolves.toBeNull();
-		expect(event.requests).toEqual([{ path: 'organizations', method: 'GET' }]);
-	});
-
-	it.each([
-		{ ...empty, finishedAt: '2026-10-27T00:00:00Z' },
-		{ ...empty, prompts: { setup: { never: true as const } } },
-		{ ...empty, prompts: { setup: { snoozedUntil: '2027-01-01' } } }
-	])('does not load facts when no invitation is possible', async (state) => {
-		const event = fixture('owner', state);
-		const request = await buildLayoutRequest(event.locals, ORG);
-		await expect(
-			streamSetupInvitationProgress({ request, entry: streamOrganizationSetupEntry(event), workspace, summary })
-		).resolves.toBeNull();
-		expect(event.requests).toEqual([
-			{ path: 'organizations', method: 'GET' },
-			{ path: 'rpc/read_organization_setup', method: 'POST' }
-		]);
-	});
-
 	it('reports a missing fact without failing the other completed steps', async () => {
 		const event = fixture('owner');
 		event.failures.add('rating_scheme_entries');

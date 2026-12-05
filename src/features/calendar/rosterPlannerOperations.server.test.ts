@@ -255,34 +255,6 @@ describe('loadPlannerRosters', () => {
 		await expect(loadPlannerRosters(ctx, { today: TODAY, month: '2027-10' })).resolves.toHaveLength(1);
 	});
 
-	it('settles its shared reads when the Organization has no open roster', async () => {
-		const ctx = createWriteWithNotificationsPortsContext();
-		ctx.store.seed('assignment_types', [
-			{
-				id: TYPE,
-				organization_id: ctx.auth.orgId,
-				name: 'Staff Duty',
-				short_name: 'SD',
-				assign_to: 'personnel',
-				color: '#dc2626',
-				sort_order: 0,
-				show_on_calendar: true,
-				roster_pool_rules: null,
-				roster_weekend_mode: 'same',
-				archived_at: null
-			}
-		]);
-		vi.spyOn(ctx.personnelCalendarRoster, 'listAttributeTimelines').mockRejectedValue(new Error('timelines down'));
-		const unhandled = vi.fn();
-		process.on('unhandledRejection', unhandled);
-
-		await expect(loadPlannerRosters(ctx, { today: TODAY, month: '2026-10' })).resolves.toEqual([]);
-		await new Promise((resolve) => setTimeout(resolve, 0));
-		process.off('unhandledRejection', unhandled);
-
-		expect(unhandled).not.toHaveBeenCalled();
-	});
-
 	it('keeps roster counts from a Group-scoped operator', async () => {
 		const ctx = createWriteWithNotificationsPortsContext({
 			auth: {

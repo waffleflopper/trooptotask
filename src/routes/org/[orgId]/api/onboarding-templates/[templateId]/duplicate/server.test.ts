@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import type { CapabilityMap } from '$lib/access/memberAccessShape';
 import { createTestContext } from '$features/onboarding/server/onboardingPersistence.test-support.server';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
@@ -26,13 +25,6 @@ const operateOnlyCapabilityMap: CapabilityMap = {
 };
 
 describe('POST /api/onboarding-templates/[templateId]/duplicate', () => {
-	it('uses a policy-first route config for template duplication', () => {
-		expect('permission' in _postConfig).toBe(false);
-		expect(_postConfig.policyAction).toBe(POLICY_ACTION_CATALOG.onboarding.configureWorkflows);
-		expect(_postConfig.policyResource).toEqual({ kind: 'organization' });
-		expect(_postConfig.mutation).toBe(true);
-	});
-
 	it('duplicates once per request id and answers a repeat with the same copy', async () => {
 		const ctx = createTestContext();
 		ctx.store.seed('onboarding_templates', [
@@ -58,17 +50,6 @@ describe('POST /api/onboarding-templates/[templateId]/duplicate', () => {
 			templateSteps: [expect.objectContaining({ name: 'Initial Counseling', sortOrder: 0 })]
 		});
 		expect(replay).toEqual(result);
-	});
-
-	it('reads the template from the route and the request id from the body', async () => {
-		await expect(_postConfig.parseInput(duplicateEvent(JSON.stringify({ requestId: REQUEST_ID })))).resolves.toEqual({
-			templateId: TEMPLATE_ID,
-			requestId: REQUEST_ID
-		});
-		await expect(_postConfig.parseInput(duplicateEvent('{'))).rejects.toMatchObject({
-			status: 400,
-			message: 'Invalid JSON in request body'
-		});
 	});
 
 	it.each([

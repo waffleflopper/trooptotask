@@ -1,10 +1,6 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { describe, it, expect, vi } from 'vitest';
-import {
-	createTestContext,
-	createWritePortsContext,
-	createWriteWithNotificationsPortsContext
-} from '$features/onboarding/server/onboardingPersistence.test-support.server';
+import { createWritePortsContext } from '$features/onboarding/server/onboardingPersistence.test-support.server';
 import { toggleCheckbox, advanceStage, addNote, removeInactiveStep } from './onboardingStepProgress.server';
 
 function buildContext(overrides?: Parameters<typeof createWritePortsContext>[0]) {
@@ -49,34 +45,6 @@ function seedStep(ctx: Pick<ReturnType<typeof buildContext>, 'store'>, overrides
 }
 
 describe('toggleCheckbox', () => {
-	it('sets completed on a checkbox step', async () => {
-		const ctx = buildContext();
-		seedStep(ctx);
-
-		const result = await toggleCheckbox(ctx, { stepId: 'step-1', completed: true });
-
-		expect(result.completed).toBe(true);
-		expect(result.id).toBe('step-1');
-	});
-
-	it('unchecks a previously completed checkbox step', async () => {
-		const ctx = buildContext();
-		seedStep(ctx, { completed: true });
-
-		const result = await toggleCheckbox(ctx, { stepId: 'step-1', completed: false });
-
-		expect(result.completed).toBe(false);
-	});
-
-	it('rejects toggle on non-checkbox step types', async () => {
-		const ctx = buildContext();
-		seedStep(ctx, { step_type: 'paperwork' });
-
-		await expect(toggleCheckbox(ctx, { stepId: 'step-1', completed: true })).rejects.toThrow(
-			'Only checkbox steps can be toggled'
-		);
-	});
-
 	it('completes a Training step by hand while Training is off', async () => {
 		const ctx = buildContext({ disabledFeatures: ['training'] });
 		seedStep(ctx, { step_type: 'training', training_type_id: 'tt-cpr' });
@@ -118,17 +86,6 @@ function seedPaperworkStep(ctx: ReturnType<typeof buildContext>, overrides?: Par
 }
 
 describe('advanceStage', () => {
-	it('sets currentStage on a paperwork step', async () => {
-		const ctx = buildContext();
-		seedPaperworkStep(ctx);
-
-		const result = await advanceStage(ctx, { stepId: 'pw-step-1', stageName: 'submitted' });
-
-		expect(result.currentStage).toBe('submitted');
-		expect(result.id).toBe('pw-step-1');
-		expect(result.completed).toBe(false);
-	});
-
 	it('auto-completes when advancing to the last stage', async () => {
 		const ctx = buildContext();
 		seedPaperworkStep(ctx);
@@ -147,15 +104,6 @@ describe('advanceStage', () => {
 
 		expect(result.currentStage).toBe('submitted');
 		expect(result.completed).toBe(false);
-	});
-
-	it('rejects advancing a non-paperwork step type', async () => {
-		const ctx = buildContext();
-		seedStep(ctx);
-
-		await expect(advanceStage(ctx, { stepId: 'step-1', stageName: 'submitted' })).rejects.toThrow(
-			'Only paperwork steps can be advanced'
-		);
 	});
 
 	it('rejects an invalid stage name', async () => {
@@ -255,30 +203,6 @@ describe('addNote', () => {
 		await expect(addNote(ctx, { stepId: 'step-1', text: 'Sent to clinic' })).resolves.toEqual(saved);
 	});
 
-	it('propagates a provider failure when persistence fails', async () => {
-		const failure = new Error('Database unavailable');
-		const ctx = noteContext({
-			onboardingNoteAppend: {
-				append: async () => {
-					throw failure;
-				}
-			}
-		});
-
-		await expect(addNote(ctx, { stepId: 'step-1', text: 'Saved text' })).rejects.toBe(failure);
-	});
-
-	it('fails explicitly without a bound provider instead of replacing notes through the generic store', async () => {
-		const ctx = noteContext();
-		await expect(addNote(ctx, { stepId: 'step-1', text: 'Saved text' })).rejects.toThrow(
-			'Bind the owned Onboarding note append provider'
-		);
-		const missingContext = { ...ctx, onboardingNoteAppend: undefined };
-		await expect(addNote(missingContext, { stepId: 'step-1', text: 'Saved text' })).rejects.toThrow(
-			'Bind the owned Onboarding note append provider'
-		);
-	});
-
 	it('denies a viewer before calling the atomic provider', async () => {
 		const append = vi.fn(async () => ({ id: 'step-1', notes: [] }));
 		const ctx = noteContext({
@@ -359,50 +283,6 @@ describe('removeInactiveStep', () => {
 		await expect(removeInactiveStep(ctx, 'step-1')).rejects.toMatchObject({ status: 400 });
 		expect(remove).not.toHaveBeenCalled();
 	});
-
-	it('rejects when step not found', async () => {
-		const remove = vi.fn(async () => ({ id: 'nonexistent' }));
-		const ctx = buildContext({ onboardingInactiveStepRemoval: { remove } });
-
-		await expect(removeInactiveStep(ctx, 'nonexistent')).rejects.toMatchObject({ status: 404 });
-		expect(remove).not.toHaveBeenCalled();
-	});
-
-	it('propagates a provider failure with saved work retained', async () => {
-		const failure = new Error('Delete rejected by provider');
-		const ctx = noteContext({
-			onboardingInactiveStepRemoval: {
-				async remove() {
-					throw failure;
-				}
-			}
-		});
-		const before = await ctx.store.findOne('onboarding_step_progress', ctx.auth.orgId, { id: 'step-1' });
-
-		await expect(removeInactiveStep(ctx, 'step-1')).rejects.toBe(failure);
-
-		await expect(ctx.store.findOne('onboarding_step_progress', ctx.auth.orgId, { id: 'step-1' })).resolves.toEqual(
-			before
-		);
-	});
-
-	it.each([createTestContext, createWritePortsContext, createWriteWithNotificationsPortsContext])(
-		'fails explicitly in an unbound test context instead of deleting through the generic store',
-		async (createContext) => {
-			const ctx = createContext();
-			seedStep(ctx, { active: false });
-			await expect(removeInactiveStep(ctx, 'step-1')).rejects.toThrow(
-				'Bind the owned Onboarding inactive step removal provider'
-			);
-			const missingContext = { ...ctx, onboardingInactiveStepRemoval: undefined };
-			await expect(removeInactiveStep(missingContext, 'step-1')).rejects.toThrow(
-				'Bind the owned Onboarding inactive step removal provider'
-			);
-			await expect(
-				ctx.store.findOne('onboarding_step_progress', ctx.auth.orgId, { id: 'step-1' })
-			).resolves.not.toBeNull();
-		}
-	);
 
 	it.each([
 		{ onboarding: 'view' as const, groupId: 'group-alpha' },

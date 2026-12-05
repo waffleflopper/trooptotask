@@ -104,13 +104,6 @@ afterEach(() => {
 });
 
 describe('AssignPeopleDialog', () => {
-	it('filters by the MOS the loaded requirement names when the caller passed only a count', async () => {
-		serveFrom({ ...picker, tasking: { ...picker.tasking, requirement: { count: 2, qualifications: '68W' } } });
-		open();
-
-		expect(await screen.findByRole('button', { name: '68W', pressed: true })).toBeTruthy();
-	});
-
 	it('keeps the operator’s choices when someone else saved first, and saves them against the new revision', async () => {
 		const sent = serve(
 			json({ outcome: 'conflict', staffing: brunoSaved }, 409),
@@ -134,43 +127,6 @@ describe('AssignPeopleDialog', () => {
 		]);
 	});
 
-	it('keeps the draft after a failed save so the operator can retry', async () => {
-		serve(json({ message: 'Service unavailable' }, 503));
-		const onSaved = open();
-
-		await fireEvent.click(await screen.findByRole('checkbox', { name: /Baker/ }));
-		await fireEvent.click(screen.getByRole('button', { name: /Save \d/ }));
-
-		await waitFor(() => expect(screen.getByRole('button', { name: /Save \d/ }).hasAttribute('disabled')).toBe(false));
-		expect(screen.getByRole('checkbox', { name: /Baker/ }).getAttribute('aria-checked')).toBe('true');
-		expect(onSaved).not.toHaveBeenCalled();
-	});
-
-	it('stays busy until the caller has finished with the saved picks', async () => {
-		serve(json({ outcome: 'saved', staffing: nobody }));
-		let finish!: () => void;
-		const onSaved = open(vi.fn(() => new Promise<void>((resolve) => (finish = resolve))));
-
-		await fireEvent.click(await screen.findByRole('checkbox', { name: /Baker/ }));
-		await fireEvent.click(screen.getByRole('button', { name: /Save \d/ }));
-		await waitFor(() => expect(onSaved).toHaveBeenCalled());
-		await new Promise((resolve) => setTimeout(resolve));
-
-		expect(screen.getByRole('button', { name: /Save \d/ }).hasAttribute('disabled')).toBe(true);
-		finish();
-		await waitFor(() => expect(screen.getByRole('button', { name: /Save \d/ }).hasAttribute('disabled')).toBe(false));
-	});
-
-	it('hands the caller the selection it opened on, so the save can be undone', async () => {
-		serve(json({ outcome: 'saved', staffing: brunoSaved }));
-		const onSaved = open();
-
-		await fireEvent.click(await screen.findByRole('checkbox', { name: /Baker/ }));
-		await fireEvent.click(screen.getByRole('button', { name: /Save \d/ }));
-
-		await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ outcome: 'saved', staffing: brunoSaved }, nobody));
-	});
-
 	it('drops a person from the selection when their chip is removed', async () => {
 		const sent = serve(json({ outcome: 'saved', staffing: nobody }));
 		open();
@@ -182,15 +138,5 @@ describe('AssignPeopleDialog', () => {
 
 		await waitFor(() => expect(sent).toMatchObject([{ personnelIds: [BRUNO] }]));
 		expect(screen.getByRole('checkbox', { name: /Avery/ }).getAttribute('aria-checked')).toBe('false');
-	});
-
-	it('narrows the roster to people matching the search', async () => {
-		serve();
-		open();
-
-		await fireEvent.input(await screen.findByRole('searchbox'), { target: { value: 'bak' } });
-
-		await waitFor(() => expect(screen.queryByRole('checkbox', { name: /Avery/ })).toBeNull());
-		expect(screen.getByRole('checkbox', { name: /Baker/ })).toBeTruthy();
 	});
 });

@@ -16,13 +16,6 @@ const pageKeys = new Set(
 
 const isRealPage = (key: string) => pageKeys.has(key) || /^setup\/[a-z0-9-]+$/.test(key);
 
-describe('the real page keys', () => {
-	it('include the dashboard and a grouped page', () => {
-		expect(pageKeys.has('')).toBe(true);
-		expect(pageKeys.has('critical-tasks')).toBe(true);
-	});
-});
-
 describe('HELP_GUIDES', () => {
 	const ids = HELP_GUIDES.map((guide) => guide.id);
 

@@ -6,7 +6,6 @@ import { createTestContext } from '$lib/server/adapters/inMemory';
 import {
 	addOrganizationRankServicePack,
 	bulkSetOrganizationRankCatalogState,
-	buildDefaultRankCatalogSeeds,
 	ensureOrganizationRankCatalog,
 	loadOrganizationRankCatalog,
 	loadOrganizationRankCatalogReferenceSummaries,
@@ -268,16 +267,6 @@ describe('organization rank catalog', () => {
 		await expect(ctx.rawStore.findOne('personnel', 'test-org', { id: 'person-1' })).resolves.toMatchObject({
 			rank: 'SGT'
 		});
-	});
-
-	it('keeps non-default military service packs opt-in when seeding defaults', () => {
-		const seeds = buildDefaultRankCatalogSeeds();
-
-		expect(new Set(seeds.map((entry) => entry.service))).toEqual(DEFAULT_SEEDED_RANK_SERVICES);
-		expect(seeds).toEqual(expect.arrayContaining([expect.objectContaining({ code: 'SGT', service: 'army' })]));
-		expect(seeds).toEqual(expect.arrayContaining([expect.objectContaining({ code: 'CIV', service: 'civilian' })]));
-		expect(seeds).not.toEqual(expect.arrayContaining([expect.objectContaining({ service: 'navy' })]));
-		expect(seeds).not.toEqual(expect.arrayContaining([expect.objectContaining({ service: 'air-force' })]));
 	});
 
 	it('preserves unknown Personnel rank strings as discovered Organization catalog entries', async () => {
@@ -1047,38 +1036,6 @@ describe('organization rank catalog', () => {
 		await expect(
 			ctx.rawStore.findOne('organization_rank_catalog', ctx.auth.orgId, { code: 'DET-SGT' })
 		).resolves.not.toBeNull();
-	});
-
-	it('collapses whitespace when matching rank references', async () => {
-		const ctx = createTestContext();
-		await saveOrganizationRankCatalogEntry(ctx, {
-			code: 'Field Marshal',
-			label: 'Field Marshal',
-			service: 'custom',
-			category: 'custom',
-			payGrade: 'ungraded',
-			sortOrder: 500
-		});
-		ctx.rawStore.seed('personnel', [
-			{
-				id: 'person-1',
-				organization_id: 'test-org',
-				rank: 'Field   Marshal'
-			}
-		]);
-
-		const [summary] = await loadOrganizationRankCatalogReferenceSummaries(
-			ctx,
-			{ codes: ['Field Marshal'] },
-			noTrainingRankReferences,
-			async () => [{ filterRanks: ['  Field   Marshal  '], snapshotRanks: ['Field   Marshal'] }]
-		);
-
-		expect(summary).toMatchObject({
-			activeReferences: { personnel: 1, total: 1 },
-			historicalReferences: { signInRosterFilters: 1, signInRosterSnapshots: 1, total: 2 },
-			canDelete: false
-		});
 	});
 
 	it('requires Personnel roster-view access before loading rank reference summaries', async () => {

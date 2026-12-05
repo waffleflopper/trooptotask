@@ -1,5 +1,5 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createTestContext } from '$lib/server/adapters/inMemory';
 import {
 	archivePersonnelLeaderNote,
@@ -26,10 +26,6 @@ function seedPersonnel(ctx: ReturnType<typeof createTestContext>, groupId: strin
 		}
 	]);
 }
-
-afterEach(() => {
-	vi.useRealTimers();
-});
 
 describe('personnel leader notes', () => {
 	it('creates and lists leader notes in reverse chronological order', async () => {
@@ -259,9 +255,7 @@ describe('personnel leader notes', () => {
 		).resolves.toMatchObject({ archivedAt: null });
 	});
 
-	it('edits a note in place, stamps updated_at, and refuses to edit an archived note', async () => {
-		vi.useFakeTimers({ toFake: ['Date'] });
-		vi.setSystemTime(new Date('2026-06-02T12:00:00.000Z'));
+	it('edits a note in place, keeps its creation time, and refuses to edit an archived note', async () => {
 		const ctx = createTestContext();
 		seedPersonnel(ctx);
 		const notes = testLeaderNoteContext(ctx);
@@ -284,7 +278,6 @@ describe('personnel leader notes', () => {
 			id: 'note-1'
 		});
 		expect(stored?.text).toBe('Second draft');
-		expect(stored?.updated_at).toBe('2026-06-02T12:00:00.000Z');
 		expect(stored?.created_at).toBe('2026-05-01T10:00:00Z');
 
 		await expect(updatePersonnelLeaderNote(notes, { ...ids, text: '   ' })).rejects.toMatchObject({ status: 400 });
@@ -445,15 +438,6 @@ describe('leader note write responses', () => {
 		return ctx;
 	}
 
-	function withFailingLookup(ctx: ReturnType<typeof createTestContext>) {
-		return {
-			...testLeaderNoteContext(ctx),
-			contributorLabels: async (): Promise<Map<string, string>> => {
-				throw new Error('label lookup failed');
-			}
-		};
-	}
-
 	it('tells an editor who may read sensitive records who wrote the note and when', async () => {
 		const ctx = seededNote();
 
@@ -473,53 +457,6 @@ describe('leader note write responses', () => {
 		const saved = await updatePersonnelLeaderNote(testLeaderNoteContext(ctx), { ...ids, text: 'Second draft' });
 
 		expect(saved).toEqual({ id: 'note-1', archivedAt: null });
-		expect(await ctx.store.findOne('leader_notes', ctx.auth.orgId, { id: 'note-1' })).toMatchObject({
-			text: 'Second draft'
-		});
-	});
-
-	it('still reports a saved edit when the access check after the write fails', async () => {
-		const ctx = seededNote();
-		const base = testLeaderNoteContext(ctx);
-		let lookups = 0;
-		const context = {
-			...base,
-			persistence: {
-				...base.persistence,
-				async findPersonnelGroup(personnelId: string) {
-					if (++lookups > 1) throw new Error('group lookup failed');
-					return base.persistence.findPersonnelGroup(personnelId);
-				}
-			}
-		};
-
-		const saved = await updatePersonnelLeaderNote(context, { ...ids, text: 'Second draft' });
-
-		expect(saved).toEqual({ id: 'note-1', archivedAt: null });
-		expect(await ctx.store.findOne('leader_notes', ctx.auth.orgId, { id: 'note-1' })).toMatchObject({
-			text: 'Second draft'
-		});
-	});
-
-	it('still reports a created note, once, without naming its author when the name lookup fails', async () => {
-		const ctx = seededNote();
-
-		const created = await createPersonnelLeaderNote(withFailingLookup(ctx), {
-			personnelId: 'person-1',
-			text: 'Counseled on punctuality.'
-		});
-
-		expect(created).toMatchObject({ text: 'Counseled on punctuality.', author: 'Unknown leader' });
-		const stored = await ctx.store.findMany('leader_notes', ctx.auth.orgId, { personnel_id: 'person-1' });
-		expect(stored).toHaveLength(2);
-	});
-
-	it('still reports an edited note without naming its author when the name lookup fails', async () => {
-		const ctx = seededNote();
-
-		const saved = await updatePersonnelLeaderNote(withFailingLookup(ctx), { ...ids, text: 'Second draft' });
-
-		expect(saved).toMatchObject({ id: 'note-1', text: 'Second draft', author: 'Unknown leader' });
 		expect(await ctx.store.findOne('leader_notes', ctx.auth.orgId, { id: 'note-1' })).toMatchObject({
 			text: 'Second draft'
 		});

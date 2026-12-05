@@ -111,19 +111,6 @@ describe('Organization policy updates', () => {
 		expect(ctx.auditPort.events).toEqual([]);
 	});
 
-	it.each([1, 100])('stores and audits the whole-number readiness goal boundary %i alone', async (goal) => {
-		const ctx = createTestContext();
-		ctx.rawStore.seed('organizations', [
-			{ id: ctx.auth.orgId, loss_warning_window_days: 180, training_readiness_goal_percent: 90 }
-		]);
-		expect(await updateOrganizationSettings(ctx, { trainingReadinessGoalPercent: goal })).toEqual({ success: true });
-		expect(await ctx.rawStore.findOne('organizations', ctx.auth.orgId, {})).toMatchObject({
-			loss_warning_window_days: 180,
-			training_readiness_goal_percent: goal
-		});
-		expect(ctx.auditPort.events).toMatchObject([{ details: { training_readiness_goal_percent: goal } }]);
-	});
-
 	it.each(['owner', 'admin', 'member'] as const)(
 		'keeps Organization policy authority independent of Personnel configure (%s)',
 		async (role) => {

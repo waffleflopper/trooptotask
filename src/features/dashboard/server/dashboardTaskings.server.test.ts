@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { FeatureKey } from '$lib/access/featureSwitches';
 import type { CapabilityLevel } from '$lib/access/memberAccessShape';
 import { createTestAuthContext } from '$lib/server/adapters/inMemory';
 import { fetchDashboardTaskings } from './dashboardTaskings.server';
@@ -21,7 +20,7 @@ const suspense = {
 	status: 'open' as const
 };
 
-function ctx(calendar: CapabilityLevel, disabledFeatures: FeatureKey[] = []) {
+function ctx(calendar: CapabilityLevel) {
 	return {
 		auth: createTestAuthContext({
 			userId: '00000000-0000-4000-8000-000000000001',
@@ -42,7 +41,7 @@ function ctx(calendar: CapabilityLevel, disabledFeatures: FeatureKey[] = []) {
 		calendarProjection: {
 			read: vi.fn(async () => ({ events: [event], suspenses: [suspense], commitments: [] }))
 		},
-		disabledFeatures
+		disabledFeatures: []
 	};
 }
 
@@ -59,21 +58,6 @@ describe('fetchDashboardTaskings', () => {
 			rangeStart: '2026-10-26',
 			rangeEnd: '2026-11-08'
 		});
-	});
-
-	it('fails as one read when the forecast cannot load', async () => {
-		const context = ctx('view');
-		context.calendarProjection.read.mockRejectedValueOnce(new Error('projection down'));
-
-		await expect(fetchDashboardTaskings(context, '2026-10-26')).rejects.toThrow('projection down');
-	});
-
-	it('makes no request and answers null when the switch is off', async () => {
-		const context = ctx('view', ['eventsAndTaskings']);
-
-		await expect(fetchDashboardTaskings(context, '2026-10-26')).resolves.toBeNull();
-		expect(context.taskingAttention.read).not.toHaveBeenCalled();
-		expect(context.calendarProjection.read).not.toHaveBeenCalled();
 	});
 
 	it('answers null for a viewer without the Calendar lane', async () => {

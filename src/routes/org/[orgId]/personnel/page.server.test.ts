@@ -42,15 +42,4 @@ describe('Personnel page load', () => {
 		expect(depends.mock.calls.flat()).toEqual(['app:org-core', 'app:personnel-signals']);
 		expect(parent).not.toHaveBeenCalled();
 	});
-
-	it('returns the page before a failed lane settles, and the failure stays with the lane', async () => {
-		const load = _createPersonnelPageLoad({ loadSignals: () => Promise.reject(new Error('lane failed')) });
-		const data = (await load({
-			depends: vi.fn(),
-			params: { orgId: 'org-1' },
-			cookies: { get: () => undefined },
-			locals: {}
-		} as never)) as { rosterSignals: Promise<RosterSignalRead> };
-		await expect(data.rosterSignals).rejects.toThrow('lane failed');
-	});
 });

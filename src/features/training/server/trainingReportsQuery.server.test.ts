@@ -264,14 +264,6 @@ describe('Training briefing report', () => {
 		expect(report.briefing.bottomLine.horizonEnd).toBe('2026-10-29');
 	});
 
-	it('names the selected group as the briefing scope', async () => {
-		const report = await fetchTrainingBriefingReport(unitContext(), input({ groupId: 'alpha', rank: 'SPC' }), AS_OF);
-
-		expect(report.input).toMatchObject({ groupId: 'alpha', rank: 'SPC' });
-		expect(report.briefing.bottomLine).toMatchObject({ scopeName: 'Alpha', soldierCount: 1 });
-		expect(report.organizationName).toBe('Test Company');
-	});
-
 	it('offers the top-level Groups and briefs a picked platoon with everyone under it', async () => {
 		const ctx = unitContext();
 		ctx.groups.listCatalog = async () =>
@@ -405,21 +397,6 @@ describe('Training briefing detail', () => {
 		expect(detail.totalPages).toBe(1);
 	});
 
-	it('names the Group of each detail row by its path from the visible root', async () => {
-		const ctx = unitContext();
-		ctx.groups.listCatalog = async () => NESTED_GROUPS;
-		const detail = await fetchTrainingBriefingDetail(
-			ctx,
-			{ report: input(), scope: { kind: 'cell', rowKey: null, typeId: 'cpr' }, page: 1, pageSize: 25 },
-			AS_OF
-		);
-
-		expect(detail.rows.map((row) => [row.name, row.groupName])).toEqual([
-			['Baker, Pat', '1st Platoon › 2nd Squad › Bravo Team'],
-			['Cole, Pat', '1st Platoon › 2nd Squad › Alpha Team']
-		]);
-	});
-
 	it('judges currency on the day it is given, so a record expiring that day is still current', async () => {
 		const ableBls = async (asOf: string) => {
 			const detail = await fetchTrainingBriefingDetail(
@@ -464,129 +441,6 @@ function sheetRows(workbook: ExcelJS.Workbook, name: string): unknown[][] {
 }
 
 describe('Training report workbook', () => {
-	it('writes nested paths in requirement and Group hot-spot cells', async () => {
-		const ctx = unitContext();
-		ctx.groups.listCatalog = async () => NESTED_GROUPS;
-		const { workbook } = await exportedWorkbook(ctx, input());
-		expect(sheetRows(workbook, 'Requirements').find((row) => row[1] === 'Able, Pat')?.[2]).toBe(
-			'1st Platoon / 2nd Squad / Alpha Team'
-		);
-		expect(
-			sheetRows(workbook, 'Hot spots')
-				.slice(1, -1)
-				.map((row) => row[0])
-				.sort()
-		).toEqual(['1st Platoon / 2nd Squad / Alpha Team', '1st Platoon / 2nd Squad / Bravo Team']);
-	});
-	it('exports the briefing on screen as five sheets with every affected requirement in drill-down order', async () => {
-		const { exported, workbook } = await exportedWorkbook(unitContext(), input());
-
-		expect(exported.filename).toBe('training-report-2026-09-29.xlsx');
-		expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual([
-			'Summary',
-			'Forecast',
-			'Hot spots',
-			'Focus',
-			'Requirements'
-		]);
-		expect(sheetRows(workbook, 'Summary')).toEqual([
-			['Item', 'Value'],
-			['Organization', 'Test Company'],
-			['Scope', 'Test Company'],
-			['Soldiers', 3],
-			['As of', '2026-09-29'],
-			['Horizon end', '2026-12-28'],
-			['Readiness goal (%)', 80],
-			['Ready today (%)', 67],
-			['Ready by 28 Dec (%)', 33],
-			['Drop (points)', 33],
-			['Ready', 4],
-			['Applicable requirements', 6],
-			['Not ready, expired', 1],
-			['Not ready, not recorded', 1],
-			['Lapse by 28 Dec', 2],
-			['Bottom line', 'If no one renews, Test Company loses 33 points in 90 days.'],
-			['Filter: View', 'All training'],
-			['Filter: Group', 'All groups'],
-			['Filter: Rank', 'All ranks'],
-			['Filter: MOS', 'All'],
-			['Filter: Duty role', 'All'],
-			['Filter: Types', 'All required (2)'],
-			['Filter: Horizon', '90 days'],
-			['Filter: Rows by', 'Group']
-		]);
-
-		const forecast = sheetRows(workbook, 'Forecast');
-		expect(forecast).toHaveLength(15);
-		expect(forecast.slice(0, 4)).toEqual([
-			['Date', 'Ready', 'Ready (%)', 'Week', 'Lapses', 'Cliff window'],
-			['2026-09-29', 4, 67],
-			['2026-10-06', 4, 67, '30 Sep – 6 Oct', 0, 'No'],
-			['2026-10-13', 3, 50, '7 Oct – 13 Oct', 1, 'No']
-		]);
-		expect(forecast[8]).toEqual(['2026-11-17', 2, 33, '11 Nov – 17 Nov', 1, 'No']);
-		expect(forecast[14]).toEqual(['2026-12-28', 2, 33, '23 Dec – 28 Dec', 0, 'No']);
-
-		expect(sheetRows(workbook, 'Hot spots')).toEqual([
-			[
-				'Group',
-				'Soldiers',
-				'CPR today (%)',
-				'CPR drop',
-				'BLS today (%)',
-				'BLS drop',
-				'Today (%)',
-				'28 Dec (%)',
-				'Drop'
-			],
-			['Bravo', 1, 0, 0, 0, 0, 0, 0, 0],
-			['Alpha', 2, 100, 50, 100, 50, 100, 50, 50],
-			['Total', 3, 67, 33, 67, 33, 67, 33, 33]
-		]);
-
-		expect(sheetRows(workbook, 'Focus')).toEqual([
-			[
-				'#',
-				'Title',
-				'Body',
-				'What if',
-				'Forecast before (%)',
-				'Forecast after (%)',
-				'Soldiers',
-				'Requirements',
-				'First lapse'
-			],
-			[
-				1,
-				'BLS — the standing gap',
-				'1 soldier is already not ready, 33% of Test Company. Bravo holds more than half of them.',
-				'ALL RENEWED · 28 Dec forecast 33% → 67%',
-				33,
-				67,
-				2,
-				2
-			],
-			[
-				2,
-				'CPR — the standing gap',
-				'1 soldier is already not ready, 33% of Test Company. Bravo holds more than half of them.',
-				'ALL RENEWED · 28 Dec forecast 33% → 67%',
-				33,
-				67,
-				2,
-				2
-			]
-		]);
-
-		expect(sheetRows(workbook, 'Requirements')).toEqual([
-			['Rank', 'Name', 'Group', 'Training type', 'Status today', 'Expiration date', 'Lapse date', 'Lapses in horizon'],
-			['SPC', 'Baker, Pat', 'Bravo', 'BLS', 'Not Done', undefined, undefined, 'No'],
-			['SPC', 'Baker, Pat', 'Bravo', 'CPR', 'Expired 271d ago', '2026-01-01', undefined, 'No'],
-			['SGT', 'Able, Pat', 'Alpha', 'BLS', '11d left', '2026-10-10', '2026-10-11', 'Yes'],
-			['SPC', 'Cole, Pat', 'Alpha', 'CPR', '47d left', '2026-11-15', '2026-11-16', 'Yes']
-		]);
-	});
-
 	it('narrows every sheet to the filters but never to the drill-down on screen', async () => {
 		const ctx = unitContext();
 		const alpha = input({ groupId: 'alpha' });

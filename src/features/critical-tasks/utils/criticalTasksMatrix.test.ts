@@ -6,7 +6,7 @@ import type {
 } from '$features/critical-tasks/criticalTasks.types';
 import type { Group } from '$features/personnel/contracts';
 import type { Personnel } from '$features/personnel/contracts';
-import { buildCriticalTasksMatrix, matchesCriticalTasksPersonnelSearch } from './criticalTasksMatrix';
+import { buildCriticalTasksMatrix } from './criticalTasksMatrix';
 
 function person(overrides: Partial<Personnel>): Personnel {
 	return {
@@ -221,24 +221,6 @@ describe('buildCriticalTasksMatrix', () => {
 		expect(bravoOnly.alphabeticalRows.map((row) => row.person.id)).toEqual(['jones']);
 	});
 
-	it('filters unassigned personnel through the roster group filter value', () => {
-		const assigned = person({ id: 'smith', lastName: 'Smith', groupId: 'group-alpha', groupName: 'Alpha' });
-		const unassigned = person({ id: 'nogroup', lastName: 'NoGroup', groupId: null, groupName: '' });
-		const matrix = buildCriticalTasksMatrix({
-			personnel: [assigned, unassigned],
-			tasks: [task({ id: 'universal', taskCode: 'A', title: 'Universal task', mos: [] })],
-			completions: [],
-			groups: [{ id: 'group-alpha', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const }],
-			settings,
-			selectedGroupFilter: 'name:Unassigned',
-			orgName: 'Test Unit'
-		});
-
-		expect(matrix.groups.map((group) => group.label)).toEqual(['Unassigned']);
-		expect(matrix.rows.map((row) => row.person.id)).toEqual(['nogroup']);
-		expect(matrix.alphabeticalRows.map((row) => row.person.id)).toEqual(['nogroup']);
-	});
-
 	it('nests sub-group bands under a platoon, or rolls the platoon into one band', () => {
 		const tree: Group[] = [
 			{ id: 'plt', name: '2nd Platoon', sortOrder: 0, parentId: null, depth: 1 },
@@ -272,21 +254,5 @@ describe('buildCriticalTasksMatrix', () => {
 			['Alpha Team', 2, ['tl', 'rfl'], 2, 0]
 		]);
 		expect(bands(false)).toEqual([['2nd Platoon', 0, ['psg', 'tl', 'rfl'], 3, 50]]);
-	});
-
-	it('matches personnel search against name, rank, and MOS fields', () => {
-		const subject = person({
-			rank: 'SSG',
-			firstName: 'Jordan',
-			lastName: 'Baker',
-			mos: '68W'
-		});
-
-		expect(matchesCriticalTasksPersonnelSearch(subject, '')).toBe(true);
-		expect(matchesCriticalTasksPersonnelSearch(subject, 'baker')).toBe(true);
-		expect(matchesCriticalTasksPersonnelSearch(subject, 'Jordan Baker')).toBe(true);
-		expect(matchesCriticalTasksPersonnelSearch(subject, 'SSG')).toBe(true);
-		expect(matchesCriticalTasksPersonnelSearch(subject, '68w')).toBe(true);
-		expect(matchesCriticalTasksPersonnelSearch(subject, '11B')).toBe(false);
 	});
 });

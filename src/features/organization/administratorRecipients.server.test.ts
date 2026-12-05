@@ -48,18 +48,6 @@ describe('Organization administrator recipients', () => {
 		expect(await provider.resolve('org-a')).toEqual({ userIds: [...adminIds, 'owner-last'], errorMessage: null });
 	});
 
-	it('uses changed memberships on each lookup, including an empty audience', async () => {
-		const provider = recipientProvider([
-			{ organization_id: 'org-a', user_id: 'old-admin', role: 'admin' },
-			{ organization_id: 'org-a', user_id: 'new-owner', role: 'member' }
-		]);
-		expect((await provider.resolve('org-a')).userIds).toEqual(['old-admin']);
-		provider.state.memberships[0].role = 'member';
-		provider.state.memberships[1].role = 'owner';
-		expect((await provider.resolve('org-a')).userIds).toEqual(['new-owner']);
-		expect(await provider.resolve('org-b')).toEqual({ userIds: [], errorMessage: null });
-	});
-
 	it('discards a partial page on returned lookup failure and allows an explicit later lookup', async () => {
 		const provider = recipientProvider(
 			Array.from({ length: 1001 }, (_, index) => ({

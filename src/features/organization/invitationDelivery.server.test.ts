@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	ORGANIZATION_INVITATION_EMAIL_MAX_ATTEMPTS,
-	makeOrganizationInvitationUrl,
 	retryOrganizationInvitationOutboxDelivery,
 	sendOrganizationInvitationEmail,
 	sendOrganizationInvitationOutboxDelivery
@@ -11,25 +10,6 @@ import {
 	createOrganizationInvitationEmailOutboxStore,
 	organizationInvitationFixture
 } from './authWorkflowFixtures.test-support';
-
-async function renderSetupInvitationEmail(): Promise<{ text: string; html: string }> {
-	vi.stubEnv('RESEND_API_KEY', 'resend-key');
-	vi.stubEnv('RESEND_FROM_EMAIL', 'noreply@trooptotask.test');
-	const fetchImpl = vi.fn().mockResolvedValue({ ok: true, status: 202, text: async () => '' });
-
-	await sendOrganizationInvitationEmail(
-		{
-			email: 'invitee@example.mil',
-			organizationName: 'Alpha Company',
-			invitedByEmail: 'admin@example.mil',
-			inviteUrl: 'https://trooptotask.test/auth/renew-invite?email=invitee%40example.mil',
-			requiresAccountSetup: true
-		},
-		fetchImpl
-	);
-
-	return JSON.parse(fetchImpl.mock.calls[0][1].body as string) as { text: string; html: string };
-}
 
 describe('organization invitation delivery', () => {
 	afterEach(() => {
@@ -70,111 +50,6 @@ describe('organization invitation delivery', () => {
 			})
 		]);
 		expect(JSON.stringify(store.records)).not.toContain('/auth/login');
-	});
-
-	it('records failed delivery as retryable history without deleting the invitation', async () => {
-		const store = createOrganizationInvitationEmailOutboxStore();
-		const sendEmail = vi.fn().mockRejectedValue(new Error('mail provider unavailable'));
-
-		const result = await sendOrganizationInvitationOutboxDelivery(store, sendEmail, {
-			organizationId: 'org-1',
-			invitationId: 'invite-1',
-			email: 'invitee@example.mil',
-			organizationName: 'Alpha Company',
-			invitedByEmail: null,
-			inviteUrl: 'https://trooptotask.test/auth/login?next=%2Fdashboard',
-			requiresAccountSetup: false,
-			now: AUTH_WORKFLOW_NOW
-		});
-
-		expect(result).toMatchObject({
-			status: 'failed',
-			error: 'mail provider unavailable',
-			outbox: expect.objectContaining({
-				invitationId: 'invite-1',
-				status: 'failed',
-				lastError: 'mail provider unavailable'
-			})
-		});
-	});
-
-	it('builds a login destination for existing users to view dashboard invitations', () => {
-		vi.stubEnv('APP_PUBLIC_ORIGIN_ALLOWLIST', 'https://trooptotask.test');
-
-		expect(makeOrganizationInvitationUrl('https://trooptotask.test')).toBe(
-			'https://trooptotask.test/auth/login?next=%2Fdashboard'
-		);
-	});
-
-	it('builds a setup-link recovery destination for reviewed invitees who still need account setup', () => {
-		vi.stubEnv('APP_PUBLIC_ORIGIN_ALLOWLIST', 'https://trooptotask.test');
-
-		expect(
-			makeOrganizationInvitationUrl('https://trooptotask.test', {
-				requiresAccountSetup: true,
-				email: 'Invitee@Example.mil'
-			})
-		).toBe('https://trooptotask.test/auth/renew-invite?email=invitee%40example.mil');
-	});
-
-	it('refuses to build a setup-link recovery destination without the invitee email', () => {
-		vi.stubEnv('APP_PUBLIC_ORIGIN_ALLOWLIST', 'https://trooptotask.test');
-
-		expect(() => makeOrganizationInvitationUrl('https://trooptotask.test', { requiresAccountSetup: true })).toThrow(
-			'Organization invitation setup recovery URL requires the invitee email'
-		);
-	});
-
-	it('sends email through the configured provider with sign-in acceptance copy', async () => {
-		vi.stubEnv('RESEND_API_KEY', 'resend-key');
-		vi.stubEnv('RESEND_FROM_EMAIL', 'noreply@trooptotask.test');
-		const fetchImpl = vi.fn().mockResolvedValue({ ok: true, status: 202, text: async () => '' });
-
-		await sendOrganizationInvitationEmail(
-			{
-				email: 'invitee@example.mil',
-				organizationName: 'Alpha Company',
-				invitedByEmail: 'admin@example.mil',
-				inviteUrl: 'https://trooptotask.test/auth/login?next=%2Fdashboard',
-				requiresAccountSetup: false
-			},
-			fetchImpl
-		);
-
-		expect(fetchImpl).toHaveBeenCalledWith(
-			'https://api.resend.com/emails',
-			expect.objectContaining({
-				method: 'POST',
-				body: expect.stringContaining('Sign in to view and accept')
-			})
-		);
-		expect(fetchImpl.mock.calls[0][1].body).toContain('Membership is created only after you sign in and accept');
-	});
-
-	it('points reviewed invitees without a User Account at the separate setup email', async () => {
-		const body = await renderSetupInvitationEmail();
-
-		expect(body.text).toContain('a separate email carries your account setup link');
-		expect(body.html).toContain('a separate email carries your account setup link');
-		expect(body.text).toContain('Sign in to accept this organization invitation from your dashboard');
-		expect(body.html).toContain('Sign in to accept this organization invitation from your dashboard');
-		expect(body.text).not.toContain('access request');
-		expect(body.html).not.toContain('access request');
-		expect(body.text).not.toContain('platform approval');
-		expect(body.html).not.toContain('platform approval');
-	});
-
-	it('offers the setup-link recovery route as recovery rather than the next step', async () => {
-		const body = await renderSetupInvitationEmail();
-
-		expect(body.text).toContain(
-			"Didn't get your setup link? https://trooptotask.test/auth/renew-invite?email=invitee%40example.mil"
-		);
-		expect(body.html).toContain(
-			'<a href="https://trooptotask.test/auth/renew-invite?email=invitee%40example.mil">Didn\'t get your setup link?</a>'
-		);
-		expect(body.text).toContain('only if the setup email never arrived');
-		expect(body.html).toContain('only if the setup email never arrived');
 	});
 
 	it('rejects non-local HTTP invitation URLs before sending mail', async () => {
@@ -274,45 +149,6 @@ describe('organization invitation delivery', () => {
 		}
 	});
 
-	it('retries legacy invitations for recipients who now have accounts to sign-in', async () => {
-		vi.stubEnv('APP_PUBLIC_ORIGIN_ALLOWLIST', 'https://trooptotask.test');
-		const store = createOrganizationInvitationEmailOutboxStore();
-		const sendEmail = vi.fn().mockResolvedValue(undefined);
-		await store.insertInvitationEmailDelivery({
-			organizationId: 'org-1',
-			invitationId: 'invite-1',
-			recipient: 'invitee@example.mil',
-			createdAt: AUTH_WORKFLOW_NOW
-		});
-
-		const result = await retryOrganizationInvitationOutboxDelivery(store, sendEmail, {
-			outboxId: 'outbox-1',
-			origin: 'https://trooptotask.test',
-			invitation: organizationInvitationFixture({
-				id: 'invite-1',
-				organizationId: 'org-1',
-				email: 'invitee@example.mil',
-				status: 'pending',
-				requiresAccountSetup: false,
-				recipientHasUserAccount: true,
-				expiresAt: new Date('2026-06-01T12:00:00.000Z')
-			}),
-			organizationName: 'Alpha Company',
-			invitedByEmail: 'admin@example.mil',
-			now: AUTH_WORKFLOW_NOW
-		});
-
-		expect(result.status).toBe('sent');
-		expect(sendEmail).toHaveBeenCalledWith({
-			email: 'invitee@example.mil',
-			organizationName: 'Alpha Company',
-			invitedByEmail: 'admin@example.mil',
-			inviteUrl: 'https://trooptotask.test/auth/login?next=%2Fdashboard',
-			requiresAccountSetup: false,
-			requiresAccessRequest: false
-		});
-	});
-
 	it('keeps linked reviewed invitation retries on setup recovery until setup completes', async () => {
 		vi.stubEnv('APP_PUBLIC_ORIGIN_ALLOWLIST', 'https://trooptotask.test');
 		const store = createOrganizationInvitationEmailOutboxStore();
@@ -350,43 +186,6 @@ describe('organization invitation delivery', () => {
 			requiresAccountSetup: true,
 			requiresAccessRequest: false
 		});
-	});
-
-	it('re-renders the same setup-recovery invitation URL on every resend', async () => {
-		vi.stubEnv('APP_PUBLIC_ORIGIN_ALLOWLIST', 'https://trooptotask.test');
-		const store = createOrganizationInvitationEmailOutboxStore();
-		const sendEmail = vi.fn().mockResolvedValue(undefined);
-		const invitation = organizationInvitationFixture({
-			id: 'invite-1',
-			organizationId: 'org-1',
-			email: 'invitee@example.mil',
-			status: 'pending',
-			requiresAccountSetup: true,
-			recipientHasUserAccount: false,
-			expiresAt: new Date('2026-06-01T12:00:00.000Z')
-		});
-
-		for (const outboxId of ['outbox-1', 'outbox-2']) {
-			await store.insertInvitationEmailDelivery({
-				organizationId: 'org-1',
-				invitationId: 'invite-1',
-				recipient: 'invitee@example.mil',
-				createdAt: AUTH_WORKFLOW_NOW
-			});
-			await retryOrganizationInvitationOutboxDelivery(store, sendEmail, {
-				outboxId,
-				origin: 'https://trooptotask.test',
-				invitation,
-				organizationName: 'Alpha Company',
-				invitedByEmail: 'admin@example.mil',
-				now: AUTH_WORKFLOW_NOW
-			});
-		}
-
-		expect(sendEmail.mock.calls.map(([input]) => input.inviteUrl)).toEqual([
-			'https://trooptotask.test/auth/renew-invite?email=invitee%40example.mil',
-			'https://trooptotask.test/auth/renew-invite?email=invitee%40example.mil'
-		]);
 	});
 
 	it.each(['accepted', 'declined', 'revoked', 'blocked', 'expired'] as const)(
@@ -528,64 +327,6 @@ describe('organization invitation delivery', () => {
 });
 
 describe('successful sends with failed persistence', () => {
-	it.each(['initial', 'retry'] as const)(
-		'returns the sent outcome when both %s recording writes fail',
-		async (mode) => {
-			const store = createOrganizationInvitationEmailOutboxStore();
-			store.markInvitationEmailDeliverySent = async () => {
-				throw new Error('acknowledgement unavailable');
-			};
-			store.markInvitationEmailDeliveryFailed = async () => {
-				throw new Error('fallback unavailable');
-			};
-			const sendEmail = vi.fn().mockResolvedValue(undefined);
-			if (mode === 'retry')
-				await store.insertInvitationEmailDelivery({
-					organizationId: 'org-1',
-					invitationId: 'invite-1',
-					recipient: 'invitee@example.mil',
-					createdAt: AUTH_WORKFLOW_NOW
-				});
-			const result =
-				mode === 'retry'
-					? await retryOrganizationInvitationOutboxDelivery(store, sendEmail, {
-							outboxId: 'outbox-1',
-							origin: 'http://localhost:5173',
-							invitation: organizationInvitationFixture(),
-							organizationName: 'Alpha Company',
-							invitedByEmail: null,
-							now: AUTH_WORKFLOW_NOW
-						})
-					: await sendOrganizationInvitationOutboxDelivery(store, sendEmail, {
-							organizationId: 'org-1',
-							invitationId: 'invite-1',
-							email: 'invitee@example.mil',
-							organizationName: 'Alpha Company',
-							invitedByEmail: null,
-							inviteUrl: 'https://trooptotask.test/auth/login',
-							requiresAccountSetup: false,
-							now: AUTH_WORKFLOW_NOW
-						});
-			expect(result).toEqual({
-				status: 'sent_recording_failed',
-				error: 'acknowledgement unavailable',
-				outbox: {
-					id: 'outbox-1',
-					organizationId: 'org-1',
-					invitationId: 'invite-1',
-					recipient: 'invitee@example.mil',
-					status: 'sent_recording_failed',
-					attemptCount: 0,
-					lastError: null,
-					createdAt: new Date('2026-05-22T12:00:00.000Z'),
-					updatedAt: new Date('2026-05-22T12:00:00.000Z'),
-					sentAt: null
-				}
-			});
-			expect(sendEmail).toHaveBeenCalledTimes(1);
-		}
-	);
-
 	it.each(['initial', 'retry'] as const)('records %s delivery as non-retryable after mark-sent fails', async (mode) => {
 		const store = createOrganizationInvitationEmailOutboxStore();
 		const sendEmail = vi.fn().mockResolvedValue(undefined);

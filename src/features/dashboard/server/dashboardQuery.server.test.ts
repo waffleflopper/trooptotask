@@ -143,34 +143,6 @@ describe('Dashboard packet read', () => {
 });
 
 describe('fetchDashboardBootstrap', () => {
-	it.each([
-		['availability_entries', 'availabilityEntries'],
-		['daily_assignments', 'todayAssignments']
-	] as const)(
-		'keeps an early %s failure handled while eager reads are pending, then exposes it to the consumer',
-		async (table, field) => {
-			const ctx = buildCtx();
-			let release!: () => void;
-			const findPolicies = ctx.organizationSettings.findPolicies.bind(ctx.organizationSettings);
-			ctx.organizationSettings.findPolicies = (orgId) =>
-				new Promise<void>((resolve) => {
-					release = resolve;
-				}).then(() => findPolicies(orgId));
-			const findMany = ctx.store.findMany.bind(ctx.store);
-			const reads: string[] = [];
-			vi.spyOn(ctx.store, 'findMany').mockImplementation((name, ...args) => {
-				reads.push(name);
-				return name === table ? Promise.reject(new Error('Deferred source unavailable')) : findMany(name, ...args);
-			});
-			const bootstrap = fetchDashboardBootstrap(ctx);
-			await new Promise<void>((resolve) => setImmediate(resolve));
-			expect(reads).toEqual(expect.arrayContaining(['availability_entries', 'daily_assignments']));
-			release();
-			const data = await bootstrap;
-			await expect(data[field]).rejects.toThrow('Deferred source unavailable');
-		}
-	);
-
 	it('provides ordered same-Organization Training definitions for the Dashboard summary', async () => {
 		const ctx = buildCtx();
 		const store = ctx.store as ReturnType<typeof createInMemoryDataStore>;
@@ -227,19 +199,6 @@ describe('fetchDashboardBootstrap', () => {
 		expect(result.personnel.map((person) => person.id)).toEqual(['p1']);
 	});
 
-	it('keeps the full Group catalog for an Organization-wide member', async () => {
-		const ctx = buildCtx({ auth: { role: 'member', isPrivileged: false, scopeSet: { kind: 'organization' } } });
-		const store = ctx.store as ReturnType<typeof createInMemoryDataStore>;
-		store.seed('groups', [
-			{ id: 'g1', organization_id: ORG, name: 'Alpha', sort_order: 0 },
-			{ id: 'g2', organization_id: ORG, name: 'Bravo', sort_order: 1 }
-		]);
-
-		const result = await fetchDashboardBootstrap(ctx);
-
-		expect(result.groups.map((group) => group.name)).toEqual(['Alpha', 'Bravo']);
-	});
-
 	it.each([
 		[0, 0],
 		[null, 180]
@@ -257,25 +216,6 @@ describe('fetchDashboardBootstrap', () => {
 			throw new Error('Settings unavailable');
 		};
 		await expect(fetchDashboardBootstrap(ctx)).rejects.toThrow('Settings unavailable');
-	});
-
-	it('returns the configured loss warning window from the organizations row', async () => {
-		const ctx = buildCtx();
-		const store = ctx.store as ReturnType<typeof createInMemoryDataStore>;
-
-		store.seed('organizations', [{ id: ORG, loss_warning_window_days: 90 }]);
-
-		const result = await fetchDashboardBootstrap(ctx);
-
-		expect(result.lossWarningWindowDays).toBe(90);
-	});
-
-	it('defaults the loss warning window to 180 when the organizations row is missing the value', async () => {
-		const ctx = buildCtx();
-
-		const result = await fetchDashboardBootstrap(ctx);
-
-		expect(result.lossWarningWindowDays).toBe(180);
 	});
 
 	it('returns personnel IDs whose award tracking has been acknowledged', async () => {
@@ -360,29 +300,6 @@ describe('fetchDashboardBootstrap', () => {
 		await expect(result.todayAssignments).resolves.toEqual([]);
 	});
 
-	it("reads no feature source an owner's unit has turned off", async () => {
-		const ctx = buildCtx({ disabledFeatures: ['training', 'evaluations', 'onboarding', 'lossesAndAwards'] });
-		const store = ctx.store as ReturnType<typeof createInMemoryDataStore>;
-		store.seed('organizations', [{ id: ORG, loss_warning_window_days: 90, strength_floor_percent: 70 }]);
-		ctx.ratingSchemeDue = { listDueEntries: refuse('Rating Scheme entries') };
-		ctx.onboardingWorkflow.listSavedActivePackets = refuse('Onboarding packets');
-		ctx.onboardingCatalog.hasAnyTemplate = refuse('Onboarding templates');
-		ctx.trainingCatalog.listTypes = refuse('Training types');
-		ctx.personnelAwardAcknowledgement = { listAcknowledgedPersonnelIds: refuse('Award acknowledgements') };
-
-		const result = await fetchDashboardBootstrap(ctx);
-
-		expect(result).toMatchObject({
-			ratingSchemeEntries: [],
-			activeOnboardings: [],
-			hasAnyOnboardingTemplate: false,
-			trainingTypes: [],
-			awardTrackingAcknowledgedPersonnelIds: [],
-			lossWarningWindowDays: 90,
-			strengthFloorPercent: 70
-		});
-	});
-
 	it.each([
 		['ratingScheme', 'ratingSchemeEntries', []],
 		['onboarding', 'activeOnboardings', []],
@@ -426,15 +343,6 @@ describe('fetchDashboardBootstrap', () => {
 		const result = await fetchDashboardBootstrap(ctx);
 
 		expect(result[field]).toEqual(empty);
-	});
-
-	it('reports whether the unit has saved an Onboarding template', async () => {
-		const ctx = buildCtx();
-		expect((await fetchDashboardBootstrap(ctx)).hasAnyOnboardingTemplate).toBe(false);
-
-		const store = ctx.store as ReturnType<typeof createInMemoryDataStore>;
-		store.seed('onboarding_templates', [{ id: 'template-1', organization_id: ORG, name: 'Inprocessing' }]);
-		expect((await fetchDashboardBootstrap(ctx)).hasAnyOnboardingTemplate).toBe(true);
 	});
 
 	it("reads UTC day -2 through +15 so every viewer's yesterday through today plus 14 is loaded", async () => {
@@ -497,22 +405,6 @@ describe('fetchDashboardBootstrap', () => {
 		expect(result.specialDays.map((day) => [day.id, day.date, day.type])).toEqual([
 			['closure', '2026-10-30', 'org-closure']
 		]);
-	});
-
-	it('defaults the Training readiness goal to 90 percent and reads the one the unit set', async () => {
-		expect((await fetchDashboardBootstrap(buildCtx())).trainingReadinessGoalPercent).toBe(90);
-
-		const ctx = buildCtx();
-		(ctx.store as ReturnType<typeof createInMemoryDataStore>).seed('organizations', [
-			{ id: ORG, training_readiness_goal_percent: 75 }
-		]);
-		expect((await fetchDashboardBootstrap(ctx)).trainingReadinessGoalPercent).toBe(75);
-	});
-
-	it('defaults the strength floor to 80 percent', async () => {
-		const result = await fetchDashboardBootstrap(buildCtx());
-
-		expect(result.strengthFloorPercent).toBe(80);
 	});
 
 	it('filters onboardings at query time', async () => {

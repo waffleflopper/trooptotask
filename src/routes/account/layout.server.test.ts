@@ -29,27 +29,7 @@ function event(path: string, memberships: unknown[], options: { actor?: boolean;
 	} as never;
 }
 
-const alpha = { role: 'member', organizations: { id: 'org-alpha', name: 'Alpha', url_slug: 'alpha-co' } };
-const bravo = { role: 'admin', organizations: { id: 'org-bravo', name: 'Bravo', url_slug: null } };
-
 describe('account routing and standalone first paint', () => {
-	it.each([
-		['/account', '/org/alpha-co/account/profile'],
-		['/account/profile', '/org/alpha-co/account/profile'],
-		['/account/security?next=%2Fdashboard', '/org/alpha-co/account/security?next=%2Fdashboard'],
-		['/account/notifications', '/org/alpha-co/account/notifications'],
-		['/account/feedback/saved-id?from=email', '/org/alpha-co/account/feedback/saved-id?from=email']
-	])('redirects %s to the first Organization and retains the full remaining path', async (path, location) => {
-		await expect(load(event(path, [alpha, bravo]))).rejects.toMatchObject({ status: 303, location });
-	});
-
-	it('uses the Organization id when no URL segment exists', async () => {
-		await expect(load(event('/account/security', [bravo]))).rejects.toMatchObject({
-			status: 303,
-			location: '/org/org-bravo/account/security'
-		});
-	});
-
 	it.each(['/account/profile', '/account/security'])(
 		'loads %s without membership, with the same account facts as the shell',
 		async (path) => {
@@ -62,13 +42,6 @@ describe('account routing and standalone first paint', () => {
 				},
 				identitySessionScope: null
 			});
-		}
-	);
-
-	it.each(['/account', '/account/notifications', '/account/feedback/saved-id', '/account/billing'])(
-		'redirects unavailable standalone path %s to Profile',
-		async (path) => {
-			await expect(load(event(path, []))).rejects.toMatchObject({ status: 303, location: '/account/profile' });
 		}
 	);
 

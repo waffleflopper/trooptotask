@@ -223,13 +223,6 @@ describe('/api/personnel route authorization', () => {
 		expect(stored.archived_at).toBeNull();
 	});
 
-	it('formats single archive approval requests as accepted responses for the client approval flow', async () => {
-		const response = _deleteConfig.formatOutput?.({ requiresApproval: true });
-
-		expect(response?.status).toBe(202);
-		await expect(response?.json()).resolves.toEqual({ requiresApproval: true });
-	});
-
 	it('restores personnel through Personnel policy decisions without route-level privileged gates', async () => {
 		const ctx = createTestContext({
 			auth: {

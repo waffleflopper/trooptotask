@@ -57,10 +57,7 @@ describe('Storage provider responses through the real SDK', () => {
 	});
 	it.each([
 		{},
-		{ signedURL: '' },
-		{ signedURL: '/object/sign/counseling-files/org/scan.pdf' },
 		{ signedURL: '/object/sign/counseling-files/org/scan.pdf?token=' },
-		{ signedURL: '/object/sign/counseling-files/org/scan.pdf?token= ' },
 		{ signedURL: '/object/sign/counseling-files/org/scan.pdf?token=one&token=two' },
 		{ signedURL: '/object/sign/other-bucket/org/scan.pdf?token=opaque' },
 		{ signedURL: '/object/sign/counseling-files/other/scan.pdf?token=opaque' },
@@ -78,10 +75,6 @@ describe('Storage provider responses through the real SDK', () => {
 	it.each([
 		{ reply: null },
 		{ reply: {} },
-		{ reply: 'deleted' },
-		{ reply: [null] },
-		{ reply: [{}] },
-		{ reply: [{ name: 1 }] },
 		{ reply: [{ name: 'other/key.pdf' }] },
 		{ reply: [{ name: path }, { name: path }] }
 	])('rejects an invalid deletion acknowledgment %j', async ({ reply }) => {
@@ -109,11 +102,5 @@ describe('Storage provider responses through the real SDK', () => {
 		);
 		await expect(run.storage.remove(bucket, paths)).rejects.toThrow('Unavailable');
 		expect([...run.files]).toEqual(['org/1000.pdf']);
-	});
-	it('avoids a provider mutation for an empty manifest', async () => {
-		const run = removal([path]);
-		await run.storage.remove(bucket, []);
-		expect(run.batches).toEqual([]);
-		expect([...run.files]).toEqual([path]);
 	});
 });

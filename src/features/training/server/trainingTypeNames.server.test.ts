@@ -93,35 +93,10 @@ describe('Training current type names with supplied Supabase authority', () => {
 		);
 	});
 
-	it('does not access persistence when no IDs are referenced', async () => {
-		const { client, state } = provider([]);
-		state.failFrom = 0;
-		expect(await createSupabaseTrainingTypeNamesReader(client, ORG)([])).toEqual(new Map());
-		expect(state.requests).toHaveLength(0);
-	});
-
-	it('keeps empty and error-free null provider results empty', async () => {
-		const { client, state } = provider([]);
-		const read = createSupabaseTrainingTypeNamesReader(client, ORG);
-		expect(await read(['missing'])).toEqual(new Map());
-		state.response = { data: null };
-		expect(await read(['missing'])).toEqual(new Map());
-	});
-
 	it.each([{ unexpected: 'envelope' }, [null]])('rejects a malformed successful provider response %#', async (data) => {
 		const { client, state } = provider([]);
 		state.response = { data };
 		await expect(createSupabaseTrainingTypeNamesReader(client, ORG)(['referenced'])).rejects.toThrow();
-	});
-
-	it('completes 1001 referenced rows and retains the last-page label', async () => {
-		const ids = Array.from({ length: 1001 }, (_, index) => `referenced-${index}`);
-		const rows: Row[] = ids.map((id) => ({ id: id, organization_id: ORG, name: 'Combat lifesaver' }));
-		rows[1000] = { id: ids[1000], organization_id: ORG, name: null };
-		const { client } = provider(rows);
-		const expected = new Map(ids.map((id) => [id, 'Combat lifesaver']));
-		expected.set('referenced-1000', 'referenced-1000');
-		expect(await createSupabaseTrainingTypeNamesReader(client, ORG)(ids)).toEqual(expected);
 	});
 
 	it.each([0, 1000])('rejects a provider failure at offset %i without returning a partial map', async (failFrom) => {

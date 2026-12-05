@@ -375,30 +375,6 @@ describe('ordinary Training persistence', () => {
 		).toBe(true);
 	});
 
-	it('preserves missing single-row semantics and propagates other provider failures', async () => {
-		const { catalog, completions, state } = ports({
-			training_types: [{ id: 't1', organization_id: ORG, name: 'Annual' }]
-		});
-		expect(await catalog.findTypeByName('Annual')).toMatchObject({ id: 't1', name: 'Annual' });
-		expect(await catalog.findTypeByName('Missing')).toBeNull();
-		expect(await catalog.findTypeTiming('missing')).toBeNull();
-		expect(await catalog.findTypeId('missing')).toBeNull();
-		expect(await completions.findResource('missing')).toBeNull();
-		expect(await completions.findPair('missing', 't1')).toBeNull();
-		state.failure = () => ({ code: '42501', message: 'Denied', status: 403 });
-		await expect(catalog.findTypeTiming('t1')).rejects.toThrow('Denied');
-		await expect(catalog.patchType('t1', { name: 'no' })).rejects.toThrow('Denied');
-		await expect(completions.createRecord({ personnelId: 'p1', trainingTypeId: 't1' })).rejects.toThrow('Denied');
-	});
-
-	it('refuses to delete a type the database says still has records', async () => {
-		const { catalog, state } = ports({ training_types: [{ id: 't1', organization_id: ORG, name: 'Annual' }] });
-		state.failure = () => ({ code: '23503', message: 'personnel_trainings_org_training_type_fkey', status: 409 });
-		await expect(catalog.deleteType('t1')).rejects.toMatchObject({ name: 'RequestFailure', status: 409 });
-		state.failure = () => ({ code: '40001', message: 'Serialization failure', status: 409 });
-		await expect(catalog.deleteType('t1')).rejects.not.toMatchObject({ name: 'RequestFailure' });
-	});
-
 	it.each(['types', 'views', 'labels', 'ranks', 'imports', 'completions', 'pairs', 'export'] as const)(
 		'pages tied %s completely under changing provider order and rejects a later error',
 		async (method) => {

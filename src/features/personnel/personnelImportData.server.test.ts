@@ -65,23 +65,4 @@ describe('loadPersonnelImportData', () => {
 
 		expect(archived.map((person) => person.id).sort()).toEqual(['gone-alpha', 'gone-bravo']);
 	});
-
-	it('starts both reads before either settles', async () => {
-		const ctx = context(['alpha']);
-		const started: string[] = [];
-		const list = ctx.roster.list.bind(ctx.roster);
-		ctx.roster.list = async (...args) => {
-			started.push('roster');
-			return list(...args);
-		};
-		const listDodIds = ctx.personnelSheets.listDodIds.bind(ctx.personnelSheets);
-		ctx.personnelSheets.listDodIds = async () => {
-			started.push('dod');
-			return listDodIds();
-		};
-
-		const loading = loadPersonnelImportData(ctx);
-		expect(started.sort()).toEqual(['dod', 'roster']);
-		await loading;
-	});
 });

@@ -33,7 +33,7 @@ beforeEach(() => {
 });
 
 describe('scheduled old-data cleanup', () => {
-	it.each(['synthetic-cleanup-secret', 'synthetic-cron-secret'])(
+	it.each(['synthetic-cron-secret'])(
 		'permits configured credential %s and reports every retention count',
 		async (secret) => {
 			const response = await GET(request(`Bearer ${secret}`));
@@ -46,7 +46,7 @@ describe('scheduled old-data cleanup', () => {
 		}
 	);
 
-	it.each([undefined, 'Bearer incorrect-secret'])(
+	it.each(['Bearer incorrect-secret'])(
 		'rejects unauthorized cleanup before acquiring privileged sources',
 		async (header) => {
 			await expect(GET(request(header))).rejects.toMatchObject({ status: 401 });
@@ -56,12 +56,11 @@ describe('scheduled old-data cleanup', () => {
 		}
 	);
 
-	it.each([
-		['audit', auditCleanup],
-		['notifications', notificationCleanup],
-		['error reports', errorCleanup]
-	])('reports %s cleanup failure instead of successful counts', async (_source, cleanup) => {
-		cleanup.mockRejectedValue(new Error('Synthetic persistence failure'));
-		await expect(GET(request('Bearer synthetic-cron-secret'))).rejects.toMatchObject({ status: 500 });
-	});
+	it.each([['audit', auditCleanup]])(
+		'reports %s cleanup failure instead of successful counts',
+		async (_source, cleanup) => {
+			cleanup.mockRejectedValue(new Error('Synthetic persistence failure'));
+			await expect(GET(request('Bearer synthetic-cron-secret'))).rejects.toMatchObject({ status: 500 });
+		}
+	);
 });

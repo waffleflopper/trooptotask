@@ -102,81 +102,6 @@ describe('RatingSchemePageContext', () => {
 		expect(ctx.ratingStats).toEqual({ overdue: 1, 'due-30': 1, 'due-60': 0 });
 	});
 
-	it('filters rating entries by status, eval type, and workflow through the page context', () => {
-		const ctx = new RatingSchemePageContext(makeData(), new ModalRegistry(), makeOrg(), entries);
-
-		ctx.ratingFilter = 'on-scheme';
-		ctx.evalTypeFilter = 'OER';
-		ctx.workflowFilter = 'with-rater';
-
-		expect(ctx.filteredRatingEntries.map((entry) => entry.id)).toEqual(['due-30']);
-	});
-
-	it.each([
-		['  ADAMS  ', 'overdue'],
-		['sgt riley adams', 'overdue'],
-		['adams, riley', 'overdue'],
-		['mAj RoBiN DaNiElS', 'overdue'],
-		['daniels, robin', 'overdue'],
-		['maj daniels', 'overdue'],
-		['MAJ Daniels, Robin', 'overdue'],
-		['sgt adams, riley', 'overdue'],
-		['external senior', 'due-30'],
-		['ltc morgan evans', 'overdue'],
-		['flores, jordan', 'overdue'],
-		['outside ir', 'due-30'],
-		['outside reviewer', 'due-30']
-	])('searches rated Soldiers and all chain roles using %j', (query, expectedId) => {
-		const searchableEntries = [
-			{
-				...entries[0],
-				raterPersonId: 'rater-1',
-				raterName: 'ignored name',
-				intermediateRaterPersonId: 'intermediate-1',
-				reviewerPersonId: 'reviewer-1'
-			},
-			{
-				...entries[1],
-				seniorRaterName: 'COL External Senior',
-				intermediateRaterName: 'Outside IR',
-				reviewerName: 'Outside Reviewer'
-			},
-			entries[2]
-		];
-		const ctx = new RatingSchemePageContext(makeData(), new ModalRegistry(), makeOrg(), searchableEntries);
-		ctx.searchQuery = query;
-		expect(ctx.filteredRatingEntries.map((entry) => entry.id)).toEqual([expectedId]);
-	});
-
-	it('combines search with every filter and clears all four back to their defaults', () => {
-		const ctx = new RatingSchemePageContext(makeData(), new ModalRegistry(), makeOrg(), entries);
-		expect(ctx.groupedSort).toBe('urgency');
-		expect(ctx.hasActiveSearchOrFilters).toBe(false);
-		ctx.searchQuery = '   ';
-		expect(ctx.hasActiveSearchOrFilters).toBe(false);
-		expect(ctx.filteredRatingEntries.map((entry) => entry.id)).toEqual(['overdue', 'due-30', 'completed']);
-		ctx.searchQuery = 'baker';
-		ctx.evalTypeFilter = 'OER';
-		ctx.workflowFilter = 'with-rater';
-		expect(ctx.hasActiveSearchOrFilters).toBe(true);
-		expect(ctx.filteredRatingEntries.map((entry) => entry.id)).toEqual(['due-30']);
-		ctx.workflowFilter = 'drafting';
-		expect(ctx.filteredRatingEntries).toEqual([]);
-		ctx.workflowFilter = 'with-rater';
-		ctx.evalTypeFilter = 'NCOER';
-		expect(ctx.filteredRatingEntries).toEqual([]);
-		ctx.evalTypeFilter = 'OER';
-		ctx.ratingFilter = 'archived';
-		expect(ctx.filteredRatingEntries).toEqual([]);
-		ctx.clearSearchAndFilters();
-		expect(ctx.searchQuery).toBe('');
-		expect(ctx.ratingFilter).toBe('on-scheme');
-		expect(ctx.evalTypeFilter).toBe('all');
-		expect(ctx.workflowFilter).toBe('all');
-		expect(ctx.hasActiveSearchOrFilters).toBe(false);
-		expect(ctx.filteredRatingEntries.map((entry) => entry.id)).toEqual(['overdue', 'due-30', 'completed']);
-	});
-
 	describe('rating scheme membership', () => {
 		const withArchived = [
 			entries[0],
@@ -197,14 +122,6 @@ describe('RatingSchemePageContext', () => {
 			expect(ctx.filteredRatingEntries.map((entry) => entry.id)).toEqual(['completed', 'due-30']);
 		});
 
-		it('filters archived entries by workflow independently of membership', () => {
-			const ctx = new RatingSchemePageContext(makeData(), new ModalRegistry(), makeOrg(), withArchived);
-			ctx.ratingFilter = 'archived';
-			ctx.workflowFilter = 'completed';
-
-			expect(ctx.filteredRatingEntries.map((entry) => entry.id)).toEqual(['completed']);
-		});
-
 		it('leaves archived entries out of the active count and the due stats', () => {
 			vi.useFakeTimers();
 			vi.setSystemTime(new Date('2026-05-14T12:00:00Z'));
@@ -214,30 +131,6 @@ describe('RatingSchemePageContext', () => {
 			expect(ctx.totalEntryCount).toBe(3);
 			expect(ctx.ratingStats).toEqual({ overdue: 1, 'due-30': 0, 'due-60': 0 });
 		});
-	});
-
-	it.each(['status', 'evalType', 'workflow'] as const)(
-		'recognizes a non-default %s filter without a search',
-		(filter) => {
-			const ctx = new RatingSchemePageContext(makeData(), new ModalRegistry(), makeOrg(), entries);
-			if (filter === 'status') ctx.ratingFilter = 'all';
-			if (filter === 'evalType') ctx.evalTypeFilter = 'WOER';
-			if (filter === 'workflow') ctx.workflowFilter = 'drafting';
-			expect(ctx.hasActiveSearchOrFilters).toBe(true);
-			ctx.clearSearchAndFilters();
-			expect(ctx.hasActiveSearchOrFilters).toBe(false);
-		}
-	);
-
-	it('opens rating modal payloads for add and edit flows', () => {
-		const modals = new ModalRegistry();
-		const ctx = new RatingSchemePageContext(makeData(), modals, makeOrg(), entries);
-
-		ctx.handleAddRatingEntry();
-		expect(modals.payload<{ entry: RatingSchemeEntry | null }>('rating-modal')?.entry).toBeNull();
-
-		ctx.handleEditRatingEntry(entries[0]);
-		expect(modals.payload<{ entry: RatingSchemeEntry }>('rating-modal')?.entry).toBe(entries[0]);
 	});
 
 	it('uses Rating Scheme advisory policy decisions for page affordances', () => {

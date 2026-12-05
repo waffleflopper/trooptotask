@@ -206,7 +206,7 @@ Preconditions: doctor passes; `$V seed da6` returns `staffDuty` and `chargeOfQua
   or carried starting numbers uses the earlier of that date and its first person assignment, so earlier duty appears.
   `roster_forms` and `roster_starting_numbers` accept writes only inside `close_roster_form` and
   `set_roster_starting_numbers`, even from the service role, so the seed cannot backdate history and a malformed saved record cannot be planted. `src/features/calendar/da6Operations.server.test.ts`
-  and `components/da6/Da6Page.test.ts` prove the unreadable-record load error.
+  proves the unreadable-record load error.
 - A full-page `take_screenshot` captures only the viewport, because the app scrolls inside its main region. Scroll the
   main region for the lower part.
 - `take_screenshot` with `filePath` writes the image; `tool ... --text --save` writes only the text reply.

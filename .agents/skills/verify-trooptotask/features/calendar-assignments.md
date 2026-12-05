@@ -546,8 +546,7 @@ August 2026, day for day.`, `Fills 1 slot.` (Sun 20 Sept from Thu 20 Aug), and `
 - Reloading the planner opens the month in the `ttt-calendar-anchor-date` cookie, the last month either Calendar view
   showed. With no cookie, or 30 days after the last move, it opens the current month. Use `Today` or `Previous month`
   before rereading another month's slots. The store opens on the first of the cookie's month, so a day-31 anchor, which
-  the shared navigation steps from the first of the month, is not reachable from the planner and is proved in
-  `CalendarPeriodNavigation.test.ts`.
+  the shared navigation steps from the first of the month, is not reachable from the planner.
 - Drive `planner-refresh` with the [workspace refresh](README.md#workspace-refresh) drive. A refresh rebuilds the
   workspace around the anchor cookie, so after showing a far month in the planner, move Calendar back to `Today` in a
   second tab and close it before the drive; otherwise the shown month becomes a workspace month and only the month

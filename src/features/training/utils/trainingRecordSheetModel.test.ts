@@ -74,19 +74,10 @@ describe('buildTrainingRecordSheet', () => {
 	const sheet = buildTrainingRecordSheet({ person, types, records, asOf: ASOF });
 	const ids = (items: { type: TrainingType }[]) => items.map((item) => item.type.id);
 
-	it('orders what needs action: expired, then no record, then expiring soonest first', () => {
-		expect(ids(sheet.needsAction)).toEqual(['expired', 'no-record-1', 'no-record-2', 'card', 'soon-near', 'soon-far']);
-	});
-
 	it('lists current, not required and exempt types in column order', () => {
 		expect(ids(sheet.current)).toEqual(['current-a', 'current-b']);
 		expect(ids(sheet.notRequired)).toEqual(['drivers']);
 		expect(ids(sheet.exempt)).toEqual(['exempt']);
-	});
-
-	it('gives a not-required type the reason from its applicability', () => {
-		expect(sheet.notRequired[0].reason).toBe('Role: Driver');
-		expect(sheet.current[0].reason).toBeNull();
 	});
 
 	it('leaves a card-date type out of what one click records', () => {

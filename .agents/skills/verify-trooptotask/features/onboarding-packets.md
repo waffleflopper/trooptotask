@@ -113,9 +113,7 @@ SQL or target IDs. Its `capture`, `fault-on`, `fault-off` and `wait` modes requi
 seed capture and durable evidence root. Follow the
 [packet recipe](onboarding-packets.md#supported-step-operations-and-inactive-removal) for preparation, exact commands,
 observed ordering and cleanup. A successfully installed fault stays armed until `fault-off`; remove it before cleaning
-seeds. Offline guards run with
-`PYTHONDONTWRITEBYTECODE=1 python3 .agents/skills/verify-trooptotask/helpers/onboarding-removal-provider.test.py`; they
-establish no live provider or application outcome.
+seeds.
 
 `seed onboarding-legacy` records a temporary Alpha Person, null-template active packet and three retained progress/note
 witnesses before writes. It provides matching Orientation/Paperwork and unmatched Historic task for ordinary visible
@@ -797,8 +795,7 @@ parent is a failure. Restore both faults with `fault-off`, prove every owned fun
 native draft. The retry must save exactly one complete three-step packet with the original prepared
 defaults/Training-presence behavior, retained input and matching reload; a 409 retaining an empty parent is a failure.
 
-Run `PYTHONDONTWRITEBYTECODE=1 python3 .agents/skills/verify-trooptotask/helpers/onboarding-start-provider.test.py` for
-target and cleanup guard checks; those are not provider acceptance. SQL/ordinary-client checks separately own
+SQL/ordinary-client checks separately own
 transaction rollback, the caller check before Start writes as its owner, grants, scope denials, template-derived steps,
 simultaneous Starts and populated upgrade. They do not substitute for native Start/error/retry/reload. Capture every
 generated parent/step ID before seed cleanup, verify actual cascade absence and full originals, finish doctor and exact

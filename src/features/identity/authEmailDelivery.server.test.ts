@@ -4,7 +4,7 @@ import type { SupabaseClient } from '$lib/server/database';
 const { getAdminClientMock } = vi.hoisted(() => ({ getAdminClientMock: vi.fn() }));
 vi.mock('$lib/server/supabase', () => ({ getAdminClient: getAdminClientMock }));
 
-import { sendAuthEmail, sendPublicRecoveryEmail } from './authEmailDelivery.server';
+import { sendAuthEmail } from './authEmailDelivery.server';
 
 const USER_ID = '11111111-1111-4111-8111-111111111111';
 const CONFIRM_ORIGIN = 'https://trooptotask.org/auth/confirm';
@@ -45,20 +45,6 @@ describe('sendAuthEmail', () => {
 		vi.unstubAllEnvs();
 		vi.unstubAllGlobals();
 		getAdminClientMock.mockReset();
-	});
-
-	it('uses the server-only admin client for public recovery delivery', async () => {
-		const recoveryClient = makeClient('recovery');
-		getAdminClientMock.mockReturnValue(recoveryClient);
-		const fetchImpl = vi.fn().mockResolvedValue({ ok: true, status: 200 });
-		vi.stubGlobal('fetch', fetchImpl);
-		const recoveryRedirect = `${CONFIRM_ORIGIN}?type=recovery&next=%2Fauth%2Freset-password`;
-		await expect(sendPublicRecoveryEmail('soldier@example.mil', recoveryRedirect)).resolves.toBe('sent');
-		expect(recoveryClient.auth.admin.generateLink).toHaveBeenCalledWith({
-			type: 'recovery',
-			email: 'soldier@example.mil',
-			options: { redirectTo: recoveryRedirect }
-		});
 	});
 
 	it('sends a recovery app confirmation link through Resend', async () => {

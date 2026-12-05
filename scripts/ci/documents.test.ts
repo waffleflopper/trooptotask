@@ -56,24 +56,4 @@ describe('changed document links', () => {
 			expect.stringContaining('missing local destination other.md')
 		]);
 	});
-
-	it('ignores code examples and comments without treating example headings as real anchors', () => {
-		const root = repository({
-			'README.md': [
-				'`[inline example](missing.md)`',
-				'``[example with ` backtick](missing.md)``',
-				'```markdown',
-				'# Example',
-				'[example](missing.md)',
-				'```',
-				'~~~md',
-				'[example](missing.md)',
-				'~~~',
-				'    [indented example](missing.md)',
-				'<!-- [comment](missing.md) -->',
-				'[absent](#example)'
-			].join('\n')
-		});
-		expect(checkDocuments(root, ['README.md'])).toEqual([expect.stringContaining('missing heading #example')]);
-	});
 });

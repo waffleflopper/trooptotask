@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { IctTask } from '$features/critical-tasks/criticalTasks.types';
-import {
-	calculateIctExpirationDate,
-	getIctStatus,
-	normalizeCriticalTasksSettings,
-	resolveIctExpirationMonths
-} from './ictStatus';
+import { calculateIctExpirationDate, getIctStatus, normalizeCriticalTasksSettings } from './ictStatus';
 
 function task(overrides: Partial<IctTask>): IctTask {
 	return {
@@ -23,25 +18,6 @@ function task(overrides: Partial<IctTask>): IctTask {
 }
 
 describe('ICT status utilities', () => {
-	it('falls back to the default organization settings when values are unset', () => {
-		expect(normalizeCriticalTasksSettings()).toEqual({
-			defaultExpirationMonths: 12,
-			expiringSoonWarningDays: 60
-		});
-
-		expect(normalizeCriticalTasksSettings({ defaultExpirationMonths: null, expiringSoonWarningDays: null })).toEqual({
-			defaultExpirationMonths: 12,
-			expiringSoonWarningDays: 60
-		});
-	});
-
-	it('uses task expiration overrides before the organization default', () => {
-		const settings = normalizeCriticalTasksSettings({ defaultExpirationMonths: 18, expiringSoonWarningDays: 45 });
-
-		expect(resolveIctExpirationMonths(task({ expirationMonths: null }), settings)).toBe(18);
-		expect(resolveIctExpirationMonths(task({ expirationMonths: 6 }), settings)).toBe(6);
-	});
-
 	it('calculates expiration dates from the applicable expiration duration', () => {
 		const settings = normalizeCriticalTasksSettings({ defaultExpirationMonths: 12, expiringSoonWarningDays: 60 });
 

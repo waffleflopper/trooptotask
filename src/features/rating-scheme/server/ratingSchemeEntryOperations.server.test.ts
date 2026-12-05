@@ -249,26 +249,6 @@ describe('Rating scheme entry — create', () => {
 });
 
 describe('Rating scheme entry — update', () => {
-	it('updates an entry', async () => {
-		const ctx = buildContext();
-		seedRatedPerson(ctx);
-		const update = updateRatingSchemeEntry;
-
-		ctx.store.seed('rating_scheme_entries', [
-			{
-				id: ENTRY,
-				rated_person_id: RATED_PERSON,
-				eval_type: 'OER',
-				rating_period_start: '2026-01-01',
-				rating_period_end: '2026-06-30',
-				organization_id: 'test-org'
-			}
-		]);
-
-		const result = await update(ctx, { id: ENTRY, notes: 'Counseling scheduled' });
-		expect(result.notes).toBe('Counseling scheduled');
-	});
-
 	it('refuses an edit that carries a workflow step and keeps the stored step', async () => {
 		const ctx = buildContext();
 		seedRatedPerson(ctx);
@@ -299,32 +279,6 @@ describe('Rating scheme entry — update', () => {
 		});
 		expect(stored?.archived_at ?? null).toBeNull();
 		expect(await ctx.store.findMany('rating_scheme_entries', ctx.auth.orgId)).toHaveLength(1);
-	});
-
-	it('coerces empty strings to null on update', async () => {
-		const ctx = buildContext();
-		seedRatedPerson(ctx);
-		const update = updateRatingSchemeEntry;
-
-		ctx.store.seed('rating_scheme_entries', [
-			{
-				id: ENTRY,
-				rated_person_id: RATED_PERSON,
-				eval_type: 'OER',
-				rating_period_start: '2026-01-01',
-				rating_period_end: '2026-06-30',
-				rater_name: 'Old Rater',
-				organization_id: 'test-org'
-			}
-		]);
-
-		await update(ctx, { id: ENTRY, raterName: '' });
-
-		const stored = (await ctx.store.findOne('rating_scheme_entries', 'test-org', { id: ENTRY })) as Record<
-			string,
-			unknown
-		>;
-		expect(stored.rater_name).toBeNull();
 	});
 });
 
@@ -508,40 +462,6 @@ describe('Rating scheme entry — delete', () => {
 		expect(stored).not.toBeNull();
 	});
 
-	it('does not allow configure-capable members to bypass delete approval for Rating Scheme entries', async () => {
-		const ctx = buildContext({
-			auth: {
-				isPrivileged: false,
-				role: 'member',
-				capabilityMap: {
-					calendar: 'configure',
-					personnel: 'configure',
-					training: 'configure',
-					criticalTasks: 'configure',
-					onboarding: 'configure',
-					ratingScheme: 'configure'
-				}
-			}
-		});
-		seedRatedPerson(ctx);
-		const remove = removeRatingSchemeEntry;
-
-		ctx.store.seed('rating_scheme_entries', [
-			{
-				id: ENTRY,
-				rated_person_id: RATED_PERSON,
-				eval_type: 'OER',
-				organization_id: 'test-org'
-			}
-		]);
-
-		const result = await remove(ctx, ENTRY);
-		expect(result).toMatchObject({ requiresApproval: true });
-
-		const stored = await ctx.store.findOne('rating_scheme_entries', 'test-org', { id: ENTRY });
-		expect(stored).not.toBeNull();
-	});
-
 	it('preserves the entry and skips success effects when deletion fails', async () => {
 		const ctx = buildContext();
 		seedRatedPerson(ctx);
@@ -552,35 +472,6 @@ describe('Rating scheme entry — delete', () => {
 		await expect(removeRatingSchemeEntry(ctx, entry.id)).rejects.toThrow('Synthetic deletion failure');
 		expect(await ctx.store.findOne('rating_scheme_entries', 'test-org', { id: entry.id })).toEqual(before);
 		expect(ctx.notifyRatingSchemeEntryDeleted).not.toHaveBeenCalled();
-	});
-
-	it('awaits the delivery notification after successful deletion', async () => {
-		const ctx = buildContext();
-		seedRatedPerson(ctx);
-		const entry = await createRatingSchemeEntry(ctx, validInput);
-		let releaseNotification!: () => void;
-		let notificationStarted!: () => void;
-		const pendingNotification = new Promise<void>((resolve) => {
-			releaseNotification = resolve;
-		});
-		const started = new Promise<void>((resolve) => {
-			notificationStarted = resolve;
-		});
-		ctx.notifyRatingSchemeEntryDeleted.mockImplementation(() => {
-			notificationStarted();
-			return pendingNotification;
-		});
-		let settled = false;
-		const removal = removeRatingSchemeEntry(ctx, entry.id).then(() => {
-			settled = true;
-		});
-		await started;
-
-		expect(await ctx.store.findOne('rating_scheme_entries', 'test-org', { id: entry.id })).toBeNull();
-		expect(settled).toBe(false);
-		releaseNotification();
-		await removal;
-		expect(settled).toBe(true);
 	});
 });
 

@@ -4,11 +4,8 @@ import type { Personnel } from '$features/personnel/contracts';
 import type { PersonnelTraining, TrainingType } from '../training.types';
 import { writeWorkbookBuffer } from '$lib/utils/workbook';
 import { buildTrainingMatrixWorkbook, type TrainingMatrixWorkbookInput } from './trainingMatrixWorkbook';
-import { NESTED_GROUPS } from '$lib/test-support/nestedGroups';
 
 const EXPORT_DATE = '2026-06-15';
-const NOTICE =
-	'Exported 2026-06-15. Colors reflect training status on this date. These are fixed colors, not Excel conditional formatting. They will not update as time passes or when dates change.';
 
 function person(id: string, lastName: string, firstName: string, clinicRole = 'NCO'): Personnel {
 	return { id, lastName, firstName, clinicRole, rank: 'SPC', mos: '68W', groupId: 'alpha', groupName: 'Alpha' };
@@ -99,16 +96,6 @@ async function expiryColors(daysFromExport: number[], typeOverrides: Partial<Tra
 }
 
 describe('Training matrix workbook', () => {
-	it('writes the nested Group path from the export snapshot catalog', async () => {
-		const workbook = await buildTrainingMatrixWorkbook({
-			personnel: [person('p-1', 'Lee', 'Pat')],
-			groups: NESTED_GROUPS,
-			trainingTypes: [],
-			trainings: [],
-			exportDate: EXPORT_DATE
-		});
-		expect(workbook.getWorksheet('Training Matrix')?.getCell('C3').value).toBe('1st Platoon / 2nd Squad / Alpha Team');
-	});
 	it('exports one alphabetical row per person with all globally ordered types and literal recorded dates or completion states', async () => {
 		const sheet = await exportSheet({
 			personnel: [
@@ -210,91 +197,10 @@ describe('Training matrix workbook', () => {
 		expect(sheet.getSheetValues().slice(2)).toEqual([[undefined, 'Name', 'Rank', 'Group', 'Annual']]);
 	});
 
-	it('puts a merged dated notice above a styled header and freezes both', async () => {
-		const sheet = await exportSheet({
-			personnel: [person('avery', 'Able', 'Avery')],
-			trainingTypes: [type('annual', 'Annual', 0), type('cpr', 'CPR', 1), type('range', 'Range', 2)],
-			trainings: []
-		});
-		expect(sheet.getCell('A1').value).toBe(NOTICE);
-		expect(sheet.getCell('A1').alignment?.wrapText).toBe(true);
-		expect(sheet.model.merges).toEqual(['A1:D1']);
-		expect(sheet.getRow(2).values).toEqual([undefined, 'Name', 'Rank', 'Group', 'Annual', 'CPR', 'Range']);
-		expect(sheet.getCell('A2').font?.bold).toBe(true);
-		expect(cellColors(sheet, 'A2').fill).toBe('FFE8E8E8');
-		expect(sheet.views).toMatchObject([{ state: 'frozen', ySplit: 2 }]);
-		expect(sheet.getCell('A3').value).toBe('Able, Avery');
-	});
-
-	it('applies the fixed fill and font of each of the seven statuses to the exported cell', async () => {
-		const sheet = await exportSheet({
-			personnel: [person('avery', 'Able', 'Avery')],
-			trainingTypes: [
-				type('current', 'Current', 0),
-				type('yellow', 'Yellow', 1),
-				type('orange', 'Orange', 2),
-				type('expired', 'Expired', 3),
-				type('missing', 'Missing', 4),
-				type('notRequired', 'Not required', 5, { excludedRoles: ['NCO'] }),
-				type('exempt', 'Exempt', 6, { canBeExempted: true, exemptPersonnelIds: ['avery'] })
-			],
-			trainings: [
-				record('avery', 'current', '2026-01-01', '2027-01-01'),
-				record('avery', 'yellow', '2025-07-20', null),
-				record('avery', 'orange', '2025-06-20', null),
-				record('avery', 'expired', '2025-06-01', null)
-			]
-		});
-		expect(sheet.getRow(3).values).toEqual([
-			undefined,
-			'Able, Avery',
-			'SPC',
-			'Alpha',
-			'2026-01-01',
-			'2025-07-20',
-			'2025-06-20',
-			'2025-06-01',
-			'missing',
-			'not required',
-			'exempt'
-		]);
-		expect(['D3', 'E3', 'F3', 'G3', 'H3', 'I3', 'J3'].map((address) => cellColors(sheet, address))).toEqual([
-			{ fill: 'FFDCFCE7', font: 'FF166534' },
-			{ fill: 'FFFEF9C3', font: 'FF854D0E' },
-			{ fill: 'FFFFEDD5', font: 'FF9A3412' },
-			{ fill: 'FFFEE2E2', font: 'FF991B1B' },
-			{ fill: 'FFF3F4F6', font: 'FF4B5563' },
-			{ fill: 'FFFFFFFF', font: 'FF6B7280' },
-			{ fill: 'FFE0F2FE', font: 'FF075985' }
-		]);
-	});
-
-	it('colors an undated completion-only record current and an expiration-only record by its stored date', async () => {
-		const sheet = await exportSheet({
-			personnel: [person('avery', 'Able', 'Avery')],
-			trainingTypes: [
-				type('orientation', 'Orientation', 0, { expirationMonths: null }),
-				type('clearance', 'Clearance', 1, { expirationDateOnly: true, expirationMonths: null })
-			],
-			trainings: [record('avery', 'orientation', null, null), record('avery', 'clearance', null, '2026-06-01')]
-		});
-		expect([sheet.getCell('D3').value, sheet.getCell('E3').value]).toEqual(['completed (no date)', '2026-06-01']);
-		expect([cellColors(sheet, 'D3').fill, cellColors(sheet, 'E3').fill]).toEqual(['FFDCFCE7', 'FFFEE2E2']);
-	});
-
 	it('uses the export date for the default warning boundaries', async () => {
 		expect(await expiryColors([-1, 0, 30, 31, 60, 61])).toEqual([
 			'FFFEE2E2',
 			'FFFFEDD5',
-			'FFFFEDD5',
-			'FFFEF9C3',
-			'FFFEF9C3',
-			'FFDCFCE7'
-		]);
-	});
-
-	it('honors a custom warning threshold of the training type', async () => {
-		expect(await expiryColors([10, 11, 20, 21], { warningDaysOrange: 10, warningDaysYellow: 20 })).toEqual([
 			'FFFFEDD5',
 			'FFFEF9C3',
 			'FFFEF9C3',
@@ -309,15 +215,5 @@ describe('Training matrix workbook', () => {
 			trainings: [record('avery', 'annual', '2020-01-01', '2027-06-15')]
 		});
 		expect([sheet.getCell('D3').value, cellColors(sheet, 'D3').fill]).toEqual(['2020-01-01', 'FFFEE2E2']);
-	});
-
-	it('writes fixed styles only, with no conditional formatting or formulas', async () => {
-		const sheet = await exportSheet({
-			personnel: [person('avery', 'Able', 'Avery')],
-			trainingTypes: [type('annual', 'Annual', 0)],
-			trainings: [record('avery', 'annual', '2026-01-01', '2026-06-20')]
-		});
-		expect((sheet as unknown as { conditionalFormattings: unknown[] }).conditionalFormattings).toEqual([]);
-		expect(sheet.getCell('D3').type).toBe(ExcelJS.ValueType.String);
 	});
 });

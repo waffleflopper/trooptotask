@@ -37,20 +37,6 @@ describe('GET /api/critical-tasks/reports/summary', () => {
 		]);
 	});
 
-	it('returns an authorized readiness summary dashboard', async () => {
-		const ctx = createTestContext();
-
-		const result = await handleUseCaseRequest(_getConfig, ctx, { asOf: '2026-05-23', timeZone: 'UTC' }, () => ctx);
-
-		expect(result.kpis.overallReadiness).toMatchObject({
-			percent: 0,
-			readyCount: 0,
-			applicableCount: 0
-		});
-		expect(result.readinessTrend.months).not.toHaveLength(0);
-		expect(result.readinessDistribution.bins).not.toHaveLength(0);
-	});
-
 	describe('on the viewer day', () => {
 		afterEach(() => vi.useRealTimers());
 

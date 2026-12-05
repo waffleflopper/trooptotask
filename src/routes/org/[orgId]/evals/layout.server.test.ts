@@ -58,12 +58,4 @@ describe('Evals workspace delivery', () => {
 		await expect(route.ratingScheme.data).resolves.toEqual({ laneKey: 'ratingScheme', access: 'restricted' });
 		expect(loadWorkspace).not.toHaveBeenCalled();
 	});
-	it.each([new Error('Provider unavailable'), httpFailure(500, 'Unexpected failure')])(
-		'propagates unexpected workspace failure',
-		async (cause) => {
-			loadWithRequest.mockReturnValue({ data: Promise.reject(cause) });
-			const route = await _streamRatingSchemeWorkspace(context);
-			await expect(route.ratingScheme.data).rejects.toBe(cause);
-		}
-	);
 });

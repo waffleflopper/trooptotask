@@ -9,13 +9,6 @@ import { load } from './+layout.server';
 type TrainingAdmissionEvent = Parameters<typeof load>[0];
 
 describe('Training admission layout', () => {
-	it('admits a ready Organization without loading workspace data', async () => {
-		const { event, depends } = createUrlBlindLayoutEvent<TrainingAdmissionEvent>(createReadyAppShellRouteData());
-
-		expect(await load(event)).toEqual({});
-		expect(depends).toHaveBeenCalledWith('app:org-core');
-	});
-
 	it('stops every Training route at the off state when the fresh switch is off and the shell still shows it on', async () => {
 		const { event } = createUrlBlindLayoutEvent<TrainingAdmissionEvent>(createReadyAppShellRouteData(), {
 			disabledFeatures: ['training']

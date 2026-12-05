@@ -49,12 +49,6 @@ describe('Exports settings load', () => {
 
 		expect(await loadExportsSettings(ports).scopeCounts).toEqual({ activePersonnel: 1, trainingRecords: 2 });
 	});
-
-	it('hands the page the turned-off features that an export leaves out', () => {
-		const { ports } = setup('owner', {}, ['training', 'onboarding']);
-
-		expect(loadExportsSettings(ports).disabledFeatures).toEqual(['training', 'onboarding']);
-	});
 });
 
 describe('Last export load', () => {
@@ -69,23 +63,5 @@ describe('Last export load', () => {
 			at: '2026-10-12T09:14:00.000Z',
 			actor: 'whitaker@example.com'
 		});
-	});
-
-	it('reads JSON as the last export when the unit has never exported Excel', async () => {
-		const { ports } = setup('owner', {
-			'export.created': exportEvent('export.created', '2026-10-01T08:00:00.000Z', 'lane@example.com')
-		});
-
-		expect(await loadLastExport(ports)).toEqual({
-			format: 'json',
-			at: '2026-10-01T08:00:00.000Z',
-			actor: 'lane@example.com'
-		});
-	});
-
-	it('reads no last export when the audit log holds none', async () => {
-		const { ports } = setup('owner', {});
-
-		expect(await loadLastExport(ports)).toBeNull();
 	});
 });

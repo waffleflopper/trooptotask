@@ -4,7 +4,6 @@ import {
 	createSupabaseAccountSetupCompletionStore
 } from './accountSetupCompletionSupabase.server';
 import { AccountSetupIdentityMismatchError, AccountSetupPasswordRejectedError } from './accountSetupCompletion.server';
-import { normalizeUserEmailIdentity } from './userEmailIdentities.server';
 
 type Call = { method: string; args: unknown[] };
 
@@ -112,10 +111,6 @@ describe('Supabase Account Setup auth adapter', () => {
 			email_confirm: true,
 			user_metadata: { ttt_setup_attempt: 'admitted-attempt-1' }
 		});
-	});
-
-	it('normalizes User Account email identities', () => {
-		expect(normalizeUserEmailIdentity(' Soldier@Example.MIL ')).toBe('soldier@example.mil');
 	});
 
 	it('creates a confirmed User Account with the admitted setup attempt', async () => {

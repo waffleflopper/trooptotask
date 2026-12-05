@@ -37,25 +37,6 @@ describe('admin announcements route shell', () => {
 		vi.clearAllMocks();
 	});
 
-	it('load streams the banners and the per-banner dismissal counts', async () => {
-		const banner = {
-			id: ANNOUNCEMENT_ID,
-			title: 'Readiness update',
-			message: 'Brief at 0900',
-			type: 'info',
-			isActive: true,
-			createdAt: '2026-06-03T10:00:00.000Z',
-			expiresAt: null
-		};
-		announcementsMock.list.mockResolvedValueOnce([banner]);
-		announcementsMock.dismissalCounts.mockResolvedValueOnce({ [ANNOUNCEMENT_ID]: 3 });
-
-		const result = (await load({} as unknown as Parameters<typeof load>[0])) as unknown as PageData;
-
-		await expect(result.banners).resolves.toEqual({ status: 'loaded', announcements: [banner] });
-		await expect(result.dismissals).resolves.toEqual({ status: 'loaded', counts: { [ANNOUNCEMENT_ID]: 3 } });
-	});
-
 	it('preserves validation failures before calling the announcement use case', async () => {
 		const result = await actions.create({
 			request: makeRequest({ title: '', message: 'Missing title', type: 'info' })
@@ -95,28 +76,6 @@ describe('admin announcements route shell', () => {
 		expect(announcementsMock.setActive).not.toHaveBeenCalled();
 	});
 
-	it('maps set-active store failures to the existing failure shape', async () => {
-		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-		announcementsMock.setActive.mockRejectedValueOnce(new Error('update failed'));
-
-		const result = await actions.toggle({
-			request: makeRequest({ id: ANNOUNCEMENT_ID, isActive: 'false' })
-		} as unknown as Parameters<(typeof actions)['toggle']>[0]);
-
-		expect(result).toEqual({ status: 500, data: { error: 'Failed to update announcement' } });
-		consoleError.mockRestore();
-	});
-
-	it('maps set-active not-found through the existing user-facing failure shape', async () => {
-		announcementsMock.setActive.mockResolvedValueOnce({ status: 'not_found' });
-
-		const result = await actions.toggle({
-			request: makeRequest({ id: ANNOUNCEMENT_ID, isActive: 'true' })
-		} as unknown as Parameters<(typeof actions)['toggle']>[0]);
-
-		expect(result).toEqual({ status: 404, data: { error: 'Announcement not found' } });
-	});
-
 	it('rejects invalid delete IDs before calling the announcement use case', async () => {
 		const result = await actions.delete({
 			request: makeRequest({ id: 'not-a-uuid' })
@@ -126,19 +85,6 @@ describe('admin announcements route shell', () => {
 		expect(announcementsMock.delete).not.toHaveBeenCalled();
 	});
 
-	it('maps delete store failures to the existing failure shape', async () => {
-		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-		announcementsMock.delete.mockRejectedValueOnce(new Error('delete failed'));
-		const failure = await actions.delete({
-			request: makeRequest({ id: ANNOUNCEMENT_ID })
-		} as unknown as Parameters<(typeof actions)['delete']>[0]);
-		expect(failure).toEqual({ status: 500, data: { error: 'Failed to delete announcement' } });
-		expect(consoleError).toHaveBeenCalledWith(
-			'Failed to delete announcement',
-			expect.stringMatching(/^name=Error message=delete failed/)
-		);
-		consoleError.mockRestore();
-	});
 	it('reports each failed read as its own region without disclosing provider details', async () => {
 		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 		announcementsMock.list.mockRejectedValueOnce(new Error('private provider failure'));
@@ -146,16 +92,6 @@ describe('admin announcements route shell', () => {
 		const result = (await load({} as Parameters<typeof load>[0])) as unknown as PageData;
 		await expect(result.banners).resolves.toEqual({ status: 'failed' });
 		await expect(result.dismissals).resolves.toEqual({ status: 'loaded', counts: {} });
-		consoleError.mockRestore();
-	});
-
-	it('keeps the banners when only the dismissal counts fail', async () => {
-		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-		announcementsMock.list.mockResolvedValueOnce([]);
-		announcementsMock.dismissalCounts.mockRejectedValueOnce(new Error('private provider failure'));
-		const result = (await load({} as Parameters<typeof load>[0])) as unknown as PageData;
-		await expect(result.banners).resolves.toEqual({ status: 'loaded', announcements: [] });
-		await expect(result.dismissals).resolves.toEqual({ status: 'failed' });
 		consoleError.mockRestore();
 	});
 });

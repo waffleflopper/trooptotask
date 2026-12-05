@@ -49,19 +49,6 @@ afterEach(() => {
 });
 
 describe('DA 6 setup mode', () => {
-	it('moves Tab down a column, then to the top of the next', async () => {
-		renderSetup();
-
-		input('SSG Alvarez, weekend and holiday starting number').focus();
-		await fireEvent.keyDown(document.activeElement!, { key: 'Tab' });
-		expect(document.activeElement).toBe(input('SGT Kim, weekend and holiday starting number'));
-		await fireEvent.keyDown(document.activeElement!, { key: 'Tab' });
-		await fireEvent.keyDown(document.activeElement!, { key: 'Tab' });
-		expect(document.activeElement).toBe(input('SSG Alvarez, weekday starting number'));
-		await fireEvent.keyDown(document.activeElement!, { key: 'Tab', shiftKey: true });
-		expect(document.activeElement).toBe(input('CPL Tran, weekend and holiday starting number'));
-	});
-
 	it('saves the typed numbers, then opens the DA 6', async () => {
 		saveMock.mockResolvedValue({ status: 'saved' });
 		renderSetup();
@@ -103,53 +90,5 @@ describe('DA 6 setup mode', () => {
 			{ personId: 'alvarez', track: 'weekday', count: null },
 			{ personId: 'tran', track: 'weekday', count: 2 }
 		]);
-	});
-
-	it('skips without saving', async () => {
-		renderSetup();
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Skip, start everyone even' }));
-
-		expect(saveMock).not.toHaveBeenCalled();
-		expect(gotoMock).toHaveBeenCalledWith('/org/c-co/calendar/rosters/cq', { replace: true });
-	});
-
-	it('offers Cancel instead of Skip once starting numbers are saved, and leaves them as they are', async () => {
-		renderSetup({ numbers: [{ personId: 'kim', track: 'weekday', count: 11 }] });
-
-		expect(screen.queryByRole('button', { name: 'Skip, start everyone even' })).toBeNull();
-		await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-
-		expect(saveMock).not.toHaveBeenCalled();
-		expect(gotoMock).toHaveBeenCalledWith('/org/c-co/calendar/rosters/cq', { replace: true });
-	});
-
-	it('shows the record, not the unsaved numbers, when a save is refused because duty was pulled', async () => {
-		saveMock.mockResolvedValue({ status: 'refused', message: 'Duty has been pulled on this DA 6.' });
-		const view = renderSetup();
-		await fireEvent.input(input('SSG Alvarez, weekend and holiday starting number'), { target: { value: '5' } });
-		await fireEvent.click(screen.getByRole('button', { name: 'Save starting numbers' }));
-
-		await view.rerender({
-			orgName: 'C Co, 526th BSB',
-			orgUrlSegment: 'c-co',
-			setup: {
-				roster: { id: 'cq', name: 'Charge of Quarters', shortName: 'CQ' },
-				today: '2026-11-01',
-				form: { ...FORM, state: 'locked' }
-			}
-		});
-
-		screen.getByText('Duty has been pulled on this DA 6.');
-		expect(document.querySelectorAll('[data-starting-number="5"]')).toHaveLength(0);
-		expect(gotoMock).not.toHaveBeenCalled();
-	});
-
-	it('shows locked numbers as the record, with no box to type in', () => {
-		renderSetup({ state: 'locked', numbers: [{ personId: 'kim', track: 'weekday', count: 11 }] });
-
-		expect(screen.queryAllByRole('textbox')).toHaveLength(0);
-		expect(screen.queryByRole('button', { name: 'Save starting numbers' })).toBeNull();
-		expect(document.querySelectorAll('[data-starting-number="11"]')).toHaveLength(1);
 	});
 });

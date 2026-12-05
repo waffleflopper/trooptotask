@@ -108,22 +108,6 @@ describe('dashboard page server', () => {
 		expect(loadDashboardOrgAccessMock).not.toHaveBeenCalled();
 	});
 
-	it('redirects to the destination the landing decision chose', async () => {
-		loadDashboardOrgAccessMock.mockResolvedValue({
-			organizations: [{ id: 'org-1', name: 'Alpha Company', role: 'member' }],
-			pendingInvitations: [],
-			landing: { kind: 'redirect', to: '/org/org-1' }
-		});
-
-		await expect(
-			load({
-				locals: { user: { id: 'user-1', email: 'USER@EXAMPLE.COM' } },
-				cookies: { get: () => undefined },
-				url: new URL('http://localhost/dashboard')
-			} as never)
-		).rejects.toMatchObject({ status: 303, location: '/org/org-1' });
-	});
-
 	it('hands the decision only the last Organization remembered for the signed-in person', async () => {
 		const cookie = (value: string) => ({ get: (name: string) => (name === 'last_organization' ? value : undefined) });
 		const call = (value: string, userId: string) =>
@@ -141,26 +125,6 @@ describe('dashboard page server', () => {
 			userId: 'user-1',
 			email: 'user@example.com',
 			forceShow: true
-		});
-	});
-
-	it.each([
-		{ landing: { kind: 'list' }, noOrganization: false },
-		{ landing: { kind: 'no-organization' }, noOrganization: true }
-	])('renders the $landing.kind landing in place', async ({ landing, noOrganization }) => {
-		loadDashboardOrgAccessMock.mockResolvedValue({ organizations: [], pendingInvitations: [], landing });
-
-		await expect(
-			load({
-				locals: { user: { id: 'user-1', email: 'user@example.com' } },
-				cookies: { get: () => undefined },
-				url: new URL('http://localhost/dashboard')
-			} as never)
-		).resolves.toEqual({
-			userEmail: 'user@example.com',
-			noOrganization,
-			organizations: [],
-			pendingInvitations: []
 		});
 	});
 

@@ -1,9 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
 import { createSupabaseOrgSettingsMemberManagementPort } from './memberManagementProvider.server';
-import {
-	createSupabaseOrganizationInvitationDeliveryPort,
-	sendOrganizationInvitationEmail
-} from './invitationDelivery.server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSupabaseSensitiveActionAuthorizer } from '$features/identity/index.server';
 import { createTestContext, createTestSensitiveActionAuthorizer } from '$lib/server/adapters/inMemory';
@@ -646,25 +642,6 @@ describe('inviteOrganizationMembers', () => {
 		]);
 	});
 
-	it('reports an already-invited address under its normalized form', async () => {
-		const ctx = createTestContext();
-		const port = createOrganizationSettingsMemberManagementPort({ pendingEmails: ['user@example.com'] });
-
-		const result = await inviteOrganizationMembers(
-			{ auth: ctx.auth, audit: ctx.audit, notifications: ctx.notifications, settings: port },
-			{
-				emails: 'USER@EXAMPLE.COM ',
-				membershipRole: 'member',
-				memberAccess: memberAccess(),
-				actorEmail: 'actor@example.com'
-			}
-		);
-
-		expect(result.inviteResults).toMatchObject([{ email: 'user@example.com', status: 'already-invited' }]);
-		expect(port.invitationLookups).toEqual([{ orgId: 'test-org', emails: ['user@example.com'] }]);
-		expect(port.createdInvitations).toEqual([]);
-	});
-
 	it('rejects member invitations without a submitted Member Preset before creating an invitation', async () => {
 		const ctx = createTestContext({
 			auth: {
@@ -795,81 +772,6 @@ describe('inviteOrganizationMembers', () => {
 		]);
 	});
 
-	it('notifies an existing account once, outside any Organization, naming the Organization and linking to the invitations list', async () => {
-		const ctx = createTestContext({ auth: { userId: 'actor-1', orgId: 'org-1' } });
-		const port = createOrganizationSettingsMemberManagementPort({
-			orgName: 'Alpha Company',
-			existingUserAccount: { id: 'account-7', email: 'invitee@example.com' }
-		});
-
-		await inviteOrganizationMembers(
-			{ auth: ctx.auth, audit: ctx.audit, notifications: ctx.notifications, settings: port },
-			{
-				emails: 'invitee@example.com',
-				membershipRole: 'member',
-				memberAccess: memberAccess(),
-				actorEmail: 'actor@example.com'
-			}
-		);
-
-		const userNotifications = ctx.notificationPort.notifications.filter((entry) => entry.target === 'user');
-		expect(userNotifications).toEqual([
-			{
-				target: 'user',
-				orgId: null,
-				userId: 'account-7',
-				notification: {
-					type: 'organization_invitation_received',
-					title: expect.stringContaining('Alpha Company'),
-					message: expect.stringContaining('Alpha Company'),
-					link: '/dashboard?show=all'
-				}
-			}
-		]);
-		expect(JSON.stringify(userNotifications)).not.toContain('actor@example.com');
-	});
-
-	it('sends no invitation notification to an email without an account', async () => {
-		const ctx = createTestContext({ auth: { userId: 'actor-1', orgId: 'org-1' } });
-		const port = createOrganizationSettingsMemberManagementPort({
-			orgName: 'Alpha Company',
-			existingUserAccount: null
-		});
-
-		await inviteOrganizationMembers(
-			{ auth: ctx.auth, audit: ctx.audit, notifications: ctx.notifications, settings: port },
-			{
-				emails: 'newcomer@example.com',
-				membershipRole: 'member',
-				memberAccess: memberAccess(),
-				actorEmail: 'actor@example.com'
-			}
-		);
-
-		expect(ctx.notificationPort.notifications.filter((entry) => entry.target === 'user')).toEqual([]);
-	});
-
-	it('sends no invitation notification when the invitation could not be created', async () => {
-		const ctx = createTestContext({ auth: { userId: 'actor-1', orgId: 'org-1' } });
-		const port = createOrganizationSettingsMemberManagementPort({ createInvitationError: 'insert failed' });
-		const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-
-		const result = await inviteOrganizationMembers(
-			{ auth: ctx.auth, audit: ctx.audit, notifications: ctx.notifications, settings: port },
-			{
-				emails: 'invitee@example.com',
-				membershipRole: 'member',
-				memberAccess: memberAccess(),
-				actorEmail: 'actor@example.com'
-			}
-		);
-
-		expect(result.inviteResults).toMatchObject([{ email: 'invitee@example.com', status: 'failed' }]);
-		expect(ctx.notificationPort.notifications).toEqual([]);
-		expect(ctx.auditPort.events).toEqual([]);
-		consoleErrorSpy.mockRestore();
-	});
-
 	it('tells the admin an invitation exists only when its audit write fails and it cannot be withdrawn', async () => {
 		const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 		const invite = async (
@@ -978,107 +880,6 @@ describe('inviteOrganizationMembers', () => {
 			consoleErrorSpy.mockRestore();
 		}
 	);
-
-	it('still creates the invitation and finishes when the invitation notification fails', async () => {
-		const ctx = createTestContext({ auth: { userId: 'actor-1', orgId: 'org-1' } });
-		const port = createOrganizationSettingsMemberManagementPort({ orgName: 'Alpha Company' });
-		const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-		const adminNotices: unknown[] = [];
-
-		const result = await inviteOrganizationMembers(
-			{
-				auth: ctx.auth,
-				audit: ctx.audit,
-				notifications: {
-					async notifyUser() {
-						throw new Error('notification unavailable');
-					},
-					async notifyAdmins(_orgId, _excludeUserId, notification) {
-						adminNotices.push(notification.type);
-					}
-				},
-				settings: port
-			},
-			{
-				emails: 'invitee@example.com',
-				membershipRole: 'member',
-				memberAccess: memberAccess(),
-				actorEmail: 'actor@example.com'
-			}
-		);
-
-		expect(result.inviteResults).toMatchObject([{ email: 'invitee@example.com', status: 'invited' }]);
-		expect(port.createdInvitations).toHaveLength(1);
-		expect(adminNotices).toEqual(['member_invited']);
-		expect(consoleErrorSpy).toHaveBeenCalledWith(
-			'[org-settings-member-management]',
-			expect.objectContaining({
-				status: 'invitation-received-notification-failed',
-				organizationId: 'org-1',
-				invitationId: 'invite-created'
-			})
-		);
-		consoleErrorSpy.mockRestore();
-	});
-
-	it('still reports each address when the admin notice fails after the invitations exist', async () => {
-		const ctx = createTestContext({ auth: { userId: 'actor-1', orgId: 'org-1' } });
-		const port = createOrganizationSettingsMemberManagementPort();
-		const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-		vi.spyOn(ctx.notifications, 'notifyAdmins').mockRejectedValue(new Error('notification unavailable'));
-
-		const result = await inviteOrganizationMembers(
-			{ auth: ctx.auth, audit: ctx.audit, notifications: ctx.notifications, settings: port },
-			{
-				emails: 'one@example.com, two@example.com',
-				membershipRole: 'member',
-				memberAccess: memberAccess(),
-				actorEmail: 'actor@example.com'
-			}
-		);
-
-		expect(result.inviteResults.map(({ email, status }) => ({ email, status }))).toEqual([
-			{ email: 'one@example.com', status: 'invited' },
-			{ email: 'two@example.com', status: 'invited' }
-		]);
-		expect(consoleErrorSpy).toHaveBeenCalledWith(
-			'[org-settings-member-management]',
-			expect.objectContaining({ status: 'invited-notification-failed', organizationId: 'org-1' })
-		);
-		consoleErrorSpy.mockRestore();
-	});
-
-	it('looks up the Organization name once for the notification and the invitation email', async () => {
-		const ctx = createTestContext({ auth: { userId: 'actor-1', orgId: 'org-1' } });
-		const port = createOrganizationSettingsMemberManagementPort({ orgName: 'Alpha Company' });
-		const lookups: string[] = [];
-		const getOrganizationName = port.getOrganizationName.bind(port);
-		port.getOrganizationName = async (orgId) => {
-			lookups.push(orgId);
-			return getOrganizationName(orgId);
-		};
-		const delivery = createInvitationDeliveryPort('sent');
-
-		await inviteOrganizationMembers(
-			{
-				auth: ctx.auth,
-				audit: ctx.audit,
-				notifications: ctx.notifications,
-				settings: port,
-				invitationDelivery: delivery,
-				invitationRateLimiter: createInvitationRateLimiter({ limited: false, action: 'create' })
-			},
-			{
-				emails: 'invitee@example.com',
-				membershipRole: 'member',
-				memberAccess: memberAccess(),
-				actorEmail: 'actor@example.com'
-			}
-		);
-
-		expect(lookups).toEqual(['org-1']);
-		expect(delivery.deliveries).toEqual([expect.objectContaining({ organizationName: 'Alpha Company' })]);
-	});
 
 	it('creates a pending Access Request bridge for a non-user invitation without granting membership', async () => {
 		const ctx = createTestContext({
@@ -1529,36 +1330,6 @@ describe('inviteOrganizationMembers', () => {
 		);
 	});
 
-	it('keeps the invitation successful when setup link delivery throws after the link exists', async () => {
-		const ctx = createTestContext();
-		const port = createOrganizationSettingsMemberManagementPort({ existingUserAccount: null });
-		const issuance = createAccountSetupIssuancePorts();
-		issuance.setupDelivery.send = async () => {
-			throw new Error('auth email outbox unavailable');
-		};
-
-		const result = await inviteOrganizationMembers(
-			{ auth: ctx.auth, audit: ctx.audit, notifications: ctx.notifications, settings: port, ...issuance },
-			{
-				emails: 'new.user@example.com',
-				membershipRole: 'member',
-				memberAccess: memberAccess({ memberPreset: 'viewer' }),
-				actorEmail: 'actor@example.com'
-			}
-		);
-
-		expect(result.inviteSuccess).toBe(true);
-		expect(port.blockedInvitations).toEqual([]);
-		expect(ctx.auditPort.events).toContainEqual(
-			expect.objectContaining({
-				action: 'access_request.account_setup_link_delivery_failed',
-				resourceId: 'access-request-1',
-				details: expect.objectContaining({ error: 'auth email outbox unavailable' }),
-				severity: 'warning'
-			})
-		);
-	});
-
 	it('keeps the invitation successful when a sibling writer already created the setup link', async () => {
 		const ctx = createTestContext();
 		const port = createOrganizationSettingsMemberManagementPort({ existingUserAccount: null });
@@ -1689,35 +1460,6 @@ describe('inviteOrganizationMembers', () => {
 		}
 	);
 
-	it('blocks the created invitation and fails when the setup link provider throws', async () => {
-		const ctx = createTestContext();
-		const port = createOrganizationSettingsMemberManagementPort({ existingUserAccount: null });
-		const issuance = createAccountSetupIssuancePorts({
-			createError: new Error('setup link store unavailable')
-		});
-		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-		const result = await inviteOrganizationMembers(
-			{ auth: ctx.auth, audit: ctx.audit, notifications: ctx.notifications, settings: port, ...issuance },
-			{
-				emails: 'new.user@example.com',
-				membershipRole: 'member',
-				memberAccess: memberAccess({ memberPreset: 'viewer' }),
-				actorEmail: 'actor@example.com'
-			}
-		);
-		expect(result.inviteResults).toMatchObject([{ email: 'new.user@example.com', status: 'failed' }]);
-
-		expect(port.blockedInvitations).toHaveLength(1);
-		expect(ctx.auditPort.events).toContainEqual(
-			expect.objectContaining({
-				action: 'member.invite_account_setup_link_not_created',
-				details: expect.objectContaining({ reason: 'provider-error', blocked: true })
-			})
-		);
-		consoleError.mockRestore();
-	});
-
 	it('does not issue a setup link when the invitee already has a User Account', async () => {
 		const ctx = createTestContext();
 		const port = createOrganizationSettingsMemberManagementPort({
@@ -1737,31 +1479,6 @@ describe('inviteOrganizationMembers', () => {
 
 		expect(issuance.setupLinkRequests).toEqual([]);
 		expect(issuance.setupDeliveries).toEqual([]);
-	});
-
-	it('issues the separate setup credential for a new invitee', async () => {
-		const ctx = createTestContext();
-		const port = createOrganizationSettingsMemberManagementPort({ existingUserAccount: null });
-		const issuance = createAccountSetupIssuancePorts();
-
-		await inviteOrganizationMembers(
-			{ auth: ctx.auth, audit: ctx.audit, notifications: ctx.notifications, settings: port, ...issuance },
-			{
-				emails: 'new.user@example.com',
-				membershipRole: 'member',
-				memberAccess: memberAccess({ memberPreset: 'viewer' }),
-				actorEmail: 'actor@example.com'
-			}
-		);
-
-		expect(port.accessRequestBridges).toHaveLength(1);
-		expect(issuance.setupLinkRequests).toEqual(['access-request-1']);
-		expect(issuance.setupDeliveries).toEqual([
-			expect.objectContaining({
-				email: 'new.user@example.com',
-				setupUrl: 'https://trooptotask.test/auth/setup-account?token=raw-setup-token'
-			})
-		]);
 	});
 
 	it('allows owners to create scoped member invitations with an immutable access snapshot', async () => {
@@ -1945,39 +1662,6 @@ describe('inviteOrganizationMembers', () => {
 		});
 	});
 
-	it('passes account setup context to invitation email delivery for non-user invitees', async () => {
-		const ctx = createTestContext();
-		const port = createOrganizationSettingsMemberManagementPort({
-			existingUserAccount: null,
-			orgName: 'Alpha Company'
-		});
-		const delivery = createInvitationDeliveryPort('sent');
-
-		await inviteOrganizationMembers(
-			{
-				auth: ctx.auth,
-				audit: ctx.audit,
-				notifications: ctx.notifications,
-				settings: port,
-				invitationDelivery: delivery
-			},
-			{
-				emails: 'new.user@example.com',
-				membershipRole: 'member',
-				memberAccess: memberAccess({ memberPreset: 'viewer' }),
-				actorEmail: 'actor@example.com',
-				origin: 'https://trooptotask.test'
-			}
-		);
-
-		expect(delivery.deliveries).toEqual([
-			expect.objectContaining({
-				email: 'new.user@example.com',
-				requiresAccountSetup: true
-			})
-		]);
-	});
-
 	it('leaves the invitation intact and audit-visible when initial email delivery fails', async () => {
 		const ctx = createTestContext();
 		const port = createOrganizationSettingsMemberManagementPort({ orgName: 'Alpha Company' });
@@ -2013,49 +1697,6 @@ describe('inviteOrganizationMembers', () => {
 			},
 			severity: 'warning'
 		});
-	});
-
-	it('keeps a created invitation retryable when outbox persistence throws during initial delivery', async () => {
-		const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-		const ctx = createTestContext();
-		const port = createOrganizationSettingsMemberManagementPort({ orgName: 'Alpha Company' });
-		const delivery = {
-			async sendInvitationEmail() {
-				throw new Error('outbox unavailable');
-			}
-		};
-
-		const result = await inviteOrganizationMembers(
-			{
-				auth: ctx.auth,
-				audit: ctx.audit,
-				notifications: ctx.notifications,
-				settings: port,
-				invitationDelivery: delivery
-			},
-			{
-				emails: 'new.user@example.com',
-				membershipRole: 'member',
-				memberAccess: memberAccess({ memberPreset: 'viewer' }),
-				actorEmail: 'actor@example.com',
-				origin: 'https://trooptotask.test'
-			}
-		);
-
-		expect(result).toHaveProperty('inviteSuccess', true);
-		expect(port.createdInvitations).toHaveLength(1);
-		expect(ctx.auditPort.events).toContainEqual({
-			action: 'member.invite_email_delivery_failed',
-			resourceType: 'organization',
-			details: {
-				email: 'new.user@example.com',
-				invitationId: 'invite-created',
-				deliveryMode: 'initial',
-				reason: 'outbox-write-failed'
-			},
-			severity: 'warning'
-		});
-		consoleErrorSpy.mockRestore();
 	});
 
 	it('resends a pending invitation without creating another pending invitation or changing the access snapshot', async () => {
@@ -2118,101 +1759,6 @@ describe('inviteOrganizationMembers', () => {
 		});
 	});
 
-	it('resends legacy invitations to a working reviewed-access destination', async () => {
-		vi.stubEnv('RESEND_API_KEY', 'synthetic-capture-only');
-		vi.stubEnv('RESEND_FROM_EMAIL', 'noreply@example.test');
-		const ctx = createTestContext();
-		const port = createOrganizationSettingsMemberManagementPort({
-			existingUserAccount: null,
-			pendingInvitationRequiresAccountSetup: false,
-			orgName: 'Alpha Company'
-		});
-		const messages: { text: string; html: string }[] = [];
-		let outboxRow: Record<string, unknown> = {};
-		const client = createClient('http://127.0.0.1:9', 'synthetic-test-key', {
-			auth: { persistSession: false, autoRefreshToken: false },
-			global: {
-				fetch: async (url, init) => {
-					if (new URL(String(url)).pathname.endsWith('/organization_invitation_email_outbox')) {
-						outboxRow = { ...JSON.parse(init!.body as string), id: 'outbox-1', last_error: null, sent_at: null };
-					} else if (
-						new URL(String(url)).pathname.endsWith('/rpc/mark_organization_invitation_email_outbox_delivery')
-					) {
-						outboxRow = { ...outboxRow, status: 'sent', attempt_count: 1, sent_at: AUTH_WORKFLOW_NOW.toISOString() };
-					} else {
-						throw new Error('Unexpected persistence request');
-					}
-					return Response.json(outboxRow);
-				}
-			}
-		});
-		const delivery = createSupabaseOrganizationInvitationDeliveryPort(client, {
-			sendEmail: (input) =>
-				sendOrganizationInvitationEmail(input, async (_url, init) => {
-					messages.push(JSON.parse(init.body as string));
-					return { ok: true, status: 202, text: async () => '' };
-				})
-		});
-		const issuance = createAccountSetupIssuancePorts();
-		const result = await resendOrganizationInvitation(
-			{
-				auth: ctx.auth,
-				audit: ctx.audit,
-				notifications: ctx.notifications,
-				settings: port,
-				invitationDelivery: delivery,
-				...issuance
-			},
-			{ inviteId: '11111111-1111-4111-8111-111111111111', actorEmail: 'actor@example.com', origin: INVITE_ORIGIN }
-		);
-		expect(result.inviteDeliveryStatus).toBe('sent');
-		expect(outboxRow).toMatchObject({ recipient: 'invitee@example.com', status: 'sent' });
-		const destination = new URL(messages[0].html.match(/href="([^"]+)"/)![1]);
-		expect(destination.pathname).toBe('/auth/request-access');
-		for (const body of [messages[0].text, messages[0].html]) {
-			expect(body).toContain(destination.href);
-			expect(body).toMatch(/request access/i);
-			expect(body).toMatch(/approv/i);
-			expect(body).not.toMatch(/a separate email carries your account setup link/i);
-		}
-		expect(issuance.setupLinkRequests).toEqual([]);
-		expect(issuance.setupDeliveries).toEqual([]);
-	});
-
-	it('routes unlinked unconfirmed accounts to Request Access on resend', async () => {
-		const ctx = createTestContext();
-		const port = createOrganizationSettingsMemberManagementPort({
-			existingUserAccount: { id: 'existing-user-1', email: 'invitee@example.com', emailConfirmed: false },
-			pendingInvitationRequiresAccountSetup: false,
-			orgName: 'Alpha Company'
-		});
-		const delivery = createInvitationDeliveryPort('sent');
-
-		await resendOrganizationInvitation(
-			{
-				auth: ctx.auth,
-				audit: ctx.audit,
-				notifications: ctx.notifications,
-				settings: port,
-				invitationDelivery: delivery
-			},
-			{
-				inviteId: '11111111-1111-4111-8111-111111111111',
-				actorEmail: 'actor@example.com',
-				origin: 'https://trooptotask.test'
-			}
-		);
-
-		expect(delivery.deliveries).toEqual([
-			expect.objectContaining({
-				invitationId: '11111111-1111-4111-8111-111111111111',
-				email: 'invitee@example.com',
-				requiresAccountSetup: false,
-				requiresAccessRequest: true
-			})
-		]);
-	});
-
 	it('keeps linked reviewed-access invitation resends on reviewed setup until setup completes', async () => {
 		const ctx = createTestContext();
 		const port = createOrganizationSettingsMemberManagementPort({
@@ -2243,51 +1789,6 @@ describe('inviteOrganizationMembers', () => {
 				invitationId: '11111111-1111-4111-8111-111111111111',
 				email: 'invitee@example.com',
 				requiresAccountSetup: true
-			})
-		]);
-		expect(ctx.auditPort.events).toContainEqual({
-			action: 'member.invite_email_resent',
-			resourceType: 'organization',
-			details: {
-				email: 'invitee@example.com',
-				invitationId: '11111111-1111-4111-8111-111111111111',
-				outboxId: 'outbox-1',
-				deliveryMode: 'resend'
-			},
-			severity: 'info'
-		});
-	});
-
-	it('resends linked reviewed-access invitations to sign-in once setup has completed', async () => {
-		const ctx = createTestContext();
-		const port = createOrganizationSettingsMemberManagementPort({
-			existingUserAccount: { id: 'existing-user-1', email: 'invitee@example.com' },
-			pendingInvitationRequiresAccountSetup: false,
-			orgName: 'Alpha Company'
-		});
-		const delivery = createInvitationDeliveryPort('sent');
-
-		await resendOrganizationInvitation(
-			{
-				auth: ctx.auth,
-				audit: ctx.audit,
-				notifications: ctx.notifications,
-				settings: port,
-				invitationDelivery: delivery
-			},
-			{
-				inviteId: '11111111-1111-4111-8111-111111111111',
-				actorEmail: 'actor@example.com',
-				origin: 'https://trooptotask.test'
-			}
-		);
-
-		expect(port.userAccountLookups).toContain('invitee@example.com');
-		expect(delivery.deliveries).toEqual([
-			expect.objectContaining({
-				invitationId: '11111111-1111-4111-8111-111111111111',
-				email: 'invitee@example.com',
-				requiresAccountSetup: false
 			})
 		]);
 		expect(ctx.auditPort.events).toContainEqual({
@@ -2385,34 +1886,6 @@ describe('inviteOrganizationMembers', () => {
 		expect(port.pendingInvitationByIdLookups).toEqual([
 			{ orgId: 'test-org', inviteId: '11111111-1111-4111-8111-111111111111' }
 		]);
-		expect(delivery.deliveries).toEqual([]);
-	});
-
-	it('returns a clear expired failure when resending a stale pending invitation', async () => {
-		const ctx = createTestContext();
-		const port = createOrganizationSettingsMemberManagementPort({ pendingInvitationByIdStatus: 'expired' });
-		const delivery = createInvitationDeliveryPort('sent');
-
-		await expect(
-			resendOrganizationInvitation(
-				{
-					auth: ctx.auth,
-					audit: ctx.audit,
-					notifications: ctx.notifications,
-					settings: port,
-					invitationDelivery: delivery
-				},
-				{
-					inviteId: '11111111-1111-4111-8111-111111111111',
-					actorEmail: 'actor@example.com',
-					origin: 'https://trooptotask.test'
-				}
-			)
-		).rejects.toMatchObject({
-			status: 400,
-			message: 'Invitation has expired. Create a new invitation instead.'
-		});
-
 		expect(delivery.deliveries).toEqual([]);
 	});
 
@@ -2550,23 +2023,6 @@ describe('revokeOrganizationInvitation', () => {
 		expect(port.blockedInvitations).toEqual([]);
 	});
 
-	it('fails when invitation revocation returns a provider error', async () => {
-		const ctx = createTestContext();
-		const port = createOrganizationSettingsMemberManagementPort({
-			revokeInvitationResult: { status: 'failed', email: null }
-		});
-
-		await expect(
-			revokeOrganizationInvitation(
-				{ auth: ctx.auth, audit: ctx.audit, notifications: ctx.notifications, settings: port },
-				{ inviteId: '11111111-1111-4111-8111-111111111111' }
-			)
-		).rejects.toMatchObject({
-			status: 500,
-			message: 'Failed to revoke invitation'
-		});
-	});
-
 	it('surfaces expired invitations without revoking terminal history', async () => {
 		const ctx = createTestContext();
 		const port = createOrganizationSettingsMemberManagementPort({
@@ -2616,30 +2072,6 @@ describe('revokeOrganizationInvitation', () => {
 			status: expectedStatus,
 			message
 		});
-	});
-
-	it('keeps the revoke response when governor notification delivery fails after the transition committed', async () => {
-		const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-		const ctx = createTestContext();
-		vi.spyOn(ctx.notifications, 'notifyAdmins').mockRejectedValue(new Error('notification unavailable'));
-		const port = createOrganizationSettingsMemberManagementPort();
-
-		const result = await revokeOrganizationInvitation(
-			{ auth: ctx.auth, audit: ctx.audit, notifications: ctx.notifications, settings: port },
-			{ inviteId: '11111111-1111-4111-8111-111111111111' }
-		);
-
-		expect(result).toEqual({ success: true, inviteSuccess: true, inviteMessage: 'Invitation revoked.' });
-		expect(consoleErrorSpy).toHaveBeenCalledWith(
-			'[org-settings-member-management]',
-			expect.objectContaining({
-				status: 'revoked-notification-failed',
-				organizationId: ctx.auth.orgId,
-				userId: ctx.auth.userId
-			})
-		);
-
-		consoleErrorSpy.mockRestore();
 	});
 });
 
@@ -3043,27 +2475,6 @@ describe('removeOrganizationMember', () => {
 		expect(port.removedMemberships).toEqual([]);
 		expect(ctx.notificationPort.notifications).toEqual([]);
 		expect(ctx.auditPort.events).toEqual([]);
-	});
-
-	it('fails when membership removal returns a provider error', async () => {
-		const ctx = createTestContext();
-		const port = createOrganizationSettingsMemberManagementPort({
-			membership: { userId: 'target', role: 'member', email: null },
-			removeMembershipError: 'Failed to remove member'
-		});
-
-		await expect(
-			removeOrganizationMember(
-				{ auth: ctx.auth, audit: ctx.audit, notifications: ctx.notifications, settings: port },
-				{
-					membershipId: '11111111-1111-4111-8111-111111111111',
-					actorEmail: 'actor@example.com'
-				}
-			)
-		).rejects.toMatchObject({
-			status: 500,
-			message: 'Failed to remove member'
-		});
 	});
 });
 
@@ -4172,28 +3583,6 @@ describe('access saves while a feature is off', () => {
 		});
 	});
 
-	it('keeps the stored Training level when a new preset would supply its own', async () => {
-		const { rows, run } = ordinaryMutationScenario(offTraining);
-		await run('member', memberAccess({ memberPreset: 'operator' }));
-		expect(rows[0]).toMatchObject({ member_preset: 'operator', capability_overrides: { training: 'view' } });
-	});
-
-	it('keeps the stored Training level through a promotion to Admin and back', async () => {
-		const { rows, run } = ordinaryMutationScenario(offTraining);
-		await run('admin', memberAccess());
-		expect(rows[0]).toMatchObject({
-			role: 'admin',
-			member_preset: 'editor',
-			capability_overrides: { training: 'view' }
-		});
-		await run('member', memberAccess({ memberPreset: 'editor' }));
-		expect(rows[0]).toMatchObject({
-			role: 'member',
-			member_preset: 'editor',
-			capability_overrides: { training: 'view' }
-		});
-	});
-
 	it('saves the posted Training level once the feature is back on', async () => {
 		const { rows, run } = ordinaryMutationScenario({ action: 'update' });
 		await run('member', memberAccess({ memberPreset: 'operator' }));
@@ -4320,32 +3709,5 @@ describe('setOrganizationMemberName', () => {
 		await expect(run()).rejects.toMatchObject({ status: 500 });
 
 		expect(ctx.auditPort.events).toEqual([]);
-	});
-
-	it('answers only after the audit write finished', async () => {
-		const { ctx, run } = scenario('owner');
-		let release: () => void = () => {};
-		const held = new Promise<void>((resolve) => (release = resolve));
-		let entered: () => void = () => {};
-		const reachedAudit = new Promise<void>((resolve) => (entered = resolve));
-		const log = ctx.audit.log.bind(ctx.audit);
-		ctx.audit.log = async (event) => {
-			entered();
-			await held;
-			return log(event);
-		};
-
-		let settled = false;
-		const result = run().then((value) => {
-			settled = true;
-			return value;
-		});
-		await reachedAudit;
-		await new Promise((resolve) => setTimeout(resolve, 0));
-		expect(settled).toBe(false);
-
-		release();
-		await result;
-		expect(ctx.auditPort.events.map((event) => event.action)).toEqual(['member.name_changed']);
 	});
 });

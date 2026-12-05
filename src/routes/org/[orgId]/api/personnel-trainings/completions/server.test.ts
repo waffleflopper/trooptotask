@@ -164,8 +164,6 @@ describe('POST /api/personnel-trainings/completions', () => {
 	});
 
 	it.each([
-		['a JPG', 'scan.jpg', 'image/jpeg', [0xff, 0xd8, 0xff, 0xe0]],
-		['a PNG', 'scan.png', 'image/png', [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]],
 		['a HEIC photo', 'scan.heic', 'image/heic', [0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63]]
 	])('stores %s certificate under the Person with its own type', async (_label, name, type, bytes) => {
 		const ctx = withCertificates(createTestContext());

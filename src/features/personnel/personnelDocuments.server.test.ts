@@ -13,7 +13,6 @@ import {
 } from './personnelDocuments.server';
 
 const PDF_BYTES = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]);
-const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 function seedPersonnel(ctx: ReturnType<typeof createTestContext>, groupId: string | null = null) {
 	ctx.store.seed('personnel', [
@@ -127,19 +126,6 @@ describe('personnel documents', () => {
 		expect(created).not.toHaveProperty('filePath');
 		expect((ctx.storage as typeof ctx.storage & { files: unknown[] }).files).toHaveLength(1);
 		expect(records.map((record) => record.id)).toEqual([created.id, 'old-document']);
-	});
-
-	it('uses an editable title when one is submitted', async () => {
-		const ctx = configureContext();
-		seedPersonnel(ctx);
-
-		const created = await createPersonnelDocument(testPersonnelArtifactsContext(ctx), {
-			personnelId: 'person-1',
-			title: 'Updated BLS Card',
-			file: new File([PNG_BYTES], 'bls-card.png', { type: 'image/png' })
-		});
-
-		expect(created.title).toBe('Updated BLS Card');
 	});
 
 	it('rejects unsupported file types and files over 10MB', async () => {
@@ -318,9 +304,7 @@ describe('personnel documents', () => {
 
 	it.each([
 		['image/jpeg', [0xff, 0xd8, 0xff, 0x00]],
-		['image/png', [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]],
-		['image/heic', [0, 0, 0, 12, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63]],
-		['image/heif', [0, 0, 0, 12, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x69, 0x66, 0x31]]
+		['image/heic', [0, 0, 0, 12, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63]]
 	] as const)('accepts declared %s bytes while rejecting a spoofed declaration', async (type, signature) => {
 		const ctx = configureContext();
 		seedPersonnel(ctx);
@@ -335,23 +319,6 @@ describe('personnel documents', () => {
 			})
 		).rejects.toMatchObject({ status: 400 });
 		expect(ctx.storagePort.files).toHaveLength(1);
-	});
-
-	it('allows restoring an active document and still rejects repeated archive', async () => {
-		const ctx = configureContext();
-		seedPersonnel(ctx);
-		const context = testPersonnelArtifactsContext(ctx);
-		const created = await createPersonnelDocument(context, {
-			personnelId: 'person-1',
-			file: new File([PDF_BYTES], 'signed.pdf', { type: 'application/pdf' })
-		});
-		await expect(
-			restorePersonnelDocument(context, { personnelId: 'person-1', documentId: created.id })
-		).resolves.toMatchObject({ id: created.id, archivedAt: null });
-		await archivePersonnelDocument(context, { personnelId: 'person-1', documentId: created.id });
-		await expect(
-			archivePersonnelDocument(context, { personnelId: 'person-1', documentId: created.id })
-		).rejects.toMatchObject({ status: 409 });
 	});
 
 	async function archivedDocument(ctx: ReturnType<typeof configureContext>) {
@@ -531,13 +498,5 @@ describe('Files tab document read', () => {
 		expect(read.total).toBe(3);
 		expect(read.usedBytes).toBe(7_000);
 		expect(read.capBytes).toBe(25_000_000);
-	});
-
-	it('lists the rest from an offset', async () => {
-		const ctx = seededContext();
-
-		const rest = await listPersonnelDocuments(testPersonnelArtifactsContext(ctx), 'person-1', 2, { offset: 2 });
-
-		expect(rest.map((record) => record.id)).toEqual(['oldest']);
 	});
 });

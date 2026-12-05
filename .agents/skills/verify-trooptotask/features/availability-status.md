@@ -165,7 +165,7 @@ restore any temporarily narrowed grant.
     with no live path; `CalendarPageContext.test.ts` proves it. Fixture Scope Sets narrow viewing and managing together,
     so no actor sees a Person it cannot manage. Open the same bar as `calendarView`: the popover has no `Edit details`
     or `Remove` and the page has no `[data-edge]` grip. As `calendarScoped` the Alpha bar shows both grips.
-    `Calendar.test.ts` proves the mixed roster. After `Remove` in a popover, focus lands on the person's row instead of
+    After `Remove` in a popover, focus lands on the person's row instead of
     the page.
 13. **Duty chips, today and 3-Month labels.** With a saved Duty assignment on a day a bar covers, the chip sits in the
     bottom lane of that day and the bar moves to the top lane. On a day whose bottom lane already holds a lower bar or a

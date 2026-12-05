@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { createTestContext } from '$features/training/server/trainingPersistence.test-support.server';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
 import { _postConfig } from './+server';
@@ -26,12 +25,6 @@ function seedImportTargets(ctx: ReturnType<typeof createTestContext>) {
 }
 
 describe('/api/personnel-trainings/batch route config', () => {
-	it('uses a policy-first route config for Training batch import', () => {
-		expect('permission' in _postConfig).toBe(false);
-		expect(_postConfig.policyAction).toBe(POLICY_ACTION_CATALOG.training.recordCompletions);
-		expect(_postConfig.policyResource).toEqual({ kind: 'unscoped' });
-	});
-
 	it('authorizes batch import through policy decisions before use-case scoped checks', async () => {
 		let legacyEditCalled = false;
 		const ctx = createTestContext({

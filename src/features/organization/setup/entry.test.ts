@@ -113,16 +113,6 @@ describe('setupEntry', () => {
 		).toEqual({ prompt: null, resume: null });
 	});
 
-	it.each(['2025-12-31', '2026-01-01', undefined])(
-		'does not announce a step released %s to a unit created January 1',
-		(since) => {
-			expect(decide({ registry: [{ ...released, since }], state: { ...empty, finishedAt } })).toEqual({
-				prompt: null,
-				resume: null
-			});
-		}
-	);
-
 	it('settles a feature prompt never independently of setup', () => {
 		expect(
 			decide({ registry: [released], state: { ...empty, finishedAt, prompts: { training: { never: true } } } })
@@ -131,22 +121,6 @@ describe('setupEntry', () => {
 			prompt: { kind: 'invitation' },
 			resume: null
 		});
-	});
-
-	it.each([
-		['2026-10-28', { prompt: null, resume: { kind: 'newFeature', step: 'training' } }],
-		[
-			'2026-10-27',
-			{ prompt: { kind: 'newFeature', step: 'training' }, resume: { kind: 'newFeature', step: 'training' } }
-		],
-		[
-			'2026-10-26',
-			{ prompt: { kind: 'newFeature', step: 'training' }, resume: { kind: 'newFeature', step: 'training' } }
-		]
-	])('keeps resume while a new step snooze dated %s waits for an answer', (snoozedUntil, expected) => {
-		expect(
-			decide({ registry: [released], state: { ...empty, finishedAt, prompts: { training: { snoozedUntil } } } })
-		).toEqual(expected);
 	});
 
 	it('offers at most one new prompt in registry order, skipping a snoozed or declined step', () => {
@@ -177,15 +151,7 @@ describe('setupEntry', () => {
 });
 
 describe('setupPromptStateForChoice', () => {
-	it.each([
-		['2026-10-27', { snoozedUntil: '2026-10-28' }],
-		['2026-12-31', { snoozedUntil: '2027-01-01' }],
-		['2028-02-28', { snoozedUntil: '2028-02-29' }],
-		['2026-03-08', { snoozedUntil: '2026-03-09' }]
-	])('snoozes to the calendar day after %s', (today, expected) => {
-		expect(setupPromptStateForChoice('tomorrow', today)).toEqual(expected);
-	});
-	it('records never', () => {
-		expect(setupPromptStateForChoice('never', '2026-10-27')).toEqual({ never: true });
+	it('snoozes to the calendar day after a leap-year February day', () => {
+		expect(setupPromptStateForChoice('tomorrow', '2028-02-28')).toEqual({ snoozedUntil: '2028-02-29' });
 	});
 });

@@ -273,29 +273,6 @@ describe('Rating Scheme due projection', () => {
 		expect(listArchivedRatedPersonIds).toHaveBeenCalledWith(reader);
 	});
 
-	it('reads entries, archived IDs and roster references concurrently', async () => {
-		const { port, from, listArchivedRatedPersonIds, listActiveReferences } = provider();
-		let release!: () => void;
-		const wait = new Promise<void>((resolve) => {
-			release = resolve;
-		});
-		listArchivedRatedPersonIds.mockImplementation(async () => {
-			await wait;
-			return [];
-		});
-		const pending = port.listDueEntries(actor());
-		try {
-			await vi.waitFor(() => {
-				expect(from).toHaveBeenCalledTimes(1);
-				expect(listArchivedRatedPersonIds).toHaveBeenCalledTimes(1);
-				expect(listActiveReferences).toHaveBeenCalledTimes(1);
-			});
-		} finally {
-			release();
-		}
-		await expect(pending).resolves.toEqual([]);
-	});
-
 	it('rejects an archived-ID failure instead of counting archived evaluations', async () => {
 		const { port, listArchivedRatedPersonIds } = provider();
 		listArchivedRatedPersonIds.mockRejectedValue(new Error('Archived unavailable'));

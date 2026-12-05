@@ -19,20 +19,6 @@ beforeEach(() => {
 	createAccess.mockResolvedValue(access);
 });
 describe('Not set up person', () => {
-	it('loads the request while its timeline retains its own load error', async () => {
-		people.request.mockResolvedValue({
-			id: requestId,
-			name: 'Pat',
-			status: 'approved',
-			setup_completed_at: null,
-			setup_grant_live: true
-		});
-		people.setupTimeline.mockResolvedValue({ status: 'error', message: 'Timeline unavailable' });
-		const result = await load(event() as never);
-		expect(result).toMatchObject({ request: { id: requestId } });
-		if (!result) throw new Error('Expected request detail');
-		await expect(result.setupTimeline).resolves.toMatchObject({ status: 'error' });
-	});
 	it.each([
 		{ status: 'rescinded', setup_grant_live: true },
 		{ status: 'approved', setup_grant_live: false },

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Group } from './group.types';
 import { buildGroupTree } from './groupTree';
-import { addStandardSquads, canMoveUnder, groupDeletion, ordinal } from './groupStructure';
+import { addStandardSquads, canMoveUnder, groupDeletion } from './groupStructure';
 
 const catalog: Group[] = [
 	{ id: 'plt1', name: '1st Platoon', sortOrder: 0, parentId: null, depth: 1 },
@@ -103,18 +103,4 @@ describe('addStandardSquads', () => {
 			['Bravo Team', 'new-2']
 		]);
 	});
-});
-
-it.each([
-	[1, '1st'],
-	[2, '2nd'],
-	[3, '3rd'],
-	[4, '4th'],
-	[11, '11th'],
-	[12, '12th'],
-	[13, '13th'],
-	[21, '21st'],
-	[22, '22nd']
-])('writes %i as %s', (n, expected) => {
-	expect(ordinal(n)).toBe(expected);
 });

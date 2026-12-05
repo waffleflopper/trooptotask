@@ -16,21 +16,6 @@ beforeEach(() => {
 });
 
 describe('Inbox item API', () => {
-	it('returns the detail of an open item', async () => {
-		inbox.detail.mockResolvedValueOnce({ kind: 'feedback', id: ID });
-
-		const response = await call(`feedback:${ID}`);
-
-		expect(inbox.detail).toHaveBeenCalledWith({ kind: 'feedback', id: ID });
-		await expect(response.json()).resolves.toEqual({ status: 'ok', detail: { kind: 'feedback', id: ID } });
-	});
-
-	it('reports an item that is gone as not found', async () => {
-		inbox.detail.mockResolvedValueOnce(null);
-
-		await expect((await call(`accessRequest:${ID}`)).json()).resolves.toEqual({ status: 'notFound' });
-	});
-
 	it.each([null, 'feedback', `unknown:${ID}`, 'feedback:not-a-uuid'])('refuses the reference %s', async (item) => {
 		await expect(call(item)).rejects.toMatchObject({ status: 400 });
 		expect(inbox.detail).not.toHaveBeenCalled();

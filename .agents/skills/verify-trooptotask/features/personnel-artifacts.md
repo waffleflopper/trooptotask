@@ -195,9 +195,7 @@ mode/statuses, submitted fields, evidence-relative file names, uploaded byte siz
 tokens are replaced with `[REDACTED]`; other private response fields remain visible for security proof. Bodies are not
 truncated. Session reuse does not change the app's request limits: pace commands, record rate-limit responses and
 respect `Retry-After`; the helper does not retry artifact mutations. Preserve this direct API observation separately
-from native UI interaction and compare denied writes with unchanged provider rows/files. Run
-`node --test .agents/skills/verify-trooptotask/helpers/artifact-http.test.mjs` for its login, cookie, input-boundary and
-redaction checks.
+from native UI interaction and compare denied writes with unchanged provider rows/files.
 
 `seed artifact-retention` creates dedicated active A/B Persons and expired A, active/recent A and active/recent B rows
 for all four artifact families. A completed Follow-up history row remains unarchived. `seed artifact-retention-1001`
@@ -217,8 +215,6 @@ every Organization; an expired B row would legitimately be deleted. Read exact p
 after `retention cron missing|wrong|run records`, reload native Archived and inspect the actual administrator
 notification. Strict cutoff equality belongs in fixed-time operation checks; these wall-clock fixtures establish
 old/recent/active behavior without claiming a live equality boundary. Preserve provider failures and partial effects.
-Run `node --test .agents/skills/verify-trooptotask/helpers/artifact-retention.test.mjs` for interrupted-insert/upload
-cleanup recovery.
 
 ### Journeys
 

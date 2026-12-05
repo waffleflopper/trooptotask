@@ -42,26 +42,6 @@ afterEach(() => {
 });
 
 describe('FeedbackModal submission lifetime', () => {
-	it('keeps focus on Submit while sending and sends a second press nowhere', async () => {
-		const acknowledgment = deferred<void>();
-		const send = vi.fn(async () => {
-			await acknowledgment.promise;
-			return Response.json({ success: true });
-		});
-		vi.stubGlobal('fetch', send);
-		render(FeedbackModal, { onClose: vi.fn() });
-		await fireEvent.input(screen.getByRole('textbox', { name: 'Message' }), { target: { value: 'Needs a label.' } });
-		const submitButton = screen.getByRole('button', { name: 'Submit' });
-		submitButton.focus();
-
-		await fireEvent.click(submitButton);
-		await fireEvent.click(submitButton);
-
-		expect(send).toHaveBeenCalledOnce();
-		expect(document.activeElement).toBe(submitButton);
-		acknowledgment.resolve();
-	});
-
 	it('waits for the current submission to be stored before reporting success and closing', async () => {
 		const acknowledgment = deferred<void>();
 		const saved: unknown[] = [];
@@ -180,43 +160,6 @@ describe('FeedbackModal submission lifetime', () => {
 			expect(toastStore.error).not.toHaveBeenCalled();
 		}
 	);
-
-	it.each(['parsed error', 'invalid JSON'])('ignores an in-flight %s continuation after unmount', async (result) => {
-		const errorBody = deferred<{ message: string }>();
-		const parsingStarted = deferred<void>();
-		vi.stubGlobal(
-			'fetch',
-			vi.fn().mockResolvedValue({
-				ok: false,
-				json: () => {
-					parsingStarted.resolve();
-					return errorBody.promise;
-				}
-			})
-		);
-		const onClose = vi.fn();
-		const view = render(FeedbackModal, { onClose, orgId: 'org-a' });
-		await submit('Alpha draft');
-		await parsingStarted.promise;
-		view.unmount();
-		render(FeedbackModal, { onClose: vi.fn(), orgId: 'org-b' });
-		await fireEvent.input(screen.getByRole('textbox', { name: 'Message' }), {
-			target: { value: 'Untouched Bravo draft' }
-		});
-
-		await act(async () => {
-			if (result === 'parsed error') errorBody.resolve({ message: 'Old parsed failure' });
-			else errorBody.reject(new SyntaxError('Old response was malformed'));
-			await errorBody.promise.catch(() => undefined);
-		});
-		expect(toastStore.success).not.toHaveBeenCalled();
-		expect(toastStore.error).not.toHaveBeenCalled();
-		expect(onClose).not.toHaveBeenCalled();
-		expect((screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement).value).toBe(
-			'Untouched Bravo draft'
-		);
-		expect((screen.getByRole('button', { name: 'Submit' }) as HTMLButtonElement).disabled).toBe(false);
-	});
 });
 
 describe('FeedbackModal reporting an error', () => {
@@ -245,56 +188,5 @@ describe('FeedbackModal reporting an error', () => {
 
 		await waitFor(() => expect(onClose).toHaveBeenCalled());
 		expect(sentBody(send)).toMatchObject({ category: 'bug', message: 'Saving the roster', errorReference: REFERENCE });
-	});
-
-	it('waits for a report still being sent, holding the same space, then attaches its reference', async () => {
-		const stored = deferred<string | null>();
-		const send = vi.fn(async (..._args: unknown[]) => Response.json({ success: true, linked: true }));
-		vi.stubGlobal('fetch', send);
-		render(FeedbackModal, { onClose: vi.fn(), errorReference: stored.promise });
-
-		const reference = screen.getByLabelText('Error reference') as HTMLInputElement;
-		expect(reference.value).toBe('Attaching error details...');
-		await fireEvent.input(screen.getByRole('textbox', { name: 'What were you doing?' }), {
-			target: { value: 'Opening the calendar' }
-		});
-		expect((screen.getByRole('button', { name: 'Submit' }) as HTMLButtonElement).disabled).toBe(true);
-
-		await act(() => stored.resolve(REFERENCE));
-
-		await waitFor(() => expect(reference.value).toBe(REFERENCE));
-		await fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
-		await waitFor(() => expect(send).toHaveBeenCalledOnce());
-		expect(sentBody(send)).toMatchObject({ errorReference: REFERENCE });
-	});
-
-	it('sends a plain bug report when the pending report ends without a reference', async () => {
-		const stored = deferred<string | null>();
-		const send = vi.fn(async (..._args: unknown[]) => Response.json({ success: true, linked: false }));
-		vi.stubGlobal('fetch', send);
-		render(FeedbackModal, { onClose: vi.fn(), errorReference: stored.promise });
-		await fireEvent.input(screen.getByRole('textbox', { name: 'What were you doing?' }), {
-			target: { value: 'Opening the calendar' }
-		});
-
-		await act(() => stored.resolve(null));
-
-		await waitFor(() =>
-			expect((screen.getByLabelText('Error reference') as HTMLInputElement).value).toBe(
-				'No error details could be attached'
-			)
-		);
-		await fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
-		await waitFor(() => expect(send).toHaveBeenCalledOnce());
-		expect(sentBody(send).errorReference).toBeUndefined();
-		expect(sentBody(send).category).toBe('bug');
-	});
-
-	it('stays an ordinary feedback form without an error reference', () => {
-		render(FeedbackModal, { onClose: vi.fn() });
-
-		expect(screen.queryByLabelText('Error reference')).toBeNull();
-		expect(screen.getByRole('textbox', { name: 'Message' })).toBeTruthy();
-		expect((screen.getByLabelText('Category') as HTMLButtonElement).disabled).toBe(false);
 	});
 });

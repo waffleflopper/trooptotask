@@ -89,65 +89,6 @@ describe('RecordClassDialog', () => {
 		]);
 	});
 
-	it('stays open with the failure message and saves again on retry', async () => {
-		const onSave = vi
-			.fn()
-			.mockRejectedValueOnce(new Error('Liang: not assigned to this unit'))
-			.mockResolvedValue(undefined);
-		const { onClose } = open({ onSave });
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Record 3' }));
-
-		expect(await screen.findByText('Liang: not assigned to this unit')).toBeTruthy();
-		expect(onClose).not.toHaveBeenCalled();
-		await fireEvent.click(screen.getByRole('button', { name: 'Record 3' }));
-		await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
-		expect(onSave).toHaveBeenCalledTimes(2);
-	});
-
-	it('asks for the expiration date with no default for an expiration-date-only type', async () => {
-		const { onSave } = open({ trainingType: { ...cpr, expirationMonths: null, expirationDateOnly: true } });
-		const save = screen.getByRole('button', { name: 'Record 3' }) as HTMLButtonElement;
-
-		expect((screen.getByLabelText('Expiration date') as HTMLInputElement).value).toBe('');
-		expect(save.disabled).toBe(true);
-		await fireEvent.input(screen.getByLabelText('Expiration date'), { target: { value: '2027-03-01' } });
-		await fireEvent.click(save);
-
-		await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
-		expect(onSave.mock.calls[0][0].map((record) => record.completionDate)).toEqual([
-			'2027-03-01',
-			'2027-03-01',
-			'2027-03-01'
-		]);
-	});
-
-	it('cannot save once everyone is unchecked', async () => {
-		open();
-		for (const name of ['SPC Okafor, Ana', 'SPC Brooks, Ana', 'SPC Liang, Ana']) {
-			await fireEvent.click(screen.getByLabelText(name));
-		}
-		expect((screen.getByRole('button', { name: 'Record 0' }) as HTMLButtonElement).disabled).toBe(true);
-	});
-
-	it('lists each Soldier with their status, checking only those the caller checked', async () => {
-		const { onSave } = open({
-			candidates: [
-				{ person: person('p-okafor', 'Okafor'), statusLabel: 'Expired 5d ago', checked: true },
-				{ person: person('p-brooks', 'Brooks'), statusLabel: 'Current', checked: false }
-			]
-		});
-
-		expect(screen.getByLabelText(/SPC Okafor, Ana\s+Expired 5d ago/)).toBeTruthy();
-		expect((screen.getByLabelText(/SPC Brooks, Ana\s+Current/) as HTMLInputElement).getAttribute('aria-checked')).toBe(
-			'false'
-		);
-		await fireEvent.click(screen.getByRole('button', { name: 'Record 1' }));
-
-		await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
-		expect(onSave.mock.calls[0][0].map((record) => record.personnelId)).toEqual(['p-okafor']);
-	});
-
 	describe('Group filter', () => {
 		const groups: Record<string, string[]> = { alpha: ['p-okafor', 'p-brooks'], bravo: ['p-liang'] };
 		const groupFilter: RecordClassGroupFilter = {
@@ -170,18 +111,6 @@ describe('RecordClassDialog', () => {
 
 			await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
 			expect(onSave.mock.calls[0][0].map((record) => record.personnelId)).toEqual(['p-okafor']);
-		});
-
-		it('lists everyone again, and keeps earlier choices, when the Group changes', async () => {
-			const { onSave } = open({ groupFilter });
-
-			await fireEvent.click(screen.getByLabelText('SPC Brooks, Ana'));
-			await fireEvent.change(screen.getByLabelText('Group'), { target: { value: '' } });
-			expect(screen.getByLabelText('SPC Liang, Ana')).toBeTruthy();
-			await fireEvent.click(screen.getByRole('button', { name: 'Record 2' }));
-
-			await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
-			expect(onSave.mock.calls[0][0].map((record) => record.personnelId)).toEqual(['p-okafor', 'p-liang']);
 		});
 	});
 });

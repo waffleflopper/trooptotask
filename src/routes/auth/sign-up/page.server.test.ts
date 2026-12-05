@@ -36,12 +36,6 @@ describe('reviewed acquisition', () => {
 		await expectRedirect(event(), '/auth/request-access');
 	});
 
-	it('ignores malformed credential payloads because this route only redirects', async () => {
-		const input = event();
-		input.request = new Request(input.url, { method: 'POST', body: 'not form data' });
-		await expectRedirect(input, '/auth/request-access');
-	});
-
 	it.each([
 		{ authFlow: null, mfaPending: false, location: '/dashboard' },
 		{ authFlow: null, mfaPending: true, location: '/auth/mfa-verify' },

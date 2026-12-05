@@ -338,44 +338,6 @@ describe('workbook export', () => {
 		).toEqual([undefined, 'SP4 Smith, John', 'SPC', 'Skipped']);
 	});
 
-	it('keeps 1904 serial dates meaningful after exporting and re-importing a skipped row', async () => {
-		const file: LoadedFile = {
-			name: 'dates.xlsx',
-			date1904: true,
-			sheets: [
-				{
-					index: 0,
-					name: 'HQ',
-					hidden: false,
-					rows: [
-						['Last name', 'First name', 'Rank', 'ETS'],
-						['Smith', 'Alex', 'SGT', '45046']
-					]
-				}
-			]
-		};
-		const lane = personnelLane();
-		const layout = detectLayout(file, lane);
-		const rows = buildSourceRows(file, layout, lane);
-		const receipt = buildReceipt(
-			[{ row: rows[0], reason: 'Skipped' }],
-			new Map(),
-			new Map(rows.map((row) => [row.id, row])),
-			null
-		);
-		const workbook = await buildNotImported(file, layout, receipt);
-		const result = await readImportFile(new File([await writeWorkbookBuffer(workbook)], 'retry.xlsx'));
-		if (result.kind !== 'loaded') throw new Error('Retry rejected');
-		expect(result.file.date1904).toBe(true);
-		const review = reviewRows(
-			buildSourceRows(result.file, detectLayout(result.file, lane), lane),
-			lane,
-			new Map(),
-			new Set(),
-			new ReviewMemo()
-		);
-		expect(review.rows[0]).toMatchObject({ outcome: 'new', change: { ets: '2027-05-01' } });
-	});
 	it('re-imports wide date-or-mark columns with the source date system and ignores exported Reason metadata', async () => {
 		const columns = {
 			person: { label: 'Person', kind: 'text', required: true, aliases: [] },

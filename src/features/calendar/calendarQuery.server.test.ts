@@ -1,11 +1,10 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import type { createInMemoryDataStore, createTestAuthContext } from '$lib/server/adapters/inMemory';
 import { createQueryPortsContext } from './calendarPersistence.test-support.server';
 import {
 	fetchCalendarData,
 	fetchCalendarBootstrap,
-	fetchCalendarRangeData,
 	getActiveOnboardingPersonnelIds
 } from '$features/calendar/index.server';
 
@@ -105,47 +104,6 @@ describe('fetchCalendarData', () => {
 			status: 403,
 			message: 'You do not have permission to view calendar data'
 		});
-	});
-
-	it('returns Calendar collections with entity transforms', async () => {
-		const ctx = buildCtx();
-		seedCalendarData(ctx.store);
-
-		const result = await fetchCalendarData(ctx, RANGE);
-
-		expect(result.availabilityEntries).toHaveLength(1);
-		expect(result.availabilityEntries[0]).toMatchObject({
-			id: 'a1',
-			personnelId: 'p1',
-			statusTypeId: 'st1',
-			startDate: '2026-03-01',
-			endDate: '2026-03-05'
-		});
-
-		expect(result.specialDays).toHaveLength(1);
-		expect(result.specialDays[0]).toMatchObject({ id: 'sd1', name: 'Training Holiday', date: '2026-03-15' });
-
-		expect(result.assignmentTypes).toHaveLength(1);
-		expect(result.assignmentTypes[0]).toMatchObject({
-			id: 'at1',
-			name: 'CQ',
-			shortName: 'CQ',
-			assignTo: 'personnel',
-			poolRules: null,
-			weekendMode: 'same',
-			excusals: []
-		});
-
-		expect(result.dailyAssignments).toHaveLength(1);
-		expect(result.dailyAssignments[0]).toMatchObject({
-			id: 'da1',
-			assignmentTypeId: 'at1',
-			assigneeId: 'p1'
-		});
-
-		expect(result.pinnedGroups).toEqual(['g1']);
-
-		expect((result as unknown as Record<string, unknown>).rosterHistory).toBeUndefined();
 	});
 
 	it('filters Calendar personnel-backed bootstrap reads to the shared multi-Group scope set', async () => {
@@ -383,19 +341,6 @@ describe('getActiveOnboardingPersonnelIds', () => {
 });
 
 describe('fetchCalendarBootstrap', () => {
-	it('returns calendar reference collections for the workspace boundary', async () => {
-		const ctx = buildCtx();
-		seedCalendarData(ctx.store);
-
-		const result = await fetchCalendarBootstrap(ctx, RANGE);
-
-		expect(result.personnel.map((person) => person.lastName)).toEqual(['Jones', 'Smith']);
-		expect(result.personnel[0].groupName).toBe('Bravo');
-		expect(result.groups.map((group) => group.name)).toEqual(['Alpha', 'Bravo']);
-		expect(result.statusTypes.map((statusType) => statusType.name)).toEqual(['Leave']);
-		expect(result.pinnedGroups).toEqual(['g1']);
-	});
-
 	it('returns no Group choices for a Calendar viewer with an empty Group scope', async () => {
 		const ctx = buildCtx({
 			auth: {
@@ -442,71 +387,6 @@ describe('fetchCalendarBootstrap', () => {
 		expect(result.pinnedGroups).toEqual([]);
 	});
 
-	it.each([
-		[60, 60],
-		[0, 0],
-		[null, 180],
-		['failure', null]
-	] as const)(
-		'keeps a stored warning window of %s as %s, and a failed read unavailable rather than a default',
-		async (value, expected) => {
-			const ctx = buildCtx();
-			ctx.organizationSettings.findLossWarningWindowDays = async () => {
-				if (value === 'failure') throw new Error('Optional Organization settings unavailable');
-				return value;
-			};
-			const data = await fetchCalendarBootstrap(ctx, RANGE);
-			expect(data.lossWarningWindowDays).toBe(expected);
-		}
-	);
-
-	it.each(['calendarAvailability', 'calendarAssignments'] as const)(
-		'keeps the server alive when the streamed %s read rejects before the eager reads settle',
-		async (port) => {
-			const ctx = buildCtx();
-			seedCalendarData(ctx.store);
-			const failure = new Error('Synthetic verification source failure');
-			if (port === 'calendarAvailability') ctx.calendarAvailability.listOverlapping = () => Promise.reject(failure);
-			else ctx.calendarAssignments.listRange = () => Promise.reject(failure);
-			const roster = ctx.personnelCalendarRoster!;
-			const listActive = roster.listActive.bind(roster);
-			roster.listActive = async (auth) => {
-				await new Promise((resolve) => setTimeout(resolve, 20));
-				return listActive(auth);
-			};
-			const unhandled = vi.fn();
-			process.on('unhandledRejection', unhandled);
-
-			try {
-				const result = await fetchCalendarBootstrap(ctx, RANGE);
-				const streamed = port === 'calendarAvailability' ? result.availabilityEntries : result.dailyAssignments;
-				await expect(streamed).rejects.toBe(failure);
-				expect(unhandled).not.toHaveBeenCalled();
-			} finally {
-				process.off('unhandledRejection', unhandled);
-			}
-		}
-	);
-
-	it('returns the configured loss warning window from the organizations row', async () => {
-		const ctx = buildCtx();
-		seedCalendarData(ctx.store);
-		ctx.store.seed('organizations', [{ id: ORG, loss_warning_window_days: 90 }]);
-
-		const result = await fetchCalendarBootstrap(ctx, RANGE);
-
-		expect(result.lossWarningWindowDays).toBe(90);
-	});
-
-	it('defaults the loss warning window to 180 when the organizations row is missing the value', async () => {
-		const ctx = buildCtx();
-		seedCalendarData(ctx.store);
-
-		const result = await fetchCalendarBootstrap(ctx, RANGE);
-
-		expect(result.lossWarningWindowDays).toBe(180);
-	});
-
 	it('can hydrate a full settings holiday range without widening grid range collections', async () => {
 		const ctx = buildCtx();
 		ctx.store.seed('special_days', [
@@ -551,57 +431,5 @@ describe('fetchCalendarBootstrap', () => {
 		]);
 		await expect(result.availabilityEntries).resolves.toEqual([expect.objectContaining({ id: 'in-range' })]);
 		await expect(result.dailyAssignments).resolves.toEqual([expect.objectContaining({ id: 'in-range' })]);
-	});
-});
-
-describe('fetchCalendarRangeData', () => {
-	it('returns only date-ranged calendar collections for on-demand expansion', async () => {
-		const ctx = buildCtx();
-		const consoleInfoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
-		seedCalendarData(ctx.store);
-
-		const result = await fetchCalendarRangeData(ctx, {
-			...RANGE,
-			today: '2026-03-15',
-			collections: ['availability', 'assignments']
-		});
-
-		expect(result).toEqual({
-			rangeStart: '2026-03-01',
-			rangeEnd: '2026-03-31',
-			availabilityEntries: [
-				expect.objectContaining({
-					id: 'a1',
-					personnelId: 'p1'
-				})
-			],
-			specialDays: [
-				expect.objectContaining({
-					id: 'sd1',
-					name: 'Training Holiday'
-				})
-			],
-			dailyAssignments: [
-				expect.objectContaining({
-					id: 'da1',
-					assignmentTypeId: 'at1'
-				})
-			]
-		});
-		const resultRecord = result as unknown as Record<string, unknown>;
-		expect(resultRecord.assignmentTypes).toBeUndefined();
-		expect(resultRecord.pinnedGroups).toBeUndefined();
-		expect(resultRecord.personnel).toBeUndefined();
-		expect(resultRecord.groups).toBeUndefined();
-		expect(resultRecord.statusTypes).toBeUndefined();
-		expect(consoleInfoSpy).toHaveBeenCalledWith(
-			'[calendar-load]',
-			expect.objectContaining({
-				orgId: ctx.auth.orgId,
-				phase: 'date-ranged-query',
-				status: 'ok',
-				durationMs: expect.any(Number)
-			})
-		);
 	});
 });

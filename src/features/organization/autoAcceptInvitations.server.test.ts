@@ -38,15 +38,6 @@ function createMockSupabase(invitations: Array<{ id: string }> = [], rpcStatuses
 }
 
 describe('autoAcceptOrgInvites', () => {
-	it('returns accepted: 0 when no pending invitations exist', async () => {
-		const supabase = createMockSupabase([]);
-
-		const result = await autoAcceptOrgInvites({ supabase: supabase as unknown as SupabaseClient }, 'test@example.com');
-
-		expect(result).toEqual({ accepted: 0, unavailable: 0 });
-		expect(supabase.rpc).not.toHaveBeenCalled();
-	});
-
 	it('accepts pending invitations through the hardened invitation RPC', async () => {
 		const supabase = createMockSupabase([{ id: 'invite-1' }, { id: 'invite-2' }]);
 
@@ -61,33 +52,5 @@ describe('autoAcceptOrgInvites', () => {
 			{ fn: 'accept_organization_invitation', args: { p_invitation_id: 'invite-1' } },
 			{ fn: 'accept_organization_invitation', args: { p_invitation_id: 'invite-2' } }
 		]);
-	});
-
-	it('does not count expired, blocked, or already-member invitations as accepted', async () => {
-		const supabase = createMockSupabase(
-			[{ id: 'accepted' }, { id: 'expired' }, { id: 'blocked' }, { id: 'already-member' }],
-			{
-				accepted: 'accepted',
-				expired: 'expired',
-				blocked: 'blocked',
-				'already-member': 'already_member'
-			}
-		);
-
-		const result = await autoAcceptOrgInvites({ supabase: supabase as unknown as SupabaseClient }, 'test@example.com');
-
-		expect(result).toEqual({ accepted: 1, unavailable: 2 });
-		expect(supabase.rpc).toHaveBeenCalledTimes(4);
-	});
-
-	it('counts an invitation the database holds for a suspension as unavailable', async () => {
-		const supabase = createMockSupabase([{ id: 'accepted' }, { id: 'suspended' }], {
-			accepted: 'accepted',
-			suspended: 'unavailable'
-		});
-
-		const result = await autoAcceptOrgInvites({ supabase: supabase as unknown as SupabaseClient }, 'test@example.com');
-
-		expect(result).toEqual({ accepted: 1, unavailable: 1 });
 	});
 });

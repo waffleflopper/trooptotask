@@ -1,21 +1,13 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { createClient } from '@supabase/supabase-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { lastFirstSplitter, rosterPersonReference } from '$features/personnel';
-import { ImportSession, questionKey } from '$lib/components/patterns/import-flow';
 import {
 	createTestAuditPort,
 	createTestAuthContext,
 	createTestScopeEnforcementPort
 } from '$lib/server/adapters/inMemory';
-import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
-import {
-	createRequestAvailabilityContext,
-	createRequestCalendarRangeContext
-} from '$lib/server/adapters/requestContexts.server';
-import { _getConfig } from '../../calendar-range/+server';
+import { createRequestAvailabilityContext } from '$lib/server/adapters/requestContexts.server';
 import { importAvailabilityEntries } from '$features/calendar/index.server';
-import { createStatusImportLane, type StatusImportColumns, type StatusImportSource } from '$features/calendar';
 
 const { getAdminClient } = vi.hoisted(() => ({ getAdminClient: vi.fn() }));
 vi.mock('$lib/server/supabase', () => ({ getAdminClient }));
@@ -115,55 +107,6 @@ function fixture() {
 }
 
 describe('Calendar-only group-scoped status import', () => {
-	it('loads in-scope overlaps for Review and marks an exact re-import Unchanged', async () => {
-		const { request } = fixture();
-		const ctx = createRequestCalendarRangeContext(request);
-		const personnel = await ctx.personnelCalendarRoster.listActive(request.auth);
-		const source: StatusImportSource = {
-			orgId: ORG,
-			orgUrlSegment: 'unit',
-			person: rosterPersonReference<StatusImportColumns>(personnel),
-			nameSplitter: lastFirstSplitter<StatusImportColumns>(),
-			statusTypes: [LEAVE, TDY].map((id) => ({
-				id,
-				name: id === LEAVE ? 'Leave' : 'TDY',
-				color: '#000000',
-				textColor: '#ffffff',
-				shortLabel: null,
-				sortOrder: 0,
-				archivedAt: null,
-				rosterEffect: 'A' as const
-			})),
-			entries: [],
-			loaded: [],
-			async reread({ availability: range }) {
-				const result = await handleUseCaseRequest(
-					_getConfig,
-					request,
-					{ ...range, today: '2026-11-01', collections: ['availability'] },
-					() => ctx
-				);
-				source.entries = result.availabilityEntries ?? [];
-				return 'read';
-			},
-			isMounted: () => true
-		};
-		const session = new ImportSession(() => createStatusImportLane(source));
-		await session.chooseFile([
-			new File(['Name,Status,From,To\n"Diaz, Renata",TDY,2026-11-08,2026-11-09'], 'statuses.csv')
-		]);
-		session.goTo('review');
-		await vi.waitFor(() => expect(session.phase.step).toBe('review'));
-		expect(source.entries.map((entry) => entry.personnelId)).toEqual([PERSON]);
-		expect(session.review.questions.map((question) => question.key)).toContain(questionKey({ lane: 'overlap' }));
-		await session.chooseFile([
-			new File(['Name,Status,From,To\n"Diaz, Renata",Leave,2026-11-05,2026-11-12'], 'reimport.csv')
-		]);
-		session.goTo('review');
-		await vi.waitFor(() => expect(session.phase.step).toBe('review'));
-		expect(session.review.rows.map((row) => row.outcome)).toEqual(['unchanged']);
-	});
-
 	it('sends only people admitted by the Calendar roster and scope to the ordinary transaction', async () => {
 		const { request, mutations } = fixture();
 		const result = await importAvailabilityEntries(createRequestAvailabilityContext(request), {

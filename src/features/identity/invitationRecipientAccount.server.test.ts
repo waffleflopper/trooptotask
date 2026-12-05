@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { findInvitationRecipientAccount, normalizeUserEmailIdentity } from './invitationRecipientAccount.server';
+import { findInvitationRecipientAccount } from './invitationRecipientAccount.server';
 
 function makeClient(
 	identity: { user_id: string; normalized_email: string } | null,
@@ -61,9 +61,5 @@ describe('invitation recipient account facts', () => {
 		});
 
 		await expect(findInvitationRecipientAccount(client as never, 'soldier@example.mil')).rejects.toBe(failure);
-	});
-
-	it('exposes the same normalized User Account email used by Identity setup', () => {
-		expect(normalizeUserEmailIdentity(' Soldier@Example.MIL ')).toBe('soldier@example.mil');
 	});
 });

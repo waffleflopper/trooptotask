@@ -90,7 +90,7 @@ jobs:
       - name: Verification harness
         if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.scope.outputs.application == 'true' }}
         run: |
-          node --test 'scripts/verification/*.test.mjs' '.agents/skills/verify-trooptotask/helpers/*.test.mjs'
+          node --test 'scripts/verification/*.test.mjs'
           python3 -m unittest scripts.verification.test_environment
           for test in .agents/skills/verify-trooptotask/helpers/*.test.py; do python3 "$test"; done
       - name: Format

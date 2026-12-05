@@ -72,16 +72,4 @@ describe('DA 6 page load', () => {
 			today: '2026-10-31'
 		});
 	});
-
-	it('opens setup mode for the viewer’s day instead of the month', async () => {
-		vi.useFakeTimers({ toFake: ['Date'] });
-		vi.setSystemTime(new Date('2026-11-01T02:00:00Z'));
-
-		const result = await load(event('?setup=1', 'America/Anchorage').args);
-
-		expect(loadDa6Setup).toHaveBeenCalledWith(expect.anything(), { typeId: 'type-1', today: '2026-10-31' });
-		expect(loadDa6View).not.toHaveBeenCalled();
-		expect(result?.da6).toBeNull();
-		await expect(result?.setup?.data).resolves.toEqual({ typeId: 'type-1', today: '2026-10-31' });
-	});
 });

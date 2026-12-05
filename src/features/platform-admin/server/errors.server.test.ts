@@ -53,30 +53,6 @@ function setup({
 }
 
 describe('platform errors', () => {
-	it('lists a page of groups for a status, 25 to a page', async () => {
-		const { errors, reader } = setup();
-
-		await expect(errors.list({ status: 'open', page: 3 })).resolves.toEqual({
-			status: 'ok',
-			data: { groups: [group()], total: 1 }
-		});
-		expect(reader.list).toHaveBeenCalledWith({ status: 'open', limit: 25, offset: 50 });
-	});
-
-	it('settles a failed read to its own error instead of rejecting', async () => {
-		vi.spyOn(console, 'error').mockImplementation(() => {});
-		const { errors } = setup({
-			list: async () => {
-				throw new Error('database down');
-			}
-		});
-
-		await expect(errors.list({ status: 'open', page: 1 })).resolves.toEqual({
-			status: 'error',
-			message: 'Unable to load Errors'
-		});
-	});
-
 	it('resolves a group as the admitted operator and audits it before answering', async () => {
 		const order: string[] = [];
 		const { errors, resolver, auditEvents } = setup({

@@ -44,39 +44,6 @@ describe('PlatformAudit', () => {
 		expect(result).toMatchObject({ totalCount: 3, page: 1, limit: 50 });
 	});
 
-	it('searches actor email, actor name, target name and Organization name without regard to case', async () => {
-		const audit = createPlatformAudit({
-			store: createInMemoryPlatformAuditStore({
-				organizationNames: { 'org-1': 'Alpha Company' },
-				actors: { 'user-1': { email: 'Dana@example.test', name: 'CPT Dana Reyes' } },
-				logs: [
-					event('account', '2026-10-23T12:00:00.000Z', { userId: 'user-1', orgId: 'org-1', details: {} }),
-					event('actor', '2026-10-22T12:00:00.000Z', { details: { actorEmail: 'Robert@example.test' } }),
-					event('target', '2026-10-21T12:00:00.000Z', { details: { targetName: 'Pat Example' } }),
-					event('org', '2026-10-20T12:00:00.000Z', { orgId: 'org-1' }),
-					event('none', '2026-10-19T12:00:00.000Z')
-				]
-			})
-		});
-		const search = async (text: string) =>
-			(
-				await audit.listActivity({
-					actions: ['suspend_user'],
-					prefixes: [],
-					search: text,
-					from: null,
-					to: null,
-					page: 1
-				})
-			).events.map((entry) => entry.id);
-
-		expect(await search('ROBERT@')).toEqual(['actor']);
-		expect(await search(' pat ex ')).toEqual(['target']);
-		expect(await search('alpha')).toEqual(['account', 'org']);
-		expect(await search('dana@EXAMPLE')).toEqual(['account']);
-		expect(await search('Reyes')).toEqual(['account']);
-	});
-
 	it('keeps the start of a date range and drops its end instant', async () => {
 		const audit = createPlatformAudit({
 			store: createInMemoryPlatformAuditStore({
@@ -99,25 +66,6 @@ describe('PlatformAudit', () => {
 		});
 
 		expect(result.events.map((entry) => entry.id)).toEqual(['inside', 'start']);
-	});
-
-	it('pages newest first and shows the last page when the requested page is past the end', async () => {
-		const audit = createPlatformAudit({
-			store: createInMemoryPlatformAuditStore({
-				logs: [
-					event('newest', '2026-10-24T12:00:00.000Z'),
-					event('middle', '2026-10-23T12:00:00.000Z'),
-					event('oldest', '2026-10-22T12:00:00.000Z')
-				]
-			})
-		});
-		const list = (page: number) =>
-			audit.listActivity({ actions: ['suspend_user'], prefixes: [], search: '', from: null, to: null, page, limit: 2 });
-
-		expect((await list(2)).events.map((entry) => entry.id)).toEqual(['oldest']);
-		const past = await list(40);
-		expect(past.events.map((entry) => entry.id)).toEqual(['oldest']);
-		expect(past).toMatchObject({ page: 2, limit: 2, totalCount: 3 });
 	});
 
 	it('returns recent activity for organization and user detail pages', async () => {

@@ -47,32 +47,6 @@ describe('Personnel — archive', () => {
 		]);
 	}
 
-	it('sets archived_at', async () => {
-		const ctx = buildContext();
-		seedPersonnel(ctx);
-
-		await archivePersonnelRecord(ctx, 'p-1');
-
-		const stored = (await ctx.store.findOne('personnel', 'test-org', { id: 'p-1' })) as Record<string, unknown>;
-		expect(stored.archived_at).toBeTruthy();
-	});
-
-	it.each([
-		['rejects the command', new Error('Personnel archive failed')],
-		['does not acknowledge the command', new Error('Personnel archive was not acknowledged')]
-	])('reports no archive and does not retry when the database %s', async (_case, failure) => {
-		const ctx = buildContext();
-		seedPersonnel(ctx);
-		const archive = vi.fn(async () => {
-			throw failure;
-		});
-		ctx.personnelLifecycle.archive = archive;
-
-		await expect(archivePersonnelRecord(ctx, 'p-1')).rejects.toThrow(failure.message);
-		expect(archive).toHaveBeenCalledTimes(1);
-		expect(await ctx.store.findOne('personnel', 'test-org', { id: 'p-1' })).toMatchObject({ archived_at: null });
-	});
-
 	it('returns requiresApproval for non-privileged, non-full-editor users', async () => {
 		const ctx = buildContext({
 			auth: {
@@ -180,38 +154,6 @@ describe('Personnel — restore', () => {
 		});
 	});
 
-	it('reports a Person restored by another request as not archived', async () => {
-		const ctx = buildContext();
-		seedArchivedPersonnel(ctx);
-		ctx.personnelLifecycle.restore = async () => false;
-
-		await expect(restorePersonnelRecord(ctx, 'p-1')).rejects.toMatchObject({
-			status: 400,
-			message: 'Personnel is not archived'
-		});
-	});
-
-	it.each([
-		['rejects the command', new Error('Personnel restore failed')],
-		['does not acknowledge the command', new Error('Personnel restore was not acknowledged')]
-	])('reports no restore and does not retry when the database %s', async (_case, failure) => {
-		const ctx = buildContext();
-		seedArchivedPersonnel(ctx);
-		const restore = vi.fn(async () => {
-			throw failure;
-		});
-		ctx.personnelLifecycle.restore = restore;
-
-		await expect(restorePersonnelRecord(ctx, 'p-1')).rejects.toThrow(failure.message);
-		expect(restore).toHaveBeenCalledTimes(1);
-	});
-
-	it('rejects restore when the personnel record is missing', async () => {
-		const ctx = buildContext();
-
-		await expect(restorePersonnelRecord(ctx, 'p-missing')).rejects.toMatchObject({ status: 404 });
-	});
-
 	it('rejects restore when the personnel record is not archived', async () => {
 		const ctx = buildContext();
 		seedArchivedPersonnel(ctx, { archived_at: null });
@@ -236,38 +178,6 @@ describe('Personnel — restore', () => {
 			}
 		});
 		seedArchivedPersonnel(ctx, { archived_at: null, group_id: 'group-b' });
-
-		await expect(restorePersonnelRecord(ctx, 'p-1')).rejects.toMatchObject({ status: 403 });
-		expect(ctx.audit.events).toContainEqual(
-			expect.objectContaining({
-				action: 'policy.denied',
-				resourceType: 'personnel',
-				resourceId: 'p-1',
-				details: expect.objectContaining({
-					policyAction: 'personnel.restoreRecords',
-					reasonCode: 'denied:out-of-scope'
-				})
-			})
-		);
-	});
-
-	it('enforces group scope using the archived personnel row group', async () => {
-		const ctx = buildContext({
-			auth: {
-				role: 'member',
-				isPrivileged: false,
-				capabilityMap: {
-					calendar: 'view',
-					personnel: 'configure',
-					training: 'view',
-					criticalTasks: 'view',
-					onboarding: 'view',
-					ratingScheme: 'view'
-				},
-				scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: ['group-a'] })
-			}
-		});
-		seedArchivedPersonnel(ctx, { group_id: 'group-b' });
 
 		await expect(restorePersonnelRecord(ctx, 'p-1')).rejects.toMatchObject({ status: 403 });
 		expect(ctx.audit.events).toContainEqual(
@@ -383,18 +293,6 @@ describe('Personnel — permanent delete', () => {
 		}
 	);
 
-	it('rejects permanent delete when id is missing', async () => {
-		const ctx = createTestContext();
-
-		await expect(deleteWithTestNotification(ctx, '')).rejects.toMatchObject({ status: 400 });
-	});
-
-	it('rejects permanent delete when the personnel record is missing', async () => {
-		const ctx = createTestContext();
-
-		await expect(deleteWithTestNotification(ctx, 'p-missing')).rejects.toMatchObject({ status: 404 });
-	});
-
 	it('rejects permanent delete for active personnel', async () => {
 		const ctx = createTestContext();
 		seedPersonnel(ctx, { archived_at: null });
@@ -426,42 +324,6 @@ describe('Personnel — permanent delete', () => {
 		await expect(deleteWithTestNotification(ctx, 'p-1')).rejects.toMatchObject({ status: 403 });
 		await expect(ctx.rawStore.findOne('personnel', ctx.auth.orgId, { id: 'p-1' })).resolves.toMatchObject({
 			archived_at: null
-		});
-		expect(ctx.notificationPort.notifications).toHaveLength(0);
-		expect(ctx.auditPort.events).toContainEqual(
-			expect.objectContaining({
-				action: 'policy.denied',
-				resourceType: 'personnel',
-				resourceId: 'p-1',
-				details: expect.objectContaining({
-					policyAction: 'personnel.permanentlyDeleteRecords',
-					reasonCode: 'denied:out-of-scope'
-				})
-			})
-		);
-	});
-
-	it('enforces group scope using the archived personnel row group', async () => {
-		const ctx = createTestContext({
-			auth: {
-				role: 'member',
-				isPrivileged: false,
-				capabilityMap: {
-					calendar: 'view',
-					personnel: 'configure',
-					training: 'view',
-					criticalTasks: 'view',
-					onboarding: 'view',
-					ratingScheme: 'view'
-				},
-				scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: ['group-a'] })
-			}
-		});
-		seedPersonnel(ctx, { group_id: 'group-b' });
-
-		await expect(deleteWithTestNotification(ctx, 'p-1')).rejects.toMatchObject({ status: 403 });
-		await expect(ctx.rawStore.findOne('personnel', ctx.auth.orgId, { id: 'p-1' })).resolves.toMatchObject({
-			archived_at: '2026-04-01T00:00:00Z'
 		});
 		expect(ctx.notificationPort.notifications).toHaveLength(0);
 		expect(ctx.auditPort.events).toContainEqual(

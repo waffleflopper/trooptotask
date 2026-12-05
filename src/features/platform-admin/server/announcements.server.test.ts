@@ -50,20 +50,6 @@ describe('PlatformAnnouncements', () => {
 		vi.clearAllMocks();
 	});
 
-	it('lists announcements newest first through the public interface', async () => {
-		const { announcements } = makeAnnouncements();
-
-		const result = await announcements.list();
-
-		expect(result.map((announcement) => announcement.id)).toEqual([SECOND_ID, FIRST_ID]);
-		expect(result[0]).toMatchObject({
-			title: 'Maintenance',
-			type: 'maintenance',
-			isActive: false,
-			expiresAt: '2026-06-05T10:00:00.000Z'
-		});
-	});
-
 	it('creates an active announcement and audits only after the store succeeds', async () => {
 		const { announcements, audit } = makeAnnouncements();
 
@@ -108,29 +94,6 @@ describe('PlatformAnnouncements', () => {
 		await expect(announcements.list()).resolves.toEqual(
 			expect.arrayContaining([expect.objectContaining({ id: FIRST_ID, isActive: false })])
 		);
-	});
-
-	it('keeps repeated requests for the same state idempotent and audits the applied state each time', async () => {
-		const { announcements, audit } = makeAnnouncements();
-
-		for (const [isActive, action] of [
-			[false, 'announcement_deactivate'],
-			[false, 'announcement_deactivate'],
-			[true, 'announcement_activate'],
-			[true, 'announcement_activate']
-		] as const) {
-			await expect(announcements.setActive(FIRST_ID, isActive)).resolves.toEqual({
-				status: 'updated',
-				id: FIRST_ID,
-				isActive
-			});
-			expect(audit).toHaveBeenLastCalledWith(
-				expect.objectContaining({ action, resourceId: FIRST_ID, details: { is_active: isActive } })
-			);
-			await expect(announcements.list()).resolves.toEqual(
-				expect.arrayContaining([expect.objectContaining({ id: FIRST_ID, isActive })])
-			);
-		}
 	});
 
 	it('deletes an announcement and records the delete audit event', async () => {

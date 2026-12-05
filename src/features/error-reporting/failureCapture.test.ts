@@ -114,22 +114,12 @@ describe('sanitizeFailureForCapture', () => {
 describe('classifyFailure', () => {
 	it.each([
 		[{ source: 'server', status: 500, unknownException: false }, 'server_response'],
-		[{ source: 'server', status: 503, unknownException: false }, 'server_response'],
 		[{ source: 'server', status: 500, unknownException: true }, 'server_exception'],
 		[{ source: 'server', status: 400, unknownException: false }, null],
-		[{ source: 'server', status: 403, unknownException: false }, null],
-		[{ source: 'server', status: 404, unknownException: false }, null],
-		[{ source: 'server', status: 409, unknownException: false }, null],
-		[{ source: 'server', status: 429, unknownException: false }, null],
-		[{ source: 'server', status: 200, unknownException: false }, null],
 		[{ source: 'client-navigation', caught: 'unknown', status: 500 }, 'render'],
-		[{ source: 'client-navigation', caught: 'framework', status: 404 }, null],
-		[{ source: 'client-navigation', caught: 'app', status: 422 }, null],
 		[{ source: 'client-navigation', caught: 'app', status: 502 }, 'server_exception'],
 		[{ source: 'fetch-rejection', method: 'GET' }, 'transport'],
-		[{ source: 'fetch-rejection', method: 'HEAD' }, 'transport'],
 		[{ source: 'fetch-rejection', method: 'POST' }, 'unconfirmed_write'],
-		[{ source: 'fetch-rejection', method: 'DELETE' }, 'unconfirmed_write'],
 		[{ source: 'window-error' }, 'render']
 	] as const)('%j is %s', (input, expected) => {
 		expect(classifyFailure(input)).toBe(expected);

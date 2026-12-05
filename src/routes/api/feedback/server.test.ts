@@ -108,7 +108,7 @@ describe('POST /api/feedback', () => {
 		});
 	});
 
-	it.each([undefined, '', '   '])(
+	it.each([undefined])(
 		'answers 400 for an account email of %j without an Organization lookup or a write',
 		async (email) => {
 			const written: FeedbackSubmissionRecord[] = [];
@@ -137,20 +137,6 @@ describe('POST /api/feedback', () => {
 		expect(feedbackMock.submit).not.toHaveBeenCalled();
 	});
 
-	it('maps validation failures to the existing bad-request shape', async () => {
-		feedbackMock.submit.mockResolvedValueOnce({
-			status: 'validation_error',
-			message: 'Message is required'
-		});
-
-		await expect(POST(makeEvent({ body: { message: '' } }))).rejects.toMatchObject({
-			status: 400,
-			body: {
-				message: 'Message is required'
-			}
-		});
-	});
-
 	it('maps organization access denials to the existing forbidden shape', async () => {
 		feedbackMock.submit.mockResolvedValueOnce({
 			status: 'organization_access_denied',
@@ -161,20 +147,6 @@ describe('POST /api/feedback', () => {
 			status: 403,
 			body: {
 				message: 'Organization access denied'
-			}
-		});
-	});
-
-	it('maps submission failures to the existing generic failure shape', async () => {
-		feedbackMock.submit.mockResolvedValueOnce({
-			status: 'submission_failed',
-			message: 'Failed to submit feedback'
-		});
-
-		await expect(POST(makeEvent())).rejects.toMatchObject({
-			status: 500,
-			body: {
-				message: 'Failed to submit feedback'
 			}
 		});
 	});

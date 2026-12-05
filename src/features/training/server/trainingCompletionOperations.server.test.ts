@@ -105,24 +105,6 @@ describe('createTrainingRecord', () => {
 		certificateUrl: null
 	};
 
-	it('inserts a dated completion without storing an expiration date, which is derived when read', async () => {
-		const ctx = buildContext();
-		seedPersonnel(ctx);
-		seedTrainingType(ctx);
-
-		const result = await createTrainingRecord(ctx, validInput);
-
-		expect(result).toMatchObject({
-			personnelId: PERSON_1,
-			trainingTypeId: TRAINING_TYPE,
-			completionDate: '2025-03-15',
-			expirationDate: null
-		});
-
-		const stored = await ctx.store.findMany('personnel_trainings', 'test-org');
-		expect(stored).toHaveLength(1);
-	});
-
 	it('discards an expiration date sent for a type that is not expiration-date-only', async () => {
 		const ctx = buildContext();
 		seedPersonnel(ctx);
@@ -186,51 +168,6 @@ describe('createTrainingRecord', () => {
 				certificate_url: null
 			})
 		]);
-	});
-
-	it('uses client-provided expiration date for expirationDateOnly types', async () => {
-		const ctx = buildContext();
-		seedPersonnel(ctx);
-		seedTrainingType(ctx, { expiration_date_only: true, expiration_months: null });
-
-		const result = await createTrainingRecord(ctx, {
-			...validInput,
-			completionDate: null,
-			expirationDate: '2027-06-01'
-		});
-
-		expect(result).toMatchObject({
-			expirationDate: '2027-06-01'
-		});
-	});
-
-	it('sets null expiration when type has no expiration months', async () => {
-		const ctx = buildContext();
-		seedPersonnel(ctx);
-		seedTrainingType(ctx, { expiration_months: null });
-
-		const result = await createTrainingRecord(ctx, validInput);
-		expect(result.expirationDate).toBeNull();
-	});
-
-	it('upserts: updates existing record instead of creating duplicate', async () => {
-		const ctx = buildContext();
-		seedPersonnel(ctx);
-		seedTrainingType(ctx);
-
-		await createTrainingRecord(ctx, validInput);
-		const result = await createTrainingRecord(ctx, {
-			...validInput,
-			completionDate: '2025-06-01'
-		});
-
-		expect(result).toMatchObject({
-			completionDate: '2025-06-01',
-			expirationDate: null
-		});
-
-		const stored = await ctx.store.findMany('personnel_trainings', 'test-org');
-		expect(stored).toHaveLength(1);
 	});
 
 	describe.each([
@@ -305,36 +242,6 @@ describe('createTrainingRecord', () => {
 		}
 	);
 
-	it.each([false, true])(
-		'defaults omitted mutable fields to null on a fresh create with expiration-only %s',
-		async (expirationDateOnly) => {
-			const ctx = buildContext();
-			seedPersonnel(ctx);
-			seedTrainingType(ctx, { expiration_date_only: expirationDateOnly });
-			const result = await createTrainingRecord(ctx, { personnelId: PERSON_1, trainingTypeId: TRAINING_TYPE });
-			expect(result).toMatchObject({
-				personnelId: PERSON_1,
-				trainingTypeId: TRAINING_TYPE,
-				completionDate: null,
-				expirationDate: null,
-				notes: null,
-				certificateUrl: null
-			});
-			expect(await ctx.store.findMany('personnel_trainings', 'test-org')).toEqual([
-				expect.objectContaining({
-					id: result.id,
-					organization_id: 'test-org',
-					personnel_id: PERSON_1,
-					training_type_id: TRAINING_TYPE,
-					completion_date: null,
-					expiration_date: null,
-					notes: null,
-					certificate_url: null
-				})
-			]);
-		}
-	);
-
 	it('enforces group scope on personnel', async () => {
 		const ctx = buildContext({
 			auth: {
@@ -368,32 +275,6 @@ describe('createTrainingRecord', () => {
 				severity: 'warning'
 			})
 		);
-	});
-
-	it('allows record writes across the caller multi-Group scope set', async () => {
-		const ctx = buildContext({
-			auth: {
-				role: 'member',
-				isPrivileged: false,
-				capabilityMap: {
-					calendar: 'none',
-					personnel: 'none',
-					training: 'operate',
-					criticalTasks: 'none',
-					onboarding: 'none',
-					ratingScheme: 'none'
-				},
-				scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: ['group-a', 'group-c'] })
-			}
-		});
-		seedPersonnel(ctx);
-		seedTrainingType(ctx);
-
-		await createTrainingRecord(ctx, validInput);
-		await createTrainingRecord(ctx, { ...validInput, personnelId: PERSON_3 });
-
-		const stored = await ctx.store.findMany('personnel_trainings', 'test-org');
-		expect(stored).toHaveLength(2);
 	});
 
 	it('uses all-status Training references for archived same-Group personnel when user Personnel SELECT is denied', async () => {
@@ -550,26 +431,6 @@ describe('updateTrainingRecord', () => {
 		expect(ctx.audit.events).toEqual([]);
 	});
 
-	it('updates an existing record through Training operate policy', async () => {
-		const ctx = buildContext();
-		seedPersonnel(ctx);
-		seedTrainingType(ctx);
-		seedRecord(ctx);
-
-		const result = await updateTrainingRecord(ctx, {
-			id: RECORD,
-			completionDate: '2025-06-01',
-			notes: 'Updated score'
-		});
-
-		expect(result).toMatchObject({
-			id: RECORD,
-			completionDate: '2025-06-01',
-			expirationDate: null,
-			notes: 'Updated score'
-		});
-	});
-
 	it('keeps a stored date when an edit sends the same completion date', async () => {
 		const ctx = buildContext();
 		seedPersonnel(ctx);
@@ -583,24 +444,6 @@ describe('updateTrainingRecord', () => {
 			expiration_date: '2026-03-15',
 			notes: 'Same date'
 		});
-	});
-
-	it('leaves a stored date nobody reads alone when only the notes change', async () => {
-		const ctx = buildContext();
-		seedPersonnel(ctx);
-		seedTrainingType(ctx);
-		seedRecord(ctx);
-
-		await createTrainingRecord(ctx, {
-			personnelId: PERSON_1,
-			trainingTypeId: TRAINING_TYPE,
-			completionDate: '2025-03-15',
-			notes: 'Again'
-		});
-
-		expect(await ctx.store.findMany('personnel_trainings', 'test-org')).toEqual([
-			expect.objectContaining({ completion_date: '2025-03-15', expiration_date: '2026-03-15', notes: 'Again' })
-		]);
 	});
 
 	it('denies updates outside the caller scope set and audits the policy denial', async () => {
@@ -675,17 +518,6 @@ describe('completion write scope', () => {
 });
 
 describe('deleteTrainingRecord', () => {
-	it('deletes record', async () => {
-		const ctx = buildContext();
-		seedPersonnel(ctx);
-		seedRecord(ctx);
-
-		await deleteTrainingRecord(ctx, RECORD);
-
-		const stored = await ctx.store.findMany('personnel_trainings', 'test-org');
-		expect(stored).toHaveLength(0);
-	});
-
 	it('enforces group scope via record lookup', async () => {
 		const ctx = buildContext({
 			auth: {

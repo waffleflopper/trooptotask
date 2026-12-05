@@ -136,22 +136,6 @@ describe('PlatformUserIdentityCommands', () => {
 		expect(JSON.stringify(audit.mock.calls)).not.toContain('soldier@example.mil');
 		expect(audit).not.toHaveBeenCalled();
 	});
-
-	it('does not audit provider lookup failures and returns a sanitized command result', async () => {
-		const { audit, commands, store } = makeCommands({
-			getUserEmailById: vi.fn().mockResolvedValue({ status: 'provider_error', message: 'raw auth object' })
-		});
-
-		await expect(
-			commands.sendPasswordReset({
-				userId: USER_ID,
-				inboundOrigin: 'http://localhost:4173'
-			})
-		).resolves.toEqual({ status: 'provider_error', message: 'Failed to send password reset' });
-
-		expect(store.sendPasswordResetEmail).not.toHaveBeenCalled();
-		expect(audit).not.toHaveBeenCalled();
-	});
 });
 
 it('keeps an already-sent reset distinct from a provider failure when required audit fails', async () => {

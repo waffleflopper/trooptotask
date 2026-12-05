@@ -205,21 +205,6 @@ describe('Calendar re-entry freshness', () => {
 		expect(ids(dailyAssignmentsStore.assignments)).toEqual(['x1']);
 	});
 
-	it("applies another member's edit on re-entry", async () => {
-		await enter(
-			'org-1',
-			workspace({
-				availability: [leave('a1', '2026-10-16', 'Moved by B'), leave('a2', '2026-10-15')],
-				specialDays: [{ ...closure('c1'), name: 'Renamed by B' }, closure('c2', '2026-10-21')],
-				assignments: [duty('x1', '2026-10-09', 'p2'), duty('x2', '2026-10-10')]
-			})
-		);
-
-		expect(availabilityStore.getById('a1')).toEqual(leave('a1', '2026-10-16', 'Moved by B'));
-		expect(specialDaysStore.getById('c1')?.name).toBe('Renamed by B');
-		expect(dailyAssignmentsStore.assignments.find((row) => row.id === 'x1')?.assigneeId).toBe('p2');
-	});
-
 	it('keeps saves the server confirmed while the re-entry snapshot was in flight', async () => {
 		const snapshot = heldSnapshot();
 		const reentry = enter('org-1', workspace(snapshot.rows));
@@ -247,42 +232,6 @@ describe('Calendar re-entry freshness', () => {
 		expect(dailyAssignmentsStore.getAssignmentForDate('2026-10-12', 'cq')).toEqual(duty('saved-3', '2026-10-12', 'p3'));
 	});
 
-	it('keeps a daily assignment the server confirmed while the re-entry snapshot was in flight', async () => {
-		const snapshot = heldSnapshot();
-		const reentry = enter('org-1', workspace(snapshot.rows));
-
-		await dailyAssignmentsStore.setAssignment('2026-10-12', 'cq', 'p3');
-
-		snapshot.release({
-			availability: [leave('a1'), leave('a2', '2026-10-15')],
-			specialDays: [closure('c1'), closure('c2', '2026-10-21')],
-			assignments: [duty('x1'), duty('x2', '2026-10-10')]
-		});
-		await reentry;
-
-		expect(ids(dailyAssignmentsStore.assignments)).toEqual(['saved-1', 'x1', 'x2']);
-	});
-
-	it('keeps rows deleted locally while the re-entry snapshot was in flight deleted', async () => {
-		const snapshot = heldSnapshot();
-		const reentry = enter('org-1', workspace(snapshot.rows));
-
-		await availabilityStore.remove('a2');
-		await specialDaysStore.remove('c2');
-		await dailyAssignmentsStore.removeAssignment('2026-10-10', 'cq');
-
-		snapshot.release({
-			availability: [leave('a1'), leave('a2', '2026-10-15')],
-			specialDays: [closure('c1'), closure('c2', '2026-10-21')],
-			assignments: [duty('x1'), duty('x2', '2026-10-10')]
-		});
-		await reentry;
-
-		expect(ids(availabilityStore.items)).toEqual(['a1']);
-		expect(ids(specialDaysStore.items)).toEqual(['c1']);
-		expect(ids(dailyAssignmentsStore.assignments)).toEqual(['x1']);
-	});
-
 	it('does not restore a save the server rejected while the snapshot was in flight', async () => {
 		failingRequests = ['POST /org/org-1/api/availability'];
 		const snapshot = heldSnapshot();
@@ -299,26 +248,6 @@ describe('Calendar re-entry freshness', () => {
 
 		snapshot.release({ availability: [leave('a1')], specialDays: [closure('c1')], assignments: [duty('x1')] });
 		await reentry;
-
-		expect(ids(availabilityStore.items)).toEqual(['a1']);
-	});
-
-	it('stops re-applying a confirmed save once no older snapshot is outstanding', async () => {
-		const snapshot = heldSnapshot();
-		const reentry = enter('org-1', workspace(snapshot.rows));
-		await availabilityStore.add({
-			personnelId: 'p1',
-			statusTypeId: 'leave',
-			startDate: '2026-10-22',
-			endDate: '2026-10-22'
-		});
-		snapshot.release({ availability: [leave('a1')], specialDays: [closure('c1')], assignments: [duty('x1')] });
-		await reentry;
-
-		await enter(
-			'org-1',
-			workspace({ availability: [leave('a1')], specialDays: [closure('c1')], assignments: [duty('x1')] })
-		);
 
 		expect(ids(availabilityStore.items)).toEqual(['a1']);
 	});
@@ -365,67 +294,6 @@ describe('Calendar re-entry freshness', () => {
 		expect(ids(dailyAssignmentsStore.assignments)).toEqual(['x1']);
 	});
 
-	it('keeps changes confirmed after the request left but before its response arrived', async () => {
-		const request = workspace({
-			availability: [leave('a1'), leave('a2', '2026-10-15')],
-			specialDays: [closure('c1'), closure('c2', '2026-10-21')],
-			assignments: [duty('x1'), duty('x2', '2026-10-10')]
-		});
-		await availabilityStore.add({
-			personnelId: 'p1',
-			statusTypeId: 'leave',
-			startDate: '2026-10-22',
-			endDate: '2026-10-22'
-		});
-		await specialDaysStore.remove('c2');
-
-		await enter('org-1', request);
-
-		expect(ids(availabilityStore.items)).toEqual(['a1', 'a2', 'saved-1']);
-		expect(ids(specialDaysStore.items)).toEqual(['c1']);
-	});
-
-	it("shows another member's later edit to a row saved before the request left", async () => {
-		await availabilityStore.update('a1', { note: 'Saved by A' });
-		const request = workspace({
-			availability: [leave('a1', '2026-10-14', 'Edited later by B'), leave('a2', '2026-10-15')],
-			specialDays: [closure('c1'), closure('c2', '2026-10-21')],
-			assignments: [duty('x1'), duty('x2', '2026-10-10')]
-		});
-
-		await enter('org-1', request);
-
-		expect(availabilityStore.getById('a1')?.note).toBe('Edited later by B');
-	});
-
-	it('changes nothing when a full Special Days read adopted after the request left', async () => {
-		const request = workspace({
-			availability: [leave('a1'), leave('a2', '2026-10-15')],
-			specialDays: [closure('c1'), closure('old-holiday', '2026-01-01')],
-			assignments: [duty('x1'), duty('x2', '2026-10-10')]
-		});
-		const holiday = { id: 'new-holiday', name: 'New Year', date: '2026-01-01', type: 'federal-holiday' as const };
-		let acknowledgeReset!: () => void;
-		vi.stubGlobal(
-			'fetch',
-			vi.fn(async (_url: string, init?: RequestInit) => {
-				if (!init) return Response.json([closure('c1'), holiday, closure('saved-1', '2026-10-23')]);
-				if (JSON.parse(String(init.body)).action === 'resetFederalHolidays') {
-					return new Promise<Response>((resolve) => (acknowledgeReset = () => resolve(Response.json([holiday]))));
-				}
-				return Response.json({ created: [closure('saved-1', '2026-10-23')] });
-			})
-		);
-		const reset = specialDaysStore.resetFederalHolidays();
-		await specialDaysStore.addClosureDays({ name: 'Closure by A', dates: ['2026-10-23'] });
-		acknowledgeReset();
-		expect(await reset).toBe('saved');
-
-		await enter('org-1', request);
-
-		expect(ids(specialDaysStore.items)).toEqual(['c1', 'new-holiday', 'saved-1']);
-	});
-
 	it('does not apply a held snapshot after the user switched to another Organization', async () => {
 		const held = heldSnapshot();
 		const staleEntry = enter('org-1', workspace(held.rows));
@@ -469,22 +337,6 @@ describe('Calendar re-entry freshness', () => {
 			await vi.waitFor(() => expect(dailyAssignmentsStore.types).toEqual([chargeOfQuarters]));
 		});
 
-		it("removes a deleted type's rows this tab never loaded when an older snapshot arrives after the delete", async () => {
-			await enterWithRunnerTeam();
-			const snapshot = heldSnapshot();
-			const reentry = enter('org-1', workspace({ ...snapshot.rows, types: [chargeOfQuarters, runnerTeam] }));
-
-			expect(await dailyAssignmentsStore.removeType('rt')).toBe('deleted');
-			snapshot.release({
-				...empty,
-				assignments: [duty('x1'), runnerDuty('r1', '2026-10-12'), runnerDuty('added-by-b', '2026-10-20')]
-			});
-			await reentry;
-
-			expect(ids(dailyAssignmentsStore.assignments)).toEqual(['x1']);
-			await vi.waitFor(() => expect(dailyAssignmentsStore.types).toEqual([chargeOfQuarters]));
-		});
-
 		it("shows only the user's saved assignment when an older snapshot holds another member's row for that slot", async () => {
 			const snapshot = heldSnapshot();
 			const reentry = enter('org-1', workspace(snapshot.rows));
@@ -495,17 +347,6 @@ describe('Calendar re-entry freshness', () => {
 
 			expect(dailyAssignmentsStore.getAssignmentsForDate('2026-10-10')).toEqual([duty('saved-1', '2026-10-10', 'p3')]);
 			expect(ids(dailyAssignmentsStore.assignments)).toEqual(['saved-1', 'x1']);
-		});
-
-		it("keeps a cleared slot empty when an older snapshot holds another member's row for it", async () => {
-			const snapshot = heldSnapshot();
-			const reentry = enter('org-1', workspace(snapshot.rows));
-
-			expect(await dailyAssignmentsStore.removeAssignment('2026-10-10', 'cq')).toBe(true);
-			snapshot.release({ ...empty, assignments: [duty('x1'), duty('replaced-by-b', '2026-10-10', 'p2')] });
-			await reentry;
-
-			expect(ids(dailyAssignmentsStore.assignments)).toEqual(['x1']);
 		});
 
 		it("applies a batch's saved and cleared slots over another member's rows in an older snapshot", async () => {

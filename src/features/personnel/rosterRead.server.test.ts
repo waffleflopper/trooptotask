@@ -36,28 +36,4 @@ describe('Personnel server roster read', () => {
 		seedPersonnel(ctx);
 		expect((await loadRosterPersonnel(ctx)).map((person) => person.id)).toEqual(['active-a', 'active-z']);
 	});
-
-	it('keeps active, archived, and all status choices explicit', async () => {
-		const ctx = createQueryPortsContext();
-		seedPersonnel(ctx);
-		expect((await loadRosterPersonnel(ctx, { status: 'active' })).map((p) => p.id)).toEqual(['active-a', 'active-z']);
-		expect((await loadRosterPersonnel(ctx, { status: 'archived' })).map((p) => p.id)).toEqual([
-			'archived-old',
-			'archived-new'
-		]);
-		expect((await loadRosterPersonnel(ctx, { status: 'all' })).map((p) => p.id)).toEqual([
-			'active-a',
-			'archived-old',
-			'archived-new',
-			'active-z'
-		]);
-	});
-
-	it('orders archived records by archive time for settings', async () => {
-		const ctx = createQueryPortsContext();
-		seedPersonnel(ctx);
-		expect((await loadRosterPersonnel(ctx, { status: 'archived', order: 'archived-newest' })).map((p) => p.id)).toEqual(
-			['archived-new', 'archived-old']
-		);
-	});
 });

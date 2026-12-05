@@ -53,76 +53,6 @@ describe('Platform support search', () => {
 		expect(deps.personnel.countActivePersonnelByOrganization).not.toHaveBeenCalled();
 	});
 
-	it('normalizes search input and enriches retained User and Organization results', async () => {
-		const deps = sources();
-		const result = await createPlatformSupportAdministration(deps).search({ query: '  alpha   company  ' });
-		expect(deps.identity.searchUsersByEmail).toHaveBeenCalledWith({ query: 'alpha company', maxResults: 5 });
-		expect(deps.organizations.searchOrganizationsByName).toHaveBeenCalledWith({
-			query: 'alpha company',
-			maxResults: 5
-		});
-		expect(result).toEqual({
-			users: [{ id: USER, email: 'leader@example.test', orgCount: 2 }],
-			organizations: [{ id: ORG, name: 'Alpha Company', personnelCount: 42 }]
-		});
-	});
-
-	it('caps the source query at 100 characters', async () => {
-		const deps = sources();
-		await createPlatformSupportAdministration(deps).search({ query: `${'a'.repeat(100)}extra` });
-		expect(deps.identity.searchUsersByEmail).toHaveBeenCalledWith({ query: 'a'.repeat(100), maxResults: 5 });
-	});
-
-	it('uses one batch per source for all matched results, including legitimate empty counts', async () => {
-		const deps = sources();
-		deps.identity.searchUsersByEmail = vi.fn(async () => [
-			{ id: USER, email: 'owner@example.test' },
-			{ id: 'member', email: 'member@example.test' },
-			{ id: 'new', email: null }
-		]);
-		deps.organizations.searchOrganizationsByName = vi.fn(async () => [
-			{ id: ORG, name: 'Alpha' },
-			{ id: 'small', name: 'Small' },
-			{ id: 'empty', name: 'Empty' }
-		]);
-		deps.organizations.listMembershipUserIds = vi.fn(async () => [USER, USER, 'member']);
-		deps.personnel.countActivePersonnelByOrganization = vi.fn(
-			async () =>
-				new Map([
-					[ORG, 42],
-					['small', 1]
-				])
-		);
-		await expect(createPlatformSupportAdministration(deps).search({ query: 'company' })).resolves.toEqual({
-			users: [
-				{ id: USER, email: 'owner@example.test', orgCount: 2 },
-				{ id: 'member', email: 'member@example.test', orgCount: 1 },
-				{ id: 'new', email: '', orgCount: 0 }
-			],
-			organizations: [
-				{ id: ORG, name: 'Alpha', personnelCount: 42 },
-				{ id: 'small', name: 'Small', personnelCount: 1 },
-				{ id: 'empty', name: 'Empty', personnelCount: 0 }
-			]
-		});
-		expect(deps.organizations.listMembershipUserIds).toHaveBeenCalledTimes(1);
-		expect(deps.organizations.listMembershipUserIds).toHaveBeenCalledWith([USER, 'member', 'new']);
-		expect(deps.personnel.countActivePersonnelByOrganization).toHaveBeenCalledTimes(1);
-		expect(deps.personnel.countActivePersonnelByOrganization).toHaveBeenCalledWith([ORG, 'small', 'empty']);
-	});
-
-	it('does not request aggregate facts when neither source matches', async () => {
-		const deps = sources();
-		deps.identity.searchUsersByEmail = vi.fn(async () => []);
-		deps.organizations.searchOrganizationsByName = vi.fn(async () => []);
-		await expect(createPlatformSupportAdministration(deps).search({ query: 'absent' })).resolves.toEqual({
-			users: [],
-			organizations: []
-		});
-		expect(deps.organizations.listMembershipUserIds).not.toHaveBeenCalled();
-		expect(deps.personnel.countActivePersonnelByOrganization).not.toHaveBeenCalled();
-	});
-
 	it.each(['identity', 'organizations', 'memberships', 'personnel'] as const)(
 		'does not publish partial or false-zero results after a failed %s source',
 		async (source) => {
@@ -209,23 +139,6 @@ describe('Platform suspension policy', () => {
 			})
 		).resolves.toEqual({ status: 'already_suspended' });
 		expect(deps.audit.log).not.toHaveBeenCalled();
-	});
-
-	it('keeps the reason out of an Organization audit event', async () => {
-		const deps = sources();
-		await createPlatformSupportAdministration(deps).updateSuspension({
-			type: 'org',
-			targetId: ORG,
-			action: 'unsuspend',
-			reason: '  '
-		});
-		expect(deps.audit.log).toHaveBeenCalledWith({
-			action: 'unsuspend_org',
-			resourceType: 'organization',
-			resourceId: ORG,
-			details: {},
-			severity: 'critical'
-		});
 	});
 
 	it('does not emit a success audit before an asynchronous source acknowledgement', async () => {

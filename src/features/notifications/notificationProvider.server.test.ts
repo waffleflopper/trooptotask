@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createSupabaseNotificationStore } from './notificationProvider.server';
-import { notificationTestProvider, savedNotification } from './notificationTestProvider.server';
+import { notificationTestProvider, savedNotification } from './notificationProvider.test-support.server';
 
 describe('notification request provider', () => {
 	it('uses the requested Account page limit and includes account-level rows in the same newest-first read', async () => {

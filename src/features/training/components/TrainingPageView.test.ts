@@ -16,7 +16,7 @@ import type { Personnel } from '$features/personnel/contracts';
 import type { Group } from '$features/personnel/contracts';
 import type { TrainingType } from '$features/training/training.types';
 import { TrainingPageContext } from '$features/training/contexts/TrainingPageContext.svelte';
-import { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
+import { ModalRegistry } from '$lib/web/modalRegistry.svelte';
 import ExcelJS from 'exceljs';
 import * as workbookHelpers from '$lib/utils/workbook';
 import { tick } from 'svelte';

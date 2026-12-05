@@ -1,7 +1,7 @@
 import { tick } from 'svelte';
 import type { SubmitFunction } from '$app/forms';
 import { toastStore, type ToastId } from '$lib/stores/toast.svelte';
-import { settleAction, type SettleOptions } from '$lib/utils/settleAction';
+import { settleAction, type SettleOptions } from '$lib/web/settleAction';
 
 type SubmitCallback = Exclude<Awaited<ReturnType<SubmitFunction>>, void>;
 type SlugAction = 'update' | 'clear';

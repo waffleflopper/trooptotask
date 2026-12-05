@@ -2,7 +2,11 @@ import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { describe, expect, it, vi } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
 import { createSupabaseSignInRosterPersonnelLookupPort } from '$features/personnel/index.server';
-import { createRosterTestContext, selectRosterContext, selectRosterCreationContext } from './rosterTestContexts';
+import {
+	createRosterTestContext,
+	selectRosterContext,
+	selectRosterCreationContext
+} from './rosterContexts.test-support';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
 import type { SignInRosterPersonnelLookupRecord } from '$features/personnel/contracts';
 import { createSupabaseSignInRosterPersistence } from '$features/sign-in-rosters/index.server';

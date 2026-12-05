@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchCriticalTasksDashboardSummary } from '$features/critical-tasks/index.server';
 import { fetchDashboardSummary } from '$features/dashboard/index.server';
 import type { DashboardBootstrap } from '$features/dashboard/contracts';
-import { createTestContext } from './inMemory';
+import { createTestContext } from './inMemory.test-support';
 import { createRequestDashboardSummaryContext } from './requestContexts.server';
 
 const { getAdminClient } = vi.hoisted(() => ({ getAdminClient: vi.fn() }));

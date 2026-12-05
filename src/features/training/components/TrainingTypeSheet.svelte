@@ -12,7 +12,7 @@
 	import { rankCodesForOptions, type Personnel, type RankCatalogEntry } from '$features/personnel/contracts';
 	import { rejectedRequestMessage } from '$lib/stores/core';
 	import { formatDayMonthYear } from '$lib/utils/dates';
-	import { PendingSave } from '$lib/utils/pendingSave.svelte';
+	import { PendingSave } from '$lib/web/pendingSave.svelte';
 	import { trainingTypesStore } from '../stores/trainingTypes.svelte';
 	import type { TrainingPageAccess } from '../contracts';
 	import type { TrainingType } from '../training.types';

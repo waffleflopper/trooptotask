@@ -21,7 +21,7 @@
 	import { rejectedRequestMessage } from '$lib/stores/core';
 	import { formatToday, getDayName, getMonthName, parseDate } from '$lib/utils/dates';
 	import type { SpecialDay } from '$features/calendar/contracts';
-	import { PendingSave } from '$lib/utils/pendingSave.svelte';
+	import { PendingSave } from '$lib/web/pendingSave.svelte';
 	import ClosureComposer from './ClosureComposer.svelte';
 
 	type Props = {

@@ -7,7 +7,7 @@ import {
 import type { PageServerLoadEvent } from './$types';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithContext } from '$lib/server/adapters/httpAdapter';
-import { viewerToday } from '$lib/server/viewerDay.server';
+import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { VIEWER_DAY_DEPENDENCY } from '$lib/utils/viewerTimeZone';
 import { fetchTrainingBriefingReport } from '$features/training/index.server';
 

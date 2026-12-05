@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { accountSetupLinkFixture, fixedAuthWorkflowTime } from './accountSetupFixtures.server';
+import { accountSetupLinkFixture, fixedAuthWorkflowTime } from './accountSetupFixtures.test-support.server';
 import {
 	accessRequestFixture,
 	createAccessRequestSetupDeliveryFixture,
 	createAccessRequestSetupDeliveryStore
-} from './accessRequestSetupDeliveryFixture.server';
+} from './accessRequestSetupDeliveryFixture.test-support.server';
 
 const { nowFn } = fixedAuthWorkflowTime(new Date('2026-05-18T12:00:00.000Z'));
 

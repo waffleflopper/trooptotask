@@ -1,7 +1,7 @@
 import type { FeatureKey } from '$lib/access/featureSwitches';
 import { describe, it, expect, vi } from 'vitest';
 import { isHttpError } from '@sveltejs/kit';
-import { createTestAuthContext, createTestAuditPort } from './inMemory';
+import { createTestAuthContext, createTestAuditPort } from './inMemory.test-support';
 import { loadWithContextCore } from './httpAdapter';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 

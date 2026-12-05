@@ -1,7 +1,7 @@
 vi.mock('$lib/server/supabase', () => ({ getAdminClient: () => ({ rpc: attemptStore.rpc }) }));
 import { expect, it, vi } from 'vitest';
-import { attemptStore } from '../../tests/fixtures/passwordAttempt';
-import { passwordSessionToken } from '../../tests/fixtures/passwordSession';
+import { attemptStore } from './test-support/passwordAttempt';
+import { passwordSessionToken } from './test-support/passwordSession';
 import { passwordAttempt, passwordCompletionState } from './passwordCompletion.server';
 const identity = () => ({
 	user: { id: 'actor' },

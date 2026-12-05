@@ -1,5 +1,5 @@
 import { rejectedRequestMessage, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
-import { PendingSave } from '$lib/utils/pendingSave.svelte';
+import { PendingSave } from '$lib/web/pendingSave.svelte';
 
 export class ListWrites {
 	error = $state('');

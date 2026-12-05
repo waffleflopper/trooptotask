@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/sv
 import { createRawSnippet } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Layout from './+layout.svelte';
-import LayoutWithSettings from './criticalTasksLayout.test.svelte';
+import LayoutWithSettings from './criticalTasksLayout.test-support.svelte';
 
 const navigation = vi.hoisted(() => ({
 	afterNavigateCallbacks: [] as Array<() => void>,

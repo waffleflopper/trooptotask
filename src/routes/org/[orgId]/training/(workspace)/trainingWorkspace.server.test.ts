@@ -3,7 +3,7 @@ import { loadOrganizationRankCatalog } from '$features/personnel/index.server';
 import {
 	createInMemoryTrainingCatalogPersistence,
 	createInMemoryTrainingCompletionPersistence
-} from '$features/training/server/inMemoryTrainingPersistence.server';
+} from '$features/training/server/inMemoryTrainingPersistence.test-support.server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Cookies } from '@sveltejs/kit';
 import type { OrganizationSettingsReader } from '$features/organization/contracts';
@@ -14,12 +14,12 @@ import {
 	createInMemoryDataStore,
 	createQueryWithRawStorePortsContext
 } from '$features/training/server/trainingPersistence.test-support.server';
-import { createTestRankCatalogPersistence } from '$lib/server/adapters/inMemory';
+import { createTestRankCatalogPersistence } from '$lib/server/adapters/inMemory.test-support';
 import type { AdmittedOrganizationRequest } from '$lib/server/adapters/requestContexts.server';
 import {
 	createInMemoryGroupPersistence,
 	createInMemorySelfPinPersistence
-} from '$features/personnel/inMemoryPersonnelPersistence.server';
+} from '$features/personnel/inMemoryPersonnelPersistence.test-support.server';
 
 const { findManyMock, listRosterCandidatesMock, loadWithRequestMock, mockCtx } = vi.hoisted(() => {
 	const findManyMock = vi.fn();

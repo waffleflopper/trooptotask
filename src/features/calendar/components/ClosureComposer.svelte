@@ -13,7 +13,7 @@
 	import { Spinner } from '$lib/components/ui/spinner';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import { formatToday } from '$lib/utils/dates';
-	import { PendingSave } from '$lib/utils/pendingSave.svelte';
+	import { PendingSave } from '$lib/web/pendingSave.svelte';
 	import ClosureCalendarPreview from './ClosureCalendarPreview.svelte';
 
 	interface Props {

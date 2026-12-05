@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createTestContext } from '$features/training/server/trainingPersistence.test-support.server';
-import { createTestContext as createMemoryTestContext } from '$lib/server/adapters/inMemory';
+import { createTestContext as createMemoryTestContext } from '$lib/server/adapters/inMemory.test-support';
 import {
 	createInMemoryTrainingCatalogPersistence,
 	createInMemoryTrainingCertificateStore,
 	createInMemoryTrainingCompletionPersistence
-} from '$features/training/server/inMemoryTrainingPersistence.server';
+} from '$features/training/server/inMemoryTrainingPersistence.test-support.server';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
 import { _postConfig } from './+server';
 

@@ -1,4 +1,4 @@
-import { createStoreMemberLabelReader, type createTestContext } from '$lib/server/adapters/inMemory';
+import { createStoreMemberLabelReader, type createTestContext } from '$lib/server/adapters/inMemory.test-support';
 import { loadOrganizationMemberLabels } from '$features/organization/index.server';
 import type { LeaderNoteContext, LeaderNoteRow } from './index.server';
 

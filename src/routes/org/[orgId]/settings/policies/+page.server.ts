@@ -1,5 +1,5 @@
 import type { PageServerLoad } from './$types';
-import { viewerToday } from '$lib/server/viewerDay.server';
+import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { VIEWER_DAY_DEPENDENCY } from '$lib/utils/viewerTimeZone';
 import { loadSettingsPage } from '../settingsLoad.server';
 import { loadPoliciesSettings } from '../settingsPolicies.server';

@@ -5,7 +5,7 @@ import {
 	createSettingsMembersContext,
 	createSettingsDangerContext
 } from '../../../routes/org/[orgId]/settings/settingsRequestContexts.server';
-import { createTestContext } from './inMemory';
+import { createTestContext } from './inMemory.test-support';
 
 const { getAdminClient } = vi.hoisted(() => ({ getAdminClient: vi.fn() }));
 vi.mock('$lib/server/supabase', () => ({ getAdminClient }));

@@ -23,7 +23,7 @@ vi.mock('$features/app-shell', () => ({
 
 import Layout from './+layout.svelte';
 import Page from './+page.svelte';
-import RouteHarness from './PersonnelRouteTestView.svelte';
+import RouteHarness from './PersonnelRouteView.test-support.svelte';
 import { personnelWorkspaceLane } from './personnelWorkspaceLane';
 
 const alpha = person('alpha', 'Alpha');

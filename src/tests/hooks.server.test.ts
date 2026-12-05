@@ -1,18 +1,18 @@
-import { attemptStore } from './tests/fixtures/passwordAttempt';
+import { attemptStore } from '../features/identity/test-support/passwordAttempt';
 import { parse } from 'devalue';
 vi.mock('$lib/server/supabase', () => ({ getAdminClient: () => ({ rpc: attemptStore.rpc }) }));
 vi.mock('$env/dynamic/private', () => ({ env: { ACCOUNT_SETUP_SESSION_SECRET: 'synthetic-receipt-secret' } }));
-import { passwordSessionToken } from './tests/fixtures/passwordSession';
-import { setCompletedAuthFlowCookie, setPendingAuthFlowCookie } from './features/identity/index.server';
+import { passwordSessionToken } from '../features/identity/test-support/passwordSession';
+import { setCompletedAuthFlowCookie, setPendingAuthFlowCookie } from '../features/identity/index.server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Cookies, RequestHandler } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
-import { POST as enrollMfa } from './routes/api/auth/mfa/enroll/+server';
-import { POST as verifyMfaEnrollment } from './routes/api/auth/mfa/enroll/verify/+server';
-import { POST as cancelMfaEnrollment } from './routes/api/auth/mfa/enroll/cancel/+server';
-import { POST as disableMfa } from './routes/api/auth/mfa/disable/+server';
-import { POST as verifyMfa } from './routes/api/auth/mfa/verify/+server';
-import { GET as mfaStatus } from './routes/api/auth/mfa/status/+server';
+import { POST as enrollMfa } from '../routes/api/auth/mfa/enroll/+server';
+import { POST as verifyMfaEnrollment } from '../routes/api/auth/mfa/enroll/verify/+server';
+import { POST as cancelMfaEnrollment } from '../routes/api/auth/mfa/enroll/cancel/+server';
+import { POST as disableMfa } from '../routes/api/auth/mfa/disable/+server';
+import { POST as verifyMfa } from '../routes/api/auth/mfa/verify/+server';
+import { GET as mfaStatus } from '../routes/api/auth/mfa/status/+server';
 
 const factorManagementRoutes = [
 	{ path: '/api/auth/mfa/enroll', handler: enrollMfa, body: {} },
@@ -267,7 +267,7 @@ describe('server auth hook', () => {
 		}));
 		vi.doMock('$lib/server/env', () => ({ validateEnv: () => {} }));
 
-		const { handle } = await import('./hooks.server');
+		const { handle } = await import('../hooks.server');
 		function createEvent(
 			path = '/dashboard',
 			cookieValues: Record<string, string> = { 'sb-example-auth-token': 'session' }
@@ -404,7 +404,7 @@ describe('server auth hook', () => {
 			'denies finalization for %s without writes or clearing the invite marker, then retries',
 			async (mode) => {
 				const h = await createAuthenticatedHookHarness({ data: true, error: null });
-				const { POST } = await import('./routes/api/auth/finalize-invite/+server');
+				const { POST } = await import('../routes/api/auth/finalize-invite/+server');
 				const complete = { data: { currentLevel: 'aal2', nextLevel: 'aal2' }, error: null };
 				const pending = { data: { currentLevel: 'aal1', nextLevel: 'aal2' }, error: null };
 				h.getAuthenticatorAssuranceLevel
@@ -448,7 +448,7 @@ describe('server auth hook', () => {
 
 		it('does not skip current-password proof for a forged recovery cookie', async () => {
 			const h = await createAuthenticatedHookHarness({ data: false, error: null });
-			const { POST } = await import('./routes/api/auth/update-password/+server');
+			const { POST } = await import('../routes/api/auth/update-password/+server');
 			const event = h.createEvent('/api/auth/update-password', {
 				'sb-example-auth-token': 'session',
 				ttt_pending_auth_flow: 'recovery'
@@ -468,7 +468,7 @@ describe('server auth hook', () => {
 
 		it.each([null, 'recovery', 'invite'])('supplies bound session identity to the real %s handler', async (flow) => {
 			const h = await createAuthenticatedHookHarness({ data: false, error: null });
-			const { POST } = await import('./routes/api/auth/update-password/+server');
+			const { POST } = await import('../routes/api/auth/update-password/+server');
 			const event = h.createEvent('/api/auth/update-password', {
 				'sb-example-auth-token': 'session',
 				...(flow ? { ttt_pending_auth_flow: signedFlow(flow) } : {})
@@ -508,7 +508,7 @@ describe('server auth hook', () => {
 			'denies newly pending mutation MFA through the real %s hook and retries',
 			async (flow) => {
 				const h = await createAuthenticatedHookHarness({ data: true, error: null });
-				const { POST } = await import('./routes/api/auth/update-password/+server');
+				const { POST } = await import('../routes/api/auth/update-password/+server');
 				let reads = 0;
 				h.getAuthenticatorAssuranceLevel.mockImplementation(async () => ({
 					data: { currentLevel: ++reads === 2 ? 'aal1' : 'aal2', nextLevel: 'aal2' },
@@ -554,7 +554,7 @@ describe('server auth hook', () => {
 			'resumes %s revocation through admission after a received partial response and reload',
 			async (flow) => {
 				const h = await createAuthenticatedHookHarness({ data: false, error: null });
-				const { POST } = await import('./routes/api/auth/update-password/+server');
+				const { POST } = await import('../routes/api/auth/update-password/+server');
 				h.signOut.mockResolvedValueOnce({ error: { message: 'Unavailable' } });
 				const initial = h.createEvent('/api/auth/update-password', {
 					'sb-example-auth-token': 'session',
@@ -600,7 +600,7 @@ describe('server auth hook', () => {
 
 		it('denies anonymous requests at the public password-update handler without provider effects', async () => {
 			const h = await createAuthenticatedHookHarness({ data: false, error: null });
-			const { POST } = await import('./routes/api/auth/update-password/+server');
+			const { POST } = await import('../routes/api/auth/update-password/+server');
 			const event = h.createEvent('/api/auth/update-password', {});
 			Object.assign(event, {
 				request: new Request(event.url, { method: 'POST', body: JSON.stringify({ password: 'NewSecurePass12' }) })
@@ -1119,7 +1119,7 @@ describe('server auth hook', () => {
 			await expect(h.handle({ event, resolve: h.resolve })).rejects.toMatchObject({ status: 503 });
 			expect(h.resolve).not.toHaveBeenCalled();
 			expect(event.cookies.get('ttt_pending_auth_flow')).toBe(signedFlow('recovery'));
-			const { actions } = await import('./routes/auth/logout/+page.server');
+			const { actions } = await import('../routes/auth/logout/+page.server');
 			await expect(
 				h.handle({
 					event: h.createEvent('/auth/logout'),
@@ -1402,7 +1402,7 @@ describe('server auth hook', () => {
 	it('revokes an OTP provider session on logout after its completion marker is lost', async () => {
 		const harness = await createAuthenticatedHookHarness({ data: false, error: null }, { authMethod: 'otp' });
 		const event = harness.createEvent('/auth/logout', { 'sb-example-auth-token': 'session' });
-		const { actions } = await import('./routes/auth/logout/+page.server');
+		const { actions } = await import('../routes/auth/logout/+page.server');
 		const resolve = vi.fn(async (requestEvent: Parameters<Handle>[0]['event']) => {
 			await actions.default({ ...requestEvent, params: {}, route: { id: '/auth/logout' } });
 			return new Response('unreachable');
@@ -1459,7 +1459,7 @@ describe('server auth hook', () => {
 			'sb-example-auth-token': 'session',
 			...(flow ? { ttt_pending_auth_flow: signedFlow(flow) } : {})
 		});
-		const { actions } = await import('./routes/auth/logout/+page.server');
+		const { actions } = await import('../routes/auth/logout/+page.server');
 		const resolve = vi.fn(async (event: Parameters<Handle>[0]['event']) => {
 			await actions.default({ ...event, params: {}, route: { id: '/auth/logout' } });
 			return new Response('unreachable');
@@ -1479,7 +1479,7 @@ describe('server auth hook', () => {
 				'sb-example-auth-token': 'session',
 				...(flow ? { ttt_pending_auth_flow: signedFlow(flow) } : {})
 			});
-			const { actions } = await import('./routes/auth/logout/+page.server');
+			const { actions } = await import('../routes/auth/logout/+page.server');
 			const resolve = async (event: Parameters<Handle>[0]['event']) => {
 				const result = await actions.default({ ...event, params: {}, route: { id: '/auth/logout' } });
 				return Response.json(result);
@@ -1500,7 +1500,7 @@ describe('server auth hook', () => {
 			'sb-example-auth-token': 'session',
 			ttt_pending_auth_flow: signedFlow('recovery')
 		});
-		const { actions } = await import('./routes/auth/logout/+page.server');
+		const { actions } = await import('../routes/auth/logout/+page.server');
 		const resolve = async (event: Parameters<Handle>[0]['event']) => {
 			const result = await actions.default({ ...event, params: {}, route: { id: '/auth/logout' } });
 			return Response.json(result);
@@ -1582,7 +1582,7 @@ describe('server auth hook', () => {
 		}));
 		vi.doMock('$lib/server/env', () => ({ validateEnv: () => {} }));
 
-		const { handle } = await import('./hooks.server');
+		const { handle } = await import('../hooks.server');
 
 		const response = await (handle as Handle)({
 			event: {

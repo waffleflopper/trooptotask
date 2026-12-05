@@ -5,7 +5,7 @@
 	import { onDestroy } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import { settleAction } from '$lib/utils/settleAction';
+	import { settleAction } from '$lib/web/settleAction';
 
 	let { data } = $props();
 

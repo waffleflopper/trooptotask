@@ -4,15 +4,13 @@ import { buildImportGraph } from './module-imports';
 
 const manifest: Manifest = {
 	owners: {
-		alpha: { roots: ['src/features/alpha/'], files: [], packet: '08-M04' },
-		provider: { roots: ['src/lib/server/'], files: [], packet: '08-M15' },
-		'web-ui': { roots: ['src/lib/components/'], files: [], packet: '08-M16' }
+		alpha: { roots: ['src/features/alpha/'] },
+		provider: { roots: ['src/lib/server/'] },
+		'web-ui': { roots: ['src/lib/components/'] }
 	},
-	rootExclusions: {},
 	dependencies: { alpha: ['web-ui', 'provider'], provider: [], 'web-ui': ['alpha', 'provider'] },
 	publicRoots: { 'web-ui': ['src/lib/components/'], alpha: ['src/features/alpha/'], provider: ['src/lib/server/'] },
-	publicFiles: {},
-	mixedFiles: {}
+	publicFiles: {}
 };
 
 const BUTTON = [

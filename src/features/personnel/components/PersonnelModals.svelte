@@ -11,7 +11,7 @@
 	import { withPendingOrder } from '../groupStructure';
 	import { stillInOrganizationLifetime, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import type { PersonnelPageContext } from '$features/personnel/contexts/PersonnelPageContext.svelte';
-	import type { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
+	import type { ModalRegistry } from '$lib/web/modalRegistry.svelte';
 
 	interface Props {
 		ctx: PersonnelPageContext;

@@ -19,7 +19,7 @@ import {
 	type AccountSetupLinkIssuanceDependencies
 } from './accountSetupLinkIssuance.server';
 import { AUTH_WORKFLOW_CREATED_AT, AUTH_WORKFLOW_REVIEWED_AT } from '$lib/test-support/authWorkflowFixtures';
-import { createAuthEmailOutboxStore, issueSetupLinkInMemory } from './accountSetupFixtures.server';
+import { createAuthEmailOutboxStore, issueSetupLinkInMemory } from './accountSetupFixtures.test-support.server';
 
 export function accessRequestFixture(overrides: Partial<AccessRequestSetupRequest> = {}): AccessRequestSetupRequest {
 	return {

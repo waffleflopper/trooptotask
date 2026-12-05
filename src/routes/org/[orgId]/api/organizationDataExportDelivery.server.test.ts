@@ -1,6 +1,6 @@
 import { createSupabaseSignInRosterExportReader } from '$features/sign-in-rosters/index.server';
 import { createSupabaseDeletionRequestStore } from '$features/deletion-requests/index.server';
-import { createDeletionRequestTestStore } from '$features/deletion-requests/testing.server';
+import { createDeletionRequestTestStore } from '$features/deletion-requests/deletionRequests.test-support.server';
 import { describe, expect, it, vi } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
 import { createRequestOrganizationExportContext } from '$lib/server/adapters/requestContexts.server';
@@ -8,7 +8,7 @@ import {
 	createTestAuthContext,
 	createTestContext,
 	createTestOrganizationArchiveReaders
-} from '$lib/server/adapters/inMemory';
+} from '$lib/server/adapters/inMemory.test-support';
 import { createSupabaseOrganizationRawExportReader } from '$features/organization/index.server';
 import { createSupabasePersonnelOrganizationExportPort } from '$features/personnel/index.server';
 import { createSupabaseNotificationStore } from '$features/notifications/index.server';

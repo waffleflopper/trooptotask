@@ -2,7 +2,7 @@
 	import { trainingTypesStore } from '$features/training/stores/trainingTypes.svelte';
 	import { personnelTrainingsStore } from '$features/training/stores/personnelTrainings.svelte';
 	import type { TrainingPageContext } from '$features/training/contexts/TrainingPageContext.svelte';
-	import type { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
+	import type { ModalRegistry } from '$lib/web/modalRegistry.svelte';
 	import { resolve } from '$app/paths';
 	import { pinnedGroupsStore } from '$features/personnel';
 	import type { TrainingDueSoon } from '$features/training/utils/dueSoon';

@@ -8,7 +8,7 @@
 	import * as Alert from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import * as DataTable from '$lib/components/ui/data-table';
-	import { getBrowserLocalStorage } from '$lib/utils/browserStorage';
+	import { getBrowserLocalStorage } from '$lib/web/browserStorage';
 	import { LatestAddressWriter } from '$lib/utils/addressWriter';
 	import { visibleUrl } from '$lib/utils/visibleUrl';
 	import * as Empty from '$lib/components/ui/empty/index.js';

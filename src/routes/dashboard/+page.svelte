@@ -14,7 +14,7 @@
 	import { WorkspaceToolbar } from '$lib/components/patterns/workspace-toolbar';
 	import { cn } from '$lib/utils';
 	import { formatRelativeDate } from '$lib/utils/dates';
-	import { settleAction } from '$lib/utils/settleAction';
+	import { settleAction } from '$lib/web/settleAction';
 
 	let { data, form } = $props();
 	let active = true;

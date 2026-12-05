@@ -4,7 +4,7 @@ import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithContext } from '$lib/server/adapters/httpAdapter';
 import { createRequestRosterSignalsContext } from '$lib/server/adapters/requestContexts.server';
 import { keepStreamedRejectionObserved } from '$lib/server/adapters/streamedWorkspace';
-import { viewerToday } from '$lib/server/viewerDay.server';
+import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import type { PageServerLoad, PageServerLoadEvent } from './$types';
 
 type RosterSignalsRequest = Pick<PageServerLoadEvent, 'locals' | 'cookies' | 'params'>;

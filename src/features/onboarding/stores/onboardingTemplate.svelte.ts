@@ -1,7 +1,7 @@
 import { untrack } from 'svelte';
 import { SvelteSet } from 'svelte/reactivity';
 import type { TrainingTypeLabel } from '$features/training/contracts';
-import { getBrowserLocalStorage } from '$lib/utils/browserStorage';
+import { getBrowserLocalStorage } from '$lib/web/browserStorage';
 import type { SnapshotRead, SnapshotTarget } from '$lib/stores/core';
 import type {
 	OnboardingStepType,

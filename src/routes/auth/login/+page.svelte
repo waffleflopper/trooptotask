@@ -8,7 +8,7 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { settleAction } from '$lib/utils/settleAction';
+	import { settleAction } from '$lib/web/settleAction';
 
 	let { form, data } = $props();
 	let loading = $state(false);

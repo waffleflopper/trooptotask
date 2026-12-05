@@ -1,12 +1,12 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createTestContext } from '$lib/server/adapters/inMemory';
+import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
 import { createClient } from '@supabase/supabase-js';
 import { createSupabaseNotificationStore } from '$features/notifications/index.server';
 import { listFeedbackExportRows } from '$features/feedback/index.server';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
 import { _createPostConfig } from './+server';
-import { createDeletionRequestTestStore } from '$features/deletion-requests/testing.server';
+import { createDeletionRequestTestStore } from '$features/deletion-requests/deletionRequests.test-support.server';
 const configFor = (ctx: ReturnType<typeof createTestContext>) =>
 	_createPostConfig(createDeletionRequestTestStore(ctx.rawStore));
 

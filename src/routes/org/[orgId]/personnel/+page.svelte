@@ -14,7 +14,7 @@
 	} from '$features/personnel';
 	import { PersonnelNextDays, PersonnelNextDaysSkeleton, type PersonnelCalendarWindow } from '$features/calendar';
 	import { ROSTER_PEEK_DAYS } from '$features/personnel/contracts';
-	import { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
+	import { ModalRegistry } from '$lib/web/modalRegistry.svelte';
 	import { getAppShellContext } from '$features/app-shell';
 	import { getAccountPreferencesContext } from '$features/identity';
 	import type { PersonnelWorkspaceData } from '$features/personnel/contracts';

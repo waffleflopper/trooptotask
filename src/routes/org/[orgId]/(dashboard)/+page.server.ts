@@ -16,7 +16,7 @@ import {
 	createRequestDashboardTaskingContext,
 	createRequestNotificationContext
 } from '$lib/server/adapters/requestContexts.server';
-import { viewerTimeZone, viewerToday } from '$lib/server/viewerDay.server';
+import { viewerTimeZone, viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { VIEWER_DAY_DEPENDENCY } from '$lib/utils/viewerTimeZone';
 import { redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoadEvent } from './$types';

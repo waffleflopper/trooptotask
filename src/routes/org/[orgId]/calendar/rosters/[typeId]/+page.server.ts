@@ -3,7 +3,7 @@ import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithContext } from '$lib/server/adapters/httpAdapter';
 import { createRequestRosterSettingsContext } from '$lib/server/adapters/requestContexts.server';
 import { settleWorkspaceDenial } from '$lib/server/adapters/streamedWorkspace';
-import { viewerToday } from '$lib/server/viewerDay.server';
+import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { VIEWER_DAY_DEPENDENCY } from '$lib/utils/viewerTimeZone';
 import type { PageServerLoad } from './$types';
 

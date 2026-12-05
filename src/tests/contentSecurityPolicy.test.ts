@@ -30,7 +30,7 @@ async function render(path: string): Promise<RenderedPage> {
 
 beforeAll(async () => {
 	server = await createServer({
-		configFile: fileURLToPath(new URL('../vite.config.ts', import.meta.url)),
+		configFile: fileURLToPath(new URL('../../vite.config.ts', import.meta.url)),
 		logLevel: 'silent',
 		server: { host: '127.0.0.1', port: 0, hmr: false, watch: null }
 	});

@@ -3,7 +3,7 @@ import type { GroupedSort } from '../utils/ratingSchemeGroups';
 import { SvelteMap } from 'svelte/reactivity';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import type { RatingSchemeAffordance, RatingSchemePageAccess } from '../contracts';
-import type { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
+import type { ModalRegistry } from '$lib/web/modalRegistry.svelte';
 import type { RatingSchemeEntry, WorkflowStatus } from '$features/rating-scheme/rating-scheme.types';
 import { getRatingDueStatus } from '$features/rating-scheme/utils/ratingScheme';
 import { isEvaluationCompleted } from '$features/rating-scheme/utils/evaluationWorkflow';

@@ -1,6 +1,6 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { describe, expect, it } from 'vitest';
-import { createTestContext } from '$lib/server/adapters/inMemory';
+import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
 import {
 	archivePersonnelLeaderNote,
 	countPersonnelLeaderNotes,
@@ -10,7 +10,7 @@ import {
 	restorePersonnelLeaderNote,
 	updatePersonnelLeaderNote
 } from './leaderNotes.server';
-import { testLeaderNoteContext } from './leaderNotes.testHelper';
+import { testLeaderNoteContext } from './leaderNotes.test-support';
 
 const LEADER_USER_ID = '11111111-1111-4111-8111-111111111111';
 

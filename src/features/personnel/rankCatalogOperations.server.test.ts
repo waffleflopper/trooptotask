@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { createSupabaseRankCatalogPersistence } from './supabaseRankCatalogPersistence.server';
 import { describe, expect, it } from 'vitest';
 import { BUILT_IN_RANK_CATALOG } from '$features/personnel/contracts';
-import { createTestContext } from '$lib/server/adapters/inMemory';
+import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
 import {
 	addOrganizationRankServicePack,
 	bulkSetOrganizationRankCatalogState,

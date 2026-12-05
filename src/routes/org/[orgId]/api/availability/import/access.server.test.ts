@@ -5,7 +5,7 @@ import {
 	createTestAuditPort,
 	createTestAuthContext,
 	createTestScopeEnforcementPort
-} from '$lib/server/adapters/inMemory';
+} from '$lib/server/adapters/inMemory.test-support';
 import { createRequestAvailabilityContext } from '$lib/server/adapters/requestContexts.server';
 import { importAvailabilityEntries } from '$features/calendar/index.server';
 

@@ -7,7 +7,7 @@ import { saveOrganizationSetupPrompt } from '$features/organization/index.server
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, readJsonBody } from '$lib/server/adapters/httpAdapter';
 import { createSetupWriteContext } from '../setupContext.server';
-import { viewerToday } from '$lib/server/viewerDay.server';
+import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { fail } from '$lib/errors';
 import type { RequestEvent } from '@sveltejs/kit';
 

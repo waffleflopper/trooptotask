@@ -11,7 +11,7 @@
 	import { Spinner } from '$lib/components/ui/spinner';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import { rejectedRequestMessage, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
-	import { PendingSave } from '$lib/utils/pendingSave.svelte';
+	import { PendingSave } from '$lib/web/pendingSave.svelte';
 	import {
 		eventDraftSchema,
 		memberOptions as optionsForMembers,

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '$lib/server/database';
-import { createTestContext } from './inMemory';
+import { createTestContext } from './inMemory.test-support';
 import {
 	createRequestTrainingTypeDeletionContext,
 	createRequestRatingSchemeDeletionContext

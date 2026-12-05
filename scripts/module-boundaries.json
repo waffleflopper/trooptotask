@@ -1,167 +1,70 @@
 {
 	"owners": {
 		"access": {
-			"roots": ["src/lib/access/"],
-			"files": [],
-			"packet": "08-M15"
+			"roots": ["src/lib/access/"]
 		},
 		"app-shell": {
-			"roots": ["src/features/app-shell/"],
-			"files": [],
-			"packet": "08-M03"
+			"roots": ["src/features/app-shell/"]
 		},
 		"audit": {
-			"roots": ["src/lib/audit/"],
-			"files": [],
-			"packet": "08-M13"
+			"roots": ["src/lib/audit/"]
 		},
 		"calendar": {
-			"roots": ["src/features/calendar/"],
-			"files": [],
-			"packet": "08-M05"
+			"roots": ["src/features/calendar/"]
 		},
 		"critical-tasks": {
-			"roots": ["src/features/critical-tasks/"],
-			"files": [],
-			"packet": "08-M08"
+			"roots": ["src/features/critical-tasks/"]
 		},
 		"dashboard": {
-			"roots": ["src/features/dashboard/"],
-			"files": [],
-			"packet": "08-M06"
+			"roots": ["src/features/dashboard/"]
 		},
 		"data-export": {
-			"roots": ["src/features/data-export/"],
-			"files": [],
-			"packet": "08-M14"
+			"roots": ["src/features/data-export/"]
 		},
 		"deletion-requests": {
-			"roots": ["src/features/deletion-requests/"],
-			"files": [],
-			"packet": "08-M02"
+			"roots": ["src/features/deletion-requests/"]
 		},
 		"delivery": {
-			"roots": ["src/routes/", "src/lib/server/adapters/test-support/"],
-			"files": [
-				"scripts/check-governance.mjs",
+			"roots": [
+				"src/routes/",
+				"src/lib/server/adapters/",
+				"src/tests/",
+				"scripts/",
 				"src/app.d.ts",
-				"src/contentSecurityPolicy.test.ts",
-				"src/hooks.organizationAdmission.test.ts",
-				"src/hooks.server.test.ts",
-				"src/hooks.server.ts",
-				"src/hooks.sessionRefresh.test.ts",
-				"src/hooks.signOut.test.ts",
-				"src/lib/server/adapters/appShellRequestDelivery.test.ts",
-				"src/lib/server/adapters/dashboardRequestContext.server.test.ts",
-				"src/lib/server/adapters/appShellRequestDelivery.ts",
-				"src/lib/server/adapters/featureRequestContexts.server.ts",
-				"src/lib/server/adapters/feedbackDelivery.server.ts",
-				"src/lib/server/adapters/handle.test.ts",
-				"src/lib/server/adapters/httpAdapter.ts",
-				"src/lib/server/adapters/loadWithContext.test.ts",
-				"src/lib/server/adapters/membershipAdmission.test.ts",
-				"src/lib/server/adapters/notificationDelivery.test.ts",
-				"src/lib/server/adapters/personnelArtifacts.test.ts",
-				"src/lib/server/adapters/personnelCriticalTasksRequestContext.server.test.ts",
-				"src/lib/server/adapters/residualSettingsRequestContext.server.test.ts",
-				"src/lib/server/adapters/personnelLeaderNotes.test.ts",
-				"src/lib/server/adapters/requestContexts.server.test.ts",
-				"src/lib/server/adapters/trainingRequestContext.server.test.ts",
-				"src/lib/server/adapters/requestContexts.server.ts",
-				"src/lib/server/adapters/scheduledMaintenanceSources.server.ts",
-				"src/lib/server/communicationsPagination.server.test.ts",
-				"src/lib/server/viewerDay.server.ts",
-				"src/lib/server/viewerDay.server.test.ts",
-				"src/lib/server/adapters/featureLaneWorkspaceLoad.ts",
-				"src/lib/server/adapters/featureSwitchRoute.ts",
-				"src/lib/server/adapters/personnelDetailHeaderLoad.ts",
-				"src/lib/server/adapters/personnelReadinessLoad.test.ts",
-				"src/lib/server/adapters/personnelReadinessLoad.ts",
-				"src/lib/server/adapters/streamedWorkspace.test.ts",
-				"src/lib/server/adapters/streamedWorkspace.ts",
-				"src/lib/server/organizationProvisioningDelivery.test.ts",
-				"src/lib/server/organizationProvisioningDelivery.ts",
-				"src/lib/server/personnelArchiveBatchDelivery.test.ts",
-				"src/lib/server/personnelArchiveBatchDelivery.ts",
-				"src/lib/server/personnelArchiveUndoDelivery.ts",
-				"src/tests/check-governance.test.ts",
-				"src/tests/eslint-rules.test.ts",
-				"src/tests/security-posture.test.ts",
-				"src/lib/server/adapters/inMemory.ts",
-				"src/lib/server/adapters/privateResources.test.ts",
-				"src/lib/server/adapters/onboardingRequestPersistence.server.test.ts",
 				"src/hooks.client.ts",
-				"src/lib/zodJitless.ts",
-				"src/hooks.client.test.ts",
-				"src/lib/server/adapters/errorCapture.server.ts",
-				"src/lib/server/adapters/errorCapture.server.test.ts",
-				"src/lib/server/adapters/clientErrorReports.server.ts",
-				"src/lib/server/adapters/clientErrorReports.server.test.ts"
-			],
-			"packet": "08-M15"
+				"src/hooks.server.ts",
+				"src/lib/zodJitless.ts"
+			]
 		},
 		"error-reporting": {
-			"roots": ["src/features/error-reporting/"],
-			"files": [],
-			"packet": "08-M13"
+			"roots": ["src/features/error-reporting/"]
 		},
 		"feedback": {
-			"roots": ["src/features/feedback/"],
-			"files": [],
-			"packet": "08-M13"
+			"roots": ["src/features/feedback/"]
 		},
 		"help": {
-			"roots": ["src/features/help/"],
-			"files": [],
-			"packet": "08-M03"
+			"roots": ["src/features/help/"]
 		},
 		"identity": {
-			"roots": ["src/features/identity/"],
-			"files": ["src/tests/fixtures/passwordAttempt.ts", "src/tests/fixtures/passwordSession.ts"],
-			"packet": "08-M01"
+			"roots": ["src/features/identity/"]
 		},
 		"notifications": {
-			"roots": ["src/features/notifications/"],
-			"files": [],
-			"packet": "08-M13"
+			"roots": ["src/features/notifications/"]
 		},
 		"onboarding": {
-			"roots": ["src/features/onboarding/"],
-			"files": [],
-			"packet": "08-M09"
+			"roots": ["src/features/onboarding/"]
 		},
 		"organization": {
-			"roots": ["src/features/organization/"],
-			"files": [],
-			"packet": "08-M02"
+			"roots": ["src/features/organization/"]
 		},
 		"personnel": {
-			"roots": ["src/features/personnel/"],
-			"files": [],
-			"packet": "08-M04"
+			"roots": ["src/features/personnel/"]
 		},
 		"platform-admin": {
-			"roots": ["src/features/platform-admin/"],
-			"files": [],
-			"packet": "08-M12"
+			"roots": ["src/features/platform-admin/"]
 		},
 		"provider": {
-			"roots": ["src/lib/storage/"],
-			"files": [
-				"src/lib/server/adapters/supabaseStorage.ts",
-				"src/lib/server/adapters/supabaseStorage.test.ts",
-				"src/lib/server/env.test.ts",
-				"src/lib/server/env.ts",
-				"src/lib/server/supabase.ts",
-				"src/lib/server/database.ts",
-				"src/lib/server/database.types.ts",
-				"src/lib/server/supabase.test.ts",
-				"src/lib/server/supabasePagination.test.ts",
-				"src/lib/server/validation.test.ts",
-				"src/lib/server/validation.ts",
-				"src/lib/server/supabasePagination.server.ts"
-			],
-			"packet": "08-M15"
+			"roots": ["src/lib/server/", "src/lib/storage/"]
 		},
 		"public-web": {
 			"roots": [
@@ -169,105 +72,49 @@
 				"src/routes/about/",
 				"src/routes/privacy/",
 				"src/routes/security/",
-				"src/routes/terms/"
-			],
-			"files": ["src/routes/+error.svelte", "src/routes/+page.server.ts", "src/routes/+page.svelte"],
-			"packet": "08-M17"
+				"src/routes/terms/",
+				"src/routes/+error.svelte",
+				"src/routes/+page.server.ts",
+				"src/routes/+page.svelte"
+			]
 		},
 		"rating-scheme": {
-			"roots": ["src/features/rating-scheme/"],
-			"files": [],
-			"packet": "08-M10"
+			"roots": ["src/features/rating-scheme/"]
 		},
 		"scheduled-maintenance": {
-			"roots": ["src/features/scheduled-maintenance/"],
-			"files": [],
-			"packet": "08-M14"
+			"roots": ["src/features/scheduled-maintenance/"]
 		},
 		"shared": {
-			"roots": ["src/lib/stores/core/", "src/lib/test-support/"],
-			"files": [
+			"roots": [
+				"src/lib/domain/",
+				"src/lib/stores/core/",
+				"src/lib/test-support/",
+				"src/lib/utils/",
 				"src/d3-scale.d.ts",
-				"src/env.ts",
 				"src/env-modules.d.ts",
-				"src/lib/domain/currencyStatus.test.ts",
-				"src/lib/domain/currencyStatus.ts",
-				"src/lib/domain/readinessItem.test.ts",
-				"src/lib/domain/readinessItem.ts",
-				"src/lib/utils/dates.test.ts",
-				"src/lib/utils/dates.ts",
-				"src/lib/utils/dayNumber.ts",
-				"src/lib/utils/inputSchemas.ts",
-				"src/lib/utils/excelWorkbook.ts",
-				"src/lib/utils/laneSnapshot.ts",
-				"src/lib/utils/laneWorkspace.svelte.test.ts",
-				"src/lib/utils/laneWorkspace.svelte.ts",
-				"src/lib/utils/mergeById.ts",
-				"src/lib/utils/sameUrlLinkClick.ts",
-				"src/lib/utils/streamedRouteData.test.ts",
-				"src/lib/utils/streamedRouteData.ts",
-				"src/lib/utils/streamedValue.svelte.ts",
-				"src/lib/utils/workbook.ts",
-				"src/lib/errors.ts",
-				"src/lib/utils/retentionCutoff.ts",
-				"src/lib/utils/retentionCutoff.test.ts",
-				"src/lib/utils/logSanitize.ts",
-				"src/lib/utils/logSanitize.test.ts",
-				"src/lib/utils/downloadBlob.ts",
-				"src/lib/utils/addressWriter.ts",
-				"src/lib/utils/historyBack.ts",
-				"src/lib/utils/importChunkRequest.test.ts",
-				"src/lib/utils/importChunkRequest.ts",
-				"src/lib/utils/staysOnPage.ts",
-				"src/lib/utils/viewerTimeZone.ts",
-				"src/lib/utils/visibleUrl.ts"
-			],
-			"packet": "08-M16"
+				"src/env.ts",
+				"src/lib/errors.ts"
+			]
 		},
 		"sign-in-rosters": {
-			"roots": ["src/features/sign-in-rosters/"],
-			"files": [],
-			"packet": "08-M11"
+			"roots": ["src/features/sign-in-rosters/"]
 		},
 		"training": {
-			"roots": ["src/features/training/"],
-			"files": [],
-			"packet": "08-M07"
+			"roots": ["src/features/training/"]
 		},
 		"web-patterns": {
-			"roots": ["src/lib/components/patterns/"],
-			"files": [],
-			"packet": "08-M16"
+			"roots": ["src/lib/components/patterns/"]
 		},
 		"web-ui": {
-			"roots": ["src/lib/components/ui/", "src/lib/hooks/", "src/lib/test-stubs/"],
-			"files": [
+			"roots": [
+				"src/lib/components/ui/",
+				"src/lib/hooks/",
+				"src/lib/stores/",
+				"src/lib/web/",
 				"src/app.css",
-				"src/lib/utils.ts",
-				"src/lib/stores/showSubGroups.svelte.ts",
-				"src/lib/stores/theme.svelte.ts",
-				"src/lib/stores/toast.svelte.ts",
-				"src/lib/utils/browserStorage.ts",
-				"src/lib/utils/deferToIdle.ts",
-				"src/lib/utils/modalRegistry.svelte.ts",
-				"src/lib/utils/pendingSave.svelte.ts",
-				"src/lib/utils/settleAction.ts",
-				"src/lib/stores/errorReportLedger.ts",
-				"src/lib/stores/errorReportLedger.test.ts"
-			],
-			"packet": "08-M16"
+				"src/lib/utils.ts"
+			]
 		}
-	},
-	"rootExclusions": {
-		"src/routes/": [
-			"src/routes/+page.server.ts",
-			"src/routes/+page.svelte",
-			"src/routes/+error.svelte",
-			"src/routes/about/",
-			"src/routes/privacy/",
-			"src/routes/security/",
-			"src/routes/terms/"
-		]
 	},
 	"dependencies": {
 		"access": ["shared", "provider"],
@@ -445,7 +292,7 @@
 	},
 	"publicRoots": {
 		"shared": ["src/lib/utils/", "src/lib/domain/", "src/lib/stores/core/", "src/lib/test-support/"],
-		"web-ui": ["src/lib/components/ui/", "src/lib/hooks/"],
+		"web-ui": ["src/lib/components/ui/", "src/lib/hooks/", "src/lib/stores/", "src/lib/web/"],
 		"web-patterns": ["src/lib/components/patterns/"],
 		"access": ["src/lib/access/"],
 		"provider": ["src/lib/server/", "src/lib/storage/"]
@@ -498,8 +345,7 @@
 		"deletion-requests": [
 			"src/features/deletion-requests/contracts.ts",
 			"src/features/deletion-requests/index.ts",
-			"src/features/deletion-requests/index.server.ts",
-			"src/features/deletion-requests/testing.server.ts"
+			"src/features/deletion-requests/index.server.ts"
 		],
 		"error-reporting": [
 			"src/features/error-reporting/contracts.ts",
@@ -549,19 +395,7 @@
 			"src/features/training/components/TrainingTypeEditor.svelte",
 			"src/features/training/components/TrainingTypesPage.svelte"
 		],
-		"web-ui": [
-			"src/app.css",
-			"src/lib/utils.ts",
-			"src/lib/stores/showSubGroups.svelte.ts",
-			"src/lib/stores/theme.svelte.ts",
-			"src/lib/stores/toast.svelte.ts",
-			"src/lib/utils/browserStorage.ts",
-			"src/lib/utils/deferToIdle.ts",
-			"src/lib/utils/modalRegistry.svelte.ts",
-			"src/lib/utils/pendingSave.svelte.ts",
-			"src/lib/utils/settleAction.ts",
-			"src/lib/stores/errorReportLedger.ts"
-		],
+		"web-ui": ["src/app.css", "src/lib/utils.ts"],
 		"audit": [
 			"src/lib/audit/index.server.ts",
 			"src/lib/audit/contracts.ts",
@@ -637,35 +471,5 @@
 		"data-export": ["src/features/data-export/index.server.ts", "src/features/data-export/index.web.ts"],
 		"scheduled-maintenance": ["src/features/scheduled-maintenance/index.server.ts"],
 		"help": ["src/features/help/contracts.ts", "src/features/help/index.ts"]
-	},
-	"mixedFiles": {},
-	"testSupportFiles": [
-		"src/tests/fixtures/passwordAttempt.ts",
-		"src/tests/fixtures/passwordSession.ts",
-		"src/lib/test-stubs/VisibleStub.svelte",
-		"src/lib/server/adapters/inMemory.ts",
-		"src/features/calendar/test-support/DatePickerInputStub.svelte",
-		"src/features/calendar/calendarPersistence.test-support.server.ts",
-		"src/features/calendar/test-support/calendarProvider.ts",
-		"src/features/calendar/inMemoryCalendarPersistence.server.ts",
-		"src/features/personnel/leaderNotes.testHelper.ts",
-		"src/features/personnel/inMemoryPersonnelPersistence.server.ts",
-		"src/features/personnel/personnelPersistence.test-support.server.ts",
-		"src/features/personnel/personnelArtifacts.testHelper.ts",
-		"src/routes/org/[orgId]/api/sign-in-rosters/rosterTestContexts.ts",
-		"src/features/critical-tasks/server/criticalTasksPersistence.test-support.server.ts",
-		"src/features/critical-tasks/server/inMemoryCriticalTaskLibrary.server.ts",
-		"src/features/critical-tasks/server/inMemoryCriticalTaskCompletion.server.ts",
-		"src/features/critical-tasks/server/inMemoryCriticalTasksReadModel.server.ts",
-		"src/lib/access/test-support/disposableSupabase.server.ts",
-		"src/features/rating-scheme/server/ratingSchemePersistence.test-support.server.ts",
-		"src/features/rating-scheme/server/inMemoryRatingSchemePersistence.server.ts",
-		"src/features/rating-scheme/ratingSchemeStore.test-support.svelte.ts",
-		"src/features/training/server/trainingPersistence.test-support.server.ts",
-		"src/features/training/server/inMemoryTrainingPersistence.server.ts",
-		"src/features/training/server/test-support/trainingProvider.server.ts",
-		"src/features/onboarding/server/onboardingPersistence.test-support.server.ts",
-		"src/features/onboarding/server/inMemoryOnboardingPersistence.server.ts",
-		"src/features/onboarding/server/test-support/onboardingProvider.server.ts"
-	]
+	}
 }

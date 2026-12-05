@@ -4,7 +4,7 @@ import type {
 	CriticalTasksReadModelFilters,
 	CriticalTasksReadModelPort
 } from '../contracts';
-import type { createInMemoryDataStore } from '$lib/server/adapters/inMemory';
+import type { createInMemoryDataStore } from '$lib/server/adapters/inMemory.test-support';
 import { buildLatestIctCompletionLookup } from '../utils/ictReadinessSnapshot';
 
 interface PersonnelRow {

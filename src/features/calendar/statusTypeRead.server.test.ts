@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createInMemoryDataStore } from '$lib/server/adapters/inMemory';
-import { createInMemoryCalendarCatalogPersistence } from './inMemoryCalendarPersistence.server';
+import { createInMemoryDataStore } from '$lib/server/adapters/inMemory.test-support';
+import { createInMemoryCalendarCatalogPersistence } from './inMemoryCalendarPersistence.test-support.server';
 import { listStatusTypeLabels, listStatusTypes } from './statusTypeRead.server';
 
 describe('Calendar status-type reads', () => {

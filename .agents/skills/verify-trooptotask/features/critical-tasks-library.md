@@ -22,7 +22,7 @@ covers:
   - src/features/critical-tasks/import/ictTaskImportLane.ts
   - src/features/critical-tasks/utils/ictTaskLibrary.ts
   - src/features/critical-tasks/server/criticalTaskLibraryPersistence.server.ts
-  - src/features/critical-tasks/server/inMemoryCriticalTaskLibrary.server.ts
+  - src/features/critical-tasks/server/inMemoryCriticalTaskLibrary.test-support.server.ts
   - src/features/critical-tasks/server/ictTask*.server.ts
   - src/features/critical-tasks/server/criticalTasksSettings*.server.ts
 ---

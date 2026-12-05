@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { CapabilityLevel } from '$lib/access/memberAccessShape';
-import { createTestAuthContext } from '$lib/server/adapters/inMemory';
+import { createTestAuthContext } from '$lib/server/adapters/inMemory.test-support';
 import {
 	createSupabaseCalendarTaskingAttentionReader,
 	loadTaskingAttention,

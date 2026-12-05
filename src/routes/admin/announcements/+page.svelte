@@ -18,7 +18,7 @@
 	import { Textarea } from '$lib/components/ui/textarea';
 	import { formatDisplayDate } from '$lib/utils/dates';
 	import { formatAdminLabel } from '$features/platform-admin/components/adminTheme';
-	import { restoreFocus, settleAction } from '$lib/utils/settleAction';
+	import { restoreFocus, settleAction } from '$lib/web/settleAction';
 	import { classifyWrite } from '$lib/stores/core';
 	import type { PlatformAnnouncement } from '$features/platform-admin/contracts';
 	import BannerPreview from './BannerPreview.svelte';

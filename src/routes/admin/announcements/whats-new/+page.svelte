@@ -16,7 +16,7 @@
 	import { Spinner } from '$lib/components/ui/spinner';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import { formatDisplayDate } from '$lib/utils/dates';
-	import { restoreFocus, settleAction } from '$lib/utils/settleAction';
+	import { restoreFocus, settleAction } from '$lib/web/settleAction';
 	import { WHATS_NEW_LIMITS } from '$features/platform-admin/contracts';
 	import { cn } from '$lib/utils';
 	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';

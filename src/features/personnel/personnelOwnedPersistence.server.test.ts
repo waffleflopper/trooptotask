@@ -11,7 +11,7 @@ import { createSupabasePersonnelArtifactWritePort } from './artifactWrites.serve
 import type { PersonnelArtifactWriter } from './contracts';
 import { PersonnelDodIdConflict } from './personnelSheetPersistence';
 import type { ActorStamp } from './personnelArtifactPersistence';
-import { createTestAuthContext } from '$lib/server/adapters/inMemory';
+import { createTestAuthContext } from '$lib/server/adapters/inMemory.test-support';
 
 const rank = {
 	id: 'rank-a',

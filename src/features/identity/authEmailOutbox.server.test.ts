@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sendAccountSetupOutboxDelivery } from './authEmailOutbox.server';
 import { AUTH_WORKFLOW_NOW } from '$lib/test-support/authWorkflowFixtures';
-import { createAuthEmailOutboxStore } from './accountSetupFixtures.server';
+import { createAuthEmailOutboxStore } from './accountSetupFixtures.test-support.server';
 
 describe('auth email outbox delivery', () => {
 	afterEach(() => {

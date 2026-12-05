@@ -11,7 +11,7 @@
 	import { Spinner } from '$lib/components/ui/spinner';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import { formatDisplayDateTime } from '$lib/utils/dates';
-	import { settleAction } from '$lib/utils/settleAction';
+	import { settleAction } from '$lib/web/settleAction';
 	import type { ReporterFeedback } from '$features/feedback/contracts';
 
 	let { feedback }: { feedback: ReporterFeedback } = $props();

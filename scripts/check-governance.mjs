@@ -143,7 +143,6 @@ function isProductionSourceFile(filePath) {
 	if (/\.test\.(ts|js)$/.test(filePath)) return false;
 	if (/\.svelte\.test\.ts$/.test(filePath)) return false;
 	if (filePath.includes('/test-support/')) return false;
-	if (filePath.includes('/test-stubs/')) return false;
 	return true;
 }
 
@@ -468,7 +467,7 @@ function runGovernanceChecks() {
 	checkGroupScopeMigrations();
 	try {
 		for (const issue of runModuleGovernance()) {
-			errors.push(`Module ${issue.kind}: [${issue.packet}] ${issue.file}: ${issue.message}`);
+			errors.push(`Module ${issue.kind}: ${issue.file}: ${issue.message}`);
 		}
 	} catch (error) {
 		errors.push(`Module boundary scan unavailable: ${error instanceof Error ? error.message : String(error)}`);

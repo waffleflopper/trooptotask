@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createTestContext } from '$features/rating-scheme/server/ratingSchemePersistence.test-support.server';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
 import { _reviewPostConfig } from './+server';
-import { createDeletionRequestTestStore } from '$features/deletion-requests/testing.server';
+import { createDeletionRequestTestStore } from '$features/deletion-requests/deletionRequests.test-support.server';
 import type { DeletionRequestResourceType } from '$features/deletion-requests/contracts';
 import { requirePendingDeletionRequest, type ApprovedDeletionEffects } from '$features/deletion-requests/index.server';
 

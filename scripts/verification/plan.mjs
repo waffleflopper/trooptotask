@@ -8,12 +8,9 @@ export const featureDirectory = path.join(repository, recipeDirectory);
 const notUserFacing = new RegExp(
 	[
 		String.raw`(^|/)[^/]*\.(test|spec)\.[^/]+$`,
-		String.raw`\.test-support(\.server)?\.ts$`,
+		String.raw`\.test-support\.[^/]+$`,
 		String.raw`/test-support/`,
-		String.raw`^src/(tests|lib/test[^/]*)/`,
-		String.raw`(testHelper|TestContexts)\.ts$`,
-		String.raw`[a-z]Test(Double|View|Harness)?\.svelte$`,
-		String.raw`(^|/)inMemory[^/]*\.ts$`,
+		String.raw`^src/tests/`,
 		String.raw`\.d\.ts$`,
 		String.raw`^src/lib/server/database\.types\.ts$`,
 		String.raw`^(docs|scripts|\.agents|\.github|\.depot|supabase/tests)/`,

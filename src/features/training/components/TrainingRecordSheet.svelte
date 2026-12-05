@@ -12,7 +12,7 @@
 		type ReadinessSegment,
 		type RecordSheetItem
 	} from '$features/training/utils/trainingRecordSheetModel';
-	import { PendingSave } from '$lib/utils/pendingSave.svelte';
+	import { PendingSave } from '$lib/web/pendingSave.svelte';
 	import { staysOnPage } from '$lib/utils/staysOnPage';
 	import * as Alert from '$lib/components/ui/alert';
 	import * as AppDialog from '$lib/components/ui/app-dialog';

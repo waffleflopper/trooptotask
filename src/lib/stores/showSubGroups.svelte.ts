@@ -1,4 +1,4 @@
-import { getBrowserLocalStorage } from '$lib/utils/browserStorage';
+import { getBrowserLocalStorage } from '$lib/web/browserStorage';
 
 const STORAGE_KEY = 't2t:show-sub-groups';
 

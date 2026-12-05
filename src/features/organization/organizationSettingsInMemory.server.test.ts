@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildMembersSettingsSection } from './membersSettings.server';
-import { createTestContext } from '$lib/server/adapters/inMemory';
+import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
 
 describe('Organization settings ordering in test contexts', () => {
 	it('Members uses the same delivery status when newer attempts share a timestamp', async () => {

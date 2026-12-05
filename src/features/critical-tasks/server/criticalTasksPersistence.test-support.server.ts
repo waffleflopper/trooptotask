@@ -1,10 +1,10 @@
 import {
 	createTestContext as createMemoryTestContext,
 	createWritePortsContext as createMemoryWriteContext
-} from '$lib/server/adapters/inMemory';
-import { createInMemoryCriticalTaskCompletionPersistence } from './inMemoryCriticalTaskCompletion.server';
-import { createInMemoryCriticalTaskLibraryPersistence } from './inMemoryCriticalTaskLibrary.server';
-import { createInMemoryCriticalTasksReadModelAdapter } from './inMemoryCriticalTasksReadModel.server';
+} from '$lib/server/adapters/inMemory.test-support';
+import { createInMemoryCriticalTaskCompletionPersistence } from './inMemoryCriticalTaskCompletion.test-support.server';
+import { createInMemoryCriticalTaskLibraryPersistence } from './inMemoryCriticalTaskLibrary.test-support.server';
+import { createInMemoryCriticalTasksReadModelAdapter } from './inMemoryCriticalTasksReadModel.test-support.server';
 
 export function createTestContext(options?: Parameters<typeof createMemoryTestContext>[0]) {
 	return createMemoryTestContext({

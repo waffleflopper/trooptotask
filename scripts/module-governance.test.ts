@@ -14,14 +14,12 @@ it('fails every module-boundary finding in the scanned repository', () => {
 	try {
 		const manifest: Manifest = {
 			owners: {
-				alpha: { roots: ['src/features/alpha/'], files: [], packet: '08-M04' },
-				beta: { roots: ['src/features/beta/'], files: [], packet: '08-M05' }
+				alpha: { roots: ['src/features/alpha/'] },
+				beta: { roots: ['src/features/beta/'] }
 			},
-			rootExclusions: {},
 			dependencies: { alpha: ['beta'], beta: [] },
 			publicRoots: {},
-			publicFiles: { alpha: ['src/features/alpha/index.server.ts'], beta: ['src/features/beta/index.server.ts'] },
-			mixedFiles: {}
+			publicFiles: { alpha: ['src/features/alpha/index.server.ts'], beta: ['src/features/beta/index.server.ts'] }
 		};
 		write('scripts/module-boundaries.json', JSON.stringify(manifest));
 		write('src/features/alpha/index.server.ts', "import '$features/beta/index.server'; export const value = true;");

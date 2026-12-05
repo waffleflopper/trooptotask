@@ -6,7 +6,7 @@ import {
 	createTestAuditPort,
 	createTestAuthContext,
 	createTestScopeEnforcementPort
-} from '$lib/server/adapters/inMemory';
+} from '$lib/server/adapters/inMemory.test-support';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
 import { createRequestCalendarEventContext } from '$lib/server/adapters/requestContexts.server';
 import { _deleteConfig } from './+server';

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
-import { createTestContext } from '$lib/server/adapters/inMemory';
+import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
 import { createDeletionRequest } from './createDeletionRequest.server';
 import {
 	createSupabaseDeletionRequestStore,
 	createSupabaseDeletionRequestSubmission
 } from './deletionRequestProvider.server';
-import { deletionRequestTestProvider, savedRequest } from './deletionRequestTestProvider.server';
+import { deletionRequestTestProvider, savedRequest } from './deletionRequestProvider.test-support.server';
 
 const target = { resourceType: 'training_type', resourceId: 'type-own' };
 

@@ -21,7 +21,7 @@
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Spinner } from '$lib/components/ui/spinner/index.js';
 	import * as PageShell from '$lib/components/patterns/page-shell/index.js';
-	import { settleAction } from '$lib/utils/settleAction';
+	import { settleAction } from '$lib/web/settleAction';
 	import CodeField from './CodeField.svelte';
 	import PasswordCompletion from './PasswordCompletion.svelte';
 	import PasswordMfaChallenge from './PasswordMfaChallenge.svelte';

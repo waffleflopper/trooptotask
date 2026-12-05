@@ -11,7 +11,7 @@ import {
 import { createAccountSetupLinkService } from './accountSetupLinks.server';
 import { createAccountSetupRouteFlow } from './accountSetupRouteFlow.server';
 import { PASSWORD_PROVIDER_REJECTION_MESSAGE } from './passwordPolicy';
-import { accountSetupLinkFixture, issueSetupLinkInMemory } from './accountSetupFixtures.server';
+import { accountSetupLinkFixture, issueSetupLinkInMemory } from './accountSetupFixtures.test-support.server';
 
 function makeStore(accessRequest: AccountSetupLinkAccessRequest): AccountSetupCompletionStore & {
 	links: AccountSetupLinkRecord[];

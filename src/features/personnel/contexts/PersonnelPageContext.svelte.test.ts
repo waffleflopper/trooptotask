@@ -3,7 +3,7 @@ import { createClientAccess, type ClientAccessFacts } from '$lib/access/clientAc
 import { createCapabilityMap } from '$lib/access/memberAccessShape';
 import { describe, it, expect } from 'vitest';
 import { PersonnelPageContext } from './PersonnelPageContext.svelte';
-import { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
+import { ModalRegistry } from '$lib/web/modalRegistry.svelte';
 import type { PersonnelPageAccess } from '../contracts';
 import type { Personnel } from '../personnel.types';
 

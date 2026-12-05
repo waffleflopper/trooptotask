@@ -5,7 +5,7 @@ import type { AuditLogQueryResult } from '$lib/audit/contracts';
 import { fetchAuditLogs } from '$lib/audit/index.server';
 import { handle, privateJson, type RouteConfig } from '$lib/server/adapters/httpAdapter';
 import { createRequestOrganizationAuditLogContext } from '$lib/server/adapters/requestContexts.server';
-import { viewerTimeZone } from '$lib/server/viewerDay.server';
+import { viewerTimeZone } from '$lib/server/adapters/viewerDay.server';
 
 const auditLogPageInput = z.object({
 	after: auditLogCursorSchema,

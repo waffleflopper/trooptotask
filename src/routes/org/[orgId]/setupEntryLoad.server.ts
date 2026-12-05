@@ -12,7 +12,7 @@ import {
 import type { DashboardPageSummaryData, DashboardWorkspaceResult } from '$features/dashboard/contracts';
 import { buildLayoutRequest, type AdmittedOrganizationRequest } from '$lib/server/adapters/requestContexts.server';
 import { keepStreamedRejectionObserved } from '$lib/server/adapters/streamedWorkspace';
-import { viewerToday } from '$lib/server/viewerDay.server';
+import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { streamSetupFacts } from './setup/setupLoad.server';
 
 interface SetupEntryRequest {

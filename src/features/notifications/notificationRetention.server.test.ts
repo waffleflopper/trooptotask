@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cleanupReadNotifications } from './notificationRetention.server';
-import { notificationTestProvider, savedNotification } from './notificationTestProvider.server';
+import { notificationTestProvider, savedNotification } from './notificationProvider.test-support.server';
 
 describe('read notification retention', () => {
 	it('deletes only read notifications strictly older than thirty days and is safe to repeat', async () => {

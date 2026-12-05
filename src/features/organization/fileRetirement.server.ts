@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '$lib/server/database';
-import { createSupabaseStorageAdapter } from '$lib/server/adapters/supabaseStorage';
+import { createSupabaseStorageAdapter } from '$lib/server/supabaseStorage';
 import type { FileCleanup } from './contracts';
 
 export interface RetiredOrganizationFile {

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { createInMemoryDataStore, createQueryPortsContext } from '$lib/server/adapters/inMemory';
+import { createInMemoryDataStore, createQueryPortsContext } from '$lib/server/adapters/inMemory.test-support';
 import { fetchAuditLogs as queryAuditLogs, type AuditLabelReads } from './auditLogQuery.server';
 import type { AuditLogQueryInput } from './contracts';
-import { createInMemoryOrganizationAuditStore } from './inMemoryOrganizationAudit';
+import { createInMemoryOrganizationAuditStore } from './inMemoryOrganizationAudit.test-support';
 
 function labelReads(store: ReturnType<typeof createInMemoryDataStore>, orgId: string): AuditLabelReads {
 	const names = async (table: string, ids: string[]) => {

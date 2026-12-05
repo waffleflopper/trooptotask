@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/sv
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RatingSchemeEntryEditorData } from '$features/rating-scheme';
 import type { DashboardScreenModel } from '../../read-model/dashboardScreenModel.svelte';
-import EntryModalTestDouble from './EntryModalTestDouble.svelte';
+import EntryModalTestDouble from './EntryModal.test-support.svelte';
 import UpdateStatusPanel from './UpdateStatusPanel.svelte';
 
 const entry = {

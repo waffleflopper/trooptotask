@@ -16,7 +16,7 @@
 	import { Spinner } from '$lib/components/ui/spinner';
 	import { rejectedRequestMessage, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { formatDate } from '$lib/utils/dates';
-	import { PendingSave } from '$lib/utils/pendingSave.svelte';
+	import { PendingSave } from '$lib/web/pendingSave.svelte';
 	import { eventDayRange } from '../../../events/eventModel';
 	import ResponsibilityPill from '../../components/ResponsibilityPill.svelte';
 	import type { GroupLabels, Tasking } from '../../taskingModel';

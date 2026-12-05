@@ -10,7 +10,7 @@ import {
 } from '$features/personnel/rosterReadModel';
 import type { PersonnelAffordance, PersonnelPageAccess } from '../contracts';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
-import type { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
+import type { ModalRegistry } from '$lib/web/modalRegistry.svelte';
 import type { UpcomingLossRecord } from '$features/personnel/contracts';
 import type { FeatureKey } from '$lib/access/featureSwitches';
 import { DEFAULT_LOSS_WARNING_WINDOW_DAYS } from '$features/organization/contracts';

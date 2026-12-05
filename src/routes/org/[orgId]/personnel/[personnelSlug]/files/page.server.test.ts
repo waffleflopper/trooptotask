@@ -1,6 +1,6 @@
-import { createTestContext } from '$lib/server/adapters/inMemory';
+import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
 import { createRequestPersonnelDetailContext } from '$lib/server/adapters/requestContexts.server';
-import { testPersonnelArtifactsContext } from '$features/personnel/personnelArtifacts.testHelper';
+import { testPersonnelArtifactsContext } from '$features/personnel/personnelArtifacts.test-support';
 import { VIEWER_TIME_ZONE_COOKIE } from '$lib/utils/viewerTimeZone';
 import { describe, expect, it, vi } from 'vitest';
 import { _createPersonnelFilesPageLoad } from './+page.server';

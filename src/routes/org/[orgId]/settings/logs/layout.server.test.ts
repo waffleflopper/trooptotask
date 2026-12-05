@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createTestContext } from '$lib/server/adapters/inMemory';
+import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
 import type { PersonnelRosterReader } from '$features/personnel/contracts';
 import { createReadyAppShellRouteData, createOrganizationLoadEventData } from '../../appShell.test-support';
 

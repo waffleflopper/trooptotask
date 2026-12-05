@@ -5,7 +5,7 @@ import {
 	type AccountSetupLinkRecord,
 	type AccountSetupLinkStore
 } from './accountSetupLinks.server';
-import { issueSetupLinkInMemory } from './accountSetupFixtures.server';
+import { issueSetupLinkInMemory } from './accountSetupFixtures.test-support.server';
 
 function makeStore(accessRequests: AccountSetupLinkAccessRequest[] = []): AccountSetupLinkStore & {
 	links: AccountSetupLinkRecord[];

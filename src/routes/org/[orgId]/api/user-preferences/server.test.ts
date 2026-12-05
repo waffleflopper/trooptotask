@@ -1,7 +1,7 @@
 import { buildRouteRequest } from '$lib/server/adapters/requestContexts.server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '$lib/server/database';
-import { createTestContext } from '$lib/server/adapters/inMemory';
+import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
 import { createRequestAccountPreferencesProvider } from '$lib/server/adapters/httpAdapter';
 import { PATCH } from './+server';
 

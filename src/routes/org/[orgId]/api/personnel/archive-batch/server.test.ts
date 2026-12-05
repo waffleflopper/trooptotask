@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createTestContext } from '$lib/server/adapters/inMemory';
+import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
 import { _createPostConfig } from './+server';
-import { createDeletionRequestTestStore } from '$features/deletion-requests/testing.server';
+import { createDeletionRequestTestStore } from '$features/deletion-requests/deletionRequests.test-support.server';
 const configFor = (ctx: ReturnType<typeof createTestContext>) =>
 	_createPostConfig(createDeletionRequestTestStore(ctx.store));
 

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createWriteWithNotificationsPortsContext } from '$lib/server/adapters/inMemory';
-import { createDeletionRequestTestStore, savedRequest } from '$features/deletion-requests/testing.server';
+import { createWriteWithNotificationsPortsContext } from '$lib/server/adapters/inMemory.test-support';
+import {
+	createDeletionRequestTestStore,
+	savedRequest
+} from '$features/deletion-requests/deletionRequests.test-support.server';
 import { loadApprovalsSettings } from './settingsApprovals.server';
 
 describe('loadApprovalsSettings', () => {

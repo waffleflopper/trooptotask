@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { createPort } = vi.hoisted(() => ({ createPort: vi.fn() }));
-vi.mock('$lib/server/organizationProvisioningDelivery', () => ({
+vi.mock('$lib/server/adapters/organizationProvisioningDelivery', () => ({
 	createOrganizationProvisioningDelivery: createPort
 }));
 

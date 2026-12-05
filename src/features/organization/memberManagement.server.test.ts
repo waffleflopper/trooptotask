@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { createSupabaseOrgSettingsMemberManagementPort } from './memberManagementProvider.server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSupabaseSensitiveActionAuthorizer } from '$features/identity/index.server';
-import { createTestContext, createTestSensitiveActionAuthorizer } from '$lib/server/adapters/inMemory';
+import { createTestContext, createTestSensitiveActionAuthorizer } from '$lib/server/adapters/inMemory.test-support';
 import type { FeatureKey } from '$lib/access/featureSwitches';
 import { TARGET_MEMBER_PRESET_CAPABILITIES } from '$lib/access/memberAccessShape';
 import type { TargetMemberAccessCommand } from '$lib/access/memberAccessCommands';

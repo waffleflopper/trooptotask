@@ -4,7 +4,7 @@
 	import { showSubGroups } from '$lib/stores/showSubGroups.svelte';
 	import { onMount } from 'svelte';
 	import { invalidate } from '$app/navigation';
-	import { deferToIdle } from '$lib/utils/deferToIdle';
+	import { deferToIdle } from '$lib/web/deferToIdle';
 	import { rememberViewerTimeZone, VIEWER_DAY_DEPENDENCY } from '$lib/utils/viewerTimeZone';
 	import { navigateWithoutRefreshOnSameUrlClick } from '$lib/utils/sameUrlLinkClick';
 	import { Toaster, UpdateAvailableNotice } from '$lib/components/ui/sonner';

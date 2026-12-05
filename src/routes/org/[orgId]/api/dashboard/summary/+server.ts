@@ -3,7 +3,7 @@ import type { DashboardPageSummaryData } from '$features/dashboard/contracts';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, privateJson, type RouteConfig } from '$lib/server/adapters/httpAdapter';
 import { createRequestDashboardSummaryContext } from '$lib/server/adapters/requestContexts.server';
-import { viewerTimeZone, viewerToday } from '$lib/server/viewerDay.server';
+import { viewerTimeZone, viewerToday } from '$lib/server/adapters/viewerDay.server';
 
 interface DashboardSummaryInput {
 	asOf: string;

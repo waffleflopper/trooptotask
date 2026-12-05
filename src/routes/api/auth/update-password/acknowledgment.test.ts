@@ -1,6 +1,6 @@
 vi.mock('$lib/server/supabase', () => ({ getAdminClient: () => ({ rpc: attemptStore.rpc }) }));
-import { attemptStore } from '../../../../tests/fixtures/passwordAttempt';
-import { passwordSessionToken } from '../../../../tests/fixtures/passwordSession';
+import { attemptStore } from '../../../../features/identity/test-support/passwordAttempt';
+import { passwordSessionToken } from '../../../../features/identity/test-support/passwordSession';
 import { afterEach, expect, it, vi } from 'vitest';
 vi.mock('$features/identity/passwordUpdateRateLimit.server', () => ({
 	checkPasswordUpdateRateLimit: async () => ({ limited: false })

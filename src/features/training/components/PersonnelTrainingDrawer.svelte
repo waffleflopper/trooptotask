@@ -18,7 +18,7 @@
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import { formatDayMonthYear } from '$lib/utils/dates';
 	import { PDF_OR_PHOTO_ACCEPT, declaredPdfOrPhotoType, withDeclaredType } from '$lib/storage/pdfOrPhotoFiles';
-	import { PendingSave } from '$lib/utils/pendingSave.svelte';
+	import { PendingSave } from '$lib/web/pendingSave.svelte';
 	import {
 		correctTrainingCompletion,
 		logTrainingCompletion,

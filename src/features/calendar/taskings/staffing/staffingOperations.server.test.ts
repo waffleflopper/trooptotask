@@ -4,7 +4,7 @@ import type { AuditEvent } from '$lib/audit/contracts';
 import type { CapabilityLevel, GroupCoverage } from '$lib/access/memberAccessShape';
 import type { Personnel } from '$features/personnel/contracts';
 import { NESTED_GROUPS } from '$lib/test-support/nestedGroups';
-import { createTestAuthContext } from '$lib/server/adapters/inMemory';
+import { createTestAuthContext } from '$lib/server/adapters/inMemory.test-support';
 import type { Tasking, TaskingResponsibility } from '../taskingModel';
 import type { StaffingSave, TaskingStaffing } from './staffingModel';
 import { loadStaffingPicker, saveTaskingPeople, type CalendarStaffingPorts } from './staffingOperations.server';

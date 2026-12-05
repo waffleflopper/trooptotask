@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { invalidate } from '$app/navigation';
-import { jsonResponse, makeLeaderNote, recordingFetch } from '../logFixtures.testHelper';
+import { jsonResponse, makeLeaderNote, recordingFetch } from '../logFixtures.test-support';
 import { LeaderNoteList } from './leaderNoteList.svelte';
 
 vi.mock('$app/navigation', () => ({ invalidate: vi.fn().mockResolvedValue(undefined) }));

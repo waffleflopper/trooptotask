@@ -16,7 +16,7 @@ vi.mock('$lib/server/adapters/requestContexts.server', async () => {
 	};
 });
 
-import { createTestContext } from '$lib/server/adapters/inMemory';
+import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
 import { _postConfig, POST } from './+server';
 

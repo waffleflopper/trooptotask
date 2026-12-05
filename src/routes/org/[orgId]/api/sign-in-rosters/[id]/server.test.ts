@@ -1,7 +1,7 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { describe, expect, it } from 'vitest';
-import { createTestContext } from '$lib/server/adapters/inMemory';
-import { selectRosterUploadContext } from '../rosterTestContexts';
+import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { selectRosterUploadContext } from '../rosterContexts.test-support';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
 import { SENSITIVE_FILE_BUCKET } from '$lib/storage/sensitiveFiles';
 import { _deleteConfig } from './+server';

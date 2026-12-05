@@ -24,7 +24,7 @@ import {
 	createRequestPersonnelReadinessContext,
 	type AdmittedOrganizationRequest
 } from '$lib/server/adapters/requestContexts.server';
-import { viewerToday } from '$lib/server/viewerDay.server';
+import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
 import type { RequestEvent } from '@sveltejs/kit';
 import { routePersonnelId } from '../routeIds';

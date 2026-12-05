@@ -7,7 +7,7 @@ import { loadRosterSignals } from '$features/personnel/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, privateJson, readJsonBody, type RouteConfig } from '$lib/server/adapters/httpAdapter';
 import { createRequestRosterSignalsContext } from '$lib/server/adapters/requestContexts.server';
-import { viewerToday } from '$lib/server/viewerDay.server';
+import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { fail } from '$lib/errors';
 import type { RequestEvent } from '@sveltejs/kit';
 

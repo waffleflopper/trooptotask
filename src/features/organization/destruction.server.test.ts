@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTestContext } from '$lib/server/adapters/inMemory';
+import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
 import { createSupabaseSensitiveActionAuthorizer } from '$features/identity/index.server';
 import type { SensitiveActionAuthorizer } from '$features/identity/contracts';
 import {

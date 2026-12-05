@@ -16,7 +16,7 @@ import {
 } from '$features/training/contracts';
 import { fetchTrainingWorkspaceData } from '$features/training/index.server';
 import { fail } from '$lib/errors';
-import { viewerToday } from '$lib/server/viewerDay.server';
+import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { sanitizeErrorForLog } from '$lib/utils/logSanitize';
 
 export interface TrainingWorkspaceRouteData {

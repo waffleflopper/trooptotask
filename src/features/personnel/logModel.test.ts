@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { formatTimestampDayMonth, groupFollowUps } from './logModel';
-import { makeFollowUp } from './logFixtures.testHelper';
+import { makeFollowUp } from './logFixtures.test-support';
 
 const TODAY = '2026-10-19';
 

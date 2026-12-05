@@ -5,11 +5,11 @@ import {
 	createWriteWithNotificationsPortsContext as createMemoryNotificationContext,
 	createQueryPortsContext as createMemoryQueryContext,
 	createQueryWithRawStorePortsContext as createMemoryRawQueryContext
-} from '$lib/server/adapters/inMemory';
+} from '$lib/server/adapters/inMemory.test-support';
 import {
 	createInMemoryTrainingCatalogPersistence,
 	createInMemoryTrainingCompletionPersistence
-} from './inMemoryTrainingPersistence.server';
+} from './inMemoryTrainingPersistence.test-support.server';
 
 type Options = Parameters<typeof createMemoryTestContext>[0];
 export function withTrainingPersistence(options?: Options) {
@@ -50,4 +50,4 @@ export {
 	createTestAuthContext,
 	createTestAuditPort,
 	createTestScopeEnforcementPort
-} from '$lib/server/adapters/inMemory';
+} from '$lib/server/adapters/inMemory.test-support';

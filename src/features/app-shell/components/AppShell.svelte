@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { onMount, type Snippet } from 'svelte';
 	import { browser } from '$app/env';
-	import { getBrowserLocalStorage } from '$lib/utils/browserStorage';
+	import { getBrowserLocalStorage } from '$lib/web/browserStorage';
 	import { endOrganizationLifetime, onWriteConfirmedAfterLifetime } from '$lib/stores/core';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import AccountPreferencesProvider from '$features/identity/AccountPreferencesProvider.svelte';

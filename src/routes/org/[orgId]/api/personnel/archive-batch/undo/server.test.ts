@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
-import { createDeletionRequestTestStore } from '$features/deletion-requests/testing.server';
+import { createDeletionRequestTestStore } from '$features/deletion-requests/deletionRequests.test-support.server';
 import { ARCHIVE_UNDO_WINDOW_MS, issueArchiveUndo } from '$features/personnel/index.server';
 import type { GroupCoverage } from '$lib/access/memberAccessShape';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
-import { createTestContext } from '$lib/server/adapters/inMemory';
+import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
 import { _deleteConfig } from '../../+server';
 import { _createPostConfig as archiveConfig } from '../+server';
 import { _createPostConfig as undoConfig } from './+server';

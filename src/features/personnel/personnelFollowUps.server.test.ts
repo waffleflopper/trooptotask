@@ -1,7 +1,7 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
-import { testPersonnelArtifactsContext } from './personnelArtifacts.testHelper';
+import { testPersonnelArtifactsContext } from './personnelArtifacts.test-support';
 import { describe, expect, it, vi } from 'vitest';
-import { createTestContext } from '$lib/server/adapters/inMemory';
+import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
 import {
 	archivePersonnelFollowUp,
 	createPersonnelFollowUp,

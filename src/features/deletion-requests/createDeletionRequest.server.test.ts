@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { createWriteWithNotificationsPortsContext } from '$lib/server/adapters/inMemory';
+import { createWriteWithNotificationsPortsContext } from '$lib/server/adapters/inMemory.test-support';
 import { createDeletionRequest } from './createDeletionRequest.server';
-import { createDeletionRequestTestStore } from './testing.server';
+import { createDeletionRequestTestStore } from './deletionRequests.test-support.server';
 
 function buildContext(overrides?: Parameters<typeof createWriteWithNotificationsPortsContext>[0]) {
 	const ctx = createWriteWithNotificationsPortsContext(overrides);

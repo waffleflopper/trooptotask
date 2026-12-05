@@ -1,7 +1,7 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { withPersonnelPersistence } from './personnelPersistence.test-support.server';
 import { describe, it, expect, vi } from 'vitest';
-import { createWritePortsContext as basecreateWritePortsContext } from '$lib/server/adapters/inMemory';
+import { createWritePortsContext as basecreateWritePortsContext } from '$lib/server/adapters/inMemory.test-support';
 
 import { createPersonnelRecord, updatePersonnelRecord } from './personnelRecordOperations.server';
 const GROUP_A = '00000000-0000-4000-8000-0000000000a1';

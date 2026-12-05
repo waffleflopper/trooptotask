@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
-import TemplatesRoute from './templatesRoute.test.svelte';
+import TemplatesRoute from './templatesRoute.test-support.svelte';
 import { createClientAccess } from '$lib/access/clientAccess';
 import { createCapabilityMap } from '$lib/access/memberAccessShape';
 import type { ScopeSet } from '$lib/access/memberAccessShape';
@@ -22,7 +22,7 @@ vi.mock('$app/navigation', async (importOriginal) => ({
 	goto: gotoMock
 }));
 
-vi.mock('$lib/utils/browserStorage', () => ({ getBrowserLocalStorage: () => globalThis.localStorage }));
+vi.mock('$lib/web/browserStorage', () => ({ getBrowserLocalStorage: () => globalThis.localStorage }));
 
 let membershipRole: 'member' | 'admin' = 'member';
 let scopeSet: ScopeSet = { kind: 'organization' };

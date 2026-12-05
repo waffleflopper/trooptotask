@@ -17,7 +17,7 @@
 		PersonnelWorkspaceRouteData
 	} from '$features/personnel/contracts';
 	import { LaneWorkspace } from '$lib/utils/laneWorkspace.svelte';
-	import { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
+	import { ModalRegistry } from '$lib/web/modalRegistry.svelte';
 	import { personnelWorkspaceLane } from '../../personnel/personnelWorkspaceLane';
 	import SetupEditorLoadError from './SetupEditorLoadError.svelte';
 

@@ -33,7 +33,7 @@ const {
 	downloadRosterExportMock: vi.fn()
 }));
 
-vi.mock('$lib/utils/browserStorage', () => ({ getBrowserLocalStorage: () => globalThis.localStorage }));
+vi.mock('$lib/web/browserStorage', () => ({ getBrowserLocalStorage: () => globalThis.localStorage }));
 vi.mock('$app/navigation', () => ({
 	goto: (...args: [string, { shallow?: boolean }?]) =>
 		args[1]?.shallow ? shallowGotoMock(...args) : gotoMock(...args),

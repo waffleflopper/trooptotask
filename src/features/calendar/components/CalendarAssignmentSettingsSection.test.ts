@@ -23,7 +23,7 @@ const { store, roster } = vi.hoisted(() => ({
 vi.mock('$features/calendar/stores/dailyAssignments.svelte', () => ({ dailyAssignmentsStore: store }));
 vi.mock('$features/personnel', () => ({ rosterStore: roster, groupsStore: { items: [] } }));
 vi.mock('./StartingNumbersRow.svelte', async () => ({
-	default: (await import('$lib/test-stubs/VisibleStub.svelte')).default
+	default: (await import('$lib/components/ui/test-support')).VisibleStub
 }));
 
 function type(id: string, name: string, overrides: Partial<AssignmentType> = {}): AssignmentType {

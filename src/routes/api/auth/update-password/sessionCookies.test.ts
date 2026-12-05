@@ -1,5 +1,5 @@
 vi.mock('$lib/server/supabase', () => ({ getAdminClient: () => ({ rpc: attemptStore.rpc }) }));
-import { attemptStore } from '../../../../tests/fixtures/passwordAttempt';
+import { attemptStore } from '../../../../features/identity/test-support/passwordAttempt';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createServerClient } from '@supabase/ssr';
 import { POST } from './+server';

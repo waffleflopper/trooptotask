@@ -9,7 +9,7 @@ import {
 	listPersonnelFollowUps,
 	createPersonnelDocument
 } from '$features/personnel/index.server';
-import { createTestContext } from './inMemory';
+import { createTestContext } from './inMemory.test-support';
 import { createSupabasePersonnelArtifactReadPersistence } from '$features/personnel/index.server';
 
 const ORG = 'd130b000-0000-4000-8000-000000000001';

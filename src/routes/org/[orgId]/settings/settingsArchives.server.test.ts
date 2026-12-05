@@ -1,6 +1,6 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { describe, expect, it } from 'vitest';
-import { createQueryWithRawStorePortsContext } from '$lib/server/adapters/inMemory';
+import { createQueryWithRawStorePortsContext } from '$lib/server/adapters/inMemory.test-support';
 import { loadArchivesSettings } from './settingsArchives.server';
 
 describe('loadArchivesSettings', () => {

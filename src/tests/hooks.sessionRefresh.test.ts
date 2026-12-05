@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { handle } from './hooks.server';
+import { handle } from '../hooks.server';
 
 vi.mock('$env/static/public', () => ({
 	PUBLIC_SUPABASE_URL: 'https://refresh.invalid',

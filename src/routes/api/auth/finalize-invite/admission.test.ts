@@ -1,6 +1,6 @@
-import { passwordSessionToken } from '../../../../tests/fixtures/passwordSession';
+import { passwordSessionToken } from '../../../../features/identity/test-support/passwordSession';
 vi.mock('$lib/server/supabase', () => ({ getAdminClient: () => ({ rpc: attemptStore.rpc }) }));
-import { attemptStore } from '../../../../tests/fixtures/passwordAttempt';
+import { attemptStore } from '../../../../features/identity/test-support/passwordAttempt';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const effects = vi.hoisted(() => ({ profile: vi.fn(), accept: vi.fn() }));
 vi.mock('$features/organization/index.server', async (importOriginal) => ({

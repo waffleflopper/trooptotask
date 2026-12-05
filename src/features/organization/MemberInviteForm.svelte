@@ -1,6 +1,6 @@
 <script module lang="ts">
 	import type { SubmitFunction } from '$app/forms';
-	import type { ActionOutcome, SettleOptions } from '$lib/utils/settleAction';
+	import type { ActionOutcome, SettleOptions } from '$lib/web/settleAction';
 
 	export type InviteSettlement = { outcome: ActionOutcome; options: SettleOptions } | null;
 
@@ -12,7 +12,7 @@
 <script lang="ts">
 	import { TreeSelect } from '$lib/components/patterns/tree-select';
 	import { enhance } from '$app/forms';
-	import { settleAction } from '$lib/utils/settleAction';
+	import { settleAction } from '$lib/web/settleAction';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Label } from '$lib/components/ui/label/index.js';
 	import * as Select from '$lib/components/ui/select/index.js';

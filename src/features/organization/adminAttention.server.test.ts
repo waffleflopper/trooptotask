@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTestAuthContext } from '$lib/server/adapters/inMemory';
+import { createTestAuthContext } from '$lib/server/adapters/inMemory.test-support';
 import { readAdminAttention, type AdminAttentionContext } from './adminAttention.server';
 import type { OrganizationPendingInvitationFact } from './organizationSettingsTypes';
 

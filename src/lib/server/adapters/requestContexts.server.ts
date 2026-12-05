@@ -120,7 +120,7 @@ import type { SupabaseClient } from '$lib/server/database';
 import type { RequestEvent } from '@sveltejs/kit';
 import { error } from '@sveltejs/kit';
 import { createSupabaseScopeEnforcementAdapter } from '$features/personnel/index.server';
-import { createSupabaseStorageAdapter } from './supabaseStorage';
+import { createSupabaseStorageAdapter } from '../supabaseStorage';
 
 import {
 	createSupabaseIdentityExportReader,

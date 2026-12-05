@@ -11,7 +11,7 @@ import {
 } from '$lib/server/adapters/featureLaneWorkspaceLoad';
 import { requireFeatureOn } from '$lib/server/adapters/featureSwitchRoute';
 import { fetchOnboardingWorkspace } from '$features/onboarding/index.server';
-import { viewerToday } from '$lib/server/viewerDay.server';
+import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { VIEWER_DAY_DEPENDENCY } from '$lib/utils/viewerTimeZone';
 
 async function streamOnboardingWorkspaceBootstrap(

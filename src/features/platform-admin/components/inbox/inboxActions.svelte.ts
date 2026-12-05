@@ -2,7 +2,7 @@ import { applyAction } from '$app/forms';
 import type { SubmitFunction } from '$app/forms';
 import { redirectToSensitiveActionStepUp } from '$features/identity';
 import { toastStore } from '$lib/stores/toast.svelte';
-import { settleAction } from '$lib/utils/settleAction';
+import { settleAction } from '$lib/web/settleAction';
 
 const SETUP_NOT_SENT = 'Approved, but the setup email could not be sent, so the person has not received a link.';
 const CONFIRMATIONS: Record<string, string> = {

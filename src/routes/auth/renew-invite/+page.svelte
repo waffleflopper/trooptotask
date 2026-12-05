@@ -7,7 +7,7 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { onDestroy } from 'svelte';
-	import { settleAction } from '$lib/utils/settleAction';
+	import { settleAction } from '$lib/web/settleAction';
 
 	let { data, form } = $props();
 	let loading = $state(false);

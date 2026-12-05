@@ -1,6 +1,6 @@
 import type { RankCatalogPersistence } from './rankCatalogPersistence';
 import type { PersonnelDeletionReferencesPort } from './contracts';
-import type { PersonnelMemoryStore } from './inMemoryPersonnelPersistence.server';
+import type { PersonnelMemoryStore } from './inMemoryPersonnelPersistence.test-support.server';
 import type { OrganizationAccessGrant } from '$lib/access/memberAccessShape';
 import { loadOrganizationRankCatalog } from './rankCatalogOperations.server';
 import {
@@ -8,7 +8,7 @@ import {
 	createInMemoryPersonnelRosterReader,
 	createInMemoryGroupPersistence,
 	createInMemorySelfPinPersistence
-} from './inMemoryPersonnelPersistence.server';
+} from './inMemoryPersonnelPersistence.test-support.server';
 const noDeletionReferences: PersonnelDeletionReferencesPort = {
 	find: async () => ({ taskingTitles: [], hiddenTaskings: 0 })
 };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NotificationStore } from '$features/notifications/index.server';
-import { createTestContext } from '$lib/server/adapters/inMemory';
+import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
 import { _deleteConfig, _putConfig } from './+server';
 

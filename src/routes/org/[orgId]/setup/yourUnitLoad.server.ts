@@ -6,7 +6,7 @@ import type { FeatureLaneWorkspaceRequestContext } from '$lib/server/adapters/fe
 import { loadWithContext, loadWithRequest } from '$lib/server/adapters/httpAdapter';
 import { buildLayoutRequest, createRequestPersonnelRecordContext } from '$lib/server/adapters/requestContexts.server';
 import { settleWorkspaceDenial } from '$lib/server/adapters/streamedWorkspace';
-import { viewerToday } from '$lib/server/viewerDay.server';
+import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { streamCalendarWorkspaceBootstrap } from '../calendar/calendarWorkspaceDelivery.server';
 import { loadCalendarSettingsRankCatalog } from '../calendar/settings/calendarSettingsLoad.server';
 import { streamPersonnelWorkspace } from '../personnel/personnelWorkspaceStream.server';

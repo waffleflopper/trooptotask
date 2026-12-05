@@ -8,7 +8,7 @@ import { rosterStore } from '$features/personnel';
 import { groupsStore } from '$features/personnel';
 import { buildGroupTree, createRosterReadModel, type RosterReadModelView } from '$features/personnel/contracts';
 import { SvelteDate, SvelteMap } from 'svelte/reactivity';
-import type { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
+import type { ModalRegistry } from '$lib/web/modalRegistry.svelte';
 import type { OnboardingPageAccess, StartOnboardingOutcome } from '../contracts';
 import type {
 	PersonnelOnboarding,

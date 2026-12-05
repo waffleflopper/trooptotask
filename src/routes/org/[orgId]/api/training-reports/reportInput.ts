@@ -7,7 +7,7 @@ import {
 	type TrainingBriefingDetailInput,
 	type TrainingBriefingReportInput
 } from '$features/training/contracts';
-import { viewerToday } from '$lib/server/viewerDay.server';
+import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 
 export interface ViewerDayRequest<T> {
 	request: T;

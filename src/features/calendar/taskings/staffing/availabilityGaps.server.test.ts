@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { CapabilityLevel } from '$lib/access/memberAccessShape';
-import { createTestAuthContext } from '$lib/server/adapters/inMemory';
+import { createTestAuthContext } from '$lib/server/adapters/inMemory.test-support';
 import { loadTaskingAvailabilityGaps, type CalendarAvailabilityGapsPorts } from './availabilityGaps.server';
 
 const TASKING = '00000000-0000-4000-8000-000000000101';

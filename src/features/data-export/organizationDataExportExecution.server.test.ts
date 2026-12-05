@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createTestContext, createTestDataExportLifecycleWriter } from '$lib/server/adapters/inMemory';
+import { createTestContext, createTestDataExportLifecycleWriter } from '$lib/server/adapters/inMemory.test-support';
 import {
 	executeOrganizationDataExport,
 	type OrganizationDataExportArtifact

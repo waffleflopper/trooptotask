@@ -1,4 +1,4 @@
-import type { createInMemoryDataStore } from '$lib/server/adapters/inMemory';
+import type { createInMemoryDataStore } from '$lib/server/adapters/inMemory.test-support';
 type OnboardingMemoryStore = Pick<
 	ReturnType<typeof createInMemoryDataStore>,
 	'findOne' | 'findMany' | 'insert' | 'insertMany' | 'update' | 'delete' | 'deleteWhere'

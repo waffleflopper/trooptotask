@@ -1,6 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { createOrganizationProvisioningDelivery } from '$lib/server/organizationProvisioningDelivery';
+import { createOrganizationProvisioningDelivery } from '$lib/server/adapters/organizationProvisioningDelivery';
 import { toActionFailure } from '$lib/server/adapters/httpAdapter';
 import { validateUUID } from '$lib/server/validation';
 import { provisionOrganization } from '$features/organization/index.server';

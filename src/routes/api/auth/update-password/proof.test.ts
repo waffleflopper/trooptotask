@@ -1,6 +1,6 @@
 vi.mock('$lib/server/supabase', () => ({ getAdminClient: () => ({ rpc: attemptStore.rpc }) }));
-import { attemptStore } from '../../../../tests/fixtures/passwordAttempt';
-import { passwordSessionToken } from '../../../../tests/fixtures/passwordSession';
+import { attemptStore } from '../../../../features/identity/test-support/passwordAttempt';
+import { passwordSessionToken } from '../../../../features/identity/test-support/passwordSession';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const provider = vi.hoisted(() => ({ signIn: vi.fn(), assurance: vi.fn(), identity: vi.fn(), revoke: vi.fn() }));

@@ -1,7 +1,7 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '$lib/server/database';
-import { createTestAuthContext } from '$lib/server/adapters/inMemory';
+import { createTestAuthContext } from '$lib/server/adapters/inMemory.test-support';
 import { createSupabasePersonnelTrainingRosterPort } from './trainingRoster.server';
 
 function actor(training: 'none' | 'view' | 'operate' = 'view', groupIds: string[] = ['group-1']) {

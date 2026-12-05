@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 
 const require = createRequire(import.meta.url);
-const governance = require('../../scripts/check-governance.mjs') as {
+const governance = require('./check-governance.mjs') as {
 	collectCronAuthorizationIssues(cronPaths: string[], readRoute: (file: string) => string | undefined): string[];
 	collectFeaturePermissionCouplingIssues(sourceFiles: Array<{ path: string; content: string }>): string[];
 	collectGroupScopeMigrationIssues(

@@ -10,7 +10,7 @@
 	import * as NativeSelect from '$lib/components/ui/native-select/index.js';
 	import { Spinner } from '$lib/components/ui/spinner/index.js';
 	import * as PageShell from '$lib/components/patterns/page-shell/index.js';
-	import { settleAction } from '$lib/utils/settleAction';
+	import { settleAction } from '$lib/web/settleAction';
 	import { accountLabel } from './accountLabel';
 	import { ACCOUNT_PAGES } from './AccountShell.svelte';
 	import { ACCOUNT_FIELD_LABEL } from './accountFields';

@@ -4,7 +4,7 @@
 	import { getTrainingWorkspace, TrainingPageContext } from '$features/training';
 	import type { TrainingPageData } from '$features/training';
 	import { submitDeletionRequest } from '$features/deletion-requests';
-	import { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
+	import { ModalRegistry } from '$lib/web/modalRegistry.svelte';
 	import { getAppShellContext } from '$features/app-shell';
 	import TrainingPageView from '$features/training/components/TrainingPageView.svelte';
 	import TrainingModals from '$features/training/components/TrainingModals.svelte';

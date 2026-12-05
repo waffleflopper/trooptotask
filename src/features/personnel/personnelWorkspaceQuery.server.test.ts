@@ -1,6 +1,9 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { describe, it, expect } from 'vitest';
-import { createQueryWithRawStorePortsContext, createInMemoryDataStore } from '$lib/server/adapters/inMemory';
+import {
+	createQueryWithRawStorePortsContext,
+	createInMemoryDataStore
+} from '$lib/server/adapters/inMemory.test-support';
 import { loadPersonnelWorkspace, type PersonnelWorkspaceSources } from './personnelWorkspaceQuery.server';
 import { createCapabilityMap } from '$lib/access/memberAccessShape';
 

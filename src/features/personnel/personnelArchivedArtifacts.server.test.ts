@@ -1,7 +1,7 @@
-import { testPersonnelArtifactsContext } from './personnelArtifacts.testHelper';
+import { testPersonnelArtifactsContext } from './personnelArtifacts.test-support';
 import { describe, expect, it } from 'vitest';
-import { createTestContext } from '$lib/server/adapters/inMemory';
-import { testLeaderNoteContext } from '$features/personnel/leaderNotes.testHelper';
+import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { testLeaderNoteContext } from '$features/personnel/leaderNotes.test-support';
 import { listPersonnelArchivedArtifacts } from './personnelArchivedArtifacts.server';
 import {
 	archivePersonnelFollowUp,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createInMemoryPlatformAuditStore } from './inMemoryPlatformAudit';
+import { createInMemoryPlatformAuditStore } from './inMemoryPlatformAudit.test-support';
 import { createPlatformAudit } from './platformAudit.server';
 
 describe('PlatformAudit', () => {

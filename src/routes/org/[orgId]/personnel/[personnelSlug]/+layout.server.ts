@@ -7,7 +7,7 @@ import { loadRequestPersonnelDetailHeader } from '$lib/server/adapters/personnel
 import { loadRequestPersonnelReadinessBadge } from '$lib/server/adapters/personnelReadinessLoad';
 import { keepStreamedRejectionObserved } from '$lib/server/adapters/streamedWorkspace';
 import { createRequestPersonnelDetailLayoutContext } from '$lib/server/adapters/requestContexts.server';
-import { viewerToday } from '$lib/server/viewerDay.server';
+import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { VIEWER_DAY_DEPENDENCY } from '$lib/utils/viewerTimeZone';
 import type { LayoutServerLoadEvent } from './$types';
 

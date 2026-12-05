@@ -25,7 +25,7 @@
 	import * as ToggleGroup from '$lib/components/ui/toggle-group';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import { rejectedRequestMessage } from '$lib/stores/core';
-	import { PendingSave } from '$lib/utils/pendingSave.svelte';
+	import { PendingSave } from '$lib/web/pendingSave.svelte';
 	import { formatDate, formatDayMonth } from '$lib/utils/dates';
 	import { fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
 

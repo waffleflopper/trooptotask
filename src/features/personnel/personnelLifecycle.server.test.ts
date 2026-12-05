@@ -4,7 +4,7 @@ import { describe, it, expect, vi } from 'vitest';
 import {
 	createTestContext as basecreateTestContext,
 	createWritePortsContext as basecreateWritePortsContext
-} from '$lib/server/adapters/inMemory';
+} from '$lib/server/adapters/inMemory.test-support';
 
 import {
 	archivePersonnelRecord,

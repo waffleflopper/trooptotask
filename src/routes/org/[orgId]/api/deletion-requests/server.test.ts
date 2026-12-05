@@ -1,8 +1,8 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { describe, expect, it } from 'vitest';
 import { _createDeleteConfig, _createPostConfig } from './+server';
-import { createDeletionRequestTestStore } from '$features/deletion-requests/testing.server';
-import { createTestContext } from '$lib/server/adapters/inMemory';
+import { createDeletionRequestTestStore } from '$features/deletion-requests/deletionRequests.test-support.server';
+import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
 import { createTestContext as createRatingSchemeTestContext } from '$features/rating-scheme/server/ratingSchemePersistence.test-support.server';
 import { withTrainingPersistence } from '$features/training/server/trainingPersistence.test-support.server';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';

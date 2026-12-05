@@ -2,7 +2,7 @@ import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { describe, expect, it, vi } from 'vitest';
 import { createTestContext } from '$features/calendar/calendarPersistence.test-support.server';
 import { fail } from '$lib/errors';
-import { createTestAuthContext } from '$lib/server/adapters/inMemory';
+import { createTestAuthContext } from '$lib/server/adapters/inMemory.test-support';
 import type { loadRequestPersonnelReadiness } from '$lib/server/adapters/personnelReadinessLoad';
 import {
 	createPersonnelArtifactDeliveryContext,

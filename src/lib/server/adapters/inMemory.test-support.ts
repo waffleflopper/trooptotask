@@ -39,7 +39,7 @@ import {
 	createInMemoryPersonnelRosterReader,
 	createInMemoryGroupPersistence,
 	createInMemorySelfPinPersistence
-} from '$features/personnel/inMemoryPersonnelPersistence.server';
+} from '$features/personnel/inMemoryPersonnelPersistence.test-support.server';
 import {
 	loadOrganizationRankCatalog,
 	toAttributeTimeline,

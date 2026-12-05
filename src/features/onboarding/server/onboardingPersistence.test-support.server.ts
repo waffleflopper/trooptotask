@@ -10,7 +10,7 @@ import {
 import {
 	createInMemoryOnboardingCatalogPersistence,
 	createInMemoryOnboardingWorkflowPersistence
-} from './inMemoryOnboardingPersistence.server';
+} from './inMemoryOnboardingPersistence.test-support.server';
 type Options = Parameters<typeof memoryTest>[0];
 export function withOnboardingPersistence(options?: Options) {
 	return {
@@ -54,7 +54,7 @@ export {
 	createTestAuthContext,
 	createTestAuditPort,
 	createTestScopeEnforcementPort
-} from '$lib/server/adapters/inMemory';
+} from '$lib/server/adapters/inMemory.test-support';
 
 export function createWriteWithNotificationsPortsContext(options?: Options) {
 	return memoryNotifications(withOnboardingPersistence(options));

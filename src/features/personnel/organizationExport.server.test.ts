@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '$lib/server/database';
-import { createTestAuthContext } from '$lib/server/adapters/inMemory';
+import { createTestAuthContext } from '$lib/server/adapters/inMemory.test-support';
 import { createSupabasePersonnelOrganizationExportPort } from './organizationExport.server';
 
 function actor(role: 'member' | 'admin', canManageMembers = role === 'admin') {

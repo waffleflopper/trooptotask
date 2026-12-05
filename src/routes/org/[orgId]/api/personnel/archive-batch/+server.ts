@@ -9,7 +9,7 @@ import {
 	type RouteConfig
 } from '$lib/server/adapters/httpAdapter';
 import { createRequestPersonnelArchiveBatchContext } from '$lib/server/adapters/requestContexts.server';
-import { archivePersonnelBatch } from '$lib/server/personnelArchiveBatchDelivery';
+import { archivePersonnelBatch } from '$lib/server/adapters/personnelArchiveBatchDelivery';
 import { validateUUID } from '$lib/server/validation';
 import type { RequestEvent, RequestHandler } from '@sveltejs/kit';
 import { json } from '@sveltejs/kit';

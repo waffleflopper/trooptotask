@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { passwordSessionToken } from '../../tests/fixtures/passwordSession';
+import { passwordSessionToken } from './test-support/passwordSession';
 import {
 	getIdentitySessionScope,
 	getAuthenticatedRedirectPath,

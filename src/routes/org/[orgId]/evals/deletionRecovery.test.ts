@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RatingSchemePageContext, ratingSchemeWorkspaceLane, loadRatingSchemeModals } from '$features/rating-scheme';
 import type { RatingSchemeEntry } from '$features/rating-scheme/contracts';
 import type { PersonnelLookup } from '$features/personnel/contracts';
-import { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
+import { ModalRegistry } from '$lib/web/modalRegistry.svelte';
 import { toastStore } from '$lib/stores/toast.svelte';
 import { submitDeletionRequest } from '$features/deletion-requests';
 import { ratingSchemeStore } from '$features/rating-scheme/ratingSchemeStore.test-support.svelte';

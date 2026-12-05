@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
 import type { RequestEvent } from '@sveltejs/kit';
-import { handle } from './hooks.server';
-import { POST as createGroup } from './routes/org/[orgId]/api/groups/+server';
+import { handle } from '../hooks.server';
+import { POST as createGroup } from '../routes/org/[orgId]/api/groups/+server';
 import {
 	GET as listLeaderNotes,
 	POST as createLeaderNote
-} from './routes/org/[orgId]/api/personnel/[id]/leader-notes/+server';
-import { PATCH as updateLeaderNote } from './routes/org/[orgId]/api/personnel/[id]/leader-notes/[noteId]/+server';
-import { createRootOrgLayoutLoad } from './routes/org/[orgId]/rootOrgLayoutLoad.server';
+} from '../routes/org/[orgId]/api/personnel/[id]/leader-notes/+server';
+import { PATCH as updateLeaderNote } from '../routes/org/[orgId]/api/personnel/[id]/leader-notes/[noteId]/+server';
+import { createRootOrgLayoutLoad } from '../routes/org/[orgId]/rootOrgLayoutLoad.server';
 import { buildLayoutRequest } from '$lib/server/adapters/requestContexts.server';
 import { getDefaultUserOrgPreferences } from '$features/identity/contracts';
 import { memberLabelRpcRows } from '$lib/test-support/memberLabelRpc';

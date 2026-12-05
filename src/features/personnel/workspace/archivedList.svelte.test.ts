@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { invalidate } from '$app/navigation';
 import type { PersonnelArchivedArtifact } from '../contracts';
-import { jsonResponse, makeFollowUp, makeLeaderNote, recordingFetch } from '../logFixtures.testHelper';
+import { jsonResponse, makeFollowUp, makeLeaderNote, recordingFetch } from '../logFixtures.test-support';
 import { ArchivedList } from './archivedList.svelte';
 
 vi.mock('$app/navigation', () => ({ invalidate: vi.fn().mockResolvedValue(undefined) }));

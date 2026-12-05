@@ -1,9 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
-import { createWriteWithNotificationsPortsContext } from '$lib/server/adapters/inMemory';
+import { createWriteWithNotificationsPortsContext } from '$lib/server/adapters/inMemory.test-support';
 import { createSupabaseDeletionRequestCancellation } from './cancellationProvider.server';
 import { cancelDeletionRequest } from './cancelDeletionRequest.server';
-import { createDeletionRequestTestStore } from './testing.server';
+import { createDeletionRequestTestStore } from './deletionRequests.test-support.server';
 
 const ORG = 'd1801000-0000-4000-8000-000000000101';
 const REQUEST = 'd1801000-0000-4000-8000-000000000201';

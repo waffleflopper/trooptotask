@@ -4,12 +4,12 @@ import {
 	createWriteWithNotificationsPortsContext as createMemoryNotificationContext,
 	createQueryPortsContext as createMemoryQueryContext,
 	createQueryWithRawStorePortsContext as createMemoryRawQueryContext
-} from '$lib/server/adapters/inMemory';
+} from '$lib/server/adapters/inMemory.test-support';
 import {
 	createInMemoryCalendarCatalogPersistence,
 	createInMemoryCalendarAvailabilityPersistence,
 	createInMemoryCalendarAssignmentReader
-} from './inMemoryCalendarPersistence.server';
+} from './inMemoryCalendarPersistence.test-support.server';
 
 type Options = Parameters<typeof createMemoryTestContext>[0];
 

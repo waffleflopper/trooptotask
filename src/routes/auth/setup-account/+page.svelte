@@ -11,7 +11,7 @@
 	import AuthNotice from '$features/identity/AuthNotice.svelte';
 	import AuthPasswordToggle from '$features/identity/AuthPasswordToggle.svelte';
 	import AuthShell from '$features/identity/AuthShell.svelte';
-	import { settleAction } from '$lib/utils/settleAction';
+	import { settleAction } from '$lib/web/settleAction';
 
 	let { data, form } = $props();
 

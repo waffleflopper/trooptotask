@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { handleError, init } from './hooks.client';
+import { handleError, init } from '../hooks.client';
 
 vi.mock('$app/state', () => ({ page: { route: { id: '/org/[orgId]/calendar' } } }));
 

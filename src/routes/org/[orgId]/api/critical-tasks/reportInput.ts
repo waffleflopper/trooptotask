@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { CriticalTasksMatrixExportInput, CriticalTasksReportInput } from '$features/critical-tasks/contracts';
-import { viewerTimeZone, viewerToday } from '$lib/server/viewerDay.server';
+import { viewerTimeZone, viewerToday } from '$lib/server/adapters/viewerDay.server';
 
 type ReportRequestEvent = Pick<RequestEvent, 'url' | 'cookies'>;
 

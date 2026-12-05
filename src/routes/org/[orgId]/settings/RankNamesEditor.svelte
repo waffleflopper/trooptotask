@@ -15,7 +15,7 @@
 	import type { Attachment } from 'svelte/attachments';
 	import { focusAfterDialogCloses } from '$lib/components/ui/dialog';
 	import { toastStore } from '$lib/stores/toast.svelte';
-	import { restoreFocus, settleAction } from '$lib/utils/settleAction';
+	import { restoreFocus, settleAction } from '$lib/web/settleAction';
 	import * as Alert from '$lib/components/ui/alert/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { ConfirmDialog } from '$lib/components/ui/confirm-dialog';

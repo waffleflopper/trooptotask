@@ -10,7 +10,7 @@ import { personnelStore } from '$features/personnel/stores/personnel.svelte';
 import type { Personnel } from '../personnel.types';
 import { PersonnelPageContext } from '$features/personnel/contexts/PersonnelPageContext.svelte';
 import { endOrganizationLifetime } from '$lib/stores/core';
-import { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
+import { ModalRegistry } from '$lib/web/modalRegistry.svelte';
 import PersonnelModals from './PersonnelModals.svelte';
 import { RosterPeek } from '../rosterPeek.svelte';
 import * as groupMembership from '../utils/moveGroupMembers';

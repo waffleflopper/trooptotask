@@ -12,7 +12,7 @@
 	import * as Table from '$lib/components/ui/table';
 	import { cn } from '$lib/utils.js';
 	import { formatDate, formatDayMonth } from '$lib/utils/dates';
-	import { PendingSave } from '$lib/utils/pendingSave.svelte';
+	import { PendingSave } from '$lib/web/pendingSave.svelte';
 	import { dailyAssignmentsStore } from '../../stores/dailyAssignments.svelte';
 	import {
 		DA6_DEPENDENCY,

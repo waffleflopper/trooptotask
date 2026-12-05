@@ -3,7 +3,7 @@ import { createClientAccess, type ClientAccessFacts } from '$lib/access/clientAc
 import { createCapabilityMap } from '$lib/access/memberAccessShape';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RatingSchemeEntry } from '$features/rating-scheme/rating-scheme.types';
-import { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
+import { ModalRegistry } from '$lib/web/modalRegistry.svelte';
 import { RatingSchemePageContext, type RatingSchemePageData } from './RatingSchemePageContext.svelte';
 
 const entries: RatingSchemeEntry[] = [

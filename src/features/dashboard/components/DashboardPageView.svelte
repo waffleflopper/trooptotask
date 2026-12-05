@@ -23,7 +23,7 @@
 	import ForecastLanes from './ForecastLanes.svelte';
 	import GroupStrength from './GroupStrength.svelte';
 	import { FORECAST_HEIGHT_VARIABLE, readForecastHeight, rememberForecastHeight } from '../forecastHeightHint';
-	import { getBrowserLocalStorage } from '$lib/utils/browserStorage';
+	import { getBrowserLocalStorage } from '$lib/web/browserStorage';
 	import NeedsYouQueue from './NeedsYouQueue.svelte';
 	import ReadinessColumn from './ReadinessColumn.svelte';
 	import SetupHints from './SetupHints.svelte';

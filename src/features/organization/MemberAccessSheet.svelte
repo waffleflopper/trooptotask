@@ -9,7 +9,7 @@
 	import * as SegmentedFilter from '$lib/components/patterns/segmented-filter/index.js';
 	import type { CapabilityLevel, ScopeSet } from '$lib/access/memberAccessShape';
 	import { cn } from '$lib/utils.js';
-	import { settleAction } from '$lib/utils/settleAction';
+	import { settleAction } from '$lib/web/settleAction';
 	import MemberNameSection from './MemberNameSection.svelte';
 	import type { SettingsMemberRow } from './memberSettingsTypes';
 	import {

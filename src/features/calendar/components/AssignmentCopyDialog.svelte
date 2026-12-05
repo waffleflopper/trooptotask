@@ -10,7 +10,7 @@
 	import type { DutyAvailabilityIndex } from '$features/calendar/utils/dutyReadModel';
 	import { getMonthName, parseDate } from '$lib/utils/dates';
 	import { fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
-	import { PendingSave } from '$lib/utils/pendingSave.svelte';
+	import { PendingSave } from '$lib/web/pendingSave.svelte';
 	import * as AppDialog from '$lib/components/ui/app-dialog';
 	import * as Alert from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';

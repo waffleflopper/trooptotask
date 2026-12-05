@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchDashboardSummary } from '$features/dashboard/index.server';
 import type { CapabilityMap } from '$lib/access/memberAccessShape';
 import type { FeatureKey } from '$lib/access/featureSwitches';
-import { createTestContext } from '$lib/server/adapters/inMemory';
+import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
 import { createRequestDashboardSummaryContext, buildRouteRequest } from '$lib/server/adapters/requestContexts.server';
 import { GET } from './+server';
 

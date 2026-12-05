@@ -15,17 +15,15 @@ function fixture(
 	);
 	const manifest: Manifest = {
 		owners: {
-			alpha: { roots: ['src/features/alpha/'], files: [], packet: '08-M04' },
-			beta: { roots: ['src/features/beta/'], files: [], packet: '08-M05' }
+			alpha: { roots: ['src/features/alpha/'] },
+			beta: { roots: ['src/features/beta/'] }
 		},
-		rootExclusions: {},
 		dependencies,
 		publicRoots: {},
 		publicFiles: {
 			alpha: ['src/features/alpha/index.ts'],
 			beta: ['src/features/beta/index.ts']
-		},
-		mixedFiles: {}
+		}
 	};
 	return { graph: { sourcePaths: paths, ...graph }, manifest };
 }
@@ -45,24 +43,44 @@ describe('module boundary declaration', () => {
 
 	it.each([
 		['consumer.ts', false],
-		['consumer.test.ts', true]
+		['consumer.test.ts', true],
+		['consumer.test-support.ts', true]
 	])('keeps test support unavailable to production imports (%s)', (fileName, isTest) => {
 		const { graph, manifest } = fixture(
 			[
 				{
 					path: `src/features/alpha/${fileName}`,
-					content: "import { fake } from '$features/beta/fixture';"
+					content: "import { fake } from '$features/beta/fixture.test-support';"
 				},
-				{ path: 'src/features/beta/fixture.ts', content: 'export const fake = {};' },
+				{ path: 'src/features/beta/fixture.test-support.ts', content: 'export const fake = {};' },
 				{ path: 'src/features/alpha/index.ts', content: 'export {};' },
 				{ path: 'src/features/beta/index.ts', content: 'export {};' }
 			],
 			{ alpha: [], beta: [] }
 		);
-		manifest.testSupportFiles = ['src/features/beta/fixture.ts'];
 		const violations = checkModuleBoundaries(graph, manifest);
 		if (isTest) expect(violations).toEqual([]);
 		else expect(violations).toMatchObject([{ kind: 'test-support', file: `src/features/alpha/${fileName}` }]);
+	});
+
+	it.each([
+		['$features/beta/provider.test-support.server', 'src/features/beta/provider.test-support.server.ts'],
+		['$features/beta/test-support/rows', 'src/features/beta/test-support/rows.ts']
+	])('recognises %s as test support by its name alone', (specifier, target) => {
+		const { graph, manifest } = fixture(
+			[
+				{ path: 'src/features/alpha/index.ts', content: `import { fake } from '${specifier}';` },
+				{ path: target, content: 'export const fake = {};' },
+				{ path: 'src/features/beta/index.ts', content: 'export {};' }
+			],
+			{ alpha: ['beta'], beta: [] }
+		);
+		expect(checkModuleBoundaries(graph, manifest).filter((issue) => issue.kind === 'test-support')).toMatchObject([
+			{
+				file: 'src/features/alpha/index.ts',
+				message: `Production source imports test code: ${specifier} (${target})`
+			}
+		]);
 	});
 
 	it('enforces public and declared ownership for root-relative imports', () => {
@@ -158,8 +176,7 @@ describe('module boundary declaration', () => {
 			{
 				kind: 'portable-leak',
 				file: 'src/features/alpha/helper.ts',
-				message: `${specifier}${target ? ` (${target})` : ''} reached from src/features/alpha/contracts.ts`,
-				packet: '08-M04'
+				message: `${specifier}${target ? ` (${target})` : ''} reached from src/features/alpha/contracts.ts`
 			}
 		]);
 	});
@@ -184,8 +201,7 @@ describe('module boundary declaration', () => {
 				kind: 'web-privilege',
 				file: 'src/features/alpha/index.ts',
 				message:
-					'./data.server.test.ts (src/features/alpha/data.server.test.ts) reached from src/features/alpha/index.ts',
-				packet: '08-M04'
+					'./data.server.test.ts (src/features/alpha/data.server.test.ts) reached from src/features/alpha/index.ts'
 			}
 		]);
 	});
@@ -199,8 +215,7 @@ describe('module boundary declaration', () => {
 			{
 				kind: 'web-privilege',
 				file: entry,
-				message: `$env/static/private reached from ${entry}`,
-				packet: '07-02c'
+				message: `$env/static/private reached from ${entry}`
 			}
 		]);
 	});
@@ -221,7 +236,7 @@ describe('module boundary declaration', () => {
 		];
 		const graph = buildImportGraph(sources, (candidate) => sources.some((source) => source.path === candidate));
 		const { manifest } = fixture(sources);
-		manifest.owners.delivery = { roots: ['src/routes/'], files: [], packet: '08-M17' };
+		manifest.owners.delivery = { roots: ['src/routes/'] };
 		manifest.dependencies.delivery = ['alpha'];
 		expect(
 			checkModuleBoundaries({ sourcePaths: sources.map((source) => source.path), ...graph }, manifest).some(
@@ -272,8 +287,8 @@ describe('module boundary declaration', () => {
 		expect(
 			checkModuleBoundaries({ sourcePaths: sources.map((source) => source.path), ...graph }, manifest)
 				.filter((issue) => issue.kind === 'undeclared')
-				.map((issue) => issue.packet)
-		).toEqual(['08-M17']);
+				.map((issue) => issue.message)
+		).toEqual(['public-web → provider: $lib/server/supabase (src/lib/server/supabase.ts)']);
 	});
 
 	it('lets features compose patterns over primitives and rejects the reverse directions', () => {
@@ -335,21 +350,73 @@ describe('module boundary declaration', () => {
 		expect(kinds).toContain('current-cycle');
 	});
 
-	it('reports duplicate or missing ownership and mixed current files', () => {
+	it('reports duplicate or missing ownership', () => {
 		const { graph, manifest } = fixture([
 			{ path: 'src/features/alpha/index.ts', content: '' },
 			{ path: 'src/unowned.ts', content: '' }
 		]);
 		manifest.owners.beta.roots.push('src/features/alpha/');
-		manifest.mixedFiles['src/features/alpha/index.ts'] = {
-			packet: '08-M04',
-			reason: 'current mixed composition'
-		};
 		const violations = checkModuleBoundaries(graph, manifest);
 		expect(violations.filter((issue) => issue.kind === 'ownership').map((issue) => issue.message)).toEqual([
 			'Duplicate owners: alpha, beta',
 			'Missing owner'
 		]);
-		expect(violations.some((issue) => issue.kind === 'mixed-owner')).toBe(true);
+	});
+
+	it('gives a file to the owner of its most specific root', () => {
+		const { graph, manifest } = fixture(
+			[
+				{ path: 'src/features/alpha/index.ts', content: "import './nested/deep/file'; import './single';" },
+				{ path: 'src/features/alpha/nested/deep/file.ts', content: '' },
+				{ path: 'src/features/alpha/single.ts', content: '' },
+				{ path: 'src/features/beta/index.ts', content: '' }
+			],
+			{ alpha: [], beta: [] }
+		);
+		manifest.owners.beta.roots.push('src/features/alpha/nested/', 'src/features/alpha/single.ts');
+		expect(
+			checkModuleBoundaries(graph, manifest)
+				.filter((issue) => issue.kind === 'undeclared')
+				.map((issue) => issue.message)
+		).toEqual([
+			'alpha → beta: ./nested/deep/file (src/features/alpha/nested/deep/file.ts)',
+			'alpha → beta: ./single (src/features/alpha/single.ts)'
+		]);
+	});
+
+	it.each([
+		['src/routes/about/test-support/+page.server.ts', ['src/routes/about/test-support/+page.server.ts']],
+		['src/features/alpha/test-support/+fixture.ts', []]
+	])('treats %s as test support only outside SvelteKit routes', (importer, rejected) => {
+		const { graph, manifest } = fixture(
+			[
+				{ path: importer, content: "import { fake } from '$features/beta/fixture.test-support';" },
+				{ path: 'src/features/beta/fixture.test-support.ts', content: 'export const fake = {};' },
+				{ path: 'src/features/alpha/index.ts', content: '' },
+				{ path: 'src/features/beta/index.ts', content: '' }
+			],
+			{ alpha: [], beta: [] }
+		);
+		manifest.owners.alpha.roots.push('src/routes/');
+		expect(
+			checkModuleBoundaries(graph, manifest)
+				.filter((issue) => issue.kind === 'test-support')
+				.map((issue) => issue.file)
+		).toEqual(rejected);
+	});
+
+	it('rejects a production import of a test in the same owner', () => {
+		const { graph, manifest } = fixture([
+			{ path: 'src/features/alpha/index.ts', content: "import { cases } from './dates.test';" },
+			{ path: 'src/features/alpha/dates.test.ts', content: 'export const cases = [];' },
+			{ path: 'src/features/beta/index.ts', content: '' }
+		]);
+		expect(checkModuleBoundaries(graph, manifest)).toMatchObject([
+			{
+				kind: 'test-support',
+				file: 'src/features/alpha/index.ts',
+				message: 'Production source imports test code: ./dates.test (src/features/alpha/dates.test.ts)'
+			}
+		]);
 	});
 });

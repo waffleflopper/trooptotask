@@ -1,8 +1,8 @@
 import { createServerClient } from '@supabase/ssr';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { afterEach, expect, it, vi } from 'vitest';
-import { handle } from './hooks.server';
-import { actions } from './routes/auth/logout/+page.server';
+import { handle } from '../hooks.server';
+import { actions } from '../routes/auth/logout/+page.server';
 import { setPendingAuthFlowCookie } from '$features/identity/index.server';
 
 vi.mock('$env/static/public', () => ({

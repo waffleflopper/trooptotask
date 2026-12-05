@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PersonnelLogPageData } from '../contracts';
-import { jsonResponse, makeFollowUp, makeLeaderNote } from '../logFixtures.testHelper';
+import { jsonResponse, makeFollowUp, makeLeaderNote } from '../logFixtures.test-support';
 import type { Personnel } from '../personnel.types';
 import PersonnelLogPageView from './PersonnelLogPageView.svelte';
 

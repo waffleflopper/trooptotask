@@ -1,6 +1,6 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createTestContext } from '$lib/server/adapters/inMemory';
+import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
 import { setPersonnelAwardTrackingAcknowledged } from './awardTracking.server';
 
 function seedPersonnel(ctx: ReturnType<typeof createTestContext>, groupId: string | null = null) {

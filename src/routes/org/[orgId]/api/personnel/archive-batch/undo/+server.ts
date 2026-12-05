@@ -11,7 +11,10 @@ import {
 	type RouteConfig
 } from '$lib/server/adapters/httpAdapter';
 import { createRequestPersonnelArchiveBatchContext } from '$lib/server/adapters/requestContexts.server';
-import { undoPersonnelArchive, type PersonnelArchiveUndoResult } from '$lib/server/personnelArchiveUndoDelivery';
+import {
+	undoPersonnelArchive,
+	type PersonnelArchiveUndoResult
+} from '$lib/server/adapters/personnelArchiveUndoDelivery';
 import type { RequestEvent, RequestHandler } from '@sveltejs/kit';
 
 export function _createPostConfig(

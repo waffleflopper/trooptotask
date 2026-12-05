@@ -14,7 +14,7 @@
 	import { ReorderGrip, ReorderItem, ReorderList } from '$lib/components/patterns/reorder-list';
 	import { rejectedRequestMessage } from '$lib/stores/core';
 	import { toastStore } from '$lib/stores/toast.svelte';
-	import { PendingSave } from '$lib/utils/pendingSave.svelte';
+	import { PendingSave } from '$lib/web/pendingSave.svelte';
 	import { trainingTypesStore } from '$features/training/stores/trainingTypes.svelte';
 	import { trainingViewsStore } from '$features/training/stores/trainingViews.svelte';
 	import type { TrainingType, TrainingView } from '$features/training/training.types';

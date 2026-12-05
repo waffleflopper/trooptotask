@@ -7,7 +7,7 @@
 	} from '$features/rating-scheme';
 	import type { RatingSchemePageData } from '$features/rating-scheme';
 	import { submitDeletionRequest } from '$features/deletion-requests';
-	import { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
+	import { ModalRegistry } from '$lib/web/modalRegistry.svelte';
 	import { getAppShellContext } from '$features/app-shell';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import type { RatingSchemeWorkspaceResult } from '$features/rating-scheme/contracts';

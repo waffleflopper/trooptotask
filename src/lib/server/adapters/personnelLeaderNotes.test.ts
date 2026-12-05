@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it, vi } from 'vitest';
 import { listPersonnelLeaderNotes } from '$features/personnel/index.server';
-import { createTestContext } from './inMemory';
+import { createTestContext } from './inMemory.test-support';
 import { createSupabasePersonnelArtifactReadPersistence } from '$features/personnel/index.server';
 import { createPersonnelLeaderNoteDeliveryContext } from './requestContexts.server';
 

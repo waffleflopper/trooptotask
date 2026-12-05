@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createTestContext } from '$lib/server/adapters/inMemory';
-import { testPersonnelArtifactsContext } from './personnelArtifacts.testHelper';
+import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { testPersonnelArtifactsContext } from './personnelArtifacts.test-support';
 import { createPersonnelDocument } from './personnelDocuments.server';
 import { createPersonnelCounselingRecord } from './personnelCounselingRecords.server';
 import type { PersonnelArtifactWriter } from './contracts';

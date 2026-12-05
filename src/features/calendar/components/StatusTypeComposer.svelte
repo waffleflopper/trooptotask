@@ -22,7 +22,7 @@
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import { formatDate } from '$lib/utils/dates';
 	import { rejectedRequestMessage } from '$lib/stores/core';
-	import { PendingSave } from '$lib/utils/pendingSave.svelte';
+	import { PendingSave } from '$lib/web/pendingSave.svelte';
 	import RosterCodeChip from './RosterCodeChip.svelte';
 
 	interface Props {

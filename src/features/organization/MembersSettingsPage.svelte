@@ -21,7 +21,7 @@
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import { cn } from '$lib/utils.js';
 	import { calendarDayDiff, formatDayOffset, formatRelativeDate } from '$lib/utils/dates';
-	import { settleAction } from '$lib/utils/settleAction';
+	import { settleAction } from '$lib/web/settleAction';
 	import { StreamedValue } from '$lib/utils/streamedValue.svelte';
 	import MemberAccessSheet from './MemberAccessSheet.svelte';
 	import MemberInviteForm, { type InviteSettlement, type InviteSubmit } from './MemberInviteForm.svelte';

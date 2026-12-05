@@ -13,7 +13,7 @@
 	import RatingSchemeEntryModal from '$features/rating-scheme/components/RatingSchemeEntryModal.svelte';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import { rejectedRequestMessage } from '$lib/stores/core';
-	import type { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
+	import type { ModalRegistry } from '$lib/web/modalRegistry.svelte';
 
 	interface Props {
 		orgId: string;

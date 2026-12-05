@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
-import { createTestAuthContext } from '$lib/server/adapters/inMemory';
+import { createTestAuthContext } from '$lib/server/adapters/inMemory.test-support';
 import { drainRetiredOrganizationFiles } from '$features/organization/index.server';
 import { createSupabasePersonnelGovernanceDeletionPort } from './governanceDeletion.server';
 

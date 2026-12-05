@@ -5,7 +5,7 @@ import type { PersonnelOpenFollowUps } from '$features/personnel/contracts';
 import { createTestContext } from '$features/calendar/calendarPersistence.test-support.server';
 import type { FeatureKey } from '$lib/access/featureSwitches';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
-import type { createTestAuthContext } from '$lib/server/adapters/inMemory';
+import type { createTestAuthContext } from '$lib/server/adapters/inMemory.test-support';
 import {
 	createPersonnelArtifactDeliveryContext,
 	createPersonnelLeaderNoteDeliveryContext

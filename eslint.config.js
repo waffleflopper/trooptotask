@@ -35,7 +35,7 @@ export default ts.config(
 	},
 	{
 		files: ['src/**/*.svelte'],
-		ignores: ['src/**/*.test.svelte', 'src/**/test-support/**'],
+		ignores: ['src/**/*.test-support.svelte', 'src/**/test-support/**'],
 		plugins: { local: { rules: { 'require-settled-enhance': requireSettledEnhance } } },
 		rules: { 'local/require-settled-enhance': 'error' }
 	},

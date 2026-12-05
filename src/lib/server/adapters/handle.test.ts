@@ -3,7 +3,7 @@ import type { FeatureKey } from '$lib/access/featureSwitches';
 import { describe, it, expect, vi } from 'vitest';
 import { isHttpError } from '@sveltejs/kit';
 import { z } from 'zod';
-import { createInMemoryDataStore, createTestAuthContext, createTestAuditPort } from './inMemory';
+import { createInMemoryDataStore, createTestAuthContext, createTestAuditPort } from './inMemory.test-support';
 import { handleUseCaseRequest, readFormData, readJsonBody, rethrowOrWrap } from './httpAdapter';
 import { RequestFailure } from '$lib/errors';
 import type { AuditEvent } from '$lib/audit/contracts';

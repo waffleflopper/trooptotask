@@ -1,4 +1,4 @@
-import { viewerToday } from '$lib/server/viewerDay.server';
+import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { isDateOnly } from '$lib/utils/dates';
 import { createEvent, listEvents } from '$features/calendar/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';

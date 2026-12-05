@@ -8,7 +8,7 @@
 		noteAuthorLookup
 	} from '$features/onboarding';
 	import { untrack } from 'svelte';
-	import { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
+	import { ModalRegistry } from '$lib/web/modalRegistry.svelte';
 	import { getAppShellContext } from '$features/app-shell';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 

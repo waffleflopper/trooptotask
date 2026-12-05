@@ -8,7 +8,7 @@
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Select from '$lib/components/ui/select/index.js';
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
-	import { settleAction } from '$lib/utils/settleAction';
+	import { settleAction } from '$lib/web/settleAction';
 	import type { DangerSettingsData, DestructionCounts } from './dangerSettingsTypes';
 	import { createOwnershipTransferWorkspace } from './ownershipTransferWorkspace.svelte';
 	import { ownershipCandidateLabel } from './ownershipTransferSettings';

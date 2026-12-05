@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createWriteWithNotificationsPortsContext } from '$lib/server/adapters/inMemory';
-import { createDeletionRequestTestStore } from './testing.server';
-import { savedRequest } from './deletionRequestTestProvider.server';
+import { createWriteWithNotificationsPortsContext } from '$lib/server/adapters/inMemory.test-support';
+import { createDeletionRequestTestStore } from './deletionRequests.test-support.server';
+import { savedRequest } from './deletionRequestProvider.test-support.server';
 import {
 	listDeletionRequests,
 	readPendingDeletionRequestSummary,

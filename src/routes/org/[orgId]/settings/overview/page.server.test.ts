@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTestContext } from '$lib/server/adapters/inMemory';
+import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
 import type { OrganizationOverviewCountsPort, OrganizationUnitCountsPort } from '$features/organization/index.server';
 import { createReadyAppShellRouteData, createOrganizationLoadEventData } from '../../appShell.test-support';
 

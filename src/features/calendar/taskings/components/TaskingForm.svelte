@@ -20,7 +20,7 @@
 	import { Textarea } from '$lib/components/ui/textarea';
 	import { rejectedRequestMessage, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { toastStore } from '$lib/stores/toast.svelte';
-	import { PendingSave } from '$lib/utils/pendingSave.svelte';
+	import { PendingSave } from '$lib/web/pendingSave.svelte';
 	import { eventDateRange } from '../../events/eventModel';
 	import { TASKING_LIST_LIMIT, checklistCreateSchema, equipmentDraftSchema } from '../taskingListsModel';
 	import { addChecklistItemRequest, addEquipmentRequest } from '../taskingListsRequests';

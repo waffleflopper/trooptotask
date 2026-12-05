@@ -1,5 +1,5 @@
 import { isFeatureKey, type FeatureKey } from '$lib/access/featureSwitches';
-import { getBrowserLocalStorage } from '$lib/utils/browserStorage';
+import { getBrowserLocalStorage } from '$lib/web/browserStorage';
 import type { SetupHint } from './sections/dashboardSections';
 
 interface HintOwner {

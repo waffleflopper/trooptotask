@@ -1,4 +1,4 @@
-import { PendingSave } from '$lib/utils/pendingSave.svelte';
+import { PendingSave } from '$lib/web/pendingSave.svelte';
 
 export class FieldDraft<T> {
 	#source: () => T;

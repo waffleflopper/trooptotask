@@ -17,7 +17,7 @@
 	import { Spinner } from '$lib/components/ui/spinner';
 	import { rejectedRequestMessage, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { formatDate, formatDayMonth, formatWeekdayDayMonth } from '$lib/utils/dates';
-	import { PendingSave } from '$lib/utils/pendingSave.svelte';
+	import { PendingSave } from '$lib/web/pendingSave.svelte';
 	import { StreamedValue } from '$lib/utils/streamedValue.svelte';
 	import { eventDayRange, type EventRead } from '../../events/eventModel';
 	import EventLoadFailed from '../../events/components/EventLoadFailed.svelte';

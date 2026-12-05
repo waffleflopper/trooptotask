@@ -1,7 +1,7 @@
 import { ARCHIVE_RESOURCE_TYPE, type DeletionRequest } from './contracts';
 import type { DeletionRequestStore, DeletionRequestSubmissionPort } from './contracts.server';
 
-export { deletionRequestTestProvider, savedRequest } from './deletionRequestTestProvider.server';
+export { deletionRequestTestProvider, savedRequest } from './deletionRequestProvider.test-support.server';
 
 interface SyntheticRequestRows {
 	findOne<T>(table: string, orgId: string, filters: Record<string, unknown>): Promise<T | null>;

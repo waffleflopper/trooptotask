@@ -2,7 +2,7 @@ import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { describe, expect, it } from 'vitest';
 import type { AuditEvent } from '$lib/audit/contracts';
 import type { CapabilityLevel, GroupCoverage } from '$lib/access/memberAccessShape';
-import { createTestAuthContext } from '$lib/server/adapters/inMemory';
+import { createTestAuthContext } from '$lib/server/adapters/inMemory.test-support';
 import type { ChecklistItem, EquipmentRequirement } from './taskingListsModel';
 import {
 	addChecklistItem,

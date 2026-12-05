@@ -4,7 +4,7 @@ import { trainingExpirationDate } from '$features/training/contracts';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, type RouteConfig } from '$lib/server/adapters/httpAdapter';
 import { createRequestPersonnelExportContext } from '$lib/server/adapters/requestContexts.server';
-import { viewerToday } from '$lib/server/viewerDay.server';
+import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { workbookBufferResponse } from '$lib/utils/workbook';
 import type { RequestEvent } from '@sveltejs/kit';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTestNotificationPort } from '$lib/server/adapters/inMemory';
+import { createTestNotificationPort } from '$lib/server/adapters/inMemory.test-support';
 import {
 	acceptDashboardInvitation,
 	declineDashboardInvitation,

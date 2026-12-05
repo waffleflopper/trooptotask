@@ -6,15 +6,12 @@ import ts from 'typescript';
 import { scanRepository } from './module-imports.ts';
 import { checkUiFoundation } from './ui-foundation.ts';
 
-type Owner = { roots: string[]; files: string[]; packet: string };
+type Owner = { roots: string[] };
 type Manifest = {
 	owners: Record<string, Owner>;
-	rootExclusions: Record<string, string[]>;
 	dependencies: Record<string, string[]>;
 	publicRoots: Record<string, string[]>;
 	publicFiles: Record<string, string[]>;
-	mixedFiles: Record<string, { packet: string; reason: string }>;
-	testSupportFiles?: string[];
 };
 type Edge = { from: string; to?: string; classification: string; specifier: string };
 type Graph = {
@@ -23,7 +20,7 @@ type Graph = {
 	failures: { file: string; message: string }[];
 	contents: Record<string, string>;
 };
-type Violation = { kind: string; file: string; message: string; packet: string };
+type Violation = { kind: string; file: string; message: string };
 const NODE_BUILTINS = new Set(builtinModules);
 const RUNTIME_PACKAGES = new Set(
 	Object.keys(
@@ -49,6 +46,8 @@ const WEB_PACKAGES = [
 	'jspdf-autotable'
 ];
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/;
+const TEST_SUPPORT = /(?:^|\/)test-support\/|\.test-support\.[^/]+$/;
+const ROUTE_MODULE = /^src\/routes\/(?:.*\/)?\+[^/]+$/;
 const STYLESHEET = /\.(?:css|less|sass|scss|styl|stylus|pcss|postcss|sss)(?:[?#].*)?$/;
 const PORTABLE_WEB_GLOBALS = new Set([
 	'structuredClone',
@@ -60,40 +59,52 @@ const PORTABLE_WEB_GLOBALS = new Set([
 	'btoa'
 ]);
 
+function ownsFile(root: string, file: string): boolean {
+	return root.endsWith('/') ? file.startsWith(root) : file === root;
+}
+
 function matchingOwners(file: string, manifest: Manifest): string[] {
-	return Object.keys(manifest.owners).filter((owner) => {
-		const declaration = manifest.owners[owner];
-		return (
-			declaration.files.includes(file) ||
-			declaration.roots.some(
-				(root) =>
-					file.startsWith(root) && !(manifest.rootExclusions[root] ?? []).some((excluded) => file.startsWith(excluded))
-			)
-		);
-	});
+	let longest = -1;
+	let owners: string[] = [];
+	for (const [owner, declaration] of Object.entries(manifest.owners)) {
+		for (const root of declaration.roots) {
+			if (!ownsFile(root, file) || root.length < longest) continue;
+			if (root.length > longest) owners = [];
+			longest = root.length;
+			if (!owners.includes(owner)) owners.push(owner);
+		}
+	}
+	return owners;
+}
+
+function isTestSupport(file: string): boolean {
+	return TEST_SUPPORT.test(file) && !ROUTE_MODULE.test(file);
+}
+
+function isTestCode(file: string): boolean {
+	return TEST_FILE.test(file) || isTestSupport(file);
 }
 
 function checkModuleBoundaries(graph: Graph, manifest: Manifest): Violation[] {
 	const violations: Violation[] = [];
 	const ownerIds = Object.keys(manifest.owners);
 	const knownOwners = new Set(ownerIds);
-	const add = (kind: string, file: string, message: string, packet: string) =>
-		violations.push({ kind, file, message, packet });
+	const add = (kind: string, file: string, message: string) => violations.push({ kind, file, message });
 
-	for (const failure of graph.failures) add('source-graph', failure.file, failure.message, '07-02a');
+	for (const failure of graph.failures) add('source-graph', failure.file, failure.message);
 	for (const owner of ownerIds) {
 		if (!manifest.dependencies[owner]) {
-			add('manifest', owner, 'Missing dependency declaration', '07-02b');
+			add('manifest', owner, 'Missing dependency declaration');
 			continue;
 		}
 		for (const dependency of manifest.dependencies[owner]) {
 			if (!knownOwners.has(dependency) || dependency === owner) {
-				add('manifest', owner, `Invalid dependency: ${dependency}`, '07-02b');
+				add('manifest', owner, `Invalid dependency: ${dependency}`);
 			}
 		}
 	}
 	for (const owner of Object.keys(manifest.dependencies)) {
-		if (!knownOwners.has(owner)) add('manifest', owner, 'Dependency owner is not declared', '07-02b');
+		if (!knownOwners.has(owner)) add('manifest', owner, 'Dependency owner is not declared');
 	}
 
 	const declaredCycles = cycles(
@@ -101,13 +112,13 @@ function checkModuleBoundaries(graph: Graph, manifest: Manifest): Violation[] {
 		ownerIds.flatMap((from) => (manifest.dependencies[from] ?? []).map((to) => ({ from, to })))
 	);
 	for (const cycle of declaredCycles) {
-		add('declared-cycle', cycle[0], `Strongly connected owners: ${cycle.join(', ')}`, '07-02b');
+		add('declared-cycle', cycle[0], `Strongly connected owners: ${cycle.join(', ')}`);
 	}
 
 	function ownerOf(file: string): string | undefined {
 		const matches = matchingOwners(file, manifest);
 		if (matches.length !== 1) {
-			add('ownership', file, matches.length ? `Duplicate owners: ${matches.join(', ')}` : 'Missing owner', '07-02b');
+			add('ownership', file, matches.length ? `Duplicate owners: ${matches.join(', ')}` : 'Missing owner');
 			return undefined;
 		}
 		return matches[0];
@@ -118,92 +129,48 @@ function checkModuleBoundaries(graph: Graph, manifest: Manifest): Violation[] {
 	const targetOwners = new Map(targets.map((file) => [file, sourceOwners.get(file) ?? ownerOf(file)]));
 	const knownFiles = new Set([...graph.sourcePaths, ...targets]);
 	for (const [owner, declaration] of Object.entries(manifest.owners)) {
-		for (const file of declaration.files) {
-			if (!knownFiles.has(file)) add('manifest', file, `Stale file assignment for ${owner}`, '07-02b');
-		}
 		for (const root of declaration.roots) {
-			if (![...knownFiles].some((file) => file.startsWith(root))) {
-				add('manifest', root, `Empty owner root for ${owner}`, '07-02b');
+			if (![...knownFiles].some((file) => ownsFile(root, file))) {
+				add('manifest', root, `Empty owner root for ${owner}`);
 			}
 		}
 		for (const file of manifest.publicFiles[owner] ?? []) {
 			if (!knownFiles.has(file) || (targetOwners.get(file) !== owner && sourceOwners.get(file) !== owner)) {
-				add('manifest', file, `Invalid public file for ${owner}`, '07-02b');
+				add('manifest', file, `Invalid public file for ${owner}`);
 			}
 		}
-	}
-	for (const [root, exclusions] of Object.entries(manifest.rootExclusions)) {
-		for (const excluded of exclusions) {
-			if (!excluded.startsWith(root) || ![...knownFiles].some((file) => file.startsWith(excluded))) {
-				add('manifest', excluded, `Invalid exclusion from ${root}`, '07-02b');
-			}
-		}
-	}
-	for (const file of manifest.testSupportFiles ?? []) {
-		if (!knownFiles.has(file)) add('manifest', file, 'Test support file is absent from source inventory', '08-M15');
 	}
 
 	const actualDependencies: { from: string; to: string }[] = [];
 	for (const edge of graph.edges) {
 		if (edge.classification !== 'local' || !edge.to) continue;
-		if (manifest.testSupportFiles?.includes(edge.to)) {
-			if (
-				!TEST_FILE.test(edge.from) &&
-				!edge.from.includes('/test-support/') &&
-				!manifest.testSupportFiles.includes(edge.from)
-			) {
-				add(
-					'test-support',
-					edge.from,
-					`Production source imports test support: ${edge.specifier} (${edge.to})`,
-					manifest.owners[sourceOwners.get(edge.from) ?? '']?.packet ?? '08-M15'
-				);
-			}
-			continue;
+		if (isTestCode(edge.to) && !isTestCode(edge.from)) {
+			add('test-support', edge.from, `Production source imports test code: ${edge.specifier} (${edge.to})`);
 		}
+		if (isTestSupport(edge.to)) continue;
 		const from = sourceOwners.get(edge.from);
 		const to = targetOwners.get(edge.to);
 		if (!from || !to || from === to) continue;
-		const packet = from === 'delivery' ? manifest.owners[to].packet : manifest.owners[from].packet;
 		actualDependencies.push({ from, to });
 		if (!(manifest.dependencies[from] ?? []).includes(to)) {
-			add('undeclared', edge.from, `${from} → ${to}: ${edge.specifier} (${edge.to})`, packet);
+			add('undeclared', edge.from, `${from} → ${to}: ${edge.specifier} (${edge.to})`);
 		}
 		if (!isPublic(edge.to, to, manifest)) {
-			add('private', edge.from, `${from} → ${to}: ${edge.specifier} (${edge.to})`, packet);
+			add('private', edge.from, `${from} → ${to}: ${edge.specifier} (${edge.to})`);
 		}
 	}
 	for (const cycle of cycles(ownerIds, actualDependencies)) {
-		const packets = [...new Set(cycle.map((owner) => manifest.owners[owner].packet))].sort();
-		add('current-cycle', cycle[0], `Strongly connected owners: ${cycle.join(', ')}`, packets.join('/'));
+		add('current-cycle', cycle[0], `Strongly connected owners: ${cycle.join(', ')}`);
 	}
 	const sourcePathSet = new Set(graph.sourcePaths);
 	const fileDependencies = graph.edges
 		.filter((edge) => edge.classification === 'local' && edge.to && sourcePathSet.has(edge.to))
 		.map((edge) => ({ from: edge.from, to: edge.to! }));
 	for (const cycle of cycles(graph.sourcePaths, fileDependencies)) {
-		const packets = [
-			...new Set(
-				cycle
-					.map((file) => sourceOwners.get(file))
-					.filter((owner) => owner)
-					.map((owner) => manifest.owners[owner!].packet)
-			)
-		].sort();
-		add('source-cycle', cycle[0], `Strongly connected files: ${cycle.join(', ')}`, packets.join('/'));
+		add('source-cycle', cycle[0], `Strongly connected files: ${cycle.join(', ')}`);
 	}
-	for (const [file, mixed] of Object.entries(manifest.mixedFiles)) {
-		if (!sourceOwners.has(file)) {
-			add('manifest', file, 'Mixed-owner file is absent from source inventory', '07-02b');
-		} else {
-			add('mixed-owner', file, mixed.reason, mixed.packet);
-		}
-	}
-	violations.push(...checkPrivilegeBoundaries(graph, sourceOwners, manifest));
-	for (const finding of checkUiFoundation(graph)) {
-		const owner = sourceOwners.get(finding.file);
-		add(finding.kind, finding.file, finding.message, owner ? manifest.owners[owner].packet : '09-04');
-	}
+	violations.push(...checkPrivilegeBoundaries(graph));
+	for (const finding of checkUiFoundation(graph)) add(finding.kind, finding.file, finding.message);
 	return violations.sort(
 		(left, right) =>
 			left.file.localeCompare(right.file) ||
@@ -339,11 +306,7 @@ function portableGlobals(contents: Map<string, string>): Map<string, string[]> {
 	return result;
 }
 
-function checkPrivilegeBoundaries(
-	graph: Graph,
-	owners: Map<string, string | undefined>,
-	manifest: Manifest
-): Violation[] {
+function checkPrivilegeBoundaries(graph: Graph): Violation[] {
 	const result: Violation[] = [];
 	const adjacency = new Map(graph.sourcePaths.map((file) => [file, [] as Edge[]]));
 	for (const edge of graph.edges) adjacency.get(edge.from)?.push(edge);
@@ -353,8 +316,7 @@ function checkPrivilegeBoundaries(
 		const key = `${kind}:${file}:${message}`;
 		if (seen.has(key)) return;
 		seen.add(key);
-		const owner = owners.get(file);
-		result.push({ kind, file, message, packet: owner ? manifest.owners[owner].packet : '07-02c' });
+		result.push({ kind, file, message });
 	};
 	for (const file of graph.sourcePaths) {
 		if (/^src\/features\/[^/]+\/server\//.test(file) && !isServerOnly(file)) {
@@ -466,11 +428,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
 	const graph = scanRepository(process.cwd());
 	const violations = checkModuleBoundaries(graph, manifest);
 	for (const issue of violations) {
-		console.error(`[${issue.packet}] ${issue.kind}: ${issue.file}: ${issue.message}`);
+		console.error(`${issue.kind}: ${issue.file}: ${issue.message}`);
 	}
 	console.log(`${graph.sourcePaths.length} source modules; ${violations.length} boundary violations`);
 	if (violations.length) process.exitCode = 1;
 }
 
-export { checkModuleBoundaries, matchingOwners };
+export { checkModuleBoundaries };
 export type { Manifest, Violation };

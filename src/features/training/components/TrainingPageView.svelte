@@ -37,7 +37,7 @@
 	} from '$features/personnel/contracts';
 	import { showSubGroups, showSubGroupsToggle } from '$lib/stores/showSubGroups.svelte';
 	import type { TrainingPageContext } from '$features/training/contexts/TrainingPageContext.svelte';
-	import type { ModalRegistry } from '$lib/utils/modalRegistry.svelte';
+	import type { ModalRegistry } from '$lib/web/modalRegistry.svelte';
 	import { rosterStore } from '$features/personnel';
 
 	let { ctx, modals }: { ctx: TrainingPageContext; modals: ModalRegistry } = $props();

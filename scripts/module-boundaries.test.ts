@@ -44,8 +44,7 @@ describe('module boundary declaration', () => {
 	it.each([
 		['consumer.ts', false],
 		['consumer.test.ts', true],
-		['consumer.test-support.ts', true],
-		['test-support/+page.server.ts', false]
+		['consumer.test-support.ts', true]
 	])('keeps test support unavailable to production imports (%s)', (fileName, isTest) => {
 		const { graph, manifest } = fixture(
 			[
@@ -383,6 +382,27 @@ describe('module boundary declaration', () => {
 			'alpha → beta: ./nested/deep/file (src/features/alpha/nested/deep/file.ts)',
 			'alpha → beta: ./single (src/features/alpha/single.ts)'
 		]);
+	});
+
+	it.each([
+		['src/routes/about/test-support/+page.server.ts', ['src/routes/about/test-support/+page.server.ts']],
+		['src/features/alpha/test-support/+fixture.ts', []]
+	])('treats %s as test support only outside SvelteKit routes', (importer, rejected) => {
+		const { graph, manifest } = fixture(
+			[
+				{ path: importer, content: "import { fake } from '$features/beta/fixture.test-support';" },
+				{ path: 'src/features/beta/fixture.test-support.ts', content: 'export const fake = {};' },
+				{ path: 'src/features/alpha/index.ts', content: '' },
+				{ path: 'src/features/beta/index.ts', content: '' }
+			],
+			{ alpha: [], beta: [] }
+		);
+		manifest.owners.alpha.roots.push('src/routes/');
+		expect(
+			checkModuleBoundaries(graph, manifest)
+				.filter((issue) => issue.kind === 'test-support')
+				.map((issue) => issue.file)
+		).toEqual(rejected);
 	});
 
 	it('rejects a production import of a test in the same owner', () => {

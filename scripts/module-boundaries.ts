@@ -47,6 +47,7 @@ const WEB_PACKAGES = [
 ];
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/;
 const TEST_SUPPORT = /(?:^|\/)test-support\/|\.test-support\.[^/]+$/;
+const ROUTE_MODULE = /^src\/routes\/(?:.*\/)?\+[^/]+$/;
 const STYLESHEET = /\.(?:css|less|sass|scss|styl|stylus|pcss|postcss|sss)(?:[?#].*)?$/;
 const PORTABLE_WEB_GLOBALS = new Set([
 	'structuredClone',
@@ -77,7 +78,7 @@ function matchingOwners(file: string, manifest: Manifest): string[] {
 }
 
 function isTestSupport(file: string): boolean {
-	return TEST_SUPPORT.test(file) && !path.posix.basename(file).startsWith('+');
+	return TEST_SUPPORT.test(file) && !ROUTE_MODULE.test(file);
 }
 
 function isTestCode(file: string): boolean {

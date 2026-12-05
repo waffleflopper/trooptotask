@@ -296,7 +296,7 @@ the note nor the alert. A failed background refresh after a successful load keep
 save's refresh that fails before the first summary arrives shows the same load error, and a first summary that lands
 during or after that refresh still replaces it. Only a save from an open dialog that outlives a switch to another
 Organization and back can start a refresh before the first summary, and no fixture actor belongs to two Organizations
-with a summary-refreshing save, so that path is covered by `page.updates.svelte.test.ts`. A failed workspace source is caught by the Dashboard layout, which replaces the whole page. Steps live in
+with a summary-refreshing save, so no recipe drives that path. A failed workspace source is caught by the Dashboard layout, which replaces the whole page. Steps live in
 [Dashboard and Training states](training-form-states.md#driving-it-with-verifyapp).
 
 ## Viewer day

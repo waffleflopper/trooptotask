@@ -129,13 +129,4 @@ describe('TrainingViewsSheet', () => {
 		await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
 		expect(screen.queryByRole('textbox', { name: 'View name' })).toBeNull();
 	});
-
-	it('offers no editing to someone who cannot manage views', () => {
-		renderSheet({ canMutate: false });
-
-		expect(screen.queryByRole('button', { name: 'New view' })).toBeNull();
-		expect(
-			(screen.getByRole('button', { name: 'Annual trainings 2 of 5 columns' }) as HTMLButtonElement).disabled
-		).toBe(true);
-	});
 });

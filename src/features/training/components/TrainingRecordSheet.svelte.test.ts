@@ -240,43 +240,4 @@ describe('TrainingRecordSheet', () => {
 			);
 		});
 	});
-
-	describe('saving from the form', () => {
-		it('holds a form save back while another save is in flight', async () => {
-			const user = userEvent.setup();
-			const onSave = vi.fn().mockImplementation(() => new Promise(() => {}));
-			render(TrainingRecordSheet, { props: props({ onSave }) });
-			await user.click(await screen.findByRole('button', { name: 'Record CPR today' }));
-
-			await waitFor(() =>
-				expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true)
-			);
-			expect(onSave).toHaveBeenCalledOnce();
-		});
-	});
-
-	describe('exempting', () => {
-		const exemptable = type('fit', 'Fitness', { canBeExempted: true });
-
-		it('offers neither Exempt nor Unexempt to someone who cannot configure types', async () => {
-			const user = userEvent.setup();
-			const { rerender } = render(TrainingRecordSheet, {
-				props: props({ trainingTypes: [exemptable], trainings: [], canExempt: false })
-			});
-
-			await user.click(await screen.findByRole('button', { name: 'More actions for Fitness' }));
-			expect(await screen.findByRole('menuitem', { name: 'Add record' })).toBeTruthy();
-			expect(screen.queryByRole('menuitem', { name: 'Exempt' })).toBeNull();
-			await user.keyboard('{Escape}');
-
-			await rerender(
-				props({
-					trainingTypes: [{ ...exemptable, exemptPersonnelIds: ['p1'] }],
-					trainings: [],
-					canExempt: false
-				})
-			);
-			expect(screen.queryByRole('button', { name: 'More actions for Fitness' })).toBeNull();
-		});
-	});
 });

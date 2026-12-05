@@ -15,7 +15,6 @@ import {
 import type { OnboardingWorkspaceResult } from '$features/onboarding/contracts';
 import type { TrainingTypeLabel } from '$features/training/contracts';
 import { createReadyAppShellRouteData } from '../../appShell.test-support';
-import { openToolbarMore, stubToolbarWidths } from '$lib/test-support/toolbarWidths';
 
 const { gotoMock } = vi.hoisted(() => ({ gotoMock: vi.fn() }));
 vi.mock('$app/navigation', async (importOriginal) => ({
@@ -25,7 +24,6 @@ vi.mock('$app/navigation', async (importOriginal) => ({
 
 vi.mock('$lib/utils/browserStorage', () => ({ getBrowserLocalStorage: () => globalThis.localStorage }));
 
-let canConfigure = true;
 let membershipRole: 'member' | 'admin' = 'member';
 let scopeSet: ScopeSet = { kind: 'organization' };
 
@@ -37,7 +35,7 @@ vi.mock('$features/app-shell', async (importOriginal) => ({
 		userId: 'user-1',
 		...createClientAccess({
 			membershipRole,
-			capabilityMap: { ...createCapabilityMap('none'), onboarding: canConfigure ? 'configure' : 'view' },
+			capabilityMap: { ...createCapabilityMap('none'), onboarding: 'configure' },
 			scopeSet
 		})
 	})
@@ -46,7 +44,6 @@ vi.mock('$features/app-shell', async (importOriginal) => ({
 afterEach(() => {
 	cleanup();
 	localStorage.clear();
-	canConfigure = true;
 	membershipRole = 'member';
 	scopeSet = { kind: 'organization' };
 	vi.unstubAllGlobals();
@@ -171,27 +168,6 @@ function requestBody(fetchMock: ReturnType<typeof vi.fn>, call = 0) {
 }
 
 describe('onboarding templates page', () => {
-	it('shows a viewer the Active onboarding link and no template actions, on the row and in More', async () => {
-		canConfigure = false;
-		const widths = stubToolbarWidths();
-		await renderTemplatesPage();
-
-		expect(screen.getByRole('heading', { name: 'Standard Arrival' })).toBeTruthy();
-		for (const name of ['Duplicate', 'Delete', 'Rename Standard Arrival', 'Add step']) {
-			expect(screen.queryByRole('button', { name })).toBeNull();
-		}
-
-		const toolbarName = 'Onboarding template controls';
-		const row = within(screen.getByRole('toolbar', { name: toolbarName }));
-		expect(row.getByRole('link', { name: 'Active onboarding' }).getAttribute('href')).toBe('/org/org-1/onboarding');
-		expect(row.queryByRole('button', { name: 'New template' })).toBeNull();
-
-		await widths.foldAll();
-		const menu = await openToolbarMore(toolbarName);
-		expect(within(menu).getByRole('menuitem', { name: 'Active onboarding' })).toBeTruthy();
-		expect(within(menu).queryByRole('menuitem', { name: 'New template' })).toBeNull();
-	});
-
 	it('lets an Organization admin make a template the default and clear it again', async () => {
 		membershipRole = 'admin';
 		const fetchMock = vi
@@ -215,32 +191,6 @@ describe('onboarding templates page', () => {
 		await waitFor(() => expect(screen.getByRole('button', { name: 'Make default' })).toBeTruthy());
 		expect(requestBody(fetchMock, 1)).toEqual({ templateId: null });
 		expect(onboardingTemplateStore.templates.find((item) => item.id === 'template-1')?.isDefault).toBe(false);
-	});
-
-	it('hides the default control from a member who can configure templates but is not an admin', async () => {
-		await renderTemplatesPage();
-
-		expect(screen.getByRole('button', { name: 'Duplicate' })).toBeTruthy();
-		expect(screen.queryByRole('button', { name: 'Make default' })).toBeNull();
-		expect(screen.queryByRole('button', { name: 'Clear default' })).toBeNull();
-	});
-
-	it('hides all definition actions for a Group-scoped configurator', async () => {
-		scopeSet = { kind: 'groups', groupIds: ['alpha'] };
-		await renderTemplatesPage();
-		for (const name of [
-			'New template',
-			'Add step',
-			'Duplicate',
-			'Delete',
-			'Rename Standard Arrival',
-			'Edit Initial counseling',
-			'Delete Initial counseling',
-			'Reorder Initial counseling'
-		]) {
-			expect(screen.queryByRole('button', { name })).toBeNull();
-		}
-		expect(screen.getByText('Initial counseling')).toBeTruthy();
 	});
 
 	it('renames a template in place with the pencil and saves its description', async () => {

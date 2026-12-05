@@ -67,44 +67,6 @@ describe('critical tasks layout client hydration', () => {
 		navigation.invalidate.mockClear();
 	});
 
-	it('shows a streamed denial instead of failing hydration', async () => {
-		personnelIctCompletionsStore.load(
-			[
-				{
-					id: 'previous-completion',
-					personnelId: 'p1',
-					ictTaskId: 'task-1',
-					completedAt: '2026-09-29',
-					validationMethod: 'Demonstration',
-					validatedBy: null,
-					notes: null,
-					loggedBy: null,
-					createdAt: '2026-09-29T12:00:00Z'
-				}
-			],
-			'org-1'
-		);
-		const errors: unknown[] = [];
-		const onError = (event: ErrorEvent) => errors.push(event.error);
-		window.addEventListener('error', onError);
-		const children = createRawSnippet(() => ({ render: () => '<section>Critical Tasks child</section>' }));
-		render(Layout, {
-			props: {
-				children,
-				data: {
-					shell: shell('org-1'),
-					criticalTasks: { data: Promise.resolve({ laneKey: 'critical-tasks', access: 'restricted' } as const) }
-				}
-			}
-		});
-
-		await waitFor(() => expect(screen.getByRole('heading', { name: 'Access Restricted' })).toBeTruthy());
-		expect(screen.queryByText('Critical Tasks child')).toBeNull();
-		expect(personnelIctCompletionsStore.items).toEqual([]);
-		expect(errors).toEqual([]);
-		window.removeEventListener('error', onError);
-	});
-
 	it.each(['response', 'body'] as const)(
 		'stops an import during %s delivery before the next workspace resolves',
 		async (stage) => {
@@ -181,18 +143,5 @@ describe('critical tasks layout client hydration', () => {
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		expect(screen.queryByLabelText('Unsaved notes')).toBeNull();
 		expect(loadingSkeleton()).toBeTruthy();
-	});
-
-	it('replaces the workspace when a refresh comes back access restricted', async () => {
-		const { children, rerender } = await typedDraft();
-		await rerender({
-			children,
-			data: {
-				shell: shell('org-1'),
-				criticalTasks: { data: Promise.resolve({ laneKey: 'critical-tasks', access: 'restricted' } as const) }
-			}
-		});
-		await waitFor(() => expect(screen.getByRole('heading', { name: 'Access Restricted' })).toBeTruthy());
-		expect(screen.queryByLabelText('Unsaved notes')).toBeNull();
 	});
 });

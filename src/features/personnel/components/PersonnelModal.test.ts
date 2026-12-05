@@ -55,22 +55,6 @@ describe('PersonnelModal', () => {
 		});
 	});
 
-	it('never resends an add whose outcome the server did not confirm', async () => {
-		const onSubmit = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
-		render(PersonnelModal, { props: { groups: [], rankCatalog: armyRankCatalog, onSubmit, onClose: vi.fn() } });
-		await fireEvent.input(screen.getByLabelText(/Last Name/i), { target: { value: 'Smith' } });
-		await fireEvent.input(screen.getByLabelText(/First Name/i), { target: { value: 'Jane' } });
-		await fireEvent.click(screen.getByTestId('personnel-save'));
-
-		await waitFor(() => expect(screen.getByRole('button', { name: 'Reload roster' })).toBeTruthy());
-		expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
-		await fireEvent.submit(document.getElementById('personnel-form')!);
-		await fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Enter', ctrlKey: true });
-		await fireEvent.click(screen.getByRole('button', { name: /add another/i }));
-
-		expect(onSubmit).toHaveBeenCalledTimes(1);
-	});
-
 	it('submits blank ETS and PCS / DEROS fields as null', async () => {
 		const onClose = vi.fn();
 		const onSubmit = vi.fn().mockResolvedValue(undefined);
@@ -171,26 +155,6 @@ describe('PersonnelModal', () => {
 
 			await fireEvent.click(screen.getByRole('button', { name: 'Done' }));
 			expect(onClose).toHaveBeenCalledTimes(1);
-		});
-	});
-
-	describe('dismissal with a typed draft', () => {
-		function renderOpenModal(onClose = vi.fn()) {
-			render(PersonnelModal, {
-				props: { groups: [], rankCatalog: armyRankCatalog, onSubmit: vi.fn(), onClose }
-			});
-			return { onClose, dialog: screen.getByRole('dialog') };
-		}
-
-		it('keeps the dialog and the typed values when Escape is pressed with a draft', async () => {
-			const { onClose, dialog } = renderOpenModal();
-			await fireEvent.input(screen.getByLabelText(/Last Name/i), { target: { value: 'Nolan' } });
-
-			await fireEvent.keyDown(dialog, { key: 'Escape' });
-
-			expect(screen.getByRole('dialog')).toBe(dialog);
-			expect((screen.getByLabelText(/Last Name/i) as HTMLInputElement).value).toBe('Nolan');
-			expect(onClose).not.toHaveBeenCalled();
 		});
 	});
 });

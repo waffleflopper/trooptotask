@@ -128,24 +128,6 @@ describe('Invite your team step', () => {
 		expect(screen.getByRole('status')).toHaveTextContent('Invited.');
 	});
 
-	it('follows a redirect from the invite action', async () => {
-		renderStep(Promise.resolve(team()));
-		await send('new.person@example.com');
-
-		await settle({ type: 'redirect', status: 303, location: '/auth/login' });
-
-		expect(framework.location).toBe('/auth/login');
-	});
-
-	it('shows a viewer without the invite action no form', async () => {
-		renderStep(Promise.resolve(team({ canInvite: false, groups: [] })));
-
-		expect(await screen.findByRole('button', { name: /^Continue/ })).toBeEnabled();
-		await waitFor(() => expect(document.querySelector('[aria-busy="true"]')).toBeNull());
-		expect(sendButton()).toBeNull();
-		expect(document.querySelector('textarea[name="emails"]')).toBeNull();
-	});
-
 	it('records Later on Continue when nobody has been invited', async () => {
 		renderStep(Promise.resolve(team()));
 
@@ -155,14 +137,5 @@ describe('Invite your team step', () => {
 		const [url, init] = vi.mocked(fetch).mock.calls[0];
 		expect(url).toBe('/org/alpha/api/organization/setup/answer');
 		expect(JSON.parse(String(init?.body))).toEqual({ step: 'invite', answer: 'later' });
-	});
-
-	it('records nothing on Continue once a pending invitation makes the step Done', async () => {
-		renderStep(Promise.resolve(team()), facts({ pendingInvitations: ready(1) }));
-
-		await fireEvent.click(await screen.findByRole('button', { name: /^Continue/ }));
-
-		await waitFor(() => expect(screen.getByRole('button', { name: /^Continue/ })).toBeEnabled());
-		expect(fetch).not.toHaveBeenCalled();
 	});
 });

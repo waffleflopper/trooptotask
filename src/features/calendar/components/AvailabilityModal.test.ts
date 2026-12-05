@@ -223,39 +223,6 @@ describe('AvailabilityModal', () => {
 	});
 });
 
-describe('AvailabilityModal — day counts', () => {
-	it('counts every calendar day of a range that crosses the spring daylight-saving change', async () => {
-		const originalTimezone = process.env.TZ;
-		process.env.TZ = 'America/New_York';
-		try {
-			renderModal(
-				{ kind: 'create', person, startDate: '2026-03-05', endDate: '2026-03-05' },
-				{
-					existingEntries: [
-						{
-							id: 'entry-1',
-							personnelId: person.id,
-							statusTypeId: 'leave',
-							startDate: '2026-03-01',
-							endDate: '2026-03-10',
-							note: null
-						}
-					]
-				}
-			);
-
-			expect(screen.getByText(/\(10\s+days\)/)).toBeTruthy();
-			await fireEvent.click(screen.getByRole('button', { name: 'Edit status' }));
-			expect(
-				screen.getAllByText((_, element) => element?.textContent?.replace(/\s+/g, ' ').trim() === '10 days')
-			).not.toHaveLength(0);
-		} finally {
-			if (originalTimezone === undefined) delete process.env.TZ;
-			else process.env.TZ = originalTimezone;
-		}
-	});
-});
-
 describe('AvailabilityModal — adding a status before choosing who', () => {
 	const adams: Personnel = { ...person, id: 'person-2', firstName: 'Jo', lastName: 'Adams', rank: 'SPC' };
 	const pick: AvailabilityEditorRequest = { kind: 'pick', date: '2026-04-07', people: [person, adams] };

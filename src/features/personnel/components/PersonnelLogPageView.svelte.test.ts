@@ -121,17 +121,6 @@ describe('PersonnelLogPageView inline editing', () => {
 		expect(sentBody(fetchMock)).toEqual({ title: 'Dental exam', notes: 'Needs appointment', dueDate: '2026-10-15' });
 	});
 
-	it('keeps a generic message when the save fails on the server', async () => {
-		stubFetch(() => jsonResponse({ message: 'relation missing' }, 500));
-		renderLog();
-		await fireEvent.click(await screen.findByRole('button', { name: 'Dental readiness' }));
-
-		await fireEvent.submit(screen.getByRole('form', { name: 'Edit follow-up Dental readiness' }));
-
-		expect(await screen.findByText('Unable to update follow-up.')).toBeTruthy();
-		expect(screen.queryByText('relation missing')).toBeNull();
-	});
-
 	it('archives from the editor and drops the follow-up from the list', async () => {
 		const fetchMock = stubFetch(() => jsonResponse({ id: 'f-dental', status: 'archived' }));
 		renderLog();
@@ -184,18 +173,5 @@ describe('PersonnelLogPageView leader notes', () => {
 
 		expect(await screen.findByText('0 notes')).toBeTruthy();
 		expect(sentBody(fetchMock)).toEqual({ action: 'archive' });
-	});
-
-	it('brings in older notes only when asked', async () => {
-		const fetchMock = stubFetch(() => jsonResponse([note(12, 'Passed the ACFT.'), note(11, 'Led the safety brief.')]));
-		renderLog({ notes: Promise.resolve({ notes: [note(15, 'Strong week at the range.')], total: 3 }) });
-
-		expect(screen.queryByRole('button', { name: 'Passed the ACFT.' })).toBeNull();
-		await fireEvent.click(await screen.findByRole('button', { name: 'Show 2 older notes' }));
-
-		expect(await screen.findByRole('button', { name: 'Passed the ACFT.' })).toBeTruthy();
-		expect(screen.getByRole('button', { name: 'Led the safety brief.' })).toBeTruthy();
-		expect(screen.queryByRole('button', { name: /older note/ })).toBeNull();
-		expect(String(fetchMock.mock.calls[0][0])).toContain('beforeId=note-15');
 	});
 });

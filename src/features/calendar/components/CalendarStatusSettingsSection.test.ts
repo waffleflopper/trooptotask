@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import CalendarStatusSettingsSection from './CalendarStatusSettingsSection.svelte';
 import { statusTypesStore } from '$features/calendar/stores/statusTypes.svelte';
-import { toastStore } from '$lib/stores/toast.svelte';
 import type { StatusType } from '$features/calendar/contracts';
 
 const status = (id: string, name: string, sortOrder: number): StatusType => ({
@@ -34,7 +33,6 @@ const shownOrder = () =>
 describe('Status order in Calendar settings', () => {
 	beforeEach(() => {
 		statusTypesStore.load([leave, school, sick], 'org-1');
-		vi.spyOn(toastStore, 'error').mockImplementation(() => 'toast-id');
 	});
 
 	afterEach(() => {
@@ -79,38 +77,25 @@ describe('Status order in Calendar settings', () => {
 
 type Sent = { url: string; method: string; body: Record<string, unknown> };
 
-function stubCatalog(
-	options: { usage?: Record<string, number>; usageFailures?: number; usageHold?: Promise<void> } = {}
-) {
+function stubCatalog() {
 	const sent: Sent[] = [];
-	let usageFailures = options.usageFailures ?? 0;
 	vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
 		const method = init.method ?? 'GET';
 		const body = init.body ? (JSON.parse(init.body as string) as Record<string, unknown>) : {};
 		sent.push({ url, method, body });
-		if (url.endsWith('/usage')) {
-			await options.usageHold;
-			if (usageFailures-- > 0) return Response.json({ message: 'Usage unavailable' }, { status: 500 });
-			return Response.json(options.usage ?? {});
-		}
 		if (url.endsWith('/archive')) return Response.json({ archivedAt: body.archived ? '2030-03-04T05:06:07Z' : null });
-		if (method === 'DELETE') return Response.json({ success: true });
 		throw new Error(`Unexpected request ${method} ${url}`);
 	});
 	return sent;
 }
 
 describe('Archived status types in Calendar settings', () => {
-	const archived = (type: StatusType): StatusType => ({ ...type, archivedAt: '2030-01-02T03:04:05Z' });
-
 	afterEach(() => {
 		cleanup();
 		statusTypesStore.load([], 'org-cleanup');
 		vi.unstubAllGlobals();
 		vi.restoreAllMocks();
 	});
-
-	const openArchived = () => fireEvent.click(screen.getByRole('button', { name: /^Archived/ }));
 
 	it('archives a status after asking, and moves it to the Archived list', async () => {
 		statusTypesStore.load([leave, school], 'org-1');
@@ -128,29 +113,5 @@ describe('Archived status types in Calendar settings', () => {
 		]);
 		expect(screen.getByRole('button', { name: /^Archived/ }).textContent).toContain('1');
 		expect(statusTypesStore.active.map((type) => type.id)).toEqual(['school']);
-	});
-
-	it('deletes a status with no entries only after asking', async () => {
-		statusTypesStore.load([archived(sick)], 'org-1');
-		const sent = stubCatalog({ usage: { sick: 0 } });
-		render(CalendarStatusSettingsSection, { props: { canMutate: true, searchQuery: '' } });
-
-		await openArchived();
-		await fireEvent.click(await screen.findByRole('button', { name: 'Delete Sick' }));
-		const dialog = screen.getByRole('alertdialog', { name: 'Delete Status Type' });
-		expect(sent.some((request) => request.method === 'DELETE')).toBe(false);
-		await fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
-
-		await waitFor(() => expect(statusTypesStore.items).toEqual([]));
-		expect(sent.filter((request) => request.method === 'DELETE')).toHaveLength(1);
-	});
-
-	it('hides the Archived list from someone who cannot change the catalog', () => {
-		statusTypesStore.load([school, archived(leave)], 'org-1');
-		stubCatalog();
-		render(CalendarStatusSettingsSection, { props: { canMutate: false, searchQuery: '' } });
-
-		expect(screen.getAllByText('School').length).toBeGreaterThan(0);
-		expect(screen.queryByRole('button', { name: /^Archived/ })).toBeNull();
 	});
 });

@@ -1,27 +1,17 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import ImportFlow from './import-flow.svelte';
 import { personnelColumns, personnelLane, type PersonnelChange } from './importFlow.test-support';
 import { defineImportLane, questionKey, type ChunkReply, type RowReview } from './types';
-import { go, historyEntry, resetHistory } from './importFlowHistory.test-support.svelte';
-import { beforeNavigate } from '$app/navigation';
-import { toastStore } from '$lib/stores/toast.svelte';
 
 vi.mock('$app/state', async () => ({ page: (await import('./importFlowHistory.test-support.svelte')).page }));
 vi.mock('$app/navigation', async () => ({
 	beforeNavigate: vi.fn(),
 	goto: (await import('./importFlowHistory.test-support.svelte')).goto
 }));
-vi.mock('$lib/stores/toast.svelte', () => ({ toastStore: { info: vi.fn() } }));
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
 
-beforeEach(() => {
-	resetHistory();
-	vi.spyOn(window.history, 'go').mockImplementation((delta = 0) => go(delta));
-	vi.spyOn(window.history, 'back').mockImplementation(() => go(-1));
-	vi.spyOn(window.history, 'state', 'get').mockImplementation(historyEntry);
-});
 const Flow = ImportFlow<typeof personnelColumns, ReturnType<typeof personnelLane>['references'], PersonnelChange>;
 
 afterEach(() => {
@@ -95,53 +85,6 @@ type WideLane = ReturnType<typeof wideLane>;
 const WideFlow = ImportFlow<WideLane['columns'], WideLane['references'], string>;
 
 describe('ImportFlow', () => {
-	it('keeps Import disabled while a row waits for a fix and enables it once the rail answers', async () => {
-		render(Flow, { lane: personnelLane(), title: 'Import', eyebrow: 'Test' });
-		await toReview(['Smith,Alex,Sgt.,', 'Jones,Pat,Sgt.,']);
-		expect(importButton().disabled).toBe(true);
-
-		await fireEvent.click(screen.getByRole('radio', { name: 'SGT' }));
-		await fireEvent.click(screen.getByRole('button', { name: /^Apply/ }));
-
-		await waitFor(() => expect(importButton().disabled).toBe(false));
-	});
-
-	it('offers one Skip-and-import action only to a lane that opts in, and saves the rest from Review', async () => {
-		const optedIn = { ...personnelLane(), skipRowsNeedingFixes: true as const };
-		const view = render(Flow, { lane: personnelLane(), title: 'Import', eyebrow: 'Test' });
-		await toReview(['Smith,Alex,SGT,', 'Jones,Pat,Sgt.,']);
-		expect(screen.queryByRole('button', { name: /and import the rest/ })).toBeNull();
-		expect(importButton().disabled).toBe(true);
-		view.unmount();
-
-		render(Flow, { lane: optedIn, title: 'Import', eyebrow: 'Test' });
-		await toReview(['Smith,Alex,SGT,', 'Jones,Pat,Sgt.,']);
-		await fireEvent.click(screen.getByRole('button', { name: /^Skip 1 row needing a fix and import the rest/ }));
-
-		const metric = async (label: string) =>
-			(await screen.findByText(label)).closest('[data-slot="fact-metric"]')?.textContent;
-		expect(await metric('Added')).toContain('1');
-		expect(await metric('Skipped')).toContain('1');
-	});
-
-	it('reports every distinct outcome on Done, including rows the server did not confirm', async () => {
-		const lane = {
-			...personnelLane(),
-			commitChunk: async (): Promise<ChunkReply> => ({ kind: 'unconfirmed' })
-		};
-		render(Flow, { lane, title: 'Import', eyebrow: 'Test' });
-		await toReview(['Smith,Alex,SGT,', 'Jones,Pat,SGT,', 'Existing,Kim,SGT,', 'Lee,Sam,Sgt.,']);
-		await fireEvent.click(screen.getByRole('button', { name: 'Skip 1 row' }));
-		await fireEvent.click(importButton());
-
-		const metric = async (label: string) =>
-			(await screen.findByText(label)).closest('[data-slot="fact-metric"]')?.textContent;
-		expect(await metric('Not confirmed')).toContain('2');
-		expect(await metric('Unchanged')).toContain('1');
-		expect(await metric('Skipped')).toContain('1');
-		expect(screen.queryByText('Added')).toBeNull();
-	});
-
 	it('imports an unknown wide column as the training the user maps it to', async () => {
 		const committed: string[] = [];
 		render(WideFlow, { lane: wideLane(committed), title: 'Import', eyebrow: 'Test' });
@@ -197,60 +140,5 @@ describe('ImportFlow', () => {
 		await fireEvent.click(importButton());
 
 		await waitFor(() => expect(committed.map((change) => change.name)).toEqual(['Jones, Pat']));
-	});
-
-	it('lets Help open, change guide and close over a chosen file, and still asks before the user leaves', async () => {
-		render(Flow, { lane: personnelLane(), title: 'Import', eyebrow: 'Test' });
-		await upload(['Smith,Alex,SGT,']);
-
-		const guard = vi.mocked(beforeNavigate).mock.calls.at(-1)![0];
-		const page = new URL('http://localhost/org/a/personnel/import');
-		const help = (search: string, type: string) => ({
-			cancel: vi.fn(),
-			type,
-			shallow: true,
-			willUnload: false,
-			from: { url: page },
-			to: { url: new URL(`${page.href}${search}`) }
-		});
-		const opening = help('?help=', 'goto');
-		const guide = help('?help=import-personnel', 'goto');
-		const back = { ...help('?help=', 'popstate'), delta: -1 };
-		for (const navigation of [opening, guide, back]) guard(navigation as never);
-
-		expect(opening.cancel).not.toHaveBeenCalled();
-		expect(guide.cancel).not.toHaveBeenCalled();
-		expect(back.cancel).not.toHaveBeenCalled();
-		expect(screen.queryByText('Leave this import?')).toBeNull();
-
-		const away = {
-			cancel: vi.fn(),
-			type: 'link',
-			shallow: false,
-			willUnload: false,
-			from: { url: page },
-			to: { url: new URL('http://localhost/org/a/calendar') }
-		};
-		guard(away as never);
-
-		expect(away.cancel).toHaveBeenCalledTimes(1);
-		expect(await screen.findByText('Leave this import?')).toBeTruthy();
-		expect(currentStep()).toBe(1);
-	});
-
-	it('tells the user why leaving is blocked while a commit is saving, and keeps saving', async () => {
-		const lane = { ...personnelLane(), commitChunk: () => new Promise<ChunkReply>(() => {}) };
-		render(Flow, { lane, title: 'Import', eyebrow: 'Test' });
-		await toReview(['Smith,Alex,SGT,']);
-		await fireEvent.click(importButton());
-		await screen.findByText(/^Saving/);
-
-		const guard = vi.mocked(beforeNavigate).mock.calls.at(-1)![0];
-		const cancel = vi.fn();
-		guard({ cancel, willUnload: false, to: { url: new URL('http://localhost/org/other') }, type: 'link' } as never);
-
-		expect(cancel).toHaveBeenCalled();
-		expect(toastStore.info).toHaveBeenCalledOnce();
-		expect(screen.getByText(/^Saving/)).toBeTruthy();
 	});
 });

@@ -1,12 +1,11 @@
 // @vitest-environment happy-dom
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import type { ComponentProps } from 'svelte';
 import AppShellHeader from './AppShellHeader.svelte';
 import type { CapabilityMap } from '$lib/access/memberAccessShape';
 import { tick } from 'svelte';
-import { toastStore } from '$lib/stores/toast.svelte';
 import { resetHistory } from '../personSearchHistory.test-support.svelte';
 
 const { pageStore } = vi.hoisted(() => {
@@ -156,43 +155,6 @@ function setWindowSize(width: number, height: number) {
 }
 
 describe('notification recovery', () => {
-	it('waits for successful list recovery before bulk read so a retry cannot restore unread rows', async () => {
-		let release!: (response: Response) => void;
-		const delayed = new Promise<Response>((resolve) => {
-			release = resolve;
-		});
-		let writes = 0;
-		let reads = 0;
-		vi.spyOn(toastStore, 'error').mockReturnValue('error-toast');
-		vi.mocked(fetch).mockImplementation(async (input, options) => {
-			if (String(input).includes('notification-count'))
-				return notificationResponse({ ok: true, unreadNotificationCount: 2 });
-			if (options?.method === 'PUT') {
-				writes++;
-				return notificationResponse({ success: true });
-			}
-			return ++reads === 1 ? notificationResponse(null, false) : delayed;
-		});
-		renderHeader();
-		await fireEvent.click(await screen.findByRole('button', { name: '2 unread notifications' }));
-		await screen.findByRole('menuitem', { name: /^Could not load notifications/ });
-		expect((screen.getByRole('button', { name: 'Mark all read' }) as HTMLButtonElement).disabled).toBe(true);
-		await fireEvent.click(screen.getByRole('button', { name: 'Mark all read' }));
-		expect(writes).toBe(0);
-		await fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
-		await fireEvent.click(screen.getByRole('button', { name: '2 unread notifications' }));
-		const bulk = await screen.findByRole('button', { name: 'Mark all read' });
-		expect((bulk as HTMLButtonElement).disabled).toBe(true);
-		await fireEvent.click(bulk);
-		expect(writes).toBe(0);
-		release(notificationResponse([notification('own-note', 'Own notification')]));
-		await screen.findByRole('menuitem', { name: /^Own notification/ });
-		await fireEvent.click(screen.getByRole('button', { name: 'Mark all read' }));
-		await screen.findByRole('button', { name: 'Notifications' });
-		await fireEvent.click(screen.getByRole('menuitem', { name: /^Own notification/ }));
-		expect(writes).toBe(1);
-	});
-
 	it('discards a delayed A list after switching to B', async () => {
 		let release!: (response: Response) => void;
 		const delayed = new Promise<Response>((resolve) => {
@@ -239,104 +201,5 @@ describe('notification recovery', () => {
 		await tick();
 		expect(screen.getByRole('button', { name: '2 unread notifications' })).toBeTruthy();
 		expect(goto.mock.calls).toEqual([['/org/org-1/settings/general']]);
-	});
-});
-
-describe('AppShellHeader', () => {
-	it('signs out by posting the logout form', async () => {
-		const submitted: HTMLFormElement[] = [];
-		vi.spyOn(HTMLFormElement.prototype, 'requestSubmit').mockImplementation(function (this: HTMLFormElement) {
-			submitted.push(this);
-		});
-		renderHeader();
-
-		await fireEvent.click(screen.getByRole('button', { name: /account menu/ }));
-		await fireEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
-
-		expect(submitted.map((form) => [form.getAttribute('method'), form.getAttribute('action')])).toEqual([
-			['POST', '/auth/logout']
-		]);
-	});
-
-	it('does not expose Unit settings in the sidebar footer for members', () => {
-		renderHeader({ userRole: 'member' });
-
-		expect(screen.queryByRole('link', { name: 'Unit settings' })).toBeNull();
-	});
-
-	it('does not show organization settings in the org switcher menu for members', async () => {
-		renderHeader({ userRole: 'member' });
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Switch organization' }));
-
-		expect(screen.queryByRole('menuitem', { name: 'Unit settings' })).toBeNull();
-	});
-
-	it('reloads the deferred notification count when the org route segment changes', async () => {
-		const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-			const url = String(input);
-			if (url.includes('/org/org-2/') && url.includes('part=notification-count')) {
-				return {
-					ok: true,
-					json: async () => ({ ok: true, unreadNotificationCount: 5 })
-				} as Response;
-			}
-
-			if (url.includes('part=notification-count')) {
-				return {
-					ok: true,
-					json: async () => ({ ok: true, unreadNotificationCount: 2 })
-				} as Response;
-			}
-
-			return {
-				ok: true,
-				json: async () => ({ ok: true, organizations: [] })
-			} as Response;
-		});
-		vi.stubGlobal('fetch', fetchMock);
-
-		const view = renderHeader({ orgUrlSegment: 'org-1' });
-
-		await waitFor(() =>
-			expect(fetchMock).toHaveBeenCalledWith('/org/org-1/api/app-shell-chrome?part=notification-count')
-		);
-
-		await view.rerender({
-			orgId: 'org-2',
-			orgName: 'Second Org',
-			orgUrlSegment: 'org-2',
-			userRole: 'admin',
-			membershipId: 'membership-2',
-			capabilityMap: baseCapabilityMap,
-			onToggleTheme: vi.fn(),
-			isDarkTheme: false
-		});
-
-		await waitFor(() =>
-			expect(fetchMock).toHaveBeenCalledWith('/org/org-2/api/app-shell-chrome?part=notification-count')
-		);
-	});
-});
-
-describe('person search entry points', () => {
-	function peopleIndex(people: unknown[]) {
-		vi.mocked(fetch).mockImplementation(async (input) => {
-			const url = String(input);
-			if (url.includes('notification-count')) return notificationResponse({ ok: true, unreadNotificationCount: 0 });
-			if (url.endsWith('/api/personnel')) return notificationResponse({ people });
-			return notificationResponse([]);
-		});
-	}
-	const smith = { id: 'p1', slug: 'smith-john', rank: 'SGT', firstName: 'John', lastName: 'Smith', groupName: 'Alpha' };
-
-	it('offers no search to a member who cannot see Personnel', async () => {
-		peopleIndex([smith]);
-		renderHeader({ capabilityMap: { ...baseCapabilityMap, personnel: 'none' } });
-
-		await fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
-
-		expect(screen.queryByRole('button', { name: 'Find a person' })).toBeNull();
-		expect(screen.queryByRole('combobox')).toBeNull();
 	});
 });

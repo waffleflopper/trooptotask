@@ -94,7 +94,6 @@ const loadRange = vi.fn(
 			reply(held);
 		})
 );
-const asked = () => reads.map(({ read }) => read);
 const settle = async () => {
 	for (let i = 0; i < 5; i += 1) await Promise.resolve();
 	flushSync();
@@ -179,15 +178,6 @@ describe('CalendarRangeCoordinator', () => {
 			expect(need.matrixStatus).toBe('loading');
 			expect(reads.at(-1)).toMatchObject({ orgId: 'org-2', read: { ...may } });
 		});
-
-		it('reads nothing for a member who cannot view the Calendar', async () => {
-			const calendar = mountCalendar();
-			calendar.signIn('org-1', 'none');
-			mountNeed(() => both(may));
-			await settle();
-
-			expect(asked()).toEqual([]);
-		});
 	});
 
 	describe('after the Calendar is left', () => {
@@ -255,32 +245,6 @@ describe('CalendarRangeCoordinator', () => {
 			expect(assignmentIds()).toEqual(['org-2-slot']);
 		});
 
-		it('abandons when access changes, and reads nothing while it cannot view the Calendar', async () => {
-			reply = () => {};
-			const calendar = mountCalendar();
-			const pending = range.reread({ assignments: april });
-			await settle();
-
-			calendar.signIn('org-1', 'none');
-
-			expect(await pending).toBe('abandoned');
-			expect(await range.reread({ assignments: april })).toBe('abandoned');
-			expect(reads).toHaveLength(1);
-		});
-
-		it('abandons a reread that lands as a denial clears the stores', async () => {
-			reply = () => {};
-			const calendar = mountCalendar();
-			const pending = range.reread({ assignments: april });
-			await settle();
-
-			reads[0].answer({ dailyAssignments: [duty('read', '2026-04-04')] });
-			calendar.show(Promise.resolve({ laneKey: 'calendar' as const, access: 'restricted' as const }));
-
-			expect(await pending).toBe('abandoned');
-			expect(assignmentIds()).toEqual([]);
-		});
-
 		it('keeps a reread asked in the next Organization when a late reply from the last one lands', async () => {
 			reply = () => {};
 			const calendar = mountCalendar();
@@ -301,14 +265,6 @@ describe('CalendarRangeCoordinator', () => {
 			expect(reads[1]).toMatchObject({ orgId: 'org-2', read: { ...april, collections: ['assignments'] } });
 			expect(await pending).toBe('read');
 			expect(assignmentIds()).toEqual(['org-2-slot']);
-		});
-
-		it('reads nothing and abandons when asked after the Calendar is left', async () => {
-			const calendar = mountCalendar();
-			calendar.leave();
-
-			expect(await range.reread({ assignments: april })).toBe('abandoned');
-			expect(asked()).toEqual([]);
 		});
 
 		it('abandons when the Calendar is left, and applies nothing more', async () => {

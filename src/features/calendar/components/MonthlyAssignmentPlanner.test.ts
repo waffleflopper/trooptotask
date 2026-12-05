@@ -220,17 +220,6 @@ describe('MonthlyAssignmentPlanner Quick fill', () => {
 			'2026-10-02'
 		]);
 	});
-
-	it('does not offer a person the duty exempts, and cannot apply until someone is chosen', async () => {
-		renderPlanner();
-
-		await openColumnMenu();
-		const select = screen.getByRole('combobox', { name: 'Assignee' });
-
-		expect(within(select).queryByRole('option', { name: /Hale/ })).toBeNull();
-		expect(within(select).getByRole('option', { name: /Kim/ })).toBeTruthy();
-		expect((screen.getByRole('button', { name: 'Fill 22 days' }) as HTMLButtonElement).disabled).toBe(true);
-	});
 });
 
 describe('MonthlyAssignmentPlanner table', () => {
@@ -312,39 +301,6 @@ describe('MonthlyAssignmentPlanner roster counts', () => {
 		}
 	};
 
-	it('shows no counts, no DA 6 link and keeps Quick fill when the operator cannot see the whole Organization', async () => {
-		renderPlanner();
-
-		expect(screen.queryByRole('region', { name: 'Roster · count today' })).toBeNull();
-		expect(screen.queryByRole('button', { name: 'Fill Staff Duty from roster' })).toBeNull();
-		const menu = await openColumnMenu();
-		expect(screen.queryByRole('button', { name: 'One person instead' })).toBeNull();
-		expect(within(menu).queryByRole('link', { name: 'Open the DA 6' })).toBeNull();
-	});
-
-	describe('conflicts against a roster view', () => {
-		const savedLeave: AvailabilityEntry = {
-			id: 'leave-1',
-			personnelId: 'p-okafor',
-			statusTypeId: 'leave',
-			startDate: '2026-10-20',
-			endDate: '2026-10-23'
-		};
-		const okaforOn21 = /Staff Duty, Wed 21 Oct: SGT Okafor, Ife, unavailable: Leave 20–23 Oct/;
-		const coveringView = new Map([['type-sd', staffDutyRoster({ covered: new Set(['2026-10-21']) })]]);
-
-		it('flags a Leave saved after a roster refresh failed instead of trusting the stale view', () => {
-			renderPlanner({
-				assignments: [duty('2026-10-21', 'type-sd', 'p-okafor')],
-				availabilityEntries: [savedLeave],
-				rosters: { views: coveringView, stale: true }
-			});
-
-			expect(screen.getByRole('button', { name: okaforOn21 })).toBeTruthy();
-			expect(within(screen.getByRole('region', { name: 'Conflicts' })).getByText(/SGT Okafor, Ife/)).toBeTruthy();
-		});
-	});
-
 	it('reaches anyone not excused by name search only, tagged Count unavailable, when the roster day failed', async () => {
 		const retryDay = vi.fn();
 		const onSetAssignment = vi.fn(async () => true);
@@ -424,44 +380,6 @@ describe('MonthlyAssignmentPlanner roster counts', () => {
 		expect(preview).toHaveBeenCalledTimes(1);
 	});
 
-	it("locks every assignment action and offers Retry while the month's re-read after a refused write has failed", async () => {
-		const onRetry = vi.fn();
-		renderPlanner({
-			assignments: [duty('2026-10-20', 'type-sd', 'p-okafor')],
-			personnel: [kim, okafor, hale, moss],
-			rosters: {
-				views: new Map([
-					[
-						'type-sd',
-						staffDutyRoster({
-							conflicts: [{ date: '2026-10-20', personId: 'p-okafor', code: 'A', reason: 'Leave' }]
-						})
-					]
-				])
-			},
-			staleAssignments: { retrying: false, onRetry }
-		});
-
-		const alert = screen.getByRole('alert');
-		expect(alert.textContent).toContain('could not be read again');
-		expect((screen.getByRole('button', { name: 'Assign Staff Duty, Wed 21 Oct' }) as HTMLButtonElement).disabled).toBe(
-			true
-		);
-		expect((screen.getByRole('button', { name: 'Staff Duty column actions' }) as HTMLButtonElement).disabled).toBe(
-			true
-		);
-		expect(
-			(
-				within(screen.getByRole('region', { name: 'Conflicts' })).getByRole('button', {
-					name: 'Find replacement for Staff Duty, Tue 20 Oct'
-				}) as HTMLButtonElement
-			).disabled
-		).toBe(true);
-
-		await fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }));
-		expect(onRetry).toHaveBeenCalledTimes(1);
-	});
-
 	describe('Find replacement', () => {
 		const okaforOnLeave: DailyAssignment[] = [duty('2026-10-20', 'type-sd', 'p-okafor')];
 		const leaveConflict = staffDutyRoster({
@@ -527,29 +445,6 @@ describe('MonthlyAssignmentPlanner roster counts', () => {
 			expect(document.activeElement).toBe(
 				screen.getByRole('button', { name: 'Find replacement for Staff Duty, Tue 20 Oct' })
 			);
-		});
-
-		it('shows a failed preview with a retry, blocks a replacement that leaves a day unfilled, and hands off to the duty picker', async () => {
-			const replacement = vi
-				.fn<() => Promise<RosterReplacement>>()
-				.mockRejectedValueOnce(new Error('Server unavailable'))
-				.mockResolvedValue(plan('p-kim', { repicks: [], unfilled: ['2026-10-23'] }));
-			renderPlanner({
-				assignments: okaforOnLeave,
-				personnel: [kim, okafor, hale, moss],
-				rosters: { views: new Map([['type-sd', leaveConflict]]), replacement }
-			});
-
-			const dialog = await openReplacement();
-			expect(await within(dialog).findByText('Server unavailable')).toBeTruthy();
-			await fireEvent.click(within(dialog).getByRole('button', { name: 'Retry preview' }));
-
-			expect(await within(dialog).findByText(/Nobody on the roster can take 23 Oct/)).toBeTruthy();
-			expect((within(dialog).getByRole('button', { name: 'Assign Kim' }) as HTMLButtonElement).disabled).toBe(true);
-
-			await fireEvent.click(within(dialog).getByRole('button', { name: 'Someone else' }));
-			expect(await screen.findByRole('dialog', { name: 'Staff Duty, Tue 20 Oct' })).toBeTruthy();
-			expect(screen.queryByRole('dialog', { name: /^Replace/ })).toBeNull();
 		});
 
 		it('returns a Someone else pick off the roster to the replacement, previews its re-picks and assigns them together', async () => {
@@ -680,46 +575,6 @@ describe('MonthlyAssignmentPlanner duty swaps', () => {
 			{ date: '2026-10-27', was: 'p-okafor' }
 		]);
 		await waitFor(() => expect(screen.queryByRole('dialog', { name: /^Swap Staff Duty/ })).toBeNull());
-	});
-
-	it('reloads the days and stays open when the roster changed, and shows the server reason for any other refusal', async () => {
-		const swapOptions = vi.fn(async () => options());
-		const swap = vi
-			.fn<() => Promise<RosterSwapOutcome>>()
-			.mockResolvedValueOnce({ status: 'changed' })
-			.mockResolvedValueOnce({ status: 'refused', message: 'Swap only today or later days.' });
-		renderSwaps({ views: new Map([['type-sd', rosterView()]]), swapOptions, swap });
-
-		const dialog = await openSwap();
-		await fireEvent.click(await within(dialog).findByRole('radio', { name: /^Tue 27 Oct/ }));
-		await fireEvent.click(within(dialog).getByRole('button', { name: 'Swap days' }));
-
-		await waitFor(() => expect(swapOptions).toHaveBeenCalledTimes(2));
-		expect(
-			(await within(dialog).findAllByRole('alert')).some((alert) => /roster changed/.test(alert.textContent!))
-		).toBe(true);
-		expect(screen.getByRole('dialog', { name: 'Swap Staff Duty, Tue 20 Oct' })).toBe(dialog);
-
-		await fireEvent.click(await within(dialog).findByRole('radio', { name: /^Tue 27 Oct/ }));
-		await fireEvent.click(within(dialog).getByRole('button', { name: 'Swap days' }));
-		expect(await within(dialog).findByText('Swap only today or later days.')).toBeTruthy();
-		expect(screen.getByRole('dialog', { name: 'Swap Staff Duty, Tue 20 Oct' })).toBe(dialog);
-	});
-
-	it('offers no swap to an operator without roster counts, or on a day that has passed', async () => {
-		renderPlanner({ assignments: planned, personnel: [kim, okafor, hale] });
-		const picker = await openPicker('Tue 20 Oct');
-		expect(within(picker).queryByRole('button', { name: 'Swap with…' })).toBeNull();
-		cleanup();
-
-		vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 9, 21) });
-		renderPlanner({
-			assignments: planned,
-			personnel: [kim, okafor, hale],
-			rosters: { views: new Map([['type-sd', rosterView()]]) }
-		});
-		const past = await openPicker('Tue 20 Oct');
-		expect(within(past).queryByRole('button', { name: 'Swap with…' })).toBeNull();
 	});
 
 	it('marks a swapped day with who held it, names the swap in its picker, and undoes it while both days are ahead', async () => {

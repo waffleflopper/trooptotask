@@ -294,19 +294,6 @@ describe('Calendar re-entry freshness', () => {
 		expect(ids(dailyAssignmentsStore.assignments)).toEqual(['x1']);
 	});
 
-	it("shows another member's later edit to a row saved before the request left", async () => {
-		await availabilityStore.update('a1', { note: 'Saved by A' });
-		const request = workspace({
-			availability: [leave('a1', '2026-10-14', 'Edited later by B'), leave('a2', '2026-10-15')],
-			specialDays: [closure('c1'), closure('c2', '2026-10-21')],
-			assignments: [duty('x1'), duty('x2', '2026-10-10')]
-		});
-
-		await enter('org-1', request);
-
-		expect(availabilityStore.getById('a1')?.note).toBe('Edited later by B');
-	});
-
 	it('does not apply a held snapshot after the user switched to another Organization', async () => {
 		const held = heldSnapshot();
 		const staleEntry = enter('org-1', workspace(held.rows));

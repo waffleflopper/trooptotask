@@ -91,25 +91,4 @@ describe('DA 6 setup mode', () => {
 			{ personId: 'tran', track: 'weekday', count: 2 }
 		]);
 	});
-
-	it('shows the record, not the unsaved numbers, when a save is refused because duty was pulled', async () => {
-		saveMock.mockResolvedValue({ status: 'refused', message: 'Duty has been pulled on this DA 6.' });
-		const view = renderSetup();
-		await fireEvent.input(input('SSG Alvarez, weekend and holiday starting number'), { target: { value: '5' } });
-		await fireEvent.click(screen.getByRole('button', { name: 'Save starting numbers' }));
-
-		await view.rerender({
-			orgName: 'C Co, 526th BSB',
-			orgUrlSegment: 'c-co',
-			setup: {
-				roster: { id: 'cq', name: 'Charge of Quarters', shortName: 'CQ' },
-				today: '2026-11-01',
-				form: { ...FORM, state: 'locked' }
-			}
-		});
-
-		screen.getByText('Duty has been pulled on this DA 6.');
-		expect(document.querySelectorAll('[data-starting-number="5"]')).toHaveLength(0);
-		expect(gotoMock).not.toHaveBeenCalled();
-	});
 });

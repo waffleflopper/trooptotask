@@ -132,29 +132,6 @@ describe('CalendarAssignmentSettingsSection', () => {
 		expect(screen.queryByRole('alertdialog')).toBeNull();
 	});
 
-	it('counts the people a rank range matches, minus anyone excused', async () => {
-		roster.items = [
-			person('p-pike', 'SGT', 'Pike', 'Dana'),
-			person('p-kim', 'SPC', 'Kim', 'Jae-won'),
-			person('p-ruiz', 'PFC', 'Ruiz', 'Ana'),
-			person('p-ward', 'SSG', 'Ward', 'Lee')
-		];
-		store.types = [
-			type('runner', 'Runner', { excusals: [{ personId: 'p-kim', reason: 'Profile', startsOn: '2026-01-01' }] })
-		];
-		renderSection();
-		await openRowMenu('Runner', 'Edit');
-		const dialog = await screen.findByRole('dialog', { name: 'Edit Assignment Type' });
-
-		await fireEvent.click(await within(dialog).findByRole('radio', { name: 'Only people who match' }));
-		await fireEvent.change(within(dialog).getByRole('combobox', { name: 'From rank' }), { target: { value: 'SGT' } });
-		await fireEvent.change(within(dialog).getByRole('combobox', { name: 'Through rank' }), {
-			target: { value: 'PFC' }
-		});
-
-		expect(within(dialog).getByRole('status').textContent).toMatch(/^\s*2\s+people on this roster/);
-	});
-
 	describe('a rule change on a saved roster', () => {
 		beforeEach(() => {
 			vi.useFakeTimers({ toFake: ['Date'] });

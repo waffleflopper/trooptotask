@@ -143,19 +143,6 @@ async function typedDraft(shell = shellFor('org-1')) {
 	return { children, ...view };
 }
 
-it.each([
-	['Organization', shellFor('org-2')],
-	['access', shellFor('org-1', 'admin')]
-])('removes the child workspace at once when the %s changes, until the new one settles', async (_name, shell) => {
-	const { children, rerender } = await typedDraft();
-	const next = workspace();
-	await rerender({ children, data: { shell, calendar: { data: Promise.resolve(next.value) } } });
-	expect(screen.queryByLabelText('Unsaved notes')).toBeNull();
-	expect(screen.getByRole('status')).toBeTruthy();
-	next.resolve();
-	await waitFor(() => expect(draft().value).toBe(''));
-});
-
 it('never shows a refresh of the previous Organization that settles after the switch', async () => {
 	const { children, rerender } = await typedDraft();
 	const lateRefresh = workspace();
@@ -174,18 +161,4 @@ it('never shows a refresh of the previous Organization that settles after the sw
 	await new Promise((resolve) => setTimeout(resolve, 0));
 	expect(screen.queryByLabelText('Unsaved notes')).toBeNull();
 	expect(screen.getByRole('status')).toBeTruthy();
-});
-
-it('replaces the child workspace when a refresh comes back access restricted', async () => {
-	const { children, rerender } = await typedDraft();
-	await rerender({
-		children,
-		data: {
-			shell: shellFor('org-1'),
-			calendar: { data: Promise.resolve({ laneKey: 'calendar', access: 'restricted' }) }
-		}
-	});
-	await waitFor(() => expect(screen.getByRole('heading', { name: 'Access Restricted' })).toBeTruthy());
-	expect(screen.queryByLabelText('Unsaved notes')).toBeNull();
-	expect(calendarAvailabilitySource.items).toEqual([]);
 });

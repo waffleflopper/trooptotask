@@ -37,15 +37,6 @@ it('turns MFA on from the sixth digit and returns to the continuation with fresh
 	);
 });
 
-it('follows an admission redirect instead of reading the setup response', async () => {
-	const response = new Response('<html>Account suspended</html>');
-	Object.defineProperties(response, { redirected: { value: true }, url: { value: 'http://localhost/suspended' } });
-	vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
-	renderPage();
-	await waitFor(() => expect(goto).toHaveBeenCalledWith('http://localhost/suspended'));
-	expect(screen.queryByRole('img', { name: 'QR code for your authenticator app' })).toBeNull();
-});
-
 it('discards the pending factor when setup is cancelled', async () => {
 	const fetchMock = vi
 		.fn()

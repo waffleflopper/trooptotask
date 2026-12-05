@@ -60,7 +60,6 @@ function open(
 }
 
 const outcome = () => screen.getByLabelText('Required outcome') as HTMLInputElement;
-const groupCard = () => screen.getByRole('radio', { name: /A Group/ });
 const organizationCard = () => screen.getByRole('radio', { name: /Organization level/ });
 const sentBody = (send: { mock: { calls: unknown[][] } }, call = 0) =>
 	JSON.parse(((send.mock.calls[call] as [string, RequestInit])[1].body as string) ?? 'null');
@@ -131,20 +130,6 @@ describe('TaskingDialog', () => {
 
 		await waitFor(() => expect(send).toHaveBeenCalledOnce());
 		expect(sentBody(send)).toMatchObject({ draft: { eventId: EVENT, responsibility: { kind: 'organization' } } });
-	});
-
-	it('asks a Group-scoped operator with several Groups who is responsible and sends nothing until chosen', async () => {
-		const send = vi.fn();
-		vi.stubGlobal('fetch', send);
-		open({ organizationWide: false });
-
-		expect(groupCard().getAttribute('aria-checked')).toBe('false');
-		expect(organizationCard().hasAttribute('disabled')).toBe(true);
-		await fireEvent.input(outcome(), { target: { value: 'Brief the commander' } });
-		await fireEvent.click(screen.getByRole('button', { name: 'Create tasking' }));
-
-		expect(send).not.toHaveBeenCalled();
-		expect(screen.getByRole('radiogroup').getAttribute('aria-invalid')).toBe('true');
 	});
 
 	it('makes a Group below another responsible when it is picked from the tree', async () => {

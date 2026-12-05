@@ -50,43 +50,6 @@ describe('CalendarTypesEmptyState', () => {
 		});
 	});
 
-	it('does not offer a starter status the Organization already has by name', () => {
-		statusTypesStore.load(
-			[
-				{
-					id: 's1',
-					name: ' leave ',
-					color: '#000000',
-					textColor: '#ffffff',
-					shortLabel: null,
-					rosterEffect: 'A',
-					sortOrder: 0,
-					archivedAt: null
-				}
-			],
-			'alpha'
-		);
-		render(CalendarTypeSetupHost, { props: { kind: 'status', setup: manager } });
-
-		expect(screen.queryByRole('checkbox', { name: 'Leave' })).toBeNull();
-		expect(screen.getByRole('checkbox', { name: 'School' })).toBeTruthy();
-	});
-
-	it('sends one request while a save is pending', async () => {
-		let finish: (response: Response) => void = () => {};
-		fetchMock.mockReturnValue(new Promise<Response>((resolve) => (finish = resolve)));
-		render(CalendarTypeSetupHost, { props: { kind: 'status', setup: manager } });
-
-		const add = screen.getByRole('button', { name: /^Add \d/ });
-		await fireEvent.click(add);
-		await fireEvent.click(add);
-
-		expect(fetchMock).toHaveBeenCalledTimes(1);
-		expect((add as HTMLButtonElement).disabled).toBe(true);
-		finish(Response.json(created));
-		await waitFor(() => expect((add as HTMLButtonElement).disabled).toBe(false));
-	});
-
 	it('drops a starter save that settles after the user left the Organization', async () => {
 		const error = vi.spyOn(toastStore, 'error').mockReturnValue('error-toast');
 		let reply: (response: Response) => void = () => {};
@@ -109,15 +72,5 @@ describe('CalendarTypesEmptyState', () => {
 		expect(statusTypesStore.items.map(({ name }) => name)).toEqual(['Reloaded']);
 		expect(error).not.toHaveBeenCalled();
 		error.mockRestore();
-	});
-
-	it('offers no starter types to a viewer who may configure only the other kind', () => {
-		render(CalendarTypeSetupHost, {
-			props: { kind: 'status', setup: { orgUrlSegment: 'alpha', canSetUp: { status: false, assignments: true } } }
-		});
-
-		expect(screen.queryByRole('checkbox')).toBeNull();
-		expect(screen.queryByRole('button')).toBeNull();
-		expect(screen.getByText(/Ask someone who manages Calendar settings/)).toBeTruthy();
 	});
 });

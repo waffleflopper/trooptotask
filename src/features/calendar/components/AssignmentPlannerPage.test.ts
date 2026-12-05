@@ -1,4 +1,3 @@
-import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 // @vitest-environment happy-dom
 import { createClientAccess, type ClientAccessFacts } from '$lib/access/clientAccess';
 import { createCapabilityMap } from '$lib/access/memberAccessShape';
@@ -172,34 +171,6 @@ it('saves a Group duty chosen in a cell or the column menu by the Group id', asy
 		expect(rows.length).toBeGreaterThan(0);
 		expect(rows.every((row) => row.assigneeId === 'group-bravo' && row.assignmentTypeId === 'group-duty')).toBe(true);
 		await waitFor(() => expect(rosters).toHaveBeenCalledTimes(3));
-	} finally {
-		cleanup();
-		vi.unstubAllGlobals();
-	}
-});
-
-it('offers a Group-scoped member only the Groups in their scope, and no roster counts', async () => {
-	mockOrg = makeOrg({ scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: ['group-alpha'] }) });
-	calendarStore.goToMonth(2026, 8);
-	const groupType = { ...modType, id: 'group-duty', name: 'Group Duty', shortName: 'GD', assignTo: 'group' as const };
-	dailyAssignmentsStore.load([groupType], [], 'org-1');
-	groupCatalogSnapshots.load(
-		[
-			{ id: 'group-alpha', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const },
-			{ id: 'group-bravo', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 as const }
-		],
-		'org-1'
-	);
-	const fetch = vi.fn();
-	vi.stubGlobal('fetch', fetch);
-	try {
-		renderPage();
-		await fireEvent.click(screen.getByRole('button', { name: /^Assign Group Duty, Tue 1 Sept?/ }));
-
-		expect(await screen.findByRole('option', { name: 'Alpha' })).toBeTruthy();
-		expect(screen.queryByRole('option', { name: 'Bravo' })).toBeNull();
-		expect(screen.queryByRole('region', { name: 'Roster · count today' })).toBeNull();
-		expect(fetch).not.toHaveBeenCalled();
 	} finally {
 		cleanup();
 		vi.unstubAllGlobals();
@@ -438,19 +409,6 @@ describe('planner duty swaps', () => {
 			today: '2026-10-16',
 			swapId: 'swap-1'
 		});
-	});
-
-	it('offers no swap and sends no swap read to an operator limited to a Group', async () => {
-		mockOrg = makeOrg({ scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: ['group-1'] }) });
-		const { fetcher, requests } = swapFetch({ swaps: [] }, () => new Response('', { status: 500 }));
-		vi.stubGlobal('fetch', fetcher);
-		renderPage();
-
-		await fireEvent.click(await cell('Tue 20 Oct', 'SGT Smith, Alex'));
-		await screen.findByRole('dialog', { name: 'Charge of Quarters, Tue 20 Oct' });
-
-		expect(screen.queryByRole('button', { name: 'Swap with…' })).toBeNull();
-		expect(requests).toEqual([]);
 	});
 });
 

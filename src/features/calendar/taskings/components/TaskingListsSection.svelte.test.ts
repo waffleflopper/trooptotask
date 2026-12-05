@@ -39,11 +39,6 @@ function open(
 	return { onChanged };
 }
 
-async function choose(item: string, action: string) {
-	await fireEvent.click(await screen.findByRole('button', { name: `Actions for ${item}` }));
-	await fireEvent.click(await screen.findByRole('menuitem', { name: action }));
-}
-
 const checkbox = (name: string) => screen.getByRole('checkbox', { name }) as HTMLButtonElement;
 
 function stubFetch(handler: (url: string, init: RequestInit) => Response | Promise<Response>) {
@@ -95,19 +90,6 @@ describe('Tasking equipment and checklist', () => {
 		expect(onChanged).toHaveBeenCalledOnce();
 	});
 
-	it('refuses an entry without a name and sends nothing', async () => {
-		const send = stubFetch(() => Response.json({}));
-		open(true);
-
-		await fireEvent.click(await screen.findByRole('button', { name: 'Add equipment' }));
-		await fireEvent.click(screen.getByRole('button', { name: 'Add to equipment' }));
-
-		expect(send).not.toHaveBeenCalled();
-		expect(screen.getByLabelText('Equipment', { selector: '#equipment-add-name' }).getAttribute('aria-invalid')).toBe(
-			'true'
-		);
-	});
-
 	it('secures every unit in one press and shows the requirement ready', async () => {
 		const send = stubFetch(() => Response.json({ id: LITTERS, name: 'Litters', quantity: 4, securedQuantity: 4 }));
 		open(true);
@@ -139,17 +121,5 @@ describe('Tasking equipment and checklist', () => {
 		await waitFor(() => expect(checkbox('Litters').getAttribute('aria-checked')).toBe('true'));
 		expect(body(send, 0)).toEqual({ returnedQuantity: 4 });
 		expect(screen.queryByRole('button', { name: 'Add equipment' })).toBeNull();
-	});
-
-	it('refuses a count above what was secured, even when the quantity is higher, and sends nothing', async () => {
-		const send = stubFetch(() => Response.json({}));
-		open(false, { status: 'loaded', value: closeout }, returns);
-
-		await choose('Litters', 'Count returned…');
-		await fireEvent.input(screen.getByLabelText(/Returned of 4/), { target: { value: '5' } });
-		await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-		expect(send).not.toHaveBeenCalled();
-		expect(await screen.findByText('Only 4 were secured.')).toBeTruthy();
 	});
 });

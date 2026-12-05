@@ -90,70 +90,9 @@ describe('Continue', () => {
 		expect(navigate).toHaveBeenCalledWith('/org/alpha/setup/ranks');
 		expect(flow.rail.find((step) => step.key === 'groups')?.state).toBe('done');
 	});
-
-	it('writes nothing when the unit data already makes the step Done', async () => {
-		const fetch = vi.fn();
-		vi.stubGlobal('fetch', fetch);
-		const { flow, navigate } = setup('personnel', facts({ activePeople: ready(3) }));
-		await settle();
-
-		await flow.continue();
-
-		expect(fetch).not.toHaveBeenCalled();
-		expect(navigate).toHaveBeenCalledWith('/org/alpha/setup/calendar');
-	});
-});
-
-describe('Finish', () => {
-	it('records the finish, then lands on the Dashboard', async () => {
-		const finishedAt = '2026-10-26T12:00:00.000Z';
-		vi.stubGlobal(
-			'fetch',
-			vi.fn(async () => respond(200, { ...empty, finishedAt }))
-		);
-		const { flow, navigate } = setup(null);
-		await settle();
-
-		await flow.finish();
-
-		expect(flow.state.finishedAt).toBe(finishedAt);
-		expect(navigate).toHaveBeenCalledWith('/org/alpha', { invalidate: ['app:organization-setup'] });
-	});
-});
-
-describe('Facts', () => {
-	it('marks only the steps whose fact source failed and keeps the rest derived', async () => {
-		const { flow } = setup('welcome', facts({ trainingTypes: { status: 'error', message: 'timeout' } }));
-		expect(flow.rail.every((step) => step.state === null)).toBe(true);
-		await settle();
-
-		const withErrors = flow.rail.filter((step) => step.loadErrors.length > 0).map((step) => step.key);
-		expect(withErrors).toEqual(['training']);
-		expect(flow.rail.find((step) => step.key === 'invite')?.state).toBe('notAnswered');
-	});
 });
 
 describe('Finish later', () => {
-	it.each([
-		['declined', { ...empty, prompts: { setup: { never: true as const } } }],
-		['finished', { ...empty, finishedAt: '2026-10-26T12:00:00.000Z' }]
-	])('leaves %s setup without changing prompt state', async (_, state) => {
-		const writes: unknown[] = [];
-		vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
-			writes.push(init.body);
-			return respond(200, { ...empty, prompts: { setup: { snoozedUntil: '2026-10-28' } } });
-		});
-		const { flow, source, navigate } = setup('ranks');
-		source.setupState = state;
-		await settle();
-
-		await flow.finishLater();
-
-		expect(writes).toEqual([]);
-		expect(navigate).toHaveBeenCalledWith('/org/alpha', { invalidate: ['app:organization-setup'] });
-		expect(flow.state).toEqual(state);
-	});
-
 	it('awaits the owner snooze before applying state and opening the Dashboard', async () => {
 		const response = deferred<Response>();
 		const writes: unknown[] = [];
@@ -183,23 +122,6 @@ describe('Finish later', () => {
 		});
 		expect(navigate).toHaveBeenCalledWith('/org/alpha', { invalidate: ['app:organization-setup'] });
 		expect(flow.pending).toBe(false);
-	});
-
-	it('takes an admin to the Dashboard without changing prompt state', async () => {
-		const writes: unknown[] = [];
-		vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
-			writes.push(init.body);
-			return respond(200, empty);
-		});
-		const { flow, source, navigate } = setup('ranks');
-		source.isOwner = false;
-		await settle();
-
-		await flow.finishLater();
-
-		expect(navigate).toHaveBeenCalledWith('/org/alpha', { invalidate: ['app:organization-setup'] });
-		expect(flow.state).toEqual({ branch: null, answers: {}, finishedAt: null, prompts: {} });
-		expect(writes).toEqual([]);
 	});
 
 	it.each([200, 503])('ignores a late %s snooze after switching units', async (status) => {

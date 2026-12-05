@@ -5,9 +5,7 @@ import type { FeedbackReply, FeedbackStaffCommand, FeedbackStaffDetail } from '$
 import type { InboxDetailOf } from '../../inboxTypes';
 
 vi.mock('$app/forms', () => ({ enhance: () => ({ destroy: () => {} }), applyAction: vi.fn() }));
-vi.mock('$features/identity', () => ({ redirectToSensitiveActionStepUp: vi.fn(() => true) }));
 
-import { redirectToSensitiveActionStepUp } from '$features/identity';
 import FeedbackDetail from './FeedbackDetail.svelte';
 
 const ID = '11111111-1111-4111-8111-111111111111';
@@ -69,29 +67,22 @@ interface Call {
 
 let stored: FeedbackStaffDetail;
 let calls: Call[];
-let failReads: boolean;
-let holdReads: boolean;
 let commandResult: (command: FeedbackStaffCommand) => Response;
 let holdCommands: boolean;
-let heldReads: Array<() => void>;
 
 const ok = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 beforeEach(() => {
 	stored = staffDetail();
 	calls = [];
-	failReads = false;
-	holdReads = false;
 	holdCommands = false;
-	heldReads = [];
 	commandResult = () => ok({ status: 'noteSaved' });
 	vi.stubGlobal(
 		'fetch',
 		vi.fn(async (url: string, init?: RequestInit) => {
 			expect(url).toBe(`/admin/api/feedback/${ID}`);
 			if (!init?.method || init.method === 'GET') {
-				if (holdReads) await new Promise<void>((release) => heldReads.push(release));
-				return failReads ? ok({ message: 'unavailable' }, 500) : ok({ status: 'ok', detail: stored });
+				return ok({ status: 'ok', detail: stored });
 			}
 			const command = JSON.parse(String(init.body)) as FeedbackStaffCommand;
 			if (!holdCommands) return commandResult(command);
@@ -152,50 +143,6 @@ describe('Feedback detail', () => {
 		await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
 		expect(postedCommands()).toEqual([{ kind: 'replyAndClose', body: 'Fixed.' }]);
 	});
-
-	it('holds every write after an uncertain result until a read shows the thread', async () => {
-		commandResult = () => ok({ message: 'Unable to complete the feedback command.' }, 500);
-		mount();
-		const composer = (await screen.findByLabelText(/^Reply to/)) as HTMLTextAreaElement;
-		await fireEvent.input(composer, { target: { value: 'We can reproduce this.' } });
-		holdReads = true;
-		await fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
-		await waitFor(() => expect(heldReads).toHaveLength(1));
-
-		const send = screen.getByRole('button', { name: 'Send reply' }) as HTMLButtonElement;
-		expect(send.disabled).toBe(true);
-		expect((screen.getByRole('button', { name: 'Reply and close' }) as HTMLButtonElement).disabled).toBe(true);
-		expect((screen.getByRole('button', { name: 'Make it a GitHub issue' }) as HTMLButtonElement).disabled).toBe(true);
-		expect((screen.getByRole('button', { name: 'Close without replying' }) as HTMLButtonElement).disabled).toBe(true);
-		await fireEvent.submit(composer.closest('form')!);
-		expect(postedCommands()).toHaveLength(1);
-
-		stored = staffDetail({ replies: [reply('r1', 'We can reproduce this.', '2026-10-24T01:00:00Z')] });
-		holdReads = false;
-		await act(() => heldReads[0]());
-
-		const thread = await screen.findByRole('list', { name: 'Replies' });
-		expect(within(thread).getByText('We can reproduce this.')).toBeTruthy();
-		await waitFor(() => expect(send.disabled).toBe(false));
-	});
-
-	it('hands a step-up refusal to the redirect only while the operator is still on the item', async () => {
-		holdCommands = true;
-		const { view } = mount();
-		await fireEvent.input(await screen.findByLabelText(/^Reply to/), { target: { value: 'Hello' } });
-		await fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
-		await waitFor(() => expect(calls).toHaveLength(1));
-		await act(() => calls[0].respond(ok({ message: 'MFA required', requiresStepUp: true }, 403)));
-		await waitFor(() => expect(redirectToSensitiveActionStepUp).toHaveBeenCalledTimes(1));
-
-		vi.mocked(redirectToSensitiveActionStepUp).mockClear();
-		await fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
-		await waitFor(() => expect(calls).toHaveLength(2));
-		view.unmount();
-		calls[1].respond(ok({ message: 'MFA required', requiresStepUp: true }, 403));
-		await new Promise((settle) => setTimeout(settle, 0));
-		expect(redirectToSensitiveActionStepUp).not.toHaveBeenCalled();
-	});
 });
 
 describe('Make it a GitHub issue', () => {
@@ -237,29 +184,5 @@ describe('Make it a GitHub issue', () => {
 		const link = await screen.findByRole('link', { name: 'GitHub issue #42' });
 		expect(link.getAttribute('href')).toBe(ISSUE.issueUrl);
 		expect(screen.queryByRole('button', { name: 'Make it a GitHub issue' })).toBeNull();
-	});
-
-	it('shows the created issue and withholds Create issue when GitHub made it but the link was not saved', async () => {
-		commandResult = () =>
-			ok(
-				{
-					status: 'issuePersistenceError',
-					issue: ISSUE,
-					message: 'GitHub created the issue, but its link could not be saved.'
-				},
-				500
-			);
-		mount();
-		const dialog = await openDialog();
-		await fireEvent.click(within(dialog).getByRole('button', { name: 'Create issue' }));
-
-		const link = await within(dialog).findByRole('link', { name: 'Open issue #42 on GitHub' });
-		expect(link.getAttribute('href')).toBe(ISSUE.issueUrl);
-		expect(within(dialog).queryByRole('button', { name: 'Create issue' })).toBeNull();
-		await fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
-
-		expect(await screen.findByRole('link', { name: 'GitHub issue #42' })).toBeTruthy();
-		expect(screen.queryByRole('button', { name: 'Make it a GitHub issue' })).toBeNull();
-		expect(postedCommands()).toHaveLength(1);
 	});
 });

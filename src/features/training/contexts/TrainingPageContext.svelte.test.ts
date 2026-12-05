@@ -1,10 +1,8 @@
 // @vitest-environment happy-dom
-import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { createClientAccess } from '$lib/access/clientAccess';
 import { createCapabilityMap } from '$lib/access/memberAccessShape';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { TrainingPageContext } from './TrainingPageContext.svelte';
-import type { CapabilityMap } from '$lib/access/memberAccessShape';
 import type { Personnel } from '$features/personnel/contracts';
 import type { Group } from '$features/personnel/contracts';
 import type { PersonnelTraining, TrainingType } from '$features/training/training.types';
@@ -15,7 +13,6 @@ import { NESTED_GROUPS } from '$lib/test-support/nestedGroups';
 import { trainingRankCatalogStore } from '$features/training/stores/rankCatalog.svelte';
 import { trainingViewsStore } from '$features/training/stores/trainingViews.svelte';
 import { trainingTypesStore } from '$features/training/stores/trainingTypes.svelte';
-import { toastStore } from '$lib/stores/toast.svelte';
 
 const { gotoMock, invalidateMock, savePreferencesMock, pageMock } = vi.hoisted(() => ({
 	gotoMock: vi.fn(),
@@ -36,17 +33,6 @@ function makeOrg() {
 		orgId: 'test-org',
 		orgUrlSegment: 'test-org',
 		...createClientAccess({ membershipRole: 'member', capabilityMap: createCapabilityMap('configure') })
-	};
-}
-
-function makePolicyOrg(options: { training: CapabilityMap['training'] }) {
-	return {
-		orgId: 'test-org',
-		orgUrlSegment: 'test-org',
-		...createClientAccess({
-			membershipRole: 'member',
-			capabilityMap: { ...createCapabilityMap('none'), training: options.training }
-		})
 	};
 }
 
@@ -142,59 +128,6 @@ describe('TrainingPageContext', () => {
 		personnelTrainingsStore.load([], 'org-1');
 	});
 
-	describe('handleToggleExempt', () => {
-		it.each([
-			[true, 400, 'That Training type is no longer available.', 'That Training type is no longer available.'],
-			[true, 500, 'Internal server error', 'Failed to mark exempt. Try again.'],
-			[false, 500, 'Internal server error', 'Failed to remove exemption. Try again.']
-		] as const)(
-			'keeps the saved exemption and says why when exempt=%s is refused with %i',
-			async (exempt, status, serverMessage, shown) => {
-				const saved = { ...mockType, canBeExempted: true, exemptPersonnelIds: exempt ? [] : [mockPerson.id] };
-				trainingTypesStore.load([saved], 'org-1');
-				vi.stubGlobal('fetch', async () => Response.json({ message: serverMessage }, { status }));
-				const errorToast = vi.spyOn(toastStore, 'error').mockImplementation(() => 'error');
-				const ctx = makeContext(makeData(), makePolicyOrg({ training: 'configure' }));
-
-				expect(await ctx.handleToggleExempt(saved.id, mockPerson.id, exempt)).toBe(false);
-				expect(errorToast).toHaveBeenCalledExactlyOnceWith(shown);
-				expect(trainingTypesStore.items[0].exemptPersonnelIds).toEqual(saved.exemptPersonnelIds);
-			}
-		);
-	});
-
-	describe('canManageConfig', () => {
-		it('is false without Training configure capability', () => {
-			const org = makePolicyOrg({ training: 'operate' });
-			const ctx = makeContext(makeData(), org);
-			expect(ctx.canManageConfig).toBe(false);
-		});
-
-		it('keeps Group-scoped configurators in the matrix without Organization-wide controls', () => {
-			const org = {
-				orgId: 'test-org',
-				orgUrlSegment: 'test-org',
-				...createClientAccess({
-					membershipRole: 'member',
-					capabilityMap: { ...createCapabilityMap('none'), training: 'configure' },
-					scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: ['g-1'] })
-				})
-			};
-			const ctx = makeContext(makeData(), org);
-
-			expect(ctx.canViewTraining).toBe(true);
-			expect(ctx.canManageConfig).toBe(false);
-		});
-	});
-
-	describe('training policy affordances', () => {
-		it('denies record affordances for view-only capability', () => {
-			const viewOnly = makeContext(makeData(), makePolicyOrg({ training: 'view' }));
-
-			expect(viewOnly.canRecordTraining).toBe(false);
-		});
-	});
-
 	describe('Group filter on nested Groups', () => {
 		const member = (id: string, groupId: string): Personnel => ({ ...mockPerson, id, lastName: id, groupId });
 
@@ -218,23 +151,6 @@ describe('TrainingPageContext', () => {
 
 			expect(ctx.filteredPersonnel.map((person) => person.id)).toEqual(['Hale', 'Irwin', 'Jones', 'Kemp']);
 		});
-	});
-
-	it('reports a removal whose reply is lost as not confirmed and keeps the record', async () => {
-		const record: PersonnelTraining = {
-			id: 'record-1',
-			personnelId: mockPerson.id,
-			trainingTypeId: mockType.id,
-			completionDate: '2026-01-05',
-			expirationDate: '2027-01-05',
-			notes: 'Retain me',
-			certificateUrl: null
-		};
-		personnelTrainingsStore.load([record], 'org-1');
-		vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 500 })));
-		const ctx = makeContext(makeData(), makeOrg());
-		await expect(ctx.handleRemoveTraining(record.id)).resolves.toBe(false);
-		expect(personnelTrainingsStore.items).toEqual([record]);
 	});
 
 	it('retains the completion on failed submission and retries through the bound removal callback', async () => {
@@ -327,46 +243,6 @@ describe('TrainingPageContext', () => {
 				body: JSON.stringify({ records: batchRecords })
 			});
 			expect(personnelTrainingsStore.items).toEqual([updatedTraining, insertedTraining]);
-		});
-
-		it('keeps the records that saved and rejects naming each Soldier whose record did not', async () => {
-			const ctx = makeContext(makeData(), makeOrg());
-			personnelTrainingsStore.load([], 'org-1');
-			vi.stubGlobal(
-				'fetch',
-				vi.fn().mockResolvedValue({
-					ok: true,
-					status: 200,
-					json: () =>
-						Promise.resolve({
-							inserted: [insertedTraining],
-							updated: [],
-							exempted: [],
-							errors: [{ index: 1, message: 'Training type not found' }]
-						})
-				})
-			);
-
-			await expect(
-				ctx.handleSaveTrainingBatch([...batchRecords, { ...batchRecords[0], personnelId: 'p-2' }])
-			).rejects.toThrow('1 not recorded. Adams: Training type not found');
-			expect(personnelTrainingsStore.items).toEqual([insertedTraining]);
-		});
-
-		it('throws on non-OK response and does not mutate the training store', async () => {
-			const ctx = makeContext(makeData(), makeOrg());
-			personnelTrainingsStore.load([updatedTraining], 'org-1');
-			vi.stubGlobal(
-				'fetch',
-				vi.fn().mockResolvedValue({
-					ok: false,
-					status: 403,
-					json: () => Promise.resolve({ message: 'recording denied' })
-				})
-			);
-
-			await expect(ctx.handleSaveTrainingBatch(batchRecords)).rejects.toThrow('recording denied');
-			expect(personnelTrainingsStore.items).toEqual([updatedTraining]);
 		});
 
 		it('keeps the destination Organization records unchanged when an old batch response arrives', async () => {

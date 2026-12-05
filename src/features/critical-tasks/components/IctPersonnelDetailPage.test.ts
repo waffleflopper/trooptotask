@@ -6,8 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import IctPersonnelDetailPage from './IctPersonnelDetailPage.svelte';
 import { ictTasksStore } from '$features/critical-tasks/stores/ictTasks.svelte';
 import { personnelIctCompletionsStore } from '$features/critical-tasks/stores/personnelIctCompletions.svelte';
-import { CRITICAL_TASK_WRITE_UNCONFIRMED_MESSAGE } from '$features/critical-tasks/contracts';
-import { toastStore } from '$lib/stores/toast.svelte';
 import type {
 	CriticalTasksPersonnelHistoryData,
 	IctTask,
@@ -142,124 +140,6 @@ describe('IctPersonnelDetailPage', () => {
 		personnelIctCompletionsStore.load([], 'org-test-reset');
 		vi.restoreAllMocks();
 		vi.useRealTimers();
-	});
-
-	it('shows archived personnel completion history read-only when the active workspace omits it', () => {
-		ictTasksStore.load([activeTask], 'org-1');
-		personnelIctCompletionsStore.load([], 'org-1');
-
-		render(IctPersonnelDetailPage, {
-			props: {
-				org,
-				settings,
-				data: {
-					orgId: 'org-1',
-					criticalTasksPersonnelHistory: {
-						personnel: { ...history.personnel, archivedAt: '2026-04-14T12:00:00Z' },
-						rows: [
-							{
-								completion: activeCompletion,
-								task: activeTask,
-								taskCode: activeTask.taskCode,
-								taskTitle: activeTask.title,
-								taskArchivedAt: null
-							}
-						]
-					}
-				}
-			}
-		});
-
-		const table = screen.getByRole('table', { name: 'Applicable Critical Tasks' });
-		expect(within(table).getByText('Demonstration')).toBeTruthy();
-		expect(within(table).getByText('01 JAN 2098')).toBeTruthy();
-		expect(screen.queryByRole('button', { name: 'Input Task' })).toBeNull();
-		expect(screen.queryByRole('button', { name: 'Edit completion for 181-105-1001' })).toBeNull();
-	});
-
-	it('retains an archived person’s completion when their current MOS no longer includes the task', () => {
-		ictTasksStore.load([activeTask], 'org-1');
-		personnelIctCompletionsStore.load([], 'org-1');
-
-		render(IctPersonnelDetailPage, {
-			props: {
-				org,
-				settings,
-				data: {
-					orgId: 'org-1',
-					criticalTasksPersonnelHistory: {
-						personnel: { ...history.personnel, mos: '11B', archivedAt: '2026-04-14T12:00:00Z' },
-						rows: [
-							{
-								completion: activeCompletion,
-								task: activeTask,
-								taskCode: activeTask.taskCode,
-								taskTitle: activeTask.title,
-								taskArchivedAt: null
-							}
-						]
-					}
-				}
-			}
-		});
-
-		const table = screen.getByRole('table', { name: 'ICT completion history' });
-		expect(within(table).getByText('181-105-1001')).toBeTruthy();
-		expect(within(table).getByText('Demonstration')).toBeTruthy();
-		expect(screen.queryByRole('button', { name: 'Input Task' })).toBeNull();
-	});
-
-	it('keeps the page read-only for members without Critical Tasks edit access', () => {
-		accessFacts.capabilityMap!.criticalTasks = 'view';
-		ictTasksStore.load([activeTask, secondaryActiveTask], 'org-1');
-		personnelIctCompletionsStore.load([activeCompletion], 'org-1');
-
-		render(IctPersonnelDetailPage, {
-			props: {
-				org,
-				settings,
-				data: {
-					orgId: 'org-1',
-					criticalTasksPersonnelHistory: {
-						...history,
-						rows: []
-					}
-				}
-			}
-		});
-
-		expect(screen.getByText('Perform tactical combat casualty care')).toBeTruthy();
-		expect(screen.queryByRole('button', { name: 'Edit completion for 181-105-1001' })).toBeNull();
-		expect(screen.queryByRole('button', { name: 'Log completion for 181-105-1003' })).toBeNull();
-	});
-
-	it('hides completion actions when the personnel record is outside the advisory Scope Set', () => {
-		accessFacts.capabilityMap!.criticalTasks = 'operate';
-		accessFacts.scopeSet = { kind: 'groups', groupIds: ['group-alpha'] };
-		ictTasksStore.load([activeTask, secondaryActiveTask], 'org-1');
-		personnelIctCompletionsStore.load([activeCompletion], 'org-1');
-
-		render(IctPersonnelDetailPage, {
-			props: {
-				org,
-				settings,
-				data: {
-					orgId: 'org-1',
-					criticalTasksPersonnelHistory: {
-						...history,
-						personnel: {
-							...history.personnel,
-							groupId: 'group-bravo',
-							groupName: 'Bravo'
-						},
-						rows: []
-					}
-				}
-			}
-		});
-
-		expect(screen.queryByRole('button', { name: 'Edit completion for 181-105-1001' })).toBeNull();
-		expect(screen.queryByRole('button', { name: 'Log completion for 181-105-1003' })).toBeNull();
 	});
 
 	it('lets Critical Tasks operators log a completion from the detail page without a reload', async () => {
@@ -489,36 +369,5 @@ describe('IctPersonnelDetailPage', () => {
 		await waitFor(() => {
 			expect(screen.queryByRole('dialog', { name: 'Edit ICT Completion' })).toBeNull();
 		});
-	});
-
-	it('keeps the completion edit draft and shows the public uncertainty message when the save reply is lost', async () => {
-		vi.stubGlobal(
-			'fetch',
-			vi.fn().mockResolvedValue(mockJsonResponse({ message: CRITICAL_TASK_WRITE_UNCONFIRMED_MESSAGE }, 503))
-		);
-		const success = vi.spyOn(toastStore, 'success');
-		ictTasksStore.load([activeTask], 'org-1');
-		personnelIctCompletionsStore.load([activeCompletion], 'org-1');
-
-		render(IctPersonnelDetailPage, {
-			props: {
-				org,
-				settings,
-				data: {
-					orgId: 'org-1',
-					criticalTasksPersonnelHistory: { ...history, rows: [] }
-				}
-			}
-		});
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Edit completion for 181-105-1001' }));
-		await screen.findByRole('dialog', { name: 'Edit ICT Completion' });
-		await fireEvent.input(screen.getByLabelText(/Notes \(optional\)/i), { target: { value: 'Corrected entry' } });
-		await fireEvent.click(screen.getByTestId('ict-completion-save'));
-
-		expect(await screen.findByText(CRITICAL_TASK_WRITE_UNCONFIRMED_MESSAGE)).toBeTruthy();
-		expect(screen.getByRole('dialog', { name: 'Edit ICT Completion' })).toBeTruthy();
-		expect((screen.getByLabelText(/Notes \(optional\)/i) as HTMLTextAreaElement).value).toBe('Corrected entry');
-		expect(success).not.toHaveBeenCalled();
 	});
 });

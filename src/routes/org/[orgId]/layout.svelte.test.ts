@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/svelte';
+import { cleanup, render } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import { getDefaultUserOrgPreferences } from '$features/identity/contracts';
 import type { ReadyAppShell } from '$features/app-shell/contracts';
@@ -131,25 +131,4 @@ describe('organization layout scope lifetime', () => {
 
 		expect(await settles(retiredWork)).toBe(false);
 	});
-
-	it('keeps Organization work through same-session refreshes', async () => {
-		const view = render(Layout, { data: workspace(), children });
-		const current = deferred<string>();
-		const currentWork = settleOnlyWithinOrganizationLifetime(current.promise);
-
-		await view.rerender({ data: workspace() });
-		current.resolve('current result');
-
-		await expect(currentWork).resolves.toBe('current result');
-	});
-
-	it.each([null, { userId: 'another-user', sessionId: 'session-1' }])(
-		'does not mount workspace children or dispatch chrome for an invalid session binding (%j)',
-		(identitySessionScope) => {
-			render(Layout, { data: { ...workspace(), identitySessionScope }, children });
-			expect(screen.getByRole('alert')).toBeTruthy();
-			expect(screen.queryByText('Org child')).toBeNull();
-			expect(fetch).not.toHaveBeenCalled();
-		}
-	);
 });

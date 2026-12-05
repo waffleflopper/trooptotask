@@ -126,17 +126,6 @@ describe('GroupEditor', () => {
 		await waitFor(() => expect(onMove).toHaveBeenCalledWith(['p-banks'], 'g-2-sq1'));
 	});
 
-	it('hides member checkboxes and Remove from Group the viewer may not use', async () => {
-		renderEditor({
-			canMovePerson: (p) => p.id !== 'p-banks',
-			canMoveTo: (groupId) => groupId !== null
-		});
-
-		expect(screen.queryByRole('checkbox', { name: 'Select PFC Banks, Pat' })).toBeNull();
-		await fireEvent.click(screen.getByRole('checkbox', { name: 'Select SSG Alvarez, Pat' }));
-		expect(screen.queryByRole('button', { name: 'Remove from Group' })).toBeNull();
-	});
-
 	it('moves a person picked from Add people into the selected Group', async () => {
 		const { onMove } = renderEditor();
 

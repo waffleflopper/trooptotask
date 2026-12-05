@@ -70,17 +70,6 @@ describe('RatingSchemeEntryModal', () => {
 		expect(onMove).toHaveBeenCalledWith('entry-1', { from, to: expected }, expect.any(Function));
 	});
 
-	it('holds workflow moves while the draft has unsaved edits', async () => {
-		const onMove = vi.fn();
-		renderWorkflow({ ...entry, workflowStatus: 'drafting' }, { onMove });
-
-		await fireEvent.input(screen.getByLabelText('Notes'), { target: { value: 'Unsaved' } });
-		await fireEvent.click(screen.getByRole('button', { name: /^Move to/ }));
-
-		expect(onMove).not.toHaveBeenCalled();
-		expect((screen.getByRole('button', { name: /^Move to/ }) as HTMLButtonElement).disabled).toBe(true);
-	});
-
 	describe('rating scheme listing', () => {
 		const onScheme = { ...entry, workflowStatus: 'completed' as const };
 

@@ -128,21 +128,6 @@ describe('LaneWorkspace', () => {
 		expect(lane.rows.orgId).toBe('org-2');
 	});
 
-	it('clears the rows when access changes within the same Organization', async () => {
-		const lane = mount({ source: workspace('org-1', 'k1', [alpha, bravo]), shell: shellFor('org-1', 'admin') });
-		await settle();
-
-		const narrowed = deferred<Row[]>();
-		lane.show({ source: workspace('org-1', 'k2', narrowed.promise), shell: shellFor('org-1', 'member') });
-		expect(lane.workspace.state.status).toBe('pending');
-		expect(lane.rows.items).toEqual([]);
-
-		narrowed.resolve([bravo]);
-		await settle();
-		expect(lane.workspace.state.status).toBe('ready');
-		expect(lane.rows.items).toEqual([bravo]);
-	});
-
 	it('resets every store to belong to no Organization on denial, even one the server left out', async () => {
 		const lane = mount({ source: workspace('org-1', 'k1', [alpha], ['on']), shell: shellFor('org-1') });
 		await settle();

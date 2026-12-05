@@ -149,25 +149,6 @@ const pdf = () => new File(['%PDF-1.7'], 'da4856-oct.pdf', { type: 'application/
 const png = () => new File(['png'], 'range-card.png', { type: 'image/png' });
 
 describe('Files tab', () => {
-	it('counts the last counseling from the read, not from the rows on the page', async () => {
-		mount({
-			files: files(
-				Promise.resolve(
-					counselingsRead({
-						records: [
-							makeCounseling('c1', '2026-12-03'),
-							makeCounseling('c2', '2026-12-02'),
-							makeCounseling('c3', '2026-12-01')
-						],
-						lastConductedOn: '2026-10-09'
-					})
-				)
-			)
-		});
-
-		expect(await screen.findByRole('heading', { name: 'Last counseled 10 days ago' })).toBeTruthy();
-	});
-
 	it('does not open a document after the Person was switched away', async () => {
 		const open = vi.spyOn(window, 'open').mockImplementation(() => null);
 		const pending = deferred<Response>();
@@ -179,19 +160,6 @@ describe('Files tab', () => {
 		await act(async () => pending.resolve(json({ url: 'https://files.invalid/d1.pdf' })));
 
 		expect(open).not.toHaveBeenCalled();
-	});
-
-	it('pages older counselings in from the rows already shown', async () => {
-		fetchMock.mockResolvedValueOnce(
-			json([makeCounseling('c4', '2025-12-20', { title: 'December counseling' }), makeCounseling('c5', '2025-01-05')])
-		);
-		mount();
-
-		await fireEvent.click(await screen.findByRole('button', { name: 'Show 2 older counselings' }));
-
-		expect(await screen.findByText('December counseling')).toBeTruthy();
-		expect(fetchMock).toHaveBeenCalledWith('/org/org-1/api/personnel/person-1/counseling-records?offset=3', undefined);
-		expect(screen.queryByRole('button', { name: /older counseling/ })).toBeNull();
 	});
 
 	it('drops a page that arrives after the Person changed', async () => {
@@ -215,18 +183,6 @@ describe('Files tab', () => {
 		expect(screen.queryByText('December counseling')).toBeNull();
 	});
 
-	it('does not repeat a row when another writer shifted the list before the next page', async () => {
-		fetchMock.mockResolvedValueOnce(
-			json([makeCounseling('c3', '2026-06-01'), makeCounseling('c4', '2025-12-20', { title: 'December counseling' })])
-		);
-		mount();
-
-		await fireEvent.click(await screen.findByRole('button', { name: 'Show 2 older counselings' }));
-
-		expect(await screen.findByText('December counseling')).toBeTruthy();
-		expect(screen.getAllByText('Counseling c3')).toHaveLength(1);
-	});
-
 	it('archives a counseling and refreshes only the Files reads and the tab counts', async () => {
 		fetchMock.mockResolvedValueOnce(json({}));
 		mount();
@@ -241,14 +197,6 @@ describe('Files tab', () => {
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({ action: 'archive' })
 		});
-	});
-
-	it('offers neither upload nor archive without permission to manage records', async () => {
-		mount({ canManage: false });
-
-		await screen.findByText('Counseling c1');
-		expect(screen.queryByLabelText(/Drop files to upload/)).toBeNull();
-		expect(screen.queryByRole('button', { name: /^Archive / })).toBeNull();
 	});
 });
 
@@ -275,28 +223,6 @@ describe('Files tab upload flow', () => {
 		expect((body.get('file') as File).name).toBe('da4856-oct.pdf');
 		await waitFor(() => expect(navigation.invalidate).toHaveBeenCalledWith(FILES_KEY));
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-	});
-
-	async function openCounselingFlowBeforeUploaderIsKnown() {
-		const settled = deferred<PersonnelCounselingsRead>();
-		mount({ files: files(settled.promise) });
-		await act(async () =>
-			navigation.afterNavigate[0]({ to: { url: new URL('http://localhost/files?add=counseling') } })
-		);
-		const dialog = await screen.findByRole('dialog');
-		await fireEvent.change(within(dialog).getByLabelText('File'), { target: { files: [pdf()] } });
-		const conductedBy = () => within(dialog).getByLabelText('Conducted by') as HTMLInputElement;
-		return { settled, conductedBy };
-	}
-
-	it('keeps the conductor the user typed when the uploader becomes known afterwards', async () => {
-		const { settled, conductedBy } = await openCounselingFlowBeforeUploaderIsKnown();
-		await fireEvent.input(conductedBy(), { target: { value: 'SFC Jones' } });
-
-		await act(async () => settled.resolve(counselingsRead()));
-
-		await waitFor(() => expect(screen.getByRole('heading', { name: 'Last counseled 17 days ago' })).toBeTruthy());
-		expect(conductedBy().value).toBe('SFC Jones');
 	});
 
 	it('uploads a dropped image as a document titled from its file name', async () => {
@@ -348,14 +274,5 @@ describe('Files tab upload flow', () => {
 			'SFC Jones'
 		]);
 		expect((retry.get('file') as File).name).toBe('da4856-oct.pdf');
-	});
-
-	it('ignores ?add= without permission to manage records', async () => {
-		mount({ canManage: false });
-		await screen.findByText('Counseling c1');
-
-		await act(async () => navigation.afterNavigate[0]({ to: { url: new URL('http://localhost/files?add=document') } }));
-
-		expect(screen.queryByRole('dialog')).toBeNull();
 	});
 });

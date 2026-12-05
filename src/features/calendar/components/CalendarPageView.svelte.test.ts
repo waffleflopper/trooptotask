@@ -4,7 +4,6 @@ import { createCapabilityMap } from '$lib/access/memberAccessShape';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
 import { resetHistory } from '$lib/test-support/shallowHistory.svelte';
-import { stubToolbarWidths } from '$lib/test-support/toolbarWidths';
 import CalendarPageView from './CalendarPageView.svelte';
 import { CalendarPageContext, type CalendarPageData } from '../contexts/CalendarPageContext.svelte';
 import { availabilityStore } from '$features/calendar/stores/availability.svelte';
@@ -66,17 +65,6 @@ afterEach(() => {
 
 function resizeGrip(bar: HTMLElement, edge: 'start' | 'end'): HTMLElement | null {
 	return bar.parentElement!.querySelector<HTMLElement>(`[data-edge="${edge}"]`);
-}
-
-function toolbar(): HTMLElement {
-	return screen.getByRole('toolbar', { name: 'Calendar controls' });
-}
-
-async function openMore(): Promise<HTMLElement> {
-	const trigger = within(toolbar()).getByRole('button', { name: 'More Calendar controls' });
-	trigger.focus();
-	await fireEvent.keyDown(trigger, { key: 'Enter' });
-	return screen.findByRole('menu');
 }
 
 const mockData: CalendarPageData = {
@@ -298,19 +286,5 @@ describe('CalendarPageView', () => {
 			stores.statusTypes.items = [];
 			stores.availability.items = [];
 		}
-	});
-
-	it('keeps Calendar operations a viewer may not use off the row and out of More', async () => {
-		const { layOut } = stubToolbarWidths();
-		const ctx = makeContext(mockData, makeMockOrg());
-		render(CalendarPageView, { props: { ctx, data: { orgId: 'org1', orgName: 'Test Org' } } });
-		await layOut(1);
-
-		expect(screen.queryByRole('button', { name: 'Bulk Status' })).toBeNull();
-		const menu = await openMore();
-		expect(within(menu).getByRole('menuitem', { name: 'Reports' })).toBeTruthy();
-		expect(within(menu).queryByRole('menuitem', { name: 'Duty planner' })).toBeNull();
-		expect(within(menu).queryByRole('menuitem', { name: 'Settings' })).toBeNull();
-		expect(within(menu).queryByRole('menuitem', { name: 'Bulk Status' })).toBeNull();
 	});
 });

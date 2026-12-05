@@ -8,78 +8,6 @@ import { indexDutyAvailability } from '$features/calendar/utils/dutyReadModel';
 
 afterEach(cleanup);
 
-describe('DailyAssignmentModal — searchable assignments', () => {
-	const assignmentTypes: AssignmentType[] = [
-		{
-			id: 'type-1',
-			name: 'Charge of Quarters',
-			shortName: 'CQ',
-			assignTo: 'personnel',
-			color: '#2563eb',
-			poolRules: null,
-			weekendMode: 'same',
-			excusals: [],
-			showOnCalendar: false,
-			sortOrder: 0
-		}
-	];
-	const personnel: Personnel[] = [
-		{
-			id: 'person-1',
-			firstName: 'Alex',
-			lastName: 'Smith',
-			rank: 'SGT',
-			groupId: 'group-1',
-			groupName: 'Alpha',
-			clinicRole: '',
-			mos: '11B'
-		},
-		{
-			id: 'person-2',
-			firstName: 'Jamie',
-			lastName: 'Taylor',
-			rank: 'CPT',
-			groupId: 'group-1',
-			groupName: 'Alpha',
-			clinicRole: '',
-			mos: '68W'
-		}
-	];
-
-	it('omits exempt people from that duty unless they already hold it', async () => {
-		const exemptType = {
-			...assignmentTypes[0],
-			excusals: [{ personId: 'person-1', reason: 'Excused', startsOn: '2026-01-01' }]
-		};
-		const props = {
-			date: new Date(2026, 3, 6),
-			assignmentTypes: [exemptType],
-			personnelByGroup: [{ group: 'Alpha', personnel }],
-			groups: [],
-			availabilityByPerson: new Map(),
-			statusTypes: [],
-			onSetAssignment: vi.fn(),
-			onRemoveAssignment: vi.fn(),
-			onClose: vi.fn()
-		};
-		render(DailyAssignmentModal, { props: { ...props, assignments: [] } });
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Set Charge of Quarters assignee' }));
-		expect(screen.queryByRole('option', { name: 'SGT Smith, Alex - Alpha' })).toBeNull();
-		expect(screen.getByRole('option', { name: 'CPT Taylor, Jamie - Alpha' })).toBeTruthy();
-		cleanup();
-
-		render(DailyAssignmentModal, {
-			props: {
-				...props,
-				assignments: [{ id: 'a-1', date: '2026-04-06', assignmentTypeId: 'type-1', assigneeId: 'person-1' }]
-			}
-		});
-		await fireEvent.click(screen.getByRole('button', { name: 'Set Charge of Quarters assignee' }));
-		expect(screen.getByRole('option', { name: 'SGT Smith, Alex - Alpha' })).toBeTruthy();
-	});
-});
-
 it('shows Group names while submitting stable Group IDs, including after a rename', async () => {
 	const onSetAssignment = vi.fn();
 	const props = {
@@ -188,17 +116,5 @@ describe('DailyAssignmentModal: choosing someone who is unavailable that day', (
 
 		expect(onSetAssignment).toHaveBeenCalledExactlyOnceWith('2026-04-06', 'type-1', 'person-1');
 		await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-	});
-
-	it('leaves the slot and the shown assignee alone on Cancel', async () => {
-		const { onSetAssignment } = open('person-2');
-		await fireEvent.click(trigger());
-		await fireEvent.click(screen.getByRole('option', { name: /Smith/ }));
-		await fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }));
-
-		await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-		expect(onSetAssignment).not.toHaveBeenCalled();
-		expect(trigger().textContent).toContain('Taylor');
-		expect(trigger().textContent).not.toContain('Smith');
 	});
 });

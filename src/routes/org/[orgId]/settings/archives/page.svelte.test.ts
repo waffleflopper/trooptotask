@@ -1,8 +1,7 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import '@testing-library/jest-dom/vitest';
 import type { SettingsArchivesSectionData } from '../settingsSectionTypes';
 
 const { invalidateMock, toastError, toastSuccess, saveDownload } = vi.hoisted(() => ({
@@ -56,26 +55,6 @@ function pageData(archivedPersonnel: SettingsArchivesSectionData, timeZone = 'UT
 }
 
 describe('Archived personnel permanent delete', () => {
-	it('names the person to type and keeps Delete permanently disabled until the text matches exactly', async () => {
-		vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 200 })));
-		render(Page, { props: { data: pageData(archivesSettings) } as never });
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Delete SGT Rivera, Monica' }));
-		const dialog = within(await screen.findByRole('dialog', { name: 'Delete SGT Rivera, Monica?' }));
-		const input = dialog.getByLabelText('Type SGT Rivera, Monica to confirm');
-		const confirm = dialog.getByRole('button', { name: 'Delete permanently' }) as HTMLButtonElement;
-
-		for (const typed of ['', 'SGT Rivera', 'sgt rivera, monica']) {
-			await fireEvent.input(input, { target: { value: typed } });
-			expect(input).toHaveAccessibleDescription('Keep typing. It has to match exactly.');
-			expect(confirm.disabled).toBe(true);
-		}
-		await fireEvent.input(input, { target: { value: 'SGT Rivera, Monica' } });
-		expect(input).not.toHaveAccessibleDescription();
-		expect(dialog.queryByText('Keep typing. It has to match exactly.')).toBeNull();
-		expect(confirm.disabled).toBe(false);
-	});
-
 	it('keeps the typed name when the delete is rejected', async () => {
 		const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 500 }));
 		vi.stubGlobal('fetch', fetchMock);

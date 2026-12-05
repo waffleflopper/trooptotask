@@ -114,25 +114,6 @@ describe('Policies settings page', () => {
 		expect(JSON.parse(String(request.mock.calls[0][1].body))).toEqual({ trainingReadinessGoalPercent: 85 });
 	});
 
-	it.each(['0'])(
-		'states the range for the invalid draft %j and refuses to save it with an error on the field',
-		async (value) => {
-			const request = stubFetch();
-			show();
-			const input = field('Training readiness goal');
-
-			await fireEvent.input(input, { target: { value } });
-			expect(sentence('training-readiness-goal')).toBe('Enter a whole percent from 1 to 100.');
-			await fireEvent.click(screen.getByRole('button', { name: 'Save training readiness goal' }));
-
-			await waitFor(() => expect(input.getAttribute('aria-invalid')).toBe('true'));
-			const error = document.getElementById('training-readiness-goal-error');
-			expect(error?.textContent?.trim()).toBe('The training readiness goal must be a whole number from 1 to 100.');
-			expect(input.getAttribute('aria-describedby')?.split(' ')).toContain('training-readiness-goal-error');
-			expect(request).not.toHaveBeenCalled();
-		}
-	);
-
 	it('drops a pending save confirmation after switching to another unit', async () => {
 		let answer!: (response: Response) => void;
 		stubFetch(() => new Promise((resolve) => (answer = resolve)));

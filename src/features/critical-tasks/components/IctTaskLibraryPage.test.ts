@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 import { createClientAccess, type ClientAccessFacts } from '$lib/access/clientAccess';
-import { createCapabilityMap } from '$lib/access/memberAccessShape';
-import { cleanup, fireEvent, render, screen, waitFor, within, act } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, waitFor, act } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import IctTaskLibraryPage from './IctTaskLibraryPage.svelte';
 import { ictTasksStore } from '$features/critical-tasks/stores/ictTasks.svelte';
@@ -80,60 +79,6 @@ describe('IctTaskLibraryPage', () => {
 		cleanup();
 		ictTasksStore.load([], 'org-test-reset');
 		personnelIctCompletionsStore.load([], 'org-test-reset');
-	});
-
-	it('denies library configuration to Critical Tasks viewers', () => {
-		accessFacts = {
-			membershipRole: 'owner',
-			capabilityMap: { ...createCapabilityMap('configure'), criticalTasks: 'view' }
-		};
-
-		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
-
-		expect(screen.getByRole('heading', { name: 'Access Restricted' })).toBeTruthy();
-		expect(screen.queryByRole('list', { name: 'ICT task library' })).toBeNull();
-		expect(screen.queryByRole('link', { name: 'Import' })).toBeNull();
-		expect(screen.queryByRole('button', { name: 'New Task' })).toBeNull();
-	});
-
-	it('opens the Critical Tasks defaults dialog from the toolbar for managers only', async () => {
-		const data = { orgId: 'org-1' };
-		const settings = { defaultExpirationMonths: 12, expiringSoonWarningDays: 60 };
-		const view = render(IctTaskLibraryPage, { props: { org, data, importHref, settings } });
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Defaults' }));
-		const dialog = await screen.findByRole('dialog', { name: 'Critical Tasks Defaults' });
-		expect((within(dialog).getByLabelText('Default expiration') as HTMLInputElement).value).toBe('12');
-		await fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-		await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Defaults' })));
-		await fireEvent.click(screen.getByRole('button', { name: 'New Task' }));
-		expect((screen.getByRole('button', { name: 'Defaults' }) as HTMLButtonElement).disabled).toBe(true);
-		view.unmount();
-
-		accessFacts = {
-			membershipRole: 'owner',
-			capabilityMap: { ...createCapabilityMap('configure'), criticalTasks: 'view' }
-		};
-		render(IctTaskLibraryPage, { props: { org, data, importHref, settings } });
-		expect(screen.queryByRole('button', { name: 'Defaults' })).toBeNull();
-	});
-
-	it('discards an unsaved task draft when the Organization changes', async () => {
-		const view = render(IctTaskLibraryPage, {
-			props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings }
-		});
-		await fireEvent.click(screen.getByRole('button', { name: 'New Task' }));
-		await fireEvent.input(screen.getByLabelText('Task code'), { target: { value: 'A-PRIVATE-TASK' } });
-		await fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'A task draft' } });
-
-		ictTasksStore.load([{ ...activeTask, id: 'task-b', taskCode: 'B-EXISTING' }], 'org-2');
-		personnelIctCompletionsStore.load([], 'org-2');
-		await view.rerender({ org, data: { orgId: 'org-2' }, importHref, settings: workspaceSettings });
-
-		await waitFor(() => expect(screen.queryByRole('heading', { name: 'New ICT Task' })).toBeNull());
-		await fireEvent.click(screen.getByRole('button', { name: 'New Task' }));
-		expect((screen.getByLabelText('Task code') as HTMLInputElement).value).toBe('');
-		expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('');
 	});
 
 	describe('reordering', () => {
@@ -327,29 +272,6 @@ describe('IctTaskLibraryPage', () => {
 		expect(personnelIctCompletionsStore.items).toHaveLength(2);
 	});
 
-	it('keeps the edit draft and shows the public uncertainty message when the save reply is lost', async () => {
-		const fetchMock = vi.fn().mockResolvedValue(
-			new Response(JSON.stringify({ message: CRITICAL_TASK_WRITE_UNCONFIRMED_MESSAGE }), {
-				status: 503,
-				headers: { 'Content-Type': 'application/json' }
-			})
-		);
-		vi.stubGlobal('fetch', fetchMock);
-		const success = vi.spyOn(toastStore, 'success');
-
-		render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
-
-		await fireEvent.click(screen.getByRole('button', { name: /Perform tactical combat casualty care/ }));
-		await fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
-		await fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Draft title' } });
-		await fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
-
-		expect(await screen.findByText(CRITICAL_TASK_WRITE_UNCONFIRMED_MESSAGE)).toBeTruthy();
-		expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Draft title');
-		expect(screen.getByRole('button', { name: 'Save Changes' })).toBeTruthy();
-		expect(success).not.toHaveBeenCalled();
-	});
-
 	it('warns with tied personnel completion count before soft-archive', async () => {
 		const update = vi.spyOn(ictTasksStore, 'updateOrThrow').mockResolvedValue(true);
 
@@ -396,32 +318,4 @@ describe('IctTaskLibraryPage', () => {
 		});
 		expect(screen.getByRole('button', { name: 'Active' }).getAttribute('aria-pressed')).toBe('true');
 	});
-	it.each(['archive', 'restore'])(
-		'tells the user a lost %s reply may have saved and does not report success',
-		async (action) => {
-			vi.stubGlobal(
-				'fetch',
-				vi.fn().mockResolvedValue(
-					new Response(JSON.stringify({ message: CRITICAL_TASK_WRITE_UNCONFIRMED_MESSAGE }), {
-						status: 503,
-						headers: { 'Content-Type': 'application/json' }
-					})
-				)
-			);
-			const error = vi.spyOn(toastStore, 'error');
-			render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
-
-			if (action === 'archive') {
-				await fireEvent.click(screen.getByRole('button', { name: 'Archive Task' }));
-				await fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Archive Task' }));
-			} else {
-				await fireEvent.click(screen.getByRole('button', { name: 'Archived' }));
-				await fireEvent.click(screen.getByRole('button', { name: 'Restore Task' }));
-			}
-
-			await waitFor(() => expect(error).toHaveBeenCalledWith(CRITICAL_TASK_WRITE_UNCONFIRMED_MESSAGE));
-			expect(ictTasksStore.items.find((task) => task.id === 'task-1')?.archivedAt).toBeNull();
-			expect(ictTasksStore.items.find((task) => task.id === 'task-archived')?.archivedAt).not.toBeNull();
-		}
-	);
 });

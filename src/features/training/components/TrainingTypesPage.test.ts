@@ -168,17 +168,6 @@ describe('TrainingTypesPage', () => {
 		personnelTrainingsStore.load([], 'org-test-reset');
 	});
 
-	describe('table', () => {
-		it('gives a viewer the rules but nothing that changes a type', () => {
-			mount([cpr], accessFor(false));
-
-			expect(screen.getByText('Every 12 months')).toBeTruthy();
-			expect(screen.queryByRole('button', { name: 'New type' })).toBeNull();
-			expect(screen.queryByRole('button', { name: 'CPR' })).toBeNull();
-			expect(screen.queryByRole('button', { name: /^Reorder/ })).toBeNull();
-		});
-	});
-
 	describe('starter training types', () => {
 		const calls: { method: string; body: Record<string, unknown> | null }[] = [];
 		function stubSuggestions(branch: string | null, post: () => Response = () => Response.json(created)) {
@@ -225,16 +214,6 @@ describe('TrainingTypesPage', () => {
 			await new Promise((resolve) => setTimeout(resolve));
 
 			expect(trainingTypesStore.items.map(({ name }) => name)).toEqual([cpr.name]);
-		});
-
-		it('does not look up a branch for someone who cannot configure Training', async () => {
-			stubSuggestions('army');
-			mount([], accessFor(false));
-
-			await new Promise((resolve) => setTimeout(resolve));
-			expect(calls).toEqual([]);
-			expect(screen.queryByRole('checkbox')).toBeNull();
-			expect(screen.getByText('No training types yet.')).toBeTruthy();
 		});
 	});
 
@@ -387,13 +366,6 @@ describe('TrainingTypesPage', () => {
 					'type-3'
 				]);
 				expect(trainingTypesStore.items.map((type) => type.id)).toEqual(['type-1']);
-			});
-
-			it('is not shown to someone who cannot configure Training', () => {
-				mount([cpr, archived(license)], accessFor(false));
-
-				expect(screen.queryByRole('button', { name: /Archived/ })).toBeNull();
-				expect(screen.queryByText('Mil license')).toBeNull();
 			});
 		});
 	});

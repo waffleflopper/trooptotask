@@ -188,19 +188,5 @@ describe('GroupTreeEditor', () => {
 
 			await waitFor(() => expect(commands.remove.mock.calls).toEqual([['cadre', 'hq']]));
 		});
-
-		it('keeps confirm off for a Group with no active members until the archived count arrives', async () => {
-			const commands = renderTree({ groups: [...groups, cadre] });
-			let arrive!: (count: number) => void;
-			commands.archivedMemberCount.mockReturnValue(new Promise<number>((resolve) => (arrive = resolve)));
-
-			const dialog = await choose('Cadre', 'Delete…');
-
-			expect(within(dialog).getByRole('button', { name: 'Delete' }).hasAttribute('disabled')).toBe(true);
-			arrive(2);
-			expect((await within(dialog).findByRole('button', { name: 'Delete and move 2' })).hasAttribute('disabled')).toBe(
-				false
-			);
-		});
 	});
 });

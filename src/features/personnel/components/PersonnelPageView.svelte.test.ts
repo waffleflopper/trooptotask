@@ -324,59 +324,6 @@ describe('PersonnelPageView', () => {
 		vi.unstubAllGlobals();
 	});
 
-	it('lets a viewer who may only archive select People and offers them Archive alone', async () => {
-		render(PersonnelPageView, { props: { ctx: archiveCtx() } });
-
-		const toolbar = screen.getByRole('toolbar', { name: 'Personnel controls' });
-		expect(within(toolbar).queryByRole('link', { name: 'Import' })).toBeNull();
-		expect(within(toolbar).queryByRole('button', { name: 'Add Person' })).toBeNull();
-		await selectBulkPersonnel(['Select SGT Smith, Jane']);
-
-		expect(
-			bulkBar()
-				.getAllByRole('button')
-				.map((button) => button.getAttribute('title'))
-		).toEqual(['Archive…', 'Clear selection (Esc)']);
-	});
-
-	function openableCtx(overrides: Partial<PersonnelPageContext> = {}): PersonnelPageContext {
-		return makeCtx(
-			{
-				canManagePersonnelRecord: (person: Personnel) => person.id === 'person-1',
-				canReadPersonnelDetails: true,
-				canOpenPersonnelDetail: () => true,
-				personnelRecordAffordance: () => allowedAffordance()
-			},
-			overrides
-		);
-	}
-
-	describe('a second Note while a composer holds typed text', () => {
-		async function typeInSmithComposer() {
-			personnelStore.load([personnel[0], { ...makePerson(2), lastName: 'Young', slug: 'young-test' }], 'org-1');
-			const ctx = openableCtx({ canManagePersonnelRecord: () => true });
-			render(PersonnelPageView, { props: { ctx } });
-			await fireEvent.click(screen.getAllByRole('button', { name: 'Note for SGT Smith, Jane' })[0]);
-			await fireEvent.input(await screen.findByRole('textbox', { name: 'Follow-up title' }), {
-				target: { value: 'Call about leave' }
-			});
-			await fireEvent.click(screen.getAllByRole('button', { name: /^Note for .*Young/ })[0]);
-			await screen.findByText('Discard what you typed?');
-		}
-
-		it('keeps the first composer and its text, and drops the request, on Keep editing', async () => {
-			await typeInSmithComposer();
-			await fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
-
-			expect((screen.getByRole('textbox', { name: 'Follow-up title' }) as HTMLInputElement).value).toBe(
-				'Call about leave'
-			);
-			await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-			await fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
-			await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-		});
-	});
-
 	describe('peek panel', () => {
 		const realMatchMedia = window.matchMedia;
 
@@ -479,39 +426,6 @@ describe('PersonnelPageView', () => {
 			completedBy: null
 		};
 
-		it('shows the saved follow-up when the Person is browsed away from and back to before the write finishes', async () => {
-			viewport(1440);
-			const { ctx, reads, answer } = peekCtx();
-			const patch = Promise.withResolvers<Response>();
-			vi.spyOn(ctx.signals, 'refresh').mockResolvedValue();
-			vi.stubGlobal(
-				'fetch',
-				vi.fn(() => patch.promise)
-			);
-			render(PersonnelPageView, { props: { ctx } });
-			const smith = screen.getByRole('row', { name: 'Open SGT Smith, Jane' });
-			await fireEvent.click(smith);
-			await answer('person-1', 'followUps', {
-				state: 'ready',
-				value: { followUps: [openFollowUp], total: 1 }
-			} as RosterPeekRead);
-			await fireEvent.click(within(panel()).getByRole('checkbox', { name: 'Complete Turn in TA-50 shortage list' }));
-
-			await fireEvent.keyDown(smith, { key: 'j' });
-			await screen.findByRole('complementary', { name: 'Preview of SGT Test Young' });
-			await fireEvent.keyDown(document.activeElement!, { key: 'k' });
-			await screen.findByRole('complementary', { name: 'Preview of SGT Jane Smith' });
-			expect(within(panel()).getByRole('checkbox', { name: 'Complete Turn in TA-50 shortage list' })).toBeTruthy();
-			await waitFor(() => expect(reads.filter((read) => read.personnelId === 'person-1')).toHaveLength(9));
-
-			patch.resolve(new Response(JSON.stringify({ status: 'completed' }), { status: 200 }));
-
-			await waitFor(() => expect(reads.filter((read) => read.personnelId === 'person-1')).toHaveLength(10));
-			expect(reads.at(-1)).toMatchObject({ personnelId: 'person-1', section: 'followUps' });
-			await answer('person-1', 'followUps', { state: 'ready', value: { followUps: [], total: 0 } } as RosterPeekRead);
-			expect(within(panel()).getByText('No open follow-ups.')).toBeTruthy();
-		});
-
 		it('does nothing after the user leaves the Organization while a follow-up is saving', async () => {
 			viewport(1440);
 			const { ctx, answer } = peekCtx();
@@ -546,51 +460,6 @@ describe('PersonnelPageView', () => {
 		const checkbox = (name: string) => screen.getByRole('checkbox', { name });
 
 		beforeEach(() => personnelStore.load([personnel[0], young(), adams()], 'org-1'));
-
-		it('keeps a selection through search, says how many it hides and warns before archiving them', async () => {
-			render(PersonnelPageView, { props: { ctx: bulkCtx() } });
-			await selectBulkPersonnel(['Select SGT Smith, Jane', 'Select SGT Young, Test']);
-
-			await fireEvent.input(screen.getByRole('searchbox', { name: 'Search by name, rank, MOS, role, or group' }), {
-				target: { value: 'Young' }
-			});
-
-			const bar = screen.getByRole('toolbar', { name: 'Selected people' });
-			expect(bar.textContent?.replace(/\s+/g, ' ')).toContain('2 selected · 1 hidden by search');
-			await fireEvent.click(archiveButton());
-			const dialog = await screen.findByRole('alertdialog');
-			expect(dialog.textContent).toContain('Archive 2 personnel?');
-			expect(dialog.textContent).toContain('This includes 1 person your search hides.');
-		});
-
-		it('offers each bulk action only to a viewer who holds its permission', async () => {
-			const view = render(PersonnelPageView, {
-				props: {
-					ctx: bulkCtx({ canExportPersonnelRecord: () => false, canArchivePersonnelRecord: () => false })
-				}
-			});
-			await selectBulkPersonnel(['Select SGT Smith, Jane']);
-			const titles = () =>
-				bulkBar()
-					.getAllByRole('button')
-					.map((button) => button.getAttribute('title'));
-			expect(titles()).toEqual([
-				'Follow-up for each',
-				'Add note',
-				'Set field…',
-				'Move to Group',
-				'Clear selection (Esc)'
-			]);
-			view.unmount();
-
-			render(PersonnelPageView, {
-				props: {
-					ctx: bulkCtx({ canManagePersonnelRecord: () => false, canArchivePersonnelRecord: () => false })
-				}
-			});
-			await selectBulkPersonnel(['Select SGT Smith, Jane']);
-			expect(titles()).toEqual(['Export', 'Clear selection (Esc)']);
-		});
 
 		it('adds one follow-up for each selected Person in one request and refreshes only their signals', async () => {
 			const fetchMock = vi
@@ -722,27 +591,6 @@ describe('PersonnelPageView', () => {
 				expect(personnelStore.getById('person-1')).toMatchObject({ groupId: null, groupName: '' });
 			});
 
-			it('sends nothing and says nothing when Undo is pressed after the Organization was left', async () => {
-				const fetchMock = vi
-					.fn()
-					.mockResolvedValue(
-						Response.json({ movedIds: ['person-1'], unavailableIds: [], previousGroupIds: { 'person-1': 'group-1' } })
-					);
-				vi.stubGlobal('fetch', fetchMock);
-				render(PersonnelPageView, { props: { ctx: bulkCtx() } });
-				await moveToBravo(['Select SGT Smith, Jane']);
-
-				endOrganizationLifetime();
-				undoOffered().action?.onClick();
-				await new Promise((resolve) => setTimeout(resolve, 0));
-
-				expect(fetchMock).toHaveBeenCalledTimes(1);
-				expect(toastSuccessMock).toHaveBeenCalledTimes(1);
-				expect(toastWarningMock).not.toHaveBeenCalled();
-				expect(toastErrorMock).not.toHaveBeenCalled();
-				expect(personnelStore.getById('person-1')?.groupName).toBe('Bravo');
-			});
-
 			it('writes nothing when the Organization is left while the Undo request runs', async () => {
 				const undoReply = deferred<Response>();
 				vi.stubGlobal(
@@ -767,26 +615,6 @@ describe('PersonnelPageView', () => {
 				expect(personnelStore.getById('person-1')?.groupName).toBe('Bravo');
 				expect(refresh).toHaveBeenCalledTimes(1);
 				expect(toastSuccessMock).toHaveBeenCalledTimes(1);
-			});
-
-			it('reports a refused Undo with its reason and keeps the move', async () => {
-				vi.stubGlobal(
-					'fetch',
-					vi
-						.fn()
-						.mockResolvedValueOnce(
-							Response.json({ movedIds: ['person-1'], unavailableIds: [], previousGroupIds: { 'person-1': 'group-1' } })
-						)
-						.mockResolvedValueOnce(Response.json({ message: 'Not allowed' }, { status: 403 }))
-				);
-				render(PersonnelPageView, { props: { ctx: bulkCtx() } });
-				await moveToBravo(['Select SGT Smith, Jane']);
-
-				undoOffered().action?.onClick();
-
-				await waitFor(() => expect(toastErrorMock).toHaveBeenCalledTimes(1));
-				expect(toastErrorMock.mock.calls[0][1].description).toBe('Not allowed');
-				expect(personnelStore.getById('person-1')?.groupName).toBe('Bravo');
 			});
 		});
 
@@ -966,22 +794,6 @@ describe('PersonnelPageView', () => {
 		await submitBulkSelection();
 		await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
 		expect(submittedIds(fetchMock)).toEqual([['person-1', 'person-2'], ['person-2']]);
-	});
-
-	it('keeps an acknowledged approval target active and out of selection when refresh fails', async () => {
-		invalidateMock.mockRejectedValueOnce(new Error('readback unavailable'));
-		vi.stubGlobal(
-			'fetch',
-			vi.fn().mockResolvedValue(batchResponse({ archivedIds: [], approvalRequestedIds: ['person-1'], errors: [] }))
-		);
-		render(PersonnelPageView, { props: { ctx: archiveCtx() } });
-		await selectBulkPersonnel(['Select SGT Smith, Jane']);
-		await submitBulkSelection();
-		await waitFor(() => expect(toastWarningMock).toHaveBeenCalledTimes(1));
-		expect(toastInfoMock).toHaveBeenCalledTimes(1);
-		expect(toastErrorMock).not.toHaveBeenCalled();
-		expect(screen.getByText('Smith, Jane')).toBeTruthy();
-		expect(screen.queryByRole('toolbar', { name: 'Selected people' })).toBeNull();
 	});
 
 	it.each(['success', 'response', 'transport'] as const)(

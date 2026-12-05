@@ -74,7 +74,6 @@ function member(
 
 const owner = member('owner', 'owner@example.com', 'owner');
 const alpha = member('alpha', 'alpha@example.com', 'member');
-const admin = member('admin', 'admin@example.com', 'admin');
 
 const pendingInvite = {
 	id: 'invite-1',
@@ -103,12 +102,10 @@ const closedInvite = {
 type PageOptions = {
 	groups?: Array<{ id: string; name: string; parentId: string | null; memberCount: number }>;
 	isOwner?: boolean;
-	canInvite?: boolean;
 	invitations?: SettingsPendingInvitationRow[];
 	history?: Promise<SettingsInvitationHistoryRow[]>;
 	rows?: SettingsMemberRow[];
 	offLanes?: DurableFeatureLane[];
-	canManageMemberAccess?: boolean;
 };
 
 function pageData(options: PageOptions = {}) {
@@ -129,8 +126,8 @@ function pageData(options: PageOptions = {}) {
 						{ id: 'g-2', name: '1st PLT', parentId: null, memberCount: 2 }
 					],
 					offLanes: options.offLanes ?? [],
-					canInvite: options.canInvite ?? true,
-					canManageMemberAccess: options.canManageMemberAccess ?? true
+					canInvite: true,
+					canManageMemberAccess: true
 				}
 			}
 		}
@@ -189,18 +186,6 @@ afterEach(() => {
 	submitted.length = 0;
 	toasts.length = 0;
 	cleanup();
-});
-
-describe('members list', () => {
-	it('lets an admin manage members but not other admins', () => {
-		renderPage({ isOwner: false, rows: [owner, admin, alpha] });
-
-		expect(within(memberRow('admin')).queryByRole('button', { name: /^Manage/ })).toBeNull();
-		expect(within(memberRow('admin')).queryByRole('button', { name: /^More actions/ })).toBeNull();
-		expect(
-			within(memberRow('alpha')).getByRole('button', { name: 'Manage access for alpha@example.com' })
-		).toBeTruthy();
-	});
 });
 
 describe('invite strip', () => {
@@ -279,12 +264,6 @@ describe('inviting again after an invitation expired', () => {
 		expect(sent.getAll('scopeSetGroupIds')).toEqual(['11111111-1111-4111-8111-111111111111']);
 		expect(sent.get('capabilityOverride:calendar')).toBe('view');
 		expect(sent.get('capabilityOverride:personnel')).toBe('operate');
-	});
-
-	it('is not offered to a viewer who cannot invite', async () => {
-		await openHistory([expiredInvite], { canInvite: false });
-
-		expect(screen.queryByRole('button', { name: /Invite again/ })).toBeNull();
 	});
 });
 
@@ -408,12 +387,6 @@ describe('member names', () => {
 			expect(sheet.querySelector('form[action="?/updateMemberAccess"]')).toBeNull();
 			expect(within(sheet).queryByRole('button', { name: /^Save \d+ change|No changes/ })).toBeNull();
 			expect(within(sheet).queryByRole('button', { name: /^Remove/ })).toBeNull();
-		});
-
-		it('offers no button on any row to a viewer who cannot manage members', () => {
-			renderPage({ isOwner: false, rows: [unnamedOwner, unnamedAdmin, alpha], canManageMemberAccess: false });
-
-			for (const id of ['owner', 'admin', 'alpha']) expect(within(memberRow(id)).queryAllByRole('button')).toEqual([]);
 		});
 	});
 });

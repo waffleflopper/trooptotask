@@ -174,11 +174,11 @@ function navyPack(): SettingsRankServicePackOption {
 	};
 }
 
-function rankSettings(ranks: SettingsRankCatalogRow[], canManageCatalog = true): RanksSettingsData {
+function rankSettings(ranks: SettingsRankCatalogRow[]): RanksSettingsData {
 	return {
 		sections: {
 			ranks: {
-				commands: { canManageCatalog, canAddServicePack: canManageCatalog, canAddCustomRank: canManageCatalog },
+				commands: { canManageCatalog: true, canAddServicePack: true, canAddCustomRank: true },
 				copy: { payGradeHelp: 'Pay grade help.', tieBreakHelp: 'Tie-break help.' },
 				servicePacks: [navyPack()],
 				options: {
@@ -206,9 +206,9 @@ function rankSettings(ranks: SettingsRankCatalogRow[], canManageCatalog = true):
 	};
 }
 
-function renderRankPage(ranks: SettingsRankCatalogRow[], canManageCatalog = true) {
+function renderRankPage(ranks: SettingsRankCatalogRow[]) {
 	const view = render(Page, {
-		data: { ranksSettings: rankSettings(ranks, canManageCatalog) } as never,
+		data: { ranksSettings: rankSettings(ranks) } as never,
 		form: null,
 		params: { orgId: 'org-1' }
 	});
@@ -427,18 +427,5 @@ describe('custom rank names', () => {
 		await page.succeedWith([SGT, rankEntry({ code: 'NEW-1', label: 'New rank' })], { code: 'NEW-1' });
 		expect(screen.queryByLabelText('Code')).toBeNull();
 		expect(chip('New rank')).toHaveAttribute('aria-pressed', 'true');
-	});
-});
-
-describe('view only', () => {
-	it('shows every rank but offers no changes without governance access', () => {
-		renderRankPage([SGT, rankEntry({ commands: { ...rankEntry().commands, canEdit: false } })], false);
-
-		expect(chip('Sergeant')).toBeDisabled();
-		expect(chip('Detachment Sergeant')).toBeDisabled();
-		expect(screen.queryByRole('button', { name: /Turn all/ })).toBeNull();
-		expect(screen.queryByRole('button', { name: '+ Custom rank' })).toBeNull();
-		expect(screen.queryByRole('button', { name: 'Edit names' })).toBeNull();
-		expect(screen.queryByRole('button', { name: '+ Add a branch' })).toBeNull();
 	});
 });

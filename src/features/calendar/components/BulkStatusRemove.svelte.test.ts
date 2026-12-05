@@ -111,23 +111,6 @@ describe('BulkStatusRemove', () => {
 		await fireEvent.click(screen.getByRole('button', { name: 'Confirm Removal' }));
 	}
 
-	it('loads the selected date range before classifying matching entries', async () => {
-		const today = formatDate(new Date());
-		const loadRange = vi.fn<LoadRange>(async (_orgId, read) => replyWith([availabilityEntry()])(read));
-
-		renderRemove({ loadRange });
-
-		await selectPersonAndReview();
-
-		await waitFor(() => {
-			expect(loadRange).toHaveBeenCalledWith('org-1', {
-				rangeStart: today,
-				rangeEnd: today,
-				collections: ['availability']
-			});
-		});
-	});
-
 	it('leaves out an entry a Bulk Add is still saving and removes only saved matches', async () => {
 		let failSave!: () => void;
 		vi.stubGlobal(

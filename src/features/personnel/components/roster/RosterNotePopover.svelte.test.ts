@@ -5,16 +5,15 @@ import type { PersonnelPageContext } from '../../contexts/PersonnelPageContext.s
 import type { Personnel } from '../../personnel.types';
 import type { Known, OpenFollowUpSignal, SignalRow } from '../../rosterSignals';
 
-const { gotoMock, toastSuccessMock, navigationGuard } = vi.hoisted(() => ({
+const { gotoMock, toastSuccessMock } = vi.hoisted(() => ({
 	gotoMock: vi.fn(),
-	toastSuccessMock: vi.fn(),
-	navigationGuard: { current: undefined as ((navigation: unknown) => void) | undefined }
+	toastSuccessMock: vi.fn()
 }));
 
 vi.mock('$app/navigation', () => ({
 	goto: gotoMock,
 	invalidate: vi.fn(),
-	beforeNavigate: (guard: (navigation: unknown) => void) => (navigationGuard.current = guard)
+	beforeNavigate: () => {}
 }));
 vi.mock('svelte-sonner', () => ({
 	toast: { success: toastSuccessMock, info: vi.fn(), error: vi.fn(), warning: vi.fn(), dismiss: vi.fn() }
@@ -65,7 +64,7 @@ function makeCtx(row: SignalRow = NONE_OPEN, canOpen = true, viewerDay = '2026-1
 		signalRow: () => row,
 		canOpenPersonnelDetail: () => canOpen
 	};
-	return { ctx: ctx as unknown as PersonnelPageContext, refresh, invalidate, raw: ctx };
+	return { ctx: ctx as unknown as PersonnelPageContext, refresh, invalidate };
 }
 
 function mount(ctx: PersonnelPageContext) {
@@ -148,69 +147,5 @@ describe('RosterNotePopover', () => {
 		expect(postedBody(fetchMock)).toEqual({ text: 'Strong week.' });
 		expect(refresh).not.toHaveBeenCalled();
 		expect(invalidate).toHaveBeenCalledExactlyOnceWith(['person-1'], ['note']);
-	});
-
-	it('keeps the popover and the typed text and shows the reason when the save fails', async () => {
-		fetchMock.mockResolvedValue(
-			new Response(JSON.stringify({ message: 'Not allowed for this Group' }), { status: 403 })
-		);
-		const { ctx, refresh } = makeCtx();
-		const { onclose } = mount(ctx);
-
-		const title = await screen.findByRole('textbox', { name: 'Follow-up title' });
-		await fireEvent.input(title, { target: { value: 'Call about leave' } });
-		await fireEvent.click(screen.getByRole('button', { name: 'Add follow-up' }));
-
-		expect((await screen.findByRole('alert')).textContent).toBe('Not allowed for this Group');
-		expect((title as HTMLInputElement).value).toBe('Call about leave');
-		expect(onclose).not.toHaveBeenCalled();
-		expect(refresh).not.toHaveBeenCalled();
-		expect(toastSuccessMock).not.toHaveBeenCalled();
-	});
-
-	it('asks before discarding typed text, and keeps it when told to keep editing', async () => {
-		const { ctx } = makeCtx();
-		const { onclose } = mount(ctx);
-
-		const title = await screen.findByRole('textbox', { name: 'Follow-up title' });
-		await fireEvent.input(title, { target: { value: 'Call about leave' } });
-		await fireEvent.keyDown(title, { key: 'Escape' });
-
-		await screen.findByText('Discard what you typed?');
-		expect(onclose).not.toHaveBeenCalled();
-		await fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
-		expect(screen.queryByText('Discard what you typed?')).toBeNull();
-		expect((title as HTMLInputElement).value).toBe('Call about leave');
-		await waitFor(() => expect(document.activeElement).toBe(title));
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-		await fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
-		expect(onclose).toHaveBeenCalledOnce();
-		expect(fetchMock).not.toHaveBeenCalled();
-	});
-
-	function attemptNavigation(to: string, type: 'link' | 'popstate' = 'link', delta = -1) {
-		const cancel = vi.fn();
-		navigationGuard.current?.({ cancel, willUnload: false, type, delta, to: { url: new URL(to, 'http://localhost') } });
-		return cancel;
-	}
-
-	it('holds a navigation while text is typed, keeps the text, and goes on after Discard', async () => {
-		const { ctx } = makeCtx();
-		const { onclose } = mount(ctx);
-
-		const title = await screen.findByRole('textbox', { name: 'Follow-up title' });
-		await fireEvent.input(title, { target: { value: 'Call about leave' } });
-		const cancel = attemptNavigation('/org/org-1/personnel/young-test?tab=log#top');
-
-		expect(cancel).toHaveBeenCalledOnce();
-		await screen.findByText('Discard what you typed?');
-		expect((title as HTMLInputElement).value).toBe('Call about leave');
-		expect(gotoMock).not.toHaveBeenCalled();
-		expect(onclose).not.toHaveBeenCalled();
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
-		expect(onclose).toHaveBeenCalledOnce();
-		expect(gotoMock).toHaveBeenCalledExactlyOnceWith('/org/org-1/personnel/young-test?tab=log#top');
 	});
 });

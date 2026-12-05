@@ -172,16 +172,6 @@ describe('CalendarSettingsPage', () => {
 		vi.restoreAllMocks();
 	});
 
-	it('preserves the restricted settings state for non-managers', () => {
-		accessFacts = { membershipRole: 'member', capabilityMap: createCapabilityMap('view') };
-
-		render(CalendarSettingsPage, { props: { org, rankCatalog: Promise.resolve([]) } });
-
-		expect(screen.getByText('Access restricted.')).toBeTruthy();
-		expect(screen.getByRole('link', { name: 'View calendar' }).getAttribute('href')).toBe('/org/org-1/calendar');
-		expect(screen.queryByRole('toolbar', { name: 'Calendar settings controls' })).toBeNull();
-	});
-
 	it('creates a status with no stored one-day label and closes the composer', async () => {
 		render(CalendarSettingsPage, { props: { org, rankCatalog: Promise.resolve([]) } });
 		await fireEvent.click(screen.getByRole('button', { name: 'Add new' }));

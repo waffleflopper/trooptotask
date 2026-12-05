@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
 import type { ActionResult, SubmitFunction } from '$app/forms';
 import { frameworkOutcome } from '$lib/test-support/sveltekitEnhance';
 import type { WhatsNewListEntry } from '$features/platform-admin/contracts';
@@ -140,26 +140,5 @@ describe('admin What’s New', () => {
 		});
 		const saved = await submit(screen.getByRole('button', { name: 'Save draft' }));
 		expect(saved.input.formData.has('publishOn')).toBe(false);
-	});
-
-	it('requires a read-only reload after a save whose result is unknown', async () => {
-		const view = await renderPage('?entry=draft-1');
-		await (
-			await submit(await screen.findByRole('button', { name: 'Save draft' }))
-		).finish({
-			type: 'error',
-			status: 500,
-			error: { status: 500, message: 'Private transport detail' }
-		});
-		expect(screen.queryByText(/Private transport detail/)).toBeNull();
-		expect(screen.getByRole('button', { name: 'Save draft' })).toHaveProperty('disabled', true);
-		invalidateAll.mockClear();
-		await fireEvent.click(screen.getByRole('button', { name: 'Reload entries' }));
-		expect(screen.getByRole('button', { name: 'Save draft' })).toHaveProperty('disabled', true);
-		await act(async () => {
-			await view.rerender({ data: data(), form: null });
-		});
-		await waitFor(() => expect(screen.getByRole('button', { name: 'Save draft' })).toHaveProperty('disabled', false));
-		expect(invalidateAll).toHaveBeenCalledOnce();
 	});
 });

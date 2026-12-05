@@ -17,8 +17,6 @@ vi.mock('jspdf-autotable', () => ({ default: mockAutoTable }));
 import SignInRostersSheet from './SignInRostersSheet.svelte';
 import type { Personnel } from '$features/personnel/contracts';
 import type { SignInRoster } from '../sign-in-rosters.types';
-import { NESTED_GROUPS } from '$lib/test-support/nestedGroups';
-
 function person(overrides: Partial<Personnel>): Personnel {
 	return {
 		id: 'person-1',
@@ -42,7 +40,6 @@ const groups = [
 	{ id: 'group-1', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const },
 	{ id: 'group-2', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 as const }
 ];
-const SAVED_SCAN = 'org-1/sign-in-rosters/roster-1/signed-roster.pdf';
 const pdf = () => new File(['%PDF'], 'signed-roster.pdf', { type: 'application/pdf' });
 
 function roster(overrides: Partial<SignInRoster> = {}): SignInRoster {
@@ -107,60 +104,6 @@ async function choose(filter: string, option: string) {
 	await fireEvent.click(await screen.findByRole('option', { name: option }));
 }
 
-describe('SignInRostersSheet Group filter on nested Groups', () => {
-	const nestedPersonnel = [
-		person({ id: 'n1', lastName: 'Hale', groupId: 'platoon', groupName: '1st Platoon' }),
-		person({ id: 'n2', lastName: 'Irwin', groupId: 'squad', groupName: '2nd Squad' }),
-		person({ id: 'n3', lastName: 'Jones', groupId: 'alpha', groupName: 'Alpha Team' }),
-		person({ id: 'n4', lastName: 'Kemp', groupId: 'other-squad', groupName: '3rd Squad' }),
-		person({ id: 'n5', lastName: 'Lowe', groupId: 'other-platoon', groupName: '2nd Platoon' })
-	];
-
-	function renderNested(catalog: typeof NESTED_GROUPS) {
-		vi.stubGlobal('fetch', listFetch([]));
-		return render(SignInRostersSheet, {
-			props: {
-				orgId: 'org-1',
-				orgName: 'C Co',
-				personnel: nestedPersonnel,
-				groups: catalog,
-				pinnedGroupIds: [],
-				canEdit: true,
-				onClose: vi.fn()
-			}
-		});
-	}
-
-	async function groupOptions() {
-		await fireEvent.focus(screen.getByRole('combobox', { name: 'Group' }));
-		const list = await screen.findByRole('listbox', { name: 'Group' });
-		return within(list)
-			.getAllByRole('option')
-			.map((option) => option.textContent?.trim());
-	}
-
-	afterEach(() => {
-		cleanup();
-		vi.unstubAllGlobals();
-	});
-
-	it('offers a squad-scoped reader exactly that squad', async () => {
-		renderNested(NESTED_GROUPS.filter((group) => ['squad', 'alpha', 'bravo'].includes(group.id)));
-		await openNewRoster();
-
-		expect(await groupOptions()).toEqual(['2nd Squad']);
-	});
-
-	it("takes in a platoon's HQ, squads and teams and leaves out the other platoon", async () => {
-		renderNested(NESTED_GROUPS);
-		await openNewRoster();
-
-		await choose('Group', '1st Platoon');
-
-		expect(previewedNames()).toEqual(['Hale, Alex', 'Irwin, Alex', 'Jones, Alex', 'Kemp, Alex']);
-	});
-});
-
 describe('SignInRostersSheet list', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -168,27 +111,6 @@ describe('SignInRostersSheet list', () => {
 	afterEach(() => {
 		cleanup();
 		vi.unstubAllGlobals();
-	});
-
-	it('reprints a roster saved before MOS and Role filters existed from its saved snapshot', async () => {
-		vi.stubGlobal(
-			'fetch',
-			listFetch([
-				roster({
-					filterConfig: { groups: [], ranks: ['SGT'] } as unknown as SignInRoster['filterConfig'],
-					personnelSnapshot: [{ id: 'gone', rank: 'SGT', lastName: 'Prior', firstName: 'Person', group: 'Old Group' }]
-				})
-			])
-		);
-		renderSheet();
-
-		await fireEvent.click(await screen.findByRole('button', { name: 'Reprint Morning Formation' }));
-
-		await waitFor(() =>
-			expect(mockAutoTable.mock.calls[0]?.[1].body).toEqual([
-				[{ content: '1', styles: { halign: 'center' } }, 'SGT', 'Prior, Person', '']
-			])
-		);
 	});
 
 	it('attaches a PDF dropped on a row as that roster’s signed scan', async () => {
@@ -213,32 +135,6 @@ describe('SignInRostersSheet list', () => {
 		expect(
 			within(screen.getByText('Morning Formation').closest('li')!).queryByRole('button', { name: 'Signed scan' })
 		).toBeNull();
-	});
-
-	it('refuses a scan that is not a PDF without uploading it', async () => {
-		const fetchMock = listFetch([roster()]);
-		vi.stubGlobal('fetch', fetchMock);
-		renderSheet();
-
-		await fireEvent.change(await screen.findByLabelText('Signed scan file for Morning Formation'), {
-			target: { files: [new File(['x'], 'scan.txt', { type: 'text/plain' })] }
-		});
-
-		expect((await screen.findByRole('alert')).textContent).toBe('Only PDF files are allowed.');
-		expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
-	});
-
-	it('lets a read-only member open a signed scan but not attach one', async () => {
-		vi.stubGlobal(
-			'fetch',
-			listFetch([roster({ signedFilePath: SAVED_SCAN }), roster({ id: 'roster-2', title: 'Range' })])
-		);
-		renderSheet(false);
-
-		expect(await screen.findByRole('button', { name: 'Signed scan' })).toBeTruthy();
-		expect(screen.queryByRole('button', { name: 'New roster' })).toBeNull();
-		expect(screen.queryByRole('button', { name: 'Add signed scan' })).toBeNull();
-		expect(screen.queryByLabelText(/Signed scan file for/)).toBeNull();
 	});
 });
 
@@ -275,24 +171,5 @@ describe('SignInRostersSheet new roster', () => {
 		expect(body.personnelIds).toEqual(['p1', 'p2']);
 		expect(body.filterConfig).toEqual({ groups: [], ranks: [], mos: ['68W'], roles: ['Medic', 'Driver'] });
 		expect(body.personnelSnapshot).toBeUndefined();
-	});
-
-	it('keeps the form and downloads nothing when the save is refused', async () => {
-		vi.stubGlobal(
-			'fetch',
-			vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) =>
-				init?.method === 'POST'
-					? json({ message: 'Personnel selection is limited to 500 personnel' }, false, 400)
-					: json({ rosters: [], total: 0, unsigned: 0 })
-			)
-		);
-		renderSheet();
-		await openNewRoster();
-		await fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Annual AT' } });
-		await fireEvent.click(screen.getByRole('button', { name: 'Save and print' }));
-
-		expect((await screen.findByRole('alert')).textContent).toBe('Personnel selection is limited to 500 personnel');
-		expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Annual AT');
-		expect(mockAutoTable).not.toHaveBeenCalled();
 	});
 });

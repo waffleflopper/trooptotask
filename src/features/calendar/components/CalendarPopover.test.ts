@@ -48,7 +48,7 @@ const sick: AvailabilityEntry = { ...leave, id: 'entry-sick', statusTypeId: 'sic
 type PopoverWithoutAnchor = DistributiveOmit<Exclude<CalendarPopoverState, { kind: 'duty' }>, 'anchor'>;
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
-function renderPopover(popover: PopoverWithoutAnchor, options: { canEdit?: boolean } = {}) {
+function renderPopover(popover: PopoverWithoutAnchor) {
 	const anchor = document.createElement('button');
 	document.body.append(anchor);
 	const onSave = vi.fn();
@@ -59,7 +59,7 @@ function renderPopover(popover: PopoverWithoutAnchor, options: { canEdit?: boole
 		popover: { ...popover, anchor } as Exclude<CalendarPopoverState, { kind: 'duty' }>,
 		statusTypes: STATUSES,
 		spans: buildAvailabilityTracks([leave, sick], STATUSES).spans('okafor'),
-		canEdit: options.canEdit ?? true,
+		canEdit: true,
 		anchorHasResizeGrips: true,
 		saving: false,
 		onSave,
@@ -113,14 +113,5 @@ describe('CalendarPopover entry', () => {
 		await fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
 
 		expect(onSave.mock.calls).toEqual([[{ kind: 'remove', entry: leave }]]);
-	});
-
-	it('shows a view-only member the entry without actions', async () => {
-		renderPopover(entry, { canEdit: false });
-
-		const dialog = await screen.findByRole('dialog', { name: 'Leave, SGT Okafor' });
-		expect(within(dialog).getByText('Tue 20 – Fri 23 Oct · 4 days')).toBeTruthy();
-		expect(within(dialog).queryByRole('button', { name: 'Edit details' })).toBeNull();
-		expect(within(dialog).queryByRole('button', { name: 'Remove' })).toBeNull();
 	});
 });

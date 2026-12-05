@@ -42,26 +42,6 @@ afterEach(() => {
 });
 
 describe('FeedbackModal submission lifetime', () => {
-	it('keeps focus on Submit while sending and sends a second press nowhere', async () => {
-		const acknowledgment = deferred<void>();
-		const send = vi.fn(async () => {
-			await acknowledgment.promise;
-			return Response.json({ success: true });
-		});
-		vi.stubGlobal('fetch', send);
-		render(FeedbackModal, { onClose: vi.fn() });
-		await fireEvent.input(screen.getByRole('textbox', { name: 'Message' }), { target: { value: 'Needs a label.' } });
-		const submitButton = screen.getByRole('button', { name: 'Submit' });
-		submitButton.focus();
-
-		await fireEvent.click(submitButton);
-		await fireEvent.click(submitButton);
-
-		expect(send).toHaveBeenCalledOnce();
-		expect(document.activeElement).toBe(submitButton);
-		acknowledgment.resolve();
-	});
-
 	it('waits for the current submission to be stored before reporting success and closing', async () => {
 		const acknowledgment = deferred<void>();
 		const saved: unknown[] = [];

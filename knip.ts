@@ -35,7 +35,7 @@ function svelte(source: string): string {
 	const ast = parse(source, { modern: true });
 	const script = (block: typeof ast.instance) => source.slice(block?.content.start ?? 0, block?.content.end ?? 0);
 	const instance = script(ast.instance).replace(instanceExports, '$1');
-	return [script(ast.module), instance, `[${markupReferences(ast.fragment).join(', ')}];`].join(';\n');
+	return [script(ast.module), instance, `[${markupReferences([ast.fragment, ast.options]).join(', ')}];`].join(';\n');
 }
 
 export default {

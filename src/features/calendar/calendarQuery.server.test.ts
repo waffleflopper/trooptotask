@@ -126,6 +126,118 @@ describe('getActiveOnboardingPersonnelIds', () => {
 });
 
 describe('fetchCalendarBootstrap', () => {
+	it('filters Calendar personnel-backed bootstrap reads to the shared multi-Group scope set', async () => {
+		const ctx = buildCtx({
+			auth: {
+				role: 'member',
+				isPrivileged: false,
+				capabilityMap: {
+					calendar: 'view',
+					personnel: 'none',
+					training: 'none',
+					criticalTasks: 'none',
+					onboarding: 'none',
+					ratingScheme: 'none'
+				},
+				scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: ['g1', 'g2'] })
+			}
+		});
+		ctx.store.seed('groups', [
+			{ id: 'g1', name: 'Alpha', organization_id: ORG, sort_order: 1 },
+			{ id: 'g2', name: 'Bravo', organization_id: ORG, sort_order: 2 },
+			{ id: 'g3', name: 'Charlie', organization_id: ORG, sort_order: 3 }
+		]);
+		ctx.store.seed('personnel', [
+			{
+				id: 'p1',
+				organization_id: ORG,
+				rank: 'SGT',
+				last_name: 'Able',
+				first_name: 'Ann',
+				mos: '11B',
+				clinic_role: 'NCO',
+				group_id: 'g1',
+				groups: { name: 'Alpha' },
+				archived_at: null
+			},
+			{
+				id: 'p2',
+				organization_id: ORG,
+				rank: 'SPC',
+				last_name: 'Baker',
+				first_name: 'Bo',
+				mos: '11B',
+				clinic_role: 'Soldier',
+				group_id: 'g2',
+				groups: { name: 'Bravo' },
+				archived_at: null
+			},
+			{
+				id: 'p3',
+				organization_id: ORG,
+				rank: 'PFC',
+				last_name: 'Clark',
+				first_name: 'Cam',
+				mos: '11B',
+				clinic_role: 'Soldier',
+				group_id: 'g3',
+				groups: { name: 'Charlie' },
+				archived_at: null
+			},
+			{
+				id: 'p4',
+				organization_id: ORG,
+				rank: 'PFC',
+				last_name: 'Old',
+				first_name: 'Olive',
+				mos: '11B',
+				clinic_role: 'Soldier',
+				group_id: 'g1',
+				groups: { name: 'Alpha' },
+				archived_at: '2026-02-01T00:00:00Z'
+			}
+		]);
+		ctx.store.seed('availability_entries', [
+			{
+				id: 'ae-1',
+				organization_id: ORG,
+				personnel_id: 'p1',
+				status_type_id: 'st1',
+				start_date: '2026-03-01',
+				end_date: '2026-03-01',
+				note: null
+			},
+			{
+				id: 'ae-2',
+				organization_id: ORG,
+				personnel_id: 'p3',
+				status_type_id: 'st1',
+				start_date: '2026-03-01',
+				end_date: '2026-03-01',
+				note: null
+			}
+		]);
+		ctx.store.seed('daily_assignments', [
+			{ id: 'da-1', organization_id: ORG, date: '2026-03-01', assignment_type_id: 'at1', assignee_id: 'p2' },
+			{ id: 'da-2', organization_id: ORG, date: '2026-03-01', assignment_type_id: 'at1', assignee_id: 'p3' },
+			{ id: 'da-3', organization_id: ORG, date: '2026-03-01', assignment_type_id: 'at1', assignee_id: 'g1' },
+			{ id: 'da-4', organization_id: ORG, date: '2026-03-01', assignment_type_id: 'at1', assignee_id: 'p4' }
+		]);
+
+		const result = await fetchCalendarBootstrap(ctx, RANGE);
+
+		expect(result.personnel.map((person) => person.id)).toEqual(['p1', 'p2']);
+		expect(result.groups.map((group) => group.id)).toEqual(['g1', 'g2']);
+		await expect(result.availabilityEntries).resolves.toEqual([
+			expect.objectContaining({ id: 'ae-1', personnelId: 'p1' })
+		]);
+		await expect(result.dailyAssignments).resolves.toEqual([
+			expect.objectContaining({ id: 'da-1', assigneeId: 'p2' }),
+			expect.objectContaining({ id: 'da-3', assigneeId: 'g1' }),
+			expect.objectContaining({ id: 'da-4', assigneeId: 'p4' })
+		]);
+	});
+
 	it('returns no Group choices for a Calendar viewer with an empty Group scope', async () => {
 		const ctx = buildCtx({
 			auth: {

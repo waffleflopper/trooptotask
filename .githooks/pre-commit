@@ -1,3 +1,12 @@
 #!/bin/sh
 set -eu
-exec npm run --silent knip
+root=$(git rev-parse --show-toplevel)
+staged=$(mktemp -d)
+trap 'rm -rf "${staged:?}"' EXIT
+git checkout-index --all --prefix="$staged/"
+mkdir "$staged/node_modules"
+for package in "$root"/node_modules/* "$root"/node_modules/.bin; do
+	[ "$(basename "$package")" = '$app' ] || ln -s "$package" "$staged/node_modules/"
+done
+cd "$staged"
+npm run --silent knip

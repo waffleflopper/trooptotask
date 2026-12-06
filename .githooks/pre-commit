@@ -1,9 +1,9 @@
 #!/bin/sh
 set -eu
 root=$(git rev-parse --show-toplevel)
-staged=$(mktemp -d)
+staged=$(cd "$(mktemp -d)" && pwd -P)
 trap 'rm -rf "${staged:?}"' EXIT
-git checkout-index --all --prefix="$staged/"
+git archive --format=tar "$(git write-tree)" | tar -x -C "$staged"
 mkdir "$staged/node_modules"
 for package in "$root"/node_modules/* "$root"/node_modules/.bin; do
 	[ "$(basename "$package")" = '$app' ] || ln -s "$package" "$staged/node_modules/"

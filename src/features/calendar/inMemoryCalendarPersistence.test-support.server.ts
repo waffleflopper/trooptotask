@@ -9,7 +9,7 @@ import {
 import { sameIdList } from './utils/idList';
 import { rangesOverlap } from './utils/availabilityMutation';
 import { lastDayOf } from './utils/da6View';
-import { fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
+import { addDays } from '$lib/utils/dayNumber';
 
 type CalendarMemoryStore = Pick<
 	ReturnType<typeof createInMemoryDataStore>,
@@ -55,7 +55,6 @@ type RosterFormMemoryRow = {
 };
 type RosterExcusalMemoryRow = RosterExcusalRow & { id: string; assignment_type_id: string; ends_on: string | null };
 
-const addDays = (date: string, days: number) => fromDayNumber(toDayNumber(date) + days);
 const utcDate = (offsetDays = 0) => addDays(new Date().toISOString().slice(0, 10), offsetDays);
 
 function checkDeviceDate(today: string) {

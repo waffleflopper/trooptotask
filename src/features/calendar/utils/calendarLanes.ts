@@ -1,3 +1,4 @@
+import { personFullName } from '$lib/domain/personName';
 import type { Component } from 'svelte';
 import type { AssignmentType, DailyAssignment, SpecialDay } from '$features/calendar/contracts';
 import type { Group, Personnel } from '$features/personnel/contracts';
@@ -126,7 +127,7 @@ export function buildCalendarLanes(input: CalendarLaneInput): CalendarLane[] {
 		}
 		const person = personById.get(assigneeId);
 		return person
-			? { short: person.lastName.toUpperCase(), full: `${person.rank} ${person.lastName}, ${person.firstName}` }
+			? { short: person.lastName.toUpperCase(), full: personFullName(person) }
 			: { short: '?', full: 'someone outside your roster' };
 	}
 

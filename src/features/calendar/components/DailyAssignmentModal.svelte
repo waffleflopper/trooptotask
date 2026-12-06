@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personFullName } from '$lib/domain/personName';
 	import CalendarTypesEmptyState from './CalendarTypesEmptyState.svelte';
 	import { buildGroupTree, type Group } from '$features/personnel/contracts';
 	import { TreeSelect, type TreeSelectOption } from '$lib/components/patterns/tree-select';
@@ -63,7 +64,7 @@
 				const unavailable = unavailableReason(person.id);
 				return {
 					value: person.id,
-					label: `${person.rank} ${person.lastName}, ${person.firstName}${grp.group ? ` - ${grp.group}` : ''}`,
+					label: `${personFullName(person)}${grp.group ? ` - ${grp.group}` : ''}`,
 					description: unavailable ? `Unavailable: ${unavailable}` : undefined
 				};
 			})
@@ -100,7 +101,7 @@
 			confirming = {
 				typeId,
 				assigneeId,
-				name: person ? `${person.rank} ${person.lastName}, ${person.firstName}` : 'This person',
+				name: person ? personFullName(person) : 'This person',
 				reason
 			};
 		} else if (assigneeId) {

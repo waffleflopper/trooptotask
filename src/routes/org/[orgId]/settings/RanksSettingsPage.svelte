@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { plural } from '$lib/utils/plural';
 	import { onDestroy } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
@@ -76,10 +77,6 @@
 
 	function countOn(entries: SettingsRankCatalogRow[]): number {
 		return entries.filter((entry) => entry.state === 'active').length;
-	}
-
-	function plural(count: number, one: string, many: string): string {
-		return `${count} ${count === 1 ? one : many}`;
 	}
 
 	function holders(entry: SettingsRankCatalogRow): number {

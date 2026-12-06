@@ -1,3 +1,4 @@
+import { addDays } from '$lib/utils/dayNumber';
 import { error } from '@sveltejs/kit';
 import { fail } from '$lib/errors';
 import { issueMessage } from '$lib/utils/inputSchemas';
@@ -20,7 +21,7 @@ import type {
 	SavedAssignment
 } from './contracts';
 import { requireDeviceDate, type RosterSettingsPorts } from './rosterSettingsOperations.server';
-import { addDays, loadRosters } from './rosterFacts.server';
+import { loadRosters } from './rosterFacts.server';
 import { MAX_CALENDAR_RANGE_DAYS } from './utils/calendarRange';
 import {
 	detailConflicts,

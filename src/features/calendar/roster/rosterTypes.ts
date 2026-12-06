@@ -100,17 +100,6 @@ export interface OpenForm {
 	readonly startingNumbers: readonly StartingNumber[];
 }
 
-export interface ClosedForm {
-	readonly kind: 'closed';
-	readonly id: string;
-	readonly startsOn: DateKey;
-	readonly endsOn: DateKey;
-	readonly rules: RosterRules;
-	readonly segments: readonly Da6Segment[];
-}
-
-export type RosterForm = OpenForm | ClosedForm;
-
 export interface RosterCheckpoint {
 	readonly formId: string;
 	readonly after: DateKey;

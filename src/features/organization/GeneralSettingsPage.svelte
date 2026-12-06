@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { plural } from '$lib/utils/plural';
 	import { onDestroy, tick } from 'svelte';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import { enhance } from '$app/forms';
@@ -76,10 +77,6 @@
 		if (settle) form = null;
 		else if (!undo && !workspace.nameEditing) void focusAfterRender(() => editButton);
 		return settle;
-	}
-
-	function plural(count: number, one: string, many = `${one}s`) {
-		return `${count} ${count === 1 ? one : many}`;
 	}
 
 	function calendarSummary(counts: CalendarCounts) {

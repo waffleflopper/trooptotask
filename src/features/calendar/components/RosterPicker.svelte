@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personFullName } from '$lib/domain/personName';
 	import type { Personnel } from '$features/personnel/contracts';
 	import { Badge as UiBadge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
@@ -205,7 +206,7 @@
 					checked={selection.isSelected(row, 0) && !projected?.blocked}
 					disabled={disabled || projected?.blocked}
 					describedBy={projected?.hint ? hintId(row) : undefined}
-					ariaLabel={`Select ${row.rank} ${row.lastName}, ${row.firstName}`}
+					ariaLabel={`Select ${personFullName(row)}`}
 					onCheckedChange={(checked) => setSelected(row, checked)}
 				/>
 			{:else if col.key === 'availability' && availability}

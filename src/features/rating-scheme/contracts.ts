@@ -35,13 +35,7 @@ export type {
 	ReportType,
 	ReportTypeOption
 } from './rating-scheme.types';
-export {
-	OER_REPORT_TYPES,
-	NCOER_REPORT_TYPES,
-	WOER_REPORT_TYPES,
-	WORKFLOW_STEPS,
-	RATING_STATUS_COLORS
-} from './rating-scheme.types';
+export { OER_REPORT_TYPES, NCOER_REPORT_TYPES, WOER_REPORT_TYPES, WORKFLOW_STEPS } from './rating-scheme.types';
 
 export const RATING_SCHEME_WORKSPACE_LANE_KEY = 'ratingScheme' as const;
 
@@ -171,5 +165,3 @@ export { getRatingDueStatus } from './utils/ratingScheme';
 export { isEvaluationCompleted, parseWorkflowStatus } from './utils/evaluationWorkflow';
 export { isArchivedPerson, toArchivedPersonIds } from './archivedPeople';
 export type { ArchivedPersonIds } from './archivedPeople';
-
-export type { RatingSchemeSupportReader } from './supportReadTypes';

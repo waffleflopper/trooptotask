@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personShortName } from '$lib/domain/personName';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import type { PersonnelLookup } from '$features/personnel/contracts';
 	import type { RatingSchemeEntry } from '../rating-scheme.types';
@@ -33,7 +34,7 @@
 
 	function getRatedPersonLabel(id: string): string {
 		const p = personnel.find((p) => p.id === id);
-		return p ? `${p.rank} ${p.lastName}` : 'Unknown';
+		return p ? personShortName(p) : 'Unknown';
 	}
 </script>
 

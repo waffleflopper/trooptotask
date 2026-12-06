@@ -107,11 +107,7 @@ export function loadTaskingForm() {
 export { parseTaskingFilters, parseTaskingView, scopeOfView } from './taskings/taskingModel';
 export type { StaffingPicker, TaskingPick, TaskingStaffing } from './taskings/staffing/staffingModel';
 export { loadStaffingPickerRequest, saveStaffingRequest } from './taskings/staffing/staffingRequests';
-export type {
-	TaskingAttentionProjection,
-	TaskingAttentionKind,
-	TaskingAttentionRow
-} from './taskings/taskingAttentionModel';
+export type { TaskingAttentionProjection, TaskingAttentionRow } from './taskings/taskingAttentionModel';
 export { createStatusImportLane, type StatusImportColumns, type StatusImportSource } from './import/statusImportLane';
 
 export type { TaskingRowFacts, TaskingWorkspace, EventTaskingSummary } from './taskings/taskingReadModel';

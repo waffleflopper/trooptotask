@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personShortName } from '$lib/domain/personName';
 	import { afterNavigate, invalidate } from '$app/navigation';
 	import { getAppShellContext } from '$features/app-shell';
 	import type { PersonnelCriticalTaskReadiness } from '$features/critical-tasks/contracts';
@@ -45,7 +46,7 @@
 	const loss = new StreamedValue(() => readiness.loss);
 	const onboarding = new StreamedValue(() => readiness.onboarding);
 
-	const personName = $derived(`${person.rank} ${person.lastName}`.trim());
+	const personName = $derived(personShortName(person).trim());
 	const personResource = $derived(
 		person.groupId ? { kind: 'group' as const, groupId: person.groupId } : { kind: 'organization' as const }
 	);

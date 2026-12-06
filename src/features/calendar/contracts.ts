@@ -652,7 +652,6 @@ export interface CalendarAvailabilityRemovalPort {
 	deleteIds(ids: string[]): Promise<number>;
 }
 
-export type { CalendarSupportReader } from './supportReadTypes';
 export type {
 	CalendarProjection,
 	CalendarProjectionRead,
@@ -661,11 +660,7 @@ export type {
 	ProjectedSuspense
 } from './projection/calendarProjection';
 export type { AssignmentSource } from './roster/rosterTypes';
-export type {
-	TaskingAttentionKind,
-	TaskingAttentionProjection,
-	TaskingAttentionRow
-} from './taskings/taskingAttentionModel';
+export type { TaskingAttentionProjection, TaskingAttentionRow } from './taskings/taskingAttentionModel';
 
 export { compareOverlappingEntries, shownEntryByPerson, sortedStatusTypes } from './dayStatuses';
 

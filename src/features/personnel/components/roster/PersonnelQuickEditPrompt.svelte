@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personFullName } from '$lib/domain/personName';
 	import { ConfirmDialog } from '$lib/components/ui/confirm-dialog';
 	import type { RosterQuickEdit } from './quickEdit.svelte';
 
@@ -11,7 +12,7 @@
 	const prompt = $derived(edit.prompt);
 	const who = $derived.by(() => {
 		const opening = edit.session?.opening;
-		return opening ? `${opening.rank} ${opening.lastName}, ${opening.firstName}` : 'this Person';
+		return opening ? personFullName(opening) : 'this Person';
 	});
 </script>
 

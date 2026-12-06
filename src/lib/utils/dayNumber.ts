@@ -14,6 +14,14 @@ export function fromDayNumber(day: number): string {
 	return new Date(day * DAY_MS).toISOString().slice(0, 10);
 }
 
+export function addDays(dateKey: string, days: number): string {
+	return fromDayNumber(toDayNumber(dateKey) + days);
+}
+
+export function daysBetween(from: string, to: string): number {
+	return toDayNumber(to) - toDayNumber(from);
+}
+
 export interface DayWindow {
 	readonly key: string;
 	readonly start: DayNumber;

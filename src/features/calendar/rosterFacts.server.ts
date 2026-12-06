@@ -1,4 +1,4 @@
-import { fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
+import { addDays } from '$lib/utils/dayNumber';
 import type {
 	GroupPersistence,
 	OrganizationRankCatalogEntry,
@@ -15,8 +15,6 @@ export interface RosterFactsPorts extends CalendarCatalogPorts {
 	personnelCalendarRoster: Pick<PersonnelCalendarRosterPort, 'listAttributeTimelines'>;
 	loadRankCatalog: () => Promise<OrganizationRankCatalogEntry[]>;
 }
-
-export const addDays = (date: DateKey, days: number) => fromDayNumber(toDayNumber(date) + days);
 
 type PeopleFacts = Pick<RosterFacts, 'people' | 'rankCatalog' | 'statusTypes' | 'groups'>;
 type CalendarFacts = Pick<RosterFacts, 'availability' | 'holidays'>;

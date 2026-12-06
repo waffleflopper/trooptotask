@@ -1,4 +1,4 @@
-import { getContext, setContext, type Component } from 'svelte';
+import { setContext, type Component } from 'svelte';
 
 export const THEMES = { light: '', dark: '.dark' } as const;
 
@@ -17,8 +17,4 @@ const chartContextKey = Symbol('chart-context');
 
 export function setChartContext(value: ChartContextValue) {
 	return setContext(chartContextKey, value);
-}
-
-export function useChart() {
-	return getContext<ChartContextValue>(chartContextKey);
 }

@@ -52,7 +52,6 @@ export {
 	createSupabaseAssignmentTypeRetention,
 	type AssignmentTypeRetentionSource
 } from './assignmentTypeRetention.server';
-export { createCalendarSupportReader } from './platformCatalogCounts.server';
 export { listDailyAssignments } from './dailyAssignmentRead.server';
 export { loadPersonnelCalendarWindow } from './personnelCalendarWindow.server';
 export {
@@ -69,7 +68,6 @@ export {
 	replaceDailyAssignmentSlotsBatch
 } from './dailyAssignmentOperations.server';
 export {
-	fetchCalendarData,
 	fetchCalendarRangeData,
 	fetchCalendarBootstrap,
 	getActiveOnboardingPersonnelIds,

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { personShortName } from '$lib/domain/personName';
+	import { addDays } from '$lib/utils/dayNumber';
 	import { goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -16,7 +18,6 @@
 	import { dailyAssignmentsStore } from '../../stores/dailyAssignments.svelte';
 	import {
 		DA6_DEPENDENCY,
-		addDays,
 		da6Href,
 		dayOfMonth,
 		headerDate,
@@ -259,7 +260,7 @@
 												'mx-auto h-7 w-11 px-1 text-center font-mono tabular-nums',
 												column.track === 'weekend' && 'text-destructive-text'
 											)}
-											aria-label={`${person.rank} ${person.lastName}, ${TRACK_LABEL[column.track]}starting number`}
+											aria-label={`${personShortName(person)}, ${TRACK_LABEL[column.track]}starting number`}
 											value={values[key] ?? ''}
 											oninput={(event) => {
 												setValue(form, key, event.currentTarget.value);

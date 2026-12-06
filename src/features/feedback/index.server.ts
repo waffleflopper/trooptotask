@@ -1,11 +1,5 @@
 export { createFeedbackSubmission } from './server/feedbackSubmission.server';
-export { createFeedbackReview } from './server/feedbackReview.server';
-export {
-	createSupabaseFeedbackSubmissionStore,
-	createSupabaseFeedbackReviewStore,
-	countPendingFeedback,
-	listFeedbackExportRows
-} from './server/feedbackProvider.server';
+export { createSupabaseFeedbackSubmissionStore, listFeedbackExportRows } from './server/feedbackProvider.server';
 export {
 	createSupabaseFeedbackInboxReader,
 	type FeedbackInboxPage,
@@ -14,8 +8,6 @@ export {
 } from './server/feedbackInbox.server';
 export type {
 	FeedbackExportRow,
-	FeedbackReview,
-	FeedbackReviewStore,
 	ReporterFeedbackReader,
 	FeedbackSubmission,
 	FeedbackSubmissionDependencies,

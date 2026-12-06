@@ -309,27 +309,6 @@ export function resolveBuiltInRank(code: string): RankCatalogEntry | undefined {
 	return resolveRankFromIndex(index, code);
 }
 
-export function resolveRank(
-	code: string,
-	catalog: readonly RankCatalogEntry[] = BUILT_IN_RANK_CATALOG
-): RankCatalogEntry {
-	const normalizedCode = normalizeRankCode(code);
-	const index = rankCatalogIndex(catalog);
-	const knownRank = resolveRankFromIndex(index, normalizedCode);
-
-	return (
-		knownRank ?? {
-			code: normalizedCode,
-			label: normalizedCode,
-			service: 'custom',
-			category: 'custom',
-			payGrade: 'ungraded',
-			state: 'active',
-			sortOrder: 0
-		}
-	);
-}
-
 export function isCatalogRank(code: string, catalog: readonly RankCatalogEntry[] = BUILT_IN_RANK_CATALOG): boolean {
 	return resolveRankFromIndex(rankCatalogIndex(catalog), code) !== undefined;
 }

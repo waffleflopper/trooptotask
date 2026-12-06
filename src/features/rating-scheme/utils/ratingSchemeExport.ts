@@ -1,3 +1,4 @@
+import { personFullName } from '$lib/domain/personName';
 import type { PersonnelLookup } from '$features/personnel/contracts';
 import { addTableSheet, createWorkbook, downloadWorkbook, type Workbook, type WorkbookRow } from '$lib/utils/workbook';
 import { formatToday } from '$lib/utils/dates';
@@ -27,7 +28,7 @@ const RATING_SCHEME_COLUMNS = [
 function getPersonName(personnel: PersonnelLookup[], id: string | null, name: string | null): string {
 	if (id) {
 		const p = personnel.find((p) => p.id === id);
-		return p ? `${p.rank} ${p.lastName}, ${p.firstName}` : 'Unknown';
+		return p ? personFullName(p) : 'Unknown';
 	}
 	return name ?? '';
 }
@@ -70,7 +71,7 @@ function buildRatingSchemeExportRow(entry: RatingSchemeEntry, personnel: Personn
 	return {
 		'Eval Type': entry.evalType,
 		'Report Type': entry.reportType ? getReportTypeLabel(entry.reportType, entry.evalType) : '',
-		'Rated Individual': rated ? `${rated.rank} ${rated.lastName}, ${rated.firstName}` : 'Unknown',
+		'Rated Individual': rated ? personFullName(rated) : 'Unknown',
 		Rank: rated?.rank ?? '',
 		Rater: getPersonName(personnel, entry.raterPersonId, entry.raterName),
 		'Senior Rater': getPersonName(personnel, entry.seniorRaterPersonId, entry.seniorRaterName),

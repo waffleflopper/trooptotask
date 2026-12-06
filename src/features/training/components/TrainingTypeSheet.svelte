@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personShortName } from '$lib/domain/personName';
 	import { onDestroy, tick, untrack } from 'svelte';
 	import * as Alert from '$lib/components/ui/alert';
 	import * as AppDialog from '$lib/components/ui/app-dialog';
@@ -136,7 +137,7 @@
 	const appliesLine = $derived(`Applies to ${matches.matched.length} of ${personnel.length} personnel`);
 
 	function names(people: Personnel[]): string {
-		const shownNames = people.slice(0, PREVIEW_NAMES).map((person) => `${person.rank} ${person.lastName}`.trim());
+		const shownNames = people.slice(0, PREVIEW_NAMES).map((person) => personShortName(person).trim());
 		const more = people.length - PREVIEW_NAMES;
 		return more > 0 ? `${shownNames.join(', ')} and ${more} more` : shownNames.join(', ');
 	}

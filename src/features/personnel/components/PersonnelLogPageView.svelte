@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personShortName } from '$lib/domain/personName';
 	import * as Alert from '$lib/components/ui/alert';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import type { PersonnelLogPageData } from '../contracts';
@@ -74,7 +75,7 @@
 				<PersonnelNotesColumn
 					{orgId}
 					personnelId={person.id}
-					subject={`${person.rank} ${person.lastName}`.toUpperCase()}
+					subject={personShortName(person).toUpperCase()}
 					{initial}
 					focusAdd={addIntent === 'note'}
 					{editingKey}

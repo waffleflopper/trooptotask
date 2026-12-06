@@ -1,3 +1,4 @@
+import { daysBetween } from '$lib/utils/dayNumber';
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 
 export const COVERAGE_MONTH_COUNT = 12;
@@ -46,11 +47,6 @@ export function coverageCaption(months: readonly CoverageMonth[]): string {
 	if (gaps.length === 0) return head;
 	const list = gaps.length === 1 ? gaps[0] : `${gaps.slice(0, -1).join(', ')} and ${gaps[gaps.length - 1]}`;
 	return `${head} Gaps in ${list}.`;
-}
-
-export function daysBetween(date: string, asOf: string): number {
-	const utc = (day: string) => Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)));
-	return Math.round((utc(asOf) - utc(date)) / 86_400_000);
 }
 
 export function lastCounseledLabel(lastConductedOn: string | null, asOf: string): string {

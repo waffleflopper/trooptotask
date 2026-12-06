@@ -1,3 +1,4 @@
+import { daysBetween } from '$lib/utils/dayNumber';
 import { z } from 'zod';
 import { BUILT_IN_ARMY_RANK_OPTIONS } from '$features/personnel/contracts';
 import { formatDayMonth, formatDayMonthYear, getDayName, parseDate } from '$lib/utils/dates';
@@ -99,11 +100,6 @@ export function eventDateRange({ startsOn, endsOn }: EventDates): string {
 	const start =
 		startsOn.slice(0, 7) === endsOn.slice(0, 7) ? String(Number(startsOn.slice(8))) : formatDayMonth(startsOn);
 	return `${start} – ${formatDayMonthYear(endsOn)}`;
-}
-
-export function daysBetween(from: string, to: string): number {
-	const day = (date: string) => Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8)));
-	return Math.round((day(to) - day(from)) / 86_400_000);
 }
 
 const yearUnlessThis = (date: string, today: string) =>

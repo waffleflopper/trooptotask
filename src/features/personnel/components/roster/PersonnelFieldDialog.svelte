@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personFullName } from '$lib/domain/personName';
 	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import * as AppDialog from '$lib/components/ui/app-dialog';
 	import * as Alert from '$lib/components/ui/alert';
@@ -33,7 +34,6 @@
 	let { people, notEditable, rankCodes, onsave, ondone, onclose }: Props = $props();
 
 	const count = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
-	const nameOf = (person: Personnel) => `${person.rank} ${person.lastName}, ${person.firstName}`;
 
 	let step = $state<'choose' | 'review' | 'result'>('choose');
 	let field = $state<PersonnelBulkField>('rank');
@@ -165,7 +165,7 @@
 					<ul class="max-h-72 divide-y overflow-y-auto rounded-md border text-sm" aria-label="Changes to review">
 						{#each plan.changing as { person, from } (person.id)}
 							<li class="grid gap-0.5 px-3 py-2">
-								<span class="font-medium">{nameOf(person)}</span>
+								<span class="font-medium">{personFullName(person)}</span>
 								<span class="flex flex-wrap items-center gap-x-1.5 text-muted-foreground">
 									<span>{personnelFieldDisplay(field, from)}</span>
 									<ArrowRightIcon class="size-3.5 shrink-0" aria-label="to" />
@@ -194,7 +194,7 @@
 					{#each plan.changing as { person } (person.id)}
 						{@const status = OUTCOME_BADGES[outcomes.get(person.id) ?? 'unavailable']}
 						<li class="flex items-center justify-between gap-3 px-3 py-2">
-							<span class="min-w-0 font-medium">{nameOf(person)}</span>
+							<span class="min-w-0 font-medium">{personFullName(person)}</span>
 							<Badge variant={status.variant}>{status.text}</Badge>
 						</li>
 					{/each}

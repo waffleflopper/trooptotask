@@ -1,5 +1,5 @@
 import { formatDayMonth, formatDayMonthYear } from '$lib/utils/dates';
-import { fromDayNumber, toDayNumber, weekdayOfDayNumber } from '$lib/utils/dayNumber';
+import { toDayNumber, weekdayOfDayNumber } from '$lib/utils/dayNumber';
 import type {
 	Da6Cell,
 	Da6Column,
@@ -132,10 +132,6 @@ export function weekdayLetter(date: DateKey): string {
 
 export function weekdayShort(date: DateKey): string {
 	return WEEKDAY_SHORT[weekdayOfDayNumber(toDayNumber(date))];
-}
-
-export function addDays(date: DateKey, days: number): DateKey {
-	return fromDayNumber(toDayNumber(date) + days);
 }
 
 export function dayOfMonth(date: DateKey): number {

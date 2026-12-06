@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CapabilityMap } from '$lib/access/memberAccessShape';
-import { accessGap, canFollowGuide, type HelpGuide, type HelpViewer } from './contracts';
+import { accessGap, canMeetAccess, type HelpGuide, type HelpViewer } from './contracts';
 
 function guide(id: string, overrides: Partial<HelpGuide> = {}): HelpGuide {
 	return {
@@ -29,28 +29,34 @@ function viewer(overrides: Partial<HelpViewer> = {}): HelpViewer {
 	return { role: 'member', capabilityMap: noAccess, scopeKind: 'organization', disabledFeatures: [], ...overrides };
 }
 
-describe('canFollowGuide', () => {
+describe('canMeetAccess', () => {
 	const needsManage = guide('g', { access: { lane: 'calendar', level: 'configure' } });
 
 	it('admits a guide with no requirement', () => {
-		expect(canFollowGuide(guide('open'), viewer())).toBe(true);
+		expect(canMeetAccess(guide('open').access, viewer())).toBe(true);
 	});
 
 	it('compares the lane level the viewer holds with the level required', () => {
-		expect(canFollowGuide(needsManage, viewer({ capabilityMap: { ...noAccess, calendar: 'view' } }))).toBe(false);
-		expect(canFollowGuide(needsManage, viewer({ capabilityMap: { ...noAccess, calendar: 'operate' } }))).toBe(false);
-		expect(canFollowGuide(needsManage, viewer({ capabilityMap: { ...noAccess, calendar: 'configure' } }))).toBe(true);
+		expect(canMeetAccess(needsManage.access, viewer({ capabilityMap: { ...noAccess, calendar: 'view' } }))).toBe(false);
+		expect(canMeetAccess(needsManage.access, viewer({ capabilityMap: { ...noAccess, calendar: 'operate' } }))).toBe(
+			false
+		);
+		expect(canMeetAccess(needsManage.access, viewer({ capabilityMap: { ...noAccess, calendar: 'configure' } }))).toBe(
+			true
+		);
 	});
 
 	it('does not borrow access from another lane', () => {
-		expect(canFollowGuide(needsManage, viewer({ capabilityMap: { ...noAccess, personnel: 'configure' } }))).toBe(false);
+		expect(canMeetAccess(needsManage.access, viewer({ capabilityMap: { ...noAccess, personnel: 'configure' } }))).toBe(
+			false
+		);
 	});
 
 	it('admits owners and admins to an admin-only guide but not members', () => {
 		const adminOnly = guide('g', { access: { role: 'admin' } });
-		expect(canFollowGuide(adminOnly, viewer({ role: 'owner' }))).toBe(true);
-		expect(canFollowGuide(adminOnly, viewer({ role: 'admin' }))).toBe(true);
-		expect(canFollowGuide(adminOnly, viewer({ role: 'member' }))).toBe(false);
+		expect(canMeetAccess(adminOnly.access, viewer({ role: 'owner' }))).toBe(true);
+		expect(canMeetAccess(adminOnly.access, viewer({ role: 'admin' }))).toBe(true);
+		expect(canMeetAccess(adminOnly.access, viewer({ role: 'member' }))).toBe(false);
 	});
 });
 
@@ -59,16 +65,16 @@ describe('whole-unit access', () => {
 	const manage = { ...noAccess, calendar: 'configure' } as const;
 
 	it('admits a viewer whose access covers the whole unit', () => {
-		expect(canFollowGuide(wholeUnit, viewer({ capabilityMap: manage, scopeKind: 'organization' }))).toBe(true);
+		expect(canMeetAccess(wholeUnit.access, viewer({ capabilityMap: manage, scopeKind: 'organization' }))).toBe(true);
 	});
 
 	it('refuses a viewer limited to Groups even with the lane level', () => {
-		expect(canFollowGuide(wholeUnit, viewer({ capabilityMap: manage, scopeKind: 'groups' }))).toBe(false);
+		expect(canMeetAccess(wholeUnit.access, viewer({ capabilityMap: manage, scopeKind: 'groups' }))).toBe(false);
 	});
 
 	it('lets a guide without the requirement through for a group-limited viewer', () => {
 		const plain = guide('g', { access: { lane: 'calendar', level: 'configure' } });
-		expect(canFollowGuide(plain, viewer({ capabilityMap: manage, scopeKind: 'groups' }))).toBe(true);
+		expect(canMeetAccess(plain.access, viewer({ capabilityMap: manage, scopeKind: 'groups' }))).toBe(true);
 	});
 });
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personShortName } from '$lib/domain/personName';
 	import { onDestroy, untrack } from 'svelte';
 	import type { PersonnelLookup } from '$features/personnel/contracts';
 	import type { RatingSchemeEntry, WorkflowStatus } from '$features/rating-scheme/rating-scheme.types';
@@ -103,7 +104,7 @@
 		if (!isCurrent()) return false;
 		const entry = ratingSchemeStore.items.find((ratingEntry) => ratingEntry.id === id);
 		const person = personnelLookup.find((p) => p.id === entry?.ratedPersonId);
-		const description = person ? `Rating scheme entry for ${person.rank} ${person.lastName}` : 'Rating scheme entry';
+		const description = person ? `Rating scheme entry for ${personShortName(person)}` : 'Rating scheme entry';
 		const requestDeletion = onRequestDeletion;
 		const result = await ratingSchemeStore.remove(id);
 		if (!isCurrent()) return false;

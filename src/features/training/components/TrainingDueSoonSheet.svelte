@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personFullName } from '$lib/domain/personName';
 	import type { Personnel } from '$features/personnel/contracts';
 	import * as AppDialog from '$lib/components/ui/app-dialog';
 	import { Button } from '$lib/components/ui/button';
@@ -35,10 +36,6 @@
 
 	function daysLabel(daysLeft: number): string {
 		return daysLeft === 0 ? 'Today' : `${daysLeft}d left`;
-	}
-
-	function nameOf(person: Personnel): string {
-		return `${person.rank} ${person.lastName}, ${person.firstName}`;
 	}
 </script>
 
@@ -92,7 +89,7 @@
 									{#if person}
 										<li class="flex items-center justify-between gap-3 px-3 py-2 text-sm">
 											<span class="flex min-w-0 flex-col">
-												<span class="truncate">{nameOf(person)}</span>
+												<span class="truncate">{personFullName(person)}</span>
 												<span class="font-mono text-xs text-muted-foreground">Expires {expiresOn(row.daysLeft)}</span>
 											</span>
 											<span class="shrink-0 rounded-sm px-1.5 py-0.5 text-xs font-bold {TONE[row.status]}">

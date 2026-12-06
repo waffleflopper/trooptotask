@@ -21,23 +21,10 @@ export type DailyAssignmentSlotRecord = {
 	assigneeId: string;
 };
 
-export type DailyAssignmentDayRecord = Omit<DailyAssignmentSlotRecord, 'date'>;
-
 export type DailyAssignmentSlotBatchResult = {
 	inserted: unknown[];
 	cleared: number;
 };
-
-export async function replaceDailyAssignmentDay(
-	ctx: CalendarWritePorts,
-	input: { date: string; records: DailyAssignmentDayRecord[] }
-): Promise<unknown[]> {
-	const records = input.records.map((record) => ({ ...record, date: input.date }));
-
-	await requireCalendarAssignmentPolicy(ctx, records);
-	await requireExistingAssignmentAccess(ctx, input.date);
-	return ctx.calendarAssignmentReplacement.replace(ctx.auth.orgId, [input.date], records);
-}
 
 export async function setDailyAssignmentSlot(
 	ctx: CalendarWritePorts,

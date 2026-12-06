@@ -116,11 +116,3 @@ export interface PersonnelActiveEvaluation {
 }
 
 export type RatingDueStatus = 'current' | 'due-60' | 'due-30' | 'overdue' | 'completed';
-
-export const RATING_STATUS_COLORS: Record<RatingDueStatus, string> = {
-	current: '#22c55e',
-	'due-60': '#eab308',
-	'due-30': '#f97316',
-	overdue: '#ef4444',
-	completed: '#6b7280'
-};

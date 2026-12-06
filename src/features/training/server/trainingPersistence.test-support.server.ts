@@ -2,7 +2,6 @@ import { loadOrganizationRankCatalog } from '$features/personnel/index.server';
 import {
 	createTestContext as createMemoryTestContext,
 	createWritePortsContext as createMemoryWriteContext,
-	createWriteWithNotificationsPortsContext as createMemoryNotificationContext,
 	createQueryPortsContext as createMemoryQueryContext,
 	createQueryWithRawStorePortsContext as createMemoryRawQueryContext
 } from '$lib/server/adapters/inMemory.test-support';
@@ -27,11 +26,6 @@ export function createTestContext(options?: Options) {
 
 export function createWritePortsContext(options?: Options) {
 	const ctx = createMemoryWriteContext(withTrainingPersistence(options));
-	return { ...ctx, loadRankCatalog: () => loadOrganizationRankCatalog(ctx, { authorization: 'training-view' }) };
-}
-
-export function createWriteWithNotificationsPortsContext(options?: Options) {
-	const ctx = createMemoryNotificationContext(withTrainingPersistence(options));
 	return { ...ctx, loadRankCatalog: () => loadOrganizationRankCatalog(ctx, { authorization: 'training-view' }) };
 }
 

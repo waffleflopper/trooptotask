@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { plural } from '$lib/utils/plural';
 	import { onDestroy, tick } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import type { SubmitFunction } from '$app/forms';
@@ -282,10 +283,6 @@
 
 	function memberName(member: SettingsMemberRow): string {
 		return member.name?.text ?? member.email ?? `${member.userId.slice(0, 8)}...`;
-	}
-
-	function plural(count: number, one: string, many = `${one}s`) {
-		return `${count} ${count === 1 ? one : many}`;
 	}
 
 	function expiryText(expiresAt: string | undefined): string | null {

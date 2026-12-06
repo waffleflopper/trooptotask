@@ -1,7 +1,7 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTestContext } from './calendarPersistence.test-support.server';
-import { fetchCalendarBootstrap, fetchCalendarData, fetchCalendarRangeData } from '$features/calendar/index.server';
+import { fetchCalendarBootstrap, fetchCalendarRangeData } from '$features/calendar/index.server';
 import { setDailyAssignmentSlot } from './dailyAssignmentOperations.server';
 
 const PERSON_TYPE = '00000000-0000-4000-8000-000000000010';
@@ -175,7 +175,6 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('persisted Calendar preservation (R1/R6)', () => {
 	it.each([
-		['page', fetchCalendarData],
 		['range', fetchCalendarRangeData],
 		['bootstrap', fetchCalendarBootstrap]
 	] as const)('%s retains scoped saved slots with retired Duty storage unavailable', async (_name, query) => {

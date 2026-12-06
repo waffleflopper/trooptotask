@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personFullName } from '$lib/domain/personName';
 	import type { Component, ComponentProps } from 'svelte';
 	import type { RatingSchemeEntryEditorData } from '$features/rating-scheme';
 	import type {
@@ -46,7 +47,7 @@
 
 	function ratedPersonName(ratedPersonId: string): string | undefined {
 		const person = editor.personnelLookup.find((candidate) => candidate.id === ratedPersonId);
-		if (person) return `${person.rank} ${person.lastName}, ${person.firstName}`;
+		if (person) return personFullName(person);
 		const loaded: readonly NamedDueEntry[] = model.inputs.page.dashboard.data.ratingSchemeEntries;
 		const before = loaded.find((candidate) => candidate.id === editor.entry.id);
 		return before?.ratedPersonId === ratedPersonId ? before.ratedPersonName : undefined;

@@ -1,17 +1,6 @@
-import { eventDateRange, eventDayRange, shortEventDateRange, type EventDates } from '../../../events/eventModel';
+import { eventDayRange, shortEventDateRange, type EventDates } from '../../../events/eventModel';
 import type { GroupLabels } from '../../taskingModel';
-import type { PickReview, StaffingAdvisory, StaffingPersonState } from '../staffingModel';
-
-export function advisoryLabel(advisory: StaffingAdvisory): string {
-	switch (advisory.kind) {
-		case 'availability':
-			return `${advisory.label} · ${eventDateRange(advisory)}`;
-		case 'tasking':
-			return `${advisory.title} · ${eventDateRange(advisory)}`;
-		case 'committed_elsewhere':
-			return 'Committed elsewhere';
-	}
-}
+import type { PickReview, StaffingPersonState } from '../staffingModel';
 
 export function reviewLabel(review: PickReview, groupId: string | null, groups: GroupLabels): string {
 	switch (review) {

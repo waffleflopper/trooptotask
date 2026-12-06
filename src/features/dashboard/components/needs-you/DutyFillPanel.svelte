@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personFullName, personShortName } from '$lib/domain/personName';
 	import { onDestroy } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import {
@@ -131,7 +132,7 @@
 
 	function personName(id: string): string {
 		const person = personById.get(id);
-		return person ? `${person.rank} ${person.lastName}, ${person.firstName}` : 'Outside your roster';
+		return person ? personFullName(person) : 'Outside your roster';
 	}
 
 	function choiceName(choice: DutyPickerOption): string {
@@ -177,7 +178,7 @@
 			note: pick.returningFrom ? `count ${pick.count} · back from ${pick.returningFrom}` : `count ${pick.count}`,
 			skipped: rosterSkipNote(pick, (id) => {
 				const person = personById.get(id);
-				return person ? `${person.rank} ${person.lastName}` : 'Outside your roster';
+				return person ? personShortName(person) : 'Outside your roster';
 			}),
 			selected: false
 		};

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personShortName } from '$lib/domain/personName';
 	import CalendarTypesEmptyState from './CalendarTypesEmptyState.svelte';
 	import { untrack } from 'svelte';
 	import ArrowLeftRightIcon from '@lucide/svelte/icons/arrow-left-right';
@@ -301,7 +302,7 @@
 
 	const whoLabel = (personId: string) => {
 		const found = personById.get(personId);
-		return found ? `${found.rank} ${found.lastName}` : 'Someone outside your roster';
+		return found ? personShortName(found) : 'Someone outside your roster';
 	};
 	const swapDate = (dateKey: string) =>
 		parseDate(dateKey).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });

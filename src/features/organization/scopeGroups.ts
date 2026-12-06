@@ -1,3 +1,4 @@
+import { plural } from '$lib/utils/plural';
 import type { TreeSelectOption } from '$lib/components/patterns/tree-select';
 import type { ScopeGroup } from './memberSettingsTypes';
 
@@ -9,8 +10,6 @@ export interface ScopeTree {
 	canonical(ids: readonly string[]): string[];
 	summary(ids: readonly string[]): string;
 }
-
-const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
 function list(items: readonly string[]): string {
 	return items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} plus ${items.at(-1)}`;

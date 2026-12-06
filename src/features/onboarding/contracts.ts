@@ -192,8 +192,6 @@ export interface OnboardingPacketCreationPort {
 	create(organizationId: string, input: OnboardingPacketCreationInput): Promise<OnboardingPacketCreationResult>;
 }
 
-export type { OnboardingSupportReader } from './supportReadTypes';
-
 export type {
 	OnboardingCatalogPersistence,
 	OnboardingWorkflowPersistence,

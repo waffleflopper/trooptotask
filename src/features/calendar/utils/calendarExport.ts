@@ -1,3 +1,4 @@
+import { personFullName } from '$lib/domain/personName';
 import { buildGroupTree, groupExportPath, type Group, type GroupTree } from '$features/personnel/contracts';
 import type { Personnel } from '$features/personnel/contracts';
 import type {
@@ -267,10 +268,7 @@ function populateCalendarWorkbookSheet(
 					exportIndex.getAssignments(person.id, meta.dateKey)
 				)
 			);
-			const row = sheet.addRow([
-				`${person.rank} ${person.lastName}, ${person.firstName}`,
-				...cells.map((cell) => cell.value)
-			]);
+			const row = sheet.addRow([personFullName(person), ...cells.map((cell) => cell.value)]);
 			row.getCell(1).font = { bold: true, color: { argb: 'FF666666' } };
 			cells.forEach((workbookCell, index) => {
 				const cell = row.getCell(index + 2);

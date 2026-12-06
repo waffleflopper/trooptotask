@@ -39,11 +39,6 @@ export function formatTimestamp(isoStr: string): string {
 	return `${months[d.getMonth()]} ${d.getDate()} at ${hour}:${m} ${ampm}`;
 }
 
-export function getPersonDisplayName(personnelId: string, personnel: Personnel[]): string {
-	const p = personnel.find((pr) => pr.id === personnelId);
-	return p ? `${p.rank} ${p.lastName}, ${p.firstName}` : 'Unknown';
-}
-
 export function getTemplateDisplayName(templateId: string | null, templates: OnboardingTemplate[]): string {
 	if (!templateId) return 'No template';
 	const tmpl = templates.find((t) => t.id === templateId);

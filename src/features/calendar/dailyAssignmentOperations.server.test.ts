@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { createWritePortsContext } from './calendarPersistence.test-support.server';
 import {
 	clearDailyAssignmentSlot,
-	replaceDailyAssignmentDay,
 	replaceDailyAssignmentSlotsBatch,
 	setDailyAssignmentSlot
 } from './dailyAssignmentOperations.server';
@@ -11,7 +10,6 @@ const TYPE_A = '00000000-0000-4000-8000-000000000010';
 const TYPE_B = '00000000-0000-4000-8000-000000000011';
 const TYPE_C = '00000000-0000-4000-8000-000000000012';
 const PERSON_1 = '00000000-0000-4000-8000-000000000013';
-const OLD_PERSON = '00000000-0000-4000-8000-000000000015';
 const OLD_PERSON_A = '00000000-0000-4000-8000-000000000016';
 const OLD_PERSON_B = '00000000-0000-4000-8000-000000000017';
 const ORIGINAL_PERSON = '00000000-0000-4000-8000-000000000018';
@@ -46,7 +44,7 @@ describe('Daily Assignment Slot writes', () => {
 		expect(ctx.audit.events).toEqual([]);
 	});
 
-	it.each(['set', 'day', 'batch'] as const)(
+	it.each(['set', 'batch'] as const)(
 		'%s saves a manual assignment with retired Duty storage unavailable',
 		async (operation) => {
 			const ctx = buildContext();
@@ -64,9 +62,6 @@ describe('Daily Assignment Slot writes', () => {
 				switch (operation) {
 					case 'set':
 						await setDailyAssignmentSlot(ctx, record);
-						break;
-					case 'day':
-						await replaceDailyAssignmentDay(ctx, { date: record.date, records: [record] });
 						break;
 					case 'batch':
 						await replaceDailyAssignmentSlotsBatch(ctx, { records: [record] });
@@ -170,89 +165,6 @@ describe('Daily Assignment Slot writes', () => {
 
 		expect(await ctx.store.findMany('daily_assignments', 'test-org')).toEqual([]);
 	});
-
-	it('replaces a day through the Calendar-owned interface', async () => {
-		const ctx = buildContext();
-		ctx.store.seed('daily_assignments', [
-			{
-				id: 'old-slot',
-				organization_id: 'test-org',
-				date: '2026-03-22',
-				assignment_type_id: TYPE_A,
-				assignee_id: OLD_PERSON
-			}
-		]);
-
-		const result = await replaceDailyAssignmentDay(ctx, {
-			date: '2026-03-22',
-			records: [{ assignmentTypeId: TYPE_A, assigneeId: PERSON_1 }]
-		});
-
-		expect(result).toEqual([expect.objectContaining({ id: 'old-slot', assigneeId: PERSON_1 })]);
-		expect(await ctx.store.findMany('daily_assignments', 'test-org')).toEqual([
-			expect.objectContaining({
-				date: '2026-03-22',
-				assignment_type_id: TYPE_A,
-				assignee_id: PERSON_1
-			})
-		]);
-	});
-
-	it.each([undefined, 409])(
-		'preserves the existing day assignments when atomic replacement fails (status %s)',
-		async (status) => {
-			const failure = new Error('Calendar insert failed.');
-			if (status) Object.assign(failure, { status });
-			const ctx = buildContext();
-			ctx.store.seed('daily_assignments', [
-				{
-					id: 'old-slot-a',
-					organization_id: 'test-org',
-					date: '2026-03-22',
-					assignment_type_id: TYPE_A,
-					assignee_id: OLD_PERSON_A
-				},
-				{
-					id: 'other-day-slot',
-					organization_id: 'test-org',
-					date: '2026-03-23',
-					assignment_type_id: TYPE_A,
-					assignee_id: OTHER_DAY_PERSON
-				}
-			]);
-			const replacementSpy = vi.spyOn(ctx.calendarAssignmentReplacement, 'replace').mockRejectedValueOnce(failure);
-
-			try {
-				await expect(
-					replaceDailyAssignmentDay(ctx, {
-						date: '2026-03-22',
-						records: [{ assignmentTypeId: TYPE_A, assigneeId: PERSON_1 }]
-					})
-				).rejects.toBe(failure);
-
-				const stored = await ctx.store.findMany('daily_assignments', 'test-org');
-				expect(stored).toHaveLength(2);
-				expect(stored).toEqual(
-					expect.arrayContaining([
-						expect.objectContaining({
-							id: 'old-slot-a',
-							date: '2026-03-22',
-							assignment_type_id: TYPE_A,
-							assignee_id: OLD_PERSON_A
-						}),
-						expect.objectContaining({
-							id: 'other-day-slot',
-							date: '2026-03-23',
-							assignment_type_id: TYPE_A,
-							assignee_id: OTHER_DAY_PERSON
-						})
-					])
-				);
-			} finally {
-				replacementSpy.mockRestore();
-			}
-		}
-	);
 
 	it.each([undefined, 409])(
 		'preserves affected batch slots when atomic replacement fails (status %s)',

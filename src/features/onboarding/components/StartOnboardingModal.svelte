@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personFullName } from '$lib/domain/personName';
 	import { onDestroy } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { Spinner } from '$lib/components/ui/spinner';
@@ -75,7 +76,7 @@
 	const personnelOptions = $derived(
 		sortedPersonnel.map((p) => ({
 			value: p.id,
-			label: `${p.rank} ${p.lastName}, ${p.firstName}`,
+			label: personFullName(p),
 			...(alreadyOnboarding.has(p.id) ? { disabled: true, description: 'Already onboarding' } : {})
 		}))
 	);

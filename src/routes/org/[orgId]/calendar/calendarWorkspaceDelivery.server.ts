@@ -5,9 +5,9 @@ import { createRequestCalendarWorkspaceContext } from '$lib/server/adapters/requ
 import {
 	createDatedLaneSnapshot,
 	createLaneSnapshot,
-	isPromiseLike,
 	settleWorkspaceDenial
 } from '$lib/server/adapters/streamedWorkspace';
+import { isPromiseLike } from '$lib/utils/streamedRouteData';
 import {
 	fetchCalendarBootstrap,
 	getActiveOnboardingPersonnelIds,

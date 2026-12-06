@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+	import { personShortName } from '$lib/domain/personName';
 	import type { StatusType } from '$features/calendar/contracts';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { formatDayMonth } from '$lib/utils/dates';
@@ -31,7 +32,7 @@
 
 	function barLabel(entry: PersonTimeAway): string {
 		const parts = entry.byStatus.map((status) => `${statusName(status.statusTypeId)} ${status.days}`).join(', ');
-		return `${entry.person.rank} ${entry.person.lastName}, days away of ${spanDays}: ${parts || 'none'}`;
+		return `${personShortName(entry.person)}, days away of ${spanDays}: ${parts || 'none'}`;
 	}
 
 	const COLUMNS = 'md:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_3.5rem_3rem_minmax(0,9.5rem)]';

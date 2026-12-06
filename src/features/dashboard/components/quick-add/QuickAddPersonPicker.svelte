@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personFullName } from '$lib/domain/personName';
 	import { onDestroy, type Snippet } from 'svelte';
 	import type { Personnel } from '$features/personnel/contracts';
 	import * as Alert from '$lib/components/ui/alert';
@@ -42,7 +43,7 @@
 	const options = $derived(
 		[...people]
 			.sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName))
-			.map((person) => ({ value: person.id, label: `${person.rank} ${person.lastName}, ${person.firstName}` }))
+			.map((person) => ({ value: person.id, label: personFullName(person) }))
 	);
 	const person = $derived(people.find((candidate) => candidate.id === personId));
 	const canContinue = $derived(person !== undefined && ready(person) && !busy);

@@ -1,4 +1,3 @@
-import type { AvailabilityEntry, SpecialDay, AssignmentType, DailyAssignment } from '$features/calendar/contracts';
 import type { CalendarBootstrap, CalendarRangeData } from './calendar.types';
 import type { FeatureKey } from '$lib/access/featureSwitches';
 import { readCalendarProjection, type CalendarProjectionReader } from './projection/calendarProjectionRead.server';
@@ -57,14 +56,6 @@ export interface CalendarBootstrapQueryInput extends CalendarQueryInput {
 	specialDaysRange?: CalendarDateRange;
 }
 
-export interface CalendarData {
-	availabilityEntries: AvailabilityEntry[];
-	specialDays: SpecialDay[];
-	assignmentTypes: AssignmentType[];
-	dailyAssignments: DailyAssignment[];
-	pinnedGroups: string[];
-}
-
 function observeEarlyRejection(read: Promise<unknown>): void {
 	void read.catch(() => undefined);
 }
@@ -79,29 +70,6 @@ export async function getActiveOnboardingPersonnelIds(ctx: {
 	if (ctx.disabledFeatures.includes('onboarding')) return [];
 	if (!ctx.onboardingCalendarMarkers) throw new Error('Onboarding Calendar marker lookup is unavailable');
 	return ctx.onboardingCalendarMarkers.listActivePersonnelIds(ctx.auth.orgId);
-}
-
-export async function fetchCalendarData(ctx: CalendarQueryPorts, input: CalendarQueryInput): Promise<CalendarData> {
-	await requireCalendarPolicy(ctx, CALENDAR_POLICY_ACTIONS.viewAvailability);
-
-	const { rangeStart, rangeEnd } = input;
-	const calendarScope = await resolveCalendarAssigneeScope(ctx);
-
-	const [availabilityEntries, specialDays, assignmentTypes, dailyAssignments, pinnedGroups] = await Promise.all([
-		listAvailabilityEntries(ctx, { rangeStart, rangeEnd, personnelIds: calendarScope?.personnelIds }),
-		listSpecialDaysInRange(ctx.calendarCatalogs, input),
-		listAssignmentTypes(ctx.calendarCatalogs),
-		listDailyAssignments(ctx, input, calendarScope),
-		listReaderPinnedGroupIds(ctx)
-	]);
-
-	return {
-		availabilityEntries,
-		specialDays,
-		assignmentTypes,
-		dailyAssignments,
-		pinnedGroups
-	};
 }
 
 export async function fetchCalendarRangeData(

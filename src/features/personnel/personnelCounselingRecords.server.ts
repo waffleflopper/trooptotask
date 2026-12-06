@@ -1,3 +1,4 @@
+import { personShortName } from '$lib/domain/personName';
 import { z } from 'zod';
 import type {
 	PersonnelArtifactArchiveState,
@@ -264,7 +265,7 @@ export async function describeCounselingDeletionRequest(
 	if (!person) fail(404, 'Counseling record not found');
 	await requireFeaturePolicy(ctx, action, policyResourceForGroup(person.groupId), 'counseling_record', id);
 	return {
-		description: `Counseling record for ${person.rank} ${person.lastName}`,
+		description: `Counseling record for ${personShortName(person)}`,
 		url: `/org/${ctx.auth.orgId}/personnel`
 	};
 }

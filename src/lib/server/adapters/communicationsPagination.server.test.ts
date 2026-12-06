@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { SupabaseClient } from '$lib/server/database';
 import { describe, expect, it } from 'vitest';
-import { createSupabaseFeedbackReviewStore, listFeedbackExportRows } from '$features/feedback/index.server';
+import { listFeedbackExportRows } from '$features/feedback/index.server';
 import {
 	createSupabaseAccountAnnouncementDismissals,
 	createSupabaseNotificationStore
@@ -17,7 +17,6 @@ interface ReadCase {
 	name: string;
 	table: string;
 	identityColumn?: 'user_id' | 'announcement_id';
-	review?: boolean;
 	read(client: SupabaseClient): Promise<string[]>;
 }
 
@@ -26,12 +25,6 @@ const reads: ReadCase[] = [
 		name: 'Feedback export',
 		table: 'beta_feedback',
 		read: async (client) => (await listFeedbackExportRows(client, ORGANIZATION)).map(({ id }) => id)
-	},
-	{
-		name: 'Feedback review with tied dates',
-		table: 'beta_feedback',
-		review: true,
-		read: async (client) => (await createSupabaseFeedbackReviewStore(client).listFeedback()).map(({ id }) => id)
 	},
 	{
 		name: 'Organization administrator recipients',
@@ -87,12 +80,6 @@ function pagedClient(testCase: ReadCase) {
 		title: 'Announcement',
 		type: 'info'
 	}));
-	if (testCase.review) {
-		rows.push(
-			{ ...rows[0], id: 'zz-new-review', created_at: '2026-10-01T12:00:00Z' },
-			{ ...rows[0], id: '00-old-review', created_at: '2026-09-01T12:00:00Z' }
-		);
-	}
 	let requestNumber = 0;
 	return createClient('http://127.0.0.1:9', 'synthetic-key', {
 		auth: { persistSession: false, autoRefreshToken: false },
@@ -141,14 +128,9 @@ function pagedClient(testCase: ReadCase) {
 
 describe('complete communications pagination over the actual SDK HTTP boundary', () => {
 	it.each(reads)('$name retains every identity once when physical page order changes', async (testCase) => {
-		const expected = testCase.review ? ['zz-new-review', ...EXPECTED_IDS, '00-old-review'] : EXPECTED_IDS;
 		const ids = await testCase.read(pagedClient(testCase));
 
-		expect(ids).toHaveLength(expected.length);
-		expect(new Set(ids)).toEqual(new Set(expected));
-		if (testCase.review) {
-			expect(ids[0]).toBe('zz-new-review');
-			expect(ids.at(-1)).toBe('00-old-review');
-		}
+		expect(ids).toHaveLength(EXPECTED_IDS.length);
+		expect(new Set(ids)).toEqual(new Set(EXPECTED_IDS));
 	});
 });

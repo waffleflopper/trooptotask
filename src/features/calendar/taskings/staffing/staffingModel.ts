@@ -23,8 +23,6 @@ export interface AvailabilityCoverage {
 	uncovered: number;
 }
 
-export const NO_STAFFING: StaffingCount = { picked: 0, needsReview: 0, outsideScope: 0 };
-
 export interface TaskingStaffing extends StaffingCount {
 	revision: number;
 	picks: TaskingPick[];
@@ -93,11 +91,6 @@ export const personName = (person: Pick<TaskingPick, 'rank' | 'firstName' | 'las
 export const shortPersonName = (person: Pick<TaskingPick, 'rank' | 'lastName'>) =>
 	[person.rank, person.lastName].filter(Boolean).join(' ');
 
-export function staffingLabel(picked: number, required: number | null): string | null {
-	if (required !== null) return `${picked} of ${required} picked`;
-	return picked > 0 ? `${picked} picked` : null;
-}
-
 export const outsideScopeLabel = (count: number) => `${count} ${count === 1 ? 'person' : 'people'} outside your Groups`;
 
 export interface PickerRow extends StaffingCandidate {
@@ -151,18 +144,6 @@ export type StaffingSave = z.output<typeof staffingSaveSchema>;
 export type StaffingSaveOutcome = { outcome: 'saved' | 'unchanged' | 'conflict'; revision: number };
 
 export type StaffingSaveResult = StaffingSaveOutcome & { staffing: TaskingStaffing };
-
-export interface StaffingDraft {
-	personnelIds: string[];
-	keep: string[];
-	removeOutsideScope: boolean;
-}
-
-export const draftOf = (staffing: TaskingStaffing): StaffingDraft => ({
-	personnelIds: staffing.picks.map((pick) => pick.personnelId),
-	keep: [],
-	removeOutsideScope: false
-});
 
 export type StaffingPersonState =
 	| { kind: 'unknown'; reason: 'failed' | 'no_execution' }

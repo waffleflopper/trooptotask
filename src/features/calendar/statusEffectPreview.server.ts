@@ -1,3 +1,4 @@
+import { personShortName } from '$lib/domain/personName';
 import { error } from '@sveltejs/kit';
 import { fail } from '$lib/errors';
 import { issueMessage } from '$lib/utils/inputSchemas';
@@ -97,7 +98,7 @@ function changesOn(before: RosterFacts, statusTypeId: string, rosterEffect: Rost
 			rosterName: before.type.name,
 			track,
 			personId,
-			person: `${person.rank} ${person.lastName}`,
+			person: personShortName(person),
 			change:
 				from !== undefined && to !== undefined && from !== to
 					? { kind: 'number', from, to }

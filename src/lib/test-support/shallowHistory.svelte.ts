@@ -28,10 +28,6 @@ export function historyLength(): number {
 	return entries.length;
 }
 
-export function position(): number {
-	return index;
-}
-
 export async function goto(
 	href: string,
 	options?: { shallow?: boolean; replace?: boolean; state?: App.PageState }

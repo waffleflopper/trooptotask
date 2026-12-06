@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personFullName } from '$lib/domain/personName';
 	import type { AvailabilityEntry } from '$features/calendar/contracts';
 	import { fitMarkers } from '$lib/components/patterns/calendar-bars';
 	import type { CalendarBar, CalendarBarLayout } from '$features/calendar/utils/calendarBars';
@@ -66,7 +67,7 @@
 		if ((event.target as Element).closest('[data-slot="date-cell"]')) onPressDay?.(event, person, rowEl);
 	}
 
-	const personLabel = $derived(`${person.rank} ${person.lastName}, ${person.firstName}`);
+	const personLabel = $derived(personFullName(person));
 	const fitted = $derived(fitMarkers(layout, [...markers.keys()]));
 	const tintCells = $derived(onboarding && highlightOnboarding);
 

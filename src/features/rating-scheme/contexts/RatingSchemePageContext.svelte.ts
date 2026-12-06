@@ -1,3 +1,4 @@
+import { personFullName, personShortName } from '$lib/domain/personName';
 import type { PersonnelLookup } from '$features/personnel/contracts';
 import type { GroupedSort } from '../utils/ratingSchemeGroups';
 import { SvelteMap } from 'svelte/reactivity';
@@ -108,8 +109,8 @@ export class RatingSchemePageContext {
 					person.id,
 					[
 						`${person.rank} ${person.firstName} ${person.lastName}`,
-						`${person.rank} ${person.lastName}`,
-						`${person.rank} ${person.lastName}, ${person.firstName}`,
+						personShortName(person),
+						personFullName(person),
 						`${person.lastName}, ${person.firstName}`
 					].some((label) => label.toLowerCase().includes(query))
 				])

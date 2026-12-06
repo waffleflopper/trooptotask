@@ -1,19 +1,16 @@
+import { plural } from '$lib/utils/plural';
 import { formatDayMonth, formatDayOffset } from '$lib/utils/dates';
-import { toDayNumber } from '$lib/utils/dayNumber';
+import { daysBetween } from '$lib/utils/dayNumber';
 import type { ApprovalAttention, InvitationAttention } from '$features/organization/contracts';
 import type { DashboardInputs } from './dashboardInputs';
 import type { NeedsYouLoad, NeedsYouSource } from './dashboardSections';
 import type { NeedsYouItem } from './needsYou';
-import { orgPath, plural } from './needsYouSources';
+import { orgPath } from './needsYouSources';
 
 const APPROVAL_NOUN = {
 	archive: ['archive request', 'archive requests'],
 	deletion: ['deletion request', 'deletion requests']
 } as const;
-
-function daysBetween(from: string, to: string): number {
-	return toDayNumber(to) - toDayNumber(from);
-}
 
 function viewerDay(timeZone: string, instant: string): string {
 	return new Date(instant).toLocaleDateString('en-CA', { timeZone });

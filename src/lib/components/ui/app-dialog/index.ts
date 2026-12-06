@@ -8,8 +8,6 @@ import * as Dialog from '$lib/components/ui/dialog';
 
 const Title = Dialog.Title;
 const Description = Dialog.Description;
-const Trigger = Dialog.Trigger;
-const Close = Dialog.Close;
 
 export {
 	Root,
@@ -20,15 +18,9 @@ export {
 	Body,
 	Footer,
 	TypeToConfirm,
-	Trigger,
-	Close,
 	Root as AppDialog,
 	Content as AppDialogContent,
 	Header as AppDialogHeader,
-	Title as AppDialogTitle,
-	Description as AppDialogDescription,
 	Body as AppDialogBody,
-	Footer as AppDialogFooter,
-	Trigger as AppDialogTrigger,
-	Close as AppDialogClose
+	Footer as AppDialogFooter
 };

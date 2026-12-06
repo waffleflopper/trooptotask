@@ -1,3 +1,4 @@
+import { personShortName } from '$lib/domain/personName';
 import { tick, untrack } from 'svelte';
 import { SvelteMap, SvelteSet, SvelteURLSearchParams } from 'svelte/reactivity';
 import { goto } from '$app/navigation';
@@ -451,7 +452,7 @@ export class TrainingPageContext {
 		if (result === 'approval_required' && training) {
 			const person = this.personnel.find((p) => p.id === training.personnelId);
 			const type = trainingTypesStore.items.find((t) => t.id === training.trainingTypeId);
-			const desc = `${type?.name ?? 'Training'} record for ${person ? `${person.rank} ${person.lastName}` : 'unknown'}`;
+			const desc = `${type?.name ?? 'Training'} record for ${person ? personShortName(person) : 'unknown'}`;
 			const submitted = await this.#submitRemovalRequest(
 				this.orgId,
 				'personnel_training',

@@ -1,3 +1,4 @@
+import { personShortName } from '$lib/domain/personName';
 import { buildGroupTree, groupExportPath, type Group } from '$features/personnel/contracts';
 import type { StatusType } from '$features/calendar/contracts';
 import { addTableSheet, createWorkbook, downloadWorkbook, type WorkbookRow } from '$lib/utils/workbook';
@@ -114,7 +115,7 @@ export async function exportAvailabilityWorkbook(
 				day.awayByStatus.find((status) => status.statusTypeId === statusType.id)?.count ?? 0
 			])
 		),
-		awayPersonnel: day.unavailablePersonnel.map((entry) => `${entry.person.rank} ${entry.person.lastName}`).join(', ')
+		awayPersonnel: day.unavailablePersonnel.map((entry) => personShortName(entry.person)).join(', ')
 	}));
 
 	const tree = buildGroupTree(groups);

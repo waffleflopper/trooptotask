@@ -1,3 +1,4 @@
+import { personShortName } from '$lib/domain/personName';
 import {
 	evaluatePolicyDecision,
 	POLICY_ACTION_CATALOG,
@@ -401,7 +402,7 @@ export async function describeTrainingRecordDeletionRequest(
 	);
 	const typeName = (await ctx.trainingCatalog.listTypeLabels()).find((type) => type.id === record.trainingTypeId)?.name;
 	return {
-		description: `${typeName ?? 'Training'} record for ${person.rank} ${person.lastName}`,
+		description: `${typeName ?? 'Training'} record for ${personShortName(person)}`,
 		url: `/org/${ctx.auth.orgId}/training`
 	};
 }

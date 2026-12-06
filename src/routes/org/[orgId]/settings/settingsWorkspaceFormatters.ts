@@ -1,9 +1,3 @@
-type PermissionPreset = 'owner' | 'admin' | 'full-editor' | 'team-leader' | 'viewer' | 'custom';
-
-export function normalizeOrganizationName(value: string): string {
-	return value.trim().replace(/\s+/g, ' ');
-}
-
 export function formatRosterDate(dateStr: string, timeZone: string): string {
 	const parts = new Intl.DateTimeFormat('en-US', {
 		timeZone,
@@ -17,21 +11,4 @@ export function formatRosterDate(dateStr: string, timeZone: string): string {
 
 export function pluralize(label: string, count: number): string {
 	return count === 1 ? label : `${label}s`;
-}
-
-export function getPresetLabel(preset: PermissionPreset): string {
-	switch (preset) {
-		case 'owner':
-			return 'Owner';
-		case 'admin':
-			return 'Admin';
-		case 'full-editor':
-			return 'Editor';
-		case 'team-leader':
-			return 'Operator';
-		case 'viewer':
-			return 'Viewer';
-		case 'custom':
-			return 'Custom';
-	}
 }

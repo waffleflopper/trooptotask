@@ -1,3 +1,4 @@
+import { personShortName } from '$lib/domain/personName';
 import { toDayNumber } from '$lib/utils/dayNumber';
 import type { Personnel } from './personnel.types';
 
@@ -66,7 +67,7 @@ export function evaluateUpcomingLosses(
 		results.push({
 			id: person.id,
 			personId: person.id,
-			personName: `${person.rank} ${person.lastName}`,
+			personName: personShortName(person),
 			rank: person.rank,
 			lastName: person.lastName,
 			triggerType: nearest.triggerType,

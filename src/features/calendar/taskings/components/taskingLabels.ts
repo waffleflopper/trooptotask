@@ -1,11 +1,11 @@
+import { daysBetween } from '$lib/utils/dayNumber';
 import type { BadgeVariant } from '$lib/components/ui/badge';
 import { formatDate, formatDayMonthYear, formatWeekdayDayMonth } from '$lib/utils/dates';
-import { daysBetween, eventDateRange, eventDayRange } from '../../events/eventModel';
+import { eventDateRange, eventDayRange } from '../../events/eventModel';
 import type {
 	GroupLabels,
 	StaffingRequirement,
 	Tasking,
-	TaskingAction,
 	TaskingActivityFact,
 	TaskingAttention,
 	TaskingExecution,
@@ -36,15 +36,6 @@ export const ATTENTION_BADGES: Record<TaskingAttention, { label: string; variant
 	overdue: { label: 'Overdue', variant: 'danger' },
 	due_today: { label: 'Due today', variant: 'warning' },
 	due_soon: { label: 'Due soon', variant: 'info' }
-};
-
-export const ACTION_LABELS: Record<TaskingAction, string> = {
-	start: 'Start',
-	block: 'Block',
-	unblock: 'Unblock',
-	complete: 'Complete',
-	reopen: 'Reopen',
-	cancel: 'Cancel tasking'
 };
 
 export const responsibilityLabel = (responsibility: TaskingResponsibility, groups: GroupLabels, orgName: string) =>

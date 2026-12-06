@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personShortName } from '$lib/domain/personName';
 	import { formatDayMonth } from '$lib/utils/dates';
 	import { ON_SHARE_BAND, OVER_FLAG, type AssignmentLoadReport } from '../../utils/assignmentLoad';
 
@@ -12,7 +13,7 @@
 
 	const { summary } = $derived(report);
 	const duties = (value: number) => value.toFixed(1);
-	const nameOf = ({ person }: { person: { rank: string; lastName: string } }) => `${person.rank} ${person.lastName}`;
+	const nameOf = ({ person }: { person: { rank: string; lastName: string } }) => personShortName(person);
 
 	const sentence = $derived.by(() => {
 		const { heaviest, owedMost, never } = summary;

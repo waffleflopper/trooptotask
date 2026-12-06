@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { coverageWindow, coverageWindowStart, coveredMonthsOf, daysBetween } from './counselingCoverage';
+import { daysBetween } from '$lib/utils/dayNumber';
+import { coverageWindow, coverageWindowStart, coveredMonthsOf } from './counselingCoverage';
 
 describe('counseling coverage window', () => {
 	it('runs from eleven months before the viewer day to the current month, across a year boundary', () => {

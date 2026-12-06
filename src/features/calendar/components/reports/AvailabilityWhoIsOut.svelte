@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personShortName } from '$lib/domain/personName';
 	import { SvelteSet } from 'svelte/reactivity';
 	import type { StatusType } from '$features/calendar/contracts';
 	import { Button } from '$lib/components/ui/button/index.js';
@@ -47,7 +48,7 @@
 				<span class="font-heading text-2xl leading-none font-bold sm:text-center">{group.people.length}</span>
 				<span class="col-span-2 min-w-0 font-serif text-[15px] leading-6 [overflow-wrap:anywhere] sm:col-span-1">
 					{(expanded.has(group.statusTypeId) ? group.people : group.people.slice(0, NAMES_SHOWN))
-						.map((away) => `${away.person.rank} ${away.person.lastName}`)
+						.map((away) => personShortName(away.person))
 						.join(' · ')}
 					{#if group.people.length > NAMES_SHOWN}
 						<Button

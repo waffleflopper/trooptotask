@@ -34,10 +34,6 @@ export function go(delta: number): void {
 	show(entries[index]);
 }
 
-export function historyLength(): number {
-	return entries.length;
-}
-
 export async function goto(
 	href: string,
 	options?: { replaceState?: boolean; replace?: boolean; shallow?: boolean; state?: SearchState }

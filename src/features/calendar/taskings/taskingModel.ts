@@ -1,3 +1,4 @@
+import { addDays } from '$lib/utils/dayNumber';
 import { z } from 'zod';
 import type { Group, GroupTree } from '$features/personnel/contracts';
 import { dateOnlySchema, uuidSchema } from '$lib/utils/inputSchemas';
@@ -153,11 +154,6 @@ export const isActiveStatus = (status: TaskingStatusKind) =>
 	status === 'open' || status === 'in_progress' || status === 'blocked';
 
 export const isEditable = (tasking: Tasking) => isActiveStatus(tasking.status.kind);
-
-export function addDays(dateOnly: string, days: number): string {
-	const [year, month, day] = dateOnly.split('-').map(Number);
-	return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
-}
 
 export type TaskingAttention = 'overdue' | 'due_today' | 'due_soon';
 

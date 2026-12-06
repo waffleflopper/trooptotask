@@ -48,8 +48,6 @@ export interface TaskingLists {
 
 export type TaskingListKind = 'equipment' | 'checklist';
 
-export type EquipmentState = 'ready' | 'partial' | 'none';
-
 export function equipmentState({
 	quantity,
 	securedQuantity

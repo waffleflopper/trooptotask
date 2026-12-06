@@ -1,3 +1,4 @@
+import { personFullName } from '$lib/domain/personName';
 import type { SupabaseClient } from '$lib/server/database';
 import type { PersonnelRatingSchemeRosterPort } from '$features/personnel/contracts';
 import { evaluateFeaturePolicy } from '$lib/access/index.server';
@@ -42,9 +43,7 @@ export function createSupabaseRatingSchemeDuePort(
 			]);
 			if (error) throw new Error((error as { message: string }).message);
 			const archived = toArchivedPersonIds(archivedIds);
-			const names = new Map(
-				personnel.map((person) => [person.id, `${person.rank} ${person.lastName}, ${person.firstName}`])
-			);
+			const names = new Map(personnel.map((person) => [person.id, personFullName(person)]));
 			return (data ?? [])
 				.filter((row) => !isArchivedPerson(archived, row.rated_person_id))
 				.map((row) => toDueEntry(row, names.get(row.rated_person_id)));

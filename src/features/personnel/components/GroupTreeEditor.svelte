@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { plural } from '$lib/utils/plural';
 	import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
 	import PinIcon from '@lucide/svelte/icons/pin';
 	import PlusIcon from '@lucide/svelte/icons/plus';
@@ -95,7 +96,6 @@
 
 	const keyOf = (kind: Action['kind'] | 'add' | 'order', id = '') => `${kind}:${id}`;
 	const errorFor = (key: string) => (failure?.key === key ? failure.message : undefined);
-	const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
 	function names(nodes: readonly { name: string }[]): string {
 		const list = nodes.map((node) => node.name);

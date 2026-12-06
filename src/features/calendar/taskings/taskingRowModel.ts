@@ -1,5 +1,5 @@
+import { daysBetween } from '$lib/utils/dayNumber';
 import { formatWeekdayDayMonth, getDayName, parseDate } from '$lib/utils/dates';
-import { daysBetween } from '../events/eventModel';
 import type { EventWorkItem } from './eventWorkModel';
 import { nextTaskingDate, taskingAttention, type TaskingTimeline } from './taskingModel';
 import type { EventTaskingSummary, TaskingRowFacts } from './taskingReadModel';

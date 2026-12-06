@@ -1,3 +1,5 @@
+import { pluralize } from './settingsWorkspaceFormatters';
+import { personFullName } from '$lib/domain/personName';
 import type { MembershipRole, OrganizationAccessGrant } from '$lib/access/memberAccessShape';
 import { loadRosterPersonnel } from '$features/personnel/index.server';
 import { DEFAULT_ARCHIVE_RETENTION_MONTHS } from '$features/organization/contracts';
@@ -102,11 +104,7 @@ export function buildArchivesSettingsData(
 function shapeArchivedPersonnelRow(row: SettingsArchivedPersonnelSourceRow): SettingsArchivedPersonnelRow {
 	return {
 		...row,
-		displayName: `${row.rank} ${row.lastName}, ${row.firstName}`,
+		displayName: personFullName(row),
 		exportFileStem: `${row.rank}-${row.lastName}`
 	};
-}
-
-function pluralize(label: string, count: number): string {
-	return count === 1 ? label : `${label}s`;
 }

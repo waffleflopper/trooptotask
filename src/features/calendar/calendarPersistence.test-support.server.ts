@@ -2,8 +2,7 @@ import {
 	createTestContext as createMemoryTestContext,
 	createWritePortsContext as createMemoryWriteContext,
 	createWriteWithNotificationsPortsContext as createMemoryNotificationContext,
-	createQueryPortsContext as createMemoryQueryContext,
-	createQueryWithRawStorePortsContext as createMemoryRawQueryContext
+	createQueryPortsContext as createMemoryQueryContext
 } from '$lib/server/adapters/inMemory.test-support';
 import {
 	createInMemoryCalendarCatalogPersistence,
@@ -51,8 +50,4 @@ export function createWriteWithNotificationsPortsContext(options?: Options) {
 
 export function createQueryPortsContext(options?: Options) {
 	return createMemoryQueryContext(withCalendarPersistence(options));
-}
-
-export function createQueryWithRawStorePortsContext(options?: Options) {
-	return createMemoryRawQueryContext(withCalendarPersistence(options));
 }

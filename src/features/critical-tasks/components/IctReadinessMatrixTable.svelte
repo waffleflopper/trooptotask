@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { plural } from '$lib/utils/plural';
 	import * as OperationalMatrix from '$lib/components/ui/operational-matrix';
 	import type { OperationalMatrixColumn, OperationalMatrixRow } from '$lib/components/ui/operational-matrix';
 	import * as ReadinessBand from '$lib/components/patterns/readiness-band/index.js';
@@ -46,12 +47,8 @@
 		}
 	]);
 
-	function pluralizeSoldier(count: number): string {
-		return count === 1 ? 'Soldier' : 'Soldiers';
-	}
-
 	function soldierCountLabel(count: number): string {
-		return `${count} ${pluralizeSoldier(count)}`;
+		return plural(count, 'Soldier');
 	}
 
 	function readinessLabel(

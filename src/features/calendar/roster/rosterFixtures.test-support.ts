@@ -1,3 +1,4 @@
+import { personShortName } from '$lib/domain/personName';
 import type { AvailabilityEntry } from '$features/calendar/contracts';
 import { BUILT_IN_RANK_CATALOG } from '$features/personnel/contracts';
 import type {
@@ -167,7 +168,7 @@ export function storedR4(): RosterFacts {
 export function gridLines(segment: Da6Segment): string[] {
 	return segment.rows.map((row, index) =>
 		[
-			`${row.rank} ${row.lastName}`,
+			personShortName(row),
 			...segment.cells[index].map((cell) => {
 				if (cell === null) return '.';
 				if (cell.kind === 'detail') return `*${cell.count}`;

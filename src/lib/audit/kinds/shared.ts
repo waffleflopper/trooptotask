@@ -59,8 +59,6 @@ export const savedLabel = z.string().trim().min(1);
 export const optionalLabel = savedLabel.nullable();
 export const labelChange = z.object({ from: optionalLabel, to: optionalLabel });
 export const dateChange = z.object({ from: dateOnlySchema.nullable(), to: dateOnlySchema.nullable() });
-export const numberChange = z.object({ from: z.number().nullable(), to: z.number().nullable() });
-export const withheld = z.object({ withheld: z.literal(true) });
 
 export function changeOf<Shape extends z.ZodRawShape>(shape: Shape) {
 	return z.object(shape).refine((change) => Object.values(change).some((field) => field !== undefined));

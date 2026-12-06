@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personFullName } from '$lib/domain/personName';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import MessageSquarePlusIcon from '@lucide/svelte/icons/message-square-plus';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
@@ -23,7 +24,7 @@
 
 	let { person, columns, ctx, controls }: Props = $props();
 
-	const name = $derived(`${person.rank} ${person.lastName}, ${person.firstName}`);
+	const name = $derived(personFullName(person));
 	const canOpen = $derived(ctx.canOpenPersonnelDetail(person));
 	const canNote = $derived(ctx.canManagePersonnelRecord(person));
 	const noteOpen = $derived(controls.noteOpenFor === person.id);

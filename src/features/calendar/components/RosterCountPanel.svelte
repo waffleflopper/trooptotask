@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personShortName } from '$lib/domain/personName';
 	import type { AssignmentType } from '$features/calendar/contracts';
 	import type { PlannerRosterStatus } from '$features/calendar/contexts/PlannerRosterRead.svelte';
 	import type { RosterStanding, RosterView } from '$features/calendar/utils/plannerRosters';
@@ -36,7 +37,7 @@
 	const excusedNote = $derived.by(() => {
 		const names = (roster?.excused ?? []).map((id) => {
 			const person = personById.get(id);
-			return person ? `${person.rank} ${person.lastName}` : 'Someone outside your roster';
+			return person ? personShortName(person) : 'Someone outside your roster';
 		});
 		if (!names.length) return null;
 		const list = new Intl.ListFormat('en', { type: 'conjunction' }).format(names);

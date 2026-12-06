@@ -1,3 +1,4 @@
+import { personFullName, personShortName } from '$lib/domain/personName';
 import type { StaffingPersonState, StaffingPicker } from '$features/calendar';
 import { resolveBuiltInRank } from '$features/personnel/contracts';
 import { formatWeekdayDay } from '$lib/utils/dates';
@@ -51,8 +52,8 @@ export function pickRole(title: string, required: number | null): PickRole | nul
 
 const capitalize = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
-export const fullName = (person: PickPerson) => `${person.rank} ${person.lastName}, ${person.firstName}`.trim();
-export const shortName = (person: PickPerson) => `${person.rank} ${person.lastName}`.trim();
+export const fullName = (person: PickPerson) => personFullName(person).trim();
+export const shortName = (person: PickPerson) => personShortName(person).trim();
 
 const byName = (a: PickPerson, b: PickPerson) =>
 	a.lastName.localeCompare(b.lastName) ||

@@ -1,3 +1,4 @@
+import { personFullName } from '$lib/domain/personName';
 import type { PersonnelArtifactReadPersistence } from '$features/personnel/contracts';
 import { PersonnelDodIdConflict } from '$features/personnel/contracts';
 import type {
@@ -1567,9 +1568,7 @@ function createInMemoryRatingSchemeDuePort(rawStore: FixtureRowStore): RatingSch
 				people ? { inFilters: { rated_person_id: people.map((person) => person.id) } } : undefined
 			);
 			const archived = toArchivedPersonIds(archivedIds);
-			const names = new Map(
-				references.map((person) => [person.id, `${person.rank} ${person.lastName}, ${person.firstName}`])
-			);
+			const names = new Map(references.map((person) => [person.id, personFullName(person)]));
 			return rows
 				.filter((row) => !row.archived_at && !isArchivedPerson(archived, row.rated_person_id))
 				.map((row) => ({

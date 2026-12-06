@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+root=$(git rev-parse --show-toplevel)
+work=$(cd "$(mktemp -d)" && pwd -P)
+trap 'rm -rf "${work:?}"' EXIT
+tree=$(git write-tree)
+GIT_INDEX_FILE="$work/index" git read-tree "$tree"
+GIT_INDEX_FILE="$work/index" git checkout-index --all --prefix="$work/staged/"
+mkdir "$work/staged/node_modules"
+for package in "$root"/node_modules/* "$root"/node_modules/.bin; do
+	[ "$(basename "$package")" = '$app' ] || ln -s "$package" "$work/staged/node_modules/"
+done
+cd "$work/staged"
+npm run --silent knip

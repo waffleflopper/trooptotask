@@ -43,6 +43,5 @@ export {
 export { fetchDashboardTrainingSummary } from './server/trainingSummaryQuery.server';
 export { createSupabaseTrainingExportReader } from './server/trainingExportRead.server';
 
-export { createTrainingSupportReader } from './server/supportReadProvider.server';
 export { loadPersonnelTrainingReadiness } from './server/personnelTrainingItems.server';
 export { createSupabaseTrainingRosterSignals } from './server/trainingRosterSignals.server';

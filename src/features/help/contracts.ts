@@ -137,10 +137,6 @@ export function canMeetAccess(access: HelpAccess | undefined, viewer: HelpViewer
 	return !access.wholeUnit || viewer.scopeKind === 'organization';
 }
 
-export function canFollowGuide(guide: HelpGuide, viewer: HelpViewer): boolean {
-	return canMeetAccess(guide.access, viewer);
-}
-
 export function accessGap(access: HelpAccess | undefined, viewer: HelpViewer): string | undefined {
 	if (!access || canMeetAccess(access, viewer)) return undefined;
 	if ('role' in access) {

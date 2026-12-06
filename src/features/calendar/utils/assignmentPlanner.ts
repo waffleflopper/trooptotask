@@ -1,3 +1,4 @@
+import { personFullName } from '$lib/domain/personName';
 import type { AssignmentType, DailyAssignment, SpecialDay, StatusType } from '$features/calendar/contracts';
 import type { Group, Personnel } from '$features/personnel/contracts';
 import { formatDate, getMonthDates, isWeekend, parseDate } from '$lib/utils/dates';
@@ -100,7 +101,7 @@ export function buildPlannerTable(input: {
 			id: assigneeId,
 			prefix: person.rank,
 			name: person.lastName,
-			fullName: `${person.rank} ${person.lastName}, ${person.firstName}`
+			fullName: personFullName(person)
 		};
 	}
 

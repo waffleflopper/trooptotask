@@ -1,3 +1,4 @@
+import { plural } from '$lib/utils/plural';
 import { evaluateUpcomingLosses } from '$features/personnel/contracts';
 import { getRatingDueStatus } from '$features/rating-scheme/contracts';
 import { trainingReadinessBand, type BriefingBand } from '$features/training/contracts';
@@ -5,7 +6,7 @@ import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { formatDayMonth, parseDate } from '$lib/utils/dates';
 import type { DashboardInputs } from './dashboardInputs';
 import type { ReadinessSource, ReadinessTone } from './dashboardSections';
-import { LOSS_LABEL, orgPath, plural } from './needsYouSources';
+import { LOSS_LABEL, orgPath } from './needsYouSources';
 import { hasOnboardingTemplate } from './setupChecks';
 
 const { criticalTasks, onboarding, ratingScheme, training } = POLICY_ACTION_CATALOG;

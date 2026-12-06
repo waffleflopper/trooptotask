@@ -2,9 +2,7 @@ import { loadOrganizationRankCatalog } from '$features/personnel/index.server';
 import {
 	createTestContext as memoryTest,
 	createWritePortsContext as memoryWrite,
-	createWriteWithNotificationsPortsContext as memoryNotifications,
 	createQueryPortsContext as memoryQuery,
-	createQueryWithRawStorePortsContext as memoryRawQuery,
 	withTrainingPersistence
 } from '$features/training/server/trainingPersistence.test-support.server';
 import {
@@ -42,20 +40,9 @@ export function createQueryPortsContext(options?: Options) {
 		loadRankCatalog: () => loadOrganizationRankCatalog({ auth: ctx.auth, rankCatalog: ctx.rankCatalog })
 	};
 }
-export function createQueryWithRawStorePortsContext(options?: Options) {
-	const ctx = memoryRawQuery(withOnboardingPersistence(options));
-	return {
-		...ctx,
-		loadRankCatalog: () => loadOrganizationRankCatalog({ auth: ctx.auth, rankCatalog: ctx.rankCatalog })
-	};
-}
 export {
 	createInMemoryDataStore,
 	createTestAuthContext,
 	createTestAuditPort,
 	createTestScopeEnforcementPort
 } from '$lib/server/adapters/inMemory.test-support';
-
-export function createWriteWithNotificationsPortsContext(options?: Options) {
-	return memoryNotifications(withOnboardingPersistence(options));
-}

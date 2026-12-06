@@ -81,26 +81,6 @@ export type FeedbackStaffResult =
 	| { status: 'githubError'; message: string }
 	| { status: 'issuePersistenceError'; issue: FeedbackIssue; message: string };
 
-export interface FeedbackItem {
-	id: string;
-	userEmail: string;
-	category: string;
-	message: string;
-	createdAt: string;
-	organizationName: string | null;
-	pageUrl: string | null;
-	status: FeedbackStatus;
-	adminNotes: string | null;
-}
-
-export interface FeedbackUpdateInput {
-	id: string;
-	status?: FeedbackStatus;
-	adminNotes?: string | null;
-}
-
-export type FeedbackUpdateResult = { status: 'updated'; id: string } | { status: 'not_found' };
-
 export interface FeedbackSubmissionInput {
 	userId: string;
 	userEmail?: string | null;

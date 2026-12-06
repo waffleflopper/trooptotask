@@ -162,13 +162,6 @@ export function capabilityMeets(actual: CapabilityLevel, required: Exclude<Capab
 	return CAPABILITY_RANK[actual] >= CAPABILITY_RANK[required];
 }
 
-export function hasOrganizationWideConfigureAccess(
-	capabilityMap: CapabilityMap,
-	scopeSet: AdvisoryGroupScope
-): boolean {
-	return scopeSet.kind === 'organization' && DURABLE_FEATURE_LANES.every((lane) => capabilityMap[lane] === 'configure');
-}
-
 function applyCapabilityOverrides(
 	baseCapabilityMap: CapabilityMap,
 	capabilityOverrides?: CapabilityOverrideMap | null

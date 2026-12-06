@@ -1,3 +1,4 @@
+import { isPromiseLike } from '$lib/utils/streamedRouteData';
 import { isHttpError } from '@sveltejs/kit';
 import type { DatedLaneSnapshot, LaneSnapshot, SnapshotDateRange } from '$lib/utils/laneSnapshot';
 
@@ -19,14 +20,6 @@ interface CreateSnapshotKeyOptions {
 
 const deferredSnapshotKeys = new WeakMap<object, string>();
 let fallbackSnapshotCounter = 0;
-
-export function isPromiseLike<T>(value: unknown): value is Promise<T> {
-	return (
-		!!value &&
-		(typeof value === 'object' || typeof value === 'function') &&
-		typeof (value as { then?: unknown }).then === 'function'
-	);
-}
 
 function generateSnapshotId(prefix: string): string {
 	const randomId = globalThis.crypto?.randomUUID?.();

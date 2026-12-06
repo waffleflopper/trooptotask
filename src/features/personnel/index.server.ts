@@ -24,12 +24,7 @@ export { LEADER_NOTES_FIRST_PAGE, isCalendarTimestamp } from './leaderNotePaging
 export { createSupabasePersonnelTrainingRosterPort } from './trainingRoster.server';
 export { createSupabaseSignInRosterPersonnelLookupPort } from './signInRosterPersonnelLookup.server';
 export type { PersonnelTrainingRosterPort } from './contracts';
-export {
-	countArchivedPersonnel,
-	findOldestArchivedAt,
-	loadLossCandidates,
-	loadRosterPersonnel
-} from './rosterRead.server';
+export { findOldestArchivedAt, loadLossCandidates, loadRosterPersonnel } from './rosterRead.server';
 export { createSupabasePersonnelNamesReader } from './personnelNames.server';
 export { listGroupCatalog, listReaderPinnedGroupIds, listScopeGroups } from './groupCatalog.server';
 export {

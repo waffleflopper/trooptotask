@@ -19,8 +19,6 @@ export { ERROR_REFERENCE_HEADER } from '$lib/errors';
 export type ErrorOrigin = 'server' | 'client_reported';
 export type ErrorGroupStatus = 'open' | 'resolved';
 
-export const ERROR_RETENTION_DAYS = 30;
-
 export interface ErrorOccurrenceInput {
 	reference: string;
 	origin: ErrorOrigin;
@@ -83,9 +81,3 @@ export const clientErrorReportSchema = z
 		status: z.number().int().min(100).max(599).nullable().optional()
 	})
 	.strict();
-
-export type ClientErrorReport = z.infer<typeof clientErrorReportSchema>;
-
-export interface ClientErrorReportResult {
-	reference: string;
-}

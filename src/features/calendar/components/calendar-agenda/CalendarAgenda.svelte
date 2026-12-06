@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personFullName } from '$lib/domain/personName';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import type { AvailabilityEntry } from '$features/calendar/contracts';
@@ -38,14 +39,12 @@
 		popoverEntry = null
 	}: Props = $props();
 
-	const label = (person: Personnel) => `${person.rank} ${person.lastName}, ${person.firstName}`;
-
 	function statusLabel(span: CalendarSpan): string {
 		return availabilityEntryLabel(span.entry, new Map([[span.status.id, span.status.name]]));
 	}
 
 	function dutyLabel(entry: AgendaPerson, duty: AgendaDuty, day: AgendaDay): string {
-		const base = `${duty.type.name} for ${CALENDAR_DATE_LABEL.format(day.date)}: ${label(entry.person)}`;
+		const base = `${duty.type.name} for ${CALENDAR_DATE_LABEL.format(day.date)}: ${personFullName(entry.person)}`;
 		return duty.conflict ? `${base}, unavailable: ${duty.conflict}` : base;
 	}
 </script>
@@ -105,7 +104,7 @@
 													variant="ghost"
 													size="none"
 													class={['h-auto rounded-md p-0', selected && 'ring-2 ring-foreground ring-offset-1']}
-													aria-label={`${label(entry.person)}, ${statusLabel(span)}`}
+													aria-label={`${personFullName(entry.person)}, ${statusLabel(span)}`}
 													aria-haspopup="dialog"
 													aria-expanded={selected}
 													data-entry-id={span.entry.id}

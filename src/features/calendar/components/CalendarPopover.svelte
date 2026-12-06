@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personShortName } from '$lib/domain/personName';
 	import CalendarTypesEmptyState from './CalendarTypesEmptyState.svelte';
 	import { untrack } from 'svelte';
 	import type { StatusType } from '$features/calendar/contracts';
@@ -43,7 +44,7 @@
 		onClose
 	}: Props = $props();
 
-	const personName = $derived(`${popover.person.rank} ${popover.person.lastName}`);
+	const personName = $derived(personShortName(popover.person));
 
 	const orderAtOpen = untrack(() => {
 		const first = statusTypes.find((status) => status.id === defaultStatusTypeId);

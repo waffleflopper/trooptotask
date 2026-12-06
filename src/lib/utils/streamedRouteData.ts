@@ -2,29 +2,6 @@ export function isPromiseLike<T>(value: T | Promise<T> | null | undefined): valu
 	return !!value && typeof (value as Promise<T>).then === 'function';
 }
 
-export function materializeWorkspaceData<
-	TData extends Record<string, unknown>,
-	TStreamedDataKey extends keyof TData & string,
-	TWorkspaceData
->(data: TData, workspaceKey: TStreamedDataKey, bootstrap: { data: TWorkspaceData } | null | undefined): TData {
-	if (!bootstrap) {
-		return data;
-	}
-
-	const workspaceValue = data[workspaceKey];
-	if (!workspaceValue || typeof workspaceValue !== 'object') {
-		return data;
-	}
-
-	return {
-		...data,
-		[workspaceKey]: {
-			...(workspaceValue as Record<string, unknown>),
-			data: bootstrap.data
-		}
-	} as TData;
-}
-
 export function normalizeDeferredError(error: unknown, fallbackMessage: string): Error {
 	if (error instanceof Error) {
 		return error;

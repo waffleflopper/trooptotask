@@ -1,3 +1,4 @@
+import { addDays } from '$lib/utils/dayNumber';
 import {
 	buildGroupTree,
 	groupRows,
@@ -114,12 +115,6 @@ interface Candidate {
 	order: number;
 	name: string;
 	entries: Entry[];
-}
-
-function addDays(isoDate: string, days: number): string {
-	const date = parseDate(isoDate);
-	date.setDate(date.getDate() + days);
-	return formatDate(date);
 }
 
 function dayLabel(isoDate: string): string {

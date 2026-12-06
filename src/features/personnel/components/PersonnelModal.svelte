@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personShortName } from '$lib/domain/personName';
 	import type { Personnel } from '../personnel.types';
 	import type { RankCatalogEntry } from '$features/personnel/contracts';
 	import type { Group } from '$features/personnel/contracts';
@@ -88,7 +89,7 @@
 	let primaryButton = $state<HTMLButtonElement | null>(null);
 
 	function who(person: { rank: string; lastName: string }) {
-		return `${person.rank} ${person.lastName}`.trim();
+		return personShortName(person).trim();
 	}
 
 	async function submit(mode: SubmitMode) {

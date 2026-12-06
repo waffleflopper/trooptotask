@@ -1,3 +1,4 @@
+import { personFullName } from '$lib/domain/personName';
 import type { PersonnelLookup } from '$features/personnel/contracts';
 import type { RatingSchemeEntry } from '../rating-scheme.types';
 import { getRatingDueStatus } from './ratingScheme';
@@ -37,7 +38,7 @@ export function groupRatingSchemeEntries(
 	function label(personId: string | null, name: string | null): string {
 		if (!personId) return name ?? 'Not Set';
 		const person = people.get(personId);
-		return person ? `${person.rank} ${person.lastName}, ${person.firstName}` : 'Unknown';
+		return person ? personFullName(person) : 'Unknown';
 	}
 
 	function nameWithoutRank(personId: string | null, name: string | null): string {

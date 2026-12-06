@@ -1,4 +1,5 @@
 <script lang="ts" generics="NextDays">
+	import { personShortName } from '$lib/domain/personName';
 	import { onDestroy, tick, type Snippet } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -55,7 +56,7 @@
 	});
 
 	const name = $derived(`${person.rank} ${person.firstName} ${person.lastName}`);
-	const shortName = $derived(`${person.rank} ${person.lastName}`);
+	const shortName = $derived(personShortName(person));
 	const eyebrow = $derived([person.groupName, person.clinicRole].filter(Boolean).join(' · '));
 	const sections = $derived(ctx.peek.sections(person.id));
 	const dot = $derived(rosterStatusDot(ctx.signalRow(person), ctx.signals.statusTypes));

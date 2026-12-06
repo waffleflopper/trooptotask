@@ -1,8 +1,5 @@
 import { z } from 'zod';
 import type { TaskingResponsibility } from './taskingModel';
-
-export const TASKING_ATTENTION_KINDS = ['overdue', 'blocked', 'short', 'conflict'] as const;
-export type TaskingAttentionKind = (typeof TASKING_ATTENTION_KINDS)[number];
 export const ATTENTION_ROW_LIMIT = 100;
 
 export const taskingConflictSchema = z.object({

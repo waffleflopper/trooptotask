@@ -275,8 +275,6 @@ export interface TrainingPreferencesPatch {
 	training?: Partial<TrainingPagePreferences>;
 }
 
-export type { TrainingSupportReader } from './supportReadTypes';
-
 export type SavedTrainingType = TrainingType & {
 	organization_id: string;
 	created_at: string;

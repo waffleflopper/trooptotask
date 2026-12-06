@@ -1,3 +1,4 @@
+import { addDays } from '$lib/utils/dayNumber';
 import { dueLabel, formatWeekdayDayMonth } from './logModel';
 import type { SignalRow } from './rosterSignals';
 
@@ -14,16 +15,11 @@ export interface DuePreset {
 	date: string;
 }
 
-const DAY_MS = 86_400_000;
 const FRIDAY = 5;
 
 function utcDay(dateOnly: string): Date {
 	const [year, month, day] = dateOnly.split('-').map(Number);
 	return new Date(Date.UTC(year, month - 1, day));
-}
-
-export function addDays(dateOnly: string, days: number): string {
-	return new Date(utcDay(dateOnly).getTime() + days * DAY_MS).toISOString().slice(0, 10);
 }
 
 export function dueDatePresets(today: string): DuePreset[] {

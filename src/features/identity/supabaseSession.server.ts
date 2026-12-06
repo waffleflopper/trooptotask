@@ -1,5 +1,5 @@
 import type { Cookies } from '@sveltejs/kit';
-import type { JwtPayload, User } from '@supabase/auth-js';
+import type { JwtPayload, User } from '@supabase/supabase-js';
 import type { SupabaseClient } from '$lib/server/database';
 import { z } from 'zod';
 

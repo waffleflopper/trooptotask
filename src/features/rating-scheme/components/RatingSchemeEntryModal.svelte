@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personFullName, personShortName } from '$lib/domain/personName';
 	import { onDestroy, tick } from 'svelte';
 	import type { PersonnelLookup } from '$features/personnel/contracts';
 	import type { RatingSchemeEntry, ReportType, WorkflowStatus } from '../rating-scheme.types';
@@ -72,7 +73,7 @@
 	const sortedPersonnel = $derived(
 		[...personnel].sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName))
 	);
-	const personnelOptions = $derived(sortedPersonnel.map((p) => ({ value: p.id, label: formatPersonLabel(p) })));
+	const personnelOptions = $derived(sortedPersonnel.map((p) => ({ value: p.id, label: personFullName(p) })));
 
 	function createInitialDraft() {
 		return createRatingSchemeEntryDraft(entry);
@@ -296,14 +297,10 @@
 		}
 	}
 
-	function formatPersonLabel(p: PersonnelLookup): string {
-		return `${p.rank} ${p.lastName}, ${p.firstName}`;
-	}
-
 	function evaluatorName(personId: string | null, name: string | null): string {
 		if (personId) {
 			const person = personnel.find((p) => p.id === personId);
-			return person ? `${person.rank} ${person.lastName}` : 'Unknown';
+			return person ? personShortName(person) : 'Unknown';
 		}
 		return name ?? 'not set';
 	}
@@ -375,7 +372,7 @@
 		>
 			<AppDialog.Title class="font-heading text-[34px] leading-[34px] font-extrabold uppercase">
 				{#if entry}
-					{ratedPerson ? formatPersonLabel(ratedPerson) : 'Unknown'}
+					{ratedPerson ? personFullName(ratedPerson) : 'Unknown'}
 				{:else}
 					Add entry
 				{/if}

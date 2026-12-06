@@ -8,13 +8,7 @@ export type {
 	ReportTypeOption
 } from './contracts';
 
-export {
-	OER_REPORT_TYPES,
-	NCOER_REPORT_TYPES,
-	WOER_REPORT_TYPES,
-	WORKFLOW_STEPS,
-	RATING_STATUS_COLORS
-} from './contracts';
+export { OER_REPORT_TYPES, NCOER_REPORT_TYPES, WOER_REPORT_TYPES, WORKFLOW_STEPS } from './contracts';
 
 export { getRatingDueStatus, getDaysUntilDue, getReportTypeLabel } from './utils/ratingScheme';
 export { exportRatingScheme } from './utils/ratingSchemeExport';

@@ -1,3 +1,4 @@
+import { personFullName } from '$lib/domain/personName';
 import type { AdvisoryGroupScope } from '$lib/access/memberAccessShape';
 import type { Group } from './group.types';
 import { buildGroupTree, type GroupTree } from './groupTree';
@@ -119,7 +120,7 @@ export function matchesRosterSearch(person: Personnel, groupName: string, query:
 }
 
 export function formatRosterPersonDisplayName(person: Personnel | undefined, fallback = 'Unknown'): string {
-	return person ? `${person.rank} ${person.lastName}, ${person.firstName}` : fallback;
+	return person ? personFullName(person) : fallback;
 }
 
 function applyScope(personnel: Personnel[], scope: RosterScopeSelection): Personnel[] {

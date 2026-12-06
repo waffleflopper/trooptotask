@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { plural } from '$lib/utils/plural';
 	import { TreeSelect } from '$lib/components/patterns/tree-select';
 	import { onDestroy, tick } from 'svelte';
 	import { enhance } from '$app/forms';
@@ -100,10 +101,6 @@
 		return [accessLabel(row), row.scopeDisplayLabel, changes > 0 && plural(changes, 'area change')]
 			.filter(Boolean)
 			.join(' · ');
-	}
-
-	function plural(count: number, one: string) {
-		return `${count} ${count === 1 ? one : `${one}s`}`;
 	}
 
 	function scopeSentence(scope: ScopeSet): string {

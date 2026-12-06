@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personFullName } from '$lib/domain/personName';
 	import { tick, untrack } from 'svelte';
 	import * as Alert from '$lib/components/ui/alert';
 	import * as AppDialog from '$lib/components/ui/app-dialog';
@@ -85,7 +86,7 @@
 			.sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName))
 			.map((option) => ({
 				value: option.id,
-				label: `${option.rank} ${option.lastName}, ${option.firstName}${option.mos ? ` - ${option.mos}` : ''}`
+				label: `${personFullName(option)}${option.mos ? ` - ${option.mos}` : ''}`
 			}))
 	);
 	const taskSelectOptions = $derived(

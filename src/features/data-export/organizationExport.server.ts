@@ -30,7 +30,6 @@ export type OrganizationExportPayload = {
 } & Record<string, unknown>;
 
 export const ORGANIZATION_EXPORT_QUERY_BATCH_SIZE = 12;
-export const ORGANIZATION_EXPORT_SECTIONS = ORGANIZATION_DATA_EXPORT_SECTIONS;
 
 export async function loadOrganizationExportPayload(
 	orgId: string,

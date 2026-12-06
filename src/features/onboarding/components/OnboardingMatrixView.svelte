@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { plural } from '$lib/utils/plural';
 	import type { OnboardingPageContext } from '../contexts/OnboardingPageContext.svelte';
 	import { buildPacketMatrix } from '../onboardingMatrix';
 	import type { PersonnelOnboarding } from '../onboarding.types';
@@ -61,10 +62,6 @@
 	function returnFocus(event: Event) {
 		event.preventDefault();
 		if (returnTo) cellElement(returnTo.packetId, returnTo.columnId)?.querySelector<HTMLElement>('button')?.focus();
-	}
-
-	function plural(count: number, one: string, many: string) {
-		return `${count} ${count === 1 ? one : many}`;
 	}
 </script>
 

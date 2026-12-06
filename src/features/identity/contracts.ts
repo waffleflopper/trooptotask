@@ -341,4 +341,4 @@ export { PEOPLE_SORT_KEYS } from './peopleTypes';
 
 export type { SetupEmailInboxRow } from './setupEmailTypes';
 
-export type { SetupEmailTimeline, PersonAccessHistory, PersonAccessRequest } from './peopleTypes';
+export type { SetupEmailTimeline, PersonAccessHistory } from './peopleTypes';

@@ -1,3 +1,4 @@
+import { addDays } from '$lib/utils/dayNumber';
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import { fail } from '$lib/errors';
@@ -7,7 +8,7 @@ import { toDayNumber } from '$lib/utils/dayNumber';
 import { CALENDAR_POLICY_ACTIONS, requireCalendarPolicy } from './calendarPolicy.server';
 import { STARTING_NUMBERS_LOCKED } from './dailyAssignmentPersistence.server';
 import type { SavedAssignment, SavedAssignmentType, StartingNumbersStatus } from './contracts';
-import { addDays, readRosterPeople, rosterFacts } from './rosterFacts.server';
+import { readRosterPeople, rosterFacts } from './rosterFacts.server';
 import type { RosterPlannerPorts } from './rosterPlannerOperations.server';
 import { loadRosterFacts, requireDeviceDate, type RosterSettingsPorts } from './rosterSettingsOperations.server';
 import { poolOn, simulateRoster, slotChanges, startingNumbersLocked, tracksOf } from './roster/rosterEngine';

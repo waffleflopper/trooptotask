@@ -87,6 +87,3 @@ export class TaskingStaffingState {
 		}
 	}
 }
-
-export const isCurrentStaffing = (value: TaskingStaffing | 'failed' | null): value is TaskingStaffing =>
-	typeof value === 'object' && value !== null;

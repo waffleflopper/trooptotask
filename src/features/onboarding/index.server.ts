@@ -48,8 +48,6 @@ export { createSupabaseOnboardingInactiveStepRemovalPort } from './server/onboar
 
 export { createSupabaseOnboardingPacketCreationPort } from './server/onboardingPacketCreationProvider.server';
 
-export { createOnboardingSupportReader } from './server/supportReadProvider.server';
-
 export { createSupabaseOnboardingCatalogPersistence } from './server/onboardingCatalogPersistence.server';
 export { createSupabaseOnboardingWorkflowPersistence } from './server/onboardingWorkflowPersistence.server';
 

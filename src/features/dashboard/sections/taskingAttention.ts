@@ -1,15 +1,12 @@
+import { plural } from '$lib/utils/plural';
 import type { TaskingAttentionRow } from '$features/calendar';
 import { formatDayMonth, formatDayOffset, formatWeekdayDay } from '$lib/utils/dates';
-import { toDayNumber } from '$lib/utils/dayNumber';
+import { daysBetween } from '$lib/utils/dayNumber';
 import type { DashboardInputs } from './dashboardInputs';
 import type { NeedsYouLoad, NeedsYouSource } from './dashboardSections';
 import type { NeedsYouItem } from './needsYou';
 import { pickPeopleAction, taskingStatusAction } from './needsYouActions';
-import { orgPath, plural } from './needsYouSources';
-
-function daysBetween(from: string, to: string): number {
-	return toDayNumber(to) - toDayNumber(from);
-}
+import { orgPath } from './needsYouSources';
 
 function facts(inputs: DashboardInputs, row: TaskingAttentionRow): string[] {
 	const group = row.responsibility.kind === 'group' ? row.responsibility.groupId : null;

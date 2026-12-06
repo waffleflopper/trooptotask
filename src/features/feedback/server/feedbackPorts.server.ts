@@ -1,28 +1,10 @@
-import type {
-	FeedbackCategory,
-	FeedbackItem,
-	FeedbackSubmissionInput,
-	FeedbackSubmitResult,
-	FeedbackStatus,
-	FeedbackUpdateInput,
-	FeedbackUpdateResult
-} from '../contracts';
+import type { FeedbackCategory, FeedbackSubmissionInput, FeedbackSubmitResult, FeedbackStatus } from '../contracts';
 import type { ReporterFeedback, ReporterFeedbackSummary, ReporterFeedbackReplyResult } from '../contracts';
 
 export interface ReporterFeedbackReader {
 	detail(id: string, userId: string): Promise<ReporterFeedback | null>;
 	list(userId: string): Promise<ReporterFeedbackSummary[]>;
 	reply(input: { feedbackId: string; body: string }): Promise<ReporterFeedbackReplyResult>;
-}
-
-export interface FeedbackReviewStore {
-	listFeedback(): Promise<FeedbackItem[]>;
-	updateFeedback(input: FeedbackUpdateInput): Promise<{ id: string } | null>;
-}
-
-export interface FeedbackReview {
-	list(): Promise<FeedbackItem[]>;
-	update(input: FeedbackUpdateInput): Promise<FeedbackUpdateResult>;
 }
 
 export interface FeedbackOrganizationContext {

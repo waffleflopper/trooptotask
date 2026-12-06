@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+	import { personFullName } from '$lib/domain/personName';
 	import { tick, untrack } from 'svelte';
 	import type { Group } from '$features/personnel/contracts';
 	import type { Personnel } from '../personnel.types';
@@ -119,7 +120,7 @@
 	});
 
 	function personName(person: Personnel) {
-		return `${person.rank} ${person.lastName}, ${person.firstName}`.trim();
+		return personFullName(person).trim();
 	}
 
 	function messageOf(cause: unknown) {

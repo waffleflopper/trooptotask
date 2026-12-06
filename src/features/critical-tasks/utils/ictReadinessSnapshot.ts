@@ -164,16 +164,6 @@ export function isCriticalTaskStatusReady(status: IctStatus): boolean {
 	return (ICT_READY_STATES as readonly IctStatus[]).includes(status);
 }
 
-export function isCriticalTaskCompletionReady(
-	completionDate: string | null,
-	task: Pick<IctTask, 'expirationMonths'>,
-	settings?: CriticalTasksSettingsInput | null,
-	asOf?: string | Date
-): boolean {
-	const status = getIctStatus(completionDate, task, settings, asOf).status;
-	return isCriticalTaskStatusReady(status);
-}
-
 interface IctReadinessFactInput {
 	activeTasks: IctTask[];
 	latestCompletions: Map<string, PersonnelIctCompletion>;

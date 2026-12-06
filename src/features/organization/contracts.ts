@@ -7,10 +7,8 @@ export type {
 	OrganizationOwnershipCandidateMembershipRow
 } from './organizationSettingsTypes';
 import type { AccessRequestSetupState } from '$features/identity/contracts';
-import type { OrganizationPlatformMembershipPort } from './platformMembershipTypes';
 
 export type { OrganizationSupportMember, OrganizationTransferResult } from './platformMembershipTypes';
-export type OrganizationSupportMemberReader = Pick<OrganizationPlatformMembershipPort, 'listMembers'>;
 
 export interface OrganizationFileUploadRegistration {
 	complete(): Promise<void>;

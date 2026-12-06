@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personFullName } from '$lib/domain/personName';
 	import CalendarTypesEmptyState from './CalendarTypesEmptyState.svelte';
 	import { onMount, untrack } from 'svelte';
 	import type { StatusType, AvailabilityEntry } from '$features/calendar/contracts';
@@ -51,7 +52,7 @@
 					.sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName))
 					.map((candidate) => ({
 						value: candidate.id,
-						label: `${candidate.rank} ${candidate.lastName}, ${candidate.firstName}`
+						label: personFullName(candidate)
 					}))
 			: []
 	);

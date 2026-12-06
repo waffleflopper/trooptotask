@@ -1,4 +1,3 @@
-import { fireEvent, screen } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { vi } from 'vitest';
 
@@ -44,25 +43,4 @@ export function stubToolbarWidths(): ToolbarWidths {
 	}
 
 	return { layOut, foldAll: () => layOut(1) };
-}
-
-export async function openToolbarMore(toolbarLabel: string): Promise<HTMLElement> {
-	const trigger = screen.getByRole('button', { name: `More ${toolbarLabel}` });
-	trigger.focus();
-	await fireEvent.keyDown(trigger, { key: 'Enter' });
-	return screen.findByRole('menu');
-}
-
-export async function openToolbarSubmenu(name: string): Promise<void> {
-	const trigger = screen.getByRole('menuitem', { name });
-	trigger.focus();
-	await fireEvent.keyDown(trigger, { key: 'ArrowRight' });
-}
-
-export function toolbarDescription(element: HTMLElement): string {
-	return (element.getAttribute('aria-describedby') ?? '')
-		.split(' ')
-		.filter(Boolean)
-		.map((id) => document.getElementById(id)?.textContent ?? '')
-		.join(' ');
 }

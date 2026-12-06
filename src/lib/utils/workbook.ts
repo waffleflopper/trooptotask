@@ -71,17 +71,6 @@ export async function downloadWorkbook(workbook: Workbook, filename: string): Pr
 	downloadBlob(await workbookBlob(workbook), filename);
 }
 
-export async function workbookResponse(
-	workbookOrBuffer: Workbook | WorkbookBinary,
-	filename: string,
-	headers: HeadersInit = {}
-): Promise<Response> {
-	const buffer = isWorkbookBinary(workbookOrBuffer)
-		? toArrayBuffer(workbookOrBuffer)
-		: await writeWorkbookBuffer(workbookOrBuffer);
-	return workbookBufferResponse(buffer, filename, headers);
-}
-
 export function workbookBufferResponse(buffer: WorkbookBinary, filename: string, headers: HeadersInit = {}): Response {
 	const arrayBuffer = toArrayBuffer(buffer);
 	return new Response(new Uint8Array(arrayBuffer), {
@@ -91,10 +80,6 @@ export function workbookBufferResponse(buffer: WorkbookBinary, filename: string,
 			'Content-Disposition': contentDispositionAttachment(filename)
 		}
 	});
-}
-
-function isWorkbookBinary(value: Workbook | WorkbookBinary): value is WorkbookBinary {
-	return value instanceof ArrayBuffer || ArrayBuffer.isView(value);
 }
 
 function toArrayBuffer(buffer: WorkbookBinary): ArrayBuffer {

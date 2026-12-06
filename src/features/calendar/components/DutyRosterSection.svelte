@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personFullName, personShortName } from '$lib/domain/personName';
 	import type { Snippet } from 'svelte';
 	import X from '@lucide/svelte/icons/x';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -78,11 +79,10 @@
 			on: today
 		}).members
 	);
-	const shortName = (person: { rank: string; lastName: string }) => `${person.rank} ${person.lastName}`;
 	const poolPreview = $derived(
 		pool.length > 4
-			? `${pool.slice(0, 4).map(shortName).join(', ')} +${pool.length - 4}`
-			: pool.map(shortName).join(', ')
+			? `${pool.slice(0, 4).map(personShortName).join(', ')} +${pool.length - 4}`
+			: pool.map(personShortName).join(', ')
 	);
 	const problem = $derived(showProblems ? rosterDraftProblem(draft) : null);
 
@@ -122,7 +122,7 @@
 		[...roster]
 			.filter((person) => !excusedIds.has(person.id))
 			.sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName))
-			.map((person) => ({ value: person.id, label: `${person.rank} ${person.lastName}, ${person.firstName}` }))
+			.map((person) => ({ value: person.id, label: personFullName(person) }))
 	);
 
 	let excuseOpen = $state(false);
@@ -364,13 +364,13 @@
 				<span
 					class="inline-flex max-w-full items-center gap-1.5 rounded-full border bg-muted/40 py-0.5 pr-1 pl-2.5 text-sm"
 				>
-					<span class="font-medium">{person ? shortName(person) : 'Former member'}</span>
+					<span class="font-medium">{person ? personShortName(person) : 'Former member'}</span>
 					<span class="truncate text-muted-foreground">{excusal.reason}</span>
 					<Button
 						variant="ghost"
 						size="icon-xs"
 						class="rounded-full"
-						aria-label={`Reinstate ${person ? shortName(person) : 'this person'}`}
+						aria-label={`Reinstate ${person ? personShortName(person) : 'this person'}`}
 						onclick={() => (draft.excusals = draft.excusals.filter(({ personId }) => personId !== excusal.personId))}
 					>
 						<X />

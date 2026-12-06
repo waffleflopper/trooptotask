@@ -34,7 +34,6 @@ export {
 	LinkItem as CommandLinkItem,
 	Input as CommandInput,
 	List as CommandList,
-	Viewport as CommandViewport,
 	Separator as CommandSeparator,
 	Shortcut as CommandShortcut,
 	Loading as CommandLoading

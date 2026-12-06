@@ -1,3 +1,4 @@
+import { personShortName } from '$lib/domain/personName';
 import {
 	assignmentSlotKey,
 	calendarLaneTypes,
@@ -18,7 +19,7 @@ export interface DutyRow {
 
 export function tonightAndTomorrow(inputs: DashboardInputs): DutyRow[] {
 	const slots = indexAssignmentsBySlot(inputs.assignments);
-	const people = new Map(inputs.personnel.map((person) => [person.id, `${person.rank} ${person.lastName}`]));
+	const people = new Map(inputs.personnel.map((person) => [person.id, personShortName(person)]));
 	const groups = new Map(inputs.groups.map((group) => [group.id, group.name]));
 	const tomorrow = fromDayNumber(toDayNumber(inputs.today) + 1);
 	return calendarLaneTypes(inputs.assignmentTypes).map((type) => {
@@ -55,7 +56,7 @@ export function comingAndGoing(inputs: DashboardInputs, days: number): DutyChang
 	for (const [personnelId, runs] of availabilityRuns(inputs.availability)) {
 		const person = people.get(personnelId);
 		if (!person) continue;
-		const personName = `${person.rank} ${person.lastName}`;
+		const personName = personShortName(person);
 		for (const run of runs) {
 			if (within(run.startDate)) {
 				changes.push({

@@ -1,3 +1,4 @@
+import { personShortName } from '$lib/domain/personName';
 import type { z } from 'zod';
 import { POLICY_ACTION_CATALOG, type FeatureLanePolicyAction, type PolicyResource } from '$lib/access/policyEvaluator';
 import type { OrganizationAccessGrant } from '$lib/access/memberAccessShape';
@@ -237,7 +238,7 @@ export async function describeRatingSchemeEntryDeletionRequest(
 	const person = await ratedPersonForWrite(ctx, ratedPersonId, action);
 	await requireFeaturePolicy(ctx, action, policyResourceForGroup(person.groupId), AUDIT_RESOURCE, id);
 	return {
-		description: `Rating scheme entry for ${person.rank} ${person.lastName}`,
+		description: `Rating scheme entry for ${personShortName(person)}`,
 		url: `/org/${ctx.auth.orgId}/evals`
 	};
 }

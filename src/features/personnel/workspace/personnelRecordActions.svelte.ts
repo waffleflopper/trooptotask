@@ -1,3 +1,4 @@
+import { personShortName } from '$lib/domain/personName';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { downloadBlob } from '$lib/utils/downloadBlob';
@@ -50,7 +51,7 @@ export class PersonnelRecordActions {
 
 	get archiveMessage(): string {
 		const { person } = this.#input();
-		return `Archive ${person.rank} ${person.lastName}? They will be removed from active rosters, calendars, and reports, but their records remain available in archived personnel.`;
+		return `Archive ${personShortName(person)}? They will be removed from active rosters, calendars, and reports, but their records remain available in archived personnel.`;
 	}
 
 	exportRecords = async (): Promise<void> => {

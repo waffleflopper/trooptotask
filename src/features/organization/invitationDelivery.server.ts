@@ -3,7 +3,6 @@ import type { SupabaseClient } from '$lib/server/database';
 import { ACCOUNT_SETUP_RECOVERY_LINK_LABEL, makePublicAppUrl } from '$features/identity/index.server';
 
 const RESEND_EMAILS_URL = 'https://api.resend.com/emails';
-export const ORGANIZATION_INVITATION_EMAIL_MAX_ATTEMPTS = 3;
 
 export type OrganizationInvitationDeliveryStatus = 'pending' | 'sent' | 'failed' | 'sent_recording_failed';
 
@@ -21,7 +20,6 @@ export interface OrganizationInvitationEmailOutboxRecord {
 }
 
 export interface OrganizationInvitationEmailOutboxStore {
-	getInvitationEmailDelivery(id: string): Promise<OrganizationInvitationEmailOutboxRecord | null>;
 	insertInvitationEmailDelivery(input: {
 		organizationId: string;
 		invitationId: string;
@@ -52,16 +50,6 @@ export type SendOrganizationInvitationOutboxDeliveryResult =
 	| { status: 'sent_recording_failed'; outbox: OrganizationInvitationEmailOutboxRecord; error: string }
 	| { status: 'sent'; outbox: OrganizationInvitationEmailOutboxRecord }
 	| { status: 'failed'; outbox: OrganizationInvitationEmailOutboxRecord; error: string };
-
-export interface OrganizationInvitationRetryRecord {
-	id: string;
-	organizationId: string;
-	email: string;
-	status: 'pending' | 'accepted' | 'declined' | 'expired' | 'revoked' | 'blocked';
-	requiresAccountSetup: boolean;
-	recipientHasUserAccount: boolean;
-	expiresAt: Date;
-}
 
 interface OrganizationInvitationEmailOutboxRow {
 	id: string;
@@ -303,102 +291,10 @@ export async function sendOrganizationInvitationOutboxDelivery(
 	}
 }
 
-export type RetryOrganizationInvitationOutboxDeliveryResult =
-	| { status: 'sent_recording_failed'; outbox: OrganizationInvitationEmailOutboxRecord; error: string }
-	| { status: 'sent'; outbox: OrganizationInvitationEmailOutboxRecord }
-	| { status: 'failed'; outbox: OrganizationInvitationEmailOutboxRecord; error: string }
-	| { status: 'missing' | 'not-retryable' | 'expired' | 'max-attempts' };
-
-export async function retryOrganizationInvitationOutboxDelivery(
-	store: OrganizationInvitationEmailOutboxStore,
-	sendEmail: OrganizationInvitationEmailSender,
-	input: {
-		outboxId: string;
-		origin: string;
-		invitation: OrganizationInvitationRetryRecord;
-		organizationName: string;
-		invitedByEmail: string | null;
-		now?: Date;
-	}
-): Promise<RetryOrganizationInvitationOutboxDeliveryResult> {
-	const outbox = await store.getInvitationEmailDelivery(input.outboxId);
-	if (
-		!outbox ||
-		outbox.invitationId !== input.invitation.id ||
-		outbox.organizationId !== input.invitation.organizationId
-	) {
-		return { status: 'missing' };
-	}
-
-	if (outbox.status !== 'pending' && outbox.status !== 'failed') {
-		return { status: 'not-retryable' };
-	}
-
-	if (outbox.attemptCount >= ORGANIZATION_INVITATION_EMAIL_MAX_ATTEMPTS) {
-		return { status: 'max-attempts' };
-	}
-
-	if (input.invitation.status !== 'pending') {
-		return { status: 'not-retryable' };
-	}
-
-	const now = input.now ?? new Date();
-	if (input.invitation.expiresAt <= now) {
-		return { status: 'expired' };
-	}
-
-	const requiresAccessRequest = !input.invitation.requiresAccountSetup && !input.invitation.recipientHasUserAccount;
-
-	let emailSent = false;
-	try {
-		await sendEmail({
-			email: normalizeEmail(input.invitation.email),
-			organizationName: input.organizationName,
-			invitedByEmail: input.invitedByEmail,
-			inviteUrl: makeOrganizationInvitationUrl(input.origin, {
-				requiresAccountSetup: input.invitation.requiresAccountSetup,
-				requiresAccessRequest,
-				email: input.invitation.email
-			}),
-			requiresAccountSetup: input.invitation.requiresAccountSetup,
-			requiresAccessRequest
-		});
-		emailSent = true;
-		return {
-			status: 'sent',
-			outbox: await store.markInvitationEmailDeliverySent(outbox.id, now)
-		};
-	} catch (error) {
-		const message = errorMessage(error);
-		if (emailSent) {
-			const recorded = await store
-				.markInvitationEmailDeliveryFailed(outbox.id, now, message, 'sent_recording_failed')
-				.catch(() => ({ ...outbox, status: 'sent_recording_failed' as const }));
-			return { status: 'sent_recording_failed', outbox: recorded, error: message };
-		}
-		return {
-			status: 'failed',
-			error: message,
-			outbox: await store.markInvitationEmailDeliveryFailed(outbox.id, now, message)
-		};
-	}
-}
-
 export function createSupabaseOrganizationInvitationEmailOutboxStore(
 	client: SupabaseClient
 ): OrganizationInvitationEmailOutboxStore {
 	return {
-		async getInvitationEmailDelivery(id) {
-			const { data, error } = await client
-				.from('organization_invitation_email_outbox')
-				.select('*')
-				.eq('id', id)
-				.maybeSingle();
-
-			if (error) throw error;
-			return data ? mapOutboxRow(data as OrganizationInvitationEmailOutboxRow) : null;
-		},
-
 		async insertInvitationEmailDelivery(input) {
 			const { data, error } = await client
 				.from('organization_invitation_email_outbox')

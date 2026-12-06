@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { plural } from '$lib/utils/plural';
 	import {
 		REPORT_CHART_SERIES,
 		ReportBarChart,
@@ -78,12 +79,8 @@
 		return `mos-${mos}`;
 	}
 
-	function pluralizeSoldier(count: number): string {
-		return count === 1 ? 'Soldier' : 'Soldiers';
-	}
-
 	function selectedSeriesCount(series: { personnelCount: number }): string {
-		return `${series.personnelCount} ${pluralizeSoldier(series.personnelCount)}`;
+		return plural(series.personnelCount, 'Soldier');
 	}
 </script>
 

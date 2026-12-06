@@ -1,3 +1,4 @@
+import { personFullName, personShortName } from '$lib/domain/personName';
 import {
 	compareOverlappingEntries,
 	sortedStatusTypes,
@@ -255,7 +256,7 @@ function buildBottomLine(
 			const back = backDate(runOn(runs.get(entry.personnelId), inputs.today)!);
 			return {
 				personnelId: person.id,
-				name: fullName(person),
+				name: personFullName(person),
 				statusTypeId: entry.statusTypeId,
 				back,
 				backLabel: `back ${back === tomorrowDate ? 'tomorrow' : formatDayMonth(back)}`
@@ -340,10 +341,11 @@ function tomorrowLine(
 
 	const starts = leaving
 		.map(
-			(person) => `${shortName(person)} starts ${statusById.get(next.get(person.id)!.statusTypeId)?.name ?? 'a status'}`
+			(person) =>
+				`${personShortName(person)} starts ${statusById.get(next.get(person.id)!.statusTypeId)?.name ?? 'a status'}`
 		)
 		.join(' and ');
-	const returns = returning.map(shortName).join(' and ');
+	const returns = returning.map(personShortName).join(' and ');
 	const sentence = [starts, returns && `${returns} ${returning.length === 1 ? 'returns' : 'return'}`]
 		.filter(Boolean)
 		.join('; ');
@@ -435,12 +437,4 @@ export function longDay(date: string): string {
 
 function weekdayWithin(date: string, today: string): string {
 	return toDayNumber(date) - toDayNumber(today) < 7 ? WEEKDAYS[weekdayOf(date)] : longDay(date);
-}
-
-function fullName(person: Personnel): string {
-	return `${person.rank} ${person.lastName}, ${person.firstName}`;
-}
-
-function shortName(person: Personnel): string {
-	return `${person.rank} ${person.lastName}`;
 }

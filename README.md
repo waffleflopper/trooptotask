@@ -22,6 +22,8 @@ This checkout's Supabase project is `trooptotask-v1-maintenance` on ports 56320â
 
 Every change passes `npm run gate` and `npm run build`. The [Definition of Done](docs/architecture/DEFINITION_OF_DONE.md) adds the evidence database changes, user journeys and pull requests need. [CI](docs/ci.md) runs them on labeled pull requests.
 
+The tracked pre-commit hook runs `npm run knip`, which fails on unused files, exports and dependencies before they reach a pull request. Enable it in a fresh clone with `git config core.hooksPath .githooks`.
+
 ## License
 
 Proprietary software. All rights reserved.

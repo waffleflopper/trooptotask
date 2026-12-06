@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personFullName, personShortName } from '$lib/domain/personName';
 	import type { PersonnelLookup } from '$features/personnel/contracts';
 	import type { RatingDueStatus, RatingSchemeEntry, WorkflowStatus } from '../rating-scheme.types';
 	import { getEntryDueLabel, getReportTypeLabel } from '../utils/ratingScheme';
@@ -30,7 +31,7 @@
 	function getPersonName(id: string | null, name: string | null): string {
 		if (id) {
 			const p = personnel.find((p) => p.id === id);
-			return p ? `${p.rank} ${p.lastName}` : 'Unknown';
+			return p ? personShortName(p) : 'Unknown';
 		}
 		return name ?? '—';
 	}
@@ -41,12 +42,12 @@
 
 	function getRatedPersonLabel(entry: RatingSchemeEntry): string {
 		const p = getRatedPerson(entry.ratedPersonId);
-		return p ? `${p.rank} ${p.lastName}, ${p.firstName}` : 'Unknown';
+		return p ? personFullName(p) : 'Unknown';
 	}
 
 	function getRatingEntryActionLabel(entry: RatingSchemeEntry): string {
 		const person = getRatedPerson(entry.ratedPersonId);
-		const label = person ? `${person.rank} ${person.lastName}, ${person.firstName}` : 'unknown rated individual';
+		const label = person ? personFullName(person) : 'unknown rated individual';
 		return `Edit rating entry for ${label}`;
 	}
 

@@ -1,3 +1,4 @@
+import { personFullName } from '$lib/domain/personName';
 import type { PolicyAuditSink } from '$lib/access/policyAuditSink';
 import type { OrganizationAccessGrant } from '$lib/access/memberAccessShape';
 import { fail } from '$lib/errors';
@@ -12,7 +13,6 @@ import {
 	deletionBlockedMessage,
 	type PersonnelDeletionReferencesPort,
 	type PersonnelLifecycleCommandPort,
-	type PersonnelLifecycleReference,
 	type PersonnelRecordPersistence
 } from './contracts';
 
@@ -41,10 +41,6 @@ interface PreparedPersonnelArchiveBatch {
 }
 
 const AUDIT_RESOURCE = 'personnel';
-
-function personnelName(person: Pick<PersonnelLifecycleReference, 'rank' | 'lastName' | 'firstName'>): string {
-	return `${person.rank} ${person.lastName}, ${person.firstName}`;
-}
 
 export type PersonnelArchiveResult =
 	| { requiresApproval: true }
@@ -108,7 +104,7 @@ export async function describePersonnelArchiveRequest(
 		id
 	);
 	if (person.archivedAt) fail(400, 'Personnel is already archived');
-	return { description: `Archive ${personnelName(person)}`, url: `/org/${ctx.auth.orgId}/personnel` };
+	return { description: `Archive ${personFullName(person)}`, url: `/org/${ctx.auth.orgId}/personnel` };
 }
 
 export async function restorePersonnelRecord(
@@ -155,7 +151,7 @@ export async function permanentlyDeletePersonnelRecord(
 
 	if (!person.archivedAt) fail(400, 'Can only permanently delete archived personnel');
 
-	const name = personnelName(person);
+	const name = personFullName(person);
 	const blocked = deletionBlockedMessage(name, 'picked for', await ctx.deletionReferences.find({ personnelId: id }));
 	if (blocked) fail(409, blocked);
 
@@ -218,7 +214,7 @@ export async function preparePersonnelArchiveBatch(
 				resource
 			);
 			if (!directArchiveDecision.allowed && directArchiveDecision.reasonCode === 'denied:missing-capability') {
-				return { kind: 'requiresApproval', resourceDescription: `Archive ${personnelName(person)}` };
+				return { kind: 'requiresApproval', resourceDescription: `Archive ${personFullName(person)}` };
 			}
 			await requireFeaturePolicy(ctx, POLICY_ACTION_CATALOG.personnel.archiveRecords, resource, AUDIT_RESOURCE, id);
 			admittedIds.push(id);

@@ -1,9 +1,11 @@
+import { personFullName } from '$lib/domain/personName';
+import { plural } from '$lib/utils/plural';
 import { calendarLaneTypes } from '$features/calendar';
 import { clockLabel, summarizePacket } from '$features/onboarding/contracts';
 import { evaluateUpcomingLosses, type Personnel } from '$features/personnel/contracts';
 import { getRatingDueStatus } from '$features/rating-scheme/contracts';
 import { formatDayMonth, formatDayOffset, formatWeekdayDay, parseDate } from '$lib/utils/dates';
-import { fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
+import { daysBetween, fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
 import { openCalendarAt } from '../calendarLink';
 import { projectTrainingSteps } from '../read-model/dashboardIndexes';
 import type { DashboardInputs } from './dashboardInputs';
@@ -25,18 +27,6 @@ export function orgPath(inputs: DashboardInputs): string {
 
 function peopleById(inputs: DashboardInputs): ReadonlyMap<string, Personnel> {
 	return new Map(inputs.personnel.map((person) => [person.id, person]));
-}
-
-function fullName(person: Personnel): string {
-	return `${person.rank} ${person.lastName}, ${person.firstName}`;
-}
-
-function daysBetween(from: string, to: string): number {
-	return toDayNumber(to) - toDayNumber(from);
-}
-
-export function plural(count: number, one: string, many: string): string {
-	return `${count} ${count === 1 ? one : many}`;
 }
 
 function nameList(names: readonly string[]): string {
@@ -61,7 +51,7 @@ export const overdueEvaluations: NeedsYouSource = (inputs) => {
 	return inputs.page.dashboard.data.ratingSchemeEntries.flatMap((entry) => {
 		const person = people.get(entry.ratedPersonId);
 		if (getRatingDueStatus(entry.ratingPeriodEnd, entry.workflowStatus, today) !== 'overdue') return [];
-		const ratedPersonName = entry.ratedPersonName ?? (person ? fullName(person) : 'a Soldier');
+		const ratedPersonName = entry.ratedPersonName ?? (person ? personFullName(person) : 'a Soldier');
 		const daysLate = daysBetween(entry.ratingPeriodEnd, inputs.today);
 		return [
 			{
@@ -170,7 +160,7 @@ export const stalledOnboarding: NeedsYouSource = (inputs) => {
 				id: `stalled:${packet.id}`,
 				onboardingId: packet.id,
 				stepId: summary.focus.id,
-				title: `${fullName(person)} · onboarding`,
+				title: `${personFullName(person)} · onboarding`,
 				subtitle: `${summary.focus.stepName} · waiting ${plural(summary.stallDays, 'day', 'days')} · ${summary.done} of ${summary.total}`,
 				timing: clockLabel(summary.clock).toLowerCase(),
 				href,
@@ -196,7 +186,7 @@ export const leavingWithoutAward: NeedsYouSource = (inputs) => {
 				kind: 'leaving' as const,
 				id: `leaving:${person.id}`,
 				personnelId: person.id,
-				title: `${fullName(person)} ${LOSS_LABEL[loss.triggerType]} ${formatDayMonth(loss.targetDate)}`,
+				title: `${personFullName(person)} ${LOSS_LABEL[loss.triggerType]} ${formatDayMonth(loss.targetDate)}`,
 				subtitle: 'End-of-tour award not started',
 				timing: formatDayOffset(loss.daysRemaining),
 				href: `${orgPath(inputs)}/personnel/${person.slug ?? person.id}/data-sheet`,

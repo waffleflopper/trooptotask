@@ -1,4 +1,3 @@
-import type { MembershipRole } from '$lib/access/memberAccessShape';
 import type { RankCategory, RankPayGrade, RankService, RankState } from '$features/personnel/contracts';
 import type { AuditLogFilters } from '$lib/audit/auditLogFilters';
 import type { AuditLogQueryResult } from '$lib/audit/contracts';
@@ -28,13 +27,6 @@ export type SettingsArchivesSectionData = {
 		canExport: boolean;
 		canPermanentlyDelete: boolean;
 	};
-};
-
-export type SettingsCurrentMemberData = {
-	role: MembershipRole;
-	isOwner: boolean;
-	isAdmin: boolean;
-	canManageMembers: boolean;
 };
 export type SettingsRankOption<Value extends string> = {
 	value: Value;

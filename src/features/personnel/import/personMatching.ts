@@ -1,3 +1,4 @@
+import { personFullName } from '$lib/domain/personName';
 import type { ImportReference, ReferenceOption } from '$lib/components/patterns/import-flow';
 import type { Personnel } from '../personnel.types';
 import type { PersonnelDodId } from '../personnelSheetPersistence';
@@ -45,7 +46,7 @@ export function groupWords(value: string): string {
 export function personOption(person: Personnel): ReferenceOption<Personnel> {
 	return {
 		id: person.id,
-		label: `${person.rank} ${person.lastName}, ${person.firstName}`.trim(),
+		label: personFullName(person).trim(),
 		hint: person.groupName || 'No group',
 		value: person
 	};

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personFullName } from '$lib/domain/personName';
 	import type { Personnel } from '$features/personnel/contracts';
 	import type { StatusType, AvailabilityEntry } from '$features/calendar/contracts';
 	import { formatDate } from '$lib/utils/dates';
@@ -206,7 +207,7 @@
 
 	function getPersonName(personnelId: string): string {
 		const p = personnelMap.get(personnelId);
-		return p ? `${p.rank} ${p.lastName}, ${p.firstName}` : 'Unknown';
+		return p ? personFullName(p) : 'Unknown';
 	}
 </script>
 

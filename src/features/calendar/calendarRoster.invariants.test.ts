@@ -135,9 +135,6 @@ function permuted<T>(items: readonly T[], keys: readonly number[]): T[] {
 }
 
 describe('calendar roster invariants', () => {
-	// trackOf (src/features/calendar/roster/rosterCalendar.ts:15) decides whether a day is a weekday, a weekend or
-	// holiday, or no duty day. simulateRoster (rosterSimulation.ts:174) and the calendar's open-day buttons
-	// (calendarLanes.ts:136) rely on it agreeing with the real weekday.
 	it('PROVEN by exhaustion: trackOf matches the UTC weekday for every day 1970-01-01..2100-12-31, every mode, holiday or not', () => {
 		const first = toDayNumber('1970-01-01');
 		const last = toDayNumber('2100-12-31');
@@ -158,9 +155,6 @@ describe('calendar roster invariants', () => {
 		}
 	});
 
-	// simulateRoster sorts people into DA-6 order (rosterSimulation.ts:45) so the result never depends on the order
-	// the database returned rows in. Same facts in another order must pick the same people with the same counts.
-	// The away reason is left out here: it is order-dependent, pinned under counterexamples.
 	it('simulateRoster picks the same people with the same counts for the same facts in any input order', () => {
 		fc.assert(
 			fc.property(factsArb, fc.array(fc.integer(), { minLength: 1, maxLength: 12 }), (facts, keys) => {
@@ -181,8 +175,6 @@ describe('calendar roster invariants', () => {
 		);
 	});
 
-	// The DA-6 rule (rosterSimulation.ts:189-194) picks the available member with the highest count. Nobody who is
-	// available may be passed over, and an unfilled day means nobody was available.
 	it('the rule never passes over an available member and never picks an unavailable one', () => {
 		fc.assert(
 			fc.property(factsArb, (facts) => {
@@ -202,8 +194,6 @@ describe('calendar roster invariants', () => {
 		);
 	});
 
-	// Fairness: with a fixed pool where everyone is always available and starts level, the roster is a strict
-	// rotation. Every run of n consecutive picks names each of the n members once.
 	it('a level, always-available pool rotates: every n consecutive picks name n different people', () => {
 		fc.assert(
 			fc.property(
@@ -236,8 +226,6 @@ describe('calendar roster invariants', () => {
 		);
 	});
 
-	// closeForm (rosterReadouts.ts:265) carries every count into the next form. Closing on any day and reopening
-	// with the carried numbers must pick exactly who one uninterrupted form would have picked.
 	it('closing a form and reopening with the carried counts continues the same rotation', () => {
 		fc.assert(
 			fc.property(factsArb, fc.integer({ min: 0, max: 29 }), (facts, cut) => {
@@ -264,8 +252,6 @@ describe('calendar roster invariants', () => {
 		);
 	});
 
-	// withAssignment (rosterSimulation.ts:288) is how previews apply a pick. Applying the same pick twice must
-	// equal applying it once, and the date must end with exactly one slot for the roster's type.
 	it('withAssignment is idempotent and leaves exactly one slot of the roster type on the date', () => {
 		const assignmentArb = fc
 			.tuple(dayInOctober, fc.constantFrom('p-0', 'p-1', 'p-2'), fc.constantFrom('staff-duty', 'cq'))
@@ -297,9 +283,6 @@ describe('calendar roster invariants', () => {
 	});
 
 	describe('counterexamples', () => {
-		// mark() keeps the first effect of the highest precedence (rosterSimulation.ts:68 uses a strict <), and roster
-		// availability arrives ordered by row id (calendarAvailabilityPersistence.server.ts:73). A soldier on Leave and
-		// TDY the same day shows whichever row has the smaller random id as the DA-6 away reason.
 		it('two away statuses on one day give a DA-6 reason that depends on row order', () => {
 			const soldier = rosterPerson(0, 'SPC', 'Kim');
 			const leave: RosterAvailability = {
@@ -317,8 +300,6 @@ describe('calendar roster invariants', () => {
 			expect(reasonOn([leave, tdy])).toEqual({ code: 'A', reason: 'Leave' });
 		});
 
-		// weekdayOfDayNumber is negative before 1969-12-27 (see dayNumber.invariants), so trackOf never sees a Saturday
-		// there. Reachable by paging the calendar back to December 1969: a 'none' duty type offers an open Saturday.
 		it('trackOf calls Saturday 1969-12-20 a weekday, so a no-weekend duty takes duty on it', () => {
 			const saturday = toDayNumber('1969-12-20');
 			expect(new Date('1969-12-20T00:00:00Z').getUTCDay()).toBe(6);

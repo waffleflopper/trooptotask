@@ -40,7 +40,6 @@ vi.mock('$lib/server/adapters/errorCapture.server', () => ({
 
 const { handle } = await import('../../hooks.server');
 
-// Domain: every route id in src/routes (as SvelteKit derives it from the directory) x these methods.
 // Request keeps non-standard casing such as 'patch' (only DELETE/GET/HEAD/OPTIONS/POST/PUT are normalized).
 const ROUTE_IDS = [
 	...new Set(

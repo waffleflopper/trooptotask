@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ICT_VALIDATION_METHODS } from '$features/critical-tasks/criticalTasks.types';
 
-// Database half of these invariants: supabase/tests/invariants_database.sql.
 const SCHEMA = readFileSync('supabase/current-schema.sql', 'utf8');
 const quoted = (text: string) => [...text.matchAll(/'([^']*)'/g)].map((match) => match[1]);
 const sorted = (values: readonly string[]) => [...new Set(values)].sort();

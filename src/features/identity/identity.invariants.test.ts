@@ -28,8 +28,7 @@ const NOW = new Date('2026-08-04T12:00:00.000Z');
 const PAST = '2026-08-01T12:00:00.000Z';
 const FUTURE = '2026-08-10T12:00:00.000Z';
 
-// Characters that URL parsers treat specially: separators, escapes, whitespace they strip, and slash look-alikes.
-const urlChar = fc.constantFrom(
+const separatorEscapeWhitespaceOrSlashLookalikeChar = fc.constantFrom(
 	'/',
 	'\\',
 	'\t',
@@ -52,7 +51,9 @@ const urlChar = fc.constantFrom(
 	'／',
 	'∕'
 );
-const slashLedValue = fc.array(urlChar, { maxLength: 12 }).map((chars) => `/${chars.join('')}`);
+const slashLedValue = fc
+	.array(separatorEscapeWhitespaceOrSlashLookalikeChar, { maxLength: 12 })
+	.map((chars) => `/${chars.join('')}`);
 // Dot segments and their escapes collapse during URL parsing, so '/.//evil.example' parses to the path '//evil.example'.
 const dotSegmentValue = fc
 	.array(fc.constantFrom('.', '..', '%2e', '%2E', '%2e%2e', '', 'evil.example', 'a', '\t', '?', '#'), { maxLength: 6 })
@@ -119,7 +120,6 @@ function* every<T>(...axes: readonly (readonly T[])[]): Generator<T[]> {
 describe('identity invariants', () => {
 	afterEach(() => vi.unstubAllEnvs());
 
-	// redirects.ts:19 feeds every post-login redirect: auth/login, auth/mfa-setup, auth/mfa-verify.
 	it('a sanitized next path resolves on the current origin and sanitizes to itself', () => {
 		fc.assert(
 			fc.property(anyNextValue, (value) => {
@@ -133,7 +133,6 @@ describe('identity invariants', () => {
 		);
 	});
 
-	// redirects.ts:3 builds the sign-in redirect from the request the auth guard bounced.
 	it('signInPathFor only carries next for HTML page visits, and that next survives sanitizing unchanged', () => {
 		const request = fc.record({
 			path: slashLedValue,
@@ -156,8 +155,6 @@ describe('identity invariants', () => {
 		);
 	});
 
-	// sensitiveActionStepUp.ts:17 picks the path from STEP_UP_PATHS or falls back to /auth/login, so every
-	// destination is new URL(<fixed absolute path>, origin), which keeps the origin. The property covers the guard.
 	it('PROVEN: the step-up URL stays on the current origin and only targets a step-up page', () => {
 		const stepUpPages = new Set(['/auth/login', '/auth/mfa-verify', '/auth/mfa-setup']);
 		const payloadPath = fc.oneof(
@@ -176,7 +173,6 @@ describe('identity invariants', () => {
 		);
 	});
 
-	// authConfirm.server.ts:84 accepts next only from a literal per-type list of same-origin paths.
 	it('PROVEN: an auth-confirm link is valid only when next is on its type allow-list', () => {
 		const allowed: Record<string, readonly string[]> = {
 			email: ['/org/new', '/dashboard'],
@@ -197,8 +193,6 @@ describe('identity invariants', () => {
 		);
 	});
 
-	// publicAppOrigin.server.ts:58 picks the origin of every emailed link (invitations, setup, recovery). The inbound
-	// origin comes from the request Host, which a caller controls, so it may only be used when it is local or allowlisted.
 	it('an emailed link uses the configured origin, else only a local or allowlisted inbound origin', () => {
 		const ORIGIN_VARIABLES = [
 			'APP_PUBLIC_ORIGIN',
@@ -232,7 +226,6 @@ describe('identity invariants', () => {
 		);
 	});
 
-	// mfaGate.server.ts:201 is the hook's gate for half-finished sessions (MFA pending, recovery, invite).
 	it('a pending recovery or invite session stays inside its route list, and an MFA-pending one inside public routes', () => {
 		const flowRoutes: Record<'recovery' | 'invite', readonly string[]> = {
 			recovery: [
@@ -274,7 +267,6 @@ describe('identity invariants', () => {
 		);
 	});
 
-	// mfaGate.server.ts:90-199: the finite decisions the hooks make for a signed-in user.
 	it('PROVEN by exhaustion: an MFA-pending or mid-flow session is never treated as signed in or sent to the dashboard', () => {
 		const levels = [null, undefined, 'aal1', 'aal2', 'aal3'];
 		for (const [currentLevel, nextLevel] of every(levels, levels)) {
@@ -294,9 +286,6 @@ describe('identity invariants', () => {
 		}
 	});
 
-	// accessRequestSetupState.server.ts:43 classifies every access request's setup progress for platform admin
-	// and the organization Waiting on them list. The domain is every field it reads: request status, completion,
-	// each link timestamp present or absent, expiry before or after now, and each delivery status.
 	it('PROVEN by exhaustion: completed absorbs every other fact, rescinded absorbs all but completed, and the result is a known state', () => {
 		const present = [false, true];
 		let cases = 0;
@@ -337,8 +326,6 @@ describe('identity invariants', () => {
 	});
 
 	describe('counterexamples', () => {
-		// passwordPolicy.ts:11 measures UTF-16 code units. Supabase Auth hashes with bcrypt, which takes at most 72
-		// bytes, so PASSWORD_MAX_LENGTH = 72 only matches it for ASCII. Reachable from every password form.
 		it('validatePassword accepts a 72-character password that is 141 UTF-8 bytes, past the 72-byte bcrypt limit', () => {
 			const password = `Aa1${'é'.repeat(69)}`;
 			expect(password.length).toBe(PASSWORD_MAX_LENGTH);
@@ -346,10 +333,6 @@ describe('identity invariants', () => {
 			expect(validatePassword(password)).toBeNull();
 		});
 
-		// accountSetupLinks.server.ts:306 says a link revoked by cleanup is expired and one revoked manually is
-		// revoked. accessRequestSetupState.server.ts:57 calls every revoked latest link 'replaced', and
-		// membersSettings.server.ts:238 counts 'replaced' as a credential in hand. The cleanup cron
-		// (accountSetupLinks.server.ts:664) writes exactly this row for every unclaimed link that lapsed.
 		it("a lapsed setup link reads 'expired' until cleanup retires it, then 'replaced'", () => {
 			const lapsed = setupLink({ expires_at: PAST });
 			const retired = setupLink({ expires_at: PAST, revoked_at: NOW.toISOString(), revocation_reason: 'cleanup' });

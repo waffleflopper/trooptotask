@@ -56,7 +56,6 @@ function formData(entries: [string, string][]) {
 
 describe('access projection invariants', () => {
 	it('PROVEN by exhaustion: owners and admins get Manage on every enabled lane and organization scope whatever the row stores', () => {
-		// Domain: 2 roles x 5 preset values x 4 override rows x 4 scope rows x all 64 feature-switch subsets.
 		for (const role of ['owner', 'admin'] as const)
 			for (const member_preset of [...PRESETS, 'garbage', undefined])
 				for (const capability_overrides of OVERRIDE_ROWS)
@@ -74,7 +73,6 @@ describe('access projection invariants', () => {
 	});
 
 	it('PROVEN by exhaustion: a switched-off lane is None for every role, preset and uniform override', () => {
-		// Domain: 3 roles x 3 presets x 5 uniform override levels x 64 feature-switch subsets.
 		for (const role of ['owner', 'admin', 'member'] as const)
 			for (const member_preset of PRESETS)
 				for (const level of UNIFORM_OVERRIDES)
@@ -106,7 +104,6 @@ describe('access projection invariants', () => {
 	});
 
 	it('PROVEN by argument: an invitation never projects the owner role', () => {
-		// memberAccessProjection.ts:150 maps 'admin' to admin and every other value to member.
 		fc.assert(
 			fc.property(fc.oneof(fc.constant('owner'), fc.constant('Owner'), fc.anything()), (role) => {
 				const access = projectEffectiveInvitationAccess({ role, member_preset: 'viewer' });
@@ -161,7 +158,6 @@ describe('access projection invariants', () => {
 	});
 
 	it('PROVEN by exhaustion: storing a member access command and projecting it back reproduces the capability map', () => {
-		// Domain: 3 presets x 5^6 per-lane override choices (absent or one of four levels).
 		let overrides: CapabilityOverrideMap[] = [{}];
 		for (const lane of DURABLE_FEATURE_LANES) {
 			overrides = overrides.flatMap((map) => [map, ...CAPABILITY_LEVELS.map((level) => ({ ...map, [lane]: level }))]);
@@ -210,9 +206,6 @@ describe('access projection invariants', () => {
 	});
 
 	it('PROVEN by argument: the request membership cache never serves one (user, org) pair to another', async () => {
-		// requestMembershipCache.server.ts:13 keys on `${userId ?? 'anonymous'}:${orgId}`. Callers pass auth user UUIDs and
-		// resolved organization UUIDs (requestContexts.server.ts:178, appShellRequestDelivery.ts:90). A UUID is 36 chars with
-		// no ':', and 'anonymous' holds non-hex letters, so the prefix before the first ':' fixes the user and the rest the org.
 		await fc.assert(
 			fc.asyncProperty(
 				fc.array(fc.tuple(fc.option(fc.constantFrom(...USERS)), fc.constantFrom(...ORGS))),

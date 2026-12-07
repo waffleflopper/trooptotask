@@ -20,6 +20,8 @@ import {
 } from '$lib/utils/retentionCutoff';
 
 const DAY_MS = 86_400_000;
+const GREGORIAN_CYCLE_FIRST_YEAR = 1600;
+const GREGORIAN_CYCLE_YEARS = 400;
 const ZONES = Intl.supportedValuesOf('timeZone');
 const DST_ZONES = [
 	'UTC',
@@ -50,9 +52,7 @@ const instant = fc.integer({ min: Date.UTC(1971, 0, 1), max: Date.UTC(2099, 11, 
 
 describe('date utility invariants', () => {
 	it('PROVEN by exhaustion plus argument: isDateOnly accepts exactly the real calendar dates in years 1000..9999', () => {
-		// dates.ts:115-118 uses the year only through `year < 1000` and the Gregorian leap test, which repeats every 400
-		// years. One full cycle (1600..1999) with every month 00..13 and day 00..32 therefore covers every year from 1000 up.
-		for (let year = 1600; year < 2000; year++) {
+		for (let year = GREGORIAN_CYCLE_FIRST_YEAR; year < GREGORIAN_CYCLE_FIRST_YEAR + GREGORIAN_CYCLE_YEARS; year++) {
 			for (let month = 0; month <= 13; month++) {
 				for (let day = 0; day <= 32; day++) {
 					const key = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
@@ -133,8 +133,6 @@ describe('date utility invariants', () => {
 	});
 
 	it('PROVEN by exhaustion over every day 2000..2100 and 1..12, 24, 36, 60 or 84 months: retentionCutoff is N calendar months back, clamped to month end', () => {
-		// The time of day is copied field by field (retentionCutoff.ts:21-24) and the day is clamped first, so no field can
-		// carry; checking one time of day per date suffices. Monotonicity follows from the clamped day being non-decreasing.
 		for (const months of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 24, 36, 60, 84]) {
 			let previous = '';
 			for (let day = toDayNumber('2000-01-01'); day <= toDayNumber('2100-12-31'); day++) {

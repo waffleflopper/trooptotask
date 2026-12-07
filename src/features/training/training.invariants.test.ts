@@ -83,7 +83,6 @@ function record(
 	};
 }
 
-/** Warning windows the training-type form accepts: validateTrainingTypeDraft (trainingTypeDraft.ts:143). */
 const validWarnings = fc
 	.integer({ min: 1, max: 365 })
 	.chain((yellow) => fc.record({ yellow: fc.constant(yellow), orange: fc.integer({ min: 0, max: yellow - 1 }) }));
@@ -111,11 +110,6 @@ describe('training currency invariants', () => {
 	it(
 		'PROVEN by exhaustion: for every accepted warning pair with yellow <= 90, status never steps back as days run out',
 		inDaylightSavingZone(() => {
-			// getTrainingStatus (trainingStatus.ts:59) classifies through currencyStatus.classify (currencyStatus.ts:44),
-			// whose result depends only on the whole-day difference between expiry and asOf. Enumerating that difference
-			// from yellow + 2 down to -2 for each band pair covers every reachable classification for that pair.
-			// The two expiry dates sit just after the 2030 US daylight-saving changes, so in a DST zone the viewing days
-			// cross a 23-hour and a 25-hour day.
 			for (const expirationDate of ['2030-03-20', '2030-11-10']) {
 				for (let yellow = 1; yellow <= 90; yellow++) {
 					for (let orange = 0; orange < yellow; orange++) {
@@ -152,8 +146,6 @@ describe('training currency invariants', () => {
 				fc.nat(),
 				fc.nat(),
 				(completed, months, { yellow, orange }, first, second) => {
-					// Both viewing days fall from five days past expiry to five days before the first warning, the range
-					// where the status changes; outside it every day reads the same.
 					const type = trainingType({ expirationMonths: months, warningDaysYellow: yellow, warningDaysOrange: orange });
 					const expires = calculateExpirationDate(completed, months)!;
 					const earlierDaysLeft = (first % (yellow + 11)) - 5;
@@ -187,8 +179,6 @@ describe('training currency invariants', () => {
 	});
 
 	it('PROVEN by exhaustion: a cycle of N months lands on the same day N months later, clamped to month end', () => {
-		// calculateExpirationDate (trainingStatus.ts:36) -> addMonthsClamped (dates.ts:185). Domain: every completion
-		// date 2020-01-01..2031-12-31 (three leap years, every month end) and every cycle the form accepts (1..120).
 		const first = toDayNumber('2020-01-01');
 		const last = toDayNumber('2031-12-31');
 		const daysIn = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate();
@@ -263,7 +253,6 @@ describe('training currency invariants', () => {
 	});
 });
 
-/** A small roster whose people, types and records are all reachable through the training forms and import. */
 const rosterArbitrary = fc
 	.record({
 		people: fc.uniqueArray(
@@ -315,8 +304,6 @@ const rosterArbitrary = fc
 				exemptPersonnelIds: t.exempt
 			})
 		),
-		// One current record per person and type: personnel_trainings is unique on (personnel_id, training_type_id).
-		// Dates sit near asOf so warning windows and expiries are common.
 		records: [...new Map(specs.map((r) => [`${r.personnelId}-${r.trainingTypeId}`, r])).values()].map((r) =>
 			record(
 				r.personnelId,

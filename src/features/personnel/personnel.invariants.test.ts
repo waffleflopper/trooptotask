@@ -57,8 +57,6 @@ function expectStrictTotalOrder<T extends { id: string }>(compare: (a: T, b: T) 
 describe('personnel invariants', () => {
 	describe('slugs (personnelSlug.server.ts)', () => {
 		it('PROVEN by argument: the slug base is a non-empty run of [a-z0-9] words joined by single dashes', () => {
-			// toSlugPart maps every run outside [a-z0-9] to one dash and trims edge dashes; the join keeps only
-			// non-empty parts and falls back to "personnel", so no other shape can come out. The property backs it.
 			fc.assert(
 				fc.property(nameText, nameText, (lastName, firstName) => {
 					expect(buildPersonnelSlugBase({ lastName, firstName })).toMatch(SLUG_SHAPE);
@@ -83,8 +81,6 @@ describe('personnel invariants', () => {
 		});
 
 		it('PROVEN by argument: an available slug is never in the used set, and assigning a batch in turn gives distinct slugs', () => {
-			// buildAvailablePersonnelSlug returns base only when base is free, else loops until `${base}-${n}` is
-			// free, which a finite set guarantees. personnelImportRecords.server.ts:316-320 adds each pick to the set.
 			fc.assert(
 				fc.property(
 					fc.array(fc.tuple(nameText, nameText), { maxLength: 20 }),

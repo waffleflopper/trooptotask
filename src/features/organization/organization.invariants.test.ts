@@ -163,11 +163,6 @@ function delivery(status: AccessRequestAuthEmailOutbox['status']): AccessRequest
 }
 
 describe('organization invariants', () => {
-	// memberManagement.server.ts:917, :991, :1036 are the only member writes from organization settings. Each must
-	// refuse an owner row and pass the role it read as expectedRole, the compare-and-set the storage RPC checks.
-	// Domain: actor role x stored target role (including unexpected values) x operation x requested role. Step-up
-	// always allows, and an owner actor passes every governance policy, so for owner actors only the owner guards
-	// stand between the request and the write. Admin actors may also be refused by policy (403).
 	it('PROVEN by exhaustion: no member removal, leave or access update writes an owner row or grants owner', async () => {
 		const targetRoles = ['owner', 'admin', 'member', null, 'superuser'];
 		const operations = ['remove', 'leave', 'update-member', 'update-admin'];
@@ -220,7 +215,6 @@ describe('organization invariants', () => {
 		}
 	});
 
-	// memberAccessCommands.ts:114 is the only way a settings form names a role; it feeds :1036 above.
 	it('the member access form parser yields member or admin for any submitted role value', () => {
 		fc.assert(
 			fc.property(fc.oneof(fc.constantFrom('owner', 'admin', 'member', 'OWNER', ''), fc.string()), (role) => {
@@ -232,8 +226,6 @@ describe('organization invariants', () => {
 		);
 	});
 
-	// scopeGroups.ts:18 renders every Group picker and scope summary. Groups arrive in any order, and a parent
-	// outside the loaded set makes its child a root. The DB keeps the tree acyclic (see the findings file).
 	it('scopeTree lists every group of an acyclic forest once, parents first, with depth levels and subtree counts', () => {
 		fc.assert(
 			fc.property(groupForest, (groups) => {
@@ -254,8 +246,6 @@ describe('organization invariants', () => {
 		);
 	});
 
-	// scopeGroups.ts:36 canonicalizes a member's Group scope before it is shown and saved
-	// (settingsMemberAccessWorkspace.svelte.ts:122).
 	it('canonical scope is an idempotent antichain that covers exactly the same groups', () => {
 		const forestWithSelection = groupForest.chain((groups) =>
 			fc.tuple(
@@ -277,8 +267,6 @@ describe('organization invariants', () => {
 		);
 	});
 
-	// membersSettings.server.ts:343 sorts each invitation into Waiting on them or history. Domain: every stored
-	// status plus an unknown one x expiry absent, past, exactly now, future.
 	it('PROVEN by exhaustion: an invitation is actionable exactly when pending and unexpired, and only actionable ones can be resent', async () => {
 		const statuses = ['pending', 'accepted', 'declined', 'revoked', 'expired', 'blocked', 'mystery'];
 		const expiries = [undefined, '2026-08-01T12:00:00.000Z', NOW.toISOString(), '2026-08-10T12:00:00.000Z'];
@@ -312,7 +300,6 @@ describe('organization invariants', () => {
 		}
 	});
 
-	// settingsMemberAccessModel.ts:39 picks which closed invitations get a Reinvite action.
 	it('reinvite offers at most one invitation per address, only expired ones, never for an address already waiting', () => {
 		const email = fc.constantFrom('a@x.mil', 'A@x.mil', 'b@x.mil', 'c@x.mil');
 		const history = fc.array(
@@ -338,7 +325,6 @@ describe('organization invariants', () => {
 		);
 	});
 
-	// inviteAddresses.ts:8 turns the pasted invite box into the addresses the invite action sends.
 	it('parseInviteAddresses recovers every pasted address once, lowercased, in first-seen order', () => {
 		const local = fc.stringMatching(/^[A-Za-z0-9][A-Za-z0-9._+-]{0,8}$/);
 		const address = fc.tuple(local, fc.constantFrom('army.mil', 'Example.COM', 'x.io')).map(([l, d]) => `${l}@${d}`);
@@ -357,8 +343,7 @@ describe('organization invariants', () => {
 		);
 	});
 
-	// url.ts:47 guards /org/<slug>. A slug equal to a static sibling of [orgId] would be unreachable, because
-	// SvelteKit routes the static directory first. Domain: every directory in src/routes/org.
+	// SvelteKit routes the static directory first.
 	it('PROVEN by exhaustion: no valid organization slug shadows a static route under /org', () => {
 		const staticSegments = readdirSync('src/routes/org', { withFileTypes: true })
 			.filter((entry) => entry.isDirectory() && !entry.name.startsWith('[') && !entry.name.startsWith('('))
@@ -367,7 +352,6 @@ describe('organization invariants', () => {
 		for (const segment of staticSegments) expect(() => validateOrganizationUrlSlug(segment), segment).toThrow();
 	});
 
-	// url.ts:47 and url.ts:37: the route resolves a segment as an id when it looks like a UUID, else as a slug.
 	it('a valid slug is stable under revalidation, never parses as an organization id, and becomes the preferred segment', () => {
 		const slugish = fc.oneof(
 			fc.stringMatching(/^[ a-zA-Z0-9-]{0,52}$/),
@@ -392,7 +376,6 @@ describe('organization invariants', () => {
 		);
 	});
 
-	// settingsMemberAccessWorkspace.svelte.ts:141 orders the Members list: owners first, then by email.
 	it('the members list order does not depend on the order rows arrive in, for distinct lowercase emails', () => {
 		const member = fc.record({
 			email: fc.stringMatching(/^[a-z0-9]{1,6}@x\.mil$/),
@@ -418,10 +401,6 @@ describe('organization invariants', () => {
 		);
 	});
 
-	// accountSetupLinks.server.ts:306 says a link revoked by cleanup is expired and one revoked manually is
-	// revoked. accessRequestSetupState.server.ts:57 calls every revoked latest link 'replaced', and
-	// membersSettings.server.ts:238 counts 'replaced' as a credential in hand. The cleanup cron
-	// (accountSetupLinks.server.ts:664) writes exactly this row for every unclaimed link that lapsed.
 	it("a lapsed setup link's invite flips to Waiting on them once cleanup retires its link", () => {
 		const lapsed = setupLink({ expires_at: PAST });
 		const retired = setupLink({ expires_at: PAST, revoked_at: NOW.toISOString(), revocation_reason: 'cleanup' });

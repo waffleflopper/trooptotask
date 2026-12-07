@@ -23,8 +23,6 @@ import {
 import { groupsInScope, matchScopeSet } from '$lib/access/scopeSetAccess';
 import { evaluateAuthoritativePolicyDecision } from '$lib/access/serverPolicy.server';
 
-// Finite domains. Group ids are opaque strings compared with Array.includes (scopeSetAccess.ts:32),
-// so three named groups plus one outsider exercise every membership relation a scope set can have.
 const ROLES: MembershipRole[] = ['owner', 'admin', 'member'];
 const ALL_ACTIONS: PolicyAction[] = Object.values(POLICY_ACTION_CATALOG).flatMap((lane) => Object.values(lane));
 const FEATURE_ACTIONS = ALL_ACTIONS.filter((a): a is FeatureLanePolicyAction => a.owner.kind === 'feature-lane');
@@ -32,17 +30,19 @@ const GOVERNANCE_ACTIONS = ALL_ACTIONS.filter(
 	(a): a is OrganizationGovernancePolicyAction => a.owner.kind === 'organization-governance'
 );
 const IDENTITY_ACTIONS = ALL_ACTIONS.filter((a): a is IdentityOwnedPolicyAction => a.owner.kind === 'identity-owned');
-const GROUP_UNIVERSE = ['g-a', 'g-b', 'g-c'];
+const SCOPED_GROUPS = ['g-a', 'g-b', 'g-c'];
+const OUTSIDE_GROUP = 'g-outside';
+const MEMBERSHIP_RELATION_GROUPS = [...SCOPED_GROUPS, OUTSIDE_GROUP];
 const SCOPES: AdvisoryGroupScope[] = [
 	{ kind: 'organization' },
 	...[0, 1, 2, 3, 4, 5, 6, 7].map(
-		(bits): AdvisoryGroupScope => ({ kind: 'groups', groupIds: GROUP_UNIVERSE.filter((_, i) => bits & (1 << i)) })
+		(bits): AdvisoryGroupScope => ({ kind: 'groups', groupIds: SCOPED_GROUPS.filter((_, i) => bits & (1 << i)) })
 	)
 ];
 const RESOURCES: PolicyResource[] = [
 	{ kind: 'organization' },
 	{ kind: 'unscoped' },
-	...[...GROUP_UNIVERSE, 'g-outside'].map((groupId): PolicyResource => ({ kind: 'group', groupId })),
+	...MEMBERSHIP_RELATION_GROUPS.map((groupId): PolicyResource => ({ kind: 'group', groupId })),
 	{ kind: 'user', userId: 'u-1' },
 	{ kind: 'user', userId: 'u-2' }
 ];
@@ -82,7 +82,6 @@ function rank(level: CapabilityLevel) {
 
 describe('access policy invariants', () => {
 	it('PROVEN by exhaustion: a feature action reads only its own lane of the capability map', () => {
-		// Domain: every feature action x all 4^6 capability maps.
 		const maps = allCapabilityMaps();
 		expect(maps).toHaveLength(4096);
 		for (const action of FEATURE_ACTIONS) {
@@ -96,8 +95,6 @@ describe('access policy invariants', () => {
 	});
 
 	it('PROVEN by exhaustion: raising a capability level never turns an allow into a deny', () => {
-		// Domain: feature actions x roles x 9 scope sets x 8 resources x every ordered level pair.
-		// With the lane-isolation proof above this covers every pointwise-larger capability map.
 		for (const action of FEATURE_ACTIONS)
 			for (const role of ROLES)
 				for (const scopeSet of SCOPES)
@@ -135,7 +132,6 @@ describe('access policy invariants', () => {
 	});
 
 	it('PROVEN by exhaustion: governance allows owner >= admin >= member and denies members every governance action', () => {
-		// Domain: governance actions x 4 uniform maps x 9 scopes x 8 resources. Role order is the only input that matters.
 		for (const action of GOVERNANCE_ACTIONS)
 			for (const capabilityMap of UNIFORM_MAPS)
 				for (const scopeSet of SCOPES)
@@ -150,8 +146,6 @@ describe('access policy invariants', () => {
 	});
 
 	it('PROVEN by argument: an unknown membership role is denied every governance action', () => {
-		// policyEvaluator.ts:645 denies owner-only for anything !== 'owner'; :653 admits only Set.has('owner'|'admin'),
-		// which is SameValueZero equality, so no other string passes. fast-check samples the argument.
 		fc.assert(
 			fc.property(
 				fc.string().filter((role) => role !== 'owner' && role !== 'admin'),
@@ -164,7 +158,6 @@ describe('access policy invariants', () => {
 	});
 
 	it('PROVEN by exhaustion: a Group scope set admits only unscoped resources and its own groups', () => {
-		// Domain: 9 scope sets x 8 resources x feature actions at 'configure'.
 		for (const scopeSet of SCOPES)
 			for (const resource of RESOURCES)
 				for (const action of FEATURE_ACTIONS) {
@@ -179,7 +172,7 @@ describe('access policy invariants', () => {
 				}
 		for (const scopeSet of SCOPES) {
 			const visible = groupsInScope(
-				[...GROUP_UNIVERSE, 'g-outside'].map((id) => ({ id })),
+				MEMBERSHIP_RELATION_GROUPS.map((id) => ({ id })),
 				scopeSet
 			).map((g) => g.id);
 			if (scopeSet.kind === 'groups') expect(visible).toEqual(scopeSet.groupIds);
@@ -187,7 +180,6 @@ describe('access policy invariants', () => {
 	});
 
 	it('PROVEN by exhaustion: an identity-owned action allows exactly a signed-in actor acting on their own user', () => {
-		// Domain: identity actions x 5 user ids x 3 roles x 9 scopes x 8 resources x 2 maps.
 		for (const action of IDENTITY_ACTIONS)
 			for (const userId of [undefined, null, '', 'u-1', 'u-2'])
 				for (const role of ROLES)
@@ -212,7 +204,6 @@ describe('access policy invariants', () => {
 	});
 
 	it('PROVEN by exhaustion: client affordances and server decisions agree for the same grant facts', async () => {
-		// Domain: feature + governance actions x 3 roles x 4 uniform maps x 9 scopes x 8 resources.
 		for (const role of ROLES)
 			for (const capabilityMap of UNIFORM_MAPS)
 				for (const scopeSet of SCOPES) {

@@ -76,7 +76,6 @@ function inDaylightSavingZone(run: () => void) {
 
 describe('rating scheme workflow invariants', () => {
 	it('PROVEN by exhaustion: every move lands on a step that exists for the roles, back goes earlier, next goes later', () => {
-		// workflowMoves (evaluationWorkflow.ts:74). Domain: every workflow status plus "not tracked" x all four role sets.
 		for (const roles of ALL_ROLES) {
 			for (const status of [null, ...WORKFLOW_STEPS.map((step) => step.value)]) {
 				for (const move of workflowMoves(status, roles)) {
@@ -116,8 +115,6 @@ describe('rating scheme due date invariants', () => {
 	it(
 		'PROVEN by exhaustion: due status steps current -> due-60 -> due-30 -> overdue with the thru day itself not overdue',
 		inDaylightSavingZone(() => {
-			// getRatingDueStatus (ratingScheme.ts:30). Domain: every thru date 2024-01-01..2027-12-31 and every viewing day
-			// from 70 days before to 70 days after it, in the test runner's local zone, which crosses each DST change.
 			const first = toDayNumber('2024-01-01');
 			const last = toDayNumber('2027-12-31');
 			for (let day = first; day <= last; day++) {
@@ -137,7 +134,6 @@ describe('rating scheme due date invariants', () => {
 	);
 
 	it('PROVEN by exhaustion: an Annual thru date is the day before the first anniversary, 364 or 365 days after the start', () => {
-		// calculateThruDate (ratingScheme.ts:93). Domain: every start date 1950-01-01..2100-12-31.
 		for (let day = toDayNumber('1950-01-01'); day <= toDayNumber('2100-12-31'); day++) {
 			const start = fromDayNumber(day);
 			const [year, month, date] = start.split('-').map(Number);
@@ -272,7 +268,6 @@ describe('rating scheme counterexamples', () => {
 		});
 
 		it('the Extended Annual warning fires for exactly 15 months and stays silent for 15 months and a day', () => {
-			// Thru dates are inclusive (calculateThruDate: an Annual ends the day before the anniversary).
 			expect(getExtendedAnnualWarning('EA', 'NCOER', '2023-07-01', '2024-09-30')).toMatch(/exceeds 15 months/);
 			expect(getExtendedAnnualWarning('EA', 'NCOER', '2025-01-01', '2026-04-01')).toBeNull();
 		});

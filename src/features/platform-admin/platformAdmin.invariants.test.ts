@@ -37,7 +37,6 @@ function sortRoundTrips<K extends string>(spec: AdminSortSpec<K>) {
 }
 
 describe('platform admin invariants', () => {
-	// adminSort.ts:37-57 keeps the platform admin People and Organizations sort in the URL.
 	it('PROVEN by exhaustion: every admin sort survives a URL round trip, and clicking a header twice restores it', () => {
 		sortRoundTrips(PEOPLE_SORT);
 		sortRoundTrips(ORGANIZATION_SORT);
@@ -50,8 +49,6 @@ describe('platform admin invariants', () => {
 		);
 	});
 
-	// accessRequestAdministration.server.ts:560: approval is a compare-and-set on status = 'pending'. A setup link
-	// goes out only when the store confirmed this call made the transition, so a second approve cannot send one.
 	it('PROVEN by exhaustion: approve sends a setup link only when the pending row was found and this call approved it', async () => {
 		const row = { id: 'request-1', email: 'soldier@example.mil', status: 'pending' as const, setup_completed_at: null };
 		for (const [found, transition] of every<unknown>([row, null], ['approved', 'not_found'])) {
@@ -79,7 +76,6 @@ describe('platform admin invariants', () => {
 		}
 	});
 
-	// setupTimeline.ts:97 orders every timeline the platform admin people page shows.
 	it('sortByTime is a stable total order: a permutation, sorted by time, ties kept in input order', () => {
 		const start = Date.parse('2026-01-01T00:00:00Z');
 		const instant = fc.integer({ min: start, max: start + 20 });

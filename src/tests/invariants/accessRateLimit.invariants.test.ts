@@ -9,8 +9,7 @@ import {
 const NOW = new Date('2026-09-17T12:00:00Z');
 let checkRateLimit: typeof import('$lib/access/rateLimit.server').checkRateLimit;
 
-// One request per rule in rateLimit.server.ts:28-49, in table order, with the budget that rule promises.
-const RULES = [
+const RATE_LIMIT_TABLE_MIRROR = [
 	{ path: '/auth/renew-invite', method: 'POST', limit: 5, windowMs: 3_600_000 },
 	{ path: '/auth/login', method: 'POST', limit: 10, windowMs: 900_000 },
 	{ path: '/org/alpha/api/errors', method: 'POST', limit: 20, windowMs: 60_000 },
@@ -37,8 +36,7 @@ afterEach(() => {
 
 describe('access rate limit invariants', () => {
 	it('PROVEN by exhaustion: each rule admits exactly its budget per window and flags only the first refusal', () => {
-		// Domain: every rule in the table x request numbers 1..limit+3 inside one window.
-		RULES.forEach((rule, index) => {
+		RATE_LIMIT_TABLE_MIRROR.forEach((rule, index) => {
 			const ip = `198.51.100.${index}`;
 			for (let n = 1; n <= rule.limit; n++)
 				expect(checkRateLimit(ip, rule.path, rule.method)).toEqual({ limited: false });
@@ -50,7 +48,7 @@ describe('access rate limit invariants', () => {
 	});
 
 	it('PROVEN by exhaustion: one IP spending a budget never limits another IP', () => {
-		for (const rule of RULES) {
+		for (const rule of RATE_LIMIT_TABLE_MIRROR) {
 			for (let n = 0; n <= rule.limit; n++) checkRateLimit('203.0.113.1', rule.path, rule.method);
 			expect(checkRateLimit('203.0.113.1', rule.path, rule.method).limited).toBe(true);
 			expect(checkRateLimit('203.0.113.2', rule.path, rule.method)).toEqual({ limited: false });
@@ -58,12 +56,10 @@ describe('access rate limit invariants', () => {
 	});
 
 	it('HOLDS (tested): Retry-After is honest, refused one millisecond early and admitted on time', () => {
-		// Each gap is a random fraction of windowMs / (limit + 1), so the first limit + 1 requests always land in one
-		// window and every run reaches at least one refusal.
 		let run = 0;
 		fc.assert(
 			fc.property(
-				fc.constantFrom(...RULES),
+				fc.constantFrom(...RATE_LIMIT_TABLE_MIRROR),
 				fc.array(fc.nat({ max: 999 }), { minLength: 61, maxLength: 90 }),
 				(rule, fractions) => {
 					vi.setSystemTime(NOW);
@@ -130,7 +126,6 @@ describe('access rate limit invariants', () => {
 
 	describe('counterexamples', () => {
 		it('PATCH writes to the organization API skip the 30-per-minute write budget and get the 60-per-minute catch-all', () => {
-			// PATCH handlers exist under this prefix, e.g. src/routes/org/[orgId]/api/personnel/+server.ts.
 			for (let n = 1; n <= 31; n++) {
 				expect(checkRateLimit('198.51.100.200', '/org/alpha/api/personnel', 'POST').limited).toBe(n > 30);
 			}

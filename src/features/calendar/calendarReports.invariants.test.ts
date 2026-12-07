@@ -109,8 +109,6 @@ const coveredBy = (entries: readonly AvailabilityEntry[], personnelId: string, d
 	entries.filter((entry) => entry.personnelId === personnelId && entry.startDate <= date && date <= entry.endDate);
 
 describe('calendar report invariants', () => {
-	// The reports page keeps its query in the URL (serializeReportQuery, reportQuery.ts:39) and reads it back on load
-	// (parseReportQuery, :27). Dropping a parameter is only safe if reading it back gives the same lens, span and days.
 	it('a serialized report query reads back to the same lens, span length and date range', () => {
 		const spanArb = fc.record({
 			direction: fc.constantFrom<LensSpan['direction']>('ahead', 'back'),
@@ -135,8 +133,6 @@ describe('calendar report invariants', () => {
 		);
 	});
 
-	// computeTimeAway (timeAway.ts:157) reports days away per person. A day covered by two overlapping away statuses
-	// is one day away (personTimeAway, :80), and the per-status split must add up to that total.
 	it('time away counts each away day once per person and its status split sums to the total', () => {
 		fc.assert(
 			fc.property(reportArb, ({ people, entries, start, days }) => {
@@ -166,9 +162,6 @@ describe('calendar report invariants', () => {
 		);
 	});
 
-	// computeAvailabilityForecast (calendarReports.ts:101) feeds the availability board (availabilityBoard.ts:47).
-	// Each day every person is either available or out once, and an out person's return date is the first day they
-	// are no longer out. Pinned to a zone whose DST change is not at midnight; see counterexamples for one that is.
 	it('the forecast counts each person once a day and gives the first day back as the return date', () => {
 		useTimeZone('America/New_York');
 		fc.assert(
@@ -196,9 +189,6 @@ describe('calendar report invariants', () => {
 		);
 	});
 
-	// computeAssignmentLoad (assignmentLoad.ts:168) compares each person's duties with a fair share: every duty day is
-	// split evenly among the pool members present that day (expectedShares, :123). With no pool rules or excusals,
-	// the shares must add up to the duties done on days someone was present, and present days never go negative.
 	it('assignment load shares add up to the duties on staffed days, and present days count each away day once', () => {
 		const type: AssignmentType = {
 			id: 'cq',
@@ -258,10 +248,6 @@ describe('calendar report invariants', () => {
 		);
 	});
 
-	// closureDates (closureDays.ts:24) expands a closure form into the special days it saves. It must save exactly the
-	// days in the range, minus weekends when asked, and refuse more than MAX_CLOSURE_DAYS. It uses only UTC day steps
-	// and the UTC weekday, so its result for a start depends only on the start's weekday and the range length. One
-	// week of starts across a year end and one across a leap day each cover every weekday phase.
 	it('PROVEN by exhaustion: closureDates saves exactly the in-range days for every weekday phase and length -3..420', () => {
 		const starts = [
 			...daysBetweenInclusive('2026-12-27', '2027-01-02'),
@@ -289,9 +275,6 @@ describe('calendar report invariants', () => {
 		}
 	});
 
-	// closureListView (closureDays.ts:68) groups a year's special days into rows for the closures settings list,
-	// folding an org closure across weekends into one range row. Every day must appear in exactly one row, and the
-	// past count must count the past rows' days.
 	it('the closure list shows every special day exactly once and counts the past days it folds away', () => {
 		const dayArb = fc.record({
 			date: dateKey('2026-01-01', '2026-12-31'),
@@ -324,9 +307,6 @@ describe('calendar report invariants', () => {
 	});
 
 	describe('counterexamples', () => {
-		// personTimeAway (timeAway.ts:92) gives a day covered by two away statuses to whichever entry comes first, and the
-		// report feed returns entries ordered by random row id (calendarAvailabilityPersistence.server.ts:73). The same
-		// overlap can read "Leave 5 days" or "Leave 3, TDY 2" depending on which row got the smaller id.
 		it('time away splits an overlapped day by entry order, not by the entries themselves', () => {
 			const leave: AvailabilityEntry = {
 				id: 'e-1',
@@ -360,10 +340,6 @@ describe('calendar report invariants', () => {
 			]);
 		});
 
-		// expandDateRange (calendarReports.ts:6) walks local midnights with setDate. Where DST starts at midnight, that
-		// midnight does not exist, the walk moves to 01:00 and then misses the end date at 00:00. Chile (2026-09-06),
-		// Cuba (03-08), Lebanon (03-29) and Egypt (04-24) do this in 2026. A viewer there gets an availability board
-		// that silently drops the last day of any range crossing the change.
 		it('in America/Santiago a September availability forecast has 29 days and drops 30 September', () => {
 			useTimeZone('America/Santiago');
 			expect(allDatesInRange('2026-09-06', '2026-09-07')).toEqual(['2026-09-06']);

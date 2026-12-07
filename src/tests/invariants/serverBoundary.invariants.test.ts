@@ -12,6 +12,7 @@ import { pdfOrPhotoFileProblem } from '$lib/storage/pdfOrPhotoFiles';
 import { buildSensitiveFilePath, validateSensitivePdfFile } from '$lib/storage/sensitiveFiles';
 
 const STORAGE_URL = 'https://project.supabase.co/storage/v1';
+const MAX_TABLE_SIZE_COVERING_REMAINDER_CLASSES_AND_PAGE_EDGES = 3 * SUPABASE_PAGE_SIZE + 1;
 
 function pagedTable(size: number) {
 	const rows = Array.from({ length: size }, (_, index) => index);
@@ -38,9 +39,7 @@ function storageWithSignedUrl(signedUrl: string): SupabaseClient {
 
 describe('server boundary invariants', () => {
 	it('PROVEN for every table of 0..3001 rows: selectAllSupabaseRows returns each row exactly once, in order, with the fewest page reads', async () => {
-		// supabasePagination.server.ts:247-269 reads [from, from+999] and stops at the first short page, so the run for N rows
-		// depends on N only through N mod 1000 and floor(N / 1000); 0..3001 covers every remainder class and both page-count edges.
-		for (let size = 0; size <= 3 * SUPABASE_PAGE_SIZE + 1; size++) {
+		for (let size = 0; size <= MAX_TABLE_SIZE_COVERING_REMAINDER_CLASSES_AND_PAGE_EDGES; size++) {
 			const table = pagedTable(size);
 			const result = await selectAllSupabaseRows(table.fetchPage);
 			const rows = result.data ?? [];
@@ -242,7 +241,6 @@ describe('server boundary invariants', () => {
 	});
 
 	it('PROVEN by argument: fail always throws a RequestFailure that keeps its status and is an Error', () => {
-		// errors.ts:28-29 throws unconditionally; the constructor (errors.ts:15-25) stores status and every detail verbatim.
 		fc.assert(
 			fc.property(
 				fc.integer({ min: 100, max: 599 }),

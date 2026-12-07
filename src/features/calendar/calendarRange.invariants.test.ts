@@ -19,6 +19,7 @@ import { formatDate } from '$lib/utils/dates';
 import { addDays, toDayNumber, VIEWER_DAY_DRIFT_FROM_UTC } from '$lib/utils/dayNumber';
 
 const BASE = '2026-12-24';
+const ENDPOINT_ORDERING_SPAN_DAYS = 16;
 type Range = CalendarBufferedRange;
 
 const range = (from: number, to: number): Range => ({ rangeStart: addDays(BASE, from), rangeEnd: addDays(BASE, to) });
@@ -40,13 +41,11 @@ afterEach(() => {
 });
 
 describe('calendar range invariants', () => {
-	// getCalendarRangeGaps (src/features/calendar/utils/calendarRange.ts:164) decides which days the coordinator still
-	// has to read (CalendarRangeCoordinator.svelte.ts:115). It only compares endpoints and shifts by one day, so its
-	// result depends only on the relative order of the four endpoints. Every such ordering, ties and adjacency
-	// included, occurs among ranges inside 16 days, and BASE sits on a year boundary.
 	it('PROVEN by exhaustion: gaps are exactly the requested days not loaded, in order, for all ranges within 16 days', () => {
 		const ranges: (Range | null)[] = [null];
-		for (let from = 0; from < 16; from++) for (let to = from; to < 16; to++) ranges.push(range(from, to));
+		for (let from = 0; from < ENDPOINT_ORDERING_SPAN_DAYS; from++) {
+			for (let to = from; to < ENDPOINT_ORDERING_SPAN_DAYS; to++) ranges.push(range(from, to));
+		}
 		for (const loaded of ranges) {
 			for (const requested of ranges) {
 				if (!requested) continue;
@@ -66,8 +65,6 @@ describe('calendar range invariants', () => {
 		}
 	});
 
-	// chunkCalendarReadRange (calendarRange.ts:182) splits a read into server-sized pieces; the range API refuses a
-	// read over MAX_CALENDAR_RANGE_DAYS. Its loop depends only on the range's length, exhausted here up to 1500 days.
 	it('PROVEN by exhaustion: chunks tile the range in order with none over 366 days, for every length 1..1500', () => {
 		for (let days = 1; days <= 1500; days++) {
 			const whole = range(0, days - 1);
@@ -85,10 +82,6 @@ describe('calendar range invariants', () => {
 		}
 	});
 
-	// The server bootstraps the calendar with initialCalendarCoverage(anchor, serverToday)
-	// (calendarWorkspaceDelivery.server.ts:86) before it knows the viewer's day, which can differ from the server's by
-	// VIEWER_DAY_DRIFT_FROM_UTC. The page then needs calendarViewCoverage(anchor, 'month', viewerToday)
-	// (+page.svelte:43). The bootstrap must already hold that, or first paint waits on a second read.
 	it('PROVEN by exhaustion: the bootstrap holds the month view for every viewer day within the drift, 2024..2027', () => {
 		const within = (outer: Range, inner: Range) =>
 			outer.rangeStart <= inner.rangeStart && inner.rangeEnd <= outer.rangeEnd;
@@ -112,9 +105,6 @@ describe('calendar range invariants', () => {
 		}
 	});
 
-	// rereadCalendarRange (CalendarRangeCoordinator.svelte.ts:242) turns a coverage into reads through readsFor
-	// (:201). It must ask for every covered day of every collection, never ask for one day twice (overlapping reads
-	// are merged into one), and keep each read within the API's day limit.
 	it('reread requests cover every day once, merge across collections, and stay within 366 days', async () => {
 		const coverageArb = fc.record(
 			{ availability: rangeArb(600, 500), assignments: rangeArb(600, 500), events: rangeArb(600, 500) },
@@ -170,10 +160,6 @@ describe('calendar range invariants', () => {
 			});
 		}
 
-		// Before review, the import rereads the calendar for every row's dates it has not loaded
-		// (statusImportLane.ts:222 via calendarReadsCovering, :83), so overlap checks see fresh saved entries. Every
-		// row day must be read, no read may exceed the API limit or repeat a day, and a second pass over the same rows
-		// reads nothing because the first pass recorded what it loaded.
 		it('pre-review reads cover every unloaded row day once, within 366 days, and a second pass reads nothing', async () => {
 			const rowArb = fc
 				.tuple(fc.integer({ min: 0, max: 900 }), fc.integer({ min: 0, max: 400 }), fc.boolean())
@@ -213,8 +199,6 @@ describe('calendar range invariants', () => {
 			);
 		});
 
-		// commitChunk (statusImportLane.ts:175) splits rows so no request replaces more than AVAILABILITY_BATCH_LIMIT
-		// saved entries (withinReplacementCap, :110). Review already refuses a row that alone replaces more (:262).
 		it('commitChunk sends every row once, in order, and no request replaces more than the batch limit', async () => {
 			const rowArb = fc.integer({ min: 0, max: AVAILABILITY_BATCH_LIMIT });
 			await fc.assert(

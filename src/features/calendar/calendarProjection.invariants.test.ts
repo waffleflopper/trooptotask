@@ -20,8 +20,6 @@ const intersect = (a: { start: number; end: number }, b: { start: number; end: n
 	a.start <= b.end && b.start <= a.end;
 
 describe('calendar projection invariants', () => {
-	// packRows (src/features/calendar/projection/projectionLayout.ts:30) lays out the events lane
-	// (projectionLanes.ts:113). Data shape: spans of day offsets relative to the first visible day.
 	it('packRows never overlaps two runs in one row and places every in-view span exactly once', () => {
 		fc.assert(
 			fc.property(
@@ -62,9 +60,6 @@ describe('calendar projection invariants', () => {
 		);
 	});
 
-	// commitmentsByPerson (projectionCommitments.ts:39) turns one person's tasking commitments into
-	// non-overlapping segments for the person row. Every covered day must sit in exactly one segment, and a
-	// segment must name exactly the taskings that cover each of its days.
 	it('commitment segments partition the covered days and name exactly the taskings covering each day', () => {
 		const commitment = fc.record({
 			personnelId: fc.constantFrom('p-1', 'p-2'),
@@ -141,9 +136,6 @@ describe('calendar projection invariants', () => {
 				})
 			);
 
-		// layoutBars (src/lib/components/patterns/calendar-bars/bar-layout.ts:241), reached through
-		// buildAvailabilityTracks().layout (availabilityTracks.ts:52), draws one person's statuses in a full lane or a
-		// top and bottom half lane. Two pieces drawn in the same lane must never overlap, and every entry must show.
 		it('every visible status shows exactly once and no two pieces share lane space', () => {
 			fc.assert(
 				fc.property(fc.array(entryDraft, { maxLength: 12 }), windowDays, (drafts, days) => {
@@ -186,8 +178,6 @@ describe('calendar projection invariants', () => {
 			);
 		});
 
-		// outCounts (availabilityTracks.ts:68) feeds the per-day "out" header. A person with several overlapping
-		// statuses on one day is one person out, so each person counts at most once per day.
 		it('outCounts counts each person once per day they have any status', () => {
 			fc.assert(
 				fc.property(fc.array(entryDraft, { maxLength: 12 }), windowDays, (drafts, days) => {

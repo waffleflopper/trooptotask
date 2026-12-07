@@ -1,6 +1,3 @@
--- ON-C1 in .agents/skills/verify-invariants/findings/onboarding-workflows.md:
--- a completed or cancelled onboarding accepts no more step changes.
--- These blocks pin today's wrong outcome: they go red when the database refuses the write.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();

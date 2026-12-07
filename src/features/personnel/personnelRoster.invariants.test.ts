@@ -21,9 +21,7 @@ const LAST_NAMES = ['Garcia', 'García', 'garcia', 'Ab Rahman', 'Van Der Berg', 
 const FIRST_NAMES = ['Luis', 'Ann', 'Mary', 'Jo Ann'];
 const CODES = BUILT_IN_RANK_CATALOG.map((entry) => entry.code);
 
-// A Group catalog the database can hold: sibling names unique (groups_sibling_name_key), depth 1-3 (groups_path_shape),
-// no cycles (set_group_path), no " / " in a name.
-function forestOf(names: readonly string[]) {
+function groupForestWithSchemaConstraints(names: readonly string[]) {
 	return fc
 		.array(fc.record({ name: fc.constantFrom(...names), parent: fc.nat(), root: fc.boolean(), sortOrder: fc.nat(3) }), {
 			maxLength: 12
@@ -76,7 +74,7 @@ const personSpec: fc.Arbitrary<PersonSpec> = fc.record({
 });
 const rosterOf = (spec: fc.Arbitrary<PersonSpec>) =>
 	fc
-		.tuple(forestOf(GROUP_NAMES), fc.array(spec, { maxLength: 15 }))
+		.tuple(groupForestWithSchemaConstraints(GROUP_NAMES), fc.array(spec, { maxLength: 15 }))
 		.map(([groups, specs]) => ({ groups, people: specs.map((s, index) => personIn(groups, index, s)) }));
 const withGhosts = personSpec.chain((spec) => fc.boolean().map((ghost) => ({ ...spec, ghost })));
 
@@ -138,17 +136,22 @@ describe('personnel roster invariants', () => {
 
 		it('canMoveUnder allows exactly the moves that keep the catalog acyclic and at most three levels deep', () => {
 			fc.assert(
-				fc.property(forestOf(GROUP_NAMES), fc.nat(), fc.option(fc.nat(), { nil: null }), (groups, pick, parentPick) => {
-					if (groups.length === 0) return;
-					const group = groups[pick % groups.length];
-					const parentId = parentPick === null ? null : groups[parentPick % groups.length].id;
-					const moved = groups.map((g) => (g.id === group.id ? { ...g, parentId } : g));
-					const after = buildGroupTree(moved);
-					const acyclic = after.ordered.length === moved.length;
-					const shallow = after.ordered.every((node) => node.level < 3);
-					const valid = group.parentId !== parentId && acyclic && shallow;
-					expect(canMoveUnder(buildGroupTree(groups), group.id, parentId)).toBe(valid);
-				})
+				fc.property(
+					groupForestWithSchemaConstraints(GROUP_NAMES),
+					fc.nat(),
+					fc.option(fc.nat(), { nil: null }),
+					(groups, pick, parentPick) => {
+						if (groups.length === 0) return;
+						const group = groups[pick % groups.length];
+						const parentId = parentPick === null ? null : groups[parentPick % groups.length].id;
+						const moved = groups.map((g) => (g.id === group.id ? { ...g, parentId } : g));
+						const after = buildGroupTree(moved);
+						const acyclic = after.ordered.length === moved.length;
+						const shallow = after.ordered.every((node) => node.level < 3);
+						const valid = group.parentId !== parentId && acyclic && shallow;
+						expect(canMoveUnder(buildGroupTree(groups), group.id, parentId)).toBe(valid);
+					}
+				)
 			);
 		});
 	});
@@ -191,7 +194,7 @@ describe('personnel roster invariants', () => {
 		it('when group names are unique ignoring case, every exported group path resolves back to its own group', () => {
 			const distinct = ['HQ', 'Ops', 'S1|S4', '1st Platoon', '1st Squad', 'Alpha Team'];
 			fc.assert(
-				fc.property(forestOf(distinct), (groups) => {
+				fc.property(groupForestWithSchemaConstraints(distinct), (groups) => {
 					const unique = new Set(groups.map((group) => group.name.toLowerCase())).size === groups.length;
 					if (!unique) return;
 					const tree = buildGroupTree(groups);

@@ -1,6 +1,3 @@
--- Database invariants the TypeScript relies on but the schema may not enforce.
--- Each block names its row in .agents/skills/verify-invariants/findings/database.md.
--- Counterexample blocks pin today's wrong outcome: they go red when the schema is fixed.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
@@ -14,8 +11,6 @@ CREATE FUNCTION pg_temp.act(n integer) RETURNS void LANGUAGE sql AS $$
     set_config('request.jwt.claims', json_build_object('sub', pg_temp.u(n), 'role', 'authenticated')::text, true);
 $$;
 
--- Organizations A (101) and B (102). User 1 owns both; user 2 is an editor scoped to Alpha in A;
--- user 3 is a viewer scoped to Gamma in A.
 INSERT INTO auth.users (id, email) VALUES
   (pg_temp.u(1), 'invariants-owner@example.test'),
   (pg_temp.u(2), 'invariants-scoped@example.test'),
@@ -48,13 +43,11 @@ INSERT INTO public.assignment_types (id, organization_id, name, short_name, assi
   (pg_temp.u(402), pg_temp.u(101), 'Group Duty', 'GD', 'group'),
   (pg_temp.u(412), pg_temp.u(102), 'B Duty', 'BD', 'personnel');
 
--- DB-P1. Every public table has row level security enabled.
 SELECT is_empty(
   $$ SELECT c.oid::regclass::text FROM pg_class c
      WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p') AND NOT c.relrowsecurity $$,
   'DB-P1: every public table has row level security enabled');
 
--- DB-P2. A named date range stores start <= end, except the one table DB-C1 pins.
 SELECT is_empty(
   $$ SELECT a.attrelid::regclass::text || '.' || a.attname || '/' || b.attname
      FROM pg_attribute a
@@ -78,7 +71,6 @@ SELECT throws_ok(
   '23514', NULL, 'DB-P2: an availability entry that ends before it starts is refused');
 RESET ROLE;
 
--- DB-C1 (counterexample). A Rating Scheme entry can end before it starts.
 SELECT pg_temp.act(1);
 SET LOCAL ROLE authenticated;
 SELECT lives_ok(
@@ -92,7 +84,6 @@ SELECT results_eq(
   $$ VALUES (true) $$,
   'DB-C1: the reversed rating period is stored as written');
 
--- DB-P3. A child row cannot name a parent from another Organization, even for a member of both.
 SELECT pg_temp.act(1);
 SET LOCAL ROLE authenticated;
 SELECT throws_ok(
@@ -122,7 +113,6 @@ SELECT throws_ok(
   '42501', NULL, 'DB-P3: repointing an availability entry in A at a Person of B is refused');
 RESET ROLE;
 
--- DB-P4. A Person never changes Organization.
 SELECT pg_temp.act(1);
 SET LOCAL ROLE authenticated;
 SELECT throws_ok(
@@ -155,7 +145,6 @@ SELECT is(
                      WHERE h.organization_id = p.organization_id AND h.personnel_id = p.id)),
   0, 'DB-P4: each fixture Person already has its history row');
 
--- DB-P5. A Group-scoped member cannot read or write Personnel or Calendar work outside the Group.
 INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id) VALUES
   (pg_temp.u(101), pg_temp.u(401), '2029-05-01', pg_temp.u(302)::text),
   (pg_temp.u(101), pg_temp.u(401), '2029-05-02', pg_temp.u(301)::text);
@@ -184,8 +173,6 @@ SELECT is(
   1, 'DB-P5: the Alpha-scoped editor sees only the Alpha Group');
 RESET ROLE;
 
--- DB-C2 (counterexample). Deleting a Person or a Group leaves its daily assignments behind.
--- The orphan rows are invisible to every member and lock their slots for everyone.
 INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id) VALUES
   (pg_temp.u(101), pg_temp.u(401), '2029-03-01', pg_temp.u(303)::text),
   (pg_temp.u(101), pg_temp.u(402), '2029-03-01', pg_temp.u(204)::text);
@@ -224,8 +211,6 @@ SELECT is(
   (SELECT count(*)::integer FROM public.daily_assignments WHERE organization_id = pg_temp.u(101) AND date = '2029-03-01'),
   2, 'DB-C2: the owner''s delete removes neither orphan row');
 
--- DB-C3 (counterexample). A Group can move to another Organization, which bypasses the trigger that keeps
--- membership scopes inside their Organization and strands Organization A's work on a Group of B.
 INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id)
 VALUES (pg_temp.u(101), pg_temp.u(402), '2029-04-01', pg_temp.u(203)::text);
 SELECT throws_ok(

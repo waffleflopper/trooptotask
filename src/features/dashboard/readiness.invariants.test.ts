@@ -120,9 +120,6 @@ const share = (shares: Shares, label: string) => shares.find((entry) => entry.la
 
 describe('dashboard training readiness invariants', () => {
 	it('PROVEN by exhaustion: for every roster up to 30 Soldiers and every split, the shares are non-negative, sum to the roster and the figure is in 0..100', () => {
-		// trainingReadiness (readiness.ts:28) reads only the four summary counts and the roster length. Domain: every
-		// total 0..30 and every expired + missing + expiring <= total, which is every summary buildTrainingSummary
-		// (trainingSummaryQuery.server.ts:35) can return for one group.
 		for (let total = 0; total <= 30; total++) {
 			const personnel = Array.from({ length: total }, (_, index) => soldier(`p${index}`, 'g1'));
 			for (let expired = 0; expired <= total; expired++) {
@@ -222,7 +219,6 @@ describe('dashboard training readiness invariants', () => {
 						personnelId: fc.constantFrom('a', 'b', 'c', 'd', 'e'),
 						trainingTypeId: fc.constantFrom('t1', 't2', 't3'),
 						completionDaysAgo: fc.option(
-							// Half the records land in a 12-month cycle's warning windows, where the counts split.
 							fc.oneof(fc.integer({ min: 0, max: 800 }), fc.integer({ min: 300, max: 340 })),
 							{ nil: null }
 						)

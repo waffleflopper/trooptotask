@@ -2040,6 +2040,7 @@ CREATE FUNCTION calendar_private.delete_assignments_of_deleted_assignees() RETUR
     SET search_path TO ''
     AS $$
 DECLARE
+  v_now timestamp with time zone;
   v_cutoff date;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM deleted_assignees) THEN
@@ -2048,7 +2049,8 @@ BEGIN
   IF pg_catalog.current_setting('transaction_isolation') NOT IN ('read committed', 'read uncommitted') THEN
     RAISE EXCEPTION 'Deleting Personnel or Groups requires READ COMMITTED' USING ERRCODE = '25001';
   END IF;
-  v_cutoff := calendar_private.latest_local_date(pg_catalog.clock_timestamp());
+  v_now := pg_catalog.clock_timestamp();
+  v_cutoff := calendar_private.latest_local_date(v_now);
   DELETE FROM public.daily_assignments AS assignment
   USING deleted_assignees AS deleted, public.assignment_types AS lane
   WHERE assignment.organization_id = deleted.organization_id
@@ -2063,6 +2065,14 @@ BEGIN
       SELECT 1 FROM public.groups AS team
       WHERE lane.assign_to = 'group'
         AND team.organization_id = assignment.organization_id AND team.id::text = assignment.assignee_id);
+  DELETE FROM public.roster_swaps AS swap
+  USING deleted_assignees AS deleted
+  WHERE swap.organization_id = deleted.organization_id
+    AND deleted.id::text IN (swap.first_held_by, swap.second_held_by)
+    AND swap.first_date >= (v_now AT TIME ZONE 'UTC')::date - 1
+    AND NOT EXISTS (
+      SELECT 1 FROM public.personnel AS person
+      WHERE person.organization_id = swap.organization_id AND person.id = deleted.id);
   RETURN NULL;
 END;
 $$;
@@ -3061,26 +3071,6 @@ $$;
 ALTER FUNCTION onboarding_private.clear_onboarding_cancellation_reason() OWNER TO postgres;
 
 --
--- Name: lock_progress_of_closing_onboarding(); Type: FUNCTION; Schema: onboarding_private; Owner: postgres
---
-
-CREATE FUNCTION onboarding_private.lock_progress_of_closing_onboarding() RETURNS trigger
-    LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO ''
-    AS $$
-BEGIN
-  PERFORM 1 FROM public.onboarding_step_progress AS progress
-  WHERE progress.organization_id = NEW.organization_id AND progress.onboarding_id = NEW.id
-  ORDER BY progress.id
-  FOR UPDATE;
-  RETURN NEW;
-END;
-$$;
-
-
-ALTER FUNCTION onboarding_private.lock_progress_of_closing_onboarding() OWNER TO postgres;
-
---
 -- Name: onboarding_parent_scope_matches(uuid, uuid); Type: FUNCTION; Schema: onboarding_private; Owner: postgres
 --
 
@@ -3161,6 +3151,58 @@ $$;
 ALTER FUNCTION onboarding_private.onboarding_template_reference_matches(p_organization_id uuid, p_template_id uuid) OWNER TO postgres;
 
 --
+-- Name: packet_step_positions(integer[]); Type: FUNCTION; Schema: onboarding_private; Owner: postgres
+--
+
+CREATE FUNCTION onboarding_private.packet_step_positions(p_sort_orders integer[]) RETURNS integer[]
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO ''
+    AS $$
+  SELECT pg_catalog.array_agg(
+    (CASE WHEN spread.highest > 2147483647 THEN spread.place - 1 ELSE spread.apart END)::integer
+    ORDER BY spread.place)
+  FROM (
+    SELECT numbered.place, numbered.apart, pg_catalog.max(numbered.apart) OVER () AS highest
+    FROM (
+      SELECT listed.place,
+        pg_catalog.max(listed.sort_order - listed.place) OVER (ORDER BY listed.place) + listed.place AS apart
+      FROM pg_catalog.unnest(p_sort_orders) WITH ORDINALITY AS listed(sort_order, place)
+    ) AS numbered
+  ) AS spread
+$$;
+
+
+ALTER FUNCTION onboarding_private.packet_step_positions(p_sort_orders integer[]) OWNER TO postgres;
+
+--
+-- Name: refuse_progress_of_closed_onboarding(); Type: FUNCTION; Schema: onboarding_private; Owner: postgres
+--
+
+CREATE FUNCTION onboarding_private.refuse_progress_of_closed_onboarding() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE
+  v_status text;
+BEGIN
+  IF pg_catalog.current_setting('transaction_isolation') NOT IN ('read committed', 'read uncommitted') THEN
+    RAISE EXCEPTION 'Onboarding progress changes require READ COMMITTED' USING ERRCODE = '25001';
+  END IF;
+  PERFORM pg_catalog.pg_advisory_xact_lock_shared(
+    pg_catalog.hashtextextended('onboarding-packet:' || NEW.onboarding_id::text, 0));
+  SELECT packet.status INTO v_status FROM public.personnel_onboardings AS packet
+  WHERE packet.organization_id = NEW.organization_id AND packet.id = NEW.onboarding_id;
+  IF v_status IS NOT NULL AND v_status <> 'in_progress' THEN
+    RAISE EXCEPTION 'This onboarding is %, so its step progress can no longer change', v_status USING ERRCODE = '55000';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION onboarding_private.refuse_progress_of_closed_onboarding() OWNER TO postgres;
+
+--
 -- Name: require_active_onboarding_person(); Type: FUNCTION; Schema: onboarding_private; Owner: postgres
 --
 
@@ -3188,32 +3230,6 @@ $$;
 
 
 ALTER FUNCTION onboarding_private.require_active_onboarding_person() OWNER TO postgres;
-
---
--- Name: require_open_onboarding_for_progress(); Type: FUNCTION; Schema: onboarding_private; Owner: postgres
---
-
-CREATE FUNCTION onboarding_private.require_open_onboarding_for_progress() RETURNS trigger
-    LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO ''
-    AS $$
-DECLARE
-  v_status text;
-BEGIN
-  IF pg_catalog.current_setting('transaction_isolation') NOT IN ('read committed', 'read uncommitted') THEN
-    RAISE EXCEPTION 'Onboarding progress changes require READ COMMITTED' USING ERRCODE = '25001';
-  END IF;
-  SELECT packet.status INTO v_status FROM public.personnel_onboardings AS packet
-  WHERE packet.organization_id = NEW.organization_id AND packet.id = NEW.onboarding_id;
-  IF v_status IS NOT NULL AND v_status <> 'in_progress' THEN
-    RAISE EXCEPTION 'This onboarding is %, so its step progress can no longer change', v_status USING ERRCODE = '55000';
-  END IF;
-  RETURN NEW;
-END;
-$$;
-
-
-ALTER FUNCTION onboarding_private.require_open_onboarding_for_progress() OWNER TO postgres;
 
 --
 -- Name: require_template_configuration(uuid); Type: FUNCTION; Schema: onboarding_private; Owner: postgres
@@ -3251,6 +3267,23 @@ $$;
 
 
 ALTER FUNCTION onboarding_private.touch_step_progress_changed_at() OWNER TO postgres;
+
+--
+-- Name: wait_for_progress_edits_of_closing_onboarding(); Type: FUNCTION; Schema: onboarding_private; Owner: postgres
+--
+
+CREATE FUNCTION onboarding_private.wait_for_progress_edits_of_closing_onboarding() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+BEGIN
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('onboarding-packet:' || NEW.id::text, 0));
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION onboarding_private.wait_for_progress_edits_of_closing_onboarding() OWNER TO postgres;
 
 --
 -- Name: apply_artifact_file_changes(text, text[], text[]); Type: FUNCTION; Schema: organization_private; Owner: postgres
@@ -11019,14 +11052,13 @@ CREATE FUNCTION public.reconcile_onboarding_packet(p_organization_id uuid, p_onb
     AS $$
 DECLARE
   packet public.personnel_onboardings%ROWTYPE;
-  definition public.onboarding_template_steps%ROWTYPE;
+  definition record;
   saved public.onboarding_step_progress%ROWTYPE;
   selected_template_id uuid;
   matched_ids uuid[] := ARRAY[]::uuid[];
   has_stages boolean;
   reset_stage boolean;
   result_steps jsonb;
-  step_position integer;
 BEGIN
   IF auth.uid() IS NULL OR p_organization_id IS NULL
     OR public.member_access_has_capability(p_organization_id, 'onboarding', 'configure') IS NOT TRUE
@@ -11072,11 +11104,18 @@ BEGIN
   END IF;
 
   FOR definition IN
-    SELECT s.* FROM public.onboarding_template_steps AS s
-    WHERE s.organization_id = p_organization_id AND s.template_id = selected_template_id
-    ORDER BY s.sort_order, s.id
+    WITH ordered AS (
+      SELECT s.*, pg_catalog.row_number() OVER (ORDER BY s.sort_order, s.id) AS place
+      FROM public.onboarding_template_steps AS s
+      WHERE s.organization_id = p_organization_id AND s.template_id = selected_template_id
+    ), packet_order AS (
+      SELECT onboarding_private.packet_step_positions(pg_catalog.array_agg(o.sort_order ORDER BY o.place)) AS positions
+      FROM ordered AS o
+    )
+    SELECT ordered.*, packet_order.positions[ordered.place::integer] AS packet_position
+    FROM ordered CROSS JOIN packet_order
+    ORDER BY ordered.place
   LOOP
-    step_position := GREATEST(definition.sort_order, step_position + 1);
     SELECT progress.* INTO saved
     FROM public.onboarding_step_progress AS progress
     WHERE progress.organization_id = p_organization_id AND progress.onboarding_id = p_onboarding_id
@@ -11103,7 +11142,7 @@ BEGIN
         template_step_id = definition.id, active = true,
         step_name = definition.name, step_type = definition.step_type,
         training_type_id = definition.training_type_id, stages = definition.stages,
-        sort_order = step_position,
+        sort_order = definition.packet_position,
         current_stage = CASE WHEN reset_stage THEN definition.stages->>0 ELSE progress.current_stage END,
         completed = CASE WHEN reset_stage THEN false ELSE progress.completed END
       WHERE progress.organization_id = p_organization_id AND progress.onboarding_id = p_onboarding_id
@@ -11118,7 +11157,7 @@ BEGIN
         training_type_id, stages, sort_order, completed, current_stage, notes, active
       ) VALUES (
         p_organization_id, p_onboarding_id, definition.id, definition.name, definition.step_type,
-        definition.training_type_id, definition.stages, step_position, false,
+        definition.training_type_id, definition.stages, definition.packet_position, false,
         CASE WHEN has_stages THEN definition.stages->>0 ELSE NULL END, '[]'::jsonb, true
       ) RETURNING * INTO saved;
       matched_ids := array_append(matched_ids, saved.id);
@@ -13668,6 +13707,11 @@ BEGIN
   THEN
     RAISE EXCEPTION 'Invalid starting numbers' USING ERRCODE = '22023';
   END IF;
+  p_repicks := coalesce((
+    SELECT pg_catalog.jsonb_agg(
+      r.value || pg_catalog.jsonb_build_object('assignee_id', (r.value ->> 'assignee_id')::uuid) ORDER BY r.place)
+    FROM pg_catalog.jsonb_array_elements(p_repicks) WITH ORDINALITY AS r(value, place)
+  ), '[]'::jsonb);
   PERFORM pg_catalog.set_config('request.jwt.claim.sub', p_actor::text, true);
 
   IF public.can_manage_calendar_configuration(p_organization_id) IS NOT TRUE THEN
@@ -14364,13 +14408,15 @@ BEGIN
     SELECT s.*, pg_catalog.row_number() OVER (ORDER BY s.sort_order, s.id) AS place
     FROM public.onboarding_template_steps AS s
     WHERE s.organization_id = p_organization_id AND s.template_id = p_template_id
+  ), packet_order AS (
+    SELECT onboarding_private.packet_step_positions(pg_catalog.array_agg(d.sort_order ORDER BY d.place)) AS positions
+    FROM definition AS d
   ), saved AS (
     INSERT INTO public.onboarding_step_progress (
       organization_id, onboarding_id, template_step_id, step_name, step_type,
       training_type_id, stages, sort_order, completed, current_stage, notes, active
     ) SELECT p_organization_id, packet.id, s.id, s.name, s.step_type,
-      s.training_type_id, s.stages,
-      (pg_catalog.max(s.sort_order - s.place) OVER (ORDER BY s.place) + s.place)::integer,
+      s.training_type_id, s.stages, packet_order.positions[s.place::integer],
       NOT public.feature_is_off(p_organization_id, 'training') AND s.step_type = 'training' AND s.training_type_id IS NOT NULL AND EXISTS (
         SELECT 1 FROM public.personnel_trainings AS record
         WHERE record.organization_id = p_organization_id
@@ -14379,7 +14425,7 @@ BEGIN
       ),
       CASE WHEN s.step_type = 'paperwork' AND jsonb_typeof(s.stages) = 'array'
         THEN s.stages->>0 ELSE NULL END, '[]'::jsonb, true
-    FROM definition AS s
+    FROM definition AS s CROSS JOIN packet_order
     ORDER BY s.place
     RETURNING *
   ) SELECT coalesce(jsonb_agg(to_jsonb(saved) ORDER BY saved.sort_order, saved.id), '[]'::jsonb)
@@ -19242,13 +19288,6 @@ CREATE TRIGGER lock_assignee_of_new_daily_assignment AFTER INSERT ON public.dail
 
 
 --
--- Name: personnel_onboardings lock_progress_of_closing_onboarding; Type: TRIGGER; Schema: public; Owner: postgres
---
-
-CREATE TRIGGER lock_progress_of_closing_onboarding BEFORE UPDATE OF status ON public.personnel_onboardings FOR EACH ROW WHEN (((old.status = 'in_progress'::text) AND (new.status IS DISTINCT FROM 'in_progress'::text))) EXECUTE FUNCTION onboarding_private.lock_progress_of_closing_onboarding();
-
-
---
 -- Name: assignment_types open_roster_form; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -19340,6 +19379,13 @@ CREATE TRIGGER record_tasking_equipment_return AFTER UPDATE ON public.calendar_t
 
 
 --
+-- Name: onboarding_step_progress refuse_progress_of_closed_onboarding; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER refuse_progress_of_closed_onboarding BEFORE UPDATE OF completed, current_stage ON public.onboarding_step_progress FOR EACH ROW WHEN (((old.completed IS DISTINCT FROM new.completed) OR (old.current_stage IS DISTINCT FROM new.current_stage))) EXECUTE FUNCTION onboarding_private.refuse_progress_of_closed_onboarding();
+
+
+--
 -- Name: organization_invitations require_access_scope_groups_in_organization; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -19407,13 +19453,6 @@ CREATE TRIGGER require_onboarding_operation_rules BEFORE UPDATE ON public.onboar
 --
 
 CREATE TRIGGER require_onboarding_operation_rules BEFORE UPDATE ON public.personnel_onboardings FOR EACH ROW EXECUTE FUNCTION organization_private.require_onboarding_operation_rules();
-
-
---
--- Name: onboarding_step_progress require_open_onboarding_for_progress; Type: TRIGGER; Schema: public; Owner: postgres
---
-
-CREATE TRIGGER require_open_onboarding_for_progress BEFORE UPDATE OF completed, current_stage ON public.onboarding_step_progress FOR EACH ROW WHEN (((old.completed IS DISTINCT FROM new.completed) OR (old.current_stage IS DISTINCT FROM new.current_stage))) EXECUTE FUNCTION onboarding_private.require_open_onboarding_for_progress();
 
 
 --
@@ -19743,6 +19782,13 @@ CREATE TRIGGER update_user_email_identities_updated_at BEFORE UPDATE ON public.u
 --
 
 CREATE TRIGGER update_user_profiles_updated_at BEFORE UPDATE ON public.user_profiles FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+
+
+--
+-- Name: personnel_onboardings wait_for_progress_edits_of_closing_onboarding; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER wait_for_progress_edits_of_closing_onboarding BEFORE UPDATE OF status ON public.personnel_onboardings FOR EACH ROW WHEN (((old.status = 'in_progress'::text) AND (new.status IS DISTINCT FROM 'in_progress'::text))) EXECUTE FUNCTION onboarding_private.wait_for_progress_edits_of_closing_onboarding();
 
 
 --
@@ -23235,13 +23281,6 @@ REVOKE ALL ON FUNCTION onboarding_private.clear_onboarding_cancellation_reason()
 
 
 --
--- Name: FUNCTION lock_progress_of_closing_onboarding(); Type: ACL; Schema: onboarding_private; Owner: postgres
---
-
-REVOKE ALL ON FUNCTION onboarding_private.lock_progress_of_closing_onboarding() FROM PUBLIC;
-
-
---
 -- Name: FUNCTION onboarding_parent_scope_matches(p_organization_id uuid, p_onboarding_id uuid); Type: ACL; Schema: onboarding_private; Owner: postgres
 --
 
@@ -23278,17 +23317,24 @@ GRANT ALL ON FUNCTION onboarding_private.onboarding_template_reference_matches(p
 
 
 --
+-- Name: FUNCTION packet_step_positions(p_sort_orders integer[]); Type: ACL; Schema: onboarding_private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION onboarding_private.packet_step_positions(p_sort_orders integer[]) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION refuse_progress_of_closed_onboarding(); Type: ACL; Schema: onboarding_private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION onboarding_private.refuse_progress_of_closed_onboarding() FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION require_active_onboarding_person(); Type: ACL; Schema: onboarding_private; Owner: postgres
 --
 
 REVOKE ALL ON FUNCTION onboarding_private.require_active_onboarding_person() FROM PUBLIC;
-
-
---
--- Name: FUNCTION require_open_onboarding_for_progress(); Type: ACL; Schema: onboarding_private; Owner: postgres
---
-
-REVOKE ALL ON FUNCTION onboarding_private.require_open_onboarding_for_progress() FROM PUBLIC;
 
 
 --
@@ -23303,6 +23349,13 @@ REVOKE ALL ON FUNCTION onboarding_private.require_template_configuration(p_organ
 --
 
 REVOKE ALL ON FUNCTION onboarding_private.touch_step_progress_changed_at() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION wait_for_progress_edits_of_closing_onboarding(); Type: ACL; Schema: onboarding_private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION onboarding_private.wait_for_progress_edits_of_closing_onboarding() FROM PUBLIC;
 
 
 --

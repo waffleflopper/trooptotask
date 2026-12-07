@@ -65,12 +65,11 @@ SELECT is_empty(
          WHERE k.conrelid = a.attrelid AND k.contype = 'c'
            AND pg_get_constraintdef(k.oid) ~ ('\m' || a.attname || '\M')
            AND pg_get_constraintdef(k.oid) ~ ('\m' || b.attname || '\M'))
-       AND NOT EXISTS (
-         SELECT 1 FROM pg_trigger t JOIN pg_proc f ON f.oid = t.tgfoid
-         WHERE t.tgrelid = a.attrelid AND NOT t.tgisinternal AND t.tgenabled IN ('O', 'A')
-           AND f.prosrc ~ ('NEW\.' || a.attname || '\M')
-           AND f.prosrc ~ ('NEW\.' || b.attname || '\M')) $$,
-  'DB-P2: every start/end date pair has a CHECK naming both columns, or a trigger that reads both');
+       AND NOT (c.relname = 'rating_scheme_entries' AND a.attname = 'rating_period_start' AND EXISTS (
+         SELECT 1 FROM pg_trigger t
+         WHERE t.tgrelid = a.attrelid AND t.tgname = 'require_rating_scheme_entry_integrity'
+           AND t.tgenabled IN ('O', 'A'))) $$,
+  'DB-P2: every start/end date pair has a CHECK naming both columns, except the rating period, whose trigger DB-C1 runs');
 SELECT pg_temp.act(1);
 SET LOCAL ROLE authenticated;
 SELECT throws_ok(
@@ -498,6 +497,77 @@ SELECT is_empty(
   $$ SELECT id FROM public.roster_swaps WHERE assignment_type_id = pg_temp.u(403) $$,
   'DB-C2: the swap ends, so the served day is credited to the Soldier who served it');
 
+INSERT INTO public.personnel (id, organization_id, group_id, rank, first_name, last_name, slug) VALUES
+  (pg_temp.u(309), pg_temp.u(101), pg_temp.u(202), 'SPC', 'Keeps', 'Duty', 'invariant-swap-keeps'),
+  (pg_temp.u(310), pg_temp.u(101), pg_temp.u(202), 'SPC', 'Leaves', 'Duty', 'invariant-swap-leaves'),
+  (pg_temp.u(312), pg_temp.u(101), pg_temp.u(202), 'SPC', 'Next', 'Duty', 'invariant-swap-next'),
+  (pg_temp.u(313), pg_temp.u(101), pg_temp.u(202), 'SPC', 'Unrelated', 'Duty', 'invariant-swap-unrelated');
+INSERT INTO public.assignment_types (id, organization_id, name, short_name, assign_to) VALUES
+  (pg_temp.u(405), pg_temp.u(101), 'Cutoff Duty', 'CD', 'personnel'),
+  (pg_temp.u(406), pg_temp.u(101), 'Yesterday Duty', 'YD', 'personnel'),
+  (pg_temp.u(407), pg_temp.u(101), 'Older Duty', 'OD', 'personnel'),
+  (pg_temp.u(408), pg_temp.u(101), 'Shared Id Duty', 'ID', 'personnel');
+INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id) VALUES
+  (pg_temp.u(101), pg_temp.u(405), pg_temp.ahead(0), pg_temp.u(309)::text),
+  (pg_temp.u(101), pg_temp.u(405), pg_temp.ahead(1), pg_temp.u(310)::text),
+  (pg_temp.u(101), pg_temp.u(405), pg_temp.ahead(2), pg_temp.u(312)::text);
+SELECT pg_temp.act(1);
+SET LOCAL ROLE authenticated;
+SELECT lives_ok(
+  $$ SELECT public.swap_roster_days(pg_temp.u(101), pg_temp.u(405),
+       pg_temp.ahead(0), pg_temp.u(309)::text, pg_temp.ahead(1), pg_temp.u(310)::text, (now() AT TIME ZONE 'UTC')::date) $$,
+  'DB-C2: the owner swaps the cutoff day with the day after it');
+RESET ROLE;
+INSERT INTO public.roster_swaps (organization_id, assignment_type_id, first_date, first_held_by, first_source,
+  second_date, second_held_by, second_source) VALUES
+  (pg_temp.u(101), pg_temp.u(406), (now() AT TIME ZONE 'UTC')::date - 1, pg_temp.u(310)::text, 'manual',
+   pg_temp.ahead(20), pg_temp.u(312)::text, 'manual'),
+  (pg_temp.u(101), pg_temp.u(407), (now() AT TIME ZONE 'UTC')::date - 2, pg_temp.u(310)::text, 'manual',
+   pg_temp.ahead(21), pg_temp.u(312)::text, 'manual'),
+  (pg_temp.u(101), pg_temp.u(408), pg_temp.ahead(22), pg_temp.u(312)::text, 'manual',
+   pg_temp.ahead(23), pg_temp.u(309)::text, 'manual');
+DELETE FROM public.personnel WHERE id = pg_temp.u(310);
+SELECT results_eq(
+  $$ SELECT date, assignee_id FROM public.daily_assignments WHERE assignment_type_id = pg_temp.u(405) ORDER BY date $$,
+  $$ VALUES (pg_temp.ahead(0), pg_temp.u(310)::text), (pg_temp.ahead(1), pg_temp.u(309)::text),
+       (pg_temp.ahead(2), pg_temp.u(312)::text) $$,
+  'DB-C2: deleting the Person who traded onto the cutoff day leaves every day as it was');
+SELECT results_eq(
+  $$ SELECT assignment_type_id FROM public.roster_swaps
+     WHERE assignment_type_id IN (pg_temp.u(405), pg_temp.u(406), pg_temp.u(407), pg_temp.u(408))
+     ORDER BY assignment_type_id $$,
+  $$ VALUES (pg_temp.u(407)), (pg_temp.u(408)) $$,
+  'DB-C2: the deletion retires each swap of that Person that could still be undone, and keeps an older one as history');
+INSERT INTO public.groups (id, organization_id, name) VALUES (pg_temp.u(312), pg_temp.u(101), 'Shares a swapper id');
+DELETE FROM public.groups WHERE id = pg_temp.u(312);
+SELECT results_eq(
+  $$ SELECT first_held_by FROM public.roster_swaps WHERE assignment_type_id = pg_temp.u(408) $$,
+  $$ VALUES (pg_temp.u(312)::text) $$,
+  'DB-C2: deleting a Group that shares a swapper id keeps the swap');
+SELECT pg_temp.act(1);
+SET LOCAL ROLE authenticated;
+SELECT lives_ok(
+  $$ SELECT public.swap_roster_days(pg_temp.u(101), pg_temp.u(405),
+       pg_temp.ahead(1), pg_temp.u(309)::text, pg_temp.ahead(2), pg_temp.u(312)::text, (now() AT TIME ZONE 'UTC')::date) $$,
+  'DB-C2: the day left by the retired swap can be swapped again');
+RESET ROLE;
+DELETE FROM public.personnel WHERE id = pg_temp.u(313);
+SELECT pg_temp.act(1);
+SET LOCAL ROLE authenticated;
+SELECT lives_ok(
+  $$ SELECT public.undo_roster_swap(pg_temp.u(101), s.id, (now() AT TIME ZONE 'UTC')::date)
+     FROM public.roster_swaps AS s WHERE s.assignment_type_id = pg_temp.u(405) $$,
+  'DB-C2: a swap whose original holders both remain is still undone after another deletion');
+RESET ROLE;
+SELECT results_eq(
+  $$ SELECT date, assignee_id FROM public.daily_assignments WHERE assignment_type_id = pg_temp.u(405) ORDER BY date $$,
+  $$ VALUES (pg_temp.ahead(0), pg_temp.u(310)::text), (pg_temp.ahead(1), pg_temp.u(309)::text),
+       (pg_temp.ahead(2), pg_temp.u(312)::text) $$,
+  'DB-C2: the undo returns both days to their holders');
+SELECT is_empty(
+  $$ SELECT id FROM public.roster_swaps WHERE assignment_type_id = pg_temp.u(405) $$,
+  'DB-C2: the undone swap is gone');
+
 INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id)
 VALUES (pg_temp.u(101), pg_temp.u(402), pg_temp.ahead(45), pg_temp.u(203)::text);
 SELECT throws_ok(
@@ -546,7 +616,7 @@ CREATE OR REPLACE FUNCTION calendar_private.latest_local_date(p_at timestamp wit
 BEGIN
   PERFORM pg_catalog.set_config('invariants.cutoff_reads',
     (pg_catalog.current_setting('invariants.cutoff_reads')::integer + 1)::text, true);
-  RETURN CASE WHEN p_at > pg_catalog.now() THEN DATE '2000-01-01' ELSE DATE '9999-01-01' END;
+  RETURN CASE WHEN p_at > pg_catalog.statement_timestamp() THEN DATE '2000-01-01' ELSE DATE '9999-01-01' END;
 END;
 $$;
 INSERT INTO public.personnel (id, organization_id, group_id, rank, first_name, last_name, slug)
@@ -558,7 +628,7 @@ SELECT set_config('invariants.cutoff_reads', '0', true);
 DELETE FROM public.personnel WHERE id = pg_temp.u(307);
 SELECT is(
   (SELECT count(*)::integer FROM public.daily_assignments WHERE id IN (pg_temp.u(941), pg_temp.u(942))),
-  0, 'DB-C2: the cutoff comes from the clock when the deletion runs, not from when its transaction began');
+  0, 'DB-C2: the cutoff comes from the clock when the cleanup runs, not from when the deleting statement began');
 SELECT is(current_setting('invariants.cutoff_reads'), '1',
   'DB-C2: one deletion reads the cutoff once, so every row it removes is judged by the same date');
 

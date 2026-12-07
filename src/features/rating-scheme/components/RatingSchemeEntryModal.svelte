@@ -110,7 +110,7 @@
 	const busy = $derived(isSaving || isDeleting || isMoving || isArchiving || isChangingRater);
 	const dirty = $derived(JSON.stringify(draft) !== pristineDraft);
 
-	const view = $derived(getRatingSchemeEntryDraftView(draft));
+	const view = $derived(getRatingSchemeEntryDraftView(draft, entry));
 	const missingRequired = $derived(saveAttempted ? view.missingRequired : []);
 
 	function handleRatedPersonValueChange(value: string | string[]) {

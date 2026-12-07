@@ -154,7 +154,7 @@ describe('Rating Scheme entry draft', () => {
 
 	it('reports required fields in sheet focus order and rejects trimmed-blank external names', () => {
 		const draft = createRatingSchemeEntryDraft(null);
-		expect(getRatingSchemeEntryDraftView(draft).missingRequired).toEqual([
+		expect(getRatingSchemeEntryDraftView(draft, null).missingRequired).toEqual([
 			'ratedPerson',
 			'ratingPeriodStart',
 			'ratingPeriodEnd',
@@ -166,14 +166,44 @@ describe('Rating Scheme entry draft', () => {
 		draft.ratingPeriodEnd = '2026-12-31';
 		draft.rater = { kind: 'external', name: '  ' };
 		draft.seniorRater = { kind: 'external', name: '\t ' };
-		expect(getRatingSchemeEntryDraftView(draft).missingRequired).toEqual(['rater', 'seniorRater']);
-		expect(getRatingSchemeEntryDraftView(draft).canSave).toBe(false);
+		expect(getRatingSchemeEntryDraftView(draft, null).missingRequired).toEqual(['rater', 'seniorRater']);
+		expect(getRatingSchemeEntryDraftView(draft, null).canSave).toBe(false);
 		expect(buildRatingSchemeEntrySaveData(draft).raterName).toBeNull();
 		expect(buildRatingSchemeEntrySaveData(draft).seniorRaterName).toBeNull();
 		draft.rater = setEvaluatorFromPicker({ externalName: 'MAJ External' });
 		draft.seniorRater = setEvaluatorFromPicker({ personId: 'senior-1' });
-		expect(getRatingSchemeEntryDraftView(draft).missingRequired).toEqual([]);
-		expect(getRatingSchemeEntryDraftView(draft).canSave).toBe(true);
+		expect(getRatingSchemeEntryDraftView(draft, null).missingRequired).toEqual([]);
+		expect(getRatingSchemeEntryDraftView(draft, null).canSave).toBe(true);
+	});
+
+	it('blocks a saved entry only for a rule its own edit breaks', () => {
+		const saved: RatingSchemeEntry = {
+			...baseEntry,
+			raterPersonId: baseEntry.ratedPersonId,
+			ratingPeriodStart: '2026-12-31',
+			ratingPeriodEnd: '2026-01-01'
+		};
+		const draft = createRatingSchemeEntryDraft(saved);
+		draft.notes = 'Only a note';
+		expect(getRatingSchemeEntryDraftView(draft, saved)).toMatchObject({ problems: [], canSave: true });
+		expect(getRatingSchemeEntryDraftView(draft, null).canSave).toBe(false);
+
+		draft.ratingPeriodEnd = '2026-02-01';
+		expect(getRatingSchemeEntryDraftView(draft, saved)).toMatchObject({
+			problems: [{ field: 'ratingPeriodEnd' }],
+			canSave: false
+		});
+		draft.ratingPeriodEnd = saved.ratingPeriodEnd;
+		draft.seniorRater = { kind: 'person', personId: saved.ratedPersonId };
+		expect(getRatingSchemeEntryDraftView(draft, saved)).toMatchObject({
+			problems: [{ field: 'seniorRater' }],
+			canSave: false
+		});
+		draft.seniorRater = { kind: 'external', name: '  ' };
+		expect(getRatingSchemeEntryDraftView(draft, saved)).toMatchObject({
+			missingRequired: ['seniorRater'],
+			canSave: false
+		});
 	});
 
 	it('keeps report type and automatic Annual thru-date rules in one module', () => {

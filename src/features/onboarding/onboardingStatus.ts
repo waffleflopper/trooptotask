@@ -71,6 +71,10 @@ function isOpen(step: OnboardingStepProgress): boolean {
 	return step.active && !step.completed;
 }
 
+export function activeStepsInOrder(packet: PersonnelOnboarding): OnboardingStepProgress[] {
+	return packet.steps.filter((step) => step.active).sort(byStepOrder);
+}
+
 export function summarizePacket(packet: PersonnelOnboarding, today: Today): PacketSummary {
 	const open = packet.steps.filter(isOpen).sort(byStepOrder);
 	const total = packet.steps.filter((step) => step.active).length;

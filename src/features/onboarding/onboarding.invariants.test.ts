@@ -17,7 +17,7 @@ import type {
 import { getProgress } from '$features/onboarding/onboardingProgress';
 import { buildHistory, finalSteps } from '$features/onboarding/onboardingHistory';
 import { buildPacketMatrix } from '$features/onboarding/onboardingMatrix';
-import { isStepStalled, summarizePacket, type Today } from '$features/onboarding/onboardingStatus';
+import { activeStepsInOrder, isStepStalled, summarizePacket, type Today } from '$features/onboarding/onboardingStatus';
 import { describeTemplateSync, syncTemplatePackets } from '$features/onboarding/templateSync';
 import {
 	cancelOnboarding,
@@ -589,14 +589,15 @@ describe('onboarding invariants', () => {
 			'00000000-0000-4000-8000-000000000b03',
 			'00000000-0000-4000-8000-000000000b04'
 		];
-		const row = (id: string, sortOrder: number) => ({
+		const removed = ['00000000-0000-4000-8000-000000000b05', '00000000-0000-4000-8000-000000000b06'];
+		const row = (id: string, sortOrder: number, active = true) => ({
 			id,
 			onboarding_id: 'packet',
 			step_name: `Name ${id}`,
 			step_type: 'checkbox' as const,
 			sort_order: sortOrder,
 			completed: false,
-			active: true,
+			active,
 			progress_changed_at: '2026-06-01T12:00:00Z'
 		});
 		const read = (rows: ReturnType<typeof row>[]) =>
@@ -608,13 +609,24 @@ describe('onboarding invariants', () => {
 				template_id: TEMPLATE_ID,
 				onboarding_step_progress: rows
 			} as Parameters<typeof toPacket>[0]);
-		const rows = [row(ids[0], 5), row(ids[1], 5), row(ids[2], 4), row(ids[3], 5)];
+		const rows = [
+			row(ids[0], 5),
+			row(removed[1], 3, false),
+			row(ids[1], 5),
+			row(ids[2], 4),
+			row(removed[0], 3, false),
+			row(ids[3], 5)
+		];
 		const expected = [ids[2], ids[0], ids[1], ids[3]];
-		for (const arrangement of [rows, [...rows].reverse(), [rows[3], rows[1], rows[2], rows[0]]]) {
+		for (const arrangement of [rows, [...rows].reverse(), [rows[3], rows[1], rows[5], rows[2], rows[0], rows[4]]]) {
 			const saved = read(arrangement);
-			expect(saved.steps.map((item) => item.id)).toEqual(expected);
-			expect(finalSteps(saved).map((item) => item.id)).toEqual(expected);
-			expect(summarizePacket(saved, TODAY).focus?.id).toBe(expected[0]);
+			expect(saved.steps.map((item) => item.id)).toEqual([removed[0], removed[1], ...expected]);
+			for (const steps of [saved.steps, [...saved.steps].reverse()]) {
+				const view = { ...saved, steps };
+				expect(finalSteps(view).map((item) => item.id)).toEqual([...expected, removed[0], removed[1]]);
+				expect(activeStepsInOrder(view).map((item) => item.id)).toEqual(expected);
+				expect(summarizePacket(view, TODAY).focus?.id).toBe(expected[0]);
+			}
 		}
 
 		const template: OnboardingTemplate = {

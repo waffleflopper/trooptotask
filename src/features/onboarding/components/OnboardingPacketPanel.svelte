@@ -2,8 +2,7 @@
 	import type { OnboardingPageContext } from '../contexts/OnboardingPageContext.svelte';
 	import { STEP_TYPE_LABELS } from '../contexts/OnboardingPageContext.svelte';
 	import type { OnboardingStepProgress, PersonnelOnboarding } from '../onboarding.types';
-	import { clockLabel, isStepStalled, summarizePacket, type Today } from '../onboardingStatus';
-	import { byStepOrder } from '../onboardingStepOrder';
+	import { activeStepsInOrder, clockLabel, isStepStalled, summarizePacket, type Today } from '../onboardingStatus';
 	import { formatDisplayDate } from '$lib/utils/dates';
 	import * as Alert from '$lib/components/ui/alert';
 	import * as AppDialog from '$lib/components/ui/app-dialog';
@@ -37,7 +36,7 @@
 	const profileUrl = $derived(ctx.profileUrl(onboarding.personnelId));
 	const resyncError = $derived(ctx.getResyncError(onboarding.id));
 
-	const activeSteps = $derived(onboarding.steps.filter((s) => s.active).sort(byStepOrder));
+	const activeSteps = $derived(activeStepsInOrder(onboarding));
 	const openSteps = $derived.by(() => {
 		const open = activeSteps.filter((s) => !s.completed);
 		const focus = summary.focus;

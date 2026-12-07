@@ -160,7 +160,7 @@ export function groupReference(
 		],
 		key: (raw) => {
 			const display = raw.groupName?.trim();
-			return display ? { key: display.replace(/\s+/g, ' '), display } : null;
+			return display ? { key: display, display } : null;
 		},
 		find(key) {
 			const match = resolveGroupPath(tree, key, normalizeName);

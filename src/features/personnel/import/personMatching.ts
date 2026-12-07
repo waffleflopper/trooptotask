@@ -98,7 +98,7 @@ export function personLookup(fields: Partial<Record<string, string>>): { key: st
 	if (!lastName || !firstName) return null;
 	const lookup: PersonLookup = {
 		name: personNameKey(lastName, firstName),
-		group: (fields.groupName ?? '').trim().replace(/\s+/g, ' '),
+		group: (fields.groupName ?? '').trim(),
 		rank: compactRank(fields.rank ?? ''),
 		dodId: normalizeDodId(fields.dodId ?? '')
 	};

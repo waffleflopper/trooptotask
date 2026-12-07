@@ -567,6 +567,11 @@ archived` audit entry. Restore keeps it cancelled. The SQL contracts `archived_p
    `All · 4` and `Unchanged · 4`, `4 rows already match. Nothing to save.` shows and `Import 0 changes` stays
    disabled. `rows personnel` and `rows groups` hold the same rows as before.
 
+   **Group names that differ only in spacing.** Add Groups `A  Team` (two spaces) and `A Team` in Manage Groups, and an
+   `SGT Garcia, Luis` in each (`rows personnel` and `rows groups` show which ID holds which). Export both from the roster
+   and upload the file. Review reads `Unchanged · 2` with no `Which person?` or `Which group?` question, and
+   `rows personnel` keeps each Person in their own Group.
+
 10. **Organization switching and held saves:** As personnelSwitch, inspect A configure controls and seed names, then
     Switch organization → Verification Organization B. B shows Foreign and no A People; view-only B has no mutation
     controls. Return to A and arm `network arm-hold PAGE personnel` for a temporary Person edit. Submit, require network

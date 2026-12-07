@@ -16,7 +16,7 @@ import { personFullName } from '$lib/domain/personName';
 
 vi.mock('$app/navigation', () => ({ invalidate: vi.fn(async () => {}) }));
 
-const GROUP_NAMES = ['HQ', 'hq', 'Ops', 'S1|S4', '1st Platoon', '1st Squad', 'Alpha Team'];
+const GROUP_NAMES = ['HQ', 'hq', 'Ops', 'S1|S4', '1st Platoon', '1st Squad', 'Alpha Team', 'A Team', 'A  Team'];
 const LAST_NAMES = ['Garcia', 'García', 'garcia', 'Ab Rahman', 'Van Der Berg', "O'Brien", 'Li'];
 const FIRST_NAMES = ['Luis', 'Ann', 'Mary', 'Jo Ann'];
 const CODES = BUILT_IN_RANK_CATALOG.map((entry) => entry.code);
@@ -283,23 +283,32 @@ describe('personnel roster invariants', () => {
 			expect(resolveGroupPath(tree, 'a company / hq')).toEqual({ kind: 'found', id: 'co-hq' });
 		});
 
-		it('sibling groups that differ only in letter case each re-import as themselves, and a path typed in a third case asks which', () => {
-			const groups = [testGroup('a', 'HQ'), testGroup('b', 'hq')];
-			const tree = buildGroupTree(groups);
-			const reference = groupReference(groups, { canCreate: false, allowUnassigned: true });
-			for (const id of ['a', 'b']) {
-				const path = groupExportPath(tree, id);
-				expect(reference.find(reference.key({ groupName: path })!.key)).toMatchObject({ kind: 'one', option: { id } });
+		it('sibling groups that differ only in letter case or inner spacing each re-import as themselves, and a path typed a third way asks which', () => {
+			for (const [first, second, third] of [
+				['HQ', 'hq', 'Hq'],
+				['A  Team', 'A Team', 'A   Team']
+			]) {
+				const groups = [testGroup('a', first), testGroup('b', second)];
+				const tree = buildGroupTree(groups);
+				const reference = groupReference(groups, { canCreate: false, allowUnassigned: true });
+				for (const id of ['a', 'b']) {
+					const path = groupExportPath(tree, id);
+					expect(reference.find(reference.key({ groupName: path })!.key)).toMatchObject({
+						kind: 'one',
+						option: { id }
+					});
+				}
+				expect(reference.find(reference.key({ groupName: third })!.key).kind).toBe('many');
 			}
-			expect(reference.find(reference.key({ groupName: 'Hq' })!.key).kind).toBe('many');
 		});
 
 		it('two people with one name in different groups are told apart by the exported Group column, in sub-groups too', () => {
 			const platoon = testGroup('plt', '1st Platoon');
 			const squads = [testGroup('sq1', '1st Squad', 'plt', 2), testGroup('sq2', '2nd Squad', 'plt', 2)];
 			const roots = [testGroup('r1', 'Ops'), testGroup('r2', 'HQ')];
-			for (const homes of [squads, roots]) {
-				const groups = [platoon, ...squads, ...roots];
+			const spaced = [testGroup('s2', 'A  Team'), testGroup('s1', 'A Team')];
+			for (const homes of [squads, roots, spaced]) {
+				const groups = [platoon, ...squads, ...roots, ...spaced];
 				const people = [testPerson('p1', homes[0]), testPerson('p2', homes[1])];
 				const personnelImport = personMatchReference(people, [], [], groups);
 				const rosterImport = rosterPersonReference(people, [], groups);

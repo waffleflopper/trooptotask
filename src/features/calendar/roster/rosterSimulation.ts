@@ -61,11 +61,18 @@ export function simulateRoster(facts: RosterFacts, plan: PickPlan = { kind: 'sto
 		return effects.push(effect) - 1;
 	};
 	const effectAt = new Uint16Array(span * n);
+	const reasonOf = (id: number) => {
+		const effect = effects[id];
+		return effect.code === 'available' ? '' : effect.reason;
+	};
+	/** The higher precedence wins a day. At equal precedence the reason that sorts first wins, whatever order rows arrive in. */
+	const outranks = (id: number, other: number) =>
+		precedence[id] > precedence[other] || (precedence[id] === precedence[other] && reasonOf(id) < reasonOf(other));
 	const mark = (slot: number | undefined, from: number, through: number, id: number) => {
 		if (slot === undefined) return;
 		for (let day = Math.max(from, start); day <= Math.min(through, end); day++) {
 			const at = (day - start) * n + slot;
-			if (precedence[effectAt[at]] < precedence[id]) effectAt[at] = id;
+			if (outranks(id, effectAt[at])) effectAt[at] = id;
 		}
 	};
 	const statusIds = new Map(

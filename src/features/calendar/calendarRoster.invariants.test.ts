@@ -122,9 +122,7 @@ function picksAndCounts(run: RosterRun) {
 		end: run.end,
 		poolChanges: run.poolChanges
 	};
-	return JSON.parse(
-		JSON.stringify(observed, (key, value) => (key === 'reason' || key === 'returningFrom' ? undefined : value))
-	);
+	return JSON.parse(JSON.stringify(observed, (key, value) => (key === 'returningFrom' ? undefined : value)));
 }
 
 function permuted<T>(items: readonly T[], keys: readonly number[]): T[] {
@@ -135,8 +133,8 @@ function permuted<T>(items: readonly T[], keys: readonly number[]): T[] {
 }
 
 describe('calendar roster invariants', () => {
-	it('PROVEN by exhaustion: trackOf matches the UTC weekday for every day 1970-01-01..2100-12-31, every mode, holiday or not', () => {
-		const first = toDayNumber('1970-01-01');
+	it('PROVEN by exhaustion: trackOf matches the UTC weekday for every day 1900-01-01..2100-12-31, every mode, holiday or not', () => {
+		const first = toDayNumber('1900-01-01');
 		const last = toDayNumber('2100-12-31');
 		for (let day = first; day <= last; day++) {
 			const jsDay = new Date(day * 86_400_000).getUTCDay();
@@ -173,6 +171,24 @@ describe('calendar roster invariants', () => {
 			}),
 			{ numRuns: 60 }
 		);
+	});
+
+	it('two away statuses of equal precedence on one day print the reason that sorts first, in either row order', () => {
+		const soldier = rosterPerson(0, 'SPC', 'Kim');
+		const leave: RosterAvailability = {
+			personnelId: 'p-0',
+			statusTypeId: 'leave',
+			startDate: FORM_START,
+			endDate: FORM_START
+		};
+		const tdy: RosterAvailability = { ...leave, statusTypeId: 'tdy' };
+		for (const availability of [
+			[tdy, leave],
+			[leave, tdy]
+		]) {
+			const run = simulateRoster(rosterFacts({ people: [soldier], availability }), FILL_WINDOW);
+			expect(run.byDate.get(FORM_START)!.standing[0].effect).toEqual({ code: 'A', reason: 'Leave' });
+		}
 	});
 
 	it('the rule never passes over an available member and never picks an unavailable one', () => {
@@ -280,32 +296,5 @@ describe('calendar roster invariants', () => {
 				expect(slots).toEqual([{ ...change, assignmentTypeId: facts.type.id }]);
 			})
 		);
-	});
-
-	describe('counterexamples', () => {
-		it('two away statuses on one day give a DA-6 reason that depends on row order', () => {
-			const soldier = rosterPerson(0, 'SPC', 'Kim');
-			const leave: RosterAvailability = {
-				personnelId: 'p-0',
-				statusTypeId: 'leave',
-				startDate: FORM_START,
-				endDate: FORM_START
-			};
-			const tdy: RosterAvailability = { ...leave, statusTypeId: 'tdy' };
-			const reasonOn = (availability: RosterAvailability[]) => {
-				const run = simulateRoster(rosterFacts({ people: [soldier], availability }), FILL_WINDOW);
-				return run.byDate.get(FORM_START)!.standing[0].effect;
-			};
-			expect(reasonOn([tdy, leave])).toEqual({ code: 'A', reason: 'TDY' });
-			expect(reasonOn([leave, tdy])).toEqual({ code: 'A', reason: 'Leave' });
-		});
-
-		it('trackOf calls Saturday 1969-12-20 a weekday, so a no-weekend duty takes duty on it', () => {
-			const saturday = toDayNumber('1969-12-20');
-			expect(new Date('1969-12-20T00:00:00Z').getUTCDay()).toBe(6);
-			expect(trackOf('none', saturday, NO_HOLIDAYS)).toBe('weekday');
-			expect(takesDutyOn({ assignTo: 'personnel', weekendMode: 'none' }, saturday, NO_HOLIDAYS)).toBe(true);
-			expect(trackOf('none', toDayNumber('1969-12-21'), NO_HOLIDAYS)).toBeNull();
-		});
 	});
 });

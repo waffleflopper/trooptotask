@@ -4,7 +4,6 @@ import { addDays, daysBetween, fromDayNumber, mondayOf, toDayNumber, weekdayOfDa
 
 const FIRST_FOUR_DIGIT_DAY = Date.UTC(1000, 0, 1) / 86_400_000;
 const LAST_FOUR_DIGIT_DAY = Date.UTC(9999, 11, 31) / 86_400_000;
-const ISO_WEEKDAY_OF_JS_DAY = (jsDay: number) => (jsDay + 6) % 7;
 
 const dateKey = fc.integer({ min: FIRST_FOUR_DIGIT_DAY, max: LAST_FOUR_DIGIT_DAY }).map((day) => fromDayNumber(day));
 
@@ -43,30 +42,27 @@ describe('dayNumber invariants', () => {
 		);
 	});
 
-	it('weekdayOfDayNumber agrees with the JS calendar for every day on or after 1970-01-01', () => {
-		fc.assert(
-			fc.property(fc.integer({ min: 0, max: LAST_FOUR_DIGIT_DAY }), (day) => {
-				const jsDay = new Date(day * 86_400_000).getUTCDay();
-				expect(weekdayOfDayNumber(day)).toBe(jsDay);
-				expect(ISO_WEEKDAY_OF_JS_DAY(jsDay)).toBeGreaterThanOrEqual(0);
-			})
-		);
+	it('PROVEN by exhaustion: weekdayOfDayNumber is the JS weekday, 0 to 6, for every day from 0001-01-01 to 9999-12-31', () => {
+		for (let day = toDayNumber('0001-01-01'); day <= LAST_FOUR_DIGIT_DAY; day++) {
+			const weekday = weekdayOfDayNumber(day);
+			if (weekday !== new Date(day * 86_400_000).getUTCDay()) {
+				expect.fail(`${fromDayNumber(day)} gave ${weekday}`);
+			}
+		}
 	});
 
-	describe('counterexamples', () => {
-		it('weekdayOfDayNumber is negative before 1969-12-27, so it is not a 0..6 weekday index', () => {
-			expect(weekdayOfDayNumber(toDayNumber('1969-12-27'))).toBe(-1);
-			expect(new Date('1969-12-27T00:00:00Z').getUTCDay()).toBe(6);
-		});
-
-		it('toDayNumber maps two-digit years into the 1900s, so year 0050 reads as 1950', () => {
-			expect(fromDayNumber(toDayNumber('0050-01-01'))).toBe('1950-01-01');
-		});
-
-		it('fromDayNumber of a five-digit year returns a malformed key that does not round-trip', () => {
-			const key = fromDayNumber(LAST_FOUR_DIGIT_DAY + 1);
-			expect(key).toBe('+010000-01');
-			expect(Number.isNaN(toDayNumber(key))).toBe(true);
-		});
+	it('every date key from year 0001 to 9999 reads as that year, and a day past 9999 comes back as a key that reads back', () => {
+		for (const year of [1, 50, 99, 100, 101, 999, 1000, 1969, 1970, 2026, 9999]) {
+			const key = `${String(year).padStart(4, '0')}-02-28`;
+			expect(fromDayNumber(toDayNumber(key))).toBe(key);
+		}
+		const next = fromDayNumber(LAST_FOUR_DIGIT_DAY + 1);
+		expect(next).toBe('+010000-01-01');
+		expect(toDayNumber(next)).toBe(LAST_FOUR_DIGIT_DAY + 1);
+		fc.assert(
+			fc.property(fc.integer({ min: LAST_FOUR_DIGIT_DAY + 1, max: LAST_FOUR_DIGIT_DAY + 3_000_000 }), (day) => {
+				expect(toDayNumber(fromDayNumber(day))).toBe(day);
+			})
+		);
 	});
 });

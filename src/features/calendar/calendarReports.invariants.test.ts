@@ -162,6 +162,119 @@ describe('calendar report invariants', () => {
 		);
 	});
 
+	describe('time away split', () => {
+		const leave: AvailabilityEntry = {
+			id: 'e-1',
+			personnelId: 'p-0',
+			statusTypeId: 'leave',
+			startDate: '2026-03-02',
+			endDate: '2026-03-06'
+		};
+		const tdy: AvailabilityEntry = {
+			...leave,
+			id: 'e-2',
+			statusTypeId: 'tdy',
+			startDate: '2026-03-04',
+			endDate: '2026-03-05'
+		};
+		const report = (entries: readonly AvailabilityEntry[], endDate = '2026-03-31') =>
+			computeTimeAway({
+				personnel: [soldier(0)],
+				entries,
+				statusTypes: STATUS_TYPES,
+				awayStatusTypeIds: AWAY,
+				groups: [],
+				showSubGroups: false,
+				startDate: '2026-03-01',
+				endDate
+			}).people[0];
+
+		it('an overlapped day belongs to the entry that began first, in either row order', () => {
+			for (const entries of [
+				[leave, tdy],
+				[tdy, leave]
+			]) {
+				expect(report(entries).byStatus).toEqual([{ statusTypeId: 'leave', days: 5 }]);
+			}
+		});
+
+		it('entries that began together go to the status listed first in Status types, then to the lower id', () => {
+			const sameStart = { ...tdy, startDate: leave.startDate, endDate: leave.endDate };
+			for (const entries of [
+				[leave, sameStart],
+				[sameStart, leave]
+			]) {
+				expect(report(entries).byStatus).toEqual([{ statusTypeId: 'leave', days: 5 }]);
+			}
+			const twin = { ...leave, id: 'e-0', statusTypeId: 'leave' };
+			expect(report([leave, twin]).byStatus).toEqual(report([twin, leave]).byStatus);
+		});
+
+		it('the per-status split, next-out entry and departure do not depend on the order entries arrive in', () => {
+			fc.assert(
+				fc.property(
+					reportArb,
+					fc.array(fc.integer(), { minLength: 1, maxLength: 12 }),
+					({ people, entries, start, days }, keys) => {
+						const shuffled = entries
+							.map((entry, index) => ({ entry, key: keys[index % keys.length], index }))
+							.sort((a, b) => a.key - b.key || b.index - a.index)
+							.map(({ entry }) => entry);
+						const run = (rows: readonly AvailabilityEntry[]) =>
+							computeTimeAway({
+								personnel: people,
+								entries: rows,
+								statusTypes: STATUS_TYPES,
+								awayStatusTypeIds: AWAY,
+								groups: [],
+								showSubGroups: false,
+								startDate: start,
+								endDate: addDays(start, days - 1)
+							});
+						expect(run(shuffled)).toEqual(run(entries));
+					}
+				)
+			);
+		});
+	});
+
+	it('allDatesInRange and the availability forecast list every calendar day in any browser time zone', () => {
+		const zones = [
+			'UTC',
+			'America/New_York',
+			'America/Santiago',
+			'America/Havana',
+			'Asia/Beirut',
+			'Africa/Cairo',
+			'Pacific/Apia',
+			'Pacific/Kiritimati'
+		];
+		const months = Array.from({ length: 12 }, (_, month) => [
+			`2026-${String(month + 1).padStart(2, '0')}-01`,
+			addDays(`2026-${String(month + 1).padStart(2, '0')}-01`, 27 + (month % 4))
+		]);
+		for (const zone of zones) {
+			useTimeZone(zone);
+			for (let day = toDayNumber('2025-01-01'); day <= toDayNumber('2027-12-31'); day++) {
+				const first = fromDayNumber(day);
+				for (const extra of [0, 1, 2, 31]) {
+					const last = addDays(first, extra);
+					const expected = daysBetweenInclusive(first, last);
+					if (allDatesInRange(first, last).join() !== expected.join()) {
+						expect.fail(`${zone}: ${first}..${last} gave ${allDatesInRange(first, last).join()}`);
+					}
+				}
+			}
+			for (const [first, last] of months) {
+				const days = computeAvailabilityForecast([soldier(0)], [], STATUS_TYPES, first, last).days;
+				expect(
+					days.map((day) => day.date),
+					`${zone} ${first}..${last}`
+				).toEqual(daysBetweenInclusive(first, last));
+			}
+		}
+	});
+
 	it('the forecast counts each person once a day and gives the first day back as the return date', () => {
 		useTimeZone('America/New_York');
 		fc.assert(
@@ -304,48 +417,5 @@ describe('calendar report invariants', () => {
 				}
 			)
 		);
-	});
-
-	describe('counterexamples', () => {
-		it('time away splits an overlapped day by entry order, not by the entries themselves', () => {
-			const leave: AvailabilityEntry = {
-				id: 'e-1',
-				personnelId: 'p-0',
-				statusTypeId: 'leave',
-				startDate: '2026-03-02',
-				endDate: '2026-03-06'
-			};
-			const tdy: AvailabilityEntry = {
-				id: 'e-2',
-				personnelId: 'p-0',
-				statusTypeId: 'tdy',
-				startDate: '2026-03-04',
-				endDate: '2026-03-05'
-			};
-			const split = (entries: AvailabilityEntry[]) =>
-				computeTimeAway({
-					personnel: [soldier(0)],
-					entries,
-					statusTypes: STATUS_TYPES,
-					awayStatusTypeIds: AWAY,
-					groups: [],
-					showSubGroups: false,
-					startDate: '2026-03-01',
-					endDate: '2026-03-31'
-				}).people[0].byStatus;
-			expect(split([leave, tdy])).toEqual([{ statusTypeId: 'leave', days: 5 }]);
-			expect(split([tdy, leave])).toEqual([
-				{ statusTypeId: 'leave', days: 3 },
-				{ statusTypeId: 'tdy', days: 2 }
-			]);
-		});
-
-		it('in America/Santiago a September availability forecast has 29 days and drops 30 September', () => {
-			useTimeZone('America/Santiago');
-			expect(allDatesInRange('2026-09-06', '2026-09-07')).toEqual(['2026-09-06']);
-			const days = computeAvailabilityForecast([soldier(0)], [], STATUS_TYPES, '2026-09-01', '2026-09-30').days;
-			expect(days).toHaveLength(29);
-			expect(days.at(-1)!.date).toBe('2026-09-29');
-		});
 	});
 });

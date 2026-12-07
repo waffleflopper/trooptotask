@@ -566,17 +566,21 @@ archived` audit entry. Restore keeps it cancelled. The SQL contracts `archived_p
    choose More Personnel record → `Export records`. `$V network state PAGE` shows one call with `status` 200 and a
    `contentDisposition` holding an ASCII `filename` plus `filename*=UTF-8''…` with the exact name.
    `$V export state PAGE` shows the download `filename` `SGT_O’Łoś_Józef-export-<viewer day>.xlsx`. Run
-   `$V network restore PAGE` and `$V export restore PAGE`. On the roster, arm `$V export arm PAGE` again, select
-   everyone, choose `Export`, then run `$V export save PAGE FILE` and `$V export restore PAGE`. `FILE` is an absolute
-   `.xlsx` path under `.verification/evidence/verify-trooptotask/`. `$V workbook FILE Personnel` lists the Group as
-   `S1|S4`. Upload that same file on `personnel/import` as `manager` with native `upload_file`: Columns uses 8 of 10
-   columns, Review reads `All · 4` and `Unchanged · 4`, `4 rows already match. Nothing to save.` shows and
-   `Import 0 changes` stays disabled. `rows personnel` and `rows groups` hold the same rows as before.
+   `$V network restore PAGE` and `$V export restore PAGE`. Run `$V clean-seeds`, because a seeded namesake such as
+   `duplicate-able` turns an exported row into a `Which person?` question. On the roster, arm `$V export arm PAGE`
+   again, check only `Select SPC Able, Synthetic`, `Select SPC Baker, Synthetic`, `Select SPC Unassigned, Synthetic` and
+   `Select SGT O’Łoś, Józef`, choose `Export`, repeat `$V export state PAGE` until it shows `captured: true`, then run
+   `$V export save PAGE FILE` and `$V export restore PAGE`. `FILE` is an absolute `.xlsx` path under
+   `.verification/evidence/verify-trooptotask/`. `$V workbook FILE Personnel` lists the Group as `S1|S4`. Upload that
+   same file on `personnel/import` as `manager` with native `upload_file`: Columns uses 8 of 10 columns, Review reads
+   `All · 4` and `Unchanged · 4`, `4 rows already match. Nothing to save.` shows and `Import 0 changes` stays disabled.
+   `rows personnel` and `rows groups` hold the same rows as before.
 
    **Group names that differ only in spacing.** Add Groups `A  Team` (two spaces) and `A Team` in Manage Groups, and an
-   `SGT Garcia, Luis` in each (`rows personnel` and `rows groups` show which ID holds which). Export everyone from the
-   roster, save the file as above and upload it. Review reads every row as `Unchanged` with no `Which person?` or
-   `Which group?` question, and `rows personnel` keeps each Person in their own Group.
+   `SGT Garcia, Luis` in each (`rows personnel` and `rows groups` show which ID holds which). On the roster, search
+   `Garcia`, check `Select everyone shown`, export those two as above and upload the file. Review reads `All · 2` and
+   `Unchanged · 2` with no `Which person?` or `Which group?` question, and `rows personnel` keeps each Person in their
+   own Group.
 
 10. **Organization switching and held saves:** As personnelSwitch, inspect A configure controls and seed names, then
     Switch organization → Verification Organization B. B shows Foreign and no A People; view-only B has no mutation

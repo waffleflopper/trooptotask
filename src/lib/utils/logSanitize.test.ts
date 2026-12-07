@@ -27,7 +27,7 @@ describe('sanitizeErrorForLog', () => {
 			details: 'Key (ssn)=(123-45-6789) already exists.'
 		});
 
-		expect(sanitized).toContain('details=Key (ssn)=(?) already exists.');
+		expect(sanitized).toContain('details=Key (ssn)=[?] already exists.');
 		expect(sanitized).not.toContain('123-45-6789');
 	});
 
@@ -40,7 +40,7 @@ describe('sanitizeErrorForLog', () => {
 
 		expect(sanitized).toContain('message=duplicate key');
 		expect(sanitized).toContain('code=23505');
-		expect(sanitized).toContain('details=Key (email)=(?) already exists.');
+		expect(sanitized).toContain('details=Key (email)=[?] already exists.');
 		expect(sanitized).not.toContain('jane.doe@example.com');
 	});
 
@@ -53,7 +53,7 @@ describe('sanitizeErrorForLog', () => {
 		});
 
 		expect(sanitized).toBe(
-			'message=new row violates check constraint "notifications_type_check" code=23514 details=Failing row contains (?)'
+			'message=new row violates check constraint "notifications_type_check" code=23514 details=Failing row contains [?]'
 		);
 	});
 

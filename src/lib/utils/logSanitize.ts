@@ -8,7 +8,7 @@ const NUMBER_PATTERNS = [FORMATTED_ID_PATTERN, FORMATTED_PHONE_PATTERN, LONG_DIG
 const MAX_LOG_LENGTH = 1000;
 const TRUNCATED_MARKER = '… [truncated]';
 const LOG_OBJECT_KEYS = ['name', 'message', 'code', 'details', 'hint'] as const;
-const FAILING_ROW = /Failing row contains[\s\S]*/i;
+const FAILING_ROW = /Failing row contains\s*\([\s\S]*/i;
 /** A key's values run to the last `)` that ends the sentence, because a value can hold `) ` itself. Without one, to the end. */
 const KEY_VALUE = /\)=\((?:[\s\S]*\)(?=[\s.,;]|$)|[\s\S]*)/g;
 
@@ -48,12 +48,12 @@ function extractDiagnosticString(err: unknown): string {
 		}).join(' ');
 	}
 
-	return String(err);
+	return withoutRowValues(String(err));
 }
 
 /** Postgres names a constraint's key and repeats a failing row in its detail; the names help, the values never do. */
 function withoutRowValues(text: string): string {
-	return text.replace(FAILING_ROW, 'Failing row contains (?)').replace(KEY_VALUE, ')=(?)');
+	return text.replace(FAILING_ROW, 'Failing row contains [?]').replace(KEY_VALUE, ')=[?]');
 }
 
 function maskSensitiveText(value: string): string {

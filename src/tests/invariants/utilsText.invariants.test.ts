@@ -144,6 +144,9 @@ describe('text and boundary utility invariants', () => {
 		for (const text of ['(555) 123-4567123-45-6789', '123-45-6789555-123-4567', '4111111111111111 123.45.6789']) {
 			settled(text);
 		}
+		for (const detail of ['Key (name)=(Test Group) already exists.', 'Failing row contains (1, Test Group).']) {
+			settled({ details: detail, hint: 'Rename it (or remove it).' });
+		}
 	});
 
 	it('sanitizeErrorForLog keeps no Postgres key value, however many ") " it holds, and keeps the sentence after it', () => {
@@ -156,13 +159,19 @@ describe('text and boundary utility invariants', () => {
 				const error = new Error(detail);
 				for (const logged of [
 					sanitizeErrorForLog(error).split(' stack=')[0],
-					sanitizeErrorForLog({ details: detail })
+					sanitizeErrorForLog({ details: detail }),
+					sanitizeErrorForLog(detail)
 				]) {
 					expect(logged).not.toContain('SECRET');
-					expect(logged).toContain('Key (organization_id, name)=(?) already exists.');
+					expect(logged).toContain('Key (organization_id, name)=[?] already exists.');
 				}
 			})
 		);
+	});
+
+	it('sanitizeErrorForLog drops the key value and the failing row from a plain string', () => {
+		expect(sanitizeErrorForLog('Key (name)=(Test Group) already exists.')).toBe('Key (name)=[?] already exists.');
+		expect(sanitizeErrorForLog('Failing row contains (1, Test Group, f).')).toBe('Failing row contains [?]');
 	});
 
 	it('isUuid accepts every RFC 4122 id in either case and only the 8-4-4-4-12 hex shape Postgres uuid parses', () => {

@@ -399,8 +399,7 @@ describe('onboarding invariants', () => {
 				expect(summary.status).toBe(
 					stalled.length > 0 ? 'stalled' : open.length === 0 ? 'ready' : summary.done === 0 ? 'new' : 'on_track'
 				);
-				const key = (item: OnboardingStepProgress) =>
-					`${String(item.sortOrder).padStart(4, '0')}\u0000${item.templateStepId ?? item.id}\u0000${item.id}`;
+				const key = (item: OnboardingStepProgress) => `${String(item.sortOrder).padStart(4, '0')}\u0000${item.id}`;
 				const ordered = [...open].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
 				const longest = ordered
 					.filter((item) => stalled.includes(item))
@@ -656,15 +655,7 @@ describe('onboarding invariants', () => {
 		}
 	});
 
-	it('HOLDS (tested): tied packet steps are listed in the order of their template steps, which the matrix uses', () => {
-		const template: OnboardingTemplate = {
-			id: TEMPLATE_ID,
-			orgId: ORG,
-			name: 'New Soldier',
-			description: null,
-			createdAt: null,
-			isDefault: true
-		};
+	it('HOLDS (tested): deleting template steps leaves the order of the packet steps unchanged in every view', () => {
 		const copy = fc.record({
 			templateStepId: fc.uuid(),
 			progressId: fc.uuid(),
@@ -673,44 +664,36 @@ describe('onboarding invariants', () => {
 		fc.assert(
 			fc.property(
 				fc
-					.uniqueArray(copy, { selector: (item) => item.templateStepId, minLength: 2 })
-					.filter((copies) => new Set(copies.map((item) => item.progressId)).size === copies.length),
+					.uniqueArray(copy, { selector: (item) => item.progressId, minLength: 2 })
+					.filter((copies) => new Set(copies.map((item) => item.templateStepId)).size === copies.length),
 				(copies) => {
-					const saved = toPacket({
-						id: ONBOARDING_ID,
-						personnel_id: 'person',
-						started_at: '2026-06-01',
-						status: 'in_progress',
-						template_id: TEMPLATE_ID,
-						onboarding_step_progress: copies.map((item) => ({
-							id: item.progressId,
-							onboarding_id: ONBOARDING_ID,
-							template_step_id: item.templateStepId,
-							step_name: item.templateStepId,
-							step_type: 'checkbox',
-							sort_order: item.sortOrder,
-							completed: false,
-							active: true,
-							progress_changed_at: '2026-06-01T12:00:00Z'
-						}))
-					} as Parameters<typeof toPacket>[0]);
-					const templateSteps: OnboardingTemplateStep[] = copies.map((item) => ({
-						id: item.templateStepId,
-						templateId: TEMPLATE_ID,
-						name: item.templateStepId,
-						description: null,
-						stepType: 'checkbox',
-						trainingTypeId: null,
-						stages: null,
-						sortOrder: item.sortOrder
-					}));
-					const [grid] = buildPacketMatrix([saved], [template], templateSteps, TODAY).grids;
-					const columns = grid.columns.map((item) => item.id);
-					for (const listed of [saved.steps, activeStepsInOrder(saved)]) {
-						expect(listed.map((item) => item.templateStepId)).toEqual(columns);
-					}
-					expect(finalSteps(saved).map((item) => item.name)).toEqual(columns);
-					expect(summarizePacket(saved, TODAY).focus?.templateStepId).toBe(columns[0]);
+					const read = (templateSurvives: boolean) => {
+						const saved = toPacket({
+							id: ONBOARDING_ID,
+							personnel_id: 'person',
+							started_at: '2026-06-01',
+							status: 'in_progress',
+							template_id: templateSurvives ? TEMPLATE_ID : null,
+							onboarding_step_progress: copies.map((item) => ({
+								id: item.progressId,
+								onboarding_id: ONBOARDING_ID,
+								template_step_id: templateSurvives ? item.templateStepId : null,
+								step_name: item.progressId,
+								step_type: 'checkbox',
+								sort_order: item.sortOrder,
+								completed: false,
+								active: true,
+								progress_changed_at: '2026-06-01T12:00:00Z'
+							}))
+						} as Parameters<typeof toPacket>[0]);
+						return {
+							saved: saved.steps.map((item) => item.id),
+							active: activeStepsInOrder(saved).map((item) => item.id),
+							final: finalSteps(saved).map((item) => item.name),
+							focus: summarizePacket(saved, TODAY).focus?.id
+						};
+					};
+					expect(read(false)).toEqual(read(true));
 				}
 			)
 		);

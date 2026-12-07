@@ -11002,6 +11002,7 @@ DECLARE
   has_stages boolean;
   reset_stage boolean;
   result_steps jsonb;
+  step_position integer;
 BEGIN
   IF auth.uid() IS NULL OR p_organization_id IS NULL
     OR public.member_access_has_capability(p_organization_id, 'onboarding', 'configure') IS NOT TRUE
@@ -11009,8 +11010,6 @@ BEGIN
     RAISE EXCEPTION 'Onboarding configuration is not allowed' USING ERRCODE = '42501';
   END IF;
 
-  -- Every reconciliation of this packet takes this lock before reading its
-  -- template or progress. An awaited resync derives the winner's current template.
   SELECT po.* INTO packet
   FROM public.personnel_onboardings AS po
   WHERE po.organization_id = p_organization_id AND po.id = p_onboarding_id
@@ -11020,7 +11019,6 @@ BEGIN
     RAISE EXCEPTION 'Onboarding not found' USING ERRCODE = 'P0002';
   END IF;
 
-  -- Capability and scope can change while the parent lock is awaited.
   IF public.member_access_has_capability(p_organization_id, 'onboarding', 'configure') IS NOT TRUE
     OR onboarding_private.onboarding_personnel_scope_matches(p_organization_id, packet.personnel_id) IS NOT TRUE
   THEN
@@ -11040,8 +11038,6 @@ BEGIN
     RAISE EXCEPTION 'Onboarding template not found' USING ERRCODE = 'P0002';
   END IF;
 
-  -- Wait for already-running progress edits before reading their saved values.
-  -- Metadata updates below never resend note arrays or checkbox completion.
   PERFORM 1 FROM public.onboarding_step_progress AS progress
   WHERE progress.organization_id = p_organization_id AND progress.onboarding_id = p_onboarding_id
   ORDER BY progress.id FOR UPDATE;
@@ -11056,14 +11052,13 @@ BEGIN
     WHERE s.organization_id = p_organization_id AND s.template_id = selected_template_id
     ORDER BY s.sort_order, s.id
   LOOP
+    step_position := GREATEST(definition.sort_order, step_position + 1);
     SELECT progress.* INTO saved
     FROM public.onboarding_step_progress AS progress
     WHERE progress.organization_id = p_organization_id AND progress.onboarding_id = p_onboarding_id
       AND progress.template_step_id = definition.id AND NOT (progress.id = ANY(matched_ids))
     ORDER BY progress.id LIMIT 1;
 
-    -- Only the transaction that observes an unassigned parent can adopt legacy
-    -- work. A deleted definition's null reference is history during normal resync.
     IF NOT FOUND AND packet.template_id IS NULL THEN
       SELECT progress.* INTO saved
       FROM public.onboarding_step_progress AS progress
@@ -11084,7 +11079,7 @@ BEGIN
         template_step_id = definition.id, active = true,
         step_name = definition.name, step_type = definition.step_type,
         training_type_id = definition.training_type_id, stages = definition.stages,
-        sort_order = definition.sort_order,
+        sort_order = step_position,
         current_stage = CASE WHEN reset_stage THEN definition.stages->>0 ELSE progress.current_stage END,
         completed = CASE WHEN reset_stage THEN false ELSE progress.completed END
       WHERE progress.organization_id = p_organization_id AND progress.onboarding_id = p_onboarding_id
@@ -11099,7 +11094,7 @@ BEGIN
         training_type_id, stages, sort_order, completed, current_stage, notes, active
       ) VALUES (
         p_organization_id, p_onboarding_id, definition.id, definition.name, definition.step_type,
-        definition.training_type_id, definition.stages, definition.sort_order, false,
+        definition.training_type_id, definition.stages, step_position, false,
         CASE WHEN has_stages THEN definition.stages->>0 ELSE NULL END, '[]'::jsonb, true
       ) RETURNING * INTO saved;
       matched_ids := array_append(matched_ids, saved.id);
@@ -11115,8 +11110,6 @@ BEGIN
     RAISE EXCEPTION 'Onboarding configuration is not allowed' USING ERRCODE = '42501';
   END IF;
 
-  -- A new step's foreign keys can wait on the Organization row. Access lost
-  -- during that wait rolls back every write above.
   IF public.member_access_has_capability(p_organization_id, 'onboarding', 'configure') IS NOT TRUE
     OR onboarding_private.onboarding_personnel_scope_matches(p_organization_id, packet.personnel_id) IS NOT TRUE
   THEN
@@ -14331,30 +14324,29 @@ BEGIN
     RAISE EXCEPTION 'Onboarding start date is required' USING ERRCODE = '22023';
   END IF;
 
-  -- The existing partial unique index also governs simultaneous first starts.
-  -- Do not catch its named 23505 or an unexpected provider failure.
   INSERT INTO public.personnel_onboardings (
     organization_id, personnel_id, template_id, started_at, status, completed_at, cancelled_at
   ) VALUES (
     p_organization_id, p_personnel_id, p_template_id, p_started_at, 'in_progress', NULL, NULL
   ) RETURNING * INTO packet;
 
-  -- The parent foreign keys can wait. Re-evaluate the current actor and Person
-  -- scope in a fresh statement after that wait, before writing any steps.
   IF public.can_edit_onboarding(p_organization_id) IS NOT TRUE
     OR onboarding_private.onboarding_personnel_scope_matches(p_organization_id, p_personnel_id) IS NOT TRUE
   THEN
     RAISE EXCEPTION 'Onboarding start is not allowed' USING ERRCODE = '42501';
   END IF;
 
-  -- A Training step starts complete when the Person has a saved record of its
-  -- type, as the app's Training read decides.
-  WITH saved AS (
+  WITH definition AS (
+    SELECT s.*, pg_catalog.row_number() OVER (ORDER BY s.sort_order, s.id) AS place
+    FROM public.onboarding_template_steps AS s
+    WHERE s.organization_id = p_organization_id AND s.template_id = p_template_id
+  ), saved AS (
     INSERT INTO public.onboarding_step_progress (
       organization_id, onboarding_id, template_step_id, step_name, step_type,
       training_type_id, stages, sort_order, completed, current_stage, notes, active
     ) SELECT p_organization_id, packet.id, s.id, s.name, s.step_type,
-      s.training_type_id, s.stages, s.sort_order,
+      s.training_type_id, s.stages,
+      (pg_catalog.max(s.sort_order - s.place) OVER (ORDER BY s.place) + s.place)::integer,
       NOT public.feature_is_off(p_organization_id, 'training') AND s.step_type = 'training' AND s.training_type_id IS NOT NULL AND EXISTS (
         SELECT 1 FROM public.personnel_trainings AS record
         WHERE record.organization_id = p_organization_id
@@ -14363,15 +14355,12 @@ BEGIN
       ),
       CASE WHEN s.step_type = 'paperwork' AND jsonb_typeof(s.stages) = 'array'
         THEN s.stages->>0 ELSE NULL END, '[]'::jsonb, true
-    FROM public.onboarding_template_steps AS s
-    WHERE s.organization_id = p_organization_id AND s.template_id = p_template_id
-    ORDER BY s.sort_order, s.id
+    FROM definition AS s
+    ORDER BY s.place
     RETURNING *
   ) SELECT coalesce(jsonb_agg(to_jsonb(saved) ORDER BY saved.sort_order, saved.id), '[]'::jsonb)
     INTO result_steps FROM saved;
 
-  -- Child foreign keys can also wait after earlier inserts. Any access loss
-  -- here raises through the same transaction and rolls back parent and steps.
   IF public.can_edit_onboarding(p_organization_id) IS NOT TRUE
     OR onboarding_private.onboarding_personnel_scope_matches(p_organization_id, p_personnel_id) IS NOT TRUE
   THEN

@@ -80,5 +80,68 @@ SELECT results_eq(
   $$ VALUES ('completed'::text), ('cancelled'::text) $$,
   'ON-C1: the packets stay closed');
 
+INSERT INTO public.personnel (id, organization_id, group_id, rank, first_name, last_name, slug) VALUES
+  (pg_temp.u(304), pg_temp.u(101), pg_temp.u(201), 'SPC', 'Tied', 'Order', 'tied-order');
+INSERT INTO public.onboarding_templates (id, organization_id, name) VALUES (pg_temp.u(402), pg_temp.u(101), 'Tied Order');
+INSERT INTO public.onboarding_template_steps (id, organization_id, template_id, name, step_type, sort_order) VALUES
+  (pg_temp.u(902), pg_temp.u(101), pg_temp.u(402), 'Tied second', 'checkbox', 2),
+  (pg_temp.u(901), pg_temp.u(101), pg_temp.u(402), 'Tied first', 'checkbox', 2),
+  (pg_temp.u(903), pg_temp.u(101), pg_temp.u(402), 'Third', 'checkbox', 3),
+  (pg_temp.u(904), pg_temp.u(101), pg_temp.u(402), 'Last', 'checkbox', 10);
+CREATE TEMPORARY TABLE tied_order (label text PRIMARY KEY, value jsonb) ON COMMIT DROP;
+GRANT ALL ON tied_order TO authenticated;
+CREATE FUNCTION pg_temp.returned(p_label text) RETURNS TABLE(step_name text, sort_order integer) LANGUAGE sql AS $$
+  SELECT step.value->>'step_name', (step.value->>'sort_order')::integer
+  FROM tied_order AS saved, jsonb_array_elements(saved.value->'steps') WITH ORDINALITY AS step(value, place)
+  WHERE saved.label = p_label ORDER BY step.place
+$$;
+CREATE FUNCTION pg_temp.reloaded() RETURNS TABLE(step_name text, sort_order integer) LANGUAGE sql AS $$
+  SELECT progress.step_name, progress.sort_order FROM public.onboarding_step_progress AS progress
+  JOIN public.personnel_onboardings AS packet ON packet.id = progress.onboarding_id
+  WHERE packet.personnel_id = pg_temp.u(304) ORDER BY progress.sort_order, progress.id
+$$;
+
+SELECT pg_temp.act(1);
+SET LOCAL ROLE authenticated;
+INSERT INTO tied_order SELECT 'start', public.start_onboarding_packet(
+  pg_temp.u(101), pg_temp.u(304), pg_temp.u(402), '2029-02-01', '[]'::jsonb);
+RESET ROLE;
+SELECT results_eq(
+  $$ SELECT * FROM pg_temp.returned('start') $$,
+  $$ VALUES ('Tied first', 2), ('Tied second', 3), ('Third', 4), ('Last', 10) $$,
+  'ON-C3: a start numbers tied template steps apart in template step id order and returns them in that order');
+SELECT results_eq(
+  $$ SELECT * FROM pg_temp.reloaded() $$, $$ SELECT * FROM pg_temp.returned('start') $$,
+  'ON-C3: a reload lists the started packet in the order the start returned');
+
+INSERT INTO public.onboarding_template_steps (id, organization_id, template_id, name, step_type, sort_order) VALUES
+  (pg_temp.u(900), pg_temp.u(101), pg_temp.u(402), 'Added tie', 'checkbox', 2);
+SELECT pg_temp.act(1);
+SET LOCAL ROLE authenticated;
+INSERT INTO tied_order SELECT 'resync', public.reconcile_onboarding_packet(pg_temp.u(101), packet.id)
+FROM public.personnel_onboardings AS packet WHERE packet.personnel_id = pg_temp.u(304);
+RESET ROLE;
+SELECT results_eq(
+  $$ SELECT * FROM pg_temp.returned('resync') $$,
+  $$ VALUES ('Added tie', 2), ('Tied first', 3), ('Tied second', 4), ('Third', 5), ('Last', 10) $$,
+  'ON-C3: a resync numbers tied template steps apart in template step id order and returns them in that order');
+SELECT results_eq(
+  $$ SELECT * FROM pg_temp.reloaded() $$, $$ SELECT * FROM pg_temp.returned('resync') $$,
+  'ON-C3: a reload lists the resynced packet in the order the resync returned');
+SELECT results_eq(
+  $$ SELECT step_name FROM pg_temp.reloaded() $$,
+  $$ SELECT name FROM public.onboarding_template_steps WHERE template_id = pg_temp.u(402) ORDER BY sort_order, id $$,
+  'ON-C3: the packet lists its steps in the order of the matrix columns');
+
+DELETE FROM public.onboarding_templates WHERE id = pg_temp.u(402);
+SELECT is(
+  (SELECT count(*)::integer FROM public.onboarding_step_progress AS progress
+   JOIN public.personnel_onboardings AS packet ON packet.id = progress.onboarding_id
+   WHERE packet.personnel_id = pg_temp.u(304) AND progress.template_step_id IS NULL),
+  5, 'ON-C3: deleting the template clears every template step reference of the packet');
+SELECT results_eq(
+  $$ SELECT * FROM pg_temp.reloaded() $$, $$ SELECT * FROM pg_temp.returned('resync') $$,
+  'ON-C3: the packet keeps its order after its template is deleted');
+
 SELECT * FROM finish();
 ROLLBACK;

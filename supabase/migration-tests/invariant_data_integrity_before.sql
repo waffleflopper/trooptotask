@@ -47,10 +47,17 @@ WHERE id = 'c4d10000-0000-4000-8000-000000000603';
 
 INSERT INTO public.onboarding_templates (id, organization_id, name) VALUES
   ('c4d10000-0000-4000-8000-000000000701', 'c4d10000-0000-4000-8000-000000000101', 'Closed Template');
+INSERT INTO public.onboarding_template_steps (id, organization_id, template_id, name, step_type, sort_order) VALUES
+  ('c4d10000-0000-4000-8000-000000000a01', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000701', 'Tied first', 'checkbox', 4),
+  ('c4d10000-0000-4000-8000-000000000a02', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000701', 'Tied second', 'checkbox', 4);
 INSERT INTO public.personnel_onboardings (id, organization_id, personnel_id, template_id, started_at, status, completed_at) VALUES
   ('c4d10000-0000-4000-8000-000000000801', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000301', 'c4d10000-0000-4000-8000-000000000701', '2029-01-01', 'completed', '2029-01-05');
 INSERT INTO public.onboarding_step_progress (id, organization_id, onboarding_id, step_name, step_type, sort_order, completed, active) VALUES
   ('c4d10000-0000-4000-8000-000000000901', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000801', 'Paperwork', 'checkbox', 0, true, true);
+INSERT INTO public.onboarding_step_progress (id, organization_id, onboarding_id, template_step_id, step_name, step_type, sort_order) VALUES
+  ('c4d10000-0000-4000-8000-000000000912', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000801', 'c4d10000-0000-4000-8000-000000000a01', 'Tied first', 'checkbox', 4),
+  ('c4d10000-0000-4000-8000-000000000911', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000801', 'c4d10000-0000-4000-8000-000000000a02', 'Tied second', 'checkbox', 4),
+  ('c4d10000-0000-4000-8000-000000000913', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000801', NULL, 'After the tie', 'checkbox', 5);
 
 CREATE TABLE upgrade_fixture.invariant_rating_before AS
   SELECT id, to_jsonb(e) AS saved FROM public.rating_scheme_entries e

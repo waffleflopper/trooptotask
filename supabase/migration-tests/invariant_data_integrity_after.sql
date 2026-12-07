@@ -62,6 +62,11 @@ SELECT throws_ok(
     VALUES ('c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000301', 'NCOER', '2027-12-31', '2027-01-01')$$,
   '23514', NULL, 'a new entry whose period ends before it starts is refused');
 
+SELECT results_eq(
+  $$SELECT step_name, sort_order FROM public.onboarding_step_progress
+    WHERE onboarding_id = 'c4d10000-0000-4000-8000-000000000801' ORDER BY sort_order, id$$,
+  $$VALUES ('Paperwork', 0), ('Tied first', 4), ('Tied second', 5), ('After the tie', 6)$$,
+  'the upgrade numbers the tied steps of a stored packet apart in template step id order and moves no other step ahead');
 SELECT throws_ok(
   $$UPDATE public.onboarding_step_progress SET completed = false WHERE id = 'c4d10000-0000-4000-8000-000000000901'$$,
   '55000', NULL, 'a step of a completed onboarding keeps its progress');

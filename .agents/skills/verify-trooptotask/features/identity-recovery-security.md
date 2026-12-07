@@ -283,9 +283,11 @@ The private-credential controls fill visible fields without printing values:
      `network release`, then `network restore`: the amber `Pending: security-RUN-race@example.test. …` note replaces the
      earlier one, no `Email request not confirmed` alert appears, the password row stays open and focus stays in its
      Current password.
-   - Password. The closed row reads `Use at least 12 characters with uppercase, lowercase, and a number. The limit is 72
-bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite and reset forms show the same hint
-     under their first password field. Choose Change password; focus lands on Current password. The checklist under the fields reads
+   - Password. Choose Cancel to close the password row the step above left open. The closed row reads
+     `Use at least 12 characters with uppercase, lowercase, and a number. The limit is 72
+     bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite and
+     reset forms show the same hint under their first password field. Choose Change password; focus lands on Current
+     password. The checklist under the fields reads
      `12+ characters`, `Upper and lower`, `A number` and `Both match`, each marked Met or Needed as you type, and Update
      password stays disabled until all four pass and Current password is filled. Fill a short New password by native
      `fill` and capture the checklist. The limit is the 72 bytes bcrypt reads. Fill New password and Confirm new with
@@ -293,12 +295,13 @@ bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite a
      disabled. With `Aa1` and 35 `é` (38 characters, 73 bytes) it reads
      `Needed: 72 bytes or fewer (accents and emoji count as 2 to 4)`. With `Aa1` and 69 `x` (72 bytes) it reads
      `Met: 12+ characters` and Update password is enabled once Current password is filled. Cancel without saving.
-     Fill Current password with a wrong value, then New password and Confirm new with
+     Choose Change password again, fill Current password with a wrong value, then New password and Confirm new with
      `$V password PAGE identitySecurity next "NEW PASSWORD" 1` and `... "CONFIRM NEW" 1`. Update password must tie the
      app's incorrect-password message to Current password, keep the new-password drafts and focus it. Replace it with
      `$V password PAGE identitySecurity current "CURRENT PASSWORD" 1`, submit and require
      `Your password is updated and other sessions have been signed out.` with focus on Change password again. Run
-     `password-commit`, then `actor --form identitySecurity dashboard` in a new context and open Sign-in & security.
+     `password-commit identitySecurity`, then `actor --form identitySecurity dashboard` in a new context and open
+     Sign-in & security.
      Change password must open the three fields with Update password, and no
      `This attempt expired or belongs to another session` notice: a completed change from an earlier session is history,
      not a blocker. The completing session itself still shows the completed state with Change password again.

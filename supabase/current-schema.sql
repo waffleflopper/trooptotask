@@ -13651,7 +13651,6 @@ BEGIN
     RAISE EXCEPTION 'The date on this device is off' USING ERRCODE = 'RSD01';
   END IF;
 
-  -- The same lock close_roster_form takes, so a close and this save never interleave.
   PERFORM pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended('roster-form:' || p_assignment_type_id::text, 0)
   );
@@ -13668,9 +13667,6 @@ BEGIN
     RAISE EXCEPTION 'The DA 6 form changed' USING ERRCODE = 'RSF01';
   END IF;
 
-  -- The lock, as the count engine's startingNumbersLocked decides it: carried
-  -- numbers, or a detail dated on or before today on one of the form's tracks.
-  -- Under No duty, a weekend or holiday assignment is not a detail.
   IF EXISTS (SELECT 1 FROM public.roster_starting_numbers WHERE form_id = v_form.id AND origin = 'carried')
     OR EXISTS (
       SELECT 1 FROM public.daily_assignments a
@@ -13714,6 +13710,20 @@ BEGIN
     RAISE EXCEPTION 'Person not found' USING ERRCODE = 'P0002';
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM pg_catalog.jsonb_to_recordset(p_repicks) AS r(assignee_id text)
+    WHERE public.can_edit_daily_assignment_record(p_organization_id, p_assignment_type_id, r.assignee_id) IS NOT TRUE
+  ) THEN
+    RAISE EXCEPTION 'Calendar assignment operation is not allowed' USING ERRCODE = '42501';
+  END IF;
+  PERFORM calendar_private.lock_daily_assignment_assignees(
+    p_organization_id,
+    ARRAY(SELECT n.personnel_id::text FROM pg_catalog.jsonb_to_recordset(p_numbers) AS n(personnel_id uuid))
+      || ARRAY(SELECT r.assignee_id FROM pg_catalog.jsonb_to_recordset(p_repicks) AS r(assignee_id text)),
+    ARRAY(SELECT r.was FROM pg_catalog.jsonb_to_recordset(p_repicks) AS r(was text))
+      || ARRAY(SELECT s.personnel_id::text FROM public.roster_starting_numbers AS s WHERE s.form_id = v_form.id)
+  );
+
   PERFORM pg_catalog.set_config('trooptotask.roster_close', 'on', true);
   DELETE FROM public.roster_starting_numbers WHERE form_id = v_form.id;
   INSERT INTO public.roster_starting_numbers (organization_id, form_id, personnel_id, track, count, origin)
@@ -13725,7 +13735,6 @@ BEGIN
     RETURN;
   END IF;
 
-  -- The same per-day locks the replacement takes, in the same order, so the check holds through the write.
   FOR v_day IN
     SELECT DISTINCT r.date FROM pg_catalog.jsonb_to_recordset(p_repicks) AS r(date date) ORDER BY r.date
   LOOP

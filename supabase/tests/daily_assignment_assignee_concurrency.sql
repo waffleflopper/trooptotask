@@ -405,6 +405,82 @@ SELECT is((SELECT held FROM dblink('fixture', $query$
 $query$) AS result(held text)), '',
   'the refused roster write leaves neither slot');
 
+SELECT dblink_exec('fixture', $fixture$
+  INSERT INTO public.personnel(id,organization_id,group_id,rank,first_name,last_name,mos,slug) VALUES
+    ('a5510000-0000-4000-8000-000000000317','a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000202','SGT','Race','Person 317','68W','assignee-race-317'),
+    ('a5510000-0000-4000-8000-000000000318','a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000202','SGT','Race','Person 318','68W','assignee-race-318');
+  INSERT INTO public.rating_scheme_entries(
+    id,organization_id,rated_person_id,eval_type,reviewer_person_id,rating_period_start,rating_period_end) VALUES
+    ('a5510000-0000-4000-8000-000000000705','a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000311','NCOER','a5510000-0000-4000-8000-000000000317','2030-01-01','2030-12-31'),
+    ('a5510000-0000-4000-8000-000000000706','a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000311','NCOER','a5510000-0000-4000-8000-000000000318','2030-01-01','2030-12-31');
+  INSERT INTO public.assignment_types(id,organization_id,name,short_name,assign_to)
+    VALUES ('a5510000-0000-4000-8000-000000000403','a5510000-0000-4000-8000-000000000101','Rostered','RO','personnel');
+  SELECT set_config('trooptotask.roster_close','on',true), set_config('calendar.roster_write','on',true);
+  INSERT INTO public.roster_starting_numbers(organization_id,form_id,personnel_id,track,count,origin)
+    SELECT 'a5510000-0000-4000-8000-000000000101', form.id, 'a5510000-0000-4000-8000-000000000317', 'all', 1, 'typed'
+    FROM public.roster_forms AS form WHERE form.assignment_type_id='a5510000-0000-4000-8000-000000000403';
+  INSERT INTO public.daily_assignments(organization_id,assignment_type_id,date,assignee_id,source)
+    VALUES ('a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000403','2030-12-01','a5510000-0000-4000-8000-000000000317','roster');
+$fixture$);
+SELECT dblink_exec('blocker', 'BEGIN');
+SELECT * FROM dblink('blocker', $call$
+  SELECT id::text FROM public.rating_scheme_entries WHERE id='a5510000-0000-4000-8000-000000000705' FOR UPDATE
+$call$) AS result(id text);
+SELECT dblink_exec('deleter', 'BEGIN');
+SELECT dblink_send_query('deleter', $call$
+  WITH removed AS (
+    DELETE FROM public.personnel WHERE id='a5510000-0000-4000-8000-000000000317' RETURNING id
+  ) SELECT count(*) FROM removed
+$call$);
+SELECT ok(pg_temp.assignee_waits('deleter', 'blocker'),
+  'deleting a Person with a starting number holds the Person');
+SELECT dblink_exec('saver', 'BEGIN');
+SELECT dblink_exec('saver', 'SET LOCAL ROLE service_role');
+SELECT dblink_send_query('saver', $call$
+  SELECT count(*) FROM public.set_roster_starting_numbers('a5510000-0000-4000-8000-000000000001', 'a5510000-0000-4000-8000-000000000101', 'a5510000-0000-4000-8000-000000000403',
+    (SELECT id FROM public.roster_forms WHERE assignment_type_id='a5510000-0000-4000-8000-000000000403'), (now() AT TIME ZONE 'UTC')::date,
+    '[{"personnel_id":"a5510000-0000-4000-8000-000000000311","track":"all","count":0}]'::jsonb,
+    '[{"date":"2030-12-01","assignee_id":"a5510000-0000-4000-8000-000000000311","was":"a5510000-0000-4000-8000-000000000317"}]'::jsonb)
+$call$);
+SELECT ok(pg_temp.assignee_waits('saver', 'deleter'),
+  'a starting-number save that repicks their day waits for the deletion');
+SELECT dblink_exec('blocker', 'ROLLBACK');
+SELECT is(pg_temp.assignee_outcome('deleter'), 'OK',
+  'the deletion is not deadlocked by dropping their starting number');
+SELECT dblink_exec('deleter', 'COMMIT');
+SELECT ok(pg_temp.assignee_outcome('saver') LIKE '%Assignment slot unavailable%',
+  'the save is refused as a changed roster once their day is gone');
+SELECT dblink_exec('saver', 'ROLLBACK');
+SELECT dblink_exec('blocker', 'BEGIN');
+SELECT * FROM dblink('blocker', $call$
+  SELECT id::text FROM public.rating_scheme_entries WHERE id='a5510000-0000-4000-8000-000000000706' FOR UPDATE
+$call$) AS result(id text);
+SELECT dblink_exec('deleter', 'BEGIN');
+SELECT dblink_send_query('deleter', $call$
+  WITH removed AS (
+    DELETE FROM public.personnel WHERE id='a5510000-0000-4000-8000-000000000318' RETURNING id
+  ) SELECT count(*) FROM removed
+$call$);
+SELECT ok(pg_temp.assignee_waits('deleter', 'blocker'),
+  'deleting a Person who is about to get a starting number holds the Person');
+SELECT dblink_exec('saver', 'BEGIN');
+SELECT dblink_exec('saver', 'SET LOCAL ROLE service_role');
+SELECT dblink_send_query('saver', $call$
+  SELECT count(*) FROM public.set_roster_starting_numbers('a5510000-0000-4000-8000-000000000001', 'a5510000-0000-4000-8000-000000000101', 'a5510000-0000-4000-8000-000000000403',
+    (SELECT id FROM public.roster_forms WHERE assignment_type_id='a5510000-0000-4000-8000-000000000403'), (now() AT TIME ZONE 'UTC')::date,
+    '[{"personnel_id":"a5510000-0000-4000-8000-000000000318","track":"all","count":2}]'::jsonb,
+    '[]'::jsonb)
+$call$);
+SELECT ok(pg_temp.assignee_waits('saver', 'deleter'),
+  'saving a starting number for them waits for the deletion');
+SELECT dblink_exec('blocker', 'ROLLBACK');
+SELECT is(pg_temp.assignee_outcome('deleter'), 'OK',
+  'the deletion of the Person named in the numbers completes');
+SELECT dblink_exec('deleter', 'COMMIT');
+SELECT ok(pg_temp.assignee_outcome('saver') LIKE '%must be a Person or Group of its Organization%',
+  'the starting-number save is refused as a removed Person');
+SELECT dblink_exec('saver', 'ROLLBACK');
+
 SELECT dblink_exec('fixture', $cleanup$
   DELETE FROM public.organizations WHERE id='a5510000-0000-4000-8000-000000000101';
   DELETE FROM auth.users WHERE id='a5510000-0000-4000-8000-000000000001';

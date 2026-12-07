@@ -160,7 +160,7 @@ describe('text and boundary utility invariants', () => {
 				const detail = `Key (organization_id, name)=(7, ${secret}) already exists.`;
 				const error = new Error(detail);
 				for (const logged of [
-					sanitizeErrorForLog(error).split(' stack=')[0],
+					sanitizeErrorForLog(error),
 					sanitizeErrorForLog({ details: detail }),
 					sanitizeErrorForLog(detail)
 				]) {

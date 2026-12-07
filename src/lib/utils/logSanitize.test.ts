@@ -57,6 +57,37 @@ describe('sanitizeErrorForLog', () => {
 		);
 	});
 
+	it('redacts the key value in an Error and keeps the rest of the sentence and every stack frame', () => {
+		const err = new Error('Key (name)=(Test Group) already exists.');
+		err.stack = `Error: ${err.message}\n    at save (file.ts:1:2)\n    at run (other.ts:3:4)`;
+
+		expect(sanitizeErrorForLog(err)).toBe(
+			'name=Error message=Key (name)=[?] already exists. stack=Error: Key (name)=[?] already exists.\n    at save (file.ts:1:2)\n    at run (other.ts:3:4)'
+		);
+	});
+
+	it('keeps stack frames after a failing row, and masks a value whose closing parenthesis is past the fifth line', () => {
+		const row = new Error('Failing row contains (1, Test Group, f).');
+		row.stack = `Error: ${row.message}\n    at save (file.ts:1:2)`;
+		expect(sanitizeErrorForLog(row)).toBe(
+			'name=Error message=Failing row contains [?] stack=Error: Failing row contains [?]\n    at save (file.ts:1:2)'
+		);
+
+		const long = new Error('Key (name)=(Test) Group\nline two\nline three\nline four\nline five\nend) already exists.');
+		long.stack = `Error: ${long.message}\n    at save (file.ts:1:2)`;
+		expect(sanitizeErrorForLog(long)).toBe(
+			'name=Error message=Key (name)=[?] already exists. stack=Error: Key (name)=[?] already exists.\n    at save (file.ts:1:2)'
+		);
+	});
+
+	it('redacts the whole stack when it does not hold the current message', () => {
+		const err = new Error('Key (name)=(Test Group) already exists.');
+		err.stack = `Error: ${err.message}\n    at save (file.ts:1:2)`;
+		err.message = 'save failed';
+
+		expect(sanitizeErrorForLog(err)).toBe('name=Error message=save failed stack=Error: Key (name)=[?]');
+	});
+
 	it('ignores nested payload fields that are not allowlisted', () => {
 		const sanitized = sanitizeErrorForLog({
 			message: 'failed',

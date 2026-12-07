@@ -27,7 +27,7 @@ function extractDiagnosticString(err: unknown): string {
 		const parts = [`name=${err.name}`, `message=${withoutRowValues(err.message)}`];
 
 		if (err.stack) {
-			parts.push(`stack=${withoutRowValues(err.stack.split('\n').slice(0, 5).join('\n'))}`);
+			parts.push(`stack=${stackWithoutRowValues(err.stack, err.message).split('\n').slice(0, 5).join('\n')}`);
 		}
 
 		return parts.join(' ');
@@ -86,4 +86,11 @@ function maskNumbers(value: string): string {
 		end = Math.max(end, to);
 	}
 	return masked + value.slice(end);
+}
+
+function stackWithoutRowValues(stack: string, message: string): string {
+	const found = message ? stack.indexOf(message) : -1;
+	if (found === -1) return withoutRowValues(stack);
+	const framesFrom = found + message.length;
+	return withoutRowValues(stack.slice(0, framesFrom)) + stack.slice(framesFrom);
 }

@@ -118,11 +118,23 @@ and inspect actual loaded data.
    `Edit {step}` and change types (Training → checkbox → paperwork); irrelevant Training IDs/stages clear, the same step
    ID survives, and the saved type/description/stages reload correctly. Compare visible order and
    `$V rows onboarding_template_steps orgA template_id ID` sort orders/IDs. A paperwork step lists each stage name once:
-   typing a name already in the list disables `Add stage` and shows `That stage is already in the list.`, and a saved
-   request that repeats a name answers 400 `Paperwork stage "X" is listed more than once`. A step created without a sort
-   order (an API POST with no `sortOrder`) lands after the last existing step, so no two steps share an order. Two steps that do share one (two creates sent at once) list by id in the editor, the packet panel, the matrix columns and History. Delete only a temporary step with
+   typing a name already in the list disables `Add stage` and shows `That stage is already in the list.`. The editor
+   cannot send a repeated stage, a missing sort order or a chosen tie, so send those from the signed-in page. Set
+   `TEMPLATE` to the new template's ID and `BODY` to the JSON object without its `templateId`:
+
+   ```bash
+   npm run --silent verify:app -- tool evaluate_script "$(jq -nc --argjson p "$PAGE" --arg t "$TEMPLATE" --argjson b "$BODY" '{pageId:$p,function:("async () => { const r = await fetch(\"/org/\" + location.pathname.split(\"/\")[2] + \"/api/onboarding-template-steps\", {method:\"POST\",headers:{\"Content-Type\":\"application/json\"},body:JSON.stringify(" + ($b + {templateId:$t} | tojson) + ")}); return {status:r.status,body:await r.text()}; }")}')" --worker "$WORKER"
+   ```
+
+   `{"name":"Repeated","stepType":"paperwork","stages":["Submitted","Submitted"]}` answers 400
+   `Paperwork stage "Submitted" is listed more than once` and adds no row. `{"name":"No order","stepType":"checkbox"}`
+   saves with a `sort_order` one above the previous highest in that readback, and a reload lists it last. Make a tie with `{"name":"Tie A","stepType":"checkbox","sortOrder":90}` and
+   the same body named `Tie B`. The editor and the matrix columns list the two by template step id. A packet started or
+   synced from this template numbers its copies apart in that template step id order, and the packet panel and History
+   follow those numbers. The copies' own IDs are new and say nothing about the order. Delete only a temporary step with
    `Delete {step}`: the dialog reads `Delete {step}? Active packets get this change when you sync them.`; verify
    cancellation leaves it, then confirm deletion and read back absence (remaining sort orders can keep a gap).
+
 4. **Duplicate:** Choose the editor's `Duplicate` on the seeded A template, then on it again (each copy opens selected,
    so reselect the source). Expect distinct copy names (`… Copy`) and new template/step IDs; descriptions, types,
    ordered stages, Training IDs and source order are retained. A legacy paperwork step that already repeats a stage name keeps the repeat in its copy until that copy's stages are saved. Compare copies and unchanged source via readback, reload

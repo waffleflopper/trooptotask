@@ -541,7 +541,15 @@ describe('rating scheme counterexamples', () => {
 				parseDate('2026-10-19')
 			);
 			expect(groups).toHaveLength(1);
-			expect(groups[0]).toMatchObject({ key: 'unassigned', label: 'Not Set', entryCount: 2 });
+			expect(groups[0]).toMatchObject({ key: 'unassigned', label: 'Not Set', external: false, entryCount: 2 });
+			const namedFirst = groupRatingSchemeEntries(
+				[entry({ id: 'named', seniorRaterName: 'unassigned' }), entry({ id: 'none' })],
+				[],
+				'seniorRaterAZ',
+				parseDate('2026-10-19')
+			);
+			expect(namedFirst).toHaveLength(1);
+			expect(namedFirst[0]).toMatchObject({ key: 'unassigned', label: 'unassigned', external: true, entryCount: 2 });
 		});
 	});
 });

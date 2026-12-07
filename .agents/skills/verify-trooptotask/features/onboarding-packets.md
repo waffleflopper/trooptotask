@@ -186,10 +186,15 @@ seeded. Use `$V actor ROLE onboarding` or `$V actor ROLE onboarding/history`, th
    with unfinished steps only through `Close out · N open` and its explicit incomplete-step warning; cancellation of
    that warning writes nothing. Confirm completion, inspect history/reload and compare status/completedAt and retained
    snapshots. Native History controls are read-only. A completed or cancelled packet keeps its progress: an authenticated
-   PUT to `onboarding-steps` with `toggleCheckbox` or `advanceStage` on one of its steps answers 409 `This onboarding is
-completed, so its step progress can no longer change` (`cancelled` for a cancelled packet), and `$V rows
-onboarding_step_progress orgA onboarding_id PACKET` stays unchanged. Notes still save, and reopening a cancelled packet
-   restores progress changes. The same refusal comes from the database as 55000, which the app maps to the same 409. Closing a packet takes its progress rows in the order reconciliation does, so a tick sent while a cancellation or completion is still uncommitted either lands before it or is refused after it. A browser cannot hold a transaction open, so `onboarding_close_progress_concurrency.sql` proves that with two sessions. Inject one `onboarding` lifecycle
+   PUT to `onboarding-steps` with `toggleCheckbox` on one of its checkbox steps, or `advanceStage` with a listed stage on
+   one of its paperwork steps, answers 409 `This onboarding is completed, so its step progress can no longer change`
+   (`cancelled` for a cancelled packet), and `$V rows onboarding_step_progress orgA onboarding_id PACKET` stays
+   unchanged. A wrong step type or an unlisted stage answers 400 before the closure check, so it proves nothing here.
+   Notes still save, and reopening a cancelled packet restores progress changes. The same refusal comes from the database
+   as 55000, which the app maps to the same 409. A progress change holds a shared lock on its packet and closing takes
+   that lock alone, so a tick sent while a close is uncommitted waits and is refused, and a close waits for a tick in
+   flight. A browser cannot hold a transaction open, so `onboarding_close_progress_concurrency.sql` proves that with
+   several sessions. Inject one `onboarding` lifecycle
    503; unchanged rows, visible error and retained confirmation/retry are required. The completed March witness must not
    disappear or change because a new packet was started. A lifecycle 503 that closes its confirmation is a recovery
    failure even when stored rows remain unchanged.
@@ -413,8 +418,9 @@ these are privileged readbacks, not ordinary authorization. Use `seed onboarding
 witnesses and `seed onboarding-legacy` for a dedicated unarchived Alpha Person with an in-progress null-template packet.
 History's unarchived Alpha is completed, so it cannot be reopened through the cancelled-only API.
 
-As Onboarding-only Operate, use `onboarding-request` to PUT valid checkbox reversal, a listed Paperwork stage and a
-unique note on terminal and inactive witnesses. Terminal status and inactivity do not prohibit these supported writes.
+As Onboarding-only Operate, use `onboarding-request` to PUT a valid checkbox reversal and a listed Paperwork stage on
+the in-progress legacy packet, and a unique note on it and on terminal and inactive witnesses. Terminal status and
+inactivity do not prohibit notes. A checkbox reversal or stage change on a terminal packet answers 409 (step 3).
 Require real status/body and exact saved fields, existing IDs/notes plus authoritative appended text/time/actor. Wrong
 step type, unknown stage and an active DELETE must reject without effects. With valid inactive DELETE bodies, require
 View, out-of-Group and foreign-target denial without changed rows. Use the legacy Person's native Personnel Edit modal

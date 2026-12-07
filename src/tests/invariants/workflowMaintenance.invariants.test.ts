@@ -55,7 +55,7 @@ function adminClient() {
 }
 
 describe('scheduled maintenance and notification invariants', () => {
-	it('PROVEN by exhaustion: every 2024-2025 run deletes only records archived at least the configured 1-120 months ago, and invalid settings fall back to 36', async () => {
+	it('PROVEN by exhaustion: every 2024-2025 run hands each deletion family the cutoff exactly the configured 1-120 months back, and invalid settings fall back to 36', async () => {
 		const configs = [
 			...INVALID_RETENTION.map((retentionMonths, index) => ({ id: `invalid-${index}`, retentionMonths })),
 			{ id: 'fraction', retentionMonths: 0.5 },

@@ -26,12 +26,13 @@ python3 scripts/ci/database.py --sql-test invariants_onboarding.sql
 
 ## Does my change touch a check?
 
-A check covers the modules it imports. Some import a module by path and some import its exports through a feature barrel such as `$features/personnel`, so search both ways:
+A check covers the modules it imports. Some import a module by path and some import its exports through a feature barrel such as `$features/personnel`, so search both ways. For a barrel such as `src/features/personnel/index.ts`, the path search uses its folder, `features/personnel`:
 
 ```sh
 file=src/features/personnel/import/personMatching.ts
 names=$(grep -oP '^export (declare )?(async )?(function\*?|const|let|class|abstract class|interface|type|enum) \K\w+' "$file" | paste -sd'|')
-grep -rl 'features/personnel/import/personMatching' --include='*.invariants.test.ts' src
+path=$(echo "${file#src/}" | sed -E 's/\.(ts|js)$//; s#/index$##')
+grep -rl "$path" --include='*.invariants.test.ts' src
 [ -n "$names" ] && grep -rlwE "$names" --include='*.invariants.test.ts' src
 ```
 

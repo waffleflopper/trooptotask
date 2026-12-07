@@ -29,7 +29,7 @@
 	import { ACCOUNT_FIELD_LABEL } from './accountFields';
 	import { hasPendingPasswordCompletion, reconciledPasswordState } from './passwordCompletion';
 	import {
-		PASSWORD_MAX_LENGTH,
+		PASSWORD_MAX_BYTES,
 		PASSWORD_MIN_LENGTH,
 		PASSWORD_MISMATCH_MESSAGE,
 		passwordChecklist
@@ -499,7 +499,7 @@
 					</Button>
 				</div>
 				<p class="font-mono text-xs text-muted-foreground">
-					{PASSWORD_MIN_LENGTH}–{PASSWORD_MAX_LENGTH} characters · upper, lower and a number
+					{PASSWORD_MIN_LENGTH}–{PASSWORD_MAX_BYTES} characters · upper, lower and a number
 				</p>
 			{:else if passwordMfaRequired}
 				<PasswordMfaChallenge

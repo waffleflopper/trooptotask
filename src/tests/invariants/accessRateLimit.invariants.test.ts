@@ -136,15 +136,12 @@ describe('access rate limit invariants', () => {
 		);
 	});
 
-	describe('counterexamples', () => {
-		it('PATCH writes to the organization API skip the 30-per-minute write budget and get the 60-per-minute catch-all', () => {
-			for (let n = 1; n <= 31; n++) {
-				expect(checkRateLimit('198.51.100.200', '/org/alpha/api/personnel', 'POST').limited).toBe(n > 30);
-			}
-			for (let n = 1; n <= 60; n++) {
-				expect(checkRateLimit('198.51.100.201', '/org/alpha/api/personnel', 'PATCH')).toEqual({ limited: false });
-			}
-			expect(checkRateLimit('198.51.100.201', '/org/alpha/api/personnel', 'PATCH')).toMatchObject({
+	it('PROVEN by exhaustion: every write method to the organization API spends the 30-per-minute write budget', () => {
+		['POST', 'PUT', 'PATCH', 'DELETE'].forEach((method, index) => {
+			const ip = `198.51.100.${200 + index}`;
+			for (let n = 1; n <= 30; n++)
+				expect(checkRateLimit(ip, '/org/alpha/api/personnel', method)).toEqual({ limited: false });
+			expect(checkRateLimit(ip, '/org/alpha/api/personnel', method)).toMatchObject({
 				limited: true,
 				retryAfterMs: 60_000
 			});

@@ -2,6 +2,7 @@
 	import PasswordMfaChallenge from '$features/identity/PasswordMfaChallenge.svelte';
 	import PasswordCompletion from '$features/identity/PasswordCompletion.svelte';
 	import {
+		passwordMaxLabel,
 		passwordRequirements,
 		hasPendingPasswordCompletion,
 		reconciledPasswordState,
@@ -355,7 +356,7 @@
 						<span class="sr-only">{requirements.minLength ? 'Met: ' : 'Needed: '}</span>At least 12 characters
 					</li>
 					<li class={requirements.maxLength ? 'text-success-foreground' : undefined}>
-						<span class="sr-only">{requirements.maxLength ? 'Met: ' : 'Needed: '}</span>72 characters or fewer
+						<span class="sr-only">{requirements.maxLength ? 'Met: ' : 'Needed: '}</span>{passwordMaxLabel(password)}
 					</li>
 					<li class={requirements.uppercase ? 'text-success-foreground' : undefined}>
 						<span class="sr-only">{requirements.uppercase ? 'Met: ' : 'Needed: '}</span>One uppercase letter

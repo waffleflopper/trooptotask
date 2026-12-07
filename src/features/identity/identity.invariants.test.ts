@@ -11,7 +11,12 @@ import {
 } from '$features/identity/mfaGate.server';
 import { isPublicRoute } from '$features/identity/publicRoutes.server';
 import { makePublicAppUrl, PublicAppOriginError } from '$features/identity/publicAppOrigin.server';
-import { PASSWORD_MAX_LENGTH, validatePassword } from '$features/identity/passwordPolicy';
+import {
+	PASSWORD_MAX_BYTES,
+	PASSWORD_MAX_BYTES_MESSAGE,
+	PASSWORD_MAX_LENGTH_MESSAGE,
+	validatePassword
+} from '$features/identity/passwordPolicy';
 import { classifyAccessRequestSetupState } from '$features/identity/accessRequestSetupState.server';
 import { revokedSetupLinkStatus } from '$features/identity/accountSetupLinks.server';
 import type {
@@ -321,14 +326,26 @@ describe('identity invariants', () => {
 		expect(cases).toBe(4 * 2 ** 7 * 4);
 	});
 
-	describe('counterexamples', () => {
-		it('validatePassword accepts a 72-character password that is 141 UTF-8 bytes, past the 72-byte bcrypt limit', () => {
-			const password = `Aa1${'é'.repeat(69)}`;
-			expect(password.length).toBe(PASSWORD_MAX_LENGTH);
-			expect(new TextEncoder().encode(password).length).toBe(141);
-			expect(validatePassword(password)).toBeNull();
-		});
+	it('validatePassword accepts a password only when its UTF-8 encoding fits the 72 bytes bcrypt reads, and says why when it does not', () => {
+		const password = fc
+			.array(fc.constantFrom('a', 'Z', '7', 'é', '日', '😀', ' '), { minLength: 12, maxLength: 80 })
+			.map((parts) => `Aa1${parts.join('')}`);
+		fc.assert(
+			fc.property(password, (candidate) => {
+				const bytes = new TextEncoder().encode(candidate).length;
+				const verdict = validatePassword(candidate);
+				if (bytes > PASSWORD_MAX_BYTES) {
+					expect(verdict).toBe(bytes === candidate.length ? PASSWORD_MAX_LENGTH_MESSAGE : PASSWORD_MAX_BYTES_MESSAGE);
+				} else {
+					expect(verdict).toBeNull();
+				}
+			})
+		);
+		expect(validatePassword(`Aa1${'é'.repeat(69)}`)).toBe(PASSWORD_MAX_BYTES_MESSAGE);
+		expect(validatePassword(`Aa1${'é'.repeat(34)}`)).toBeNull();
+	});
 
+	describe('counterexamples', () => {
 		it("a lapsed setup link reads 'expired' until cleanup retires it, then 'replaced'", () => {
 			const lapsed = setupLink({ expires_at: PAST });
 			const retired = setupLink({ expires_at: PAST, revoked_at: NOW.toISOString(), revocation_reason: 'cleanup' });

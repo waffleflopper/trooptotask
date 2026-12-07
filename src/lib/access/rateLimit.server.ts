@@ -38,7 +38,7 @@ const rules: RateLimitRule[] = [
 		pattern: /^\/org\/[^/]+\/api\//,
 		windowMs: 60 * 1000,
 		maxRequests: 30,
-		methods: ['POST', 'PUT', 'DELETE']
+		methods: ['POST', 'PUT', 'PATCH', 'DELETE']
 	},
 	{ pattern: /^\/admin\/api\/search$/, windowMs: 60_000, maxRequests: 30 },
 	{ pattern: /^\/admin\/api\/suspend$/, windowMs: 60_000 * 15, maxRequests: 10, methods: ['POST'] },

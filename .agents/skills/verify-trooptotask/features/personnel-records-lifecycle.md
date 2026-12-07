@@ -59,8 +59,9 @@ archives or restores a record while keeping its identity, permissions and retain
   share a question. It updates only the fields a row fills and differs on, and shows a replay as Unchanged with nothing
   to save.
 - `record-import-group-path`: a Group cell matches a Group's export path from the importer's visible roots first, then a
-  bare name; a bare name several Groups share asks `Which group?` with each path, and `Create` builds a missing
-  path, reusing the Groups that exist.
+  bare name; a bare name several Groups share asks `Which group?` with each path only when no export path matches the
+  cell first, so a top-level `HQ` takes the cell `HQ` over a sub-group `HQ`; and `Create` builds a missing path, reusing
+  the Groups that exist.
 - `record-export-roundtrip`: the roster's `Export` workbook re-imports as `Unchanged` rows with nothing to save, for
   People in a Group whose name holds `|` and for names with `’` or non-Latin-1 letters, and a Person's `Export records`
   downloads under their exact name.
@@ -350,7 +351,8 @@ the probe read the same IDs and compare explicit submitted fields. `$V rows pers
    from a name; the Calendar, Training and Critical Tasks imports keep it as written. Do not import this file.
 
    A cell equal to a Group's export path matches first, then a path typed in another letter case or spacing, then a bare
-   name. A legacy `Clinic / Lab` Group's Alpha Team
+   name. Each of those three passes asks only when it finds more than one Group, and a pass that finds one ends the
+   search. A legacy `Clinic / Lab` Group's Alpha Team
    resolves from `Clinic / Lab / Alpha Team`. If a separate Clinic, Lab and Alpha Team branch exports the same path,
    the value is ambiguous. Create reuses the longest existing export-path prefix and counts actual Group depth.
    Start Create for `New Platoon / Alpha Team` and `New Platoon / Bravo Team` together. Both children must save under

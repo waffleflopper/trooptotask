@@ -310,7 +310,7 @@ SELECT is_empty(
   $$ SELECT instant, zone.name FROM generate_series('2030-12-01'::timestamptz, '2030-12-03', interval '30 minutes') AS instant,
        pg_timezone_names AS zone
      WHERE (instant AT TIME ZONE zone.name)::date > calendar_private.latest_local_date(instant) $$,
-  'DB-C2: no time zone is ever on a later date than the cutoff, so a row after it has not started anywhere');
+  'DB-C2: no time zone is ever on a later date than the cutoff');
 SELECT is_empty(
   $$ SELECT instant FROM generate_series('2030-12-01'::timestamptz, '2030-12-03', interval '30 minutes') AS instant
      WHERE NOT EXISTS (

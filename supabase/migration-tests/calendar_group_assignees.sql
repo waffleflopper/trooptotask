@@ -12,6 +12,8 @@ INSERT INTO public.assignment_types(id,organization_id,name,short_name,assign_to
  ('b1000000-0000-4000-8000-000000000301','b1000000-0000-4000-8000-000000000101','Group Duty','GD','group'),
  ('b1000000-0000-4000-8000-000000000302','b1000000-0000-4000-8000-000000000102','Group Duty','GD','group'),
  ('b1000000-0000-4000-8000-000000000303','b1000000-0000-4000-8000-000000000101','Person Duty','PD','personnel');
+ALTER TABLE public.daily_assignments DISABLE TRIGGER lock_assignee_of_new_daily_assignment;
+ALTER TABLE public.daily_assignments DISABLE TRIGGER lock_assignee_of_changed_daily_assignment;
 INSERT INTO public.daily_assignments(id,organization_id,date,assignment_type_id,assignee_id) VALUES
  ('b1000000-0000-4000-8000-000000000401','b1000000-0000-4000-8000-000000000101','2026-09-18','b1000000-0000-4000-8000-000000000301','Alpha'),
  ('b1000000-0000-4000-8000-000000000402','b1000000-0000-4000-8000-000000000102','2026-09-18','b1000000-0000-4000-8000-000000000302','Alpha'),

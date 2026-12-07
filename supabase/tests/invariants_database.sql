@@ -156,9 +156,17 @@ SELECT results_eq(
 SELECT lives_ok(
   $$ UPDATE public.rating_scheme_entries SET notes = 'Edited note' WHERE id IN (pg_temp.u(911), pg_temp.u(912)) $$,
   'DB-C1: an edit of another field of a stored entry that breaks a rule is not refused');
+SELECT results_eq(
+  $$ SELECT notes FROM public.rating_scheme_entries WHERE id IN (pg_temp.u(911), pg_temp.u(912)) ORDER BY id $$,
+  $$ VALUES ('Edited note'::text), ('Edited note'::text) $$,
+  'DB-C1: both stored entries hold the edited note');
 SELECT lives_ok(
   $$ UPDATE public.rating_scheme_entries SET rater_person_id = NULL WHERE id = pg_temp.u(912) $$,
   'R-C1: clearing a rater is never refused');
+SELECT results_eq(
+  $$ SELECT rater_person_id FROM public.rating_scheme_entries WHERE id = pg_temp.u(912) $$,
+  $$ VALUES (NULL::uuid) $$,
+  'R-C1: the cleared rater is gone');
 SELECT throws_ok(
   $$ UPDATE public.rating_scheme_entries SET rating_period_start = '2028-01-01' WHERE id = pg_temp.u(911) $$,
   '23514', 'The rating period cannot end before it starts',
@@ -170,6 +178,10 @@ SELECT throws_ok(
 SELECT lives_ok(
   $$ UPDATE public.rating_scheme_entries SET rating_period_end = '2028-12-31' WHERE id = pg_temp.u(911) $$,
   'DB-C1: correcting the period of a stored reversed entry is accepted');
+SELECT results_eq(
+  $$ SELECT rating_period_start, rating_period_end FROM public.rating_scheme_entries WHERE id = pg_temp.u(911) $$,
+  $$ VALUES ('2027-12-31'::date, '2028-12-31'::date) $$,
+  'DB-C1: the corrected period is stored');
 SELECT throws_ok(
   $$ INSERT INTO public.rating_scheme_entries (organization_id, rated_person_id, eval_type, rating_period_start, rating_period_end)
      VALUES (pg_temp.u(101), pg_temp.u(301), 'OER', '2027-12-31', '2027-01-01') $$,
@@ -320,11 +332,18 @@ SELECT is_empty(
 
 INSERT INTO public.personnel (id, organization_id, group_id, rank, first_name, last_name, slug)
 VALUES (pg_temp.u(306), pg_temp.u(101), pg_temp.u(202), 'SPC', 'Cutoff', 'Person', 'invariant-cutoff-person');
+CREATE TEMP TABLE real_cutoff ON COMMIT DROP AS
+  SELECT pg_get_functiondef('calendar_private.latest_local_date(timestamp with time zone)'::regprocedure) AS definition;
+CREATE OR REPLACE FUNCTION calendar_private.latest_local_date(p_at timestamp with time zone) RETURNS date
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$ SELECT DATE '2001-05-10' $$;
 INSERT INTO public.daily_assignments (id, organization_id, assignment_type_id, date, assignee_id) VALUES
-  (pg_temp.u(931), pg_temp.u(101), pg_temp.u(401), calendar_private.latest_local_date(now()) - 1, pg_temp.u(306)::text),
-  (pg_temp.u(932), pg_temp.u(101), pg_temp.u(401), calendar_private.latest_local_date(now()), pg_temp.u(306)::text),
-  (pg_temp.u(933), pg_temp.u(101), pg_temp.u(401), calendar_private.latest_local_date(now()) + 1, pg_temp.u(306)::text);
+  (pg_temp.u(931), pg_temp.u(101), pg_temp.u(401), '2001-05-09', pg_temp.u(306)::text),
+  (pg_temp.u(932), pg_temp.u(101), pg_temp.u(401), '2001-05-10', pg_temp.u(306)::text),
+  (pg_temp.u(933), pg_temp.u(101), pg_temp.u(401), '2001-05-11', pg_temp.u(306)::text);
 DELETE FROM public.personnel WHERE id = pg_temp.u(306);
+DO $$ BEGIN EXECUTE (SELECT definition FROM real_cutoff); END $$;
 SELECT results_eq(
   $$ SELECT id FROM public.daily_assignments WHERE id IN (pg_temp.u(931), pg_temp.u(932), pg_temp.u(933)) ORDER BY id $$,
   $$ VALUES (pg_temp.u(931)), (pg_temp.u(932)) $$,

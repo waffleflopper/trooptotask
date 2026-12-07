@@ -51,6 +51,11 @@ SELECT lives_ok(
   $$UPDATE public.rating_scheme_entries SET notes = 'Edited' WHERE id IN
     ('c4d10000-0000-4000-8000-000000000602', 'c4d10000-0000-4000-8000-000000000603')$$,
   'an edit of another field of a stored entry that breaks a rule is not refused');
+SELECT results_eq(
+  $$SELECT notes FROM public.rating_scheme_entries WHERE id IN
+    ('c4d10000-0000-4000-8000-000000000602', 'c4d10000-0000-4000-8000-000000000603') ORDER BY id$$,
+  $$VALUES ('Edited'::text), ('Edited'::text)$$,
+  'both stored entries hold the edited note');
 SELECT throws_ok(
   $$INSERT INTO public.rating_scheme_entries (organization_id, rated_person_id, eval_type, senior_rater_person_id,
       rating_period_start, rating_period_end)

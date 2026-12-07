@@ -84,7 +84,12 @@ the Personnel-only denied actor and `orgOwner` for direct deletion.
    with actual dates, names, statuses and notes. Pure tests cover exact 0/30/31/60/61-day boundaries; these live
    examples cover the displayed buckets.
 2. **Create/edit, required fields and recovery.** With `ratingOperate`, open Add Entry, press **Add entry** with every
-   field empty and inspect the inline required-field errors and the focus on the first missing field. Select the seeded
+   field empty and inspect the inline required-field errors and the focus on the first missing field. The entry never
+   saves with the rated Soldier as their own Rater, Intermediate rater or Senior rater, or with a Thru date before the
+   start: the form shows `The rated Soldier cannot be their own rater` (and the intermediate and senior variants) under
+   that evaluator and `The rating period cannot end before it starts` under Thru date, as soon as the fields conflict,
+   and **Add entry** stays disabled. A direct POST that breaks either rule answers 400 with the same text and stores
+   nothing. A typed external name is never a self-rating. The database refuses both with 23514 on new rows. Select the seeded
    Officer/Warrant/NCO to check rank-based OER/WOER/NCOER suggestions, without rewriting the rank catalog. On a new
    entry, Annual start changes fill the anniversary-minus-one-day thru date; an explicitly edited thru date remains.
    Editing an existing entry's start never autofills its thru date. Pick an internal Alpha rater, or type a synthetic

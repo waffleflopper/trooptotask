@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '$lib/server/database';
 import { selectAllSupabaseRows } from '$lib/server/supabasePagination.server';
 import type { RatingSchemePersistence } from '../contracts';
-import { lifecycleFailure } from './ratingSchemeLifecycleFailure.server';
+import { lifecycleFailure, ratingRuleFailure } from './ratingSchemeLifecycleFailure.server';
 import {
 	mapRatingSchemeEntry,
 	ratingSchemeCreateValues,
@@ -29,7 +29,7 @@ export function createSupabaseRatingSchemePersistence(client: SupabaseClient, or
 			const { data, error } = await client
 				.from('rating_scheme_entries')
 				.select(
-					'rated_person_id,rater_person_id,senior_rater_person_id,intermediate_rater_person_id,reviewer_person_id'
+					'rated_person_id,rater_person_id,senior_rater_person_id,intermediate_rater_person_id,reviewer_person_id,rating_period_start,rating_period_end'
 				)
 				.eq('organization_id', orgId)
 				.eq('id', id)
@@ -44,7 +44,9 @@ export function createSupabaseRatingSchemePersistence(client: SupabaseClient, or
 						raterPersonId: data.rater_person_id,
 						seniorRaterPersonId: data.senior_rater_person_id,
 						intermediateRaterPersonId: data.intermediate_rater_person_id,
-						reviewerPersonId: data.reviewer_person_id
+						reviewerPersonId: data.reviewer_person_id,
+						ratingPeriodStart: data.rating_period_start,
+						ratingPeriodEnd: data.rating_period_end
 					}
 				: null;
 		},
@@ -76,7 +78,10 @@ export function createSupabaseRatingSchemePersistence(client: SupabaseClient, or
 				.insert({ ...ratingSchemeCreateValues(input), organization_id: orgId })
 				.select(RATING_SCHEME_SELECT)
 				.single();
-			if (error) throw new Error(error.message);
+			if (error) {
+				ratingRuleFailure(error);
+				throw new Error(error.message);
+			}
 			return mapRatingSchemeEntry(data as RatingSchemeRow);
 		},
 		async update(id, patch) {
@@ -87,7 +92,10 @@ export function createSupabaseRatingSchemePersistence(client: SupabaseClient, or
 				.eq('id', id)
 				.select(RATING_SCHEME_SELECT)
 				.maybeSingle();
-			if (error) throw new Error(error.message);
+			if (error) {
+				ratingRuleFailure(error);
+				throw new Error(error.message);
+			}
 			return data ? mapRatingSchemeEntry(data as RatingSchemeRow) : null;
 		},
 		async delete(id) {

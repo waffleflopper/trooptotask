@@ -6,6 +6,7 @@ import {
 	getExtendedAnnualWarning,
 	getReportTypesForEvalType
 } from './ratingScheme';
+import { ratingSchemeRuleProblems, type RatingSchemeRuleProblem } from './ratingSchemeEntryRules';
 
 export type EvaluatorDraft =
 	| { kind: 'empty' }
@@ -41,6 +42,8 @@ export interface RatingSchemeEntryDraftView {
 	reportTypeLabel: string;
 	eaWarning: string | null;
 	missingRequired: RatingSchemeRequiredField[];
+	/** Rules the filled-in fields break: the rated Soldier as their own rater, or a period that ends before it starts. */
+	problems: RatingSchemeRuleProblem[];
 	canSave: boolean;
 }
 
@@ -127,6 +130,7 @@ export function getRatingSchemeEntryDraftView(draft: RatingSchemeEntryDraft): Ra
 		? (reportTypeOptions.find((option) => option.value === draft.reportType)?.label ?? draft.reportType)
 		: 'Select report type...';
 	const missingRequired = getMissingRequired(draft);
+	const problems = getRuleProblems(draft);
 
 	return {
 		reportTypeOptions,
@@ -138,7 +142,8 @@ export function getRatingSchemeEntryDraftView(draft: RatingSchemeEntryDraft): Ra
 			draft.ratingPeriodEnd
 		),
 		missingRequired,
-		canSave: missingRequired.length === 0
+		problems,
+		canSave: missingRequired.length === 0 && problems.length === 0
 	};
 }
 
@@ -165,6 +170,21 @@ export function buildRatingSchemeEntrySaveData(draft: RatingSchemeEntryDraft): R
 		notes: draft.notes.trim() || null,
 		reportType: draft.reportType || null
 	};
+}
+
+function evaluatorPersonId(evaluator: EvaluatorDraft): string | null {
+	return evaluator.kind === 'person' ? evaluator.personId || null : null;
+}
+
+function getRuleProblems(draft: RatingSchemeEntryDraft): RatingSchemeRuleProblem[] {
+	return ratingSchemeRuleProblems({
+		ratedPersonId: draft.ratedPersonId,
+		raterPersonId: evaluatorPersonId(draft.rater),
+		intermediateRaterPersonId: draft.showIntermediate ? evaluatorPersonId(draft.intermediateRater) : null,
+		seniorRaterPersonId: evaluatorPersonId(draft.seniorRater),
+		ratingPeriodStart: draft.ratingPeriodStart,
+		ratingPeriodEnd: draft.ratingPeriodEnd
+	});
 }
 
 function hasEvaluator(evaluator: EvaluatorDraft): boolean {

@@ -680,6 +680,36 @@ describe('database invariants the TypeScript relies on', () => {
 		},
 		SCAN_TIMEOUT_MS
 	);
+
+	it('HOLDS (tested): the Rating Scheme create schema refuses what the two Rating Scheme CHECK constraints refuse', () => {
+		const rated = '00000000-0000-4000-8000-0000000000a1';
+		const entry = {
+			ratedPersonId: rated,
+			evalType: 'OER',
+			ratingPeriodStart: '2027-01-01',
+			ratingPeriodEnd: '2027-12-31'
+		};
+		expect(ratingSchemeEntryCreateSchema.safeParse(entry).success).toBe(true);
+		expect(ratingSchemeEntryCreateSchema.safeParse({ ...entry, ratingPeriodEnd: '2027-01-01' }).success).toBe(true);
+		expect(
+			ratingSchemeEntryCreateSchema.safeParse({
+				...entry,
+				ratingPeriodStart: '2027-12-31',
+				ratingPeriodEnd: '2027-01-01'
+			}).success
+		).toBe(false);
+		for (const field of ['raterPersonId', 'intermediateRaterPersonId', 'seniorRaterPersonId']) {
+			expect(ratingSchemeEntryCreateSchema.safeParse({ ...entry, [field]: rated }).success, field).toBe(false);
+		}
+		const constraint = (name: string) => SCHEMA.split('\n').find((row) => row.includes(`CONSTRAINT ${name} CHECK`));
+		expect(constraint('rating_scheme_entries_period_order_check')).toMatch(
+			/rating_period_start <= .*rating_period_end/
+		);
+		const noSelfRating = constraint('rating_scheme_entries_no_self_rating_check') ?? '';
+		for (const column of ['rater_person_id', 'intermediate_rater_person_id', 'senior_rater_person_id']) {
+			expect(noSelfRating, column).toMatch(new RegExp(`${column} IS DISTINCT FROM .*rated_person_id`));
+		}
+	});
 });
 
 describe('counterexamples', () => {
@@ -690,17 +720,4 @@ describe('counterexamples', () => {
 		},
 		SCAN_TIMEOUT_MS
 	);
-
-	it('DB-C1: the Rating Scheme create schema accepts a period that ends before it starts', () => {
-		const reversed = {
-			ratedPersonId: '00000000-0000-4000-8000-0000000000a1',
-			evalType: 'OER',
-			ratingPeriodStart: '2027-12-31',
-			ratingPeriodEnd: '2027-01-01'
-		};
-		expect(ratingSchemeEntryCreateSchema.parse(reversed)).toMatchObject({
-			ratingPeriodStart: '2027-12-31',
-			ratingPeriodEnd: '2027-01-01'
-		});
-	});
 });

@@ -7,7 +7,11 @@ import {
 	type RatingSchemeEntry,
 	type WorkflowStatus
 } from '$features/rating-scheme/rating-scheme.types';
-import { createRatingSchemeEntry } from '$features/rating-scheme/server/ratingSchemeEntryOperations.server';
+import {
+	changeRatingSchemeRater,
+	createRatingSchemeEntry,
+	updateRatingSchemeEntry
+} from '$features/rating-scheme/server/ratingSchemeEntryOperations.server';
 import { createTestContext } from '$features/rating-scheme/server/ratingSchemePersistence.test-support.server';
 import { workflowMoves, type WorkflowRoles } from '$features/rating-scheme/utils/evaluationWorkflow';
 import {
@@ -22,6 +26,7 @@ import {
 import { groupRatingSchemeEntries } from '$features/rating-scheme/utils/ratingSchemeGroups';
 import { parseDate } from '$lib/utils/dates';
 import { addDays, daysBetween, fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
+import { RequestFailure } from '$lib/errors';
 
 const RATED = '00000000-0000-4000-8000-0000000000a1';
 const OTHER = '00000000-0000-4000-8000-0000000000a2';
@@ -207,6 +212,164 @@ describe('rating scheme grouping invariants', () => {
 	});
 });
 
+describe('rating scheme entry rule invariants', () => {
+	const PERIOD_START = '2026-01-01';
+	const base = { evalType: 'NCOER', ratingPeriodStart: PERIOD_START, ratingPeriodEnd: '2026-12-31' };
+	function seededContext() {
+		const ctx = createTestContext();
+		ctx.store.seed(
+			'personnel',
+			[RATED, OTHER].map((id, index) => ({
+				id,
+				organization_id: ctx.auth.orgId,
+				rank: 'SGT',
+				last_name: `Person${index}`,
+				first_name: 'Pat',
+				group_id: null
+			}))
+		);
+		return ctx;
+	}
+	const evaluator = fc.constantFrom<string | null | undefined>(RATED, RATED.toUpperCase(), OTHER, null, undefined);
+	const day = fc.constantFrom('2025-12-31', '2026-01-01', '2026-06-15', '2026-12-31', '2027-01-01');
+	// Independent of ratingSchemeRuleProblems: what the rule says, written out.
+	const breaksARule = (spec: {
+		rater?: string | null;
+		intermediate?: string | null;
+		senior?: string | null;
+		start: string;
+		end: string;
+	}) => [spec.rater, spec.intermediate, spec.senior].some((id) => id?.toLowerCase() === RATED) || spec.end < spec.start;
+	const failureOf = async (run: Promise<unknown>) => {
+		try {
+			await run;
+			return null;
+		} catch (error) {
+			return error;
+		}
+	};
+
+	it('HOLDS (tested): the server saves an entry exactly when no rater, intermediate rater or senior rater is the rated Soldier and the period does not end before it starts', async () => {
+		await fc.assert(
+			fc.asyncProperty(evaluator, evaluator, evaluator, day, day, async (rater, intermediate, senior, start, end) => {
+				const ctx = seededContext();
+				const failure = await failureOf(
+					createRatingSchemeEntry(ctx, {
+						...base,
+						ratedPersonId: RATED,
+						raterPersonId: rater,
+						intermediateRaterPersonId: intermediate,
+						seniorRaterPersonId: senior,
+						ratingPeriodStart: start,
+						ratingPeriodEnd: end
+					})
+				);
+				const stored = await ctx.ratingScheme.countEntries();
+				if (breaksARule({ rater, intermediate, senior, start, end })) {
+					expect(failure).toBeInstanceOf(RequestFailure);
+					expect(failure).toMatchObject({ status: 400 });
+					expect(stored).toBe(0);
+				} else {
+					expect(failure).toBeNull();
+					expect(stored).toBe(1);
+				}
+			}),
+			{ numRuns: 300 }
+		);
+	});
+
+	it('HOLDS (tested): an edit leaves a saved entry that follows the rules, or is refused and changes nothing', async () => {
+		await fc.assert(
+			fc.asyncProperty(evaluator, evaluator, evaluator, day, day, async (rater, intermediate, senior, start, end) => {
+				const ctx = seededContext();
+				const saved = await createRatingSchemeEntry(ctx, {
+					...base,
+					ratedPersonId: RATED,
+					raterPersonId: OTHER,
+					seniorRaterPersonId: OTHER
+				});
+				const failure = await failureOf(
+					updateRatingSchemeEntry(ctx, {
+						id: saved.id,
+						raterPersonId: rater,
+						intermediateRaterPersonId: intermediate,
+						seniorRaterPersonId: senior,
+						ratingPeriodStart: start,
+						ratingPeriodEnd: end
+					})
+				);
+				const after = (await ctx.ratingScheme.findWriteReference(saved.id))!;
+				if (breaksARule({ rater, intermediate, senior, start, end })) {
+					expect(failure).toMatchObject({ status: 400 });
+					expect(after).toMatchObject({ raterPersonId: OTHER, ratingPeriodStart: PERIOD_START });
+				} else {
+					expect(failure).toBeNull();
+					expect(after).toMatchObject({ ratingPeriodStart: start, ratingPeriodEnd: end });
+				}
+			}),
+			{ numRuns: 300 }
+		);
+	});
+
+	it('HOLDS (tested): an edit that sends only one date is checked against the other saved date', async () => {
+		const ctx = seededContext();
+		const saved = await createRatingSchemeEntry(ctx, { ...base, ratedPersonId: RATED, raterPersonId: OTHER });
+		await expect(updateRatingSchemeEntry(ctx, { id: saved.id, ratingPeriodEnd: '2025-12-31' })).rejects.toMatchObject({
+			status: 400,
+			message: 'The rating period cannot end before it starts'
+		});
+		await expect(updateRatingSchemeEntry(ctx, { id: saved.id, ratingPeriodStart: '2027-01-01' })).rejects.toMatchObject(
+			{
+				status: 400
+			}
+		);
+		await expect(updateRatingSchemeEntry(ctx, { id: saved.id, ratingPeriodEnd: PERIOD_START })).resolves.toMatchObject({
+			ratingPeriodEnd: PERIOD_START
+		});
+	});
+
+	it('HOLDS (tested): an edit that moves the entry to another rated Soldier is checked against the saved raters', async () => {
+		const ctx = seededContext();
+		const saved = await createRatingSchemeEntry(ctx, { ...base, ratedPersonId: RATED, raterPersonId: OTHER });
+		await expect(updateRatingSchemeEntry(ctx, { id: saved.id, ratedPersonId: OTHER })).rejects.toMatchObject({
+			status: 400,
+			message: 'The rated Soldier cannot be their own rater'
+		});
+	});
+
+	it('HOLDS (tested): changing the rater to the rated Soldier is refused before anything is saved', async () => {
+		const ctx = seededContext();
+		const saved = await createRatingSchemeEntry(ctx, { ...base, ratedPersonId: RATED, raterPersonId: OTHER });
+		await expect(
+			changeRatingSchemeRater(ctx, saved.id, { changeDate: '2026-06-30', raterPersonId: RATED })
+		).rejects.toMatchObject({ status: 400, message: 'The rated Soldier cannot be their own rater' });
+		expect(await ctx.ratingScheme.countEntries()).toBe(1);
+	});
+
+	it('HOLDS (tested): the entry form cannot be saved when the rated Soldier is their own rater, intermediate rater or senior rater, or the period ends before it starts', () => {
+		const draft = createRatingSchemeEntryDraft(null);
+		draft.ratedPersonId = RATED;
+		draft.rater = { kind: 'person', personId: RATED };
+		draft.seniorRater = { kind: 'person', personId: RATED };
+		draft.showIntermediate = true;
+		draft.intermediateRater = { kind: 'person', personId: RATED.toUpperCase() };
+		draft.ratingPeriodStart = '2026-12-31';
+		draft.ratingPeriodEnd = '2026-01-01';
+		const view = getRatingSchemeEntryDraftView(draft);
+		expect(view).toMatchObject({ missingRequired: [], canSave: false });
+		expect(view.problems.map((problem) => problem.field).toSorted()).toEqual(
+			['intermediateRater', 'rater', 'ratingPeriodEnd', 'seniorRater'].toSorted()
+		);
+
+		draft.rater = { kind: 'person', personId: OTHER };
+		draft.seniorRater = { kind: 'external', name: 'Col Smith' };
+		draft.showIntermediate = false;
+		draft.ratingPeriodStart = '2026-01-01';
+		draft.ratingPeriodEnd = '2026-01-01';
+		expect(getRatingSchemeEntryDraftView(draft)).toMatchObject({ problems: [], canSave: true });
+	});
+});
+
 describe('rating scheme counterexamples', () => {
 	function seededContext() {
 		const ctx = createTestContext();
@@ -225,46 +388,12 @@ describe('rating scheme counterexamples', () => {
 	}
 
 	describe('counterexamples', () => {
-		it('the server saves an evaluation whose rater and senior rater are the rated Soldier', async () => {
-			const saved = await createRatingSchemeEntry(seededContext(), {
-				ratedPersonId: RATED,
-				evalType: 'NCOER',
-				raterPersonId: RATED,
-				seniorRaterPersonId: RATED,
-				ratingPeriodStart: '2026-01-01',
-				ratingPeriodEnd: '2026-12-31'
-			});
-			expect(saved).toMatchObject({ ratedPersonId: RATED, raterPersonId: RATED, seniorRaterPersonId: RATED });
-		});
-
 		it('the server saves two evaluations that rate each other, a two-person rating cycle', async () => {
 			const ctx = seededContext();
 			const base = { evalType: 'NCOER', ratingPeriodStart: '2026-01-01', ratingPeriodEnd: '2026-12-31' };
 			const first = await createRatingSchemeEntry(ctx, { ...base, ratedPersonId: RATED, raterPersonId: OTHER });
 			const second = await createRatingSchemeEntry(ctx, { ...base, ratedPersonId: OTHER, raterPersonId: RATED });
 			expect([first.raterPersonId, second.raterPersonId]).toEqual([OTHER, RATED]);
-		});
-
-		it('the server saves a rating period that ends before it starts', async () => {
-			const saved = await createRatingSchemeEntry(seededContext(), {
-				ratedPersonId: RATED,
-				evalType: 'NCOER',
-				raterPersonId: OTHER,
-				seniorRaterPersonId: OTHER,
-				ratingPeriodStart: '2026-12-31',
-				ratingPeriodEnd: '2026-01-01'
-			});
-			expect(saved).toMatchObject({ ratingPeriodStart: '2026-12-31', ratingPeriodEnd: '2026-01-01' });
-		});
-
-		it('the entry form lets a Soldier be their own rater and senior rater', () => {
-			const draft = createRatingSchemeEntryDraft(null);
-			draft.ratedPersonId = RATED;
-			draft.rater = { kind: 'person', personId: RATED };
-			draft.seniorRater = { kind: 'person', personId: RATED };
-			draft.ratingPeriodStart = '2026-01-01';
-			draft.ratingPeriodEnd = '2026-12-31';
-			expect(getRatingSchemeEntryDraftView(draft)).toMatchObject({ missingRequired: [], canSave: true });
 		});
 
 		it('the Extended Annual warning fires for exactly 15 months and stays silent for 15 months and a day', () => {

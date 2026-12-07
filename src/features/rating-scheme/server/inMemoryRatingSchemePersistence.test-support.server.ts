@@ -56,7 +56,9 @@ export function createUncheckedRatingSchemeStorage(
 						raterPersonId: row.rater_person_id,
 						seniorRaterPersonId: row.senior_rater_person_id,
 						intermediateRaterPersonId: row.intermediate_rater_person_id,
-						reviewerPersonId: row.reviewer_person_id
+						reviewerPersonId: row.reviewer_person_id,
+						ratingPeriodStart: row.rating_period_start,
+						ratingPeriodEnd: row.rating_period_end
 					}
 				: null;
 		},

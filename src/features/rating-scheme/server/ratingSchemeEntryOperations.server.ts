@@ -24,6 +24,7 @@ import { validateUUID } from '$lib/server/validation';
 import { policyResourceForGroup, requireFeaturePolicy, requireGovernancePolicy } from '$lib/access/index.server';
 import { RequestFailure } from '$lib/errors';
 import { issueMessage } from '$lib/utils/inputSchemas';
+import { ratingSchemeRuleProblems, type RatingSchemeRuleInput } from '../utils/ratingSchemeEntryRules';
 
 export { ratingSchemeEntryCreateSchema, ratingSchemeEntryUpdateSchema } from './ratingSchemeEntryMapping.server';
 
@@ -108,6 +109,30 @@ async function requireEvaluatorReferences(
 	}
 }
 
+// The entry as it will be saved: the saved entry with every field the edit sends laid over it. A field sent as an empty
+// string or null clears the saved value, matching ratingSchemePatchValues.
+function ratingRuleInputAfterEdit(
+	current: RatingSchemeWriteReference,
+	patch: RatingSchemePatchValues
+): RatingSchemeRuleInput {
+	const sent = (value: string | null | undefined, saved: string | null): string | null =>
+		value === undefined ? saved : value || null;
+	return {
+		ratedPersonId: patch.ratedPersonId ?? current.ratedPersonId,
+		raterPersonId: sent(patch.raterPersonId, current.raterPersonId),
+		intermediateRaterPersonId: sent(patch.intermediateRaterPersonId, current.intermediateRaterPersonId),
+		seniorRaterPersonId: sent(patch.seniorRaterPersonId, current.seniorRaterPersonId),
+		ratingPeriodStart: patch.ratingPeriodStart ?? current.ratingPeriodStart,
+		ratingPeriodEnd: patch.ratingPeriodEnd ?? current.ratingPeriodEnd
+	};
+}
+
+function requireRatingRulesHold(entry: RatingSchemeRuleInput): void {
+	const problems = ratingSchemeRuleProblems(entry);
+	if (problems.length)
+		throw new RequestFailure(400, [...new Set(problems.map((problem) => problem.message))].join('; '));
+}
+
 async function requireRatingSchemeUpdatePolicy(
 	ctx: RatingSchemeEntryWriteContext,
 	resource: PolicyResource,
@@ -164,6 +189,7 @@ export async function updateRatingSchemeEntry(
 		await requireRatingSchemeUpdatePolicy(ctx, await policyResourceForRatedPerson(ctx, validated.ratedPersonId), id);
 	}
 
+	requireRatingRulesHold(ratingRuleInputAfterEdit(current, validated));
 	await requireEvaluatorReferences(ctx, validated, current);
 	const entry = await ctx.ratingScheme.update(id, validated);
 	if (!entry) throw new RequestFailure(404, 'Rating Scheme entry not found');
@@ -208,6 +234,7 @@ export async function changeRatingSchemeRater(
 ): Promise<RatingSchemeRaterChangeResult> {
 	const change = parseEntryInput(ratingSchemeRaterChangeSchema, data);
 	const current = await requireEntryUpdatePolicy(ctx, id);
+	requireRatingRulesHold({ ratedPersonId: current.ratedPersonId, raterPersonId: change.raterPersonId });
 	await requireEvaluatorReferences(ctx, { raterPersonId: change.raterPersonId }, current);
 	return ctx.ratingScheme.changeRater(id, change);
 }

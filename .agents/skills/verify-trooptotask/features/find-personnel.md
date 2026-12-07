@@ -590,8 +590,9 @@ scoped actors retain their baseline grants.
 
 22. **Mixed-service rank order.** Run this step last, because a branch cannot be removed. `restart` this worker first,
     so Unassigned holds only the fixture Person. As `orgOwner` add Navy and Air Force under Settings → Ranks
-    (`+ Add a branch`), import `Rank,Last name,First name` rows `SMSgt`, `PO1`, `SGT`, `TSgt`, `CPO`, `SSgt`, `PO3`,
-    `SrA`, `PFC`, `A1C`, `SCPO` with no Group, and click `Sort by Rank` in `Group` view: the Unassigned group reads
+    (`+ Add a branch`), import `Rank,Last name,First name` rows for the ranks `SMSgt`, `PO1`, `SGT`, `TSgt`, `CPO`, `SSgt`, `PO3`,
+    `SrA`, `PFC`, `A1C`, `SCPO` with no Group, each with first name `Pat` and last name `Rank01` through `Rank11` in
+    that order (`SMSgt,Rank01,Pat`), and click `Sort by Rank` in `Group` view: the Unassigned group reads
     `SCPO`, `SMSgt`, `CPO`, `PO1`, `TSgt`, `SSgt`, `SGT`, `PO3`, `SrA`, `SPC`, `A1C`, `PFC`. The header sorts by the
     Organization's catalog. Within a pay grade it compares the stored tie-break first, and the fixture stores `SGT` with
     5 and an added branch's `SSgt` with 0. Time away sorts by the built-in catalog, where both hold 0 and `Sergeant`

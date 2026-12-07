@@ -377,6 +377,19 @@ describe('buildTrainingBriefing hot-spot grid', () => {
 		expect(filtered({ trainingTypeIds: ['cpr'] })).toMatchObject({ columns: ['cpr'], total: 50 });
 		expect(filtered({ trainingTypeIds: ['opt'] })).toMatchObject({ columns: [], total: null });
 	});
+
+	it('marks a cell whose displayed drop reaches the alert threshold', () => {
+		const people = crew('s', 22, ALPHA);
+		const input = briefingInput({
+			personnel: people,
+			types: [trainingType('cpr', { name: 'CPR' })],
+			records: people.map((p, index) => record(p.id, 'cpr', index < 2 ? '2026-10-01' : VALID))
+		});
+
+		const [cell] = buildTrainingBriefing(input).grid.rows[0].cells;
+
+		expect(cell).toMatchObject({ today: { percent: 100 }, horizon: { percent: 90 }, drop: 10, dropAlert: true });
+	});
 });
 
 describe('buildTrainingBriefing focus areas', () => {

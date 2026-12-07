@@ -27,7 +27,7 @@ function extractDiagnosticString(err: unknown): string {
 		const parts = [`name=${err.name}`, `message=${withoutRowValues(err.message)}`];
 
 		if (err.stack) {
-			parts.push(`stack=${stackWithoutRowValues(err.stack, err.message).split('\n').slice(0, 5).join('\n')}`);
+			parts.push(`stack=${stackWithoutRowValues(err.stack, err).split('\n').slice(0, 5).join('\n')}`);
 		}
 
 		return parts.join(' ');
@@ -67,8 +67,9 @@ function maskEmails(value: string): string {
 		while (start > end && LOCAL_CHAR.test(value[start - 1])) start -= 1;
 		EMAIL_DOMAIN.lastIndex = at + 1;
 		const domain = EMAIL_DOMAIN.exec(value);
-		if (start === at || !domain) continue;
-		masked += `${value.slice(end, start)}[email]`;
+		const touchesPrevious = end > 0 && start === end;
+		if (!domain || (start === at && !touchesPrevious)) continue;
+		if (!touchesPrevious) masked += `${value.slice(end, start)}[email]`;
 		end = at + 1 + domain[0].length;
 		at = end - 1;
 	}
@@ -88,9 +89,11 @@ function maskNumbers(value: string): string {
 	return masked + value.slice(end);
 }
 
-function stackWithoutRowValues(stack: string, message: string): string {
-	const found = message ? stack.indexOf(message) : -1;
-	if (found === -1) return withoutRowValues(stack);
-	const framesFrom = found + message.length;
+function stackWithoutRowValues(stack: string, { name, message }: Error): string {
+	const header = message ? `${name}: ${message}` : name;
+	const framesFrom = header.length;
+	if (!stack.startsWith(header) || (framesFrom < stack.length && stack[framesFrom] !== '\n')) {
+		return withoutRowValues(stack);
+	}
 	return withoutRowValues(stack.slice(0, framesFrom)) + stack.slice(framesFrom);
 }

@@ -409,14 +409,14 @@ function buildForecast(analysis: Analysis): BriefingForecast {
 function summarize(entries: Entry[], horizonDays: number, goal: number) {
 	const readyToday = countReadyAt(entries, 0);
 	const readyAtHorizon = countReadyAt(entries, horizonDays);
-	const lost = readyToday - readyAtHorizon;
 	const today = readiness(readyToday, entries.length, goal);
 	const horizon = readiness(readyAtHorizon, entries.length, goal);
+	const drop = dropPoints(today, horizon);
 	return {
 		today,
 		horizon,
-		drop: dropPoints(today, horizon),
-		dropAlert: lost > 0 && lost * 100 >= DROP_ALERT_POINTS * entries.length
+		drop,
+		dropAlert: drop !== null && drop >= DROP_ALERT_POINTS
 	};
 }
 

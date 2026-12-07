@@ -120,6 +120,15 @@ describe('text and boundary utility invariants', () => {
 		expect(sanitizeErrorForLog('Invite failed for ops@localhost')).toBe('Invite failed for [email]');
 	});
 
+	it('sanitizeErrorForLog leaves no part of two addresses written with nothing between them', () => {
+		fc.assert(
+			fc.property(emailLike, emailLike, (first, second) => {
+				expect(sanitizeErrorForLog(`Invite failed for ${first}${second}`)).toMatch(/^Invite failed for (\[email\])+$/);
+			})
+		);
+		expect(sanitizeErrorForLog('Invite failed for a@b.comx@y.com')).toBe('Invite failed for [email]');
+	});
+
 	it('sanitizeErrorForLog masks a run of 7 or more digits as a whole, and an SSN-shaped number whatever its separator', () => {
 		fc.assert(
 			fc.property(digitRun, ssnLike, (digits, ssn) => {

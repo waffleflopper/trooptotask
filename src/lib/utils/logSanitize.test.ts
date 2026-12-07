@@ -88,6 +88,17 @@ describe('sanitizeErrorForLog', () => {
 		expect(sanitizeErrorForLog(err)).toBe('name=Error message=save failed stack=Error: Key (name)=[?]');
 	});
 
+	it('redacts the whole stack when the current message is only a prefix of the stack header', () => {
+		const err = new Error('Key (name)=(SECRET) already exists.');
+		err.stack = `Error: ${err.message}\n    at save (file.ts:1:2)`;
+		err.message = 'Key (name)';
+
+		const sanitized = sanitizeErrorForLog(err);
+
+		expect(sanitized).not.toContain('SECRET');
+		expect(sanitized).toBe('name=Error message=Key (name) stack=Error: Key (name)=[?]');
+	});
+
 	it('ignores nested payload fields that are not allowlisted', () => {
 		const sanitized = sanitizeErrorForLog({
 			message: 'failed',

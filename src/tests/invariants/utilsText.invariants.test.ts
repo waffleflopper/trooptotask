@@ -33,6 +33,7 @@ const unicodeName = fc.oneof(
 		'Nguyễn_Văn.xlsx',
 		'李雷 export.xlsx',
 		'a😀b.xlsx',
+		'say ＂hi＂ ＼ ﹨.xlsx',
 		"x\"; filename*=UTF-8''evil"
 	),
 	fc.string({ unit: 'grapheme', minLength: 1, maxLength: 40 })
@@ -199,6 +200,18 @@ describe('text and boundary utility invariants', () => {
 				);
 			})
 		);
+	});
+
+	it('a character that folds to a quote or backslash never puts a bare one in the ASCII filename fallback', () => {
+		for (const [char, encoded] of [
+			['＂', '%EF%BC%82'],
+			['＼', '%EF%BC%BC'],
+			['﹨', '%EF%B9%A8']
+		]) {
+			expect(contentDispositionAttachment(`a${char}b.xlsx`)).toBe(
+				`attachment; filename="a_b.xlsx"; filename*=UTF-8''a${encoded}b.xlsx`
+			);
+		}
 	});
 
 	it('every exported string, number and boolean reads back from the workbook as written, and an empty string as an empty cell', async () => {

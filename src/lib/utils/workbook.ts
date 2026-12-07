@@ -102,7 +102,7 @@ export function contentDispositionAttachment(filename: string): string {
 	const ascii = safe
 		.normalize('NFKD')
 		.replace(/\p{M}/gu, '')
-		.replace(/[^\x20-\x7e]/g, '_');
+		.replace(/[^\x20-\x7e]|["\\]/g, '_');
 	if (ascii === safe) return `attachment; filename="${safe}"`;
 	const encoded = encodeURIComponent(safe).replace(
 		/['()*]/g,

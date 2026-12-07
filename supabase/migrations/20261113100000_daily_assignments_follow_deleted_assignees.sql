@@ -13,6 +13,9 @@ CREATE FUNCTION calendar_private.delete_assignments_of_deleted_assignees() RETUR
     SET search_path TO ''
     AS $$
 BEGIN
+  IF pg_catalog.current_setting('transaction_isolation') <> 'read committed' THEN
+    RAISE EXCEPTION 'Deleting Personnel or Groups requires READ COMMITTED' USING ERRCODE = '25001';
+  END IF;
   DELETE FROM public.daily_assignments AS assignment
   USING deleted_assignees AS deleted
   WHERE assignment.organization_id = deleted.organization_id

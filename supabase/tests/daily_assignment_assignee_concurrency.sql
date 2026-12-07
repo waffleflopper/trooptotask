@@ -550,6 +550,61 @@ SELECT is(pg_temp.assignee_outcome('deleter'), 'OK',
   'the Organization deletion that waited for the numbers completes');
 SELECT dblink_exec('deleter', 'ROLLBACK');
 
+SELECT dblink_exec('fixture', $fixture$
+  INSERT INTO public.groups(id,organization_id,name) VALUES
+    ('a5510000-0000-4000-8000-000000000210','a5510000-0000-4000-8000-000000000101','Snapshot Group');
+  INSERT INTO public.personnel(id,organization_id,group_id,rank,first_name,last_name,mos,slug) VALUES
+    ('a5510000-0000-4000-8000-000000000321','a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000202','SGT','Race','Person 321','68W','assignee-race-321'),
+    ('a5510000-0000-4000-8000-000000000322','a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000202','SGT','Race','Person 322','68W','assignee-race-322');
+$fixture$);
+SELECT dblink_exec('deleter', 'BEGIN ISOLATION LEVEL REPEATABLE READ');
+SELECT * FROM dblink('deleter', 'SELECT count(*)::integer FROM public.daily_assignments') AS result(seen integer);
+SELECT dblink_exec('fixture', $fixture$
+  INSERT INTO public.daily_assignments(organization_id,assignment_type_id,date,assignee_id) VALUES
+    ('a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000401',(now() AT TIME ZONE 'UTC')::date + 40,'a5510000-0000-4000-8000-000000000321'),
+    ('a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000402',(now() AT TIME ZONE 'UTC')::date + 40,'a5510000-0000-4000-8000-000000000210');
+$fixture$);
+SELECT dblink_send_query('deleter', $call$
+  WITH removed AS (
+    DELETE FROM public.personnel WHERE id='a5510000-0000-4000-8000-000000000321' RETURNING id
+  ) SELECT count(*) FROM removed
+$call$);
+SELECT ok(pg_temp.assignee_outcome('deleter') LIKE '%Deleting Personnel or Groups requires READ COMMITTED%',
+  'a repeatable-read Person deletion is refused, because it cannot see a later assignment');
+SELECT dblink_exec('deleter', 'COMMIT');
+SELECT dblink_exec('deleter', 'BEGIN ISOLATION LEVEL REPEATABLE READ');
+SELECT dblink_send_query('deleter', $call$
+  WITH removed AS (
+    DELETE FROM public.groups WHERE id='a5510000-0000-4000-8000-000000000210' RETURNING id
+  ) SELECT count(*) FROM removed
+$call$);
+SELECT ok(pg_temp.assignee_outcome('deleter') LIKE '%Deleting Personnel or Groups requires READ COMMITTED%',
+  'a repeatable-read Group deletion is refused');
+SELECT dblink_exec('deleter', 'COMMIT');
+SELECT is((SELECT kept FROM dblink('fixture', $query$
+  SELECT (SELECT count(*) FROM public.personnel WHERE id='a5510000-0000-4000-8000-000000000321')::text || ','
+    || (SELECT count(*) FROM public.groups WHERE id='a5510000-0000-4000-8000-000000000210')::text || ','
+    || (SELECT count(*) FROM public.daily_assignments WHERE assignee_id IN
+      ('a5510000-0000-4000-8000-000000000321','a5510000-0000-4000-8000-000000000210'))::text
+$query$) AS result(kept text)), '1,1,2',
+  'the refused deletions leave the assignees and their assignments');
+
+SELECT dblink_exec('saver', 'BEGIN ISOLATION LEVEL REPEATABLE READ');
+SELECT dblink_exec('saver', 'SET LOCAL ROLE authenticated');
+SELECT dblink_exec('saver', $$SET LOCAL request.jwt.claim.sub='a5510000-0000-4000-8000-000000000001'$$);
+SELECT * FROM dblink('saver', 'SELECT count(*)::integer FROM public.personnel') AS result(seen integer);
+SELECT dblink_exec('fixture', $$DELETE FROM public.personnel WHERE id='a5510000-0000-4000-8000-000000000322'$$);
+SELECT dblink_send_query('saver', $call$
+  WITH saved AS (
+    INSERT INTO public.daily_assignments(organization_id,assignment_type_id,date,assignee_id) VALUES
+      ('a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000401',(now() AT TIME ZONE 'UTC')::date + 41,'a5510000-0000-4000-8000-000000000322')
+    RETURNING id
+  ) SELECT count(*) FROM saved
+$call$);
+SELECT ok(pg_temp.assignee_outcome('saver') LIKE '%could not serialize access%',
+  'a repeatable-read save naming a Person deleted after its snapshot is refused by the assignee lock');
+SELECT dblink_exec('saver', 'COMMIT');
+
 SELECT dblink_exec('fixture', $cleanup$
   DELETE FROM public.organizations WHERE id='a5510000-0000-4000-8000-000000000101';
   DELETE FROM auth.users WHERE id='a5510000-0000-4000-8000-000000000001';

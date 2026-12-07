@@ -10,7 +10,8 @@ const MAX_LOG_LENGTH = 1000;
 const TRUNCATED_MARKER = '… [truncated]';
 const LOG_OBJECT_KEYS = ['name', 'message', 'code', 'details', 'hint'] as const;
 const FAILING_ROW = /Failing row contains\s*\([\s\S]*/i;
-const KEY_VALUE = /\)=\((?:[\s\S]*\)(?=[\s.,;]|$)|[\s\S]*)/g;
+const KEY_VALUE =
+	/\)=\((?:[\s\S]*\)(?= already exists| is not present in table| is still referenced from table| conflicts with existing key)|[\s\S]*\)(?=[\s.,;]|$)|[\s\S]*)/g;
 
 export function sanitizeErrorForLog(err: unknown): string {
 	const extracted = extractDiagnosticString(err);
@@ -99,5 +100,5 @@ function stackWithoutRowValues(stack: string, { name, message }: Error): string 
 	const frames = stack.slice(header.length).split('\n');
 	const framesOnly = frames[0] === '' && frames.slice(1).every((line) => STACK_FRAME.test(line));
 	if (!stack.startsWith(header) || !framesOnly) return withoutRowValues(stack);
-	return withoutRowValues(header) + frames.map(withoutRowValues).join('\n');
+	return withoutRowValues(header) + withoutRowValues(stack.slice(header.length));
 }

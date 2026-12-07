@@ -86,7 +86,8 @@ describe('sanitizeErrorForLog', () => {
 			['Key (name)=(SECRET) already exists.', 'save failed'],
 			['Key (name)=(SECRET) already exists.', 'Key (name)'],
 			['Key (name)=(x)\nKey (a)=(SECRET) already exists.', 'Key (name)=(x)'],
-			['first line\n    at message text\nKey (a)=(first line\nSECRET) already exists.', 'first line']
+			['first line\n    at message text\nKey (a)=(first line\nSECRET) already exists.', 'first line'],
+			['first line\n    at Key (a)=(first:1:2\n    at SECRET:1:2)', 'first line']
 		];
 		for (const [captured, current] of cases) {
 			const err = new Error(captured);
@@ -114,6 +115,18 @@ describe('sanitizeErrorForLog', () => {
 
 		expect(sanitizeErrorForLog(injected)).not.toContain('SECRET');
 		expect(sanitizeErrorForLog(frameless)).toBe('name=Error message=x stack=Error: Key (a)=[?] already exists.');
+	});
+
+	it('keeps the Postgres sentence after a key value, even when the value holds that sentence', () => {
+		expect(sanitizeErrorForLog({ details: 'Key (name)=(x) already exists (see docs).' })).toBe(
+			'details=Key (name)=[?] already exists (see docs).'
+		);
+		expect(sanitizeErrorForLog({ details: 'Key (name)=(a) already exists\nSECRET) already exists.' })).toBe(
+			'details=Key (name)=[?] already exists.'
+		);
+		expect(sanitizeErrorForLog({ details: 'Key (c)=(1) conflicts with existing key (c)=(2).' })).toBe(
+			'details=Key (c)=[?] conflicts with existing key (c)=[?].'
+		);
 	});
 
 	it('keeps scoped package paths in stack frames readable', () => {

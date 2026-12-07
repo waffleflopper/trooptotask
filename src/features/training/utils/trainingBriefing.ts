@@ -130,6 +130,11 @@ function percent(part: number, whole: number): number | null {
 	return whole === 0 ? null : Math.floor((part * 100) / whole);
 }
 
+function dropPoints(today: BriefingReadiness, horizon: BriefingReadiness): number | null {
+	if (today.percent === null || horizon.percent === null) return null;
+	return today.ready === horizon.ready ? 0 : Math.max(1, today.percent - horizon.percent);
+}
+
 function compareText(a: string, b: string): number {
 	return a < b ? -1 : a > b ? 1 : 0;
 }
@@ -405,10 +410,12 @@ function summarize(entries: Entry[], horizonDays: number, goal: number) {
 	const readyToday = countReadyAt(entries, 0);
 	const readyAtHorizon = countReadyAt(entries, horizonDays);
 	const lost = readyToday - readyAtHorizon;
+	const today = readiness(readyToday, entries.length, goal);
+	const horizon = readiness(readyAtHorizon, entries.length, goal);
 	return {
-		today: readiness(readyToday, entries.length, goal),
-		horizon: readiness(readyAtHorizon, entries.length, goal),
-		drop: percent(lost, entries.length),
+		today,
+		horizon,
+		drop: dropPoints(today, horizon),
 		dropAlert: lost > 0 && lost * 100 >= DROP_ALERT_POINTS * entries.length
 	};
 }
@@ -690,7 +697,7 @@ function bottomLineSentence(analysis: Analysis, drop: number | null): string {
 	const { input, cliff, horizonEnd } = analysis;
 	const lapsing = analysis.bucketLapses.reduce((total, lapses) => total + lapses, 0);
 	if (lapsing === 0) return `Nothing lapses before ${dayLabel(horizonEnd)}.`;
-	const sentence = `If no one renews, ${input.scopeName} loses ${drop} points in ${input.horizonDays} days.`;
+	const sentence = `If no one renews, ${input.scopeName} loses ${drop} ${drop === 1 ? 'point' : 'points'} in ${input.horizonDays} days.`;
 	if (!cliff?.highlighted) return sentence;
 	const range = cliffRange(analysis, cliff);
 	const share =
@@ -743,7 +750,7 @@ export function trainingMatrixGaps(input: TrainingReadinessInput): TrainingMatri
 export function buildTrainingBriefing(input: TrainingBriefingInput): TrainingBriefing {
 	const analysis = analyze(input);
 	const summary = readinessSummary(input, analysis.entries);
-	const drop = percent(summary.today.ready - summary.horizon.ready, summary.today.applicable);
+	const drop = dropPoints(summary.today, summary.horizon);
 	return {
 		bottomLine: {
 			scopeName: input.scopeName,

@@ -10,7 +10,7 @@ import {
 } from '$features/training/utils/trainingStatus';
 import { dueSoonByType } from '$features/training/utils/dueSoon';
 import { renewalTimeline } from '$features/training/utils/trainingRenewalTimeline';
-import { summarizeTrainingReadiness } from '$features/training/utils/trainingBriefing';
+import { buildTrainingBriefing, summarizeTrainingReadiness } from '$features/training/utils/trainingBriefing';
 import { buildPersonnelTrainingReadiness } from '$features/training/utils/personnelTrainingItems';
 import { validateTrainingTypeDraft, newTrainingTypeDraft } from '$features/training/utils/trainingTypeDraft';
 import { currencyStatus } from '$lib/domain/currencyStatus';
@@ -451,6 +451,48 @@ describe('training aggregate invariants', () => {
 			goalPercent: 88
 		});
 		expect(summary.today).toEqual({ ready: 7, applicable: 8, percent: 87, band: 'near' });
+	});
+
+	it('a lapse inside the horizon never reads as a drop of 0 points, among 200 requirements', () => {
+		const personnel = Array.from({ length: 200 }, (_, index) => ({ ...person, id: `p${index}` }));
+		const type = trainingType({ expirationDateOnly: true });
+		for (const [expired, lapsing, today, horizon, drop, loses] of [
+			[0, 1, 100, 99, 1, '1 point'],
+			[1, 1, 99, 99, 1, '1 point'],
+			[0, 3, 100, 98, 2, '2 points'],
+			[1, 0, 99, 99, 0, null]
+		] as const) {
+			const records = personnel.map(({ id }, index) =>
+				record(
+					id,
+					type.id,
+					null,
+					index < expired ? '2025-12-01' : index < expired + lapsing ? '2026-01-15' : '2027-01-01'
+				)
+			);
+			const { bottomLine, grid } = buildTrainingBriefing({
+				personnel,
+				groups: [{ id: 'g1', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 }],
+				types: [type],
+				records,
+				filters: {},
+				asOf: '2026-01-01',
+				horizonDays: 30,
+				goalPercent: 90,
+				rowsBy: 'group',
+				scopeName: 'Alpha'
+			});
+			expect([bottomLine.today.percent, bottomLine.horizon.percent]).toEqual([today, horizon]);
+			expect([bottomLine.drop, grid.total.drop, grid.rows[0].drop, grid.rows[0].cells[0].drop]).toEqual([
+				drop,
+				drop,
+				drop,
+				drop
+			]);
+			expect(bottomLine.sentence).toBe(
+				loses ? `If no one renews, Alpha loses ${loses} in 30 days.` : 'Nothing lapses before 31 Jan.'
+			);
+		}
 	});
 
 	describe('counterexamples', () => {

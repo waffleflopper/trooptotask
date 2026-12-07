@@ -653,4 +653,64 @@ describe('onboarding invariants', () => {
 			expect(grid.columns.map((item) => item.id)).toEqual([ids[0], ids[1], ids[2], ids[3]]);
 		}
 	});
+
+	it('HOLDS (tested): tied packet steps are listed in the order of their template steps, which the matrix uses', () => {
+		const template: OnboardingTemplate = {
+			id: TEMPLATE_ID,
+			orgId: ORG,
+			name: 'New Soldier',
+			description: null,
+			createdAt: null,
+			isDefault: true
+		};
+		const copy = fc.record({
+			templateStepId: fc.uuid(),
+			progressId: fc.uuid(),
+			sortOrder: fc.integer({ min: 0, max: 1 })
+		});
+		fc.assert(
+			fc.property(
+				fc
+					.uniqueArray(copy, { selector: (item) => item.templateStepId, minLength: 2 })
+					.filter((copies) => new Set(copies.map((item) => item.progressId)).size === copies.length),
+				(copies) => {
+					const saved = toPacket({
+						id: ONBOARDING_ID,
+						personnel_id: 'person',
+						started_at: '2026-06-01',
+						status: 'in_progress',
+						template_id: TEMPLATE_ID,
+						onboarding_step_progress: copies.map((item) => ({
+							id: item.progressId,
+							onboarding_id: ONBOARDING_ID,
+							template_step_id: item.templateStepId,
+							step_name: item.templateStepId,
+							step_type: 'checkbox',
+							sort_order: item.sortOrder,
+							completed: false,
+							active: true,
+							progress_changed_at: '2026-06-01T12:00:00Z'
+						}))
+					} as Parameters<typeof toPacket>[0]);
+					const templateSteps: OnboardingTemplateStep[] = copies.map((item) => ({
+						id: item.templateStepId,
+						templateId: TEMPLATE_ID,
+						name: item.templateStepId,
+						description: null,
+						stepType: 'checkbox',
+						trainingTypeId: null,
+						stages: null,
+						sortOrder: item.sortOrder
+					}));
+					const [grid] = buildPacketMatrix([saved], [template], templateSteps, TODAY).grids;
+					const columns = grid.columns.map((item) => item.id);
+					for (const listed of [saved.steps, activeStepsInOrder(saved)]) {
+						expect(listed.map((item) => item.templateStepId)).toEqual(columns);
+					}
+					expect(finalSteps(saved).map((item) => item.name)).toEqual(columns);
+					expect(summarizePacket(saved, TODAY).focus?.templateStepId).toBe(columns[0]);
+				}
+			)
+		);
+	});
 });

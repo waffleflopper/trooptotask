@@ -4,7 +4,8 @@ import { byStepOrder } from './onboardingStepOrder';
 
 const step = fc.record({
 	id: fc.uuid().map((value) => value.toLowerCase()),
-	sortOrder: fc.integer({ min: 0, max: 3 })
+	sortOrder: fc.integer({ min: 0, max: 3 }),
+	templateStepId: fc.constantFrom(null, '00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000f2')
 });
 
 describe('byStepOrder', () => {
@@ -14,6 +15,20 @@ describe('byStepOrder', () => {
 		const later = { id: '00000000-0000-4000-8000-000000000000', sortOrder: 3 };
 		expect([later, second, first].sort(byStepOrder)).toEqual([first, second, later]);
 		expect([later, first, second].sort(byStepOrder)).toEqual([first, second, later]);
+	});
+
+	it('breaks a tie between copies of template steps in the order of those template steps', () => {
+		const copyOfFirst = {
+			id: '00000000-0000-4000-8000-000000000009',
+			sortOrder: 2,
+			templateStepId: '00000000-0000-4000-8000-0000000000f1'
+		};
+		const copyOfSecond = {
+			id: '00000000-0000-4000-8000-000000000008',
+			sortOrder: 2,
+			templateStepId: '00000000-0000-4000-8000-0000000000f2'
+		};
+		expect([copyOfSecond, copyOfFirst].sort(byStepOrder)).toEqual([copyOfFirst, copyOfSecond]);
 	});
 
 	it('is a total order, so any arrangement of the same steps sorts to the same list', () => {

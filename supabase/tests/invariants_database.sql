@@ -267,14 +267,11 @@ SELECT throws_ok(
   $$ UPDATE public.groups SET organization_id = pg_temp.u(102) WHERE id = pg_temp.u(203) $$,
   '23514', 'A Group cannot move to another Organization',
   'DB-C3: an owner of both Organizations cannot move Group Gamma from A to B');
-SELECT lives_ok(
-  $$ UPDATE public.groups SET name = 'Gamma Renamed', organization_id = pg_temp.u(101) WHERE id = pg_temp.u(203) $$,
-  'DB-C3: a Group can still be renamed, and written with the Organization it already has');
 RESET ROLE;
 SELECT results_eq(
   $$ SELECT name, organization_id FROM public.groups WHERE id = pg_temp.u(203) $$,
-  $$ VALUES ('Gamma Renamed'::text, pg_temp.u(101)) $$,
-  'DB-C3: Gamma still belongs to A');
+  $$ VALUES ('Gamma'::text, pg_temp.u(101)) $$,
+  'DB-C3: Gamma still belongs to A after the refused move');
 SELECT results_eq(
   $$ SELECT m.access_scope_group_ids, g.organization_id
      FROM public.organization_memberships m JOIN public.groups g ON g.id = ANY (m.access_scope_group_ids)
@@ -287,6 +284,16 @@ SELECT results_eq(
      WHERE a.assignment_type_id = pg_temp.u(402) AND a.date = '2029-04-01' $$,
   $$ VALUES (pg_temp.u(101), pg_temp.u(101)) $$,
   'DB-C3: an A daily assignment still names a Group of A');
+SELECT pg_temp.act(1);
+SET LOCAL ROLE authenticated;
+SELECT lives_ok(
+  $$ UPDATE public.groups SET name = 'Gamma Renamed', organization_id = pg_temp.u(101) WHERE id = pg_temp.u(203) $$,
+  'DB-C3: a Group can still be renamed, and written with the Organization it already has');
+RESET ROLE;
+SELECT results_eq(
+  $$ SELECT name, organization_id FROM public.groups WHERE id = pg_temp.u(203) $$,
+  $$ VALUES ('Gamma Renamed'::text, pg_temp.u(101)) $$,
+  'DB-C3: the renamed Group belongs to A');
 
 SELECT * FROM finish();
 ROLLBACK;

@@ -2,9 +2,17 @@ import { globSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RequestEvent } from '@sveltejs/kit';
 
-const { calls, requireActiveOrganization } = vi.hoisted(() => {
+const { admission, calls, requireActiveOrganization } = vi.hoisted(() => {
 	const calls: string[] = [];
+	const admitted = {
+		status: 'admitted',
+		actor: { userId: 'u-1' },
+		mfaPending: false,
+		hasTwoFactor: false,
+		authFlow: null
+	};
 	return {
+		admission: { admitted, current: admitted as Record<string, unknown> },
 		calls,
 		requireActiveOrganization: vi.fn(async (_locals: unknown, orgId: string) => {
 			calls.push(`admit:${orgId}`);
@@ -23,13 +31,7 @@ vi.mock('$features/identity/contracts', () => ({ signInPathFor: () => '/auth/log
 vi.mock('$features/identity/index.server', () => ({
 	createAuthCookieWriter: () => ({ setAll: () => {}, markResponseGenerated: () => {} }),
 	readIdentitySession: async () => ({ status: 'ok', session: null, user: null }),
-	readIdentityAdmission: async () => ({
-		status: 'admitted',
-		actor: { userId: 'u-1' },
-		mfaPending: false,
-		hasTwoFactor: false,
-		authFlow: null
-	})
+	readIdentityAdmission: async () => admission.current
 }));
 vi.mock('$features/organization/index.server', () => ({ requireActiveOrganization }));
 vi.mock('$lib/server/adapters/errorCapture.server', () => ({
@@ -68,6 +70,7 @@ function event(routeId: string, method: string, ip = `10.0.${clientNumber >> 8}.
 }
 
 afterEach(() => {
+	admission.current = admission.admitted;
 	calls.length = 0;
 	requireActiveOrganization.mockClear();
 });
@@ -94,7 +97,7 @@ describe('access route invariants', () => {
 			}
 	});
 
-	it('PROVEN by exhaustion: a rate-limited request never resolves and every response carries the security headers', async () => {
+	it('PROVEN by exhaustion: a rate-limited request never resolves and every response returned through the hook carries the security headers', async () => {
 		const resolve = vi.fn(async () => new Response('ok'));
 		const statuses: number[] = [];
 		for (let n = 0; n <= 10; n++) {
@@ -106,5 +109,25 @@ describe('access route invariants', () => {
 		}
 		expect(statuses).toEqual([...Array(10).fill(200), 429]);
 		expect(resolve).toHaveBeenCalledTimes(10);
+	});
+
+	describe('counterexamples', () => {
+		it('ACC-28: an identity-admission 303 redirect or error is thrown out of the hook before the security-header loop, so the hook sets no headers on it', async () => {
+			const resolve = vi.fn(async () => new Response('ok'));
+			admission.current = { status: 'redirect', code: 303, location: '/auth/login' };
+			await expect(handle({ event: event('/auth/login', 'GET', '192.0.2.81'), resolve })).rejects.toMatchObject({
+				status: 303,
+				location: '/auth/login'
+			});
+			admission.current = { status: 'unavailable', code: 503, message: 'down' };
+			await expect(handle({ event: event('/auth/login', 'GET', '192.0.2.82'), resolve })).rejects.toMatchObject({
+				status: 503
+			});
+			admission.current = { status: 'redirect', code: 302, location: '/auth/login' };
+			const returned = await handle({ event: event('/auth/login', 'GET', '192.0.2.83'), resolve });
+			expect(returned.status).toBe(302);
+			expect(returned.headers.get('X-Frame-Options')).toBe('DENY');
+			expect(resolve).not.toHaveBeenCalled();
+		});
 	});
 });

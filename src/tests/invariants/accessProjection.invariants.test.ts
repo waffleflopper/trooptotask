@@ -149,9 +149,9 @@ describe('access projection invariants', () => {
 					['scopeSetGroupIds', '11111111-1111-4111-8111-111111111111']
 				])
 			);
-			expect(command.membershipRole).not.toBe('owner');
+			expect(command.membershipRole).toBe(membershipRole === 'admin' ? 'admin' : 'member');
 			const storage = memberAccessCommandToStorage(command);
-			if (command.membershipRole === 'admin') {
+			if (membershipRole === 'admin') {
 				expect(storage).toMatchObject({ role: 'admin', memberPreset: 'editor', accessScopeKind: 'organization' });
 			}
 		}

@@ -15,8 +15,8 @@ import {
 } from '$features/calendar/utils/calendarRange';
 import { lastFirstSplitter, rosterPersonReference } from '$features/personnel';
 import { parseImportDate } from '$lib/components/patterns/import-flow';
-import { formatDate } from '$lib/utils/dates';
-import { addDays, toDayNumber, VIEWER_DAY_DRIFT_FROM_UTC } from '$lib/utils/dayNumber';
+import { formatDate, parseDate } from '$lib/utils/dates';
+import { addDays, fromDayNumber, toDayNumber, VIEWER_DAY_DRIFT_FROM_UTC } from '$lib/utils/dayNumber';
 
 const BASE = '2026-12-24';
 const ENDPOINT_ORDERING_SPAN_DAYS = 16;
@@ -82,7 +82,7 @@ describe('calendar range invariants', () => {
 		}
 	});
 
-	it('PROVEN by exhaustion: the bootstrap holds the month view for every viewer day within the drift, 2024..2027', () => {
+	it('PROVEN by exhaustion: for a shared anchor, the bootstrap holds the month view for every viewer day within the drift, 2024..2027', () => {
 		const within = (outer: Range, inner: Range) =>
 			outer.rangeStart <= inner.rangeStart && inner.rangeEnd <= outer.rangeEnd;
 		for (let year = 2024; year <= 2027; year++) {
@@ -103,6 +103,30 @@ describe('calendar range invariants', () => {
 				}
 			}
 		}
+	});
+
+	it('PROVEN by exhaustion over every server day 2024..2027 and drift -1..1, with no anchor cookie: the bootstrap holds the viewer’s month view exactly when the viewer is not in an earlier month than the server', () => {
+		const within = (outer: Range, inner: Range) =>
+			outer.rangeStart <= inner.rangeStart && inner.rangeEnd <= outer.rangeEnd;
+		const monthOf = (day: string) => day.slice(0, 7);
+		let crossMonth = 0;
+		for (let day = toDayNumber('2024-01-01'); day <= toDayNumber('2027-12-31'); day++) {
+			const serverToday = fromDayNumber(day);
+			const initial = initialCalendarCoverage(parseDate(serverToday), serverToday);
+			for (let drift = -VIEWER_DAY_DRIFT_FROM_UTC; drift <= VIEWER_DAY_DRIFT_FROM_UTC; drift++) {
+				const viewerToday = addDays(serverToday, drift);
+				const need = calendarViewCoverage(parseDate(viewerToday), 'month', viewerToday);
+				const held = within(initial.availability, need.availability) && within(initial.assignments, need.assignments);
+				const notBehind = monthOf(viewerToday) >= monthOf(serverToday);
+				if (monthOf(viewerToday) !== monthOf(serverToday)) crossMonth++;
+				if (held !== notBehind) {
+					expect.fail(
+						`server ${serverToday} viewer ${viewerToday}: held ${held}, ${JSON.stringify({ initial, need })}`
+					);
+				}
+			}
+		}
+		expect(crossMonth).toBeGreaterThan(0);
 	});
 
 	it('reread requests cover every day once, merge across collections, and stay within 366 days', async () => {
@@ -241,6 +265,21 @@ describe('calendar range invariants', () => {
 				}),
 				{ numRuns: 40 }
 			);
+		});
+	});
+
+	describe('counterexamples', () => {
+		it('CAL-27: with no anchor cookie, a viewer one day behind the server across a month boundary finds the bootstrap holding the wrong months, so the first view reads again', () => {
+			const initial = initialCalendarCoverage(parseDate('2027-01-01'), '2027-01-01');
+			const need = calendarViewCoverage(parseDate('2026-12-31'), 'month', '2026-12-31');
+			expect(initial.assignments).toEqual({ rangeStart: '2027-01-01', rangeEnd: '2027-02-28' });
+			expect(initial.availability).toEqual({ rangeStart: '2026-12-31', rangeEnd: '2027-02-28' });
+			expect(need.assignments).toEqual({ rangeStart: '2026-12-01', rangeEnd: '2026-12-31' });
+			expect(need.availability).toEqual({ rangeStart: '2026-12-01', rangeEnd: '2026-12-31' });
+			expect(getCalendarRangeGaps(initial.assignments, need.assignments)).toEqual([need.assignments]);
+			expect(getCalendarRangeGaps(initial.availability, need.availability)).toEqual([
+				{ rangeStart: '2026-12-01', rangeEnd: '2026-12-30' }
+			]);
 		});
 	});
 });

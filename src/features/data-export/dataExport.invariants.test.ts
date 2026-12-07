@@ -3,12 +3,37 @@ import { FEATURE_KEYS, featureExportNote, type FeatureKey } from '$lib/access/fe
 import { disabledExportAreaKeys } from '$features/data-export/exportAreas';
 import { loadOrganizationExportPayload } from '$features/data-export/organizationExport.server';
 import { buildOrganizationDataExportWorkbook } from '$features/data-export/organizationExportWorkbook.server';
-import {
-	ORGANIZATION_DATA_EXPORT_AREA_KEYS,
-	ORGANIZATION_DATA_EXPORT_SECTIONS
-} from '$features/data-export/organizationDataExportManifest.server';
+import { ORGANIZATION_DATA_EXPORT_SECTIONS } from '$features/data-export/organizationDataExportManifest.server';
 
 const ORG_ID = '11111111-1111-4111-8111-111111111111';
+
+const TABLES_REMOVED_BY_FEATURE: Record<FeatureKey, string[]> = {
+	training: [
+		'sign_in_rosters',
+		'training_types',
+		'personnel_trainings',
+		'personnel_training_history',
+		'training_views'
+	],
+	criticalTasks: ['ict_tasks', 'personnel_ict_completions'],
+	evaluations: ['rating_scheme_entries'],
+	onboarding: [
+		'onboarding_templates',
+		'onboarding_template_steps',
+		'personnel_onboardings',
+		'onboarding_step_progress'
+	],
+	lossesAndAwards: [],
+	eventsAndTaskings: [
+		'calendar_events',
+		'calendar_event_activity',
+		'calendar_taskings',
+		'calendar_tasking_activity',
+		'calendar_tasking_participants',
+		'calendar_tasking_equipment',
+		'calendar_tasking_checklist_items'
+	]
+};
 
 const featureSubsets: FeatureKey[][] = Array.from({ length: 2 ** FEATURE_KEYS.length }, (_, mask) =>
 	FEATURE_KEYS.filter((_, bit) => mask & (2 ** bit))
@@ -27,9 +52,9 @@ describe('data export invariants', () => {
 	it('PROVEN by exhaustion over all 64 feature-switch combinations: the export holds exactly the enabled areas, each section once, with true row counts', async () => {
 		const rowsFor = (key: string) => key.length % 3;
 		for (const disabledFeatures of featureSubsets) {
-			const omitted = disabledExportAreaKeys(disabledFeatures);
+			const removedTables = new Set(disabledFeatures.flatMap((key) => TABLES_REMOVED_BY_FEATURE[key]));
 			const payload = await loadOrganizationExportPayload(ORG_ID, { ...sectionReads(rowsFor), disabledFeatures });
-			const expected = ORGANIZATION_DATA_EXPORT_SECTIONS.filter((section) => !omitted.has(section.areaKey));
+			const expected = ORGANIZATION_DATA_EXPORT_SECTIONS.filter((section) => !removedTables.has(section.table));
 			expect(Object.keys(payload.sections)).toEqual(expected.map((section) => section.key));
 			expect(payload.sectionInventory.map((row) => [row.key, row.rowCount])).toEqual(
 				expected.map((section) => [section.key, rowsFor(section.key)])
@@ -50,12 +75,16 @@ describe('data export invariants', () => {
 		}
 	});
 
-	it('PROVEN by exhaustion: a turned-off feature removes a real export area, or the export holds none of its records', () => {
+	it('PROVEN by exhaustion: a turned-off feature removes exactly the sections named for it by hand, and every such table is in the manifest', () => {
+		const manifestTables = ORGANIZATION_DATA_EXPORT_SECTIONS.map((section) => section.table);
 		for (const key of FEATURE_KEYS) {
-			const [area] = disabledExportAreaKeys([key]);
-			if ((ORGANIZATION_DATA_EXPORT_AREA_KEYS as readonly string[]).includes(area)) continue;
-			expect(key).toBe('lossesAndAwards');
-			expect(ORGANIZATION_DATA_EXPORT_SECTIONS.filter((section) => /award|loss/i.test(section.table))).toEqual([]);
+			expect(manifestTables).toEqual(expect.arrayContaining(TABLES_REMOVED_BY_FEATURE[key]));
+			const areas = disabledExportAreaKeys([key]);
+			const removed = ORGANIZATION_DATA_EXPORT_SECTIONS.filter((section) => areas.has(section.areaKey)).map(
+				(section) => section.table
+			);
+			expect(removed.sort()).toEqual([...TABLES_REMOVED_BY_FEATURE[key]].sort());
 		}
+		expect(ORGANIZATION_DATA_EXPORT_SECTIONS.filter((section) => /award|loss/i.test(section.table))).toEqual([]);
 	});
 });

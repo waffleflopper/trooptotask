@@ -46,6 +46,18 @@ function inZone<T>(timeZone: string, run: () => T): T {
 	}
 }
 
+const SCAN_STEP_MS = 900_000;
+const MAX_LOCAL_OFFSET_MS = 14 * 3_600_000;
+const MIN_LOCAL_OFFSET_MS = 12 * 3_600_000;
+
+function localDateExists(timeZone: string, day: string): boolean {
+	const dayStart = toDayNumber(day) * DAY_MS;
+	for (let at = dayStart - MAX_LOCAL_OFFSET_MS; at < dayStart + DAY_MS + MIN_LOCAL_OFFSET_MS; at += SCAN_STEP_MS) {
+		if (localDateIn(timeZone, new Date(at)) === day) return true;
+	}
+	return false;
+}
+
 const dayIn = (first: string, last: string) =>
 	fc.integer({ min: toDayNumber(first), max: toDayNumber(last) }).map((day) => fromDayNumber(day));
 const instant = fc.integer({ min: Date.UTC(1971, 0, 1), max: Date.UTC(2099, 11, 31) }).map((ms) => new Date(ms));
@@ -94,13 +106,16 @@ describe('date utility invariants', () => {
 
 	it('startOfDayIn and startOfNextDayIn tile time: each day window holds only that local date and meets the next', () => {
 		fc.assert(
-			fc.property(fc.constantFrom(...ZONES), dayIn('1971-01-01', '2099-12-31'), (zone, day) => {
+			fc.property(fc.constantFrom(...ZONES), instant, (zone, at) => {
+				const day = localDateIn(zone, at);
 				const start = startOfDayIn(zone, day);
 				const next = startOfNextDayIn(zone, day);
 				expect(next.getTime()).toBe(startOfDayIn(zone, addDays(day, 1)).getTime());
 				expect(localDateIn(zone, start)).toBe(day);
 				expect(localDateIn(zone, new Date(next.getTime() - 1))).toBe(day);
-				expect(localDateIn(zone, new Date(start.getTime() - 1))).toBe(addDays(day, -1));
+				if (localDateExists(zone, addDays(day, -1))) {
+					expect(localDateIn(zone, new Date(start.getTime() - 1))).toBe(addDays(day, -1));
+				}
 			}),
 			{ numRuns: 60 }
 		);
@@ -132,7 +147,7 @@ describe('date utility invariants', () => {
 		);
 	});
 
-	it('PROVEN by exhaustion over every day 2000..2100 and 1..12, 24, 36, 60 or 84 months: retentionCutoff is N calendar months back, clamped to month end', () => {
+	it('PROVEN by exhaustion over every day 2000..2100 and 1..12, 24, 36, 60 or 84 months: retentionCutoff is N calendar months back, clamped to month end, same time of day, and never earlier than the previous day’s at that time of day', () => {
 		for (const months of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 24, 36, 60, 84]) {
 			let previous = '';
 			for (let day = toDayNumber('2000-01-01'); day <= toDayNumber('2100-12-31'); day++) {
@@ -174,7 +189,30 @@ describe('date utility invariants', () => {
 		);
 	});
 
+	it('a local date no instant has (Apia 2011-12-30, Kiritimati 1994-12-31) starts at the first local time that exists, as an empty window', () => {
+		const apiaJump = Date.UTC(2011, 11, 30, 10);
+		expect(localDateExists('Pacific/Apia', '2011-12-30')).toBe(false);
+		expect(localDateIn('Pacific/Apia', new Date(apiaJump - 1))).toBe('2011-12-29');
+		expect(localDateIn('Pacific/Apia', new Date(apiaJump))).toBe('2011-12-31');
+		expect(startOfDayIn('Pacific/Apia', '2011-12-30').getTime()).toBe(apiaJump);
+		expect(startOfNextDayIn('Pacific/Apia', '2011-12-29').getTime()).toBe(apiaJump);
+		expect(startOfNextDayIn('Pacific/Apia', '2011-12-30').getTime()).toBe(
+			startOfDayIn('Pacific/Apia', '2011-12-31').getTime()
+		);
+		expect(localDateExists('Pacific/Kiritimati', '1994-12-31')).toBe(false);
+		expect(startOfDayIn('Pacific/Kiritimati', '1994-12-31').getTime()).toBe(
+			startOfDayIn('Pacific/Kiritimati', '1995-01-01').getTime()
+		);
+	});
+
 	describe('counterexamples', () => {
+		it('D-RET-1: across times of day retentionCutoff can step back as now advances (N=1, 2026-03-30T23:00Z then 2026-03-31T00:00Z)', () => {
+			const earlier = retentionCutoff(new Date('2026-03-30T23:00:00.000Z'), 1);
+			const later = retentionCutoff(new Date('2026-03-31T00:00:00.000Z'), 1);
+			expect(earlier).toBe('2026-02-28T23:00:00.000Z');
+			expect(later).toBe('2026-02-28T00:00:00.000Z');
+		});
+
 		it('parseDate of a day a zone skipped returns the next day, so formatDate does not round-trip (Apia, 2011-12-30)', () => {
 			inZone('Pacific/Apia', () => {
 				expect(formatDate(parseDate('2011-12-30'))).toBe('2011-12-31');

@@ -548,6 +548,15 @@ describe('onboarding invariants', () => {
 		);
 	});
 
+	it('HOLDS (tested): a step created without a sort order after one at the largest integer takes that integer', async () => {
+		const ctx = createWritePortsContext();
+		ctx.store.seed('onboarding_templates', [{ id: TEMPLATE_ID, name: 'New Soldier', organization_id: ORG }]);
+		const step = { templateId: TEMPLATE_ID, stepType: 'checkbox' as const };
+		await createOnboardingTemplateStep(ctx, { ...step, name: 'At the top', sortOrder: 2147483647 });
+		const appended = await createOnboardingTemplateStep(ctx, { ...step, name: 'Appended' });
+		expect(appended.sortOrder).toBe(2147483647);
+	});
+
 	it('HOLDS (tested): packet views list steps created without a sort order in the order they were created', async () => {
 		const ctx = createWritePortsContext();
 		ctx.store.seed('onboarding_templates', [{ id: TEMPLATE_ID, name: 'New Soldier', organization_id: ORG }]);

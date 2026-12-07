@@ -24,6 +24,7 @@ const stepCreateSchema = z.object({
 	stages: z.array(z.string()).nullable().optional(),
 	sortOrder: z.number().int().optional()
 });
+const LARGEST_SORT_ORDER = 2147483647;
 const stepUpdateSchema = stepCreateSchema.omit({ sortOrder: true }).partial().extend({ id: uuidSchema });
 
 const configureAction = POLICY_ACTION_CATALOG.onboarding.configureWorkflows;
@@ -144,7 +145,8 @@ async function insertTemplateStep(
 
 async function nextStepSortOrder(ctx: OnboardingTemplateWriteContext, templateId: string): Promise<number> {
 	const steps = await ctx.onboardingCatalog.listSteps(templateId);
-	return steps.reduce((next, step) => Math.max(next, step.sortOrder + 1), 0);
+	const next = steps.reduce((highest, step) => Math.max(highest, step.sortOrder + 1), 0);
+	return Math.min(next, LARGEST_SORT_ORDER);
 }
 
 export async function updateOnboardingTemplateStep(

@@ -63,6 +63,14 @@ SELECT lives_ok(
 SELECT lives_ok(
   $$ UPDATE public.onboarding_step_progress SET completed = true WHERE id = pg_temp.u(804) $$,
   'ON-C1: an owner ticks a step on an in-progress onboarding');
+SELECT throws_ok(
+  $$ UPDATE public.onboarding_step_progress SET current_stage = 'Retired' WHERE id = pg_temp.u(802) $$,
+  '55000', 'This onboarding is cancelled, so its step progress can no longer change',
+  'ON-C1: a stage that the step no longer lists draws the closure refusal on a closed onboarding');
+SELECT throws_ok(
+  $$ UPDATE public.onboarding_step_progress SET current_stage = 'Retired' WHERE id = pg_temp.u(803) $$,
+  '42501', 'Onboarding progress does not match the paperwork step',
+  'ON-C1: the same stage on an in-progress onboarding is refused against the step definition');
 RESET ROLE;
 SELECT is_empty(
   $$ SELECT id FROM public.onboarding_step_progress WHERE id = pg_temp.u(805) $$,
@@ -142,6 +150,63 @@ SELECT is(
 SELECT results_eq(
   $$ SELECT * FROM pg_temp.reloaded() $$, $$ SELECT * FROM pg_temp.returned('resync') $$,
   'ON-C3: the packet keeps its order after its template is deleted');
+
+INSERT INTO public.personnel (id, organization_id, group_id, rank, first_name, last_name, slug) VALUES
+  (pg_temp.u(305), pg_temp.u(101), pg_temp.u(201), 'SPC', 'Top', 'First', 'top-first'),
+  (pg_temp.u(306), pg_temp.u(101), pg_temp.u(201), 'SPC', 'Top', 'Second', 'top-second');
+INSERT INTO public.onboarding_templates (id, organization_id, name) VALUES (pg_temp.u(403), pg_temp.u(101), 'Top Of Range');
+INSERT INTO public.onboarding_template_steps (id, organization_id, template_id, name, step_type, sort_order) VALUES
+  (pg_temp.u(913), pg_temp.u(101), pg_temp.u(403), 'Early', 'checkbox', 5),
+  (pg_temp.u(911), pg_temp.u(101), pg_temp.u(403), 'Top a', 'checkbox', 2147483646),
+  (pg_temp.u(912), pg_temp.u(101), pg_temp.u(403), 'Top b', 'checkbox', 2147483646);
+CREATE FUNCTION pg_temp.packet_of(p_person integer) RETURNS TABLE(step_name text, sort_order integer) LANGUAGE sql AS $$
+  SELECT progress.step_name, progress.sort_order FROM public.onboarding_step_progress AS progress
+  JOIN public.personnel_onboardings AS packet ON packet.id = progress.onboarding_id
+  WHERE packet.personnel_id = pg_temp.u(p_person) ORDER BY progress.sort_order, progress.id
+$$;
+
+SELECT pg_temp.act(1);
+SET LOCAL ROLE authenticated;
+SELECT lives_ok(
+  $$ SELECT public.start_onboarding_packet(pg_temp.u(101), pg_temp.u(305), pg_temp.u(403), '2029-02-01', '[]'::jsonb) $$,
+  'ON-C3: a start whose tied steps end exactly at the largest integer is accepted');
+RESET ROLE;
+SELECT results_eq(
+  $$ SELECT * FROM pg_temp.packet_of(305) $$,
+  $$ VALUES ('Early', 5), ('Top a', 2147483646), ('Top b', 2147483647) $$,
+  'ON-C3: that packet keeps the template positions and numbers the tie apart');
+
+INSERT INTO public.onboarding_template_steps (id, organization_id, template_id, name, step_type, sort_order) VALUES
+  (pg_temp.u(914), pg_temp.u(101), pg_temp.u(403), 'Top c', 'checkbox', 2147483646);
+SELECT pg_temp.act(1);
+SET LOCAL ROLE authenticated;
+SELECT lives_ok(
+  $$ SELECT public.reconcile_onboarding_packet(pg_temp.u(101), packet.id)
+     FROM public.personnel_onboardings AS packet WHERE packet.personnel_id = pg_temp.u(305) $$,
+  'ON-C3: a resync whose tied steps would pass the largest integer is accepted');
+SELECT lives_ok(
+  $$ SELECT public.start_onboarding_packet(pg_temp.u(101), pg_temp.u(306), pg_temp.u(403), '2029-02-01', '[]'::jsonb) $$,
+  'ON-C3: a start whose tied steps would pass the largest integer is accepted');
+RESET ROLE;
+SELECT results_eq(
+  $$ SELECT * FROM pg_temp.packet_of(305) $$,
+  $$ VALUES ('Early', 0), ('Top a', 1), ('Top b', 2), ('Top c', 3) $$,
+  'ON-C3: the resynced packet counts its steps from zero in template order');
+SELECT results_eq(
+  $$ SELECT * FROM pg_temp.packet_of(306) $$,
+  $$ VALUES ('Early', 0), ('Top a', 1), ('Top b', 2), ('Top c', 3) $$,
+  'ON-C3: the started packet counts its steps from zero in template order');
+
+INSERT INTO public.onboarding_templates (id, organization_id, name) VALUES (pg_temp.u(404), pg_temp.u(101), 'Repeated Stage');
+INSERT INTO public.onboarding_template_steps (id, organization_id, template_id, name, step_type, stages, sort_order) VALUES
+  (pg_temp.u(915), pg_temp.u(101), pg_temp.u(404), 'Returned once', 'paperwork', '["Submitted", "Returned", "Submitted"]', 0);
+SELECT pg_temp.act(1);
+SET LOCAL ROLE authenticated;
+SELECT is(
+  public.duplicate_onboarding_template(pg_temp.u(101), pg_temp.u(404), pg_temp.u(9001)) -> 'steps' -> 0 -> 'stages',
+  '["Submitted", "Returned", "Submitted"]'::jsonb,
+  'ON-C2: a duplicated template keeps the repeated stage its source stored');
+RESET ROLE;
 
 SELECT * FROM finish();
 ROLLBACK;

@@ -22,9 +22,9 @@ SELECT results_eq(
   'the audit log records each removed orphan with no member named');
 
 SELECT results_eq(
-  $$SELECT id, to_jsonb(e) FROM public.rating_scheme_entries e
+  $$SELECT id, to_jsonb(e) - ARRAY['workflow_status', 'archived_at', 'archived_by'] FROM public.rating_scheme_entries e
     WHERE organization_id = 'c4d10000-0000-4000-8000-000000000101' ORDER BY id$$,
-  $$SELECT id, saved - ARRAY['status', 'workflow_status', 'archived_at', 'archived_by']
+  $$SELECT id, saved - ARRAY['workflow_status', 'status']
     FROM upgrade_fixture.invariant_rating_before ORDER BY id$$,
   'the upgrade keeps every Rating Scheme entry, including the two that already break a rule');
 SELECT is(

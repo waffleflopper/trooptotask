@@ -61,6 +61,9 @@ archives or restores a record while keeping its identity, permissions and retain
 - `record-import-group-path`: a Group cell matches a Group's whole name first, then a `/` path from the importer's
   visible roots; a bare name several Groups share asks `Which group?` with each path, and `Create` builds a missing
   path, reusing the Groups that exist.
+- `record-export-roundtrip`: the roster's `Export` workbook re-imports as `Unchanged` rows with nothing to save, for
+  People in a Group whose name holds `|` and for names with `’` or non-Latin-1 letters, and a Person's `Export records`
+  downloads under their exact name.
 - `record-archive-restore`: single and bulk archive remove People from active views; restore retains their IDs and
   restores only artifacts archived by that parent event. Archive also cancels the Person's in-progress onboarding packet
   with reason `archived`, and restore leaves it cancelled. An archived Person takes no new records: adding a document,
@@ -553,6 +556,17 @@ archived` audit entry. Restore keeps it cancelled. The SQL contracts `archived_p
    recipes; a change affecting them reverifies its call there. Use the existing Training/Critical Task/Calendar recipes
    for their independently specified readiness/report meanings rather than inventing new percentages for the expanded
    Personnel seed.
+
+   **Export round trip and exact filenames.** As `manager`, add `SGT O’Łoś, Józef` through Add Person, then add a Group
+   named `S1|S4` in Manage Groups and put that Person in it (`rows personnel` shows the new Group ID). Arm
+   `$V export arm PAGE` on the Person's detail page, choose More Personnel record → `Export records`, and read
+   `$V export state PAGE`: the filename is `SGT_O’Łoś_Józef-export-<viewer day>.xlsx`, the request answers 200 and its
+   `Content-Disposition` holds an ASCII `filename` plus `filename*=UTF-8''…` with the exact name. Restore the capture.
+   On the roster arm again, select everyone and choose `Export`; `$V workbook FILE Personnel` lists the Group as
+   `S1|S4`. Upload that file on `personnel/import` as `manager`: Columns uses 8 of 10 columns, Review reads
+   `All · 4` and `Unchanged · 4`, `4 rows already match. Nothing to save.` shows and `Import 0 changes` stays
+   disabled. `rows personnel` and `rows groups` hold the same rows as before.
+
 10. **Organization switching and held saves:** As personnelSwitch, inspect A configure controls and seed names, then
     Switch organization → Verification Organization B. B shows Foreign and no A People; view-only B has no mutation
     controls. Return to A and arm `network arm-hold PAGE personnel` for a temporary Person edit. Submit, require network

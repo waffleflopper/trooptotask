@@ -44,7 +44,8 @@ person's record.
 - `roster-views`: switch between `Group` and `A-Z` presentations. The choice is saved for the member in each
   Organization, so a reload and another device keep it and a second Organization keeps its own.
 - `roster-rank-sort`: `Sort by Rank` orders by pay grade from the Organization's rank catalog, most senior first, and a
-  rank the catalog lacks follows every catalog rank in both directions.
+  rank the catalog lacks follows every catalog rank in both directions. Ranks from every service the Organization has
+  turned on share one order: pay grade first, then the catalog's tie-break, then the rank's name.
 - `roster-open`: open a matching person's details.
 - `roster-readiness`: a Personnel manager with Calendar view access sees the current saved availability in the person's
   Overview `Next 14 days`.
@@ -123,7 +124,10 @@ scoped actors retain their baseline grants.
    (one `SGT`, one `PFC`, and `COL` and `ZZZ`, which A's catalog does not hold, beside the three `SPC` fixtures). Click
    `Sort by Rank` for ascending and read the row order: `SGT`, the three `SPC`, `PFC`, then `COL`, `ZZZ`. Click it again:
    `PFC`, the three `SPC`, `SGT`, then `ZZZ`, `COL`. The unlisted ranks follow in both directions, ordered by code among
-   themselves. The Rank header is absent at 390 and, with the sidebar open, at 1024; collapse the sidebar at 1024 to
+   themselves. Mixed services: as `orgOwner` add Navy and Air Force under Settings → Ranks (`+ Add a branch`), import
+   `Rank,Last name,First name` rows `SMSgt`, `PO1`, `SGT`, `TSgt`, `CPO`, `SSgt`, `PO3`, `SrA`, `PFC`, `A1C`, `SCPO`
+   with no Group, and click `Sort by Rank`: the Unassigned group reads `SCPO`, `SMSgt`, `CPO`, `PO1`, `TSgt`, `SSgt`,
+   `SGT`, `PO3`, `SrA`, `SPC`, `A1C`, `PFC`. A branch cannot be removed, so restart the worker afterwards. The Rank header is absent at 390 and, with the sidebar open, at 1024; collapse the sidebar at 1024 to
    read it. Run `$V clean-seeds` afterwards. Filter with the searchbox (`Baker`) and require only Baker's
    row, then clear with focused `Control+A`/`Backspace`. Click Baker's name link and require Baker's record route;
    return through `Personnel`.

@@ -67,4 +67,14 @@ describe('sanitizeErrorForLog', () => {
 		expect(sanitized).not.toContain('Jane');
 		expect(sanitized).not.toContain('5551234567');
 	});
+
+	it('scans a 100,000-character run with no @ in linear time and still masks an address at the end of a long run', () => {
+		for (const char of ['!', 'a', '.']) {
+			const started = performance.now();
+			sanitizeErrorForLog(new Error(char.repeat(100_000)));
+			expect(performance.now() - started, char).toBeLessThan(250);
+		}
+		const address = `${'x'.repeat(2_000)}!jane@example.com`;
+		expect(sanitizeErrorForLog(`before ${address} after`)).toBe('before [email] after');
+	});
 });

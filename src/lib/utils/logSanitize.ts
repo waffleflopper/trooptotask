@@ -1,5 +1,6 @@
 const DOMAIN_LABEL = '[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?';
-const EMAIL_PATTERN = new RegExp(`[A-Za-z0-9.!#$%&'*+/=?^_\`{|}~-]+@${DOMAIN_LABEL}(?:\\.${DOMAIN_LABEL})*`, 'g');
+const LOCAL_CHAR = /[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]/;
+const EMAIL_DOMAIN = new RegExp(`${DOMAIN_LABEL}(?:\\.${DOMAIN_LABEL})*`, 'y');
 const FORMATTED_ID_PATTERN = /(?=(\d{3}[-\s.]\d{2}[-\s.]\d{4}))/g;
 const FORMATTED_PHONE_PATTERN = /(?=((?:\+?1[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}))/g;
 const LONG_DIGIT_PATTERN = /(?<!\d)(?=(\d{7,}))/g;
@@ -55,7 +56,23 @@ function withoutRowValues(text: string): string {
 }
 
 function maskSensitiveText(value: string): string {
-	return maskNumbers(value.replace(EMAIL_PATTERN, '[email]'));
+	return maskNumbers(maskEmails(value));
+}
+
+function maskEmails(value: string): string {
+	let masked = '';
+	let end = 0;
+	for (let at = value.indexOf('@'); at !== -1; at = value.indexOf('@', at + 1)) {
+		let start = at;
+		while (start > end && LOCAL_CHAR.test(value[start - 1])) start -= 1;
+		EMAIL_DOMAIN.lastIndex = at + 1;
+		const domain = EMAIL_DOMAIN.exec(value);
+		if (start === at || !domain) continue;
+		masked += `${value.slice(end, start)}[email]`;
+		end = at + 1 + domain[0].length;
+		at = end - 1;
+	}
+	return masked + value.slice(end);
 }
 
 function maskNumbers(value: string): string {

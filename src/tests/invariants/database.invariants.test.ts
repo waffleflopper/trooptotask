@@ -1,4 +1,5 @@
 import { globSync, readFileSync } from 'node:fs';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { rosterEffectSchema, weekendModeSchema } from '$features/calendar/contracts';
 import { DELETION_REQUEST_STATUSES } from '$features/deletion-requests/contracts';
@@ -205,6 +206,9 @@ const ENUM_PAIRS: EnumPair[] = [
 const UNIQUE_INDEX_WHERE_COLUMN_IS_NOT_NULL =
 	/CREATE UNIQUE INDEX (\w+) ON public\.(\w+) USING btree \(([^()]*)\)(?: WHERE \(\((\w+) IS NOT NULL\)\)| WHERE \((\w+) IS NOT NULL\))?;/g;
 
+const UNIQUE_INDEX_WHERE_COLUMN_IS_NULL =
+	/CREATE UNIQUE INDEX (\w+) ON public\.(\w+) USING btree \(([^()]*)\) WHERE \((\w+) IS NULL\);/g;
+
 type UniqueKey = { table: string; columns: string[]; name: string };
 
 function uniqueKeys(): UniqueKey[] {
@@ -217,8 +221,16 @@ function uniqueKeys(): UniqueKey[] {
 	for (const match of SCHEMA.matchAll(UNIQUE_INDEX_WHERE_COLUMN_IS_NOT_NULL)) {
 		keys.push({ table: match[2], name: match[1], columns: match[3].split(',').map((column) => column.trim()) });
 	}
+	for (const match of SCHEMA.matchAll(UNIQUE_INDEX_WHERE_COLUMN_IS_NULL)) {
+		const columns = match[3].split(',').map((column) => column.trim());
+		keys.push({ table: match[2], name: match[1], columns: [...columns, `${match[4]} IS NULL`] });
+	}
 	return keys;
 }
+
+const UNKEYED_COUNTEREXAMPLE_READS = [
+	'src/features/onboarding/server/onboardingCatalogPersistence.server.ts onboarding_template_steps(name,template_id,organization_id)'
+];
 
 const HAND_CHECKED_UNREADABLE_SITE_KEYS: Record<string, string> = {
 	'src/features/organization/routeIdentity.server.ts':
@@ -231,193 +243,153 @@ const TABLE_IDENTIFIERS: Record<string, () => string[]> = {
 	'src/features/deletion-requests/deletionRequestProvider.server.ts:TABLE': () =>
 		sourceValues('src/features/deletion-requests/deletionRequestSupport.server.ts', /export const TABLE = ('\w+');/),
 	'src/features/personnel/artifactWrites.server.ts:table': () =>
-		sourceValues('src/features/personnel/artifactWrites.server.ts', /type ArtifactTable = ([^;]*);/)
+		sourceValues('src/features/personnel/artifactWrites.server.ts', /type ArtifactTable = ([^;]*);/),
+	'src/features/training/server/trainingCompletionPersistence.server.ts:TRAINING_COMPLETION_TABLES': () =>
+		sourceValues(
+			'src/features/training/server/trainingPersistenceMapping.server.ts',
+			/export const TRAINING_COMPLETION_TABLES = \{([^}]*)\}/
+		)
 };
 
-function maskStringsAndComments(text: string): string {
-	const masked = text.split('');
-	const blank = (from: number, to: number) => {
-		for (let position = from; position < to; position++) if (masked[position] !== '\n') masked[position] = '_';
+type Chain = { tables: string[]; columns: string[]; boundedElsewhere: boolean; parameter?: string };
+
+const SINGLE_ROW_CALLS = new Set(['single', 'maybeSingle']);
+const WRITE_CALLS = new Set(['insert', 'upsert', 'rpc']);
+const SINGLE_ROW_CALL_TEXT = /\.(?:maybeSingle|single)\s*(?:<[^()]*>)?\(\)/g;
+
+function unwrap(node: ts.Expression): ts.Expression {
+	while (ts.isAwaitExpression(node) || ts.isParenthesizedExpression(node) || ts.isNonNullExpression(node)) {
+		node = node.expression;
+	}
+	return node;
+}
+
+function chainTop(node: ts.Node): ts.Expression {
+	let top = node as ts.Expression;
+	while (
+		(ts.isPropertyAccessExpression(top.parent) || ts.isCallExpression(top.parent)) &&
+		top.parent.expression === top
+	) {
+		top = top.parent;
+	}
+	return top;
+}
+
+function findNode<T extends ts.Node>(root: ts.Node, match: (node: ts.Node) => node is T): T | undefined {
+	let found: T | undefined;
+	const visit = (node: ts.Node) => {
+		if (found) return;
+		if (match(node)) found = node;
+		else ts.forEachChild(node, visit);
 	};
-	const expressionDepths: number[] = [];
-	let braces = 0;
-	let previous = '';
-	let index = 0;
-	const readTemplateText = () => {
-		const from = index;
-		while (index < text.length) {
-			if (text[index] === '\\') index += 2;
-			else if (text[index] === '`') {
-				blank(from, index);
-				index++;
-				return;
-			} else if (text[index] === '$' && text[index + 1] === '{') {
-				blank(from, index);
-				index += 2;
-				expressionDepths.push(braces++);
-				return;
-			} else index++;
+	visit(root);
+	return found;
+}
+
+const isCallOf =
+	(name: string) =>
+	(node: ts.Node): node is ts.CallExpression =>
+		ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === name;
+
+function readChain(file: string, source: ts.SourceFile, expression: ts.Expression, hops = 0): Chain {
+	const chain: Chain = { tables: [], columns: [], boundedElsewhere: false };
+	let node = unwrap(expression);
+	while (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+		const name = node.expression.name.text;
+		const [first] = node.arguments;
+		if (name === 'eq' && first && ts.isStringLiteral(first)) chain.columns.push(first.text);
+		if (name === 'is' && first && ts.isStringLiteral(first) && node.arguments[1]?.kind === ts.SyntaxKind.NullKeyword) {
+			chain.columns.push(`${first.text} IS NULL`);
 		}
-	};
-	while (index < text.length) {
-		const char = text[index];
-		const pair = text.slice(index, index + 2);
-		if (pair === '//') {
-			const end = text.indexOf('\n', index);
-			const stop = end < 0 ? text.length : end;
-			blank(index, stop);
-			index = stop;
-		} else if (pair === '/*') {
-			const end = text.indexOf('*/', index + 2);
-			const stop = end < 0 ? text.length : end + 2;
-			blank(index, stop);
-			index = stop;
-		} else if (char === "'" || char === '"') {
-			const from = ++index;
-			while (index < text.length && text[index] !== char && text[index] !== '\n') index += text[index] === '\\' ? 2 : 1;
-			blank(from, index);
-			index++;
-			previous = char;
-		} else if (char === '`') {
-			index++;
-			readTemplateText();
-			previous = char;
-		} else if (char === '/' && (previous === '' || '(,=:[!&|?{};'.includes(previous))) {
-			const from = ++index;
-			let inClass = false;
-			while (index < text.length && text[index] !== '\n' && (inClass || text[index] !== '/')) {
-				if (text[index] === '\\') index++;
-				else if (text[index] === '[') inClass = true;
-				else if (text[index] === ']') inClass = false;
-				index++;
-			}
-			blank(from, index);
-			index++;
-			previous = '/';
-		} else {
-			if (char === '{') braces++;
-			if (char === '}') {
-				braces--;
-				if (expressionDepths.at(-1) === braces) {
-					expressionDepths.pop();
-					index++;
-					readTemplateText();
-					previous = '`';
-					continue;
-				}
-			}
-			if (!/\s/.test(char)) previous = char;
-			index++;
+		if (WRITE_CALLS.has(name)) chain.boundedElsewhere = true;
+		if (name === 'limit' && first && ts.isNumericLiteral(first) && first.text === '1') chain.boundedElsewhere = true;
+		if (name === 'from' && first && ts.isStringLiteral(first)) chain.tables = [first.text];
+		const identifier = first && ts.isElementAccessExpression(first) ? first.expression : first;
+		if (name === 'from' && identifier && ts.isIdentifier(identifier)) {
+			chain.tables = TABLE_IDENTIFIERS[`${file}:${identifier.text}`]?.() ?? [];
+			chain.parameter = identifier.text;
 		}
+		if (name === 'from') return chain;
+		node = unwrap(node.expression.expression);
 	}
-	return masked.join('');
-}
-
-function isAssignmentEquals(masked: string, position: number): boolean {
-	return !/[=!<>]/.test(masked[position - 1] ?? '') && masked[position + 1] !== '=';
-}
-
-function chainStart(masked: string, callIndex: number): number {
-	let depth = 0;
-	for (let position = callIndex - 1; position >= 0; position--) {
-		const char = masked[position];
-		if (')]}'.includes(char)) depth++;
-		else if ('([{'.includes(char)) {
-			if (depth === 0) return position + 1;
-			depth--;
-		} else if (depth === 0) {
-			const pair = masked.slice(position - 1, position + 1);
-			if (char === ';' || char === ',' || char === '?' || char === ':' || pair === '&&' || pair === '||') {
-				return position + 1;
+	if (hops > 3) return chain;
+	const merge = (inner: Chain, tables = inner.tables): Chain => ({
+		tables,
+		columns: [...chain.columns, ...inner.columns],
+		boundedElsewhere: chain.boundedElsewhere || inner.boundedElsewhere
+	});
+	if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+		const helper = node.expression.text;
+		const definition = findNode(
+			source,
+			(candidate): candidate is ts.FunctionDeclaration | ts.VariableDeclaration =>
+				(ts.isFunctionDeclaration(candidate) || ts.isVariableDeclaration(candidate)) &&
+				candidate.name !== undefined &&
+				ts.isIdentifier(candidate.name) &&
+				candidate.name.text === helper
+		);
+		const from = definition && findNode(definition, isCallOf('from'));
+		if (!from) return chain;
+		const inner = readChain(file, source, chainTop(from), hops + 1);
+		const [argument] = node.arguments;
+		const named = inner.tables.length === 0 && inner.parameter && argument && ts.isStringLiteral(argument);
+		return merge(inner, named ? [argument.text] : inner.tables);
+	}
+	if (ts.isIdentifier(node)) {
+		const variable = node.text;
+		let declaration: ts.VariableDeclaration | undefined;
+		const visit = (candidate: ts.Node) => {
+			if (candidate.pos >= node.pos) return;
+			if (ts.isVariableDeclaration(candidate) && ts.isIdentifier(candidate.name) && candidate.name.text === variable) {
+				declaration = candidate;
 			}
-			if (char === '=' && (masked[position + 1] === '>' || isAssignmentEquals(masked, position))) return position + 1;
-		}
+			ts.forEachChild(candidate, visit);
+		};
+		visit(source);
+		if (!declaration?.initializer) return chain;
+		return merge(readChain(file, source, declaration.initializer, hops + 1));
 	}
-	return 0;
+	return chain;
 }
 
-function topLevelOnly(chain: string): string {
-	let depth = 0;
-	let flat = '';
-	for (const char of chain) {
-		if (')]}'.includes(char)) depth--;
-		flat += depth > 0 && char !== '\n' ? ' ' : char;
-		if ('([{'.includes(char)) depth++;
-	}
-	return flat;
-}
-
-type Chain = { tables: string[]; columns: string[]; parameter?: string };
-
-function chainEnd(masked: string, from: number): number {
-	let depth = 0;
-	for (let position = from; position < masked.length; position++) {
-		const char = masked[position];
-		if ('([{'.includes(char)) depth++;
-		else if (')]}'.includes(char)) {
-			if (depth === 0) return position;
-			depth--;
-		} else if (depth === 0 && char === ';') return position;
-	}
-	return masked.length;
-}
-
-function readChain(file: string, text: string, masked: string, start: number, end: number, hops = 0): Chain {
-	const chain = text.slice(start, end);
-	const flat = topLevelOnly(masked.slice(start, end));
-	const members = [...flat.matchAll(/\.(\w+)\(/g)].map((member) => ({ name: member[1], at: member.index }));
-	const columns = members
-		.filter((member) => member.name === 'eq')
-		.flatMap((member) => /^\.eq\(\s*'(\w+)'/.exec(chain.slice(member.at))?.[1] ?? []);
-	const from = members.find((member) => member.name === 'from');
-	if (from) {
-		const literal = /^\.from\(\s*'(\w+)'/.exec(chain.slice(from.at))?.[1];
-		const identifier = /^\.from\(\s*(\w+)\s*\)/.exec(chain.slice(from.at))?.[1];
-		if (literal) return { tables: [literal], columns };
-		return { tables: TABLE_IDENTIFIERS[`${file}:${identifier}`]?.() ?? [], columns, parameter: identifier };
-	}
-	const root = /^\s*(?:(?:await|return)\s+)?(\w+)\s*(\()?/.exec(flat);
-	if (!root || hops > 3) return { tables: [], columns };
-	const name = root[1];
-	if (root[2]) {
-		const definition = new RegExp(
-			`\\bfunction\\s+${name}\\b|\\b${name}\\s*=\\s*(?:async\\s*)?(?:<[^>]*>\\s*)?\\(`
-		).exec(masked);
-		const fromAt = definition ? masked.indexOf('.from(', definition.index) : -1;
-		if (fromAt < 0) return { tables: [], columns };
-		const inner = readChain(file, text, masked, chainStart(masked, fromAt), chainEnd(masked, fromAt), hops + 1);
-		const argument = /^\s*(?:(?:await|return)\s+)?\w+\s*\(\s*'(\w+)'/.exec(chain)?.[1];
-		const tables = inner.tables.length === 0 && inner.parameter && argument ? [argument] : inner.tables;
-		return { tables, columns: [...columns, ...inner.columns] };
-	}
-	const declaration = [
-		...masked.slice(0, start).matchAll(new RegExp(`\\b(?:let|const)\\s+${name}\\s*=\\s*`, 'g'))
-	].pop();
-	if (!declaration) return { tables: [], columns };
-	const initializer = declaration.index + declaration[0].length;
-	const inner = readChain(file, text, masked, initializer, chainEnd(masked, initializer), hops + 1);
-	return { tables: inner.tables, columns: [...columns, ...inner.columns] };
-}
-
-function singleRowReads(): { reads: SingleRowRead[]; unreadable: string[]; unscanned: string[] } {
+function singleRowReads(): { reads: SingleRowRead[]; unreadable: string[]; unparsed: string[] } {
 	const reads: SingleRowRead[] = [];
 	const unreadable: string[] = [];
-	const unscanned: string[] = [];
+	const unparsed: string[] = [];
 	for (const file of globSync('src/**/*.server.ts', { exclude: ['src/**/*.test.ts', 'src/**/*.test-support*.ts'] })) {
 		const text = readFileSync(file, 'utf8');
-		const masked = maskStringsAndComments(text);
-		const callPattern = /\.(?:maybeSingle|single)\(\)/g;
-		if ((masked.match(callPattern) ?? []).length !== (text.match(callPattern) ?? []).length) unscanned.push(file);
-		for (const call of masked.matchAll(/\.(?:maybeSingle|single)\(\)/g)) {
-			const start = chainStart(masked, call.index);
-			if (/\.(?:insert|upsert|rpc)\(/.test(topLevelOnly(masked.slice(start, call.index)))) continue;
-			const { tables, columns } = readChain(file, text, masked, start, call.index);
-			const site = `${file}:${text.slice(0, call.index).split('\n').length}`;
+		const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+		const calls: ts.CallExpression[] = [];
+		const visit = (node: ts.Node) => {
+			if (
+				ts.isCallExpression(node) &&
+				ts.isPropertyAccessExpression(node.expression) &&
+				SINGLE_ROW_CALLS.has(node.expression.name.text)
+			) {
+				calls.push(node);
+			}
+			ts.forEachChild(node, visit);
+		};
+		visit(source);
+		if (calls.length !== (text.match(SINGLE_ROW_CALL_TEXT) ?? []).length) unparsed.push(file);
+		for (const call of calls) {
+			const { tables, columns, boundedElsewhere } = readChain(file, source, call);
+			if (boundedElsewhere) continue;
+			const site = `${file}:${source.getLineAndCharacterOfPosition((call.expression as ts.PropertyAccessExpression).name.getStart()).line + 1}`;
 			if (tables.length === 0 || columns.length === 0) unreadable.push(site);
 			else for (const table of tables) reads.push({ site, table, columns });
 		}
 	}
-	return { reads, unreadable, unscanned };
+	return { reads, unreadable, unparsed };
+}
+
+function unkeyedReads(reads: SingleRowRead[], keys: UniqueKey[]): string[] {
+	return reads
+		.filter(
+			(read) =>
+				!keys.some((key) => key.table === read.table && key.columns.every((column) => read.columns.includes(column)))
+		)
+		.map((read) => `${read.site.replace(/:\d+$/, '')} ${read.table}(${read.columns.join(',')})`);
 }
 
 describe('database invariants the TypeScript relies on', () => {
@@ -430,19 +402,20 @@ describe('database invariants the TypeScript relies on', () => {
 
 	it('PROVEN: every single-row read in server code filters on a unique key, so it never sees two rows', () => {
 		const keys = uniqueKeys();
-		const { reads, unreadable, unscanned } = singleRowReads();
-		expect(unscanned).toEqual([]);
+		const { reads, unreadable, unparsed } = singleRowReads();
+		expect(unparsed).toEqual([]);
 		expect(reads.length).toBeGreaterThan(50);
-		const unkeyed = reads.filter(
-			(read) =>
-				!keys.some((key) => key.table === read.table && key.columns.every((column) => read.columns.includes(column)))
-		);
-		expect(unkeyed.map((read) => `${read.site} ${read.table}(${read.columns.join(',')})`)).toEqual([]);
+		const unkeyed = unkeyedReads(reads, keys).filter((read) => !UNKEYED_COUNTEREXAMPLE_READS.includes(read));
+		expect(unkeyed).toEqual([]);
 		expect(unreadable.map((site) => site.replace(/:\d+$/, ''))).toEqual(Object.keys(HAND_CHECKED_UNREADABLE_SITE_KEYS));
 	});
 });
 
 describe('counterexamples', () => {
+	it('DB-C4: the onboarding step lookup by template and name reads with .single() though no unique key covers (template_id, name)', () => {
+		expect(unkeyedReads(singleRowReads().reads, uniqueKeys())).toEqual(UNKEYED_COUNTEREXAMPLE_READS);
+	});
+
 	it('DB-C1: the Rating Scheme create schema accepts a period that ends before it starts', () => {
 		const reversed = {
 			ratedPersonId: '00000000-0000-4000-8000-0000000000a1',

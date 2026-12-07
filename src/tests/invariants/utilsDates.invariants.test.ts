@@ -58,8 +58,6 @@ function localDateExists(timeZone: string, day: string): boolean {
 	return false;
 }
 
-const dayIn = (first: string, last: string) =>
-	fc.integer({ min: toDayNumber(first), max: toDayNumber(last) }).map((day) => fromDayNumber(day));
 const instant = fc.integer({ min: Date.UTC(1971, 0, 1), max: Date.UTC(2099, 11, 31) }).map((ms) => new Date(ms));
 
 describe('date utility invariants', () => {
@@ -206,7 +204,7 @@ describe('date utility invariants', () => {
 	});
 
 	describe('counterexamples', () => {
-		it('D-RET-1: across times of day retentionCutoff can step back as now advances (N=1, 2026-03-30T23:00Z then 2026-03-31T00:00Z)', () => {
+		it('D-RET-4: across times of day retentionCutoff can step back as now advances (N=1, 2026-03-30T23:00Z then 2026-03-31T00:00Z)', () => {
 			const earlier = retentionCutoff(new Date('2026-03-30T23:00:00.000Z'), 1);
 			const later = retentionCutoff(new Date('2026-03-31T00:00:00.000Z'), 1);
 			expect(earlier).toBe('2026-02-28T23:00:00.000Z');

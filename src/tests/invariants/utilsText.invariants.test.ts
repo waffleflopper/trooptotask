@@ -181,8 +181,9 @@ describe('text and boundary utility invariants', () => {
 				const header = workbookBufferResponse(new Uint8Array(), name).headers.get('Content-Disposition')!;
 				expect(header).toMatch(/^[\x20-\x7e]*$/);
 				expect(header).toMatch(/^attachment; filename="[^"\\]*"(; filename\*=UTF-8''[\w%.~!$&+^`|#-]+)?$/);
+				const unsafe = (char: string) => char === '"' || char === '\\' || char < ' ' || char === '\u007f';
 				expect(filenameFromContentDisposition(header, 'fallback.xlsx')).toBe(
-					name.replace(/["\\\u0000-\u001f\u007f]/g, '_')
+					[...name].map((char) => (unsafe(char) ? '_' : char)).join('')
 				);
 			})
 		);

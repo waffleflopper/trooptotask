@@ -5,7 +5,6 @@ const EMAIL_REGEX =
 
 const HIGH_SURROGATE = /[\ud800-\udbff]$/;
 
-/** Trims, collapses whitespace and cuts to `maxLength` UTF-16 units, never inside a surrogate pair and never ending in a space. */
 export function sanitizeString(input: string | null | undefined, maxLength: number = 255): string {
 	if (!input) return '';
 	const collapsed = input.trim().replace(/\s+/g, ' ');

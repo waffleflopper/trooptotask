@@ -15,10 +15,6 @@ export type GroupPathMatch =
 	| { kind: 'ambiguous'; ids: readonly string[] }
 	| { kind: 'missing' };
 
-/**
- * The Group a cell names. The exported path matches exactly first, since Group names are unique per parent
- * case-sensitively and so each path is. Then a path typed loosely, then a bare name.
- */
 export function resolveGroupPath(
 	groups: GroupTree,
 	text: string,

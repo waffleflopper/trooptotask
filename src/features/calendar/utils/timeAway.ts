@@ -79,10 +79,6 @@ const previousDay = (date: string): string => fromDayNumber(toDayNumber(date) - 
 
 const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-/**
- * An overlapped day belongs to the entry that began first. Entries that began together go to the status listed
- * first in Status types, then to the lower id, so the split never depends on the order entries arrive in.
- */
 function personTimeAway(
 	person: Personnel,
 	unordered: readonly AvailabilityEntry[],

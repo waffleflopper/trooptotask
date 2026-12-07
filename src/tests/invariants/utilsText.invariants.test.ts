@@ -51,7 +51,9 @@ const secretShaped = fc.oneof(
 );
 const phoneSpellings = ['', '1', '+1', '1 ', '+1 ', '+1-', '+1.'].flatMap((country) =>
 	['(202)', '202'].flatMap((area) =>
-		['', ' ', '.', '-'].flatMap((first) => ['', ' ', '.', '-'].map((second) => `${country}${area}${first}555${second}0100`))
+		['', ' ', '.', '-'].flatMap((first) =>
+			['', ' ', '.', '-'].map((second) => `${country}${area}${first}555${second}0100`)
+		)
 	)
 );
 const logText = fc
@@ -209,6 +211,11 @@ describe('text and boundary utility invariants', () => {
 				);
 			})
 		);
+	});
+
+	it('a filename* that does not decode falls back to the plain filename', () => {
+		const header = `attachment; filename="plain.xlsx"; filename*=UTF-8''%E0%A4%A`;
+		expect(filenameFromContentDisposition(header, 'fallback.xlsx')).toBe('plain.xlsx');
 	});
 
 	it('a character that folds to a quote or backslash never puts a bare one in the ASCII filename fallback', () => {

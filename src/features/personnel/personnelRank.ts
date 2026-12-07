@@ -11,7 +11,6 @@ function compareNames(a: RankedPerson, b: RankedPerson): number {
 	);
 }
 
-/** Highest rank first, by the built-in rank catalog, so every service sorts the same way. */
 export function comparePersonnelByRankThenName(a: RankedPerson, b: RankedPerson): number {
 	return comparePersonnelByCatalogRankThenName(a, b);
 }

@@ -27,7 +27,6 @@ export function isCriticalTaskReadinessAtLeast(ready: number, applicable: number
 	return ready * 100 >= percent * applicable;
 }
 
-/** The percent shown beside a tier: it reaches the threshold exactly when the tier does, and is 100 only when all are ready. */
 export function criticalTaskReadinessPercent(ready: number, applicable: number): number {
 	return applicable === 0 ? 0 : readinessPercent(ready, applicable);
 }

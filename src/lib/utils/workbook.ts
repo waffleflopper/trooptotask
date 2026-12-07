@@ -87,10 +87,6 @@ function toArrayBuffer(buffer: WorkbookBinary): ArrayBuffer {
 	return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer;
 }
 
-/**
- * An `attachment` header for any filename. A header value is Latin-1 at most, so a name with other characters
- * gets an ASCII `filename` fallback plus the exact name in `filename*` (RFC 6266, RFC 5987).
- */
 export function contentDispositionAttachment(filename: string): string {
 	const safe = [...filename]
 		.map((char) => {
@@ -113,7 +109,6 @@ export function contentDispositionAttachment(filename: string): string {
 
 const DISPOSITION_PARAM = /;\s*([^\s=;]+)\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^;]*))/g;
 
-/** The filename a `Content-Disposition` header names: `filename*` when it decodes, else `filename`, else `fallback`. */
 export function filenameFromContentDisposition(disposition: string | null, fallback: string): string {
 	const params = new Map<string, string>();
 	for (const [, name, quoted, bare] of disposition?.matchAll(DISPOSITION_PARAM) ?? []) {
@@ -121,12 +116,13 @@ export function filenameFromContentDisposition(disposition: string | null, fallb
 		if (!params.has(key)) params.set(key, quoted === undefined ? bare.trim() : quoted.replace(/\\(.)/g, '$1'));
 	}
 	const encoded = /^utf-8'[^']*'(.+)$/i.exec(params.get('filename*') ?? '')?.[1];
-	if (encoded) {
-		try {
-			return decodeURIComponent(encoded);
-		} catch {
-			// A malformed `filename*` falls through to the plain `filename`.
-		}
+	return (encoded && decodedOrNull(encoded)) || params.get('filename') || fallback;
+}
+
+function decodedOrNull(encoded: string): string | null {
+	try {
+		return decodeURIComponent(encoded);
+	} catch {
+		return null;
 	}
-	return params.get('filename') || fallback;
 }

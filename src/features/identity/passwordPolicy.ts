@@ -1,5 +1,4 @@
 export const PASSWORD_MIN_LENGTH = 12;
-/** Supabase Auth hashes passwords with bcrypt, which reads at most 72 bytes of the UTF-8 encoding. */
 export const PASSWORD_MAX_BYTES = 72;
 export const PASSWORD_MIN_LENGTH_MESSAGE = `Password must be at least ${PASSWORD_MIN_LENGTH} characters`;
 export const PASSWORD_MAX_LENGTH_MESSAGE = `Password must be ${PASSWORD_MAX_BYTES} characters or fewer`;
@@ -11,7 +10,6 @@ export const PASSWORD_PROVIDER_REJECTION_MESSAGE = `That password was rejected b
 
 const utf8Length = (value: string) => new TextEncoder().encode(value).length;
 
-/** What "too long" means to this person: plain characters for an ASCII password, bytes once accents or emoji are in it. */
 export function passwordMaxLabel(password: string): string {
 	return utf8Length(password) === password.length
 		? `${PASSWORD_MAX_BYTES} characters or fewer`

@@ -46,7 +46,6 @@ export function groupWords(value: string): string {
 		.join(' ');
 }
 
-/** The Group column an export writes for each person: the full path, or the saved name for a Group outside `groups`. */
 export function personGroupPaths(groups: readonly Group[]): (person: Personnel) => string {
 	const tree = buildGroupTree(groups);
 	const paths = new Map<string, string>();
@@ -62,10 +61,6 @@ export function personGroupPaths(groups: readonly Group[]): (person: Personnel) 
 	};
 }
 
-/**
- * The people a Group cell points at. The exported path matches exactly first, because Group names are unique
- * per parent case-sensitively. A path typed loosely comes next, then a bare Group name.
- */
 export function peopleInGroup(
 	people: readonly Personnel[],
 	cell: string,
@@ -91,7 +86,6 @@ interface PersonLookup {
 	dodId: string;
 }
 
-/** The key is JSON, so no name, Group or rank can run into another part of it. */
 export function personLookup(fields: Partial<Record<string, string>>): { key: string; display: string } | null {
 	const lastName = fields.lastName?.trim();
 	const firstName = fields.firstName?.trim();

@@ -5,7 +5,6 @@ import { getRatingDueStatus } from './ratingScheme';
 
 const NOT_SET_KEY = 'unassigned';
 
-/** A named outside rater keys as `name:…`, so a name can never collide with the Not Set group. */
 function keyOf(personId: string | null, name: string | null): string {
 	return personId || (name ? `name:${name}` : NOT_SET_KEY);
 }

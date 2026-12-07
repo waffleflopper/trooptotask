@@ -65,7 +65,6 @@ export function simulateRoster(facts: RosterFacts, plan: PickPlan = { kind: 'sto
 		const effect = effects[id];
 		return effect.code === 'available' ? '' : effect.reason;
 	};
-	/** The higher precedence wins a day. At equal precedence the reason that sorts first wins, whatever order rows arrive in. */
 	const outranks = (id: number, other: number) =>
 		precedence[id] > precedence[other] || (precedence[id] === precedence[other] && reasonOf(id) < reasonOf(other));
 	const mark = (slot: number | undefined, from: number, through: number, id: number) => {

@@ -109,7 +109,6 @@ export function getExtendedAnnualWarning(
 ): string | null {
 	if (reportType !== 'EA' || !startDate || !endDate) return null;
 	const maxMonths = evalType === 'NCOER' ? 15 : 16;
-	// Thru dates are inclusive, so the last allowed day is the day before the same date `maxMonths` months on.
 	const firstDayOver = formatDate(addMonthsClamped(parseDate(startDate), maxMonths));
 	if (endDate >= firstDayOver) {
 		return `Extended Annual period exceeds ${maxMonths} months for ${evalType}. Per AR 623-3, the maximum is ${maxMonths} months.`;

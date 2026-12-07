@@ -126,7 +126,6 @@ function fullDateLabel(isoDate: string): string {
 	return `${dayLabel(isoDate)} ${parseDate(isoDate).getFullYear()}`;
 }
 
-/** Never rounds up, so a percent reaches the goal exactly when `bandFor` says goal, and 100 means all are ready. */
 function percent(part: number, whole: number): number | null {
 	return whole === 0 ? null : Math.floor((part * 100) / whole);
 }

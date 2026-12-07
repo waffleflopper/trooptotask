@@ -48,10 +48,6 @@ function accumulate<S extends string>(
 	if (readyStates.has(state)) tally.ready += 1;
 }
 
-/**
- * A whole percent that never rounds up. A threshold of N% is met exactly when the percent is N or more, and
- * 100 means every applicable item is ready. Callers handle zero applicable items.
- */
 export function readinessPercent(ready: number, applicable: number): number {
 	return Math.floor((ready * 100) / applicable);
 }

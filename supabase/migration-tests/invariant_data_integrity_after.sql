@@ -3,6 +3,14 @@ CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
 
 SELECT results_eq(
+  $$SELECT (clock_timestamp() AT TIME ZONE 'UTC')::date, calendar_private.latest_local_date(clock_timestamp())$$,
+  $$SELECT utc_date, cutoff FROM upgrade_fixture.invariant_dates$$,
+  'the fixture and the upgrade ran on one UTC date and one cutoff, so a run that crossed 00:00 or 10:00 UTC fails here');
+SELECT results_eq(
+  $$SELECT id FROM public.roster_swaps WHERE organization_id = 'c4d10000-0000-4000-8000-000000000101' ORDER BY id$$,
+  $$VALUES ('c4d10000-0000-4000-8000-000000000b03'::uuid), ('c4d10000-0000-4000-8000-000000000b04'::uuid)$$,
+  'the upgrade retires each swap of a missing Person that could still be undone, and keeps older and whole swaps');
+SELECT results_eq(
   $$SELECT id FROM public.daily_assignments
     WHERE organization_id = 'c4d10000-0000-4000-8000-000000000101' ORDER BY id$$,
   $$VALUES ('c4d10000-0000-4000-8000-000000000501'::uuid), ('c4d10000-0000-4000-8000-000000000504'::uuid),
@@ -72,6 +80,11 @@ SELECT results_eq(
     WHERE onboarding_id = 'c4d10000-0000-4000-8000-000000000801' ORDER BY sort_order, id$$,
   $$VALUES ('Paperwork', 0), ('Tied first', 4), ('Tied second', 5), ('After the tie', 6)$$,
   'the upgrade numbers the tied steps of a stored packet apart in template step id order and moves no other step ahead');
+SELECT results_eq(
+  $$SELECT step_name, sort_order FROM public.onboarding_step_progress
+    WHERE onboarding_id = 'c4d10000-0000-4000-8000-000000000802' ORDER BY sort_order, id$$,
+  $$VALUES ('Below the top', 0), ('At the top a', 1), ('At the top b', 2)$$,
+  'a stored packet whose tied steps cannot be numbered apart below the largest integer is counted from zero in the same order');
 SELECT throws_ok(
   $$UPDATE public.onboarding_step_progress SET completed = false WHERE id = 'c4d10000-0000-4000-8000-000000000901'$$,
   '55000', NULL, 'a step of a completed onboarding keeps its progress');

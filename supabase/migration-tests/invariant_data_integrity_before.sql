@@ -39,6 +39,20 @@ INSERT INTO public.daily_assignments (id, organization_id, assignment_type_id, d
     (((now() AT TIME ZONE 'UTC') + interval '14 hours')::date + 34), 'c4d10000-0000-4000-8000-000000000302'),
   ('c4d10000-0000-4000-8000-000000000510', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000402',
     (((now() AT TIME ZONE 'UTC') + interval '14 hours')::date + 35), 'c4d10000-0000-4000-8000-000000000301');
+INSERT INTO public.roster_swaps (id, organization_id, assignment_type_id, first_date, first_held_by, first_source,
+  second_date, second_held_by, second_source) VALUES
+  ('c4d10000-0000-4000-8000-000000000b01', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000401',
+    ((now() AT TIME ZONE 'UTC')::date + 40), 'c4d10000-0000-4000-8000-000000000301', 'manual',
+    ((now() AT TIME ZONE 'UTC')::date + 41), 'c4d10000-0000-4000-8000-000000000302', 'manual'),
+  ('c4d10000-0000-4000-8000-000000000b02', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000401',
+    ((now() AT TIME ZONE 'UTC')::date - 1), 'c4d10000-0000-4000-8000-000000000302', 'manual',
+    ((now() AT TIME ZONE 'UTC')::date + 50), 'c4d10000-0000-4000-8000-000000000301', 'manual'),
+  ('c4d10000-0000-4000-8000-000000000b03', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000401',
+    ((now() AT TIME ZONE 'UTC')::date - 2), 'c4d10000-0000-4000-8000-000000000302', 'manual',
+    ((now() AT TIME ZONE 'UTC')::date + 51), 'c4d10000-0000-4000-8000-000000000301', 'manual'),
+  ('c4d10000-0000-4000-8000-000000000b04', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000401',
+    ((now() AT TIME ZONE 'UTC')::date + 42), 'c4d10000-0000-4000-8000-000000000301', 'manual',
+    ((now() AT TIME ZONE 'UTC')::date + 43), 'c4d10000-0000-4000-8000-000000000303', 'manual');
 DELETE FROM public.personnel WHERE id = 'c4d10000-0000-4000-8000-000000000302';
 DELETE FROM public.groups WHERE id = 'c4d10000-0000-4000-8000-000000000202';
 
@@ -63,7 +77,16 @@ INSERT INTO public.onboarding_step_progress (id, organization_id, onboarding_id,
   ('c4d10000-0000-4000-8000-000000000912', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000801', 'c4d10000-0000-4000-8000-000000000a01', 'Tied first', 'checkbox', 4),
   ('c4d10000-0000-4000-8000-000000000911', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000801', 'c4d10000-0000-4000-8000-000000000a02', 'Tied second', 'checkbox', 4),
   ('c4d10000-0000-4000-8000-000000000913', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000801', NULL, 'After the tie', 'checkbox', 5);
+INSERT INTO public.personnel_onboardings (id, organization_id, personnel_id, template_id, started_at, status, completed_at) VALUES
+  ('c4d10000-0000-4000-8000-000000000802', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000301', 'c4d10000-0000-4000-8000-000000000701', '2029-01-01', 'completed', '2029-01-05');
+INSERT INTO public.onboarding_step_progress (id, organization_id, onboarding_id, step_name, step_type, sort_order) VALUES
+  ('c4d10000-0000-4000-8000-000000000920', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000802', 'Below the top', 'checkbox', 7),
+  ('c4d10000-0000-4000-8000-000000000922', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000802', 'At the top b', 'checkbox', 2147483647),
+  ('c4d10000-0000-4000-8000-000000000921', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000802', 'At the top a', 'checkbox', 2147483647);
 
+CREATE TABLE upgrade_fixture.invariant_dates AS
+  SELECT (now() AT TIME ZONE 'UTC')::date AS utc_date,
+    (((now() AT TIME ZONE 'UTC') + interval '14 hours')::date) AS cutoff;
 CREATE TABLE upgrade_fixture.invariant_rating_before AS
   SELECT id, to_jsonb(e) AS saved FROM public.rating_scheme_entries e
   WHERE organization_id = 'c4d10000-0000-4000-8000-000000000101';

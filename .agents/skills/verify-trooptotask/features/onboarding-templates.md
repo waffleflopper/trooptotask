@@ -117,7 +117,10 @@ and inspect actual loaded data.
    and Cancel a separate draft. Training requires a selected A type (`Training Type`). Edit a saved step with
    `Edit {step}` and change types (Training → checkbox → paperwork); irrelevant Training IDs/stages clear, the same step
    ID survives, and the saved type/description/stages reload correctly. Compare visible order and
-   `$V rows onboarding_template_steps orgA template_id ID` sort orders/IDs. Delete only a temporary step with
+   `$V rows onboarding_template_steps orgA template_id ID` sort orders/IDs. A paperwork step lists each stage name once:
+   typing a name already in the list disables `Add stage` and shows `That stage is already in the list.`, and a saved
+   request that repeats a name answers 400 `Paperwork stage "X" is listed more than once`. A step created without a sort
+   order (an API POST with no `sortOrder`) lands after the last existing step, so no two steps share an order. Delete only a temporary step with
    `Delete {step}`: the dialog reads `Delete {step}? Active packets get this change when you sync them.`; verify
    cancellation leaves it, then confirm deletion and read back absence (remaining sort orders can keep a gap).
 4. **Duplicate:** Choose the editor's `Duplicate` on the seeded A template, then on it again (each copy opens selected,

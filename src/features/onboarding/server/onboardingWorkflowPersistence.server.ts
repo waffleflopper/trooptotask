@@ -1,3 +1,4 @@
+import { fail } from '$lib/errors';
 import type { SupabaseClient } from '$lib/server/database';
 import { selectAllSupabaseRows } from '$lib/server/supabasePagination.server';
 import type { OnboardingWorkflowPersistence } from '../contracts';
@@ -8,6 +9,12 @@ type SavedProgressRow = Pick<
 	ProgressRow,
 	'id' | 'onboarding_id' | 'step_name' | 'step_type' | 'completed' | 'current_stage' | 'progress_changed_at'
 >;
+
+// 55000 is the database refusing a progress change on a completed or cancelled onboarding, a conflict rather than a fault.
+function progressFailure(error: { code?: string; message: string }): never {
+	if (error.code === '55000') fail(409, error.message);
+	throw new Error(error.message);
+}
 
 export function createSupabaseOnboardingWorkflowPersistence(
 	client: SupabaseClient,
@@ -131,7 +138,7 @@ export function createSupabaseOnboardingWorkflowPersistence(
 				.eq('id', stepId)
 				.select('id, onboarding_id, step_name, step_type, completed, current_stage, progress_changed_at')
 				.single<SavedProgressRow>();
-			if (error) throw new Error(error.message);
+			if (error) return progressFailure(error);
 			return {
 				id: data.id,
 				onboardingId: data.onboarding_id,
@@ -150,7 +157,7 @@ export function createSupabaseOnboardingWorkflowPersistence(
 				.eq('id', stepId)
 				.select('id, onboarding_id, step_name, step_type, completed, current_stage, progress_changed_at')
 				.single<SavedProgressRow>();
-			if (error) throw new Error(error.message);
+			if (error) return progressFailure(error);
 			return {
 				id: data.id,
 				onboardingId: data.onboarding_id,

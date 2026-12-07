@@ -136,10 +136,17 @@ async function insertTemplateStep(
 		description: input.description ?? null,
 		trainingTypeId: input.trainingTypeId ?? null,
 		stages: input.stages ?? null,
-		sortOrder: input.sortOrder ?? 0,
+		sortOrder: input.sortOrder ?? (await nextStepSortOrder(ctx, input.templateId)),
 		...(id ? { id } : {})
 	});
 	return row;
+}
+
+// A step created without a sort order goes after the steps the template already has. Every step landing on 0 left their
+// order to whatever the database returned, and a packet and its template then listed them differently.
+async function nextStepSortOrder(ctx: OnboardingTemplateWriteContext, templateId: string): Promise<number> {
+	const steps = await ctx.onboardingCatalog.listSteps(templateId);
+	return steps.reduce((next, step) => Math.max(next, step.sortOrder + 1), 0);
 }
 
 export async function updateOnboardingTemplateStep(
@@ -275,6 +282,9 @@ function normalizeStages(value: unknown): string[] | null {
 		.filter((stage): stage is string => typeof stage === 'string')
 		.map((stage) => stage.trim())
 		.filter(Boolean);
+	// Progress names the stage a step is at, so a repeated name would make the first occurrence stand for all of them.
+	const repeated = stages.find((stage, index) => stages.indexOf(stage) !== index);
+	if (repeated !== undefined) throw error(400, `Paperwork stage "${repeated}" is listed more than once`);
 	return stages.length > 0 ? stages : null;
 }
 

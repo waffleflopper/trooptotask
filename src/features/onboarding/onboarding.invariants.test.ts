@@ -26,7 +26,10 @@ import {
 	startOnboardingBatch
 } from '$features/onboarding/server/onboardingLifecycle.server';
 import { advanceStage, toggleCheckbox } from '$features/onboarding/server/onboardingStepProgress.server';
-import { createOnboardingTemplateStep } from '$features/onboarding/server/onboardingTemplateOperations.server';
+import {
+	createOnboardingTemplateStep,
+	updateOnboardingTemplateStep
+} from '$features/onboarding/server/onboardingTemplateOperations.server';
 import { toPacket } from '$features/onboarding/server/onboardingPersistenceMapping.server';
 
 const ORG = 'test-org';
@@ -446,9 +449,9 @@ describe('onboarding invariants', () => {
 		);
 	});
 
-	describe('counterexamples', () => {
-		it('a completed or cancelled packet still accepts checkbox and paperwork progress changes', async () => {
-			for (const status of ['completed', 'cancelled'] as const) {
+	it('HOLDS (tested): a step takes progress only while its packet is in progress, and a completed or cancelled packet refuses with a conflict and keeps what it closed with', async () => {
+		for (const status of STATUSES) {
+			for (const stepType of ['checkbox', 'paperwork'] as const) {
 				const ctx = createWritePortsContext();
 				ctx.store.seed('personnel_onboardings', [
 					{
@@ -462,80 +465,120 @@ describe('onboarding invariants', () => {
 						organization_id: ORG
 					}
 				]);
-				seedProgressStep(ctx, 'checkbox', null);
-				await expect(toggleCheckbox(ctx, { stepId: 'step-1', completed: true }), status).resolves.toMatchObject({
-					completed: true
+				seedProgressStep(ctx, stepType, stepType === 'paperwork' ? STAGES : null);
+				const label = `${status} ${stepType}`;
+				const run =
+					stepType === 'checkbox'
+						? toggleCheckbox(ctx, { stepId: 'step-1', completed: true })
+						: advanceStage(ctx, { stepId: 'step-1', stageName: STAGES[STAGES.length - 1] });
+				if (status === 'in_progress') {
+					await expect(run, label).resolves.toMatchObject({ completed: true });
+					continue;
+				}
+				await expect(run, label).rejects.toMatchObject({
+					status: 409,
+					message: `This onboarding is ${status}, so its step progress can no longer change`
+				});
+				const saved = await ctx.store.findOne<{ completed: boolean; current_stage: string | null }>(
+					'onboarding_step_progress',
+					ORG,
+					{ id: 'step-1' }
+				);
+				expect(saved, label).toMatchObject({
+					completed: false,
+					current_stage: stepType === 'paperwork' ? STAGES[0] : null
 				});
 			}
-			const ctx = createWritePortsContext();
-			ctx.store.seed('personnel_onboardings', [
-				{
-					id: ONBOARDING_ID,
-					personnel_id: PEOPLE[0],
-					template_id: TEMPLATE_ID,
-					status: 'completed',
-					started_at: '2026-06-01',
-					completed_at: '2026-06-10',
-					cancelled_at: null,
-					organization_id: ORG
-				}
-			]);
-			seedProgressStep(ctx, 'paperwork', STAGES);
-			await expect(advanceStage(ctx, { stepId: 'step-1', stageName: 'approved' })).resolves.toMatchObject({
-				completed: true
-			});
-		});
+		}
+	});
 
-		it('a paperwork step whose stages repeat a name completes when the first occurrence is chosen', async () => {
-			const ctx = createWritePortsContext();
-			ctx.store.seed('onboarding_templates', [{ id: TEMPLATE_ID, name: 'New Soldier', organization_id: ORG }]);
-			const definition = await createOnboardingTemplateStep(ctx, {
+	it('HOLDS (tested): a paperwork step refuses a stage list that repeats a name, so each stage names one position', async () => {
+		const ctx = createWritePortsContext();
+		ctx.store.seed('onboarding_templates', [{ id: TEMPLATE_ID, name: 'New Soldier', organization_id: ORG }]);
+		const create = (stages: string[]) =>
+			createOnboardingTemplateStep(ctx, {
 				templateId: TEMPLATE_ID,
 				name: 'Security clearance',
 				stepType: 'paperwork',
-				stages: ['Submitted', 'Returned for fix', 'Submitted']
+				stages
 			});
-			expect(definition.stages).toEqual(['Submitted', 'Returned for fix', 'Submitted']);
+		await expect(create(['Submitted', 'Returned for fix', 'Submitted'])).rejects.toMatchObject({ status: 400 });
+		await expect(create(['Submitted', 'Returned for fix', ' Submitted '])).rejects.toMatchObject({ status: 400 });
+		const definition = await create(['Submitted', 'Returned for fix', 'Resubmitted']);
+		expect(definition.stages).toEqual(['Submitted', 'Returned for fix', 'Resubmitted']);
 
-			seedProgressStep(ctx, 'paperwork', definition.stages);
-			const result = await advanceStage(ctx, { stepId: 'step-1', stageName: 'Submitted' });
-			expect(result).toMatchObject({ currentStage: 'Submitted', completed: true });
+		await expect(
+			updateOnboardingTemplateStep(ctx, { id: definition.id, stages: ['Submitted', 'Submitted'] })
+		).rejects.toMatchObject({ status: 400 });
+		expect((await ctx.onboardingCatalog.findStep(definition.id))?.stages).toEqual([
+			'Submitted',
+			'Returned for fix',
+			'Resubmitted'
+		]);
+	});
+
+	it('HOLDS (tested): template steps created without a sort order each land after the steps already there, so the order is the creation order', async () => {
+		await fc.assert(
+			fc.asyncProperty(
+				fc.array(fc.option(fc.integer({ min: 0, max: 9 }), { nil: undefined }), { maxLength: 8 }),
+				async (sortOrders) => {
+					const ctx = createWritePortsContext();
+					ctx.store.seed('onboarding_templates', [{ id: TEMPLATE_ID, name: 'New Soldier', organization_id: ORG }]);
+					const saved: { sortOrder: number; given: number | undefined }[] = [];
+					for (const [index, given] of sortOrders.entries()) {
+						const previous = saved.map((item) => item.sortOrder);
+						const created = await createOnboardingTemplateStep(ctx, {
+							templateId: TEMPLATE_ID,
+							name: `Step ${index}`,
+							stepType: 'checkbox',
+							...(given === undefined ? {} : { sortOrder: given })
+						});
+						if (given === undefined) {
+							expect(created.sortOrder).toBe(previous.length ? Math.max(...previous) + 1 : 0);
+							expect(previous).not.toContain(created.sortOrder);
+						} else {
+							expect(created.sortOrder).toBe(given);
+						}
+						saved.push({ sortOrder: created.sortOrder, given });
+					}
+				}
+			),
+			{ numRuns: 100 }
+		);
+	});
+
+	it('HOLDS (tested): packet views list steps created without a sort order in the order they were created', async () => {
+		const ctx = createWritePortsContext();
+		ctx.store.seed('onboarding_templates', [{ id: TEMPLATE_ID, name: 'New Soldier', organization_id: ORG }]);
+		const names = ['Get ID card', 'Issue gear', 'Brief the commander'];
+		const created = [];
+		for (const name of names) {
+			created.push(await createOnboardingTemplateStep(ctx, { templateId: TEMPLATE_ID, name, stepType: 'checkbox' }));
+		}
+		expect(created.map((item) => item.sortOrder)).toEqual([0, 1, 2]);
+
+		const row = (id: string, name: string, sortOrder: number) => ({
+			id,
+			onboarding_id: 'packet',
+			step_name: name,
+			step_type: 'checkbox' as const,
+			sort_order: sortOrder,
+			completed: false,
+			progress_changed_at: '2026-06-01T12:00:00Z'
 		});
-
-		it('template steps created without a sort order all land on 0, and packet views then order them differently', async () => {
-			const ctx = createWritePortsContext();
-			ctx.store.seed('onboarding_templates', [{ id: TEMPLATE_ID, name: 'New Soldier', organization_id: ORG }]);
-			const first = await createOnboardingTemplateStep(ctx, {
-				templateId: TEMPLATE_ID,
-				name: 'Get ID card',
-				stepType: 'checkbox'
-			});
-			const second = await createOnboardingTemplateStep(ctx, {
-				templateId: TEMPLATE_ID,
-				name: 'Issue gear',
-				stepType: 'checkbox'
-			});
-			expect([first.sortOrder, second.sortOrder]).toEqual([0, 0]);
-
-			const row = (id: string, name: string) => ({
-				id,
-				onboarding_id: 'packet',
-				step_name: name,
-				step_type: 'checkbox' as const,
-				sort_order: 0,
-				completed: false,
-				progress_changed_at: '2026-06-01T12:00:00Z'
-			});
-			const saved = toPacket({
-				id: 'packet',
-				personnel_id: 'person',
-				started_at: '2026-06-01',
-				status: 'in_progress',
-				template_id: TEMPLATE_ID,
-				onboarding_step_progress: [row('zz-step', 'Issue gear'), row('aa-step', 'Get ID card')]
-			} as Parameters<typeof toPacket>[0]);
-			expect(saved.steps.map((item) => item.stepName)).toEqual(['Issue gear', 'Get ID card']);
-			expect(finalSteps(saved).map((item) => item.name)).toEqual(['Get ID card', 'Issue gear']);
-		});
+		const saved = toPacket({
+			id: 'packet',
+			personnel_id: 'person',
+			started_at: '2026-06-01',
+			status: 'in_progress',
+			template_id: TEMPLATE_ID,
+			onboarding_step_progress: [
+				row('zz-step', names[2], created[2].sortOrder),
+				row('mm-step', names[1], created[1].sortOrder),
+				row('aa-step', names[0], created[0].sortOrder)
+			]
+		} as Parameters<typeof toPacket>[0]);
+		expect(saved.steps.map((item) => item.stepName)).toEqual(names);
+		expect(finalSteps(saved).map((item) => item.name)).toEqual(names);
 	});
 });

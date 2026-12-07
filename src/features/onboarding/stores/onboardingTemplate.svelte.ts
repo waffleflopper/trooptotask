@@ -797,9 +797,15 @@ export class OnboardingTemplateWorkspace {
 		}
 	}
 
+	// A stage name already in the list cannot be added again: progress names the stage a step is at, so a repeat would
+	// make the first occurrence stand for all of them.
+	get stageNameRepeats(): boolean {
+		return this.stepDraft.stages.includes(this.newStageName.trim());
+	}
+
 	addStage(): void {
 		const stage = this.newStageName.trim();
-		if (!stage) return;
+		if (!stage || this.stageNameRepeats) return;
 		this.stepDraft.stages = [...this.stepDraft.stages, stage];
 		this.newStageName = '';
 	}

@@ -28,6 +28,15 @@ interface AdvanceStageInput {
 	stageName: string;
 }
 
+// A completed or cancelled onboarding keeps the progress it closed with. The database refuses the same change with 55000,
+// so a write that races a close fails the same way.
+async function requireOpenPacket(ctx: OnboardingWorkflowPorts, onboardingId: string): Promise<void> {
+	const packet = await ctx.onboardingWorkflow.findPacketReference(onboardingId);
+	if (packet && packet.status !== 'in_progress') {
+		fail(409, `This onboarding is ${packet.status}, so its step progress can no longer change`);
+	}
+}
+
 export async function advanceStage(ctx: OnboardingWorkflowPorts, input: AdvanceStageInput): Promise<StepResult> {
 	await requireOnboardingManagePolicyForStep(ctx, input.stepId);
 
@@ -45,6 +54,8 @@ export async function advanceStage(ctx: OnboardingWorkflowPorts, input: AdvanceS
 	if (!stages.includes(input.stageName)) {
 		fail(400, 'Invalid stage name');
 	}
+
+	await requireOpenPacket(ctx, step.onboardingId);
 
 	const isLastStage = input.stageName === stages[stages.length - 1];
 	const completed = isLastStage;
@@ -109,6 +120,8 @@ export async function toggleCheckbox(ctx: OnboardingWorkflowPorts, input: Toggle
 	if (step.stepType !== 'checkbox' && !(step.stepType === 'training' && trainingStepsAreManual(ctx))) {
 		fail(400, 'Only checkbox steps can be toggled');
 	}
+
+	await requireOpenPacket(ctx, step.onboardingId);
 
 	const updated = await ctx.onboardingWorkflow.saveCheckboxCompletion(input.stepId, input.completed);
 

@@ -92,7 +92,9 @@ the Personnel-only denied actor and `orgOwner` for direct deletion.
    On a stored entry the form rechecks a rule only when the edit changes one of that rule's inputs, as the API does. A
    reversed period stays flagged after a start-date change that leaves it reversed. A note edit of an entry that already
    breaks a rule shows no problem and saves when its other required fields are present, and each stored violation can
-   be repaired on its own. Deleting a rater's Person clears the stored Rater, so that entry asks for a Rater first.
+   be repaired on its own. Deleting a rater's Person in the entry's Organization clears the stored Rater, so that entry
+   asks for a Rater first. A legacy entry whose Rater is a Person in another Organization keeps the reference, and the
+   deferred id-only foreign key refuses that Person's deletion at commit.
    A typed external name is never a self-rating.
    A direct POST that breaks either rule answers 400 with the same text and stores nothing. A direct PUT answers 400
    only when it changes the rated Person, a rater or a period date into a violation. It accepts a PUT that leaves a

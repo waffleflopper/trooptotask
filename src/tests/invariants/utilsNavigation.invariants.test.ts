@@ -56,46 +56,81 @@ afterEach(() => {
 });
 
 describe('navigation utility invariants', () => {
-	it('a same-URL link click navigates only to the URL already shown, and only for a plain left click on a same-tab link', () => {
-		const click = fc.record({
-			href: fc.constantFrom(
-				SHOWN,
-				`${SHOWN}#top`,
-				'https://app.test/org/1/people',
-				'https://evil.example/org/1/calendar?d=2026-01-01'
-			),
-			target: fc.constantFrom('', '_self', '_blank'),
-			download: fc.boolean(),
-			ancestors: fc.constantFrom({}, { 'data-sveltekit-reload': '' }, { 'data-sveltekit-reset': 'false' }),
-			button: fc.constantFrom(0, 1),
-			modifier: fc.constantFrom('', 'metaKey', 'ctrlKey', 'shiftKey', 'altKey'),
-			defaultPrevented: fc.boolean(),
-			updated: fc.boolean()
-		});
-		fc.assert(
-			fc.property(click, (c) => {
-				kit.goto.mockClear();
-				kit.updated.current = c.updated;
-				const link = new FakeAnchor(c.href, c.target, c.download, c.ancestors as Record<string, string>);
-				const event = {
-					button: c.button,
-					defaultPrevented: c.defaultPrevented,
-					metaKey: c.modifier === 'metaKey',
-					ctrlKey: c.modifier === 'ctrlKey',
-					shiftKey: c.modifier === 'shiftKey',
-					altKey: c.modifier === 'altKey',
-					composedPath: () => [{}, link],
-					preventDefault: vi.fn()
-				};
-				navigateWithoutRefreshOnSameUrlClick(event as unknown as MouseEvent);
-				if (kit.goto.mock.calls.length === 0) return;
-				expect(kit.goto.mock.calls).toEqual([
-					[SHOWN, { replace: true, reset: !('data-sveltekit-reset' in c.ancestors) }]
-				]);
-				expect(event.preventDefault).toHaveBeenCalled();
-				expect(c.button === 0 && c.modifier === '' && !c.download && c.target !== '_blank' && !c.updated).toBe(true);
-			})
+	it('a plain left click on a same-tab link to the URL already shown navigates in place, and every other click is left alone', () => {
+		const hrefs = [
+			SHOWN,
+			`${SHOWN}#top`,
+			'https://app.test/org/1/people',
+			'https://evil.example/org/1/calendar?d=2026-01-01'
+		];
+		const ancestorSets: Record<string, string>[] = [
+			{},
+			{ 'data-sveltekit-reload': '' },
+			{ 'data-sveltekit-reset': 'false' },
+			{ 'data-sveltekit-reset': '' }
+		];
+		const clicks = [SHOWN, `${SHOWN}#top`].flatMap((shown) =>
+			hrefs.flatMap((href) =>
+				['', '_self', '_blank'].flatMap((target) =>
+					[false, true].flatMap((download) =>
+						ancestorSets.flatMap((ancestors) =>
+							[0, 1].flatMap((button) =>
+								['', 'metaKey', 'ctrlKey', 'shiftKey', 'altKey'].flatMap((modifier) =>
+									[false, true].flatMap((defaultPrevented) =>
+										[false, true].map((updated) => ({
+											shown,
+											href,
+											target,
+											download,
+											ancestors,
+											button,
+											modifier,
+											defaultPrevented,
+											updated
+										}))
+									)
+								)
+							)
+						)
+					)
+				)
+			)
 		);
+		let navigated = 0;
+		for (const c of clicks) {
+			kit.goto.mockClear();
+			kit.updated.current = c.updated;
+			vi.stubGlobal('location', { href: c.shown });
+			const preventDefault = vi.fn();
+			const link = new FakeAnchor(c.href, c.target, c.download, c.ancestors);
+			navigateWithoutRefreshOnSameUrlClick({
+				button: c.button,
+				defaultPrevented: c.defaultPrevented,
+				metaKey: c.modifier === 'metaKey',
+				ctrlKey: c.modifier === 'ctrlKey',
+				shiftKey: c.modifier === 'shiftKey',
+				altKey: c.modifier === 'altKey',
+				composedPath: () => [{}, link],
+				preventDefault
+			} as unknown as MouseEvent);
+			const inPlace =
+				c.href === SHOWN &&
+				c.shown === SHOWN &&
+				c.target !== '_blank' &&
+				!c.download &&
+				!('data-sveltekit-reload' in c.ancestors) &&
+				c.button === 0 &&
+				c.modifier === '' &&
+				!c.defaultPrevented &&
+				!c.updated;
+			const expected = inPlace
+				? [[SHOWN, { replace: true, reset: c.ancestors['data-sveltekit-reset'] !== 'false' }]]
+				: [];
+			expect(kit.goto.mock.calls, JSON.stringify(c)).toEqual(expected);
+			expect(preventDefault, JSON.stringify(c)).toHaveBeenCalledTimes(expected.length);
+			navigated += expected.length;
+		}
+		expect(navigated).toBeGreaterThan(0);
 		kit.updated.current = false;
 	});
 

@@ -13,6 +13,16 @@ import { buildSensitiveFilePath, validateSensitivePdfFile } from '$lib/storage/s
 
 const STORAGE_URL = 'https://project.supabase.co/storage/v1';
 const MAX_TABLE_SIZE_COVERING_REMAINDER_CLASSES_AND_PAGE_EDGES = 3 * SUPABASE_PAGE_SIZE + 1;
+const UNRESOLVED_PAGINATED_READS = [
+	"src/features/organization/memberLabels.server.ts rpc('organization_member_labels'",
+	"src/features/calendar/calendarCatalogPersistence.server.ts rpc('roster_pool_spans'",
+	"src/features/calendar/taskings/taskingPersistence.server.ts rpc('list_calendar_event_tasking_summaries'",
+	"src/features/calendar/taskings/staffing/availabilityGaps.server.ts rpc('calendar_tasking_availability_gaps'",
+	'src/features/calendar/taskings/staffing/staffingPersistence.server.ts rpc(name',
+	'src/features/calendar/taskings/taskingPersistence.server.ts builder passed in as query()'
+];
+const HEIF_BRANDS = ['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1'];
+const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 
 function pagedTable(size: number) {
 	const rows = Array.from({ length: size }, (_, index) => index);
@@ -38,7 +48,7 @@ function storageWithSignedUrl(signedUrl: string): SupabaseClient {
 }
 
 describe('server boundary invariants', () => {
-	it('PROVEN for every table of 0..3001 rows: selectAllSupabaseRows returns each row exactly once, in order, with the fewest page reads', async () => {
+	it('PROVEN for every unchanging table of 0..3001 rows: selectAllSupabaseRows returns its pages joined in request order and stops at the first short page, so an exact multiple of 1,000 rows costs one extra empty read', async () => {
 		for (let size = 0; size <= MAX_TABLE_SIZE_COVERING_REMAINDER_CLASSES_AND_PAGE_EDGES; size++) {
 			const table = pagedTable(size);
 			const result = await selectAllSupabaseRows(table.fetchPage);
@@ -65,21 +75,26 @@ describe('server boundary invariants', () => {
 		);
 	});
 
-	it('INCONCLUSIVE: every paginated read that pages a table orders it; the RPC reads rely on ORDER BY inside SQL', () => {
-		const unordered: string[] = [];
+	it('INCONCLUSIVE: a paginated read shows .order( to the scanner or is one of the known unresolved sites', () => {
+		const unresolved: string[] = [];
 		for (const file of globSync('src/**/*.ts').filter((name) => !name.includes('.test.'))) {
 			const source = readFileSync(file, 'utf8');
 			for (const match of source.matchAll(/selectAllSupabaseRows\s*(?:<.*?>)?\s*\(/g)) {
 				const call = source.slice(match.index, match.index + 1500);
 				const fetchPage = call.slice(0, call.indexOf('.range(') === -1 ? 1500 : call.indexOf('.range('));
 				if (fetchPage.includes('.order(') || fetchPage.includes('fetchPage: (from')) continue;
-				unordered.push(`${file}:${fetchPage.includes('.rpc(') ? 'rpc' : 'table'}`);
+				const rpc = /\.rpc\(\s*('\w+'|\w+)/.exec(fetchPage)?.[1];
+				unresolved.push(`${file} ${rpc ? `rpc(${rpc}` : `builder passed in as ${fetchPage.split('await ').at(-1)}`}`);
 			}
 		}
-		expect(unordered.filter((site) => site.endsWith(':table'))).toEqual([
-			'src/features/calendar/taskings/taskingPersistence.server.ts:table'
-		]);
-		expect(unordered.filter((site) => site.endsWith(':rpc'))).toHaveLength(5);
+		const known = [...UNRESOLVED_PAGINATED_READS];
+		const added = unresolved.filter((site) => {
+			const at = known.indexOf(site);
+			if (at === -1) return true;
+			known.splice(at, 1);
+			return false;
+		});
+		expect(added).toEqual([]);
 	});
 
 	it('storage remove sends each distinct path exactly once, in batches of at most 1000, and refuses a reply naming another object', async () => {
@@ -119,7 +134,7 @@ describe('server boundary invariants', () => {
 		);
 	});
 
-	it('createSignedUrl never hands back a URL off the storage origin or away from the object it signed', async () => {
+	it('createSignedUrl returns the genuine signed URL unchanged and refuses every forged one', async () => {
 		const path = 'org-1/sign-in-rosters/r-1/scan.pdf';
 		const genuine = `${STORAGE_URL}/object/sign/bucket/${path}?token=abc`;
 		const forged: string[] = [genuine];
@@ -134,19 +149,9 @@ describe('server boundary invariants', () => {
 						for (const query of ['?token=abc', '?token=', '?token=a&token=b', '', '?token=abc#frag'])
 							forged.push(`${scheme}${host}${route}${object}${query}`);
 		const check = async (signedUrl: string) => {
-			let returned: string;
-			try {
-				returned = await createSupabaseStorageAdapter(storageWithSignedUrl(signedUrl)).createSignedUrl(
-					'bucket',
-					path,
-					60
-				);
-			} catch {
-				return;
-			}
-			const url = new URL(returned);
-			expect(url.origin).toBe('https://project.supabase.co');
-			expect(url.pathname).toBe(`/storage/v1/object/sign/bucket/${path}`);
+			const signing = createSupabaseStorageAdapter(storageWithSignedUrl(signedUrl)).createSignedUrl('bucket', path, 60);
+			if (signedUrl === genuine) await expect(signing).resolves.toBe(genuine);
+			else await expect(signing, signedUrl).rejects.toThrow('Storage createSignedUrl failed');
 		};
 		for (const signedUrl of forged) await check(signedUrl);
 		await fc.assert(fc.asyncProperty(fc.webUrl({ withQueryParameters: true, withFragments: true }), check));
@@ -212,31 +217,67 @@ describe('server boundary invariants', () => {
 		);
 	});
 
-	it('a production configuration that validates has HTTPS or loopback-HTTP public origins and every required secret', () => {
+	it('a production configuration missing any one required credential is refused for that credential alone', () => {
+		const baseline = {
+			PUBLIC_SUPABASE_URL: 'https://p.supabase.co',
+			PUBLIC_SUPABASE_ANON_KEY: 'anon',
+			SUPABASE_SERVICE_ROLE_KEY: 'service',
+			ACCOUNT_SETUP_SESSION_SECRET: 'setup',
+			CRON_SECRET: 'cron',
+			APP_PUBLIC_ORIGIN: 'https://app.example'
+		};
+		const errorsFor = (env: Record<string, string | undefined>) =>
+			validateEnvironmentConfig({ mode: 'production', env }).errors;
+		expect(errorsFor(baseline)).toEqual([]);
+		expect(errorsFor({ ...baseline, CRON_SECRET: undefined, CLEANUP_SECRET: 'cleanup' })).toEqual([]);
+		for (const name of Object.keys(baseline).filter((key) => key !== 'APP_PUBLIC_ORIGIN')) {
+			for (const missing of [undefined, '', '  ']) {
+				const errors = errorsFor({ ...baseline, [name]: missing });
+				expect(errors, name).toHaveLength(1);
+				expect(errors[0]).toContain(name);
+			}
+		}
+	});
+
+	it('a production configuration validates exactly when every required credential is set and its public origins are HTTPS or loopback HTTP', () => {
 		const origin = fc.oneof(
 			fc.webUrl(),
-			fc.constantFrom('http://localhost:5173', 'http://example.com', 'ftp://x', 'not a url', '', undefined)
+			fc.constantFrom('http://localhost:5173', 'http://example.com', 'ftp://localhost', 'not a url', '', undefined)
 		);
+		const credential = fc.oneof(
+			{ weight: 6, arbitrary: fc.constant('k') },
+			{ weight: 1, arbitrary: fc.constantFrom('', '  ', undefined) }
+		);
+		const credentials = fc.record({
+			PUBLIC_SUPABASE_URL: credential,
+			PUBLIC_SUPABASE_ANON_KEY: credential,
+			SUPABASE_SERVICE_ROLE_KEY: credential,
+			ACCOUNT_SETUP_SESSION_SECRET: credential,
+			CRON_SECRET: credential,
+			CLEANUP_SECRET: credential
+		});
+		const allowed = (value: string) => {
+			if (!URL.canParse(value)) return false;
+			const { protocol, hostname } = new URL(value);
+			return protocol === 'https:' || (protocol === 'http:' && LOOPBACK_HOSTS.includes(hostname));
+		};
 		fc.assert(
-			fc.property(origin, origin, fc.option(fc.constant('k'), { nil: undefined }), (appOrigin, siteUrl, key) => {
-				const env = {
-					PUBLIC_SUPABASE_URL: 'https://p.supabase.co',
-					PUBLIC_SUPABASE_ANON_KEY: key,
-					SUPABASE_SERVICE_ROLE_KEY: key,
-					ACCOUNT_SETUP_SESSION_SECRET: key,
-					CRON_SECRET: key,
-					APP_PUBLIC_ORIGIN: appOrigin,
-					PUBLIC_SITE_URL: siteUrl
-				};
-				if (validateEnvironmentConfig({ mode: 'production', env }).errors.length > 0) return;
-				expect(key).toBe('k');
-				const origins = [appOrigin, siteUrl].filter((value): value is string => !!value?.trim());
-				expect(origins.length).toBeGreaterThan(0);
-				for (const value of origins) {
-					const url = new URL(value);
-					expect(url.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)).toBe(true);
-				}
-			})
+			fc.property(origin, origin, credentials, (appOrigin, siteUrl, values) => {
+				const env = { ...values, APP_PUBLIC_ORIGIN: appOrigin, PUBLIC_SITE_URL: siteUrl };
+				const set = (value: string | undefined): value is string => !!value?.trim();
+				const origins = [appOrigin, siteUrl].filter(set);
+				const complete =
+					[
+						values.PUBLIC_SUPABASE_URL,
+						values.PUBLIC_SUPABASE_ANON_KEY,
+						values.SUPABASE_SERVICE_ROLE_KEY,
+						values.ACCOUNT_SETUP_SESSION_SECRET
+					].every(set) &&
+					(set(values.CRON_SECRET) || set(values.CLEANUP_SECRET));
+				const { errors } = validateEnvironmentConfig({ mode: 'production', env });
+				expect(errors.length === 0).toBe(complete && origins.length > 0 && origins.every(allowed));
+			}),
+			{ numRuns: 500 }
 		);
 	});
 
@@ -261,35 +302,42 @@ describe('server boundary invariants', () => {
 		);
 	});
 
-	it('an upload passes the PDF or photo check only when its first bytes carry the declared format’s magic number', async () => {
+	it('an upload passes the PDF or photo check exactly when its first bytes carry the declared format’s magic number', async () => {
+		const text = (bytes: Uint8Array, from: number, to: number) => String.fromCharCode(...bytes.slice(from, to));
+		const heif = (b: Uint8Array) => text(b, 4, 8) === 'ftyp' && HEIF_BRANDS.includes(text(b, 8, 12));
 		const magic: Record<string, (bytes: Uint8Array) => boolean> = {
-			'application/pdf': (b) => String.fromCharCode(...b.slice(0, 4)) === '%PDF',
+			'application/pdf': (b) => text(b, 0, 4) === '%PDF',
 			'image/jpeg': (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
-			'image/png': (b) => String.fromCharCode(...b.slice(0, 8)) === '\x89PNG\r\n\x1a\n',
-			'image/heic': (b) => String.fromCharCode(...b.slice(4, 8)) === 'ftyp',
-			'image/heif': (b) => String.fromCharCode(...b.slice(4, 8)) === 'ftyp'
+			'image/png': (b) => text(b, 0, 8) === '\x89PNG\r\n\x1a\n',
+			'image/heic': heif,
+			'image/heif': heif
 		};
+		const ftyp = (brand: string) => [0, 0, 0, 24, ...Buffer.from(`ftyp${brand}`)];
 		const prefixes = [
 			[0x25, 0x50, 0x44, 0x46],
 			[0xff, 0xd8, 0xff],
 			[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
-			[0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63],
+			...HEIF_BRANDS.map(ftyp),
+			ftyp('mp42'),
 			[0x25, 0x50, 0x44, 0],
 			[0xff, 0xd8, 0],
 			[0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0],
 			[0, 0, 0, 24, 0x66, 0x74, 0x79, 0, 0x68, 0x65, 0x69, 0x63],
 			[]
 		];
+		const types = [...Object.keys(magic), 'text/plain', ''];
+		const check = async (content: Uint8Array<ArrayBuffer>, type: string) => {
+			const file = new File([content], 'upload', { type });
+			const expected = !(type in magic) ? 'type' : magic[type](content) ? null : 'contents';
+			expect(await pdfOrPhotoFileProblem(file)).toBe(expected);
+			const sensitive = type === 'application/pdf' && magic[type](content) ? null : 'Only PDF files are allowed.';
+			expect(await validateSensitivePdfFile(file)).toBe(sensitive);
+		};
+		for (const prefix of prefixes) for (const type of types) await check(new Uint8Array(prefix), type);
 		const bytes = fc
 			.tuple(fc.constantFrom(...prefixes), fc.uint8Array({ maxLength: 12 }))
 			.map(([prefix, rest]) => new Uint8Array([...prefix, ...rest]));
-		await fc.assert(
-			fc.asyncProperty(bytes, fc.constantFrom(...Object.keys(magic), 'text/plain', ''), async (content, type) => {
-				const file = new File([content], 'upload', { type });
-				if ((await pdfOrPhotoFileProblem(file)) === null) expect(magic[type](content)).toBe(true);
-				if ((await validateSensitivePdfFile(file)) === null) expect(magic['application/pdf'](content)).toBe(true);
-			})
-		);
+		await fc.assert(fc.asyncProperty(bytes, fc.constantFrom(...types), check));
 	});
 
 	it('a sensitive file path is always org/scope/record/name with one plain filename segment', () => {

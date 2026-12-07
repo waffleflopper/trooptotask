@@ -124,36 +124,48 @@ describe('text and boundary utility invariants', () => {
 		);
 	});
 
-	it('postImportChunk reports saved only for a 2xx/3xx reply whose body passes the schema, refused only for 4xx', async () => {
+	it('postImportChunk reports saved with the parsed data for exactly a 2xx/3xx reply whose body passes the schema, refused with the reply’s message for exactly a 4xx, and unconfirmed otherwise', async () => {
 		const schema = z.object({ count: z.number() });
+		const messageIn = (received: unknown) => {
+			if (typeof received === 'string') return received.trim() || 'Not saved';
+			if (!received || typeof received !== 'object') return 'Not saved';
+			const { message, error, details } = received as Record<string, unknown>;
+			const detail = [message, error, details].find((value) => typeof value === 'string' && value.trim() !== '');
+			return detail ?? 'Not saved';
+		};
+		const check = async (status: number | null, body: unknown) => {
+			const sent = status === null || [204, 205, 304].includes(status) ? undefined : JSON.stringify(body);
+			const received: unknown = sent === undefined ? undefined : JSON.parse(sent);
+			const parsed = schema.safeParse(received);
+			const expected =
+				status !== null && status >= 400 && status < 500
+					? { kind: 'refused', message: messageIn(received) }
+					: status !== null && status < 400 && parsed.success
+						? { kind: 'saved', data: parsed.data }
+						: { kind: 'unconfirmed' };
+			vi.stubGlobal('fetch', async () => {
+				if (status === null) throw new TypeError('network');
+				return new Response(sent ?? null, { status });
+			});
+			try {
+				const reply = await postImportChunk('/import', { rows: [] }, { fallbackMessage: 'Not saved', schema });
+				expect(reply, `${status} ${sent}`).toEqual(expected);
+			} finally {
+				vi.unstubAllGlobals();
+			}
+		};
+		const bodies = [
+			{ count: 3 },
+			{ message: 'Row 4 is invalid' },
+			{ message: ' ', error: 'Duplicate row' },
+			{ details: 'Too many rows' },
+			'  nope  ',
+			{}
+		];
+		await check(null, bodies[0]);
+		for (let status = 200; status <= 599; status++) for (const body of bodies) await check(status, body);
 		await fc.assert(
-			fc.asyncProperty(
-				fc.option(fc.integer({ min: 200, max: 599 }), { nil: null }),
-				fc.oneof(
-					fc.constant({ count: 3 }),
-					fc.constant({ message: 'Row 4 is invalid' }),
-					fc.constant('nope'),
-					fc.anything()
-				),
-				async (status, body) => {
-					vi.stubGlobal('fetch', async () => {
-						if (status === null) throw new TypeError('network');
-						return new Response([204, 205, 304].includes(status) ? null : JSON.stringify(body), { status });
-					});
-					try {
-						const reply = await postImportChunk('/import', { rows: [] }, { fallbackMessage: 'Not saved', schema });
-						const parsed = schema.safeParse(body);
-						if (reply.kind === 'saved') {
-							expect(status! >= 200 && status! < 400 && parsed.success).toBe(true);
-							expect(reply.data).toEqual(parsed.data);
-						}
-						expect(reply.kind === 'refused').toBe(status !== null && status >= 400 && status < 500);
-						if (reply.kind === 'refused') expect(reply.message.trim()).not.toBe('');
-					} finally {
-						vi.unstubAllGlobals();
-					}
-				}
-			)
+			fc.asyncProperty(fc.option(fc.integer({ min: 200, max: 599 }), { nil: null }), fc.anything(), check)
 		);
 	});
 
@@ -178,19 +190,21 @@ describe('text and boundary utility invariants', () => {
 		]);
 	});
 
-	it('staysOnPage is true only for a shallow move that keeps the pathname', () => {
-		const end = fc.option(
-			fc.constantFrom('/a', '/a?x=1', '/b', '/a#h').map((path) => ({ url: new URL(path, 'https://app.test') })),
-			{ nil: null }
-		);
-		fc.assert(
-			fc.property(fc.option(fc.boolean(), { nil: undefined }), end, end, (shallow, from, to) => {
-				if (staysOnPage({ shallow, from, to })) {
-					expect(shallow).toBe(true);
-					expect(from!.url.pathname).toBe(to!.url.pathname);
+	it('PROVEN by exhaustion over the listed ends: staysOnPage is true exactly for a shallow move that keeps the pathname', () => {
+		const ends = [
+			{ path: '/a', pathname: '/a' },
+			{ path: '/a?x=1', pathname: '/a' },
+			{ path: '/a#h', pathname: '/a' },
+			{ path: '/b', pathname: '/b' }
+		].map(({ path, pathname }) => ({ url: new URL(path, 'https://app.test'), pathname }));
+		for (const shallow of [true, false, undefined]) {
+			for (const from of [...ends, null, undefined]) {
+				for (const to of [...ends, null]) {
+					const expected = shallow === true && !!from && !!to && from.pathname === to.pathname;
+					expect(staysOnPage({ shallow, from, to }), `${shallow} ${from?.url.href} ${to?.url.href}`).toBe(expected);
 				}
-			})
-		);
+			}
+		}
 	});
 
 	describe('counterexamples', () => {

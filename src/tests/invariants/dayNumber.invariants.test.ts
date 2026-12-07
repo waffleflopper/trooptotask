@@ -2,14 +2,18 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { addDays, daysBetween, fromDayNumber, mondayOf, toDayNumber, weekdayOfDayNumber } from '$lib/utils/dayNumber';
 
-const FIRST_FOUR_DIGIT_DAY = toDayNumber('1000-01-01');
-const LAST_FOUR_DIGIT_DAY = toDayNumber('9999-12-31');
+const FIRST_FOUR_DIGIT_DAY = Date.UTC(1000, 0, 1) / 86_400_000;
+const LAST_FOUR_DIGIT_DAY = Date.UTC(9999, 11, 31) / 86_400_000;
 const ISO_WEEKDAY_OF_JS_DAY = (jsDay: number) => (jsDay + 6) % 7;
 
 const dateKey = fc.integer({ min: FIRST_FOUR_DIGIT_DAY, max: LAST_FOUR_DIGIT_DAY }).map((day) => fromDayNumber(day));
 
 describe('dayNumber invariants', () => {
 	it('PROVEN by exhaustion: every four-digit-year date key round-trips and stays in calendar order', () => {
+		expect([fromDayNumber(FIRST_FOUR_DIGIT_DAY), fromDayNumber(LAST_FOUR_DIGIT_DAY)]).toEqual([
+			'1000-01-01',
+			'9999-12-31'
+		]);
 		let previous = '';
 		for (let day = FIRST_FOUR_DIGIT_DAY; day <= LAST_FOUR_DIGIT_DAY; day++) {
 			const key = fromDayNumber(day);

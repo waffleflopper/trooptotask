@@ -20,9 +20,8 @@ import {
 } from '$lib/utils/retentionCutoff';
 
 const DAY_MS = 86_400_000;
-const GREGORIAN_CYCLE_FIRST_YEAR = 1600;
-const GREGORIAN_CYCLE_YEARS = 400;
 const ZONES = Intl.supportedValuesOf('timeZone');
+const ZONE_ALIASES = ['US/Eastern', 'US/Pacific', 'Asia/Kolkata', 'Europe/Kyiv', 'Etc/GMT+5', 'GMT'];
 const DST_ZONES = [
 	'UTC',
 	'America/New_York',
@@ -61,25 +60,26 @@ function localDateExists(timeZone: string, day: string): boolean {
 const instant = fc.integer({ min: Date.UTC(1971, 0, 1), max: Date.UTC(2099, 11, 31) }).map((ms) => new Date(ms));
 
 describe('date utility invariants', () => {
-	it('PROVEN by exhaustion plus argument: isDateOnly accepts exactly the real calendar dates in years 1000..9999', () => {
-		for (let year = GREGORIAN_CYCLE_FIRST_YEAR; year < GREGORIAN_CYCLE_FIRST_YEAR + GREGORIAN_CYCLE_YEARS; year++) {
+	it('PROVEN by exhaustion: isDateOnly accepts exactly the real calendar dates in years 1000..9999', () => {
+		const two = Array.from({ length: 33 }, (_, value) => String(value).padStart(2, '0'));
+		for (let year = 1000; year <= 9999; year++) {
 			for (let month = 0; month <= 13; month++) {
+				const days = month >= 1 && month <= 12 ? new Date(Date.UTC(year, month, 0)).getUTCDate() : 0;
 				for (let day = 0; day <= 32; day++) {
-					const key = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-					const date = new Date(Date.UTC(year, month - 1, day));
-					const real = month >= 1 && month <= 12 && day >= 1 && date.getUTCDate() === day;
+					const key = `${year}-${two[month]}-${two[day]}`;
+					const real = day >= 1 && day <= days;
 					if (isDateOnly(key) !== real) expect.fail(`${key}: isDateOnly said ${!real}`);
 				}
 			}
 		}
-		expect([isDateOnly('0999-12-31'), isDateOnly('1000-01-01'), isDateOnly('9999-12-31')]).toEqual([false, true, true]);
+		expect(isDateOnly('0999-12-31')).toBe(false);
 		fc.assert(
 			fc.property(fc.string(), (value) => {
 				if (isDateOnly(value)) expect(value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 				expect(dateOnlySchema.safeParse(value).success).toBe(isDateOnly(value));
 			})
 		);
-	});
+	}, 60_000);
 
 	it('PROVEN by exhaustion for 1900..2100 in eight zones: formatDate(parseDate(key)) returns the key', () => {
 		for (const zone of [...DST_ZONES, ...MIDNIGHT_DST_ZONES]) {
@@ -119,8 +119,8 @@ describe('date utility invariants', () => {
 		);
 	});
 
-	it('PROVEN by exhaustion over Node’s zone list: isTimeZone accepts every IANA zone, and anything it accepts is cookie-safe', () => {
-		for (const zone of ZONES) {
+	it('PROVEN by exhaustion over Node’s zone list plus six aliases: isTimeZone accepts each, and anything it accepts is cookie-safe', () => {
+		for (const zone of [...ZONES, ...ZONE_ALIASES]) {
 			if (!isTimeZone(zone)) expect.fail(`${zone} rejected`);
 		}
 		fc.assert(

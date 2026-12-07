@@ -1,6 +1,7 @@
+import { resetLocalTimeZone } from '@internationalized/date';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { startOfDayIn } from '$lib/utils/dates';
+import { localDateIn } from '$lib/utils/dates';
 import { addDays, fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
 import { rosterCreatedRange } from '$features/sign-in-rosters/rosterCreatedRange';
 
@@ -17,12 +18,20 @@ const DST_ZONES = [
 function inZone<T>(timeZone: string, run: () => T): T {
 	const previous = process.env.TZ;
 	process.env.TZ = timeZone;
+	resetLocalTimeZone();
 	try {
 		return run();
 	} finally {
 		if (previous === undefined) delete process.env.TZ;
 		else process.env.TZ = previous;
+		resetLocalTimeZone();
 	}
+}
+
+function expectFirstInstantOf(zone: string, day: string, instant: string) {
+	const at = Date.parse(instant);
+	expect(localDateIn(zone, new Date(at))).toBe(day);
+	expect(localDateIn(zone, new Date(at - 1))).toBe(addDays(day, -1));
 }
 
 const dayIn = (first: string, last: string) =>
@@ -33,9 +42,10 @@ describe('roster created-range invariants', () => {
 		fc.assert(
 			fc.property(fc.constantFrom(...DST_ZONES), dayIn('1990-01-01', '2060-12-31'), (zone, day) => {
 				inZone(zone, () => {
-					const start = rosterCreatedRange(day, day);
-					expect(start.createdFrom).toBe(startOfDayIn(zone, day).toISOString());
-					expect(start.createdBefore).toBe(rosterCreatedRange(addDays(day, 1), '').createdFrom);
+					const range = rosterCreatedRange(day, day);
+					expectFirstInstantOf(zone, day, range.createdFrom!);
+					expectFirstInstantOf(zone, addDays(day, 1), range.createdBefore!);
+					expect(range.createdBefore).toBe(rosterCreatedRange(addDays(day, 1), '').createdFrom);
 				});
 			}),
 			{ numRuns: 60 }

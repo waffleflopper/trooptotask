@@ -10,7 +10,7 @@ import {
 	shouldRedirectIncompleteAuthSession
 } from '$features/identity/mfaGate.server';
 import { isPublicRoute } from '$features/identity/publicRoutes.server';
-import { makePublicAppUrl } from '$features/identity/publicAppOrigin.server';
+import { makePublicAppUrl, PublicAppOriginError } from '$features/identity/publicAppOrigin.server';
 import { PASSWORD_MAX_LENGTH, validatePassword } from '$features/identity/passwordPolicy';
 import { classifyAccessRequestSetupState } from '$features/identity/accessRequestSetupState.server';
 import { revokedSetupLinkStatus } from '$features/identity/accountSetupLinks.server';
@@ -209,18 +209,14 @@ describe('identity invariants', () => {
 				for (const name of ORIGIN_VARIABLES) vi.stubEnv(name, '');
 				if (official) vi.stubEnv('APP_PUBLIC_ORIGIN', APP_ORIGIN);
 				if (allowlisted) vi.stubEnv('APP_PUBLIC_ORIGIN_ALLOWLIST', 'https://ally.example');
-				let link: URL;
-				try {
-					link = new URL(makePublicAppUrl('/auth/setup-account', { inboundOrigin }));
-				} catch {
-					return;
-				}
-				if (official) expect(link.origin).toBe(APP_ORIGIN);
-				else
-					expect(
-						['localhost', '127.0.0.1', '[::1]'].includes(link.hostname) ||
-							(allowlisted && link.origin === 'https://ally.example')
-					).toBe(true);
+				const url = new URL(inboundOrigin);
+				const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+				const accepted = url.protocol === 'https:' || (url.protocol === 'http:' && local);
+				const permitted = local || (allowlisted && url.origin === 'https://ally.example');
+				const expected = !accepted ? null : official ? APP_ORIGIN : permitted ? url.origin : null;
+				const link = () => makePublicAppUrl('/auth/setup-account', { inboundOrigin });
+				if (expected === null) expect(link).toThrow(PublicAppOriginError);
+				else expect(new URL(link()).origin).toBe(expected);
 			}),
 			{ numRuns: 2_000 }
 		);

@@ -285,7 +285,7 @@ The private-credential controls fill visible fields without printing values:
      Current password.
    - Password. Choose Cancel to close the password row the step above left open. The closed row reads
      `Use at least 12 characters with uppercase, lowercase, and a number. The limit is 72
-     bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite and
+bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite and
      reset forms show the same hint under their first password field. Choose Change password; focus lands on Current
      password. The checklist under the fields reads
      `12+ characters`, `Upper and lower`, `A number` and `Both match`, each marked Met or Needed as you type, and Update

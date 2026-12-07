@@ -1,9 +1,10 @@
 const DOMAIN_LABEL = '[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?';
 /** Every address `validateEmail` accepts: its local-part characters, then dotted labels with no required TLD. */
 const EMAIL_PATTERN = new RegExp(`[A-Za-z0-9.!#$%&'*+/=?^_\`{|}~-]+@${DOMAIN_LABEL}(?:\\.${DOMAIN_LABEL})*`, 'g');
-const FORMATTED_ID_PATTERN = /\d{3}[-\s.]\d{2}[-\s.]\d{4}/g;
-const FORMATTED_PHONE_PATTERN = /(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}/g;
-const LONG_DIGIT_PATTERN = /\d{7,}/g;
+const FORMATTED_ID_PATTERN = /(?=(\d{3}[-\s.]\d{2}[-\s.]\d{4}))/g;
+const FORMATTED_PHONE_PATTERN = /(?=((?:\+?1[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}))/g;
+const LONG_DIGIT_PATTERN = /(?<!\d)(?=(\d{7,}))/g;
+const NUMBER_PATTERNS = [FORMATTED_ID_PATTERN, FORMATTED_PHONE_PATTERN, LONG_DIGIT_PATTERN];
 const MAX_LOG_LENGTH = 1000;
 const TRUNCATED_MARKER = '… [truncated]';
 const LOG_OBJECT_KEYS = ['name', 'message', 'code', 'details', 'hint'] as const;
@@ -55,11 +56,19 @@ function withoutRowValues(text: string): string {
 	return text.replace(FAILING_ROW, 'Failing row contains (?)').replace(KEY_VALUE, ')=(?)');
 }
 
-/** Digit runs go first, so a formatted pattern never takes the front of a longer run and leaves its tail. */
 function maskSensitiveText(value: string): string {
-	return value
-		.replace(EMAIL_PATTERN, '[email]')
-		.replace(LONG_DIGIT_PATTERN, '[number]')
-		.replace(FORMATTED_ID_PATTERN, '[number]')
-		.replace(FORMATTED_PHONE_PATTERN, '[number]');
+	return maskNumbers(value.replace(EMAIL_PATTERN, '[email]'));
+}
+
+function maskNumbers(value: string): string {
+	const spans = NUMBER_PATTERNS.flatMap((pattern) =>
+		Array.from(value.matchAll(pattern), (match) => ({ from: match.index, to: match.index + match[1].length }))
+	).sort((a, b) => a.from - b.from);
+	let masked = '';
+	let end = 0;
+	for (const { from, to } of spans) {
+		if (from >= end) masked += `${value.slice(end, from)}[number]`;
+		end = Math.max(end, to);
+	}
+	return masked + value.slice(end);
 }

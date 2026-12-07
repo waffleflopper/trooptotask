@@ -45,7 +45,13 @@ const secretShaped = fc.oneof(
 	fc.emailAddress().filter((email) => /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email)),
 	fc.stringMatching(/^\d{7,16}$/),
 	fc.stringMatching(/^\d{3}-\d{2}-\d{4}$/),
-	fc.stringMatching(/^\(\d{3}\) \d{3}-\d{4}$/)
+	fc.stringMatching(/^\(\d{3}\) \d{3}-\d{4}$/),
+	fc.stringMatching(/^\+1 \(\d{3}\) \d{7}$/)
+);
+const phoneSpellings = ['', '1', '+1', '1 ', '+1 ', '+1-', '+1.'].flatMap((country) =>
+	['(202)', '202'].flatMap((area) =>
+		['', ' ', '.', '-'].flatMap((first) => ['', ' ', '.', '-'].map((second) => `${country}${area}${first}555${second}0100`))
+	)
 );
 const logText = fc
 	.array(fc.oneof(secretShaped, fc.constantFrom(' ', ' failed for ', ': ', '(', ')', 'Key (email)=(', 'row ')), {
@@ -120,16 +126,22 @@ describe('text and boundary utility invariants', () => {
 		);
 	});
 
-	it('sanitizeErrorForLog is idempotent: the first pass already masks everything a later pass would', () => {
-		fc.assert(
-			fc.property(loggable, (err) => {
-				const once = sanitizeErrorForLog(err);
-				expect(sanitizeErrorForLog(once)).toBe(once);
-			})
-		);
-		for (const text of ['(555) 123-4567123-45-6789', '123-45-6789555-123-4567', '4111111111111111 123.45.6789']) {
-			const once = sanitizeErrorForLog(text);
+	it('sanitizeErrorForLog masks a phone number whole in all 224 spellings of country code, area code and separators', () => {
+		expect(phoneSpellings).toHaveLength(224);
+		for (const phone of phoneSpellings) expect(sanitizeErrorForLog(`call ${phone} now`)).toBe('call [number] now');
+		expect(sanitizeErrorForLog('+1 (202) 5550100')).toBe('[number]');
+		expect(sanitizeErrorForLog({ message: 'Text +1 (202) 5550100 bounced' })).toBe('message=Text [number] bounced');
+	});
+
+	it('sanitizeErrorForLog is idempotent, and its first pass leaves no run of 7 digits for a later one', () => {
+		const settled = (err: unknown) => {
+			const once = sanitizeErrorForLog(err);
+			expect(once).not.toMatch(/\d{7}/);
 			expect(sanitizeErrorForLog(once)).toBe(once);
+		};
+		fc.assert(fc.property(loggable, settled));
+		for (const text of ['(555) 123-4567123-45-6789', '123-45-6789555-123-4567', '4111111111111111 123.45.6789']) {
+			settled(text);
 		}
 	});
 

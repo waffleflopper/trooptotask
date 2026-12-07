@@ -26,7 +26,7 @@ SELECT dblink_exec('fixture', $fixture$
   INSERT INTO public.personnel(id,organization_id,rank,first_name,last_name,slug)
   SELECT ('b7e90000-0000-4000-8000-' || lpad((300 + n)::text, 12, '0'))::uuid,
     'b7e90000-0000-4000-8000-000000000101'::uuid, 'SPC', 'Close', 'Race ' || n, 'close-race-' || n
-  FROM generate_series(1, 6) AS n;
+  FROM generate_series(1, 8) AS n;
   INSERT INTO public.onboarding_templates(id,organization_id,name) VALUES
     ('b7e90000-0000-4000-8000-000000000401','b7e90000-0000-4000-8000-000000000101','Close Race Template');
   INSERT INTO public.onboarding_template_steps(id,organization_id,template_id,name,step_type,sort_order) VALUES
@@ -37,13 +37,23 @@ SELECT dblink_exec('fixture', $fixture$
     'b7e90000-0000-4000-8000-000000000101'::uuid,
     ('b7e90000-0000-4000-8000-' || lpad((300 + n)::text, 12, '0'))::uuid,
     'b7e90000-0000-4000-8000-000000000401'::uuid, '2029-01-01', 'in_progress'
-  FROM generate_series(1, 6) AS n;
+  FROM generate_series(1, 7) AS n;
   INSERT INTO public.onboarding_step_progress(id,organization_id,onboarding_id,step_name,step_type,sort_order,completed,active)
   SELECT ('b7e90000-0000-4000-8000-' || lpad((800 + n * 10 + step)::text, 12, '0'))::uuid,
     'b7e90000-0000-4000-8000-000000000101'::uuid,
     ('b7e90000-0000-4000-8000-' || lpad((700 + n)::text, 12, '0'))::uuid,
     'Step ' || step, 'checkbox', step, false, true
-  FROM generate_series(1, 6) AS n, generate_series(1, 2) AS step;
+  FROM generate_series(1, 7) AS n, generate_series(1, 2) AS step;
+  INSERT INTO public.onboarding_templates(id,organization_id,name) VALUES
+    ('b7e90000-0000-4000-8000-000000000402','b7e90000-0000-4000-8000-000000000101','Retired Template');
+  INSERT INTO public.onboarding_template_steps(id,organization_id,template_id,name,step_type,sort_order) VALUES
+    ('b7e90000-0000-4000-8000-000000000502','b7e90000-0000-4000-8000-000000000101','b7e90000-0000-4000-8000-000000000402','First','checkbox',0),
+    ('b7e90000-0000-4000-8000-000000000503','b7e90000-0000-4000-8000-000000000101','b7e90000-0000-4000-8000-000000000402','Second','checkbox',1);
+  INSERT INTO public.personnel_onboardings(id,organization_id,personnel_id,template_id,started_at,status) VALUES
+    ('b7e90000-0000-4000-8000-000000000708','b7e90000-0000-4000-8000-000000000101','b7e90000-0000-4000-8000-000000000308','b7e90000-0000-4000-8000-000000000402','2029-01-01','in_progress');
+  INSERT INTO public.onboarding_step_progress(id,organization_id,onboarding_id,template_step_id,step_name,step_type,sort_order,completed,active) VALUES
+    ('b7e90000-0000-4000-8000-000000000881','b7e90000-0000-4000-8000-000000000101','b7e90000-0000-4000-8000-000000000708','b7e90000-0000-4000-8000-000000000502','First','checkbox',0,false,true),
+    ('b7e90000-0000-4000-8000-000000000882','b7e90000-0000-4000-8000-000000000101','b7e90000-0000-4000-8000-000000000708','b7e90000-0000-4000-8000-000000000503','Second','checkbox',1,false,true);
 $fixture$);
 
 CREATE FUNCTION pg_temp.close_waits(waiter text, blocker text) RETURNS boolean LANGUAGE plpgsql AS $$
@@ -225,6 +235,75 @@ SELECT ok(dblink_error_message('editor') LIKE '%This onboarding is cancelled, so
   'a read-uncommitted tick on a closed onboarding is still refused');
 SELECT * FROM dblink_get_result('editor', false) AS result(ticked integer);
 SELECT dblink_exec('editor', 'COMMIT');
+
+CREATE TEMP TABLE close_outcomes (side text, message text) ON COMMIT DROP;
+SELECT pg_temp.close_begin('editor');
+SELECT is((SELECT ticked FROM dblink('editor', $call$
+  WITH changed AS (
+    UPDATE public.onboarding_step_progress SET completed = true WHERE id = 'b7e90000-0000-4000-8000-000000000872' RETURNING id
+  ) SELECT count(*)::integer FROM changed
+$call$) AS result(ticked integer)), 1,
+  'a transaction ticks the second step of an onboarding and stays open');
+SELECT pg_temp.close_begin('closer');
+SELECT dblink_send_query('closer', pg_temp.close_sql(7, 'cancelled'));
+SELECT ok(pg_temp.close_waits('closer', 'editor'),
+  'the cancellation locks the first step and waits for the second');
+SELECT dblink_send_query('editor', $call$
+  WITH changed AS (
+    UPDATE public.onboarding_step_progress SET completed = true WHERE id = 'b7e90000-0000-4000-8000-000000000871' RETURNING id
+  ) SELECT count(*)::integer FROM changed
+$call$);
+SELECT * FROM dblink_get_result('closer', false) AS result(value integer);
+INSERT INTO close_outcomes VALUES ('closer', dblink_error_message('closer'));
+SELECT * FROM dblink_get_result('closer', false) AS result(value integer);
+SELECT * FROM dblink_get_result('editor', false) AS result(value integer);
+INSERT INTO close_outcomes VALUES ('editor', dblink_error_message('editor'));
+SELECT * FROM dblink_get_result('editor', false) AS result(value integer);
+SELECT dblink_exec('closer', 'COMMIT');
+SELECT dblink_exec('editor', 'COMMIT');
+SELECT is((SELECT count(*)::integer FROM close_outcomes WHERE message LIKE '%deadlock detected%'), 1,
+  'a second tick in the same transaction deadlocks with the cancellation, and one side is cancelled');
+SELECT is((SELECT state FROM dblink('fixture', $query$
+    SELECT po.status || ',' || string_agg(p.completed::text, ',' ORDER BY p.id)
+    FROM public.personnel_onboardings po JOIN public.onboarding_step_progress p ON p.onboarding_id = po.id
+    WHERE po.id = 'b7e90000-0000-4000-8000-000000000707' GROUP BY po.status
+  $query$) AS result(state text)),
+  CASE WHEN EXISTS (SELECT 1 FROM close_outcomes WHERE side = 'closer' AND message LIKE '%deadlock detected%')
+    THEN 'in_progress,true,true' ELSE 'cancelled,false,false' END,
+  'the deadlock keeps either both ticks or the cancellation, never a change on a cancelled onboarding');
+
+SELECT pg_temp.close_begin('editor');
+SELECT is((SELECT ticked FROM dblink('editor', $call$
+  WITH changed AS (
+    UPDATE public.onboarding_step_progress SET completed = true WHERE id = 'b7e90000-0000-4000-8000-000000000881' RETURNING id
+  ) SELECT count(*)::integer FROM changed
+$call$) AS result(ticked integer)), 1,
+  'a tick holds the first step of an onboarding whose template is about to go');
+SELECT pg_temp.close_begin('closer');
+SELECT dblink_send_query('closer', pg_temp.close_sql(8, 'cancelled'));
+SELECT ok(pg_temp.close_waits('closer', 'editor'),
+  'the cancellation holds the onboarding and waits for that step');
+SELECT pg_temp.close_begin('reconciler');
+SELECT dblink_send_query('reconciler', $call$
+  SELECT public.delete_onboarding_template('b7e90000-0000-4000-8000-000000000101', 'b7e90000-0000-4000-8000-000000000402')::text
+$call$);
+SELECT ok(pg_temp.close_waits('reconciler', 'closer'),
+  'a template deletion waits on the onboarding the cancellation holds, before it touches a step');
+SELECT dblink_exec('editor', 'COMMIT');
+SELECT is((SELECT closed FROM dblink_get_result('closer') AS result(closed integer)), 1,
+  'the cancellation completes without a deadlock');
+SELECT * FROM dblink_get_result('closer') AS result(closed integer);
+SELECT dblink_exec('closer', 'COMMIT');
+SELECT is((SELECT deleted FROM dblink_get_result('reconciler') AS result(deleted text)), 'true',
+  'the template deletion completes after it');
+SELECT * FROM dblink_get_result('reconciler') AS result(deleted text);
+SELECT dblink_exec('reconciler', 'COMMIT');
+SELECT is((SELECT state FROM dblink('fixture', $query$
+    SELECT po.status || ',' || count(p.template_step_id)::text || ',' || string_agg(p.completed::text, ',' ORDER BY p.id)
+    FROM public.personnel_onboardings po JOIN public.onboarding_step_progress p ON p.onboarding_id = po.id
+    WHERE po.id = 'b7e90000-0000-4000-8000-000000000708' GROUP BY po.status
+  $query$) AS result(state text)), 'cancelled,0,true,false',
+  'the onboarding is cancelled, keeps the tick that came first and loses its template references');
 
 SELECT dblink_exec('fixture', $cleanup$
   DELETE FROM public.organizations WHERE id='b7e90000-0000-4000-8000-000000000101';

@@ -10,8 +10,7 @@ const MAX_LOG_LENGTH = 1000;
 const TRUNCATED_MARKER = '… [truncated]';
 const LOG_OBJECT_KEYS = ['name', 'message', 'code', 'details', 'hint'] as const;
 const FAILING_ROW = /Failing row contains\s*\([\s\S]*/i;
-const KEY_VALUE =
-	/\)=\((?:[\s\S]*\)(?= already exists| is not present in table| is still referenced from table| conflicts with existing key)|[\s\S]*\)(?=[\s.,;]|$)|[\s\S]*)/g;
+const KEY_VALUE = /\)=\((?:[\s\S]*\)(?=[\s.,;]|$)|[\s\S]*)/g;
 
 export function sanitizeErrorForLog(err: unknown): string {
 	const extracted = extractDiagnosticString(err);

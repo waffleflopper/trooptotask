@@ -117,15 +117,15 @@ describe('sanitizeErrorForLog', () => {
 		expect(sanitizeErrorForLog(frameless)).toBe('name=Error message=x stack=Error: Key (a)=[?] already exists.');
 	});
 
-	it('keeps the Postgres sentence after a key value, even when the value holds that sentence', () => {
-		expect(sanitizeErrorForLog({ details: 'Key (name)=(x) already exists (see docs).' })).toBe(
-			'details=Key (name)=[?] already exists (see docs).'
-		);
-		expect(sanitizeErrorForLog({ details: 'Key (name)=(a) already exists\nSECRET) already exists.' })).toBe(
+	it('removes a key value whole even when it holds text that reads like the Postgres sentence', () => {
+		const details = [
+			'Key (c)=(first) conflicts with existing key (c)=(alpha) already exists\nSECRET).',
+			'Key (name)=(alpha) already exists\nSECRET) already exists.',
+			'Key (name)=(x) already exists (see SECRET).'
+		];
+		for (const detail of details) expect(sanitizeErrorForLog({ details: detail }), detail).not.toContain('SECRET');
+		expect(sanitizeErrorForLog({ details: 'Key (name)=(x) already exists.' })).toBe(
 			'details=Key (name)=[?] already exists.'
-		);
-		expect(sanitizeErrorForLog({ details: 'Key (c)=(1) conflicts with existing key (c)=(2).' })).toBe(
-			'details=Key (c)=[?] conflicts with existing key (c)=[?].'
 		);
 	});
 

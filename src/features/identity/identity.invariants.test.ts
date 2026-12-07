@@ -15,6 +15,8 @@ import {
 	PASSWORD_MAX_BYTES,
 	PASSWORD_MAX_BYTES_MESSAGE,
 	PASSWORD_MAX_LENGTH_MESSAGE,
+	passwordChecklist,
+	passwordMaxLabel,
 	validatePassword
 } from '$features/identity/passwordPolicy';
 import { classifyAccessRequestSetupState } from '$features/identity/accessRequestSetupState.server';
@@ -324,6 +326,15 @@ describe('identity invariants', () => {
 			if (!isCompleted) expect(state === 'rescinded').toBe(status === 'rescinded');
 		}
 		expect(cases).toBe(4 * 2 ** 7 * 4);
+	});
+
+	it('the checklist names the byte limit only for an over-limit password, and the requirement line as soon as a character takes two bytes', () => {
+		const accented = 'Aa1ébcdefghij';
+		const bytes = '72 bytes or fewer (accents and emoji count as 2 to 4)';
+		expect(passwordChecklist(accented, '')[0].label).toBe('12+ characters');
+		expect(passwordMaxLabel(accented)).toBe(bytes);
+		expect(passwordChecklist(`Aa1${'é'.repeat(35)}`, '')[0].label).toBe(bytes);
+		expect(passwordChecklist(`Aa1${'x'.repeat(70)}`, '')[0].label).toBe('72 characters or fewer');
 	});
 
 	it('validatePassword accepts a password only when its UTF-8 encoding fits the 72 bytes bcrypt reads, and says why when it does not', () => {

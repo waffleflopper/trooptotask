@@ -216,6 +216,15 @@ describe('onboarding invariants', () => {
 					const expectedCompleted =
 						event.kind === 'toggle' ? event.completed : event.stage === STAGES[STAGES.length - 1];
 					expect(result.completed, label).toBe(expectedCompleted);
+					const saved = await ctx.store.findOne<{ completed: boolean; current_stage: string | null }>(
+						'onboarding_step_progress',
+						ORG,
+						{ id: 'step-1' }
+					);
+					expect(saved, label).toMatchObject({
+						completed: expectedCompleted,
+						current_stage: event.kind === 'advance' ? event.stage : (stages?.[0] ?? null)
+					});
 				}
 			}
 		}
@@ -387,8 +396,14 @@ describe('onboarding invariants', () => {
 				expect(summary.status).toBe(
 					stalled.length > 0 ? 'stalled' : open.length === 0 ? 'ready' : summary.done === 0 ? 'new' : 'on_track'
 				);
-				expect(summary.focus === null).toBe(open.length === 0);
-				if (summary.focus) expect(open).toContain(summary.focus);
+				const ordered = [...open].sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id));
+				const longest = ordered
+					.filter((item) => stalled.includes(item))
+					.reduce<OnboardingStepProgress | null>(
+						(best, item) => (best === null || daysAtStage(item) > daysAtStage(best) ? item : best),
+						null
+					);
+				expect(summary.focus).toBe(longest ?? ordered[0] ?? null);
 
 				const [grid] = buildPacketMatrix([onboarding], [template], columns, TODAY).grids;
 				for (const column of grid.columns) {

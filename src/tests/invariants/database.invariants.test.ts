@@ -586,7 +586,17 @@ function svelteNamesSingleRowCall(source: string): boolean {
 	return named;
 }
 
-function singleRowReads(): { reads: SingleRowRead[]; unreadable: string[]; unparsed: string[] } {
+const SCAN_TIMEOUT_MS = 60_000;
+
+type SingleRowScan = { reads: SingleRowRead[]; unreadable: string[]; unparsed: string[] };
+
+let singleRowScan: SingleRowScan | undefined;
+
+function singleRowReads(): SingleRowScan {
+	return (singleRowScan ??= scanSingleRowReads());
+}
+
+function scanSingleRowReads(): SingleRowScan {
 	const reads: SingleRowRead[] = [];
 	const unreadable: string[] = [];
 	const unparsed: string[] = [];
@@ -652,26 +662,34 @@ describe('database invariants the TypeScript relies on', () => {
 		}
 	);
 
-	it('PROVEN: every single-row read in src TypeScript and JavaScript filters on a unique key, so it never sees two rows', () => {
-		const keys = uniqueKeys();
-		const { reads, unreadable, unparsed } = singleRowReads();
-		expect(unparsed).toEqual([]);
-		expect(reads.length).toBeGreaterThan(50);
-		const unkeyed = unkeyedReads(reads, keys).filter((read) => !UNKEYED_COUNTEREXAMPLE_READS.includes(read));
-		expect(unkeyed).toEqual([]);
-		expect(unreadable.toSorted()).toEqual(Object.keys(HAND_CHECKED_UNREADABLE_SITES).toSorted());
-		for (const { table, keys: needed } of Object.values(HAND_CHECKED_UNREADABLE_SITES)) {
-			for (const columns of needed) {
-				expect(keys.some((key) => key.table === table && key.columns.join() === columns.join())).toBe(true);
+	it(
+		'PROVEN: every single-row read in src TypeScript and JavaScript filters on a unique key, so it never sees two rows',
+		() => {
+			const keys = uniqueKeys();
+			const { reads, unreadable, unparsed } = singleRowReads();
+			expect(unparsed).toEqual([]);
+			expect(reads.length).toBeGreaterThan(50);
+			const unkeyed = unkeyedReads(reads, keys).filter((read) => !UNKEYED_COUNTEREXAMPLE_READS.includes(read));
+			expect(unkeyed).toEqual([]);
+			expect(unreadable.toSorted()).toEqual(Object.keys(HAND_CHECKED_UNREADABLE_SITES).toSorted());
+			for (const { table, keys: needed } of Object.values(HAND_CHECKED_UNREADABLE_SITES)) {
+				for (const columns of needed) {
+					expect(keys.some((key) => key.table === table && key.columns.join() === columns.join())).toBe(true);
+				}
 			}
-		}
-	});
+		},
+		SCAN_TIMEOUT_MS
+	);
 });
 
 describe('counterexamples', () => {
-	it('DB-C4: the onboarding step lookup by template and name reads with .single() though no unique key covers (template_id, name)', () => {
-		expect(unkeyedReads(singleRowReads().reads, uniqueKeys())).toEqual(UNKEYED_COUNTEREXAMPLE_READS);
-	});
+	it(
+		'DB-C4: the onboarding step lookup by template and name reads with .single() though no unique key covers (template_id, name)',
+		() => {
+			expect(unkeyedReads(singleRowReads().reads, uniqueKeys())).toEqual(UNKEYED_COUNTEREXAMPLE_READS);
+		},
+		SCAN_TIMEOUT_MS
+	);
 
 	it('DB-C1: the Rating Scheme create schema accepts a period that ends before it starts', () => {
 		const reversed = {

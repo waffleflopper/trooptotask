@@ -199,7 +199,7 @@ describe('calendar report invariants', () => {
 		});
 
 		it('entries that began together go to the status listed first in Status types, then to the lower id', () => {
-			const sameStart = { ...tdy, startDate: leave.startDate, endDate: leave.endDate };
+			const sameStart = { ...tdy, id: 'e-0', startDate: leave.startDate, endDate: leave.endDate };
 			for (const entries of [
 				[leave, sameStart],
 				[sameStart, leave]

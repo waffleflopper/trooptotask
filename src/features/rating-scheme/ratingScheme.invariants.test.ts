@@ -21,7 +21,8 @@ import {
 } from '$features/rating-scheme/utils/ratingScheme';
 import {
 	createRatingSchemeEntryDraft,
-	getRatingSchemeEntryDraftView
+	getRatingSchemeEntryDraftView,
+	setEvaluatorFromPicker
 } from '$features/rating-scheme/utils/ratingSchemeEntryDraft';
 import { groupRatingSchemeEntries } from '$features/rating-scheme/utils/ratingSchemeGroups';
 import { parseDate } from '$lib/utils/dates';
@@ -433,6 +434,22 @@ describe('rating scheme entry rule invariants', () => {
 							(role) => edited[role]?.toLowerCase() === RATED && saved[role] !== RATED
 						) ||
 						(edited.end < edited.start && (edited.start !== saved.start || edited.end !== saved.end));
+					const stored = entry({
+						raterPersonId: saved.rater,
+						intermediateRaterPersonId: saved.intermediate,
+						seniorRaterPersonId: saved.senior,
+						ratingPeriodStart: saved.start,
+						ratingPeriodEnd: saved.end
+					});
+					const picked = (personId: string | null) => setEvaluatorFromPicker(personId ? { personId } : null);
+					const form = createRatingSchemeEntryDraft(stored);
+					form.rater = picked(edited.rater);
+					form.showIntermediate = !!edited.intermediate;
+					form.intermediateRater = picked(edited.intermediate);
+					form.seniorRater = picked(edited.senior);
+					form.ratingPeriodStart = edited.start;
+					form.ratingPeriodEnd = edited.end;
+					expect(getRatingSchemeEntryDraftView(form, stored).problems.length > 0).toBe(refused);
 					const ctx = contextStoring(saved);
 					const failure = await failureOf(
 						updateRatingSchemeEntry(ctx, {
@@ -470,7 +487,7 @@ describe('rating scheme entry rule invariants', () => {
 		draft.intermediateRater = { kind: 'person', personId: RATED.toUpperCase() };
 		draft.ratingPeriodStart = '2026-12-31';
 		draft.ratingPeriodEnd = '2026-01-01';
-		const view = getRatingSchemeEntryDraftView(draft);
+		const view = getRatingSchemeEntryDraftView(draft, null);
 		expect(view).toMatchObject({ missingRequired: [], canSave: false });
 		expect(view.problems.map((problem) => problem.field).toSorted()).toEqual(
 			['intermediateRater', 'rater', 'ratingPeriodEnd', 'seniorRater'].toSorted()
@@ -481,7 +498,7 @@ describe('rating scheme entry rule invariants', () => {
 		draft.showIntermediate = false;
 		draft.ratingPeriodStart = '2026-01-01';
 		draft.ratingPeriodEnd = '2026-01-01';
-		expect(getRatingSchemeEntryDraftView(draft)).toMatchObject({ problems: [], canSave: true });
+		expect(getRatingSchemeEntryDraftView(draft, null)).toMatchObject({ problems: [], canSave: true });
 	});
 });
 

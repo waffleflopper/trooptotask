@@ -1,7 +1,7 @@
 import { resetLocalTimeZone } from '@internationalized/date';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { localDateIn } from '$lib/utils/dates';
+import { localDateIn, startOfDayIn } from '$lib/utils/dates';
 import { addDays, fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
 import { rosterCreatedRange } from '$features/sign-in-rosters/rosterCreatedRange';
 

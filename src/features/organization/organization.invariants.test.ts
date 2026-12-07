@@ -1,6 +1,7 @@
 import { readdirSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { RequestFailure } from '$lib/errors';
 import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
 import { parseMemberAccessEditFormData } from '$lib/access/memberAccessCommands';
 import {
@@ -352,28 +353,60 @@ describe('organization invariants', () => {
 		for (const segment of staticSegments) expect(() => validateOrganizationUrlSlug(segment), segment).toThrow();
 	});
 
-	it('a valid slug is stable under revalidation, never parses as an organization id, and becomes the preferred segment', () => {
+	it('exactly the well-shaped, unreserved, non-UUID slugs are accepted, normalized, stable under revalidation and used as the preferred segment', () => {
+		const reserved = [
+			'account',
+			'admin',
+			'api',
+			'audit',
+			'auth',
+			'billing',
+			'calendar',
+			'critical-tasks',
+			'dashboard',
+			'evals',
+			'help',
+			'new',
+			'onboarding',
+			'org',
+			'organizations',
+			'personnel',
+			'pricing',
+			'privacy',
+			'settings',
+			'terms',
+			'training'
+		];
+		const expectedSlug = (input: string) => {
+			const slug = input.trim().toLowerCase();
+			const parts = slug.split('-');
+			const wellShaped = slug.length >= 3 && slug.length <= 48 && parts.every((part) => /^[a-z0-9]+$/.test(part));
+			const uuid = parts.map((part) => part.length).join() === '8,4,4,4,12' && /^[0-9a-f-]+$/.test(slug);
+			return wellShaped && !uuid && !reserved.includes(slug) ? slug : null;
+		};
+		const check = (input: string) => {
+			let slug: string | null = null;
+			try {
+				slug = validateOrganizationUrlSlug(input);
+			} catch (error) {
+				expect(error).toBeInstanceOf(RequestFailure);
+			}
+			expect(slug, JSON.stringify(input)).toBe(expectedSlug(input));
+			if (slug === null) return;
+			expect(validateOrganizationUrlSlug(slug)).toBe(slug);
+			expect(isOrganizationIdSegment(slug)).toBe(false);
+			expect(getPreferredOrganizationUrlSegment({ id: crypto.randomUUID(), urlSlug: slug })).toBe(slug);
+		};
+		expect(validateOrganizationUrlSlug(' Alpha-Company ')).toBe('alpha-company');
+		expect(validateOrganizationUrlSlug('1st-BDE')).toBe('1st-bde');
+		for (const edge of ['ab', 'abc', 'a'.repeat(48), 'a'.repeat(49), ...reserved]) check(edge);
 		const slugish = fc.oneof(
 			fc.stringMatching(/^[ a-zA-Z0-9-]{0,52}$/),
+			fc.stringMatching(/^ ?[a-zA-Z0-9]{1,12}(-[a-zA-Z0-9]{1,12}){0,3} ?$/),
 			fc.tuple(fc.uuid(), fc.boolean()).map(([uuid, upper]) => (upper ? uuid.toUpperCase() : uuid)),
 			fc.constantFrom('new', 'Admin', ' alpha-company ', 'a--b', '-ab', 'ab-')
 		);
-		fc.assert(
-			fc.property(slugish, (input) => {
-				let slug: string;
-				try {
-					slug = validateOrganizationUrlSlug(input);
-				} catch {
-					return;
-				}
-				expect(validateOrganizationUrlSlug(slug)).toBe(slug);
-				expect(isOrganizationIdSegment(slug)).toBe(false);
-				expect(slug.length).toBeGreaterThanOrEqual(3);
-				expect(slug.length).toBeLessThanOrEqual(48);
-				expect(getPreferredOrganizationUrlSegment({ id: crypto.randomUUID(), urlSlug: slug })).toBe(slug);
-			}),
-			{ numRuns: 5_000 }
-		);
+		fc.assert(fc.property(slugish, check), { numRuns: 5_000 });
 	});
 
 	it('the members list order does not depend on the order rows arrive in, for distinct lowercase emails', () => {

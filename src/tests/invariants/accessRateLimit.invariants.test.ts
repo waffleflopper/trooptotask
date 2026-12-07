@@ -1,10 +1,7 @@
+import { createHash } from 'node:crypto';
 import fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-	checkDurableRateLimit,
-	hashRateLimitDimension,
-	type DurableRateLimitStore
-} from '$lib/access/durableRateLimit.server';
+import { checkDurableRateLimit, type DurableRateLimitStore } from '$lib/access/durableRateLimit.server';
 
 const NOW = new Date('2026-09-17T12:00:00Z');
 let checkRateLimit: typeof import('$lib/access/rateLimit.server').checkRateLimit;
@@ -84,10 +81,15 @@ describe('access rate limit invariants', () => {
 		);
 	});
 
-	it('HOLDS (tested): a durable decision is limited exactly when a non-blank dimension bucket is, waiting for the longest', async () => {
+	it('HOLDS (tested): a durable decision consults one bucket per non-blank dimension and is limited exactly when one of them is, waiting for the longest', async () => {
 		const dimension = fc.record({
 			name: fc.constantFrom('email', 'ip', 'user'),
-			value: fc.oneof(fc.constant(null), fc.constant(undefined), fc.constantFrom('', '  ', '\t'), fc.string())
+			value: fc.oneof(
+				fc.constant(null),
+				fc.constant(undefined),
+				fc.constantFrom('', '  ', '\t', 'a@x.mil', ' a@x.mil '),
+				fc.string()
+			)
 		});
 		await fc.assert(
 			fc.asyncProperty(
@@ -102,10 +104,14 @@ describe('access rate limit invariants', () => {
 							return wait === null ? { limited: false } : { limited: true, retryAfterMs: wait };
 						}
 					};
-					const live = entries.filter(([d]) => d.value?.trim());
-					for (const [d, wait] of live) {
-						verdicts.set(`sign-in:${d.name}:${hashRateLimitDimension(d.value!.trim())}`, wait);
-					}
+					const live = entries.flatMap(([d, wait]) => {
+						const value = d.value?.trim();
+						if (!value) return [];
+						return [
+							{ name: d.name, key: `sign-in:${d.name}:${createHash('sha256').update(value).digest('hex')}`, wait }
+						];
+					});
+					for (const { key, wait } of live) verdicts.set(key, wait);
 					const decision = await checkDurableRateLimit({
 						namespace: 'sign-in',
 						dimensions: entries.map(([d]) => d),
@@ -114,11 +120,17 @@ describe('access rate limit invariants', () => {
 						now: NOW,
 						store
 					});
-					expect(consulted).toHaveLength(live.length);
-					for (const key of consulted) expect(key).toMatch(/^sign-in:(email|ip|user):[0-9a-f]{64}$/);
-					const waits = consulted.map((key) => verdicts.get(key)).filter((w): w is number => w != null);
-					expect(decision.limited).toBe(waits.length > 0);
-					if (decision.limited) expect(decision.retryAfterMs).toBe(Math.max(...waits));
+					expect(consulted.toSorted()).toEqual(live.map(({ key }) => key).toSorted());
+					const limited = live.filter(({ key }) => verdicts.get(key) !== null);
+					expect(decision).toEqual({
+						namespace: 'sign-in',
+						dimensions: live.map(({ name }) => name),
+						limitedDimensions: limited.map(({ name }) => name),
+						windowMs: 900_000,
+						maxRequests: 10,
+						limited: limited.length > 0,
+						...(limited.length > 0 && { retryAfterMs: Math.max(...limited.map(({ key }) => verdicts.get(key)!)) })
+					});
 				}
 			)
 		);

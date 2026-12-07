@@ -31,6 +31,25 @@ const daysOf = (r: Range) => {
 const length = (r: Range) => toDayNumber(r.rangeEnd) - toDayNumber(r.rangeStart) + 1;
 const overlapping = (a: Range, b: Range) => a.rangeStart <= b.rangeEnd && b.rangeStart <= a.rangeEnd;
 
+const monthOf = (day: string) => day.slice(0, 7);
+
+function uncachedFirstViews() {
+	const within = (outer: Range, inner: Range) =>
+		outer.rangeStart <= inner.rangeStart && inner.rangeEnd <= outer.rangeEnd;
+	const views: { serverToday: string; viewerToday: string; held: boolean }[] = [];
+	for (let day = toDayNumber('2024-01-01'); day <= toDayNumber('2027-12-31'); day++) {
+		const serverToday = fromDayNumber(day);
+		const initial = initialCalendarCoverage(parseDate(serverToday), serverToday);
+		for (let drift = -VIEWER_DAY_DRIFT_FROM_UTC; drift <= VIEWER_DAY_DRIFT_FROM_UTC; drift++) {
+			const viewerToday = addDays(serverToday, drift);
+			const need = calendarViewCoverage(parseDate(viewerToday), 'month', viewerToday);
+			const held = within(initial.availability, need.availability) && within(initial.assignments, need.assignments);
+			views.push({ serverToday, viewerToday, held });
+		}
+	}
+	return views;
+}
+
 const rangeArb = (maxStart: number, maxLength: number) =>
 	fc
 		.tuple(fc.integer({ min: 0, max: maxStart }), fc.integer({ min: 1, max: maxLength }))
@@ -105,28 +124,10 @@ describe('calendar range invariants', () => {
 		}
 	});
 
-	it('PROVEN by exhaustion over every server day 2024..2027 and drift -1..1, with no anchor cookie: the bootstrap holds the viewer’s month view exactly when the viewer is not in an earlier month than the server', () => {
-		const within = (outer: Range, inner: Range) =>
-			outer.rangeStart <= inner.rangeStart && inner.rangeEnd <= outer.rangeEnd;
-		const monthOf = (day: string) => day.slice(0, 7);
-		let crossMonth = 0;
-		for (let day = toDayNumber('2024-01-01'); day <= toDayNumber('2027-12-31'); day++) {
-			const serverToday = fromDayNumber(day);
-			const initial = initialCalendarCoverage(parseDate(serverToday), serverToday);
-			for (let drift = -VIEWER_DAY_DRIFT_FROM_UTC; drift <= VIEWER_DAY_DRIFT_FROM_UTC; drift++) {
-				const viewerToday = addDays(serverToday, drift);
-				const need = calendarViewCoverage(parseDate(viewerToday), 'month', viewerToday);
-				const held = within(initial.availability, need.availability) && within(initial.assignments, need.assignments);
-				const notBehind = monthOf(viewerToday) >= monthOf(serverToday);
-				if (monthOf(viewerToday) !== monthOf(serverToday)) crossMonth++;
-				if (held !== notBehind) {
-					expect.fail(
-						`server ${serverToday} viewer ${viewerToday}: held ${held}, ${JSON.stringify({ initial, need })}`
-					);
-				}
-			}
-		}
-		expect(crossMonth).toBeGreaterThan(0);
+	it('PROVEN by exhaustion over every server day 2024..2027 and drift -1..1, with no anchor cookie: the bootstrap holds the viewer’s month view whenever the viewer is not in an earlier month than the server', () => {
+		const views = uncachedFirstViews().filter((view) => monthOf(view.viewerToday) >= monthOf(view.serverToday));
+		expect(views.some((view) => monthOf(view.viewerToday) !== monthOf(view.serverToday))).toBe(true);
+		expect(views.filter((view) => !view.held)).toEqual([]);
 	});
 
 	it('reread requests cover every day once, merge across collections, and stay within 366 days', async () => {
@@ -280,6 +281,12 @@ describe('calendar range invariants', () => {
 			expect(getCalendarRangeGaps(initial.availability, need.availability)).toEqual([
 				{ rangeStart: '2026-12-01', rangeEnd: '2026-12-30' }
 			]);
+		});
+
+		it('CAL-27: every server day 2024..2027 on which the viewer is in an earlier month, the bootstrap fails to hold the month view', () => {
+			const behind = uncachedFirstViews().filter((view) => monthOf(view.viewerToday) < monthOf(view.serverToday));
+			expect(behind).toHaveLength(48);
+			expect(behind.filter((view) => view.held)).toEqual([]);
 		});
 	});
 });

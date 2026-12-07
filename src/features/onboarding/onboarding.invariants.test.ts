@@ -400,7 +400,7 @@ describe('onboarding invariants', () => {
 		);
 	});
 
-	it('syncTemplatePackets resyncs each permitted packet once and its tallies add up to the total', async () => {
+	it('syncTemplatePackets resyncs each permitted packet once and counts each as synced, outside access or failed', async () => {
 		await fc.assert(
 			fc.asyncProperty(
 				fc.array(fc.record({ mayManage: fc.boolean(), succeeds: fc.boolean() }), { maxLength: 12 }),
@@ -416,11 +416,16 @@ describe('onboarding invariants', () => {
 					});
 					const permitted = packets.filter((_, index) => specs[index].mayManage).map((item) => item.id);
 					expect(resync.mock.calls.map(([id]) => id).toSorted()).toEqual(permitted.toSorted());
-					expect(result.synced + result.outsideAccess + result.failed).toBe(result.total);
-					expect(Math.min(result.synced, result.outsideAccess, result.failed)).toBeGreaterThanOrEqual(0);
-					expect(describeTemplateSync(result).startsWith(`Synced ${result.total} packet`)).toBe(
-						result.total > 0 && result.synced === result.total
-					);
+					const total = Math.max(counted, specs.length);
+					const synced = specs.filter((spec) => spec.mayManage && spec.succeeds).length;
+					const failedResyncs = specs.filter((spec) => spec.mayManage && !spec.succeeds).length;
+					expect(result).toEqual({
+						total,
+						synced,
+						outsideAccess: specs.filter((spec) => !spec.mayManage).length,
+						failed: failedResyncs + (total - specs.length)
+					});
+					expect(describeTemplateSync(result).startsWith(`Synced ${total} packet`)).toBe(total > 0 && synced === total);
 				}
 			)
 		);

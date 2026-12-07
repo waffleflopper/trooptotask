@@ -38,8 +38,9 @@ SELECT lives_ok(
   'COUNTEREXAMPLE ON-C1: an owner advances a paperwork stage on a cancelled onboarding');
 RESET ROLE;
 SELECT results_eq(
-  $$ SELECT id, completed FROM public.onboarding_step_progress WHERE id IN (pg_temp.u(801), pg_temp.u(802)) ORDER BY id $$,
-  $$ VALUES (pg_temp.u(801), false), (pg_temp.u(802), true) $$,
+  $$ SELECT id, completed, current_stage FROM public.onboarding_step_progress
+     WHERE id IN (pg_temp.u(801), pg_temp.u(802)) ORDER BY id $$,
+  $$ VALUES (pg_temp.u(801), false, NULL), (pg_temp.u(802), true, 'Submitted') $$,
   'COUNTEREXAMPLE ON-C1: both closed packets now hold changed progress');
 SELECT results_eq(
   $$ SELECT status FROM public.personnel_onboardings WHERE id IN (pg_temp.u(701), pg_temp.u(702)) ORDER BY id $$,

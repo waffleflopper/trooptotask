@@ -17,7 +17,7 @@ An implicit invariant is a promise the code relies on but neither the type syste
 ## Run
 
 ```sh
-npx vitest run .invariants.test                                       # all 32 TypeScript check files, about 4 s
+npx vitest run .invariants.test                                       # all 32 TypeScript check files, about 5 s
 python3 scripts/ci/database.py --sql-test invariants_database.sql     # disposable stack, several minutes
 python3 scripts/ci/database.py --sql-test invariants_onboarding.sql
 ```
@@ -26,17 +26,20 @@ python3 scripts/ci/database.py --sql-test invariants_onboarding.sql
 
 ## Does my change touch a check?
 
-A check covers the modules it imports. To find the checks over a file:
+A check covers the modules it imports. Some import a module by path and some import its exports through a feature barrel such as `$features/personnel`, so search both ways:
 
 ```sh
-grep -rl 'features/personnel/import/personnelReferences' --include='*.invariants.test.ts' src
+file=src/features/personnel/import/personMatching.ts
+names=$(grep -oP '^export (async )?(function|const|class) \K\w+' "$file" | paste -sd'|')
+grep -rl 'features/personnel/import/personMatching' --include='*.invariants.test.ts' src
+grep -rlwE "${names:?}" --include='*.invariants.test.ts' src
 ```
 
 SQL checks cover `supabase/current-schema.sql`. Re-run them after any migration that touches `rating_scheme_entries`, `daily_assignments`, `groups`, `personnel`, `onboarding_step_progress`, `personnel_onboardings`, RLS policies or their triggers.
 
 ## When a check goes red
 
-1. **A pinned counterexample went red.** Your change altered the pinned behavior. If you fixed the bug, move the case out of `describe('counterexamples')`, assert the invariant itself, set the row's verdict to PROVEN or HOLDS, and delete the row from the catalog below. If you did not mean to change it, you have a regression.
+1. **A pinned counterexample went red.** Your change altered the pinned behavior. If you fixed the bug, move every case pinned for that ID out of `describe('counterexamples')`, assert the invariant itself, set the findings row's verdict to PROVEN or HOLDS, and remove that ID from its catalog row below. Delete the catalog row only when no ID is left in it, and otherwise keep its description true for the IDs that remain. If you did not mean to change it, you have a regression.
 2. **A PROVEN or HOLDS check went red.** Shrink the fast-check output to the smallest input and read it in the code's terms. If a real caller can send that input, it is a bug in your change. If the invariant no longer describes intended behavior, change the check and its row in the same commit and say why in the commit message.
 3. Never weaken a property until it passes, and never change product code only to make a check pass.
 
@@ -48,7 +51,7 @@ Copy the shape of `src/tests/invariants/dayNumber.invariants.test.ts`.
 2. Prefer exhaustion when the domain is finite and runs in a few seconds (roles x capabilities, states x events, every day in a range). That earns PROVEN.
 3. Otherwise write a fast-check property over inputs a real caller can send. A counterexample must be reachable through a form, import file, database row or URL. Bias generators toward boundaries, since uniform random dates rarely land in a warning window.
 4. A check that depends on the viewer's time zone sets `process.env.TZ` itself and restores it afterwards. See `inDaylightSavingZone` in `src/features/training/training.invariants.test.ts`.
-5. Prove it can fail. Break the guarded code (drop a guard, flip a comparison, reorder a step) and see the check go red. Run a mutation only on a file with no other changes (`git diff --quiet -- <file>` exits 0), or in a disposable worktree. Restore with `git checkout -- <file>` only in that case, since it discards every uncommitted edit in the file. See the check green again. For SQL, add a scratch migration under `supabase/migrations/`, run `--sql-test`, then delete it.
+5. Prove it can fail. Break the guarded code (drop a guard, flip a comparison, reorder a step) and see the check go red. Run a mutation only on a file with no other changes (`git diff --quiet -- <file>` exits 0), or in a disposable worktree. Restore with `git checkout -- <file>` only in that case, since it discards every uncommitted edit in the file. See the check green again. For SQL, add a scratch migration under `supabase/migrations/`, run `--sql-test`, then delete it. Only a failing pgTAP assertion counts as red. A `Generated database files differ from migrations` error after every assertion passed is schema drift, which a schema-changing scratch migration always causes.
 6. Put the file in the module whose private files it imports (`src/features/<module>/<name>.invariants.test.ts`), or in `src/tests/invariants/` when it imports only shared code. `npm run governance:check` enforces this.
 7. Add a row to the area's findings file: ID, invariant in one plain sentence, relied on at, verdict, check, harm or counterexample, and the mutation that turned it red.
 

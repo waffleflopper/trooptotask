@@ -58,8 +58,8 @@ archives or restores a record while keeping its identity, permissions and retain
   namesake who holds that rank suggested, because a row may be promoting one of them. Only the same name, Group and rank
   share a question. It updates only the fields a row fills and differs on, and shows a replay as Unchanged with nothing
   to save.
-- `record-import-group-path`: a Group cell matches a Group's whole name first, then a `/` path from the importer's
-  visible roots; a bare name several Groups share asks `Which group?` with each path, and `Create` builds a missing
+- `record-import-group-path`: a Group cell matches a Group's export path from the importer's visible roots first, then a
+  bare name; a bare name several Groups share asks `Which group?` with each path, and `Create` builds a missing
   path, reusing the Groups that exist.
 - `record-export-roundtrip`: the roster's `Export` workbook re-imports as `Unchanged` rows with nothing to save, for
   People in a Group whose name holds `|` and for names with `’` or non-Latin-1 letters, and a Person's `Export records`
@@ -349,7 +349,8 @@ the probe read the same IDs and compare explicit submitted fields. `$V rows pers
    `2028-08-15`. A word that is not a rank in the Organization's catalog stays in the last name. Only this import takes a rank
    from a name; the Calendar, Training and Critical Tasks imports keep it as written. Do not import this file.
 
-   Whole visible names match first, followed by complete export paths. A legacy `Clinic / Lab` Group's Alpha Team
+   A cell equal to a Group's export path matches first, then a path typed in another letter case or spacing, then a bare
+   name. A legacy `Clinic / Lab` Group's Alpha Team
    resolves from `Clinic / Lab / Alpha Team`. If a separate Clinic, Lab and Alpha Team branch exports the same path,
    the value is ambiguous. Create reuses the longest existing export-path prefix and counts actual Group depth.
    Start Create for `New Platoon / Alpha Team` and `New Platoon / Bravo Team` together. Both children must save under
@@ -558,19 +559,22 @@ archived` audit entry. Restore keeps it cancelled. The SQL contracts `archived_p
    Personnel seed.
 
    **Export round trip and exact filenames.** As `manager`, add `SGT O’Łoś, Józef` through Add Person, then add a Group
-   named `S1|S4` in Manage Groups and put that Person in it (`rows personnel` shows the new Group ID). Arm
-   `$V export arm PAGE` on the Person's detail page, choose More Personnel record → `Export records`, and read
-   `$V export state PAGE`: the filename is `SGT_O’Łoś_Józef-export-<viewer day>.xlsx`, the request answers 200 and its
-   `Content-Disposition` holds an ASCII `filename` plus `filename*=UTF-8''…` with the exact name. Restore the capture.
-   On the roster arm again, select everyone and choose `Export`; `$V workbook FILE Personnel` lists the Group as
-   `S1|S4`. Upload that file on `personnel/import` as `manager`: Columns uses 8 of 10 columns, Review reads
-   `All · 4` and `Unchanged · 4`, `4 rows already match. Nothing to save.` shows and `Import 0 changes` stays
-   disabled. `rows personnel` and `rows groups` hold the same rows as before.
+   named `S1|S4` in Manage Groups and put that Person in it (`rows personnel` shows the Person and Group IDs). On the
+   Person's detail page run `$V network arm-observe PAGE personnel/PERSON_ID/export` and `$V export arm PAGE`, then
+   choose More Personnel record → `Export records`. `$V network state PAGE` shows one call with `status` 200 and a
+   `contentDisposition` holding an ASCII `filename` plus `filename*=UTF-8''…` with the exact name.
+   `$V export state PAGE` shows the download `filename` `SGT_O’Łoś_Józef-export-<viewer day>.xlsx`. Run
+   `$V network restore PAGE` and `$V export restore PAGE`. On the roster, arm `$V export arm PAGE` again, select
+   everyone, choose `Export`, then run `$V export save PAGE FILE` and `$V export restore PAGE`. `FILE` is an absolute
+   `.xlsx` path under `.verification/evidence/verify-trooptotask/`. `$V workbook FILE Personnel` lists the Group as
+   `S1|S4`. Upload that same file on `personnel/import` as `manager` with native `upload_file`: Columns uses 8 of 10
+   columns, Review reads `All · 4` and `Unchanged · 4`, `4 rows already match. Nothing to save.` shows and
+   `Import 0 changes` stays disabled. `rows personnel` and `rows groups` hold the same rows as before.
 
    **Group names that differ only in spacing.** Add Groups `A  Team` (two spaces) and `A Team` in Manage Groups, and an
-   `SGT Garcia, Luis` in each (`rows personnel` and `rows groups` show which ID holds which). Export both from the roster
-   and upload the file. Review reads `Unchanged · 2` with no `Which person?` or `Which group?` question, and
-   `rows personnel` keeps each Person in their own Group.
+   `SGT Garcia, Luis` in each (`rows personnel` and `rows groups` show which ID holds which). Export everyone from the
+   roster, save the file as above and upload it. Review reads every row as `Unchanged` with no `Which person?` or
+   `Which group?` question, and `rows personnel` keeps each Person in their own Group.
 
 10. **Organization switching and held saves:** As personnelSwitch, inspect A configure controls and seed names, then
     Switch organization → Verification Organization B. B shows Foreign and no A People; view-only B has no mutation

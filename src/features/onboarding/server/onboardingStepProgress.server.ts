@@ -28,8 +28,6 @@ interface AdvanceStageInput {
 	stageName: string;
 }
 
-// A completed or cancelled onboarding keeps the progress it closed with. The database refuses the same change with 55000,
-// so a write that races a close fails the same way.
 async function requireOpenPacket(ctx: OnboardingWorkflowPorts, onboardingId: string): Promise<void> {
 	const packet = await ctx.onboardingWorkflow.findPacketReference(onboardingId);
 	if (packet && packet.status !== 'in_progress') {

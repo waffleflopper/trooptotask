@@ -114,8 +114,6 @@ async function requireEvaluatorReferences(
 	}
 }
 
-// The entry as it will be saved: the saved entry with every field the edit sends laid over it. A field sent as an empty
-// string or null clears the saved value, matching ratingSchemePatchValues.
 function ratingRuleInputAfterEdit(
 	current: RatingSchemeWriteReference,
 	patch: RatingSchemePatchValues

@@ -42,7 +42,6 @@ export interface RatingSchemeEntryDraftView {
 	reportTypeLabel: string;
 	eaWarning: string | null;
 	missingRequired: RatingSchemeRequiredField[];
-	/** Rules the filled-in fields break: the rated Soldier as their own rater, or a period that ends before it starts. */
 	problems: RatingSchemeRuleProblem[];
 	canSave: boolean;
 }

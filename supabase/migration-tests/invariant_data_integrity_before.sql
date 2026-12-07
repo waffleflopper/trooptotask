@@ -34,9 +34,6 @@ INSERT INTO public.daily_assignments (id, organization_id, assignment_type_id, d
     (((now() AT TIME ZONE 'UTC') + interval '14 hours')::date + 2), 'c4d10000-0000-4000-8000-000000000302'),
   ('c4d10000-0000-4000-8000-000000000508', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000401',
     (((now() AT TIME ZONE 'UTC') + interval '14 hours')::date), 'c4d10000-0000-4000-8000-000000000302');
--- Deleting the assignees before the upgrade leaves rows 502, 503, 505, 506, 507 and 508 orphaned, as production deletions
--- did. Rows 505 and 506 are past days in every time zone and row 508 is on the latest date on Earth, so the upgrade keeps
--- them as served duty. Row 507 is later than that date, so the upgrade removes it.
 DELETE FROM public.personnel WHERE id = 'c4d10000-0000-4000-8000-000000000302';
 DELETE FROM public.groups WHERE id = 'c4d10000-0000-4000-8000-000000000202';
 

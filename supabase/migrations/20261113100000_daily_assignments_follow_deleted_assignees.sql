@@ -1,23 +1,3 @@
--- A daily assignment names its assignee in a text column with no foreign key, so deleting a Person or a Group left the
--- row behind. The row no longer resolved through personnel or groups, so nobody could see or clear it, and its slot
--- (organization, assignment type, date) stayed taken for every member. Deleting the assignee now deletes its daily
--- assignments dated after the latest calendar day anywhere on Earth, in the same statement, whoever deletes it.
--- The trigger is SECURITY DEFINER because the deleting member may not hold calendar edit access to the assignee's lane.
---
--- That day and earlier days stay. They can be served duty: the duty roster reads a deleted assignee's days through the
--- operator's local today (list_roster_detail_days, roster_form_effective_start) and a form stays locked by duty a
--- deleted Person served. The Organization has no time zone, and a member's day can be ahead of the UTC date. The cutoff
--- is therefore the date it is now at UTC+14, the farthest-ahead zone. A row dated after it has not started anywhere. A
--- row dated on it is already today for a member there.
---
--- Deleting the assignee also races a save that still sees it. The delete only reaches the rows committed when its
--- trigger runs, so an assignment inserted by a transaction that read the assignee before the delete committed would
--- outlive it. Every insert, and every update of the assignee, now takes a FOR KEY SHARE lock on the Person or Group it
--- names, as a foreign key does. The save waits for an uncommitted delete, and once the delete commits it finds no
--- assignee and is refused. A delete that waits for the save then runs its trigger after the insert is committed.
--- The lock runs AFTER the row, so row level security has already refused any writer who may not name that assignee,
--- with the same 42501 as before. Only a writer the policy let through, or one that bypasses it, reaches the 23503 here,
--- and the lookup can never tell a caller whether an assignee exists in an Organization they cannot write to.
 CREATE FUNCTION calendar_private.latest_local_date(p_at timestamp with time zone) RETURNS date
     LANGUAGE sql IMMUTABLE
     SET search_path TO ''
@@ -541,9 +521,6 @@ BEGIN
 END;
 $_$;
 
--- One-time cleanup of the slots earlier deletions already locked: assignments dated after that cutoff whose
--- assignee is neither a Person nor a Group of their own Organization. The audit trigger records each removal as a
--- cleared assignment with no member named. Other assignments of deleted assignees stay, as above.
 DELETE FROM public.daily_assignments AS assignment
 WHERE assignment.date > calendar_private.latest_local_date(pg_catalog.now())
   AND NOT EXISTS (

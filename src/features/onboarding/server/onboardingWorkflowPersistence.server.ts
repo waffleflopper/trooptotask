@@ -10,7 +10,6 @@ type SavedProgressRow = Pick<
 	'id' | 'onboarding_id' | 'step_name' | 'step_type' | 'completed' | 'current_stage' | 'progress_changed_at'
 >;
 
-// 55000 is the database refusing a progress change on a completed or cancelled onboarding, a conflict rather than a fault.
 function progressFailure(error: { code?: string; message: string }): never {
 	if (error.code === '55000') fail(409, error.message);
 	throw new Error(error.message);

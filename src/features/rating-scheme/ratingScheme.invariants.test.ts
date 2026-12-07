@@ -232,7 +232,6 @@ describe('rating scheme entry rule invariants', () => {
 	}
 	const evaluator = fc.constantFrom<string | null | undefined>(RATED, RATED.toUpperCase(), OTHER, null, undefined);
 	const day = fc.constantFrom('2025-12-31', '2026-01-01', '2026-06-15', '2026-12-31', '2027-01-01');
-	// Independent of ratingSchemeRuleProblems: what the rule says, written out.
 	const breaksARule = (spec: {
 		rater?: string | null;
 		intermediate?: string | null;

@@ -1,19 +1,3 @@
--- A Rating Scheme entry never rates a Soldier by themselves, and its period never ends before it starts. Neither the
--- entry form nor the API refused a rater, intermediate rater or senior rater equal to the rated Person, or a period
--- whose end came before its start, and the table had no CHECK for either (the only start/end pair without one).
---
--- A trigger enforces both, and checks only what a write sets. A CHECK constraint, even one added NOT VALID, runs again
--- on every later UPDATE of its row, so a stored entry that already breaks a rule would have refused unrelated writes,
--- among them the ON DELETE SET NULL that clears a deleted reviewer or rater and so aborted deleting an unrelated
--- archived Person or a retention batch. The trigger refuses:
---   * an insert, or an update that changes either period date, when the period ends before it starts;
---   * an insert, or an update that changes the rated Person or a rater column, when that rater is the rated Person.
--- Clearing a rater can never create self-rating, so the foreign key clearing one is never refused. Any stored entry that
--- already breaks a rule keeps its values and keeps accepting writes that leave the rule's columns alone. Find such
--- entries with:
---   SELECT id FROM public.rating_scheme_entries
---   WHERE rating_period_start > rating_period_end
---      OR rated_person_id IN (rater_person_id, intermediate_rater_person_id, senior_rater_person_id);
 CREATE FUNCTION organization_private.require_rating_scheme_entry_integrity() RETURNS trigger
     LANGUAGE plpgsql
     SET search_path TO ''

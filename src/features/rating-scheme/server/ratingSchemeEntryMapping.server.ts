@@ -43,8 +43,6 @@ const ruleInputKey: Record<RatingSchemeRuleField, string> = {
 	ratingPeriodEnd: 'ratingPeriodEnd'
 };
 
-// Refuses a rater, intermediate rater or senior rater equal to the rated Person and a period that ends before it starts.
-// An edit is checked by the operation against the saved entry, not here.
 function refuseBrokenRatingRules(entry: RatingSchemeRuleInput, ctx: z.RefinementCtx) {
 	for (const problem of ratingSchemeRuleProblems(entry)) {
 		ctx.addIssue({ code: 'custom', message: problem.message, path: [ruleInputKey[problem.field]] });

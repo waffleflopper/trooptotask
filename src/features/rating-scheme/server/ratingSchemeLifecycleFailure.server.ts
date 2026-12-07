@@ -6,7 +6,6 @@ export const EVALUATION_MOVED = 'This evaluation has changed since you opened it
 const EVALUATION_DENIED = 'You do not have permission to update this evaluation';
 const EVALUATOR_OUTSIDE = 'Evaluators must belong to this Organization';
 
-/** Refuses with a 400 when the database rejected a Rating Scheme rule, so a write that slipped past the server check is not a 500. */
 export function ratingRuleFailure(error: { code?: string; message: string }): void {
 	const message = ratingRuleViolationMessage(error);
 	if (message) fail(400, message);

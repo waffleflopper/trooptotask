@@ -87,8 +87,9 @@ the Personnel-only denied actor and `orgOwner` for direct deletion.
    field empty and inspect the inline required-field errors and the focus on the first missing field. The entry never
    saves with the rated Soldier as their own Rater, Intermediate rater or Senior rater, or with a Thru date before the
    start: the form shows `The rated Soldier cannot be their own rater` (and the intermediate and senior variants) under
-   that evaluator and `The rating period cannot end before it starts` under Thru date, as soon as the fields conflict,
-   and **Add entry** stays disabled. A direct POST that breaks either rule answers 400 with the same text and stores
+   that evaluator and `The rating period cannot end before it starts` under Thru date, as soon as the fields conflict.
+   Pressing **Add entry** then sends nothing, keeps the sheet open and moves focus to the first field with a problem.
+   A direct POST that breaks either rule answers 400 with the same text and stores
    nothing. A typed external name is never a self-rating. The database refuses both with 23514 on new rows. Select the seeded
    Officer/Warrant/NCO to check rank-based OER/WOER/NCOER suggestions, without rewriting the rank catalog. On a new
    entry, Annual start changes fill the anniversary-minus-one-day thru date; an explicitly edited thru date remains.

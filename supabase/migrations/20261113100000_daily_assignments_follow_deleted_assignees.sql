@@ -13,6 +13,7 @@ CREATE FUNCTION calendar_private.delete_assignments_of_deleted_assignees() RETUR
     SET search_path TO ''
     AS $$
 DECLARE
+  v_now timestamp with time zone;
   v_cutoff date;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM deleted_assignees) THEN
@@ -21,7 +22,8 @@ BEGIN
   IF pg_catalog.current_setting('transaction_isolation') NOT IN ('read committed', 'read uncommitted') THEN
     RAISE EXCEPTION 'Deleting Personnel or Groups requires READ COMMITTED' USING ERRCODE = '25001';
   END IF;
-  v_cutoff := calendar_private.latest_local_date(pg_catalog.clock_timestamp());
+  v_now := pg_catalog.clock_timestamp();
+  v_cutoff := calendar_private.latest_local_date(v_now);
   DELETE FROM public.daily_assignments AS assignment
   USING deleted_assignees AS deleted, public.assignment_types AS lane
   WHERE assignment.organization_id = deleted.organization_id
@@ -36,6 +38,14 @@ BEGIN
       SELECT 1 FROM public.groups AS team
       WHERE lane.assign_to = 'group'
         AND team.organization_id = assignment.organization_id AND team.id::text = assignment.assignee_id);
+  DELETE FROM public.roster_swaps AS swap
+  USING deleted_assignees AS deleted
+  WHERE swap.organization_id = deleted.organization_id
+    AND deleted.id::text IN (swap.first_held_by, swap.second_held_by)
+    AND swap.first_date >= (v_now AT TIME ZONE 'UTC')::date - 1
+    AND NOT EXISTS (
+      SELECT 1 FROM public.personnel AS person
+      WHERE person.organization_id = swap.organization_id AND person.id = deleted.id);
   RETURN NULL;
 END;
 $$;
@@ -571,3 +581,11 @@ WHERE assignment.date > cutoff.latest
     SELECT 1 FROM public.groups AS team
     WHERE lane.assign_to = 'group'
       AND team.organization_id = assignment.organization_id AND team.id::text = assignment.assignee_id);
+
+DELETE FROM public.roster_swaps AS swap
+WHERE swap.first_date >= (pg_catalog.clock_timestamp() AT TIME ZONE 'UTC')::date - 1
+  AND EXISTS (
+    SELECT 1 FROM pg_catalog.unnest(ARRAY[swap.first_held_by, swap.second_held_by]) AS holder(id)
+    WHERE NOT EXISTS (
+      SELECT 1 FROM public.personnel AS person
+      WHERE person.organization_id = swap.organization_id AND person.id::text = holder.id));

@@ -7,6 +7,7 @@ import type {
 	OnboardingTemplateStepData,
 	OnboardingTemplateData
 } from '../contracts';
+import { byStepOrder } from '../onboardingStepOrder';
 
 export const TEMPLATE_NAME_EXISTS_MESSAGE = 'An Onboarding template with that name already exists.';
 
@@ -112,7 +113,7 @@ export function toPacket(row: PacketRow): PersonnelOnboarding {
 		cancelledAt: row.cancelled_at ?? null,
 		status: row.status,
 		templateId: row.template_id ?? null,
-		steps: [...(row.onboarding_step_progress ?? [])].sort((a, b) => a.sort_order - b.sort_order).map(toProgress)
+		steps: (row.onboarding_step_progress ?? []).map(toProgress).sort(byStepOrder)
 	};
 }
 export function templatePatch(

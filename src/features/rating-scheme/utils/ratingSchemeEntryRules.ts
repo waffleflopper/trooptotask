@@ -35,8 +35,9 @@ function samePerson(a: string | null | undefined, b: string | null | undefined):
 
 /**
  * Rules every Rating Scheme entry follows: the rated Soldier is none of their own raters, and the rating period does not
- * end before it starts. The same two rules are CHECK constraints on rating_scheme_entries. The entry form, the create
- * and update schemas and the rater change all read this one function. A field that is missing or empty cannot break a rule.
+ * end before it starts. The same two rules are enforced by a trigger on rating_scheme_entries that checks a write's own
+ * columns. The entry form, the create and update schemas and the rater change all read this one function. A field that
+ * is missing or empty cannot break a rule.
  */
 export function ratingSchemeRuleProblems(entry: RatingSchemeRuleInput): RatingSchemeRuleProblem[] {
 	const problems: RatingSchemeRuleProblem[] = [];
@@ -52,7 +53,7 @@ export function ratingSchemeRuleProblems(entry: RatingSchemeRuleInput): RatingSc
 /** The message for a database refusal of one of the two rules, or null for any other error. */
 export function ratingRuleViolationMessage(error: { code?: string; message: string }): string | null {
 	if (error.code !== '23514') return null;
-	if (error.message.includes('rating_scheme_entries_period_order_check')) return PERIOD_ORDER_MESSAGE;
-	if (error.message.includes('rating_scheme_entries_no_self_rating_check')) return SELF_RATING_ANY_MESSAGE;
+	if (error.message === PERIOD_ORDER_MESSAGE) return PERIOD_ORDER_MESSAGE;
+	if (error.message === SELF_RATING_ANY_MESSAGE) return SELF_RATING_ANY_MESSAGE;
 	return null;
 }

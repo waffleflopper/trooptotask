@@ -681,7 +681,7 @@ describe('database invariants the TypeScript relies on', () => {
 		SCAN_TIMEOUT_MS
 	);
 
-	it('HOLDS (tested): the Rating Scheme create schema refuses what the two Rating Scheme CHECK constraints refuse', () => {
+	it('HOLDS (tested): the Rating Scheme create schema refuses what the Rating Scheme trigger refuses', () => {
 		const rated = '00000000-0000-4000-8000-0000000000a1';
 		const entry = {
 			ratedPersonId: rated,
@@ -701,14 +701,18 @@ describe('database invariants the TypeScript relies on', () => {
 		for (const field of ['raterPersonId', 'intermediateRaterPersonId', 'seniorRaterPersonId']) {
 			expect(ratingSchemeEntryCreateSchema.safeParse({ ...entry, [field]: rated }).success, field).toBe(false);
 		}
-		const constraint = (name: string) => SCHEMA.split('\n').find((row) => row.includes(`CONSTRAINT ${name} CHECK`));
-		expect(constraint('rating_scheme_entries_period_order_check')).toMatch(
-			/rating_period_start <= .*rating_period_end/
-		);
-		const noSelfRating = constraint('rating_scheme_entries_no_self_rating_check') ?? '';
+		const trigger =
+			/CREATE FUNCTION organization_private\.require_rating_scheme_entry_integrity\(\)[\s\S]*?\n\$\$;/.exec(
+				SCHEMA
+			)?.[0] ?? '';
+		expect(trigger).toMatch(/NEW\.rating_period_start > NEW\.rating_period_end/);
+		expect(trigger).toContain('The rating period cannot end before it starts');
+		expect(trigger).toContain('The rated Soldier cannot be their own rater, intermediate rater or senior rater');
 		for (const column of ['rater_person_id', 'intermediate_rater_person_id', 'senior_rater_person_id']) {
-			expect(noSelfRating, column).toMatch(new RegExp(`${column} IS DISTINCT FROM .*rated_person_id`));
+			expect(trigger, column).toMatch(new RegExp(`NEW\\.${column} = NEW\\.rated_person_id`));
+			expect(trigger, column).toMatch(new RegExp(`NEW\\.${column} IS DISTINCT FROM prior\\.${column}`));
 		}
+		expect(SCHEMA).not.toMatch(/CONSTRAINT rating_scheme_entries_(period_order|no_self_rating)_check/);
 	});
 });
 

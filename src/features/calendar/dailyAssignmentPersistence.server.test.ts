@@ -65,7 +65,14 @@ describe('Calendar assignment replacement provider', () => {
 			},
 			409
 		],
-		[{ code: '42501', message: 'Permission denied' }, 403]
+		[{ code: '42501', message: 'Permission denied' }, 403],
+		[
+			{
+				code: '23503',
+				message: 'The assignee of a daily assignment must be a Person or Group of its Organization'
+			},
+			409
+		]
 	] as const)('turns a scoped or occupied-slot rejection into a safe response', async (error, status) => {
 		const port = portFor(clientWithResult({ data: null, error }));
 		const rejected = port.replace(
@@ -82,9 +89,21 @@ describe('Calendar assignment replacement provider', () => {
 		await expect(rejected).rejects.toMatchObject({ status });
 		if (status === 409) {
 			await expect(rejected).rejects.toMatchObject({
-				message: 'This assignment slot is unavailable. Refresh the Calendar and try again.'
+				message:
+					error.code === '23503'
+						? 'That person or group was removed. Refresh the Calendar and try again.'
+						: 'This assignment slot is unavailable. Refresh the Calendar and try again.'
 			});
 		}
+	});
+
+	it('does not mislabel another foreign key failure as a removed assignee', async () => {
+		const port = portFor(
+			clientWithResult({ data: null, error: { code: '23503', message: 'insert or update violates foreign key' } })
+		);
+		await expect(
+			port.replace('org-a', [], [{ date: '2026-09-22', assignmentTypeId: 'type-a', assigneeId: 'person-a' }])
+		).rejects.not.toMatchObject({ status: 409 });
 	});
 
 	it('does not mislabel an unrelated database failure as a slot conflict', async () => {

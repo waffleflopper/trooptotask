@@ -1,5 +1,6 @@
 import type { OnboardingStepProgress, OnboardingStepType, PersonnelOnboarding } from './onboarding.types';
 import { localDateIn } from '$lib/utils/dates';
+import { byStepOrder } from './onboardingStepOrder';
 
 export const STALL_DAYS = 7;
 
@@ -70,12 +71,8 @@ function isOpen(step: OnboardingStepProgress): boolean {
 	return step.active && !step.completed;
 }
 
-function bySortOrder(a: OnboardingStepProgress, b: OnboardingStepProgress): number {
-	return a.sortOrder - b.sortOrder || a.id.localeCompare(b.id);
-}
-
 export function summarizePacket(packet: PersonnelOnboarding, today: Today): PacketSummary {
-	const open = packet.steps.filter(isOpen).sort(bySortOrder);
+	const open = packet.steps.filter(isOpen).sort(byStepOrder);
 	const total = packet.steps.filter((step) => step.active).length;
 	const done = total - open.length;
 

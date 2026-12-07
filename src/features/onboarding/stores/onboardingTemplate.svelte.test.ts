@@ -126,6 +126,23 @@ describe('Paperwork stage list', () => {
 	});
 });
 
+describe('Template steps that share a sort order', () => {
+	const tied = (id: string): OnboardingTemplateStep => ({ ...steps[0], id, name: `Step ${id}`, sortOrder: 4 });
+	const after: OnboardingTemplateStep = { ...steps[1], id: 'step-z', sortOrder: 5 };
+
+	it.each([
+		['a first', [tied('step-a'), tied('step-b'), after]],
+		['b first', [tied('step-b'), tied('step-a'), after]],
+		['after first', [after, tied('step-b'), tied('step-a')]]
+	])('are listed by id, whichever order they were loaded in (%s)', (_label, loaded) => {
+		const workspace = makeWorkspace(undefined, { templates: [template], templateSteps: loaded, trainingTypes });
+		expect(workspace.selectedTemplateSteps.map((step) => step.id)).toEqual(['step-a', 'step-b', 'step-z']);
+		onboardingTemplateStore.load([template], loaded, template.id);
+		expect(onboardingTemplateStore.allSteps.map((step) => step.id)).toEqual(['step-a', 'step-b', 'step-z']);
+		expect(onboardingTemplateStore.list.map((step) => step.id)).toEqual(['step-a', 'step-b', 'step-z']);
+	});
+});
+
 function makeWorkspace(
 	overrides: Partial<OnboardingTemplateWorkspaceAdapter> = {},
 	data = { templates: [template], templateSteps: steps, trainingTypes },

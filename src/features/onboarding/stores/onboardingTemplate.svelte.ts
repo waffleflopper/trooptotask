@@ -9,6 +9,7 @@ import type {
 	OnboardingTemplatesSnapshot,
 	OnboardingTemplateStep
 } from '../contracts';
+import { byStepOrder } from '../onboardingStepOrder';
 
 type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
@@ -172,7 +173,7 @@ export const onboardingTemplateStore = {
 	},
 
 	get allSteps() {
-		return [...hydratedSteps].sort((a, b) => a.sortOrder - b.sortOrder);
+		return [...hydratedSteps].sort(byStepOrder);
 	},
 
 	get hydrationVersion() {
@@ -402,7 +403,7 @@ export class OnboardingTemplateWorkspace {
 	get selectedTemplateSteps(): OnboardingTemplateStep[] {
 		const selected = this.selectedTemplate;
 		if (!selected) return [];
-		return this.#steps.filter((step) => step.templateId === selected.id).sort((a, b) => a.sortOrder - b.sortOrder);
+		return this.#steps.filter((step) => step.templateId === selected.id).sort(byStepOrder);
 	}
 
 	get trainingTypes(): TrainingTypeLabel[] {
@@ -769,7 +770,7 @@ export class OnboardingTemplateWorkspace {
 		const orderedIds = () =>
 			this.#steps
 				.filter((item) => item.templateId === templateId)
-				.sort((a, b) => a.sortOrder - b.sortOrder)
+				.sort(byStepOrder)
 				.map((item) => item.id);
 		const applyOrders = (orders: Record<string, number>) => {
 			this.#steps = this.#steps.map((item) => (item.id in orders ? { ...item, sortOrder: orders[item.id] } : item));

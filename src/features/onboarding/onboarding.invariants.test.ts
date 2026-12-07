@@ -581,4 +581,64 @@ describe('onboarding invariants', () => {
 		expect(saved.steps.map((item) => item.stepName)).toEqual(names);
 		expect(finalSteps(saved).map((item) => item.name)).toEqual(names);
 	});
+
+	it('HOLDS (tested): packet steps that share a sort order are listed in id order by every view, whatever order they are read in', () => {
+		const ids = [
+			'00000000-0000-4000-8000-000000000b01',
+			'00000000-0000-4000-8000-000000000b02',
+			'00000000-0000-4000-8000-000000000b03',
+			'00000000-0000-4000-8000-000000000b04'
+		];
+		const row = (id: string, sortOrder: number) => ({
+			id,
+			onboarding_id: 'packet',
+			step_name: `Name ${id}`,
+			step_type: 'checkbox' as const,
+			sort_order: sortOrder,
+			completed: false,
+			active: true,
+			progress_changed_at: '2026-06-01T12:00:00Z'
+		});
+		const read = (rows: ReturnType<typeof row>[]) =>
+			toPacket({
+				id: 'packet',
+				personnel_id: 'person',
+				started_at: '2026-06-01',
+				status: 'in_progress',
+				template_id: TEMPLATE_ID,
+				onboarding_step_progress: rows
+			} as Parameters<typeof toPacket>[0]);
+		const rows = [row(ids[0], 5), row(ids[1], 5), row(ids[2], 4), row(ids[3], 5)];
+		const expected = [ids[2], ids[0], ids[1], ids[3]];
+		for (const arrangement of [rows, [...rows].reverse(), [rows[3], rows[1], rows[2], rows[0]]]) {
+			const saved = read(arrangement);
+			expect(saved.steps.map((item) => item.id)).toEqual(expected);
+			expect(finalSteps(saved).map((item) => item.id)).toEqual(expected);
+			expect(summarizePacket(saved, TODAY).focus?.id).toBe(expected[0]);
+		}
+
+		const template: OnboardingTemplate = {
+			id: TEMPLATE_ID,
+			orgId: ORG,
+			name: 'New Soldier',
+			description: null,
+			createdAt: null,
+			isDefault: true
+		};
+		const column = (id: string): OnboardingTemplateStep => ({
+			id,
+			templateId: TEMPLATE_ID,
+			name: id,
+			description: null,
+			stepType: 'checkbox',
+			trainingTypeId: null,
+			stages: null,
+			sortOrder: 7
+		});
+		const columns = [column(ids[1]), column(ids[0]), column(ids[3]), column(ids[2])];
+		for (const arrangement of [columns, [...columns].reverse()]) {
+			const [grid] = buildPacketMatrix([read(rows)], [template], arrangement, TODAY).grids;
+			expect(grid.columns.map((item) => item.id)).toEqual([ids[0], ids[1], ids[2], ids[3]]);
+		}
+	});
 });

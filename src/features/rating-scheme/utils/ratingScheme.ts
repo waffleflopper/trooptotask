@@ -8,7 +8,7 @@ import type {
 	WorkflowStatus
 } from '../rating-scheme.types';
 import { isEvaluationCompleted } from './evaluationWorkflow';
-import { calendarDayDiff, parseDate } from '$lib/utils/dates';
+import { addMonthsClamped, calendarDayDiff, formatDate, parseDate } from '$lib/utils/dates';
 
 function armyRankCodes(category: RankCategory): ReadonlySet<string> {
 	return new Set(
@@ -108,12 +108,10 @@ export function getExtendedAnnualWarning(
 	endDate: string
 ): string | null {
 	if (reportType !== 'EA' || !startDate || !endDate) return null;
-	const start = new Date(startDate + 'T00:00:00');
-	const end = new Date(endDate + 'T00:00:00');
-	const diffMs = end.getTime() - start.getTime();
-	const diffMonths = diffMs / (1000 * 60 * 60 * 24 * 30.44);
 	const maxMonths = evalType === 'NCOER' ? 15 : 16;
-	if (diffMonths > maxMonths) {
+	// Thru dates are inclusive, so the last allowed day is the day before the same date `maxMonths` months on.
+	const firstDayOver = formatDate(addMonthsClamped(parseDate(startDate), maxMonths));
+	if (endDate >= firstDayOver) {
 		return `Extended Annual period exceeds ${maxMonths} months for ${evalType}. Per AR 623-3, the maximum is ${maxMonths} months.`;
 	}
 	return null;

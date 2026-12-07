@@ -85,7 +85,7 @@ function fixture(): TrainingReadinessInput {
 describe('Training readiness', () => {
 	it('returns per-column gaps for all columns, including optional types and zero-filled exemptions', () => {
 		expect(trainingMatrixGaps(fixture())).toEqual({
-			readiness: { ready: 7, applicable: 11, percent: 64, band: 'far' },
+			readiness: { ready: 7, applicable: 11, percent: 63, band: 'far' },
 			byType: {
 				annual: { notReady: 1, lapsing: 1 },
 				card: { notReady: 1, lapsing: 1 },

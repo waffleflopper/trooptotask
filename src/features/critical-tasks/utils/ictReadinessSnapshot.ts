@@ -7,7 +7,13 @@ import type {
 import type { Personnel } from '$features/personnel/contracts';
 import { getIctStatus } from './ictStatus';
 import { isIctTaskApplicableToMos } from './ictTaskLibrary';
-import { tallyReadiness, tallyReadinessBy, type ReadinessFact, type ReadinessTallyConfig } from './readinessRollup';
+import {
+	readinessPercent,
+	tallyReadiness,
+	tallyReadinessBy,
+	type ReadinessFact,
+	type ReadinessTallyConfig
+} from './readinessRollup';
 import { formatDate, localDateIn, parseDate } from '$lib/utils/dates';
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
@@ -19,6 +25,11 @@ export type CriticalTaskReadinessTier = 'below' | 'near' | 'goal' | 'none';
 
 export function isCriticalTaskReadinessAtLeast(ready: number, applicable: number, percent: number): boolean {
 	return ready * 100 >= percent * applicable;
+}
+
+/** The percent shown beside a tier: it reaches the threshold exactly when the tier does, and is 100 only when all are ready. */
+export function criticalTaskReadinessPercent(ready: number, applicable: number): number {
+	return applicable === 0 ? 0 : readinessPercent(ready, applicable);
 }
 
 export function criticalTaskReadinessTier(ready: number, applicable: number): CriticalTaskReadinessTier {

@@ -444,6 +444,11 @@ BEGIN
   THEN
     RAISE EXCEPTION 'Invalid starting numbers' USING ERRCODE = '22023';
   END IF;
+  p_repicks := coalesce((
+    SELECT pg_catalog.jsonb_agg(
+      r.value || pg_catalog.jsonb_build_object('assignee_id', (r.value ->> 'assignee_id')::uuid) ORDER BY r.place)
+    FROM pg_catalog.jsonb_array_elements(p_repicks) WITH ORDINALITY AS r(value, place)
+  ), '[]'::jsonb);
   PERFORM pg_catalog.set_config('request.jwt.claim.sub', p_actor::text, true);
 
   IF public.can_manage_calendar_configuration(p_organization_id) IS NOT TRUE THEN

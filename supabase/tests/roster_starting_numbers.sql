@@ -133,6 +133,20 @@ SELECT is(pg_temp.days(401), '[[1, 302, "roster"], [2, 302, "roster"], [3, 303, 
   'the hand-assigned day stays');
 
 SET LOCAL ROLE service_role;
+SELECT lives_ok(pg_temp.save_sql(2, 401, pg_temp.open_form(401), pg_temp.today(), jsonb_build_array(pg_temp.number(303, 3)),
+  jsonb_build_array(jsonb_build_object('date', pg_temp.today() + 2,
+    'assignee_id', upper(pg_temp.id(301)::text), 'was', pg_temp.id(302)::text))),
+  'a re-pick whose Person id is spelled in upper case saves like any other');
+RESET ROLE;
+SELECT results_eq(
+  $$ SELECT assignee_id FROM public.daily_assignments
+     WHERE assignment_type_id = pg_temp.id(401) AND date = pg_temp.today() + 2 $$,
+  $$ VALUES (pg_temp.id(301)::text) $$,
+  'the re-picked day stores the Person id in its usual spelling');
+SELECT is(pg_temp.starting_numbers(401), '[[303, "all", 3, "typed"]]',
+  'the starting numbers sent with that re-pick are saved');
+
+SET LOCAL ROLE service_role;
 SELECT lives_ok(pg_temp.save_sql(2, 401, pg_temp.open_form(401), pg_temp.today(), jsonb_build_array(pg_temp.number(301, 4)), '[]'),
   'the numbers can change again before the first detail');
 RESET ROLE;

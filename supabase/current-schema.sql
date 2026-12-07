@@ -2039,15 +2039,18 @@ CREATE FUNCTION calendar_private.delete_assignments_of_deleted_assignees() RETUR
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
     AS $$
+DECLARE
+  v_cutoff date;
 BEGIN
   IF pg_catalog.current_setting('transaction_isolation') <> 'read committed' THEN
     RAISE EXCEPTION 'Deleting Personnel or Groups requires READ COMMITTED' USING ERRCODE = '25001';
   END IF;
+  v_cutoff := calendar_private.latest_local_date(pg_catalog.clock_timestamp());
   DELETE FROM public.daily_assignments AS assignment
   USING deleted_assignees AS deleted
   WHERE assignment.organization_id = deleted.organization_id
     AND assignment.assignee_id = deleted.id::text
-    AND assignment.date > calendar_private.latest_local_date(pg_catalog.now());
+    AND assignment.date > v_cutoff;
   RETURN NULL;
 END;
 $$;

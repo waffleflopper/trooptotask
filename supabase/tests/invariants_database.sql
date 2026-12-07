@@ -441,5 +441,28 @@ SELECT results_eq(
   $$ VALUES ('Gamma Renamed'::text, pg_temp.u(101)) $$,
   'DB-C3: the renamed Group belongs to A');
 
+CREATE OR REPLACE FUNCTION calendar_private.latest_local_date(p_at timestamp with time zone) RETURNS date
+    LANGUAGE plpgsql VOLATILE
+    SET search_path TO ''
+    AS $$
+BEGIN
+  PERFORM pg_catalog.set_config('invariants.cutoff_reads',
+    (pg_catalog.current_setting('invariants.cutoff_reads')::integer + 1)::text, true);
+  RETURN CASE WHEN p_at > pg_catalog.now() THEN DATE '2000-01-01' ELSE DATE '9999-01-01' END;
+END;
+$$;
+INSERT INTO public.personnel (id, organization_id, group_id, rank, first_name, last_name, slug)
+VALUES (pg_temp.u(307), pg_temp.u(101), pg_temp.u(202), 'SPC', 'Clock', 'Person', 'invariant-clock-person');
+INSERT INTO public.daily_assignments (id, organization_id, assignment_type_id, date, assignee_id) VALUES
+  (pg_temp.u(941), pg_temp.u(101), pg_temp.u(401), '2001-01-01', pg_temp.u(307)::text),
+  (pg_temp.u(942), pg_temp.u(101), pg_temp.u(401), '2001-01-02', pg_temp.u(307)::text);
+SELECT set_config('invariants.cutoff_reads', '0', true);
+DELETE FROM public.personnel WHERE id = pg_temp.u(307);
+SELECT is(
+  (SELECT count(*)::integer FROM public.daily_assignments WHERE id IN (pg_temp.u(941), pg_temp.u(942))),
+  0, 'DB-C2: the cutoff comes from the clock when the deletion runs, not from when its transaction began');
+SELECT is(current_setting('invariants.cutoff_reads'), '1',
+  'DB-C2: one deletion reads the cutoff once, so every row it removes is judged by the same date');
+
 SELECT * FROM finish();
 ROLLBACK;

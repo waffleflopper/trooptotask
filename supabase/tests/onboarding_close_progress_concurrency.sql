@@ -26,7 +26,7 @@ SELECT dblink_exec('fixture', $fixture$
   INSERT INTO public.personnel(id,organization_id,rank,first_name,last_name,slug)
   SELECT ('b7e90000-0000-4000-8000-' || lpad((300 + n)::text, 12, '0'))::uuid,
     'b7e90000-0000-4000-8000-000000000101'::uuid, 'SPC', 'Close', 'Race ' || n, 'close-race-' || n
-  FROM generate_series(1, 5) AS n;
+  FROM generate_series(1, 6) AS n;
   INSERT INTO public.onboarding_templates(id,organization_id,name) VALUES
     ('b7e90000-0000-4000-8000-000000000401','b7e90000-0000-4000-8000-000000000101','Close Race Template');
   INSERT INTO public.onboarding_template_steps(id,organization_id,template_id,name,step_type,sort_order) VALUES
@@ -37,13 +37,13 @@ SELECT dblink_exec('fixture', $fixture$
     'b7e90000-0000-4000-8000-000000000101'::uuid,
     ('b7e90000-0000-4000-8000-' || lpad((300 + n)::text, 12, '0'))::uuid,
     'b7e90000-0000-4000-8000-000000000401'::uuid, '2029-01-01', 'in_progress'
-  FROM generate_series(1, 5) AS n;
+  FROM generate_series(1, 6) AS n;
   INSERT INTO public.onboarding_step_progress(id,organization_id,onboarding_id,step_name,step_type,sort_order,completed,active)
   SELECT ('b7e90000-0000-4000-8000-' || lpad((800 + n * 10 + step)::text, 12, '0'))::uuid,
     'b7e90000-0000-4000-8000-000000000101'::uuid,
     ('b7e90000-0000-4000-8000-' || lpad((700 + n)::text, 12, '0'))::uuid,
     'Step ' || step, 'checkbox', step, false, true
-  FROM generate_series(1, 5) AS n, generate_series(1, 2) AS step;
+  FROM generate_series(1, 6) AS n, generate_series(1, 2) AS step;
 $fixture$);
 
 CREATE FUNCTION pg_temp.close_waits(waiter text, blocker text) RETURNS boolean LANGUAGE plpgsql AS $$
@@ -183,6 +183,48 @@ SELECT results_eq($$ SELECT status, completed FROM dblink('fixture', $query$
   $query$) AS result(status text, completed boolean) $$,
   $$ VALUES ('cancelled'::text, false) $$,
   'the cancelled onboarding keeps the progress it closed with');
+
+SELECT dblink_exec('editor', 'BEGIN ISOLATION LEVEL REPEATABLE READ');
+SELECT dblink_exec('editor', 'SET LOCAL ROLE authenticated');
+SELECT dblink_exec('editor', $$SET LOCAL request.jwt.claim.sub='b7e90000-0000-4000-8000-000000000001'$$);
+SELECT dblink_send_query('editor', pg_temp.tick_sql(6));
+SELECT * FROM dblink_get_result('editor', false) AS result(ticked integer);
+SELECT ok(dblink_error_message('editor') LIKE '%Onboarding progress changes require READ COMMITTED%',
+  'a repeatable-read tick is refused on an open onboarding too');
+SELECT * FROM dblink_get_result('editor', false) AS result(ticked integer);
+SELECT dblink_exec('editor', 'COMMIT');
+SELECT results_eq($$ SELECT status, completed FROM dblink('fixture', $query$
+    SELECT po.status, p.completed FROM public.personnel_onboardings po
+    JOIN public.onboarding_step_progress p ON p.onboarding_id = po.id
+    WHERE po.id = 'b7e90000-0000-4000-8000-000000000706' AND p.id = 'b7e90000-0000-4000-8000-000000000861'
+  $query$) AS result(status text, completed boolean) $$,
+  $$ VALUES ('in_progress'::text, false) $$,
+  'the open onboarding is unchanged after the refused tick');
+SELECT dblink_exec('editor', 'BEGIN ISOLATION LEVEL READ UNCOMMITTED');
+SELECT dblink_exec('editor', 'SET LOCAL ROLE authenticated');
+SELECT dblink_exec('editor', $$SET LOCAL request.jwt.claim.sub='b7e90000-0000-4000-8000-000000000001'$$);
+SELECT dblink_send_query('editor', pg_temp.tick_sql(6));
+SELECT * FROM dblink_get_result('editor', false) AS result(ticked integer);
+SELECT is(dblink_error_message('editor'), 'OK',
+  'a read-uncommitted tick is accepted, because Postgres runs it as read committed');
+SELECT * FROM dblink_get_result('editor', false) AS result(ticked integer);
+SELECT dblink_exec('editor', 'COMMIT');
+SELECT results_eq($$ SELECT status, completed FROM dblink('fixture', $query$
+    SELECT po.status, p.completed FROM public.personnel_onboardings po
+    JOIN public.onboarding_step_progress p ON p.onboarding_id = po.id
+    WHERE po.id = 'b7e90000-0000-4000-8000-000000000706' AND p.id = 'b7e90000-0000-4000-8000-000000000861'
+  $query$) AS result(status text, completed boolean) $$,
+  $$ VALUES ('in_progress'::text, true) $$,
+  'the read-uncommitted tick is saved');
+SELECT dblink_exec('editor', 'BEGIN ISOLATION LEVEL READ UNCOMMITTED');
+SELECT dblink_exec('editor', 'SET LOCAL ROLE authenticated');
+SELECT dblink_exec('editor', $$SET LOCAL request.jwt.claim.sub='b7e90000-0000-4000-8000-000000000001'$$);
+SELECT dblink_send_query('editor', pg_temp.tick_sql(5));
+SELECT * FROM dblink_get_result('editor', false) AS result(ticked integer);
+SELECT ok(dblink_error_message('editor') LIKE '%This onboarding is cancelled, so its step progress can no longer change%',
+  'a read-uncommitted tick on a closed onboarding is still refused');
+SELECT * FROM dblink_get_result('editor', false) AS result(ticked integer);
+SELECT dblink_exec('editor', 'COMMIT');
 
 SELECT dblink_exec('fixture', $cleanup$
   DELETE FROM public.organizations WHERE id='b7e90000-0000-4000-8000-000000000101';

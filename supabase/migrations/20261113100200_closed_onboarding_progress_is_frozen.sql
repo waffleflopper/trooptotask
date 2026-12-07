@@ -5,7 +5,7 @@ CREATE FUNCTION onboarding_private.require_open_onboarding_for_progress() RETURN
 DECLARE
   v_status text;
 BEGIN
-  IF pg_catalog.current_setting('transaction_isolation') <> 'read committed' THEN
+  IF pg_catalog.current_setting('transaction_isolation') NOT IN ('read committed', 'read uncommitted') THEN
     RAISE EXCEPTION 'Onboarding progress changes require READ COMMITTED' USING ERRCODE = '25001';
   END IF;
   SELECT packet.status INTO v_status FROM public.personnel_onboardings AS packet

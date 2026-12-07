@@ -589,6 +589,47 @@ SELECT is((SELECT kept FROM dblink('fixture', $query$
 $query$) AS result(kept text)), '1,1,2',
   'the refused deletions leave the assignees and their assignments');
 
+SELECT dblink_exec('deleter', 'BEGIN ISOLATION LEVEL REPEATABLE READ');
+SELECT dblink_send_query('deleter', $call$
+  WITH removed AS (
+    DELETE FROM public.personnel WHERE id='a5510000-0000-4000-8000-000000000399' RETURNING id
+  ) SELECT count(*) FROM removed
+$call$);
+SELECT is(pg_temp.assignee_outcome('deleter'), 'OK',
+  'a repeatable-read deletion that matches no Person is accepted');
+SELECT dblink_exec('deleter', 'COMMIT');
+SELECT dblink_exec('deleter', 'BEGIN ISOLATION LEVEL REPEATABLE READ');
+SELECT dblink_send_query('deleter', $call$
+  WITH removed AS (
+    DELETE FROM public.groups WHERE id='a5510000-0000-4000-8000-000000000399' RETURNING id
+  ) SELECT count(*) FROM removed
+$call$);
+SELECT is(pg_temp.assignee_outcome('deleter'), 'OK',
+  'a repeatable-read deletion that matches no Group is accepted');
+SELECT dblink_exec('deleter', 'COMMIT');
+SELECT dblink_exec('deleter', 'BEGIN ISOLATION LEVEL READ UNCOMMITTED');
+SELECT dblink_send_query('deleter', $call$
+  WITH removed AS (
+    DELETE FROM public.personnel WHERE id='a5510000-0000-4000-8000-000000000321' RETURNING id
+  ) SELECT count(*) FROM removed
+$call$);
+SELECT is(pg_temp.assignee_outcome('deleter'), 'OK',
+  'a read-uncommitted Person deletion is accepted, because Postgres runs it as read committed');
+SELECT dblink_exec('deleter', 'COMMIT');
+SELECT dblink_exec('deleter', 'BEGIN ISOLATION LEVEL READ UNCOMMITTED');
+SELECT dblink_send_query('deleter', $call$
+  WITH removed AS (
+    DELETE FROM public.groups WHERE id='a5510000-0000-4000-8000-000000000210' RETURNING id
+  ) SELECT count(*) FROM removed
+$call$);
+SELECT is(pg_temp.assignee_outcome('deleter'), 'OK',
+  'a read-uncommitted Group deletion is accepted, because Postgres runs it as read committed');
+SELECT dblink_exec('deleter', 'COMMIT');
+SELECT is((SELECT remaining FROM dblink('fixture', $query$
+  SELECT count(*)::integer FROM public.daily_assignments WHERE assignee_id IN ('a5510000-0000-4000-8000-000000000321','a5510000-0000-4000-8000-000000000210')
+$query$) AS result(remaining integer)), 0,
+  'the read-uncommitted deletions take their assignments with them');
+
 SELECT dblink_exec('saver', 'BEGIN ISOLATION LEVEL REPEATABLE READ');
 SELECT dblink_exec('saver', 'SET LOCAL ROLE authenticated');
 SELECT dblink_exec('saver', $$SET LOCAL request.jwt.claim.sub='a5510000-0000-4000-8000-000000000001'$$);

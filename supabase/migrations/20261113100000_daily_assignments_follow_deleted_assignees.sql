@@ -15,7 +15,10 @@ CREATE FUNCTION calendar_private.delete_assignments_of_deleted_assignees() RETUR
 DECLARE
   v_cutoff date;
 BEGIN
-  IF pg_catalog.current_setting('transaction_isolation') <> 'read committed' THEN
+  IF NOT EXISTS (SELECT 1 FROM deleted_assignees) THEN
+    RETURN NULL;
+  END IF;
+  IF pg_catalog.current_setting('transaction_isolation') NOT IN ('read committed', 'read uncommitted') THEN
     RAISE EXCEPTION 'Deleting Personnel or Groups requires READ COMMITTED' USING ERRCODE = '25001';
   END IF;
   v_cutoff := calendar_private.latest_local_date(pg_catalog.clock_timestamp());

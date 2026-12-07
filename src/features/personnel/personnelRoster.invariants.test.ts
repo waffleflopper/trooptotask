@@ -366,6 +366,24 @@ describe('personnel roster invariants', () => {
 	});
 
 	describe('counterexamples', () => {
+		it('an exported person with no Group is not told apart from a namesake of the same rank in a Group', () => {
+			const alpha = testGroup('alpha', 'Alpha');
+			const grouped = testPerson('grouped', alpha);
+			const loose: Personnel = { ...testPerson('loose', alpha), groupId: null, groupName: '' };
+			const row = exportedImportRow(loose, [alpha]);
+			expect(row.groupName).toBe('');
+			const personnelImport = personMatchReference([grouped, loose], [], [], [alpha]);
+			expect(personnelImport.find(personnelImport.key(row)!.key)).toMatchObject({
+				kind: 'many',
+				candidates: [{ id: 'grouped' }, { id: 'loose' }, { id: 'new' }]
+			});
+			const rosterImport = rosterPersonReference([grouped, loose], [], [alpha]);
+			expect(rosterImport.find(rosterImport.key(row)!.key)).toMatchObject({
+				kind: 'many',
+				candidates: [{ id: 'grouped' }, { id: 'loose' }]
+			});
+		});
+
 		it('the personnel import reads the surname "Ab Rahman" as rank AB (Airman Basic) and last name "Rahman"', () => {
 			expect(lastFirstSplitter(BUILT_IN_RANK_CATALOG).split('Ab Rahman, Ali')).toEqual({
 				rank: 'Ab',

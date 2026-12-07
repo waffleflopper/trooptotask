@@ -43,6 +43,15 @@
 	]}
 >
 	<div class="flex flex-col gap-5">
+		<AuthNotice tone="warning" title="DHA network access">
+			<p>
+				We are aware that DHA networks are currently placing trooptotask.org in a 'read only' mode and blocking keyboard
+				input. This appears to be due to automated DHA security systems incorrectly flagging TroopToTask's login page as
+				a phishing attempt. We are working to correct this error. TroopToTask remains functional when using your own
+				personal device or standard Army NIPR.
+			</p>
+		</AuthNotice>
+
 		{#if data.authLinkError}
 			<AuthNotice tone="error" message={data.authLinkError} />
 		{/if}

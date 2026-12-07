@@ -218,6 +218,10 @@ describe('text and boundary utility invariants', () => {
 		expect(filenameFromContentDisposition(header, 'fallback.xlsx')).toBe('plain.xlsx');
 	});
 
+	it('an ASCII name with a quote, backslash or control character sends it as "_" in filename and no filename*', () => {
+		expect(contentDispositionAttachment('a"b\\c\nd.xlsx')).toBe('attachment; filename="a_b_c_d.xlsx"');
+	});
+
 	it('a character that folds to a quote or backslash never puts a bare one in the ASCII filename fallback', () => {
 		for (const [char, encoded] of [
 			['＂', '%EF%BC%82'],

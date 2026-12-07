@@ -207,12 +207,14 @@ describe('Rating Scheme entries in Postgres', () => {
 		expect(await org.count()).toBe(0);
 
 		const id = await org.seedOne({ rater_person_id: raterId });
-		await expect(org.operatorRatingScheme.update(id, { seniorRaterPersonId: org.ratedPersonId })).rejects.toMatchObject(
-			{
-				status: 400
-			}
-		);
-		expect((await org.stored(id))?.senior_rater_person_id).toBeNull();
+		const saved = await org.stored(id);
+		for (const field of ['raterPersonId', 'intermediateRaterPersonId', 'seniorRaterPersonId'] as const) {
+			await expect(org.operatorRatingScheme.update(id, { [field]: org.ratedPersonId }), field).rejects.toMatchObject({
+				status: 400,
+				message: expect.stringContaining('rated Soldier cannot be their own')
+			});
+		}
+		expect(await org.stored(id)).toEqual(saved);
 		await expect(org.operatorRatingScheme.update(id, { seniorRaterPersonId: raterId })).resolves.toMatchObject({
 			seniorRaterPersonId: raterId
 		});

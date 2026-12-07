@@ -108,7 +108,7 @@ describe('access route invariants', () => {
 			}
 	});
 
-	it('PROVEN by exhaustion: a rate-limited request never resolves and every response returned through the hook carries the security headers', async () => {
+	it('PROVEN by exhaustion: a rate-limited request never resolves, and both its 200 and its 429 responses carry the security headers', async () => {
 		const resolve = vi.fn(async () => new Response('ok'));
 		const statuses: number[] = [];
 		for (let n = 0; n <= 10; n++) {

@@ -198,9 +198,8 @@ describe('date utility invariants', () => {
 			startOfDayIn('Pacific/Apia', '2011-12-31').getTime()
 		);
 		expect(localDateExists('Pacific/Kiritimati', '1994-12-31')).toBe(false);
-		expect(startOfDayIn('Pacific/Kiritimati', '1994-12-31').getTime()).toBe(
-			startOfDayIn('Pacific/Kiritimati', '1995-01-01').getTime()
-		);
+		expect(startOfDayIn('Pacific/Kiritimati', '1994-12-31').getTime()).toBe(Date.UTC(1994, 11, 31, 10));
+		expect(startOfDayIn('Pacific/Kiritimati', '1995-01-01').getTime()).toBe(Date.UTC(1994, 11, 31, 10));
 		expect(startOfNextDayIn('Pacific/Kiritimati', '1994-12-31').getTime()).toBe(
 			startOfDayIn('Pacific/Kiritimati', '1994-12-31').getTime()
 		);

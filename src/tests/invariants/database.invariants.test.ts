@@ -237,7 +237,11 @@ const UNKEYED_COUNTEREXAMPLE_READS = [
 
 const HAND_CHECKED_UNREADABLE_SITES: Record<string, { table: string; keys: string[][] }> = {
 	"src/features/organization/routeIdentity.server.ts supabase .from('organizations') .select('id, name, url_slug, suspended_at, disabled_features, created_at') .eq(isOrganizationIdSegment(segment) ? 'id' : 'url_slug', segment) .maybeSingle()":
-		{ table: 'organizations', keys: [['id'], ['url_slug']] }
+		{ table: 'organizations', keys: [['id'], ['url_slug']] },
+	"src/features/sign-in-rosters/rosterPersistence.server.ts query.single() <- query = read().eq('id', id)": {
+		table: 'sign_in_rosters',
+		keys: [['id']]
+	}
 };
 
 type SingleRowRead = { site: string; table: string; columns: string[] };
@@ -254,15 +258,23 @@ const TABLE_IDENTIFIERS: Record<string, () => string[]> = {
 		)
 };
 
-type Chain = { tables: string[]; columns: string[]; caps: string[]; writes: boolean; parameter?: string };
+type Chain = { tables: string[]; columns: string[]; caps: string[]; writes: boolean };
 
-type Scan = { checker: ts.TypeChecker; file: string; source: ts.SourceFile };
+type Scan = {
+	checker: ts.TypeChecker;
+	file: string;
+	source: ts.SourceFile;
+	tableArguments: Map<ts.Declaration, string>;
+};
 
 const SINGLE_ROW_CALLS = new Set(['single', 'maybeSingle']);
 const WRITE_CALLS = new Set(['insert', 'upsert', 'rpc']);
 const CAP_CALLS = new Set(['limit', 'range']);
 const SINGLE_ROW_CALL_TEXT = /\.(?:maybeSingle|single)\s*(?:<[^()]*>)?\(\)/g;
 const MAX_HOPS = 3;
+const COMPUTED_CALLS_THAT_ARE_NOT_QUERIES = [
+	'src/features/data-export/organizationExport.server.ts reads[section.key]()'
+];
 
 function unwrap(node: ts.Expression): ts.Expression {
 	while (ts.isAwaitExpression(node) || ts.isParenthesizedExpression(node) || ts.isNonNullExpression(node)) {
@@ -282,12 +294,6 @@ function chainTop(node: ts.Expression): ts.Expression {
 	return top;
 }
 
-function declarationOf(scan: Scan, identifier: ts.Identifier): ts.Declaration | undefined {
-	const symbol = scan.checker.getSymbolAtLocation(identifier);
-	const declarations = symbol?.declarations ?? [];
-	return declarations.length === 1 ? declarations[0] : undefined;
-}
-
 function chainRoot(node: ts.Expression): { root: ts.Expression; methods: string[] } {
 	const methods: string[] = [];
 	node = unwrap(node);
@@ -298,26 +304,122 @@ function chainRoot(node: ts.Expression): { root: ts.Expression; methods: string[
 	return { root: node, methods };
 }
 
-function isOnlyNarrowed(scan: Scan, declaration: ts.VariableDeclaration): boolean {
-	let narrowedOnly = true;
+function declarationOf(scan: Scan, identifier: ts.Identifier): ts.Declaration | undefined {
+	const declarations = scan.checker.getSymbolAtLocation(identifier)?.declarations ?? [];
+	return declarations.length === 1 ? declarations[0] : undefined;
+}
+
+function referencesOf(scan: Scan, declaration: ts.NamedDeclaration): ts.Identifier[] {
+	const references: ts.Identifier[] = [];
 	const visit = (node: ts.Node) => {
-		const assignment =
-			ts.isBinaryExpression(node) &&
-			node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
-			node.operatorToken.kind <= ts.SyntaxKind.LastAssignment;
-		if (assignment && ts.isIdentifier(node.left) && declarationOf(scan, node.left) === declaration) {
-			const { root, methods } = chainRoot(node.right);
-			const keepsQuery =
-				node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
-				ts.isIdentifier(root) &&
-				declarationOf(scan, root) === declaration &&
-				!methods.some((method) => CAP_CALLS.has(method) || method === 'from');
-			if (!keepsQuery) narrowedOnly = false;
+		if (ts.isIdentifier(node) && node !== declaration.name && declarationOf(scan, node) === declaration) {
+			references.push(node);
 		}
 		ts.forEachChild(node, visit);
 	};
 	visit(scan.source);
-	return narrowedOnly;
+	return references;
+}
+
+function isSingleRowCall(node: ts.Expression): boolean {
+	return (
+		ts.isCallExpression(node) &&
+		ts.isPropertyAccessExpression(node.expression) &&
+		SINGLE_ROW_CALLS.has(node.expression.name.text)
+	);
+}
+
+function isNarrowingAssignment(scan: Scan, node: ts.Node, declaration: ts.Declaration): boolean {
+	if (!ts.isBinaryExpression(node) || node.operatorToken.kind !== ts.SyntaxKind.EqualsToken) return false;
+	if (!ts.isIdentifier(node.left) || declarationOf(scan, node.left) !== declaration) return false;
+	const { root, methods } = chainRoot(node.right);
+	return (
+		ts.isIdentifier(root) &&
+		declarationOf(scan, root) === declaration &&
+		methods.length > 0 &&
+		!methods.some((method) => CAP_CALLS.has(method) || method === 'from' || SINGLE_ROW_CALLS.has(method))
+	);
+}
+
+function isQueryReferenceSafe(scan: Scan, reference: ts.Identifier, declaration: ts.Declaration): boolean {
+	if (isSingleRowCall(chainTop(reference))) return true;
+	const assignment = ts.isBinaryExpression(reference.parent) ? reference.parent : chainTop(reference).parent;
+	return isNarrowingAssignment(scan, assignment, declaration);
+}
+
+function flowTarget(reference: ts.Identifier): ts.Node | undefined {
+	const { methods } = chainRoot(chainTop(reference));
+	if (methods.some((method) => CAP_CALLS.has(method) || SINGLE_ROW_CALLS.has(method))) return undefined;
+	let node: ts.Node = chainTop(reference);
+	while (
+		ts.isParenthesizedExpression(node.parent) ||
+		(ts.isConditionalExpression(node.parent) && node.parent.condition !== node)
+	) {
+		node = node.parent;
+	}
+	const holder = node.parent;
+	const flows =
+		(ts.isVariableDeclaration(holder) && holder.initializer === node && isConst(holder)) ||
+		(ts.isReturnStatement(holder) && holder.expression === node) ||
+		(ts.isArrowFunction(holder) && holder.body === node);
+	return flows ? holder : undefined;
+}
+
+function referencesAreSafe(scan: Scan, declaration: ts.VariableDeclaration): boolean {
+	const references = referencesOf(scan, declaration);
+	if (references.every((reference) => isQueryReferenceSafe(scan, reference, declaration))) return true;
+	const targets = new Set(references.map(flowTarget));
+	return targets.size === 1 && !targets.has(undefined);
+}
+
+function isConst(declaration: ts.VariableDeclaration): boolean {
+	return ts.isVariableDeclarationList(declaration.parent) && (declaration.parent.flags & ts.NodeFlags.Const) !== 0;
+}
+
+function helperFunction(scan: Scan, declaration: ts.Declaration): ts.SignatureDeclaration | undefined {
+	const fn =
+		ts.isVariableDeclaration(declaration) && declaration.initializer && isConst(declaration)
+			? unwrap(declaration.initializer)
+			: declaration;
+	if (!ts.isFunctionDeclaration(fn) && !ts.isArrowFunction(fn) && !ts.isFunctionExpression(fn)) return undefined;
+	if (fn.asteriskToken || !fn.body) return undefined;
+	const named = declaration as ts.NamedDeclaration;
+	const onlyCalled = referencesOf(scan, named).every(
+		(reference) => ts.isCallExpression(reference.parent) && reference.parent.expression === reference
+	);
+	return onlyCalled ? fn : undefined;
+}
+
+function returnedExpression(fn: ts.SignatureDeclaration): ts.Expression | undefined {
+	const body = (fn as ts.FunctionLikeDeclarationBase).body;
+	if (!body) return undefined;
+	if (!ts.isBlock(body)) return body;
+	const returns: ts.ReturnStatement[] = [];
+	const visit = (node: ts.Node) => {
+		if (ts.isReturnStatement(node)) returns.push(node);
+		if (!ts.isFunctionLike(node)) ts.forEachChild(node, visit);
+	};
+	body.statements.forEach(visit);
+	return returns.length === 1 ? returns[0].expression : undefined;
+}
+
+function tableNames(scan: Scan, argument: ts.Expression | undefined): string[] {
+	if (!argument) return [];
+	if (ts.isStringLiteral(argument)) return [argument.text];
+	const identifier = ts.isElementAccessExpression(argument) ? argument.expression : argument;
+	if (!ts.isIdentifier(identifier)) return [];
+	const declaration = declarationOf(scan, identifier);
+	if (!declaration) return [];
+	const passed = scan.tableArguments.get(declaration);
+	if (passed) return [passed];
+	if (ts.isVariableDeclaration(declaration) && isConst(declaration) && declaration.initializer) {
+		const initializer = unwrap(declaration.initializer);
+		if (ts.isStringLiteral(initializer)) return [initializer.text];
+	}
+	if (ts.isImportSpecifier(declaration) || ts.isParameter(declaration)) {
+		return TABLE_IDENTIFIERS[`${scan.file}:${identifier.text}`]?.() ?? [];
+	}
+	return [];
 }
 
 function bothBranches(scan: Scan, conditional: ts.ConditionalExpression, hops: number): Chain | undefined {
@@ -326,28 +428,13 @@ function bothBranches(scan: Scan, conditional: ts.ConditionalExpression, hops: n
 	if (!whenTrue || !whenFalse) return undefined;
 	const same = (left: string[], right: string[]) => [...left].sort().join() === [...right].sort().join();
 	if (!same(whenTrue.tables, whenFalse.tables) || !same(whenTrue.caps, whenFalse.caps)) return undefined;
+	if (whenTrue.writes !== whenFalse.writes) return undefined;
 	return {
 		tables: whenTrue.tables,
 		columns: whenTrue.columns.filter((column) => whenFalse.columns.includes(column)),
 		caps: whenTrue.caps,
-		writes: whenTrue.writes || whenFalse.writes,
-		parameter: whenTrue.parameter === whenFalse.parameter ? whenTrue.parameter : undefined
+		writes: whenTrue.writes
 	};
-}
-
-function returnedExpression(declaration: ts.Declaration): ts.Expression | undefined {
-	const fn =
-		ts.isVariableDeclaration(declaration) && declaration.initializer ? unwrap(declaration.initializer) : declaration;
-	if (!ts.isFunctionDeclaration(fn) && !ts.isArrowFunction(fn) && !ts.isFunctionExpression(fn)) return undefined;
-	if (!fn.body) return undefined;
-	if (!ts.isBlock(fn.body)) return fn.body;
-	const returns: ts.ReturnStatement[] = [];
-	const visit = (node: ts.Node) => {
-		if (ts.isReturnStatement(node)) returns.push(node);
-		if (!ts.isFunctionLike(node)) ts.forEachChild(node, visit);
-	};
-	fn.body.statements.forEach(visit);
-	return returns.length === 1 ? returns[0].expression : undefined;
 }
 
 function readChain(scan: Scan, expression: ts.Expression, hops = 0): Chain | undefined {
@@ -368,20 +455,15 @@ function readChain(scan: Scan, expression: ts.Expression, hops = 0): Chain | und
 			chain.caps.push(rowCapOfOne ? 'limit(1)' : node.getText());
 		}
 		if (name === 'from') {
-			const identifier = first && ts.isElementAccessExpression(first) ? first.expression : first;
-			if (first && ts.isStringLiteral(first)) chain.tables = [first.text];
-			else if (identifier && ts.isIdentifier(identifier)) {
-				chain.tables = TABLE_IDENTIFIERS[`${scan.file}:${identifier.text}`]?.() ?? [];
-				chain.parameter = identifier.text;
-			}
+			chain.tables = tableNames(scan, first);
 			return chain;
 		}
 		node = unwrap(node.expression.expression);
 	}
 	if (hops >= MAX_HOPS) return undefined;
-	const merge = (inner: Chain | undefined, tables = inner?.tables ?? []): Chain | undefined =>
+	const merge = (inner: Chain | undefined): Chain | undefined =>
 		inner && {
-			tables,
+			tables: inner.tables,
 			columns: [...chain.columns, ...inner.columns],
 			caps: [...chain.caps, ...inner.caps],
 			writes: chain.writes || inner.writes
@@ -389,17 +471,16 @@ function readChain(scan: Scan, expression: ts.Expression, hops = 0): Chain | und
 	if (ts.isConditionalExpression(node)) return merge(bothBranches(scan, node, hops));
 	if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
 		const declaration = declarationOf(scan, node.expression);
-		const returned = declaration && returnedExpression(declaration);
-		const inner = returned && readChain(scan, returned, hops + 1);
-		if (!inner || !declaration) return undefined;
-		const fn = ts.isVariableDeclaration(declaration) ? unwrap(declaration.initializer!) : declaration;
-		const parameters = ts.isFunctionLike(fn) ? fn.parameters : ts.factory.createNodeArray<ts.ParameterDeclaration>();
-		const index = parameters.findIndex(
-			(parameter) => ts.isIdentifier(parameter.name) && parameter.name.text === inner.parameter
-		);
-		const argument = index >= 0 ? node.arguments[index] : undefined;
-		const named = inner.tables.length === 0 && argument && ts.isStringLiteral(argument);
-		return merge(inner, named ? [argument.text] : inner.tables);
+		const fn = declaration && helperFunction(scan, declaration);
+		const returned = fn && returnedExpression(fn);
+		if (!fn || !returned) return undefined;
+		fn.parameters.forEach((parameter, index) => {
+			const argument = node.arguments[index];
+			if (argument && ts.isStringLiteral(argument)) scan.tableArguments.set(parameter, argument.text);
+		});
+		const inner = readChain(scan, returned, hops + 1);
+		fn.parameters.forEach((parameter) => scan.tableArguments.delete(parameter));
+		return merge(inner);
 	}
 	if (ts.isIdentifier(node)) {
 		const declaration = declarationOf(scan, node);
@@ -408,7 +489,7 @@ function readChain(scan: Scan, expression: ts.Expression, hops = 0): Chain | und
 			!ts.isVariableDeclaration(declaration) ||
 			!ts.isIdentifier(declaration.name) ||
 			!declaration.initializer ||
-			!isOnlyNarrowed(scan, declaration)
+			!referencesAreSafe(scan, declaration)
 		) {
 			return undefined;
 		}
@@ -427,6 +508,15 @@ function capsAfter(call: ts.CallExpression): string[] {
 	return caps;
 }
 
+function isHiddenTerminalCall(node: ts.CallExpression): boolean {
+	const callee = node.expression;
+	if (ts.isParenthesizedExpression(callee)) {
+		const inner = unwrap(callee);
+		return ts.isPropertyAccessExpression(inner) && SINGLE_ROW_CALLS.has(inner.name.text);
+	}
+	return ts.isElementAccessExpression(callee) && !ts.isNumericLiteral(callee.argumentExpression);
+}
+
 function singleRowReads(): { reads: SingleRowRead[]; unreadable: string[]; unparsed: string[] } {
 	const reads: SingleRowRead[] = [];
 	const unreadable: string[] = [];
@@ -436,18 +526,12 @@ function singleRowReads(): { reads: SingleRowRead[]; unreadable: string[]; unpar
 	const checker = program.getTypeChecker();
 	for (const file of files) {
 		const source = program.getSourceFile(file)!;
-		const scan: Scan = { checker, file, source };
+		const scan: Scan = { checker, file, source, tableArguments: new Map() };
 		const calls: ts.CallExpression[] = [];
 		const visit = (node: ts.Node) => {
-			if (ts.isCallExpression(node)) {
-				const callee = node.expression;
-				if (ts.isPropertyAccessExpression(callee) && SINGLE_ROW_CALLS.has(callee.name.text)) calls.push(node);
-				const bracketName =
-					ts.isElementAccessExpression(callee) && ts.isStringLiteralLike(callee.argumentExpression)
-						? callee.argumentExpression.text
-						: '';
-				if (SINGLE_ROW_CALLS.has(bracketName)) unparsed.push(file);
-			}
+			if (ts.isCallExpression(node) && isSingleRowCall(node)) calls.push(node);
+			const computed = ts.isCallExpression(node) && isHiddenTerminalCall(node) ? `${file} ${node.getText()}` : '';
+			if (computed && !COMPUTED_CALLS_THAT_ARE_NOT_QUERIES.includes(computed)) unparsed.push(computed);
 			ts.forEachChild(node, visit);
 		};
 		visit(source);
@@ -459,7 +543,10 @@ function singleRowReads(): { reads: SingleRowRead[]; unreadable: string[]; unpar
 			if (caps.length === 1 && caps[0] === 'limit(1)') continue;
 			const site = `${file}:${source.getLineAndCharacterOfPosition(call.getStart()).line + 1}`;
 			if (!chain || chain.tables.length === 0 || chain.columns.length === 0 || caps.length > 0) {
-				unreadable.push(`${file} ${call.getText().replace(/\s+/g, ' ')}`);
+				const { root } = chainRoot(call);
+				const declaration = ts.isIdentifier(root) ? declarationOf(scan, root) : undefined;
+				const origin = declaration && ts.isVariableDeclaration(declaration) ? ` <- ${declaration.getText()}` : '';
+				unreadable.push(`${file} ${call.getText()}${origin}`.replace(/\s+/g, ' '));
 			} else for (const table of chain.tables) reads.push({ site, table, columns: chain.columns });
 		}
 	}
@@ -490,7 +577,7 @@ describe('database invariants the TypeScript relies on', () => {
 		expect(reads.length).toBeGreaterThan(50);
 		const unkeyed = unkeyedReads(reads, keys).filter((read) => !UNKEYED_COUNTEREXAMPLE_READS.includes(read));
 		expect(unkeyed).toEqual([]);
-		expect(unreadable).toEqual(Object.keys(HAND_CHECKED_UNREADABLE_SITES));
+		expect(unreadable.toSorted()).toEqual(Object.keys(HAND_CHECKED_UNREADABLE_SITES).toSorted());
 		for (const { table, keys: needed } of Object.values(HAND_CHECKED_UNREADABLE_SITES)) {
 			for (const columns of needed) {
 				expect(keys.some((key) => key.table === table && key.columns.join() === columns.join())).toBe(true);

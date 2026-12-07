@@ -177,7 +177,7 @@ describe('calendar report invariants', () => {
 			startDate: '2026-03-04',
 			endDate: '2026-03-05'
 		};
-		const report = (entries: readonly AvailabilityEntry[], endDate = '2026-03-31') =>
+		const report = (entries: AvailabilityEntry[], endDate = '2026-03-31') =>
 			computeTimeAway({
 				personnel: [soldier(0)],
 				entries,
@@ -220,7 +220,7 @@ describe('calendar report invariants', () => {
 							.map((entry, index) => ({ entry, key: keys[index % keys.length], index }))
 							.sort((a, b) => a.key - b.key || b.index - a.index)
 							.map(({ entry }) => entry);
-						const run = (rows: readonly AvailabilityEntry[]) =>
+						const run = (rows: AvailabilityEntry[]) =>
 							computeTimeAway({
 								personnel: people,
 								entries: rows,

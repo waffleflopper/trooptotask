@@ -65,12 +65,11 @@ SELECT is_empty(
          WHERE k.conrelid = a.attrelid AND k.contype = 'c'
            AND pg_get_constraintdef(k.oid) ~ ('\m' || a.attname || '\M')
            AND pg_get_constraintdef(k.oid) ~ ('\m' || b.attname || '\M'))
-       AND NOT EXISTS (
-         SELECT 1 FROM pg_trigger t JOIN pg_proc f ON f.oid = t.tgfoid
-         WHERE t.tgrelid = a.attrelid AND NOT t.tgisinternal AND t.tgenabled IN ('O', 'A')
-           AND f.prosrc ~ ('NEW\.' || a.attname || '\M')
-           AND f.prosrc ~ ('NEW\.' || b.attname || '\M')) $$,
-  'DB-P2: every start/end date pair has a CHECK naming both columns, or a trigger that reads both');
+       AND NOT (c.relname = 'rating_scheme_entries' AND a.attname = 'rating_period_start' AND EXISTS (
+         SELECT 1 FROM pg_trigger t
+         WHERE t.tgrelid = a.attrelid AND t.tgname = 'require_rating_scheme_entry_integrity'
+           AND t.tgenabled IN ('O', 'A'))) $$,
+  'DB-P2: every start/end date pair has a CHECK naming both columns, except the rating period, whose trigger DB-C1 runs');
 SELECT pg_temp.act(1);
 SET LOCAL ROLE authenticated;
 SELECT throws_ok(
@@ -617,7 +616,7 @@ CREATE OR REPLACE FUNCTION calendar_private.latest_local_date(p_at timestamp wit
 BEGIN
   PERFORM pg_catalog.set_config('invariants.cutoff_reads',
     (pg_catalog.current_setting('invariants.cutoff_reads')::integer + 1)::text, true);
-  RETURN CASE WHEN p_at > pg_catalog.now() THEN DATE '2000-01-01' ELSE DATE '9999-01-01' END;
+  RETURN CASE WHEN p_at > pg_catalog.statement_timestamp() THEN DATE '2000-01-01' ELSE DATE '9999-01-01' END;
 END;
 $$;
 INSERT INTO public.personnel (id, organization_id, group_id, rank, first_name, last_name, slug)
@@ -629,7 +628,7 @@ SELECT set_config('invariants.cutoff_reads', '0', true);
 DELETE FROM public.personnel WHERE id = pg_temp.u(307);
 SELECT is(
   (SELECT count(*)::integer FROM public.daily_assignments WHERE id IN (pg_temp.u(941), pg_temp.u(942))),
-  0, 'DB-C2: the cutoff comes from the clock when the deletion runs, not from when its transaction began');
+  0, 'DB-C2: the cutoff comes from the clock when the cleanup runs, not from when the deleting statement began');
 SELECT is(current_setting('invariants.cutoff_reads'), '1',
   'DB-C2: one deletion reads the cutoff once, so every row it removes is judged by the same date');
 

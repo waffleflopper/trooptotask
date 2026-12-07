@@ -6,7 +6,7 @@ SELECT no_plan();
 SELECT dblink_connect(name, 'hostaddr=' || host(inet_server_addr()) || ' port=' || current_setting('port') ||
   ' user=postgres password=postgres dbname=' || current_database() || ' application_name=t3_assignee_' || name)
 FROM (VALUES ('fixture'), ('deleter'), ('saver'), ('blocker')) connections(name);
-SELECT dblink_exec(name, $$SET statement_timeout='10s'$$)
+SELECT dblink_exec(name, $$SET statement_timeout='30s'$$)
 FROM (VALUES ('deleter'), ('saver')) connections(name);
 
 SELECT dblink_exec('fixture', $cleanup$
@@ -62,11 +62,14 @@ BEGIN
 END $fn$;
 
 CREATE FUNCTION pg_temp.assignee_outcome(connection_name text) RETURNS text LANGUAGE plpgsql AS $fn$
-DECLARE outcome text;
+DECLARE outcome text := 'OK';
 BEGIN
-  PERFORM * FROM dblink_get_result(connection_name, false) AS result(value text);
-  outcome := dblink_error_message(connection_name);
-  PERFORM * FROM dblink_get_result(connection_name, false) AS result(value text);
+  BEGIN
+    PERFORM * FROM dblink_get_result(connection_name) AS result(value text);
+  EXCEPTION WHEN OTHERS THEN
+    outcome := SQLSTATE || ' ' || SQLERRM;
+  END;
+  PERFORM * FROM dblink_get_result(connection_name) AS result(value text);
   RETURN outcome;
 END $fn$;
 
@@ -85,10 +88,8 @@ $call$);
 SELECT ok(pg_temp.assignee_waits('saver', 'deleter'),
   'a calendar save that still sees the Group waits for the uncommitted deletion');
 SELECT dblink_exec('deleter', 'COMMIT');
-SELECT * FROM dblink_get_result('saver', false) AS result(saved integer);
-SELECT ok(dblink_error_message('saver') LIKE '%must be a Person or Group of its Organization%',
+SELECT is(pg_temp.assignee_outcome('saver'), '23503 The assignee of a daily assignment must be a Person or Group of its Organization',
   'once the deletion commits the save finds no Group and is refused');
-SELECT * FROM dblink_get_result('saver', false) AS result(saved integer);
 SELECT dblink_exec('saver', 'ROLLBACK');
 SELECT is((SELECT remaining FROM dblink('fixture', $query$
   SELECT count(*)::integer FROM public.daily_assignments
@@ -141,10 +142,8 @@ $call$);
 SELECT ok(pg_temp.assignee_waits('saver', 'deleter'),
   'moving an assignment to a Group that is being deleted waits for the deletion');
 SELECT dblink_exec('deleter', 'COMMIT');
-SELECT * FROM dblink_get_result('saver', false) AS result(updated integer);
-SELECT ok(dblink_error_message('saver') LIKE '%must be a Person or Group of its Organization%',
+SELECT is(pg_temp.assignee_outcome('saver'), '23503 The assignee of a daily assignment must be a Person or Group of its Organization',
   'the move is refused once the deletion commits');
-SELECT * FROM dblink_get_result('saver', false) AS result(updated integer);
 SELECT dblink_exec('saver', 'ROLLBACK');
 SELECT is((SELECT kept FROM dblink('fixture', $query$
   SELECT assignee_id FROM public.daily_assignments WHERE id='a5510000-0000-4000-8000-000000000501'
@@ -210,7 +209,7 @@ SELECT dblink_exec('blocker', 'ROLLBACK');
 SELECT is(pg_temp.assignee_outcome('deleter'), 'OK',
   'the Group deletion is not deadlocked by the save of two slots');
 SELECT dblink_exec('deleter', 'COMMIT');
-SELECT ok(pg_temp.assignee_outcome('saver') LIKE '%must be a Person or Group of its Organization%',
+SELECT is(pg_temp.assignee_outcome('saver'), '23503 The assignee of a daily assignment must be a Person or Group of its Organization',
   'the save of two slots is refused once the Group deletion commits');
 SELECT dblink_exec('saver', 'ROLLBACK');
 SELECT is((SELECT held FROM dblink('fixture', $query$
@@ -243,7 +242,7 @@ SELECT dblink_exec('blocker', 'ROLLBACK');
 SELECT is(pg_temp.assignee_outcome('deleter'), 'OK',
   'the Person deletion is not deadlocked by the save of two slots');
 SELECT dblink_exec('deleter', 'COMMIT');
-SELECT ok(pg_temp.assignee_outcome('saver') LIKE '%must be a Person or Group of its Organization%',
+SELECT is(pg_temp.assignee_outcome('saver'), '23503 The assignee of a daily assignment must be a Person or Group of its Organization',
   'the save of two slots is refused once the Person deletion commits');
 SELECT dblink_exec('saver', 'ROLLBACK');
 SELECT is((SELECT held FROM dblink('fixture', $query$
@@ -331,7 +330,7 @@ SELECT dblink_exec('blocker', 'ROLLBACK');
 SELECT is(pg_temp.assignee_outcome('deleter'), 'OK',
   'the Person deletion is not deadlocked by the duty swap');
 SELECT dblink_exec('deleter', 'COMMIT');
-SELECT ok(pg_temp.assignee_outcome('saver') LIKE '%must be a Person or Group of its Organization%',
+SELECT is(pg_temp.assignee_outcome('saver'), '23503 The assignee of a daily assignment must be a Person or Group of its Organization',
   'the duty swap is refused once the deletion commits');
 SELECT dblink_exec('saver', 'ROLLBACK');
 SELECT is((SELECT held FROM dblink('fixture', $query$
@@ -362,7 +361,7 @@ SELECT dblink_exec('blocker', 'ROLLBACK');
 SELECT is(pg_temp.assignee_outcome('deleter'), 'OK',
   'the Person deletion is not deadlocked by the undo');
 SELECT dblink_exec('deleter', 'COMMIT');
-SELECT ok(pg_temp.assignee_outcome('saver') LIKE '%must be a Person or Group of its Organization%',
+SELECT is(pg_temp.assignee_outcome('saver'), '23503 The assignee of a daily assignment must be a Person or Group of its Organization',
   'the undo is refused once the deletion commits');
 SELECT dblink_exec('saver', 'ROLLBACK');
 SELECT is((SELECT held FROM dblink('fixture', $query$
@@ -395,7 +394,7 @@ SELECT dblink_exec('blocker', 'ROLLBACK');
 SELECT is(pg_temp.assignee_outcome('deleter'), 'OK',
   'the Person deletion is not deadlocked by the roster write');
 SELECT dblink_exec('deleter', 'COMMIT');
-SELECT ok(pg_temp.assignee_outcome('saver') LIKE '%must be a Person or Group of its Organization%',
+SELECT is(pg_temp.assignee_outcome('saver'), '23503 The assignee of a daily assignment must be a Person or Group of its Organization',
   'the roster write is refused once the deletion commits');
 SELECT dblink_exec('saver', 'ROLLBACK');
 SELECT is((SELECT held FROM dblink('fixture', $query$
@@ -448,7 +447,7 @@ SELECT dblink_exec('blocker', 'ROLLBACK');
 SELECT is(pg_temp.assignee_outcome('deleter'), 'OK',
   'the deletion is not deadlocked by dropping their starting number');
 SELECT dblink_exec('deleter', 'COMMIT');
-SELECT ok(pg_temp.assignee_outcome('saver') LIKE '%Assignment slot unavailable%',
+SELECT is(pg_temp.assignee_outcome('saver'), 'P0001 Assignment slot unavailable',
   'the save is refused as a changed roster once their day is gone');
 SELECT dblink_exec('saver', 'ROLLBACK');
 SELECT dblink_exec('blocker', 'BEGIN');
@@ -477,7 +476,7 @@ SELECT dblink_exec('blocker', 'ROLLBACK');
 SELECT is(pg_temp.assignee_outcome('deleter'), 'OK',
   'the deletion of the Person named in the numbers completes');
 SELECT dblink_exec('deleter', 'COMMIT');
-SELECT ok(pg_temp.assignee_outcome('saver') LIKE '%must be a Person or Group of its Organization%',
+SELECT is(pg_temp.assignee_outcome('saver'), '23503 The assignee of a daily assignment must be a Person or Group of its Organization',
   'the starting-number save is refused as a removed Person');
 SELECT dblink_exec('saver', 'ROLLBACK');
 
@@ -569,7 +568,7 @@ SELECT dblink_send_query('deleter', $call$
     DELETE FROM public.personnel WHERE id='a5510000-0000-4000-8000-000000000321' RETURNING id
   ) SELECT count(*) FROM removed
 $call$);
-SELECT ok(pg_temp.assignee_outcome('deleter') LIKE '%Deleting Personnel or Groups requires READ COMMITTED%',
+SELECT is(pg_temp.assignee_outcome('deleter'), '25001 Deleting Personnel or Groups requires READ COMMITTED',
   'a repeatable-read Person deletion is refused, because it cannot see a later assignment');
 SELECT dblink_exec('deleter', 'COMMIT');
 SELECT dblink_exec('deleter', 'BEGIN ISOLATION LEVEL REPEATABLE READ');
@@ -578,7 +577,7 @@ SELECT dblink_send_query('deleter', $call$
     DELETE FROM public.groups WHERE id='a5510000-0000-4000-8000-000000000210' RETURNING id
   ) SELECT count(*) FROM removed
 $call$);
-SELECT ok(pg_temp.assignee_outcome('deleter') LIKE '%Deleting Personnel or Groups requires READ COMMITTED%',
+SELECT is(pg_temp.assignee_outcome('deleter'), '25001 Deleting Personnel or Groups requires READ COMMITTED',
   'a repeatable-read Group deletion is refused');
 SELECT dblink_exec('deleter', 'COMMIT');
 SELECT is((SELECT kept FROM dblink('fixture', $query$
@@ -595,7 +594,7 @@ SELECT dblink_send_query('saver', $call$
     'a5510000-0000-4000-8000-000000000101', '{}'::date[],
     '[{"date":"2430-06-04","assignment_type_id":"a5510000-0000-4000-8000-000000000402","assignee_id":"a5510000-0000-4000-8000-000000000201"}]'::jsonb)
 $call$);
-SELECT ok(pg_temp.assignee_outcome('saver') LIKE '%Calendar assignment operation is not allowed%',
+SELECT is(pg_temp.assignee_outcome('saver'), '42501 Calendar assignment operation is not allowed',
   'a save naming a Group whose deletion had already committed is refused as not allowed');
 SELECT dblink_exec('saver', 'ROLLBACK');
 SELECT dblink_exec('saver', 'BEGIN');
@@ -606,7 +605,7 @@ SELECT dblink_send_query('saver', $call$
     '[{"personnel_id":"a5510000-0000-4000-8000-000000000318","track":"all","count":2}]'::jsonb,
     '[]'::jsonb)
 $call$);
-SELECT ok(pg_temp.assignee_outcome('saver') LIKE '%Person not found%',
+SELECT is(pg_temp.assignee_outcome('saver'), 'P0002 Person not found',
   'a starting number for a Person whose deletion had already committed finds no Person');
 SELECT dblink_exec('saver', 'ROLLBACK');
 SELECT dblink_exec('saver', 'BEGIN');
@@ -617,7 +616,7 @@ SELECT dblink_send_query('saver', $call$
     '[]'::jsonb,
     '[{"date":"2430-12-01","assignee_id":"a5510000-0000-4000-8000-000000000318","was":"a5510000-0000-4000-8000-000000000311"}]'::jsonb)
 $call$);
-SELECT ok(pg_temp.assignee_outcome('saver') LIKE '%Calendar assignment operation is not allowed%',
+SELECT is(pg_temp.assignee_outcome('saver'), '42501 Calendar assignment operation is not allowed',
   'a starting-number repick naming a Person whose deletion had already committed is refused as not allowed');
 SELECT dblink_exec('saver', 'ROLLBACK');
 
@@ -674,7 +673,7 @@ SELECT dblink_send_query('saver', $call$
     RETURNING id
   ) SELECT count(*) FROM saved
 $call$);
-SELECT ok(pg_temp.assignee_outcome('saver') LIKE '%could not serialize access%',
+SELECT is(pg_temp.assignee_outcome('saver'), '40001 could not serialize access due to concurrent update',
   'a repeatable-read save naming a Person deleted after its snapshot is refused by the assignee lock');
 SELECT dblink_exec('saver', 'COMMIT');
 

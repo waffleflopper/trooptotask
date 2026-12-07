@@ -235,9 +235,9 @@ const UNKEYED_COUNTEREXAMPLE_READS = [
 	'src/features/onboarding/server/onboardingCatalogPersistence.server.ts onboarding_template_steps(name,template_id,organization_id)'
 ];
 
-const HAND_CHECKED_UNREADABLE_SITE_KEYS: Record<string, string> = {
-	"src/features/organization/routeIdentity.server.ts eq(isOrganizationIdSegment(segment) ? 'id' : 'url_slug')":
-		'id (primary key) or url_slug (organizations_url_slug_key, partial on NOT NULL)'
+const HAND_CHECKED_UNREADABLE_SITES: Record<string, { table: string; keys: string[][] }> = {
+	"src/features/organization/routeIdentity.server.ts supabase .from('organizations') .select('id, name, url_slug, suspended_at, disabled_features, created_at') .eq(isOrganizationIdSegment(segment) ? 'id' : 'url_slug', segment) .maybeSingle()":
+		{ table: 'organizations', keys: [['id'], ['url_slug']] }
 };
 
 type SingleRowRead = { site: string; table: string; columns: string[] };
@@ -254,17 +254,15 @@ const TABLE_IDENTIFIERS: Record<string, () => string[]> = {
 		)
 };
 
-type Chain = {
-	tables: string[];
-	columns: string[];
-	unresolved: string[];
-	boundedElsewhere: boolean;
-	parameter?: string;
-};
+type Chain = { tables: string[]; columns: string[]; caps: string[]; writes: boolean; parameter?: string };
+
+type Scan = { checker: ts.TypeChecker; file: string; source: ts.SourceFile };
 
 const SINGLE_ROW_CALLS = new Set(['single', 'maybeSingle']);
 const WRITE_CALLS = new Set(['insert', 'upsert', 'rpc']);
+const CAP_CALLS = new Set(['limit', 'range']);
 const SINGLE_ROW_CALL_TEXT = /\.(?:maybeSingle|single)\s*(?:<[^()]*>)?\(\)/g;
+const MAX_HOPS = 3;
 
 function unwrap(node: ts.Expression): ts.Expression {
 	while (ts.isAwaitExpression(node) || ts.isParenthesizedExpression(node) || ts.isNonNullExpression(node)) {
@@ -273,8 +271,8 @@ function unwrap(node: ts.Expression): ts.Expression {
 	return node;
 }
 
-function chainTop(node: ts.Node): ts.Expression {
-	let top = node as ts.Expression;
+function chainTop(node: ts.Expression): ts.Expression {
+	let top = node;
 	while (
 		(ts.isPropertyAccessExpression(top.parent) || ts.isCallExpression(top.parent)) &&
 		top.parent.expression === top
@@ -284,124 +282,185 @@ function chainTop(node: ts.Node): ts.Expression {
 	return top;
 }
 
-function findNodes<T extends ts.Node>(root: ts.Node, match: (node: ts.Node) => node is T): T[] {
-	const found: T[] = [];
+function declarationOf(scan: Scan, identifier: ts.Identifier): ts.Declaration | undefined {
+	const symbol = scan.checker.getSymbolAtLocation(identifier);
+	const declarations = symbol?.declarations ?? [];
+	return declarations.length === 1 ? declarations[0] : undefined;
+}
+
+function chainRoot(node: ts.Expression): { root: ts.Expression; methods: string[] } {
+	const methods: string[] = [];
+	node = unwrap(node);
+	while (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+		methods.push(node.expression.name.text);
+		node = unwrap(node.expression.expression);
+	}
+	return { root: node, methods };
+}
+
+function isOnlyNarrowed(scan: Scan, declaration: ts.VariableDeclaration): boolean {
+	let narrowedOnly = true;
 	const visit = (node: ts.Node) => {
-		if (match(node)) found.push(node);
+		const assignment =
+			ts.isBinaryExpression(node) &&
+			node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+			node.operatorToken.kind <= ts.SyntaxKind.LastAssignment;
+		if (assignment && ts.isIdentifier(node.left) && declarationOf(scan, node.left) === declaration) {
+			const { root, methods } = chainRoot(node.right);
+			const keepsQuery =
+				node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+				ts.isIdentifier(root) &&
+				declarationOf(scan, root) === declaration &&
+				!methods.some((method) => CAP_CALLS.has(method) || method === 'from');
+			if (!keepsQuery) narrowedOnly = false;
+		}
 		ts.forEachChild(node, visit);
 	};
-	visit(root);
-	return found;
+	visit(scan.source);
+	return narrowedOnly;
 }
 
-function scopeOf(declaration: ts.Node): ts.Node {
-	let scope = declaration.parent;
-	while (!ts.isBlock(scope) && !ts.isSourceFile(scope) && !ts.isFunctionLike(scope)) scope = scope.parent;
-	return scope;
+function bothBranches(scan: Scan, conditional: ts.ConditionalExpression, hops: number): Chain | undefined {
+	const whenTrue = readChain(scan, conditional.whenTrue, hops + 1);
+	const whenFalse = readChain(scan, conditional.whenFalse, hops + 1);
+	if (!whenTrue || !whenFalse) return undefined;
+	const same = (left: string[], right: string[]) => [...left].sort().join() === [...right].sort().join();
+	if (!same(whenTrue.tables, whenFalse.tables) || !same(whenTrue.caps, whenFalse.caps)) return undefined;
+	return {
+		tables: whenTrue.tables,
+		columns: whenTrue.columns.filter((column) => whenFalse.columns.includes(column)),
+		caps: whenTrue.caps,
+		writes: whenTrue.writes || whenFalse.writes,
+		parameter: whenTrue.parameter === whenFalse.parameter ? whenTrue.parameter : undefined
+	};
 }
 
-const isVisibleAt = (declaration: ts.Node, use: ts.Node) => {
-	const scope = scopeOf(declaration);
-	return scope.pos <= use.pos && use.end <= scope.end;
-};
-
-const isCallOf =
-	(name: string) =>
-	(node: ts.Node): node is ts.CallExpression =>
-		ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === name;
-
-function declarationsNamed(source: ts.SourceFile, name: string, use: ts.Node) {
-	return findNodes(
-		source,
-		(candidate): candidate is ts.FunctionDeclaration | ts.VariableDeclaration =>
-			(ts.isFunctionDeclaration(candidate) || ts.isVariableDeclaration(candidate)) &&
-			candidate.name !== undefined &&
-			ts.isIdentifier(candidate.name) &&
-			candidate.name.text === name &&
-			isVisibleAt(candidate, use)
-	);
+function returnedExpression(declaration: ts.Declaration): ts.Expression | undefined {
+	const fn =
+		ts.isVariableDeclaration(declaration) && declaration.initializer ? unwrap(declaration.initializer) : declaration;
+	if (!ts.isFunctionDeclaration(fn) && !ts.isArrowFunction(fn) && !ts.isFunctionExpression(fn)) return undefined;
+	if (!fn.body) return undefined;
+	if (!ts.isBlock(fn.body)) return fn.body;
+	const returns: ts.ReturnStatement[] = [];
+	const visit = (node: ts.Node) => {
+		if (ts.isReturnStatement(node)) returns.push(node);
+		if (!ts.isFunctionLike(node)) ts.forEachChild(node, visit);
+	};
+	fn.body.statements.forEach(visit);
+	return returns.length === 1 ? returns[0].expression : undefined;
 }
 
-function readChain(file: string, source: ts.SourceFile, expression: ts.Expression, hops = 0): Chain {
-	const chain: Chain = { tables: [], columns: [], unresolved: [], boundedElsewhere: false };
-	let limitSeen = false;
+function readChain(scan: Scan, expression: ts.Expression, hops = 0): Chain | undefined {
+	const chain: Chain = { tables: [], columns: [], caps: [], writes: false };
 	let node = unwrap(expression);
 	while (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
 		const name = node.expression.name.text;
 		const [first, second] = node.arguments;
 		if (name === 'eq' && first && ts.isStringLiteral(first)) chain.columns.push(first.text);
-		else if (name === 'eq' && first) chain.unresolved.push(`eq(${first.getText()})`);
 		if (name === 'is' && first && ts.isStringLiteral(first) && second?.kind === ts.SyntaxKind.NullKeyword) {
 			chain.columns.push(`${first.text} IS NULL`);
 		}
-		if (WRITE_CALLS.has(name)) chain.boundedElsewhere = true;
-		if (name === 'limit' && !limitSeen) {
-			limitSeen = true;
-			const rowCapOfOne = node.arguments.length === 1 && ts.isNumericLiteral(first) && first.text === '1';
-			if (rowCapOfOne) chain.boundedElsewhere = true;
+		if (WRITE_CALLS.has(name)) chain.writes = true;
+		if (name === 'rpc') return chain;
+		if (CAP_CALLS.has(name)) {
+			const rowCapOfOne =
+				name === 'limit' && node.arguments.length === 1 && ts.isNumericLiteral(first) && first.text === '1';
+			chain.caps.push(rowCapOfOne ? 'limit(1)' : node.getText());
 		}
-		if (name === 'from' && first && ts.isStringLiteral(first)) chain.tables = [first.text];
-		const identifier = first && ts.isElementAccessExpression(first) ? first.expression : first;
-		if (name === 'from' && identifier && ts.isIdentifier(identifier)) {
-			chain.tables = TABLE_IDENTIFIERS[`${file}:${identifier.text}`]?.() ?? [];
-			chain.parameter = identifier.text;
+		if (name === 'from') {
+			const identifier = first && ts.isElementAccessExpression(first) ? first.expression : first;
+			if (first && ts.isStringLiteral(first)) chain.tables = [first.text];
+			else if (identifier && ts.isIdentifier(identifier)) {
+				chain.tables = TABLE_IDENTIFIERS[`${scan.file}:${identifier.text}`]?.() ?? [];
+				chain.parameter = identifier.text;
+			}
+			return chain;
 		}
-		if (name === 'from') return chain;
 		node = unwrap(node.expression.expression);
 	}
-	if (hops > 3) return chain;
-	const merge = (inner: Chain, tables = inner.tables): Chain => ({
-		tables,
-		columns: [...chain.columns, ...inner.columns],
-		unresolved: [...chain.unresolved, ...inner.unresolved],
-		boundedElsewhere: chain.boundedElsewhere || inner.boundedElsewhere
-	});
+	if (hops >= MAX_HOPS) return undefined;
+	const merge = (inner: Chain | undefined, tables = inner?.tables ?? []): Chain | undefined =>
+		inner && {
+			tables,
+			columns: [...chain.columns, ...inner.columns],
+			caps: [...chain.caps, ...inner.caps],
+			writes: chain.writes || inner.writes
+		};
+	if (ts.isConditionalExpression(node)) return merge(bothBranches(scan, node, hops));
 	if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
-		const definitions = declarationsNamed(source, node.expression.text, node);
-		const froms = definitions.length === 1 ? findNodes(definitions[0], isCallOf('from')) : [];
-		if (froms.length !== 1) return chain;
-		const inner = readChain(file, source, chainTop(froms[0]), hops + 1);
-		const [argument] = node.arguments;
-		const named = inner.tables.length === 0 && inner.parameter && argument && ts.isStringLiteral(argument);
+		const declaration = declarationOf(scan, node.expression);
+		const returned = declaration && returnedExpression(declaration);
+		const inner = returned && readChain(scan, returned, hops + 1);
+		if (!inner || !declaration) return undefined;
+		const fn = ts.isVariableDeclaration(declaration) ? unwrap(declaration.initializer!) : declaration;
+		const parameters = ts.isFunctionLike(fn) ? fn.parameters : ts.factory.createNodeArray<ts.ParameterDeclaration>();
+		const index = parameters.findIndex(
+			(parameter) => ts.isIdentifier(parameter.name) && parameter.name.text === inner.parameter
+		);
+		const argument = index >= 0 ? node.arguments[index] : undefined;
+		const named = inner.tables.length === 0 && argument && ts.isStringLiteral(argument);
 		return merge(inner, named ? [argument.text] : inner.tables);
 	}
 	if (ts.isIdentifier(node)) {
-		const use = node;
-		const declaration = declarationsNamed(source, use.text, use)
-			.filter((candidate) => ts.isVariableDeclaration(candidate) && candidate.end <= use.pos)
-			.at(-1) as ts.VariableDeclaration | undefined;
-		if (!declaration?.initializer) return chain;
-		return merge(readChain(file, source, declaration.initializer, hops + 1));
+		const declaration = declarationOf(scan, node);
+		if (
+			!declaration ||
+			!ts.isVariableDeclaration(declaration) ||
+			!ts.isIdentifier(declaration.name) ||
+			!declaration.initializer ||
+			!isOnlyNarrowed(scan, declaration)
+		) {
+			return undefined;
+		}
+		return merge(readChain(scan, declaration.initializer, hops + 1));
 	}
-	return chain;
+	return undefined;
+}
+
+function capsAfter(call: ts.CallExpression): string[] {
+	const caps: string[] = [];
+	for (let node: ts.Node = chainTop(call); node !== call; node = (node as ts.CallExpression).expression) {
+		if (ts.isPropertyAccessExpression(node)) continue;
+		const callee = (node as ts.CallExpression).expression;
+		if (ts.isPropertyAccessExpression(callee) && CAP_CALLS.has(callee.name.text)) caps.push(node.getText());
+	}
+	return caps;
 }
 
 function singleRowReads(): { reads: SingleRowRead[]; unreadable: string[]; unparsed: string[] } {
 	const reads: SingleRowRead[] = [];
 	const unreadable: string[] = [];
 	const unparsed: string[] = [];
-	for (const file of globSync('src/**/*.server.ts', { exclude: ['src/**/*.test.ts', 'src/**/*.test-support*.ts'] })) {
-		const text = readFileSync(file, 'utf8');
-		const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+	const files = globSync('src/**/*.server.ts', { exclude: ['src/**/*.test.ts', 'src/**/*.test-support*.ts'] });
+	const program = ts.createProgram(files, { noResolve: true, noLib: true, types: [], target: ts.ScriptTarget.Latest });
+	const checker = program.getTypeChecker();
+	for (const file of files) {
+		const source = program.getSourceFile(file)!;
+		const scan: Scan = { checker, file, source };
 		const calls: ts.CallExpression[] = [];
 		const visit = (node: ts.Node) => {
-			if (
-				ts.isCallExpression(node) &&
-				ts.isPropertyAccessExpression(node.expression) &&
-				SINGLE_ROW_CALLS.has(node.expression.name.text)
-			) {
-				calls.push(node);
+			if (ts.isCallExpression(node)) {
+				const callee = node.expression;
+				if (ts.isPropertyAccessExpression(callee) && SINGLE_ROW_CALLS.has(callee.name.text)) calls.push(node);
+				const bracketName =
+					ts.isElementAccessExpression(callee) && ts.isStringLiteralLike(callee.argumentExpression)
+						? callee.argumentExpression.text
+						: '';
+				if (SINGLE_ROW_CALLS.has(bracketName)) unparsed.push(file);
 			}
 			ts.forEachChild(node, visit);
 		};
 		visit(source);
-		if (calls.length !== (text.match(SINGLE_ROW_CALL_TEXT) ?? []).length) unparsed.push(file);
+		if (calls.length !== (source.text.match(SINGLE_ROW_CALL_TEXT) ?? []).length) unparsed.push(file);
 		for (const call of calls) {
-			const { tables, columns, unresolved, boundedElsewhere } = readChain(file, source, call);
-			if (boundedElsewhere) continue;
-			const site = `${file}:${source.getLineAndCharacterOfPosition((call.expression as ts.PropertyAccessExpression).name.getStart()).line + 1}`;
-			if (tables.length === 0 || columns.length === 0) unreadable.push(`${file} ${unresolved.join(' ')}`.trim());
-			else for (const table of tables) reads.push({ site, table, columns });
+			const chain = readChain(scan, call);
+			if (chain?.writes) continue;
+			const caps = [...capsAfter(call), ...(chain?.caps ?? [])];
+			if (caps.length === 1 && caps[0] === 'limit(1)') continue;
+			const site = `${file}:${source.getLineAndCharacterOfPosition(call.getStart()).line + 1}`;
+			if (!chain || chain.tables.length === 0 || chain.columns.length === 0 || caps.length > 0) {
+				unreadable.push(`${file} ${call.getText().replace(/\s+/g, ' ')}`);
+			} else for (const table of chain.tables) reads.push({ site, table, columns: chain.columns });
 		}
 	}
 	return { reads, unreadable, unparsed };
@@ -431,7 +490,12 @@ describe('database invariants the TypeScript relies on', () => {
 		expect(reads.length).toBeGreaterThan(50);
 		const unkeyed = unkeyedReads(reads, keys).filter((read) => !UNKEYED_COUNTEREXAMPLE_READS.includes(read));
 		expect(unkeyed).toEqual([]);
-		expect(unreadable).toEqual(Object.keys(HAND_CHECKED_UNREADABLE_SITE_KEYS));
+		expect(unreadable).toEqual(Object.keys(HAND_CHECKED_UNREADABLE_SITES));
+		for (const { table, keys: needed } of Object.values(HAND_CHECKED_UNREADABLE_SITES)) {
+			for (const columns of needed) {
+				expect(keys.some((key) => key.table === table && key.columns.join() === columns.join())).toBe(true);
+			}
+		}
 	});
 });
 

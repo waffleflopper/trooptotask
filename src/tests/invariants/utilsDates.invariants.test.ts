@@ -201,6 +201,9 @@ describe('date utility invariants', () => {
 		expect(startOfDayIn('Pacific/Kiritimati', '1994-12-31').getTime()).toBe(
 			startOfDayIn('Pacific/Kiritimati', '1995-01-01').getTime()
 		);
+		expect(startOfNextDayIn('Pacific/Kiritimati', '1994-12-31').getTime()).toBe(
+			startOfDayIn('Pacific/Kiritimati', '1994-12-31').getTime()
+		);
 	});
 
 	describe('counterexamples', () => {

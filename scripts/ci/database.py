@@ -228,6 +228,8 @@ POST_TREE_SQL_TESTS = (
     "archived_person_live_work.sql",
     "calendar_availability_undo.sql",
     "calendar_availability_undo_concurrency.sql",
+    "daily_assignment_assignee_concurrency.sql",
+    "onboarding_close_progress_concurrency.sql",
     "rating_scheme_lifecycle.sql",
     "rating_scheme_membership.sql",
 )

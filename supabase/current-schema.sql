@@ -2044,7 +2044,7 @@ BEGIN
   USING deleted_assignees AS deleted
   WHERE assignment.organization_id = deleted.organization_id
     AND assignment.assignee_id = deleted.id::text
-    AND assignment.date >= (pg_catalog.now() AT TIME ZONE 'UTC')::date;
+    AND assignment.date >= calendar_private.latest_local_date(pg_catalog.now());
   RETURN NULL;
 END;
 $$;
@@ -2184,6 +2184,20 @@ $$;
 ALTER FUNCTION calendar_private.guard_roster_rules() OWNER TO postgres;
 
 --
+-- Name: latest_local_date(timestamp with time zone); Type: FUNCTION; Schema: calendar_private; Owner: postgres
+--
+
+CREATE FUNCTION calendar_private.latest_local_date(p_at timestamp with time zone) RETURNS date
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO ''
+    AS $$
+  SELECT ((p_at AT TIME ZONE 'UTC') + interval '14 hours')::date;
+$$;
+
+
+ALTER FUNCTION calendar_private.latest_local_date(p_at timestamp with time zone) OWNER TO postgres;
+
+--
 -- Name: lock_calendar_tasking_for_list_write(uuid, uuid, boolean); Type: FUNCTION; Schema: calendar_private; Owner: postgres
 --
 
@@ -2215,6 +2229,34 @@ $$;
 
 
 ALTER FUNCTION calendar_private.lock_calendar_tasking_for_list_write(p_organization_id uuid, p_tasking_id uuid, p_adding boolean) OWNER TO postgres;
+
+--
+-- Name: lock_daily_assignment_assignee(); Type: FUNCTION; Schema: calendar_private; Owner: postgres
+--
+
+CREATE FUNCTION calendar_private.lock_daily_assignment_assignee() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+BEGIN
+  PERFORM 1 FROM public.personnel AS person
+  WHERE person.organization_id = NEW.organization_id AND person.id::text = NEW.assignee_id
+  FOR KEY SHARE;
+  IF NOT FOUND THEN
+    PERFORM 1 FROM public.groups AS team
+    WHERE team.organization_id = NEW.organization_id AND team.id::text = NEW.assignee_id
+    FOR KEY SHARE;
+  END IF;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'The assignee of a daily assignment must be a Person or Group of its Organization'
+      USING ERRCODE = '23503';
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+
+ALTER FUNCTION calendar_private.lock_daily_assignment_assignee() OWNER TO postgres;
 
 --
 -- Name: open_roster_form(); Type: FUNCTION; Schema: calendar_private; Owner: postgres
@@ -2946,6 +2988,26 @@ $$;
 
 
 ALTER FUNCTION onboarding_private.clear_onboarding_cancellation_reason() OWNER TO postgres;
+
+--
+-- Name: lock_progress_of_closing_onboarding(); Type: FUNCTION; Schema: onboarding_private; Owner: postgres
+--
+
+CREATE FUNCTION onboarding_private.lock_progress_of_closing_onboarding() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+BEGIN
+  PERFORM 1 FROM public.onboarding_step_progress AS progress
+  WHERE progress.organization_id = NEW.organization_id AND progress.onboarding_id = NEW.id
+  ORDER BY progress.id
+  FOR UPDATE;
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION onboarding_private.lock_progress_of_closing_onboarding() OWNER TO postgres;
 
 --
 -- Name: onboarding_parent_scope_matches(uuid, uuid); Type: FUNCTION; Schema: onboarding_private; Owner: postgres
@@ -4124,6 +4186,46 @@ $$;
 
 
 ALTER FUNCTION organization_private.require_personnel_lifecycle_authority() OWNER TO postgres;
+
+--
+-- Name: require_rating_scheme_entry_integrity(); Type: FUNCTION; Schema: organization_private; Owner: postgres
+--
+
+CREATE FUNCTION organization_private.require_rating_scheme_entry_integrity() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+DECLARE
+  prior public.rating_scheme_entries;
+BEGIN
+  IF TG_OP = 'UPDATE' THEN
+    prior := OLD;
+  END IF;
+  IF (NEW.rating_period_start IS DISTINCT FROM prior.rating_period_start
+      OR NEW.rating_period_end IS DISTINCT FROM prior.rating_period_end)
+    AND NEW.rating_period_start > NEW.rating_period_end
+  THEN
+    RAISE EXCEPTION 'The rating period cannot end before it starts' USING ERRCODE = '23514';
+  END IF;
+  IF ((NEW.rated_person_id IS DISTINCT FROM prior.rated_person_id
+        OR NEW.rater_person_id IS DISTINCT FROM prior.rater_person_id)
+      AND NEW.rater_person_id = NEW.rated_person_id)
+    OR ((NEW.rated_person_id IS DISTINCT FROM prior.rated_person_id
+        OR NEW.intermediate_rater_person_id IS DISTINCT FROM prior.intermediate_rater_person_id)
+      AND NEW.intermediate_rater_person_id = NEW.rated_person_id)
+    OR ((NEW.rated_person_id IS DISTINCT FROM prior.rated_person_id
+        OR NEW.senior_rater_person_id IS DISTINCT FROM prior.senior_rater_person_id)
+      AND NEW.senior_rater_person_id = NEW.rated_person_id)
+  THEN
+    RAISE EXCEPTION 'The rated Soldier cannot be their own rater, intermediate rater or senior rater'
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION organization_private.require_rating_scheme_entry_integrity() OWNER TO postgres;
 
 --
 -- Name: require_registered_file_upload(); Type: FUNCTION; Schema: organization_private; Owner: postgres
@@ -17220,22 +17322,6 @@ ALTER TABLE ONLY public.platform_operators
 
 
 --
--- Name: rating_scheme_entries rating_scheme_entries_no_self_rating_check; Type: CHECK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE public.rating_scheme_entries
-    ADD CONSTRAINT rating_scheme_entries_no_self_rating_check CHECK (((rater_person_id IS DISTINCT FROM rated_person_id) AND (intermediate_rater_person_id IS DISTINCT FROM rated_person_id) AND (senior_rater_person_id IS DISTINCT FROM rated_person_id))) NOT VALID;
-
-
---
--- Name: rating_scheme_entries rating_scheme_entries_period_order_check; Type: CHECK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE public.rating_scheme_entries
-    ADD CONSTRAINT rating_scheme_entries_period_order_check CHECK ((rating_period_start <= rating_period_end)) NOT VALID;
-
-
---
 -- Name: rating_scheme_entries rating_scheme_entries_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -19045,6 +19131,27 @@ CREATE TRIGGER keep_training_certificate_identity BEFORE UPDATE OF id ON public.
 
 
 --
+-- Name: daily_assignments lock_assignee_of_changed_daily_assignment; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER lock_assignee_of_changed_daily_assignment AFTER UPDATE OF organization_id, assignee_id ON public.daily_assignments FOR EACH ROW WHEN (((old.organization_id IS DISTINCT FROM new.organization_id) OR (old.assignee_id IS DISTINCT FROM new.assignee_id))) EXECUTE FUNCTION calendar_private.lock_daily_assignment_assignee();
+
+
+--
+-- Name: daily_assignments lock_assignee_of_new_daily_assignment; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER lock_assignee_of_new_daily_assignment AFTER INSERT ON public.daily_assignments FOR EACH ROW EXECUTE FUNCTION calendar_private.lock_daily_assignment_assignee();
+
+
+--
+-- Name: personnel_onboardings lock_progress_of_closing_onboarding; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER lock_progress_of_closing_onboarding BEFORE UPDATE OF status ON public.personnel_onboardings FOR EACH ROW WHEN (((old.status = 'in_progress'::text) AND (new.status IS DISTINCT FROM 'in_progress'::text))) EXECUTE FUNCTION onboarding_private.lock_progress_of_closing_onboarding();
+
+
+--
 -- Name: assignment_types open_roster_form; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -19217,6 +19324,13 @@ CREATE TRIGGER require_open_onboarding_for_progress BEFORE UPDATE OF completed, 
 --
 
 CREATE TRIGGER require_personnel_lifecycle_authority BEFORE UPDATE OF archived_at ON public.personnel FOR EACH ROW EXECUTE FUNCTION organization_private.require_personnel_lifecycle_authority();
+
+
+--
+-- Name: rating_scheme_entries require_rating_scheme_entry_integrity; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER require_rating_scheme_entry_integrity BEFORE INSERT OR UPDATE OF rated_person_id, rater_person_id, intermediate_rater_person_id, senior_rater_person_id, rating_period_start, rating_period_end ON public.rating_scheme_entries FOR EACH ROW EXECUTE FUNCTION organization_private.require_rating_scheme_entry_integrity();
 
 
 --
@@ -22844,10 +22958,24 @@ REVOKE ALL ON FUNCTION calendar_private.guard_roster_rules() FROM PUBLIC;
 
 
 --
+-- Name: FUNCTION latest_local_date(p_at timestamp with time zone); Type: ACL; Schema: calendar_private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION calendar_private.latest_local_date(p_at timestamp with time zone) FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION lock_calendar_tasking_for_list_write(p_organization_id uuid, p_tasking_id uuid, p_adding boolean); Type: ACL; Schema: calendar_private; Owner: postgres
 --
 
 REVOKE ALL ON FUNCTION calendar_private.lock_calendar_tasking_for_list_write(p_organization_id uuid, p_tasking_id uuid, p_adding boolean) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION lock_daily_assignment_assignee(); Type: ACL; Schema: calendar_private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION calendar_private.lock_daily_assignment_assignee() FROM PUBLIC;
 
 
 --
@@ -22999,6 +23127,13 @@ GRANT ALL ON FUNCTION onboarding_private.admitted_member_training_is_off(p_organ
 --
 
 REVOKE ALL ON FUNCTION onboarding_private.clear_onboarding_cancellation_reason() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION lock_progress_of_closing_onboarding(); Type: ACL; Schema: onboarding_private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION onboarding_private.lock_progress_of_closing_onboarding() FROM PUBLIC;
 
 
 --
@@ -23325,6 +23460,13 @@ REVOKE ALL ON FUNCTION organization_private.require_onboarding_operation_rules()
 --
 
 REVOKE ALL ON FUNCTION organization_private.require_personnel_lifecycle_authority() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION require_rating_scheme_entry_integrity(); Type: ACL; Schema: organization_private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION organization_private.require_rating_scheme_entry_integrity() FROM PUBLIC;
 
 
 --

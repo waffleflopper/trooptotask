@@ -61,8 +61,13 @@ SELECT is_empty(
          SELECT 1 FROM pg_constraint k
          WHERE k.conrelid = a.attrelid AND k.contype = 'c'
            AND pg_get_constraintdef(k.oid) ~ ('\m' || a.attname || '\M')
-           AND pg_get_constraintdef(k.oid) ~ ('\m' || b.attname || '\M')) $$,
-  'DB-P2: every start/end date pair has a CHECK naming both columns');
+           AND pg_get_constraintdef(k.oid) ~ ('\m' || b.attname || '\M'))
+       AND NOT EXISTS (
+         SELECT 1 FROM pg_trigger t JOIN pg_proc f ON f.oid = t.tgfoid
+         WHERE t.tgrelid = a.attrelid AND NOT t.tgisinternal AND t.tgenabled <> 'D'
+           AND f.prosrc ~ ('NEW\.' || a.attname || '\M')
+           AND f.prosrc ~ ('NEW\.' || b.attname || '\M')) $$,
+  'DB-P2: every start/end date pair has a CHECK naming both columns, or a trigger that reads both');
 SELECT pg_temp.act(1);
 SET LOCAL ROLE authenticated;
 SELECT throws_ok(
@@ -115,9 +120,58 @@ SELECT is_empty(
   'DB-C1: the refused reversed period was not stored');
 SELECT is(
   (SELECT count(*)::integer FROM pg_constraint
-   WHERE conrelid = 'public.rating_scheme_entries'::regclass AND contype = 'c' AND NOT convalidated
+   WHERE conrelid = 'public.rating_scheme_entries'::regclass
      AND conname IN ('rating_scheme_entries_period_order_check', 'rating_scheme_entries_no_self_rating_check')),
-  2, 'DB-C1: both Rating Scheme constraints are NOT VALID so stored rows that already break a rule do not block the migration');
+  0, 'DB-C1: no CHECK constraint re-tests a stored Rating Scheme entry on every unrelated update');
+
+INSERT INTO public.personnel (id, organization_id, group_id, rank, first_name, last_name, slug) VALUES
+  (pg_temp.u(304), pg_temp.u(101), pg_temp.u(202), 'SPC', 'Legacy', 'Reviewer', 'invariant-legacy-reviewer'),
+  (pg_temp.u(305), pg_temp.u(101), pg_temp.u(202), 'SPC', 'Legacy', 'Rater', 'invariant-legacy-rater');
+SET CONSTRAINTS ALL IMMEDIATE;
+ALTER TABLE public.rating_scheme_entries DISABLE TRIGGER require_rating_scheme_entry_integrity;
+INSERT INTO public.rating_scheme_entries
+  (id, organization_id, rated_person_id, eval_type, rater_person_id, reviewer_person_id, rating_period_start, rating_period_end, notes)
+VALUES
+  (pg_temp.u(911), pg_temp.u(101), pg_temp.u(301), 'OER', pg_temp.u(305), pg_temp.u(304), '2027-12-31', '2027-01-01', 'Legacy reversed'),
+  (pg_temp.u(912), pg_temp.u(101), pg_temp.u(301), 'OER', pg_temp.u(301), NULL, '2027-01-01', '2027-12-31', 'Legacy self rated');
+SET CONSTRAINTS ALL IMMEDIATE;
+ALTER TABLE public.rating_scheme_entries ENABLE TRIGGER require_rating_scheme_entry_integrity;
+SELECT lives_ok(
+  $$ DELETE FROM public.personnel WHERE id = pg_temp.u(304) $$,
+  'DB-C1: deleting the reviewer of a stored entry whose period is reversed is not refused');
+SELECT results_eq(
+  $$ SELECT reviewer_person_id, rating_period_start, rating_period_end FROM public.rating_scheme_entries WHERE id = pg_temp.u(911) $$,
+  $$ VALUES (NULL::uuid, '2027-12-31'::date, '2027-01-01'::date) $$,
+  'DB-C1: the entry loses only its reviewer and keeps its stored period');
+SELECT lives_ok(
+  $$ DELETE FROM public.personnel WHERE id = pg_temp.u(305) $$,
+  'DB-C1: deleting the rater of a stored entry whose period is reversed is not refused');
+SELECT results_eq(
+  $$ SELECT rater_person_id, rating_period_start, rating_period_end FROM public.rating_scheme_entries WHERE id = pg_temp.u(911) $$,
+  $$ VALUES (NULL::uuid, '2027-12-31'::date, '2027-01-01'::date) $$,
+  'DB-C1: the entry loses only its rater and keeps its stored period');
+SELECT lives_ok(
+  $$ UPDATE public.rating_scheme_entries SET notes = 'Edited note' WHERE id IN (pg_temp.u(911), pg_temp.u(912)) $$,
+  'DB-C1: an edit of another field of a stored entry that breaks a rule is not refused');
+SELECT lives_ok(
+  $$ UPDATE public.rating_scheme_entries SET rater_person_id = NULL WHERE id = pg_temp.u(912) $$,
+  'R-C1: clearing a rater is never refused');
+SELECT throws_ok(
+  $$ UPDATE public.rating_scheme_entries SET rating_period_start = '2028-01-01' WHERE id = pg_temp.u(911) $$,
+  '23514', 'The rating period cannot end before it starts',
+  'DB-C1: changing a date of a stored reversed entry to another reversed period is refused');
+SELECT throws_ok(
+  $$ UPDATE public.rating_scheme_entries SET intermediate_rater_person_id = rated_person_id WHERE id = pg_temp.u(912) $$,
+  '23514', 'The rated Soldier cannot be their own rater, intermediate rater or senior rater',
+  'R-C1: naming the rated Person as a rater on a stored entry is refused');
+SELECT lives_ok(
+  $$ UPDATE public.rating_scheme_entries SET rating_period_end = '2028-12-31' WHERE id = pg_temp.u(911) $$,
+  'DB-C1: correcting the period of a stored reversed entry is accepted');
+SELECT throws_ok(
+  $$ INSERT INTO public.rating_scheme_entries (organization_id, rated_person_id, eval_type, rating_period_start, rating_period_end)
+     VALUES (pg_temp.u(101), pg_temp.u(301), 'OER', '2027-12-31', '2027-01-01') $$,
+  '23514', 'The rating period cannot end before it starts',
+  'DB-C1: a new entry with a reversed period is still refused after the legacy rows were stored');
 
 SELECT pg_temp.act(1);
 SET LOCAL ROLE authenticated;
@@ -239,6 +293,60 @@ SELECT results_eq(
      WHERE organization_id = pg_temp.u(101) AND date IN ('2029-05-01', '2029-05-02') ORDER BY date $$,
   $$ VALUES (pg_temp.u(302)::text), (pg_temp.u(301)::text) $$,
   'DB-C2: daily assignments of Personnel who were not deleted are kept');
+SELECT is(calendar_private.latest_local_date('2030-12-01 09:59:59+00'), '2030-12-01'::date,
+  'DB-C2: at 09:59:59 UTC the farthest-ahead zone is still on the same date');
+SELECT is(calendar_private.latest_local_date('2030-12-01 10:00:00+00'), '2030-12-02'::date,
+  'DB-C2: at 10:00 UTC the farthest-ahead zone is on the next date');
+SELECT is(calendar_private.latest_local_date('2030-12-01 14:30:00+00'), '2030-12-02'::date,
+  'DB-C2: at 00:30 on December 2 in Guam the cutoff is December 2, so December 1 is past');
+SET LOCAL TIME ZONE 'Pacific/Pago_Pago';
+SELECT is(calendar_private.latest_local_date('2030-12-01 10:00:00+00'), '2030-12-02'::date,
+  'DB-C2: the cutoff does not depend on the session time zone');
+SET LOCAL TIME ZONE 'UTC';
+SELECT is_empty(
+  $$ SELECT instant, zone.name FROM generate_series('2030-12-01'::timestamptz, '2030-12-03', interval '30 minutes') AS instant,
+       pg_timezone_names AS zone
+     WHERE (instant AT TIME ZONE zone.name)::date > calendar_private.latest_local_date(instant) $$,
+  'DB-C2: no time zone is ever on a later date than the cutoff, so a row before it is past everywhere');
+SELECT is_empty(
+  $$ SELECT instant FROM generate_series('2030-12-01'::timestamptz, '2030-12-03', interval '30 minutes') AS instant
+     WHERE NOT EXISTS (
+       SELECT 1 FROM pg_timezone_names AS zone
+       WHERE (instant AT TIME ZONE zone.name)::date = calendar_private.latest_local_date(instant)) $$,
+  'DB-C2: some time zone is always on the cutoff date, so it is the latest local date on Earth');
+
+INSERT INTO public.personnel (id, organization_id, group_id, rank, first_name, last_name, slug)
+VALUES (pg_temp.u(306), pg_temp.u(101), pg_temp.u(202), 'SPC', 'Cutoff', 'Person', 'invariant-cutoff-person');
+INSERT INTO public.daily_assignments (id, organization_id, assignment_type_id, date, assignee_id) VALUES
+  (pg_temp.u(931), pg_temp.u(101), pg_temp.u(401), calendar_private.latest_local_date(now()) - 1, pg_temp.u(306)::text),
+  (pg_temp.u(932), pg_temp.u(101), pg_temp.u(401), calendar_private.latest_local_date(now()), pg_temp.u(306)::text),
+  (pg_temp.u(933), pg_temp.u(101), pg_temp.u(401), calendar_private.latest_local_date(now()) + 1, pg_temp.u(306)::text);
+DELETE FROM public.personnel WHERE id = pg_temp.u(306);
+SELECT results_eq(
+  $$ SELECT id FROM public.daily_assignments WHERE id IN (pg_temp.u(931), pg_temp.u(932), pg_temp.u(933)) ORDER BY id $$,
+  $$ VALUES (pg_temp.u(931)) $$,
+  'DB-C2: deleting a Person keeps the day before the cutoff and removes the cutoff day and later');
+
+SELECT throws_ok(
+  $$ INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id)
+     VALUES (pg_temp.u(101), pg_temp.u(401), '2029-07-01', pg_temp.u(399)::text) $$,
+  '23503', 'The assignee of a daily assignment must be a Person or Group of its Organization',
+  'DB-C2: a writer that bypasses row security cannot name an assignee that does not exist');
+SELECT throws_ok(
+  $$ INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id)
+     VALUES (pg_temp.u(101), pg_temp.u(401), '2029-07-01', pg_temp.u(311)::text) $$,
+  '23503', 'The assignee of a daily assignment must be a Person or Group of its Organization',
+  'DB-C2: a writer that bypasses row security cannot name a Person of another Organization');
+SELECT throws_ok(
+  $$ UPDATE public.daily_assignments SET assignee_id = pg_temp.u(399)::text
+     WHERE organization_id = pg_temp.u(101) AND date = '2029-05-01' $$,
+  '23503', 'The assignee of a daily assignment must be a Person or Group of its Organization',
+  'DB-C2: moving a daily assignment to an assignee that does not exist is refused');
+SELECT lives_ok(
+  $$ UPDATE public.daily_assignments SET assignment_type_id = pg_temp.u(401)
+     WHERE organization_id = pg_temp.u(101) AND date = '2029-05-01' $$,
+  'DB-C2: an update that leaves the assignee alone does not need it to be looked up');
+
 SELECT pg_temp.act(1);
 SET LOCAL ROLE authenticated;
 SELECT lives_ok(

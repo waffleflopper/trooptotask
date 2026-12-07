@@ -17,7 +17,8 @@ INSERT INTO public.groups (id, organization_id, name) VALUES
   ('c4d10000-0000-4000-8000-000000000202', 'c4d10000-0000-4000-8000-000000000101', 'Deleted Group');
 INSERT INTO public.personnel (id, organization_id, rank, first_name, last_name, slug) VALUES
   ('c4d10000-0000-4000-8000-000000000301', 'c4d10000-0000-4000-8000-000000000101', 'SGT', 'Kept', 'Able', 'integrity-able'),
-  ('c4d10000-0000-4000-8000-000000000302', 'c4d10000-0000-4000-8000-000000000101', 'SGT', 'Deleted', 'Baker', 'integrity-baker');
+  ('c4d10000-0000-4000-8000-000000000302', 'c4d10000-0000-4000-8000-000000000101', 'SGT', 'Deleted', 'Baker', 'integrity-baker'),
+  ('c4d10000-0000-4000-8000-000000000303', 'c4d10000-0000-4000-8000-000000000101', 'SGT', 'Reviewer', 'Charlie', 'integrity-charlie');
 INSERT INTO public.assignment_types (id, organization_id, name, short_name, assign_to) VALUES
   ('c4d10000-0000-4000-8000-000000000401', 'c4d10000-0000-4000-8000-000000000101', 'Duty', 'D', 'personnel'),
   ('c4d10000-0000-4000-8000-000000000402', 'c4d10000-0000-4000-8000-000000000101', 'Group Duty', 'GD', 'group');
@@ -26,9 +27,14 @@ INSERT INTO public.daily_assignments (id, organization_id, assignment_type_id, d
   ('c4d10000-0000-4000-8000-000000000502', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000401', '2029-06-02', 'c4d10000-0000-4000-8000-000000000302'),
   ('c4d10000-0000-4000-8000-000000000503', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000402', '2029-06-03', 'c4d10000-0000-4000-8000-000000000202'),
   ('c4d10000-0000-4000-8000-000000000504', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000402', '2029-06-04', 'c4d10000-0000-4000-8000-000000000201'),
-  ('c4d10000-0000-4000-8000-000000000505', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000401', '2020-06-05', 'c4d10000-0000-4000-8000-000000000302');
--- Deleting the assignees before the upgrade leaves rows 502, 503 and 505 orphaned, as production deletions did.
--- Row 505 is a past day, which the upgrade keeps as served duty.
+  ('c4d10000-0000-4000-8000-000000000505', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000401', '2020-06-05', 'c4d10000-0000-4000-8000-000000000302'),
+  ('c4d10000-0000-4000-8000-000000000506', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000401',
+    (((now() AT TIME ZONE 'UTC') + interval '14 hours')::date - 2), 'c4d10000-0000-4000-8000-000000000302'),
+  ('c4d10000-0000-4000-8000-000000000507', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000401',
+    (((now() AT TIME ZONE 'UTC') + interval '14 hours')::date + 1), 'c4d10000-0000-4000-8000-000000000302');
+-- Deleting the assignees before the upgrade leaves rows 502, 503, 505, 506 and 507 orphaned, as production deletions did.
+-- Rows 505 and 506 are past days in every time zone, which the upgrade keeps as served duty. Row 507 is later than the
+-- latest date on Earth, so the upgrade removes it.
 DELETE FROM public.personnel WHERE id = 'c4d10000-0000-4000-8000-000000000302';
 DELETE FROM public.groups WHERE id = 'c4d10000-0000-4000-8000-000000000202';
 
@@ -37,6 +43,8 @@ INSERT INTO public.rating_scheme_entries (id, organization_id, rated_person_id, 
   ('c4d10000-0000-4000-8000-000000000601', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000301', 'NCOER', NULL, '2026-01-01', '2026-12-31', 'Valid'),
   ('c4d10000-0000-4000-8000-000000000602', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000301', 'NCOER', 'c4d10000-0000-4000-8000-000000000301', '2025-01-01', '2025-12-31', 'Rated their own rater'),
   ('c4d10000-0000-4000-8000-000000000603', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000301', 'NCOER', NULL, '2024-12-31', '2024-01-01', 'Ends before it starts');
+UPDATE public.rating_scheme_entries SET reviewer_person_id = 'c4d10000-0000-4000-8000-000000000303'
+WHERE id = 'c4d10000-0000-4000-8000-000000000603';
 
 INSERT INTO public.onboarding_templates (id, organization_id, name) VALUES
   ('c4d10000-0000-4000-8000-000000000701', 'c4d10000-0000-4000-8000-000000000101', 'Closed Template');
@@ -54,7 +62,7 @@ CREATE TABLE upgrade_fixture.invariant_assignments_before AS
 DO $$
 BEGIN
   IF (SELECT count(*) FROM upgrade_fixture.invariant_rating_before) <> 3
-    OR (SELECT count(*) FROM upgrade_fixture.invariant_assignments_before) <> 5 THEN
+    OR (SELECT count(*) FROM upgrade_fixture.invariant_assignments_before) <> 7 THEN
     RAISE EXCEPTION 'Invariant data integrity upgrade fixture is incomplete';
   END IF;
 END;

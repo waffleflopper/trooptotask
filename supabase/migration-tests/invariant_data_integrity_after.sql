@@ -6,19 +6,20 @@ SELECT results_eq(
   $$SELECT id FROM public.daily_assignments
     WHERE organization_id = 'c4d10000-0000-4000-8000-000000000101' ORDER BY id$$,
   $$VALUES ('c4d10000-0000-4000-8000-000000000501'::uuid), ('c4d10000-0000-4000-8000-000000000504'::uuid),
-    ('c4d10000-0000-4000-8000-000000000505'::uuid)$$,
-  'the upgrade removes the upcoming daily assignments of a deleted Person and a deleted Group and keeps the others, including past days');
+    ('c4d10000-0000-4000-8000-000000000505'::uuid), ('c4d10000-0000-4000-8000-000000000506'::uuid)$$,
+  'the upgrade removes the daily assignments of a deleted Person and a deleted Group dated at or after the latest date on Earth and keeps the others, including past days');
 SELECT results_eq(
   $$SELECT id, to_jsonb(a) FROM public.daily_assignments a
     WHERE organization_id = 'c4d10000-0000-4000-8000-000000000101' ORDER BY id$$,
   $$SELECT id, saved FROM upgrade_fixture.invariant_assignments_before
     WHERE id IN ('c4d10000-0000-4000-8000-000000000501', 'c4d10000-0000-4000-8000-000000000504',
-      'c4d10000-0000-4000-8000-000000000505') ORDER BY id$$,
+      'c4d10000-0000-4000-8000-000000000505', 'c4d10000-0000-4000-8000-000000000506') ORDER BY id$$,
   'the kept daily assignments are unchanged');
 SELECT results_eq(
   $$SELECT resource_id, user_id IS NULL FROM public.audit_logs
     WHERE org_id = 'c4d10000-0000-4000-8000-000000000101' AND action = 'daily_assignment.cleared' ORDER BY resource_id$$,
-  $$VALUES ('c4d10000-0000-4000-8000-000000000502'::uuid, true), ('c4d10000-0000-4000-8000-000000000503'::uuid, true)$$,
+  $$VALUES ('c4d10000-0000-4000-8000-000000000502'::uuid, true), ('c4d10000-0000-4000-8000-000000000503'::uuid, true),
+    ('c4d10000-0000-4000-8000-000000000507'::uuid, true)$$,
   'the audit log records each removed orphan with no member named');
 
 SELECT results_eq(
@@ -29,9 +30,25 @@ SELECT results_eq(
   'the upgrade keeps every Rating Scheme entry, including the two that already break a rule');
 SELECT is(
   (SELECT count(*)::integer FROM pg_constraint
-   WHERE conrelid = 'public.rating_scheme_entries'::regclass AND contype = 'c' AND NOT convalidated
+   WHERE conrelid = 'public.rating_scheme_entries'::regclass
      AND conname IN ('rating_scheme_entries_period_order_check', 'rating_scheme_entries_no_self_rating_check')),
-  2, 'both Rating Scheme constraints exist and are NOT VALID, so the stored rows were not scanned');
+  0, 'no Rating Scheme CHECK constraint exists to re-test the stored rows');
+SELECT ok(
+  EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'public.rating_scheme_entries'::regclass
+    AND tgname = 'require_rating_scheme_entry_integrity' AND tgenabled = 'O'),
+  'the Rating Scheme trigger is enabled, so the stored rows were not scanned');
+SELECT lives_ok(
+  $$DELETE FROM public.personnel WHERE id = 'c4d10000-0000-4000-8000-000000000303'$$,
+  'deleting the reviewer of the stored entry whose period ends before it starts is not refused');
+SELECT results_eq(
+  $$SELECT reviewer_person_id, rating_period_start, rating_period_end FROM public.rating_scheme_entries
+    WHERE id = 'c4d10000-0000-4000-8000-000000000603'$$,
+  $$VALUES (NULL::uuid, '2024-12-31'::date, '2024-01-01'::date)$$,
+  'the entry lost only its reviewer and kept its stored period');
+SELECT lives_ok(
+  $$UPDATE public.rating_scheme_entries SET notes = 'Edited' WHERE id IN
+    ('c4d10000-0000-4000-8000-000000000602', 'c4d10000-0000-4000-8000-000000000603')$$,
+  'an edit of another field of a stored entry that breaks a rule is not refused');
 SELECT throws_ok(
   $$INSERT INTO public.rating_scheme_entries (organization_id, rated_person_id, eval_type, senior_rater_person_id,
       rating_period_start, rating_period_end)

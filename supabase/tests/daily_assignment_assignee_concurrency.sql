@@ -1,0 +1,151 @@
+BEGIN;
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA extensions;
+SELECT no_plan();
+
+SELECT dblink_connect(name, 'hostaddr=' || host(inet_server_addr()) || ' port=' || current_setting('port') ||
+  ' user=postgres password=postgres dbname=' || current_database() || ' application_name=t3_assignee_' || name)
+FROM (VALUES ('fixture'), ('deleter'), ('saver')) connections(name);
+SELECT dblink_exec(name, $$SET statement_timeout='10s'$$)
+FROM (VALUES ('deleter'), ('saver')) connections(name);
+
+SELECT dblink_exec('fixture', $cleanup$
+  DELETE FROM public.organizations WHERE id='a5510000-0000-4000-8000-000000000101';
+  DELETE FROM auth.users WHERE id='a5510000-0000-4000-8000-000000000001';
+$cleanup$);
+SELECT dblink_exec('fixture', $fixture$
+  INSERT INTO auth.users(id,email) VALUES
+    ('a5510000-0000-4000-8000-000000000001','assignee-race-owner@example.test');
+  INSERT INTO public.organizations(id,name,created_by) VALUES
+    ('a5510000-0000-4000-8000-000000000101','Assignee Race','a5510000-0000-4000-8000-000000000001');
+  INSERT INTO public.organization_memberships(
+    organization_id,user_id,role,member_preset,capability_overrides,access_scope_kind,access_scope_group_ids
+  ) VALUES
+    ('a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000001','owner','editor','{}',
+     'organization',ARRAY[]::uuid[]);
+  INSERT INTO public.groups(id,organization_id,name) VALUES
+    ('a5510000-0000-4000-8000-000000000201','a5510000-0000-4000-8000-000000000101','Deleted Group'),
+    ('a5510000-0000-4000-8000-000000000202','a5510000-0000-4000-8000-000000000101','Kept Group'),
+    ('a5510000-0000-4000-8000-000000000203','a5510000-0000-4000-8000-000000000101','Deleted Mover Group');
+  INSERT INTO public.personnel(id,organization_id,group_id,rank,first_name,last_name,mos,slug) VALUES
+    ('a5510000-0000-4000-8000-000000000301','a5510000-0000-4000-8000-000000000101',
+     'a5510000-0000-4000-8000-000000000202','SGT','Deleted','Person','68W','assignee-race-deleted');
+  INSERT INTO public.assignment_types(id,organization_id,name,short_name,assign_to) VALUES
+    ('a5510000-0000-4000-8000-000000000401','a5510000-0000-4000-8000-000000000101','Staff','STF','personnel'),
+    ('a5510000-0000-4000-8000-000000000402','a5510000-0000-4000-8000-000000000101','Group Duty','GD','group');
+  INSERT INTO public.daily_assignments(id,organization_id,assignment_type_id,date,assignee_id) VALUES
+    ('a5510000-0000-4000-8000-000000000501','a5510000-0000-4000-8000-000000000101',
+     'a5510000-0000-4000-8000-000000000402','2030-06-03','a5510000-0000-4000-8000-000000000202');
+$fixture$);
+
+CREATE FUNCTION pg_temp.assignee_waits(waiter text, blocker text) RETURNS boolean LANGUAGE plpgsql AS $$
+DECLARE deadline timestamptz := clock_timestamp() + interval '5 seconds';
+BEGIN
+  LOOP
+    PERFORM pg_stat_clear_snapshot();
+    IF EXISTS (
+      SELECT 1 FROM pg_stat_activity AS w JOIN pg_stat_activity AS b ON b.pid = ANY(pg_blocking_pids(w.pid))
+      WHERE w.application_name = 't3_assignee_' || waiter AND b.application_name = 't3_assignee_' || blocker
+        AND w.wait_event_type = 'Lock'
+    ) THEN RETURN true; END IF;
+    IF clock_timestamp() >= deadline THEN RETURN false; END IF;
+    PERFORM pg_sleep(0.01);
+  END LOOP;
+END $$;
+
+CREATE FUNCTION pg_temp.assignee_session(connection_name text) RETURNS void LANGUAGE plpgsql AS $fn$
+BEGIN
+  PERFORM dblink_exec(connection_name, 'BEGIN');
+  PERFORM dblink_exec(connection_name, 'SET LOCAL ROLE authenticated');
+  PERFORM dblink_exec(connection_name,
+    $$SET LOCAL request.jwt.claim.sub='a5510000-0000-4000-8000-000000000001'$$);
+END $fn$;
+
+SELECT dblink_exec('deleter', 'BEGIN');
+SELECT is((SELECT deleted FROM dblink('deleter', $call$
+  WITH removed AS (
+    DELETE FROM public.groups WHERE id='a5510000-0000-4000-8000-000000000201' RETURNING id
+  ) SELECT count(*)::integer FROM removed
+$call$) AS result(deleted integer)), 1, 'the deleter removes a Group and has not committed');
+SELECT pg_temp.assignee_session('saver');
+SELECT dblink_send_query('saver', $call$
+  SELECT count(*)::integer FROM public.replace_daily_assignment_slots(
+    'a5510000-0000-4000-8000-000000000101', '{}'::date[],
+    '[{"date":"2030-06-01","assignment_type_id":"a5510000-0000-4000-8000-000000000402","assignee_id":"a5510000-0000-4000-8000-000000000201"}]'::jsonb)
+$call$);
+SELECT ok(pg_temp.assignee_waits('saver', 'deleter'),
+  'a calendar save that still sees the Group waits for the uncommitted deletion');
+SELECT dblink_exec('deleter', 'COMMIT');
+SELECT * FROM dblink_get_result('saver', false) AS result(saved integer);
+SELECT ok(dblink_error_message('saver') LIKE '%must be a Person or Group of its Organization%',
+  'once the deletion commits the save finds no Group and is refused');
+SELECT * FROM dblink_get_result('saver', false) AS result(saved integer);
+SELECT dblink_exec('saver', 'ROLLBACK');
+SELECT is((SELECT remaining FROM dblink('fixture', $query$
+  SELECT count(*)::integer FROM public.daily_assignments
+  WHERE organization_id='a5510000-0000-4000-8000-000000000101'
+    AND assignee_id='a5510000-0000-4000-8000-000000000201'
+$query$) AS result(remaining integer)), 0, 'no daily assignment names the deleted Group');
+
+SELECT pg_temp.assignee_session('saver');
+SELECT is((SELECT saved FROM dblink('saver', $call$
+  SELECT count(*)::integer FROM public.replace_daily_assignment_slots(
+    'a5510000-0000-4000-8000-000000000101', '{}'::date[],
+    '[{"date":"2030-06-02","assignment_type_id":"a5510000-0000-4000-8000-000000000401","assignee_id":"a5510000-0000-4000-8000-000000000301"}]'::jsonb)
+$call$) AS result(saved integer)), 1, 'a calendar save of a Person has not committed');
+SELECT dblink_exec('deleter', 'BEGIN');
+SELECT dblink_send_query('deleter', $call$
+  WITH removed AS (
+    DELETE FROM public.personnel WHERE id='a5510000-0000-4000-8000-000000000301' RETURNING id
+  ) SELECT count(*)::integer FROM removed
+$call$);
+SELECT ok(pg_temp.assignee_waits('deleter', 'saver'),
+  'deleting a Person waits for a save that has locked them');
+SELECT dblink_exec('saver', 'COMMIT');
+SELECT is((SELECT deleted FROM dblink_get_result('deleter') AS result(deleted integer)), 1,
+  'the deletion that waited completes');
+SELECT * FROM dblink_get_result('deleter') AS result(deleted integer);
+SELECT dblink_exec('deleter', 'COMMIT');
+SELECT is((SELECT remaining FROM dblink('fixture', $query$
+  SELECT count(*)::integer FROM public.daily_assignments
+  WHERE organization_id='a5510000-0000-4000-8000-000000000101'
+    AND assignee_id='a5510000-0000-4000-8000-000000000301'
+$query$) AS result(remaining integer)), 0,
+  'the deletion that waited removes the assignment the save committed');
+SELECT is((SELECT remaining FROM dblink('fixture', $query$
+  SELECT count(*)::integer FROM public.personnel WHERE id='a5510000-0000-4000-8000-000000000301'
+$query$) AS result(remaining integer)), 0, 'the Person is deleted');
+
+SELECT dblink_exec('deleter', 'BEGIN');
+SELECT is((SELECT deleted FROM dblink('deleter', $call$
+  WITH removed AS (
+    DELETE FROM public.groups WHERE id='a5510000-0000-4000-8000-000000000203' RETURNING id
+  ) SELECT count(*)::integer FROM removed
+$call$) AS result(deleted integer)), 1, 'the deleter removes a second Group and has not committed');
+SELECT pg_temp.assignee_session('saver');
+SELECT dblink_send_query('saver', $call$
+  WITH changed AS (
+    UPDATE public.daily_assignments SET assignee_id='a5510000-0000-4000-8000-000000000203'
+    WHERE id='a5510000-0000-4000-8000-000000000501' RETURNING id
+  ) SELECT count(*)::integer FROM changed
+$call$);
+SELECT ok(pg_temp.assignee_waits('saver', 'deleter'),
+  'moving an assignment to a Group that is being deleted waits for the deletion');
+SELECT dblink_exec('deleter', 'COMMIT');
+SELECT * FROM dblink_get_result('saver', false) AS result(updated integer);
+SELECT ok(dblink_error_message('saver') LIKE '%must be a Person or Group of its Organization%',
+  'the move is refused once the deletion commits');
+SELECT * FROM dblink_get_result('saver', false) AS result(updated integer);
+SELECT dblink_exec('saver', 'ROLLBACK');
+SELECT is((SELECT kept FROM dblink('fixture', $query$
+  SELECT assignee_id FROM public.daily_assignments WHERE id='a5510000-0000-4000-8000-000000000501'
+$query$) AS result(kept text)), 'a5510000-0000-4000-8000-000000000202',
+  'the assignment keeps the Group it already named');
+
+SELECT dblink_exec('fixture', $cleanup$
+  DELETE FROM public.organizations WHERE id='a5510000-0000-4000-8000-000000000101';
+  DELETE FROM auth.users WHERE id='a5510000-0000-4000-8000-000000000001';
+$cleanup$);
+SELECT dblink_disconnect(name) FROM (VALUES ('saver'), ('deleter'), ('fixture')) connections(name);
+SELECT * FROM finish();
+ROLLBACK;

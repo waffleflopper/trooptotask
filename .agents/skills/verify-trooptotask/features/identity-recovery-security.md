@@ -283,7 +283,9 @@ The private-credential controls fill visible fields without printing values:
      `network release`, then `network restore`: the amber `Pending: security-RUN-race@example.test. …` note replaces the
      earlier one, no `Email request not confirmed` alert appears, the password row stays open and focus stays in its
      Current password.
-   - Password. Choose Change password; focus lands on Current password. The checklist under the fields reads
+   - Password. The closed row reads `Use at least 12 characters with uppercase, lowercase, and a number. The limit is 72
+bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite and reset forms show the same hint
+     under their first password field. Choose Change password; focus lands on Current password. The checklist under the fields reads
      `12+ characters`, `Upper and lower`, `A number` and `Both match`, each marked Met or Needed as you type, and Update
      password stays disabled until all four pass and Current password is filled. Fill a short New password by native
      `fill` and capture the checklist. The limit is the 72 bytes bcrypt reads. Fill New password and Confirm new with

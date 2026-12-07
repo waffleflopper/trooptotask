@@ -2,6 +2,7 @@
 	import PasswordMfaChallenge from '$features/identity/PasswordMfaChallenge.svelte';
 	import PasswordCompletion from '$features/identity/PasswordCompletion.svelte';
 	import {
+		PASSWORD_HINT,
 		passwordMaxLabel,
 		passwordRequirements,
 		hasPendingPasswordCompletion,
@@ -344,7 +345,7 @@
 					type={showPassword ? 'text' : 'password'}
 					bind:value={password}
 					required
-					hint="Use 12 to 72 characters with uppercase, lowercase, and a number."
+					hint={PASSWORD_HINT}
 				>
 					{#snippet action()}
 						<AuthPasswordToggle visible={showPassword} onclick={() => (showPassword = !showPassword)} />

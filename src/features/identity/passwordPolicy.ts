@@ -4,6 +4,7 @@ export const PASSWORD_MAX_BYTES = 72;
 export const PASSWORD_MIN_LENGTH_MESSAGE = `Password must be at least ${PASSWORD_MIN_LENGTH} characters`;
 export const PASSWORD_MAX_LENGTH_MESSAGE = `Password must be ${PASSWORD_MAX_BYTES} characters or fewer`;
 export const PASSWORD_MAX_BYTES_MESSAGE = `Password is too long. Use at most ${PASSWORD_MAX_BYTES} bytes: accented letters, non-Latin characters and emoji count as 2 to 4 each.`;
+export const PASSWORD_HINT = `Use at least ${PASSWORD_MIN_LENGTH} characters with uppercase, lowercase, and a number. The limit is ${PASSWORD_MAX_BYTES} bytes, and accented letters and emoji count as 2 to 4 each.`;
 export const PASSWORD_MISMATCH_MESSAGE = 'Passwords do not match';
 export const PASSWORD_REQUIREMENTS_MESSAGE = 'Password must include uppercase, lowercase, and a number';
 export const PASSWORD_PROVIDER_REJECTION_MESSAGE = `That password was rejected by account security rules. Choose a different, unique password with at least ${PASSWORD_MIN_LENGTH} characters, including uppercase, lowercase, and a number.`;

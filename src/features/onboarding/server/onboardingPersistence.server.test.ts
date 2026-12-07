@@ -321,7 +321,7 @@ describe('ordinary Onboarding persistence', () => {
 		expect(state.rows.onboarding_templates).toEqual([template]);
 	});
 
-	it('answers a close that wins after the preflight with the database refusal as a 409', async () => {
+	it.each(['completed', 'cancelled'])('answers a %s close that wins after the preflight as a 409', async (status) => {
 		const { workflow, state } = ports({
 			personnel_onboardings: [packet],
 			onboarding_step_progress: [
@@ -330,7 +330,7 @@ describe('ordinary Onboarding persistence', () => {
 			]
 		});
 		const ctx = { ...createWritePortsContext(), onboardingWorkflow: workflow };
-		const refusal = 'This onboarding is cancelled, so its step progress can no longer change';
+		const refusal = `This onboarding is ${status}, so its step progress can no longer change`;
 		state.failure = (req) => (req.method === 'PATCH' ? { code: '55000', message: refusal, status: 500 } : null);
 		const conflict = { status: 409, message: refusal };
 		await expect(toggleCheckbox(ctx, { stepId: 'tick', completed: true })).rejects.toMatchObject(conflict);
@@ -340,6 +340,7 @@ describe('ordinary Onboarding persistence', () => {
 
 	it.each([
 		{ code: '55000', message: 'Calendar roster is busy' },
+		{ code: '55000', message: 'This onboarding is being archived' },
 		{ code: '23514', message: 'This onboarding is cancelled, so its step progress can no longer change' }
 	])('keeps the progress error $code "$message" a server fault', async ({ code, message }) => {
 		const { workflow, state } = ports({ onboarding_step_progress: [progress] });

@@ -10,10 +10,13 @@ type SavedProgressRow = Pick<
 	'id' | 'onboarding_id' | 'step_name' | 'step_type' | 'completed' | 'current_stage' | 'progress_changed_at'
 >;
 
-const CLOSED_PACKET_REFUSAL_PREFIX = 'This onboarding is ';
+const CLOSED_PACKET_REFUSALS = [
+	'This onboarding is completed, so its step progress can no longer change',
+	'This onboarding is cancelled, so its step progress can no longer change'
+];
 
 function progressFailure(error: { code?: string; message: string }): never {
-	if (error.code === '55000' && error.message.startsWith(CLOSED_PACKET_REFUSAL_PREFIX)) fail(409, error.message);
+	if (error.code === '55000' && CLOSED_PACKET_REFUSALS.includes(error.message)) fail(409, error.message);
 	throw new Error(error.message);
 }
 

@@ -589,6 +589,38 @@ SELECT is((SELECT kept FROM dblink('fixture', $query$
 $query$) AS result(kept text)), '1,1,2',
   'the refused deletions leave the assignees and their assignments');
 
+SELECT pg_temp.assignee_session('saver');
+SELECT dblink_send_query('saver', $call$
+  SELECT count(*) FROM public.replace_daily_assignment_slots(
+    'a5510000-0000-4000-8000-000000000101', '{}'::date[],
+    '[{"date":"2430-06-04","assignment_type_id":"a5510000-0000-4000-8000-000000000402","assignee_id":"a5510000-0000-4000-8000-000000000201"}]'::jsonb)
+$call$);
+SELECT ok(pg_temp.assignee_outcome('saver') LIKE '%Calendar assignment operation is not allowed%',
+  'a save naming a Group whose deletion had already committed is refused as not allowed');
+SELECT dblink_exec('saver', 'ROLLBACK');
+SELECT dblink_exec('saver', 'BEGIN');
+SELECT dblink_exec('saver', 'SET LOCAL ROLE service_role');
+SELECT dblink_send_query('saver', $call$
+  SELECT count(*) FROM public.set_roster_starting_numbers('a5510000-0000-4000-8000-000000000001', 'a5510000-0000-4000-8000-000000000101', 'a5510000-0000-4000-8000-000000000403',
+    (SELECT id FROM public.roster_forms WHERE assignment_type_id='a5510000-0000-4000-8000-000000000403'), (now() AT TIME ZONE 'UTC')::date,
+    '[{"personnel_id":"a5510000-0000-4000-8000-000000000318","track":"all","count":2}]'::jsonb,
+    '[]'::jsonb)
+$call$);
+SELECT ok(pg_temp.assignee_outcome('saver') LIKE '%Person not found%',
+  'a starting number for a Person whose deletion had already committed finds no Person');
+SELECT dblink_exec('saver', 'ROLLBACK');
+SELECT dblink_exec('saver', 'BEGIN');
+SELECT dblink_exec('saver', 'SET LOCAL ROLE service_role');
+SELECT dblink_send_query('saver', $call$
+  SELECT count(*) FROM public.set_roster_starting_numbers('a5510000-0000-4000-8000-000000000001', 'a5510000-0000-4000-8000-000000000101', 'a5510000-0000-4000-8000-000000000403',
+    (SELECT id FROM public.roster_forms WHERE assignment_type_id='a5510000-0000-4000-8000-000000000403'), (now() AT TIME ZONE 'UTC')::date,
+    '[]'::jsonb,
+    '[{"date":"2430-12-01","assignee_id":"a5510000-0000-4000-8000-000000000318","was":"a5510000-0000-4000-8000-000000000311"}]'::jsonb)
+$call$);
+SELECT ok(pg_temp.assignee_outcome('saver') LIKE '%Calendar assignment operation is not allowed%',
+  'a starting-number repick naming a Person whose deletion had already committed is refused as not allowed');
+SELECT dblink_exec('saver', 'ROLLBACK');
+
 SELECT dblink_exec('deleter', 'BEGIN ISOLATION LEVEL REPEATABLE READ');
 SELECT dblink_send_query('deleter', $call$
   WITH removed AS (

@@ -399,7 +399,9 @@ describe('onboarding invariants', () => {
 				expect(summary.status).toBe(
 					stalled.length > 0 ? 'stalled' : open.length === 0 ? 'ready' : summary.done === 0 ? 'new' : 'on_track'
 				);
-				const ordered = [...open].sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id));
+				const key = (item: OnboardingStepProgress) =>
+					`${String(item.sortOrder).padStart(4, '0')}\u0000${item.templateStepId ?? item.id}\u0000${item.id}`;
+				const ordered = [...open].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
 				const longest = ordered
 					.filter((item) => stalled.includes(item))
 					.reduce<OnboardingStepProgress | null>(

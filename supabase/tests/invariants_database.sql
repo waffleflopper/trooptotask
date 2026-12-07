@@ -125,26 +125,26 @@ SELECT is(
   0, 'DB-C1: no CHECK constraint re-tests a stored Rating Scheme entry on every unrelated update');
 
 INSERT INTO public.personnel (id, organization_id, group_id, rank, first_name, last_name, slug) VALUES
-  (pg_temp.u(304), pg_temp.u(101), pg_temp.u(202), 'SPC', 'Legacy', 'Reviewer', 'invariant-legacy-reviewer'),
-  (pg_temp.u(305), pg_temp.u(101), pg_temp.u(202), 'SPC', 'Legacy', 'Rater', 'invariant-legacy-rater');
+  (pg_temp.u(309), pg_temp.u(101), pg_temp.u(202), 'SPC', 'Legacy', 'Reviewer', 'invariant-legacy-reviewer'),
+  (pg_temp.u(310), pg_temp.u(101), pg_temp.u(202), 'SPC', 'Legacy', 'Rater', 'invariant-legacy-rater');
 SET CONSTRAINTS ALL IMMEDIATE;
 ALTER TABLE public.rating_scheme_entries DISABLE TRIGGER require_rating_scheme_entry_integrity;
 INSERT INTO public.rating_scheme_entries
   (id, organization_id, rated_person_id, eval_type, rater_person_id, reviewer_person_id, rating_period_start, rating_period_end, notes)
 VALUES
-  (pg_temp.u(911), pg_temp.u(101), pg_temp.u(301), 'OER', pg_temp.u(305), pg_temp.u(304), '2027-12-31', '2027-01-01', 'Legacy reversed'),
+  (pg_temp.u(911), pg_temp.u(101), pg_temp.u(301), 'OER', pg_temp.u(310), pg_temp.u(309), '2027-12-31', '2027-01-01', 'Legacy reversed'),
   (pg_temp.u(912), pg_temp.u(101), pg_temp.u(301), 'OER', pg_temp.u(301), NULL, '2027-01-01', '2027-12-31', 'Legacy self rated');
 SET CONSTRAINTS ALL IMMEDIATE;
 ALTER TABLE public.rating_scheme_entries ENABLE TRIGGER require_rating_scheme_entry_integrity;
 SELECT lives_ok(
-  $$ DELETE FROM public.personnel WHERE id = pg_temp.u(304) $$,
+  $$ DELETE FROM public.personnel WHERE id = pg_temp.u(309) $$,
   'DB-C1: deleting the reviewer of a stored entry whose period is reversed is not refused');
 SELECT results_eq(
   $$ SELECT reviewer_person_id, rating_period_start, rating_period_end FROM public.rating_scheme_entries WHERE id = pg_temp.u(911) $$,
   $$ VALUES (NULL::uuid, '2027-12-31'::date, '2027-01-01'::date) $$,
   'DB-C1: the entry loses only its reviewer and keeps its stored period');
 SELECT lives_ok(
-  $$ DELETE FROM public.personnel WHERE id = pg_temp.u(305) $$,
+  $$ DELETE FROM public.personnel WHERE id = pg_temp.u(310) $$,
   'DB-C1: deleting the rater of a stored entry whose period is reversed is not refused');
 SELECT results_eq(
   $$ SELECT rater_person_id, rating_period_start, rating_period_end FROM public.rating_scheme_entries WHERE id = pg_temp.u(911) $$,

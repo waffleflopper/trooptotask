@@ -13654,6 +13654,8 @@ BEGIN
   PERFORM pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended('roster-form:' || p_assignment_type_id::text, 0)
   );
+  PERFORM 1 FROM public.organizations AS organization
+  WHERE organization.id = p_organization_id FOR KEY SHARE;
   SELECT roster_weekend_mode INTO v_mode FROM public.assignment_types
   WHERE organization_id = p_organization_id AND id = p_assignment_type_id AND assign_to = 'personnel'
   FOR NO KEY UPDATE;
@@ -14505,6 +14507,8 @@ DECLARE
   affected_date date;
 BEGIN
   PERFORM calendar_private.require_roster_swap_access(p_organization_id, p_today);
+  PERFORM 1 FROM public.organizations AS organization
+  WHERE organization.id = p_organization_id FOR KEY SHARE;
   PERFORM 1 FROM public.assignment_types t WHERE t.organization_id = p_organization_id
     AND t.id = p_assignment_type_id AND t.assign_to = 'personnel' FOR SHARE;
   IF NOT FOUND THEN

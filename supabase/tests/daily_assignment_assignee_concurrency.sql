@@ -481,6 +481,75 @@ SELECT ok(pg_temp.assignee_outcome('saver') LIKE '%must be a Person or Group of 
   'the starting-number save is refused as a removed Person');
 SELECT dblink_exec('saver', 'ROLLBACK');
 
+SELECT dblink_exec('fixture', $fixture$
+  INSERT INTO public.personnel(id,organization_id,group_id,rank,first_name,last_name,mos,slug) VALUES
+    ('a5510000-0000-4000-8000-000000000319','a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000202','SGT','Race','Person 319','68W','assignee-race-319'),
+    ('a5510000-0000-4000-8000-000000000320','a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000202','SGT','Race','Person 320','68W','assignee-race-320');
+  INSERT INTO public.daily_assignments(id,organization_id,assignment_type_id,date,assignee_id) VALUES
+    ('a5510000-0000-4000-8000-000000000509','a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000401',(now() AT TIME ZONE 'UTC')::date + 30,'a5510000-0000-4000-8000-000000000319'),
+    ('a5510000-0000-4000-8000-000000000510','a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000401',(now() AT TIME ZONE 'UTC')::date + 37,'a5510000-0000-4000-8000-000000000320');
+$fixture$);
+SELECT dblink_exec('blocker', 'BEGIN');
+SELECT * FROM dblink('blocker', $call$
+  SELECT pg_advisory_xact_lock(hashtext(organization_id::text), hashtext(date::text))::text
+  FROM public.daily_assignments WHERE id='a5510000-0000-4000-8000-000000000509'
+$call$) AS result(locked text);
+SELECT pg_temp.assignee_session('saver');
+SELECT dblink_send_query('saver', $call$
+  SELECT public.swap_roster_days('a5510000-0000-4000-8000-000000000101', 'a5510000-0000-4000-8000-000000000401',
+    (SELECT date FROM public.daily_assignments WHERE id='a5510000-0000-4000-8000-000000000509'), 'a5510000-0000-4000-8000-000000000319',
+    (SELECT date FROM public.daily_assignments WHERE id='a5510000-0000-4000-8000-000000000510'), 'a5510000-0000-4000-8000-000000000320',
+    (now() AT TIME ZONE 'UTC')::date)
+$call$);
+SELECT ok(pg_temp.assignee_waits('saver', 'blocker'),
+  'a duty swap is held between its assignment type and its days');
+SELECT dblink_exec('deleter', 'BEGIN');
+SELECT dblink_send_query('deleter', $call$
+  WITH removed AS (
+    DELETE FROM public.organizations WHERE id='a5510000-0000-4000-8000-000000000101' RETURNING id
+  ) SELECT count(*) FROM removed
+$call$);
+SELECT ok(pg_temp.assignee_waits('deleter', 'saver'),
+  'deleting the Organization waits for that duty swap');
+SELECT dblink_exec('blocker', 'ROLLBACK');
+SELECT is(pg_temp.assignee_outcome('saver'), 'OK',
+  'the duty swap is not deadlocked by the Organization deletion');
+SELECT dblink_exec('saver', 'COMMIT');
+SELECT is(pg_temp.assignee_outcome('deleter'), 'OK',
+  'the Organization deletion that waited for the swap completes');
+SELECT dblink_exec('deleter', 'ROLLBACK');
+
+SELECT dblink_exec('blocker', 'BEGIN');
+SELECT * FROM dblink('blocker', $call$
+  SELECT id::text FROM public.roster_forms
+  WHERE assignment_type_id='a5510000-0000-4000-8000-000000000403' AND ends_on IS NULL FOR UPDATE
+$call$) AS result(id text);
+SELECT dblink_exec('saver', 'BEGIN');
+SELECT dblink_exec('saver', 'SET LOCAL ROLE service_role');
+SELECT dblink_send_query('saver', $call$
+  SELECT count(*) FROM public.set_roster_starting_numbers('a5510000-0000-4000-8000-000000000001', 'a5510000-0000-4000-8000-000000000101', 'a5510000-0000-4000-8000-000000000403',
+    (SELECT id FROM public.roster_forms WHERE assignment_type_id='a5510000-0000-4000-8000-000000000403' AND ends_on IS NULL), (now() AT TIME ZONE 'UTC')::date,
+    '[{"personnel_id":"a5510000-0000-4000-8000-000000000311","track":"all","count":0}]'::jsonb,
+    '[]'::jsonb)
+$call$);
+SELECT ok(pg_temp.assignee_waits('saver', 'blocker'),
+  'a starting-number save is held between its assignment type and its roster form');
+SELECT dblink_exec('deleter', 'BEGIN');
+SELECT dblink_send_query('deleter', $call$
+  WITH removed AS (
+    DELETE FROM public.organizations WHERE id='a5510000-0000-4000-8000-000000000101' RETURNING id
+  ) SELECT count(*) FROM removed
+$call$);
+SELECT ok(pg_temp.assignee_waits('deleter', 'saver'),
+  'deleting the Organization waits for that starting-number save');
+SELECT dblink_exec('blocker', 'ROLLBACK');
+SELECT is(pg_temp.assignee_outcome('saver'), 'OK',
+  'the starting-number save is not deadlocked by the Organization deletion');
+SELECT dblink_exec('saver', 'COMMIT');
+SELECT is(pg_temp.assignee_outcome('deleter'), 'OK',
+  'the Organization deletion that waited for the numbers completes');
+SELECT dblink_exec('deleter', 'ROLLBACK');
+
 SELECT dblink_exec('fixture', $cleanup$
   DELETE FROM public.organizations WHERE id='a5510000-0000-4000-8000-000000000101';
   DELETE FROM auth.users WHERE id='a5510000-0000-4000-8000-000000000001';

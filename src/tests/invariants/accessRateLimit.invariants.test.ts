@@ -136,6 +136,15 @@ describe('access rate limit invariants', () => {
 		);
 	});
 
+	it('the four write methods share one write budget across organization API paths and organizations', () => {
+		const paths = ['/org/alpha/api/personnel', '/org/bravo/api/groups'];
+		const methods = ['POST', 'PUT', 'PATCH', 'DELETE'];
+		for (let n = 0; n < 30; n++)
+			expect(checkRateLimit('198.51.100.250', paths[n % 2], methods[n % 4])).toEqual({ limited: false });
+		for (const path of paths)
+			for (const method of methods) expect(checkRateLimit('198.51.100.250', path, method).limited).toBe(true);
+	});
+
 	it('PROVEN by exhaustion: every write method to the organization API spends the 30-per-minute write budget', () => {
 		['POST', 'PUT', 'PATCH', 'DELETE'].forEach((method, index) => {
 			const ip = `198.51.100.${200 + index}`;

@@ -67,7 +67,7 @@ SELECT is_empty(
            AND pg_get_constraintdef(k.oid) ~ ('\m' || b.attname || '\M'))
        AND NOT EXISTS (
          SELECT 1 FROM pg_trigger t JOIN pg_proc f ON f.oid = t.tgfoid
-         WHERE t.tgrelid = a.attrelid AND NOT t.tgisinternal AND t.tgenabled <> 'D'
+         WHERE t.tgrelid = a.attrelid AND NOT t.tgisinternal AND t.tgenabled IN ('O', 'A')
            AND f.prosrc ~ ('NEW\.' || a.attname || '\M')
            AND f.prosrc ~ ('NEW\.' || b.attname || '\M')) $$,
   'DB-P2: every start/end date pair has a CHECK naming both columns, or a trigger that reads both');

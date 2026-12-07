@@ -35,7 +35,8 @@ INSERT INTO public.personnel (id, organization_id, group_id, rank, first_name, l
   (pg_temp.u(301), pg_temp.u(101), pg_temp.u(201), 'SPC', 'Alpha', 'One', 'invariant-alpha-one'),
   (pg_temp.u(302), pg_temp.u(101), pg_temp.u(202), 'SPC', 'Bravo', 'Two', 'invariant-bravo-two'),
   (pg_temp.u(303), pg_temp.u(101), pg_temp.u(201), 'SPC', 'Alpha', 'Three', 'invariant-alpha-three'),
-  (pg_temp.u(311), pg_temp.u(102), pg_temp.u(211), 'SPC', 'Other', 'Org', 'invariant-other-org');
+  (pg_temp.u(311), pg_temp.u(102), pg_temp.u(211), 'SPC', 'Other', 'Org', 'invariant-other-org'),
+  (pg_temp.u(304), pg_temp.u(101), NULL, 'SPC', 'No', 'Group', 'invariant-no-group');
 INSERT INTO public.status_types (id, organization_id, name) VALUES (pg_temp.u(501), pg_temp.u(101), 'Leave');
 INSERT INTO public.training_types (id, organization_id, name) VALUES (pg_temp.u(601), pg_temp.u(101), 'CPR');
 INSERT INTO public.assignment_types (id, organization_id, name, short_name, assign_to) VALUES
@@ -118,6 +119,9 @@ SET LOCAL ROLE authenticated;
 SELECT throws_ok(
   $$ UPDATE public.personnel SET organization_id = pg_temp.u(102), group_id = pg_temp.u(211) WHERE id = pg_temp.u(301) $$,
   '23503', NULL, 'DB-P4: an owner of both Organizations cannot move a Person from A to B');
+SELECT throws_ok(
+  $$ UPDATE public.personnel SET organization_id = pg_temp.u(102) WHERE id = pg_temp.u(304) $$,
+  '23503', NULL, 'DB-P4: an owner of both Organizations cannot move a Person with no Group from A to B');
 RESET ROLE;
 SELECT ok(
   NOT has_table_privilege('authenticated', 'public.personnel_attribute_history', 'INSERT')
@@ -134,13 +138,13 @@ SELECT results_eq(
   $$ VALUES ('a'::text, true) $$,
   'DB-P4: the history foreign key carries organization_id and refuses a parent key update');
 SELECT results_eq(
-  $$ SELECT t.tgenabled::text, (t.tgtype & 1) = 1, (t.tgtype & 4) = 4
+  $$ SELECT t.tgenabled::text, (t.tgtype & 1) = 1, (t.tgtype & 4) = 4, t.tgqual IS NULL
      FROM pg_trigger t WHERE t.tgrelid = 'public.personnel'::regclass AND t.tgname = 'record_personnel_attributes_on_insert' $$,
-  $$ VALUES ('O'::text, true, true) $$,
-  'DB-P4: every inserted Person gets an attribute history row from an always-enabled row trigger');
+  $$ VALUES ('O'::text, true, true, true) $$,
+  'DB-P4: every inserted Person gets an attribute history row from an always-enabled, unconditional row trigger');
 SELECT is(
   (SELECT count(*)::integer FROM public.personnel p
-   WHERE p.id IN (pg_temp.u(301), pg_temp.u(302), pg_temp.u(303), pg_temp.u(311))
+   WHERE p.id IN (pg_temp.u(301), pg_temp.u(302), pg_temp.u(303), pg_temp.u(304), pg_temp.u(311))
      AND NOT EXISTS (SELECT 1 FROM public.personnel_attribute_history h
                      WHERE h.organization_id = p.organization_id AND h.personnel_id = p.id)),
   0, 'DB-P4: each fixture Person already has its history row');
@@ -168,9 +172,10 @@ SELECT throws_ok(
 SELECT throws_ok(
   $$ UPDATE public.personnel SET group_id = NULL WHERE id = pg_temp.u(301) $$,
   '42501', NULL, 'DB-P5: the Alpha-scoped editor cannot move an Alpha Person out of every Group');
-SELECT is(
-  (SELECT count(*)::integer FROM public.groups WHERE organization_id = pg_temp.u(101)),
-  1, 'DB-P5: the Alpha-scoped editor sees only the Alpha Group');
+SELECT set_eq(
+  $$ SELECT id FROM public.groups WHERE organization_id = pg_temp.u(101) $$,
+  $$ VALUES (pg_temp.u(201)) $$,
+  'DB-P5: the Alpha-scoped editor sees only the Alpha Group');
 RESET ROLE;
 
 INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id) VALUES

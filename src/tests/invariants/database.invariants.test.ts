@@ -1,4 +1,6 @@
+import { createHash } from 'node:crypto';
 import { globSync, readFileSync } from 'node:fs';
+import { parse } from 'svelte/compiler';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { rosterEffectSchema, weekendModeSchema } from '$features/calendar/contracts';
@@ -11,10 +13,15 @@ const SCHEMA = readFileSync('supabase/current-schema.sql', 'utf8');
 const quoted = (text: string) => [...text.matchAll(/'([^']*)'/g)].map((match) => match[1]);
 const sorted = (values: readonly string[]) => [...new Set(values)].sort();
 
-function checkValues(constraint: string): string[] {
+function checkValues(column: string): string[] {
+	const [table, name] = column.split('.');
+	const constraint = `${table}_${name}_check`;
 	const line = SCHEMA.split('\n').find((row) => row.includes(`CONSTRAINT ${constraint} CHECK`));
 	if (!line) throw new Error(`no CHECK constraint ${constraint} in current-schema.sql`);
-	return quoted(line.slice(line.indexOf('ARRAY[')));
+	const allowed = `\\(${name} = ANY \\(ARRAY\\[('[^']*'::text(?:, '[^']*'::text)*)\\]\\)\\)`;
+	const predicate = new RegExp(`CHECK \\((?:${allowed}|\\(\\(${name} IS NULL\\) OR ${allowed}\\))\\),?$`).exec(line);
+	if (!predicate) throw new Error(`${constraint} does not allow a plain list of ${name} values: ${line.trim()}`);
+	return quoted(predicate[1] ?? predicate[2]);
 }
 
 function enumValues(type: string): string[] {
@@ -38,13 +45,13 @@ type EnumPair = {
 const ENUM_PAIRS: EnumPair[] = [
 	{
 		column: 'calendar_taskings.status',
-		databaseValues: () => checkValues('calendar_taskings_status_check'),
+		databaseValues: () => checkValues('calendar_taskings.status'),
 		typeScriptValues: () =>
 			sourceValues('src/features/calendar/taskings/taskingReadModel.ts', /status: z\.enum\(\[([^\]]*)\]\)/)
 	},
 	{
 		column: 'rating_scheme_entries.eval_type',
-		databaseValues: () => checkValues('rating_scheme_entries_eval_type_check'),
+		databaseValues: () => checkValues('rating_scheme_entries.eval_type'),
 		typeScriptValues: () =>
 			sourceValues(
 				'src/features/rating-scheme/server/ratingSchemeEntryMapping.server.ts',
@@ -53,87 +60,87 @@ const ENUM_PAIRS: EnumPair[] = [
 	},
 	{
 		column: 'rating_scheme_entries.workflow_status',
-		databaseValues: () => checkValues('rating_scheme_entries_workflow_status_check'),
+		databaseValues: () => checkValues('rating_scheme_entries.workflow_status'),
 		typeScriptValues: () => WORKFLOW_STEPS.map((step) => step.value)
 	},
 	{
 		column: 'special_days.type',
-		databaseValues: () => checkValues('special_days_type_check'),
+		databaseValues: () => checkValues('special_days.type'),
 		typeScriptValues: () => sourceValues('src/features/calendar/contracts.ts', /type: z\.enum\(\[([^\]]*)\]\)/)
 	},
 	{
 		column: 'onboarding_template_steps.step_type',
-		databaseValues: () => checkValues('onboarding_template_steps_step_type_check'),
+		databaseValues: () => checkValues('onboarding_template_steps.step_type'),
 		typeScriptValues: () =>
 			sourceValues('src/features/onboarding/onboarding.types.ts', /type OnboardingStepType = ([^;]*);/)
 	},
 	{
 		column: 'onboarding_step_progress.step_type',
-		databaseValues: () => checkValues('onboarding_step_progress_step_type_check'),
+		databaseValues: () => checkValues('onboarding_step_progress.step_type'),
 		typeScriptValues: () =>
 			sourceValues('src/features/onboarding/onboarding.types.ts', /type OnboardingStepType = ([^;]*);/)
 	},
 	{
 		column: 'personnel_onboardings.status',
-		databaseValues: () => checkValues('personnel_onboardings_status_check'),
+		databaseValues: () => checkValues('personnel_onboardings.status'),
 		typeScriptValues: () =>
 			sourceValues('src/features/onboarding/onboarding.types.ts', /type OnboardingStatus = ([^;]*);/)
 	},
 	{
 		column: 'personnel_follow_ups.status',
-		databaseValues: () => checkValues('personnel_follow_ups_status_check'),
+		databaseValues: () => checkValues('personnel_follow_ups.status'),
 		typeScriptValues: () =>
 			sourceValues('src/features/personnel/personnelArtifact.types.ts', /type PersonnelFollowUpStatus = ([^;]*);/)
 	},
 	{
 		column: 'status_types.roster_effect',
-		databaseValues: () => checkValues('status_types_roster_effect_check'),
+		databaseValues: () => checkValues('status_types.roster_effect'),
 		typeScriptValues: () => rosterEffectSchema.options
 	},
 	{
 		column: 'assignment_types.roster_weekend_mode',
-		databaseValues: () => checkValues('assignment_types_roster_weekend_mode_check'),
+		databaseValues: () => checkValues('assignment_types.roster_weekend_mode'),
 		typeScriptValues: () => weekendModeSchema.options
 	},
 	{
 		column: 'assignment_types.assign_to',
-		databaseValues: () => checkValues('assignment_types_assign_to_check'),
+		databaseValues: () => checkValues('assignment_types.assign_to'),
 		typeScriptValues: () => sourceValues('src/features/calendar/contracts.ts', /assignTo: z\.enum\(\[([^\]]*)\]\)/)
 	},
 	{
 		column: 'deletion_requests.status',
-		databaseValues: () => checkValues('deletion_requests_status_check'),
+		databaseValues: () => checkValues('deletion_requests.status'),
 		typeScriptValues: () => DELETION_REQUEST_STATUSES
 	},
 	{
 		column: 'organization_rank_catalog.category',
-		databaseValues: () => checkValues('organization_rank_catalog_category_check'),
+		databaseValues: () => checkValues('organization_rank_catalog.category'),
 		typeScriptValues: () => sourceValues('src/features/personnel/rankCatalog.ts', /type RankCategory = ([^;]*);/)
 	},
 	{
 		column: 'organization_rank_catalog.source',
-		databaseValues: () => checkValues('organization_rank_catalog_source_check'),
+		databaseValues: () => checkValues('organization_rank_catalog.source'),
 		typeScriptValues: () =>
 			sourceValues('src/features/personnel/rankCatalogContracts.ts', /type OrganizationRankCatalogSource = ([^;]*);/)
 	},
 	{
 		column: 'beta_feedback.category',
-		databaseValues: () => checkValues('beta_feedback_category_check'),
+		databaseValues: () => checkValues('beta_feedback.category'),
 		typeScriptValues: () => sourceValues('src/features/feedback/contracts.ts', /type FeedbackCategory = ([^;]*);/)
 	},
 	{
 		column: 'beta_feedback.status',
-		databaseValues: () => checkValues('beta_feedback_status_check'),
+		databaseValues: () => checkValues('beta_feedback.status'),
 		typeScriptValues: () => sourceValues('src/features/feedback/contracts.ts', /type FeedbackStatus = ([^;]*);/)
 	},
 	{
 		column: 'sign_in_rosters.sort_by',
-		databaseValues: () => checkValues('sign_in_rosters_sort_by_check'),
+		databaseValues: () => checkValues('sign_in_rosters.sort_by'),
 		typeScriptValues: () => sourceValues('src/features/sign-in-rosters/sign-in-rosters.types.ts', /sortBy: ([^;]*);/)
 	},
 	{
 		column: 'roster_starting_numbers.track',
-		databaseValues: () => checkValues('roster_starting_numbers_track_check'),
+		databaseValues: () => checkValues('roster_starting_numbers.track'),
 		typeScriptValues: () =>
 			sourceValues(
 				'src/features/calendar/calendarPersistenceMapping.server.ts',
@@ -142,18 +149,18 @@ const ENUM_PAIRS: EnumPair[] = [
 	},
 	{
 		column: 'roster_starting_numbers.origin',
-		databaseValues: () => checkValues('roster_starting_numbers_origin_check'),
+		databaseValues: () => checkValues('roster_starting_numbers.origin'),
 		typeScriptValues: () => sourceValues('src/features/calendar/roster/rosterTypes.ts', /readonly origin: ([^;]*);/)
 	},
 	{
 		column: 'daily_assignments.source',
-		databaseValues: () => checkValues('daily_assignments_source_check'),
+		databaseValues: () => checkValues('daily_assignments.source'),
 		typeScriptValues: () =>
 			sourceValues('src/features/calendar/roster/rosterTypes.ts', /type AssignmentSource = ([^;]*);/)
 	},
 	{
 		column: 'organization_memberships.member_preset',
-		databaseValues: () => checkValues('organization_memberships_member_preset_check'),
+		databaseValues: () => checkValues('organization_memberships.member_preset'),
 		typeScriptValues: () =>
 			sourceValues('src/lib/access/memberAccessShape.ts', /type MemberPreset = ([^;]*);/).filter((preset) => {
 				expect(readFileSync('src/lib/access/memberAccessShape.ts', 'utf8')).toContain(
@@ -164,7 +171,7 @@ const ENUM_PAIRS: EnumPair[] = [
 	},
 	{
 		column: 'organization_memberships.access_scope_kind',
-		databaseValues: () => checkValues('organization_memberships_access_scope_kind_check'),
+		databaseValues: () => checkValues('organization_memberships.access_scope_kind'),
 		typeScriptValues: () => sourceValues('src/lib/access/memberAccessShape.ts', /type ScopeSet = ([^;]*);/)
 	},
 	{
@@ -179,22 +186,22 @@ const ENUM_PAIRS: EnumPair[] = [
 	},
 	{
 		column: 'platform_error_groups.kind',
-		databaseValues: () => checkValues('platform_error_groups_kind_check'),
+		databaseValues: () => checkValues('platform_error_groups.kind'),
 		typeScriptValues: () => ERROR_KINDS
 	},
 	{
 		column: 'platform_error_groups.origin',
-		databaseValues: () => checkValues('platform_error_groups_origin_check'),
+		databaseValues: () => checkValues('platform_error_groups.origin'),
 		typeScriptValues: () => sourceValues('src/features/error-reporting/contracts.ts', /type ErrorOrigin = ([^;]*);/)
 	},
 	{
 		column: 'access_requests.status',
-		databaseValues: () => checkValues('access_requests_status_check'),
+		databaseValues: () => checkValues('access_requests.status'),
 		typeScriptValues: () => sourceValues('src/features/identity/contracts.ts', /type AccessRequestStatus = ([^;]*);/)
 	},
 	{
 		column: 'organization_invitation_email_outbox.status',
-		databaseValues: () => checkValues('organization_invitation_email_outbox_status_check'),
+		databaseValues: () => checkValues('organization_invitation_email_outbox.status'),
 		typeScriptValues: () =>
 			sourceValues(
 				'src/features/organization/invitationDelivery.server.ts',
@@ -236,9 +243,9 @@ const UNKEYED_COUNTEREXAMPLE_READS = [
 ];
 
 const HAND_CHECKED_UNREADABLE_SITES: Record<string, { table: string; keys: string[][] }> = {
-	"src/features/organization/routeIdentity.server.ts supabase .from('organizations') .select('id, name, url_slug, suspended_at, disabled_features, created_at') .eq(isOrganizationIdSegment(segment) ? 'id' : 'url_slug', segment) .maybeSingle()":
+	"src/features/organization/routeIdentity.server.ts supabase .from('organizations') .select('id, name, url_slug, suspended_at, disabled_features, created_at') .eq(isOrganizationIdSegment(segment) ? 'id' : 'url_slug', segment) .maybeSingle() in function 04bd992a05bb":
 		{ table: 'organizations', keys: [['id'], ['url_slug']] },
-	"src/features/sign-in-rosters/rosterPersistence.server.ts query.single() <- query = read().eq('id', id)": {
+	'src/features/sign-in-rosters/rosterPersistence.server.ts query.single() in function 45e23db4efed': {
 		table: 'sign_in_rosters',
 		keys: [['id']]
 	}
@@ -274,6 +281,9 @@ const SINGLE_ROW_CALL_TEXT = /\.(?:maybeSingle|single)\s*(?:<[^()]*>)?\(\)/g;
 const MAX_HOPS = 3;
 const COMPUTED_CALLS_THAT_ARE_NOT_QUERIES = [
 	'src/features/data-export/organizationExport.server.ts reads[section.key]()',
+	"src/features/organization/setup/setupFlow.svelte.ts (save ?? (() => this.answerUnlessSettled(step.key, 'reviewed')))()",
+	'src/lib/components/patterns/reorder-list/reorder-controller.svelte.ts getContext<() => string>(ITEM)()',
+	'src/lib/components/ui/data-table/useDataTable.svelte.ts (option as () => T | undefined)()',
 	"src/features/dashboard/server/dashboardTaskings.server.ts dashboardSourceAccess(ctx)('taskingAttention')",
 	'src/features/identity/passwordRecoveryRequest.server.ts (deps.checkRateLimit ?? checkForgotPasswordRateLimit)({ email, ip })',
 	'src/routes/org/[orgId]/personnel/+page.server.ts (deps.loadSignals ?? loadSignals)(event, asOf)',
@@ -528,9 +538,15 @@ function capsAfter(call: ts.CallExpression): string[] {
 	return caps;
 }
 
-function hidesSingleRowCall(node: ts.Node): boolean {
+function isFunctionLiteral(node: ts.Expression): boolean {
+	const inner = unwrap(node);
+	return ts.isArrowFunction(inner) || ts.isFunctionExpression(inner);
+}
+
+function hidesSingleRowCall(scan: Scan, node: ts.Node): boolean {
 	if (ts.isCallExpression(node)) {
 		const callee = node.expression;
+		if (!scan.file.endsWith('.server.ts') && (node.arguments.length > 0 || isFunctionLiteral(callee))) return false;
 		if (ts.isParenthesizedExpression(callee) || ts.isNonNullExpression(callee)) return true;
 		return (
 			!ts.isIdentifier(callee) &&
@@ -541,6 +557,8 @@ function hidesSingleRowCall(node: ts.Node): boolean {
 	}
 	const named = ts.isIdentifier(node) || ts.isStringLiteralLike(node) ? node.text : undefined;
 	if (!named || !SINGLE_ROW_CALLS.has(named)) return false;
+	const declaration = ts.isIdentifier(node) ? declarationOf(scan, node) : undefined;
+	if (declaration && ts.isFunctionDeclaration(declaration)) return false;
 	const access = node.parent;
 	return !(
 		ts.isPropertyAccessExpression(access) &&
@@ -550,12 +568,38 @@ function hidesSingleRowCall(node: ts.Node): boolean {
 	);
 }
 
+function outermostFunctionHash(node: ts.Node): string {
+	let outermost = node;
+	for (let at = node; !ts.isSourceFile(at); at = at.parent) {
+		if (ts.isFunctionLike(at)) outermost = at;
+	}
+	return createHash('sha256').update(outermost.getText()).digest('hex').slice(0, 12);
+}
+
+function svelteNamesSingleRowCall(source: string): boolean {
+	let named = false;
+	JSON.stringify(parse(source, { modern: true }), (_key, value) => {
+		if (value?.type === 'Identifier' && SINGLE_ROW_CALLS.has(value.name)) named = true;
+		if (value?.type === 'Literal' && SINGLE_ROW_CALLS.has(value.value)) named = true;
+		return typeof value === 'bigint' ? String(value) : value;
+	});
+	return named;
+}
+
 function singleRowReads(): { reads: SingleRowRead[]; unreadable: string[]; unparsed: string[] } {
 	const reads: SingleRowRead[] = [];
 	const unreadable: string[] = [];
 	const unparsed: string[] = [];
-	const files = globSync('src/**/*.server.ts', { exclude: ['src/**/*.test.ts', 'src/**/*.test-support*.ts'] });
-	const program = ts.createProgram(files, { noResolve: true, noLib: true, types: [], target: ts.ScriptTarget.Latest });
+	const files = globSync('src/**/*.{ts,js}', {
+		exclude: ['src/**/*.test.{ts,js}', 'src/**/*.test-support*.{ts,js}']
+	});
+	const program = ts.createProgram(files, {
+		noResolve: true,
+		noLib: true,
+		allowJs: true,
+		types: [],
+		target: ts.ScriptTarget.Latest
+	});
 	const checker = program.getTypeChecker();
 	for (const file of files) {
 		const source = program.getSourceFile(file)!;
@@ -563,7 +607,7 @@ function singleRowReads(): { reads: SingleRowRead[]; unreadable: string[]; unpar
 		const calls: ts.CallExpression[] = [];
 		const visit = (node: ts.Node) => {
 			if (ts.isCallExpression(node) && isSingleRowCall(node)) calls.push(node);
-			const computed = hidesSingleRowCall(node)
+			const computed = hidesSingleRowCall(scan, node)
 				? `${file} ${(ts.isCallExpression(node) ? node : node.parent).getText().replace(/\s+/g, ' ')}`
 				: '';
 			if (computed && !COMPUTED_CALLS_THAT_ARE_NOT_QUERIES.includes(computed)) unparsed.push(computed);
@@ -578,10 +622,7 @@ function singleRowReads(): { reads: SingleRowRead[]; unreadable: string[]; unpar
 			if (caps.length === 1 && caps[0] === 'limit(1)') continue;
 			const site = `${file}:${source.getLineAndCharacterOfPosition(call.getStart()).line + 1}`;
 			if (!chain || chain.tables.length === 0 || chain.columns.length === 0 || caps.length > 0) {
-				const { root } = chainRoot(call);
-				const declaration = ts.isIdentifier(root) ? declarationOf(scan, root) : undefined;
-				const origin = declaration && ts.isVariableDeclaration(declaration) ? ` <- ${declaration.getText()}` : '';
-				unreadable.push(`${file} ${call.getText()}${origin}`.replace(/\s+/g, ' '));
+				unreadable.push(`${file} ${call.getText()} in function ${outermostFunctionHash(call)}`.replace(/\s+/g, ' '));
 			} else for (const table of chain.tables) reads.push({ site, table, columns: chain.columns });
 		}
 	}
@@ -598,6 +639,12 @@ function unkeyedReads(reads: SingleRowRead[], keys: UniqueKey[]): string[] {
 }
 
 describe('database invariants the TypeScript relies on', () => {
+	it('no Svelte component names single or maybeSingle in its code', () => {
+		const components = globSync('src/**/*.svelte');
+		expect(components.length).toBeGreaterThan(100);
+		expect(components.filter((file) => svelteNamesSingleRowCall(readFileSync(file, 'utf8')))).toEqual([]);
+	});
+
 	it.each(ENUM_PAIRS)(
 		'PROVEN: $column allows exactly the values the TypeScript union names',
 		({ databaseValues, typeScriptValues }) => {
@@ -605,7 +652,7 @@ describe('database invariants the TypeScript relies on', () => {
 		}
 	);
 
-	it('PROVEN: every single-row read in server code filters on a unique key, so it never sees two rows', () => {
+	it('PROVEN: every single-row read in src TypeScript and JavaScript filters on a unique key, so it never sees two rows', () => {
 		const keys = uniqueKeys();
 		const { reads, unreadable, unparsed } = singleRowReads();
 		expect(unparsed).toEqual([]);

@@ -2032,6 +2032,27 @@ $$;
 ALTER FUNCTION calendar_private.check_availability_tasking() OWNER TO postgres;
 
 --
+-- Name: delete_assignments_of_deleted_assignees(); Type: FUNCTION; Schema: calendar_private; Owner: postgres
+--
+
+CREATE FUNCTION calendar_private.delete_assignments_of_deleted_assignees() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+BEGIN
+  DELETE FROM public.daily_assignments AS assignment
+  USING deleted_assignees AS deleted
+  WHERE assignment.organization_id = deleted.organization_id
+    AND assignment.assignee_id = deleted.id::text
+    AND assignment.date >= (pg_catalog.now() AT TIME ZONE 'UTC')::date;
+  RETURN NULL;
+END;
+$$;
+
+
+ALTER FUNCTION calendar_private.delete_assignments_of_deleted_assignees() OWNER TO postgres;
+
+--
 -- Name: end_roster_swap(); Type: FUNCTION; Schema: calendar_private; Owner: postgres
 --
 
@@ -3036,6 +3057,29 @@ $$;
 ALTER FUNCTION onboarding_private.require_active_onboarding_person() OWNER TO postgres;
 
 --
+-- Name: require_open_onboarding_for_progress(); Type: FUNCTION; Schema: onboarding_private; Owner: postgres
+--
+
+CREATE FUNCTION onboarding_private.require_open_onboarding_for_progress() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE
+  v_status text;
+BEGIN
+  SELECT packet.status INTO v_status FROM public.personnel_onboardings AS packet
+  WHERE packet.organization_id = NEW.organization_id AND packet.id = NEW.onboarding_id;
+  IF v_status IS NOT NULL AND v_status <> 'in_progress' THEN
+    RAISE EXCEPTION 'This onboarding is %, so its step progress can no longer change', v_status USING ERRCODE = '55000';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION onboarding_private.require_open_onboarding_for_progress() OWNER TO postgres;
+
+--
 -- Name: require_template_configuration(uuid); Type: FUNCTION; Schema: onboarding_private; Owner: postgres
 --
 
@@ -3948,6 +3992,22 @@ $$;
 
 
 ALTER FUNCTION organization_private.require_empty_files_before_delete() OWNER TO postgres;
+
+--
+-- Name: require_group_organization_unchanged(); Type: FUNCTION; Schema: organization_private; Owner: postgres
+--
+
+CREATE FUNCTION organization_private.require_group_organization_unchanged() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+BEGIN
+  RAISE EXCEPTION 'A Group cannot move to another Organization' USING ERRCODE = '23514';
+END;
+$$;
+
+
+ALTER FUNCTION organization_private.require_group_organization_unchanged() OWNER TO postgres;
 
 --
 -- Name: require_managed_sign_in_roster(uuid, uuid[]); Type: FUNCTION; Schema: organization_private; Owner: postgres
@@ -17160,6 +17220,22 @@ ALTER TABLE ONLY public.platform_operators
 
 
 --
+-- Name: rating_scheme_entries rating_scheme_entries_no_self_rating_check; Type: CHECK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.rating_scheme_entries
+    ADD CONSTRAINT rating_scheme_entries_no_self_rating_check CHECK (((rater_person_id IS DISTINCT FROM rated_person_id) AND (intermediate_rater_person_id IS DISTINCT FROM rated_person_id) AND (senior_rater_person_id IS DISTINCT FROM rated_person_id))) NOT VALID;
+
+
+--
+-- Name: rating_scheme_entries rating_scheme_entries_period_order_check; Type: CHECK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.rating_scheme_entries
+    ADD CONSTRAINT rating_scheme_entries_period_order_check CHECK ((rating_period_start <= rating_period_end)) NOT VALID;
+
+
+--
 -- Name: rating_scheme_entries rating_scheme_entries_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -18752,6 +18828,20 @@ CREATE TRIGGER dashboard_configs_updated_at BEFORE UPDATE ON public.dashboard_co
 
 
 --
+-- Name: groups delete_assignments_of_deleted_assignees; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER delete_assignments_of_deleted_assignees AFTER DELETE ON public.groups REFERENCING OLD TABLE AS deleted_assignees FOR EACH STATEMENT EXECUTE FUNCTION calendar_private.delete_assignments_of_deleted_assignees();
+
+
+--
+-- Name: personnel delete_assignments_of_deleted_assignees; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER delete_assignments_of_deleted_assignees AFTER DELETE ON public.personnel REFERENCING OLD TABLE AS deleted_assignees FOR EACH STATEMENT EXECUTE FUNCTION calendar_private.delete_assignments_of_deleted_assignees();
+
+
+--
 -- Name: daily_assignments end_roster_swap; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -19095,6 +19185,13 @@ CREATE TRIGGER require_empty_organization_files_before_delete BEFORE DELETE ON p
 
 
 --
+-- Name: groups require_group_organization_unchanged; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER require_group_organization_unchanged BEFORE UPDATE OF organization_id ON public.groups FOR EACH ROW WHEN ((old.organization_id IS DISTINCT FROM new.organization_id)) EXECUTE FUNCTION organization_private.require_group_organization_unchanged();
+
+
+--
 -- Name: onboarding_step_progress require_onboarding_operation_rules; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -19106,6 +19203,13 @@ CREATE TRIGGER require_onboarding_operation_rules BEFORE UPDATE ON public.onboar
 --
 
 CREATE TRIGGER require_onboarding_operation_rules BEFORE UPDATE ON public.personnel_onboardings FOR EACH ROW EXECUTE FUNCTION organization_private.require_onboarding_operation_rules();
+
+
+--
+-- Name: onboarding_step_progress require_open_onboarding_for_progress; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER require_open_onboarding_for_progress BEFORE UPDATE OF completed, current_stage ON public.onboarding_step_progress FOR EACH ROW WHEN (((old.completed IS DISTINCT FROM new.completed) OR (old.current_stage IS DISTINCT FROM new.current_stage))) EXECUTE FUNCTION onboarding_private.require_open_onboarding_for_progress();
 
 
 --
@@ -22691,6 +22795,13 @@ REVOKE ALL ON FUNCTION calendar_private.check_availability_tasking() FROM PUBLIC
 
 
 --
+-- Name: FUNCTION delete_assignments_of_deleted_assignees(); Type: ACL; Schema: calendar_private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION calendar_private.delete_assignments_of_deleted_assignees() FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION end_roster_swap(); Type: ACL; Schema: calendar_private; Owner: postgres
 --
 
@@ -22931,6 +23042,13 @@ GRANT ALL ON FUNCTION onboarding_private.onboarding_template_reference_matches(p
 --
 
 REVOKE ALL ON FUNCTION onboarding_private.require_active_onboarding_person() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION require_open_onboarding_for_progress(); Type: ACL; Schema: onboarding_private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION onboarding_private.require_open_onboarding_for_progress() FROM PUBLIC;
 
 
 --
@@ -23179,6 +23297,13 @@ REVOKE ALL ON FUNCTION organization_private.require_configure_and_lock_personnel
 --
 
 REVOKE ALL ON FUNCTION organization_private.require_empty_files_before_delete() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION require_group_organization_unchanged(); Type: ACL; Schema: organization_private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION organization_private.require_group_organization_unchanged() FROM PUBLIC;
 
 
 --

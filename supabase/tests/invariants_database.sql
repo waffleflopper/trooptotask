@@ -61,9 +61,8 @@ SELECT is_empty(
          SELECT 1 FROM pg_constraint k
          WHERE k.conrelid = a.attrelid AND k.contype = 'c'
            AND pg_get_constraintdef(k.oid) ~ ('\m' || a.attname || '\M')
-           AND pg_get_constraintdef(k.oid) ~ ('\m' || b.attname || '\M'))
-       AND a.attrelid <> 'public.rating_scheme_entries'::regclass $$,
-  'DB-P2: every start/end date pair outside rating_scheme_entries has a CHECK naming both columns');
+           AND pg_get_constraintdef(k.oid) ~ ('\m' || b.attname || '\M')) $$,
+  'DB-P2: every start/end date pair has a CHECK naming both columns');
 SELECT pg_temp.act(1);
 SET LOCAL ROLE authenticated;
 SELECT throws_ok(
@@ -74,16 +73,51 @@ RESET ROLE;
 
 SELECT pg_temp.act(1);
 SET LOCAL ROLE authenticated;
-SELECT lives_ok(
+SELECT throws_ok(
   $$ INSERT INTO public.rating_scheme_entries
        (id, organization_id, rated_person_id, eval_type, rating_period_start, rating_period_end)
      VALUES (pg_temp.u(901), pg_temp.u(101), pg_temp.u(301), 'OER', '2027-12-31', '2027-01-01') $$,
-  'DB-C1: a signed-in owner saves a rating period that ends a year before it starts');
+  '23514', NULL, 'DB-C1: a signed-in owner cannot save a rating period that ends a year before it starts');
+SELECT lives_ok(
+  $$ INSERT INTO public.rating_scheme_entries
+       (id, organization_id, rated_person_id, eval_type, rating_period_start, rating_period_end)
+     VALUES (pg_temp.u(902), pg_temp.u(101), pg_temp.u(301), 'OER', '2027-06-01', '2027-06-01') $$,
+  'DB-C1: a period that starts and ends on the same day is saved');
+SELECT throws_ok(
+  $$ UPDATE public.rating_scheme_entries SET rating_period_end = '2027-05-31' WHERE id = pg_temp.u(902) $$,
+  '23514', NULL, 'DB-C1: editing a saved period so it ends before it starts is refused');
+SELECT throws_ok(
+  $$ INSERT INTO public.rating_scheme_entries
+       (organization_id, rated_person_id, eval_type, rater_person_id, rating_period_start, rating_period_end)
+     VALUES (pg_temp.u(101), pg_temp.u(301), 'OER', pg_temp.u(301), '2027-01-01', '2027-12-31') $$,
+  '23514', NULL, 'R-C1: an entry cannot name the rated Person as rater');
+SELECT throws_ok(
+  $$ INSERT INTO public.rating_scheme_entries
+       (organization_id, rated_person_id, eval_type, intermediate_rater_person_id, rating_period_start, rating_period_end)
+     VALUES (pg_temp.u(101), pg_temp.u(301), 'OER', pg_temp.u(301), '2027-01-01', '2027-12-31') $$,
+  '23514', NULL, 'R-C1: an entry cannot name the rated Person as intermediate rater');
+SELECT throws_ok(
+  $$ INSERT INTO public.rating_scheme_entries
+       (organization_id, rated_person_id, eval_type, senior_rater_person_id, rating_period_start, rating_period_end)
+     VALUES (pg_temp.u(101), pg_temp.u(301), 'OER', pg_temp.u(301), '2027-01-01', '2027-12-31') $$,
+  '23514', NULL, 'R-C1: an entry cannot name the rated Person as senior rater');
+SELECT throws_ok(
+  $$ UPDATE public.rating_scheme_entries SET rater_person_id = pg_temp.u(301) WHERE id = pg_temp.u(902) $$,
+  '23514', NULL, 'R-C1: editing a saved entry so the rated Person rates themselves is refused');
+SELECT lives_ok(
+  $$ UPDATE public.rating_scheme_entries
+     SET rater_person_id = pg_temp.u(302), intermediate_rater_person_id = pg_temp.u(303), senior_rater_person_id = pg_temp.u(302)
+     WHERE id = pg_temp.u(902) $$,
+  'R-C1: other Personnel can fill every rater slot, including the same Person in two slots');
 RESET ROLE;
-SELECT results_eq(
-  $$ SELECT rating_period_start > rating_period_end FROM public.rating_scheme_entries WHERE id = pg_temp.u(901) $$,
-  $$ VALUES (true) $$,
-  'DB-C1: the reversed rating period is stored as written');
+SELECT is_empty(
+  $$ SELECT id FROM public.rating_scheme_entries WHERE id = pg_temp.u(901) $$,
+  'DB-C1: the refused reversed period was not stored');
+SELECT is(
+  (SELECT count(*)::integer FROM pg_constraint
+   WHERE conrelid = 'public.rating_scheme_entries'::regclass AND contype = 'c' AND NOT convalidated
+     AND conname IN ('rating_scheme_entries_period_order_check', 'rating_scheme_entries_no_self_rating_check')),
+  2, 'DB-C1: both Rating Scheme constraints are NOT VALID so stored rows that already break a rule do not block the migration');
 
 SELECT pg_temp.act(1);
 SET LOCAL ROLE authenticated;
@@ -180,7 +214,9 @@ RESET ROLE;
 
 INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id) VALUES
   (pg_temp.u(101), pg_temp.u(401), '2029-03-01', pg_temp.u(303)::text),
-  (pg_temp.u(101), pg_temp.u(402), '2029-03-01', pg_temp.u(204)::text);
+  (pg_temp.u(101), pg_temp.u(402), '2029-03-01', pg_temp.u(204)::text),
+  (pg_temp.u(101), pg_temp.u(401), '2020-03-01', pg_temp.u(303)::text),
+  (pg_temp.u(101), pg_temp.u(402), '2020-03-01', pg_temp.u(204)::text);
 SELECT pg_temp.act(1);
 SET LOCAL ROLE authenticated;
 SELECT is(public.archive_personnel(pg_temp.u(101), ARRAY[pg_temp.u(303)], '2030-01-01T00:00:00Z'), 1,
@@ -192,29 +228,31 @@ SELECT is(
   (SELECT count(*)::integer FROM public.personnel WHERE id = pg_temp.u(303))
     + (SELECT count(*)::integer FROM public.groups WHERE id = pg_temp.u(204)),
   0, 'DB-C2: the owner deletes the archived Person and the Group through the table policies');
-SELECT results_eq(
-  $$ SELECT assignment_type_id, assignee_id FROM public.daily_assignments
-     WHERE organization_id = pg_temp.u(101) AND date = '2029-03-01' ORDER BY assignment_type_id $$,
-  $$ VALUES (pg_temp.u(401), pg_temp.u(303)::text), (pg_temp.u(402), pg_temp.u(204)::text) $$,
-  'DB-C2: both daily assignments survive with assignees that no longer exist');
-SELECT pg_temp.act(1);
-SET LOCAL ROLE authenticated;
 SELECT is(
   (SELECT count(*)::integer FROM public.daily_assignments WHERE organization_id = pg_temp.u(101) AND date = '2029-03-01'),
-  0, 'DB-C2: the owner cannot see either orphan row');
-SELECT throws_ok(
+  0, 'DB-C2: deleting a Person and a Group removes the daily assignments, dated today or later, that named them');
+SELECT is(
+  (SELECT count(*)::integer FROM public.daily_assignments WHERE organization_id = pg_temp.u(101) AND date = '2020-03-01'),
+  2, 'DB-C2: daily assignments of earlier days stay as served duty');
+SELECT results_eq(
+  $$ SELECT assignee_id FROM public.daily_assignments
+     WHERE organization_id = pg_temp.u(101) AND date IN ('2029-05-01', '2029-05-02') ORDER BY date $$,
+  $$ VALUES (pg_temp.u(302)::text), (pg_temp.u(301)::text) $$,
+  'DB-C2: daily assignments of Personnel who were not deleted are kept');
+SELECT pg_temp.act(1);
+SET LOCAL ROLE authenticated;
+SELECT lives_ok(
   $$ SELECT * FROM public.replace_daily_assignment_slots(pg_temp.u(101), ARRAY[]::date[],
        jsonb_build_array(jsonb_build_object('date', '2029-03-01', 'assignment_type_id', pg_temp.u(401), 'assignee_id', pg_temp.u(301)::text))) $$,
-  'P0001', 'Assignment slot unavailable', 'DB-C2: the owner cannot assign anyone to the orphaned slot');
-SELECT throws_ok(
+  'DB-C2: the owner assigns someone to the slot the deleted Person held');
+SELECT lives_ok(
   $$ INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id)
      VALUES (pg_temp.u(101), pg_temp.u(402), '2029-03-01', pg_temp.u(201)::text) $$,
-  '23505', NULL, 'DB-C2: a direct write to the orphaned Group slot hits the hidden row''s unique key');
-DELETE FROM public.daily_assignments WHERE organization_id = pg_temp.u(101) AND date = '2029-03-01';
+  'DB-C2: the owner assigns a Group to the slot the deleted Group held');
 RESET ROLE;
 SELECT is(
   (SELECT count(*)::integer FROM public.daily_assignments WHERE organization_id = pg_temp.u(101) AND date = '2029-03-01'),
-  2, 'DB-C2: the owner''s delete removes neither orphan row');
+  2, 'DB-C2: both freed slots hold their new assignees');
 
 INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id)
 VALUES (pg_temp.u(101), pg_temp.u(402), '2029-04-01', pg_temp.u(203)::text);
@@ -225,24 +263,30 @@ SELECT throws_ok(
   'DB-C3: a membership write that names a Group of another Organization is refused');
 SELECT pg_temp.act(1);
 SET LOCAL ROLE authenticated;
-SELECT lives_ok(
+SELECT throws_ok(
   $$ UPDATE public.groups SET organization_id = pg_temp.u(102) WHERE id = pg_temp.u(203) $$,
-  'DB-C3: an owner of both Organizations moves Group Gamma from A to B');
+  '23514', 'A Group cannot move to another Organization',
+  'DB-C3: an owner of both Organizations cannot move Group Gamma from A to B');
+SELECT lives_ok(
+  $$ UPDATE public.groups SET name = 'Gamma Renamed', organization_id = pg_temp.u(101) WHERE id = pg_temp.u(203) $$,
+  'DB-C3: a Group can still be renamed, and written with the Organization it already has');
 RESET ROLE;
-SELECT is((SELECT organization_id FROM public.groups WHERE id = pg_temp.u(203)), pg_temp.u(102),
-  'DB-C3: Gamma now belongs to B');
+SELECT results_eq(
+  $$ SELECT name, organization_id FROM public.groups WHERE id = pg_temp.u(203) $$,
+  $$ VALUES ('Gamma Renamed'::text, pg_temp.u(101)) $$,
+  'DB-C3: Gamma still belongs to A');
 SELECT results_eq(
   $$ SELECT m.access_scope_group_ids, g.organization_id
      FROM public.organization_memberships m JOIN public.groups g ON g.id = ANY (m.access_scope_group_ids)
      WHERE m.organization_id = pg_temp.u(101) AND m.user_id = pg_temp.u(3) $$,
-  $$ VALUES (ARRAY[pg_temp.u(203)], pg_temp.u(102)) $$,
-  'DB-C3: the A membership is now scoped to a Group of B');
+  $$ VALUES (ARRAY[pg_temp.u(203)], pg_temp.u(101)) $$,
+  'DB-C3: the A membership is still scoped to a Group of A');
 SELECT results_eq(
   $$ SELECT a.organization_id, g.organization_id FROM public.daily_assignments a
      JOIN public.groups g ON g.id::text = a.assignee_id
      WHERE a.assignment_type_id = pg_temp.u(402) AND a.date = '2029-04-01' $$,
-  $$ VALUES (pg_temp.u(101), pg_temp.u(102)) $$,
-  'DB-C3: an A daily assignment now names a Group of B');
+  $$ VALUES (pg_temp.u(101), pg_temp.u(101)) $$,
+  'DB-C3: an A daily assignment still names a Group of A');
 
 SELECT * FROM finish();
 ROLLBACK;

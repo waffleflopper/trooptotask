@@ -50,6 +50,22 @@ export function ratingSchemeRuleProblems(entry: RatingSchemeRuleInput): RatingSc
 	return problems;
 }
 
+const RULE_COLUMNS: Record<RatingSchemeRuleField, readonly (keyof RatingSchemeRuleInput)[]> = {
+	rater: ['ratedPersonId', 'raterPersonId'],
+	intermediateRater: ['ratedPersonId', 'intermediateRaterPersonId'],
+	seniorRater: ['ratedPersonId', 'seniorRaterPersonId'],
+	ratingPeriodEnd: ['ratingPeriodStart', 'ratingPeriodEnd']
+};
+
+export function ratingSchemeEditProblems(
+	saved: RatingSchemeRuleInput,
+	edited: RatingSchemeRuleInput
+): RatingSchemeRuleProblem[] {
+	return ratingSchemeRuleProblems(edited).filter(({ field }) =>
+		RULE_COLUMNS[field].some((column) => saved[column]?.toLowerCase() !== edited[column]?.toLowerCase())
+	);
+}
+
 /** The message for a database refusal of one of the two rules, or null for any other error. */
 export function ratingRuleViolationMessage(error: { code?: string; message: string }): string | null {
 	if (error.code !== '23514') return null;

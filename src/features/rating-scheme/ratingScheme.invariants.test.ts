@@ -346,6 +346,122 @@ describe('rating scheme entry rule invariants', () => {
 		expect(await ctx.ratingScheme.countEntries()).toBe(1);
 	});
 
+	const STORED = '00000000-0000-4000-8000-0000000000e1';
+	type Roles = {
+		rater: string | null;
+		intermediate: string | null;
+		senior: string | null;
+		start: string;
+		end: string;
+	};
+	const legacy: Roles = { rater: RATED, intermediate: null, senior: RATED, start: '2026-12-31', end: '2026-01-01' };
+	function contextStoring(saved: Roles) {
+		const ctx = seededContext();
+		ctx.store.seed('rating_scheme_entries', [
+			{
+				id: STORED,
+				organization_id: ctx.auth.orgId,
+				rated_person_id: RATED,
+				eval_type: 'NCOER',
+				rater_person_id: saved.rater,
+				intermediate_rater_person_id: saved.intermediate,
+				senior_rater_person_id: saved.senior,
+				reviewer_person_id: null,
+				rating_period_start: saved.start,
+				rating_period_end: saved.end,
+				notes: null
+			}
+		]);
+		return ctx;
+	}
+
+	it('HOLDS (tested): a stored entry that already breaks the rules takes an edit of another field, alone or with every field resent', async () => {
+		const ctx = contextStoring(legacy);
+		await expect(updateRatingSchemeEntry(ctx, { id: STORED, notes: 'Alone' })).resolves.toMatchObject({
+			notes: 'Alone'
+		});
+		await expect(
+			updateRatingSchemeEntry(ctx, {
+				id: STORED,
+				ratedPersonId: RATED,
+				evalType: 'NCOER',
+				raterPersonId: RATED.toUpperCase(),
+				intermediateRaterPersonId: null,
+				seniorRaterPersonId: RATED,
+				ratingPeriodStart: legacy.start,
+				ratingPeriodEnd: legacy.end,
+				notes: 'Resent'
+			})
+		).resolves.toMatchObject({ notes: 'Resent' });
+	});
+
+	it('HOLDS (tested): a stored entry that breaks several rules is repaired one field at a time', async () => {
+		const ctx = contextStoring(legacy);
+		await updateRatingSchemeEntry(ctx, { id: STORED, seniorRaterPersonId: OTHER });
+		await updateRatingSchemeEntry(ctx, { id: STORED, ratingPeriodEnd: '2027-01-01' });
+		await updateRatingSchemeEntry(ctx, { id: STORED, raterPersonId: OTHER });
+		expect(await ctx.ratingScheme.findWriteReference(STORED)).toMatchObject({
+			raterPersonId: OTHER,
+			seniorRaterPersonId: OTHER,
+			ratingPeriodStart: '2026-12-31',
+			ratingPeriodEnd: '2027-01-01'
+		});
+	});
+
+	it('HOLDS (tested): an edit of any stored entry is refused exactly when it changes a rule field into a violation', async () => {
+		const savedEvaluator = fc.constantFrom<string | null>(RATED, OTHER, null);
+		const sentDay = fc.option(day, { nil: undefined });
+		await fc.assert(
+			fc.asyncProperty(
+				fc.record({
+					rater: savedEvaluator,
+					intermediate: savedEvaluator,
+					senior: savedEvaluator,
+					start: day,
+					end: day
+				}),
+				fc.record({ rater: evaluator, intermediate: evaluator, senior: evaluator, start: sentDay, end: sentDay }),
+				async (saved, sent) => {
+					const edited: Roles = {
+						rater: sent.rater === undefined ? saved.rater : sent.rater,
+						intermediate: sent.intermediate === undefined ? saved.intermediate : sent.intermediate,
+						senior: sent.senior === undefined ? saved.senior : sent.senior,
+						start: sent.start ?? saved.start,
+						end: sent.end ?? saved.end
+					};
+					const refused =
+						(['rater', 'intermediate', 'senior'] as const).some(
+							(role) => edited[role]?.toLowerCase() === RATED && saved[role] !== RATED
+						) ||
+						(edited.end < edited.start && (edited.start !== saved.start || edited.end !== saved.end));
+					const ctx = contextStoring(saved);
+					const failure = await failureOf(
+						updateRatingSchemeEntry(ctx, {
+							id: STORED,
+							raterPersonId: sent.rater,
+							intermediateRaterPersonId: sent.intermediate,
+							seniorRaterPersonId: sent.senior,
+							ratingPeriodStart: sent.start,
+							ratingPeriodEnd: sent.end,
+							notes: 'Edited'
+						})
+					);
+					const after = await ctx.store.findOne<Record<string, unknown>>('rating_scheme_entries', ctx.auth.orgId, {
+						id: STORED
+					});
+					if (refused) {
+						expect(failure).toMatchObject({ status: 400 });
+						expect(after).toMatchObject({ notes: null, rating_period_end: saved.end });
+					} else {
+						expect(failure).toBeNull();
+						expect(after).toMatchObject({ notes: 'Edited', rating_period_end: edited.end });
+					}
+				}
+			),
+			{ numRuns: 400 }
+		);
+	});
+
 	it('HOLDS (tested): the entry form cannot be saved when the rated Soldier is their own rater, intermediate rater or senior rater, or the period ends before it starts', () => {
 		const draft = createRatingSchemeEntryDraft(null);
 		draft.ratedPersonId = RATED;

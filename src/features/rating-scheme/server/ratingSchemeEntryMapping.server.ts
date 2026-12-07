@@ -44,7 +44,7 @@ const ruleInputKey: Record<RatingSchemeRuleField, string> = {
 };
 
 // Refuses a rater, intermediate rater or senior rater equal to the rated Person and a period that ends before it starts.
-// On an edit the fields not sent are checked against the saved entry by the operation, not here.
+// An edit is checked by the operation against the saved entry, not here.
 function refuseBrokenRatingRules(entry: RatingSchemeRuleInput, ctx: z.RefinementCtx) {
 	for (const problem of ratingSchemeRuleProblems(entry)) {
 		ctx.addIssue({ code: 'custom', message: problem.message, path: [ruleInputKey[problem.field]] });
@@ -59,15 +59,12 @@ export const ratingSchemeEntryCreateSchema = ratingSchemeEntryFields
 	})
 	.superRefine(refuseBrokenRatingRules);
 
-export const ratingSchemeEntryUpdateSchema = ratingSchemeEntryFields
-	.partial()
-	.extend({
-		id: uuidSchema,
-		status: workflowNotAField,
-		workflowStatus: workflowNotAField,
-		archivedAt: archiveNotAField
-	})
-	.superRefine(refuseBrokenRatingRules);
+export const ratingSchemeEntryUpdateSchema = ratingSchemeEntryFields.partial().extend({
+	id: uuidSchema,
+	status: workflowNotAField,
+	workflowStatus: workflowNotAField,
+	archivedAt: archiveNotAField
+});
 
 const workflowStepSchema = z
 	.enum(WORKFLOW_STEPS.map((step) => step.value) as [WorkflowStatus, ...WorkflowStatus[]])

@@ -2047,10 +2047,19 @@ BEGIN
   END IF;
   v_cutoff := calendar_private.latest_local_date(pg_catalog.clock_timestamp());
   DELETE FROM public.daily_assignments AS assignment
-  USING deleted_assignees AS deleted
+  USING deleted_assignees AS deleted, public.assignment_types AS lane
   WHERE assignment.organization_id = deleted.organization_id
     AND assignment.assignee_id = deleted.id::text
-    AND assignment.date > v_cutoff;
+    AND assignment.date > v_cutoff
+    AND lane.id = assignment.assignment_type_id
+    AND NOT EXISTS (
+      SELECT 1 FROM public.personnel AS person
+      WHERE lane.assign_to = 'personnel'
+        AND person.organization_id = assignment.organization_id AND person.id::text = assignment.assignee_id)
+    AND NOT EXISTS (
+      SELECT 1 FROM public.groups AS team
+      WHERE lane.assign_to = 'group'
+        AND team.organization_id = assignment.organization_id AND team.id::text = assignment.assignee_id);
   RETURN NULL;
 END;
 $$;
@@ -2244,13 +2253,25 @@ CREATE FUNCTION calendar_private.lock_daily_assignment_assignee() RETURNS trigge
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
     AS $$
+DECLARE
+  v_assign_to text;
 BEGIN
-  PERFORM 1 FROM public.personnel AS person
-  WHERE person.organization_id = NEW.organization_id AND person.id::text = NEW.assignee_id
-  FOR KEY SHARE;
-  IF NOT FOUND THEN
+  IF TG_OP = 'UPDATE' THEN
+    IF OLD.organization_id IS NOT DISTINCT FROM NEW.organization_id
+      AND OLD.assignee_id IS NOT DISTINCT FROM NEW.assignee_id
+      AND NEW.date <= calendar_private.latest_local_date(pg_catalog.clock_timestamp())
+    THEN
+      RETURN NULL;
+    END IF;
+  END IF;
+  SELECT lane.assign_to INTO v_assign_to FROM public.assignment_types AS lane WHERE lane.id = NEW.assignment_type_id;
+  IF v_assign_to = 'group' THEN
     PERFORM 1 FROM public.groups AS team
     WHERE team.organization_id = NEW.organization_id AND team.id::text = NEW.assignee_id
+    FOR KEY SHARE;
+  ELSE
+    PERFORM 1 FROM public.personnel AS person
+    WHERE person.organization_id = NEW.organization_id AND person.id::text = NEW.assignee_id
     FOR KEY SHARE;
   END IF;
   IF NOT FOUND THEN
@@ -19207,7 +19228,7 @@ CREATE TRIGGER keep_training_certificate_identity BEFORE UPDATE OF id ON public.
 -- Name: daily_assignments lock_assignee_of_changed_daily_assignment; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
-CREATE TRIGGER lock_assignee_of_changed_daily_assignment AFTER UPDATE OF organization_id, assignee_id ON public.daily_assignments FOR EACH ROW WHEN (((old.organization_id IS DISTINCT FROM new.organization_id) OR (old.assignee_id IS DISTINCT FROM new.assignee_id))) EXECUTE FUNCTION calendar_private.lock_daily_assignment_assignee();
+CREATE TRIGGER lock_assignee_of_changed_daily_assignment AFTER UPDATE OF organization_id, assignee_id, assignment_type_id, date ON public.daily_assignments FOR EACH ROW WHEN (((old.organization_id IS DISTINCT FROM new.organization_id) OR (old.assignee_id IS DISTINCT FROM new.assignee_id) OR (old.assignment_type_id IS DISTINCT FROM new.assignment_type_id) OR (old.date IS DISTINCT FROM new.date))) EXECUTE FUNCTION calendar_private.lock_daily_assignment_assignee();
 
 
 --

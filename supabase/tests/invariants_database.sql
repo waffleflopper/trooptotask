@@ -345,10 +345,86 @@ SELECT throws_ok(
      WHERE organization_id = pg_temp.u(101) AND date = pg_temp.ahead(60) $$,
   '23503', 'The assignee of a daily assignment must be a Person or Group of its Organization',
   'DB-C2: moving a daily assignment to an assignee that does not exist is refused');
+SELECT throws_ok(
+  $$ INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id)
+     VALUES (pg_temp.u(101), pg_temp.u(402), pg_temp.ahead(120), pg_temp.u(301)::text) $$,
+  '23503', 'The assignee of a daily assignment must be a Person or Group of its Organization',
+  'DB-C2: a Group lane cannot name a Person');
+SELECT throws_ok(
+  $$ INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id)
+     VALUES (pg_temp.u(101), pg_temp.u(401), pg_temp.ahead(120), pg_temp.u(201)::text) $$,
+  '23503', 'The assignee of a daily assignment must be a Person or Group of its Organization',
+  'DB-C2: a Person lane cannot name a Group');
+SELECT throws_ok(
+  $$ UPDATE public.daily_assignments SET assignment_type_id = pg_temp.u(402)
+     WHERE organization_id = pg_temp.u(101) AND date = pg_temp.ahead(60) $$,
+  '23503', 'The assignee of a daily assignment must be a Person or Group of its Organization',
+  'DB-C2: a future daily assignment cannot move to a lane of the other kind');
 SELECT lives_ok(
   $$ UPDATE public.daily_assignments SET assignment_type_id = pg_temp.u(401)
      WHERE organization_id = pg_temp.u(101) AND date = pg_temp.ahead(60) $$,
   'DB-C2: an update that leaves the assignee alone does not need it to be looked up');
+SET LOCAL ROLE service_role;
+SELECT throws_ok(
+  $$ UPDATE public.daily_assignments SET date = pg_temp.ahead(75) WHERE id = pg_temp.u(932) $$,
+  '23503', 'The assignee of a daily assignment must be a Person or Group of its Organization',
+  'DB-C2: a date change cannot move a retained assignment with no assignee past the cutoff');
+SELECT lives_ok(
+  $$ UPDATE public.daily_assignments SET date = pg_temp.ahead(-5) WHERE id = pg_temp.u(932) $$,
+  'DB-C2: a retained assignment with no assignee can move between earlier days');
+SELECT lives_ok(
+  $$ UPDATE public.daily_assignments SET date = pg_temp.ahead(0) WHERE id = pg_temp.u(931) $$,
+  'DB-C2: a retained assignment with no assignee can move to the cutoff day');
+SELECT lives_ok(
+  $$ UPDATE public.daily_assignments SET date = pg_temp.ahead(62)
+     WHERE organization_id = pg_temp.u(101) AND date = pg_temp.ahead(60) $$,
+  'DB-C2: a future assignment whose Person exists can change date');
+RESET ROLE;
+SELECT results_eq(
+  $$ SELECT id, date FROM public.daily_assignments WHERE id IN (pg_temp.u(931), pg_temp.u(932)) ORDER BY id $$,
+  $$ VALUES (pg_temp.u(931), pg_temp.ahead(0)), (pg_temp.u(932), pg_temp.ahead(-5)) $$,
+  'DB-C2: the refused move changed nothing and the allowed moves landed');
+SELECT results_eq(
+  $$ SELECT assignee_id FROM public.daily_assignments
+     WHERE organization_id = pg_temp.u(101) AND assignment_type_id = pg_temp.u(401) AND date = pg_temp.ahead(62) $$,
+  $$ VALUES (pg_temp.u(302)::text) $$,
+  'DB-C2: the living assignment moved with its assignee');
+
+INSERT INTO public.personnel (id, organization_id, group_id, rank, first_name, last_name, slug) VALUES
+  (pg_temp.u(350), pg_temp.u(101), pg_temp.u(202), 'SPC', 'Shared', 'Leaver', 'invariant-shared-leaver'),
+  (pg_temp.u(351), pg_temp.u(101), pg_temp.u(202), 'SPC', 'Shared', 'Stayer', 'invariant-shared-stayer');
+INSERT INTO public.groups (id, organization_id, name) VALUES
+  (pg_temp.u(350), pg_temp.u(101), 'Shares a Person who leaves'),
+  (pg_temp.u(351), pg_temp.u(101), 'Shares a Person who stays'),
+  (pg_temp.u(353), pg_temp.u(101), 'Held a lane before it changed');
+INSERT INTO public.assignment_types (id, organization_id, name, short_name, assign_to)
+VALUES (pg_temp.u(404), pg_temp.u(101), 'Switched Duty', 'SW', 'group');
+INSERT INTO public.daily_assignments (id, organization_id, assignment_type_id, date, assignee_id) VALUES
+  (pg_temp.u(951), pg_temp.u(101), pg_temp.u(401), pg_temp.ahead(70), pg_temp.u(350)::text),
+  (pg_temp.u(952), pg_temp.u(101), pg_temp.u(402), pg_temp.ahead(70), pg_temp.u(350)::text),
+  (pg_temp.u(953), pg_temp.u(101), pg_temp.u(401), pg_temp.ahead(71), pg_temp.u(351)::text),
+  (pg_temp.u(954), pg_temp.u(101), pg_temp.u(402), pg_temp.ahead(71), pg_temp.u(351)::text),
+  (pg_temp.u(955), pg_temp.u(101), pg_temp.u(404), pg_temp.ahead(72), pg_temp.u(353)::text);
+UPDATE public.assignment_types SET assign_to = 'personnel' WHERE id = pg_temp.u(404);
+DELETE FROM public.personnel WHERE id = pg_temp.u(350);
+SELECT results_eq(
+  $$ SELECT id FROM public.daily_assignments WHERE id IN (pg_temp.u(951), pg_temp.u(952)) $$,
+  $$ VALUES (pg_temp.u(952)) $$,
+  'DB-C2: deleting a Person keeps the duty of a Group that shares its id');
+SELECT throws_ok(
+  $$ INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id)
+     VALUES (pg_temp.u(101), pg_temp.u(401), pg_temp.ahead(120), pg_temp.u(350)::text) $$,
+  '23503', 'The assignee of a daily assignment must be a Person or Group of its Organization',
+  'DB-C2: a Group that shares a deleted Person''s id does not stand in for the Person');
+DELETE FROM public.groups WHERE id = pg_temp.u(351);
+SELECT results_eq(
+  $$ SELECT id FROM public.daily_assignments WHERE id IN (pg_temp.u(953), pg_temp.u(954)) $$,
+  $$ VALUES (pg_temp.u(953)) $$,
+  'DB-C2: deleting a Group keeps the duty of a Person that shares its id');
+DELETE FROM public.groups WHERE id = pg_temp.u(353);
+SELECT is_empty(
+  $$ SELECT id FROM public.daily_assignments WHERE id = pg_temp.u(955) $$,
+  'DB-C2: deleting a Group removes its duty left in a lane that changed to Personnel');
 
 SELECT pg_temp.act(1);
 SET LOCAL ROLE authenticated;

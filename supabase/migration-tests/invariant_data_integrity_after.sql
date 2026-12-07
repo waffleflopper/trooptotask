@@ -7,21 +7,21 @@ SELECT results_eq(
     WHERE organization_id = 'c4d10000-0000-4000-8000-000000000101' ORDER BY id$$,
   $$VALUES ('c4d10000-0000-4000-8000-000000000501'::uuid), ('c4d10000-0000-4000-8000-000000000504'::uuid),
     ('c4d10000-0000-4000-8000-000000000505'::uuid), ('c4d10000-0000-4000-8000-000000000506'::uuid),
-    ('c4d10000-0000-4000-8000-000000000508'::uuid)$$,
-  'the upgrade removes the daily assignments of a deleted Person and a deleted Group dated after the latest date on Earth and keeps the others, including that date and past days');
+    ('c4d10000-0000-4000-8000-000000000508'::uuid), ('c4d10000-0000-4000-8000-000000000509'::uuid)$$,
+  'the upgrade removes each daily assignment after the latest date on Earth whose lane kind holds no such record, and keeps the others, including that date, past days and a Group that shares a deleted Person id');
 SELECT results_eq(
   $$SELECT id, to_jsonb(a) FROM public.daily_assignments a
     WHERE organization_id = 'c4d10000-0000-4000-8000-000000000101' ORDER BY id$$,
   $$SELECT id, saved FROM upgrade_fixture.invariant_assignments_before
     WHERE id IN ('c4d10000-0000-4000-8000-000000000501', 'c4d10000-0000-4000-8000-000000000504',
       'c4d10000-0000-4000-8000-000000000505', 'c4d10000-0000-4000-8000-000000000506',
-      'c4d10000-0000-4000-8000-000000000508') ORDER BY id$$,
+      'c4d10000-0000-4000-8000-000000000508', 'c4d10000-0000-4000-8000-000000000509') ORDER BY id$$,
   'the kept daily assignments are unchanged');
 SELECT results_eq(
   $$SELECT resource_id, user_id IS NULL FROM public.audit_logs
     WHERE org_id = 'c4d10000-0000-4000-8000-000000000101' AND action = 'daily_assignment.cleared' ORDER BY resource_id$$,
   $$VALUES ('c4d10000-0000-4000-8000-000000000502'::uuid, true), ('c4d10000-0000-4000-8000-000000000503'::uuid, true),
-    ('c4d10000-0000-4000-8000-000000000507'::uuid, true)$$,
+    ('c4d10000-0000-4000-8000-000000000507'::uuid, true), ('c4d10000-0000-4000-8000-000000000510'::uuid, true)$$,
   'the audit log records each removed orphan with no member named');
 
 SELECT results_eq(

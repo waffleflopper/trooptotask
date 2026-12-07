@@ -14,7 +14,8 @@ INSERT INTO public.organizations (id, name, created_by) VALUES
   ('c4d10000-0000-4000-8000-000000000101', 'Invariant Data Integrity', 'c4d10000-0000-4000-8000-000000000001');
 INSERT INTO public.groups (id, organization_id, name) VALUES
   ('c4d10000-0000-4000-8000-000000000201', 'c4d10000-0000-4000-8000-000000000101', 'Kept Group'),
-  ('c4d10000-0000-4000-8000-000000000202', 'c4d10000-0000-4000-8000-000000000101', 'Deleted Group');
+  ('c4d10000-0000-4000-8000-000000000202', 'c4d10000-0000-4000-8000-000000000101', 'Deleted Group'),
+  ('c4d10000-0000-4000-8000-000000000302', 'c4d10000-0000-4000-8000-000000000101', 'Shares the deleted Person id');
 INSERT INTO public.personnel (id, organization_id, rank, first_name, last_name, slug) VALUES
   ('c4d10000-0000-4000-8000-000000000301', 'c4d10000-0000-4000-8000-000000000101', 'SGT', 'Kept', 'Able', 'integrity-able'),
   ('c4d10000-0000-4000-8000-000000000302', 'c4d10000-0000-4000-8000-000000000101', 'SGT', 'Deleted', 'Baker', 'integrity-baker'),
@@ -33,7 +34,11 @@ INSERT INTO public.daily_assignments (id, organization_id, assignment_type_id, d
   ('c4d10000-0000-4000-8000-000000000507', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000401',
     (((now() AT TIME ZONE 'UTC') + interval '14 hours')::date + 2), 'c4d10000-0000-4000-8000-000000000302'),
   ('c4d10000-0000-4000-8000-000000000508', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000401',
-    (((now() AT TIME ZONE 'UTC') + interval '14 hours')::date), 'c4d10000-0000-4000-8000-000000000302');
+    (((now() AT TIME ZONE 'UTC') + interval '14 hours')::date), 'c4d10000-0000-4000-8000-000000000302'),
+  ('c4d10000-0000-4000-8000-000000000509', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000402',
+    (((now() AT TIME ZONE 'UTC') + interval '14 hours')::date + 34), 'c4d10000-0000-4000-8000-000000000302'),
+  ('c4d10000-0000-4000-8000-000000000510', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000402',
+    (((now() AT TIME ZONE 'UTC') + interval '14 hours')::date + 35), 'c4d10000-0000-4000-8000-000000000301');
 DELETE FROM public.personnel WHERE id = 'c4d10000-0000-4000-8000-000000000302';
 DELETE FROM public.groups WHERE id = 'c4d10000-0000-4000-8000-000000000202';
 
@@ -68,7 +73,7 @@ CREATE TABLE upgrade_fixture.invariant_assignments_before AS
 DO $$
 BEGIN
   IF (SELECT count(*) FROM upgrade_fixture.invariant_rating_before) <> 3
-    OR (SELECT count(*) FROM upgrade_fixture.invariant_assignments_before) <> 8 THEN
+    OR (SELECT count(*) FROM upgrade_fixture.invariant_assignments_before) <> 10 THEN
     RAISE EXCEPTION 'Invariant data integrity upgrade fixture is incomplete';
   END IF;
 END;

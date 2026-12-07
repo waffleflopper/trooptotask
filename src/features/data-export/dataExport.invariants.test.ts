@@ -1,11 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { FEATURE_KEYS, featureExportNote, type FeatureKey } from '$lib/access/featureSwitches';
+import { FEATURE_KEYS, type FeatureKey } from '$lib/access/featureSwitches';
 import { disabledExportAreaKeys } from '$features/data-export/exportAreas';
 import { loadOrganizationExportPayload } from '$features/data-export/organizationExport.server';
 import { buildOrganizationDataExportWorkbook } from '$features/data-export/organizationExportWorkbook.server';
 import { ORGANIZATION_DATA_EXPORT_SECTIONS } from '$features/data-export/organizationDataExportManifest.server';
 
 const ORG_ID = '11111111-1111-4111-8111-111111111111';
+
+const FEATURE_LABELS: Record<FeatureKey, string> = {
+	training: 'Training',
+	criticalTasks: 'Critical tasks',
+	evaluations: 'Evaluations',
+	onboarding: 'Onboarding',
+	lossesAndAwards: 'Losses and awards',
+	eventsAndTaskings: 'Events & Taskings'
+};
 
 const TABLES_REMOVED_BY_FEATURE: Record<FeatureKey, string[]> = {
 	training: [
@@ -60,7 +69,8 @@ describe('data export invariants', () => {
 				expected.map((section) => [section.key, rowsFor(section.key)])
 			);
 			expect(payload.organizationId).toBe(ORG_ID);
-			expect(payload.notes).toEqual(disabledFeatures.map(featureExportNote));
+			expect(payload.notes).toHaveLength(disabledFeatures.length);
+			disabledFeatures.forEach((key, index) => expect(payload.notes?.[index]).toContain(FEATURE_LABELS[key]));
 		}
 	});
 

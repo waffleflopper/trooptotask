@@ -102,7 +102,7 @@ describe('date utility invariants', () => {
 		);
 	});
 
-	it('startOfDayIn and startOfNextDayIn tile time: each day window holds only that local date and meets the next', () => {
+	it('startOfDayIn and startOfNextDayIn tile time: each day window starts and ends on that local date and meets the next', () => {
 		fc.assert(
 			fc.property(fc.constantFrom(...ZONES), instant, (zone, at) => {
 				const day = localDateIn(zone, at);
@@ -204,6 +204,16 @@ describe('date utility invariants', () => {
 	});
 
 	describe('counterexamples', () => {
+		it('D-TILE-2: a backward shift past midnight puts the previous date inside the window (Antarctica/Casey, 2010-03-05)', () => {
+			const start = startOfDayIn('Antarctica/Casey', '2010-03-05');
+			const next = startOfNextDayIn('Antarctica/Casey', '2010-03-05');
+			const inside = new Date('2010-03-04T15:30:00.000Z');
+			expect(start.toISOString()).toBe('2010-03-04T13:00:00.000Z');
+			expect(next.toISOString()).toBe('2010-03-05T16:00:00.000Z');
+			expect(start < inside && inside < next).toBe(true);
+			expect(localDateIn('Antarctica/Casey', inside)).toBe('2010-03-04');
+		});
+
 		it('D-RET-4: across times of day retentionCutoff can step back as now advances (N=1, 2026-03-30T23:00Z then 2026-03-31T00:00Z)', () => {
 			const earlier = retentionCutoff(new Date('2026-03-30T23:00:00.000Z'), 1);
 			const later = retentionCutoff(new Date('2026-03-31T00:00:00.000Z'), 1);

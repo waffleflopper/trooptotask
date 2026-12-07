@@ -219,7 +219,10 @@ function uniqueKeys(): UniqueKey[] {
 		keys.push({ table: match[1], name: match[2], columns: match[3].split(',').map((column) => column.trim()) });
 	}
 	for (const match of SCHEMA.matchAll(UNIQUE_INDEX_WHERE_COLUMN_IS_NOT_NULL)) {
-		keys.push({ table: match[2], name: match[1], columns: match[3].split(',').map((column) => column.trim()) });
+		const columns = match[3].split(',').map((column) => column.trim());
+		const predicateColumn = match[4] ?? match[5];
+		if (predicateColumn && !columns.includes(predicateColumn)) continue;
+		keys.push({ table: match[2], name: match[1], columns });
 	}
 	for (const match of SCHEMA.matchAll(UNIQUE_INDEX_WHERE_COLUMN_IS_NULL)) {
 		const columns = match[3].split(',').map((column) => column.trim());
@@ -233,7 +236,7 @@ const UNKEYED_COUNTEREXAMPLE_READS = [
 ];
 
 const HAND_CHECKED_UNREADABLE_SITE_KEYS: Record<string, string> = {
-	'src/features/organization/routeIdentity.server.ts':
+	"src/features/organization/routeIdentity.server.ts eq(isOrganizationIdSegment(segment) ? 'id' : 'url_slug')":
 		'id (primary key) or url_slug (organizations_url_slug_key, partial on NOT NULL)'
 };
 
@@ -251,7 +254,13 @@ const TABLE_IDENTIFIERS: Record<string, () => string[]> = {
 		)
 };
 
-type Chain = { tables: string[]; columns: string[]; boundedElsewhere: boolean; parameter?: string };
+type Chain = {
+	tables: string[];
+	columns: string[];
+	unresolved: string[];
+	boundedElsewhere: boolean;
+	parameter?: string;
+};
 
 const SINGLE_ROW_CALLS = new Set(['single', 'maybeSingle']);
 const WRITE_CALLS = new Set(['insert', 'upsert', 'rpc']);
@@ -275,34 +284,62 @@ function chainTop(node: ts.Node): ts.Expression {
 	return top;
 }
 
-function findNode<T extends ts.Node>(root: ts.Node, match: (node: ts.Node) => node is T): T | undefined {
-	let found: T | undefined;
+function findNodes<T extends ts.Node>(root: ts.Node, match: (node: ts.Node) => node is T): T[] {
+	const found: T[] = [];
 	const visit = (node: ts.Node) => {
-		if (found) return;
-		if (match(node)) found = node;
-		else ts.forEachChild(node, visit);
+		if (match(node)) found.push(node);
+		ts.forEachChild(node, visit);
 	};
 	visit(root);
 	return found;
 }
+
+function scopeOf(declaration: ts.Node): ts.Node {
+	let scope = declaration.parent;
+	while (!ts.isBlock(scope) && !ts.isSourceFile(scope) && !ts.isFunctionLike(scope)) scope = scope.parent;
+	return scope;
+}
+
+const isVisibleAt = (declaration: ts.Node, use: ts.Node) => {
+	const scope = scopeOf(declaration);
+	return scope.pos <= use.pos && use.end <= scope.end;
+};
 
 const isCallOf =
 	(name: string) =>
 	(node: ts.Node): node is ts.CallExpression =>
 		ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === name;
 
+function declarationsNamed(source: ts.SourceFile, name: string, use: ts.Node) {
+	return findNodes(
+		source,
+		(candidate): candidate is ts.FunctionDeclaration | ts.VariableDeclaration =>
+			(ts.isFunctionDeclaration(candidate) || ts.isVariableDeclaration(candidate)) &&
+			candidate.name !== undefined &&
+			ts.isIdentifier(candidate.name) &&
+			candidate.name.text === name &&
+			isVisibleAt(candidate, use)
+	);
+}
+
 function readChain(file: string, source: ts.SourceFile, expression: ts.Expression, hops = 0): Chain {
-	const chain: Chain = { tables: [], columns: [], boundedElsewhere: false };
+	const chain: Chain = { tables: [], columns: [], unresolved: [], boundedElsewhere: false };
+	let limitSeen = false;
 	let node = unwrap(expression);
 	while (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
 		const name = node.expression.name.text;
-		const [first] = node.arguments;
+		const [first, second] = node.arguments;
 		if (name === 'eq' && first && ts.isStringLiteral(first)) chain.columns.push(first.text);
-		if (name === 'is' && first && ts.isStringLiteral(first) && node.arguments[1]?.kind === ts.SyntaxKind.NullKeyword) {
+		else if (name === 'eq' && first) chain.unresolved.push(`eq(${first.getText()})`);
+		if (name === 'is' && first && ts.isStringLiteral(first) && second?.kind === ts.SyntaxKind.NullKeyword) {
 			chain.columns.push(`${first.text} IS NULL`);
 		}
 		if (WRITE_CALLS.has(name)) chain.boundedElsewhere = true;
-		if (name === 'limit' && first && ts.isNumericLiteral(first) && first.text === '1') chain.boundedElsewhere = true;
+		if (name === 'limit' && !limitSeen) {
+			limitSeen = true;
+			const rowCapOfOne = node.arguments.length === 1 && ts.isNumericLiteral(first) && first.text === '1';
+			if (rowCapOfOne) chain.boundedElsewhere = true;
+		}
 		if (name === 'from' && first && ts.isStringLiteral(first)) chain.tables = [first.text];
 		const identifier = first && ts.isElementAccessExpression(first) ? first.expression : first;
 		if (name === 'from' && identifier && ts.isIdentifier(identifier)) {
@@ -316,36 +353,23 @@ function readChain(file: string, source: ts.SourceFile, expression: ts.Expressio
 	const merge = (inner: Chain, tables = inner.tables): Chain => ({
 		tables,
 		columns: [...chain.columns, ...inner.columns],
+		unresolved: [...chain.unresolved, ...inner.unresolved],
 		boundedElsewhere: chain.boundedElsewhere || inner.boundedElsewhere
 	});
 	if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
-		const helper = node.expression.text;
-		const definition = findNode(
-			source,
-			(candidate): candidate is ts.FunctionDeclaration | ts.VariableDeclaration =>
-				(ts.isFunctionDeclaration(candidate) || ts.isVariableDeclaration(candidate)) &&
-				candidate.name !== undefined &&
-				ts.isIdentifier(candidate.name) &&
-				candidate.name.text === helper
-		);
-		const from = definition && findNode(definition, isCallOf('from'));
-		if (!from) return chain;
-		const inner = readChain(file, source, chainTop(from), hops + 1);
+		const definitions = declarationsNamed(source, node.expression.text, node);
+		const froms = definitions.length === 1 ? findNodes(definitions[0], isCallOf('from')) : [];
+		if (froms.length !== 1) return chain;
+		const inner = readChain(file, source, chainTop(froms[0]), hops + 1);
 		const [argument] = node.arguments;
 		const named = inner.tables.length === 0 && inner.parameter && argument && ts.isStringLiteral(argument);
 		return merge(inner, named ? [argument.text] : inner.tables);
 	}
 	if (ts.isIdentifier(node)) {
-		const variable = node.text;
-		let declaration: ts.VariableDeclaration | undefined;
-		const visit = (candidate: ts.Node) => {
-			if (candidate.pos >= node.pos) return;
-			if (ts.isVariableDeclaration(candidate) && ts.isIdentifier(candidate.name) && candidate.name.text === variable) {
-				declaration = candidate;
-			}
-			ts.forEachChild(candidate, visit);
-		};
-		visit(source);
+		const use = node;
+		const declaration = declarationsNamed(source, use.text, use)
+			.filter((candidate) => ts.isVariableDeclaration(candidate) && candidate.end <= use.pos)
+			.at(-1) as ts.VariableDeclaration | undefined;
 		if (!declaration?.initializer) return chain;
 		return merge(readChain(file, source, declaration.initializer, hops + 1));
 	}
@@ -373,10 +397,10 @@ function singleRowReads(): { reads: SingleRowRead[]; unreadable: string[]; unpar
 		visit(source);
 		if (calls.length !== (text.match(SINGLE_ROW_CALL_TEXT) ?? []).length) unparsed.push(file);
 		for (const call of calls) {
-			const { tables, columns, boundedElsewhere } = readChain(file, source, call);
+			const { tables, columns, unresolved, boundedElsewhere } = readChain(file, source, call);
 			if (boundedElsewhere) continue;
 			const site = `${file}:${source.getLineAndCharacterOfPosition((call.expression as ts.PropertyAccessExpression).name.getStart()).line + 1}`;
-			if (tables.length === 0 || columns.length === 0) unreadable.push(site);
+			if (tables.length === 0 || columns.length === 0) unreadable.push(`${file} ${unresolved.join(' ')}`.trim());
 			else for (const table of tables) reads.push({ site, table, columns });
 		}
 	}
@@ -407,7 +431,7 @@ describe('database invariants the TypeScript relies on', () => {
 		expect(reads.length).toBeGreaterThan(50);
 		const unkeyed = unkeyedReads(reads, keys).filter((read) => !UNKEYED_COUNTEREXAMPLE_READS.includes(read));
 		expect(unkeyed).toEqual([]);
-		expect(unreadable.map((site) => site.replace(/:\d+$/, ''))).toEqual(Object.keys(HAND_CHECKED_UNREADABLE_SITE_KEYS));
+		expect(unreadable).toEqual(Object.keys(HAND_CHECKED_UNREADABLE_SITE_KEYS));
 	});
 });
 

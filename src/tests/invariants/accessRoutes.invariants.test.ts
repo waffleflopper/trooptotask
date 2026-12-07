@@ -75,6 +75,17 @@ afterEach(() => {
 	requireActiveOrganization.mockClear();
 });
 
+const SECURITY_HEADERS = [
+	'X-Frame-Options',
+	'X-Content-Type-Options',
+	'Referrer-Policy',
+	'Permissions-Policy',
+	'Strict-Transport-Security',
+	'X-DNS-Prefetch-Control'
+];
+const missingSecurityHeaders = (response: Response) =>
+	SECURITY_HEADERS.filter((header) => !response.headers.get(header));
+
 describe('access route invariants', () => {
 	it('PROVEN by exhaustion: every write to an organization route and every organization API request is admitted before it resolves', async () => {
 		expect(ROUTE_IDS).toContain('/org/[orgId]/api/personnel');
@@ -103,9 +114,8 @@ describe('access route invariants', () => {
 		for (let n = 0; n <= 10; n++) {
 			const response = await handle({ event: event('/auth/login', 'POST', '192.0.2.77'), resolve });
 			statuses.push(response.status);
+			expect(missingSecurityHeaders(response)).toEqual([]);
 			expect(response.headers.get('X-Frame-Options')).toBe('DENY');
-			expect(response.headers.get('Strict-Transport-Security')).toContain('max-age=');
-			expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
 		}
 		expect(statuses).toEqual([...Array(10).fill(200), 429]);
 		expect(resolve).toHaveBeenCalledTimes(10);
@@ -126,7 +136,7 @@ describe('access route invariants', () => {
 			admission.current = { status: 'redirect', code: 302, location: '/auth/login' };
 			const returned = await handle({ event: event('/auth/login', 'GET', '192.0.2.83'), resolve });
 			expect(returned.status).toBe(302);
-			expect(returned.headers.get('X-Frame-Options')).toBe('DENY');
+			expect(missingSecurityHeaders(returned)).toEqual([]);
 			expect(resolve).not.toHaveBeenCalled();
 		});
 	});

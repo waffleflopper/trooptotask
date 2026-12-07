@@ -6,6 +6,9 @@ SET LOCAL TIME ZONE 'UTC';
 CREATE FUNCTION pg_temp.u(n bigint) RETURNS uuid LANGUAGE sql IMMUTABLE AS $$
   SELECT ('d81e0000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid
 $$;
+CREATE FUNCTION pg_temp.ahead(days integer) RETURNS date LANGUAGE sql STABLE SECURITY DEFINER AS $$
+  SELECT calendar_private.latest_local_date(now()) + days
+$$;
 CREATE FUNCTION pg_temp.act(n integer) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claim.sub', pg_temp.u(n)::text, true),
     set_config('request.jwt.claims', json_build_object('sub', pg_temp.u(n), 'role', 'authenticated')::text, true);
@@ -238,8 +241,8 @@ SELECT is(
   0, 'DB-P4: each fixture Person already has its history row');
 
 INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id) VALUES
-  (pg_temp.u(101), pg_temp.u(401), '2029-05-01', pg_temp.u(302)::text),
-  (pg_temp.u(101), pg_temp.u(401), '2029-05-02', pg_temp.u(301)::text);
+  (pg_temp.u(101), pg_temp.u(401), pg_temp.ahead(60), pg_temp.u(302)::text),
+  (pg_temp.u(101), pg_temp.u(401), pg_temp.ahead(61), pg_temp.u(301)::text);
 SELECT pg_temp.act(2);
 SET LOCAL ROLE authenticated;
 SELECT set_eq(
@@ -247,7 +250,7 @@ SELECT set_eq(
   $$ VALUES (pg_temp.u(301)), (pg_temp.u(303)) $$,
   'DB-P5: the Alpha-scoped editor sees only Alpha Personnel');
 SELECT set_eq(
-  $$ SELECT assignee_id FROM public.daily_assignments WHERE organization_id = pg_temp.u(101) AND date BETWEEN '2029-05-01' AND '2029-05-02' $$,
+  $$ SELECT assignee_id FROM public.daily_assignments WHERE organization_id = pg_temp.u(101) AND date BETWEEN pg_temp.ahead(60) AND pg_temp.ahead(61) $$,
   $$ VALUES (pg_temp.u(301)::text) $$,
   'DB-P5: the Alpha-scoped editor sees only the Alpha Person''s daily assignment');
 SELECT throws_ok(
@@ -267,8 +270,8 @@ SELECT set_eq(
 RESET ROLE;
 
 INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id) VALUES
-  (pg_temp.u(101), pg_temp.u(401), '2029-03-01', pg_temp.u(303)::text),
-  (pg_temp.u(101), pg_temp.u(402), '2029-03-01', pg_temp.u(204)::text),
+  (pg_temp.u(101), pg_temp.u(401), pg_temp.ahead(30), pg_temp.u(303)::text),
+  (pg_temp.u(101), pg_temp.u(402), pg_temp.ahead(30), pg_temp.u(204)::text),
   (pg_temp.u(101), pg_temp.u(401), '2020-03-01', pg_temp.u(303)::text),
   (pg_temp.u(101), pg_temp.u(402), '2020-03-01', pg_temp.u(204)::text);
 SELECT pg_temp.act(1);
@@ -283,14 +286,14 @@ SELECT is(
     + (SELECT count(*)::integer FROM public.groups WHERE id = pg_temp.u(204)),
   0, 'DB-C2: the owner deletes the archived Person and the Group through the table policies');
 SELECT is(
-  (SELECT count(*)::integer FROM public.daily_assignments WHERE organization_id = pg_temp.u(101) AND date = '2029-03-01'),
+  (SELECT count(*)::integer FROM public.daily_assignments WHERE organization_id = pg_temp.u(101) AND date = pg_temp.ahead(30)),
   0, 'DB-C2: deleting a Person and a Group removes the future daily assignments that named them');
 SELECT is(
   (SELECT count(*)::integer FROM public.daily_assignments WHERE organization_id = pg_temp.u(101) AND date = '2020-03-01'),
   2, 'DB-C2: daily assignments of earlier days stay as served duty');
 SELECT results_eq(
   $$ SELECT assignee_id FROM public.daily_assignments
-     WHERE organization_id = pg_temp.u(101) AND date IN ('2029-05-01', '2029-05-02') ORDER BY date $$,
+     WHERE organization_id = pg_temp.u(101) AND date IN (pg_temp.ahead(60), pg_temp.ahead(61)) ORDER BY date $$,
   $$ VALUES (pg_temp.u(302)::text), (pg_temp.u(301)::text) $$,
   'DB-C2: daily assignments of Personnel who were not deleted are kept');
 SELECT is(calendar_private.latest_local_date('2030-12-01 09:59:59+00'), '2030-12-01'::date,
@@ -329,37 +332,37 @@ SELECT results_eq(
 
 SELECT throws_ok(
   $$ INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id)
-     VALUES (pg_temp.u(101), pg_temp.u(401), '2029-07-01', pg_temp.u(399)::text) $$,
+     VALUES (pg_temp.u(101), pg_temp.u(401), pg_temp.ahead(120), pg_temp.u(399)::text) $$,
   '23503', 'The assignee of a daily assignment must be a Person or Group of its Organization',
   'DB-C2: a writer that bypasses row security cannot name an assignee that does not exist');
 SELECT throws_ok(
   $$ INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id)
-     VALUES (pg_temp.u(101), pg_temp.u(401), '2029-07-01', pg_temp.u(311)::text) $$,
+     VALUES (pg_temp.u(101), pg_temp.u(401), pg_temp.ahead(120), pg_temp.u(311)::text) $$,
   '23503', 'The assignee of a daily assignment must be a Person or Group of its Organization',
   'DB-C2: a writer that bypasses row security cannot name a Person of another Organization');
 SELECT throws_ok(
   $$ UPDATE public.daily_assignments SET assignee_id = pg_temp.u(399)::text
-     WHERE organization_id = pg_temp.u(101) AND date = '2029-05-01' $$,
+     WHERE organization_id = pg_temp.u(101) AND date = pg_temp.ahead(60) $$,
   '23503', 'The assignee of a daily assignment must be a Person or Group of its Organization',
   'DB-C2: moving a daily assignment to an assignee that does not exist is refused');
 SELECT lives_ok(
   $$ UPDATE public.daily_assignments SET assignment_type_id = pg_temp.u(401)
-     WHERE organization_id = pg_temp.u(101) AND date = '2029-05-01' $$,
+     WHERE organization_id = pg_temp.u(101) AND date = pg_temp.ahead(60) $$,
   'DB-C2: an update that leaves the assignee alone does not need it to be looked up');
 
 SELECT pg_temp.act(1);
 SET LOCAL ROLE authenticated;
 SELECT lives_ok(
   $$ SELECT * FROM public.replace_daily_assignment_slots(pg_temp.u(101), ARRAY[]::date[],
-       jsonb_build_array(jsonb_build_object('date', '2029-03-01', 'assignment_type_id', pg_temp.u(401), 'assignee_id', pg_temp.u(301)::text))) $$,
+       jsonb_build_array(jsonb_build_object('date', pg_temp.ahead(30), 'assignment_type_id', pg_temp.u(401), 'assignee_id', pg_temp.u(301)::text))) $$,
   'DB-C2: the owner assigns someone to the slot the deleted Person held');
 SELECT lives_ok(
   $$ INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id)
-     VALUES (pg_temp.u(101), pg_temp.u(402), '2029-03-01', pg_temp.u(201)::text) $$,
+     VALUES (pg_temp.u(101), pg_temp.u(402), pg_temp.ahead(30), pg_temp.u(201)::text) $$,
   'DB-C2: the owner assigns a Group to the slot the deleted Group held');
 RESET ROLE;
 SELECT is(
-  (SELECT count(*)::integer FROM public.daily_assignments WHERE organization_id = pg_temp.u(101) AND date = '2029-03-01'),
+  (SELECT count(*)::integer FROM public.daily_assignments WHERE organization_id = pg_temp.u(101) AND date = pg_temp.ahead(30)),
   2, 'DB-C2: both freed slots hold their new assignees');
 
 SELECT pg_temp.act(3);
@@ -377,12 +380,12 @@ INSERT INTO public.assignment_types (id, organization_id, name, short_name, assi
 VALUES (pg_temp.u(403), pg_temp.u(101), 'Swapped Duty', 'SD', 'personnel');
 INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id) VALUES
   (pg_temp.u(101), pg_temp.u(403), (now() AT TIME ZONE 'UTC')::date - 1, pg_temp.u(307)::text),
-  (pg_temp.u(101), pg_temp.u(403), '2029-06-10', pg_temp.u(308)::text);
+  (pg_temp.u(101), pg_temp.u(403), pg_temp.ahead(90), pg_temp.u(308)::text);
 SELECT pg_temp.act(1);
 SET LOCAL ROLE authenticated;
 SELECT lives_ok(
   $$ SELECT public.swap_roster_days(pg_temp.u(101), pg_temp.u(403),
-       (now() AT TIME ZONE 'UTC')::date - 1, pg_temp.u(307)::text, '2029-06-10', pg_temp.u(308)::text,
+       (now() AT TIME ZONE 'UTC')::date - 1, pg_temp.u(307)::text, pg_temp.ahead(90), pg_temp.u(308)::text,
        (now() AT TIME ZONE 'UTC')::date - 1) $$,
   'DB-C2: the owner swaps a day that will be past with a future day');
 SELECT results_eq(
@@ -401,7 +404,7 @@ SELECT is_empty(
   'DB-C2: the swap ends, so the served day is credited to the Soldier who served it');
 
 INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id)
-VALUES (pg_temp.u(101), pg_temp.u(402), '2029-04-01', pg_temp.u(203)::text);
+VALUES (pg_temp.u(101), pg_temp.u(402), pg_temp.ahead(45), pg_temp.u(203)::text);
 SELECT throws_ok(
   $$ UPDATE public.organization_memberships SET access_scope_group_ids = ARRAY[pg_temp.u(211)]
      WHERE organization_id = pg_temp.u(101) AND user_id = pg_temp.u(3) $$,
@@ -427,7 +430,7 @@ SELECT results_eq(
 SELECT results_eq(
   $$ SELECT a.organization_id, g.organization_id FROM public.daily_assignments a
      JOIN public.groups g ON g.id::text = a.assignee_id
-     WHERE a.assignment_type_id = pg_temp.u(402) AND a.date = '2029-04-01' $$,
+     WHERE a.assignment_type_id = pg_temp.u(402) AND a.date = pg_temp.ahead(45) $$,
   $$ VALUES (pg_temp.u(101), pg_temp.u(101)) $$,
   'DB-C3: an A daily assignment still names a Group of A');
 SELECT pg_temp.act(1);

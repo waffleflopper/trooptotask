@@ -95,7 +95,7 @@ Keep public and signed-in pages in separate contexts.
    visible signed-out control reaches. MFA, recovery, invite, request access and suspension journeys live in
    [identity recovery and security](identity-recovery-security.md).
 
-8. **Login notices.** Every visit to `/auth/login` shows a `DHA network access` warning above the form saying DHA
+8. **Login notices.** Whenever the sign-in form renders, it shows a `DHA network access` warning above the form saying DHA
    networks put trooptotask.org in read-only mode and that a personal device or standard Army NIPR still works. It does
    not block the form. In the signed-in page open `/auth/login?reauth=1`: the form remains available and shows
    `Re-enter your password to confirm your identity and continue.` In a separate public context open

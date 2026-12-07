@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { takesDutyOn, trackOf } from '$features/calendar/roster/rosterCalendar';
+import { trackOf } from '$features/calendar/roster/rosterCalendar';
 import { assigned, rosterFacts, typed } from '$features/calendar/roster/rosterFixtures.test-support';
 import { closeForm, passedOver } from '$features/calendar/roster/rosterReadouts';
 import { simulateRoster, withAssignment } from '$features/calendar/roster/rosterSimulation';

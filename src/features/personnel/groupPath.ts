@@ -15,21 +15,31 @@ export type GroupPathMatch =
 	| { kind: 'ambiguous'; ids: readonly string[] }
 	| { kind: 'missing' };
 
+/**
+ * The Group a cell names. The exported path matches exactly first, since Group names are unique per parent
+ * case-sensitively and so each path is. Then a path typed loosely, then a bare name.
+ */
 export function resolveGroupPath(
 	groups: GroupTree,
 	text: string,
 	normalize: (value: string) => string = (value) => value.trim().replace(/\s+/g, ' ').toLowerCase()
 ): GroupPathMatch {
 	const wanted = normalize(text);
-	const named = groups.ordered.filter((group) => normalize(group.name) === wanted);
-	const answer = (ids: readonly string[]): GroupPathMatch =>
-		ids.length === 1
-			? { kind: 'found', id: ids[0] }
-			: ids.length > 1
-				? { kind: 'ambiguous', ids }
-				: { kind: 'missing' };
-	if (named.length > 0) return answer(named.map((group) => group.id));
-	return answer(
-		groups.ordered.filter((group) => normalize(groupExportPath(groups, group.id)) === wanted).map((group) => group.id)
-	);
+	const exact = text.trim();
+	const entries = groups.ordered.map((group) => ({
+		id: group.id,
+		name: group.name,
+		path: groupExportPath(groups, group.id)
+	}));
+	const tiers: ((entry: (typeof entries)[number]) => boolean)[] = [
+		(entry) => entry.path === exact,
+		(entry) => normalize(entry.path) === wanted,
+		(entry) => normalize(entry.name) === wanted
+	];
+	for (const tier of tiers) {
+		const ids = entries.filter(tier).map((entry) => entry.id);
+		if (ids.length === 1) return { kind: 'found', id: ids[0] };
+		if (ids.length > 1) return { kind: 'ambiguous', ids };
+	}
+	return { kind: 'missing' };
 }

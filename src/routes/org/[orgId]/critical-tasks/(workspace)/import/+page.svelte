@@ -7,7 +7,7 @@
 		personnelIctCompletionsStore,
 		type IctCompletionImportColumns
 	} from '$features/critical-tasks';
-	import { lastFirstSplitter, rosterPersonReference, rosterStore } from '$features/personnel';
+	import { groupsStore, lastFirstSplitter, rosterPersonReference, rosterStore } from '$features/personnel';
 	import { ImportFlow } from '$lib/components/patterns/import-flow';
 
 	const org = getAppShellContext();
@@ -21,7 +21,9 @@
 					orgUrlSegment: org.orgUrlSegment,
 					person: rosterPersonReference<IctCompletionImportColumns>(
 						rosterStore.readModel({ fallbackGroupName: org.orgName }).scoped(org.scopeSet, { status: 'active' })
-							.flatPersonnel
+							.flatPersonnel,
+						[],
+						groupsStore.orgId === org.orgId ? groupsStore.items : []
 					),
 					nameSplitter: lastFirstSplitter<IctCompletionImportColumns>(),
 					tasks: ictTasksStore.items,

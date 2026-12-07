@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { lastFirstSplitter, rosterPersonReference, rosterStore } from '$features/personnel';
+	import { groupsStore, lastFirstSplitter, rosterPersonReference, rosterStore } from '$features/personnel';
 	import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 	import { ImportFlow } from '$lib/components/patterns/import-flow';
 	import { getCalendarRangeCoordinator, getCalendarWorkspace } from '../calendarWorkspaceLane';
@@ -31,7 +31,9 @@
 					orgUrlSegment: org.orgUrlSegment,
 					person: rosterPersonReference<StatusImportColumns>(
 						rosterStore.readModel({ fallbackGroupName: orgName }).scoped(org.scopeSet, { status: 'active' })
-							.flatPersonnel
+							.flatPersonnel,
+						[],
+						groupsStore.orgId === orgId ? groupsStore.items : []
 					),
 					nameSplitter: lastFirstSplitter<StatusImportColumns>(),
 					statusTypes: statusTypesStore.items,

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { getAppShellContext } from '$features/app-shell';
-	import { lastFirstSplitter, rosterPersonReference, rosterStore } from '$features/personnel';
+	import { groupsStore, lastFirstSplitter, rosterPersonReference, rosterStore } from '$features/personnel';
 	import {
 		createTrainingImportLane,
 		getTrainingWorkspace,
@@ -23,7 +23,9 @@
 					orgUrlSegment: org.orgUrlSegment,
 					person: rosterPersonReference<TrainingImportColumns>(
 						rosterStore.readModel({ fallbackGroupName: org.orgName }).scoped(org.scopeSet, { status: 'active' })
-							.flatPersonnel
+							.flatPersonnel,
+						[],
+						groupsStore.orgId === org.orgId ? groupsStore.items : []
 					),
 					nameSplitter: lastFirstSplitter<TrainingImportColumns>(),
 					trainingTypes: [...trainingTypesStore.items].sort((a, b) => a.sortOrder - b.sortOrder),

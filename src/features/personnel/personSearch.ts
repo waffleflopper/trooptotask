@@ -22,6 +22,7 @@ export function toPersonSearchEntry(person: Personnel): PersonSearchEntry {
 
 function searchWords(value: string | null | undefined): string {
 	return (value ?? '')
+		.normalize('NFKC')
 		.toLowerCase()
 		.replace(/[^\p{L}\p{N}]+/gu, ' ')
 		.trim();

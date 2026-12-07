@@ -15,6 +15,13 @@ const DST_ZONES = [
 	'Asia/Kathmandu',
 	'Pacific/Chatham'
 ];
+const MIDNIGHT_SKIPPING_ZONES = [
+	'Africa/Cairo',
+	'America/Havana',
+	'America/Santiago',
+	'Asia/Beirut',
+	'America/Asuncion'
+];
 function inZone<T>(timeZone: string, run: () => T): T {
 	const previous = process.env.TZ;
 	process.env.TZ = timeZone;
@@ -52,12 +59,20 @@ describe('roster created-range invariants', () => {
 		);
 	});
 
-	describe('counterexamples', () => {
-		it('rosterCreatedRange overlaps the next day by an hour when DST skips midnight (Cairo, 2024-04-26)', () => {
-			inZone('Africa/Cairo', () => {
-				expect(rosterCreatedRange('2024-04-26', '2024-04-26').createdBefore).toBe('2024-04-26T22:00:00.000Z');
-				expect(rosterCreatedRange('2024-04-27', '').createdFrom).toBe('2024-04-26T21:00:00.000Z');
+	it('PROVEN by exhaustion: in the five zones whose DST skips midnight, windows tile with no gap or overlap on every day from 2015 to 2035', () => {
+		for (const zone of MIDNIGHT_SKIPPING_ZONES) {
+			inZone(zone, () => {
+				for (let day = toDayNumber('2015-01-01'); day <= toDayNumber('2035-12-31'); day++) {
+					const key = fromDayNumber(day);
+					const window = rosterCreatedRange(key, key);
+					if (
+						window.createdFrom !== startOfDayIn(zone, key).toISOString() ||
+						window.createdBefore !== rosterCreatedRange(addDays(key, 1), '').createdFrom
+					) {
+						expect.fail(`${zone} ${key}: ${JSON.stringify(window)}`);
+					}
+				}
 			});
-		});
+		}
 	});
 });

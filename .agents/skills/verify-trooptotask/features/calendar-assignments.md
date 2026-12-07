@@ -501,7 +501,9 @@ which returns `409` when the roster changed. `GET /swap?typeId=…&today=…&dat
 and any A, D or U warning on the two new placements; `POST /swap {today,days:[{assignmentTypeId,date,was}×2]}` exchanges
 the two days and returns `409` when either holder changed, and `DELETE /swap {today,swapId}` undoes it. Any later write
 that reassigns or clears a swapped day ends the swap. Deleting either of its two People ends it when the deletion
-removes one of its days, and also while it can still be undone (first day on or after the UTC date minus one).
+removes one of its days, and also when its first day is on or after the UTC date minus one. That cleanup window is
+wider than undo. `DELETE /swap` undoes a swap only while its first day is on or after the request's `today`, so a swap
+whose first day was yesterday UTC is removed by the deletion but refused by undo.
 A save, fill, swap, undo or starting-number save locks the People and Groups it names before it writes. It returns `409`
 `That person or group was removed. Refresh the Calendar and try again.` when their deletion commits after the check on
 each pick and before that lock. When the request gets the lock first, the deletion waits, the request succeeds and the

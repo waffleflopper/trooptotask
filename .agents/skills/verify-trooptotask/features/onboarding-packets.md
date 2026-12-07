@@ -421,7 +421,9 @@ History's unarchived Alpha is completed, so it cannot be reopened through the ca
 As Onboarding-only Operate, use `onboarding-request` to PUT a valid checkbox reversal and a listed Paperwork stage on
 the in-progress legacy packet, and a unique note on it and on terminal and inactive witnesses. Terminal status and
 inactivity do not prohibit notes. A checkbox reversal or stage change on a terminal packet answers 409 (step 3).
-Require real status/body and exact saved fields, existing IDs/notes plus authoritative appended text/time/actor. Wrong
+Require real status/body and exact saved fields, existing IDs/notes plus authoritative appended text/time/actor.
+After that readback, PUT the checkbox back to completed and the Paperwork stage back to `Reviewed`, and read both back,
+so the template assignment below starts from the seeded progress. Wrong
 step type, unknown stage and an active DELETE must reject without effects. With valid inactive DELETE bodies, require
 View, out-of-Group and foreign-target denial without changed rows. Use the legacy Person's native Personnel Edit modal
 as `manager` to move that same Person Alpha → Bravo → no Group → Alpha. At each saved Group require a fresh valid

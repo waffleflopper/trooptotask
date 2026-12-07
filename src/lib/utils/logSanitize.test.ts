@@ -80,23 +80,41 @@ describe('sanitizeErrorForLog', () => {
 		);
 	});
 
-	it('redacts the whole stack when it does not hold the current message', () => {
-		const err = new Error('Key (name)=(Test Group) already exists.');
-		err.stack = `Error: ${err.message}\n    at save (file.ts:1:2)`;
-		err.message = 'save failed';
+	it('redacts the stack text before its first frame whatever the current message says', () => {
+		const frame = '\n    at save (file.ts:1:2)';
+		const cases = [
+			['Key (name)=(SECRET) already exists.', 'save failed'],
+			['Key (name)=(SECRET) already exists.', 'Key (name)'],
+			['Key (name)=(x)\nKey (a)=(SECRET) already exists.', 'Key (name)=(x)']
+		];
+		for (const [captured, current] of cases) {
+			const err = new Error(captured);
+			err.stack = `Error: ${captured}${frame}`;
+			err.message = current;
 
-		expect(sanitizeErrorForLog(err)).toBe('name=Error message=save failed stack=Error: Key (name)=[?]');
+			const stack = sanitizeErrorForLog(err).split(' stack=')[1];
+
+			expect(stack, current).not.toContain('SECRET');
+			expect(stack.endsWith(frame), current).toBe(true);
+		}
 	});
 
-	it('redacts the whole stack when the current message is only a prefix of the stack header', () => {
-		const err = new Error('Key (name)=(SECRET) already exists.');
-		err.stack = `Error: ${err.message}\n    at save (file.ts:1:2)`;
-		err.message = 'Key (name)';
+	it('redacts a key value inside a frame line and the whole stack when it has no frame', () => {
+		const injected = new Error('x');
+		injected.stack = 'Error: x\n    at Key (a)=(SECRET) (file.ts:1:2)';
+		const frameless = new Error('x');
+		frameless.stack = 'Error: Key (a)=(SECRET) already exists.';
 
-		const sanitized = sanitizeErrorForLog(err);
+		expect(sanitizeErrorForLog(injected)).not.toContain('SECRET');
+		expect(sanitizeErrorForLog(frameless)).toBe('name=Error message=x stack=Error: Key (a)=[?] already exists.');
+	});
 
-		expect(sanitized).not.toContain('SECRET');
-		expect(sanitized).toBe('name=Error message=Key (name) stack=Error: Key (name)=[?]');
+	it('keeps scoped package paths in stack frames readable', () => {
+		const err = new Error('load failed');
+		err.stack = 'Error: load failed\n    at load (/var/task/node_modules/@supabase/supabase-js/dist/main.js:1:2)';
+
+		expect(sanitizeErrorForLog(err)).toContain('/var/task/node_modules/@supabase/supabase-js/dist/main.js:1:2');
+		expect(sanitizeErrorForLog('ops@localhost failed')).toBe('[email] failed');
 	});
 
 	it('ignores nested payload fields that are not allowlisted', () => {

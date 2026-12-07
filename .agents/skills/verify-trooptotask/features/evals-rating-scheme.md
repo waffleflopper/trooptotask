@@ -90,7 +90,7 @@ the Personnel-only denied actor and `orgOwner` for direct deletion.
    that evaluator and `The rating period cannot end before it starts` under Thru date, as soon as the fields conflict.
    Pressing **Add entry** then sends nothing, keeps the sheet open and moves focus to the first field with a problem.
    A direct POST that breaks either rule answers 400 with the same text and stores
-   nothing. A typed external name is never a self-rating. The database refuses both with 23514 on new rows. Select the seeded
+   nothing. A typed external name is never a self-rating. The database refuses both with 23514 on a new row and on an update that sets a rater column, the rated Person or a period date. A stored entry that already breaks a rule keeps its values, accepts edits to other fields and still lets the deletion of its reviewer or rater clear that reference. Select the seeded
    Officer/Warrant/NCO to check rank-based OER/WOER/NCOER suggestions, without rewriting the rank catalog. On a new
    entry, Annual start changes fill the anniversary-minus-one-day thru date; an explicitly edited thru date remains.
    Editing an existing entry's start never autofills its thru date. Pick an internal Alpha rater, or type a synthetic

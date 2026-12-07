@@ -42,6 +42,9 @@ saved on its own.
 - `groups-remove`: delete a Group and its sub-groups after choosing where their members go; an empty subtree gets a plain
   confirmation, and the roster reconciles without a reload. A Group still responsible for a Calendar Tasking is
   refused with the Tasking named.
+  Deleting a Group, like permanently deleting a Person, also deletes that assignee's Calendar daily assignments dated
+  on or after today at UTC+14 and keeps earlier days as served duty. `invariants_database.sql` (`DB-C2`) and
+  `daily_assignment_assignee_concurrency.sql` prove it, including a save racing the deletion, and no browser step drives it.
 - `groups-nested`: a three-level tree draws nested bands and offers only its top-level Groups to each screen's Group
   filter; other feature recipes reuse its seed.
 - `groups-today`: the Today column's skeleton, failure and hidden states.

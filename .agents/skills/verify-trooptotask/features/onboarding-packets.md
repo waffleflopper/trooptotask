@@ -189,7 +189,7 @@ seeded. Use `$V actor ROLE onboarding` or `$V actor ROLE onboarding/history`, th
    PUT to `onboarding-steps` with `toggleCheckbox` or `advanceStage` on one of its steps answers 409 `This onboarding is
 completed, so its step progress can no longer change` (`cancelled` for a cancelled packet), and `$V rows
 onboarding_step_progress orgA onboarding_id PACKET` stays unchanged. Notes still save, and reopening a cancelled packet
-   restores progress changes. The same refusal comes from the database as 55000, which the app maps to the same 409. Inject one `onboarding` lifecycle
+   restores progress changes. The same refusal comes from the database as 55000, which the app maps to the same 409. Closing a packet takes its progress rows in the order reconciliation does, so a tick sent while a cancellation or completion is still uncommitted either lands before it or is refused after it. A browser cannot hold a transaction open, so `onboarding_close_progress_concurrency.sql` proves that with two sessions. Inject one `onboarding` lifecycle
    503; unchanged rows, visible error and retained confirmation/retry are required. The completed March witness must not
    disappear or change because a new packet was started. A lifecycle 503 that closes its confirmation is a recovery
    failure even when stored rows remain unchanged.

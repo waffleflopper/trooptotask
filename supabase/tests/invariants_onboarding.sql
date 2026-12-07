@@ -48,6 +48,9 @@ SELECT lives_ok(
   $$ UPDATE public.onboarding_step_progress SET notes = jsonb_build_array(jsonb_build_object('userId', pg_temp.u(1)::text, 'text', 'Reviewed after completion'))
      WHERE id = pg_temp.u(801) $$,
   'ON-C1: notes on a closed onboarding stay editable because they are not progress');
+SELECT is(
+  (SELECT notes->0->>'text' FROM public.onboarding_step_progress WHERE id = pg_temp.u(801)),
+  'Reviewed after completion', 'ON-C1: the note on the closed step is saved');
 SELECT lives_ok(
   $$ UPDATE public.onboarding_step_progress SET completed = true WHERE id = pg_temp.u(801) $$,
   'ON-C1: writing the value a closed step already holds changes nothing and is allowed');
@@ -61,6 +64,9 @@ SELECT lives_ok(
   $$ UPDATE public.onboarding_step_progress SET completed = true WHERE id = pg_temp.u(804) $$,
   'ON-C1: an owner ticks a step on an in-progress onboarding');
 RESET ROLE;
+SELECT is_empty(
+  $$ SELECT id FROM public.onboarding_step_progress WHERE id = pg_temp.u(805) $$,
+  'ON-C1: the removed inactive step is gone');
 SELECT results_eq(
   $$ SELECT id, completed, current_stage FROM public.onboarding_step_progress WHERE id IN (pg_temp.u(801), pg_temp.u(802)) ORDER BY id $$,
   $$ VALUES (pg_temp.u(801), true, NULL::text), (pg_temp.u(802), false, 'Drafted'::text) $$,

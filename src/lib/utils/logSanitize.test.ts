@@ -80,23 +80,30 @@ describe('sanitizeErrorForLog', () => {
 		);
 	});
 
-	it('redacts the stack text before its first frame whatever the current message says', () => {
+	it('redacts the whole stack when the current message no longer matches the text before its frames', () => {
 		const frame = '\n    at save (file.ts:1:2)';
 		const cases = [
 			['Key (name)=(SECRET) already exists.', 'save failed'],
 			['Key (name)=(SECRET) already exists.', 'Key (name)'],
-			['Key (name)=(x)\nKey (a)=(SECRET) already exists.', 'Key (name)=(x)']
+			['Key (name)=(x)\nKey (a)=(SECRET) already exists.', 'Key (name)=(x)'],
+			['first line\n    at message text\nKey (a)=(first line\nSECRET) already exists.', 'first line']
 		];
 		for (const [captured, current] of cases) {
 			const err = new Error(captured);
 			err.stack = `Error: ${captured}${frame}`;
 			err.message = current;
 
-			const stack = sanitizeErrorForLog(err).split(' stack=')[1];
-
-			expect(stack, current).not.toContain('SECRET');
-			expect(stack.endsWith(frame), current).toBe(true);
+			expect(sanitizeErrorForLog(err), current).not.toContain('SECRET');
 		}
+	});
+
+	it('keeps every frame after a multi-line message that still matches the stack', () => {
+		const err = new Error('first line\nKey (a)=(SECRET) already exists.');
+		err.stack = `Error: ${err.message}\n    at save (file.ts:1:2)\n    at run (other.ts:3:4)`;
+
+		expect(sanitizeErrorForLog(err)).toBe(
+			'name=Error message=first line\nKey (a)=[?] already exists. stack=Error: first line\nKey (a)=[?] already exists.\n    at save (file.ts:1:2)\n    at run (other.ts:3:4)'
+		);
 	});
 
 	it('redacts a key value inside a frame line and the whole stack when it has no frame', () => {

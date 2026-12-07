@@ -1,7 +1,7 @@
 const DOMAIN_LABEL = '[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?';
 const LOCAL_CHAR = /[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]/;
 const EMAIL_DOMAIN = new RegExp(`${DOMAIN_LABEL}(?:\\.${DOMAIN_LABEL})*`, 'y');
-const STACK_FRAME = /\n\s+at /;
+const STACK_FRAME = /^\s+at .+:\d+:\d+\)?$/;
 const FORMATTED_ID_PATTERN = /(?=(\d{3}[-\s.]\d{2}[-\s.]\d{4}))/g;
 const FORMATTED_PHONE_PATTERN = /(?=((?:\+?1[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}))/g;
 const LONG_DIGIT_PATTERN = /(?<!\d)(?=(\d{7,}))/g;
@@ -28,7 +28,7 @@ function extractDiagnosticString(err: unknown): string {
 		const parts = [`name=${err.name}`, `message=${withoutRowValues(err.message)}`];
 
 		if (err.stack) {
-			parts.push(`stack=${stackWithoutRowValues(err.stack).split('\n').slice(0, 5).join('\n')}`);
+			parts.push(`stack=${stackWithoutRowValues(err.stack, err).split('\n').slice(0, 5).join('\n')}`);
 		}
 
 		return parts.join(' ');
@@ -94,9 +94,10 @@ function maskNumbers(value: string): string {
 	return masked + value.slice(end);
 }
 
-function stackWithoutRowValues(stack: string): string {
-	const framesFrom = stack.search(STACK_FRAME);
-	if (framesFrom === -1) return withoutRowValues(stack);
-	const frames = stack.slice(framesFrom).split('\n').map(withoutRowValues).join('\n');
-	return withoutRowValues(stack.slice(0, framesFrom)) + frames;
+function stackWithoutRowValues(stack: string, { name, message }: Error): string {
+	const header = message ? `${name}: ${message}` : name;
+	const frames = stack.slice(header.length).split('\n');
+	const framesOnly = frames[0] === '' && frames.slice(1).every((line) => STACK_FRAME.test(line));
+	if (!stack.startsWith(header) || !framesOnly) return withoutRowValues(stack);
+	return withoutRowValues(header) + frames.map(withoutRowValues).join('\n');
 }

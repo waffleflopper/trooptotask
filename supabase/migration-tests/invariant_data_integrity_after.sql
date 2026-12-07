@@ -6,14 +6,16 @@ SELECT results_eq(
   $$SELECT id FROM public.daily_assignments
     WHERE organization_id = 'c4d10000-0000-4000-8000-000000000101' ORDER BY id$$,
   $$VALUES ('c4d10000-0000-4000-8000-000000000501'::uuid), ('c4d10000-0000-4000-8000-000000000504'::uuid),
-    ('c4d10000-0000-4000-8000-000000000505'::uuid), ('c4d10000-0000-4000-8000-000000000506'::uuid)$$,
-  'the upgrade removes the daily assignments of a deleted Person and a deleted Group dated at or after the latest date on Earth and keeps the others, including past days');
+    ('c4d10000-0000-4000-8000-000000000505'::uuid), ('c4d10000-0000-4000-8000-000000000506'::uuid),
+    ('c4d10000-0000-4000-8000-000000000508'::uuid)$$,
+  'the upgrade removes the daily assignments of a deleted Person and a deleted Group dated after the latest date on Earth and keeps the others, including that date and past days');
 SELECT results_eq(
   $$SELECT id, to_jsonb(a) FROM public.daily_assignments a
     WHERE organization_id = 'c4d10000-0000-4000-8000-000000000101' ORDER BY id$$,
   $$SELECT id, saved FROM upgrade_fixture.invariant_assignments_before
     WHERE id IN ('c4d10000-0000-4000-8000-000000000501', 'c4d10000-0000-4000-8000-000000000504',
-      'c4d10000-0000-4000-8000-000000000505', 'c4d10000-0000-4000-8000-000000000506') ORDER BY id$$,
+      'c4d10000-0000-4000-8000-000000000505', 'c4d10000-0000-4000-8000-000000000506',
+      'c4d10000-0000-4000-8000-000000000508') ORDER BY id$$,
   'the kept daily assignments are unchanged');
 SELECT results_eq(
   $$SELECT resource_id, user_id IS NULL FROM public.audit_logs

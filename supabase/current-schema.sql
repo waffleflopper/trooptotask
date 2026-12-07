@@ -2044,7 +2044,7 @@ BEGIN
   USING deleted_assignees AS deleted
   WHERE assignment.organization_id = deleted.organization_id
     AND assignment.assignee_id = deleted.id::text
-    AND assignment.date >= calendar_private.latest_local_date(pg_catalog.now());
+    AND assignment.date > calendar_private.latest_local_date(pg_catalog.now());
   RETURN NULL;
 END;
 $$;

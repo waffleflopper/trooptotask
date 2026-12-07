@@ -1,16 +1,14 @@
 -- A daily assignment names its assignee in a text column with no foreign key, so deleting a Person or a Group left the
 -- row behind. The row no longer resolved through personnel or groups, so nobody could see or clear it, and its slot
 -- (organization, assignment type, date) stayed taken for every member. Deleting the assignee now deletes its daily
--- assignments dated on or after the latest calendar day anywhere on Earth, in the same statement, whoever deletes it.
+-- assignments dated after the latest calendar day anywhere on Earth, in the same statement, whoever deletes it.
 -- The trigger is SECURITY DEFINER because the deleting member may not hold calendar edit access to the assignee's lane.
 --
--- Earlier days stay. They are served duty: the duty roster reads a deleted assignee's past days
--- (list_roster_detail_days, roster_form_effective_start) and a form stays locked by duty a deleted Person served.
--- The Organization has no time zone, and a member's day can be a day ahead of the UTC date (Guam is 10 hours ahead, so
--- at 00:30 on December 2 there the UTC date is still December 1, and the roster already counts a December 1
--- assignment as served). The cutoff is therefore the date it is now at UTC+14, the farthest-ahead zone. A row dated
--- on or after that day is not past in any zone. A row dated before it may be today for a member far behind UTC, and it
--- stays like any other past day.
+-- That day and earlier days stay. They can be served duty: the duty roster reads a deleted assignee's days through the
+-- operator's local today (list_roster_detail_days, roster_form_effective_start) and a form stays locked by duty a
+-- deleted Person served. The Organization has no time zone, and a member's day can be ahead of the UTC date. The cutoff
+-- is therefore the date it is now at UTC+14, the farthest-ahead zone. A row dated after it has not started anywhere. A
+-- row dated on it is already today for a member there.
 --
 -- Deleting the assignee also races a save that still sees it. The delete only reaches the rows committed when its
 -- trigger runs, so an assignment inserted by a transaction that read the assignee before the delete committed would
@@ -39,7 +37,7 @@ BEGIN
   USING deleted_assignees AS deleted
   WHERE assignment.organization_id = deleted.organization_id
     AND assignment.assignee_id = deleted.id::text
-    AND assignment.date >= calendar_private.latest_local_date(pg_catalog.now());
+    AND assignment.date > calendar_private.latest_local_date(pg_catalog.now());
   RETURN NULL;
 END;
 $$;
@@ -543,11 +541,11 @@ BEGIN
 END;
 $_$;
 
--- One-time cleanup of the slots earlier deletions already locked: assignments dated on or after that cutoff whose
+-- One-time cleanup of the slots earlier deletions already locked: assignments dated after that cutoff whose
 -- assignee is neither a Person nor a Group of their own Organization. The audit trigger records each removal as a
--- cleared assignment with no member named. Earlier assignments of deleted assignees stay, as above.
+-- cleared assignment with no member named. Other assignments of deleted assignees stay, as above.
 DELETE FROM public.daily_assignments AS assignment
-WHERE assignment.date >= calendar_private.latest_local_date(pg_catalog.now())
+WHERE assignment.date > calendar_private.latest_local_date(pg_catalog.now())
   AND NOT EXISTS (
     SELECT 1 FROM public.personnel AS person
     WHERE person.organization_id = assignment.organization_id AND person.id::text = assignment.assignee_id)

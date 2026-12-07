@@ -284,7 +284,7 @@ SELECT is(
   0, 'DB-C2: the owner deletes the archived Person and the Group through the table policies');
 SELECT is(
   (SELECT count(*)::integer FROM public.daily_assignments WHERE organization_id = pg_temp.u(101) AND date = '2029-03-01'),
-  0, 'DB-C2: deleting a Person and a Group removes the daily assignments, dated today or later, that named them');
+  0, 'DB-C2: deleting a Person and a Group removes the future daily assignments that named them');
 SELECT is(
   (SELECT count(*)::integer FROM public.daily_assignments WHERE organization_id = pg_temp.u(101) AND date = '2020-03-01'),
   2, 'DB-C2: daily assignments of earlier days stay as served duty');
@@ -298,7 +298,7 @@ SELECT is(calendar_private.latest_local_date('2030-12-01 09:59:59+00'), '2030-12
 SELECT is(calendar_private.latest_local_date('2030-12-01 10:00:00+00'), '2030-12-02'::date,
   'DB-C2: at 10:00 UTC the farthest-ahead zone is on the next date');
 SELECT is(calendar_private.latest_local_date('2030-12-01 14:30:00+00'), '2030-12-02'::date,
-  'DB-C2: at 00:30 on December 2 in Guam the cutoff is December 2, so December 1 is past');
+  'DB-C2: at 00:30 on December 2 in Guam the cutoff is December 2');
 SET LOCAL TIME ZONE 'Pacific/Pago_Pago';
 SELECT is(calendar_private.latest_local_date('2030-12-01 10:00:00+00'), '2030-12-02'::date,
   'DB-C2: the cutoff does not depend on the session time zone');
@@ -307,7 +307,7 @@ SELECT is_empty(
   $$ SELECT instant, zone.name FROM generate_series('2030-12-01'::timestamptz, '2030-12-03', interval '30 minutes') AS instant,
        pg_timezone_names AS zone
      WHERE (instant AT TIME ZONE zone.name)::date > calendar_private.latest_local_date(instant) $$,
-  'DB-C2: no time zone is ever on a later date than the cutoff, so a row before it is past everywhere');
+  'DB-C2: no time zone is ever on a later date than the cutoff, so a row after it has not started anywhere');
 SELECT is_empty(
   $$ SELECT instant FROM generate_series('2030-12-01'::timestamptz, '2030-12-03', interval '30 minutes') AS instant
      WHERE NOT EXISTS (
@@ -324,8 +324,8 @@ INSERT INTO public.daily_assignments (id, organization_id, assignment_type_id, d
 DELETE FROM public.personnel WHERE id = pg_temp.u(306);
 SELECT results_eq(
   $$ SELECT id FROM public.daily_assignments WHERE id IN (pg_temp.u(931), pg_temp.u(932), pg_temp.u(933)) ORDER BY id $$,
-  $$ VALUES (pg_temp.u(931)) $$,
-  'DB-C2: deleting a Person keeps the day before the cutoff and removes the cutoff day and later');
+  $$ VALUES (pg_temp.u(931)), (pg_temp.u(932)) $$,
+  'DB-C2: deleting a Person keeps the cutoff day and the day before it, and removes the day after it');
 
 SELECT throws_ok(
   $$ INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id)

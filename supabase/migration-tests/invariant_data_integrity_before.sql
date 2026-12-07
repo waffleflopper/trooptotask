@@ -31,10 +31,12 @@ INSERT INTO public.daily_assignments (id, organization_id, assignment_type_id, d
   ('c4d10000-0000-4000-8000-000000000506', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000401',
     (((now() AT TIME ZONE 'UTC') + interval '14 hours')::date - 2), 'c4d10000-0000-4000-8000-000000000302'),
   ('c4d10000-0000-4000-8000-000000000507', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000401',
-    (((now() AT TIME ZONE 'UTC') + interval '14 hours')::date + 1), 'c4d10000-0000-4000-8000-000000000302');
--- Deleting the assignees before the upgrade leaves rows 502, 503, 505, 506 and 507 orphaned, as production deletions did.
--- Rows 505 and 506 are past days in every time zone, which the upgrade keeps as served duty. Row 507 is later than the
--- latest date on Earth, so the upgrade removes it.
+    (((now() AT TIME ZONE 'UTC') + interval '14 hours')::date + 2), 'c4d10000-0000-4000-8000-000000000302'),
+  ('c4d10000-0000-4000-8000-000000000508', 'c4d10000-0000-4000-8000-000000000101', 'c4d10000-0000-4000-8000-000000000401',
+    (((now() AT TIME ZONE 'UTC') + interval '14 hours')::date), 'c4d10000-0000-4000-8000-000000000302');
+-- Deleting the assignees before the upgrade leaves rows 502, 503, 505, 506, 507 and 508 orphaned, as production deletions
+-- did. Rows 505 and 506 are past days in every time zone and row 508 is on the latest date on Earth, so the upgrade keeps
+-- them as served duty. Row 507 is later than that date, so the upgrade removes it.
 DELETE FROM public.personnel WHERE id = 'c4d10000-0000-4000-8000-000000000302';
 DELETE FROM public.groups WHERE id = 'c4d10000-0000-4000-8000-000000000202';
 
@@ -62,7 +64,7 @@ CREATE TABLE upgrade_fixture.invariant_assignments_before AS
 DO $$
 BEGIN
   IF (SELECT count(*) FROM upgrade_fixture.invariant_rating_before) <> 3
-    OR (SELECT count(*) FROM upgrade_fixture.invariant_assignments_before) <> 7 THEN
+    OR (SELECT count(*) FROM upgrade_fixture.invariant_assignments_before) <> 8 THEN
     RAISE EXCEPTION 'Invariant data integrity upgrade fixture is incomplete';
   END IF;
 END;

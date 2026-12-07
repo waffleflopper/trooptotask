@@ -2259,6 +2259,47 @@ $$;
 ALTER FUNCTION calendar_private.lock_daily_assignment_assignee() OWNER TO postgres;
 
 --
+-- Name: lock_daily_assignment_assignees(uuid, text[], text[]); Type: FUNCTION; Schema: calendar_private; Owner: postgres
+--
+
+CREATE FUNCTION calendar_private.lock_daily_assignment_assignees(p_organization_id uuid, p_named text[], p_displaced text[]) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE
+  v_people text[];
+  v_groups text[];
+BEGIN
+  IF public.member_access_has_capability(p_organization_id, 'calendar', 'operate') IS NOT TRUE THEN
+    RAISE EXCEPTION 'Calendar assignment operation is not allowed' USING ERRCODE = '42501';
+  END IF;
+  PERFORM 1 FROM public.organizations AS organization WHERE organization.id = p_organization_id FOR KEY SHARE;
+  SELECT coalesce(pg_catalog.array_agg(locked.id), '{}') INTO v_people FROM (
+    SELECT person.id::text AS id FROM public.personnel AS person
+    WHERE person.organization_id = p_organization_id AND person.id::text = ANY(p_named || p_displaced)
+    ORDER BY person.id
+    FOR KEY SHARE
+  ) AS locked;
+  SELECT coalesce(pg_catalog.array_agg(locked.id), '{}') INTO v_groups FROM (
+    SELECT team.id::text AS id FROM public.groups AS team
+    WHERE team.organization_id = p_organization_id AND team.id::text = ANY(p_named || p_displaced)
+    ORDER BY team.id
+    FOR KEY SHARE
+  ) AS locked;
+  IF EXISTS (
+    SELECT 1 FROM pg_catalog.unnest(p_named) AS named(id)
+    WHERE pg_catalog.btrim(named.id) <> '' AND named.id <> ALL(v_people || v_groups)
+  ) THEN
+    RAISE EXCEPTION 'The assignee of a daily assignment must be a Person or Group of its Organization'
+      USING ERRCODE = '23503';
+  END IF;
+END;
+$$;
+
+
+ALTER FUNCTION calendar_private.lock_daily_assignment_assignees(p_organization_id uuid, p_named text[], p_displaced text[]) OWNER TO postgres;
+
+--
 -- Name: open_roster_form(); Type: FUNCTION; Schema: calendar_private; Owner: postgres
 --
 
@@ -11970,13 +12011,30 @@ BEGIN
     ) AS affected ORDER BY day
   );
 
-  -- Lock empty days too; row locks alone cannot serialize competing inserts.
   FOREACH affected_date IN ARRAY affected_days
   LOOP
     PERFORM pg_catalog.pg_advisory_xact_lock(
       pg_catalog.hashtext(p_organization_id::text), pg_catalog.hashtext(affected_date::text)
     );
   END LOOP;
+
+  PERFORM calendar_private.lock_daily_assignment_assignees(
+    p_organization_id,
+    ARRAY(
+      SELECT item.assignee_id FROM jsonb_to_recordset(normalized_slots)
+        AS item(date date, assignment_type_id uuid, assignee_id text)
+    ),
+    ARRAY(
+      SELECT existing.assignee_id FROM public.daily_assignments AS existing
+      WHERE existing.organization_id = p_organization_id
+        AND existing.date = ANY(affected_days)
+        AND (existing.date = ANY(p_replace_days) OR EXISTS (
+          SELECT 1 FROM jsonb_to_recordset(normalized_slots)
+            AS item(date date, assignment_type_id uuid, assignee_id text)
+          WHERE item.date = existing.date AND item.assignment_type_id = existing.assignment_type_id
+        ))
+    )
+  );
 
   IF calendar_private.can_replace_daily_assignment_rows(
     p_organization_id, p_replace_days, normalized_slots
@@ -14453,6 +14511,8 @@ BEGIN
     PERFORM pg_catalog.pg_advisory_xact_lock(
       pg_catalog.hashtext(p_organization_id::text), pg_catalog.hashtext(affected_date::text));
   END LOOP;
+  PERFORM calendar_private.lock_daily_assignment_assignees(
+    p_organization_id, ARRAY[p_first_was, p_second_was], '{}');
   PERFORM 1 FROM public.daily_assignments a
   WHERE a.organization_id = p_organization_id AND a.assignment_type_id = p_assignment_type_id
     AND a.date IN (p_first_date, p_second_date) ORDER BY a.date FOR UPDATE;
@@ -14861,6 +14921,8 @@ BEGIN
     PERFORM pg_catalog.pg_advisory_xact_lock(
       pg_catalog.hashtext(p_organization_id::text), pg_catalog.hashtext(affected_date::text));
   END LOOP;
+  PERFORM calendar_private.lock_daily_assignment_assignees(
+    p_organization_id, ARRAY[swap_row.first_held_by, swap_row.second_held_by], '{}');
   PERFORM 1 FROM public.daily_assignments a
   WHERE a.organization_id = p_organization_id AND a.assignment_type_id = swap_row.assignment_type_id
     AND a.date IN (swap_row.first_date, swap_row.second_date) ORDER BY a.date FOR UPDATE;
@@ -22976,6 +23038,14 @@ REVOKE ALL ON FUNCTION calendar_private.lock_calendar_tasking_for_list_write(p_o
 --
 
 REVOKE ALL ON FUNCTION calendar_private.lock_daily_assignment_assignee() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION lock_daily_assignment_assignees(p_organization_id uuid, p_named text[], p_displaced text[]); Type: ACL; Schema: calendar_private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION calendar_private.lock_daily_assignment_assignees(p_organization_id uuid, p_named text[], p_displaced text[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION calendar_private.lock_daily_assignment_assignees(p_organization_id uuid, p_named text[], p_displaced text[]) TO authenticated;
 
 
 --

@@ -362,6 +362,44 @@ SELECT is(
   (SELECT count(*)::integer FROM public.daily_assignments WHERE organization_id = pg_temp.u(101) AND date = '2029-03-01'),
   2, 'DB-C2: both freed slots hold their new assignees');
 
+SELECT pg_temp.act(3);
+SET LOCAL ROLE authenticated;
+SELECT throws_ok(
+  $$ SELECT calendar_private.lock_daily_assignment_assignees(pg_temp.u(101), ARRAY[pg_temp.u(301)::text], ARRAY[]::text[]) $$,
+  '42501', 'Calendar assignment operation is not allowed',
+  'DB-C2: a viewer cannot lock assignees by calling the lock directly');
+RESET ROLE;
+
+INSERT INTO public.personnel (id, organization_id, group_id, rank, first_name, last_name, slug) VALUES
+  (pg_temp.u(307), pg_temp.u(101), pg_temp.u(202), 'SPC', 'Departing', 'Swapper', 'invariant-departing-swapper'),
+  (pg_temp.u(308), pg_temp.u(101), pg_temp.u(202), 'SPC', 'Staying', 'Swapper', 'invariant-staying-swapper');
+INSERT INTO public.assignment_types (id, organization_id, name, short_name, assign_to)
+VALUES (pg_temp.u(403), pg_temp.u(101), 'Swapped Duty', 'SD', 'personnel');
+INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id) VALUES
+  (pg_temp.u(101), pg_temp.u(403), (now() AT TIME ZONE 'UTC')::date - 1, pg_temp.u(307)::text),
+  (pg_temp.u(101), pg_temp.u(403), '2029-06-10', pg_temp.u(308)::text);
+SELECT pg_temp.act(1);
+SET LOCAL ROLE authenticated;
+SELECT lives_ok(
+  $$ SELECT public.swap_roster_days(pg_temp.u(101), pg_temp.u(403),
+       (now() AT TIME ZONE 'UTC')::date - 1, pg_temp.u(307)::text, '2029-06-10', pg_temp.u(308)::text,
+       (now() AT TIME ZONE 'UTC')::date - 1) $$,
+  'DB-C2: the owner swaps a day that will be past with a future day');
+SELECT results_eq(
+  $$ SELECT first_held_by, second_held_by FROM public.roster_swaps WHERE assignment_type_id = pg_temp.u(403) $$,
+  $$ VALUES (pg_temp.u(307)::text, pg_temp.u(308)::text) $$,
+  'DB-C2: while the swap stands the earlier day is credited to the Person who traded it away');
+SELECT public.archive_personnel(pg_temp.u(101), ARRAY[pg_temp.u(307)], '2030-01-01T00:00:00Z');
+DELETE FROM public.personnel WHERE id = pg_temp.u(307);
+RESET ROLE;
+SELECT results_eq(
+  $$ SELECT date, assignee_id FROM public.daily_assignments WHERE assignment_type_id = pg_temp.u(403) $$,
+  $$ VALUES ((now() AT TIME ZONE 'UTC')::date - 1, pg_temp.u(308)::text) $$,
+  'DB-C2: deleting a swapper removes their own future day and keeps the served day with who served it');
+SELECT is_empty(
+  $$ SELECT id FROM public.roster_swaps WHERE assignment_type_id = pg_temp.u(403) $$,
+  'DB-C2: the swap ends, so the served day is credited to the Soldier who served it');
+
 INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id)
 VALUES (pg_temp.u(101), pg_temp.u(402), '2029-04-01', pg_temp.u(203)::text);
 SELECT throws_ok(

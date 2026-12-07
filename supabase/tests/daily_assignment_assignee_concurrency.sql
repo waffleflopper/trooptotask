@@ -5,7 +5,7 @@ SELECT no_plan();
 
 SELECT dblink_connect(name, 'hostaddr=' || host(inet_server_addr()) || ' port=' || current_setting('port') ||
   ' user=postgres password=postgres dbname=' || current_database() || ' application_name=t3_assignee_' || name)
-FROM (VALUES ('fixture'), ('deleter'), ('saver')) connections(name);
+FROM (VALUES ('fixture'), ('deleter'), ('saver'), ('blocker')) connections(name);
 SELECT dblink_exec(name, $$SET statement_timeout='10s'$$)
 FROM (VALUES ('deleter'), ('saver')) connections(name);
 
@@ -59,6 +59,15 @@ BEGIN
   PERFORM dblink_exec(connection_name, 'SET LOCAL ROLE authenticated');
   PERFORM dblink_exec(connection_name,
     $$SET LOCAL request.jwt.claim.sub='a5510000-0000-4000-8000-000000000001'$$);
+END $fn$;
+
+CREATE FUNCTION pg_temp.assignee_outcome(connection_name text) RETURNS text LANGUAGE plpgsql AS $fn$
+DECLARE outcome text;
+BEGIN
+  PERFORM * FROM dblink_get_result(connection_name, false) AS result(value text);
+  outcome := dblink_error_message(connection_name);
+  PERFORM * FROM dblink_get_result(connection_name, false) AS result(value text);
+  RETURN outcome;
 END $fn$;
 
 SELECT dblink_exec('deleter', 'BEGIN');
@@ -142,10 +151,264 @@ SELECT is((SELECT kept FROM dblink('fixture', $query$
 $query$) AS result(kept text)), 'a5510000-0000-4000-8000-000000000202',
   'the assignment keeps the Group it already named');
 
+SELECT dblink_exec('fixture', $fixture$
+  INSERT INTO public.groups(id,organization_id,name) VALUES
+    ('a5510000-0000-4000-8000-000000000205','a5510000-0000-4000-8000-000000000101','Nested Parent'),
+    ('a5510000-0000-4000-8000-000000000206','a5510000-0000-4000-8000-000000000101','Saved First Group');
+  INSERT INTO public.groups(id,organization_id,name,parent_id) VALUES
+    ('a5510000-0000-4000-8000-000000000204','a5510000-0000-4000-8000-000000000101','Nested Child','a5510000-0000-4000-8000-000000000205');
+  INSERT INTO public.personnel(id,organization_id,group_id,rank,first_name,last_name,mos,slug) VALUES
+    ('a5510000-0000-4000-8000-000000000310','a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000205','SGT','Race','Person 310','68W','assignee-race-310'),
+    ('a5510000-0000-4000-8000-000000000311','a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000202','SGT','Race','Person 311','68W','assignee-race-311'),
+    ('a5510000-0000-4000-8000-000000000312','a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000202','SGT','Race','Person 312','68W','assignee-race-312'),
+    ('a5510000-0000-4000-8000-000000000313','a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000202','SGT','Race','Person 313','68W','assignee-race-313'),
+    ('a5510000-0000-4000-8000-000000000314','a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000202','SGT','Race','Person 314','68W','assignee-race-314'),
+    ('a5510000-0000-4000-8000-000000000315','a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000202','SGT','Race','Person 315','68W','assignee-race-315'),
+    ('a5510000-0000-4000-8000-000000000316','a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000202','SGT','Race','Person 316','68W','assignee-race-316');
+  UPDATE public.personnel SET archived_at=now() WHERE id='a5510000-0000-4000-8000-000000000312';
+  INSERT INTO public.rating_scheme_entries(
+    id,organization_id,rated_person_id,eval_type,reviewer_person_id,rating_period_start,rating_period_end) VALUES
+    ('a5510000-0000-4000-8000-000000000701','a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000311','NCOER','a5510000-0000-4000-8000-000000000312','2030-01-01','2030-12-31'),
+    ('a5510000-0000-4000-8000-000000000702','a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000311','NCOER','a5510000-0000-4000-8000-000000000314','2030-01-01','2030-12-31'),
+    ('a5510000-0000-4000-8000-000000000703','a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000311','NCOER','a5510000-0000-4000-8000-000000000315','2030-01-01','2030-12-31'),
+    ('a5510000-0000-4000-8000-000000000704','a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000311','NCOER','a5510000-0000-4000-8000-000000000316','2030-01-01','2030-12-31');
+  INSERT INTO public.daily_assignments(organization_id,assignment_type_id,date,assignee_id) VALUES
+    ('a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000402','2030-07-01','a5510000-0000-4000-8000-000000000205'),
+    ('a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000401','2030-07-03','a5510000-0000-4000-8000-000000000312'),
+    ('a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000401','2030-08-01','a5510000-0000-4000-8000-000000000313'),
+    ('a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000401','2030-08-02','a5510000-0000-4000-8000-000000000313'),
+    ('a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000401','2030-09-01','a5510000-0000-4000-8000-000000000314'),
+    ('a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000401','2030-09-08','a5510000-0000-4000-8000-000000000311'),
+    ('a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000401','2030-10-01','a5510000-0000-4000-8000-000000000311'),
+    ('a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000401','2030-10-08','a5510000-0000-4000-8000-000000000315'),
+    ('a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000401','2030-11-01','a5510000-0000-4000-8000-000000000316');
+  INSERT INTO public.roster_swaps(id,organization_id,assignment_type_id,first_date,first_held_by,first_source,
+    second_date,second_held_by,second_source) VALUES
+    ('a5510000-0000-4000-8000-000000000801','a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000401','2030-08-02','a5510000-0000-4000-8000-000000000313','manual','2030-08-09','a5510000-0000-4000-8000-000000000311','manual'),
+    ('a5510000-0000-4000-8000-000000000802','a5510000-0000-4000-8000-000000000101','a5510000-0000-4000-8000-000000000401','2030-10-01','a5510000-0000-4000-8000-000000000315','manual','2030-10-08','a5510000-0000-4000-8000-000000000311','manual');
+$fixture$);
+SELECT dblink_exec('blocker', 'BEGIN');
+SELECT * FROM dblink('blocker', $call$
+  SELECT id::text FROM public.personnel WHERE id='a5510000-0000-4000-8000-000000000310' FOR UPDATE
+$call$) AS result(id text);
+SELECT pg_temp.assignee_session('deleter');
+SELECT dblink_send_query('deleter', $call$
+  SELECT public.delete_group_with_reassignment(
+    'a5510000-0000-4000-8000-000000000101', 'a5510000-0000-4000-8000-000000000205', 'a5510000-0000-4000-8000-000000000202')
+$call$);
+SELECT ok(pg_temp.assignee_waits('deleter', 'blocker'),
+  'a nested Group deletion holds the parent Group before it reaches any daily assignment');
+SELECT pg_temp.assignee_session('saver');
+SELECT dblink_send_query('saver', $call$
+  SELECT count(*) FROM public.replace_daily_assignment_slots(
+    'a5510000-0000-4000-8000-000000000101', '{}'::date[],
+    '[{"date":"2030-07-01","assignment_type_id":"a5510000-0000-4000-8000-000000000402","assignee_id":"a5510000-0000-4000-8000-000000000204"},{"date":"2030-07-02","assignment_type_id":"a5510000-0000-4000-8000-000000000402","assignee_id":"a5510000-0000-4000-8000-000000000205"}]'::jsonb)
+$call$);
+SELECT ok(pg_temp.assignee_waits('saver', 'deleter'),
+  'a save of two slots naming both Groups waits for the deletion');
+SELECT dblink_exec('blocker', 'ROLLBACK');
+SELECT is(pg_temp.assignee_outcome('deleter'), 'OK',
+  'the Group deletion is not deadlocked by the save of two slots');
+SELECT dblink_exec('deleter', 'COMMIT');
+SELECT ok(pg_temp.assignee_outcome('saver') LIKE '%must be a Person or Group of its Organization%',
+  'the save of two slots is refused once the Group deletion commits');
+SELECT dblink_exec('saver', 'ROLLBACK');
+SELECT is((SELECT held FROM dblink('fixture', $query$
+  SELECT coalesce(string_agg(date::text || '=' || right(assignee_id, 3), ',' ORDER BY date), '')
+  FROM public.daily_assignments WHERE organization_id='a5510000-0000-4000-8000-000000000101'
+    AND assignee_id IN ('a5510000-0000-4000-8000-000000000204','a5510000-0000-4000-8000-000000000205')
+$query$) AS result(held text)), '',
+  'no daily assignment names either deleted Group');
+SELECT dblink_exec('blocker', 'BEGIN');
+SELECT * FROM dblink('blocker', $call$
+  SELECT id::text FROM public.rating_scheme_entries WHERE id='a5510000-0000-4000-8000-000000000701' FOR UPDATE
+$call$) AS result(id text);
+SELECT pg_temp.assignee_session('deleter');
+SELECT dblink_send_query('deleter', $call$
+  WITH removed AS (
+    DELETE FROM public.personnel WHERE id='a5510000-0000-4000-8000-000000000312' RETURNING id
+  ) SELECT count(*) FROM removed
+$call$);
+SELECT ok(pg_temp.assignee_waits('deleter', 'blocker'),
+  'an archived Person deletion holds the Person before it reaches any daily assignment');
+SELECT pg_temp.assignee_session('saver');
+SELECT dblink_send_query('saver', $call$
+  SELECT count(*) FROM public.replace_daily_assignment_slots(
+    'a5510000-0000-4000-8000-000000000101', '{}'::date[],
+    '[{"date":"2030-07-03","assignment_type_id":"a5510000-0000-4000-8000-000000000401","assignee_id":"a5510000-0000-4000-8000-000000000311"},{"date":"2030-07-04","assignment_type_id":"a5510000-0000-4000-8000-000000000401","assignee_id":"a5510000-0000-4000-8000-000000000312"}]'::jsonb)
+$call$);
+SELECT ok(pg_temp.assignee_waits('saver', 'deleter'),
+  'a save of two slots naming the archived Person waits for the deletion');
+SELECT dblink_exec('blocker', 'ROLLBACK');
+SELECT is(pg_temp.assignee_outcome('deleter'), 'OK',
+  'the Person deletion is not deadlocked by the save of two slots');
+SELECT dblink_exec('deleter', 'COMMIT');
+SELECT ok(pg_temp.assignee_outcome('saver') LIKE '%must be a Person or Group of its Organization%',
+  'the save of two slots is refused once the Person deletion commits');
+SELECT dblink_exec('saver', 'ROLLBACK');
+SELECT is((SELECT held FROM dblink('fixture', $query$
+  SELECT coalesce(string_agg(date::text || '=' || right(assignee_id, 3), ',' ORDER BY date), '')
+  FROM public.daily_assignments WHERE organization_id='a5510000-0000-4000-8000-000000000101'
+    AND date IN ('2030-07-03','2030-07-04')
+$query$) AS result(held text)), '',
+  'the refused save writes neither slot');
+SELECT pg_temp.assignee_session('saver');
+SELECT is((SELECT saved FROM dblink('saver', $call$
+  SELECT count(*) FROM public.replace_daily_assignment_slots(
+    'a5510000-0000-4000-8000-000000000101', '{}'::date[],
+    '[{"date":"2030-07-10","assignment_type_id":"a5510000-0000-4000-8000-000000000402","assignee_id":"a5510000-0000-4000-8000-000000000206"},{"date":"2030-07-11","assignment_type_id":"a5510000-0000-4000-8000-000000000402","assignee_id":"a5510000-0000-4000-8000-000000000206"}]'::jsonb)
+$call$) AS result(saved integer)), 2, 'a save of two slots for a Group has not committed');
+SELECT pg_temp.assignee_session('deleter');
+SELECT dblink_send_query('deleter', $call$
+  SELECT public.delete_group_with_reassignment(
+    'a5510000-0000-4000-8000-000000000101', 'a5510000-0000-4000-8000-000000000206', 'a5510000-0000-4000-8000-000000000202')
+$call$);
+SELECT ok(pg_temp.assignee_waits('deleter', 'saver'),
+  'deleting that Group waits for the save');
+SELECT dblink_exec('saver', 'COMMIT');
+SELECT is(pg_temp.assignee_outcome('deleter'), 'OK',
+  'the Group deletion that waited completes');
+SELECT dblink_exec('deleter', 'COMMIT');
+SELECT is((SELECT held FROM dblink('fixture', $query$
+  SELECT coalesce(string_agg(date::text || '=' || right(assignee_id, 3), ',' ORDER BY date), '')
+  FROM public.daily_assignments WHERE organization_id='a5510000-0000-4000-8000-000000000101'
+    AND assignee_id='a5510000-0000-4000-8000-000000000206'
+$query$) AS result(held text)), '',
+  'the Group deletion that waited removes both committed assignments');
+SELECT dblink_exec('blocker', 'BEGIN');
+SELECT * FROM dblink('blocker', $call$
+  SELECT id::text FROM public.roster_swaps WHERE id='a5510000-0000-4000-8000-000000000801' FOR UPDATE
+$call$) AS result(id text);
+SELECT pg_temp.assignee_session('saver');
+SELECT dblink_send_query('saver', $call$
+  SELECT count(*) FROM public.replace_daily_assignment_slots(
+    'a5510000-0000-4000-8000-000000000101', '{}'::date[],
+    '[{"date":"2030-08-01","assignment_type_id":"a5510000-0000-4000-8000-000000000401","assignee_id":"a5510000-0000-4000-8000-000000000311"},{"date":"2030-08-02","assignment_type_id":"a5510000-0000-4000-8000-000000000401","assignee_id":""}]'::jsonb)
+$call$);
+SELECT ok(pg_temp.assignee_waits('saver', 'blocker'),
+  'a save moving a Person off two days is held after the clear, before the reassignment');
+SELECT dblink_exec('deleter', 'BEGIN');
+SELECT dblink_send_query('deleter', $call$
+  WITH removed AS (
+    DELETE FROM public.personnel WHERE id='a5510000-0000-4000-8000-000000000313' RETURNING id
+  ) SELECT count(*) FROM removed
+$call$);
+SELECT ok(pg_temp.assignee_waits('deleter', 'saver'),
+  'deleting the Person who held both days waits for that save');
+SELECT dblink_exec('blocker', 'ROLLBACK');
+SELECT is(pg_temp.assignee_outcome('saver'), 'OK',
+  'a save that only takes a Person off their days is not deadlocked by deleting them');
+SELECT dblink_exec('saver', 'COMMIT');
+SELECT is(pg_temp.assignee_outcome('deleter'), 'OK',
+  'the deletion of the Person the save moved off completes');
+SELECT dblink_exec('deleter', 'COMMIT');
+SELECT is((SELECT held FROM dblink('fixture', $query$
+  SELECT coalesce(string_agg(date::text || '=' || right(assignee_id, 3), ',' ORDER BY date), '')
+  FROM public.daily_assignments WHERE organization_id='a5510000-0000-4000-8000-000000000101'
+    AND date IN ('2030-08-01','2030-08-02')
+$query$) AS result(held text)), '2030-08-01=311',
+  'the save is committed as written and nothing names the deleted Person');
+SELECT dblink_exec('blocker', 'BEGIN');
+SELECT * FROM dblink('blocker', $call$
+  SELECT id::text FROM public.rating_scheme_entries WHERE id='a5510000-0000-4000-8000-000000000702' FOR UPDATE
+$call$) AS result(id text);
+SELECT dblink_exec('deleter', 'BEGIN');
+SELECT dblink_send_query('deleter', $call$
+  WITH removed AS (
+    DELETE FROM public.personnel WHERE id='a5510000-0000-4000-8000-000000000314' RETURNING id
+  ) SELECT count(*) FROM removed
+$call$);
+SELECT ok(pg_temp.assignee_waits('deleter', 'blocker'),
+  'the swapping Person deletion holds the Person');
+SELECT pg_temp.assignee_session('saver');
+SELECT dblink_send_query('saver', $call$
+  SELECT public.swap_roster_days('a5510000-0000-4000-8000-000000000101', 'a5510000-0000-4000-8000-000000000401',
+    '2030-09-01', 'a5510000-0000-4000-8000-000000000314', '2030-09-08', 'a5510000-0000-4000-8000-000000000311', (now() AT TIME ZONE 'UTC')::date)
+$call$);
+SELECT ok(pg_temp.assignee_waits('saver', 'deleter'),
+  'a duty swap naming the Person waits for the deletion');
+SELECT dblink_exec('blocker', 'ROLLBACK');
+SELECT is(pg_temp.assignee_outcome('deleter'), 'OK',
+  'the Person deletion is not deadlocked by the duty swap');
+SELECT dblink_exec('deleter', 'COMMIT');
+SELECT ok(pg_temp.assignee_outcome('saver') LIKE '%must be a Person or Group of its Organization%',
+  'the duty swap is refused once the deletion commits');
+SELECT dblink_exec('saver', 'ROLLBACK');
+SELECT is((SELECT held FROM dblink('fixture', $query$
+  SELECT coalesce(string_agg(date::text || '=' || right(assignee_id, 3), ',' ORDER BY date), '')
+  FROM public.daily_assignments WHERE organization_id='a5510000-0000-4000-8000-000000000101'
+    AND date IN ('2030-09-01','2030-09-08')
+$query$) AS result(held text)), '2030-09-08=311',
+  'the refused swap moves nothing');
+SELECT dblink_exec('blocker', 'BEGIN');
+SELECT * FROM dblink('blocker', $call$
+  SELECT id::text FROM public.rating_scheme_entries WHERE id='a5510000-0000-4000-8000-000000000703' FOR UPDATE
+$call$) AS result(id text);
+SELECT dblink_exec('deleter', 'BEGIN');
+SELECT dblink_send_query('deleter', $call$
+  WITH removed AS (
+    DELETE FROM public.personnel WHERE id='a5510000-0000-4000-8000-000000000315' RETURNING id
+  ) SELECT count(*) FROM removed
+$call$);
+SELECT ok(pg_temp.assignee_waits('deleter', 'blocker'),
+  'the deletion of a Person in a standing swap holds the Person');
+SELECT pg_temp.assignee_session('saver');
+SELECT dblink_send_query('saver', $call$
+  SELECT public.undo_roster_swap('a5510000-0000-4000-8000-000000000101', 'a5510000-0000-4000-8000-000000000802', (now() AT TIME ZONE 'UTC')::date)
+$call$);
+SELECT ok(pg_temp.assignee_waits('saver', 'deleter'),
+  'an undo that would give a day back to the Person waits for the deletion');
+SELECT dblink_exec('blocker', 'ROLLBACK');
+SELECT is(pg_temp.assignee_outcome('deleter'), 'OK',
+  'the Person deletion is not deadlocked by the undo');
+SELECT dblink_exec('deleter', 'COMMIT');
+SELECT ok(pg_temp.assignee_outcome('saver') LIKE '%must be a Person or Group of its Organization%',
+  'the undo is refused once the deletion commits');
+SELECT dblink_exec('saver', 'ROLLBACK');
+SELECT is((SELECT held FROM dblink('fixture', $query$
+  SELECT coalesce(string_agg(date::text || '=' || right(assignee_id, 3), ',' ORDER BY date), '')
+  FROM public.daily_assignments WHERE organization_id='a5510000-0000-4000-8000-000000000101'
+    AND date IN ('2030-10-01','2030-10-08')
+$query$) AS result(held text)), '2030-10-01=311',
+  'the refused undo moves nothing');
+SELECT dblink_exec('blocker', 'BEGIN');
+SELECT * FROM dblink('blocker', $call$
+  SELECT id::text FROM public.rating_scheme_entries WHERE id='a5510000-0000-4000-8000-000000000704' FOR UPDATE
+$call$) AS result(id text);
+SELECT dblink_exec('deleter', 'BEGIN');
+SELECT dblink_send_query('deleter', $call$
+  WITH removed AS (
+    DELETE FROM public.personnel WHERE id='a5510000-0000-4000-8000-000000000316' RETURNING id
+  ) SELECT count(*) FROM removed
+$call$);
+SELECT ok(pg_temp.assignee_waits('deleter', 'blocker'),
+  'the rostered Person deletion holds the Person');
+SELECT dblink_exec('saver', 'BEGIN');
+SELECT dblink_exec('saver', 'SET LOCAL ROLE service_role');
+SELECT dblink_send_query('saver', $call$
+  SELECT count(*) FROM public.write_roster_assignment_slots('a5510000-0000-4000-8000-000000000001', 'a5510000-0000-4000-8000-000000000101',
+    '[{"date":"2030-11-01","assignment_type_id":"a5510000-0000-4000-8000-000000000401","assignee_id":"a5510000-0000-4000-8000-000000000311","was":"a5510000-0000-4000-8000-000000000316","source":"roster"},{"date":"2030-11-02","assignment_type_id":"a5510000-0000-4000-8000-000000000401","assignee_id":"a5510000-0000-4000-8000-000000000316","was":null,"source":"roster"}]'::jsonb)
+$call$);
+SELECT ok(pg_temp.assignee_waits('saver', 'deleter'),
+  'a roster write naming the Person waits for the deletion');
+SELECT dblink_exec('blocker', 'ROLLBACK');
+SELECT is(pg_temp.assignee_outcome('deleter'), 'OK',
+  'the Person deletion is not deadlocked by the roster write');
+SELECT dblink_exec('deleter', 'COMMIT');
+SELECT ok(pg_temp.assignee_outcome('saver') LIKE '%must be a Person or Group of its Organization%',
+  'the roster write is refused once the deletion commits');
+SELECT dblink_exec('saver', 'ROLLBACK');
+SELECT is((SELECT held FROM dblink('fixture', $query$
+  SELECT coalesce(string_agg(date::text || '=' || right(assignee_id, 3), ',' ORDER BY date), '')
+  FROM public.daily_assignments WHERE organization_id='a5510000-0000-4000-8000-000000000101'
+    AND date IN ('2030-11-01','2030-11-02')
+$query$) AS result(held text)), '',
+  'the refused roster write leaves neither slot');
+
 SELECT dblink_exec('fixture', $cleanup$
   DELETE FROM public.organizations WHERE id='a5510000-0000-4000-8000-000000000101';
   DELETE FROM auth.users WHERE id='a5510000-0000-4000-8000-000000000001';
 $cleanup$);
-SELECT dblink_disconnect(name) FROM (VALUES ('saver'), ('deleter'), ('fixture')) connections(name);
+SELECT dblink_disconnect(name) FROM (VALUES ('saver'), ('deleter'), ('fixture'), ('blocker')) connections(name);
 SELECT * FROM finish();
 ROLLBACK;

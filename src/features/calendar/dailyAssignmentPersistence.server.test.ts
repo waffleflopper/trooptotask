@@ -97,6 +97,30 @@ describe('Calendar assignment replacement provider', () => {
 		}
 	});
 
+	it.each(['replace', 'writeRoster', 'setRosterStartingNumbers'] as const)(
+		'asks the member to try again when %s loses a deadlock',
+		async (command) => {
+			const deadlocked = clientWithResult({ data: null, error: { code: '40P01', message: 'deadlock detected' } });
+			const port = portFor(deadlocked, deadlocked);
+			const commands = {
+				replace: () => port.replace('org-a', [], []),
+				writeRoster: () => port.writeRoster('org-a', []),
+				setRosterStartingNumbers: () =>
+					port.setRosterStartingNumbers('org-a', {
+						assignmentTypeId: 'type-a',
+						formId: 'form-a',
+						today: '2026-09-22',
+						numbers: [],
+						repicks: []
+					})
+			};
+			await expect(commands[command]()).rejects.toMatchObject({
+				status: 409,
+				message: 'Another change to the Calendar happened at the same time. Try again.'
+			});
+		}
+	);
+
 	it('does not mislabel another foreign key failure as a removed assignee', async () => {
 		const port = portFor(
 			clientWithResult({ data: null, error: { code: '23503', message: 'insert or update violates foreign key' } })

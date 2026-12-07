@@ -30,9 +30,9 @@ A check covers the modules it imports. Some import a module by path and some imp
 
 ```sh
 file=src/features/personnel/import/personMatching.ts
-names=$(grep -oP '^export (async )?(function|const|class) \K\w+' "$file" | paste -sd'|')
+names=$(grep -oP '^export (declare )?(async )?(function\*?|const|let|class|abstract class|interface|type|enum) \K\w+' "$file" | paste -sd'|')
 grep -rl 'features/personnel/import/personMatching' --include='*.invariants.test.ts' src
-grep -rlwE "${names:?}" --include='*.invariants.test.ts' src
+[ -n "$names" ] && grep -rlwE "$names" --include='*.invariants.test.ts' src
 ```
 
 SQL checks cover `supabase/current-schema.sql`. Re-run them after any migration that touches `rating_scheme_entries`, `daily_assignments`, `groups`, `personnel`, `onboarding_step_progress`, `personnel_onboardings`, RLS policies or their triggers.

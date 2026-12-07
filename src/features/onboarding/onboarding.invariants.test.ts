@@ -392,9 +392,9 @@ describe('onboarding invariants', () => {
 
 				const [grid] = buildPacketMatrix([onboarding], [template], columns, TODAY).grids;
 				for (const column of grid.columns) {
-					expect(column.stalled).toBeLessThanOrEqual(column.open);
 					const shown = onboarding.steps.find((item) => item.active && item.templateStepId === column.id);
 					expect(column.open).toBe(shown && !shown.completed ? 1 : 0);
+					expect(column.stalled).toBe(shown && stalled.includes(shown) ? 1 : 0);
 				}
 			})
 		);

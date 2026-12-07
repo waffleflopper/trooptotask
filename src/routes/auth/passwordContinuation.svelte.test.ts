@@ -116,7 +116,10 @@ it.each(['security', 'recovery', 'invite', 'setup'] as const)(
 		if (flow === 'security') mountSecurity();
 		else if (flow === 'recovery') render(Recovery);
 		else if (flow === 'invite') render(Invite);
-		else render(Setup, { props: { data: { state: 'valid' }, form: null } });
+		else
+			render(Setup, {
+				props: { data: { state: 'valid', viewer: null, email: 'synthetic@example.test', invitedTo: null }, form: null }
+			});
 
 		expect(await screen.findByText(/The limit is 72 bytes/)).toBeVisible();
 		expect(screen.queryByText(/(12–|12 to )72 characters/)).toBeNull();

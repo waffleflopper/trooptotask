@@ -92,7 +92,7 @@ Keep public and signed-in pages in separate contexts.
    and renames itself Hide password; Enter in Password submits. A submit with both fields empty shows the required-field
    state without a request. After a member signs in, opening `/auth/login` without `reauth=1` redirects to the dashboard.
    A GET of `/auth/logout` returns to `/`; its page renders only after a sign-out POST that fails or completes locally, which no
-   visible signed-out control reaches. MFA, recovery, invite, request access and suspension journeys live in
+   visible signed-out control reaches. Two-factor, recovery, invite, request access and suspension journeys live in
    [identity recovery and security](identity-recovery-security.md).
 
 8. **Login notices.** Whenever the sign-in form renders, it shows a `DHA network access` warning above the form saying DHA
@@ -107,13 +107,13 @@ Keep public and signed-in pages in separate contexts.
 Sign-in redirects to `/dashboard`, which decides where the person lands, first match wins: `?show=all` shows the list; any
 pending invitation shows the list with `Invitations` first; exactly one Organization opens it; the Organization recorded
 in the `last_organization` cookie opens when it is still in the person's list; no Organization shows `Waiting for an
-invitation`; anything else shows the list. Opening any Organization writes the cookie as `<userId>:<organizationId>`
+invitation`; anything else shows the list. Opening any Unit writes the cookie as `<userId>:<organizationId>`
 (`SameSite=Lax`, path `/`, one year) from the browser after the navigation commits; hover preloading never writes it.
 `$V actor ROLE dashboard` opens `/dashboard?show=all`, so use
 `navigate_page` to plain `/dashboard` for each step, or `$V actor --form ROLE dashboard` to submit the real form.
 
 1. **No Organization.** `$V actor orgCreator dashboard`, then navigate to `/dashboard`. Expect the title
-   `Organizations - Troop to Task`, the heading `Waiting for an invitation`, the signed-in email, a `Create an
+   `Units - Troop to Task`, the heading `Waiting for an invitation`, the signed-in email, a `Create an
 Organization` link to `/org/new` and no `Member of` list. Capture at 390x844 and 1280x800.
 2. **One Organization.** `$V actor manager dashboard`, then navigate to `/dashboard`: the URL becomes
    `/org/<orgId>` and the title reads `Verification Organization A — Dashboard`.
@@ -121,7 +121,7 @@ Organization` link to `/org/new` and no `Member of` list. Capture at 390x844 and
 of`.
 4. **Several, last visited.** Open B from the list, navigate to `/dashboard`: B opens. From B's switcher, hover A
    without clicking, then navigate to `/dashboard`: B still opens. Visit A, navigate to `/dashboard`:
-   A opens. `/dashboard?show=all` still shows the list, and the `Switch organization` menu's `Manage Organizations`
+   A opens. `/dashboard?show=all` still shows the list, and the `Switch unit` menu's `Manage Units`
    reaches it.
 5. **Stale cookie.** Set it with `evaluate_script` (`document.cookie = 'last_organization=...; Path=/'`). A value
    naming an Organization the person is not in (`<theirUserId>:<random uuid>`) and a value

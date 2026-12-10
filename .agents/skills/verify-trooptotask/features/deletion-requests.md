@@ -36,7 +36,7 @@ recipe owns the cross-feature workflow; each source's recipe owns its source ope
 
 ## How to get to it (user POV)
 
-Choose an Organization and open **Personnel**, **Training** or **Evals**. Use the source's Archive/Delete control as an
+Choose an Organization and open **Personnel**, **Training** or **Evaluations**. Use the source's Archive/Delete control as an
 ordinary operator. A reviewer opens **Settings → Approvals**, checks the kind, description and requester, then **Approve
 archive** (Personnel), **Approve delete** (other kinds) or **Deny**. Deny opens a reason field under the row. Reload and
 revisit the source to confirm the effect. Cancellation and retained Training type/counseling submission use the
@@ -93,7 +93,7 @@ preserve their original rows. Setup is provider seeding, not native creation/upl
    one admitted insert and a duplicate response for the loser. Client roles cannot insert requests directly;
    `feature_direct_write_authority.sql` covers that denial. They cannot update requests either; Deny calls
    `deny_deletion_request`, which names the signed-in reviewer, and `attribution_column_authority.sql` covers both. Repeat the source's visible completion deletion in Training
-   and entry deletion in Evals; keep those rows until approval. Inspect source permission and request HTTP statuses
+   and entry deletion in Evaluations; keep those rows until approval. Inspect source permission and request HTTP statuses
    separately. An HTTP 503 injected through `network arm-fail PAGE deletion-requests` must report failure and allow the
    identical submission to be retried. A denied source operation must not become an approval request merely because it
    failed.

@@ -27,12 +27,12 @@ Features `Events & Taskings` turns the whole feature off.
 
 - `event-list`: `Upcoming` (ends today or later, earliest first) and `Past` (latest first, the 100 most recent) under
   one toolbar view switch, with `?when=past` in the URL. A row reads `DATES`, `EVENT`, `HOST` and `TASKINGS`. The host
-  reads `ORG (this organization)` or the other host's name. `TASKINGS` reads `N · M need action` in red, `N · on track`,
+  reads `ORG (this unit)` or the other host's name. `TASKINGS` reads `N · M need action` in red, `N · on track`,
   or `Awareness only` when nothing is linked, with an amber triangle and a count when picks conflict. A cancelled title
   is struck through.
 - `event-create`: the `Create event` sheet. `Title`, `Starts`, `Ends`, `Who is running it?` and `Coordinator` come
-  first. The host is two cards, `We are hosting` and `Another organization`; the second opens a shaded panel with
-  `Hosting organization` and `Source reference`. `OPTIONAL` adders `Location` and `Description` reveal and focus their
+  first. The host is two cards, `We are hosting` and `Another unit`; the second opens a shaded panel with
+  `Hosting unit` and `Source reference`. `OPTIONAL` adders `Location` and `Description` reveal and focus their
   fields. `Coordinator` searches current members by name and starts on the creator, marked `(you)`. The footer reads
   `Does not mark anyone unavailable.` beside `Cancel`, `Create and add tasking` and `Create event`.
 - `event-edit`: the same sheet, filled. `Save changes` stays disabled until something changes.
@@ -59,9 +59,9 @@ Features `Events & Taskings` turns the whole feature off.
   `Sorted by next date`; closed views hold the 100 most recent, newest first.
 - `tasking-create`: the `Create tasking` sheet. `Required outcome`, `Who is responsible?` and `Suspense` are required.
   Event is optional: a filled row with `Make standalone` when chosen, an Event select when not. Responsible is two
-  cards, `A Group` with its `Group: <path>` tree button and `Organization level`. An Organization-wide operator starts
-  on `Organization level`. A Group-scoped operator starts on their Group only when they manage exactly one, and
-  `Organization level` is disabled for them. A hint under the cards names who may pick people. `People committed` sets
+  cards, `A Group` with its `Group: <path>` tree button and `Unit level`. An Organization-wide operator starts
+  on `Unit level`. A Group-scoped operator starts on their Group only when they manage exactly one, and
+  `Unit level` is disabled for them. A hint under the cards names who may pick people. `People committed` sets
   the execution dates and report time in one range picker beside `Suspense`. `OPTIONAL` holds `People` (count and
   qualifications), `Equipment` rows (name, `×`, quantity, `Add item`) and the `Checklist` and `Instructions` adders.
   Equipment and checklist items save after the Tasking, in order. If one fails, the Tasking's detail opens with a
@@ -143,8 +143,8 @@ in late October 2026; on a later day pick later dates with the same shapes. Use 
    twice quickly. Exactly one `POST` returns 200, and the page moves to the new Event's detail with `10 – 12 Nov 2026`,
    `Starts in N days` and one `HISTORY` entry. `$V rows calendar_events orgA` shows `starts_on 2026-11-10`,
    `ends_on 2026-11-12` and `created_by` set to the operator.
-2. **External host with a source.** Create a second Event, `1 – 4 Dec 2026`, `Another organization` with
-   `Hosting organization` `1-1 BN`. Fill `Source reference` with `https://example.mil/opord`. Choose `Location` and
+2. **External host with a source.** Create a second Event, `1 – 4 Dec 2026`, `Another unit` with
+   `Hosting unit` `1-1 BN`. Fill `Source reference` with `https://example.mil/opord`. Choose `Location` and
    `Description` under `OPTIONAL`; each new field takes focus. Fill a location and a two-line description. Type
    `javascript:alert(1)` as the source first and save: the field is invalid with its link message and the request does
    not leave. Restore the https link and save. The detail shows the host name, the source as a link opening a new tab,
@@ -152,7 +152,7 @@ in late October 2026; on a later day pick later dates with the same shapes. Use 
 3. **One-day awareness Event.** Create `20 Nov 2026` with start and end the same, host `2nd BDE`, source
    `BDE OPORD 27-03`. The list row and the detail read `20 Nov 2026`, and the source shows as text.
 4. **Edit and reload.** On the first Event press `Edit event`. `Save changes` is disabled. Move the end to 13 Nov and
-   switch the host to `Another organization` `1-1 BN`. Save. The sheet closes, focus returns to `Edit event`, the dates
+   switch the host to `Another unit` `1-1 BN`. Save. The sheet closes, focus returns to `Edit event`, the dates
    read `10 – 13 Nov 2026`, and `HISTORY` adds a dates entry and a coordination entry naming only the host. Reload: the
    dates are unchanged. Repeat the reload with the browser in a zone west of UTC; no date moves.
 5. **Cancel.** On the one-day Event open the `...` menu and choose `Cancel event`. The dialog asks to confirm, with
@@ -186,7 +186,7 @@ in late October 2026; on a later day pick later dates with the same shapes. Use 
     Event with its host and coordinator. With the switch off, both sections are absent.
 
 13. **Tasking from an Event.** As the operator, create an Event with `Create and add tasking`. The page moves to the
-    Event's detail and the `Add tasking` sheet opens with that Event as a filled row and `Organization level` chosen;
+    Event's detail and the `Add tasking` sheet opens with that Event as a filled row and `Unit level` chosen;
     the URL has no `addTasking` left, and Back leaves the page with the sheet closed. Forward returns to the Event with
     the sheet still closed, and so do a reload and a second Back and Forward. Press the header's `+ Add tasking` to open
     the sheet again, then press its `Add tasking` with nothing else filled: `Required outcome` and `Suspense` are invalid and no request leaves. Fill the outcome, choose `A Group`
@@ -228,7 +228,7 @@ in late October 2026; on a later day pick later dates with the same shapes. Use 
     row stacks the outcome and its Event beside the status badge, then the responsible pill, `People` and `Equipment` on
     one line and the next date under them, the actions wrap under the title, and `scrollWidth` equals the viewport.
 20. **Scoped Tasking operator.** As `calendarScoped` (Alpha), the list shows only Alpha Taskings and no
-    Organization-owned ones. `Create tasking` starts on `A Group` with `Alpha` chosen and `Organization level` disabled.
+    Organization-owned ones. `Create tasking` starts on `A Group` with `Alpha` chosen and `Unit level` disabled.
     `Edit` on an Alpha Tasking shows both responsibility cards disabled. A Bravo Tasking's URL reads
     `This tasking is not available`. From the page, a create for Bravo or the Organization and a reroute of an Alpha
     Tasking to Bravo return 403; an edit or move of a Bravo or Organization Tasking returns 404.
@@ -239,7 +239,7 @@ in late October 2026; on a later day pick later dates with the same shapes. Use 
 22. **Taskings off and exported.** With `Events & Taskings` off, the Taskings list and detail show
     `Events & Taskings is off` and the writes return 403. With it on, the JSON export holds `calendarTaskings` and
     `calendarTaskingActivity`, and the Excel `Taskings` sheet lists each outcome with its Event or `Standalone` and its
-    owner or `This organization`.
+    owner or `This unit`.
 
 Restore network hooks, then run `$V clean-seeds` before `verify:app cleanup`. Events and Taskings created by the drive
 stay in the disposable database until `verify:app restart`.
@@ -259,7 +259,7 @@ Group stays on the list as `Needs review`, drops out of the count and waits for 
   load error.
 - `staffing-picker`: `Assign people` opens a side sheet: the outcome and execution dates, a scope banner
   (`Alpha's tasking. You can pick from Alpha's roster.` or
-  `Organization-level tasking. You can pick from every Group.`), the selected bar (`x of y`, a chip per pick with
+  `Unit-level tasking. You can pick from every Group.`), the selected bar (`x of y`, a chip per pick with
   `Remove NAME`, dashed empty slots), search, a styled `Group` select on an Organization Tasking (a locked Group label
   otherwise), an `MOS` toggle when the requirement names an MOS someone holds, and one checkbox row per candidate with
   its overlap state. Whoever was picked when the sheet opened leads the list, so ticking never moves a row. The footer
@@ -353,7 +353,7 @@ Create, as `calendarOperate`, an Alpha Tasking needing 2, an Organization Taskin
     type the name and press `Delete permanently`: the dialog stays and a toast reads
     `SPC Able, Synthetic is picked for “…”. Remove them from that tasking before deleting.` The person row remains. In
     Personnel › `Manage Groups`, `Delete Alpha…` › `Delete` while the Alpha Tasking exists shows an alert
-    `This Group is responsible for “…”. Move that tasking to another Group or the organization before deleting.`
+    `This Group is responsible for “…”. Move that tasking to another Group or the unit before deleting.`
 12. **Export.** As `orgOwner`, the JSON export holds `calendarTaskingParticipants` with `review_since` set on reviewed
     picks, and the Excel `Tasking People` sheet lists each Tasking and person.
 
@@ -392,7 +392,7 @@ Reyes and PFC Kim to Alpha, SFC Diaz and SPC Moore to Bravo, and SSG Park (68K) 
    reason and Activity adds it. `done` shows a green banner with the note, `Reopen` in the header, no `Edit`, and
    `Equipment` `1 of 2 returned`.
 4. **Picker.** On `graders` press `+ Assign people`. The sheet reads `Assign people`, the outcome and dates, the
-   `Organization-level tasking. You can pick from every Group.` banner, `2 of 3` with chips `SSG Hale · Alpha` and
+   `Unit-level tasking. You can pick from every Group.` banner, `2 of 3` with chips `SSG Hale · Alpha` and
    `SFC Diaz · Bravo` and one dashed slot. Hale and Diaz lead the list. `Group` lists `All Groups`, the top-level Groups
    and `Unassigned`; `Bravo` leaves Diaz and Moore, and a top-level Group keeps its sub-groups' people; `Unassigned`
    leaves Park. `Save` is disabled. On `trauma` the sheet has a locked `Group Alpha`, an `MOS` toggle that leaves only
@@ -691,7 +691,7 @@ Bravo, expect six Tasking attention rows and the two seeded Unfilled duty rows, 
    second Escape folds the row with focus back on `Swap`. Opening another row's `Pick N` or `Swap` folds the first. At
    390 px the slots stack in one column; from 900 px they sit side by side.
 5. **Failed and pending source.** `$V server-source arm rpc/calendar_tasking_dashboard fail-hard 1 60000`, then reload
-   Home: `Needs you · 2` keeps the two Unfilled duty rows, `Needs you is incomplete. Tasking items could not load.` and
+   Dashboard: `Needs you · 2` keeps the two Unfilled duty rows, `Needs you is incomplete. Tasking items could not load.` and
    `Try again` show under them, and Strength, On duty and Readiness render as usual. `server-source restore`, press
    `Try again`: one `GET api/dashboard/taskings` and the eight original rows. For the pending state arm
    `server-source arm rpc/calendar_tasking_dashboard hold 1 40000` and reload: the two duty rows show with one skeleton

@@ -28,7 +28,7 @@ fallback:
   - src/features/identity/**
 ---
 
-# Identity recovery, MFA and account security
+# Identity recovery, two-factor and account security
 
 A member completes a second-factor challenge, recovers a forgotten password, activates an invited account, changes their
 password and authenticator from Sign-in & security, and a visitor requests access. A suspended account sees only the
@@ -53,7 +53,7 @@ suspension screen.
 - `request-access`: Sign Up redirects to Request Access. Submit stays disabled until a referral source is selected;
   browser validation enforces the required name and email fields. A submission stores one pending Access Request.
 - `account-security`: a signed-in member requests an email change and sees it pending, is rejected for an incorrect
-  current password with the draft kept, changes their password, and sets up a TOTP authenticator on the full-page MFA
+  current password with the draft kept, changes their password, and sets up a TOTP authenticator on the full-page two-factor
   setup (`/auth/mfa-setup`) then removes it. Without a verified factor the account menu offers Turn on two-factor, which
   follows each change without a reload. Its inline authenticator challenge for a session lacking the second factor has
   no normal-use route (step 8).
@@ -70,7 +70,7 @@ suspension screen.
 ## Signed-out deep links
 
 A signed-out page visit redirects to `/auth/login?next=<path and query>`, and sign-in, including a failed attempt first
-and MFA, returns there. A fragment stays in the address bar across the redirect and the sign-in form adds it. A form
+and two-factor, returns there. A fragment stays in the address bar across the redirect and the sign-in form adds it. A form
 action, `__data.json` request, `/api/` path or non-HTML fetch goes to plain `/auth/login`. Prove a real visit with
 `tool new_page` and an `isolatedContext` name, then the visible form. The `password` helper fills identity roles only.
 
@@ -84,7 +84,7 @@ section of the member's first Organization, keeping the query string. An account
 `/account`: `Your account` on `/dashboard` opens `/account/profile` outside any Organization shell, with only Profile
 and Sign-in & security in its navigation, and two-factor `Turn on` there returns to `/account/security`.
 `/account/notifications` and `/account/feedback` redirect it to `/account/profile`. Turn on in the two-factor row opens
-MFA setup at `/auth/mfa-setup`, which returns to Sign-in & security. An account with a verified authenticator sees
+Two-factor setup at `/auth/mfa-setup`, which returns to Sign-in & security. An account with a verified authenticator sees
 Two-Factor Authentication after the password step.
 
 ## Helper controls
@@ -102,7 +102,7 @@ from the provider admin API and prints a token-redacted snapshot; it proves link
 `seed account-setup` stores one synthetic Access Request and setup link per page state, keeping raw tokens in private
 worker state. `setup-link PAGE CLASS` navigates the owned page to that class's `/auth/setup-account` link and prints a
 token-redacted snapshot. `fixture` lists the identity actors' addresses under `identityEmails`. The `network` control's
-`auth/mfa/enroll` family holds or fails MFA setup's enroll request, `auth/mfa/enroll/verify` and
+`auth/mfa/enroll` family holds or fails two-factor setup's enroll request, `auth/mfa/enroll/verify` and
 `auth/mfa/enroll/cancel` hold or fail its verify and cancel requests, and its `access-requests` family fails Request
 Access's submission at the server (`arm-fail`) or the transport (`arm-reject`).
 
@@ -178,7 +178,7 @@ The private-credential controls fill visible fields without printing values:
   redirect to the bare `/auth/setup-account`. The other classes stay on the token URL, so use the printed snapshot and
   native screenshots until the page navigates away.
 
-1. **MFA challenge.** Run `$V actor --form identityMfa dashboard`; the helper stops on `/auth/mfa-verify` with
+1. **Two-factor challenge.** Run `$V actor --form identityMfa dashboard`; the helper stops on `/auth/mfa-verify` with
    `Enter your code` and the eyebrow `Two-factor · ADDRESS`. Focus is already in Verification Code
    (`document.activeElement.id` is `mfa-code`), and a reload keeps it there. Capture the page. Type a wrong code with
    native `type_text` and press nothing: the sixth digit sends `POST /api/auth/mfa/verify` (401), the cells turn red
@@ -237,7 +237,7 @@ The private-credential controls fill visible fields without printing values:
    with the form kept. A plain approval reads `Reviewed Access` and keeps `Request access`; an invited email reads
    `Unit invitation` instead ([Organization invitations](organization-invitations.md) drives that one). Fill both fields
    with one run-local synthetic password (keep it out of notes) and submit with Set Up Account. Require `/dashboard`,
-   which shows an account without membership `Waiting for an invitation` with `Create an Organization`. `$V access-request EMAIL` must show `setup_completed_at`,
+   which shows an account without membership `Waiting for an invitation` with `Create a Unit`. `$V access-request EMAIL` must show `setup_completed_at`,
    `setup_user_id` and the link's `used_at`. In a fresh public context run `setup-link PAGE valid` again and require
    `Account setup complete` with Sign in and Reset your password. Open each remaining class in a fresh public context
    and capture it. `expired` (`has expired`), `replaced` (`was replaced`), `failed` (`could not finish setup`) and
@@ -320,7 +320,7 @@ bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite a
      each call. Run `session-age identitySecurity 23`: a reload stays signed in. Then run
      `session-age identitySecurity 2` (25 hours in total, not another 25): the next request lands on Sign In and
      `$V session-count identitySecurity` reports 0. This proves the hook's 24-hour exit, not elapsed wall-clock time.
-8. **Account security MFA.** With two-factor off, the row reads `Off` with a black Turn on link to
+8. **Account security two-factor.** With two-factor off, the row reads `Off` with a black Turn on link to
    `/auth/mfa-setup?next=/org/ORG/account/security` (URL-encoded); setup happens on that full page (`Scan the code`),
    never inline. The QR image and the typed setup key both encode the TOTP secret: never keep a screenshot that shows
    either. Hide them first with `evaluate_script` (`style.visibility = 'hidden'` on `img[alt^=QR]` and
@@ -328,11 +328,11 @@ bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite a
    `$V network arm-hold PAGE auth/mfa/enroll` on Sign-in & security, then choose Turn on: skeletons hold the QR code and
    key while the code field stays disabled. `network release PAGE` shows them without moving the code field, and focus
    lands in `6-digit code from the app`. A fresh attempt with `network arm-fail PAGE auth/mfa/enroll` shows
-   `Unable to start MFA setup. Try again.`, and Try again starts a new enrollment. Type a wrong code: the sixth digit
+   `Unable to start two-factor setup. Try again.`, and Try again starts a new enrollment. Type a wrong code: the sixth digit
    submits and shows the rejected-code state from step 1. Leave the page and choose Turn on again: a different setup key
    appears, because starting again replaces the abandoned unverified factor. Cancel setup leaves only once the server
    confirms it. With `network arm-fail PAGE auth/mfa/enroll/cancel`, Cancel setup shows
-   `Unable to cancel MFA setup. Try again.` and keeps the QR code and key. After `network restore PAGE`, Cancel setup
+   `Unable to cancel two-factor setup. Try again.` and keeps the QR code and key. After `network restore PAGE`, Cancel setup
    again returns to Sign-in & security with the row reading `Off`, and `mfa-code` into any textbox there then fails with
    `No readable TOTP factor exists`. While a cancel is held (`arm-hold PAGE auth/mfa/enroll/cancel`), the code field,
    Verify and turn on, and Cancel setup are disabled; follow `← TroopToTask.com` before `network release PAGE` and the
@@ -342,7 +342,7 @@ bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite a
    held, Cancel setup and the code field are disabled and `list_network_requests` shows no cancel request.
    `network release PAGE` returns to `/org/ORG/account/security` with the row reading `On · Authenticator app`.
    `$V session-count identitySecurity` drops from 2 to 1, and the other context's next navigation lands on Sign In.
-   Opening `/auth/mfa-setup` again shows `MFA is on` with Back to security, its three steps done. After setup, sign in
+   Opening `/auth/mfa-setup` again shows `Two-factor is on` with Back to security, its three steps done. After setup, sign in
    again with `actor --form identitySecurity dashboard` in a new context: the challenge appears, and
    `mfa-code ... "Verification Code"` admits the session. With two-factor on, the row reads `On · Authenticator app`
    with a red Turn off. Turn off opens a red in-row panel with focus in the six-digit AUTHENTICATOR CODE field; Keep it
@@ -362,7 +362,7 @@ bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite a
      `$V actor identityMfa dashboard` (seeded factor) never sees the item.
    - Protected change challenge. The inline `Verify your authenticator code before changing your email.` challenge is
      unreachable through normal use. The admission gate sends any session with a verified factor and only password
-     assurance to `/auth/mfa-verify` before an action runs. Enabling MFA in another session revokes the other sessions
+     assurance to `/auth/mfa-verify` before an action runs. Enabling two-factor in another session revokes the other sessions
      (provider `token_revoked`), so an open Security page returns to sign-in on its next submit. Record it as
      unreachable unless the gate changes.
 9. **Suspended.** `$V actor --form identitySuspended dashboard` lands on `/suspended` with `Account Suspended`. Navigate
@@ -421,8 +421,8 @@ bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite a
     - Sidebar name failure. The sidebar's first-paint name read is server-side, which no `server-source` or `network`
       control reaches. Unit tests cover the email fallback and Profile's `Your name could not be loaded` with Retry. A
       long email fallback ends in an ellipsis inside the card.
-    - MFA status failure. Sign-in & security reads factors through the provider auth API, which no `server-source`
-      (tables only) or `network` (same-origin) control reaches. Record `MFA status unavailable` and Retry MFA status as
+    - two-factor status failure. Sign-in & security reads factors through the provider auth API, which no `server-source`
+      (tables only) or `network` (same-origin) control reaches. Record `Two-factor status unavailable` and Retry two-factor status as
       unreachable.
     - Profile Rank. With no saved rank, choose Add: Rank is not invalid when the editor opens and its first option reads
       `Rank`, with the hint `From the Army rank list`. Fill both names and save with Rank empty: `Select a rank.`
@@ -440,7 +440,7 @@ bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite a
       fresh `'nonce-…'` per request and no `'unsafe-inline'`, and `frame-ancestors 'none'`, `base-uri 'self'` and
       `form-action 'self'`, plus `X-Frame-Options: DENY`, `nosniff` and HSTS. Every inline `<script>` in the page carries
       that nonce. The browser has no provider client: Storage files open as navigations
-      through `window.open`, and the MFA QR code is a `data:` image.
+      through `window.open`, and the two-factor QR code is a `data:` image.
     - Blocked requests. Navigate each page with `navigate_page` and an `initScript` that appends each
       `securitypolicyviolation` event's `violatedDirective`, `blockedURI` and `sourceFile` to `sessionStorage`; read it
       with `evaluate_script` after the page settles. Cover Dashboard, Organization home, Personnel, Calendar, Training,
@@ -469,7 +469,7 @@ bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite a
       `@example.test` address. It shares the `/auth/*` budget with `/auth/login`: once the window's ten POSTs are spent,
       it returns 429 like the plain path. Run this last, because it spends the shared `/auth/*` budget that this
       recipe's form sign-ins also use.
-13. **Appearance.** For the MFA challenge, Forgot Password, Reset Password, Accept Invite, Request Access, Account
+13. **Appearance.** For the two-factor challenge, Forgot Password, Reset Password, Accept Invite, Request Access, Account
     Setup, Suspended, Profile and Sign-in & security screens, capture 1280x800 light and 390x844 dark, plus 1280x800
     dark and 390x844 light for one Auth Shell page. Auth Shell pages have no theme control: set the theme with
     `evaluate_script` `localStorage.setItem('theme', 'dark')` and reload, which clears in-page states such as a rejected

@@ -231,7 +231,7 @@ Add `args:[UID]` to read one element. Save each before/action/after read with th
    two date pickers are named First day and Last day. Also hold Send feedback (`feedback`), a new Person in Add Person
    (`personnel`), a Training matrix cell's popover (`personnel-trainings`, where Delete and the exemption toggle are
    also disabled), Record Completion as `ictOperator` (`personnel-ict-completions`), Set Personnel Status as
-   `calendarOperate` (`availability`), an Evals entry as `ratingOperate` (`rating-scheme`), Able's Data sheet
+   `calendarOperate` (`availability`), an Evaluations entry as `ratingOperate` (`rating-scheme`), Able's Data sheet
    (`personnel/ABLE_ID/data-sheet`, at 1280 width each visible field is named by its label), a new Sign-In Roster as
    `rosterManager` (`sign-in-rosters`), a signed scan's Remove (`sign-in-rosters/ROSTER_ID/upload`, Close disabled too),
    a Members row's `Manage` sheet as `orgOwner` (`settings/members/updateMemberAccess`), a Duty planner column's Clear

@@ -97,9 +97,9 @@ tests only.
    `waffleflopper/trooptotask · public repository`, the title `<first line>` with no category prefix, a description of
    the message with `Category` and `Section` lines and no name, email or Organization, the labels `bug` and
    `user-feedback` (category dependent),
-   `Left out because the repository is public: their name, email and Organization.`, an unchecked
-   `Include the Organization name` and `Create issue`. Tick the box: the line
-   `Adds "Organization: <name>" to the end of the issue.` shows. Choose `Create issue`. Expected: the alert
+   `Left out because the repository is public: their name, email and Unit.`, an unchecked
+   `Include the Unit name` and `Create issue`. Tick the box: the line
+   `Adds "Unit: <name>" to the end of the issue.` shows. Choose `Create issue`. Expected: the alert
    `GitHub feedback integration is not configured.` in the dialog, the title, description and checkbox kept, no issue
    columns on the Feedback row and the item unchanged. Escape closes the dialog.
 7. **Person's view and reply.** As `notificationMember`, the bell reads `N unread notifications` with

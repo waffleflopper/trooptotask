@@ -30,7 +30,7 @@ links to the place a leader fixes it.
   `Couldn't load the Calendar.`
 - `needs-attention`: one ranked list across training, critical tasks, the active evaluation and loss dates,
   `N items · most urgent first`, with `Full readiness`. A row reads status, title, the fact a leader acts on, category
-  and relative timing, and opens the Readiness drawer (`readiness?item=<kind>:<id>`), the Evals entry editor
+  and relative timing, and opens the Readiness drawer (`readiness?item=<kind>:<id>`), the Evaluations entry editor
   (`evals?entry=<id>`) or the Data sheet. Sources that failed or were denied each read
   `Couldn't check <source>. Reload the page to try again.`; what was checked and fine collapses into `Also checked: …`,
   which leaves out a source with nothing current. Onboarding contributes `onboarding complete` or
@@ -40,7 +40,7 @@ links to the place a leader fixes it.
   once and refreshes the Log badge. Completed rows stay pinned with `Reopen` while replacement open rows fill in, so
   more than three rows can remain visible.
 - `rail`: `Reach` (personal phone, email, emergency contact from the Data sheet), `Rating chain · <eval type>` (hidden
-  with no active evaluation or no Evals access), `Last counseled` (the newest counseling held on or before the viewer's
+  with no active evaluation or no Evaluations access), `Last counseled` (the newest counseling held on or before the viewer's
   day: relative day, date, title and who held it, or the uploader when no conductor was recorded; a counseling dated
   later is left out, and the Files heading `Last counseled N days ago` names the same one) and `Latest note`.
 - `sections`: each section streams on its own with a shaped skeleton and its own error state.
@@ -56,7 +56,7 @@ is the first tab under the record header.
 ## Driving it with verify:app
 
 Cases 2 and 3 can stage Able's data through the app API (`availability`, `daily-assignments`, `special-days`,
-`rating-scheme`, `data-sheet`) instead of the Calendar and Evals UI.
+`rating-scheme`, `data-sheet`) instead of the Calendar and Evaluations UI.
 
 Preconditions: owned launch and `doctor` pass; set `V` per the index. `$V actor orgOwner personnel` signs in the owner.
 Opening Overview requires Personnel `configure` for sensitive records; roster `view` access alone is insufficient.
@@ -73,7 +73,7 @@ Baker (`verify-baker`, Bravo) holds `Verification Training` across today and two
    and one before it (`artifact-http … POST counseling-records`): `Last counseled` shows the earlier one.
 3. **Row targets.** Give Able an active evaluation with a period ending inside the due window and an ETS inside 180
    days. Choose each attention row kind and expect: training and critical task open that Readiness drawer; an evaluation
-   opens Evals with that entry's editor and drops `entry` from the URL; loss opens the Data sheet.
+   opens Evaluations with that entry's editor and drops `entry` from the URL; loss opens the Data sheet.
 4. **Skeleton.** `$V server-source arm availability_entries hold 1 120000`, then choose the Overview tab from Readiness.
    `Next 14 days` holds its skeleton while `Needs attention` and the rail render. Release, then restore. Each skeleton
    is shaped like the section's typical content: Next 14 days with one legend line, Needs attention with one row and the

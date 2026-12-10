@@ -112,7 +112,7 @@ Groups Alpha, <Lane> <Level>)`, naming the Group and each area override saved at
    following any step-up, and record its membership ID. Seeded admins such as `orgSettingsSwitch`,
    `calendarNotificationAdmin` and `deletionReviewer` belong to other recipes; never target them. As `orgAdmin`, submit
    the signed-in `?/removeMember` action with that membership ID; require 403
-   `Only the organization owner can perform this action` with the row unchanged and no step-up prompt. The owner then
+   `Only the unit owner can perform this action` with the row unchanged and no step-up prompt. The owner then
    removes the same admin through the row's `More actions` → `Remove` → `Remove member`; restart the worker before a
    later recipe relies on seeded rows. As `orgMember`, verify
    the Members route shows a permission error and an authenticated direct form submission is denied. A SvelteKit action
@@ -138,7 +138,7 @@ Groups Alpha, <Lane> <Level>)`, naming the Group and each area override saved at
    before another attempt. Retry only after confirming the first transfer did not commit. Mark this failure path
    unreachable if no owned control can provide a safe failure. Restart the owned worker after successful transfer before
    later recipes depend on the original roles.
-6. In a fresh owned worker, confirm the owner has no `Leave Organization` menu action. Submit the current signed-in
+6. In a fresh owned worker, confirm the owner has no `Leave Unit` menu action. Submit the current signed-in
    Dashboard leave form directly with the owner's membership ID and `YES`; record the HTTP status and require 400 with
    the ownership explanation and the owner row unchanged. This is an authenticated action check, separate from visible
    UI interaction. For a positive exit, use an expendable accepted member: the sidebar name card → Account →

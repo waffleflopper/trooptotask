@@ -149,7 +149,7 @@ unique new Group names, and return Able, Baker and Unassigned to their seeded Gr
    `We couldn't confirm the Group change. Reload to see what saved.` in the confirmation, and the row remains. With a
    Tasking owned by the Group (see [Events & Taskings](events-taskings.md) Staffing step 11), `Delete` answers 409 and
    the confirmation shows
-   `This Group is responsible for “TITLE”. Move that tasking to another Group or the organization before deleting.`; the
+   `This Group is responsible for “TITLE”. Move that tasking to another Group or the unit before deleting.`; the
    Group, its members and the Tasking are unchanged.
 8. **Retired membership reply.** As `personnelSwitch`, establish A/B browser history. Hold the first real
    `POST /org/<orgA>/api/personnel/group-membership` reply after it saves a move of Able to Bravo. Use native Back to B
@@ -333,14 +333,14 @@ fixture's Able (Alpha), Baker (Bravo) and SPC Unassigned, Organization A holds 1
    off: the bands run `0: 2nd Platoon 9`, `0: Alpha 1`, `0: Bravo 1`, `0: Unassigned 1`, the address is unchanged and
    `localStorage['t2t:show-sub-groups']` reads `false`. Reload: the document carries `data-sub-groups-hidden` before
    hydration, the same four bands render and the layout-shift sum stays 0 at 1440. Calendar, Training, Critical Tasks,
-   Training reports, Calendar Group availability and Home's `Available · next 14 days` by-group strip all open with
+   Training reports, Calendar Group availability and Dashboard's `Available · next 14 days` by-group strip all open with
    sub-group rows hidden after navigation and after reload. `A-Z` view ignores the switch. A reader whose scope is one
    leaf Group sees no band and no switch. Turn it back on before leaving.
 
 Clean up from the owner's page: `POST /org/<orgA>/api/personnel/archive-batch` with `{ids}` for the nine People,
 `DELETE /org/<orgA>/api/personnel/permanent` with `{id}` for each, then `DELETE /org/<orgA>/api/groups` with `{id}` for
 the teams, the squads and the platoon, one request at a time. A Group still responsible for a Tasking answers 409 naming
-it; move that Tasking to `Organization level` and cancel it first. Read back with `$V rows groups orgA` and
+it; move that Tasking to `Unit level` and cancel it first. Read back with `$V rows groups orgA` and
 `$V rows personnel orgA`.
 
 ## Gotchas

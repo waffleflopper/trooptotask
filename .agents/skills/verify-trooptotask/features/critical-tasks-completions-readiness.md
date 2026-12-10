@@ -65,7 +65,7 @@ not. MOS applicability excludes unrelated tasks from the denominator.
 
 ## How to get to it (user POV)
 
-Choose `ICTLs` in Organization navigation (its tooltip and breadcrumb read `Critical Tasks`). The matrix toolbar
+Choose `Critical Tasks` in Organization navigation (its label, tooltip and breadcrumb all read `Critical Tasks`). The matrix toolbar
 (`Critical Tasks controls`) is one row at every width: the `A-Z`/`Group` view switch, the search field,
 `Critical Tasks group filter` (whose all-option reads `All groups`), `Gaps only`, `Export Excel`, `Import Completions`,
 `Task Library` (configure only) and `Reports`, then the primary `Record Completion`. Record and import need operate
@@ -327,7 +327,7 @@ personnel_ict_completions orgA id <ID>` shows Baker's `personnel_id` on the same
 
     - ID: M3
       - Screen and control: Workspace loading
-      - How to reach it: On Home, `server-source arm ict_tasks hold 1 120000`, then choose `ICTLs`
+      - How to reach it: On Dashboard, `server-source arm ict_tasks hold 1 120000`, then choose `Critical Tasks`
       - Expected: A labelled loading region (`role="status"`, `aria-live="polite"`, no `aria-busy` on the live region)
         shows until release, shaped like the page: a toolbar bar, the legend strip and a bordered matrix with a tall
         header row and one wide Soldier column, at 1280 and 390. The matrix viewport lands where the skeleton's
@@ -351,7 +351,7 @@ personnel_ict_completions orgA id <ID>` shows Baker's `personnel_id` on the same
     - ID: M4
       - Screen and control: Workspace error (`critical-tasks/(workspace)/+layout`; Reports through
         `critical-tasks/+error`)
-      - How to reach it: On Home, `server-source arm ict_tasks fail-hard 1`, then choose `ICTLs`. Repeat with a full
+      - How to reach it: On Dashboard, `server-source arm ict_tasks fail-hard 1`, then choose `Critical Tasks`. Repeat with a full
         load of `/critical-tasks/reports`, `/critical-tasks/library` and Able's record
       - Expected: `WorkspaceLoadError`: `role="alert"` `Unable to load Critical Tasks` with `Retry Critical Tasks`; the
         header and sidebar stay usable; Retry recovers after `restore`. A skeleton or blank page that stays with no

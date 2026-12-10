@@ -69,7 +69,7 @@ choices persist for their own user and Organization without resetting a newer se
   refresh preserve newer local intent.
 - `shell-modals`: leave confirmation and Feedback/What's New visibility reset on scope replacement. What's New is
   per-account, supports manual reopening and still closes when browser storage is unavailable.
-- `mobile-navigation`: Home (including the current URL) and other ordinary navigation close the drawer; Escape closes it
+- `mobile-navigation`: Dashboard (including the current URL) and other ordinary navigation close the drawer; Escape closes it
   and returns focus. Modified new-tab activation preserves the drawer, and collapsed desktop navigation retains its
   tooltips.
 - `section-navigation`: Calendar lists `Events & Taskings` and `Duty planner` as always-open sub-items. Each stays
@@ -196,8 +196,8 @@ distinct from ordinary UI or authorization proof.
     switcher, exercise a held A reply through A→B→A using native history, then require the current instance's own
     choices/loading. Separate lower-level tests own precise same-document actor/session replacement where native
     sign-out destroys hooks.
-11. On mobile width, open Toggle Sidebar, select the current Home link and require the drawer to close. Reopen, focus
-    Home and press Escape; require settled closure and focus restoration, then reopen and follow another permitted link.
+11. On mobile width, open Toggle Sidebar, select the current Dashboard link and require the drawer to close. Reopen, focus
+    Dashboard and press Escape; require settled closure and focus restoration, then reopen and follow another permitted link.
     Confirm expanded/mobile links do not leave an invisible tooltip intercepting Escape; collapsed desktop links still
     show their tooltips. Repeat the shared drawer behavior on an admitted Platform page because it uses the same Sidebar
     primitive.

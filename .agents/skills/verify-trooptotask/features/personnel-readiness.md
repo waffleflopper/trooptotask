@@ -35,7 +35,7 @@ counts training requirements and critical tasks that need attention.
 - `readiness-rail`: Evaluation, Loss and Onboarding blocks beside the tables.
 - `readiness-sources`: each of the five sources streams and fails on its own. A failed or denied source reads
   `Couldn't check <source>. Reload the page to try again.` and never reads as clear. Organization switches that disable
-  Training, Critical Tasks, Evals or Onboarding omit their blocks without an error; Loss still renders.
+  Training, Critical Tasks, Evaluations or Onboarding omit their blocks without an error; Loss still renders.
 - `readiness-badge`: the layout streams the badge, counting only training and critical-task problems. Only failures
   of those two sources make it incomplete; evaluation, loss and onboarding failures do not. Complete:
   `N item(s) need(s) attention`, hidden at zero. Incomplete:

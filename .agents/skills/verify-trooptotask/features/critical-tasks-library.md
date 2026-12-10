@@ -62,7 +62,7 @@ without gaining library write access, and one Organization's tasks must not appe
 
 ## How to get to it (user POV)
 
-Sign in to Organization A and choose `ICTLs` in the Organization navigation (its tooltip and breadcrumb read
+Sign in to Organization A and choose `Critical Tasks` in the Organization navigation (its label, tooltip and breadcrumb all read
 `Critical Tasks`), then `Task Library`. Use `New Task`, the selected task's `Edit`, `Archive Task` or `Restore Task`, or
 the `Import` link (on the toolbar row, or in `More ICT task library controls` when the row is narrow). Import opens its
 own page at `critical-tasks/library/import`, which steps through File, Columns, Review and Done.
@@ -298,7 +298,7 @@ CODE`. Edit its title, Description and expiration, save, reload, and require the
 
    - ID: L7
      - Control or state: Loading
-     - How to reach it: `server-source arm ict_tasks hold 1 120000` on Home, then choose `ICTLs` and `Task Library`
+     - How to reach it: `server-source arm ict_tasks hold 1 120000` on Dashboard, then choose `Critical Tasks` and `Task Library`
      - Expected: A labelled loading region (`role="status"`, `aria-live="polite"`, no `aria-busy` on the live region)
        shows while the workspace is pending, not a blank page. `New Task`, `Import` and `Defaults` stay disabled with
        `Critical Tasks are still loading.` until release. A full load of `critical-tasks/library/import` under the same

@@ -149,7 +149,14 @@
 				{/if}
 			</AppDialog.Body>
 			<AppDialog.Footer>
-				<Button variant="outline" disabled={actions.pending === 'reject'} onclick={() => (rejecting = false)}>
+				<Button
+					variant="outline"
+					disabled={actions.pending === 'reject'}
+					onclick={() => {
+						rejecting = false;
+						reason = '';
+					}}
+				>
 					Cancel
 				</Button>
 				<Button

@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { onboardingProvider } from './test-support/onboardingProvider.server';
 import { createSupabaseOnboardingCatalogPersistence } from './onboardingCatalogPersistence.server';
 import { createSupabaseOnboardingWorkflowPersistence } from './onboardingWorkflowPersistence.server';
+import { createWritePortsContext } from './onboardingPersistence.test-support.server';
+import { advanceStage, toggleCheckbox } from './onboardingStepProgress.server';
 const ORG = 'org-a';
 const TIME = '2026-10-07T12:00:00.123456Z';
 function ports(initial: Parameters<typeof onboardingProvider>[0]) {
@@ -317,5 +319,34 @@ describe('ordinary Onboarding persistence', () => {
 		await expect(catalog.createTemplate({ name: template.name, description: null })).rejects.toMatchObject(conflict);
 		await expect(catalog.updateTemplate(template.id, { name: template.name })).rejects.toMatchObject(conflict);
 		expect(state.rows.onboarding_templates).toEqual([template]);
+	});
+
+	it.each(['completed', 'cancelled'])('answers a %s close that wins after the preflight as a 409', async (status) => {
+		const { workflow, state } = ports({
+			personnel_onboardings: [packet],
+			onboarding_step_progress: [
+				{ ...progress, id: 'tick', step_type: 'checkbox', active: true },
+				{ ...progress, id: 'stage', stages: ['Issued', 'Filed'], active: true }
+			]
+		});
+		const ctx = { ...createWritePortsContext(), onboardingWorkflow: workflow };
+		const refusal = `This onboarding is ${status}, so its step progress can no longer change`;
+		state.failure = (req) => (req.method === 'PATCH' ? { code: '55000', message: refusal, status: 500 } : null);
+		const conflict = { status: 409, message: refusal };
+		await expect(toggleCheckbox(ctx, { stepId: 'tick', completed: true })).rejects.toMatchObject(conflict);
+		await expect(advanceStage(ctx, { stepId: 'stage', stageName: 'Issued' })).rejects.toMatchObject(conflict);
+		expect(state.requests.filter((req) => req.method === 'PATCH')).toHaveLength(2);
+	});
+
+	it.each([
+		{ code: '55000', message: 'Calendar roster is busy' },
+		{ code: '55000', message: 'This onboarding is being archived' },
+		{ code: '23514', message: 'This onboarding is cancelled, so its step progress can no longer change' }
+	])('keeps the progress error $code "$message" a server fault', async ({ code, message }) => {
+		const { workflow, state } = ports({ onboarding_step_progress: [progress] });
+		state.failure = (req) => (req.method === 'PATCH' ? { code, message, status: 500 } : null);
+		const failure = await workflow.saveCheckboxCompletion(progress.id, true).catch((error: unknown) => error);
+		expect(failure).toMatchObject({ message });
+		expect(failure).not.toHaveProperty('status');
 	});
 });

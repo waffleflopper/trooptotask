@@ -2032,6 +2032,55 @@ $$;
 ALTER FUNCTION calendar_private.check_availability_tasking() OWNER TO postgres;
 
 --
+-- Name: delete_assignments_of_deleted_assignees(); Type: FUNCTION; Schema: calendar_private; Owner: postgres
+--
+
+CREATE FUNCTION calendar_private.delete_assignments_of_deleted_assignees() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE
+  v_now timestamp with time zone;
+  v_cutoff date;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM deleted_assignees) THEN
+    RETURN NULL;
+  END IF;
+  IF pg_catalog.current_setting('transaction_isolation') NOT IN ('read committed', 'read uncommitted') THEN
+    RAISE EXCEPTION 'Deleting Personnel or Groups requires READ COMMITTED' USING ERRCODE = '25001';
+  END IF;
+  v_now := pg_catalog.clock_timestamp();
+  v_cutoff := calendar_private.latest_local_date(v_now);
+  DELETE FROM public.daily_assignments AS assignment
+  USING deleted_assignees AS deleted, public.assignment_types AS lane
+  WHERE assignment.organization_id = deleted.organization_id
+    AND assignment.assignee_id = deleted.id::text
+    AND assignment.date > v_cutoff
+    AND lane.id = assignment.assignment_type_id
+    AND NOT EXISTS (
+      SELECT 1 FROM public.personnel AS person
+      WHERE lane.assign_to = 'personnel'
+        AND person.organization_id = assignment.organization_id AND person.id::text = assignment.assignee_id)
+    AND NOT EXISTS (
+      SELECT 1 FROM public.groups AS team
+      WHERE lane.assign_to = 'group'
+        AND team.organization_id = assignment.organization_id AND team.id::text = assignment.assignee_id);
+  DELETE FROM public.roster_swaps AS swap
+  USING deleted_assignees AS deleted
+  WHERE swap.organization_id = deleted.organization_id
+    AND deleted.id::text IN (swap.first_held_by, swap.second_held_by)
+    AND swap.first_date >= (v_now AT TIME ZONE 'UTC')::date - 1
+    AND NOT EXISTS (
+      SELECT 1 FROM public.personnel AS person
+      WHERE person.organization_id = swap.organization_id AND person.id = deleted.id);
+  RETURN NULL;
+END;
+$$;
+
+
+ALTER FUNCTION calendar_private.delete_assignments_of_deleted_assignees() OWNER TO postgres;
+
+--
 -- Name: end_roster_swap(); Type: FUNCTION; Schema: calendar_private; Owner: postgres
 --
 
@@ -2163,6 +2212,20 @@ $$;
 ALTER FUNCTION calendar_private.guard_roster_rules() OWNER TO postgres;
 
 --
+-- Name: latest_local_date(timestamp with time zone); Type: FUNCTION; Schema: calendar_private; Owner: postgres
+--
+
+CREATE FUNCTION calendar_private.latest_local_date(p_at timestamp with time zone) RETURNS date
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO ''
+    AS $$
+  SELECT ((p_at AT TIME ZONE 'UTC') + interval '14 hours')::date;
+$$;
+
+
+ALTER FUNCTION calendar_private.latest_local_date(p_at timestamp with time zone) OWNER TO postgres;
+
+--
 -- Name: lock_calendar_tasking_for_list_write(uuid, uuid, boolean); Type: FUNCTION; Schema: calendar_private; Owner: postgres
 --
 
@@ -2194,6 +2257,87 @@ $$;
 
 
 ALTER FUNCTION calendar_private.lock_calendar_tasking_for_list_write(p_organization_id uuid, p_tasking_id uuid, p_adding boolean) OWNER TO postgres;
+
+--
+-- Name: lock_daily_assignment_assignee(); Type: FUNCTION; Schema: calendar_private; Owner: postgres
+--
+
+CREATE FUNCTION calendar_private.lock_daily_assignment_assignee() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE
+  v_assign_to text;
+BEGIN
+  IF TG_OP = 'UPDATE' THEN
+    IF OLD.organization_id IS NOT DISTINCT FROM NEW.organization_id
+      AND OLD.assignee_id IS NOT DISTINCT FROM NEW.assignee_id
+      AND NEW.date <= calendar_private.latest_local_date(pg_catalog.clock_timestamp())
+    THEN
+      RETURN NULL;
+    END IF;
+  END IF;
+  SELECT lane.assign_to INTO v_assign_to FROM public.assignment_types AS lane WHERE lane.id = NEW.assignment_type_id;
+  IF v_assign_to = 'group' THEN
+    PERFORM 1 FROM public.groups AS team
+    WHERE team.organization_id = NEW.organization_id AND team.id::text = NEW.assignee_id
+    FOR KEY SHARE;
+  ELSE
+    PERFORM 1 FROM public.personnel AS person
+    WHERE person.organization_id = NEW.organization_id AND person.id::text = NEW.assignee_id
+    FOR KEY SHARE;
+  END IF;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'The assignee of a daily assignment must be a Person or Group of its Organization'
+      USING ERRCODE = '23503';
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+
+ALTER FUNCTION calendar_private.lock_daily_assignment_assignee() OWNER TO postgres;
+
+--
+-- Name: lock_daily_assignment_assignees(uuid, text[], text[]); Type: FUNCTION; Schema: calendar_private; Owner: postgres
+--
+
+CREATE FUNCTION calendar_private.lock_daily_assignment_assignees(p_organization_id uuid, p_named text[], p_displaced text[]) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE
+  v_people text[];
+  v_groups text[];
+BEGIN
+  IF public.member_access_has_capability(p_organization_id, 'calendar', 'operate') IS NOT TRUE THEN
+    RAISE EXCEPTION 'Calendar assignment operation is not allowed' USING ERRCODE = '42501';
+  END IF;
+  PERFORM 1 FROM public.organizations AS organization WHERE organization.id = p_organization_id FOR KEY SHARE;
+  SELECT coalesce(pg_catalog.array_agg(locked.id), '{}') INTO v_people FROM (
+    SELECT person.id::text AS id FROM public.personnel AS person
+    WHERE person.organization_id = p_organization_id AND person.id::text = ANY(p_named || p_displaced)
+    ORDER BY person.id
+    FOR KEY SHARE
+  ) AS locked;
+  SELECT coalesce(pg_catalog.array_agg(locked.id), '{}') INTO v_groups FROM (
+    SELECT team.id::text AS id FROM public.groups AS team
+    WHERE team.organization_id = p_organization_id AND team.id::text = ANY(p_named || p_displaced)
+    ORDER BY team.id
+    FOR KEY SHARE
+  ) AS locked;
+  IF EXISTS (
+    SELECT 1 FROM pg_catalog.unnest(p_named) AS named(id)
+    WHERE pg_catalog.btrim(named.id) <> '' AND named.id <> ALL(v_people || v_groups)
+  ) THEN
+    RAISE EXCEPTION 'The assignee of a daily assignment must be a Person or Group of its Organization'
+      USING ERRCODE = '23503';
+  END IF;
+END;
+$$;
+
+
+ALTER FUNCTION calendar_private.lock_daily_assignment_assignees(p_organization_id uuid, p_named text[], p_displaced text[]) OWNER TO postgres;
 
 --
 -- Name: open_roster_form(); Type: FUNCTION; Schema: calendar_private; Owner: postgres
@@ -3007,6 +3151,58 @@ $$;
 ALTER FUNCTION onboarding_private.onboarding_template_reference_matches(p_organization_id uuid, p_template_id uuid) OWNER TO postgres;
 
 --
+-- Name: packet_step_positions(integer[]); Type: FUNCTION; Schema: onboarding_private; Owner: postgres
+--
+
+CREATE FUNCTION onboarding_private.packet_step_positions(p_sort_orders integer[]) RETURNS integer[]
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO ''
+    AS $$
+  SELECT pg_catalog.array_agg(
+    (CASE WHEN spread.highest > 2147483647 THEN spread.place - 1 ELSE spread.apart END)::integer
+    ORDER BY spread.place)
+  FROM (
+    SELECT numbered.place, numbered.apart, pg_catalog.max(numbered.apart) OVER () AS highest
+    FROM (
+      SELECT listed.place,
+        pg_catalog.max(listed.sort_order - listed.place) OVER (ORDER BY listed.place) + listed.place AS apart
+      FROM pg_catalog.unnest(p_sort_orders) WITH ORDINALITY AS listed(sort_order, place)
+    ) AS numbered
+  ) AS spread
+$$;
+
+
+ALTER FUNCTION onboarding_private.packet_step_positions(p_sort_orders integer[]) OWNER TO postgres;
+
+--
+-- Name: refuse_progress_of_closed_onboarding(); Type: FUNCTION; Schema: onboarding_private; Owner: postgres
+--
+
+CREATE FUNCTION onboarding_private.refuse_progress_of_closed_onboarding() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE
+  v_status text;
+BEGIN
+  IF pg_catalog.current_setting('transaction_isolation') NOT IN ('read committed', 'read uncommitted') THEN
+    RAISE EXCEPTION 'Onboarding progress changes require READ COMMITTED' USING ERRCODE = '25001';
+  END IF;
+  PERFORM pg_catalog.pg_advisory_xact_lock_shared(
+    pg_catalog.hashtextextended('onboarding-packet:' || NEW.onboarding_id::text, 0));
+  SELECT packet.status INTO v_status FROM public.personnel_onboardings AS packet
+  WHERE packet.organization_id = NEW.organization_id AND packet.id = NEW.onboarding_id;
+  IF v_status IS NOT NULL AND v_status <> 'in_progress' THEN
+    RAISE EXCEPTION 'This onboarding is %, so its step progress can no longer change', v_status USING ERRCODE = '55000';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION onboarding_private.refuse_progress_of_closed_onboarding() OWNER TO postgres;
+
+--
 -- Name: require_active_onboarding_person(); Type: FUNCTION; Schema: onboarding_private; Owner: postgres
 --
 
@@ -3071,6 +3267,23 @@ $$;
 
 
 ALTER FUNCTION onboarding_private.touch_step_progress_changed_at() OWNER TO postgres;
+
+--
+-- Name: wait_for_progress_edits_of_closing_onboarding(); Type: FUNCTION; Schema: onboarding_private; Owner: postgres
+--
+
+CREATE FUNCTION onboarding_private.wait_for_progress_edits_of_closing_onboarding() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+BEGIN
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('onboarding-packet:' || NEW.id::text, 0));
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION onboarding_private.wait_for_progress_edits_of_closing_onboarding() OWNER TO postgres;
 
 --
 -- Name: apply_artifact_file_changes(text, text[], text[]); Type: FUNCTION; Schema: organization_private; Owner: postgres
@@ -3950,6 +4163,22 @@ $$;
 ALTER FUNCTION organization_private.require_empty_files_before_delete() OWNER TO postgres;
 
 --
+-- Name: require_group_organization_unchanged(); Type: FUNCTION; Schema: organization_private; Owner: postgres
+--
+
+CREATE FUNCTION organization_private.require_group_organization_unchanged() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+BEGIN
+  RAISE EXCEPTION 'A Group cannot move to another Organization' USING ERRCODE = '23514';
+END;
+$$;
+
+
+ALTER FUNCTION organization_private.require_group_organization_unchanged() OWNER TO postgres;
+
+--
 -- Name: require_managed_sign_in_roster(uuid, uuid[]); Type: FUNCTION; Schema: organization_private; Owner: postgres
 --
 
@@ -4064,6 +4293,46 @@ $$;
 
 
 ALTER FUNCTION organization_private.require_personnel_lifecycle_authority() OWNER TO postgres;
+
+--
+-- Name: require_rating_scheme_entry_integrity(); Type: FUNCTION; Schema: organization_private; Owner: postgres
+--
+
+CREATE FUNCTION organization_private.require_rating_scheme_entry_integrity() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+DECLARE
+  prior public.rating_scheme_entries;
+BEGIN
+  IF TG_OP = 'UPDATE' THEN
+    prior := OLD;
+  END IF;
+  IF (NEW.rating_period_start IS DISTINCT FROM prior.rating_period_start
+      OR NEW.rating_period_end IS DISTINCT FROM prior.rating_period_end)
+    AND NEW.rating_period_start > NEW.rating_period_end
+  THEN
+    RAISE EXCEPTION 'The rating period cannot end before it starts' USING ERRCODE = '23514';
+  END IF;
+  IF ((NEW.rated_person_id IS DISTINCT FROM prior.rated_person_id
+        OR NEW.rater_person_id IS DISTINCT FROM prior.rater_person_id)
+      AND NEW.rater_person_id = NEW.rated_person_id)
+    OR ((NEW.rated_person_id IS DISTINCT FROM prior.rated_person_id
+        OR NEW.intermediate_rater_person_id IS DISTINCT FROM prior.intermediate_rater_person_id)
+      AND NEW.intermediate_rater_person_id = NEW.rated_person_id)
+    OR ((NEW.rated_person_id IS DISTINCT FROM prior.rated_person_id
+        OR NEW.senior_rater_person_id IS DISTINCT FROM prior.senior_rater_person_id)
+      AND NEW.senior_rater_person_id = NEW.rated_person_id)
+  THEN
+    RAISE EXCEPTION 'The rated Soldier cannot be their own rater, intermediate rater or senior rater'
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION organization_private.require_rating_scheme_entry_integrity() OWNER TO postgres;
 
 --
 -- Name: require_registered_file_upload(); Type: FUNCTION; Schema: organization_private; Owner: postgres
@@ -10783,7 +11052,7 @@ CREATE FUNCTION public.reconcile_onboarding_packet(p_organization_id uuid, p_onb
     AS $$
 DECLARE
   packet public.personnel_onboardings%ROWTYPE;
-  definition public.onboarding_template_steps%ROWTYPE;
+  definition record;
   saved public.onboarding_step_progress%ROWTYPE;
   selected_template_id uuid;
   matched_ids uuid[] := ARRAY[]::uuid[];
@@ -10797,8 +11066,6 @@ BEGIN
     RAISE EXCEPTION 'Onboarding configuration is not allowed' USING ERRCODE = '42501';
   END IF;
 
-  -- Every reconciliation of this packet takes this lock before reading its
-  -- template or progress. An awaited resync derives the winner's current template.
   SELECT po.* INTO packet
   FROM public.personnel_onboardings AS po
   WHERE po.organization_id = p_organization_id AND po.id = p_onboarding_id
@@ -10808,7 +11075,6 @@ BEGIN
     RAISE EXCEPTION 'Onboarding not found' USING ERRCODE = 'P0002';
   END IF;
 
-  -- Capability and scope can change while the parent lock is awaited.
   IF public.member_access_has_capability(p_organization_id, 'onboarding', 'configure') IS NOT TRUE
     OR onboarding_private.onboarding_personnel_scope_matches(p_organization_id, packet.personnel_id) IS NOT TRUE
   THEN
@@ -10828,8 +11094,6 @@ BEGIN
     RAISE EXCEPTION 'Onboarding template not found' USING ERRCODE = 'P0002';
   END IF;
 
-  -- Wait for already-running progress edits before reading their saved values.
-  -- Metadata updates below never resend note arrays or checkbox completion.
   PERFORM 1 FROM public.onboarding_step_progress AS progress
   WHERE progress.organization_id = p_organization_id AND progress.onboarding_id = p_onboarding_id
   ORDER BY progress.id FOR UPDATE;
@@ -10840,9 +11104,17 @@ BEGIN
   END IF;
 
   FOR definition IN
-    SELECT s.* FROM public.onboarding_template_steps AS s
-    WHERE s.organization_id = p_organization_id AND s.template_id = selected_template_id
-    ORDER BY s.sort_order, s.id
+    WITH ordered AS (
+      SELECT s.*, pg_catalog.row_number() OVER (ORDER BY s.sort_order, s.id) AS place
+      FROM public.onboarding_template_steps AS s
+      WHERE s.organization_id = p_organization_id AND s.template_id = selected_template_id
+    ), packet_order AS (
+      SELECT onboarding_private.packet_step_positions(pg_catalog.array_agg(o.sort_order ORDER BY o.place)) AS positions
+      FROM ordered AS o
+    )
+    SELECT ordered.*, packet_order.positions[ordered.place::integer] AS packet_position
+    FROM ordered CROSS JOIN packet_order
+    ORDER BY ordered.place
   LOOP
     SELECT progress.* INTO saved
     FROM public.onboarding_step_progress AS progress
@@ -10850,8 +11122,6 @@ BEGIN
       AND progress.template_step_id = definition.id AND NOT (progress.id = ANY(matched_ids))
     ORDER BY progress.id LIMIT 1;
 
-    -- Only the transaction that observes an unassigned parent can adopt legacy
-    -- work. A deleted definition's null reference is history during normal resync.
     IF NOT FOUND AND packet.template_id IS NULL THEN
       SELECT progress.* INTO saved
       FROM public.onboarding_step_progress AS progress
@@ -10872,7 +11142,7 @@ BEGIN
         template_step_id = definition.id, active = true,
         step_name = definition.name, step_type = definition.step_type,
         training_type_id = definition.training_type_id, stages = definition.stages,
-        sort_order = definition.sort_order,
+        sort_order = definition.packet_position,
         current_stage = CASE WHEN reset_stage THEN definition.stages->>0 ELSE progress.current_stage END,
         completed = CASE WHEN reset_stage THEN false ELSE progress.completed END
       WHERE progress.organization_id = p_organization_id AND progress.onboarding_id = p_onboarding_id
@@ -10887,7 +11157,7 @@ BEGIN
         training_type_id, stages, sort_order, completed, current_stage, notes, active
       ) VALUES (
         p_organization_id, p_onboarding_id, definition.id, definition.name, definition.step_type,
-        definition.training_type_id, definition.stages, definition.sort_order, false,
+        definition.training_type_id, definition.stages, definition.packet_position, false,
         CASE WHEN has_stages THEN definition.stages->>0 ELSE NULL END, '[]'::jsonb, true
       ) RETURNING * INTO saved;
       matched_ids := array_append(matched_ids, saved.id);
@@ -10903,8 +11173,6 @@ BEGIN
     RAISE EXCEPTION 'Onboarding configuration is not allowed' USING ERRCODE = '42501';
   END IF;
 
-  -- A new step's foreign keys can wait on the Organization row. Access lost
-  -- during that wait rolls back every write above.
   IF public.member_access_has_capability(p_organization_id, 'onboarding', 'configure') IS NOT TRUE
     OR onboarding_private.onboarding_personnel_scope_matches(p_organization_id, packet.personnel_id) IS NOT TRUE
   THEN
@@ -11808,13 +12076,30 @@ BEGIN
     ) AS affected ORDER BY day
   );
 
-  -- Lock empty days too; row locks alone cannot serialize competing inserts.
   FOREACH affected_date IN ARRAY affected_days
   LOOP
     PERFORM pg_catalog.pg_advisory_xact_lock(
       pg_catalog.hashtext(p_organization_id::text), pg_catalog.hashtext(affected_date::text)
     );
   END LOOP;
+
+  PERFORM calendar_private.lock_daily_assignment_assignees(
+    p_organization_id,
+    ARRAY(
+      SELECT item.assignee_id FROM jsonb_to_recordset(normalized_slots)
+        AS item(date date, assignment_type_id uuid, assignee_id text)
+    ),
+    ARRAY(
+      SELECT existing.assignee_id FROM public.daily_assignments AS existing
+      WHERE existing.organization_id = p_organization_id
+        AND existing.date = ANY(affected_days)
+        AND (existing.date = ANY(p_replace_days) OR EXISTS (
+          SELECT 1 FROM jsonb_to_recordset(normalized_slots)
+            AS item(date date, assignment_type_id uuid, assignee_id text)
+          WHERE item.date = existing.date AND item.assignment_type_id = existing.assignment_type_id
+        ))
+    )
+  );
 
   IF calendar_private.can_replace_daily_assignment_rows(
     p_organization_id, p_replace_days, normalized_slots
@@ -13422,6 +13707,11 @@ BEGIN
   THEN
     RAISE EXCEPTION 'Invalid starting numbers' USING ERRCODE = '22023';
   END IF;
+  p_repicks := coalesce((
+    SELECT pg_catalog.jsonb_agg(
+      r.value || pg_catalog.jsonb_build_object('assignee_id', (r.value ->> 'assignee_id')::uuid) ORDER BY r.place)
+    FROM pg_catalog.jsonb_array_elements(p_repicks) WITH ORDINALITY AS r(value, place)
+  ), '[]'::jsonb);
   PERFORM pg_catalog.set_config('request.jwt.claim.sub', p_actor::text, true);
 
   IF public.can_manage_calendar_configuration(p_organization_id) IS NOT TRUE THEN
@@ -13431,10 +13721,11 @@ BEGIN
     RAISE EXCEPTION 'The date on this device is off' USING ERRCODE = 'RSD01';
   END IF;
 
-  -- The same lock close_roster_form takes, so a close and this save never interleave.
   PERFORM pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended('roster-form:' || p_assignment_type_id::text, 0)
   );
+  PERFORM 1 FROM public.organizations AS organization
+  WHERE organization.id = p_organization_id FOR KEY SHARE;
   SELECT roster_weekend_mode INTO v_mode FROM public.assignment_types
   WHERE organization_id = p_organization_id AND id = p_assignment_type_id AND assign_to = 'personnel'
   FOR NO KEY UPDATE;
@@ -13448,9 +13739,6 @@ BEGIN
     RAISE EXCEPTION 'The DA 6 form changed' USING ERRCODE = 'RSF01';
   END IF;
 
-  -- The lock, as the count engine's startingNumbersLocked decides it: carried
-  -- numbers, or a detail dated on or before today on one of the form's tracks.
-  -- Under No duty, a weekend or holiday assignment is not a detail.
   IF EXISTS (SELECT 1 FROM public.roster_starting_numbers WHERE form_id = v_form.id AND origin = 'carried')
     OR EXISTS (
       SELECT 1 FROM public.daily_assignments a
@@ -13494,6 +13782,20 @@ BEGIN
     RAISE EXCEPTION 'Person not found' USING ERRCODE = 'P0002';
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM pg_catalog.jsonb_to_recordset(p_repicks) AS r(assignee_id text)
+    WHERE public.can_edit_daily_assignment_record(p_organization_id, p_assignment_type_id, r.assignee_id) IS NOT TRUE
+  ) THEN
+    RAISE EXCEPTION 'Calendar assignment operation is not allowed' USING ERRCODE = '42501';
+  END IF;
+  PERFORM calendar_private.lock_daily_assignment_assignees(
+    p_organization_id,
+    ARRAY(SELECT n.personnel_id::text FROM pg_catalog.jsonb_to_recordset(p_numbers) AS n(personnel_id uuid))
+      || ARRAY(SELECT r.assignee_id FROM pg_catalog.jsonb_to_recordset(p_repicks) AS r(assignee_id text)),
+    ARRAY(SELECT r.was FROM pg_catalog.jsonb_to_recordset(p_repicks) AS r(was text))
+      || ARRAY(SELECT s.personnel_id::text FROM public.roster_starting_numbers AS s WHERE s.form_id = v_form.id)
+  );
+
   PERFORM pg_catalog.set_config('trooptotask.roster_close', 'on', true);
   DELETE FROM public.roster_starting_numbers WHERE form_id = v_form.id;
   INSERT INTO public.roster_starting_numbers (organization_id, form_id, personnel_id, track, count, origin)
@@ -13505,7 +13807,6 @@ BEGIN
     RETURN;
   END IF;
 
-  -- The same per-day locks the replacement takes, in the same order, so the check holds through the write.
   FOR v_day IN
     SELECT DISTINCT r.date FROM pg_catalog.jsonb_to_recordset(p_repicks) AS r(date date) ORDER BY r.date
   LOOP
@@ -14091,30 +14392,31 @@ BEGIN
     RAISE EXCEPTION 'Onboarding start date is required' USING ERRCODE = '22023';
   END IF;
 
-  -- The existing partial unique index also governs simultaneous first starts.
-  -- Do not catch its named 23505 or an unexpected provider failure.
   INSERT INTO public.personnel_onboardings (
     organization_id, personnel_id, template_id, started_at, status, completed_at, cancelled_at
   ) VALUES (
     p_organization_id, p_personnel_id, p_template_id, p_started_at, 'in_progress', NULL, NULL
   ) RETURNING * INTO packet;
 
-  -- The parent foreign keys can wait. Re-evaluate the current actor and Person
-  -- scope in a fresh statement after that wait, before writing any steps.
   IF public.can_edit_onboarding(p_organization_id) IS NOT TRUE
     OR onboarding_private.onboarding_personnel_scope_matches(p_organization_id, p_personnel_id) IS NOT TRUE
   THEN
     RAISE EXCEPTION 'Onboarding start is not allowed' USING ERRCODE = '42501';
   END IF;
 
-  -- A Training step starts complete when the Person has a saved record of its
-  -- type, as the app's Training read decides.
-  WITH saved AS (
+  WITH definition AS (
+    SELECT s.*, pg_catalog.row_number() OVER (ORDER BY s.sort_order, s.id) AS place
+    FROM public.onboarding_template_steps AS s
+    WHERE s.organization_id = p_organization_id AND s.template_id = p_template_id
+  ), packet_order AS (
+    SELECT onboarding_private.packet_step_positions(pg_catalog.array_agg(d.sort_order ORDER BY d.place)) AS positions
+    FROM definition AS d
+  ), saved AS (
     INSERT INTO public.onboarding_step_progress (
       organization_id, onboarding_id, template_step_id, step_name, step_type,
       training_type_id, stages, sort_order, completed, current_stage, notes, active
     ) SELECT p_organization_id, packet.id, s.id, s.name, s.step_type,
-      s.training_type_id, s.stages, s.sort_order,
+      s.training_type_id, s.stages, packet_order.positions[s.place::integer],
       NOT public.feature_is_off(p_organization_id, 'training') AND s.step_type = 'training' AND s.training_type_id IS NOT NULL AND EXISTS (
         SELECT 1 FROM public.personnel_trainings AS record
         WHERE record.organization_id = p_organization_id
@@ -14123,15 +14425,12 @@ BEGIN
       ),
       CASE WHEN s.step_type = 'paperwork' AND jsonb_typeof(s.stages) = 'array'
         THEN s.stages->>0 ELSE NULL END, '[]'::jsonb, true
-    FROM public.onboarding_template_steps AS s
-    WHERE s.organization_id = p_organization_id AND s.template_id = p_template_id
-    ORDER BY s.sort_order, s.id
+    FROM definition AS s CROSS JOIN packet_order
+    ORDER BY s.place
     RETURNING *
   ) SELECT coalesce(jsonb_agg(to_jsonb(saved) ORDER BY saved.sort_order, saved.id), '[]'::jsonb)
     INTO result_steps FROM saved;
 
-  -- Child foreign keys can also wait after earlier inserts. Any access loss
-  -- here raises through the same transaction and rolls back parent and steps.
   IF public.can_edit_onboarding(p_organization_id) IS NOT TRUE
     OR onboarding_private.onboarding_personnel_scope_matches(p_organization_id, p_personnel_id) IS NOT TRUE
   THEN
@@ -14276,6 +14575,8 @@ DECLARE
   affected_date date;
 BEGIN
   PERFORM calendar_private.require_roster_swap_access(p_organization_id, p_today);
+  PERFORM 1 FROM public.organizations AS organization
+  WHERE organization.id = p_organization_id FOR KEY SHARE;
   PERFORM 1 FROM public.assignment_types t WHERE t.organization_id = p_organization_id
     AND t.id = p_assignment_type_id AND t.assign_to = 'personnel' FOR SHARE;
   IF NOT FOUND THEN
@@ -14291,6 +14592,8 @@ BEGIN
     PERFORM pg_catalog.pg_advisory_xact_lock(
       pg_catalog.hashtext(p_organization_id::text), pg_catalog.hashtext(affected_date::text));
   END LOOP;
+  PERFORM calendar_private.lock_daily_assignment_assignees(
+    p_organization_id, ARRAY[p_first_was, p_second_was], '{}');
   PERFORM 1 FROM public.daily_assignments a
   WHERE a.organization_id = p_organization_id AND a.assignment_type_id = p_assignment_type_id
     AND a.date IN (p_first_date, p_second_date) ORDER BY a.date FOR UPDATE;
@@ -14699,6 +15002,8 @@ BEGIN
     PERFORM pg_catalog.pg_advisory_xact_lock(
       pg_catalog.hashtext(p_organization_id::text), pg_catalog.hashtext(affected_date::text));
   END LOOP;
+  PERFORM calendar_private.lock_daily_assignment_assignees(
+    p_organization_id, ARRAY[swap_row.first_held_by, swap_row.second_held_by], '{}');
   PERFORM 1 FROM public.daily_assignments a
   WHERE a.organization_id = p_organization_id AND a.assignment_type_id = swap_row.assignment_type_id
     AND a.date IN (swap_row.first_date, swap_row.second_date) ORDER BY a.date FOR UPDATE;
@@ -18752,6 +19057,20 @@ CREATE TRIGGER dashboard_configs_updated_at BEFORE UPDATE ON public.dashboard_co
 
 
 --
+-- Name: groups delete_assignments_of_deleted_assignees; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER delete_assignments_of_deleted_assignees AFTER DELETE ON public.groups REFERENCING OLD TABLE AS deleted_assignees FOR EACH STATEMENT EXECUTE FUNCTION calendar_private.delete_assignments_of_deleted_assignees();
+
+
+--
+-- Name: personnel delete_assignments_of_deleted_assignees; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER delete_assignments_of_deleted_assignees AFTER DELETE ON public.personnel REFERENCING OLD TABLE AS deleted_assignees FOR EACH STATEMENT EXECUTE FUNCTION calendar_private.delete_assignments_of_deleted_assignees();
+
+
+--
 -- Name: daily_assignments end_roster_swap; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -18955,6 +19274,20 @@ CREATE TRIGGER keep_training_certificate_identity BEFORE UPDATE OF id ON public.
 
 
 --
+-- Name: daily_assignments lock_assignee_of_changed_daily_assignment; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER lock_assignee_of_changed_daily_assignment AFTER UPDATE OF organization_id, assignee_id, assignment_type_id, date ON public.daily_assignments FOR EACH ROW WHEN (((old.organization_id IS DISTINCT FROM new.organization_id) OR (old.assignee_id IS DISTINCT FROM new.assignee_id) OR (old.assignment_type_id IS DISTINCT FROM new.assignment_type_id) OR (old.date IS DISTINCT FROM new.date))) EXECUTE FUNCTION calendar_private.lock_daily_assignment_assignee();
+
+
+--
+-- Name: daily_assignments lock_assignee_of_new_daily_assignment; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER lock_assignee_of_new_daily_assignment AFTER INSERT ON public.daily_assignments FOR EACH ROW EXECUTE FUNCTION calendar_private.lock_daily_assignment_assignee();
+
+
+--
 -- Name: assignment_types open_roster_form; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -19046,6 +19379,13 @@ CREATE TRIGGER record_tasking_equipment_return AFTER UPDATE ON public.calendar_t
 
 
 --
+-- Name: onboarding_step_progress refuse_progress_of_closed_onboarding; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER refuse_progress_of_closed_onboarding BEFORE UPDATE OF completed, current_stage ON public.onboarding_step_progress FOR EACH ROW WHEN (((old.completed IS DISTINCT FROM new.completed) OR (old.current_stage IS DISTINCT FROM new.current_stage))) EXECUTE FUNCTION onboarding_private.refuse_progress_of_closed_onboarding();
+
+
+--
 -- Name: organization_invitations require_access_scope_groups_in_organization; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -19095,6 +19435,13 @@ CREATE TRIGGER require_empty_organization_files_before_delete BEFORE DELETE ON p
 
 
 --
+-- Name: groups require_group_organization_unchanged; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER require_group_organization_unchanged BEFORE UPDATE OF organization_id ON public.groups FOR EACH ROW WHEN ((old.organization_id IS DISTINCT FROM new.organization_id)) EXECUTE FUNCTION organization_private.require_group_organization_unchanged();
+
+
+--
 -- Name: onboarding_step_progress require_onboarding_operation_rules; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -19113,6 +19460,13 @@ CREATE TRIGGER require_onboarding_operation_rules BEFORE UPDATE ON public.person
 --
 
 CREATE TRIGGER require_personnel_lifecycle_authority BEFORE UPDATE OF archived_at ON public.personnel FOR EACH ROW EXECUTE FUNCTION organization_private.require_personnel_lifecycle_authority();
+
+
+--
+-- Name: rating_scheme_entries require_rating_scheme_entry_integrity; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER require_rating_scheme_entry_integrity BEFORE INSERT OR UPDATE OF rated_person_id, rater_person_id, intermediate_rater_person_id, senior_rater_person_id, rating_period_start, rating_period_end ON public.rating_scheme_entries FOR EACH ROW EXECUTE FUNCTION organization_private.require_rating_scheme_entry_integrity();
 
 
 --
@@ -19428,6 +19782,13 @@ CREATE TRIGGER update_user_email_identities_updated_at BEFORE UPDATE ON public.u
 --
 
 CREATE TRIGGER update_user_profiles_updated_at BEFORE UPDATE ON public.user_profiles FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+
+
+--
+-- Name: personnel_onboardings wait_for_progress_edits_of_closing_onboarding; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER wait_for_progress_edits_of_closing_onboarding BEFORE UPDATE OF status ON public.personnel_onboardings FOR EACH ROW WHEN (((old.status = 'in_progress'::text) AND (new.status IS DISTINCT FROM 'in_progress'::text))) EXECUTE FUNCTION onboarding_private.wait_for_progress_edits_of_closing_onboarding();
 
 
 --
@@ -22691,6 +23052,13 @@ REVOKE ALL ON FUNCTION calendar_private.check_availability_tasking() FROM PUBLIC
 
 
 --
+-- Name: FUNCTION delete_assignments_of_deleted_assignees(); Type: ACL; Schema: calendar_private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION calendar_private.delete_assignments_of_deleted_assignees() FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION end_roster_swap(); Type: ACL; Schema: calendar_private; Owner: postgres
 --
 
@@ -22733,10 +23101,32 @@ REVOKE ALL ON FUNCTION calendar_private.guard_roster_rules() FROM PUBLIC;
 
 
 --
+-- Name: FUNCTION latest_local_date(p_at timestamp with time zone); Type: ACL; Schema: calendar_private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION calendar_private.latest_local_date(p_at timestamp with time zone) FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION lock_calendar_tasking_for_list_write(p_organization_id uuid, p_tasking_id uuid, p_adding boolean); Type: ACL; Schema: calendar_private; Owner: postgres
 --
 
 REVOKE ALL ON FUNCTION calendar_private.lock_calendar_tasking_for_list_write(p_organization_id uuid, p_tasking_id uuid, p_adding boolean) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION lock_daily_assignment_assignee(); Type: ACL; Schema: calendar_private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION calendar_private.lock_daily_assignment_assignee() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION lock_daily_assignment_assignees(p_organization_id uuid, p_named text[], p_displaced text[]); Type: ACL; Schema: calendar_private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION calendar_private.lock_daily_assignment_assignees(p_organization_id uuid, p_named text[], p_displaced text[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION calendar_private.lock_daily_assignment_assignees(p_organization_id uuid, p_named text[], p_displaced text[]) TO authenticated;
 
 
 --
@@ -22927,6 +23317,20 @@ GRANT ALL ON FUNCTION onboarding_private.onboarding_template_reference_matches(p
 
 
 --
+-- Name: FUNCTION packet_step_positions(p_sort_orders integer[]); Type: ACL; Schema: onboarding_private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION onboarding_private.packet_step_positions(p_sort_orders integer[]) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION refuse_progress_of_closed_onboarding(); Type: ACL; Schema: onboarding_private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION onboarding_private.refuse_progress_of_closed_onboarding() FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION require_active_onboarding_person(); Type: ACL; Schema: onboarding_private; Owner: postgres
 --
 
@@ -22945,6 +23349,13 @@ REVOKE ALL ON FUNCTION onboarding_private.require_template_configuration(p_organ
 --
 
 REVOKE ALL ON FUNCTION onboarding_private.touch_step_progress_changed_at() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION wait_for_progress_edits_of_closing_onboarding(); Type: ACL; Schema: onboarding_private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION onboarding_private.wait_for_progress_edits_of_closing_onboarding() FROM PUBLIC;
 
 
 --
@@ -23182,6 +23593,13 @@ REVOKE ALL ON FUNCTION organization_private.require_empty_files_before_delete() 
 
 
 --
+-- Name: FUNCTION require_group_organization_unchanged(); Type: ACL; Schema: organization_private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION organization_private.require_group_organization_unchanged() FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION require_managed_sign_in_roster(p_organization_id uuid, p_scope_group_ids uuid[]); Type: ACL; Schema: organization_private; Owner: postgres
 --
 
@@ -23200,6 +23618,13 @@ REVOKE ALL ON FUNCTION organization_private.require_onboarding_operation_rules()
 --
 
 REVOKE ALL ON FUNCTION organization_private.require_personnel_lifecycle_authority() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION require_rating_scheme_entry_integrity(); Type: ACL; Schema: organization_private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION organization_private.require_rating_scheme_entry_integrity() FROM PUBLIC;
 
 
 --

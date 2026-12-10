@@ -177,18 +177,24 @@ POST_TREE_UPGRADE_MIGRATIONS = (
     "20261111120000_evaluation_lifecycle.sql",
     "20261112120000_evaluation_jump_steps.sql",
     "20261112130000_rating_scheme_membership.sql",
+    "20261113100000_daily_assignments_follow_deleted_assignees.sql",
+    "20261113100100_groups_keep_their_organization.sql",
+    "20261113100200_closed_onboarding_progress_is_frozen.sql",
+    "20261113100300_rating_scheme_entry_integrity.sql",
 )
 POST_TREE_FIXTURES = (
     "equipment_returned_bound_before.sql",
     "evaluation_lifecycle_before.sql",
     "evaluation_jump_steps_before.sql",
     "rating_scheme_membership_before.sql",
+    "invariant_data_integrity_before.sql",
 )
 POST_TREE_CONTRACTS = (
     "equipment_returned_bound_after.sql",
     "evaluation_lifecycle_after.sql",
     "evaluation_jump_steps_after.sql",
     "rating_scheme_membership_after.sql",
+    "invariant_data_integrity_after.sql",
 )
 POST_TREE_SQL_TESTS = (
     "audit_calendar_catalogs.sql",
@@ -222,6 +228,8 @@ POST_TREE_SQL_TESTS = (
     "archived_person_live_work.sql",
     "calendar_availability_undo.sql",
     "calendar_availability_undo_concurrency.sql",
+    "daily_assignment_assignee_concurrency.sql",
+    "onboarding_close_progress_concurrency.sql",
     "rating_scheme_lifecycle.sql",
     "rating_scheme_membership.sql",
 )

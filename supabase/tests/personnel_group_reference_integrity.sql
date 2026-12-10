@@ -111,7 +111,7 @@ SELECT throws_ok($$ UPDATE public.personnel
   '23503', NULL, 'privileged Personnel ownership changes cannot retain a foreign Group');
 SELECT throws_ok($$ UPDATE public.groups SET organization_id = 'd1210000-0000-4000-8000-000000000102'
   WHERE id = 'd1210000-0000-4000-8000-000000000201' $$,
-  '23503', NULL, 'a referenced Group cannot move to another Organization');
+  '23514', 'A Group cannot move to another Organization', 'a referenced Group cannot move to another Organization');
 SELECT throws_ok($$ UPDATE public.groups SET id = 'd1210000-0000-4000-8000-000000000204'
   WHERE id = 'd1210000-0000-4000-8000-000000000201' $$,
   '23503', NULL, 'a referenced Group cannot change identity');

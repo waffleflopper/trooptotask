@@ -187,11 +187,20 @@
 						} else handleKeydown(event);
 					}}
 				/>
-				<Button variant="outline" size="sm" type="button" disabled={!workspace.newStageName.trim()} onclick={addStage}>
+				<Button
+					variant="outline"
+					size="sm"
+					type="button"
+					disabled={!workspace.newStageName.trim() || workspace.stageNameRepeats}
+					onclick={addStage}
+				>
 					<Plus aria-hidden="true" />
 					Add stage
 				</Button>
 			</div>
+			{#if workspace.stageNameRepeats}
+				<p class="text-sm text-muted-foreground">That stage is already in the list.</p>
+			{/if}
 		</div>
 	{/if}
 

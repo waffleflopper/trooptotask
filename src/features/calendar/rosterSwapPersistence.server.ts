@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { fail } from '$lib/errors';
 import { DEVICE_DATE_MESSAGE } from './calendarCatalogPersistence.server';
 import { rosterSwapRowSchema, toAssignment, toRosterSwap } from './calendarPersistenceMapping.server';
+import { failAssigneeRace } from './dailyAssignmentPersistence.server';
 import type { CalendarRosterSwapPersistence } from './contracts';
 
 export const SWAP_ROSTER_CHANGED = 'The roster changed since this preview. Review the days and try again.';
@@ -41,6 +42,7 @@ export function createSupabaseRosterSwapPersistence(
 	) {
 		const { data, error } = await client.rpc(name, args);
 		if (error) {
+			failAssigneeRace(error);
 			switch (error.code) {
 				case '42501':
 					return fail(403, 'Duty swaps need Organization-wide Calendar operation access.');

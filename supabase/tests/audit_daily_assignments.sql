@@ -69,8 +69,10 @@ SELECT count(*) FROM public.write_roster_assignment_slots(pg_temp.id('1'), pg_te
   pg_temp.slot('401', '2030-04-06', '302') || '{"was": null, "source": "roster"}'));
 RESET ROLE;
 
+ALTER TABLE public.daily_assignments DISABLE TRIGGER lock_assignee_of_new_daily_assignment;
 INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id)
 VALUES (pg_temp.id('101'), pg_temp.id('401'), '2030-04-07', pg_temp.id('391'));
+ALTER TABLE public.daily_assignments ENABLE TRIGGER lock_assignee_of_new_daily_assignment;
 SELECT is(
   (SELECT jsonb_build_array(record_label, subject_personnel_id, subject_label, details) FROM public.audit_logs
     WHERE org_id = pg_temp.id('101') AND details ->> 'date' = '2030-04-07'),

@@ -158,7 +158,9 @@ describe('Rating Scheme entries in Postgres', () => {
 		const org = await ratingSchemeOrganization();
 		const otherPerson = await addPerson(org.orgId, 'Other');
 		const tied = await org.seed(Array.from({ length: 1001 }, () => openEntry));
-		const [earlier] = await org.seed([{ ...openEntry, rating_period_end: '2025-12-31' }]);
+		const [earlier] = await org.seed([
+			{ ...openEntry, rating_period_start: '2025-01-01', rating_period_end: '2025-12-31' }
+		]);
 		await org.seed([openEntry], otherPerson);
 
 		const listed = await org.operatorRatingScheme.listPersonReadiness(org.ratedPersonId);
@@ -179,10 +181,76 @@ describe('Rating Scheme entries in Postgres', () => {
 			raterPersonId: raterId,
 			seniorRaterPersonId: null,
 			intermediateRaterPersonId: null,
-			reviewerPersonId: reviewerId
+			reviewerPersonId: reviewerId,
+			ratingPeriodStart: '2026-01-01',
+			ratingPeriodEnd: '2026-12-31'
 		});
 		expect(await org.operatorRatingScheme.findWriteReference(randomUUID())).toBeNull();
 		expect(await org.operatorRatingScheme.findWriteReference(await other.seedOne())).toBeNull();
+	});
+
+	it('refuses a rater, intermediate rater or senior rater equal to the rated Person, on create and on update', async () => {
+		const org = await ratingSchemeOrganization();
+		const raterId = await addPerson(org.orgId, 'Rater');
+		const entry = {
+			ratedPersonId: org.ratedPersonId,
+			evalType: 'NCOER' as const,
+			ratingPeriodStart: '2026-01-01',
+			ratingPeriodEnd: '2026-12-31'
+		};
+		for (const field of ['raterPersonId', 'intermediateRaterPersonId', 'seniorRaterPersonId'] as const) {
+			await expect(
+				org.operatorRatingScheme.create({ ...entry, [field]: org.ratedPersonId }),
+				field
+			).rejects.toMatchObject({ status: 400, message: expect.stringContaining('rated Soldier cannot be their own') });
+		}
+		expect(await org.count()).toBe(0);
+
+		const id = await org.seedOne({ rater_person_id: raterId });
+		const saved = await org.stored(id);
+		for (const field of ['raterPersonId', 'intermediateRaterPersonId', 'seniorRaterPersonId'] as const) {
+			await expect(org.operatorRatingScheme.update(id, { [field]: org.ratedPersonId }), field).rejects.toMatchObject({
+				status: 400,
+				message: expect.stringContaining('rated Soldier cannot be their own')
+			});
+		}
+		expect(await org.stored(id)).toEqual(saved);
+		await expect(org.operatorRatingScheme.update(id, { seniorRaterPersonId: raterId })).resolves.toMatchObject({
+			seniorRaterPersonId: raterId
+		});
+
+		const open = await org.seedOne();
+		await expect(
+			org.operatorRatingScheme.changeRater(open, {
+				changeDate: '2026-06-30',
+				raterPersonId: org.ratedPersonId,
+				raterName: null
+			})
+		).rejects.toMatchObject({ status: 400 });
+		expect(await org.stored(open)).toMatchObject({ archived_at: null, rating_period_end: '2026-12-31' });
+		expect(await org.count()).toBe(2);
+	});
+
+	it('refuses a rating period that ends before it starts, on create and on update', async () => {
+		const org = await ratingSchemeOrganization();
+		await expect(
+			org.operatorRatingScheme.create({
+				ratedPersonId: org.ratedPersonId,
+				evalType: 'NCOER',
+				ratingPeriodStart: '2026-12-31',
+				ratingPeriodEnd: '2026-01-01'
+			})
+		).rejects.toMatchObject({ status: 400, message: 'The rating period cannot end before it starts' });
+		expect(await org.count()).toBe(0);
+
+		const id = await org.seedOne();
+		await expect(org.operatorRatingScheme.update(id, { ratingPeriodEnd: '2025-12-31' })).rejects.toMatchObject({
+			status: 400
+		});
+		expect((await org.stored(id))?.rating_period_end).toBe('2026-12-31');
+		await expect(org.operatorRatingScheme.update(id, { ratingPeriodEnd: '2026-01-01' })).resolves.toMatchObject({
+			ratingPeriodEnd: '2026-01-01'
+		});
 	});
 
 	it('counts only its own Organization', async () => {

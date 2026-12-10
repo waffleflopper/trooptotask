@@ -6,6 +6,11 @@ import {
 	getExtendedAnnualWarning,
 	getReportTypesForEvalType
 } from './ratingScheme';
+import {
+	ratingSchemeEditProblems,
+	ratingSchemeRuleProblems,
+	type RatingSchemeRuleProblem
+} from './ratingSchemeEntryRules';
 
 export type EvaluatorDraft =
 	| { kind: 'empty' }
@@ -41,6 +46,7 @@ export interface RatingSchemeEntryDraftView {
 	reportTypeLabel: string;
 	eaWarning: string | null;
 	missingRequired: RatingSchemeRequiredField[];
+	problems: RatingSchemeRuleProblem[];
 	canSave: boolean;
 }
 
@@ -121,12 +127,16 @@ export function removeReviewerFromDraft(draft: RatingSchemeEntryDraft): void {
 	draft.reviewer = { kind: 'empty' };
 }
 
-export function getRatingSchemeEntryDraftView(draft: RatingSchemeEntryDraft): RatingSchemeEntryDraftView {
+export function getRatingSchemeEntryDraftView(
+	draft: RatingSchemeEntryDraft,
+	saved: RatingSchemeEntry | null
+): RatingSchemeEntryDraftView {
 	const reportTypeOptions = getReportTypesForEvalType(draft.evalType);
 	const reportTypeLabel = draft.reportType
 		? (reportTypeOptions.find((option) => option.value === draft.reportType)?.label ?? draft.reportType)
 		: 'Select report type...';
 	const missingRequired = getMissingRequired(draft);
+	const problems = getRuleProblems(draft, saved);
 
 	return {
 		reportTypeOptions,
@@ -138,7 +148,8 @@ export function getRatingSchemeEntryDraftView(draft: RatingSchemeEntryDraft): Ra
 			draft.ratingPeriodEnd
 		),
 		missingRequired,
-		canSave: missingRequired.length === 0
+		problems,
+		canSave: missingRequired.length === 0 && problems.length === 0
 	};
 }
 
@@ -165,6 +176,22 @@ export function buildRatingSchemeEntrySaveData(draft: RatingSchemeEntryDraft): R
 		notes: draft.notes.trim() || null,
 		reportType: draft.reportType || null
 	};
+}
+
+function evaluatorPersonId(evaluator: EvaluatorDraft): string | null {
+	return evaluator.kind === 'person' ? evaluator.personId || null : null;
+}
+
+function getRuleProblems(draft: RatingSchemeEntryDraft, saved: RatingSchemeEntry | null): RatingSchemeRuleProblem[] {
+	const edited = {
+		ratedPersonId: draft.ratedPersonId,
+		raterPersonId: evaluatorPersonId(draft.rater),
+		intermediateRaterPersonId: draft.showIntermediate ? evaluatorPersonId(draft.intermediateRater) : null,
+		seniorRaterPersonId: evaluatorPersonId(draft.seniorRater),
+		ratingPeriodStart: draft.ratingPeriodStart,
+		ratingPeriodEnd: draft.ratingPeriodEnd
+	};
+	return saved ? ratingSchemeEditProblems(saved, edited) : ratingSchemeRuleProblems(edited);
 }
 
 function hasEvaluator(evaluator: EvaluatorDraft): boolean {

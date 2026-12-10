@@ -2,6 +2,7 @@ import { groupFilterMatcher, type GroupTree } from '$features/personnel/contract
 import { localDateIn } from '$lib/utils/dates';
 import type { OnboardingStepProgress, PersonnelOnboarding } from './onboarding.types';
 import { getProgress } from './onboardingProgress';
+import { byStepOrder } from './onboardingStepOrder';
 import { calendarDaysBetween, tookLong, typicalDaysToFinish, typicalWindowStart } from './onboardingStatus';
 
 export type HistoryOutcome = 'completed' | 'cancelled';
@@ -146,10 +147,6 @@ export function historySubtitleParts({ finished, cancelled, typicalDays }: Histo
 	return parts;
 }
 
-function byPacketOrder(a: OnboardingStepProgress, b: OnboardingStepProgress): number {
-	return a.sortOrder - b.sortOrder || a.id.localeCompare(b.id);
-}
-
 export function finalSteps(packet: PersonnelOnboarding): FinalStep[] {
 	const toFinal = (step: OnboardingStepProgress): FinalStep => ({
 		id: step.id,
@@ -159,8 +156,8 @@ export function finalSteps(packet: PersonnelOnboarding): FinalStep[] {
 		stage: step.stepType === 'paperwork' ? step.currentStage : null
 	});
 	return [
-		...packet.steps.filter((step) => step.active).sort(byPacketOrder),
-		...packet.steps.filter((step) => !step.active).sort(byPacketOrder)
+		...packet.steps.filter((step) => step.active).sort(byStepOrder),
+		...packet.steps.filter((step) => !step.active).sort(byStepOrder)
 	].map(toFinal);
 }
 

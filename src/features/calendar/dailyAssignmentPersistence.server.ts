@@ -6,6 +6,9 @@ import { fail } from '$lib/errors';
 import { DEVICE_DATE_MESSAGE } from './calendarCatalogPersistence.server';
 
 const SLOT_UNAVAILABLE = 'This assignment slot is unavailable. Refresh the Calendar and try again.';
+export const ASSIGNEE_REMOVED = 'That person or group was removed. Refresh the Calendar and try again.';
+export const SAVE_COLLIDED = 'Another change to the Calendar happened at the same time. Try again.';
+const ASSIGNEE_REFUSAL = 'The assignee of a daily assignment must be a Person or Group of its Organization';
 export const STARTING_NUMBERS_LOCKED =
 	'Duty has been pulled on this DA 6, so its starting numbers are part of the record now.';
 export const ROSTER_CHANGED = 'This roster changed while you were editing. Reload and try again.';
@@ -53,6 +56,7 @@ export function createSupabaseCalendarAssignmentReplacementPort(
 				p_repicks: input.repicks.map(({ date, assigneeId, was }) => ({ date, assignee_id: assigneeId, was }))
 			});
 			if (error) {
+				failAssigneeRace(error);
 				if (error.code === 'RSL01') fail(409, STARTING_NUMBERS_LOCKED);
 				if (error.code === 'RSF01' || error.code === 'P0001') fail(409, ROSTER_CHANGED);
 				if (error.code === 'RSD01') fail(400, DEVICE_DATE_MESSAGE);
@@ -70,7 +74,13 @@ function toSlotRow(slot: { date: string; assignmentTypeId: string; assigneeId: s
 	return { date: slot.date, assignment_type_id: slot.assignmentTypeId, assignee_id: slot.assigneeId };
 }
 
+export function failAssigneeRace(error: PostgrestError): void {
+	if (error.code === '23503' && error.message === ASSIGNEE_REFUSAL) fail(409, ASSIGNEE_REMOVED);
+	if (error.code === '40P01') fail(409, SAVE_COLLIDED);
+}
+
 function failReplacement(error: PostgrestError): never {
+	failAssigneeRace(error);
 	if (
 		(error.code === 'P0001' && error.message === 'Assignment slot unavailable') ||
 		(error.code === '23505' &&

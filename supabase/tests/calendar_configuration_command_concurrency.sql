@@ -314,7 +314,7 @@ SELECT is(pg_temp.call('a', pg_temp.lanes_sql('402,401', '401,402')), '""', 'a l
 SELECT pg_temp.exec('c', 'BEGIN');
 SELECT pg_temp.exec('c', $$SET LOCAL lock_timeout = '2s'$$);
 SELECT is(pg_temp.call('c', $$WITH added AS (INSERT INTO public.daily_assignments (organization_id, assignment_type_id, date, assignee_id)
-  VALUES (#101, #402, '2030-05-01', 'd1643055-0000-4000-8000-000000000501'),
+  VALUES (#101, #402, '2030-05-01', 'd1643055-0000-4000-8000-000000000201'),
          (#101, #401, '2030-05-01', 'd1643055-0000-4000-8000-000000000501') RETURNING 1)
   SELECT to_jsonb(count(*)) FROM added$$), '2', 'assignments referencing the lanes insert without waiting');
 SELECT pg_temp.exec('c', 'COMMIT');

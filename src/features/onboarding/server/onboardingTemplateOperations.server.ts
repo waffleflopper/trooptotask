@@ -24,6 +24,7 @@ const stepCreateSchema = z.object({
 	stages: z.array(z.string()).nullable().optional(),
 	sortOrder: z.number().int().optional()
 });
+const LARGEST_SORT_ORDER = 2147483647;
 const stepUpdateSchema = stepCreateSchema.omit({ sortOrder: true }).partial().extend({ id: uuidSchema });
 
 const configureAction = POLICY_ACTION_CATALOG.onboarding.configureWorkflows;
@@ -136,10 +137,16 @@ async function insertTemplateStep(
 		description: input.description ?? null,
 		trainingTypeId: input.trainingTypeId ?? null,
 		stages: input.stages ?? null,
-		sortOrder: input.sortOrder ?? 0,
+		sortOrder: input.sortOrder ?? (await nextStepSortOrder(ctx, input.templateId)),
 		...(id ? { id } : {})
 	});
 	return row;
+}
+
+async function nextStepSortOrder(ctx: OnboardingTemplateWriteContext, templateId: string): Promise<number> {
+	const steps = await ctx.onboardingCatalog.listSteps(templateId);
+	const next = steps.reduce((highest, step) => Math.max(highest, step.sortOrder + 1), 0);
+	return Math.min(next, LARGEST_SORT_ORDER);
 }
 
 export async function updateOnboardingTemplateStep(
@@ -275,6 +282,8 @@ function normalizeStages(value: unknown): string[] | null {
 		.filter((stage): stage is string => typeof stage === 'string')
 		.map((stage) => stage.trim())
 		.filter(Boolean);
+	const repeated = stages.find((stage, index) => stages.indexOf(stage) !== index);
+	if (repeated !== undefined) throw error(400, `Paperwork stage "${repeated}" is listed more than once`);
 	return stages.length > 0 ? stages : null;
 }
 

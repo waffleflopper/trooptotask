@@ -4,6 +4,11 @@ import { dateOnlySchema, uuidSchema } from '$lib/utils/inputSchemas';
 import type { RatingSchemeCreateValues, RatingSchemePatchValues, SavedRatingSchemeEntry } from '../contracts';
 import { parseWorkflowStatus } from '../utils/evaluationWorkflow';
 import { WORKFLOW_STEPS, type WorkflowStatus } from '../rating-scheme.types';
+import {
+	ratingSchemeRuleProblems,
+	type RatingSchemeRuleField,
+	type RatingSchemeRuleInput
+} from '../utils/ratingSchemeEntryRules';
 
 export type RatingSchemeRow = Omit<Database['public']['Tables']['rating_scheme_entries']['Row'], 'archived_by'>;
 
@@ -31,11 +36,26 @@ const notAField = (message: string) => z.never({ error: message }).optional();
 const workflowNotAField = notAField('The workflow step changes through its own action, not a save');
 const archiveNotAField = notAField('Archiving changes through its own action, not a save');
 
-export const ratingSchemeEntryCreateSchema = ratingSchemeEntryFields.extend({
-	status: workflowNotAField,
-	workflowStatus: z.null({ error: 'A new evaluation starts not tracked' }).optional(),
-	archivedAt: z.null({ error: 'A new evaluation starts on the rating scheme' }).optional()
-});
+const ruleInputKey: Record<RatingSchemeRuleField, string> = {
+	rater: 'raterPersonId',
+	intermediateRater: 'intermediateRaterPersonId',
+	seniorRater: 'seniorRaterPersonId',
+	ratingPeriodEnd: 'ratingPeriodEnd'
+};
+
+function refuseBrokenRatingRules(entry: RatingSchemeRuleInput, ctx: z.RefinementCtx) {
+	for (const problem of ratingSchemeRuleProblems(entry)) {
+		ctx.addIssue({ code: 'custom', message: problem.message, path: [ruleInputKey[problem.field]] });
+	}
+}
+
+export const ratingSchemeEntryCreateSchema = ratingSchemeEntryFields
+	.extend({
+		status: workflowNotAField,
+		workflowStatus: z.null({ error: 'A new evaluation starts not tracked' }).optional(),
+		archivedAt: z.null({ error: 'A new evaluation starts on the rating scheme' }).optional()
+	})
+	.superRefine(refuseBrokenRatingRules);
 
 export const ratingSchemeEntryUpdateSchema = ratingSchemeEntryFields.partial().extend({
 	id: uuidSchema,

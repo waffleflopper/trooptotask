@@ -80,6 +80,8 @@ export interface RatingSchemeWriteReference {
 	seniorRaterPersonId: string | null;
 	intermediateRaterPersonId: string | null;
 	reviewerPersonId: string | null;
+	ratingPeriodStart: string;
+	ratingPeriodEnd: string;
 }
 
 export interface RatingSchemeRaterChange {

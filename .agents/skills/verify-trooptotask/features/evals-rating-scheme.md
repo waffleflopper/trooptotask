@@ -84,7 +84,24 @@ the Personnel-only denied actor and `orgOwner` for direct deletion.
    with actual dates, names, statuses and notes. Pure tests cover exact 0/30/31/60/61-day boundaries; these live
    examples cover the displayed buckets.
 2. **Create/edit, required fields and recovery.** With `ratingOperate`, open Add Entry, press **Add entry** with every
-   field empty and inspect the inline required-field errors and the focus on the first missing field. Select the seeded
+   field empty and inspect the inline required-field errors and the focus on the first missing field. The entry never
+   saves with the rated Soldier as their own Rater, Intermediate rater or Senior rater, or with a Thru date before the
+   start: the form shows `The rated Soldier cannot be their own rater` (and the intermediate and senior variants) under
+   that evaluator and `The rating period cannot end before it starts` under Thru date, as soon as the fields conflict.
+   Pressing **Add entry** then sends nothing, keeps the sheet open and moves focus to the first field with a problem.
+   On a stored entry the form rechecks a rule only when the edit changes one of that rule's inputs, as the API does. A
+   reversed period stays flagged after a start-date change that leaves it reversed. A note edit of an entry that already
+   breaks a rule shows no problem and saves when its other required fields are present, and each stored violation can
+   be repaired on its own. Deleting a rater's Person in the entry's Organization clears the stored Rater, so that entry
+   asks for a Rater first. A legacy entry whose Rater is a Person in another Organization keeps the reference, and the
+   deferred id-only foreign key refuses that Person's deletion at commit.
+   A typed external name is never a self-rating.
+   A direct POST that breaks either rule answers 400 with the same text and stores nothing. A direct PUT answers 400
+   only when it changes the rated Person, a rater or a period date into a violation. It accepts a PUT that leaves a
+   stored violation unchanged, such as notes alone or every stored value resent, so the API can repair one field at a
+   time. The database applies the same rule with 23514 (every field of a new row, only changed fields on an update), and
+   deleting a reviewer or rater still clears that reference. No browser step can seed a stored violation; the
+   `ratingScheme.invariants.test.ts` and `invariants_database.sql` checks cover it. Select the seeded
    Officer/Warrant/NCO to check rank-based OER/WOER/NCOER suggestions, without rewriting the rank catalog. On a new
    entry, Annual start changes fill the anniversary-minus-one-day thru date; an explicitly edited thru date remains.
    Editing an existing entry's start never autofills its thru date. Pick an internal Alpha rater, or type a synthetic

@@ -18,6 +18,7 @@
 		syncAnnualThruDateForRatingSchemeEntryDraft,
 		syncReportTypeForRatingSchemeEntryDraft
 	} from '$features/rating-scheme/utils/ratingSchemeEntryDraft';
+	import type { RatingSchemeRuleField } from '../utils/ratingSchemeEntryRules';
 	import XIcon from '@lucide/svelte/icons/x';
 	import { getDaysUntilDue, getEntryDueLabel } from '../utils/ratingScheme';
 	import {
@@ -109,7 +110,7 @@
 	const busy = $derived(isSaving || isDeleting || isMoving || isArchiving || isChangingRater);
 	const dirty = $derived(JSON.stringify(draft) !== pristineDraft);
 
-	const view = $derived(getRatingSchemeEntryDraftView(draft));
+	const view = $derived(getRatingSchemeEntryDraftView(draft, entry));
 	const missingRequired = $derived(saveAttempted ? view.missingRequired : []);
 
 	function handleRatedPersonValueChange(value: string | string[]) {
@@ -154,13 +155,27 @@
 		seniorRater: 'senior-rater'
 	};
 
+	const ruleFieldIds: Record<RatingSchemeRuleField, string> = {
+		rater: 'rater',
+		intermediateRater: 'intermediate-rater',
+		seniorRater: 'senior-rater',
+		ratingPeriodEnd: 'period-end'
+	};
+	const ruleFieldByChainId: Record<string, RatingSchemeRuleField | undefined> = {
+		rater: 'rater',
+		'intermediate-rater': 'intermediateRater',
+		'senior-rater': 'seniorRater'
+	};
+
 	async function handleSave() {
 		saveAttempted = true;
 		if (busy || !isCurrent()) return;
 		if (!view.canSave) {
 			const first = view.missingRequired[0];
+			const problem = view.problems[0];
+			const firstId = first ? fieldIds[first] : problem ? ruleFieldIds[problem.field] : undefined;
 			await tick();
-			if (isCurrent() && first) document.getElementById(fieldIds[first])?.focus();
+			if (isCurrent() && firstId) document.getElementById(firstId)?.focus();
 			return;
 		}
 
@@ -330,6 +345,12 @@
 	{#if missingRequired.includes(missingLabel)}<Field.Error>{message}</Field.Error>{/if}
 {/snippet}
 
+{#snippet ruleError(field: RatingSchemeRuleField)}
+	{#each view.problems.filter((problem) => problem.field === field) as problem (problem.message)}
+		<Field.Error>{problem.message}</Field.Error>
+	{/each}
+{/snippet}
+
 {#snippet sectionTitle(title: string)}
 	<h3 class="font-mono text-[0.6875rem] leading-3.5 font-medium tracking-[0.08em] text-muted-foreground uppercase">
 		{title}
@@ -358,6 +379,7 @@
 				{/if}
 			</div>
 			{#if error}{@render requiredError(error.field, error.message)}{/if}
+			{#if ruleFieldByChainId[id]}{@render ruleError(ruleFieldByChainId[id])}{/if}
 		</div>
 	</Field.Root>
 {/snippet}
@@ -482,6 +504,7 @@
 								onValueChange={handleRatingPeriodEndChange}
 							/>
 							{@render requiredError('ratingPeriodEnd', 'Thru date is required.')}
+							{@render ruleError('ratingPeriodEnd')}
 						</Field.Root>
 					</div>
 					{#if draft.reportType === 'AN'}

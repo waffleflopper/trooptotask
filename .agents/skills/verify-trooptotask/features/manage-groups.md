@@ -42,6 +42,10 @@ saved on its own.
 - `groups-remove`: delete a Group and its sub-groups after choosing where their members go; an empty subtree gets a plain
   confirmation, and the roster reconciles without a reload. A Group still responsible for a Calendar Tasking is
   refused with the Tasking named.
+  Deleting a Group, like permanently deleting a Person, also deletes that assignee's Calendar daily assignments dated
+  after today at UTC+14 and keeps that day and earlier days as served duty. `invariants_database.sql` (`DB-C2`) and
+  `daily_assignment_assignee_concurrency.sql` prove it, including saves, duty swaps, undos and starting-number saves that
+  race the deletion. Driving step 14 deletes a Group through the editor and checks both days.
 - `groups-nested`: a three-level tree draws nested bands and offers only its top-level Groups to each screen's Group
   filter; other feature recipes reuse its seed.
 - `groups-today`: the Today column's skeleton, failure and hidden states.
@@ -176,6 +180,15 @@ unique new Group names, and return Able, Baker and Unassigned to their seeded Gr
     dismisses the hint and keeps the dialog open; a second Escape closes it. Add `HQ Section`: the hint does not return,
     the field is cleared and focused, and the right pane reads `No one in HQ Section yet`. Reload and reopen: no hint.
     Capture 1440, 1024 and 390; at 390 the hint sits under the field and covers nothing.
+14. **Delete with duty.** On a fresh fixture, `$V actor orgOwner personnel`, open `Manage Groups` and add `Duty Proof`.
+    From that page `POST /org/<orgA>/api/daily-assignments` with `{date, assignmentTypeId, assigneeId}` twice, using the
+    fixture's `typeGroup` and the new Group's ID, once dated seven days ago and once 30 days ahead. Both answer 200, and
+    `rows daily_assignments orgA assignee_id <id>` returns two rows. In the editor choose `Change Duty Proof` →
+    `Delete…`, then `Delete`. `rows groups orgA name "Duty Proof"` returns no row, and the same assignment readback
+    returns only the earlier row with its ID unchanged. Send both POSTs again with the fixture's `groupA` as
+    `assigneeId`. The later day answers 200. The earlier day answers 409
+    `This assignment slot is unavailable. Refresh the Calendar and try again.` because the served duty still holds it.
+    Calendar does not show the kept row, so the readback is what proves it stayed. `restart` before another recipe.
 
 ## Group tree
 

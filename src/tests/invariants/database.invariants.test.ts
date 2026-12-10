@@ -7,7 +7,6 @@ import { rosterEffectSchema, weekendModeSchema } from '$features/calendar/contra
 import { DELETION_REQUEST_STATUSES } from '$features/deletion-requests/contracts';
 import { ERROR_KINDS } from '$features/error-reporting/contracts';
 import { WORKFLOW_STEPS } from '$features/rating-scheme/contracts';
-import { ratingSchemeEntryCreateSchema } from '$features/rating-scheme/index.server';
 
 const SCHEMA = readFileSync('supabase/current-schema.sql', 'utf8');
 const quoted = (text: string) => [...text.matchAll(/'([^']*)'/g)].map((match) => match[1]);
@@ -690,17 +689,4 @@ describe('counterexamples', () => {
 		},
 		SCAN_TIMEOUT_MS
 	);
-
-	it('DB-C1: the Rating Scheme create schema accepts a period that ends before it starts', () => {
-		const reversed = {
-			ratedPersonId: '00000000-0000-4000-8000-0000000000a1',
-			evalType: 'OER',
-			ratingPeriodStart: '2027-12-31',
-			ratingPeriodEnd: '2027-01-01'
-		};
-		expect(ratingSchemeEntryCreateSchema.parse(reversed)).toMatchObject({
-			ratingPeriodStart: '2027-12-31',
-			ratingPeriodEnd: '2027-01-01'
-		});
-	});
 });

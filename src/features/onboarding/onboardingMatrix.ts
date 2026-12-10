@@ -5,6 +5,7 @@ import type {
 	OnboardingTemplateStep,
 	PersonnelOnboarding
 } from './onboarding.types';
+import { byStepOrder } from './onboardingStepOrder';
 import { daysAtStage, isStepStalled, summarizePacket, type PacketSummary, type Today } from './onboardingStatus';
 
 export type MatrixCell =
@@ -73,9 +74,7 @@ function buildGrid(
 	templateSteps: readonly OnboardingTemplateStep[],
 	today: Today
 ): MatrixGrid {
-	const steps = templateSteps
-		.filter((step) => step.templateId === template.id)
-		.sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id));
+	const steps = templateSteps.filter((step) => step.templateId === template.id).sort(byStepOrder);
 	const columns: MatrixColumn[] = steps.map((step) => ({
 		id: step.id,
 		name: step.name,

@@ -500,7 +500,18 @@ standing as if the form began that day when saving would count, else `{track:nul
 which returns `409` when the roster changed. `GET /swap?typeId=…&today=…&date=…` lists the days the date can trade with
 and any A, D or U warning on the two new placements; `POST /swap {today,days:[{assignmentTypeId,date,was}×2]}` exchanges
 the two days and returns `409` when either holder changed, and `DELETE /swap {today,swapId}` undoes it. Any later write
-that reassigns or clears a swapped day ends the swap. `POST /replacement/preview {typeId,today,date,assigneeId?}`
+that reassigns or clears a swapped day ends the swap. Deleting either of its two People ends it when the deletion
+removes one of its days, and also when its first day is on or after the UTC date minus one. That cleanup window is
+wider than undo. `DELETE /swap` undoes a swap only while its first day is on or after the request's `today`, so a swap
+whose first day was yesterday UTC is removed by the deletion but refused by undo.
+A save, fill, swap, undo or starting-number save locks the People and Groups it names before it writes. It returns `409`
+`That person or group was removed. Refresh the Calendar and try again.` when their deletion commits after the check on
+each pick and before that lock. When the request gets the lock first, the deletion waits, the request succeeds and the
+deletion then removes their later duty. A save that picks them returns `403` when the deletion commits before the check.
+A starting-number save then returns `404` for a number typed for them and `403` for a repick that picks them. A
+starting-number save that only re-picks their day returns the roster-changed `409`. A database deadlock returns `409`
+`Another change to the Calendar happened at the same time. Try again.`. No browser step drives these;
+`daily_assignment_assignee_concurrency.sql` proves the races and the two persistence tests prove the messages. `POST /replacement/preview {typeId,today,date,assigneeId?}`
 previews a replacement for the chosen person or, without one, the rule's pick; `POST /replacement` adds `assigneeId`,
 `replacing` and `repicks:[{date,was,personId}]` (`was` is who held the day in the preview) and returns `409` when the
 plan differs, any `was` changed, or a day is left unfilled. Saved rows carry `source` (`manual` or `roster`); the server

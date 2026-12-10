@@ -1,11 +1,18 @@
 import { fail } from '$lib/errors';
+import { ratingRuleViolationMessage } from '../utils/ratingSchemeEntryRules';
 
 export const EVALUATION_GONE = 'Rating Scheme entry not found';
 export const EVALUATION_MOVED = 'This evaluation has changed since you opened it. Refresh it and try again.';
 const EVALUATION_DENIED = 'You do not have permission to update this evaluation';
 const EVALUATOR_OUTSIDE = 'Evaluators must belong to this Organization';
 
+export function ratingRuleFailure(error: { code?: string; message: string }): void {
+	const message = ratingRuleViolationMessage(error);
+	if (message) fail(400, message);
+}
+
 export function lifecycleFailure(error: { code?: string; message: string }): never {
+	ratingRuleFailure(error);
 	switch (error.code) {
 		case '42501':
 			return fail(403, EVALUATION_DENIED);

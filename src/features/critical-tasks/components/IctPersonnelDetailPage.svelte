@@ -13,6 +13,7 @@
 	import IctCompletionModal from '$features/critical-tasks/components/IctCompletionModal.svelte';
 	import { ictTasksStore } from '$features/critical-tasks/stores/ictTasks.svelte';
 	import { personnelIctCompletionsStore } from '$features/critical-tasks/stores/personnelIctCompletions.svelte';
+	import { refreshCriticalTasksWorkspace } from '$features/critical-tasks/criticalTasksWorkspaceRefresh.svelte';
 	import {
 		calculateIctExpirationDate,
 		getIctStatus,
@@ -384,21 +385,27 @@
 		existingId?: string
 	): Promise<void> {
 		if (!canRecordCompletion || saveData.personnelId !== history.personnel.id) {
-			throw new Error('ICT completion editing is unavailable for this person');
+			throw new Error('Completion editing is unavailable for this person');
 		}
 
 		if (existingId) {
 			const updated = await personnelIctCompletionsStore.updateOrThrow(existingId, saveData);
 			if (!updated) {
-				throw new Error('Failed to update ICT completion');
+				throw new Error('Failed to update completion');
 			}
 			return;
 		}
 
 		const created = await personnelIctCompletionsStore.add(saveData);
 		if (!created) {
-			throw new Error('Failed to save ICT completion');
+			throw new Error('Failed to save completion');
 		}
+	}
+
+	async function handleCompletionRemove(id: string): Promise<void> {
+		if (!canRecordCompletion) throw new Error('Completion editing is unavailable for this person');
+		await personnelIctCompletionsStore.removeOrThrow(id);
+		refreshCriticalTasksWorkspace();
 	}
 
 	function handleTaskInput(): void {
@@ -441,7 +448,7 @@
 			? {
 					kind: 'action',
 					id: 'input-task',
-					label: 'Input Task',
+					label: 'Record completion',
 					icon: 'clipboard-check',
 					onclick: handleTaskInput,
 					disabled: !canInputTask
@@ -496,10 +503,10 @@
 			type="button"
 			variant={row.completion ? 'outline' : 'default'}
 			size="sm"
-			aria-label={`${row.completion ? 'Edit' : 'Log'} completion for ${row.task.taskCode}`}
+			aria-label={`${row.completion ? 'Edit' : 'Record'} completion for ${row.task.taskCode}`}
 			onclick={() => (activeEditorRow = row)}
 		>
-			{row.completion ? 'Edit' : 'Log Completion'}
+			{row.completion ? 'Edit' : 'Record completion'}
 		</Button>
 	{/if}
 {/snippet}
@@ -669,8 +676,8 @@
 		<DataTable.DataTable
 			data={archivedHistoryRows}
 			columns={historyColumns}
-			ariaLabel="ICT completion history"
-			scrollRegionLabel="ICT completion history, scrollable"
+			ariaLabel="Completion history"
+			scrollRegionLabel="Completion history, scrollable"
 			emptyMessage={history.personnel.archivedAt
 				? 'No completion history recorded for this person.'
 				: 'No archived task completions recorded.'}
@@ -695,6 +702,7 @@
 		{settings}
 		{currentUserDisplayName}
 		onSave={handleCompletionSave}
+		onRemove={handleCompletionRemove}
 		onClose={() => (activeEditorRow = null)}
 	/>
 {:else if showTaskInputModal && canRecordCompletion}
@@ -705,6 +713,7 @@
 		{settings}
 		{currentUserDisplayName}
 		onSave={handleCompletionSave}
+		onRemove={handleCompletionRemove}
 		onClose={() => (showTaskInputModal = false)}
 	/>
 {/if}

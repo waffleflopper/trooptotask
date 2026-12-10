@@ -25,6 +25,7 @@
 		criticalTasksViewReadinessAffordance,
 		getCriticalTasksWorkspace,
 		normalizeCriticalTasksSettings,
+		refreshCriticalTasksWorkspace,
 		getActiveIctTasksForLibrary,
 		type IctTask,
 		type PersonnelIctCompletion
@@ -242,7 +243,7 @@
 			? {
 					kind: 'action',
 					id: 'record-completion',
-					label: 'Record Completion',
+					label: 'Record completion',
 					onclick: handleToolbarTaskInput,
 					icon: 'plus',
 					disabled: !canOpenCompletionInput,
@@ -258,15 +259,20 @@
 		if (existingId) {
 			const updated = await personnelIctCompletionsStore.updateOrThrow(existingId, saveData);
 			if (!updated) {
-				throw new Error('Failed to update ICT completion');
+				throw new Error('Failed to update completion');
 			}
 			return;
 		}
 
 		const created = await personnelIctCompletionsStore.add(saveData);
 		if (!created) {
-			throw new Error('Failed to save ICT completion');
+			throw new Error('Failed to save completion');
 		}
+	}
+
+	async function handleCompletionRemove(id: string): Promise<void> {
+		await personnelIctCompletionsStore.removeOrThrow(id);
+		refreshCriticalTasksWorkspace();
 	}
 </script>
 
@@ -278,7 +284,7 @@
 	{#if !canViewReadiness}
 		<section class="h-full max-w-3xl overflow-auto p-4" aria-labelledby="critical-tasks-restricted-title">
 			<h2 id="critical-tasks-restricted-title" class="text-2xl font-semibold text-foreground">Access Restricted</h2>
-			<p class="text-muted-foreground">Contact your organization admin for critical tasks access.</p>
+			<p class="text-muted-foreground">Contact your Unit admin for Critical Tasks access.</p>
 		</section>
 	{:else}
 		<div class="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3 md:p-4">
@@ -357,6 +363,7 @@
 		settings={criticalTasksSettings}
 		{currentUserDisplayName}
 		onSave={handleCompletionSave}
+		onRemove={handleCompletionRemove}
 		onClose={() => (activeCompletionCell = null)}
 	/>
 {:else if showTaskInputModal}
@@ -367,6 +374,7 @@
 		settings={criticalTasksSettings}
 		{currentUserDisplayName}
 		onSave={handleCompletionSave}
+		onRemove={handleCompletionRemove}
 		onClose={() => (showTaskInputModal = false)}
 	/>
 {/if}

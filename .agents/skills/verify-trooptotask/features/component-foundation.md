@@ -161,10 +161,10 @@ Add `args:[UID]` to read one element. Save each before/action/after read with th
    focus remaining on Save. Cancel and require unchanged rows. Then open Manage Groups, type Alpha into New group name
    and press Add. The duplicate is rejected; require the error text to be associated with the New group name input
    through `aria-describedby` and `aria-invalid="true"`, not only shown in an alert. Clear the input and choose Done;
-   require unchanged Group rows. As `ictOperator`, choose Record Completion on Critical Tasks. Critical Task's **Select
+   require unchanged Group rows. As `ictOperator`, choose Record completion on Critical Tasks. Critical Task's **Select
    a person to narrow tasks by MOS.** and Validated By's **Optional rank and name of the validator** must resolve
-   through each control's `aria-describedby`. Press Save with every field empty: each control with a visible **… is
-   required** error needs `aria-invalid="true"` and an `aria-describedby` that resolves to that error. Cancel without
+   through each control's `aria-describedby`. Press Save with no Person or Critical Task chosen (the date and, once a method has been saved in this browser, the
+   method are pre-filled): each control with a visible **… is required** error needs `aria-invalid="true"` and an `aria-describedby` that resolves to that error. Cancel without
    saving. In a Members row's Manage sheet, the `Role` and `Preset` radio groups' visible help text must also resolve
    through each group's `aria-describedby`. As `orgOwner` on `settings/policies`, read the server HTML before hydration
    with a read-only `evaluate_script` that fetches `location.href` and parses the text with `DOMParser`: Training
@@ -230,7 +230,7 @@ Add `args:[UID]` to read one element. Save each before/action/after read with th
    until release; afterwards remove each new Baker record. In Calendar settings → Holidays & closures → New closure, the
    two date pickers are named First day and Last day. Also hold Send feedback (`feedback`), a new Person in Add Person
    (`personnel`), a Training matrix cell's popover (`personnel-trainings`, where Delete and the exemption toggle are
-   also disabled), Record Completion as `ictOperator` (`personnel-ict-completions`), Set Personnel Status as
+   also disabled), Record completion as `ictOperator` (`personnel-ict-completions`), Set Personnel Status as
    `calendarOperate` (`availability`), an Evaluations entry as `ratingOperate` (`rating-scheme`), Able's Data sheet
    (`personnel/ABLE_ID/data-sheet`, at 1280 width each visible field is named by its label), a new Sign-In Roster as
    `rosterManager` (`sign-in-rosters`), a signed scan's Remove (`sign-in-rosters/ROSTER_ID/upload`, Close disabled too),

@@ -8,6 +8,7 @@ import {
 } from '../contracts';
 import { postImportChunk } from '$lib/utils/importChunkRequest';
 import { adoptImportReply } from './importReplies';
+import { removeCriticalTaskValidation } from '../personnelCriticalTaskRequests';
 import type { ChunkReply } from '$lib/components/patterns/import-flow';
 
 const WORKSPACE_CHANGED_MESSAGE =
@@ -19,6 +20,7 @@ interface PersonnelIctCompletionsExtensions extends Record<string, unknown> {
 	add: (data: PersonnelIctCompletionWrite) => Promise<PersonnelIctCompletion | null>;
 	update: (id: string, data: Partial<PersonnelIctCompletionWrite>) => Promise<boolean>;
 	updateOrThrow: (id: string, data: Partial<PersonnelIctCompletionWrite>) => Promise<boolean>;
+	removeOrThrow: (id: string) => Promise<void>;
 	getByPersonnelAndTask: (personnelId: string, ictTaskId: string) => PersonnelIctCompletion[];
 	removeByPersonnelLocal: (personnelId: string) => void;
 	removeByIctTaskLocal: (ictTaskId: string) => void;
@@ -50,6 +52,11 @@ function enhance(
 
 		async updateOrThrow(id: string, data: Partial<PersonnelIctCompletionWrite>) {
 			return base.updateOrThrow(id, data as Partial<Omit<PersonnelIctCompletion, 'id'>>);
+		},
+
+		async removeOrThrow(id: string) {
+			await removeCriticalTaskValidation(internals.orgId(), id);
+			base.removeLocalWhere((item) => item.id === id);
 		},
 
 		getByPersonnelAndTask(personnelId: string, ictTaskId: string) {

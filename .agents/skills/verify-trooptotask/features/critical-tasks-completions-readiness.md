@@ -36,6 +36,12 @@ not. MOS applicability excludes unrelated tasks from the denominator.
 
 - `completion-record`: create or edit a completion's date, method, validator and notes; preserve its ID on edit and
   require persistence after reload.
+- `completion-defaults`: a new completion opens on the viewer's today and the method this browser saved last (blank
+  until one is saved); editing keeps the stored values; an untouched new form can be closed without a discard prompt
+  (step 14).
+- `completion-remove`: `Remove` in the edit dialog and in the Readiness drawer's correction asks first, deletes the
+  completion, and the matrix, the individual record and the Readiness tab show it gone without a reload; a refusal
+  for an archived Person or task is shown (step 14).
 - `completion-recovery`: a failed save retains the modal draft and prior data; a corrected retry persists once. An
   unresolved response cannot be reported as saved.
 - `completion-import`: import a multi-tab workbook on its own page: match each person by name and ask when two share
@@ -59,7 +65,7 @@ not. MOS applicability excludes unrelated tasks from the denominator.
   Personnel and foreign Organization targets have distinct allowed and denied behavior.
 - `scope-switch`: an A response cannot replace B's records or enable A's completion controls after switching
   Organizations, and the switcher waits while an A import saves.
-- `screen-states`: matrix height and sticky scrolling, landmarks, a rejected workspace source, the Record Completion
+- `screen-states`: matrix height and sticky scrolling, landmarks, a rejected workspace source, the Record completion
   dialog (focus, held title, failed save), the import page, person detail tables, Reports metrics, chart data tables,
   the `Histogram MOS` select, and loading, empty, error, denied, narrow and dark states (step 11).
 
@@ -68,15 +74,15 @@ not. MOS applicability excludes unrelated tasks from the denominator.
 Choose `Critical Tasks` in Organization navigation (its label, tooltip and breadcrumb all read `Critical Tasks`). The matrix toolbar
 (`Critical Tasks controls`) is one row at every width: the `A-Z`/`Group` view switch, the search field,
 `Critical Tasks group filter` (whose all-option reads `All groups`), `Gaps only`, `Export Excel`, `Import Completions`,
-`Task Library` (configure only) and `Reports`, then the primary `Record Completion`. Record and import need operate
+`Task Library` (configure only) and `Reports`, then the primary `Record completion`. Record and import need operate
 access; `Import Completions` is a link to its own page at `critical-tasks/import`, which steps through File, Columns,
 Review and Done. As the page narrows, controls fold one at a time into `More Critical Tasks controls`, starting with
-`Export Excel`, and the search field becomes an icon only after every other control has folded; `Record Completion`
+`Export Excel`, and the search field becomes an icon only after every other control has folded; `Record completion`
 stays on the row at every width. Open a Person's linked name for their individual task record; use a task's
-`Log Completion` or `Edit` control there. Choose `Reports` for filters and `Export Excel`; its toolbar
+`Record completion` or `Edit` control there. Choose `Reports` for filters and `Export Excel`; its toolbar
 (`Critical task report controls`) folds the same way, with the `Group`, `Rank`, `MOS` and `Duty role` filters leaving
 from the last to the first and `Export Excel` pinned. The individual record (`Personnel critical task controls`) and the
-task library (`ICT task library controls`) use the same toolbar: `Input Task` and `New Task` are pinned, and their other
+task library (`ICT task library controls`) use the same toolbar: `Record completion` and `New Task` are pinned, and their other
 controls fold into More. An authorized Personnel detail lists the Person's critical tasks on its Readiness tab. A
 view-only member can inspect results without recording them.
 
@@ -335,15 +341,15 @@ personnel_ict_completions orgA id <ID>` shows Baker's `personnel_id` on the same
 
     - ID: M3a
       - Screen and control: Workspace refresh
-      - How to reach it: Open `Record Completion`, type `Notes (optional)`, then run the
+      - How to reach it: Open `Record completion`, type `Notes (optional)`, then run the
         [workspace refresh](README.md#workspace-refresh) drive with `ict_tasks`, held and with `fail-hard 1`
-      - Expected: `Log ICT Completion` stays open with the note and the matrix cells stay behind it; no
+      - Expected: `Record completion` stays open with the note and the matrix cells stay behind it; no
         `Loading Critical Tasks`. The failed refresh adds `Critical Tasks could not be refreshed` with
         `Retry Critical Tasks` above the toolbar and keeps the rest
 
     - ID: M3b
       - Screen and control: Save during a workspace refresh
-      - How to reach it: Fill `Record Completion` for a person and task with no completion, run the
+      - How to reach it: Fill `Record completion` for a person and task with no completion, run the
         [workspace refresh](README.md#workspace-refresh) drive with `ict_tasks` held, and press `Save` during the hold
       - Expected: The dialog closes and the person's cell shows the new expiry while the refresh is held. After
         `server-source release` the cell still shows it. A cell that returns to `No completion` is a FAIL
@@ -360,10 +366,10 @@ personnel_ict_completions orgA id <ID>` shows Baker's `personnel_id` on the same
     - ID: M5
       - Screen and control: Empty, view, denied and foreign
       - How to reach it: `ictEmpty`, `ictViewer`, `rosterManager`; `ictForeign` opens A's matrix address
-      - Expected: Empty: an `Empty` state and `Record Completion` disabled with
+      - Expected: Empty: an `Empty` state and `Record completion` disabled with
         `Add personnel and active tasks before recording a completion.`; `Import Completions` carries
         `Add personnel and active tasks before importing completions.` on the row and in More. Viewer: results with no
-        Record Completion, Import Completions, Task Library or cell write affordance, on the row or in More.
+        Record completion, Import Completions, Task Library or cell write affordance, on the row or in More.
         Training-only: `Access Restricted`. Foreign: 404 `Page not found` with no A data
 
     - ID: M6
@@ -374,18 +380,18 @@ personnel_ict_completions orgA id <ID>` shows Baker's `personnel_id` on the same
         `<p>` with no role is a FAIL
 
     - ID: M7
-      - Screen and control: Record Completion dialog focus
-      - How to reach it: Toolbar `Record Completion` (pinned on the row at every width, including 390)
+      - Screen and control: Record completion dialog focus
+      - How to reach it: Toolbar `Record completion` (pinned on the row at every width, including 390)
       - Expected: Focus moves into the dialog (the `Person` control). Escape and Cancel close a pristine dialog and
-        return focus to `Record Completion`. The dialog is named by its title
+        return focus to `Record completion`. The dialog is named by its title
 
     - ID: M8
-      - Screen and control: Held Record Completion title
-      - How to reach it: Toolbar `Record Completion`, choose Unassigned and All-MOS, `dates.ui`, Demonstration.
+      - Screen and control: Held Record completion title
+      - How to reach it: Toolbar `Record completion`, choose Unassigned and All-MOS, `dates.ui`, Demonstration.
         `network arm-hold PAGE personnel-ict-completions`, Save, read the dialog, then `network release PAGE`
       - Expected: While the create is held the dialog stays busy, Save is disabled and the title stays
-        `Log ICT Completion`, the action being performed. After release the dialog closes once, one row exists and focus
-        returns to `Record Completion`. `Edit ICT Completion` during the held create is a FAIL
+        `Record completion`, the action being performed. After release the dialog closes once, one row exists and focus
+        returns to `Record completion`. `Edit completion` during the held create is a FAIL
 
     - ID: M9
       - Screen and control: Completion failed save
@@ -412,11 +418,11 @@ personnel_ict_completions orgA id <ID>` shows Baker's `personnel_id` on the same
     - ID: M11
       - Screen and control: Person detail tables
       - How to reach it: Open Able from the matrix at both widths
-      - Expected: `Applicable Critical Tasks` and `ICT completion history` are named tables with `th scope="col"`
+      - Expected: `Applicable Critical Tasks` and `Completion history` are named tables with `th scope="col"`
         headers and a row header per task. For an active Person the history table lists only completions on archived
         tasks, so with the fixture it is empty and reads `No archived task completions recorded.`; read its row headers
         after the library recipe archives `VERIFY-ICT-ALPHA`, which moves Able's seeded completion there. Each action is
-        named `Log completion for CODE` or `Edit completion for CODE`. At 390 the wide tables scroll inside their own
+        named `Record completion for CODE` or `Edit completion for CODE`. At 390 the wide tables scroll inside their own
         region and the document does not overflow horizontally
 
     - ID: M12
@@ -475,7 +481,7 @@ personnel_ict_completions orgA id <ID>` shows Baker's `personnel_id` on the same
         focuses `Group, All groups`. Escape inside the submenu closes both menus in one press and returns focus to
         `More Critical Tasks controls`; Escape in the top menu does the same. Reports, Task Library and Import
         Completions navigate, Export Excel downloads the filtered workbook. A view-only actor sees no Import
-        Completions, Task Library or Record Completion in the menu
+        Completions, Task Library or Record completion in the menu
 
     - ID: M18
       - Screen and control: Hidden filter dot
@@ -492,7 +498,7 @@ personnel_ict_completions orgA id <ID>` shows Baker's `personnel_id` on the same
         search icon, open it, press Escape, repeat with `Close search`
       - Expected: The icon is named `Search by name, rank, or MOS`. With a query it carries the dot and the description
         `Search text: QUERY`. Opening it expands the field across the row, followed by a ghost `Close search` button
-        outside the field's own box, and hides every other control, including `Record Completion`. The field keeps
+        outside the field's own box, and hides every other control, including `Record completion`. The field keeps
         Chrome's native clear control, so clear and close are two controls in two places, and the row's `scrollWidth`
         equals its `clientWidth`. Escape and `Close search` restore the row, return focus to the search icon and keep
         the query and the filtered matrix; Escape does not clear the field
@@ -511,10 +517,10 @@ personnel_ict_completions orgA id <ID>` shows Baker's `personnel_id` on the same
         `ictViewer`, read the row and More
       - Expected: `toolbar-sweep.json` passes: one row, no horizontal overflow, `Print Record` folds first, then
         `Category`, then `Status`, and they return in reverse; `Filter by task ID or name` becomes an icon only after
-        all three have folded; `Input Task` stays on the row. More lists `Status, All Statuses` and
+        all three have folded; `Record completion` stays on the row. More lists `Status, All Statuses` and
         `Category, All Categories` under Filters (radio options change the table) and `Print Record` under Actions,
         which prints after the menu closes. A non-default folded filter puts the dot on More. The viewer has no
-        `Input Task` on the row or in More; `Print Record` remains
+        `Record completion` on the row or in More; `Print Record` remains
 
     - ID: M22
       - Screen and control: Reports toolbar
@@ -538,8 +544,8 @@ personnel_ict_completions orgA id <ID>` shows Baker's `personnel_id` on the same
         `critical-tasks/library/import`. `New Task` is disabled with its loading reason while the library loads
 
 12. **Personnel validation drawer.** Run independently on a fresh worker as `orgOwner`: open Able's Personnel record →
-    Readiness → `Record validation`. Choose All-MOS in `Task`, today's `Validated on`, `Demonstration` as
-    `Validation method`, and a unique `Notes` marker, then `Save validation`. Reload and require Able 2/2 ready,
+    Readiness → `Record completion`. Choose All-MOS in `Task`, today's `Validated on`, `Demonstration` as
+    `Validation method`, and a unique `Notes` marker, then `Save completion`. Reload and require Able 2/2 ready,
     Reports 2/5 (40%), and exactly one matching `personnel_ict_completions` row. Open All-MOS from the Readiness table,
     choose that dated entry's `Edit` under `History`, change its note and `Save correction`; require the same row ID
     and the corrected note after reload. Close, record the plain Readiness URL, then navigate to that URL with
@@ -566,14 +572,41 @@ personnel_ict_completions orgA id <ID>` shows Baker's `personnel_id` on the same
     rounded down, so it reads 70 only when the ratio reaches 70, and 100 only when every applicable assignment is ready.
     The matrix label reads `Able, Synthetic readiness 69%`. The heat map keeps its five bands (below 60, 60, 70, 80, 90) from the same exact ratio.
 
+14. **Defaults, Remove and the live refresh.** Run on a fresh worker as `ictOperator` (the Readiness drawer part as
+    `orgOwner`). Clear the site's local storage first so no method is remembered.
+    - _Defaults._ Choose `Record completion` on the matrix. `Completion Date` reads today's date in the browser's day and
+      `Validation Method` reads `Select validation method`. Close with the dialog's close button (no discard prompt:
+      an untouched form is not dirty). Reopen, choose Able and All-MOS, pick `Demonstration`, Save. Reopen
+      `Record completion` and choose Baker and All-MOS: the date is today and the method is `Demonstration`; choose
+      another method and the close button disappears (the form is dirty), then Cancel. Open an existing completion with
+      `Edit`: it keeps its stored date and method, not the defaults. Repeat from Able's individual record
+      (`Record completion` on a task row) and from Able's Readiness drawer (`Record completion` on a task): the date is
+      the viewer's day (`asOf`) and the method is the last saved one.
+    - _Remove from the matrix._ Open Able's All-MOS cell (`Edit completion` dialog). `Remove` is next to Cancel. It asks
+      `Are you sure you want to remove this completion?`; Cancel keeps it. Confirm with `Delete`: the dialog closes,
+      `Completion removed` shows, the cell reads `No completion` (or the previous completion's expiry when Able has an
+      older one) and Able's and the Unit's readiness drop, all without a reload. Match
+      `$V rows personnel_ict_completions orgA id <ID>` to zero rows.
+    - _Remove from the individual record and the Readiness drawer._ On Able's individual record the same `Remove`
+      works and the table row returns to `Record completion`. In the Readiness drawer open an entry's `Edit` under
+      `History`, choose `Remove`, confirm, and require the entry gone and the toast `... completion removed`. Return
+      to the matrix and to the individual record through their links: both already show the removal (the matrix
+      without a reload, the record on its own load). Record a completion from the drawer the same way and require the
+      matrix cell to show it.
+    - _Refusal._ Archive the task `ictTaskAlpha` through the library and, without reloading the individual record's
+      old tab, try `Remove` on its completion where it is still offered, or `DELETE` it with an archived Person or
+      task: the dialog stays open and shows the server's reason (`Archived critical task history cannot be deleted` or
+      `Archived personnel completion history cannot be deleted`) in the `Completion not removed` alert, and the row
+      stays. Restore the task afterward.
+
 Use the documented narrow `network arm-fail|arm-hold PAGE FAMILY`, `state`, `release`, `restore`,
 `feedback arm|state|restore` and `export arm|save|restore` controls. Critical Tasks families are
 `personnel-ict-completions`, `personnel-ict-completions/batch`, `critical-tasks/reports/summary`,
 `critical-tasks/reports/export` and `critical-tasks/matrix/export`. Never invoke app handlers or alter application
 stores.
 
-Restore original fixture fields/task archive state and armed hooks. There is no visible completion-delete action;
-discard UI-created completions only through this owned worker's cleanup/restart.
+Restore original fixture fields/task archive state and armed hooks. Remove UI-created completions with the dialog's
+`Remove` or through this owned worker's cleanup/restart.
 
 **Nested Groups.** With the [nested Group tree](manage-groups.md#nested-group-tree) seeded, as `orgOwner` at 1440x900
 open `Critical Tasks group filter`: a `verbose` snapshot lists `All groups`, `2nd Platoon`, `Alpha`, `Bravo` and
@@ -593,7 +626,7 @@ pages.
   completion recording. Group scope remains authoritative on the server and provider.
 - The latest completion is selected by completion date, then creation time. Older history must not overwrite a newer
   readiness result; same-date import upsert differs from creating a new dated record.
-- Critical Tasks expiration uses a per-task override or Organization default. Expiring-soon counts as ready, the same
+- Critical Tasks expiration uses a per-task override or Unit default. Expiring-soon counts as ready, the same
   rule Training uses for its warning states.
 - The denominator is applicable Person/task assignments, not task count or Personnel count; zero-applicable report
   readiness is 0%, while a MOS/category matrix can use an empty value.

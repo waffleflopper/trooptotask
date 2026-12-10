@@ -404,7 +404,7 @@
 			expirationMonths:
 				usesDefaultExpiration || expirationMonths !== null
 					? undefined
-					: 'Enter a whole number of months, 1 or more, or leave blank for the Organization default',
+					: 'Enter a whole number of months, 1 or more, or leave blank for the Unit default',
 			sortOrder: sortOrder === null ? 'Enter a whole number, 0 or more' : undefined
 		};
 		const firstInvalid = (

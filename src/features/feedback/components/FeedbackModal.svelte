@@ -49,7 +49,8 @@
 		);
 	}
 
-	const canSubmit = $derived(message.trim().length > 0 && !referencePending);
+	const dirty = $derived(message.trim().length > 0);
+	const canSubmit = $derived(dirty && !referencePending);
 	const categoryLocked = $derived(reportsError && (referencePending || attachedReference !== null));
 	const categoryLabel = $derived(
 		category === 'bug' ? 'Bug Report' : category === 'feature' ? 'Feature Request' : 'General Feedback'
@@ -93,7 +94,7 @@
 	}
 </script>
 
-<AppDialog.Root busy={submitting} {onClose}>
+<AppDialog.Root busy={submitting} closeBlocked={dirty} {onClose}>
 	<AppDialog.Content>
 		<AppDialog.Header>
 			<AppDialog.Title>Send Feedback</AppDialog.Title>

@@ -346,6 +346,49 @@ describe('manage access sheet', () => {
 	});
 });
 
+describe('closing the manage access sheet', () => {
+	const dismiss = {
+		Escape: () => fireEvent.keyDown(document.body, { key: 'Escape' }),
+		'an outside click': async () => {
+			await fireEvent.pointerDown(document.body, { button: 0, clientX: -1, clientY: -1 });
+			await fireEvent.click(document.body, { clientX: -1, clientY: -1 });
+		}
+	};
+	const pause = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+	it.each(Object.entries(dismiss))('closes at once on %s when nothing was changed', async (_name, act) => {
+		renderPage();
+		await openSheet('alpha');
+		await act();
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+	});
+
+	it.each(Object.entries(dismiss))('keeps a changed draft open on %s until Cancel', async (_name, act) => {
+		renderPage();
+		const { sheet } = await openSheet('alpha');
+		await choose(sheet, 'Preset', 'Viewer');
+		await act();
+		await pause();
+
+		expect(screen.getByRole('dialog')).toBe(sheet);
+		expect(within(sheet).queryByRole('button', { name: 'Close' })).toBeNull();
+		expect(within(sheet).getByRole('radio', { name: 'Viewer', checked: true })).toBeTruthy();
+
+		await fireEvent.click(within(sheet).getByRole('button', { name: 'Cancel' }));
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+		expect(submitted).toEqual([]);
+	});
+
+	it('closes again once the draft is changed back to what is saved', async () => {
+		renderPage();
+		const { sheet } = await openSheet('alpha');
+		await choose(sheet, 'Preset', 'Viewer');
+		await choose(sheet, 'Preset', 'Editor');
+		await dismiss.Escape();
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+	});
+});
+
 describe('member names', () => {
 	async function fill(sheet: HTMLElement, values: { rank: string; first: string; last: string }) {
 		await fireEvent.change(within(sheet).getByLabelText('Rank'), { target: { value: values.rank } });

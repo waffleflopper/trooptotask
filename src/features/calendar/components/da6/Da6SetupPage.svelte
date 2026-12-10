@@ -1,18 +1,20 @@
 <script lang="ts">
 	import { personShortName } from '$lib/domain/personName';
 	import { addDays } from '$lib/utils/dayNumber';
-	import { goto, invalidate } from '$app/navigation';
+	import { beforeNavigate, goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import * as PageShell from '$lib/components/patterns/page-shell';
 	import * as Alert from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
+	import { ConfirmDialog } from '$lib/components/ui/confirm-dialog';
 	import * as Empty from '$lib/components/ui/empty';
 	import { Input } from '$lib/components/ui/input';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { Spinner } from '$lib/components/ui/spinner';
 	import * as Table from '$lib/components/ui/table';
 	import { cn } from '$lib/utils.js';
+	import { staysOnPage } from '$lib/utils/staysOnPage';
 	import { formatDate, formatDayMonth } from '$lib/utils/dates';
 	import { PendingSave } from '$lib/web/pendingSave.svelte';
 	import { dailyAssignmentsStore } from '../../stores/dailyAssignments.svelte';
@@ -48,13 +50,20 @@
 
 	let edits = $state.raw<{ formId: string; values: Record<string, string> } | null>(null);
 	const values = $derived(form ? (editable && edits?.formId === form.id ? edits.values : savedValues(form)) : {});
+	const dirty = $derived.by(() => {
+		if (!form || !editable || edits?.formId !== form.id) return false;
+		const saved = savedValues(form);
+		return Object.entries(edits.values).some(([key, value]) => value !== (saved[key] ?? ''));
+	});
+	let leaving = false;
+	let discardTarget = $state.raw<{ url: URL; delta?: number } | null>(null);
 	let refusal = $state.raw<{ formId: string; message: string } | null>(null);
 	const TRACK_LABEL = { all: '', weekday: 'weekday ', weekend: 'weekend and holiday ' } as const;
 	const saving = new PendingSave();
 
 	const fields = $derived([
 		{ label: 'Nature of duty', value: setup?.roster.name ?? '' },
-		{ label: 'Organization', value: orgName },
+		{ label: 'Unit', value: orgName },
 		{ label: 'From', value: form ? headerDate(form.from) : '' },
 		{ label: 'To', value: 'Open' }
 	]);
@@ -87,6 +96,22 @@
 		void goto(resolve(da6 as '/'), { replace: true });
 	}
 
+	async function discard(target: { url: URL; delta?: number }) {
+		leaving = true;
+		if (target.delta) history.go(target.delta);
+		else await goto(resolve((target.url.pathname + target.url.search) as '/'), { replace: true });
+	}
+
+	beforeNavigate((navigation) => {
+		if (leaving || !dirty || staysOnPage(navigation)) return;
+		navigation.cancel();
+		if (navigation.willUnload || !navigation.to) return;
+		discardTarget = {
+			url: navigation.to.url,
+			delta: navigation.type === 'popstate' ? navigation.delta : undefined
+		};
+	});
+
 	async function save(current: Da6SetupForm, roster: Da6Setup['roster']) {
 		const path = page.url.pathname;
 		const numbers = current.columns.flatMap(({ track }) =>
@@ -102,8 +127,10 @@
 			numbers
 		});
 		if (page.url.pathname !== path || page.url.searchParams.get('setup') !== '1' || form !== current) return;
-		if (result.status === 'saved') leave();
-		else if (result.status === 'refused') {
+		if (result.status === 'saved') {
+			leaving = true;
+			leave();
+		} else if (result.status === 'refused') {
 			refusal = { formId: current.id, message: result.message };
 			await invalidate(DA6_DEPENDENCY);
 		}
@@ -311,3 +338,15 @@
 		</section>
 	{/if}
 </div>
+
+{#if discardTarget}
+	{@const target = discardTarget}
+	<ConfirmDialog
+		title="Discard starting numbers?"
+		message="You typed starting numbers that are not saved. Leaving discards them."
+		confirmLabel="Discard numbers"
+		cancelLabel="Keep editing"
+		onConfirm={() => void discard(target)}
+		onCancel={() => (discardTarget = null)}
+	/>
+{/if}

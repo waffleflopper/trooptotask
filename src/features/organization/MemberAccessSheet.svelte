@@ -6,7 +6,7 @@
 	import { redirectToSensitiveActionStepUp } from '$features/identity';
 	import * as Alert from '$lib/components/ui/alert/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
-	import * as Sheet from '$lib/components/ui/sheet/index.js';
+	import * as AppDialog from '$lib/components/ui/app-dialog';
 	import * as SegmentedFilter from '$lib/components/patterns/segmented-filter/index.js';
 	import type { CapabilityLevel, ScopeSet } from '$lib/access/memberAccessShape';
 	import { cn } from '$lib/utils.js';
@@ -110,32 +110,21 @@
 	}
 </script>
 
-<Sheet.Root
-	open={Boolean(member)}
-	onOpenChange={(open) => {
-		if (!open && !busy) close();
-	}}
->
+<AppDialog.Root open={Boolean(member)} {busy} closeBlocked={changeCount > 0} onClose={close}>
 	{#if member}
-		<Sheet.Content
-			class="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-140"
-			aria-busy={busy || undefined}
-			showCloseButton={!busy}
-			escapeKeydownBehavior={busy ? 'ignore' : 'close'}
-			interactOutsideBehavior={busy ? 'ignore' : 'close'}
-		>
-			<Sheet.Header class="gap-2 border-b-2 border-foreground px-5 pt-7 pb-5 sm:px-8">
+		<AppDialog.Content presentation="sheet" size="wide">
+			<AppDialog.Header class="gap-2 border-b-2 border-foreground px-5 pt-7 pb-5 sm:px-8">
 				<p class="font-mono text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
 					{draft ? 'Manage access' : 'Member'}
 				</p>
-				<Sheet.Title class="font-heading text-[32px] leading-8 font-bold tracking-[-0.01em] wrap-anywhere">
+				<AppDialog.Title class="font-heading text-[32px] leading-8 font-bold tracking-[-0.01em] wrap-anywhere">
 					{member.name?.text ?? member.email ?? 'Selected member'}
-				</Sheet.Title>
+				</AppDialog.Title>
 				{#if member.name && member.email}
 					<p class="font-mono text-xs wrap-anywhere text-muted-foreground">{member.email}</p>
 				{/if}
-				<Sheet.Description class="font-mono text-xs">{summary(member)}</Sheet.Description>
-			</Sheet.Header>
+				<AppDialog.Description class="font-mono text-xs">{summary(member)}</AppDialog.Description>
+			</AppDialog.Header>
 			{#key member.id}
 				<MemberNameSection
 					{member}
@@ -327,7 +316,7 @@
 						{/if}
 					</fieldset>
 					<!-- Outside the fieldset so Save keeps focus (aria-disabled) while the request is pending. -->
-					<Sheet.Footer class="flex-row flex-wrap items-center gap-2 border-t bg-muted px-5 py-3.5 sm:px-8">
+					<AppDialog.Footer class="flex-row flex-wrap items-center gap-2 border-t bg-muted px-5 py-3.5 sm:px-8">
 						<Button
 							type="button"
 							variant="ghost"
@@ -357,9 +346,9 @@
 								{/if}
 							</Button>
 						</div>
-					</Sheet.Footer>
+					</AppDialog.Footer>
 				</form>
 			{/if}
-		</Sheet.Content>
+		</AppDialog.Content>
 	{/if}
-</Sheet.Root>
+</AppDialog.Root>

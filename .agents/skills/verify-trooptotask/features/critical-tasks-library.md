@@ -111,7 +111,9 @@ Critical Tasks access. Use `orgOwner` to confirm unrelated Organization policies
    comma-separated MOS values, expiration and sort order, then `Create Task`. Expect the new code and normalized
    values in the selected details. Reload; find the same ID and description with `$V rows ict_tasks orgA task_code
 CODE`. Edit its title, Description and expiration, save, reload, and require the same ID and new values. Cancel a
-   second edit and require no change. `New Task` and `Edit` move focus to Task Code, and `Cancel` returns it to the
+   second edit and require no change. Type in any field of `New Task` or `Edit` and click a sidebar link: the page
+   stays and `Discard task changes?` asks; `Keep editing` returns to the typed form and `Discard changes` leaves for the
+   clicked page. An untouched form, or one typed back to its starting values, leaves without asking. `New Task` and `Edit` move focus to Task Code, and `Cancel` returns it to the
    button that opened the form. A duplicate code must show a save error and leave the prior row unchanged; retry with
    a new code. Do not treat a toast or enabled button alone as persistence proof. **Direct-edit lost reply.** Record
    the original task ID and title, then edit its title. Arm `$V fault arm ict-tasks-update-lost-ack` before Save

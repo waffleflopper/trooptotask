@@ -458,6 +458,53 @@ function checkSupabaseConfigSecrets() {
 	);
 }
 
+const TEST_BUDGET_FILE = 'scripts/test-budget.json';
+const TEST_BUDGET_MEASURES = {
+	browserEnvironmentFiles: {
+		unit: 'file',
+		pattern: /@vitest-environment (?:happy-dom|jsdom)\b/,
+		advice: 'Test the logic in a node-environment file, or add the case to an existing browser-environment file.'
+	},
+	fakeTimerAdvanceFiles: {
+		unit: 'file',
+		pattern: /\b(?:advanceTimers\w*|runAllTimers\w*|runOnlyPendingTimers\w*)\(/,
+		advice: 'Do not test timers, debounce or delays.'
+	},
+	waitForCalls: {
+		unit: 'call',
+		pattern: /\bwaitFor\(/g,
+		advice: 'Await the result you assert on instead of polling for it.'
+	}
+};
+
+function collectTestBudgetIssues(testFiles, budget) {
+	const issues = [];
+	for (const [name, measure] of Object.entries(TEST_BUDGET_MEASURES)) {
+		const count = testFiles.reduce((total, { content }) => {
+			if (measure.unit === 'file') return total + (measure.pattern.test(content) ? 1 : 0);
+			return total + (content.match(measure.pattern)?.length ?? 0);
+		}, 0);
+		const limit = budget[name];
+		if (!Number.isInteger(limit) || limit < 0) {
+			issues.push(`Test budget: ${name} needs a whole-number limit in ${TEST_BUDGET_FILE}.`);
+		} else if (count > limit) {
+			issues.push(
+				`Test budget: ${name} is ${count}, over the ${limit} in ${TEST_BUDGET_FILE}. ${measure.advice} Raise the budget only when the PR body names the bug that only this test catches.`
+			);
+		} else if (count < limit) {
+			issues.push(`Test budget: ${name} fell to ${count}. Lower it from ${limit} in ${TEST_BUDGET_FILE}.`);
+		}
+	}
+	return issues;
+}
+
+function checkTestBudget() {
+	const testFiles = [...walkRelative('src'), ...walkRelative('scripts')]
+		.filter((filePath) => filePath.endsWith('.test.ts') && !filePath.endsWith('.contract.test.ts'))
+		.map((filePath) => ({ path: filePath, content: readRelativeFile(filePath) }));
+	errors.push(...collectTestBudgetIssues(testFiles, JSON.parse(readRelativeFile(TEST_BUDGET_FILE))));
+}
+
 function runGovernanceChecks() {
 	checkCronAuthorization();
 	checkSupabaseConfigSecrets();
@@ -465,6 +512,7 @@ function runGovernanceChecks() {
 	checkFeaturePermissionCouplings();
 	checkDeletedRouteAuthorizationFramework();
 	checkGroupScopeMigrations();
+	checkTestBudget();
 	try {
 		for (const issue of runModuleGovernance()) {
 			errors.push(`Module ${issue.kind}: ${issue.file}: ${issue.message}`);
@@ -495,6 +543,7 @@ export {
 	collectGroupScopeMigrationIssues,
 	collectPermissionPatterns,
 	collectSupabaseConfigSecretIssues,
+	collectTestBudgetIssues,
 	hasRouteAdminProviderUsage,
 	hasRouteSupabaseUsage,
 	runGovernanceChecks

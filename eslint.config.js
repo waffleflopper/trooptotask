@@ -145,6 +145,12 @@ export default ts.config(
 		}
 	},
 	{
+		files: ['.agents/**/*.workflow.js'],
+		languageOptions: {
+			globals: { agent: 'readonly', args: 'readonly', log: 'readonly', parallel: 'readonly', phase: 'readonly' }
+		}
+	},
+	{
 		files: ['src/**/*.test.ts', 'scripts/**/*.test.{ts,mjs}', '.agents/**/*.test.mjs'],
 		rules: {
 			'no-restricted-syntax': [

@@ -485,7 +485,9 @@ function collectTestBudgetIssues(testFiles, budget) {
 			return total + (content.match(measure.pattern)?.length ?? 0);
 		}, 0);
 		const limit = budget[name];
-		if (count > limit) {
+		if (!Number.isInteger(limit) || limit < 0) {
+			issues.push(`Test budget: ${name} needs a whole-number limit in ${TEST_BUDGET_FILE}.`);
+		} else if (count > limit) {
 			issues.push(
 				`Test budget: ${name} is ${count}, over the ${limit} in ${TEST_BUDGET_FILE}. ${measure.advice} Raise the budget only when the PR body names the bug that only this test catches.`
 			);

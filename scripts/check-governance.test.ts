@@ -254,10 +254,11 @@ describe('test budget governance', () => {
 	});
 
 	it('refuses growth and asks to lower a budget the suite has dropped below', () => {
-		const budget = { browserEnvironmentFiles: 0, fakeTimerAdvanceFiles: 2, waitForCalls: 2 };
+		const budget = { browserEnvironmentFiles: 0, fakeTimerAdvanceFiles: 2 };
 		const issues = governance.collectTestBudgetIssues(files, budget);
-		expect(issues).toHaveLength(2);
+		expect(issues).toHaveLength(3);
 		expect(issues[0]).toMatch(/browserEnvironmentFiles is 1, over the 0/);
 		expect(issues[1]).toMatch(/fakeTimerAdvanceFiles fell to 1. Lower it from 2/);
+		expect(issues[2]).toMatch(/waitForCalls needs a whole-number limit/);
 	});
 });

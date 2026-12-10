@@ -6,7 +6,7 @@ import path from 'node:path';
 const PURGE_SUBJECT = '^test: purge low-signal tests';
 const EXEMPT = /\.(?:contract|invariants)\.test\.ts$/;
 const BROWSER_ENVIRONMENT = /@vitest-environment (?:happy-dom|jsdom)\b/;
-const ADDED_CASE = /^\+\s*(?:it|test)(?:\.\w+)*(?:\(.*\))?\(/;
+const ADDED_CASE = /^\+\s*(?:it|test)(?:\.\w+)*(?:<[^>]*>)?(?:\(.*\))?\(/;
 const BATCH_SIZE = { browser: 10, node: 25 };
 
 const git = (...args) =>
@@ -52,6 +52,10 @@ function scope(since) {
 function staleReferences() {
 	const tracked = git('ls-files').filter((file) => existsSync(file));
 	const basenames = new Set(tracked.map((file) => path.basename(file)));
+	const resolves = (ref) =>
+		ref.includes('/')
+			? tracked.some((file) => file === ref || file.endsWith(`/${ref.replace(/^\.\//, '')}`))
+			: basenames.has(ref);
 	const sources = tracked.filter(
 		(file) => /\.(?:md|ya?ml|json|mjs|ts|svelte|py)$/.test(file) && !/\.test\.\w+$/.test(file)
 	);
@@ -62,13 +66,7 @@ function staleReferences() {
 			.split('\n')
 			.forEach((line, index) => {
 				for (const [ref] of line.matchAll(reference)) {
-					if (
-						ref.includes('*') ||
-						path.basename(ref).startsWith('.') ||
-						existsSync(ref) ||
-						basenames.has(path.basename(ref))
-					)
-						continue;
+					if (ref.includes('*') || path.basename(ref).startsWith('.') || resolves(ref)) continue;
 					stale.push(`${file}:${index + 1} ${ref}`);
 				}
 			});

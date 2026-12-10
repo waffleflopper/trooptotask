@@ -51,6 +51,8 @@ ${batch.map((file) => `- ${file}`).join('\n')}
 
 const files = results.filter(Boolean).flatMap((result) => result.files);
 const missingBatches = results.flatMap((result, i) => (result ? [] : [i]));
+const reported = new Set(files.map((file) => file.file));
+const unreported = batches.flat().filter((file) => !reported.has(file));
 const tally = { DELETED: 0, TRIMMED: 0, KEPT: 0 };
 let before = 0;
 let after = 0;
@@ -62,4 +64,4 @@ for (const file of files) {
 log(
 	`${batches.length - missingBatches.length}/${batches.length} batches; ${JSON.stringify(tally)}; tests ${before} -> ${after}`
 );
-return { missingBatches, tally, before, after, files };
+return { missingBatches, unreported, tally, before, after, files };

@@ -8,6 +8,7 @@ import type { ModalRegistry } from '$lib/web/modalRegistry.svelte';
 import type { RatingSchemeEntry, WorkflowStatus } from '$features/rating-scheme/rating-scheme.types';
 import { getRatingDueStatus } from '$features/rating-scheme/utils/ratingScheme';
 import { isEvaluationCompleted } from '$features/rating-scheme/utils/evaluationWorkflow';
+import { ratingChainWarnings } from '../utils/ratingChain';
 import { ratingSchemeStore } from '../stores/ratingScheme.svelte';
 
 export type RatingSchemeListingFilter = 'on-scheme' | 'archived' | 'all';
@@ -145,6 +146,10 @@ export class RatingSchemePageContext {
 		this.ratingFilter = 'on-scheme';
 		this.evalTypeFilter = 'all';
 		this.workflowFilter = 'all';
+	}
+
+	get ratingChainWarnings(): Map<string, string[]> {
+		return ratingChainWarnings(this.#ratingStore.items, this.#data.personnelLookup);
 	}
 
 	get totalEntryCount(): number {

@@ -588,13 +588,25 @@ describe('rating scheme counterexamples', () => {
 		return ctx;
 	}
 
-	describe('counterexamples', () => {
-		it('the server saves two evaluations that rate each other, a two-person rating cycle', async () => {
+	describe('rating chain rules', () => {
+		const base = { evalType: 'NCOER', ratingPeriodStart: '2026-01-01', ratingPeriodEnd: '2026-12-31' };
+
+		it('the server refuses two evaluations that rate each other, a two-person rating cycle', async () => {
 			const ctx = seededContext();
-			const base = { evalType: 'NCOER', ratingPeriodStart: '2026-01-01', ratingPeriodEnd: '2026-12-31' };
-			const first = await createRatingSchemeEntry(ctx, { ...base, ratedPersonId: RATED, raterPersonId: OTHER });
-			const second = await createRatingSchemeEntry(ctx, { ...base, ratedPersonId: OTHER, raterPersonId: RATED });
-			expect([first.raterPersonId, second.raterPersonId]).toEqual([OTHER, RATED]);
+			await createRatingSchemeEntry(ctx, { ...base, ratedPersonId: RATED, raterPersonId: OTHER });
+			await expect(
+				createRatingSchemeEntry(ctx, { ...base, ratedPersonId: OTHER, raterPersonId: RATED })
+			).rejects.toMatchObject({ status: 400, message: /^This makes a rating loop: /u });
+			expect(await ctx.store.findMany('rating_scheme_entries', ctx.auth.orgId)).toHaveLength(1);
+		});
+
+		it('the server refuses a rater who is lower than the rated Soldier and allows an equal grade', async () => {
+			const ctx = seededContext();
+			await createRatingSchemeEntry(ctx, { ...base, ratedPersonId: RATED, raterPersonId: OTHER });
+			await ctx.store.update('personnel', ctx.auth.orgId, RATED, { rank: 'SSG' });
+			await expect(
+				createRatingSchemeEntry(ctx, { ...base, ratedPersonId: RATED, seniorRaterPersonId: OTHER })
+			).rejects.toMatchObject({ status: 400, message: 'SGT Person1 cannot rate SSG Person0, who outranks them.' });
 		});
 	});
 });

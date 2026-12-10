@@ -15,10 +15,11 @@
 	interface Props {
 		entries: RatingSchemeEntry[];
 		personnel: PersonnelLookup[];
+		warnings?: Map<string, string[]>;
 		onEdit?: (entry: RatingSchemeEntry) => void;
 	}
 
-	let { entries, personnel, onEdit }: Props = $props();
+	let { entries, personnel, warnings = new Map(), onEdit }: Props = $props();
 
 	const statusOrder: Record<RatingDueStatus, number> = {
 		overdue: 0,
@@ -126,6 +127,11 @@
 	{#if column.key === 'status'}
 		{@const due = dueLabel(entry)}
 		<span class={cn('pl-1 font-medium', ratingDueTone[due.status].text)}>{due.text}</span>
+	{:else if column.key === 'ratedIndividual'}
+		{String(column.value(entry))}
+		{#each warnings.get(entry.id) ?? [] as warning (warning)}
+			<span class="block max-w-72 text-xs whitespace-normal text-expiring-foreground">{warning}</span>
+		{/each}
 	{:else if column.key === 'eval'}
 		<span class="inline-flex items-center gap-2">
 			<Badge variant="outline">{entry.evalType}</Badge>

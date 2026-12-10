@@ -94,6 +94,7 @@
 		});
 	});
 	const ratingStats = $derived(ctx.ratingStats);
+	const chainWarnings = $derived(ctx.ratingChainWarnings);
 	const ratingShownLabel = $derived(`${ctx.filteredRatingEntries.length} of ${ctx.totalEntryCount} shown`);
 	const groupedSortOptions = [
 		{ value: 'urgency', label: 'Sort: Most urgent' },
@@ -286,12 +287,14 @@
 						entries={ctx.filteredRatingEntries}
 						personnel={personnelLookup}
 						sort={ctx.groupedSort}
+						warnings={chainWarnings}
 						onEdit={canUseRatingSchemeWriteActions ? (entry) => ctx.handleEditRatingEntry(entry) : undefined}
 					/>
 				{:else}
 					<RatingSchemeTableView
 						entries={ctx.filteredRatingEntries}
 						personnel={personnelLookup}
+						warnings={chainWarnings}
 						onEdit={canUseRatingSchemeWriteActions ? (entry) => ctx.handleEditRatingEntry(entry) : undefined}
 					/>
 				{/if}

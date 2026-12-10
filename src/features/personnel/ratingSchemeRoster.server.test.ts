@@ -237,6 +237,45 @@ describe('Personnel evaluator references', () => {
 		await expect(port.hasEvaluatorReferences(actor, ['d1600000-0000-4000-8000-000000000099'])).resolves.toBe(false);
 	});
 
+	it('reads the rank and last name of Organization-local evaluators, whatever their Group or archive state', async () => {
+		const rows = [
+			{
+				id: alphaEvaluator,
+				organization_id: 'org-1',
+				group_id: 'group-1',
+				archived_at: null,
+				rank: 'SGT',
+				last_name: 'Smith'
+			},
+			{
+				id: archivedEvaluator,
+				organization_id: 'org-1',
+				group_id: 'group-2',
+				archived_at: '2026-01-01',
+				rank: null,
+				last_name: 'Old'
+			},
+			{
+				id: foreignEvaluator,
+				organization_id: 'org-2',
+				group_id: 'group-1',
+				archived_at: null,
+				rank: 'COL',
+				last_name: 'Else'
+			}
+		];
+		const port = createSupabasePersonnelRatingSchemeRosterPort({} as SupabaseClient, createPersonnelClient(rows));
+		const actor = ratingSchemeActor(groupCoverageForTest({ kind: 'groups', groupIds: ['group-1'] }));
+		actor.capabilityMap.ratingScheme = 'operate';
+
+		const found = await port.findEvaluatorSubjects(actor, [alphaEvaluator, archivedEvaluator, foreignEvaluator]);
+
+		expect([...found]).toEqual([
+			[alphaEvaluator, { rank: 'SGT', lastName: 'Smith' }],
+			[archivedEvaluator, { rank: '', lastName: 'Old' }]
+		]);
+	});
+
 	it('requires Rating Scheme operate before admin access, and avoids empty lookups', async () => {
 		const getAdminClient = vi.fn();
 		const port = createSupabasePersonnelRatingSchemeRosterPort({} as SupabaseClient, getAdminClient);

@@ -5,6 +5,7 @@ import globals from 'globals';
 import { plugin as shadcn } from '@shadcn/lint';
 import comments from '@eslint-community/eslint-plugin-eslint-comments/configs';
 import requireSettledEnhance from './scripts/eslint/require-settled-enhance.mjs';
+import requireMarkupDisableDescription from './scripts/eslint/require-markup-disable-description.mjs';
 
 // The package root evaluates all ~7,300 icons, which costs every test file that reaches it about two seconds.
 const iconImports = [
@@ -20,6 +21,13 @@ const palette =
 	'(bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|inset-ring|inset-shadow|fill|stroke|from|to|via|outline|divide|decoration|placeholder|caret|accent|shadow)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]+';
 const paletteMessage = 'Use a design token class from src/app.css, not a raw Tailwind palette color.';
 
+const local = {
+	rules: {
+		'require-settled-enhance': requireSettledEnhance,
+		'require-markup-disable-description': requireMarkupDisableDescription
+	}
+};
+
 export default ts.config(
 	js.configs.recommended,
 	...ts.configs.recommended,
@@ -32,6 +40,11 @@ export default ts.config(
 	{
 		plugins: comments.recommended.plugins,
 		rules: { '@eslint-community/eslint-comments/require-description': 'error' }
+	},
+	{
+		files: ['**/*.svelte'],
+		plugins: { local },
+		rules: { 'local/require-markup-disable-description': 'error' }
 	},
 	{
 		files: ['**/*.svelte'],
@@ -80,7 +93,7 @@ export default ts.config(
 	{
 		files: ['src/**/*.svelte'],
 		ignores: ['src/**/*.test-support.svelte', 'src/**/test-support/**'],
-		plugins: { local: { rules: { 'require-settled-enhance': requireSettledEnhance } } },
+		plugins: { local },
 		rules: { 'local/require-settled-enhance': 'error' }
 	},
 	{

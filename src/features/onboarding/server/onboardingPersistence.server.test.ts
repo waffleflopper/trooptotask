@@ -305,6 +305,33 @@ describe('ordinary Onboarding persistence', () => {
 		]);
 	});
 
+	it('turns a duplicate step name into a public 409 without saving, and leaves other write errors alone', async () => {
+		const { catalog, state } = ports({ onboarding_templates: [template], onboarding_template_steps: [step] });
+		const constraint = 'onboarding_template_steps_template_name_unique';
+		state.failure = (req) =>
+			req.method === 'POST' || req.method === 'PATCH'
+				? { code: '23505', message: `duplicate key value violates unique constraint "${constraint}"`, status: 409 }
+				: null;
+		const conflict = { status: 409, message: 'This Onboarding template already has a step with that name.' };
+		const data = {
+			templateId: 'template',
+			name: step.name,
+			description: null,
+			stepType: 'checkbox' as const,
+			trainingTypeId: null,
+			stages: null,
+			sortOrder: 1
+		};
+		await expect(catalog.createStep(data)).rejects.toMatchObject(conflict);
+		await expect(catalog.updateStep(step.id, { name: step.name })).rejects.toMatchObject(conflict);
+		state.failure = () => ({
+			code: '23505',
+			message: 'duplicate key value violates unique constraint "other"',
+			status: 409
+		});
+		await expect(catalog.createStep(data)).rejects.not.toMatchObject({ status: 409 });
+		expect(state.rows.onboarding_template_steps).toEqual([step]);
+	});
 	it('turns a duplicate template name into a public 409 without saving', async () => {
 		const { catalog, state } = ports({ onboarding_templates: [template] });
 		state.failure = (req) =>

@@ -237,10 +237,6 @@ function uniqueKeys(): UniqueKey[] {
 	return keys;
 }
 
-const UNKEYED_COUNTEREXAMPLE_READS = [
-	'src/features/onboarding/server/onboardingCatalogPersistence.server.ts onboarding_template_steps(name,template_id,organization_id)'
-];
-
 const HAND_CHECKED_UNREADABLE_SITES: Record<string, { table: string; keys: string[][] }> = {
 	"src/features/organization/routeIdentity.server.ts supabase .from('organizations') .select('id, name, url_slug, suspended_at, disabled_features, created_at') .eq(isOrganizationIdSegment(segment) ? 'id' : 'url_slug', segment) .maybeSingle() in function 04bd992a05bb":
 		{ table: 'organizations', keys: [['id'], ['url_slug']] },
@@ -668,7 +664,7 @@ describe('database invariants the TypeScript relies on', () => {
 			const { reads, unreadable, unparsed } = singleRowReads();
 			expect(unparsed).toEqual([]);
 			expect(reads.length).toBeGreaterThan(50);
-			const unkeyed = unkeyedReads(reads, keys).filter((read) => !UNKEYED_COUNTEREXAMPLE_READS.includes(read));
+			const unkeyed = unkeyedReads(reads, keys);
 			expect(unkeyed).toEqual([]);
 			expect(unreadable.toSorted()).toEqual(Object.keys(HAND_CHECKED_UNREADABLE_SITES).toSorted());
 			for (const { table, keys: needed } of Object.values(HAND_CHECKED_UNREADABLE_SITES)) {
@@ -683,9 +679,16 @@ describe('database invariants the TypeScript relies on', () => {
 
 describe('counterexamples', () => {
 	it(
-		'DB-C4: the onboarding step lookup by template and name reads with .single() though no unique key covers (template_id, name)',
+		'DB-C4: the onboarding step lookup by template and name is covered by a unique key on (organization_id, template_id, name)',
 		() => {
-			expect(unkeyedReads(singleRowReads().reads, uniqueKeys())).toEqual(UNKEYED_COUNTEREXAMPLE_READS);
+			const keys = uniqueKeys();
+			expect(
+				keys.some(
+					(key) =>
+						key.table === 'onboarding_template_steps' && key.columns.join() === 'organization_id,template_id,name'
+				)
+			).toBe(true);
+			expect(unkeyedReads(singleRowReads().reads, keys)).toEqual([]);
 		},
 		SCAN_TIMEOUT_MS
 	);

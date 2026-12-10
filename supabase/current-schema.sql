@@ -17241,6 +17241,14 @@ ALTER TABLE ONLY public.onboarding_template_steps
 
 
 --
+-- Name: onboarding_template_steps onboarding_template_steps_template_name_unique; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.onboarding_template_steps
+    ADD CONSTRAINT onboarding_template_steps_template_name_unique UNIQUE (organization_id, template_id, name);
+
+
+--
 -- Name: onboarding_templates onboarding_templates_org_name_unique; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 

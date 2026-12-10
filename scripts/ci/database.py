@@ -181,6 +181,7 @@ POST_TREE_UPGRADE_MIGRATIONS = (
     "20261113100100_groups_keep_their_organization.sql",
     "20261113100200_closed_onboarding_progress_is_frozen.sql",
     "20261113100300_rating_scheme_entry_integrity.sql",
+    "20261113120000_onboarding_template_step_name_unique.sql",
 )
 POST_TREE_FIXTURES = (
     "equipment_returned_bound_before.sql",
@@ -188,6 +189,7 @@ POST_TREE_FIXTURES = (
     "evaluation_jump_steps_before.sql",
     "rating_scheme_membership_before.sql",
     "invariant_data_integrity_before.sql",
+    "onboarding_template_step_name_before.sql",
 )
 POST_TREE_CONTRACTS = (
     "equipment_returned_bound_after.sql",
@@ -195,6 +197,7 @@ POST_TREE_CONTRACTS = (
     "evaluation_jump_steps_after.sql",
     "rating_scheme_membership_after.sql",
     "invariant_data_integrity_after.sql",
+    "onboarding_template_step_name_after.sql",
 )
 POST_TREE_SQL_TESTS = (
     "audit_calendar_catalogs.sql",

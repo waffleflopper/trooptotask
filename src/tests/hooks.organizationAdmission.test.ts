@@ -12,6 +12,7 @@ import { createRootOrgLayoutLoad } from '../routes/org/[orgId]/rootOrgLayoutLoad
 import { buildLayoutRequest } from '$lib/server/adapters/requestContexts.server';
 import { getDefaultUserOrgPreferences } from '$features/identity/contracts';
 import { memberLabelRpcRows } from '$lib/test-support/memberLabelRpc';
+import { settled } from './settledResponse.test-support';
 
 const { serverClient, adminClient } = vi.hoisted(() => ({ serverClient: vi.fn(), adminClient: vi.fn() }));
 vi.mock('@supabase/ssr', () => ({ createServerClient: serverClient }));
@@ -403,7 +404,7 @@ describe('Organization admission denial and recovery', () => {
 		const f = fixture();
 		const event = f.event();
 		event.cookies.getAll = () => [];
-		await expect(handle({ event, resolve: f.dispatch })).rejects.toMatchObject({
+		expect(await settled(handle({ event, resolve: f.dispatch }))).toMatchObject({
 			status: 303,
 			location: '/auth/login'
 		});

@@ -6,7 +6,7 @@ import path from 'node:path';
 const PURGE_SUBJECT = '^test: purge low-signal tests';
 const EXEMPT = /\.(?:contract|invariants)\.test\.ts$/;
 const BROWSER_ENVIRONMENT = /@vitest-environment (?:happy-dom|jsdom)\b/;
-const ADDED_CASE = /^\+\s*(?:it|test)(?:\.\w+)*(?:<[^>]*>)?(?:\(.*\))?\(/;
+const ADDED_CASE = /^\+\s*(?:it|test)(?:\.\w+)*[<(]/;
 const BATCH_SIZE = { browser: 10, node: 25 };
 
 const git = (...args) =>

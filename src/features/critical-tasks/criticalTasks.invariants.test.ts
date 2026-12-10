@@ -12,6 +12,7 @@ import { tallyReadiness, type ReadinessFact } from '$features/critical-tasks/uti
 import {
 	CRITICAL_TASK_READINESS_THRESHOLD_PERCENT,
 	ICT_READINESS_ROLLUP,
+	criticalTaskReadinessPercent,
 	criticalTaskReadinessTier
 } from '$features/critical-tasks/utils/ictReadinessSnapshot';
 
@@ -149,6 +150,38 @@ describe('critical task invariants', () => {
 		);
 	});
 
+	it('PROVEN by exhaustion: the percent shown agrees with its tier for every ready count of 1 to 300 applicable, and is 100 only when all are ready', () => {
+		const goal = CRITICAL_TASK_READINESS_THRESHOLD_PERCENT + 10;
+		for (let applicable = 1; applicable <= 300; applicable++) {
+			for (let ready = 0; ready <= applicable; ready++) {
+				const percent = criticalTaskReadinessPercent(ready, applicable);
+				const tier = criticalTaskReadinessTier(ready, applicable);
+				if (
+					(percent === 100) !== (ready === applicable) ||
+					percent >= CRITICAL_TASK_READINESS_THRESHOLD_PERCENT !== (tier !== 'below') ||
+					percent >= goal !== (tier === 'goal')
+				) {
+					expect.fail(`${ready}/${applicable}: ${percent}% is tier ${tier}`);
+				}
+			}
+		}
+		expect(criticalTaskReadinessPercent(0, 0)).toBe(0);
+	});
+
+	it('a readiness tally shows the same percent as the tier it is classed in', () => {
+		for (let applicable = 1; applicable <= 40; applicable++) {
+			for (let ready = 0; ready <= applicable; ready++) {
+				const tally = tallyReadiness(facts({ current: ready, expired: applicable - ready }), ICT_READINESS_ROLLUP);
+				expect(tally.percent).toBe(criticalTaskReadinessPercent(ready, applicable));
+			}
+		}
+		const sixteenOfTwentyThree = tallyReadiness(facts({ current: 16, expired: 7 }), ICT_READINESS_ROLLUP);
+		expect(sixteenOfTwentyThree.percent).toBe(CRITICAL_TASK_READINESS_THRESHOLD_PERCENT - 1);
+		expect(criticalTaskReadinessTier(16, 23)).toBe('below');
+		const almostAll = tallyReadiness(facts({ current: 199, 'not-recorded': 1 }), ICT_READINESS_ROLLUP);
+		expect(almostAll).toMatchObject({ ready: 199, applicable: 200, percent: 99 });
+	});
+
 	it('PROVEN by exhaustion: a readiness tally counts every fact once and only current or expiring-soon as ready, for every mix of up to six facts per state', () => {
 		for (let code = 0; code < 7 ** STATES.length; code++) {
 			const counts = Object.fromEntries(
@@ -169,18 +202,5 @@ describe('critical task invariants', () => {
 				);
 			}
 		}
-	});
-
-	describe('counterexamples', () => {
-		it('16 of 23 ready displays 70% but is classed below the 70% threshold', () => {
-			const tally = tallyReadiness(facts({ current: 16, expired: 7 }), ICT_READINESS_ROLLUP);
-			expect(tally.percent).toBe(CRITICAL_TASK_READINESS_THRESHOLD_PERCENT);
-			expect(criticalTaskReadinessTier(tally.ready, tally.applicable)).toBe('below');
-		});
-
-		it('199 of 200 ready displays 100% although one soldier is not ready', () => {
-			const tally = tallyReadiness(facts({ current: 199, 'not-recorded': 1 }), ICT_READINESS_ROLLUP);
-			expect(tally).toMatchObject({ ready: 199, applicable: 200, percent: 100 });
-		});
 	});
 });

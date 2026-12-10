@@ -26,13 +26,35 @@ const latin1Name = fc
 		minLength: 1,
 		maxLength: 40
 	})
-	.filter((name) => name.trim() === name && name.length > 0 && !name.includes("filename*=UTF-8''"));
+	.filter((name) => name.trim() === name && name.length > 0);
+const unicodeName = fc.oneof(
+	fc.constantFrom(
+		'SGT_O’Brien_Pat-export.xlsx',
+		'Nguyễn_Văn.xlsx',
+		'李雷 export.xlsx',
+		'a😀b.xlsx',
+		'say ＂hi＂ ＼ ﹨.xlsx',
+		"x\"; filename*=UTF-8''evil"
+	),
+	fc.string({ unit: 'grapheme', minLength: 1, maxLength: 40 })
+);
+const emailLike = fc.emailAddress().filter(validateEmail);
+const digitRun = fc.stringMatching(/^[0-9]{7,30}$/);
+const ssnLike = fc.stringMatching(/^\d{3}[-. ]\d{2}[-. ]\d{4}$/);
 
 const secretShaped = fc.oneof(
 	fc.emailAddress().filter((email) => /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email)),
 	fc.stringMatching(/^\d{7,16}$/),
 	fc.stringMatching(/^\d{3}-\d{2}-\d{4}$/),
-	fc.stringMatching(/^\(\d{3}\) \d{3}-\d{4}$/)
+	fc.stringMatching(/^\(\d{3}\) \d{3}-\d{4}$/),
+	fc.stringMatching(/^\+1 \(\d{3}\) \d{7}$/)
+);
+const phoneSpellings = ['', '1', '+1', '1 ', '+1 ', '+1-', '+1.'].flatMap((country) =>
+	['(202)', '202'].flatMap((area) =>
+		['', ' ', '.', '-'].flatMap((first) =>
+			['', ' ', '.', '-'].map((second) => `${country}${area}${first}555${second}0100`)
+		)
+	)
 );
 const logText = fc
 	.array(fc.oneof(secretShaped, fc.constantFrom(' ', ' failed for ', ': ', '(', ')', 'Key (email)=(', 'row ')), {
@@ -88,6 +110,81 @@ describe('text and boundary utility invariants', () => {
 		);
 	});
 
+	it('sanitizeErrorForLog masks every address validateEmail accepts whole, including a quote in the local part and a host with no dot', () => {
+		fc.assert(
+			fc.property(emailLike, (email) => {
+				expect(sanitizeErrorForLog(`Invite failed for ${email}`)).toBe('Invite failed for [email]');
+			})
+		);
+		expect(sanitizeErrorForLog("Invite failed for pat.o'brien@army.mil.")).toBe('Invite failed for [email].');
+		expect(sanitizeErrorForLog('Invite failed for ops@localhost')).toBe('Invite failed for [email]');
+	});
+
+	it('sanitizeErrorForLog leaves no part of two addresses written with nothing between them', () => {
+		fc.assert(
+			fc.property(emailLike, emailLike, (first, second) => {
+				expect(sanitizeErrorForLog(`Invite failed for ${first}${second}`)).toMatch(/^Invite failed for (\[email\])+$/);
+			})
+		);
+		expect(sanitizeErrorForLog('Invite failed for a@b.comx@y.com')).toBe('Invite failed for [email]');
+	});
+
+	it('sanitizeErrorForLog masks a run of 7 or more digits as a whole, and an SSN-shaped number whatever its separator', () => {
+		fc.assert(
+			fc.property(digitRun, ssnLike, (digits, ssn) => {
+				expect(sanitizeErrorForLog(`card ${digits}`)).toBe('card [number]');
+				expect(sanitizeErrorForLog(`ssn ${ssn}`)).toBe('ssn [number]');
+			})
+		);
+	});
+
+	it('sanitizeErrorForLog masks a phone number whole in all 224 spellings of country code, area code and separators', () => {
+		expect(phoneSpellings).toHaveLength(224);
+		for (const phone of phoneSpellings) expect(sanitizeErrorForLog(`call ${phone} now`)).toBe('call [number] now');
+		expect(sanitizeErrorForLog('+1 (202) 5550100')).toBe('[number]');
+		expect(sanitizeErrorForLog({ message: 'Text +1 (202) 5550100 bounced' })).toBe('message=Text [number] bounced');
+	});
+
+	it('sanitizeErrorForLog is idempotent, and its first pass leaves no run of 7 digits for a later one', () => {
+		const settled = (err: unknown) => {
+			const once = sanitizeErrorForLog(err);
+			expect(once).not.toMatch(/\d{7}/);
+			expect(sanitizeErrorForLog(once)).toBe(once);
+		};
+		fc.assert(fc.property(loggable, settled));
+		for (const text of ['(555) 123-4567123-45-6789', '123-45-6789555-123-4567', '4111111111111111 123.45.6789']) {
+			settled(text);
+		}
+		for (const detail of ['Key (name)=(Test Group) already exists.', 'Failing row contains (1, Test Group).']) {
+			settled({ details: detail, hint: 'Rename it (or remove it).' });
+		}
+	});
+
+	it('sanitizeErrorForLog keeps no Postgres key value, however many ") " it holds, and keeps the sentence after it', () => {
+		const value = fc
+			.array(fc.constantFrom('SECRET', ') ', ' (', '(', ')', ', ', 'a', ' ', '\n'), { maxLength: 8 })
+			.map((parts) => `SECRET${parts.join('')}`);
+		fc.assert(
+			fc.property(value, (secret) => {
+				const detail = `Key (organization_id, name)=(7, ${secret}) already exists.`;
+				const error = new Error(detail);
+				for (const logged of [
+					sanitizeErrorForLog(error),
+					sanitizeErrorForLog({ details: detail }),
+					sanitizeErrorForLog(detail)
+				]) {
+					expect(logged).not.toContain('SECRET');
+					expect(logged).toContain('Key (organization_id, name)=[?] already exists.');
+				}
+			})
+		);
+	});
+
+	it('sanitizeErrorForLog drops the key value and the failing row from a plain string', () => {
+		expect(sanitizeErrorForLog('Key (name)=(Test Group) already exists.')).toBe('Key (name)=[?] already exists.');
+		expect(sanitizeErrorForLog('Failing row contains (1, Test Group, f).')).toBe('Failing row contains [?]');
+	});
+
 	it('isUuid accepts every RFC 4122 id in either case and only the 8-4-4-4-12 hex shape Postgres uuid parses', () => {
 		fc.assert(
 			fc.property(fc.uuid(), fc.string(), (id, other) => {
@@ -104,9 +201,46 @@ describe('text and boundary utility invariants', () => {
 			fc.property(latin1Name, (name) => {
 				const header = workbookBufferResponse(new Uint8Array(), name).headers.get('Content-Disposition');
 				expect(filenameFromContentDisposition(header, 'fallback.xlsx')).toBe(name.replace(/["\\]/g, '_'));
-				expect(contentDispositionAttachment(name)).toMatch(/^attachment; filename="[^"\\]*"$/);
+				expect(contentDispositionAttachment(name)).toMatch(
+					/^attachment; filename="[^"\\]*"(; filename\*=UTF-8''[\w%.~!$&+^`|#-]+)?$/
+				);
 			})
 		);
+	});
+
+	it('any filename, including characters above U+00FF, makes a valid header whose ASCII fallback and filename* read back as the name', () => {
+		fc.assert(
+			fc.property(unicodeName, (name) => {
+				const header = workbookBufferResponse(new Uint8Array(), name).headers.get('Content-Disposition')!;
+				expect(header).toMatch(/^[\x20-\x7e]*$/);
+				expect(header).toMatch(/^attachment; filename="[^"\\]*"(; filename\*=UTF-8''[\w%.~!$&+^`|#-]+)?$/);
+				const unsafe = (char: string) => char === '"' || char === '\\' || char < ' ' || char === '\u007f';
+				expect(filenameFromContentDisposition(header, 'fallback.xlsx')).toBe(
+					[...name].map((char) => (unsafe(char) ? '_' : char)).join('')
+				);
+			})
+		);
+	});
+
+	it('a filename* that does not decode falls back to the plain filename', () => {
+		const header = `attachment; filename="plain.xlsx"; filename*=UTF-8''%E0%A4%A`;
+		expect(filenameFromContentDisposition(header, 'fallback.xlsx')).toBe('plain.xlsx');
+	});
+
+	it('an ASCII name with a quote, backslash or control character sends it as "_" in filename and no filename*', () => {
+		expect(contentDispositionAttachment('a"b\\c\nd.xlsx')).toBe('attachment; filename="a_b_c_d.xlsx"');
+	});
+
+	it('a character that folds to a quote or backslash never puts a bare one in the ASCII filename fallback', () => {
+		for (const [char, encoded] of [
+			['＂', '%EF%BC%82'],
+			['＼', '%EF%BC%BC'],
+			['﹨', '%EF%B9%A8']
+		]) {
+			expect(contentDispositionAttachment(`a${char}b.xlsx`)).toBe(
+				`attachment; filename="a_b.xlsx"; filename*=UTF-8''a${encoded}b.xlsx`
+			);
+		}
 	});
 
 	it('every exported string, number and boolean reads back from the workbook as written, and an empty string as an empty cell', async () => {
@@ -190,6 +324,20 @@ describe('text and boundary utility invariants', () => {
 		]);
 	});
 
+	it('observeDeferred calls exactly one callback: a throwing onResolve is not reported as a load failure', async () => {
+		const calls: string[] = [];
+		const observed = observeDeferred(Promise.resolve(1), {
+			fallbackMessage: 'Could not load',
+			onResolve: () => {
+				calls.push('resolve');
+				throw new Error('render bug');
+			},
+			onReject: (error) => calls.push(`reject: ${error.message}`)
+		});
+		await expect(observed).rejects.toThrow('render bug');
+		expect(calls).toEqual(['resolve']);
+	});
+
 	it('PROVEN by exhaustion over the listed ends: staysOnPage is true exactly for a shallow move that keeps the pathname', () => {
 		const ends = [
 			{ path: '/a', pathname: '/a' },
@@ -208,55 +356,8 @@ describe('text and boundary utility invariants', () => {
 	});
 
 	describe('counterexamples', () => {
-		it('a personnel export filename with a curly apostrophe makes workbookBufferResponse throw', () => {
-			expect(() => workbookBufferResponse(new Uint8Array(), 'SGT_O’Brien_Pat-export-2026-01-01.xlsx')).toThrow(
-				/greater than 255/
-			);
-		});
-
-		it('an email validateEmail accepts can leave its local part in the log', () => {
-			expect(validateEmail("pat.o'brien@army.mil")).toBe(true);
-			expect(sanitizeErrorForLog("Invite failed for pat.o'brien@army.mil")).toBe("Invite failed for pat.o'[email]");
-			expect(validateEmail('ops@localhost')).toBe(true);
-			expect(sanitizeErrorForLog('Invite failed for ops@localhost')).toBe('Invite failed for ops@localhost');
-		});
-
-		it('a phone number that abuts an SSN-shaped value unmasks the SSN, so a second pass masks more', () => {
-			const once = sanitizeErrorForLog('(555) 123-4567123-45-6789');
-			expect(once).toBe('[number]123-45-6789');
-			expect(sanitizeErrorForLog(once)).toBe('[number][number]');
-		});
-
-		it('a 16-digit number keeps its last six digits after masking', () => {
-			expect(sanitizeErrorForLog('card 4111111111111111')).toBe('card [number]111111');
-		});
-
-		it('a dotted SSN-shaped number is not masked', () => {
-			expect(sanitizeErrorForLog('ssn 123.45.6789')).toBe('ssn 123.45.6789');
-		});
-
-		it('a Postgres key value containing ") " leaks its tail into the log', () => {
-			const error = new Error('Key (organization_id, name)=(7, Alpha (1st) Platoon) already exists.');
-			expect(sanitizeErrorForLog(error).split(' stack=')[0]).toBe(
-				'name=Error message=Key (organization_id, name)=(?) Platoon) already exists.'
-			);
-		});
-
 		it('an exported cell holding _x0041_ reads back as "A", because Excel decodes the escape the writer did not encode', async () => {
 			expect(await roundTrip(['_x0041_'])).toEqual(['A']);
-		});
-
-		it('observeDeferred reports a throwing onResolve as a load failure, so both callbacks run', async () => {
-			const calls: string[] = [];
-			await observeDeferred(Promise.resolve(1), {
-				fallbackMessage: 'Could not load',
-				onResolve: () => {
-					calls.push('resolve');
-					throw new Error('render bug');
-				},
-				onReject: (error) => calls.push(`reject: ${error.message}`)
-			});
-			expect(calls).toEqual(['resolve', 'reject: render bug']);
 		});
 	});
 });

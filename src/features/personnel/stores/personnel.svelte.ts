@@ -1,4 +1,3 @@
-import { PERSONNEL_RANK_ORDER } from '../personnelRank';
 import { groupsStore } from './groups.svelte';
 import { pinnedGroupsStore } from './pinnedGroups.svelte';
 import { createRosterReadModel, type CreateRosterReadModelInput, type RosterReadModel } from '../rosterReadModel';
@@ -12,7 +11,6 @@ export interface RosterStoreExtensions extends Record<string, unknown> {
 	addBatchResults: (inserted: Personnel[]) => void;
 	removeLocal: (id: string) => void;
 	updateLocalWhere: (predicate: (item: Personnel) => boolean, updater: (item: Personnel) => Personnel) => void;
-	sortByRankAndName: () => Personnel[];
 	readModel: (options?: RosterReadModelStoreOptions) => RosterReadModel;
 }
 
@@ -21,8 +19,6 @@ export type RosterWriteStore = Store<Personnel> & RosterStoreExtensions;
 export type RosterReadStore = Pick<RosterWriteStore, 'items' | 'orgId' | 'readModel'>;
 
 function enhance(base: Store<Personnel>): RosterStoreExtensions {
-	const ascendingRankOrder: string[] = [...PERSONNEL_RANK_ORDER].reverse();
-
 	return {
 		addBatchResults(inserted: Personnel[]) {
 			base.appendLocal(inserted);
@@ -33,14 +29,6 @@ function enhance(base: Store<Personnel>): RosterStoreExtensions {
 		},
 
 		updateLocalWhere: base.updateLocalWhere,
-
-		sortByRankAndName() {
-			return [...base.rawItems].sort((a, b) => {
-				const rankDiff = ascendingRankOrder.indexOf(a.rank) - ascendingRankOrder.indexOf(b.rank);
-				if (rankDiff !== 0) return rankDiff;
-				return a.lastName.localeCompare(b.lastName);
-			});
-		},
 
 		readModel(options = {}) {
 			const inOrganization = (storeOrgId: string) => storeOrgId === base.orgId;

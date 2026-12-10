@@ -18,19 +18,20 @@ interface ObserveDeferredOptions<T> {
 }
 
 export function observeDeferred<T>(promise: Promise<T>, options: ObserveDeferredOptions<T>): Promise<void> {
-	return promise
-		.then((value) => {
+	return promise.then(
+		(value) => {
 			if (options.isCancelled?.()) {
 				return;
 			}
 
 			options.onResolve?.(value);
-		})
-		.catch((error: unknown) => {
+		},
+		(error: unknown) => {
 			if (options.isCancelled?.()) {
 				return;
 			}
 
 			options.onReject?.(normalizeDeferredError(error, options.fallbackMessage));
-		});
+		}
+	);
 }

@@ -230,6 +230,7 @@ export function getTrainingStats(
 					stats.notCompleted++;
 					break;
 				case 'not-required':
+				case 'exempt':
 					stats.notRequired++;
 					break;
 			}

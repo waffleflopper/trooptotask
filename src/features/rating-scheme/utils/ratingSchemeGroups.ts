@@ -3,6 +3,12 @@ import type { PersonnelLookup } from '$features/personnel/contracts';
 import type { RatingSchemeEntry } from '../rating-scheme.types';
 import { getRatingDueStatus } from './ratingScheme';
 
+const NOT_SET_KEY = 'unassigned';
+
+function keyOf(personId: string | null, name: string | null): string {
+	return personId || (name ? `name:${name}` : NOT_SET_KEY);
+}
+
 export type GroupedSort = 'urgency' | 'seniorRaterAZ';
 
 export interface RatingSchemeRaterGroup {
@@ -47,7 +53,7 @@ export function groupRatingSchemeEntries(
 	}
 
 	for (const entry of entries) {
-		const seniorKey = entry.seniorRaterPersonId || entry.seniorRaterName || 'unassigned';
+		const seniorKey = keyOf(entry.seniorRaterPersonId, entry.seniorRaterName);
 		let senior = seniorRaters.get(seniorKey);
 		if (!senior) {
 			senior = {
@@ -64,7 +70,7 @@ export function groupRatingSchemeEntries(
 			seniorRaters.set(seniorKey, senior);
 			sortName.set(senior.group, nameWithoutRank(entry.seniorRaterPersonId, entry.seniorRaterName));
 		}
-		const raterKey = entry.raterPersonId || entry.raterName || 'unassigned';
+		const raterKey = keyOf(entry.raterPersonId, entry.raterName);
 		let rater = senior.raters.get(raterKey);
 		if (!rater) {
 			rater = {
@@ -97,8 +103,8 @@ export function groupRatingSchemeEntries(
 		b: RatingSchemeSeniorRaterGroup | RatingSchemeRaterGroup
 	): number {
 		if (a.key === b.key) return 0;
-		if (a.key === 'unassigned') return 1;
-		if (b.key === 'unassigned') return -1;
+		if (a.key === NOT_SET_KEY) return 1;
+		if (b.key === NOT_SET_KEY) return -1;
 		if (sort === 'urgency') {
 			const aEnd = earliestOpenEnd.get(a);
 			const bEnd = earliestOpenEnd.get(b);

@@ -175,7 +175,7 @@ calling application status/report functions.
 Start with unchanged seed rows. Required applies to all three A People. Targeted applies to 68W and excludes NCO, so
 only Able is required. Optional does not enter required readiness. Only Able Required initially has a record: it is
 current. There are therefore **four required cells: one Current and three Not Done, for 25% readiness**. Alpha is 50%;
-Bravo and Unassigned are 0%. Required's Total cell is one ready of three, 33% after rounding; Targeted is zero of one,
+Bravo and Unassigned are 0%. Required's Total cell is one ready of three, 33% rounded down; Targeted is zero of one,
 0%. The Bottom line counts are Ready 1, expired 0, not recorded 3 and no lapse by the 90-day horizon end because
 `trainingExpires` is later. The saved Focus View orders Targeted before Required and hides Optional; it does not change
 these stored facts.

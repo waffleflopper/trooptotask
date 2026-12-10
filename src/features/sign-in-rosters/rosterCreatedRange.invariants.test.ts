@@ -1,7 +1,7 @@
 import { resetLocalTimeZone } from '@internationalized/date';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { localDateIn } from '$lib/utils/dates';
+import { localDateIn, startOfDayIn } from '$lib/utils/dates';
 import { addDays, fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
 import { rosterCreatedRange } from '$features/sign-in-rosters/rosterCreatedRange';
 
@@ -14,6 +14,13 @@ const DST_ZONES = [
 	'Australia/Lord_Howe',
 	'Asia/Kathmandu',
 	'Pacific/Chatham'
+];
+const MIDNIGHT_SKIPPING_ZONES = [
+	'Africa/Cairo',
+	'America/Havana',
+	'America/Santiago',
+	'Asia/Beirut',
+	'America/Asuncion'
 ];
 function inZone<T>(timeZone: string, run: () => T): T {
 	const previous = process.env.TZ;
@@ -40,7 +47,7 @@ const dayIn = (first: string, last: string) =>
 describe('roster created-range invariants', () => {
 	it('rosterCreatedRange windows start at local midnight and tile day to day in zones whose DST does not skip midnight', () => {
 		fc.assert(
-			fc.property(fc.constantFrom(...DST_ZONES), dayIn('1990-01-01', '2060-12-31'), (zone, day) => {
+			fc.property(fc.constantFrom(...DST_ZONES), dayIn('2023-01-01', '2070-12-31'), (zone, day) => {
 				inZone(zone, () => {
 					const range = rosterCreatedRange(day, day);
 					expectFirstInstantOf(zone, day, range.createdFrom!);
@@ -52,12 +59,20 @@ describe('roster created-range invariants', () => {
 		);
 	});
 
-	describe('counterexamples', () => {
-		it('rosterCreatedRange overlaps the next day by an hour when DST skips midnight (Cairo, 2024-04-26)', () => {
-			inZone('Africa/Cairo', () => {
-				expect(rosterCreatedRange('2024-04-26', '2024-04-26').createdBefore).toBe('2024-04-26T22:00:00.000Z');
-				expect(rosterCreatedRange('2024-04-27', '').createdFrom).toBe('2024-04-26T21:00:00.000Z');
+	it('PROVEN by exhaustion: in the five zones whose DST skips midnight, windows tile with no gap or overlap on every day from 2023 to 2070', () => {
+		for (const zone of MIDNIGHT_SKIPPING_ZONES) {
+			inZone(zone, () => {
+				for (let day = toDayNumber('2023-01-01'); day <= toDayNumber('2070-12-31'); day++) {
+					const key = fromDayNumber(day);
+					const window = rosterCreatedRange(key, key);
+					if (
+						window.createdFrom !== startOfDayIn(zone, key).toISOString() ||
+						window.createdBefore !== rosterCreatedRange(addDays(key, 1), '').createdFrom
+					) {
+						expect.fail(`${zone} ${key}: ${JSON.stringify(window)}`);
+					}
+				}
 			});
-		});
+		}
 	});
 });

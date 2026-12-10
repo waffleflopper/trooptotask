@@ -151,7 +151,7 @@ export function createPersonnelImportLane(source: PersonnelImportSource) {
 	const idRows = () => [...dodIds].map(([personnelId, dodId]) => ({ personnelId, dodId }));
 	let roster = source.personnel;
 	let archived = source.archived;
-	let personReference = personMatchReference(roster, idRows(), archived);
+	let personReference = personMatchReference(roster, idRows(), archived, source.groups);
 	const remember = (
 		saved: readonly Personnel[],
 		records: readonly PersonnelImportRecordsRecord[],
@@ -180,7 +180,7 @@ export function createPersonnelImportLane(source: PersonnelImportSource) {
 		const savedIds = new Set(saved.map((person) => person.id));
 		roster = [...roster.filter((person) => !savedIds.has(person.id)), ...saved.filter((person) => !person.archivedAt)];
 		archived = archived.filter((person) => !savedIds.has(person.id));
-		personReference = personMatchReference(roster, idRows(), archived);
+		personReference = personMatchReference(roster, idRows(), archived, source.groups);
 	};
 	return defineImportLane({
 		id: 'personnel',

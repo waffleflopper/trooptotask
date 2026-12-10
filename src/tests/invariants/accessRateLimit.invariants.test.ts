@@ -136,15 +136,21 @@ describe('access rate limit invariants', () => {
 		);
 	});
 
-	describe('counterexamples', () => {
-		it('PATCH writes to the organization API skip the 30-per-minute write budget and get the 60-per-minute catch-all', () => {
-			for (let n = 1; n <= 31; n++) {
-				expect(checkRateLimit('198.51.100.200', '/org/alpha/api/personnel', 'POST').limited).toBe(n > 30);
-			}
-			for (let n = 1; n <= 60; n++) {
-				expect(checkRateLimit('198.51.100.201', '/org/alpha/api/personnel', 'PATCH')).toEqual({ limited: false });
-			}
-			expect(checkRateLimit('198.51.100.201', '/org/alpha/api/personnel', 'PATCH')).toMatchObject({
+	it('the four write methods share one write budget across organization API paths and organizations', () => {
+		const paths = ['/org/alpha/api/personnel', '/org/bravo/api/groups'];
+		const methods = ['POST', 'PUT', 'PATCH', 'DELETE'];
+		for (let n = 0; n < 30; n++)
+			expect(checkRateLimit('198.51.100.250', paths[n % 2], methods[n % 4])).toEqual({ limited: false });
+		for (const path of paths)
+			for (const method of methods) expect(checkRateLimit('198.51.100.250', path, method).limited).toBe(true);
+	});
+
+	it('PROVEN by exhaustion: every write method to the organization API spends the 30-per-minute write budget', () => {
+		['POST', 'PUT', 'PATCH', 'DELETE'].forEach((method, index) => {
+			const ip = `198.51.100.${200 + index}`;
+			for (let n = 1; n <= 30; n++)
+				expect(checkRateLimit(ip, '/org/alpha/api/personnel', method)).toEqual({ limited: false });
+			expect(checkRateLimit(ip, '/org/alpha/api/personnel', method)).toMatchObject({
 				limited: true,
 				retryAfterMs: 60_000
 			});

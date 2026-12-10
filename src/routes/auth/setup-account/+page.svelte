@@ -5,7 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { Button } from '$lib/components/ui/button';
 	import { Spinner } from '$lib/components/ui/spinner';
-	import { PASSWORD_MISMATCH_MESSAGE, passwordRequirements } from '$features/identity';
+	import { PASSWORD_HINT, PASSWORD_MISMATCH_MESSAGE, passwordMaxLabel, passwordRequirements } from '$features/identity';
 	import AuthButton from '$features/identity/AuthButton.svelte';
 	import AuthField from '$features/identity/AuthField.svelte';
 	import AuthNotice from '$features/identity/AuthNotice.svelte';
@@ -194,7 +194,7 @@
 					type={showPassword ? 'text' : 'password'}
 					bind:value={password}
 					required
-					hint="Use 12 to 72 characters with uppercase, lowercase, and a number."
+					hint={PASSWORD_HINT}
 				>
 					{#snippet action()}
 						<AuthPasswordToggle visible={showPassword} onclick={() => (showPassword = !showPassword)} />
@@ -206,7 +206,7 @@
 						<span class="sr-only">{requirements.minLength ? 'Met: ' : 'Needed: '}</span>At least 12 characters
 					</li>
 					<li class={requirements.maxLength ? 'text-success-foreground' : undefined}>
-						<span class="sr-only">{requirements.maxLength ? 'Met: ' : 'Needed: '}</span>72 characters or fewer
+						<span class="sr-only">{requirements.maxLength ? 'Met: ' : 'Needed: '}</span>{passwordMaxLabel(password)}
 					</li>
 					<li class={requirements.uppercase ? 'text-success-foreground' : undefined}>
 						<span class="sr-only">{requirements.uppercase ? 'Met: ' : 'Needed: '}</span>One uppercase letter

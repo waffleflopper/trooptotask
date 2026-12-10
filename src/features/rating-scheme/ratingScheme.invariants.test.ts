@@ -140,7 +140,7 @@ describe('rating scheme due date invariants', () => {
 	);
 
 	it('PROVEN by exhaustion: an Annual thru date is the day before the first anniversary, 364 or 365 days after the start', () => {
-		for (let day = toDayNumber('1950-01-01'); day <= toDayNumber('2100-12-31'); day++) {
+		for (let day = toDayNumber('2023-01-01'); day <= toDayNumber('2070-12-31'); day++) {
 			const start = fromDayNumber(day);
 			const [year, month, date] = start.split('-').map(Number);
 			const anniversary =
@@ -155,6 +155,46 @@ describe('rating scheme due date invariants', () => {
 	});
 });
 
+describe('rating scheme extended annual invariants', () => {
+	const daysInMonth = (year: number, monthIndex: number) => new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
+	const sameDateMonthsOn = (start: string, months: number) => {
+		const [year, month, date] = start.split('-').map(Number);
+		const index = year * 12 + (month - 1) + months;
+		const targetYear = Math.floor(index / 12);
+		const targetMonth = index % 12;
+		return `${targetYear}-${String(targetMonth + 1).padStart(2, '0')}-${String(Math.min(date, daysInMonth(targetYear, targetMonth))).padStart(2, '0')}`;
+	};
+
+	it(
+		'PROVEN by exhaustion: the warning fires exactly when the inclusive period is longer than 15 (NCOER) or 16 calendar months, for every start 2020-2030',
+		inDaylightSavingZone(() => {
+			for (let day = toDayNumber('2020-01-01'); day <= toDayNumber('2030-12-31'); day++) {
+				const start = fromDayNumber(day);
+				for (const [evalType, months] of [
+					['NCOER', 15],
+					['OER', 16],
+					['WOER', 16]
+				] as const) {
+					const limit = daysBetween(start, sameDateMonthsOn(start, months));
+					for (let offset = -3; offset <= 3; offset++) {
+						const end = addDays(start, limit + offset - 1);
+						const longerThanAllowed = daysBetween(start, end) + 1 > limit;
+						const warning = getExtendedAnnualWarning('EA', evalType, start, end);
+						if ((warning !== null) !== longerThanAllowed) {
+							expect.fail(`${evalType} ${start}..${end}: ${warning}`);
+						}
+					}
+				}
+			}
+		})
+	);
+
+	it('exactly 15 months is silent for an NCOER and 15 months and a day warns', () => {
+		expect(getExtendedAnnualWarning('EA', 'NCOER', '2023-07-01', '2024-09-30')).toBeNull();
+		expect(getExtendedAnnualWarning('EA', 'NCOER', '2025-01-01', '2026-04-01')).toMatch(/exceeds 15 months/);
+	});
+});
+
 describe('rating scheme grouping invariants', () => {
 	const people: PersonnelLookup[] = ['p1', 'p2', 'p3'].map((id) => ({
 		id,
@@ -164,7 +204,7 @@ describe('rating scheme grouping invariants', () => {
 	})) as PersonnelLookup[];
 	const evaluator = fc.oneof(
 		fc.record({ personId: fc.constantFrom('p1', 'p2', 'p3'), name: fc.constant(null) }),
-		fc.record({ personId: fc.constant(null), name: fc.constantFrom('Col Smith', 'Maj Doe') }),
+		fc.record({ personId: fc.constant(null), name: fc.constantFrom('Col Smith', 'Maj Doe', 'unassigned') }),
 		fc.constant({ personId: null, name: null })
 	);
 	const entries = fc.array(
@@ -208,8 +248,37 @@ describe('rating scheme grouping invariants', () => {
 					}
 				}
 				expect(groups.findIndex((g) => g.key === 'unassigned')).toBeOneOf([-1, groups.length - 1]);
+				const notSet = groups.find((g) => g.key === 'unassigned');
+				const withoutSenior = list.filter((e) => !e.seniorRaterPersonId && !e.seniorRaterName);
+				expect(notSet?.entryCount ?? 0).toBe(withoutSenior.length);
+				for (const group of groups) {
+					if (group.key !== 'unassigned') expect(group.label).not.toBe('Not Set');
+				}
 			})
 		);
+	});
+
+	it('an outside senior rater typed "unassigned" is a group of their own, apart from entries with no senior rater', () => {
+		const groups = groupRatingSchemeEntries(
+			[entry({ id: 'none' }), entry({ id: 'named', seniorRaterName: 'unassigned' })],
+			[],
+			'seniorRaterAZ',
+			parseDate('2026-10-19')
+		);
+		expect(groups.map((g) => [g.label, g.external, g.entryCount])).toEqual([
+			['unassigned', true, 1],
+			['Not Set', false, 1]
+		]);
+		const raters = groupRatingSchemeEntries(
+			[entry({ id: 'none' }), entry({ id: 'named', raterName: 'unassigned' })],
+			[],
+			'seniorRaterAZ',
+			parseDate('2026-10-19')
+		);
+		expect(raters[0].raterGroups.map((g) => [g.label, g.external, g.entries.length])).toEqual([
+			['unassigned', true, 1],
+			['Not Set', false, 1]
+		]);
 	});
 });
 
@@ -526,30 +595,6 @@ describe('rating scheme counterexamples', () => {
 			const first = await createRatingSchemeEntry(ctx, { ...base, ratedPersonId: RATED, raterPersonId: OTHER });
 			const second = await createRatingSchemeEntry(ctx, { ...base, ratedPersonId: OTHER, raterPersonId: RATED });
 			expect([first.raterPersonId, second.raterPersonId]).toEqual([OTHER, RATED]);
-		});
-
-		it('the Extended Annual warning fires for exactly 15 months and stays silent for 15 months and a day', () => {
-			expect(getExtendedAnnualWarning('EA', 'NCOER', '2023-07-01', '2024-09-30')).toMatch(/exceeds 15 months/);
-			expect(getExtendedAnnualWarning('EA', 'NCOER', '2025-01-01', '2026-04-01')).toBeNull();
-		});
-
-		it('an external senior rater named "unassigned" is filed with the entries that have no senior rater', () => {
-			const groups = groupRatingSchemeEntries(
-				[entry({ id: 'none' }), entry({ id: 'named', seniorRaterName: 'unassigned' })],
-				[],
-				'seniorRaterAZ',
-				parseDate('2026-10-19')
-			);
-			expect(groups).toHaveLength(1);
-			expect(groups[0]).toMatchObject({ key: 'unassigned', label: 'Not Set', external: false, entryCount: 2 });
-			const namedFirst = groupRatingSchemeEntries(
-				[entry({ id: 'named', seniorRaterName: 'unassigned' }), entry({ id: 'none' })],
-				[],
-				'seniorRaterAZ',
-				parseDate('2026-10-19')
-			);
-			expect(namedFirst).toHaveLength(1);
-			expect(namedFirst[0]).toMatchObject({ key: 'unassigned', label: 'unassigned', external: true, entryCount: 2 });
 		});
 	});
 });

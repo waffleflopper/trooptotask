@@ -3,9 +3,13 @@ import { isUuid } from '$lib/utils/inputSchemas';
 const EMAIL_REGEX =
 	/^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
 
+const HIGH_SURROGATE = /[\ud800-\udbff]$/;
+
 export function sanitizeString(input: string | null | undefined, maxLength: number = 255): string {
 	if (!input) return '';
-	return input.trim().replace(/\s+/g, ' ').slice(0, maxLength);
+	const collapsed = input.trim().replace(/\s+/g, ' ');
+	const cut = collapsed.length > maxLength ? collapsed.slice(0, maxLength).replace(HIGH_SURROGATE, '') : collapsed;
+	return cut.trimEnd();
 }
 
 export function validateEmail(email: string): boolean {

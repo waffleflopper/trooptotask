@@ -88,22 +88,41 @@ function toArrayBuffer(buffer: WorkbookBinary): ArrayBuffer {
 }
 
 export function contentDispositionAttachment(filename: string): string {
-	const escaped = [...filename]
+	const safe = [...filename]
 		.map((char) => {
-			const codePoint = char.codePointAt(0);
-			return codePoint === undefined || codePoint < 32 || codePoint === 127 || char === '"' || char === '\\'
-				? '_'
-				: char;
+			const codePoint = char.codePointAt(0) ?? 0;
+			const lonelySurrogate = codePoint >= 0xd800 && codePoint <= 0xdfff;
+			return codePoint < 32 || codePoint === 127 || lonelySurrogate || char === '"' || char === '\\' ? '_' : char;
 		})
 		.join('');
-	return `attachment; filename="${escaped}"`;
+	const ascii = safe
+		.normalize('NFKD')
+		.replace(/\p{M}/gu, '')
+		.replace(/[^\x20-\x7e]|["\\]/g, '_');
+	if (ascii === safe) return `attachment; filename="${safe}"`;
+	const encoded = encodeURIComponent(safe).replace(
+		/['()*]/g,
+		(char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`
+	);
+	return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`;
 }
 
+const DISPOSITION_PARAM = /;\s*([^\s=;]+)\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^;]*))/g;
+
 export function filenameFromContentDisposition(disposition: string | null, fallback: string): string {
-	const filenameStarMatch = disposition?.match(/filename\*=UTF-8''([^;]+)/i);
-	if (filenameStarMatch?.[1]) {
-		return decodeURIComponent(filenameStarMatch[1]);
+	const params = new Map<string, string>();
+	for (const [, name, quoted, bare] of disposition?.matchAll(DISPOSITION_PARAM) ?? []) {
+		const key = name.toLowerCase();
+		if (!params.has(key)) params.set(key, quoted === undefined ? bare.trim() : quoted.replace(/\\(.)/g, '$1'));
 	}
-	const filenameMatch = disposition?.match(/filename="([^"]+)"/i) ?? disposition?.match(/filename=([^;]+)/i);
-	return filenameMatch?.[1]?.trim() || fallback;
+	const encoded = /^utf-8'[^']*'(.+)$/i.exec(params.get('filename*') ?? '')?.[1];
+	return (encoded && decodedOrNull(encoded)) || params.get('filename') || fallback;
+}
+
+function decodedOrNull(encoded: string): string | null {
+	try {
+		return decodeURIComponent(encoded);
+	} catch {
+		return null;
+	}
 }

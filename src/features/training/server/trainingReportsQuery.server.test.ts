@@ -196,7 +196,7 @@ describe('Training briefing report', () => {
 			soldierCount: 3,
 			asOf: '2026-09-29',
 			horizonEnd: '2026-12-28',
-			today: { ready: 4, applicable: 6, percent: 67, band: 'below' },
+			today: { ready: 4, applicable: 6, percent: 66, band: 'below' },
 			horizon: { ready: 2, applicable: 6, percent: 33, band: 'critical' },
 			expired: 1,
 			notRecorded: 1,

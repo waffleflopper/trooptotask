@@ -46,7 +46,7 @@ describe('tallyReadiness', () => {
 		);
 
 		expect(result.ready).toBe(2);
-		expect(result.percent).toBe(67);
+		expect(result.percent).toBe(66);
 	});
 
 	it('excludes inapplicable states from applicable and ready but keeps them in stateCounts', () => {

@@ -167,6 +167,23 @@ describe('server boundary invariants', () => {
 		);
 	});
 
+	it('sanitizeString output ends in no whitespace, holds only whole characters, and running it again changes nothing', () => {
+		const text = fc
+			.array(fc.constantFrom('a', 'b', ' ', '  ', '\t', '😀', 'é', 'e\u0301', '李'), { maxLength: 30 })
+			.map((parts) => parts.join(''));
+		fc.assert(
+			fc.property(text, fc.integer({ min: 1, max: 40 }), (input, max) => {
+				const output = sanitizeString(input, max);
+				expect(output).toBe(output.trimEnd());
+				expect(output.isWellFormed()).toBe(true);
+				expect(output.length).toBeLessThanOrEqual(max);
+				expect(sanitizeString(output, max)).toBe(output);
+			})
+		);
+		expect(sanitizeString('ab cd', 3)).toBe('ab');
+		expect(sanitizeString('a😀', 2)).toBe('a');
+	});
+
 	it('validateEmail accepts only addresses with one @ that fit the 254-character limit', () => {
 		fc.assert(
 			fc.property(
@@ -354,16 +371,5 @@ describe('server boundary invariants', () => {
 				}
 			)
 		);
-	});
-
-	describe('counterexamples', () => {
-		it('sanitizeString can end in a space when the cut lands after one, so it is not idempotent', () => {
-			expect(sanitizeString('ab cd', 3)).toBe('ab ');
-			expect(sanitizeString(sanitizeString('ab cd', 3), 3)).toBe('ab');
-		});
-
-		it('sanitizeString can cut an emoji in half and keep a lone surrogate', () => {
-			expect(sanitizeString('a😀', 2)).toBe('a\ud83d');
-		});
 	});
 });

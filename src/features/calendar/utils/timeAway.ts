@@ -77,13 +77,22 @@ export interface TimeAwayReport {
 const nextDay = (date: string): string => fromDayNumber(toDayNumber(date) + 1);
 const previousDay = (date: string): string => fromDayNumber(toDayNumber(date) - 1);
 
+const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
 function personTimeAway(
 	person: Personnel,
-	entries: readonly AvailabilityEntry[],
+	unordered: readonly AvailabilityEntry[],
 	startDate: string,
 	endDate: string,
 	statusOrder: ReadonlyMap<string, number>
 ): PersonTimeAway {
+	const rank = (entry: AvailabilityEntry) => statusOrder.get(entry.statusTypeId) ?? Infinity;
+	const entries = unordered.toSorted(
+		(a, b) =>
+			compareText(a.startDate, b.startDate) ||
+			(rank(a) === rank(b) ? 0 : rank(a) < rank(b) ? -1 : 1) ||
+			compareText(a.id, b.id)
+	);
 	const start = toDayNumber(startDate);
 	const end = toDayNumber(endDate);
 	const seen = new Set<number>();

@@ -142,8 +142,8 @@ records do not add to the expired/orange attention count. Do not silently redefi
    its source IDs with the seed/readbacks. Training statistics contain 12 Person/type cells (four active People × three
    types): five applicable required cells, with one current, two expired, one orange warning and one missing, plus seven
    not-required cells. The optional type does not add a required cell. Critical Tasks has seven applicable Person/task
-   cells (the general task for four People, the 68W task for three), with Able's one current completion, so rounded
-   readiness is 14%. Alpha has four applicable cells and one current, 25%. Rating entries carry the entry ID, rated
+   cells (the general task for four People, the 68W task for three), with Able's one current completion, so readiness
+   (rounded down) is 14%. Alpha has four applicable cells and one current, 25%. Rating entries carry the entry ID, rated
    Person ID, evaluation type, end date and workflow step, plus `ratedPersonName` (rank and name) only under
    `ratingScheme.readRosterReferences`, which Needs you uses to name and link an overdue evaluation; evaluator names and
    notes are absent. The Training summary's `expiredByType` lists each type with expired People, their IDs and the

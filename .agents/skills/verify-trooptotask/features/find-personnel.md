@@ -44,7 +44,8 @@ person's record.
 - `roster-views`: switch between `Group` and `A-Z` presentations. The choice is saved for the member in each
   Organization, so a reload and another device keep it and a second Organization keeps its own.
 - `roster-rank-sort`: `Sort by Rank` orders by pay grade from the Organization's rank catalog, most senior first, and a
-  rank the catalog lacks follows every catalog rank in both directions.
+  rank the catalog lacks follows every catalog rank in both directions. Ranks from every service the Organization has
+  turned on share one order: pay grade first, then the catalog's tie-break, then the rank's name.
 - `roster-open`: open a matching person's details.
 - `roster-readiness`: a Personnel manager with Calendar view access sees the current saved availability in the person's
   Overview `Next 14 days`.
@@ -124,9 +125,9 @@ scoped actors retain their baseline grants.
    `Sort by Rank` for ascending and read the row order: `SGT`, the three `SPC`, `PFC`, then `COL`, `ZZZ`. Click it again:
    `PFC`, the three `SPC`, `SGT`, then `ZZZ`, `COL`. The unlisted ranks follow in both directions, ordered by code among
    themselves. The Rank header is absent at 390 and, with the sidebar open, at 1024; collapse the sidebar at 1024 to
-   read it. Run `$V clean-seeds` afterwards. Filter with the searchbox (`Baker`) and require only Baker's
-   row, then clear with focused `Control+A`/`Backspace`. Click Baker's name link and require Baker's record route;
-   return through `Personnel`.
+   read it. Run `$V clean-seeds` afterwards. Filter with the searchbox (`Baker`) and require only Baker's row, then
+   clear with focused `Control+A`/`Backspace`. Click Baker's name link and require Baker's record route; return through
+   `Personnel`.
 8. **Group header pin and collapse.** As `manager` in `Group` view, read each header's two buttons: `Pin Alpha`
    (`aria-pressed="false"`, `data-state="off"`, title `Pin group to top`) and `Collapse Alpha` (`aria-expanded="true"`).
    The pin is the canonical `Toggle` (`data-slot="toggle"`, default size, 36x32 measured: `h-8 min-w-8 px-2.5`).
@@ -586,6 +587,18 @@ scoped actors retain their baseline grants.
     `navigate_page` `back`: the address is `?q=Baker`, the searchbox reads `Baker` and only Baker shows. Reload: the same.
     Focus the searchbox, `Control+A`, `Backspace`: the address loses `?q=` and all rows return. A `show` filter keeps
     `?q=` when it is chosen.
+
+22. **Mixed-service rank order.** Run this step last, because a branch cannot be removed. `restart` this worker first,
+    so Unassigned holds only the fixture Person. As `orgOwner` add Navy and Air Force under Settings → Ranks
+    (`+ Add a branch`), import `Rank,Last name,First name` rows for the ranks `SMSgt`, `PO1`, `SGT`, `TSgt`, `CPO`, `SSgt`, `PO3`,
+    `SrA`, `PFC`, `A1C`, `SCPO` with no Group, each with first name `Pat` and last name `Rank01` through `Rank11` in
+    that order (`SMSgt,Rank01,Pat`), and click `Sort by Rank` in `Group` view: the Unassigned group reads
+    `SCPO`, `SMSgt`, `CPO`, `PO1`, `TSgt`, `SSgt`, `SGT`, `PO3`, `SrA`, `SPC`, `A1C`, `PFC`. The header sorts by the
+    Organization's catalog. Within a pay grade it compares the stored tie-break first, and the fixture stores `SGT` with
+    5 and an added branch's `SSgt` with 0. Time away sorts by the built-in catalog, where both hold 0 and `Sergeant`
+    precedes `Staff Sergeant`. Open Calendar → `Reports` → `Time away`, choose `Least away`, then `Show all`. The
+    imported People have no days away, so they list as `SCPO`, `SMSgt`, `CPO`, `PO1`, `TSgt`, `SGT`, `SSgt`, `PO3`,
+    `SrA`, `A1C`, `PFC`. `restart` this worker afterwards.
 
 ## Gotchas
 

@@ -162,8 +162,8 @@ describe('buildTrainingBriefing readiness ledger', () => {
 			asOfLabel: '29 Sep 2026',
 			horizonEnd: '2026-12-28',
 			horizonEndLabel: '28 Dec',
-			today: { ready: 7, applicable: 9, percent: 78, band: 'below' },
-			horizon: { ready: 5, applicable: 9, percent: 56, band: 'critical' },
+			today: { ready: 7, applicable: 9, percent: 77, band: 'below' },
+			horizon: { ready: 5, applicable: 9, percent: 55, band: 'critical' },
 			drop: 22,
 			expired: 1,
 			notRecorded: 1,
@@ -377,6 +377,19 @@ describe('buildTrainingBriefing hot-spot grid', () => {
 		expect(filtered({ trainingTypeIds: ['cpr'] })).toMatchObject({ columns: ['cpr'], total: 50 });
 		expect(filtered({ trainingTypeIds: ['opt'] })).toMatchObject({ columns: [], total: null });
 	});
+
+	it('marks a cell whose displayed drop reaches the alert threshold', () => {
+		const people = crew('s', 22, ALPHA);
+		const input = briefingInput({
+			personnel: people,
+			types: [trainingType('cpr', { name: 'CPR' })],
+			records: people.map((p, index) => record(p.id, 'cpr', index < 2 ? '2026-10-01' : VALID))
+		});
+
+		const [cell] = buildTrainingBriefing(input).grid.rows[0].cells;
+
+		expect(cell).toMatchObject({ today: { percent: 100 }, horizon: { percent: 90 }, drop: 10, dropAlert: true });
+	});
 });
 
 describe('buildTrainingBriefing focus areas', () => {
@@ -488,8 +501,8 @@ describe('buildTrainingBriefing focus areas', () => {
 				kind: 'row',
 				key: 'row:role:Medic: Night',
 				title: 'Medic: Night — CPR and BLS',
-				body: 'Medic: Night falls from 100% to 67% by 28 Dec. 1 soldier is due for both.',
-				whatIf: { chip: 'ALL RENEWED · Medic: Night 28 Dec forecast 67% → 93%', before: 67, after: 93 },
+				body: 'Medic: Night falls from 100% to 66% by 28 Dec. 1 soldier is due for both.',
+				whatIf: { chip: 'ALL RENEWED · Medic: Night 28 Dec forecast 66% → 93%', before: 66, after: 93 },
 				requirementCount: 4,
 				soldierCount: 3,
 				linkLabel: 'View 3 soldiers',

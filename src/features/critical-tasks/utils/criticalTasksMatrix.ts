@@ -14,7 +14,12 @@ import {
 	rosterGroupFilterValue
 } from '$features/personnel/contracts';
 import { getIctStatus } from './ictStatus';
-import { buildLatestIctCompletionLookup, ictCompletionKey, isCriticalTaskStatusReady } from './ictReadinessSnapshot';
+import {
+	buildLatestIctCompletionLookup,
+	criticalTaskReadinessPercent,
+	ictCompletionKey,
+	isCriticalTaskStatusReady
+} from './ictReadinessSnapshot';
 import { getActiveIctTasksForLibrary, isIctTaskApplicableToMos } from './ictTaskLibrary';
 
 export interface CriticalTasksMatrixCell {
@@ -103,10 +108,6 @@ function comparePersonnelAlphabetically(a: Personnel, b: Personnel): number {
 	return a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName);
 }
 
-function readinessPercent(readyCount: number, applicableCount: number): number {
-	return applicableCount === 0 ? 0 : Math.round((readyCount / applicableCount) * 100);
-}
-
 function buildCellLookup(cells: CriticalTasksMatrixCell[]): Map<string, CriticalTasksMatrixCell> {
 	return new Map(cells.map((cell) => [cell.task.id, cell]));
 }
@@ -192,7 +193,7 @@ export function buildCriticalTasksMatrix({
 			cells,
 			cellsByTaskId: buildCellLookup(cells),
 			hasGap: cells.some((cell) => cell.isGap),
-			readinessPercent: readinessPercent(readyCount, applicableCount),
+			readinessPercent: criticalTaskReadinessPercent(readyCount, applicableCount),
 			readyCount,
 			applicableCount
 		};
@@ -213,7 +214,7 @@ export function buildCriticalTasksMatrix({
 					level: band.level,
 					rows: pick(band.personnel),
 					personnelCount: subtree.length,
-					readinessPercent: readinessPercent(readyCount, applicableCount),
+					readinessPercent: criticalTaskReadinessPercent(readyCount, applicableCount),
 					readyCount,
 					applicableCount
 				}

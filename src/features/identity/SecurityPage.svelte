@@ -28,12 +28,7 @@
 	import { ACCOUNT_PAGES } from './AccountShell.svelte';
 	import { ACCOUNT_FIELD_LABEL } from './accountFields';
 	import { hasPendingPasswordCompletion, reconciledPasswordState } from './passwordCompletion';
-	import {
-		PASSWORD_MAX_LENGTH,
-		PASSWORD_MIN_LENGTH,
-		PASSWORD_MISMATCH_MESSAGE,
-		passwordChecklist
-	} from './passwordPolicy';
+	import { PASSWORD_HINT, PASSWORD_MISMATCH_MESSAGE, passwordChecklist } from './passwordPolicy';
 	import {
 		EMAIL_CHANGE_PASSWORD_REQUIRED_MESSAGE,
 		INCORRECT_CURRENT_PASSWORD_MESSAGE,
@@ -499,7 +494,7 @@
 					</Button>
 				</div>
 				<p class="font-mono text-xs text-muted-foreground">
-					{PASSWORD_MIN_LENGTH}–{PASSWORD_MAX_LENGTH} characters · upper, lower and a number
+					{PASSWORD_HINT}
 				</p>
 			{:else if passwordMfaRequired}
 				<PasswordMfaChallenge

@@ -144,6 +144,25 @@ describe('members settings setup-state lookup degradation', () => {
 		expect(data.sections.members.invitations).toHaveLength(1);
 		expect(LOCKED_FUNNEL_LABELS).toContain(data.sections.members.invitations[0].funnelStatusLabel);
 	});
+
+	it('logs a failed setup-state lookup without the key value its message quotes', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const context = makeLoadContext({
+			findSetupStateByInvitationId: vi.fn().mockRejectedValue(new Error('Key (name)=(Test Group) already exists.'))
+		});
+
+		await loadMembersSettings(context, {
+			isAdmin: true,
+			groups: Promise.resolve([]),
+			closedInvitations: Promise.resolve([])
+		});
+
+		expect(logged).toHaveBeenCalledWith('[members-settings]', {
+			operation: 'loadInvitationSetupStates',
+			organizationId: 'org-1',
+			error: 'Key (name)=[?] already exists.'
+		});
+	});
 });
 
 describe('members settings section shaping', () => {

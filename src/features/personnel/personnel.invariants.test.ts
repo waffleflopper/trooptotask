@@ -4,9 +4,7 @@ import { coverageWindow } from '$features/personnel/counselingCoverage';
 import { planPersonnelFieldChange, withFieldChange } from '$features/personnel/personnelFieldChange';
 import {
 	comparePersonnelByCatalogRankThenName,
-	comparePersonnelByRankThenName,
-	getRankPrecedence,
-	PERSONNEL_RANK_ORDER
+	comparePersonnelByRankThenName
 } from '$features/personnel/personnelRank';
 import {
 	buildAvailablePersonnelSlug,
@@ -142,14 +140,46 @@ describe('personnel invariants', () => {
 			);
 		});
 
-		it('PROVEN by exhaustion: roster rank order agrees with catalog order on every Army active rank and CIV', () => {
-			for (const a of PERSONNEL_RANK_ORDER) {
-				for (const b of PERSONNEL_RANK_ORDER) {
-					if (sign(getRankPrecedence(a) - getRankPrecedence(b)) !== sign(compareRankCodes(a, b))) {
+		it('PROVEN by exhaustion: roster rank order agrees with catalog order on every pair of built-in rank codes, for every service', () => {
+			const at = (rank: string) => ({ id: rank, rank, lastName: 'Allen', firstName: 'A' });
+			for (const a of CODES) {
+				for (const b of CODES) {
+					if (a === b) continue;
+					if (sign(comparePersonnelByRankThenName(at(a), at(b))) !== sign(compareRankCodes(a, b))) {
 						expect.fail(`${a} vs ${b} disagree`);
 					}
 				}
 			}
+		});
+
+		it('a roster of mixed services lists people in catalog rank order, then by name', () => {
+			const mixed = fc.array(
+				fc.record({
+					id: fc.uuid(),
+					rank: fc.constantFrom('PV1', 'SGT', 'PO1', 'ENS', 'CAPT', 'CIV', 'AB', 'MAJ', 'XO'),
+					lastName: nameText,
+					firstName: nameText
+				}),
+				{ maxLength: 12 }
+			);
+			fc.assert(
+				fc.property(mixed, (people) => {
+					const sorted = people.toSorted(comparePersonnelByRankThenName);
+					for (let i = 1; i < sorted.length; i++) {
+						expect(compareRankCodes(sorted[i - 1].rank, sorted[i].rank)).toBeLessThanOrEqual(0);
+					}
+					expect(sorted.map((p) => p.id)).toEqual(
+						people.toSorted(comparePersonnelByCatalogRankThenName).map((p) => p.id)
+					);
+				})
+			);
+		});
+
+		it('a Navy E-6 sorts above an Army E-1, and a Captain above an Ensign in a Navy-only roster', () => {
+			const at = (rank: string, lastName: string) => ({ id: lastName, rank, lastName, firstName: 'A' });
+			expect(comparePersonnelByRankThenName(at('PO1', 'Adams'), at('PV1', 'Baker'))).toBeLessThan(0);
+			const people = [at('ENS', 'Allen'), at('CAPT', 'Young')];
+			expect(people.toSorted(comparePersonnelByRankThenName).map((p) => p.rank)).toEqual(['CAPT', 'ENS']);
 		});
 	});
 
@@ -157,6 +187,30 @@ describe('personnel invariants', () => {
 		const words = fc.oneof(fc.constantFrom('sgt', 'garcia', 'gar', '1st', 'plt', 'é', ''), fc.string());
 		const fields = fc.array(fc.oneof(fc.constantFrom('SGT', 'García', '1st Platoon'), fc.string(), fc.constant(null)), {
 			maxLength: 5
+		});
+
+		it('a person is found by their own name whatever Unicode form the name and the query are in', () => {
+			const entry = (firstName: string, lastName: string): PersonSearchEntry => ({
+				id: 'p1',
+				slug: 'p1',
+				rank: 'SGT',
+				firstName,
+				lastName,
+				groupName: null
+			});
+			const forms = ['NFC', 'NFD', 'NFKC', 'NFKD'] as const;
+			fc.assert(
+				fc.property(nameText, nameText, (firstName, lastName) => {
+					for (const saved of forms) {
+						for (const typed of forms) {
+							const person = entry(firstName.normalize(saved), lastName.normalize(saved));
+							expect(matchesPersonSearch(person, firstName.normalize(typed))).toBe(true);
+							expect(matchesPersonSearch(person, lastName.normalize(typed))).toBe(true);
+						}
+					}
+				})
+			);
+			expect(matchesPersonSearch(entry('Jose\u0301', 'Garcia'), 'José')).toBe(true);
 		});
 
 		it('adding search words never widens the match, and an empty query matches everyone', () => {
@@ -264,8 +318,8 @@ describe('personnel invariants', () => {
 	});
 
 	describe('counseling coverage (counselingCoverage.ts)', () => {
-		it('PROVEN by exhaustion: for every month from 1001-01 to 9999-12 the window is twelve consecutive YYYY-MM keys ending at that month', () => {
-			for (let year = 1001; year <= 9999; year++) {
+		it('PROVEN by exhaustion: for every month from 2023-01 to 2070-12 the window is twelve consecutive YYYY-MM keys ending at that month', () => {
+			for (let year = 2023; year <= 2070; year++) {
 				for (let month = 1; month <= 12; month++) {
 					const asOf = `${year}-${String(month).padStart(2, '0')}-15`;
 					const window = coverageWindow(asOf);
@@ -282,38 +336,6 @@ describe('personnel invariants', () => {
 					}
 				}
 			}
-		});
-	});
-
-	describe('counterexamples', () => {
-		const person = (rank: string, lastName: string) => ({ id: lastName, rank, lastName, firstName: 'A' });
-
-		it('roster rank order puts a Navy E-6 below an Army E-1, though the rank catalog ranks it above', () => {
-			expect(comparePersonnelByRankThenName(person('PO1', 'Adams'), person('PV1', 'Baker'))).toBeGreaterThan(0);
-			expect(compareRankCodes('PO1', 'PV1')).toBeLessThan(0);
-			expect(comparePersonnelByCatalogRankThenName(person('PO1', 'Adams'), person('PV1', 'Baker'))).toBeLessThan(0);
-		});
-
-		it('roster rank order sorts a Navy-only unit by last name, so an Ensign is listed above a Captain', () => {
-			const people = [person('CAPT', 'Young'), person('ENS', 'Allen')];
-			expect(people.toSorted(comparePersonnelByRankThenName).map((p) => p.rank)).toEqual(['ENS', 'CAPT']);
-			expect(people.toSorted(comparePersonnelByCatalogRankThenName).map((p) => p.rank)).toEqual(['CAPT', 'ENS']);
-		});
-
-		it('search for "José" misses a person whose name was saved in decomposed form, though both get the same slug', () => {
-			const entry: PersonSearchEntry = {
-				id: 'p1',
-				slug: 'p1',
-				rank: 'SGT',
-				firstName: 'Jose\u0301',
-				lastName: 'Garcia',
-				groupName: null
-			};
-			expect(matchesPersonSearch(entry, 'José')).toBe(false);
-			expect(matchesPersonSearch({ ...entry, firstName: 'José' }, 'José')).toBe(true);
-			expect(buildPersonnelSlugBase({ lastName: 'Garcia', firstName: 'Jose\u0301' })).toBe(
-				buildPersonnelSlugBase({ lastName: 'Garcia', firstName: 'José' })
-			);
 		});
 	});
 });

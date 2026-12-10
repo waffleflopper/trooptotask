@@ -4,17 +4,10 @@ import { buildGroupTree, comparePersonnelByRankThenName, groupRows } from '$feat
 import { fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
 
 function expandDateRange(entryStart: string, entryEnd: string, reportStart: string, reportEnd: string): string[] {
-	const start = clampDate(entryStart, reportStart, reportEnd);
-	const end = clampDate(entryEnd, reportStart, reportEnd);
+	const first = toDayNumber(clampDate(entryStart, reportStart, reportEnd));
+	const last = toDayNumber(clampDate(entryEnd, reportStart, reportEnd));
 	const dates: string[] = [];
-	const current = new Date(start + 'T00:00:00');
-	const endDate = new Date(end + 'T00:00:00');
-	while (current <= endDate) {
-		dates.push(
-			`${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, '0')}-${String(current.getDate()).padStart(2, '0')}`
-		);
-		current.setDate(current.getDate() + 1);
-	}
+	for (let day = first; day <= last; day++) dates.push(fromDayNumber(day));
 	return dates;
 }
 

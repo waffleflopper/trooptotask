@@ -32,6 +32,7 @@
 	import { parseDate } from '$lib/utils/dates';
 	import {
 		compareIctCompletionRecency,
+		criticalTaskReadinessPercent,
 		criticalTaskReadinessTier,
 		type CriticalTaskReadinessTier
 	} from '../utils/ictReadinessSnapshot';
@@ -223,7 +224,7 @@
 		}
 
 		const ready = current + expiringSoon;
-		const readinessPercent = activeRows.length === 0 ? 0 : Math.round((ready / activeRows.length) * 100);
+		const readinessPercent = criticalTaskReadinessPercent(ready, activeRows.length);
 		const readinessTone = readinessTones[criticalTaskReadinessTier(ready, activeRows.length)];
 
 		return {

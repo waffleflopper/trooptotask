@@ -48,6 +48,10 @@ function accumulate<S extends string>(
 	if (readyStates.has(state)) tally.ready += 1;
 }
 
+export function readinessPercent(ready: number, applicable: number): number {
+	return Math.floor((ready * 100) / applicable);
+}
+
 function finalize<S extends string, Z extends 0 | null>(
 	tally: MutableTally<S>,
 	zeroApplicablePercent: Z
@@ -55,7 +59,7 @@ function finalize<S extends string, Z extends 0 | null>(
 	return {
 		applicable: tally.applicable,
 		ready: tally.ready,
-		percent: tally.applicable === 0 ? zeroApplicablePercent : Math.round((tally.ready / tally.applicable) * 100),
+		percent: tally.applicable === 0 ? zeroApplicablePercent : readinessPercent(tally.ready, tally.applicable),
 		stateCounts: tally.stateCounts
 	};
 }

@@ -5,7 +5,7 @@ import { groupExportPath, resolveGroupPath } from '$features/personnel/groupPath
 import { canMoveUnder } from '$features/personnel/groupStructure';
 import { buildGroupTree, groupRows } from '$features/personnel/groupTree';
 import { lastFirstSplitter } from '$features/personnel/import/personnelImportColumns';
-import { personNameKey, rosterPersonReference } from '$features/personnel/import/personMatching';
+import { normalizeName, personNameKey, rosterPersonReference } from '$features/personnel/import/personMatching';
 import { groupReference, personMatchReference } from '$features/personnel/import/personnelReferences';
 import type { Personnel } from '$features/personnel/personnel.types';
 import { BUILT_IN_RANK_CATALOG } from '$features/personnel/rankCatalog';
@@ -16,7 +16,7 @@ import { personFullName } from '$lib/domain/personName';
 
 vi.mock('$app/navigation', () => ({ invalidate: vi.fn(async () => {}) }));
 
-const GROUP_NAMES = ['HQ', 'hq', 'Ops', 'S1|S4', '1st Platoon', '1st Squad', 'Alpha Team'];
+const GROUP_NAMES = ['HQ', 'hq', 'Ops', 'S1|S4', '1st Platoon', '1st Squad', 'Alpha Team', 'A Team', 'A  Team'];
 const LAST_NAMES = ['Garcia', 'García', 'garcia', 'Ab Rahman', 'Van Der Berg', "O'Brien", 'Li'];
 const FIRST_NAMES = ['Luis', 'Ann', 'Mary', 'Jo Ann'];
 const CODES = BUILT_IN_RANK_CATALOG.map((entry) => entry.code);
@@ -87,6 +87,25 @@ function exportedImportRow(person: Personnel, groups: readonly Group[]) {
 		groupName: String(row.group)
 	};
 }
+
+const testGroup = (id: string, name: string, parentId: string | null = null, depth: Group['depth'] = 1): Group => ({
+	id,
+	name,
+	sortOrder: 0,
+	parentId,
+	depth
+});
+const testPerson = (id: string, home: Group): Personnel => ({
+	id,
+	rank: 'SGT',
+	lastName: 'Garcia',
+	firstName: 'Luis',
+	mos: '68W',
+	clinicRole: '',
+	groupId: home.id,
+	groupName: home.name,
+	archivedAt: null
+});
 
 function countBy<T>(lists: readonly (readonly T[])[]): Map<T, number> {
 	const counts = new Map<T, number>();
@@ -191,12 +210,9 @@ describe('personnel roster invariants', () => {
 	});
 
 	describe('export and import round trips (groupPath.ts, personnelReferences.ts, personnelImportColumns.ts)', () => {
-		it('when group names are unique ignoring case, every exported group path resolves back to its own group', () => {
-			const distinct = ['HQ', 'Ops', 'S1|S4', '1st Platoon', '1st Squad', 'Alpha Team'];
+		it('every exported group path re-imports as its own group, whatever the names and their letter case', () => {
 			fc.assert(
-				fc.property(groupForestWithSchemaConstraints(distinct), (groups) => {
-					const unique = new Set(groups.map((group) => group.name.toLowerCase())).size === groups.length;
-					if (!unique) return;
+				fc.property(groupForestWithSchemaConstraints(GROUP_NAMES), (groups) => {
 					const tree = buildGroupTree(groups);
 					const reference = groupReference(groups, { canCreate: false, allowUnassigned: true });
 					for (const group of groups) {
@@ -209,25 +225,130 @@ describe('personnel roster invariants', () => {
 			);
 		});
 
-		it('an exported active person whose name is unique on the roster re-imports as that active person, never as an archived one', () => {
+		it('a group path typed in another letter case or spacing finds the one group that answers to it', () => {
+			fc.assert(
+				fc.property(groupForestWithSchemaConstraints(GROUP_NAMES), (groups) => {
+					const tree = buildGroupTree(groups);
+					const reference = groupReference(groups, { canCreate: false, allowUnassigned: true });
+					for (const group of groups) {
+						const typed = ` ${groupExportPath(tree, group.id).toUpperCase().replace(/ \/ /g, '  /  ')} `;
+						const answering = groups.filter(
+							(other) => normalizeName(groupExportPath(tree, other.id)) === normalizeName(typed)
+						);
+						if (answering.length !== 1) continue;
+						const key = reference.key({ groupName: typed })!.key;
+						expect(reference.find(key)).toMatchObject({ kind: 'one', option: { id: answering[0].id } });
+					}
+				})
+			);
+		});
+
+		it('an exported active person re-imports as that active person, never as an archived one, when no one else on the roster shares their name and group', () => {
 			fc.assert(
 				fc.property(rosterOf(personSpec), ({ groups, people }) => {
 					const active = people.filter((person) => !person.archivedAt);
 					const archived = people.filter((person) => person.archivedAt);
-					const reference = personMatchReference(active, [], archived);
+					const personnelImport = personMatchReference(active, [], archived, groups);
+					const rosterImport = rosterPersonReference(active, [], groups);
 					const nameKey = (p: Personnel) => personNameKey(p.lastName, p.firstName);
 					for (const person of active) {
 						const row = exportedImportRow(person, groups);
 						const sameName = active.filter((other) => nameKey(other) === nameKey(person));
-						if (sameName.length !== 1 || row.groupName.includes('|')) continue;
-						const key = reference.key(row)!.key;
-						expect(reference.find(key)).toMatchObject({
+						const sameGroup = sameName.filter((other) => other.groupId === person.groupId);
+						if (sameName.length !== 1 && !(person.groupId !== null && sameGroup.length === 1)) continue;
+						expect(personnelImport.find(personnelImport.key(row)!.key)).toMatchObject({
 							kind: 'one',
 							option: { value: { kind: 'person', person, archived: false, by: 'name' } }
+						});
+						expect(rosterImport.find(rosterImport.key(row)!.key)).toMatchObject({
+							kind: 'one',
+							option: { id: person.id }
 						});
 					}
 				})
 			);
+		});
+
+		it('a top-level group and a sub-group of the same name each re-import as themselves', () => {
+			const groups = [testGroup('hq', 'HQ'), testGroup('co', 'A Company'), testGroup('co-hq', 'HQ', 'co', 2)];
+			const tree = buildGroupTree(groups);
+			const reference = groupReference(groups, { canCreate: false, allowUnassigned: true });
+			for (const [id, path] of [
+				['hq', 'HQ'],
+				['co-hq', 'A Company / HQ']
+			]) {
+				expect(groupExportPath(tree, id)).toBe(path);
+				expect(reference.find(reference.key({ groupName: path })!.key)).toMatchObject({ kind: 'one', option: { id } });
+			}
+			expect(resolveGroupPath(tree, 'a company / hq')).toEqual({ kind: 'found', id: 'co-hq' });
+		});
+
+		it('sibling groups that differ only in letter case or inner spacing each re-import as themselves, and a path typed a third way asks which', () => {
+			for (const [first, second, third] of [
+				['HQ', 'hq', 'Hq'],
+				['A  Team', 'A Team', 'A   Team']
+			]) {
+				const groups = [testGroup('a', first), testGroup('b', second)];
+				const tree = buildGroupTree(groups);
+				const reference = groupReference(groups, { canCreate: false, allowUnassigned: true });
+				for (const id of ['a', 'b']) {
+					const path = groupExportPath(tree, id);
+					expect(reference.find(reference.key({ groupName: path })!.key)).toMatchObject({
+						kind: 'one',
+						option: { id }
+					});
+				}
+				expect(reference.find(reference.key({ groupName: third })!.key).kind).toBe('many');
+			}
+		});
+
+		it('two people with one name in different groups are told apart by the exported Group column, in sub-groups too', () => {
+			const platoon = testGroup('plt', '1st Platoon');
+			const squads = [testGroup('sq1', '1st Squad', 'plt', 2), testGroup('sq2', '2nd Squad', 'plt', 2)];
+			const roots = [testGroup('r1', 'Ops'), testGroup('r2', 'HQ')];
+			const spaced = [testGroup('s2', 'A  Team'), testGroup('s1', 'A Team')];
+			for (const homes of [squads, roots, spaced]) {
+				const groups = [platoon, ...squads, ...roots, ...spaced];
+				const people = [testPerson('p1', homes[0]), testPerson('p2', homes[1])];
+				const personnelImport = personMatchReference(people, [], [], groups);
+				const rosterImport = rosterPersonReference(people, [], groups);
+				for (const existing of people) {
+					const row = exportedImportRow(existing, groups);
+					expect(personnelImport.find(personnelImport.key(row)!.key)).toMatchObject({
+						kind: 'one',
+						option: { id: existing.id }
+					});
+					expect(rosterImport.find(rosterImport.key(row)!.key)).toMatchObject({
+						kind: 'one',
+						option: { id: existing.id }
+					});
+				}
+			}
+		});
+
+		it('a group name holding "|" or other key punctuation re-imports its people as the same people, never as new ones', () => {
+			for (const name of ['S1|S4', 'S1/S4', '["a","b"]', 'a","b']) {
+				const home = testGroup('g', name);
+				const existing = testPerson('p1', home);
+				const row = exportedImportRow(existing, [home]);
+				const personnelImport = personMatchReference([existing], [], [], [home]);
+				expect(personnelImport.find(personnelImport.key(row)!.key).kind).toBe('one');
+				const rosterImport = rosterPersonReference([existing], [], [home]);
+				expect(rosterImport.find(rosterImport.key(row)!.key).kind).toBe('one');
+			}
+		});
+
+		it('names holding "|" do not run into each other in the match key', () => {
+			const home = testGroup('g', 'HQ');
+			const people = [
+				{ ...testPerson('p1', home), lastName: 'A|B', firstName: 'C' },
+				{ ...testPerson('p2', home), lastName: 'A', firstName: 'B|C' }
+			];
+			const reference = personMatchReference(people, [], [], [home]);
+			for (const existing of people) {
+				const row = exportedImportRow(existing, [home]);
+				expect(reference.find(reference.key(row)!.key)).toMatchObject({ kind: 'one', option: { id: existing.id } });
+			}
 		});
 
 		it('a "Rank Last, First" name splits back into its rank and names, and join writes the same text as personFullName', () => {
@@ -245,72 +366,22 @@ describe('personnel roster invariants', () => {
 	});
 
 	describe('counterexamples', () => {
-		const group = (id: string, name: string, parentId: string | null = null, depth: Group['depth'] = 1): Group => ({
-			id,
-			name,
-			sortOrder: 0,
-			parentId,
-			depth
-		});
-		const person = (id: string, home: Group): Personnel => ({
-			id,
-			rank: 'SGT',
-			lastName: 'Garcia',
-			firstName: 'Luis',
-			mos: '68W',
-			clinicRole: '',
-			groupId: home.id,
-			groupName: home.name,
-			archivedAt: null
-		});
-
-		it('a top-level group exports as "HQ" but re-imports as ambiguous when a sub-group is also named HQ', () => {
-			const groups = [group('hq', 'HQ'), group('co', 'A Company'), group('co-hq', 'HQ', 'co', 2)];
-			const tree = buildGroupTree(groups);
-			expect(groupExportPath(tree, 'hq')).toBe('HQ');
-			expect(resolveGroupPath(tree, 'HQ')).toEqual({ kind: 'ambiguous', ids: ['co-hq', 'hq'] });
-			const reference = groupReference(groups, { canCreate: false, allowUnassigned: true });
-			expect(reference.find(reference.key({ groupName: 'HQ' })!.key).kind).toBe('many');
-		});
-
-		it('sibling groups "HQ" and "hq" are distinct in the database but both export paths re-import as ambiguous', () => {
-			const groups = [group('a', 'HQ'), group('b', 'hq')];
-			const tree = buildGroupTree(groups);
-			expect(groupExportPath(tree, 'a')).not.toBe(groupExportPath(tree, 'b'));
-			expect(resolveGroupPath(tree, groupExportPath(tree, 'a'))).toEqual({ kind: 'ambiguous', ids: ['b', 'a'] });
-		});
-
-		it('two people with one name in different sub-groups stay ambiguous on re-import, though the Group column tells them apart', () => {
-			const platoon = group('plt', '1st Platoon');
-			const squads = [group('sq1', '1st Squad', 'plt', 2), group('sq2', '2nd Squad', 'plt', 2)];
-			const groups = [platoon, ...squads];
-			const people = [person('p1', squads[0]), person('p2', squads[1])];
-			const reference = personMatchReference(people);
-			const row = exportedImportRow(people[0], groups);
-			expect(row.groupName).toBe('1st Platoon / 1st Squad');
-			expect(reference.find(reference.key(row)!.key).kind).toBe('many');
-
-			const roots = [group('r1', 'Ops'), group('r2', 'HQ')];
-			const rootPeople = [person('p1', roots[0]), person('p2', roots[1])];
-			const rootReference = personMatchReference(rootPeople);
-			expect(rootReference.find(rootReference.key(exportedImportRow(rootPeople[0], roots))!.key)).toMatchObject({
-				kind: 'one',
-				option: { id: 'p1' }
+		it('an exported person with no Group is not told apart from a namesake of the same rank in a Group', () => {
+			const alpha = testGroup('alpha', 'Alpha');
+			const grouped = testPerson('grouped', alpha);
+			const loose: Personnel = { ...testPerson('loose', alpha), groupId: null, groupName: '' };
+			const row = exportedImportRow(loose, [alpha]);
+			expect(row.groupName).toBe('');
+			const personnelImport = personMatchReference([grouped, loose], [], [], [alpha]);
+			expect(personnelImport.find(personnelImport.key(row)!.key)).toMatchObject({
+				kind: 'many',
+				candidates: [{ id: 'grouped' }, { id: 'loose' }, { id: 'new' }]
 			});
-		});
-
-		it('a "|" in the Group cell breaks the match key, so an existing person re-imports as a new person', () => {
-			const home = group('g', 'S1|S4');
-			const existing = person('p1', home);
-			const row = exportedImportRow(existing, [home]);
-			const personnelImport = personMatchReference([existing]);
-			expect(personnelImport.find(personnelImport.key(row)!.key)).toEqual({ kind: 'none' });
-			const trainingImport = rosterPersonReference([existing]);
-			expect(trainingImport.find(trainingImport.key(row)!.key)).toEqual({ kind: 'none' });
-
-			const slash = group('g', 'S1/S4');
-			const reference = personMatchReference([person('p1', slash)]);
-			expect(reference.find(reference.key(exportedImportRow(person('p1', slash), [slash]))!.key).kind).toBe('one');
+			const rosterImport = rosterPersonReference([grouped, loose], [], [alpha]);
+			expect(rosterImport.find(rosterImport.key(row)!.key)).toMatchObject({
+				kind: 'many',
+				candidates: [{ id: 'grouped' }, { id: 'loose' }]
+			});
 		});
 
 		it('the personnel import reads the surname "Ab Rahman" as rank AB (Airman Basic) and last name "Rahman"', () => {

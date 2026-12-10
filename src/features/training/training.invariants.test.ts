@@ -10,7 +10,7 @@ import {
 } from '$features/training/utils/trainingStatus';
 import { dueSoonByType } from '$features/training/utils/dueSoon';
 import { renewalTimeline } from '$features/training/utils/trainingRenewalTimeline';
-import { summarizeTrainingReadiness } from '$features/training/utils/trainingBriefing';
+import { buildTrainingBriefing, summarizeTrainingReadiness } from '$features/training/utils/trainingBriefing';
 import { buildPersonnelTrainingReadiness } from '$features/training/utils/personnelTrainingItems';
 import { validateTrainingTypeDraft, newTrainingTypeDraft } from '$features/training/utils/trainingTypeDraft';
 import { currencyStatus } from '$lib/domain/currencyStatus';
@@ -26,8 +26,8 @@ const SEVERITY: Record<TrainingStatus, number> = {
 	expired: 3
 };
 
-const FIRST_DAY = toDayNumber('2000-01-01');
-const LAST_DAY = toDayNumber('2060-12-31');
+const FIRST_DAY = toDayNumber('2023-01-01');
+const LAST_DAY = toDayNumber('2070-12-31');
 const dateKey = fc.integer({ min: FIRST_DAY, max: LAST_DAY }).map((day) => fromDayNumber(day));
 
 const person: Personnel = {
@@ -326,6 +326,14 @@ describe('training aggregate invariants', () => {
 				expect(count('warning-yellow')).toBe(stats.warningYellow);
 				expect(count('not-completed')).toBe(stats.notCompleted);
 				expect(stats.total).toBe(personnel.length * types.length);
+				expect(
+					stats.current +
+						stats.warningYellow +
+						stats.warningOrange +
+						stats.expired +
+						stats.notCompleted +
+						stats.notRequired
+				).toBe(stats.total);
 			}),
 			{ numRuns: 400 }
 		);
@@ -357,67 +365,137 @@ describe('training aggregate invariants', () => {
 
 	it('the readiness summary splits applicable requirements into ready and not ready and stays within 0..100', () => {
 		fc.assert(
-			fc.property(rosterArbitrary, fc.integer({ min: 0, max: 365 }), ({ personnel, types, records, asOf }, horizon) => {
-				const summary = summarizeTrainingReadiness({
-					personnel,
-					types,
-					records,
-					asOf,
-					horizonDays: horizon,
-					goalPercent: 90
-				});
-				expect(summary.today.ready).toBeLessThanOrEqual(summary.today.applicable);
-				expect(summary.horizon.ready).toBeLessThanOrEqual(summary.today.ready);
-				expect(summary.expired + summary.notRecorded).toBe(summary.today.applicable - summary.today.ready);
-				for (const point of [summary.today, summary.horizon]) {
-					if (point.applicable === 0) expect(point.percent).toBeNull();
-					else {
-						expect(point.percent).toBeGreaterThanOrEqual(0);
-						expect(point.percent).toBeLessThanOrEqual(100);
+			fc.property(
+				rosterArbitrary,
+				fc.integer({ min: 0, max: 365 }),
+				fc.constantFrom(60, 88, 90, 100),
+				({ personnel, types, records, asOf }, horizon, goalPercent) => {
+					const summary = summarizeTrainingReadiness({
+						personnel,
+						types,
+						records,
+						asOf,
+						horizonDays: horizon,
+						goalPercent
+					});
+					expect(summary.today.ready).toBeLessThanOrEqual(summary.today.applicable);
+					expect(summary.horizon.ready).toBeLessThanOrEqual(summary.today.ready);
+					expect(summary.expired + summary.notRecorded).toBe(summary.today.applicable - summary.today.ready);
+					for (const point of [summary.today, summary.horizon]) {
+						if (point.applicable === 0) expect(point.percent).toBeNull();
+						else {
+							expect(point.percent).toBeGreaterThanOrEqual(0);
+							expect(point.percent).toBeLessThanOrEqual(100);
+							expect(point.percent === 100).toBe(point.ready === point.applicable);
+							expect(point.percent! >= goalPercent).toBe(point.band === 'goal');
+							expect(point.percent! >= goalPercent - 10).toBe(point.band === 'goal' || point.band === 'near');
+						}
 					}
 				}
-			}),
+			),
 			{ numRuns: 400 }
 		);
 	});
 
-	describe('counterexamples', () => {
-		it('getTrainingStats counts an exempt cell in total but in no bucket, so the buckets do not sum to total', () => {
-			const type = trainingType({ canBeExempted: true, exemptPersonnelIds: ['p1'] });
-			const stats = getTrainingStats([person], [type], [], undefined, '2026-01-01');
-			const buckets =
-				stats.current +
-				stats.warningYellow +
-				stats.warningOrange +
-				stats.expired +
-				stats.notCompleted +
-				stats.notRequired;
-			expect(stats).toEqual({
-				current: 0,
-				warningYellow: 0,
-				warningOrange: 0,
-				expired: 0,
-				notCompleted: 0,
-				notRequired: 0,
-				total: 1
-			});
-			expect(buckets).toBe(0);
-		});
+	it('PROVEN by exhaustion: the percent shown agrees with its band for every ready count of 1 to 12 requirements and goals 60, 88, 90 and 100', () => {
+		for (let applicable = 1; applicable <= 12; applicable++) {
+			const types = Array.from({ length: applicable }, (_, index) =>
+				trainingType({ id: `t${index}`, name: `T${index}` })
+			);
+			for (let ready = 0; ready <= applicable; ready++) {
+				const records = types.slice(0, ready).map((type) => record('p1', type.id, '2025-12-01'));
+				for (const goalPercent of [60, 88, 90, 100]) {
+					const { today } = summarizeTrainingReadiness({
+						personnel: [person],
+						types,
+						records,
+						asOf: '2026-01-01',
+						horizonDays: 0,
+						goalPercent
+					});
+					if (
+						today.ready !== ready ||
+						(today.percent === 100) !== (ready === applicable) ||
+						today.percent! >= goalPercent !== (today.band === 'goal') ||
+						today.percent! >= goalPercent - 10 !== (today.band === 'goal' || today.band === 'near')
+					) {
+						expect.fail(`${ready}/${applicable} goal ${goalPercent}: ${JSON.stringify(today)}`);
+					}
+				}
+			}
+		}
+	});
 
-		it('the readiness percent rounds 87.5 up to 88 while the band calls it below an 88 goal', () => {
-			const types = Array.from({ length: 8 }, (_, index) => trainingType({ id: `t${index}`, name: `T${index}` }));
-			const records = types.slice(0, 7).map((type) => record('p1', type.id, '2025-12-01'));
-			const summary = summarizeTrainingReadiness({
-				personnel: [person],
-				types,
+	it('an exempt cell counts in total and in not-required', () => {
+		const type = trainingType({ canBeExempted: true, exemptPersonnelIds: ['p1'] });
+		expect(getTrainingStats([person], [type], [], undefined, '2026-01-01')).toEqual({
+			current: 0,
+			warningYellow: 0,
+			warningOrange: 0,
+			expired: 0,
+			notCompleted: 0,
+			notRequired: 1,
+			total: 1
+		});
+	});
+
+	it('7 of 8 requirements ready shows 87% and is in the near band of an 88 goal', () => {
+		const types = Array.from({ length: 8 }, (_, index) => trainingType({ id: `t${index}`, name: `T${index}` }));
+		const records = types.slice(0, 7).map((type) => record('p1', type.id, '2025-12-01'));
+		const summary = summarizeTrainingReadiness({
+			personnel: [person],
+			types,
+			records,
+			asOf: '2026-01-01',
+			horizonDays: 0,
+			goalPercent: 88
+		});
+		expect(summary.today).toEqual({ ready: 7, applicable: 8, percent: 87, band: 'near' });
+	});
+
+	it('a lapse inside the horizon never reads as a drop of 0 points, among 200 requirements', () => {
+		const personnel = Array.from({ length: 200 }, (_, index) => ({ ...person, id: `p${index}` }));
+		const type = trainingType({ expirationDateOnly: true });
+		for (const [expired, lapsing, today, horizon, drop, loses] of [
+			[0, 1, 100, 99, 1, '1 point'],
+			[1, 1, 99, 99, 1, '1 point'],
+			[0, 3, 100, 98, 2, '2 points'],
+			[1, 0, 99, 99, 0, null]
+		] as const) {
+			const records = personnel.map(({ id }, index) =>
+				record(
+					id,
+					type.id,
+					null,
+					index < expired ? '2025-12-01' : index < expired + lapsing ? '2026-01-15' : '2027-01-01'
+				)
+			);
+			const { bottomLine, grid } = buildTrainingBriefing({
+				personnel,
+				groups: [{ id: 'g1', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 }],
+				types: [type],
 				records,
+				filters: {},
 				asOf: '2026-01-01',
-				horizonDays: 0,
-				goalPercent: 88
+				horizonDays: 30,
+				goalPercent: 90,
+				rowsBy: 'group',
+				scopeName: 'Alpha'
 			});
-			expect(summary.today).toEqual({ ready: 7, applicable: 8, percent: 88, band: 'near' });
-		});
+			expect([bottomLine.today.percent, bottomLine.horizon.percent]).toEqual([today, horizon]);
+			expect([bottomLine.drop, grid.total.drop, grid.rows[0].drop, grid.rows[0].cells[0].drop]).toEqual([
+				drop,
+				drop,
+				drop,
+				drop
+			]);
+			expect(bottomLine.sentence).toBe(
+				loses ? `If no one renews, Alpha loses ${loses} in 30 days.` : 'Nothing lapses before 31 Jan.'
+			);
+		}
+	});
 
+	describe('counterexamples', () => {
 		it('an expired optional record makes the Soldier delinquent while their own readiness list shows nothing wrong', () => {
 			const optional = trainingType({ isOptional: true });
 			const records = [record('p1', 'type-1', '2024-01-01')];

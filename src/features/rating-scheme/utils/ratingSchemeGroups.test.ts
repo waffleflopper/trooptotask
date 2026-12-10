@@ -72,7 +72,7 @@ describe('groupRatingSchemeEntries', () => {
 			today
 		);
 
-		expect(groups.map((group) => group.key)).toEqual(['Beta senior', 'Alpha senior']);
+		expect(groups.map((group) => group.key)).toEqual(['name:Beta senior', 'name:Alpha senior']);
 		expect(groups[1].entryCount).toBe(2);
 		expect(groups[1].dueCounts).toEqual({ overdue: 0, 'due-30': 0, 'due-60': 1 });
 	});
@@ -80,18 +80,18 @@ describe('groupRatingSchemeEntries', () => {
 	it('orders senior raters and raters by their earliest open thru date, with unassigned last', () => {
 		const groups = groupRatingSchemeEntries(entries, personnel, 'urgency', today);
 		expect(groups.map((group) => group.key)).toEqual([
-			'Zulu senior',
+			'name:Zulu senior',
 			'senior-bravo',
-			'Delta senior',
-			'Alpha senior',
+			'name:Delta senior',
+			'name:Alpha senior',
 			'unassigned'
 		]);
 		expect(groups[0].raterGroups.map((group) => group.key)).toEqual([
 			'rater-zulu',
-			'Alpha rater',
-			'Beta rater',
-			'Current rater',
-			'A completed rater',
+			'name:Alpha rater',
+			'name:Beta rater',
+			'name:Current rater',
+			'name:A completed rater',
 			'unassigned'
 		]);
 		expect(groups[0].raterGroups[0].entries.map((item) => item.id)).toEqual(['urgent-first', 'urgent-later']);

@@ -3,7 +3,6 @@ import { organizationLifetime, settleOnlyWithinOrganizationLifetime } from '$lib
 import type { Group } from '../contracts';
 import type { Personnel } from '../personnel.types';
 import type { PersonnelDodId } from '../personnelSheetPersistence';
-import { normalizeDodId } from '../dodId';
 import type { RankCatalogEntry } from '../rankCatalog';
 import { GROUP_PATH_SEPARATOR, groupExportPath, resolveGroupPath } from '../groupPath';
 import { MAX_GROUP_DEPTH } from '../groupStructure';
@@ -17,7 +16,10 @@ import {
 	indexByName,
 	indexByDodId,
 	normalizeName,
-	personNameKey,
+	parsePersonLookup,
+	peopleInGroup,
+	personGroupPaths,
+	personLookup,
 	personOption
 } from './personMatching';
 
@@ -42,7 +44,8 @@ export type PersonMatch =
 export function personMatchReference(
 	roster: readonly Personnel[],
 	dodIds: readonly PersonnelDodId[] = [],
-	archived: readonly Personnel[] = []
+	archived: readonly Personnel[] = [],
+	groups: readonly Group[] = []
 ): ImportReference<Columns, PersonMatch> & { whenMissing: 'none-is-new' } {
 	const newOption: ReferenceOption<PersonMatch> = {
 		id: NEW_PERSON,
@@ -62,6 +65,7 @@ export function personMatchReference(
 	const byDodId = indexByDodId(roster, dodIds);
 	const archivedByName = indexByName(archived);
 	const archivedByDodId = indexArchivedByDodId(archived, dodIds);
+	const groupPath = personGroupPaths(groups);
 
 	function resolve(
 		people: readonly Personnel[],
@@ -71,7 +75,7 @@ export function personMatchReference(
 	): ReferenceMatch<PersonMatch> {
 		if (people.length === 0) return { kind: 'none' };
 		if (people.length === 1) return { kind: 'one', option: option(people[0], 'name', isArchived) };
-		const inGroup = group ? people.filter((person) => groupWords(person.groupName) === group) : [];
+		const inGroup = group ? peopleInGroup(people, group, groupPath) : [];
 		if (inGroup.length === 1) return { kind: 'one', option: option(inGroup[0], 'name', isArchived) };
 		const candidates = inGroup.length ? inGroup : people;
 		const inRank = rank ? candidates.filter((person) => compactRank(person.rank) === rank) : [];
@@ -87,30 +91,13 @@ export function personMatchReference(
 		reads: ['lastName', 'firstName'],
 		whenMissing: 'none-is-new',
 		options: [...roster.map((person) => option(person, 'choice')), newOption],
-		key(raw) {
-			const lastName = raw.lastName?.trim();
-			const firstName = raw.firstName?.trim();
-			if (!lastName || !firstName) return null;
-			return {
-				key: [
-					personNameKey(lastName, firstName),
-					groupWords(raw.groupName ?? ''),
-					compactRank(raw.rank ?? ''),
-					normalizeDodId(raw.dodId ?? '')
-				].join('|'),
-				display: `${lastName}, ${firstName}`
-			};
-		},
+		key: (raw) => personLookup(raw),
 		find(key) {
-			const parts = key.split('|');
-			const dodId = parts.pop();
+			const { name, group, rank, dodId } = parsePersonLookup(key);
 			const activeById = dodId ? byDodId.get(dodId) : null;
 			if (activeById) return { kind: 'one', option: option(activeById, 'dodId') };
 			const archivedById = dodId ? archivedByDodId.get(dodId) : null;
 			if (archivedById) return { kind: 'one', option: option(archivedById, 'dodId', true) };
-			const rank = parts.pop();
-			const group = parts.pop();
-			const name = parts.join('|');
 			const active = resolve(byName.get(name) ?? [], false, group, rank);
 			if (active.kind !== 'none') return active;
 			return resolve(archivedByName.get(name) ?? [], true, group, rank);
@@ -173,7 +160,7 @@ export function groupReference(
 		],
 		key: (raw) => {
 			const display = raw.groupName?.trim();
-			return display ? { key: normalizeName(display), display } : null;
+			return display ? { key: display, display } : null;
 		},
 		find(key) {
 			const match = resolveGroupPath(tree, key, normalizeName);

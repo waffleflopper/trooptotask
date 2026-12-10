@@ -40,9 +40,7 @@
 		{
 			label: 'Same unit already here',
 			value:
-				detail.similarOrganizations.length > 0
-					? detail.similarOrganizations.join(', ')
-					: 'No Organization with a similar name'
+				detail.similarOrganizations.length > 0 ? detail.similarOrganizations.join(', ') : 'No Unit with a similar name'
 		},
 		...(detail.reviewedAt ? [{ label: 'Decided', value: formatWhen(detail.reviewedAt, now) }] : [])
 	]);
@@ -74,7 +72,7 @@
 	{#if actions.steppingUp}
 		<Alert.Root role="status">
 			<Alert.Description>
-				This action needs a fresh multi-factor check. Taking you to verify, then back to the Inbox. Nothing has been
+				This action needs a fresh two-factor check. Taking you to verify, then back to the Inbox. Nothing has been
 				changed yet.
 			</Alert.Description>
 		</Alert.Root>
@@ -110,8 +108,8 @@
 				</Button>
 			</div>
 			<p class="text-[13px] leading-[19px] text-muted-foreground">
-				The setup link is good for 14 days. Approving does not create an Organization. They do that after setting up
-				their account.
+				The setup link is good for 14 days. Approving does not create a Unit. They do that after setting up their
+				account.
 			</p>
 		</div>
 	{/if}

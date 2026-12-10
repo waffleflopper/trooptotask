@@ -43,7 +43,7 @@ function throwGroupCommandError(error: { code?: string; message: string }): neve
 	if (['GRP01', '40P01', '40001', '55P03'].includes(error.code ?? '')) fail(409, GROUP_ORDER_CHANGED_MESSAGE);
 	if (error.code === '23505') fail(409, GROUP_NAME_EXISTS_MESSAGE);
 	if (error.code === '23503' && error.message.includes('calendar_taskings_responsible_group_fkey'))
-		fail(409, 'This Group is now responsible for a tasking. Move it to another Group or the organization first.');
+		fail(409, 'This Group is now responsible for a tasking. Move it to another Group or the unit first.');
 	if (!error.code) fail(503, GROUP_CHANGE_UNCONFIRMED_MESSAGE, { publicMessage: true });
 	throw new Error(error.message);
 }

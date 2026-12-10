@@ -83,9 +83,9 @@ readback.
    known B IDs. Compare the historical A rows before and after. This normal UI removal persists until owned disposal; do
    not claim restoration of the deleted membership or use an invitation to restore it.
 8. For shared workspace hydration changes, verify allowed → denied → allowed navigation. Start `ictViewer` on denied
-   Personnel, enter **ICTLs** through its visible sidebar link, and confirm Able, Baker and Unassigned with their known
+   Personnel, enter **Critical Tasks** through its visible sidebar link, and confirm Able, Baker and Unassigned with their known
    readiness. Use native browser Back to Personnel, confirm **Access Restricted** without roster rows, then re-enter
-   ICTLs and confirm the same admitted rows and readiness. Repeat with `calendarLane` starting on denied Training and
+   Critical Tasks and confirm the same admitted rows and readiness. Repeat with `calendarLane` starting on denied Training and
    entering Calendar, and with `trainingView` starting on denied Calendar and entering Training. Denied destinations are
    absent from the sidebar, so reach the first one by direct navigation; later Back/sidebar actions exercise client
    navigation. Preserve each settled state and the exact action sequence. A passing navigation with a fresh server

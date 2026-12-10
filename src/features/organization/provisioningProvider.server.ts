@@ -13,7 +13,7 @@ export function createSupabaseOrganizationCreationPort(
 					p_defaults: defaults
 				});
 				if (error) return { failure: error.message };
-				if (typeof data !== 'string') return { failure: 'The provider did not return an Organization id' };
+				if (typeof data !== 'string') return { failure: 'The provider did not return a Unit id' };
 				return { orgId: data };
 			} catch (error) {
 				return { failure: error instanceof Error ? error.message : String(error) };

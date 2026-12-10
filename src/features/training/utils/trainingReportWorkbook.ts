@@ -17,7 +17,7 @@ function yesNo(value: boolean): string {
 function summaryRows({ report }: TrainingReportWorkbookInput): WorkbookRow[] {
 	const { bottomLine, forecast } = report.briefing;
 	return [
-		{ item: 'Organization', value: report.organizationName },
+		{ item: 'Unit', value: report.organizationName },
 		{ item: 'Scope', value: bottomLine.scopeName },
 		{ item: 'Soldiers', value: bottomLine.soldierCount },
 		{ item: 'As of', value: bottomLine.asOf },

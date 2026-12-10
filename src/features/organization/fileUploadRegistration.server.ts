@@ -21,7 +21,7 @@ export async function registerOrganizationFileUpload(
 	};
 	const started = await admin.rpc('register_organization_file_upload', args);
 	if (started.error || started.data !== args.p_upload_id) {
-		throw new Error('Organization file upload could not be registered');
+		throw new Error('Unit file upload could not be registered');
 	}
 	return {
 		async complete() {

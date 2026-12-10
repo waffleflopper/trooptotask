@@ -29,7 +29,7 @@ export function parsePlatformSuspensionCommand(input: unknown): PlatformSuspensi
 			message: `The reason must be ${SUSPENSION_REASON_MAX_LENGTH} characters or fewer`
 		};
 	if (command.type === 'org' && command.action === 'suspend' && !reason)
-		return { status: 'invalid_input', message: 'A reason is required to suspend an organization' };
+		return { status: 'invalid_input', message: 'A reason is required to suspend a unit' };
 	return {
 		status: 'valid',
 		command: { type: command.type, targetId: command.targetId.toLowerCase(), action: command.action, reason }

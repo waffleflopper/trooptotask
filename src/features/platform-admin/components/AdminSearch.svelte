@@ -98,7 +98,7 @@
 			id="platform-admin-search"
 			aria-expanded={isOpen}
 			aria-keyshortcuts="Meta+K Control+K"
-			placeholder="Find a person or organization"
+			placeholder="Find a person or unit"
 			bind:ref={input}
 			bind:value={query}
 			oninput={handleInput}
@@ -154,7 +154,7 @@
 							{/if}
 
 							{#if results.organizations.length > 0}
-								<Command.Group heading="Organizations">
+								<Command.Group heading="Units">
 									{#each results.organizations as org (org.id)}
 										<Command.LinkItem value="organization:{org.id}" href="/admin/organizations/{org.id}">
 											<span class="grid min-w-0 flex-1">

@@ -378,7 +378,7 @@ describe('POST /api/export-excel', () => {
 		const rows = workbook.getWorksheet('Raw - Leader Notes')!.getSheetValues().flat(2);
 		expect(rows).toContain('own-note');
 		expect(rows).not.toContain('foreign-note');
-		const setupRows = workbook.getWorksheet('Raw - Organization Setup')!.getSheetValues().flat(2);
+		const setupRows = workbook.getWorksheet('Raw - Unit Setup')!.getSheetValues().flat(2);
 		expect(setupRows).toEqual(
 			expect.arrayContaining([
 				ctx.auth.orgId,

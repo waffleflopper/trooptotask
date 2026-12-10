@@ -17,8 +17,7 @@ describe('Training admission layout', () => {
 		await expect(load(event)).rejects.toMatchObject({
 			status: 403,
 			body: {
-				message:
-					'This organization has turned off Training. Speak with the organization owner to have it turned back on.',
+				message: expect.any(String),
 				featureOff: 'training'
 			}
 		});

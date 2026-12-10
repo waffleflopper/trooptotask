@@ -69,7 +69,7 @@ choices persist for their own user and Organization without resetting a newer se
   refresh preserve newer local intent.
 - `shell-modals`: leave confirmation and Feedback/What's New visibility reset on scope replacement. What's New is
   per-account, supports manual reopening and still closes when browser storage is unavailable.
-- `mobile-navigation`: Home (including the current URL) and other ordinary navigation close the drawer; Escape closes it
+- `mobile-navigation`: Dashboard (including the current URL) and other ordinary navigation close the drawer; Escape closes it
   and returns focus. Modified new-tab activation preserves the drawer, and collapsed desktop navigation retains its
   tooltips.
 - `section-navigation`: Calendar lists `Events & Taskings` and `Duty planner` as always-open sub-items. Each stays
@@ -92,7 +92,7 @@ Sign in normally and choose Training or Calendar in the app navigation. Training
 controls. Training's `Display` menu has `Color every status`, `Only Soldiers needing action` and `Current cells show`
 with `Date`, `Check mark` and `Blank`. Calendar's `Display` menu contains Show Status Text and Show Personnel Roles,
 and Show Onboarding when onboarding Personnel exist; when the row folds, `Display` moves into `More Calendar controls` as a submenu. Use the
-sidebar's Switch organization menu and the account name card at its foot, which opens the account menu (Account, What's
+sidebar's Switch unit menu and the account name card at its foot, which opens the account menu (Account, What's
 new, Send feedback, Sign out), for scope/session changes.
 
 ## Driving it with verify:app
@@ -162,8 +162,8 @@ distinct from ordinary UI or authorization proof.
    failed count retries it and shows `Loading notifications...` until it settles, never a stale message. The one-shot
    `arm-fail` fails only the first request, so that retry recovers and shows the true state; the failure text
    `Could not load notifications. Reopen to retry.` appears only when the retry also fails, and an unknown count never
-   reads `No notifications`; explicitly open Switch organization to dispatch the lazy switcher GET. The other chrome
-   part and page must remain usable, then restore the switcher control, close/reopen Switch organization and require
+   reads `No notifications`; explicitly open Switch unit to dispatch the lazy switcher GET. The other chrome
+   part and page must remain usable, then restore the switcher control, close/reopen Switch unit and require
    both choices without a request loop. A fresh reload separately recovers notification count. These controls isolate
    exact A GET parts; they do not prove provider-source failure or first-paint server timing.
 7. As `trainingForeign`, use read-only authenticated fetch on the signed-in owned page to request A shell chrome, and
@@ -196,8 +196,8 @@ distinct from ordinary UI or authorization proof.
     switcher, exercise a held A reply through A→B→A using native history, then require the current instance's own
     choices/loading. Separate lower-level tests own precise same-document actor/session replacement where native
     sign-out destroys hooks.
-11. On mobile width, open Toggle Sidebar, select the current Home link and require the drawer to close. Reopen, focus
-    Home and press Escape; require settled closure and focus restoration, then reopen and follow another permitted link.
+11. On mobile width, open Toggle Sidebar, select the current Dashboard link and require the drawer to close. Reopen, focus
+    Dashboard and press Escape; require settled closure and focus restoration, then reopen and follow another permitted link.
     Confirm expanded/mobile links do not leave an invisible tooltip intercepting Escape; collapsed desktop links still
     show their tooltips. Repeat the shared drawer behavior on an admitted Platform page because it uses the same Sidebar
     primitive.
@@ -209,7 +209,7 @@ distinct from ordinary UI or authorization proof.
 
 13. **App frame, error boundaries and restricted workspaces.** As `manager` on Personnel, capture the frame at 1280x800
     light and dark and 390x844 light and dark: header breadcrumb (`Current section`), Toggle Sidebar, Toggle theme,
-    Notifications, Switch organization and the account name card (rank and name, or the email, over `Your account`;
+    Notifications, Switch unit and the account name card (rank and name, or the email, over `Your account`;
     initials with the name as a tooltip when the sidebar is collapsed), plus the sidebar navigation and Skip to main
     content (first Tab stop at both widths, before an announcement banner, visible above the sidebar, which moves focus
     to main). Follow a breadcrumb link and require the parent page. Choose the name card (`<name>, account menu`): it

@@ -51,7 +51,7 @@ workspace/summary load, and old responses must never restore another Organizatio
   source workspaces.
 - `navigation-recovery`: an exact A Dashboard navigation fails once, remains recoverable, and a delayed A navigation
   cannot overwrite B.
-- `owner-prompts`: Home can open the owner's setup invitation or new-feature dialog. Deferral and reload checks are
+- `owner-prompts`: Dashboard can open the owner's setup invitation or new-feature dialog. Deferral and reload checks are
   under [Setup entry and prompts](organization-setup.md#setup-entry-and-prompts).
 - `feature-states`: a feature that is off contributes nothing and its sources are not read; a feature that is on but not
   set up is hidden for everyone and gives owners and admins a dismissible hint. Steps are under
@@ -59,16 +59,16 @@ workspace/summary load, and old responses must never restore another Organizatio
 - `deferred-state`: first-paint shell, workspace/summary pending, rejection and scope replacement. Whole-navigation
   holds do not prove individual server-source delay or failure.
 
-After changing request composition, run the real Organization Home route with Critical Tasks access and inspect its
+After changing request composition, run the real Organization Dashboard route with Critical Tasks access and inspect its
 settled summary as well as the visible Dashboard. Tests that mock the summary operation cannot prove the route selected
 every required provider. The Dashboard must settle without its load-error alert.
 
 ## How to get to it (user POV)
 
-Sign in, enter an Organization and choose **Home** in its sidebar. The Organization breadcrumb also returns to this
-Dashboard. Its source workspaces remain available through Calendar, Personnel, Evals, Training, ICTLs and Onboard when
-the member has the corresponding access. Use **Switch organization** to select another membership; it preserves the
-current section, so choose Home afterward when switching from Calendar.
+Sign in, enter an Organization and choose **Dashboard** in its sidebar. The Organization breadcrumb also returns to this
+Dashboard. Its source workspaces remain available through Calendar, Personnel, Evaluations, Training, Critical Tasks and Onboarding when
+the member has the corresponding access. Use **Switch unit** to select another membership; it preserves the
+current section, so choose Dashboard afterward when switching from Calendar.
 
 ## Helper controls
 
@@ -101,7 +101,7 @@ strength/losses and its saved evaluation is omitted from the due projection but 
 local date and timezone.
 
 | Actor | Strength (present/total) | Training attention and currency
-| Evals past thru/thru in 30 days | Active packet |
+| Evaluations past thru/thru in 30 days | Active packet |
 | ------------------------ | ------------------------------ |
 ----------------------------------------------------------------------------------------------- |
 --------------------------------------------- | ------------------------------ |
@@ -159,12 +159,12 @@ records do not add to the expired/orange attention count. Do not silently redefi
 4. **Source consumers and freshness.** From the combined A Dashboard, use the readiness column links and the other
    visible links to Calendar, Training, Personnel and Onboarding; inspect the same IDs/progress and return via
    Dashboard. Preserve meaningful keyboard navigation/focus for the controls actually used. The
-   [Training](training-completions-reports.md), [Evals](evals-rating-scheme.md),
+   [Training](training-completions-reports.md), [Evaluations](evals-rating-scheme.md),
    [Personnel losses](personnel-records-lifecycle.md) and [Onboarding](onboarding-packets.md) recipes own their deeper
    source operations; reuse matching unchanged evidence explicitly. Do not duplicate those whole workflows for each
    Dashboard read.
 5. **Navigation failure and retry.** With `dashboardSwitch` on A Calendar, run
-   `$V network arm-fail PAGE dashboard-page`; choose the visible Home link and save the matched request statuses and
+   `$V network arm-fail PAGE dashboard-page`; choose the visible Dashboard link and save the matched request statuses and
    observed UI. If navigation recovers automatically, record that result; otherwise restore the hook and retry the
    visible link or reload. Restore the hook and reload in either case; a fresh native read must recover the A counts.
    This control replaces one exact A `__data.json` navigation response with synthetic 503; it proves client recovery,
@@ -187,7 +187,7 @@ records do not add to the expired/orange attention count. Do not silently redefi
    repeat Alpha-only and empty-scope reads; Alpha reads 0% with `1 Soldier expired and 1 missing training.`, empty
    settles at 100%. `clean-seeds` removes both journaled cohorts.
 
-8. **Independent server sources.** Before a visible Home navigation from Calendar, arm
+8. **Independent server sources.** Before a visible Dashboard navigation from Calendar, arm
    `$V server-source arm TABLE hold 1 120000` for each of `personnel_onboardings`, `rating_scheme_entries`,
    `personnel_trainings`, `availability_entries`, `special_days`, `daily_assignments`, `personnel_ict_completions`, and
    `organizations`. The last source matches only A's loss window reads: the Dashboard's policy read, which also carries
@@ -200,7 +200,7 @@ records do not add to the expired/orange attention count. Do not silently redefi
    a console exception or stuck skeleton is a failure. Availability/assignments may settle independently; an early
    rejection must not stop the server before streaming attaches its consumer. Eager workspace/summary sources may reject
    the workspace. The private preload matches only one owned A GET; B, auth and other reads pass through.
-9. **Scope lifetime.** While A's Availability response is held, use the visible switcher to enter B Home, then release
+9. **Scope lifetime.** While A's Availability response is held, use the visible switcher to enter B Dashboard, then release
    A. B must retain its own facts. On an already-open A Dashboard, `$V dashboard-access dashboardSwitch alpha` changes
    only this synthetic membership's scope. Reload and require Alpha-only totals, then restore/reload and require A's
    original totals. Preserve membership readbacks before and after. For no-Training snapshot proof use
@@ -226,10 +226,10 @@ records do not add to the expired/orange attention count. Do not silently redefi
 
 11. **Shared Calendar stores.** Dashboard reconciles the Calendar availability and assignment stores only within its own
     range, two days before to fifteen days after the server's UTC day, so it covers the viewer's yesterday through two
-    weeks out in any zone. As `calendarConfigure`, enter Calendar from Home and add a status a month or more ahead so
+    weeks out in any zone. As `calendarConfigure`, enter Calendar from Dashboard and add a status a month or more ahead so
     the store holds it, then return with `Today`. Add a status for Able today with
     `$V network arm-hold-dispatch PAGE availability`, arm `$V server-source arm availability_entries hold 1 120000` and
-    leave with native `navigate_page` `back` to Home. Require `server-source state` `held` with a provider `200` and the
+    leave with native `navigate_page` `back` to Dashboard. Require `server-source state` `held` with a provider `200` and the
     pending Dashboard, then `network release` (real `200`, `rows` shows the row) and `server-source release`. Bottom
     line's out list must name Able with that status. Re-enter Calendar and read Able's cell, then arm
     `network arm-hold PAGE calendar-range`, choose the far month and read its status while the range is held. Reload
@@ -261,7 +261,7 @@ the native Setup journey.
   including flattened credential slots; preserve all source facts and error outcomes.
 - SvelteKit can return HTTP 200 with serialized route errors. Foreign denial must inspect the node status/message and
   absence of A data, not only the transport status.
-- The switcher preserves Calendar when used there. Enter B's Home before releasing the held A Dashboard response;
+- The switcher preserves Calendar when used there. Enter B's Dashboard before releasing the held A Dashboard response;
   whole-navigation isolation does not prove individual deferred-source isolation.
 - Active packet progress excludes the retired step, so it is two of three (67%), not 75%.
 
@@ -372,14 +372,14 @@ lowest five show, at any roster size. `$V seed bulk-501` takes the roster past 4
    reached, while the page itself never scrolls sideways. After `$V seed bulk-501` at 390, the counts strip and the
    out list fit the screen, and each count row keeps its `N more`.
 2. **Toggles.** As `calendarOperate`, run `$V seed bulk-501` and put 100 `MapChunk` People out today through Calendar
-   Bulk status (search the seed's `MapChunk<tag>0`, `Select available`, a span ending today). On Home, `All N names`
+   Bulk status (search the seed's `MapChunk<tag>0`, `Select available`, a span ending today). On Dashboard, `All N names`
    counts everyone out today and expands in place: `aria-expanded` turns true, `aria-controls` resolves to the
    `Everyone out today` list, and the label reads `Fewer names`. Collapse and expand again; the list keeps its controlled
    ID and shows the same absent People. With seven or more Groups that hold People (create them under Manage groups),
    the by-group strength list shows the lowest five, and `All N groups` behaves the same way and reads `Fewer groups`.
    Remove the added statuses through Bulk status Remove and the Groups, then run `clean-seeds`.
 3. **Floor.** As `orgOwner`, open Settings › Features, set Strength floor to 70 and choose
-   `Save strength floor` (a blur alone does not save). Return to Home: the legend reads `70% floor`, the dashed line
+   `Save strength floor` (a blur alone does not save). Return to Dashboard: the legend reads `70% floor`, the dashed line
    drops, the flags and the amber hero clear, and the headline becomes the range with its lowest day. Reload and read
    again, then set 80 back and save.
 4. **Pending and failure.** Use step 8 with `availability_entries` and `special_days`: held, each band keeps its
@@ -403,7 +403,7 @@ none. From 640 to 1023 they wrap two to a row; below 640 they stack.
   splits the People with an applicable task into three disjoint shares: below the 70% threshold (red), at or above it
   with a task lapsing soon (amber), and ready (green). The note gives the People below the threshold and the tasks
   lapsing within the window.
-- **Evaluations** shows the `past thru` count, red above zero, with the Evals page's own wording. The bar splits
+- **Evaluations** shows the `past thru` count, red above zero, with the Evaluations page's own wording. The bar splits
   `past thru`, `thru in 30 days`, `thru in 31 to 60 days` and `current`, counted on the viewer day, so an evaluation
   due in 45 days is `thru in 31 to 60 days`. The note gives the 30 and 31 to 60 day counts, then the current count.
 - **Arriving and leaving** shows the losses in the loss window, a tick per loss on a line the length of the window, and
@@ -517,7 +517,7 @@ Run `$V seed invitation-attention` and `$V seed deletion-sources`, then as `dele
 and one training-record request through `$V deletion-request PAGE orgA submit` (see
 [Deletion requests](deletion-requests.md)).
 
-1. **Owner and admin.** As `orgOwner` at 1280 and 390, then as `orgAdmin`, open Home. Needs you lists `Not delivered`
+1. **Owner and admin.** As `orgOwner` at 1280 and 390, then as `orgAdmin`, open Dashboard. Needs you lists `Not delivered`
    for `soonAndFailed` and `failed`, one `Approval` row each for `1 archive request to review` and
    `1 deletion request to review`, and one `Expiring` row for `soon`. `later` and `lapsed` give no row. Each invitation
    row's `expires …` label counts calendar days in the browser zone from today to the seed time plus that fixture's
@@ -526,9 +526,9 @@ and one training-record request through `$V deletion-request PAGE orgA submit` (
 2. **Member.** As `orgMember`, Needs you reads `Nothing needs you right now.`. Fetch `/org/<orgId>/__data.json` from
    the page and parse its first line: the member's `adminAttention` is `null`, and the owner's is a streamed `Promise`.
 3. **Clearing.** From Members `Revoke` the `failed` invitation (confirm), and from Approvals `Deny` the archive
-   request; reload Home. Both rows are gone and the `soonAndFailed`, deletion and `Expiring` rows remain. The Settings
+   request; reload Dashboard. Both rows are gone and the `soonAndFailed`, deletion and `Expiring` rows remain. The Settings
    nav badge on Members matches the pending, unexpired count and ignores `lapsed`.
-4. **Pending.** `$V server-source arm organization_invitations hold 1 120000`, reload Home: the other rows show with
+4. **Pending.** `$V server-source arm organization_invitations hold 1 120000`, reload Dashboard: the other rows show with
    one aria-hidden skeleton row below them. `server-source release`, then `restore`.
 5. **Failure and retry.** `$V server-source arm organization_invitations fail-hard`, reload: `server-source state`
    shows the synthetic 500, the other rows stay and the note reads `Needs you is incomplete. Settings items could not
@@ -560,7 +560,7 @@ After `$V seed dashboard`, as `orgOwner` at 1440:
    `Award started`, and `onboardingPersonnelScoped` `Check off` and `Award started`. `calendarLane` (Calendar operate,
    Personnel `none`) still sees both `Fill 7 days`, and its Group Duty panel suggests Groups. `rosterScoped` and
    `onboardingScoped` load no People, so their queue is empty.
-2. **Update status.** Focus `Update status` on `NCOER for SPC Able, Synthetic` and press Enter. The Evals entry editor
+2. **Update status.** Focus `Update status` on `NCOER for SPC Able, Synthetic` and press Enter. The Evaluations entry editor
    opens on that entry with its Workflow section at Not tracked. Pointing at or focusing `Update status` starts
    `GET api/rating-scheme?entry=ID`; the press reuses that read, so the pair sends one. If the read fails before the
    press, the press sends it again. While it loads the button reads `aria-disabled="true"` and `aria-busy="true"`
@@ -569,8 +569,8 @@ After `$V seed dashboard`, as `orgOwner` at 1440:
    `$V network arm-fail PAGE rating-scheme/ID/workflow`, then press `Mark completed` in the editor. One
    `POST api/rating-scheme/ID/workflow` returns 503, `The workflow did not move` shows in the editor and the row stays.
    After `network restore`, press `Mark completed` again: the POST returns 200, the row leaves, the count drops by one
-   and focus moves to the next row's action. A second Evals page that moved the entry first makes the same refusal
-   real with a 409. `$V rows rating_scheme_entries orgA id ID` reads `completed`; after reload the row stays gone and Evals
+   and focus moves to the next row's action. A second Evaluations page that moved the entry first makes the same refusal
+   real with a 409. `$V rows rating_scheme_entries orgA id ID` reads `completed`; after reload the row stays gone and Evaluations
    shows the entry Completed. `Start tracking` or another step keeps the editor open with the row in place.
 3. **Record class.** Press `Record class` on Baker's Expired row. (A Due soon row opens the same dialog for the
    Soldiers inside that type's warning window, all checked; the saved row leaves the queue and stays gone after reload.) `Record class` lists the expired People the viewer may
@@ -671,8 +671,8 @@ after each save, and restore every switch before cleanup.
 
 1. **Feature off and not set up.** On a fresh worker, run `$V seed rating-scheme`. As `orgOwner`, delete
    `Verification Onboarding A` on `onboarding/templates` (`$V rows onboarding_templates orgA` reads `count` 0) and turn
-   Critical tasks off. Arm `$V server-source arm personnel_ict_completions fail-hard`, open Home and fetch
-   `api/dashboard/summary` from the page. ICTLs is gone from the sidebar. Quick add is `Status` and `Training record`,
+   Critical tasks off. Arm `$V server-source arm personnel_ict_completions fail-hard`, open Dashboard and fetch
+   `api/dashboard/summary` from the page. Critical Tasks is gone from the sidebar. Quick add is `Status` and `Training record`,
    both outlined. Readiness has Training, Evaluations and Arriving and leaving, filling the width, and the last reads
    `No one leaves in the next 180 days.` and links to `Personnel`. One Onboarding hint reads
    `Onboarding is on, but there are no templates yet, so it isn't shown here.` with `Create a template`. The refresh
@@ -685,11 +685,11 @@ after each save, and restore every switch before cleanup.
    Dismissing the last hint by keyboard moves focus to the Readiness heading (`Where the unit stands`), or to Needs you
    when no Readiness column remains.
 4. **Everything off.** Turn off Losses and awards, Onboarding, Evaluations, Critical tasks and Training, arm
-   `server-source arm personnel_trainings fail-hard` and open Home. The sidebar keeps Home, Calendar and Personnel.
+   `server-source arm personnel_trainings fail-hard` and open Dashboard. The sidebar keeps Dashboard, Calendar and Personnel.
    Quick add is `Status`. Strength, Needs you with only Unfilled rows, and On duty render, Readiness is absent, and the
    arm is unmatched. The page refresh returns every summary field null or empty. Capture 1440 and 390, then turn each
    switch back on.
-5. **Lane gates.** After `$V seed dashboard`, `viewer` (Personnel view, every other lane `none`) reads Home without a
+5. **Lane gates.** After `$V seed dashboard`, `viewer` (Personnel view, every other lane `none`) reads Dashboard without a
    Stalled row, `1 Soldier in onboarding.` or an onboarding link. Its page data has `activeOnboardings: []`,
    `hasAnyOnboardingTemplate: false`, and empty `ratingSchemeEntries` and `trainingTypes`, and the refresh returns
    `onboardingPersonnelIds: []`. `dashboardView` on the same seed still shows the Stalled packet

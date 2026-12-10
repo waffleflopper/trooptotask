@@ -52,7 +52,7 @@
 
 	function rolesSentence(memberships: Organizations): string {
 		const named = memberships.filter((membership) => membership.organization);
-		if (named.length === 0) return 'Not a member of any Organization.';
+		if (named.length === 0) return 'Not a member of any Unit.';
 		return named.map((m) => `${formatAdminLabel(m.role)} in ${m.organization!.name}.`).join(' ');
 	}
 </script>
@@ -67,7 +67,7 @@
 				{#if clock.now}{formatSignIn(data.person.lastSignInAt, clock.now)}{:else}<span class="invisible"
 						>00 min ago</span
 					>{/if}
-			{:else if label === 'MFA'}
+			{:else if label === 'Two-factor'}
 				<Badge variant={data.mfaEnabled ? 'success' : 'secondary'} mono>{data.mfaEnabled ? 'On' : 'Off'}</Badge>
 			{:else if label === 'Signed up'}
 				{formatDate(data.person.createdAt)}
@@ -89,7 +89,7 @@
 {/snippet}
 
 {#snippet description()}
-	<PersonRegion region={data.organizations} label="Organizations" onRetry={retry} quietOnError>
+	<PersonRegion region={data.organizations} label="Units" onRetry={retry} quietOnError>
 		{#snippet skeleton()}<Skeleton class="h-6 w-96 max-w-full" />{/snippet}
 		{#snippet children(memberships)}{rolesSentence(memberships)}{/snippet}
 	</PersonRegion>
@@ -161,8 +161,8 @@
 	<div class="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
 		<div class="grid min-w-0 gap-9">
 			<section aria-labelledby="person-organizations" class="grid gap-3">
-				<h2 id="person-organizations" class="font-heading text-xl leading-none font-bold">Organizations</h2>
-				<PersonRegion region={data.organizations} label="Organizations" onRetry={retry}>
+				<h2 id="person-organizations" class="font-heading text-xl leading-none font-bold">Units</h2>
+				<PersonRegion region={data.organizations} label="Units" onRetry={retry}>
 					{#snippet skeleton()}
 						<div class="border-t border-foreground">
 							{#each [0, 1] as row (row)}
@@ -175,9 +175,7 @@
 					{/snippet}
 					{#snippet children(memberships)}
 						{#if memberships.length === 0}
-							<p class="border-t border-foreground py-3 text-sm text-muted-foreground">
-								Not a member of any Organization.
-							</p>
+							<p class="border-t border-foreground py-3 text-sm text-muted-foreground">Not a member of any Unit.</p>
 						{:else}
 							<ul class="border-t border-foreground">
 								{#each memberships as membership (membership.organization?.id ?? membership.role)}
@@ -190,7 +188,7 @@
 												{membership.organization.name}
 											</a>
 										{:else}
-											<span class="text-muted-foreground">Organization unavailable</span>
+											<span class="text-muted-foreground">Unit unavailable</span>
 										{/if}
 										<Badge variant={adminBadgeVariant(membership.role)} mono>{formatAdminLabel(membership.role)}</Badge>
 									</li>
@@ -282,7 +280,7 @@
 			<dl>
 				{@render fact('Email')}
 				{@render fact('Last sign-in')}
-				{@render fact('MFA')}
+				{@render fact('Two-factor')}
 				{@render fact('Signed up')}
 				{@render fact('ID')}
 			</dl>

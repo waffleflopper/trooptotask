@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
+	import { SUPPORT_EMAIL } from '$lib/domain/supportContact';
 </script>
 
 <svelte:head>
@@ -24,7 +25,7 @@
 			</p>
 			<div class="flex flex-col gap-2 rounded-md border bg-muted/70 p-4">
 				<p class="font-mono text-[0.6875rem] font-semibold tracking-[0.12em] text-accent-text uppercase">Support</p>
-				<p class="text-base font-semibold text-foreground">support@trooptotask.org</p>
+				<p class="text-base font-semibold text-foreground">{SUPPORT_EMAIL}</p>
 			</div>
 			<form method="POST" action={resolve('/auth/logout')}>
 				<Button type="submit" variant="outline">Sign out</Button>

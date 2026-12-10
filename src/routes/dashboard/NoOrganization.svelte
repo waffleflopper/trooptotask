@@ -8,13 +8,13 @@
 </script>
 
 <AuthShell
-	eyebrow="No Organization yet"
+	eyebrow="No Unit yet"
 	headline={['Waiting for', 'your invite.']}
 	lede="Your unit's owner or admin adds you by email. Once they do, the invitation shows up here and you can accept it."
 	signedIn={{ account: true }}
 	panelEyebrow="Invitations"
 	panelTitle="Waiting for an invitation"
-	panelDescription="You're not in an Organization yet."
+	panelDescription="You're not in a Unit yet."
 >
 	<Empty.Root class="border">
 		<Empty.Header>
@@ -27,7 +27,7 @@
 			{#if userEmail}
 				<p class="mb-2 font-mono text-sm break-all text-foreground">{userEmail}</p>
 			{/if}
-			<Button variant="outline" href={resolve('/org/new')}>Create an Organization</Button>
+			<Button variant="outline" href={resolve('/org/new')}>Create a Unit</Button>
 		</Empty.Content>
 	</Empty.Root>
 </AuthShell>

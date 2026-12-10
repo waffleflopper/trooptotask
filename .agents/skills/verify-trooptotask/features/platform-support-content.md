@@ -27,7 +27,7 @@ is refused.
 ## Sub-features
 
 - `admission`: the operator at aal2 admits the Inbox, Announcements and Activity; every other account, including the
-  former support, billing and inactive actors, admits none, and an operator at aal1 is sent to MFA.
+  former support, billing and inactive actors, admits none, and an operator at aal1 is sent to two-factor.
 - `announcement-lifecycle`: create Info, Warning and Maintenance banners with a live preview, optional expiration,
   cancellation, activate/deactivate, confirmed deletion, a per-banner dismissal count, and persisted member banners and
   account-wide dismissals.

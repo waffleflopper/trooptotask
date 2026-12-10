@@ -173,7 +173,7 @@ async function loadOrganizationSwitcherOrgs(config: {
 
 	if (membershipsRes.error) {
 		throw new Error(
-			`Failed to load organization memberships: ${(membershipsRes.error as { message?: string }).message ?? 'Unknown error'}`
+			`Failed to load unit memberships: ${(membershipsRes.error as { message?: string }).message ?? 'Unknown error'}`
 		);
 	}
 

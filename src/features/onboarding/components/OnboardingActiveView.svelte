@@ -192,7 +192,7 @@
 				<Empty.Header>
 					<Empty.Title>Access Restricted</Empty.Title>
 					<Empty.Description>
-						You don't have permission to view this area. Contact your organization admin for access.
+						You don't have permission to view this area. Contact your unit admin for access.
 					</Empty.Description>
 				</Empty.Header>
 			</Empty.Root>

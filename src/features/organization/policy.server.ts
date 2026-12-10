@@ -68,7 +68,7 @@ async function withFeatureSettings(
 }> {
 	if (featureSwitch === undefined && strengthFloorPercent === undefined) return { changes: {}, details: {} };
 	const previous = await port.findFeatureSettings(orgId);
-	if (!previous) fail(404, 'Organization not found');
+	if (!previous) fail(404, 'Unit not found');
 	const details: Record<string, number | FeatureKey[]> = {};
 	if (strengthFloorPercent !== undefined) {
 		details.previous_strength_floor_percent = previous.strengthFloorPercent;
@@ -144,7 +144,7 @@ export async function updateOrganizationSettings(
 	}
 	if (strengthFloorPercent !== undefined) changes.strengthFloorPercent = strengthFloorPercent;
 	if (Object.keys(changes).length === 0 && featureSwitch === undefined)
-		fail(400, 'At least one organization setting must be provided');
+		fail(400, 'At least one unit setting must be provided');
 	const orgId = ports.auth.orgId.toLowerCase();
 	for (let attempt = 1; ; attempt++) {
 		const write = await withFeatureSettings(ports.organizationPolicyWrite, orgId, featureSwitch, strengthFloorPercent);

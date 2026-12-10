@@ -398,62 +398,62 @@ export const POLICY_ACTION_CATALOG = {
 	organization: {
 		accessGovernance: governanceAction({
 			id: 'organization.accessGovernance',
-			label: 'Access organization governance',
+			label: 'Access unit governance',
 			access: 'admin-or-owner'
 		}),
 		accessAuditLogs: governanceAction({
 			id: 'organization.accessAuditLogs',
-			label: 'Access organization audit logs',
+			label: 'Access unit audit logs',
 			access: 'admin-or-owner'
 		}),
 		rename: governanceAction({
 			id: 'organization.rename',
-			label: 'Rename organization',
+			label: 'Rename unit',
 			access: 'admin-or-owner'
 		}),
 		updateSettings: governanceAction({
 			id: 'organization.updateSettings',
-			label: 'Update organization settings',
+			label: 'Update unit settings',
 			access: 'admin-or-owner'
 		}),
 		inviteMember: governanceAction({
 			id: 'organization.inviteMember',
-			label: 'Invite organization member',
+			label: 'Invite unit member',
 			access: 'admin-or-owner'
 		}),
 		revokeInvitation: governanceAction({
 			id: 'organization.revokeInvitation',
-			label: 'Revoke organization invitation',
+			label: 'Revoke unit invitation',
 			access: 'admin-or-owner'
 		}),
 		removeMember: governanceAction({
 			id: 'organization.removeMember',
-			label: 'Remove organization member',
+			label: 'Remove unit member',
 			access: 'admin-or-owner'
 		}),
 		updateMemberAccess: governanceAction({
 			id: 'organization.updateMemberAccess',
-			label: 'Update organization member access',
+			label: 'Update unit member access',
 			access: 'admin-or-owner'
 		}),
 		updateMemberName: governanceAction({
 			id: 'organization.updateMemberName',
-			label: 'Set organization member name',
+			label: 'Set unit member name',
 			access: 'admin-or-owner'
 		}),
 		updateAdminAccess: governanceAction({
 			id: 'organization.updateAdminAccess',
-			label: 'Update organization admin access',
+			label: 'Update unit admin access',
 			access: 'owner-only'
 		}),
 		transferOwnership: governanceAction({
 			id: 'organization.transferOwnership',
-			label: 'Transfer organization ownership',
+			label: 'Transfer unit ownership',
 			access: 'owner-only'
 		}),
 		deleteOrganization: governanceAction({
 			id: 'organization.deleteOrganization',
-			label: 'Delete organization',
+			label: 'Delete unit',
 			access: 'owner-only'
 		}),
 		deleteRatingSchemeEntry: governanceAction({
@@ -468,7 +468,7 @@ export const POLICY_ACTION_CATALOG = {
 		}),
 		exportData: governanceAction({
 			id: 'organization.exportData',
-			label: 'Export organization data',
+			label: 'Export unit data',
 			access: 'admin-or-owner'
 		})
 	},
@@ -515,7 +515,7 @@ export const POLICY_ACTION_CATALOG = {
 		}),
 		leaveOrganization: identityAction({
 			id: 'identity.leaveOrganization',
-			label: 'Leave organization',
+			label: 'Leave unit',
 			accessMode: 'write'
 		})
 	}

@@ -167,7 +167,7 @@
 			{#if alreadySuspended}
 				<Alert.Root role="status">
 					<Alert.Description>
-						Another operator already suspended this organization. Their reason and time are kept; nothing was changed.
+						Another operator already suspended this unit. Their reason and time are kept; nothing was changed.
 					</Alert.Description>
 				</Alert.Root>
 			{/if}

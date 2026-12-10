@@ -14,8 +14,8 @@ import {
 
 export const EVENT_GONE = 'That event is no longer available.';
 export const EVENT_CANCELLED = 'This event was cancelled, so it can no longer change.';
-export const EVENT_COORDINATOR_NOT_MEMBER = 'Choose a coordinator who is a member of this organization.';
-const EVENT_DENIED = 'Events need Organization-wide Calendar operation access.';
+export const EVENT_COORDINATOR_NOT_MEMBER = 'Choose a coordinator who is a member of this unit.';
+const EVENT_DENIED = 'Events need Unit-wide Calendar operation access.';
 
 export interface CalendarEventPersistence {
 	listEvents(when: EventListWhen, today: string): Promise<CalendarEvent[]>;

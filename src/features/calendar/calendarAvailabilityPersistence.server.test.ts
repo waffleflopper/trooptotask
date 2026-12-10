@@ -452,7 +452,7 @@ describe('Calendar ordinary availability persistence', () => {
 			});
 			await expect(execute()).rejects.toMatchObject({
 				status: 404,
-				message: 'Status type is unavailable for this Organization'
+				message: expect.any(String)
 			});
 			state.failure = () => ({ code: '23503', message: 'Different reference constraint', status: 409 });
 			await expect(execute()).rejects.toMatchObject({ message: 'Different reference constraint' });

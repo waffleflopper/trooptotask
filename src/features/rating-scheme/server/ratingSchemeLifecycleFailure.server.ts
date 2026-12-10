@@ -4,7 +4,7 @@ import { ratingRuleViolationMessage } from '../utils/ratingSchemeEntryRules';
 export const EVALUATION_GONE = 'Rating Scheme entry not found';
 export const EVALUATION_MOVED = 'This evaluation has changed since you opened it. Refresh it and try again.';
 const EVALUATION_DENIED = 'You do not have permission to update this evaluation';
-const EVALUATOR_OUTSIDE = 'Evaluators must belong to this Organization';
+const EVALUATOR_OUTSIDE = 'Evaluators must belong to this Unit';
 
 export function ratingRuleFailure(error: { code?: string; message: string }): void {
 	const message = ratingRuleViolationMessage(error);

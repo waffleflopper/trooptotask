@@ -100,7 +100,7 @@ scoped actors retain their baseline grants.
    `Bravo`, and `Unassigned` headings return. Click `A-Z`, wait a second for the debounced save and reload: `A-Z` is
    still pressed. As `calendarSwitch` (member of A and B) save `A-Z` in A, open B Personnel (grant that actor Personnel
    `view` in B on the disposable provider first, as `Access Restricted` otherwise) and require `Group` pressed there; a
-   reload of each keeps its own choice, and `Switch organization` between them without a reload does the same. At 390
+   reload of each keeps its own choice, and `Switch unit` between them without a reload does the same. At 390
    the choice is the checked `A-Z`/`Group` radio in `More Personnel controls`. Restore B's Personnel grant to `none`.
 4. Click the `Able, Synthetic` name link in the `Open SPC Able, Synthetic` row (at 1280 px and wider a row click opens
    the preview instead, step 20). Confirm the browser moved to that person's detail route and shows the same name.
@@ -450,7 +450,7 @@ scoped actors retain their baseline grants.
       personA, personB and personUnassigned with `clinicRole` returns 200 with `updatedIds` [personA] and
       `unavailableIds` [personB, personUnassigned], because the Alpha-only read cannot see them; only Able's row
       changes. `viewer` has no checkboxes and its POST returns 403 with no write. Lifetime: as `personnelSwitch`, use
-      `Switch organization` to go A → B → A so history stays client-side. Select Baker, set `MOS` to a new value and
+      `Switch unit` to go A → B → A so history stays client-side. Select Baker, set `MOS` to a new value and
       `Review changes`, arm `$V network arm-hold PAGE personnel/field-batch`, choose `Save 1 person`, then press Back to
       B. After `$V network release PAGE`, `feedback state` is empty, no dialog is open and B's roster is unchanged. The
       server keeps the value it saved. Back from a document load reloads the page and drops the hold, so it proves

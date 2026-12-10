@@ -45,7 +45,7 @@ export function createSupabaseRosterSwapPersistence(
 			failAssigneeRace(error);
 			switch (error.code) {
 				case '42501':
-					return fail(403, 'Duty swaps need Organization-wide Calendar operation access.');
+					return fail(403, 'Duty swaps need Unit-wide Calendar operation access.');
 				case 'RSD01':
 					return fail(400, DEVICE_DATE_MESSAGE);
 				case 'RSW01':

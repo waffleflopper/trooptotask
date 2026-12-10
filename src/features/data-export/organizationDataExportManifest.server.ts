@@ -81,29 +81,29 @@ function section<TKey extends string>(
 }
 
 export const ORGANIZATION_DATA_EXPORT_SECTIONS = [
-	section('organizationProfile', 'Organization Profile', 'organizations', 'settings', 'Settings'),
-	section('memberships', 'Organization Memberships', 'organization_memberships', 'settings', 'Settings'),
-	section('invitations', 'Organization Invitations', 'organization_invitations', 'settings', 'Settings'),
+	section('organizationProfile', 'Unit Profile', 'organizations', 'settings', 'Settings'),
+	section('memberships', 'Unit Memberships', 'organization_memberships', 'settings', 'Settings'),
+	section('invitations', 'Unit Invitations', 'organization_invitations', 'settings', 'Settings'),
 	section(
 		'invitationEmailOutbox',
-		'Organization Invitation Email Outbox',
+		'Unit Invitation Email Outbox',
 		'organization_invitation_email_outbox',
 		'settings',
 		'Settings'
 	),
 	section(
 		'invitationAccessRequestLinks',
-		'Organization Invitation Access Request Links',
+		'Unit Invitation Access Request Links',
 		'access_request_organization_invitation_links',
 		'settings',
 		'Settings'
 	),
-	section('organizationRankCatalog', 'Organization Rank Catalog', 'organization_rank_catalog', 'settings', 'Settings'),
+	section('organizationRankCatalog', 'Unit Rank Catalog', 'organization_rank_catalog', 'settings', 'Settings'),
 	section('dashboardConfigs', 'Dashboard Configs', 'dashboard_configs', 'settings', 'Settings'),
 	section('deletionRequests', 'Deletion Requests', 'deletion_requests', 'settings', 'Settings'),
-	section('organizationSetup', 'Organization Setup', 'organization_setup', 'settings', 'Settings'),
+	section('organizationSetup', 'Unit Setup', 'organization_setup', 'settings', 'Settings'),
 	section('notifications', 'Notifications', 'notifications', 'settings', 'Settings'),
-	section('userOrgPreferences', 'User Organization Preferences', 'user_org_preferences', 'settings', 'Settings'),
+	section('userOrgPreferences', 'User Unit Preferences', 'user_org_preferences', 'settings', 'Settings'),
 	section('userPinnedGroups', 'User Pinned Groups', 'user_pinned_groups', 'settings', 'Settings'),
 	section('auditLogs', 'Audit Logs', 'audit_logs', 'audit', 'Audit'),
 	section('dataExports', 'Data Export Records', 'data_exports', 'audit', 'Audit'),
@@ -196,7 +196,7 @@ export const ORGANIZATION_DATA_EXPORT_SECTIONS = [
 	),
 	section('personnelOnboardings', 'Personnel Onboardings', 'personnel_onboardings', 'onboarding', 'Onboarding'),
 	section('onboardingStepProgress', 'Onboarding Step Progress', 'onboarding_step_progress', 'onboarding', 'Onboarding'),
-	section('ratingSchemeEntries', 'Rating Scheme Entries', 'rating_scheme_entries', 'rating-scheme', 'Evals')
+	section('ratingSchemeEntries', 'Rating Scheme Entries', 'rating_scheme_entries', 'rating-scheme', 'Evaluations')
 ] as const;
 
 export type OrganizationDataExportSectionKey = (typeof ORGANIZATION_DATA_EXPORT_SECTIONS)[number]['key'];
@@ -369,7 +369,7 @@ export const ORGANIZATION_DATA_EXPORT_READABLE_SHEETS: OrganizationDataExportRea
 				title: event.title,
 				starts_on: event.starts_on,
 				ends_on: event.ends_on,
-				host: event.host_name ?? 'This organization',
+				host: event.host_name ?? 'This unit',
 				coordinator: lookup(members, event.coordinator_user_id),
 				location: event.location ?? '',
 				source_reference: event.source_reference ?? '',
@@ -388,9 +388,7 @@ export const ORGANIZATION_DATA_EXPORT_READABLE_SHEETS: OrganizationDataExportRea
 			return (sections.calendarTaskings ?? []).map((tasking) => ({
 				outcome: tasking.title,
 				event: tasking.event_id ? lookup(events, tasking.event_id) : 'Standalone',
-				responsible: tasking.responsible_group_id
-					? lookup(labels.groups, tasking.responsible_group_id)
-					: 'This organization',
+				responsible: tasking.responsible_group_id ? lookup(labels.groups, tasking.responsible_group_id) : 'This unit',
 				suspense_on: tasking.suspense_on,
 				execution_starts_on: tasking.execution_starts_on ?? '',
 				execution_ends_on: tasking.execution_ends_on ?? '',
@@ -501,10 +499,10 @@ export function assertOrganizationDataExportManifestIsSafe(): void {
 	const seen = new Set<string>();
 	for (const section of ORGANIZATION_DATA_EXPORT_SECTIONS) {
 		if (ORGANIZATION_DATA_EXPORT_RESERVED_PAYLOAD_KEYS.has(section.key)) {
-			throw new Error(`Organization export section key "${section.key}" conflicts with payload metadata`);
+			throw new Error(`Unit export section key "${section.key}" conflicts with payload metadata`);
 		}
 		if (seen.has(section.key)) {
-			throw new Error(`Organization export section key "${section.key}" is duplicated`);
+			throw new Error(`Unit export section key "${section.key}" is duplicated`);
 		}
 		seen.add(section.key);
 	}

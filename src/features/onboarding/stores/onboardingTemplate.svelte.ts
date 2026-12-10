@@ -581,7 +581,7 @@ export class OnboardingTemplateWorkspace {
 		if (!this.canSetDefault || this.templateActionDisabled)
 			return this.rememberError({
 				ok: false,
-				error: { code: 'read_only', message: 'Only an Organization admin can set the default template' }
+				error: { code: 'read_only', message: 'Only a Unit admin can set the default template' }
 			});
 		const revision = this.#organizationRevision;
 		this.#settingDefault = true;
@@ -1029,7 +1029,7 @@ function normalizedDescription(value: string): string | null {
 }
 
 function organizationChanged<T>(): OnboardingTemplateWorkspaceResult<T> {
-	return { ok: false, error: { code: 'conflict', message: 'Organization changed while the request was pending' } };
+	return { ok: false, error: { code: 'conflict', message: 'Unit changed while the request was pending' } };
 }
 
 function validationError<T>(message: string): OnboardingTemplateWorkspaceResult<T> {

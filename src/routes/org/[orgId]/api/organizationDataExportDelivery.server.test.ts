@@ -421,7 +421,7 @@ describe('retained Organization export projection', () => {
 			{
 				key: 'invitations',
 				table: 'organization_invitations',
-				sheet: 'Raw - Organization Invitations',
+				sheet: 'Raw - Unit Invitations',
 				row: {
 					id: 'invitation-saved',
 					organization_id: 'org-1',
@@ -436,7 +436,7 @@ describe('retained Organization export projection', () => {
 			{
 				key: 'invitationEmailOutbox',
 				table: 'organization_invitation_email_outbox',
-				sheet: 'Raw - Organization Invitation E',
+				sheet: 'Raw - Unit Invitation Email Out',
 				row: {
 					id: 'outbox-saved',
 					organization_id: 'org-1',
@@ -450,7 +450,7 @@ describe('retained Organization export projection', () => {
 			{
 				key: 'invitationAccessRequestLinks',
 				table: 'access_request_organization_invitation_links',
-				sheet: 'Raw - Organization Invitation A',
+				sheet: 'Raw - Unit Invitation Access Re',
 				row: {
 					id: 'link-saved',
 					organization_id: 'org-1',
@@ -462,7 +462,7 @@ describe('retained Organization export projection', () => {
 			{
 				key: 'organizationRankCatalog',
 				table: 'organization_rank_catalog',
-				sheet: 'Raw - Organization Rank Catalog',
+				sheet: 'Raw - Unit Rank Catalog',
 				row: {
 					id: 'rank-saved',
 					organization_id: 'org-1',
@@ -475,7 +475,7 @@ describe('retained Organization export projection', () => {
 			{
 				key: 'organizationSetup',
 				table: 'organization_setup',
-				sheet: 'Raw - Organization Setup',
+				sheet: 'Raw - Unit Setup',
 				row: {
 					organization_id: 'org-1',
 					branch: 'army',
@@ -488,7 +488,7 @@ describe('retained Organization export projection', () => {
 			{
 				key: 'userOrgPreferences',
 				table: 'user_org_preferences',
-				sheet: 'Raw - User Organization Prefere',
+				sheet: 'Raw - User Unit Preferences',
 				row: {
 					id: 'preferences-saved',
 					organization_id: 'org-1',
@@ -950,7 +950,7 @@ describe('retained Organization export projection', () => {
 		expect(workbook.getWorksheet('Raw - Leader Notes')!.getSheetValues().flat(2)).toContain('archived-note');
 		expect(workbook.getWorksheet('Raw - Leader Notes')!.getSheetValues().flat(2)).not.toContain('foreign-note');
 		expect(String(workbook.getWorksheet('Personnel')!.getRow(2).getCell('leader_notes').value ?? '')).toBe('');
-		const profileSheet = workbook.getWorksheet('Raw - Organization Profile')!;
+		const profileSheet = workbook.getWorksheet('Raw - Unit Profile')!;
 		expect(profileSheet.columns.map((column) => column.key)).toEqual(Object.keys(profile));
 		expect(profileSheet.getRow(2).values).toEqual([undefined, ...Object.values(profile).map((value) => value ?? '')]);
 		expect(workbook.getWorksheet('Raw - Daily Assignments')!.getSheetValues().flat(2)).toContain('assignment-1');

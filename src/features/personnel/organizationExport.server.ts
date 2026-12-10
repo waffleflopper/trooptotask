@@ -19,7 +19,7 @@ function assertPersonnelOrganizationExportAccess(
 		resource: { kind: 'organization' }
 	});
 	if (!actor.userId || !actor.orgId || !decision.allowed) {
-		throw new RequestFailure(403, 'Organization export access denied');
+		throw new RequestFailure(403, 'Unit export access denied');
 	}
 }
 

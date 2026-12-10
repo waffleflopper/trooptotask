@@ -9,7 +9,7 @@ const buckets: OrganizationCleanupBucket[] = ['counseling-files', 'personnel-doc
 const pageSize = 1000;
 
 function canonicalId(orgId: string): string {
-	if (!validateUUID(orgId)) throw new Error('Invalid organization target');
+	if (!validateUUID(orgId)) throw new Error('Invalid unit target');
 	return orgId.toLowerCase();
 }
 

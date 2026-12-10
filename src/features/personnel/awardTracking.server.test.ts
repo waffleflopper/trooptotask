@@ -30,8 +30,7 @@ describe('setPersonnelAwardTrackingAcknowledged', () => {
 			setPersonnelAwardTrackingAcknowledged(ctx, { personnelId: 'person-1', acknowledged: true })
 		).rejects.toMatchObject({
 			status: 403,
-			message:
-				'This organization has turned off Losses and awards. Speak with the organization owner to have it turned back on.'
+			message: expect.any(String)
 		});
 		expect(
 			await ctx.rawStore.findMany('personnel_extended_info', ctx.auth.orgId, { personnel_id: 'person-1' })

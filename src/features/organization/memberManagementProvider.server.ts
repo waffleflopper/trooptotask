@@ -371,7 +371,7 @@ export function createSupabaseOrgSettingsMemberManagementPort(
 				.returns<Array<{ id: string; name: string }>>();
 
 			if (error) {
-				throw new Error('Organization groups could not be checked');
+				throw new Error('Unit groups could not be checked');
 			}
 
 			return data ?? [];

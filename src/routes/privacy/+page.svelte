@@ -24,10 +24,10 @@
 		<div class="border-t-2 border-foreground">
 			<PublicRow level="h2" num="01" label="Information We Collect" title="What we collect, and why.">
 				<p>
-					We collect information you provide directly: account info (email, name), organization data, and personnel
-					records you enter (names, ranks, unit assignments, contact information, training records, counseling notes,
-					availability statuses). We also collect usage data automatically: IP addresses, browser type, pages visited,
-					and timestamps for security and audit purposes.
+					We collect information you provide directly: account info (email, name), unit data, and personnel records you
+					enter (names, ranks, unit assignments, contact information, training records, counseling notes, availability
+					statuses). We also collect usage data automatically: IP addresses, browser type, pages visited, and timestamps
+					for security and audit purposes.
 				</p>
 			</PublicRow>
 			<PublicRow level="h2" num="02" label="How We Use Your Information" title="Purpose-driven, nothing more.">
@@ -56,19 +56,18 @@
 			</PublicRow>
 			<PublicRow level="h2" id="data-retention" num="05" label="Data Retention" title="Kept only as long as needed.">
 				<p>
-					Organization data follows record-specific deletion and archive controls. Personnel and related records may be
-					archived before permanent removal under your Organization's retention settings. To request account deletion,
-					email
+					Unit data follows record-specific deletion and archive controls. Personnel and related records may be archived
+					before permanent removal under your Unit's retention settings. To request account deletion, email
 					<a href="mailto:privacy@trooptotask.org">privacy@trooptotask.org</a>. Our team will assist with the request.
 					Applicable audit records remain under our one-year retention policy.
 				</p>
 			</PublicRow>
 			<PublicRow level="h2" num="06" label="Your Rights" title="You are in control.">
 				<p>
-					You have the right to: access all data stored about you and your organization; export your data at any time
-					via our export features; correct inaccurate information; request deletion of your account and personal data;
-					request information about how your data is processed. Organization owners can manage these rights for their
-					organization's data through the application.
+					You have the right to: access all data stored about you and your unit; export your data at any time via our
+					export features; correct inaccurate information; request deletion of your account and personal data; request
+					information about how your data is processed. Unit owners can manage these rights for their unit's data
+					through the application.
 				</p>
 			</PublicRow>
 			<PublicRow level="h2" num="07" label="Cookies & Tracking" title="Essential only, no surveillance.">

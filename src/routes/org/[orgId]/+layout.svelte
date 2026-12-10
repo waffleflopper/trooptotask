@@ -3,6 +3,7 @@
 	import { themeStore } from '$lib/stores/theme.svelte';
 	import { registerErrorReportHandler } from '$lib/stores/toast.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import { SUPPORT_EMAIL } from '$lib/domain/supportContact';
 	import { page } from '$app/state';
 	import { invalidate } from '$app/navigation';
 	import { findDisabledFeatureRoute } from '$lib/access/featureSwitches';
@@ -55,13 +56,13 @@
 			<h1
 				class="[font-family:'Barlow Condensed', sans-serif] text-3xl leading-tight font-bold tracking-[0.04em] text-destructive uppercase"
 			>
-				Organization Suspended
+				Unit Suspended
 			</h1>
 			<p class="m-0 text-sm leading-relaxed text-muted-foreground">
-				This organization ({suspendedShell.org.name}) has been suspended. If you believe this is an error, please
-				contact support.
+				This unit ({suspendedShell.org.name}) has been suspended. If you believe this is an error, please contact
+				support.
 			</p>
-			<p class="m-0 font-medium">support@trooptotask.org</p>
+			<p class="m-0 font-medium">{SUPPORT_EMAIL}</p>
 			<Button href="/dashboard?show=all" variant="outline">Back to Dashboard</Button>
 		</div>
 	</main>

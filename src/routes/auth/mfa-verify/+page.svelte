@@ -4,6 +4,7 @@
 	import AuthShell from '$features/identity/AuthShell.svelte';
 	import CodeField from '$features/identity/CodeField.svelte';
 	import { goto } from '$app/navigation';
+	import { SUPPORT_EMAIL } from '$lib/domain/supportContact';
 	import { resolve } from '$app/paths';
 	import { sanitizeAuthNextPath, type MfaActionResponse } from '$features/identity/contracts';
 	import { tick } from 'svelte';
@@ -73,7 +74,7 @@
 		label: "If it doesn't work",
 		items: [
 			{ title: 'Code rejected', detail: 'Wait for the next one.', state: codeError ? 'flagged' : undefined },
-			{ title: 'Lost your phone', detail: 'Ask your unit admin for help.' },
+			{ title: 'Lost your phone', detail: `Email ${SUPPORT_EMAIL} for help.` },
 			{ title: 'Wrong account', detail: 'Sign out and start over.' }
 		]
 	}}

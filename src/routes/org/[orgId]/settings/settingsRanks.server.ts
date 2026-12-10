@@ -223,7 +223,7 @@ function deleteDisabledReason(
 			return 'Reference check unavailable; retire it instead.';
 		}
 		if (summary.activeReferences.total > 0) {
-			return 'Referenced by active Organization data; retire it instead.';
+			return 'Referenced by active Unit data; retire it instead.';
 		}
 		return 'Referenced by historical snapshots or saved filters; retire it instead.';
 	}

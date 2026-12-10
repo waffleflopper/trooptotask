@@ -16,8 +16,8 @@ export function createSupabaseOrganizationProfilePort(locals: Pick<App.Locals, '
 				.select('id, name')
 				.maybeSingle();
 
-			if (error) return error.message || 'Organization profile update failed';
-			return data?.id === orgId && data.name === name ? null : 'Unable to confirm Organization name update';
+			if (error) return error.message || 'Unit profile update failed';
+			return data?.id === orgId && data.name === name ? null : 'Unable to confirm Unit name update';
 		},
 
 		async updateOrganizationUrlSlug(orgId, urlSlug) {
@@ -28,8 +28,8 @@ export function createSupabaseOrganizationProfilePort(locals: Pick<App.Locals, '
 				.select('id, url_slug')
 				.maybeSingle();
 
-			if (error) return error.message || 'Organization profile update failed';
-			return data?.id === orgId && data.url_slug === urlSlug ? null : 'Unable to confirm Organization URL update';
+			if (error) return error.message || 'Unit profile update failed';
+			return data?.id === orgId && data.url_slug === urlSlug ? null : 'Unable to confirm Unit URL update';
 		},
 
 		async findOrganizationByUrlSlug(urlSlug) {

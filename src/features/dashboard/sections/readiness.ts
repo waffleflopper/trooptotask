@@ -170,7 +170,7 @@ export const evaluationsReadiness: ReadinessSource = (inputs, access) => {
 	return {
 		id: 'evaluations',
 		title: 'Evaluations',
-		link: { label: 'Evals', href: `${orgPath(inputs)}/evals` },
+		link: { label: 'Evaluations', href: `${orgPath(inputs)}/evals` },
 		state: 'ready',
 		figure: String(overdue),
 		figureTone: overdue > 0 ? 'critical' : undefined,

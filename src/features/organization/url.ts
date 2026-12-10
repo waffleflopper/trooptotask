@@ -48,27 +48,27 @@ export function validateOrganizationUrlSlug(input: string | null | undefined): s
 	const slug = normalizeOrganizationUrlSlug(input);
 
 	if (!slug) {
-		fail(400, 'Organization URL slug is required');
+		fail(400, 'Unit URL slug is required');
 	}
 
 	if (slug.length < ORGANIZATION_SLUG_MIN_LENGTH) {
-		fail(400, `Organization URL slug must be at least ${ORGANIZATION_SLUG_MIN_LENGTH} characters`);
+		fail(400, `Unit URL slug must be at least ${ORGANIZATION_SLUG_MIN_LENGTH} characters`);
 	}
 
 	if (slug.length > ORGANIZATION_SLUG_MAX_LENGTH) {
-		fail(400, `Organization URL slug must be ${ORGANIZATION_SLUG_MAX_LENGTH} characters or fewer`);
+		fail(400, `Unit URL slug must be ${ORGANIZATION_SLUG_MAX_LENGTH} characters or fewer`);
 	}
 
 	if (!ORGANIZATION_SLUG_PATTERN.test(slug)) {
-		fail(400, 'Organization URL slug can only use lowercase letters, numbers, and single hyphens');
+		fail(400, 'Unit URL slug can only use lowercase letters, numbers, and single hyphens');
 	}
 
 	if (isOrganizationIdSegment(slug)) {
-		fail(400, 'Organization URL slug cannot be a UUID');
+		fail(400, 'Unit URL slug cannot be a UUID');
 	}
 
 	if (RESERVED_ORGANIZATION_SLUGS.has(slug)) {
-		fail(400, 'Organization URL slug is reserved');
+		fail(400, 'Unit URL slug is reserved');
 	}
 
 	return slug;

@@ -50,10 +50,10 @@ Organizations without disclosing those privileged details to anyone else.
   record, and never the title, text or file name. The same member opening the same record again within ten minutes
   writes nothing more, so a refresh, a page of older notes or a second click does not fill the log. The write is
   awaited: when it fails the link or text is not given out.
-- `retention`: sign-in, failed sign-in, MFA and rate-limit entries keep for 90 days and every other entry for 3 years.
+- `retention`: sign-in, failed sign-in, two-factor and rate-limit entries keep for 90 days and every other entry for 3 years.
   The list of 90-day kinds is `audit_private.short_retention_actions()`, mirrored by `SHORT_RETENTION_AUDIT_ACTIONS`;
   a unit test checks that Logs hides only kinds on it. The eight `*_rate_limited` kinds (invitation, password, account
-  setup and Access Request limits) keep for 90 days but stay visible in Logs; only sign-in, failed sign-in, MFA and
+  setup and Access Request limits) keep for 90 days but stay visible in Logs; only sign-in, failed sign-in, two-factor and
   `security.rate_limit_*` entries are hidden. Personal actions (reading or deleting a notification, saving preferences) write no unit entry; older rows
   keep their legacy sentence.
 - `streamed-load`: Logs paints its header and filters at once, holds the results skeleton while the audit read runs and
@@ -95,7 +95,7 @@ service admission.
 without browser/session cookies. Capture status, any redirect and full response, then exact row/file and notification
 readback. Missing/wrong credentials must return 401 without effects; admitted jobs must report actual effects and
 preserve ineligible/history witnesses. Repeat to prove zero new mutations and truthful repeated summaries. Audit keeps
-sign-in, failed sign-in, MFA and rate-limit entries (all thirteen kinds) for 90 days and every other entry for 3 years; setup cleanup revokes expired unused links and preserves claimed/completed/failed history,
+sign-in, failed sign-in, two-factor and rate-limit entries (all thirteen kinds) for 90 days and every other entry for 3 years; setup cleanup revokes expired unused links and preserves claimed/completed/failed history,
 Access Requests and User Accounts. A redirect to sign-in is a failed admission observation, not an authorized job run.
 `records` runs the archived-records job. The Personnel, artifact and Onboarding recipes own their source-specific setup,
 failure and provider-sized proof. Exact cutoff equality belongs to fixed-time service/SQL checks; these live fixtures do
@@ -220,8 +220,8 @@ availability.updated` shows saved `actor_label`, `record_label`, `subject_label`
    `$V rows audit_logs orgA action <kind>`. Quick edit a person's Duty role on Personnel (`personnel.updated`, Event
    `Changed SPC Able, Synthetic: role Medic → Senior Medic`). Add `Charlie` in Manage Groups (`group.created`,
    `Added Group Charlie`). On Training, open an empty cell and Save (`training_record.created`, `Added training
-record <type> for <person>, completed <d Mon>`). On ICTLs, open an empty cell, pick a date and a validation method,
-   Save (`personnel_ict_completion.created`). On Onboard, Start onboarding for a person
+record <type> for <person>, completed <d Mon>`). On Critical Tasks, open an empty cell, pick a date and a validation method,
+   Save (`personnel_ict_completion.created`). On Onboarding, Start onboarding for a person
    (`onboarding.started`, `Started onboarding for <person> (<template>)`). On a person's page, Add to record then
    Note (`personnel.leader_note.created`, `Added a leader note for <person>`, empty `details`, `subject_label` filled
    by the database). On its Log, add a follow-up and tick it (`personnel.follow_up.created`, then

@@ -107,7 +107,7 @@
 		>
 			<div class="grid gap-2">
 				<p class="font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
-					Organization setup
+					Unit setup
 				</p>
 				{#if progress.status === 'ready'}
 					{@const { reviewed, total, unanswered } = progress.model}

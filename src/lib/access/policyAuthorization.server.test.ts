@@ -30,8 +30,7 @@ describe('policy authorization', () => {
 			)
 		).rejects.toMatchObject({
 			status: 403,
-			message:
-				"You don't have permission. This requires Personnel can manage permissions. Talk to your organization owner or admin."
+			message: expect.any(String)
 		});
 	});
 

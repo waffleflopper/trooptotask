@@ -9,9 +9,9 @@ export const trackRatingChain: HelpGuide = {
 	keywords: ['rating scheme', 'rating chain', 'rater', 'senior rater', 'ncoer', 'oer', 'woer', 'eval', 'evaluation'],
 	feature: 'evaluations',
 	access: { lane: 'ratingScheme', level: 'operate' },
-	lead: 'Each entry on the Evals page is one evaluation with its rating chain and status. Raters can come from the unit or from outside it.',
+	lead: 'Each entry on the Evaluations page is one evaluation with its rating chain and status. Raters can come from the unit or from outside it.',
 	steps: [
-		{ text: 'On the Evals page, press **Add Entry**.', to: 'evals' },
+		{ text: 'On the Evaluations page, press **Add Entry**.', to: 'evals' },
 		{ text: 'Set the **Rated Soldier**, **Type**, **Report**, **Start** and **Thru**.' },
 		{
 			text: 'Pick the **Rater** and **Senior rater**. Use **+ Intermediate rater** or **+ Reviewer** when the chain has one.'

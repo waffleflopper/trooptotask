@@ -167,7 +167,7 @@ export async function acceptDashboardInvitation(
 		fail(404, 'This invitation is no longer available. Ask the unit to send a new one.');
 	}
 	if (accepted.status === 'setup_required') {
-		fail(403, 'Complete account setup before accepting this organization invitation');
+		fail(403, 'Complete account setup before accepting this unit invitation');
 	}
 	if (accepted.status === 'expired') {
 		if (accepted.organizationId) {
@@ -180,13 +180,13 @@ export async function acceptDashboardInvitation(
 		fail(400, 'This invitation has expired. Ask the unit to send a new one.');
 	}
 	if (accepted.status === 'blocked') {
-		fail(400, 'This organization invitation is no longer available because platform access was rejected');
+		fail(400, 'This unit invitation is no longer available because platform access was rejected');
 	}
 	if (accepted.status === 'unavailable') {
-		fail(409, 'This Organization invitation is unavailable. Ask the inviting Organization for help.');
+		fail(409, 'This Unit invitation is unavailable. Ask the inviting Unit for help.');
 	}
 	if (accepted.status === 'already_member') {
-		fail(400, 'You are already a member of this organization');
+		fail(400, 'You are already a member of this unit');
 	}
 	if (accepted.status === 'already_accepted') {
 		fail(400, 'Invitation has already been accepted');
@@ -235,7 +235,7 @@ export async function declineDashboardInvitation(
 		fail(400, 'This invitation has expired. Ask the unit to send a new one.');
 	}
 	if (declined.status === 'blocked') {
-		fail(400, 'This organization invitation is no longer available because platform access was rejected');
+		fail(400, 'This unit invitation is no longer available because platform access was rejected');
 	}
 	if (declined.status === 'already_accepted') {
 		fail(400, 'Invitation has already been accepted');
@@ -281,7 +281,7 @@ async function notifyAdminsOfAcceptedInvitation(
 		await ports.notifications.notifyAdmins(input.organizationId, input.userId, {
 			type: 'member_joined',
 			title: 'New Member Joined',
-			message: `"${input.email}" has joined the organization.`,
+			message: `"${input.email}" has joined the unit.`,
 			link: `/org/${input.organizationId}/settings/general`
 		});
 	} catch (error) {
@@ -302,7 +302,7 @@ async function notifyAdminsOfDeclinedInvitation(
 		await ports.notifications.notifyAdmins(input.organizationId, input.userId, {
 			type: 'member_invite_declined',
 			title: 'Invitation Declined',
-			message: `"${input.email}" declined their organization invitation.`,
+			message: `"${input.email}" declined their unit invitation.`,
 			link: `/org/${input.organizationId}/settings/general`
 		});
 	} catch (error) {
@@ -323,7 +323,7 @@ async function notifyAdminsOfExpiredInvitation(
 		await ports.notifications.notifyAdmins(input.organizationId, input.userId, {
 			type: 'member_invite_expired',
 			title: 'Invitation Expired',
-			message: `"${input.email}" tried to use an expired organization invitation.`,
+			message: `"${input.email}" tried to use an expired unit invitation.`,
 			link: `/org/${input.organizationId}/settings/general`
 		});
 	} catch (error) {

@@ -8,7 +8,7 @@ covers:
 
 # Track evaluations and evaluator relationships
 
-Members use Evals to track rated individuals, evaluators, rating periods, report types and workflow progress. Rating
+Members use Evaluations to track rated individuals, evaluators, rating periods, report types and workflow progress. Rating
 Scheme access is independently grantable without Personnel access.
 
 ## Sub-features
@@ -39,16 +39,16 @@ Scheme access is independently grantable without Personnel access.
 
 ## How to get to it (user POV)
 
-Sign in, choose the Organization and open **Evals** from its navigation. Switch between **Grouped** and **Table**,
+Sign in, choose the Organization and open **Evaluations** from its navigation. Switch between **Grouped** and **Table**,
 search, then use the evaluation filters. **Add Entry** opens a new draft; select an existing row to edit. **Export**
 downloads the currently filtered entries. Return to the Organization Dashboard through its visible navigation to inspect
-upcoming evaluations. A member with Personnel access alone cannot enter Evals.
+upcoming evaluations. A member with Personnel access alone cannot enter Evaluations.
 
 ## Helper controls
 
 Rating Scheme actors are `ratingConfigure`, `ratingOperate`, `ratingView`, `ratingScoped`, `ratingEmpty`,
 `ratingForeign` and `ratingSwitch`, with every other feature lane absent. Scoped operates only Alpha, Empty has no
-Groups, and Switch operates A but only views B. `actor ROLE evals|home` enters Evals or the Organization Dashboard
+Groups, and Switch operates A but only views B. `actor ROLE evals|home` enters Evaluations or the Organization Dashboard
 through a provider-created authenticated session; `actor --form ROLE evals|home` uses the visible sign-in form.
 `seed rating-scheme` creates four temporary Alpha People (Officer, Warrant, NCO and archived) and ten dated evaluation
 records across A/B; it returns exact IDs and examples, records every ID before insertion, and uses `clean-seeds`.
@@ -58,7 +58,7 @@ evaluator/workflow/date/notes fields; `rated_person_id` is also supported. `netw
 `rating-scheme/<entry id>/workflow` and `rating-scheme/<entry id>/change-rater`; each matches that entry's exact path
 only. A stale second tab still supplies a real refused move.
 Use the existing `deletion-requests` control separately for approval submission. Inspect real
-downloads with `workbook FILE 'Rating Scheme'`. The [Evals recipe](evals-rating-scheme.md) owns expectations.
+downloads with `workbook FILE 'Rating Scheme'`. The [Evaluations recipe](evals-rating-scheme.md) owns expectations.
 
 ## Driving it with verify:app
 
@@ -69,13 +69,13 @@ the Personnel-only denied actor and `orgOwner` for direct deletion.
 
 1. **Read, filter, due and export.** Enter with `ratingView`. Verify view access without Personnel, no Add/Edit
    affordance, and actual loaded examples rather than actor arrival alone. The seed stores nine A entries, one of them
-   an archived Alpha Person's (−2 days). Evals hides that entry, so `ratingView` sees eight: one overdue (Able −5 days),
+   an archived Alpha Person's (−2 days). Evaluations hides that entry, so `ratingView` sees eight: one overdue (Able −5 days),
    three due within 30 days (Alpha NCO +20, Bravo +25, unassigned +15), one Officer +45, one Warrant +90 and two
    completed: the NCO −90, which stays listed, and the Officer +10 closed as a Change of Rater (`CR`) report, which the
    seed archives as Change rater does. Completed entries count in no due bucket. A Change of Rater is a completed entry
    with report type `CR`, not a separate status. The default listing (On scheme) shows seven entries, the completed NCO
    among them with `Completed` workflow and due text; Archived shows the `CR` entry; All shows eight. Check the three evaluation types
-   and the NCO's **With Rater** workflow independently, in Grouped and Table views. Evals never lists the archived Alpha
+   and the NCO's **With Rater** workflow independently, in Grouped and Table views. Evaluations never lists the archived Alpha
    entry in Grouped, Table, filters or the workbook, and none of its rows reads "Unknown" for the rated Person;
    `$V rows rating_scheme_entries orgA id ARCHIVED_ENTRY_ID` still reads it, since archiving keeps the stored row.
    Export active, all-status and Alpha-filtered examples through the visible button. Arm `$V export arm PAGE`, save with
@@ -120,8 +120,8 @@ the Personnel-only denied actor and `orgOwner` for direct deletion.
    its lookup includes active Alpha People and excludes Bravo, unassigned, archived and foreign People. With
    `ratingEmpty`, expect zero entries and zero lookup choices. Use authenticated HTTP from these signed-in synthetic
    pages to attempt POST/PUT/DELETE against known Bravo, unassigned and foreign IDs: expect 403/404 as appropriate, no
-   stored changes, and no disclosure of hidden names/notes. Enter Evals directly as the Personnel-only `manager`: expect
-   a settled Access Restricted message, no Evals editor/rows and no persistent busy shell; authenticated workspace data
+   stored changes, and no disclosure of hidden names/notes. Enter Evaluations directly as the Personnel-only `manager`: expect
+   a settled Access Restricted message, no Evaluations editor/rows and no persistent busy shell; authenticated workspace data
    remains restricted and Rating mutations return 403. The endpoint's `GET ?entry=<id>` reads one entry for its editor
    under Rating view and the actor's scope: a missing or malformed `entry` returns 400 and an unknown or hidden ID 404.
    Probe it with known Bravo, unassigned and foreign IDs as `ratingScoped` and `ratingEmpty` (expect 404), and with any
@@ -149,16 +149,16 @@ the Personnel-only denied actor and `orgOwner` for direct deletion.
    Observe DELETE202 and the actual successful submission status, an unchanged evaluation and a matching pending
    request. Enter owner **Settings → Approvals**, locate the article by resource description/request ID and Approve.
    Observe review POST200, evaluation absence, matching request approved with reviewer/time, and unchanged seeded A/B
-   sentinels. Reload Approvals/Evals and read persistence; do not substitute direct owner deletion.
+   sentinels. Reload Approvals/Evaluations and read persistence; do not substitute direct owner deletion.
 5. **Dashboard and switching.** With `ratingOperate` and then `ratingScoped`, compare the Dashboard due projection
-   against their accessible open Evals entries, meaning neither completed nor archived: Organization-wide has one overdue and three within 30 days;
+   against their accessible open Evaluations entries, meaning neither completed nor archived: Organization-wide has one overdue and three within 30 days;
    Alpha has one overdue and one within 30 days. The archived Alpha entry (−2 days) is in neither count. The Dashboard's
    Evaluations column draws `past thru`, `thru in 30 days`, `thru in 31 to 60 days` and `current` as shares (org-wide
    `1 past thru, 3 thru in 30 days, 1 thru in 31 to 60 days, 1 current`; Alpha
    `1 past thru, 1 thru in 30 days, 1 thru in 31 to 60 days, 1 current`), and its note names the 30 and 31 to 60 day
    counts separately (`3 more thru in 30 days and 1 in 31 to 60. 1 current.`). Needs you lists only past-thru entries,
    each as a Past thru row that names the rated Person,
-   including for an actor without Personnel access (`ratingOperate`). Evals also displays the 60-day bucket. Completed
+   including for an actor without Personnel access (`ratingOperate`). Evaluations also displays the 60-day bucket. Completed
    and archived entries are excluded; archiving the past-thru entry from its sheet empties Needs you and the `past thru`
    share after a reload, and Restore brings it back. A Past thru row's `Update status` opens this page's entry editor for that one entry. Its
    Workflow moves post `api/rating-scheme/<id>/workflow`; a step keeps the panel open, and `Mark completed` saves
@@ -166,7 +166,7 @@ the Personnel-only denied actor and `orgOwner` for direct deletion.
    ([Dashboard actions](dashboard.md#actions)). The projection must not borrow Personnel capability or expose
    Bravo/unassigned to Alpha. Its Dashboard entry payload carries the entry ID, rated Person ID, evaluation type, rating
    period end and workflow step, bucketed by the viewer's day, plus `ratedPersonName` (rank and name) from the same
-   scoped Rating roster-reference read as Evals, and its chevron opens the entry. Evaluator names and notes stay absent.
+   scoped Rating roster-reference read as Evaluations, and its chevron opens the entry. Evaluator names and notes stay absent.
    A viewer without `ratingScheme.readRosterReferences` receives no names. Empty-Group and absent Rating access receive
    no due entries. Inspect the authorized payload separately from the visible counts. With `ratingSwitch`, enter A,
    inspect entries and write affordances, switch visibly to B, and confirm only the one foreign example plus view-only
@@ -190,7 +190,7 @@ the Personnel-only denied actor and `orgOwner` for direct deletion.
    Officer/NCO details. The Overview's **Rating chain · <eval type>** card names the active entry's Rater, Intermediate
    rater (only when set), Senior rater and Reviewer, with `Not set` for an empty role; saved internal IDs and nonblank
    external names both resolve. A drafting or due evaluation also appears in **Needs attention**, and its row opens
-   Evals with that entry's editor (`/evals?entry=<id>`, which drops the parameter once open). Current positive seed
+   Evaluations with that entry's editor (`/evals?entry=<id>`, which drops the parameter once open). Current positive seed
    entries alone do not prove missing-rater branches or which otherwise-identical entry is newest; separate owner rule
    tests cover those. The Personnel-only `manager` gets no Rating chain card and a `Couldn't check the evaluation` line
    under Needs attention. As owner, enter **Settings → Exports**, capture **Export JSON** and **Export Excel**
@@ -199,17 +199,17 @@ the Personnel-only denied actor and `orgOwner` for direct deletion.
    is absent. Compare raw rows by ID, all 21 saved fields including timestamps and null/external references, `sections.ratingSchemeEntries`,
    its top-level duplicate and inventory count. Inspect **Export Inventory**, **Rating Scheme** and **Raw - Rating
    Scheme Entries** sheets. The Organization readable Rating sheet has 12 retained columns, including `archived_at` and saved report/workflow
-   codes; Evals has 16 presentation columns, including `Rating Scheme` (Listed or Archived). Organization export keeps the archived Person's stored entry among the nine
-   rows, with its full authorized Personnel label, even though Evals and the Dashboard due projection omit it. Restoring
-   that Person through Settings → **Archives** returns the unchanged entry to Evals and its due counts: overdue rises
+   codes; Evaluations has 16 presentation columns, including `Rating Scheme` (Listed or Archived). Organization export keeps the archived Person's stored entry among the nine
+   rows, with its full authorized Personnel label, even though Evaluations and the Dashboard due projection omit it. Restoring
+   that Person through Settings → **Archives** returns the unchanged entry to Evaluations and its due counts: overdue rises
    from one to two Organization-wide and in Alpha.
 
-7. **Evals screen states.** Use the [component foundation](component-foundation.md) recipe's `reader.js`. Run
+7. **Evaluations screen states.** Use the [component foundation](component-foundation.md) recipe's `reader.js`. Run
    `$V seed rating-scheme` first. Record each row PASS, FAIL, UNAVAILABLE or UNRUN with actor, width and theme; a FAIL
    stays FAIL until the same row passes on a later candidate.
    - ID: E1 - Screen and control: Page header, search and Grouped rows - How to reach it: `ratingOperate`, `Grouped`,
      1440, 1024 and 390 - Expected: The eyebrow reads `Rating scheme · <Organization>` above a large uppercase display
-     `Evals` heading (about 48 px at 1440, smaller at 390), with the live status `7 of 8 shown` and four 15 px counts,
+     `Evaluations` heading (about 48 px at 1440, smaller at 390), with the live status `7 of 8 shown` and four 15 px counts,
      the due ones semibold in their tones (`6 active`, `1 past thru`, `3 thru in 30 days`, `1 thru in 31 to 60 days` on
      the seed), separated by thin vertical rules at 1440. Each Senior rater section opens with a mono `SR` label, the
      name as a 28 px uppercase display heading, an `External` tag for a typed name and `Senior rates N`, all on one
@@ -274,7 +274,7 @@ the Personnel-only denied actor and `orgOwner` for direct deletion.
 
    - ID: E5
      - Screen and control: Workspace loading
-     - How to reach it: On Home, `server-source arm rating_scheme_entries hold 1 120000`, then choose Evals
+     - How to reach it: On Dashboard, `server-source arm rating_scheme_entries hold 1 120000`, then choose Evaluations
      - Expected: A labelled loading region (`role="status"`, `aria-live="polite"`, no `aria-busy` on the live region,
        named `Loading evaluations`) whose blocks match the loaded page: three header lines, one toolbar block and two
        Senior rater sections (a heading on a 2 px rule, a rater column at 1024 and up and a list), so nothing shifts
@@ -282,15 +282,15 @@ the Personnel-only denied actor and `orgOwner` for direct deletion.
 
    - ID: E6
      - Screen and control: Workspace error (`evals/+layout`, `+page`)
-     - How to reach it: On Home, `server-source arm rating_scheme_entries fail-hard 1`, then choose Evals; repeat with a
+     - How to reach it: On Dashboard, `server-source arm rating_scheme_entries fail-hard 1`, then choose Evaluations; repeat with a
        full load of `/evals`
-     - Expected: `WorkspaceLoadError`: `role="alert"` `Unable to load Evals` (or the evaluations subject) with a Retry
+     - Expected: `WorkspaceLoadError`: `role="alert"` `Unable to load Evaluations` (or the evaluations subject) with a Retry
        button; the header and sidebar stay usable; Retry recovers after `restore`. A skeleton or blank page with no
        alert or Retry is a FAIL. Save the console
 
    - ID: E7
      - Screen and control: Empty, view, denied and foreign
-     - How to reach it: `ratingEmpty`, `ratingView`, Personnel-only `manager`; `ratingForeign` opens A's Evals address
+     - How to reach it: `ratingEmpty`, `ratingView`, Personnel-only `manager`; `ratingForeign` opens A's Evaluations address
      - Expected: Empty: a settled `Empty` state. View: entries with no Add Entry or write control. Personnel-only:
        `Access Restricted`. Foreign: 404 `Page not found` with no A data
 
@@ -303,12 +303,12 @@ the Personnel-only denied actor and `orgOwner` for direct deletion.
        with the due text on the right and the rail on the left; the Senior rater heading wraps under its name; the table
        scrolls inside its region. The sheet fills the whole screen with reachable `Save changes` (`Add entry`) and
        Cancel; `Add entry` with every field empty lists the five inline errors inside it. `Filters` opens a menu of
-       `Evaluation type, Eval Type: All`, `Evaluation listing, Listing: On scheme`, `Evaluation workflow, Workflow: All`,
+       `Evaluation type, Evaluation Type: All`, `Evaluation listing, Listing: On scheme`, `Evaluation workflow, Workflow: All`,
        `Group order, Sort: Most urgent` (Grouped only) and `Export`
 
    - ID: E9
      - Screen and control: Toolbar fold sweep and Filters
-     - How to reach it: `ratingOperate` on Evals.
+     - How to reach it: `ratingOperate` on Evaluations.
        `$V toolbar-sweep PAGE "Evaluation controls" RUN_DIR --expect export,grouped-sort,workflow,status,eval-type --pinned add-entry,view-mode --search --step 4 --record sweep-light`,
        then dark. At 390, switch to `Table` on the row, open `Filters`, set `Evaluation type` to NCOER, then choose
        `Export`; as `ratingView`, read the row and Filters
@@ -394,7 +394,7 @@ known IDs and request history are absent in A/B.
   `ratingSwitch` operates A and views B. Before mutation probes, establish the actual fixture role, admitted
   Organization and target ID, then derive the expected result from those grants. Keep B's original full row as an
   untouched sentinel; do not use it to test an assumed denial. Use the admitted view-only actor for B write denials.
-- Evals and the Dashboard due projection omit archived People's entries, while RLS and the stored rows keep them for
+- Evaluations and the Dashboard due projection omit archived People's entries, while RLS and the stored rows keep them for
   export and restore. Never treat a hidden entry as a deleted one; read the stored row. A slot that names an archived
   evaluator still reads "Unknown" in the views.
 - Due dates use browser-local midnight. Use the fixture/browser date and record the actual timezone; rerun dated

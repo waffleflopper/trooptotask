@@ -51,9 +51,9 @@
 	});
 
 	async function refreshOrganization(orgId: string, lifetime: number) {
-		if (orgId !== org.id || lifetime !== navigationLifetime) throw new Error('Organization is no longer current');
+		if (orgId !== org.id || lifetime !== navigationLifetime) throw new Error('Unit is no longer current');
 		await invalidateAll();
-		if (orgId !== org.id || lifetime !== navigationLifetime) throw new Error('Organization is no longer current');
+		if (orgId !== org.id || lifetime !== navigationLifetime) throw new Error('Unit is no longer current');
 	}
 
 	async function reloadSuspension(lifetime: number, orgId: string): Promise<boolean> {
@@ -64,7 +64,7 @@
 	async function handleSuspendComplete(lifetime: number, targetId: string, suspended: boolean) {
 		if (targetId !== org.id || lifetime !== navigationLifetime) return;
 		if ((await reloadSuspension(lifetime, targetId)) !== suspended)
-			throw new Error('Organization state could not be refreshed');
+			throw new Error('Unit state could not be refreshed');
 		if (targetId !== org.id || lifetime !== navigationLifetime) return;
 		showSuspendModal = false;
 	}
@@ -90,21 +90,21 @@
 </script>
 
 <svelte:head>
-	<title>{org.name} - Organizations - Admin - Troop to Task</title>
+	<title>{org.name} - Units - Admin - Troop to Task</title>
 </svelte:head>
 
 {#snippet commands()}
 	<div class="flex flex-wrap items-center gap-2 sm:justify-end">
 		<Button variant="outline" onclick={() => (showTransferModal = true)}>Transfer ownership</Button>
 		<Button variant={isSuspended ? 'outline' : 'destructive'} onclick={() => (showSuspendModal = true)}>
-			{isSuspended ? 'Unsuspend organization' : 'Suspend organization'}
+			{isSuspended ? 'Unsuspend unit' : 'Suspend unit'}
 		</Button>
 	</div>
 {/snippet}
 
 <AdminPage>
 	<AdminPageHeader
-		eyebrow={`Organization · ${PLATFORM_ORGANIZATION_STATUS_LABELS[org.status]} · Created ${formatDisplayDate(org.createdAt)}`}
+		eyebrow={`Unit · ${PLATFORM_ORGANIZATION_STATUS_LABELS[org.status]} · Created ${formatDisplayDate(org.createdAt)}`}
 		title={org.name}
 		description={ownerSentence}
 		{commands}
@@ -112,7 +112,7 @@
 
 	{#if isSuspended}
 		<Alert.Root variant="destructive">
-			<Alert.Title>This Organization is suspended.</Alert.Title>
+			<Alert.Title>This Unit is suspended.</Alert.Title>
 			<Alert.Description>
 				<span class="block wrap-anywhere">
 					{org.suspension?.reason ?? 'No reason recorded'}
@@ -234,7 +234,7 @@
 						</Alert.Root>
 					{:else if result.events.length === 0}
 						<p class="border-t border-foreground py-3 text-sm text-muted-foreground">
-							No activity recorded for this Organization.
+							No activity recorded for this Unit.
 						</p>
 					{:else}
 						<ul class="border-t border-foreground">

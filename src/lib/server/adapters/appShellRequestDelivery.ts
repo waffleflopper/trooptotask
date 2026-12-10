@@ -42,7 +42,7 @@ export function createAppShellRequest(
 		);
 
 		if (!org) {
-			throw error(404, 'Organization not found');
+			throw error(404, 'Unit not found');
 		}
 
 		const orgUrlSegment = getPreferredOrganizationUrlSegment({ id: org.id, urlSlug: org.urlSlug });
@@ -66,7 +66,7 @@ export function createAppShellRequest(
 			return {
 				kind: 'suspended',
 				orgId: org.id,
-				orgName: org.name ?? 'Organization',
+				orgName: org.name ?? 'Unit',
 				orgUrlSegment
 			};
 		}
@@ -84,7 +84,7 @@ export function createAppShellRequest(
 				orgId: org.id,
 				userId: actor.userId,
 				userSupabase: config.locals.supabase,
-				orgName: org.name ?? 'Organization',
+				orgName: org.name ?? 'Unit',
 				disabledFeatures: org.disabledFeatures,
 				wrapMembershipLoad: (loadMembershipRow) =>
 					getOrLoadRequestMembership(config.locals, actor.userId, org.id, loadMembershipRow)

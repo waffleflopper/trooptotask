@@ -64,7 +64,7 @@ width and theme. A FAIL stays FAIL until the same step passes on a later candida
 run holds a candidate: edit, commit and relaunch first.
 
 1. Launch and `doctor`. Use `$V actor ROLE ROUTE` for `orgOwner` (settings, Personnel, Training), `onboardingConfigure`
-   (Templates), `ratingConfigure` (Evals), `ictConfigurator` (Critical Tasks Library), `ictOperator` (denied Library)
+   (Templates), `ratingConfigure` (Evaluations), `ictConfigurator` (Critical Tasks Library), `ictOperator` (denied Library)
    and `ictEmpty`/`trainingEmpty` (empty states). Record the returned page and Organization IDs.
 2. Seed the states a screen needs: `$V seed training-print` (112 Personnel, 24 types, readiness drops, tiles, Expiring
    and Not Required) for the readiness band, charts and badges, and `$V seed personnel-lifecycle` for the Archives tab

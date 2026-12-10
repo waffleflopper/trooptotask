@@ -8,7 +8,7 @@ interface PinnedGroupWriteContext {
 }
 
 function requireOrganizationWideReader(ctx: PinnedGroupWriteContext) {
-	if (ctx.auth.scopeSet.kind !== 'organization') fail(403, 'Only Organization-wide members can pin Groups.');
+	if (ctx.auth.scopeSet.kind !== 'organization') fail(403, 'Only Unit-wide members can pin Groups.');
 }
 
 export async function pinGroup(

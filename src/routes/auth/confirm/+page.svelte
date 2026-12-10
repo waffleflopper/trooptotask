@@ -29,7 +29,7 @@
 	const confirmationDescription = $derived(
 		validConfirmation
 			? validConfirmation.type === 'email' || validConfirmation.type === 'signup'
-				? 'Continue to organization setup.'
+				? 'Continue to unit setup.'
 				: validConfirmation.type === 'invite'
 					? 'Continue into the invite setup flow.'
 					: 'Continue into the password reset flow.'

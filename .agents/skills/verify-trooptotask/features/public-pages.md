@@ -143,7 +143,7 @@ Commands below use `PAGE` and `$ORIGIN`. Helpers: `evaluate_script` for read-onl
    and `ONBOARDING.`, each with a serif paragraph and no number. Layout at 1440: Calendar full width; Events & Taskings
    with a 420px text column beside its image and the rows `STAFFED 3 / 4 medics` in the normal text color,
    `EQUIPPED 3 of 4 ready` in red and `ON TIME Starts Mon 19 Oct`; Personnel and Training reports side by side; Training,
-   Evals and Onboarding in three columns. Below 768 every block stacks to one column. Every `img` has a non-empty `alt`, a `width` and `height`
+   Evaluations and Onboarding in three columns. Below 768 every block stacks to one column. Every `img` has a non-empty `alt`, a `width` and `height`
    attribute, and `loading="lazy"`, and none is wider than its column. The section element has `id="platform"`.
 
 9. **Scoped access.** Scroll to the second dark band. Expect no eyebrow and the heading
@@ -271,4 +271,4 @@ Commands below use `PAGE` and `$ORIGIN`. Helpers: `evaluate_script` for read-onl
   scroll position and reveal blocks stay `pending`. Open a fresh tab with `new_page`, close the old one and continue
   there.
 - Public pages never fetch Organization data; a signed-in tab only changes the header and call-to-action state. A
-  session that has not finished MFA is treated as signed out.
+  session that has not finished two-factor is treated as signed out.

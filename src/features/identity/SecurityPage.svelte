@@ -323,7 +323,7 @@
 			const payload = (await response.json()) as MfaActionResponse | null;
 			if (!response.ok || payload?.ok !== true) {
 				if (!sameRow()) return;
-				const message = payload?.error ?? 'Failed to disable MFA';
+				const message = payload?.error ?? 'Failed to disable two-factor';
 				if (message === MFA_DISABLE_CODE_REJECTED_MESSAGE) disableCodeError = message;
 				else mfaError = message;
 			} else {
@@ -334,7 +334,7 @@
 				void invalidateAll();
 			}
 		} catch (cause: unknown) {
-			if (sameRow()) mfaError = cause instanceof Error ? cause.message : 'Failed to disable MFA';
+			if (sameRow()) mfaError = cause instanceof Error ? cause.message : 'Failed to disable two-factor';
 		} finally {
 			disabling = false;
 		}
@@ -590,10 +590,12 @@
 				<div class="flex flex-wrap items-center gap-4">
 					<div class="grid min-w-0 flex-1 gap-1">
 						<p class="font-heading text-[28px] leading-8 font-bold">Unavailable</p>
-						<p class="text-sm text-muted-foreground">Unable to check your authenticator. Retry before changing MFA.</p>
+						<p class="text-sm text-muted-foreground">
+							Unable to check your authenticator. Retry before changing two-factor.
+						</p>
 					</div>
 					<Button type="button" variant="outline" size="sm" onclick={retryMfaStatus} disabled={checkingMfaStatus}>
-						{checkingMfaStatus ? 'Checking MFA status' : 'Retry MFA status'}
+						{checkingMfaStatus ? 'Checking two-factor status' : 'Retry two-factor status'}
 					</Button>
 				</div>
 			{:else}

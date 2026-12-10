@@ -74,7 +74,7 @@ describe('EventDialog', () => {
 
 		expect((screen.getByLabelText('Source reference') as HTMLInputElement).value).toBe('BN FRAGO 27-012');
 		await fireEvent.click(screen.getByRole('radio', { name: /We are hosting/ }));
-		expect(screen.queryByLabelText('Hosting organization')).toBeNull();
+		expect(screen.queryByLabelText('Hosting unit')).toBeNull();
 		await fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
 		await waitFor(() => expect(send).toHaveBeenCalledOnce());

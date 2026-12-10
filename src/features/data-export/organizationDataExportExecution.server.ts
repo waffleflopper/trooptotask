@@ -67,7 +67,7 @@ export async function executeOrganizationDataExport<TArtifact extends Organizati
 			await ctx.notifications.notifyAdmins(orgId, userId, {
 				type: 'bulk_data_exported',
 				title: 'Data Exported',
-				message: `"${options.requestedByEmail ?? 'A user'}" exported organization data.`
+				message: `"${options.requestedByEmail ?? 'A user'}" exported unit data.`
 			});
 		} catch (error) {
 			console.error('[data-exports]', {

@@ -37,7 +37,7 @@ export async function createPlatformPeopleOperations(event: RequestEvent) {
 		},
 		accountFacts: (userId: string) => readPersonRegion(() => facts.accountFacts(userId), 'Unable to load account name'),
 		organizations: (userId: string) =>
-			readPersonRegion(() => organizations.listMembershipsForUser(userId), 'Unable to load Organizations'),
+			readPersonRegion(() => organizations.listMembershipsForUser(userId), 'Unable to load Units'),
 		accessHistory: (email: string, userId?: string) =>
 			readPersonRegion(() => facts.history(email, userId), 'Unable to load access history'),
 		recentActivity: (userId: string) =>

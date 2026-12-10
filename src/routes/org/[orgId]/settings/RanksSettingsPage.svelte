@@ -194,7 +194,7 @@
 	{#if !canManage}
 		<Alert.Root>
 			<Alert.Description>
-				Organization admin or owner access is required to turn ranks on or off, add a branch, or change custom ranks.
+				Unit admin or owner access is required to turn ranks on or off, add a branch, or change custom ranks.
 			</Alert.Description>
 		</Alert.Root>
 	{/if}
@@ -284,7 +284,7 @@
 			CUSTOM_KEY,
 			'Custom',
 			board.custom,
-			`${plural(board.custom.length, 'rank', 'ranks')} · your Organization only`
+			`${plural(board.custom.length, 'rank', 'ranks')} · your Unit only`
 		)}
 
 		{#if namesOpen}

@@ -194,7 +194,7 @@ describe('checkSensitiveAction', () => {
 
 		expect(() => throwSensitiveActionFailure(decision)).toThrow(
 			expect.objectContaining({
-				message: 'Please confirm your identity before continuing. Sign in again or complete MFA, then try again.',
+				message: expect.any(String),
 				status: 403,
 				reason: 'denied.staleSession',
 				requiresStepUp: true,

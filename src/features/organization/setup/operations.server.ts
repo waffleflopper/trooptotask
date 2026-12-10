@@ -28,6 +28,6 @@ export async function finishOrganizationSetup(ports: SetupPorts) {
 }
 export async function saveOrganizationSetupPrompt(ports: SetupPorts, input: z.infer<typeof setupPromptInputSchema>) {
 	await requireGovernancePolicy(ports, POLICY_ACTION_CATALOG.organization.updateSettings);
-	if (ports.auth.role !== 'owner') fail(403, 'Only the Organization owner can change setup prompts');
+	if (ports.auth.role !== 'owner') fail(403, 'Only the Unit owner can change setup prompts');
 	return ports.organizationSetup.savePrompt(ports.auth.orgId, input.key, input.state);
 }

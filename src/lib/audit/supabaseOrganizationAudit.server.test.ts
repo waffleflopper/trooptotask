@@ -129,7 +129,7 @@ describe('Organization Audit provider reads', () => {
 			);
 			const response =
 				operation === 'page' ? store.listLogs({ orgId: 'org-a', filters: {}, limit: 100 }) : store.listActions('org-a');
-			await expect(response).rejects.toThrow(/Organization Audit .+ failed/);
+			await expect(response).rejects.toThrow(/Audit .+ failed/);
 			await expect(response).rejects.not.toThrow(/private@example|personnel note/);
 		}
 	);

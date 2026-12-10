@@ -24,7 +24,7 @@ export interface OrgProvisioningPort {
 }
 
 export const ORGANIZATION_CREATION_UNCONFIRMED_MESSAGE =
-	"We couldn't confirm that your Organization was created. Select Create and start setup again to finish. Retrying won't create a duplicate.";
+	"We couldn't confirm that your Unit was created. Select Create and start setup again to finish. Retrying won't create a duplicate.";
 
 export async function provisionOrganization(
 	port: OrgProvisioningPort,
@@ -32,12 +32,12 @@ export async function provisionOrganization(
 ): Promise<{ orgId: string }> {
 	const name = sanitizeString(input.name, 100);
 	if (!name) {
-		fail(400, 'Organization name is required');
+		fail(400, 'Unit name is required');
 	}
 
 	const created = await port.createOrganization({ name, requestId: input.requestId });
 	if ('failure' in created) {
-		console.error('Organization creation error:', sanitizeErrorForLog(created.failure));
+		console.error('Unit creation error:', sanitizeErrorForLog(created.failure));
 		fail(503, ORGANIZATION_CREATION_UNCONFIRMED_MESSAGE, { publicMessage: true });
 	}
 

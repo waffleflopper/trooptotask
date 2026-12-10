@@ -119,7 +119,7 @@ export function createSupabasePlatformAuditStore(supabase: SupabaseClient): Plat
 				.eq('org_id', input.orgId)
 				.order('timestamp', { ascending: false })
 				.limit(input.limit)) as SupabaseResponse<SupabaseAuditLogRow[]>;
-			assertAuditQuerySuccess('table audit_logs recent by organization', response);
+			assertAuditQuerySuccess('table audit_logs recent by unit', response);
 			return ((response.data ?? []) as SupabaseAuditLogRow[]).map(mapAuditLog);
 		},
 

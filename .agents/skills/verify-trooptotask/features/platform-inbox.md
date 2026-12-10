@@ -79,9 +79,9 @@ reason) and `network arm-fail|arm-hold|arm-observe PAGE admin-inbox/resendSetup|
    that names the open count in words up to ten
    (`Two things are waiting on you. Everything else is running on its own.`, or
    `Nothing is waiting on you. Everything is running on its own.` with none) and the figures `New people · <month>` and
-   `New Organizations · <month>` at the right. The chips read `All · N`, `Access · N` and `Feedback · N` with N equal to
+   `New Units · <month>` at the right. The chips read `All · N`, `Access · N` and `Feedback · N` with N equal to
    the listed rows, and `Open` is the underlined tab. Each access request row reads `Access request · Closed beta` in
-   the accent color over `<name> wants to start an Organization`, then the email and how they found us, with the age
+   the accent color over `<name> wants to start a Unit`, then the email and how they found us, with the age
    (`2h`, `3d`) at the right; Feedback rows read `Feedback · <category>` in blue over the first sentence of the
    first line, truncated after 90 characters, then the person's name (their email when they never set one), Organization
    and page section. Open sorts Feedback by last activity and other items by received time, newest first. At 1440 the list

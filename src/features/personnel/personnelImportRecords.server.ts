@@ -151,7 +151,7 @@ export async function importPersonnelRecords(
 					kind: 'failed',
 					index,
 					message:
-						'This DoD ID belongs to someone in this Organization outside the Groups you can manage. If that Soldier belongs in your Group, ask an Organization admin to move them, then import again.'
+						'This DoD ID belongs to someone in this Unit outside the Groups you can manage. If that Soldier belongs in your Group, ask a Unit admin to move them, then import again.'
 				});
 				continue;
 			}
@@ -172,7 +172,7 @@ export async function importPersonnelRecords(
 		}
 
 		if (fields.groupId !== undefined && fields.groupId !== null && !groupIds.has(fields.groupId)) {
-			errors.push({ kind: 'failed', index, message: 'That Group is not available in your Organization and scope' });
+			errors.push({ kind: 'failed', index, message: 'That Group is not available in your Unit and scope' });
 			continue;
 		}
 

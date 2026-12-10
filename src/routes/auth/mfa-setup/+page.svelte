@@ -53,7 +53,7 @@
 
 	async function start() {
 		setup = { status: 'starting' };
-		const failed = 'Unable to start MFA setup. Try again.';
+		const failed = 'Unable to start two-factor setup. Try again.';
 		try {
 			const result = await post<{ factorId?: string; qrCode?: string; secret?: string; error?: string }>(
 				'/api/auth/mfa/enroll'
@@ -81,11 +81,11 @@
 			});
 			if (!result) return;
 			if (result.ok && result.payload?.ok === true) return await leave();
-			const message = result.payload?.error ?? 'Unable to confirm MFA setup. Try again.';
+			const message = result.payload?.error ?? 'Unable to confirm two-factor setup. Try again.';
 			if (message === MFA_CODE_REJECTED_MESSAGE) rejection = { code: submitted, message };
 			else formError = message;
 		} catch {
-			if (!left) formError = 'Unable to confirm MFA setup. Try again.';
+			if (!left) formError = 'Unable to confirm two-factor setup. Try again.';
 		} finally {
 			if (!left) {
 				operation = 'idle';
@@ -105,9 +105,9 @@
 			const result = await post<MfaActionResponse>('/api/auth/mfa/enroll/cancel', { factorId: setup.factorId });
 			if (!result) return;
 			if (result.ok && result.payload?.ok === true) return await leave();
-			formError = result.payload?.error ?? 'Unable to cancel MFA setup. Try again.';
+			formError = result.payload?.error ?? 'Unable to cancel two-factor setup. Try again.';
 		} catch {
-			if (!left) formError = 'Unable to cancel MFA setup. Try again.';
+			if (!left) formError = 'Unable to cancel two-factor setup. Try again.';
 		} finally {
 			if (!left) operation = 'idle';
 		}
@@ -149,7 +149,7 @@
 		]
 	}}
 	panelEyebrow="Two-factor authentication"
-	panelTitle={enabled ? 'MFA is on' : 'Scan the code'}
+	panelTitle={enabled ? 'Two-factor is on' : 'Scan the code'}
 	panelDescription={enabled
 		? 'This account already asks for a code at sign-in.'
 		: 'Open your authenticator app, add an account, and point the camera here.'}

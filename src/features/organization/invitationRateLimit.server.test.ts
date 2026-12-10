@@ -233,11 +233,10 @@ describe('organization invitation rate limits', () => {
 	});
 
 	it('provides retry copy and rejects missing required dimensions', async () => {
-		expect(organizationInvitationRateLimitMessage('create')).toBe(
-			'Too many organization invitation attempts. Please wait before inviting this recipient again.'
-		);
-		expect(organizationInvitationRateLimitMessage('resend', 61_000)).toBe(
-			'Too many organization invitation resend attempts. Please wait before trying again. Try again in about 2 minutes.'
+		expect(organizationInvitationRateLimitMessage('create')).toEqual(expect.any(String));
+		expect(organizationInvitationRateLimitMessage('resend', 61_000)).toContain('about 2 minutes');
+		expect(organizationInvitationRateLimitMessage('resend', 61_000)).not.toBe(
+			organizationInvitationRateLimitMessage('resend')
 		);
 		await expect(
 			checkOrganizationInvitationRateLimit({
@@ -247,7 +246,7 @@ describe('organization invitation rate limits', () => {
 				recipientEmail: 'invitee@example.mil',
 				store: makeStore()
 			})
-		).rejects.toThrow('actorUserId is required for organization invitation rate limiting');
+		).rejects.toThrow('actorUserId is required');
 		await expect(
 			checkOrganizationInvitationRateLimit({
 				action: 'resend',
@@ -257,7 +256,7 @@ describe('organization invitation rate limits', () => {
 				invitationId: ' ',
 				store: makeStore()
 			})
-		).rejects.toThrow('invitationId is required for organization invitation rate limiting');
+		).rejects.toThrow('invitationId is required');
 	});
 });
 

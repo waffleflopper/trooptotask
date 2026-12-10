@@ -11,7 +11,7 @@ export const _getConfig = {
 	policyResource: { kind: 'organization' as const },
 	formatOutput: privateJson,
 	fn: async (request: AdmittedOrganizationRequest) => {
-		if (request.auth.role !== 'owner') fail(403, 'Only the Organization owner can read setup progress');
+		if (request.auth.role !== 'owner') fail(403, 'Only the Unit owner can read setup progress');
 		const pending = streamSetupData(request);
 		const [state, facts] = await Promise.all([pending.state, pending.facts]);
 		return buildSetupModel({ state, facts, disabledFeatures: request.disabledFeatures });

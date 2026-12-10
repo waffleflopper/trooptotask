@@ -6,7 +6,6 @@
 	import { isOrgNavItemActive, isOrgNavSubItemActive, type OrgNavItem } from './orgNavigation';
 	let { navItems, pathname }: { navItems: OrgNavItem[]; pathname: string } = $props();
 	const sidebar = Sidebar.useSidebar();
-	const linkName = (item: OrgNavItem) => item.compactLabel ?? item.label;
 	const showsSubItems = $derived(sidebar.isMobile || sidebar.state === 'expanded');
 	afterNavigate(() => {
 		if (sidebar.isMobile) sidebar.setOpenMobile(false);
@@ -23,12 +22,12 @@
 			<Sidebar.MenuButton
 				isActive={current}
 				class={parentOfCurrent ? 'font-medium' : undefined}
-				tooltipContent={linkName(item)}
+				tooltipContent={item.label}
 			>
 				{#snippet child({ props })}
 					<a {...props} href={resolve(item.href as '/')} aria-current={current ? 'page' : undefined}>
 						<OrgNavIcon icon={item.icon} />
-						<span>{linkName(item)}</span>
+						<span>{item.label}</span>
 						{#if item.badgeLabel}
 							<Sidebar.MenuBadge>{item.badgeLabel}</Sidebar.MenuBadge>
 						{/if}

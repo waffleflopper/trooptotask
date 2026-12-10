@@ -77,7 +77,7 @@
 			const now = Date.now();
 			if (now - lastToldAt < CONFIRMED_AFTER_SWITCH_TOAST_MS) return;
 			lastToldAt = now;
-			toastStore.success('Saved what you changed before switching Organization.', CONFIRMED_AFTER_SWITCH_TOAST_MS);
+			toastStore.success('Saved what you changed before switching Unit.', CONFIRMED_AFTER_SWITCH_TOAST_MS);
 		});
 	});
 

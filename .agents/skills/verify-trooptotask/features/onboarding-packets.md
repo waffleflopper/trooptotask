@@ -74,7 +74,7 @@ Organization and Group scope.
 
 ## How to get to it (user POV)
 
-Choose Onboard in Organization navigation. The list orders Soldiers in processing Stalled, Ready, On track, then New.
+Choose Onboarding in Organization navigation. The list orders Soldiers in processing Stalled, Ready, On track, then New.
 Use `Start onboarding` in the toolbar to select one or more members, a start date and a template. Choose a row to open its packet in an
 overlay sheet, at every width, to record checklist and stage progress, add notes or close it out. The sheet dims the
 list behind it without resizing it; `Close packet`, Escape or a click on the backdrop closes it and focus returns to

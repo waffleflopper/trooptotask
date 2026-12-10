@@ -243,7 +243,7 @@ describe('feedback staff API and delivery', () => {
 		});
 		expect(JSON.parse(String(githubFetch.mock.calls[0][1]?.body))).toEqual({
 			title: 'Calendar bug',
-			body: 'Selection disappears\n\nOrganization: Private Unit',
+			body: 'Selection disappears\n\nUnit: Private Unit',
 			labels: ['bug', 'user-feedback']
 		});
 		expect(row?.github_issue_number).toBe(42);

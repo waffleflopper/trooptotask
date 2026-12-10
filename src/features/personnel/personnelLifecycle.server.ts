@@ -104,7 +104,7 @@ export async function describePersonnelArchiveRequest(
 		id
 	);
 	if (person.archivedAt) fail(400, 'Personnel is already archived');
-	return { description: `Archive ${personFullName(person)}`, url: `/org/${ctx.auth.orgId}/personnel` };
+	return { description: personFullName(person), url: `/org/${ctx.auth.orgId}/personnel` };
 }
 
 export async function restorePersonnelRecord(
@@ -214,7 +214,7 @@ export async function preparePersonnelArchiveBatch(
 				resource
 			);
 			if (!directArchiveDecision.allowed && directArchiveDecision.reasonCode === 'denied:missing-capability') {
-				return { kind: 'requiresApproval', resourceDescription: `Archive ${personFullName(person)}` };
+				return { kind: 'requiresApproval', resourceDescription: personFullName(person) };
 			}
 			await requireFeaturePolicy(ctx, POLICY_ACTION_CATALOG.personnel.archiveRecords, resource, AUDIT_RESOURCE, id);
 			admittedIds.push(id);

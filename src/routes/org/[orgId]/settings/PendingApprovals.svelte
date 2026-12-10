@@ -10,6 +10,7 @@
 	import { Spinner } from '$lib/components/ui/spinner/index.js';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import type { DeletionRequestApproval } from '$features/deletion-requests/contracts';
+	import { requestSubject } from '$lib/utils/requestSubject';
 	import { approvalKind, requestedAgo, waitingSummary } from './approvalRequests';
 	import { PENDING_APPROVALS_DEPENDENCY } from './settingsDependencies';
 
@@ -42,7 +43,9 @@
 	);
 
 	function requestName(request: DeletionRequestApproval) {
-		return request.resource_description ?? approvalKind(request.resource_type).label;
+		return request.resource_description
+			? requestSubject(request.resource_type, request.resource_description)
+			: approvalKind(request.resource_type).label;
 	}
 
 	function focusTargetAfter(id: string): () => HTMLElement | null {

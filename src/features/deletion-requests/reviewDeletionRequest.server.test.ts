@@ -243,6 +243,39 @@ describe('approveDeletionRequest', () => {
 		});
 	});
 
+	it.each(['SPC Doe, Jane', 'Archive SPC Doe, Jane'])(
+		'names the person once in the requester notification and audit record when %s is approved',
+		async (description) => {
+			const ctx = buildContext();
+			seedPendingRequest(ctx, { resource_description: description });
+			ctx.store.seed('personnel', [
+				{ id: 'person-1', organization_id: 'test-org', last_name: 'Doe', archived_at: null }
+			]);
+
+			await approveDeletionRequest({ ...ctx, store: ctx.requests }, 'dr-1', effectsFor(ctx));
+
+			const { message } = ctx.notifications.notifications[0].notification;
+			expect(message.match(/archive/gi)).toHaveLength(1);
+			expect(message).toContain('SPC Doe, Jane');
+			expect(ctx.audit.events[0].record).toBe('SPC Doe, Jane');
+		}
+	);
+
+	it.each(['SPC Doe, Jane', 'Archive SPC Doe, Jane'])(
+		'names the person once in the requester notification and audit record when %s is denied',
+		async (description) => {
+			const ctx = buildContext();
+			seedPendingRequest(ctx, { resource_description: description });
+
+			await denyDeletionRequest({ ...ctx, store: ctx.requests }, 'dr-1', 'Not now');
+
+			const { message } = ctx.notifications.notifications[0].notification;
+			expect(message.match(/archive/gi)).toHaveLength(1);
+			expect(message).toContain('SPC Doe, Jane');
+			expect(ctx.audit.events[0].record).toBe('SPC Doe, Jane');
+		}
+	);
+
 	it('rejects unmapped resource types with 400', async () => {
 		const ctx = buildContext();
 		seedPendingRequest(ctx, {

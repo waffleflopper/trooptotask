@@ -6,7 +6,7 @@ export interface ApprovalKind {
 }
 
 export const APPROVAL_KINDS = {
-	personnel: { label: 'Personnel', approveLabel: 'Approve archive' },
+	personnel: { label: 'Archive', approveLabel: 'Approve archive' },
 	counseling_record: { label: 'Counseling record', approveLabel: 'Approve delete' },
 	training_type: { label: 'Training type', approveLabel: 'Approve delete' },
 	personnel_training: { label: 'Training record', approveLabel: 'Approve delete' },

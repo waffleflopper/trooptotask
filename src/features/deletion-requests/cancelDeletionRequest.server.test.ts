@@ -105,6 +105,13 @@ describe('owned deletion request cancellation', () => {
 		expect(ctx.audit.events).toHaveLength(1);
 	});
 
+	it('records a legacy "Archive "-prefixed personnel request as the person alone', async () => {
+		const ctx = fixture();
+		await ctx.store.update('deletion_requests', ORG, REQUEST, { resource_description: 'Archive SPC Doe, Jane' });
+		await cancelDeletionRequest({ ...ctx, store: ctx.requests }, REQUEST);
+		expect(ctx.audit.events[0].record).toBe('SPC Doe, Jane');
+	});
+
 	it('rejects another requester and foreign or missing requests without changing them', async () => {
 		const ctx = fixture();
 		await expect(

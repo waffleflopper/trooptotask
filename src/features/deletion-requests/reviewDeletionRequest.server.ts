@@ -7,6 +7,7 @@ import type { NotificationDeliveryPort } from '$features/notifications/contracts
 import type { FileCleanup } from '$features/organization/contracts';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { requireGovernancePolicy } from '$lib/access/index.server';
+import { requestSubject } from '$lib/utils/requestSubject';
 import { AUDIT_RESOURCE, fireAndForgetNotification, isSupportedResourceType } from './deletionRequestSupport.server';
 
 export interface DeletionRequestReviewContext {
@@ -75,14 +76,14 @@ export async function approveDeletionRequest(
 	notifyRequester(ctx, request, {
 		type: 'deletion_approved',
 		title: `${actionWordCap} Approved`,
-		message: `Your request to ${actionWord} "${request.resource_description}" has been approved.`
+		message: `Your request to ${actionWord} "${requestSubject(resourceType, request.resource_description ?? '')}" has been approved.`
 	});
 
 	await ctx.audit.log({
 		action: `${AUDIT_RESOURCE}.approved`,
 		resourceType: AUDIT_RESOURCE,
 		resourceId: boundRequestId,
-		record: request.resource_description ?? 'a record',
+		record: request.resource_description ? requestSubject(resourceType, request.resource_description) : 'a record',
 		details: { resourceType }
 	});
 	return { fileCleanup };
@@ -114,7 +115,7 @@ export async function denyDeletionRequest(
 	notifyRequester(ctx, request, {
 		type: 'deletion_denied',
 		title: `${actionWordCap} Denied`,
-		message: `Your request to ${actionWord} "${request.resource_description}" has been denied.${reason ? ` Reason: ${reason}` : ''}`,
+		message: `Your request to ${actionWord} "${requestSubject(resourceType, request.resource_description ?? '')}" has been denied.${reason ? ` Reason: ${reason}` : ''}`,
 		link: request.resource_url
 	});
 
@@ -122,7 +123,7 @@ export async function denyDeletionRequest(
 		action: `${AUDIT_RESOURCE}.denied`,
 		resourceType: AUDIT_RESOURCE,
 		resourceId: boundRequestId,
-		record: request.resource_description ?? 'a record',
+		record: request.resource_description ? requestSubject(resourceType, request.resource_description) : 'a record',
 		details: { resourceType }
 	});
 }

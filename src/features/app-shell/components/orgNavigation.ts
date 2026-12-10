@@ -16,8 +16,6 @@ export interface OrgNavItem {
 	id: string;
 	href: string;
 	label: string;
-	breadcrumbLabel?: string;
-	compactLabel?: string;
 	badgeLabel?: string;
 	icon: OrgNavIcon;
 	visible: boolean;
@@ -76,7 +74,7 @@ const SUPPORT_ROUTE_BREADCRUMBS: Record<string, { label: string; children: Recor
 		},
 		'whats-new': { label: "What's new", children: {}, personal: true },
 		setup: {
-			label: 'Organization setup',
+			label: 'Unit setup',
 			children: { ...Object.fromEntries(SETUP_STEPS.map((step) => [step.slug, step.title])), done: 'Done' }
 		}
 	};
@@ -96,7 +94,6 @@ export function getOrgNavigation(
 			id: 'dashboard',
 			href: `/org/${orgId}`,
 			label: 'Dashboard',
-			compactLabel: 'Home',
 			icon: 'dashboard',
 			visible: true,
 			exactMatch: true
@@ -136,8 +133,7 @@ export function getOrgNavigation(
 		{
 			id: 'rating-scheme',
 			href: `/org/${orgId}/evals`,
-			label: 'Evals',
-			breadcrumbLabel: 'Evaluations',
+			label: 'Evaluations',
 			icon: 'rating-scheme',
 			visible: canView('ratingScheme'),
 			exactMatch: false
@@ -154,7 +150,6 @@ export function getOrgNavigation(
 			id: 'critical-tasks',
 			href: `/org/${orgId}/critical-tasks`,
 			label: 'Critical Tasks',
-			compactLabel: 'ICTLs',
 			icon: 'critical-tasks',
 			visible: canView('criticalTasks'),
 			exactMatch: false
@@ -163,7 +158,6 @@ export function getOrgNavigation(
 			id: 'onboarding',
 			href: `/org/${orgId}/onboarding`,
 			label: 'Onboarding',
-			compactLabel: 'Onboard',
 			icon: 'onboarding',
 			visible: canView('onboarding'),
 			exactMatch: false
@@ -200,7 +194,7 @@ export function getOrgBreadcrumbs(
 	}
 
 	const activeItem = navItems.find((item) => isOrgNavItemActive(pathname, item)) ?? navItems[0];
-	const activeLabel = activeItem?.breadcrumbLabel ?? activeItem?.label ?? 'Dashboard';
+	const activeLabel = activeItem?.label ?? 'Dashboard';
 	const breadcrumbs: OrgBreadcrumb[] = [orgCrumb, { label: activeLabel }];
 
 	if (!activeItem) return breadcrumbs;

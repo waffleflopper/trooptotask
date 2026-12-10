@@ -34,7 +34,7 @@
 </script>
 
 <svelte:head>
-	<title>Training & Certifications - Troop to Task</title>
+	<title>Training - Troop to Task</title>
 </svelte:head>
 
 {#if ctx}

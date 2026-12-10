@@ -60,7 +60,7 @@ export async function resolveOrganizationRouteIdentity(
 	const { data, error } = await getOrLoadOrganizationRoute(request, segment);
 
 	if (error) {
-		console.error('[unit-url-slug] Failed to resolve unit route identity:', sanitizeErrorForLog(error));
+		console.error('[organization-url-slug] Failed to resolve organization route identity:', sanitizeErrorForLog(error));
 		fail(500, 'Internal server error');
 	}
 

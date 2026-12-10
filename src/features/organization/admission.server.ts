@@ -32,7 +32,7 @@ async function readActiveOrganizationId(
 	const result = await getOrLoadOrganizationRoute(request, segment);
 
 	if (result.error) {
-		console.error('[unit-admission] Failed to verify Unit status:', sanitizeErrorForLog(result.error));
+		console.error('[organization-admission] Failed to verify Organization status:', sanitizeErrorForLog(result.error));
 		error(503, 'Unable to verify Unit status');
 	}
 	if (!result.data) error(404, 'Unit not found');

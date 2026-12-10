@@ -17,7 +17,7 @@ export const load: PageServerLoad = async (event) => {
 		directory: page.then(
 			(loaded) => ({ status: 'ready' as const, page: loaded }),
 			(cause: unknown) => {
-				console.error('Admin units query failed:', sanitizeErrorForLog(cause));
+				console.error('Admin organizations query failed:', sanitizeErrorForLog(cause));
 				return { status: 'failed' as const };
 			}
 		)

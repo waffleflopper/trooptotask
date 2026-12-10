@@ -15,7 +15,7 @@ export const GET: RequestHandler = async ({ request }) => {
 		orgConfigs = await settings.listConfigurations();
 	} catch (orgError) {
 		console.error(
-			'[cleanup-expired-onboardings] Failed to load unit retention settings:',
+			'[cleanup-expired-onboardings] Failed to load organization retention settings:',
 			sanitizeErrorForLog(orgError)
 		);
 		throw error(500, 'Internal server error');

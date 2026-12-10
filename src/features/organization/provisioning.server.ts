@@ -37,7 +37,7 @@ export async function provisionOrganization(
 
 	const created = await port.createOrganization({ name, requestId: input.requestId });
 	if ('failure' in created) {
-		console.error('Unit creation error:', sanitizeErrorForLog(created.failure));
+		console.error('Organization creation error:', sanitizeErrorForLog(created.failure));
 		fail(503, ORGANIZATION_CREATION_UNCONFIRMED_MESSAGE, { publicMessage: true });
 	}
 

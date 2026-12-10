@@ -7,7 +7,7 @@ async function settle(read: () => Promise<number>, source: SetupFactKey): Promis
 	try {
 		return { status: 'ready', value: await read() };
 	} catch (error) {
-		console.error('[unit-setup] Fact read failed', { source, error: sanitizeErrorForLog(error) });
+		console.error('[organization-setup] Fact read failed', { source, error: sanitizeErrorForLog(error) });
 		return { status: 'error', message: 'Unable to load this setup information. Try again.' };
 	}
 }

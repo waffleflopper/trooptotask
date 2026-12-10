@@ -1,5 +1,5 @@
 // Finds the words users must not read ("Organization", "Evals", "MFA") inside string literals, template text and
-// markup text. Identifiers, routes, SQL column lists and comments are not user-visible and stay as they are.
+// markup text. Identifiers, routes, SQL column lists, comments and console logs are not user-visible.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
@@ -37,6 +37,7 @@ export function readsAsProse(text: string): boolean {
 function scanTypeScript(file: string, source: string, found: VocabularyFinding[], root: string) {
 	const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
 	const visit = (node: ts.Node) => {
+		if (isConsoleCall(node)) return;
 		const isText =
 			ts.isStringLiteral(node) ||
 			ts.isNoSubstitutionTemplateLiteral(node) ||
@@ -55,6 +56,15 @@ function scanTypeScript(file: string, source: string, found: VocabularyFinding[]
 	visit(sourceFile);
 }
 
+function isConsoleCall(node: ts.Node): boolean {
+	return (
+		ts.isCallExpression(node) &&
+		ts.isPropertyAccessExpression(node.expression) &&
+		ts.isIdentifier(node.expression.expression) &&
+		node.expression.expression.text === 'console'
+	);
+}
+
 type AstNode = { type?: string; start?: number; end?: number; data?: string; value?: unknown; [key: string]: unknown };
 
 function scanSvelte(file: string, source: string, found: VocabularyFinding[], root: string) {
@@ -70,6 +80,8 @@ function scanSvelte(file: string, source: string, found: VocabularyFinding[], ro
 		if (Array.isArray(node)) return node.forEach(visit);
 		const ast = node as AstNode;
 		if (ast.type === 'ImportDeclaration' || ast.type === 'TSLiteralType') return;
+		const callee = ast.type === 'CallExpression' ? (ast.callee as AstNode) : undefined;
+		if (callee?.type === 'MemberExpression' && (callee.object as AstNode).name === 'console') return;
 		if (ast.type === 'Text' && typeof ast.data === 'string') record(ast, ast.data);
 		else if (ast.type === 'Literal' && typeof ast.value === 'string') record(ast, ast.value);
 		else if (ast.type === 'TemplateElement') {

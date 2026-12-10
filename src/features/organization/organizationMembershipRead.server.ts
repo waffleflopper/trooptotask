@@ -15,7 +15,7 @@ export async function readOrganizationMembershipAccess(
 		.maybeSingle();
 
 	if (membershipError) {
-		console.error('[unit-membership] Failed to load membership row:', sanitizeErrorForLog(membershipError));
+		console.error('[organization-membership] Failed to load membership row:', sanitizeErrorForLog(membershipError));
 		error(500, 'Internal server error');
 	}
 	if (!data) error(403, 'You are not a member of this unit');

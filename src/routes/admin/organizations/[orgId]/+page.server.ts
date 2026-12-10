@@ -14,7 +14,7 @@ export const load: PageServerLoad = async (event) => {
 	if (!validateUUID(orgId)) throw error(400, 'Invalid unit ID');
 
 	const organization = await operations.getOrganization(orgId).catch((cause: unknown) => {
-		console.error('Failed to load Unit', sanitizeErrorForLog(cause));
+		console.error('Failed to load Organization', sanitizeErrorForLog(cause));
 		throw error(500, 'Failed to load unit detail');
 	});
 	if (organization === null) throw error(404, 'Unit not found');
@@ -22,7 +22,7 @@ export const load: PageServerLoad = async (event) => {
 	const activity = operations.listRecentActivity(orgId).then(
 		(events) => ({ status: 'ready' as const, events }),
 		(cause: unknown) => {
-			console.error('Failed to load Unit activity', sanitizeErrorForLog(cause));
+			console.error('Failed to load Organization activity', sanitizeErrorForLog(cause));
 			return { status: 'failed' as const };
 		}
 	);

@@ -5,6 +5,7 @@
 	import PublicRow from '$lib/components/public/PublicRow.svelte';
 	import PublicSection from '$lib/components/public/PublicSection.svelte';
 	import PublicShell from '$lib/components/public/PublicShell.svelte';
+	import { SUPPORT_EMAIL } from '$lib/domain/supportContact';
 
 	let { data } = $props();
 </script>
@@ -46,8 +47,8 @@
 					account or grant access to unauthorized individuals. You are responsible for all activity under your account.
 				</p>
 				<p>
-					You must provide accurate information and keep it current. Organization owners are responsible for managing
-					member access and permissions within their organizations.
+					You must provide accurate information and keep it current. Unit owners are responsible for managing member
+					access and permissions within their units.
 				</p>
 			</PublicRow>
 			<PublicRow level="h2" num="04" label="Acceptable Use" title="Use the service responsibly.">
@@ -111,7 +112,7 @@
 			</PublicRow>
 			<PublicRow level="h2" num="10" label="Contact" title="Questions about these terms?">
 				<p>If you have questions about these terms, contact us at:</p>
-				<PublicContactCard email="support@trooptotask.org" />
+				<PublicContactCard email={SUPPORT_EMAIL} />
 			</PublicRow>
 		</div>
 	</PublicSection>

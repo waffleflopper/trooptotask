@@ -26,3 +26,21 @@ _Avoid_: loaded range, cached days
 **Reread**:
 Reading given days fresh whether or not they are **held days**, because someone waits on the answer, such as after a write whose reply was lost or refused.
 _Avoid_: reload, refresh, reconcile
+
+## Words people read
+
+**Unit**:
+What people see for an Organization: the switcher, breadcrumbs, settings, emails and messages all say unit. Code, routes, identifiers and database values keep Organization.
+_Avoid_: organization, org, company (in text a user reads)
+
+**Evaluations**:
+The rating scheme lane and its page, named the same in the sidebar, breadcrumb, page title and messages. The `evals` route and identifiers keep their names.
+_Avoid_: Evals, eval
+
+**Two-factor**:
+Sign-in with an authenticator code on top of the password. Operators must use it, and members may turn it on.
+_Avoid_: MFA, 2FA
+
+**Record completion**:
+Entering that a person completed a Critical Task, with its date and how it was validated.
+_Avoid_: log completion, add completion, ICTL entry

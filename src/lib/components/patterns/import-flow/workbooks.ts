@@ -91,7 +91,7 @@ export async function buildNotImported(
 					if (reviewed !== undefined && reviewed !== (row.cells[column] ?? '').trim()) row.cells[column] = reviewed;
 				}
 				for (const [column, splitter] of splitColumns) {
-					const original = splitter.split(row.cells[column] ?? '') ?? {};
+					const original = splitter.split(row.cells[column] ?? '', mappedFields) ?? {};
 					const carried = (splitter.fallbackFills ?? []).filter((field) => !mappedFields.has(field));
 					const edited = [...splitter.fills, ...carried].some(
 						(field) => (item.row.raw[field] ?? '') !== (original[field] ?? '')

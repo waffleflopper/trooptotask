@@ -92,9 +92,10 @@ export function lastFirstSplitter<C extends PersonNameColumns>(
 		aliases: ['name', 'full name', 'last first', 'last, first', 'last name, first name', 'soldier', 'member'],
 		fills: ['lastName', 'firstName'],
 		...(leadingRank ? { fallbackFills: ['rank'] as unknown as readonly (keyof C & string)[] } : {}),
-		split(raw) {
+		split(raw, mappedFields) {
 			const text = raw.trim().replace(/\s+/g, ' ');
-			const rank = leadingRank?.exec(text);
+			// A file with its own Rank column never has rank text in the Name column.
+			const rank = mappedFields?.has('rank') ? null : leadingRank?.exec(text);
 			const withoutRank = rank ? splitLastFirst(text.slice(rank[0].length)) : null;
 			const names = withoutRank ?? splitLastFirst(text);
 			if (!names) return null;

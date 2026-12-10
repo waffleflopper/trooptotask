@@ -172,11 +172,12 @@ describe('personnel import lane', () => {
 			expect(rows).toMatchObject([{ outcome: 'new', change: { op: 'create', rank, lastName, firstName } }]);
 		});
 
-		it('keeps a Rank column over the rank in the name, and uses the name when the Rank cell is empty', async () => {
-			const rows = await reviewCsv('Name,Rank\n"SGT SMITH, JOHN",CPL\n"SSG JONES, PAT",');
+		it('never splits a rank off the name when the file has a Rank column, even if that cell is empty', async () => {
+			const rows = await reviewCsv('Name,Rank\n"SGT SMITH, JOHN",CPL\n"Ab Rahman, Ali",SGT\n"SSG JONES, PAT",');
 			expect(rows).toMatchObject([
-				{ outcome: 'new', change: { rank: 'CPL', lastName: 'SMITH', firstName: 'JOHN' } },
-				{ outcome: 'new', change: { rank: 'SSG', lastName: 'JONES', firstName: 'PAT' } }
+				{ outcome: 'new', change: { rank: 'CPL', lastName: 'SGT SMITH', firstName: 'JOHN' } },
+				{ outcome: 'new', change: { rank: 'SGT', lastName: 'Ab Rahman', firstName: 'Ali' } },
+				{ outcome: 'fix' }
 			]);
 		});
 

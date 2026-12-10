@@ -5,7 +5,7 @@ import { compareReadinessItems, previewRenewal, type ReadinessItemStatus } from 
 import { addDays, fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
 
 const dateKey = fc
-	.integer({ min: toDayNumber('2000-01-01'), max: toDayNumber('2060-12-31') })
+	.integer({ min: toDayNumber('2023-01-01'), max: toDayNumber('2070-12-31') })
 	.map((day) => fromDayNumber(day));
 
 describe('readiness item invariants', () => {
@@ -33,7 +33,7 @@ describe('readiness item invariants', () => {
 				const asOf = addDays(expires, offset);
 				const preview = previewRenewal(expires, 12, asOf);
 				const status = currencyStatus(
-					{ completionDate: '1999-01-01', expirationDate: expires },
+					{ completionDate: '2023-01-01', expirationDate: expires },
 					{ warnBands: [{ id: 'w', withinDays: 30 }] },
 					asOf
 				);

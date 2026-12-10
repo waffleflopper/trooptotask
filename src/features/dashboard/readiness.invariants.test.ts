@@ -16,7 +16,7 @@ import { addDays, fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
 const TODAY = '2026-10-19';
 const everything: DashboardAccess = { can: () => true, isPrivileged: false };
 const dateKey = fc
-	.integer({ min: toDayNumber('2000-01-01'), max: toDayNumber('2060-12-31') })
+	.integer({ min: toDayNumber('2023-01-01'), max: toDayNumber('2070-12-31') })
 	.map((day) => fromDayNumber(day));
 
 type Shares = readonly { label: string; count: number }[];

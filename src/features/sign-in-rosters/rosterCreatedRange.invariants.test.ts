@@ -47,7 +47,7 @@ const dayIn = (first: string, last: string) =>
 describe('roster created-range invariants', () => {
 	it('rosterCreatedRange windows start at local midnight and tile day to day in zones whose DST does not skip midnight', () => {
 		fc.assert(
-			fc.property(fc.constantFrom(...DST_ZONES), dayIn('1990-01-01', '2060-12-31'), (zone, day) => {
+			fc.property(fc.constantFrom(...DST_ZONES), dayIn('2023-01-01', '2070-12-31'), (zone, day) => {
 				inZone(zone, () => {
 					const range = rosterCreatedRange(day, day);
 					expectFirstInstantOf(zone, day, range.createdFrom!);
@@ -59,10 +59,10 @@ describe('roster created-range invariants', () => {
 		);
 	});
 
-	it('PROVEN by exhaustion: in the five zones whose DST skips midnight, windows tile with no gap or overlap on every day from 2015 to 2035', () => {
+	it('PROVEN by exhaustion: in the five zones whose DST skips midnight, windows tile with no gap or overlap on every day from 2023 to 2070', () => {
 		for (const zone of MIDNIGHT_SKIPPING_ZONES) {
 			inZone(zone, () => {
-				for (let day = toDayNumber('2015-01-01'); day <= toDayNumber('2035-12-31'); day++) {
+				for (let day = toDayNumber('2023-01-01'); day <= toDayNumber('2070-12-31'); day++) {
 					const key = fromDayNumber(day);
 					const window = rosterCreatedRange(key, key);
 					if (

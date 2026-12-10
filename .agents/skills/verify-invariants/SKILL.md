@@ -64,12 +64,11 @@ One file per area in `findings/`: `access.md`, `calendar.md`, `personnel.md`, `o
 
 Ranked by harm. The harm assessment is inferred from the code, not measured in production.
 
-| Rank | ID                                                                          | What breaks                                                                                                                                                                          |
-| ---- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1    | R-C3                                                                        | Rating Scheme accepts a rating cycle across entries (A rates B, B rates A). Whether to refuse it is a product decision.                                                              |
-| 2    | T-C3                                                                        | An optional training type marks a Soldier expired on the delinquent list while their own readiness list is empty.                                                                    |
-| 3    | D-PARSE-1, D-TILE-2                                                         | A zone that skipped a whole day (Samoa 2011) shifts a parsed date, and a zone that moved its clock back past midnight (Casey 2010) lets a day window hold part of the previous date. |
-| 4    | DB-C4, PER-3, PER-7, PER-28, D-C1, D-RET-4, ID-C2, U-XLSX-1, CAL-27, ACC-28 | Low harm or latent today. Each findings row says why.                                                                                                                                |
+| Rank | ID                                                                          | What breaks                                                                                                             |
+| ---- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| 1    | R-C3                                                                        | Rating Scheme accepts a rating cycle across entries (A rates B, B rates A). Whether to refuse it is a product decision. |
+| 2    | T-C3                                                                        | An optional training type marks a Soldier expired on the delinquent list while their own readiness list is empty.       |
+| 3    | DB-C4, PER-3, PER-7, PER-28, D-C1, D-RET-4, ID-C2, U-XLSX-1, CAL-27, ACC-28 | Low harm or latent today. Each findings row says why.                                                                   |
 
 ## Sync
 

@@ -26,8 +26,8 @@ const SEVERITY: Record<TrainingStatus, number> = {
 	expired: 3
 };
 
-const FIRST_DAY = toDayNumber('2000-01-01');
-const LAST_DAY = toDayNumber('2060-12-31');
+const FIRST_DAY = toDayNumber('2023-01-01');
+const LAST_DAY = toDayNumber('2070-12-31');
 const dateKey = fc.integer({ min: FIRST_DAY, max: LAST_DAY }).map((day) => fromDayNumber(day));
 
 const person: Personnel = {

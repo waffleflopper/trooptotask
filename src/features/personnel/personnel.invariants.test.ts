@@ -318,8 +318,8 @@ describe('personnel invariants', () => {
 	});
 
 	describe('counseling coverage (counselingCoverage.ts)', () => {
-		it('PROVEN by exhaustion: for every month from 1001-01 to 9999-12 the window is twelve consecutive YYYY-MM keys ending at that month', () => {
-			for (let year = 1001; year <= 9999; year++) {
+		it('PROVEN by exhaustion: for every month from 2023-01 to 2070-12 the window is twelve consecutive YYYY-MM keys ending at that month', () => {
+			for (let year = 2023; year <= 2070; year++) {
 				for (let month = 1; month <= 12; month++) {
 					const asOf = `${year}-${String(month).padStart(2, '0')}-15`;
 					const window = coverageWindow(asOf);

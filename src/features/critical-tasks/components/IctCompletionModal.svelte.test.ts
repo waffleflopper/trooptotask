@@ -255,6 +255,25 @@ describe('IctCompletionModal', () => {
 			expect((screen.getByLabelText(/Validation Method/i) as HTMLSelectElement).value).toBe('Case Study');
 		});
 
+		it('starts the next task fresh when the task changes before saving', async () => {
+			const otherTask: IctTask = { ...task, id: 'task-2', taskCode: '181-105-1002', title: 'Litter carry' };
+			localStorage.setItem('t2t:critical-tasks:last-validation-method', 'Simulation');
+			const onSave = vi.fn().mockResolvedValue(undefined);
+			renderModal({ onSave, task: null, taskOptions: [task, otherTask] });
+
+			await fireEvent.click(screen.getByRole('button', { name: 'Critical Task' }));
+			await fireEvent.click(screen.getByRole('option', { name: /TCCC/ }));
+			await fireEvent.input(screen.getByLabelText(/Notes \(optional\)/i), { target: { value: 'For TCCC only' } });
+			await fireEvent.click(screen.getByRole('button', { name: 'Critical Task' }));
+			await fireEvent.click(screen.getByRole('option', { name: /Litter carry/ }));
+
+			expect((screen.getByLabelText(/Notes \(optional\)/i) as HTMLTextAreaElement).value).toBe('');
+			await fireEvent.click(screen.getByTestId('ict-completion-save'));
+			await waitFor(() => {
+				expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ ictTaskId: 'task-2', notes: null }), undefined);
+			});
+		});
+
 		it('keeps the stored values when editing an existing completion', () => {
 			localStorage.setItem('t2t:critical-tasks:last-validation-method', 'Simulation');
 			renderModal({ existingCompletion: existing });

@@ -91,7 +91,9 @@ describe('Organization platform membership provider boundary', () => {
 	});
 	it('does not turn a failed member page into an empty directory', async () => {
 		const provider = port(async () => Response.json({ code: '42501', message: 'private detail' }, { status: 403 }));
-		await expect(provider.listMembers(orgId)).rejects.toThrow();
+		const error = await provider.listMembers(orgId).catch((caught: unknown) => caught);
+		expect(error).toBeInstanceOf(Error);
+		expect((error as Error).message).not.toContain('private detail');
 	});
 	it.each([null, [{ user_id: 'invalid', email: null, role: 'member' }]])(
 		'rejects an unavailable or malformed member page %#',

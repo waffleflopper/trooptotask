@@ -172,6 +172,8 @@
 	});
 
 	$effect(() => {
+		void selectedPersonId;
+		void selectedTaskKey;
 		const completion = activeExistingCompletion;
 		const existingValidatedBy = completion?.validatedBy ?? '';
 

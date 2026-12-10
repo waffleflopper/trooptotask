@@ -94,13 +94,14 @@ reason) and `network arm-fail|arm-hold|arm-observe PAGE admin-inbox/resendSetup|
    what they wrote as an italic quote with a rule at its left, the rows `How they got here`, `Existing account`
    (`None with this email` for the seed) and `Same unit already here`, then `Approve and send setup link` and `Reject`
    with
-   `The setup link is good for 14 days. Approving does not create an Organization. They do that after setting up their account.`
+   `The setup link is good for 14 days. Approving does not create a Unit. They do that after setting up their account.`
    under them. Choose `Approve and send setup link`. Expected: the button shows busy and a second press sends nothing;
    afterwards the detail shows the Approved badge with no buttons, the row is gone from Open, and Done lists it with the
    outcome Approved. `$V platform-state` shows `approved`; `mail state` shows one setup email to that address;
    `$V platform-state` audit holds `access_request.approved` and `access_request.account_setup_link_sent` rows for the
    operator (the Activity page is a later slice).
-3. **Reject with a reason.** Select the `reject` request, choose `Reject`, type a unique reason and choose
+3. **Reject with a reason.** Select the `reject` request, choose `Reject`, type a unique reason, press Escape and
+   choose `Reject` again: the typed reason is still in the field (it lives in the page, not in the dialog). Then choose
    `Reject request`. Expected: the dialog closes only after the result; the request is `rejected`, its linked
    Organization invitation is `blocked`, and the audit holds an `access_request.rejected` row whose details carry the
    reason as `rejectionReason` (read it from the provider database; `platform-state` omits details). Failure:

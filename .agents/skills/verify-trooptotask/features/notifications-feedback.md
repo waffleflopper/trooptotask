@@ -41,7 +41,7 @@ about the current page, and dismiss global announcements without affecting anoth
   the real count. It disappears at zero.
 - `notification-recovery`: failed loads/writes remain recoverable, and delayed responses cannot populate another
   Organization's bell or choose its mutation target.
-- `feedback`: blank/cancel, categories, exact saved account/Organization/page context, failure retention and retry,
+- `feedback`: blank/cancel, a typed draft surviving Escape, an outside click and a sidebar click, categories, exact saved account/Organization/page context, failure retention and retry,
   denied foreign context, ignored completions after the submitting modal's scope retires, and Feedback opened from a
   failure toast's `Report error` with its read-only error reference.
 - `support-review-and-export`: Platform review preserves status/notes, and both Organization export formats retain
@@ -142,7 +142,10 @@ endpoints).
    separately from UI proof. An anonymous page cannot list/mutate notifications, submit feedback or dismiss
    announcements.
 6. **Feedback success and recovery.** Open Send Feedback, confirm blank/whitespace cannot submit and Cancel creates no
-   row. Submit a unique General Feedback message and verify one row with the signed-in user, selected Organization,
+   row. Dirty close: with the message empty, Escape and a click outside the modal each close it at once. Type a message,
+   then press Escape, click outside and click a sidebar link: the modal stays open with the text intact, the corner `Close`
+   X is gone and the page behind does not change. `Cancel` then closes it and creates no row. A failed submit keeps the
+   draft protected the same way. Submit a unique General Feedback message and verify one row with the signed-in user, selected Organization,
    server-derived Organization name, category, exact message and normalized current page. Capture modal closure,
    rendered success and reload. Repeat a representative Bug Report/Feature Request selection. Arm
    `network arm-fail PAGE feedback`; submit a new unique message. Expected: error, retained draft, enabled retry, no

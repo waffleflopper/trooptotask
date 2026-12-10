@@ -241,7 +241,7 @@
 			<p class="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
 				{typeName} · {dateTitle}
 			</p>
-			<Popover.Title class="font-display text-xl leading-tight font-bold tracking-wide uppercase">
+			<Popover.Title class="font-heading text-xl leading-tight font-bold tracking-wide uppercase">
 				Replace {replaced.prefix}
 				{replaced.name}
 			</Popover.Title>

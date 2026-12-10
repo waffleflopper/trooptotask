@@ -2,6 +2,7 @@ import js from '@eslint/js';
 import ts from 'typescript-eslint';
 import svelte from 'eslint-plugin-svelte';
 import globals from 'globals';
+import { plugin as shadcn } from '@shadcn/lint';
 import requireSettledEnhance from './scripts/eslint/require-settled-enhance.mjs';
 
 // The package root evaluates all ~7,300 icons, which costs every test file that reaches it about two seconds.
@@ -31,6 +32,31 @@ export default ts.config(
 		files: ['**/*.svelte'],
 		languageOptions: {
 			parserOptions: { parser: ts.parser }
+		}
+	},
+	{
+		// @shadcn/lint discovers components and the theme from components.json.
+		files: ['src/**/*.{svelte,ts}'],
+		plugins: { shadcn },
+		rules: {
+			'shadcn/no-raw-colors': 'error',
+			'shadcn/no-unknown-classes': [
+				'error',
+				{
+					// Marker classes emitted by shadcn-svelte components and svelte-sonner, and hooks that
+					// verify-trooptotask recipes select on. None of them carry styles.
+					allow: [
+						'cn-*',
+						'toaster',
+						'calendar',
+						'calendar-body',
+						'calendar-grid',
+						'virtual-row',
+						'virtual-row--*',
+						'personnel-row'
+					]
+				}
+			]
 		}
 	},
 	{

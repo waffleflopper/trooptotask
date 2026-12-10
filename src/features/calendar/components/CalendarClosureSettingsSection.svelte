@@ -188,7 +188,7 @@
 	{@const date = parseDate(day.date)}
 	<li class={['flex items-center gap-3 px-4 py-3', nested && 'bg-muted/30 pl-10']}>
 		<span class="flex w-16 shrink-0 items-baseline gap-1.5">
-			<span class="font-display text-xl leading-none font-bold tabular-nums">{date.getDate()}</span>
+			<span class="font-heading text-xl leading-none font-bold tabular-nums">{date.getDate()}</span>
 			<span class="font-mono text-[10px] tracking-wide text-muted-foreground uppercase">{getDayName(date)}</span>
 		</span>
 		<span class="min-w-0 flex-1 text-sm font-medium break-words">{day.name}</span>
@@ -225,7 +225,7 @@
 		<section class="flex flex-col gap-2" aria-labelledby="closures-month-{filterYear}-{group.monthIndex}">
 			<h4
 				id="closures-month-{filterYear}-{group.monthIndex}"
-				class="font-display text-sm font-bold tracking-wide uppercase"
+				class="font-heading text-sm font-bold tracking-wide uppercase"
 			>
 				{getMonthName(group.monthIndex)}
 			</h4>
@@ -249,7 +249,7 @@
 												row.days[0].date
 											)} to {formatDisplayDate(row.days[row.days.length - 1].date)}"
 										>
-											<span class="w-16 shrink-0 font-display text-xl leading-none font-bold tabular-nums">
+											<span class="w-16 shrink-0 font-heading text-xl leading-none font-bold tabular-nums">
 												{rangeDays(row.days)}
 											</span>
 											<span class="flex min-w-0 flex-1 flex-col gap-0.5">

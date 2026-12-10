@@ -19,9 +19,7 @@
 		<AppDialog.Header class="border-border border-b px-6 pt-5 pb-4">
 			<div class="flex items-start justify-between gap-6 pr-10">
 				<div class="min-w-0">
-					<AppDialog.Title
-						class="[font-family:'Barlow Condensed',sans-serif] text-2xl leading-none font-bold tracking-[0.02em]"
-					>
+					<AppDialog.Title class="font-heading text-2xl leading-none font-bold tracking-[0.02em]">
 						What's New
 					</AppDialog.Title>
 				</div>
@@ -45,9 +43,7 @@
 							>
 								Latest update
 							</p>
-							<h3
-								class="text-foreground m-0 [font-family:'Barlow Condensed',sans-serif] text-xl leading-tight font-bold tracking-[0.02em]"
-							>
+							<h3 class="text-foreground m-0 font-heading text-xl leading-tight font-bold tracking-[0.02em]">
 								{latest.title}
 							</h3>
 						</div>
@@ -79,9 +75,7 @@
 					{#each older as entry (entry.id)}
 						<article class="border-border border-b py-3 last:border-b-0">
 							<div class="mb-2 flex items-baseline justify-between gap-3">
-								<h4
-									class="text-foreground m-0 [font-family:'Barlow Condensed',sans-serif] text-base leading-tight font-semibold tracking-[0.02em]"
-								>
+								<h4 class="text-foreground m-0 font-heading text-base leading-tight font-semibold tracking-[0.02em]">
 									{entry.title}
 								</h4>
 								<span class="text-muted-foreground font-mono text-xs whitespace-nowrap"

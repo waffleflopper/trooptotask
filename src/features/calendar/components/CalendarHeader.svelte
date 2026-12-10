@@ -26,7 +26,7 @@
 </script>
 
 <div class="sticky top-0 z-10 bg-card">
-	<div class="date-headers overflow-hidden" bind:this={dateHeadersEl} style:padding-right={`${scrollbarWidth}px`}>
+	<div class="overflow-hidden" bind:this={dateHeadersEl} style:padding-right={`${scrollbarWidth}px`}>
 		<div
 			class="grid w-full min-w-[calc(var(--calendar-personnel-column-width)+(var(--calendar-cell-width)*var(--dates-count)))] grid-cols-[var(--calendar-personnel-column-width)_repeat(var(--dates-count),minmax(var(--calendar-cell-width),1fr))]"
 		>
@@ -54,7 +54,7 @@
 						<span class="font-mono text-[9px] font-semibold tracking-widest text-muted-foreground uppercase sm:text-xs">
 							{header.dayName}
 						</span>
-						<span class="font-display text-base leading-none font-bold text-foreground sm:text-lg"
+						<span class="font-heading text-base leading-none font-bold text-foreground sm:text-lg"
 							>{header.dayOfMonth}</span
 						>
 					</Button>

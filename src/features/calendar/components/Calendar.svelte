@@ -398,7 +398,7 @@
 				<CalendarRosterEmpty reason={rosterEmpty} class="min-h-52 border-0" {personnelHref} {onClearFilters} />
 			{:else}
 				<div
-					class="calendar-rows relative min-w-[calc(var(--calendar-personnel-column-width)+(var(--calendar-cell-width)*var(--dates-count)))]"
+					class="relative min-w-[calc(var(--calendar-personnel-column-width)+(var(--calendar-cell-width)*var(--dates-count)))]"
 					style:height={`${rosterLayout.totalHeight}px`}
 				>
 					{#if stuckBand}

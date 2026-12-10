@@ -66,7 +66,7 @@
 				<li data-date={day.dateKey}>
 					<AgendaDayCard today={day.today}>
 						{#snippet header()}
-							<h3 class="font-display text-sm font-bold text-foreground">{formatWeekdayDayMonth(day.dateKey)}</h3>
+							<h3 class="font-heading text-sm font-bold text-foreground">{formatWeekdayDayMonth(day.dateKey)}</h3>
 							{#if day.today}
 								<Badge mono>Today</Badge>
 							{/if}

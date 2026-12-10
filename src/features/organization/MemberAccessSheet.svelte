@@ -64,6 +64,7 @@
 
 	let loading = $state(false);
 	let nameSaving = $state(false);
+	let nameDirty = $state(false);
 	const busy = $derived(loading || nameSaving);
 	let requestError = $state<string | null>(null);
 	let errorMemberId = $state<string | null>(null);
@@ -110,7 +111,7 @@
 	}
 </script>
 
-<AppDialog.Root open={Boolean(member)} {busy} closeBlocked={changeCount > 0} onClose={close}>
+<AppDialog.Root open={Boolean(member)} {busy} closeBlocked={changeCount > 0 || nameDirty} onClose={close}>
 	{#if member}
 		<AppDialog.Content presentation="sheet" size="wide">
 			<AppDialog.Header class="gap-2 border-b-2 border-foreground px-5 pt-7 pb-5 sm:px-8">
@@ -133,6 +134,7 @@
 					{nameError}
 					blocked={loading}
 					bind:saving={nameSaving}
+					bind:dirty={nameDirty}
 					startEditing={!draft}
 				/>
 			{/key}

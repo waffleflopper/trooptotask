@@ -379,6 +379,18 @@ describe('closing the manage access sheet', () => {
 		expect(submitted).toEqual([]);
 	});
 
+	it.each(Object.entries(dismiss))('keeps a typed name open on %s until its Cancel', async (_name, act) => {
+		renderPage();
+		const { sheet } = await openSheet('alpha');
+		await fireEvent.click(within(sheet).getByRole('button', { name: /^(Edit|Add) name and rank/ }));
+		await fireEvent.input(within(sheet).getByLabelText('First name'), { target: { value: 'Jordan' } });
+		await act();
+		await pause();
+
+		expect(screen.getByRole('dialog')).toBe(sheet);
+		expect((within(sheet).getByLabelText('First name') as HTMLInputElement).value).toBe('Jordan');
+	});
+
 	it('closes again once the draft is changed back to what is saved', async () => {
 		renderPage();
 		const { sheet } = await openSheet('alpha');

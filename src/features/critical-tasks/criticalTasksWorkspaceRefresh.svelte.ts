@@ -12,10 +12,6 @@ export function takeArchivedCompletionsRefresh(): boolean {
 	return requested;
 }
 
-/**
- * Re-reads the Critical Tasks workspace. The workspace keeps only the latest completion per Soldier and task, so a
- * removal needs the server to say which earlier completion now stands in for it.
- */
 export function refreshCriticalTasksWorkspace(): void {
 	void invalidate('app:critical-tasks-data');
 }

@@ -54,7 +54,6 @@
 
 	type Draft = { mode: 'record' } | { mode: 'correct'; id: string };
 
-	// A new completion opens on the viewer's today (`asOf`) and the method this browser saved last.
 	let defaultMethod = $state(lastValidationMethod());
 	let selectedTaskId = $state(untrack(() => taskId) ?? '');
 	let draft = $state<Draft>({ mode: 'record' });
@@ -158,7 +157,6 @@
 	}
 
 	async function refreshAfterChange() {
-		// The matrix and the Soldier's record read the same completions; refresh both from the server.
 		refreshCriticalTasksWorkspace();
 		await onSaved();
 	}

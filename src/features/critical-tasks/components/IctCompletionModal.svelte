@@ -59,7 +59,6 @@
 
 	let selectedPersonnelId = $state('');
 	let selectedTaskId = $state('');
-	// A new completion opens on the viewer's today and the method this browser saved last.
 	const defaultDate = formatToday();
 	const defaultMethod: string = lastValidationMethod();
 	let completionDate = $state(defaultDate);

@@ -22,7 +22,6 @@ export function correctCriticalTaskValidation(
 	return send(orgId, 'PUT', { id, ...validation });
 }
 
-/** Throws the server's refusal (for example archived history) so the caller can show it. */
 export function removeCriticalTaskValidation(orgId: string, id: string): Promise<void> {
 	return send(orgId, 'DELETE', { id });
 }

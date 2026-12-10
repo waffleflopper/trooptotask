@@ -231,7 +231,6 @@ describe('IctCompletionModal', () => {
 
 			expect((screen.getByLabelText(/Validation Method/i) as HTMLSelectElement).value).toBe('Simulation');
 			expect(screen.getByText('May 1, 2026')).toBeTruthy();
-			// An untouched form can still be dismissed; a closeBlocked dialog hides its close button.
 			expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
 
 			await fireEvent.click(screen.getByTestId('ict-completion-save'));

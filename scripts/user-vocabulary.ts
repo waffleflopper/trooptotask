@@ -1,5 +1,3 @@
-// Finds the words users must not read ("Organization", "Evals", "MFA") inside string literals, template text and
-// markup text. Identifiers, routes, SQL column lists, comments and console logs are not user-visible.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
@@ -27,7 +25,6 @@ function* sourceFiles(directory: string, includeTests: boolean): Generator<strin
 	}
 }
 
-/** True when the banned word survives once snake_case column names and `organizations(...)` embeds are removed. */
 export function readsAsProse(text: string): boolean {
 	if (/^\S*$/.test(text) && !/^(?:[A-Z][a-z]+|MFA)$/.test(text)) return false; // a bare lowercase token is a key or a value
 	const withoutIdentifiers = text.replace(/\b\w*_\w*\b/g, '').replace(/organizations?[:(!]/gi, '');
@@ -95,7 +92,6 @@ function scanSvelte(file: string, source: string, found: VocabularyFinding[], ro
 
 const IGNORE_MARKER = 'user-vocabulary-ignore';
 
-/** A literal the code must keep verbatim (text the database raises and the code compares) says so on the line above. */
 function ignored(source: string, start: number): boolean {
 	const lines = source.slice(0, start).split('\n');
 	const here = lines[lines.length - 1] ?? '';

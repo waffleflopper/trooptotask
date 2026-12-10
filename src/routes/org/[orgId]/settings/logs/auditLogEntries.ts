@@ -40,7 +40,7 @@ const AREA_BY_PREFIX = byArea({
 		'calendar_tasking.'
 	],
 	Onboarding: ['onboarding'],
-	Evals: ['rating_scheme.'],
+	Evaluations: ['rating_scheme.'],
 	Rosters: ['sign_in_roster.'],
 	Personnel: ['personnel.'],
 	Groups: ['group.', 'pinned_group.'],

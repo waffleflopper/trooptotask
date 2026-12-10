@@ -368,7 +368,7 @@ export async function inviteOrganizationMembers(
 				message:
 					emails.length === 1
 						? `"${input.actorEmail ?? ''}" invited "${emails[0]}" to the unit.`
-						: `"${input.actorEmail ?? ''}" invited ${emails.length} people to the organization: ${emails.join(', ')}.`,
+						: `"${input.actorEmail ?? ''}" invited ${emails.length} people to the unit: ${emails.join(', ')}.`,
 				link: `/org/${ports.auth.orgId}/settings/general`
 			});
 		} catch (error) {

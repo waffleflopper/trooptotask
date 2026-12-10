@@ -27,7 +27,7 @@ function* sourceFiles(directory: string, includeTests: boolean): Generator<strin
 
 export function readsAsProse(text: string): boolean {
 	if (/^\S*$/.test(text) && !/^(?:[A-Z][a-z]+|MFA)$/.test(text)) return false; // a bare lowercase token is a key or a value
-	const withoutIdentifiers = text.replace(/\b\w*_\w*\b/g, '').replace(/organizations?[:(!]/gi, '');
+	const withoutIdentifiers = text.replace(/\b\w*_\w*\b/g, '').replace(/organizations?(?:[(!]|:(?=\S))/gi, '');
 	return BANNED.test(withoutIdentifiers);
 }
 
@@ -44,7 +44,12 @@ function scanTypeScript(file: string, source: string, found: VocabularyFinding[]
 		const isModuleSpecifier =
 			isText &&
 			(ts.isImportDeclaration(node.parent) || ts.isExportDeclaration(node.parent) || ts.isLiteralTypeNode(node.parent));
-		if (isText && !isModuleSpecifier && readsAsProse(node.text)) {
+		const isLabelKey =
+			ts.isIdentifier(node) &&
+			ts.isPropertyAssignment(node.parent) &&
+			node.parent.name === node &&
+			/^[A-Z]/.test(node.text);
+		if ((isText && !isModuleSpecifier && readsAsProse(node.text)) || (isLabelKey && BANNED.test(node.text))) {
 			const start = node.getStart(sourceFile);
 			if (!ignored(source, start)) found.push(finding(root, file, source, start, node.getEnd(), node.text));
 		}

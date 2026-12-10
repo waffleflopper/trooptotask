@@ -35,6 +35,7 @@ import {
 	CHAIN_ROLE_FIELDS,
 	describeChainProblem,
 	findChainProblems,
+	isOpenEvaluation,
 	type ChainRole,
 	type RatingChain
 } from '../utils/ratingChain';
@@ -177,7 +178,7 @@ function editedRoles(patch: RatingSchemePatchValues, current: RatingChain): Chai
 
 /**
  * Refuses a loop or a lower-ranked rater in the roles this save sets. A violation the save does not
- * touch stays as it is, and Rating Scheme only warns about it. Archived entries are exempt.
+ * touch stays as it is, and Rating Scheme only warns about it. Archived and completed entries are exempt.
  */
 async function requireValidRatingChain(
 	ctx: RatingSchemeEntryWriteContext,
@@ -190,8 +191,9 @@ async function requireValidRatingChain(
 	if (!ctx.personnelRatingSchemeRoster) throw new Error('Personnel Rating Scheme roster provider unavailable');
 
 	const entries = await ctx.ratingScheme.listWorkspace();
-	if (entries.find((entry) => entry.id === entryId)?.archivedAt) return;
-	const others = entries.filter((entry) => entry.archivedAt === null && entry.id !== entryId);
+	const saved = entries.find((entry) => entry.id === entryId);
+	if (saved && !isOpenEvaluation(saved)) return;
+	const others = entries.filter((entry) => isOpenEvaluation(entry) && entry.id !== entryId);
 
 	const roster = ctx.personnelRatingSchemeRoster;
 	const ranked = await roster.findEvaluatorSubjects(ctx.auth, [chain.ratedPersonId, ...raters]);

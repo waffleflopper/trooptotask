@@ -27,7 +27,7 @@ Scheme access is independently grantable without Personnel access.
   sheet, whatever its step, and Restore returns it. An archived entry reads Archived instead of a due text, and counts in
   no due bucket, the `active` count or the Dashboard.
 - Rating chain rules. A save is refused when it makes a rating loop (X rates Y through any chain role while Y rates X
-  through any role, or a longer ring of active entries) or sets a chain role to someone of lower grade than the rated
+  through any role, or a longer ring of entries that are neither archived nor completed) or sets a chain role to someone of lower grade than the rated
   Soldier. Equal grade is allowed, and a civilian, custom, unknown or typed-name member is not compared. An existing
   entry that already breaks a rule stays, shows a plain warning line (Grouped and Table), and still saves a change that
   leaves the chain roles alone.

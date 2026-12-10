@@ -115,6 +115,15 @@ describe('Rating Scheme refuses a rating loop', () => {
 		).resolves.toMatchObject({ ratedPersonId: JONES, raterPersonId: SMITH });
 	});
 
+	it('only for open entries: a completed evaluation cannot close a loop after a promotion', async () => {
+		const ctx = contextWith({});
+		seedEntry(ctx, E1, { rated_person_id: SMITH, rater_person_id: JONES, workflow_status: 'completed' });
+
+		await expect(
+			createRatingSchemeEntry(ctx, { ...period, ratedPersonId: JONES, raterPersonId: SMITH })
+		).resolves.toMatchObject({ ratedPersonId: JONES, raterPersonId: SMITH });
+	});
+
 	it('only for people: a typed name is not a person, and rating oneself is the self-rating rule, not a loop', async () => {
 		const ctx = contextWith({});
 		seedEntry(ctx, E1, { rated_person_id: SMITH, rater_person_id: JONES });

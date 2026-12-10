@@ -27,6 +27,11 @@ export type ChainProblem =
 
 type NamedPerson = Parameters<typeof personShortName>[0];
 
+/** Archived and completed evaluations are history, so the chain rules ignore them. */
+export function isOpenEvaluation(entry: Pick<RatingSchemeEntry, 'archivedAt' | 'workflowStatus'>): boolean {
+	return entry.archivedAt === null && entry.workflowStatus !== 'completed';
+}
+
 /** The people in `roles` on the chain, other than the rated person, each once. */
 function ratersIn(chain: RatingChain, roles: readonly ChainRole[]): string[] {
 	const ids = roles.map((role) => chain[CHAIN_ROLE_FIELDS[role]]);
@@ -120,7 +125,7 @@ export function ratingChainWarnings(
 	personnel: readonly PersonnelLookup[]
 ): Map<string, string[]> {
 	const people = new Map(personnel.map((person) => [person.id, person]));
-	const active = entries.filter((entry) => entry.archivedAt === null);
+	const active = entries.filter(isOpenEvaluation);
 	const warnings = new Map<string, string[]>();
 	for (const entry of active) {
 		const problems = findChainProblems(entry, active, CHAIN_ROLES, (id) => people.get(id)?.rank);

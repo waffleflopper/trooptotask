@@ -63,7 +63,8 @@ footer has `Remove from <unit>` on the left and `Cancel` with `Save <n> changes`
 control wraps under its label and stays right-aligned. While the draft matches the saved access, Escape and an outside
 click close the sheet without saving. Once any role, preset, area, or Groups choice differs from what is saved, Escape, an
 outside click and a sidebar click leave the sheet open with the draft intact and the corner `Close` X is gone; `Cancel`
-discards the draft, and changing the choices back to the saved ones lets Escape close it again. A save returns focus to
+discards the draft, and changing the choices back to the saved ones lets Escape close it again. A name typed in the
+sheet's `Name` editor holds the sheet open the same way until the editor's own `Cancel`. A save returns focus to
 the row's `Manage` button. Below `md` the table keeps the member and actions columns and moves both lanes under the email.
 `Remove` lives in the row's `More actions for <email>` menu. For ownership, open `Settings` → `Danger Zone`, choose an
 eligible member under `Transfer ownership`, click `Transfer`, type that member's email in `Type <email> to confirm` in

@@ -577,8 +577,10 @@ personnel_ict_completions orgA id <ID>` shows Baker's `personnel_id` on the same
     - _Defaults._ Choose `Record completion` on the matrix. `Completion Date` reads today's date in the browser's day and
       `Validation Method` reads `Select validation method`. Close with the dialog's close button (no discard prompt:
       an untouched form is not dirty). Reopen, choose Able and All-MOS, pick `Demonstration`, Save. Reopen
-      `Record completion` and choose Baker and All-MOS: the date is today and the method is `Demonstration`; choose
-      another method and the close button disappears (the form is dirty), then Cancel. Open an existing completion with
+      `Record completion` and choose Baker and All-MOS: the date is today and the method is `Demonstration`, and the
+      close button is gone because choosing a person and task makes the form dirty; Cancel. The Person, Critical Task
+      and Validation Method options are not in the accessibility snapshot: type in each combobox's search field and
+      press Enter, or `tool fill` the combobox by its UID. Open an existing completion with
       `Edit`: it keeps its stored date and method, not the defaults. Repeat from Able's individual record
       (`Record completion` on a task row) and from Able's Readiness drawer (`Record completion` on a task): the date is
       the viewer's day (`asOf`) and the method is the last saved one.

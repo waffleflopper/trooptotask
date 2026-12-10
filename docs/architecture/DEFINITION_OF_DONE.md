@@ -18,6 +18,8 @@ Add a test only when a realistic bug would fail it and types, lint, svelte-check
 
 Don't add tests for timers or debounce, rendering, focus and other DOM basics, shapes the types already prove, small formatting helpers, calls to your own mocks, or test helpers. Cover a parameter matrix with one case per distinct rule. Each new test file costs import and setup time on every CI run, so add a case to an existing file when one fits.
 
+`npm run gate` holds browser-environment test files, fake-timer advancing and `waitFor` calls to the counts in `scripts/test-budget.json`. Raise a count only when the PR body names the bug that only the new test catches. [purge-low-signal-tests](../../.agents/skills/purge-low-signal-tests/SKILL.md) holds the full rules Robert's periodic purge applies.
+
 ## Computer-use flow evidence
 
 For changed user journeys, drive the affected flows with [verify-trooptotask](../../.agents/skills/verify-trooptotask/SKILL.md). Derive expected results from the requirement, not from what the app does. Keep baseline and final observations distinct. Record role, scope, steps, and expected and observed results, including denied and error states, keyboard and focus behavior, and persistence after reload where relevant.

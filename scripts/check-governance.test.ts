@@ -11,6 +11,10 @@ const governance = require('./check-governance.mjs') as {
 	): string[];
 	collectPermissionPatterns(content: string): string[];
 	collectSupabaseConfigSecretIssues(toml: string, isTrackedFile: (file: string) => boolean): string[];
+	collectTestBudgetIssues(
+		testFiles: Array<{ path: string; content: string }>,
+		budget: Record<string, number>
+	): string[];
 	hasRouteAdminProviderUsage(content: string): boolean;
 	hasRouteSupabaseUsage(content: string): boolean;
 };
@@ -231,5 +235,29 @@ describe('Supabase config secret governance', () => {
 			'supabase/config.toml auth.signing_keys_path points at a committed file'
 		]);
 		expect(issues('[auth]\nsigning_keys_path = "./untracked.json"')).toEqual([]);
+	});
+});
+
+describe('test budget governance', () => {
+	const call = (name: string) => `await ${name}(() => x);`;
+	const files = [
+		{
+			path: 'a.test.ts',
+			content: [`// @vitest-environment ${'happy-dom'}`, call('waitFor'), call('vi.waitFor')].join('\n')
+		},
+		{ path: 'b.test.ts', content: call('vi.advanceTimersByTime') }
+	];
+
+	it('accepts a suite that matches its budget', () => {
+		const budget = { browserEnvironmentFiles: 1, fakeTimerAdvanceFiles: 1, waitForCalls: 2 };
+		expect(governance.collectTestBudgetIssues(files, budget)).toEqual([]);
+	});
+
+	it('refuses growth and asks to lower a budget the suite has dropped below', () => {
+		const budget = { browserEnvironmentFiles: 0, fakeTimerAdvanceFiles: 2, waitForCalls: 2 };
+		const issues = governance.collectTestBudgetIssues(files, budget);
+		expect(issues).toHaveLength(2);
+		expect(issues[0]).toMatch(/browserEnvironmentFiles is 1, over the 0/);
+		expect(issues[1]).toMatch(/fakeTimerAdvanceFiles fell to 1. Lower it from 2/);
 	});
 });

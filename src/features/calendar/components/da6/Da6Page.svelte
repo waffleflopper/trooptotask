@@ -75,7 +75,7 @@
 						{@render today()}
 						<ButtonGroup.Root aria-label="DA 6 month">
 							{@render previous()}
-							{@render monthPicker({ variant: 'outline', size: 'sm', class: 'font-display tracking-wide uppercase' })}
+							{@render monthPicker({ variant: 'outline', size: 'sm', class: 'font-heading tracking-wide uppercase' })}
 							{@render next()}
 						</ButtonGroup.Root>
 					</div>

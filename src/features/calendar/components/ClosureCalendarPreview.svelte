@@ -59,7 +59,7 @@
 						<span class="font-mono text-[9px] font-semibold tracking-widest text-muted-foreground uppercase">
 							{header.dayName.slice(0, 1)}
 						</span>
-						<span class="font-display text-sm leading-none font-bold">{header.dayOfMonth}</span>
+						<span class="font-heading text-sm leading-none font-bold">{header.dayOfMonth}</span>
 					</div>
 				{/each}
 			</div>

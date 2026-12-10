@@ -159,7 +159,7 @@ describe('Feedback staff commands', () => {
 			});
 			expect(deps.github.createIssue).toHaveBeenCalledWith({
 				title: 'Calendar problem',
-				description: `Calendar selection disappeared${includeOrganization ? '\n\nOrganization: Private Organization' : ''}`,
+				description: `Calendar selection disappeared${includeOrganization ? '\n\nUnit: Private Organization' : ''}`,
 				labels: ['bug', 'user-feedback']
 			});
 			expect(state.detail.issue).toEqual(issue);

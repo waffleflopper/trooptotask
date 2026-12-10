@@ -96,7 +96,7 @@
 										<Field.Label for="feedback-issue-organization">Include the Unit name</Field.Label>
 										{#if includeOrganization}
 											<Field.Description>
-												Adds “Organization: {organizationName}” to the end of the issue.
+												Adds “Unit: {organizationName}” to the end of the issue.
 											</Field.Description>
 										{/if}
 									</Field.Content>

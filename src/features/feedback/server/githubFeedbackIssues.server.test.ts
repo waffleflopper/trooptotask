@@ -21,7 +21,7 @@ describe('Feedback GitHub issues', () => {
 			includeOrganization: false
 		});
 		const included = buildFeedbackIssuePrefill(source, true);
-		expect(included.description).toContain('Organization: Private Organization');
+		expect(included.description).toContain('Private Organization');
 		expect(included.description).not.toContain('private@example.test');
 		expect(included.description).not.toContain('Private Person');
 	});

@@ -18,7 +18,7 @@ export async function readOrganizationMembershipAccess(
 		console.error('[organization-membership] Failed to load membership row:', sanitizeErrorForLog(membershipError));
 		error(500, 'Internal server error');
 	}
-	if (!data) error(403, 'You are not a member of this organization');
+	if (!data) error(403, 'You are not a member of this unit');
 	assertNormalizedMembershipFacts(data);
 	return data;
 }
@@ -34,7 +34,7 @@ export async function readOrganizationMembershipForRequest(
 		})
 		.single();
 
-	if (!data) error(403, 'Not a member of this organization');
+	if (!data) error(403, 'Not a member of this unit');
 	assertNormalizedMembershipFacts(data);
 	return data;
 }

@@ -35,7 +35,7 @@ counts training requirements and critical tasks that need attention.
 - `readiness-rail`: Evaluation, Loss and Onboarding blocks beside the tables.
 - `readiness-sources`: each of the five sources streams and fails on its own. A failed or denied source reads
   `Couldn't check <source>. Reload the page to try again.` and never reads as clear. Organization switches that disable
-  Training, Critical Tasks, Evals or Onboarding omit their blocks without an error; Loss still renders.
+  Training, Critical Tasks, Evaluations or Onboarding omit their blocks without an error; Loss still renders.
 - `readiness-badge`: the layout streams the badge, counting only training and critical-task problems. Only failures
   of those two sources make it incomplete; evaluation, loss and onboarding failures do not. Complete:
   `N item(s) need(s) attention`, hidden at zero. Incomplete:
@@ -56,7 +56,7 @@ counts training requirements and critical tasks that need attention.
 ## How to get to it (user POV)
 
 Choose `Personnel`, open a Person, then choose the `Readiness` tab under the record header. Choose a row anywhere, its
-title, detail line or an empty cell, to open its drawer, or `Log completion` and `Record validation` for the picker.
+title, detail line or an empty cell, to open its drawer, or `Log completion` and `Record completion` for the picker.
 
 ## Driving it with verify:app
 

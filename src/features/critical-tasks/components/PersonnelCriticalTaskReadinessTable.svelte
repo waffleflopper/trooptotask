@@ -48,7 +48,7 @@
 >
 	{#snippet action()}
 		{#if onRecord}
-			<Button variant="outline" onclick={onRecord}>Record validation</Button>
+			<Button variant="outline" onclick={onRecord}>Record completion</Button>
 		{/if}
 	{/snippet}
 	{#snippet footerEnd()}

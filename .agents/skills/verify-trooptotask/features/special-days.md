@@ -129,7 +129,7 @@ unsuccessful request.
 7. **Denied add.** In Settings open `New closure`, name `Verification Denied <tag>`, choose a free weekday in December
    and run `$V calendar-grant calendarConfigure view` while the composer stays open. Click `Add 1 day`. The route
    answers `403`, the toast reads
-   `You don't have permission. This requires Calendar can manage permissions. Talk to your organization owner or admin.`,
+   `You don't have permission. This requires Calendar can manage permissions. Talk to your unit owner or admin.`,
    the composer stays open with the name and dates, and `$V rows special_days orgA name 'Verification Denied <tag>'` is
    empty. Restore with `$V calendar-grant calendarConfigure restore`, then press Escape inside the form and confirm
    `Discard changes?`. Cancel closes a changed draft without asking.

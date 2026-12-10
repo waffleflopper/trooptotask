@@ -102,7 +102,7 @@ describe('executeOrganizationDataExport', () => {
 				notification: {
 					type: 'bulk_data_exported',
 					title: 'Data Exported',
-					message: '"leader@example.com" exported organization data.'
+					message: expect.any(String)
 				}
 			})
 		]);

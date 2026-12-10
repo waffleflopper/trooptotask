@@ -1,13 +1,13 @@
 import { buildRequestError } from '$lib/stores/core';
 import type { PersonnelIctCompletionCreate } from './contracts';
 
-async function send(orgId: string, method: 'POST' | 'PUT', body: Record<string, unknown>): Promise<void> {
+async function send(orgId: string, method: 'POST' | 'PUT' | 'DELETE', body: Record<string, unknown>): Promise<void> {
 	const response = await fetch(`/org/${orgId}/api/personnel-ict-completions`, {
 		method,
 		headers: { 'content-type': 'application/json' },
 		body: JSON.stringify(body)
 	});
-	if (!response.ok) throw await buildRequestError(response, method, 'critical task validation');
+	if (!response.ok) throw await buildRequestError(response, method, 'critical task completion');
 }
 
 export function recordCriticalTaskValidation(orgId: string, validation: PersonnelIctCompletionCreate): Promise<void> {
@@ -20,4 +20,8 @@ export function correctCriticalTaskValidation(
 	validation: Omit<PersonnelIctCompletionCreate, 'personnelId' | 'ictTaskId'>
 ): Promise<void> {
 	return send(orgId, 'PUT', { id, ...validation });
+}
+
+export function removeCriticalTaskValidation(orgId: string, id: string): Promise<void> {
+	return send(orgId, 'DELETE', { id });
 }

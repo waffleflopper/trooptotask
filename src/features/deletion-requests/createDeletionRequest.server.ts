@@ -4,6 +4,7 @@ import { fail } from '$lib/errors';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { requireIdentityOwnedPolicy } from '$lib/access/index.server';
 import type { NotificationDeliveryPort } from '$features/notifications/contracts';
+import { requestSubject } from '$lib/utils/requestSubject';
 import type { DeletionRequest, DeletionRequestResourceType } from './contracts';
 import type { DeletionRequestSubmissionPort } from './contracts.server';
 import { AUDIT_RESOURCE, fireAndForgetNotification, isSupportedResourceType } from './deletionRequestSupport.server';
@@ -67,7 +68,7 @@ export async function createDeletionRequest(
 		ctx.notifications.notifyAdmins(ctx.auth.orgId, ctx.auth.userId, {
 			type: 'deletion_request_pending',
 			title: `${isPersonnel ? 'Archival' : 'Deletion'} Request`,
-			message: `${input.userEmail} requested to ${actionWord} "${input.resourceDescription}". Review in Unit settings.`,
+			message: `${input.userEmail} requested to ${actionWord} "${requestSubject(input.resourceType, input.resourceDescription)}". Review in Unit settings.`,
 			link: `/org/${ctx.auth.orgId}/settings/general`
 		})
 	);

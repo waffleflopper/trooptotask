@@ -193,19 +193,19 @@
 								id="event-host-organization"
 								value="organization"
 								title="We are hosting"
-								description={`${orgName ?? 'This organization'} runs it`}
+								description={`${orgName ?? 'This unit'} runs it`}
 							/>
 							<RadioGroup.Card
 								id="event-host-external"
 								value="external"
-								title="Another organization"
+								title="Another unit"
 								description="Tracked here for awareness and taskings"
 							/>
 						</RadioGroup.Root>
 						{#if hostKind === 'external'}
 							<div class="grid gap-3 rounded-md bg-muted p-3 sm:grid-cols-2">
 								<Field.Root>
-									<Field.Label for="event-host-name" class="text-[13px]">Hosting organization</Field.Label>
+									<Field.Label for="event-host-name" class="text-[13px]">Hosting unit</Field.Label>
 									<Input id="event-host-name" autocomplete="off" placeholder="e.g., 1-1 BN" bind:value={hostName} />
 									{#if problems['host.name']}<Field.Error>{problems['host.name']}</Field.Error>{/if}
 								</Field.Root>

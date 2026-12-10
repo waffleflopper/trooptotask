@@ -208,10 +208,10 @@ export async function requireGovernancePolicy(
 
 function policyDenialMessage(reasonCode: PolicyReasonCode): string {
 	if (reasonCode === 'denied:owner-only') {
-		return 'Only the organization owner can perform this action';
+		return 'Only the unit owner can perform this action';
 	}
 
-	return 'This action requires an organization admin or owner role';
+	return 'This action requires a unit admin or owner role';
 }
 
 interface IdentityPolicyPorts {
@@ -309,7 +309,7 @@ function routePolicyDenialMessage(decision: PolicyDecision, scopeSet?: AdvisoryG
 	}
 
 	if (decision.reasonCode === 'denied:owner-only') {
-		return 'Only the organization owner can perform this action';
+		return 'Only the unit owner can perform this action';
 	}
 
 	if (decision.reasonCode === 'denied:missing-capability') {
@@ -326,7 +326,7 @@ function missingCapabilityMessage(decision: PolicyDecision): string {
 
 	const lane = featureLaneLabel(decision.matchedCapability.lane);
 	const permission = capabilityPermissionLabel(decision.matchedCapability.required);
-	return `You don't have permission. This requires ${lane} ${permission} permissions. Talk to your organization owner or admin.`;
+	return `You don't have permission. This requires ${lane} ${permission} permissions. Talk to your unit owner or admin.`;
 }
 
 function featureLaneLabel(lane: string): string {
@@ -334,7 +334,7 @@ function featureLaneLabel(lane: string): string {
 		case 'criticalTasks':
 			return 'Critical Tasks';
 		case 'ratingScheme':
-			return 'Evals';
+			return 'Evaluations';
 		default:
 			return lane.charAt(0).toUpperCase() + lane.slice(1);
 	}

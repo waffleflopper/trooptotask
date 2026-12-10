@@ -106,11 +106,11 @@ async function requireEvaluatorReferences(
 	});
 	if (!ids.length) return;
 	if (!ids.every(validateUUID)) {
-		throw new RequestFailure(400, 'Evaluators must belong to this Organization');
+		throw new RequestFailure(400, 'Evaluators must belong to this Unit');
 	}
 	if (!ctx.personnelRatingSchemeRoster) throw new Error('Personnel Rating Scheme roster provider unavailable');
 	if (!(await ctx.personnelRatingSchemeRoster.hasEvaluatorReferences(ctx.auth, ids))) {
-		throw new RequestFailure(400, 'Evaluators must belong to this Organization');
+		throw new RequestFailure(400, 'Evaluators must belong to this Unit');
 	}
 }
 

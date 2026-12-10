@@ -62,7 +62,7 @@ const reasonNote: RegistryEntry['note'] = (s) => {
 	const reason = s.currentOrganizationSuspensionReason ?? (s.organizationScoped ? null : text(s.details.reason));
 	return reason ? `Reason: ${reason}` : null;
 };
-const mfaRequired = () => 'Recent MFA was required';
+const mfaRequired = () => 'Recent two-factor was required';
 
 const organizationEntry = (verb: string): RegistryEntry => ({
 	...entry(null, 'info', (s) => `${s.actor} ${verb}`),
@@ -156,19 +156,19 @@ const REGISTRY: Record<string, RegistryEntry> = {
 	'admin.user.resend_invite': entry('accounts', 'info', (s) => `${s.actor} resent the invite to ${s.target}`),
 	suspend_org: {
 		...entry('organizations', 'critical', (s) => `${s.actor} suspended ${s.target}`, reasonNote),
-		organizationSentence: 'A platform operator suspended the Organization'
+		organizationSentence: 'A platform operator suspended the Unit'
 	},
 	unsuspend_org: {
 		...entry('organizations', 'warning', (s) => `${s.actor} unsuspended ${s.target}`, reasonNote),
-		organizationSentence: 'A platform operator lifted the Organization suspension'
+		organizationSentence: 'A platform operator lifted the Unit suspension'
 	},
 	'admin.org.gift_tier': {
 		...entry(null, 'info', (s) => `${s.actor} changed the plan for ${s.target}`),
-		organizationSentence: 'A platform operator changed the Organization plan'
+		organizationSentence: 'A platform operator changed the Unit plan'
 	},
 	'admin.org.transfer_ownership': {
 		...entry('organizations', 'critical', (s) => `${s.actor} transferred ownership of ${s.target}`),
-		organizationSentence: 'A platform operator transferred ownership of the Organization'
+		organizationSentence: 'A platform operator transferred ownership of the Unit'
 	},
 	'admin.org.membership_authorization_denied': entry(
 		'security',
@@ -217,10 +217,10 @@ const REGISTRY: Record<string, RegistryEntry> = {
 	'member.name_changed': organizationEntry('named a member'),
 	'organization_invitation.accepted': organizationEntry('accepted an invitation'),
 	'organization_invitation.declined': organizationEntry('declined an invitation'),
-	'org.renamed': organizationEntry('renamed the Organization'),
-	'org.url_slug_updated': organizationEntry("changed the Organization's web address"),
-	'organization.settings_updated': organizationEntry("changed the Organization's settings"),
-	'org.ownership_transferred': organizationEntry('transferred ownership of the Organization'),
+	'org.renamed': organizationEntry('renamed the Unit'),
+	'org.url_slug_updated': organizationEntry("changed the Unit's web address"),
+	'organization.settings_updated': organizationEntry("changed the Unit's settings"),
+	'org.ownership_transferred': organizationEntry('transferred ownership of the Unit'),
 	'sign_in_roster.created': organizationEntry('created a sign-in roster'),
 	'sign_in_roster.deleted': organizationEntry('deleted a sign-in roster'),
 	'status_type.created': organizationEntry('added a status type'),
@@ -258,7 +258,7 @@ const SHORT_ID_LENGTH = 8;
 const shortId = (id: string) => id.slice(0, SHORT_ID_LENGTH);
 const RESOURCE_NOUNS: Record<string, string> = {
 	user: 'User',
-	organization: 'Organization',
+	organization: 'Unit',
 	access_request: 'Access request',
 	feedback: 'Feedback',
 	platform_announcement: 'Announcement',
@@ -303,7 +303,7 @@ const FIELD_LABELS: Record<string, string> = {
 	reason: 'Reason',
 	fromUserId: 'Previous owner ID',
 	toUserId: 'New owner ID',
-	orgName: 'Organization name',
+	orgName: 'Unit name',
 	targetEmail: 'Target email',
 	blockedInvitationCount: 'Invitations blocked'
 };
@@ -368,7 +368,7 @@ function describeActivityEvent(
 		...(text(details.targetName) || event.resourceId
 			? [{ label: 'Target', value: text(details.targetName) ?? event.resourceId! }]
 			: []),
-		...(event.orgId ? [{ label: 'Organization', value: event.orgName ?? event.orgId }] : []),
+		...(event.orgId ? [{ label: 'Unit', value: event.orgName ?? event.orgId }] : []),
 		...flattenDetails(details),
 		...(event.ipAddress ? [{ label: 'IP address', value: event.ipAddress }] : [])
 	];
@@ -401,7 +401,7 @@ export function describeAuditEvent(
 		return known
 			? known.sentence({
 					actor,
-					target: 'the Organization',
+					target: 'the Unit',
 					details: {},
 					organizationScoped: true,
 					currentOrganizationSuspensionReason: null

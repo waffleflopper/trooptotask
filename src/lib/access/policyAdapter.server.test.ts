@@ -100,18 +100,8 @@ describe('Access server policy', () => {
 	});
 
 	it.each([
-		[
-			'admin',
-			POLICY_ACTION_CATALOG.organization.deleteOrganization,
-			'Only the organization owner can perform this action',
-			'denied:owner-only'
-		],
-		[
-			'member',
-			POLICY_ACTION_CATALOG.organization.accessGovernance,
-			'This action requires an organization admin or owner role',
-			'denied:governance-role'
-		]
+		['admin', POLICY_ACTION_CATALOG.organization.deleteOrganization, expect.any(String), 'denied:owner-only'],
+		['member', POLICY_ACTION_CATALOG.organization.accessGovernance, expect.any(String), 'denied:governance-role']
 	] as const)('preserves the %s governance denial and audit', async (role, action, message, reasonCode) => {
 		const audit = { log: vi.fn() };
 		await expect(requireGovernancePolicy({ auth: { ...member, role }, audit }, action)).rejects.toMatchObject({

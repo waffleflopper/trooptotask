@@ -65,7 +65,7 @@ export async function streamTrainingWorkspaceBootstrap(
 				readiness: ctx.organizationSettings
 					.findTrainingBriefingContext(ctx.auth.orgId)
 					.then((organization) => {
-						if (!organization) fail(404, 'Organization not found');
+						if (!organization) fail(404, 'Unit not found');
 						return { readinessGoalPercent: organization.trainingReadinessGoalPercent, readinessAsOf };
 					})
 					.catch((error: unknown) => {

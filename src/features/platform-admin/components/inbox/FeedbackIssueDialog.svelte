@@ -27,6 +27,7 @@
 	let description = $state(untrack(() => prefill.description));
 	let includeOrganization = $state(false);
 
+	const dirty = $derived(title !== prefill.title || description !== prefill.description);
 	const canSubmit = $derived(title.trim().length > 0 && description.trim().length > 0 && !pending && !held);
 
 	function submit(event: SubmitEvent) {
@@ -35,7 +36,7 @@
 	}
 </script>
 
-<AppDialog.Root open voice="editorial" busy={pending} {onClose}>
+<AppDialog.Root open voice="editorial" busy={pending} closeBlocked={dirty && !unlinked} {onClose}>
 	<AppDialog.Content size="wide">
 		<AppDialog.Header>
 			<AppDialog.Title>New GitHub issue</AppDialog.Title>
@@ -86,18 +87,16 @@
 						</div>
 						<div class="grid gap-2.5 rounded-lg bg-muted px-3.5 py-3">
 							<p class="text-sm leading-5">
-								Left out because the repository is public: their name, email{organizationName
-									? ' and Organization'
-									: ''}.
+								Left out because the repository is public: their name, email{organizationName ? ' and Unit' : ''}.
 							</p>
 							{#if organizationName}
 								<Field.Root orientation="horizontal">
 									<Checkbox id="feedback-issue-organization" bind:checked={includeOrganization} />
 									<Field.Content>
-										<Field.Label for="feedback-issue-organization">Include the Organization name</Field.Label>
+										<Field.Label for="feedback-issue-organization">Include the Unit name</Field.Label>
 										{#if includeOrganization}
 											<Field.Description>
-												Adds “Organization: {organizationName}” to the end of the issue.
+												Adds “Unit: {organizationName}” to the end of the issue.
 											</Field.Description>
 										{/if}
 									</Field.Content>

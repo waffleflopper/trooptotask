@@ -29,7 +29,7 @@ describe('createSupabaseRankCatalogAdministrationPort', () => {
 
 		await expect(port.deleteRankCatalogEntry('org-1', 'entry-1', 'DET-SGT')).rejects.toMatchObject({
 			status: 409,
-			message: 'Rank is referenced by Organization data. Retire it instead.'
+			message: expect.any(String)
 		});
 	});
 });

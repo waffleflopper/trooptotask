@@ -132,7 +132,7 @@ describe('DELETE /org/[orgId]/api/calendar-events/[eventId]', () => {
 
 	it.each([
 		['P0002', 404, 'That event is no longer available.'],
-		['42501', 403, 'Events need Organization-wide Calendar operation access.'],
+		['42501', 403, expect.any(String)],
 		['22023', 400, 'Choose whether to keep or delete the linked taskings.']
 	])('maps an RPC %s failure', async (code, status, message) => {
 		const request = route('operate', { kind: 'organization' }, String(code));

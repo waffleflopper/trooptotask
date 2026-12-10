@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ACCESS_LANE_LABELS, CAPABILITY_LEVEL_LABELS } from '$lib/access/memberAccessShape';
+import { requestSubject } from '$lib/utils/requestSubject';
 import { auditKind, plural, savedLabel } from './shared';
 
 const named = z.object({ record: savedLabel, details: z.object({}) });
@@ -50,7 +51,7 @@ function request(verb: string) {
 		writer: 'app',
 		entry: z.object({ record: savedLabel, details: z.object({ resourceType: savedLabel }) }),
 		sentence: ({ record, details }) =>
-			`${verb} ${details.resourceType === 'personnel' ? 'archive' : 'deletion'} of ${record}`,
+			`${verb} ${details.resourceType === 'personnel' ? 'archive' : 'deletion'} of ${requestSubject(details.resourceType, record)}`,
 		batch: { verb, one: 'deletion request', many: 'deletion requests' }
 	});
 }

@@ -28,7 +28,7 @@ export interface PersonnelSheetEditableValues {
 }
 export class PersonnelDodIdConflict extends Error {
 	constructor() {
-		super('Another Person in this Organization already has that DoD ID.');
+		super('Another Person in this Unit already has that DoD ID.');
 	}
 }
 export interface SavedPersonnelSheet extends Partial<

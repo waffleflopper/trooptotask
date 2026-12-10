@@ -190,3 +190,35 @@ describe('FeedbackModal reporting an error', () => {
 		expect(sentBody(send)).toMatchObject({ category: 'bug', message: 'Saving the roster', errorReference: REFERENCE });
 	});
 });
+
+describe('FeedbackModal closing', () => {
+	const dismiss = {
+		Escape: () => fireEvent.keyDown(document.body, { key: 'Escape' }),
+		'an outside click': async () => {
+			await fireEvent.pointerDown(document.body, { button: 0, clientX: -1, clientY: -1 });
+			await fireEvent.click(document.body, { clientX: -1, clientY: -1 });
+		}
+	};
+
+	it.each(Object.entries(dismiss))('closes at once on %s while the report is empty', async (_name, act) => {
+		const onClose = vi.fn();
+		render(FeedbackModal, { onClose });
+		await act();
+		await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+	});
+
+	it.each(Object.entries(dismiss))('keeps a typed report open on %s until Cancel', async (_name, act) => {
+		const onClose = vi.fn();
+		render(FeedbackModal, { onClose });
+		await fireEvent.input(screen.getByRole('textbox', { name: 'Message' }), { target: { value: 'Half a thought' } });
+		await act();
+		await new Promise((resolve) => setTimeout(resolve, 20));
+
+		expect(onClose).not.toHaveBeenCalled();
+		expect((screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement).value).toBe('Half a thought');
+		expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+});

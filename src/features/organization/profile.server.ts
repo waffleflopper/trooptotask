@@ -34,7 +34,7 @@ export async function renameOrganization(
 
 	const name = sanitizeString(input.name, 100);
 	if (!name) {
-		fail(400, 'Organization name is required');
+		fail(400, 'Unit name is required');
 	}
 
 	const errorMessage = await ports.administration.renameOrganization(ports.auth.orgId.toLowerCase(), name);
@@ -61,12 +61,12 @@ export async function updateOrganizationUrlSlug(
 	const urlSlug = validateOrganizationUrlSlug(input.urlSlug);
 	const existing = await ports.administration.findOrganizationByUrlSlug(urlSlug);
 	if (existing && existing.id !== ports.auth.orgId.toLowerCase()) {
-		fail(400, 'Organization URL slug is already in use');
+		fail(400, 'Unit URL slug is already in use');
 	}
 
 	const errorMessage = await ports.administration.updateOrganizationUrlSlug(ports.auth.orgId.toLowerCase(), urlSlug);
 	if (isDuplicateOrganizationSlugError(errorMessage)) {
-		fail(400, 'Organization URL slug is already in use');
+		fail(400, 'Unit URL slug is already in use');
 	}
 	if (errorMessage) {
 		fail(500, errorMessage);

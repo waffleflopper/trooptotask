@@ -7,7 +7,7 @@ import { getRatingDueStatus, getDaysUntilDue, getReportTypeLabel } from './ratin
 import { isEvaluationCompleted, workflowStatusLabel } from './evaluationWorkflow';
 
 const RATING_SCHEME_COLUMNS = [
-	{ header: 'Eval Type', key: 'Eval Type', width: 10 },
+	{ header: 'Evaluation Type', key: 'Evaluation Type', width: 10 },
 	{ header: 'Report Type', key: 'Report Type', width: 18 },
 	{ header: 'Rated Individual', key: 'Rated Individual', width: 28 },
 	{ header: 'Rank', key: 'Rank', width: 8 },
@@ -69,7 +69,7 @@ export async function exportRatingScheme(entries: RatingSchemeEntry[], personnel
 function buildRatingSchemeExportRow(entry: RatingSchemeEntry, personnel: PersonnelLookup[]): WorkbookRow {
 	const rated = personnel.find((p) => p.id === entry.ratedPersonId);
 	return {
-		'Eval Type': entry.evalType,
+		'Evaluation Type': entry.evalType,
 		'Report Type': entry.reportType ? getReportTypeLabel(entry.reportType, entry.evalType) : '',
 		'Rated Individual': rated ? personFullName(rated) : 'Unknown',
 		Rank: rated?.rank ?? '',

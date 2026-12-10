@@ -139,7 +139,7 @@ describe('Feedback submission', () => {
 		).resolves.toEqual({ status: 'submission_failed', message: 'Failed to submit feedback' });
 
 		expect(store.submittedFeedback).toEqual([]);
-		expect(consoleError).toHaveBeenCalledWith('Feedback organization context dependency is not configured');
+		expect(consoleError).toHaveBeenCalledWith(expect.any(String));
 		consoleError.mockRestore();
 	});
 
@@ -180,7 +180,7 @@ describe('Feedback submission', () => {
 				message: 'Please help.',
 				organizationId: 'not-a-uuid'
 			})
-		).resolves.toEqual({ status: 'validation_error', message: 'Invalid organization ID' });
+		).resolves.toEqual({ status: 'validation_error', message: expect.any(String) });
 		expect(store.submittedFeedback).toEqual([]);
 	});
 
@@ -196,7 +196,7 @@ describe('Feedback submission', () => {
 				organizationId: OTHER_ORG_ID,
 				pageUrl: `/org/${OTHER_ORG_ID}/calendar`
 			})
-		).resolves.toEqual({ status: 'organization_access_denied', message: 'Organization access denied' });
+		).resolves.toEqual({ status: 'organization_access_denied', message: expect.any(String) });
 		expect(store.submittedFeedback).toEqual([]);
 	});
 

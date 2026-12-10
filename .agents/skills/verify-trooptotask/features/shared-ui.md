@@ -92,12 +92,12 @@ the evidence.
 Sign in normally as `manager` and retain its page/Organization IDs. Preserve the original Personnel rows with
 `$V rows personnel orgA` before any form interaction and compare them after canceling.
 
-1. **App navigation tooltip.** On desktop, collapse Toggle Sidebar. Hover Home and capture the tooltip, then use
+1. **App navigation tooltip.** On desktop, collapse Toggle Sidebar. Hover Dashboard and capture the tooltip, then use
    Tab/Shift+Tab to focus an icon link and inspect the focused element. Record the visible label, content ID/role, the
    trigger's `aria-describedby` and the element it resolves to. The ID must be nonempty and unique within the document.
    Press Escape and require dismissal without losing trigger focus. Follow an allowed link and require the new page
    without retained tooltip content. Expand the sidebar and confirm ordinary labeled navigation remains usable. A
-   collapsed sidebar link's tooltip repeats the link's own name: Home reads `Home`, not `Dashboard`.
+   collapsed sidebar link's tooltip repeats the link's own name, and it matches the sidebar label and the breadcrumb: Dashboard reads `Dashboard` (the sidebar has no shorter compact label).
 2. **Header tooltip.** Reach Toggle theme with Tab, preserving the fresh focus snapshot. Apply the same semantic checks.
    Escape must dismiss while preserving button focus. Move the pointer away, blur and refocus through Tab/Shift+Tab, and
    require an open tooltip before activating with Enter. Repeat with Space. Each activation must dismiss the tooltip,

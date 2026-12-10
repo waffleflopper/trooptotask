@@ -55,7 +55,7 @@ confirmation and current identity verification.
 
 ## How to get to it (user POV)
 
-Open `Unit settings` in the sidebar or the `Switch organization` menu. Both enter `/settings/general` directly,
+Open `Unit settings` in the sidebar or the `Switch unit` menu. Both enter `/settings/general` directly,
 without a bare `/settings` request or a 303. Confirm the sidebar entry stays active on General and the other settings
 pages. `General` contains `Unit name` with its `Edit`, `Web address` and the
 Calendar signpost. `Policies` contains `Archive retention`, `Loss warning window` and `Training readiness goal`, each with
@@ -181,7 +181,7 @@ edits. Do not use a denied actor’s missing page as evidence of a valid action 
    proof separately when no live control exists.
 
 **General target lifetime.** Use `orgSettingsSwitch` in one context and capture both original settings rows. Visit B
-General through `Switch organization`, then A General through that menu so B is the previous history entry. In A, open
+General through `Switch unit`, then A General through that menu so B is the previous history entry. In A, open
 the name editor and type an unsaved draft, then use browser History Back without saving it. B must show its own
 canonical UUID/name, with no carried editor, draft or busy state. Repeat with an unsubmitted custom-URL confirmation
 and, after an admitted temporary A slug save, a reset confirmation. Never submit a carried dialog. Return to A and
@@ -216,7 +216,7 @@ during its pending DOM update have separate mounted component checks; do not des
    four consumers: Personnel/Calendar show this Person’s ETS signal, the detail Readiness tab's Loss block reports
    `Inside the <n>-day loss window`, and the Dashboard's Arriving and leaving column names the in-window Person and date
    while Losses and awards is on. Capture actual displayed outcomes and exact saved dates/settings, then restore the
-   original dates/window. Evals does not display or use this setting. Source mapping or a saved scalar alone cannot
+   original dates/window. Evaluations does not display or use this setting. Source mapping or a saved scalar alone cannot
    establish these four displayed outcomes.
 
    **Training readiness goal.** As owner or admin, open Policies and require `Training readiness goal` with a separate
@@ -236,7 +236,7 @@ during its pending DOM update have separate mounted component checks; do not des
 
    For Policies target isolation, use `orgSettingsSwitch` in one context. Record A/B saved policy values; arm
    `network arm-hold PAGE organization/settings`, edit A retention and use its visible `Save`. Read A’s actual persisted
-   value while the response is held. Use `Switch organization` → B through the visible menu. Require B’s own saved
+   value while the response is held. Use `Switch unit` → B through the visible menu. Require B’s own saved
    values with idle state and no carried A draft; release the held response and require no stale A success/error
    feedback or Saved claim on B. Compare exact A/B readbacks and B after reload, then restore the hook and A’s original
    value through its admitted UI. Repeat A→B→A, including a new A save still pending when the old response arrives. For
@@ -293,7 +293,7 @@ switching to B.
 
 For delayed success, use `orgSettingsSwitch` at Settings → Exports with its ordinary admin authority in A/B. Arm
 `network arm-hold PAGE export` and `export arm PAGE`, request A JSON visibly and require the real POST 200 held after
-server completion, plus A's new stored lifecycle row. Use the visible `Switch organization` menu to enter B Exports
+server completion, plus A's new stored lifecycle row. Use the visible `Switch unit` menu to enter B Exports
 before releasing. B must show its own target, idle enabled export controls and no A error/success. Release, save the
 actual A artifact and inspect B again. The intentionally requested A download may finish after B navigation with A's
 original filename/content; that download alone is not a target-isolation failure. Carried Generating/disabled controls
@@ -306,9 +306,9 @@ observations. Archives confirmation lifetime is outside this drive.
    wrong name keeps `Delete permanently` disabled; `Cancel` closes the dialog and changes no Organization or child rows.
    Reopen, type the exact name and capture enabled submit without clicking it yet. For the stale-session path, retain
    the successful normal login time and use the same unexpired session after more than 15 minutes of actual elapsed time
-   without another login or completed MFA. Do other independent verification while waiting. Submit the real visible
+   without another login or completed two-factor. Do other independent verification while waiting. Submit the real visible
    delete form; require no deletion and a visible identity handoff to `/auth/login?reauth=1&next=...` or the required
-   MFA page. Capture the action denial where observable, the safe return destination, and unchanged provider rows.
+   Two-factor page. Capture the action denial where observable, the safe return destination, and unchanged provider rows.
    Complete the normal visible verification, return to Danger, and require another explicit delete confirmation: step-up
    must not silently replay destruction. Synthetic passwords, cookies and tokens stay private. Altered timestamps/tokens
    or an injected failure payload do not establish elapsed-session authorization. If this elapsed path cannot be driven,

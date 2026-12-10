@@ -36,8 +36,9 @@ recipe owns the cross-feature workflow; each source's recipe owns its source ope
 
 ## How to get to it (user POV)
 
-Choose an Organization and open **Personnel**, **Training** or **Evals**. Use the source's Archive/Delete control as an
-ordinary operator. A reviewer opens **Settings → Approvals**, checks the kind, description and requester, then **Approve
+Choose an Organization and open **Personnel**, **Training** or **Evaluations**. Use the source's Archive/Delete control as an
+ordinary operator. A reviewer opens **Settings → Approvals**, checks the kind, description and requester (a Personnel request's card is labelled Archive and names the person once, never
+"Archive Archive …"), then **Approve
 archive** (Personnel), **Approve delete** (other kinds) or **Deny**. Deny opens a reason field under the row. Reload and
 revisit the source to confirm the effect. Cancellation and retained Training type/counseling submission use the
 authenticated HTTP interface; they have no visible UI.
@@ -93,7 +94,7 @@ preserve their original rows. Setup is provider seeding, not native creation/upl
    one admitted insert and a duplicate response for the loser. Client roles cannot insert requests directly;
    `feature_direct_write_authority.sql` covers that denial. They cannot update requests either; Deny calls
    `deny_deletion_request`, which names the signed-in reviewer, and `attribution_column_authority.sql` covers both. Repeat the source's visible completion deletion in Training
-   and entry deletion in Evals; keep those rows until approval. Inspect source permission and request HTTP statuses
+   and entry deletion in Evaluations; keep those rows until approval. Inspect source permission and request HTTP statuses
    separately. An HTTP 503 injected through `network arm-fail PAGE deletion-requests` must report failure and allow the
    identical submission to be retried. A denied source operation must not become an approval request merely because it
    failed.
@@ -111,8 +112,9 @@ preserve their original rows. Setup is provider seeding, not native creation/upl
    malformed/null error bodies and refresh failure. As `orgOwner`, open `Settings → Logs`, open the `Kind` filter and
    choose `Deletion request approved` or `Deletion request denied` under `Approvals` (type in `Search kind...` to
    narrow). Find the row `Approved deletion of <description>` or `Denied deletion of <description>` (a Personnel request
-   reads `Approved archive of <description>` or `Denied archive of <description>`) and require it with its actor after
-   reload; reviewed requests no longer appear in Approvals. Logs is open to the owner and admins.
+   reads `Approved archive of <person>` or `Denied archive of <person>`, with the word archive once and the person's name
+   present, also for a request stored before the prefix was dropped) and require it with its actor after reload; check
+   the requester's notification the same way; reviewed requests no longer appear in Approvals. Logs is open to the owner and admins.
 3. **Every approved source.** Submit retained `training_type` and `counseling_record` through
    `$V deletion-request PAGE orgA submit JSON` with the seed's exact type/id and the source URL. A Training type request
    needs Organization-wide Training configure; a counseling request needs Personnel operate on the record's Person

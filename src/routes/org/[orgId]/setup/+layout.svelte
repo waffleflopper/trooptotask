@@ -21,7 +21,7 @@
 </script>
 
 <svelte:head>
-	<title>{flow.current?.title ?? 'Done'} - Organization setup - {data.orgName} - Troop to Task</title>
+	<title>{flow.current?.title ?? 'Done'} - Unit setup - {data.orgName} - Troop to Task</title>
 </svelte:head>
 
 <div

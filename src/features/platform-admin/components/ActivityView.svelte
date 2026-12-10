@@ -41,7 +41,7 @@
 		{ value: 'all', label: 'All' },
 		{ value: 'access', label: 'Access' },
 		{ value: 'accounts', label: 'Accounts' },
-		{ value: 'organizations', label: 'Organizations' },
+		{ value: 'organizations', label: 'Units' },
 		{ value: 'security', label: 'Security' }
 	];
 	const CATEGORY_LABEL = Object.fromEntries(CATEGORY_OPTIONS.map((option) => [option.value, option.label]));
@@ -135,7 +135,7 @@
 				items={[]}
 				search={{
 					label: 'Search',
-					placeholder: 'Search people, organizations',
+					placeholder: 'Search people, units',
 					value: search.value,
 					onValueChange: search.setValue
 				}}

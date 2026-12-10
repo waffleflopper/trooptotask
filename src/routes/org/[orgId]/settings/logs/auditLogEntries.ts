@@ -1,5 +1,6 @@
 import { AUDIT_KINDS, batchSentence, catalogSentence } from '$lib/audit/catalog';
 import type { AuditLogEntry } from '$lib/audit/contracts';
+import { requestSubject } from '$lib/utils/requestSubject';
 import { formatDayMonth, localDateIn } from '$lib/utils/dates';
 
 export type AuditScope = 'access' | 'records' | 'deletions';
@@ -39,7 +40,7 @@ const AREA_BY_PREFIX = byArea({
 		'calendar_tasking.'
 	],
 	Onboarding: ['onboarding'],
-	Evals: ['rating_scheme.'],
+	Evaluations: ['rating_scheme.'],
 	Rosters: ['sign_in_roster.'],
 	Personnel: ['personnel.'],
 	Groups: ['group.', 'pinned_group.'],
@@ -164,7 +165,8 @@ function settingsUpdated(details: Details): string {
 function deletionRequest(verb: string): (details: Details) => string {
 	return (details) => {
 		const kind = details.subject_type === 'personnel' ? 'archive' : 'deletion';
-		return `${verb} ${kind} of ${subject(details) ?? 'a record'}`;
+		const name = subject(details);
+		return `${verb} ${kind} of ${name ? requestSubject(str(details, 'subject_type'), name) : 'a record'}`;
 	};
 }
 

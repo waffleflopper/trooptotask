@@ -410,7 +410,7 @@
 					></span>
 					{headerDueLine}
 				{:else}
-					Pick the Soldier first. Eval type comes from their rank.
+					Pick the Soldier first. Evaluation type comes from their rank.
 				{/if}
 			</AppDialog.Description>
 		</AppDialog.Header>

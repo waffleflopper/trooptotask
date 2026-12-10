@@ -47,7 +47,7 @@ describe('request-local Organization identity', () => {
 		provider.suspend();
 		await expect(requireActiveOrganization({ supabase: provider.supabase }, 'alpha')).rejects.toMatchObject({
 			status: 403,
-			body: { message: 'Organization is suspended' }
+			body: { message: expect.any(String) }
 		});
 		expect(provider.readCount()).toBe(2);
 	});

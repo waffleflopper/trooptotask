@@ -60,7 +60,7 @@ function open(
 }
 
 const outcome = () => screen.getByLabelText('Required outcome') as HTMLInputElement;
-const organizationCard = () => screen.getByRole('radio', { name: /Organization level/ });
+const organizationCard = () => screen.getByRole('radio', { name: /Unit level/ });
 const sentBody = (send: { mock: { calls: unknown[][] } }, call = 0) =>
 	JSON.parse(((send.mock.calls[call] as [string, RequestInit])[1].body as string) ?? 'null');
 
@@ -118,7 +118,7 @@ describe('TaskingDialog', () => {
 		expect(JSON.parse((send.mock.calls[0] as unknown as [string, RequestInit])[1].body as string).eventId).toBeNull();
 	});
 
-	it('starts an Organization-wide operator at Organization level', async () => {
+	it('starts an Organization-wide operator at the unit level', async () => {
 		const send = vi.fn(async () => Response.json(saved));
 		vi.stubGlobal('fetch', send);
 		open({ linkTo: choices.events[0] });

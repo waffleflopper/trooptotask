@@ -175,11 +175,11 @@ describe('/api/deletion-requests route config', () => {
 		expect(personnel.body).toMatchObject({
 			resource_type: 'personnel',
 			resource_id: PERSON_ALPHA,
-			resource_description: 'Archive SGT Smith, Jane',
+			resource_description: 'SGT Smith, Jane',
 			status: 'pending'
 		});
 		expect(await savedRequests(requester)).toEqual([
-			['personnel', PERSON_ALPHA, 'Archive SGT Smith, Jane', `/org/${orgId}/personnel`, 'pending'],
+			['personnel', PERSON_ALPHA, 'SGT Smith, Jane', `/org/${orgId}/personnel`, 'pending'],
 			['personnel_training', RECORD_ALPHA, 'CLS record for SGT Smith', `/org/${orgId}/training`, 'pending'],
 			['rating_scheme_entry', ENTRY_ALPHA, 'Rating scheme entry for SGT Smith', `/org/${orgId}/evals`, 'pending']
 		]);
@@ -272,7 +272,7 @@ describe('/api/deletion-requests route config', () => {
 		expect([first.status, repeat.status, peerDuplicate.status]).toEqual([201, 409, 409]);
 		expect(await savedRequests(requester)).toEqual([
 			['personnel_training', RECORD_ALPHA, 'CLS record for SGT Smith', `/org/${orgId}/training`, 'pending'],
-			['personnel', PERSON_ALPHA, 'Archive SGT Smith, Jane', `/org/${orgId}/personnel`, 'pending']
+			['personnel', PERSON_ALPHA, 'SGT Smith, Jane', `/org/${orgId}/personnel`, 'pending']
 		]);
 	});
 

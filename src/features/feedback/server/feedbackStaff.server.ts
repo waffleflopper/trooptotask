@@ -81,9 +81,7 @@ export function createFeedbackStaffCommands(deps: FeedbackStaffDependencies) {
 				case 'makeGitHubIssue': {
 					if (detail.issue) return { status: 'issueExists', issue: detail.issue };
 					const organization =
-						command.includeOrganization && detail.organizationName
-							? `\n\nOrganization: ${detail.organizationName}`
-							: '';
+						command.includeOrganization && detail.organizationName ? `\n\nUnit: ${detail.organizationName}` : '';
 					const result = await deps.github.createIssue({
 						title: command.title,
 						description: command.description + organization,

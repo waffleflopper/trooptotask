@@ -54,14 +54,13 @@ type DisjointSpans = Partial<Record<CalendarRangeCollection, readonly CalendarBu
 type Gap = { collection: CalendarRangeCollection; span: CalendarBufferedRange };
 
 const REPLY_REACH = {
-	events: 'organization-wide facts',
+	events: 'unit-wide facts',
 	availability: 'rows spanning days',
 	assignments: 'one day per row'
 } as const satisfies Record<CalendarRangeCollection, string>;
 
 const supersedesEveryReplyOf = (collection: CalendarRangeCollection) => REPLY_REACH[collection] !== 'one day per row';
-const marksOtherHeldDaysUnread = (collection: CalendarRangeCollection) =>
-	REPLY_REACH[collection] === 'organization-wide facts';
+const marksOtherHeldDaysUnread = (collection: CalendarRangeCollection) => REPLY_REACH[collection] === 'unit-wide facts';
 
 interface PendingReread {
 	readonly coverage: CalendarCoverage;

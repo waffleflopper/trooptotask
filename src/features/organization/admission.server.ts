@@ -33,14 +33,14 @@ async function readActiveOrganizationId(
 
 	if (result.error) {
 		console.error('[organization-admission] Failed to verify Organization status:', sanitizeErrorForLog(result.error));
-		error(503, 'Unable to verify Organization status');
+		error(503, 'Unable to verify Unit status');
 	}
-	if (!result.data) error(404, 'Organization not found');
+	if (!result.data) error(404, 'Unit not found');
 	if (result.data.suspended_at === null) {
 		return { id: String(result.data.id), disabledFeatures: parseDisabledFeatures(result.data.disabled_features) };
 	}
 	if (typeof result.data.suspended_at === 'string' && result.data.suspended_at.length > 0) {
-		error(403, 'Organization is suspended');
+		error(403, 'Unit is suspended');
 	}
-	error(503, 'Unable to verify Organization status');
+	error(503, 'Unable to verify Unit status');
 }

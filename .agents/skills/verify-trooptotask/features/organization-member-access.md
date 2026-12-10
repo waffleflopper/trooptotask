@@ -60,8 +60,12 @@ shows an amber dot in its gutter and `<preset> gives <level>`), and `Groups` as 
 `Groups they work in` and a restating sentence (`Works across all of <unit>, including Soldiers with no group.`, or for
 a selection `Sees <Group> and its <n> sub-groups plus <Group>: <people> people. Not Unassigned.`), visible without scrolling at 1440x1000. The
 footer has `Remove from <unit>` on the left and `Cancel` with `Save <n> changes` together on the right. At 390 a lane's
-control wraps under its label and stays right-aligned. Escape cancels without saving; a save returns focus to the row's
-`Manage` button. Below `md` the table keeps the member and actions columns and moves both lanes under the email.
+control wraps under its label and stays right-aligned. While the draft matches the saved access, Escape and an outside
+click close the sheet without saving. Once any role, preset, area, or Groups choice differs from what is saved, Escape, an
+outside click and a sidebar click leave the sheet open with the draft intact and the corner `Close` X is gone; `Cancel`
+discards the draft, and changing the choices back to the saved ones lets Escape close it again. A name typed in the
+sheet's `Name` editor holds the sheet open the same way until the editor's own `Cancel`. A save returns focus to
+the row's `Manage` button. Below `md` the table keeps the member and actions columns and moves both lanes under the email.
 `Remove` lives in the row's `More actions for <email>` menu. For ownership, open `Settings` → `Danger Zone`, choose an
 eligible member under `Transfer ownership`, click `Transfer`, type that member's email in `Type <email> to confirm` in
 the `Make <email> the Owner?` dialog, and submit `Transfer ownership`.
@@ -112,7 +116,7 @@ Groups Alpha, <Lane> <Level>)`, naming the Group and each area override saved at
    following any step-up, and record its membership ID. Seeded admins such as `orgSettingsSwitch`,
    `calendarNotificationAdmin` and `deletionReviewer` belong to other recipes; never target them. As `orgAdmin`, submit
    the signed-in `?/removeMember` action with that membership ID; require 403
-   `Only the organization owner can perform this action` with the row unchanged and no step-up prompt. The owner then
+   `Only the unit owner can perform this action` with the row unchanged and no step-up prompt. The owner then
    removes the same admin through the row's `More actions` → `Remove` → `Remove member`; restart the worker before a
    later recipe relies on seeded rows. As `orgMember`, verify
    the Members route shows a permission error and an authenticated direct form submission is denied. A SvelteKit action
@@ -138,7 +142,7 @@ Groups Alpha, <Lane> <Level>)`, naming the Group and each area override saved at
    before another attempt. Retry only after confirming the first transfer did not commit. Mark this failure path
    unreachable if no owned control can provide a safe failure. Restart the owned worker after successful transfer before
    later recipes depend on the original roles.
-6. In a fresh owned worker, confirm the owner has no `Leave Organization` menu action. Submit the current signed-in
+6. In a fresh owned worker, confirm the owner has no `Leave Unit` menu action. Submit the current signed-in
    Dashboard leave form directly with the owner's membership ID and `YES`; record the HTTP status and require 400 with
    the ownership explanation and the owner row unchanged. This is an authenticated action check, separate from visible
    UI interaction. For a positive exit, use an expendable accepted member: the sidebar name card → Account →

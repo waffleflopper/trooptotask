@@ -40,7 +40,7 @@ or Training capability.
 
 ## How to get to it (user POV)
 
-Choose `Onboarding` (`Onboard` in compact navigation), then the `Templates` action in the Active page toolbar
+Choose `Onboarding`, then the `Templates` action in the Active page toolbar
 (configurers only).
 The page opens with the `Templates` title (an `h1`) and the line
 `The steps each new arrival works through. Edits apply to new packets right away; active packets update when you sync them.`;

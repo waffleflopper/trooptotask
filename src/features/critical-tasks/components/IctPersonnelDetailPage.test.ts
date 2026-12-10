@@ -12,6 +12,9 @@ import type {
 	PersonnelIctCompletion
 } from '$features/critical-tasks/criticalTasks.types';
 
+const invalidateMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+vi.mock('$app/navigation', () => ({ invalidate: invalidateMock }));
+
 let accessFacts: ClientAccessFacts = { membershipRole: 'owner', capabilityMap: createCapabilityMap('configure') };
 const org = createClientAccess(() => accessFacts);
 
@@ -164,9 +167,9 @@ describe('IctPersonnelDetailPage', () => {
 			}
 		});
 
-		await fireEvent.click(screen.getByRole('button', { name: 'Log completion for 181-105-1003' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Record completion for 181-105-1003' }));
 
-		expect(await screen.findByRole('dialog', { name: 'Log ICT Completion' })).toBeTruthy();
+		expect(await screen.findByRole('dialog', { name: 'Record completion' })).toBeTruthy();
 
 		await chooseCompletionDate(/May 10, 2026/i);
 		await fireEvent.change(screen.getByLabelText(/Validation Method/i), {
@@ -215,7 +218,7 @@ describe('IctPersonnelDetailPage', () => {
 		);
 
 		await waitFor(() => {
-			expect(screen.queryByRole('dialog', { name: 'Log ICT Completion' })).toBeNull();
+			expect(screen.queryByRole('dialog', { name: 'Record completion' })).toBeNull();
 		});
 	});
 
@@ -240,9 +243,9 @@ describe('IctPersonnelDetailPage', () => {
 			}
 		});
 
-		await fireEvent.click(screen.getByRole('button', { name: 'Input Task' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Record completion' }));
 
-		expect(await screen.findByRole('dialog', { name: 'Log ICT Completion' })).toBeTruthy();
+		expect(await screen.findByRole('dialog', { name: 'Record completion' })).toBeTruthy();
 		expect(screen.queryByRole('button', { name: 'Person' })).toBeNull();
 
 		await fireEvent.click(screen.getByRole('button', { name: 'Critical Task' }));
@@ -293,7 +296,7 @@ describe('IctPersonnelDetailPage', () => {
 		);
 
 		await waitFor(() => {
-			expect(screen.queryByRole('dialog', { name: 'Log ICT Completion' })).toBeNull();
+			expect(screen.queryByRole('dialog', { name: 'Record completion' })).toBeNull();
 		});
 	});
 
@@ -320,7 +323,7 @@ describe('IctPersonnelDetailPage', () => {
 
 		await fireEvent.click(screen.getByRole('button', { name: 'Edit completion for 181-105-1001' }));
 
-		expect(await screen.findByRole('dialog', { name: 'Edit ICT Completion' })).toBeTruthy();
+		expect(await screen.findByRole('dialog', { name: 'Edit completion' })).toBeTruthy();
 
 		await fireEvent.change(screen.getByLabelText(/Validation Method/i), {
 			target: { value: 'Simulation' }
@@ -367,7 +370,61 @@ describe('IctPersonnelDetailPage', () => {
 		);
 
 		await waitFor(() => {
-			expect(screen.queryByRole('dialog', { name: 'Edit ICT Completion' })).toBeNull();
+			expect(screen.queryByRole('dialog', { name: 'Edit completion' })).toBeNull();
+		});
+	});
+
+	describe('removing a completion', () => {
+		function renderWithCompletion() {
+			ictTasksStore.load([activeTask], 'org-1');
+			personnelIctCompletionsStore.load([activeCompletion], 'org-1');
+			render(IctPersonnelDetailPage, {
+				props: {
+					org,
+					settings,
+					data: { orgId: 'org-1', criticalTasksPersonnelHistory: { ...history, rows: [] } }
+				}
+			});
+		}
+
+		async function removeFromDialog(): Promise<void> {
+			await fireEvent.click(screen.getByRole('button', { name: 'Edit completion for 181-105-1001' }));
+			await fireEvent.click(await screen.findByRole('button', { name: 'Remove' }));
+			await fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+		}
+
+		it('sends the delete, drops the completion from the record and re-reads the workspace', async () => {
+			const fetchMock = vi.fn().mockResolvedValue(mockJsonResponse({ success: true }));
+			vi.stubGlobal('fetch', fetchMock);
+			invalidateMock.mockClear();
+			renderWithCompletion();
+
+			await removeFromDialog();
+
+			await waitFor(() => {
+				expect(screen.getByRole('button', { name: 'Record completion for 181-105-1001' })).toBeTruthy();
+			});
+			expect(fetchMock).toHaveBeenCalledTimes(1);
+			expect(fetchMock.mock.calls[0]?.[0]).toBe('/org/org-1/api/personnel-ict-completions');
+			expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ method: 'DELETE' });
+			expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({ id: 'completion-active' });
+			expect(personnelIctCompletionsStore.items).toEqual([]);
+			expect(invalidateMock).toHaveBeenCalledWith('app:critical-tasks-data');
+			await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit completion' })).toBeNull());
+		});
+
+		it('shows the server refusal and keeps the completion', async () => {
+			vi.stubGlobal(
+				'fetch',
+				vi.fn().mockResolvedValue(mockJsonResponse('Archived critical task history cannot be deleted', 400))
+			);
+			renderWithCompletion();
+
+			await removeFromDialog();
+
+			expect(await screen.findByText('Archived critical task history cannot be deleted')).toBeTruthy();
+			expect(screen.getByRole('dialog', { name: 'Edit completion' })).toBeTruthy();
+			expect(personnelIctCompletionsStore.items).toEqual([activeCompletion]);
 		});
 	});
 });

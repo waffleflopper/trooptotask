@@ -76,7 +76,7 @@ async function loadBriefingSource(
 		ctx.groups.listCatalog(),
 		ctx.organizationSettings.findTrainingBriefingContext(orgId)
 	]);
-	if (!organization) fail(404, 'Organization not found');
+	if (!organization) fail(404, 'Unit not found');
 
 	const view = views.find((candidate) => candidate.id === request.viewId) ?? null;
 	const columns = filterColumnsByView(types, view).filter((type) => !type.isOptional);

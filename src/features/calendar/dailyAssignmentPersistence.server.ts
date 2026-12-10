@@ -8,6 +8,7 @@ import { DEVICE_DATE_MESSAGE } from './calendarCatalogPersistence.server';
 const SLOT_UNAVAILABLE = 'This assignment slot is unavailable. Refresh the Calendar and try again.';
 export const ASSIGNEE_REMOVED = 'That person or group was removed. Refresh the Calendar and try again.';
 export const SAVE_COLLIDED = 'Another change to the Calendar happened at the same time. Try again.';
+// user-vocabulary-ignore
 const ASSIGNEE_REFUSAL = 'The assignee of a daily assignment must be a Person or Group of its Organization';
 export const STARTING_NUMBERS_LOCKED =
 	'Duty has been pulled on this DA 6, so its starting numbers are part of the record now.';

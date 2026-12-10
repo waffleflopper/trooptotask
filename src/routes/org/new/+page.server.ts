@@ -7,7 +7,7 @@ import { provisionOrganization } from '$features/organization/index.server';
 import { verifyCurrentUserEmailConfirmation } from '$features/identity/index.server';
 import type { CurrentUserEmailConfirmation } from '$features/identity/contracts';
 
-const EMAIL_CONFIRMATION_REQUIRED_MESSAGE = 'Confirm your email before creating an Organization.';
+const EMAIL_CONFIRMATION_REQUIRED_MESSAGE = 'Confirm your email before creating a Unit.';
 const EMAIL_CONFIRMATION_UNAVAILABLE_MESSAGE = 'Unable to verify email confirmation right now. Try again in a moment.';
 
 export const load: PageServerLoad = async ({ locals }) => {

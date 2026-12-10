@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { createClientAccess, type ClientAccessFacts } from '$lib/access/clientAccess';
-import { cleanup, fireEvent, render, screen, waitFor, act } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, waitFor, act, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import IctTaskLibraryPage from './IctTaskLibraryPage.svelte';
 import { ictTasksStore } from '$features/critical-tasks/stores/ictTasks.svelte';
@@ -8,11 +8,22 @@ import { personnelIctCompletionsStore } from '$features/critical-tasks/stores/pe
 import type { IctTask, PersonnelIctCompletion } from '$features/critical-tasks/criticalTasks.types';
 import { CRITICAL_TASK_WRITE_UNCONFIRMED_MESSAGE } from '$features/critical-tasks/contracts';
 import { toastStore } from '$lib/stores/toast.svelte';
-const { gotoMock } = vi.hoisted(() => ({ gotoMock: vi.fn() }));
+const { gotoMock, guards } = vi.hoisted(() => ({
+	gotoMock: vi.fn(),
+	guards: [] as Array<(navigation: unknown) => void>
+}));
 vi.mock('$app/navigation', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$app/navigation')>()),
-	goto: gotoMock
+	goto: gotoMock,
+	beforeNavigate: (guard: (navigation: unknown) => void) => guards.push(guard)
 }));
+
+function leaveTo(path: string) {
+	const cancel = vi.fn();
+	for (const guard of guards)
+		guard({ cancel, to: { url: new URL(path, 'https://app.test') }, from: null, type: 'link', willUnload: false });
+	return cancel;
+}
 
 let accessFacts: ClientAccessFacts = { membershipRole: 'owner' };
 const org = createClientAccess(() => accessFacts);
@@ -75,6 +86,8 @@ describe('IctTaskLibraryPage', () => {
 	});
 
 	afterEach(() => {
+		guards.length = 0;
+		gotoMock.mockReset();
 		vi.restoreAllMocks();
 		cleanup();
 		ictTasksStore.load([], 'org-test-reset');
@@ -270,6 +283,54 @@ describe('IctTaskLibraryPage', () => {
 			})
 		);
 		expect(personnelIctCompletionsStore.items).toHaveLength(2);
+	});
+
+	describe('leaving the task editor', () => {
+		const mount = () =>
+			render(IctTaskLibraryPage, { props: { org, data: { orgId: 'org-1' }, importHref, settings: workspaceSettings } });
+
+		it('lets an untouched new or edited task go straight away', async () => {
+			mount();
+			expect(leaveTo('/org/unit/home')).not.toHaveBeenCalled();
+			await fireEvent.click(screen.getByRole('button', { name: 'New Task' }));
+			expect(leaveTo('/org/unit/home')).not.toHaveBeenCalled();
+			await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+			await fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+			expect(leaveTo('/org/unit/home')).not.toHaveBeenCalled();
+			expect(screen.queryByRole('alertdialog')).toBeNull();
+		});
+
+		it.each([
+			['a new task', async () => fireEvent.click(screen.getByRole('button', { name: 'New Task' }))],
+			['an edited task', async () => fireEvent.click(screen.getByRole('button', { name: 'Edit' }))]
+		])('stops %s with typed changes, asks, and leaves only once they are discarded', async (_name, open) => {
+			mount();
+			await open();
+			await fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Half-typed title' } });
+
+			expect(leaveTo('/org/unit/home')).toHaveBeenCalledTimes(1);
+			const ask = await screen.findByRole('alertdialog');
+			expect(gotoMock).not.toHaveBeenCalled();
+
+			await fireEvent.click(within(ask).getByRole('button', { name: 'Keep editing' }));
+			await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+			expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Half-typed title');
+
+			leaveTo('/org/unit/home');
+			await fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: /^Discard/ }));
+			expect(gotoMock).toHaveBeenCalledWith('/org/unit/home', { replace: true });
+		});
+
+		it('lets the page go once the typed changes were saved', async () => {
+			vi.spyOn(ictTasksStore, 'updateOrThrow').mockResolvedValue(true);
+			mount();
+			await fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+			await fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Updated title' } });
+			await fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+			await waitFor(() => expect(screen.queryByRole('button', { name: 'Save Changes' })).toBeNull());
+
+			expect(leaveTo('/org/unit/home')).not.toHaveBeenCalled();
+		});
 	});
 
 	it('warns with tied personnel completion count before soft-archive', async () => {

@@ -116,9 +116,7 @@
 						</dd>
 					</div>
 					<div class="grid gap-0.5 py-2.5">
-						<dt class="font-mono text-[11px] leading-5 tracking-[0.08em] text-muted-foreground uppercase">
-							Organizations
-						</dt>
+						<dt class="font-mono text-[11px] leading-5 tracking-[0.08em] text-muted-foreground uppercase">Units</dt>
 						<dd class="text-sm leading-5 text-muted-foreground">None yet</dd>
 					</div>
 				</dl>

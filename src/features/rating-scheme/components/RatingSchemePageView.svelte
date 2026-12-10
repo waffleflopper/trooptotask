@@ -62,7 +62,7 @@
 		{ value: 'table', label: 'Table' }
 	];
 	const evalTypeFilterOptions = [
-		{ value: 'all', label: 'Eval Type: All' },
+		{ value: 'all', label: 'Evaluation Type: All' },
 		{ value: 'OER', label: 'OER' },
 		{ value: 'NCOER', label: 'NCOER' },
 		{ value: 'WOER', label: 'WOER' }
@@ -208,7 +208,7 @@
 </script>
 
 <svelte:head>
-	<title>Evals - Troop to Task</title>
+	<title>Evaluations - Troop to Task</title>
 </svelte:head>
 
 {#snippet headerCounts()}
@@ -241,7 +241,7 @@
 			<Alert.Root variant="warning">
 				<Alert.Title>Access Restricted</Alert.Title>
 				<Alert.Description>
-					You don't have permission to view this area. Contact your organization admin for access.
+					You don't have permission to view this area. Contact your unit admin for access.
 				</Alert.Description>
 			</Alert.Root>
 		</div>
@@ -250,7 +250,7 @@
 			<PageShell.Header
 				variant="display"
 				eyebrow="Rating scheme · {ctx.orgName}"
-				title="Evals"
+				title="Evaluations"
 				subtitle={headerCounts}
 				aside={shownCount}
 			/>

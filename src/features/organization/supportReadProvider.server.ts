@@ -16,24 +16,24 @@ function success<T>(response: Response<T>): T | null {
 
 function requiredRows<T>(response: Response<T[]>): T[] {
 	const rows = success(response);
-	if (!Array.isArray(rows)) throw new Error('Organization support facts were unavailable');
+	if (!Array.isArray(rows)) throw new Error('Unit support facts were unavailable');
 	return rows;
 }
 
 function record(value: unknown): Record<string, unknown> {
 	if (!value || typeof value !== 'object' || Array.isArray(value))
-		throw new Error('Organization support facts were unavailable');
+		throw new Error('Unit support facts were unavailable');
 	return value as Record<string, unknown>;
 }
 
 function string(value: unknown): string {
-	if (typeof value !== 'string') throw new Error('Organization support facts were unavailable');
+	if (typeof value !== 'string') throw new Error('Unit support facts were unavailable');
 	return value;
 }
 
 function id(value: unknown): string {
 	const result = string(value);
-	if (!result) throw new Error('Organization support identity was unavailable');
+	if (!result) throw new Error('Unit support identity was unavailable');
 	return result;
 }
 
@@ -53,7 +53,7 @@ function organization(value: unknown): OrganizationSupportOrganization {
 
 function requestedId(value: unknown, requested: Map<string, string>): string {
 	const target = requested.get(id(value).toLowerCase());
-	if (!target) throw new Error('Organization support scope could not be verified');
+	if (!target) throw new Error('Unit support scope could not be verified');
 	return target;
 }
 
@@ -121,7 +121,7 @@ export function createOrganizationSupportReader(client: SupabaseClient): Organiz
 			if (result === null) return null;
 			const found = organization(result);
 			if (found.id.toLowerCase() !== organizationId.toLowerCase())
-				throw new Error('Organization support scope could not be verified');
+				throw new Error('Unit support scope could not be verified');
 			return found;
 		},
 
@@ -178,7 +178,7 @@ export function createOrganizationSupportReader(client: SupabaseClient): Organiz
 						const row = record(value);
 						let joined = row.organizations;
 						if (Array.isArray(joined)) {
-							if (joined.length > 1) throw new Error('Organization membership affiliation could not be verified');
+							if (joined.length > 1) throw new Error('Unit membership affiliation could not be verified');
 							joined = joined[0] ?? null;
 						}
 						let organization: { id: string; name: string } | null = null;

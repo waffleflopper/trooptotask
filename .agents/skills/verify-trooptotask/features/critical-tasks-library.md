@@ -62,7 +62,7 @@ without gaining library write access, and one Organization's tasks must not appe
 
 ## How to get to it (user POV)
 
-Sign in to Organization A and choose `ICTLs` in the Organization navigation (its tooltip and breadcrumb read
+Sign in to Organization A and choose `Critical Tasks` in the Organization navigation (its label, tooltip and breadcrumb all read
 `Critical Tasks`), then `Task Library`. Use `New Task`, the selected task's `Edit`, `Archive Task` or `Restore Task`, or
 the `Import` link (on the toolbar row, or in `More ICT task library controls` when the row is narrow). Import opens its
 own page at `critical-tasks/library/import`, which steps through File, Columns, Review and Done.
@@ -111,7 +111,9 @@ Critical Tasks access. Use `orgOwner` to confirm unrelated Organization policies
    comma-separated MOS values, expiration and sort order, then `Create Task`. Expect the new code and normalized
    values in the selected details. Reload; find the same ID and description with `$V rows ict_tasks orgA task_code
 CODE`. Edit its title, Description and expiration, save, reload, and require the same ID and new values. Cancel a
-   second edit and require no change. `New Task` and `Edit` move focus to Task Code, and `Cancel` returns it to the
+   second edit and require no change. Type in any field of `New Task` or `Edit` and click a sidebar link: the page
+   stays and `Discard task changes?` asks; `Keep editing` returns to the typed form and `Discard changes` leaves for the
+   clicked page. An untouched form, or one typed back to its starting values, leaves without asking. `New Task` and `Edit` move focus to Task Code, and `Cancel` returns it to the
    button that opened the form. A duplicate code must show a save error and leave the prior row unchanged; retry with
    a new code. Do not treat a toast or enabled button alone as persistence proof. **Direct-edit lost reply.** Record
    the original task ID and title, then edit its title. Arm `$V fault arm ict-tasks-update-lost-ack` before Save
@@ -161,7 +163,7 @@ CODE`. Edit its title, Description and expiration, save, reload, and require the
 
 4. **Archive and references:** Select seeded `ictTaskAlpha`; the detail shows one completion record. Archive it through
    the confirmation. Before reloading, return to the matrix through the visible `Critical Tasks` link: its column is
-   gone and `Record Completion` no longer offers it. Expect it to leave Active and appear under Archived after reload,
+   gone and `Record completion` no longer offers it. Expect it to leave Active and appear under Archived after reload,
    with the same task ID and `$V rows personnel_ict_completions orgA ict_task_id TASK_ID` still returning the original
    completion ID. Restore it from the reloaded library, return to the matrix through the `Critical Tasks` link, and
    require the restored column with its saved completion before any manual reload. The first navigation after a restore
@@ -298,7 +300,7 @@ CODE`. Edit its title, Description and expiration, save, reload, and require the
 
    - ID: L7
      - Control or state: Loading
-     - How to reach it: `server-source arm ict_tasks hold 1 120000` on Home, then choose `ICTLs` and `Task Library`
+     - How to reach it: `server-source arm ict_tasks hold 1 120000` on Dashboard, then choose `Critical Tasks` and `Task Library`
      - Expected: A labelled loading region (`role="status"`, `aria-live="polite"`, no `aria-busy` on the live region)
        shows while the workspace is pending, not a blank page. `New Task`, `Import` and `Defaults` stay disabled with
        `Critical Tasks are still loading.` until release. A full load of `critical-tasks/library/import` under the same

@@ -24,7 +24,7 @@ export function buildFeedbackIssuePrefill(
 	const description = [input.message, '', `Category: ${input.category}`];
 	const section = publishableArea(input.pageSection);
 	if (section) description.push(`Section: ${section}`);
-	if (includeOrganization && input.organizationName) description.push(`Organization: ${input.organizationName}`);
+	if (includeOrganization && input.organizationName) description.push(`Unit: ${input.organizationName}`);
 	return {
 		title: input.message.split('\n')[0].slice(0, 80),
 		description: description.join('\n'),

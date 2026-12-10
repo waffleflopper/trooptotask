@@ -96,7 +96,7 @@ export function createFeedbackSubmission(deps: FeedbackSubmissionDependencies): 
 			let organizationContext: FeedbackOrganizationContext | null = null;
 			if (input.organizationId) {
 				if (typeof input.organizationId !== 'string' || !validateUUID(input.organizationId)) {
-					return { status: 'validation_error', message: 'Invalid organization ID' };
+					return { status: 'validation_error', message: 'Invalid unit ID' };
 				}
 				if (!deps.resolveOrganizationContext) {
 					console.error('Feedback organization context dependency is not configured');
@@ -114,7 +114,7 @@ export function createFeedbackSubmission(deps: FeedbackSubmissionDependencies): 
 				}
 
 				if (!organizationContext) {
-					return { status: 'organization_access_denied', message: 'Organization access denied' };
+					return { status: 'organization_access_denied', message: 'Unit access denied' };
 				}
 			}
 

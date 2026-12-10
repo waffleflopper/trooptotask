@@ -18,9 +18,7 @@ export function createSupabaseOrganizationRetentionSettingsReader(
 				}
 			);
 			if (result.error) {
-				throw new Error(
-					(result.error as { message?: string }).message ?? 'Organization retention settings read failed'
-				);
+				throw new Error((result.error as { message?: string }).message ?? 'Unit retention settings read failed');
 			}
 			return (result.data ?? []).map((row) => ({ id: row.id, retentionMonths: row.archive_retention_months }));
 		}

@@ -45,7 +45,7 @@ function accessRequestItem(row: AccessRequestInboxRow): InboxItemOf<'accessReque
 	return {
 		kind: 'accessRequest',
 		id: row.id,
-		title: `${row.name} wants to start an Organization`,
+		title: `${row.name} wants to start a Unit`,
 		summary: [row.email, getAccessRequestHeardAboutLabel(row.heard_about)].filter(Boolean).join(' · '),
 		receivedAt: row.created_at,
 		closedAt: closed ? row.reviewed_at : null,
@@ -81,7 +81,7 @@ async function findSimilarOrganizations(client: SupabaseClient, unit: string | n
 		.ilike('name', `%${escapeLikePattern(term)}%`)
 		.order('name')
 		.limit(3);
-	if (error || !Array.isArray(data)) throw new Error('Unable to read Organizations');
+	if (error || !Array.isArray(data)) throw new Error('Unable to read Units');
 	return data.map((row: { name: string }) => row.name);
 }
 

@@ -15,11 +15,18 @@
 	import * as NativeSelect from '$lib/components/ui/native-select/index.js';
 	import { Textarea } from '$lib/components/ui/textarea/index.js';
 	import { rejectedRequestMessage } from '$lib/stores/core';
+	import { ConfirmDialog } from '$lib/components/ui/confirm-dialog';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import { formatDayMonthYear } from '$lib/utils/dates';
 	import { PendingSave } from '$lib/web/pendingSave.svelte';
 	import { ICT_VALIDATION_METHODS, type IctValidationMethod } from '../criticalTasks.types';
-	import { correctCriticalTaskValidation, recordCriticalTaskValidation } from '../personnelCriticalTaskRequests';
+	import { refreshCriticalTasksWorkspace } from '../criticalTasksWorkspaceRefresh.svelte';
+	import {
+		correctCriticalTaskValidation,
+		recordCriticalTaskValidation,
+		removeCriticalTaskValidation
+	} from '../personnelCriticalTaskRequests';
+	import { lastValidationMethod, rememberValidationMethod } from '../utils/lastValidationMethod';
 	import { calculateIctExpirationDate } from '../utils/ictStatus';
 	import type { PersonnelCriticalTaskItem } from '../utils/personnelCriticalTaskItems';
 
@@ -47,10 +54,12 @@
 
 	type Draft = { mode: 'record' } | { mode: 'correct'; id: string };
 
+	let defaultMethod = $state(lastValidationMethod());
 	let selectedTaskId = $state(untrack(() => taskId) ?? '');
 	let draft = $state<Draft>({ mode: 'record' });
 	let date = $state('');
-	let method = $state<IctValidationMethod | ''>('');
+	let method = $state<IctValidationMethod | ''>(defaultMethod);
+	let confirmRemove = $state(false);
 	let validatedBy = $state('');
 	let notes = $state('');
 	let error = $state('');
@@ -78,7 +87,11 @@
 		)
 	);
 	const dirty = $derived(
-		draft.mode === 'correct' || date !== asOf || method !== '' || validatedBy.trim() !== '' || notes.trim() !== ''
+		draft.mode === 'correct' ||
+			date !== asOf ||
+			method !== defaultMethod ||
+			validatedBy.trim() !== '' ||
+			notes.trim() !== ''
 	);
 
 	startRecord();
@@ -86,7 +99,7 @@
 	function startRecord() {
 		draft = { mode: 'record' };
 		date = asOf;
-		method = '';
+		method = defaultMethod;
 		validatedBy = '';
 		notes = '';
 		error = '';
@@ -111,7 +124,7 @@
 	async function save() {
 		if (!item) return;
 		if (!date || !method) {
-			error = !date ? 'Choose the validation date.' : 'Choose how the task was validated.';
+			error = !date ? 'Choose the completion date.' : 'Choose how the task was validated.';
 			return;
 		}
 		error = '';
@@ -128,17 +141,39 @@
 				await correctCriticalTaskValidation(orgId, draft.id, fields);
 			}
 		} catch (caught) {
-			error = rejectedRequestMessage(caught, 'Unable to save this validation. Try again.');
+			error = rejectedRequestMessage(caught, 'Unable to save this completion. Try again.');
 			return;
 		}
-		await onSaved();
+		rememberValidationMethod(method);
+		defaultMethod = method;
+		await refreshAfterChange();
 		if (draft.mode === 'record') {
-			toastStore.success(`${item.name} validation saved`);
+			toastStore.success(`${item.name} completion saved`);
 			onClose();
 		} else {
 			toastStore.success(`${item.name} correction saved`);
 			startRecord();
 		}
+	}
+
+	async function refreshAfterChange() {
+		refreshCriticalTasksWorkspace();
+		await onSaved();
+	}
+
+	async function remove() {
+		confirmRemove = false;
+		if (!item || draft.mode !== 'correct') return;
+		try {
+			await removeCriticalTaskValidation(orgId, draft.id);
+		} catch (caught) {
+			error = rejectedRequestMessage(caught, 'Unable to remove this completion. Try again.');
+			return;
+		}
+		error = '';
+		await refreshAfterChange();
+		toastStore.success(`${item.name} completion removed`);
+		startRecord();
 	}
 </script>
 
@@ -146,7 +181,7 @@
 	<AppDialog.Content presentation="sheet">
 		<ReadinessItemSheetHeader
 			eyebrow={`Critical task · ${personName}`}
-			title={item?.name ?? 'Record a validation'}
+			title={item?.name ?? 'Record completion'}
 			status={item?.status}
 			standing={item ? `${item.taskCode} · ${describeReadinessStanding(item)}` : undefined}
 		/>
@@ -178,7 +213,7 @@
 						}}
 					>
 						<h3 class="font-heading text-xl font-bold text-foreground">
-							{draft.mode === 'record' ? 'Record a validation' : 'Correct this validation'}
+							{draft.mode === 'record' ? 'Record completion' : 'Correct this completion'}
 						</h3>
 						<Field.Root>
 							<Field.Label for="critical-task-drawer-date">Validated on</Field.Label>
@@ -231,15 +266,35 @@
 		</AppDialog.Body>
 		<AppDialog.Footer class="border-t px-7 py-4">
 			{#if draft.mode === 'correct'}
+				{#if canRecord}
+					<Button
+						variant="destructive"
+						class="sm:mr-auto"
+						disabled={saving.pending}
+						onclick={() => (confirmRemove = true)}
+					>
+						Remove
+					</Button>
+				{/if}
 				<Button variant="outline" disabled={saving.pending} onclick={startRecord}>Cancel correction</Button>
 			{:else}
 				<Button variant="outline" disabled={saving.pending} onclick={onClose}>Cancel</Button>
 			{/if}
 			{#if item && canRecord}
 				<Button type="submit" form="critical-task-drawer-form" disabled={saving.pending}>
-					{draft.mode === 'record' ? 'Save validation' : 'Save correction'}
+					{draft.mode === 'record' ? 'Save completion' : 'Save correction'}
 				</Button>
 			{/if}
 		</AppDialog.Footer>
 	</AppDialog.Content>
 </AppDialog.Root>
+
+{#if confirmRemove}
+	<ConfirmDialog
+		title="Remove completion"
+		message="Are you sure you want to remove this completion?"
+		confirmLabel="Delete"
+		onConfirm={() => saving.run(remove)}
+		onCancel={() => (confirmRemove = false)}
+	/>
+{/if}

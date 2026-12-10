@@ -65,7 +65,7 @@ must come from its central component and hold in light and dark themes at narrow
 ## How to get to it (user POV)
 
 As a Personnel manager, Quick edit a roster row for its Rank combobox, Group tree picker and ETS date popover, and use Add
-Person for the Personnel dialog; use Manage Groups for Group creation; use the sidebar Switch organization menu and
+Person for the Personnel dialog; use Manage Groups for Group creation; use the sidebar Switch unit menu and
 account menu (the name card), Toggle theme and Send feedback. An Organization owner opens Settings, Members, the invite
 strip's Role select and a row's Manage sheet with its Role radio group. A Critical Tasks operator records a completion
 and opens Reports; on the matrix toolbar those controls and Import Completions fold into `More Critical Tasks controls`
@@ -161,10 +161,10 @@ Add `args:[UID]` to read one element. Save each before/action/after read with th
    focus remaining on Save. Cancel and require unchanged rows. Then open Manage Groups, type Alpha into New group name
    and press Add. The duplicate is rejected; require the error text to be associated with the New group name input
    through `aria-describedby` and `aria-invalid="true"`, not only shown in an alert. Clear the input and choose Done;
-   require unchanged Group rows. As `ictOperator`, choose Record Completion on Critical Tasks. Critical Task's **Select
+   require unchanged Group rows. As `ictOperator`, choose Record completion on Critical Tasks. Critical Task's **Select
    a person to narrow tasks by MOS.** and Validated By's **Optional rank and name of the validator** must resolve
-   through each control's `aria-describedby`. Press Save with every field empty: each control with a visible **… is
-   required** error needs `aria-invalid="true"` and an `aria-describedby` that resolves to that error. Cancel without
+   through each control's `aria-describedby`. Press Save with no Person or Critical Task chosen (the date and, once a method has been saved in this browser, the
+   method are pre-filled): each control with a visible **… is required** error needs `aria-invalid="true"` and an `aria-describedby` that resolves to that error. Cancel without
    saving. In a Members row's Manage sheet, the `Role` and `Preset` radio groups' visible help text must also resolve
    through each group's `aria-describedby`. As `orgOwner` on `settings/policies`, read the server HTML before hydration
    with a read-only `evaluate_script` that fetches `location.href` and parses the text with `DOMParser`: Training
@@ -230,8 +230,8 @@ Add `args:[UID]` to read one element. Save each before/action/after read with th
    until release; afterwards remove each new Baker record. In Calendar settings → Holidays & closures → New closure, the
    two date pickers are named First day and Last day. Also hold Send feedback (`feedback`), a new Person in Add Person
    (`personnel`), a Training matrix cell's popover (`personnel-trainings`, where Delete and the exemption toggle are
-   also disabled), Record Completion as `ictOperator` (`personnel-ict-completions`), Set Personnel Status as
-   `calendarOperate` (`availability`), an Evals entry as `ratingOperate` (`rating-scheme`), Able's Data sheet
+   also disabled), Record completion as `ictOperator` (`personnel-ict-completions`), Set Personnel Status as
+   `calendarOperate` (`availability`), an Evaluations entry as `ratingOperate` (`rating-scheme`), Able's Data sheet
    (`personnel/ABLE_ID/data-sheet`, at 1280 width each visible field is named by its label), a new Sign-In Roster as
    `rosterManager` (`sign-in-rosters`), a signed scan's Remove (`sign-in-rosters/ROSTER_ID/upload`, Close disabled too),
    a Members row's `Manage` sheet as `orgOwner` (`settings/members/updateMemberAccess`), a Duty planner column's Clear
@@ -244,12 +244,12 @@ Add `args:[UID]` to read one element. Save each before/action/after read with th
    result. As `manager`, open Able's Quick edit, open ETS and press Escape: only the popover closes, the form stays open
    and focus returns to ETS. Reopen ETS and click the Personnel page heading: only the popover closes. Cancel. The shell
    recipe owns the mobile sidebar sheet.
-6. **Dropdown menu keyboard (`manager`).** Focus Switch organization and press Enter. Focus moves into the menu.
+6. **Dropdown menu keyboard (`manager`).** Focus Switch unit and press Enter. Focus moves into the menu.
    ArrowDown and ArrowUp move between items and wrap or stop consistently, Home and End reach the first and last items,
-   and typing an item's first letter moves to it. Escape closes the menu and returns focus to Switch organization.
+   and typing an item's first letter moves to it. Escape closes the menu and returns focus to Switch unit.
    Record each focused item name. Repeat on the sidebar name card (`<name>, account menu`): Enter or Space opens it with
    focus on Account, the arrows wrap, typing `S` reaches Send feedback, and Escape returns focus to the card. At narrow
-   width Switch organization and the name card are inside the sidebar drawer (Toggle Sidebar), where the account menu
+   width Switch unit and the name card are inside the sidebar drawer (Toggle Sidebar), where the account menu
    opens upward; the header Notifications menu has no items for this fixture.
 7. **Tabs (`platformReviewer`, `manager`).** On `admin`, Tab into the Open/Done tabs. Require exactly one tab with
    `tabindex` 0, ArrowRight/ArrowLeft to move focus and selection, Home/End to reach the ends, and each tab's

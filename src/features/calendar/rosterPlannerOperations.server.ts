@@ -56,7 +56,7 @@ export function requireWithinHorizon(first: string, today: string) {
 
 export function requireOrganizationWide(ctx: RosterSettingsPorts) {
 	if (!ctx.auth.isPrivileged && ctx.auth.scopeSet.kind !== 'organization') {
-		fail(403, 'Duty roster counts need Organization-wide Calendar access.');
+		fail(403, 'Duty roster counts need Unit-wide Calendar access.');
 	}
 }
 

@@ -38,11 +38,11 @@ statuses, late responses or feedback into the second.
 - `permission-narrowing`: an already-open A Calendar loses access when its grant narrows; a denied range/reload stops
   exposing A labels, presents a settled access state, and preserves historical data.
 - `late-planner-save`: a Duty planner `Fill N days` held with `network arm-hold PAGE duty-rosters/fill` does not block
-  `Switch organization`; the page moves to B and `feedback state` stays empty after release.
+  `Switch unit`; the page moves to B and `feedback state` stays empty after release.
 
 ## How to get to it (user POV)
 
-Sign in as `calendarSwitch`, who belongs to Verification Organizations A and B, and use the `Switch organization` menu.
+Sign in as `calendarSwitch`, who belongs to Verification Organizations A and B, and use the `Switch unit` menu.
 This actor can configure A Settings and view B Calendar; B Settings displays `Access restricted`. Calendar's `3-Month`
 view requests additional dates; an availability modal submits a status while the page remains open.
 
@@ -58,7 +58,7 @@ B before/after observations and exact A/B row readbacks. A B screenshot alone do
 was held or released.
 
 1. In A Settings, capture `Verification Leave` and no `Foreign Private Status`; in A Calendar September, capture
-   Leave/`Verification Unit Closure` and no B labels. Use `Switch organization` → `Verification Organization B` from a
+   Leave/`Verification Unit Closure` and no B labels. Use `Switch unit` → `Verification Organization B` from a
    fresh snapshot. B Settings must say `Access restricted`; follow `View calendar` and capture
    `Foreign Private Status`/`Foreign Private Closure` with no A Leave/closure. Switch back to A for the delayed paths.
 2. From A Calendar with an uncovered future range, arm `$V network arm-hold $PAGE calendar-range`. Click `3-Month` or
@@ -106,13 +106,13 @@ was held or released.
      afterward with `Clear month` (confirm it) in a month that holds no seeded row, or one by one with each cell's
      picker `Clear assignment` (`Clear month` on September would also remove the seeded September 15 row).
    - **Leave the Organization.** Arm `arm-hold-fail` on a Duty planner save, then leave the Organization shell through
-     `Switch organization` → `Manage Organizations`, a client navigation to `/dashboard?show=all` that keeps the hook.
+     `Switch unit` → `Manage Units`, a client navigation to `/dashboard?show=all` that keeps the hook.
      Release there and require no A toast in `feedback state` and zero rows. Repeat for a held settings status-type save
      through the same path (see Settings below).
    - **Settings.** The inline `New status type` form does not block the Organization menu while its save is held. From
      `$V actor calendarSwitch calendar/settings`, click `Add new`, fill a unique name, arm
      `$V network arm-hold-fail $PAGE status-types` and `$V feedback arm $PAGE`, click `Add status type`, choose
-     `Switch organization` → `Verification Organization B` during the hold, and release on B's restricted Settings.
+     `Switch unit` → `Verification Organization B` during the hold, and release on B's restricted Settings.
      Require no `Failed to add status type` or other A toast in `feedback state` and no new A or B status type. Repeat
      with `arm-hold`: the held real `200` persists the A type; after release B shows no feedback and the type appears in
      A after reload. Delete that type through A's visible control. Record the menu switch during the held save as

@@ -175,7 +175,7 @@
 {#snippet figures()}
 	<div class="grid justify-items-end gap-1">
 		<dl class="flex gap-7" aria-label="This month">
-			{#each [{ key: 'newPeople', label: 'New people' }, { key: 'newOrganizations', label: 'New Organizations' }] as const as stat (stat.key)}
+			{#each [{ key: 'newPeople', label: 'New people' }, { key: 'newOrganizations', label: 'New Units' }] as const as stat (stat.key)}
 				<div class="grid justify-items-end gap-0.5">
 					<dd
 						class="order-1 justify-self-stretch text-end font-heading text-[28px] leading-[30px] font-bold tabular-nums"

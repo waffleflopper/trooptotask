@@ -306,7 +306,7 @@ confirmation. Row actions are named, such as `More actions for Verification Leav
       off. When `network state` shows a held PUT with status `200`, open a second tab as `calendarConfigure` with the
       returned `browserContext`, which loads Staff alone, and switch Retiring on there; wait for its `200`. A month
       change cannot supply the newer load: Calendar range loads reuse the loaded types. On page 1 clear resource
-      timings, then without reloading choose `Back to Calendar`, the sidebar `Home` link and, once the Overview settles,
+      timings, then without reloading choose `Back to Calendar`, the sidebar `Dashboard` link and, once the Overview settles,
       the sidebar `Calendar` link and `Settings`. Before releasing, require the `__data.json` timings to show both
       loads, page 1's Settings to still show its pending list, and `network state` to still show the PUT held. Save
       native `list_network_requests` for page 1, arm `$V feedback arm $PAGE`, then release. The follow-up
@@ -320,7 +320,7 @@ confirmation. Row actions are named, such as `More actions for Verification Leav
     - **Lifetime ends during the command.** As `calendarConfigureSwitch`, which can configure Calendar in both
       Organizations, on A Settings, run `$V network arm-hold $PAGE assignment-types/lanes`. It holds the PUT's real
       response after the provider commits it. Switch Group off. `network state` must show one held PUT with status
-      `200`. While it is held, every row's `Edit` and `Delete` is disabled. Switch to B through `Switch organization`.
+      `200`. While it is held, every row's `Edit` and `Delete` is disabled. Switch to B through `Switch unit`.
       While A's PUT is still held, B's switches, grips and row actions must be enabled. Run `$V network release $PAGE`,
       and save `network state` again. B's Settings must not show A's lanes or a toast, and A's rows hold Staff alone.
       For the reload variant, use `calendarConfigure`, hold the same way, then reload. The reload removes the hook, so
@@ -330,8 +330,8 @@ confirmation. Row actions are named, such as `More actions for Verification Leav
       type must appear after the held edit settles and one fresh catalog GET completes. Cover a successful edit and a
       refused edit. The pending edit must not prevent daily rows from loading. With no intervening workspace load,
       settling the same edit must send no catalog GET. Restore the edit and both actors' changes. The edit sheet is
-      modal, so a native click on the sidebar `Home` and `Calendar` links does nothing while the edit is pending: click
-      them with `evaluate_script` (`a.click()` on the link whose `href` is the Organization's Home or Calendar path),
+      modal, so a native click on the sidebar `Dashboard` and `Calendar` links does nothing while the edit is pending: click
+      them with `evaluate_script` (`a.click()` on the link whose `href` is the Organization's Dashboard or Calendar path),
       which still runs the client router. For the refused edit, run `$V calendar-grant calendarConfigure view` before
       saving so the held reply is a `403`, make the second configurator's change as `calendarConfigureSwitch`, then run
       `$V calendar-grant calendarConfigure restore` before releasing: the follow-up `GET` needs the grant, and with it
@@ -350,13 +350,13 @@ confirmation. Row actions are named, such as `More actions for Verification Leav
       waits are proved by `supabase/tests/calendar_configuration_command_concurrency.sql`, not by this case.
     - **Stale Calendar workspace after a change.** As `calendarConfigure` on A Settings, run
       `$V fault arm calendar-lanes-hold`, switch Group off and wait until `fault state` shows `held`. Choose
-      `Back to Calendar`, the sidebar `Home` link and, once the Overview settles, run
+      `Back to Calendar`, the sidebar `Dashboard` link and, once the Overview settles, run
       `$V server-source arm assignment_types hold 1 120000`. Choose the sidebar `Calendar` link. When
       `server-source state` shows the A type read held, run `$V fault release calendar-lanes-hold` and wait for native
       `list_network_requests` to show the `PUT` answered `200`. Then run `$V server-source release` and open `Settings`.
       Group must stay in `Duty planner only` and the Calendar must show Staff as its only assignment lane. The day's
       assignments must stay listed with no `role="alert"` and no toast, and native `list_network_requests` must show one
-      `PUT` and two `GET api/assignment-types` calls in this sequence. The first confirms the command after Home loaded
+      `PUT` and two `GET api/assignment-types` calls in this sequence. The first confirms the command after Dashboard loaded
       another workspace during the pending change. The second reconciles the separately delayed Calendar catalog after
       its source is released. Neither event may send another read. `$V rows assignment_types orgA` and the page after
       reload hold Staff alone. Restore both controls. For the control, switch Retiring on with no hold, then go to the
@@ -420,7 +420,7 @@ Use `/org/<orgA>/` for the six denied local actors and `/org/<orgB>/` for the co
     (`ends_on` null), and Staff's open excusal is Baker's.
     - **Rules and the live count.** As `calendarConfigure`, `Add new` in `Assignment Types` with a unique `Full name`
       and a `Short code`, leaving `Person`. `Who pulls this duty` starts on `Everyone`, which reads
-      `All 3 people in the Organization`. Choose `Only people who match`. A rank row opens with `From rank` and
+      `All 3 people in the Unit`. Choose `Only people who match`. A rank row opens with `From rank` and
       `Through rank`; choose `Add Assignment Type` with them empty and the field error reads
       `Pick both ends of the rank range.` While the range is half picked the count still reads all 3. Choose `SPC` and
       `SPC`: the count reads `3 people on this roster`. Under `And also` choose `MOS`, focus the `MOS` combobox, type

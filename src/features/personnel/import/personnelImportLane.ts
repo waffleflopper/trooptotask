@@ -218,7 +218,7 @@ export function createPersonnelImportLane(source: PersonnelImportSource) {
 			if (owner && owner !== found?.person.id)
 				return {
 					outcome: 'fix',
-					problems: [{ field: 'dodId', message: 'Another Person in this Organization already has that DoD ID.' }]
+					problems: [{ field: 'dodId', message: 'Another Person in this Unit already has that DoD ID.' }]
 				};
 			const addNewPerson = (): RowReview<PersonnelImportRecordsRecord> => {
 				if (!rank)

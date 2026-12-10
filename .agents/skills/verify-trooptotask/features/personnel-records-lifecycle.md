@@ -99,7 +99,7 @@ opens the record. Repeated entry through `Add and add another` is covered in the
 [form recipe](personnel-form-states.md#driving-it-with-verifyapp). The import page steps through File, Columns, Review and Done; browser Back steps back through
 them. Archive from the detail page's `More Personnel record` menu or the roster's bulk bar (check a row, then choose
 `Archive…`); a row's `Quick edit` has no Archive. An Organization owner/admin restores records through Settings →
-`Archives`; archive requests appear under Settings → `Approvals`. The reverse creation path is Onboard →
+`Archives`; archive requests appear under Settings → `Approvals`. The reverse creation path is Onboarding →
 `Start Onboarding` → `Add Person`.
 
 ## Helper controls
@@ -226,7 +226,7 @@ the probe read the same IDs and compare explicit submitted fields. `$V rows pers
    and require null ETS/DEROS after reload. Existing retired ranks may remain on an edit; changing to a retired rank or
    using it for create is denied. If exercising catalog retirement, create/retire only a temporary rank through owner
    Settings and restore its state afterward; do not change seeded catalog rows merely to satisfy this recipe.
-3. **Onboarding create reverse caller:** As orgOwner, navigate to Onboard and confirm the seeded A template/step
+3. **Onboarding create reverse caller:** As orgOwner, navigate to Onboarding and confirm the seeded A template/step
    prerequisite is loaded. Open Start Onboarding → Add Person → Rank. Require PFC/SPC/SGT and
    `rankCatalog.activeA.code`; A's retired code and B's active-only code must be absent. Explicitly select the custom
    active A code and enter a unique `MapOnboard<tag>` Person with Alpha, 68W, Medic and known dates. Save, require the
@@ -235,7 +235,7 @@ the probe read the same IDs and compare explicit submitted fields. `$V rows pers
    only Alpha is offered, without Bravo or `No group`; the active Person persists after reload and is selected in Member
    after Save. Cancel the draft without starting a packet. If no ranks can be selected, record the concrete failure and
    no-effect readback; do not bypass it with an API create or count the roster create as Onboarding proof. As
-   `onboardingOperate` (Personnel none), load Onboard and open Start Onboarding: existing A People must remain
+   `onboardingOperate` (Personnel none), load Onboarding and open Start Onboarding: existing A People must remain
    selectable while Add Person is absent. Cancel without a packet write. Separately send a valid authenticated Personnel
    create through that actor's ordinary session using A's active rank, Alpha and a unique `MapDeniedOnboard<tag>` name;
    require HTTP 403 and no matching Person, comparing the preserved A/B rows. That request establishes denial separately
@@ -583,7 +583,7 @@ archived` audit entry. Restore keeps it cancelled. The SQL contracts `archived_p
    own Group.
 
 10. **Organization switching and held saves:** As personnelSwitch, inspect A configure controls and seed names, then
-    Switch organization → Verification Organization B. B shows Foreign and no A People; view-only B has no mutation
+    Switch unit → Verification Organization B. B shows Foreign and no A People; view-only B has no mutation
     controls. Return to A and arm `network arm-hold PAGE personnel` for a temporary Person edit. Submit, require network
     state to record a real successful A response held after persistence, and read back its saved A ID/values. If the
     pending modal permits switching, use the visible switcher; otherwise prepare B as the preceding history entry and
@@ -642,7 +642,7 @@ archived` audit entry. Restore keeps it cancelled. The SQL contracts `archived_p
     Organization) and the changed-since cases are covered by `undo/server.test.ts`, not driven live. **Detail, direct:**
     as `manager` archive a temporary Person from `More Personnel record` and land on the roster with the
     `Personnel archived` toast and `Undo`. Click `Undo` there: `1 person restored` and the Person is back on the
-    roster. Archive another temporary Person the same way, open another page (Home), then click `Undo`: nothing is
+    roster. Archive another temporary Person the same way, open another page (Dashboard), then click `Undo`: nothing is
     sent and `rows personnel` still shows `archived_at` set. **Detail, approval:** an operate-only actor
     gets 403 on the detail page, so an archive request from a record is not reachable live. `archivePersonnel.test.ts`
     covers it: the request goes through the archive batch, the success toast carries `Undo` that is live on the record
@@ -754,7 +754,7 @@ from authenticated HTTP/provider checks and lower-level deferred/rejected-lane t
    Slug change: the write, then the new slug's `data-sheet/__data.json` (replace history) with `00011`. Detail archive:
    the write, then Personnel opens and refreshes with `personnel/__data.json` `0010`, with no `[slug]` data request and
    no `/api/app-shell-chrome` request. Detail open from the roster: `[slug]/__data.json` `00011`, which does not rerun
-   the Personnel layout. Tab links: `<tab>/__data.json` `00001`. Sidebar Home to Personnel: `personnel/__data.json`
+   the Personnel layout. Tab links: `<tab>/__data.json` `00001`. Sidebar Dashboard to Personnel: `personnel/__data.json`
    `0010`. Import page open: `import/__data.json` `0001`.
 
 Finish with final `doctor`, restored dates and exact original A/B row comparisons. Helper cleanup removes only recorded

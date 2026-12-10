@@ -255,7 +255,7 @@ async function writeRecordOpen(
 	requestInfo: RequestInfo
 ): Promise<void> {
 	if (!requestInfo.userId || !event.orgId || !entry.subjectPersonnelId) {
-		throw new Error(`Audit entry ${event.action} needs a member, an Organization and a person`);
+		throw new Error(`Audit entry ${event.action} needs a member, a Unit and a person`);
 	}
 	const result = await admin.rpc('record_personnel_record_open', {
 		p_kind: entry.kind,
@@ -296,7 +296,7 @@ export async function auditLogMany(events: AuditEvent[], requestInfo: RequestInf
 	try {
 		const [first] = events;
 		if (events.some((event) => event.orgId !== first.orgId || event.batchId !== first.batchId)) {
-			throw new Error('Audit entries of one write must share an Organization and a batch');
+			throw new Error('Audit entries of one write must share a Unit and a batch');
 		}
 		const result = await getAdminClient().rpc('record_app_audit_entries', {
 			p_entries: events.map(catalogedEntry) as Json,

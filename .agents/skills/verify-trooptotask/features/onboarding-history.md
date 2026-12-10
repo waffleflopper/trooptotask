@@ -49,7 +49,7 @@ member's Organization and Group scope and the Organization's retention period.
 
 ## How to get to it (user POV)
 
-Choose `Onboard` in Organization navigation, then `History`, or open `/org/<seg>/onboarding/history`. The helper
+Choose `Onboarding` in Organization navigation, then `History`, or open `/org/<seg>/onboarding/history`. The helper
 `$V actor onboardingConfigure onboarding/history` adds the Organization prefix. `Active onboarding` returns to the
 list. Below `md` (768) the table stacks each row as a card with labelled cells (Template, Dates, Took, Final, Outcome).
 The toolbar folds items into `More` as the available width requires, at any viewport width.
@@ -87,7 +87,7 @@ cancelled Alpha packet's first step. The fixture's March packet for Able is also
    member, the `orgAdmin` email, `Former member` for the non-member. Repeat as `orgAdmin`: the `onboardingConfigure`
    notes read `Member`. Open another row and the first closes. Read each trigger's `aria-controls` and confirm the
    element exists for every collapsed row and holds the steps for the open one. Reload and reopen with Enter and Space.
-4. **Active panel.** Open an active packet on `Onboard` whose step carries a note by the signed-in member and one by
+4. **Active panel.** Open an active packet on `Onboarding` whose step carries a note by the signed-in member and one by
    another member. The panel names both as in History.
 5. **Retention.** The line carries the setting read in the preconditions (36 months by default). Change it with Settings
    → Policies as `orgOwner`, reload History and read the new figure. `Unit settings` is a link for `orgAdmin`
@@ -100,7 +100,7 @@ cancelled Alpha packet's first step. The fixture's March packet for Able is also
    loaded page; `restore`. `server-source arm personnel_onboardings fail-hard 1`, choose `History` again:
    `Unable to load History` with `Retry History`, which reloads into the page once the control is restored.
 8. **Nested Groups.** With the [nested Group tree](manage-groups.md#nested-group-tree) seeded, as `orgOwner` start
-   packets for Able, Lee and Brooks from `Onboard` (`Start onboarding`, focus the `Member` combobox, type the name and
+   packets for Able, Lee and Brooks from `Onboarding` (`Start onboarding`, focus the `Member` combobox, type the name and
    press Enter), then cancel each through `More packet actions` › `Cancel onboarding`. History lists Lee under
    `2nd Platoon › 1st Squad` and Brooks under `2nd Platoon › 1st Squad › Alpha Team`. `Group` lists `All groups`,
    `2nd Platoon`, `Alpha` and `Bravo`; `2nd Platoon` leaves `2 · most recent first` with Brooks then Lee and no URL
@@ -111,7 +111,7 @@ Capture screenshots at 1280 and 390 in light and dark.
 ### Viewer day
 
 With a browser zone whose day differs from UTC (see the [skill](../SKILL.md#launch)), sign in. Start a packet on the
-browser day as `onboardingConfigure` and complete it from `Onboard`. `$V rows personnel_onboardings orgA id <packet-id>`
+browser day as `onboardingConfigure` and complete it from `Onboarding`. `$V rows personnel_onboardings orgA id <packet-id>`
 shows `completed_at` on the browser day, not the UTC day, and History lists the row with that finish date and `0 days`.
 Cancel another new packet: its History finish date is also the browser day. The header's 90-day counts end on the
 browser day. The Active page's `Typically N days to finish` comes from its layout load, so reload Onboarding before

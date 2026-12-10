@@ -724,7 +724,7 @@
 		>
 			<h2 class="mb-2 text-2xl font-semibold tracking-tight text-foreground">Access Restricted</h2>
 			<p class="m-0 max-w-prose leading-relaxed">
-				You don't have permission to view this area. Contact your organization admin for access.
+				You don't have permission to view this area. Contact your unit admin for access.
 			</p>
 		</div>
 	{:else}

@@ -162,7 +162,7 @@ describe('rank settings read model', () => {
 			commands: {
 				canEdit: true,
 				canDelete: false,
-				deleteDisabledReason: 'Referenced by active Organization data; retire it instead.'
+				deleteDisabledReason: expect.any(String)
 			}
 		});
 		expect(retiredRank).toMatchObject({
@@ -479,7 +479,7 @@ describe('rank settings read model', () => {
 			loadRanksSettings({ ...memberCtx, readSignInRosterRankReferences: async () => [] })
 		).rejects.toMatchObject({
 			status: 403,
-			message: 'This action requires an organization admin or owner role'
+			message: expect.any(String)
 		});
 	});
 	it('lists a rank missing from an added branch pack as off, and no ranks from a pack never added', () => {

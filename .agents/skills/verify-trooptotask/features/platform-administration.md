@@ -50,18 +50,18 @@ fallback:
 
 The platform operator investigates accounts, Organization membership and reviewed access, suspends targets and transfers
 Organization ownership, without granting ordinary users platform authority. One operator row replaces the old roles; the
-admin is entered only at MFA level aal2.
+admin is entered only at two-factor level aal2.
 
 ## Sub-features
 
-- `admission`: the operator at aal2 enters the Inbox, People and Organizations; an operator at aal1 is sent to MFA; any
+- `admission`: the operator at aal2 enters the Inbox, People and Organizations; an operator at aal1 is sent to two-factor; any
   other signed-in account is refused.
 - `directory`: the People list (search, All / Not set up / Suspended, paging), the person page, the Not set up person
   page, Organization detail, current membership, setup/activation and suspension state.
 - `reviewed-access`: pending approval/rejection (decided in the Inbox, see [Platform Inbox](platform-inbox.md)), blocked
   linked invitations and setup delivery. A bounced or expired setup email is resent, rescinded or raised with the
   inviter from the Inbox or the Not set up person page.
-- `administration`: operator suspension/recovery with MFA step-up, the disabled own-account Suspend, confirmed ownership
+- `administration`: operator suspension/recovery with two-factor step-up, the disabled own-account Suspend, confirmed ownership
   transfer and denial without mutation.
 - `activity`: each platform command writes an event naming the operator's email and the target, which Activity reads as
   a sentence that calls the signed-in operator `You` (the states recipe owns the page itself).
@@ -73,14 +73,14 @@ admin is entered only at MFA level aal2.
 
 Sign in as the platform operator, enter the authenticator code and open Admin. Choose People or Organizations in the
 sidebar; access requests are decided in the Inbox. Search People and follow a name to open the person page. The operator
-uses `Send password reset` and `Suspend account` on a person, and `Suspend organization` and Transfer ownership on an
+uses `Send password reset` and `Suspend account` on a person, and `Suspend unit` and Transfer ownership on an
 Organization page. A suspension asks for the authenticator code again when the last one is older than 10 minutes, then
 returns to the same page. On the operator's own account Suspend is disabled and says why.
 
 ## Helper controls
 
 Platform administration uses the [access/account/Organization recipe](platform-administration.md), the
-`platformReviewer` operator (aal2 by default, `--aal1` and `--stale-mfa` for the MFA states in
+`platformReviewer` operator (aal2 by default, `--aal1` and `--stale-mfa` for the two-factor states in
 [platform admin states](platform-admin-states.md)) and the `platformSupport`, `platformBilling` and `platformInactive`
 denial actors, which hold no operator row. `actor` accepts `admin`, `admin/people`, `admin/organizations` and
 `admin/activity` (`admin/access-requests`, `admin/feedback` and `admin/users` redirect). `setup-bounce`, `setup-expire`
@@ -138,17 +138,17 @@ delivery payloads.
    `$V platform-request PAGE suspend platformReviewer '{"type":"user","action":"suspend"}'` must be refused with no
    `user_suspensions` row for the operator, whatever the page shows.
 5. **Suspension and retry.** Start with `$V actor --stale-mfa platformReviewer admin/organizations` and press
-   `Suspend organization` on the temporary Organization. Enter a unique `Reason` and press `Suspend`: the dialog
+   `Suspend unit` on the temporary Organization. Enter a unique `Reason` and press `Suspend`: the dialog
    reports `Nothing has been changed yet.`, the browser lands on `Enter your code` with the Organization's path in
    `next`, and `platform-state` shows no suspension. Enter the code with `mfa-code`; on returning to the Organization,
-   reopen `Suspend organization`, re-enter the reason and press `Suspend`. The save now succeeds, with its event in
+   reopen `Suspend unit`, re-enter the reason and press `Suspend`. The save now succeeds, with its event in
    Activity: open `$V actor platformReviewer admin/activity`, and the newest row reads
    `You suspended <Organization name>`. An Organization's owners can read their own audit rows, so the typed reason is
    not stored in Organization audit details. Activity joins the current private suspension note at read time and shows
    `Reason: <typed reason>` below the sentence; the operator email is also looked up when read. Lifted and older
    suspensions have no retained reason, and must not inherit a later suspension's note. For every later case below use
    `$V actor platformReviewer ...` (a fresh aal2 session). As the operator, open the temporary Organization's Suspend
-   dialog from `Suspend organization` in the page header. `Suspend` stays disabled until a reason is typed. Fill a
+   dialog from `Suspend unit` in the page header. `Suspend` stays disabled until a reason is typed. Fill a
    unique reason; `$V network arm-fail PAGE admin-suspend` fails one exact POST before provider dispatch. Submit
    visibly: keep the dialog/reason, show failure, and leave rows unchanged. A 503/transport/unreadable outcome requires
    Reload details before another write; preserve the draft through that read, and explicitly confirm again only after
@@ -184,8 +184,8 @@ delivery payloads.
    first so it is a Not set up person. Search part of `orgInvitee`'s email and a name: the list filters on the server
    and the URL keeps `search`; the `Not set up` filter lists only the approved request with `None yet` Organizations and
    the state `Not set up`; `Suspended` lists suspended accounts. Open `orgInvitee` through its name. The person page
-   shows the Organizations and roles sentence under the name, `Organizations`, `Access history`, `Recent activity`
-   (sentences, newest first, `Open in Activity →`) and the `Account` facts (email, last sign-in, MFA On or Off, signed
+   shows the Organizations and roles sentence under the name, `Units`, `Access history`, `Recent activity`
+   (sentences, newest first, `Open in Activity →`) and the `Account` facts (email, last sign-in, two-factor On or Off, signed
    up, ID). `Send password reset` shows a confirmation and `mail state` holds one `auth` message; the audit holds
    `admin.user.password_reset`. On the operator's own page (`platformReviewer` from `$V fixture`) `Suspend account` is
    disabled and `You cannot suspend your own account.` is visible beside it.
@@ -197,20 +197,20 @@ delivery payloads.
    `/admin/users` and `/admin/users/ID` URLs answer 308 to People and to the person page.
 
 9. **Suspend an Organization.** As `platformReviewer` (a fresh aal2 session from
-   `$V actor platformReviewer admin/organizations`), open `Organizations`, search the unique temporary Organization name
-   and press its link. Capture the eyebrow `Organization · Active · Created <date>`, the `At a glance` card, the member
-   rows and `Recent activity`. Press `Suspend organization` in the header: the dialog's `Reason` is required and
+   `$V actor platformReviewer admin/organizations`), open `Units`, search the unique temporary Organization name
+   and press its link. Capture the eyebrow `Unit · Active · Created <date>`, the `At a glance` card, the member
+   rows and `Recent activity`. Press `Suspend unit` in the header: the dialog's `Reason` is required and
    `Suspend` is disabled while it is empty or only spaces. Type a unique reason and `Suspend`. Require the dialog to
-   close, the destructive `This Organization is suspended.` alert to show exactly that reason with the date and
+   close, the destructive `This Unit is suspended.` alert to show exactly that reason with the date and
    `operator` email, the eyebrow and `Status` to read `Suspended`, and the header button to read
-   `Unsuspend organization`. Reload and read the same alert. `$V platform-state` shows `suspended_at` set, and `rows` on
-   `organization_suspensions` shows the reason and `platformReviewer` as `suspended_by`. Open `Organizations`: the row
-   reads `Suspended` and choosing `Suspended` in `Filter Organizations` lists it. The Platform audit entry for the
+   `Unsuspend unit`. Reload and read the same alert. `$V platform-state` shows `suspended_at` set, and `rows` on
+   `organization_suspensions` shows the reason and `platformReviewer` as `suspended_by`. Open `Units`: the row
+   reads `Suspended` and choosing `Suspended` in `Filter Units` lists it. The Platform audit entry for the
    suspension must not carry the reason in its details. Open Activity and require `You suspended <Organization name>`
    with `Reason: <typed reason>` below it, including after reload. Then sign in as the Organization's owner and require the suspension notice, not the
    reason. Unsuspend visibly and require the alert gone and the `organization_suspensions` row removed. Before the first
    suspension, open the same Organization in a second tab; once the first tab has suspended it, submit `Suspend` with a
-   different reason in the second tab: the dialog reads `Another operator already suspended this    organization`,
+   different reason in the second tab: the dialog reads `Another operator already suspended this    unit`,
    offers only `Reload details`, and the reloaded alert still shows the first reason, time and operator. Repeat once
    from `$V actor --stale-mfa platformReviewer admin/organizations` to prove the step-up: nothing changes until
    `mfa-code`; the dialog closes after the step-up, so type the reason again.
@@ -257,7 +257,7 @@ requests and the temporary Organization, checks dependent absence before droppin
   delivery failure needs `mail fail`. Approval, link issuance, outbox delivery, setup completion and invitation
   acceptance are different effects; capture the actual state.
 - Only the operator can use any admin page or endpoint. There is no role to check, no inactive row and no support or
-  billing tier; a non-operator gets 403 and an operator at aal1 is sent to MFA. Suspend and unsuspend need an MFA
+  billing tier; a non-operator gets 403 and an operator at aal1 is sent to two-factor. Suspend and unsuspend need a two-factor
   verification from the last 10 minutes, and refresh or password sign-in does not renew it.
 - User suspension uses `user_suspensions`, not provider bans. Organization suspension uses `organizations.suspended_at`
   and keeps its reason, operator and time in `organization_suspensions`, which only the service role reads, so members

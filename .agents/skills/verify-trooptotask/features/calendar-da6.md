@@ -160,7 +160,12 @@ Preconditions: doctor passes; `$V seed da6` returns `staffDuty` and `chargeOfQua
      `<d1> – <month end> · Fills in as duty is pulled` beside it. Focus Grant's box and press Tab: focus moves to
      Okafor's. Type Okafor `7`, Kim `11`, Nguyen `2`, Patel `6`, Brooks `3` and Ortiz `4`, leaving Grant and Diaz blank.
      Tab from Ortiz lands on Diaz.
-   - **Save.** `Save starting numbers` replaces the page with the DA 6 (Back does not return to setup).
+   - **Leave with typed numbers.** With the boxes still as saved (or empty), a sidebar click leaves at once. After typing
+     in any box, click a sidebar link: the page stays, `Discard starting numbers?` asks, `Keep editing` keeps the typed
+     numbers, and `Discard numbers` leaves for the clicked page. Browser Back asks the same way. Typing a number and
+     typing it back to the saved value asks nothing.
+   - **Save.** `Save starting numbers` replaces the page with the DA 6 (Back does not return to setup) without the
+     discard question.
      `$V rows roster_starting_numbers orgA form_id <open form>` shows the six numbers with origin `typed` and no row for
      Grant or Diaz. The roster days d4 and d8 re-pick to Ortiz and Nguyen; d2, d3, d6 and d7 keep their people and the
      four manual days are unchanged. Reading d1 through d9:

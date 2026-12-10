@@ -1,6 +1,6 @@
 export const ADMIN_SECTIONS = [
 	{ key: 'inbox', label: 'Inbox', href: '/admin', matches: [] },
-	{ key: 'organizations', label: 'Organizations', href: '/admin/organizations', matches: ['/admin/organizations'] },
+	{ key: 'organizations', label: 'Units', href: '/admin/organizations', matches: ['/admin/organizations'] },
 	{ key: 'people', label: 'People', href: '/admin/people', matches: ['/admin/people', '/admin/users'] },
 	{ key: 'activity', label: 'Activity', href: '/admin/activity', matches: ['/admin/activity', '/admin/audit'] },
 	{ key: 'errors', label: 'Errors', href: '/admin/errors', matches: ['/admin/errors'] },

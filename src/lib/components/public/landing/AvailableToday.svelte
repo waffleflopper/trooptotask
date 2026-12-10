@@ -67,7 +67,7 @@
 			}
 		},
 		{
-			name: 'Evals',
+			name: 'Evaluations',
 			heading: 'No NCOER slips.',
 			text: 'Rating chains and thru dates, with overdue and due-soon surfaced first.',
 			image: {

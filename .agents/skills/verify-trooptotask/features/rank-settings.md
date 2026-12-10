@@ -47,7 +47,7 @@ removes unused ones; no other member can change the catalog. Setup's Ranks step 
 Sign in as an Organization owner or admin, choose `Settings`, then `Ranks`. The board sits under a 2px rule. The branch
 tab row holds the tabs, `+ Add a branch` while a branch remains to add, and `Select a rank to turn it on or off.` when
 the editor is wide enough. Each category block has its heading, `X of Y on` and the two Turn all links; on a narrow
-editor the links take their own line. The Custom block reads `N ranks · your Organization only` with `Edit names` and
+editor the links take their own line. The Custom block reads `N ranks · your Unit only` with `Edit names` and
 `+ Custom rank`. Personnel's Add Person and Edit forms read the on ranks through their Rank select.
 
 ## Driving it with verify:app
@@ -68,7 +68,7 @@ reaches the provider. Use `arm-hold` and `release` to hold one. Restore every co
 
 1. **Entry and states.** Open Settings → Ranks on A. Require `4 on · 26 off · 2 custom`, one `Army 3 of 28 on` tab and
    no Civilian tab. Officer reads `0 of 10 on`, Warrant `0 of 5 on`, Enlisted `3 of 13 on` with PFC, SPC and SGT
-   pressed; Custom reads `2 ranks · your Organization only` with `VFY-ACTIVE-A` pressed and `VFY-RETIRED-A` not. Read
+   pressed; Custom reads `2 ranks · your Unit only` with `VFY-ACTIVE-A` pressed and `VFY-RETIRED-A` not. Read
    `$V rows organization_rank_catalog orgA`: active rows match the on count. An on chip is filled with a check; an off
    chip is dashed with no fill. Capture 1440 light and dark, 1024 and 390. At 1024 and 390 the document's `scrollWidth`
    equals its `clientWidth`; the tab row may scroll inside itself and nothing else passes the body's right edge.

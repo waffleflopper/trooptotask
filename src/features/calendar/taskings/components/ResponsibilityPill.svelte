@@ -13,7 +13,7 @@
 	const organization = $derived(responsibility.kind === 'organization');
 	const label = $derived(
 		responsibility.kind === 'organization'
-			? 'Organization'
+			? 'Unit'
 			: 'name' in responsibility
 				? responsibility.name
 				: (groups[responsibility.groupId] ?? 'Another group')

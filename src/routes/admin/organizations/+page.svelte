@@ -37,7 +37,7 @@
 		];
 
 	const COLUMNS: ColumnDef<PlatformOrganizationRow>[] = [
-		{ key: 'name', header: 'Organization', value: (org) => org.name, rowHeader: true, width: '24%' },
+		{ key: 'name', header: 'Unit', value: (org) => org.name, rowHeader: true, width: '24%' },
 		{ key: 'owner', header: 'Owner', value: (org) => org.ownerEmail, width: '22%' },
 		{ key: 'members', header: 'Members', value: (org) => org.memberCount, align: 'right' },
 		{ key: 'personnel', header: 'Personnel', value: (org) => org.personnelCount, align: 'right' },
@@ -92,7 +92,7 @@
 
 	const eyebrow = $derived(
 		page && data.query.q === '' && data.query.filter === 'all'
-			? `Platform · ${page.totalCount} ${page.totalCount === 1 ? 'Organization' : 'Organizations'}`
+			? `Platform · ${page.totalCount} ${page.totalCount === 1 ? 'Unit' : 'Units'}`
 			: 'Platform'
 	);
 	const canLoadMore = $derived(
@@ -122,7 +122,7 @@
 </script>
 
 <svelte:head>
-	<title>Organizations - Admin - Troop to Task</title>
+	<title>Units - Admin - Troop to Task</title>
 </svelte:head>
 
 {#snippet cell(org: PlatformOrganizationRow, column: ColumnDef<PlatformOrganizationRow>)}
@@ -151,12 +151,12 @@
 {/snippet}
 
 <AdminPage>
-	<AdminPageHeader {eyebrow} title="Organizations" description="Every unit on the platform." />
+	<AdminPageHeader {eyebrow} title="Units" description="Every unit on the platform." />
 
 	<div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
 		<div class="w-full min-w-0 sm:w-80">
 			<WorkspaceToolbar
-				ariaLabel="Organizations controls"
+				ariaLabel="Units controls"
 				bare
 				items={[]}
 				search={{
@@ -168,7 +168,7 @@
 			/>
 		</div>
 		<SegmentedFilter.Root
-			label="Filter Organizations"
+			label="Filter Units"
 			options={filterOptions}
 			bind:value={
 				() => data.query.filter, (filter) => void goto(listHref({ q: search.value, filter }), { reset: false })
@@ -178,7 +178,7 @@
 
 	{#if view?.result.status === 'failed'}
 		<Alert.Root variant="destructive">
-			<Alert.Title>Organizations could not be loaded.</Alert.Title>
+			<Alert.Title>Units could not be loaded.</Alert.Title>
 			<Alert.Description>
 				<span>Nothing was changed. Try again, and reload the page if it keeps failing.</span>
 				<span class="mt-2 block">
@@ -189,16 +189,16 @@
 	{:else if page?.organizations.length === 0}
 		<Empty.Root class="rounded-lg border">
 			<Empty.Header>
-				<Empty.Title>No matching Organizations.</Empty.Title>
+				<Empty.Title>No matching Units.</Empty.Title>
 			</Empty.Header>
 		</Empty.Root>
 	{:else}
-		{#if view === null}<p class="sr-only" role="status">Loading organizations</p>{/if}
+		{#if view === null}<p class="sr-only" role="status">Loading units</p>{/if}
 		<DataTable
 			{table}
 			variant="editorial"
 			stacked
-			ariaLabel="Organizations"
+			ariaLabel="Units"
 			loading={view === null}
 			loadingRows={8}
 			stickyHeader={false}

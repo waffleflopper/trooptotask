@@ -32,7 +32,7 @@ feature and Invite, ending on a Done summary. Each step has its own URL and reme
 
 ## How to get to it (user POV)
 
-As an owner or admin, open Settings › General and choose `Open setup` on the `Organization setup` row. The app opens
+As an owner or admin, open Settings › General and choose `Open setup` on the `Unit setup` row. The app opens
 `/org/<seg>/setup/<step>`. Steps in order: `welcome`, `groups`, `ranks`, `personnel`, `calendar`, `training`,
 `critical-tasks`, `evaluations`, `onboarding`, `losses-and-awards`, `events-and-taskings`, `invite`, then `done`.
 `Finish later` in the rail returns to the Dashboard and keeps answers.
@@ -56,7 +56,7 @@ held, so open the page with a `navigate_page` timeout of about 3000 ms and drive
 
 Preconditions: `doctor` passes; use `orgOwner`, `orgAdmin` and `orgMember` from `$V fixture`, each in its own context.
 
-1. `$V actor orgOwner settings/general` (setup is not an actor destination). Expect an `Organization setup` row with
+1. `$V actor orgOwner settings/general` (setup is not an actor destination). Expect an `Unit setup` row with
    `Open setup`. Choose it. Expect `/setup/welcome` on fresh seed, title `Let's set up Verification Organization A`, no
    Back button, and `Start with Groups` disabled until a service is chosen. The counter reads `7 of 12 reviewed`:
    seed data already makes Groups, Personnel, Calendar, Training, Critical tasks, Onboarding and Invite your team Done.
@@ -255,12 +255,12 @@ async () =>
 7. Back on `/setup/evaluations`, choose `We won’t use it`. Expect the consequence panel.
    `$V fault arm org-feature-switch`, then `Turn off Evaluations and continue`: the URL stays, the alert reads
    `Couldn't save. Internal server error`, the rail is unchanged and `$V fault state` shows one match.
-   `$V fault restore`, then choose it again: `/setup/onboarding`, the rail row `Evaluations, off`, and Evals is gone
+   `$V fault restore`, then choose it again: `/setup/onboarding`, the rail row `Evaluations, off`, and Evaluations is gone
    from the sidebar. The newest `$V rows audit_logs orgA` row is `organization.settings_updated` with
    `{disabled_features: ['evaluations'], previous_disabled_features: []}`.
 8. Settings › Features shows the Evaluations switch off. Turn it on there: the audit row has the same action with
    `{disabled_features: [], previous_disabled_features: ['evaluations']}`. `/setup/evaluations` opens on `Later`, the
-   rail reads `Evaluations, later` and Evals is back in the sidebar.
+   rail reads `Evaluations, later` and Evaluations is back in the sidebar.
 9. `/setup/onboarding`: check `First Week Operations`. Expect the note `Adds a template and 2 training types` and
    `Add First Week Operations and continue`. Choose it: `/setup/losses-and-awards`, Onboarding Done.
    `$V rows onboarding_templates orgA` gains `New Arrival Packet`; `$V rows training_types orgA` gains
@@ -325,7 +325,7 @@ first; a failed read shows `The invitation form could not be loaded` with Retry.
 ## Setup entry and prompts
 
 Only the owner sees any of this. An existing unit's owner gets a one-time invitation on the Dashboard: eyebrow
-`For the owner · Organization setup`, title `Finish setting up <Organization>`, a `N of 12 already done` line with one
+`For the owner · Unit setup`, title `Finish setting up <Organization>`, a `N of 12 already done` line with one
 row per Done step, `Start setup` and `Not now`, and no close button. A feature turned off counts as handled: the line
 reads `N of 12 already done or turned off`, and its row has a muted dash and `Off` in place of the check and group.
 `Not now` swaps in `Remind me tomorrow` and `Never ask again`. Escape or a click outside counts as `Remind me tomorrow`.

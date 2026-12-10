@@ -199,7 +199,7 @@ export function deletionBlockedMessage(
 	const next =
 		holds === 'picked for'
 			? `Remove them from ${them} before deleting.`
-			: `Move ${them} to another Group or the organization before deleting.`;
+			: `Move ${them} to another Group or the unit before deleting.`;
 	return `${subject} is ${holds} ${list}. ${next}`;
 }
 

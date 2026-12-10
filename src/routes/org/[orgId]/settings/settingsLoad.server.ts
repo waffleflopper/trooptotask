@@ -69,7 +69,7 @@ export async function loadSettingsOrganization(
 	event: Pick<SettingsSubrouteLoadEvent, 'locals' | 'params'>
 ): Promise<OrganizationRouteIdentity> {
 	const organization = await resolveOrganizationRouteIdentity(event.locals, event.params.orgId);
-	if (!organization) error(404, 'Organization not found');
+	if (!organization) error(404, 'Unit not found');
 	return organization;
 }
 
@@ -82,7 +82,7 @@ export function buildCommonSettingsPageData(
 		orgId: organization.id,
 		orgUrlSegment,
 		orgUrlSlug: orgUrlSegment !== organization.id ? orgUrlSegment : null,
-		orgName: organization.name ?? 'Organization',
+		orgName: organization.name ?? 'Unit',
 		isAdmin: auth.role === 'admin'
 	};
 }
@@ -91,7 +91,7 @@ export function buildSettingsPageOrganization(organization: OrganizationRouteIde
 	const urlSegment = getPreferredOrganizationUrlSegment(organization);
 	return {
 		id: organization.id,
-		name: organization.name ?? 'Organization',
+		name: organization.name ?? 'Unit',
 		urlSlug: urlSegment !== organization.id ? urlSegment : null,
 		urlSegment
 	};

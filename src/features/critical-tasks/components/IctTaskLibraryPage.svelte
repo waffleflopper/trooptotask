@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte';
+	import { beforeNavigate, goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import * as Alert from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import { ConfirmDialog } from '$lib/components/ui/confirm-dialog';
@@ -21,6 +23,7 @@
 	} from '../contracts';
 	import CriticalTasksDefaults from '$features/critical-tasks/components/CriticalTasksDefaults.svelte';
 	import { toastStore } from '$lib/stores/toast.svelte';
+	import { staysOnPage } from '$lib/utils/staysOnPage';
 	import { ictTasksStore } from '$features/critical-tasks/stores/ictTasks.svelte';
 	import { requestArchivedCompletionsRefresh } from '$features/critical-tasks/criticalTasksWorkspaceRefresh.svelte';
 	import { personnelIctCompletionsStore } from '$features/critical-tasks/stores/personnelIctCompletions.svelte';
@@ -83,6 +86,9 @@
 	let formMos = $state('');
 	let formExpirationMonths = $state('');
 	let formSortOrder = $state('0');
+	let formBaseline = $state('');
+	let leaving = false;
+	let discardTarget = $state.raw<{ url: URL; delta?: number } | null>(null);
 	let lastOrgId = $state('');
 	let active = true;
 	let scopeGeneration = 0;
@@ -294,6 +300,34 @@
 		return Math.max(...activeTasks.map((task) => task.sortOrder)) + 1;
 	}
 
+	const formSnapshot = () =>
+		JSON.stringify([
+			formTaskCode,
+			formTitle,
+			formDescription,
+			formCategory,
+			formMos,
+			formExpirationMonths,
+			formSortOrder
+		]);
+	const formDirty = $derived((creating || editing) && formSnapshot() !== formBaseline);
+
+	beforeNavigate((navigation) => {
+		if (leaving || !formDirty || staysOnPage(navigation)) return;
+		navigation.cancel();
+		if (navigation.willUnload || !navigation.to) return;
+		discardTarget = {
+			url: navigation.to.url,
+			delta: navigation.type === 'popstate' ? navigation.delta : undefined
+		};
+	});
+
+	async function leaveDiscarding(target: { url: URL; delta?: number }) {
+		leaving = true;
+		if (target.delta) history.go(target.delta);
+		else await goto(resolve((target.url.pathname + target.url.search) as '/'), { replace: true });
+	}
+
 	function resetForm(task?: IctTask) {
 		formError = '';
 		fieldErrors = {};
@@ -304,6 +338,7 @@
 		formMos = task ? task.mos.join(', ') : '';
 		formExpirationMonths = task?.expirationMonths == null ? '' : String(task.expirationMonths);
 		formSortOrder = String(task?.sortOrder ?? nextSortOrder());
+		formBaseline = formSnapshot();
 	}
 
 	async function startCreate() {
@@ -369,7 +404,7 @@
 			expirationMonths:
 				usesDefaultExpiration || expirationMonths !== null
 					? undefined
-					: 'Enter a whole number of months, 1 or more, or leave blank for the Organization default',
+					: 'Enter a whole number of months, 1 or more, or leave blank for the Unit default',
 			sortOrder: sortOrder === null ? 'Enter a whole number, 0 or more' : undefined
 		};
 		const firstInvalid = (
@@ -696,7 +731,7 @@
 										value={formExpirationMonths}
 										oninput={handleExpirationInput}
 										bind:ref={expirationInput}
-										placeholder="Org default"
+										placeholder="Unit default"
 									/>
 									{#if fieldErrors.expirationMonths}<Field.Error>{fieldErrors.expirationMonths}</Field.Error>{/if}
 								</Field.Root>
@@ -760,7 +795,7 @@
 								</div>
 								<div class="rounded-lg border bg-muted/30 p-3">
 									<dt>Expiration override</dt>
-									<dd>{selectedTask.expirationMonths ? `${selectedTask.expirationMonths} months` : 'Org default'}</dd>
+									<dd>{selectedTask.expirationMonths ? `${selectedTask.expirationMonths} months` : 'Unit default'}</dd>
 								</div>
 								<div class="rounded-lg border bg-muted/30 p-3">
 									<dt>Sort order</dt>
@@ -822,5 +857,17 @@
 		variant="default"
 		onConfirm={confirmArchiveTask}
 		onCancel={() => (confirmArchive = null)}
+	/>
+{/if}
+
+{#if discardTarget}
+	{@const target = discardTarget}
+	<ConfirmDialog
+		title="Discard task changes?"
+		message="You have unsaved changes to this ICT task. Leaving discards them."
+		confirmLabel="Discard changes"
+		cancelLabel="Keep editing"
+		onConfirm={() => void leaveDiscarding(target)}
+		onCancel={() => (discardTarget = null)}
 	/>
 {/if}

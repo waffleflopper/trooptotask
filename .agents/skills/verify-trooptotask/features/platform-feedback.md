@@ -97,11 +97,13 @@ tests only.
    `waffleflopper/trooptotask · public repository`, the title `<first line>` with no category prefix, a description of
    the message with `Category` and `Section` lines and no name, email or Organization, the labels `bug` and
    `user-feedback` (category dependent),
-   `Left out because the repository is public: their name, email and Organization.`, an unchecked
-   `Include the Organization name` and `Create issue`. Tick the box: the line
-   `Adds "Organization: <name>" to the end of the issue.` shows. Choose `Create issue`. Expected: the alert
+   `Left out because the repository is public: their name, email and Unit.`, an unchecked
+   `Include the Unit name` and `Create issue`. Tick the box: the line
+   `Adds "Unit: <name>" to the end of the issue.` shows. Choose `Create issue`. Expected: the alert
    `GitHub feedback integration is not configured.` in the dialog, the title, description and checkbox kept, no issue
-   columns on the Feedback row and the item unchanged. Escape closes the dialog.
+   columns on the Feedback row and the item unchanged. While the title and description are still the prefilled text, Escape
+   and an outside click close the dialog at once. After editing either, Escape and an outside click leave it open with
+   the edit intact and the corner `Close` X gone; `Cancel` discards it.
 7. **Person's view and reply.** As `notificationMember`, the bell reads `N unread notifications` with
    `A reply to your feedback` per reply; choosing one opens `/org/ORG/account/feedback/ID` with Feedback current in the
    Account navigation: `All feedback`, `Your feedback · <category>`, `What you sent`, the status badge (`Received` while

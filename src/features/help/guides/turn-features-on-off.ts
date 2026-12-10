@@ -3,7 +3,7 @@ import type { HelpGuide } from '../contracts';
 export const turnFeaturesOnOff: HelpGuide = {
 	id: 'turn-features-on-off',
 	title: 'Turn features on or off',
-	summary: 'Hide the areas your unit does not use, such as onboarding or evals.',
+	summary: 'Hide the areas your unit does not use, such as onboarding or evaluations.',
 	area: 'settings',
 	routes: ['settings/features'],
 	keywords: ['feature', 'turn off', 'hide', 'disable', 'enable', 'sidebar', 'strength floor', 'modules'],

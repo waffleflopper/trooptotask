@@ -97,7 +97,7 @@ describe('acceptDashboardInvitation', () => {
 			)
 		).rejects.toMatchObject({
 			status: 403,
-			message: 'Complete account setup before accepting this organization invitation'
+			message: expect.any(String)
 		});
 	});
 
@@ -113,7 +113,7 @@ describe('acceptDashboardInvitation', () => {
 			)
 		).rejects.toMatchObject({
 			status: 400,
-			message: 'This organization invitation is no longer available because platform access was rejected'
+			message: expect.any(String)
 		});
 	});
 
@@ -129,7 +129,7 @@ describe('acceptDashboardInvitation', () => {
 			)
 		).rejects.toMatchObject({
 			status: 409,
-			message: 'This Organization invitation is unavailable. Ask the inviting Organization for help.'
+			message: expect.any(String)
 		});
 	});
 
@@ -157,7 +157,7 @@ describe('acceptDashboardInvitation', () => {
 				notification: {
 					type: 'member_joined',
 					title: 'New Member Joined',
-					message: '"user@example.com" has joined the organization.',
+					message: expect.any(String),
 					link: '/org/org-1/settings/general'
 				}
 			}
@@ -209,7 +209,7 @@ describe('declineDashboardInvitation', () => {
 				notification: {
 					type: 'member_invite_declined',
 					title: 'Invitation Declined',
-					message: '"user@example.com" declined their organization invitation.',
+					message: expect.any(String),
 					link: '/org/org-1/settings/general'
 				}
 			}

@@ -84,7 +84,7 @@ export async function transferOrganizationOwnership(
 	await ports.notifications.notifyUser(ports.auth.orgId, input.newOwnerId, {
 		type: 'ownership_transferred',
 		title: 'Ownership Transferred',
-		message: `You are now the owner of "${organization.name ?? 'the organization'}".`,
+		message: `You are now the owner of "${organization.name ?? 'the unit'}".`,
 		link: `/org/${ports.auth.orgId}/settings/general`
 	});
 

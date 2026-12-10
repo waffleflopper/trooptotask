@@ -201,7 +201,7 @@
 			<dl class="m-0 grid gap-2 px-4 py-3">
 				{#snippet responsible()}
 					<Badge variant="outline">
-						{card.responsibility.kind === 'group' ? groupName(card.responsibility.groupId) : 'Organization'}
+						{card.responsibility.kind === 'group' ? groupName(card.responsibility.groupId) : 'Unit'}
 					</Badge>
 				{/snippet}
 				{@render fact('Responsible', responsible)}

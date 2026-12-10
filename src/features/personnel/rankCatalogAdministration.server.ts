@@ -17,8 +17,9 @@ export function createSupabaseRankCatalogAdministrationPort(
 			});
 
 			if (error) {
+				// user-vocabulary-ignore
 				if (error.code === '23503' && error.message === 'Rank is referenced by Organization data. Retire it instead.') {
-					fail(409, 'Rank is referenced by Organization data. Retire it instead.');
+					fail(409, 'Rank is referenced by Unit data. Retire it instead.');
 				}
 				throw new Error(error.message);
 			}

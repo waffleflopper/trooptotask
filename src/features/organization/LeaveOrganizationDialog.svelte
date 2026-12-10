@@ -29,10 +29,10 @@
 <AppDialog.Root bind:open onClose={close}>
 	<AppDialog.Content>
 		<AppDialog.Header>
-			<AppDialog.Title>Leave Organization</AppDialog.Title>
+			<AppDialog.Title>Leave Unit</AppDialog.Title>
 			<AppDialog.Description>
-				Are you sure you wish to leave {orgName}? You will lose access to this organization's workspace unless you are
-				invited again.
+				Are you sure you wish to leave {orgName}? You will lose access to this unit's workspace unless you are invited
+				again.
 			</AppDialog.Description>
 		</AppDialog.Header>
 
@@ -64,7 +64,7 @@
 				</div>
 				{#if !membershipId}
 					<p class="text-sm text-destructive">
-						We could not identify your organization membership. Refresh the page and try again.
+						We could not identify your unit membership. Refresh the page and try again.
 					</p>
 				{/if}
 			</form>
@@ -73,7 +73,7 @@
 		<AppDialog.Footer>
 			<Button type="button" variant="outline" onclick={close}>Cancel</Button>
 			<Button type="submit" form="leave-organization-form" variant="destructive" disabled={!canSubmit}>
-				Leave Organization
+				Leave Unit
 			</Button>
 		</AppDialog.Footer>
 	</AppDialog.Content>

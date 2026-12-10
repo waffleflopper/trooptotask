@@ -204,7 +204,7 @@
 				<p class="m-0 text-[13px] leading-[18px] text-foreground/80">
 					{ownerName
 						? `${ownerName}'s tasking. You can pick from ${ownerName}'s roster.`
-						: 'Organization-level tasking. You can pick from every Group.'}
+						: 'Unit-level tasking. You can pick from every Group.'}
 				</p>
 			</div>
 		</AppDialog.Header>
@@ -408,7 +408,7 @@
 		<AppDialog.Footer class="block border-t border-border bg-muted px-6 py-[14px]">
 			<p class="m-0 text-[13px] leading-[18px] text-muted-foreground">
 				{ownerName
-					? `Only ${ownerName}'s roster appears because ${ownerName} owns this tasking. To use someone from another Group, ask Organization-wide calendar staff to add a tasking for that Group.`
+					? `Only ${ownerName}'s roster appears because ${ownerName} owns this tasking. To use someone from another Group, ask Unit-wide calendar staff to add a tasking for that Group.`
 					: 'Overlap notes come from leave, TDY and other taskings already on the calendar. They are a heads-up, not a block. Selected people are not notified.'}
 			</p>
 			<div class="mt-2.5 flex flex-wrap items-center gap-2">

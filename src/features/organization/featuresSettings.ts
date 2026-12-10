@@ -92,7 +92,7 @@ export const FEATURE_ROWS: readonly FeatureRow[] = (
 		},
 		{
 			key: 'evaluations',
-			description: 'The rating scheme and Evals, and overdue and due-soon NCOERs and OERs on the dashboard.',
+			description: 'The rating scheme and Evaluations, and overdue and due-soon NCOERs and OERs on the dashboard.',
 			offDescription: `${OFF}, and its due dates aren't loaded. The rating scheme is kept.`,
 			holds: (c) => holding('evaluations', c, `${c.ratingSchemeEntries.toLocaleString('en-US')} in rating scheme`)
 		},

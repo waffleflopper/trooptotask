@@ -278,8 +278,8 @@
 			</ToggleGroup.Root>
 			{#if draft.mode === 'everyone'}
 				<Field.Description>
-					All {roster.length} people in the Organization, minus anyone excused below. Add rules when only certain ranks, MOSs
-					or roles pull this duty.
+					All {roster.length} people in the Unit, minus anyone excused below. Add rules when only certain ranks, MOSs or roles
+					pull this duty.
 				</Field.Description>
 			{:else}
 				<div class="@container flex flex-col overflow-hidden rounded-lg border" data-testid="duty-roster-rules">

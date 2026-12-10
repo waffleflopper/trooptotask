@@ -53,7 +53,7 @@ means the workspace reloaded.
 
 ## Workspace refresh
 
-Every Lane workspace layout (Calendar, Critical Tasks, Dashboard, Evals, Onboarding, Personnel and Training) keeps the
+Every Lane workspace layout (Calendar, Critical Tasks, Dashboard, Evaluations, Onboarding, Personnel and Training) keeps the
 rows it last loaded on screen while a refresh of the same Organization is in flight. An open dialog, its typed text,
 scroll position and filters survive it. A refresh that fails keeps those rows and adds `<Feature> could not be refreshed`
 with `Retry <Feature>` above them. A different Organization, user or access level drops the page to its loading state at
@@ -99,7 +99,7 @@ exercises.
 ### Identity and access (`identity`)
 
 - [Trusted access and request isolation](access-context.md): admission, scope and denied writes.
-- [Identity recovery, MFA and account security](identity-recovery-security.md): MFA, recovery, invites, setup and
+- [Identity recovery, two-factor and account security](identity-recovery-security.md): Two-factor, recovery, invites, setup and
   security settings.
 - [Sign in and sign out](sign-in.md): public gate, session and sign-out.
 
@@ -155,14 +155,14 @@ exercises.
 - [Onboarding and Sign-in Roster states](onboarding-roster-states.md): Onboarding and roster screens in every state.
 - [Onboarding templates and configuration](onboarding-templates.md): template and step lifecycle.
 
-### Evals (`evals`)
+### Evaluations (`evals`)
 
-- [Rating Scheme and Evals](evals-rating-scheme.md): rating chain, due dates and workbooks.
+- [Rating Scheme and Evaluations](evals-rating-scheme.md): rating chain, due dates and workbooks.
 
 ### Organization (`organization`)
 
 - [Audit capture and safe projections](audit-capture-projections.md): audit summaries, details and masking.
-- [Create an Organization](organization-creation.md): owner creation and retry.
+- [Create a Unit](organization-creation.md): owner creation and retry.
 - [Organization data exports](organization-exports.md): export contents, lifecycle and recovery.
 - [Invite and accept Organization members](organization-invitations.md): invitation, setup and acceptance.
 - [Manage Organization member access and ownership](organization-member-access.md): role, Group, name and ownership edits.

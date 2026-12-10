@@ -14,14 +14,14 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		case 'invalid':
 			return json({ error: 'A factorId and a 6-digit code are required.' }, { status: 400 });
 		case 'factors-unavailable':
-			return json({ error: 'Unable to verify pending MFA enrollment. Try again.' }, { status: 503 });
+			return json({ error: 'Unable to verify pending two-factor enrollment. Try again.' }, { status: 503 });
 		case 'no-factor':
-			return json({ error: 'No pending MFA enrollment found.' }, { status: 400 });
+			return json({ error: 'No pending two-factor enrollment found.' }, { status: 400 });
 		case 'denied':
 			return json({ error: MFA_CODE_REJECTED_MESSAGE }, { status: 401 });
 		case 'unavailable':
-			return json({ error: 'Unable to confirm MFA enrollment. Try again.' }, { status: 503 });
+			return json({ error: 'Unable to confirm two-factor enrollment. Try again.' }, { status: 503 });
 		case 'unauthorized':
-			return json({ error: 'Please sign in before managing MFA.' }, { status: 401 });
+			return json({ error: 'Please sign in before managing two-factor.' }, { status: 401 });
 	}
 };

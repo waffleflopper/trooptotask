@@ -114,7 +114,7 @@
 		</p>
 		<h1 class="mb-3 text-2xl font-semibold tracking-tight">Access restricted.</h1>
 		<p class="mb-4 text-sm text-muted-foreground">
-			You can view the calendar, but only organization admins and full editors can manage calendar settings.
+			You can view the calendar, but only unit admins and full editors can manage calendar settings.
 		</p>
 		<Button href={`/org/${orgUrlSegment}/calendar`} size="sm">View calendar</Button>
 	</div>

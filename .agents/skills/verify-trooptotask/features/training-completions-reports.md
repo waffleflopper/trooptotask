@@ -410,7 +410,7 @@ deletion-requests/review` before Approve: capture the matched 503 and unchanged 
    summary response. Preserve its retained currency meaning without demanding the report's 50% readiness. An Expired
    or Due soon row's `Record class` saves one completion per checked Person through the same `POST api/personnel-trainings/batch` as
    this page; the new record must show here after reload ([Dashboard actions](dashboard.md#actions)). For Onboarding
-   completion references, use `trainingOnboarding`: choose Onboard → Templates → Add Template, enter a unique name and
+   completion references, use `trainingOnboarding`: choose Onboarding → Templates → Add Template, enter a unique name and
    Create. Add the first step, name it, choose Training and `Verification Required Training`, then Add Step. Return to
    Onboarding → Start Onboarding, select Able and Start with the default date. After reload, its Required step must be
    complete because the original completion exists. Start Baker after the expired import: its step is also complete

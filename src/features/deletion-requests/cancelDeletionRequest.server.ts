@@ -3,6 +3,7 @@ import type { OrganizationAccessGrant } from '$lib/access/memberAccessShape';
 import { fail } from '$lib/errors';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { requireIdentityOwnedPolicy } from '$lib/access/index.server';
+import { requestSubject } from '$lib/utils/requestSubject';
 import { AUDIT_RESOURCE } from './deletionRequestSupport.server';
 import type { DeletionRequestStore } from './contracts.server';
 
@@ -34,7 +35,9 @@ export async function cancelDeletionRequest(ctx: DeletionRequestCancellationCont
 		action: `${AUDIT_RESOURCE}.cancelled`,
 		resourceType: AUDIT_RESOURCE,
 		resourceId: requestId,
-		record: request.resource_description ?? 'a record',
+		record: request.resource_description
+			? requestSubject(request.resource_type, request.resource_description)
+			: 'a record',
 		details: { resourceType: request.resource_type }
 	});
 }

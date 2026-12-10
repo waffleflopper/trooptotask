@@ -6,7 +6,7 @@ covers:
   - src/features/organization/provisioning*
 ---
 
-# Create an Organization
+# Create a Unit
 
 A confirmed account without a membership creates an Organization, becomes its owner, and finds the initial configuration
 in the new workspace.
@@ -23,10 +23,10 @@ in the new workspace.
 ## How to get to it (user POV)
 
 Sign in as an approved, email-confirmed account without an Organization. The `Waiting for an invitation` page
-(`/dashboard`) offers `Create an Organization`; the Organizations list (`/dashboard?show=all`) offers
-`Create organization`. Either opens `/org/new`. The `/org/new` page is the account split shell: the dark panel
-reads `Stand up your unit.` with a three-row `What happens next` list from 1024 px (`Name your Organization` tagged
-`Now`) and a masthead with `Sign out` and the theme toggle. The form asks for `Organization name` and submits with
+(`/dashboard`) offers `Create a Unit`; the Units list (`/dashboard?show=all`) offers
+`Create unit`. Either opens `/org/new`. The `/org/new` page is the account split shell: the dark panel
+reads `Stand up your unit.` with a three-row `What happens next` list from 1024 px (`Name your Unit` tagged
+`Now`) and a masthead with `Sign out` and the theme toggle. The form asks for `Unit name` and submits with
 `Create and start setup` (`Creating <name>` while pending); `Check your invitations` opens `/dashboard?show=all` and
 there is no Cancel. After success the new Organization opens on Setup at `/org/<orgId>/setup/welcome`; the Organizations
 list shows it as `Owner`.
@@ -53,13 +53,13 @@ Preconditions: `doctor` passes on the owned worker; `$V fixture` identifies the 
 without membership. Use `$V actor orgCreator dashboard` and its returned page ID.
 `$V created-org 'Unique synthetic Organization name'` confines exact row readback to that actor and name.
 
-1. Save an Organizations list snapshot showing `Nothing yet. Create your own to get started.` for `orgCreator`; choose
-   `Create organization`. Capture the `/org/new` form, `Organization name`, and enabled `Create and start setup` button.
+1. Save a Units list snapshot showing `Nothing yet. Create your own to get started.` for `orgCreator`; choose
+   `Create unit`. Capture the `/org/new` form, `Unit name`, and enabled `Create and start setup` button.
    A signed-out visit redirects to login. An unconfirmed synthetic account, when available, must see
    `Confirm your email first` naming its address, a disabled field and a disabled submit; record this branch as
    unreachable if that account is absent.
 2. Check `$V created-org 'Unique synthetic Organization name'` returns count zero. Try an empty or whitespace-only name
-   through the visible form. Expect browser validation, or `Organization name is required` under the field with focus
+   through the visible form. Expect browser validation, or `Unit name is required` under the field with focus
    back in it, and no new Organization. Fill that unique name and click `Create and start setup`. Expect
    `/org/<orgId>/setup/welcome`, then visit `/dashboard?show=all` and confirm exactly one new row with the same name and
    `Owner` role. Reload both pages for a second read; keep the created ID and canonical URL segment.

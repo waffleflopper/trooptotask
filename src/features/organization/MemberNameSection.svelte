@@ -18,10 +18,20 @@
 		nameError: string | undefined;
 		blocked: boolean;
 		saving: boolean;
+		dirty?: boolean;
 		startEditing?: boolean;
 	};
 
-	let { member, ranks, canEdit, nameError, blocked, saving = $bindable(false), startEditing = false }: Props = $props();
+	let {
+		member,
+		ranks,
+		canEdit,
+		nameError,
+		blocked,
+		saving = $bindable(false),
+		dirty = $bindable(false),
+		startEditing = false
+	}: Props = $props();
 
 	let active = true;
 	onDestroy(() => {
@@ -39,6 +49,13 @@
 	let errorMemberId = $state<string | null>(null);
 	let editButton = $state<HTMLButtonElement | null>(null);
 	let rankSelect = $state<HTMLSelectElement | null>(null);
+	const changed = $derived(
+		editing &&
+			(rank !== (name?.rank ?? '') || firstName !== (name?.firstName ?? '') || lastName !== (name?.lastName ?? ''))
+	);
+	$effect(() => {
+		dirty = changed;
+	});
 	const shownError = $derived(requestError ?? (errorMemberId === member.id ? nameError : undefined));
 
 	function open() {

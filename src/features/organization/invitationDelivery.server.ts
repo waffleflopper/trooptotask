@@ -87,7 +87,7 @@ function assertSafeInvitationUrl(inviteUrl: string): void {
 		(url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '::1');
 
 	if (url.protocol !== 'https:' && !isLocalHttp) {
-		throw new Error('Organization invitation email URL must use HTTPS outside local development');
+		throw new Error('Unit invitation email URL must use HTTPS outside local development');
 	}
 }
 
@@ -103,7 +103,7 @@ function errorMessage(error: unknown): string {
 	if (typeof error === 'object' && error && 'message' in error && typeof error.message === 'string') {
 		return redactInviteUrls(error.message);
 	}
-	return 'Unknown organization invitation email delivery error';
+	return 'Unknown unit invitation email delivery error';
 }
 
 function mapOutboxRow(row: OrganizationInvitationEmailOutboxRow): OrganizationInvitationEmailOutboxRecord {
@@ -124,7 +124,7 @@ function mapOutboxRow(row: OrganizationInvitationEmailOutboxRow): OrganizationIn
 function makeSetupLinkRecoveryPath(email: string | undefined): string {
 	const recipient = normalizeEmail(email ?? '');
 	if (!recipient) {
-		throw new Error('Organization invitation setup recovery URL requires the invitee email');
+		throw new Error('Unit invitation setup recovery URL requires the invitee email');
 	}
 
 	return `/auth/renew-invite?email=${encodeURIComponent(recipient)}`;
@@ -159,7 +159,7 @@ function buildOrganizationInvitationEmail(input: SendOrganizationInvitationEmail
 				`${inviter} to join ${input.organizationName} on TroopToTask.`,
 				'',
 				'Because you do not have a TroopToTask account yet, a separate email carries your account setup link.',
-				'Use that link to create your account. Sign in to accept this organization invitation from your dashboard.',
+				'Use that link to create your account. Sign in to accept this unit invitation from your dashboard.',
 				'',
 				`${ACCOUNT_SETUP_RECOVERY_LINK_LABEL} ${input.inviteUrl}`,
 				'Use that only if the setup email never arrived: requesting a fresh link cancels the one already sent to you.'
@@ -169,13 +169,13 @@ function buildOrganizationInvitationEmail(input: SendOrganizationInvitationEmail
 					`${inviter} to join ${input.organizationName} on TroopToTask.`,
 					'',
 					`Request access to TroopToTask: ${input.inviteUrl}`,
-					'After your request is approved, you will receive an account setup link. Set up your account, then sign in to accept this organization invitation from your dashboard.',
-					'This invitation does not approve platform access or grant organization membership by itself.'
+					'After your request is approved, you will receive an account setup link. Set up your account, then sign in to accept this unit invitation from your dashboard.',
+					'This invitation does not approve platform access or grant unit membership by itself.'
 				].join('\n')
 			: [
 					`${inviter} to join ${input.organizationName} on TroopToTask.`,
 					'',
-					`Sign in to view and accept the organization invitation: ${input.inviteUrl}`,
+					`Sign in to view and accept the unit invitation: ${input.inviteUrl}`,
 					'',
 					'This email does not grant membership by itself. Membership is created only after you sign in and accept the invitation.'
 				].join('\n');
@@ -183,7 +183,7 @@ function buildOrganizationInvitationEmail(input: SendOrganizationInvitationEmail
 		? `
 		<p>${escapeHtmlAttribute(inviter)} to join ${escapeHtmlAttribute(input.organizationName)} on TroopToTask.</p>
 		<p>Because you do not have a TroopToTask account yet, a separate email carries your account setup link.</p>
-		<p>Use that link to create your account. Sign in to accept this organization invitation from your dashboard.</p>
+		<p>Use that link to create your account. Sign in to accept this unit invitation from your dashboard.</p>
 		<p><a href="${inviteUrlAttribute}">${ACCOUNT_SETUP_RECOVERY_LINK_LABEL}</a></p>
 		<p>Use that only if the setup email never arrived: requesting a fresh link cancels the one already sent to you.</p>
 	`
@@ -191,8 +191,8 @@ function buildOrganizationInvitationEmail(input: SendOrganizationInvitationEmail
 			? `
 		<p>${escapeHtmlAttribute(inviter)} to join ${escapeHtmlAttribute(input.organizationName)} on TroopToTask.</p>
 		<p><a href="${inviteUrlAttribute}">Request access to TroopToTask</a></p>
-		<p>After your request is approved, you will receive an account setup link. Set up your account, then sign in to accept this organization invitation from your dashboard.</p>
-		<p>This invitation does not approve platform access or grant organization membership by itself.</p>
+		<p>After your request is approved, you will receive an account setup link. Set up your account, then sign in to accept this unit invitation from your dashboard.</p>
+		<p>This invitation does not approve platform access or grant unit membership by itself.</p>
 	`
 			: `
 		<p>${escapeHtmlAttribute(inviter)} to join ${escapeHtmlAttribute(input.organizationName)} on TroopToTask.</p>
@@ -210,7 +210,7 @@ export async function sendOrganizationInvitationEmail(
 	const apiKey = env.RESEND_API_KEY ?? process.env.RESEND_API_KEY;
 	const from = env.RESEND_FROM_EMAIL ?? process.env.RESEND_FROM_EMAIL;
 	if (!apiKey || !from) {
-		throw new Error('Organization invitation email delivery is not configured');
+		throw new Error('Unit invitation email delivery is not configured');
 	}
 
 	const email = buildOrganizationInvitationEmail(input);
@@ -231,9 +231,7 @@ export async function sendOrganizationInvitationEmail(
 
 	if (!response.ok) {
 		const body = await response.text().catch(() => '');
-		throw new Error(
-			`Organization invitation email delivery failed with status ${response.status}${body ? `: ${body}` : ''}`
-		);
+		throw new Error(`Unit invitation email delivery failed with status ${response.status}${body ? `: ${body}` : ''}`);
 	}
 }
 

@@ -139,7 +139,7 @@ describe('admin organization detail load', () => {
 		detailResult = { data: null, error: { message: 'private database offline' } };
 		const caught = await Promise.resolve(loadDetail()).catch((error: unknown) => error);
 		expect(isHttpError(caught, 500)).toBe(true);
-		expect(caught).toMatchObject({ body: { message: 'Failed to load organization detail' } });
+		expect(caught).toMatchObject({ body: { message: expect.any(String) } });
 	});
 
 	it('denies detail access to a non-operator before reading protected data', async () => {

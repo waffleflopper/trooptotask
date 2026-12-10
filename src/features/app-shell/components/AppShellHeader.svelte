@@ -176,10 +176,10 @@
 		orgSwitcherLoadFailed = false;
 		try {
 			const response = await fetch(`/org/${segment}/api/app-shell-chrome?part=organization-switcher`);
-			if (!response.ok) throw new Error('Could not load organizations');
+			if (!response.ok) throw new Error('Could not load units');
 			const result = await response.json();
 			if (!isCurrent()) return;
-			if (!result?.ok || !Array.isArray(result.organizations)) throw new Error('Could not load organizations');
+			if (!result?.ok || !Array.isArray(result.organizations)) throw new Error('Could not load units');
 			orgSwitcherOrgs = result.organizations;
 			orgSwitcherLoaded = true;
 		} catch {
@@ -420,12 +420,7 @@
 						<DropdownMenu.Root bind:open={orgSwitcherOpen}>
 							<DropdownMenu.Trigger>
 								{#snippet child({ props })}
-									<Sidebar.MenuButton
-										{...props}
-										size="lg"
-										tooltipContent="Switch organization"
-										aria-label="Switch organization"
-									>
+									<Sidebar.MenuButton {...props} size="lg" tooltipContent="Switch unit" aria-label="Switch unit">
 										<span
 											class="flex aspect-square size-8 shrink-0 items-center justify-center rounded-md bg-sidebar-accent text-xs font-semibold text-sidebar-accent-foreground"
 										>
@@ -440,7 +435,7 @@
 								{/snippet}
 							</DropdownMenu.Trigger>
 							<DropdownMenu.Content class="w-72" side={drawerMenuSide} align="start">
-								<DropdownMenu.Label>Organizations</DropdownMenu.Label>
+								<DropdownMenu.Label>Units</DropdownMenu.Label>
 								<DropdownMenu.Group>
 									{#each visibleOrgs as org (org.id)}
 										<DropdownMenu.Item
@@ -462,10 +457,10 @@
 										</DropdownMenu.Item>
 									{/each}
 									{#if orgSwitcherLoadFailed}
-										<DropdownMenu.Item disabled>Could not load organizations. Reopen to retry.</DropdownMenu.Item>
+										<DropdownMenu.Item disabled>Could not load units. Reopen to retry.</DropdownMenu.Item>
 									{/if}
 									{#if orgSwitcherOpen && orgSwitcherLoading}
-										<DropdownMenu.Item disabled>Loading organizations...</DropdownMenu.Item>
+										<DropdownMenu.Item disabled>Loading units...</DropdownMenu.Item>
 									{/if}
 								</DropdownMenu.Group>
 								{#if canAccessOrganizationSettings}
@@ -481,7 +476,7 @@
 									{/if}
 									<DropdownMenu.Item onclick={() => goto(resolve('/dashboard?show=all'))}>
 										<Building2 />
-										Manage Organizations
+										Manage Units
 									</DropdownMenu.Item>
 								{/if}
 							</DropdownMenu.Content>

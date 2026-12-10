@@ -83,20 +83,20 @@
 </script>
 
 <svelte:head>
-	<title>Organizations - Troop to Task</title>
+	<title>Units - Troop to Task</title>
 </svelte:head>
 
 {#if data.noOrganization}
 	<NoOrganization userEmail={data.userEmail} />
 {:else}
 	<AuthShell
-		eyebrow="Your Organizations"
+		eyebrow="Your Units"
 		headline={['Report in.', 'Pick your unit.']}
-		lede="Every Organization you belong to, and every unit that has invited you. Your role is set per Organization."
+		lede="Every Unit you belong to, and every unit that has invited you. Your role is set per Unit."
 		signedIn={{ account: true }}
 		panelWidth="wide"
-		panelEyebrow={data.userEmail ? `Signed in as ${data.userEmail}` : 'Your Organizations'}
-		panelTitle="Organizations"
+		panelEyebrow={data.userEmail ? `Signed in as ${data.userEmail}` : 'Your Units'}
+		panelTitle="Units"
 		panelDescription="Open one to work in it, or answer an invitation."
 	>
 		{#if successMessage}
@@ -195,11 +195,11 @@
 		<section aria-labelledby="member-of-heading" class="flex flex-col gap-3">
 			{#if data.organizations.length > 4}
 				<WorkspaceToolbar
-					ariaLabel="Organization controls"
+					ariaLabel="Unit controls"
 					items={[]}
 					search={{
-						label: 'Filter organizations',
-						placeholder: 'Filter organizations...',
+						label: 'Filter units',
+						placeholder: 'Filter units...',
 						value: orgFilter,
 						onValueChange: (value) => (orgFilter = value)
 					}}
@@ -233,7 +233,7 @@
 					</ul>
 					{#if filteredOrgs.length === 0}
 						<p class="py-3 font-mono text-xs tracking-[0.08em] text-muted-foreground uppercase">
-							No organizations match "{orgFilter}"
+							No units match "{orgFilter}"
 						</p>
 					{/if}
 				{:else}
@@ -259,7 +259,7 @@
 				<PlusIcon class="size-3.5" strokeWidth={2.25} aria-hidden="true" />
 			</span>
 			<span class="flex min-w-0 grow flex-col gap-0.5">
-				<span class="text-[15px] leading-5 font-medium">Create organization</span>
+				<span class="text-[15px] leading-5 font-medium">Create unit</span>
 				<span class="text-[13px] leading-[18px] text-muted-foreground">Stand up a new unit. You'll be its owner.</span>
 			</span>
 			<ChevronRightIcon class="size-4 shrink-0" aria-hidden="true" />

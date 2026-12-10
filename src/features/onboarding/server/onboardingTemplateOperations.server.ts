@@ -93,7 +93,7 @@ export async function setDefaultOnboardingTemplate(
 ): Promise<{ templateId: string | null }> {
 	const { templateId } = parseInput(setDefaultSchema, input);
 	await requireFeaturePolicy(ctx, configureAction, catalogResource, 'onboarding_template', templateId ?? undefined);
-	if (!ctx.auth.isPrivileged) fail(403, 'Only an Organization admin can set the default onboarding template');
+	if (!ctx.auth.isPrivileged) fail(403, 'Only a Unit admin can set the default onboarding template');
 	if (templateId) await requireTemplate(ctx, templateId);
 	await ctx.onboardingCatalog.setDefaultTemplate(templateId);
 	return { templateId };
@@ -204,7 +204,7 @@ async function requireTrainingReference(
 	if (!ctx.trainingOnboardingReferences) throw new Error('Training Onboarding references port is required');
 	const trainingTypes = await ctx.trainingOnboardingReferences.listTypes(ctx.auth);
 	if (!trainingTypes.some((type) => type.id === trainingTypeId))
-		throw error(400, 'Training Type is not available for this organization');
+		throw error(400, 'Training Type is not available for this unit');
 }
 
 export async function reorderOnboardingTemplateSteps(

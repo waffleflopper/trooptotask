@@ -35,7 +35,7 @@ export function parseDisabledFeatures(value: unknown): FeatureKey[] {
 }
 
 export function featureOffMessage(key: FeatureKey): string {
-	return `This organization has turned off ${FEATURE_SWITCHES[key].label}. Speak with the organization owner to have it turned back on.`;
+	return `This unit has turned off ${FEATURE_SWITCHES[key].label}. Speak with the unit owner to have it turned back on.`;
 }
 
 export function disabledFeatureLanes(disabledFeatures: readonly FeatureKey[]): DurableFeatureLane[] {

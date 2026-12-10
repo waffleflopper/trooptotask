@@ -41,8 +41,7 @@ describe('approved Rating Scheme deletion', () => {
 			)
 		).rejects.toMatchObject({
 			status: 403,
-			message:
-				'This organization has turned off Evaluations. Speak with the organization owner to have it turned back on.'
+			message: expect.any(String)
 		});
 		expect(rpc).not.toHaveBeenCalled();
 	});

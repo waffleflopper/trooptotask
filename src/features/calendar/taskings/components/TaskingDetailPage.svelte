@@ -230,7 +230,7 @@
 	const activityDay = (at: string) => formatDayMonth(formatDate(new Date(at)));
 	const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 	const contributionLabel = (contribution: EventContribution) =>
-		`${contribution.responsibility.kind === 'organization' ? 'Organization' : contribution.responsibility.name} · ${contribution.title}`;
+		`${contribution.responsibility.kind === 'organization' ? 'Unit' : contribution.responsibility.name} · ${contribution.title}`;
 </script>
 
 {#snippet actions()}

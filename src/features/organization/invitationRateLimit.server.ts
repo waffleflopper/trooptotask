@@ -10,9 +10,9 @@ import {
 import { MAX_INVITES_PER_SUBMISSION } from './inviteAddresses';
 
 export const ORGANIZATION_INVITATION_CREATE_RATE_LIMIT_MESSAGE =
-	'Too many organization invitation attempts. Please wait before inviting this recipient again.';
+	'Too many unit invitation attempts. Please wait before inviting this recipient again.';
 export const ORGANIZATION_INVITATION_RESEND_RATE_LIMIT_MESSAGE =
-	'Too many organization invitation resend attempts. Please wait before trying again.';
+	'Too many unit invitation resend attempts. Please wait before trying again.';
 
 const WINDOW_MS = 15 * 60 * 1000;
 const ACTOR_MAX_ATTEMPTS: Record<OrganizationInvitationRateLimitAction, number> = {
@@ -79,7 +79,7 @@ export function createSupabaseOrganizationInvitationRateLimiter(
 function requireRateLimitDimension(value: string, name: string): string {
 	const trimmedValue = value.trim();
 	if (!trimmedValue) {
-		throw new Error(`${name} is required for organization invitation rate limiting`);
+		throw new Error(`${name} is required for unit invitation rate limiting`);
 	}
 	return trimmedValue;
 }

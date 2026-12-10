@@ -22,7 +22,7 @@ import { readinessOf } from './taskingListsModel';
 export const TASKING_GONE = 'That tasking is no longer available.';
 export const TASKING_STATUS_CHANGED = 'This tasking’s status has changed. Reload to see where it stands now.';
 const TASKING_DENIED = 'You do not have Calendar operation access for this tasking.';
-const TASKING_REFERENCE = 'Choose an Event and a Group from this organization.';
+const TASKING_REFERENCE = 'Choose an Event and a Group from this unit.';
 
 export interface CalendarTaskingPersistence {
 	listTaskings(scope: TaskingListScope): Promise<Tasking[]>;

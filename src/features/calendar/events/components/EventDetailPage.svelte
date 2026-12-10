@@ -109,7 +109,7 @@
 
 	const historyDay = (at: string) => formatDayMonth(formatDate(new Date(at)));
 	const hostedBy = (current: CalendarEvent) =>
-		current.host.kind === 'organization' ? `${org.orgName} (this organization)` : `${current.host.name} · tracked here`;
+		current.host.kind === 'organization' ? `${org.orgName} (this unit)` : `${current.host.name} · tracked here`;
 </script>
 
 {#snippet actions()}
@@ -198,7 +198,7 @@
 			<Empty.Media variant="icon"><CalendarX /></Empty.Media>
 			<Empty.Header>
 				<Empty.Title>This event is not available</Empty.Title>
-				<Empty.Description>It may be in another organization, or the link is wrong.</Empty.Description>
+				<Empty.Description>It may be in another unit, or the link is wrong.</Empty.Description>
 			</Empty.Header>
 			<Empty.Content>
 				<Button variant="outline" href={eventsHref}>Back to Events</Button>

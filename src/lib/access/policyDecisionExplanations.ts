@@ -13,9 +13,9 @@ export function explainPolicyReasonCode(reasonCode: PolicyReasonCode): string {
 		case 'denied:out-of-scope':
 			return 'This action is outside the member assigned scope.';
 		case 'denied:owner-only':
-			return 'Only the organization owner can perform this action.';
+			return 'Only the unit owner can perform this action.';
 		case 'denied:governance-role':
-			return 'This action requires an organization admin or owner role.';
+			return 'This action requires a unit admin or owner role.';
 		case 'denied:unauthenticated':
 			return 'This action requires an authenticated user.';
 		case 'denied:not-resource-owner':

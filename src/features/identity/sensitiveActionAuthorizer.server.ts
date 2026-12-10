@@ -132,7 +132,7 @@ export function sensitiveActionDenialMessage(decision: SensitiveActionDecision):
 			return 'Please sign in again before continuing.';
 		case 'denied.staleSession':
 		default:
-			return 'Please confirm your identity before continuing. Sign in again or complete MFA, then try again.';
+			return 'Please confirm your identity before continuing. Sign in again or complete two-factor, then try again.';
 	}
 }
 

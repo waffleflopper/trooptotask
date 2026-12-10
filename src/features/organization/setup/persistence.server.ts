@@ -25,14 +25,12 @@ export function createSupabaseOrganizationSetupPort(client: SupabaseClient): Org
 	) {
 		const { data, error } = await client.rpc(name, args);
 		if (error) {
-			if (error.code === '42501')
-				throw new RequestFailure(403, 'You do not have permission to change Organization setup');
-			if (error.code === '22023' || error.code === '23514')
-				throw new RequestFailure(400, 'Invalid Organization setup state');
+			if (error.code === '42501') throw new RequestFailure(403, 'You do not have permission to change Unit setup');
+			if (error.code === '22023' || error.code === '23514') throw new RequestFailure(400, 'Invalid Unit setup state');
 			throw new Error(error.message);
 		}
 		if (data === null || typeof data !== 'object' || Array.isArray(data))
-			throw new Error('Unable to confirm Organization setup state');
+			throw new Error('Unable to confirm Unit setup state');
 		return parseOrganizationSetup(data);
 	}
 	return {

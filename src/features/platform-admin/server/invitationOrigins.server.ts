@@ -51,7 +51,7 @@ function shapeInvitationOrigin(
 		link_id: link.id,
 		invitation_id: link.organization_invitation_id,
 		organization_id: link.organization_id,
-		organization_name: organization?.name ?? 'Unknown organization',
+		organization_name: organization?.name ?? 'Unknown unit',
 		inviter_user_id: link.invited_by,
 		inviter_email: inviterEmail,
 		inviter_label: inviterProfileLabel ?? inviterEmail ?? 'Unknown inviter',

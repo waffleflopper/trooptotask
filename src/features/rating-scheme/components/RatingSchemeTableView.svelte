@@ -83,7 +83,7 @@
 		},
 		{
 			key: 'eval',
-			header: 'Eval',
+			header: 'Evaluation',
 			value: (e) => `${e.evalType} ${e.reportType ? getReportTypeLabel(e.reportType, e.evalType) : ''}`.trim()
 		},
 		{

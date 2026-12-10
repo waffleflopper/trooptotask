@@ -37,7 +37,7 @@ export function createSupabaseOrganizationAuditStore(client: SupabaseClient): Or
 				.order('id', { ascending: false })
 				.limit(limit + 1)
 				.returns<OrganizationAuditRow[]>();
-			assertAuditQuerySuccess('Organization Audit page', response);
+			assertAuditQuerySuccess('Unit Audit page', response);
 			const rows = response.data ?? [];
 			return { logs: rows.slice(0, limit), hasMore: rows.length > limit };
 		},
@@ -46,7 +46,7 @@ export function createSupabaseOrganizationAuditStore(client: SupabaseClient): Or
 				p_org_id: orgId,
 				p_excluded_actions: ORGANIZATION_AUDIT_EXCLUDED_ACTIONS
 			});
-			assertAuditQuerySuccess('Organization Audit actions', response);
+			assertAuditQuerySuccess('Unit Audit actions', response);
 			return [
 				...new Set(
 					((response.data ?? []) as Array<{ action: string | null }>)

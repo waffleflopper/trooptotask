@@ -35,7 +35,7 @@
 </script>
 
 <svelte:head>
-	<title>Evals - Troop to Task</title>
+	<title>Evaluations - Troop to Task</title>
 </svelte:head>
 
 {#if workspace.state.status === 'pending'}
@@ -82,5 +82,5 @@
 		/>
 	{/await}
 {:else if workspace.state.status === 'absent'}
-	<WorkspaceLoadError subject="Evals" />
+	<WorkspaceLoadError subject="Evaluations" />
 {/if}

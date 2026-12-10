@@ -201,7 +201,7 @@ export function whoCanNote(
 	const kind = tasking.status.kind;
 	if (kind === 'cancelled') return null;
 	const label = kind === 'completed' ? 'Who can reopen' : kind === 'blocked' ? 'Who can update' : 'Who can pick people';
-	const staff = `Organization-wide calendar staff${reader.organizationWide ? ', like you' : ''}`;
+	const staff = `Unit-wide calendar staff${reader.organizationWide ? ', like you' : ''}`;
 	if (tasking.responsibility.kind === 'organization')
 		return { label, text: kind === 'completed' || kind === 'blocked' ? `${staff}.` : `${staff}, from every Group.` };
 	const group = groups[tasking.responsibility.groupId] ?? 'The responsible Group';
@@ -211,7 +211,7 @@ export function whoCanNote(
 	if (groupLeader)
 		return {
 			label,
-			text: `You can pick ${group} people for ${group} taskings. Routing to another Group belongs to Organization-wide calendar staff.`
+			text: `You can pick ${group} people for ${group} taskings. Routing to another Group belongs to Unit-wide calendar staff.`
 		};
 	return { label, text: `${group} leaders who manage the calendar, from ${group}'s roster. ${staff}.` };
 }

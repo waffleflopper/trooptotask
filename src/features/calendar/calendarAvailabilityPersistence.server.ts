@@ -13,9 +13,9 @@ import {
 
 function requireAvailabilityMutation(error: { code?: string; message: string } | null): void {
 	if (!error) return;
-	if (error.code === '42501') fail(403, 'Tasking is unavailable for this Organization');
+	if (error.code === '42501') fail(403, 'Tasking is unavailable for this Unit');
 	if (error.code === '23503' && error.message.includes('"availability_entries_org_status_type_fkey"'))
-		fail(404, 'Status type is unavailable for this Organization');
+		fail(404, 'Status type is unavailable for this Unit');
 	if (error.code === '23514' && error.message.includes('"availability_entries_note_length"'))
 		fail(400, 'Note must be 200 characters or fewer');
 	if (error.code === '23514' && error.message.includes('"valid_date_range"'))

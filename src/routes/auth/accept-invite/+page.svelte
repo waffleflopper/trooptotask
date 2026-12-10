@@ -229,7 +229,7 @@
 </svelte:head>
 
 <AuthShell
-	eyebrow="Organization Invite"
+	eyebrow="Unit Invite"
 	headline={["You're invited.", 'Report in.']}
 	lede="Set a password from your invite email and your account is ready to use."
 	steps={{
@@ -237,7 +237,7 @@
 		items: [
 			{ title: 'Open the invite', detail: 'It lasts 24 hours.' },
 			{ title: 'Set a password', detail: 'For every future sign-in.' },
-			{ title: 'Start working', detail: 'Your Organization is waiting.' }
+			{ title: 'Start working', detail: 'Your Unit is waiting.' }
 		]
 	}}
 	alternatives={[{ prompt: 'Need to exit?', label: 'Sign out', signOut: true }]}
@@ -254,7 +254,7 @@
 						? 'Set your password'
 						: 'Verifying invite link'}
 	panelDescription={noPendingInvite
-		? 'You are signed in. Continue to your dashboard to view your Organization access.'
+		? 'You are signed in. Continue to your dashboard to view your Unit access.'
 		: success
 			? unavailableInvitations
 				? 'Your account is ready. Review the invitation outcome below.'
@@ -275,8 +275,8 @@
 				<p>Your password has been set successfully.</p>
 				{#if unavailableInvitations}
 					<p>
-						Some Organization invitations are expired or unavailable. They did not grant membership. Ask the inviting
-						Organization for help.
+						Some Unit invitations are expired or unavailable. They did not grant membership. Ask the inviting Unit for
+						help.
 					</p>
 				{:else}<p>Redirecting you to the dashboard now.</p>{/if}
 			</AuthNotice>

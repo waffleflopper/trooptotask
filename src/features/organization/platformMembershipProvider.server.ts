@@ -59,7 +59,7 @@ export function createSupabaseOrganizationPlatformMembershipPort(
 					return { userId: row.user_id, email: row.email, role: row.role as OrganizationSupportMember['role'] };
 				});
 			} catch {
-				throw new Error('Organization members could not be loaded');
+				throw new Error('Unit members could not be loaded');
 			}
 		},
 		async transferOwnership(input): Promise<OrganizationTransferResult> {

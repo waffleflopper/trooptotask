@@ -26,24 +26,24 @@
 </script>
 
 <svelte:head>
-	<title>Create Your Organization - Troop to Task</title>
+	<title>Create Your Unit - Troop to Task</title>
 </svelte:head>
 
 <AuthShell
-	eyebrow="New Organization"
+	eyebrow="New Unit"
 	headline={['Stand up', 'your unit.']}
 	lede="Name it here. Setup takes it from there, one step at a time, and you can skip any step."
 	outline={{
 		label: 'What happens next',
 		items: [
-			{ title: 'Name your Organization', tag: 'Now' },
+			{ title: 'Name your Unit', tag: 'Now' },
 			{ title: 'Set up Groups, ranks, your roster and features' },
 			{ title: 'Invite your team' }
 		]
 	}}
 	signedIn={{}}
-	panelEyebrow={data.userEmail ? `Signed in as ${data.userEmail}` : 'New Organization'}
-	panelTitle="Create Organization"
+	panelEyebrow={data.userEmail ? `Signed in as ${data.userEmail}` : 'New Unit'}
+	panelTitle="Create Unit"
 	panelDescription="The unit everyone will work in. You become its owner and can invite your team once it's set up."
 	alternatives={[
 		{ prompt: 'Expecting an invitation?', label: 'Check your invitations', href: `${resolve('/dashboard')}?show=all` }
@@ -89,7 +89,7 @@
 			{/if}
 
 			<AuthField
-				label="Organization name"
+				label="Unit name"
 				id="name"
 				name="name"
 				bind:value={nameDraft}

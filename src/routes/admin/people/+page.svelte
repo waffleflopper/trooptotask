@@ -35,7 +35,7 @@
 	const PAGE_SIZE = 20;
 	const COLUMNS: ColumnDef<IdentityPerson>[] = [
 		{ key: 'person', header: 'Person', value: (person) => person.name, rowHeader: true, width: '40%' },
-		{ key: 'organizations', header: 'Organizations', value: (person) => person.organizationCount },
+		{ key: 'organizations', header: 'Units', value: (person) => person.organizationCount },
 		{ key: 'lastSignIn', header: 'Last sign-in', value: (person) => person.lastSignInAt },
 		{ key: 'added', header: 'Added', value: (person) => person.createdAt, hiddenBelow: '@3xl' },
 		{ key: 'status', header: 'Status', value: (person) => person.state.kind }

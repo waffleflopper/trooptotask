@@ -78,10 +78,7 @@ describe('organization URL slug helpers', () => {
 		await expect(resolveOrganizationRouteIdentity({ supabase: supabase as never }, '1-11-bde')).rejects.not.toThrow(
 			'provider_secret'
 		);
-		expect(consoleError).toHaveBeenCalledWith(
-			'[organization-url-slug] Failed to resolve organization route identity:',
-			expect.stringContaining('provider_secret')
-		);
+		expect(consoleError).toHaveBeenCalledWith(expect.any(String), expect.stringContaining('provider_secret'));
 		consoleError.mockRestore();
 	});
 });

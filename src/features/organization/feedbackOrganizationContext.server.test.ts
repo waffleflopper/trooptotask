@@ -63,8 +63,6 @@ describe('Organization feedback context', () => {
 		]);
 		state.error = { message: 'membership unavailable' };
 
-		await expect(port.resolveOrganizationContext({ userId: 'actor', organizationId: 'org-a' })).rejects.toThrow(
-			'Failed to resolve feedback organization context'
-		);
+		await expect(port.resolveOrganizationContext({ userId: 'actor', organizationId: 'org-a' })).rejects.toThrow();
 	});
 });

@@ -31,7 +31,7 @@ export function createSupabaseFeedbackOrganizationContextPort(
 				.eq('organization_id', input.organizationId)
 				.eq('user_id', input.userId)
 				.maybeSingle<MembershipOrganizationRow>();
-			if (error) throw new Error('Failed to resolve feedback organization context', { cause: error });
+			if (error) throw new Error('Failed to resolve feedback unit context', { cause: error });
 			const organization = Array.isArray(data?.organizations) ? data.organizations[0] : data?.organizations;
 			if (!organization) return null;
 			return {

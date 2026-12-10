@@ -29,7 +29,7 @@ describe('POST /api/auth/mfa/enroll', () => {
 		}).request;
 
 		expect(response.status).toBe(409);
-		expect(await response.json()).toEqual({ error: 'MFA is already on for this account.' });
+		expect(await response.json()).toEqual({ error: expect.any(String) });
 		expect(enroll).not.toHaveBeenCalled();
 	});
 

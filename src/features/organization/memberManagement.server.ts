@@ -342,7 +342,7 @@ export async function inviteOrganizationMembers(
 	});
 	if (invitations.length === 0) return outcome();
 
-	const organizationName = (await ports.settings.getOrganizationName(ports.auth.orgId)) ?? 'your organization';
+	const organizationName = (await ports.settings.getOrganizationName(ports.auth.orgId)) ?? 'your unit';
 	const delivered = await settleEachAddress(
 		invitations,
 		results,
@@ -367,7 +367,7 @@ export async function inviteOrganizationMembers(
 				title: emails.length === 1 ? 'Member Invited' : 'Members Invited',
 				message:
 					emails.length === 1
-						? `"${input.actorEmail ?? ''}" invited "${emails[0]}" to the organization.`
+						? `"${input.actorEmail ?? ''}" invited "${emails[0]}" to the unit.`
 						: `"${input.actorEmail ?? ''}" invited ${emails.length} people to the organization: ${emails.join(', ')}.`,
 				link: `/org/${ports.auth.orgId}/settings/general`
 			});
@@ -763,7 +763,7 @@ export async function resendOrganizationInvitation(
 	const hasUsableUserAccount = !!existingUserAccount && existingUserAccount.emailConfirmed !== false;
 	const requiresAccessRequest = !invitation.requiresAccountSetup && !hasUsableUserAccount;
 
-	const organizationName = (await ports.settings.getOrganizationName(ports.auth.orgId)) ?? 'your organization';
+	const organizationName = (await ports.settings.getOrganizationName(ports.auth.orgId)) ?? 'your unit';
 	const deliveryStatus = await deliverInvitationEmail(ports, {
 		invitationId: invitation.id,
 		email: invitation.email,
@@ -931,11 +931,11 @@ export async function removeOrganizationMember(
 	}
 
 	if (membership?.userId === actorUserId) {
-		fail(400, 'You cannot remove yourself from the organization');
+		fail(400, 'You cannot remove yourself from the unit');
 	}
 
 	if (membership?.role === 'owner') {
-		fail(400, 'Cannot remove the organization owner');
+		fail(400, 'Cannot remove the unit owner');
 	}
 	const expectedRole = requireEditableMembershipRole(membership.role);
 	if (membership.role === 'admin') {
@@ -969,18 +969,18 @@ export async function removeOrganizationMember(
 	});
 
 	if (membership?.userId) {
-		const orgName = (await ports.settings.getOrganizationName(ports.auth.orgId)) ?? 'the organization';
+		const orgName = (await ports.settings.getOrganizationName(ports.auth.orgId)) ?? 'the unit';
 
 		await ports.notifications.notifyUser(ports.auth.orgId, membership.userId, {
 			type: 'member_removed',
-			title: 'Removed from Organization',
+			title: 'Removed from Unit',
 			message: `You have been removed from "${orgName}".`
 		});
 
 		await ports.notifications.notifyAdmins(ports.auth.orgId, actorUserId, {
 			type: 'member_removed',
 			title: 'Member Removed',
-			message: `"${input.actorEmail ?? ''}" removed "${membership.email ?? ''}" from the organization.`,
+			message: `"${input.actorEmail ?? ''}" removed "${membership.email ?? ''}" from the unit.`,
 			link: `/org/${ports.auth.orgId}/settings/general`
 		});
 	}
@@ -993,7 +993,7 @@ export async function leaveOrganization(
 	input: LeaveOrganizationInput
 ): Promise<{ success: true }> {
 	if (input.confirmation !== 'YES') {
-		fail(400, 'Type YES to confirm leaving the organization');
+		fail(400, 'Type YES to confirm leaving the unit');
 	}
 
 	if (!validateUUID(input.membershipId)) {
@@ -1006,7 +1006,7 @@ export async function leaveOrganization(
 	await requireIdentityPolicy(ports, membership?.userId ?? null);
 
 	if (membership?.role === 'owner') {
-		fail(400, 'Organization owners must transfer ownership before leaving the organization');
+		fail(400, 'Unit owners must transfer ownership before leaving the unit');
 	}
 	const expectedRole = requireEditableMembershipRole(membership?.role);
 
@@ -1022,10 +1022,10 @@ export async function leaveOrganization(
 		details: {}
 	});
 
-	const orgName = (await ports.settings.getOrganizationName(ports.auth.orgId)) ?? 'the organization';
+	const orgName = (await ports.settings.getOrganizationName(ports.auth.orgId)) ?? 'the unit';
 	await ports.notifications.notifyAdmins(ports.auth.orgId, actorUserId, {
 		type: 'member_left',
-		title: 'Member Left Organization',
+		title: 'Member Left Unit',
 		message: `"${input.actorEmail ?? ''}" left "${orgName}".`,
 		link: `/org/${ports.auth.orgId}/settings/general`
 	});
@@ -1118,7 +1118,7 @@ export async function updateOrganizationMemberAccess(
 	});
 
 	if (targetMembership?.userId && targetMembership.userId !== actorUserId) {
-		const orgName = (await ports.settings.getOrganizationName(ports.auth.orgId)) ?? 'the organization';
+		const orgName = (await ports.settings.getOrganizationName(ports.auth.orgId)) ?? 'the unit';
 
 		if (targetMembership.role !== accessCommand.role) {
 			await ports.notifications.notifyUser(ports.auth.orgId, targetMembership.userId, {
@@ -1139,7 +1139,7 @@ export async function updateOrganizationMemberAccess(
 }
 
 const MEMBER_NAME_FAILURES = {
-	denied: [403, 'Only an organization owner or admin can set a member name'],
+	denied: [403, 'Only a unit owner or admin can set a member name'],
 	not_found: [404, 'Membership not found'],
 	invalid: [400, 'Enter a valid rank, first name and last name'],
 	error: [500, 'Member name could not be saved']
@@ -1261,7 +1261,7 @@ async function requireOrganizationGroups(
 	);
 	const names = groupIds.map((id) => found.get(id));
 	if (names.some((name) => name === undefined)) {
-		fail(400, 'Select groups from this organization');
+		fail(400, 'Select groups from this unit');
 	}
 	return names as string[];
 }
@@ -1321,8 +1321,8 @@ async function notifyAdminsOfRevokedInvitation(
 			type: 'member_invite_revoked',
 			title: 'Invitation Revoked',
 			message: input.email
-				? `"${input.email}" can no longer use the revoked organization invitation.`
-				: 'An organization invitation was revoked.',
+				? `"${input.email}" can no longer use the revoked unit invitation.`
+				: 'A unit invitation was revoked.',
 			link: `/org/${ports.auth.orgId}/settings/general`
 		});
 	} catch (error) {
@@ -1343,7 +1343,7 @@ async function notifyAdminsOfExpiredInvitation(
 		await ports.notifications.notifyAdmins(ports.auth.orgId, input.actorUserId, {
 			type: 'member_invite_expired',
 			title: 'Invitation Expired',
-			message: `"${input.email ?? 'An invitee'}" can no longer use the expired organization invitation.`,
+			message: `"${input.email ?? 'An invitee'}" can no longer use the expired unit invitation.`,
 			link: `/org/${ports.auth.orgId}/settings/general`
 		});
 	} catch (error) {
@@ -1375,6 +1375,6 @@ async function requireIdentityPolicy(
 		decision,
 		resourceType: 'organization',
 		details: policyDenialAuditDetails(decision),
-		message: 'You can only leave organizations for your own account'
+		message: 'You can only leave units for your own account'
 	});
 }

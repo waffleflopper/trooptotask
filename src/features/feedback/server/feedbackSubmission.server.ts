@@ -96,10 +96,10 @@ export function createFeedbackSubmission(deps: FeedbackSubmissionDependencies): 
 			let organizationContext: FeedbackOrganizationContext | null = null;
 			if (input.organizationId) {
 				if (typeof input.organizationId !== 'string' || !validateUUID(input.organizationId)) {
-					return { status: 'validation_error', message: 'Invalid organization ID' };
+					return { status: 'validation_error', message: 'Invalid unit ID' };
 				}
 				if (!deps.resolveOrganizationContext) {
-					console.error('Feedback organization context dependency is not configured');
+					console.error('Feedback unit context dependency is not configured');
 					return { status: 'submission_failed', message: 'Failed to submit feedback' };
 				}
 
@@ -109,12 +109,12 @@ export function createFeedbackSubmission(deps: FeedbackSubmissionDependencies): 
 						organizationId: input.organizationId
 					});
 				} catch (error) {
-					console.error('Failed to resolve feedback organization context:', sanitizeErrorForLog(error));
+					console.error('Failed to resolve feedback unit context:', sanitizeErrorForLog(error));
 					return { status: 'submission_failed', message: 'Failed to submit feedback' };
 				}
 
 				if (!organizationContext) {
-					return { status: 'organization_access_denied', message: 'Organization access denied' };
+					return { status: 'organization_access_denied', message: 'Unit access denied' };
 				}
 			}
 

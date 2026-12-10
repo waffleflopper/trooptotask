@@ -18,7 +18,7 @@ export function createOrganizationDataExportReads(
 	deletionRequestStore: DeletionRequestStore
 ): OrganizationDataExportReads {
 	const { auth, archiveReaders, organizationRawExport, personnelOrganizationExport } = ctx;
-	if (!personnelOrganizationExport) throw new Error('Personnel Organization export port is required');
+	if (!personnelOrganizationExport) throw new Error('Personnel Unit export port is required');
 	const orgId = auth.orgId;
 
 	return {

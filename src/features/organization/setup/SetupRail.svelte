@@ -11,9 +11,7 @@
 	const total = $derived(flow.rail.length);
 	const reviewed = $derived(flow.model?.reviewed ?? null);
 	const eyebrow = $derived(
-		flow.current
-			? `Step ${flow.position + 1} of ${total} · ${SETUP_GROUP_LABELS[flow.current.group]}`
-			: 'Organization setup'
+		flow.current ? `Step ${flow.position + 1} of ${total} · ${SETUP_GROUP_LABELS[flow.current.group]}` : 'Unit setup'
 	);
 	let stepsOpen = $state(false);
 </script>
@@ -33,12 +31,12 @@
 {/snippet}
 
 <nav
-	aria-label="Organization setup steps"
+	aria-label="Unit setup steps"
 	class="hidden w-60 shrink-0 flex-col gap-7 self-start pb-10 lg:flex"
 	data-testid="setup-rail"
 >
 	<div class="flex flex-col gap-2.5 px-2.5">
-		<p class="font-heading text-[22px] leading-6 font-extrabold uppercase">Organization setup</p>
+		<p class="font-heading text-[22px] leading-6 font-extrabold uppercase">Unit setup</p>
 		<div class="flex items-baseline gap-2">
 			{#if reviewed === null}
 				<Skeleton class="h-4.5 w-12 self-center" aria-hidden="true" />
@@ -77,7 +75,7 @@
 				{/snippet}
 			</Popover.Trigger>
 			<Popover.Content align="end" class="flex max-h-[70vh] w-72 flex-col gap-5 overflow-y-auto">
-				<nav aria-label="Organization setup steps" class="flex flex-col gap-5">
+				<nav aria-label="Unit setup steps" class="flex flex-col gap-5">
 					<SetupRailSteps onnavigate={() => (stepsOpen = false)} />
 				</nav>
 				{#if flow.current}{@render finishLater()}{/if}

@@ -109,7 +109,7 @@
 			onInteractOutside={(event) => dismiss(event, prompt)}
 		>
 			{#if prompt.kind === 'invitation'}
-				<AppDialog.Header eyebrow="For the owner · Organization setup">
+				<AppDialog.Header eyebrow="For the owner · Unit setup">
 					<AppDialog.Title>Finish setting up {orgName}</AppDialog.Title>
 					<AppDialog.Description>
 						A short walk through your unit and each feature. Skip any step, and turn off what your unit doesn’t use.

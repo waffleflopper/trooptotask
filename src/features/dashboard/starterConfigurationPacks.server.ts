@@ -38,7 +38,7 @@ const STARTER_TRAINING_TYPES = [
 	},
 	{
 		name: 'Required Annual Training',
-		description: 'Starter requirement for recurring annual training tracked by the organization.',
+		description: 'Starter requirement for recurring annual training tracked by the unit.',
 		expirationMonths: 12,
 		color: '#6b7280',
 		sortOrder: 1

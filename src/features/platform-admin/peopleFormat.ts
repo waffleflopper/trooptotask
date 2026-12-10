@@ -43,5 +43,5 @@ export function personHref(state: PersonState): string {
 export function organizationsLabel(count: number, state: PersonState): string {
 	if (state.kind === 'notSetUp') return 'None yet';
 	if (count === 0) return 'None';
-	return `${count} ${count === 1 ? 'Organization' : 'Organizations'}`;
+	return `${count} ${count === 1 ? 'Unit' : 'Units'}`;
 }

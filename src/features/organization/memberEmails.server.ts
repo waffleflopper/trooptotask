@@ -22,7 +22,7 @@ export function createSupabaseOrganizationMemberEmailsReader(
 			return { data, error };
 		});
 		if (result.error)
-			throw new Error((result.error as { message?: string }).message ?? 'Organization member emails read failed');
+			throw new Error((result.error as { message?: string }).message ?? 'Unit member emails read failed');
 		const emails = new Map<string, string>();
 		const withoutEmail: string[] = [];
 		for (const { user_id: userId, email } of result.data ?? []) {
@@ -42,7 +42,7 @@ export function createSupabaseOrganizationMemberEmailsReader(
 			return { data, error };
 		});
 		if (identities.error)
-			throw new Error((identities.error as { message?: string }).message ?? 'Organization member emails read failed');
+			throw new Error((identities.error as { message?: string }).message ?? 'Unit member emails read failed');
 		for (const { user_id: userId, normalized_email: email } of identities.data ?? []) {
 			if (typeof userId === 'string' && typeof email === 'string' && email.length > 0) emails.set(userId, email);
 		}

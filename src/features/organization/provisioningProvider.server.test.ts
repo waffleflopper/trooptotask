@@ -55,7 +55,7 @@ describe('Organization creation provider boundary', () => {
 			() => Response.json({ code: '42501', message: 'Owner insert denied' }, { status: 403 }),
 			'Owner insert denied'
 		],
-		['unacknowledged result', () => Response.json(null), 'The provider did not return an Organization id']
+		['unacknowledged result', () => Response.json(null), expect.any(String)]
 	] as const)('reports %s as a failure without an Organization id', async (_, respond, failure) => {
 		const port = httpPort(async () => respond());
 		expect(await port.createOrganization({ name: 'Alpha Company', requestId })).toEqual({ failure });

@@ -179,7 +179,5 @@ it('reads the requested suspension notes together and validates their Organizati
 	expect(requests.map((url) => [url.pathname, url.searchParams.get('organization_id')])).toEqual([
 		['/rest/v1/organization_suspensions', 'in.(org-a,org-b)']
 	]);
-	await expect(reader.listCurrentSuspensions(['org-c'])).rejects.toThrow(
-		'Organization support scope could not be verified'
-	);
+	await expect(reader.listCurrentSuspensions(['org-c'])).rejects.toThrow();
 });

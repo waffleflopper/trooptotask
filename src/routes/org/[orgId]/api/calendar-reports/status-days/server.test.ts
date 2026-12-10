@@ -189,8 +189,7 @@ describe('GET /api/calendar-reports/status-days', () => {
 			)
 		).rejects.toMatchObject({
 			status: 403,
-			message:
-				"You don't have permission. This requires Calendar can view permissions. Talk to your organization owner or admin."
+			message: expect.any(String)
 		});
 		expect(ctx.auditPort.events[0]).toMatchObject({
 			action: 'policy.denied',

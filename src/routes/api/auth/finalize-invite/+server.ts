@@ -104,7 +104,7 @@ export const POST: RequestHandler = async ({ locals, cookies }) => {
 		return json(
 			{
 				error: setupRequired
-					? 'Complete your Account Setup Link before accepting this Organization invitation.'
+					? 'Complete your Account Setup Link before accepting this Unit invitation.'
 					: 'Unable to confirm account activation. Some invitations may already be accepted. Please try again.',
 				code: setupRequired ? 'setup_required' : 'activation_unavailable',
 				accepted: error instanceof InvitationAcceptanceError ? error.accepted : 0,

@@ -10,7 +10,7 @@ export function createSupabaseOrganizationRawExportReader(client: SupabaseClient
 	return {
 		async listRows(orgId, table) {
 			if (!isOrganizationRawExportTable(table)) {
-				throw new RequestFailure(400, 'Unsupported Organization export table');
+				throw new RequestFailure(400, 'Unsupported Unit export table');
 			}
 			if (table === 'organization_setup') {
 				const { data, error } = await client.rpc('export_organization_setup', { p_organization_id: orgId });
@@ -27,7 +27,7 @@ export function createSupabaseOrganizationRawExportReader(client: SupabaseClient
 				return { data: data as Record<string, unknown>[] | null, error };
 			});
 			if (result.error) {
-				throw new Error((result.error as { message?: string }).message ?? 'Organization export read failed');
+				throw new Error((result.error as { message?: string }).message ?? 'Unit export read failed');
 			}
 			return result.data ?? [];
 		}

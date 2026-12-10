@@ -526,10 +526,10 @@ export async function removeOrganizationRankCatalogEntry(
 		)
 	).find((summary) => summary.code === code);
 	if (references?.activeReferences.total) {
-		fail(409, 'Rank is referenced by active Organization data. Retire it instead.');
+		fail(409, 'Rank is referenced by active Unit data. Retire it instead.');
 	}
 	if (references?.historicalReferences.total) {
-		fail(409, 'Rank is referenced by Organization data. Retire it instead.');
+		fail(409, 'Rank is referenced by Unit data. Retire it instead.');
 	}
 
 	await ports.rankCatalogAdministration.deleteRankCatalogEntry(ports.auth.orgId, existing.id, code);

@@ -86,8 +86,7 @@
 		}
 	]);
 
-	const hostText = (host: EventHost) =>
-		host.kind === 'organization' ? `${org.orgName} (this organization)` : host.name;
+	const hostText = (host: EventHost) => (host.kind === 'organization' ? `${org.orgName} (this unit)` : host.name);
 
 	async function startCreate() {
 		createError = '';

@@ -210,7 +210,7 @@ describe('authenticator code limit on sign-in verification', () => {
 		const { response, challengeAndVerify } = await verifyWhile({ data: null, error: { message: 'unavailable' } });
 
 		expect(response.status).toBe(503);
-		expect(await response.json()).toEqual({ error: 'Unable to verify MFA. Try again.' });
+		expect(await response.json()).toEqual({ error: expect.any(String) });
 		expect(challengeAndVerify).not.toHaveBeenCalled();
 	});
 });

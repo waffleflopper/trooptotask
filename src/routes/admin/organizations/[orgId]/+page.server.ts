@@ -11,18 +11,18 @@ import { sanitizeErrorForLog } from '$lib/utils/logSanitize';
 export const load: PageServerLoad = async (event) => {
 	const operations = await createPlatformOrganizationOperations(event);
 	const orgId = event.params.orgId as string;
-	if (!validateUUID(orgId)) throw error(400, 'Invalid organization ID');
+	if (!validateUUID(orgId)) throw error(400, 'Invalid unit ID');
 
 	const organization = await operations.getOrganization(orgId).catch((cause: unknown) => {
-		console.error('Failed to load Organization', sanitizeErrorForLog(cause));
-		throw error(500, 'Failed to load organization detail');
+		console.error('Failed to load Unit', sanitizeErrorForLog(cause));
+		throw error(500, 'Failed to load unit detail');
 	});
-	if (organization === null) throw error(404, 'Organization not found');
+	if (organization === null) throw error(404, 'Unit not found');
 
 	const activity = operations.listRecentActivity(orgId).then(
 		(events) => ({ status: 'ready' as const, events }),
 		(cause: unknown) => {
-			console.error('Failed to load Organization activity', sanitizeErrorForLog(cause));
+			console.error('Failed to load Unit activity', sanitizeErrorForLog(cause));
 			return { status: 'failed' as const };
 		}
 	);
@@ -45,7 +45,7 @@ export const actions: Actions = {
 	transferOwnership: async (event) => {
 		const commands = await createPlatformOrganizationMembershipCommands(event);
 		const orgId = event.params.orgId;
-		if (!validateUUID(orgId)) return fail(400, { error: { message: 'Invalid organization ID' } });
+		if (!validateUUID(orgId)) return fail(400, { error: { message: 'Invalid unit ID' } });
 		const formData = await event.request.formData();
 		const targetUserId = formData.get('targetUserId')?.toString() ?? '';
 		const confirmName = formData.get('confirmName')?.toString() ?? '';
@@ -58,11 +58,11 @@ export const actions: Actions = {
 				case 'forbidden':
 					return fail(403, { error: { message: 'Platform operator access is required' } });
 				case 'organization_not_found':
-					return fail(404, { error: { message: 'Organization not found' } });
+					return fail(404, { error: { message: 'Unit not found' } });
 				case 'name_mismatch':
-					return fail(400, { error: { message: 'Organization name does not match' } });
+					return fail(400, { error: { message: 'Unit name does not match' } });
 				case 'target_not_member':
-					return fail(400, { error: { message: 'Target user is not a member of this organization' } });
+					return fail(400, { error: { message: 'Target user is not a member of this unit' } });
 				case 'already_owner':
 					return fail(400, { error: { message: 'Target user is already the owner' } });
 				case 'no_current_owner':

@@ -17,18 +17,18 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		case 'invalid':
 			return reply({ error: 'Enter the 6-digit code from your authenticator app.' }, 400);
 		case 'no-factor':
-			return reply({ error: 'No verified MFA factor found.' }, 400);
+			return reply({ error: 'No verified two-factor factor found.' }, 400);
 		case 'factors-unavailable':
-			return reply({ error: 'Unable to verify MFA factors. Try again.' }, 503);
+			return reply({ error: 'Unable to verify two-factor factors. Try again.' }, 503);
 		case 'denied':
 			return reply({ error: MFA_CODE_REJECTED_MESSAGE }, 401);
 		case 'unconfirmed':
-			return reply({ error: 'Unable to verify the MFA code. Try again.' }, 503);
+			return reply({ error: 'Unable to verify the two-factor code. Try again.' }, 503);
 		case 'unavailable':
-			return reply({ error: 'Unable to verify MFA. Try again.' }, 503);
+			return reply({ error: 'Unable to verify two-factor. Try again.' }, 503);
 		case 'limited':
 			return reply({ error: MFA_CODE_RATE_LIMIT_MESSAGE }, 429, { 'Retry-After': String(result.retryAfterSeconds) });
 		case 'limit-unavailable':
-			return reply({ error: 'Unable to verify MFA. Try again.' }, 503);
+			return reply({ error: 'Unable to verify two-factor. Try again.' }, 503);
 	}
 };

@@ -44,7 +44,7 @@ async function readSetupEntry({ locals, orgId, cookies }: SetupEntryRequest): Pr
 		createSupabaseOrganizationSetupPort(request.supabase).read(request.auth.orgId),
 		resolveOrganizationRouteIdentity(locals, orgId)
 	]);
-	if (!identity?.createdAt) throw new Error('Unable to load Organization creation date');
+	if (!identity?.createdAt) throw new Error('Unable to load Unit creation date');
 	const today = viewerToday(cookies);
 	return {
 		orgId: request.auth.orgId,

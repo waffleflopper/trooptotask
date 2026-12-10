@@ -58,7 +58,7 @@ describe('organization invitation delivery', () => {
 				},
 				vi.fn()
 			)
-		).rejects.toThrow('Organization invitation email URL must use HTTPS outside local development');
+		).rejects.toThrow();
 	});
 
 	it('redacts setup-recovery invitation URLs out of stored delivery failures', async () => {

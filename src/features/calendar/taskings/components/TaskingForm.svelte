@@ -119,7 +119,7 @@
 	const linkedEvent = $derived(eventOptions.find((event) => event.id === form.eventId));
 	const pickHint = $derived.by(() => {
 		if (form.owner === 'organization')
-			return `Only Organization-wide staff who manage the calendar can pick people for this.${organizationWide ? ' You can too.' : ''}`;
+			return `Only Unit-wide staff who manage the calendar can pick people for this.${organizationWide ? ' You can too.' : ''}`;
 		if (form.owner !== 'group' || !chosenGroup) return '';
 		const yours = organizationWide || tree.node(form.groupId) !== undefined;
 		return `${chosenGroup}'s leaders who manage the calendar can pick ${chosenGroup} people for this.${yours ? ' You can too.' : ''}`;
@@ -374,10 +374,10 @@
 					<RadioGroup.Card
 						id="tasking-owner-organization"
 						value="organization"
-						title="Organization level"
+						title="Unit level"
 						description={organizationWide
 							? `No single Group. Staffed from anyone in ${orgName}.`
-							: 'Only Organization-wide operators can choose this.'}
+							: 'Only Unit-wide operators can choose this.'}
 						disabled={rerouteLocked || !organizationWide}
 					/>
 				</RadioGroup.Root>
@@ -388,7 +388,7 @@
 					</p>
 				{/if}
 				{#if rerouteLocked}
-					<Field.Description>Only an Organization-wide operator can move responsibility.</Field.Description>
+					<Field.Description>Only a Unit-wide operator can move responsibility.</Field.Description>
 				{/if}
 				{#if problems.responsibility}<Field.Error>{problems.responsibility}</Field.Error>{/if}
 			</Field.Root>

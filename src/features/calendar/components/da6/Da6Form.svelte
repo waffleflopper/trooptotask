@@ -35,7 +35,7 @@
 	});
 	const fields = $derived([
 		{ label: 'Nature of duty', value: segment.natureOfDuty },
-		{ label: 'Organization', value: orgName },
+		{ label: 'Unit', value: orgName },
 		{ label: 'From', value: headerDate(sheet.from) },
 		{ label: 'To', value: sheet.to ? headerDate(sheet.to) : 'Open' }
 	]);

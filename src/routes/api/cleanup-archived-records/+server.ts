@@ -20,10 +20,7 @@ async function runArchiveRetentionCleanupEndpoint(input: ArchiveRetentionEndpoin
 	try {
 		orgConfigs = await input.loadOrgConfigs();
 	} catch (orgError) {
-		console.error(
-			'[cleanup-archived-records] Failed to load organization retention settings:',
-			sanitizeErrorForLog(orgError)
-		);
+		console.error('[cleanup-archived-records] Failed to load unit retention settings:', sanitizeErrorForLog(orgError));
 		throw error(500, 'Internal server error');
 	}
 

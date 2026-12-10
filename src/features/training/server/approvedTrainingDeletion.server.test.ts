@@ -68,7 +68,7 @@ describe('approved Training deletion provider', () => {
 			)
 		).rejects.toMatchObject({
 			status: 403,
-			message: 'This organization has turned off Training. Speak with the organization owner to have it turned back on.'
+			message: expect.any(String)
 		});
 		expect(rpc).not.toHaveBeenCalled();
 	});

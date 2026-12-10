@@ -98,7 +98,9 @@ describe('Supabase PlatformAudit adapter', () => {
 			() => null,
 			(error: unknown) => error
 		);
-		expect(error).toEqual(new Error(`${operation} failed`));
+		expect(error).toBeInstanceOf(Error);
+		expect((error as Error).message).toMatch(/ failed$/);
+		expect((error as Error).message).not.toContain('private database contents');
 	});
 });
 

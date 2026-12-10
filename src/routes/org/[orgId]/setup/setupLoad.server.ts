@@ -102,13 +102,13 @@ async function readSetupLayout(event: { locals: App.Locals; params: { orgId: str
 	});
 	if (!decision.allowed) error(403, 'You do not have permission to perform this action');
 	const identity = await resolveOrganizationRouteIdentity(event.locals, event.params.orgId);
-	if (!identity) error(404, 'Organization not found');
+	if (!identity) error(404, 'Unit not found');
 	const { state, facts } = streamSetupData(request);
 	const setupState = await state;
 	return {
 		orgId: request.auth.orgId,
 		orgUrlSegment: getPreferredOrganizationUrlSegment(identity),
-		orgName: identity.name ?? 'Organization',
+		orgName: identity.name ?? 'Unit',
 		isOwner: request.auth.role === 'owner',
 		disabledFeatures: request.disabledFeatures,
 		setupState,

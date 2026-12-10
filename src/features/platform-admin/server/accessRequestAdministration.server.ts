@@ -147,7 +147,7 @@ function resolveSetupState(
 			? {
 					label: 'Invitation withdrawn',
 					detail:
-						'Every Organization Invitation behind this approval was revoked or blocked, so no setup link can be sent or used. A new invitation from an Organization restores it.'
+						'Every Unit Invitation behind this approval was revoked or blocked, so no setup link can be sent or used. A new invitation from a Unit restores it.'
 				}
 			: getSetupStateCopy(setupState, latestLink);
 
@@ -255,7 +255,7 @@ function resolveAutoApproval(request: PlatformAccessRequestAdminRow): {
 		auto_approved: true,
 		auto_approval_detail: approvingOrigin
 			? `Auto-approved via invite from ${approvingOrigin.organization_name}. Invited by ${approvingOrigin.inviter_label}; no platform admin reviewed this request.`
-			: 'Auto-approved via an Organization Invitation that is no longer on record; no platform admin reviewed this request.'
+			: 'Auto-approved via a Unit Invitation that is no longer on record; no platform admin reviewed this request.'
 	};
 }
 

@@ -7,7 +7,7 @@ interface RankCatalogPorts {
 }
 
 const UNKNOWN_PERSONNEL_RANK_MESSAGE =
-	'Unknown rank "{rank}". Update the Organization rank catalog in Unit settings > Ranks, then try again.';
+	'Unknown rank "{rank}". Update the Unit rank catalog in Unit settings > Ranks, then try again.';
 
 interface PersonnelRankResolver {
 	normalize(input: string): string | null;
@@ -50,7 +50,7 @@ function unknownPersonnelRankMessage(rank: string): string {
 }
 
 function retiredPersonnelRankMessage(rank: string): string {
-	return `Rank "${rank}" is retired. Reactivate it in the Organization rank catalog before using it for Personnel create, edit, or import.`;
+	return `Rank "${rank}" is retired. Reactivate it in the Unit rank catalog before using it for Personnel create, edit, or import.`;
 }
 
 function resolveRankCode(input: string, entries: Array<{ code: string }>): string | null {

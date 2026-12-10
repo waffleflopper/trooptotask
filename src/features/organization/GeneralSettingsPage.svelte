@@ -287,7 +287,7 @@
 
 	<PageShell.FactRow
 		variant="display"
-		label="Organization setup"
+		label="Unit setup"
 		description="A guided pass through groups, ranks, the calendar, each feature and your team. Change any answer here later."
 	>
 		<div class="flex justify-end">

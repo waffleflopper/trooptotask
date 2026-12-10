@@ -165,13 +165,7 @@
 			{/if}
 		</Empty.Root>
 	{:else}
-		<DataTable.DataTable
-			{table}
-			variant="editorial"
-			stacked
-			ariaLabel="Organization audit log entries"
-			stickyHeader={false}
-		>
+		<DataTable.DataTable {table} variant="editorial" stacked ariaLabel="Unit audit log entries" stickyHeader={false}>
 			{#snippet row(line: AuditLine)}
 				{#if dayStarts.has(line.id)}
 					{@const head = auditDayHead(line.day, today, dayCounts.get(line.day) ?? 0, {

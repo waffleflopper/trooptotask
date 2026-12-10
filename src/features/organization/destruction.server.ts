@@ -46,12 +46,12 @@ export async function deleteOrganization(
 ): Promise<{ success: true }> {
 	await requireGovernancePolicy(ports, POLICY_ACTION_CATALOG.organization.deleteOrganization);
 	const orgId = ports.auth.orgId;
-	if (!validateUUID(orgId)) fail(400, 'Invalid organization ID');
+	if (!validateUUID(orgId)) fail(400, 'Invalid unit ID');
 	const target = await providerResult(() => ports.destruction.findTarget(orgId));
-	if (!target?.name?.trim()) fail(404, 'Organization not found');
+	if (!target?.name?.trim()) fail(404, 'Unit not found');
 	const persistedName = target.name;
 	if (sanitizeString(input.confirmName, 100) !== sanitizeString(persistedName, 100)) {
-		fail(400, 'Organization name does not match');
+		fail(400, 'Unit name does not match');
 	}
 
 	async function authorizeSensitiveAction() {
@@ -78,9 +78,9 @@ export async function deleteOrganization(
 		const [current, authorized] = await providerResult(() =>
 			Promise.all([ports.destruction.findTarget(orgId), ports.destruction.hasCurrentCleanupAuthority(orgId)])
 		);
-		if (!authorized) fail(403, 'Current organization owner access is required');
+		if (!authorized) fail(403, 'Current unit owner access is required');
 		if (!current || current.name !== persistedName) {
-			fail(409, 'The organization changed. Refresh and confirm its current name before retrying.');
+			fail(409, 'The unit changed. Refresh and confirm its current name before retrying.');
 		}
 	}
 
@@ -98,11 +98,11 @@ export async function deleteOrganization(
 
 	await requireCurrentTarget();
 	const remaining = await providerResult(() => ports.destruction.discoverFiles(orgId));
-	if (remaining.length) fail(409, 'Files remain in this organization. Refresh before retrying deletion.');
+	if (remaining.length) fail(409, 'Files remain in this unit. Refresh before retrying deletion.');
 	await requireCurrentTarget();
 	const sensitiveAction = await authorizeSensitiveAction();
 	if (!(await providerResult(() => ports.destruction.deleteConfirmedTarget(orgId, persistedName)))) {
-		fail(409, 'Organization deletion was not confirmed. Refresh before retrying.');
+		fail(409, 'Unit deletion was not confirmed. Refresh before retrying.');
 	}
 	await ports.deletedAudit.log({
 		action: 'org.deleted',

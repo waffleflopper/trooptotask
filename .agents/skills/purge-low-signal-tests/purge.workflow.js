@@ -49,10 +49,16 @@ ${batch.map((file) => `- ${file}`).join('\n')}
 	)
 );
 
-const files = results.filter(Boolean).flatMap((result) => result.files);
 const missingBatches = results.flatMap((result, i) => (result ? [] : [i]));
-const reported = new Set(files.map((file) => file.file));
-const unreported = batches.flat().filter((file) => !reported.has(file));
+const reports = results.map((result, i) => {
+	const assigned = new Set(batches[i]);
+	const byFile = new Map(
+		(result?.files ?? []).filter((file) => assigned.has(file.file)).map((file) => [file.file, file])
+	);
+	return { files: [...byFile.values()], unreported: result ? batches[i].filter((file) => !byFile.has(file)) : [] };
+});
+const files = reports.flatMap((report) => report.files);
+const unreported = reports.flatMap((report) => report.unreported);
 const tally = { DELETED: 0, TRIMMED: 0, KEPT: 0 };
 let before = 0;
 let after = 0;

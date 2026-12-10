@@ -161,7 +161,7 @@ CODE`. Edit its title, Description and expiration, save, reload, and require the
 
 4. **Archive and references:** Select seeded `ictTaskAlpha`; the detail shows one completion record. Archive it through
    the confirmation. Before reloading, return to the matrix through the visible `Critical Tasks` link: its column is
-   gone and `Record Completion` no longer offers it. Expect it to leave Active and appear under Archived after reload,
+   gone and `Record completion` no longer offers it. Expect it to leave Active and appear under Archived after reload,
    with the same task ID and `$V rows personnel_ict_completions orgA ict_task_id TASK_ID` still returning the original
    completion ID. Restore it from the reloaded library, return to the matrix through the `Critical Tasks` link, and
    require the restored column with its saved completion before any manual reload. The first navigation after a restore

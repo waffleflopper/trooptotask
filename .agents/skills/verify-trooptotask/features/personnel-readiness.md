@@ -56,7 +56,7 @@ counts training requirements and critical tasks that need attention.
 ## How to get to it (user POV)
 
 Choose `Personnel`, open a Person, then choose the `Readiness` tab under the record header. Choose a row anywhere, its
-title, detail line or an empty cell, to open its drawer, or `Log completion` and `Record validation` for the picker.
+title, detail line or an empty cell, to open its drawer, or `Log completion` and `Record completion` for the picker.
 
 ## Driving it with verify:app
 

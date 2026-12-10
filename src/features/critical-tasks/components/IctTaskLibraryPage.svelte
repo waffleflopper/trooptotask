@@ -731,7 +731,7 @@
 										value={formExpirationMonths}
 										oninput={handleExpirationInput}
 										bind:ref={expirationInput}
-										placeholder="Org default"
+										placeholder="Unit default"
 									/>
 									{#if fieldErrors.expirationMonths}<Field.Error>{fieldErrors.expirationMonths}</Field.Error>{/if}
 								</Field.Root>
@@ -795,7 +795,7 @@
 								</div>
 								<div class="rounded-lg border bg-muted/30 p-3">
 									<dt>Expiration override</dt>
-									<dd>{selectedTask.expirationMonths ? `${selectedTask.expirationMonths} months` : 'Org default'}</dd>
+									<dd>{selectedTask.expirationMonths ? `${selectedTask.expirationMonths} months` : 'Unit default'}</dd>
 								</div>
 								<div class="rounded-lg border bg-muted/30 p-3">
 									<dt>Sort order</dt>

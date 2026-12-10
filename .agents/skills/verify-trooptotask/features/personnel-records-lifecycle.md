@@ -583,7 +583,7 @@ archived` audit entry. Restore keeps it cancelled. The SQL contracts `archived_p
    own Group.
 
 10. **Organization switching and held saves:** As personnelSwitch, inspect A configure controls and seed names, then
-    Switch organization → Verification Organization B. B shows Foreign and no A People; view-only B has no mutation
+    Switch unit → Verification Organization B. B shows Foreign and no A People; view-only B has no mutation
     controls. Return to A and arm `network arm-hold PAGE personnel` for a temporary Person edit. Submit, require network
     state to record a real successful A response held after persistence, and read back its saved A ID/values. If the
     pending modal permits switching, use the visible switcher; otherwise prepare B as the preceding history entry and

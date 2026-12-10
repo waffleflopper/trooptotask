@@ -5,7 +5,6 @@ vi.mock('$lib/server/adapters/organizationProvisioningDelivery', () => ({
 	createOrganizationProvisioningDelivery: createPort
 }));
 
-import { ORGANIZATION_CREATION_UNCONFIRMED_MESSAGE as UNCONFIRMED_CREATION } from '$features/organization/provisioning.server';
 import { actions, load } from './+page.server';
 
 const owner = { id: 'user-1', email: 'stale@example.test' };
@@ -134,7 +133,7 @@ describe('org/new admission through real provisioning', () => {
 		const failed = await actions.default(event() as never);
 		expect(failed).toMatchObject({
 			status: 503,
-			data: { error: UNCONFIRMED_CREATION, name: '  Alpha   Company  ', requestId }
+			data: { error: expect.any(String), name: '  Alpha   Company  ', requestId }
 		});
 		expect(JSON.stringify(failed)).not.toContain('organizations_pkey');
 

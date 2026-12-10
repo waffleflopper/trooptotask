@@ -162,7 +162,7 @@ exercises.
 ### Organization (`organization`)
 
 - [Audit capture and safe projections](audit-capture-projections.md): audit summaries, details and masking.
-- [Create an Organization](organization-creation.md): owner creation and retry.
+- [Create a Unit](organization-creation.md): owner creation and retry.
 - [Organization data exports](organization-exports.md): export contents, lifecycle and recovery.
 - [Invite and accept Organization members](organization-invitations.md): invitation, setup and acceptance.
 - [Manage Organization member access and ownership](organization-member-access.md): role, Group, name and ownership edits.

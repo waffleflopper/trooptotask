@@ -46,7 +46,7 @@ and modal at desktop and phone widths, in light and dark.
   account is denied.
 - `inbox`: the `/admin` home; its queue, detail and states are owned by [Platform Inbox](platform-inbox.md).
 - `directories`: People and Organizations search, filters and paging held in the URL, with loading, empty and failed
-  reads; the Organizations list streams its rows behind a skeleton.
+  reads; the Units list streams its rows behind a skeleton.
 - `records`: person and Organization detail, `Send password reset`, the disabled own-account `Suspend account`, and the
   `SuspendModal` (with its two-factor step-up) and `TransferOwnershipModal` dialogs with focus entry, focus return, busy and
   failed-save states.

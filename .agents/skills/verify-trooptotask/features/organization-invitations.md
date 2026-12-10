@@ -59,7 +59,7 @@ the same email, role, preset and Groups and, on success, adds a new pending row 
 its way.`; a revoked or accepted row has no button, and neither does an expired row once its email is
 pending again. The Members link in the Settings nav carries a badge counting only pending, unexpired invitations; an
 expired one never counts. An existing invited account signs in and opens `/dashboard`, where the
-Organizations list shows each pending invitation first, under `Invitations`, with `Decline` and `Accept` on its row. A
+Units list shows each pending invitation first, under `Invitations`, with `Decline` and `Accept` on its row. A
 new account uses the private Account Setup Link first, signs in, then accepts the separate Organization invitation.
 
 ### Helper controls

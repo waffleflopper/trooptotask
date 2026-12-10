@@ -278,7 +278,7 @@ them.
    | Failed delete                          | `$V network arm-fail $PAGE settings/danger/deleteOrganization`, type the exact name, `Delete permanently`                                          | The dialog stays open with the typed name and an `Alert` inside it; focus is on `Delete permanently`; A unchanged. `arm-error` shows `The request didn't complete. Try again.` the same way. Arm before every press and confirm `"armed": true`; an unarmed press deletes A. Restore, then `Cancel`. Do not retry                                                                                                                    |
    | Admin                                  | `orgAdmin`                                                                                                                                         | No `Danger zone` link; a direct visit redirects to General (step 1)                                                                                                                                                                                                                                                                                                                                                                  |
 
-9. **Create an Organization.** As `orgCreator`: choose `Create unit` on the Organizations list; 1280 light
+9. **Create a Unit.** As `orgCreator`: choose `Create unit` on the Units list; 1280 light
    then 390 dark. Submit a valid name only where a row below requires it (the busy and retry rows, and the Dashboard
    filter's five memberships); every rejection row uses an invalid name.
 

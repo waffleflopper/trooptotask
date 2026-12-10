@@ -67,7 +67,7 @@ every required provider. The Dashboard must settle without its load-error alert.
 
 Sign in, enter an Organization and choose **Dashboard** in its sidebar. The Organization breadcrumb also returns to this
 Dashboard. Its source workspaces remain available through Calendar, Personnel, Evaluations, Training, Critical Tasks and Onboarding when
-the member has the corresponding access. Use **Switch organization** to select another membership; it preserves the
+the member has the corresponding access. Use **Switch unit** to select another membership; it preserves the
 current section, so choose Dashboard afterward when switching from Calendar.
 
 ## Helper controls

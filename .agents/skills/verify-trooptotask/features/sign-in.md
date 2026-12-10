@@ -38,7 +38,7 @@ form and the reviewed access/help paths without an account.
 - `sign-out`: leaving the session returns to the public site.
 - `account-profile`: Account opens Profile inside the Organization frame; its rank list and saved rank persist
   independently of any Organization rank catalog.
-- `sign-in-landing`: sign-in opens the Organization the person used last, the Organizations list when that is unclear,
+- `sign-in-landing`: sign-in opens the Organization the person used last, the Units list when that is unclear,
   and a waiting page when they have no Organization. Steps are under [Sign-in landing](#sign-in-landing).
 - `sign-in-error`: an incorrect password leaves the form available with a clear error; a transport failure offers a
   retry.

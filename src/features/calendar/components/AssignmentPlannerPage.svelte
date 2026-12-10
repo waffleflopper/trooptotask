@@ -203,7 +203,7 @@
 					{@render today()}
 					<ButtonGroup.Root aria-label="Calendar period">
 						{@render previous()}
-						{@render monthPicker({ variant: 'outline', size: 'sm', class: 'font-display tracking-wide uppercase' })}
+						{@render monthPicker({ variant: 'outline', size: 'sm', class: 'font-heading tracking-wide uppercase' })}
 						{@render next()}
 					</ButtonGroup.Root>
 				{/if}
@@ -218,7 +218,7 @@
 
 	{#if !canMutate}
 		<section class="bg-card text-muted-foreground rounded-lg border px-6 py-8 text-center">
-			<h2 class="font-display mb-2 text-2xl tracking-wide uppercase">Access restricted.</h2>
+			<h2 class="font-heading mb-2 text-2xl tracking-wide uppercase">Access restricted.</h2>
 			<p class="leading-relaxed">Calendar operation access is required to manage monthly assignments.</p>
 		</section>
 	{:else}

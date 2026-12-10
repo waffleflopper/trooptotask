@@ -157,7 +157,7 @@
 			<p class="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
 				{typeName} · {dayLabel(dateKey)}
 			</p>
-			<Popover.Title class="font-display text-xl leading-tight font-bold tracking-wide uppercase">
+			<Popover.Title class="font-heading text-xl leading-tight font-bold tracking-wide uppercase">
 				Swap {holder.prefix}
 				{holder.name}
 			</Popover.Title>

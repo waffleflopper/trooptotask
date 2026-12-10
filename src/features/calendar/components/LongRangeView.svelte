@@ -198,11 +198,7 @@
 	class="flex flex-1 flex-col overflow-hidden rounded-lg border bg-card text-card-foreground [--calendar-personnel-column-width:160px] max-[641px]:[--calendar-personnel-column-width:120px]"
 	style:--dates-count={days.length}
 >
-	<div
-		class="scroll-area flex-1 overflow-auto bg-card [scrollbar-gutter:stable]"
-		bind:this={scrollAreaEl}
-		onscroll={handleScroll}
-	>
+	<div class="flex-1 overflow-auto bg-card [scrollbar-gutter:stable]" bind:this={scrollAreaEl} onscroll={handleScroll}>
 		<div
 			class="flex min-w-[calc(var(--calendar-personnel-column-width)+10px*var(--dates-count))] flex-col [--long-range-columns:var(--calendar-personnel-column-width)_repeat(var(--dates-count),minmax(10px,1fr))]"
 		>
@@ -266,7 +262,7 @@
 				</div>
 			{/if}
 
-			<div class="roster-rows relative" bind:this={rosterRowsEl} style:height={`${rosterLayout.totalHeight}px`}>
+			<div class="relative" bind:this={rosterRowsEl} style:height={`${rosterLayout.totalHeight}px`}>
 				<div class="absolute inset-0 grid [grid-template-columns:var(--long-range-columns)]" aria-hidden="true">
 					<div></div>
 					{#each days as day (day.dateKey)}

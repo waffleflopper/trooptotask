@@ -110,7 +110,7 @@
 				<span class="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
 					New closure
 				</span>
-				<h4 class="font-display text-lg leading-tight font-bold uppercase">Add closure days</h4>
+				<h4 class="font-heading text-lg leading-tight font-bold uppercase">Add closure days</h4>
 			</div>
 			<Button type="button" variant="ghost" size="icon-sm" aria-label="Close" onclick={onDismiss}>
 				<X />

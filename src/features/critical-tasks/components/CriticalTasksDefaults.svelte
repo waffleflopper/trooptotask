@@ -117,7 +117,7 @@
 		<AppDialog.Header>
 			<AppDialog.Title>Critical Tasks Defaults</AppDialog.Title>
 			<AppDialog.Description>
-				Shared Organization defaults for the task library. A task's own expiration override takes precedence.
+				Shared Unit defaults for the task library. A task's own expiration override takes precedence.
 			</AppDialog.Description>
 		</AppDialog.Header>
 

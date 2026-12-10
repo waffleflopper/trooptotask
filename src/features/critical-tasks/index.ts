@@ -15,6 +15,7 @@ export {
 	setCriticalTasksWorkspace
 } from './criticalTasksWorkspaceLane';
 export {
+	refreshCriticalTasksWorkspace,
 	requestArchivedCompletionsRefresh,
 	takeArchivedCompletionsRefresh
 } from './criticalTasksWorkspaceRefresh.svelte';

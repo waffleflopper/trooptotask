@@ -11,7 +11,10 @@
 	import { Input } from '$lib/components/ui/input';
 	import * as NativeSelect from '$lib/components/ui/native-select';
 	import { Textarea } from '$lib/components/ui/textarea';
+	import { ConfirmDialog } from '$lib/components/ui/confirm-dialog';
 	import { toastStore } from '$lib/stores/toast.svelte';
+	import { formatToday } from '$lib/utils/dates';
+	import { rejectedRequestMessage } from '$lib/stores/core';
 	import {
 		ICT_VALIDATION_METHODS,
 		type CriticalTasksSettingsInput,
@@ -22,6 +25,7 @@
 	import { isIctTaskApplicableToMos } from '$features/critical-tasks/utils/ictTaskLibrary';
 	import type { Personnel } from '$features/personnel/contracts';
 	import { compareIctCompletionRecency } from '../utils/ictReadinessSnapshot';
+	import { lastValidationMethod, rememberValidationMethod } from '../utils/lastValidationMethod';
 
 	type CompletionSaveData = Omit<PersonnelIctCompletion, 'id' | 'loggedBy' | 'createdAt'>;
 
@@ -35,6 +39,7 @@
 		settings?: CriticalTasksSettingsInput | null;
 		currentUserDisplayName?: string | null;
 		onSave: (data: CompletionSaveData, existingId?: string) => void | Promise<void>;
+		onRemove?: (id: string) => void | Promise<void>;
 		onClose: () => void;
 	}
 
@@ -48,13 +53,17 @@
 		settings = null,
 		currentUserDisplayName = null,
 		onSave,
+		onRemove,
 		onClose
 	}: Props = $props();
 
 	let selectedPersonnelId = $state('');
 	let selectedTaskId = $state('');
-	let completionDate = $state('');
-	let validationMethod = $state('');
+	// A new completion opens on the viewer's today and the method this browser saved last.
+	const defaultDate = formatToday();
+	const defaultMethod: string = lastValidationMethod();
+	let completionDate = $state(defaultDate);
+	let validationMethod = $state(defaultMethod);
 	let validatedBy = $state('');
 	let notes = $state('');
 	let useCurrentValidator = $state(false);
@@ -64,6 +73,8 @@
 	let validationMethodError = $state('');
 	let isSaving = $state(false);
 	let saveError = $state<string | null>(null);
+	let failedAction = $state<'save' | 'remove'>('save');
+	let confirmRemove = $state(false);
 	let saveButton = $state<HTMLElement | null>(null);
 
 	const methodOptions = [
@@ -118,10 +129,10 @@
 			return latest;
 		});
 	});
-	const modalTitle = $derived(activeExistingCompletion ? 'Edit ICT Completion' : 'Log ICT Completion');
+	const modalTitle = $derived(activeExistingCompletion ? 'Edit completion' : 'Record completion');
 	const openingValues = $derived({
-		completionDate: activeExistingCompletion?.completedAt ?? '',
-		validationMethod: activeExistingCompletion?.validationMethod ?? '',
+		completionDate: activeExistingCompletion?.completedAt ?? defaultDate,
+		validationMethod: activeExistingCompletion?.validationMethod ?? defaultMethod,
 		validatedBy: activeExistingCompletion?.validatedBy ?? '',
 		notes: activeExistingCompletion?.notes ?? ''
 	});
@@ -162,14 +173,13 @@
 	});
 
 	$effect(() => {
-		const selectedPairKey = `${selectedPersonId}:${selectedTaskKey}`;
 		const completion = activeExistingCompletion;
 		const existingValidatedBy = completion?.validatedBy ?? '';
 
-		completionDate = selectedPairKey === ':' ? '' : (completion?.completedAt ?? '');
-		validationMethod = selectedPairKey === ':' ? '' : (completion?.validationMethod ?? '');
+		completionDate = completion?.completedAt ?? defaultDate;
+		validationMethod = completion?.validationMethod ?? defaultMethod;
 		validatedBy = existingValidatedBy;
-		notes = selectedPairKey === ':' ? '' : (completion?.notes ?? '');
+		notes = completion?.notes ?? '';
 		useCurrentValidator = !!currentUserDisplayName && existingValidatedBy === currentUserDisplayName;
 		personError = '';
 		taskError = '';
@@ -215,7 +225,7 @@
 
 	function getErrorMessage(error: unknown): string {
 		if (error instanceof Error && error.message.trim()) return error.message;
-		return activeExistingCompletion ? 'Failed to update ICT completion' : 'Failed to save ICT completion';
+		return activeExistingCompletion ? 'Failed to update completion' : 'Failed to save completion';
 	}
 
 	function handleValidatorToggle(): void {
@@ -228,21 +238,24 @@
 	async function handleSave(): Promise<void> {
 		if (isSaving || !validate() || !selectedPerson || !selectedTask) return;
 
+		const selectedMethod = validationMethod as PersonnelIctCompletion['validationMethod'];
 		isSaving = true;
 		saveError = null;
+		failedAction = 'save';
 		try {
 			await onSave(
 				{
 					personnelId: selectedPerson.id,
 					ictTaskId: selectedTask.id,
 					completedAt: completionDate,
-					validationMethod: validationMethod as PersonnelIctCompletion['validationMethod'],
+					validationMethod: selectedMethod,
 					validatedBy: validatedBy.trim() || null,
 					notes: notes.trim() || null
 				},
 				activeExistingCompletion?.id
 			);
-			toastStore.success(activeExistingCompletion ? 'ICT completion updated' : 'ICT completion saved');
+			rememberValidationMethod(selectedMethod);
+			toastStore.success(activeExistingCompletion ? 'Completion updated' : 'Completion saved');
 			onClose();
 		} catch (error) {
 			saveError = getErrorMessage(error);
@@ -252,6 +265,25 @@
 		if (saveError) {
 			await tick();
 			saveButton?.focus();
+		}
+	}
+
+	async function handleRemove(): Promise<void> {
+		const removing = activeExistingCompletion;
+		confirmRemove = false;
+		if (isSaving || !removing || !onRemove) return;
+
+		isSaving = true;
+		saveError = null;
+		failedAction = 'remove';
+		try {
+			await onRemove(removing.id);
+			toastStore.success('Completion removed');
+			onClose();
+		} catch (error) {
+			saveError = rejectedRequestMessage(error, 'Could not remove this completion. Try again.');
+		} finally {
+			isSaving = false;
 		}
 	}
 </script>
@@ -265,7 +297,7 @@
 		<AppDialog.Body>
 			{#if saveError}
 				<Alert.Root variant="destructive" class="mb-4">
-					<Alert.Title>Completion save needs attention</Alert.Title>
+					<Alert.Title>{failedAction === 'remove' ? 'Completion not removed' : 'Completion not saved'}</Alert.Title>
 					<Alert.Description>{saveError}</Alert.Description>
 				</Alert.Root>
 			{/if}
@@ -402,6 +434,17 @@
 		</AppDialog.Body>
 
 		<AppDialog.Footer>
+			{#if activeExistingCompletion && onRemove}
+				<Button
+					variant="destructive"
+					type="button"
+					class="sm:mr-auto"
+					onclick={() => (confirmRemove = true)}
+					disabled={isSaving}
+				>
+					Remove
+				</Button>
+			{/if}
 			<Button variant="outline" type="button" onclick={onClose} disabled={isSaving}>Cancel</Button>
 			<Button
 				type="button"
@@ -410,8 +453,18 @@
 				onclick={handleSave}
 				disabled={isSaving}
 			>
-				{isSaving ? 'Saving...' : 'Save'}
+				{isSaving && failedAction === 'save' ? 'Saving...' : 'Save'}
 			</Button>
 		</AppDialog.Footer>
 	</AppDialog.Content>
 </AppDialog.Root>
+
+{#if confirmRemove}
+	<ConfirmDialog
+		title="Remove completion"
+		message="Are you sure you want to remove this completion?"
+		confirmLabel="Delete"
+		onConfirm={handleRemove}
+		onCancel={() => (confirmRemove = false)}
+	/>
+{/if}

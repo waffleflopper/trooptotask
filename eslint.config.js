@@ -3,6 +3,7 @@ import ts from 'typescript-eslint';
 import svelte from 'eslint-plugin-svelte';
 import globals from 'globals';
 import { plugin as shadcn } from '@shadcn/lint';
+import comments from '@eslint-community/eslint-plugin-eslint-comments/configs';
 import requireSettledEnhance from './scripts/eslint/require-settled-enhance.mjs';
 
 // The package root evaluates all ~7,300 icons, which costs every test file that reaches it about two seconds.
@@ -27,6 +28,10 @@ export default ts.config(
 		languageOptions: {
 			globals: { ...globals.browser, ...globals.node }
 		}
+	},
+	{
+		plugins: comments.recommended.plugins,
+		rules: { '@eslint-community/eslint-comments/require-description': 'error' }
 	},
 	{
 		files: ['**/*.svelte'],
@@ -56,7 +61,20 @@ export default ts.config(
 						'personnel-row'
 					]
 				}
-			]
+			],
+			'shadcn/no-restyle': ['error', { allow: ['layout'] }],
+			'shadcn/no-arbitrary-values': ['error', { allow: ['layout'] }],
+			'shadcn/no-inline-styles': 'error',
+			'shadcn/require-static-classes': 'error'
+		}
+	},
+	{
+		// Components own their appearance, so these three rules check only the pages that use them.
+		files: ['src/lib/components/ui/**'],
+		rules: {
+			'shadcn/no-restyle': 'off',
+			'shadcn/no-arbitrary-values': 'off',
+			'shadcn/require-static-classes': 'off'
 		}
 	},
 	{

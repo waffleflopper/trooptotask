@@ -495,22 +495,33 @@ describe('training aggregate invariants', () => {
 		}
 	});
 
-	describe('counterexamples', () => {
-		it('an expired optional record makes the Soldier delinquent while their own readiness list shows nothing wrong', () => {
-			const optional = trainingType({ isOptional: true });
-			const records = [record('p1', 'type-1', '2024-01-01')];
-			const delinquent = getDelinquentTrainings([person], [optional], records, { asOf: '2026-01-01' });
+	it('a lapsed optional or not-applicable record never counts against readiness, though the record still shows it expired', () => {
+		const records = [record('p1', 'type-1', '2024-01-01')];
+		for (const type of [trainingType({ isOptional: true }), trainingType({ appliesToMos: ['91B'] })]) {
 			const readiness = buildPersonnelTrainingReadiness({
 				person,
-				types: [optional],
+				types: [type],
 				completions: records,
 				history: [],
 				asOf: '2026-01-01'
 			});
-			expect(delinquent.map((d) => d.statusInfo.status)).toEqual(['expired']);
+			const briefing = summarizeTrainingReadiness({
+				personnel: [person],
+				types: [type],
+				records,
+				asOf: '2026-01-01',
+				horizonDays: 0,
+				goalPercent: 90
+			});
+			expect(getTrainingStatus(records[0], type, person, '2026-01-01').status).toBe('expired');
+			expect(getDelinquentTrainings([person], [type], records, { asOf: '2026-01-01' })).toEqual([]);
+			expect(getTrainingStats([person], [type], records, undefined, '2026-01-01')).toMatchObject({
+				expired: 0,
+				notRequired: 1
+			});
 			expect(readiness.items).toEqual([]);
-			expect(readiness.notRequiredCount).toBe(1);
-		});
+			expect(briefing.today).toEqual({ ready: 0, applicable: 0, percent: null, band: 'none' });
+		}
 	});
 });
 

@@ -333,6 +333,50 @@ describe('Dashboard missing required Training', () => {
 	});
 });
 
+describe('Dashboard Training summary with optional training', () => {
+	it('leaves a Person whose only lapsed or expiring record is optional or not applicable out of every count', async () => {
+		const ctx = buildCtx();
+		(ctx.store as ReturnType<typeof createInMemoryDataStore>).seed(
+			'personnel_trainings',
+			[
+				['optional', '2025-01-01'],
+				['colonels', '2025-01-01'],
+				['optional-soon', completedForExpiry('2026-10-09')]
+			].map(([typeId, completionDate], index) => ({
+				id: `completion-${index}`,
+				organization_id: ORG,
+				personnel_id: 'p1',
+				training_type_id: typeId,
+				completion_date: completionDate,
+				expiration_date: null,
+				notes: null,
+				certificate_url: null
+			}))
+		);
+		const personnel = [{ id: 'p1', groupId: 'alpha', rank: 'SGT', lastName: 'p1', firstName: 'Pat' }] as never[];
+
+		const { trainingSummary } = await fetchDashboardTrainingSummary(ctx, {
+			personnel,
+			trainingTypes: [
+				{ ...makeTrainingType('optional'), isOptional: true },
+				{ ...makeTrainingType('optional-soon'), isOptional: true },
+				{ ...makeTrainingType('colonels'), appliesToRanks: ['COL'] }
+			],
+			onboardingPersonnelIds: [],
+			asOf: '2026-09-29'
+		});
+
+		expect(trainingSummary).toMatchObject({
+			expiredPersonnelCount: 0,
+			missingPersonnelCount: 0,
+			groupDelinquencies: [],
+			expiredByType: [],
+			dueSoonByType: [],
+			stats: { expired: 0, warningOrange: 0, notRequired: 3, total: 3 }
+		});
+	});
+});
+
 describe('Dashboard due soon Training by type', () => {
 	it('lists every Person inside a warning window, soonest first, without adding yellow ones to the delinquent counts', async () => {
 		const ctx = buildCtx();
@@ -343,7 +387,10 @@ describe('Dashboard due soon Training by type', () => {
 				['baker', 'required', '2026-11-18'],
 				['cole', 'required', '2026-09-20'],
 				['dunn', 'required', '2027-09-29'],
-				['able', 'second', '2026-10-20']
+				['able', 'second', '2026-10-20'],
+				['baker', 'second', '2027-09-29'],
+				['cole', 'second', '2027-09-29'],
+				['dunn', 'second', '2027-09-29']
 			].map(([personnelId, typeId, expiry], index) => ({
 				id: `completion-${index}`,
 				organization_id: ORG,
@@ -365,13 +412,7 @@ describe('Dashboard due soon Training by type', () => {
 
 		const { trainingSummary } = await fetchDashboardTrainingSummary(ctx, {
 			personnel,
-			trainingTypes: [
-				makeTrainingType('required'),
-				{
-					...makeTrainingType('second'),
-					isOptional: true
-				}
-			],
+			trainingTypes: [makeTrainingType('required'), makeTrainingType('second')],
 			onboardingPersonnelIds: [],
 			asOf: '2026-09-29'
 		});

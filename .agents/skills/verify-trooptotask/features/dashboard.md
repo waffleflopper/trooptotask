@@ -110,7 +110,7 @@ local date and timezone.
 | 1/1; completed and archived People's excluded | Able has 2/3 active steps, 67% |
 | `dashboardScoped`, Alpha | 2/2, 100%; no Baker/unassigned | One expired Person (Able), one missing (Loss); 0% currency
 | 1/0 | Same Able packet |
-| `dashboardEmpty` | No-personnel note, settled | No scoped records or people
+| `dashboardEmpty` | No-personnel note, settled | No scoped records or people; the Training column reads `—` and `No Soldiers in scope.`, never `100%` or `Everyone is current.`
 | 0/0 | None |
 | `dashboardNone` | 0/0; no scoped record facts | Training/Critical Tasks omitted; no feature source is read
 | 0/0 | None |
@@ -141,7 +141,7 @@ records do not add to the expired/orange attention count. Do not silently redefi
 2. **Separate response/readiness proof.** Preserve the ordinary authenticated Dashboard page-data response and compare
    its source IDs with the seed/readbacks. Training statistics contain 12 Person/type cells (four active People × three
    types): five applicable required cells, with one current, two expired, one orange warning and one missing, plus seven
-   not-required cells. The optional type does not add a required cell. Critical Tasks has seven applicable Person/task
+   not-required cells. The optional type does not add a required cell, and a lapsed or expiring record of it, or of a type not applicable to the Person, adds no Person to the currency counts, Expired or Due soon, though that Person's record still shows it expired. Critical Tasks has seven applicable Person/task
    cells (the general task for four People, the 68W task for three), with Able's one current completion, so readiness
    (rounded down) is 14%. Alpha has four applicable cells and one current, 25%. Rating entries carry the entry ID, rated
    Person ID, evaluation type, end date and workflow step, plus `ratedPersonName` (rank and name) only under
@@ -185,7 +185,7 @@ records do not add to the expired/orange attention count. Do not silently redefi
    B has zero expired/orange/missing People and reads `100%` and `Everyone is current.` Preserve ordinary page-data
    statistics, the `expiredByType` and `dueSoonByType` IDs and complete Group counts separately from native column observations. Reload A/B and
    repeat Alpha-only and empty-scope reads; Alpha reads 0% with `1 Soldier expired and 1 missing training.`, empty
-   settles at 100%. `clean-seeds` removes both journaled cohorts.
+   settles at `—` with `No Soldiers in scope.` `clean-seeds` removes both journaled cohorts.
 
 8. **Independent server sources.** Before a visible Home navigation from Calendar, arm
    `$V server-source arm TABLE hold 1 120000` for each of `personnel_onboardings`, `rating_scheme_entries`,

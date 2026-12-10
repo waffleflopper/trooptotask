@@ -5,18 +5,16 @@ import { summarizeTrainingReadiness } from '$features/training/utils/trainingBri
 const TODAY = '2026-10-19';
 
 describe('dashboard training readiness invariants', () => {
-	describe('counterexamples', () => {
-		it('the Training briefing calls an empty roster not applicable', () => {
-			const briefing = summarizeTrainingReadiness({
-				personnel: [],
-				types: [trainingType('t1', 12, false)],
-				records: [],
-				asOf: TODAY,
-				horizonDays: 30,
-				goalPercent: 90
-			});
-			expect(briefing.today).toEqual({ ready: 0, applicable: 0, percent: null, band: 'none' });
+	it('the Training briefing calls an empty roster not applicable', () => {
+		const briefing = summarizeTrainingReadiness({
+			personnel: [],
+			types: [trainingType('t1', 12, false)],
+			records: [],
+			asOf: TODAY,
+			horizonDays: 30,
+			goalPercent: 90
 		});
+		expect(briefing.today).toEqual({ ready: 0, applicable: 0, percent: null, band: 'none' });
 	});
 });
 

@@ -22,7 +22,7 @@ const TONE_BY_BAND = {
 } as const satisfies Record<BriefingBand, ReadinessTone>;
 
 function percentOf(part: number, whole: number): number {
-	return whole === 0 ? 100 : Math.max(0, Math.floor((part * 100) / whole));
+	return Math.max(0, Math.floor((part * 100) / whole));
 }
 
 export const trainingReadiness: ReadinessSource = (inputs, access) => {
@@ -47,7 +47,6 @@ export const trainingReadiness: ReadinessSource = (inputs, access) => {
 	const missing = summary.missingPersonnelCount;
 	const expiring = delinquent - expired - missing;
 	const current = Math.max(0, total - delinquent);
-	const currentPercent = percentOf(current, total);
 	const goal = inputs.page.dashboard.data.trainingReadinessGoalPercent;
 
 	const sentences: string[] = [];
@@ -61,7 +60,8 @@ export const trainingReadiness: ReadinessSource = (inputs, access) => {
 			index === 0 ? `${plural(count, 'Soldier', 'Soldiers')} ${label}` : `${count} ${label}`
 		);
 	const last = counts.pop();
-	if (!last) sentences.push('Everyone is current.');
+	if (total === 0) sentences.push('No Soldiers in scope.');
+	else if (!last) sentences.push('Everyone is current.');
 	else sentences.push(counts.length > 0 ? `${counts.join(', ')} and ${last}.` : `${last}.`);
 	const lowest = lowestGroupCurrency(inputs, delinquentByGroup);
 	if (lowest && lowest.percent < 100) sentences.push(`${lowest.name} is lowest at ${lowest.percent}%.`);
@@ -72,8 +72,8 @@ export const trainingReadiness: ReadinessSource = (inputs, access) => {
 	return {
 		...column,
 		state: 'ready',
-		figure: `${currentPercent}%`,
-		figureTone: TONE_BY_BAND[trainingReadinessBand(current, total, goal)],
+		figure: total === 0 ? '—' : `${percentOf(current, total)}%`,
+		figureTone: total === 0 ? undefined : TONE_BY_BAND[trainingReadinessBand(current, total, goal)],
 		suffix: 'of Soldiers current',
 		graphic: {
 			kind: 'shares',

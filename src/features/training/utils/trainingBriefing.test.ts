@@ -3,7 +3,7 @@ import type { Group, Personnel } from '$features/personnel/contracts';
 import type { PersonnelTraining, TrainingType } from '$features/training/training.types';
 import { affectedBriefingRequirements, buildTrainingBriefing, matchBriefingRequirements } from './trainingBriefing';
 import type { TrainingBriefingInput } from './trainingBriefing.types';
-import { getTrainingStatus } from './trainingStatus';
+import { getReadinessStatus, getTrainingStatus } from './trainingStatus';
 
 const AS_OF = '2026-09-29';
 const VALID = '2030-01-01';
@@ -162,21 +162,45 @@ describe('buildTrainingBriefing readiness ledger', () => {
 			asOfLabel: '29 Sep 2026',
 			horizonEnd: '2026-12-28',
 			horizonEndLabel: '28 Dec',
-			today: { ready: 7, applicable: 9, percent: 77, band: 'below' },
-			horizon: { ready: 5, applicable: 9, percent: 55, band: 'critical' },
-			drop: 22,
+			today: { ready: 6, applicable: 8, percent: 75, band: 'below' },
+			horizon: { ready: 4, applicable: 8, percent: 50, band: 'critical' },
+			drop: 25,
 			expired: 1,
 			notRecorded: 1,
 			lapsing: 2,
-			sentence: 'If no one renews, Test Company loses 22 points in 90 days.'
+			sentence: 'If no one renews, Test Company loses 25 points in 90 days.'
 		});
 		expect(briefing.typeRisk).toEqual([
 			{ typeId: 'bls', name: 'BLS', applicable: 2, notReady: 1, lapsing: 1 },
 			{ typeId: 'cpr', name: 'CPR', applicable: 2, notReady: 0, lapsing: 1 },
-			{ typeId: 'targeted', name: 'Targeted', applicable: 2, notReady: 1, lapsing: 0 },
+			{ typeId: 'targeted', name: 'Targeted', applicable: 1, notReady: 1, lapsing: 0 },
 			{ typeId: 'never', name: 'Orientation', applicable: 2, notReady: 0, lapsing: 0 },
 			{ typeId: 'exemptable', name: 'Exemptable', applicable: 1, notReady: 0, lapsing: 0 }
 		]);
+	});
+
+	it('does not let a lapsed optional or not-applicable record lower the percent, even in an MOS-filtered view', () => {
+		const input = briefingInput({
+			personnel: [person('able', { mos: '68W' }), person('baker', { mos: '11B' })],
+			types: [
+				trainingType('cpr'),
+				trainingType('targeted', { appliesToMos: ['68W'] }),
+				trainingType('optional', { isOptional: true })
+			],
+			records: [
+				record('able', 'cpr', VALID),
+				record('baker', 'cpr', VALID),
+				record('able', 'targeted', VALID),
+				record('baker', 'targeted', '2026-09-28', '2025-09-28'),
+				record('baker', 'optional', '2026-09-28', '2025-09-28')
+			]
+		});
+		const todayFor = (filters: TrainingBriefingInput['filters']) =>
+			buildTrainingBriefing({ ...input, filters }).bottomLine.today;
+
+		expect(getTrainingStatus(input.records[3], input.types[1], input.personnel[1], AS_OF).status).toBe('expired');
+		expect(todayFor({})).toEqual({ ready: 3, applicable: 3, percent: 100, band: 'goal' });
+		expect(todayFor({ mos: ['11B'] })).toEqual({ ready: 1, applicable: 1, percent: 100, band: 'goal' });
 	});
 
 	it('lapses a requirement expiring the day before the horizon end but not one expiring on it', () => {
@@ -252,7 +276,7 @@ describe('buildTrainingBriefing forecast', () => {
 			for (const p of input.personnel) {
 				for (const type of input.types.filter((t) => !t.isOptional)) {
 					const training = input.records.find((r) => r.personnelId === p.id && r.trainingTypeId === type.id);
-					const { status } = getTrainingStatus(training, type, p, date);
+					const { status } = getReadinessStatus(training, type, p, date);
 					if (status === 'not-required' || status === 'exempt') continue;
 					applicable++;
 					if (readyStates.includes(status)) ready++;
@@ -283,7 +307,7 @@ describe('buildTrainingBriefing forecast', () => {
 			expect(rollup.applicable).toBe(briefing.bottomLine.today.applicable);
 		}
 		expect(briefing.forecast.points.map((point) => point.ready)).toEqual([
-			17, 16, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 13
+			16, 15, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 12
 		]);
 	});
 

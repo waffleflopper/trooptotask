@@ -9,7 +9,7 @@ import {
 import type { TrainingStatus, TrainingType } from '$features/training/training.types';
 import { formatDate, parseDate } from '$lib/utils/dates';
 import { filterPersonnel } from './reportCalculations';
-import { getTrainingStatus } from './trainingStatus';
+import { getReadinessStatus } from './trainingStatus';
 import type {
 	BriefingAxisTick,
 	BriefingBand,
@@ -257,7 +257,7 @@ function requirementEntries(input: TrainingReadinessInput, rowsBy: BriefingRowsB
 		const identity = rowIdentity(person, rowsBy);
 		input.types.forEach((type, column) => {
 			const record = records.get(`${person.id}-${type.id}`);
-			const status = getTrainingStatus(record, type, person, input.asOf);
+			const status = getReadinessStatus(record, type, person, input.asOf);
 			if (status.status === 'not-required' || status.status === 'exempt') return;
 			const readyToday = READY_STATES.has(status.status);
 			const lapseOffset = readyToday && status.daysUntilExpiration !== null ? status.daysUntilExpiration + 1 : null;

@@ -192,6 +192,17 @@ describe('trainingReadiness', () => {
 		});
 	});
 
+	it('shows no percent and says so when no Soldier is in scope', () => {
+		const column = trainingReadiness(inputs({ personnel: [], trainingSummary: trainingSummary(0, []) }), everything);
+		expect(column).toMatchObject({
+			state: 'ready',
+			figure: '—',
+			suffix: 'of Soldiers current',
+			note: expect.stringMatching(/^No Soldiers in scope\. Goal 90%\. /)
+		});
+		expect(column).not.toHaveProperty('figureTone', expect.anything());
+	});
+
 	it('shows nothing when the summary withholds Training, and the failure only to a viewer who could read it', () => {
 		expect(trainingReadiness(inputs(), everything)).toBeNull();
 		expect(trainingReadiness(inputs({ summaryFailed: true }), only())).toBeNull();

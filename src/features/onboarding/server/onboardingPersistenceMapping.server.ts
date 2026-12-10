@@ -10,6 +10,7 @@ import type {
 import { byStepOrder } from '../onboardingStepOrder';
 
 export const TEMPLATE_NAME_EXISTS_MESSAGE = 'An Onboarding template with that name already exists.';
+export const STEP_NAME_EXISTS_MESSAGE = 'This Onboarding template already has a step with that name.';
 
 export const TEMPLATE_FIELDS = 'id, organization_id, name, description, created_at, is_default';
 export const STEP_FIELDS =

@@ -13,6 +13,7 @@ import { POST as cancelMfaEnrollment } from '../routes/api/auth/mfa/enroll/cance
 import { POST as disableMfa } from '../routes/api/auth/mfa/disable/+server';
 import { POST as verifyMfa } from '../routes/api/auth/mfa/verify/+server';
 import { GET as mfaStatus } from '../routes/api/auth/mfa/status/+server';
+import { settled } from './settledResponse.test-support';
 
 const factorManagementRoutes = [
 	{ path: '/api/auth/mfa/enroll', handler: enrollMfa, body: {} },
@@ -772,7 +773,7 @@ describe('server auth hook', () => {
 		it.each(mfaRoutes)('requires verified identity before dispatching $path', async (route) => {
 			const harness = await createAuthenticatedHookHarness({ data: false, error: null });
 			const resolve = dispatch(route);
-			await expect(harness.handle({ event: harness.createEvent(route.path, {}), resolve })).rejects.toMatchObject({
+			expect(await settled(harness.handle({ event: harness.createEvent(route.path, {}), resolve }))).toMatchObject({
 				status: 303,
 				location: '/auth/login'
 			});
@@ -784,7 +785,7 @@ describe('server auth hook', () => {
 			const harness = await createAuthenticatedHookHarness({ data: false, error: null });
 			harness.getUser.mockResolvedValue({ data: { user: null }, error: null });
 			const resolve = dispatch(route);
-			await expect(harness.handle({ event: harness.createEvent(route.path), resolve })).rejects.toMatchObject({
+			expect(await settled(harness.handle({ event: harness.createEvent(route.path), resolve }))).toMatchObject({
 				status: 303,
 				location: '/auth/login'
 			});
@@ -851,7 +852,7 @@ describe('server auth hook', () => {
 				const resolve = dispatch(route);
 				const event = harness.createEvent(route.path);
 				const attempt = harness.handle({ event, resolve });
-				await expect(attempt).rejects.toMatchObject({
+				expect(await settled(attempt)).toMatchObject({
 					status: 500,
 					body: { message: 'Unable to verify account status' }
 				});
@@ -877,7 +878,7 @@ describe('server auth hook', () => {
 					...(flow ? { ttt_pending_auth_flow: signedFlow(flow) } : {})
 				});
 				const resolve = dispatch(route);
-				await expect(harness.handle({ event, resolve })).rejects.toMatchObject({ status: 303, location });
+				expect(await settled(harness.handle({ event, resolve }))).toMatchObject({ status: 303, location });
 				expect(resolve).not.toHaveBeenCalled();
 				expectNoFactorChanges(harness);
 			});
@@ -909,7 +910,7 @@ describe('server auth hook', () => {
 			const harness = await createAuthenticatedHookHarness({ data: false, error: null });
 			harness.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: null, error: { message: 'unavailable' } });
 			const resolve = dispatch(route);
-			await expect(harness.handle({ event: harness.createEvent(route.path), resolve })).rejects.toMatchObject({
+			expect(await settled(harness.handle({ event: harness.createEvent(route.path), resolve }))).toMatchObject({
 				status: 503
 			});
 			expect(resolve).not.toHaveBeenCalled();
@@ -935,7 +936,7 @@ describe('server auth hook', () => {
 			'sb-other-auth-token': 'foreign-project-session'
 		});
 
-		await expect(harness.handle({ event, resolve: harness.resolve })).rejects.toMatchObject({
+		expect(await settled(harness.handle({ event, resolve: harness.resolve }))).toMatchObject({
 			status: 303,
 			location: '/auth/login'
 		});
@@ -952,7 +953,7 @@ describe('server auth hook', () => {
 		const harness = await createAuthenticatedHookHarness({ data: false, error: null });
 		harness[stage].mockResolvedValue({ data, error: null });
 
-		await expect(harness.handle(harness)).rejects.toMatchObject({ status: 303, location: '/auth/login' });
+		expect(await settled(harness.handle(harness))).toMatchObject({ status: 303, location: '/auth/login' });
 		expect(harness.resolve).not.toHaveBeenCalled();
 		expect(harness.event.locals.user).toBeNull();
 		expect(harness.event.locals.session).toBeNull();
@@ -965,7 +966,7 @@ describe('server auth hook', () => {
 			const validResult = await harness[stage]();
 			harness[stage].mockResolvedValue({ ...validResult, error: { message: 'Verification failed' } });
 
-			await expect(harness.handle(harness)).rejects.toMatchObject({ status: 303, location: '/auth/login' });
+			expect(await settled(harness.handle(harness))).toMatchObject({ status: 303, location: '/auth/login' });
 			expect(harness.resolve).not.toHaveBeenCalled();
 			expect(harness.event.locals.user).toBeNull();
 			expect(harness.event.locals.session).toBeNull();
@@ -1004,7 +1005,7 @@ describe('server auth hook', () => {
 			if (thrown) harness[stage].mockRejectedValue(stale);
 			else harness[stage].mockResolvedValue({ data: null, error: stale });
 
-			await expect(harness.handle({ event, resolve: harness.resolve })).rejects.toMatchObject({
+			expect(await settled(harness.handle({ event, resolve: harness.resolve }))).toMatchObject({
 				status: 303,
 				location: '/auth/login'
 			});
@@ -1040,7 +1041,7 @@ describe('server auth hook', () => {
 			ttt_pending_auth_flow: signedFlow('recovery')
 		});
 
-		await expect(harness.handle({ event, resolve: harness.resolve })).rejects.toMatchObject({
+		expect(await settled(harness.handle({ event, resolve: harness.resolve }))).toMatchObject({
 			status: 303,
 			location: '/auth/login'
 		});
@@ -1056,7 +1057,7 @@ describe('server auth hook', () => {
 		it('keeps separate starts for two sessions of the same account despite a newer account sign-in', async () => {
 			const h = await createAuthenticatedHookHarness({ data: false, error: null });
 			h.sessionLookup.mockResolvedValueOnce({ data: '2026-09-15T12:00:00Z', error: null });
-			await expect(h.handle(h)).rejects.toMatchObject({ status: 303, location: '/auth/login' });
+			expect(await settled(h.handle(h))).toMatchObject({ status: 303, location: '/auth/login' });
 			expect(h.resolve).not.toHaveBeenCalled();
 			expect(h.event.locals.session).toBeNull();
 			expect(h.event.locals.user).toBeNull();
@@ -1075,7 +1076,7 @@ describe('server auth hook', () => {
 				data: { claims: { ...claims, iat: NOW.getTime() / 1000, aal: kind === 'MFA' ? 'aal2' : 'aal1' } },
 				error: null
 			});
-			await expect(h.handle(h)).rejects.toMatchObject({ status: 303 });
+			expect(await settled(h.handle(h))).toMatchObject({ status: 303 });
 			expect(h.resolve).not.toHaveBeenCalled();
 			expect(h.sessionLookup).toHaveBeenCalledWith('Authorization', `Bearer ${passwordSessionToken('user-1')}`);
 		});
@@ -1161,7 +1162,7 @@ describe('server auth hook', () => {
 				await expect(h.handle(h)).rejects.toMatchObject({ status: 503 });
 				expect(h.resolve).not.toHaveBeenCalled();
 				expect(h.event.cookies.get('sb-example-auth-token')).toBe('session');
-				await expect(h.handle({ event: h.createEvent(), resolve: h.resolve })).rejects.toMatchObject({ status: 303 });
+				expect(await settled(h.handle({ event: h.createEvent(), resolve: h.resolve }))).toMatchObject({ status: 303 });
 			}
 		);
 	});
@@ -1173,7 +1174,7 @@ describe('server auth hook', () => {
 		const anonymous = harness.createEvent('/dashboard', {});
 		harness.resolve.mockClear();
 
-		await expect(harness.handle({ event: anonymous, resolve: harness.resolve })).rejects.toMatchObject({
+		expect(await settled(harness.handle({ event: anonymous, resolve: harness.resolve }))).toMatchObject({
 			status: 303,
 			location: '/auth/login'
 		});
@@ -1223,7 +1224,7 @@ describe('server auth hook', () => {
 		harness.getAuthenticatorAssuranceLevel.mockResolvedValue(result);
 		const event = harness.createEvent('/org/organization-a/api/personnel');
 
-		await expect(harness.handle({ event, resolve: harness.resolve })).rejects.toMatchObject({
+		expect(await settled(harness.handle({ event, resolve: harness.resolve }))).toMatchObject({
 			status: 503,
 			body: { message: 'Unable to verify authentication status' }
 		});
@@ -1234,7 +1235,7 @@ describe('server auth hook', () => {
 		vi.spyOn(console, 'error').mockImplementation(() => undefined);
 		const harness = await createAuthenticatedHookHarness({ data: false, error: null });
 		harness.getAuthenticatorAssuranceLevel.mockRejectedValue(new Error('provider unavailable'));
-		await expect(harness.handle(harness)).rejects.toMatchObject({ status: 503 });
+		expect(await settled(harness.handle(harness))).toMatchObject({ status: 503 });
 		expect(harness.resolve).not.toHaveBeenCalled();
 	});
 
@@ -1242,7 +1243,7 @@ describe('server auth hook', () => {
 		vi.spyOn(console, 'error').mockImplementation(() => undefined);
 		const harness = await createAuthenticatedHookHarness({ data: false, error: null });
 		harness.getAuthenticatorAssuranceLevel.mockResolvedValueOnce({ data: null, error: { message: 'unavailable' } });
-		await expect(harness.handle(harness)).rejects.toMatchObject({ status: 503 });
+		expect(await settled(harness.handle(harness))).toMatchObject({ status: 503 });
 		expect(harness.resolve).not.toHaveBeenCalled();
 		expect(harness.event.cookies.get('sb-example-auth-token')).toBe('session');
 		expect(harness.signOut).not.toHaveBeenCalled();
@@ -1258,9 +1259,9 @@ describe('server auth hook', () => {
 				data: { currentLevel: 'aal1', nextLevel: 'aal2' },
 				error: null
 			});
-			await expect(
-				harness.handle({ event: harness.createEvent(path), resolve: harness.resolve })
-			).rejects.toMatchObject({ status: 303, location: '/auth/mfa-verify' });
+			expect(
+				await settled(harness.handle({ event: harness.createEvent(path), resolve: harness.resolve }))
+			).toMatchObject({ status: 303, location: '/auth/mfa-verify' });
 			expect(harness.resolve).not.toHaveBeenCalled();
 		}
 	);
@@ -1335,7 +1336,7 @@ describe('server auth hook', () => {
 			'sb-example-auth-token': 'session',
 			ttt_pending_auth_flow: signedFlow(flow)
 		});
-		await expect(harness.handle({ event, resolve: harness.resolve })).rejects.toMatchObject({
+		expect(await settled(harness.handle({ event, resolve: harness.resolve }))).toMatchObject({
 			status: 303,
 			location: destination
 		});
@@ -1378,7 +1379,7 @@ describe('server auth hook', () => {
 			'sb-example-auth-token': 'session',
 			...(marker ? { ttt_pending_auth_flow: marker } : {})
 		});
-		await expect(harness.handle({ event, resolve: harness.resolve })).rejects.toMatchObject({
+		expect(await settled(harness.handle({ event, resolve: harness.resolve }))).toMatchObject({
 			status: 303,
 			location: '/auth/login'
 		});
@@ -1448,7 +1449,7 @@ describe('server auth hook', () => {
 			'sb-example-auth-token': 'session',
 			ttt_pending_auth_flow: signedFlow(flow)
 		});
-		await expect(harness.handle({ event, resolve: harness.resolve })).rejects.toMatchObject({ status: 503 });
+		expect(await settled(harness.handle({ event, resolve: harness.resolve }))).toMatchObject({ status: 503 });
 		expect(harness.resolve).not.toHaveBeenCalled();
 	});
 
@@ -1537,7 +1538,7 @@ describe('server auth hook', () => {
 
 	it('denies a protected write when suspension status is missing', async () => {
 		const harness = await createAuthenticatedHookHarness({ data: null, error: null });
-		await expect(harness.handle(harness)).rejects.toMatchObject({
+		expect(await settled(harness.handle(harness))).toMatchObject({
 			status: 500,
 			body: { message: 'Unable to verify account status' }
 		});
@@ -1547,7 +1548,7 @@ describe('server auth hook', () => {
 	it('denies a protected write when the suspension provider throws', async () => {
 		const harness = await createAuthenticatedHookHarness({ data: false, error: null });
 		harness.rpc.mockRejectedValue(new Error('provider unavailable'));
-		await expect(harness.handle(harness)).rejects.toMatchObject({
+		expect(await settled(harness.handle(harness))).toMatchObject({
 			status: 500,
 			body: { message: 'Unable to verify account status' }
 		});
@@ -1616,7 +1617,7 @@ describe('server auth hook', () => {
 			error: { message: 'connection refused' }
 		});
 
-		await expect(handle({ event, resolve })).rejects.toMatchObject({ status: 500 });
+		expect(await settled(handle({ event, resolve }))).toMatchObject({ status: 500 });
 
 		expect(getUser).toHaveBeenCalledWith();
 		expect(rpc).toHaveBeenCalledWith('is_user_suspended', { check_user_id: 'user-1' });
@@ -1681,7 +1682,7 @@ describe('server auth hook', () => {
 			{ authenticatedUserId: 'user-2' }
 		);
 
-		await expect(handle({ event, resolve })).rejects.toMatchObject({ status: 303 });
+		expect(await settled(handle({ event, resolve }))).toMatchObject({ status: 303 });
 
 		expect(deleteCookie).toHaveBeenCalledWith('sb-example-auth-token', { path: '/' });
 		expect(rpc).not.toHaveBeenCalled();

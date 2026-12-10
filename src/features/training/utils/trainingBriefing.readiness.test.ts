@@ -83,7 +83,7 @@ function fixture(): TrainingReadinessInput {
 }
 
 describe('Training readiness', () => {
-	it('returns per-column gaps for all columns, including optional types and zero-filled exemptions', () => {
+	it('returns per-column gaps for all columns, with optional types and exemptions at zero', () => {
 		expect(trainingMatrixGaps(fixture())).toEqual({
 			readiness: { ready: 7, applicable: 11, percent: 63, band: 'far' },
 			byType: {
@@ -92,7 +92,7 @@ describe('Training readiness', () => {
 				never: { notReady: 1, lapsing: 0 },
 				exempt: { notReady: 0, lapsing: 0 },
 				targeted: { notReady: 1, lapsing: 0 },
-				optional: { notReady: 1, lapsing: 1 }
+				optional: { notReady: 0, lapsing: 0 }
 			}
 		});
 	});

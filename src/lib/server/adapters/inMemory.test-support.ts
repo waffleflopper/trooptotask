@@ -1605,6 +1605,18 @@ function createInMemoryPersonnelRatingSchemeRosterPort(rawStore: FixtureRowStore
 			if (!ids.length) return true;
 			const rows = await rawStore.findMany<Row>('personnel', actor.orgId, undefined, { inFilters: { id: ids } });
 			return rows.length === ids.length;
+		},
+		async findEvaluatorSubjects(actor, personnelIds) {
+			if (!personnelIds.length) return new Map();
+			const rows = await rawStore.findMany<Row>('personnel', actor.orgId, undefined, {
+				inFilters: { id: [...new Set(personnelIds)] }
+			});
+			return new Map(
+				rows.map((row) => [
+					row.id as string,
+					{ rank: (row.rank as string) ?? '', lastName: (row.last_name as string) ?? '' }
+				])
+			);
 		}
 	};
 }

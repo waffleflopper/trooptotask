@@ -240,7 +240,8 @@ percentage.
    and focus is on `Save`. The popover closes with Escape; the record sheet blocks Escape while its draft is dirty and
    closes when pristine (`closeBlocked`). `Record all N today` failures remain toasts. A lost draft, a toast-only save
    failure or a closed form without useful error is a failure. This temporary Optional record must not change the
-   required report's 25% readiness.
+   required report's 25% readiness, the Dashboard Training currency or Baker's place on the delinquent lists, even once it
+   lapses; Baker's own record still shows it expired.
 3. **Removal and approval distinction:** On that temporary Baker/Optional record, capture the original row before each
    attempt. As `trainingConfigure`, open the cell's `Open record`, then `More actions for TYPE`, `Delete`. Arm a
    one-request `personnel-trainings` failure and confirm `Remove Training Record` with `Delete`. Require useful

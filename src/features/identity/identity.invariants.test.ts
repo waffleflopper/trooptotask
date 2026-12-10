@@ -357,7 +357,7 @@ describe('identity invariants', () => {
 	});
 
 	describe('counterexamples', () => {
-		it("a lapsed setup link reads 'expired' until cleanup retires it, then 'replaced'", () => {
+		it("a lapsed setup link reads 'expired' before and after cleanup retires it, and a live revoked link reads 'replaced'", () => {
 			const lapsed = setupLink({ expires_at: PAST });
 			const retired = setupLink({ expires_at: PAST, revoked_at: NOW.toISOString(), revocation_reason: 'cleanup' });
 			const classify = (latestLink: AccessRequestSetupLink) =>
@@ -370,13 +370,14 @@ describe('identity invariants', () => {
 				});
 			expect(classify(lapsed)).toBe('expired');
 			expect(revokedSetupLinkStatus('cleanup')).toBe('expired');
-			expect(classify(retired)).toBe('replaced');
+			expect(classify(retired)).toBe('expired');
 			expect(REVOCATION_REASONS.map((reason) => classify({ ...retired, revocation_reason: reason }))).toEqual([
-				'replaced',
-				'replaced',
-				'replaced',
-				'replaced'
+				'expired',
+				'expired',
+				'expired',
+				'expired'
 			]);
+			expect(classify(setupLink({ revoked_at: NOW.toISOString(), revocation_reason: 'replaced' }))).toBe('replaced');
 		});
 	});
 });

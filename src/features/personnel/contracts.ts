@@ -231,7 +231,13 @@ export interface PersonnelAvailabilityPeriod {
 
 export type RosterViewMode = 'alphabetical' | 'by-group';
 
-export { BUILT_IN_ARMY_RANK_OPTIONS, BUILT_IN_RANK_CATALOG, compareRankCodes, resolveBuiltInRank } from './rankCatalog';
+export {
+	BUILT_IN_ARMY_RANK_OPTIONS,
+	BUILT_IN_RANK_CATALOG,
+	compareRankCodes,
+	payGradePrecedence,
+	resolveBuiltInRank
+} from './rankCatalog';
 export type { RankCatalogEntry, RankCategory, RankPayGrade, RankService, RankState } from './rankCatalog';
 export { observedRankCodesForOptions, rankCodesForOptions } from './rankOptions';
 export { comparePersonnelByCatalogRankThenName, comparePersonnelByRankThenName } from './personnelRank';
@@ -322,6 +328,10 @@ export interface PersonnelRatingSchemeRosterPort {
 	): Promise<string[]>;
 	findRatedPersonForWrite(actor: PersonnelRosterActor, personnelId: string): Promise<PersonnelWriteSubject | null>;
 	hasEvaluatorReferences(actor: PersonnelRosterActor, personnelIds: string[]): Promise<boolean>;
+	findEvaluatorSubjects(
+		actor: PersonnelRosterActor,
+		personnelIds: string[]
+	): Promise<Map<string, Pick<PersonnelWriteSubject, 'rank' | 'lastName'>>>;
 }
 
 export interface PersonnelAwardAcknowledgementPort {

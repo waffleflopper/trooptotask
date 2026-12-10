@@ -16,10 +16,11 @@
 		entries: RatingSchemeEntry[];
 		personnel: PersonnelLookup[];
 		sort?: GroupedSort;
+		warnings?: Map<string, string[]>;
 		onEdit?: (entry: RatingSchemeEntry) => void;
 	}
 
-	let { entries, personnel, sort = 'urgency', onEdit }: Props = $props();
+	let { entries, personnel, sort = 'urgency', warnings = new Map(), onEdit }: Props = $props();
 
 	const groups = $derived(groupRatingSchemeEntries(entries, personnel, sort));
 
@@ -71,6 +72,9 @@
 	{:else}
 		<span class="@max-3xl:hidden" aria-hidden="true"></span>
 	{/if}
+	{#each warnings.get(entry.id) ?? [] as warning (warning)}
+		<span class="col-span-full text-xs text-expiring-foreground">{warning}</span>
+	{/each}
 {/snippet}
 
 {#if entries.length === 0}

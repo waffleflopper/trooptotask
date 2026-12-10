@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import type { Database } from '$lib/server/database';
-import { error, redirect } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { stringify } from 'devalue';
 import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY } from '$env/static/public';
@@ -114,10 +114,9 @@ const appHandle: Handle = async ({ event, resolve }) => {
 			isDataRequest: event.isDataRequest
 		})
 	});
-	if (admission.status === 'unavailable') error(admission.code, admission.message);
+	if (admission.status === 'unavailable') return new Response(admission.message, { status: admission.code });
 	if (admission.status === 'redirect') {
-		if (admission.code === 302) return new Response(null, { status: 302, headers: { Location: admission.location } });
-		redirect(303, admission.location);
+		return new Response(null, { status: admission.code, headers: { Location: admission.location } });
 	}
 	event.locals.actor = admission.actor;
 	event.locals.mfaPending = admission.mfaPending;

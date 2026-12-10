@@ -40,7 +40,7 @@ SQL checks cover `supabase/current-schema.sql`. Re-run them after any migration 
 
 ## When a check goes red
 
-1. **A pinned counterexample went red.** Your change altered the pinned behavior. If you fixed the bug, move every case pinned for that ID out of `describe('counterexamples')`, assert the invariant itself, set the findings row's verdict to PROVEN or HOLDS, and remove that ID from its catalog row below. Delete the catalog row only when no ID is left in it, and otherwise keep its description true for the IDs that remain. If you did not mean to change it, you have a regression.
+1. **A pinned counterexample went red.** Your change altered the pinned behavior. If you fixed the bug, move every case pinned for that ID out of `describe('counterexamples')`, assert the invariant itself, set the findings row's verdict to PROVEN or HOLDS, and remove its row from the open counterexamples below. If you did not mean to change it, you have a regression.
 2. **A PROVEN or HOLDS check went red.** Shrink the fast-check output to the smallest input and read it in the code's terms. If a real caller can send that input, it is a bug in your change. If the invariant no longer describes intended behavior, change the check and its row in the same commit and say why in the commit message.
 3. Never weaken a property until it passes, and never change product code only to make a check pass.
 
@@ -62,13 +62,15 @@ One file per area in `findings/`: `access.md`, `calendar.md`, `personnel.md`, `o
 
 ## Open counterexamples
 
-Ranked by harm. The harm assessment is inferred from the code, not measured in production.
+Robert decided on 2026-12-09 to leave these as they are. Each stays pinned, so a change that alters the behavior turns a check red. Each findings row says why the harm is low.
 
-| Rank | ID                                                                          | What breaks                                                                                                             |
-| ---- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| 1    | R-C3                                                                        | Rating Scheme accepts a rating cycle across entries (A rates B, B rates A). Whether to refuse it is a product decision. |
-| 2    | T-C3                                                                        | An optional training type marks a Soldier expired on the delinquent list while their own readiness list is empty.       |
-| 3    | DB-C4, PER-3, PER-7, PER-28, D-C1, D-RET-4, ID-C2, U-XLSX-1, CAL-27, ACC-28 | Low harm or latent today. Each findings row says why.                                                                   |
+| ID       | What breaks                                                                                         |
+| -------- | --------------------------------------------------------------------------------------------------- |
+| PER-7    | A skipped-rows import file can change a name the user edited in review.                             |
+| PER-28   | Re-importing a person with no Group asks which person when a namesake sits in a Group.              |
+| D-RET-4  | The retention cutoff can move up to 23 hours earlier across a month end after a late run.           |
+| U-XLSX-1 | An exported cell holding `_xHHHH_` text reads back decoded in Excel.                                |
+| CAL-27   | A first calendar visit west of UTC on the 1st of a month makes one extra request for the old month. |
 
 ## Sync
 

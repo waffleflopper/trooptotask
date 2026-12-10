@@ -384,12 +384,15 @@ describe('personnel roster invariants', () => {
 			});
 		});
 
-		it('the personnel import reads the surname "Ab Rahman" as rank AB (Airman Basic) and last name "Rahman"', () => {
-			expect(lastFirstSplitter(BUILT_IN_RANK_CATALOG).split('Ab Rahman, Ali')).toEqual({
+		it('the personnel import reads the surname "Ab Rahman" whole when the file has its own Rank column, and as rank AB without one', () => {
+			const splitter = lastFirstSplitter(BUILT_IN_RANK_CATALOG);
+			expect(splitter.split('Ab Rahman, Ali', new Set(['rank']))).toEqual({ lastName: 'Ab Rahman', firstName: 'Ali' });
+			expect(splitter.split('Ab Rahman, Ali', new Set(['lastName']))).toEqual({
 				rank: 'Ab',
 				lastName: 'Rahman',
 				firstName: 'Ali'
 			});
+			expect(splitter.split('Ab Rahman, Ali')).toEqual({ rank: 'Ab', lastName: 'Rahman', firstName: 'Ali' });
 			expect(lastFirstSplitter().split('Ab Rahman, Ali')).toEqual({ lastName: 'Ab Rahman', firstName: 'Ali' });
 		});
 

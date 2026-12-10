@@ -11,6 +11,7 @@ import type { OnboardingTemplateWriteContext } from './onboardingTemplatePorts.s
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { requireFeaturePolicy } from '$lib/access/index.server';
 import { fail } from '$lib/errors';
+import { STEP_NAME_EXISTS_MESSAGE } from './onboardingPersistenceMapping.server';
 import { uuidSchema, issueMessage } from '$lib/utils/inputSchemas';
 
 const templateCreateSchema = z.object({ name: z.string(), description: z.string().nullable().optional() });
@@ -132,6 +133,7 @@ async function insertTemplateStep(
 	await requireFeaturePolicy(ctx, configureAction, catalogResource, 'onboarding_template_step');
 	await requireTemplate(ctx, input.templateId);
 	await requireTrainingReference(ctx, input.stepType, input.trainingTypeId);
+	if (!id) await requireFreeStepName(ctx, input.templateId, input.name);
 	const row = await ctx.onboardingCatalog.createStep({
 		...input,
 		description: input.description ?? null,
@@ -177,6 +179,9 @@ export async function updateOnboardingTemplateStep(
 			parsed.trainingTypeId !== undefined ? parsed.trainingTypeId : current.trainingTypeId
 		);
 	}
+	const templateId = parsed.templateId ?? current.templateId;
+	const name = parsed.name ?? current.name;
+	if (templateId !== current.templateId || name !== current.name) await requireFreeStepName(ctx, templateId, name, id);
 	const row = await ctx.onboardingCatalog.updateStep(id, parsed);
 	return row;
 }
@@ -186,6 +191,16 @@ export async function deleteOnboardingTemplateStep(ctx: OnboardingTemplateWriteC
 	const current = await ctx.onboardingCatalog.findStep(stepId);
 	if (!current) throw error(404, 'Onboarding template step not found');
 	await ctx.onboardingCatalog.deleteStep(stepId);
+}
+
+async function requireFreeStepName(
+	ctx: OnboardingTemplateWriteContext,
+	templateId: string,
+	name: string,
+	exceptStepId?: string
+): Promise<void> {
+	const existing = await ctx.onboardingCatalog.findStepByTemplateAndName(templateId, name);
+	if (existing && existing.id !== exceptStepId) fail(409, STEP_NAME_EXISTS_MESSAGE);
 }
 
 async function requireTemplate(ctx: OnboardingTemplateWriteContext, templateId: string) {

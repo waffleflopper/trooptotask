@@ -29,7 +29,9 @@ or Training capability.
   badge, and `Clear default` removes it. Only one template is default at a time, so naming another moves it. A member
   with Configure but not owner/admin sees neither button, and a direct `PUT api/onboarding-templates/default` returns 403. Start Onboarding preselects the default (see the packets recipe).
 - `steps`: create/edit/delete checkbox, paperwork and Training steps in one in-place editor with a discard prompt;
-  preserve ordered paperwork stages and same-Organization Training references; reorder by grip (pointer drag or
+  preserve ordered paperwork stages and same-Organization Training references; saving or renaming a step to a name its
+  template already holds is refused with `This Onboarding template already has a step with that name.` and keeps the
+  draft (the same name in another template is allowed); reorder by grip (pointer drag or
   ArrowUp/ArrowDown with a spoken announcement) without changing step identity.
 - `sync`: `Sync active packets` re-syncs every in-progress packet of the template and reports one honest result.
 - `lookups`: Onboarding receives scoped Personnel references and Organization Training labels through their owned lookup

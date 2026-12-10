@@ -48,7 +48,8 @@ function context() {
 		listActiveReferences: vi.fn().mockResolvedValue([person]),
 		listArchivedRatedPersonIds: vi.fn().mockResolvedValue([]),
 		findRatedPersonForWrite: vi.fn(),
-		hasEvaluatorReferences: vi.fn()
+		hasEvaluatorReferences: vi.fn(),
+		findEvaluatorSubjects: vi.fn()
 	};
 	return ctx;
 }

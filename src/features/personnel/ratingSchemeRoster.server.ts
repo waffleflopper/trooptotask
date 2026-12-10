@@ -90,6 +90,26 @@ export function createSupabasePersonnelRatingSchemeRosterPort(
 				}
 			);
 			return rows.length === ids.length;
+		},
+		async findEvaluatorSubjects(actor, personnelIds) {
+			await requireFeaturePolicy(
+				{ auth: actor },
+				POLICY_ACTION_CATALOG.ratingScheme.updateEntries,
+				{ kind: 'unscoped' },
+				'personnel'
+			);
+			const rows = await queryScopedPersonnelRows(
+				getAdminClient,
+				actor.orgId,
+				{ kind: 'organization' },
+				{ select: 'id, rank, last_name', status: 'all', ids: [...new Set(personnelIds)] }
+			);
+			return new Map(
+				rows.map((row) => {
+					const { rank, lastName } = toPersonnelWriteSubject(row);
+					return [row.id as string, { rank, lastName }];
+				})
+			);
 		}
 	};
 }

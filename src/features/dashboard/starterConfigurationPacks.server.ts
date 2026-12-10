@@ -279,7 +279,14 @@ function rethrowAuthorizationFailure(error: unknown): void {
 
 function isUniqueConflict(error: unknown): boolean {
 	if (!error || typeof error !== 'object') return false;
-	const candidate = error as { code?: unknown; message?: unknown; details?: unknown; constraint?: unknown };
+	const candidate = error as {
+		code?: unknown;
+		message?: unknown;
+		details?: unknown;
+		constraint?: unknown;
+		status?: unknown;
+	};
+	if (candidate.status === 409) return true;
 	const haystack = [candidate.code, candidate.message, candidate.details, candidate.constraint]
 		.filter((value): value is string => typeof value === 'string')
 		.join(' ')

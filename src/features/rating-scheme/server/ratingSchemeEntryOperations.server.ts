@@ -30,6 +30,15 @@ import {
 	type RatingSchemeRuleInput,
 	type RatingSchemeRuleProblem
 } from '../utils/ratingSchemeEntryRules';
+import {
+	CHAIN_ROLES,
+	CHAIN_ROLE_FIELDS,
+	describeChainProblem,
+	findChainProblems,
+	isOpenEvaluation,
+	type ChainRole,
+	type RatingChain
+} from '../utils/ratingChain';
 
 export { ratingSchemeEntryCreateSchema, ratingSchemeEntryUpdateSchema } from './ratingSchemeEntryMapping.server';
 
@@ -38,11 +47,18 @@ export interface RatingSchemeEntryWriteContext {
 	readonly audit: PolicyAuditSink;
 	readonly ratingScheme: Pick<
 		RatingSchemePersistence,
-		'findWriteReference' | 'create' | 'update' | 'delete' | 'transition' | 'changeRater' | 'setArchived'
+		| 'findWriteReference'
+		| 'listWorkspace'
+		| 'create'
+		| 'update'
+		| 'delete'
+		| 'transition'
+		| 'changeRater'
+		| 'setArchived'
 	>;
 	readonly personnelRatingSchemeRoster?: Pick<
 		PersonnelRatingSchemeRosterPort,
-		'findRatedPersonForWrite' | 'hasEvaluatorReferences'
+		'findRatedPersonForWrite' | 'hasEvaluatorReferences' | 'findEvaluatorSubjects'
 	>;
 }
 
@@ -51,12 +67,14 @@ export interface RatingSchemeEntryDeleteContext extends RatingSchemeEntryWriteCo
 }
 
 const AUDIT_RESOURCE = 'rating_scheme';
-const evaluatorFields = [
-	'raterPersonId',
-	'seniorRaterPersonId',
-	'intermediateRaterPersonId',
-	'reviewerPersonId'
-] as const;
+const EMPTY_CHAIN = {
+	ratedPersonId: '',
+	raterPersonId: null,
+	intermediateRaterPersonId: null,
+	seniorRaterPersonId: null,
+	reviewerPersonId: null
+};
+const evaluatorFields = Object.values(CHAIN_ROLE_FIELDS);
 
 function parseEntryInput<T>(schema: z.ZodType<T>, data: Record<string, unknown>): T {
 	const result = schema.safeParse(data);
@@ -135,6 +153,60 @@ function requireNoRatingProblems(problems: RatingSchemeRuleProblem[]): void {
 		throw new RequestFailure(400, [...new Set(problems.map((problem) => problem.message))].join('; '));
 }
 
+/** The chain as the save leaves it: the patch over the current chain, empty strings as none. */
+function chainAfter(current: RatingChain, patch: RatingSchemePatchValues): RatingChain {
+	const person = (value: string | null | undefined, kept: string | null) =>
+		value === undefined ? kept : value ? value.toLowerCase() : null;
+	return {
+		ratedPersonId: person(patch.ratedPersonId, current.ratedPersonId) as string,
+		raterPersonId: person(patch.raterPersonId, current.raterPersonId),
+		intermediateRaterPersonId: person(patch.intermediateRaterPersonId, current.intermediateRaterPersonId),
+		seniorRaterPersonId: person(patch.seniorRaterPersonId, current.seniorRaterPersonId),
+		reviewerPersonId: person(patch.reviewerPersonId, current.reviewerPersonId)
+	};
+}
+
+/** The chain roles a save sets to someone new. A new rated person re-sets every role. */
+function editedRoles(patch: RatingSchemePatchValues, current: RatingChain): ChainRole[] {
+	const after = chainAfter(current, patch);
+	const movedRated = after.ratedPersonId !== current.ratedPersonId.toLowerCase();
+	return CHAIN_ROLES.filter((role) => {
+		const field = CHAIN_ROLE_FIELDS[role];
+		return movedRated || after[field] !== (current[field]?.toLowerCase() ?? null);
+	});
+}
+
+/**
+ * Refuses a loop or a lower-ranked rater in the roles this save sets. A violation the save does not
+ * touch stays as it is, and Rating Scheme only warns about it. Archived and completed entries are exempt.
+ */
+async function requireValidRatingChain(
+	ctx: RatingSchemeEntryWriteContext,
+	chain: RatingChain,
+	roles: readonly ChainRole[],
+	entryId?: string
+): Promise<void> {
+	const raters = roles.flatMap((role) => chain[CHAIN_ROLE_FIELDS[role]] ?? []);
+	if (!raters.length) return;
+	if (!ctx.personnelRatingSchemeRoster) throw new Error('Personnel Rating Scheme roster provider unavailable');
+
+	const entries = await ctx.ratingScheme.listWorkspace();
+	const saved = entries.find((entry) => entry.id === entryId);
+	if (saved && !isOpenEvaluation(saved)) return;
+	const others = entries.filter((entry) => isOpenEvaluation(entry) && entry.id !== entryId);
+
+	const roster = ctx.personnelRatingSchemeRoster;
+	const ranked = await roster.findEvaluatorSubjects(ctx.auth, [chain.ratedPersonId, ...raters]);
+	const [problem] = findChainProblems(chain, others, roles, (id) => ranked.get(id)?.rank);
+	if (!problem) return;
+
+	const named = problem.kind === 'loop' ? await roster.findEvaluatorSubjects(ctx.auth, problem.people) : ranked;
+	throw new RequestFailure(
+		400,
+		describeChainProblem(problem, (id) => named.get(id), true)
+	);
+}
+
 async function requireRatingSchemeUpdatePolicy(
 	ctx: RatingSchemeEntryWriteContext,
 	resource: PolicyResource,
@@ -174,6 +246,11 @@ export async function createRatingSchemeEntry(
 	await requireRatingSchemeUpdatePolicy(ctx, await policyResourceForRatedPerson(ctx, validated.ratedPersonId));
 
 	await requireEvaluatorReferences(ctx, validated);
+	await requireValidRatingChain(
+		ctx,
+		chainAfter({ ...EMPTY_CHAIN, ratedPersonId: validated.ratedPersonId }, validated),
+		CHAIN_ROLES
+	);
 	const entry = await ctx.ratingScheme.create(validated);
 
 	return entry;
@@ -193,6 +270,7 @@ export async function updateRatingSchemeEntry(
 
 	requireNoRatingProblems(ratingSchemeEditProblems(current, ratingRuleInputAfterEdit(current, validated)));
 	await requireEvaluatorReferences(ctx, validated, current);
+	await requireValidRatingChain(ctx, chainAfter(current, validated), editedRoles(validated, current), id);
 	const entry = await ctx.ratingScheme.update(id, validated);
 	if (!entry) throw new RequestFailure(404, 'Rating Scheme entry not found');
 
@@ -240,6 +318,7 @@ export async function changeRatingSchemeRater(
 		ratingSchemeRuleProblems({ ratedPersonId: current.ratedPersonId, raterPersonId: change.raterPersonId })
 	);
 	await requireEvaluatorReferences(ctx, { raterPersonId: change.raterPersonId }, current);
+	await requireValidRatingChain(ctx, chainAfter(current, { raterPersonId: change.raterPersonId }), ['rater'], id);
 	return ctx.ratingScheme.changeRater(id, change);
 }
 

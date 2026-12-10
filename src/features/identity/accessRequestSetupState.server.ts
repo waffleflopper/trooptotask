@@ -54,8 +54,8 @@ export function classifyAccessRequestSetupState(input: {
 	if (!latestLink) return 'not_sent';
 	if (latestLink.failed_at) return 'failed';
 	if (latestLink.claimed_at) return 'claimed';
-	if (latestLink.revoked_at) return 'replaced';
 	if (new Date(latestLink.expires_at) <= input.now) return 'expired';
+	if (latestLink.revoked_at) return 'replaced';
 	if (!latestDelivery) return 'pending';
 	if (latestDelivery.status === 'failed') return 'delivery_failed';
 	if (latestDelivery.status === 'pending') return 'delivery_pending';

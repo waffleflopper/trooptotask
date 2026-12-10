@@ -12,7 +12,8 @@ import {
 	stepPatch,
 	type TemplateRow,
 	type StepRow,
-	TEMPLATE_NAME_EXISTS_MESSAGE
+	TEMPLATE_NAME_EXISTS_MESSAGE,
+	STEP_NAME_EXISTS_MESSAGE
 } from './onboardingPersistenceMapping.server';
 
 export const TEMPLATE_CHANGE_NOT_SAVED_MESSAGE =
@@ -22,6 +23,13 @@ export const TEMPLATE_CHANGE_UNCONFIRMED_MESSAGE = "We couldn't confirm this cha
 function throwTemplateWriteError(error: { code?: string; message: string }): never {
 	if (error.code === '23505' && error.message.includes('"onboarding_templates_org_name_unique"')) {
 		fail(409, TEMPLATE_NAME_EXISTS_MESSAGE);
+	}
+	throw new Error(error.message);
+}
+
+function throwStepWriteError(error: { code?: string; message: string }): never {
+	if (error.code === '23505' && error.message.includes('"onboarding_template_steps_template_name_unique"')) {
+		fail(409, STEP_NAME_EXISTS_MESSAGE);
 	}
 	throw new Error(error.message);
 }
@@ -184,7 +192,7 @@ export function createSupabaseOnboardingCatalogPersistence(
 				.insert({ ...stepPatch(input), organization_id: orgId, ...(input.id !== undefined ? { id: input.id } : {}) })
 				.select(STEP_FIELDS)
 				.single<StepRow>();
-			if (error) throw new Error(error.message);
+			if (error) throwStepWriteError(error);
 			return toStep(data);
 		},
 		async updateStep(id, input) {
@@ -195,7 +203,7 @@ export function createSupabaseOnboardingCatalogPersistence(
 				.eq('id', id)
 				.select(STEP_FIELDS)
 				.single<StepRow>();
-			if (error) throw new Error(error.message);
+			if (error) throwStepWriteError(error);
 			return toStep(data);
 		},
 		async duplicateTemplate(sourceTemplateId, requestId) {

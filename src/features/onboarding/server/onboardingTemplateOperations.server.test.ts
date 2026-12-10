@@ -96,6 +96,36 @@ describe('Onboarding Template Step CRUD', () => {
 			})
 		).rejects.toMatchObject({ status: 400 });
 	});
+	it('refuses a second step of the same name in a template, by create, rename and move, and allows the same name in another template', async () => {
+		const ctx = configurationContext();
+		const conflict = { status: 409, message: 'This Onboarding template already has a step with that name.' };
+		const sign = await createOnboardingTemplateStep(ctx, {
+			templateId: TEMPLATE_1,
+			name: 'Sign',
+			stepType: 'checkbox'
+		});
+		const other = await createOnboardingTemplateStep(ctx, {
+			templateId: TEMPLATE_1,
+			name: 'Other',
+			stepType: 'checkbox'
+		});
+		await expect(
+			createOnboardingTemplateStep(ctx, { templateId: TEMPLATE_1, name: ' Sign ', stepType: 'checkbox' })
+		).rejects.toMatchObject(conflict);
+		await expect(updateOnboardingTemplateStep(ctx, { id: other.id, name: 'Sign' })).rejects.toMatchObject(conflict);
+		await expect(updateOnboardingTemplateStep(ctx, { id: sign.id, name: 'Sign' })).resolves.toMatchObject({
+			name: 'Sign'
+		});
+		await expect(
+			createOnboardingTemplateStep(ctx, { templateId: TMPL_ID, name: 'Sign', stepType: 'checkbox' })
+		).resolves.toMatchObject({
+			name: 'Sign'
+		});
+		await expect(updateOnboardingTemplateStep(ctx, { id: sign.id, templateId: TMPL_ID })).rejects.toMatchObject(
+			conflict
+		);
+		expect(await ctx.store.findMany('onboarding_template_steps', 'test-org')).toHaveLength(3);
+	});
 });
 
 describe('Onboarding Template Step ordering', () => {

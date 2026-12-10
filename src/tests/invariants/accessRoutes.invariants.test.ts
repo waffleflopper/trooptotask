@@ -122,17 +122,17 @@ describe('access route invariants', () => {
 	});
 
 	describe('counterexamples', () => {
-		it('ACC-28: an identity-admission 303 redirect or error is thrown out of the hook before the security-header loop, so the hook sets no headers on it', async () => {
+		it('ACC-28: an identity-admission 303 redirect or error is returned through the header loop, so it carries the security headers', async () => {
 			const resolve = vi.fn(async () => new Response('ok'));
 			admission.current = { status: 'redirect', code: 303, location: '/auth/login' };
-			await expect(handle({ event: event('/auth/login', 'GET', '192.0.2.81'), resolve })).rejects.toMatchObject({
-				status: 303,
-				location: '/auth/login'
-			});
+			const redirected = await handle({ event: event('/auth/login', 'GET', '192.0.2.81'), resolve });
+			expect(redirected.status).toBe(303);
+			expect(redirected.headers.get('location')).toBe('/auth/login');
+			expect(missingSecurityHeaders(redirected)).toEqual([]);
 			admission.current = { status: 'unavailable', code: 503, message: 'down' };
-			await expect(handle({ event: event('/auth/login', 'GET', '192.0.2.82'), resolve })).rejects.toMatchObject({
-				status: 503
-			});
+			const unavailable = await handle({ event: event('/auth/login', 'GET', '192.0.2.82'), resolve });
+			expect(unavailable.status).toBe(503);
+			expect(missingSecurityHeaders(unavailable)).toEqual([]);
 			admission.current = { status: 'redirect', code: 302, location: '/auth/login' };
 			const returned = await handle({ event: event('/auth/login', 'GET', '192.0.2.83'), resolve });
 			expect(returned.status).toBe(302);

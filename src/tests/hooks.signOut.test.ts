@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { handle } from '../hooks.server';
 import { actions } from '../routes/auth/logout/+page.server';
 import { setPendingAuthFlowCookie } from '$features/identity/index.server';
+import { settled } from './settledResponse.test-support';
 
 vi.mock('$env/static/public', () => ({
 	PUBLIC_SUPABASE_URL: 'https://signout.invalid',
@@ -106,10 +107,10 @@ it.each([
 		expect(jar).toEqual(before);
 		expect(revoked).toEqual([]);
 		denied = false;
-		await expect(handle({ event: request(), resolve })).rejects.toMatchObject({
-			status: 303,
-			location: path === '/auth/logout' ? '/' : '/auth/login'
-		});
+		const retry = handle({ event: request(), resolve });
+		// The logout action throws its own redirect from inside `resolve`; admission returns one.
+		if (path === '/auth/logout') await expect(retry).rejects.toMatchObject({ status: 303, location: '/' });
+		else expect(await settled(retry)).toMatchObject({ status: 303, location: '/auth/login' });
 		expect(protectedMutation).not.toHaveBeenCalled();
 		expect(revoked).toEqual([user.id]);
 		expect(jar).toEqual(

@@ -434,7 +434,7 @@ describe('organization invariants', () => {
 		);
 	});
 
-	it("a lapsed setup link's invite flips to Waiting on them once cleanup retires its link", () => {
+	it("a lapsed setup link's invite keeps its funnel status once cleanup retires its link", () => {
 		const lapsed = setupLink({ expires_at: PAST });
 		const retired = setupLink({ expires_at: PAST, revoked_at: NOW.toISOString(), revocation_reason: 'cleanup' });
 		const classify = (latestLink: AccessRequestSetupLink) =>
@@ -472,6 +472,6 @@ describe('organization invariants', () => {
 				now: NOW
 			}).invitations[0].funnelStatus;
 		expect(funnel(classify(lapsed))).toBe('setup_email_failed');
-		expect(funnel(classify(retired))).toBe('waiting_on_them');
+		expect(funnel(classify(retired))).toBe('setup_email_failed');
 	});
 });

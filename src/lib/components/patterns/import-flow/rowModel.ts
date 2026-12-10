@@ -49,6 +49,7 @@ export function buildSourceRows<C extends ImportColumns>(
 		const headers = sheet.rows[settings.headerRow] ?? [];
 		const targets = targetsForHeaders(headers, layout.columns);
 		const hasPivotField = targets.some((target) => target?.kind === 'field' && target.field === lane.pivot?.field);
+		const mappedFields = new Set(targets.flatMap((target) => (target?.kind === 'field' ? [target.field] : [])));
 		for (let rowIndex = settings.headerRow + 1; rowIndex < sheet.rows.length; rowIndex++) {
 			const cells = sheet.rows[rowIndex];
 			if (!cells.some((cell) => cell.trim())) continue;
@@ -63,7 +64,7 @@ export function buildSourceRows<C extends ImportColumns>(
 				if (target?.kind === 'split') {
 					const splitter = lane.splitters?.[target.splitter];
 					if (!splitter) continue;
-					const split = splitter.split(value);
+					const split = splitter.split(value, mappedFields);
 					for (const field of splitter.fills) raw[field] = split?.[field] ?? '';
 					for (const field of splitter.fallbackFills ?? []) {
 						const value = split?.[field];

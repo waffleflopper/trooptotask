@@ -114,6 +114,22 @@ export function getTrainingStatus(
 	}
 }
 
+/**
+ * The one rule for what counts toward readiness: a training type that is not required for the Soldier
+ * (optional, excluded, or outside its applies-to list) never counts, whatever its record says. The record
+ * itself still shows the real status through getTrainingStatus. Delinquency, stats and the briefing use this.
+ */
+export function getReadinessStatus(
+	training: Pick<PersonnelTraining, 'completionDate' | 'expirationDate'> | undefined,
+	type: TrainingRequirementFacts,
+	person: PersonnelRequirementPerson,
+	asOf?: string | Date
+): TrainingStatusInfo {
+	const info = getTrainingStatus(training, type, person, asOf);
+	if (info.status === 'exempt' || isTrainingApplicable(type, person)) return info;
+	return present('not-required', 'N/A', null);
+}
+
 export interface DelinquentTraining<T extends TrainingCompletionFacts = PersonnelTraining> {
 	person: Personnel;
 	type: TrainingType;
@@ -147,7 +163,7 @@ export function getDelinquentTrainings<T extends TrainingCompletionFacts>(
 
 		for (const type of types) {
 			const training = trainingMap.get(`${person.id}-${type.id}`);
-			const statusInfo = getTrainingStatus(training, type, person, asOf);
+			const statusInfo = getReadinessStatus(training, type, person, asOf);
 
 			if (
 				statusInfo.status === 'expired' ||
@@ -210,7 +226,7 @@ export function getTrainingStats(
 
 		for (const type of types) {
 			const training = trainingMap.get(`${person.id}-${type.id}`);
-			const statusInfo = getTrainingStatus(training, type, person, asOf);
+			const statusInfo = getReadinessStatus(training, type, person, asOf);
 			stats.total++;
 
 			switch (statusInfo.status) {

@@ -26,6 +26,11 @@ Scheme access is independently grantable without Personnel access.
 - Rating scheme membership, separate from the workflow step. An entry stays listed until it is archived from its
   sheet, whatever its step, and Restore returns it. An archived entry reads Archived instead of a due text, and counts in
   no due bucket, the `active` count or the Dashboard.
+- Rating chain rules. A save is refused when it makes a rating loop (X rates Y through any chain role while Y rates X
+  through any role, or a longer ring of entries that are neither archived nor completed) or sets a chain role to someone of lower grade than the rated
+  Soldier. Equal grade is allowed, and a civilian, custom, unknown or typed-name member is not compared. An existing
+  entry that already breaks a rule stays, shows a plain warning line (Grouped and Table), and still saves a change that
+  leaves the chain roles alone.
 - Overdue, 30-day, 60-day and current due calculations, completed exclusion and the Organization Dashboard due
   projection.
 - Actual filtered Rating Scheme workbook, including evaluator names, dates, due/status/workflow labels and notes.
@@ -377,6 +382,17 @@ the Personnel-only denied actor and `orgOwner` for direct deletion.
    open. Reload the Dashboard as `ratingOperate`: Needs you reads `0` and the Evaluations bar reads
    `0 past thru, 1 thru in 30 days, 1 thru in 31 to 60 days, 2 current`. The open entries left on the scheme are
    unassigned (+15), the Officer (+45), the Warrant (+90) and the Change rater successor (a year out).
+
+9. **Rating chain rules.** With `ratingOperate`, the seeded Officer (1LT, due +45) entry is rated by the Alpha SPC Able, an
+   existing violation: Grouped and Table read `SPC Able cannot rate 1LT Evalofficer…, who outranks them.` under the
+   row, and no other seeded row warns. Open it, edit Notes only and save: it saves, `rows` reads the new `notes`, and the
+   warning stays (restore the notes afterwards). Add Entry rated by the Officer with the in-unit `SSG Evalnco…` as rater
+   (pick the first option, the person; the second is the external name) and any external senior rater with dates:
+   the sheet stays open reading `Rating entry was not saved` with `SSG Evalnco… cannot rate 1LT Evalofficer…, who
+outranks them.`, and `rows` reads no new entry. Add a valid entry rated by the NCO with the Warrant as rater (CW2
+   outranks SSG), then Add Entry rated by the Warrant with the NCO as rater: it is refused with `This makes a rating
+loop: SSG Evalnco… rates CW2 Evalwarrant… and CW2 Evalwarrant… rates SSG Evalnco….` Remove the valid entry through the
+   owner UI. Typing the rater as an external name never compares ranks or makes a loop.
 
 Remove UI-created entries through the owner UI. Compare every original A/B row across all 21 fields, including
 timestamps, and confirm created-witness absence before `clean-seeds`. Complete every comparison depending on any

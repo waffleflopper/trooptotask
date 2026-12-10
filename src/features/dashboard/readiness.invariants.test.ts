@@ -119,8 +119,8 @@ function readyColumn(inputs: DashboardInputs) {
 const share = (shares: Shares, label: string) => shares.find((entry) => entry.label === label)!.count;
 
 describe('dashboard training readiness invariants', () => {
-	it('PROVEN by exhaustion: for every roster up to 30 Soldiers and every split, the shares are non-negative, sum to the roster and the figure is in 0..100', () => {
-		for (let total = 0; total <= 30; total++) {
+	it('PROVEN by exhaustion: for every roster of 1 to 30 Soldiers and every split, the shares are non-negative, sum to the roster and the figure is in 0..100', () => {
+		for (let total = 1; total <= 30; total++) {
 			const personnel = Array.from({ length: total }, (_, index) => soldier(`p${index}`, 'g1'));
 			for (let expired = 0; expired <= total; expired++) {
 				for (let missing = 0; expired + missing <= total; missing++) {
@@ -140,7 +140,7 @@ describe('dashboard training readiness invariants', () => {
 							share(column.shares, 'expiring') === expiring &&
 							percent >= 0 &&
 							percent <= 100 &&
-							(total === 0 || (percent === 100) === (delinquent === 0));
+							(percent === 100) === (delinquent === 0);
 						if (!ok) expect.fail(`total ${total} e ${expired} m ${missing} x ${expiring}: ${JSON.stringify(column)}`);
 					}
 				}
@@ -268,13 +268,11 @@ describe('dashboard training readiness invariants', () => {
 		);
 	});
 
-	describe('counterexamples', () => {
-		it('an empty roster reads 100% of Soldiers current', () => {
-			const column = readyColumn(dashboardInputs({ personnel: [], trainingSummary: summaryOf(0, 0, []) }));
-			expect(column.figure).toBe('100%');
-			expect(column.figureTone).toBe('good');
-			expect(column.note.startsWith('Everyone is current.')).toBe(true);
-		});
+	it('an empty roster shows no percent and does not say everyone is current', () => {
+		const column = readyColumn(dashboardInputs({ personnel: [], trainingSummary: summaryOf(0, 0, []) }));
+		expect(column.figure).toBe('—');
+		expect(column.figureTone).toBeUndefined();
+		expect(column.note.startsWith('No Soldiers in scope.')).toBe(true);
 	});
 });
 

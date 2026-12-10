@@ -272,7 +272,7 @@ function resolveRankFromIndex(index: RankCatalogIndex, code: string): RankCatalo
 	return normalizedMatch === AMBIGUOUS_RANK_MATCH ? undefined : normalizedMatch;
 }
 
-function payGradePrecedence(payGrade: RankPayGrade): number {
+export function payGradePrecedence(payGrade: RankPayGrade): number {
 	if (payGrade === 'ungraded') {
 		return 1_000;
 	}

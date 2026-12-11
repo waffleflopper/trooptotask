@@ -18,7 +18,7 @@
 	export const requirementStatusVisuals: Record<RequirementStatus, RequirementStatusVisual> = {
 		current: { label: 'Current', variant: 'success' },
 		'expiring-soon': { label: 'Expiring Soon', variant: 'warning' },
-		expiring: { label: 'Expiring', variant: 'warning' },
+		expiring: { label: 'Expiring', variant: 'expiring' },
 		expired: { label: 'Expired', variant: 'danger' },
 		missing: { label: 'Missing', variant: 'secondary' },
 		'not-required': { label: 'Not Required', variant: 'outline' },

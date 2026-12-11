@@ -13,6 +13,8 @@
 					'border-danger/20 bg-danger-muted text-danger-foreground [a]:hover:bg-danger-muted/80 focus-visible:ring-danger/20 dark:focus-visible:ring-danger/40',
 				warning:
 					'border-warning/20 bg-warning-muted text-warning-foreground [a]:hover:bg-warning-muted/80 focus-visible:ring-warning/20 dark:focus-visible:ring-warning/40',
+				expiring:
+					'border-expiring/20 bg-expiring/10 text-expiring-foreground [a]:hover:bg-expiring/20 focus-visible:ring-expiring/20 dark:focus-visible:ring-expiring/40',
 				info: 'border-info/20 bg-info-muted text-info-foreground [a]:hover:bg-info-muted/80 focus-visible:ring-info/20 dark:focus-visible:ring-info/40',
 				success:
 					'border-success/20 bg-success-muted text-success-foreground [a]:hover:bg-success-muted/80 focus-visible:ring-success/20 dark:focus-visible:ring-success/40',

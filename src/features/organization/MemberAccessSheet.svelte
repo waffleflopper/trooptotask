@@ -139,7 +139,7 @@
 				/>
 			{/key}
 			{#if !draft}
-				<p class="px-5 py-4.5 text-sm text-muted-foreground sm:px-8">
+				<p class="px-6 py-4.5 text-sm text-muted-foreground">
 					{member.membershipRole === 'owner'
 						? "The owner's access changes only by transferring ownership."
 						: "Only the owner changes an admin's access."}
@@ -175,7 +175,7 @@
 						};
 					}}
 				>
-					<fieldset class="min-h-0 min-w-0 flex-1 overflow-y-auto px-5 sm:px-8" disabled={busy}>
+					<fieldset class="min-h-0 min-w-0 flex-1 overflow-y-auto px-6" disabled={busy}>
 						<input type="hidden" name="membershipId" value={member.id} />
 						<input type="hidden" name="membershipRole" value={draft.role} />
 						<input type="hidden" name="memberPreset" value={draft.preset} />

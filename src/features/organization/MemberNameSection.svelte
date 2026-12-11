@@ -80,7 +80,7 @@
 	}
 </script>
 
-<section class="grid gap-2 border-b px-5 py-4.5 sm:px-8" aria-label="Name">
+<section class="grid gap-2 border-b px-6 py-4.5" aria-label="Name">
 	<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 		<h3 class="flex-1 font-heading text-lg leading-[22px] font-semibold">Name</h3>
 		{#if canEdit && !fromAccount && !editing}

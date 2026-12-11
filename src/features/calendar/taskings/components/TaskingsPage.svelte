@@ -284,7 +284,7 @@
 						data-sveltekit-reset="false"
 						aria-current={current ? 'page' : undefined}
 						class={[
-							'inline-flex h-[30px] items-center gap-2 rounded-full px-3 text-[13px] font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+							'inline-flex h-7.5 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
 							current ? 'bg-foreground text-background' : CHIP_TONE[chip.tone]
 						]}
 					>
@@ -308,7 +308,7 @@
 			<div class="overflow-hidden rounded-lg border border-border" role="status" aria-label="Loading taskings">
 				<div class="h-9 border-b border-border bg-muted"></div>
 				{#each [0, 1, 2, 3, 4] as placeholder (placeholder)}
-					<div class="flex h-[54px] items-center gap-3 border-b border-border px-3.5 last:border-b-0">
+					<div class="flex h-13.5 items-center gap-3 border-b border-border px-3.5 last:border-b-0">
 						<Skeleton class="h-5 w-20 shrink-0" />
 						<div class="grid min-w-0 grow gap-1">
 							<Skeleton class="h-4 w-2/3" />

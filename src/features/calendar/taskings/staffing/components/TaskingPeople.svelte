@@ -127,7 +127,7 @@
 		class="@container overflow-clip rounded-lg border border-border bg-card"
 		aria-labelledby="tasking-people-heading"
 	>
-		<div class="flex items-start justify-between gap-3 px-4 pt-[14px] pb-3">
+		<div class="flex items-start justify-between gap-3 px-4 pt-3.5 pb-3">
 			<div class="grid min-w-0 gap-0.5">
 				<div class="flex flex-wrap items-baseline gap-x-2.5">
 					<h2 id="tasking-people-heading" class="font-heading text-xl leading-6 font-semibold">People</h2>
@@ -136,7 +136,7 @@
 					{:else if current !== 'failed'}
 						<span
 							class={[
-								'font-mono text-[13px] font-semibold tabular-nums',
+								'font-mono text-xs font-semibold tabular-nums',
 								required === null
 									? 'text-muted-foreground'
 									: current.picked >= required
@@ -148,10 +148,10 @@
 						</span>
 					{/if}
 				</div>
-				<p class="m-0 text-[13px] leading-[18px] text-muted-foreground">{requirementLine}</p>
+				<p class="m-0 text-sm leading-4.5 text-muted-foreground">{requirementLine}</p>
 			</div>
 			{#if editable && typeof current === 'object' && current !== null && current.picks.length > 0}
-				<Button variant="outline" size="sm" class="h-[30px]" onclick={() => (staffing.assigning = true)}>Change</Button>
+				<Button variant="outline" size="sm" class="h-7.5" onclick={() => (staffing.assigning = true)}>Change</Button>
 			{/if}
 		</div>
 
@@ -164,7 +164,7 @@
 		{#if current === null}
 			<div role="status" aria-label="Loading people">
 				{#each [0, 1, 2] as placeholder (placeholder)}
-					<div class="flex h-[46px] items-center gap-3 border-t border-border px-4">
+					<div class="flex h-11.5 items-center gap-3 border-t border-border px-4">
 						<Skeleton class="h-3.5 w-9" />
 						<Skeleton class="h-4 w-40" />
 					</div>
@@ -180,21 +180,21 @@
 					{@const review = pickReview(pick, tasking.responsibility, groupTree)}
 					<li
 						class={[
-							'flex min-h-[46px] flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-4 py-2',
+							'flex min-h-11.5 flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-4 py-2',
 							staffing.added.has(pick.personnelId) && 'bg-success/6'
 						]}
 					>
 						<span class="w-9 shrink-0 font-mono text-xs text-muted-foreground">{pick.rank}</span>
 						<span class="min-w-0 flex-1 basis-32 truncate text-sm">{pick.lastName}, {pick.firstName}</span>
-						<span class="hidden w-[150px] shrink-0 truncate font-mono text-xs text-muted-foreground @[40rem]:block">
+						<span class="hidden w-37.5 shrink-0 truncate font-mono text-xs text-muted-foreground @[40rem]:block">
 							{secondary(pick)}
 						</span>
 						<span
-							class="flex basis-full flex-wrap items-center gap-2 pl-12 @[40rem]:w-[230px] @[40rem]:basis-auto @[40rem]:pl-0"
+							class="flex basis-full flex-wrap items-center gap-2 pl-12 @[40rem]:w-57.5 @[40rem]:basis-auto @[40rem]:pl-0"
 						>
 							{#if review}
 								<Badge variant="warning">Needs review</Badge>
-								<span class="text-[13px] text-muted-foreground">{reviewLabel(review, pick.groupId, groups)}</span>
+								<span class="text-sm text-muted-foreground">{reviewLabel(review, pick.groupId, groups)}</span>
 								{#if editable}
 									{#if review === 'eligible_again'}
 										<Button
@@ -233,14 +233,14 @@
 					</li>
 				{/each}
 				{#if current.outsideScope > 0}
-					<li class="border-t border-border px-4 py-2.5 text-[13px] text-muted-foreground">
+					<li class="border-t border-border px-4 py-2.5 text-sm text-muted-foreground">
 						{outsideScopeLabel(current.outsideScope)}
 					</li>
 				{/if}
 				{#if open > 0}
-					<li class="flex min-h-[50px] flex-wrap items-center gap-3 border-t border-border bg-accent/6 px-4 py-2">
+					<li class="flex min-h-12.5 flex-wrap items-center gap-3 border-t border-border bg-accent/6 px-4 py-2">
 						<span
-							class="h-[22px] w-9 shrink-0 rounded-[3px] border-[1.5px] border-dashed border-accent"
+							class="h-5.5 w-9 shrink-0 rounded-md border-[1.5px] border-dashed border-accent"
 							aria-hidden="true"
 						></span>
 						<span class="min-w-0 flex-1 text-sm font-medium text-accent-text">
@@ -250,7 +250,7 @@
 							<Button
 								variant="outline"
 								size="sm"
-								class="h-[30px] border-accent bg-background text-accent-text hover:bg-accent/10 hover:text-accent-text"
+								class="h-7.5 border-accent bg-background text-accent-text hover:bg-accent/10 hover:text-accent-text"
 								onclick={() => (staffing.assigning = true)}
 							>
 								Pick {open} more
@@ -260,12 +260,12 @@
 				{/if}
 			</ul>
 			{#if states === 'failed' && current.picks.length > 0}
-				<p class="m-0 border-t border-border px-4 py-2.5 text-[13px] text-muted-foreground">
+				<p class="m-0 border-t border-border px-4 py-2.5 text-sm text-muted-foreground">
 					Overlaps could not be checked, so nothing is claimed about them.
 				</p>
 			{/if}
 			{#if current.picks.some((pick) => pickReview(pick, tasking.responsibility, groupTree))}
-				<p class="m-0 border-t border-border px-4 py-2.5 text-[13px] text-muted-foreground">
+				<p class="m-0 border-t border-border px-4 py-2.5 text-sm text-muted-foreground">
 					People under review stay on the list but do not count toward the requirement until someone keeps or removes
 					them.
 				</p>

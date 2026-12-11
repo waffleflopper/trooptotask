@@ -296,7 +296,7 @@
 
 {#snippet label(text: string)}
 	<span
-		class="block font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
+		class="block eyebrow"
 	>
 		{text}
 	</span>
@@ -304,7 +304,7 @@
 
 {#snippet cell(heading: string, value: string, secondary: string | null, href?: string)}
 	<div
-		class="grid content-start gap-1 border-b border-border px-4 py-[14px] last:border-b-0 @min-[34rem]:border-r @min-[34rem]:border-b-0 @min-[34rem]:last:border-r-0"
+		class="grid content-start gap-1 border-b border-border px-4 py-3.5 last:border-b-0 @min-[34rem]:border-r @min-[34rem]:border-b-0 @min-[34rem]:last:border-r-0"
 	>
 		{@render label(heading)}
 		{#if href}
@@ -332,7 +332,7 @@
 		<div class="@container" role="status" aria-label="Loading tasking">
 			<div class="grid items-start gap-7 @min-[60rem]:grid-cols-[minmax(0,1fr)_320px]">
 				<div class="grid gap-4">
-					<Skeleton class="h-[78px] w-full rounded-lg" />
+					<Skeleton class="h-19.5 w-full rounded-lg" />
 					<Skeleton class="h-48 w-full rounded-lg" />
 					<Skeleton class="h-28 w-full rounded-lg" />
 				</div>
@@ -404,7 +404,7 @@
 
 					{#if status.kind === 'blocked'}
 						<div
-							class="grid gap-[10px] rounded-lg border border-l-4 border-danger/25 border-l-danger bg-danger/6 px-[18px] py-4"
+							class="grid gap-2.5 rounded-lg border border-l-4 border-danger/25 border-l-danger bg-danger/6 px-4.5 py-4"
 						>
 							<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
 								<div class="flex flex-wrap items-baseline gap-x-2.5">
@@ -423,14 +423,14 @@
 									</button>
 								{/if}
 							</div>
-							<p class="m-0 text-[15px] leading-[22px] whitespace-pre-line">{status.reason}</p>
+							<p class="m-0 text-sm leading-5.5 whitespace-pre-line">{status.reason}</p>
 						</div>
 					{:else if status.kind === 'completed' || status.kind === 'cancelled'}
 						{@const completed = status.kind === 'completed'}
 						{@const note = completed ? status.note : status.reason}
 						<div
 							class={[
-								'grid gap-[10px] rounded-lg border border-l-4 px-[18px] py-4',
+								'grid gap-2.5 rounded-lg border border-l-4 px-4.5 py-4',
 								completed
 									? 'border-success/25 border-l-success bg-success/6'
 									: 'border-border border-l-muted-foreground bg-muted'
@@ -450,7 +450,7 @@
 								</span>
 							</div>
 							{#if note}
-								<p class="m-0 text-[15px] leading-[22px] whitespace-pre-line">{note}</p>
+								<p class="m-0 text-sm leading-5.5 whitespace-pre-line">{note}</p>
 							{/if}
 						</div>
 					{/if}
@@ -495,7 +495,7 @@
 							}
 							disabled={!canManage || moving.pending || statusMoves.size === 0}
 						>
-							<Select.Trigger class="h-[34px] w-full disabled:opacity-100" aria-label="Status">
+							<Select.Trigger class="h-8.5 w-full disabled:opacity-100" aria-label="Status">
 								<span class="flex items-center gap-2">
 									<span class={['size-2 shrink-0 rounded-full', STATUS_DOT[status.kind]]} aria-hidden="true"></span>
 									<span class="text-sm font-medium">{STATUS_BADGES[status.kind].label}</span>
@@ -524,7 +524,7 @@
 								{/each}
 							</div>
 						{/if}
-						<p class="m-0 text-[13px] leading-[19px] text-muted-foreground">
+						<p class="m-0 text-sm leading-4.75 text-muted-foreground">
 							{statusSentence(tasking, picks?.picked ?? null, today)}
 						</p>
 					</section>
@@ -541,9 +541,9 @@
 									<Skeleton class="h-5 w-4/5" />
 								</div>
 							{:else if rest === 'failed'}
-								<p class="m-0 text-[13px] text-muted-foreground">The event's other taskings could not be loaded.</p>
+								<p class="m-0 text-sm text-muted-foreground">The event's other taskings could not be loaded.</p>
 							{:else if rest.length === 0}
-								<p class="m-0 text-[13px] text-muted-foreground">This is the event's only tasking.</p>
+								<p class="m-0 text-sm text-muted-foreground">This is the event's only tasking.</p>
 							{:else}
 								<ul class="m-0 grid list-none grid-cols-1 gap-1.5 p-0">
 									{#each rest as contribution (contribution.id)}
@@ -578,21 +578,21 @@
 					{#if tasking.instructions}
 						<section class="grid gap-2 rounded-lg border border-border bg-card p-4" aria-label="Instructions">
 							{@render label('Instructions')}
-							<p class="m-0 text-sm leading-[21px] wrap-anywhere whitespace-pre-line">{tasking.instructions}</p>
+							<p class="m-0 text-sm leading-5.25 wrap-anywhere whitespace-pre-line">{tasking.instructions}</p>
 						</section>
 					{/if}
 
 					{#if who}
 						<section class="grid gap-2 rounded-lg bg-muted p-4" aria-label={who.label}>
 							{@render label(who.label)}
-							<p class="m-0 text-[13px] leading-[19px]">{who.text}</p>
+							<p class="m-0 text-sm leading-4.75">{who.text}</p>
 						</section>
 					{/if}
 
 					<section class="grid gap-2 px-1" aria-labelledby="tasking-activity-heading">
 						<h2
 							id="tasking-activity-heading"
-							class="m-0 font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
+							class="m-0 eyebrow"
 						>
 							Activity
 						</h2>
@@ -612,7 +612,7 @@
 										<time datetime={entry.at} class="w-12 shrink-0 pt-px font-mono text-xs text-muted-foreground">
 											{activityDay(entry.at)}
 										</time>
-										<span class="grid min-w-0 gap-0.5 text-[13px] leading-[18px]">
+										<span class="grid min-w-0 gap-0.5 text-sm leading-4.5">
 											<span class="wrap-anywhere"
 												>{memberLabel(entry.actorUserId, members)} {lowerFirst(line.summary)}</span
 											>

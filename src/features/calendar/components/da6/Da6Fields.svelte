@@ -14,7 +14,7 @@
 				index === 2 && 'lg:border-l print:border-l'
 			)}
 		>
-			<dt class="font-mono text-[10px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+			<dt class="eyebrow font-semibold">
 				{field.label}
 			</dt>
 			<dd class={cn('truncate', field.value === 'Open' && 'text-muted-foreground')}>{field.value}</dd>

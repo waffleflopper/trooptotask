@@ -201,7 +201,7 @@
 			</div>
 			<div class="flex items-center gap-2 rounded-lg border border-border bg-muted px-3 py-2">
 				<ResponsibilityPill {responsibility} groups={labels} size="sm" />
-				<p class="m-0 text-[13px] leading-[18px] text-foreground/80">
+				<p class="m-0 text-sm leading-4.5 text-foreground/80">
 					{ownerName
 						? `${ownerName}'s tasking. You can pick from ${ownerName}'s roster.`
 						: 'Unit-level tasking. You can pick from every Group.'}
@@ -213,14 +213,14 @@
 			class="flex flex-wrap items-center gap-2 border-b border-border bg-card px-6 py-3"
 			aria-label="Selected people"
 		>
-			<span class={['shrink-0 font-mono text-[13px] font-semibold tabular-nums', countTone]}>
+			<span class={['shrink-0 font-mono text-xs font-semibold tabular-nums', countTone]}>
 				{required === null ? `${selected.size} selected` : `${selected.size} of ${required}`}
 			</span>
 			{#each [...selected] as id (id)}
 				{@const row = rowsById.get(id)}
 				{#if row}
-					<span class="inline-flex h-[26px] items-center gap-1.5 rounded-full bg-accent/12 pr-1 pl-2.5">
-						<span class="text-[13px] leading-[18px] font-medium">{chipLabel(row)}</span>
+					<span class="inline-flex h-6.5 items-center gap-1.5 rounded-full bg-accent/12 pr-1 pl-2.5">
+						<span class="text-sm leading-4.5 font-medium">{chipLabel(row)}</span>
 						<button
 							type="button"
 							class="grid size-5 place-items-center rounded-full text-muted-foreground hover:bg-accent/20 hover:text-foreground disabled:opacity-50"
@@ -234,7 +234,7 @@
 				{/if}
 			{/each}
 			{#each Array.from({ length: Math.min(openSlots, 6) }, (_, index) => index) as slot (slot)}
-				<span class="h-[26px] w-14 shrink-0 rounded-full border-[1.5px] border-dashed border-accent" aria-hidden="true"
+				<span class="h-6.5 w-14 shrink-0 rounded-full border-[1.5px] border-dashed border-accent" aria-hidden="true"
 				></span>
 			{/each}
 		</div>
@@ -246,11 +246,11 @@
 					class="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
 					aria-hidden="true"
 				/>
-				<Input type="search" class="h-[34px] pl-8" placeholder="Search name, rank or MOS" bind:value={search} />
+				<Input type="search" class="h-8.5 pl-8" placeholder="Search name, rank or MOS" bind:value={search} />
 			</label>
 			{#if organizationLevel}
 				<Select.Root type="single" bind:value={groupFilter}>
-					<Select.Trigger class="h-[34px]" aria-label="Group">
+					<Select.Trigger class="h-8.5" aria-label="Group">
 						<span class="text-muted-foreground">Group</span>
 						<span class="font-medium">{groupFilterLabel}</span>
 					</Select.Trigger>
@@ -264,7 +264,7 @@
 				</Select.Root>
 			{:else}
 				<span
-					class="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-border bg-muted px-2.5 text-sm"
+					class="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-border bg-muted px-2.5 text-sm"
 					title="Only this Group's roster can be picked"
 				>
 					<span class="text-muted-foreground">Group</span>
@@ -275,7 +275,7 @@
 			{#if qualifications.length > 0}
 				<Button
 					variant={qualifiedOnly ? 'default' : 'outline'}
-					class="h-[34px]"
+					class="h-8.5"
 					aria-pressed={qualifiedOnly}
 					onclick={() => (qualifiedOnly = !qualifiedOnly)}
 				>
@@ -308,7 +308,7 @@
 				<div role="status" aria-label="Loading roster">
 					{#each [0, 1, 2, 3, 4] as placeholder (placeholder)}
 						<div class="flex min-h-14 items-center gap-3 border-b border-border">
-							<Skeleton class="size-[18px]" />
+							<Skeleton class="size-4.5" />
 							<Skeleton class="h-3.5 w-9" />
 							<Skeleton class="h-4 w-40" />
 						</div>
@@ -322,11 +322,11 @@
 				</Alert.Root>
 			{:else}
 				{#if picker.advisories.kind === 'no_execution'}
-					<p class="m-0 text-[13px] text-muted-foreground">
+					<p class="m-0 text-sm text-muted-foreground">
 						This tasking has no execution dates, so nobody can be checked for overlaps.
 					</p>
 				{:else if picker.advisories.kind === 'failed'}
-					<p class="m-0 text-[13px] text-muted-foreground">
+					<p class="m-0 text-sm text-muted-foreground">
 						Overlaps could not be checked. Anyone below may already be committed over these dates.
 					</p>
 				{/if}
@@ -354,23 +354,23 @@
 									<li class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border py-2">
 										<Checkbox
 											id={inputId}
-											class="size-[18px]"
+											class="size-4.5"
 											checked={selected.has(row.personnelId)}
 											onCheckedChange={(checked) => toggle(row.personnelId, checked)}
 											disabled={saving.pending}
 										/>
 										<span class="w-9 shrink-0 font-mono text-xs text-muted-foreground">{row.rank}</span>
 										<label for={inputId} class="grid min-w-0 flex-1 basis-32 cursor-pointer gap-0.5">
-											<span class="truncate text-sm leading-[18px] font-medium">{row.lastName}, {row.firstName}</span>
+											<span class="truncate text-sm leading-4.5 font-medium">{row.lastName}, {row.firstName}</span>
 											<span class="truncate font-mono text-xs text-muted-foreground">{secondary(row)}</span>
 											{#if row.review}
-												<span class="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
+												<span class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
 													<Badge variant="warning">Needs review</Badge>
 													{reviewLabel(row.review, row.groupId, labels)}
 												</span>
 											{/if}
 										</label>
-										<span class="basis-full pl-[78px] sm:w-[230px] sm:shrink-0 sm:basis-auto sm:pl-0">
+										<span class="basis-full pl-19.5 sm:w-57.5 sm:shrink-0 sm:basis-auto sm:pl-0">
 											<PersonState
 												line={personStateLine(
 													picker.states[row.personnelId] ?? { kind: 'unknown', reason: 'failed' },
@@ -406,7 +406,7 @@
 			{/if}
 		</AppDialog.Body>
 		<AppDialog.Footer class="block">
-			<p class="m-0 text-[13px] leading-[18px] text-muted-foreground">
+			<p class="m-0 text-sm leading-4.5 text-muted-foreground">
 				{ownerName
 					? `Only ${ownerName}'s roster appears because ${ownerName} owns this tasking. To use someone from another Group, ask Unit-wide calendar staff to add a tasking for that Group.`
 					: 'Overlap notes come from leave, TDY and other taskings already on the calendar. They are a heads-up, not a block. Selected people are not notified.'}
@@ -414,7 +414,7 @@
 			<div class="mt-2.5 flex flex-wrap items-center gap-2">
 				<span
 					id={countId}
-					class={['grow font-mono text-[13px] font-semibold tabular-nums', countTone]}
+					class={['grow font-mono text-xs font-semibold tabular-nums', countTone]}
 					aria-live="polite"
 				>
 					{countText}

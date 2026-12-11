@@ -156,7 +156,7 @@
 		<div class="overflow-hidden rounded-lg border border-border" role="status" aria-label="Loading events">
 			<div class="h-9 border-b border-border bg-muted"></div>
 			{#each [0, 1, 2, 3] as placeholder (placeholder)}
-				<div class="flex h-[52px] items-center gap-3 border-b border-border px-3.5 last:border-b-0">
+				<div class="flex h-13 items-center gap-3 border-b border-border px-3.5 last:border-b-0">
 					<Skeleton class="h-4 w-28 shrink-0" />
 					<Skeleton class="h-4 min-w-0 grow" />
 					<Skeleton class="hidden h-4 w-32 shrink-0 sm:block" />
@@ -192,7 +192,7 @@
 			<div class="@container">
 				<div class="overflow-hidden rounded-lg border border-border bg-card">
 					<div
-						class="hidden h-9 items-center gap-3 border-b border-border bg-muted px-3.5 font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase @min-[48rem]:grid @min-[48rem]:grid-cols-[180px_minmax(0,1fr)_200px_200px]"
+						class="hidden h-9 items-center gap-3 border-b border-border bg-muted px-3.5 eyebrow @min-[48rem]:grid @min-[48rem]:grid-cols-[180px_minmax(0,1fr)_200px_200px]"
 						aria-hidden="true"
 					>
 						<span>Dates</span>
@@ -207,9 +207,9 @@
 							<li class="border-b border-border last:border-b-0">
 								<a
 									href={`${eventsHref}/${event.id}`}
-									class="grid gap-x-3 gap-y-1 px-3.5 py-3 transition-colors hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset @min-[48rem]:h-[52px] @min-[48rem]:grid-cols-[180px_minmax(0,1fr)_200px_200px] @min-[48rem]:items-center @min-[48rem]:py-0"
+									class="grid gap-x-3 gap-y-1 px-3.5 py-3 transition-colors hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset @min-[48rem]:h-13 @min-[48rem]:grid-cols-[180px_minmax(0,1fr)_200px_200px] @min-[48rem]:items-center @min-[48rem]:py-0"
 								>
-									<span class="font-mono text-[13px] text-foreground tabular-nums">
+									<span class="font-mono text-xs text-foreground tabular-nums">
 										{shortEventDateRange(event, today)}
 									</span>
 									<span
@@ -223,7 +223,7 @@
 									</span>
 									<span class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 @min-[48rem]:contents">
 										<span class="truncate text-sm text-foreground">{hostText(event.host)}</span>
-										<span class="flex min-w-0 items-center gap-1.5 font-mono text-[13px]">
+										<span class="flex min-w-0 items-center gap-1.5 font-mono text-xs">
 											<span class="text-muted-foreground @min-[48rem]:sr-only">Taskings</span>
 											{#if rollups === null}
 												<Skeleton class="h-4 w-24" />

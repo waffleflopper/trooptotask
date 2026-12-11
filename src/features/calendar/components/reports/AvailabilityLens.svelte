@@ -101,8 +101,8 @@
 					{#if board && board.lowest}
 						<AvailabilityBottomLine {board} lowest={board.lowest} {statusTypes} {today} />
 					{:else}
-						<div class="min-h-[23.5rem] space-y-6" aria-hidden="true">
-							<Skeleton class="h-[88px] w-56" />
+						<div class="min-h-94 space-y-6" aria-hidden="true">
+							<Skeleton class="h-22 w-56" />
 							<Skeleton class="h-24 w-full" />
 							<Skeleton class="h-36 w-full" />
 						</div>
@@ -123,7 +123,7 @@
 							ariaLabel="Daily strength"
 						/>
 					{:else}
-						<Skeleton class="h-[22rem] w-full" aria-hidden="true" />
+						<Skeleton class="h-88 w-full" aria-hidden="true" />
 					{/if}
 				</ReportWorkspace.Section>
 			</div>

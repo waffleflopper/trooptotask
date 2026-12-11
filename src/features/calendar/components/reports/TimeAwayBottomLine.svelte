@@ -37,18 +37,18 @@
 </script>
 
 <div>
-	<p class="font-heading text-[104px] leading-[88px] font-extrabold tracking-[-0.02em]">
+	<p class="font-heading text-display leading-22 font-extrabold tracking-tight">
 		{Math.round(report.awayShare * 100)}%
 	</p>
-	<p class="mt-2 font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">Days away</p>
-	<p class="font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+	<p class="mt-2 eyebrow">Days away</p>
+	<p class="eyebrow">
 		{count(report.awayDays)} of {count(report.personDays)} person-days
 	</p>
-	<p class="mt-1 font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+	<p class="mt-1 eyebrow">
 		{formatDayMonth(start)} to {formatDayMonth(end)} · {report.spanDays} days
 	</p>
 </div>
-<p class="mt-6 min-h-[52px] font-body text-[17px] leading-[26px]">{sentence}</p>
+<p class="mt-6 min-h-13 font-body text-xl leading-6.5">{sentence}</p>
 <dl class="mt-6 border-t border-border text-sm" aria-label="Time away facts">
 	<div class="flex min-h-9 items-center justify-between gap-3 border-b border-border">
 		<dt>{flag}+ days away</dt>

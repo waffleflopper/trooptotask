@@ -45,7 +45,7 @@
 	}
 </script>
 
-<div class="mx-auto flex max-w-[1600px] min-w-0 flex-col gap-4 px-4 py-4 sm:px-6 sm:pb-6" data-print-report="da6">
+<div class="mx-auto flex max-w-400 min-w-0 flex-col gap-4 px-4 py-4 sm:px-6 sm:pb-6" data-print-report="da6">
 	<div class="print:hidden">
 		<CalendarPeriodNavigation
 			view="month"
@@ -115,13 +115,13 @@
 		</Empty.Root>
 	{:else}
 		<div class="grid gap-4 print:gap-2" data-da6-month={view.month}>
-			<p class="hidden font-mono text-xs tracking-[0.08em] uppercase print:block">
+			<p class="hidden eyebrow print:block">
 				DA Form 6 · Duty roster · {monthTitle(month)}
 			</p>
 			{#each view.sheets as sheet, index (sheet.formId)}
 				{#if index > 0}
 					<p
-						class="border-y border-dashed py-2 text-center font-mono text-xs tracking-[0.06em] text-muted-foreground uppercase"
+						class="border-y border-dashed py-2 text-center eyebrow"
 						role="note"
 					>
 						Form closed {headerDate(view.sheets[index - 1].to ?? sheet.from)}. A new DA 6 opened {headerDate(

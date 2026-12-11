@@ -81,8 +81,8 @@
 >
 	{#if linked === null}
 		<div class="grid gap-2" role="status" aria-label="Loading linked taskings">
-			<Skeleton class="h-[74px] w-full rounded-lg" />
-			<Skeleton class="h-[132px] w-full rounded-md" />
+			<Skeleton class="h-18.5 w-full rounded-lg" />
+			<Skeleton class="h-33 w-full rounded-md" />
 		</div>
 	{:else if asks || staysAsStandalone}
 		<section class="grid min-w-0 gap-2" aria-labelledby="event-delete-taskings-heading">

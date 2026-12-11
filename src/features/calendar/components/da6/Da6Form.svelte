@@ -69,13 +69,13 @@
 			<tr>
 				<th
 					scope="col"
-					class="sticky left-0 z-20 w-14 min-w-14 border-b border-b-foreground bg-card px-2 pb-1.5 text-left align-bottom font-mono text-[10px] font-semibold tracking-[0.08em] text-muted-foreground uppercase"
+					class="sticky left-0 z-20 w-14 min-w-14 border-b border-b-foreground bg-card px-2 pb-1.5 text-left align-bottom eyebrow font-semibold"
 				>
 					Grade
 				</th>
 				<th
 					scope="col"
-					class="sticky left-14 z-20 w-32 min-w-32 border-r border-b border-b-foreground bg-card px-2 pb-1.5 text-left align-bottom font-mono text-[10px] font-semibold tracking-[0.08em] text-muted-foreground uppercase"
+					class="sticky left-14 z-20 w-32 min-w-32 border-r border-b border-b-foreground bg-card px-2 pb-1.5 text-left align-bottom eyebrow font-semibold"
 				>
 					Name
 				</th>
@@ -104,7 +104,7 @@
 							title={`Show the work for ${formatDayMonth(column.date)}`}
 							onclick={() => onSelectDay(index)}
 						>
-							<span aria-hidden="true" class="text-[10px] text-muted-foreground">{weekdayLetter(column.date)}</span>
+							<span aria-hidden="true" class="text-xs text-muted-foreground">{weekdayLetter(column.date)}</span>
 							<span aria-hidden="true" class="font-heading text-sm font-semibold">{dayOfMonth(column.date)}</span>
 							<span class="sr-only">{formatDayMonth(column.date)}</span>
 						</button>
@@ -115,7 +115,7 @@
 								tone
 							)}
 						>
-							<span class="text-[10px] text-muted-foreground">{weekdayLetter(column.date)}</span>
+							<span class="text-xs text-muted-foreground">{weekdayLetter(column.date)}</span>
 							<span class="font-heading text-sm font-semibold">{dayOfMonth(column.date)}</span>
 						</div>
 					</th>
@@ -127,7 +127,7 @@
 				<tr>
 					<th
 						scope="row"
-						class="sticky left-0 z-10 border-b bg-card px-2 text-left font-mono text-[11px] font-normal text-muted-foreground"
+						class="sticky left-0 z-10 border-b bg-card px-2 text-left font-mono text-xs font-normal text-muted-foreground"
 					>
 						{person.rank}
 					</th>
@@ -170,7 +170,7 @@
 			<li class="flex items-center gap-2">
 				<span
 					aria-hidden="true"
-					class="relative grid h-6 w-7 place-items-center bg-warning-muted font-mono text-[11px] font-bold"
+					class="relative grid h-6 w-7 place-items-center bg-warning-muted font-mono text-xs font-bold"
 				>
 					13{@render mark(false)}
 				</span>
@@ -179,7 +179,7 @@
 			<li class="flex items-center gap-2">
 				<span
 					aria-hidden="true"
-					class="grid h-6 w-7 place-items-center bg-foreground/10 font-mono text-[11px] font-bold">A</span
+					class="grid h-6 w-7 place-items-center bg-foreground/10 font-mono text-xs font-bold">A</span
 				>
 				Away, count holds
 			</li>
@@ -187,7 +187,7 @@
 				<li class="flex items-center gap-2">
 					<span
 						aria-hidden="true"
-						class="grid h-6 w-7 place-items-center bg-foreground/10 font-mono text-[11px] font-bold">D5</span
+						class="grid h-6 w-7 place-items-center bg-foreground/10 font-mono text-xs font-bold">D5</span
 					>
 					Other duty, count runs
 				</li>
@@ -196,7 +196,7 @@
 				<li class="flex items-center gap-2">
 					<span
 						aria-hidden="true"
-						class="grid h-6 w-7 place-items-center bg-foreground/10 font-mono text-[11px] font-bold">U5</span
+						class="grid h-6 w-7 place-items-center bg-foreground/10 font-mono text-xs font-bold">U5</span
 					>
 					Misconduct, count runs
 				</li>
@@ -205,7 +205,7 @@
 				<li class="flex items-center gap-2">
 					<span
 						aria-hidden="true"
-						class="relative grid h-6 w-7 place-items-center border border-dashed border-muted-foreground bg-card-alt font-mono text-[11px] font-bold"
+						class="relative grid h-6 w-7 place-items-center border border-dashed border-muted-foreground bg-card-alt font-mono text-xs font-bold"
 					>
 						13{@render mark(true)}
 					</span>
@@ -214,7 +214,7 @@
 			{/if}
 			{#if separate}
 				<li class="flex items-center gap-2">
-					<span aria-hidden="true" class="grid h-6 w-7 place-items-center font-mono text-[11px] text-destructive-text"
+					<span aria-hidden="true" class="grid h-6 w-7 place-items-center font-mono text-xs text-destructive-text"
 						>5</span
 					>
 					Weekend and holiday count
@@ -222,7 +222,7 @@
 			{/if}
 		</ul>
 		<div class="min-w-0 lg:max-w-[50%] print:max-w-[50%]">
-			<h3 class="font-mono text-[10px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">Remarks</h3>
+			<h3 class="eyebrow font-semibold">Remarks</h3>
 			{#if segment.remarks.length}
 				<ol class="text-sm">
 					{#each segment.remarks as remark, index (index)}

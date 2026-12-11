@@ -40,7 +40,7 @@
 
 <div class="min-w-0">
 	<div
-		class="hidden items-end gap-x-4 border-b border-foreground pb-2 font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase md:grid {COLUMNS}"
+		class="hidden items-end gap-x-4 border-b border-foreground pb-2 eyebrow md:grid {COLUMNS}"
 		aria-hidden="true"
 	>
 		<span>Person</span>
@@ -58,8 +58,8 @@
 				class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-b border-border py-3 md:gap-y-0 {COLUMNS}"
 			>
 				<div class="col-start-1 row-start-1 min-w-0 md:col-auto md:row-auto">
-					<p class="truncate font-body text-[15px] font-medium">{entry.person.rank} {entry.person.lastName}</p>
-					<p class="truncate font-mono text-[11px] text-muted-foreground">
+					<p class="truncate font-body text-sm font-medium">{entry.person.rank} {entry.person.lastName}</p>
+					<p class="truncate font-mono text-xs text-muted-foreground">
 						{[entry.person.groupName, entry.person.mos].filter(Boolean).join(' · ')}
 					</p>
 				</div>
@@ -73,7 +73,7 @@
 				/>
 				<p
 					class={[
-						'col-start-2 row-start-1 text-right font-heading text-[22px] leading-none font-bold md:col-auto md:row-auto',
+						'col-start-2 row-start-1 text-right font-heading text-xl leading-none font-bold md:col-auto md:row-auto',
 						entry.totalDays >= flag && 'text-warning-foreground'
 					]}
 				>
@@ -86,7 +86,7 @@
 					<span class="md:sr-only">of the span</span>
 				</p>
 				<p
-					class="col-start-2 row-start-3 text-right font-mono text-xs [overflow-wrap:anywhere] md:col-auto md:row-auto"
+					class="col-start-2 row-start-3 text-right font-mono text-xs wrap-anywhere md:col-auto md:row-auto"
 				>
 					{nextOutLabel(entry.nextOut)}
 				</p>
@@ -94,7 +94,7 @@
 		{/each}
 	</ol>
 	<div class="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-		<p class="font-mono text-[11px] text-muted-foreground">
+		<p class="font-mono text-xs text-muted-foreground">
 			{#if people.length > ROWS_SHOWN}Showing {shown.length} of {people.length} ·
 			{/if}Flag line at {flag}
 			{flag === 1 ? 'day' : 'days'}, {flagNote}

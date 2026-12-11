@@ -37,8 +37,8 @@
 
 <div
 	class={[
-		'absolute inset-x-px flex h-[17px] min-w-0 items-center gap-px font-body text-[11px] leading-[14px]',
-		value.row === 0 ? 'top-[5px]' : 'top-[calc(50%+2px)]'
+		'absolute inset-x-px flex h-4.25 min-w-0 items-center gap-px font-body text-xs leading-3.5',
+		value.row === 0 ? 'top-1.25' : 'top-[calc(50%+2px)]'
 	]}
 >
 	<ProjectionMarker
@@ -51,8 +51,8 @@
 			hosted
 				? 'overflow-hidden bg-primary text-primary-foreground'
 				: 'border border-dashed border-muted-foreground/60 text-muted-foreground',
-			!value.continuesBefore && 'rounded-l-[3px]',
-			!value.continuesAfter && 'rounded-r-[3px]',
+			!value.continuesBefore && 'rounded-l-md',
+			!value.continuesAfter && 'rounded-r-md',
 			value.continuesBefore && 'border-l-0',
 			value.continuesAfter && 'border-r-0',
 			focus
@@ -68,7 +68,7 @@
 			style:max-width={titleWidth}>{value.title}{value.host === null ? '' : ` · ${value.host}`}</span
 		>
 		{#if hosted && value.taskings > 0}
-			<span aria-hidden="true" class="shrink-0 font-mono text-[9px] leading-3 text-primary-foreground/70"
+			<span aria-hidden="true" class="shrink-0 font-mono text-xs leading-3 text-primary-foreground/70"
 				>{value.taskings}</span
 			>
 		{/if}
@@ -78,7 +78,7 @@
 			label={`${value.others.length} more Events: ${value.others.map((item) => item.title).join(', ')}`}
 			heading={`${everyone.length} Events`}
 			choices={everyone}
-			class={`flex h-full shrink-0 items-center rounded-[3px] border border-dashed border-muted-foreground/60 bg-card px-1 font-mono text-[9px] leading-none font-semibold text-foreground ${focus}`}
+			class={`flex h-full shrink-0 items-center rounded-md border border-dashed border-muted-foreground/60 bg-card px-1 font-mono text-xs leading-none font-semibold text-foreground ${focus}`}
 		>
 			+{value.others.length}
 		</ProjectionMarker>

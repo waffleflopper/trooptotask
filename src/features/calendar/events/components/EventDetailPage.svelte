@@ -162,7 +162,7 @@
 
 {#snippet label(text: string)}
 	<span
-		class="block font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
+		class="block eyebrow"
 	>
 		{text}
 	</span>
@@ -174,7 +174,7 @@
 	{#if loaded === null}
 		<div class="@container" role="status" aria-label="Loading event">
 			<div class="grid items-start gap-8 @min-[52rem]:grid-cols-[320px_minmax(0,1fr)]">
-				<div class="grid gap-[18px] rounded-lg border border-border bg-card p-5">
+				<div class="grid gap-4.5 rounded-lg border border-border bg-card p-5">
 					<div class="grid gap-1.5">
 						<Skeleton class="h-3.5 w-28" />
 						<Skeleton class="h-7 w-52" />
@@ -188,7 +188,7 @@
 					{/each}
 				</div>
 				<div class="grid gap-4">
-					<Skeleton class="h-[26px] w-56" />
+					<Skeleton class="h-6.5 w-56" />
 					<Skeleton class="h-48 w-full rounded-lg" />
 				</div>
 			</div>
@@ -234,11 +234,11 @@
 
 		<div class="@container">
 			<div class="grid items-start gap-8 @min-[52rem]:grid-cols-[320px_minmax(0,1fr)]">
-				<article class="grid min-w-0 gap-[18px] rounded-lg border border-border bg-card p-5" aria-label="Event">
+				<article class="grid min-w-0 gap-4.5 rounded-lg border border-border bg-card p-5" aria-label="Event">
 					<div class="grid gap-1.5">
 						<span
 							class={[
-								'font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] uppercase',
+								'eyebrow',
 								countdown.upcoming ? 'text-accent-text' : 'text-muted-foreground'
 							]}
 						>
@@ -246,7 +246,7 @@
 						</span>
 						<p
 							class={[
-								'm-0 font-heading text-[26px] leading-7 font-bold text-foreground',
+								'm-0 font-heading text-3xl leading-7 font-bold text-foreground',
 								current.cancellation && 'line-through'
 							]}
 						>
@@ -286,7 +286,7 @@
 					</dl>
 					{#if current.description}
 						<div class="h-px bg-border"></div>
-						<p class="m-0 text-sm leading-[21px] wrap-anywhere whitespace-pre-line text-foreground/80">
+						<p class="m-0 text-sm leading-5.25 wrap-anywhere whitespace-pre-line text-foreground/80">
 							{current.description}
 						</p>
 					{/if}
@@ -295,7 +295,7 @@
 						{#if activityLoaded === null}
 							<div class="grid gap-2" role="status" aria-label="Loading history">
 								{#each [0, 1] as placeholder (placeholder)}
-									<Skeleton class="h-[18px] w-full" />
+									<Skeleton class="h-4.5 w-full" />
 								{/each}
 							</div>
 						{:else if activityLoaded === 'failed'}
@@ -305,10 +305,10 @@
 								{#each [...activityLoaded].reverse() as entry (entry.id)}
 									{@const line = describeActivity(entry, members, org.orgName)}
 									<li class="flex gap-2.5">
-										<span class="w-[52px] shrink-0 font-mono text-xs leading-[18px] text-muted-foreground">
+										<span class="w-13 shrink-0 font-mono text-xs leading-4.5 text-muted-foreground">
 											{historyDay(entry.at)}
 										</span>
-										<span class="grid min-w-0 gap-0.5 text-[13px] leading-[18px] text-foreground/80">
+										<span class="grid min-w-0 gap-0.5 text-sm leading-4.5 text-foreground/80">
 											<span class="wrap-anywhere">
 												{line.summary}
 												<span class="text-muted-foreground">· {memberLabel(entry.actorUserId, members)}</span>

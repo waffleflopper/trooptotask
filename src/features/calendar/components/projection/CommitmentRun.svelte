@@ -13,8 +13,8 @@
 			? 'bg-[repeating-linear-gradient(90deg,var(--color-accent)_0_5px,transparent_5px_8px)]'
 			: 'bg-accent',
 		segment.kind === 'taskings' && !segment.conflicts && 'outline outline-1 outline-offset-0 outline-accent-text',
-		!segment.continuesBefore && 'rounded-l-[2px]',
-		!segment.continuesAfter && 'rounded-r-[2px]'
+		!segment.continuesBefore && 'rounded-l-sm',
+		!segment.continuesAfter && 'rounded-r-sm'
 	]);
 </script>
 

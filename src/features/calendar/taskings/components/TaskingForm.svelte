@@ -382,7 +382,7 @@
 					/>
 				</RadioGroup.Root>
 				{#if pickHint}
-					<p class="m-0 flex gap-2 rounded-md bg-info/8 px-3 py-2.5 text-[13px] leading-[18px]">
+					<p class="m-0 flex gap-2 rounded-md bg-info/8 px-3 py-2.5 text-sm leading-4.5">
 						<Info class="mt-0.5 size-3.5 shrink-0 text-info" aria-hidden="true" />
 						{pickHint}
 					</p>
@@ -413,7 +413,7 @@
 						{#if problems['execution.reportTime']}<Field.Error>{problems['execution.reportTime']}</Field.Error>{/if}
 					</Field.Root>
 				</div>
-				<p class="m-0 text-[13px] leading-[18px] text-muted-foreground">
+				<p class="m-0 text-sm leading-4.5 text-muted-foreground">
 					Suspense is when this outcome is due. Committed dates show on selected people's calendar rows and do not
 					change their availability.
 				</p>
@@ -421,7 +421,7 @@
 
 			<div class="grid gap-3 border-t pt-3.5">
 				<span
-					class="font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
+					class="eyebrow"
 				>
 					Optional
 				</span>
@@ -524,7 +524,7 @@
 </form>
 <AppDialog.Footer>
 	{#if !initial}
-		<p class="m-0 min-w-0 text-[13px] leading-[18px] text-muted-foreground sm:flex-1">
+		<p class="m-0 min-w-0 text-sm leading-4.5 text-muted-foreground sm:flex-1">
 			Starts as Open. People can be picked now or later.
 		</p>
 	{/if}

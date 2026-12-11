@@ -92,18 +92,18 @@
 </script>
 
 {#snippet eyebrow(text: string)}
-	<p class="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">{text}</p>
+	<p class="eyebrow font-semibold">{text}</p>
 {/snippet}
 
 {#snippet fact(label: string, body: Snippet)}
 	<div class="grid grid-cols-[5.5rem_minmax(0,1fr)] items-baseline gap-2">
-		<dt class="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">{label}</dt>
-		<dd class="m-0 min-w-0 text-[13px] leading-snug">{@render body()}</dd>
+		<dt class="eyebrow font-semibold">{label}</dt>
+		<dd class="m-0 min-w-0 text-sm leading-snug">{@render body()}</dd>
 	</div>
 {/snippet}
 
 {#snippet conflictNote(text: string)}
-	<span class="mt-0.5 flex items-center gap-1 text-[12px] text-accent-text">
+	<span class="mt-0.5 flex items-center gap-1 text-xs text-accent-text">
 		<TriangleAlert class="size-3 shrink-0" aria-hidden="true" />
 		{text}
 	</span>
@@ -151,7 +151,7 @@
 			<Popover.Header class="gap-1 border-b px-4 pt-3.5 pb-3">
 				{@render eyebrow(card.host === null ? 'Event · We host' : 'Event · Tracked')}
 				<Popover.Title class="font-body text-sm leading-snug font-semibold">{card.title}</Popover.Title>
-				<Popover.Description class="text-[13px] text-muted-foreground">
+				<Popover.Description class="text-sm text-muted-foreground">
 					{eventDateRange(card)}{card.cancelled ? ' · Cancelled' : ''}
 				</Popover.Description>
 			</Popover.Header>
@@ -222,7 +222,7 @@
 				{@render fact('People', people)}
 			</dl>
 			{#if failure}
-				<p role="alert" class="mx-4 mb-2 text-[13px] text-destructive-text">{failure}</p>
+				<p role="alert" class="mx-4 mb-2 text-sm text-destructive-text">{failure}</p>
 			{/if}
 			<div class="flex flex-wrap gap-2 border-t px-4 py-3">
 				<Button size="sm" variant="outline" href={card.href}>Open tasking</Button>
@@ -237,7 +237,7 @@
 			<Popover.Header class="gap-1 px-4 py-3.5">
 				{@render eyebrow(notice || 'Not on the Calendar')}
 				<Popover.Title class="font-body text-sm leading-snug font-semibold">{heading}</Popover.Title>
-				<Popover.Description class="text-[13px] text-muted-foreground">
+				<Popover.Description class="text-sm text-muted-foreground">
 					It is no longer active in this view. Open it from Events & Taskings.
 				</Popover.Description>
 			</Popover.Header>

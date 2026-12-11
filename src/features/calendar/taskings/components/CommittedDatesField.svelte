@@ -62,7 +62,7 @@
 			>
 				<CalendarIcon />
 				{#if dates}
-					<span class="truncate font-mono text-[13px]">{dates}</span>
+					<span class="truncate font-mono text-xs">{dates}</span>
 					{#if reportTime}
 						<span class="shrink-0 font-mono text-xs text-muted-foreground">· report {reportTime.replace(':', '')}</span>
 					{/if}

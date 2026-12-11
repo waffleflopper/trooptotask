@@ -123,7 +123,7 @@
 							<AssignmentLoadBottomLine {report} start={range.start} end={range.end} />
 						{:else}
 							<div class="space-y-6" aria-hidden="true">
-								<Skeleton class="h-[88px] w-56" />
+								<Skeleton class="h-22 w-56" />
 								<Skeleton class="h-24 w-full" />
 								<Skeleton class="h-36 w-full" />
 							</div>
@@ -132,7 +132,7 @@
 				</ReportWorkspace.Section>
 
 				<ReportWorkspace.Section variant="briefing" eyebrow="How · spread of each duty" title="How each duty is spread">
-					<div class="min-h-[14.35rem] md:min-h-[11.06rem] lg:min-h-[18rem]">
+					<div class="min-h-[14.35rem] md:min-h-[11.06rem] lg:min-h-72">
 						{#if report}
 							<AssignmentLoadDuties {report} />
 						{:else}

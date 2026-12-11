@@ -10,17 +10,17 @@
 {#if line}
 	<span
 		class={[
-			'flex items-start gap-1.5 text-[13px] leading-[18px] text-foreground/80',
+			'flex items-start gap-1.5 text-sm leading-4.5 text-foreground/80',
 			line.tone === 'conflict' && 'rounded-md bg-accent/12 px-2 py-1.5',
 			line.tone === 'elsewhere' && 'rounded-md bg-info/8 px-2 py-1.5'
 		]}
 	>
 		{#if line.tone === 'clear'}
-			<Check class="mt-[3px] size-3 shrink-0 text-success" aria-hidden="true" />
+			<Check class="mt-0.75 size-3 shrink-0 text-success" aria-hidden="true" />
 		{:else if line.tone === 'conflict'}
-			<TriangleAlert class="mt-[2px] size-[13px] shrink-0 text-accent" aria-label="Overlap" />
+			<TriangleAlert class="mt-0.5 size-3.25 shrink-0 text-accent" aria-label="Overlap" />
 		{:else}
-			<Info class="mt-[2px] size-[13px] shrink-0 text-info" aria-label="Committed elsewhere" />
+			<Info class="mt-0.5 size-3.25 shrink-0 text-info" aria-label="Committed elsewhere" />
 		{/if}
 		<span class="min-w-0">{line.text}</span>
 	</span>

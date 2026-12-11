@@ -205,12 +205,12 @@
 						{#if hostKind === 'external'}
 							<div class="grid gap-3 rounded-md bg-muted p-3 sm:grid-cols-2">
 								<Field.Root>
-									<Field.Label for="event-host-name" class="text-[13px]">Hosting unit</Field.Label>
+									<Field.Label for="event-host-name" class="text-sm">Hosting unit</Field.Label>
 									<Input id="event-host-name" autocomplete="off" placeholder="e.g., 1-1 BN" bind:value={hostName} />
 									{#if problems['host.name']}<Field.Error>{problems['host.name']}</Field.Error>{/if}
 								</Field.Root>
 								<Field.Root>
-									<Field.Label for="event-source" class="text-[13px]">Source reference</Field.Label>
+									<Field.Label for="event-source" class="text-sm">Source reference</Field.Label>
 									<Input
 										id="event-source"
 										autocomplete="off"
@@ -259,7 +259,7 @@
 					{#if !shown.location || !shown.description}
 						<div class="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
 							<span
-								class="mr-2 font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
+								class="mr-2 eyebrow"
 							>
 								Optional
 							</span>
@@ -279,7 +279,7 @@
 			</AppDialog.Body>
 		</form>
 		<AppDialog.Footer>
-			<p class="m-0 min-w-0 text-[13px] leading-[18px] text-muted-foreground sm:flex-1">
+			<p class="m-0 min-w-0 text-sm leading-4.5 text-muted-foreground sm:flex-1">
 				Does not mark anyone unavailable.
 			</p>
 			<Button variant="ghost" onclick={onClose} disabled={saving.pending}>Cancel</Button>

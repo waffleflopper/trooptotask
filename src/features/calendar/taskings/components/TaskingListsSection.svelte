@@ -33,7 +33,7 @@
 	{#if loaded === null}
 		<div class="grid gap-4 @min-[36rem]:grid-cols-2" role="status" aria-label="Loading equipment and checklist">
 			{#each [0, 1] as card (card)}
-				<div class="grid content-start gap-[10px] rounded-lg border border-border bg-card px-4 py-[14px]">
+				<div class="grid content-start gap-2.5 rounded-lg border border-border bg-card px-4 py-3.5">
 					<Skeleton class="h-6 w-36" />
 					<Skeleton class="h-5 w-3/4" />
 					<Skeleton class="h-5 w-2/3" />

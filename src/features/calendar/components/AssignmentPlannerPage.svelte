@@ -203,7 +203,7 @@
 					{@render today()}
 					<ButtonGroup.Root aria-label="Calendar period">
 						{@render previous()}
-						{@render monthPicker({ variant: 'outline', size: 'sm', class: 'font-heading tracking-wide uppercase' })}
+						{@render monthPicker({ look: 'toolbar' })}
 						{@render next()}
 					</ButtonGroup.Root>
 				{/if}

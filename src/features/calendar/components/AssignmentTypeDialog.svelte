@@ -180,109 +180,112 @@
 					: 'Create a new duty coverage assignment for daily scheduling.'}
 			</AppDialog.Description>
 		</AppDialog.Header>
-		<AppDialog.Body class="grid content-start gap-5">
-			<fieldset class="contents" disabled={saving.pending}>
-				<Field.Root>
-					<Field.Label for="assignment-type-name">Full name</Field.Label>
-					<Input id="assignment-type-name" type="text" placeholder="e.g., Staff Duty" bind:value={name} />
-				</Field.Root>
-				<div class="flex flex-wrap items-start gap-4">
-					<Field.Root class="w-28">
-						<Field.Label for="assignment-type-short">Short code</Field.Label>
-						<Input
-							id="assignment-type-short"
-							type="text"
-							placeholder="e.g., SD"
-							maxlength={5}
-							class="uppercase"
-							bind:value={shortName}
-						/>
-						<Field.Description>Up to 5 letters</Field.Description>
+		<AppDialog.Body>
+			<div class="grid content-start gap-5">
+				<fieldset class="contents" disabled={saving.pending}>
+					<Field.Root>
+						<Field.Label for="assignment-type-name">Full name</Field.Label>
+						<Input id="assignment-type-name" type="text" placeholder="e.g., Staff Duty" bind:value={name} />
 					</Field.Root>
-					<Field.Root class="w-auto">
-						<Field.Label for="assignment-type-color">Color</Field.Label>
-						<Input id="assignment-type-color" type="color" class="w-12 cursor-pointer p-1" bind:value={color} />
-					</Field.Root>
-				</div>
-				<Field.Root>
-					<Field.Title id="assignment-type-to">Assigned to</Field.Title>
-					<div>
-						<ToggleGroup.Root
-							type="single"
-							variant="outline"
-							aria-labelledby="assignment-type-to"
-							bind:value={
-								() => assignTo,
-								(value) => {
-									if (value === 'personnel' || value === 'group') assignTo = value;
+					<div class="flex flex-wrap items-start gap-4">
+						<Field.Root class="w-28">
+							<Field.Label for="assignment-type-short">Short code</Field.Label>
+							<Input
+								id="assignment-type-short"
+								type="text"
+								placeholder="e.g., SD"
+								maxlength={5}
+								bind:value={shortName}
+							/>
+							<Field.Description>Up to 5 letters</Field.Description>
+						</Field.Root>
+						<Field.Root class="w-auto">
+							<Field.Label for="assignment-type-color">Color</Field.Label>
+							<Input id="assignment-type-color" type="color" class="w-12 cursor-pointer" bind:value={color} />
+						</Field.Root>
+					</div>
+					<Field.Root>
+						<Field.Title id="assignment-type-to">Assigned to</Field.Title>
+						<div>
+							<ToggleGroup.Root
+								type="single"
+								variant="outline"
+								aria-labelledby="assignment-type-to"
+								bind:value={
+									() => assignTo,
+									(value) => {
+										if (value === 'personnel' || value === 'group') assignTo = value;
+									}
 								}
-							}
-						>
-							<ToggleGroup.Item value="personnel">Person</ToggleGroup.Item>
-							<ToggleGroup.Item value="group" disabled={groupLocked}>Group</ToggleGroup.Item>
-						</ToggleGroup.Root>
-					</div>
-					<Field.Description>
-						A Group assignment puts the Group name in the lane. Group assignments have no duty roster.
-					</Field.Description>
-				</Field.Root>
-				<div class="flex flex-col gap-3 rounded-lg border p-4">
-					<div class="flex items-start justify-between gap-4">
-						<div class="flex flex-col gap-0.5">
-							<Field.Label for="assignment-type-shown">Show on the calendar</Field.Label>
-							<p class="text-sm text-muted-foreground">
-								{#if !shown}
-									Duty planner only.
-								{:else if savedShown}
-									Lane {lanePosition} of {laneCount} under the dates.
-								{:else}
-									Adds lane {lanePosition} of {laneCount} under the dates.
-								{/if}
-							</p>
+							>
+								<ToggleGroup.Item value="personnel">Person</ToggleGroup.Item>
+								<ToggleGroup.Item value="group" disabled={groupLocked}>Group</ToggleGroup.Item>
+							</ToggleGroup.Root>
 						</div>
-						<Switch id="assignment-type-shown" bind:checked={shown} />
-					</div>
-					{#if shown}
-						<div class="flex flex-wrap items-center gap-4 text-xs text-muted-foreground" aria-hidden="true">
-							<div class="flex h-6.5 items-stretch overflow-hidden rounded-md border bg-card">
-								<span class="w-1" style:background-color={color}></span>
-								<span class="flex items-center px-2 text-xs font-medium text-foreground">{details.name || 'Lane'}</span>
-								<span class="w-12 border-l">
-									<AssignmentLaneCell
-										value={{
-											dateLabel: '',
-											typeName: details.name,
-											assignee: { short: sampleAssignee, full: sampleAssignee }
-										}}
-									/>
-								</span>
+						<Field.Description>
+							A Group assignment puts the Group name in the lane. Group assignments have no duty roster.
+						</Field.Description>
+					</Field.Root>
+					<div class="flex flex-col gap-3 rounded-lg border p-4">
+						<div class="flex items-start justify-between gap-4">
+							<div class="flex flex-col gap-0.5">
+								<Field.Label for="assignment-type-shown">Show on the calendar</Field.Label>
+								<p class="text-sm text-muted-foreground">
+									{#if !shown}
+										Duty planner only.
+									{:else if savedShown}
+										Lane {lanePosition} of {laneCount} under the dates.
+									{:else}
+										Adds lane {lanePosition} of {laneCount} under the dates.
+									{/if}
+								</p>
 							</div>
-							{#if details.shortName}
-								<span class="flex items-center gap-2">
-									<AssignmentCodeChip code={details.shortName} {color} />
-									Row marker
-								</span>
-							{/if}
+							<Switch id="assignment-type-shown" bind:checked={shown} />
 						</div>
+						{#if shown}
+							<div class="flex flex-wrap items-center gap-4 text-xs text-muted-foreground" aria-hidden="true">
+								<div class="flex h-6.5 items-stretch overflow-hidden rounded-md border bg-card">
+									<span class="w-1 bg-(--lane-color)" style:--lane-color={color}></span>
+									<span class="flex items-center px-2 text-xs font-medium text-foreground"
+										>{details.name || 'Lane'}</span
+									>
+									<span class="w-12 border-l">
+										<AssignmentLaneCell
+											value={{
+												dateLabel: '',
+												typeName: details.name,
+												assignee: { short: sampleAssignee, full: sampleAssignee }
+											}}
+										/>
+									</span>
+								</div>
+								{#if details.shortName}
+									<span class="flex items-center gap-2">
+										<AssignmentCodeChip code={details.shortName} {color} />
+										Row marker
+									</span>
+								{/if}
+							</div>
+						{/if}
+						{#if lanesNotice}
+							<p class="text-sm text-destructive" role="alert">{lanesNotice}</p>
+						{/if}
+					</div>
+					{#if isRoster}
+						<DutyRosterSection
+							bind:draft={rosterDraft}
+							{roster}
+							{groups}
+							{rankCatalog}
+							{today}
+							showProblems={triedSave}
+							startingNumbers={editing?.assignTo === 'personnel'
+								? { typeId: editing.id, shortName: editing.shortName, blocked: dirty }
+								: undefined}
+						/>
 					{/if}
-					{#if lanesNotice}
-						<p class="text-sm text-destructive" role="alert">{lanesNotice}</p>
-					{/if}
-				</div>
-				{#if isRoster}
-					<DutyRosterSection
-						bind:draft={rosterDraft}
-						{roster}
-						{groups}
-						{rankCatalog}
-						{today}
-						showProblems={triedSave}
-						startingNumbers={editing?.assignTo === 'personnel'
-							? { typeId: editing.id, shortName: editing.shortName, blocked: dirty }
-							: undefined}
-					/>
-				{/if}
-			</fieldset>
+				</fieldset>
+			</div>
 		</AppDialog.Body>
 		<AppDialog.Footer>
 			<Button variant="outline" onclick={onClose} disabled={saving.pending}>Cancel</Button>

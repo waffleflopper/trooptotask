@@ -115,7 +115,11 @@
 </script>
 
 {#snippet swatch(suggestion: Suggestion)}
-	<span class="size-3 shrink-0 rounded-sm" style:background-color={suggestion.color} aria-hidden="true"></span>
+	<span
+		class="size-3 shrink-0 rounded-sm bg-(--swatch-color)"
+		style:--swatch-color={suggestion.color}
+		aria-hidden="true"
+	></span>
 {/snippet}
 
 {#if open.length === 0}
@@ -133,12 +137,7 @@
 					{addLabel}
 				</Button>
 				{#if settingsLink && current}
-					<Button
-						variant="link"
-						size="none"
-						class="underline"
-						href={`/org/${current.orgUrlSegment}/calendar/settings?section=${kind}`}
-					>
+					<Button variant="link" size="none" href={`/org/${current.orgUrlSegment}/calendar/settings?section=${kind}`}>
 						Set up {noun} yourself
 					</Button>
 				{/if}

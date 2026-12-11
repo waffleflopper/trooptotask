@@ -184,9 +184,7 @@
 
 	<section class="flex flex-col gap-2" aria-labelledby="planner-only-heading">
 		<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-			<h4 id="planner-only-heading" class="eyebrow font-semibold">
-				Duty planner only
-			</h4>
+			<h4 id="planner-only-heading" class="eyebrow font-semibold">Duty planner only</h4>
 			<p class="text-sm text-muted-foreground">Still assigned and reported. Hidden from the calendar.</p>
 		</div>
 		{#if visiblePlannerOnly.length > 0}

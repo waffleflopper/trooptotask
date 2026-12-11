@@ -244,25 +244,27 @@
 											{...props}
 											variant="cell"
 											size="none"
-											class="group/range w-full justify-start gap-3 px-4 py-3 text-left whitespace-normal"
+											class="group/range w-full justify-start text-left whitespace-normal"
 											aria-label="{row.name}, {dayCount(row.days.length)} from {formatDisplayDate(
 												row.days[0].date
 											)} to {formatDisplayDate(row.days[row.days.length - 1].date)}"
 										>
-											<span class="w-16 shrink-0 font-heading text-xl leading-none font-bold tabular-nums">
-												{rangeDays(row.days)}
-											</span>
-											<span class="flex min-w-0 flex-1 flex-col gap-0.5">
-												<span class="text-sm font-medium break-words">{row.name}</span>
-												<span class="eyebrow">
-													{getDayName(first)} – {getDayName(last)} · {dayCount(row.days.length)}
+											<span class="flex min-w-0 flex-1 items-center gap-3 px-4 py-3">
+												<span class="w-16 shrink-0 font-heading text-xl leading-none font-bold tabular-nums">
+													{rangeDays(row.days)}
 												</span>
+												<span class="flex min-w-0 flex-1 flex-col gap-0.5">
+													<span class="text-sm font-medium break-words">{row.name}</span>
+													<span class="eyebrow">
+														{getDayName(first)} – {getDayName(last)} · {dayCount(row.days.length)}
+													</span>
+												</span>
+												<Badge variant="warning">Closure</Badge>
+												<ChevronRight
+													class="size-4 shrink-0 transition-transform group-data-[state=open]/range:rotate-90"
+													aria-hidden="true"
+												/>
 											</span>
-											<Badge variant="warning">Closure</Badge>
-											<ChevronRight
-												class="size-4 shrink-0 transition-transform group-data-[state=open]/range:rotate-90"
-												aria-hidden="true"
-											/>
 										</Button>
 									{/snippet}
 								</Collapsible.Trigger>
@@ -310,7 +312,7 @@
 					<ClosureComposer bind:this={composerView} onClose={closeComposer} onDismiss={dismissComposer} />
 				{/key}
 			{/if}
-			<Card.Root class="flex flex-wrap items-center gap-3 px-4 py-3">
+			<Card.Root class="flex flex-wrap items-center">
 				<div class="flex min-w-48 flex-1 flex-col gap-1">
 					<Card.Title>Federal holidays</Card.Title>
 					<Card.Description>Restore the standard list for {defaultYears}. Custom closures are kept.</Card.Description>
@@ -326,11 +328,7 @@
 			<Collapsible.Root>
 				<Collapsible.Trigger>
 					{#snippet child({ props })}
-						<Button
-							{...props}
-							variant="outline"
-							class="group/past w-full justify-start gap-2 border-dashed text-left font-normal text-muted-foreground"
-						>
+						<Button {...props} variant="outline" class="group/past w-full justify-start text-left">
 							<ChevronRight
 								class="size-4 shrink-0 transition-transform group-data-[state=open]/past:rotate-90"
 								aria-hidden="true"
@@ -344,8 +342,10 @@
 						</Button>
 					{/snippet}
 				</Collapsible.Trigger>
-				<Collapsible.Content class="flex flex-col gap-5 pt-5">
-					{@render monthGroups(past.months)}
+				<Collapsible.Content>
+					<div class="flex flex-col gap-5 pt-5">
+						{@render monthGroups(past.months)}
+					</div>
 				</Collapsible.Content>
 			</Collapsible.Root>
 		{/if}
@@ -373,20 +373,22 @@
 				{/if}
 			</AppDialog.Description>
 		</AppDialog.Header>
-		<AppDialog.Body class="grid gap-4">
-			<fieldset class="contents" disabled={saving.pending}>
-				<div class="grid gap-2">
-					<Label for="edit-closure-name">Name</Label>
-					<Input id="edit-closure-name" type="text" bind:value={editSpecialName} />
-				</div>
-				<div class="grid gap-2">
-					<Label for="edit-closure-type">Type</Label>
-					<NativeSelect id="edit-closure-type" bind:value={editSpecialType}>
-						<option value="org-closure">Closure</option>
-						<option value="federal-holiday">Federal Holiday</option>
-					</NativeSelect>
-				</div>
-			</fieldset>
+		<AppDialog.Body>
+			<div class="grid gap-4">
+				<fieldset class="contents" disabled={saving.pending}>
+					<div class="grid gap-2">
+						<Label for="edit-closure-name">Name</Label>
+						<Input id="edit-closure-name" type="text" bind:value={editSpecialName} />
+					</div>
+					<div class="grid gap-2">
+						<Label for="edit-closure-type">Type</Label>
+						<NativeSelect id="edit-closure-type" bind:value={editSpecialType}>
+							<option value="org-closure">Closure</option>
+							<option value="federal-holiday">Federal Holiday</option>
+						</NativeSelect>
+					</div>
+				</fieldset>
+			</div>
 		</AppDialog.Body>
 		<AppDialog.Footer>
 			<Button variant="outline" onclick={closeEditClosureDialog} disabled={saving.pending}>Cancel</Button>

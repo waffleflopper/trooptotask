@@ -38,7 +38,7 @@
 
 	let { draft = $bindable(), roster, groups, rankCatalog, today, showProblems, startingNumbers }: Props = $props();
 
-	const SEGMENT = 'h-auto min-h-8 flex-1 shrink whitespace-normal py-1';
+	const SEGMENT = 'h-auto min-h-8 flex-1 shrink whitespace-normal';
 
 	const WEEKEND_HELP: Record<WeekendMode, string> = {
 		same: 'One rotation for every day. Pick Separate count when weekends should rotate on their own.',
@@ -333,7 +333,7 @@
 								</Popover.Trigger>
 								<Popover.Content
 									align="end"
-									class="max-h-80 w-72 max-w-(--bits-popover-content-available-width) overflow-y-auto p-3"
+									class="max-h-80 w-72 max-w-(--bits-popover-content-available-width) overflow-y-auto"
 								>
 									<Popover.Header>
 										<Popover.Title>{pool.length} {pool.length === 1 ? 'person' : 'people'} on this roster</Popover.Title
@@ -369,7 +369,6 @@
 					<Button
 						variant="ghost"
 						size="icon-sm"
-						class="rounded-full"
 						aria-label={`Reinstate ${person ? personShortName(person) : 'this person'}`}
 						onclick={() => (draft.excusals = draft.excusals.filter(({ personId }) => personId !== excusal.personId))}
 					>
@@ -387,7 +386,7 @@
 					align="start"
 					role="dialog"
 					aria-label="Excuse someone"
-					class="w-80 max-w-(--bits-popover-content-available-width) gap-3 p-3"
+					class="w-80 max-w-(--bits-popover-content-available-width)"
 				>
 					<Field.Group>
 						<Field.Root>

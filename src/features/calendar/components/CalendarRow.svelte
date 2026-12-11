@@ -84,44 +84,43 @@
 	onpointerdown={onPressDay && pressDay}
 	class="personnel-row relative grid h-full w-full min-w-[calc(var(--calendar-personnel-column-width)+(var(--calendar-cell-width)*var(--dates-count)))] items-stretch [grid-template-columns:var(--calendar-personnel-column-width)_repeat(var(--dates-count),minmax(var(--calendar-cell-width),1fr))]"
 >
-	<Button
-		variant="cell"
-		size="none"
-		class="sticky left-0 z-3 h-full justify-start gap-2 border-r border-b border-border bg-card px-2 py-1 text-left sm:px-3"
-		onclick={() => onPersonClick?.(person)}
-	>
-		<span class="min-w-8 shrink-0 eyebrow font-semibold text-primary sm:min-w-10">
-			{person.rank}
-		</span>
-		<div class="flex min-w-0 flex-col overflow-hidden">
-			<span class="flex min-w-0 items-center gap-1.5">
-				<span class="overflow-hidden text-sm font-semibold text-ellipsis whitespace-nowrap text-foreground"
-					>{person.lastName}, {person.firstName}</span
-				>
-				{#if onboarding}
-					<span class="size-2 shrink-0 rounded-sm bg-primary" title="Active onboarding"></span>
-				{/if}
-				{#if loss}
-					<span
-						class={[
-							'shrink-0 rounded-md px-1 py-px eyebrow leading-tight font-semibold',
-							loss.triggerType === 'ETS' ? 'bg-warning-muted text-warning-foreground' : 'bg-muted text-muted-foreground'
-						]}
-						data-testid="loss-indicator-{person.id}"
-						title="{loss.triggerType} in {loss.daysRemaining} day{loss.daysRemaining === 1 ? '' : 's'}"
-						>{loss.triggerType === 'ETS' ? 'ETS' : 'PCS'}</span
-					>
-				{/if}
-			</span>
-			{#if showPersonnelRoles && person.clinicRole}
-				<span
-					class="overflow-hidden eyebrow text-ellipsis whitespace-nowrap max-sm:hidden"
-				>
-					{person.clinicRole}
+	<div class="sticky left-0 z-3 h-full border-r border-b border-border bg-card">
+		<Button variant="cell" size="none" class="size-full justify-start" onclick={() => onPersonClick?.(person)}>
+			<span class="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left sm:px-3">
+				<span class="min-w-8 shrink-0 eyebrow font-semibold text-primary sm:min-w-10">
+					{person.rank}
 				</span>
-			{/if}
-		</div>
-	</Button>
+				<span class="flex min-w-0 flex-col overflow-hidden">
+					<span class="flex min-w-0 items-center gap-1.5">
+						<span class="overflow-hidden text-sm font-semibold text-ellipsis whitespace-nowrap text-foreground"
+							>{person.lastName}, {person.firstName}</span
+						>
+						{#if onboarding}
+							<span class="size-2 shrink-0 rounded-sm bg-primary" title="Active onboarding"></span>
+						{/if}
+						{#if loss}
+							<span
+								class={[
+									'shrink-0 rounded-md px-1 py-px eyebrow leading-tight font-semibold',
+									loss.triggerType === 'ETS'
+										? 'bg-warning-muted text-warning-foreground'
+										: 'bg-muted text-muted-foreground'
+								]}
+								data-testid="loss-indicator-{person.id}"
+								title="{loss.triggerType} in {loss.daysRemaining} day{loss.daysRemaining === 1 ? '' : 's'}"
+								>{loss.triggerType === 'ETS' ? 'ETS' : 'PCS'}</span
+							>
+						{/if}
+					</span>
+					{#if showPersonnelRoles && person.clinicRole}
+						<span class="overflow-hidden eyebrow text-ellipsis whitespace-nowrap max-sm:hidden">
+							{person.clinicRole}
+						</span>
+					{/if}
+				</span>
+			</span>
+		</Button>
+	</div>
 	{#each days as day, index (day.dateKey)}
 		<CalendarDayCell
 			tone={dayTone({ ...day, onboarding: tintCells })}

@@ -86,7 +86,7 @@ month and long-range views.
   inside the loaded months sends no request, a week in an unloaded month requests that month once, and one that
   straddles the loaded edge requests only its missing days.
 - `calendar-first-load`: the first load shows a skeleton shaped like the page: the title row and toolbar at their loaded
-  heights, then a week of day cards below 641px and a seven-column grid from there up.
+  heights, then a week of day cards below 640px and a seven-column grid from there up.
 - `calendar-refresh`: a refresh of the same Organization keeps the grid, an open status dialog and its typed note,
   and a Week or Agenda past the workspace's months stays mounted at its scroll offset while one range read revalidates
   its days; see [workspace refresh](README.md#workspace-refresh). The Duty planner and Bulk status `Add` share
@@ -335,7 +335,7 @@ sub-groups` on, the Group by day grid lists each top-level Group with its sub-gr
 20. **Lane display.** As `calendarConfigure` on Calendar September 2026 at 1440x900, 1024x768 and 390x844, record the
     `[data-lane-kind]` lanes and the date-header rects. Choose `Display` → `Show Days`, reload and read
     `$V rows user_org_preferences orgA`: `calendar.showDaysLane` is false for this user alone, the Days lane is gone, the
-    person rows move up by exactly its height (26px, 24px under 641px), the header rects are unchanged, and weekends,
+    person rows move up by exactly its height (26px, 24px under 640px), the header rects are unchanged, and weekends,
     the September 15 closure and the September 18 holiday keep their tint in the headers and the rows. Turn it back on:
     the row offset returns to zero. Repeat for `Show Assignments` (the assignment lanes go) and `Show Events &
 Suspenses` with a suspense due in the month (the Events lane and the header diamonds go, the legend loses

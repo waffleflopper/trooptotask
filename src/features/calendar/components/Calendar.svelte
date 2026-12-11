@@ -376,7 +376,7 @@
 {/snippet}
 
 <div
-	class="calendar flex flex-1 flex-col overflow-hidden rounded-lg border bg-card text-card-foreground [--calendar-cell-width:30px] [--calendar-personnel-column-width:160px] max-[641px]:[--calendar-cell-width:32px] max-[641px]:[--calendar-personnel-column-width:120px]"
+	class="calendar flex flex-1 flex-col overflow-hidden rounded-lg border bg-card text-card-foreground [--calendar-cell-width:calc(var(--spacing)*7.5)] [--calendar-personnel-column-width:calc(var(--spacing)*40)] max-sm:[--calendar-cell-width:calc(var(--spacing)*8)] max-sm:[--calendar-personnel-column-width:calc(var(--spacing)*30)]"
 	style:--dates-count={dates.length}
 >
 	<CalendarHeader
@@ -388,26 +388,25 @@
 		{scrollbarWidth}
 	/>
 
-	<div
-		class="calendar-body flex-1 overflow-auto overscroll-contain [-webkit-overflow-scrolling:touch]"
-		bind:this={calendarBodyEl}
-		onscroll={handleScroll}
-	>
+	<div class="calendar-body flex-1 overflow-auto overscroll-contain" bind:this={calendarBodyEl} onscroll={handleScroll}>
 		<div class="calendar-grid flex min-h-full min-w-full flex-col">
 			{#if rosterEmpty}
-				<CalendarRosterEmpty reason={rosterEmpty} class="min-h-52 border-0" {personnelHref} {onClearFilters} />
+				<CalendarRosterEmpty reason={rosterEmpty} class="min-h-52" {personnelHref} {onClearFilters} />
 			{:else}
 				<div
-					class="relative min-w-[calc(var(--calendar-personnel-column-width)+(var(--calendar-cell-width)*var(--dates-count)))]"
-					style:height={`${rosterLayout.totalHeight}px`}
+					class="relative h-(--roster-height) min-w-[calc(var(--calendar-personnel-column-width)+(var(--calendar-cell-width)*var(--dates-count)))]"
+					style:--roster-height="{rosterLayout.totalHeight}px"
 				>
 					{#if stuckBand}
 						<div
-							class="sticky top-0 z-6 h-0"
-							style:transform={`translateY(${stuckBand.offset}px)`}
+							class="sticky top-0 z-6 h-0 translate-y-(--band-offset)"
+							style:--band-offset="{stuckBand.offset}px"
 							data-testid="calendar-stuck-band"
 						>
-							<div class="virtual-row virtual-row--group w-full" style:height={`${stuckBand.row.height}px`}>
+							<div
+								class="virtual-row virtual-row--group h-(--row-height) w-full"
+								style:--row-height="{stuckBand.row.height}px"
+							>
 								{@render groupHeader(stuckBand.row)}
 							</div>
 						</div>
@@ -415,12 +414,12 @@
 					{#each visibleRosterRows as row (row.key)}
 						<div
 							class={[
-								'virtual-row absolute top-0 left-0 w-full overflow-clip',
+								'virtual-row absolute top-0 left-0 h-(--row-height) w-full translate-y-(--row-top) overflow-clip',
 								row.type === 'person' && 'virtual-row--person',
 								row.type === 'group' && 'virtual-row--group'
 							]}
-							style:transform={`translateY(${row.top}px)`}
-							style:height={`${row.height}px`}
+							style:--row-top="{row.top}px"
+							style:--row-height="{row.height}px"
 						>
 							{#if row.type === 'group'}
 								{@render groupHeader(row)}

@@ -10,9 +10,7 @@
 	};
 
 	export interface MonthPickerStyle {
-		variant?: 'ghost' | 'outline';
-		size?: 'default' | 'sm';
-		class?: string;
+		look?: 'title' | 'toolbar';
 	}
 
 	export interface PeriodControls {
@@ -47,6 +45,14 @@
 	let pickerOpen = $state(false);
 	let pickerTrigger = $state<HTMLElement | null>(null);
 	let pickerPosition = $state({ left: 0, top: 0 });
+	const pickerAttributes = $derived({
+		'data-testid': TITLE_TEST_IDS[view],
+		disabled,
+		'aria-expanded': pickerOpen,
+		'aria-haspopup': 'dialog' as const,
+		onmousedown: (event: MouseEvent) => event.stopPropagation(),
+		onclick: togglePicker
+	});
 
 	function togglePicker() {
 		if (!pickerOpen && container && pickerTrigger) {
@@ -75,20 +81,15 @@
 </script>
 
 {#snippet monthPicker(style: MonthPickerStyle = {})}
-	<Button
-		bind:ref={pickerTrigger}
-		variant={style.variant ?? 'ghost'}
-		size={style.size}
-		class={style.class}
-		data-testid={TITLE_TEST_IDS[view]}
-		{disabled}
-		aria-expanded={pickerOpen}
-		aria-haspopup="dialog"
-		onmousedown={(event: MouseEvent) => event.stopPropagation()}
-		onclick={togglePicker}
-	>
-		{period.title}
-	</Button>
+	{#if style.look === 'toolbar'}
+		<Button bind:ref={pickerTrigger} variant="outline" size="sm" {...pickerAttributes}>
+			{period.title}
+		</Button>
+	{:else}
+		<Button bind:ref={pickerTrigger} variant="ghost" size="none" class="-mx-2 h-auto" {...pickerAttributes}>
+			<span class="px-2 py-0.5 font-heading text-3xl font-semibold tracking-tight">{period.title}</span>
+		</Button>
+	{/if}
 {/snippet}
 
 {#snippet previous()}
@@ -122,7 +123,11 @@
 <div bind:this={container} class="relative shrink-0">
 	{@render layout({ monthPicker, previous, next, today })}
 	{#if pickerOpen}
-		<div class="absolute z-50" style:left="{pickerPosition.left}px" style:top="{pickerPosition.top}px">
+		<div
+			class="absolute top-(--picker-top) left-(--picker-left) z-50"
+			style:--picker-left="{pickerPosition.left}px"
+			style:--picker-top="{pickerPosition.top}px"
+		>
 			<MonthYearPicker
 				year={anchor.getFullYear()}
 				month={anchor.getMonth()}

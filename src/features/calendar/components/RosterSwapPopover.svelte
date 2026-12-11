@@ -146,36 +146,34 @@
 		align={isMobile.current ? 'start' : 'center'}
 		sideOffset={6}
 		collisionPadding={8}
-		class="max-h-(--bits-popover-content-available-height) w-84 max-w-(--bits-popover-content-available-width) gap-0 overflow-y-auto p-0"
+		class="max-h-(--bits-popover-content-available-height) w-84 max-w-(--bits-popover-content-available-width) overflow-y-auto"
 		role="dialog"
 		aria-label={`Swap ${typeName}, ${dayLabel(dateKey)}`}
 		tabindex={-1}
 		onOpenAutoFocus={focusContent}
 		onCloseAutoFocus={returnFocus}
 	>
-		<Popover.Header class="gap-1.5 border-b px-4 pt-3.5 pb-3">
+		<Popover.Header>
 			<p class="eyebrow font-semibold">
 				{typeName} · {dayLabel(dateKey)}
 			</p>
-			<Popover.Title class="font-heading text-xl leading-tight font-bold tracking-wide uppercase">
+			<Popover.Title>
 				Swap {holder.prefix}
 				{holder.name}
 			</Popover.Title>
-			<Popover.Description class="text-sm leading-snug text-muted-foreground">
+			<Popover.Description>
 				Trade this day for another day on the roster. Nothing changes until you press Swap days.
 			</Popover.Description>
 		</Popover.Header>
 
-		<section class="grid gap-2 border-b px-4 py-3" aria-labelledby="swap-days">
-			<p id="swap-days" class="eyebrow font-semibold">
-				Swap with
-			</p>
+		<section class="grid gap-2 border-b pb-3" aria-labelledby="swap-days">
+			<p id="swap-days" class="eyebrow font-semibold">Swap with</p>
 			<div class="h-52 overflow-y-auto" aria-busy={status === 'loading'}>
 				{#if status === 'loading'}
 					<div class="grid gap-2.5" role="status" aria-label="Loading days to swap with">
 						{#each { length: 5 }, row (row)}
 							<div class="flex h-7 items-center gap-2">
-								<Skeleton class="size-4 rounded-full" />
+								<Skeleton class="size-4" />
 								<Skeleton class="h-3.5 w-16" />
 								<Skeleton class="h-3.5 w-24" />
 							</div>
@@ -192,7 +190,7 @@
 					</p>
 				{:else if options}
 					<RadioGroup.Root
-						class="-mx-2 gap-0.5"
+						class="-mx-2"
 						aria-labelledby="swap-days"
 						disabled={committing}
 						bind:value={() => chosenDate ?? '', choose}
@@ -223,7 +221,7 @@
 			</div>
 		</section>
 
-		<section class="grid h-44 content-start gap-1.5 overflow-y-auto border-b px-4 py-3" aria-live="polite">
+		<section class="grid h-44 content-start gap-1.5 overflow-y-auto border-b pb-3" aria-live="polite">
 			{#if notice}
 				<p class="text-sm text-destructive-text" role="alert">{notice}</p>
 			{/if}
@@ -256,7 +254,7 @@
 			{/if}
 		</section>
 
-		<footer class="flex flex-wrap items-center justify-end gap-2 px-4 py-3">
+		<footer class="flex flex-wrap items-center justify-end gap-2">
 			<Button variant="ghost" size="sm" disabled={committing} onclick={dismiss}>Cancel</Button>
 			<Button size="sm" disabled={!canSwap} aria-busy={committing} onclick={swap}>Swap days</Button>
 		</footer>

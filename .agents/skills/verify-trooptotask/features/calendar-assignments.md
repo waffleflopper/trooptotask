@@ -235,7 +235,7 @@ action and keep its page ID. The date format in every name is the browser's en-G
 
 8. **Calendar lanes and duty picker.** As `calendarOperate` on Calendar September 2026 at 1280x800 light and at 390x844
    dark, capture the lanes under the dates: `Verification Staff Duty`, `Verification Group Duty`, then `Days`. Each
-   assignment lane's label shows its color, name and `N open` or `Full`. Lane rows are 26px tall, 24px under 641px. The
+   assignment lane's label shows its color, name and `N open` or `Full`. Lane rows are 26px tall, 24px under 640px. The
    Days lane names `Verification Unit Closure` on September 15. Click Staff's September 15 day, named
    `Verification Staff Duty for Tuesday, September 15, 2026: SPC Able, Synthetic, unavailable: Verification Leave 14–16 Sept. Edit assignments`
    (the cell shows a warning icon above `ABLE` on a destructive tint, and the lane summary reads
@@ -296,7 +296,7 @@ Verification Leave 14–16 Sept.` with `Back` focused and `Assign anyway`, and `
    header stays sticky while the body scrolls, the current month opens scrolled so today's row is in view at both
    combinations without scripted scrolling, and at 390 the `Conflicts` panel sits below the table with
    `Roster · count today` under it. Open days offer a compact dashed `+ Assign` chip, not a full-width button. Read the
-   rows' computed treatment: weekend rows are tinted, past rows are at opacity 0.7, today's row has its own fill. Then
+   rows' computed treatment: rows carry no weekend, past or today tint (the Today label and `aria-current` mark today). Then
    press `Previous month` to September 2026 and record the closure day (September 15): a tint with its name inline
    beside the weekday, and the two conflict cells on it (a destructive left border and an `ON <status dates>` line),
    with the `Conflicts` heading in the destructive tone beside its count. With the keyboard, focus

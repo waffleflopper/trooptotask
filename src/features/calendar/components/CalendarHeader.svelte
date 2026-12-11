@@ -26,7 +26,11 @@
 </script>
 
 <div class="sticky top-0 z-10 bg-card">
-	<div class="overflow-hidden" bind:this={dateHeadersEl} style:padding-right={`${scrollbarWidth}px`}>
+	<div
+		class="overflow-hidden pr-(--scrollbar-width)"
+		bind:this={dateHeadersEl}
+		style:--scrollbar-width="{scrollbarWidth}px"
+	>
 		<div
 			class="grid w-full min-w-[calc(var(--calendar-personnel-column-width)+(var(--calendar-cell-width)*var(--dates-count)))] grid-cols-[var(--calendar-personnel-column-width)_repeat(var(--dates-count),minmax(var(--calendar-cell-width),1fr))]"
 		>

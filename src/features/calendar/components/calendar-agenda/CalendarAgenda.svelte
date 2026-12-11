@@ -50,21 +50,13 @@
 </script>
 
 {#if rosterEmpty}
-	<CalendarRosterEmpty
-		reason={rosterEmpty}
-		class="min-h-52 rounded-lg border bg-card"
-		{personnelHref}
-		{onClearFilters}
-	/>
+	<CalendarRosterEmpty reason={rosterEmpty} class="min-h-52" {personnelHref} {onClearFilters} />
 {:else}
-	<div
-		class="min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]"
-		data-testid="calendar-agenda"
-	>
+	<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-testid="calendar-agenda">
 		<ol class="mx-auto flex w-full max-w-3xl flex-col gap-3">
 			{#each days as day (day.dateKey)}
 				<li data-date={day.dateKey}>
-					<AgendaDayCard today={day.today}>
+					<AgendaDayCard>
 						{#snippet header()}
 							<h3 class="font-heading text-sm font-bold text-foreground">{formatWeekdayDayMonth(day.dateKey)}</h3>
 							{#if day.today}
@@ -87,9 +79,7 @@
 										data-person-id={entry.person.id}
 									>
 										<span class="flex min-w-0 items-baseline gap-2 sm:w-52 sm:shrink-0">
-											<span
-												class="min-w-8 shrink-0 eyebrow font-semibold text-primary"
-											>
+											<span class="min-w-8 shrink-0 eyebrow font-semibold text-primary">
 												{entry.person.rank}
 											</span>
 											<span class="truncate text-sm font-semibold text-foreground">
@@ -100,18 +90,20 @@
 											{#each entry.statuses as span (span.entry.id)}
 												{@const selected =
 													popoverEntry?.personId === entry.person.id && popoverEntry.entryId === span.entry.id}
-												<Button
-													variant="ghost"
-													size="none"
-													class={['h-auto rounded-md p-0', selected && 'ring-2 ring-foreground ring-offset-1']}
-													aria-label={`${personFullName(entry.person)}, ${statusLabel(span)}`}
-													aria-haspopup="dialog"
-													aria-expanded={selected}
-													data-entry-id={span.entry.id}
-													onclick={(event) => onOpenEntry?.(entry.person, span.entry, event.currentTarget)}
-												>
-													<CalendarStatusBadge statusType={span.status}>{statusLabel(span)}</CalendarStatusBadge>
-												</Button>
+												<span class={['rounded-lg', selected && 'ring-2 ring-foreground ring-offset-1']}>
+													<Button
+														variant="ghost"
+														size="none"
+														class="h-auto"
+														aria-label={`${personFullName(entry.person)}, ${statusLabel(span)}`}
+														aria-haspopup="dialog"
+														aria-expanded={selected}
+														data-entry-id={span.entry.id}
+														onclick={(event) => onOpenEntry?.(entry.person, span.entry, event.currentTarget)}
+													>
+														<CalendarStatusBadge statusType={span.status}>{statusLabel(span)}</CalendarStatusBadge>
+													</Button>
+												</span>
 											{/each}
 											{#each entry.duties as duty (duty.assignment.id)}
 												{#snippet dutyContent()}
@@ -124,12 +116,9 @@
 												{/snippet}
 												{#if onDutyClick}
 													<Button
-														variant="ghost"
+														variant={duty.conflict ? 'destructive' : 'ghost'}
 														size="sm"
-														class={[
-															'h-auto min-h-6 max-w-full flex-wrap justify-start gap-1.5 py-0.5 whitespace-normal',
-															duty.conflict && 'bg-destructive/10 text-destructive-text'
-														]}
+														class="h-auto min-h-6 max-w-full flex-wrap justify-start whitespace-normal"
 														aria-label={`${dutyLabel(entry, duty, day)}. Edit assignments`}
 														data-assignment-id={duty.assignment.id}
 														onclick={() => onDutyClick(day.date)}
@@ -157,7 +146,7 @@
 							<div class="border-t">
 								<Button
 									variant="ghost"
-									class="h-11 w-full justify-start rounded-none px-3 text-muted-foreground"
+									class="h-11 w-full justify-start"
 									aria-label={`Add status for ${formatDayMonth(day.dateKey)}`}
 									onclick={() => onAddStatus(day.date)}
 								>

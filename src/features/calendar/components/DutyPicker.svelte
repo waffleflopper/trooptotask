@@ -155,18 +155,18 @@
 		customAnchor={anchor}
 		align="start"
 		collisionPadding={8}
-		class="max-h-(--bits-popover-content-available-height) w-80 max-w-(--bits-popover-content-available-width) gap-0 p-0"
+		class="max-h-(--bits-popover-content-available-height) w-80 max-w-(--bits-popover-content-available-width)"
 		role="dialog"
 		aria-label={`${typeName}, ${dateTitle}`}
 		aria-describedby={describedBy}
 		onOpenAutoFocus={focusSearch}
 		onCloseAutoFocus={returnFocus}
 	>
-		<Popover.Header class="px-3 pt-3 pb-1">
+		<Popover.Header>
 			<p class="eyebrow font-semibold">{typeName}</p>
 			<Popover.Title>{dateTitle}</Popover.Title>
 			{#if replacing}
-				<Popover.Description id="duty-picker-replacing" class="text-xs">
+				<Popover.Description id="duty-picker-replacing">
 					A pick here re-picks the later roster days too. To change only this day, click the name in the planner.
 				</Popover.Description>
 			{/if}
@@ -203,12 +203,10 @@
 				</div>
 			</div>
 		{:else}
-			<Command.Root class="min-h-0 rounded-lg!" label={findLabel} filter={dutySearchScore}>
+			<Command.Root class="min-h-0" label={findLabel} filter={dutySearchScore}>
 				<Command.Input placeholder={findLabel} bind:value={search} />
 				{#if counts?.status === 'loading'}
-					<p class="px-3 pt-1.5 eyebrow" role="status">
-						Loading roster counts…
-					</p>
+					<p class="px-3 pt-1.5 eyebrow" role="status">Loading roster counts…</p>
 				{:else if counts?.status === 'error' || counts?.stale}
 					<div class="flex items-center justify-between gap-2 px-3 pt-1.5" role="alert">
 						<p class="text-xs text-destructive-text">Roster counts could not be loaded.</p>
@@ -237,50 +235,47 @@
 						{/each}
 					</div>
 				{:else}
-					<Command.List class={['max-h-80 min-h-0', pending && 'pointer-events-none opacity-60']} aria-busy={pending}>
-						<Command.Empty>{emptyMessage}</Command.Empty>
-						{#each visibleOptions as option (option.id)}
-							{@const person = option.kind === 'personnel' ? option : null}
-							<Command.Item
-								value={option.id}
-								keywords={[option.label, person?.prefix ?? '']}
-								aria-label={accessibleName(option)}
-								data-checked={option.current}
-								onSelect={() => choose(option)}
-							>
-								{#if person?.prefix}
-									<span class="w-9 shrink-0 eyebrow font-semibold"
-										>{person.prefix}</span
-									>
-								{/if}
-								<span class="flex min-w-0 flex-1 flex-col">
-									<span class={['truncate', person?.unavailable ? 'text-muted-foreground' : 'font-medium']}
-										>{option.label}</span
-									>
-									{#if person?.unavailable}
-										<span class="truncate eyebrow text-destructive">{person.unavailable}</span>
+					<div class={[pending && 'pointer-events-none opacity-60']}>
+						<Command.List class="max-h-80 min-h-0" aria-busy={pending}>
+							<Command.Empty>{emptyMessage}</Command.Empty>
+							{#each visibleOptions as option (option.id)}
+								{@const person = option.kind === 'personnel' ? option : null}
+								<Command.Item
+									value={option.id}
+									keywords={[option.label, person?.prefix ?? '']}
+									aria-label={accessibleName(option)}
+									data-checked={option.current}
+									onSelect={() => choose(option)}
+								>
+									{#if person?.prefix}
+										<span class="w-9 shrink-0 eyebrow font-semibold">{person.prefix}</span>
 									{/if}
-									{#if person?.countUnavailable}
-										<span class="truncate eyebrow">Count unavailable</span
+									<span class="flex min-w-0 flex-1 flex-col">
+										<span class={['truncate', person?.unavailable ? 'text-muted-foreground' : 'font-medium']}
+											>{option.label}</span
 										>
-									{:else if person?.offRoster}
-										<span class="truncate eyebrow"
-											>Not on this roster</span
+										{#if person?.unavailable}
+											<span class="truncate eyebrow text-destructive">{person.unavailable}</span>
+										{/if}
+										{#if person?.countUnavailable}
+											<span class="truncate eyebrow">Count unavailable</span>
+										{:else if person?.offRoster}
+											<span class="truncate eyebrow">Not on this roster</span>
+										{/if}
+									</span>
+									{#if person?.count !== undefined}
+										<span
+											class={[
+												'shrink-0 font-mono text-xs tabular-nums',
+												person.unavailable ? 'text-muted-foreground' : 'font-semibold'
+											]}
+											aria-hidden="true">{person.count}</span
 										>
 									{/if}
-								</span>
-								{#if person?.count !== undefined}
-									<span
-										class={[
-											'shrink-0 font-mono text-xs tabular-nums',
-											person.unavailable ? 'text-muted-foreground' : 'font-semibold'
-										]}
-										aria-hidden="true">{person.count}</span
-									>
-								{/if}
-							</Command.Item>
-						{/each}
-					</Command.List>
+								</Command.Item>
+							{/each}
+						</Command.List>
+					</div>
 				{/if}
 			</Command.Root>
 		{/if}
@@ -301,9 +296,9 @@
 				{/if}
 				{#if onClear}
 					<Button
-						variant="ghost"
+						variant="destructive"
 						size="sm"
-						class="w-full justify-start text-destructive-text"
+						class="w-full justify-start"
 						disabled={pending}
 						onclick={() => run(onClear)}
 					>

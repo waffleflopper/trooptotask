@@ -518,9 +518,9 @@
 				containerClass="max-h-[calc(100dvh-15rem)] min-h-64 overflow-y-auto"
 				aria-busy={loading}
 			>
-				<Table.Header class="sticky top-0 z-10 bg-card shadow-[0_1px_0_var(--color-border)]">
-					<Table.Row class="bg-muted/40 hover:bg-muted/40">
-						<Table.Head scope="col" class="w-40 eyebrow">Date</Table.Head>
+				<Table.Header class="sticky top-0 z-10">
+					<Table.Row>
+						<Table.Head scope="col" class="w-40">Date</Table.Head>
 						{#each table.columns as column (column.type.id)}
 							<Table.Head scope="col" class="min-w-44">
 								<div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5">
@@ -528,9 +528,7 @@
 										<AssignmentCodeChip code={column.type.shortName} color={column.type.color} size="row" />
 									</div>
 									<span class="truncate text-sm font-semibold" title={column.type.name}>{column.type.name}</span>
-									<span
-										class="col-start-2 row-start-2 truncate eyebrow"
-									>
+									<span class="col-start-2 row-start-2 truncate eyebrow">
 										{loading ? 'Loading' : `${column.filledDays} of ${column.totalDays} days`}{column.type.assignTo ===
 										'group'
 											? ' · group'
@@ -564,21 +562,11 @@
 				</Table.Header>
 				<Table.Body>
 					{#each table.rows as row (row.dateKey)}
-						<Table.Row
-							class={[
-								row.weekend && 'bg-muted/50',
-								row.specialDayName && 'bg-warning-muted/60',
-								row.today && 'bg-primary/10 shadow-[inset_3px_0_0_var(--color-primary)]',
-								row.past && 'opacity-70 focus-within:opacity-100 hover:opacity-100'
-							]}
-							aria-current={row.today ? 'date' : undefined}
-							{@attach row.today ? scrollToToday : undefined}
-						>
-							<Table.Head scope="row" class="h-auto font-normal">
+						<Table.Row aria-current={row.today ? 'date' : undefined} {@attach row.today ? scrollToToday : undefined}>
+							<Table.Head scope="row" class="h-auto">
 								<div class="flex items-baseline gap-2">
 									<span class="w-6 text-sm font-semibold tabular-nums">{row.day}</span>
-									<span class="eyebrow">{row.weekday}</span
-									>
+									<span class="eyebrow">{row.weekday}</span>
 									{#if row.today}
 										<span class="eyebrow font-semibold text-primary">Today</span>
 									{/if}
@@ -591,21 +579,14 @@
 							</Table.Head>
 							{#each row.cells as cell, index (cell.typeId)}
 								{@const column = table.columns[index]}
-								<Table.Cell
-									class={!loading && cell.conflict ? 'border-l-2 border-l-destructive bg-destructive/10' : undefined}
-								>
+								<Table.Cell>
 									{#if loading}
 										<Skeleton class="h-8 w-full" />
 									{:else}
 										<Button
-											variant={cell.assignee ? 'ghost' : 'outline'}
+											variant={cell.conflict ? 'destructive' : cell.assignee ? 'ghost' : 'outline'}
 											size="sm"
-											class={[
-												cell.assignee
-													? 'h-auto min-h-8 w-full justify-start gap-1.5 px-2 py-1 text-left'
-													: 'border-dashed text-primary',
-												cell.conflict && 'text-destructive-text hover:bg-destructive/15'
-											]}
+											class={cell.assignee ? 'h-auto min-h-8 w-full justify-start text-left' : undefined}
 											disabled={locked}
 											data-duty-slot={assignmentSlotKey(cell.dateKey, cell.typeId)}
 											aria-label={cellLabel(column, row, cell)}
@@ -621,9 +602,7 @@
 												<span class="grid min-w-0">
 													<span class="flex items-baseline gap-1.5">
 														{#if cell.assignee.prefix}
-															<span class="eyebrow font-semibold"
-																>{cell.assignee.prefix}</span
-															>
+															<span class="eyebrow font-semibold">{cell.assignee.prefix}</span>
 														{/if}
 														<span class="truncate font-medium">{cell.assignee.name}</span>
 													</span>

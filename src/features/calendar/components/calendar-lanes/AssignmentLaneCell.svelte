@@ -41,28 +41,32 @@
 	<Button
 		variant="cell"
 		size="none"
-		class={[
-			'size-full min-w-0 overflow-hidden px-px eyebrow font-semibold hover:bg-primary/10',
-			value.assignee
-				? value.unavailable
-					? 'bg-destructive/10 text-destructive-text'
-					: 'text-foreground'
-				: 'text-primary'
-		]}
+		class="size-full min-w-0 overflow-hidden"
 		aria-label={value.assignee
 			? `${value.typeName} for ${value.dateLabel}: ${assigneeName}. Edit assignments`
 			: `Assign ${value.typeName} for ${value.dateLabel}`}
 		{title}
 		onclick={(event) => (value.assignee ? value.edit?.() : value.open?.(event.currentTarget))}
 	>
-		{#if value.assignee}
-			{@render name(value.assignee)}
-		{:else}
-			<span
-				class="flex h-4 w-5 items-center justify-center rounded-md border border-dashed border-primary text-xs leading-none"
-				aria-hidden="true">+</span
-			>
-		{/if}
+		<span
+			class={[
+				'flex size-full min-w-0 items-center justify-center overflow-hidden px-px eyebrow font-semibold',
+				value.assignee
+					? value.unavailable
+						? 'bg-destructive/10 text-destructive-text'
+						: 'text-foreground'
+					: 'text-primary'
+			]}
+		>
+			{#if value.assignee}
+				{@render name(value.assignee)}
+			{:else}
+				<span
+					class="flex h-4 w-5 items-center justify-center rounded-md border border-dashed border-primary text-xs leading-none"
+					aria-hidden="true">+</span
+				>
+			{/if}
+		</span>
 	</Button>
 {:else if value.assignee}
 	<span

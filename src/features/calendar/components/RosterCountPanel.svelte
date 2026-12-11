@@ -24,7 +24,6 @@
 
 	const COLLAPSED_ROWS = 10;
 	const TRACK_NAMES = { all: null, weekday: 'Weekdays', weekend: 'Weekends & holidays' } as const;
-	const headClass = 'eyebrow font-normal';
 
 	const type = $derived(types.find((candidate) => candidate.id === typeId));
 	let expanded = $derived.by(() => {
@@ -105,38 +104,42 @@
 				class="table-fixed"
 				containerClass="max-h-96 overflow-y-auto"
 			>
-				<Table.Header class="sticky top-0 z-10 bg-card shadow-[0_1px_0_var(--color-border)]">
-					<Table.Row class="bg-muted hover:bg-muted">
-						<Table.Head scope="col" class={headClass}>{trackName ?? 'Up next'}</Table.Head>
-						<Table.Head scope="col" class={[headClass, 'w-18 text-right']}>Count</Table.Head>
+				<Table.Header class="sticky top-0 z-10">
+					<Table.Row>
+						<Table.Head scope="col">{trackName ?? 'Up next'}</Table.Head>
+						<Table.Head scope="col" class="w-18 text-right">Count</Table.Head>
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
 					{#each shown(standing) as entry (entry.personId)}
 						{@const person = personById.get(entry.personId)}
 						{@const today = roster.todayAssignee === entry.personId}
-						<Table.Row class={['h-9.5', entry.effect && 'text-muted-foreground']}>
-							<Table.Head scope="row" class="h-auto font-normal break-words whitespace-normal">
+						<Table.Row class="h-9.5">
+							<Table.Head scope="row" class="h-auto break-words whitespace-normal">
 								<span class="flex items-baseline gap-1.25">
 									{#if person?.rank}
 										<span class="eyebrow">{person.rank}</span>
 									{/if}
-									<span class={entry.effect ? '' : 'font-medium'}>{person?.lastName ?? 'Outside your roster'}</span>
+									<span class={entry.effect ? 'text-muted-foreground' : 'font-medium'}
+										>{person?.lastName ?? 'Outside your roster'}</span
+									>
 								</span>
 							</Table.Head>
-							<Table.Cell class="text-right font-mono text-xs tabular-nums">
-								{#if entry.effect}
-									<span
-										title="{entry.effect.reason}, count {entry.effect.code === 'A' ? 'holds' : 'runs'}"
-										aria-hidden="true">{entry.effect.code} {entry.count}</span
-									>
-									<span class="sr-only">{entry.count}, {entry.effect.code}: {entry.effect.reason}</span>
-								{:else if today}
-									<span class="text-xs font-semibold tracking-wider text-primary uppercase">Today</span>
-									<span class="sr-only">, count {entry.count}</span>
-								{:else}
-									{entry.count}
-								{/if}
+							<Table.Cell class="text-right">
+								<div class="font-mono text-xs tabular-nums">
+									{#if entry.effect}
+										<span
+											title="{entry.effect.reason}, count {entry.effect.code === 'A' ? 'holds' : 'runs'}"
+											aria-hidden="true">{entry.effect.code} {entry.count}</span
+										>
+										<span class="sr-only">{entry.count}, {entry.effect.code}: {entry.effect.reason}</span>
+									{:else if today}
+										<span class="text-xs font-semibold tracking-wider text-primary uppercase">Today</span>
+										<span class="sr-only">, count {entry.count}</span>
+									{:else}
+										{entry.count}
+									{/if}
+								</div>
 							</Table.Cell>
 						</Table.Row>
 					{/each}

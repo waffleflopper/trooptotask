@@ -61,7 +61,7 @@
 <CalendarPeriodNavigation {view} {anchor} {onAnchorChange} {onToday}>
 	{#snippet layout({ monthPicker, previous, next, today })}
 		{#snippet title()}
-			{@render monthPicker({ class: '-mx-2 h-auto px-2 py-0.5 [font:inherit]' })}
+			{@render monthPicker()}
 		{/snippet}
 		{#snippet navigation()}
 			<div class="flex items-center gap-1.5">

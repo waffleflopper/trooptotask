@@ -13,7 +13,7 @@
 	const uid = $props.id();
 </script>
 
-<div class="[--calendar-lane-height:26px] max-[641px]:[--calendar-lane-height:24px]">
+<div class="[--calendar-lane-height:calc(var(--spacing)*6.5)] max-sm:[--calendar-lane-height:calc(var(--spacing)*6)]">
 	{#each lanes as lane, laneIndex (lane.key)}
 		{@const labelId = `${uid}-lane-${laneIndex}-label`}
 		{@const summaryId = `${uid}-lane-${laneIndex}-summary`}
@@ -22,14 +22,17 @@
 			aria-labelledby={labelId}
 			aria-describedby={summaryId}
 			data-lane-kind={lane.kind}
-			style:height={lane.rows && lane.rows > 1 ? `calc(var(--calendar-lane-height) * ${lane.rows} - 8px)` : undefined}
-			class="relative grid h-(--calendar-lane-height) w-full min-w-[calc(var(--calendar-personnel-column-width)+(var(--calendar-cell-width)*var(--dates-count)))] grid-cols-[var(--calendar-personnel-column-width)_repeat(var(--dates-count),minmax(var(--calendar-cell-width),1fr))]"
+			style:--lane-height={lane.rows && lane.rows > 1
+				? `calc(var(--calendar-lane-height) * ${lane.rows} - var(--spacing) * 2)`
+				: undefined}
+			class="relative grid h-[var(--lane-height,var(--calendar-lane-height))] w-full min-w-[calc(var(--calendar-personnel-column-width)+(var(--calendar-cell-width)*var(--dates-count)))] grid-cols-[var(--calendar-personnel-column-width)_repeat(var(--dates-count),minmax(var(--calendar-cell-width),1fr))]"
 		>
 			<div
 				class="sticky left-0 z-3 flex min-w-0 items-center gap-2 border-r border-b bg-card px-3 eyebrow font-semibold sm:px-4"
 			>
 				{#if lane.color}
-					<span class="size-2 shrink-0 rounded-sm" style:background-color={lane.color} aria-hidden="true"></span>
+					<span class="size-2 shrink-0 rounded-sm bg-(--lane-color)" style:--lane-color={lane.color} aria-hidden="true"
+					></span>
 				{/if}
 				<span id={labelId} class="min-w-0 truncate text-foreground">{lane.label}</span>
 				{#if lane.detail && lane.detailHref}
@@ -53,9 +56,8 @@
 			{#if lane.track.shape === 'span'}
 				{#each lane.track.segments as segment, segmentIndex (segmentIndex)}
 					<div
-						class="absolute inset-0 z-1 min-w-0"
-						style:grid-row="1"
-						style:grid-column={`${segment.start + 2} / ${segment.end + 3}`}
+						class="absolute inset-0 z-1 col-(--segment-columns) row-start-1 min-w-0"
+						style:--segment-columns={`${segment.start + 2} / ${segment.end + 3}`}
 					>
 						<lane.track.Segment value={segment.value} />
 					</div>

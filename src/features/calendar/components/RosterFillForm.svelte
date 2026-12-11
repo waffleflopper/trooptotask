@@ -111,7 +111,7 @@
 	}
 </script>
 
-<Field.Group class="gap-3">
+<Field.Group>
 	<Field.Root>
 		<Field.Label for={`roster-fill-from-${typeId}`}>Open days</Field.Label>
 		<div class="flex items-center gap-2">
@@ -146,10 +146,7 @@
 </Field.Group>
 
 <div class="-mx-3 border-y bg-muted/30" aria-live="polite" aria-busy={plan.status === 'loading'}>
-	<div
-		class="grid grid-cols-[3.5rem_minmax(0,1fr)_2.5rem] px-3 pt-2 pb-1 eyebrow"
-		aria-hidden="true"
-	>
+	<div class="grid grid-cols-[3.5rem_minmax(0,1fr)_2.5rem] px-3 pt-2 pb-1 eyebrow" aria-hidden="true">
 		<span>Day</span>
 		<span>Next up</span>
 		<span class="text-right">Count</span>
@@ -206,8 +203,8 @@
 			<div class="px-3 pb-2 pl-[calc(3.5rem+0.75rem)]">
 				<Button
 					variant="link"
-					size="sm"
-					class="h-auto p-0"
+					size="none"
+					class="h-auto"
 					aria-expanded={expanded}
 					onclick={() => (expanded = !expanded)}
 				>

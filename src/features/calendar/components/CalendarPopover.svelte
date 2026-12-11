@@ -158,7 +158,7 @@
 		align="start"
 		collisionPadding={8}
 		hideWhenDetached
-		class="w-85 max-w-(--bits-popover-content-available-width) gap-0 p-0"
+		class="w-85 max-w-(--bits-popover-content-available-width)"
 		role="dialog"
 		aria-label={label}
 		onCloseAutoFocus={returnFocus}
@@ -166,31 +166,32 @@
 		onkeydown={pressShortcut}
 	>
 		{#if quickAdd}
-			<Popover.Header class="px-3 pt-3 pb-2">
+			<Popover.Header>
 				<p class="eyebrow font-semibold">
 					Add status · {quickAdd.range}
 				</p>
-				<Popover.Title class="font-body text-sm leading-snug font-semibold">
+				<Popover.Title>
 					{quickAdd.person.rank}
 					{quickAdd.person.lastName}, {quickAdd.person.firstName} · {quickAdd.days}
 					{quickAdd.days === 1 ? 'day' : 'days'}
 				</Popover.Title>
 			</Popover.Header>
 			{#if statusTypes.length === 0}
-				<div class="px-3 pb-3 text-sm text-muted-foreground"><CalendarTypesEmptyState kind="status" /></div>
+				<div class="text-sm text-muted-foreground"><CalendarTypesEmptyState kind="status" /></div>
 			{:else}
-				<ul class="flex max-h-72 flex-col overflow-y-auto px-1.5 pb-1.5" aria-label="Status types">
+				<ul class="flex max-h-72 flex-col overflow-y-auto" aria-label="Status types">
 					{#each listedStatusTypes as status (status.id)}
 						{@const key = shortcutsAtOpen.indexOf(status.id) + 1}
 						<li>
 							<Button
 								variant="ghost"
-								class="w-full justify-start gap-2 px-1.5"
+								class="w-full justify-start"
 								disabled={saving}
 								aria-keyshortcuts={key > 0 ? String(key) : undefined}
 								onclick={() => create(status.id)}
 							>
-								<span class="size-2.5 shrink-0 rounded-sm" style:background-color={status.color}></span>
+								<span class="size-2.5 shrink-0 rounded-sm bg-(--status-color)" style:--status-color={status.color}
+								></span>
 								<span class="min-w-0 flex-1 truncate text-left">{status.name}</span>
 								{#if key > 0}
 									<kbd class="font-mono text-xs text-muted-foreground" aria-hidden="true">{key}</kbd>
@@ -200,10 +201,10 @@
 					{/each}
 				</ul>
 			{/if}
-			<div class="flex items-center border-t px-1.5 py-1.5">
+			<div class="flex items-center border-t pt-2.5">
 				<Button
 					variant="ghost"
-					class="min-w-0 flex-1 justify-start px-1.5 text-muted-foreground"
+					class="min-w-0 flex-1 justify-start"
 					onclick={() =>
 						onEdit({
 							kind: 'create',
@@ -217,15 +218,18 @@
 				<kbd class="px-1.5 font-mono text-xs text-muted-foreground" aria-hidden="true">Esc</kbd>
 			</div>
 		{:else if entry}
-			<Popover.Header class="gap-1 px-3.5 pt-3.5 pb-3">
+			<Popover.Header>
 				<p class="flex items-start gap-1.5 eyebrow">
-					<span class="mt-0.5 size-2.5 shrink-0 rounded-sm" style:background-color={entry.status.color}></span>
+					<span
+						class="mt-0.5 size-2.5 shrink-0 rounded-sm bg-(--status-color)"
+						style:--status-color={entry.status.color}
+					></span>
 					<span class="min-w-0">
 						<span class="font-semibold">{entry.status.name}</span>
 						<span class="text-muted-foreground">· {personName}</span>
 					</span>
 				</p>
-				<Popover.Title class="font-body text-sm leading-snug font-semibold">
+				<Popover.Title>
 					{shortRangeLabel(entry.start, entry.end)} · {spanDays(entry)}
 					{spanDays(entry) === 1 ? 'day' : 'days'}
 				</Popover.Title>
@@ -234,7 +238,7 @@
 				{/if}
 			</Popover.Header>
 			{#if entryEditable}
-				<div class="flex items-center gap-2 border-t px-3.5 py-2.5">
+				<div class="flex items-center gap-2 border-t pt-2.5">
 					{#if confirmingRemove}
 						<p class="min-w-0 flex-1 text-sm">
 							Remove {entry.status.name}, {shortRangeLabel(entry.start, entry.end)}?
@@ -253,32 +257,31 @@
 							Remove
 						</Button>
 						{#if anchorHasResizeGrips}
-							<span class="ml-auto eyebrow max-sm:hidden">
-								Drag ends to resize
-							</span>
+							<span class="ml-auto eyebrow max-sm:hidden"> Drag ends to resize </span>
 						{/if}
 					{/if}
 				</div>
 			{/if}
 		{:else}
-			<Popover.Header class="px-3 pt-3 pb-2">
+			<Popover.Header>
 				<p class="eyebrow font-semibold">
 					{personName}
 				</p>
-				<Popover.Title class="font-body text-sm leading-snug font-semibold">
+				<Popover.Title>
 					{overflow.length} more entries
 				</Popover.Title>
 			</Popover.Header>
-			<ul class="flex flex-col px-1.5 pb-1.5">
+			<ul class="flex flex-col">
 				{#each overflow as span (span.entry.id)}
 					<li>
 						<Button
 							variant="ghost"
-							class="h-auto w-full justify-start gap-2 px-1.5 py-1.5 text-left whitespace-normal"
+							class="h-auto w-full justify-start text-left whitespace-normal"
 							aria-haspopup="dialog"
 							onclick={() => onOpenEntry(span.entry.id)}
 						>
-							<span class="size-2.5 shrink-0 rounded-sm" style:background-color={span.status.color}></span>
+							<span class="size-2.5 shrink-0 rounded-sm bg-(--status-color)" style:--status-color={span.status.color}
+							></span>
 							<span class="min-w-0 flex-1">{describeSpan(span)}</span>
 						</Button>
 					</li>

@@ -1,0 +1,77 @@
+# Design rules
+
+Read this when a `shadcn/*` lint error points you here. Robert approved these rules. The lint config enforces them.
+
+## Why the rules exist
+
+The app looked inconsistent because every feature invented its own sizes, button looks and colors. The lint rules now carry the design system. A screen is correct when it uses the shared components and tokens as they are. A component gets a variant only when the meaning applies app wide (an emphasis level, destructive, link, a size step), never for one feature or one page's taste.
+
+## How to fix a violation
+
+1. Use an existing variant, size, token or scale class.
+2. If nothing fits, conform. Take the standard look and accept the visual change. Small shifts are fine. Overflow, clipping, misalignment and unreadable contrast are bugs, so fix those by truncating, abbreviating or wrapping.
+3. Never add an entry to `eslint-suppressions.json`. It only shrinks.
+4. Never add a variant, size, class exception or lint override without Robert's approval.
+
+Every PR that changes a screen carries before and after screenshots.
+
+## Type
+
+These are targets. The type scale lands in a later PR, so a size that still passes lint today may fail after it.
+
+- Four app sizes by role. `text-xs` (12px) for meta such as captions, timestamps and badges. `text-sm` (14px) for body, helper text, controls and table cells. `text-xl` (20px) for titles of panels, sheets, cards and sections. `text-3xl` (30px) for page headings and headline stats.
+- No other Tailwind text size. No micro size. Text that was 9px or 10px moves to `text-xs`, and a grid that overflows gets truncation or an abbreviation.
+- `text-base` (16px) stays only inside inputs in `src/lib/components/ui` so iOS does not zoom.
+- One display size, 48px, for the dashboard date and public hero text.
+- `eyebrow` is the one label style, defined once in `src/app.css` (mono, uppercase, muted, 11px, 0.08em tracking). Do not make eyebrow variants.
+- Fonts. `font-heading` is Barlow Condensed for headings. `font-body` is Source Serif 4 for body text and is the document default. `font-mono` is IBM Plex Mono for eyebrows and data. `font-serif` points at Source Serif 4.
+
+## Components
+
+All of these are targets, each landing in a later PR.
+
+- Button variants are `default`, `accent`, `outline`, `ghost`, `destructive` and `link`. `accent` (amber) is the single main call to action on app, public and auth pages. No `secondary`, `ghost-destructive` or `destructive-solid`.
+- Button sizes are `sm`, `default`, `lg`, `icon-sm`, `icon` and `none`. No `xs`, `icon-xs`, `icon-lg`, compact, inline or brand sizes.
+- Dialogs and sheets share one header, body and footer look with 20px titles. The help drawer is a standard light sheet.
+- Tables use one standard cell padding plus `density="compact"`. No per-table padding.
+- `CalendarDayCell` owns weekend, holiday and today shading and the today mark. Calendar views use it.
+- The operational matrix has one built-in look inside `ui/`. Report pages use it too.
+- Feature wrappers (section nav count badge, onboarding packet accordion, fact row, report option list) use plain `Badge`, `Accordion` and `Label` with no new variants. They stay out of `ui/`.
+
+## Inline styles
+
+Do not set `style="..."` for appearance. Pass a dynamic value as a CSS custom property and read it in a class. User-picked colors go the same way.
+
+```svelte
+<div class="h-2 w-(--bar-width) rounded-full bg-primary" style:--bar-width="{pct}%"></div>
+```
+
+## Arbitrary values
+
+Use Tailwind v4 scale classes. `w-[440px]` becomes `w-110`, `p-[13px]` becomes `p-3.25`, and the lint message names the replacement. Whole-pixel and rem values always have one.
+
+Still allowed outside `src/lib/components/ui`:
+
+- Grid templates, such as `grid-cols-[minmax(0,1fr)_auto]` and `grid-rows-[auto_1fr]`.
+- Values that contain `calc(` or `var(`, such as `top-[calc(var(--banner-height,0px)+4rem)]`.
+
+## Dark surfaces
+
+Dark areas are dark-theme islands. The dark tokens apply to any element marked dark, and standard components inside it inherit them. Do not create `chrome-*` variants or hand-pick dark colors. Dark stays on the sidebar, top bar, bulk action bar, public pages and auth pages. This lands in a later PR.
+
+## Approved exceptions
+
+Every exception is in `eslint.config.js`. This is the complete list.
+
+| Exception | Reason |
+| --- | --- |
+| `no-restyle` allows `layout` and `truncate` | Placement and truncation are not appearance. |
+| `no-arbitrary-values` allows `grid-cols-*`, `grid-rows-*` | Grid templates have no scale equivalent. |
+| `no-arbitrary-values` allows `*calc(*` and `*var(*` | Computed and token-driven values have no scale equivalent. |
+| `no-unknown-classes` allows `cn-*`, `toaster`, `calendar`, `calendar-body`, `calendar-grid`, `virtual-row`, `virtual-row--*`, `personnel-row` | Marker classes from shadcn-svelte components and svelte-sonner, and hooks that verify-trooptotask recipes select on. None carry styles. |
+| `no-restyle`, `no-arbitrary-values` and `require-static-classes` are off in `src/lib/components/ui/**` | Components own their appearance. |
+| `eslint-suppressions.json` | Temporary baseline of old violations. Burn-down PRs shrink it and a final PR deletes it. |
+
+## Proposing a new exception
+
+Do not add one yourself. Tell Robert what you need, the screen it affects, and why the standard look fails. If Robert approves, add it to `eslint.config.js` and to the table above with its reason in the same PR.

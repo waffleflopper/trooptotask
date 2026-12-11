@@ -1619,7 +1619,7 @@ describe('server auth hook', () => {
 
 		expect(await settled(handle({ event, resolve }))).toMatchObject({ status: 500 });
 
-		expect(getUser).toHaveBeenCalledWith();
+		expect(getUser).toHaveBeenCalledWith(passwordSessionToken('user-1'));
 		expect(rpc).toHaveBeenCalledWith('is_user_suspended', { check_user_id: 'user-1' });
 		expect(resolve).not.toHaveBeenCalled();
 	});
@@ -1632,7 +1632,7 @@ describe('server auth hook', () => {
 
 		const response = await handle({ event, resolve });
 
-		expect(getUser).toHaveBeenCalledWith();
+		expect(getUser).toHaveBeenCalledWith(passwordSessionToken('user-1'));
 		expect(rpc).toHaveBeenCalledWith('is_user_suspended', { check_user_id: 'user-1' });
 		expect(response.status).toBe(302);
 		expect(response.headers.get('Location')).toBe('/suspended');
@@ -1650,7 +1650,7 @@ describe('server auth hook', () => {
 		const locals = (event as unknown as { locals: App.Locals }).locals;
 
 		expect(response.status).toBe(200);
-		expect(getUser).toHaveBeenCalledWith();
+		expect(getUser).toHaveBeenCalledWith(passwordSessionToken('user-1'));
 		expect(locals.user?.id).toBe('user-1');
 		expect(locals.session?.user.id).toBe('user-1');
 		expect(locals.session?.access_token).toBe(passwordSessionToken('user-1'));
@@ -1674,7 +1674,7 @@ describe('server auth hook', () => {
 	});
 
 	it('clears Supabase auth cookies when the authenticated user does not match verified claims', async () => {
-		const { handle, event, resolve, rpc, deleteCookie } = await createAuthenticatedHookHarness(
+		const { handle, event, resolve, deleteCookie } = await createAuthenticatedHookHarness(
 			{
 				data: false,
 				error: null
@@ -1685,7 +1685,7 @@ describe('server auth hook', () => {
 		expect(await settled(handle({ event, resolve }))).toMatchObject({ status: 303 });
 
 		expect(deleteCookie).toHaveBeenCalledWith('sb-example-auth-token', { path: '/' });
-		expect(rpc).not.toHaveBeenCalled();
+		expect(event.locals.user).toBeNull();
 		expect(resolve).not.toHaveBeenCalled();
 	});
 });

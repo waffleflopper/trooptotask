@@ -86,7 +86,7 @@ const appHandle: Handle = async ({ event, resolve }) => {
 		supabase: event.locals.supabase,
 		cookies: event.cookies,
 		supabaseUrl: PUBLIC_SUPABASE_URL,
-		isLogout: event.url.pathname === '/auth/logout',
+		pathname: event.url.pathname,
 		userStorage: requestUserStorage
 	});
 	if (identity.status === 'unavailable') {
@@ -97,7 +97,7 @@ const appHandle: Handle = async ({ event, resolve }) => {
 				: 'Unable to confirm sign-out. Please try again.'
 		);
 	}
-	const { session, user } = identity;
+	const { session, user, suspension } = identity;
 	event.locals.session = session;
 	event.locals.user = user;
 	const admission = await readIdentityAdmission({
@@ -112,7 +112,8 @@ const appHandle: Handle = async ({ event, resolve }) => {
 			method: event.request.method,
 			accept: event.request.headers.get('accept'),
 			isDataRequest: event.isDataRequest
-		})
+		}),
+		suspension
 	});
 	if (admission.status === 'unavailable') return new Response(admission.message, { status: admission.code });
 	if (admission.status === 'redirect') {

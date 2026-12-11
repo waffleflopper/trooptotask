@@ -1,6 +1,8 @@
 import type { Cookies } from '@sveltejs/kit';
 import type { Session, User } from '@supabase/supabase-js';
 import type { SupabaseClient } from '$lib/server/database';
+import { readAccountSuspension } from './accountSuspension.server';
+import { skipsSuspensionCheck } from './admission.server';
 import { getPendingAuthFlowCookieName, isPasswordAuthenticatedSession, readAuthSessionMarker } from './mfaGate.server';
 import {
 	buildTrustedUserFromClaims,
@@ -11,7 +13,7 @@ import {
 } from './supabaseSession.server';
 
 type RequestSessionResult =
-	| { status: 'resolved'; session: Session | null; user: User | null }
+	| { status: 'resolved'; session: Session | null; user: User | null; suspension?: Promise<boolean | null> }
 	| { status: 'unavailable'; reason: 'lifetime' | 'revocation' };
 
 const STALE_SUPABASE_AUTH_ERROR_CODES = new Set([
@@ -53,15 +55,16 @@ export async function readIdentitySession({
 	supabase,
 	cookies,
 	supabaseUrl,
-	isLogout,
+	pathname,
 	userStorage
 }: {
 	supabase: SupabaseClient;
 	cookies: Cookies;
 	supabaseUrl: string;
-	isLogout: boolean;
+	pathname: string;
 	userStorage: { setItem(key: string, value: string): void | Promise<void> };
 }): Promise<RequestSessionResult> {
+	const isLogout = pathname === '/auth/logout';
 	const storageKey = getSupabaseAuthStorageKey(supabaseUrl);
 	const hasAuthCookie = hasSupabaseAuthCookie(
 		cookies.getAll().map(({ name }) => name),
@@ -118,7 +121,14 @@ export async function readIdentitySession({
 		return { status: 'resolved', session: null, user: null };
 	}
 
-	const { data: userData, error: userError } = await supabase.auth.getUser().catch((error) => {
+	// A JWT keeps getUser outside the auth lock, which the database reads below would otherwise wait on.
+	const userRead = supabase.auth.getUser(session.access_token);
+	const lifetimeRead = isLogout ? null : readSessionLifetime(supabase, session.access_token);
+	const suspension = skipsSuspensionCheck(pathname)
+		? undefined
+		: readAccountSuspension({ supabase }, claimsData.claims.sub);
+
+	const { data: userData, error: userError } = await userRead.catch((error) => {
 		if (isStaleSupabaseAuthError(error)) {
 			clearSupabaseAuthCookies(cookies, storageKey);
 			return { data: null, error };
@@ -133,8 +143,8 @@ export async function readIdentitySession({
 		}
 		return { status: 'resolved', session: null, user: null };
 	}
-	if (!isLogout) {
-		const lifetime = await readSessionLifetime(supabase, session.access_token);
+	if (lifetimeRead) {
+		const lifetime = await lifetimeRead;
 		if (lifetime === 'unavailable') return { status: 'unavailable', reason: 'lifetime' };
 		if (lifetime === 'expired') {
 			const revoked = await supabase.auth.admin.signOut(session.access_token, 'global').catch(() => null);
@@ -157,6 +167,8 @@ export async function readIdentitySession({
 		return { status: 'resolved', session: null, user: null };
 	}
 
+	// getUser(jwt) skips the flag getUser() sets, so the MFA assurance check would warn on reading this verified stored user.
+	(supabase.auth as unknown as { suppressGetSessionWarning: boolean }).suppressGetSessionWarning = true;
 	await userStorage.setItem(`${storageKey}-user`, JSON.stringify({ user: authenticatedUser }));
-	return { status: 'resolved', session: trustedSession, user };
+	return { status: 'resolved', session: trustedSession, user, ...(suspension && { suspension }) };
 }

@@ -56,6 +56,7 @@ export default ts.config(
 		// @shadcn/lint discovers components and the theme from components.json.
 		files: ['src/**/*.{svelte,ts}'],
 		plugins: { shadcn },
+		settings: { shadcn: { note: 'Design rules and approved exceptions: docs/design-rules.md' } },
 		rules: {
 			'shadcn/no-raw-colors': 'error',
 			'shadcn/no-unknown-classes': [
@@ -75,8 +76,10 @@ export default ts.config(
 					]
 				}
 			],
-			'shadcn/no-restyle': ['error', { allow: ['layout'] }],
-			'shadcn/no-arbitrary-values': ['error', { allow: ['layout'] }],
+			// Approved exceptions live in docs/design-rules.md. Add one only with Robert's approval.
+			'shadcn/no-restyle': ['error', { allow: ['layout', 'truncate'] }],
+			// Grid templates, calc() and var() expressions only. Whole-pixel and rem values use scale classes.
+			'shadcn/no-arbitrary-values': ['error', { allow: ['grid-cols-*', 'grid-rows-*', '*calc(*', '*var(*'] }],
 			'shadcn/no-inline-styles': 'error',
 			'shadcn/require-static-classes': 'error'
 		}

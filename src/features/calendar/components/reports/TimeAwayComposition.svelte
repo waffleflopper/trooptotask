@@ -68,7 +68,7 @@
 					class="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)_3.25rem] items-center gap-x-3 gap-y-1 py-1.5 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_3.5rem]"
 				>
 					<div class="min-w-0" style="padding-left: {row.level}rem">
-						<p class="truncate font-serif text-[15px] font-medium">{row.label}</p>
+						<p class="truncate font-body text-[15px] font-medium">{row.label}</p>
 						<p class="font-mono text-[11px] text-muted-foreground">
 							{row.people}
 							{row.people === 1 ? 'person' : 'people'}

@@ -46,7 +46,7 @@
 					style:color={group.statusTextColor}>{group.statusName}</span
 				>
 				<span class="font-heading text-2xl leading-none font-bold sm:text-center">{group.people.length}</span>
-				<span class="col-span-2 min-w-0 font-serif text-[15px] leading-6 [overflow-wrap:anywhere] sm:col-span-1">
+				<span class="col-span-2 min-w-0 font-body text-[15px] leading-6 [overflow-wrap:anywhere] sm:col-span-1">
 					{(expanded.has(group.statusTypeId) ? group.people : group.people.slice(0, NAMES_SHOWN))
 						.map((away) => personShortName(away.person))
 						.join(' · ')}

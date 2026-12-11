@@ -73,7 +73,7 @@
 </script>
 
 <div
-	class="min-h-dvh bg-background font-body text-foreground lg:grid lg:grid-cols-[minmax(0,min(600px,42vw))_minmax(0,1fr)] lg:grid-rows-[1fr_auto]"
+	class="min-h-dvh bg-background text-foreground lg:grid lg:grid-cols-[minmax(0,min(600px,42vw))_minmax(0,1fr)] lg:grid-rows-[1fr_auto]"
 >
 	<header
 		class="flex flex-col bg-chrome px-6 pt-6 pb-10 text-chrome-text sm:px-10 lg:col-start-1 lg:row-start-1 lg:border-r lg:border-chrome-border lg:px-12 lg:pt-10 lg:pb-10 xl:px-16"

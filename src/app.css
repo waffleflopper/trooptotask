@@ -17,7 +17,7 @@
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* Four text sizes by role plus one display size. Every other text-<size> class is undefined, so lint rejects it. */
+/* Four text sizes by role plus two display sizes. Every other text-<size> class is undefined, so lint rejects it. */
 @theme {
 	--text-*: initial;
 	--text-xs: 0.75rem;
@@ -32,6 +32,8 @@
 	--text-3xl--line-height: calc(2.25 / 1.875);
 	--text-display: 3rem;
 	--text-display--line-height: 1;
+	--text-hero: 5rem;
+	--text-hero--line-height: 0.9;
 }
 
 @theme inline {

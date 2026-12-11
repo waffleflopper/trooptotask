@@ -35,8 +35,8 @@
 	class={cn('flex max-h-56 flex-col gap-0.5 overflow-y-auto rounded-md border border-border p-1', className)}
 >
 	{#each options as option (option.id)}
-		<div class="rounded-md px-2 py-1.5 transition-colors hover:bg-muted">
-			<Label class="cursor-pointer">
+		<div class="relative rounded-md px-2 py-1.5 transition-colors hover:bg-muted">
+			<Label class="cursor-pointer after:absolute after:inset-0">
 				<Checkbox
 					bind:checked={
 						() => selectedIds.has(option.id), (checked) => checked !== selectedIds.has(option.id) && onToggle(option.id)

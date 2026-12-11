@@ -128,7 +128,7 @@
 			menuItems: [showSubGroupsToggle()]
 		}
 	]);
-	const EYEBROW = 'font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase';
+	const EYEBROW = 'eyebrow';
 	const BAND = 'grid grid-cols-[minmax(0,1fr)] border-t-2 border-foreground pt-6';
 	const LEDGER = 'grid gap-x-7 gap-y-9 sm:grid-cols-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:gap-0';
 	const LEDGER_COLUMN = 'min-w-0 lg:border-l lg:border-border lg:px-7 lg:first:border-l-0 lg:first:pl-0';
@@ -169,7 +169,7 @@
 			{/if}
 
 			{#if strengthNote}
-				<section class="{BAND} gap-[18px]" aria-label="Strength" data-dashboard-band="strength">
+				<section class="{BAND} gap-4.5" aria-label="Strength" data-dashboard-band="strength">
 					<h2 class={EYEBROW}>Bottom line · Today</h2>
 					<p class="text-sm text-muted-foreground">{strengthNote}</p>
 				</section>
@@ -180,12 +180,12 @@
 					aria-busy={!model}
 					data-dashboard-band="strength"
 				>
-					<div class="grid min-w-0 content-start gap-[18px]">
+					<div class="grid min-w-0 content-start gap-4.5">
 						<h2 class={EYEBROW}>Bottom line · Today</h2>
 						{#if model}
 							<BottomLine line={model.strength.bottomLine} statusById={model.strength.statusById} />
 						{:else}
-							<div class="grid gap-[18px]" aria-hidden="true">
+							<div class="grid gap-4.5" aria-hidden="true">
 								<div class="flex items-end gap-4">
 									<Skeleton class="h-24 w-28" />
 									<div class="grid gap-2 pb-1">
@@ -204,11 +204,11 @@
 										</div>
 									{/each}
 								</div>
-								<Skeleton class="h-4 w-[80%]" />
+								<Skeleton class="h-4 w-4/5" />
 							</div>
 						{/if}
 					</div>
-					<div class="grid min-w-0 content-start gap-[18px]">
+					<div class="grid min-w-0 content-start gap-4.5">
 						<div class="relative">
 							<h2 class={EYEBROW}>Available · next 14 days</h2>
 							{#if model?.strength.groups.hasSubGroups}
@@ -218,7 +218,7 @@
 							{/if}
 						</div>
 						{#if model && parts}
-							<div class="grid gap-[18px]" bind:this={forecast}>
+							<div class="grid gap-4.5" bind:this={forecast}>
 								<StrengthForecast
 									band={model.strength}
 									today={model.today}
@@ -238,16 +238,16 @@
 							</div>
 						{:else}
 							<div
-								class="grid content-start gap-[18px]"
-								style:min-height="var({FORECAST_HEIGHT_VARIABLE}, 0px)"
+								class="grid min-h-(--forecast-min-height) content-start gap-4.5"
+								style:--forecast-min-height="var({FORECAST_HEIGHT_VARIABLE}, 0px)"
 								aria-hidden="true"
 							>
-								<Skeleton class="h-7 w-[60%]" />
+								<Skeleton class="h-7 w-3/5" />
 								<div class="grid grid-cols-14 items-end gap-1.5 border-b border-border">
 									{#each { length: 14 }, index (index)}
 										<div class="grid gap-1.5 px-1.5 pt-2">
 											<Skeleton class="mx-auto h-5 w-5" />
-											<Skeleton class="h-[131px] w-full rounded-[1px]" />
+											<Skeleton class="h-32.75 w-full" />
 										</div>
 									{/each}
 								</div>
@@ -277,7 +277,7 @@
 						title="Most urgent first"
 					>
 						{#snippet action()}
-							<p class="font-mono text-[11px] tracking-[0.04em] text-muted-foreground">Act here, or open the page</p>
+							<p class="font-mono text-xs tracking-wider text-muted-foreground">Act here, or open the page</p>
 						{/snippet}
 					</PageShell.SectionHeader>
 					{#if parts && model}
@@ -305,7 +305,7 @@
 								<block.component {model} />
 							{/each}
 						{:else}
-							<div class="grid gap-[18px]" aria-hidden="true">
+							<div class="grid gap-4.5" aria-hidden="true">
 								<div class="grid border-t border-border">
 									{#each { length: 3 }, index (index)}
 										<div class="flex h-11 items-center gap-3 border-b border-border">
@@ -317,7 +317,7 @@
 								</div>
 								<div class="grid border-t border-border">
 									{#each { length: 4 }, index (index)}
-										<div class="flex h-[38px] items-center gap-2.5 border-b border-border">
+										<div class="flex h-9.5 items-center gap-2.5 border-b border-border">
 											<Skeleton class="h-3 w-12" />
 											<Skeleton class="h-3.5 flex-1" />
 											<Skeleton class="h-3.5 w-16" />
@@ -359,13 +359,13 @@
 								<div class="grid content-start gap-3 {LEDGER_COLUMN}">
 									<Skeleton class="h-3.5 w-28" />
 									<div class="flex items-end gap-2">
-										<Skeleton class="h-[50px] w-24" />
+										<Skeleton class="h-12.5 w-24" />
 										<Skeleton class="mb-0.5 h-3 w-14" />
 									</div>
 									<Skeleton class="h-2 w-full" />
 									<div class="grid gap-1.5 py-0.5">
 										<Skeleton class="h-3.5 w-full" />
-										<Skeleton class="h-3.5 w-[70%]" />
+										<Skeleton class="h-3.5 w-7/10" />
 									</div>
 									<Skeleton class="h-3.5 w-24" />
 								</div>

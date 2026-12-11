@@ -101,56 +101,57 @@
 			<AppDialog.Description>Share feedback about the current page or workflow.</AppDialog.Description>
 		</AppDialog.Header>
 
-		<AppDialog.Body class="grid gap-4">
-			{#if submitError}
-				<Alert.Root variant="destructive">
-					<Alert.Description>{submitError}</Alert.Description>
-				</Alert.Root>
-			{/if}
-			<div class="grid gap-2">
-				<Label for="feedback-category">Category</Label>
-				<Select.Root type="single" bind:value={category} disabled={submitting || categoryLocked}>
-					<Select.Trigger id="feedback-category" class="w-full">{categoryLabel}</Select.Trigger>
-					<Select.Content>
-						<Select.Item value="general" label="General Feedback" />
-						<Select.Item value="bug" label="Bug Report" />
-						<Select.Item value="feature" label="Feature Request" />
-					</Select.Content>
-				</Select.Root>
-			</div>
-
-			{#if reportsError}
+		<AppDialog.Body>
+			<div class="grid gap-4">
+				{#if submitError}
+					<Alert.Root variant="destructive">
+						<Alert.Description>{submitError}</Alert.Description>
+					</Alert.Root>
+				{/if}
 				<div class="grid gap-2">
-					<Label for="feedback-error-reference">Error reference</Label>
-					<Input
-						id="feedback-error-reference"
-						readonly
-						class="font-mono text-xs"
-						value={referencePending
-							? 'Attaching error details...'
-							: (attachedReference ?? 'No error details could be attached')}
+					<Label for="feedback-category">Category</Label>
+					<Select.Root type="single" bind:value={category} disabled={submitting || categoryLocked}>
+						<Select.Trigger id="feedback-category" class="w-full">{categoryLabel}</Select.Trigger>
+						<Select.Content>
+							<Select.Item value="general" label="General Feedback" />
+							<Select.Item value="bug" label="Bug Report" />
+							<Select.Item value="feature" label="Feature Request" />
+						</Select.Content>
+					</Select.Root>
+				</div>
+
+				{#if reportsError}
+					<div class="grid gap-2">
+						<Label for="feedback-error-reference">Error reference</Label>
+						<Input
+							id="feedback-error-reference"
+							readonly
+							value={referencePending
+								? 'Attaching error details...'
+								: (attachedReference ?? 'No error details could be attached')}
+						/>
+					</div>
+				{/if}
+
+				<div class="grid gap-2">
+					<Label for="feedback-message">{reportsError ? 'What were you doing?' : 'Message'}</Label>
+					<Textarea
+						bind:ref={messageField}
+						id="feedback-message"
+						bind:value={message}
+						disabled={submitting}
+						rows={5}
+						class="min-h-28 resize-y"
+						placeholder={reportsError
+							? 'What were you doing when this happened?'
+							: category === 'bug'
+								? 'Describe the bug: what happened, what you expected, and steps to reproduce...'
+								: category === 'feature'
+									? "Describe the feature you'd like to see..."
+									: 'Share your thoughts, suggestions, or feedback...'}
+						required
 					/>
 				</div>
-			{/if}
-
-			<div class="grid gap-2">
-				<Label for="feedback-message">{reportsError ? 'What were you doing?' : 'Message'}</Label>
-				<Textarea
-					bind:ref={messageField}
-					id="feedback-message"
-					bind:value={message}
-					disabled={submitting}
-					rows={5}
-					class="min-h-28 resize-y"
-					placeholder={reportsError
-						? 'What were you doing when this happened?'
-						: category === 'bug'
-							? 'Describe the bug: what happened, what you expected, and steps to reproduce...'
-							: category === 'feature'
-								? "Describe the feature you'd like to see..."
-								: 'Share your thoughts, suggestions, or feedback...'}
-					required
-				/>
 			</div>
 		</AppDialog.Body>
 

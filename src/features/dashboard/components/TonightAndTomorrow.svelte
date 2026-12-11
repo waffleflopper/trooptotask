@@ -9,7 +9,7 @@
 	const rows = $derived(tonightAndTomorrow(model.inputs));
 	const tomorrow = $derived(fromDayNumber(toDayNumber(model.today) + 1));
 
-	const DAY_HEAD = 'w-[110px] shrink-0 font-mono text-[11px] leading-[14px] tracking-[0.08em] uppercase';
+	const DAY_HEAD = 'w-27.5 shrink-0 eyebrow';
 </script>
 
 {#if rows.length === 0}
@@ -17,7 +17,7 @@
 {:else}
 	<table class="w-full table-fixed border-t border-foreground">
 		<thead>
-			<tr class="h-[30px] border-b border-border">
+			<tr class="h-7.5 border-b border-border">
 				<th scope="col"><span class="sr-only">Duty</span></th>
 				<th scope="col" class="{DAY_HEAD} text-left font-semibold text-foreground">{formatWeekdayDay(model.today)}</th>
 				<th scope="col" class="{DAY_HEAD} text-left font-medium text-muted-foreground">{formatWeekdayDay(tomorrow)}</th>
@@ -28,24 +28,20 @@
 				<tr class="h-11 border-b border-border">
 					<th scope="row" class="py-2 pr-2 text-left font-normal">
 						<span class="flex min-w-0 items-center gap-2">
-							<span class="size-2 shrink-0 rounded-[2px]" style:background-color={row.color} aria-hidden="true"></span>
-							<span
-								class="min-w-0 font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] wrap-break-word text-foreground uppercase"
-							>
+							<span class="size-2 shrink-0 rounded-sm bg-(--swatch)" style:--swatch={row.color} aria-hidden="true"
+							></span>
+							<span class="min-w-0 eyebrow wrap-break-word text-foreground">
 								{row.name}
 							</span>
 						</span>
 					</th>
 					<td
-						class="w-[110px] truncate py-2 pr-2 text-[15px] leading-[18px] font-semibold text-foreground"
+						class="w-27.5 truncate py-2 pr-2 text-sm leading-4.5 font-semibold text-foreground"
 						title={row.today ?? undefined}
 					>
 						{row.today ?? 'Open'}
 					</td>
-					<td
-						class="w-[110px] truncate py-2 text-[15px] leading-[18px] text-muted-foreground"
-						title={row.tomorrow ?? undefined}
-					>
+					<td class="w-27.5 truncate py-2 text-sm leading-4.5 text-muted-foreground" title={row.tomorrow ?? undefined}>
 						{row.tomorrow ?? 'Open'}
 					</td>
 				</tr>

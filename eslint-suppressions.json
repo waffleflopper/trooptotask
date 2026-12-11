@@ -823,151 +823,12 @@
       "count": 3
     }
   },
-  "src/features/dashboard/components/BottomLine.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 16
-    },
-    "shadcn/no-inline-styles": {
-      "count": 4
-    },
-    "shadcn/no-restyle": {
-      "count": 1
-    }
-  },
-  "src/features/dashboard/components/ComingAndGoing.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 8
-    },
-    "shadcn/no-restyle": {
-      "count": 2
-    }
-  },
-  "src/features/dashboard/components/DashboardPageView.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 18
-    },
-    "shadcn/no-inline-styles": {
-      "count": 1
-    },
-    "shadcn/no-restyle": {
-      "count": 1
-    }
-  },
-  "src/features/dashboard/components/ForecastLaneLegend.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 3
-    }
-  },
-  "src/features/dashboard/components/ForecastLanes.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 16
-    },
-    "shadcn/no-inline-styles": {
-      "count": 9
-    },
-    "shadcn/no-restyle": {
-      "count": 15
-    },
-    "shadcn/require-static-classes": {
-      "count": 1
-    }
-  },
-  "src/features/dashboard/components/GroupStrength.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 9
-    },
-    "shadcn/no-inline-styles": {
-      "count": 2
-    },
-    "shadcn/no-restyle": {
-      "count": 7
-    }
-  },
-  "src/features/dashboard/components/NeedsYouQueue.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 7
-    },
-    "shadcn/no-restyle": {
-      "count": 6
-    }
-  },
-  "src/features/dashboard/components/ReadinessColumn.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 9
-    },
-    "shadcn/no-inline-styles": {
-      "count": 2
-    }
-  },
-  "src/features/dashboard/components/SetupHints.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 4
-    },
-    "shadcn/no-restyle": {
-      "count": 1
-    }
-  },
-  "src/features/dashboard/components/StrengthForecast.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 16
-    },
-    "shadcn/no-inline-styles": {
-      "count": 11
-    },
-    "shadcn/no-restyle": {
-      "count": 1
-    }
-  },
-  "src/features/dashboard/components/TaskingsOnTrack.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 11
-    }
-  },
-  "src/features/dashboard/components/TonightAndTomorrow.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 15
-    },
-    "shadcn/no-inline-styles": {
-      "count": 1
-    }
-  },
-  "src/features/dashboard/components/needs-you/DutyFillPanel.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 9
-    },
-    "shadcn/no-restyle": {
-      "count": 4
-    }
-  },
-  "src/features/dashboard/components/needs-you/PickPeoplePanel.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 7
-    },
-    "shadcn/no-restyle": {
-      "count": 4
-    }
-  },
-  "src/features/dashboard/components/quick-add/TaskingQuickAdd.svelte": {
-    "shadcn/no-restyle": {
-      "count": 1
-    }
-  },
   "src/features/data-export/web/SettingsDataExportWorkspace.svelte": {
     "shadcn/no-arbitrary-values": {
       "count": 3
     },
     "shadcn/require-static-classes": {
       "count": 1
-    }
-  },
-  "src/features/feedback/components/FeedbackModal.svelte": {
-    "shadcn/no-restyle": {
-      "count": 3
-    }
-  },
-  "src/features/feedback/components/FeedbackThread.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 4
     }
   },
   "src/features/help/HelpDrawer.svelte": {
@@ -1037,19 +898,6 @@
     },
     "shadcn/require-static-classes": {
       "count": 5
-    }
-  },
-  "src/features/notifications/components/AnnouncementBanner.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 1
-    }
-  },
-  "src/features/notifications/components/AnnouncementBannerRow.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 1
-    },
-    "shadcn/no-restyle": {
-      "count": 12
     }
   },
   "src/features/onboarding/components/OnboardingActiveView.svelte": {
@@ -2279,16 +2127,6 @@
     }
   },
   "src/routes/auth/reset-password/+page.svelte": {
-    "shadcn/no-restyle": {
-      "count": 1
-    }
-  },
-  "src/routes/dashboard/+page.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 15
-    }
-  },
-  "src/routes/dashboard/NoOrganization.svelte": {
     "shadcn/no-restyle": {
       "count": 1
     }

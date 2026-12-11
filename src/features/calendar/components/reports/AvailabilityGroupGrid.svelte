@@ -121,13 +121,15 @@
 								ariaLabel={cellLabel(row.source, cell)}
 								onSelect={() => onSelect(cell.date)}
 							>
-								<ReadinessBand.Cell
-									palette="semantic"
-									size="dense"
-									tier={TIER[tone]}
-									percent={cell.availablePercent}
-									label={tone === 'success' ? '' : String(cell.availablePercent)}
-								/>
+								<span class="flex size-full items-center justify-center">
+									<ReadinessBand.Cell
+										palette="semantic"
+										size="dense"
+										tier={TIER[tone]}
+										percent={cell.availablePercent}
+										label={tone === 'success' ? '' : String(cell.availablePercent)}
+									/>
+								</span>
 							</OperationalMatrix.Cell>
 						{/each}
 					</OperationalMatrix.Row>

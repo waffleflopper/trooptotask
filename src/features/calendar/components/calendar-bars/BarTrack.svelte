@@ -68,7 +68,7 @@
 		'pointer-events-none absolute inset-x-0 z-1 grid grid-cols-[repeat(var(--dates-count),minmax(0,1fr))]',
 		'col-start-2 -col-end-1 row-start-1 row-end-2',
 		size === 'month'
-			? 'inset-y-0 my-auto h-9 grid-rows-[3px_1fr_2px_1fr_6px]'
+			? 'inset-y-0 my-auto h-11 grid-rows-[3px_1fr_2px_1fr_6px]'
 			: 'inset-y-0 grid-rows-[6px_1fr_1px_1fr_5px]'
 	]}
 >

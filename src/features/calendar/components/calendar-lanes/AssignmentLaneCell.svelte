@@ -29,9 +29,9 @@
 </script>
 
 {#snippet name(assignee: { short: string })}
-	<span class="flex min-w-0 flex-col items-center gap-px leading-none">
+	<span class="flex min-w-0 items-center justify-center leading-none">
 		{#if value.unavailable}
-			<TriangleAlertIcon class="size-2 shrink-0" aria-hidden="true" />
+			<TriangleAlertIcon class="absolute top-0 left-0.5 size-2" aria-hidden="true" />
 		{/if}
 		<span class="max-w-full truncate">{assignee.short}</span>
 	</span>
@@ -50,7 +50,7 @@
 	>
 		<span
 			class={[
-				'flex size-full min-w-0 items-center justify-center overflow-hidden px-px eyebrow font-semibold',
+				'relative flex size-full min-w-0 items-center justify-center overflow-hidden px-px eyebrow font-semibold',
 				value.assignee
 					? value.unavailable
 						? 'bg-destructive/10 text-destructive-text'
@@ -71,7 +71,7 @@
 {:else if value.assignee}
 	<span
 		class={[
-			'flex size-full min-w-0 items-center justify-center overflow-hidden px-px font-mono text-xs font-semibold tracking-wide',
+			'relative flex size-full min-w-0 items-center justify-center overflow-hidden px-px font-mono text-xs font-semibold tracking-wide',
 			value.unavailable ? 'bg-destructive/10 text-destructive-text' : 'text-foreground'
 		]}
 		{title}

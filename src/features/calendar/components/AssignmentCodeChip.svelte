@@ -12,7 +12,7 @@
 	const chip = $derived([
 		'overflow-hidden rounded-sm border border-(color:--chip-color) bg-card font-mono font-extrabold text-ellipsis whitespace-nowrap text-foreground uppercase',
 		size === 'marker'
-			? 'max-w-full px-0.75 text-xs leading-tight'
+			? 'max-w-full px-0.5 text-xs leading-none'
 			: 'flex h-5 min-w-8 shrink-0 items-center justify-center px-1 text-xs'
 	]);
 </script>

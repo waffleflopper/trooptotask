@@ -34,11 +34,13 @@
 					<span class="size-2 shrink-0 rounded-sm bg-(--lane-color)" style:--lane-color={lane.color} aria-hidden="true"
 					></span>
 				{/if}
-				<span id={labelId} class="min-w-0 truncate text-foreground">{lane.label}</span>
+				<span id={labelId} class={['min-w-0 truncate text-foreground', lane.detailHref && 'shrink-0']}
+					>{lane.label}</span
+				>
 				{#if lane.detail && lane.detailHref}
 					<a
 						href={lane.detailHref}
-						class="ml-auto shrink-0 font-body text-xs font-medium tracking-normal text-foreground normal-case underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+						class="ml-auto min-w-0 truncate font-body text-xs font-medium tracking-normal text-foreground normal-case underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 						>{lane.detail}</a
 					>
 				{:else if lane.detail}

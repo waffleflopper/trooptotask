@@ -63,14 +63,14 @@ Dark areas are dark-theme islands. The dark tokens apply to any element marked d
 
 Every exception is in `eslint.config.js`. This is the complete list.
 
-| Exception | Reason |
-| --- | --- |
-| `no-restyle` allows `layout` and `truncate` | Placement and truncation are not appearance. |
-| `no-arbitrary-values` allows `grid-cols-*`, `grid-rows-*` | Grid templates have no scale equivalent. |
-| `no-arbitrary-values` allows `*calc(*` and `*var(*` | Computed and token-driven values have no scale equivalent. |
+| Exception                                                                                                                                     | Reason                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `no-restyle` allows `layout` and `truncate`                                                                                                   | Placement and truncation are not appearance.                                                                                            |
+| `no-arbitrary-values` allows `grid-cols-*`, `grid-rows-*`                                                                                     | Grid templates have no scale equivalent.                                                                                                |
+| `no-arbitrary-values` allows `*calc(*` and `*var(*`                                                                                           | Computed and token-driven values have no scale equivalent.                                                                              |
 | `no-unknown-classes` allows `cn-*`, `toaster`, `calendar`, `calendar-body`, `calendar-grid`, `virtual-row`, `virtual-row--*`, `personnel-row` | Marker classes from shadcn-svelte components and svelte-sonner, and hooks that verify-trooptotask recipes select on. None carry styles. |
-| `no-restyle`, `no-arbitrary-values` and `require-static-classes` are off in `src/lib/components/ui/**` | Components own their appearance. |
-| `eslint-suppressions.json` | Temporary baseline of old violations. Burn-down PRs shrink it and a final PR deletes it. |
+| `no-restyle`, `no-arbitrary-values` and `require-static-classes` are off in `src/lib/components/ui/**`                                        | Components own their appearance.                                                                                                        |
+| `eslint-suppressions.json`                                                                                                                    | Temporary baseline of old violations. Burn-down PRs shrink it and a final PR deletes it.                                                |
 
 ## Proposing a new exception
 

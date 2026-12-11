@@ -1,6 +1,6 @@
 <script lang="ts">
 	import PublicBand from '$lib/components/public/PublicBand.svelte';
-	import PublicButton from '$lib/components/public/PublicButton.svelte';
+	import { Button } from '$lib/components/ui/button';
 	import PublicHeading from '$lib/components/public/PublicHeading.svelte';
 	import PublicHero from '$lib/components/public/PublicHero.svelte';
 	import PublicRow from '$lib/components/public/PublicRow.svelte';
@@ -178,8 +178,10 @@
 		copy="Email security@trooptotask.org. We acknowledge reports within 48 hours and aim to share a resolution timeline within 5 business days. Please allow reasonable time before public disclosure."
 	>
 		{#snippet action()}
-			<PublicButton href="mailto:security@trooptotask.org?subject=Security%20vulnerability%20report"
-				>Email Security</PublicButton
+			<Button
+				href="mailto:security@trooptotask.org?subject=Security%20vulnerability%20report"
+				variant="accent"
+				size="lg">Email Security</Button
 			>
 		{/snippet}
 	</PublicBand>

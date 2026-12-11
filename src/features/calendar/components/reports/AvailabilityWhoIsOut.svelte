@@ -54,7 +54,7 @@
 						<Button
 							type="button"
 							variant="link"
-							size="xs"
+							size="sm"
 							aria-expanded={expanded.has(group.statusTypeId)}
 							onclick={() => toggle(group.statusTypeId)}
 						>

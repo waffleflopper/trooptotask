@@ -10,7 +10,7 @@
 		PASSWORD_MISMATCH_MESSAGE,
 		validatePassword
 	} from '$features/identity';
-	import AuthButton from '$features/identity/AuthButton.svelte';
+	import { Button } from '$lib/components/ui/button';
 	import AuthField from '$features/identity/AuthField.svelte';
 	import AuthNotice from '$features/identity/AuthNotice.svelte';
 	import AuthPasswordToggle from '$features/identity/AuthPasswordToggle.svelte';
@@ -269,7 +269,7 @@
 >
 	<div class="flex flex-col gap-5">
 		{#if noPendingInvite}
-			<AuthButton href={resolve('/dashboard')}>Continue to dashboard</AuthButton>
+			<Button href={resolve('/dashboard')} variant="accent" size="lg" class="w-full">Continue to dashboard</Button>
 		{:else if success}
 			<AuthNotice tone="success" title="Account activated" centered>
 				<p>Your password has been set successfully.</p>
@@ -280,7 +280,7 @@
 					</p>
 				{:else}<p>Redirecting you to the dashboard now.</p>{/if}
 			</AuthNotice>
-			<AuthButton href={resolve('/dashboard')}>Continue to dashboard</AuthButton>
+			<Button href={resolve('/dashboard')} variant="accent" size="lg" class="w-full">Continue to dashboard</Button>
 		{:else if tokenError}
 			<AuthNotice tone="error" title="Invite unavailable" centered>
 				<p>This invite link uses an older format or has expired. Request a fresh invite.</p>
@@ -320,18 +320,23 @@
 			/>
 		{:else if passwordSet}
 			{#if setupRequired}
-				<AuthButton href={resolve('/auth/renew-invite')}>Request an Account Setup Link</AuthButton>
+				<Button href={resolve('/auth/renew-invite')} variant="accent" size="lg" class="w-full"
+					>Request an Account Setup Link</Button
+				>
 			{/if}
 			{#if error}<AuthNotice tone="error" message={error} />{/if}
-			<AuthButton
+			<Button
 				id="finish-activation"
+				variant="accent"
+				size="lg"
 				type="button"
+				class="w-full"
 				onclick={retryFinalization}
-				{loading}
-				loadingLabel="Finishing activation..."
+				disabled={loading}
+				aria-busy={loading || undefined}
 			>
-				Finish activation
-			</AuthButton>
+				{#if loading}<Spinner />Finishing activation...{:else}Finish activation{/if}
+			</Button>
 		{:else}
 			{#if error}
 				<AuthNotice tone="error" message={error} />
@@ -388,7 +393,15 @@
 					{/snippet}
 				</AuthField>
 
-				<AuthButton disabled={!canSubmit} {loading} loadingLabel="Setting Password...">Set Password</AuthButton>
+				<Button
+					variant="accent"
+					size="lg"
+					type="submit"
+					class="w-full"
+					disabled={!canSubmit || loading}
+					aria-busy={loading || undefined}
+					>{#if loading}<Spinner />Setting Password...{:else}Set Password{/if}</Button
+				>
 			</form>
 		{/if}
 	</div>

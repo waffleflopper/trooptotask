@@ -1,5 +1,6 @@
 <script lang="ts">
-	import AuthButton from '$features/identity/AuthButton.svelte';
+	import { Button } from '$lib/components/ui/button';
+	import { Spinner } from '$lib/components/ui/spinner';
 	import AuthNotice from '$features/identity/AuthNotice.svelte';
 	import AuthShell from '$features/identity/AuthShell.svelte';
 	import CodeField from '$features/identity/CodeField.svelte';
@@ -108,6 +109,14 @@
 			}}
 		/>
 
-		<AuthButton disabled={code.length !== 6} {loading} loadingLabel="Verifying...">Verify</AuthButton>
+		<Button
+			variant="accent"
+			size="lg"
+			type="submit"
+			class="w-full"
+			disabled={code.length !== 6 || loading}
+			aria-busy={loading || undefined}
+			>{#if loading}<Spinner />Verifying...{:else}Verify{/if}</Button
+		>
 	</form>
 </AuthShell>

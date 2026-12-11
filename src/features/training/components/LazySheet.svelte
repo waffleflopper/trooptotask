@@ -65,7 +65,7 @@
 		<Alert.Title>Unable to open {title}</Alert.Title>
 		<Alert.Description>
 			Check your connection and try again.
-			<Button type="button" variant="destructive" size="xs" onclick={() => (attempt += 1)}>Retry</Button>
+			<Button type="button" variant="destructive" size="sm" onclick={() => (attempt += 1)}>Retry</Button>
 		</Alert.Description>
 	</Alert.Root>
 {/snippet}

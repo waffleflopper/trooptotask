@@ -946,14 +946,6 @@
       "count": 2
     }
   },
-  "src/features/identity/AuthButton.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 2
-    },
-    "shadcn/no-restyle": {
-      "count": 5
-    }
-  },
   "src/features/identity/AuthField.svelte": {
     "shadcn/no-arbitrary-values": {
       "count": 5
@@ -2203,17 +2195,6 @@
   "src/lib/components/patterns/workspace-toolbar/workspace-toolbar-more.svelte": {
     "shadcn/no-restyle": {
       "count": 3
-    }
-  },
-  "src/lib/components/public/PublicButton.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 1
-    },
-    "shadcn/no-restyle": {
-      "count": 10
-    },
-    "shadcn/require-static-classes": {
-      "count": 1
     }
   },
   "src/lib/components/public/PublicContactCard.svelte": {

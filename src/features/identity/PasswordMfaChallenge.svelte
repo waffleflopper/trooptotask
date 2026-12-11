@@ -2,7 +2,8 @@
 	import { goto } from '$app/navigation';
 	import type { MfaActionResponse } from './contracts';
 	import { tick } from 'svelte';
-	import AuthButton from './AuthButton.svelte';
+	import { Button } from '$lib/components/ui/button';
+	import { Spinner } from '$lib/components/ui/spinner';
 	import AuthNotice from './AuthNotice.svelte';
 	import CodeField from './CodeField.svelte';
 	let {
@@ -73,5 +74,13 @@
 			void verify();
 		}}
 	/>
-	<AuthButton disabled={code.length !== 6} {loading} loadingLabel="Verifying...">Verify Code</AuthButton>
+	<Button
+		variant="accent"
+		size="lg"
+		type="submit"
+		class="w-full"
+		disabled={code.length !== 6 || loading}
+		aria-busy={loading || undefined}
+		>{#if loading}<Spinner />Verifying...{:else}Verify Code{/if}</Button
+	>
 </form>

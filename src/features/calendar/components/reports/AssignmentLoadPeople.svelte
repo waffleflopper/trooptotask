@@ -107,7 +107,7 @@
 			{scale === 1 ? 'duty' : 'duties'}
 		</p>
 		{#if people.length > ROWS_SHOWN}
-			<Button type="button" variant="link" size="xs" aria-expanded={expanded} onclick={() => (expanded = !expanded)}>
+			<Button type="button" variant="link" size="sm" aria-expanded={expanded} onclick={() => (expanded = !expanded)}>
 				{expanded ? 'Show fewer' : `Show all ${people.length}`}
 			</Button>
 		{/if}

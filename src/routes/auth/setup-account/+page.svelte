@@ -6,7 +6,6 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Spinner } from '$lib/components/ui/spinner';
 	import { PASSWORD_HINT, PASSWORD_MISMATCH_MESSAGE, passwordMaxLabel, passwordRequirements } from '$features/identity';
-	import AuthButton from '$features/identity/AuthButton.svelte';
 	import AuthField from '$features/identity/AuthField.svelte';
 	import AuthNotice from '$features/identity/AuthNotice.svelte';
 	import AuthPasswordToggle from '$features/identity/AuthPasswordToggle.svelte';
@@ -156,7 +155,15 @@
 				message={form?.message ?? 'Check whether your earlier setup finished before trying another password.'}
 			/>
 			<form method="POST" action="?/recover" use:enhance={submitSetup}>
-				<AuthButton {loading} loadingLabel="Checking setup...">Check setup status</AuthButton>
+				<Button
+					variant="accent"
+					size="lg"
+					type="submit"
+					class="w-full"
+					disabled={loading}
+					aria-busy={loading || undefined}
+					>{#if loading}<Spinner />Checking setup...{:else}Check setup status{/if}</Button
+				>
 			</form>
 		{:else if setupFinished}
 			<AuthNotice
@@ -236,7 +243,15 @@
 					{/snippet}
 				</AuthField>
 
-				<AuthButton disabled={!canSubmit} {loading} loadingLabel="Setting Up Account...">Set Up Account</AuthButton>
+				<Button
+					variant="accent"
+					size="lg"
+					type="submit"
+					class="w-full"
+					disabled={!canSubmit || loading}
+					aria-busy={loading || undefined}
+					>{#if loading}<Spinner />Setting Up Account...{:else}Set Up Account{/if}</Button
+				>
 			</form>
 			{#if recoveryState === 'valid'}
 				<div class="flex flex-col gap-2 border-t border-border pt-4">

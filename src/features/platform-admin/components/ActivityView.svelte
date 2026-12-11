@@ -245,7 +245,7 @@
 													<Button
 														{...props}
 														variant="link"
-														size="xs"
+														size="sm"
 														class="px-0 text-muted-foreground"
 														aria-label={`Details: ${described.sentence}`}
 													>

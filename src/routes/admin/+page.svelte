@@ -195,7 +195,7 @@
 			{/each}
 		</dl>
 		{#if stats.settled?.value.status === 'error'}
-			<Button variant="ghost" size="xs" onclick={refreshQueue}>Retry figures</Button>
+			<Button variant="ghost" size="sm" onclick={refreshQueue}>Retry figures</Button>
 		{/if}
 	</div>
 {/snippet}

@@ -10,7 +10,7 @@
 		PASSWORD_MISMATCH_MESSAGE,
 		validatePassword
 	} from '$features/identity';
-	import AuthButton from '$features/identity/AuthButton.svelte';
+	import { Button } from '$lib/components/ui/button';
 	import AuthField from '$features/identity/AuthField.svelte';
 	import AuthNotice from '$features/identity/AuthNotice.svelte';
 	import AuthPasswordToggle from '$features/identity/AuthPasswordToggle.svelte';
@@ -254,12 +254,22 @@
 			<AuthNotice tone="error" title="Reset link unavailable" centered>
 				<p>This reset link uses an older format or has expired. Request a fresh reset email.</p>
 			</AuthNotice>
-			<AuthButton href={resolve('/auth/forgot-password')}>Request a new reset link</AuthButton>
+			<Button href={resolve('/auth/forgot-password')} variant="accent" size="lg" class="w-full"
+				>Request a new reset link</Button
+			>
 		{:else if statusError}
 			<AuthNotice tone="error" message="We could not verify your account security settings. Please try again." />
-			<AuthButton type="button" onclick={loadMfaStatus} loading={checkingStatus} loadingLabel="Checking security...">
-				Retry security check
-			</AuthButton>
+			<Button
+				variant="accent"
+				size="lg"
+				type="button"
+				class="w-full"
+				onclick={loadMfaStatus}
+				disabled={checkingStatus}
+				aria-busy={checkingStatus || undefined}
+			>
+				{#if checkingStatus}<Spinner />Checking security...{:else}Retry security check{/if}
+			</Button>
 		{:else if !sessionReady}
 			<div class="flex flex-col items-center gap-3 py-8 text-center text-muted-foreground">
 				<Spinner class="text-primary" />
@@ -339,7 +349,15 @@
 					{/snippet}
 				</AuthField>
 
-				<AuthButton disabled={!canSubmit} {loading} loadingLabel="Updating Password...">Update Password</AuthButton>
+				<Button
+					variant="accent"
+					size="lg"
+					type="submit"
+					class="w-full"
+					disabled={!canSubmit || loading}
+					aria-busy={loading || undefined}
+					>{#if loading}<Spinner />Updating Password...{:else}Update Password{/if}</Button
+				>
 			</form>
 		{/if}
 	</div>

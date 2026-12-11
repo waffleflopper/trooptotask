@@ -400,7 +400,7 @@
 	<ButtonGroup.Root aria-label={view.ariaLabel ?? view.label}>
 		{#each view.options as option (option.value)}
 			<Button
-				variant={view.value === option.value ? 'secondary' : 'outline'}
+				variant={view.value === option.value ? 'default' : 'outline'}
 				aria-pressed={view.value === option.value}
 				aria-label={option.ariaLabel}
 				disabled={view.disabled}
@@ -443,7 +443,7 @@
 
 {#snippet multiSelectButton(item: ToolbarMultiSelect, props: Record<string, unknown>)}
 	<Button
-		variant={isFilterActive(item) ? 'secondary' : 'outline'}
+		variant={isFilterActive(item) ? 'default' : 'outline'}
 		aria-label={item.values.length > 0
 			? `${item.ariaLabel ?? item.label}, ${item.values.length} selected`
 			: (item.ariaLabel ?? item.label)}

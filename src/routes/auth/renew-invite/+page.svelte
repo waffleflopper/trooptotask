@@ -1,5 +1,6 @@
 <script lang="ts">
-	import AuthButton from '$features/identity/AuthButton.svelte';
+	import { Button } from '$lib/components/ui/button';
+	import { Spinner } from '$lib/components/ui/spinner';
 	import AuthField from '$features/identity/AuthField.svelte';
 	import AuthNotice from '$features/identity/AuthNotice.svelte';
 	import AuthShell from '$features/identity/AuthShell.svelte';
@@ -103,7 +104,15 @@
 					autocomplete="email"
 				/>
 
-				<AuthButton {loading} loadingLabel="Sending Fresh Setup Link...">Email Me a Fresh Setup Link</AuthButton>
+				<Button
+					variant="accent"
+					size="lg"
+					type="submit"
+					class="w-full"
+					disabled={loading}
+					aria-busy={loading || undefined}
+					>{#if loading}<Spinner />Sending Fresh Setup Link...{:else}Email Me a Fresh Setup Link{/if}</Button
+				>
 			</form>
 		{/if}
 	</div>

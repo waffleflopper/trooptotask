@@ -81,7 +81,7 @@
 					id={dismissId(announcement.id)}
 					type="button"
 					variant="ghost"
-					size="xs"
+					size="sm"
 					class="shrink-0"
 					onclick={() => dismiss(announcement.id)}
 					aria-disabled={dismissing.includes(announcement.id) ? 'true' : undefined}

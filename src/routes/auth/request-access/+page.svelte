@@ -1,5 +1,6 @@
 <script lang="ts">
-	import AuthButton from '$features/identity/AuthButton.svelte';
+	import { Button } from '$lib/components/ui/button';
+	import { Spinner } from '$lib/components/ui/spinner';
 	import AuthField from '$features/identity/AuthField.svelte';
 	import AuthNotice from '$features/identity/AuthNotice.svelte';
 	import AuthShell from '$features/identity/AuthShell.svelte';
@@ -121,7 +122,7 @@
 			</p>
 		</div>
 
-		<AuthButton href={resolve('/auth/login')}>Back to sign in</AuthButton>
+		<Button href={resolve('/auth/login')} variant="accent" size="lg" class="w-full">Back to sign in</Button>
 	</AuthShell>
 {:else}
 	<AuthShell
@@ -201,7 +202,15 @@
 				/>
 			</div>
 
-			<AuthButton disabled={!heardAbout} {loading} loadingLabel="Submitting...">Submit Request</AuthButton>
+			<Button
+				variant="accent"
+				size="lg"
+				type="submit"
+				class="w-full"
+				disabled={!heardAbout || loading}
+				aria-busy={loading || undefined}
+				>{#if loading}<Spinner />Submitting...{:else}Submit Request{/if}</Button
+			>
 		</form>
 	</AuthShell>
 {/if}

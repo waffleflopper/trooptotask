@@ -74,13 +74,13 @@
 		{#if onOpenRecord || onExempt}
 			<div class="flex items-center justify-between gap-2 border-t border-border pt-2">
 				{#if onOpenRecord}
-					<Button type="button" variant="ghost" size="xs" onclick={() => onOpenRecord(person)}>Open record</Button>
+					<Button type="button" variant="ghost" size="sm" onclick={() => onOpenRecord(person)}>Open record</Button>
 				{/if}
 				{#if onExempt}
 					<Button
 						type="button"
 						variant="ghost"
-						size="xs"
+						size="sm"
 						class="ml-auto"
 						disabled={exempting || saving}
 						onclick={() => void setExempt(!isExempt)}

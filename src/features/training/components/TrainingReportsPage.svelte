@@ -439,7 +439,7 @@
 					: 'No soldier is required to hold the configured training.'}
 			>
 				{#if hasNonDefault}
-					<Button type="button" variant="secondary" size="sm" onclick={clearFilters}>Clear filters</Button>
+					<Button type="button" variant="outline" size="sm" onclick={clearFilters}>Clear filters</Button>
 				{/if}
 			</ReportWorkspace.State>
 		{:else}

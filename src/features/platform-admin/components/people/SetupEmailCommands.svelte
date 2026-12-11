@@ -112,7 +112,7 @@
 			{@render idField()}
 			<Button
 				type="button"
-				variant="ghost-destructive"
+				variant="destructive"
 				disabled={disabled || busy}
 				onclick={() => (confirmingRescind = true)}
 			>

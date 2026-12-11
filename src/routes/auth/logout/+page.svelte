@@ -1,5 +1,5 @@
 <script lang="ts">
-	import AuthButton from '$features/identity/AuthButton.svelte';
+	import { Button } from '$lib/components/ui/button';
 	import AuthNotice from '$features/identity/AuthNotice.svelte';
 	import AuthShell from '$features/identity/AuthShell.svelte';
 	import { resolve } from '$app/paths';
@@ -26,10 +26,10 @@
 		<AuthNotice
 			message="There is no active session on this browser. Sign-out on other devices has not been confirmed. Sign in again to retry signing out everywhere."
 		/>
-		<AuthButton href={resolve('/auth/login')}>Sign in</AuthButton>
+		<Button href={resolve('/auth/login')} variant="accent" size="lg" class="w-full">Sign in</Button>
 	{:else}
 		<form method="POST" action={resolve('/auth/logout')}>
-			<AuthButton>Try again</AuthButton>
+			<Button type="submit" variant="accent" size="lg" class="w-full">Try again</Button>
 		</form>
 	{/if}
 </AuthShell>

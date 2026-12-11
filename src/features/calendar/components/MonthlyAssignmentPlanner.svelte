@@ -601,7 +601,7 @@
 									{:else}
 										<Button
 											variant={cell.assignee ? 'ghost' : 'outline'}
-											size={cell.assignee ? 'sm' : 'xs'}
+											size="sm"
 											class={[
 												cell.assignee
 													? 'h-auto min-h-8 w-full justify-start gap-1.5 px-2 py-1 text-left'

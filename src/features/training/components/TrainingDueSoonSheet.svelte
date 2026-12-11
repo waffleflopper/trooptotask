@@ -78,7 +78,7 @@
 									<span class="font-mono text-xs font-normal text-muted-foreground">{entry.people.length}</span>
 								</h3>
 								{#if onRecordClass}
-									<Button type="button" variant="outline" size="xs" onclick={() => onRecordClass(type.id)}>
+									<Button type="button" variant="outline" size="sm" onclick={() => onRecordClass(type.id)}>
 										Record class
 									</Button>
 								{/if}

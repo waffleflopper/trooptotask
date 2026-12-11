@@ -494,7 +494,7 @@
 	<Alert.Root variant="destructive" role="status" aria-live="polite">
 		<Alert.Description>Additional calendar data is temporarily unavailable.</Alert.Description>
 		<Alert.Action>
-			<Button type="button" variant="destructive" size="xs" onclick={retry}>Retry calendar load</Button>
+			<Button type="button" variant="destructive" size="sm" onclick={retry}>Retry calendar load</Button>
 		</Alert.Action>
 	</Alert.Root>
 {/snippet}
@@ -553,7 +553,7 @@
 						<Alert.Description>Loss warnings could not be loaded, so ETS and PCS flags are not shown.</Alert.Description
 						>
 						<Alert.Action>
-							<Button type="button" variant="outline" size="xs" onclick={() => window.location.reload()}
+							<Button type="button" variant="outline" size="sm" onclick={() => window.location.reload()}
 								>Reload page</Button
 							>
 						</Alert.Action>

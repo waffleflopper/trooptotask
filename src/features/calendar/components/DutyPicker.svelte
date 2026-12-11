@@ -212,7 +212,7 @@
 				{:else if counts?.status === 'error' || counts?.stale}
 					<div class="flex items-center justify-between gap-2 px-3 pt-1.5" role="alert">
 						<p class="text-xs text-destructive-text">Roster counts could not be loaded.</p>
-						<Button variant="outline" size="xs" onclick={counts.onRetry}>Retry</Button>
+						<Button variant="outline" size="sm" onclick={counts.onRetry}>Retry</Button>
 					</div>
 				{/if}
 				{#if before}

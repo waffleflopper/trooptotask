@@ -303,7 +303,7 @@
 						<Button
 							type="button"
 							variant="destructive"
-							size="xs"
+							size="sm"
 							onclick={exportMatrixExcel}
 							disabled={matrixExportLoading}
 						>

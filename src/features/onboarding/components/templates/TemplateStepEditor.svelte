@@ -161,7 +161,7 @@
 						<span class="min-w-0 flex-1 truncate text-sm text-foreground">{entry.label}</span>
 						<Button
 							variant="ghost"
-							size="icon-xs"
+							size="icon-sm"
 							type="button"
 							title="Remove stage"
 							aria-label="Remove {entry.label}"

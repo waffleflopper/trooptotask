@@ -158,7 +158,7 @@
 		align="start"
 		collisionPadding={8}
 		hideWhenDetached
-		class="w-[340px] max-w-(--bits-popover-content-available-width) gap-0 p-0"
+		class="w-85 max-w-(--bits-popover-content-available-width) gap-0 p-0"
 		role="dialog"
 		aria-label={label}
 		onCloseAutoFocus={returnFocus}
@@ -167,7 +167,7 @@
 	>
 		{#if quickAdd}
 			<Popover.Header class="px-3 pt-3 pb-2">
-				<p class="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
+				<p class="eyebrow font-semibold">
 					Add status · {quickAdd.range}
 				</p>
 				<Popover.Title class="font-body text-sm leading-snug font-semibold">
@@ -190,10 +190,10 @@
 								aria-keyshortcuts={key > 0 ? String(key) : undefined}
 								onclick={() => create(status.id)}
 							>
-								<span class="size-2.5 shrink-0 rounded-[2px]" style:background-color={status.color}></span>
+								<span class="size-2.5 shrink-0 rounded-sm" style:background-color={status.color}></span>
 								<span class="min-w-0 flex-1 truncate text-left">{status.name}</span>
 								{#if key > 0}
-									<kbd class="font-mono text-[10px] text-muted-foreground" aria-hidden="true">{key}</kbd>
+									<kbd class="font-mono text-xs text-muted-foreground" aria-hidden="true">{key}</kbd>
 								{/if}
 							</Button>
 						</li>
@@ -214,12 +214,12 @@
 				>
 					Add a note or edit dates…
 				</Button>
-				<kbd class="px-1.5 font-mono text-[10px] text-muted-foreground" aria-hidden="true">Esc</kbd>
+				<kbd class="px-1.5 font-mono text-xs text-muted-foreground" aria-hidden="true">Esc</kbd>
 			</div>
 		{:else if entry}
 			<Popover.Header class="gap-1 px-3.5 pt-3.5 pb-3">
-				<p class="flex items-start gap-1.5 font-mono text-[10px] tracking-[0.08em] uppercase">
-					<span class="mt-0.5 size-2.5 shrink-0 rounded-[2px]" style:background-color={entry.status.color}></span>
+				<p class="flex items-start gap-1.5 eyebrow">
+					<span class="mt-0.5 size-2.5 shrink-0 rounded-sm" style:background-color={entry.status.color}></span>
 					<span class="min-w-0">
 						<span class="font-semibold">{entry.status.name}</span>
 						<span class="text-muted-foreground">· {personName}</span>
@@ -253,7 +253,7 @@
 							Remove
 						</Button>
 						{#if anchorHasResizeGrips}
-							<span class="ml-auto font-mono text-[10px] tracking-wider text-muted-foreground uppercase max-sm:hidden">
+							<span class="ml-auto eyebrow max-sm:hidden">
 								Drag ends to resize
 							</span>
 						{/if}
@@ -262,7 +262,7 @@
 			{/if}
 		{:else}
 			<Popover.Header class="px-3 pt-3 pb-2">
-				<p class="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
+				<p class="eyebrow font-semibold">
 					{personName}
 				</p>
 				<Popover.Title class="font-body text-sm leading-snug font-semibold">
@@ -278,7 +278,7 @@
 							aria-haspopup="dialog"
 							onclick={() => onOpenEntry(span.entry.id)}
 						>
-							<span class="size-2.5 shrink-0 rounded-[2px]" style:background-color={span.status.color}></span>
+							<span class="size-2.5 shrink-0 rounded-sm" style:background-color={span.status.color}></span>
 							<span class="min-w-0 flex-1">{describeSpan(span)}</span>
 						</Button>
 					</li>

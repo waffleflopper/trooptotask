@@ -190,7 +190,7 @@
 {#if month.heldRereadFailed || copySource.heldRereadFailed}
 	{@render staleRefreshAlert?.()}
 {/if}
-<div class="mx-auto flex max-w-[1600px] flex-col gap-4 px-4 py-4 sm:px-6 sm:pb-6">
+<div class="mx-auto flex max-w-400 flex-col gap-4 px-4 py-4 sm:px-6 sm:pb-6">
 	<CalendarPeriodNavigation
 		view="month"
 		anchor={calendarStore.currentDate}

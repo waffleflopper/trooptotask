@@ -9,7 +9,7 @@
 </script>
 
 {#if value === 'commitment'}
-	<span aria-hidden="true" class="h-1 w-5 rounded-[2px] bg-accent"></span>
+	<span aria-hidden="true" class="h-1 w-5 rounded-sm bg-accent"></span>
 {:else if value === 'suspense'}
 	<svg aria-hidden="true" width="9" height="9" viewBox="0 0 10 10" class="shrink-0">
 		<path d="M5 .8L9.2 5 5 9.2.8 5z" stroke-width="1.2" class="fill-card stroke-foreground" />

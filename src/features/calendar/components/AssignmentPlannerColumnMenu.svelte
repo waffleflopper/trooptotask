@@ -124,12 +124,12 @@
 		collisionPadding={8}
 		role="dialog"
 		aria-label={`${fromRoster ? 'Fill from roster' : 'Quick fill'}, ${type.name}`}
-		class={['max-w-(--bits-popover-content-available-width) gap-3 p-3', fromRoster ? 'w-[23rem]' : 'w-80']}
+		class={['max-w-(--bits-popover-content-available-width) gap-3 p-3', fromRoster ? 'w-92' : 'w-80']}
 		onCloseAutoFocus={returnFocus}
 	>
 		<Popover.Header class="flex flex-row items-end justify-between gap-2">
 			<div class="grid gap-1">
-				<p class="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">{type.name}</p>
+				<p class="eyebrow font-semibold">{type.name}</p>
 				<Popover.Title>{fromRoster ? 'Fill from roster' : 'Quick fill'}</Popover.Title>
 			</div>
 			{#if rosterFill}

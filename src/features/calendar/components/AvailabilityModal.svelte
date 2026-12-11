@@ -220,7 +220,7 @@
 								<span class="text-sm font-medium">{formatEntryDates(entry)}</span>
 								<span class="text-muted-foreground text-sm">({days} {days === 1 ? 'day' : 'days'})</span>
 								{#if entry.note}
-									<span class="text-muted-foreground max-w-[180px] truncate text-sm" title={entry.note}
+									<span class="text-muted-foreground max-w-45 truncate text-sm" title={entry.note}
 										>{entry.note}</span
 									>
 								{/if}
@@ -267,7 +267,7 @@
 					>
 					<div class="flex flex-wrap items-center gap-2">
 						<Select.Root type="single" bind:value={selectedStatusId}>
-							<Select.Trigger id="statusType" aria-labelledby="statusType-label" class="min-w-[180px] flex-1">
+							<Select.Trigger id="statusType" aria-labelledby="statusType-label" class="min-w-45 flex-1">
 								{selectedStatus ? statusChoiceLabel(selectedStatus) : 'Select status...'}
 							</Select.Trigger>
 							<Select.Content>

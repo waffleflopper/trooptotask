@@ -147,7 +147,7 @@
 
 <div class="-mx-3 border-y bg-muted/30" aria-live="polite" aria-busy={plan.status === 'loading'}>
 	<div
-		class="grid grid-cols-[3.5rem_minmax(0,1fr)_2.5rem] px-3 pt-2 pb-1 font-mono text-[9.5px] tracking-wider text-muted-foreground uppercase"
+		class="grid grid-cols-[3.5rem_minmax(0,1fr)_2.5rem] px-3 pt-2 pb-1 eyebrow"
 		aria-hidden="true"
 	>
 		<span>Day</span>
@@ -155,7 +155,7 @@
 		<span class="text-right">Count</span>
 	</div>
 	{#if notice}
-		<p class="px-3 pb-1 text-[13px] text-destructive-text" role="alert">{notice}</p>
+		<p class="px-3 pb-1 text-sm text-destructive-text" role="alert">{notice}</p>
 	{/if}
 	{#if plan.status === 'loading'}
 		<div class="grid gap-2 px-3 pt-1 pb-3" role="status" aria-label="Loading roster picks">
@@ -182,22 +182,22 @@
 				{@const who = personName(pick.personId)}
 				{@const date = parseDate(pick.date)}
 				<li class="grid grid-cols-[3.5rem_minmax(0,1fr)_2.5rem] items-baseline gap-y-0.5 py-1">
-					<span class="font-mono text-[11px] tracking-wider uppercase tabular-nums">
+					<span class="eyebrow tabular-nums">
 						{date.getDate()}
 						{WEEKDAY.format(date)}
 					</span>
 					<span class="min-w-0 truncate">
 						{#if who.prefix}
-							<span class="font-mono text-[10px] text-muted-foreground uppercase">{who.prefix}</span>
+							<span class="eyebrow">{who.prefix}</span>
 						{/if}
 						<span class="font-medium">{who.name}</span>
 						{#if pick.returningFrom}
-							<span class="text-[13px] text-muted-foreground">back from {pick.returningFrom}</span>
+							<span class="text-sm text-muted-foreground">back from {pick.returningFrom}</span>
 						{/if}
 					</span>
-					<span class="text-right font-mono text-[11px] font-semibold tabular-nums">{pick.count}</span>
+					<span class="text-right font-mono text-xs font-semibold tabular-nums">{pick.count}</span>
 					{#if pick.passedOver.length}
-						<span class="col-start-2 col-end-4 text-[12px] text-muted-foreground italic">{skipNote(pick)}</span>
+						<span class="col-start-2 col-end-4 text-xs text-muted-foreground italic">{skipNote(pick)}</span>
 					{/if}
 				</li>
 			{/each}
@@ -218,7 +218,7 @@
 			</div>
 		{/if}
 		{#if plan.preview.unfilled.length}
-			<p class="px-3 pb-2 text-[12px] text-muted-foreground">
+			<p class="px-3 pb-2 text-xs text-muted-foreground">
 				Nobody can take {plan.preview.unfilled.map(dayLabel).join(', ')}, so {plan.preview.unfilled.length === 1
 					? 'it stays'
 					: 'they stay'} open.

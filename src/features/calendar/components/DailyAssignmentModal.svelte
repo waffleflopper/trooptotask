@@ -126,10 +126,10 @@
 					<div class="bg-muted/30 flex flex-col gap-2 rounded-lg border p-3">
 						<div class="flex flex-wrap items-center gap-2">
 							<span
-								class="inline-flex min-w-7 items-center justify-center rounded-md px-1.5 py-0.5 font-mono text-xs font-semibold tracking-wide text-white uppercase"
+								class="inline-flex min-w-7 items-center justify-center rounded-md px-1.5 py-0.5 eyebrow font-semibold text-white"
 								style="background-color: {type.color}">{type.shortName}</span
 							>
-							<span class="text-muted-foreground font-mono text-xs font-semibold tracking-wide uppercase"
+							<span class="eyebrow font-semibold"
 								>{type.name}</span
 							>
 						</div>

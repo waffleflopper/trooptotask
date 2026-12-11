@@ -16,7 +16,7 @@
 
 <span
 	class={[
-		'flex h-full items-center gap-1 px-1 text-[11px] leading-none whitespace-nowrap italic',
+		'flex h-full items-center gap-1 px-1 text-xs leading-none whitespace-nowrap italic',
 		value.type === 'federal-holiday' ? 'text-warning-foreground' : 'text-foreground'
 	]}
 	title={value.label}

@@ -403,7 +403,7 @@
 				>
 					{#if stuckBand}
 						<div
-							class="sticky top-0 z-[6] h-0"
+							class="sticky top-0 z-6 h-0"
 							style:transform={`translateY(${stuckBand.offset}px)`}
 							data-testid="calendar-stuck-band"
 						>

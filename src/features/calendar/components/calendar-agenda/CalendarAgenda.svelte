@@ -88,7 +88,7 @@
 									>
 										<span class="flex min-w-0 items-baseline gap-2 sm:w-52 sm:shrink-0">
 											<span
-												class="min-w-8 shrink-0 font-mono text-xs font-semibold tracking-wider text-primary uppercase"
+												class="min-w-8 shrink-0 eyebrow font-semibold text-primary"
 											>
 												{entry.person.rank}
 											</span>

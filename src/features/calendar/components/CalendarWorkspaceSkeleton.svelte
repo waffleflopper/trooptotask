@@ -18,7 +18,7 @@
 >
 	<p class="sr-only">Loading Calendar data</p>
 	<div
-		class="flex h-[166px] shrink-0 flex-col justify-between overflow-hidden sm:h-[106px] lg:h-[62px]"
+		class="flex h-41.5 shrink-0 flex-col justify-between overflow-hidden sm:h-26.5 lg:h-15.5"
 		aria-hidden="true"
 	>
 		<Skeleton class="h-3.5 w-64 max-w-full" />
@@ -29,7 +29,7 @@
 		</div>
 	</div>
 	{#if shape === 'grid'}
-		<Skeleton class="h-[50px] w-full shrink-0 rounded-lg" aria-hidden="true" />
+		<Skeleton class="h-12.5 w-full shrink-0 rounded-lg" aria-hidden="true" />
 		<div aria-hidden="true"><CalendarViewSkeleton {view} /></div>
 	{:else}
 		<Skeleton class="min-h-64 w-full flex-1 rounded-lg" aria-hidden="true" />

@@ -42,7 +42,7 @@
 		variant="cell"
 		size="none"
 		class={[
-			'size-full min-w-0 overflow-hidden px-px font-mono text-[9px] font-semibold tracking-wide uppercase hover:bg-primary/10',
+			'size-full min-w-0 overflow-hidden px-px eyebrow font-semibold hover:bg-primary/10',
 			value.assignee
 				? value.unavailable
 					? 'bg-destructive/10 text-destructive-text'
@@ -59,7 +59,7 @@
 			{@render name(value.assignee)}
 		{:else}
 			<span
-				class="flex h-4 w-5 items-center justify-center rounded-[3px] border border-dashed border-primary text-xs leading-none"
+				class="flex h-4 w-5 items-center justify-center rounded-md border border-dashed border-primary text-xs leading-none"
 				aria-hidden="true">+</span
 			>
 		{/if}
@@ -67,7 +67,7 @@
 {:else if value.assignee}
 	<span
 		class={[
-			'flex size-full min-w-0 items-center justify-center overflow-hidden px-px font-mono text-[9px] font-semibold tracking-wide',
+			'flex size-full min-w-0 items-center justify-center overflow-hidden px-px font-mono text-xs font-semibold tracking-wide',
 			value.unavailable ? 'bg-destructive/10 text-destructive-text' : 'text-foreground'
 		]}
 		{title}

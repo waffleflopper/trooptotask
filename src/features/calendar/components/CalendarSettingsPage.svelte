@@ -109,7 +109,7 @@
 
 {#if !canManageConfig}
 	<div class="mx-auto max-w-3xl px-6 py-12">
-		<p class="mb-1 font-mono text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+		<p class="mb-1 eyebrow font-semibold">
 			Calendar configuration
 		</p>
 		<h1 class="mb-3 text-3xl font-semibold tracking-tight">Access restricted.</h1>
@@ -123,10 +123,10 @@
 		<Tabs.Root
 			bind:value={() => activeSection, selectSection}
 			orientation="vertical"
-			class="min-h-[600px] flex-col gap-0 overflow-hidden rounded-md border border-border bg-background @min-[42rem]:flex-row"
+			class="min-h-150 flex-col gap-0 overflow-hidden rounded-md border border-border bg-background @min-[42rem]:flex-row"
 		>
 			<aside
-				class="flex w-full shrink-0 flex-col border-b border-border bg-muted/30 @min-[42rem]:w-[260px] @min-[42rem]:border-r @min-[42rem]:border-b-0"
+				class="flex w-full shrink-0 flex-col border-b border-border bg-muted/30 @min-[42rem]:w-65 @min-[42rem]:border-r @min-[42rem]:border-b-0"
 			>
 				<div class="flex items-center gap-2 border-b border-border px-5 py-4">
 					<Settings class="size-4 text-muted-foreground" />

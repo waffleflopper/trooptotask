@@ -258,7 +258,7 @@
 			</Field.Root>
 
 			<div class="grid gap-1.5">
-				<p class="font-mono text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">Preview</p>
+				<p class="eyebrow font-semibold">Preview</p>
 				<div class="rounded-md bg-muted p-3">
 					{#if preview}
 						<StatusBar class="w-fit max-w-full" status={preview.status} label={preview.label} />

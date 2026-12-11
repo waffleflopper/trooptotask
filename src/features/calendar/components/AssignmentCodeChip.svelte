@@ -10,10 +10,10 @@
 	let { code, color, size = 'marker', label, onclick }: Props = $props();
 
 	const chip = $derived([
-		'overflow-hidden rounded-[2px] border bg-card font-mono font-extrabold text-ellipsis whitespace-nowrap text-foreground uppercase',
+		'overflow-hidden rounded-sm border bg-card font-mono font-extrabold text-ellipsis whitespace-nowrap text-foreground uppercase',
 		size === 'marker'
-			? 'max-w-full px-[3px] text-[8px] leading-[1.3]'
-			: 'flex h-5 min-w-8 shrink-0 items-center justify-center px-1 text-[10px]'
+			? 'max-w-full px-0.75 text-xs leading-tight'
+			: 'flex h-5 min-w-8 shrink-0 items-center justify-center px-1 text-xs'
 	]);
 </script>
 

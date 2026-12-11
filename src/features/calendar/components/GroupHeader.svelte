@@ -36,7 +36,7 @@
 >
 	<div
 		class={[
-			'sticky left-0 z-[4] flex min-w-[var(--calendar-personnel-column-width)] shrink-0 items-stretch border-r border-border',
+			'sticky left-0 z-4 flex min-w-[var(--calendar-personnel-column-width)] shrink-0 items-stretch border-r border-border',
 			level === 0 ? 'bg-muted' : 'bg-card',
 			outCounts
 				? 'max-w-[var(--calendar-personnel-column-width)]'
@@ -48,13 +48,13 @@
 			size="none"
 			class={[
 				'h-full min-w-0 flex-1 justify-start font-mono tracking-widest text-foreground uppercase hover:bg-background hover:text-foreground',
-				level === 0 ? 'gap-2 px-3 py-2 text-[11px] font-semibold' : 'gap-[7px] py-0 pr-3 text-[10px] font-bold'
+				level === 0 ? 'gap-2 px-3 py-2 text-xs font-semibold' : 'gap-1.75 py-0 pr-3 text-xs font-bold'
 			]}
 			style={level === 0 ? undefined : `padding-left: ${14 + 16 * level}px`}
 			aria-expanded={!isCollapsed}
 			onclick={onToggle}
 		>
-			<span class={['shrink-0', level === 0 ? 'w-3 text-[10px]' : 'w-2.5 text-[8px]']} aria-hidden="true"
+			<span class={['shrink-0', level === 0 ? 'w-3 text-xs' : 'w-2.5 text-xs']} aria-hidden="true"
 				>{isCollapsed ? '▶' : '▼'}</span
 			>
 			<span class="truncate">{groupName}</span>
@@ -66,7 +66,7 @@
 			<Button
 				variant="cell"
 				size="none"
-				class="h-full min-w-14.5 border-l border-border px-2 font-mono text-[11px] font-medium tracking-widest text-muted-foreground uppercase hover:bg-background hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground"
+				class="h-full min-w-14.5 border-l border-border px-2 eyebrow hover:bg-background hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground"
 				onclick={onPinToggle}
 				aria-pressed={isPinned}
 				title={isPinned ? 'Unpin group' : 'Pin group to top'}
@@ -81,7 +81,7 @@
 		>
 			{#each days as day, index (day.dateKey)}
 				{@const count = outCounts[index] ?? 0}
-				<span class="text-center font-mono text-[10px] font-semibold text-foreground">
+				<span class="text-center font-mono text-xs font-semibold text-foreground">
 					{#if count > 0}
 						<span aria-hidden="true">−{count}</span>
 						<span class="sr-only">{day.dateLabel}: {count} out</span>

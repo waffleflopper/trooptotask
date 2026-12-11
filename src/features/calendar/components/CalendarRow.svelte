@@ -87,10 +87,10 @@
 	<Button
 		variant="cell"
 		size="none"
-		class="sticky left-0 z-[3] h-full justify-start gap-2 border-r border-b border-border bg-card px-2 py-1 text-left sm:px-3"
+		class="sticky left-0 z-3 h-full justify-start gap-2 border-r border-b border-border bg-card px-2 py-1 text-left sm:px-3"
 		onclick={() => onPersonClick?.(person)}
 	>
-		<span class="min-w-8 shrink-0 font-mono text-xs font-semibold tracking-wider text-primary uppercase sm:min-w-10">
+		<span class="min-w-8 shrink-0 eyebrow font-semibold text-primary sm:min-w-10">
 			{person.rank}
 		</span>
 		<div class="flex min-w-0 flex-col overflow-hidden">
@@ -99,12 +99,12 @@
 					>{person.lastName}, {person.firstName}</span
 				>
 				{#if onboarding}
-					<span class="size-2 shrink-0 rounded-[2px] bg-primary" title="Active onboarding"></span>
+					<span class="size-2 shrink-0 rounded-sm bg-primary" title="Active onboarding"></span>
 				{/if}
 				{#if loss}
 					<span
 						class={[
-							'shrink-0 rounded-md px-1 py-px font-mono text-[10px] leading-tight font-semibold tracking-widest uppercase',
+							'shrink-0 rounded-md px-1 py-px eyebrow leading-tight font-semibold',
 							loss.triggerType === 'ETS' ? 'bg-warning-muted text-warning-foreground' : 'bg-muted text-muted-foreground'
 						]}
 						data-testid="loss-indicator-{person.id}"
@@ -115,7 +115,7 @@
 			</span>
 			{#if showPersonnelRoles && person.clinicRole}
 				<span
-					class="overflow-hidden font-mono text-[10px] tracking-wider text-ellipsis whitespace-nowrap text-muted-foreground uppercase max-sm:hidden"
+					class="overflow-hidden eyebrow text-ellipsis whitespace-nowrap max-sm:hidden"
 				>
 					{person.clinicRole}
 				</span>

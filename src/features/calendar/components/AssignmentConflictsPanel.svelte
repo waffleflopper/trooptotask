@@ -19,7 +19,7 @@
 		<h2
 			id="planner-conflicts-title"
 			class={[
-				'font-mono text-xs font-semibold tracking-widest uppercase',
+				'eyebrow font-semibold',
 				!loading && conflicts.length > 0 ? 'text-destructive-text' : 'text-muted-foreground'
 			]}
 		>
@@ -39,7 +39,7 @@
 		<ul class="divide-y">
 			{#each conflicts as conflict (`${conflict.dateKey}::${conflict.typeId}`)}
 				<li class="grid gap-2 px-4 py-3">
-					<p class="flex items-center gap-2 font-mono text-[10px] font-semibold tracking-widest uppercase">
+					<p class="flex items-center gap-2 eyebrow font-semibold">
 						<TriangleAlertIcon class="size-3.5 text-destructive-text" aria-hidden="true" />
 						<span>{conflict.dateLabel}</span>
 						<span class="text-muted-foreground">{conflict.typeName}</span>

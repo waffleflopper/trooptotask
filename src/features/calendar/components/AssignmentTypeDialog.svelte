@@ -244,7 +244,7 @@
 					</div>
 					{#if shown}
 						<div class="flex flex-wrap items-center gap-4 text-xs text-muted-foreground" aria-hidden="true">
-							<div class="flex h-[26px] items-stretch overflow-hidden rounded-md border bg-card">
+							<div class="flex h-6.5 items-stretch overflow-hidden rounded-md border bg-card">
 								<span class="w-1" style:background-color={color}></span>
 								<span class="flex items-center px-2 text-xs font-medium text-foreground">{details.name || 'Lane'}</span>
 								<span class="w-12 border-l">

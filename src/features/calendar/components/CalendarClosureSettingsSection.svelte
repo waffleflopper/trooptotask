@@ -189,7 +189,7 @@
 	<li class={['flex items-center gap-3 px-4 py-3', nested && 'bg-muted/30 pl-10']}>
 		<span class="flex w-16 shrink-0 items-baseline gap-1.5">
 			<span class="font-heading text-xl leading-none font-bold tabular-nums">{date.getDate()}</span>
-			<span class="font-mono text-[10px] tracking-wide text-muted-foreground uppercase">{getDayName(date)}</span>
+			<span class="eyebrow">{getDayName(date)}</span>
 		</span>
 		<span class="min-w-0 flex-1 text-sm font-medium break-words">{day.name}</span>
 		<Badge variant={day.type === 'federal-holiday' ? 'default' : 'warning'}>
@@ -254,7 +254,7 @@
 											</span>
 											<span class="flex min-w-0 flex-1 flex-col gap-0.5">
 												<span class="text-sm font-medium break-words">{row.name}</span>
-												<span class="font-mono text-[10px] tracking-wide text-muted-foreground uppercase">
+												<span class="eyebrow">
 													{getDayName(first)} – {getDayName(last)} · {dayCount(row.days.length)}
 												</span>
 											</span>
@@ -286,7 +286,7 @@
 	class={['grid gap-6', canMutate && '@min-[50rem]:grid-cols-[minmax(0,1fr)_24rem] @min-[50rem]:grid-rows-[auto_1fr]']}
 >
 	<div class="flex flex-wrap items-center gap-3 @min-[50rem]:col-start-1 @min-[50rem]:row-start-1">
-		<NativeSelect aria-label="Year" class="w-[6.5rem]" value={filterYear} onchange={handleFilterYearChange}>
+		<NativeSelect aria-label="Year" class="w-26" value={filterYear} onchange={handleFilterYearChange}>
 			{#each yearOptions as year (year)}
 				<option value={year}>{year}</option>
 			{/each}
@@ -338,7 +338,7 @@
 							<span class="flex-1">
 								{past.throughMonth === 0 ? 'January' : `January – ${getMonthName(past.throughMonth)}`}
 							</span>
-							<span class="font-mono text-[10px] tracking-wide uppercase">
+							<span class="eyebrow">
 								{past.dayCount} past {past.dayCount === 1 ? 'day' : 'days'}
 							</span>
 						</Button>

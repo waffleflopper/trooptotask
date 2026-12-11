@@ -313,7 +313,7 @@
 		<RosterPicker {personnelByGroup} {selection} tone="destructive" />
 	</div>
 {:else}
-	<Card.Root class="mx-auto w-full max-w-[980px]">
+	<Card.Root class="mx-auto w-full max-w-245">
 		<Card.Header>
 			<BulkStepHeading
 				eyebrow="Review"

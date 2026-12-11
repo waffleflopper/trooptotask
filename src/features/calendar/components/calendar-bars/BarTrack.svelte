@@ -61,7 +61,7 @@
 <div
 	data-slot="bar-track"
 	class={[
-		'pointer-events-none absolute inset-x-0 z-[1] grid grid-cols-[repeat(var(--dates-count),minmax(0,1fr))]',
+		'pointer-events-none absolute inset-x-0 z-1 grid grid-cols-[repeat(var(--dates-count),minmax(0,1fr))]',
 		size === 'month'
 			? 'inset-y-0 my-auto h-9 grid-rows-[3px_1fr_2px_1fr_6px]'
 			: 'inset-y-0 grid-rows-[6px_1fr_1px_1fr_5px]'
@@ -111,7 +111,7 @@
 						aria-hidden="true"
 						data-edge={edge}
 						class={[
-							'pointer-events-auto z-[1] mx-px flex w-2 cursor-ew-resize items-center justify-center',
+							'pointer-events-auto z-1 mx-px flex w-2 cursor-ew-resize items-center justify-center',
 							edge === 'start' ? 'justify-self-start' : 'justify-self-end'
 						]}
 						style:grid-column={columns(piece)}
@@ -131,7 +131,7 @@
 			{@const first = at === 0}
 			<button
 				type="button"
-				class="pointer-events-auto mx-px flex min-w-0 cursor-pointer items-center overflow-clip rounded-[3px] border border-dashed border-muted-foreground/60 bg-muted px-1 font-mono text-[9px] leading-none font-semibold text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+				class="pointer-events-auto mx-px flex min-w-0 cursor-pointer items-center overflow-clip rounded-md border border-dashed border-muted-foreground/60 bg-muted px-1 font-mono text-xs leading-none font-semibold text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 				style:grid-column={columns(piece)}
 				style:grid-row={ROWS.bottom}
 				style:margin-right={yieldedEnd(piece)}
@@ -163,7 +163,7 @@
 	{/if}
 	{#each commitments as segment (`${segment.start}:${segment.kind}`)}
 		<div
-			class="pointer-events-auto relative z-[1] mx-px min-w-0"
+			class="pointer-events-auto relative z-1 mx-px min-w-0"
 			style:grid-column={columns(segment)}
 			style:grid-row="5 / 6"
 		>
@@ -174,7 +174,7 @@
 		{@const days = selection.end - selection.start + 1}
 		<div
 			data-slot="calendar-selection"
-			class="z-[2] mx-px flex items-center overflow-clip rounded-md border border-dashed border-ring bg-card px-1.5 font-mono text-[10px] font-semibold tracking-[0.04em] whitespace-nowrap text-foreground uppercase"
+			class="z-2 mx-px flex items-center overflow-clip rounded-md border border-dashed border-ring bg-card px-1.5 eyebrow font-semibold whitespace-nowrap text-foreground"
 			style:grid-column={columns(selection)}
 			style:grid-row={ROWS.full}
 		>

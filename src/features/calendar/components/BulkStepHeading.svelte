@@ -14,7 +14,7 @@
 <div class="flex flex-col gap-1">
 	<p
 		class={cn(
-			'text-[11px] font-bold uppercase tracking-[0.08em]',
+			'text-xs font-bold uppercase tracking-widest',
 			tone === 'destructive' ? 'text-destructive' : 'text-accent-text'
 		)}
 	>

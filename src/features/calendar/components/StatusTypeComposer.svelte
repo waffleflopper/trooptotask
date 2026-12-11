@@ -274,7 +274,7 @@
 		</Field.Root>
 		<div class="flex flex-wrap items-end justify-between gap-4">
 			<div class="flex min-w-0 flex-col gap-2">
-				<span class="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
+				<span class="eyebrow font-semibold">
 					Preview
 				</span>
 				<div class="flex flex-wrap items-center gap-2" aria-hidden="true">

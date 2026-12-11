@@ -157,7 +157,7 @@
 	<div
 		class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-t px-4 py-3 first:border-t-0 @xs:grid-cols-[3.5rem_minmax(0,1fr)_auto]"
 	>
-		<span class="font-mono text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">{label}</span>
+		<span class="eyebrow font-semibold">{label}</span>
 		<div class="col-span-2 row-start-2 flex min-w-0 items-center gap-2 @xs:col-span-1 @xs:row-start-auto">
 			{@render controls()}
 		</div>
@@ -244,9 +244,9 @@
 
 <section class="flex flex-col gap-5" aria-labelledby="duty-roster-heading">
 	<div class="flex items-center gap-3">
-		<h3 id="duty-roster-heading" class="font-mono text-[11px] font-semibold tracking-widest uppercase">Duty roster</h3>
+		<h3 id="duty-roster-heading" class="eyebrow font-semibold">Duty roster</h3>
 		<span class="h-px flex-1 bg-border" aria-hidden="true"></span>
-		<span class="font-mono text-[11px] tracking-widest text-muted-foreground uppercase">DA Form 6</span>
+		<span class="eyebrow">DA Form 6</span>
 	</div>
 
 	<Field.Root>

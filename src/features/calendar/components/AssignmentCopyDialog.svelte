@@ -170,7 +170,7 @@
 					<section aria-labelledby="copy-skips" class="grid gap-1.5">
 						<h3
 							id="copy-skips"
-							class="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase"
+							class="eyebrow font-semibold"
 						>
 							Not copied ({plan.skips.length})
 						</h3>

@@ -520,7 +520,7 @@
 			>
 				<Table.Header class="sticky top-0 z-10 bg-card shadow-[0_1px_0_var(--color-border)]">
 					<Table.Row class="bg-muted/40 hover:bg-muted/40">
-						<Table.Head scope="col" class="w-40 font-mono text-xs tracking-widest uppercase">Date</Table.Head>
+						<Table.Head scope="col" class="w-40 eyebrow">Date</Table.Head>
 						{#each table.columns as column (column.type.id)}
 							<Table.Head scope="col" class="min-w-44">
 								<div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5">
@@ -529,7 +529,7 @@
 									</div>
 									<span class="truncate text-sm font-semibold" title={column.type.name}>{column.type.name}</span>
 									<span
-										class="col-start-2 row-start-2 truncate font-mono text-[10px] tracking-wider text-muted-foreground uppercase"
+										class="col-start-2 row-start-2 truncate eyebrow"
 									>
 										{loading ? 'Loading' : `${column.filledDays} of ${column.totalDays} days`}{column.type.assignTo ===
 										'group'
@@ -577,13 +577,13 @@
 							<Table.Head scope="row" class="h-auto font-normal">
 								<div class="flex items-baseline gap-2">
 									<span class="w-6 text-sm font-semibold tabular-nums">{row.day}</span>
-									<span class="font-mono text-[10px] tracking-wider text-muted-foreground uppercase">{row.weekday}</span
+									<span class="eyebrow">{row.weekday}</span
 									>
 									{#if row.today}
-										<span class="font-mono text-[10px] font-semibold tracking-wider text-primary uppercase">Today</span>
+										<span class="eyebrow font-semibold text-primary">Today</span>
 									{/if}
 									{#if row.specialDayName}
-										<span class="max-w-24 truncate text-[11px] text-muted-foreground italic" title={row.specialDayName}>
+										<span class="max-w-24 truncate text-xs text-muted-foreground italic" title={row.specialDayName}>
 											{row.specialDayName}
 										</span>
 									{/if}
@@ -621,14 +621,14 @@
 												<span class="grid min-w-0">
 													<span class="flex items-baseline gap-1.5">
 														{#if cell.assignee.prefix}
-															<span class="font-mono text-[10px] font-semibold text-muted-foreground uppercase"
+															<span class="eyebrow font-semibold"
 																>{cell.assignee.prefix}</span
 															>
 														{/if}
 														<span class="truncate font-medium">{cell.assignee.name}</span>
 													</span>
 													{#if cell.conflict}
-														<span class="truncate font-mono text-[10px] uppercase">On {cell.conflict.reason}</span>
+														<span class="truncate eyebrow">On {cell.conflict.reason}</span>
 													{/if}
 												</span>
 												{@const swapped = swappedDays.get(cell.typeId)?.get(cell.dateKey)}

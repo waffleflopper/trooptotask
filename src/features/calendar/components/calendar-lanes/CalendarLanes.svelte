@@ -26,10 +26,10 @@
 			class="relative grid h-(--calendar-lane-height) w-full min-w-[calc(var(--calendar-personnel-column-width)+(var(--calendar-cell-width)*var(--dates-count)))] grid-cols-[var(--calendar-personnel-column-width)_repeat(var(--dates-count),minmax(var(--calendar-cell-width),1fr))]"
 		>
 			<div
-				class="sticky left-0 z-[3] flex min-w-0 items-center gap-2 border-r border-b bg-card px-3 font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase sm:px-4"
+				class="sticky left-0 z-3 flex min-w-0 items-center gap-2 border-r border-b bg-card px-3 eyebrow font-semibold sm:px-4"
 			>
 				{#if lane.color}
-					<span class="size-2 shrink-0 rounded-[2px]" style:background-color={lane.color} aria-hidden="true"></span>
+					<span class="size-2 shrink-0 rounded-sm" style:background-color={lane.color} aria-hidden="true"></span>
 				{/if}
 				<span id={labelId} class="min-w-0 truncate text-foreground">{lane.label}</span>
 				{#if lane.detail && lane.detailHref}
@@ -53,7 +53,7 @@
 			{#if lane.track.shape === 'span'}
 				{#each lane.track.segments as segment, segmentIndex (segmentIndex)}
 					<div
-						class="absolute inset-0 z-[1] min-w-0"
+						class="absolute inset-0 z-1 min-w-0"
 						style:grid-row="1"
 						style:grid-column={`${segment.start + 2} / ${segment.end + 3}`}
 					>
@@ -62,7 +62,7 @@
 				{/each}
 			{/if}
 			{#if lane.track.shape === 'status'}
-				<div class="absolute inset-y-0 right-0 left-(--calendar-personnel-column-width) z-[1] min-w-0">
+				<div class="absolute inset-y-0 right-0 left-(--calendar-personnel-column-width) z-1 min-w-0">
 					<div class="sticky left-(--calendar-personnel-column-width) flex h-full w-max max-w-full items-center">
 						<lane.track.Status value={lane.track.value} />
 					</div>

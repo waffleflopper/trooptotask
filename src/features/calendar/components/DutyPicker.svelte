@@ -163,7 +163,7 @@
 		onCloseAutoFocus={returnFocus}
 	>
 		<Popover.Header class="px-3 pt-3 pb-1">
-			<p class="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">{typeName}</p>
+			<p class="eyebrow font-semibold">{typeName}</p>
 			<Popover.Title>{dateTitle}</Popover.Title>
 			{#if replacing}
 				<Popover.Description id="duty-picker-replacing" class="text-xs">
@@ -206,7 +206,7 @@
 			<Command.Root class="min-h-0 rounded-lg!" label={findLabel} filter={dutySearchScore}>
 				<Command.Input placeholder={findLabel} bind:value={search} />
 				{#if counts?.status === 'loading'}
-					<p class="px-3 pt-1.5 font-mono text-[10px] tracking-wider text-muted-foreground uppercase" role="status">
+					<p class="px-3 pt-1.5 eyebrow" role="status">
 						Loading roster counts…
 					</p>
 				{:else if counts?.status === 'error' || counts?.stale}
@@ -249,7 +249,7 @@
 								onSelect={() => choose(option)}
 							>
 								{#if person?.prefix}
-									<span class="w-9 shrink-0 font-mono text-[10px] font-semibold text-muted-foreground uppercase"
+									<span class="w-9 shrink-0 eyebrow font-semibold"
 										>{person.prefix}</span
 									>
 								{/if}
@@ -258,13 +258,13 @@
 										>{option.label}</span
 									>
 									{#if person?.unavailable}
-										<span class="truncate font-mono text-[10px] text-destructive uppercase">{person.unavailable}</span>
+										<span class="truncate eyebrow text-destructive">{person.unavailable}</span>
 									{/if}
 									{#if person?.countUnavailable}
-										<span class="truncate font-mono text-[10px] text-muted-foreground uppercase">Count unavailable</span
+										<span class="truncate eyebrow">Count unavailable</span
 										>
 									{:else if person?.offRoster}
-										<span class="truncate font-mono text-[10px] text-muted-foreground uppercase"
+										<span class="truncate eyebrow"
 											>Not on this roster</span
 										>
 									{/if}
@@ -272,7 +272,7 @@
 								{#if person?.count !== undefined}
 									<span
 										class={[
-											'shrink-0 font-mono text-[11px] tabular-nums',
+											'shrink-0 font-mono text-xs tabular-nums',
 											person.unavailable ? 'text-muted-foreground' : 'font-semibold'
 										]}
 										aria-hidden="true">{person.count}</span

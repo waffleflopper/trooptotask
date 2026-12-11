@@ -9,6 +9,6 @@
 	} = $props();
 </script>
 
-<Accordion.Trigger level={3} data-slot="onboarding-packet-trigger">
+<Accordion.Trigger level={3} data-slot="onboarding-packet-trigger" class="items-center">
 	{@render children?.()}
 </Accordion.Trigger>

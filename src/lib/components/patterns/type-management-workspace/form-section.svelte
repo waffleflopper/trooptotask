@@ -24,7 +24,7 @@
 >
 	<legend
 		data-slot="type-management-workspace-form-section-title"
-		class={cn('font-mono text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase')}
+		class={cn('eyebrow font-semibold')}
 	>
 		{title}
 	</legend>

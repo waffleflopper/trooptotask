@@ -191,7 +191,7 @@
 					{#if !compact}
 						<div
 							role="row"
-							class="grid h-9 min-w-(--import-min-width) items-center gap-x-2 border-b bg-muted px-3 font-mono text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase"
+							class="grid h-9 min-w-(--import-min-width) items-center gap-x-2 border-b bg-muted px-3 eyebrow font-semibold"
 							style:grid-template-columns={template}
 						>
 							<span role="columnheader" class="sticky left-0 z-10 -mr-2 -ml-3 h-full content-center bg-muted pr-2 pl-3"

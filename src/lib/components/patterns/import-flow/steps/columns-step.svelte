@@ -125,7 +125,7 @@
 		<section class="grid gap-2" aria-labelledby="import-sheets-heading">
 			<h2
 				id="import-sheets-heading"
-				class="font-mono text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase"
+				class="eyebrow font-semibold"
 			>
 				Read sheets
 			</h2>

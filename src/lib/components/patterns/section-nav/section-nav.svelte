@@ -48,7 +48,7 @@
 	const wide = $derived(collapseBelow === 'lg');
 
 	const id = $props.id();
-	const pill = 'h-4.5 min-w-4.5 rounded-full px-1.25 font-mono text-[11px] tabular-nums';
+	const pill = 'h-4.5 min-w-4.5 rounded-full px-1.25 font-mono text-xs tabular-nums';
 
 	function tabBadge(count: SectionNavCount): RouteTabBadge | null {
 		return count.value > 0 ? { value: count.value, label: count.label, variant: 'warning' } : null;
@@ -84,7 +84,7 @@
 		href={resolve(item.href as '/')}
 		aria-current={item.active ? 'page' : undefined}
 		class={cn(
-			'flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm leading-[18px] transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+			'flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm leading-4.5 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
 			item.active
 				? 'border-border bg-muted font-semibold text-foreground'
 				: 'border-transparent text-secondary-foreground hover:bg-muted/60 hover:text-foreground',
@@ -102,7 +102,7 @@
 			<span class="sr-only">count unavailable</span>
 		{/await}
 		{#if item.tag}
-			<span class="font-mono text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+			<span class="eyebrow">
 				{item.tag}
 			</span>
 		{/if}
@@ -111,7 +111,7 @@
 
 {#snippet actionControl(item: SectionNavAction, compact: boolean)}
 	{@const linkClass =
-		'flex w-full items-center gap-2 rounded-md border border-transparent px-2.5 py-1.5 text-left text-sm leading-[18px] text-secondary-foreground transition-colors outline-none hover:bg-muted/60 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50'}
+		'flex w-full items-center gap-2 rounded-md border border-transparent px-2.5 py-1.5 text-left text-sm leading-4.5 text-secondary-foreground transition-colors outline-none hover:bg-muted/60 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50'}
 	<form method="POST" action={resolve(item.action as '/')} class={compact ? 'contents' : undefined}>
 		{#if compact}
 			<Button type="submit" variant="ghost" size="sm">
@@ -136,7 +136,7 @@
 		<div role="group" aria-labelledby="{id}-{index}" class="flex flex-col gap-0.5">
 			<p
 				id="{id}-{index}"
-				class="px-2.5 pb-2 font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
+				class="px-2.5 pb-2 eyebrow"
 			>
 				{group.label}
 			</p>

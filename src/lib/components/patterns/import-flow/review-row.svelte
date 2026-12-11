@@ -154,9 +154,9 @@
 	</article>
 {:else}
 	<div class="h-full border-b text-sm" role="row" data-row-id={source.id}>
-		<div class="grid h-[51px] items-center gap-x-2 px-3" style:grid-template-columns={template}>
+		<div class="grid h-12.75 items-center gap-x-2 px-3" style:grid-template-columns={template}>
 			<div
-				class="sticky left-0 z-[1] -mr-2 -ml-3 grid h-full min-w-0 content-center gap-0.5 bg-background pr-2 pl-3"
+				class="sticky left-0 z-1 -mr-2 -ml-3 grid h-full min-w-0 content-center gap-0.5 bg-background pr-2 pl-3"
 				role="rowheader"
 				aria-label="{label}, {outcome.label}, {where}"
 			>

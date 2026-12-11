@@ -40,13 +40,13 @@
 		<div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
 			<div class="min-w-0 space-y-1.5">
 				{#if eyebrow}
-					<p class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">{eyebrow}</p>
+					<p class="eyebrow">{eyebrow}</p>
 				{/if}
-				<h2 id={`${uid}-title`} class="font-heading text-[22px] leading-[26px] font-semibold [overflow-wrap:anywhere]">
+				<h2 id={`${uid}-title`} class="font-heading text-xl leading-6.5 font-semibold wrap-anywhere">
 					{title}
 				</h2>
 				{#if description}
-					<p class="max-w-[560px] text-sm text-muted-foreground [overflow-wrap:anywhere]">{description}</p>
+					<p class="max-w-140 text-sm text-muted-foreground wrap-anywhere">{description}</p>
 				{/if}
 			</div>
 			{#if actions}
@@ -66,13 +66,13 @@
 	>
 		<div class="flex flex-col gap-2 border-b border-border p-3 sm:flex-row sm:items-start sm:justify-between">
 			<div class="min-w-0 space-y-1">
-				<h3 id={`${uid}-title`} class="text-xl font-semibold text-foreground [overflow-wrap:anywhere]">{title}</h3>
+				<h3 id={`${uid}-title`} class="text-xl font-semibold text-foreground wrap-anywhere">{title}</h3>
 				{#if description}
-					<p class="text-sm text-muted-foreground [overflow-wrap:anywhere]">{description}</p>
+					<p class="text-sm text-muted-foreground wrap-anywhere">{description}</p>
 				{/if}
 				{#if meta}
 					<p
-						class="font-mono text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground [overflow-wrap:anywhere]"
+						class="eyebrow font-semibold wrap-anywhere"
 					>
 						{meta}
 					</p>

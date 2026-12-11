@@ -45,7 +45,7 @@
 	<aside class="grid content-start gap-3" aria-labelledby="import-columns-heading">
 		<h2
 			id="import-columns-heading"
-			class="font-mono text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase"
+			class="eyebrow font-semibold"
 		>
 			Columns we look for
 		</h2>

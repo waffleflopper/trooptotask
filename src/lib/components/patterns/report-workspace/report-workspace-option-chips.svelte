@@ -30,7 +30,7 @@
 	{#if label || onToggleAll}
 		<div class="flex flex-wrap items-center justify-between gap-2">
 			{#if label}
-				<span class="font-mono text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
+				<span class="eyebrow">
 					{label}
 				</span>
 			{/if}
@@ -64,7 +64,7 @@
 						style:background-color={option.color}
 					></span>
 				{/if}
-				<span class="min-w-0 [overflow-wrap:anywhere]">{option.label}</span>
+				<span class="min-w-0 wrap-anywhere">{option.label}</span>
 			</Toggle>
 		{/each}
 	</div>

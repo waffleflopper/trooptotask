@@ -27,7 +27,7 @@
 >
 	{#each items as item (item.tier)}
 		<li
-			class="inline-flex items-center gap-1.5 font-mono text-[0.625rem] tracking-[0.08em] text-muted-foreground uppercase"
+			class="inline-flex items-center gap-1.5 eyebrow"
 		>
 			<Swatch tier={item.tier} {palette} />
 			<span>{item.label}</span>
@@ -35,7 +35,7 @@
 	{/each}
 	{#if dropLabel}
 		<li
-			class="inline-flex items-center gap-1.5 font-mono text-[0.625rem] tracking-[0.08em] text-muted-foreground uppercase"
+			class="inline-flex items-center gap-1.5 eyebrow"
 		>
 			<Swatch tier="not-applicable" {palette} drop />
 			<span>{dropLabel}</span>

@@ -172,7 +172,7 @@
 					{#if multiple}
 						<span
 							class={cn(
-								'flex size-4 items-center justify-center rounded-[4px] border border-input',
+								'flex size-4 items-center justify-center rounded-md border border-input',
 								selected && 'border-primary bg-primary text-primary-foreground',
 								included && 'opacity-50'
 							)}
@@ -204,7 +204,7 @@
 					class={cn(
 						'min-w-0 flex-1 truncate',
 						'text-sm',
-						touch ? 'leading-5' : 'pl-1.5 leading-[18px]',
+						touch ? 'leading-5' : 'pl-1.5 leading-4.5',
 						selected && !included && 'font-semibold',
 						included && 'text-muted-foreground',
 						option.aside && 'italic'

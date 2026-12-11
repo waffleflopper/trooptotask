@@ -59,7 +59,7 @@
 
 <Collapsible.Root {open} onOpenChange={toggle} class="rounded-md border">
 	<Collapsible.Trigger
-		class="flex w-full cursor-pointer items-center gap-2 px-3 py-2.5 text-start font-mono text-xs font-semibold tracking-widest uppercase outline-none focus-visible:underline"
+		class="flex w-full cursor-pointer items-center gap-2 px-3 py-2.5 text-start eyebrow font-semibold outline-none focus-visible:underline"
 	>
 		<ChevronRight aria-hidden="true" class="size-4 shrink-0 transition-transform {open ? 'rotate-90' : ''}" />
 		<span id={headingId}>{title}</span>
@@ -83,7 +83,7 @@
 						<div class="flex min-w-32 flex-1 flex-col">
 							<span class="truncate text-sm font-medium">{type.name}</span>
 							<span
-								class="flex items-center gap-1.5 font-mono text-[10px] tracking-wide text-muted-foreground uppercase"
+								class="flex items-center gap-1.5 eyebrow"
 							>
 								Archived {formatDisplayDate(type.archivedAt)}
 								{#if usage.status === 'loading' || usage.status === 'idle'}

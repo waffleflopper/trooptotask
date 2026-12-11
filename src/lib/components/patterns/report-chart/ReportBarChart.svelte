@@ -33,7 +33,7 @@
 		yDomain,
 		yTicks,
 		layout = 'group',
-		heightClass = 'h-[220px]',
+		heightClass = 'h-55',
 		class: className
 	}: Props = $props();
 
@@ -98,7 +98,7 @@
 			xAxis: {
 				tickLength: 0,
 				tickLabelProps: {
-					class: 'fill-muted-foreground text-[10px]'
+					class: 'fill-muted-foreground text-xs'
 				}
 			},
 			yAxis: {
@@ -109,7 +109,7 @@
 					dx: -8,
 					textAnchor: 'end',
 					verticalAnchor: 'middle',
-					class: 'fill-muted-foreground text-[10px]'
+					class: 'fill-muted-foreground text-xs'
 				}
 			}
 		}}
@@ -122,7 +122,7 @@
 >
 	{#each series as item (item.key)}
 		<li class="inline-flex items-center gap-1.5">
-			<span class="size-2.5 rounded-[2px]" style:background={item.color} aria-hidden="true"></span>
+			<span class="size-2.5 rounded-sm" style:background={item.color} aria-hidden="true"></span>
 			<span>{item.label}</span>
 		</li>
 	{/each}

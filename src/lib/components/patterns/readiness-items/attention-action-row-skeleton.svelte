@@ -2,9 +2,9 @@
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
 </script>
 
-<div class="@container/attention-row border-b border-l-[3px] border-b-border border-l-border" aria-hidden="true">
+<div class="@container/attention-row border-b border-l-3 border-b-border border-l-border" aria-hidden="true">
 	<div
-		class="grid min-h-[72px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-3 pl-4 @2xl/attention-row:grid-cols-[84px_minmax(0,1fr)_96px_172px]"
+		class="grid min-h-18 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-3 pl-4 @2xl/attention-row:grid-cols-[84px_minmax(0,1fr)_96px_172px]"
 	>
 		<Skeleton class="h-3 w-16" />
 		<div class="grid gap-1.5 @max-2xl/attention-row:order-3">

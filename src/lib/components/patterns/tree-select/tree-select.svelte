@@ -66,7 +66,7 @@
 		{:else}
 			<span class="truncate font-medium">{valueLabel}</span>
 			{#if valueCount !== undefined}
-				<span class={cn('shrink-0 font-mono text-muted-foreground tabular-nums', touch ? 'text-[11px]' : 'text-xs')}
+				<span class={cn('shrink-0 font-mono text-muted-foreground tabular-nums', touch ? 'text-xs' : 'text-xs')}
 					>{valueCount}</span
 				>
 			{/if}
@@ -105,7 +105,7 @@
 		<Sheet.Content side="bottom" layer="dialog" showCloseButton={false} class="max-h-[85dvh] gap-0 rounded-t-xl pb-5">
 			<div class="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border" aria-hidden="true"></div>
 			<div class="flex shrink-0 items-center justify-between px-4 pt-2 pb-1">
-				<Sheet.Title class="font-heading text-[22px] leading-7 font-bold uppercase">{label}</Sheet.Title>
+				<Sheet.Title class="font-heading text-xl leading-7 font-bold uppercase">{label}</Sheet.Title>
 				<Sheet.Close>
 					{#snippet child({ props })}
 						<Button {...props} variant="ghost" size="icon" class="-mr-2 size-11">
@@ -150,7 +150,7 @@
 				</button>
 			{/snippet}
 		</Popover.Trigger>
-		<Popover.Content align="start" class="max-h-[min(28rem,70dvh)] w-[340px] gap-0 rounded-md p-1">
+		<Popover.Content align="start" class="max-h-[min(28rem,70dvh)] w-85 gap-0 rounded-md p-1">
 			<TreeSelectList
 				{options}
 				value={chosen}

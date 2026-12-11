@@ -61,7 +61,7 @@
 	const shownCurrent = $derived(showAllCurrent ? current : current.slice(0, currentPreview));
 	const canToggle = $derived(current.length > currentPreview);
 	const labelClass =
-		'font-mono text-[0.6875rem] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase';
+		'eyebrow';
 </script>
 
 <section class="flex flex-col gap-3.5" aria-label={eyebrow}>
@@ -69,7 +69,7 @@
 		<div class="flex flex-col gap-0.5">
 			<h2 class={labelClass}>{eyebrow}</h2>
 			<p class="flex flex-wrap items-baseline gap-x-2.5">
-				<span class="font-heading text-[34px] leading-9 font-bold text-foreground">{ready} of {rows.length} ready</span>
+				<span class="font-heading text-3xl leading-9 font-bold text-foreground">{ready} of {rows.length} ready</span>
 				<span class="text-sm text-muted-foreground">{note}</span>
 			</p>
 		</div>
@@ -79,11 +79,11 @@
 	<div class="overflow-clip rounded-md border">
 		<Table.Root>
 			<Table.Header class="bg-muted">
-				<Table.Row class="border-l-[3px] border-l-transparent hover:bg-transparent">
+				<Table.Row class="border-l-3 border-l-transparent hover:bg-transparent">
 					<Table.Head class={cn('w-20', labelClass)}>Status</Table.Head>
 					<Table.Head class={labelClass}>{itemLabel}</Table.Head>
-					<Table.Head class={cn('w-[126px]', labelClass)}>{recordedLabel}</Table.Head>
-					<Table.Head class={cn('w-[126px]', labelClass)}>Expires</Table.Head>
+					<Table.Head class={cn('w-31.5', labelClass)}>{recordedLabel}</Table.Head>
+					<Table.Head class={cn('w-31.5', labelClass)}>Expires</Table.Head>
 					<Table.Head class="w-10"><span class="sr-only">Open</span></Table.Head>
 				</Table.Row>
 			</Table.Header>
@@ -92,10 +92,10 @@
 					{@render itemRow(row)}
 				{/each}
 				{#if current.length > 0}
-					<Table.Row class="border-l-[3px] border-l-transparent bg-muted hover:bg-muted">
+					<Table.Row class="border-l-3 border-l-transparent bg-muted hover:bg-muted">
 						<Table.Head colspan={5} scope="colgroup" class="font-normal">
 							<span class={labelClass}>Current · {current.length}</span>
-							<span class="ml-2.5 text-[13px] leading-[18px] text-muted-foreground">soonest expiry first</span>
+							<span class="ml-2.5 text-sm leading-4.5 text-muted-foreground">soonest expiry first</span>
 						</Table.Head>
 					</Table.Row>
 				{/if}
@@ -112,7 +112,7 @@
 			</Table.Body>
 		</Table.Root>
 		{#if canToggle || footerEnd}
-			<div class="flex items-center justify-between gap-4 border-t py-2.5 pr-3.5 pl-[17px] text-sm">
+			<div class="flex items-center justify-between gap-4 border-t py-2.5 pr-3.5 pl-4.25 text-sm">
 				{#if canToggle}
 					<Button
 						variant="link"
@@ -135,22 +135,22 @@
 {#snippet itemRow(row: ReadinessItemRow)}
 	{@const visual = readinessItemStatusVisuals[row.status]}
 	{@const problem = isReadinessProblem(row.status)}
-	<Table.Row class={cn('relative border-l-[3px]', visual.rule)}>
+	<Table.Row class={cn('relative border-l-3', visual.rule)}>
 		<Table.Cell class={cn('w-20 text-sm', problem ? 'font-semibold' : 'font-medium', visual.text)}>
 			{visual.label}
 		</Table.Cell>
 		<Table.Cell class="whitespace-normal">
-			<span class={cn('block text-[15px] leading-5 text-foreground', problem ? 'font-semibold' : 'font-medium')}>
+			<span class={cn('block text-sm leading-5 text-foreground', problem ? 'font-semibold' : 'font-medium')}>
 				{row.name}
 			</span>
-			<span class="mt-0.5 block text-[13px] leading-[18px] text-muted-foreground">{row.detail}</span>
+			<span class="mt-0.5 block text-sm leading-4.5 text-muted-foreground">{row.detail}</span>
 		</Table.Cell>
-		<Table.Cell class="text-[13px] leading-[18px] text-secondary-foreground">
+		<Table.Cell class="text-sm leading-4.5 text-secondary-foreground">
 			{row.recordedOn ? formatDayMonthYear(row.recordedOn) : '—'}
 		</Table.Cell>
 		<Table.Cell
 			class={cn(
-				'text-[13px] leading-[18px]',
+				'text-sm leading-4.5',
 				!row.expiresOn
 					? 'text-muted-foreground'
 					: problem

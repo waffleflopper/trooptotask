@@ -27,7 +27,7 @@
 		class?: string;
 	}
 
-	let { data, series, ariaLabel, yDomain, yTicks, heightClass = 'h-[220px]', class: className }: Props = $props();
+	let { data, series, ariaLabel, yDomain, yTicks, heightClass = 'h-55', class: className }: Props = $props();
 
 	const config = $derived.by<ChartConfig>(() =>
 		Object.fromEntries(
@@ -90,7 +90,7 @@
 			xAxis: {
 				tickLength: 0,
 				tickLabelProps: {
-					class: 'fill-muted-foreground text-[10px]'
+					class: 'fill-muted-foreground text-xs'
 				}
 			},
 			yAxis: {
@@ -101,7 +101,7 @@
 					dx: -8,
 					textAnchor: 'end',
 					verticalAnchor: 'middle',
-					class: 'fill-muted-foreground text-[10px]'
+					class: 'fill-muted-foreground text-xs'
 				}
 			}
 		}}

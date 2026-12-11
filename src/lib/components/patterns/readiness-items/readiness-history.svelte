@@ -28,16 +28,16 @@
 <section aria-labelledby="readiness-history-heading">
 	<h3
 		id="readiness-history-heading"
-		class="pb-2 font-mono text-[0.6875rem] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
+		class="pb-2 eyebrow"
 	>
 		History
 	</h3>
 	{#if entries.length === 0}
-		<p class="border-t py-2.5 text-[13px] leading-[18px] text-muted-foreground">Nothing recorded yet.</p>
+		<p class="border-t py-2.5 text-sm leading-4.5 text-muted-foreground">Nothing recorded yet.</p>
 	{:else}
 		<ul>
 			{#each entries as entry (entry.id)}
-				<li class="flex items-center gap-3 border-t py-2.5 text-[13px] leading-[18px]">
+				<li class="flex items-center gap-3 border-t py-2.5 text-sm leading-4.5">
 					<span class="grow text-secondary-foreground">
 						{entry.label}
 						{#if entry.detail}
@@ -71,7 +71,7 @@
 							<Button
 								variant="link"
 								size="none"
-								class="text-[13px] text-foreground underline"
+								class="text-sm text-foreground underline"
 								aria-label={`Edit ${entry.label}`}
 								onclick={() => onEdit(entry.id)}
 							>

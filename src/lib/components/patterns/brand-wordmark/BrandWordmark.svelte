@@ -16,12 +16,12 @@
 </script>
 
 <div class={className}>
-	<div class="font-heading text-[22px] leading-none font-extrabold tracking-[0.02em] max-sm:text-[18px]">
+	<div class="font-heading text-xl leading-none font-extrabold tracking-wide max-sm:text-xl">
 		Troop<span class="text-accent">To</span>Task
 	</div>
 	<div
 		class={cn(
-			'mt-1 font-mono text-[10px] font-medium tracking-[0.14em] uppercase',
+			'mt-1 eyebrow',
 			subtitleTone[variant],
 			hideSubtitleOnMobile && 'max-sm:hidden'
 		)}

@@ -44,8 +44,8 @@
 				class="flex items-start gap-2.5 rounded-md bg-background py-3.5 pr-3.5 pl-4 shadow-[0_10px_24px_rgb(0_0_0/0.24)]"
 			>
 				<div class="grid flex-1 gap-1.5">
-					<p class="text-sm leading-[19px] font-semibold text-foreground">{title}</p>
-					{#if body}<p class="text-[13px] leading-[18px] text-muted-foreground">{body}</p>{/if}
+					<p class="text-sm leading-4.75 font-semibold text-foreground">{title}</p>
+					{#if body}<p class="text-sm leading-4.5 text-muted-foreground">{body}</p>{/if}
 				</div>
 				<button
 					type="button"

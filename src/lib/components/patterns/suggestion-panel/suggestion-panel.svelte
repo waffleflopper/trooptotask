@@ -96,7 +96,7 @@
 	<PanelSection {title}>
 		{#snippet aside()}
 			<span
-				class="hidden font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase sm:inline"
+				class="hidden eyebrow sm:inline"
 				aria-live="polite"
 			>
 				{#if loading}

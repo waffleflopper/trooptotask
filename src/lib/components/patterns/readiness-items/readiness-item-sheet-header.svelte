@@ -25,7 +25,7 @@
 </script>
 
 <AppDialog.Header>
-	<p class="font-mono text-[0.6875rem] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+	<p class="eyebrow">
 		{eyebrow}
 	</p>
 	<AppDialog.Title>{title}</AppDialog.Title>

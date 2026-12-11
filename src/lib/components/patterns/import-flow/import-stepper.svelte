@@ -7,7 +7,7 @@
 	const currentIndex = $derived(stepIndex(current));
 </script>
 
-<p class="font-mono text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase sm:hidden">
+<p class="eyebrow font-semibold sm:hidden">
 	{currentIndex + 1} of {STEPS.length} · {STEPS[currentIndex].label}
 </p>
 <ol aria-label="Import steps" class="hidden items-center gap-1 sm:flex">
@@ -16,7 +16,7 @@
 			aria-current={index === currentIndex ? 'step' : undefined}
 			data-theme={index === currentIndex ? 'dark' : undefined}
 			class={cn(
-				'flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-xs font-semibold tracking-[0.06em] uppercase',
+				'flex items-center gap-1.5 rounded-md px-2 py-1 eyebrow font-semibold',
 				index !== currentIndex && 'text-muted-foreground'
 			)}
 		>

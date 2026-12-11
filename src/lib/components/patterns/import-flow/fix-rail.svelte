@@ -18,7 +18,7 @@
 	<aside class="grid grid-cols-1 content-start gap-3" aria-labelledby="import-rail-heading">
 		<h2
 			id="import-rail-heading"
-			class="font-mono text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase"
+			class="eyebrow font-semibold"
 		>
 			Fix once, apply to every row
 		</h2>

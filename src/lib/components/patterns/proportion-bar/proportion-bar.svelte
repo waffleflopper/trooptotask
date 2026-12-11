@@ -28,7 +28,7 @@
 <div
 	class={cn(
 		'flex w-30 shrink-0 gap-px overflow-clip bg-muted-foreground/15',
-		size === 'compact' ? 'h-1 rounded-[2px]' : 'h-1.5 rounded-[3px]',
+		size === 'compact' ? 'h-1 rounded-sm' : 'h-1.5 rounded-md',
 		className
 	)}
 	role="img"

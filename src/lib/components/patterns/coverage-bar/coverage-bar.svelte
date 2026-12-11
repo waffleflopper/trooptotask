@@ -41,7 +41,7 @@
 				></span>
 				<span
 					class={cn(
-						'truncate font-mono text-[0.625rem] leading-3 tracking-[0.06em] uppercase',
+						'truncate eyebrow',
 						segment.covered ? 'text-muted-foreground' : 'font-semibold text-warning-foreground'
 					)}
 					aria-hidden="true"
@@ -52,6 +52,6 @@
 		{/each}
 	</ul>
 	{#if children}
-		<p class="text-[13px] leading-[18px] text-muted-foreground">{@render children()}</p>
+		<p class="text-sm leading-4.5 text-muted-foreground">{@render children()}</p>
 	{/if}
 </div>

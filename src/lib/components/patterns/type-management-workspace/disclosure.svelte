@@ -24,7 +24,7 @@
 		class="group flex w-full cursor-pointer items-start justify-between gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
 	>
 		<span class="grid gap-1">
-			<span class="font-mono text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">{title}</span>
+			<span class="eyebrow font-semibold">{title}</span>
 			{#if description}
 				<span class="text-sm text-muted-foreground">{description}</span>
 			{/if}

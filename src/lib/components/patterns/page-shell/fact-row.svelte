@@ -105,7 +105,7 @@
 		<dt class="grid content-start gap-1">
 			<span
 				class={cn(
-					'flex items-center gap-1.5 font-heading text-[22px] leading-6 font-bold',
+					'flex items-center gap-1.5 font-heading text-xl leading-6 font-bold',
 					muted ? 'text-muted-foreground' : 'text-foreground'
 				)}
 			>

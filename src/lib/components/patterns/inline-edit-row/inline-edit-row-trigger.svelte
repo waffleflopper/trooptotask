@@ -16,7 +16,7 @@
 	variant="ghost"
 	size="none"
 	class={cn(
-		'h-auto min-w-0 justify-start px-0 text-left text-[15px] font-normal whitespace-pre-wrap wrap-anywhere hover:bg-transparent hover:underline dark:hover:bg-transparent',
+		'h-auto min-w-0 justify-start px-0 text-left text-sm font-normal whitespace-pre-wrap wrap-anywhere hover:bg-transparent hover:underline dark:hover:bg-transparent',
 		struck && 'text-muted-foreground line-through'
 	)}
 	{onclick}

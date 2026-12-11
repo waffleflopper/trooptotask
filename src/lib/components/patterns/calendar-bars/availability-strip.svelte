@@ -31,17 +31,17 @@
 	{@const days = props.columns.length}
 	{@const hasClosure = props.columns.some((day) => day.closure)}
 	<div data-slot="availability-strip" aria-hidden="true" class="flex flex-col gap-1.5">
-		<div class="grid gap-x-[3px]" style:grid-template-columns="repeat({days}, minmax(0, 1fr))">
+		<div class="grid gap-x-0.75" style:grid-template-columns="repeat({days}, minmax(0, 1fr))">
 			{#each props.columns as day (day.key)}
 				<div
 					class={[
-						'flex min-w-0 flex-col gap-0.5 border-t-[3px] px-1.5 pt-2 pb-1',
+						'flex min-w-0 flex-col gap-0.5 border-t-3 px-1.5 pt-2 pb-1',
 						day.today ? 'border-accent' : 'border-border'
 					]}
 				>
 					<span
 						class={[
-							'font-mono text-[10px] leading-3 tracking-[0.08em] uppercase',
+							'eyebrow',
 							day.today ? 'font-semibold text-accent-text' : 'font-medium text-muted-foreground'
 						]}
 					>
@@ -49,14 +49,14 @@
 					</span>
 					<span
 						class={[
-							'font-heading text-[22px] leading-6 font-bold',
+							'font-heading text-xl leading-6 font-bold',
 							day.weekend ? 'text-muted-foreground/60' : 'text-foreground'
 						]}
 					>
 						{day.date}
 					</span>
 					{#if hasClosure}
-						<span class="truncate font-mono text-[10px] leading-3 font-medium tracking-[0.04em] text-muted-foreground">
+						<span class="truncate font-mono text-xs leading-3 font-medium tracking-wider text-muted-foreground">
 							{day.closure ?? ''}
 						</span>
 					{/if}
@@ -64,7 +64,7 @@
 			{/each}
 		</div>
 		<div
-			class="grid h-[26px] grid-rows-2 gap-x-[3px] gap-y-px"
+			class="grid h-6.5 grid-rows-2 gap-x-0.75 gap-y-px"
 			style:grid-template-columns="repeat({days}, minmax(0, 1fr))"
 		>
 			{#each props.layout.bars as bar (bar.entry.id)}
@@ -81,7 +81,7 @@
 			{/each}
 			{#each props.layout.overflows as overflow (overflow.spans[0].entry.id)}
 				<span
-					class="flex min-w-0 items-center overflow-clip rounded-[3px] border border-dashed border-muted-foreground/60 bg-muted px-1 font-mono text-[10px] leading-none font-semibold text-muted-foreground"
+					class="flex min-w-0 items-center overflow-clip rounded-md border border-dashed border-muted-foreground/60 bg-muted px-1 font-mono text-xs leading-none font-semibold text-muted-foreground"
 					title={overflow.description}
 					style="grid-column: {columns(overflow)}; grid-row: {ROWS.bottom}"
 				>
@@ -91,7 +91,7 @@
 			{#each props.columns as day, index (day.key)}
 				{#if day.closure}
 					<span
-						class="pointer-events-none z-10 rounded-[3px] border border-dashed border-background/70 outline-1 outline-dashed outline-foreground/60"
+						class="pointer-events-none z-10 rounded-md border border-dashed border-background/70 outline-1 outline-dashed outline-foreground/60"
 						style="grid-column: {index + 1}; grid-row: 1 / 3"
 					></span>
 				{/if}
@@ -122,7 +122,7 @@
 			{/each}
 			{#each props.layout.overflows as overflow (overflow.spans[0].entry.id)}
 				<span
-					class="mx-px flex min-w-0 items-center overflow-clip rounded-[3px] border border-dashed border-muted-foreground/60 bg-muted px-1 font-mono text-[8px] leading-none font-semibold text-muted-foreground"
+					class="mx-px flex min-w-0 items-center overflow-clip rounded-md border border-dashed border-muted-foreground/60 bg-muted px-1 font-mono text-xs leading-none font-semibold text-muted-foreground"
 					title={overflow.description}
 					style="grid-column: {columns(overflow)}; grid-row: {ROWS.bottom}"
 				>

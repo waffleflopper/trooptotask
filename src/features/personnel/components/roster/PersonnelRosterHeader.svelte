@@ -44,7 +44,7 @@
 </script>
 
 {#snippet count()}
-	<span class="font-heading text-2xl font-semibold text-muted-foreground tabular-nums sm:text-3xl">{activeCount}</span>
+	<span class="font-heading text-3xl font-semibold text-muted-foreground tabular-nums">{activeCount}</span>
 {/snippet}
 
 {#snippet entry(target: RosterFilter, count: number, label: string, dot: Snippet)}

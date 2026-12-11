@@ -183,7 +183,7 @@
 										{#if membership.organization}
 											<a
 												href={resolve(`/admin/organizations/${membership.organization.id}` as '/admin/organizations')}
-												class="min-w-0 truncate text-base font-semibold text-foreground underline-offset-4 hover:underline"
+												class="min-w-0 truncate text-sm font-semibold text-foreground underline-offset-4 hover:underline"
 											>
 												{membership.organization.name}
 											</a>
@@ -249,7 +249,7 @@
 							<ul class="border-t border-foreground">
 								{#each events as event (event.id)}
 									<li class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 border-b border-border py-3">
-										<p class="text-base leading-snug wrap-anywhere">
+										<p class="text-sm leading-snug wrap-anywhere">
 											{#if event.severity !== 'info'}
 												<span class="sr-only">{event.severity === 'critical' ? 'Critical: ' : 'Warning: '}</span>
 											{/if}

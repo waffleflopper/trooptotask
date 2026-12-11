@@ -96,7 +96,7 @@
 						</svg>
 					</div>
 				</div>
-				<p class="font-body text-lg leading-7 font-normal">
+				<p class="font-body text-sm leading-6 font-normal">
 					“{#each words as word, i (i)}<span
 							class="transition-opacity duration-150 in-data-[reveal=pending]:opacity-0"
 							style:transition-delay="{i * 45}ms">{word}</span
@@ -118,7 +118,7 @@
 					<div class="flex flex-col gap-1.5">
 						<p class={monoLabel}>{change.kind}</p>
 						<p class={[title, 'text-foreground']}>{change.who}</p>
-						<p class="font-body text-lg leading-6 font-normal text-foreground">{change.what}</p>
+						<p class="font-body text-sm leading-6 font-normal text-foreground">{change.what}</p>
 						<p class="pt-1 font-mono text-[0.8125rem] font-normal leading-4 tracking-[0.06em]">✓ {change.check}</p>
 					</div>
 					<span
@@ -141,7 +141,7 @@
 				</div>
 			{/each}
 			<div class="flex flex-col gap-4 pt-4 sm:flex-row sm:items-center sm:justify-between">
-				<p class="font-body text-lg leading-[1.375rem] font-light text-muted-foreground">
+				<p class="font-body text-sm leading-[1.375rem] font-light text-muted-foreground">
 					Nothing changes until you approve.
 				</p>
 				<div class="flex items-center gap-6" aria-hidden="true">

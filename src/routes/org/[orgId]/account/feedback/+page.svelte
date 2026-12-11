@@ -46,7 +46,7 @@
 						<span class="font-mono text-[11px] leading-4 tracking-[0.08em] text-muted-foreground uppercase">
 							{FEEDBACK_CATEGORY_LABELS[item.category]} · {formatDisplayDate(item.createdAt)}
 						</span>
-						<span class="text-base leading-6 break-words text-foreground">{firstLine(item.message)}</span>
+						<span class="text-sm leading-6 break-words text-foreground">{firstLine(item.message)}</span>
 						<span class="flex flex-wrap items-center gap-2">
 							<Badge variant={status.variant}>{status.label}</Badge>
 							{#if item.replyCount > 0}

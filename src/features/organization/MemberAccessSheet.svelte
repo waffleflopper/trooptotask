@@ -81,7 +81,7 @@
 	const areaChangeCount = $derived(workspace.areaChangeCount);
 	const shownError = $derived(requestError ?? (errorMemberId === member?.id ? accessError : undefined));
 
-	const SECTION_TITLE = 'flex-1 font-heading text-lg leading-[22px] font-semibold';
+	const SECTION_TITLE = 'flex-1 font-heading text-xl leading-[22px] font-semibold';
 	const ROLE_OPTIONS = SETTINGS_GOVERNANCE_ROLE_OPTIONS.map(({ value, label }) => ({ value, label }));
 	const PRESET_OPTIONS = SETTINGS_ACCESS_OPTIONS.map(({ value, label }) => ({ value, label }));
 	const SCOPE_OPTIONS: Array<{ value: ScopeSet['kind']; label: string }> = [

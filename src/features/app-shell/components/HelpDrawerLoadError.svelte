@@ -30,7 +30,7 @@
 		</div>
 	</header>
 	<div role="alert" class="grid content-start justify-items-start gap-3 px-6 pt-5">
-		<p class="text-base leading-relaxed">Help could not load. Check your connection and reload the page.</p>
+		<p class="text-sm leading-relaxed">Help could not load. Check your connection and reload the page.</p>
 		<Button variant="outline" size="sm" onclick={() => location.reload()}>Reload page</Button>
 	</div>
 </aside>

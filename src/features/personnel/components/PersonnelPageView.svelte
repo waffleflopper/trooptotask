@@ -722,7 +722,7 @@
 		<div
 			class="m-6 flex min-h-80 flex-1 flex-col items-center justify-center rounded-lg border bg-card p-8 text-center text-muted-foreground"
 		>
-			<h2 class="mb-2 text-2xl font-semibold tracking-tight text-foreground">Access Restricted</h2>
+			<h2 class="mb-2 text-xl font-semibold tracking-tight text-foreground">Access Restricted</h2>
 			<p class="m-0 max-w-prose leading-relaxed">
 				You don't have permission to view this area. Contact your unit admin for access.
 			</p>

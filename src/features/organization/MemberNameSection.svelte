@@ -82,7 +82,7 @@
 
 <section class="grid gap-2 border-b px-5 py-4.5 sm:px-8" aria-label="Name">
 	<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-		<h3 class="flex-1 font-heading text-lg leading-[22px] font-semibold">Name</h3>
+		<h3 class="flex-1 font-heading text-xl leading-[22px] font-semibold">Name</h3>
 		{#if canEdit && !fromAccount && !editing}
 			<Button bind:ref={editButton} type="button" variant="outline" size="sm" disabled={blocked} onclick={open}>
 				{name ? 'Edit' : 'Add'} <span class="sr-only">name and rank</span>
@@ -162,7 +162,7 @@
 			</fieldset>
 		</form>
 	{:else if name}
-		<p class="font-heading text-lg font-semibold wrap-anywhere" data-member-name>{name.text}</p>
+		<p class="font-heading text-xl font-semibold wrap-anywhere" data-member-name>{name.text}</p>
 		<p class="text-sm text-muted-foreground">
 			{#if fromAccount}
 				This is the name on their account. They change it in their own account settings.

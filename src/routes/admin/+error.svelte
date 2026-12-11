@@ -13,7 +13,7 @@
 
 <Empty.Root class="min-h-[60vh]">
 	<Empty.Header>
-		<h1 class="text-7xl leading-none font-bold text-accent">{label}</h1>
+		<h1 class="text-display leading-none font-bold text-accent">{label}</h1>
 		<Empty.Description>
 			{#if page.status === 404}
 				Page not found. The page you're looking for doesn't exist or has been moved.

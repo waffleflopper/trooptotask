@@ -128,7 +128,7 @@
 		{#if request.kind === 'list' && !chosen}
 			<Popover.Header class="gap-1 border-b px-4 pt-3.5 pb-3">
 				{@render eyebrow('Choose one')}
-				<Popover.Title class="font-body text-base leading-snug font-semibold">{request.heading}</Popover.Title>
+				<Popover.Title class="font-body text-sm leading-snug font-semibold">{request.heading}</Popover.Title>
 			</Popover.Header>
 			<ul class="m-0 flex list-none flex-col gap-0.5 p-2">
 				{#each request.choices as choice (choice.key)}
@@ -150,7 +150,7 @@
 		{:else if card?.kind === 'event'}
 			<Popover.Header class="gap-1 border-b px-4 pt-3.5 pb-3">
 				{@render eyebrow(card.host === null ? 'Event · We host' : 'Event · Tracked')}
-				<Popover.Title class="font-body text-base leading-snug font-semibold">{card.title}</Popover.Title>
+				<Popover.Title class="font-body text-sm leading-snug font-semibold">{card.title}</Popover.Title>
 				<Popover.Description class="text-[13px] text-muted-foreground">
 					{eventDateRange(card)}{card.cancelled ? ' · Cancelled' : ''}
 				</Popover.Description>
@@ -196,7 +196,7 @@
 						<Badge variant={ATTENTION_BADGES.overdue.variant}>{ATTENTION_BADGES.overdue.label}</Badge>
 					{/if}
 				</span>
-				<Popover.Title class="font-body text-base leading-snug font-semibold">{card.title}</Popover.Title>
+				<Popover.Title class="font-body text-sm leading-snug font-semibold">{card.title}</Popover.Title>
 			</Popover.Header>
 			<dl class="m-0 grid gap-2 px-4 py-3">
 				{#snippet responsible()}
@@ -236,7 +236,7 @@
 		{:else}
 			<Popover.Header class="gap-1 px-4 py-3.5">
 				{@render eyebrow(notice || 'Not on the Calendar')}
-				<Popover.Title class="font-body text-base leading-snug font-semibold">{heading}</Popover.Title>
+				<Popover.Title class="font-body text-sm leading-snug font-semibold">{heading}</Popover.Title>
 				<Popover.Description class="text-[13px] text-muted-foreground">
 					It is no longer active in this view. Open it from Events & Taskings.
 				</Popover.Description>

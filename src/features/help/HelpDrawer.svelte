@@ -169,7 +169,7 @@
 			</span>
 		{/if}
 		<span class="grid min-w-0 flex-1 gap-0.5">
-			<span class={['text-base leading-snug text-foreground', options.searching ? 'font-normal' : 'font-semibold']}>
+			<span class={['text-sm leading-snug text-foreground', options.searching ? 'font-normal' : 'font-semibold']}>
 				{@render highlighted(entry.title)}
 			</span>
 			{#if !options.area}
@@ -250,7 +250,7 @@
 	<div bind:this={scroller} data-help-scroller class="min-h-0 flex-1 overflow-y-auto">
 		{#if guide}
 			<article>
-				<p class="mx-6 mt-5 border-b border-foreground pb-5 text-base leading-relaxed">{guide.lead}</p>
+				<p class="mx-6 mt-5 border-b border-foreground pb-5 text-sm leading-relaxed">{guide.lead}</p>
 				<ol class="mx-6 list-none p-0">
 					{#each steps as step, index (index)}
 						{@const here =
@@ -259,7 +259,7 @@
 						{@const gap = accessGap(step.access, viewer)}
 						<li class="grid grid-cols-[2rem_1fr] gap-x-3 border-b border-border py-4">
 							<span class="font-heading text-3xl leading-none font-extrabold text-accent">{index + 1}</span>
-							<div class="grid gap-2 text-base leading-relaxed">
+							<div class="grid gap-2 text-sm leading-relaxed">
 								<p>
 									{#each markupSegments(step.text) as segment, part (part)}
 										{#if segment.bold}<strong class="font-bold">{segment.text}</strong>{:else}{segment.text}{/if}
@@ -309,7 +309,7 @@
 						<a
 							href={guideHref(nextGuide.id)}
 							onclick={(event) => follow(event, nextGuide.id)}
-							class="flex items-center justify-between gap-3 border-b border-border py-2 text-base font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+							class="flex items-center justify-between gap-3 border-b border-border py-2 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
 						>
 							<span>Next: {nextGuide.title}</span>
 							<ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

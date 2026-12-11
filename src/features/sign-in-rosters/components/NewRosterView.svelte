@@ -239,7 +239,7 @@
 			<span class="font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">Print preview</span>
 		</div>
 		<div class="rounded-sm border bg-card px-6 py-6 text-card-foreground shadow-sm" data-testid="roster-print-preview">
-			<p class={cn('text-center text-lg font-semibold', !draft.title.trim() && 'text-muted-foreground')}>
+			<p class={cn('text-center text-xl font-semibold', !draft.title.trim() && 'text-muted-foreground')}>
 				{draft.title.trim() || 'Roster title'}
 			</p>
 			<p class="mt-1 text-center text-sm">{rosterDateLine(draft.blankDate ? null : draft.date, draft.blankDate)}</p>

@@ -19,7 +19,7 @@
 		<AppDialog.Header class="border-border border-b px-6 pt-5 pb-4">
 			<div class="flex items-start justify-between gap-6 pr-10">
 				<div class="min-w-0">
-					<AppDialog.Title class="font-heading text-2xl leading-none font-bold tracking-[0.02em]">
+					<AppDialog.Title class="font-heading text-xl leading-none font-bold tracking-[0.02em]">
 						What's New
 					</AppDialog.Title>
 				</div>
@@ -75,7 +75,7 @@
 					{#each older as entry (entry.id)}
 						<article class="border-border border-b py-3 last:border-b-0">
 							<div class="mb-2 flex items-baseline justify-between gap-3">
-								<h4 class="text-foreground m-0 font-heading text-base leading-tight font-semibold tracking-[0.02em]">
+								<h4 class="text-foreground m-0 font-heading text-sm leading-tight font-semibold tracking-[0.02em]">
 									{entry.title}
 								</h4>
 								<span class="text-muted-foreground font-mono text-xs whitespace-nowrap"

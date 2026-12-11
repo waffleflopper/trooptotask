@@ -121,7 +121,7 @@
 						{@const anyOff = handledSteps.some((step) => step.state === 'off')}
 						<div>
 							<p class="flex flex-wrap items-baseline gap-x-2.5 border-b-2 border-foreground pb-2">
-								<span class="font-heading text-lg leading-[22px] font-bold" data-setup-done-count>
+								<span class="font-heading text-xl leading-[22px] font-bold" data-setup-done-count>
 									{loadErrors.length ? `At least ${handled} of ${total}` : `${handled} of ${total}`} already done{anyOff
 										? ' or turned off'
 										: ''}

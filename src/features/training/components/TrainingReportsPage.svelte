@@ -608,10 +608,10 @@
 													/>
 												</OperationalMatrix.Cell>
 											{/each}
-											<td class="text-right align-middle font-heading text-2xl font-bold">
+											<td class="text-right align-middle font-heading text-xl font-bold">
 												{percentLabel(row.source.today)}
 											</td>
-											<td class="text-right align-middle font-heading text-2xl font-bold">
+											<td class="text-right align-middle font-heading text-xl font-bold">
 												<span class={tone(row.source.horizon)}>{percentLabel(row.source.horizon)}</span>
 											</td>
 										</OperationalMatrix.Row>

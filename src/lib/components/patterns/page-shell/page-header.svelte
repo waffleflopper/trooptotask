@@ -40,16 +40,15 @@
 			class={cn(
 				'min-w-0 font-heading font-semibold',
 				variant === 'display'
-					? 'text-4xl leading-none tracking-[-0.01em] wrap-anywhere uppercase sm:text-5xl'
+					? 'text-display leading-none tracking-[-0.01em] wrap-anywhere uppercase'
 					: variant === 'headline'
 						? 'text-[32px] leading-9 font-bold wrap-anywhere'
-						: 'text-2xl tracking-tight'
+						: 'text-3xl tracking-tight'
 			)}
 		>
 			{#if typeof title === 'string'}{title}{:else}{@render title()}{/if}
 			{#if titleNote}
-				<span
-					class="font-mono text-base font-normal tracking-normal whitespace-nowrap text-muted-foreground normal-case"
+				<span class="font-mono text-sm font-normal tracking-normal whitespace-nowrap text-muted-foreground normal-case"
 					>({titleNote})</span
 				>
 			{/if}

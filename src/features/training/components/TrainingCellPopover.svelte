@@ -63,7 +63,7 @@
 				<span class="min-w-0 truncate text-muted-foreground">Record · {type.name}</span>
 				<span class="shrink-0 text-muted-foreground">{getColumnIntervalLabel(type)}</span>
 			</div>
-			<p class="font-heading text-base leading-tight font-semibold">
+			<p class="font-heading text-sm leading-tight font-semibold">
 				{person.rank}
 				{person.lastName}, {person.firstName}
 			</p>

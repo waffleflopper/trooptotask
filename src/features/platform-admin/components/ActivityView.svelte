@@ -235,7 +235,7 @@
 										{/if}
 									</span>
 									<div class="grid min-w-0 flex-1 gap-0.5">
-										<p class="text-base leading-snug wrap-anywhere">{described.sentence}</p>
+										<p class="text-sm leading-snug wrap-anywhere">{described.sentence}</p>
 										<div class="flex flex-wrap items-center gap-x-3">
 											{#if described.secondary}
 												<p class="text-sm text-muted-foreground wrap-anywhere">{described.secondary}</p>

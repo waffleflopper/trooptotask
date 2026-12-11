@@ -133,7 +133,7 @@
 	{#if column.key === 'error'}
 		<span class="grid min-w-0 gap-1 font-normal">
 			<span class="flex flex-wrap items-center gap-2">
-				<span class="text-base font-semibold text-foreground">{group.name}</span>
+				<span class="text-sm font-semibold text-foreground">{group.name}</span>
 				<Badge variant="danger" mono>{ERROR_KIND_LABELS[group.kind]}</Badge>
 				{#if group.origin === 'client_reported'}<Badge variant="outline" mono>Browser</Badge>{/if}
 			</span>

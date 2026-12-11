@@ -29,7 +29,7 @@
 			<div class="flex items-center gap-14">
 				<a
 					href={resolve('/')}
-					class="font-heading text-lg leading-[22px] font-bold tracking-[0.02em] text-chrome-text uppercase no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-chrome-accent"
+					class="font-heading text-xl leading-[22px] font-bold tracking-[0.02em] text-chrome-text uppercase no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-chrome-accent"
 					>TroopToTask</a
 				>
 				<ul class="m-0 flex list-none gap-6 p-0 max-[900px]:hidden xl:gap-8">

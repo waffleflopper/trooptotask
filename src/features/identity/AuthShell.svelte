@@ -114,7 +114,7 @@
 			</p>
 			<p
 				class={cn(
-					'max-w-[420px] text-base leading-6 font-light text-chrome-text-muted lg:text-lg lg:leading-7',
+					'max-w-[420px] text-sm leading-6 font-light text-chrome-text-muted lg:text-xl lg:leading-7',
 					panelWidth === 'wide' && 'max-sm:hidden'
 				)}
 			>
@@ -135,7 +135,7 @@
 							>
 								{String(index + 1).padStart(2, '0')}
 							</span>
-							<span class={cn('grow text-base leading-6', item.tag ? 'text-chrome-text' : 'text-chrome-text-muted')}>
+							<span class={cn('grow text-sm leading-6', item.tag ? 'text-chrome-text' : 'text-chrome-text-muted')}>
 								{item.title}
 							</span>
 							{#if item.tag}

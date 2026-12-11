@@ -168,7 +168,7 @@
 				<Field.Root class="gap-2">
 					<Field.Label for="heardAbout" class={labelClass}>How did you hear about us?</Field.Label>
 					<Select.Root type="single" bind:value={heardAbout}>
-						<Select.Trigger id="heardAbout" class="w-full data-[size=default]:h-11 bg-card px-3.5 font-body text-base">
+						<Select.Trigger id="heardAbout" class="w-full data-[size=default]:h-11 bg-card px-3.5 font-body">
 							{heardAboutLabel}
 						</Select.Trigger>
 						<Select.Content>

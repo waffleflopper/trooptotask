@@ -77,7 +77,7 @@
 				{#each result.entries as entry (entry.id)}
 					<Card.Root>
 						<Card.Header class="gap-1">
-							<Card.Title class="text-lg">{entry.title}</Card.Title>
+							<Card.Title class="text-xl">{entry.title}</Card.Title>
 							<Card.Description>{formatDisplayDate(entry.publishedOn)}</Card.Description>
 						</Card.Header>
 						<Card.Content class="grid gap-3">

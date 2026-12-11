@@ -194,7 +194,7 @@
 	<AppDialog.Content presentation="sheet" size="wide">
 		<AppDialog.Header class="gap-3 border-b border-border px-6 pt-[22px] pb-4">
 			<div class="grid gap-1 pr-8">
-				<AppDialog.Title class="font-heading text-2xl leading-7 font-bold">Assign people</AppDialog.Title>
+				<AppDialog.Title class="font-heading text-xl leading-7 font-bold">Assign people</AppDialog.Title>
 				{#if subtitle}
 					<AppDialog.Description class="text-sm text-muted-foreground">{subtitle}</AppDialog.Description>
 				{/if}

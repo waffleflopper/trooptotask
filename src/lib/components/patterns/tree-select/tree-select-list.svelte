@@ -124,10 +124,7 @@
 			placeholder={searchPlaceholder}
 			autocomplete="off"
 			{autofocus}
-			class={cn(
-				'min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground',
-				touch ? 'text-base' : 'text-sm'
-			)}
+			class="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
 			bind:value={query}
 			oninput={() => (activeId = null)}
 			{onkeydown}
@@ -206,7 +203,8 @@
 				<span
 					class={cn(
 						'min-w-0 flex-1 truncate',
-						touch ? 'text-base leading-5' : 'pl-1.5 text-sm leading-[18px]',
+						'text-sm',
+						touch ? 'leading-5' : 'pl-1.5 leading-[18px]',
 						selected && !included && 'font-semibold',
 						included && 'text-muted-foreground',
 						option.aside && 'italic'

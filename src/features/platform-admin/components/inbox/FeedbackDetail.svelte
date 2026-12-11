@@ -173,7 +173,7 @@
 	/>
 
 	{#if detail.message.trim() !== title}
-		<p class="text-base leading-[25px] break-words whitespace-pre-wrap">{detail.message}</p>
+		<p class="text-sm leading-[25px] break-words whitespace-pre-wrap">{detail.message}</p>
 	{/if}
 
 	<dl

@@ -56,7 +56,7 @@
 
 <div class="flex flex-col gap-10">
 	<section class="grid gap-3" aria-labelledby="{id}-branch" aria-describedby="{id}-hint">
-		<h2 id="{id}-branch" class="font-heading text-2xl leading-7 font-bold">Which service is your unit?</h2>
+		<h2 id="{id}-branch" class="font-heading text-xl leading-7 font-bold">Which service is your unit?</h2>
 		<p id="{id}-hint" class="text-sm leading-5 text-muted-foreground">
 			This sets your starting ranks. Mixed or joint units get every service's ranks.
 		</p>
@@ -66,7 +66,7 @@
 				<Button
 					variant={pressed ? 'default' : 'outline'}
 					size="lg"
-					class="text-base"
+					class="text-sm"
 					aria-pressed={pressed}
 					aria-busy={saving === branch.value || undefined}
 					disabled={saving !== null && !pressed}
@@ -95,7 +95,7 @@
 	</section>
 
 	<section class="@container grid gap-4" aria-labelledby="{id}-tour">
-		<h2 id="{id}-tour" class="font-heading text-2xl leading-7 font-bold">What TroopToTask does</h2>
+		<h2 id="{id}-tour" class="font-heading text-xl leading-7 font-bold">What TroopToTask does</h2>
 		<div class="grid gap-8 @3xl:grid-cols-2 @3xl:gap-10">
 			{@render column('Every unit', 'Set up in the next four steps', EVERY_UNIT)}
 			{@render column('You choose', 'Use it, leave it for later, or turn it off', FEATURES)}
@@ -112,7 +112,7 @@
 		<dl>
 			{#each rows as row (row.title)}
 				<div class="grid gap-1 border-b py-2.5 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-4">
-					<dt class="text-base font-semibold">{row.title}</dt>
+					<dt class="text-sm font-semibold">{row.title}</dt>
 					<dd class="text-sm leading-5">{row.pitch}</dd>
 				</div>
 			{/each}

@@ -117,7 +117,7 @@
 				<h2
 					tabindex="-1"
 					data-slot="type-management-workspace-detail-heading"
-					class="m-0 truncate font-heading text-2xl font-semibold text-foreground outline-none"
+					class="m-0 truncate font-heading text-3xl font-semibold text-foreground outline-none"
 				>
 					{template.name}
 				</h2>

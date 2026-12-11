@@ -112,7 +112,7 @@
 		<p class="mb-1 font-mono text-xs font-semibold uppercase tracking-wider text-muted-foreground">
 			Calendar configuration
 		</p>
-		<h1 class="mb-3 text-2xl font-semibold tracking-tight">Access restricted.</h1>
+		<h1 class="mb-3 text-3xl font-semibold tracking-tight">Access restricted.</h1>
 		<p class="mb-4 text-sm text-muted-foreground">
 			You can view the calendar, but only unit admins and full editors can manage calendar settings.
 		</p>
@@ -149,7 +149,7 @@
 			<div class="@container flex min-w-0 flex-1 flex-col overflow-hidden">
 				<div class="flex flex-col gap-3 border-b border-border px-6 py-4">
 					<div>
-						<h3 class="text-base font-semibold">{activeSectionDef.label}</h3>
+						<h3 class="text-xl font-semibold">{activeSectionDef.label}</h3>
 						<p class="text-sm text-muted-foreground">{activeSectionDef.description}</p>
 					</div>
 					<WorkspaceToolbar

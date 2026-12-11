@@ -17,7 +17,7 @@
 		<div class="pb-16 sm:pb-24 lg:pb-32">
 			<PublicHeading {lines} tone="dark" accent />
 			<div class="mt-8 flex flex-col gap-8 lg:mt-12 lg:flex-row lg:items-end lg:justify-between lg:gap-20">
-				<p class="m-0 max-w-[520px] font-body text-lg leading-7 font-light text-chrome-text-muted">{copy}</p>
+				<p class="m-0 max-w-[520px] font-body text-xl leading-7 font-light text-chrome-text-muted">{copy}</p>
 				<div class="flex shrink-0">
 					{@render action()}
 				</div>

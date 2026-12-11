@@ -44,7 +44,7 @@
 			{label}
 		</span>
 		<span class="grid min-w-0 gap-[3px] wrap-anywhere @max-2xl/attention-row:order-3">
-			<span class="text-base leading-[22px] font-semibold text-foreground">{title}</span>
+			<span class="text-sm leading-[22px] font-semibold text-foreground">{title}</span>
 			<span class="text-sm leading-5 text-muted-foreground">{subtitle}</span>
 		</span>
 		<span

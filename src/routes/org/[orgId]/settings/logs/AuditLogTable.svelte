@@ -173,7 +173,7 @@
 					})}
 					<Table.Row class="border-b-foreground hover:bg-transparent">
 						<th scope="colgroup" colspan={columns.length} class="pt-5 pb-2 text-left font-normal">
-							<span class="font-heading text-lg leading-[22px] font-bold">{head.title}</span>
+							<span class="font-heading text-xl leading-[22px] font-bold">{head.title}</span>
 							<span class="ml-3 font-mono text-xs text-muted-foreground">{head.detail}</span>
 						</th>
 					</Table.Row>

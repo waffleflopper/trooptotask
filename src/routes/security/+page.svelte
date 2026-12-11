@@ -52,7 +52,7 @@
 			<dl class="m-0 border-t-2 border-chrome-text">
 				{#each specs as spec (spec.term)}
 					<div
-						class="flex min-h-12 items-center justify-between gap-4 border-b border-chrome-border py-3 font-body text-lg leading-[22px]"
+						class="flex min-h-12 items-center justify-between gap-4 border-b border-chrome-border py-3 font-body text-sm leading-[22px]"
 					>
 						<dt class="{monoLabel} text-chrome-text">{spec.term}</dt>
 						<dd class="m-0 text-right font-light text-chrome-text-muted">{spec.detail}</dd>
@@ -114,7 +114,7 @@
 							class="flex flex-col gap-2 border-b border-chrome-border py-5 sm:grid sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-0"
 						>
 							<dt class="{monoLabel} text-chrome-text sm:pt-1">{provider.name}</dt>
-							<dd class="m-0 flex flex-col gap-1 font-body text-lg leading-6">
+							<dd class="m-0 flex flex-col gap-1 font-body text-sm leading-6">
 								<span class="text-chrome-text">{provider.role}</span>
 								<span class="font-light text-chrome-text-muted">{provider.detail}</span>
 							</dd>
@@ -132,7 +132,7 @@
 					{#each families as family (family.id)}
 						<li class="flex min-h-14 items-center border-b border-chrome-border py-3">
 							<span class="{monoLabel} w-20 shrink-0 text-chrome-accent">{family.id}</span>
-							<span class="font-body text-lg leading-[22px] text-chrome-text">{family.name}</span>
+							<span class="font-body text-sm leading-[22px] text-chrome-text">{family.name}</span>
 						</li>
 					{/each}
 				</ul>
@@ -144,7 +144,7 @@
 		<div class="flex flex-col gap-12 xl:flex-row xl:justify-between xl:gap-16">
 			<div class="flex flex-col gap-12 xl:w-[420px] xl:shrink-0">
 				<PublicHeading lines={['Use it with', 'judgment.']} />
-				<p class="m-0 font-body text-lg leading-7 font-light text-muted-foreground">
+				<p class="m-0 font-body text-sm leading-6 font-light text-muted-foreground">
 					FedRAMP and formal federal procurement are a separate review. They do not, by themselves, decide whether a
 					tool is useful, secure and workable inside your local policy and approval chain.
 				</p>
@@ -161,11 +161,11 @@
 							class="flex min-h-16 flex-col justify-center gap-1 border-b border-border py-3 sm:flex-row sm:items-center sm:justify-start sm:gap-0"
 						>
 							<span class="{monoLabel} w-40 shrink-0 text-destructive-text">Keep out</span>
-							<span class="font-body text-lg leading-[22px] text-foreground">{item}</span>
+							<span class="font-body text-sm leading-[22px] text-foreground">{item}</span>
 						</li>
 					{/each}
 				</ul>
-				<p class="m-0 pt-8 font-body text-lg leading-7 font-light text-muted-foreground sm:pl-40">
+				<p class="m-0 pt-8 font-body text-sm leading-6 font-light text-muted-foreground sm:pl-40">
 					The aim is a secure, dependable tool leaders can trust today, strengthened over time for more demanding
 					compliance environments.
 				</p>

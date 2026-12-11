@@ -42,7 +42,7 @@
 				<Skeleton class="h-4.5 w-12 self-center" aria-hidden="true" />
 				<span class="sr-only">Loading progress</span>
 			{:else}
-				<span class="font-heading text-base leading-[18px] font-bold">{reviewed} of {total}</span>
+				<span class="font-heading text-sm leading-[18px] font-bold">{reviewed} of {total}</span>
 			{/if}
 			<span class="font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
 				reviewed

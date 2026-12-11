@@ -39,7 +39,7 @@
 
 <section class="grid gap-3" aria-labelledby="event-date-review-heading">
 	<div class="flex flex-wrap items-center justify-between gap-2">
-		<h2 id="event-date-review-heading" class="font-heading text-lg font-semibold">Review taskings</h2>
+		<h2 id="event-date-review-heading" class="font-heading text-xl font-semibold">Review taskings</h2>
 		<Button variant="ghost" size="sm" onclick={onDismiss}>Dismiss</Button>
 	</div>
 	{#if loaded === null}

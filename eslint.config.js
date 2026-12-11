@@ -20,6 +20,28 @@ const sonnerImporters = ['src/lib/stores/toast.svelte.ts', 'src/lib/components/u
 const palette =
 	'(bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|inset-ring|inset-shadow|fill|stroke|from|to|via|outline|divide|decoration|placeholder|caret|accent|shadow)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]+';
 const paletteMessage = 'Use a design token class from src/app.css, not a raw Tailwind palette color.';
+// Four text sizes by role, defined in src/app.css. 16px (text-base) exists only so inputs do not trigger iOS zoom.
+const textBase = '(^|[\\s:!])text-base(\\/\\S+)?($|\\s)';
+const textBaseMessage =
+	'text-base (16px) is only for inputs in src/lib/components/ui. Use text-sm for body and controls.';
+
+const restrictedSyntax = [
+	{
+		selector:
+			"CallExpression[callee.object.name='Object'][callee.property.name='assign'][arguments.0.type='NewExpression'][arguments.0.callee.name='Error'] > ObjectExpression > Property[key.name='status']",
+		message: "Throw RequestFailure (or fail()) from '$lib/errors' instead of attaching a status to an Error."
+	},
+	{ selector: `Literal[value=/\\b${palette}\\b/]`, message: paletteMessage },
+	{ selector: `TemplateElement[value.raw=/\\b${palette}\\b/]`, message: paletteMessage },
+	{ selector: `SvelteLiteral[value=/\\b${palette}\\b/]`, message: paletteMessage },
+	{ selector: `SvelteDirective[kind='Class'] SvelteName[name=/^${palette}$/]`, message: paletteMessage }
+];
+const textBaseSyntax = [
+	{ selector: `Literal[value=/${textBase}/]`, message: textBaseMessage },
+	{ selector: `TemplateElement[value.raw=/${textBase}/]`, message: textBaseMessage },
+	{ selector: `SvelteLiteral[value=/${textBase}/]`, message: textBaseMessage },
+	{ selector: "SvelteDirective[kind='Class'] SvelteName[name=/(^|:)text-base$/]", message: textBaseMessage }
+];
 
 const local = {
 	rules: {
@@ -128,20 +150,13 @@ export default ts.config(
 	{
 		files: ['src/**/*.ts', 'src/**/*.svelte'],
 		ignores: ['src/**/*.test.ts', 'src/**/test-support/**'],
-		rules: {
-			'no-restricted-syntax': [
-				'error',
-				{
-					selector:
-						"CallExpression[callee.object.name='Object'][callee.property.name='assign'][arguments.0.type='NewExpression'][arguments.0.callee.name='Error'] > ObjectExpression > Property[key.name='status']",
-					message: "Throw RequestFailure (or fail()) from '$lib/errors' instead of attaching a status to an Error."
-				},
-				{ selector: `Literal[value=/\\b${palette}\\b/]`, message: paletteMessage },
-				{ selector: `TemplateElement[value.raw=/\\b${palette}\\b/]`, message: paletteMessage },
-				{ selector: `SvelteLiteral[value=/\\b${palette}\\b/]`, message: paletteMessage },
-				{ selector: `SvelteDirective[kind='Class'] SvelteName[name=/^${palette}$/]`, message: paletteMessage }
-			]
-		}
+		rules: { 'no-restricted-syntax': ['error', ...restrictedSyntax, ...textBaseSyntax] }
+	},
+	{
+		// Components in ui/ own their appearance, including the 16px input text.
+		files: ['src/lib/components/ui/**/*.{ts,svelte}'],
+		ignores: ['src/**/*.test.ts', 'src/**/test-support/**'],
+		rules: { 'no-restricted-syntax': ['error', ...restrictedSyntax] }
 	},
 	{
 		files: ['src/routes/**/*.{ts,svelte}', 'src/features/**/*.{ts,svelte}'],

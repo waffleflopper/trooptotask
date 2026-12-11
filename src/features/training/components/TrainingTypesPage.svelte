@@ -292,12 +292,12 @@
 								<button
 									type="button"
 									data-type-id={type.id}
-									class="w-fit max-w-full cursor-pointer text-start font-heading text-base font-semibold wrap-anywhere outline-none focus-visible:underline"
+									class="w-fit max-w-full cursor-pointer text-start font-heading text-sm font-semibold wrap-anywhere outline-none focus-visible:underline"
 								>
 									{type.name}
 								</button>
 							{:else}
-								<span class="font-heading text-base font-semibold wrap-anywhere">{type.name}</span>
+								<span class="font-heading text-sm font-semibold wrap-anywhere">{type.name}</span>
 							{/if}
 							{#if type.description}
 								<span class="text-sm text-muted-foreground wrap-anywhere">{type.description}</span>

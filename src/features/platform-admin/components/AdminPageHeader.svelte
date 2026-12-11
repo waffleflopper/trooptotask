@@ -14,7 +14,7 @@
 </script>
 
 {#snippet sentence()}
-	<div class="min-h-6 text-base leading-6 text-foreground max-sm:hidden">
+	<div class="min-h-6 text-sm leading-6 text-foreground max-sm:hidden">
 		{#if typeof description === 'string'}{description}{:else}{@render description?.()}{/if}
 	</div>
 {/snippet}

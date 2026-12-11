@@ -40,7 +40,7 @@
 		'A government-endorsed product'
 	];
 
-	const bodyClass = 'm-0 font-body text-lg leading-7';
+	const bodyClass = 'm-0 font-body text-sm leading-6';
 </script>
 
 <svelte:head>
@@ -74,7 +74,7 @@
 				class="aspect-[3/4] w-full rounded-lg object-cover object-[center_24%] contrast-105 grayscale"
 			/>
 			<figcaption class="flex items-baseline justify-between gap-4">
-				<span class="font-heading text-lg leading-[22px] font-bold tracking-[0.02em] text-chrome-text uppercase"
+				<span class="font-heading text-xl leading-[22px] font-bold tracking-[0.02em] text-chrome-text uppercase"
 					>SSG Baddeley</span
 				>
 				<span class="{monoLabel} text-chrome-text-muted">Sole developer</span>

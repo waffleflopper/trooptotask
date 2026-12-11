@@ -46,7 +46,7 @@
 			>
 				{#each visible as { row } (row.id)}
 					<li class="flex min-w-24 flex-1 items-baseline gap-2">
-						<span class="font-heading text-base font-bold tracking-[0.02em] uppercase">{row.name}</span>
+						<span class="font-heading text-sm font-bold tracking-[0.02em] uppercase">{row.name}</span>
 						{@render count(row)}
 					</li>
 				{/each}
@@ -60,7 +60,7 @@
 							<Button
 								variant="cell"
 								size="none"
-								class="h-full w-[150px] shrink-0 justify-start gap-1.5 font-heading text-base leading-5 font-bold uppercase"
+								class="h-full w-[150px] shrink-0 justify-start gap-1.5 font-heading text-sm leading-5 font-bold uppercase"
 								aria-expanded={open}
 								onclick={() => (open ? expanded.delete(row.id) : expanded.add(row.id))}
 							>
@@ -72,7 +72,7 @@
 								class={[
 									'shrink-0 truncate font-heading leading-5 uppercase',
 									nested ? 'w-[150px]' : 'w-[110px]',
-									row.level === 0 || row.subtotal ? 'text-base font-bold' : 'text-sm font-semibold'
+									row.level === 0 || row.subtotal ? 'text-sm font-bold' : 'text-sm font-semibold'
 								]}
 								style:padding-left={nested ? `calc(${row.level}rem + 18px)` : undefined}>{row.name}</span
 							>

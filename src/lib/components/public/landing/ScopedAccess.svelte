@@ -102,8 +102,8 @@
 					onclick={() => choose(i)}
 				>
 					<span class={[monoLabel, 'w-32 shrink-0 sm:w-[220px]']}>{t.role}</span>
-					<span class="grow font-body text-lg leading-[1.375rem] font-light">{t.scope}</span>
-					<span class={['font-heading text-lg leading-[1.375rem] font-bold', on && 'text-chrome-accent']}>
+					<span class="grow font-body text-sm leading-[1.375rem] font-light">{t.scope}</span>
+					<span class={['font-heading text-xl leading-[1.375rem] font-bold', on && 'text-chrome-accent']}>
 						{t.count}
 					</span>
 				</button>

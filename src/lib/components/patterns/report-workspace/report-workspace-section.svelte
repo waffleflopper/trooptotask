@@ -66,7 +66,7 @@
 	>
 		<div class="flex flex-col gap-2 border-b border-border p-3 sm:flex-row sm:items-start sm:justify-between">
 			<div class="min-w-0 space-y-1">
-				<h3 id={`${uid}-title`} class="text-base font-semibold text-foreground [overflow-wrap:anywhere]">{title}</h3>
+				<h3 id={`${uid}-title`} class="text-xl font-semibold text-foreground [overflow-wrap:anywhere]">{title}</h3>
 				{#if description}
 					<p class="text-sm text-muted-foreground [overflow-wrap:anywhere]">{description}</p>
 				{/if}

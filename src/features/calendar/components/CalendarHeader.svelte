@@ -54,9 +54,7 @@
 						<span class="font-mono text-[9px] font-semibold tracking-widest text-muted-foreground uppercase sm:text-xs">
 							{header.dayName}
 						</span>
-						<span class="font-heading text-base leading-none font-bold text-foreground sm:text-lg"
-							>{header.dayOfMonth}</span
-						>
+						<span class="font-heading text-xl leading-none font-bold text-foreground">{header.dayOfMonth}</span>
 					</Button>
 					{#if suspense && suspense.markers.length > 0}
 						<SuspenseLaneCell value={suspense} class="absolute top-0 right-0 z-[1] size-3 rounded-sm" />

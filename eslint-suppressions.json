@@ -959,7 +959,7 @@
       "count": 5
     },
     "shadcn/no-restyle": {
-      "count": 23
+      "count": 19
     }
   },
   "src/features/identity/AuthNotice.svelte": {
@@ -1203,7 +1203,7 @@
   },
   "src/features/organization/setup/SetupFeatureStep.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 13
+      "count": 12
     },
     "shadcn/no-restyle": {
       "count": 2
@@ -1400,7 +1400,7 @@
   },
   "src/features/personnel/components/roster/PersonnelGroupHeader.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 5
+      "count": 4
     },
     "shadcn/no-inline-styles": {
       "count": 1
@@ -1972,11 +1972,6 @@
       "count": 4
     }
   },
-  "src/lib/components/patterns/panel-section/panel-section.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 1
-    }
-  },
   "src/lib/components/patterns/proportion-bar/proportion-bar.svelte": {
     "shadcn/no-arbitrary-values": {
       "count": 2
@@ -2395,7 +2390,7 @@
       "count": 4
     },
     "shadcn/no-restyle": {
-      "count": 11
+      "count": 10
     }
   },
   "src/routes/auth/reset-password/+page.svelte": {

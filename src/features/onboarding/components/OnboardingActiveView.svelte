@@ -293,7 +293,7 @@
 					<ul class="grid grid-cols-2 gap-px md:grid-cols-4">
 						{#each waiting as step (step.stepName)}
 							<li class="grid content-start gap-1 border-l border-border px-3 py-1 first:border-l-0 first:pl-0">
-								<span class={['font-heading text-4xl font-semibold', step.stalled > 0 && 'text-warning-foreground']}>
+								<span class={['font-heading text-3xl font-semibold', step.stalled > 0 && 'text-warning-foreground']}>
 									{step.open}
 								</span>
 								<span class="text-sm font-semibold">{step.stepName}</span>

@@ -92,7 +92,7 @@
 					<li class="col-span-full grid h-9 grid-cols-subgrid items-center border-b border-border">
 						{@render swatch(row.statusTypeId)}
 						<span class="truncate text-sm leading-[18px]" title={name}>{name}</span>
-						<span class="font-heading text-lg leading-[22px] font-bold">{row.count}</span>
+						<span class="font-heading text-xl leading-[22px] font-bold">{row.count}</span>
 						<span class="flex min-w-0 text-sm leading-[18px] text-muted-foreground">
 							<span class="truncate" title={row.originsLabel}>{row.originsLabel}</span>
 							{#if row.moreOrigins > 0}

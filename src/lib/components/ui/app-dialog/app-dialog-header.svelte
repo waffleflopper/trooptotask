@@ -32,7 +32,7 @@
 		announcement &&
 			'[&_[data-slot=dialog-description]]:text-foreground [&_[data-slot=dialog-title]]:text-[40px] [&_[data-slot=dialog-title]]:leading-10',
 		voice === 'form' &&
-			'gap-1 border-b px-6 pt-5.5 pb-4 [&_[data-slot=dialog-description]]:leading-5 [&_[data-slot=dialog-title]]:font-heading [&_[data-slot=dialog-title]]:text-2xl [&_[data-slot=dialog-title]]:leading-7 [&_[data-slot=dialog-title]]:font-bold',
+			'gap-1 border-b px-6 pt-5.5 pb-4 [&_[data-slot=dialog-description]]:leading-5 [&_[data-slot=dialog-title]]:font-heading [&_[data-slot=dialog-title]]:text-xl [&_[data-slot=dialog-title]]:leading-7 [&_[data-slot=dialog-title]]:font-bold',
 		className
 	)}
 	{...restProps}

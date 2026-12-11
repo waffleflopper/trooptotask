@@ -40,7 +40,7 @@
 			class={cn(
 				'min-w-0 font-heading font-semibold',
 				variant === 'display'
-					? 'text-display leading-none tracking-[-0.01em] wrap-anywhere uppercase'
+					? 'text-3xl sm:text-display leading-none tracking-[-0.01em] wrap-anywhere uppercase'
 					: variant === 'headline'
 						? 'text-[32px] leading-9 font-bold wrap-anywhere'
 						: 'text-3xl tracking-tight'

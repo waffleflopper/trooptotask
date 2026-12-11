@@ -86,24 +86,23 @@
 	const OPEN_NOTE = 'Open steps keep their place. Finish now and come back from Unit settings any time.';
 	const READY_NOTE =
 		"Here's what you set up. All of it can be changed in Unit settings, and setup stays there if you want to walk through it again.";
-	const EYEBROW = 'font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] uppercase';
-	const HEADLINE = 'font-heading text-display leading-12 font-extrabold uppercase lg:text-[64px] lg:leading-[60px]';
+	const EYEBROW = 'eyebrow';
+	const HEADLINE = 'font-heading text-display leading-12 font-extrabold uppercase';
 </script>
 
-<div class="@container grid max-w-190 *:[grid-area:1/1]">
+<div class="@container grid max-w-190 *:col-start-1 *:row-start-1">
 	<div class="invisible flex flex-col gap-3" aria-hidden="true">
 		<p class={EYEBROW}>&nbsp;</p>
 		<p class={HEADLINE}>{orgName} is ready</p>
-		<p class="text-[17px] leading-[26px]">{READY_NOTE}</p>
+		<p class="text-sm leading-6">{READY_NOTE}</p>
 	</div>
 	<div class={cn('flex flex-col gap-3', model && 'invisible')} aria-hidden="true">
 		<Skeleton class="h-3.5 w-36" />
-		<Skeleton class="my-1 h-10 w-2/3 lg:my-1.5 lg:h-12 lg:@max-[31rem]:h-[108px]" />
-		<p class="text-[17px] leading-[26px]"><span class={SKELETON_TEXT}>{OPEN_NOTE}</span></p>
+		<Skeleton class="my-1 h-10 w-2/3 lg:my-1.5 lg:h-12 lg:@max-[31rem]:h-27" />
+		<p class="text-sm leading-6"><span class={SKELETON_TEXT}>{OPEN_NOTE}</span></p>
 		<div class="flex flex-col">
-			{#each ['w-full', 'w-2/3'] as width (width)}
-				<div class="flex h-5 items-center"><Skeleton class={cn('h-3.5', width)} /></div>
-			{/each}
+			<div class="flex h-5 items-center"><Skeleton class="h-3.5 w-full" /></div>
+			<div class="flex h-5 items-center"><Skeleton class="h-3.5 w-2/3" /></div>
 		</div>
 	</div>
 	{#if model}
@@ -114,7 +113,7 @@
 			<h1 class={HEADLINE}>
 				{allReviewed ? `${orgName} is ready` : `${open} ${open === 1 ? 'step' : 'steps'} still open`}
 			</h1>
-			<p class="text-[17px] leading-[26px]">
+			<p class="text-sm leading-6">
 				{allReviewed ? READY_NOTE : OPEN_NOTE}
 			</p>
 			{#if !allReviewed}
@@ -138,12 +137,10 @@
 	{#each COUNTS as { source, label } (source)}
 		{@const fact = facts?.[source]}
 		<div class="flex flex-col gap-0.5 border-t border-border pt-3">
-			<dt
-				class="order-2 font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
-			>
+			<dt class="order-2 eyebrow">
 				{label}
 			</dt>
-			<dd class="order-1 font-heading text-[40px] leading-10 font-extrabold">
+			<dd class="order-1 font-heading text-3xl leading-10 font-extrabold">
 				{#if !fact}
 					<Skeleton class="my-1 h-8 w-12" aria-hidden="true" />
 					<span class="sr-only">Loading</span>
@@ -183,26 +180,23 @@
 					class={cn('size-2 shrink-0 rounded-sm', 'swatch' in column ? column.swatch : 'bg-muted')}
 					aria-hidden="true"
 				></span>
-				<span
-					id="setup-done-{column.label}"
-					class="font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] uppercase"
-				>
+				<span id="setup-done-{column.label}" class="eyebrow">
 					{column.label}
 				</span>
 			</h2>
 			{#if 'steps' in column}
 				{#each column.steps as step (step.key)}
 					<div class="flex flex-col gap-0.5 border-b border-border py-2.5">
-						<p class="text-[15px] leading-5 font-semibold">{step.title}</p>
-						<p class="text-[13px] leading-[18px] text-muted-foreground">{step.line}</p>
+						<p class="text-sm leading-5 font-semibold">{step.title}</p>
+						<p class="text-sm leading-4.5 text-muted-foreground">{step.line}</p>
 					</div>
 				{:else}
-					<p class="border-b border-border py-2.5 text-[13px] leading-[18px] text-muted-foreground">None</p>
+					<p class="border-b border-border py-2.5 text-sm leading-4.5 text-muted-foreground">None</p>
 				{/each}
 			{:else}
 				<div class="flex flex-col gap-0.5 border-b border-border py-2.5" aria-hidden="true">
 					<div class="flex h-5 items-center"><Skeleton class="h-4 w-28" /></div>
-					<div class="flex h-[18px] items-center"><Skeleton class="h-3.5 w-40" /></div>
+					<div class="flex h-4.5 items-center"><Skeleton class="h-3.5 w-40" /></div>
 				</div>
 			{/if}
 		</section>
@@ -211,7 +205,7 @@
 
 <SetupFooterBar error={flow.error}>
 	<p
-		class="min-w-0 flex-1 text-right font-mono text-[11px] leading-[14px] tracking-[0.04em] text-muted-foreground max-sm:text-left"
+		class="min-w-0 flex-1 text-right font-mono text-xs leading-3.5 tracking-wider text-muted-foreground max-sm:text-left"
 	>
 		Setup stays in Unit settings
 	</p>

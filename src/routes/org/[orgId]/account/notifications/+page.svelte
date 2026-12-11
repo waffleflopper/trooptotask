@@ -124,7 +124,7 @@
 </script>
 
 {#snippet body(notification: Notification)}
-	<span class="text-[15px] leading-5 wrap-anywhere {notification.read ? 'font-medium' : 'font-semibold'}">
+	<span class="text-sm leading-5 wrap-anywhere {notification.read ? 'font-medium' : 'font-semibold'}">
 		{notification.title}
 	</span>
 	{#if notification.message}

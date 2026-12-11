@@ -41,12 +41,10 @@
 
 {#if step}
 	<div class="flex max-w-190 flex-col gap-2.5">
-		<p
-			class="hidden font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase lg:block"
-		>
+		<p class="hidden eyebrow lg:block">
 			Step {flow.position + 1} of {flow.rail.length} · {SETUP_GROUP_LABELS[step.group]}
 		</p>
-		<h1 class="font-heading text-[40px] leading-10 font-extrabold uppercase lg:text-display lg:leading-12">
+		<h1 class="font-heading text-3xl leading-10 font-extrabold uppercase lg:text-display lg:leading-12">
 			{step.key === 'welcome' && orgName ? `Let's set up ${orgName}` : step.title}
 		</h1>
 		<p class="text-sm leading-6">{step.pitch}</p>

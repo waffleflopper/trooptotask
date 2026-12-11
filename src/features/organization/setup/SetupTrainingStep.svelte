@@ -95,7 +95,7 @@
 		<p role="alert" class="text-sm leading-5 text-destructive-text">
 			{catalog.message}
 			{#if suggestions.length > 0}Types that already exist are skipped when you add.{/if}
-			<Button variant="link" class="h-auto p-0 align-baseline" onclick={() => loadCatalog()}>Retry</Button>
+			<Button variant="link" size="none" class="align-baseline" onclick={() => loadCatalog()}>Retry</Button>
 		</p>
 	{/if}
 {/snippet}
@@ -188,7 +188,8 @@
 					</p>
 					<Button
 						variant="link"
-						class="h-auto shrink-0 self-start p-0 text-sm leading-5 text-foreground underline underline-offset-2 sm:self-auto"
+						size="none"
+						class="shrink-0 self-start sm:self-auto"
 						disabled={catalog.state !== 'ready'}
 						onclick={() => (editing = { typeId: null })}
 					>
@@ -197,11 +198,7 @@
 				</div>
 				{#if ownTypes.length > 0}
 					<div class="flex flex-col gap-1.5">
-						<p
-							class="font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
-						>
-							Your own types
-						</p>
+						<p class="eyebrow">Your own types</p>
 						{@render typeRows(ownTypes)}
 					</div>
 				{/if}

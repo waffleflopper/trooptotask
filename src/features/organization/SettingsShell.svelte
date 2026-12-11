@@ -39,7 +39,7 @@
 	const baseHref = $derived<`/org/${string}/settings`>(`/org/${organization?.urlSegment ?? orgUrlSegment}/settings`);
 	const activeKey = $derived(activePath.split('/settings/')[1]?.split('/')[0] || 'general');
 	const activePage = $derived<SettingsPage | undefined>(SETTINGS_PAGES[activeKey as SettingsPageKey]);
-	const bodyWidth = { form: 'max-w-[51.25rem]', table: 'max-w-[57rem]' } as const;
+	const bodyWidth = { form: 'max-w-205', table: 'max-w-228' } as const;
 
 	function counted(value: number, one: string): SectionNavCount {
 		return { value, label: `${value} ${one}${value === 1 ? '' : 's'}` };

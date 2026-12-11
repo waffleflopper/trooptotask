@@ -60,7 +60,7 @@
 					aria-labelledby="setup-add-person-heading"
 				>
 					<div class="grid max-w-xl gap-1">
-						<h2 id="setup-add-person-heading" class="font-heading text-[22px] leading-[26px] font-bold">
+						<h2 id="setup-add-person-heading" class="font-heading text-xl leading-6.5 font-bold">
 							A handful of people?
 						</h2>
 						<p class="text-sm leading-5">Add them one at a time. It's the same form as the Personnel page.</p>

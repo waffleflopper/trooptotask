@@ -90,7 +90,7 @@
 	{:else if counts.current.state === 'failed'}
 		<span>Counts unavailable</span>
 	{:else}
-		<Skeleton class="my-[3px] h-3.5 w-32" aria-hidden="true" />
+		<Skeleton class="my-0.75 h-3.5 w-32" aria-hidden="true" />
 		<span class="sr-only">Loading counts</span>
 	{/if}
 {/snippet}
@@ -105,15 +105,13 @@
 			{@render lane((value) => ({ text: availabilityHolds(value), notSetUp: false }))}
 		{/snippet}
 		{#snippet control()}
-			<span class="pt-0.5 font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
-				Always
-			</span>
+			<span class="pt-0.5 eyebrow"> Always </span>
 		{/snippet}
 		{#snippet details()}
 			<DraftField.Root draft={floor} id="strength-floor" name="strength floor" was="{floor.saved}%" save={saveFloor}>
 				{#snippet field(aria)}
-					<Field.Label for="strength-floor" class="text-sm font-semibold">Strength floor</Field.Label>
-					<InputGroup.Root class="w-24 bg-background">
+					<Field.Label for="strength-floor">Strength floor</Field.Label>
+					<InputGroup.Root class="w-24">
 						<InputGroup.Input
 							id="strength-floor"
 							type="number"
@@ -121,7 +119,7 @@
 							min="1"
 							max="100"
 							step="1"
-							class="text-center font-mono font-semibold"
+							class="text-center"
 							bind:value={floor.value}
 							{...aria}
 						/>
@@ -132,7 +130,7 @@
 				{#if floorValid && floor.value !== null && counts.current.state === 'ready'}
 					{strengthFloorSentence(floor.value, counts.current.value.activePersonnel)}
 				{:else if floorValid && counts.current.state === 'pending'}
-					<Skeleton class="inline-block h-3.5 w-56 bg-foreground/10 align-middle" aria-hidden="true" />
+					<Skeleton class="inline-block h-3.5 w-56 align-middle" aria-hidden="true" />
 				{/if}
 			</DraftField.Root>
 		{/snippet}

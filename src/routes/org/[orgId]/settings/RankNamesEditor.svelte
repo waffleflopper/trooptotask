@@ -339,7 +339,7 @@
 				aria-controls={isEditing(entry) ? `${rankDomId(entry.code)}-editor` : undefined}
 				onclick={() => (openEditor = isEditing(entry) ? null : { kind: 'rank', code: entry.code })}
 			>
-				<span class="min-w-18 shrink-0 font-mono text-[13px] font-semibold">{entry.code}</span>
+				<span class="min-w-18 shrink-0 font-mono text-xs font-semibold">{entry.code}</span>
 				<span class="min-w-0">{entry.label}</span>
 			</button>
 		{:else if column.key === 'grade'}

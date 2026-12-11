@@ -36,12 +36,12 @@
 	<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
 		<div class="grid min-w-0 gap-0.5">
 			{#if eyebrow}
-				<p class="font-mono text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">{eyebrow}</p>
+				<p class="eyebrow font-semibold">{eyebrow}</p>
 			{/if}
 			<div class="flex flex-wrap items-baseline gap-x-2.5">
 				<h2
 					class={size === 'compact'
-						? 'font-heading text-[22px] leading-[26px] font-bold'
+						? 'font-heading text-xl leading-6.5 font-bold'
 						: 'font-heading text-3xl leading-tight font-semibold'}
 				>
 					{title}

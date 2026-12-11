@@ -11,7 +11,7 @@
 </script>
 
 <div data-slot="type-management-workspace-color-input" class="flex items-center gap-3">
-	<Input type="color" bind:value class={cn('h-10 w-16 p-1', className)} {...restProps} />
+	<Input type="color" bind:value class={cn('h-10 w-16', className)} {...restProps} />
 	<span data-slot="type-management-workspace-color-value" class="font-mono text-sm uppercase text-muted-foreground">
 		{value}
 	</span>

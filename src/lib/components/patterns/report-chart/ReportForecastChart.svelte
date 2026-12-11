@@ -45,7 +45,7 @@
 		xTicks,
 		endTone,
 		ariaLabel,
-		heightClass = 'h-[312px]',
+		heightClass = 'h-78',
 		class: className
 	}: Props = $props();
 
@@ -191,17 +191,17 @@
 <div class={cn('w-full', className)}>
 	{#if band && bandEdges}
 		<div
-			class="mb-1 text-foreground"
+			class="mb-1 pr-(--band-pad-right) pl-(--band-pad-left) text-foreground"
 			class:text-right={bandEdges.alignEnd}
-			style:padding-left={bandEdges.alignEnd
+			style:--band-pad-left={bandEdges.alignEnd
 				? undefined
 				: `calc(${padding.left}px + (100% - ${padding.left + padding.right}px) * ${bandEdges.start})`}
-			style:padding-right={bandEdges.alignEnd
+			style:--band-pad-right={bandEdges.alignEnd
 				? `calc(${padding.right}px + (100% - ${padding.left + padding.right}px) * ${1 - bandEdges.end})`
 				: undefined}
 		>
-			<p class="font-mono text-[11px] font-semibold uppercase tracking-[0.08em]">{band.label}</p>
-			<p class="font-body text-[13px] leading-tight">{band.caption}</p>
+			<p class="eyebrow font-semibold">{band.label}</p>
+			<p class="font-body text-sm leading-tight">{band.caption}</p>
 		</div>
 	{/if}
 	<ChartUi.Container config={{}} class={cn('aspect-auto w-full', heightClass)} aria-hidden="true">
@@ -232,7 +232,7 @@
 						format={(value: number) => `${value}%`}
 						grid={{ class: 'stroke-border/70' }}
 						tickLength={0}
-						tickLabelProps={{ class: 'fill-muted-foreground text-[11px] font-mono', dx: -6 }}
+						tickLabelProps={{ class: 'fill-muted-foreground text-xs font-mono', dx: -6 }}
 					/>
 					<line x1={0} x2={width} y1={height} y2={height} class="stroke-foreground" />
 					{#each axisLabels(xScale) as tick (tick.date)}
@@ -242,7 +242,7 @@
 							y={height + 6}
 							textAnchor={tick.anchor}
 							verticalAnchor="start"
-							class="fill-muted-foreground text-[11px] font-mono"
+							class="fill-muted-foreground text-xs font-mono"
 						/>
 					{/each}
 					<Rule y={goal.value} class="stroke-success" dashArray="4 4" />
@@ -251,7 +251,7 @@
 						x={width + GOAL_LABEL_OFFSET}
 						y={yScale(goal.value)}
 						verticalAnchor="middle"
-						class="fill-muted-foreground text-[11px] font-mono"
+						class="fill-muted-foreground text-xs font-mono"
 					/>
 					<Area class="fill-foreground/5" />
 					<Spline class="stroke-foreground" fill="none" strokeWidth={2} />
@@ -264,7 +264,7 @@
 							x={label.x}
 							y={label.y}
 							textAnchor="middle"
-							class="fill-foreground text-[11px] font-mono font-semibold"
+							class="fill-foreground text-xs font-mono font-semibold"
 						/>
 					{/each}
 					<Circle cx={firstX} cy={firstY} r={4} class="fill-foreground" />

@@ -60,7 +60,7 @@
 		{@render children?.()}
 	</div>
 {:else}
-	<Empty.Root class={cn('border border-dashed border-border bg-card', className)} {...restProps}>
+	<Empty.Root class={className} {...restProps}>
 		<Empty.Header>
 			<Empty.Title {level}>{title}</Empty.Title>
 			{#if description}

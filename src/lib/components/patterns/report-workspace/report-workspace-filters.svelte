@@ -31,7 +31,7 @@
 	{#if title || description}
 		<div class="min-w-0 space-y-1">
 			{#if title}
-				<h3 class="font-mono text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+				<h3 class="eyebrow font-semibold">
 					{title}
 				</h3>
 			{/if}

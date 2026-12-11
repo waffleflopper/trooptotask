@@ -171,8 +171,8 @@
 					<Table.Head
 						scope="col"
 						aria-sort={ariaSort(column)}
-						class={columnCellClass(column)}
-						style={column.width ? `width: ${column.width}` : undefined}
+						class={[columnCellClass(column), column.width && 'w-(--column-width)']}
+						style={column.width ? `--column-width: ${column.width}` : undefined}
 					>
 						{#if headerCell}
 							{@render headerCell(column)}

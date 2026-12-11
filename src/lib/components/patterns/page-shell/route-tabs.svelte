@@ -63,7 +63,7 @@
 	{/if}
 	<span>{item.label}</span>
 	{#if item.tag}
-		<span class="font-mono text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">{item.tag}</span>
+		<span class="eyebrow">{item.tag}</span>
 	{/if}
 	{#await item.badge}
 		<Skeleton class="h-5 w-6" aria-hidden="true" />
@@ -79,7 +79,7 @@
 	<nav
 		data-slot="route-tabs"
 		aria-label={label}
-		class={cn('flex h-8 w-fit shrink-0 items-center gap-0.5 rounded-lg bg-border p-[3px]', className)}
+		class={cn('flex h-8 w-fit shrink-0 items-center gap-0.5 rounded-lg bg-border p-0.75', className)}
 		{...restProps}
 	>
 		{#each items as item (item.href)}
@@ -88,7 +88,7 @@
 				href={resolve(item.href as '/')}
 				aria-current={item.active ? 'page' : undefined}
 				class={cn(
-					'inline-flex h-[26px] items-center rounded-md px-3 text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+					'inline-flex h-6.5 items-center rounded-md px-3 text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
 					item.active
 						? 'bg-background font-semibold text-foreground'
 						: 'font-medium text-muted-foreground hover:text-foreground'

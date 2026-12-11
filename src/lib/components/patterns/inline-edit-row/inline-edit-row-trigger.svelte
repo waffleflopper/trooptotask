@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { Button, type ButtonProps } from '$lib/components/ui/button';
-	import { cn } from '$lib/utils';
 
 	interface Props extends Pick<ButtonProps, 'onclick' | 'children'> {
 		struck?: boolean;
@@ -15,11 +14,8 @@
 	type="button"
 	variant="ghost"
 	size="none"
-	class={cn(
-		'h-auto min-w-0 justify-start px-0 text-left text-[15px] font-normal whitespace-pre-wrap wrap-anywhere hover:bg-transparent hover:underline dark:hover:bg-transparent',
-		struck && 'text-muted-foreground line-through'
-	)}
+	class="h-auto min-w-0 justify-start text-left whitespace-pre-wrap wrap-anywhere"
 	{onclick}
 >
-	{@render children?.()}
+	<span class={struck ? 'text-muted-foreground line-through' : undefined}>{@render children?.()}</span>
 </Button>

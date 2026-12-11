@@ -25,14 +25,16 @@
 </script>
 
 <AppDialog.Header>
-	<p class="font-mono text-[0.6875rem] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+	<p class="eyebrow">
 		{eyebrow}
 	</p>
 	<AppDialog.Title>{title}</AppDialog.Title>
 	{#if status && standing}
-		<AppDialog.Description class={cn('flex items-center gap-2 font-medium', readinessItemStatusVisuals[status].text)}>
-			<span class={cn('size-2 shrink-0 rounded-full', dot[status])} aria-hidden="true"></span>
-			{standing}
+		<AppDialog.Description>
+			<span class="flex items-center gap-2">
+				<span class={cn('size-2 shrink-0 rounded-full', dot[status])} aria-hidden="true"></span>
+				<span class={cn('font-medium', readinessItemStatusVisuals[status].text)}>{standing}</span>
+			</span>
 		</AppDialog.Description>
 	{/if}
 </AppDialog.Header>

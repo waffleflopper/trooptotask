@@ -37,7 +37,7 @@
 	type="button"
 	data-slot="fill-slot"
 	class={cn(
-		'grid h-full w-full content-start gap-1 rounded-[4px] border py-2.5 pr-2.5 pl-3 text-left focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50',
+		'grid h-full w-full content-start gap-1 rounded-md border py-2.5 pr-2.5 pl-3 text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50',
 		tone === 'selected' && 'border-foreground bg-muted',
 		tone === 'warning' && 'border-accent bg-background hover:bg-muted/60',
 		tone === 'default' && 'border-border bg-background hover:bg-muted/60'
@@ -46,30 +46,22 @@
 	{...restProps}
 >
 	<span class="flex items-center justify-between gap-2">
-		<span
-			class={cn(
-				'font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] uppercase',
-				tone === 'warning' ? 'text-accent-text' : 'text-muted-foreground'
-			)}
-		>
+		<span class={cn('eyebrow', tone === 'warning' ? 'text-accent-text' : 'text-muted-foreground')}>
 			{label}
 		</span>
 		{#if busy}
-			<Spinner class="size-3 text-muted-foreground" aria-label={busyLabel} />
+			<Spinner class="size-3" aria-label={busyLabel} />
 		{:else}
 			<ChevronDownIcon class="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
 		{/if}
 	</span>
-	<span class="text-[15px] leading-5 font-semibold wrap-anywhere text-foreground">{name}</span>
+	<span class="text-sm leading-5 font-semibold wrap-anywhere text-foreground">{name}</span>
 	<span
-		class={cn(
-			'font-mono text-[11px] leading-[14px]',
-			noteTone === 'warning' ? 'text-accent-text' : 'text-muted-foreground'
-		)}
+		class={cn('font-mono text-xs leading-3.5', noteTone === 'warning' ? 'text-accent-text' : 'text-muted-foreground')}
 	>
 		{note}
 	</span>
 	{#if detail}
-		<span class="text-[11px] leading-[14px] text-muted-foreground italic">{detail}</span>
+		<span class="text-xs leading-3.5 text-muted-foreground italic">{detail}</span>
 	{/if}
 </button>

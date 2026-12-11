@@ -415,9 +415,7 @@
 				</Field.Root>
 
 				<div class="rounded-lg border bg-muted/30 p-3" aria-label="Calculated expiration date">
-					<p class="eyebrow font-semibold">
-						Expiration Date
-					</p>
+					<p class="eyebrow font-semibold">Expiration Date</p>
 					<p class="text-sm text-foreground">
 						{#if !selectedTask}
 							Select a critical task to calculate expiration

@@ -111,9 +111,7 @@
 			{heightClass}
 		/>
 		{#if usesFullScale}
-			<p class="mt-3 eyebrow font-semibold">
-				Readiness fell below 50%, so this chart uses the full 0-100% scale.
-			</p>
+			<p class="mt-3 eyebrow font-semibold">Readiness fell below 50%, so this chart uses the full 0-100% scale.</p>
 		{/if}
 
 		<ReportChartTable

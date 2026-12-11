@@ -94,13 +94,9 @@
 	<div class="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
 		<p class="text-sm text-muted-foreground">Soldiers grouped by individual readiness percentage.</p>
 		{#if overlayMode}
-			<span class="eyebrow font-semibold">
-				Overlaying selected MOS filters.
-			</span>
+			<span class="eyebrow font-semibold"> Overlaying selected MOS filters. </span>
 		{:else if distribution.series.length > 1}
-			<label
-				class="flex min-w-0 max-w-full items-center gap-2 eyebrow font-semibold"
-			>
+			<label class="flex min-w-0 max-w-full items-center gap-2 eyebrow font-semibold">
 				Histogram MOS
 				<NativeSelect.Root
 					value={selectedHistogramMos}

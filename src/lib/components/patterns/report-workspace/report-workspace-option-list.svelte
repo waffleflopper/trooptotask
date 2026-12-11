@@ -35,14 +35,16 @@
 	class={cn('flex max-h-56 flex-col gap-0.5 overflow-y-auto rounded-md border border-border p-1', className)}
 >
 	{#each options as option (option.id)}
-		<Label class="cursor-pointer rounded-md px-2 py-1.5 text-sm font-normal transition-colors hover:bg-muted">
-			<Checkbox
-				bind:checked={
-					() => selectedIds.has(option.id), (checked) => checked !== selectedIds.has(option.id) && onToggle(option.id)
-				}
-			/>
-			<span class="min-w-0 flex-1 wrap-anywhere" title={option.label}>{option.label}</span>
-		</Label>
+		<div class="rounded-md px-2 py-1.5 transition-colors hover:bg-muted">
+			<Label class="cursor-pointer">
+				<Checkbox
+					bind:checked={
+						() => selectedIds.has(option.id), (checked) => checked !== selectedIds.has(option.id) && onToggle(option.id)
+					}
+				/>
+				<span class="min-w-0 flex-1 wrap-anywhere" title={option.label}>{option.label}</span>
+			</Label>
+		</div>
 	{:else}
 		<p class="px-2 py-1.5 text-xs text-muted-foreground wrap-anywhere">{emptyMessage}</p>
 	{/each}

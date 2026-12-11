@@ -30,9 +30,11 @@
 	</p>
 	<AppDialog.Title>{title}</AppDialog.Title>
 	{#if status && standing}
-		<AppDialog.Description class={cn('flex items-center gap-2 font-medium', readinessItemStatusVisuals[status].text)}>
-			<span class={cn('size-2 shrink-0 rounded-full', dot[status])} aria-hidden="true"></span>
-			{standing}
+		<AppDialog.Description>
+			<span class="flex items-center gap-2">
+				<span class={cn('size-2 shrink-0 rounded-full', dot[status])} aria-hidden="true"></span>
+				<span class={cn('font-medium', readinessItemStatusVisuals[status].text)}>{standing}</span>
+			</span>
 		</AppDialog.Description>
 	{/if}
 </AppDialog.Header>

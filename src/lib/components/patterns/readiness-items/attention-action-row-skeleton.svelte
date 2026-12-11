@@ -8,8 +8,8 @@
 	>
 		<Skeleton class="h-3 w-16" />
 		<div class="grid gap-1.5 @max-2xl/attention-row:order-3">
-			<Skeleton class="h-4 w-[55%]" />
-			<Skeleton class="h-3.5 w-[35%]" />
+			<Skeleton class="h-4 w-11/20" />
+			<Skeleton class="h-3.5 w-7/20" />
 		</div>
 		<Skeleton class="ml-auto h-3 w-14 @max-2xl/attention-row:order-2" />
 		<Skeleton class="ml-auto h-8 w-7 @max-2xl/attention-row:order-4" />

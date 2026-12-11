@@ -22,10 +22,7 @@
 	)}
 	{...restProps}
 >
-	<legend
-		data-slot="type-management-workspace-form-section-title"
-		class={cn('eyebrow font-semibold')}
-	>
+	<legend data-slot="type-management-workspace-form-section-title" class={cn('eyebrow font-semibold')}>
 		{title}
 	</legend>
 	{@render children?.()}

@@ -41,19 +41,19 @@
 	{:else}
 		<Collapsible.Root bind:open>
 			<h2 class={cn('border-t-2', rule)}>
-				<Collapsible.Trigger
-					class="flex w-full items-baseline gap-4 py-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-				>
-					<span class="font-heading text-xl font-semibold">{title}</span>
-					{#if !open}
-						<span class="min-w-0 flex-1 truncate text-sm font-normal text-muted-foreground">{summary}</span>
-					{:else}
-						<span class="flex-1"></span>
-					{/if}
-					<ChevronDown
-						class={cn('size-4 shrink-0 self-center text-muted-foreground transition-transform', open && 'rotate-180')}
-						aria-hidden="true"
-					/>
+				<Collapsible.Trigger class="flex w-full text-left">
+					<span class="flex w-full items-baseline gap-4 py-3">
+						<span class="font-heading text-xl font-semibold">{title}</span>
+						{#if !open}
+							<span class="min-w-0 flex-1 truncate text-sm font-normal text-muted-foreground">{summary}</span>
+						{:else}
+							<span class="flex-1"></span>
+						{/if}
+						<ChevronDown
+							class={cn('size-4 shrink-0 self-center text-muted-foreground transition-transform', open && 'rotate-180')}
+							aria-hidden="true"
+						/>
+					</span>
 				</Collapsible.Trigger>
 			</h2>
 			<Collapsible.Content>

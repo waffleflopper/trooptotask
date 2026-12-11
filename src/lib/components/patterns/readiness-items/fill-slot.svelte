@@ -46,26 +46,18 @@
 	{...restProps}
 >
 	<span class="flex items-center justify-between gap-2">
-		<span
-			class={cn(
-				'eyebrow',
-				tone === 'warning' ? 'text-accent-text' : 'text-muted-foreground'
-			)}
-		>
+		<span class={cn('eyebrow', tone === 'warning' ? 'text-accent-text' : 'text-muted-foreground')}>
 			{label}
 		</span>
 		{#if busy}
-			<Spinner class="size-3 text-muted-foreground" aria-label={busyLabel} />
+			<Spinner class="size-3" aria-label={busyLabel} />
 		{:else}
 			<ChevronDownIcon class="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
 		{/if}
 	</span>
 	<span class="text-sm leading-5 font-semibold wrap-anywhere text-foreground">{name}</span>
 	<span
-		class={cn(
-			'font-mono text-xs leading-3.5',
-			noteTone === 'warning' ? 'text-accent-text' : 'text-muted-foreground'
-		)}
+		class={cn('font-mono text-xs leading-3.5', noteTone === 'warning' ? 'text-accent-text' : 'text-muted-foreground')}
 	>
 		{note}
 	</span>

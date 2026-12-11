@@ -40,21 +40,21 @@
 <span
 	data-slot="status-bar"
 	class={cn(
-		'flex h-7 min-w-0 items-center gap-1.5 overflow-clip rounded-md px-1.75 whitespace-nowrap',
+		'flex h-7 min-w-0 items-center gap-1.5 overflow-clip rounded-md bg-(--status-bg) px-1.75 whitespace-nowrap text-(--status-fg)',
 		size !== 'regular' && 'gap-1 rounded-md px-1.25',
 		continuesBefore && 'rounded-l-none',
 		continuesAfter && 'rounded-r-none',
 		className
 	)}
-	style:background-color={status.color}
-	style:color={status.textColor}
+	style:--status-bg={status.color}
+	style:--status-fg={status.textColor}
 	{...rest}
 >
 	{#if continuesBefore}<ChevronLeft class="-mx-1 size-3 shrink-0" aria-hidden="true" />{/if}
 	{#if text}
 		<span
 			class={[
-				'font-mono font-semibold tracking-wider uppercase',
+				'min-w-0 truncate font-mono font-semibold tracking-wider uppercase',
 				size === 'regular' && 'text-xs leading-3',
 				size === 'lane' && 'text-xs leading-none',
 				size === 'compact' && 'text-xs leading-2.5'

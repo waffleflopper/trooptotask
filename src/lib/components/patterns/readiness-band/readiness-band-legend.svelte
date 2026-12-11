@@ -26,17 +26,13 @@
 	{...restProps}
 >
 	{#each items as item (item.tier)}
-		<li
-			class="inline-flex items-center gap-1.5 eyebrow"
-		>
+		<li class="inline-flex items-center gap-1.5 eyebrow">
 			<Swatch tier={item.tier} {palette} />
 			<span>{item.label}</span>
 		</li>
 	{/each}
 	{#if dropLabel}
-		<li
-			class="inline-flex items-center gap-1.5 eyebrow"
-		>
+		<li class="inline-flex items-center gap-1.5 eyebrow">
 			<Swatch tier="not-applicable" {palette} drop />
 			<span>{dropLabel}</span>
 		</li>

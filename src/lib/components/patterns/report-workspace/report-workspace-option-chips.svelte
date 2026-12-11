@@ -60,8 +60,8 @@
 			>
 				{#if option.color}
 					<span
-						class={cn('size-2 shrink-0 rounded-full transition-opacity', !selected && 'opacity-35')}
-						style:background-color={option.color}
+						class={cn('size-2 shrink-0 rounded-full bg-(--option-color) transition-opacity', !selected && 'opacity-35')}
+						style:--option-color={option.color}
 					></span>
 				{/if}
 				<span class="min-w-0 wrap-anywhere">{option.label}</span>

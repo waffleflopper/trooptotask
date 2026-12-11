@@ -133,9 +133,7 @@
 				value={item.value}
 				onValueChange={item.onValueChange}
 			>
-				<DropdownMenu.GroupHeading class="text-xs font-medium text-muted-foreground"
-					>{item.label}</DropdownMenu.GroupHeading
-				>
+				<DropdownMenu.GroupHeading>{item.label}</DropdownMenu.GroupHeading>
 				{#each item.options as option (option.value)}
 					<DropdownMenu.RadioItem
 						value={option.value}

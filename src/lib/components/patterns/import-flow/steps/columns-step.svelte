@@ -123,12 +123,7 @@
 		</div>
 
 		<section class="grid gap-2" aria-labelledby="import-sheets-heading">
-			<h2
-				id="import-sheets-heading"
-				class="eyebrow font-semibold"
-			>
-				Read sheets
-			</h2>
+			<h2 id="import-sheets-heading" class="eyebrow font-semibold">Read sheets</h2>
 			<ul class="flex flex-wrap gap-2">
 				{#each file.sheets as item, index (item.index)}
 					{@const settings = layout.sheets[index]}
@@ -230,7 +225,6 @@
 										<Button
 											variant="ghost"
 											size="sm"
-											class="font-mono text-muted-foreground"
 											aria-label="Use row {rowIndex + 1} as the header"
 											onclick={() => session.setHeaderRow(previewIndex, rowIndex)}
 										>

@@ -35,7 +35,7 @@
 <label
 	data-slot="dropzone"
 	class={cn(
-		'flex cursor-pointer flex-col items-center gap-2.5 rounded-md border-[1.5px] border-dashed bg-muted px-5 py-7 text-center transition-colors focus-within:ring-3 focus-within:ring-ring/50 hover:border-muted-foreground/60',
+		'flex cursor-pointer flex-col items-center gap-2.5 rounded-md border-2 border-dashed bg-muted px-5 py-7 text-center transition-colors focus-within:ring-3 focus-within:ring-ring/50 hover:border-muted-foreground/60',
 		dragging && 'border-accent bg-accent/10',
 		error && 'border-destructive',
 		className

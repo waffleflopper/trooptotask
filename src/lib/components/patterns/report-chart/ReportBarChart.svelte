@@ -122,7 +122,7 @@
 >
 	{#each series as item (item.key)}
 		<li class="inline-flex items-center gap-1.5">
-			<span class="size-2.5 rounded-sm" style:background={item.color} aria-hidden="true"></span>
+			<span class="size-2.5 rounded-sm bg-(--legend-color)" style:--legend-color={item.color} aria-hidden="true"></span>
 			<span>{item.label}</span>
 		</li>
 	{/each}

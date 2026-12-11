@@ -35,13 +35,13 @@
 				{option.label}<span aria-hidden="true"
 					>{SEPARATOR}<span
 						data-slot="segmented-filter-count-pending"
-						class="inline-block h-3 w-[2ch] animate-pulse rounded-sm bg-foreground/10 align-middle"
+						class="inline-block h-3 w-4 animate-pulse rounded-sm bg-foreground/10 align-middle"
 					></span></span
 				>
 			{:else if option.count === undefined}
 				{option.label}
 			{:else}
-				{option.label}{SEPARATOR}<span class="inline-block min-w-[2ch] text-start tabular-nums">{option.count}</span>
+				{option.label}{SEPARATOR}<span class="inline-block min-w-4 text-start tabular-nums">{option.count}</span>
 			{/if}
 		</RadioGroup.Item>
 	{/each}

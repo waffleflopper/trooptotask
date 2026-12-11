@@ -57,67 +57,69 @@
 	}
 </script>
 
-<Collapsible.Root {open} onOpenChange={toggle} class="rounded-md border">
-	<Collapsible.Trigger
-		class="flex w-full cursor-pointer items-center gap-2 px-3 py-2.5 text-start eyebrow font-semibold outline-none focus-visible:underline"
-	>
-		<ChevronRight aria-hidden="true" class="size-4 shrink-0 transition-transform {open ? 'rotate-90' : ''}" />
-		<span id={headingId}>{title}</span>
-		<span class="text-muted-foreground">{types.length}</span>
-	</Collapsible.Trigger>
-	<Collapsible.Content>
-		<div class="border-t">
-			{#if usage.status === 'error'}
-				<Alert.Root variant="destructive" role="alert" class="m-3 w-auto">
-					<Alert.Description class="flex flex-wrap items-center gap-x-3 gap-y-1 text-current">
-						<span>Could not load how many {recordNoun.many} each type has. Restore still works.</span>
-						<Button variant="outline" size="sm" onclick={onOpen}>Try again</Button>
-					</Alert.Description>
-				</Alert.Root>
-			{/if}
-			<ul class="divide-y" aria-labelledby={headingId}>
-				{#each types as type (type.id)}
-					{@const count = usage.countFor(type.id)}
-					<li class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
-						{@render leading?.(type)}
-						<div class="flex min-w-32 flex-1 flex-col">
-							<span class="truncate text-sm font-medium">{type.name}</span>
-							<span
-								class="flex items-center gap-1.5 eyebrow"
-							>
-								Archived {formatDisplayDate(type.archivedAt)}
-								{#if usage.status === 'loading' || usage.status === 'idle'}
-									· <Skeleton class="h-3 w-16" aria-hidden="true" />
-								{:else if count !== null}
-									· {countText(count)}
+<div class="rounded-md border">
+	<Collapsible.Root {open} onOpenChange={toggle}>
+		<Collapsible.Trigger class="flex w-full cursor-pointer items-center text-start">
+			<span class="flex w-full items-center gap-2 px-3 py-2.5 eyebrow font-semibold">
+				<ChevronRight aria-hidden="true" class="size-4 shrink-0 transition-transform {open ? 'rotate-90' : ''}" />
+				<span id={headingId}>{title}</span>
+				<span class="text-muted-foreground">{types.length}</span>
+			</span>
+		</Collapsible.Trigger>
+		<Collapsible.Content>
+			<div class="border-t">
+				{#if usage.status === 'error'}
+					<Alert.Root variant="destructive" role="alert" class="m-3 w-auto">
+						<Alert.Description>
+							<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+								<span>Could not load how many {recordNoun.many} each type has. Restore still works.</span>
+								<Button variant="outline" size="sm" onclick={onOpen}>Try again</Button>
+							</div>
+						</Alert.Description>
+					</Alert.Root>
+				{/if}
+				<ul class="divide-y" aria-labelledby={headingId}>
+					{#each types as type (type.id)}
+						{@const count = usage.countFor(type.id)}
+						<li class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
+							{@render leading?.(type)}
+							<div class="flex min-w-32 flex-1 flex-col">
+								<span class="truncate text-sm font-medium">{type.name}</span>
+								<span class="flex items-center gap-1.5 eyebrow">
+									Archived {formatDisplayDate(type.archivedAt)}
+									{#if usage.status === 'loading' || usage.status === 'idle'}
+										· <Skeleton class="h-3 w-16" aria-hidden="true" />
+									{:else if count !== null}
+										· {countText(count)}
+									{/if}
+								</span>
+							</div>
+							<div class="ml-auto flex shrink-0 items-center gap-2">
+								{#if count === 0}
+									<Button
+										variant="destructive"
+										size="sm"
+										disabled={restoringId !== null}
+										aria-label="Delete {type.name}"
+										onclick={() => onDelete(type.id)}
+									>
+										Delete
+									</Button>
 								{/if}
-							</span>
-						</div>
-						<div class="ml-auto flex shrink-0 items-center gap-2">
-							{#if count === 0}
 								<Button
-									variant="destructive"
+									variant="outline"
 									size="sm"
 									disabled={restoringId !== null}
-									aria-label="Delete {type.name}"
-									onclick={() => onDelete(type.id)}
+									aria-label="Restore {type.name}"
+									onclick={() => restore(type.id)}
 								>
-									Delete
+									{#if restoringId === type.id}<Spinner />{/if}Restore
 								</Button>
-							{/if}
-							<Button
-								variant="outline"
-								size="sm"
-								disabled={restoringId !== null}
-								aria-label="Restore {type.name}"
-								onclick={() => restore(type.id)}
-							>
-								{#if restoringId === type.id}<Spinner />{/if}Restore
-							</Button>
-						</div>
-					</li>
-				{/each}
-			</ul>
-		</div>
-	</Collapsible.Content>
-</Collapsible.Root>
+							</div>
+						</li>
+					{/each}
+				</ul>
+			</div>
+		</Collapsible.Content>
+	</Collapsible.Root>
+</div>

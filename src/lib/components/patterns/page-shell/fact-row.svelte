@@ -63,12 +63,13 @@
 
 {#snippet labelText()}
 	{#if labelFor}
-		<Label
-			for={labelFor}
-			class={variant === 'display'
-				? 'text-[length:inherit] leading-[inherit] font-[inherit]'
-				: 'text-sm leading-normal font-[inherit]'}>{label}</Label
-		>
+		<Label for={labelFor}>
+			{#if variant === 'display'}
+				<span class="font-heading text-xl leading-6 font-bold">{label}</span>
+			{:else}
+				{label}
+			{/if}
+		</Label>
 	{:else}
 		{label}
 	{/if}

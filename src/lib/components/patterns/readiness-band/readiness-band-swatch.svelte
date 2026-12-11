@@ -21,7 +21,7 @@
 	data-tier={tier}
 	aria-hidden="true"
 	class={cn(
-		'inline-block size-2.5 rounded-sm border-[0.5px] border-foreground/36',
+		'inline-block size-2.5 rounded-sm border border-foreground/36',
 		drop ? 'inset-ring-2 inset-ring-foreground' : readinessBandSwatchFill[palette][tier],
 		className
 	)}

@@ -132,7 +132,7 @@
 				</Combobox.Content>
 			</Combobox.Root>
 		{:else if !skipOnly}
-			<RadioGroup.Root bind:value={choice} aria-labelledby="{id}-title" class="gap-2">
+			<RadioGroup.Root bind:value={choice} aria-labelledby="{id}-title">
 				{#each options as option (option.id)}
 					<div class="flex items-start gap-2">
 						<RadioGroup.Item id="{id}-{option.id}" value={option.id} class="mt-0.5" />

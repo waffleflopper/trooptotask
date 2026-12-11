@@ -43,12 +43,7 @@
 		</div>
 	</div>
 	<aside class="grid content-start gap-3" aria-labelledby="import-columns-heading">
-		<h2
-			id="import-columns-heading"
-			class="eyebrow font-semibold"
-		>
-			Columns we look for
-		</h2>
+		<h2 id="import-columns-heading" class="eyebrow font-semibold">Columns we look for</h2>
 		<ul class="grid divide-y rounded-md border">
 			{#each columns as column (column.label)}
 				<li class="grid gap-0.5 px-3 py-2">

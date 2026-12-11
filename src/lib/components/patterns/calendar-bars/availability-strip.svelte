@@ -31,7 +31,7 @@
 	{@const days = props.columns.length}
 	{@const hasClosure = props.columns.some((day) => day.closure)}
 	<div data-slot="availability-strip" aria-hidden="true" class="flex flex-col gap-1.5">
-		<div class="grid gap-x-0.75" style:grid-template-columns="repeat({days}, minmax(0, 1fr))">
+		<div class="grid grid-cols-[repeat(var(--days),minmax(0,1fr))] gap-x-0.75" style:--days={days}>
 			{#each props.columns as day (day.key)}
 				<div
 					class={[
@@ -39,12 +39,7 @@
 						day.today ? 'border-accent' : 'border-border'
 					]}
 				>
-					<span
-						class={[
-							'eyebrow',
-							day.today ? 'font-semibold text-accent-text' : 'font-medium text-muted-foreground'
-						]}
-					>
+					<span class={['eyebrow', day.today ? 'font-semibold text-accent-text' : 'font-medium text-muted-foreground']}>
 						{day.today ? 'Today' : day.weekday}
 					</span>
 					<span
@@ -64,26 +59,27 @@
 			{/each}
 		</div>
 		<div
-			class="grid h-6.5 grid-rows-2 gap-x-0.75 gap-y-px"
-			style:grid-template-columns="repeat({days}, minmax(0, 1fr))"
+			class="grid h-6.5 grid-cols-[repeat(var(--days),minmax(0,1fr))] grid-rows-2 gap-x-0.75 gap-y-px"
+			style:--days={days}
 		>
 			{#each props.layout.bars as bar (bar.entry.id)}
 				<StatusBar
-					class="h-full w-full"
+					class="col-(--bar-col) row-(--bar-row) h-full w-full"
 					title={bar.description}
 					status={bar.status}
 					label={bar.label}
 					size={bar.lane === 'full' ? 'regular' : 'lane'}
 					continuesBefore={bar.continuesBefore}
 					continuesAfter={bar.continuesAfter}
-					style="grid-column: {columns(bar)}; grid-row: {ROWS[bar.lane]}"
+					style="--bar-col: {columns(bar)}; --bar-row: {ROWS[bar.lane]}"
 				/>
 			{/each}
 			{#each props.layout.overflows as overflow (overflow.spans[0].entry.id)}
 				<span
-					class="flex min-w-0 items-center overflow-clip rounded-md border border-dashed border-muted-foreground/60 bg-muted px-1 font-mono text-xs leading-none font-semibold text-muted-foreground"
+					class="col-(--bar-col) row-(--bar-row) flex min-w-0 items-center overflow-clip rounded-md border border-dashed border-muted-foreground/60 bg-muted px-1 font-mono text-xs leading-none font-semibold text-muted-foreground"
 					title={overflow.description}
-					style="grid-column: {columns(overflow)}; grid-row: {ROWS.bottom}"
+					style:--bar-col={columns(overflow)}
+					style:--bar-row={ROWS.bottom}
 				>
 					+{overflow.spans.length}
 				</span>
@@ -91,8 +87,9 @@
 			{#each props.columns as day, index (day.key)}
 				{#if day.closure}
 					<span
-						class="pointer-events-none z-10 rounded-md border border-dashed border-background/70 outline-1 outline-dashed outline-foreground/60"
-						style="grid-column: {index + 1}; grid-row: 1 / 3"
+						class="pointer-events-none z-10 col-(--bar-col) row-(--bar-row) rounded-md border border-dashed border-background/70 outline-1 outline-dashed outline-foreground/60"
+						style:--bar-col={index + 1}
+						style:--bar-row="1 / 3"
 					></span>
 				{/if}
 			{/each}
@@ -102,29 +99,28 @@
 	<span
 		data-slot="availability-strip"
 		aria-hidden="true"
-		class="day-boxes relative isolate ml-auto grid h-5 shrink-0 grid-rows-2 gap-px"
-		style:grid-template-columns="repeat({props.days}, minmax(0, 1fr))"
+		class="day-boxes relative isolate ml-auto grid h-5 w-[calc(var(--days)*1.625rem)] shrink-0 grid-cols-[repeat(var(--days),minmax(0,1fr))] grid-rows-2 gap-px"
 		style:--days={props.days}
-		style:width="{props.days * 1.625}rem"
 	>
 		{#if props.layout}
 			{#each props.layout.bars as bar (bar.entry.id)}
 				<StatusBar
-					class="mx-px h-full w-full"
+					class="col-(--bar-col) row-(--bar-row) mx-px h-full w-full"
 					title={bar.description}
 					status={bar.status}
 					label={NO_LABEL}
 					size="compact"
 					continuesBefore={bar.continuesBefore}
 					continuesAfter={bar.continuesAfter}
-					style="grid-column: {columns(bar)}; grid-row: {ROWS[bar.lane]}"
+					style="--bar-col: {columns(bar)}; --bar-row: {ROWS[bar.lane]}"
 				/>
 			{/each}
 			{#each props.layout.overflows as overflow (overflow.spans[0].entry.id)}
 				<span
-					class="mx-px flex min-w-0 items-center overflow-clip rounded-md border border-dashed border-muted-foreground/60 bg-muted px-1 font-mono text-xs leading-none font-semibold text-muted-foreground"
+					class="col-(--bar-col) row-(--bar-row) mx-px flex min-w-0 items-center overflow-clip rounded-md border border-dashed border-muted-foreground/60 bg-muted px-1 font-mono text-xs leading-none font-semibold text-muted-foreground"
 					title={overflow.description}
-					style="grid-column: {columns(overflow)}; grid-row: {ROWS.bottom}"
+					style:--bar-col={columns(overflow)}
+					style:--bar-row={ROWS.bottom}
 				>
 					+{overflow.spans.length}
 				</span>

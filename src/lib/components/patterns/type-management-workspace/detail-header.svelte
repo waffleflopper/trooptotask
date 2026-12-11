@@ -19,8 +19,8 @@
 	{#if color}
 		<span
 			data-slot="type-management-workspace-detail-swatch"
-			class="size-4 shrink-0 rounded-sm border border-border/60"
-			style:background-color={color}
+			class="size-4 shrink-0 rounded-sm border border-border/60 bg-(--swatch-color)"
+			style:--swatch-color={color}
 		></span>
 	{/if}
 	<h3

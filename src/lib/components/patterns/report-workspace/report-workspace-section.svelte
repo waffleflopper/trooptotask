@@ -71,9 +71,7 @@
 					<p class="text-sm text-muted-foreground wrap-anywhere">{description}</p>
 				{/if}
 				{#if meta}
-					<p
-						class="eyebrow font-semibold wrap-anywhere"
-					>
+					<p class="eyebrow font-semibold wrap-anywhere">
 						{meta}
 					</p>
 				{/if}

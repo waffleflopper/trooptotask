@@ -44,8 +44,8 @@
 	{@render notice?.()}
 	<div class="@container/picks flex flex-col gap-3.5">
 		<ul
-			class="grid gap-x-8 @md/picks:grid-flow-col @md/picks:grid-cols-2"
-			style:grid-template-rows="repeat({rows}, auto)"
+			class="grid grid-rows-(--pick-rows) gap-x-8 @md/picks:grid-flow-col @md/picks:grid-cols-2"
+			style:--pick-rows="repeat({rows}, auto)"
 		>
 			{#if loading && placeholderRows > 0}
 				{#each { length: placeholderRows }, index (index)}
@@ -81,7 +81,8 @@
 		{#if !expanded && count > NARROW_ROWS}
 			<Button
 				variant="link"
-				class="h-auto self-start p-0 text-foreground underline @md/picks:hidden"
+				size="none"
+				class="self-start @md/picks:hidden"
 				disabled={loading && placeholderRows > 0}
 				onclick={() => (expanded = true)}
 			>
@@ -95,10 +96,7 @@
 {#if title}
 	<PanelSection {title}>
 		{#snippet aside()}
-			<span
-				class="hidden eyebrow sm:inline"
-				aria-live="polite"
-			>
+			<span class="hidden eyebrow sm:inline" aria-live="polite">
 				{#if loading}
 					<Skeleton class="inline-block h-3.5 w-28 align-middle" aria-hidden="true" />
 					<span class="sr-only">{loadingLabel}</span>

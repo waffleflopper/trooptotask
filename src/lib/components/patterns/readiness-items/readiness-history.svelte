@@ -26,12 +26,7 @@
 </script>
 
 <section aria-labelledby="readiness-history-heading">
-	<h3
-		id="readiness-history-heading"
-		class="pb-2 eyebrow"
-	>
-		History
-	</h3>
+	<h3 id="readiness-history-heading" class="pb-2 eyebrow">History</h3>
 	{#if entries.length === 0}
 		<p class="border-t py-2.5 text-sm leading-4.5 text-muted-foreground">Nothing recorded yet.</p>
 	{:else}
@@ -68,13 +63,7 @@
 						{#if editingId === entry.id}
 							<span class="text-muted-foreground">Editing</span>
 						{:else}
-							<Button
-								variant="link"
-								size="none"
-								class="text-sm text-foreground underline"
-								aria-label={`Edit ${entry.label}`}
-								onclick={() => onEdit(entry.id)}
-							>
+							<Button variant="link" size="none" aria-label={`Edit ${entry.label}`} onclick={() => onEdit(entry.id)}>
 								Edit
 							</Button>
 						{/if}

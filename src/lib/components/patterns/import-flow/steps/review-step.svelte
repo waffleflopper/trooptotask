@@ -3,7 +3,7 @@
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import * as SegmentedFilter from '$lib/components/patterns/segmented-filter';
 	import { Button } from '$lib/components/ui/button';
-	import { Input } from '$lib/components/ui/input';
+	import * as InputGroup from '$lib/components/ui/input-group';
 	import { Progress } from '$lib/components/ui/progress';
 	import { VirtualList } from '$lib/components/ui/virtual-list';
 	import type { ReviewFilter } from '../importSession.svelte';
@@ -158,16 +158,15 @@
 <div class="grid min-w-0 gap-4" bind:this={root}>
 	<div class="flex flex-wrap items-center gap-3">
 		<SegmentedFilter.Root label="Show rows" options={filterOptions} bind:value={() => session.filter, setFilter} />
-		<div class="relative ml-auto w-full sm:w-56">
-			<SearchIcon class="pointer-events-none absolute top-2 left-2.5 size-4 text-muted-foreground" aria-hidden="true" />
-			<Input
+		<InputGroup.Root class="ml-auto w-full sm:w-56">
+			<InputGroup.Addon><SearchIcon aria-hidden="true" /></InputGroup.Addon>
+			<InputGroup.Input
 				bind:value={query}
 				type="search"
 				placeholder="Find a {session.lane.noun.one}"
 				aria-label="Find a {session.lane.noun.one}"
-				class="pl-8"
 			/>
-		</div>
+		</InputGroup.Root>
 	</div>
 
 	<div class="grid min-w-0 gap-4 @min-[42rem]:grid-cols-[minmax(0,1fr)_17rem] @min-[42rem]:items-start">
@@ -175,53 +174,55 @@
 			<FixRail {session} onCreate={create} />
 		</div>
 		<div class="grid min-w-0 gap-2 @min-[42rem]:order-1" bind:clientWidth={width} bind:this={listArea}>
-			<VirtualList
-				items={rows}
-				key={(row) => row.row.id}
-				height={(row) =>
-					compact ? cardRowHeight(row, identityColumns, columns, messageLines) : tableRowHeight(row, columns)}
-				class="max-h-[calc(100dvh-18rem)] min-h-48 rounded-md border"
-				contentClass={compact ? 'pt-2' : undefined}
-				style={compact ? undefined : `--import-min-width: ${minWidth}`}
-				role={compact ? undefined : 'table'}
-				aria-label="Rows to import"
-				aria-rowcount={compact ? undefined : rows.length}
-			>
-				{#snippet header()}
-					{#if !compact}
-						<div
-							role="row"
-							class="grid h-9 min-w-(--import-min-width) items-center gap-x-2 border-b bg-muted px-3 eyebrow font-semibold"
-							style:grid-template-columns={template}
-						>
-							<span role="columnheader" class="sticky left-0 z-10 -mr-2 -ml-3 h-full content-center bg-muted pr-2 pl-3"
-								>{identityHeader}</span
+			<div class={['overflow-clip rounded-md border', compact && 'pt-2']}>
+				<VirtualList
+					items={rows}
+					key={(row) => row.row.id}
+					height={(row) =>
+						compact ? cardRowHeight(row, identityColumns, columns, messageLines) : tableRowHeight(row, columns)}
+					class="max-h-[calc(100dvh-18rem)] min-h-48"
+					style={compact ? undefined : `--import-min-width: ${minWidth}`}
+					role={compact ? undefined : 'table'}
+					aria-label="Rows to import"
+					aria-rowcount={compact ? undefined : rows.length}
+				>
+					{#snippet header()}
+						{#if !compact}
+							<div
+								role="row"
+								class="grid h-9 min-w-(--import-min-width) grid-cols-(--import-columns) items-center gap-x-2 border-b bg-muted px-3 eyebrow font-semibold"
+								style:--import-columns={template}
 							>
-							{#each columns as column (column.field)}
-								<span role="columnheader" class="truncate">{column.label}</span>
-							{/each}
-							<span role="columnheader" class="sr-only">Skip</span>
+								<span
+									role="columnheader"
+									class="sticky left-0 z-10 -mr-2 -ml-3 h-full content-center bg-muted pr-2 pl-3">{identityHeader}</span
+								>
+								{#each columns as column (column.field)}
+									<span role="columnheader" class="truncate">{column.label}</span>
+								{/each}
+								<span role="columnheader" class="sr-only">Skip</span>
+							</div>
+						{/if}
+					{/snippet}
+					{#snippet item(row)}
+						<div class={compact ? 'h-full' : 'h-full min-w-(--import-min-width)'}>
+							<ReviewRow
+								{row}
+								{columns}
+								{identityColumns}
+								{compact}
+								{template}
+								label={label(row)}
+								onEdit={(field, value) =>
+									void refocusIfDropped(PROBLEM_CELL, row.row.id, () => session.editCell(row.row.id, field, value))}
+								onSkip={(skipped) =>
+									void refocusIfDropped(SKIP_CONTROL, row.row.id, () => session.setRowSkipped(row.row.id, skipped))}
+								onShowQuestion={showQuestion}
+							/>
 						</div>
-					{/if}
-				{/snippet}
-				{#snippet item(row)}
-					<div class={compact ? 'h-full' : 'h-full min-w-(--import-min-width)'}>
-						<ReviewRow
-							{row}
-							{columns}
-							{identityColumns}
-							{compact}
-							{template}
-							label={label(row)}
-							onEdit={(field, value) =>
-								void refocusIfDropped(PROBLEM_CELL, row.row.id, () => session.editCell(row.row.id, field, value))}
-							onSkip={(skipped) =>
-								void refocusIfDropped(SKIP_CONTROL, row.row.id, () => session.setRowSkipped(row.row.id, skipped))}
-							onShowQuestion={showQuestion}
-						/>
-					</div>
-				{/snippet}
-			</VirtualList>
+					{/snippet}
+				</VirtualList>
+			</div>
 			{#if rows.length === 0}
 				<p class="px-1 text-sm text-muted-foreground" role="status">No rows here.</p>
 			{/if}

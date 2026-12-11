@@ -49,9 +49,7 @@
 		<p class="mt-1 font-medium wrap-anywhere">{parameters}</p>
 	</div>
 	<div class="min-w-0 px-3 py-2.5">
-		<p class="eyebrow font-semibold">
-			Key findings
-		</p>
+		<p class="eyebrow font-semibold">Key findings</p>
 		<ul class="mt-1 space-y-1 text-muted-foreground">
 			{#each displayedFindings as finding, index (`${index}:${finding}`)}
 				<li class="wrap-anywhere">{finding}</li>

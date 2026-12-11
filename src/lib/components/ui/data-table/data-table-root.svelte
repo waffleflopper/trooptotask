@@ -42,9 +42,9 @@
 	data-sticky-header={stickyHeader || undefined}
 	data-sticky-first-column={stickyFirstColumn || undefined}
 	data-constrained={constrained || undefined}
-	style:max-height={maxHeight}
+	style:--data-table-max-height={maxHeight}
 	class={cn(
-		'@container/data-table flex w-full min-w-0 flex-col overflow-hidden',
+		'@container/data-table flex max-h-(--data-table-max-height) w-full min-w-0 flex-col overflow-hidden',
 		variant === 'framed' && 'rounded-md border border-border bg-card text-card-foreground',
 		'data-[constrained=true]:max-w-full',
 		'[&_[data-slot=table-container]]:min-h-0 [&_[data-slot=table-container]]:overflow-auto',

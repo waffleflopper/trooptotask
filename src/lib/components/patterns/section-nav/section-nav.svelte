@@ -48,7 +48,6 @@
 	const wide = $derived(collapseBelow === 'lg');
 
 	const id = $props.id();
-	const pill = 'h-4.5 min-w-4.5 rounded-full px-1.25 font-mono text-xs tabular-nums';
 
 	function tabBadge(count: SectionNavCount): RouteTabBadge | null {
 		return count.value > 0 ? { value: count.value, label: count.label, variant: 'warning' } : null;
@@ -73,7 +72,7 @@
 
 {#snippet countBadge(count: SectionNavCount)}
 	{#if count.value > 0}
-		<Badge variant="warning" class={cn(pill, 'border-0 font-semibold')} aria-hidden="true">{count.value}</Badge>
+		<Badge variant="warning" aria-hidden="true">{count.value}</Badge>
 		<span class="sr-only">{count.label}</span>
 	{/if}
 {/snippet}
@@ -93,12 +92,12 @@
 	>
 		<span class="min-w-0 flex-1 truncate">{item.label}</span>
 		{#await item.count}
-			<Skeleton class="size-4.5 rounded-full" aria-hidden="true" />
+			<Skeleton class="size-4.5" aria-hidden="true" />
 			<span class="sr-only">count loading</span>
 		{:then count}
 			{#if count}{@render countBadge(count)}{/if}
 		{:catch}
-			<Badge variant="outline" class={pill} aria-hidden="true">–</Badge>
+			<Badge variant="outline" aria-hidden="true">–</Badge>
 			<span class="sr-only">count unavailable</span>
 		{/await}
 		{#if item.tag}
@@ -134,10 +133,7 @@
 >
 	{#each groups as group, index (group.label)}
 		<div role="group" aria-labelledby="{id}-{index}" class="flex flex-col gap-0.5">
-			<p
-				id="{id}-{index}"
-				class="px-2.5 pb-2 eyebrow"
-			>
+			<p id="{id}-{index}" class="px-2.5 pb-2 eyebrow">
 				{group.label}
 			</p>
 			{#each group.items as item (item.href)}

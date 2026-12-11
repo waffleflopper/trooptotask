@@ -21,11 +21,7 @@
 	aria-label="Reorder {controller.label(id)}"
 	aria-keyshortcuts="ArrowUp ArrowDown"
 	title="Drag to reorder, or press Arrow Up or Arrow Down"
-	class={cn(
-		'touch-none text-muted-foreground',
-		dragging ? 'cursor-grabbing text-foreground' : 'cursor-grab',
-		className
-	)}
+	class={cn('touch-none', dragging ? 'cursor-grabbing' : 'cursor-grab', className)}
 	onkeydown={(event: KeyboardEvent) => controller.keydown(id, event)}
 	onpointerdown={(event: PointerEvent) => controller.pointerdown(id, event)}
 	onpointermove={(event: PointerEvent) => controller.pointermove(event)}

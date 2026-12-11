@@ -16,12 +16,7 @@
 
 {#if questions.length}
 	<aside class="grid grid-cols-1 content-start gap-3" aria-labelledby="import-rail-heading">
-		<h2
-			id="import-rail-heading"
-			class="eyebrow font-semibold"
-		>
-			Fix once, apply to every row
-		</h2>
+		<h2 id="import-rail-heading" class="eyebrow font-semibold">Fix once, apply to every row</h2>
 		{#each questions as question (question.key)}
 			<RailQuestion
 				{question}

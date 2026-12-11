@@ -75,9 +75,7 @@
 					>
 						{row.timing}
 					</span>
-					<span
-						class="eyebrow max-sm:hidden sm:order-3"
-					>
+					<span class="eyebrow max-sm:hidden sm:order-3">
 						{row.category}
 					</span>
 					<ChevronRightIcon class="size-4 text-muted-foreground max-sm:hidden sm:order-5" aria-hidden="true" />

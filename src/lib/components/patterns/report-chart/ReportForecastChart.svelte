@@ -191,12 +191,12 @@
 <div class={cn('w-full', className)}>
 	{#if band && bandEdges}
 		<div
-			class="mb-1 text-foreground"
+			class="mb-1 pr-(--band-pad-right) pl-(--band-pad-left) text-foreground"
 			class:text-right={bandEdges.alignEnd}
-			style:padding-left={bandEdges.alignEnd
+			style:--band-pad-left={bandEdges.alignEnd
 				? undefined
 				: `calc(${padding.left}px + (100% - ${padding.left + padding.right}px) * ${bandEdges.start})`}
-			style:padding-right={bandEdges.alignEnd
+			style:--band-pad-right={bandEdges.alignEnd
 				? `calc(${padding.right}px + (100% - ${padding.left + padding.right}px) * ${1 - bandEdges.end})`
 				: undefined}
 		>

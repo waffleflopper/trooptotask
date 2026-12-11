@@ -330,7 +330,7 @@
 )}
 	<Button
 		variant={action.destructive ? 'destructive' : variant}
-		class={iconOnly ? 'size-8 px-0 transition-colors' : compactBelow ? 'transition-colors' : undefined}
+		size={iconOnly ? 'icon' : 'default'}
 		href={action.href}
 		disabled={action.disabled}
 		title={live ? action.disabledReason : undefined}

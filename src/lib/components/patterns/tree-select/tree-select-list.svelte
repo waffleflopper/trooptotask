@@ -185,7 +185,7 @@
 					{/if}
 				</span>
 				<span class={cn('shrink-0', !touch && 'w-1.5')}></span>
-				<span class="shrink-0" style:width="{indent(option.depth)}px"></span>
+				<span class="w-(--indent) shrink-0" style:--indent="{indent(option.depth)}px"></span>
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
 				<span
 					class={cn('flex shrink-0 items-center justify-center text-muted-foreground', touch ? 'h-11 w-10' : 'h-8 w-4')}

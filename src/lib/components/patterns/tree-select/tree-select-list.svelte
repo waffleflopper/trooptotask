@@ -5,6 +5,7 @@
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import { tick, untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
+	import { InputGroupInput } from '$lib/components/ui/input-group/index.js';
 	import { cn } from '$lib/utils.js';
 	import {
 		ancestorsOf,
@@ -111,8 +112,7 @@
 		)}
 	>
 		<SearchIcon class={cn('shrink-0 text-muted-foreground', touch ? 'size-4' : 'size-3.5')} aria-hidden="true" />
-		<!-- svelte-ignore a11y_autofocus -->
-		<input
+		<InputGroupInput
 			type="text"
 			role="combobox"
 			aria-label={searchPlaceholder}
@@ -124,7 +124,7 @@
 			placeholder={searchPlaceholder}
 			autocomplete="off"
 			{autofocus}
-			class="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+			class="min-w-0 flex-1"
 			bind:value={query}
 			oninput={() => (activeId = null)}
 			{onkeydown}

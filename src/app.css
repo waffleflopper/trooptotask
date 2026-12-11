@@ -75,8 +75,6 @@
 	--color-readiness-band-okay: var(--readiness-band-okay);
 	--color-readiness-band-good: var(--readiness-band-good);
 	--color-readiness-band-ink: var(--readiness-band-ink);
-	--color-chrome: var(--chrome);
-	--color-chrome-accent: var(--chrome-accent);
 	--color-border: var(--border);
 	--color-input: var(--input);
 	--color-ring: var(--ring);

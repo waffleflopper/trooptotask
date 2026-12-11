@@ -243,7 +243,7 @@ restore any temporarily narrowed grant.
   `Add status, <day>` popover (`<Person> · 1 day`); only a press that never leaves its first day is an ordinary day
   click and opens `Set Personnel Status`.
 - The month grid may give the same accessible name to several day buttons. If so, inspect the visible `.personnel-row`
-  containing `Able, Synthetic` and click its `[data-slot="date-cell"]` button at the selected day index through narrowly
+  containing `Able, Synthetic` and click its `[data-slot="calendar-day-cell"]` button at the selected day index through narrowly
   scoped `evaluate_script`; then verify the modal's Person and date before saving.
 - Date pickers and status-type options are live UI; snapshot each opened list/dialog before choosing a value.
 - `Cancel Edit` returns to `Add Another Status`; it does not close the whole dialog. Use `Close` to return to the grid.

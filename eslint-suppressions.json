@@ -129,14 +129,8 @@
     }
   },
   "src/features/calendar/components/CalendarHeader.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 1
-    },
     "shadcn/no-inline-styles": {
       "count": 1
-    },
-    "shadcn/no-restyle": {
-      "count": 10
     }
   },
   "src/features/calendar/components/CalendarPageView.svelte": {
@@ -204,11 +198,6 @@
       "count": 2
     }
   },
-  "src/features/calendar/components/ClosureCalendarPreview.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 1
-    }
-  },
   "src/features/calendar/components/ClosureComposer.svelte": {
     "shadcn/no-arbitrary-values": {
       "count": 2
@@ -250,14 +239,8 @@
     }
   },
   "src/features/calendar/components/LongRangeView.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 1
-    },
     "shadcn/no-inline-styles": {
       "count": 4
-    },
-    "shadcn/no-restyle": {
-      "count": 10
     }
   },
   "src/features/calendar/components/MonthYearPicker.svelte": {
@@ -436,11 +419,6 @@
   "src/features/calendar/components/da6/Da6ShowTheWork.svelte": {
     "shadcn/no-arbitrary-values": {
       "count": 9
-    }
-  },
-  "src/features/calendar/components/date-cell/date-cell.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 1
     }
   },
   "src/features/calendar/components/projection/CommitmentRun.svelte": {

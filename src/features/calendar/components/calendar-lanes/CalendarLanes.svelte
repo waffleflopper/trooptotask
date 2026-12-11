@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { CalendarDateHeaderState } from '$features/calendar/utils/calendarRenderState';
 	import type { CalendarLane } from '$features/calendar/utils/calendarLanes';
+	import { CalendarDayCell, dayTone } from '$lib/components/ui/calendar-grid';
 
 	interface Props {
 		lanes: readonly CalendarLane[];
@@ -43,18 +44,11 @@
 				<span id={summaryId} class="sr-only">{lane.summary}</span>
 			</div>
 			{#each headerCells as header, index (header.dateKey)}
-				<div
-					class={[
-						'min-w-0 border-r border-b bg-card',
-						header.weekend && 'bg-muted/55',
-						header.holiday && 'bg-warning-muted/60',
-						header.today && 'bg-primary/10'
-					]}
-				>
+				<CalendarDayCell tone={dayTone(header)}>
 					{#if lane.track.shape === 'day'}
 						<lane.track.Day value={lane.track.days[index]} />
 					{/if}
-				</div>
+				</CalendarDayCell>
 			{/each}
 			{#if lane.track.shape === 'span'}
 				{#each lane.track.segments as segment, segmentIndex (segmentIndex)}

@@ -201,7 +201,7 @@
 				: undefined}
 		>
 			<p class="font-mono text-[11px] font-semibold uppercase tracking-[0.08em]">{band.label}</p>
-			<p class="font-serif text-[13px] leading-tight">{band.caption}</p>
+			<p class="font-body text-[13px] leading-tight">{band.caption}</p>
 		</div>
 	{/if}
 	<ChartUi.Container config={{}} class={cn('aspect-auto w-full', heightClass)} aria-hidden="true">

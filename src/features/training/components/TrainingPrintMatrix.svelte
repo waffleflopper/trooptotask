@@ -54,7 +54,7 @@
 	<tr>
 		<th
 			scope="row"
-			class="border-b border-border py-1 pr-2 text-left font-serif text-[13px] leading-4 font-normal [overflow-wrap:anywhere]"
+			class="border-b border-border py-1 pr-2 text-left font-body text-[13px] leading-4 font-normal [overflow-wrap:anywhere]"
 		>
 			{type.name}
 		</th>
@@ -187,7 +187,7 @@
 		<tfoot>
 			<tr>
 				<td {colspan} class="p-0 pt-2.5">
-					<p class="font-serif text-[11px] leading-[14px]">
+					<p class="font-body text-[11px] leading-[14px]">
 						Cells: % of applicable requirements ready today. Under each {noun.one}: soldiers. Right columns: requirement
 						counts across all {noun.many}.
 					</p>

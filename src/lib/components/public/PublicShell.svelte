@@ -16,7 +16,7 @@
 
 <div
 	data-theme="light"
-	class="relative min-h-screen overflow-x-hidden bg-background font-body text-sm leading-[1.65] font-light text-foreground"
+	class="relative min-h-screen overflow-x-hidden bg-background text-sm leading-[1.65] font-light text-foreground"
 >
 	<PublicSiteNav {signedIn} {active} />
 

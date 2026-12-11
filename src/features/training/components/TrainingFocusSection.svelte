@@ -27,7 +27,7 @@
 						<h3 id={`${uid}-${index}`} class="font-heading text-xl leading-6 font-semibold [overflow-wrap:anywhere]">
 							{area.title}
 						</h3>
-						<p class="font-serif text-[15px] leading-[22px]">{area.body}</p>
+						<p class="font-body text-[15px] leading-[22px]">{area.body}</p>
 						<p
 							class="flex min-h-8 items-center rounded-[4px] border border-border bg-muted px-3 py-1.5 font-mono text-[12px] tracking-[0.04em] text-muted-foreground"
 						>
@@ -38,7 +38,7 @@
 								variant="link"
 								href={`#${detailId}`}
 								data-sveltekit-preload-data={false}
-								class="h-auto p-0 font-serif text-sm font-medium text-foreground underline"
+								class="h-auto p-0 font-body text-sm font-medium text-foreground underline"
 								aria-describedby={`${uid}-${index}`}
 								aria-current={openKey === area.key ? 'true' : undefined}
 								onclick={(event: MouseEvent) => {
@@ -57,6 +57,6 @@
 			{/each}
 		</ol>
 	{:else}
-		<p class="font-serif text-[15px] leading-[22px]">{focus.emptyMessage}</p>
+		<p class="font-body text-[15px] leading-[22px]">{focus.emptyMessage}</p>
 	{/if}
 </ReportWorkspace.Section>

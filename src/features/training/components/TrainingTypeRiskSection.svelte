@@ -45,7 +45,7 @@
 				<Table.Row class="border-border hover:bg-transparent">
 					<Table.Head
 						scope="row"
-						class="h-auto px-0 py-2 pr-3 font-serif text-sm font-normal whitespace-normal [overflow-wrap:anywhere]"
+						class="h-auto px-0 py-2 pr-3 font-body text-sm font-normal whitespace-normal [overflow-wrap:anywhere]"
 					>
 						{risk.name}
 					</Table.Head>

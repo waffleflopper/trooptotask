@@ -110,7 +110,7 @@
 							class="sticky left-0 z-10 bg-background pr-3 text-left align-middle"
 							style="padding-left: {row.level}rem"
 						>
-							<span class="block font-serif text-[15px] font-medium">{row.label}</span>
+							<span class="block font-body text-[15px] font-medium">{row.label}</span>
 							<span class="block font-mono text-[11px] text-muted-foreground">{peopleLabel(row.source)}</span>
 						</OperationalMatrix.RowHeader>
 						<td class="px-1 text-right align-middle sm:px-2">

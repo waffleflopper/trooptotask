@@ -218,7 +218,7 @@
 
 					{#if draft?.error}
 						<Alert.Root variant="destructive" role="alert">
-							<Alert.Description class="text-current">{draft.error}</Alert.Description>
+							<Alert.Description>{draft.error}</Alert.Description>
 						</Alert.Root>
 					{/if}
 				</fieldset>

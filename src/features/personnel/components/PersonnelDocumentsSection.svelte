@@ -39,8 +39,7 @@
 	let error = $state('');
 	let alive = true;
 
-	const labelClass =
-		'eyebrow';
+	const labelClass = 'eyebrow';
 
 	onDestroy(() => {
 		alive = false;

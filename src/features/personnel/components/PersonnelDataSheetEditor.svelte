@@ -198,7 +198,7 @@
 				<PageShell.FactRow label="DoD ID" labelFor="sheet-dod-id" changed={changed('dodId')} error={error('dodId')}>
 					<Input
 						id="sheet-dod-id"
-						class="w-44 font-mono"
+						class="w-44"
 						inputmode="numeric"
 						autocomplete="off"
 						{...fieldAria('dodId', 'sheet-dod-id')}
@@ -467,7 +467,7 @@
 								{...fieldAria('numberOfDependents', 'sheet-dependents')}
 								bind:value={values.numberOfDependents}
 							/>
-							<Button type="button" variant="link" class="px-0" onclick={addChild}>
+							<Button type="button" variant="link" onclick={addChild}>
 								<PlusIcon />
 								Add child
 							</Button>
@@ -565,7 +565,7 @@
 				>
 					<Input
 						id="sheet-plate"
-						class="w-44 font-mono"
+						class="w-44"
 						autocomplete="off"
 						{...fieldAria('vehiclePlate', 'sheet-plate')}
 						bind:value={values.vehiclePlate}

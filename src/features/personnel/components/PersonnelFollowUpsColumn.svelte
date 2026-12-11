@@ -108,8 +108,7 @@
 				<Button
 					type="button"
 					variant="link"
-					size="sm"
-					class="h-auto p-0"
+					size="none"
 					aria-expanded={showAllCompleted}
 					onclick={() => (showAllCompleted = !showAllCompleted)}
 				>

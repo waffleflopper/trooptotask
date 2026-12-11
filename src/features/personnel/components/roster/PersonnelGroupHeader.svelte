@@ -82,7 +82,11 @@
 			</span>
 		{/if}
 		{#if sub}
-			<span class="shrink-0" style:width="{(onTogglePin === null ? 0 : 32) + 16 * level}px" aria-hidden="true"></span>
+			<span
+				class="w-(--spacer-width) shrink-0"
+				style:--spacer-width="{(onTogglePin === null ? 0 : 32) + 16 * level}px"
+				aria-hidden="true"
+			></span>
 		{:else if onTogglePin && unassigned}
 			<span class="w-8 shrink-0" aria-hidden="true"></span>
 		{:else if onTogglePin}
@@ -101,10 +105,7 @@
 		<Button
 			type="button"
 			variant="ghost"
-			class={[
-				'min-w-0 gap-1.5 px-1.5 aria-expanded:bg-transparent',
-				sub ? (level === 1 ? 'h-4.5' : 'h-3.5') : 'h-8'
-			]}
+			class={['min-w-0', sub ? (level === 1 ? 'h-4.5' : 'h-3.5') : 'h-8']}
 			onclick={group.toggle}
 			aria-expanded={!group.collapsed}
 			aria-label={`${group.collapsed ? 'Expand' : 'Collapse'} ${group.label}`}
@@ -133,7 +134,7 @@
 			class={['flex min-w-0 items-center gap-2.5 @3xl/data-table:w-60 @3xl/data-table:shrink-0', sub ? 'h-4' : 'h-5']}
 		>
 			{#if summary.kind === 'pending'}
-				<Skeleton class="h-1.5 w-20 shrink-0 rounded-md @3xl/data-table:w-30" />
+				<Skeleton class="h-1.5 w-20 shrink-0 @3xl/data-table:w-30" />
 				<Skeleton class="h-3.5 w-24" />
 			{:else if presence}
 				<ProportionBar

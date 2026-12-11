@@ -46,7 +46,7 @@
 		>
 			{#if summary.kind === 'pending'}
 				{#each { length: expectedCount } as _, placeholder (placeholder)}
-					<Skeleton class="h-7.5 w-32 shrink-0 rounded-full" />
+					<Skeleton class="h-7.5 w-32 shrink-0" />
 				{/each}
 			{:else}
 				{#each chips as { chip, people } (chip)}
@@ -54,7 +54,7 @@
 					<Toggle
 						variant="chip"
 						size="chip"
-						class={['shrink-0', people === 0 && !active && 'text-muted-foreground']}
+						class="shrink-0"
 						disabled={people === 0 && !active}
 						bind:pressed={() => active, () => onToggle(chip)}
 					>

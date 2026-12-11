@@ -57,7 +57,7 @@
 	<Combobox.Content>
 		<Combobox.Search placeholder="Search unit or type a name..." />
 		<Combobox.Empty>No one in the unit matches.</Combobox.Empty>
-		<Command.List class="max-h-72 p-1" aria-label={label}>
+		<Command.List class="max-h-72" aria-label={label}>
 			<Command.Group>
 				{#each people as person (person.value)}
 					<Combobox.Item value={person.value} label={person.label} />

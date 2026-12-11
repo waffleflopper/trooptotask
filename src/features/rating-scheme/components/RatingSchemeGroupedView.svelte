@@ -47,8 +47,7 @@
 		>{getRatedPersonLabel(entry.ratedPersonId)}</span
 	>
 	<span class="flex min-w-0 items-center gap-2 @max-3xl:col-start-1 @max-3xl:row-start-2">
-		<span class="shrink-0 rounded-sm border px-1.25 font-mono text-xs leading-4 font-medium">{entry.evalType}</span
-		>
+		<span class="shrink-0 rounded-sm border px-1.25 font-mono text-xs leading-4 font-medium">{entry.evalType}</span>
 		{#if entry.reportType}
 			<span class="truncate text-sm">{getReportTypeLabel(entry.reportType, entry.evalType)}</span>
 		{/if}
@@ -126,13 +125,15 @@
 								<li>
 									{#if onEdit}
 										<Button
-											variant="cell"
+											variant="ghost"
 											size="none"
-											class="{rowClass} h-auto justify-start whitespace-normal"
+											class="h-auto w-full justify-start whitespace-normal"
 											data-rating-entry-id={entry.id}
 											onclick={() => onEdit(entry)}
 										>
-											{@render rowBody(entry)}
+											<span class={rowClass}>
+												{@render rowBody(entry)}
+											</span>
 										</Button>
 									{:else}
 										<div class={rowClass} data-rating-entry-id={entry.id}>

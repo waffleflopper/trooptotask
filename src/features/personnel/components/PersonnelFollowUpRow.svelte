@@ -104,8 +104,7 @@
 					<Button
 						type="button"
 						variant="link"
-						size="sm"
-						class="h-auto p-0 text-muted-foreground"
+						size="none"
 						disabled={list.isBusy(row.id)}
 						onclick={() => list.toggle(row.id)}
 					>

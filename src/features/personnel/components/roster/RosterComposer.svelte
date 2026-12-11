@@ -181,7 +181,6 @@
 							type="button"
 							size="sm"
 							variant={active ? 'default' : 'outline'}
-							class="font-mono text-xs"
 							aria-pressed={active}
 							title={formatWeekdayDayMonth(preset.date)}
 							onclick={() => chooseDue(preset.date)}
@@ -190,14 +189,7 @@
 						</Button>
 					{/each}
 					{#if due && !activePreset}
-						<Button
-							type="button"
-							size="sm"
-							class="font-mono text-xs"
-							aria-pressed="true"
-							title="Clear the due date"
-							onclick={() => (due = '')}
-						>
+						<Button type="button" size="sm" aria-pressed="true" title="Clear the due date" onclick={() => (due = '')}>
 							{formatWeekdayDayMonth(due)}
 						</Button>
 					{/if}

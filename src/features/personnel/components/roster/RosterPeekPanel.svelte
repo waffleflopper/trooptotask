@@ -199,9 +199,8 @@
 {/snippet}
 
 {#snippet logLink()}
-	<a
-		href={personnelRecordHref(ctx.orgUrlSegment, person, 'log')}
-		class="text-sm leading-4 underline underline-offset-2">Open log</a
+	<a href={personnelRecordHref(ctx.orgUrlSegment, person, 'log')} class="text-sm leading-4 underline underline-offset-2"
+		>Open log</a
 	>
 {/snippet}
 
@@ -221,7 +220,6 @@
 				aria-label="Previous person"
 				title="Previous (K)"
 				aria-disabled={position.index <= 0}
-				class="aria-disabled:opacity-50"
 				onclick={() => onstep(-1)}
 			>
 				<ChevronUpIcon aria-hidden="true" />
@@ -233,7 +231,6 @@
 				aria-label="Next person"
 				title="Next (J)"
 				aria-disabled={position.index >= position.total - 1}
-				class="aria-disabled:opacity-50"
 				onclick={() => onstep(1)}
 			>
 				<ChevronDownIcon aria-hidden="true" />
@@ -275,7 +272,7 @@
 			{/if}
 			<div class="flex min-h-6 flex-wrap items-center gap-2.5">
 				{#if person.mos}
-					<Badge variant="outline" class="font-mono">{person.mos}</Badge>
+					<Badge variant="outline" mono>{person.mos}</Badge>
 				{/if}
 				{#if dot.kind === 'skeleton'}
 					<Skeleton class="h-6 w-28" />
@@ -441,7 +438,7 @@
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div data-peek-dock class="shrink-0 border-t bg-muted" onkeydown={handleDockKeydown}>
 		{#if composing}
-			<div class="max-h-[60vh] overflow-y-auto bg-background">
+			<div class="max-h-96 overflow-y-auto bg-background">
 				<RosterComposer
 					bind:this={composer}
 					heading={name}
@@ -465,7 +462,6 @@
 					type="button"
 					variant="outline"
 					size="icon"
-					class="size-9 bg-background"
 					aria-label="Quick edit {name}"
 					title="Quick edit (E)"
 					onclick={() => onquickedit(person)}

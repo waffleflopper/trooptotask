@@ -197,11 +197,7 @@
 			{@const { usedBytes, capBytes } = documents.current.value}
 			<div class="flex flex-col gap-2 px-1">
 				<div class="flex items-baseline justify-between gap-3">
-					<h2
-						class="eyebrow"
-					>
-						Storage
-					</h2>
+					<h2 class="eyebrow">Storage</h2>
 					<p class="font-mono text-xs leading-4 text-secondary-foreground">{storageCaption(usedBytes, capBytes)}</p>
 				</div>
 				<Progress

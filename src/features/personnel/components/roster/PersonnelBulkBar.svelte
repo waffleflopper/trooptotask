@@ -53,7 +53,7 @@
 		),
 		...(ctx.canManagePersonnelInGroup(null) ? [{ id: null, name: 'Unassigned', level: 0, path: 'Unassigned' }] : [])
 	]);
-	const indent = ['', 'pl-6', 'pl-10'];
+	const indent = ['', 'pl-4', 'pl-8'];
 	const groupNameOf = (id: string | null) => (id ? (groupTree.node(id)?.name ?? '') : '');
 
 	const MOVE_UNDO_MS = 10_000;
@@ -340,11 +340,9 @@
 				<DropdownMenu.Content side="top" align="start" class="max-h-80">
 					<DropdownMenu.Label>Move {count(writable.length)} to</DropdownMenu.Label>
 					{#each moveTargets as target (target.id ?? '')}
-						<DropdownMenu.Item
-							class={indent[target.level] ?? 'pl-10'}
-							aria-label={target.path}
-							onSelect={() => void moveTo(target)}>{target.name}</DropdownMenu.Item
-						>
+						<DropdownMenu.Item aria-label={target.path} onSelect={() => void moveTo(target)}>
+							<span class={indent[target.level] ?? 'pl-10'}>{target.name}</span>
+						</DropdownMenu.Item>
 					{/each}
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>

@@ -365,8 +365,8 @@
 	error?: { field: RatingSchemeRequiredField; message: string },
 	onRemove?: () => void
 )}
-	<Field.Root class="gap-1.5 sm:grid sm:grid-cols-[110px_minmax(0,1fr)] sm:items-start sm:gap-x-3">
-		<Field.Label for={id} class="text-sm font-medium sm:h-9 sm:items-center">{label}</Field.Label>
+	<Field.Root class="sm:grid sm:grid-cols-[110px_minmax(0,1fr)] sm:items-start">
+		<Field.Label for={id} class="sm:h-9 sm:items-center">{label}</Field.Label>
 		<div class="grid gap-1.5">
 			<div class="flex items-center gap-1.5">
 				<div class="min-w-0 flex-1">
@@ -398,16 +398,13 @@
 					Add entry
 				{/if}
 			</AppDialog.Title>
-			<AppDialog.Description
-				class={cn(
-					'flex items-center gap-2 text-sm',
-					headerDue && cn('font-semibold', ratingDueTone[headerDue.status].text)
-				)}
-			>
+			<AppDialog.Description>
 				{#if entry && headerDue}
-					<span class={cn('size-2 shrink-0 rounded-full', ratingDueTone[headerDue.status].rail)} aria-hidden="true"
-					></span>
-					{headerDueLine}
+					<span class={cn('inline-flex items-center gap-2 font-semibold', ratingDueTone[headerDue.status].text)}>
+						<span class={cn('size-2 shrink-0 rounded-full', ratingDueTone[headerDue.status].rail)} aria-hidden="true"
+						></span>
+						{headerDueLine}
+					</span>
 				{:else}
 					Pick the Soldier first. Evaluation type comes from their rank.
 				{/if}
@@ -552,24 +549,12 @@
 					{#if !draft.showIntermediate || !draft.showReviewer}
 						<div class="flex flex-wrap gap-x-4 gap-y-1 sm:pl-30.5">
 							{#if !draft.showIntermediate}
-								<Button
-									variant="link"
-									size="none"
-									class="text-sm underline"
-									onclick={() => (draft.showIntermediate = true)}
-								>
+								<Button variant="link" size="none" onclick={() => (draft.showIntermediate = true)}>
 									+ Intermediate rater
 								</Button>
 							{/if}
 							{#if !draft.showReviewer}
-								<Button
-									variant="link"
-									size="none"
-									class="text-sm underline"
-									onclick={() => (draft.showReviewer = true)}
-								>
-									+ Reviewer
-								</Button>
+								<Button variant="link" size="none" onclick={() => (draft.showReviewer = true)}>+ Reviewer</Button>
 							{/if}
 						</div>
 					{/if}
@@ -676,15 +661,7 @@
 
 		<AppDialog.Footer class="sm:justify-between">
 			{#if entry && onDelete}
-				<Button
-					variant="link"
-					size="none"
-					class="text-destructive-text underline"
-					disabled={busy}
-					onclick={() => (showDeleteConfirm = true)}
-				>
-					Delete entry
-				</Button>
+				<Button variant="destructive" disabled={busy} onclick={() => (showDeleteConfirm = true)}>Delete entry</Button>
 			{:else}
 				<span></span>
 			{/if}

@@ -78,9 +78,7 @@
 
 <section class="flex flex-col gap-4" aria-labelledby="files-counselings-heading">
 	<header class="flex flex-col gap-0.5">
-		<p class="eyebrow">
-			Counselings
-		</p>
+		<p class="eyebrow">Counselings</p>
 		<h2 id="files-counselings-heading" class="font-heading text-3xl leading-9 font-bold text-foreground">
 			{lastCounseledLabel(read.lastConductedOn, asOf)}
 		</h2>

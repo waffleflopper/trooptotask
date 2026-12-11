@@ -207,7 +207,7 @@
 <AppDialog.Root open {busy} closeBlocked={treeDirty} {onClose}>
 	<AppDialog.Content
 		size="wide"
-		class="h-dvh max-h-dvh max-w-none grid-rows-[auto_minmax(0,1fr)_auto] rounded-none sm:max-w-none lg:h-[min(41rem,calc(100dvh-4rem))] lg:max-w-250 lg:rounded-xl"
+		class="h-dvh max-h-dvh max-w-none grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-none lg:h-[min(41rem,calc(100dvh-4rem))] lg:max-w-250"
 	>
 		<AppDialog.Header>
 			<AppDialog.Title>Manage Groups</AppDialog.Title>
@@ -274,13 +274,8 @@
 					aria-labelledby="first-group-heading"
 					class="flex min-w-0 flex-col justify-center gap-2.5 px-4 py-8 sm:px-6 lg:px-18"
 				>
-					<p class="eyebrow">
-						No Groups yet
-					</p>
-					<h3
-						id="first-group-heading"
-						class="font-heading text-3xl leading-7.5 font-bold text-foreground uppercase"
-					>
+					<p class="eyebrow">No Groups yet</p>
+					<h3 id="first-group-heading" class="font-heading text-3xl leading-7.5 font-bold text-foreground uppercase">
 						Name your first Group
 					</h3>
 					<p class="max-w-105 text-sm leading-5.5 text-muted-foreground">
@@ -305,7 +300,6 @@
 								size="sm"
 								aria-pressed={isPinned}
 								disabled={pending === 'pin'}
-								class={cn(isPinned && 'border-accent text-accent-text')}
 								onclick={togglePin}
 							>
 								<PinIcon
@@ -319,7 +313,7 @@
 					{#if failures.pin}<p role="alert" class="-mt-2 text-sm text-destructive-text">{failures.pin}</p>{/if}
 
 					{#if selectedGroup && addPeopleItems.length > 0}
-						<Field.Root data-invalid={failures['add-people'] ? true : undefined} class="gap-1.5">
+						<Field.Root data-invalid={failures['add-people'] ? true : undefined}>
 							<Combobox.Root
 								items={addPeopleItems}
 								bind:value={addPeopleValue}
@@ -331,7 +325,7 @@
 								<Combobox.Trigger
 									aria-label="Add people to {selectedGroup.name}"
 									placeholder="Add people: search by name or rank, or pick from Unassigned"
-									class="h-9 bg-background"
+									class="h-9"
 								>
 									<span class="flex min-w-0 items-center gap-2 text-muted-foreground">
 										<PlusIcon aria-hidden="true" class="size-3.5" />
@@ -400,12 +394,7 @@
 						</div>
 					{:else}
 						<div class="overflow-hidden rounded-md border border-border bg-background">
-							<div
-								class={cn(
-									'grid h-8 items-center border-b border-border bg-muted px-3 eyebrow',
-									memberColumns
-								)}
-							>
+							<div class={cn('grid h-8 items-center border-b border-border bg-muted px-3 eyebrow', memberColumns)}>
 								<span>
 									{#if movableMembers.length > 0}
 										<Checkbox
@@ -467,8 +456,8 @@
 													{:else if dot.kind === 'away'}
 														<span
 															aria-hidden="true"
-															class="size-1.75 shrink-0 rounded-full"
-															style:background-color={dot.type.color}
+															class="size-1.75 shrink-0 rounded-full bg-(--dot-color)"
+															style:--dot-color={dot.type.color}
 														></span>
 														<span class="truncate">{dot.type.name}</span>
 													{/if}

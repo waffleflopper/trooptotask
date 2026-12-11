@@ -266,7 +266,7 @@
 
 			<div class="min-h-0 flex-1 overflow-auto">
 				{#if ctx.filteredRatingEntries.length === 0 && ctx.totalEntryCount > 0}
-					<Empty.Root class="border-border bg-card">
+					<Empty.Root>
 						<Empty.Header>
 							{#if ctx.hasActiveSearchOrFilters}
 								<Empty.Title>No entries match</Empty.Title>

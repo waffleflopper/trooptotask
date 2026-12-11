@@ -791,7 +791,7 @@
 			{/if}
 
 			{#if visibleAllActivePersonnel.length === 0}
-				<Empty.Root class="border-border bg-card">
+				<Empty.Root>
 					<Empty.Header>
 						<Empty.Media variant="icon">
 							<UsersIcon aria-hidden="true" />

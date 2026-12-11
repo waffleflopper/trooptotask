@@ -147,10 +147,7 @@
 </script>
 
 {#snippet sectionLabel(id: string, name: string, required: boolean)}
-	<p
-		id={`person-section-${id}`}
-		class="flex gap-2 eyebrow sm:flex-col sm:gap-1"
-	>
+	<p id={`person-section-${id}`} class="flex gap-2 eyebrow sm:flex-col sm:gap-1">
 		<span class="font-medium text-foreground">{name}</span>
 		<span class={required ? 'text-accent-text' : 'text-muted-foreground'}>{required ? 'Required' : 'Optional'}</span>
 	</p>
@@ -271,7 +268,7 @@
 						<div class="grid gap-3.5 sm:grid-cols-[196px_minmax(0,1fr)] sm:gap-3">
 							<Field.Root>
 								<Field.Label for="person-mos">MOS or job title {@render keptMark()}</Field.Label>
-								<Input id="person-mos" class="font-mono" {...noAutofill} bind:value={draft.mos} />
+								<Input id="person-mos" {...noAutofill} bind:value={draft.mos} />
 							</Field.Root>
 							<Field.Root>
 								<Field.Label for="person-duty-role">Duty Role</Field.Label>
@@ -342,10 +339,7 @@
 		<AppDialog.Footer>
 			<div class="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:gap-2.5">
 				<div class="flex min-h-9 items-center gap-2 sm:grow">
-					<p
-						role="status"
-						class="flex grow items-center gap-2 font-mono text-xs tracking-wider text-muted-foreground"
-					>
+					<p role="status" class="flex grow items-center gap-2 font-mono text-xs tracking-wider text-muted-foreground">
 						{#if added.length > 0}
 							<CheckIcon class="size-3.5 shrink-0 text-success" aria-hidden="true" />
 							Added {added.at(-1)} · {added.length} so far

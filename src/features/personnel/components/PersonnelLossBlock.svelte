@@ -17,12 +17,7 @@
 </script>
 
 <section class="flex flex-col gap-2 px-1" aria-labelledby="loss-heading">
-	<h2
-		id="loss-heading"
-		class="eyebrow"
-	>
-		Loss
-	</h2>
+	<h2 id="loss-heading" class="eyebrow">Loss</h2>
 	<dl class="grid grid-cols-[6rem_1fr] items-baseline gap-x-3 gap-y-2 text-sm">
 		{#each dates as [label, value] (label)}
 			<dt class="text-muted-foreground">{label}</dt>

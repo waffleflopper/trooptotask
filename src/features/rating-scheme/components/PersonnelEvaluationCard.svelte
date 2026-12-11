@@ -25,12 +25,7 @@
 </script>
 
 <section class="flex flex-col gap-3.5 rounded-md border bg-muted p-5" aria-labelledby="evaluation-heading">
-	<h2
-		id="evaluation-heading"
-		class="eyebrow"
-	>
-		Evaluation
-	</h2>
+	<h2 id="evaluation-heading" class="eyebrow">Evaluation</h2>
 	{#if evaluation}
 		<div class="flex flex-col gap-0.5">
 			<p class="font-heading text-3xl leading-7 font-bold text-foreground">

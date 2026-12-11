@@ -120,86 +120,88 @@
 				{/if}
 			</AppDialog.Description>
 		</AppDialog.Header>
-		<AppDialog.Body class="grid content-start gap-4">
-			{#if step === 'choose'}
-				<Field.Root>
-					<Field.Label for="bulk-field">Field</Field.Label>
-					<NativeSelect id="bulk-field" bind:value={field} class="w-full">
-						{#each PERSONNEL_BULK_FIELDS as entry (entry.field)}
-							<option value={entry.field}>{entry.label}</option>
-						{/each}
-					</NativeSelect>
-				</Field.Root>
-				<Field.Root>
-					<Field.Label for="bulk-value">New {label}</Field.Label>
-					{#if field === 'rank'}
-						<NativeSelect id="bulk-value" bind:value={values.rank} class="w-full">
-							<option value="" disabled>Choose a rank</option>
-							{#each rankCodes as code (code)}
-								<option value={code}>{code}</option>
+		<AppDialog.Body>
+			<div class="grid content-start gap-4">
+				{#if step === 'choose'}
+					<Field.Root>
+						<Field.Label for="bulk-field">Field</Field.Label>
+						<NativeSelect id="bulk-field" bind:value={field} class="w-full">
+							{#each PERSONNEL_BULK_FIELDS as entry (entry.field)}
+								<option value={entry.field}>{entry.label}</option>
 							{/each}
 						</NativeSelect>
-					{:else if field === 'ets'}
-						<DatePicker id="bulk-value" bind:value={values.ets} placeholder="Select date" class="w-full" />
-					{:else}
-						<Input id="bulk-value" bind:value={values[field]} maxlength={100} autocomplete="off" />
+					</Field.Root>
+					<Field.Root>
+						<Field.Label for="bulk-value">New {label}</Field.Label>
+						{#if field === 'rank'}
+							<NativeSelect id="bulk-value" bind:value={values.rank} class="w-full">
+								<option value="" disabled>Choose a rank</option>
+								{#each rankCodes as code (code)}
+									<option value={code}>{code}</option>
+								{/each}
+							</NativeSelect>
+						{:else if field === 'ets'}
+							<DatePicker id="bulk-value" bind:value={values.ets} placeholder="Select date" class="w-full" />
+						{:else}
+							<Input id="bulk-value" bind:value={values[field]} maxlength={100} autocomplete="off" />
+						{/if}
+					</Field.Root>
+					{#if notEditable > 0}
+						<p class="text-sm text-muted-foreground">
+							{count(notEditable)} you cannot edit will be left out.
+						</p>
 					{/if}
-				</Field.Root>
-				{#if notEditable > 0}
-					<p class="text-sm text-muted-foreground">
-						{count(notEditable)} you cannot edit will be left out.
+				{:else if step === 'review'}
+					<p class="text-sm" role="status">
+						<strong class="font-semibold">{count(plan.changing.length)}</strong> will change.
+						{#if plan.alreadySet > 0}{count(plan.alreadySet)} already {plan.alreadySet === 1 ? 'has' : 'have'} this value.{/if}
+						{#if notEditable > 0}{count(notEditable)} you cannot edit will be left out.{/if}
 					</p>
-				{/if}
-			{:else if step === 'review'}
-				<p class="text-sm" role="status">
-					<strong class="font-semibold">{count(plan.changing.length)}</strong> will change.
-					{#if plan.alreadySet > 0}{count(plan.alreadySet)} already {plan.alreadySet === 1 ? 'has' : 'have'} this value.{/if}
-					{#if notEditable > 0}{count(notEditable)} you cannot edit will be left out.{/if}
-				</p>
-				{#if failure}
-					<Alert.Root variant="destructive">
-						<Alert.Description>{failure}</Alert.Description>
-					</Alert.Root>
-				{/if}
-				{#if plan.changing.length > 0}
-					<ul class="max-h-72 divide-y overflow-y-auto rounded-md border text-sm" aria-label="Changes to review">
-						{#each plan.changing as { person, from } (person.id)}
-							<li class="grid gap-0.5 px-3 py-2">
-								<span class="font-medium">{personFullName(person)}</span>
-								<span class="flex flex-wrap items-center gap-x-1.5 text-muted-foreground">
-									<span>{personnelFieldDisplay(field, from)}</span>
-									<ArrowRightIcon class="size-3.5 shrink-0" aria-label="to" />
-									<span class="font-medium text-foreground">{personnelFieldDisplay(field, value)}</span>
-								</span>
+					{#if failure}
+						<Alert.Root variant="destructive">
+							<Alert.Description>{failure}</Alert.Description>
+						</Alert.Root>
+					{/if}
+					{#if plan.changing.length > 0}
+						<ul class="max-h-72 divide-y overflow-y-auto rounded-md border text-sm" aria-label="Changes to review">
+							{#each plan.changing as { person, from } (person.id)}
+								<li class="grid gap-0.5 px-3 py-2">
+									<span class="font-medium">{personFullName(person)}</span>
+									<span class="flex flex-wrap items-center gap-x-1.5 text-muted-foreground">
+										<span>{personnelFieldDisplay(field, from)}</span>
+										<ArrowRightIcon class="size-3.5 shrink-0" aria-label="to" />
+										<span class="font-medium text-foreground">{personnelFieldDisplay(field, value)}</span>
+									</span>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				{:else if outcome}
+					<p class="text-sm" role="status">
+						<strong class="font-semibold">{count(updatedCount)}</strong> updated. {count(sent.length - updatedCount)} not.
+					</p>
+					{#if unconfirmed}
+						<Alert.Root>
+							<Alert.Description>
+								Some changes could not be confirmed. Reload to see what saved before trying them again.
+							</Alert.Description>
+						</Alert.Root>
+					{:else if outcome.interrupted}
+						<Alert.Root variant="destructive">
+							<Alert.Description>{outcome.interrupted.message}</Alert.Description>
+						</Alert.Root>
+					{/if}
+					<ul class="max-h-72 divide-y overflow-y-auto rounded-md border text-sm" aria-label="Results">
+						{#each plan.changing as { person } (person.id)}
+							{@const status = OUTCOME_BADGES[outcomes.get(person.id) ?? 'unavailable']}
+							<li class="flex items-center justify-between gap-3 px-3 py-2">
+								<span class="min-w-0 font-medium">{personFullName(person)}</span>
+								<Badge variant={status.variant}>{status.text}</Badge>
 							</li>
 						{/each}
 					</ul>
 				{/if}
-			{:else if outcome}
-				<p class="text-sm" role="status">
-					<strong class="font-semibold">{count(updatedCount)}</strong> updated. {count(sent.length - updatedCount)} not.
-				</p>
-				{#if unconfirmed}
-					<Alert.Root>
-						<Alert.Description>
-							Some changes could not be confirmed. Reload to see what saved before trying them again.
-						</Alert.Description>
-					</Alert.Root>
-				{:else if outcome.interrupted}
-					<Alert.Root variant="destructive">
-						<Alert.Description>{outcome.interrupted.message}</Alert.Description>
-					</Alert.Root>
-				{/if}
-				<ul class="max-h-72 divide-y overflow-y-auto rounded-md border text-sm" aria-label="Results">
-					{#each plan.changing as { person } (person.id)}
-						{@const status = OUTCOME_BADGES[outcomes.get(person.id) ?? 'unavailable']}
-						<li class="flex items-center justify-between gap-3 px-3 py-2">
-							<span class="min-w-0 font-medium">{personFullName(person)}</span>
-							<Badge variant={status.variant}>{status.text}</Badge>
-						</li>
-					{/each}
-				</ul>
-			{/if}
+			</div>
 		</AppDialog.Body>
 		<AppDialog.Footer>
 			{#if step === 'choose'}

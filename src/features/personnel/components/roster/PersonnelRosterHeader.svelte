@@ -53,7 +53,6 @@
 		<Toggle
 			variant="pill"
 			size="chip"
-			class="text-sm"
 			disabled={count === 0 && !active}
 			bind:pressed={() => active, () => onToggleFilter(target)}
 		>
@@ -77,14 +76,15 @@
 			{@render entry({ kind: 'present' }, presence.present, 'present', presentDot)}
 			{#each statusEntries as { type, count } (type.id)}
 				{#snippet statusDot()}
-					<span class="size-2 shrink-0 rounded-full" style:background-color={type.color} aria-hidden="true"></span>
+					<span class="size-2 shrink-0 rounded-full bg-(--dot-color)" style:--dot-color={type.color} aria-hidden="true"
+					></span>
 				{/snippet}
 				{@render entry({ kind: 'status', statusTypeId: type.id }, count, type.name, statusDot)}
 			{/each}
 		{:else}
 			{#each [0, 1, 2] as placeholder (placeholder)}
 				<li class="flex h-7.5 items-center gap-1.5 px-3" aria-hidden="true">
-					<Skeleton class="size-2 rounded-full" />
+					<Skeleton class="size-2" />
 					<Skeleton class="h-3.5 w-16" />
 				</li>
 			{/each}

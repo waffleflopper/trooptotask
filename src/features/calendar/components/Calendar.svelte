@@ -120,6 +120,7 @@
 	let scrollbarWidth = $state(0);
 	let viewportHeight = $state(DEFAULT_VIEWPORT_HEIGHT);
 	let calendarBodyEl: HTMLDivElement;
+	let leadingWidthProbe: HTMLDivElement | undefined;
 
 	function updateScrollMetrics() {
 		if (!calendarBodyEl) return;
@@ -165,9 +166,8 @@
 	function revealToday() {
 		const index = days.findIndex((day) => day.today);
 		if (index < 0 || !calendarBodyEl) return;
-		const leadingWidth = parseFloat(
-			getComputedStyle(calendarBodyEl).getPropertyValue('--calendar-personnel-column-width')
-		);
+		// The column width is a calc() expression, so measure a probe instead of parsing the property.
+		const leadingWidth = leadingWidthProbe?.getBoundingClientRect().width ?? 0;
 		if (!(leadingWidth > 0)) return;
 		const target = scrollLeftToRevealColumn({
 			scrollLeft: calendarBodyEl.scrollLeft,
@@ -379,6 +379,11 @@
 	class="calendar flex flex-1 flex-col overflow-hidden rounded-lg border bg-card text-card-foreground [--calendar-cell-width:calc(var(--spacing)*7.5)] [--calendar-personnel-column-width:calc(var(--spacing)*40)] max-sm:[--calendar-cell-width:calc(var(--spacing)*8)] max-sm:[--calendar-personnel-column-width:calc(var(--spacing)*30)]"
 	style:--dates-count={dates.length}
 >
+	<div
+		bind:this={leadingWidthProbe}
+		class="pointer-events-none invisible absolute h-0 w-(--calendar-personnel-column-width)"
+		aria-hidden="true"
+	></div>
 	<CalendarHeader
 		headerCells={days}
 		{lanes}

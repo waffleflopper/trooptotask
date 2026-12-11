@@ -104,12 +104,12 @@
 				class="table-fixed"
 				containerClass="max-h-96 overflow-y-auto"
 			>
-				<Table.Header class="sticky top-0 z-10">
+				<thead data-slot="table-header" class="sticky top-0 z-10 bg-card [&_tr]:border-b">
 					<Table.Row>
 						<Table.Head scope="col">{trackName ?? 'Up next'}</Table.Head>
 						<Table.Head scope="col" class="w-18 text-right">Count</Table.Head>
 					</Table.Row>
-				</Table.Header>
+				</thead>
 				<Table.Body>
 					{#each shown(standing) as entry (entry.personId)}
 						{@const person = personById.get(entry.personId)}

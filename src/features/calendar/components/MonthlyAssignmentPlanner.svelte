@@ -518,7 +518,7 @@
 				containerClass="max-h-[calc(100dvh-15rem)] min-h-64 overflow-y-auto"
 				aria-busy={loading}
 			>
-				<Table.Header class="sticky top-0 z-10">
+				<thead data-slot="table-header" class="sticky top-0 z-10 bg-card [&_tr]:border-b">
 					<Table.Row>
 						<Table.Head scope="col" class="w-40">Date</Table.Head>
 						{#each table.columns as column (column.type.id)}
@@ -559,7 +559,7 @@
 							</Table.Head>
 						{/each}
 					</Table.Row>
-				</Table.Header>
+				</thead>
 				<Table.Body>
 					{#each table.rows as row (row.dateKey)}
 						<Table.Row aria-current={row.today ? 'date' : undefined} {@attach row.today ? scrollToToday : undefined}>

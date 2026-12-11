@@ -1,6 +1,7 @@
 <script lang="ts">
 	import * as Field from '$lib/components/ui/field';
 	import { Input } from '$lib/components/ui/input';
+	import * as InputGroup from '$lib/components/ui/input-group';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import type { Snippet } from 'svelte';
 	import type { HTMLInputAttributes } from 'svelte/elements';
@@ -88,7 +89,27 @@
 			data-testid={dataTestId}
 		/>
 	{:else}
-		<div class="flex items-center gap-1">
+		{#if action}
+			<InputGroup.Root>
+				<InputGroup.Input
+					{id}
+					{name}
+					{type}
+					{placeholder}
+					{disabled}
+					{required}
+					{autocomplete}
+					{inputmode}
+					{maxlength}
+					aria-invalid={error ? true : undefined}
+					aria-describedby={describedBy}
+					bind:value
+					{oninput}
+					data-testid={dataTestId}
+				/>
+				<InputGroup.Addon align="inline-end">{@render action()}</InputGroup.Addon>
+			</InputGroup.Root>
+		{:else}
 			<Input
 				{id}
 				{name}
@@ -105,8 +126,7 @@
 				{oninput}
 				data-testid={dataTestId}
 			/>
-			{@render action?.()}
-		</div>
+		{/if}
 	{/if}
 
 	{#if labelAction}

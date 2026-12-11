@@ -217,7 +217,7 @@
 				{unit ? `${unit.name} · ${MEMBERSHIP_ROLE_LABELS[unit.role]} · kept by unit admins` : 'Not in a unit yet'}
 			</p>
 			{#if onleave}
-				<Button type="button" variant="ghost-destructive" size="sm" class="w-fit" onclick={onleave}>Leave unit</Button>
+				<Button type="button" variant="destructive" size="sm" class="w-fit" onclick={onleave}>Leave unit</Button>
 			{/if}
 		</PageShell.FactRow>
 	</PageShell.FactSection>

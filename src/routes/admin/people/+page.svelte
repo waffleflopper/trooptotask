@@ -115,7 +115,7 @@
 		<span class="grid min-w-0 font-normal">
 			<a
 				href={resolve(personHref(person.state) as '/admin/people')}
-				class="w-fit max-w-full truncate text-base font-semibold text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+				class="w-fit max-w-full truncate text-sm font-semibold text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 			>
 				{person.name}
 			</a>

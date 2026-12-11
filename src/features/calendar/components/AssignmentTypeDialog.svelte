@@ -172,7 +172,7 @@
 
 <AppDialog.Root open busy={saving.pending} closeBlocked={dirty} {onClose}>
 	<AppDialog.Content presentation="sheet" size="wide">
-		<AppDialog.Header class="border-b pb-4">
+		<AppDialog.Header>
 			<AppDialog.Title>{editing ? 'Edit Assignment Type' : 'Add Assignment Type'}</AppDialog.Title>
 			<AppDialog.Description>
 				{editing
@@ -284,7 +284,7 @@
 				{/if}
 			</fieldset>
 		</AppDialog.Body>
-		<AppDialog.Footer class="border-t pt-4">
+		<AppDialog.Footer>
 			<Button variant="outline" onclick={onClose} disabled={saving.pending}>Cancel</Button>
 			<Button
 				onclick={requestSave}

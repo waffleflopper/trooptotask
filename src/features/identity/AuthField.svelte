@@ -62,12 +62,7 @@
 	const hintId = $derived(`${id}-hint`);
 	const describedBy = $derived(error ? errorId : hint ? hintId : undefined);
 	const controlClass = $derived(
-		cn(
-			'bg-card px-3.5 font-body text-base md:text-base',
-			inputElement === 'input' && 'h-11',
-			action && 'pr-11',
-			inputClass
-		)
+		cn('bg-card px-3.5 font-body', inputElement === 'input' && 'h-11', action && 'pr-11', inputClass)
 	);
 	const labelClass = 'font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-foreground uppercase';
 </script>

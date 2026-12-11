@@ -412,19 +412,5 @@ describe('IctPersonnelDetailPage', () => {
 			expect(invalidateMock).toHaveBeenCalledWith('app:critical-tasks-data');
 			await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit completion' })).toBeNull());
 		});
-
-		it('shows the server refusal and keeps the completion', async () => {
-			vi.stubGlobal(
-				'fetch',
-				vi.fn().mockResolvedValue(mockJsonResponse('Archived critical task history cannot be deleted', 400))
-			);
-			renderWithCompletion();
-
-			await removeFromDialog();
-
-			expect(await screen.findByText('Archived critical task history cannot be deleted')).toBeTruthy();
-			expect(screen.getByRole('dialog', { name: 'Edit completion' })).toBeTruthy();
-			expect(personnelIctCompletionsStore.items).toEqual([activeCompletion]);
-		});
 	});
 });

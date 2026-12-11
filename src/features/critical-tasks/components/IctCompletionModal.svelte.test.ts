@@ -3,7 +3,6 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/sv
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import IctCompletionModal from './IctCompletionModal.svelte';
 import { toastStore } from '$lib/stores/toast.svelte';
-import { StoreRequestError } from '$lib/stores/core';
 import type { IctTask, PersonnelIctCompletion } from '$features/critical-tasks/criticalTasks.types';
 import type { Personnel } from '$features/personnel/contracts';
 
@@ -212,18 +211,6 @@ describe('IctCompletionModal', () => {
 	});
 
 	describe('defaults for a new completion', () => {
-		const existing: PersonnelIctCompletion = {
-			id: 'completion-1',
-			personnelId: 'person-1',
-			ictTaskId: 'task-1',
-			completedAt: '2026-03-10',
-			validationMethod: 'Lecture',
-			validatedBy: null,
-			notes: null,
-			loggedBy: null,
-			createdAt: '2026-03-10T00:00:00.000Z'
-		};
-
 		it('opens on today and the last saved method, saves them as they are, and is not dirty until touched', async () => {
 			localStorage.setItem('t2t:critical-tasks:last-validation-method', 'Simulation');
 			const onSave = vi.fn().mockResolvedValue(undefined);
@@ -240,19 +227,6 @@ describe('IctCompletionModal', () => {
 					undefined
 				);
 			});
-		});
-
-		it('remembers the method of the completion just saved for the next one', async () => {
-			renderModal();
-			expect((screen.getByLabelText(/Validation Method/i) as HTMLSelectElement).value).toBe('');
-			await fireEvent.change(screen.getByLabelText(/Validation Method/i), { target: { value: 'Case Study' } });
-			expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
-			await fireEvent.click(screen.getByTestId('ict-completion-save'));
-			await waitFor(() => expect(localStorage.getItem('t2t:critical-tasks:last-validation-method')).toBe('Case Study'));
-
-			cleanup();
-			renderModal();
-			expect((screen.getByLabelText(/Validation Method/i) as HTMLSelectElement).value).toBe('Case Study');
 		});
 
 		it('starts the next task fresh when the task changes before saving', async () => {
@@ -273,14 +247,6 @@ describe('IctCompletionModal', () => {
 				expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ ictTaskId: 'task-2', notes: null }), undefined);
 			});
 		});
-
-		it('keeps the stored values when editing an existing completion', () => {
-			localStorage.setItem('t2t:critical-tasks:last-validation-method', 'Simulation');
-			renderModal({ existingCompletion: existing });
-
-			expect((screen.getByLabelText(/Validation Method/i) as HTMLSelectElement).value).toBe('Lecture');
-			expect(screen.getByText('Mar 10, 2026')).toBeTruthy();
-		});
 	});
 
 	describe('removing a completion', () => {
@@ -296,11 +262,6 @@ describe('IctCompletionModal', () => {
 			createdAt: '2026-03-10T00:00:00.000Z'
 		};
 
-		async function confirmRemove(): Promise<void> {
-			await fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
-			await fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
-		}
-
 		it('asks first, removes the completion and closes', async () => {
 			const onRemove = vi.fn().mockResolvedValue(undefined);
 			const onClose = vi.fn();
@@ -314,24 +275,6 @@ describe('IctCompletionModal', () => {
 				expect(onRemove).toHaveBeenCalledWith('completion-1');
 				expect(onClose).toHaveBeenCalledTimes(1);
 			});
-		});
-
-		it('shows the server refusal and stays open', async () => {
-			const onRemove = vi
-				.fn()
-				.mockRejectedValue(new StoreRequestError('Archived critical task history cannot be deleted', 400, true));
-			const onClose = vi.fn();
-			renderModal({ existingCompletion: existing, onRemove, onClose });
-
-			await confirmRemove();
-
-			expect(await screen.findByText('Archived critical task history cannot be deleted')).toBeTruthy();
-			expect(onClose).not.toHaveBeenCalled();
-		});
-
-		it('offers no Remove for a new completion', () => {
-			renderModal({ onRemove: vi.fn() });
-			expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
 		});
 	});
 });

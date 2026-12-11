@@ -49,7 +49,7 @@
 				<Table.Row class="border-border hover:bg-transparent">
 					<Table.Head
 						scope="row"
-						class="h-auto font-serif text-sm font-normal whitespace-normal [overflow-wrap:anywhere]"
+						class="h-auto font-body text-sm font-normal whitespace-normal [overflow-wrap:anywhere]"
 					>
 						{risk.name}
 					</Table.Head>

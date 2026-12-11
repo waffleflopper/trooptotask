@@ -170,7 +170,7 @@
 				<p class="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
 					Add status · {quickAdd.range}
 				</p>
-				<Popover.Title class="font-body text-base leading-snug font-semibold">
+				<Popover.Title class="font-body text-sm leading-snug font-semibold">
 					{quickAdd.person.rank}
 					{quickAdd.person.lastName}, {quickAdd.person.firstName} · {quickAdd.days}
 					{quickAdd.days === 1 ? 'day' : 'days'}
@@ -225,7 +225,7 @@
 						<span class="text-muted-foreground">· {personName}</span>
 					</span>
 				</p>
-				<Popover.Title class="font-body text-base leading-snug font-semibold">
+				<Popover.Title class="font-body text-sm leading-snug font-semibold">
 					{shortRangeLabel(entry.start, entry.end)} · {spanDays(entry)}
 					{spanDays(entry) === 1 ? 'day' : 'days'}
 				</Popover.Title>
@@ -265,7 +265,7 @@
 				<p class="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
 					{personName}
 				</p>
-				<Popover.Title class="font-body text-base leading-snug font-semibold">
+				<Popover.Title class="font-body text-sm leading-snug font-semibold">
 					{overflow.length} more entries
 				</Popover.Title>
 			</Popover.Header>

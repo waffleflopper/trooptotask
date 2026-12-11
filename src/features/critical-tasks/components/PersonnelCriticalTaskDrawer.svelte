@@ -185,7 +185,7 @@
 			status={item?.status}
 			standing={item ? `${item.taskCode} · ${describeReadinessStanding(item)}` : undefined}
 		/>
-		<AppDialog.Body class="flex flex-col gap-7 px-7 py-6">
+		<AppDialog.Body class="flex flex-col gap-7">
 			<fieldset class="contents" disabled={saving.pending}>
 				{#if taskId === null}
 					<Field.Root>
@@ -264,7 +264,7 @@
 				{/if}
 			</fieldset>
 		</AppDialog.Body>
-		<AppDialog.Footer class="border-t px-7 py-4">
+		<AppDialog.Footer>
 			{#if draft.mode === 'correct'}
 				{#if canRecord}
 					<Button

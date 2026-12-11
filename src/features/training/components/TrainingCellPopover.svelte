@@ -63,7 +63,7 @@
 				<span class="min-w-0 truncate text-muted-foreground">Record · {type.name}</span>
 				<span class="shrink-0 text-muted-foreground">{getColumnIntervalLabel(type)}</span>
 			</div>
-			<p class="font-heading text-base leading-tight font-semibold">
+			<p class="font-heading text-sm leading-tight font-semibold">
 				{person.rank}
 				{person.lastName}, {person.firstName}
 			</p>
@@ -74,13 +74,13 @@
 		{#if onOpenRecord || onExempt}
 			<div class="flex items-center justify-between gap-2 border-t border-border pt-2">
 				{#if onOpenRecord}
-					<Button type="button" variant="ghost" size="xs" onclick={() => onOpenRecord(person)}>Open record</Button>
+					<Button type="button" variant="ghost" size="sm" onclick={() => onOpenRecord(person)}>Open record</Button>
 				{/if}
 				{#if onExempt}
 					<Button
 						type="button"
 						variant="ghost"
-						size="xs"
+						size="sm"
 						class="ml-auto"
 						disabled={exempting || saving}
 						onclick={() => void setExempt(!isExempt)}

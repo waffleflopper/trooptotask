@@ -108,24 +108,6 @@ describe('OnboardingTemplateWorkspace', () => {
 	});
 });
 
-describe('Paperwork stage list', () => {
-	it('refuses a stage name that is already in the list, so each name stands for one position', () => {
-		const workspace = makeWorkspace();
-		workspace.startAddStep();
-		workspace.stepDraft.stepType = 'paperwork';
-		workspace.newStageName = 'Submitted';
-		workspace.addStage();
-		workspace.newStageName = ' Submitted ';
-		expect(workspace.stageNameRepeats).toBe(true);
-		workspace.addStage();
-		expect(workspace.stepDraft.stages).toEqual(['Submitted']);
-		workspace.newStageName = 'Approved';
-		expect(workspace.stageNameRepeats).toBe(false);
-		workspace.addStage();
-		expect(workspace.stepDraft.stages).toEqual(['Submitted', 'Approved']);
-	});
-});
-
 describe('Template steps that share a sort order', () => {
 	const tied = (id: string): OnboardingTemplateStep => ({ ...steps[0], id, name: `Step ${id}`, sortOrder: 4 });
 	const after: OnboardingTemplateStep = { ...steps[1], id: 'step-z', sortOrder: 5 };

@@ -105,7 +105,7 @@
 							onclick={() => onSelectDay(index)}
 						>
 							<span aria-hidden="true" class="text-[10px] text-muted-foreground">{weekdayLetter(column.date)}</span>
-							<span aria-hidden="true" class="font-heading text-base font-semibold">{dayOfMonth(column.date)}</span>
+							<span aria-hidden="true" class="font-heading text-sm font-semibold">{dayOfMonth(column.date)}</span>
 							<span class="sr-only">{formatDayMonth(column.date)}</span>
 						</button>
 						<div
@@ -116,7 +116,7 @@
 							)}
 						>
 							<span class="text-[10px] text-muted-foreground">{weekdayLetter(column.date)}</span>
-							<span class="font-heading text-base font-semibold">{dayOfMonth(column.date)}</span>
+							<span class="font-heading text-sm font-semibold">{dayOfMonth(column.date)}</span>
 						</div>
 					</th>
 				{/each}

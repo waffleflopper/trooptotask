@@ -40,7 +40,7 @@
 		'A government-endorsed product'
 	];
 
-	const bodyClass = 'm-0 font-body text-lg leading-7';
+	const bodyClass = 'm-0 font-body text-sm leading-6';
 </script>
 
 <svelte:head>
@@ -59,7 +59,7 @@
 	<PublicSection tone="dark" class="gap-12 xl:flex-row xl:items-end xl:justify-between xl:gap-20">
 		<div class="flex min-w-0 flex-col gap-12 xl:grow">
 			<PublicHeading lines={['Built by a leader', 'who lived the problem.']} tone="dark" accent level="h1" />
-			<p class="{bodyClass} max-w-[560px] font-light text-chrome-text-muted">
+			<p class="{bodyClass} max-w-[560px] font-light text-muted-foreground">
 				I'm SSG Baddeley, an active duty Army NCO and the sole developer behind TroopToTask. I built it around the admin
 				friction I've seen as a first-line leader, in the orderly room, deployed in the TOC, and as a Troop Clinic
 				NCOIC.
@@ -74,10 +74,10 @@
 				class="aspect-[3/4] w-full rounded-lg object-cover object-[center_24%] contrast-105 grayscale"
 			/>
 			<figcaption class="flex items-baseline justify-between gap-4">
-				<span class="font-heading text-lg leading-[22px] font-bold tracking-[0.02em] text-chrome-text uppercase"
+				<span class="font-heading text-xl leading-[22px] font-bold tracking-[0.02em] text-foreground uppercase"
 					>SSG Baddeley</span
 				>
-				<span class="{monoLabel} text-chrome-text-muted">Sole developer</span>
+				<span class="{monoLabel} text-muted-foreground">Sole developer</span>
 			</figcaption>
 		</figure>
 	</PublicSection>
@@ -142,13 +142,13 @@
 	<PublicSection tone="dark" loose class="gap-12 lg:gap-16">
 		<h2 class="sr-only">What stayed with me</h2>
 		<div class="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between lg:gap-20">
-			<figure class="m-0 flex max-w-[900px] flex-col gap-8 border-l-2 border-chrome-accent pl-6 sm:pl-10">
-				<blockquote class="m-0 font-body text-[2rem] leading-10 font-light text-chrome-text italic">
+			<figure class="m-0 flex max-w-[900px] flex-col gap-8 border-l-2 border-accent pl-6 sm:pl-10">
+				<blockquote class="m-0 font-body text-[2rem] leading-10 font-light text-foreground italic">
 					“Never lose sight of the fact that every decision we make in these meetings is executed by a Soldier.”
 				</blockquote>
-				<figcaption class="{monoLabel} text-chrome-text-muted">CSM Moran · 1st Medical Brigade, retired</figcaption>
+				<figcaption class="{monoLabel} text-muted-foreground">CSM Moran · 1st Medical Brigade, retired</figcaption>
 			</figure>
-			<p class="{bodyClass} font-light text-chrome-text-muted lg:w-[300px] lg:shrink-0">
+			<p class="{bodyClass} font-light text-muted-foreground lg:w-[300px] lg:shrink-0">
 				TroopToTask is built for the leaders who have to make the plan work after the meeting ends.
 			</p>
 		</div>

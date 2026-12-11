@@ -37,7 +37,7 @@
 			<div class="flex items-center gap-2">
 				<span class="text-xs text-muted-foreground">{selectedIds.size} of {options.length} selected</span>
 				{#if onToggleAll}
-					<Button type="button" variant="ghost" size="xs" onclick={onToggleAll}>
+					<Button type="button" variant="ghost" size="sm" onclick={onToggleAll}>
 						{allSelected ? 'Clear' : 'Select all'}
 					</Button>
 				{/if}

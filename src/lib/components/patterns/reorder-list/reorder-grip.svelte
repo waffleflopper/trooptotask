@@ -15,7 +15,7 @@
 	bind:ref
 	type="button"
 	variant="ghost"
-	size="icon-xs"
+	size="icon-sm"
 	data-slot="reorder-grip"
 	data-reorder-grip
 	aria-label="Reorder {controller.label(id)}"

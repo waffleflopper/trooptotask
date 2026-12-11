@@ -17,20 +17,23 @@
   },
   "src/features/app-shell/components/HelpDrawerLoadError.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 4
+      "count": 5
     },
     "shadcn/no-restyle": {
       "count": 3
     }
   },
   "src/features/app-shell/components/HelpDrawerSkeleton.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    },
     "shadcn/no-restyle": {
       "count": 3
     }
   },
   "src/features/app-shell/components/PersonSearchPalette.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 1
+      "count": 3
     },
     "shadcn/no-restyle": {
       "count": 1
@@ -67,13 +70,21 @@
   },
   "src/features/calendar/components/AssignmentPlannerColumnMenu.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 1
+      "count": 2
     },
     "shadcn/no-restyle": {
       "count": 5
     }
   },
+  "src/features/calendar/components/AssignmentPlannerPage.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    }
+  },
   "src/features/calendar/components/AssignmentTypeDialog.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    },
     "shadcn/no-inline-styles": {
       "count": 1
     },
@@ -82,6 +93,9 @@
     }
   },
   "src/features/calendar/components/AvailabilityModal.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    },
     "shadcn/no-restyle": {
       "count": 1
     }
@@ -97,7 +111,15 @@
       "count": 6
     }
   },
+  "src/features/calendar/components/BulkStatusPage.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    }
+  },
   "src/features/calendar/components/BulkStatusRemove.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    },
     "shadcn/no-restyle": {
       "count": 2
     }
@@ -108,6 +130,9 @@
     }
   },
   "src/features/calendar/components/Calendar.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 6
+    },
     "shadcn/no-inline-styles": {
       "count": 5
     },
@@ -122,7 +147,7 @@
   },
   "src/features/calendar/components/CalendarClosureSettingsSection.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 3
+      "count": 4
     },
     "shadcn/no-restyle": {
       "count": 13
@@ -130,7 +155,7 @@
   },
   "src/features/calendar/components/CalendarHeader.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 1
+      "count": 2
     },
     "shadcn/no-inline-styles": {
       "count": 1
@@ -154,7 +179,7 @@
   },
   "src/features/calendar/components/CalendarPopover.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 10
+      "count": 11
     },
     "shadcn/no-inline-styles": {
       "count": 3
@@ -165,13 +190,16 @@
   },
   "src/features/calendar/components/CalendarRow.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 3
+      "count": 4
     },
     "shadcn/no-restyle": {
       "count": 8
     }
   },
   "src/features/calendar/components/CalendarSettingsPage.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    },
     "shadcn/no-restyle": {
       "count": 8
     }
@@ -200,13 +228,16 @@
     }
   },
   "src/features/calendar/components/CalendarWorkspaceSkeleton.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 4
+    },
     "shadcn/no-restyle": {
       "count": 2
     }
   },
   "src/features/calendar/components/ClosureCalendarPreview.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 1
+      "count": 3
     }
   },
   "src/features/calendar/components/ClosureComposer.svelte": {
@@ -240,7 +271,7 @@
   },
   "src/features/calendar/components/GroupHeader.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 7
+      "count": 8
     },
     "shadcn/no-inline-styles": {
       "count": 1
@@ -251,7 +282,7 @@
   },
   "src/features/calendar/components/LongRangeView.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 1
+      "count": 9
     },
     "shadcn/no-inline-styles": {
       "count": 4
@@ -270,7 +301,7 @@
       "count": 8
     },
     "shadcn/no-restyle": {
-      "count": 26
+      "count": 33
     }
   },
   "src/features/calendar/components/PersonnelNextDays.svelte": {
@@ -280,7 +311,7 @@
   },
   "src/features/calendar/components/PersonnelNextDaysSkeleton.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 2
+      "count": 3
     },
     "shadcn/no-inline-styles": {
       "count": 1
@@ -293,10 +324,10 @@
   },
   "src/features/calendar/components/RosterCountPanel.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 9
+      "count": 13
     },
     "shadcn/no-restyle": {
-      "count": 21
+      "count": 33
     }
   },
   "src/features/calendar/components/RosterFillForm.svelte": {
@@ -348,6 +379,9 @@
     }
   },
   "src/features/calendar/components/calendar-agenda/CalendarAgenda.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    },
     "shadcn/no-restyle": {
       "count": 16
     }
@@ -357,9 +391,14 @@
       "count": 2
     }
   },
-  "src/features/calendar/components/calendar-bars/BarTrack.svelte": {
+  "src/features/calendar/components/calendar-agenda/CalendarWeekSkeleton.svelte": {
     "shadcn/no-arbitrary-values": {
       "count": 4
+    }
+  },
+  "src/features/calendar/components/calendar-bars/BarTrack.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 8
     },
     "shadcn/no-inline-styles": {
       "count": 19
@@ -375,7 +414,7 @@
   },
   "src/features/calendar/components/calendar-lanes/CalendarLanes.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 2
+      "count": 7
     },
     "shadcn/no-inline-styles": {
       "count": 4
@@ -419,7 +458,7 @@
   },
   "src/features/calendar/components/da6/Da6Page.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 2
+      "count": 3
     },
     "shadcn/no-restyle": {
       "count": 5
@@ -453,7 +492,7 @@
   },
   "src/features/calendar/components/projection/EventsLaneSegment.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 5
+      "count": 7
     },
     "shadcn/no-inline-styles": {
       "count": 1
@@ -498,15 +537,20 @@
   },
   "src/features/calendar/components/reports/AssignmentLoadBottomLine.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 11
+      "count": 13
     }
   },
   "src/features/calendar/components/reports/AssignmentLoadDuties.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 10
+      "count": 12
     },
     "shadcn/no-inline-styles": {
       "count": 4
+    }
+  },
+  "src/features/calendar/components/reports/AssignmentLoadLens.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 7
     }
   },
   "src/features/calendar/components/reports/AssignmentLoadPeople.svelte": {
@@ -521,7 +565,7 @@
   },
   "src/features/calendar/components/reports/AvailabilityGroupGrid.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 5
+      "count": 7
     },
     "shadcn/no-inline-styles": {
       "count": 1
@@ -531,13 +575,16 @@
     }
   },
   "src/features/calendar/components/reports/AvailabilityLens.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 3
+    },
     "shadcn/no-inline-styles": {
       "count": 1
     }
   },
   "src/features/calendar/components/reports/AvailabilityStrengthChart.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 10
+      "count": 12
     },
     "shadcn/no-inline-styles": {
       "count": 9
@@ -545,10 +592,15 @@
   },
   "src/features/calendar/components/reports/AvailabilityWhoIsOut.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 6
+      "count": 7
     },
     "shadcn/no-inline-styles": {
       "count": 2
+    }
+  },
+  "src/features/calendar/components/reports/CalendarReports.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
     }
   },
   "src/features/calendar/components/reports/TimeAwayBar.svelte": {
@@ -558,20 +610,25 @@
   },
   "src/features/calendar/components/reports/TimeAwayBottomLine.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 11
+      "count": 12
     }
   },
   "src/features/calendar/components/reports/TimeAwayComposition.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 9
+      "count": 10
     },
     "shadcn/no-inline-styles": {
       "count": 3
     }
   },
+  "src/features/calendar/components/reports/TimeAwayLens.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 3
+    }
+  },
   "src/features/calendar/components/reports/TimeAwayPeople.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 6
+      "count": 7
     }
   },
   "src/features/calendar/events/components/CoordinatorField.svelte": {
@@ -580,13 +637,16 @@
     }
   },
   "src/features/calendar/events/components/DeleteEventDialog.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    },
     "shadcn/no-restyle": {
       "count": 3
     }
   },
   "src/features/calendar/events/components/EventDetailPage.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 13
+      "count": 16
     },
     "shadcn/no-restyle": {
       "count": 5
@@ -602,7 +662,7 @@
   },
   "src/features/calendar/events/components/EventsPage.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 6
+      "count": 8
     },
     "shadcn/no-restyle": {
       "count": 2
@@ -618,7 +678,7 @@
   },
   "src/features/calendar/taskings/components/EventTaskings.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 8
+      "count": 10
     }
   },
   "src/features/calendar/taskings/components/EventsTaskingsHeader.svelte": {
@@ -628,7 +688,7 @@
   },
   "src/features/calendar/taskings/components/ResponsibilityPill.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 4
+      "count": 6
     }
   },
   "src/features/calendar/taskings/components/ReviewTaskingList.svelte": {
@@ -646,7 +706,7 @@
   },
   "src/features/calendar/taskings/components/TaskingDetailPage.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 24
+      "count": 26
     },
     "shadcn/no-restyle": {
       "count": 8
@@ -678,7 +738,7 @@
   },
   "src/features/calendar/taskings/components/TaskingsPage.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 1
+      "count": 5
     },
     "shadcn/no-restyle": {
       "count": 2
@@ -686,12 +746,12 @@
   },
   "src/features/calendar/taskings/components/TaskingsTable.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 7
+      "count": 8
     }
   },
   "src/features/calendar/taskings/staffing/components/AssignPeopleDialog.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 16
+      "count": 23
     },
     "shadcn/no-restyle": {
       "count": 21
@@ -699,18 +759,21 @@
   },
   "src/features/calendar/taskings/staffing/components/PersonState.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 2
+      "count": 7
     }
   },
   "src/features/calendar/taskings/staffing/components/TaskingPeople.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 10
+      "count": 18
     },
     "shadcn/no-restyle": {
       "count": 5
     }
   },
   "src/features/critical-tasks/components/CriticalTasksMatrixSkeleton.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    },
     "shadcn/no-restyle": {
       "count": 2
     }
@@ -720,9 +783,14 @@
       "count": 5
     }
   },
+  "src/features/critical-tasks/components/IctExpirationCliffChart.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    }
+  },
   "src/features/critical-tasks/components/IctMatrix.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 14
+      "count": 16
     },
     "shadcn/no-inline-styles": {
       "count": 4
@@ -733,7 +801,7 @@
   },
   "src/features/critical-tasks/components/IctPersonnelDetailPage.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 15
+      "count": 16
     },
     "shadcn/no-inline-styles": {
       "count": 1
@@ -741,12 +809,12 @@
   },
   "src/features/critical-tasks/components/IctReadinessDistributionHistogram.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 2
+      "count": 3
     }
   },
   "src/features/critical-tasks/components/IctReadinessMatrixTable.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 1
+      "count": 3
     },
     "shadcn/no-restyle": {
       "count": 12
@@ -754,12 +822,12 @@
   },
   "src/features/critical-tasks/components/IctReadinessTrendChart.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 1
+      "count": 2
     }
   },
   "src/features/critical-tasks/components/IctReportsView.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 1
+      "count": 4
     },
     "shadcn/no-restyle": {
       "count": 3
@@ -799,7 +867,7 @@
   },
   "src/features/dashboard/components/ComingAndGoing.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 7
+      "count": 8
     },
     "shadcn/no-restyle": {
       "count": 2
@@ -807,7 +875,7 @@
   },
   "src/features/dashboard/components/DashboardPageView.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 12
+      "count": 18
     },
     "shadcn/no-inline-styles": {
       "count": 1
@@ -818,12 +886,12 @@
   },
   "src/features/dashboard/components/ForecastLaneLegend.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 2
+      "count": 3
     }
   },
   "src/features/dashboard/components/ForecastLanes.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 11
+      "count": 16
     },
     "shadcn/no-inline-styles": {
       "count": 9
@@ -837,7 +905,7 @@
   },
   "src/features/dashboard/components/GroupStrength.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 5
+      "count": 9
     },
     "shadcn/no-inline-styles": {
       "count": 2
@@ -848,7 +916,7 @@
   },
   "src/features/dashboard/components/NeedsYouQueue.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 6
+      "count": 7
     },
     "shadcn/no-restyle": {
       "count": 6
@@ -856,7 +924,7 @@
   },
   "src/features/dashboard/components/ReadinessColumn.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 8
+      "count": 9
     },
     "shadcn/no-inline-styles": {
       "count": 2
@@ -864,7 +932,7 @@
   },
   "src/features/dashboard/components/SetupHints.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 3
+      "count": 4
     },
     "shadcn/no-restyle": {
       "count": 1
@@ -872,7 +940,7 @@
   },
   "src/features/dashboard/components/StrengthForecast.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 15
+      "count": 16
     },
     "shadcn/no-inline-styles": {
       "count": 11
@@ -883,12 +951,12 @@
   },
   "src/features/dashboard/components/TaskingsOnTrack.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 8
+      "count": 11
     }
   },
   "src/features/dashboard/components/TonightAndTomorrow.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 11
+      "count": 15
     },
     "shadcn/no-inline-styles": {
       "count": 1
@@ -896,7 +964,7 @@
   },
   "src/features/dashboard/components/needs-you/DutyFillPanel.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 8
+      "count": 9
     },
     "shadcn/no-restyle": {
       "count": 4
@@ -904,7 +972,7 @@
   },
   "src/features/dashboard/components/needs-you/PickPeoplePanel.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 5
+      "count": 7
     },
     "shadcn/no-restyle": {
       "count": 4
@@ -935,13 +1003,16 @@
   },
   "src/features/help/HelpDrawer.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 19
+      "count": 20
     },
     "shadcn/no-restyle": {
       "count": 17
     }
   },
   "src/features/identity/AccountShell.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    },
     "shadcn/require-static-classes": {
       "count": 2
     }
@@ -956,7 +1027,7 @@
   },
   "src/features/identity/AuthField.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 5
+      "count": 6
     },
     "shadcn/no-restyle": {
       "count": 23
@@ -974,7 +1045,7 @@
   },
   "src/features/identity/AuthShell.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 30
+      "count": 38
     }
   },
   "src/features/identity/CodeField.svelte": {
@@ -1007,7 +1078,15 @@
       "count": 5
     }
   },
+  "src/features/notifications/components/AnnouncementBanner.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    }
+  },
   "src/features/notifications/components/AnnouncementBannerRow.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    },
     "shadcn/no-restyle": {
       "count": 12
     }
@@ -1126,7 +1205,7 @@
   },
   "src/features/organization/FeaturesSettingsPage.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 2
+      "count": 3
     },
     "shadcn/no-restyle": {
       "count": 6
@@ -1153,7 +1232,7 @@
       "count": 1
     },
     "shadcn/no-restyle": {
-      "count": 9
+      "count": 12
     }
   },
   "src/features/organization/MemberNameSection.svelte": {
@@ -1172,6 +1251,11 @@
       "count": 1
     }
   },
+  "src/features/organization/SettingsOverviewPage.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    }
+  },
   "src/features/organization/SettingsSkeleton.svelte": {
     "shadcn/no-inline-styles": {
       "count": 2
@@ -1182,7 +1266,7 @@
   },
   "src/features/organization/setup/SetupDonePage.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 26
+      "count": 29
     },
     "shadcn/require-static-classes": {
       "count": 1
@@ -1195,7 +1279,7 @@
   },
   "src/features/organization/setup/SetupEntryPrompt.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 5
+      "count": 8
     },
     "shadcn/no-restyle": {
       "count": 2
@@ -1209,6 +1293,11 @@
       "count": 2
     }
   },
+  "src/features/organization/setup/SetupFooterBar.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    }
+  },
   "src/features/organization/setup/SetupInviteStep.svelte": {
     "shadcn/no-arbitrary-values": {
       "count": 1
@@ -1216,7 +1305,7 @@
   },
   "src/features/organization/setup/SetupRail.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 11
+      "count": 12
     },
     "shadcn/no-inline-styles": {
       "count": 1
@@ -1227,7 +1316,7 @@
   },
   "src/features/organization/setup/SetupRailSteps.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 6
+      "count": 8
     },
     "shadcn/no-restyle": {
       "count": 1
@@ -1235,7 +1324,7 @@
   },
   "src/features/organization/setup/SetupResume.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 9
+      "count": 10
     },
     "shadcn/no-restyle": {
       "count": 2
@@ -1272,7 +1361,7 @@
   },
   "src/features/personnel/components/GroupEditor.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 22
+      "count": 27
     },
     "shadcn/no-inline-styles": {
       "count": 1
@@ -1309,7 +1398,7 @@
   },
   "src/features/personnel/components/PersonnelDocumentsSection.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 7
+      "count": 9
     }
   },
   "src/features/personnel/components/PersonnelFileUploadDialog.svelte": {
@@ -1322,7 +1411,7 @@
   },
   "src/features/personnel/components/PersonnelFilesPageView.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 6
+      "count": 10
     }
   },
   "src/features/personnel/components/PersonnelFollowUpRow.svelte": {
@@ -1342,6 +1431,9 @@
     }
   },
   "src/features/personnel/components/PersonnelLogPageView.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    },
     "shadcn/require-static-classes": {
       "count": 1
     }
@@ -1353,7 +1445,7 @@
   },
   "src/features/personnel/components/PersonnelModal.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 14
+      "count": 15
     },
     "shadcn/no-restyle": {
       "count": 2
@@ -1400,7 +1492,7 @@
   },
   "src/features/personnel/components/roster/PersonnelGroupHeader.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 5
+      "count": 6
     },
     "shadcn/no-inline-styles": {
       "count": 1
@@ -1414,7 +1506,7 @@
       "count": 5
     },
     "shadcn/no-restyle": {
-      "count": 3
+      "count": 4
     }
   },
   "src/features/personnel/components/roster/PersonnelRosterHeader.svelte": {
@@ -1440,6 +1532,9 @@
     }
   },
   "src/features/personnel/components/roster/PersonnelRosterSkeleton.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    },
     "shadcn/no-restyle": {
       "count": 1
     }
@@ -1464,7 +1559,7 @@
   },
   "src/features/personnel/components/roster/RosterPeekPanel.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 22
+      "count": 25
     },
     "shadcn/no-restyle": {
       "count": 4
@@ -1472,7 +1567,7 @@
   },
   "src/features/platform-admin/components/ActivityRangeMenu.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 1
+      "count": 2
     },
     "shadcn/no-restyle": {
       "count": 6
@@ -1486,9 +1581,14 @@
       "count": 4
     }
   },
-  "src/features/platform-admin/components/AdminSearch.svelte": {
+  "src/features/platform-admin/components/AdminPageHeader.svelte": {
     "shadcn/no-arbitrary-values": {
       "count": 1
+    }
+  },
+  "src/features/platform-admin/components/AdminSearch.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 4
     },
     "shadcn/no-restyle": {
       "count": 3
@@ -1506,12 +1606,12 @@
   },
   "src/features/platform-admin/components/inbox/AccessRequestDetail.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 5
+      "count": 6
     }
   },
   "src/features/platform-admin/components/inbox/FeedbackDetail.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 12
+      "count": 13
     }
   },
   "src/features/platform-admin/components/inbox/FeedbackIssueDialog.svelte": {
@@ -1529,7 +1629,7 @@
   },
   "src/features/platform-admin/components/inbox/InboxDetailPane.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 1
+      "count": 5
     }
   },
   "src/features/platform-admin/components/inbox/InboxFacts.svelte": {
@@ -1539,12 +1639,12 @@
   },
   "src/features/platform-admin/components/inbox/InboxQueue.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 9
+      "count": 10
     }
   },
   "src/features/platform-admin/components/inbox/SetupEmailDetail.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 2
+      "count": 3
     }
   },
   "src/features/platform-admin/components/people/EventTimeline.svelte": {
@@ -1675,7 +1775,7 @@
   },
   "src/features/training/components/TrainingFocusSection.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 11
+      "count": 12
     },
     "shadcn/no-restyle": {
       "count": 6
@@ -1694,7 +1794,7 @@
   },
   "src/features/training/components/TrainingMatrixCell.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 2
+      "count": 3
     }
   },
   "src/features/training/components/TrainingPageHeader.svelte": {
@@ -1704,7 +1804,7 @@
   },
   "src/features/training/components/TrainingPrintBrief.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 55
+      "count": 65
     },
     "shadcn/no-inline-styles": {
       "count": 2
@@ -1712,7 +1812,7 @@
   },
   "src/features/training/components/TrainingPrintDetail.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 28
+      "count": 29
     },
     "shadcn/no-inline-styles": {
       "count": 1
@@ -1725,7 +1825,7 @@
   },
   "src/features/training/components/TrainingPrintMatrix.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 44
+      "count": 46
     },
     "shadcn/no-inline-styles": {
       "count": 5
@@ -1733,7 +1833,7 @@
   },
   "src/features/training/components/TrainingPrintRunningHeader.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 6
+      "count": 8
     }
   },
   "src/features/training/components/TrainingRecordForm.svelte": {
@@ -1770,7 +1870,7 @@
   },
   "src/features/training/components/TrainingReportsPage.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 28
+      "count": 29
     },
     "shadcn/no-inline-styles": {
       "count": 1
@@ -1786,13 +1886,13 @@
   },
   "src/features/training/components/TrainingTypeRiskSection.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 9
+      "count": 11
     },
     "shadcn/no-inline-styles": {
       "count": 2
     },
     "shadcn/no-restyle": {
-      "count": 22
+      "count": 35
     }
   },
   "src/features/training/components/TrainingTypeSheet.svelte": {
@@ -1845,7 +1945,7 @@
   },
   "src/lib/components/patterns/calendar-bars/availability-strip.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 13
+      "count": 14
     },
     "shadcn/no-inline-styles": {
       "count": 14
@@ -1900,6 +2000,9 @@
     }
   },
   "src/lib/components/patterns/import-flow/review-row.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    },
     "shadcn/no-inline-styles": {
       "count": 1
     },
@@ -1964,7 +2067,7 @@
   },
   "src/lib/components/patterns/page-shell/route-tabs.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 3
+      "count": 4
     }
   },
   "src/lib/components/patterns/page-shell/section-header.svelte": {
@@ -1987,7 +2090,7 @@
   },
   "src/lib/components/patterns/readiness-band/readiness-band-cell.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 3
+      "count": 4
     }
   },
   "src/lib/components/patterns/readiness-band/readiness-band-legend.svelte": {
@@ -2002,7 +2105,7 @@
   },
   "src/lib/components/patterns/readiness-items/attention-action-row-skeleton.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 1
+      "count": 4
     }
   },
   "src/lib/components/patterns/readiness-items/attention-action-row.svelte": {
@@ -2012,7 +2115,7 @@
   },
   "src/lib/components/patterns/readiness-items/attention-list-skeleton.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 2
+      "count": 3
     }
   },
   "src/lib/components/patterns/readiness-items/attention-list.svelte": {
@@ -2049,15 +2152,15 @@
   },
   "src/lib/components/patterns/readiness-items/readiness-item-table-skeleton.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 2
+      "count": 5
     }
   },
   "src/lib/components/patterns/readiness-items/readiness-item-table.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 17
+      "count": 20
     },
     "shadcn/no-restyle": {
-      "count": 57
+      "count": 82
     },
     "shadcn/require-static-classes": {
       "count": 3
@@ -2070,7 +2173,7 @@
   },
   "src/lib/components/patterns/report-chart/ReportBarChart.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 1
+      "count": 2
     },
     "shadcn/no-inline-styles": {
       "count": 1
@@ -2078,13 +2181,16 @@
   },
   "src/lib/components/patterns/report-chart/ReportForecastChart.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 6
+      "count": 7
     },
     "shadcn/no-inline-styles": {
       "count": 2
     }
   },
   "src/lib/components/patterns/report-chart/ReportLineChart.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    },
     "shadcn/no-inline-styles": {
       "count": 1
     }
@@ -2096,20 +2202,23 @@
   },
   "src/lib/components/patterns/report-workspace/report-workspace-option-chips.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 1
+      "count": 2
     },
     "shadcn/no-inline-styles": {
       "count": 1
     }
   },
   "src/lib/components/patterns/report-workspace/report-workspace-option-list.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    },
     "shadcn/no-restyle": {
       "count": 7
     }
   },
   "src/lib/components/patterns/report-workspace/report-workspace-section.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 5
+      "count": 11
     }
   },
   "src/lib/components/patterns/report-workspace/report-workspace-state.svelte": {
@@ -2119,7 +2228,7 @@
   },
   "src/lib/components/patterns/report-workspace/report-workspace-summary-strip.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 8
+      "count": 12
     }
   },
   "src/lib/components/patterns/requirement-status-badge/requirement-status-badge.svelte": {
@@ -2133,6 +2242,11 @@
     },
     "shadcn/no-restyle": {
       "count": 13
+    }
+  },
+  "src/lib/components/patterns/segmented-filter/segmented-filter.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
     }
   },
   "src/lib/components/patterns/suggestion-panel/suggestion-panel.svelte": {
@@ -2156,7 +2270,7 @@
   },
   "src/lib/components/patterns/tree-select/tree-select.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 2
+      "count": 5
     },
     "shadcn/no-restyle": {
       "count": 11
@@ -2169,6 +2283,11 @@
   },
   "src/lib/components/patterns/type-management-workspace/detail-header.svelte": {
     "shadcn/no-inline-styles": {
+      "count": 1
+    }
+  },
+  "src/lib/components/patterns/type-management-workspace/detail.svelte": {
+    "shadcn/no-arbitrary-values": {
       "count": 1
     }
   },
@@ -2205,6 +2324,11 @@
       "count": 3
     }
   },
+  "src/lib/components/public/PublicBand.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    }
+  },
   "src/lib/components/public/PublicButton.svelte": {
     "shadcn/no-arbitrary-values": {
       "count": 1
@@ -2226,6 +2350,16 @@
       "count": 3
     }
   },
+  "src/lib/components/public/PublicHeading.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    }
+  },
+  "src/lib/components/public/PublicHero.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    }
+  },
   "src/lib/components/public/PublicRow.svelte": {
     "shadcn/no-arbitrary-values": {
       "count": 1
@@ -2243,7 +2377,7 @@
   },
   "src/lib/components/public/landing/AvailableToday.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 3
+      "count": 7
     }
   },
   "src/lib/components/public/landing/DutyDayThesis.svelte": {
@@ -2256,7 +2390,7 @@
   },
   "src/lib/components/public/landing/LandingHero.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 4
+      "count": 7
     }
   },
   "src/lib/components/public/landing/ScatteredLedger.svelte": {
@@ -2269,17 +2403,20 @@
   },
   "src/lib/components/public/landing/ScopedAccess.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 6
+      "count": 9
     }
   },
   "src/lib/components/public/landing/Testimonials.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    },
     "shadcn/no-inline-styles": {
       "count": 1
     }
   },
   "src/lib/components/public/landing/TrustFaq.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 4
+      "count": 7
     },
     "shadcn/no-restyle": {
       "count": 14
@@ -2287,7 +2424,7 @@
   },
   "src/lib/components/public/landing/WhatsNext.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 9
+      "count": 12
     },
     "shadcn/no-inline-styles": {
       "count": 5
@@ -2318,14 +2455,24 @@
       "count": 3
     }
   },
+  "src/routes/+error.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    }
+  },
   "src/routes/about/+page.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 5
+      "count": 16
+    }
+  },
+  "src/routes/admin/+error.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
     }
   },
   "src/routes/admin/+layout.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 5
+      "count": 6
     },
     "shadcn/no-restyle": {
       "count": 3
@@ -2333,7 +2480,7 @@
   },
   "src/routes/admin/+page.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 5
+      "count": 8
     }
   },
   "src/routes/admin/announcements/+page.svelte": {
@@ -2387,7 +2534,7 @@
   },
   "src/routes/auth/mfa-setup/+page.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 7
+      "count": 9
     }
   },
   "src/routes/auth/request-access/+page.svelte": {
@@ -2410,6 +2557,11 @@
   },
   "src/routes/dashboard/NoOrganization.svelte": {
     "shadcn/no-restyle": {
+      "count": 1
+    }
+  },
+  "src/routes/org/[orgId]/+error.svelte": {
+    "shadcn/no-arbitrary-values": {
       "count": 1
     }
   },
@@ -2448,9 +2600,19 @@
       "count": 1
     }
   },
+  "src/routes/org/[orgId]/calendar/settings/+page.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    }
+  },
   "src/routes/org/[orgId]/evals/+page.svelte": {
     "shadcn/no-restyle": {
       "count": 2
+    }
+  },
+  "src/routes/org/[orgId]/onboarding/templates/+page.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
     }
   },
   "src/routes/org/[orgId]/personnel/[personnelSlug]/OverviewTabView.svelte": {
@@ -2494,7 +2656,7 @@
   },
   "src/routes/org/[orgId]/settings/archives/+page.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 1
+      "count": 2
     },
     "shadcn/no-inline-styles": {
       "count": 1
@@ -2515,10 +2677,13 @@
       "count": 4
     },
     "shadcn/no-restyle": {
-      "count": 20
+      "count": 22
     }
   },
   "src/routes/org/[orgId]/setup/[step]/SetupCalendarStep.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    },
     "shadcn/no-inline-styles": {
       "count": 1
     },
@@ -2546,12 +2711,12 @@
   },
   "src/routes/security/+page.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 3
+      "count": 7
     }
   },
   "src/routes/suspended/+page.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 4
+      "count": 5
     },
     "shadcn/no-restyle": {
       "count": 1

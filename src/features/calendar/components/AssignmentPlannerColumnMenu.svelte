@@ -92,7 +92,7 @@
 
 <Button
 	variant="ghost"
-	size="icon-xs"
+	size="icon-sm"
 	class="justify-self-end"
 	aria-label={`${type.name} column actions`}
 	aria-haspopup="dialog"
@@ -105,7 +105,7 @@
 {#if rosterFill}
 	<Button
 		variant="outline"
-		size="xs"
+		size="sm"
 		aria-label={`Fill ${type.name} from roster`}
 		aria-haspopup="dialog"
 		aria-expanded={open && mode === 'roster'}
@@ -135,7 +135,7 @@
 			{#if rosterFill}
 				<Button
 					variant="link"
-					size="xs"
+					size="sm"
 					class="h-auto p-0"
 					onclick={() => (mode = mode === 'roster' ? 'person' : 'roster')}
 				>
@@ -200,7 +200,7 @@
 			</Field.Group>
 
 			<div class="flex items-center gap-2">
-				<Button variant="ghost-destructive" size="sm" disabled={locked} onclick={clearMonth}>Clear month</Button>
+				<Button variant="destructive" size="sm" disabled={locked} onclick={clearMonth}>Clear month</Button>
 				<Button variant="ghost" size="sm" class="ml-auto" onclick={close}>Cancel</Button>
 				<Button size="sm" disabled={locked || !assigneeId || batch.length === 0} onclick={apply}>
 					{applying ? 'Filling…' : fillLabel}
@@ -209,7 +209,7 @@
 		{/if}
 		{#if da6Href}
 			<div class="-mx-3 -mb-1 border-t px-3 pt-2">
-				<Button variant="link" size="xs" class="h-auto p-0" href={da6Href}>Open the DA 6</Button>
+				<Button variant="link" size="sm" class="h-auto p-0" href={da6Href}>Open the DA 6</Button>
 			</div>
 		{/if}
 	</Popover.Content>

@@ -81,29 +81,23 @@
 		formation that is never out of sync.
 	</PublicHeading>
 	<div class="flex flex-col gap-12 xl:flex-row xl:items-start xl:gap-[88px]" {@attach autoCycle}>
-		<div
-			class="flex shrink-0 flex-col border-t border-chrome-border xl:w-[520px]"
-			role="group"
-			aria-label="Access tiers"
-		>
+		<div class="flex shrink-0 flex-col border-t border-border xl:w-[520px]" role="group" aria-label="Access tiers">
 			{#each tiers as t, i (t.role)}
 				{@const on = i === active}
 				<button
 					type="button"
 					aria-pressed={on}
 					class={[
-						'flex min-h-16 items-center gap-4 border-b border-l-2 border-b-chrome-border px-6 py-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-chrome-accent focus-visible:ring-inset',
-						on
-							? 'border-l-chrome-accent bg-chrome-surface text-chrome-text'
-							: 'border-l-transparent text-chrome-text-muted'
+						'flex min-h-16 items-center gap-4 border-b border-l-2 border-b-border px-6 py-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+						on ? 'border-l-accent bg-card text-foreground' : 'border-l-transparent text-muted-foreground'
 					]}
 					onpointerenter={() => choose(i)}
 					onfocus={() => choose(i)}
 					onclick={() => choose(i)}
 				>
 					<span class={[monoLabel, 'w-32 shrink-0 sm:w-[220px]']}>{t.role}</span>
-					<span class="grow font-body text-lg leading-[1.375rem] font-light">{t.scope}</span>
-					<span class={['font-heading text-lg leading-[1.375rem] font-bold', on && 'text-chrome-accent']}>
+					<span class="grow font-body text-sm leading-[1.375rem] font-light">{t.scope}</span>
+					<span class={['font-heading text-xl leading-[1.375rem] font-bold', on && 'text-accent-text']}>
 						{t.count}
 					</span>
 				</button>
@@ -118,8 +112,8 @@
 								monoLabel,
 								'transition-colors',
 								platoonOf(tier.first) <= p && p <= platoonOf(tier.first + tier.count - 1)
-									? 'text-chrome-text'
-									: 'text-chrome-text-muted'
+									? 'text-foreground'
+									: 'text-muted-foreground'
 							]}
 						>
 							{name}
@@ -131,10 +125,10 @@
 									class={[
 										'size-[18px] rounded-[2px] border transition-colors duration-300',
 										covers(cell)
-											? 'border-chrome-accent bg-chrome-accent'
+											? 'border-accent bg-accent'
 											: platoonOf(cell) === platoonOf(tier.first)
-												? 'border-chrome-surface-muted bg-chrome-surface-muted'
-												: 'border-chrome-border bg-chrome-surface'
+												? 'border-muted bg-muted'
+												: 'border-border bg-card'
 									]}
 								></span>
 							{/each}
@@ -143,8 +137,8 @@
 				{/each}
 			</div>
 			<p class="flex flex-wrap gap-x-6 gap-y-2">
-				<span class={[monoLabel, 'text-chrome-text']}>{tier.leader}</span>
-				<span class={[monoLabel, 'text-chrome-text-muted']}>SEES {tier.count} · UPDATES {tier.count}</span>
+				<span class={[monoLabel, 'text-foreground']}>{tier.leader}</span>
+				<span class={[monoLabel, 'text-muted-foreground']}>SEES {tier.count} · UPDATES {tier.count}</span>
 			</p>
 		</div>
 	</div>

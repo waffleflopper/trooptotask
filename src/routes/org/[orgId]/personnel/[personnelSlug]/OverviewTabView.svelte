@@ -198,7 +198,7 @@
 				{@const contact = reach.current.value}
 				{#if contact && (contact.phone || contact.email)}
 					<div class="flex flex-col gap-1">
-						{#if contact.phone}<p class="font-mono text-lg">{contact.phone}</p>{/if}
+						{#if contact.phone}<p class="font-mono text-sm">{contact.phone}</p>{/if}
 						{#if contact.email}<p class="text-sm break-all">{contact.email}</p>{/if}
 					</div>
 				{:else}

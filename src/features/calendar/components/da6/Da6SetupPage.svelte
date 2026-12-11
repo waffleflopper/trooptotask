@@ -169,7 +169,7 @@
 	{:else if !form}
 		<Empty.Root class="min-h-64 border bg-card">
 			<Empty.Header>
-				<h2 class="text-lg font-semibold">No open DA 6</h2>
+				<h2 class="text-xl font-semibold">No open DA 6</h2>
 				<Empty.Description>{setup.roster.name} has no open form to copy numbers into.</Empty.Description>
 			</Empty.Header>
 		</Empty.Root>
@@ -238,7 +238,7 @@
 								)}
 							>
 								<span class="block text-[10px] uppercase">{weekdayShort(column.date)}</span>
-								<span class="font-heading text-base font-semibold">{dayOfMonth(column.date)}</span>
+								<span class="font-heading text-sm font-semibold">{dayOfMonth(column.date)}</span>
 								<span class="sr-only">
 									{formatDayMonth(column.date)}, {column.track === 'weekend'
 										? 'weekend and holiday count'

@@ -42,7 +42,7 @@
 				<h2
 					class={size === 'compact'
 						? 'font-heading text-[22px] leading-[26px] font-bold'
-						: 'font-heading text-4xl leading-tight font-semibold'}
+						: 'font-heading text-3xl leading-tight font-semibold'}
 				>
 					{title}
 				</h2>

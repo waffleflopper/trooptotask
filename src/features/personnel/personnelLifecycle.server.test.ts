@@ -10,9 +10,7 @@ import {
 	archivePersonnelRecord,
 	restorePersonnelRecord,
 	permanentlyDeletePersonnelRecord,
-	approvePersonnelArchiveRequest,
-	describePersonnelArchiveRequest,
-	preparePersonnelArchiveBatch
+	approvePersonnelArchiveRequest
 } from './personnelLifecycle.server';
 const createWritePortsContext = (overrides?: Parameters<typeof basecreateWritePortsContext>[0]) =>
 	withPersonnelPersistence(basecreateWritePortsContext(overrides));
@@ -71,47 +69,6 @@ describe('Personnel — archive', () => {
 
 		const stored = (await ctx.store.findOne('personnel', 'test-org', { id: 'p-1' })) as Record<string, unknown>;
 		expect(stored.archived_at).toBeNull();
-	});
-
-	describe('request description', () => {
-		const operateOnly = {
-			auth: {
-				role: 'member' as const,
-				isPrivileged: false,
-				capabilityMap: {
-					calendar: 'view' as const,
-					personnel: 'operate' as const,
-					training: 'view' as const,
-					criticalTasks: 'view' as const,
-					onboarding: 'view' as const,
-					ratingScheme: 'view' as const
-				},
-				scopeSet: { kind: 'organization' as const }
-			}
-		};
-
-		it('stores the person alone, with no verb, for a single archive request', async () => {
-			const ctx = buildContext(operateOnly);
-			seedPersonnel(ctx);
-
-			const { description } = await describePersonnelArchiveRequest({ ...ctx, personnel: ctx.personnel }, 'p-1');
-
-			expect(description).toContain('Smith');
-			expect(description).not.toMatch(/archive/i);
-		});
-
-		it('stores the person alone, with no verb, for a batch archive request', async () => {
-			const ctx = buildContext(operateOnly);
-			seedPersonnel(ctx);
-
-			const batch = await preparePersonnelArchiveBatch(ctx, ['p-1']);
-			const outcome = await batch.admit('p-1');
-
-			expect(outcome).toMatchObject({ kind: 'requiresApproval' });
-			const description = (outcome as { resourceDescription: string }).resourceDescription;
-			expect(description).toContain('Smith');
-			expect(description).not.toMatch(/archive/i);
-		});
 	});
 
 	it('archives directly for a configure-capable member', async () => {

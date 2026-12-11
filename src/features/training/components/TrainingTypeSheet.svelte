@@ -261,12 +261,12 @@
 			returnFocus();
 		}}
 	>
-		<AppDialog.Header class="gap-1.5 border-b px-7 pt-6 pb-4" {eyebrow}>
-			<AppDialog.Title class="font-heading text-3xl leading-8 font-extrabold uppercase">{title}</AppDialog.Title>
+		<AppDialog.Header {eyebrow}>
+			<AppDialog.Title>{title}</AppDialog.Title>
 			<AppDialog.Description>{appliesLine}</AppDialog.Description>
 		</AppDialog.Header>
 
-		<AppDialog.Body class="p-0">
+		<AppDialog.Body>
 			<form
 				bind:this={form}
 				id="training-type-form"
@@ -278,7 +278,7 @@
 				}}
 			>
 				<fieldset class="contents" disabled={saving.pending || archiving}>
-					<div class="grid gap-4 px-7 py-6">
+					<div class="grid gap-4 py-5 first:pt-0 last:pb-0">
 						{@render section('Basics')}
 						<div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
 							<Field.Root>
@@ -340,7 +340,7 @@
 						</Field.Root>
 					</div>
 
-					<div class="grid gap-4 px-7 py-6">
+					<div class="grid gap-4 py-5 first:pt-0 last:pb-0">
 						{@render section('Renewal')}
 						<SegmentedFilter.Root
 							label="Renewal"
@@ -432,7 +432,7 @@
 						{/if}
 					</div>
 
-					<div class="grid gap-4 px-7 py-6">
+					<div class="grid gap-4 py-5 first:pt-0 last:pb-0">
 						{@render section('Who needs it', `${matches.matched.length} of ${personnel.length} personnel`)}
 						<SegmentedFilter.Root
 							label="Who needs it"
@@ -496,7 +496,7 @@
 						{/if}
 					</div>
 
-					<div class="grid gap-4 px-7 py-6">
+					<div class="grid gap-4 py-5 first:pt-0 last:pb-0">
 						{@render section('Exemptions')}
 						<Field.Root orientation="horizontal" class="items-start">
 							<Checkbox id="type-exemptions" bind:checked={draft.canBeExempted} />
@@ -511,7 +511,7 @@
 					</div>
 
 					{#if error}
-						<div class="px-7 py-4">
+						<div class="py-4 last:pb-0">
 							<Alert.Root variant="destructive" role="alert">
 								<Alert.Description class="text-current">{error}</Alert.Description>
 							</Alert.Root>
@@ -521,7 +521,7 @@
 			</form>
 		</AppDialog.Body>
 
-		<AppDialog.Footer class="items-center border-t px-7 py-4 sm:justify-between">
+		<AppDialog.Footer class="sm:justify-between">
 			{#if type}
 				<Button
 					variant="link"

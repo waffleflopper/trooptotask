@@ -154,7 +154,7 @@
 	{#if stale && status === 'ready'}
 		<div class="flex items-center gap-2 border-t px-3.5 py-2" role="status">
 			<p class="text-[13px] text-muted-foreground">These counts may miss the latest change.</p>
-			<Button variant="ghost" size="xs" class="ml-auto" onclick={onRetry}>Refresh</Button>
+			<Button variant="ghost" size="sm" class="ml-auto" onclick={onRetry}>Refresh</Button>
 		</div>
 	{/if}
 	<p class="border-t px-3.5 py-2.5 text-[13px] text-muted-foreground">

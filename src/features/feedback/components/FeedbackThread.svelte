@@ -21,7 +21,7 @@
 			<p class="font-mono text-[11px] leading-4 tracking-[0.04em] text-muted-foreground uppercase">
 				<span class="font-semibold {TONE[reply.author].name}">{labels[reply.author]}</span> · {formatSent(reply.sentAt)}
 			</p>
-			<p class="text-base leading-[25px] break-words whitespace-pre-wrap">{reply.body}</p>
+			<p class="text-sm leading-[25px] break-words whitespace-pre-wrap">{reply.body}</p>
 		</li>
 	{/each}
 </ol>

@@ -43,7 +43,7 @@
 		<ul class="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-6" aria-label="Days away by status">
 			{#each report.byStatus as status (status.statusTypeId)}
 				<li class="min-w-0">
-					<p class="font-heading text-2xl leading-none font-bold">{percent(status.share)}</p>
+					<p class="font-heading text-3xl leading-none font-bold">{percent(status.share)}</p>
 					<p class="mt-1 font-mono text-[11px] text-muted-foreground [overflow-wrap:anywhere]">
 						{statusName(status.statusTypeId)} · {status.days} d
 					</p>
@@ -68,7 +68,7 @@
 					class="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)_3.25rem] items-center gap-x-3 gap-y-1 py-1.5 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_3.5rem]"
 				>
 					<div class="min-w-0" style="padding-left: {row.level}rem">
-						<p class="truncate font-serif text-[15px] font-medium">{row.label}</p>
+						<p class="truncate font-body text-[15px] font-medium">{row.label}</p>
 						<p class="font-mono text-[11px] text-muted-foreground">
 							{row.people}
 							{row.people === 1 ? 'person' : 'people'}
@@ -87,7 +87,7 @@
 							.map((status) => `${statusName(status.statusTypeId)} ${perPerson(status.perPerson)}`)
 							.join(', ') || 'none'}"
 					/>
-					<p class="text-right font-heading text-lg leading-none font-bold">{perPerson(row.perPerson)}</p>
+					<p class="text-right font-heading text-xl leading-none font-bold">{perPerson(row.perPerson)}</p>
 				</li>
 			{/each}
 		</ul>

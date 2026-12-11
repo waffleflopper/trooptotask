@@ -23,7 +23,7 @@
 	<div class="overflow-hidden rounded-md border" data-testid="banner-preview">
 		<AnnouncementBannerRow {announcement} preview>
 			{#snippet action()}
-				<Button type="button" variant="ghost" size="xs" class="shrink-0" tabindex={-1} aria-hidden="true">
+				<Button type="button" variant="ghost" size="sm" class="shrink-0" tabindex={-1} aria-hidden="true">
 					<XIcon aria-hidden="true" class="size-3" />
 					Dismiss
 				</Button>

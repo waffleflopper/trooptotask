@@ -56,7 +56,7 @@
 				class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-b border-border py-3 md:gap-y-0 {COLUMNS}"
 			>
 				<div class="col-start-1 row-start-1 min-w-0 md:col-auto md:row-auto">
-					<p class="truncate font-serif text-[15px] font-medium">{entry.person.rank} {entry.person.lastName}</p>
+					<p class="truncate font-body text-[15px] font-medium">{entry.person.rank} {entry.person.lastName}</p>
 					<p class="truncate font-mono text-[11px] text-muted-foreground">
 						{[entry.person.groupName, `here ${entry.presentDays} d`].filter(Boolean).join(' · ')}
 					</p>
@@ -107,7 +107,7 @@
 			{scale === 1 ? 'duty' : 'duties'}
 		</p>
 		{#if people.length > ROWS_SHOWN}
-			<Button type="button" variant="link" size="xs" aria-expanded={expanded} onclick={() => (expanded = !expanded)}>
+			<Button type="button" variant="link" size="sm" aria-expanded={expanded} onclick={() => (expanded = !expanded)}>
 				{expanded ? 'Show fewer' : `Show all ${people.length}`}
 			</Button>
 		{/if}

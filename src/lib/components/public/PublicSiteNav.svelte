@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { cn } from '$lib/utils';
-	import PublicButton from './PublicButton.svelte';
+	import { Button } from '$lib/components/ui/button';
 	import { monoLabel, pageGutter } from './layout';
 
 	interface Props {
@@ -20,16 +20,16 @@
 	]);
 
 	const linkClass =
-		'no-underline transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-chrome-accent max-sm:tracking-[0.08em]';
+		'no-underline transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring max-sm:tracking-[0.08em]';
 </script>
 
-<nav aria-label="Primary" class="sticky top-0 z-100 bg-chrome">
+<nav aria-label="Primary" data-theme="dark" class="sticky top-0 z-100">
 	<div class={pageGutter}>
-		<div class="flex h-20 items-center justify-between gap-4 border-b border-chrome-border sm:gap-6">
+		<div class="flex h-20 items-center justify-between gap-4 border-b border-border sm:gap-6">
 			<div class="flex items-center gap-14">
 				<a
 					href={resolve('/')}
-					class="font-heading text-lg leading-[22px] font-bold tracking-[0.02em] text-chrome-text uppercase no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-chrome-accent"
+					class="font-heading text-xl leading-[22px] font-bold tracking-[0.02em] text-foreground uppercase no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
 					>TroopToTask</a
 				>
 				<ul class="m-0 flex list-none gap-6 p-0 max-[900px]:hidden xl:gap-8">
@@ -41,7 +41,7 @@
 								class={cn(
 									monoLabel,
 									linkClass,
-									link.current ? 'text-chrome-accent' : 'text-chrome-text-muted hover:text-chrome-text'
+									link.current ? 'text-accent-text' : 'text-muted-foreground hover:text-foreground'
 								)}>{link.label}</a
 							>
 						</li>
@@ -51,12 +51,12 @@
 
 			<div class="flex shrink-0 items-center gap-4 sm:gap-6">
 				{#if signedIn}
-					<PublicButton href={resolve('/dashboard?show=all')} size="sm">Dashboard</PublicButton>
+					<Button href={resolve('/dashboard?show=all')} variant="accent" size="lg">Dashboard</Button>
 				{:else}
-					<a href={resolve('/auth/login')} class={cn(monoLabel, linkClass, 'text-chrome-text hover:text-chrome-accent')}
+					<a href={resolve('/auth/login')} class={cn(monoLabel, linkClass, 'text-foreground hover:text-accent-text')}
 						>Sign In</a
 					>
-					<PublicButton href={resolve('/auth/request-access')} size="sm">Request Access</PublicButton>
+					<Button href={resolve('/auth/request-access')} variant="accent" size="lg">Request Access</Button>
 				{/if}
 			</div>
 		</div>

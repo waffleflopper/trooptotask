@@ -296,12 +296,8 @@
 		onkeydown={stepWithArrows}
 		onCloseAutoFocus={(event) => event.preventDefault()}
 	>
-		<AppDialog.Header eyebrow={`Training record · ${group}`} class="border-b pr-12 pb-4">
-			<AppDialog.Title
-				class="font-heading text-3xl leading-8 font-extrabold uppercase focus-visible:outline-none"
-				tabindex={-1}
-				bind:ref={titleElement}
-			>
+		<AppDialog.Header eyebrow={`Training record · ${group}`}>
+			<AppDialog.Title class="focus-visible:outline-none" tabindex={-1} bind:ref={titleElement}>
 				{person.rank}
 				{person.firstName}
 				{person.lastName}
@@ -331,7 +327,7 @@
 			{/if}
 		</AppDialog.Header>
 
-		<AppDialog.Body class="flex flex-col gap-6 px-4 py-4" bind:ref={bodyElement}>
+		<AppDialog.Body class="flex flex-col gap-6" bind:ref={bodyElement}>
 			{#if saveError}
 				<Alert.Root variant="destructive">
 					<Alert.Title>Training record was not saved</Alert.Title>
@@ -400,7 +396,7 @@
 			{/if}
 		</AppDialog.Body>
 
-		<AppDialog.Footer class="items-center border-t px-4 py-3 sm:justify-between">
+		<AppDialog.Footer class="sm:justify-between">
 			<div class="flex items-center gap-1">
 				<Button
 					variant="ghost"

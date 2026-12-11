@@ -36,7 +36,7 @@
 	}
 </script>
 
-<AppDialog.Root open voice="editorial" busy={pending} closeBlocked={dirty && !unlinked} {onClose}>
+<AppDialog.Root open busy={pending} closeBlocked={dirty && !unlinked} {onClose}>
 	<AppDialog.Content size="wide">
 		<AppDialog.Header>
 			<AppDialog.Title>New GitHub issue</AppDialog.Title>

@@ -344,7 +344,7 @@
 				</p>
 			{:else}
 				{#if matchResult.exact.length > 0}
-					<h3 class="text-base font-semibold">
+					<h3 class="text-xl font-semibold">
 						<span class="font-bold">{matchResult.exact.length}</span>
 						exact {matchResult.exact.length === 1 ? 'match' : 'matches'} will be removed
 					</h3>

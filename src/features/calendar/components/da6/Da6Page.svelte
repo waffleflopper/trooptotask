@@ -107,7 +107,7 @@
 	{:else if !view.sheets.length}
 		<Empty.Root class="min-h-64 border bg-card">
 			<Empty.Header>
-				<h2 class="text-lg font-semibold">No duty days in {monthTitle(month)}</h2>
+				<h2 class="text-xl font-semibold">No duty days in {monthTitle(month)}</h2>
 				<Empty.Description>
 					This DA 6 shows a column for each day someone is assigned {view.roster.name}.
 				</Empty.Description>

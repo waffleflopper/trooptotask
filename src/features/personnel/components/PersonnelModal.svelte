@@ -162,7 +162,7 @@
 		>{/if}
 {/snippet}
 
-<AppDialog.Root open voice="form" busy={isSaving} closeBlocked={dirty} {onClose}>
+<AppDialog.Root open busy={isSaving} closeBlocked={dirty} {onClose}>
 	<AppDialog.Content
 		size="wide"
 		narrow="sheet"
@@ -178,12 +178,12 @@
 			<AppDialog.Description>Rank and name are all you need. Everything else can wait.</AppDialog.Description>
 		</AppDialog.Header>
 
-		<AppDialog.Body class="py-0">
+		<AppDialog.Body>
 			<form id="personnel-form" novalidate onsubmit={handleSubmit}>
 				{#if failure}
 					<Alert.Root
 						variant="destructive"
-						class="mt-5"
+						class="mb-5"
 						{@attach (alert) => alert.scrollIntoView({ block: 'nearest' })}
 					>
 						{#if failure.confirmed}
@@ -202,7 +202,7 @@
 					<div
 						role="group"
 						aria-labelledby="person-section-who"
-						class="grid gap-4 border-b py-5 sm:grid-cols-[132px_minmax(0,1fr)] sm:gap-6"
+						class="grid gap-4 border-b pb-5 sm:grid-cols-[132px_minmax(0,1fr)] sm:gap-6"
 					>
 						{@render sectionLabel('who', 'Who', true)}
 						<div class="grid gap-3.5">
@@ -311,7 +311,7 @@
 					<div
 						role="group"
 						aria-labelledby="person-section-placement"
-						class="grid gap-4 py-5 sm:grid-cols-[132px_minmax(0,1fr)] sm:gap-6"
+						class="grid gap-4 pt-5 sm:grid-cols-[132px_minmax(0,1fr)] sm:gap-6"
 					>
 						{@render sectionLabel('placement', 'Placement', false)}
 						{#if noGroups}

@@ -427,7 +427,7 @@
 										<Button
 											type="button"
 											variant="ghost"
-											size="xs"
+											size="sm"
 											disabled={fieldsLocked}
 											onclick={() => removeParagraph(index)}
 											aria-label={`Remove paragraph ${index + 1}`}
@@ -438,7 +438,7 @@
 											<Button
 												type="button"
 												variant="ghost"
-												size="icon-xs"
+												size="icon-sm"
 												disabled={fieldsLocked || index === 0}
 												onclick={() => moveParagraph(index, -1)}
 												aria-label={`Move paragraph ${index + 1} up`}
@@ -448,7 +448,7 @@
 											<Button
 												type="button"
 												variant="ghost"
-												size="icon-xs"
+												size="icon-sm"
 												disabled={fieldsLocked || index === paragraphs.length - 1}
 												onclick={() => moveParagraph(index, 1)}
 												aria-label={`Move paragraph ${index + 1} down`}

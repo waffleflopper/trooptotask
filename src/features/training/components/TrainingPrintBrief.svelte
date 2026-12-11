@@ -96,7 +96,7 @@
 					<h2 class="font-heading text-[30px] leading-[30px] font-bold tracking-[-0.01em] [overflow-wrap:anywhere]">
 						{report.organizationName}
 					</h2>
-					<p class="font-serif text-[12.5px] leading-4">
+					<p class="font-body text-[12.5px] leading-4">
 						{count(bottomLine.soldierCount, 'soldier')} · as of {bottomLine.asOfLabel} · forecast through {horizonEnd}
 						({input.horizonDays} days) · goal {goal}%
 					</p>
@@ -125,7 +125,7 @@
 									: 'No applicable requirements.'}
 							{/if}
 						</h3>
-						<p class="font-serif text-[12.5px] leading-[17px]">
+						<p class="font-body text-[12.5px] leading-[17px]">
 							{#if !hasTypes}
 								{input.viewId ? 'Choose another view.' : 'Create training types first.'}
 							{:else}
@@ -159,8 +159,8 @@
 									</p>
 								</div>
 							</div>
-							<p class="font-serif text-[12.5px] leading-[17px]">{bottomLine.sentence}</p>
-							<dl class="border-t border-foreground font-serif text-[12px] leading-4" aria-label="Requirement counts">
+							<p class="font-body text-[12.5px] leading-[17px]">{bottomLine.sentence}</p>
+							<dl class="border-t border-foreground font-body text-[12px] leading-4" aria-label="Requirement counts">
 								{#each counts as item, index (item.label)}
 									<div
 										class={[
@@ -231,7 +231,7 @@
 													<td class="py-0.5 font-heading text-[13px] font-extrabold">{index + 1}</td>
 													<th
 														scope="row"
-														class="py-0.5 pr-3 text-left font-serif text-[12px] leading-4 font-normal [overflow-wrap:anywhere]"
+														class="py-0.5 pr-3 text-left font-body text-[12px] leading-4 font-normal [overflow-wrap:anywhere]"
 													>
 														{risk.name}
 													</th>
@@ -280,7 +280,7 @@
 											<h4 class="font-heading text-[16px] leading-[18px] font-semibold [overflow-wrap:anywhere]">
 												{area.title}
 											</h4>
-											<p class="font-serif text-[12px] leading-4">{area.body}</p>
+											<p class="font-body text-[12px] leading-4">{area.body}</p>
 											<p
 												class="border border-foreground px-[7px] py-[3px] font-mono text-[9.5px] leading-[13px] tracking-[0.03em]"
 											>
@@ -297,7 +297,7 @@
 								{/each}
 							</ol>
 						{:else}
-							<p class="font-serif text-[12.5px] leading-[17px]">{briefing.focus.emptyMessage}</p>
+							<p class="font-body text-[12.5px] leading-[17px]">{briefing.focus.emptyMessage}</p>
 						{/if}
 					</section>
 				{/if}

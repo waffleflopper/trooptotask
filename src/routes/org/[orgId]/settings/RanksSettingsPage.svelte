@@ -307,7 +307,7 @@
 	{@const custom = key === CUSTOM_KEY}
 	<section aria-labelledby="{key}-heading" class="grid gap-3 border-b py-4.5">
 		<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-			<h3 id="{key}-heading" class="font-heading text-lg leading-[22px] font-bold">{label}</h3>
+			<h3 id="{key}-heading" class="font-heading text-xl leading-[22px] font-bold">{label}</h3>
 			<p class="flex-1 font-mono text-xs text-muted-foreground">{detail}</p>
 			{#if canManage}
 				<div class="flex items-center gap-4 @max-md:basis-full">

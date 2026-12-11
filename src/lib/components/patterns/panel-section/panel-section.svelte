@@ -10,7 +10,7 @@
 	aria-labelledby="{id}-title"
 >
 	<div class="flex items-baseline gap-3">
-		<h2 id="{id}-title" class="flex-1 font-heading text-lg leading-[22px] font-bold sm:text-xl sm:leading-6">
+		<h2 id="{id}-title" class="flex-1 font-heading text-xl leading-6 font-bold">
 			{title}
 		</h2>
 		{@render aside?.()}

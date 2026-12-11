@@ -49,7 +49,7 @@
 		class={[
 			'relative flex h-full min-w-0 flex-1 items-center gap-1.5 px-1.5 no-underline',
 			hosted
-				? 'overflow-hidden bg-chrome text-chrome-text'
+				? 'overflow-hidden bg-primary text-primary-foreground'
 				: 'border border-dashed border-muted-foreground/60 text-muted-foreground',
 			!value.continuesBefore && 'rounded-l-[3px]',
 			!value.continuesAfter && 'rounded-r-[3px]',
@@ -68,7 +68,8 @@
 			style:max-width={titleWidth}>{value.title}{value.host === null ? '' : ` · ${value.host}`}</span
 		>
 		{#if hosted && value.taskings > 0}
-			<span aria-hidden="true" class="shrink-0 font-mono text-[9px] leading-3 text-chrome-accent">{value.taskings}</span
+			<span aria-hidden="true" class="shrink-0 font-mono text-[9px] leading-3 text-primary-foreground/70"
+				>{value.taskings}</span
 			>
 		{/if}
 	</ProjectionMarker>

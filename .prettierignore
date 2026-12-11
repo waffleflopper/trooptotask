@@ -13,7 +13,6 @@ supabase/seed.sql
 
 # Generated
 src/lib/server/database.types.ts
-eslint-suppressions.json
 supabase/current-schema.sql
 .vercel/
 .env*

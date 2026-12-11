@@ -10,7 +10,7 @@ The app looked inconsistent because every feature invented its own sizes, button
 
 1. Use an existing variant, size, token or scale class.
 2. If nothing fits, conform. Take the standard look and accept the visual change. Small shifts are fine. Overflow, clipping, misalignment and unreadable contrast are bugs, so fix those by truncating, abbreviating or wrapping.
-3. Never add an entry to `eslint-suppressions.json`. It only shrinks.
+3. Never suppress a violation with a disable comment or a suppressions file.
 4. Never add a variant, size, class exception or lint override without Robert's approval.
 
 Every PR that changes a screen carries before and after screenshots.
@@ -70,7 +70,6 @@ Every exception is in `eslint.config.js`. This is the complete list.
 | `no-arbitrary-values` allows `*calc(*` and `*var(*`                                                                                           | Computed and token-driven values have no scale equivalent.                                                                              |
 | `no-unknown-classes` allows `cn-*`, `toaster`, `calendar`, `calendar-body`, `calendar-grid`, `virtual-row`, `virtual-row--*`, `personnel-row` | Marker classes from shadcn-svelte components and svelte-sonner, and hooks that verify-trooptotask recipes select on. None carry styles. |
 | `no-restyle`, `no-arbitrary-values` and `require-static-classes` are off in `src/lib/components/ui/**`                                        | Components own their appearance.                                                                                                        |
-| `eslint-suppressions.json`                                                                                                                    | Temporary baseline of old violations. Burn-down PRs shrink it and a final PR deletes it.                                                |
 
 ## Proposing a new exception
 

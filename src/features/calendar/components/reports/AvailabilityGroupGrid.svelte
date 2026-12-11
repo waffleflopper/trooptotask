@@ -1,6 +1,5 @@
 <script lang="ts" module>
 	const TOTAL_ROW_ID = 'total';
-	const HEADER_CLASS = 'font-mono text-[11px] font-normal uppercase tracking-[0.08em] text-muted-foreground';
 	const TIER = { success: 'not-applicable', warning: 'caution', destructive: 'danger' } as const;
 	const TONE = { success: 'good', warning: 'caution', destructive: 'danger' } as const;
 </script>
@@ -53,6 +52,7 @@
 		]),
 		totalRow
 	]);
+	const lowestColumn: OperationalMatrixColumn = { id: 'lowest', label: 'Lowest' };
 	const columns = $derived<OperationalMatrixColumn[]>(
 		readiness.dates.map((date) => ({ id: date, label: String(Number(date.slice(8))) }))
 	);
@@ -73,25 +73,17 @@
 
 <OperationalMatrix.Root {rows} {columns} selectedCell={null}>
 	<OperationalMatrix.Viewport ariaLabel="Group availability by day">
-		<OperationalMatrix.Table ariaLabel="Group availability by day" variant="heat">
+		<OperationalMatrix.Table ariaLabel="Group availability by day" class="min-w-max">
 			<OperationalMatrix.Header>
 				<OperationalMatrix.HeaderRow>
-					<OperationalMatrix.CornerCell
-						class="sticky left-0 z-10 w-28 min-w-28 sm:w-[170px] sm:min-w-[170px] bg-background pb-2 text-left {HEADER_CLASS}"
-					>
+					<OperationalMatrix.CornerCell sticky class="w-28 min-w-28 sm:w-42.5 sm:min-w-42.5">
 						Group
 					</OperationalMatrix.CornerCell>
-					<th scope="col" class="w-16 min-w-16 pb-2 px-1 text-right sm:w-24 sm:min-w-24 sm:px-2 {HEADER_CLASS}"
-						>Lowest</th
-					>
+					<OperationalMatrix.ColumnHeader column={lowestColumn} class="w-16 min-w-16 sm:w-24 sm:min-w-24" />
 					{#each columns as column (column.id)}
-						<OperationalMatrix.ColumnHeader
-							{column}
-							aria-label={formatWeekdayDayMonth(column.id)}
-							class="min-w-5 px-0 pb-2 text-center {HEADER_CLASS} {column.id === selectedDate
-								? 'font-semibold text-foreground'
-								: ''}"
-						/>
+						<OperationalMatrix.ColumnHeader {column} aria-label={formatWeekdayDayMonth(column.id)}>
+							<span class={column.id === selectedDate ? 'text-foreground' : undefined}>{column.label}</span>
+						</OperationalMatrix.ColumnHeader>
 					{/each}
 				</OperationalMatrix.HeaderRow>
 			</OperationalMatrix.Header>
@@ -99,32 +91,27 @@
 				{#each rows as row (row.id)}
 					{@const total = row.id === TOTAL_ROW_ID}
 					{@const lowest = lowestCell(row.source.cells)}
-					<OperationalMatrix.Row
-						{row}
-						data-sub-group-row={row.subGroupRow || undefined}
-						class={total ? '[&>*]:border-t-2 [&>*]:border-foreground [&>*]:pt-1.5' : undefined}
-					>
-						<OperationalMatrix.RowHeader
-							{row}
-							sticky
-							class="sticky left-0 z-10 bg-background pr-3 text-left align-middle"
-							style="padding-left: {row.level}rem"
-						>
-							<span class="block font-body text-[15px] font-medium">{row.label}</span>
-							<span class="block font-mono text-[11px] text-muted-foreground">{peopleLabel(row.source)}</span>
+					<OperationalMatrix.Row {row} data-sub-group-row={row.subGroupRow || undefined}>
+						<OperationalMatrix.RowHeader {row} sticky>
+							<span class="block pl-(--row-indent)" style:--row-indent="{row.level}rem">
+								<span class={['block font-body text-sm', total ? 'font-semibold' : 'font-medium']}>{row.label}</span>
+								<span class="block font-mono text-xs text-muted-foreground">{peopleLabel(row.source)}</span>
+							</span>
 						</OperationalMatrix.RowHeader>
-						<td class="px-1 text-right align-middle sm:px-2">
+						<OperationalMatrix.Cell {row} column={lowestColumn} readOnly>
 							{#if lowest}
-								<span class={['block font-heading text-xl font-bold', readinessBandTone[TONE[readinessTone(lowest)]]]}
-									>{lowest.availablePercent}%</span
-								>
-								{#if readinessTone(lowest) !== 'success'}
-									<span class="block font-mono text-[11px] text-muted-foreground uppercase"
-										>{formatDayMonth(lowest.date)}</span
+								<span class="w-full px-1 text-right sm:px-2">
+									<span class={['block font-heading text-xl font-bold', readinessBandTone[TONE[readinessTone(lowest)]]]}
+										>{lowest.availablePercent}%</span
 									>
-								{/if}
+									{#if readinessTone(lowest) !== 'success'}
+										<span class="block font-mono text-xs text-muted-foreground uppercase"
+											>{formatDayMonth(lowest.date)}</span
+										>
+									{/if}
+								</span>
 							{/if}
-						</td>
+						</OperationalMatrix.Cell>
 						{#each row.source.cells as cell, index (cell.date)}
 							{@const tone = readinessTone(cell)}
 							<OperationalMatrix.Cell
@@ -133,15 +120,16 @@
 								selected={cell.date === selectedDate}
 								ariaLabel={cellLabel(row.source, cell)}
 								onSelect={() => onSelect(cell.date)}
-								class="p-0"
 							>
-								<ReadinessBand.Cell
-									palette="semantic"
-									size="dense"
-									tier={TIER[tone]}
-									percent={cell.availablePercent}
-									label={tone === 'success' ? '' : String(cell.availablePercent)}
-								/>
+								<span class="flex size-full items-center justify-center">
+									<ReadinessBand.Cell
+										palette="semantic"
+										size="dense"
+										tier={TIER[tone]}
+										percent={cell.availablePercent}
+										label={tone === 'success' ? '' : String(cell.availablePercent)}
+									/>
+								</span>
 							</OperationalMatrix.Cell>
 						{/each}
 					</OperationalMatrix.Row>

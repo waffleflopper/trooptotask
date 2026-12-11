@@ -5,7 +5,6 @@
 
 	type Props = HTMLAttributes<HTMLDivElement> & {
 		ariaLabel: string;
-		maxHeight?: string;
 		virtualized?: boolean;
 		onViewportHeightChange?: (height: number) => void;
 		children?: Snippet;
@@ -13,7 +12,6 @@
 
 	let {
 		ariaLabel,
-		maxHeight,
 		virtualized = false,
 		onViewportHeightChange,
 		children,
@@ -32,8 +30,7 @@
 	data-slot="operational-matrix-viewport"
 	data-matrix-viewport
 	data-virtualized={virtualized || undefined}
-	class={cn('w-full min-w-0 overflow-auto', className)}
-	style:max-height={maxHeight}
+	class={cn('w-full min-w-0 overflow-auto rounded-lg border border-border bg-card', className)}
 	bind:clientHeight={null, handleClientHeightChange}
 	{...restProps}
 >

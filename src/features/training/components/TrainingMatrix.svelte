@@ -289,15 +289,15 @@
 	);
 
 	const ROW_HEIGHT_REM = 2.5;
-	const ROW_BORDER_PX = 1;
+	const GROUP_BORDER_PX = 1;
 	const GROUP_HEIGHT_REM = 2;
 	const FALLBACK_VIEWPORT_HEIGHT = 640;
 	const OVERSCAN_ROWS = 8;
 	const HEADER_ROW_COUNT = 1;
 
 	let remPx = $state(16);
-	const rowHeight = $derived(ROW_HEIGHT_REM * remPx + ROW_BORDER_PX);
-	const groupHeight = $derived(GROUP_HEIGHT_REM * remPx);
+	const rowHeight = $derived(ROW_HEIGHT_REM * remPx);
+	const groupHeight = $derived(GROUP_HEIGHT_REM * remPx + GROUP_BORDER_PX);
 
 	onMount(() => {
 		remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -435,12 +435,8 @@
 {/snippet}
 
 {#snippet matrixRow(row: MatrixRow, virtualIndex: number)}
-	<OperationalMatrix.Row {row} virtualIndex={virtualIndex + HEADER_ROW_COUNT} class="bg-card hover:bg-muted/20">
-		<OperationalMatrix.RowHeader
-			{row}
-			sticky
-			class="sticky left-0 z-10 w-48 min-w-32 max-w-48 border border-border bg-card px-2 py-1.5 text-left align-middle sm:min-w-48 sm:px-3"
-		>
+	<OperationalMatrix.Row {row} virtualIndex={virtualIndex + HEADER_ROW_COUNT}>
+		<OperationalMatrix.RowHeader {row} sticky class="w-48 min-w-32 max-w-48 sm:min-w-48">
 			{@const tag = departureTags.get(row.id)}
 			{#if onPersonClick}
 				<Button
@@ -482,7 +478,7 @@
 				{column}
 				ariaLabel={`${row.meta.person.lastName} ${column.label}: ${getCellStatusLabel(cell.statusInfo)}`}
 				onSelect={onRecord ? () => openRecord(row.meta.person, column.meta.type) : undefined}
-				class="min-w-28 bg-card sm:min-w-32"
+				class="min-w-28 sm:min-w-32"
 			>
 				<TrainingMatrixCell
 					status={cell.statusInfo.status}
@@ -502,7 +498,7 @@
 	<OperationalMatrix.Root
 		rows={matrixRows}
 		columns={matrixColumns}
-		class="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-2"
+		class="h-full min-h-0 grid-rows-[auto_minmax(0,1fr)]"
 	>
 		<div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
 			<div class="flex min-w-0 flex-wrap items-baseline gap-x-3">
@@ -537,7 +533,7 @@
 
 		<OperationalMatrix.Viewport
 			ariaLabel="Training matrix viewport"
-			class="h-full min-h-0 rounded-lg border border-border bg-card"
+			class="h-full min-h-0"
 			virtualized
 			onViewportHeightChange={(height) => (measuredViewportHeight = height)}
 			onscroll={(event) => (scrollTop = event.currentTarget.scrollTop)}
@@ -547,19 +543,15 @@
 			<OperationalMatrix.Table
 				ariaLabel="Training status matrix"
 				aria-rowcount={virtualItems.length + HEADER_ROW_COUNT}
-				class="min-w-max table-fixed text-sm [&_[data-matrix-column-header]]:border [&_[data-matrix-column-header]]:border-border [&_[data-matrix-column-header]]:bg-muted [&_[data-matrix-cell]]:h-10 [&_[data-matrix-cell]]:border [&_[data-matrix-cell]]:border-border [&_[data-matrix-cell]]:p-0 [&_[data-slot=operational-matrix-cell-content]]:flex [&_[data-slot=operational-matrix-cell-content]]:h-10 [&_[data-slot=operational-matrix-cell-content]]:w-full [&_[data-slot=operational-matrix-cell-trigger]]:flex [&_[data-slot=operational-matrix-cell-trigger]]:h-10 [&_[data-slot=operational-matrix-cell-trigger]]:w-full [&_[data-slot=operational-matrix-cell-trigger]]:focus-visible:outline-hidden [&_[data-slot=operational-matrix-cell-trigger]]:focus-visible:ring-2 [&_[data-slot=operational-matrix-cell-trigger]]:focus-visible:ring-ring [&_[data-slot=operational-matrix-cell-trigger]]:focus-visible:ring-inset [&_[data-selected=true]]:ring-2 [&_[data-selected=true]]:ring-foreground [&_[data-selected=true]]:ring-inset"
+				class="min-w-max table-fixed"
 			>
 				<OperationalMatrix.Header>
 					<OperationalMatrix.HeaderRow aria-rowindex={1}>
-						<OperationalMatrix.CornerCell
-							sticky
-							class="sticky left-0 top-0 z-30 w-32 min-w-32 bg-muted px-2 py-1.5 text-left align-bottom sm:w-48 sm:min-w-48 sm:px-3"
-							aria-sort={ariaSort('name')}
-						>
+						<OperationalMatrix.CornerCell sticky class="w-32 min-w-32 sm:w-48 sm:min-w-48" aria-sort={ariaSort('name')}>
 							<Button
 								variant="ghost"
 								size="none"
-								class="gap-2 font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
+								class="gap-2 font-mono text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase"
 								onclick={() => table.toggleSort('name')}
 							>
 								<span>Personnel<span aria-hidden="true">{sortIndicator('name')}</span></span>
@@ -570,7 +562,7 @@
 							<OperationalMatrix.ColumnHeader
 								{column}
 								sticky
-								class="sticky top-0 z-20 h-16 w-28 min-w-28 bg-muted px-1.5 text-center sm:w-32 sm:min-w-32"
+								class="h-16 w-28 min-w-28 sm:w-32 sm:min-w-32"
 								aria-sort={ariaSort(column.id)}
 							>
 								<Button
@@ -585,11 +577,11 @@
 											style:background-color={column.meta.color}
 											aria-hidden="true"
 										></span>
-										<span class="line-clamp-2 text-xs font-bold normal-case tracking-normal text-foreground">
+										<span class="line-clamp-2 font-sans text-xs font-bold normal-case tracking-normal text-foreground">
 											{column.label}<span aria-hidden="true">{sortIndicator(column.id)}</span>
 										</span>
 									</span>
-									<span class="font-mono text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+									<span class="font-mono text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase">
 										{getColumnIntervalLabel(column.meta.type)}
 									</span>
 								</Button>
@@ -629,7 +621,7 @@
 								group={item.group}
 								columnSpan={1}
 								virtualIndex={item.virtualIndex + HEADER_ROW_COUNT}
-								class="h-8 bg-muted [&_th]:sticky [&_th]:left-0 [&_th]:z-10 [&_th]:w-32 [&_th]:min-w-32 [&_th]:bg-muted [&_th]:px-2 [&_th]:py-0 [&_th]:text-left sm:[&_th]:w-48 sm:[&_th]:min-w-48 sm:[&_th]:px-3"
+								class="h-8"
 							>
 								<div
 									class="flex items-center gap-2"
@@ -657,7 +649,7 @@
 									{#if gaps && goalPercent !== null}
 										<span
 											class={[
-												'ml-auto shrink-0 font-mono text-[11px] font-semibold tabular-nums',
+												'ml-auto shrink-0 font-mono text-xs font-semibold tabular-nums',
 												readinessBandTone[BRIEFING_BAND_TIER[gaps.readiness.band]]
 											]}
 										>

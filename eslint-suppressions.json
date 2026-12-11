@@ -543,17 +543,6 @@
       "count": 10
     }
   },
-  "src/features/calendar/components/reports/AvailabilityGroupGrid.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 7
-    },
-    "shadcn/no-inline-styles": {
-      "count": 1
-    },
-    "shadcn/no-restyle": {
-      "count": 24
-    }
-  },
   "src/features/calendar/components/reports/AvailabilityLens.svelte": {
     "shadcn/no-arbitrary-values": {
       "count": 3
@@ -770,13 +759,13 @@
   },
   "src/features/critical-tasks/components/IctMatrix.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 16
+      "count": 7
     },
     "shadcn/no-inline-styles": {
       "count": 4
     },
     "shadcn/no-restyle": {
-      "count": 57
+      "count": 4
     }
   },
   "src/features/critical-tasks/components/IctPersonnelDetailPage.svelte": {
@@ -794,10 +783,10 @@
   },
   "src/features/critical-tasks/components/IctReadinessMatrixTable.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 3
+      "count": 2
     },
     "shadcn/no-restyle": {
-      "count": 12
+      "count": 2
     }
   },
   "src/features/critical-tasks/components/IctReadinessTrendChart.svelte": {
@@ -1070,10 +1059,10 @@
   },
   "src/features/onboarding/components/OnboardingMatrixGrid.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 2
+      "count": 1
     },
     "shadcn/no-restyle": {
-      "count": 39
+      "count": 3
     }
   },
   "src/features/onboarding/components/OnboardingMatrixPopover.svelte": {
@@ -1752,13 +1741,13 @@
   },
   "src/features/training/components/TrainingMatrix.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 8
+      "count": 5
     },
     "shadcn/no-inline-styles": {
       "count": 5
     },
     "shadcn/no-restyle": {
-      "count": 52
+      "count": 13
     }
   },
   "src/features/training/components/TrainingMatrixCell.svelte": {
@@ -1839,13 +1828,7 @@
   },
   "src/features/training/components/TrainingReportsPage.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 29
-    },
-    "shadcn/no-inline-styles": {
-      "count": 1
-    },
-    "shadcn/no-restyle": {
-      "count": 32
+      "count": 16
     }
   },
   "src/features/training/components/TrainingStatusCell.svelte": {
@@ -2389,11 +2372,6 @@
     }
   },
   "src/lib/components/ui/data-table/data-table-view.svelte": {
-    "shadcn/no-inline-styles": {
-      "count": 1
-    }
-  },
-  "src/lib/components/ui/operational-matrix/viewport.svelte": {
     "shadcn/no-inline-styles": {
       "count": 1
     }

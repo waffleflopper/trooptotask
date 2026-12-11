@@ -1,5 +1,5 @@
 import { itemOffsets, visibleRange } from '$lib/components/ui/virtual-list';
-import type { OperationalMatrixRow, OperationalMatrixRowGroup } from './types.js';
+import type { OperationalMatrixRow, OperationalMatrixRowGroup } from './matrix-types.js';
 
 export type VirtualMatrixItem<Row extends OperationalMatrixRow = OperationalMatrixRow> =
 	| {

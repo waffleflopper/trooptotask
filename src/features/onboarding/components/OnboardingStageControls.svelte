@@ -66,7 +66,7 @@
 				<Button
 					variant="ghost"
 					size="none"
-					class="min-h-8 min-w-0 flex-1 items-start justify-start gap-2 px-1 py-1.5 text-left whitespace-normal"
+					class="min-h-8 min-w-0 flex-1 items-start justify-start text-left whitespace-normal"
 					onclick={() => onSelect(stage)}
 					aria-label={`Set ${step.stepName} to ${stage}`}
 				>

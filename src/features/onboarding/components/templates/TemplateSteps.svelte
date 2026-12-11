@@ -48,7 +48,7 @@
 	}
 </script>
 
-<Card.Root class="gap-0 overflow-hidden p-0">
+<Card.Root class="overflow-hidden">
 	{#if steps.length > 0}
 		<ReorderList {entries} onmove={reorder} aria-label="Steps">
 			{#each steps as step, index (step.id)}

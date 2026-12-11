@@ -185,7 +185,7 @@
 			status={item?.status}
 			standing={item ? `${item.taskCode} · ${describeReadinessStanding(item)}` : undefined}
 		/>
-		<AppDialog.Body class="flex flex-col gap-7">
+		<AppDialog.Body class="flex flex-col">
 			<fieldset class="contents" disabled={saving.pending}>
 				{#if taskId === null}
 					<Field.Root>
@@ -221,7 +221,7 @@
 						</Field.Root>
 						{#if preview}
 							<Alert.Root variant={preview.tone === 'current' ? 'success' : 'destructive'} role="status">
-								<Alert.Description class="text-current">{preview.text}</Alert.Description>
+								<Alert.Description>{preview.text}</Alert.Description>
 							</Alert.Root>
 						{/if}
 						<Field.Root>
@@ -249,7 +249,7 @@
 						</Field.Root>
 						{#if error}
 							<Alert.Root variant="destructive" role="alert">
-								<Alert.Description class="text-current">{error}</Alert.Description>
+								<Alert.Description>{error}</Alert.Description>
 							</Alert.Root>
 						{/if}
 					</form>

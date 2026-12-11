@@ -81,7 +81,7 @@
 
 			<AppDialog.Body>
 				<div class="flex flex-col gap-3">
-					<Card.Root class="p-3">
+					<Card.Root>
 						<Field.Root>
 							<Field.Label for="switch-template-select">New Template</Field.Label>
 							<Select.Root type="single" bind:value={ctx.switchTemplateSelected}>
@@ -131,7 +131,7 @@
 
 			<AppDialog.Body>
 				<div class="flex flex-col gap-3">
-					<Card.Root class="p-3">
+					<Card.Root>
 						<Field.Root>
 							<Field.Label for="assign-template-select">Template</Field.Label>
 							<Select.Root type="single" bind:value={ctx.assignTemplateSelected}>

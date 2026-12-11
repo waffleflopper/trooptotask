@@ -153,10 +153,8 @@
 
 		<AppDialog.Body>
 			<div class="flex flex-col gap-3">
-				<Card.Root class="grid gap-3 p-3">
-					<p class="m-0 eyebrow font-semibold">
-						Assignment
-					</p>
+				<Card.Root class="grid">
+					<p class="m-0 eyebrow font-semibold">Assignment</p>
 					<div class="grid gap-2">
 						<Field.Root>
 							<Field.Label for="template-select">Template</Field.Label>
@@ -179,7 +177,7 @@
 					</div>
 				</Card.Root>
 
-				<Card.Root class="grid gap-3 p-3">
+				<Card.Root class="grid">
 					<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
 						<p class="m-0 eyebrow font-semibold">Members</p>
 						{#if canAddPerson}

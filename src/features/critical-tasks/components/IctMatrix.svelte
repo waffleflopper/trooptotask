@@ -280,8 +280,8 @@
 					<span>RDY</span>
 					<span class="h-1 overflow-hidden rounded bg-muted" aria-hidden="true">
 						<span
-							class={`block h-full ${readinessBarTone[criticalTaskReadinessTier(row.source.readyCount, row.source.applicableCount)]}`}
-							style:width={`${row.source.readinessPercent}%`}
+							class={`block h-full w-(--bar-width) ${readinessBarTone[criticalTaskReadinessTier(row.source.readyCount, row.source.applicableCount)]}`}
+							style:--bar-width={`${row.source.readinessPercent}%`}
 						></span>
 					</span>
 					<span class="text-right text-foreground">{row.source.readinessPercent}%</span>
@@ -357,7 +357,7 @@
 	</div>
 
 	{#if visibleRows.length === 0}
-		<Empty.Root class="rounded-lg border border-border bg-card">
+		<Empty.Root>
 			<Empty.Header>
 				<Empty.Title>No personnel match the current filters.</Empty.Title>
 				<Empty.Description>Clear the search, group or gaps filter to see more personnel.</Empty.Description>
@@ -407,7 +407,11 @@
 				<OperationalMatrix.Body>
 					{#if virtualWindow.topSpacerHeight > 0}
 						<tr aria-hidden="true" data-matrix-spacer="top">
-							<td colspan={totalColumns} style:height={`${virtualWindow.topSpacerHeight}px`}></td>
+							<td
+								colspan={totalColumns}
+								class="h-(--spacer-height)"
+								style:--spacer-height={`${virtualWindow.topSpacerHeight}px`}
+							></td>
 						</tr>
 					{/if}
 					{#each virtualWindow.visibleItems as item (item.key)}
@@ -419,8 +423,9 @@
 								class="h-8"
 							>
 								<span
+									class="pl-(--band-indent)"
 									data-band-level={groupMetaNumber(item.group, 'level')}
-									style:padding-left="{groupMetaNumber(item.group, 'level')}rem">{item.group.label}</span
+									style:--band-indent="{groupMetaNumber(item.group, 'level')}rem">{item.group.label}</span
 								>
 								<span class="ml-2 normal-case tracking-normal">
 									{groupMetaNumber(item.group, 'rowCount')} personnel ({groupMetaNumber(
@@ -435,7 +440,11 @@
 					{/each}
 					{#if virtualWindow.bottomSpacerHeight > 0}
 						<tr aria-hidden="true" data-matrix-spacer="bottom">
-							<td colspan={totalColumns} style:height={`${virtualWindow.bottomSpacerHeight}px`}></td>
+							<td
+								colspan={totalColumns}
+								class="h-(--spacer-height)"
+								style:--spacer-height={`${virtualWindow.bottomSpacerHeight}px`}
+							></td>
 						</tr>
 					{/if}
 				</OperationalMatrix.Body>

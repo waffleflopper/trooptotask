@@ -89,9 +89,7 @@
 
 {#snippet trainingLink()}
 	{#if ctx.canOpenTraining}
-		<Button href={ctx.trainingPageUrl} variant="link" size="none" class="h-auto justify-start p-0 text-sm">
-			Record training
-		</Button>
+		<Button href={ctx.trainingPageUrl} variant="link" size="none" class="h-auto justify-start">Record training</Button>
 	{/if}
 {/snippet}
 
@@ -126,7 +124,7 @@
 			<Button
 				variant="ghost"
 				size="none"
-				class="min-w-0 justify-start p-0 text-left text-sm whitespace-normal wrap-anywhere"
+				class="min-w-0 justify-start text-left whitespace-normal wrap-anywhere"
 				aria-expanded={false}
 				onclick={() => (openCardId = step.id)}
 			>
@@ -206,12 +204,7 @@
 			<Collapsible.Root bind:open={doneOpen}>
 				<Collapsible.Trigger>
 					{#snippet child({ props })}
-						<Button
-							{...props}
-							variant="ghost"
-							size="none"
-							class="w-full items-start justify-start gap-2 py-1 text-left"
-						>
+						<Button {...props} variant="ghost" size="none" class="w-full items-start justify-start text-left">
 							<Check class="mt-0.5 size-4 shrink-0 text-success-foreground" aria-hidden="true" />
 							<span class="min-w-0 flex-1 text-sm whitespace-normal wrap-anywhere text-muted-foreground">
 								{doneSteps.length} done · {doneSteps.map((s) => s.stepName).join(', ')}
@@ -223,7 +216,7 @@
 						</Button>
 					{/snippet}
 				</Collapsible.Trigger>
-				<Collapsible.Content class="grid pt-1">
+				<Collapsible.Content class="grid">
 					{#each doneSteps as step (step.id)}
 						<div class="grid gap-2 border-b border-border py-2 last:border-b-0">
 							<div class="flex items-start gap-2">
@@ -241,7 +234,7 @@
 									<Button
 										variant="ghost"
 										size="none"
-										class="min-w-0 flex-1 justify-start p-0 text-left text-sm whitespace-normal wrap-anywhere text-muted-foreground"
+										class="min-w-0 flex-1 justify-start text-left whitespace-normal wrap-anywhere"
 										aria-expanded={doneExpandedId === step.id}
 										onclick={() => (doneExpandedId = doneExpandedId === step.id ? null : step.id)}
 									>

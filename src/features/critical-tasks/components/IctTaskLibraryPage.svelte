@@ -631,13 +631,11 @@
 									<Button
 										variant="ghost"
 										size="none"
-										class="grid h-auto min-w-0 flex-1 items-start justify-start gap-1 rounded-r-none p-3 text-left font-normal whitespace-normal"
+										class="grid h-auto min-w-0 flex-1 items-start justify-start text-left whitespace-normal"
 										aria-pressed={selectedTaskId === task.id && !creating}
 										onclick={() => selectTask(task.id)}
 									>
-										<span class="eyebrow font-semibold"
-											>{task.taskCode}</span
-										>
+										<span class="eyebrow font-semibold">{task.taskCode}</span>
 										<span class="truncate text-sm font-medium text-foreground">{task.title}</span>
 										<span class="truncate text-xs text-muted-foreground">{formatTaskListMeta(task)}</span>
 									</Button>
@@ -768,9 +766,7 @@
 						<div class="flex flex-col gap-4">
 							<div class="flex items-start justify-between gap-3">
 								<div>
-									<span class="eyebrow font-semibold"
-										>{selectedTask.taskCode}</span
-									>
+									<span class="eyebrow font-semibold">{selectedTask.taskCode}</span>
 									<h3 class="text-xl font-semibold text-foreground">{selectedTask.title}</h3>
 								</div>
 								{#if canManage && !selectedTask.archivedAt}

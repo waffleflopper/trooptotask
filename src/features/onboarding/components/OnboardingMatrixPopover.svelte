@@ -33,9 +33,7 @@
 	{#if step.stepType === 'paperwork'}
 		<OnboardingStageControls {step} {today} {canManage} onSelect={(stage) => ctx.handleStageClick(step, stage)} />
 	{:else if step.stepType === 'training' && !step.completed && ctx.canOpenTraining}
-		<Button href={ctx.trainingPageUrl} variant="link" size="none" class="h-auto justify-start p-0 text-sm">
-			Record training
-		</Button>
+		<Button href={ctx.trainingPageUrl} variant="link" size="none" class="h-auto justify-start">Record training</Button>
 	{:else if step.stepType === 'checkbox' && step.completed && canManage}
 		<Button
 			variant="outline"

@@ -100,11 +100,7 @@
 					onValueChange={setType}
 				>
 					{#each STEP_TYPES as type (type)}
-						<ToggleGroup.Item
-							value={type}
-							aria-label={STEP_TYPE_LABELS[type]}
-							class="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary data-[state=on]:hover:text-primary-foreground"
-						>
+						<ToggleGroup.Item value={type} aria-label={STEP_TYPE_LABELS[type]}>
 							{STEP_TYPE_LABELS[type]}
 						</ToggleGroup.Item>
 					{/each}

@@ -389,7 +389,7 @@
 			>
 				{#if model.creatingTemplate || model.selectedTemplate}
 					<TypeWorkspace.MobileBack onclick={() => workspace.closeMobileDetail()}>Templates</TypeWorkspace.MobileBack>
-					<div class="min-h-0 flex-1 overflow-y-auto pr-2 pb-8 [scrollbar-gutter:stable]">
+					<div class="min-h-0 flex-1 overflow-y-auto pr-2 pb-8">
 						<TypeWorkspace.Stack>
 							<TemplateHeader
 								{workspace}

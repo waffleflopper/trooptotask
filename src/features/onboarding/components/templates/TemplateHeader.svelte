@@ -148,7 +148,6 @@
 						variant="link"
 						size="none"
 						type="button"
-						class="text-sm"
 						disabled={model.templateActionDisabled}
 						onclick={() => workspace.startEditTemplate()}
 					>

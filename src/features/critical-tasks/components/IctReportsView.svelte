@@ -345,7 +345,7 @@
 							<Card.Title>Immediate risk</Card.Title>
 							<Card.Description>Top rows from the active filter set.</Card.Description>
 						</Card.Header>
-						<Card.Content class="space-y-4">
+						<Card.Content>
 							<div class="space-y-2">
 								<p class="text-sm font-medium">Tasks</p>
 								{#each topTasksBelowThreshold as task (task.taskId)}
@@ -388,11 +388,7 @@
 				<div class="min-w-0 space-y-4">
 					<IctReadinessMatrixTable matrix={dashboard.readinessMatrix} loading={dashboardLoading} compact />
 					<ReportWorkspace.Content layout="split">
-						<IctReadinessTrendChart
-							trend={dashboard.readinessTrend}
-							loading={dashboardLoading}
-							heightClass="h-47.5"
-						/>
+						<IctReadinessTrendChart trend={dashboard.readinessTrend} loading={dashboardLoading} heightClass="h-47.5" />
 						<IctExpirationCliffChart
 							cliff={dashboard.expirationCliff}
 							currentReadinessPercent={dashboard.kpis.overallReadiness.percent}
@@ -426,7 +422,7 @@
 									>Use this with the selected MOS filter before choosing drill-down targets.</Card.Description
 								>
 							</Card.Header>
-							<Card.Content class="space-y-3 text-sm">
+							<Card.Content>
 								<div class="flex items-center justify-between gap-3">
 									<span class="text-muted-foreground">Default MOS</span>
 									<span class="font-medium">{dashboard.readinessDistribution.defaultMos ?? 'None'}</span>

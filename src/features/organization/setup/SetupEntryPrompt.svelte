@@ -101,7 +101,7 @@
 
 {#if visit.phase === 'open'}
 	{@const prompt = visit.prompt}
-	<AppDialog.Root open voice="announcement" busy={pending}>
+	<AppDialog.Root open busy={pending}>
 		<AppDialog.Content
 			data-setup-prompt={prompt.kind}
 			showCloseButton={false}

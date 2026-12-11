@@ -44,7 +44,7 @@
 	});
 </script>
 
-<AppDialog.Header eyebrow={`Training · ${orgName}`} class="border-b pb-4">
+<AppDialog.Header eyebrow={`Training · ${orgName}`}>
 	<AppDialog.Title>Sign-in rosters</AppDialog.Title>
 	<AppDialog.Description class="flex min-h-5.5 flex-wrap items-center gap-x-3">
 		{#if firstLoad}
@@ -126,7 +126,7 @@
 	</div>
 </AppDialog.Header>
 
-<AppDialog.Body class="flex flex-col gap-3 px-7 py-2">
+<AppDialog.Body class="flex flex-col gap-3">
 	{#if list.loadError}
 		<Alert.Root variant="destructive" class="mt-3">
 			<Alert.Description>{list.loadError}</Alert.Description>

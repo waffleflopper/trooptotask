@@ -63,7 +63,6 @@
 			narrow === 'sheet' &&
 				'max-sm:inset-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:ring-0',
 			dialog.tone === 'destructive' && 'border-t-4 border-t-destructive',
-			(dialog.voice === 'editorial' || dialog.voice === 'announcement') && 'font-body',
 			className
 		)}
 		{...restProps}

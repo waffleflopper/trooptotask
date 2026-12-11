@@ -114,11 +114,11 @@
 <AppDialog.Root open={Boolean(member)} {busy} closeBlocked={changeCount > 0 || nameDirty} onClose={close}>
 	{#if member}
 		<AppDialog.Content presentation="sheet" size="wide">
-			<AppDialog.Header class="gap-2 border-b-2 border-foreground px-5 pt-7 pb-5 sm:px-8">
+			<AppDialog.Header>
 				<p class="font-mono text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
 					{draft ? 'Manage access' : 'Member'}
 				</p>
-				<AppDialog.Title class="font-heading text-[32px] leading-8 font-bold tracking-[-0.01em] wrap-anywhere">
+				<AppDialog.Title class="wrap-anywhere">
 					{member.name?.text ?? member.email ?? 'Selected member'}
 				</AppDialog.Title>
 				{#if member.name && member.email}
@@ -318,7 +318,7 @@
 						{/if}
 					</fieldset>
 					<!-- Outside the fieldset so Save keeps focus (aria-disabled) while the request is pending. -->
-					<AppDialog.Footer class="flex-row flex-wrap items-center gap-2 border-t bg-muted px-5 py-3.5 sm:px-8">
+					<AppDialog.Footer class="flex-row flex-wrap items-center gap-2">
 						<Button
 							type="button"
 							variant="ghost"

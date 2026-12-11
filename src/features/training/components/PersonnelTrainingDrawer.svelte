@@ -219,7 +219,7 @@
 					})
 				: undefined}
 		/>
-		<AppDialog.Body class="flex flex-col gap-7 px-7 py-6">
+		<AppDialog.Body class="flex flex-col gap-7">
 			<fieldset class="contents" disabled={saving.pending}>
 				{#if typeId === null}
 					<Field.Root>
@@ -307,7 +307,7 @@
 				{/if}
 			</fieldset>
 		</AppDialog.Body>
-		<AppDialog.Footer class="items-center border-t px-7 py-4 sm:justify-between">
+		<AppDialog.Footer class="sm:justify-between">
 			{#if item?.canBeExempted && canExempt && draft.mode === 'log'}
 				<Button
 					variant="link"

@@ -21,15 +21,15 @@
 		<figure class={[fadeUp, 'flex flex-col gap-8']}>
 			<blockquote class={[display, 'max-w-[1180px]']}>
 				“IT REALLY FEELS LIKE OUR COMPANY'S MEDPROS AND TRAINING DELINQUENCIES
-				<span class="block text-chrome-accent">DISAPPEARED OVERNIGHT.”</span>
+				<span class="block text-accent-text">DISAPPEARED OVERNIGHT.”</span>
 			</blockquote>
-			<figcaption class={[monoLabel, 'text-chrome-text-muted']}>COMPANY LEADERSHIP · GRAFENWÖHR, GERMANY</figcaption>
+			<figcaption class={[monoLabel, 'text-muted-foreground']}>COMPANY LEADERSHIP · GRAFENWÖHR, GERMANY</figcaption>
 		</figure>
-		<div class="grid gap-12 border-t border-chrome-border pt-10 md:grid-cols-2 md:gap-20">
+		<div class="grid gap-12 border-t border-border pt-10 md:grid-cols-2 md:gap-20">
 			{#each quotes as quote, i (quote.source)}
 				<figure class={[fadeUp, 'flex max-w-[560px] flex-col gap-4']} style:transition-delay="{200 + i * 120}ms">
 					<blockquote class={body}>“{quote.text}”</blockquote>
-					<figcaption class={[monoLabel, 'text-chrome-text-muted']}>{quote.source}</figcaption>
+					<figcaption class={[monoLabel, 'text-muted-foreground']}>{quote.source}</figcaption>
 				</figure>
 			{/each}
 		</div>

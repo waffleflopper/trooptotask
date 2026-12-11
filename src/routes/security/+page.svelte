@@ -49,13 +49,13 @@
 		TroopToTask aligns with NIST SP 800-171 for protecting Controlled Unclassified Information. Every unit's data is
 		treated as CUI-equivalent. The platform is built for unclassified environments only. Last reviewed May 2026.
 		{#snippet aside()}
-			<dl class="m-0 border-t-2 border-chrome-text">
+			<dl class="m-0 border-t-2 border-foreground">
 				{#each specs as spec (spec.term)}
 					<div
-						class="flex min-h-12 items-center justify-between gap-4 border-b border-chrome-border py-3 font-body text-lg leading-[22px]"
+						class="flex min-h-12 items-center justify-between gap-4 border-b border-border py-3 font-body text-lg leading-[22px]"
 					>
-						<dt class="{monoLabel} text-chrome-text">{spec.term}</dt>
-						<dd class="m-0 text-right font-light text-chrome-text-muted">{spec.detail}</dd>
+						<dt class="{monoLabel} text-foreground">{spec.term}</dt>
+						<dd class="m-0 text-right font-light text-muted-foreground">{spec.detail}</dd>
 					</div>
 				{/each}
 			</dl>
@@ -103,36 +103,32 @@
 		</PublicHeading>
 		<div class="flex flex-col gap-12 xl:flex-row xl:items-start xl:justify-between xl:gap-16">
 			<div class="min-w-0 xl:w-[560px]">
-				<h3
-					class="{monoLabel} m-0 flex h-12 items-center border-b border-chrome-border font-normal text-chrome-text-muted"
-				>
+				<h3 class="{monoLabel} m-0 flex h-12 items-center border-b border-border font-normal text-muted-foreground">
 					Infrastructure
 				</h3>
 				<dl class="m-0">
 					{#each providers as provider (provider.name)}
 						<div
-							class="flex flex-col gap-2 border-b border-chrome-border py-5 sm:grid sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-0"
+							class="flex flex-col gap-2 border-b border-border py-5 sm:grid sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-0"
 						>
-							<dt class="{monoLabel} text-chrome-text sm:pt-1">{provider.name}</dt>
+							<dt class="{monoLabel} text-foreground sm:pt-1">{provider.name}</dt>
 							<dd class="m-0 flex flex-col gap-1 font-body text-lg leading-6">
-								<span class="text-chrome-text">{provider.role}</span>
-								<span class="font-light text-chrome-text-muted">{provider.detail}</span>
+								<span class="text-foreground">{provider.role}</span>
+								<span class="font-light text-muted-foreground">{provider.detail}</span>
 							</dd>
 						</div>
 					{/each}
 				</dl>
 			</div>
 			<div class="min-w-0 xl:w-[600px]">
-				<h3
-					class="{monoLabel} m-0 flex h-12 items-center border-b border-chrome-border font-normal text-chrome-text-muted"
-				>
+				<h3 class="{monoLabel} m-0 flex h-12 items-center border-b border-border font-normal text-muted-foreground">
 					NIST SP 800-171 control families
 				</h3>
 				<ul class="m-0 list-none p-0">
 					{#each families as family (family.id)}
-						<li class="flex min-h-14 items-center border-b border-chrome-border py-3">
-							<span class="{monoLabel} w-20 shrink-0 text-chrome-accent">{family.id}</span>
-							<span class="font-body text-lg leading-[22px] text-chrome-text">{family.name}</span>
+						<li class="flex min-h-14 items-center border-b border-border py-3">
+							<span class="{monoLabel} w-20 shrink-0 text-accent-text">{family.id}</span>
+							<span class="font-body text-lg leading-[22px] text-foreground">{family.name}</span>
 						</li>
 					{/each}
 				</ul>

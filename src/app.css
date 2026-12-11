@@ -59,17 +59,7 @@
 	--color-readiness-band-good: var(--readiness-band-good);
 	--color-readiness-band-ink: var(--readiness-band-ink);
 	--color-chrome: var(--chrome);
-	--color-chrome-text: var(--chrome-text);
-	--color-chrome-text-muted: var(--chrome-text-muted);
 	--color-chrome-accent: var(--chrome-accent);
-	--color-chrome-border: var(--chrome-border);
-	--color-chrome-surface: var(--chrome-surface);
-	--color-chrome-surface-muted: var(--chrome-surface-muted);
-	--color-chrome-overlay: color-mix(in srgb, var(--chrome) 88%, transparent);
-	--color-chrome-hover: color-mix(in srgb, var(--chrome-text) 8%, transparent);
-	--color-chrome-border-subtle: color-mix(in srgb, var(--chrome-text) 12%, transparent);
-	--color-chrome-grid: color-mix(in srgb, var(--chrome-text) 3.5%, transparent);
-	--color-chrome-shadow: color-mix(in srgb, var(--chrome) 45%, transparent);
 	--color-border: var(--border);
 	--color-input: var(--input);
 	--color-ring: var(--ring);
@@ -169,7 +159,8 @@
 	--chart-5: oklch(55.3% 0.013 58.071);
 }
 
-:root[data-theme='dark'] {
+:root[data-theme='dark'],
+[data-theme='dark'] {
 	color-scheme: dark;
 
 	--background: oklch(14.7% 0.004 49.25);
@@ -261,11 +252,6 @@
 	}
 }
 
-@utility bg-chrome-dots {
-	background-image: radial-gradient(var(--color-chrome-grid) 1px, transparent 1px);
-	background-size: 32px 32px;
-}
-
 @utility bg-noise {
 	background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 	background-size: 256px 256px;
@@ -274,6 +260,12 @@
 @layer base {
 	:where([data-slot], [data-slot] *) {
 		border-color: var(--border);
+	}
+
+	/* A dark island paints its own surface, so standard components inside it read the dark tokens. */
+	[data-theme='dark']:not(:root) {
+		background-color: var(--background);
+		color: var(--foreground);
 	}
 
 	:root[data-sub-groups-hidden] [data-sub-group-row] {

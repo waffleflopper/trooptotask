@@ -18,28 +18,27 @@
 		Every hour spent reconciling trackers comes out of the same duty day as training, counseling and maintenance. Hand
 		the bookkeeping to TroopToTask and the hour goes back to the formation.
 	</PublicHeading>
-	<ul class="m-0 list-none border-t border-chrome-border p-0" {@attach reveal}>
+	<ul class="m-0 list-none border-t border-border p-0" {@attach reveal}>
 		{#each trades as trade, i (trade.chore)}
 			<li
 				class={[
 					fadeUp,
-					'grid gap-x-6 gap-y-2 border-b border-chrome-border py-5 lg:min-h-22 lg:grid-cols-[minmax(0,560px)_56px_minmax(0,1fr)] lg:items-center lg:py-4'
+					'grid gap-x-6 gap-y-2 border-b border-border py-5 lg:min-h-22 lg:grid-cols-[minmax(0,560px)_56px_minmax(0,1fr)] lg:items-center lg:py-4'
 				]}
 				style:transition-delay="{i * 100}ms"
 			>
 				<s
 					class={[
 						body,
-						'text-chrome-text-muted line-through decoration-chrome-text-muted decoration-1 transition-[text-decoration-color] duration-500 in-data-[reveal=pending]:decoration-transparent',
+						'text-muted-foreground line-through decoration-muted-foreground decoration-1 transition-[text-decoration-color] duration-500 in-data-[reveal=pending]:decoration-transparent',
 						ease
 					]}
 					style:transition-delay="{400 + i * 100}ms"
 				>
 					<span class="sr-only">Instead of </span>{trade.chore}
 				</s>
-				<span class="hidden font-mono text-lg leading-[1.375rem] text-chrome-accent lg:block" aria-hidden="true">→</span
-				>
-				<p class={[subhead, 'm-0 text-chrome-text']}><span class="sr-only">they are </span>{trade.instead}</p>
+				<span class="hidden font-mono text-lg leading-[1.375rem] text-accent-text lg:block" aria-hidden="true">→</span>
+				<p class={[subhead, 'm-0 text-foreground']}><span class="sr-only">they are </span>{trade.instead}</p>
 			</li>
 		{/each}
 	</ul>

@@ -196,20 +196,20 @@
 	data-print-chrome
 	class="fixed right-0 bottom-0 top-[calc(var(--banner-height,0px)+3.5rem)] md:top-[calc(var(--banner-height,0px)+4rem)] md:right-2 md:bottom-2 md:overflow-hidden md:rounded-br-md z-sheet flex w-full flex-col border-l border-border bg-background shadow-xl outline-none sm:w-[440px]"
 >
-	<header class="shrink-0 border-b border-chrome-border bg-chrome px-6 pt-4 pb-5 text-chrome-text">
+	<header class="shrink-0 border-b border-border px-6 pt-4 pb-5">
 		<div class="flex items-start justify-between gap-3">
 			<div class="min-w-0">
 				{#if guide}
 					<button
 						type="button"
 						onclick={onShowList}
-						class="-ml-1 inline-flex items-center gap-1 rounded-sm py-0.5 pr-1 font-heading text-xs font-semibold tracking-[0.14em] text-chrome-accent uppercase focus-visible:outline-2 focus-visible:outline-chrome-accent"
+						class="-ml-1 inline-flex items-center gap-1 rounded-sm py-0.5 pr-1 font-heading text-xs font-semibold tracking-[0.14em] text-accent-text uppercase focus-visible:outline-2 focus-visible:outline-ring"
 					>
 						<ChevronLeft class="size-3.5" aria-hidden="true" />
 						Help · {HELP_AREA_LABELS[guide.area]}
 					</button>
 				{:else}
-					<p class="font-heading text-xs font-semibold tracking-[0.14em] text-chrome-accent uppercase">Help</p>
+					<p class="font-heading text-xs font-semibold tracking-[0.14em] text-accent-text uppercase">Help</p>
 				{/if}
 				<h2
 					bind:this={heading}
@@ -219,20 +219,14 @@
 					{guide ? guide.title : 'How do I…'}
 				</h2>
 			</div>
-			<Button
-				variant="ghost"
-				size="icon-sm"
-				aria-label="Close help"
-				onclick={onClose}
-				class="shrink-0 text-chrome-text hover:bg-chrome-hover hover:text-chrome-text"
-			>
+			<Button variant="ghost" size="icon-sm" aria-label="Close help" onclick={onClose} class="shrink-0">
 				<X />
 			</Button>
 		</div>
 		{#if !guide}
 			<div class="relative mt-4">
 				<Search
-					class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-chrome-text-muted"
+					class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
 					aria-hidden="true"
 				/>
 				<Input
@@ -241,7 +235,7 @@
 					aria-label="Search guides"
 					placeholder="Search guides, e.g. DA 6 or CQ"
 					autocomplete="off"
-					class="h-10 border-chrome-border bg-chrome-surface pl-8 text-chrome-text placeholder:text-chrome-text-muted dark:bg-chrome-surface"
+					class="h-10 pl-8"
 				/>
 			</div>
 		{/if}

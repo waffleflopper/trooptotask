@@ -4,15 +4,14 @@
 	interface Props {
 		class?: string;
 		hideSubtitleOnMobile?: boolean;
-		variant?: 'default' | 'on-chrome' | 'platform';
+		variant?: 'default' | 'platform';
 	}
 
 	let { class: className, hideSubtitleOnMobile = false, variant = 'default' }: Props = $props();
 
 	const subtitleTone = {
 		default: 'text-muted-foreground',
-		'on-chrome': 'text-chrome-text-muted',
-		platform: 'text-chrome-accent'
+		platform: 'text-accent-text'
 	} as const;
 </script>
 

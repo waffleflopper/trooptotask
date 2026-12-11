@@ -18,14 +18,6 @@
   "src/features/app-shell/components/HelpDrawerLoadError.svelte": {
     "shadcn/no-arbitrary-values": {
       "count": 4
-    },
-    "shadcn/no-restyle": {
-      "count": 3
-    }
-  },
-  "src/features/app-shell/components/HelpDrawerSkeleton.svelte": {
-    "shadcn/no-restyle": {
-      "count": 3
     }
   },
   "src/features/app-shell/components/PersonSearchPalette.svelte": {
@@ -938,7 +930,7 @@
       "count": 19
     },
     "shadcn/no-restyle": {
-      "count": 17
+      "count": 9
     }
   },
   "src/features/identity/AccountShell.svelte": {
@@ -1246,7 +1238,7 @@
       "count": 6
     },
     "shadcn/no-restyle": {
-      "count": 10
+      "count": 4
     }
   },
   "src/features/organization/setup/SetupStepPage.svelte": {
@@ -1278,7 +1270,7 @@
       "count": 1
     },
     "shadcn/no-restyle": {
-      "count": 26
+      "count": 21
     }
   },
   "src/features/personnel/components/GroupTreeEditor.svelte": {
@@ -1928,7 +1920,7 @@
       "count": 1
     },
     "shadcn/no-restyle": {
-      "count": 13
+      "count": 4
     }
   },
   "src/lib/components/patterns/inline-edit-row/inline-edit-row-trigger.svelte": {

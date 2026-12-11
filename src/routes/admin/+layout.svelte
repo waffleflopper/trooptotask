@@ -72,14 +72,14 @@
 							'flex min-h-8 items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors',
 							'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
 							active
-								? 'bg-chrome-surface-muted font-semibold text-chrome-text'
-								: 'text-chrome-text-muted hover:bg-chrome-hover hover:text-chrome-text'
+								? 'bg-muted font-semibold text-foreground'
+								: 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
 						)}
 					>
 						<span>{section.label}</span>
 						{#if section.key === 'inbox' && openCount}
 							<span
-								class="rounded-full bg-chrome-accent px-[7px] py-px font-mono text-[11px] leading-[14px] font-semibold text-chrome tabular-nums"
+								class="rounded-full bg-accent px-[7px] py-px font-mono text-[11px] leading-[14px] font-semibold text-accent-foreground tabular-nums"
 							>
 								{openCount}<span class="sr-only"> open</span>
 							</span>
@@ -92,35 +92,35 @@
 {/snippet}
 
 {#snippet operator()}
-	<div class="grid gap-2.5 border-t border-chrome-border px-2 pt-3">
+	<div class="grid gap-2.5 border-t border-border px-2 pt-3">
 		<div class="grid min-w-0 gap-0.5">
-			<span class="truncate text-sm font-semibold text-chrome-text">{data.adminEmail ?? 'Operator'}</span>
-			<span class="font-mono text-[11px] tracking-[0.04em] text-chrome-text-muted">Operator · two-factor on</span>
+			<span class="truncate text-sm font-semibold text-foreground">{data.adminEmail ?? 'Operator'}</span>
+			<span class="font-mono text-[11px] tracking-[0.04em] text-muted-foreground">Operator · two-factor on</span>
 		</div>
 		<a
 			href={resolve('/dashboard')}
-			class="w-fit rounded-sm text-sm text-chrome-text-muted transition-colors hover:text-chrome-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+			class="w-fit rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 		>
 			<span aria-hidden="true">←</span> Back to the app
 		</a>
 	</div>
 {/snippet}
 
-<div class="flex h-svh min-h-0 flex-col bg-chrome font-body text-foreground lg:flex-row lg:p-2 lg:pl-0">
-	<aside class="hidden w-[220px] shrink-0 flex-col gap-6 px-3 py-5 text-chrome-text lg:flex">
+<div class="flex h-svh min-h-0 flex-col bg-sidebar font-body text-foreground lg:flex-row lg:p-2 lg:pl-0">
+	<aside data-theme="dark" class="hidden w-[220px] shrink-0 flex-col gap-6 px-3 py-5 lg:flex">
 		<BrandWordmark variant="platform" class="px-2" />
 		{@render nav()}
 		<div class="flex-1"></div>
 		{@render operator()}
 	</aside>
 
-	<header class="shrink-0 bg-chrome text-chrome-text lg:hidden">
+	<header data-theme="dark" class="shrink-0 lg:hidden">
 		<div class="flex items-center gap-3 px-4 py-3.5">
 			<BrandWordmark variant="platform" />
 			<button
 				bind:this={menuButton}
 				type="button"
-				class="ml-auto h-8 rounded-lg border border-chrome-border-subtle px-3 text-sm font-medium text-chrome-text transition-colors hover:bg-chrome-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+				class="ml-auto h-8 rounded-lg border border-border px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 				aria-expanded={menuOpen}
 				aria-controls="admin-menu"
 				onclick={() => (menuOpen = !menuOpen)}
@@ -129,9 +129,9 @@
 			</button>
 		</div>
 		{#if menuOpen}
-			<div id="admin-menu" class="grid gap-5 border-t border-chrome-border px-3 pt-3 pb-4">
+			<div id="admin-menu" class="grid gap-5 border-t border-border px-3 pt-3 pb-4">
 				{@render nav()}
-				{#if phone.current}<div class="rounded-lg bg-background text-foreground"><AdminSearch /></div>{/if}
+				{#if phone.current}<AdminSearch />{/if}
 				{@render operator()}
 			</div>
 		{/if}

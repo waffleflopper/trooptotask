@@ -252,6 +252,7 @@
 		const segment = orgUrlSegment;
 		const previousNotifications = notifications;
 		const previousCount = localUnreadCount;
+		const countWasLoading = notificationCountLoading;
 		notificationsWriting = true;
 		++notificationCountRequest;
 		notificationCountLoading = false;
@@ -270,6 +271,7 @@
 				notifications = previousNotifications;
 				localUnreadCount = previousCount;
 				toastStore.error('Could not mark notifications read. Try again.');
+				if (countWasLoading) reloadUnreadNotificationCount(segment, scope, generation);
 			}
 		} finally {
 			if (isCurrentNotificationRequest(scope, generation)) notificationsWriting = false;

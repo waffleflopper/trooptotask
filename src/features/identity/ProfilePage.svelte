@@ -13,7 +13,6 @@
 	import { settleAction } from '$lib/web/settleAction';
 	import { accountLabel } from './accountLabel';
 	import { ACCOUNT_PAGES } from './AccountShell.svelte';
-	import { ACCOUNT_FIELD_LABEL } from './accountFields';
 	import type { SignedInAccount } from './contracts';
 	import { MEMBERSHIP_ROLE_LABELS, type MembershipRole } from '$lib/access/memberAccessShape';
 
@@ -125,8 +124,8 @@
 				>
 					<fieldset class="contents" disabled={saving}>
 						<div class="flex flex-wrap items-start gap-3">
-							<Field.Root class="w-26 gap-1.5" data-invalid={rankError ? true : undefined}>
-								<Field.Label for="rank" class={ACCOUNT_FIELD_LABEL}>Rank</Field.Label>
+							<Field.Root class="w-26" data-invalid={rankError ? true : undefined}>
+								<Field.Label for="rank"><span class="eyebrow">Rank</span></Field.Label>
 								<div class="font-mono font-medium">
 									<NativeSelect.Root
 										bind:ref={rankSelect}
@@ -145,12 +144,12 @@
 									</NativeSelect.Root>
 								</div>
 							</Field.Root>
-							<Field.Root class="min-w-36 flex-1 gap-1.5">
-								<Field.Label for="firstName" class={ACCOUNT_FIELD_LABEL}>First name</Field.Label>
+							<Field.Root class="min-w-36 flex-1">
+								<Field.Label for="firstName"><span class="eyebrow">First name</span></Field.Label>
 								<Input id="firstName" name="firstName" required maxlength={80} bind:value={firstName} />
 							</Field.Root>
-							<Field.Root class="min-w-36 flex-1 gap-1.5">
-								<Field.Label for="lastName" class={ACCOUNT_FIELD_LABEL}>Last name</Field.Label>
+							<Field.Root class="min-w-36 flex-1">
+								<Field.Label for="lastName"><span class="eyebrow">Last name</span></Field.Label>
 								<Input id="lastName" name="lastName" required maxlength={80} bind:value={lastName} />
 							</Field.Root>
 						</div>

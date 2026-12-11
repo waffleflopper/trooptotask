@@ -11,14 +11,7 @@
 	let { visible, onclick }: Props = $props();
 </script>
 
-<Button
-	type="button"
-	variant="ghost"
-	size="icon-sm"
-	class="absolute top-1/2 right-1 -translate-y-1/2 border-0 text-muted-foreground shadow-none hover:text-foreground"
-	{onclick}
-	aria-label={visible ? 'Hide password' : 'Show password'}
->
+<Button type="button" variant="ghost" size="icon-sm" {onclick} aria-label={visible ? 'Hide password' : 'Show password'}>
 	{#if visible}
 		<EyeOffIcon aria-hidden="true" />
 	{:else}

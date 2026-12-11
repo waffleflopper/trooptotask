@@ -62,16 +62,13 @@
 			information.
 		</p>
 	</div>
-	<Accordion.Root type="single" value="2" class="grow self-start border-t-2 border-foreground">
+	<Accordion.Root type="single" value="2" class="grow self-start">
 		{#each faqs as faq, i (faq.question)}
-			<Accordion.Item value={String(i)} class="border-b border-border">
-				<Accordion.Trigger
-					indicator="sign"
-					class="items-center gap-6 rounded-none py-5.5 font-body text-sm leading-5.5 font-normal text-foreground hover:no-underline"
-				>
+			<Accordion.Item value={String(i)}>
+				<Accordion.Trigger indicator="sign">
 					{faq.question}
 				</Accordion.Trigger>
-				<Accordion.Content class="pb-5.5">
+				<Accordion.Content>
 					<p class={[body, 'max-w-155 text-muted-foreground']}>{faq.answer}</p>
 				</Accordion.Content>
 			</Accordion.Item>

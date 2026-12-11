@@ -73,17 +73,14 @@
 					class={[
 						columns,
 						fadeUp,
-						'grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 border-b border-border py-4 lg:min-h-16 lg:items-center lg:py-0'
+						'grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 border-b border-border py-4 lg:min-h-16 lg:items-center lg:py-0 delay-(--reveal-delay)'
 					]}
-					style:transition-delay="{i * 80}ms"
+					style:--reveal-delay="{i * 80}ms"
 				>
 					<td class="col-span-2 font-mono text-xs font-normal leading-4 lg:col-span-1">{row.source}</td>
 					<td class="row-start-2 font-body text-sm font-normal leading-5.5 lg:row-start-auto">{row.holds}</td>
 					<td
-						class={[
-							body,
-							'col-span-2 row-start-3 leading-5.5 text-muted-foreground lg:col-span-1 lg:row-start-auto'
-						]}
+						class={[body, 'col-span-2 row-start-3 leading-5.5 text-muted-foreground lg:col-span-1 lg:row-start-auto']}
 					>
 						{row.fails}
 					</td>
@@ -92,10 +89,10 @@
 							{row.home}
 							<span
 								class={[
-									'size-2 shrink-0 rounded-sm bg-accent transition-colors duration-300 in-data-[reveal=pending]:bg-border',
+									'size-2 shrink-0 rounded-sm bg-accent transition-colors duration-300 in-data-[reveal=pending]:bg-border delay-(--reveal-delay)',
 									ease
 								]}
-								style:transition-delay="{700 + i * 160}ms"
+								style:--reveal-delay="{700 + i * 160}ms"
 								aria-hidden="true"
 							></span>
 						</span>

@@ -26,7 +26,6 @@
 	import PasswordCompletion from './PasswordCompletion.svelte';
 	import PasswordMfaChallenge from './PasswordMfaChallenge.svelte';
 	import { ACCOUNT_PAGES } from './AccountShell.svelte';
-	import { ACCOUNT_FIELD_LABEL } from './accountFields';
 	import { hasPendingPasswordCompletion, reconciledPasswordState } from './passwordCompletion';
 	import { PASSWORD_HINT, PASSWORD_MISMATCH_MESSAGE, passwordChecklist } from './passwordPolicy';
 	import {
@@ -407,8 +406,8 @@
 						</Alert.Root>
 					{/if}
 					<div class="grid gap-3 sm:grid-cols-2">
-						<Field.Root class="gap-1.5" data-invalid={emailErrorField === 'email' ? true : undefined}>
-							<Field.Label for="email" class={ACCOUNT_FIELD_LABEL}>New email</Field.Label>
+						<Field.Root data-invalid={emailErrorField === 'email' ? true : undefined}>
+							<Field.Label for="email"><span class="eyebrow">New email</span></Field.Label>
 							<Input
 								id="email"
 								name="email"
@@ -424,8 +423,8 @@
 								<Field.Error id="email-error">{emailResult?.emailError}</Field.Error>
 							{/if}
 						</Field.Root>
-						<Field.Root class="gap-1.5" data-invalid={emailErrorField === 'password' ? true : undefined}>
-							<Field.Label for="email-current-password" class={ACCOUNT_FIELD_LABEL}>Current password</Field.Label>
+						<Field.Root data-invalid={emailErrorField === 'password' ? true : undefined}>
+							<Field.Label for="email-current-password"><span class="eyebrow">Current password</span></Field.Label>
 							<Input
 								id="email-current-password"
 								name="currentPassword"
@@ -517,8 +516,8 @@
 							<Alert.Description>{passwordError}</Alert.Description>
 						</Alert.Root>
 					{/if}
-					<Field.Root class="gap-1.5" data-invalid={currentPasswordError ? true : undefined}>
-						<Field.Label for="current-password" class={ACCOUNT_FIELD_LABEL}>Current password</Field.Label>
+					<Field.Root data-invalid={currentPasswordError ? true : undefined}>
+						<Field.Label for="current-password"><span class="eyebrow">Current password</span></Field.Label>
 						<Input
 							id="current-password"
 							type="password"
@@ -529,8 +528,8 @@
 						{#if currentPasswordError}<Field.Error>{currentPasswordError}</Field.Error>{/if}
 					</Field.Root>
 					<div class="grid gap-3 sm:grid-cols-2">
-						<Field.Root class="gap-1.5">
-							<Field.Label for="new-password" class={ACCOUNT_FIELD_LABEL}>New password</Field.Label>
+						<Field.Root>
+							<Field.Label for="new-password"><span class="eyebrow">New password</span></Field.Label>
 							<Input
 								id="new-password"
 								type="password"
@@ -540,8 +539,8 @@
 								disabled={passwordLoading}
 							/>
 						</Field.Root>
-						<Field.Root class="gap-1.5" data-invalid={confirmError ? true : undefined}>
-							<Field.Label for="confirm-password" class={ACCOUNT_FIELD_LABEL}>Confirm new</Field.Label>
+						<Field.Root data-invalid={confirmError ? true : undefined}>
+							<Field.Label for="confirm-password"><span class="eyebrow">Confirm new</span></Field.Label>
 							<Input
 								id="confirm-password"
 								type="password"

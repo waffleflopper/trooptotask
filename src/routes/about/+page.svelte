@@ -71,7 +71,7 @@
 				alt="SSG Baddeley, founder and sole developer of TroopToTask"
 				width="768"
 				height="1024"
-				class="aspect-[3/4] w-full rounded-lg object-cover object-[center_24%] contrast-105 grayscale"
+				class="aspect-3/4 w-full rounded-lg object-cover object-top contrast-105 grayscale"
 			/>
 			<figcaption class="flex items-baseline justify-between gap-4">
 				<span class="font-heading text-xl leading-5.5 font-bold tracking-wide text-foreground uppercase"

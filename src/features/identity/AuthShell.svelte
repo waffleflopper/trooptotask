@@ -66,10 +66,9 @@
 	];
 
 	const panelLabel = 'eyebrow';
-	const mastheadLink =
-		'eyebrow hover:text-foreground';
+	const mastheadLink = 'eyebrow hover:text-foreground';
 	const altLink =
-		'font-body text-sm leading-5 text-foreground underline decoration-1 underline-offset-[3px] hover:decoration-2';
+		'font-body text-sm leading-5 text-foreground underline decoration-1 underline-offset-4 hover:decoration-2';
 </script>
 
 <div
@@ -106,10 +105,8 @@
 		</div>
 
 		<div class="mt-10 flex flex-col gap-4 lg:my-auto lg:gap-6 lg:py-12">
-			<p class="font-mono text-xs leading-4 tracking-widest text-accent-text uppercase">{eyebrow}</p>
-			<p
-				class="font-heading text-display leading-10.5 font-bold tracking-normal uppercase lg:text-display lg:leading-12.5 xl:text-display xl:leading-15 min-[87.5rem]:text-display min-[87.5rem]:leading-17"
-			>
+			<p class="eyebrow text-accent-text">{eyebrow}</p>
+			<p class="font-heading text-display leading-none font-bold tracking-normal uppercase">
 				<span class="block">{headline[0]}</span>
 				<span class="block text-accent-text">{headline[1]}</span>
 			</p>
@@ -165,7 +162,7 @@
 				</p>
 				<h1
 					id="auth-panel-title"
-					class="font-heading text-3xl leading-10 font-extrabold text-balance uppercase sm:text-display sm:leading-11"
+					class="font-heading text-3xl leading-none font-extrabold text-balance uppercase sm:text-display"
 				>
 					{panelTitle}
 				</h1>
@@ -220,7 +217,7 @@
 						>
 							<span class={cn('w-7 shrink-0 font-mono text-xs leading-4', tone.numeral)}>
 								{#if step.state === 'done'}
-									<CheckIcon class="inline size-3.5 align-[-2px]" strokeWidth={2.5} aria-hidden="true" />
+									<CheckIcon class="inline size-3.5 align-middle" strokeWidth={2.5} aria-hidden="true" />
 									<span class="sr-only">Done:</span>
 								{:else}
 									{String(index + 1).padStart(2, '0')}

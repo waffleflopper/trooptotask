@@ -185,7 +185,7 @@
 					<button
 						type="button"
 						onclick={copyKey}
-						class="mt-auto inline-flex w-fit cursor-pointer items-center gap-2 text-sm text-foreground underline decoration-1 underline-offset-[3px]"
+						class="mt-auto inline-flex w-fit cursor-pointer items-center gap-2 text-sm text-foreground underline decoration-1 underline-offset-4"
 					>
 						<CopyIcon class="size-4" aria-hidden="true" />
 						<span aria-live="polite">{copyResult === 'copied' ? 'Copied' : 'Copy key'}</span>

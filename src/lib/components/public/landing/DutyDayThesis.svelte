@@ -23,17 +23,17 @@
 			<li
 				class={[
 					fadeUp,
-					'grid gap-x-6 gap-y-2 border-b border-border py-5 lg:min-h-22 lg:grid-cols-[minmax(0,560px)_56px_minmax(0,1fr)] lg:items-center lg:py-4'
+					'grid gap-x-6 gap-y-2 border-b border-border py-5 lg:min-h-22 lg:grid-cols-[minmax(0,560px)_56px_minmax(0,1fr)] lg:items-center lg:py-4 delay-(--reveal-delay)'
 				]}
-				style:transition-delay="{i * 100}ms"
+				style:--reveal-delay="{i * 100}ms"
 			>
 				<s
 					class={[
 						body,
-						'text-muted-foreground line-through decoration-muted-foreground decoration-1 transition-[text-decoration-color] duration-500 in-data-[reveal=pending]:decoration-transparent',
+						'text-muted-foreground line-through decoration-muted-foreground decoration-1 transition-colors duration-500 in-data-[reveal=pending]:decoration-transparent delay-(--reveal-delay)',
 						ease
 					]}
-					style:transition-delay="{400 + i * 100}ms"
+					style:--reveal-delay="{400 + i * 100}ms"
 				>
 					<span class="sr-only">Instead of </span>{trade.chore}
 				</s>

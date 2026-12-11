@@ -99,7 +99,7 @@
 			width={image.width}
 			height={image.height}
 			loading="lazy"
-			class="block h-auto w-full transition-transform duration-[8s] ease-out in-data-[reveal=shown]:scale-[1.03]"
+			class="block h-auto w-full transition-transform duration-8000 ease-out in-data-[reveal=shown]:scale-103"
 		/>
 	</div>
 {/snippet}

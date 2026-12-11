@@ -46,17 +46,19 @@
 
 <AppDialog.Header eyebrow={`Training · ${orgName}`}>
 	<AppDialog.Title>Sign-in rosters</AppDialog.Title>
-	<AppDialog.Description class="flex min-h-5.5 flex-wrap items-center gap-x-3">
-		{#if firstLoad}
-			<Skeleton class="h-4 w-28" />
-		{:else if !list.loadError}
-			<span class="tabular-nums">{list.total} saved</span>
-			{#if list.waitingOnScan > 0}
-				<span class="font-medium text-warning-foreground tabular-nums">
-					{list.waitingOnScan} waiting on a signed scan
-				</span>
+	<AppDialog.Description>
+		<span class="flex min-h-5.5 flex-wrap items-center gap-x-3">
+			{#if firstLoad}
+				<Skeleton class="h-4 w-28" />
+			{:else if !list.loadError}
+				<span class="tabular-nums">{list.total} saved</span>
+				{#if list.waitingOnScan > 0}
+					<span class="font-medium text-warning-foreground tabular-nums">
+						{list.waitingOnScan} waiting on a signed scan
+					</span>
+				{/if}
 			{/if}
-		{/if}
+		</span>
 	</AppDialog.Description>
 	<div class="flex flex-wrap items-center gap-2 pt-2">
 		<div class="relative min-w-40 flex-1">
@@ -66,7 +68,6 @@
 			/>
 			<Input
 				type="search"
-				class="pl-8"
 				placeholder="Search titles"
 				aria-label="Search titles"
 				bind:value={list.searchTitle}
@@ -83,7 +84,7 @@
 					</Button>
 				{/snippet}
 			</Popover.Trigger>
-			<Popover.Content align="end" class="w-64 gap-3 p-3">
+			<Popover.Content align="end" class="w-64">
 				<Field.Root>
 					<Field.Label for="roster-from">From</Field.Label>
 					<DatePicker
@@ -126,7 +127,7 @@
 	</div>
 </AppDialog.Header>
 
-<AppDialog.Body class="flex flex-col gap-3">
+<AppDialog.Body class="flex flex-col">
 	{#if list.loadError}
 		<Alert.Root variant="destructive" class="mt-3">
 			<Alert.Description>{list.loadError}</Alert.Description>
@@ -176,7 +177,7 @@
 				Showing {list.rosters.length} of {list.total} · newest first
 			</p>
 			{#if hasMore}
-				<Button variant="link" size="none" class="underline" disabled={list.loading} onclick={() => list.load(false)}>
+				<Button variant="link" size="none" disabled={list.loading} onclick={() => list.load(false)}>
 					{#if list.loading}<Spinner class="size-3" />{/if}
 					Show more
 				</Button>

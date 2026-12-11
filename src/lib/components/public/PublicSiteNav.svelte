@@ -20,7 +20,7 @@
 	]);
 
 	const linkClass =
-		'no-underline transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring max-sm:tracking-widest';
+		'no-underline transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring max-sm:tracking-widest';
 </script>
 
 <nav aria-label="Primary" data-theme="dark" class="sticky top-0 z-100">

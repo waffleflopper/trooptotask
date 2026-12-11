@@ -82,24 +82,13 @@
 					Drop to attach
 				</span>
 			{:else if roster.signedFilePath}
-				<Button
-					variant="link"
-					size="none"
-					class="gap-1.5 text-success-foreground underline"
-					title={fileName}
-					onclick={() => list.downloadScan(roster)}
-				>
-					<CheckIcon aria-hidden="true" class="size-4" />
+				<Button variant="link" size="none" title={fileName} onclick={() => list.downloadScan(roster)}>
+					<CheckIcon aria-hidden="true" class="size-4 text-success-foreground" />
 					Signed scan
 				</Button>
 			{:else if canEdit}
-				<Button
-					variant="outline"
-					size="default"
-					class="border-dashed border-warning text-warning-foreground hover:bg-warning-muted"
-					onclick={() => scanInput?.click()}
-				>
-					<UploadIcon aria-hidden="true" />
+				<Button variant="outline" size="default" onclick={() => scanInput?.click()}>
+					<UploadIcon aria-hidden="true" class="text-warning-foreground" />
 					Add signed scan
 				</Button>
 			{:else}

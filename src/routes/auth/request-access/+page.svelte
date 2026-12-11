@@ -31,6 +31,7 @@
 		{ label: 'Email', value: receipt?.email ?? '', class: 'text-sm font-semibold' },
 		{ label: 'Submitted', value: `${formatDayMonthYear(submittedDay)} · ${submittedTime}`, class: 'font-mono text-sm' }
 	]);
+
 	const labelClass = 'eyebrow';
 
 	const heardAboutLabel = $derived(
@@ -166,10 +167,12 @@
 					hint="Some @army.mil and @health.mil inboxes filter our emails. A personal address is fine."
 				/>
 
-				<Field.Root class="gap-2">
-					<Field.Label for="heardAbout" class={labelClass}>How did you hear about us?</Field.Label>
+				<Field.Root>
+					<Field.Label for="heardAbout"
+						><span class="eyebrow text-foreground">How did you hear about us?</span></Field.Label
+					>
 					<Select.Root type="single" bind:value={heardAbout}>
-						<Select.Trigger id="heardAbout" class="w-full data-[size=default]:h-11 bg-card px-3.5 font-body">
+						<Select.Trigger id="heardAbout" class="w-full">
 							{heardAboutLabel}
 						</Select.Trigger>
 						<Select.Content>

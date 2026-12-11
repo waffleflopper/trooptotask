@@ -58,10 +58,8 @@
 	}
 </script>
 
-<Field.Root data-invalid={error ? 'true' : undefined} class="gap-2">
-	<Field.Label for={id} class="eyebrow text-foreground"
-		>{label}</Field.Label
-	>
+<Field.Root data-invalid={error ? 'true' : undefined}>
+	<Field.Label for={id}><span class="eyebrow text-foreground">{label}</span></Field.Label>
 	<InputOTP.Root
 		bind:value
 		bind:inputRef
@@ -72,26 +70,28 @@
 		aria-invalid={error ? true : undefined}
 		aria-describedby={describedBy}
 		data-testid={dataTestId}
-		class={compact ? 'w-80! max-w-full gap-2' : undefined}
+		class={compact ? 'w-80! max-w-full' : undefined}
 	>
 		{#snippet children({ cells })}
 			<InputOTP.Group aria-hidden="true">
 				{#each cells.slice(0, 3) as cell, index (index)}
-					<InputOTP.Slot {cell} class={compact ? 'h-11 text-xl' : undefined} />
+					<InputOTP.Slot {cell} class={compact ? 'h-11' : undefined} />
 				{/each}
 			</InputOTP.Group>
 			<InputOTP.Separator class={compact ? 'mx-0' : undefined} />
 			<InputOTP.Group aria-hidden="true">
 				{#each cells.slice(3, 6) as cell, index (index)}
-					<InputOTP.Slot {cell} class={compact ? 'h-11 text-xl' : undefined} />
+					<InputOTP.Slot {cell} class={compact ? 'h-11' : undefined} />
 				{/each}
 			</InputOTP.Group>
 		{/snippet}
 	</InputOTP.Root>
 	{#if error}
-		<Field.Error id={errorId} class="flex items-center gap-2">
-			<CircleAlertIcon class="size-4 shrink-0 text-destructive" aria-hidden="true" />
-			{error}
+		<Field.Error id={errorId}>
+			<span class="flex items-center gap-2">
+				<CircleAlertIcon class="size-4 shrink-0 text-destructive" aria-hidden="true" />
+				{error}
+			</span>
 		</Field.Error>
 	{:else if hint}
 		<Field.Description id={hintId}>{hint}</Field.Description>

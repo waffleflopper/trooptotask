@@ -156,7 +156,7 @@
 						{#each Object.values(page.rows) as row (row.label)}
 							<PageShell.FactRow variant="display" stackBelow="xl" label={row.label} description={row.description}>
 								{#each row.placeholder as bar, index (index)}
-									<Skeleton class={bar} />
+									<div class={bar}><Skeleton class="size-full" /></div>
 								{/each}
 							</PageShell.FactRow>
 						{/each}
@@ -173,7 +173,7 @@
 							{#each { length: page.list.count }, index (index)}
 								<li class="grid gap-2 border-b border-border py-4">
 									{#each page.list.placeholder as bar, barIndex (barIndex)}
-										<Skeleton class={bar} />
+										<div class={bar}><Skeleton class="size-full" /></div>
 									{/each}
 								</li>
 							{/each}

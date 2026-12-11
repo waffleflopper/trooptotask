@@ -53,7 +53,7 @@
 			{#each controls as control (control.name)}
 				<div class="flex min-h-12 items-center justify-between gap-4 border-b border-border">
 					<dt class={monoLabel}>{control.name}</dt>
-					<dd class="font-body text-lg leading-[1.375rem] font-light text-muted-foreground">{control.value}</dd>
+					<dd class="font-body text-sm leading-[1.375rem] font-light text-muted-foreground">{control.value}</dd>
 				</div>
 			{/each}
 		</dl>
@@ -67,7 +67,7 @@
 			<Accordion.Item value={String(i)} class="border-b border-border">
 				<Accordion.Trigger
 					indicator="sign"
-					class="items-center gap-6 rounded-none py-[22px] font-body text-lg leading-[1.375rem] font-normal text-foreground hover:no-underline"
+					class="items-center gap-6 rounded-none py-[22px] font-body text-sm leading-[1.375rem] font-normal text-foreground hover:no-underline"
 				>
 					{faq.question}
 				</Accordion.Trigger>

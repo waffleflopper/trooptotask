@@ -575,7 +575,7 @@
 						>
 							<Table.Head scope="row" class="h-auto px-3 py-1.5 font-normal">
 								<div class="flex items-baseline gap-2">
-									<span class="w-6 text-lg font-semibold tabular-nums">{row.day}</span>
+									<span class="w-6 text-sm font-semibold tabular-nums">{row.day}</span>
 									<span class="font-mono text-[10px] tracking-wider text-muted-foreground uppercase">{row.weekday}</span
 									>
 									{#if row.today}
@@ -601,7 +601,7 @@
 									{:else}
 										<Button
 											variant={cell.assignee ? 'ghost' : 'outline'}
-											size={cell.assignee ? 'sm' : 'xs'}
+											size="sm"
 											class={[
 												cell.assignee
 													? 'h-auto min-h-8 w-full justify-start gap-1.5 px-2 py-1 text-left'

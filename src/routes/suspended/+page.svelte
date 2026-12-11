@@ -15,7 +15,7 @@
 			<p class="font-mono text-[0.6875rem] font-semibold tracking-[0.12em] text-accent-text uppercase">
 				Access Restricted
 			</p>
-			<h1 class="font-heading text-4xl leading-none font-extrabold text-destructive uppercase sm:text-5xl">
+			<h1 class="font-heading text-3xl leading-none font-extrabold text-destructive uppercase sm:text-display">
 				Account Suspended
 			</h1>
 		</Card.Header>
@@ -25,7 +25,7 @@
 			</p>
 			<div class="flex flex-col gap-2 rounded-md border bg-muted/70 p-4">
 				<p class="font-mono text-[0.6875rem] font-semibold tracking-[0.12em] text-accent-text uppercase">Support</p>
-				<p class="text-base font-semibold text-foreground">{SUPPORT_EMAIL}</p>
+				<p class="text-sm font-semibold text-foreground">{SUPPORT_EMAIL}</p>
 			</div>
 			<form method="POST" action={resolve('/auth/logout')}>
 				<Button type="submit" variant="outline">Sign out</Button>

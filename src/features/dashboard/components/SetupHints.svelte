@@ -37,7 +37,7 @@
 		<a href={hint.turnOff.href} class="{LINK} text-muted-foreground">{hint.turnOff.label}</a>
 		<Button
 			variant="ghost"
-			size="icon-xs"
+			size="icon-sm"
 			class="text-muted-foreground"
 			aria-label="Dismiss the {FEATURE_SWITCHES[hint.feature].label} hint"
 			onclick={(event) => dismiss(event, hint.feature)}

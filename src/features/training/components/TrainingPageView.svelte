@@ -342,7 +342,7 @@
 				<Alert.Title>Unable to export the workbook</Alert.Title>
 				<Alert.Description>{exportError}</Alert.Description>
 				<Alert.Action>
-					<Button type="button" variant="destructive" size="xs" onclick={exportExcel} disabled={exportDisabled}>
+					<Button type="button" variant="destructive" size="sm" onclick={exportExcel} disabled={exportDisabled}>
 						Retry
 					</Button>
 				</Alert.Action>

@@ -206,7 +206,7 @@
 			<div class="px-3 pb-2 pl-[calc(3.5rem+0.75rem)]">
 				<Button
 					variant="link"
-					size="xs"
+					size="sm"
 					class="h-auto p-0"
 					aria-expanded={expanded}
 					onclick={() => (expanded = !expanded)}
@@ -228,7 +228,7 @@
 </div>
 
 <div class="flex items-center gap-2">
-	<Button variant="ghost-destructive" size="sm" disabled={locked} onclick={onClearMonth}>Clear month</Button>
+	<Button variant="destructive" size="sm" disabled={locked} onclick={onClearMonth}>Clear month</Button>
 	<Button variant="ghost" size="sm" class="ml-auto" onclick={onClose}>Cancel</Button>
 	<Button size="sm" disabled={locked || plan.status !== 'ready' || picks.length === 0} onclick={fill}>
 		{committing ? 'Filling…' : fillLabel}

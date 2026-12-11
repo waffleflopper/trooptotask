@@ -41,7 +41,7 @@
 
 <AppDialog.Root open {onClose}>
 	<AppDialog.Content presentation="sheet">
-		<AppDialog.Header class="border-b px-5 pt-5 pb-4 sm:px-7">
+		<AppDialog.Header>
 			<p
 				class="font-mono text-[0.6875rem] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
 			>
@@ -51,7 +51,7 @@
 			<AppDialog.Description>Soldiers whose training is about to expire.</AppDialog.Description>
 		</AppDialog.Header>
 
-		<AppDialog.Body class="flex flex-col gap-6 px-5 py-6 sm:px-7" aria-busy={dueSoon === null}>
+		<AppDialog.Body class="flex flex-col gap-6" aria-busy={dueSoon === null}>
 			{#if dueSoon === null}
 				<div role="status" aria-live="polite" aria-label="Loading due soon training" class="flex flex-col gap-3">
 					{#each Array.from({ length: 5 }) as _, index (index)}
@@ -78,7 +78,7 @@
 									<span class="font-mono text-xs font-normal text-muted-foreground">{entry.people.length}</span>
 								</h3>
 								{#if onRecordClass}
-									<Button type="button" variant="outline" size="xs" onclick={() => onRecordClass(type.id)}>
+									<Button type="button" variant="outline" size="sm" onclick={() => onRecordClass(type.id)}>
 										Record class
 									</Button>
 								{/if}

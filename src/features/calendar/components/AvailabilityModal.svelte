@@ -299,7 +299,7 @@
 						<div
 							class="bg-muted/30 mt-0 flex min-w-14 flex-row items-center justify-center gap-1 rounded-lg border px-2.5 py-1.5 sm:mt-6 sm:flex-col sm:gap-0"
 						>
-							<span class="text-foreground text-base leading-none font-semibold">{range.dayCount}</span>
+							<span class="text-foreground text-sm leading-none font-semibold">{range.dayCount}</span>
 							<span class="text-muted-foreground text-xs">{range.dayCount === 1 ? 'day' : 'days'}</span>
 						</div>
 					{/if}

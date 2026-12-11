@@ -183,7 +183,7 @@
 								<div class="grid min-w-0 flex-1 gap-2">{@render body(notification)}</div>
 							{/if}
 							<Button
-								variant="ghost-destructive"
+								variant="destructive"
 								size="icon-sm"
 								aria-label={`Delete notification: ${notification.title}`}
 								disabled={pending !== null}

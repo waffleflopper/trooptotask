@@ -15,7 +15,7 @@
 <PublicSection tone="dark" class="gap-0 lg:gap-0">
 	<PublicHeading {lines} tone="dark" accent level="h1" />
 	<div class="mt-10 flex flex-col gap-10 lg:mt-16 lg:flex-row lg:items-start lg:justify-between lg:gap-20">
-		<p class="m-0 max-w-[520px] font-body text-lg leading-7 font-light text-chrome-text-muted lg:pt-2.5">
+		<p class="m-0 max-w-[520px] font-body text-xl leading-7 font-light text-muted-foreground lg:pt-2.5">
 			{@render children()}
 		</p>
 		{#if aside}

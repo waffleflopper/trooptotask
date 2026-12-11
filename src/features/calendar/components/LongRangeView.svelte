@@ -11,7 +11,7 @@
 	import type { LabelPolicy } from '$lib/components/patterns/calendar-bars';
 	import { buildCalendarDays } from '$features/calendar/utils/calendarRenderState';
 	import { buildVirtualRowLayout, getVisibleVirtualRows } from '$features/calendar/utils/virtualRows';
-	import { Button } from '$lib/components/ui/button';
+	import { CalendarDayCell, dayTone } from '$lib/components/ui/calendar-grid';
 	import { untrack } from 'svelte';
 	import { scrollLeftToRevealColumn } from '$features/calendar/utils/revealColumn';
 
@@ -230,25 +230,23 @@
 					<div class="sticky left-0 z-10 min-h-8 border-r bg-card px-3"></div>
 					{#each days as day, index (day.dateKey)}
 						{@const month = months.find((item) => item.month === day.date.getMonth())}
-						<Button
-							variant="cell"
-							size="none"
-							class={[
-								'h-8 min-w-0 justify-start overflow-visible bg-card px-0.5 text-muted-foreground max-sm:h-9',
-								day.date.getDay() === 1 && 'border-l border-border',
-								day.weekend && 'bg-muted/55',
-								day.today && 'z-[1] bg-primary/10 inset-ring inset-ring-primary',
-								day.specialDay?.type === 'federal-holiday' && 'bg-warning-muted/55'
-							]}
+						<CalendarDayCell
+							tone={dayTone(day)}
+							mark={day.today ? 'today' : 'none'}
+							bordered={false}
+							weekStart={day.date.getDay() === 1}
+							class="flex h-8 overflow-visible max-sm:h-9"
 							aria-label={day.dateLabel}
 							title={day.specialDay?.name ?? `Jump to ${month?.name} ${month?.year}`}
 							onclick={() => onDateColumnClick?.(day.date)}
 						>
 							{#if day.date.getDay() === 1 || index === 0}
-								<span class="relative z-[2] font-mono text-[9px] font-semibold whitespace-nowrap">{day.dayOfMonth}</span
+								<span
+									class="relative z-[2] self-center pl-0.5 font-mono text-xs font-semibold whitespace-nowrap text-muted-foreground"
+									>{day.dayOfMonth}</span
 								>
 							{/if}
-						</Button>
+						</CalendarDayCell>
 					{/each}
 				</div>
 			{/snippet}
@@ -266,14 +264,7 @@
 				<div class="absolute inset-0 grid [grid-template-columns:var(--long-range-columns)]" aria-hidden="true">
 					<div></div>
 					{#each days as day (day.dateKey)}
-						<div
-							class={[
-								day.date.getDay() === 1 && 'border-l border-border',
-								day.weekend && 'bg-muted/55',
-								day.specialDay?.type === 'federal-holiday' && 'bg-warning-muted/55',
-								day.today && 'bg-primary/10'
-							]}
-						></div>
+						<CalendarDayCell tone={dayTone(day)} bordered={false} weekStart={day.date.getDay() === 1} />
 					{/each}
 				</div>
 				{#each visibleRosterRows as row (row.key)}

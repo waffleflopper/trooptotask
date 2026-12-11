@@ -42,7 +42,7 @@
 								</p>
 								<h3 class="font-heading text-[19px] leading-[22px] font-semibold">Affected soldiers</h3>
 							</div>
-							<p class="font-serif text-[12px] leading-4">
+							<p class="font-body text-[12px] leading-4">
 								Scope: {scopeLabel}. {detail.totalRows}
 								{requirementLabel} not ready or lapsing by {horizonEndLabel}.
 							</p>
@@ -76,9 +76,9 @@
 				<tr>
 					<td class="pr-2.5! text-right font-mono text-[10px] text-muted-foreground">{first + index}</td>
 					<td class="font-mono text-[11px]">{row.rank}</td>
-					<td class="font-serif text-[12px] leading-[15px]">{row.name}</td>
-					<td class="font-serif text-[12px] leading-[15px]">{row.groupName}</td>
-					<td class="font-serif text-[12px] leading-[15px]">{row.typeName}</td>
+					<td class="font-body text-[12px] leading-[15px]">{row.name}</td>
+					<td class="font-body text-[12px] leading-[15px]">{row.groupName}</td>
+					<td class="font-body text-[12px] leading-[15px]">{row.typeName}</td>
 					<td class="font-mono text-[11px]">{row.label}</td>
 					<td class="font-mono text-[11px]">{row.expirationDate ? formatDisplayDate(row.expirationDate) : '—'}</td>
 					<td class="font-mono text-[11px]">{row.lapsesInHorizon ? 'Yes' : 'No'}</td>
@@ -90,7 +90,7 @@
 		<span class="shrink-0 font-mono text-[9.5px] leading-[15px] font-semibold tracking-[0.06em]">
 			{complete ? 'END OF AFFECTED SOLDIERS' : 'END OF LOADED PAGE'}
 		</span>
-		<span class="font-serif text-[11.5px] leading-[15px]">
+		<span class="font-body text-[11.5px] leading-[15px]">
 			{#if complete}
 				Every affected requirement in this scope is printed.
 			{:else}

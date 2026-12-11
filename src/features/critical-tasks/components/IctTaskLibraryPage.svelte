@@ -558,7 +558,7 @@
 
 {#if !canViewLibrary}
 	<section class="p-6" aria-labelledby="library-restricted-title">
-		<h2 id="library-restricted-title" class="text-2xl font-semibold text-foreground">Access Restricted</h2>
+		<h2 id="library-restricted-title" class="text-xl font-semibold text-foreground">Access Restricted</h2>
 		<p class="text-muted-foreground">Critical Tasks configure access is required to manage ICT task definitions.</p>
 	</section>
 {:else}
@@ -587,7 +587,7 @@
 					aria-labelledby="task-library-title"
 				>
 					<div class="flex items-center justify-between gap-3 border-b pb-4">
-						<h3 id="task-library-title" class="text-lg font-semibold">
+						<h3 id="task-library-title" class="text-xl font-semibold">
 							{taskStatusFilter === 'active' ? 'Active Tasks' : 'Archived Tasks'}
 						</h3>
 					</div>
@@ -673,7 +673,7 @@
 				>
 					{#if creating || editing}
 						<form class="flex flex-col gap-4" novalidate onsubmit={saveTask}>
-							<h3 class="text-lg font-semibold">{creating ? 'New ICT Task' : 'Edit ICT Task'}</h3>
+							<h3 class="text-xl font-semibold">{creating ? 'New ICT Task' : 'Edit ICT Task'}</h3>
 
 							<div class="grid gap-4 md:grid-cols-2">
 								<Field.Root>
@@ -771,7 +771,7 @@
 									<span class="font-mono text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground"
 										>{selectedTask.taskCode}</span
 									>
-									<h3 class="text-lg font-semibold text-foreground">{selectedTask.title}</h3>
+									<h3 class="text-xl font-semibold text-foreground">{selectedTask.title}</h3>
 								</div>
 								{#if canManage && !selectedTask.archivedAt}
 									<Button variant="outline" size="sm" type="button" onclick={startEdit} bind:ref={editButton}

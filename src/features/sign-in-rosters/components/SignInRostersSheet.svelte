@@ -98,7 +98,7 @@
 	}
 </script>
 
-<AppDialog.Root open voice="editorial" busy={list.busy || !!draft?.saving} closeBlocked={!!draft?.dirty} {onClose}>
+<AppDialog.Root open busy={list.busy || !!draft?.saving} closeBlocked={!!draft?.dirty} {onClose}>
 	<AppDialog.Content presentation="sheet" size="wide">
 		{#if draft}
 			<NewRosterView {draft} {personnel} {groups} {tree} {rankCatalog} onBack={back} onSave={saveAndPrint} />

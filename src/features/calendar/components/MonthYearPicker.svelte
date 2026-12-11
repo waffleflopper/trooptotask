@@ -100,7 +100,7 @@
 		<Button variant="outline" size="icon-sm" onclick={() => (displayYear -= 1)} aria-label="Previous year">
 			<ChevronLeftIcon aria-hidden="true" />
 		</Button>
-		<span class="text-base font-semibold text-foreground">{displayYear}</span>
+		<span class="text-sm font-semibold text-foreground">{displayYear}</span>
 		<Button variant="outline" size="icon-sm" onclick={() => (displayYear += 1)} aria-label="Next year">
 			<ChevronRightIcon aria-hidden="true" />
 		</Button>

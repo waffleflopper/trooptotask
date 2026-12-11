@@ -59,7 +59,7 @@
 </script>
 
 {#if sheet !== 'failed'}
-	<AppDialog.Root open voice="form" {busy} closeBlocked={dirty} {onClose}>
+	<AppDialog.Root open {busy} closeBlocked={dirty} {onClose}>
 		<AppDialog.Content presentation="sheet" size="wide">
 			{#if sheet === 'loading'}
 				<AppDialog.Header>

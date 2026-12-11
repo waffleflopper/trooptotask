@@ -52,7 +52,7 @@
 			{dayLabel(days)}
 		</span>
 	{:else if canManage && !step.completed && index === currentIndex + 1}
-		<Button size="xs" onclick={() => onSelect(stage)} aria-label={`Advance ${step.stepName} to ${stage}`}>
+		<Button size="sm" onclick={() => onSelect(stage)} aria-label={`Advance ${step.stepName} to ${stage}`}>
 			Advance
 		</Button>
 	{/if}

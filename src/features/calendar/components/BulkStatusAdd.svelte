@@ -285,7 +285,8 @@
 
 <section
 	aria-label="Bulk add summary"
-	class="sticky bottom-4 mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-chrome-border bg-chrome p-3 text-chrome-text shadow-md"
+	data-theme="dark"
+	class="sticky bottom-4 mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-border p-3 shadow-md"
 >
 	<p class="mr-auto flex min-w-0 flex-wrap items-center gap-2 text-sm" aria-live="polite">
 		{#if selectedStatus}
@@ -295,7 +296,7 @@
 				{batch.length === 1 ? 'person' : 'people'} · {datesLabel}
 			</span>
 		{:else}
-			<span class="text-chrome-text-muted">Choose a status to add.</span>
+			<span class="text-muted-foreground">Choose a status to add.</span>
 		{/if}
 	</p>
 	{#if overlapping.length > 0}
@@ -306,7 +307,7 @@
 		</p>
 	{/if}
 	{#if readStatus === 'loading'}
-		<p class="flex items-center gap-1.5 text-xs text-chrome-text-muted" role="status">
+		<p class="flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
 			<Spinner class="size-3.5" />
 			Checking existing entries…
 		</p>

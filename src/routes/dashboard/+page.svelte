@@ -127,7 +127,7 @@
 						>
 							<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
 								<div class="flex min-w-0 grow flex-col gap-0.5">
-									<span class="text-base leading-[22px] font-medium">{invitation.organizationName}</span>
+									<span class="text-sm leading-[22px] font-medium">{invitation.organizationName}</span>
 									<span class="font-mono text-[11px] leading-[14px] tracking-[0.04em] text-muted-foreground">
 										Invited {formatRelativeDate(invitation.createdAt)}
 									</span>
@@ -222,7 +222,7 @@
 									href={resolve(`/org/${org.urlSegment ?? org.id}` as '/')}
 									class="flex min-h-14 items-center gap-4 py-3 pr-1 text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
 								>
-									<span class="min-w-0 grow text-base leading-[22px] font-medium">{org.name}</span>
+									<span class="min-w-0 grow text-sm leading-[22px] font-medium">{org.name}</span>
 									<span class="shrink-0 text-right font-mono text-[11px] leading-[14px] tracking-[0.08em] uppercase">
 										{formatRole(org.role)}
 									</span>
@@ -255,7 +255,7 @@
 			href={resolve('/org/new')}
 			class="flex items-center gap-4 rounded-lg border border-dashed border-input py-4 pr-2 pl-4 text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
 		>
-			<span class="flex size-8 shrink-0 items-center justify-center rounded-md bg-foreground text-chrome-accent">
+			<span data-theme="dark" class="flex size-8 shrink-0 items-center justify-center rounded-md text-accent-text">
 				<PlusIcon class="size-3.5" strokeWidth={2.25} aria-hidden="true" />
 			</span>
 			<span class="flex min-w-0 grow flex-col gap-0.5">

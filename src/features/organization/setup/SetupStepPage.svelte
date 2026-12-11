@@ -46,10 +46,10 @@
 		>
 			Step {flow.position + 1} of {flow.rail.length} · {SETUP_GROUP_LABELS[step.group]}
 		</p>
-		<h1 class="font-heading text-[40px] leading-10 font-extrabold uppercase lg:text-5xl lg:leading-12">
+		<h1 class="font-heading text-[40px] leading-10 font-extrabold uppercase lg:text-display lg:leading-12">
 			{step.key === 'welcome' && orgName ? `Let's set up ${orgName}` : step.title}
 		</h1>
-		<p class="text-base leading-6">{step.pitch}</p>
+		<p class="text-sm leading-6">{step.pitch}</p>
 	</div>
 	{#if step.loadErrors.length}
 		<Alert.Root variant="destructive">

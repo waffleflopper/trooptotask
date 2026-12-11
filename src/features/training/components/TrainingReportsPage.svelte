@@ -439,7 +439,7 @@
 					: 'No soldier is required to hold the configured training.'}
 			>
 				{#if hasNonDefault}
-					<Button type="button" variant="secondary" size="sm" onclick={clearFilters}>Clear filters</Button>
+					<Button type="button" variant="outline" size="sm" onclick={clearFilters}>Clear filters</Button>
 				{/if}
 			</ReportWorkspace.State>
 		{:else}
@@ -467,7 +467,7 @@
 								</p>
 							</div>
 						</div>
-						<p class="mt-6 font-serif text-[17px] leading-[26px]">{bottomLine.sentence}</p>
+						<p class="mt-6 font-body text-[17px] leading-[26px]">{bottomLine.sentence}</p>
 						<dl class="mt-6 border-t border-border text-sm" aria-label="Requirement counts">
 							<div class="flex h-9 items-center justify-between border-b border-border">
 								<dt>Ready</dt>
@@ -578,7 +578,7 @@
 												class="sticky left-0 z-10 bg-background pr-3 text-left align-middle"
 												style="padding-left: {row.level}rem"
 											>
-												<span class="block font-serif text-[15px] font-medium">{row.label}</span>
+												<span class="block font-body text-[15px] font-medium">{row.label}</span>
 												<span class="block font-mono text-[11px] text-muted-foreground">
 													{soldierLabel(row.source.soldierCount)}
 												</span>
@@ -608,10 +608,10 @@
 													/>
 												</OperationalMatrix.Cell>
 											{/each}
-											<td class="text-right align-middle font-heading text-2xl font-bold">
+											<td class="text-right align-middle font-heading text-xl font-bold">
 												{percentLabel(row.source.today)}
 											</td>
-											<td class="text-right align-middle font-heading text-2xl font-bold">
+											<td class="text-right align-middle font-heading text-xl font-bold">
 												<span class={tone(row.source.horizon)}>{percentLabel(row.source.horizon)}</span>
 											</td>
 										</OperationalMatrix.Row>

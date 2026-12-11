@@ -62,7 +62,7 @@
 		{/snippet}
 	</PageShell.Header>
 
-	<p class="border-t-2 border-foreground pt-5 text-base leading-[25px] break-words whitespace-pre-wrap">
+	<p class="border-t-2 border-foreground pt-5 text-sm leading-[25px] break-words whitespace-pre-wrap">
 		{feedback.message}
 	</p>
 

@@ -265,7 +265,7 @@
 			{exportingPerson === row.id ? 'Exporting...' : 'Export'} <span class="sr-only">{row.displayName}</span>
 		</Button>
 		<Button
-			variant="ghost-destructive"
+			variant="destructive"
 			onclick={() => archived.openPermanentDeleteConfirmation(row)}
 			disabled={!archived.commands.canPermanentlyDelete || rowInFlight(row.id)}
 		>
@@ -338,7 +338,7 @@
 				<Button
 					type="submit"
 					form="permanent-delete-form"
-					variant={archived.permanentDeleteConfirmMatches ? 'destructive-solid' : 'outline'}
+					variant={archived.permanentDeleteConfirmMatches ? 'destructive' : 'outline'}
 					disabled={!archived.permanentDeleteConfirmMatches}
 					aria-disabled={permanentDeleteInFlight ? 'true' : undefined}
 					aria-busy={permanentDeleteInFlight || undefined}

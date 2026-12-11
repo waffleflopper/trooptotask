@@ -3,6 +3,7 @@
 	import { buildCalendarLanes } from '$features/calendar/utils/calendarLanes';
 	import { buildCalendarDays } from '$features/calendar/utils/calendarRenderState';
 	import { parseDate } from '$lib/utils/dates';
+	import { CalendarDayCell, dayTone } from '$lib/components/ui/calendar-grid';
 	import CalendarLanes from './calendar-lanes/CalendarLanes.svelte';
 
 	interface Props {
@@ -48,19 +49,7 @@
 			>
 				<div class="border-r border-b bg-muted"></div>
 				{#each headerCells as header (header.dateKey)}
-					<div
-						class={[
-							'flex min-w-0 flex-col items-center gap-px border-r border-b bg-card py-1 last:border-r-0',
-							header.weekend && 'bg-muted/55',
-							header.holiday && 'bg-warning-muted/60',
-							header.today && 'bg-primary/10'
-						]}
-					>
-						<span class="font-mono text-[9px] font-semibold tracking-widest text-muted-foreground uppercase">
-							{header.dayName.slice(0, 1)}
-						</span>
-						<span class="font-heading text-sm leading-none font-bold">{header.dayOfMonth}</span>
-					</div>
+					<CalendarDayCell tone={dayTone(header)} weekday={header.dayName.slice(0, 1)} day={header.dayOfMonth} />
 				{/each}
 			</div>
 			<CalendarLanes

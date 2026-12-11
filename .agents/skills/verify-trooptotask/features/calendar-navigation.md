@@ -265,7 +265,7 @@ filters and request controls between cases.
     unverified unless a run reaches it, so record which card renders. At 390 read the card's `getBoundingClientRect()`
     left and right against `innerWidth`. Restore with `$V calendar-grant calendarOperate restore`.
 15. **Large-grid volume.** Run `$V seed bulk-501` (501 extra Alpha People) at 1280 light as `calendarOperate`, then
-    reload `/calendar`. Read the rendered `[data-slot="date-cell"]` and `.virtual-row` counts, the total Person count,
+    reload `/calendar`. Read the rendered `.personnel-row [data-slot="calendar-day-cell"]` and `.virtual-row` counts, the total Person count,
     and `performance.getEntriesByType('resource')` grouped by `__data.json`, `calendar-range` and other. Then clear
     resource timings and, three times each, click `Next month`, then `Previous month`, and switch to `3-Month` and back.
     After each settles, read the same counts. Run `clean-seeds` afterward.

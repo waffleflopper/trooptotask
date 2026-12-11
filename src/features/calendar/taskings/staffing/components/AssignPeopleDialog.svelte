@@ -192,11 +192,11 @@
 
 <AppDialog.Root open busy={saving.pending} closeBlocked={dirty} {onClose}>
 	<AppDialog.Content presentation="sheet" size="wide">
-		<AppDialog.Header class="gap-3 border-b border-border px-6 pt-[22px] pb-4">
+		<AppDialog.Header class="gap-3">
 			<div class="grid gap-1 pr-8">
-				<AppDialog.Title class="font-heading text-2xl leading-7 font-bold">Assign people</AppDialog.Title>
+				<AppDialog.Title>Assign people</AppDialog.Title>
 				{#if subtitle}
-					<AppDialog.Description class="text-sm text-muted-foreground">{subtitle}</AppDialog.Description>
+					<AppDialog.Description>{subtitle}</AppDialog.Description>
 				{/if}
 			</div>
 			<div class="flex items-center gap-2 rounded-lg border border-border bg-muted px-3 py-2">
@@ -284,7 +284,7 @@
 			{/if}
 		</div>
 
-		<AppDialog.Body class="grid content-start gap-3 px-6 pt-0">
+		<AppDialog.Body class="grid content-start gap-3">
 			{#if saveError}
 				<Alert.Root variant="destructive" {@attach (alert) => alert.scrollIntoView({ block: 'nearest' })}>
 					<Alert.Description>{saveError}</Alert.Description>
@@ -405,7 +405,7 @@
 				{/if}
 			{/if}
 		</AppDialog.Body>
-		<AppDialog.Footer class="block border-t border-border bg-muted px-6 py-[14px]">
+		<AppDialog.Footer class="block">
 			<p class="m-0 text-[13px] leading-[18px] text-muted-foreground">
 				{ownerName
 					? `Only ${ownerName}'s roster appears because ${ownerName} owns this tasking. To use someone from another Group, ask Unit-wide calendar staff to add a tasking for that Group.`

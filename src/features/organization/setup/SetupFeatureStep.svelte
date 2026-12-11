@@ -105,7 +105,7 @@
 			>
 				<RadioGroup.Item value={option.value} class="mt-0.5" />
 				<span class="flex min-w-0 flex-col gap-0.5 @xl/choices:gap-1.5">
-					<span class="text-[15px] leading-5 font-semibold @xl/choices:text-base">{option.title}</span>
+					<span class="text-sm leading-5 font-semibold">{option.title}</span>
 					<span class="text-[13px] leading-[18px] text-muted-foreground @xl/choices:text-sm @xl/choices:leading-5"
 						>{option.hint()}</span
 					>

@@ -116,9 +116,7 @@
 			<span
 				class={[
 					'truncate font-heading uppercase',
-					sub
-						? ['leading-5 font-semibold tracking-[0.02em]', level === 1 ? 'text-base' : 'text-[15px]']
-						: 'text-xl leading-6 font-bold'
+					sub ? 'text-sm leading-5 font-semibold tracking-[0.02em]' : 'text-xl leading-6 font-bold'
 				]}>{name}</span
 			>
 		</Button>

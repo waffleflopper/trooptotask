@@ -42,10 +42,10 @@
 {#snippet frame(body: Snippet)}
 	<AppDialog.Root open {onClose}>
 		<AppDialog.Content {presentation} {size}>
-			<AppDialog.Header class="border-b px-5 pt-5 pb-4 sm:px-7">
+			<AppDialog.Header>
 				<AppDialog.Title>{title}</AppDialog.Title>
 			</AppDialog.Header>
-			<AppDialog.Body class="flex flex-col gap-3 px-5 py-6 sm:px-7">
+			<AppDialog.Body class="flex flex-col gap-3">
 				{@render body()}
 			</AppDialog.Body>
 		</AppDialog.Content>
@@ -65,7 +65,7 @@
 		<Alert.Title>Unable to open {title}</Alert.Title>
 		<Alert.Description>
 			Check your connection and try again.
-			<Button type="button" variant="destructive" size="xs" onclick={() => (attempt += 1)}>Retry</Button>
+			<Button type="button" variant="destructive" size="sm" onclick={() => (attempt += 1)}>Retry</Button>
 		</Alert.Description>
 	</Alert.Root>
 {/snippet}

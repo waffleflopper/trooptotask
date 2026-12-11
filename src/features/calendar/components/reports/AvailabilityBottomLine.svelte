@@ -59,7 +59,7 @@
 		</p>
 	</div>
 </div>
-<p class="mt-6 font-serif text-[17px] leading-[26px]">{sentence}</p>
+<p class="mt-6 font-body text-[17px] leading-[26px]">{sentence}</p>
 <dl class="mt-6 border-t border-border text-sm" aria-label="Availability facts">
 	<div class="flex min-h-9 items-center justify-between gap-3 border-b border-border">
 		<dt>{reference?.date === today ? 'Here today' : `Here on ${formatDayMonth(reference?.date ?? lowest.date)}`}</dt>

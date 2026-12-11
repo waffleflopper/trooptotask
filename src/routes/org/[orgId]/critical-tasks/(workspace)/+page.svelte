@@ -283,7 +283,7 @@
 <div class="flex h-full min-h-0 flex-col overflow-hidden bg-background">
 	{#if !canViewReadiness}
 		<section class="h-full max-w-3xl overflow-auto p-4" aria-labelledby="critical-tasks-restricted-title">
-			<h2 id="critical-tasks-restricted-title" class="text-2xl font-semibold text-foreground">Access Restricted</h2>
+			<h2 id="critical-tasks-restricted-title" class="text-xl font-semibold text-foreground">Access Restricted</h2>
 			<p class="text-muted-foreground">Contact your Unit admin for Critical Tasks access.</p>
 		</section>
 	{:else}
@@ -303,7 +303,7 @@
 						<Button
 							type="button"
 							variant="destructive"
-							size="xs"
+							size="sm"
 							onclick={exportMatrixExcel}
 							disabled={matrixExportLoading}
 						>

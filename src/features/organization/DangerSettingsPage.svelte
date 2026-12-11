@@ -179,9 +179,7 @@
 	>
 		{#snippet control()}
 			<div class="grid gap-1.5 md:justify-items-end">
-				<Button type="button" variant="destructive-solid" onclick={() => (showDeleteConfirm = true)}
-					>Delete unit…</Button
-				>
+				<Button type="button" variant="destructive" onclick={() => (showDeleteConfirm = true)}>Delete unit…</Button>
 				{#if form?.deleteError}<p class="text-sm text-destructive-text">{form.deleteError}</p>{/if}
 			</div>
 		{/snippet}
@@ -262,7 +260,7 @@
 					bind:ref={deleteButton}
 					type="submit"
 					form="delete-org-form"
-					variant={deleteConfirmMatches ? 'destructive-solid' : 'outline'}
+					variant={deleteConfirmMatches ? 'destructive' : 'outline'}
 					disabled={!deleteConfirmMatches}
 					aria-disabled={deleteLoading ? 'true' : undefined}
 					aria-busy={deleteLoading || undefined}
@@ -315,7 +313,7 @@
 					bind:ref={transferButton}
 					type="submit"
 					form="transfer-ownership-form"
-					variant={transferState.transferConfirmMatches ? 'destructive-solid' : 'outline'}
+					variant={transferState.transferConfirmMatches ? 'destructive' : 'outline'}
 					disabled={!transferState.transferConfirmMatches}
 					aria-disabled={transferLoading ? 'true' : undefined}
 					aria-busy={transferLoading || undefined}

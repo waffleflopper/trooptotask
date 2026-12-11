@@ -722,7 +722,7 @@
 		<div
 			class="m-6 flex min-h-80 flex-1 flex-col items-center justify-center rounded-lg border bg-card p-8 text-center text-muted-foreground"
 		>
-			<h2 class="mb-2 text-2xl font-semibold tracking-tight text-foreground">Access Restricted</h2>
+			<h2 class="mb-2 text-xl font-semibold tracking-tight text-foreground">Access Restricted</h2>
 			<p class="m-0 max-w-prose leading-relaxed">
 				You don't have permission to view this area. Contact your unit admin for access.
 			</p>
@@ -765,7 +765,7 @@
 						{#if filterUnavailable}<span class="block">Filter unavailable.</span>{/if}
 					</Alert.Description>
 					<Alert.Action>
-						<Button type="button" variant="outline" size="xs" onclick={() => ctx.signals.reload()}>Reload</Button>
+						<Button type="button" variant="outline" size="sm" onclick={() => ctx.signals.reload()}>Reload</Button>
 					</Alert.Action>
 				</Alert.Root>
 			{/if}
@@ -774,7 +774,7 @@
 				<Alert.Root role="status">
 					<Alert.Description>Filter unavailable.</Alert.Description>
 					<Alert.Action>
-						<Button type="button" variant="outline" size="xs" onclick={() => showFilter(null)}>Clear filter</Button>
+						<Button type="button" variant="outline" size="sm" onclick={() => showFilter(null)}>Clear filter</Button>
 					</Alert.Action>
 				</Alert.Root>
 			{/if}
@@ -783,7 +783,7 @@
 				<Alert.Root role="status">
 					<Alert.Description>Loss warnings could not be loaded, so ETS and PCS flags are not shown.</Alert.Description>
 					<Alert.Action>
-						<Button type="button" variant="outline" size="xs" onclick={() => window.location.reload()}
+						<Button type="button" variant="outline" size="sm" onclick={() => window.location.reload()}
 							>Reload page</Button
 						>
 					</Alert.Action>

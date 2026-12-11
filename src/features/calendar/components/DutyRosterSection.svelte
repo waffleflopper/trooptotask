@@ -163,7 +163,7 @@
 		</div>
 		<Button
 			variant="ghost"
-			size="icon-xs"
+			size="icon-sm"
 			aria-label={`Remove the ${label === 'MOS' ? label : label.toLowerCase()} rule`}
 			onclick={remove}
 		>
@@ -301,18 +301,18 @@
 								>{draft.rank || draft.mos || draft.role || draft.groupIds ? 'And also' : 'Match on'}</span
 							>
 							{#if !draft.rank}
-								<Button variant="outline" size="xs" onclick={() => (draft.rank = { from: '', to: '' })}
+								<Button variant="outline" size="sm" onclick={() => (draft.rank = { from: '', to: '' })}
 									><Plus />Rank</Button
 								>
 							{/if}
 							{#if !draft.mos}
-								<Button variant="outline" size="xs" onclick={() => (draft.mos = [])}><Plus />MOS</Button>
+								<Button variant="outline" size="sm" onclick={() => (draft.mos = [])}><Plus />MOS</Button>
 							{/if}
 							{#if !draft.role}
-								<Button variant="outline" size="xs" onclick={() => (draft.role = [])}><Plus />Role</Button>
+								<Button variant="outline" size="sm" onclick={() => (draft.role = [])}><Plus />Role</Button>
 							{/if}
 							{#if !draft.groupIds}
-								<Button variant="outline" size="xs" onclick={() => (draft.groupIds = [])}><Plus />Group</Button>
+								<Button variant="outline" size="sm" onclick={() => (draft.groupIds = [])}><Plus />Group</Button>
 							{/if}
 						</div>
 					{/if}
@@ -368,7 +368,7 @@
 					<span class="truncate text-muted-foreground">{excusal.reason}</span>
 					<Button
 						variant="ghost"
-						size="icon-xs"
+						size="icon-sm"
 						class="rounded-full"
 						aria-label={`Reinstate ${person ? personShortName(person) : 'this person'}`}
 						onclick={() => (draft.excusals = draft.excusals.filter(({ personId }) => personId !== excusal.personId))}

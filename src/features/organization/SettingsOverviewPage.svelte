@@ -35,7 +35,7 @@
 		`${count.toLocaleString('en-US')} ${count === 1 ? check.unit.one : check.unit.many}`;
 </script>
 
-<div role="status" data-state={summary.kind} class="flex min-h-6 items-center text-base leading-6">
+<div role="status" data-state={summary.kind} class="flex min-h-6 items-center text-sm leading-6">
 	{#if summary.kind === 'checking'}
 		<Skeleton class="h-4 w-64 max-w-full" aria-hidden="true" />
 		<span class="sr-only">Checking the unit</span>

@@ -60,7 +60,7 @@
 	{#if railQuestion}
 		<Button
 			variant="ghost"
-			size={compact ? 'xs' : 'icon-xs'}
+			size={compact ? 'sm' : 'icon-sm'}
 			data-skip-control
 			aria-label="Change skip for {label} in the fix rail"
 			title="Skipped in the fix rail"
@@ -72,7 +72,7 @@
 	{:else if row.outcome === 'skipped'}
 		<Button
 			variant="ghost"
-			size={compact ? 'xs' : 'icon-xs'}
+			size={compact ? 'sm' : 'icon-sm'}
 			data-skip-control
 			aria-label="Undo skip {label}"
 			title="Undo skip"
@@ -84,7 +84,7 @@
 	{:else}
 		<Button
 			variant="ghost"
-			size="icon-xs"
+			size="icon-sm"
 			aria-label="Skip {label}"
 			title="Skip this row"
 			data-skip-control

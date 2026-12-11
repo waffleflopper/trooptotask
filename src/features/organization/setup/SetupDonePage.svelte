@@ -87,7 +87,7 @@
 	const READY_NOTE =
 		"Here's what you set up. All of it can be changed in Unit settings, and setup stays there if you want to walk through it again.";
 	const EYEBROW = 'font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] uppercase';
-	const HEADLINE = 'font-heading text-5xl leading-12 font-extrabold uppercase lg:text-[64px] lg:leading-[60px]';
+	const HEADLINE = 'font-heading text-display leading-12 font-extrabold uppercase lg:text-[64px] lg:leading-[60px]';
 </script>
 
 <div class="@container grid max-w-190 *:[grid-area:1/1]">

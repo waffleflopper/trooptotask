@@ -77,11 +77,11 @@
 	const nobody = $derived(draft.people.length === 0);
 </script>
 
-<AppDialog.Header class="border-b pb-4">
+<AppDialog.Header>
 	<div class="flex items-center gap-2">
 		<Button
 			variant="ghost"
-			size="icon-xs"
+			size="icon-sm"
 			class="-ml-1"
 			aria-label="Back to sign-in rosters"
 			disabled={draft.saving}
@@ -99,9 +99,9 @@
 	</AppDialog.Description>
 </AppDialog.Header>
 
-<AppDialog.Body class="flex flex-col gap-0 p-0">
+<AppDialog.Body class="flex flex-col gap-0">
 	<fieldset class="contents" disabled={draft.saving}>
-		<section class="flex flex-col gap-4 border-b px-7 py-5" aria-labelledby="roster-section-roster">
+		<section class="flex flex-col gap-4 border-b pb-5" aria-labelledby="roster-section-roster">
 			<h3
 				id="roster-section-roster"
 				class="font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
@@ -152,7 +152,7 @@
 			</div>
 		</section>
 
-		<section class="flex flex-col gap-3 border-b px-7 py-5" aria-labelledby="roster-section-who">
+		<section class="flex flex-col gap-3 border-b py-5" aria-labelledby="roster-section-who">
 			<div class="flex min-h-5 items-center justify-between gap-3">
 				<h3
 					id="roster-section-who"
@@ -193,8 +193,8 @@
 							{@const ranks = rankShortcuts[shortcut.key]}
 							{@const selected = ranks.length > 0 && ranks.every((rank) => draft.filter.ranks.includes(rank))}
 							<Button
-								size="xs"
-								variant={selected ? 'secondary' : 'outline'}
+								size="sm"
+								variant={selected ? 'default' : 'outline'}
 								aria-pressed={selected}
 								disabled={ranks.length === 0}
 								onclick={() => draft.toggleRanks(ranks)}
@@ -227,7 +227,7 @@
 		</section>
 	</fieldset>
 
-	<section class="flex flex-1 flex-col gap-3 bg-muted px-7 py-5" aria-labelledby="roster-section-preview">
+	<section class="-mx-6 -mb-5 flex flex-1 flex-col gap-3 bg-muted px-6 py-5" aria-labelledby="roster-section-preview">
 		<div class="flex items-center justify-between gap-3">
 			<h3
 				id="roster-section-preview"
@@ -239,7 +239,7 @@
 			<span class="font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">Print preview</span>
 		</div>
 		<div class="rounded-sm border bg-card px-6 py-6 text-card-foreground shadow-sm" data-testid="roster-print-preview">
-			<p class={cn('text-center text-lg font-semibold', !draft.title.trim() && 'text-muted-foreground')}>
+			<p class={cn('text-center text-xl font-semibold', !draft.title.trim() && 'text-muted-foreground')}>
 				{draft.title.trim() || 'Roster title'}
 			</p>
 			<p class="mt-1 text-center text-sm">{rosterDateLine(draft.blankDate ? null : draft.date, draft.blankDate)}</p>
@@ -278,7 +278,7 @@
 	</section>
 </AppDialog.Body>
 
-<AppDialog.Footer class="items-center border-t px-7 py-4 sm:justify-between">
+<AppDialog.Footer class="sm:justify-between">
 	<div class="flex w-full flex-col gap-3">
 		{#if draft.error}
 			<Alert.Root variant="destructive" role="alert">

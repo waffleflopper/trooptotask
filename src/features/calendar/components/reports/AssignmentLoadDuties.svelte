@@ -34,7 +34,7 @@
 				class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 border-b border-border py-3 md:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_5rem]"
 			>
 				<div class="min-w-0">
-					<p class="flex items-center gap-2 font-serif text-[15px] font-medium">
+					<p class="flex items-center gap-2 font-body text-[15px] font-medium">
 						<span
 							class="size-2.5 shrink-0 rounded-[1px]"
 							style:background-color={type?.color ?? '#999'}

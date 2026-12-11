@@ -39,7 +39,7 @@
 		{/if}
 		{#if onRetry}
 			<Alert.Action>
-				<Button type="button" variant="destructive" size="xs" onclick={onRetry}>{retryLabel}</Button>
+				<Button type="button" variant="destructive" size="sm" onclick={onRetry}>{retryLabel}</Button>
 			</Alert.Action>
 		{/if}
 		{@render children?.()}

@@ -130,12 +130,8 @@
 							</span>
 							{#if item.summary}<span class="sr-only">, {item.summary}</span>{/if}
 						</span>
-						<span
-							id="{key}-title"
-							class={cn(
-								'text-[15px] leading-[22px] wrap-anywhere max-sm:text-base max-sm:leading-6 max-sm:font-semibold',
-								isSelected && 'font-semibold'
-							)}>{item.title}</span
+						<span id="{key}-title" class={cn('text-[15px] leading-[22px] wrap-anywhere', isSelected && 'font-semibold')}
+							>{item.title}</span
 						>
 						{#if item.summary}
 							<span class="truncate text-sm text-muted-foreground" aria-hidden="true">{item.summary}</span>

@@ -151,13 +151,13 @@
 					<div class="grid min-w-0 flex-1 gap-0.5">
 						{#if request.resource_url}
 							<a
-								class="w-fit text-base text-foreground leading-[22px] font-semibold underline decoration-border underline-offset-4 hover:decoration-foreground"
+								class="w-fit text-sm text-foreground leading-[22px] font-semibold underline decoration-border underline-offset-4 hover:decoration-foreground"
 								href={resolve(request.resource_url as '/')}
 							>
 								{name}
 							</a>
 						{:else}
-							<p class="text-base leading-[22px] font-semibold">{name}</p>
+							<p class="text-sm leading-[22px] font-semibold">{name}</p>
 						{/if}
 						<p class="font-mono text-xs leading-5 text-muted-foreground">
 							Requested by {request.requested_by_email ?? 'an unknown member'} · {requestedAgo(request.created_at, now)}

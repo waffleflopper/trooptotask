@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import PublicBand from './PublicBand.svelte';
-	import PublicButton from './PublicButton.svelte';
+	import { Button } from '$lib/components/ui/button';
 
 	interface Props {
 		signedIn?: boolean;
@@ -21,6 +21,6 @@
 	copy="Request reviewed access for your unit. We set up your structure with you, import your roster and train your team leads."
 >
 	{#snippet action()}
-		<PublicButton href={cta.href}>{cta.label}</PublicButton>
+		<Button href={cta.href} variant="accent" size="lg">{cta.label}</Button>
 	{/snippet}
 </PublicBand>

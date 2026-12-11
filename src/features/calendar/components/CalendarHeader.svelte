@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { CalendarDateHeaderState } from '$features/calendar/utils/calendarRenderState';
 	import type { CalendarLane } from '$features/calendar/utils/calendarLanes';
-	import { Button } from '$lib/components/ui/button';
+	import { CalendarDayCell, dayTone } from '$lib/components/ui/calendar-grid';
 	import CalendarLanes from './calendar-lanes/CalendarLanes.svelte';
 	import SuspenseLaneCell, { type SuspenseLaneDay } from './projection/SuspenseLaneCell.svelte';
 
@@ -38,26 +38,16 @@
 			{#each headerCells as header, index (header.dateKey)}
 				{@const suspense = suspenses?.[index]}
 				<div class="relative grid min-w-0">
-					<Button
-						variant="cell"
-						size="none"
-						class={[
-							'relative flex min-w-0 flex-col gap-px overflow-hidden border-r border-b border-border bg-card py-2 text-center whitespace-normal max-sm:min-h-11 max-sm:min-w-[var(--calendar-cell-width)]',
-							header.weekend && 'bg-muted/55',
-							header.holiday && 'bg-warning-muted/60',
-							header.today && 'bg-primary/10 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary'
-						]}
+					<CalendarDayCell
+						tone={dayTone(header)}
+						mark={header.today ? 'today' : 'none'}
+						weekday={header.dayName}
+						day={header.dayOfMonth}
+						class="overflow-hidden max-sm:min-h-11 max-sm:min-w-[var(--calendar-cell-width)]"
 						aria-label={header.dateLabel}
 						title={header.title}
 						onclick={() => onDateClick?.(header.date)}
-					>
-						<span class="font-mono text-[9px] font-semibold tracking-widest text-muted-foreground uppercase sm:text-xs">
-							{header.dayName}
-						</span>
-						<span class="font-heading text-base leading-none font-bold text-foreground sm:text-lg"
-							>{header.dayOfMonth}</span
-						>
-					</Button>
+					/>
 					{#if suspense && suspense.markers.length > 0}
 						<SuspenseLaneCell value={suspense} class="absolute top-0 right-0 z-[1] size-3 rounded-sm" />
 					{/if}

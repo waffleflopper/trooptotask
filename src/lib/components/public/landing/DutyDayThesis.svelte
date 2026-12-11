@@ -37,7 +37,7 @@
 				>
 					<span class="sr-only">Instead of </span>{trade.chore}
 				</s>
-				<span class="hidden font-mono text-xl leading-[1.375rem] text-accent-text lg:block" aria-hidden="true">→</span>
+				<span class="hidden font-mono text-xl leading-5.5 text-accent-text lg:block" aria-hidden="true">→</span>
 				<p class={[subhead, 'm-0 text-foreground']}><span class="sr-only">they are </span>{trade.instead}</p>
 			</li>
 		{/each}

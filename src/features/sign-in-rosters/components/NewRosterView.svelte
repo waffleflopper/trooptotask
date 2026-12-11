@@ -89,7 +89,7 @@
 		>
 			<ArrowLeftIcon aria-hidden="true" />
 		</Button>
-		<p class="font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+		<p class="eyebrow">
 			Sign-in rosters · New
 		</p>
 	</div>
@@ -104,7 +104,7 @@
 		<section class="flex flex-col gap-4 border-b pb-5" aria-labelledby="roster-section-roster">
 			<h3
 				id="roster-section-roster"
-				class="font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
+				class="eyebrow"
 			>
 				Roster
 			</h3>
@@ -125,7 +125,7 @@
 						<Button
 							variant="link"
 							size="none"
-							class="text-[13px] underline"
+							class="text-sm underline"
 							aria-pressed={draft.blankDate}
 							onclick={() => (draft.blankDate = !draft.blankDate)}
 						>
@@ -156,7 +156,7 @@
 			<div class="flex min-h-5 items-center justify-between gap-3">
 				<h3
 					id="roster-section-who"
-					class="font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
+					class="eyebrow"
 				>
 					Who's on it
 				</h3>
@@ -164,7 +164,7 @@
 					<Button
 						variant="link"
 						size="none"
-						class="text-[13px] leading-5 underline"
+						class="text-sm leading-5 underline"
 						onclick={() => draft.clearFilters()}
 					>
 						Clear filters
@@ -221,7 +221,7 @@
 				onChange={(next) => draft.setFilter('roles', next)}
 				emptyText="Nobody has a role yet."
 			/>
-			<p class="text-sm text-muted-foreground sm:pl-[4.25rem]">
+			<p class="text-sm text-muted-foreground sm:pl-17">
 				A Soldier must match every filter you set. Within one filter, any choice counts.
 			</p>
 		</section>
@@ -231,12 +231,12 @@
 		<div class="flex items-center justify-between gap-3">
 			<h3
 				id="roster-section-preview"
-				class="font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
+				class="eyebrow"
 			>
 				On this roster · <span class={cn('tabular-nums', nobody && 'text-destructive-text')}>{draft.people.length}</span
 				>
 			</h3>
-			<span class="font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">Print preview</span>
+			<span class="eyebrow">Print preview</span>
 		</div>
 		<div class="rounded-sm border bg-card px-6 py-6 text-card-foreground shadow-sm" data-testid="roster-print-preview">
 			<p class={cn('text-center text-xl font-semibold', !draft.title.trim() && 'text-muted-foreground')}>
@@ -286,7 +286,7 @@
 			</Alert.Root>
 		{/if}
 		<div class="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-			<p class="font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+			<p class="eyebrow">
 				Saved to rosters · PDF, Letter
 			</p>
 			<div class="flex flex-col-reverse gap-2 sm:flex-row">

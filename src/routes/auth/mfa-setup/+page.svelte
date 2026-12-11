@@ -30,7 +30,7 @@
 	const codeError = $derived(rejection?.code === code ? rejection.message : '');
 	const enabled = $derived(setup.status === 'enabled');
 	const groupedSecret = $derived(setup.status === 'ready' ? (setup.secret.match(/.{1,4}/g) ?? []).join(' ') : '');
-	const labelClass = 'font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] uppercase';
+	const labelClass = 'eyebrow';
 
 	async function leave() {
 		left = true;
@@ -176,10 +176,10 @@
 					<Skeleton class="size-full" />
 				{/if}
 			</div>
-			<div class="flex w-[190px] flex-col gap-2">
+			<div class="flex w-47.5 flex-col gap-2">
 				<p class="{labelClass} text-muted-foreground">Can't scan? Type this key</p>
 				{#if setup.status === 'ready'}
-					<p class="font-mono text-[17px] leading-[26px] font-medium tracking-[0.06em] break-all" data-setup-key>
+					<p class="font-mono text-xl leading-6.5 font-medium tracking-wider break-all" data-setup-key>
 						{groupedSecret}
 					</p>
 					<button
@@ -196,7 +196,7 @@
 						</p>
 					{/if}
 				{:else}
-					<Skeleton class="h-[78px] w-full" />
+					<Skeleton class="h-19.5 w-full" />
 					<Skeleton class="mt-auto h-5 w-24" />
 				{/if}
 			</div>

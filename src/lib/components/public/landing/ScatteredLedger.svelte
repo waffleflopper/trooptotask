@@ -77,12 +77,12 @@
 					]}
 					style:transition-delay="{i * 80}ms"
 				>
-					<td class="col-span-2 font-mono text-[0.8125rem] font-normal leading-4 lg:col-span-1">{row.source}</td>
-					<td class="row-start-2 font-body text-sm font-normal leading-[1.375rem] lg:row-start-auto">{row.holds}</td>
+					<td class="col-span-2 font-mono text-xs font-normal leading-4 lg:col-span-1">{row.source}</td>
+					<td class="row-start-2 font-body text-sm font-normal leading-5.5 lg:row-start-auto">{row.holds}</td>
 					<td
 						class={[
 							body,
-							'col-span-2 row-start-3 leading-[1.375rem] text-muted-foreground lg:col-span-1 lg:row-start-auto'
+							'col-span-2 row-start-3 leading-5.5 text-muted-foreground lg:col-span-1 lg:row-start-auto'
 						]}
 					>
 						{row.fails}
@@ -92,7 +92,7 @@
 							{row.home}
 							<span
 								class={[
-									'size-2 shrink-0 rounded-[1px] bg-accent transition-colors duration-300 in-data-[reveal=pending]:bg-border',
+									'size-2 shrink-0 rounded-sm bg-accent transition-colors duration-300 in-data-[reveal=pending]:bg-border',
 									ease
 								]}
 								style:transition-delay="{700 + i * 160}ms"

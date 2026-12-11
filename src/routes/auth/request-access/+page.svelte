@@ -27,11 +27,11 @@
 			: ''
 	);
 	const submittedFacts = $derived([
-		{ label: 'Name', value: receipt?.name ?? '', class: 'text-[15px]' },
-		{ label: 'Email', value: receipt?.email ?? '', class: 'text-[15px] font-semibold' },
+		{ label: 'Name', value: receipt?.name ?? '', class: 'text-sm' },
+		{ label: 'Email', value: receipt?.email ?? '', class: 'text-sm font-semibold' },
 		{ label: 'Submitted', value: `${formatDayMonthYear(submittedDay)} · ${submittedTime}`, class: 'font-mono text-sm' }
 	]);
-	const labelClass = 'font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] uppercase';
+	const labelClass = 'eyebrow';
 
 	const heardAboutLabel = $derived(
 		ACCESS_REQUEST_HEARD_ABOUT_OPTIONS.find((option) => option.value === heardAbout)?.label ?? 'Select a source'
@@ -113,7 +113,7 @@
 		</dl>
 
 		<div
-			class="flex flex-col gap-1.5 rounded-md border border-accent/25 border-l-[3px] border-l-accent bg-accent/5 px-4 py-3.5"
+			class="flex flex-col gap-1.5 rounded-md border border-accent/25 border-l-3 border-l-accent bg-accent/5 px-4 py-3.5"
 		>
 			<p class="{labelClass} text-accent-text">The link works for 14 days</p>
 			<p class="text-sm leading-5 text-foreground">

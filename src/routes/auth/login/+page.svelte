@@ -116,7 +116,7 @@
 					{#snippet labelAction()}
 						<a
 							href={resolve('/auth/forgot-password')}
-							class="text-sm leading-[18px] text-foreground underline decoration-1 underline-offset-[3px]"
+							class="text-sm leading-4.5 text-foreground underline decoration-1 underline-offset-[3px]"
 						>
 							Forgot password?
 						</a>

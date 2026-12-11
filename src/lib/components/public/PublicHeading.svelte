@@ -34,7 +34,7 @@
 		<span class={cn('block', dark && accent ? 'text-accent-text' : 'text-foreground', lineClass[1])}>{lines[1]}</span>
 	</svelte:element>
 	{#if children}
-		<div class={cn(body, 'xl:w-[420px] xl:shrink-0 text-muted-foreground')}>
+		<div class={cn(body, 'xl:w-105 xl:shrink-0 text-muted-foreground')}>
 			{@render children()}
 		</div>
 	{/if}

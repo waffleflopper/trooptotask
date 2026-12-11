@@ -64,7 +64,7 @@
 	const controlClass = $derived(
 		cn('bg-card px-3.5 font-body', inputElement === 'input' && 'h-11', action && 'pr-11', inputClass)
 	);
-	const labelClass = 'font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-foreground uppercase';
+	const labelClass = 'eyebrow text-foreground';
 </script>
 
 <Field.Root data-invalid={error ? 'true' : undefined} class="relative gap-2">
@@ -125,8 +125,8 @@
 	{#if error}
 		<Field.Error id={errorId}>{error}</Field.Error>
 	{:else if hint}
-		<Field.Description id={hintId} class="flex gap-2 text-[13px] leading-[19px]">
-			<span class="mt-[7px] size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true"></span>
+		<Field.Description id={hintId} class="flex gap-2 text-sm leading-4.75">
+			<span class="mt-1.75 size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true"></span>
 			{hint}
 		</Field.Description>
 	{/if}

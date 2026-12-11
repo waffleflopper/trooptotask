@@ -373,7 +373,7 @@
 			data-account-row="email"
 		>
 			<div class="flex min-w-0 items-center gap-4">
-				<p class="min-w-0 flex-1 truncate text-[17px] font-semibold" title={security.currentEmail}>
+				<p class="min-w-0 flex-1 truncate text-xl font-semibold" title={security.currentEmail}>
 					{security.currentEmail}
 				</p>
 				{#if openRow !== 'email'}
@@ -482,7 +482,7 @@
 				/>
 			{:else if openRow !== 'password'}
 				<div class="flex items-center gap-4">
-					<p class="min-w-0 flex-1 font-mono text-[17px] tracking-[0.14em]" aria-label="Password set">••••••••••••</p>
+					<p class="min-w-0 flex-1 font-mono text-xl tracking-widest" aria-label="Password set">••••••••••••</p>
 					<Button
 						bind:ref={rowTriggers.password}
 						type="button"
@@ -589,7 +589,7 @@
 			{#if mfaEnabled === null}
 				<div class="flex flex-wrap items-center gap-4">
 					<div class="grid min-w-0 flex-1 gap-1">
-						<p class="font-heading text-[28px] leading-8 font-bold">Unavailable</p>
+						<p class="font-heading text-3xl leading-8 font-bold">Unavailable</p>
 						<p class="text-sm text-muted-foreground">
 							Unable to check your authenticator. Retry before changing two-factor.
 						</p>
@@ -605,8 +605,8 @@
 							class="size-2 shrink-0 self-center rounded-full {mfaEnabled ? 'bg-success' : 'bg-muted-foreground/50'}"
 							aria-hidden="true"
 						></span>
-						<span class="font-heading text-[28px] leading-8 font-bold">{mfaEnabled ? 'On' : 'Off'}</span>
-						{#if mfaEnabled}<span class="text-[15px] text-muted-foreground">Authenticator app</span>{/if}
+						<span class="font-heading text-3xl leading-8 font-bold">{mfaEnabled ? 'On' : 'Off'}</span>
+						{#if mfaEnabled}<span class="text-sm text-muted-foreground">Authenticator app</span>{/if}
 					</p>
 					{#if mfaEnabled && openRow !== 'turn-off'}
 						<Button

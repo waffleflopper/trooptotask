@@ -177,7 +177,7 @@
 			{:else}
 				<div class="flex items-center gap-4">
 					<p
-						class="min-w-0 flex-1 font-heading text-[28px] leading-8 font-bold wrap-anywhere {hasName
+						class="min-w-0 flex-1 font-heading text-3xl leading-8 font-bold wrap-anywhere {hasName
 							? ''
 							: 'text-muted-foreground'}"
 					>
@@ -195,7 +195,7 @@
 
 		<PageShell.FactRow variant="display" stackBelow="xl" label={ROWS.email.label} description={ROWS.email.description}>
 			<div class="flex min-w-0 flex-col gap-x-6 gap-y-1 xl:flex-row xl:items-baseline xl:justify-between">
-				<p class="min-w-0 truncate text-[17px] font-semibold" title={account.email ?? undefined}>
+				<p class="min-w-0 truncate text-xl font-semibold" title={account.email ?? undefined}>
 					{account.email ?? 'Not available'}
 				</p>
 				<a

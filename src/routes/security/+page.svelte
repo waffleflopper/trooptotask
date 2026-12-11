@@ -52,7 +52,7 @@
 			<dl class="m-0 border-t-2 border-foreground">
 				{#each specs as spec (spec.term)}
 					<div
-						class="flex min-h-12 items-center justify-between gap-4 border-b border-border py-3 font-body text-sm leading-[22px]"
+						class="flex min-h-12 items-center justify-between gap-4 border-b border-border py-3 font-body text-sm leading-5.5"
 					>
 						<dt class="{monoLabel} text-foreground">{spec.term}</dt>
 						<dd class="m-0 text-right font-light text-muted-foreground">{spec.detail}</dd>
@@ -102,7 +102,7 @@
 			800-171 Rev 2.
 		</PublicHeading>
 		<div class="flex flex-col gap-12 xl:flex-row xl:items-start xl:justify-between xl:gap-16">
-			<div class="min-w-0 xl:w-[560px]">
+			<div class="min-w-0 xl:w-140">
 				<h3 class="{monoLabel} m-0 flex h-12 items-center border-b border-border font-normal text-muted-foreground">
 					Infrastructure
 				</h3>
@@ -120,7 +120,7 @@
 					{/each}
 				</dl>
 			</div>
-			<div class="min-w-0 xl:w-[600px]">
+			<div class="min-w-0 xl:w-150">
 				<h3 class="{monoLabel} m-0 flex h-12 items-center border-b border-border font-normal text-muted-foreground">
 					NIST SP 800-171 control families
 				</h3>
@@ -128,7 +128,7 @@
 					{#each families as family (family.id)}
 						<li class="flex min-h-14 items-center border-b border-border py-3">
 							<span class="{monoLabel} w-20 shrink-0 text-accent-text">{family.id}</span>
-							<span class="font-body text-sm leading-[22px] text-foreground">{family.name}</span>
+							<span class="font-body text-sm leading-5.5 text-foreground">{family.name}</span>
 						</li>
 					{/each}
 				</ul>
@@ -138,14 +138,14 @@
 
 	<PublicSection>
 		<div class="flex flex-col gap-12 xl:flex-row xl:justify-between xl:gap-16">
-			<div class="flex flex-col gap-12 xl:w-[420px] xl:shrink-0">
+			<div class="flex flex-col gap-12 xl:w-105 xl:shrink-0">
 				<PublicHeading lines={['Use it with', 'judgment.']} />
 				<p class="m-0 font-body text-sm leading-6 font-light text-muted-foreground">
 					FedRAMP and formal federal procurement are a separate review. They do not, by themselves, decide whether a
 					tool is useful, secure and workable inside your local policy and approval chain.
 				</p>
 			</div>
-			<div class="min-w-0 border-t-2 border-foreground xl:w-[764px]">
+			<div class="min-w-0 border-t-2 border-foreground xl:w-191">
 				<h3
 					class="{monoLabel} m-0 flex min-h-12 items-center border-b border-border py-3 font-normal text-muted-foreground"
 				>
@@ -157,7 +157,7 @@
 							class="flex min-h-16 flex-col justify-center gap-1 border-b border-border py-3 sm:flex-row sm:items-center sm:justify-start sm:gap-0"
 						>
 							<span class="{monoLabel} w-40 shrink-0 text-destructive-text">Keep out</span>
-							<span class="font-body text-sm leading-[22px] text-foreground">{item}</span>
+							<span class="font-body text-sm leading-5.5 text-foreground">{item}</span>
 						</li>
 					{/each}
 				</ul>

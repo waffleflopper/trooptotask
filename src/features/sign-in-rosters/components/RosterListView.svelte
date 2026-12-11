@@ -172,7 +172,7 @@
 			{/each}
 		</ul>
 		<div class="flex items-center justify-between gap-3 pb-3">
-			<p class="font-mono text-[11px] tracking-[0.06em] text-muted-foreground uppercase tabular-nums">
+			<p class="eyebrow tabular-nums">
 				Showing {list.rosters.length} of {list.total} · newest first
 			</p>
 			{#if hasMore}

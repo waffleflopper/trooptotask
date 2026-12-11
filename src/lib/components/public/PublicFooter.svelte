@@ -25,7 +25,7 @@
 		<div
 			class="flex flex-col gap-6 border-t border-border py-8 lg:h-20 lg:flex-row lg:items-center lg:justify-between lg:py-0"
 		>
-			<span class="font-heading text-xl leading-[22px] font-bold tracking-[0.02em] text-foreground uppercase"
+			<span class="font-heading text-xl leading-5.5 font-bold tracking-wide text-foreground uppercase"
 				>TroopToTask</span
 			>
 			<nav aria-label="Footer">

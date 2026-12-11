@@ -108,7 +108,7 @@
 	<h3 class={subhead}><span class="block text-muted-foreground">{name}.</span> {heading}</h3>
 {/snippet}
 
-<PublicSection id="platform" class="gap-16 lg:gap-[72px]">
+<PublicSection id="platform" class="gap-16 lg:gap-18">
 	<PublicHeading lines={['ONE FORMATION.', 'ONE SOURCE OF TRUTH.']}>
 		All of it is in TroopToTask today. Every tracker in the ledger above becomes one system leaders already update as
 		part of their day.
@@ -116,12 +116,12 @@
 	<div class="flex flex-col gap-8">
 		{@render screenshot(calendar.image)}
 		<div class="flex flex-col gap-4 lg:flex-row lg:justify-between lg:gap-20">
-			<div class="lg:w-[420px]">{@render caption(calendar.name, calendar.heading)}</div>
-			<p class={[body, 'text-muted-foreground lg:w-[620px]']}>{calendar.text}</p>
+			<div class="lg:w-105">{@render caption(calendar.name, calendar.heading)}</div>
+			<p class={[body, 'text-muted-foreground lg:w-155']}>{calendar.text}</p>
 		</div>
 	</div>
 	<div class="flex flex-col gap-10 lg:flex-row lg:items-center lg:gap-20" {@attach reveal}>
-		<div class={[fadeUp, 'flex shrink-0 flex-col gap-5 lg:w-[420px]']}>
+		<div class={[fadeUp, 'flex shrink-0 flex-col gap-5 lg:w-105']}>
 			{@render caption('Events & Taskings', 'Every tasking. Tracked to done.')}
 			<p class={[body, 'text-muted-foreground']}>
 				The tasking that arrived as a forwarded email becomes a tracked requirement, with an owner, the people it needs
@@ -133,7 +133,7 @@
 						<dt class={[monoLabel, 'text-muted-foreground']}>{row.name}</dt>
 						<dd
 							class={[
-								'font-mono text-[0.8125rem] leading-4 font-normal',
+								'font-mono text-xs leading-4 font-normal',
 								row.short ? 'text-danger-foreground' : 'text-foreground'
 							]}
 						>

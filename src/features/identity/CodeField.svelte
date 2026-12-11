@@ -59,7 +59,7 @@
 </script>
 
 <Field.Root data-invalid={error ? 'true' : undefined} class="gap-2">
-	<Field.Label for={id} class="font-mono text-[0.6875rem] font-medium tracking-[0.08em] text-foreground uppercase"
+	<Field.Label for={id} class="eyebrow text-foreground"
 		>{label}</Field.Label
 	>
 	<InputOTP.Root

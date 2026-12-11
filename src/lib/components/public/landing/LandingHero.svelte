@@ -24,7 +24,7 @@
 				lineClass={[wipe, `${wipe} motion-safe:delay-200`]}
 			/>
 			<div class="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
-				<p class={[body, 'max-w-[520px] text-muted-foreground']}>
+				<p class={[body, 'max-w-130 text-muted-foreground']}>
 					Every tracker a leader reconciles by hand is time taken from the range, the motor pool and counseling.
 					TroopToTask keeps the whole formation current in one place, so that time goes back to training Soldiers.
 				</p>
@@ -36,7 +36,7 @@
 				</div>
 			</div>
 		</div>
-		<div class="overflow-hidden rounded-t-[8px] bg-background">
+		<div class="overflow-hidden rounded-t-lg bg-background">
 			<img
 				src="/landing/hero-dashboard.webp"
 				alt="TroopToTask dashboard for C Co, 526th BSB: 19 of 22 Soldiers available today, who is out and when they return, and a 14-day availability chart."

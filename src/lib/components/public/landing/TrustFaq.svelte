@@ -47,13 +47,13 @@
 </script>
 
 <PublicSection id="faq" class="gap-16 lg:flex-row lg:gap-16 xl:gap-24">
-	<div class="flex shrink-0 flex-col gap-12 lg:w-[360px] xl:w-[420px]">
+	<div class="flex shrink-0 flex-col gap-12 lg:w-90 xl:w-105">
 		<PublicHeading lines={['FAIR', 'QUESTIONS.']} />
 		<dl class="border-t-2 border-foreground">
 			{#each controls as control (control.name)}
 				<div class="flex min-h-12 items-center justify-between gap-4 border-b border-border">
 					<dt class={monoLabel}>{control.name}</dt>
-					<dd class="font-body text-sm leading-[1.375rem] font-light text-muted-foreground">{control.value}</dd>
+					<dd class="font-body text-sm leading-5.5 font-light text-muted-foreground">{control.value}</dd>
 				</div>
 			{/each}
 		</dl>
@@ -67,12 +67,12 @@
 			<Accordion.Item value={String(i)} class="border-b border-border">
 				<Accordion.Trigger
 					indicator="sign"
-					class="items-center gap-6 rounded-none py-[22px] font-body text-sm leading-[1.375rem] font-normal text-foreground hover:no-underline"
+					class="items-center gap-6 rounded-none py-5.5 font-body text-sm leading-5.5 font-normal text-foreground hover:no-underline"
 				>
 					{faq.question}
 				</Accordion.Trigger>
-				<Accordion.Content class="pb-[22px]">
-					<p class={[body, 'max-w-[620px] text-muted-foreground']}>{faq.answer}</p>
+				<Accordion.Content class="pb-5.5">
+					<p class={[body, 'max-w-155 text-muted-foreground']}>{faq.answer}</p>
 				</Accordion.Content>
 			</Accordion.Item>
 		{/each}

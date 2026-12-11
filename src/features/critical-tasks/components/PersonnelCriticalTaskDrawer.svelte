@@ -185,8 +185,8 @@
 			status={item?.status}
 			standing={item ? `${item.taskCode} · ${describeReadinessStanding(item)}` : undefined}
 		/>
-		<AppDialog.Body class="flex flex-col">
-			<fieldset class="contents" disabled={saving.pending}>
+		<AppDialog.Body>
+			<fieldset class="flex min-w-0 flex-col gap-7" disabled={saving.pending}>
 				{#if taskId === null}
 					<Field.Root>
 						<Field.Label for="critical-task-drawer-task">Task</Field.Label>

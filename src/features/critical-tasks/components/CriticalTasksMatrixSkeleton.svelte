@@ -12,9 +12,9 @@
 	data-testid="critical-tasks-loading"
 >
 	{#if toolbar}
-		<Skeleton class="h-12.5 w-full shrink-0" aria-hidden="true" />
+		<Skeleton class="h-12 w-full shrink-0" aria-hidden="true" />
 	{/if}
-	<div class="flex h-11.75 shrink-0 items-center gap-2 overflow-hidden" aria-hidden="true">
+	<div class="flex h-12 shrink-0 items-center gap-2 overflow-hidden" aria-hidden="true">
 		{#each { length: 5 }, chip (chip)}
 			<Skeleton class="h-5 w-20 shrink-0" />
 		{/each}

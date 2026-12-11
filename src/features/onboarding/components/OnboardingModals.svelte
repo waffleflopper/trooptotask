@@ -82,17 +82,19 @@
 			<AppDialog.Body>
 				<div class="flex flex-col gap-3">
 					<Card.Root>
-						<Field.Root>
-							<Field.Label for="switch-template-select">New Template</Field.Label>
-							<Select.Root type="single" bind:value={ctx.switchTemplateSelected}>
-								<Select.Trigger id="switch-template-select" class="w-full">{switchTemplateLabel}</Select.Trigger>
-								<Select.Content>
-									{#each ctx.templates as t (t.id)}
-										<Select.Item value={t.id} label={t.name} />
-									{/each}
-								</Select.Content>
-							</Select.Root>
-						</Field.Root>
+						<Card.Content>
+							<Field.Root>
+								<Field.Label for="switch-template-select">New Template</Field.Label>
+								<Select.Root type="single" bind:value={ctx.switchTemplateSelected}>
+									<Select.Trigger id="switch-template-select" class="w-full">{switchTemplateLabel}</Select.Trigger>
+									<Select.Content>
+										{#each ctx.templates as t (t.id)}
+											<Select.Item value={t.id} label={t.name} />
+										{/each}
+									</Select.Content>
+								</Select.Root>
+							</Field.Root>
+						</Card.Content>
 					</Card.Root>
 
 					{#if ctx.switchTemplateError}
@@ -132,17 +134,19 @@
 			<AppDialog.Body>
 				<div class="flex flex-col gap-3">
 					<Card.Root>
-						<Field.Root>
-							<Field.Label for="assign-template-select">Template</Field.Label>
-							<Select.Root type="single" bind:value={ctx.assignTemplateSelected}>
-								<Select.Trigger id="assign-template-select" class="w-full">{assignTemplateLabel}</Select.Trigger>
-								<Select.Content>
-									{#each ctx.templates as t (t.id)}
-										<Select.Item value={t.id} label={t.name} />
-									{/each}
-								</Select.Content>
-							</Select.Root>
-						</Field.Root>
+						<Card.Content>
+							<Field.Root>
+								<Field.Label for="assign-template-select">Template</Field.Label>
+								<Select.Root type="single" bind:value={ctx.assignTemplateSelected}>
+									<Select.Trigger id="assign-template-select" class="w-full">{assignTemplateLabel}</Select.Trigger>
+									<Select.Content>
+										{#each ctx.templates as t (t.id)}
+											<Select.Item value={t.id} label={t.name} />
+										{/each}
+									</Select.Content>
+								</Select.Root>
+							</Field.Root>
+						</Card.Content>
 					</Card.Root>
 
 					{#if ctx.assignTemplateError}

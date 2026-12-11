@@ -205,14 +205,16 @@
 				<Collapsible.Trigger>
 					{#snippet child({ props })}
 						<Button {...props} variant="ghost" size="none" class="w-full items-start justify-start text-left">
-							<Check class="mt-0.5 size-4 shrink-0 text-success-foreground" aria-hidden="true" />
-							<span class="min-w-0 flex-1 text-sm whitespace-normal wrap-anywhere text-muted-foreground">
-								{doneSteps.length} done · {doneSteps.map((s) => s.stepName).join(', ')}
+							<span class="flex w-full items-start gap-2 py-1">
+								<Check class="mt-0.5 size-4 shrink-0 text-success-foreground" aria-hidden="true" />
+								<span class="min-w-0 flex-1 text-sm whitespace-normal wrap-anywhere text-muted-foreground">
+									{doneSteps.length} done · {doneSteps.map((s) => s.stepName).join(', ')}
+								</span>
+								<ChevronDown
+									class={['mt-0.5 size-4 shrink-0 transition-transform', !doneOpen && '-rotate-90']}
+									aria-hidden="true"
+								/>
 							</span>
-							<ChevronDown
-								class={['mt-0.5 size-4 shrink-0 transition-transform', !doneOpen && '-rotate-90']}
-								aria-hidden="true"
-							/>
 						</Button>
 					{/snippet}
 				</Collapsible.Trigger>

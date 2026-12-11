@@ -78,10 +78,8 @@
 
 <section class="flex flex-col gap-4" aria-labelledby="files-counselings-heading">
 	<header class="flex flex-col gap-0.5">
-		<p class="font-mono text-[0.6875rem] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
-			Counselings
-		</p>
-		<h2 id="files-counselings-heading" class="font-heading text-[34px] leading-9 font-bold text-foreground">
+		<p class="eyebrow">Counselings</p>
+		<h2 id="files-counselings-heading" class="font-heading text-3xl leading-9 font-bold text-foreground">
 			{lastCounseledLabel(read.lastConductedOn, asOf)}
 		</h2>
 	</header>
@@ -107,19 +105,19 @@
 				class="grid grid-cols-[4rem_minmax(0,1fr)] gap-x-4 gap-y-3 border-b p-3.5 sm:grid-cols-[4rem_minmax(0,1fr)_auto]"
 			>
 				<div class="flex flex-col gap-0.5">
-					<p class="font-heading text-xl leading-[22px] font-bold text-foreground">
+					<p class="font-heading text-xl leading-5.5 font-bold text-foreground">
 						{formatDayMonth(record.dateConducted)}
 					</p>
-					<p class="font-mono text-[0.6875rem] leading-[14px] text-muted-foreground">
+					<p class="font-mono text-xs leading-3.5 text-muted-foreground">
 						{record.dateConducted.slice(0, 4)}
 					</p>
 				</div>
 				<div class="flex min-w-0 flex-col gap-1">
-					<h3 class="text-[15px] leading-5 font-semibold text-foreground">{record.title}</h3>
+					<h3 class="text-sm leading-5 font-semibold text-foreground">{record.title}</h3>
 					{#if record.summary}
 						<p class="text-sm leading-5 text-secondary-foreground">{record.summary}</p>
 					{/if}
-					<p class="text-[13px] leading-[18px] text-muted-foreground">
+					<p class="text-sm leading-4.5 text-muted-foreground">
 						{#if record.conductedBy}
 							Conducted by {record.conductedBy} · uploaded {uploadedOn(record.createdAt, timeZone, asOf)}
 						{:else}
@@ -140,7 +138,7 @@
 							DA 4856 · PDF
 						</Button>
 					{:else}
-						<span class="px-2 py-1 text-[13px] text-muted-foreground">No file</span>
+						<span class="px-2 py-1 text-sm text-muted-foreground">No file</span>
 					{/if}
 					{#if canManage}
 						<Button

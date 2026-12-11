@@ -18,9 +18,9 @@
 		<div class="h-10 border-b border-border bg-muted/70"></div>
 		{#each { length: ROWS } as _, index (index)}
 			<div class="flex h-12 items-center gap-4 border-b border-border px-2 last:border-b-0">
-				<Skeleton class="size-2 rounded-full" />
+				<Skeleton class="size-2" />
 				<Skeleton class="h-4 w-10" />
-				<Skeleton class="h-4 w-40 max-w-[40%]" />
+				<Skeleton class="h-4 w-40 max-w-2/5" />
 				<Skeleton class="ml-auto h-3 w-24" />
 			</div>
 		{/each}

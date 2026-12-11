@@ -37,8 +37,8 @@
 	onMount(() => document.getElementById(id('rank'))?.focus());
 </script>
 
-<Table.Row data-roster-editor={session.personnelId} class="bg-accent/10 hover:bg-accent/10">
-	<Table.Cell colspan={columnCount} class="whitespace-normal shadow-[inset_3px_0_0_0_var(--color-accent)]">
+<Table.Row data-roster-editor={session.personnelId} data-state="selected">
+	<Table.Cell colspan={columnCount} class="whitespace-normal">
 		<div class="sticky left-2 w-[calc(100cqw-1rem)] min-w-0 px-2 pb-2 md:pl-9">
 			<InlineEditRow.Root
 				editing
@@ -108,15 +108,15 @@
 				{#snippet lead()}
 					<div class="grid min-w-0 gap-0.5" aria-live="polite">
 						{#if session.dirty}
-							<span class="font-mono text-[11px] tracking-[0.08em] text-accent-text uppercase">
+							<span class="eyebrow text-accent-text">
 								{session.changes.length}
 								{session.changes.length === 1 ? 'change' : 'changes'}
 							</span>
-							<span class="text-[13px] text-muted-foreground">
+							<span class="text-sm text-muted-foreground">
 								{session.changes.map((change) => `${change.label} ${change.from} → ${change.to}`).join(' · ')}
 							</span>
 						{:else}
-							<span class="text-[13px] text-muted-foreground">No changes</span>
+							<span class="text-sm text-muted-foreground">No changes</span>
 						{/if}
 					</div>
 				{/snippet}

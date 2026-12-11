@@ -6,7 +6,7 @@
 	import { workflowStatusLabel } from '../utils/evaluationWorkflow';
 	import { ratingDueTone } from '../utils/ratingDueTone';
 	import { Badge } from '$lib/components/ui/badge';
-	import { DataTable, columnCellClass, eventStartedInInteractiveDescendant } from '$lib/components/ui/data-table';
+	import { DataTable, eventStartedInInteractiveDescendant } from '$lib/components/ui/data-table';
 	import type { ColumnDef } from '$lib/components/ui/data-table';
 	import * as Table from '$lib/components/ui/table';
 	import { formatDayMonthYear } from '$lib/utils/dates';
@@ -173,7 +173,7 @@
 >
 	{#snippet row(entry, cols)}
 		<Table.Row
-			class={cn(onEdit && 'cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none')}
+			class={onEdit ? 'cursor-pointer' : undefined}
 			data-rating-entry-id={entry.id}
 			tabindex={onEdit ? 0 : undefined}
 			aria-label={onEdit ? getRatingEntryActionLabel(entry) : undefined}
@@ -181,7 +181,13 @@
 			onkeydown={onEdit ? (event) => handleRowKeydown(event, entry) : undefined}
 		>
 			{#each cols as column, index (column.key)}
-				<Table.Cell class={cn(columnCellClass(column), index === 0 && ratingDueTone[dueLabel(entry).status].insetRail)}>
+				<Table.Cell class="relative">
+					{#if index === 0}
+						<span
+							class="absolute inset-y-0 left-0 w-0.75 {ratingDueTone[dueLabel(entry).status].rail}"
+							aria-hidden="true"
+						></span>
+					{/if}
 					{@render cell(entry, column)}
 				</Table.Cell>
 			{/each}

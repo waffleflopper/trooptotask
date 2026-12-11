@@ -196,36 +196,38 @@
 	submitLabel: string,
 	padding: string
 )}
-	<Field.Root data-invalid={errorFor(key) ? true : undefined} class={cn('gap-1 py-1.5 pr-2', padding)}>
-		<div class="flex gap-1.5">
-			<Input
-				{value}
-				aria-label={label}
-				placeholder={label}
-				readonly={pending === key}
-				class="h-8 bg-background"
-				oninput={(event) => {
-					onchange(event.currentTarget.value);
-					if (failure?.key === key) failure = null;
-				}}
-				onkeydown={(event) => {
-					if (event.key === 'Enter') {
-						event.preventDefault();
-						onsubmit();
-					} else if (event.key === 'Escape') {
-						event.preventDefault();
-						event.stopPropagation();
-						oncancel();
-					}
-				}}
-			/>
-			<Button type="button" size="sm" onclick={onsubmit} disabled={!value.trim() || pending !== null}>
-				{submitLabel}
-			</Button>
-			<Button type="button" size="sm" variant="ghost" onclick={oncancel} disabled={pending === key}>Cancel</Button>
-		</div>
-		{#if errorFor(key)}<Field.Error>{errorFor(key)}</Field.Error>{/if}
-	</Field.Root>
+	<div class={cn('py-1.5 pr-2', padding)}>
+		<Field.Root data-invalid={errorFor(key) ? true : undefined}>
+			<div class="flex gap-1.5">
+				<Input
+					{value}
+					aria-label={label}
+					placeholder={label}
+					readonly={pending === key}
+					class="h-8"
+					oninput={(event) => {
+						onchange(event.currentTarget.value);
+						if (failure?.key === key) failure = null;
+					}}
+					onkeydown={(event) => {
+						if (event.key === 'Enter') {
+							event.preventDefault();
+							onsubmit();
+						} else if (event.key === 'Escape') {
+							event.preventDefault();
+							event.stopPropagation();
+							oncancel();
+						}
+					}}
+				/>
+				<Button type="button" size="sm" onclick={onsubmit} disabled={!value.trim() || pending !== null}>
+					{submitLabel}
+				</Button>
+				<Button type="button" size="sm" variant="ghost" onclick={oncancel} disabled={pending === key}>Cancel</Button>
+			</div>
+			{#if errorFor(key)}<Field.Error>{errorFor(key)}</Field.Error>{/if}
+		</Field.Root>
+	</div>
 {/snippet}
 
 {#snippet siblingSet(parentId: string | null, nodes: readonly GroupNode[])}
@@ -254,7 +256,7 @@
 				{:else}
 					<div
 						class={cn(
-							'flex h-11 items-center gap-1 border-y border-l-[3px] border-transparent pr-1.5',
+							'flex h-11 items-center gap-1 border-y border-l-3 border-transparent pr-1.5',
 							indent[node.level],
 							selected ? 'border-y-border border-l-accent bg-background' : onSelect && 'hover:bg-background/60'
 						)}
@@ -267,12 +269,12 @@
 								class="flex h-full min-w-0 flex-1 items-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
 								onclick={() => onSelect(node.id)}
 							>
-								<span class={cn('min-w-0 flex-1 truncate text-[15px] leading-5', selected && 'font-semibold')}>
+								<span class={cn('min-w-0 flex-1 truncate text-sm leading-5', selected && 'font-semibold')}>
 									{node.name}
 								</span>
 							</button>
 						{:else}
-							<span class="min-w-0 flex-1 truncate text-[15px] leading-5">{node.name}</span>
+							<span class="min-w-0 flex-1 truncate text-sm leading-5">{node.name}</span>
 						{/if}
 						{#if pinnedIds.includes(node.id)}
 							<PinIcon aria-hidden="true" class="size-3.5 shrink-0 fill-accent text-accent" />
@@ -355,40 +357,41 @@
 {/snippet}
 
 <div class="flex min-h-0 flex-col">
-	<Field.Root data-invalid={errorFor(keyOf('add')) ? true : undefined} class="gap-1.5 p-4">
-		<CoachMark
-			open={showHint}
-			id="first-group-hint"
-			title="Type a Group name here, then select Add."
-			body="Enter works too. Add sub-groups from each Group's + button, and drag Groups into order after."
-			onDismiss={() => (hintDismissed = true)}
-		>
-			<div class="flex gap-1.5">
-				<Input
-					bind:value={newName}
-					aria-label="New group name"
-					aria-describedby={showHint ? 'first-group-hint' : undefined}
-					placeholder="New group name"
-					readonly={pending === keyOf('add')}
-					class="bg-background"
-					oninput={() => {
-						hintDismissed = true;
-						if (failure?.key === keyOf('add')) failure = null;
-					}}
-					onkeydown={(event) => {
-						if (event.key === 'Enter') {
-							event.preventDefault();
-							void addTop();
-						}
-					}}
-				/>
-				<Button type="button" variant="outline" onclick={addTop} disabled={!newName.trim() || pending !== null}>
-					Add
-				</Button>
-			</div>
-		</CoachMark>
-		{#if errorFor(keyOf('add'))}<Field.Error>{errorFor(keyOf('add'))}</Field.Error>{/if}
-	</Field.Root>
+	<div class="p-4">
+		<Field.Root data-invalid={errorFor(keyOf('add')) ? true : undefined}>
+			<CoachMark
+				open={showHint}
+				id="first-group-hint"
+				title="Type a Group name here, then select Add."
+				body="Enter works too. Add sub-groups from each Group's + button, and drag Groups into order after."
+				onDismiss={() => (hintDismissed = true)}
+			>
+				<div class="flex gap-1.5">
+					<Input
+						bind:value={newName}
+						aria-label="New group name"
+						aria-describedby={showHint ? 'first-group-hint' : undefined}
+						placeholder="New group name"
+						readonly={pending === keyOf('add')}
+						oninput={() => {
+							hintDismissed = true;
+							if (failure?.key === keyOf('add')) failure = null;
+						}}
+						onkeydown={(event) => {
+							if (event.key === 'Enter') {
+								event.preventDefault();
+								void addTop();
+							}
+						}}
+					/>
+					<Button type="button" variant="outline" onclick={addTop} disabled={!newName.trim() || pending !== null}>
+						Add
+					</Button>
+				</div>
+			</CoachMark>
+			{#if errorFor(keyOf('add'))}<Field.Error>{errorFor(keyOf('add'))}</Field.Error>{/if}
+		</Field.Root>
+	</div>
 
 	{#if loading}
 		<div class="grid gap-3 px-4 py-3" aria-busy="true" aria-label="Loading Groups">
@@ -397,9 +400,7 @@
 			{/each}
 		</div>
 	{:else if !noGroups}
-		<p class="px-4 pt-1 pb-2 font-mono text-[11px] leading-[14px] tracking-[0.08em] text-muted-foreground uppercase">
-			Drag to reorder within a level
-		</p>
+		<p class="px-4 pt-1 pb-2 eyebrow">Drag to reorder within a level</p>
 		{#if errorFor(keyOf('order'))}
 			<p role="alert" class="px-4 pb-2 text-sm text-destructive-text">{errorFor(keyOf('order'))}</p>
 		{/if}

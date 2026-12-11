@@ -24,13 +24,17 @@
 	const notes = $derived(data.notes);
 </script>
 
-{#snippet columnSkeleton(form: string)}
+{#snippet columnSkeleton(tall: boolean)}
 	<div aria-hidden="true">
 		<div class="grid gap-0.5">
 			<Skeleton class="h-4 w-24" />
-			<Skeleton class="h-[46px] w-40" />
+			<Skeleton class="h-11.5 w-40" />
 		</div>
-		<Skeleton class={['mt-3.5 w-full', form]} />
+		{#if tall}
+			<Skeleton class="mt-3.5 h-32 w-full" />
+		{:else}
+			<Skeleton class="mt-3.5 h-11 w-full" />
+		{/if}
 		<div class="mt-2 flex items-start gap-3 border-b border-border py-3">
 			<Skeleton class="mt-1 size-4.5 shrink-0" />
 			<div class="grid flex-1 gap-0.5">
@@ -53,7 +57,7 @@
 	<div class="grid items-start gap-x-12 gap-y-10 lg:grid-cols-2">
 		<section aria-label="Follow-ups" class="min-w-0">
 			{#await followUps}
-				{@render columnSkeleton('h-11')}
+				{@render columnSkeleton(false)}
 			{:then initial}
 				<PersonnelFollowUpsColumn
 					{orgId}
@@ -70,7 +74,7 @@
 		</section>
 		<section aria-label="Leader notes" class="min-w-0">
 			{#await notes}
-				{@render columnSkeleton('h-32')}
+				{@render columnSkeleton(true)}
 			{:then initial}
 				<PersonnelNotesColumn
 					{orgId}

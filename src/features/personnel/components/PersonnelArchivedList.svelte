@@ -78,8 +78,8 @@
 						</Badge>
 					</div>
 					<div class="grid min-w-0 flex-1 basis-56 gap-0.5">
-						<p class="text-[15px] wrap-anywhere">{archivedTitle(record)}</p>
-						<p class="text-[13px] text-muted-foreground">{archivedDetail(record)}</p>
+						<p class="text-sm wrap-anywhere">{archivedTitle(record)}</p>
+						<p class="text-sm text-muted-foreground">{archivedDetail(record)}</p>
 					</div>
 					<p class="w-52 text-sm text-muted-foreground">{archivedStamp(record)}</p>
 					<div class="flex gap-2">

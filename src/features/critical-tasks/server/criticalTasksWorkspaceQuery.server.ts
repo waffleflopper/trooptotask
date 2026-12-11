@@ -84,15 +84,12 @@ export async function fetchCriticalTasksBootstrap(
 			throw error;
 		});
 
-	const loadedSettings = await settings.catch((error) => {
-		for (const started of [personnel, groups, pinnedGroups, ictTasks, personnelIctCompletions]) {
-			void started.catch(() => undefined);
-		}
-		throw error;
-	});
+	for (const started of [personnel, groups, pinnedGroups, ictTasks, personnelIctCompletions]) {
+		void started.catch(() => undefined);
+	}
 
 	return {
-		settings: loadedSettings,
+		settings: await settings,
 		personnel,
 		groups,
 		pinnedGroups,

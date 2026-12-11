@@ -388,6 +388,36 @@ describe('dashboard page server load', () => {
 		expect(fetchDashboardTrainingSummaryMock).not.toHaveBeenCalled();
 	});
 
+	it('leaves no unhandled rejection when the workspace fails for a viewer without Training', async () => {
+		const unhandled: unknown[] = [];
+		const record = (reason: unknown) => unhandled.push(reason);
+		process.on('unhandledRejection', record);
+		createRequestDashboardSummaryContextMock.mockReturnValue(withLane('training', 'none'));
+		const workspace = Promise.reject(new Error('Workspace unavailable'));
+		workspace.catch(() => undefined);
+		streamDashboardWorkspaceMock.mockResolvedValueOnce({
+			...createReadyAppShellRouteData({ orgId: ORG_ID, role: 'member' }),
+			dashboard: { data: workspace }
+		});
+
+		try {
+			const result = await load({
+				params: { orgId: ORG_ID },
+				locals: {},
+				cookies: easternViewer,
+				depends: vi.fn(),
+				parent: () => {
+					throw new Error('Must not run ancestors');
+				}
+			} as never);
+			await expect(result.summary).resolves.toMatchObject({ trainingSummary: null });
+			await new Promise((resolve) => setTimeout(resolve, 0));
+		} finally {
+			process.off('unhandledRejection', record);
+		}
+		expect(unhandled).toEqual([]);
+	});
+
 	it('keeps packets out of the page summary for a Personnel and Training viewer without Onboarding', async () => {
 		createRequestDashboardSummaryContextMock.mockReturnValue(withLane('onboarding', 'none'));
 		fetchDashboardTrainingSummaryMock.mockResolvedValue({

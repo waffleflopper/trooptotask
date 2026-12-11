@@ -8,6 +8,7 @@ import {
 import { createSupabaseOrgSettingsMemberManagementPort, leaveOrganization } from '$features/organization/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithContextCore, rethrowOrWrap } from '$lib/server/adapters/httpAdapter';
+import { keepStreamedRejectionObserved } from '$lib/server/adapters/streamedWorkspace';
 import {
 	buildLayoutRequest,
 	buildRouteRequest,
@@ -40,7 +41,7 @@ export const load = async ({ params, locals, cookies, depends }: PageServerLoadE
 				withDashboardTiming(orgId, 'summary', () =>
 					fetchDashboardSummary(
 						ctx,
-						dashboard.data.then((workspace) => workspace.data),
+						keepStreamedRejectionObserved(dashboard.data.then((workspace) => workspace.data)),
 						asOf,
 						timeZone
 					)

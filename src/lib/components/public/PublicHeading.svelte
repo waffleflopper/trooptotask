@@ -28,20 +28,13 @@
 
 <div class="flex flex-col gap-8 xl:flex-row xl:items-end xl:justify-between xl:gap-20">
 	<svelte:element this={level} class={cn(display, 'm-0')}>
-		<span
-			class={cn(
-				'block',
-				dark ? (plain ? 'text-chrome-text' : 'text-chrome-text-muted') : 'text-foreground',
-				lineClass[0]
-			)}>{lines[0]}</span
+		<span class={cn('block', dark && !plain ? 'text-muted-foreground' : 'text-foreground', lineClass[0])}
+			>{lines[0]}</span
 		>
-		<span
-			class={cn('block', dark ? (accent ? 'text-chrome-accent' : 'text-chrome-text') : 'text-foreground', lineClass[1])}
-			>{lines[1]}</span
-		>
+		<span class={cn('block', dark && accent ? 'text-accent-text' : 'text-foreground', lineClass[1])}>{lines[1]}</span>
 	</svelte:element>
 	{#if children}
-		<div class={cn(body, 'xl:w-[420px] xl:shrink-0', dark ? 'text-chrome-text-muted' : 'text-muted-foreground')}>
+		<div class={cn(body, 'xl:w-[420px] xl:shrink-0 text-muted-foreground')}>
 			{@render children()}
 		</div>
 	{/if}

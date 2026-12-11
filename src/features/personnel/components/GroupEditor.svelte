@@ -375,9 +375,8 @@
 								<Button
 									type="button"
 									size="sm"
-									variant="ghost"
+									variant="outline"
 									disabled={pending !== null}
-									class="border border-chrome-border text-chrome-text hover:bg-chrome-surface-muted hover:text-chrome-text"
 									onclick={() =>
 										moveMembers(
 											'members',

@@ -255,7 +255,7 @@
 			href={resolve('/org/new')}
 			class="flex items-center gap-4 rounded-lg border border-dashed border-input py-4 pr-2 pl-4 text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
 		>
-			<span class="flex size-8 shrink-0 items-center justify-center rounded-md bg-foreground text-chrome-accent">
+			<span data-theme="dark" class="flex size-8 shrink-0 items-center justify-center rounded-md text-accent-text">
 				<PlusIcon class="size-3.5" strokeWidth={2.25} aria-hidden="true" />
 			</span>
 			<span class="flex min-w-0 grow flex-col gap-0.5">

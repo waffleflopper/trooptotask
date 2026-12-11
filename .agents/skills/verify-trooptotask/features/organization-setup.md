@@ -275,7 +275,7 @@ async () =>
     `capability_overrides` on admin fixtures such as `deletionReviewer` change nothing here; a viewer without Training
     configure is covered by the component test only.
 13. Layout: at 1440 px the three cards sit in one row and the Army list in two columns. At 1024 px the cards stack and
-    the list is one column. At 390 px the footer is the dark band, the list shows 3 rows and `Show 5 more`, a long label
+    the list is one column. At 390 px the footer is the same light bar as on desktop, the list shows 3 rows and `Show 5 more`, a long label
     such as `Turn off Events & Taskings and continue` wraps to two lines beside its note, and the page never scrolls
     sideways. At 1024 px the `Your own types` rows and `Add your own type` fit the 400 px step column without
     truncating `Range Safety`; at 390 px the type sheet fits the screen and its footer buttons stay reachable.

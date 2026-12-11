@@ -20,12 +20,12 @@
 	]);
 </script>
 
-<footer class="bg-chrome">
+<footer data-theme="dark">
 	<div class={pageGutter}>
 		<div
-			class="flex flex-col gap-6 border-t border-chrome-border py-8 lg:h-20 lg:flex-row lg:items-center lg:justify-between lg:py-0"
+			class="flex flex-col gap-6 border-t border-border py-8 lg:h-20 lg:flex-row lg:items-center lg:justify-between lg:py-0"
 		>
-			<span class="font-heading text-xl leading-[22px] font-bold tracking-[0.02em] text-chrome-text uppercase"
+			<span class="font-heading text-xl leading-[22px] font-bold tracking-[0.02em] text-foreground uppercase"
 				>TroopToTask</span
 			>
 			<nav aria-label="Footer">
@@ -37,15 +37,15 @@
 								aria-current={link.current ? 'page' : undefined}
 								class={cn(
 									monoLabel,
-									'no-underline transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-chrome-accent',
-									link.current ? 'text-chrome-accent' : 'text-chrome-text-muted hover:text-chrome-text'
+									'no-underline transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring',
+									link.current ? 'text-accent-text' : 'text-muted-foreground hover:text-foreground'
 								)}>{link.label}</a
 							>
 						</li>
 					{/each}
 				</ul>
 			</nav>
-			<p class={cn(monoLabel, 'm-0 text-chrome-text-muted')}>Not for classified information</p>
+			<p class={cn(monoLabel, 'm-0 text-muted-foreground')}>Not for classified information</p>
 		</div>
 	</div>
 </footer>

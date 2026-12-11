@@ -52,11 +52,11 @@
 	}: Props = $props();
 
 	const stepTone = {
-		default: { numeral: 'text-chrome-accent', title: 'text-chrome-text', detail: 'text-chrome-text-muted' },
-		done: { numeral: 'text-success', title: 'text-chrome-text-muted', detail: 'text-chrome-text-muted' },
-		current: { numeral: 'text-chrome-accent', title: 'text-chrome-text', detail: 'text-chrome-accent' },
-		upcoming: { numeral: 'text-chrome-text-muted', title: 'text-chrome-text-muted', detail: 'text-chrome-text-muted' },
-		flagged: { numeral: 'text-chrome-accent', title: 'text-chrome-accent', detail: 'text-chrome-text' }
+		default: { numeral: 'text-accent-text', title: 'text-foreground', detail: 'text-muted-foreground' },
+		done: { numeral: 'text-success', title: 'text-muted-foreground', detail: 'text-muted-foreground' },
+		current: { numeral: 'text-accent-text', title: 'text-foreground', detail: 'text-accent-text' },
+		upcoming: { numeral: 'text-muted-foreground', title: 'text-muted-foreground', detail: 'text-muted-foreground' },
+		flagged: { numeral: 'text-accent-text', title: 'text-accent-text', detail: 'text-foreground' }
 	} as const;
 
 	const footerLinks = [
@@ -65,9 +65,9 @@
 		{ label: 'Security', href: resolve('/security') }
 	];
 
-	const chromeLabel = 'font-mono text-[11px] leading-[14px] tracking-[0.12em] text-chrome-text-muted uppercase';
+	const panelLabel = 'font-mono text-[11px] leading-[14px] tracking-[0.12em] text-muted-foreground uppercase';
 	const mastheadLink =
-		'font-mono text-xs leading-4 tracking-[0.12em] text-chrome-text-muted uppercase hover:text-chrome-text';
+		'font-mono text-xs leading-4 tracking-[0.12em] text-muted-foreground uppercase hover:text-foreground';
 	const altLink =
 		'font-body text-sm leading-5 text-foreground underline decoration-1 underline-offset-[3px] hover:decoration-2';
 </script>
@@ -76,7 +76,8 @@
 	class="min-h-dvh bg-background text-foreground lg:grid lg:grid-cols-[minmax(0,min(600px,42vw))_minmax(0,1fr)] lg:grid-rows-[1fr_auto]"
 >
 	<header
-		class="flex flex-col bg-chrome px-6 pt-6 pb-10 text-chrome-text sm:px-10 lg:col-start-1 lg:row-start-1 lg:border-r lg:border-chrome-border lg:px-12 lg:pt-10 lg:pb-10 xl:px-16"
+		data-theme="dark"
+		class="flex flex-col px-6 pt-6 pb-10 sm:px-10 lg:col-start-1 lg:row-start-1 lg:border-r lg:border-border lg:px-12 lg:pt-10 lg:pb-10 xl:px-16"
 	>
 		<div class="flex items-center justify-between gap-4">
 			<p class="font-heading text-xl leading-7 font-bold tracking-[0.02em] uppercase">TroopToTask</p>
@@ -90,7 +91,7 @@
 					</form>
 					<button
 						type="button"
-						class="-m-2 inline-flex cursor-pointer p-2 text-chrome-text-muted hover:text-chrome-text"
+						class="-m-2 inline-flex cursor-pointer p-2 text-muted-foreground hover:text-foreground"
 						aria-label="Toggle theme"
 						onclick={() => themeStore.toggle()}
 					>
@@ -105,41 +106,41 @@
 		</div>
 
 		<div class="mt-10 flex flex-col gap-4 lg:my-auto lg:gap-6 lg:py-12">
-			<p class="font-mono text-[13px] leading-4 tracking-[0.14em] text-chrome-accent uppercase">{eyebrow}</p>
+			<p class="font-mono text-[13px] leading-4 tracking-[0.14em] text-accent-text uppercase">{eyebrow}</p>
 			<p
 				class="font-heading text-[44px] leading-[42px] font-bold tracking-[-0.005em] uppercase lg:text-[52px] lg:leading-[50px] xl:text-[64px] xl:leading-[60px] min-[87.5rem]:text-[72px] min-[87.5rem]:leading-[68px]"
 			>
 				<span class="block">{headline[0]}</span>
-				<span class="block text-chrome-accent">{headline[1]}</span>
+				<span class="block text-accent-text">{headline[1]}</span>
 			</p>
 			<p
 				class={cn(
-					'max-w-[420px] text-sm leading-6 font-light text-chrome-text-muted lg:text-xl lg:leading-7',
+					'max-w-[420px] text-sm leading-6 font-light text-muted-foreground lg:text-xl lg:leading-7',
 					panelWidth === 'wide' && 'max-sm:hidden'
 				)}
 			>
 				{lede}
 			</p>
 			{#if outline}
-				<ol aria-label={outline.label} class="mt-4 hidden max-w-[420px] border-t border-chrome-border lg:block">
+				<ol aria-label={outline.label} class="mt-4 hidden max-w-[420px] border-t border-border lg:block">
 					{#each outline.items as item, index (item.title)}
 						<li
-							class="flex items-baseline gap-4 border-b border-chrome-border py-3.5"
+							class="flex items-baseline gap-4 border-b border-border py-3.5"
 							aria-current={item.tag ? 'step' : undefined}
 						>
 							<span
 								class={cn(
 									'w-6 shrink-0 font-mono text-xs leading-4',
-									item.tag ? 'text-chrome-accent' : 'text-chrome-text-muted'
+									item.tag ? 'text-accent-text' : 'text-muted-foreground'
 								)}
 							>
 								{String(index + 1).padStart(2, '0')}
 							</span>
-							<span class={cn('grow text-sm leading-6', item.tag ? 'text-chrome-text' : 'text-chrome-text-muted')}>
+							<span class={cn('grow text-sm leading-6', item.tag ? 'text-foreground' : 'text-muted-foreground')}>
 								{item.title}
 							</span>
 							{#if item.tag}
-								<span class="font-mono text-[11px] leading-[14px] tracking-[0.08em] text-chrome-accent uppercase">
+								<span class="font-mono text-[11px] leading-[14px] tracking-[0.08em] text-accent-text uppercase">
 									{item.tag}
 								</span>
 							{/if}
@@ -204,16 +205,17 @@
 	</main>
 
 	<footer
-		class="border-t border-chrome-border bg-chrome px-6 pt-8 pb-10 text-chrome-text sm:px-10 lg:col-start-1 lg:row-start-2 lg:border-t-0 lg:border-r lg:px-12 lg:pt-0 lg:pb-12 xl:px-16"
+		data-theme="dark"
+		class="border-t border-border px-6 pt-8 pb-10 sm:px-10 lg:col-start-1 lg:row-start-2 lg:border-t-0 lg:border-r lg:px-12 lg:pt-0 lg:pb-12 xl:px-16"
 	>
 		{#if steps}
 			<section aria-labelledby="auth-steps-label">
-				<h2 id="auth-steps-label" class={cn(chromeLabel, 'border-b border-chrome-border pb-3')}>{steps.label}</h2>
+				<h2 id="auth-steps-label" class={cn(panelLabel, 'border-b border-border pb-3')}>{steps.label}</h2>
 				<ol>
 					{#each steps.items as step, index (step.title)}
 						{@const tone = stepTone[step.state ?? 'default']}
 						<li
-							class="flex items-baseline gap-4 border-b border-chrome-border py-3.5"
+							class="flex items-baseline gap-4 border-b border-border py-3.5"
 							aria-current={step.state === 'current' ? 'step' : undefined}
 						>
 							<span class={cn('w-7 shrink-0 font-mono text-xs leading-4', tone.numeral)}>
@@ -235,9 +237,9 @@
 				</ol>
 			</section>
 		{:else}
-			<nav aria-label="Legal" class="flex gap-6 border-t border-chrome-border pt-4">
+			<nav aria-label="Legal" class="flex gap-6 border-t border-border pt-4">
 				{#each footerLinks as link (link.href)}
-					<a href={link.href} class={cn(chromeLabel, 'hover:text-chrome-text')}>{link.label}</a>
+					<a href={link.href} class={cn(panelLabel, 'hover:text-foreground')}>{link.label}</a>
 				{/each}
 			</nav>
 		{/if}

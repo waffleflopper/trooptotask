@@ -235,32 +235,31 @@
 	</div>
 
 	<div
-		class="sticky bottom-[var(--import-flow-bar-offset,0px)] z-20 -mx-1 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-chrome px-4 py-3 text-chrome-text"
+		data-theme="dark"
+		class="sticky bottom-[var(--import-flow-bar-offset,0px)] z-20 -mx-1 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md px-4 py-3"
 	>
 		{#if committing}
 			<div class="grid min-w-0 flex-1 basis-48 gap-1.5" role="status">
 				<span class="text-sm font-medium">
 					Saving {committing.sent.toLocaleString()} of {plural(committing.total, CHANGES)}
 				</span>
-				<Progress value={committing.sent} max={Math.max(1, committing.total)} class="bg-chrome-surface" />
+				<Progress value={committing.sent} max={Math.max(1, committing.total)} />
 			</div>
 		{:else}
 			<div class="grid min-w-0 flex-1 basis-48 gap-0.5">
 				<span class="text-sm font-semibold">{plural(review.changeCount, CHANGES)} ready</span>
-				<span id="import-commit-detail" class="truncate text-xs text-chrome-text-muted">
+				<span id="import-commit-detail" class="truncate text-xs text-muted-foreground">
 					{counts.new.toLocaleString()} added · {counts.update.toLocaleString()} updated{counts.fix
 						? ` · ${plural(counts.fix, ROWS)} ${counts.fix === 1 ? 'waits' : 'wait'} for a fix`
 						: ''}
 				</span>
 			</div>
-			<Button variant="ghost" class="text-chrome-text hover:bg-chrome-hover hover:text-chrome-text" onclick={onBack}>
-				Back to columns
-			</Button>
+			<Button variant="ghost" onclick={onBack}>Back to columns</Button>
 		{/if}
 		{#if offersSkip && !committing}
 			<Button
-				variant="ghost"
-				class="h-auto min-h-8 flex-1 basis-full whitespace-normal border border-chrome-text/40 text-chrome-text hover:bg-chrome-hover hover:text-chrome-text sm:flex-none sm:basis-auto"
+				variant="outline"
+				class="h-auto min-h-8 flex-1 basis-full whitespace-normal sm:flex-none sm:basis-auto"
 				disabled={!!session.skipFixesBlocker || session.creating.size > 0}
 				onclick={() => void session.commit({ skipRowsNeedingFixes: true })}
 			>

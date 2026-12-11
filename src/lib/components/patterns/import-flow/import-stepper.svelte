@@ -14,9 +14,10 @@
 	{#each STEPS as item, index (item.step)}
 		<li
 			aria-current={index === currentIndex ? 'step' : undefined}
+			data-theme={index === currentIndex ? 'dark' : undefined}
 			class={cn(
 				'flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-xs font-semibold tracking-[0.06em] uppercase',
-				index === currentIndex ? 'bg-chrome text-chrome-text' : 'text-muted-foreground'
+				index !== currentIndex && 'text-muted-foreground'
 			)}
 		>
 			<span class={cn(index === currentIndex && 'text-accent', index < currentIndex && 'text-success-foreground')}>

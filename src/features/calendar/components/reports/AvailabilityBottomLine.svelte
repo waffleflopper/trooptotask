@@ -44,7 +44,7 @@
 	<div>
 		<p
 			class={[
-				'font-heading text-display leading-none font-extrabold tracking-tight',
+				'font-heading text-hero font-extrabold tracking-tight',
 				readinessBandTone[TONE[readinessTone(lowest)]]
 			]}
 		>

@@ -27,7 +27,7 @@
 </script>
 
 <div>
-	<p class="font-heading text-display leading-none font-extrabold tracking-tight">
+	<p class="font-heading text-hero font-extrabold tracking-tight">
 		{summary.onShareFraction === null ? '—' : `${Math.round(summary.onShareFraction * 100)}%`}
 	</p>
 	<p class="mt-2 eyebrow">On their fair share</p>

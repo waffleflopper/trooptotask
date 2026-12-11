@@ -140,7 +140,7 @@
 							<span class="grid justify-items-center gap-0.5 text-center">
 								<span
 									class={[
-										'line-clamp-2 font-sans text-sm leading-tight font-semibold normal-case tracking-normal',
+										'line-clamp-2 font-sans text-xs leading-tight font-semibold normal-case tracking-normal',
 										column.stalled > 0 ? 'text-warning-foreground' : 'text-foreground'
 									]}>{column.name}</span
 								>

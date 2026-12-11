@@ -289,15 +289,15 @@
 	);
 
 	const ROW_HEIGHT_REM = 2.5;
-	const ROW_BORDER_PX = 1;
+	const GROUP_BORDER_PX = 1;
 	const GROUP_HEIGHT_REM = 2;
 	const FALLBACK_VIEWPORT_HEIGHT = 640;
 	const OVERSCAN_ROWS = 8;
 	const HEADER_ROW_COUNT = 1;
 
 	let remPx = $state(16);
-	const rowHeight = $derived(ROW_HEIGHT_REM * remPx + ROW_BORDER_PX);
-	const groupHeight = $derived(GROUP_HEIGHT_REM * remPx);
+	const rowHeight = $derived(ROW_HEIGHT_REM * remPx);
+	const groupHeight = $derived(GROUP_HEIGHT_REM * remPx + GROUP_BORDER_PX);
 
 	onMount(() => {
 		remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;

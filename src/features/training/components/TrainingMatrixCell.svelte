@@ -44,7 +44,7 @@
 	data-slot="training-matrix-cell"
 	data-status={status}
 	class={cn(
-		'm-[3px] inline-flex flex-1 items-center justify-center overflow-hidden px-1 text-center font-mono text-[11px] tracking-[0.04em]',
+		'm-0.75 inline-flex flex-1 items-center justify-center overflow-hidden px-1 text-center font-mono text-xs tracking-wider',
 		trainingMatrixCellClass(status, colorAll),
 		className
 	)}

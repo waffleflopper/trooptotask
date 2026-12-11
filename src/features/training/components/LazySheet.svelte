@@ -45,8 +45,10 @@
 			<AppDialog.Header>
 				<AppDialog.Title>{title}</AppDialog.Title>
 			</AppDialog.Header>
-			<AppDialog.Body class="flex flex-col gap-3">
-				{@render body()}
+			<AppDialog.Body>
+				<div class="flex flex-col gap-3">
+					{@render body()}
+				</div>
 			</AppDialog.Body>
 		</AppDialog.Content>
 	</AppDialog.Root>

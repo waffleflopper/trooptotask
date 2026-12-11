@@ -191,9 +191,7 @@
 	<AppDialog.Content presentation="sheet">
 		<AppDialog.Header>
 			{#if editor}
-				<p
-					class="flex items-center gap-1.5 font-mono text-[0.6875rem] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
-				>
+				<p class="flex items-center gap-1.5 eyebrow">
 					<button
 						type="button"
 						class="-ml-1 inline-flex items-center gap-1 rounded-sm px-1 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
@@ -212,18 +210,14 @@
 					{checked.length} of {types.length} trainings, in the order shown below
 				</AppDialog.Description>
 			{:else}
-				<p
-					class="font-mono text-[0.6875rem] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
-				>
-					Training
-				</p>
+				<p class="eyebrow">Training</p>
 				<AppDialog.Title>Manage views</AppDialog.Title>
 				<AppDialog.Description>Saved column layouts for the training matrix.</AppDialog.Description>
 			{/if}
 		</AppDialog.Header>
 
 		{#if !ready}
-			<AppDialog.Body class="flex flex-col gap-3" aria-busy="true">
+			<AppDialog.Body aria-busy="true">
 				<div role="status" aria-live="polite" aria-label="Loading training views" class="flex flex-col gap-3">
 					{#each Array.from({ length: 4 }) as _, index (index)}
 						<Skeleton class="h-12 w-full" />
@@ -231,8 +225,8 @@
 				</div>
 			</AppDialog.Body>
 		{:else if editor}
-			<AppDialog.Body class="flex flex-col gap-7">
-				<fieldset class="contents" disabled={busy}>
+			<AppDialog.Body>
+				<fieldset class="flex min-w-0 flex-col gap-7" disabled={busy}>
 					<Field.Root>
 						<Field.Label for="view-name">View name</Field.Label>
 						<Input
@@ -251,9 +245,7 @@
 					</Field.Root>
 
 					<section aria-labelledby="view-in-heading" class="flex flex-col">
-						<div
-							class="flex items-baseline justify-between border-b border-foreground pb-2 font-mono text-[0.6875rem] font-medium tracking-[0.08em] text-muted-foreground uppercase"
-						>
+						<div class="flex items-baseline justify-between border-b border-foreground pb-2 eyebrow">
 							<h3 id="view-in-heading">In this view · {checked.length}</h3>
 							<span>Left to right</span>
 						</div>
@@ -269,10 +261,10 @@
 								<ReorderItem id={type.id} class="flex items-center gap-3 border-b border-border py-2.5">
 									<ReorderGrip />
 									<Checkbox id="view-type-{type.id}" checked onCheckedChange={() => toggleColumn(type.id)} />
-									<Field.Label for="view-type-{type.id}" class="min-w-0 flex-1 truncate text-sm">
+									<Field.Label for="view-type-{type.id}" class="min-w-0 flex-1 truncate">
 										{type.name}
 									</Field.Label>
-									<span class="font-mono text-[0.6875rem] tracking-[0.08em] text-muted-foreground uppercase">
+									<span class="eyebrow">
 										{getColumnIntervalLabel(type)}
 									</span>
 								</ReorderItem>
@@ -282,20 +274,17 @@
 
 					{#if unchecked.length > 0}
 						<section aria-labelledby="view-out-heading" class="flex flex-col">
-							<h3
-								id="view-out-heading"
-								class="border-b border-border pb-2 font-mono text-[0.6875rem] font-medium tracking-[0.08em] text-muted-foreground uppercase"
-							>
+							<h3 id="view-out-heading" class="border-b border-border pb-2 eyebrow">
 								Not in this view · {unchecked.length}
 							</h3>
 							<ul>
 								{#each unchecked as type (type.id)}
 									<li class="flex items-center gap-3 border-b border-border py-2.5 pl-9">
 										<Checkbox id="view-type-{type.id}" checked={false} onCheckedChange={() => toggleColumn(type.id)} />
-										<Field.Label for="view-type-{type.id}" class="min-w-0 flex-1 truncate text-sm">
+										<Field.Label for="view-type-{type.id}" class="min-w-0 flex-1 truncate">
 											{type.name}
 										</Field.Label>
-										<span class="font-mono text-[0.6875rem] tracking-[0.08em] text-muted-foreground uppercase">
+										<span class="eyebrow">
 											{getColumnIntervalLabel(type)}
 										</span>
 									</li>
@@ -313,9 +302,7 @@
 			<AppDialog.Footer class="flex-row items-center justify-between sm:justify-between">
 				{#if editor.viewId !== null}
 					<Button
-						variant="link"
-						size="none"
-						class="text-destructive-text underline"
+						variant="destructive"
 						disabled={busy}
 						onclick={() => {
 							deleteError = '';
@@ -335,10 +322,10 @@
 				</div>
 			</AppDialog.Footer>
 		{:else}
-			<AppDialog.Body class="flex flex-col gap-4">
+			<AppDialog.Body>
 				<div bind:this={listRoot} class="flex flex-col gap-4">
 					<div class="flex items-center justify-between gap-3">
-						<p class="font-mono text-[0.6875rem] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+						<p class="eyebrow">
 							Saved views · {views.length}
 						</p>
 						{#if canMutate}
@@ -365,7 +352,7 @@
 									>
 										<span class="min-w-0 flex-1">
 											<span class="block truncate text-sm font-semibold text-foreground">{view.name}</span>
-											<span class="block text-[13px] text-muted-foreground">{viewSummary(view)}</span>
+											<span class="block text-sm text-muted-foreground">{viewSummary(view)}</span>
 										</span>
 										{#if canMutate}
 											<ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

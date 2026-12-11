@@ -42,67 +42,68 @@
 <AppDialog.Root open {onClose}>
 	<AppDialog.Content presentation="sheet">
 		<AppDialog.Header>
-			<p
-				class="font-mono text-[0.6875rem] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
-			>
-				Training
-			</p>
+			<p class="eyebrow">Training</p>
 			<AppDialog.Title>Due soon</AppDialog.Title>
 			<AppDialog.Description>Soldiers whose training is about to expire.</AppDialog.Description>
 		</AppDialog.Header>
 
-		<AppDialog.Body class="flex flex-col gap-6" aria-busy={dueSoon === null}>
-			{#if dueSoon === null}
-				<div role="status" aria-live="polite" aria-label="Loading due soon training" class="flex flex-col gap-3">
-					{#each Array.from({ length: 5 }) as _, index (index)}
-						<Skeleton class="h-12 w-full" />
-					{/each}
-				</div>
-			{:else if total === 0}
-				<Empty.Root>
-					<Empty.Header>
-						<Empty.Title>Nothing is due soon.</Empty.Title>
-						<Empty.Description>No one is inside a training warning window.</Empty.Description>
-					</Empty.Header>
-				</Empty.Root>
-			{:else}
-				{#each dueSoon as entry (entry.trainingTypeId)}
-					{@const type = typesById.get(entry.trainingTypeId)}
-					{#if type}
-						<section class="flex flex-col gap-2" aria-labelledby="due-soon-{type.id}">
-							<header class="flex items-center justify-between gap-3">
-								<h3 id="due-soon-{type.id}" class="flex min-w-0 items-center gap-2 text-sm font-semibold">
-									<span class="size-2 shrink-0 rounded-sm" style:background-color={type.color} aria-hidden="true"
-									></span>
-									<span class="truncate">{type.name}</span>
-									<span class="font-mono text-xs font-normal text-muted-foreground">{entry.people.length}</span>
-								</h3>
-								{#if onRecordClass}
-									<Button type="button" variant="outline" size="sm" onclick={() => onRecordClass(type.id)}>
-										Record class
-									</Button>
-								{/if}
-							</header>
-							<ul class="flex flex-col divide-y rounded-md border">
-								{#each entry.people as row (row.personnelId)}
-									{@const person = peopleById.get(row.personnelId)}
-									{#if person}
-										<li class="flex items-center justify-between gap-3 px-3 py-2 text-sm">
-											<span class="flex min-w-0 flex-col">
-												<span class="truncate">{personFullName(person)}</span>
-												<span class="font-mono text-xs text-muted-foreground">Expires {expiresOn(row.daysLeft)}</span>
-											</span>
-											<span class="shrink-0 rounded-sm px-1.5 py-0.5 text-xs font-bold {TONE[row.status]}">
-												{daysLabel(row.daysLeft)}
-											</span>
-										</li>
+		<AppDialog.Body aria-busy={dueSoon === null}>
+			<div class="flex flex-col gap-6">
+				{#if dueSoon === null}
+					<div role="status" aria-live="polite" aria-label="Loading due soon training" class="flex flex-col gap-3">
+						{#each Array.from({ length: 5 }) as _, index (index)}
+							<Skeleton class="h-12 w-full" />
+						{/each}
+					</div>
+				{:else if total === 0}
+					<Empty.Root>
+						<Empty.Header>
+							<Empty.Title>Nothing is due soon.</Empty.Title>
+							<Empty.Description>No one is inside a training warning window.</Empty.Description>
+						</Empty.Header>
+					</Empty.Root>
+				{:else}
+					{#each dueSoon as entry (entry.trainingTypeId)}
+						{@const type = typesById.get(entry.trainingTypeId)}
+						{#if type}
+							<section class="flex flex-col gap-2" aria-labelledby="due-soon-{type.id}">
+								<header class="flex items-center justify-between gap-3">
+									<h3 id="due-soon-{type.id}" class="flex min-w-0 items-center gap-2 text-sm font-semibold">
+										<span
+											class="size-2 shrink-0 rounded-sm bg-(--type-color)"
+											style:--type-color={type.color}
+											aria-hidden="true"
+										></span>
+										<span class="truncate">{type.name}</span>
+										<span class="font-mono text-xs font-normal text-muted-foreground">{entry.people.length}</span>
+									</h3>
+									{#if onRecordClass}
+										<Button type="button" variant="outline" size="sm" onclick={() => onRecordClass(type.id)}>
+											Record class
+										</Button>
 									{/if}
-								{/each}
-							</ul>
-						</section>
-					{/if}
-				{/each}
-			{/if}
+								</header>
+								<ul class="flex flex-col divide-y rounded-md border">
+									{#each entry.people as row (row.personnelId)}
+										{@const person = peopleById.get(row.personnelId)}
+										{#if person}
+											<li class="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+												<span class="flex min-w-0 flex-col">
+													<span class="truncate">{personFullName(person)}</span>
+													<span class="font-mono text-xs text-muted-foreground">Expires {expiresOn(row.daysLeft)}</span>
+												</span>
+												<span class="shrink-0 rounded-sm px-1.5 py-0.5 text-xs font-bold {TONE[row.status]}">
+													{daysLabel(row.daysLeft)}
+												</span>
+											</li>
+										{/if}
+									{/each}
+								</ul>
+							</section>
+						{/if}
+					{/each}
+				{/if}
+			</div>
 		</AppDialog.Body>
 	</AppDialog.Content>
 </AppDialog.Root>

@@ -297,7 +297,7 @@
 		onCloseAutoFocus={(event) => event.preventDefault()}
 	>
 		<AppDialog.Header eyebrow={`Training record · ${group}`}>
-			<AppDialog.Title class="focus-visible:outline-none" tabindex={-1} bind:ref={titleElement}>
+			<AppDialog.Title tabindex={-1} bind:ref={titleElement}>
 				{person.rank}
 				{person.firstName}
 				{person.lastName}
@@ -327,73 +327,67 @@
 			{/if}
 		</AppDialog.Header>
 
-		<AppDialog.Body class="flex flex-col gap-6" bind:ref={bodyElement}>
-			{#if saveError}
-				<Alert.Root variant="destructive">
-					<Alert.Title>Training record was not saved</Alert.Title>
-					<Alert.Description>{saveError}</Alert.Description>
-				</Alert.Root>
-			{/if}
+		<AppDialog.Body bind:ref={bodyElement}>
+			<div class="flex flex-col gap-6">
+				{#if saveError}
+					<Alert.Root variant="destructive">
+						<Alert.Title>Training record was not saved</Alert.Title>
+						<Alert.Description>{saveError}</Alert.Description>
+					</Alert.Root>
+				{/if}
 
-			{#if loading}
-				<div class="grid gap-3" role="status" aria-label="Loading training items">
-					{#each Array.from({ length: 5 }) as _, index (index)}
-						<Skeleton class="h-10 w-full" />
-					{/each}
-				</div>
-			{:else}
-				{#key person.id}
-					{#each sections as section (section.id)}
-						{#if section.items.length > 0}
-							<section aria-label={section.label}>
-								<div class="flex items-baseline justify-between pb-1">
-									<h3 class="font-mono text-[0.6875rem] tracking-[0.08em] text-muted-foreground uppercase">
-										{section.label} · {section.items.length}
-									</h3>
-									{#if section.id === 'needs-action' && sheet.recordableToday.length > 0}
-										<Button
-											variant="link"
-											size="none"
-											class="text-sm text-foreground underline"
-											disabled={busy}
-											onclick={askRecordAll}
-										>
-											Record all {sheet.recordableToday.length} today
-										</Button>
-									{:else if section.id === 'current'}
-										<span class="font-mono text-[0.6875rem] tracking-[0.08em] text-muted-foreground uppercase">
-											Done · until
-										</span>
-									{/if}
-								</div>
-								<ul>
-									{#each section.items as item (item.type.id)}
-										<TrainingRecordItem
-											{item}
-											section={section.id}
-											{person}
-											{orgId}
-											{asOf}
-											expanded={expandedTypeId === item.type.id}
-											correcting={expandedTypeId === item.type.id && correcting}
-											{busy}
-											{canExempt}
-											isCurrent={() => sameSheet(person.id) && expandedTypeId === item.type.id}
-											onToggle={() => toggle(item.type.id)}
-											onEdit={() => expand(item.type.id, true)}
-											onToday={() => void recordToday(item)}
-											onExempt={(exempt) => void setExempt(item, exempt)}
-											onDelete={() => (confirmRemoveTypeId = item.type.id)}
-											onSave={(data) => saveFromForm(item, data)}
-											onDirtyChange={(dirty) => (formDirty = dirty)}
-										/>
-									{/each}
-								</ul>
-							</section>
-						{/if}
-					{/each}
-				{/key}
-			{/if}
+				{#if loading}
+					<div class="grid gap-3" role="status" aria-label="Loading training items">
+						{#each Array.from({ length: 5 }) as _, index (index)}
+							<Skeleton class="h-10 w-full" />
+						{/each}
+					</div>
+				{:else}
+					{#key person.id}
+						{#each sections as section (section.id)}
+							{#if section.items.length > 0}
+								<section aria-label={section.label}>
+									<div class="flex items-baseline justify-between pb-1">
+										<h3 class="eyebrow">
+											{section.label} · {section.items.length}
+										</h3>
+										{#if section.id === 'needs-action' && sheet.recordableToday.length > 0}
+											<Button variant="link" size="none" disabled={busy} onclick={askRecordAll}>
+												Record all {sheet.recordableToday.length} today
+											</Button>
+										{:else if section.id === 'current'}
+											<span class="eyebrow"> Done · until </span>
+										{/if}
+									</div>
+									<ul>
+										{#each section.items as item (item.type.id)}
+											<TrainingRecordItem
+												{item}
+												section={section.id}
+												{person}
+												{orgId}
+												{asOf}
+												expanded={expandedTypeId === item.type.id}
+												correcting={expandedTypeId === item.type.id && correcting}
+												{busy}
+												{canExempt}
+												isCurrent={() => sameSheet(person.id) && expandedTypeId === item.type.id}
+												onToggle={() => toggle(item.type.id)}
+												onEdit={() => expand(item.type.id, true)}
+												onToday={() => void recordToday(item)}
+												onExempt={(exempt) => void setExempt(item, exempt)}
+												onDelete={() => (confirmRemoveTypeId = item.type.id)}
+												onSave={(data) => saveFromForm(item, data)}
+												onDirtyChange={(dirty) => (formDirty = dirty)}
+											/>
+										{/each}
+									</ul>
+								</section>
+							{/if}
+						{/each}
+					{/key}
+				{/if}
+			</div>
 		</AppDialog.Body>
 
 		<AppDialog.Footer class="sm:justify-between">

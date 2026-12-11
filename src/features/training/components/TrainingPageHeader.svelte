@@ -17,7 +17,7 @@
 <header class="flex min-h-4 justify-end">
 	<h1 class="sr-only">Training</h1>
 	{#if summary}
-		<p class="flex flex-wrap justify-end gap-x-2 font-mono text-xs tracking-[0.08em] uppercase">
+		<p class="flex flex-wrap justify-end gap-x-2 eyebrow">
 			{@render count(summary.expired, 'expired', 'text-danger-foreground')}
 			<span class="text-muted-foreground" aria-hidden="true">·</span>
 			{@render count(summary.lapsing, `expire within ${MATRIX_HORIZON_DAYS} days`, 'text-warning-foreground')}

@@ -33,7 +33,7 @@
 	data-slot="training-status-cell"
 	data-status={status}
 	class={cn(
-		'inline-flex min-h-8 w-full items-center justify-center overflow-hidden rounded-md px-2 py-1 text-center font-mono text-[10px] font-semibold uppercase tracking-[0.04em] ring-1 ring-inset',
+		'inline-flex min-h-8 w-full items-center justify-center overflow-hidden rounded-md px-2 py-1 text-center font-mono text-xs font-semibold tracking-wider uppercase ring-1 ring-inset',
 		trainingStatusCellClasses[status],
 		className
 	)}

@@ -6,11 +6,11 @@
 
 {#each lanes as lane (lane.id)}
 	{#each lane.legend as entry (entry.kind)}
-		<li class="flex items-center gap-[5px]">
+		<li class="flex items-center gap-1.25">
 			{#if entry.kind === 'span'}
-				<span class="h-2 w-3.5 rounded-[2px] bg-foreground" aria-hidden="true"></span>
+				<span class="h-2 w-3.5 rounded-sm bg-foreground" aria-hidden="true"></span>
 			{:else}
-				<span class="size-[7px] rotate-45 bg-foreground" aria-hidden="true"></span>
+				<span class="size-1.75 rotate-45 bg-foreground" aria-hidden="true"></span>
 			{/if}
 			{entry.label}
 		</li>

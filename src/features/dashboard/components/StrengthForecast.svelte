@@ -62,9 +62,9 @@
 	});
 </script>
 
-<div class="grid grid-cols-[minmax(0,1fr)] gap-[18px]">
+<div class="grid grid-cols-[minmax(0,1fr)] gap-4.5">
 	<div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-		<p class="font-heading text-[26px] leading-7 font-bold">{headline}</p>
+		<p class="font-heading text-3xl leading-7 font-bold">{headline}</p>
 		<Button variant="link" size="none" class="underline" href={calendarHref} onclick={onOpenCalendar}
 			>Open calendar</Button
 		>
@@ -72,11 +72,11 @@
 
 	<div class="relative">
 		<div bind:this={scroller} class="overflow-x-auto" onscroll={measure}>
-			<div class="grid min-w-[480px] gap-2">
+			<div class="grid min-w-120 gap-2">
 				<div class="grid grid-cols-14 gap-x-1.5" style:grid-template-rows="auto {BAR_HEIGHT}px auto">
 					{#each flaggedRuns as run (run.start)}
 						<div
-							class="row-span-3 row-start-1 rounded-t-[3px] bg-accent/12"
+							class="row-span-3 row-start-1 rounded-t-md bg-accent/12"
 							style:grid-column="{run.start} / span {run.span}"
 							aria-hidden="true"
 						></div>
@@ -85,7 +85,7 @@
 						{@const tone = column.belowFloor ? 'flagged' : column.isToday ? 'today' : column.isDutyDay ? 'duty' : 'off'}
 						{#if tone === 'today'}
 							<div
-								class="row-span-2 row-start-1 rounded-t-[3px] bg-muted"
+								class="row-span-2 row-start-1 rounded-t-md bg-muted"
 								style:grid-column={index + 1}
 								aria-hidden="true"
 							></div>
@@ -111,7 +111,7 @@
 						>
 							{#each column.byStatus as entry (entry.statusTypeId)}
 								<span
-									class={['rounded-[1px]', !column.isDutyDay && 'opacity-50']}
+									class={['rounded-sm', !column.isDutyDay && 'opacity-50']}
 									style:flex="{entry.count} 1 0"
 									style:background-color={band.statusById.get(entry.statusTypeId)?.color}
 								></span>
@@ -119,7 +119,7 @@
 							{#if column.available > 0}
 								<span
 									class={[
-										'rounded-[1px]',
+										'rounded-sm',
 										column.isToday
 											? 'bg-foreground'
 											: column.isDutyDay
@@ -132,7 +132,7 @@
 						</span>
 						<span
 							class={[
-								'relative row-start-3 pt-2 pb-1 text-center font-mono text-[11px] leading-[14px]',
+								'relative row-start-3 pt-2 pb-1 text-center font-mono text-xs leading-3.5',
 								tone === 'flagged'
 									? 'font-semibold text-accent-text'
 									: tone === 'today'
@@ -163,14 +163,14 @@
 		{/if}
 	</div>
 
-	<ul class="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[11px] leading-[14px] text-muted-foreground">
+	<ul class="flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs leading-3.5 text-muted-foreground">
 		{#each band.legend as statusType (statusType.id)}
-			<li class="flex items-center gap-[5px]">
-				<span class="size-2 rounded-[2px]" style:background-color={statusType.color} aria-hidden="true"></span>
+			<li class="flex items-center gap-1.25">
+				<span class="size-2 rounded-sm" style:background-color={statusType.color} aria-hidden="true"></span>
 				{statusType.name}
 			</li>
 		{/each}
-		<li class="flex items-center gap-[5px]">
+		<li class="flex items-center gap-1.25">
 			<span class="w-3.5 border-t-[1.5px] border-dashed border-foreground" aria-hidden="true"></span>
 			{band.floorPercent}% floor
 		</li>

@@ -262,20 +262,20 @@
 						/>
 					</div>
 				{:else if state.status === 'failed'}
-					<p role="alert" class="pb-3 pl-4 text-sm text-danger-foreground @2xl/attention-row:pl-[116px]">
+					<p role="alert" class="pb-3 pl-4 text-sm text-danger-foreground @2xl/attention-row:pl-29">
 						{state.message}
 					</p>
 				{/if}
 			</AttentionActionRow>
 		{/each}
 		{#if queue.fold && !showAll}
-			<li class="flex min-h-12 items-center gap-4 border-b border-border pl-[19px]">
+			<li class="flex min-h-12 items-center gap-4 border-b border-border pl-4.75">
 				<span
-					class="w-[84px] shrink-0 font-mono text-[11px] leading-[14px] font-semibold tracking-[0.08em] text-muted-foreground uppercase"
+					class="w-21 shrink-0 eyebrow font-semibold"
 				>
 					+{queue.fold.count} more
 				</span>
-				<span class="min-w-0 flex-1 truncate text-sm leading-[18px] text-muted-foreground">
+				<span class="min-w-0 flex-1 truncate text-sm leading-4.5 text-muted-foreground">
 					{queue.fold.titles.join(' · ')}
 				</span>
 				<span class="pr-2">

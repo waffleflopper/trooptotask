@@ -79,7 +79,7 @@
 			? data.organizations.filter((org) => org.name.toLowerCase().includes(orgFilter.toLowerCase().trim()))
 			: data.organizations
 	);
-	const sectionLabel = 'font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] uppercase';
+	const sectionLabel = 'eyebrow';
 </script>
 
 <svelte:head>
@@ -127,8 +127,8 @@
 						>
 							<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
 								<div class="flex min-w-0 grow flex-col gap-0.5">
-									<span class="text-sm leading-[22px] font-medium">{invitation.organizationName}</span>
-									<span class="font-mono text-[11px] leading-[14px] tracking-[0.04em] text-muted-foreground">
+									<span class="text-sm leading-5.5 font-medium">{invitation.organizationName}</span>
+									<span class="font-mono text-xs leading-3.5 tracking-wider text-muted-foreground">
 										Invited {formatRelativeDate(invitation.createdAt)}
 									</span>
 								</div>
@@ -222,8 +222,8 @@
 									href={resolve(`/org/${org.urlSegment ?? org.id}` as '/')}
 									class="flex min-h-14 items-center gap-4 py-3 pr-1 text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
 								>
-									<span class="min-w-0 grow text-sm leading-[22px] font-medium">{org.name}</span>
-									<span class="shrink-0 text-right font-mono text-[11px] leading-[14px] tracking-[0.08em] uppercase">
+									<span class="min-w-0 grow text-sm leading-5.5 font-medium">{org.name}</span>
+									<span class="shrink-0 text-right eyebrow">
 										{formatRole(org.role)}
 									</span>
 									<ChevronRightIcon class="size-4 shrink-0" aria-hidden="true" />
@@ -232,7 +232,7 @@
 						{/each}
 					</ul>
 					{#if filteredOrgs.length === 0}
-						<p class="py-3 font-mono text-xs tracking-[0.08em] text-muted-foreground uppercase">
+						<p class="py-3 eyebrow">
 							No units match "{orgFilter}"
 						</p>
 					{/if}
@@ -259,8 +259,8 @@
 				<PlusIcon class="size-3.5" strokeWidth={2.25} aria-hidden="true" />
 			</span>
 			<span class="flex min-w-0 grow flex-col gap-0.5">
-				<span class="text-[15px] leading-5 font-medium">Create unit</span>
-				<span class="text-[13px] leading-[18px] text-muted-foreground">Stand up a new unit. You'll be its owner.</span>
+				<span class="text-sm leading-5 font-medium">Create unit</span>
+				<span class="text-sm leading-4.5 text-muted-foreground">Stand up a new unit. You'll be its owner.</span>
 			</span>
 			<ChevronRightIcon class="size-4 shrink-0" aria-hidden="true" />
 		</a>

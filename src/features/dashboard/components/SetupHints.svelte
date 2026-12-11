@@ -28,10 +28,10 @@
 
 {#each hints as hint (hint.feature)}
 	<div
-		class="flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-[4px] border border-dashed border-border px-4 py-3"
+		class="flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-md border border-dashed border-border px-4 py-3"
 		data-setup-hint={hint.feature}
 	>
-		<span class="shrink-0 font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">Admins only</span>
+		<span class="shrink-0 eyebrow">Admins only</span>
 		<p class="min-w-[min(100%,16rem)] flex-1 text-sm leading-5 text-secondary-foreground">{hint.message}</p>
 		<a href={hint.fix.href} class="{LINK} text-foreground">{hint.fix.label}</a>
 		<a href={hint.turnOff.href} class="{LINK} text-muted-foreground">{hint.turnOff.label}</a>

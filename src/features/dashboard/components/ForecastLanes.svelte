@@ -20,7 +20,7 @@
 	const GAP = 4;
 	const HEIGHT = LANE_ROWS * ROW + (LANE_ROWS - 1) * GAP;
 	const focus = 'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
-	const chip = `flex shrink-0 items-center rounded-sm border border-dashed border-muted-foreground px-1 font-mono text-[11px] leading-none font-semibold text-foreground ${focus}`;
+	const chip = `flex shrink-0 items-center rounded-sm border border-dashed border-muted-foreground px-1 font-mono text-xs leading-none font-semibold text-foreground ${focus}`;
 
 	function titleBeside(mark: PlacedLaneMark): boolean {
 		return mark.kind === 'span' && mark.span < 3 && mark.room > 0 && mark.more.length === 0;
@@ -78,12 +78,12 @@
 								href={mark.href}
 								aria-label={mark.label}
 								title={mark.label}
-								class="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-[3px] text-[13px] leading-[22px] no-underline {focus}"
+								class="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-md text-sm leading-5.5 no-underline {focus}"
 							>
 								<span
 									aria-hidden="true"
 									class={[
-										'block h-full shrink-0 truncate rounded-[3px] px-2',
+										'block h-full shrink-0 truncate rounded-md px-2',
 										mark.emphasis === 'strong' && 'bg-foreground font-semibold text-background',
 										mark.emphasis === 'quiet' && 'border border-border bg-muted text-muted-foreground italic',
 										mark.emphasis === 'cancelled' &&
@@ -113,19 +113,19 @@
 								href={mark.href}
 								aria-label={mark.label}
 								title={mark.label}
-								class="flex h-full min-w-0 flex-1 items-center justify-center rounded-[3px] {focus}"
+								class="flex h-full min-w-0 flex-1 items-center justify-center rounded-md {focus}"
 							>
 								<span class="size-2.5 shrink-0 rotate-45 bg-foreground" aria-hidden="true"></span>
 							</a>
 							{#if mark.more.length > 0}
-								{@render more(lane, mark, `${chip} h-4 self-center px-0.5 text-[10px]`)}
+								{@render more(lane, mark, `${chip} h-4 self-center px-0.5 text-xs`)}
 							{/if}
 						{/if}
 					</li>
 				{/each}
 			</ul>
 		{:else if lane.read.state === 'ready'}
-			<p class="text-[13px] leading-[22px] text-muted-foreground">{lane.empty}</p>
+			<p class="text-sm leading-5.5 text-muted-foreground">{lane.empty}</p>
 		{:else if lane.read.state === 'pending'}
 			<div class="grid" style:row-gap="{GAP}px" style:grid-auto-rows="{ROW}px" aria-busy="true">
 				<Skeleton class="h-full w-[45%]" aria-hidden="true" />
@@ -135,9 +135,9 @@
 			</div>
 		{:else}
 			{@const retry = lane.read.retry}
-			<p class="flex flex-wrap items-center gap-x-2 text-[13px] leading-[22px] text-destructive-text">
+			<p class="flex flex-wrap items-center gap-x-2 text-sm leading-5.5 text-destructive-text">
 				{lane.label} could not load.
-				<Button variant="link" size="none" class="text-[13px] underline" onclick={() => retry(updates)}>
+				<Button variant="link" size="none" class="text-sm underline" onclick={() => retry(updates)}>
 					Try again
 				</Button>
 			</p>

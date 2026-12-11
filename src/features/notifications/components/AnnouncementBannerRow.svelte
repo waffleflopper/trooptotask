@@ -20,11 +20,11 @@
 
 <Alert.Root {variant} role={preview ? undefined : 'alert'} class="rounded-none border-x-0 border-t-0 px-0 py-0">
 	<div
-		class="mx-auto flex w-full max-w-[1680px] flex-wrap items-start gap-3 px-4 py-3 sm:flex-nowrap sm:items-center sm:px-6"
+		class="mx-auto flex w-full max-w-420 flex-wrap items-start gap-3 px-4 py-3 sm:flex-nowrap sm:items-center sm:px-6"
 	>
 		<span class="mt-1 h-auto w-0.5 self-stretch rounded-full bg-current opacity-70 sm:mt-0"></span>
 		<div class="min-w-0 flex-1 text-sm leading-6">
-			<Alert.Title class="inline font-mono text-xs font-semibold tracking-wide uppercase">
+			<Alert.Title class="inline eyebrow font-semibold">
 				{announcement.title}
 			</Alert.Title>
 			<span class="mx-1 text-muted-foreground">-</span>

@@ -25,7 +25,7 @@
 
 {#snippet count(row: GroupStrengthRow)}
 	<span
-		class={['font-mono text-[13px]', row.belowFloor ? 'font-semibold text-accent-text' : 'text-secondary-foreground']}
+		class={['font-mono text-xs', row.belowFloor ? 'font-semibold text-accent-text' : 'text-secondary-foreground']}
 	>
 		{row.available}/{row.assigned}<span class="sr-only"
 			>{row.belowFloor ? ' available, below the floor' : ' available'}</span
@@ -36,7 +36,7 @@
 {#if total > 0}
 	<div class="grid gap-2.5">
 		{#if mode === 'counts' || nested}
-			<h3 class="font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">{eyebrow}</h3>
+			<h3 class="eyebrow">{eyebrow}</h3>
 		{/if}
 		{#if mode === 'people' && !nested}
 			<ul
@@ -46,7 +46,7 @@
 			>
 				{#each visible as { row } (row.id)}
 					<li class="flex min-w-24 flex-1 items-baseline gap-2">
-						<span class="font-heading text-sm font-bold tracking-[0.02em] uppercase">{row.name}</span>
+						<span class="font-heading text-sm font-bold tracking-wide uppercase">{row.name}</span>
 						{@render count(row)}
 					</li>
 				{/each}
@@ -55,23 +55,23 @@
 			<ul id="{uid}-groups" class="border-t border-foreground" aria-label="Available by group">
 				{#each visible as { row, parent } (row.id)}
 					{@const open = expanded.has(row.id)}
-					<li class="flex h-[38px] items-center gap-3.5 border-b border-border" data-band-level={row.level}>
+					<li class="flex h-9.5 items-center gap-3.5 border-b border-border" data-band-level={row.level}>
 						{#if parent}
 							<Button
 								variant="cell"
 								size="none"
-								class="h-full w-[150px] shrink-0 justify-start gap-1.5 font-heading text-sm leading-5 font-bold uppercase"
+								class="h-full w-37.5 shrink-0 justify-start gap-1.5 font-heading text-sm leading-5 font-bold uppercase"
 								aria-expanded={open}
 								onclick={() => (open ? expanded.delete(row.id) : expanded.add(row.id))}
 							>
-								<span class="w-3 shrink-0 font-mono text-[10px]" aria-hidden="true">{open ? '▼' : '▶'}</span>
+								<span class="w-3 shrink-0 font-mono text-xs" aria-hidden="true">{open ? '▼' : '▶'}</span>
 								<span class="truncate">{row.name}</span>
 							</Button>
 						{:else}
 							<span
 								class={[
 									'shrink-0 truncate font-heading leading-5 uppercase',
-									nested ? 'w-[150px]' : 'w-[110px]',
+									nested ? 'w-37.5' : 'w-27.5',
 									row.level === 0 || row.subtotal ? 'text-sm font-bold' : 'text-sm font-semibold'
 								]}
 								style:padding-left={nested ? `calc(${row.level}rem + 18px)` : undefined}>{row.name}</span

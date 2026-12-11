@@ -17,14 +17,14 @@
 </script>
 
 <div class="flex h-full flex-col gap-3">
-	<h3 class="font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-foreground uppercase">
+	<h3 class="eyebrow text-foreground">
 		{column.title}
 	</h3>
 	{#if column.state === 'ready'}
 		<p class="flex flex-wrap items-baseline gap-x-2">
 			<span
 				class={[
-					'font-heading text-[56px] leading-[50px] font-extrabold tracking-[-0.02em]',
+					'font-heading text-display leading-12.5 font-extrabold tracking-tight',
 					column.figureTone ? TEXT[column.figureTone] : 'text-foreground'
 				]}
 			>
@@ -56,7 +56,7 @@
 				<span class="h-0.5 flex-1 bg-border"></span>
 				{#each column.graphic.ticks as tick, index (tick.id)}
 					<span
-						class={['absolute top-0 h-2 w-[3px]', index === 0 ? 'bg-foreground' : 'bg-muted-foreground']}
+						class={['absolute top-0 h-2 w-0.75', index === 0 ? 'bg-foreground' : 'bg-muted-foreground']}
 						style:left="min({tick.offsetPercent}%, 100% - 3px)"
 					></span>
 				{/each}
@@ -64,13 +64,13 @@
 		{/if}
 		<p class="flex-1 text-sm leading-5 text-secondary-foreground">{column.note}</p>
 	{:else}
-		<p class="flex-1 rounded-[4px] border border-dashed px-4 py-3 text-sm text-muted-foreground">
+		<p class="flex-1 rounded-md border border-dashed px-4 py-3 text-sm text-muted-foreground">
 			Couldn't load {column.subject}. Reload the page to try again.
 		</p>
 	{/if}
 	<a
 		href={column.link.href}
-		class="self-start text-sm leading-[18px] font-medium text-foreground underline decoration-1 underline-offset-2"
+		class="self-start text-sm leading-4.5 font-medium text-foreground underline decoration-1 underline-offset-2"
 	>
 		{column.link.label}
 	</a>

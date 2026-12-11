@@ -356,7 +356,7 @@
 	}
 </script>
 
-<div class="grid gap-3.5 pt-1 pr-4 pb-[18px] pl-4 @2xl/attention-row:pl-[116px]">
+<div class="grid gap-3.5 pt-1 pr-4 pb-4.5 pl-4 @2xl/attention-row:pl-29">
 	<ul
 		class="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-1.5"
 		aria-label="Days to fill"
@@ -367,9 +367,9 @@
 			<li>
 				{#if card.status === 'loading'}
 					<div
-						class="grid h-full content-start gap-1 rounded-[4px] border border-border bg-background py-2.5 pr-2.5 pl-3"
+						class="grid h-full content-start gap-1 rounded-md border border-border bg-background py-2.5 pr-2.5 pl-3"
 					>
-						<span class="font-mono text-[11px] leading-[14px] tracking-[0.08em] text-muted-foreground uppercase">
+						<span class="eyebrow">
 							{formatWeekdayDay(card.date)}
 						</span>
 						<Skeleton class="h-5 w-24" />
@@ -416,7 +416,7 @@
 	{/if}
 
 	<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-		<p class="min-w-[200px] flex-1 text-[13px] leading-[18px] text-muted-foreground italic">
+		<p class="min-w-50 flex-1 text-sm leading-4.5 text-muted-foreground italic">
 			{byRoster
 				? 'Suggested: available that day, next up on the roster. Choose a day to swap.'
 				: 'Suggested: available that day, in name order. Choose a day to swap.'}

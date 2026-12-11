@@ -12,20 +12,20 @@
 
 {#if taskings.status !== 'off'}
 	<section
-		class="grid grid-cols-[minmax(0,1fr)] gap-2.5 pt-[18px]"
+		class="grid grid-cols-[minmax(0,1fr)] gap-2.5 pt-4.5"
 		aria-labelledby="dashboard-taskings-on-track"
 		aria-busy={taskings.status === 'pending'}
 	>
 		<h3
 			id="dashboard-taskings-on-track"
-			class="font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
+			class="eyebrow"
 		>
 			Taskings due · 7 days · on track
 		</h3>
 		{#if taskings.status === 'pending'}
 			<div class="border-t border-foreground" aria-hidden="true">
 				{#each { length: 3 }, index (index)}
-					<div class="flex min-h-[46px] items-center gap-2.5 border-b border-border py-1.5">
+					<div class="flex min-h-11.5 items-center gap-2.5 border-b border-border py-1.5">
 						<Skeleton class="h-3 w-12" />
 						<div class="grid flex-1 gap-1">
 							<Skeleton class="h-3.5 w-[70%]" />
@@ -41,20 +41,20 @@
 		{:else}
 			<ul class="border-t border-foreground">
 				{#each rows as row (row.taskingId)}
-					<li class="flex min-h-[46px] items-center gap-2.5 border-b border-border py-1.5">
+					<li class="flex min-h-11.5 items-center gap-2.5 border-b border-border py-1.5">
 						<span class="w-12 shrink-0 font-mono text-xs leading-4 text-muted-foreground">
 							{formatWeekdayDay(row.suspenseOn)}
 						</span>
 						<span class="grid min-w-0 flex-1 gap-px">
 							<a
 								href={row.href}
-								class="truncate text-sm leading-[18px] text-foreground no-underline hover:underline focus-visible:underline"
+								class="truncate text-sm leading-4.5 text-foreground no-underline hover:underline focus-visible:underline"
 							>
 								{row.title}
 							</a>
 							<span
 								class={[
-									'truncate font-mono text-[11px] leading-[14px]',
+									'truncate font-mono text-xs leading-3.5',
 									row.staffed ? 'text-success-foreground' : 'text-muted-foreground'
 								]}
 							>
@@ -68,7 +68,7 @@
 		<div>
 			<a
 				href="/org/{model.inputs.page.orgId}/calendar/taskings"
-				class="text-sm leading-[18px] font-medium text-foreground underline decoration-1"
+				class="text-sm leading-4.5 font-medium text-foreground underline decoration-1"
 			>
 				Events & Taskings
 			</a>

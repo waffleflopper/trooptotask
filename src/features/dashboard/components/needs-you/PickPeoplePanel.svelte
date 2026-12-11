@@ -134,7 +134,7 @@
 	}
 </script>
 
-<div class="grid gap-3.5 pt-1 pr-4 pb-[18px] pl-4 @2xl/attention-row:pl-[116px]">
+<div class="grid gap-3.5 pt-1 pr-4 pb-4.5 pl-4 @2xl/attention-row:pl-29">
 	{#if loaded && plan}
 		<ul class="flex flex-col gap-1.5 @lg/attention-row:flex-row" aria-label="People to pick">
 			{#each plan.slots as slot (slot.key)}
@@ -195,7 +195,7 @@
 		<ul class="flex flex-col gap-1.5 @lg/attention-row:flex-row" aria-label="People to pick" aria-busy="true">
 			{#each placeholders as index (index)}
 				<li class="min-w-0 @lg/attention-row:flex-1 @lg/attention-row:basis-0">
-					<div class="grid content-start gap-1 rounded-[4px] border border-border bg-background py-2.5 pr-2.5 pl-3">
+					<div class="grid content-start gap-1 rounded-md border border-border bg-background py-2.5 pr-2.5 pl-3">
 						<Skeleton class="h-3.5 w-16" />
 						<Skeleton class="h-5 w-24" />
 						<Skeleton class="h-3.5 w-28" />
@@ -211,11 +211,11 @@
 
 	<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 		{#if loaded}
-			<p class="min-w-[200px] flex-1 text-[13px] leading-[18px] text-muted-foreground italic">
+			<p class="min-w-50 flex-1 text-sm leading-4.5 text-muted-foreground italic">
 				{suggestionLine(loaded, title)}
 			</p>
 		{:else}
-			<div class="min-w-[200px] flex-1"><Skeleton class="h-4 w-64 max-w-full" /></div>
+			<div class="min-w-50 flex-1"><Skeleton class="h-4 w-64 max-w-full" /></div>
 		{/if}
 		<div class="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
 			{#if (required ?? 0) > DRAWN_SLOTS}

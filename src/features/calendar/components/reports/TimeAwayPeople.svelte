@@ -39,10 +39,7 @@
 </script>
 
 <div class="min-w-0">
-	<div
-		class="hidden items-end gap-x-4 border-b border-foreground pb-2 eyebrow md:grid {COLUMNS}"
-		aria-hidden="true"
-	>
+	<div class="hidden items-end gap-x-4 border-b border-foreground pb-2 eyebrow md:grid {COLUMNS}" aria-hidden="true">
 		<span>Person</span>
 		<span class="flex justify-between gap-3">
 			<span>Days by status · scale is the {spanDays}-day span</span>
@@ -85,9 +82,7 @@
 					{Math.round((entry.totalDays / spanDays) * 100)}%
 					<span class="md:sr-only">of the span</span>
 				</p>
-				<p
-					class="col-start-2 row-start-3 text-right font-mono text-xs wrap-anywhere md:col-auto md:row-auto"
-				>
+				<p class="col-start-2 row-start-3 text-right font-mono text-xs wrap-anywhere md:col-auto md:row-auto">
 					{nextOutLabel(entry.nextOut)}
 				</p>
 			</li>

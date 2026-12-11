@@ -36,10 +36,7 @@
 </script>
 
 <div class="min-w-0">
-	<div
-		class="hidden items-end gap-x-4 border-b border-foreground pb-2 eyebrow md:grid {COLUMNS}"
-		aria-hidden="true"
-	>
+	<div class="hidden items-end gap-x-4 border-b border-foreground pb-2 eyebrow md:grid {COLUMNS}" aria-hidden="true">
 		<span>Person</span>
 		<span class="text-right">Duties</span>
 		<span class="text-right">Fair</span>

@@ -16,9 +16,7 @@
 
 <section class="grid gap-4 lg:grid-cols-3 print:hidden" aria-label="Show the work">
 	<div class="border-l-3 border-foreground pl-4">
-		<h2 class="eyebrow font-semibold">
-			The rule · DA PAM 220-45, para 6
-		</h2>
+		<h2 class="eyebrow font-semibold">The rule · DA PAM 220-45, para 6</h2>
 		<p class="mt-1.5">
 			Each detail day, everyone available gets one more. The highest number pulls duty and starts over at 1.
 			{#if separate}Weekends and holidays keep their own count, in red.{/if}

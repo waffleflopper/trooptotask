@@ -42,12 +42,7 @@
 
 <div class="flex flex-wrap items-end gap-x-5 gap-y-3">
 	<div>
-		<p
-			class={[
-				'font-heading text-hero font-extrabold tracking-tight',
-				readinessBandTone[TONE[readinessTone(lowest)]]
-			]}
-		>
+		<p class={['font-heading text-hero font-extrabold tracking-tight', readinessBandTone[TONE[readinessTone(lowest)]]]}>
 			{lowest.availablePercent}%
 		</p>
 		<p class="mt-2 eyebrow">Lowest day in range</p>

@@ -9,7 +9,7 @@
 	import { DatePicker } from '$lib/components/ui/date-picker';
 	import * as Empty from '$lib/components/ui/empty';
 	import * as Field from '$lib/components/ui/field';
-	import { Input } from '$lib/components/ui/input';
+	import * as InputGroup from '$lib/components/ui/input-group';
 	import * as Popover from '$lib/components/ui/popover';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { Spinner } from '$lib/components/ui/spinner';
@@ -61,19 +61,18 @@
 		</span>
 	</AppDialog.Description>
 	<div class="flex flex-wrap items-center gap-2 pt-2">
-		<div class="relative min-w-40 flex-1">
-			<SearchIcon
-				aria-hidden="true"
-				class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-			/>
-			<Input
+		<InputGroup.Root class="min-w-40 flex-1">
+			<InputGroup.Addon>
+				<SearchIcon aria-hidden="true" />
+			</InputGroup.Addon>
+			<InputGroup.Input
 				type="search"
 				placeholder="Search titles"
 				aria-label="Search titles"
 				bind:value={list.searchTitle}
 				oninput={() => list.searchSoon()}
 			/>
-		</div>
+		</InputGroup.Root>
 		<Popover.Root>
 			<Popover.Trigger>
 				{#snippet child({ props })}

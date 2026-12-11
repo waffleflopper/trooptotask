@@ -38,7 +38,7 @@
 
 	let { draft = $bindable(), roster, groups, rankCatalog, today, showProblems, startingNumbers }: Props = $props();
 
-	const SEGMENT = 'h-auto min-h-8 flex-1 shrink whitespace-normal py-1';
+	const SEGMENT = 'h-auto min-h-8 flex-1 shrink whitespace-normal';
 
 	const WEEKEND_HELP: Record<WeekendMode, string> = {
 		same: 'One rotation for every day. Pick Separate count when weekends should rotate on their own.',
@@ -157,7 +157,7 @@
 	<div
 		class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-t px-4 py-3 first:border-t-0 @xs:grid-cols-[3.5rem_minmax(0,1fr)_auto]"
 	>
-		<span class="font-mono text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">{label}</span>
+		<span class="eyebrow font-semibold">{label}</span>
 		<div class="col-span-2 row-start-2 flex min-w-0 items-center gap-2 @xs:col-span-1 @xs:row-start-auto">
 			{@render controls()}
 		</div>
@@ -244,9 +244,9 @@
 
 <section class="flex flex-col gap-5" aria-labelledby="duty-roster-heading">
 	<div class="flex items-center gap-3">
-		<h3 id="duty-roster-heading" class="font-mono text-[11px] font-semibold tracking-widest uppercase">Duty roster</h3>
+		<h3 id="duty-roster-heading" class="eyebrow font-semibold">Duty roster</h3>
 		<span class="h-px flex-1 bg-border" aria-hidden="true"></span>
-		<span class="font-mono text-[11px] tracking-widest text-muted-foreground uppercase">DA Form 6</span>
+		<span class="eyebrow">DA Form 6</span>
 	</div>
 
 	<Field.Root>
@@ -333,7 +333,7 @@
 								</Popover.Trigger>
 								<Popover.Content
 									align="end"
-									class="max-h-80 w-72 max-w-(--bits-popover-content-available-width) overflow-y-auto p-3"
+									class="max-h-80 w-72 max-w-(--bits-popover-content-available-width) overflow-y-auto"
 								>
 									<Popover.Header>
 										<Popover.Title>{pool.length} {pool.length === 1 ? 'person' : 'people'} on this roster</Popover.Title
@@ -369,7 +369,6 @@
 					<Button
 						variant="ghost"
 						size="icon-sm"
-						class="rounded-full"
 						aria-label={`Reinstate ${person ? personShortName(person) : 'this person'}`}
 						onclick={() => (draft.excusals = draft.excusals.filter(({ personId }) => personId !== excusal.personId))}
 					>
@@ -387,7 +386,7 @@
 					align="start"
 					role="dialog"
 					aria-label="Excuse someone"
-					class="w-80 max-w-(--bits-popover-content-available-width) gap-3 p-3"
+					class="w-80 max-w-(--bits-popover-content-available-width)"
 				>
 					<Field.Group>
 						<Field.Root>

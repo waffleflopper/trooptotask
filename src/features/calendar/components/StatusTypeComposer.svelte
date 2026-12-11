@@ -182,7 +182,6 @@
 				<Input
 					id="status-{id}-label"
 					type="text"
-					class="font-mono uppercase"
 					maxlength={ONE_DAY_LABEL_LENGTH}
 					aria-invalid={!labelFits}
 					value={typedLabel ?? shownLabel}
@@ -213,7 +212,7 @@
 			<div class="flex flex-wrap items-center gap-2">
 				<ToggleGroup.Root
 					type="single"
-					class="flex-wrap gap-2 bg-transparent p-0"
+					class="flex-wrap"
 					aria-labelledby="status-{id}-color"
 					bind:value={
 						() => swatch,
@@ -223,20 +222,12 @@
 					}
 				>
 					{#each SWATCHES as option (option.color)}
-						<ToggleGroup.Item
-							value={option.color}
-							aria-label={option.name}
-							class="size-7 min-w-7 rounded-md p-0 ring-offset-2 ring-offset-card data-[state=on]:ring-2 data-[state=on]:ring-foreground"
-							style="background-color: {option.color}"
-						/>
+						<ToggleGroup.Item value={option.color} aria-label={option.name} class="size-7 min-w-7">
+							<span class="size-4 rounded-sm bg-(--swatch-color)" style:--swatch-color={option.color}></span>
+						</ToggleGroup.Item>
 					{/each}
 				</ToggleGroup.Root>
-				<Input
-					type="color"
-					aria-label="Custom color"
-					class="size-7 cursor-pointer rounded-md border-dashed p-0.5"
-					bind:value={color}
-				/>
+				<Input type="color" aria-label="Custom color" class="size-7 cursor-pointer" bind:value={color} />
 			</div>
 		</Field.Root>
 		<Field.Root>
@@ -248,7 +239,7 @@
 			</div>
 			<RadioGroup.Root
 				aria-labelledby="status-{id}-effect"
-				class="grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4"
+				class="grid-cols-1 sm:grid-cols-2 xl:grid-cols-4"
 				bind:value={
 					() => rosterEffect,
 					(value) => {
@@ -274,9 +265,7 @@
 		</Field.Root>
 		<div class="flex flex-wrap items-end justify-between gap-4">
 			<div class="flex min-w-0 flex-col gap-2">
-				<span class="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
-					Preview
-				</span>
+				<span class="eyebrow font-semibold"> Preview </span>
 				<div class="flex flex-wrap items-center gap-2" aria-hidden="true">
 					<StatusBar status={draft} label={{ kind: 'one-day', text: previewLabel }} />
 					<StatusBar class="w-24" status={draft} label={{ kind: 'name', text: previewName }} />

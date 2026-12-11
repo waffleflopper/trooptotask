@@ -24,12 +24,12 @@
 
 <div class="flex min-w-0 flex-col gap-3">
 	<div class="overflow-x-auto">
-		<div style:min-width="{MIN_DAY_WIDTH_REM * days.columns.length}rem">
+		<div class="min-w-(--strip-min-width)" style:--strip-min-width="{MIN_DAY_WIDTH_REM * days.columns.length}rem">
 			<AvailabilityStrip size="regular" columns={days.columns} layout={days.layout} />
 		</div>
 	</div>
 	{#if legend}
-		<ul class="flex flex-col gap-y-1 overflow-hidden text-sm" style:height={legend.height}>
+		<ul class="flex h-(--legend-height) flex-col gap-y-1 overflow-hidden text-sm" style:--legend-height={legend.height}>
 			{#each legend.shown as item (item.key)}
 				<li class="truncate" title="{item.name} {item.detail}">
 					<span class="font-semibold">{item.name}</span> <span class="text-muted-foreground">{item.detail}</span>

@@ -184,87 +184,93 @@
 			<BulkStepHeading eyebrow="Step 1" title="What and when" />
 		</Card.Header>
 
-		<Card.Content class="grid gap-4">
-			<Field.Root>
-				<Field.Title id="bulk-add-status">Status</Field.Title>
-				<ToggleGroup.Root
-					type="single"
-					variant="outline"
-					class="flex-wrap gap-2 bg-transparent p-0"
-					aria-labelledby="bulk-add-status"
-					disabled={isSubmitting}
-					bind:value={
-						() => statusId,
-						(value) => {
-							if (value) statusSelection = value;
+		<Card.Content>
+			<div class="grid gap-4">
+				<Field.Root>
+					<Field.Title id="bulk-add-status">Status</Field.Title>
+					<ToggleGroup.Root
+						type="single"
+						variant="outline"
+						class="flex-wrap"
+						aria-labelledby="bulk-add-status"
+						disabled={isSubmitting}
+						bind:value={
+							() => statusId,
+							(value) => {
+								if (value) statusSelection = value;
+							}
 						}
-					}
-				>
-					{#each pickable as status (status.id)}
-						<ToggleGroup.Item value={status.id}>
-							<span class="size-2.5 rounded-sm" style:background-color={status.color} aria-hidden="true"></span>
-							{status.name}
-						</ToggleGroup.Item>
-					{/each}
-				</ToggleGroup.Root>
-				{#if pickable.length === 0}
-					<div class="text-sm text-muted-foreground"><CalendarTypesEmptyState kind="status" /></div>
-				{/if}
-			</Field.Root>
-
-			<Field.Set class="gap-2">
-				<Field.Legend variant="label">Dates</Field.Legend>
-				<div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-					<DatePicker
-						id="startDate"
-						aria-label="Start date"
-						bind:value={startDate}
-						placeholder="Select start date"
-						disabled={isSubmitting}
-					/>
-					<ArrowRight class="size-4 text-muted-foreground" aria-hidden="true" />
-					<DatePicker
-						id="endDate"
-						aria-label="End date"
-						bind:value={endDate}
-						placeholder="Select end date"
-						disabled={isSubmitting}
-					/>
-				</div>
-				{#if range.dayCount > 0}
-					<p class="text-xs text-muted-foreground">
-						<span class="font-semibold text-accent-text">{range.dayCount}</span>
-						{range.dayCount === 1 ? 'day' : 'days'}
-					</p>
-				{/if}
-			</Field.Set>
-
-			{#if range.error}
-				<Alert.Root id="date-error" variant="destructive">
-					<Alert.Description>{range.error}</Alert.Description>
-				</Alert.Root>
-			{/if}
-
-			<Field.Root>
-				<Field.Label for="bulkNote">Note</Field.Label>
-				<Input
-					id="bulkNote"
-					type="text"
-					bind:value={note}
-					disabled={isSubmitting}
-					maxlength={200}
-					placeholder="Optional note (e.g., JRTC rotation)"
-				/>
-			</Field.Root>
-
-			<div class="grid gap-1.5">
-				<p class="font-mono text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">Preview</p>
-				<div class="rounded-md bg-muted p-3">
-					{#if preview}
-						<StatusBar class="w-fit max-w-full" status={preview.status} label={preview.label} />
-					{:else}
-						<p class="text-xs text-muted-foreground">Choose a status and valid dates to preview the bar.</p>
+					>
+						{#each pickable as status (status.id)}
+							<ToggleGroup.Item value={status.id}>
+								<span
+									class="size-2.5 rounded-sm bg-(--status-color)"
+									style:--status-color={status.color}
+									aria-hidden="true"
+								></span>
+								{status.name}
+							</ToggleGroup.Item>
+						{/each}
+					</ToggleGroup.Root>
+					{#if pickable.length === 0}
+						<div class="text-sm text-muted-foreground"><CalendarTypesEmptyState kind="status" /></div>
 					{/if}
+				</Field.Root>
+
+				<Field.Set>
+					<Field.Legend variant="label">Dates</Field.Legend>
+					<div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+						<DatePicker
+							id="startDate"
+							aria-label="Start date"
+							bind:value={startDate}
+							placeholder="Select start date"
+							disabled={isSubmitting}
+						/>
+						<ArrowRight class="size-4 text-muted-foreground" aria-hidden="true" />
+						<DatePicker
+							id="endDate"
+							aria-label="End date"
+							bind:value={endDate}
+							placeholder="Select end date"
+							disabled={isSubmitting}
+						/>
+					</div>
+					{#if range.dayCount > 0}
+						<p class="text-xs text-muted-foreground">
+							<span class="font-semibold text-accent-text">{range.dayCount}</span>
+							{range.dayCount === 1 ? 'day' : 'days'}
+						</p>
+					{/if}
+				</Field.Set>
+
+				{#if range.error}
+					<Alert.Root id="date-error" variant="destructive">
+						<Alert.Description>{range.error}</Alert.Description>
+					</Alert.Root>
+				{/if}
+
+				<Field.Root>
+					<Field.Label for="bulkNote">Note</Field.Label>
+					<Input
+						id="bulkNote"
+						type="text"
+						bind:value={note}
+						disabled={isSubmitting}
+						maxlength={200}
+						placeholder="Optional note (e.g., JRTC rotation)"
+					/>
+				</Field.Root>
+
+				<div class="grid gap-1.5">
+					<p class="eyebrow font-semibold">Preview</p>
+					<div class="rounded-md bg-muted p-3">
+						{#if preview}
+							<StatusBar class="w-fit max-w-full" status={preview.status} label={preview.label} />
+						{:else}
+							<p class="text-xs text-muted-foreground">Choose a status and valid dates to preview the bar.</p>
+						{/if}
+					</div>
 				</div>
 			</div>
 		</Card.Content>
@@ -273,9 +279,11 @@
 	<div class="grid min-w-0 gap-4">
 		{#if readStatus === 'error'}
 			<Alert.Root variant="destructive">
-				<Alert.Description class="flex flex-wrap items-center justify-between gap-2">
-					<span>Could not read the existing entries for these dates, so overlaps are unknown.</span>
-					<Button type="button" variant="outline" size="sm" onclick={() => read.retry()}>Retry</Button>
+				<Alert.Description>
+					<div class="flex flex-wrap items-center justify-between gap-2">
+						<span>Could not read the existing entries for these dates, so overlaps are unknown.</span>
+						<Button type="button" variant="outline" size="sm" onclick={() => read.retry()}>Retry</Button>
+					</div>
 				</Alert.Description>
 			</Alert.Root>
 		{/if}
@@ -290,7 +298,8 @@
 >
 	<p class="mr-auto flex min-w-0 flex-wrap items-center gap-2 text-sm" aria-live="polite">
 		{#if selectedStatus}
-			<span class="size-3 rounded-sm" style:background-color={selectedStatus.color} aria-hidden="true"></span>
+			<span class="size-3 rounded-sm bg-(--status-color)" style:--status-color={selectedStatus.color} aria-hidden="true"
+			></span>
 			<span>
 				Add <strong>{selectedStatus.name}</strong> to {batch.length}
 				{batch.length === 1 ? 'person' : 'people'} · {datesLabel}

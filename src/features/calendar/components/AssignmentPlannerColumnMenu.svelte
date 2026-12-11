@@ -124,19 +124,19 @@
 		collisionPadding={8}
 		role="dialog"
 		aria-label={`${fromRoster ? 'Fill from roster' : 'Quick fill'}, ${type.name}`}
-		class={['max-w-(--bits-popover-content-available-width) gap-3 p-3', fromRoster ? 'w-[23rem]' : 'w-80']}
+		class={['max-w-(--bits-popover-content-available-width)', fromRoster ? 'w-92' : 'w-80']}
 		onCloseAutoFocus={returnFocus}
 	>
-		<Popover.Header class="flex flex-row items-end justify-between gap-2">
+		<Popover.Header class="flex flex-row items-end justify-between">
 			<div class="grid gap-1">
-				<p class="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">{type.name}</p>
+				<p class="eyebrow font-semibold">{type.name}</p>
 				<Popover.Title>{fromRoster ? 'Fill from roster' : 'Quick fill'}</Popover.Title>
 			</div>
 			{#if rosterFill}
 				<Button
 					variant="link"
-					size="sm"
-					class="h-auto p-0"
+					size="none"
+					class="h-auto"
 					onclick={() => (mode = mode === 'roster' ? 'person' : 'roster')}
 				>
 					{mode === 'roster' ? 'One person instead' : 'Fill from roster'}
@@ -209,7 +209,7 @@
 		{/if}
 		{#if da6Href}
 			<div class="-mx-3 -mb-1 border-t px-3 pt-2">
-				<Button variant="link" size="sm" class="h-auto p-0" href={da6Href}>Open the DA 6</Button>
+				<Button variant="link" size="none" class="h-auto" href={da6Href}>Open the DA 6</Button>
 			</div>
 		{/if}
 	</Popover.Content>

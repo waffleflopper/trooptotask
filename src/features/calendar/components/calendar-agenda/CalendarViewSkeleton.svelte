@@ -14,16 +14,16 @@
 {#snippet monthGrid(className: string)}
 	<div class="grid grid-cols-7 gap-1 {className}">
 		{#each { length: 49 }, index (index)}
-			<Skeleton class="h-20 rounded-md" data-testid="skeleton-grid-cell" />
+			<Skeleton class="h-20" data-testid="skeleton-grid-cell" />
 		{/each}
 	</div>
 {/snippet}
 
 {#if view === null}
-	<div class="min-[641px]:hidden"><CalendarAgendaSkeleton /></div>
-	{@render monthGrid('max-[641px]:hidden')}
+	<div class="sm:hidden"><CalendarAgendaSkeleton /></div>
+	{@render monthGrid('max-sm:hidden')}
 {:else if view === '3-month'}
-	<Skeleton class="h-[min(820px,calc(100dvh-10rem))] w-full rounded-lg" />
+	<Skeleton class="h-[min(820px,calc(100dvh-10rem))] w-full" />
 {:else if view === 'week'}
 	<CalendarWeekSkeleton />
 {:else if view === 'agenda'}

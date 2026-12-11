@@ -214,9 +214,7 @@
 </script>
 
 {#snippet sectionTitle(text: string, trailing?: string)}
-	<p
-		class="flex items-baseline justify-between gap-2 font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase"
-	>
+	<p class="flex items-baseline justify-between gap-2 eyebrow font-semibold">
 		<span>{text}</span>
 		{#if trailing}<span aria-hidden="true">{trailing}</span>{/if}
 	</p>
@@ -230,23 +228,23 @@
 		align={isMobile.current ? 'start' : 'center'}
 		sideOffset={6}
 		collisionPadding={8}
-		class="max-h-(--bits-popover-content-available-height) w-84 max-w-(--bits-popover-content-available-width) gap-0 overflow-y-auto p-0"
+		class="max-h-(--bits-popover-content-available-height) w-84 max-w-(--bits-popover-content-available-width) overflow-y-auto"
 		role="dialog"
 		aria-label={`Replace ${replaced.prefix} ${replaced.name}, ${typeName}, ${dateTitle}`}
 		tabindex={-1}
 		onOpenAutoFocus={focusContent}
 		onCloseAutoFocus={returnFocus}
 	>
-		<Popover.Header class="gap-1.5 border-b px-4 pt-3.5 pb-3">
-			<p class="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
+		<Popover.Header>
+			<p class="eyebrow font-semibold">
 				{typeName} · {dateTitle}
 			</p>
-			<Popover.Title class="font-heading text-xl leading-tight font-bold tracking-wide uppercase">
+			<Popover.Title>
 				Replace {replaced.prefix}
 				{replaced.name}
 			</Popover.Title>
 			{#if shown}
-				<Popover.Description class="text-[13px] leading-snug text-muted-foreground">{explanation}</Popover.Description>
+				<Popover.Description>{explanation}</Popover.Description>
 			{:else if status === 'loading'}
 				<div class="grid gap-1.5 pt-0.5" aria-hidden="true">
 					<Skeleton class="h-3 w-full" />
@@ -257,15 +255,15 @@
 
 		{#if !shown}
 			{#if status === 'error'}
-				<div class="grid gap-2 px-4 py-3" role="alert">
+				<div class="grid gap-2" role="alert">
 					<p class="text-sm">{failure}</p>
 					<Button variant="outline" size="sm" class="w-fit" onclick={retry}>Retry preview</Button>
 				</div>
 			{:else}
-				<div class="grid gap-2.5 px-4 py-3" role="status" aria-label="Loading the roster">
+				<div class="grid gap-2.5" role="status" aria-label="Loading the roster">
 					{#each { length: 3 }, row (row)}
 						<div class="flex h-6 items-center gap-2">
-							<Skeleton class="size-4 rounded-full" />
+							<Skeleton class="size-4" />
 							<Skeleton class="h-3.5 w-28" />
 							<Skeleton class="ml-auto h-3 w-4" />
 						</div>
@@ -273,14 +271,14 @@
 				</div>
 			{/if}
 		{:else}
-			<section class="grid gap-2 border-b px-4 pt-3 pb-3" aria-labelledby="replacement-next-up">
+			<section class="grid gap-2 border-b pb-3" aria-labelledby="replacement-next-up">
 				<div id="replacement-next-up">{@render sectionTitle(`Next up on the ${typeName} roster`, 'Count')}</div>
 				{#if shown.candidates.length === 0}
 					<p class="text-sm text-muted-foreground">Nobody on the roster is free this day.</p>
 				{/if}
 				{#if shown.candidates.length || extra}
 					<RadioGroup.Root
-						class="-mx-2 max-h-56 gap-0.5 overflow-y-auto"
+						class="-mx-2 max-h-56 overflow-y-auto"
 						aria-labelledby="replacement-next-up"
 						disabled={locked}
 						bind:value={() => selected ?? '', choose}
@@ -294,17 +292,14 @@
 								<RadioGroup.Item value={candidate.personId} aria-label={accessibleName(candidate)} />
 								<span class="flex min-w-0 items-baseline gap-1.5">
 									{#if who.prefix}
-										<span class="font-mono text-[10px] text-muted-foreground uppercase">{who.prefix}</span>
+										<span class="eyebrow">{who.prefix}</span>
 									{/if}
 									<span class="truncate font-medium">{who.name}</span>
 									{#if candidate.personId === shown.nextUp}
-										<span
-											class="shrink-0 rounded-xs border border-warning px-1 font-mono text-[9.5px] font-semibold tracking-wider uppercase"
-											>Next up</span
-										>
+										<span class="shrink-0 rounded-xs border border-warning px-1 eyebrow font-semibold">Next up</span>
 									{/if}
 								</span>
-								<span class="font-mono text-[11px] font-semibold tabular-nums">{candidate.count}</span>
+								<span class="font-mono text-xs font-semibold tabular-nums">{candidate.count}</span>
 								{#if note}
 									<span class="col-start-2 col-end-4 truncate text-xs text-warning-foreground">{note}</span>
 								{/if}
@@ -327,15 +322,13 @@
 								/>
 								<span class="flex min-w-0 items-baseline gap-1.5">
 									{#if who.prefix}
-										<span class="font-mono text-[10px] text-muted-foreground uppercase">{who.prefix}</span>
+										<span class="eyebrow">{who.prefix}</span>
 									{/if}
 									<span class="truncate font-medium">{who.name}</span>
 								</span>
-								<span class="font-mono text-[11px] font-semibold tabular-nums">{extra.count ?? ''}</span>
+								<span class="font-mono text-xs font-semibold tabular-nums">{extra.count ?? ''}</span>
 								{#if extra.note}
-									<span class="col-start-2 col-end-4 truncate font-mono text-[10px] text-muted-foreground uppercase"
-										>{extra.note}</span
-									>
+									<span class="col-start-2 col-end-4 truncate eyebrow">{extra.note}</span>
 								{/if}
 							</label>
 						{/if}
@@ -344,11 +337,11 @@
 			</section>
 
 			{#if shown.cantPull.length}
-				<section class="grid gap-2 border-b bg-muted/40 px-4 py-3" aria-labelledby="replacement-cant-pull">
+				<section class="grid gap-2 border-b bg-muted/40 py-3" aria-labelledby="replacement-cant-pull">
 					<div id="replacement-cant-pull">{@render sectionTitle(`Can't pull ${dayLabel(shown.date)}`)}</div>
 					<ul class="grid gap-1.5">
 						{#each shown.cantPull as entry (entry.personId)}
-							<li class="flex items-start gap-2 text-[13px] leading-snug">
+							<li class="flex items-start gap-2 text-sm leading-snug">
 								<RosterCodeChip code={entry.code} class="mt-px" />
 								<span>{cantPullLine(entry)}</span>
 							</li>
@@ -357,9 +350,9 @@
 				</section>
 			{/if}
 
-			<section class="grid gap-1.5 border-b px-4 py-3" aria-live="polite" aria-busy={status === 'loading'}>
+			<section class="grid gap-1.5 border-b pb-3" aria-live="polite" aria-busy={status === 'loading'}>
 				{#if notice}
-					<p class="text-[13px] text-destructive-text" role="alert">{notice}</p>
+					<p class="text-sm text-destructive-text" role="alert">{notice}</p>
 				{/if}
 				{#if status === 'error'}
 					<div class="grid gap-2" role="alert">
@@ -388,8 +381,8 @@
 								{@const day = parseDate(repick.date)}
 								{@const was = person(repick.was)}
 								{@const now = person(repick.personId)}
-								<li class="col-span-4 grid grid-cols-subgrid items-center text-[13px]">
-									<span class="font-mono text-[11px] tracking-wider uppercase tabular-nums">
+								<li class="col-span-4 grid grid-cols-subgrid items-center text-sm">
+									<span class="eyebrow tabular-nums">
 										{day.getDate()}
 										{WEEKDAY.format(day)}
 									</span>
@@ -401,12 +394,12 @@
 						</ol>
 					{/if}
 					{#if shown.unfilled.length}
-						<p class="text-[13px] text-destructive-text" role="alert">
+						<p class="text-sm text-destructive-text" role="alert">
 							Nobody on the roster can take {shown.unfilled.map(dayLabel).join(', ')} after this change. Choose someone else.
 						</p>
 					{/if}
 					{#if swapsEnded > 0}
-						<p class="text-[13px] font-medium text-warning-foreground">
+						<p class="text-sm font-medium text-warning-foreground">
 							Ends {swapsEnded} duty {swapsEnded === 1 ? 'swap' : 'swaps'}. Both days of each then count for whoever
 							holds them.
 						</p>
@@ -416,12 +409,12 @@
 			</section>
 		{/if}
 
-		<footer class="grid gap-1.5 px-4 py-3">
+		<footer class="grid gap-1.5">
 			<div class="flex flex-wrap items-center gap-2">
 				<Button
 					variant="link"
 					size="sm"
-					class="mr-auto px-0"
+					class="mr-auto"
 					disabled={locked}
 					aria-describedby="replacement-someone-else"
 					onclick={someoneElse}>Someone else</Button

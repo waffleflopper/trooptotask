@@ -193,7 +193,7 @@
 				<UiBadge variant="outline">{ctx.count}</UiBadge>
 			</Button>
 			{#if availability && group}
-				<span class="ml-auto font-mono text-xs tracking-[0.08em] text-muted-foreground uppercase">
+				<span class="ml-auto eyebrow">
 					{group.selected} of {group.total}
 				</span>
 			{/if}
@@ -216,7 +216,7 @@
 						<span
 							id={hintId(row)}
 							class={[
-								'max-w-80 min-w-48 text-right font-mono text-[10px] leading-snug tracking-[0.06em] text-balance uppercase',
+								'max-w-80 min-w-48 text-right eyebrow leading-snug text-balance',
 								projected.blocked ? 'text-danger-foreground' : 'text-warning-foreground'
 							]}
 						>
@@ -241,9 +241,9 @@
 		{#if availability.window}
 			<div class="flex justify-end">
 				<div
-					class="grid shrink-0 font-mono text-[10px] leading-tight font-semibold tracking-normal text-muted-foreground"
-					style:grid-template-columns="repeat({availability.window.days}, minmax(0, 1fr))"
-					style:width="{availability.window.days * 1.625}rem"
+					class="grid w-(--strip-width) shrink-0 grid-cols-[repeat(var(--strip-days),minmax(0,1fr))] font-mono text-xs leading-tight font-semibold tracking-normal text-muted-foreground"
+					style:--strip-days={availability.window.days}
+					style:--strip-width="{availability.window.days * 1.625}rem"
 				>
 					{#each availability.headings as heading (heading.key)}
 						<span class="flex flex-col items-center" title={heading.label} aria-label={heading.label}>

@@ -94,7 +94,7 @@
 	<AssignmentCodeChip code={type.shortName} color={type.color} size="row" />
 	<div class="flex min-w-32 flex-1 flex-col">
 		<span class="truncate text-sm font-medium">{type.name}</span>
-		<span class="font-mono text-[10px] tracking-wide text-muted-foreground uppercase">
+		<span class="eyebrow">
 			{type.assignTo === 'personnel' ? 'Person' : 'Group'}
 		</span>
 	</div>
@@ -135,7 +135,7 @@
 <div class="flex flex-col gap-6">
 	<section class="flex flex-col gap-2" aria-labelledby="calendar-lanes-heading">
 		<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-			<h4 id="calendar-lanes-heading" class="font-mono text-xs font-semibold tracking-widest uppercase">
+			<h4 id="calendar-lanes-heading" class="eyebrow font-semibold">
 				On the calendar · {lanes.length}
 				{lanes.length === 1 ? 'lane' : 'lanes'}
 			</h4>
@@ -184,9 +184,7 @@
 
 	<section class="flex flex-col gap-2" aria-labelledby="planner-only-heading">
 		<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-			<h4 id="planner-only-heading" class="font-mono text-xs font-semibold tracking-widest uppercase">
-				Duty planner only
-			</h4>
+			<h4 id="planner-only-heading" class="eyebrow font-semibold">Duty planner only</h4>
 			<p class="text-sm text-muted-foreground">Still assigned and reported. Hidden from the calendar.</p>
 		</div>
 		{#if visiblePlannerOnly.length > 0}

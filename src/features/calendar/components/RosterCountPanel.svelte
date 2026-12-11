@@ -24,7 +24,6 @@
 
 	const COLLAPSED_ROWS = 10;
 	const TRACK_NAMES = { all: null, weekday: 'Weekdays', weekend: 'Weekends & holidays' } as const;
-	const headClass = 'font-mono text-[9.5px] font-normal tracking-wider text-muted-foreground uppercase';
 
 	const type = $derived(types.find((candidate) => candidate.id === typeId));
 	let expanded = $derived.by(() => {
@@ -57,7 +56,7 @@
 	<header class="grid gap-2.5 border-b px-3.5 py-3">
 		<h2
 			id="planner-roster-title"
-			class="font-mono text-[10.5px] leading-3.5 font-semibold tracking-widest text-muted-foreground uppercase"
+			class="font-mono text-xs leading-3.5 font-semibold tracking-widest text-muted-foreground uppercase"
 		>
 			Roster · count today
 		</h2>
@@ -84,7 +83,7 @@
 		<div class="grid" role="status" aria-label="Loading roster counts">
 			<div class="h-8 bg-muted"></div>
 			{#each { length: COLLAPSED_ROWS }, row (row)}
-				<div class="flex h-[38px] items-center gap-2 border-t px-3.5">
+				<div class="flex h-9.5 items-center gap-2 border-t px-3.5">
 					<Skeleton class="h-3 w-7" />
 					<Skeleton class="h-3.5 w-24" />
 					<Skeleton class="ml-auto h-3 w-5" />
@@ -105,38 +104,42 @@
 				class="table-fixed"
 				containerClass="max-h-96 overflow-y-auto"
 			>
-				<Table.Header class="sticky top-0 z-10 bg-card shadow-[0_1px_0_var(--color-border)]">
-					<Table.Row class="bg-muted hover:bg-muted">
-						<Table.Head scope="col" class={headClass}>{trackName ?? 'Up next'}</Table.Head>
-						<Table.Head scope="col" class={[headClass, 'w-[72px] text-right']}>Count</Table.Head>
+				<thead data-slot="table-header" class="sticky top-0 z-10 bg-card [&_tr]:border-b">
+					<Table.Row>
+						<Table.Head scope="col">{trackName ?? 'Up next'}</Table.Head>
+						<Table.Head scope="col" class="w-18 text-right">Count</Table.Head>
 					</Table.Row>
-				</Table.Header>
+				</thead>
 				<Table.Body>
 					{#each shown(standing) as entry (entry.personId)}
 						{@const person = personById.get(entry.personId)}
 						{@const today = roster.todayAssignee === entry.personId}
-						<Table.Row class={['h-[38px]', entry.effect && 'text-muted-foreground']}>
-							<Table.Head scope="row" class="h-auto font-normal break-words whitespace-normal">
-								<span class="flex items-baseline gap-[5px]">
+						<Table.Row class="h-9.5">
+							<Table.Head scope="row" class="h-auto break-words whitespace-normal">
+								<span class="flex items-baseline gap-1.25">
 									{#if person?.rank}
-										<span class="font-mono text-[10px] text-muted-foreground uppercase">{person.rank}</span>
+										<span class="eyebrow">{person.rank}</span>
 									{/if}
-									<span class={entry.effect ? '' : 'font-medium'}>{person?.lastName ?? 'Outside your roster'}</span>
+									<span class={entry.effect ? 'text-muted-foreground' : 'font-medium'}
+										>{person?.lastName ?? 'Outside your roster'}</span
+									>
 								</span>
 							</Table.Head>
-							<Table.Cell class="text-right font-mono text-[11px] tabular-nums">
-								{#if entry.effect}
-									<span
-										title="{entry.effect.reason}, count {entry.effect.code === 'A' ? 'holds' : 'runs'}"
-										aria-hidden="true">{entry.effect.code} {entry.count}</span
-									>
-									<span class="sr-only">{entry.count}, {entry.effect.code}: {entry.effect.reason}</span>
-								{:else if today}
-									<span class="text-[10px] font-semibold tracking-wider text-primary uppercase">Today</span>
-									<span class="sr-only">, count {entry.count}</span>
-								{:else}
-									{entry.count}
-								{/if}
+							<Table.Cell class="text-right">
+								<div class="font-mono text-xs tabular-nums">
+									{#if entry.effect}
+										<span
+											title="{entry.effect.reason}, count {entry.effect.code === 'A' ? 'holds' : 'runs'}"
+											aria-hidden="true">{entry.effect.code} {entry.count}</span
+										>
+										<span class="sr-only">{entry.count}, {entry.effect.code}: {entry.effect.reason}</span>
+									{:else if today}
+										<span class="text-xs font-semibold tracking-wider text-primary uppercase">Today</span>
+										<span class="sr-only">, count {entry.count}</span>
+									{:else}
+										{entry.count}
+									{/if}
+								</div>
 							</Table.Cell>
 						</Table.Row>
 					{/each}
@@ -153,11 +156,11 @@
 	{/if}
 	{#if stale && status === 'ready'}
 		<div class="flex items-center gap-2 border-t px-3.5 py-2" role="status">
-			<p class="text-[13px] text-muted-foreground">These counts may miss the latest change.</p>
+			<p class="text-sm text-muted-foreground">These counts may miss the latest change.</p>
 			<Button variant="ghost" size="sm" class="ml-auto" onclick={onRetry}>Refresh</Button>
 		</div>
 	{/if}
-	<p class="border-t px-3.5 py-2.5 text-[13px] text-muted-foreground">
+	<p class="border-t px-3.5 py-2.5 text-sm text-muted-foreground">
 		{#if excusedNote && status === 'ready'}{excusedNote}{/if}
 		<a href={da6Href} class="font-medium text-foreground underline underline-offset-2">Open the DA 6</a> to see every number.
 	</p>

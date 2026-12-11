@@ -195,24 +195,24 @@
 </script>
 
 <div
-	class="flex flex-1 flex-col overflow-hidden rounded-lg border bg-card text-card-foreground [--calendar-personnel-column-width:160px] max-[641px]:[--calendar-personnel-column-width:120px]"
+	class="flex flex-1 flex-col overflow-hidden rounded-lg border bg-card text-card-foreground [--calendar-personnel-column-width:calc(var(--spacing)*40)] max-sm:[--calendar-personnel-column-width:calc(var(--spacing)*30)]"
 	style:--dates-count={days.length}
 >
-	<div class="flex-1 overflow-auto bg-card [scrollbar-gutter:stable]" bind:this={scrollAreaEl} onscroll={handleScroll}>
+	<div class="flex-1 overflow-auto bg-card" bind:this={scrollAreaEl} onscroll={handleScroll}>
 		<div
 			class="flex min-w-[calc(var(--calendar-personnel-column-width)+10px*var(--dates-count))] flex-col [--long-range-columns:var(--calendar-personnel-column-width)_repeat(var(--dates-count),minmax(10px,1fr))]"
 		>
 			<div class="sticky top-0 z-10 grid [grid-template-columns:var(--long-range-columns)] border-b bg-muted">
 				<div
 					bind:this={personnelHeaderEl}
-					class="sticky left-0 z-20 flex min-h-9 items-center border-r bg-muted px-3 py-2 font-mono text-xs font-semibold tracking-widest text-muted-foreground uppercase"
+					class="sticky left-0 z-20 flex min-h-9 items-center border-r bg-muted px-3 py-2 eyebrow font-semibold"
 				>
 					Personnel
 				</div>
 				{#each months as month (`${month.year}-${month.month}`)}
 					<div
-						class="flex min-h-9 min-w-0 items-center overflow-hidden border-l px-1.5 py-2 font-mono text-xs font-semibold tracking-widest whitespace-nowrap text-foreground uppercase"
-						style:grid-column="span {month.dates.length}"
+						class="col-(--month-span) flex min-h-9 min-w-0 items-center overflow-hidden border-l px-1.5 py-2 eyebrow font-semibold whitespace-nowrap text-foreground"
+						style:--month-span="span {month.dates.length}"
 					>
 						{month.name}
 						{month.year}
@@ -224,7 +224,7 @@
 				<div
 					class={[
 						'grid [grid-template-columns:var(--long-range-columns)] border-b bg-card',
-						lanes.length === 0 && 'sticky top-9 z-[9]'
+						lanes.length === 0 && 'sticky top-9 z-9'
 					]}
 				>
 					<div class="sticky left-0 z-10 min-h-8 border-r bg-card px-3"></div>
@@ -242,7 +242,7 @@
 						>
 							{#if day.date.getDay() === 1 || index === 0}
 								<span
-									class="relative z-[2] self-center pl-0.5 font-mono text-xs font-semibold whitespace-nowrap text-muted-foreground"
+									class="relative z-2 self-center pl-0.5 font-mono text-xs font-semibold whitespace-nowrap text-muted-foreground"
 									>{day.dayOfMonth}</span
 								>
 							{/if}
@@ -254,13 +254,17 @@
 			{#if lanes.length === 0}
 				{@render dateRow()}
 			{:else}
-				<div class="sticky top-9 z-[9] bg-card [--calendar-cell-width:10px]">
+				<div class="sticky top-9 z-9 bg-card [--calendar-cell-width:calc(var(--spacing)*2.5)]">
 					{@render dateRow()}
 					<CalendarLanes {lanes} headerCells={days} />
 				</div>
 			{/if}
 
-			<div class="relative" bind:this={rosterRowsEl} style:height={`${rosterLayout.totalHeight}px`}>
+			<div
+				class="relative h-(--roster-height)"
+				bind:this={rosterRowsEl}
+				style:--roster-height="{rosterLayout.totalHeight}px"
+			>
 				<div class="absolute inset-0 grid [grid-template-columns:var(--long-range-columns)]" aria-hidden="true">
 					<div></div>
 					{#each days as day (day.dateKey)}
@@ -269,14 +273,14 @@
 				</div>
 				{#each visibleRosterRows as row (row.key)}
 					<div
-						class="virtual-row absolute top-0 left-0 w-full"
-						style:transform={`translateY(${row.top}px)`}
-						style:height={`${row.height}px`}
+						class="virtual-row absolute top-0 left-0 h-(--row-height) w-full translate-y-(--row-top)"
+						style:--row-top="{row.top}px"
+						style:--row-height="{row.height}px"
 					>
 						{#if row.type === 'group'}
 							<div class="flex h-full overflow-clip bg-muted">
 								<div
-									class="sticky left-0 z-[2] flex h-full w-[var(--calendar-personnel-column-width)] shrink-0 items-center border-r bg-muted px-3 font-mono text-xs font-semibold tracking-widest text-muted-foreground uppercase"
+									class="sticky left-0 z-2 flex h-full w-[var(--calendar-personnel-column-width)] shrink-0 items-center border-r bg-muted px-3 eyebrow font-semibold"
 								>
 									{row.group}
 								</div>
@@ -286,10 +290,8 @@
 								class="relative grid h-full [grid-template-columns:var(--long-range-columns)] border-b"
 								data-person-id={row.person.id}
 							>
-								<div class="sticky left-0 z-[2] flex h-full items-center gap-1 border-r bg-card px-3 text-sm">
-									<span class="font-mono text-xs font-semibold tracking-wider text-primary uppercase"
-										>{row.person.rank}</span
-									>
+								<div class="sticky left-0 z-2 flex h-full items-center gap-1 border-r bg-card px-3 text-sm">
+									<span class="eyebrow font-semibold text-primary">{row.person.rank}</span>
 									<span class="overflow-hidden text-ellipsis whitespace-nowrap text-foreground"
 										>{row.person.lastName}</span
 									>

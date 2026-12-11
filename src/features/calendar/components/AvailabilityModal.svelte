@@ -173,153 +173,153 @@
 			</AppDialog.Description>
 		</AppDialog.Header>
 
-		<AppDialog.Body class="space-y-4">
-			{#if request.kind === 'pick'}
-				<Field.Root>
-					<Field.Label for="availability-person">Person</Field.Label>
-					<Combobox.Root
-						items={pickOptions}
-						value={pickedId}
-						label="Person"
-						autoHighlight
-						disabled={saving || uncertain}
-						onValueChange={pickPerson}
-					>
-						<Combobox.Trigger id="availability-person" placeholder="Search for a person..." aria-label="Person" />
-						<Combobox.Content>
-							<Combobox.Search placeholder="Search for a person..." />
-							<Combobox.Empty>No matches</Combobox.Empty>
-							<Combobox.List />
-						</Combobox.Content>
-					</Combobox.Root>
-				</Field.Root>
-			{/if}
-			{#if uncertain}
-				<p role="alert" class="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">
-					Saved status could not be confirmed. Reload the calendar before making another change.
-				</p>
-			{/if}
-			{#if !uncertain && dayEntries.length > 0}
-				<div class="border-b pb-4">
-					<h4 class="mb-3 text-sm font-medium">Current Status</h4>
-					{#each dayEntries as entry (entry.id)}
-						{@const entryStatus = getStatusType(entry.statusTypeId)}
-						{@const days = validateDateRange(entry.startDate, entry.endDate).dayCount}
-						<div
-							class={[
-								'mb-2 flex items-center gap-3 rounded-lg border p-2.5 transition-colors last:mb-0',
-								editingEntry?.id === entry.id ? 'border-ring bg-muted/60' : 'border-border bg-muted/30'
-							]}
+		<AppDialog.Body>
+			<div class="space-y-4">
+				{#if request.kind === 'pick'}
+					<Field.Root>
+						<Field.Label for="availability-person">Person</Field.Label>
+						<Combobox.Root
+							items={pickOptions}
+							value={pickedId}
+							label="Person"
+							autoHighlight
+							disabled={saving || uncertain}
+							onValueChange={pickPerson}
 						>
-							{#if entryStatus}
-								<CalendarStatusBadge statusType={entryStatus}>{entryStatus.name}</CalendarStatusBadge>
-							{:else}
-								<Badge variant="outline">Unknown</Badge>
-							{/if}
-							<div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-								<span class="text-sm font-medium">{formatEntryDates(entry)}</span>
-								<span class="text-muted-foreground text-sm">({days} {days === 1 ? 'day' : 'days'})</span>
-								{#if entry.note}
-									<span class="text-muted-foreground max-w-[180px] truncate text-sm" title={entry.note}
-										>{entry.note}</span
+							<Combobox.Trigger id="availability-person" placeholder="Search for a person..." aria-label="Person" />
+							<Combobox.Content>
+								<Combobox.Search placeholder="Search for a person..." />
+								<Combobox.Empty>No matches</Combobox.Empty>
+								<Combobox.List />
+							</Combobox.Content>
+						</Combobox.Root>
+					</Field.Root>
+				{/if}
+				{#if uncertain}
+					<p role="alert" class="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">
+						Saved status could not be confirmed. Reload the calendar before making another change.
+					</p>
+				{/if}
+				{#if !uncertain && dayEntries.length > 0}
+					<div class="border-b pb-4">
+						<h4 class="mb-3 text-sm font-medium">Current Status</h4>
+						{#each dayEntries as entry (entry.id)}
+							{@const entryStatus = getStatusType(entry.statusTypeId)}
+							{@const days = validateDateRange(entry.startDate, entry.endDate).dayCount}
+							<div
+								class={[
+									'mb-2 flex items-center gap-3 rounded-lg border p-2.5 transition-colors last:mb-0',
+									editingEntry?.id === entry.id ? 'border-ring bg-muted/60' : 'border-border bg-muted/30'
+								]}
+							>
+								{#if entryStatus}
+									<CalendarStatusBadge statusType={entryStatus}>{entryStatus.name}</CalendarStatusBadge>
+								{:else}
+									<Badge variant="outline">Unknown</Badge>
+								{/if}
+								<div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+									<span class="text-sm font-medium">{formatEntryDates(entry)}</span>
+									<span class="text-muted-foreground text-sm">({days} {days === 1 ? 'day' : 'days'})</span>
+									{#if entry.note}
+										<span class="text-muted-foreground max-w-45 truncate text-sm" title={entry.note}>{entry.note}</span>
+									{/if}
+								</div>
+								{#if !entry.id.startsWith('temp-')}
+									<Button
+										variant="outline"
+										size="icon-sm"
+										onclick={() => startEdit(entry)}
+										title="Edit"
+										aria-label="Edit status"
+										disabled={saving || uncertain}
 									>
+										<PencilIcon />
+									</Button>
+									<Button
+										variant="destructive"
+										size="icon-sm"
+										onclick={() => (removeEntry = entry)}
+										title="Remove"
+										aria-label="Remove status"
+										disabled={saving || uncertain}
+									>
+										<Trash2Icon />
+									</Button>
 								{/if}
 							</div>
-							{#if !entry.id.startsWith('temp-')}
-								<Button
-									variant="outline"
-									size="icon-sm"
-									onclick={() => startEdit(entry)}
-									title="Edit"
-									aria-label="Edit status"
-									disabled={saving || uncertain}
-								>
-									<PencilIcon />
-								</Button>
-								<Button
-									variant="destructive"
-									size="icon-sm"
-									onclick={() => (removeEntry = entry)}
-									title="Remove"
-									aria-label="Remove status"
-									disabled={saving || uncertain}
-								>
-									<Trash2Icon />
-								</Button>
+						{/each}
+					</div>
+				{/if}
+
+				<fieldset class="grid min-w-0 gap-4 pt-1" disabled={saving || !person}>
+					{#if editingEntry}
+						<h4 class="text-sm font-medium">Edit Status</h4>
+					{:else}
+						<h4 class="text-sm font-medium">
+							{dayEntries.length > 0 ? 'Add Another Status' : 'Add Status'}
+						</h4>
+					{/if}
+
+					<Field.Root>
+						<Field.Label id="statusType-label"
+							>Status Type <span class="text-destructive" aria-hidden="true">*</span></Field.Label
+						>
+						<div class="flex flex-wrap items-center gap-2">
+							<Select.Root type="single" bind:value={selectedStatusId}>
+								<Select.Trigger id="statusType" aria-labelledby="statusType-label" class="min-w-45 flex-1">
+									{selectedStatus ? statusChoiceLabel(selectedStatus) : 'Select status...'}
+								</Select.Trigger>
+								<Select.Content>
+									{#each choices as status (status.id)}
+										<Select.Item value={status.id} label={statusChoiceLabel(status)} />
+									{/each}
+								</Select.Content>
+							</Select.Root>
+							{#if selectedStatus}
+								<CalendarStatusBadge statusType={selectedStatus}>{selectedStatus.name}</CalendarStatusBadge>
 							{/if}
 						</div>
-					{/each}
-				</div>
-			{/if}
+						{#if choices.length === 0}
+							<div class="text-sm text-muted-foreground"><CalendarTypesEmptyState kind="status" /></div>
+						{/if}
+					</Field.Root>
 
-			<fieldset class="grid min-w-0 gap-4 pt-1" disabled={saving || !person}>
-				{#if editingEntry}
-					<h4 class="text-sm font-medium">Edit Status</h4>
-				{:else}
-					<h4 class="text-sm font-medium">
-						{dayEntries.length > 0 ? 'Add Another Status' : 'Add Status'}
-					</h4>
-				{/if}
-
-				<Field.Root>
-					<Field.Label id="statusType-label"
-						>Status Type <span class="text-destructive" aria-hidden="true">*</span></Field.Label
-					>
-					<div class="flex flex-wrap items-center gap-2">
-						<Select.Root type="single" bind:value={selectedStatusId}>
-							<Select.Trigger id="statusType" aria-labelledby="statusType-label" class="min-w-[180px] flex-1">
-								{selectedStatus ? statusChoiceLabel(selectedStatus) : 'Select status...'}
-							</Select.Trigger>
-							<Select.Content>
-								{#each choices as status (status.id)}
-									<Select.Item value={status.id} label={statusChoiceLabel(status)} />
-								{/each}
-							</Select.Content>
-						</Select.Root>
-						{#if selectedStatus}
-							<CalendarStatusBadge statusType={selectedStatus}>{selectedStatus.name}</CalendarStatusBadge>
+					<div class="grid gap-3 sm:grid-cols-[1fr_auto_1fr_auto] sm:items-start">
+						<Field.Root>
+							<Field.Label for="startDate">Start Date <span class="text-destructive">*</span></Field.Label>
+							<DatePicker id="startDate" bind:value={startDate} placeholder="Select start date" />
+						</Field.Root>
+						<span class="text-muted-foreground hidden pt-7 sm:block">→</span>
+						<Field.Root>
+							<Field.Label for="endDate">End Date <span class="text-destructive">*</span></Field.Label>
+							<DatePicker id="endDate" bind:value={endDate} placeholder="Select end date" />
+						</Field.Root>
+						{#if range.valid}
+							<div
+								class="bg-muted/30 mt-0 flex min-w-14 flex-row items-center justify-center gap-1 rounded-lg border px-2.5 py-1.5 sm:mt-6 sm:flex-col sm:gap-0"
+							>
+								<span class="text-foreground text-sm leading-none font-semibold">{range.dayCount}</span>
+								<span class="text-muted-foreground text-xs">{range.dayCount === 1 ? 'day' : 'days'}</span>
+							</div>
 						{/if}
 					</div>
-					{#if choices.length === 0}
-						<div class="text-sm text-muted-foreground"><CalendarTypesEmptyState kind="status" /></div>
+
+					{#if dateError}
+						<Field.Error>{dateError}</Field.Error>
 					{/if}
-				</Field.Root>
 
-				<div class="grid gap-3 sm:grid-cols-[1fr_auto_1fr_auto] sm:items-start">
 					<Field.Root>
-						<Field.Label for="startDate">Start Date <span class="text-destructive">*</span></Field.Label>
-						<DatePicker id="startDate" bind:value={startDate} placeholder="Select start date" />
+						<Field.Label for="statusNote">Note</Field.Label>
+						<Input
+							id="statusNote"
+							type="text"
+							bind:value={note}
+							maxlength={200}
+							placeholder="Optional note (e.g., JRTC rotation)"
+						/>
 					</Field.Root>
-					<span class="text-muted-foreground hidden pt-7 sm:block">→</span>
-					<Field.Root>
-						<Field.Label for="endDate">End Date <span class="text-destructive">*</span></Field.Label>
-						<DatePicker id="endDate" bind:value={endDate} placeholder="Select end date" />
-					</Field.Root>
-					{#if range.valid}
-						<div
-							class="bg-muted/30 mt-0 flex min-w-14 flex-row items-center justify-center gap-1 rounded-lg border px-2.5 py-1.5 sm:mt-6 sm:flex-col sm:gap-0"
-						>
-							<span class="text-foreground text-sm leading-none font-semibold">{range.dayCount}</span>
-							<span class="text-muted-foreground text-xs">{range.dayCount === 1 ? 'day' : 'days'}</span>
-						</div>
-					{/if}
-				</div>
-
-				{#if dateError}
-					<Field.Error>{dateError}</Field.Error>
-				{/if}
-
-				<Field.Root>
-					<Field.Label for="statusNote">Note</Field.Label>
-					<Input
-						id="statusNote"
-						type="text"
-						bind:value={note}
-						maxlength={200}
-						placeholder="Optional note (e.g., JRTC rotation)"
-					/>
-				</Field.Root>
-			</fieldset>
+				</fieldset>
+			</div>
 		</AppDialog.Body>
 
 		<AppDialog.Footer>

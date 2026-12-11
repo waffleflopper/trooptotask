@@ -7,7 +7,7 @@
 
 <span
 	class={cn(
-		'inline-flex size-5 shrink-0 items-center justify-center rounded-xs border border-foreground font-mono text-[11px] leading-none font-semibold',
+		'inline-flex size-5 shrink-0 items-center justify-center rounded-xs border border-foreground font-mono text-xs leading-none font-semibold',
 		className
 	)}
 	aria-hidden="true">{code}</span

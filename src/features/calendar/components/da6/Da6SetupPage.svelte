@@ -278,7 +278,7 @@
 											inputmode="numeric"
 											autocomplete="off"
 											maxlength={4}
-											class="mx-auto h-7 w-11 text-center"
+											class="mx-auto h-7 w-16 text-center"
 											aria-label={`${personShortName(person)}, ${TRACK_LABEL[column.track]}starting number`}
 											value={values[key] ?? ''}
 											oninput={(event) => {

@@ -7,7 +7,7 @@
 	import type { CommitmentSegment } from '$features/calendar/projection/projectionCommitments';
 	import type { Personnel, UpcomingLossRecord } from '$features/personnel/contracts';
 	import { Button } from '$lib/components/ui/button';
-	import * as DateCell from './date-cell/index.js';
+	import { CalendarDayCell, dayTone } from '$lib/components/ui/calendar-grid';
 	import AssignmentCodeChip from './AssignmentCodeChip.svelte';
 	import BarTrack from './calendar-bars/BarTrack.svelte';
 
@@ -64,7 +64,7 @@
 	let rowEl: HTMLDivElement;
 
 	function pressDay(event: PointerEvent) {
-		if ((event.target as Element).closest('[data-slot="date-cell"]')) onPressDay?.(event, person, rowEl);
+		if ((event.target as Element).closest('[data-slot="calendar-day-cell"]')) onPressDay?.(event, person, rowEl);
 	}
 
 	const personLabel = $derived(personFullName(person));
@@ -123,12 +123,10 @@
 		</div>
 	</Button>
 	{#each days as day, index (day.dateKey)}
-		<DateCell.Root
-			weekend={day.weekend}
-			today={day.today}
-			holiday={day.holiday}
+		<CalendarDayCell
+			tone={dayTone({ ...day, onboarding: tintCells })}
+			class="h-full min-h-9 w-full overflow-hidden max-sm:min-w-[var(--calendar-cell-width)]"
 			title={cellTitle(index, day.holidayName)}
-			onboarding={tintCells}
 			data-day={index}
 			aria-label="{personLabel}, {day.dateLabel}"
 			onclick={() => onCellClick?.(person, day.date)}

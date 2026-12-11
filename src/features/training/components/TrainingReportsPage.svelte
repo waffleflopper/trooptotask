@@ -450,7 +450,7 @@
 					<ReportWorkspace.Section variant="briefing" title="Bottom line">
 						<div class="flex flex-wrap items-end gap-x-5 gap-y-3">
 							<div>
-								<p class="font-heading text-display leading-22 font-extrabold tracking-tight">
+								<p class="font-heading text-hero font-extrabold tracking-tight">
 									{percentLabel(bottomLine.today)}
 								</p>
 								<p class="mt-2 eyebrow">Ready today</p>

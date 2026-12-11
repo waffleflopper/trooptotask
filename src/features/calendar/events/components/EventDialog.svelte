@@ -137,7 +137,7 @@
 	}
 </script>
 
-<AppDialog.Root open voice="form" busy={saving.pending} closeBlocked={dirty} {onClose}>
+<AppDialog.Root open busy={saving.pending} closeBlocked={dirty} {onClose}>
 	<AppDialog.Content presentation="sheet" size="wide">
 		<AppDialog.Header>
 			<AppDialog.Title>{initial ? 'Edit event' : 'Create event'}</AppDialog.Title>

@@ -114,11 +114,11 @@
 <AppDialog.Root open={Boolean(member)} {busy} closeBlocked={changeCount > 0 || nameDirty} onClose={close}>
 	{#if member}
 		<AppDialog.Content presentation="sheet" size="wide">
-			<AppDialog.Header class="gap-2 border-b-2 border-foreground px-5 pt-7 pb-5 sm:px-8">
+			<AppDialog.Header>
 				<p class="font-mono text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
 					{draft ? 'Manage access' : 'Member'}
 				</p>
-				<AppDialog.Title class="font-heading text-[32px] leading-8 font-bold tracking-[-0.01em] wrap-anywhere">
+				<AppDialog.Title class="wrap-anywhere">
 					{member.name?.text ?? member.email ?? 'Selected member'}
 				</AppDialog.Title>
 				{#if member.name && member.email}
@@ -139,7 +139,7 @@
 				/>
 			{/key}
 			{#if !draft}
-				<p class="px-5 py-4.5 text-sm text-muted-foreground sm:px-8">
+				<p class="px-6 py-4.5 text-sm text-muted-foreground">
 					{member.membershipRole === 'owner'
 						? "The owner's access changes only by transferring ownership."
 						: "Only the owner changes an admin's access."}
@@ -175,7 +175,7 @@
 						};
 					}}
 				>
-					<fieldset class="min-h-0 min-w-0 flex-1 overflow-y-auto px-5 sm:px-8" disabled={busy}>
+					<fieldset class="min-h-0 min-w-0 flex-1 overflow-y-auto px-6" disabled={busy}>
 						<input type="hidden" name="membershipId" value={member.id} />
 						<input type="hidden" name="membershipRole" value={draft.role} />
 						<input type="hidden" name="memberPreset" value={draft.preset} />
@@ -318,7 +318,7 @@
 						{/if}
 					</fieldset>
 					<!-- Outside the fieldset so Save keeps focus (aria-disabled) while the request is pending. -->
-					<AppDialog.Footer class="flex-row flex-wrap items-center gap-2 border-t bg-muted px-5 py-3.5 sm:px-8">
+					<AppDialog.Footer class="flex-row flex-wrap items-center gap-2">
 						<Button
 							type="button"
 							variant="ghost"

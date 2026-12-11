@@ -8,6 +8,6 @@
 <AlertDialogPrimitive.Title
 	bind:ref
 	data-slot="alert-dialog-title"
-	class={cn('text-xl leading-none font-semibold tracking-tight', className)}
+	class={cn('font-heading text-xl leading-7 font-semibold', className)}
 	{...restProps}
 />

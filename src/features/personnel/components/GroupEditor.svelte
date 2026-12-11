@@ -209,10 +209,8 @@
 		size="wide"
 		class="h-dvh max-h-dvh max-w-none grid-rows-[auto_minmax(0,1fr)_auto] rounded-none sm:max-w-none lg:h-[min(41rem,calc(100dvh-4rem))] lg:max-w-[62.5rem] lg:rounded-xl"
 	>
-		<AppDialog.Header class="border-b border-border px-6 pt-5 pb-4">
-			<AppDialog.Title class="font-heading text-[30px] leading-8 font-extrabold uppercase"
-				>Manage Groups</AppDialog.Title
-			>
+		<AppDialog.Header>
+			<AppDialog.Title>Manage Groups</AppDialog.Title>
 			<AppDialog.Description>
 				{groups.length}
 				{groups.length === 1 ? 'Group' : 'Groups'} · {people.length} personnel · the order here is the order everywhere
@@ -486,7 +484,7 @@
 			{/if}
 		</div>
 
-		<AppDialog.Footer class="items-center border-t border-border bg-muted px-6 py-3.5 sm:justify-end">
+		<AppDialog.Footer>
 			<span class="font-mono text-xs text-muted-foreground max-sm:hidden">Changes save as you go</span>
 			<Button type="button" onclick={onClose} disabled={busy}>Done</Button>
 		</AppDialog.Footer>

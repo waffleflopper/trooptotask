@@ -251,7 +251,7 @@ the Personnel-only denied actor and `orgOwner` for direct deletion.
      - Screen and control: Entry sheet focus and required fields
      - How to reach it: `Add Entry`, then `Add entry` with every field empty
      - Expected: A sheet slides in from the right, about 560 px wide at 1440 and the full screen below 640 px, focus
-       moves into it, and the header reads the mono eyebrow `New entry` above the uppercase display title `Add entry`.
+       moves into it, and the header reads the mono eyebrow `New entry` above the 20 px title `Add entry`.
        Each missing control is `aria-invalid="true"` with a resolving `aria-describedby` and its own message below it
        (`Rated Soldier is required.`, `Start date is required.`, `Thru date is required.`, `Rater is required.`,
        `Senior rater is required.`) and focus moves to `Rated Soldier`. Type is a segmented control with the selected

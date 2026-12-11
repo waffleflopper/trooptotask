@@ -9,7 +9,7 @@
 	let dirty = $state(false);
 </script>
 
-<AppDialog.Root open voice="form" {busy} closeBlocked={dirty} {onClose}>
+<AppDialog.Root open {busy} closeBlocked={dirty} {onClose}>
 	<AppDialog.Content presentation="sheet" size="wide">
 		<TaskingForm {...form} {onClose} bind:busy bind:dirty />
 	</AppDialog.Content>

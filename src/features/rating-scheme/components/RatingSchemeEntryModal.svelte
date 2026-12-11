@@ -387,12 +387,11 @@
 <AppDialog.Root open {busy} closeBlocked={dirty} {onClose}>
 	<AppDialog.Content presentation="sheet" size="wide">
 		<AppDialog.Header
-			class="gap-2 border-b px-7 pt-7 pb-5"
 			eyebrow={entry
 				? `Edit entry · SR ${evaluatorName(entry.seniorRaterPersonId, entry.seniorRaterName)}`
 				: 'New entry'}
 		>
-			<AppDialog.Title class="font-heading text-[34px] leading-[34px] font-extrabold uppercase">
+			<AppDialog.Title>
 				{#if entry}
 					{ratedPerson ? personFullName(ratedPerson) : 'Unknown'}
 				{:else}
@@ -415,10 +414,10 @@
 			</AppDialog.Description>
 		</AppDialog.Header>
 
-		<AppDialog.Body class="p-0">
+		<AppDialog.Body>
 			<fieldset class="contents" disabled={busy}>
 				{#if !entry}
-					<section class="grid gap-3 border-b px-7 py-5.5">
+					<section class="grid gap-3 border-b pb-5 not-first:pt-5">
 						{@render sectionTitle('Rated Soldier')}
 						<Field.Root>
 							<Field.Label for="rated-individual" class="sr-only">Rated Soldier</Field.Label>
@@ -441,7 +440,7 @@
 					</section>
 				{/if}
 
-				<section class="grid gap-3 border-b px-7 py-5.5">
+				<section class="grid gap-3 border-b pb-5 not-first:pt-5">
 					{@render sectionTitle('Evaluation')}
 					<Field.Root>
 						<Field.Title id="eval-type-label">Type</Field.Title>
@@ -480,7 +479,7 @@
 					</Field.Root>
 				</section>
 
-				<section class="grid gap-3 border-b px-7 py-5.5">
+				<section class="grid gap-3 border-b pb-5 not-first:pt-5">
 					{@render sectionTitle('Rating period')}
 					<div class="grid grid-cols-2 gap-3">
 						<Field.Root>
@@ -517,7 +516,7 @@
 					{/if}
 				</section>
 
-				<section class="grid gap-3 border-b px-7 py-5.5">
+				<section class="grid gap-3 border-b pb-5 not-first:pt-5">
 					{@render sectionTitle('Rating chain')}
 					{@render chainRow('Rater', 'rater', draft.rater, (next) => (draft.rater = next), {
 						field: 'rater',
@@ -577,7 +576,7 @@
 				</section>
 
 				{#if entry && (moves.length || jumpTargets.length || canChangeRater)}
-					<section class="grid gap-3 border-b px-7 py-5.5" aria-labelledby="workflow-step">
+					<section class="grid gap-3 border-b pb-5 not-first:pt-5" aria-labelledby="workflow-step">
 						{@render sectionTitle('Workflow')}
 						<p id="workflow-step" class="text-sm">
 							<span class="font-semibold">{phase.label}</span>
@@ -627,7 +626,7 @@
 				{/if}
 
 				{#if entry && onArchive}
-					<section class="grid gap-3 border-b px-7 py-5.5" aria-labelledby="scheme-listing">
+					<section class="grid gap-3 border-b pb-5 not-first:pt-5" aria-labelledby="scheme-listing">
 						{@render sectionTitle('Rating scheme')}
 						<p id="scheme-listing" class="text-sm">
 							<span class="font-semibold">{archivedAt ? 'Archived' : 'On the rating scheme'}</span>
@@ -651,7 +650,7 @@
 					</section>
 				{/if}
 
-				<section class="grid gap-3 px-7 py-5.5">
+				<section class="grid gap-3 not-first:pt-5">
 					<Field.Root>
 						<div class="flex justify-between">
 							<Field.Label for="entry-notes">Notes</Field.Label>
@@ -669,13 +668,13 @@
 		</AppDialog.Body>
 
 		{#if saveError}
-			<Alert.Root variant="destructive" class="mx-7 mb-3 w-auto" role="alert">
+			<Alert.Root variant="destructive" class="mx-6 mb-3 w-auto" role="alert">
 				<Alert.Title>Rating entry was not saved</Alert.Title>
 				<Alert.Description>{saveError}</Alert.Description>
 			</Alert.Root>
 		{/if}
 
-		<AppDialog.Footer class="items-center border-t px-7 py-4 sm:justify-between">
+		<AppDialog.Footer class="sm:justify-between">
 			{#if entry && onDelete}
 				<Button
 					variant="link"

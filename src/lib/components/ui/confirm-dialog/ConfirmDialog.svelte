@@ -65,11 +65,13 @@
 	>
 		<AlertDialog.Header>
 			<AlertDialog.Title>{title}</AlertDialog.Title>
-			<AlertDialog.Description>{message}</AlertDialog.Description>
 		</AlertDialog.Header>
-		{#if children}
-			{@render children()}
-		{/if}
+		<div class="grid gap-4 px-6 py-5 text-sm">
+			<AlertDialog.Description>{message}</AlertDialog.Description>
+			{#if children}
+				{@render children()}
+			{/if}
+		</div>
 		<AlertDialog.Footer>
 			<Button variant="outline" onclick={onCancel} disabled={busy}>{cancelLabel}</Button>
 			{#if alternateLabel && onAlternate}

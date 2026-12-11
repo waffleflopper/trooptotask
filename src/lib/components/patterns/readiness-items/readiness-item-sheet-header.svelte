@@ -24,7 +24,7 @@
 	};
 </script>
 
-<AppDialog.Header class="border-b pb-4">
+<AppDialog.Header>
 	<p class="font-mono text-[0.6875rem] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
 		{eyebrow}
 	</p>

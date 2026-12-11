@@ -16,12 +16,10 @@
 
 <AppDialog.Root {onClose}>
 	<AppDialog.Content class="sm:max-w-2xl">
-		<AppDialog.Header class="border-border border-b px-6 pt-5 pb-4">
-			<div class="flex items-start justify-between gap-6 pr-10">
+		<AppDialog.Header>
+			<div class="flex items-start justify-between gap-6">
 				<div class="min-w-0">
-					<AppDialog.Title class="font-heading text-xl leading-none font-bold tracking-[0.02em]">
-						What's New
-					</AppDialog.Title>
+					<AppDialog.Title>What's New</AppDialog.Title>
 				</div>
 				{#if latest}
 					<span
@@ -33,7 +31,7 @@
 			</div>
 		</AppDialog.Header>
 
-		<AppDialog.Body class="max-h-[min(34rem,calc(100dvh-12rem))] overscroll-contain px-6 py-5">
+		<AppDialog.Body class="max-h-[min(34rem,calc(100dvh-12rem))] overscroll-contain">
 			{#if latest}
 				<section class="bg-muted/35 border-border mb-5 rounded-md border p-4">
 					<div class="mb-4 flex items-start justify-between gap-4">
@@ -93,7 +91,7 @@
 			{/if}
 		</AppDialog.Body>
 
-		<AppDialog.Footer class="border-border bg-popover border-t px-6 py-4">
+		<AppDialog.Footer>
 			<Button variant="ghost" href={allEntriesHref} onclick={onClose}>See all updates</Button>
 			<Button onclick={onClose}>Got it</Button>
 		</AppDialog.Footer>

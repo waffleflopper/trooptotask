@@ -189,7 +189,7 @@
 
 <AppDialog.Root open {busy} closeBlocked={dirty} onClose={close}>
 	<AppDialog.Content presentation="sheet">
-		<AppDialog.Header class="border-b px-5 pt-5 pb-4 sm:px-7">
+		<AppDialog.Header>
 			{#if editor}
 				<p
 					class="flex items-center gap-1.5 font-mono text-[0.6875rem] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
@@ -223,7 +223,7 @@
 		</AppDialog.Header>
 
 		{#if !ready}
-			<AppDialog.Body class="flex flex-col gap-3 px-5 py-6 sm:px-7" aria-busy="true">
+			<AppDialog.Body class="flex flex-col gap-3" aria-busy="true">
 				<div role="status" aria-live="polite" aria-label="Loading training views" class="flex flex-col gap-3">
 					{#each Array.from({ length: 4 }) as _, index (index)}
 						<Skeleton class="h-12 w-full" />
@@ -231,7 +231,7 @@
 				</div>
 			</AppDialog.Body>
 		{:else if editor}
-			<AppDialog.Body class="flex flex-col gap-7 px-5 py-6 sm:px-7">
+			<AppDialog.Body class="flex flex-col gap-7">
 				<fieldset class="contents" disabled={busy}>
 					<Field.Root>
 						<Field.Label for="view-name">View name</Field.Label>
@@ -310,7 +310,7 @@
 					</p>
 				</fieldset>
 			</AppDialog.Body>
-			<AppDialog.Footer class="flex-row items-center justify-between border-t px-5 py-4 sm:justify-between sm:px-7">
+			<AppDialog.Footer class="flex-row items-center justify-between sm:justify-between">
 				{#if editor.viewId !== null}
 					<Button
 						variant="link"
@@ -335,7 +335,7 @@
 				</div>
 			</AppDialog.Footer>
 		{:else}
-			<AppDialog.Body class="flex flex-col gap-4 px-5 py-6 sm:px-7">
+			<AppDialog.Body class="flex flex-col gap-4">
 				<div bind:this={listRoot} class="flex flex-col gap-4">
 					<div class="flex items-center justify-between gap-3">
 						<p class="font-mono text-[0.6875rem] font-medium tracking-[0.08em] text-muted-foreground uppercase">

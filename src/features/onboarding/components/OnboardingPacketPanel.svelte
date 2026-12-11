@@ -149,7 +149,7 @@
 				<p class="font-mono text-xs uppercase tracking-wider wrap-anywhere text-muted-foreground">
 					Packet · {ctx.getTemplateName(onboarding.templateId)}
 				</p>
-				<AppDialog.Title class="font-heading text-xl font-semibold">
+				<AppDialog.Title>
 					{ctx.getPersonName(onboarding.personnelId)}
 				</AppDialog.Title>
 				<p class="text-sm wrap-anywhere text-muted-foreground">{subtitle}</p>

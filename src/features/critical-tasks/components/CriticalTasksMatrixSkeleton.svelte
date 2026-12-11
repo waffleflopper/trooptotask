@@ -12,9 +12,9 @@
 	data-testid="critical-tasks-loading"
 >
 	{#if toolbar}
-		<Skeleton class="h-[50px] w-full shrink-0 rounded-lg" aria-hidden="true" />
+		<Skeleton class="h-12 w-full shrink-0" aria-hidden="true" />
 	{/if}
-	<div class="flex h-[47px] shrink-0 items-center gap-2 overflow-hidden" aria-hidden="true">
+	<div class="flex h-12 shrink-0 items-center gap-2 overflow-hidden" aria-hidden="true">
 		{#each { length: 5 }, chip (chip)}
 			<Skeleton class="h-5 w-20 shrink-0" />
 		{/each}
@@ -32,7 +32,7 @@
 				<Skeleton class="h-2 w-full" />
 			</div>
 			{#each { length: 3 }, cell (cell)}
-				<div class="grid h-20 place-items-center bg-card"><Skeleton class="size-5 rounded-full" /></div>
+				<div class="grid h-20 place-items-center bg-card"><Skeleton class="size-5" /></div>
 			{/each}
 		{/each}
 	</div>

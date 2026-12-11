@@ -66,12 +66,14 @@
 				<Button
 					variant="ghost"
 					size="none"
-					class="min-h-8 min-w-0 flex-1 items-start justify-start gap-2 px-1 py-1.5 text-left whitespace-normal"
+					class="min-h-8 min-w-0 flex-1 items-start justify-start text-left whitespace-normal"
 					onclick={() => onSelect(stage)}
 					aria-label={`Set ${step.stepName} to ${stage}`}
 				>
-					{@render marker(state)}
-					<span class={['min-w-0 text-sm wrap-anywhere', state === 'current' && 'font-semibold']}>{stage}</span>
+					<span class="flex w-full min-w-0 items-start gap-2 px-1 py-1.5">
+						{@render marker(state)}
+						<span class={['min-w-0 text-sm wrap-anywhere', state === 'current' && 'font-semibold']}>{stage}</span>
+					</span>
 				</Button>
 			{:else}
 				<span class="flex min-w-0 flex-1 items-start gap-2 px-1 py-1.5">

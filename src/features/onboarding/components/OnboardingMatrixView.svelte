@@ -69,13 +69,13 @@
 	<ul class="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground" aria-label="Matrix key">
 		<li class="flex items-center gap-1.5"><Check class="size-3.5" aria-hidden="true" />Done</li>
 		<li class="flex items-center gap-1.5">
-			<span aria-hidden="true" class="size-3.5 rounded-xs border-[1.5px] border-muted-foreground"></span>Open
+			<span aria-hidden="true" class="size-3.5 rounded-xs border-2 border-muted-foreground"></span>Open
 		</li>
 		<li class="flex items-center gap-1.5">
 			<span aria-hidden="true" class="font-mono text-xs font-semibold text-foreground">2/3</span>Paperwork stage
 		</li>
 		<li class="flex items-center gap-1.5">
-			<span aria-hidden="true" class="size-3.5 rounded-xs border-[1.5px] border-warning bg-warning-muted"></span>Stalled {STALL_DAYS}+
+			<span aria-hidden="true" class="size-3.5 rounded-xs border-2 border-warning bg-warning-muted"></span>Stalled {STALL_DAYS}+
 			days
 		</li>
 	</ul>

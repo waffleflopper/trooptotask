@@ -96,28 +96,23 @@
 	</p>
 
 	{#if matrix.rows.length === 0}
-		<ReportWorkspace.State
-			state="no-data"
-			title="No readiness matrix data is available for the active filters."
-			class="border-dashed"
-		/>
+		<ReportWorkspace.State state="no-data" title="No readiness matrix data is available for the active filters." />
 	{:else if !matrix.hasCategorizedTasks}
 		<ReportWorkspace.State
 			state="no-data"
 			title="Task categories are not set yet."
 			description="Add categories to build the MOS by category matrix."
-			class="border-dashed"
 		/>
 	{:else}
 		<OperationalMatrix.Root {rows} {columns}>
 			<OperationalMatrix.Viewport
 				ariaLabel="MOS by task category readiness matrix viewport"
-				class={compact ? 'max-h-[32rem]' : undefined}
+				class={compact ? 'max-h-128' : undefined}
 			>
 				<OperationalMatrix.Table
 					ariaLabel="MOS by task category readiness matrix"
 					aria-describedby={DESCRIPTION_ID}
-					class={compact ? 'min-w-[52rem] table-fixed' : undefined}
+					class={compact ? 'min-w-208 table-fixed' : undefined}
 				>
 					<OperationalMatrix.Header>
 						<OperationalMatrix.HeaderRow>

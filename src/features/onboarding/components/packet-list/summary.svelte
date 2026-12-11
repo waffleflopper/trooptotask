@@ -17,12 +17,12 @@
 	let { name, meta, template, dates, took, tookLong, final, finalShort, outcome }: Props = $props();
 
 	const cell = 'grid min-w-0 content-start gap-0.5';
-	const label = 'font-mono text-xs tracking-wider text-muted-foreground uppercase md:sr-only';
+	const label = 'eyebrow md:sr-only';
 </script>
 
 <span
 	data-slot="onboarding-packet-summary"
-	class={['grid min-w-0 flex-1 grid-cols-6 items-center gap-x-4 gap-y-2', PACKET_ROW_COLUMNS]}
+	class={['mr-4 grid min-w-0 flex-1 grid-cols-6 items-center gap-x-4 gap-y-2', PACKET_ROW_COLUMNS]}
 >
 	<span class="col-span-6 grid min-w-0 gap-0.5 md:col-span-1">
 		<span class="truncate font-semibold text-foreground">{name}</span>

@@ -48,7 +48,7 @@
 {#snippet cell(row: IctTaskBelowThresholdRow, column: ColumnDef<IctTaskBelowThresholdRow>)}
 	{#if column.key === 'task'}
 		<span class="grid gap-0.5">
-			<span class="font-mono text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+			<span class="eyebrow font-semibold">
 				{row.taskCode}
 			</span>
 			<span class="font-medium text-foreground">{row.taskName}</span>

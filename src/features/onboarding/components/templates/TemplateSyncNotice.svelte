@@ -19,7 +19,7 @@
 	} = $props();
 </script>
 
-<Alert.Root variant="info" role="group" aria-label="Active packets" class="grid gap-2">
+<Alert.Root variant="info" role="group" aria-label="Active packets" class="grid">
 	<div class="flex items-center justify-between gap-3 max-sm:flex-col max-sm:items-stretch">
 		<div class="grid gap-0.5">
 			<Alert.Title>

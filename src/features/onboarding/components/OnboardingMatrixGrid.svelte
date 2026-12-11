@@ -84,7 +84,7 @@
 					<Button
 						variant="link"
 						size="none"
-						class="h-auto justify-start p-0 text-xs underline"
+						class="h-auto justify-start"
 						aria-label={`Close out ${ctx.getPersonName(packet.personnelId)}`}
 						onclick={() => ctx.promptCompleteOnboarding(packet.id)}
 					>
@@ -110,7 +110,7 @@
 		{#if cell.kind === 'done'}
 			<Check class="size-4 text-muted-foreground" aria-hidden="true" />
 		{:else if cell.kind === 'open'}
-			<span aria-hidden="true" class="size-3.5 rounded-xs border-[1.5px] border-muted-foreground"></span>
+			<span aria-hidden="true" class="size-3.5 rounded-xs border-2 border-muted-foreground"></span>
 		{:else if cell.kind === 'stage'}
 			<span class="grid justify-items-center leading-tight" aria-hidden="true">
 				<span class="font-mono text-xs font-semibold">{cell.index}/{cell.of}</span>

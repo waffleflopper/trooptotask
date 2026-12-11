@@ -286,7 +286,7 @@
 					<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b-2 border-foreground pb-2">
 						<h2 id="onboarding-waiting-title" class="font-heading text-xl font-semibold">Where people are waiting</h2>
 						<p class="font-mono text-xs text-muted-foreground">Soldiers on each open step</p>
-						<Button variant="link" size="none" class="ml-auto h-auto p-0 text-sm" onclick={() => (view = 'matrix')}>
+						<Button variant="link" size="none" class="ml-auto h-auto" onclick={() => (view = 'matrix')}>
 							All {allWaiting.length} steps
 						</Button>
 					</div>
@@ -331,7 +331,7 @@
 
 		{#if selected && noteDraft}
 			<AppDialog.Root open {busy} {closeBlocked} onClose={closePanel}>
-				<AppDialog.Content presentation="sheet" class="p-0" showCloseButton={false}>
+				<AppDialog.Content presentation="sheet" showCloseButton={false}>
 					<AppDialog.Description class="sr-only">Onboarding packet</AppDialog.Description>
 					{#key selected.id}
 						<OnboardingPacketPanel

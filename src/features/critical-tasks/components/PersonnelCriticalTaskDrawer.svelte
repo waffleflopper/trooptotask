@@ -185,8 +185,8 @@
 			status={item?.status}
 			standing={item ? `${item.taskCode} · ${describeReadinessStanding(item)}` : undefined}
 		/>
-		<AppDialog.Body class="flex flex-col gap-7">
-			<fieldset class="contents" disabled={saving.pending}>
+		<AppDialog.Body>
+			<fieldset class="flex min-w-0 flex-col gap-7" disabled={saving.pending}>
 				{#if taskId === null}
 					<Field.Root>
 						<Field.Label for="critical-task-drawer-task">Task</Field.Label>
@@ -221,7 +221,7 @@
 						</Field.Root>
 						{#if preview}
 							<Alert.Root variant={preview.tone === 'current' ? 'success' : 'destructive'} role="status">
-								<Alert.Description class="text-current">{preview.text}</Alert.Description>
+								<Alert.Description>{preview.text}</Alert.Description>
 							</Alert.Root>
 						{/if}
 						<Field.Root>
@@ -236,20 +236,20 @@
 						<Field.Root>
 							<div class="flex justify-between">
 								<Field.Label for="critical-task-drawer-validator">Validated by</Field.Label>
-								<span class="text-[13px] text-muted-foreground">Optional</span>
+								<span class="text-sm text-muted-foreground">Optional</span>
 							</div>
 							<Input id="critical-task-drawer-validator" placeholder="e.g. SSG Alvarez" bind:value={validatedBy} />
 						</Field.Root>
 						<Field.Root>
 							<div class="flex justify-between">
 								<Field.Label for="critical-task-drawer-notes">Notes</Field.Label>
-								<span class="text-[13px] text-muted-foreground">Optional</span>
+								<span class="text-sm text-muted-foreground">Optional</span>
 							</div>
 							<Textarea id="critical-task-drawer-notes" rows={3} bind:value={notes} />
 						</Field.Root>
 						{#if error}
 							<Alert.Root variant="destructive" role="alert">
-								<Alert.Description class="text-current">{error}</Alert.Description>
+								<Alert.Description>{error}</Alert.Description>
 							</Alert.Root>
 						{/if}
 					</form>

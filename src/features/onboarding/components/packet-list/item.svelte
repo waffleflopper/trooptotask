@@ -11,6 +11,6 @@
 	} = $props();
 </script>
 
-<Accordion.Item {value} data-slot="onboarding-packet-item" class="border-b border-border last:border-b-0">
+<Accordion.Item {value} data-slot="onboarding-packet-item">
 	{@render children?.()}
 </Accordion.Item>

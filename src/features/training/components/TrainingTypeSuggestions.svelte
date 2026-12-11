@@ -97,7 +97,7 @@
 {#if lookup.state === 'failed'}
 	<p role="alert" class="text-sm text-destructive-text">
 		{lookup.message}
-		<Button variant="link" size="none" class="align-baseline underline" onclick={() => lookUp(org.orgId)}>Retry</Button>
+		<Button variant="link" size="none" class="align-baseline" onclick={() => lookUp(org.orgId)}>Retry</Button>
 	</p>
 {:else if lookup.state === 'loading' || open.length > 0}
 	<SuggestionPanel
@@ -119,7 +119,7 @@
 				{#if saving}<Spinner />{/if}
 				Add {toAdd.length} training {toAdd.length === 1 ? 'type' : 'types'}
 			</Button>
-			<Button variant="link" size="none" class="underline" onclick={onNewType}>Add your own type</Button>
+			<Button variant="link" size="none" onclick={onNewType}>Add your own type</Button>
 		</div>
 	</SuggestionPanel>
 {/if}

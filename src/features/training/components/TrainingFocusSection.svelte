@@ -19,9 +19,8 @@
 		<ol class="border-t border-border">
 			{#each focus.areas as area, index (area.key)}
 				<li class="flex gap-4 border-b border-border py-4.5 break-inside-avoid">
-					<span
-						class="w-7 shrink-0 font-heading text-3xl leading-7.5 font-extrabold text-warning"
-						aria-hidden="true">{index + 1}</span
+					<span class="w-7 shrink-0 font-heading text-3xl leading-7.5 font-extrabold text-warning" aria-hidden="true"
+						>{index + 1}</span
 					>
 					<div class="flex min-w-0 flex-1 flex-col items-start gap-2">
 						<h3 id={`${uid}-${index}`} class="font-heading text-xl leading-6 font-semibold wrap-anywhere">
@@ -36,9 +35,9 @@
 						<div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
 							<Button
 								variant="link"
+								size="none"
 								href={`#${detailId}`}
 								data-sveltekit-preload-data={false}
-								class="h-auto p-0 font-body text-sm font-medium text-foreground underline"
 								aria-describedby={`${uid}-${index}`}
 								aria-current={openKey === area.key ? 'true' : undefined}
 								onclick={(event: MouseEvent) => {

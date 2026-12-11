@@ -442,19 +442,21 @@
 				<Button
 					variant="cell"
 					size="none"
-					class="w-full min-w-0 justify-start gap-2 text-left sm:gap-4"
+					class="w-full min-w-0 justify-start text-left"
 					data-person-opener={row.id}
 					onclick={(event) => onPersonClick?.(row.meta.person, event.currentTarget)}
 				>
-					<span class="w-8 shrink-0 font-mono text-xs font-medium text-muted-foreground">
-						{row.meta.rank}
-					</span>
-					<span class="truncate text-sm font-medium">{row.label}</span>
-					{#if tag}
-						<span class="shrink-0 rounded-sm border border-border px-1 font-mono text-xs text-muted-foreground">
-							{tag}
+					<span class="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
+						<span class="w-8 shrink-0 font-mono text-xs font-medium text-muted-foreground">
+							{row.meta.rank}
 						</span>
-					{/if}
+						<span class="truncate text-sm font-medium">{row.label}</span>
+						{#if tag}
+							<span class="shrink-0 rounded-sm border border-border px-1 font-mono text-xs text-muted-foreground">
+								{tag}
+							</span>
+						{/if}
+					</span>
 				</Button>
 			{:else}
 				<span class="flex items-baseline gap-2 text-foreground sm:gap-4">
@@ -548,14 +550,11 @@
 				<OperationalMatrix.Header>
 					<OperationalMatrix.HeaderRow aria-rowindex={1}>
 						<OperationalMatrix.CornerCell sticky class="w-32 min-w-32 sm:w-48 sm:min-w-48" aria-sort={ariaSort('name')}>
-							<Button
-								variant="ghost"
-								size="none"
-								class="gap-2 eyebrow"
-								onclick={() => table.toggleSort('name')}
-							>
-								<span>Personnel<span aria-hidden="true">{sortIndicator('name')}</span></span>
-								<span class="font-normal tracking-normal">{shownPersonnel.length}</span>
+							<Button variant="ghost" size="none" onclick={() => table.toggleSort('name')}>
+								<span class="eyebrow flex items-center gap-2">
+									<span>Personnel<span aria-hidden="true">{sortIndicator('name')}</span></span>
+									<span class="font-normal tracking-normal">{shownPersonnel.length}</span>
+								</span>
 							</Button>
 						</OperationalMatrix.CornerCell>
 						{#each matrixColumns as column (column.id)}
@@ -568,28 +567,32 @@
 								<Button
 									variant="ghost"
 									size="none"
-									class="h-full w-full flex-col gap-0.5 px-1 text-center whitespace-normal"
+									class="h-full w-full text-center whitespace-normal"
 									onclick={() => table.toggleSort(column.id)}
 								>
-									<span class="flex min-w-0 items-start gap-1.5">
-										<span
-											class="mt-1 size-2 shrink-0 rounded-sm"
-											style:background-color={column.meta.color}
-											aria-hidden="true"
-										></span>
-										<span class="line-clamp-2 font-sans text-xs font-bold normal-case tracking-normal text-foreground">
-											{column.label}<span aria-hidden="true">{sortIndicator(column.id)}</span>
+									<span class="flex min-w-0 flex-col items-center gap-0.5 px-1">
+										<span class="flex min-w-0 items-start gap-1.5">
+											<span
+												class="mt-1 size-2 shrink-0 rounded-sm bg-(--type-color)"
+												style:--type-color={column.meta.color}
+												aria-hidden="true"
+											></span>
+											<span
+												class="line-clamp-2 font-sans text-xs font-bold normal-case tracking-normal text-foreground"
+											>
+												{column.label}<span aria-hidden="true">{sortIndicator(column.id)}</span>
+											</span>
 										</span>
-									</span>
-									<span class="eyebrow">
-										{getColumnIntervalLabel(column.meta.type)}
+										<span class="eyebrow">
+											{getColumnIntervalLabel(column.meta.type)}
+										</span>
 									</span>
 								</Button>
 								{#if onRecordClass}
 									<Button
 										variant="ghost"
 										size="icon-sm"
-										class="absolute right-0.5 bottom-0.5 text-muted-foreground"
+										class="absolute right-0.5 bottom-0.5"
 										aria-label="Record class for {column.label}"
 										title="Record class"
 										onclick={() => onRecordClass(column.meta.type)}
@@ -605,13 +608,18 @@
 				<OperationalMatrix.Body>
 					{#if virtualWindow.topSpacerHeight > 0}
 						<tr aria-hidden="true" data-matrix-spacer="top">
-							<td colspan={totalColumns} style:height={`${virtualWindow.topSpacerHeight}px`}></td>
+							<td
+								colspan={totalColumns}
+								class="h-(--spacer-height)"
+								style:--spacer-height={`${virtualWindow.topSpacerHeight}px`}
+							></td>
 						</tr>
 					{/if}
 					{#each virtualWindow.visibleItems as item (item.key)}
 						{#if item.gapBefore > 0}
 							<tr aria-hidden="true" data-matrix-spacer="gap">
-								<td colspan={totalColumns} style:height={`${item.gapBefore}px`}></td>
+								<td colspan={totalColumns} class="h-(--spacer-height)" style:--spacer-height={`${item.gapBefore}px`}
+								></td>
 							</tr>
 						{/if}
 						{#if item.kind === 'group'}
@@ -624,9 +632,9 @@
 								class="h-8"
 							>
 								<div
-									class="flex items-center gap-2"
+									class="flex items-center gap-2 pl-(--band-indent)"
 									data-band-level={band?.level ?? 0}
-									style:padding-left="{band?.level ?? 0}rem"
+									style:--band-indent="{band?.level ?? 0}rem"
 								>
 									<button
 										type="button"
@@ -680,7 +688,11 @@
 					{/if}
 					{#if virtualWindow.bottomSpacerHeight > 0}
 						<tr aria-hidden="true" data-matrix-spacer="bottom">
-							<td colspan={totalColumns} style:height={`${virtualWindow.bottomSpacerHeight}px`}></td>
+							<td
+								colspan={totalColumns}
+								class="h-(--spacer-height)"
+								style:--spacer-height={`${virtualWindow.bottomSpacerHeight}px`}
+							></td>
 						</tr>
 					{/if}
 				</OperationalMatrix.Body>
@@ -694,7 +706,7 @@
 				customAnchor={anchorElement}
 				align="start"
 				collisionPadding={8}
-				class="w-88 max-w-[calc(100vw-1rem)] p-3"
+				class="w-88 max-w-[calc(100vw-1rem)]"
 				onCloseAutoFocus={restoreCellFocus}
 			>
 				{#if recordSnapshot}

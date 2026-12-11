@@ -219,8 +219,8 @@
 					})
 				: undefined}
 		/>
-		<AppDialog.Body class="flex flex-col gap-7">
-			<fieldset class="contents" disabled={saving.pending}>
+		<AppDialog.Body>
+			<fieldset class="flex min-w-0 flex-col gap-7" disabled={saving.pending}>
 				{#if typeId === null}
 					<Field.Root>
 						<Field.Label for="training-drawer-type">Training type</Field.Label>
@@ -259,7 +259,7 @@
 						</Field.Root>
 						{#if preview}
 							<Alert.Root variant={preview.tone === 'current' ? 'success' : 'destructive'} role="status">
-								<Alert.Description class="text-current">{preview.text}</Alert.Description>
+								<Alert.Description>{preview.text}</Alert.Description>
 							</Alert.Root>
 						{/if}
 						{#if draft.mode === 'log'}
@@ -292,7 +292,7 @@
 						</Field.Root>
 						{#if error}
 							<Alert.Root variant="destructive" role="alert">
-								<Alert.Description class="text-current">{error}</Alert.Description>
+								<Alert.Description>{error}</Alert.Description>
 							</Alert.Root>
 						{/if}
 					</form>
@@ -309,13 +309,7 @@
 		</AppDialog.Body>
 		<AppDialog.Footer class="sm:justify-between">
 			{#if item?.canBeExempted && canExempt && draft.mode === 'log'}
-				<Button
-					variant="link"
-					size="none"
-					class="text-muted-foreground underline"
-					disabled={saving.pending}
-					onclick={() => saving.run(markExempt)}
-				>
+				<Button variant="link" size="none" disabled={saving.pending} onclick={() => saving.run(markExempt)}>
 					Mark exempt
 				</Button>
 			{:else}

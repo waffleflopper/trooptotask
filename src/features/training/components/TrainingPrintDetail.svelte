@@ -27,7 +27,7 @@
 	<table class="w-full table-fixed border-separate border-spacing-0" aria-label="Affected soldiers by requirement">
 		<colgroup>
 			{#each COLUMN_WIDTHS as width, index (index)}
-				<col style:width={`${width}px`} />
+				<col class="w-(--col-width)" style:--col-width={`${width}px`} />
 			{/each}
 		</colgroup>
 		<thead>
@@ -37,9 +37,7 @@
 					<div class="flex items-end justify-between gap-6">
 						<div class="min-w-0">
 							<div class="flex items-baseline gap-3">
-								<p class="eyebrow">
-									Appendix · loaded detail
-								</p>
+								<p class="eyebrow">Appendix · loaded detail</p>
 								<h3 class="font-heading text-xl leading-5.5 font-semibold">Affected soldiers</h3>
 							</div>
 							<p class="font-body text-xs leading-4">
@@ -58,9 +56,7 @@
 					</div>
 				</td>
 			</tr>
-			<tr
-				class="eyebrow [&>th]:border-b-[1.5px] [&>th]:border-foreground [&>th]:pb-1 [&>th]:text-left [&>th]:font-normal"
-			>
+			<tr class="eyebrow [&>th]:border-b-2 [&>th]:border-foreground [&>th]:pb-1 [&>th]:text-left [&>th]:font-normal">
 				<th scope="col" class="pr-2.5 text-right!">#</th>
 				<th scope="col">Rank</th>
 				<th scope="col">Name</th>

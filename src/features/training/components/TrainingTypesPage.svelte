@@ -221,9 +221,7 @@
 </script>
 
 {#snippet cellLabel(text: string)}
-	<span class="eyebrow sr-only @max-[58rem]:not-sr-only"
-		>{text}</span
-	>
+	<span class="eyebrow sr-only @max-[58rem]:not-sr-only">{text}</span>
 {/snippet}
 
 <div class="flex h-full min-h-0 flex-col overflow-y-auto bg-background">
@@ -255,7 +253,7 @@
 				<div class="overflow-hidden rounded-lg border bg-card" role="status" aria-label="Loading training types">
 					{#each { length: 6 }, index (index)}
 						<div class="flex items-center gap-4 border-b px-4 py-4 last:border-b-0">
-							<Skeleton class="size-3 rounded-sm" />
+							<Skeleton class="size-3" />
 							<div class="grid flex-1 gap-1.5">
 								<Skeleton class="h-4 w-40" />
 								<Skeleton class="h-3.5 w-64 max-w-full" />
@@ -285,7 +283,10 @@
 			{:else}
 				{#snippet rowCells(type: TrainingType)}
 					<div class="flex min-w-0 items-start gap-3">
-						<span class="mt-1.5 size-3 shrink-0 rounded-sm" style="background-color: {type.color}" aria-hidden="true"
+						<span
+							class="mt-1.5 size-3 shrink-0 rounded-sm bg-(--type-color)"
+							style:--type-color={type.color}
+							aria-hidden="true"
 						></span>
 						<div class="grid min-w-0">
 							{#if canMutate}
@@ -384,8 +385,8 @@
 				>
 					{#snippet leading(type)}
 						<span
-							class="size-3 shrink-0 rounded-sm"
-							style="background-color: {archivedTypes.find((item) => item.id === type.id)?.color}"
+							class="size-3 shrink-0 rounded-sm bg-(--type-color)"
+							style:--type-color={archivedTypes.find((item) => item.id === type.id)?.color}
 							aria-hidden="true"
 						></span>
 					{/snippet}

@@ -77,14 +77,13 @@
 			gap && 'border-r-4',
 			band === 'none' ? 'text-muted-foreground' : BAND_FILL[band],
 			band !== 'none' && band !== 'goal' && 'font-semibold',
-			cell.dropAlert && 'outline-[1.25px] outline-solid outline-foreground -outline-offset-2'
+			cell.dropAlert && 'outline-1 outline-solid outline-foreground -outline-offset-2'
 		]}
 	>
 		{#if band === 'none'}
 			—<span class="sr-only">no applicable requirements</span>
 		{:else}
-			{cell.today.percent}{#if cell.dropAlert}<span class="ml-0.5 text-xs font-bold tracking-tight"
-					>▼{cell.drop}</span
+			{cell.today.percent}{#if cell.dropAlert}<span class="ml-0.5 text-xs font-bold tracking-tight">▼{cell.drop}</span
 				>{/if}
 		{/if}
 	</td>
@@ -96,13 +95,13 @@
 		aria-label={`Training status of each training type by ${noun.one}`}
 	>
 		<colgroup>
-			<col style:width={`${PRINT_MATRIX_WIDTHS.type}px`} />
-			<col style:width={`${PRINT_MATRIX_WIDTHS.all}px`} />
+			<col class="w-(--col-width)" style:--col-width={`${PRINT_MATRIX_WIDTHS.type}px`} />
+			<col class="w-(--col-width)" style:--col-width={`${PRINT_MATRIX_WIDTHS.all}px`} />
 			{#each chunk.columns as column (column.item.key)}
-				<col style:width={`${column.width}px`} />
+				<col class="w-(--col-width)" style:--col-width={`${column.width}px`} />
 			{/each}
-			<col style:width={`${PRINT_MATRIX_WIDTHS.count}px`} />
-			<col style:width={`${PRINT_MATRIX_WIDTHS.count}px`} />
+			<col class="w-(--col-width)" style:--col-width={`${PRINT_MATRIX_WIDTHS.count}px`} />
+			<col class="w-(--col-width)" style:--col-width={`${PRINT_MATRIX_WIDTHS.count}px`} />
 		</colgroup>
 		<thead>
 			<TrainingPrintRunningHeader organizationName={report.organizationName} {context} {colspan}>
@@ -118,33 +117,28 @@
 				{/if}
 			</TrainingPrintRunningHeader>
 			<tr class="align-bottom">
-				<th
-					scope="col"
-					class="border-b-[1.5px] border-foreground pr-2 pb-1 text-left eyebrow font-normal"
-				>
+				<th scope="col" class="border-b-2 border-foreground pr-2 pb-1 text-left eyebrow font-normal">
 					Training type · selected order
 				</th>
-				<th scope="col" class="border-b-[1.5px] border-foreground px-px pb-1 text-center font-normal">
+				<th scope="col" class="border-b-2 border-foreground px-px pb-1 text-center font-normal">
 					<span class="block font-heading text-sm leading-3.5 font-bold">All {noun.many}</span>
 					<span class="block font-mono text-xs leading-3 text-muted-foreground">{grid.total.soldierCount}</span>
 				</th>
 				{#each chunk.columns as column (column.item.key)}
-					<th scope="col" class="border-b-[1.5px] border-foreground px-px pb-1 text-center font-normal">
-						<span class="block font-heading text-sm leading-3.5 font-semibold wrap-anywhere"
-							>{column.item.label}</span
-						>
+					<th scope="col" class="border-b-2 border-foreground px-px pb-1 text-center font-normal">
+						<span class="block font-heading text-sm leading-3.5 font-semibold wrap-anywhere">{column.item.label}</span>
 						<span class="block font-mono text-xs leading-3 text-muted-foreground">{column.item.soldierCount}</span>
 					</th>
 				{/each}
 				<th
 					scope="col"
-					class="border-b-[1.5px] border-foreground pr-1 pb-1 text-right font-heading text-sm leading-3.5 font-semibold"
+					class="border-b-2 border-foreground pr-1 pb-1 text-right font-heading text-sm leading-3.5 font-semibold"
 				>
 					Not ready
 				</th>
 				<th
 					scope="col"
-					class="border-b-[1.5px] border-foreground pr-1 pb-1 text-right font-heading text-sm leading-3.5 font-semibold"
+					class="border-b-2 border-foreground pr-1 pb-1 text-right font-heading text-sm leading-3.5 font-semibold"
 				>
 					Lapse by {bottomLine.horizonEndLabel}
 				</th>
@@ -159,10 +153,8 @@
 			{#if last}
 				{@render typeRow(last, leading.length)}
 			{/if}
-			<tr class="[&>*]:border-t-[1.5px] [&>*]:border-foreground">
-				<th scope="row" class="py-1 text-left eyebrow font-normal">
-					All selected types · today
-				</th>
+			<tr class="[&>*]:border-t-2 [&>*]:border-foreground">
+				<th scope="row" class="py-1 text-left eyebrow font-normal"> All selected types · today </th>
 				<td class="text-center font-heading text-sm font-extrabold">{percentLabel(grid.total.today)}</td>
 				{#each chunk.columns as column (column.item.key)}
 					<td class="text-center font-heading text-sm font-bold">{percentLabel(column.item.today)}</td>
@@ -199,9 +191,7 @@
 							</li>
 						{/each}
 						<li class="pr-2.5 pl-1">bold = below the {goal}% goal</li>
-						<li class="px-1.5 py-px font-bold outline-[1.25px] outline-solid outline-foreground -outline-offset-1">
-							86▼14
-						</li>
+						<li class="px-1.5 py-px font-bold outline-1 outline-solid outline-foreground -outline-offset-1">86▼14</li>
 						<li class="pr-2.5">
 							86% today, loses 14 points by {bottomLine.horizonEndLabel} (marked at {grid.dropAlertPoints}+)
 						</li>

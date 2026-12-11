@@ -8,6 +8,7 @@
 	import { ConfirmDialog } from '$lib/components/ui/confirm-dialog';
 	import * as Field from '$lib/components/ui/field';
 	import { Input } from '$lib/components/ui/input';
+	import * as InputGroup from '$lib/components/ui/input-group';
 	import * as ToggleGroup from '$lib/components/ui/toggle-group';
 	import * as SegmentedFilter from '$lib/components/patterns/segmented-filter';
 	import { rankCodesForOptions, type Personnel, type RankCatalogEntry } from '$features/personnel/contracts';
@@ -241,13 +242,6 @@
 	</div>
 {/snippet}
 
-{#snippet unit(label: string)}
-	<span
-		class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground"
-		aria-hidden="true">{label}</span
-	>
-{/snippet}
-
 <AppDialog.Root open busy={saving.pending || archiving} closeBlocked={dirty} {onClose}>
 	<AppDialog.Content
 		presentation="sheet"
@@ -299,7 +293,7 @@
 								<div class="flex flex-wrap items-center gap-2">
 									<ToggleGroup.Root
 										type="single"
-										class="flex-wrap gap-2 bg-transparent p-0"
+										class="flex-wrap"
 										aria-labelledby="type-color-label"
 										bind:value={
 											() => (SWATCHES.some((swatch) => swatch.color === draft.color) ? draft.color : ''),
@@ -309,18 +303,18 @@
 										}
 									>
 										{#each SWATCHES as swatch (swatch.color)}
-											<ToggleGroup.Item
-												value={swatch.color}
-												aria-label={swatch.name}
-												class="size-7 min-w-7 rounded-md p-0 ring-offset-2 ring-offset-background data-[state=on]:ring-2 data-[state=on]:ring-foreground"
-												style="background-color: {swatch.color}"
-											/>
+											<ToggleGroup.Item value={swatch.color} aria-label={swatch.name}>
+												<span
+													class="size-4 rounded-sm bg-(--swatch) ring-offset-2 ring-offset-background in-data-[state=on]:ring-2 in-data-[state=on]:ring-foreground"
+													style:--swatch={swatch.color}
+												></span>
+											</ToggleGroup.Item>
 										{/each}
 									</ToggleGroup.Root>
 									<Input
 										type="color"
 										aria-label="Custom color"
-										class="size-7 cursor-pointer rounded-md border-dashed p-0.5"
+										class="size-8 cursor-pointer"
 										bind:value={draft.color}
 									/>
 								</div>
@@ -352,52 +346,52 @@
 								{#if renewal.kind === 'months'}
 									<Field.Root>
 										<Field.Label for="type-months">Good for</Field.Label>
-										<div class="relative">
-											<Input
+										<InputGroup.Root
+											><InputGroup.Input
 												id="type-months"
 												type="number"
 												min="1"
 												max="120"
-												class="pr-20"
 												value={numberValue(renewal.months)}
 												oninput={(event) => setNumber('months', event)}
 												onblur={touch('months')}
-											/>
-											{@render unit('months')}
-										</div>
+											/><InputGroup.Addon align="inline-end"
+												><InputGroup.Text aria-hidden="true">months</InputGroup.Text></InputGroup.Addon
+											></InputGroup.Root
+										>
 										{#if shown('months')}<Field.Error>{shown('months')}</Field.Error>{/if}
 									</Field.Root>
 								{/if}
 								<Field.Root>
 									<Field.Label for="type-first-warning">First warning</Field.Label>
-									<div class="relative">
-										<Input
+									<InputGroup.Root
+										><InputGroup.Input
 											id="type-first-warning"
 											type="number"
 											min="1"
-											class="pr-20"
 											value={numberValue(renewal.firstWarningDays)}
 											oninput={(event) => setNumber('firstWarningDays', event)}
 											onblur={touch('firstWarningDays')}
-										/>
-										{@render unit('days out')}
-									</div>
+										/><InputGroup.Addon align="inline-end"
+											><InputGroup.Text aria-hidden="true">days out</InputGroup.Text></InputGroup.Addon
+										></InputGroup.Root
+									>
 									{#if shown('firstWarningDays')}<Field.Error>{shown('firstWarningDays')}</Field.Error>{/if}
 								</Field.Root>
 								<Field.Root>
 									<Field.Label for="type-final-warning">Final warning</Field.Label>
-									<div class="relative">
-										<Input
+									<InputGroup.Root
+										><InputGroup.Input
 											id="type-final-warning"
 											type="number"
 											min="0"
-											class="pr-20"
 											value={numberValue(renewal.finalWarningDays)}
 											oninput={(event) => setNumber('finalWarningDays', event)}
 											onblur={touch('finalWarningDays')}
-										/>
-										{@render unit('days out')}
-									</div>
+										/><InputGroup.Addon align="inline-end"
+											><InputGroup.Text aria-hidden="true">days out</InputGroup.Text></InputGroup.Addon
+										></InputGroup.Root
+									>
 									{#if shown('finalWarningDays')}<Field.Error>{shown('finalWarningDays')}</Field.Error>{/if}
 								</Field.Root>
 							</div>
@@ -406,20 +400,16 @@
 							<div class="grid gap-2" data-testid="renewal-timeline">
 								<div class="relative h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
 									<span
-										class="absolute inset-y-0 border border-warning bg-warning/25"
-										style="left: {timeline.firstWarningShare * 100}%; width: {Math.max(
-											0,
-											timeline.finalWarningShare - timeline.firstWarningShare
-										) * 100}%"
+										class="absolute inset-y-0 left-(--start) w-(--span) border border-warning bg-warning/25"
+										style:--start="{timeline.firstWarningShare * 100}%"
+										style:--span="{Math.max(0, timeline.finalWarningShare - timeline.firstWarningShare) * 100}%"
 									></span>
 									<span
-										class="absolute inset-y-0 bg-destructive"
-										style="left: {timeline.finalWarningShare * 100}%; right: 0"
+										class="absolute inset-y-0 right-0 left-(--start) bg-destructive"
+										style:--start="{timeline.finalWarningShare * 100}%"
 									></span>
 								</div>
-								<p
-									class="flex flex-wrap justify-between gap-x-4 gap-y-1 eyebrow"
-								>
+								<p class="flex flex-wrap justify-between gap-x-4 gap-y-1 eyebrow">
 									<span>Done {formatDayMonthYear(timeline.done)}</span>
 									<span>
 										Warn {formatDayMonthYear(timeline.firstWarning)} · {formatDayMonthYear(timeline.finalWarning)}
@@ -483,13 +473,7 @@
 									</p>
 								</Field.Root>
 							{:else}
-								<Button
-									type="button"
-									variant="link"
-									size="none"
-									class="w-fit text-foreground underline"
-									onclick={() => (showExcept = true)}
-								>
+								<Button type="button" variant="link" size="none" class="w-fit" onclick={() => (showExcept = true)}>
 									+ Add an exception
 								</Button>
 							{/if}
@@ -513,7 +497,7 @@
 					{#if error}
 						<div class="py-4 last:pb-0">
 							<Alert.Root variant="destructive" role="alert">
-								<Alert.Description class="text-current">{error}</Alert.Description>
+								<Alert.Description>{error}</Alert.Description>
 							</Alert.Root>
 						</div>
 					{/if}
@@ -526,7 +510,6 @@
 				<Button
 					variant="link"
 					size="none"
-					class="text-foreground underline"
 					disabled={saving.pending || archiving}
 					onclick={() => {
 						archiveError = '';

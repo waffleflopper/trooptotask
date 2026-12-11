@@ -101,9 +101,7 @@
 						({input.horizonDays} days) · goal {goal}%
 					</p>
 				</div>
-				<div
-					class="flex max-w-107.5 flex-col items-end gap-0.75 text-right eyebrow"
-				>
+				<div class="flex max-w-107.5 flex-col items-end gap-0.75 text-right eyebrow">
 					<p class="text-muted-foreground">
 						Filters · {filters.map(({ label, value }) => `${label} ${value}`).join(' · ')}
 					</p>
@@ -142,9 +140,7 @@
 									<p class="font-heading text-display leading-14.5 font-extrabold tracking-tight">
 										{bottomLine.today.percent}%
 									</p>
-									<p class="eyebrow">
-										Ready today
-									</p>
+									<p class="eyebrow">Ready today</p>
 								</div>
 								<div class="flex flex-col gap-1">
 									<p class="font-heading text-3xl leading-8 font-bold">
@@ -180,7 +176,7 @@
 							</p>
 						</div>
 
-						<div class="flex min-w-0 flex-[0_1_630px] flex-col gap-1.5">
+						<div class="flex min-w-0 grow-0 shrink basis-157.5 flex-col gap-1.5">
 							<div class="flex items-baseline justify-between gap-4">
 								{@render eyebrow(`Forecast · next ${input.horizonDays} days`)}
 								<p class="text-right font-mono text-xs leading-3 text-muted-foreground">
@@ -215,9 +211,7 @@
 											<col class="w-16" />
 										</colgroup>
 										<thead>
-											<tr
-												class="border-b border-foreground eyebrow [&>th]:pb-1 [&>th]:font-normal"
-											>
+											<tr class="border-b border-foreground eyebrow [&>th]:pb-1 [&>th]:font-normal">
 												<th scope="col" class="text-left">#</th>
 												<th scope="col" class="text-left">Type</th>
 												<th scope="col"><span class="sr-only">Share</span></th>
@@ -236,12 +230,18 @@
 														{risk.name}
 													</th>
 													<td class="py-0.5">
-														<div class="flex h-2.5 gap-px [print-color-adjust:exact]" aria-hidden="true">
+														<div class="flex h-2.5 gap-px" aria-hidden="true">
 															{#if risk.notReady > 0}
-																<span class="bg-foreground" style:width={share(risk.notReady)}></span>
+																<span
+																	class="w-(--bar-width) border-t-10 border-foreground"
+																	style:--bar-width={share(risk.notReady)}
+																></span>
 															{/if}
 															{#if risk.lapsing > 0}
-																<span class="bg-(--training-print-bar)" style:width={share(risk.lapsing)}></span>
+																<span
+																	class="w-(--bar-width) border-t-10 border-(color:--training-print-bar)"
+																	style:--bar-width={share(risk.lapsing)}
+																></span>
 															{/if}
 														</div>
 													</td>
@@ -281,9 +281,7 @@
 												{area.title}
 											</h4>
 											<p class="font-body text-xs leading-4">{area.body}</p>
-											<p
-												class="border border-foreground px-1.75 py-0.75 font-mono text-xs leading-3.25 tracking-wide"
-											>
+											<p class="border border-foreground px-1.75 py-0.75 font-mono text-xs leading-3.25 tracking-wide">
 												{area.whatIf.chip}
 											</p>
 											<p class="font-mono text-xs leading-3 text-muted-foreground">

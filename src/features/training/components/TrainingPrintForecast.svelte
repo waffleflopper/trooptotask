@@ -134,8 +134,7 @@
 		class="stroke-foreground"
 		stroke-dasharray="4 3"
 	/>
-	<text x={LEFT + 8} y={y(forecast.goalPercent) + 12} class="fill-foreground text-xs"
-		>Goal {forecast.goalPercent}%</text
+	<text x={LEFT + 8} y={y(forecast.goalPercent) + 12} class="fill-foreground text-xs">Goal {forecast.goalPercent}%</text
 	>
 	<path d={line} fill="none" class="stroke-foreground" stroke-width="1.75" />
 	<circle cx={first.x} cy={first.y} r="3" class="fill-foreground" />
@@ -151,11 +150,8 @@
 			class={bar.emphasized ? 'fill-foreground' : 'fill-(--training-print-bar)'}
 		/>
 		{#if bar.lapses > 0}
-			<text
-				x={bar.x + bar.width / 2}
-				y={BAR_BASE - bar.height - 3}
-				text-anchor="middle"
-				class="fill-foreground text-xs">{bar.lapses}</text
+			<text x={bar.x + bar.width / 2} y={BAR_BASE - bar.height - 3} text-anchor="middle" class="fill-foreground text-xs"
+				>{bar.lapses}</text
 			>
 		{/if}
 	{/each}

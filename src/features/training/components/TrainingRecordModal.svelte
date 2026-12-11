@@ -175,7 +175,11 @@
 				<section class="grid gap-3 rounded-lg border border-border bg-card p-4">
 					<div class="flex flex-wrap items-center gap-2">
 						<Badge variant="outline">
-							<span class="size-2 rounded-sm" style:background-color={trainingType.color} aria-hidden="true"></span>
+							<span
+								class="size-2 rounded-sm bg-(--type-color)"
+								style:--type-color={trainingType.color}
+								aria-hidden="true"
+							></span>
 							{trainingType.name}
 						</Badge>
 						{#if neverExpires}
@@ -216,7 +220,7 @@
 						<Field.Description>Enter the expiration date shown on the license or certificate.</Field.Description>
 					</Field.Root>
 				{:else if neverExpires}
-					<Field.Root orientation="horizontal" class="rounded-lg border border-border bg-muted/30 p-3">
+					<Field.Root orientation="horizontal">
 						<Checkbox id="mark-complete" bind:checked={isComplete} />
 						<Field.Label for="mark-complete">Mark as Complete</Field.Label>
 					</Field.Root>
@@ -236,9 +240,7 @@
 				{#if !isExempt}
 					<section class="grid gap-3 rounded-lg border border-border bg-muted/30 p-4 sm:grid-cols-2">
 						<div class="grid gap-1">
-							<span class="eyebrow font-semibold">
-								Expiration
-							</span>
+							<span class="eyebrow font-semibold"> Expiration </span>
 							<span class="text-sm font-semibold text-foreground">
 								{#if neverExpires}
 									Never expires
@@ -248,9 +250,7 @@
 							</span>
 						</div>
 						<div class="grid gap-1">
-							<span class="eyebrow font-semibold">
-								Status
-							</span>
+							<span class="eyebrow font-semibold"> Status </span>
 							<TrainingStatusBadge status={previewStatus.status} />
 						</div>
 					</section>

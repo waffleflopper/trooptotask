@@ -69,6 +69,7 @@
 		<AppShell
 			bind:this={appShell}
 			shell={readyShell}
+			unreadNotificationCount={data.unreadNotificationCount}
 			sidebarOpen={data.sidebarOpen}
 			children={featureOff ? featureOffState : children}
 			onToggleTheme={() => themeStore.toggle()}

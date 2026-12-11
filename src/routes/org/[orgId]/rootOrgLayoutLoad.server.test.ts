@@ -133,3 +133,26 @@ describe('owner setup entry stream', () => {
 		}
 	});
 });
+
+describe('notification count stream', () => {
+	it.each([
+		['the count', { part: 'notification-count', ok: true, unreadNotificationCount: 4 } as const, 4],
+		['null for a failed read', { part: 'notification-count', ok: false, reason: 'down' } as const, null]
+	])('streams %s with the page', async (_name, chrome, expected) => {
+		const { createReadyAppShellRouteData } = await import('./appShell.test-support');
+		const load = createRootOrgLayoutLoad({
+			createAppShellRequest: () => ({
+				loadFirstPaint: async () => createReadyAppShellRouteData({ role: 'member' }),
+				loadDeferredChrome: async () => chrome
+			})
+		});
+		const result = await load({
+			params: { orgId: 'org-1' },
+			locals: {} as App.Locals,
+			cookies: {} as Parameters<typeof load>[0]['cookies'],
+			depends: () => {},
+			url: new URL('http://localhost/org/org-1')
+		});
+		await expect(result.unreadNotificationCount).resolves.toBe(expected);
+	});
+});

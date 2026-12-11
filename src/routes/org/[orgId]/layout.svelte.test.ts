@@ -95,6 +95,7 @@ function workspace(userId = 'user-a', orgId = 'org-a', sessionId = 'session-1') 
 	};
 	return {
 		organizationSetup: null,
+		unreadNotificationCount: Promise.resolve(0),
 		sidebarOpen: true,
 		viewer: null,
 		shell,

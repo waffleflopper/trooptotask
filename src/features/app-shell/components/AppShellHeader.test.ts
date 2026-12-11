@@ -133,6 +133,7 @@ function renderHeader(overrides: Partial<ComponentProps<typeof AppShellHeader>> 
 				hasTwoFactor: true,
 				profile: { status: 'loaded', profile: { rank: 'SFC', firstName: 'Dana', lastName: 'Whitaker' } }
 			},
+			unreadNotificationCount: Promise.resolve(2),
 			onToggleTheme: vi.fn(),
 			isDarkTheme: false,
 			...overrides
@@ -162,13 +163,17 @@ describe('notification recovery', () => {
 		});
 		vi.mocked(fetch).mockImplementation(async (input) => {
 			const url = String(input);
-			if (url.includes('notification-count')) return notificationResponse({ ok: true, unreadNotificationCount: 1 });
 			if (url === '/org/org-1/api/notifications') return delayed;
 			return notificationResponse([notification('b-note', 'B private notification')]);
 		});
-		const view = renderHeader();
+		const view = renderHeader({ unreadNotificationCount: Promise.resolve(1) });
 		await fireEvent.click(await screen.findByRole('button', { name: '1 unread notifications' }));
-		await view.rerender({ orgId: 'org-2', orgName: 'Second Org', membershipId: 'membership-2' });
+		await view.rerender({
+			orgId: 'org-2',
+			orgName: 'Second Org',
+			membershipId: 'membership-2',
+			unreadNotificationCount: Promise.resolve(1)
+		});
 		await fireEvent.click(await screen.findByRole('button', { name: '1 unread notifications' }));
 		await screen.findByRole('menuitem', { name: /^B private notification/ });
 		release(notificationResponse([notification('a-note', 'A private notification')]));
@@ -186,14 +191,18 @@ describe('notification recovery', () => {
 		});
 		vi.mocked(fetch).mockImplementation(async (input, options) => {
 			const url = String(input);
-			if (url.includes('notification-count')) return notificationResponse({ ok: true, unreadNotificationCount: 2 });
 			if (options?.method === 'PUT') return delayed;
 			return notificationResponse([notification('a-note', 'A private notification', '/org/org-1/settings/general')]);
 		});
 		const view = renderHeader();
 		await fireEvent.click(await screen.findByRole('button', { name: '2 unread notifications' }));
 		await fireEvent.click(await screen.findByRole('menuitem', { name: /^A private notification/ }));
-		await view.rerender({ orgId: 'org-2', orgName: 'Second Org', membershipId: 'membership-2' });
+		await view.rerender({
+			orgId: 'org-2',
+			orgName: 'Second Org',
+			membershipId: 'membership-2',
+			unreadNotificationCount: Promise.resolve(2)
+		});
 		await screen.findByRole('button', { name: '2 unread notifications' });
 		release(notificationResponse({ success: true }));
 		await delayed;
@@ -201,5 +210,75 @@ describe('notification recovery', () => {
 		await tick();
 		expect(screen.getByRole('button', { name: '2 unread notifications' })).toBeTruthy();
 		expect(goto.mock.calls).toEqual([['/org/org-1/settings/general']]);
+	});
+});
+
+describe('streamed notification count', () => {
+	it('shows the count sent with the page without asking the server again', async () => {
+		renderHeader({ unreadNotificationCount: Promise.resolve(3) });
+		await screen.findByRole('button', { name: '3 unread notifications' });
+		expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url))).not.toContainEqual(
+			expect.stringContaining('notification-count')
+		);
+	});
+
+	it('treats a failed count as failed and retries when the bell opens', async () => {
+		renderHeader({ unreadNotificationCount: Promise.resolve(null) });
+		await tick();
+		await fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+		await screen.findByRole('button', { name: '2 unread notifications', hidden: true });
+	});
+});
+
+describe('marking notifications read', () => {
+	function rejectWrites() {
+		let release!: (response: Response) => void;
+		const write = new Promise<Response>((resolve) => {
+			release = resolve;
+		});
+		vi.mocked(fetch).mockImplementation(async (_input, options) =>
+			options?.method === 'PUT' ? write : notificationResponse([notification('a-note', 'Unread notification')])
+		);
+		return () => release(notificationResponse({ success: false }, false));
+	}
+
+	it('clears one unread at once and restores it when the server refuses', async () => {
+		const fail = rejectWrites();
+		renderHeader({ unreadNotificationCount: Promise.resolve(1) });
+		await fireEvent.click(await screen.findByRole('button', { name: '1 unread notifications' }));
+		await fireEvent.click(await screen.findByRole('menuitem', { name: /^Unread notification/ }));
+		expect(screen.getByRole('button', { name: 'Notifications' })).toBeTruthy();
+		fail();
+		await screen.findByRole('button', { name: '1 unread notifications' });
+	});
+
+	it('clears every unread at once and restores them when the server refuses', async () => {
+		const fail = rejectWrites();
+		renderHeader({ unreadNotificationCount: Promise.resolve(4) });
+		await fireEvent.click(await screen.findByRole('button', { name: '4 unread notifications' }));
+		await screen.findByRole('menuitem', { name: /^Unread notification/ });
+		await fireEvent.click(screen.getByRole('button', { name: 'Mark all read' }));
+		expect(screen.getByRole('button', { name: 'Notifications' })).toBeTruthy();
+		fail();
+		await screen.findByRole('button', { name: '4 unread notifications' });
+	});
+});
+
+describe('pending navigation', () => {
+	const currentLinks = () =>
+		screen
+			.getAllByRole('link', { current: 'page' })
+			.filter((link) => link.closest('[data-sidebar="content"]'))
+			.map((link) => link.textContent?.trim());
+
+	it('highlights the target while it loads', () => {
+		navigation.to = { url: new URL('https://example.test/org/org-1/calendar') };
+		renderHeader();
+		expect(currentLinks()).toEqual(['Calendar']);
+	});
+
+	it('highlights the committed page when nothing is pending', () => {
+		renderHeader();
+		expect(currentLinks()).toEqual(['Personnel']);
 	});
 });

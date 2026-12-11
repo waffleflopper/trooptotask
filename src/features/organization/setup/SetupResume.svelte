@@ -102,24 +102,24 @@
 		</Popover.Trigger>
 		<Popover.Content
 			align="end"
-			class="w-[380px] max-w-(--bits-popover-content-available-width) gap-3.5 p-5"
+			class="w-95 max-w-(--bits-popover-content-available-width) gap-3.5 p-5"
 			aria-busy={pending || undefined}
 		>
 			<div class="grid gap-2">
-				<p class="font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+				<p class="eyebrow">
 					Unit setup
 				</p>
 				{#if progress.status === 'ready'}
 					{@const { reviewed, total, unanswered } = progress.model}
 					<p class="flex items-baseline gap-2">
-						<span class="font-heading text-[28px] leading-7 font-extrabold" data-setup-reviewed
+						<span class="font-heading text-3xl leading-7 font-extrabold" data-setup-reviewed
 							>{reviewed} of {total}</span
 						>
 						<span class="text-muted-foreground">reviewed</span>
 					</p>
 					<Progress value={reviewed} max={total} aria-label="Setup progress" />
 					{#if progress.model.steps.some((step) => step.loadErrors.length)}
-						<p class="text-[13px] leading-[18px] text-muted-foreground">
+						<p class="text-sm leading-4.5 text-muted-foreground">
 							Some of your unit’s data didn’t load, so more steps may already be done.
 						</p>
 					{/if}
@@ -132,7 +132,7 @@
 										aria-hidden="true"
 									></span>
 									<span class="min-w-0 flex-1 truncate">{step.title}</span>
-									<span class="shrink-0 font-mono text-[10px] tracking-[0.08em] text-muted-foreground uppercase">
+									<span class="shrink-0 eyebrow">
 										{SETUP_GROUP_LABELS[step.group]}
 									</span>
 								</li>

@@ -110,7 +110,7 @@
 	<Table.Cell class="font-mono text-xs leading-5">
 		<time datetime={new Date(entry.at).toISOString()}>{entry.clock}</time>
 	</Table.Cell>
-	<Table.Cell class="font-mono text-[11px] leading-5 font-medium tracking-[0.08em] uppercase">
+	<Table.Cell class="eyebrow">
 		<span class={entry.scope === 'deletions' ? 'text-destructive-text' : 'text-muted-foreground'}>
 			{entry.area}
 		</span>
@@ -173,7 +173,7 @@
 					})}
 					<Table.Row class="border-b-foreground hover:bg-transparent">
 						<th scope="colgroup" colspan={columns.length} class="pt-5 pb-2 text-left font-normal">
-							<span class="font-heading text-xl leading-[22px] font-bold">{head.title}</span>
+							<span class="font-heading text-xl leading-5.5 font-bold">{head.title}</span>
 							<span class="ml-3 font-mono text-xs text-muted-foreground">{head.detail}</span>
 						</th>
 					</Table.Row>
@@ -193,7 +193,7 @@
 			{/snippet}
 		</DataTable.DataTable>
 		<div class="flex flex-wrap items-center justify-between gap-3">
-			<p class="font-mono text-xs tracking-[0.08em] text-muted-foreground uppercase" role="status">
+			<p class="eyebrow" role="status">
 				{entries.length.toLocaleString('en-US')}
 				{entries.length === 1 ? 'entry' : 'entries'} loaded{nextCursor ? ' · more available' : ' · end of the log'}
 			</p>

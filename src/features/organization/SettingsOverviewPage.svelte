@@ -88,7 +88,7 @@
 				{:else if current.state === 'failed'}
 					<span data-check-state="failed">Couldn't load</span>
 				{:else}
-					<Skeleton class="my-[3px] h-3.5 w-24" aria-hidden="true" />
+					<Skeleton class="my-0.75 h-3.5 w-24" aria-hidden="true" />
 					<span class="sr-only">Loading</span>
 				{/if}
 			{/snippet}

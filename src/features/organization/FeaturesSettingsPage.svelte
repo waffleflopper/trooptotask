@@ -90,7 +90,7 @@
 	{:else if counts.current.state === 'failed'}
 		<span>Counts unavailable</span>
 	{:else}
-		<Skeleton class="my-[3px] h-3.5 w-32" aria-hidden="true" />
+		<Skeleton class="my-0.75 h-3.5 w-32" aria-hidden="true" />
 		<span class="sr-only">Loading counts</span>
 	{/if}
 {/snippet}
@@ -105,7 +105,7 @@
 			{@render lane((value) => ({ text: availabilityHolds(value), notSetUp: false }))}
 		{/snippet}
 		{#snippet control()}
-			<span class="pt-0.5 font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+			<span class="pt-0.5 eyebrow">
 				Always
 			</span>
 		{/snippet}

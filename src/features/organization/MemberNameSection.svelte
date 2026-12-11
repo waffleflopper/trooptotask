@@ -82,7 +82,7 @@
 
 <section class="grid gap-2 border-b px-6 py-4.5" aria-label="Name">
 	<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-		<h3 class="flex-1 font-heading text-xl leading-[22px] font-semibold">Name</h3>
+		<h3 class="flex-1 font-heading text-xl leading-5.5 font-semibold">Name</h3>
 		{#if canEdit && !fromAccount && !editing}
 			<Button bind:ref={editButton} type="button" variant="outline" size="sm" disabled={blocked} onclick={open}>
 				{name ? 'Edit' : 'Add'} <span class="sr-only">name and rank</span>

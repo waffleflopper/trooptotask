@@ -223,7 +223,7 @@
 		{/if}
 		{#if workspace.invite.role === 'member'}
 			<div class="sm:pl-16">
-				<Table.Root density="compact" class="max-w-sm bg-background text-[13px]">
+				<Table.Root density="compact" class="max-w-sm bg-background text-sm">
 					<Table.Caption class="mt-1.5 text-left text-xs">
 						What {presetLabel(workspace.invite.preset)} allows{workspace.invite.groupIds.length > 0
 							? ' in the chosen Groups'

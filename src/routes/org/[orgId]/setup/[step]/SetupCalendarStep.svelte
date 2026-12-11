@@ -160,7 +160,7 @@
 	{:else}
 		<div aria-busy="true">
 			<span class="sr-only">Loading Calendar settings</span>
-			<Skeleton class="h-[600px] w-full rounded-md" aria-hidden="true" />
+			<Skeleton class="h-150 w-full rounded-md" aria-hidden="true" />
 		</div>
 	{/if}
 </div>

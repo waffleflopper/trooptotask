@@ -137,7 +137,7 @@
 				{/if}
 			{:else}
 				<div class="flex items-center gap-4">
-					<p class="min-w-0 flex-1 font-heading text-[28px] leading-8 font-bold wrap-anywhere">
+					<p class="min-w-0 flex-1 font-heading text-3xl leading-8 font-bold wrap-anywhere">
 						{organization.name ?? 'Unnamed unit'}
 					</p>
 					<Button bind:ref={editButton} type="button" variant="outline" onclick={openNameEditor}>

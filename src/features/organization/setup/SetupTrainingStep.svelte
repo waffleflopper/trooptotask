@@ -198,7 +198,7 @@
 				{#if ownTypes.length > 0}
 					<div class="flex flex-col gap-1.5">
 						<p
-							class="font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
+							class="eyebrow"
 						>
 							Your own types
 						</p>

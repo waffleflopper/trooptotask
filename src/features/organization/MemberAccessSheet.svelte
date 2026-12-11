@@ -81,7 +81,7 @@
 	const areaChangeCount = $derived(workspace.areaChangeCount);
 	const shownError = $derived(requestError ?? (errorMemberId === member?.id ? accessError : undefined));
 
-	const SECTION_TITLE = 'flex-1 font-heading text-xl leading-[22px] font-semibold';
+	const SECTION_TITLE = 'flex-1 font-heading text-xl leading-5.5 font-semibold';
 	const ROLE_OPTIONS = SETTINGS_GOVERNANCE_ROLE_OPTIONS.map(({ value, label }) => ({ value, label }));
 	const PRESET_OPTIONS = SETTINGS_ACCESS_OPTIONS.map(({ value, label }) => ({ value, label }));
 	const SCOPE_OPTIONS: Array<{ value: ScopeSet['kind']; label: string }> = [
@@ -115,7 +115,7 @@
 	{#if member}
 		<AppDialog.Content presentation="sheet" size="wide">
 			<AppDialog.Header>
-				<p class="font-mono text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+				<p class="eyebrow font-semibold">
 					{draft ? 'Manage access' : 'Member'}
 				</p>
 				<AppDialog.Title class="wrap-anywhere">
@@ -242,9 +242,9 @@
 											<div class="grid min-w-24 flex-1">
 												<p class={cn('text-sm', gap && 'font-semibold')}>{lane.label}</p>
 												{#if off}
-													<p class="font-mono text-[11px] leading-3.5 text-muted-foreground">Off for {unit}</p>
+													<p class="font-mono text-xs leading-3.5 text-muted-foreground">Off for {unit}</p>
 												{:else if gap}
-													<p class="font-mono text-[11px] leading-3.5 text-muted-foreground">{gap}</p>
+													<p class="font-mono text-xs leading-3.5 text-muted-foreground">{gap}</p>
 												{/if}
 											</div>
 											<div class="ml-auto">

@@ -33,14 +33,14 @@
 	{/if}
 	<p
 		id="{id}-note"
-		class="min-w-0 flex-1 text-right font-mono max-sm:min-w-16 sm:@max-xl:min-w-36 text-[11px] leading-[14px] tracking-[0.04em] text-muted-foreground max-sm:line-clamp-2 max-sm:text-left max-sm:font-body max-sm:text-[13px] max-sm:leading-[18px] max-sm:tracking-normal"
+		class="min-w-0 flex-1 text-right font-mono max-sm:min-w-16 sm:@max-xl:min-w-36 text-xs leading-3.5 tracking-wider text-muted-foreground max-sm:line-clamp-2 max-sm:text-left max-sm:font-body max-sm:text-xs max-sm:leading-4.5 max-sm:tracking-normal"
 	>
 		<!-- A new text node rather than a moved one, so swapping right-aligned copy records no layout shift. -->
 		{#key blocked ?? note}{blocked ?? note}{/key}
 	</p>
 	<Button
 		size="lg"
-		class="@max-xl:h-auto @max-xl:min-h-10 @max-xl:shrink @max-xl:py-2 @max-xl:text-left @max-xl:whitespace-normal max-sm:px-4 max-sm:text-[15px] max-sm:font-semibold"
+		class="@max-xl:h-auto @max-xl:min-h-10 @max-xl:shrink @max-xl:py-2 @max-xl:text-left @max-xl:whitespace-normal max-sm:px-4 max-sm:text-sm max-sm:font-semibold"
 		disabled={blocked !== null}
 		aria-describedby={blocked !== null ? `${id}-note` : undefined}
 		aria-busy={flow.busy || undefined}

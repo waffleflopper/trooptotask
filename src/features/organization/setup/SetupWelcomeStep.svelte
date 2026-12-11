@@ -106,7 +106,7 @@
 {#snippet column(label: string, detail: string, rows: readonly { title: string; pitch: string }[])}
 	<div>
 		<p class="flex flex-wrap items-baseline gap-x-2.5 border-b-2 border-foreground pb-2.5">
-			<span class="font-mono text-[11px] font-medium tracking-[0.08em] uppercase">{label}</span>
+			<span class="eyebrow">{label}</span>
 			<span class="text-sm text-muted-foreground">{detail}</span>
 		</p>
 		<dl>

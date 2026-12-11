@@ -165,7 +165,7 @@
 	>
 		{#snippet control()}
 			<span
-				class="pt-1.5 font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
+				class="pt-1.5 eyebrow"
 			>
 				Coming soon
 			</span>
@@ -199,7 +199,7 @@
 					<ul class="flex flex-wrap gap-x-6 gap-y-2" aria-label={`What deleting ${unit} destroys`}>
 						{#each destructionItems(counts) as item (item.label)}
 							<li class="flex items-baseline gap-1.5">
-								<span class="font-heading text-[22px] leading-6 font-extrabold text-destructive-text">{item.count}</span
+								<span class="font-heading text-xl leading-6 font-extrabold text-destructive-text">{item.count}</span
 								>
 								<span class="font-mono text-xs leading-5 text-foreground">{item.label}</span>
 							</li>

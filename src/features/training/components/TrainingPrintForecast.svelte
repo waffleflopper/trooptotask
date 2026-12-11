@@ -8,7 +8,7 @@
 	const BAR_BASE = 176;
 	const BAR_MAX = 32;
 	const TICK_Y = 190;
-	const TICK_CHAR_PX = 9 * 0.6;
+	const TICK_CHAR_PX = 12 * 0.6;
 	const TICK_GAP = 10;
 
 	function utcMs(date: string): number {

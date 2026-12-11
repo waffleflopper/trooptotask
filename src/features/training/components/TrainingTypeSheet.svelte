@@ -314,7 +314,7 @@
 									<Input
 										type="color"
 										aria-label="Custom color"
-										class="size-8 cursor-pointer"
+										class="w-14 cursor-pointer"
 										bind:value={draft.color}
 									/>
 								</div>

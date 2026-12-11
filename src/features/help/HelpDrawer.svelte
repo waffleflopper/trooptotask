@@ -158,12 +158,12 @@
 		onclick={(event) => follow(event, entry.id)}
 		class={[
 			'flex items-start gap-3 border-b border-border px-6 py-3 transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-			options.featured && 'border-l-[3px] border-l-accent bg-accent/10 pl-[21px] hover:bg-accent/15'
+			options.featured && 'border-l-3 border-l-accent bg-accent/10 pl-5.25 hover:bg-accent/15'
 		]}
 	>
 		{#if options.area}
 			<span
-				class="w-24 shrink-0 pt-1 font-mono text-[11px] leading-4 tracking-[0.08em] text-muted-foreground uppercase"
+				class="w-24 shrink-0 pt-1 eyebrow"
 			>
 				{HELP_AREA_LABELS[entry.area]}
 			</span>
@@ -182,8 +182,8 @@
 
 {#snippet section(label: string, aside?: string)}
 	<div class="flex items-baseline justify-between gap-3 border-b-2 border-foreground px-0 pb-1.5">
-		<h3 class="font-mono text-[11px] font-semibold tracking-[0.08em] text-foreground uppercase">{label}</h3>
-		{#if aside}<span class="font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">{aside}</span>{/if}
+		<h3 class="eyebrow font-semibold text-foreground">{label}</h3>
+		{#if aside}<span class="eyebrow">{aside}</span>{/if}
 	</div>
 {/snippet}
 
@@ -194,7 +194,7 @@
 	aria-label="Help"
 	tabindex="-1"
 	data-print-chrome
-	class="fixed right-0 bottom-0 top-[calc(var(--banner-height,0px)+3.5rem)] md:top-[calc(var(--banner-height,0px)+4rem)] md:right-2 md:bottom-2 md:overflow-hidden md:rounded-br-md z-sheet flex w-full flex-col border-l border-border bg-background shadow-xl outline-none sm:w-[440px]"
+	class="fixed right-0 bottom-0 top-[calc(var(--banner-height,0px)+3.5rem)] md:top-[calc(var(--banner-height,0px)+4rem)] md:right-2 md:bottom-2 md:overflow-hidden md:rounded-br-md z-sheet flex w-full flex-col border-l border-border bg-background shadow-xl outline-none sm:w-110"
 >
 	<header class="shrink-0 border-b border-border px-6 pt-4 pb-5">
 		<div class="flex items-start justify-between gap-3">
@@ -203,18 +203,18 @@
 					<button
 						type="button"
 						onclick={onShowList}
-						class="-ml-1 inline-flex items-center gap-1 rounded-sm py-0.5 pr-1 font-heading text-xs font-semibold tracking-[0.14em] text-accent-text uppercase focus-visible:outline-2 focus-visible:outline-ring"
+						class="-ml-1 inline-flex items-center gap-1 rounded-sm py-0.5 pr-1 font-heading text-xs font-semibold tracking-widest text-accent-text uppercase focus-visible:outline-2 focus-visible:outline-ring"
 					>
 						<ChevronLeft class="size-3.5" aria-hidden="true" />
 						Help · {HELP_AREA_LABELS[guide.area]}
 					</button>
 				{:else}
-					<p class="font-heading text-xs font-semibold tracking-[0.14em] text-accent-text uppercase">Help</p>
+					<p class="font-heading text-xs font-semibold tracking-widest text-accent-text uppercase">Help</p>
 				{/if}
 				<h2
 					bind:this={heading}
 					tabindex="-1"
-					class="mt-1 font-heading text-[32px] leading-[1.05] font-extrabold tracking-[-0.01em] uppercase outline-none"
+					class="mt-1 font-heading text-3xl leading-none font-extrabold tracking-tight uppercase outline-none"
 				>
 					{guide ? guide.title : 'How do I…'}
 				</h2>
@@ -267,7 +267,7 @@
 								{/if}
 								{#if here}
 									<p
-										class="inline-flex items-center gap-1 font-mono text-[11px] tracking-[0.08em] text-success-foreground uppercase"
+										class="inline-flex items-center gap-1 eyebrow text-success-foreground"
 									>
 										<Check class="size-3.5" aria-hidden="true" />
 										You're here
@@ -299,7 +299,7 @@
 				</div>
 				{#if nextGuide}
 					<div class="mx-6 mt-6 mb-6">
-						<p class="font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">Next</p>
+						<p class="eyebrow">Next</p>
 						<a
 							href={guideHref(nextGuide.id)}
 							onclick={(event) => follow(event, nextGuide.id)}
@@ -315,7 +315,7 @@
 			</article>
 		{:else if results}
 			<div class="px-6 pt-4 pb-2">
-				<p role="status" class="font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+				<p role="status" class="eyebrow">
 					{results.length}
 					{results.length === 1 ? 'guide' : 'guides'} match
 				</p>

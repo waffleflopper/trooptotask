@@ -390,7 +390,7 @@
 					</Field.Root>
 				</div>
 				<div class="grid gap-2">
-					<p class="font-mono text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+					<p class="eyebrow font-semibold">
 						Preview · what every signed-in user sees
 					</p>
 					<BannerPreview title={draftTitle} message={draftMessage} type={draftType} expiresAt={draftExpiresAt} />

@@ -21,7 +21,7 @@
 	);
 </script>
 
-<article class="grid max-w-[620px] gap-6">
+<article class="grid max-w-155 gap-6">
 	<InboxDetailHeader
 		tone="danger"
 		eyebrow={bounced ? 'Setup email · Bounced' : 'Setup email · Expired unused'}
@@ -41,7 +41,7 @@
 				primary={bounced ? 'ask' : 'resend'}
 				onSettled={() => onChanged()}
 			/>
-			<p class="text-[13px] leading-[19px] text-muted-foreground">
+			<p class="text-sm leading-4.75 text-muted-foreground">
 				{#if bounced}
 					The address is probably mistyped, so resending usually bounces again.
 					{#if detail.canAskInviter}

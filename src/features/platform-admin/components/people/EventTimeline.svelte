@@ -35,7 +35,7 @@
 				<div class="grid min-w-0 gap-0.5">
 					<p
 						class={cn(
-							'text-[15px] leading-6 wrap-anywhere',
+							'text-sm leading-6 wrap-anywhere',
 							entry.tone === 'failed' && 'text-danger-foreground',
 							entry.tone === 'pending' && 'text-muted-foreground'
 						)}
@@ -43,12 +43,12 @@
 						{entry.text}
 					</p>
 					{#if entry.detail}
-						<p class="text-[13px] leading-5 wrap-anywhere text-muted-foreground">{entry.detail}</p>
+						<p class="text-sm leading-5 wrap-anywhere text-muted-foreground">{entry.detail}</p>
 					{/if}
 				</div>
 				<time
 					datetime={entry.at}
-					class="col-start-2 font-mono text-[11px] leading-6 tracking-[0.06em] text-muted-foreground uppercase sm:col-start-3"
+					class="col-start-2 eyebrow sm:col-start-3"
 				>
 					{#if clock.now}
 						{date.format(new Date(entry.at))}{entry.tone === 'pending' ? '' : ` · ${time.format(new Date(entry.at))}`}

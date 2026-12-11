@@ -164,7 +164,7 @@
 
 {#snippet summary()}
 	{#if openTotal === undefined}
-		<Skeleton class="h-6 w-[30rem] max-w-full" />
+		<Skeleton class="h-6 w-120 max-w-full" />
 	{:else if openTotal === null}
 		The Inbox could not be counted.
 	{:else}
@@ -178,17 +178,17 @@
 			{#each [{ key: 'newPeople', label: 'New people' }, { key: 'newOrganizations', label: 'New Units' }] as const as stat (stat.key)}
 				<div class="grid justify-items-end gap-0.5">
 					<dd
-						class="order-1 justify-self-stretch text-end font-heading text-[28px] leading-[30px] font-bold tabular-nums"
+						class="order-1 justify-self-stretch text-end font-heading text-3xl leading-7.5 font-bold tabular-nums"
 					>
 						{#if stats.settled === null}
-							<Skeleton class="ml-auto h-[30px] w-8" />
+							<Skeleton class="ml-auto h-7.5 w-8" />
 						{:else if stats.settled.value.status === 'ok'}
 							{stats.settled.value[stat.key]}
 						{:else}
 							<span aria-label="Unavailable">—</span>
 						{/if}
 					</dd>
-					<dt class="order-2 font-mono text-[11px] leading-[14px] tracking-[0.06em] text-muted-foreground uppercase">
+					<dt class="order-2 eyebrow">
 						{stat.label} · {month}
 					</dt>
 				</div>
@@ -227,7 +227,7 @@
 
 		<div
 			class={cn(
-				'border-foreground max-sm:-mx-4 lg:grid lg:min-h-[37.5rem] lg:grid-cols-[minmax(20rem,27.5rem)_minmax(0,1fr)]',
+				'border-foreground max-sm:-mx-4 lg:grid lg:min-h-150 lg:grid-cols-[minmax(20rem,27.5rem)_minmax(0,1fr)]',
 				selected ? 'lg:border-t' : 'border-t'
 			)}
 		>

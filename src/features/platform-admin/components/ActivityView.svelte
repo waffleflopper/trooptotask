@@ -205,7 +205,7 @@
 						<h2 id={`activity-day-${day.day}`} class="font-heading text-xl leading-none">
 							{activityDayHeading(day.day, todayKey)}
 						</h2>
-						<p class="font-mono text-xs tracking-[0.08em] text-muted-foreground uppercase">
+						<p class="eyebrow">
 							{day.events.length}
 							{day.events.length === 1 ? 'event' : 'events'}
 						</p>

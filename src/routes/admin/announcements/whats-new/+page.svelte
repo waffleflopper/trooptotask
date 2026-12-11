@@ -282,7 +282,7 @@
 		aria-busy={listPending || undefined}
 	>
 		<div class="flex items-center justify-between gap-3">
-			<h2 class="font-heading text-[22px] leading-[26px] font-bold">Entries</h2>
+			<h2 class="font-heading text-xl leading-6.5 font-bold">Entries</h2>
 			<Button type="button" onclick={() => select('new')} aria-disabled={writesDisabled ? 'true' : undefined}>
 				<PlusIcon aria-hidden="true" />
 				New entry
@@ -344,7 +344,7 @@
 									<Badge variant="warning" mono>Draft</Badge>
 								{/if}
 							</span>
-							<span class="font-mono text-[11px] tracking-wide text-muted-foreground uppercase">
+							<span class="eyebrow">
 								{#if entry.publishedOn}
 									{formatDisplayDate(entry.publishedOn)}{entry.shownToUsers ? ' · Shown in app' : ''}
 								{:else}
@@ -355,7 +355,7 @@
 					</li>
 				{/each}
 			</ul>
-			<p class="font-mono text-[11px] tracking-wide text-muted-foreground uppercase">
+			<p class="eyebrow">
 				{entries.length}
 				{entries.length === 1 ? 'entry' : 'entries'}
 			</p>

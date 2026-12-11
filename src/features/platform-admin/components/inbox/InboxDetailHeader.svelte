@@ -18,7 +18,7 @@
 	<div class="flex flex-wrap items-center gap-2.5">
 		<p
 			class={cn(
-				'font-mono text-[11px] leading-[14px] font-semibold tracking-[0.08em] uppercase',
+				'eyebrow font-semibold',
 				INBOX_TONES[tone].text
 			)}
 		>
@@ -29,7 +29,7 @@
 		{/each}
 	</div>
 	<h2
-		class="font-heading text-[34px] leading-9 font-bold wrap-anywhere text-foreground max-sm:text-[28px] max-sm:leading-8"
+		class="font-heading text-3xl leading-9 font-bold wrap-anywhere text-foreground max-sm:text-3xl max-sm:leading-8"
 	>
 		{title}
 	</h2>

@@ -8,13 +8,13 @@
 <aside
 	aria-label="Help"
 	data-print-chrome
-	class="fixed right-0 bottom-0 top-[calc(var(--banner-height,0px)+3.5rem)] md:top-[calc(var(--banner-height,0px)+4rem)] md:right-2 md:bottom-2 md:overflow-hidden md:rounded-br-md z-sheet flex w-full flex-col border-l border-border bg-background shadow-xl sm:w-[440px]"
+	class="fixed right-0 bottom-0 top-[calc(var(--banner-height,0px)+3.5rem)] md:top-[calc(var(--banner-height,0px)+4rem)] md:right-2 md:bottom-2 md:overflow-hidden md:rounded-br-md z-sheet flex w-full flex-col border-l border-border bg-background shadow-xl sm:w-110"
 >
 	<header class="shrink-0 border-b border-border px-6 pt-4 pb-5">
 		<div class="flex items-start justify-between gap-3">
 			<div class="min-w-0">
-				<p class="font-heading text-xs font-semibold tracking-[0.14em] text-accent-text uppercase">Help</p>
-				<h2 class="mt-1 font-heading text-[32px] leading-[1.05] font-extrabold tracking-[-0.01em] uppercase">
+				<p class="font-heading text-xs font-semibold tracking-widest text-accent-text uppercase">Help</p>
+				<h2 class="mt-1 font-heading text-3xl leading-none font-extrabold tracking-tight uppercase">
 					How do I…
 				</h2>
 			</div>

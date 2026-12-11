@@ -102,7 +102,7 @@
 	<Command.Input placeholder="Find a person by rank or name" bind:value={query} aria-keyshortcuts="Meta+K Control+K">
 		{#snippet end()}
 			<kbd
-				class="min-w-[6ch] rounded-sm border border-border px-1 text-center font-mono text-[11px] leading-4"
+				class="min-w-[6ch] rounded-sm border border-border px-1 text-center font-mono text-xs leading-4"
 				aria-hidden="true">{shortcut}</kbd
 			>
 		{/snippet}

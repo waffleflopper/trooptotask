@@ -207,7 +207,7 @@
 	{/if}
 	{#if page && page.organizations.length > 0}
 		<div class="flex flex-wrap items-center justify-between gap-3">
-			<p class="font-mono text-xs tracking-[0.08em] text-muted-foreground uppercase">
+			<p class="eyebrow">
 				Showing {page.organizations.length} of {page.totalCount}
 			</p>
 			{#if canLoadMore}

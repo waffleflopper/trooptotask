@@ -27,7 +27,7 @@
 				{...props}
 				variant="ghost"
 				size="sm"
-				class="font-mono text-xs tracking-[0.08em] uppercase"
+				class="eyebrow"
 				aria-label={`Date range: ${label}`}
 			>
 				{label}
@@ -35,7 +35,7 @@
 			</Button>
 		{/snippet}
 	</Popover.Trigger>
-	<Popover.Content align="end" class="w-[28rem] max-w-(--bits-popover-content-available-width) gap-3 p-3">
+	<Popover.Content align="end" class="w-112 max-w-(--bits-popover-content-available-width) gap-3 p-3">
 		<ReportWorkspace.DateRangeField bind:start bind:end {presets} />
 		<div class="flex items-center justify-between gap-2">
 			<p class="text-xs text-muted-foreground">Days follow {timeZone.replace(/_/g, ' ')}.</p>

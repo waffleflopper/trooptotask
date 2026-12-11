@@ -59,7 +59,7 @@
 
 {#snippet fact(label: string)}
 	<div class="grid gap-0.5 border-b border-border py-2.5 last:border-b-0">
-		<dt class="font-mono text-[11px] leading-5 tracking-[0.08em] text-muted-foreground uppercase">{label}</dt>
+		<dt class="eyebrow">{label}</dt>
 		<dd class="text-sm leading-5 wrap-anywhere">
 			{#if label === 'Email'}
 				{data.person.email ?? 'No email on file'}
@@ -119,7 +119,7 @@
 			</Button>
 		</div>
 		{#if data.suspendDisabledReason}
-			<p class="text-[13px] leading-5 text-muted-foreground">{data.suspendDisabledReason}</p>
+			<p class="text-sm leading-5 text-muted-foreground">{data.suspendDisabledReason}</p>
 		{/if}
 	</div>
 {/snippet}
@@ -225,7 +225,7 @@
 					{#if data.person.email}
 						<a
 							href={resolve(`/admin/activity?q=${encodeURIComponent(data.person.email)}` as '/admin/activity')}
-							class="font-mono text-xs tracking-[0.08em] text-muted-foreground uppercase underline-offset-4 hover:underline"
+							class="eyebrow underline-offset-4 hover:underline"
 						>
 							Open in Activity →
 						</a>
@@ -257,7 +257,7 @@
 										</p>
 										<time
 											datetime={event.timestamp}
-											class="font-mono text-[11px] leading-6 tracking-[0.06em] text-muted-foreground uppercase"
+											class="eyebrow"
 										>
 											{#if clock.now}{formatAgo(event.timestamp, clock.now)}{:else}<span class="invisible"
 													>00 min ago</span

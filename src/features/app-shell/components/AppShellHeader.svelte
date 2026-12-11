@@ -531,7 +531,7 @@
 										</span>
 										<span class="grid flex-1 gap-0.5 text-left leading-tight">
 											<span class="truncate text-sm font-medium">{signedInAs.name}</span>
-											<span class="truncate font-mono text-[11px] tracking-[0.04em] text-sidebar-foreground/70"
+											<span class="truncate font-mono text-xs tracking-wider text-sidebar-foreground/70"
 												>Your account</span
 											>
 										</span>
@@ -682,7 +682,7 @@
 										<span
 											aria-hidden="true"
 											data-testid="notification-count-badge"
-											class="pointer-events-none absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] leading-none font-semibold text-primary-foreground tabular-nums ring-2 ring-background"
+											class="pointer-events-none absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-xs leading-none font-semibold text-primary-foreground tabular-nums ring-2 ring-background"
 											>{localUnreadCount > 9 ? '9+' : localUnreadCount}</span
 										>
 									{/if}

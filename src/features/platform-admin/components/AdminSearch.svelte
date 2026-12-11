@@ -118,7 +118,7 @@
 		>
 			{#snippet end()}
 				<kbd
-					class="min-w-[8ch] rounded-sm border border-border px-1 text-center font-mono text-[11px] leading-4"
+					class="min-w-[8ch] rounded-sm border border-border px-1 text-center font-mono text-xs leading-4"
 					aria-hidden="true">{shortcut}</kbd
 				>
 			{/snippet}
@@ -127,9 +127,9 @@
 
 		{#if isOpen}
 			<div
-				class="absolute top-[calc(100%+0.375rem)] right-0 left-0 z-50 max-h-[22rem] min-h-48 overflow-hidden rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg"
+				class="absolute top-[calc(100%+0.375rem)] right-0 left-0 z-50 max-h-88 min-h-48 overflow-hidden rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg"
 			>
-				<Command.List class="max-h-[21.5rem]" aria-busy={loading}>
+				<Command.List class="max-h-86" aria-busy={loading}>
 					{#snippet child({ props })}
 						<Command.Viewport {...props}>
 							{#if loading}

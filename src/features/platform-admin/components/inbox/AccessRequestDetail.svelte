@@ -48,7 +48,7 @@
 
 <svelte:window onpageshow={(event) => event.persisted && actions.steppingUp && actions.resumeAfterStepUp()} />
 
-<article class="grid max-w-[620px] gap-6">
+<article class="grid max-w-155 gap-6">
 	<InboxDetailHeader
 		tone="accent"
 		eyebrow="Access request"
@@ -59,7 +59,7 @@
 
 	{#if detail.reason}
 		<blockquote
-			class="border-l-2 border-foreground py-0.5 pl-[18px] text-[17px] leading-[27px] break-words whitespace-pre-wrap italic"
+			class="border-l-2 border-foreground py-0.5 pl-4.5 text-xl leading-6.75 break-words whitespace-pre-wrap italic"
 		>
 			“{detail.reason}”
 		</blockquote>
@@ -107,7 +107,7 @@
 					Reject
 				</Button>
 			</div>
-			<p class="text-[13px] leading-[19px] text-muted-foreground">
+			<p class="text-sm leading-4.75 text-muted-foreground">
 				The setup link is good for 14 days. Approving does not create a Unit. They do that after setting up their
 				account.
 			</p>

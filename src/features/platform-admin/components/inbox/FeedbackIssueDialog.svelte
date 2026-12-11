@@ -81,7 +81,7 @@
 									<li class="rounded-md border border-border px-2 py-0.5 font-mono text-xs">{label}</li>
 								{/each}
 							</ul>
-							<p class="text-[13px] leading-[19px] text-muted-foreground">
+							<p class="text-sm leading-4.75 text-muted-foreground">
 								Labels come from the category the person chose.
 							</p>
 						</div>
@@ -116,7 +116,7 @@
 			{#if unlinked}
 				<Button variant="outline" onclick={onClose}>Done</Button>
 			{:else}
-				<p class="text-[13px] leading-[19px] text-muted-foreground sm:mr-auto">
+				<p class="text-sm leading-4.75 text-muted-foreground sm:mr-auto">
 					The feedback links to the issue and stays open until you close it.
 				</p>
 				<Button variant="outline" disabled={pending} onclick={onClose}>Cancel</Button>

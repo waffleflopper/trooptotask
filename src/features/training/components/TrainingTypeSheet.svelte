@@ -311,12 +311,7 @@
 											</ToggleGroup.Item>
 										{/each}
 									</ToggleGroup.Root>
-									<Input
-										type="color"
-										aria-label="Custom color"
-										class="w-14 cursor-pointer"
-										bind:value={draft.color}
-									/>
+									<Input type="color" aria-label="Custom color" class="w-14 cursor-pointer" bind:value={draft.color} />
 								</div>
 							</Field.Root>
 						</div>

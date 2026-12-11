@@ -275,7 +275,7 @@ describe('GET /org/[orgId]/api/dashboard/summary', () => {
 		]);
 		const pageLoad = await fetchDashboardSummary(
 			ctx,
-			{ personnel, trainingTypes, activeOnboardings },
+			Promise.resolve({ personnel, trainingTypes, activeOnboardings }),
 			'2026-10-14',
 			'America/New_York'
 		);

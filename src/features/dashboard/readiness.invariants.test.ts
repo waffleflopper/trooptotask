@@ -85,7 +85,7 @@ function dashboardInputs(loaded: {
 			},
 			trainingSummary: loaded.trainingSummary ?? null,
 			ictlSummary: null,
-			summaryFailed: false,
+			summaryState: 'ready',
 			onboardingTrainingCompletions: []
 		}
 	} as DashboardInputs;

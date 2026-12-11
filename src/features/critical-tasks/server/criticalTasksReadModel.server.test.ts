@@ -3,8 +3,8 @@ import { createClient } from '@supabase/supabase-js';
 import { createSupabaseCriticalTasksReadModelAdapter } from './criticalTasksReadModel.server';
 
 describe('Critical Tasks latest completion provider', () => {
-	it.each([1000, 1003])('retains all %i latest records across the provider page limit', async (count) => {
-		const rows = Array.from({ length: count }, (_, index) => ({
+	it('retains all 1000 latest records across the provider page limit', async () => {
+		const rows = Array.from({ length: 1000 }, (_, index) => ({
 			id: `completion-${index}`,
 			personnel_id: `person-${index}`,
 			ict_task_id: 'task-common',
@@ -16,18 +16,15 @@ describe('Critical Tasks latest completion provider', () => {
 			logged_by: null
 		}));
 		const servedOffsets: number[] = [];
-		const personnelIds = count === 1003 ? rows.map((row) => row.personnel_id) : undefined;
 		const client = createClient('https://synthetic.example.test', 'synthetic-key', {
 			auth: { persistSession: false, autoRefreshToken: false },
 			global: {
 				fetch: async (input, init) => {
 					const url = new URL(String(input));
-					const body = JSON.parse(String(init?.body));
-					expect(init?.method).toBe('POST');
-					expect(body).toEqual({
+					expect(JSON.parse(String(init?.body))).toEqual({
 						p_organization_id: 'org-a',
-						p_personnel_ids: personnelIds ?? null,
-						p_ict_task_ids: personnelIds ? ['task-common'] : null
+						p_personnel_ids: null,
+						p_ict_task_ids: null
 					});
 					expect(url.searchParams.get('order')).toBe('personnel_id.asc,ict_task_id.asc');
 					const offset = Number(url.searchParams.get('offset') ?? 0);
@@ -37,12 +34,7 @@ describe('Critical Tasks latest completion provider', () => {
 				}
 			}
 		});
-		const result = await createSupabaseCriticalTasksReadModelAdapter(client).findLatestCompletions(
-			'org-a',
-			personnelIds
-				? { personnelIds: [...personnelIds, personnelIds[0]], taskIds: ['task-common', 'task-common'] }
-				: undefined
-		);
+		const result = await createSupabaseCriticalTasksReadModelAdapter(client).findLatestCompletions('org-a');
 		expect(result.map((row) => row.id)).toEqual(rows.map((row) => row.id));
 		expect(result[0]).toEqual({
 			id: 'completion-0',
@@ -56,6 +48,40 @@ describe('Critical Tasks latest completion provider', () => {
 			loggedBy: null
 		});
 		expect(servedOffsets).toEqual([0, 1000]);
+	});
+
+	it('returns every requested record in person and task order when the request spans many pages', async () => {
+		const people = Array.from({ length: 450 }, (_, index) => `person-${String(index).padStart(3, '0')}`);
+		const tasks = Array.from({ length: 30 }, (_, index) => `task-${String(index).padStart(2, '0')}`);
+		const stored = people.flatMap((personnelId) =>
+			tasks.map((ictTaskId) => ({
+				id: `${personnelId}:${ictTaskId}`,
+				personnel_id: personnelId,
+				ict_task_id: ictTaskId
+			}))
+		);
+		const client = createClient('https://synthetic.example.test', 'synthetic-key', {
+			auth: { persistSession: false, autoRefreshToken: false },
+			global: {
+				fetch: async (input, init) => {
+					const url = new URL(String(input));
+					const body = JSON.parse(String(init?.body));
+					const offset = Number(url.searchParams.get('offset') ?? 0);
+					const limit = Number(url.searchParams.get('limit'));
+					const selected = stored.filter(
+						(row) =>
+							(!body.p_personnel_ids || body.p_personnel_ids.includes(row.personnel_id)) &&
+							(!body.p_ict_task_ids || body.p_ict_task_ids.includes(row.ict_task_id))
+					);
+					return Response.json(selected.slice(offset, offset + limit));
+				}
+			}
+		});
+		const result = await createSupabaseCriticalTasksReadModelAdapter(client).findLatestCompletions('org-a', {
+			personnelIds: [...people].reverse().concat(people[0]),
+			taskIds: tasks
+		});
+		expect(result.map((row) => row.id)).toEqual(stored.map((row) => row.id));
 	});
 
 	it.each(['personnelIds', 'taskIds'] as const)(
@@ -90,5 +116,24 @@ describe('Critical Tasks latest completion provider', () => {
 		await expect(createSupabaseCriticalTasksReadModelAdapter(client).findLatestCompletions('org-a')).rejects.toThrow(
 			'History unavailable'
 		);
+	});
+
+	it('rejects a wide roster read when the history of any requested person is unavailable', async () => {
+		const people = Array.from({ length: 450 }, (_, index) => `person-${index}`);
+		const client = createClient('https://synthetic.example.test', 'synthetic-key', {
+			auth: { persistSession: false, autoRefreshToken: false },
+			global: {
+				fetch: async (_input, init) =>
+					JSON.parse(String(init?.body)).p_personnel_ids.includes('person-449')
+						? Response.json({ message: 'History unavailable' }, { status: 503 })
+						: Response.json([])
+			}
+		});
+		await expect(
+			createSupabaseCriticalTasksReadModelAdapter(client).findLatestCompletions('org-a', {
+				personnelIds: people,
+				taskIds: Array.from({ length: 30 }, (_, index) => `task-${index}`)
+			})
+		).rejects.toThrow('History unavailable');
 	});
 });

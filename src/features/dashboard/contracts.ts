@@ -103,7 +103,7 @@ export interface DashboardPageData {
 	trainingSummary: TrainingSummary | null;
 	ictlSummary: DashboardIctlSummary | null;
 	onboardingTrainingCompletions: string[];
-	summaryFailed: boolean;
+	summaryState: 'pending' | 'ready' | 'failed';
 	taskings: DashboardTaskingsState;
 	adminAttention: DashboardAdminAttentionState;
 	[key: string]: unknown;

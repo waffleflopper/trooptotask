@@ -170,4 +170,22 @@ describe('criticalTasksWorkspaceQuery', () => {
 			})
 		]);
 	});
+
+	it('starts the roster and task reads without waiting for settings', async () => {
+		const ctx = createTestContext();
+		let releaseSettings!: () => void;
+		ctx.organizationSettings.findCriticalTasksDefaults = () =>
+			new Promise((resolve) => {
+				releaseSettings = () => resolve(null);
+			});
+		const listRoster = vi.spyOn(ctx.personnelCriticalTasksRoster!, 'listActiveForReadiness');
+		const listTasks = vi.spyOn(ctx.criticalTaskLibrary, 'listCatalog');
+
+		const bootstrap = fetchCriticalTasksBootstrap(ctx);
+
+		expect(listRoster).toHaveBeenCalledOnce();
+		expect(listTasks).toHaveBeenCalledOnce();
+		releaseSettings();
+		await expect(bootstrap).resolves.toMatchObject({ settings: expect.any(Object) });
+	});
 });

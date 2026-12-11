@@ -37,10 +37,14 @@ export const load = async ({ params, locals, cookies, depends }: PageServerLoadE
 			policyAction: POLICY_ACTION_CATALOG.identity.viewDashboard,
 			defer: true,
 			fn: async (ctx) =>
-				withDashboardTiming(orgId, 'summary', async () => {
-					const workspaceData = (await dashboard.data).data;
-					return fetchDashboardSummary(ctx, workspaceData, asOf, timeZone);
-				})
+				withDashboardTiming(orgId, 'summary', () =>
+					fetchDashboardSummary(
+						ctx,
+						dashboard.data.then((workspace) => workspace.data),
+						asOf,
+						timeZone
+					)
+				)
 		},
 		() => createRequestDashboardSummaryContext(ctx)
 	);

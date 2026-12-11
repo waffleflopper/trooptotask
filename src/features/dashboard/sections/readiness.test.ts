@@ -40,7 +40,7 @@ interface Loaded {
 	groups?: Group[];
 	trainingSummary?: DashboardPageData['trainingSummary'];
 	ictlSummary?: DashboardIctlSummary | null;
-	summaryFailed?: boolean;
+	summaryState?: DashboardPageData['summaryState'];
 	ratingSchemeEntries?: Partial<RatingSchemeDueEntry>[];
 	activeOnboardings?: Partial<PersonnelOnboarding>[];
 	lossWarningWindowDays?: number;
@@ -93,7 +93,7 @@ function inputs(loaded: Loaded = {}): DashboardInputs {
 			},
 			trainingSummary: loaded.trainingSummary ?? null,
 			ictlSummary: loaded.ictlSummary ?? null,
-			summaryFailed: loaded.summaryFailed ?? false,
+			summaryState: loaded.summaryState ?? 'ready',
 			onboardingTrainingCompletions: []
 		}
 	};
@@ -203,15 +203,19 @@ describe('trainingReadiness', () => {
 		expect(column).not.toHaveProperty('figureTone', expect.anything());
 	});
 
-	it('shows nothing when the summary withholds Training, and the failure only to a viewer who could read it', () => {
+	it('shows nothing when the summary withholds Training, and its wait or failure only to a viewer who could read it', () => {
 		expect(trainingReadiness(inputs(), everything)).toBeNull();
-		expect(trainingReadiness(inputs({ summaryFailed: true }), only())).toBeNull();
-		expect(trainingReadiness(inputs({ summaryFailed: true }), only('training.viewRecords'))).toEqual({
+		expect(trainingReadiness(inputs({ summaryState: 'failed' }), only())).toBeNull();
+		expect(trainingReadiness(inputs({ summaryState: 'pending' }), only())).toBeNull();
+		expect(trainingReadiness(inputs({ summaryState: 'failed' }), only('training.viewRecords'))).toMatchObject({
 			id: 'training',
 			title: 'Training',
 			link: { label: 'Training reports', href: '/org/org-1/training/reports' },
 			state: 'failed',
 			subject: 'Training currency'
+		});
+		expect(trainingReadiness(inputs({ summaryState: 'pending' }), only('training.viewRecords'))).toMatchObject({
+			state: 'pending'
 		});
 	});
 });
@@ -261,8 +265,15 @@ describe('criticalTasksReadiness', () => {
 
 	it('shows nothing without the CT summary, and the failure only to a viewer who could read it', () => {
 		expect(criticalTasksReadiness(inputs(), everything)).toBeNull();
-		expect(criticalTasksReadiness(inputs({ summaryFailed: true }), only('training.viewRecords'))).toBeNull();
-		expect(criticalTasksReadiness(inputs({ summaryFailed: true }), only('criticalTasks.viewReadiness'))).toMatchObject({
+		expect(criticalTasksReadiness(inputs({ summaryState: 'pending' }), only('training.viewRecords'))).toBeNull();
+		expect(
+			criticalTasksReadiness(inputs({ summaryState: 'pending' }), only('criticalTasks.viewReadiness'))
+		).toMatchObject({
+			state: 'pending'
+		});
+		expect(
+			criticalTasksReadiness(inputs({ summaryState: 'failed' }), only('criticalTasks.viewReadiness'))
+		).toMatchObject({
 			state: 'failed',
 			subject: 'Critical Tasks readiness'
 		});

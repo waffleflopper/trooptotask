@@ -108,7 +108,7 @@
 			trainingSummary: projectedSummary?.trainingSummary ?? null,
 			ictlSummary: projectedSummary?.ictlSummary ?? null,
 			onboardingTrainingCompletions: projectedSummary?.onboardingTrainingCompletions ?? [],
-			summaryFailed: summary === null,
+			summaryState: summary ? 'ready' : summaryError ? 'failed' : 'pending',
 			taskings: shell?.org.disabledFeatures.includes('eventsAndTaskings')
 				? { status: 'off' }
 				: taskingsSource.stateFor(orgId),
@@ -117,9 +117,7 @@
 	}
 
 	const ctx = $derived(
-		dashboardBootstrap && (summaryData || summaryError)
-			? createDashboardScreenModel(toDashboardPageData(data, dashboardBootstrap, summaryData))
-			: null
+		dashboardBootstrap ? createDashboardScreenModel(toDashboardPageData(data, dashboardBootstrap, summaryData)) : null
 	);
 
 	async function refreshSummary() {

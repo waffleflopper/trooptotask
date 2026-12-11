@@ -228,6 +228,14 @@ describe('dashboard page server load', () => {
 			} as never);
 		}
 
+		it('starts the Critical Tasks summary without waiting for the bootstrap', async () => {
+			await loadAs('member');
+			await new Promise((resolve) => setTimeout(resolve, 0));
+
+			expect(fetchCriticalTasksDashboardSummaryMock).toHaveBeenCalledOnce();
+			expect(fetchDashboardTrainingSummaryMock).not.toHaveBeenCalled();
+		});
+
 		it.each(['owner', 'admin'] as const)('streams approvals and invitations to the %s', async (role) => {
 			readPendingApprovalsMock.mockResolvedValue([
 				{ kind: 'archive', count: 2, oldestCreatedAt: '2026-10-01T00:00:00Z' }

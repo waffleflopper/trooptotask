@@ -512,6 +512,7 @@
 	<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
 		<div class="overflow-hidden rounded-lg border bg-card">
 			<Table.Root
+				density="compact"
 				aria-label="{monthTitle} duty assignments"
 				scrollRegionLabel="{monthTitle} duty assignments"
 				containerClass="max-h-[calc(100dvh-15rem)] min-h-64 overflow-y-auto"
@@ -519,9 +520,9 @@
 			>
 				<Table.Header class="sticky top-0 z-10 bg-card shadow-[0_1px_0_var(--color-border)]">
 					<Table.Row class="bg-muted/40 hover:bg-muted/40">
-						<Table.Head scope="col" class="w-40 px-3 font-mono text-xs tracking-widest uppercase">Date</Table.Head>
+						<Table.Head scope="col" class="w-40 font-mono text-xs tracking-widest uppercase">Date</Table.Head>
 						{#each table.columns as column (column.type.id)}
-							<Table.Head scope="col" class="min-w-44 px-3 py-2">
+							<Table.Head scope="col" class="min-w-44">
 								<div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5">
 									<div class="row-span-2 flex">
 										<AssignmentCodeChip code={column.type.shortName} color={column.type.color} size="row" />
@@ -573,7 +574,7 @@
 							aria-current={row.today ? 'date' : undefined}
 							{@attach row.today ? scrollToToday : undefined}
 						>
-							<Table.Head scope="row" class="h-auto px-3 py-1.5 font-normal">
+							<Table.Head scope="row" class="h-auto font-normal">
 								<div class="flex items-baseline gap-2">
 									<span class="w-6 text-lg font-semibold tabular-nums">{row.day}</span>
 									<span class="font-mono text-[10px] tracking-wider text-muted-foreground uppercase">{row.weekday}</span
@@ -591,10 +592,7 @@
 							{#each row.cells as cell, index (cell.typeId)}
 								{@const column = table.columns[index]}
 								<Table.Cell
-									class={[
-										'px-2 py-1',
-										!loading && cell.conflict && 'border-l-2 border-l-destructive bg-destructive/10'
-									]}
+									class={!loading && cell.conflict ? 'border-l-2 border-l-destructive bg-destructive/10' : undefined}
 								>
 									{#if loading}
 										<Skeleton class="h-8 w-full" />

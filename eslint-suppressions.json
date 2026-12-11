@@ -270,7 +270,7 @@
       "count": 8
     },
     "shadcn/no-restyle": {
-      "count": 33
+      "count": 26
     }
   },
   "src/features/calendar/components/PersonnelNextDays.svelte": {
@@ -293,10 +293,10 @@
   },
   "src/features/calendar/components/RosterCountPanel.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 11
+      "count": 9
     },
     "shadcn/no-restyle": {
-      "count": 33
+      "count": 21
     }
   },
   "src/features/calendar/components/RosterFillForm.svelte": {
@@ -1153,7 +1153,7 @@
       "count": 1
     },
     "shadcn/no-restyle": {
-      "count": 12
+      "count": 9
     }
   },
   "src/features/organization/MemberNameSection.svelte": {
@@ -1414,7 +1414,7 @@
       "count": 5
     },
     "shadcn/no-restyle": {
-      "count": 4
+      "count": 3
     }
   },
   "src/features/personnel/components/roster/PersonnelRosterHeader.svelte": {
@@ -1792,7 +1792,7 @@
       "count": 2
     },
     "shadcn/no-restyle": {
-      "count": 35
+      "count": 22
     }
   },
   "src/features/training/components/TrainingTypeSheet.svelte": {
@@ -2054,10 +2054,10 @@
   },
   "src/lib/components/patterns/readiness-items/readiness-item-table.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 18
+      "count": 17
     },
     "shadcn/no-restyle": {
-      "count": 82
+      "count": 57
     },
     "shadcn/require-static-classes": {
       "count": 3
@@ -2515,7 +2515,7 @@
       "count": 4
     },
     "shadcn/no-restyle": {
-      "count": 22
+      "count": 20
     }
   },
   "src/routes/org/[orgId]/setup/[step]/SetupCalendarStep.svelte": {

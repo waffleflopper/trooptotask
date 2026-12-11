@@ -38,8 +38,8 @@
 </script>
 
 <Table.Row data-roster-editor={session.personnelId} class="bg-accent/10 hover:bg-accent/10">
-	<Table.Cell colspan={columnCount} class="p-0 whitespace-normal shadow-[inset_3px_0_0_0_var(--color-accent)]">
-		<div class="sticky left-2 w-[calc(100cqw-1rem)] min-w-0 px-4 pt-2 pb-4 md:pl-11">
+	<Table.Cell colspan={columnCount} class="whitespace-normal shadow-[inset_3px_0_0_0_var(--color-accent)]">
+		<div class="sticky left-2 w-[calc(100cqw-1rem)] min-w-0 px-2 pb-2 md:pl-9">
 			<InlineEditRow.Root
 				editing
 				variant="row"

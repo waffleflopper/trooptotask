@@ -7,6 +7,8 @@ import Head from './table-head.svelte';
 import Header from './table-header.svelte';
 import Row from './table-row.svelte';
 
+export { cellPadding, type TableDensity } from './table-density.js';
+
 export {
 	Root,
 	Body,

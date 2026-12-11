@@ -24,8 +24,7 @@
 
 	const COLLAPSED_ROWS = 10;
 	const TRACK_NAMES = { all: null, weekday: 'Weekdays', weekend: 'Weekends & holidays' } as const;
-	const headClass =
-		'h-8 py-0 px-[5px] font-mono text-[9.5px] font-normal tracking-wider text-muted-foreground uppercase';
+	const headClass = 'font-mono text-[9.5px] font-normal tracking-wider text-muted-foreground uppercase';
 
 	const type = $derived(types.find((candidate) => candidate.id === typeId));
 	let expanded = $derived.by(() => {
@@ -100,6 +99,7 @@
 		{#each standings as standing (standing.track)}
 			{@const trackName = TRACK_NAMES[standing.track]}
 			<Table.Root
+				density="compact"
 				aria-label="{type?.name ?? 'Duty'} roster{trackName ? `, ${trackName}` : ''}"
 				scrollRegionLabel="{type?.name ?? 'Duty'} roster{trackName ? `, ${trackName}` : ''}"
 				class="table-fixed"
@@ -107,8 +107,8 @@
 			>
 				<Table.Header class="sticky top-0 z-10 bg-card shadow-[0_1px_0_var(--color-border)]">
 					<Table.Row class="bg-muted hover:bg-muted">
-						<Table.Head scope="col" class={[headClass, 'pl-3.5']}>{trackName ?? 'Up next'}</Table.Head>
-						<Table.Head scope="col" class={[headClass, 'w-[72px] pr-3.5 text-right']}>Count</Table.Head>
+						<Table.Head scope="col" class={headClass}>{trackName ?? 'Up next'}</Table.Head>
+						<Table.Head scope="col" class={[headClass, 'w-[72px] text-right']}>Count</Table.Head>
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
@@ -116,7 +116,7 @@
 						{@const person = personById.get(entry.personId)}
 						{@const today = roster.todayAssignee === entry.personId}
 						<Table.Row class={['h-[38px]', entry.effect && 'text-muted-foreground']}>
-							<Table.Head scope="row" class="h-auto py-0 pr-1 pl-3.5 font-normal break-words whitespace-normal">
+							<Table.Head scope="row" class="h-auto font-normal break-words whitespace-normal">
 								<span class="flex items-baseline gap-[5px]">
 									{#if person?.rank}
 										<span class="font-mono text-[10px] text-muted-foreground uppercase">{person.rank}</span>
@@ -124,7 +124,7 @@
 									<span class={entry.effect ? '' : 'font-medium'}>{person?.lastName ?? 'Outside your roster'}</span>
 								</span>
 							</Table.Head>
-							<Table.Cell class="py-0 pr-3.5 pl-[5px] text-right font-mono text-[11px] tabular-nums">
+							<Table.Cell class="text-right font-mono text-[11px] tabular-nums">
 								{#if entry.effect}
 									<span
 										title="{entry.effect.reason}, count {entry.effect.code === 'A' ? 'holds' : 'runs'}"

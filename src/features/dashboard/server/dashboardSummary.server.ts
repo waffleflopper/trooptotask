@@ -114,17 +114,20 @@ async function summarize(
 
 export function fetchDashboardSummary(
 	ctx: DashboardSummaryContext,
-	workspace: Pick<DashboardBootstrap, 'personnel' | 'trainingTypes' | 'activeOnboardings'>,
+	bootstrap: PromiseLike<Pick<DashboardBootstrap, 'personnel' | 'trainingTypes' | 'activeOnboardings'>>,
 	asOf: string,
 	timeZone: string
 ): Promise<DashboardPageSummaryData> {
 	return summarize(
 		ctx,
-		async () => ({
-			personnel: workspace.personnel,
-			trainingTypes: workspace.trainingTypes.filter((type) => !type.archivedAt),
-			onboardingPersonnelIds: workspace.activeOnboardings.map((packet) => packet.personnelId)
-		}),
+		async () => {
+			const workspace = await bootstrap;
+			return {
+				personnel: workspace.personnel,
+				trainingTypes: workspace.trainingTypes.filter((type) => !type.archivedAt),
+				onboardingPersonnelIds: workspace.activeOnboardings.map((packet) => packet.personnelId)
+			};
+		},
 		asOf,
 		timeZone
 	);

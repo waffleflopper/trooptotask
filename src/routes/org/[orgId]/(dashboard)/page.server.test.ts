@@ -228,6 +228,14 @@ describe('dashboard page server load', () => {
 			} as never);
 		}
 
+		it('starts the Critical Tasks summary without waiting for the bootstrap', async () => {
+			await loadAs('member');
+			await new Promise((resolve) => setTimeout(resolve, 0));
+
+			expect(fetchCriticalTasksDashboardSummaryMock).toHaveBeenCalledOnce();
+			expect(fetchDashboardTrainingSummaryMock).not.toHaveBeenCalled();
+		});
+
 		it.each(['owner', 'admin'] as const)('streams approvals and invitations to the %s', async (role) => {
 			readPendingApprovalsMock.mockResolvedValue([
 				{ kind: 'archive', count: 2, oldestCreatedAt: '2026-10-01T00:00:00Z' }
@@ -378,6 +386,36 @@ describe('dashboard page server load', () => {
 			ictlSummary: expect.objectContaining({ hasActiveTasks: true })
 		});
 		expect(fetchDashboardTrainingSummaryMock).not.toHaveBeenCalled();
+	});
+
+	it('leaves no unhandled rejection when the workspace fails for a viewer without Training', async () => {
+		const unhandled: unknown[] = [];
+		const record = (reason: unknown) => unhandled.push(reason);
+		process.on('unhandledRejection', record);
+		createRequestDashboardSummaryContextMock.mockReturnValue(withLane('training', 'none'));
+		const workspace = Promise.reject(new Error('Workspace unavailable'));
+		workspace.catch(() => undefined);
+		streamDashboardWorkspaceMock.mockResolvedValueOnce({
+			...createReadyAppShellRouteData({ orgId: ORG_ID, role: 'member' }),
+			dashboard: { data: workspace }
+		});
+
+		try {
+			const result = await load({
+				params: { orgId: ORG_ID },
+				locals: {},
+				cookies: easternViewer,
+				depends: vi.fn(),
+				parent: () => {
+					throw new Error('Must not run ancestors');
+				}
+			} as never);
+			await expect(result.summary).resolves.toMatchObject({ trainingSummary: null });
+			await new Promise((resolve) => setTimeout(resolve, 0));
+		} finally {
+			process.off('unhandledRejection', record);
+		}
+		expect(unhandled).toEqual([]);
 	});
 
 	it('keeps packets out of the page summary for a Personnel and Training viewer without Onboarding', async () => {

@@ -73,7 +73,7 @@ const inputs: DashboardInputs = {
 		},
 		trainingSummary: null,
 		ictlSummary: null,
-		summaryFailed: false,
+		summaryState: 'ready',
 		onboardingTrainingCompletions: []
 	}
 };

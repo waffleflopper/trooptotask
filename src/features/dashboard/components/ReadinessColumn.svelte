@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { readinessBandTone } from '$lib/components/patterns/readiness-band';
+	import { Skeleton } from '$lib/components/ui/skeleton';
 	import type { ReadinessColumn, ReadinessTone } from '../sections/dashboardSections';
 
 	let { column }: { column: ReadinessColumn } = $props();
@@ -66,6 +67,16 @@
 			</div>
 		{/if}
 		<p class="flex-1 text-sm leading-5 text-secondary-foreground">{column.note}</p>
+	{:else if column.state === 'pending'}
+		<p class="sr-only">Loading {column.subject}</p>
+		<div class="flex h-12 items-end gap-2" aria-hidden="true">
+			<Skeleton class="h-12 w-24" />
+			<Skeleton class="mb-0.5 h-3 w-14" />
+		</div>
+		<Skeleton class="h-2 w-full shrink-0" aria-hidden="true" />
+		<p class="flex-1 text-sm leading-5" aria-hidden="true">
+			<span class="animate-pulse rounded-md bg-muted box-decoration-clone text-transparent">{column.placeholder}</span>
+		</p>
 	{:else}
 		<p class="flex-1 rounded-md border border-dashed px-4 py-3 text-sm text-muted-foreground">
 			Couldn't load {column.subject}. Reload the page to try again.

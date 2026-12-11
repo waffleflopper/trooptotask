@@ -5,7 +5,7 @@ import { trainingReadinessBand, type BriefingBand } from '$features/training/con
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { formatDayMonth, parseDate } from '$lib/utils/dates';
 import type { DashboardInputs } from './dashboardInputs';
-import type { ReadinessSource, ReadinessTone } from './dashboardSections';
+import type { ReadinessColumn, ReadinessSource, ReadinessTone } from './dashboardSections';
 import { LOSS_LABEL, orgPath } from './needsYouSources';
 import { hasOnboardingTemplate } from './setupChecks';
 
@@ -21,6 +21,19 @@ const TONE_BY_BAND = {
 	none: 'good'
 } as const satisfies Record<BriefingBand, ReadinessTone>;
 
+function unloadedColumn(
+	inputs: DashboardInputs,
+	canRead: boolean,
+	column: Pick<ReadinessColumn, 'id' | 'title' | 'link'> & { subject: string; placeholder: string }
+): ReadinessColumn | null {
+	const { summaryState } = inputs.page;
+	return canRead && summaryState !== 'ready' ? { ...column, state: summaryState } : null;
+}
+
+function trainingGoalNote(goal: number): string {
+	return `Goal ${goal}%. Missing required training, or training expired or in its Expiring window, makes a Soldier not current. Exempt training doesn't count.`;
+}
+
 function percentOf(part: number, whole: number): number {
 	return Math.max(0, Math.floor((part * 100) / whole));
 }
@@ -32,10 +45,13 @@ export const trainingReadiness: ReadinessSource = (inputs, access) => {
 		title: 'Training',
 		link: { label: 'Training reports', href: `${orgPath(inputs)}/training/reports` }
 	};
+	const goal = inputs.page.dashboard.data.trainingReadinessGoalPercent;
 	if (!summary) {
-		return inputs.page.summaryFailed && access.can(training.viewRecords)
-			? { ...column, state: 'failed', subject: 'Training currency' }
-			: null;
+		return unloadedColumn(inputs, access.can(training.viewRecords), {
+			...column,
+			subject: 'Training currency',
+			placeholder: `0 Soldiers expired, 0 missing training and 0 expiring. Alpha is lowest at 0%. ${trainingGoalNote(goal)}`
+		});
 	}
 
 	const total = inputs.personnel.length;
@@ -47,7 +63,6 @@ export const trainingReadiness: ReadinessSource = (inputs, access) => {
 	const missing = summary.missingPersonnelCount;
 	const expiring = delinquent - expired - missing;
 	const current = Math.max(0, total - delinquent);
-	const goal = inputs.page.dashboard.data.trainingReadinessGoalPercent;
 
 	const sentences: string[] = [];
 	const counts = [
@@ -65,9 +80,7 @@ export const trainingReadiness: ReadinessSource = (inputs, access) => {
 	else sentences.push(counts.length > 0 ? `${counts.join(', ')} and ${last}.` : `${last}.`);
 	const lowest = lowestGroupCurrency(inputs, delinquentByGroup);
 	if (lowest && lowest.percent < 100) sentences.push(`${lowest.name} is lowest at ${lowest.percent}%.`);
-	sentences.push(
-		`Goal ${goal}%. Missing required training, or training expired or in its Expiring window, makes a Soldier not current. Exempt training doesn't count.`
-	);
+	sentences.push(trainingGoalNote(goal));
 
 	return {
 		...column,
@@ -118,9 +131,11 @@ export const criticalTasksReadiness: ReadinessSource = (inputs, access) => {
 		link: { label: 'Critical tasks', href: `${orgPath(inputs)}/critical-tasks` }
 	};
 	if (!summary) {
-		return inputs.page.summaryFailed && access.can(criticalTasks.viewReadiness)
-			? { ...column, state: 'failed', subject: 'Critical Tasks readiness' }
-			: null;
+		return unloadedColumn(inputs, access.can(criticalTasks.viewReadiness), {
+			...column,
+			subject: 'Critical Tasks readiness',
+			placeholder: '0 of 0 Soldiers below the 70% threshold; 0 tasks lapse within 60 days.'
+		});
 	}
 
 	const total = summary.soldiersBelowThresholdTotal;

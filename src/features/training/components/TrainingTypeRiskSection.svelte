@@ -19,12 +19,12 @@
 
 <ReportWorkspace.Section variant="briefing" eyebrow="What · by training type" title="Already gone vs. about to go">
 	{#snippet actions()}
-		<ul class="flex flex-wrap gap-4 font-mono text-[11px] text-muted-foreground" aria-label="Type risk legend">
+		<ul class="flex flex-wrap gap-4 font-mono text-xs text-muted-foreground" aria-label="Type risk legend">
 			<li class="flex items-center gap-1.5">
-				<span class="size-2 rounded-[2px] bg-destructive" aria-hidden="true"></span>Not ready
+				<span class="size-2 rounded-sm bg-destructive" aria-hidden="true"></span>Not ready
 			</li>
 			<li class="flex items-center gap-1.5">
-				<span class="size-2 rounded-[2px] bg-warning" aria-hidden="true"></span>Lapses by {horizonEndLabel}
+				<span class="size-2 rounded-sm bg-warning" aria-hidden="true"></span>Lapses by {horizonEndLabel}
 			</li>
 		</ul>
 	{/snippet}
@@ -36,9 +36,9 @@
 	>
 		<Table.Header>
 			<Table.Row
-				class="h-7 border-border text-left font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground hover:bg-transparent"
+				class="h-7 border-border text-left eyebrow hover:bg-transparent"
 			>
-				<Table.Head scope="col" class="h-7 w-28 sm:w-[150px]">Type</Table.Head>
+				<Table.Head scope="col" class="h-7 w-28 sm:w-37.5">Type</Table.Head>
 				<Table.Head scope="col" class="h-7">Records</Table.Head>
 				<Table.Head scope="col" class="h-7 w-16 text-right sm:w-20">Not ready</Table.Head>
 				<Table.Head scope="col" class="h-7 w-16 text-right sm:w-20">By {horizonEndLabel}</Table.Head>
@@ -49,7 +49,7 @@
 				<Table.Row class="border-border hover:bg-transparent">
 					<Table.Head
 						scope="row"
-						class="h-auto font-body text-sm font-normal whitespace-normal [overflow-wrap:anywhere]"
+						class="h-auto font-body text-sm font-normal whitespace-normal wrap-anywhere"
 					>
 						{risk.name}
 					</Table.Head>
@@ -57,10 +57,10 @@
 						{#if scale > 0}
 							<div class="flex h-3.5 gap-px" aria-hidden="true">
 								{#if risk.notReady > 0}
-									<span class="rounded-[1px] bg-destructive" style:width={share(risk.notReady)}></span>
+									<span class="rounded-sm bg-destructive" style:width={share(risk.notReady)}></span>
 								{/if}
 								{#if risk.lapsing > 0}
-									<span class="rounded-[1px] bg-warning" style:width={share(risk.lapsing)}></span>
+									<span class="rounded-sm bg-warning" style:width={share(risk.lapsing)}></span>
 								{/if}
 							</div>
 						{/if}
@@ -68,7 +68,7 @@
 					</Table.Cell>
 					<Table.Cell
 						class={[
-							'text-right font-mono text-[13px] font-medium',
+							'text-right font-mono text-xs font-medium',
 							risk.notReady > 0 ? 'text-danger-foreground' : 'text-muted-foreground'
 						]}
 					>
@@ -76,7 +76,7 @@
 					</Table.Cell>
 					<Table.Cell
 						class={[
-							'text-right font-mono text-[13px] font-semibold',
+							'text-right font-mono text-xs font-semibold',
 							risk.lapsing > 0 ? 'text-warning-foreground' : 'text-muted-foreground'
 						]}
 					>

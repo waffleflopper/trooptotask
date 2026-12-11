@@ -192,7 +192,7 @@
 		<AppDialog.Header>
 			{#if editor}
 				<p
-					class="flex items-center gap-1.5 font-mono text-[0.6875rem] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
+					class="flex items-center gap-1.5 eyebrow"
 				>
 					<button
 						type="button"
@@ -213,7 +213,7 @@
 				</AppDialog.Description>
 			{:else}
 				<p
-					class="font-mono text-[0.6875rem] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
+					class="eyebrow"
 				>
 					Training
 				</p>
@@ -252,7 +252,7 @@
 
 					<section aria-labelledby="view-in-heading" class="flex flex-col">
 						<div
-							class="flex items-baseline justify-between border-b border-foreground pb-2 font-mono text-[0.6875rem] font-medium tracking-[0.08em] text-muted-foreground uppercase"
+							class="flex items-baseline justify-between border-b border-foreground pb-2 eyebrow"
 						>
 							<h3 id="view-in-heading">In this view · {checked.length}</h3>
 							<span>Left to right</span>
@@ -272,7 +272,7 @@
 									<Field.Label for="view-type-{type.id}" class="min-w-0 flex-1 truncate text-sm">
 										{type.name}
 									</Field.Label>
-									<span class="font-mono text-[0.6875rem] tracking-[0.08em] text-muted-foreground uppercase">
+									<span class="eyebrow">
 										{getColumnIntervalLabel(type)}
 									</span>
 								</ReorderItem>
@@ -284,7 +284,7 @@
 						<section aria-labelledby="view-out-heading" class="flex flex-col">
 							<h3
 								id="view-out-heading"
-								class="border-b border-border pb-2 font-mono text-[0.6875rem] font-medium tracking-[0.08em] text-muted-foreground uppercase"
+								class="border-b border-border pb-2 eyebrow"
 							>
 								Not in this view · {unchecked.length}
 							</h3>
@@ -295,7 +295,7 @@
 										<Field.Label for="view-type-{type.id}" class="min-w-0 flex-1 truncate text-sm">
 											{type.name}
 										</Field.Label>
-										<span class="font-mono text-[0.6875rem] tracking-[0.08em] text-muted-foreground uppercase">
+										<span class="eyebrow">
 											{getColumnIntervalLabel(type)}
 										</span>
 									</li>
@@ -338,7 +338,7 @@
 			<AppDialog.Body class="flex flex-col gap-4">
 				<div bind:this={listRoot} class="flex flex-col gap-4">
 					<div class="flex items-center justify-between gap-3">
-						<p class="font-mono text-[0.6875rem] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+						<p class="eyebrow">
 							Saved views · {views.length}
 						</p>
 						{#if canMutate}
@@ -365,7 +365,7 @@
 									>
 										<span class="min-w-0 flex-1">
 											<span class="block truncate text-sm font-semibold text-foreground">{view.name}</span>
-											<span class="block text-[13px] text-muted-foreground">{viewSummary(view)}</span>
+											<span class="block text-sm text-muted-foreground">{viewSummary(view)}</span>
 										</span>
 										{#if canMutate}
 											<ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

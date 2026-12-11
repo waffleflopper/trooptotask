@@ -234,9 +234,9 @@
 
 {#snippet section(heading: string, aside?: string)}
 	<div class="flex items-baseline justify-between gap-3">
-		<h3 class="font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">{heading}</h3>
+		<h3 class="eyebrow">{heading}</h3>
 		{#if aside}
-			<p class="font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">{aside}</p>
+			<p class="eyebrow">{aside}</p>
 		{/if}
 	</div>
 {/snippet}
@@ -329,7 +329,7 @@
 						<Field.Root>
 							<div class="flex items-baseline justify-between">
 								<Field.Label for="type-description">Description</Field.Label>
-								<span class="text-[13px] text-muted-foreground">Optional</span>
+								<span class="text-sm text-muted-foreground">Optional</span>
 							</div>
 							<Input
 								id="type-description"
@@ -418,7 +418,7 @@
 									></span>
 								</div>
 								<p
-									class="flex flex-wrap justify-between gap-x-4 gap-y-1 font-mono text-[11px] tracking-[0.06em] text-muted-foreground uppercase"
+									class="flex flex-wrap justify-between gap-x-4 gap-y-1 eyebrow"
 								>
 									<span>Done {formatDayMonthYear(timeline.done)}</span>
 									<span>

@@ -96,7 +96,7 @@
 		>
 			<span class="flex size-4 shrink-0 items-center justify-center" aria-hidden="true">
 				{#if section === 'needs-action'}
-					<span class={['size-3 rounded-[2px]', markerClass]}></span>
+					<span class={['size-3 rounded-sm', markerClass]}></span>
 				{:else if section === 'current'}
 					<CheckIcon class="size-4 text-muted-foreground" />
 				{:else}
@@ -104,7 +104,7 @@
 				{/if}
 			</span>
 			<span class="grid min-w-0 gap-0.5">
-				<span class={['text-[0.9375rem] break-words', section === 'not-required' && 'text-muted-foreground']}>
+				<span class={['text-sm break-words', section === 'not-required' && 'text-muted-foreground']}>
 					{type.name}
 				</span>
 				{#if section === 'needs-action'}
@@ -114,7 +114,7 @@
 				{/if}
 			</span>
 			{#if expanded && section === 'needs-action'}
-				<span class="ml-auto shrink-0 font-mono text-[0.6875rem] tracking-[0.08em] text-muted-foreground uppercase">
+				<span class="ml-auto shrink-0 eyebrow">
 					{getColumnIntervalLabel(type)}
 				</span>
 			{/if}

@@ -236,7 +236,7 @@
 				{#if !isExempt}
 					<section class="grid gap-3 rounded-lg border border-border bg-muted/30 p-4 sm:grid-cols-2">
 						<div class="grid gap-1">
-							<span class="font-mono text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+							<span class="eyebrow font-semibold">
 								Expiration
 							</span>
 							<span class="text-sm font-semibold text-foreground">
@@ -248,7 +248,7 @@
 							</span>
 						</div>
 						<div class="grid gap-1">
-							<span class="font-mono text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+							<span class="eyebrow font-semibold">
 								Status
 							</span>
 							<TrainingStatusBadge status={previewStatus.status} />

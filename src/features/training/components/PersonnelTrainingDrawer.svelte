@@ -266,7 +266,7 @@
 							<Field.Root>
 								<div class="flex justify-between">
 									<Field.Label for="training-drawer-certificate">Certificate</Field.Label>
-									<span class="text-[13px] text-muted-foreground">Optional</span>
+									<span class="text-sm text-muted-foreground">Optional</span>
 								</div>
 								<Input
 									id="training-drawer-certificate"
@@ -281,7 +281,7 @@
 						<Field.Root>
 							<div class="flex justify-between">
 								<Field.Label for="training-drawer-notes">Notes</Field.Label>
-								<span class="text-[13px] text-muted-foreground">Optional</span>
+								<span class="text-sm text-muted-foreground">Optional</span>
 							</div>
 							<Textarea
 								id="training-drawer-notes"

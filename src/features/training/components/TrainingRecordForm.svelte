@@ -139,11 +139,11 @@
 	{@render header?.()}
 	<Field.Root class={['gap-1.5', header && 'border-t border-border pt-3']}>
 		<div class="flex items-center justify-between gap-2">
-			<Field.Label for="{uid}-date" class="font-mono text-[0.6875rem] tracking-[0.08em] uppercase">
+			<Field.Label for="{uid}-date" class="eyebrow">
 				{kind === 'cardDate' ? 'Expires on' : 'Completed'}
 			</Field.Label>
 			{#if kind !== 'cardDate' && date === today}
-				<span class="font-mono text-[0.625rem] tracking-[0.08em] text-muted-foreground uppercase">Today</span>
+				<span class="eyebrow">Today</span>
 			{/if}
 		</div>
 		<DatePicker id="{uid}-date" bind:value={date} disabled={saving || busy} allowDeselect={dateOptional} />

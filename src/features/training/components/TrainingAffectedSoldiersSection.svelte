@@ -105,7 +105,7 @@
 >
 	{#snippet actions()}
 		<div class="flex items-center gap-2">
-			<span class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">Rows per page</span>
+			<span class="eyebrow">Rows per page</span>
 			<ToggleGroup.Root
 				type="single"
 				size="sm"
@@ -130,7 +130,7 @@
 			{#if pending}<span class="text-muted-foreground">{summary ? ' ' : ''}{pending}</span>{/if}
 		</p>
 		{#if range}
-			<p class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">{range}</p>
+			<p class="eyebrow">{range}</p>
 		{/if}
 	</div>
 

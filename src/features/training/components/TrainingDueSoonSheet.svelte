@@ -43,7 +43,7 @@
 	<AppDialog.Content presentation="sheet">
 		<AppDialog.Header>
 			<p
-				class="font-mono text-[0.6875rem] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
+				class="eyebrow"
 			>
 				Training
 			</p>

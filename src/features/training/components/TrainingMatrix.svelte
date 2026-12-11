@@ -451,7 +451,7 @@
 					</span>
 					<span class="truncate text-sm font-medium">{row.label}</span>
 					{#if tag}
-						<span class="shrink-0 rounded-sm border border-border px-1 font-mono text-[10px] text-muted-foreground">
+						<span class="shrink-0 rounded-sm border border-border px-1 font-mono text-xs text-muted-foreground">
 							{tag}
 						</span>
 					{/if}
@@ -463,7 +463,7 @@
 					</span>
 					<span class="truncate text-sm font-medium">{row.label}</span>
 					{#if tag}
-						<span class="shrink-0 rounded-sm border border-border px-1 font-mono text-[10px] text-muted-foreground">
+						<span class="shrink-0 rounded-sm border border-border px-1 font-mono text-xs text-muted-foreground">
 							{tag}
 						</span>
 					{/if}
@@ -519,7 +519,7 @@
 						{:else}
 							<span
 								class={[
-									'inline-flex h-4 min-w-5 items-center justify-center px-1 font-mono text-[10px]',
+									'inline-flex h-4 min-w-5 items-center justify-center px-1 font-mono text-xs',
 									trainingMatrixCellClass(item.status, display.matrixColorAll)
 								]}
 								aria-hidden="true">{item.sample}</span
@@ -551,7 +551,7 @@
 							<Button
 								variant="ghost"
 								size="none"
-								class="gap-2 font-mono text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase"
+								class="gap-2 eyebrow"
 								onclick={() => table.toggleSort('name')}
 							>
 								<span>Personnel<span aria-hidden="true">{sortIndicator('name')}</span></span>
@@ -581,7 +581,7 @@
 											{column.label}<span aria-hidden="true">{sortIndicator(column.id)}</span>
 										</span>
 									</span>
-									<span class="font-mono text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase">
+									<span class="eyebrow">
 										{getColumnIntervalLabel(column.meta.type)}
 									</span>
 								</Button>

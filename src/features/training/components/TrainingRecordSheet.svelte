@@ -347,7 +347,7 @@
 						{#if section.items.length > 0}
 							<section aria-label={section.label}>
 								<div class="flex items-baseline justify-between pb-1">
-									<h3 class="font-mono text-[0.6875rem] tracking-[0.08em] text-muted-foreground uppercase">
+									<h3 class="eyebrow">
 										{section.label} · {section.items.length}
 									</h3>
 									{#if section.id === 'needs-action' && sheet.recordableToday.length > 0}
@@ -361,7 +361,7 @@
 											Record all {sheet.recordableToday.length} today
 										</Button>
 									{:else if section.id === 'current'}
-										<span class="font-mono text-[0.6875rem] tracking-[0.08em] text-muted-foreground uppercase">
+										<span class="eyebrow">
 											Done · until
 										</span>
 									{/if}

@@ -450,26 +450,26 @@
 					<ReportWorkspace.Section variant="briefing" title="Bottom line">
 						<div class="flex flex-wrap items-end gap-x-5 gap-y-3">
 							<div>
-								<p class="font-heading text-[104px] leading-[88px] font-extrabold tracking-[-0.02em]">
+								<p class="font-heading text-display leading-22 font-extrabold tracking-tight">
 									{percentLabel(bottomLine.today)}
 								</p>
-								<p class="mt-2 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">Ready today</p>
-								<p class="font-mono text-[11px] text-muted-foreground">counted per training</p>
+								<p class="mt-2 eyebrow">Ready today</p>
+								<p class="font-mono text-xs text-muted-foreground">counted per training</p>
 							</div>
 							<div>
-								<p class={['font-heading text-[48px] leading-[44px] font-bold', tone(bottomLine.horizon)]}>
+								<p class={['font-heading text-display leading-11 font-bold', tone(bottomLine.horizon)]}>
 									<span aria-hidden="true">→</span>
 									<span class="sr-only"
 										>{bottomLine.horizon.percent === bottomLine.today.percent ? 'stays at' : 'falls to'}</span
 									>
 									{percentLabel(bottomLine.horizon)}
 								</p>
-								<p class="mt-2 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+								<p class="mt-2 eyebrow">
 									By {horizonEndLabel}
 								</p>
 							</div>
 						</div>
-						<p class="mt-6 font-body text-[17px] leading-[26px]">{bottomLine.sentence}</p>
+						<p class="mt-6 font-body text-xl leading-6.5">{bottomLine.sentence}</p>
 						<dl class="mt-6 border-t border-border text-sm" aria-label="Requirement counts">
 							<div class="flex h-9 items-center justify-between border-b border-border">
 								<dt>Ready</dt>
@@ -477,7 +477,7 @@
 							</div>
 							<div class="flex h-9 items-center justify-between border-b border-border">
 								<dt class="flex items-center gap-2">
-									<span class="size-2 rounded-[1px] bg-destructive" aria-hidden="true"></span>Not ready, expired
+									<span class="size-2 rounded-sm bg-destructive" aria-hidden="true"></span>Not ready, expired
 								</dt>
 								<dd class="font-mono font-semibold text-destructive">{bottomLine.expired}</dd>
 							</div>
@@ -487,7 +487,7 @@
 							</div>
 							<div class="flex h-9 items-center justify-between border-b border-border">
 								<dt class="flex items-center gap-2">
-									<span class="size-2 rounded-[1px] bg-warning" aria-hidden="true"></span>Lapse by {horizonEndLabel}
+									<span class="size-2 rounded-sm bg-warning" aria-hidden="true"></span>Lapse by {horizonEndLabel}
 								</dt>
 								<dd class="font-mono font-semibold">{bottomLine.lapsing}</dd>
 							</div>
@@ -529,7 +529,7 @@
 					{/snippet}
 
 					<div class="mb-3 flex items-center gap-2">
-						<span class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">Rows by</span>
+						<span class="eyebrow">Rows by</span>
 						<div class="min-w-0 flex-1">
 							<WorkspaceToolbar ariaLabel="Hot-spot grid controls" items={rowsByItems} />
 						</div>

@@ -221,7 +221,7 @@
 </script>
 
 {#snippet cellLabel(text: string)}
-	<span class="font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase sr-only @max-[58rem]:not-sr-only"
+	<span class="eyebrow sr-only @max-[58rem]:not-sr-only"
 		>{text}</span
 	>
 {/snippet}
@@ -306,7 +306,7 @@
 					</div>
 					<div class="col-start-2 flex flex-wrap gap-x-6 gap-y-1 text-sm @min-[58rem]:contents">
 						<span class="flex flex-wrap gap-x-2">{@render cellLabel('Renews')}{renews(type)}</span>
-						<span class="flex flex-wrap gap-x-2 font-mono text-[13px]">
+						<span class="flex flex-wrap gap-x-2 font-mono text-xs">
 							{@render cellLabel('Warns at')}{warnsAt(type)}
 						</span>
 						<span class="flex flex-wrap gap-x-2">
@@ -314,11 +314,11 @@
 						</span>
 					</div>
 					<div class="col-start-2 flex flex-wrap gap-x-6 gap-y-1 text-sm @min-[58rem]:contents">
-						<span class="flex gap-x-2 font-mono text-[13px] @min-[58rem]:justify-end">
+						<span class="flex gap-x-2 font-mono text-xs @min-[58rem]:justify-end">
 							{@render cellLabel('Applies to')}{personnel.filter((person) => isTrainingApplicable(type, person)).length} of
 							{personnel.length}
 						</span>
-						<span class="flex gap-x-2 font-mono text-[13px] @min-[58rem]:justify-end">
+						<span class="flex gap-x-2 font-mono text-xs @min-[58rem]:justify-end">
 							{@render cellLabel('Exempt')}{type.canBeExempted ? 'Allowed' : '—'}
 						</span>
 					</div>
@@ -326,7 +326,7 @@
 
 				<div class="overflow-hidden rounded-lg border bg-card">
 					<div
-						class="{GRID} border-b-2 border-foreground bg-muted/40 px-3 py-2.5 font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase @max-[58rem]:hidden"
+						class="{GRID} border-b-2 border-foreground bg-muted/40 px-3 py-2.5 eyebrow @max-[58rem]:hidden"
 						aria-hidden="true"
 					>
 						<span></span>

@@ -80,7 +80,7 @@
 </script>
 
 {#snippet eyebrow(text: string)}
-	<p class="font-mono text-[9.5px] leading-3 uppercase tracking-[0.08em] text-muted-foreground">{text}</p>
+	<p class="eyebrow">{text}</p>
 {/snippet}
 
 <article
@@ -90,19 +90,19 @@
 >
 	<section class="table w-full table-fixed" aria-label="Brief">
 		<header class="table-header-group break-inside-avoid">
-			<div class="mb-[18px] flex items-end justify-between gap-8 border-b-2 border-foreground pb-2.5">
+			<div class="mb-4.5 flex items-end justify-between gap-8 border-b-2 border-foreground pb-2.5">
 				<div class="flex min-w-0 flex-col gap-1">
 					{@render eyebrow('Training readiness brief')}
-					<h2 class="font-heading text-[30px] leading-[30px] font-bold tracking-[-0.01em] [overflow-wrap:anywhere]">
+					<h2 class="font-heading text-3xl leading-7.5 font-bold tracking-tight wrap-anywhere">
 						{report.organizationName}
 					</h2>
-					<p class="font-body text-[12.5px] leading-4">
+					<p class="font-body text-sm leading-4">
 						{count(bottomLine.soldierCount, 'soldier')} · as of {bottomLine.asOfLabel} · forecast through {horizonEnd}
 						({input.horizonDays} days) · goal {goal}%
 					</p>
 				</div>
 				<div
-					class="flex max-w-[430px] flex-col items-end gap-[3px] text-right font-mono text-[9px] leading-[13px] uppercase tracking-[0.04em]"
+					class="flex max-w-107.5 flex-col items-end gap-0.75 text-right eyebrow"
 				>
 					<p class="text-muted-foreground">
 						Filters · {filters.map(({ label, value }) => `${label} ${value}`).join(' · ')}
@@ -113,10 +113,10 @@
 		</header>
 
 		<div class="table-row-group">
-			<div class="flex flex-col gap-[18px]">
+			<div class="flex flex-col gap-4.5">
 				{#if !hasRequirements}
 					<div class="flex flex-col gap-1 py-6">
-						<h3 class="font-heading text-[19px] leading-[22px] font-semibold">
+						<h3 class="font-heading text-xl leading-5.5 font-semibold">
 							{#if !hasTypes}
 								{input.viewId ? 'This view has no required training types.' : 'No training types configured.'}
 							{:else}
@@ -125,7 +125,7 @@
 									: 'No applicable requirements.'}
 							{/if}
 						</h3>
-						<p class="font-body text-[12.5px] leading-[17px]">
+						<p class="font-body text-sm leading-4.25">
 							{#if !hasTypes}
 								{input.viewId ? 'Choose another view.' : 'Create training types first.'}
 							{:else}
@@ -135,36 +135,36 @@
 					</div>
 				{:else}
 					<div class="flex gap-9 break-inside-avoid">
-						<div class="flex min-w-[300px] flex-1 flex-col gap-2.5">
+						<div class="flex min-w-75 flex-1 flex-col gap-2.5">
 							{@render eyebrow('Bottom line')}
-							<div class="flex items-end gap-[18px]">
+							<div class="flex items-end gap-4.5">
 								<div class="flex flex-col gap-1">
-									<p class="font-heading text-[68px] leading-[58px] font-extrabold tracking-[-0.02em]">
+									<p class="font-heading text-display leading-14.5 font-extrabold tracking-tight">
 										{bottomLine.today.percent}%
 									</p>
-									<p class="font-mono text-[9px] leading-3 uppercase tracking-[0.08em] text-muted-foreground">
+									<p class="eyebrow">
 										Ready today
 									</p>
 								</div>
 								<div class="flex flex-col gap-1">
-									<p class="font-heading text-[34px] leading-8 font-bold">
+									<p class="font-heading text-3xl leading-8 font-bold">
 										<span aria-hidden="true">→</span>
 										<span class="sr-only"
 											>{bottomLine.horizon.percent === bottomLine.today.percent ? 'stays at' : 'falls to'}</span
 										>
 										{bottomLine.horizon.percent}%
 									</p>
-									<p class="font-mono text-[9px] leading-3 uppercase tracking-[0.08em] text-muted-foreground">
+									<p class="eyebrow">
 										By {bottomLine.horizonEndLabel}, if no one renews
 									</p>
 								</div>
 							</div>
-							<p class="font-body text-[12.5px] leading-[17px]">{bottomLine.sentence}</p>
-							<dl class="border-t border-foreground font-body text-[12px] leading-4" aria-label="Requirement counts">
+							<p class="font-body text-sm leading-4.25">{bottomLine.sentence}</p>
+							<dl class="border-t border-foreground font-body text-xs leading-4" aria-label="Requirement counts">
 								{#each counts as item, index (item.label)}
 									<div
 										class={[
-											'flex h-[22px] items-center justify-between border-b',
+											'flex h-5.5 items-center justify-between border-b',
 											index === counts.length - 1 ? 'border-foreground' : 'border-border'
 										]}
 									>
@@ -173,7 +173,7 @@
 									</div>
 								{/each}
 							</dl>
-							<p class="font-mono text-[9px] leading-[13px] text-muted-foreground">
+							<p class="font-mono text-xs leading-3.25 text-muted-foreground">
 								Counts are requirements: {count(bottomLine.today.applicable, 'applicable soldier × training-type pair')}
 								across {count(bottomLine.soldierCount, 'soldier')}. Percentages are ready ÷ applicable requirements, not
 								soldiers.
@@ -183,11 +183,11 @@
 						<div class="flex min-w-0 flex-[0_1_630px] flex-col gap-1.5">
 							<div class="flex items-baseline justify-between gap-4">
 								{@render eyebrow(`Forecast · next ${input.horizonDays} days`)}
-								<p class="text-right font-mono text-[9px] leading-3 text-muted-foreground">
+								<p class="text-right font-mono text-xs leading-3 text-muted-foreground">
 									Line: % ready if no one renews · Bars: requirements lapsing each week
 								</p>
 							</div>
-							<h3 class="font-heading text-[19px] leading-[22px] font-semibold">
+							<h3 class="font-heading text-xl leading-5.5 font-semibold">
 								{bottomLine.scopeName} readiness if no one renews
 							</h3>
 							<TrainingPrintForecast
@@ -198,7 +198,7 @@
 								<div class="mt-2">
 									<div class="flex items-baseline justify-between gap-4">
 										{@render eyebrow('What · worst first')}
-										<p class="text-right font-mono text-[9px] leading-3 text-muted-foreground">
+										<p class="text-right font-mono text-xs leading-3 text-muted-foreground">
 											Top {worstFirst.length} of {count(briefing.typeRisk.length, 'type')} by not ready + lapsing · every
 											type is on the matrix
 										</p>
@@ -209,14 +209,14 @@
 									>
 										<colgroup>
 											<col class="w-5" />
-											<col class="w-[330px]" />
+											<col class="w-82.5" />
 											<col />
 											<col class="w-16" />
 											<col class="w-16" />
 										</colgroup>
 										<thead>
 											<tr
-												class="border-b border-foreground font-mono text-[9px] leading-3 uppercase tracking-[0.06em] text-muted-foreground [&>th]:pb-1 [&>th]:font-normal"
+												class="border-b border-foreground eyebrow [&>th]:pb-1 [&>th]:font-normal"
 											>
 												<th scope="col" class="text-left">#</th>
 												<th scope="col" class="text-left">Type</th>
@@ -228,10 +228,10 @@
 										<tbody>
 											{#each worstFirst as risk, index (risk.typeId)}
 												<tr class="border-b border-border">
-													<td class="py-0.5 font-heading text-[13px] font-extrabold">{index + 1}</td>
+													<td class="py-0.5 font-heading text-sm font-extrabold">{index + 1}</td>
 													<th
 														scope="row"
-														class="py-0.5 pr-3 text-left font-body text-[12px] leading-4 font-normal [overflow-wrap:anywhere]"
+														class="py-0.5 pr-3 text-left font-body text-xs leading-4 font-normal wrap-anywhere"
 													>
 														{risk.name}
 													</th>
@@ -245,8 +245,8 @@
 															{/if}
 														</div>
 													</td>
-													<td class="py-0.5 text-right font-mono text-[12px] font-semibold">{risk.notReady}</td>
-													<td class="py-0.5 text-right font-mono text-[12px]">{risk.lapsing}</td>
+													<td class="py-0.5 text-right font-mono text-xs font-semibold">{risk.notReady}</td>
+													<td class="py-0.5 text-right font-mono text-xs">{risk.lapsing}</td>
 												</tr>
 											{/each}
 										</tbody>
@@ -263,9 +263,9 @@
 						<div class="flex items-baseline justify-between gap-4">
 							<div class="flex items-baseline gap-3">
 								{@render eyebrow('Focus')}
-								<h3 class="font-heading text-[19px] leading-[22px] font-semibold">Where training time buys the most</h3>
+								<h3 class="font-heading text-xl leading-5.5 font-semibold">Where training time buys the most</h3>
 							</div>
-							<p class="text-right font-mono text-[9px] leading-3 text-muted-foreground">
+							<p class="text-right font-mono text-xs leading-3 text-muted-foreground">
 								What-if outcomes use the same {bottomLine.horizonEndLabel} forecast. Counts: requirements · unique soldiers.
 							</p>
 						</div>
@@ -273,20 +273,20 @@
 							<ol class="flex gap-7">
 								{#each briefing.focus.areas as area, index (area.key)}
 									<li class="flex min-w-0 flex-1 gap-2.5">
-										<span class="w-5 shrink-0 font-heading text-[28px] leading-[26px] font-extrabold" aria-hidden="true"
+										<span class="w-5 shrink-0 font-heading text-3xl leading-6.5 font-extrabold" aria-hidden="true"
 											>{index + 1}</span
 										>
 										<div class="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-											<h4 class="font-heading text-[16px] leading-[18px] font-semibold [overflow-wrap:anywhere]">
+											<h4 class="font-heading text-sm leading-4.5 font-semibold wrap-anywhere">
 												{area.title}
 											</h4>
-											<p class="font-body text-[12px] leading-4">{area.body}</p>
+											<p class="font-body text-xs leading-4">{area.body}</p>
 											<p
-												class="border border-foreground px-[7px] py-[3px] font-mono text-[9.5px] leading-[13px] tracking-[0.03em]"
+												class="border border-foreground px-1.75 py-0.75 font-mono text-xs leading-3.25 tracking-wide"
 											>
 												{area.whatIf.chip}
 											</p>
-											<p class="font-mono text-[9.5px] leading-3 text-muted-foreground">
+											<p class="font-mono text-xs leading-3 text-muted-foreground">
 												{count(area.requirementCount, 'requirement')} · {count(
 													area.soldierCount,
 													'soldier'
@@ -297,7 +297,7 @@
 								{/each}
 							</ol>
 						{:else}
-							<p class="font-body text-[12.5px] leading-[17px]">{briefing.focus.emptyMessage}</p>
+							<p class="font-body text-sm leading-4.25">{briefing.focus.emptyMessage}</p>
 						{/if}
 					</section>
 				{/if}

@@ -81,7 +81,7 @@
 	<div class="flex items-center gap-2">
 		<Button
 			variant="ghost"
-			size="icon-xs"
+			size="icon-sm"
 			class="-ml-1"
 			aria-label="Back to sign-in rosters"
 			disabled={draft.saving}
@@ -193,8 +193,8 @@
 							{@const ranks = rankShortcuts[shortcut.key]}
 							{@const selected = ranks.length > 0 && ranks.every((rank) => draft.filter.ranks.includes(rank))}
 							<Button
-								size="xs"
-								variant={selected ? 'secondary' : 'outline'}
+								size="sm"
+								variant={selected ? 'default' : 'outline'}
 								aria-pressed={selected}
 								disabled={ranks.length === 0}
 								onclick={() => draft.toggleRanks(ranks)}

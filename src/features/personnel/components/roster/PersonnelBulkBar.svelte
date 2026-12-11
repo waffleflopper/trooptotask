@@ -371,7 +371,7 @@
 	<Button
 		type="button"
 		variant="ghost"
-		size="icon-lg"
+		size="icon"
 		aria-label="Clear selection"
 		title="Clear selection (Esc)"
 		onclick={onclear}

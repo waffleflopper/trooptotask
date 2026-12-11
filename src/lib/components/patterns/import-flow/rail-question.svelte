@@ -112,7 +112,7 @@
 		<div class="flex items-center gap-2 text-sm">
 			<CheckIcon class="size-4 text-success-foreground" aria-hidden="true" />
 			<span class="min-w-0 flex-1 truncate">{answered}</span>
-			<Button variant="ghost" size="xs" onclick={() => void settle(null)}>Change</Button>
+			<Button variant="ghost" size="sm" onclick={() => void settle(null)}>Change</Button>
 		</div>
 	{:else}
 		{#if accepts.kind === 'fill'}

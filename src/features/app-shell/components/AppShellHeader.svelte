@@ -696,7 +696,7 @@
 									{#if localUnreadCount > 0}
 										<Button
 											variant="ghost"
-											size="xs"
+											size="sm"
 											onclick={markAllNotificationsRead}
 											disabled={notificationsWriting || !notificationsLoaded}>Mark all read</Button
 										>

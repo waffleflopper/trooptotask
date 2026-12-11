@@ -11,7 +11,7 @@
 		cancelLabel?: string;
 		alternateLabel?: string;
 		onAlternate?: () => void | Promise<void>;
-		variant?: 'destructive' | 'default' | 'secondary';
+		variant?: 'destructive' | 'default';
 		disabled?: boolean;
 		loading?: boolean;
 		onConfirm: () => void | Promise<void>;

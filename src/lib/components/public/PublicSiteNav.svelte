@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { cn } from '$lib/utils';
-	import PublicButton from './PublicButton.svelte';
+	import { Button } from '$lib/components/ui/button';
 	import { monoLabel, pageGutter } from './layout';
 
 	interface Props {
@@ -51,12 +51,12 @@
 
 			<div class="flex shrink-0 items-center gap-4 sm:gap-6">
 				{#if signedIn}
-					<PublicButton href={resolve('/dashboard?show=all')} size="sm">Dashboard</PublicButton>
+					<Button href={resolve('/dashboard?show=all')} variant="accent" size="lg">Dashboard</Button>
 				{:else}
 					<a href={resolve('/auth/login')} class={cn(monoLabel, linkClass, 'text-chrome-text hover:text-chrome-accent')}
 						>Sign In</a
 					>
-					<PublicButton href={resolve('/auth/request-access')} size="sm">Request Access</PublicButton>
+					<Button href={resolve('/auth/request-access')} variant="accent" size="lg">Request Access</Button>
 				{/if}
 			</div>
 		</div>

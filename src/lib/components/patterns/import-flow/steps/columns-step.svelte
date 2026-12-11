@@ -145,7 +145,7 @@
 						/>
 						<Button
 							variant="ghost"
-							size="xs"
+							size="sm"
 							aria-pressed={index === previewIndex}
 							onclick={() => (chosenPreview = index)}
 						>
@@ -229,7 +229,7 @@
 									{:else if rowIndex < HEADER_SCAN_ROWS}
 										<Button
 											variant="ghost"
-											size="xs"
+											size="sm"
 											class="font-mono text-muted-foreground"
 											aria-label="Use row {rowIndex + 1} as the header"
 											onclick={() => session.setHeaderRow(previewIndex, rowIndex)}

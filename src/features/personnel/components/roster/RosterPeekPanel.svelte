@@ -187,7 +187,7 @@
 {#snippet failed(what: string, section: RosterPeekSection)}
 	<div class="flex items-center justify-between gap-3 rounded-[4px] border border-dashed px-3 py-2">
 		<p class="text-sm text-muted-foreground">Couldn't load {what}.</p>
-		<Button type="button" variant="outline" size="xs" onclick={() => ctx.peek.retry(person.id, section)}>Retry</Button>
+		<Button type="button" variant="outline" size="sm" onclick={() => ctx.peek.retry(person.id, section)}>Retry</Button>
 	</div>
 {/snippet}
 
@@ -297,7 +297,7 @@
 				{:else if sections.identity.state === 'failed'}
 					<span class="flex items-center gap-2 text-sm text-muted-foreground">
 						Couldn't load contact details.
-						<Button type="button" variant="outline" size="xs" onclick={() => ctx.peek.retry(person.id, 'identity')}
+						<Button type="button" variant="outline" size="sm" onclick={() => ctx.peek.retry(person.id, 'identity')}
 							>Retry</Button
 						>
 					</span>
@@ -336,7 +336,7 @@
 						{#if attention.unchecked.length > 0}
 							<div class="flex items-center justify-between gap-3 rounded-[4px] border border-dashed px-3 py-2">
 								<p class="text-sm text-muted-foreground">Couldn't check {attention.unchecked.join(', ')}.</p>
-								<Button type="button" variant="outline" size="xs" onclick={() => ctx.peek.retry(person.id, 'attention')}
+								<Button type="button" variant="outline" size="sm" onclick={() => ctx.peek.retry(person.id, 'attention')}
 									>Retry</Button
 								>
 							</div>

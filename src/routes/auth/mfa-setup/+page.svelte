@@ -1,5 +1,6 @@
 <script lang="ts">
-	import AuthButton from '$features/identity/AuthButton.svelte';
+	import { Button } from '$lib/components/ui/button';
+	import { Spinner } from '$lib/components/ui/spinner';
 	import AuthNotice from '$features/identity/AuthNotice.svelte';
 	import AuthShell from '$features/identity/AuthShell.svelte';
 	import CodeField from '$features/identity/CodeField.svelte';
@@ -158,10 +159,10 @@
 		: [{ prompt: 'Not ready yet?', label: 'Cancel setup', onclick: cancel, disabled: operation !== 'idle' }]}
 >
 	{#if enabled}
-		<AuthButton type="button" onclick={leave}>Back to security</AuthButton>
+		<Button type="button" variant="accent" size="lg" class="w-full" onclick={leave}>Back to security</Button>
 	{:else if setup.status === 'failed'}
 		<AuthNotice tone="error" message={setup.message} />
-		<AuthButton type="button" onclick={start}>Try again</AuthButton>
+		<Button type="button" variant="accent" size="lg" class="w-full" onclick={start}>Try again</Button>
 	{:else}
 		{#if formError}
 			<AuthNotice tone="error" message={formError} />
@@ -221,13 +222,19 @@
 					void verify();
 				}}
 			/>
-			<AuthButton
-				disabled={code.length !== 6 || setup.status !== 'ready' || operation === 'cancelling'}
-				loading={operation === 'verifying'}
-				loadingLabel="Verifying..."
+			<Button
+				variant="accent"
+				size="lg"
+				type="submit"
+				class="w-full"
+				disabled={code.length !== 6 ||
+					setup.status !== 'ready' ||
+					operation === 'cancelling' ||
+					operation === 'verifying'}
+				aria-busy={operation === 'verifying' || undefined}
 			>
-				Verify and turn on
-			</AuthButton>
+				{#if operation === 'verifying'}<Spinner />Verifying...{:else}Verify and turn on{/if}
+			</Button>
 		</form>
 	{/if}
 </AuthShell>

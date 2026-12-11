@@ -1,5 +1,5 @@
 <script lang="ts">
-	import PublicButton from '../PublicButton.svelte';
+	import { Button } from '$lib/components/ui/button';
 	import PublicHeading from '../PublicHeading.svelte';
 	import { body, monoLabel, pageGutter } from '../layout';
 
@@ -32,7 +32,7 @@
 					<a href="#platform" class={[monoLabel, 'text-chrome-text underline decoration-1 underline-offset-[6px]']}>
 						SEE IT WORK
 					</a>
-					<PublicButton href={action.href}>{action.label}</PublicButton>
+					<Button href={action.href} variant="accent" size="lg">{action.label}</Button>
 				</div>
 			</div>
 		</div>

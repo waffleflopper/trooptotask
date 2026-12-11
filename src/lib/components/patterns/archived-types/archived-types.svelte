@@ -96,7 +96,7 @@
 						<div class="ml-auto flex shrink-0 items-center gap-2">
 							{#if count === 0}
 								<Button
-									variant="ghost-destructive"
+									variant="destructive"
 									size="sm"
 									disabled={restoringId !== null}
 									aria-label="Delete {type.name}"

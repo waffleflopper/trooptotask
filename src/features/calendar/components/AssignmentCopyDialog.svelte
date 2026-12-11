@@ -148,7 +148,7 @@
 				<Alert.Root variant="destructive">
 					<Alert.Description>The assignments to copy could not be loaded.</Alert.Description>
 					<Alert.Action>
-						<Button variant="destructive" size="xs" onclick={source.onRetry}>Retry</Button>
+						<Button variant="destructive" size="sm" onclick={source.onRetry}>Retry</Button>
 					</Alert.Action>
 				</Alert.Root>
 			{:else if plan}

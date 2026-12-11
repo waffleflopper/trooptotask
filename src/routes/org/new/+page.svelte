@@ -3,7 +3,8 @@
 	import { page } from '$app/state';
 	import { onDestroy, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
-	import AuthButton from '$features/identity/AuthButton.svelte';
+	import { Button } from '$lib/components/ui/button';
+	import { Spinner } from '$lib/components/ui/spinner';
 	import AuthField from '$features/identity/AuthField.svelte';
 	import AuthNotice from '$features/identity/AuthNotice.svelte';
 	import AuthShell from '$features/identity/AuthShell.svelte';
@@ -101,14 +102,18 @@
 			/>
 		</div>
 
-		<AuthButton
+		<Button
 			bind:ref={createButton}
+			variant="accent"
+			size="lg"
+			type="submit"
+			class="w-full"
 			disabled={!data.emailConfirmed}
-			{loading}
-			holdFocus
-			loadingLabel={nameDraft.trim() ? `Creating ${nameDraft.trim()}` : 'Creating...'}
+			aria-disabled={loading ? 'true' : undefined}
+			aria-busy={loading || undefined}
 		>
-			Create and start setup
-		</AuthButton>
+			{#if loading}<Spinner />{nameDraft.trim() ? `Creating ${nameDraft.trim()}` : 'Creating...'}{:else}Create and start
+				setup{/if}
+		</Button>
 	</form>
 </AuthShell>

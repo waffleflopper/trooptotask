@@ -596,7 +596,7 @@
 								{#if onRecordClass}
 									<Button
 										variant="ghost"
-										size="icon-xs"
+										size="icon-sm"
 										class="absolute right-0.5 bottom-0.5 text-muted-foreground"
 										aria-label="Record class for {column.label}"
 										title="Record class"

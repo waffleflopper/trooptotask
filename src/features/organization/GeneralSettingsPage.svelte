@@ -239,7 +239,7 @@
 						bind:ref={slugResetButton}
 						type="button"
 						variant="link"
-						size="xs"
+						size="sm"
 						class="-ml-2"
 						aria-disabled={workspace.slugLoading ? 'true' : undefined}
 						onclick={() => workspace.requestSlugClear()}>Reset to default</Button

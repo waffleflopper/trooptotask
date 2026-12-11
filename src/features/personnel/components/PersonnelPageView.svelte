@@ -765,7 +765,7 @@
 						{#if filterUnavailable}<span class="block">Filter unavailable.</span>{/if}
 					</Alert.Description>
 					<Alert.Action>
-						<Button type="button" variant="outline" size="xs" onclick={() => ctx.signals.reload()}>Reload</Button>
+						<Button type="button" variant="outline" size="sm" onclick={() => ctx.signals.reload()}>Reload</Button>
 					</Alert.Action>
 				</Alert.Root>
 			{/if}
@@ -774,7 +774,7 @@
 				<Alert.Root role="status">
 					<Alert.Description>Filter unavailable.</Alert.Description>
 					<Alert.Action>
-						<Button type="button" variant="outline" size="xs" onclick={() => showFilter(null)}>Clear filter</Button>
+						<Button type="button" variant="outline" size="sm" onclick={() => showFilter(null)}>Clear filter</Button>
 					</Alert.Action>
 				</Alert.Root>
 			{/if}
@@ -783,7 +783,7 @@
 				<Alert.Root role="status">
 					<Alert.Description>Loss warnings could not be loaded, so ETS and PCS flags are not shown.</Alert.Description>
 					<Alert.Action>
-						<Button type="button" variant="outline" size="xs" onclick={() => window.location.reload()}
+						<Button type="button" variant="outline" size="sm" onclick={() => window.location.reload()}
 							>Reload page</Button
 						>
 					</Alert.Action>

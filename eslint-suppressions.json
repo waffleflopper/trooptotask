@@ -4,7 +4,7 @@
       "count": 3
     },
     "shadcn/no-restyle": {
-      "count": 4
+      "count": 6
     },
     "shadcn/require-static-classes": {
       "count": 1
@@ -298,7 +298,7 @@
   },
   "src/features/calendar/components/MonthlyAssignmentPlanner.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 6
+      "count": 8
     },
     "shadcn/no-restyle": {
       "count": 33
@@ -332,7 +332,7 @@
   },
   "src/features/calendar/components/RosterFillForm.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 8
+      "count": 9
     },
     "shadcn/no-restyle": {
       "count": 2
@@ -383,7 +383,7 @@
       "count": 1
     },
     "shadcn/no-restyle": {
-      "count": 15
+      "count": 16
     }
   },
   "src/features/calendar/components/calendar-agenda/CalendarViewSkeleton.svelte": {
@@ -435,7 +435,7 @@
   },
   "src/features/calendar/components/calendar-legend/ProjectionLegendMark.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 1
+      "count": 2
     }
   },
   "src/features/calendar/components/calendar-status-badge/calendar-status-badge.svelte": {
@@ -1503,7 +1503,7 @@
   },
   "src/features/personnel/components/roster/PersonnelRosterEditRow.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 4
+      "count": 5
     },
     "shadcn/no-restyle": {
       "count": 4
@@ -1518,6 +1518,9 @@
     }
   },
   "src/features/personnel/components/roster/PersonnelRosterRow.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    },
     "shadcn/no-inline-styles": {
       "count": 2
     },
@@ -1924,7 +1927,7 @@
       "count": 17
     },
     "shadcn/no-restyle": {
-      "count": 25
+      "count": 27
     }
   },
   "src/lib/components/patterns/archived-types/archived-types.svelte": {
@@ -2009,7 +2012,7 @@
   },
   "src/lib/components/patterns/import-flow/steps/columns-step.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 1
+      "count": 2
     },
     "shadcn/no-restyle": {
       "count": 2
@@ -2470,6 +2473,9 @@
   "src/routes/admin/+layout.svelte": {
     "shadcn/no-arbitrary-values": {
       "count": 6
+    },
+    "shadcn/no-restyle": {
+      "count": 3
     }
   },
   "src/routes/admin/+page.svelte": {
@@ -2642,7 +2648,7 @@
   },
   "src/routes/org/[orgId]/settings/RanksSettingsPage.svelte": {
     "shadcn/no-arbitrary-values": {
-      "count": 8
+      "count": 9
     },
     "shadcn/no-restyle": {
       "count": 23

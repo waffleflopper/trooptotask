@@ -1,7 +1,8 @@
 <script lang="ts">
 	import AuthNotice from '$features/identity/AuthNotice.svelte';
 	import AuthShell from '$features/identity/AuthShell.svelte';
-	import AuthButton from '$features/identity/AuthButton.svelte';
+	import { Button } from '$lib/components/ui/button';
+	import { Spinner } from '$lib/components/ui/spinner';
 	import { onDestroy } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
@@ -114,7 +115,15 @@
 				<input type="hidden" name="type" value={validConfirmation.type} />
 				<input type="hidden" name="next" value={validConfirmation.next} />
 
-				<AuthButton {loading} loadingLabel="Confirming...">{submitLabel}</AuthButton>
+				<Button
+					variant="accent"
+					size="lg"
+					type="submit"
+					class="w-full"
+					disabled={loading}
+					aria-busy={loading || undefined}
+					>{#if loading}<Spinner />Confirming...{:else}{submitLabel}{/if}</Button
+				>
 			</form>
 		{:else}
 			<AuthNotice tone="error" title="Link unavailable" centered>
@@ -122,7 +131,7 @@
 				<p>Request access, renew your invite, or request a fresh password reset email.</p>
 			</AuthNotice>
 
-			<AuthButton href={resolve('/auth/login')}>Back to Sign In</AuthButton>
+			<Button href={resolve('/auth/login')} variant="accent" size="lg" class="w-full">Back to Sign In</Button>
 		{/if}
 	</div>
 </AuthShell>

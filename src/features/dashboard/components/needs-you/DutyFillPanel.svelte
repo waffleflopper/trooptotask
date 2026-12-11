@@ -410,7 +410,7 @@
 		<Alert.Root variant="destructive">
 			<Alert.Description>The duty picker did not load, so this day cannot be swapped yet.</Alert.Description>
 			<Alert.Action>
-				<Button type="button" variant="destructive" size="xs" onclick={loadPicker}>Try again</Button>
+				<Button type="button" variant="destructive" size="sm" onclick={loadPicker}>Try again</Button>
 			</Alert.Action>
 		</Alert.Root>
 	{/if}

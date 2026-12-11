@@ -125,7 +125,7 @@
 												{#if onDutyClick}
 													<Button
 														variant="ghost"
-														size="xs"
+														size="sm"
 														class={[
 															'h-auto min-h-6 max-w-full flex-wrap justify-start gap-1.5 py-0.5 whitespace-normal',
 															duty.conflict && 'bg-destructive/10 text-destructive-text'

@@ -24,9 +24,7 @@
 </script>
 
 {#snippet count(row: GroupStrengthRow)}
-	<span
-		class={['font-mono text-xs', row.belowFloor ? 'font-semibold text-accent-text' : 'text-secondary-foreground']}
-	>
+	<span class={['font-mono text-xs', row.belowFloor ? 'font-semibold text-accent-text' : 'text-secondary-foreground']}>
 		{row.available}/{row.assigned}<span class="sr-only"
 			>{row.belowFloor ? ' available, below the floor' : ' available'}</span
 		>
@@ -58,29 +56,31 @@
 					<li class="flex h-9.5 items-center gap-3.5 border-b border-border" data-band-level={row.level}>
 						{#if parent}
 							<Button
-								variant="cell"
+								variant="ghost"
 								size="none"
-								class="h-full w-37.5 shrink-0 justify-start gap-1.5 font-heading text-sm leading-5 font-bold uppercase"
+								class="h-full w-37.5 shrink-0 justify-start"
 								aria-expanded={open}
 								onclick={() => (open ? expanded.delete(row.id) : expanded.add(row.id))}
 							>
-								<span class="w-3 shrink-0 font-mono text-xs" aria-hidden="true">{open ? '▼' : '▶'}</span>
-								<span class="truncate">{row.name}</span>
+								<span class="flex min-w-0 items-center gap-1.5 font-heading text-sm leading-5 font-bold uppercase">
+									<span class="w-3 shrink-0 font-mono text-xs" aria-hidden="true">{open ? '▼' : '▶'}</span>
+									<span class="truncate">{row.name}</span>
+								</span>
 							</Button>
 						{:else}
 							<span
 								class={[
 									'shrink-0 truncate font-heading leading-5 uppercase',
-									nested ? 'w-37.5' : 'w-27.5',
+									nested ? 'w-37.5 pl-(--indent)' : 'w-27.5',
 									row.level === 0 || row.subtotal ? 'text-sm font-bold' : 'text-sm font-semibold'
 								]}
-								style:padding-left={nested ? `calc(${row.level}rem + 18px)` : undefined}>{row.name}</span
+								style:--indent={nested ? `calc(${row.level}rem + 18px)` : undefined}>{row.name}</span
 							>
 						{/if}
 						<span class="h-2 flex-1 bg-border" aria-hidden="true">
 							<span
-								class={['block h-full', row.belowFloor ? 'bg-accent-text' : 'bg-foreground']}
-								style:width="{row.percent}%"
+								class={['block h-full w-(--percent)', row.belowFloor ? 'bg-accent-text' : 'bg-foreground']}
+								style:--percent="{row.percent}%"
 							></span>
 						</span>
 						<span class="w-14 shrink-0 text-right">{@render count(row)}</span>
@@ -93,7 +93,6 @@
 				<Button
 					variant="link"
 					size="none"
-					class="underline"
 					aria-expanded={showAll}
 					aria-controls="{uid}-groups"
 					onclick={() => (showAll = !showAll)}

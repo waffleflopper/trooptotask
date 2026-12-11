@@ -204,7 +204,7 @@
 										</div>
 									{/each}
 								</div>
-								<Skeleton class="h-4 w-[80%]" />
+								<Skeleton class="h-4 w-4/5" />
 							</div>
 						{/if}
 					</div>
@@ -238,16 +238,16 @@
 							</div>
 						{:else}
 							<div
-								class="grid content-start gap-4.5"
-								style:min-height="var({FORECAST_HEIGHT_VARIABLE}, 0px)"
+								class="grid min-h-(--forecast-min-height) content-start gap-4.5"
+								style:--forecast-min-height="var({FORECAST_HEIGHT_VARIABLE}, 0px)"
 								aria-hidden="true"
 							>
-								<Skeleton class="h-7 w-[60%]" />
+								<Skeleton class="h-7 w-3/5" />
 								<div class="grid grid-cols-14 items-end gap-1.5 border-b border-border">
 									{#each { length: 14 }, index (index)}
 										<div class="grid gap-1.5 px-1.5 pt-2">
 											<Skeleton class="mx-auto h-5 w-5" />
-											<Skeleton class="h-32.75 w-full rounded-sm" />
+											<Skeleton class="h-32.75 w-full" />
 										</div>
 									{/each}
 								</div>
@@ -365,7 +365,7 @@
 									<Skeleton class="h-2 w-full" />
 									<div class="grid gap-1.5 py-0.5">
 										<Skeleton class="h-3.5 w-full" />
-										<Skeleton class="h-3.5 w-[70%]" />
+										<Skeleton class="h-3.5 w-7/10" />
 									</div>
 									<Skeleton class="h-3.5 w-24" />
 								</div>

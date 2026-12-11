@@ -366,9 +366,7 @@
 			{@const opening = picker?.status === 'loading' && swapping?.date === card.date}
 			<li>
 				{#if card.status === 'loading'}
-					<div
-						class="grid h-full content-start gap-1 rounded-md border border-border bg-background py-2.5 pr-2.5 pl-3"
-					>
+					<div class="grid h-full content-start gap-1 rounded-md border border-border bg-background py-2.5 pr-2.5 pl-3">
 						<span class="eyebrow">
 							{formatWeekdayDay(card.date)}
 						</span>
@@ -397,7 +395,7 @@
 	{#if byRoster && plan.status === 'error'}
 		<p role="alert" class="flex flex-wrap items-center gap-2 text-sm text-danger-foreground">
 			Roster counts could not be loaded.
-			<Button variant="link" class="h-auto px-0" disabled={retrying} onclick={tryAgain}>Try again</Button>
+			<Button variant="link" size="none" disabled={retrying} onclick={tryAgain}>Try again</Button>
 		</p>
 	{/if}
 	{#if swapFailure}
@@ -425,7 +423,6 @@
 			{#if rest.length > 0}
 				<Button
 					variant="link"
-					class="px-1.5"
 					href="/org/{inputs.page.orgId}/calendar/assignments"
 					disabled={swapsSaving > 0}
 					onclick={() => openCalendarAt(rest[0])}
@@ -434,12 +431,7 @@
 				</Button>
 			{/if}
 			<span class="flex items-center gap-3">
-				<Button
-					variant="ghost"
-					class="px-1.5 text-muted-foreground"
-					onclick={close}
-					disabled={saving || swapsSaving > 0}>Cancel</Button
-				>
+				<Button variant="ghost" onclick={close} disabled={saving || swapsSaving > 0}>Cancel</Button>
 				<Button data-needs-you-submit onclick={assignAll} aria-disabled={!canAssign} aria-busy={saving}>
 					{saving ? 'Assigning...' : `Assign all ${fillCount}`}
 				</Button>

@@ -66,8 +66,8 @@
 					<AppDialog.Title>Create tasking</AppDialog.Title>
 					<AppDialog.Description>Loading the groups and events to choose from.</AppDialog.Description>
 				</AppDialog.Header>
-				<AppDialog.Body class="grid content-start gap-4.5">
-					<div class="grid gap-4" aria-hidden="true">
+				<AppDialog.Body>
+					<div class="grid content-start gap-4" aria-hidden="true">
 						<Skeleton class="h-10 w-full" />
 						<Skeleton class="h-24 w-full" />
 						<Skeleton class="h-10 w-full" />

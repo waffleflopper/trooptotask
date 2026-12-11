@@ -32,13 +32,12 @@
 		data-setup-hint={hint.feature}
 	>
 		<span class="shrink-0 eyebrow">Admins only</span>
-		<p class="min-w-[min(100%,16rem)] flex-1 text-sm leading-5 text-secondary-foreground">{hint.message}</p>
+		<p class="min-w-0 grow basis-64 text-sm leading-5 text-secondary-foreground">{hint.message}</p>
 		<a href={hint.fix.href} class="{LINK} text-foreground">{hint.fix.label}</a>
 		<a href={hint.turnOff.href} class="{LINK} text-muted-foreground">{hint.turnOff.label}</a>
 		<Button
 			variant="ghost"
 			size="icon-sm"
-			class="text-muted-foreground"
 			aria-label="Dismiss the {FEATURE_SWITCHES[hint.feature].label} hint"
 			onclick={(event) => dismiss(event, hint.feature)}
 		>

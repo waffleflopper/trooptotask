@@ -23,12 +23,7 @@
 </script>
 
 <section class="grid grid-cols-[minmax(0,1fr)] gap-2.5 pt-4.5" aria-labelledby="dashboard-coming-and-going">
-	<h3
-		id="dashboard-coming-and-going"
-		class="eyebrow"
-	>
-		Coming and going · 7 days
-	</h3>
+	<h3 id="dashboard-coming-and-going" class="eyebrow">Coming and going · 7 days</h3>
 	{#if changes.length === 0}
 		<p class="border-t border-foreground py-3 text-sm text-muted-foreground">No one leaves or returns this week.</p>
 	{:else}
@@ -54,7 +49,7 @@
 		</ul>
 		{#if changes.length > PREVIEW && !showAll}
 			<div>
-				<Button variant="link" class="px-0 underline" onclick={expand}>
+				<Button variant="link" size="none" onclick={expand}>
 					All {changes.length} changes
 				</Button>
 			</div>

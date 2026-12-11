@@ -16,19 +16,14 @@
 		aria-labelledby="dashboard-taskings-on-track"
 		aria-busy={taskings.status === 'pending'}
 	>
-		<h3
-			id="dashboard-taskings-on-track"
-			class="eyebrow"
-		>
-			Taskings due · 7 days · on track
-		</h3>
+		<h3 id="dashboard-taskings-on-track" class="eyebrow">Taskings due · 7 days · on track</h3>
 		{#if taskings.status === 'pending'}
 			<div class="border-t border-foreground" aria-hidden="true">
 				{#each { length: 3 }, index (index)}
 					<div class="flex min-h-11.5 items-center gap-2.5 border-b border-border py-1.5">
 						<Skeleton class="h-3 w-12" />
 						<div class="grid flex-1 gap-1">
-							<Skeleton class="h-3.5 w-[70%]" />
+							<Skeleton class="h-3.5 w-7/10" />
 							<Skeleton class="h-3 w-24" />
 						</div>
 					</div>

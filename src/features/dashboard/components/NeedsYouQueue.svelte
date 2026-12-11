@@ -160,7 +160,7 @@
 	<div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border py-3 text-sm text-muted-foreground">
 		<p>Needs you is incomplete. {incompleteLabels.join(' and ')} items could not load.</p>
 		{#each failedLoads as load (load.label)}
-			<Button variant="link" class="px-0 underline" onclick={() => load.retry(updates)}>Try again</Button>
+			<Button variant="link" size="none" onclick={() => load.retry(updates)}>Try again</Button>
 		{/each}
 	</div>
 {/snippet}
@@ -169,7 +169,7 @@
 	{#each partialLoads as load (load.label)}
 		<p class="border-t border-border py-3 text-sm text-muted-foreground">
 			{load.unlisted} more {load.label} items are not listed.
-			<Button variant="link" class="h-auto px-0 underline" href={load.href}>Open Taskings</Button>
+			<Button variant="link" size="none" href={load.href}>Open Taskings</Button>
 		</p>
 	{/each}
 {/snippet}
@@ -270,16 +270,14 @@
 		{/each}
 		{#if queue.fold && !showAll}
 			<li class="flex min-h-12 items-center gap-4 border-b border-border pl-4.75">
-				<span
-					class="w-21 shrink-0 eyebrow font-semibold"
-				>
+				<span class="w-21 shrink-0 eyebrow font-semibold">
 					+{queue.fold.count} more
 				</span>
 				<span class="min-w-0 flex-1 truncate text-sm leading-4.5 text-muted-foreground">
 					{queue.fold.titles.join(' · ')}
 				</span>
 				<span class="pr-2">
-					<Button variant="link" class="px-0 underline" onclick={expand}>
+					<Button variant="link" size="none" onclick={expand}>
 						Show all {queue.ranked.length}
 					</Button>
 				</span>

@@ -19,8 +19,10 @@
 	const ROW = 22;
 	const GAP = 4;
 	const HEIGHT = LANE_ROWS * ROW + (LANE_ROWS - 1) * GAP;
+	const LANE_HEIGHT = `${HEIGHT + 9}px`;
+	const LANE_ROW = `${ROW}px`;
+	const LANE_ROW_TEMPLATE = `repeat(${LANE_ROWS}, ${ROW}px)`;
 	const focus = 'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
-	const chip = `flex shrink-0 items-center rounded-sm border border-dashed border-muted-foreground px-1 font-mono text-xs leading-none font-semibold text-foreground ${focus}`;
 
 	function titleBeside(mark: PlacedLaneMark): boolean {
 		return mark.kind === 'span' && mark.span < 3 && mark.room > 0 && mark.more.length === 0;
@@ -39,37 +41,44 @@
 	const titles = (marks: readonly ForecastLaneMark[]) => marks.map((mark) => mark.title).join(', ');
 </script>
 
-{#snippet more(lane: DashboardForecastLaneView, mark: PlacedLaneMark, className: string)}
+{#snippet more(lane: DashboardForecastLaneView, mark: PlacedLaneMark)}
 	<MarkerListPopover
 		label={`${counted(lane, mark.kind, mark.more.length, true)}: ${titles(mark.more)}`}
 		heading={counted(lane, mark.kind, mark.more.length + 1)}
 		items={listed(mark)}
-		class={className}
+		class="shrink-0"
 	>
 		+{mark.more.length}
 	</MarkerListPopover>
 {/snippet}
 
 {#each lanes as lane (lane.id)}
-	<div class="border-t border-border pt-2" style:height="{HEIGHT + 9}px" data-forecast-lane={lane.id}>
+	<div
+		class="h-(--lane-height) border-t border-border pt-2"
+		style:--lane-height={LANE_HEIGHT}
+		data-forecast-lane={lane.id}
+	>
 		{#if lane.read.state === 'ready' && lane.read.marks.length > 0}
 			<ul
-				class="grid gap-x-1.5"
-				style:row-gap="{GAP}px"
-				style:grid-template-columns="repeat({days.length}, minmax(0, 1fr))"
-				style:grid-template-rows="repeat({LANE_ROWS}, {ROW}px)"
+				class="grid grid-cols-(--lane-columns) grid-rows-(--lane-rows) gap-x-1.5 gap-y-1"
+				style:--lane-columns="repeat({days.length}, minmax(0, 1fr))"
+				style:--lane-rows={LANE_ROW_TEMPLATE}
 				aria-label={lane.label}
 			>
 				{#each lane.read.marks as mark (mark.id)}
 					{@const beside = titleBeside(mark)}
 					{@const columns = mark.span + (beside ? mark.room : 0)}
-					<li class="flex min-w-0 gap-1" style:grid-column="{mark.column} / span {columns}" style:grid-row={mark.row}>
+					<li
+						class="col-(--mark-column) row-(--mark-row) flex min-w-0 gap-1"
+						style:--mark-column="{mark.column} / span {columns}"
+						style:--mark-row={mark.row}
+					>
 						{#if mark.kind === 'span' && mark.span === 1 && mark.more.length > 0}
 							<MarkerListPopover
 								label={`${counted(lane, mark.kind, mark.more.length + 1)}: ${titles([mark, ...mark.more])}`}
 								heading={counted(lane, mark.kind, mark.more.length + 1)}
 								items={listed(mark)}
-								class="{chip} w-full justify-center"
+								class="w-full justify-center"
 							>
 								{mark.more.length + 1}
 							</MarkerListPopover>
@@ -83,13 +92,13 @@
 								<span
 									aria-hidden="true"
 									class={[
-										'block h-full shrink-0 truncate rounded-md px-2',
+										'block h-full w-(--mark-width) shrink-0 truncate rounded-md px-2',
 										mark.emphasis === 'strong' && 'bg-foreground font-semibold text-background',
 										mark.emphasis === 'quiet' && 'border border-border bg-muted text-muted-foreground italic',
 										mark.emphasis === 'cancelled' &&
 											'border border-dashed border-border text-muted-foreground line-through'
 									]}
-									style:width="calc((100% + 6px) * {mark.span / columns} - 6px)"
+									style:--mark-width="calc((100% + 6px) * {mark.span / columns} - 6px)"
 								>
 									{beside ? '' : mark.title}
 								</span>
@@ -106,7 +115,7 @@
 								{/if}
 							</a>
 							{#if mark.more.length > 0}
-								{@render more(lane, mark, chip)}
+								{@render more(lane, mark)}
 							{/if}
 						{:else}
 							<a
@@ -118,7 +127,7 @@
 								<span class="size-2.5 shrink-0 rotate-45 bg-foreground" aria-hidden="true"></span>
 							</a>
 							{#if mark.more.length > 0}
-								{@render more(lane, mark, `${chip} h-4 self-center px-0.5 text-xs`)}
+								{@render more(lane, mark)}
 							{/if}
 						{/if}
 					</li>
@@ -127,19 +136,17 @@
 		{:else if lane.read.state === 'ready'}
 			<p class="text-sm leading-5.5 text-muted-foreground">{lane.empty}</p>
 		{:else if lane.read.state === 'pending'}
-			<div class="grid" style:row-gap="{GAP}px" style:grid-auto-rows="{ROW}px" aria-busy="true">
-				<Skeleton class="h-full w-[45%]" aria-hidden="true" />
-				<Skeleton class="ml-[55%] h-full w-[30%]" aria-hidden="true" />
-				<Skeleton class="ml-[20%] h-full w-[50%]" aria-hidden="true" />
+			<div class="grid auto-rows-(--lane-row) gap-y-1" style:--lane-row={LANE_ROW} aria-busy="true">
+				<Skeleton class="h-full w-9/20" aria-hidden="true" />
+				<Skeleton class="ml-auto h-full w-3/10" aria-hidden="true" />
+				<Skeleton class="mx-auto h-full w-1/2" aria-hidden="true" />
 				<span class="sr-only">Loading {lane.label.toLowerCase()}</span>
 			</div>
 		{:else}
 			{@const retry = lane.read.retry}
 			<p class="flex flex-wrap items-center gap-x-2 text-sm leading-5.5 text-destructive-text">
 				{lane.label} could not load.
-				<Button variant="link" size="none" class="text-sm underline" onclick={() => retry(updates)}>
-					Try again
-				</Button>
+				<Button variant="link" size="none" onclick={() => retry(updates)}>Try again</Button>
 			</p>
 		{/if}
 	</div>

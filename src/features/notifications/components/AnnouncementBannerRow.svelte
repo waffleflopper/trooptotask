@@ -18,21 +18,20 @@
 	const variant = $derived(announcement.type === 'maintenance' ? 'destructive' : announcement.type);
 </script>
 
-<Alert.Root {variant} role={preview ? undefined : 'alert'} class="rounded-none border-x-0 border-t-0 px-0 py-0">
-	<div
-		class="mx-auto flex w-full max-w-420 flex-wrap items-start gap-3 px-4 py-3 sm:flex-nowrap sm:items-center sm:px-6"
-	>
-		<span class="mt-1 h-auto w-0.5 self-stretch rounded-full bg-current opacity-70 sm:mt-0"></span>
-		<div class="min-w-0 flex-1 text-sm leading-6">
-			<Alert.Title class="inline eyebrow font-semibold">
-				{announcement.title}
-			</Alert.Title>
-			<span class="mx-1 text-muted-foreground">-</span>
-			<Alert.Description class="inline text-sm text-current">
-				{announcement.message}
-			</Alert.Description>
+<div class="mx-auto grid w-full max-w-420 gap-2 px-4 py-2 sm:px-6">
+	<Alert.Root {variant} role={preview ? undefined : 'alert'}>
+		<div class="flex flex-wrap items-start gap-3 sm:flex-nowrap sm:items-center">
+			<div class="min-w-0 flex-1 text-sm leading-6">
+				<Alert.Title class="inline">
+					{announcement.title}
+				</Alert.Title>
+				<span class="mx-1 text-muted-foreground">-</span>
+				<Alert.Description class="inline">
+					{announcement.message}
+				</Alert.Description>
+			</div>
+			{@render action?.()}
 		</div>
-		{@render action?.()}
-	</div>
+	</Alert.Root>
 	{@render below?.()}
-</Alert.Root>
+</div>

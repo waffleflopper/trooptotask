@@ -189,7 +189,7 @@
 	{:else if picker === 'failed'}
 		<p role="alert" class="flex flex-wrap items-center gap-2 text-sm text-danger-foreground">
 			The roster could not be loaded.
-			<Button variant="link" class="h-auto px-0" onclick={load}>Try again</Button>
+			<Button variant="link" size="none" onclick={load}>Try again</Button>
 		</p>
 	{:else}
 		<ul class="flex flex-col gap-1.5 @lg/attention-row:flex-row" aria-label="People to pick" aria-busy="true">
@@ -219,10 +219,10 @@
 		{/if}
 		<div class="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
 			{#if (required ?? 0) > DRAWN_SLOTS}
-				<Button variant="link" class="px-1.5" {href}>Open the full picker</Button>
+				<Button variant="link" {href}>Open the full picker</Button>
 			{/if}
 			<span class="flex items-center gap-3">
-				<Button variant="ghost" class="px-1.5 text-muted-foreground" onclick={close} disabled={saving}>Cancel</Button>
+				<Button variant="ghost" onclick={close} disabled={saving}>Cancel</Button>
 				<Button data-needs-you-submit onclick={confirm} aria-disabled={!canConfirm} aria-busy={saving}>
 					{saving ? 'Confirming...' : confirmLabel(title, required, plan?.changed ?? 0)}
 				</Button>

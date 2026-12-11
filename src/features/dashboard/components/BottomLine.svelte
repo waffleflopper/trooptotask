@@ -24,8 +24,8 @@
 
 {#snippet swatch(statusTypeId: string)}
 	<span
-		class="size-2.5 shrink-0 rounded-sm"
-		style:background-color={statusById.get(statusTypeId)?.color}
+		class="size-2.5 shrink-0 rounded-sm bg-(--swatch)"
+		style:--swatch={statusById.get(statusTypeId)?.color}
 		aria-hidden="true"
 	></span>
 {/snippet}
@@ -44,16 +44,11 @@
 
 <div class="grid gap-4.5">
 	<div class="flex flex-wrap items-end gap-x-4 gap-y-2">
-		<span
-			class={[
-				'font-heading text-display leading-24 font-extrabold tracking-tight',
-				line.belowFloor ? 'text-accent-text' : 'text-foreground'
-			]}
-		>
+		<span class={['font-heading text-3xl font-extrabold', line.belowFloor ? 'text-accent-text' : 'text-foreground']}>
 			{line.available}
 		</span>
 		<div class="grid gap-1.5 pb-1">
-			<span class="font-heading text-3xl leading-7.5 font-bold text-muted-foreground">of {line.assigned}</span>
+			<span class="font-heading text-xl font-bold text-muted-foreground">of {line.assigned}</span>
 			<span class="eyebrow">Available · {line.percent}%</span>
 		</div>
 	</div>
@@ -63,13 +58,14 @@
 			{@const color = segment.statusTypeId === null ? undefined : statusById.get(segment.statusTypeId)?.color}
 			{#if line.mode === 'people'}
 				{#each { length: segment.count }, index (index)}
-					<span class={['flex-1 rounded-sm', color ? '' : 'bg-foreground']} style:background-color={color}></span>
+					<span class={['flex-1 rounded-sm', color ? 'bg-(--segment)' : 'bg-foreground']} style:--segment={color}
+					></span>
 				{/each}
 			{:else if segment.count > 0}
 				<span
-					class={['rounded-sm', color ? '' : 'bg-foreground']}
-					style:flex-grow={segment.count}
-					style:background-color={color}
+					class={['grow-(--segment-count) rounded-sm', color ? 'bg-(--segment)' : 'bg-foreground']}
+					style:--segment-count={segment.count}
+					style:--segment={color}
 				></span>
 			{/if}
 		{/each}
@@ -112,7 +108,6 @@
 				<Button
 					variant="link"
 					size="none"
-					class="underline"
 					aria-expanded={showAllNames}
 					aria-controls="{uid}-names"
 					onclick={() => (showAllNames = !showAllNames)}

@@ -24,7 +24,7 @@
 		<p class="flex flex-wrap items-baseline gap-x-2">
 			<span
 				class={[
-					'font-heading text-display leading-12.5 font-extrabold tracking-tight',
+					'font-heading text-3xl font-extrabold',
 					column.figureTone ? TEXT[column.figureTone] : 'text-foreground'
 				]}
 			>
@@ -46,7 +46,7 @@
 				aria-label={column.graphic.shares.map((share) => `${share.count} ${share.label}`).join(', ')}
 			>
 				{#each shares as share (share.label)}
-					<span class={['basis-0', FILL[share.tone]]} style:flex-grow={share.count}></span>
+					<span class={['grow-(--share) basis-0', FILL[share.tone]]} style:--share={share.count}></span>
 				{:else}
 					<span class="flex-1 bg-border"></span>
 				{/each}
@@ -56,8 +56,11 @@
 				<span class="h-0.5 flex-1 bg-border"></span>
 				{#each column.graphic.ticks as tick, index (tick.id)}
 					<span
-						class={['absolute top-0 h-2 w-0.75', index === 0 ? 'bg-foreground' : 'bg-muted-foreground']}
-						style:left="min({tick.offsetPercent}%, 100% - 3px)"
+						class={[
+							'absolute top-0 left-(--tick-left) h-2 w-0.75',
+							index === 0 ? 'bg-foreground' : 'bg-muted-foreground'
+						]}
+						style:--tick-left="min({tick.offsetPercent}%, 100% - 3px)"
 					></span>
 				{/each}
 			</div>

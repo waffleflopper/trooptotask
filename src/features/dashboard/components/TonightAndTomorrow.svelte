@@ -28,10 +28,9 @@
 				<tr class="h-11 border-b border-border">
 					<th scope="row" class="py-2 pr-2 text-left font-normal">
 						<span class="flex min-w-0 items-center gap-2">
-							<span class="size-2 shrink-0 rounded-sm" style:background-color={row.color} aria-hidden="true"></span>
-							<span
-								class="min-w-0 eyebrow wrap-break-word text-foreground"
-							>
+							<span class="size-2 shrink-0 rounded-sm bg-(--swatch)" style:--swatch={row.color} aria-hidden="true"
+							></span>
+							<span class="min-w-0 eyebrow wrap-break-word text-foreground">
 								{row.name}
 							</span>
 						</span>
@@ -42,10 +41,7 @@
 					>
 						{row.today ?? 'Open'}
 					</td>
-					<td
-						class="w-27.5 truncate py-2 text-sm leading-4.5 text-muted-foreground"
-						title={row.tomorrow ?? undefined}
-					>
+					<td class="w-27.5 truncate py-2 text-sm leading-4.5 text-muted-foreground" title={row.tomorrow ?? undefined}>
 						{row.tomorrow ?? 'Open'}
 					</td>
 				</tr>

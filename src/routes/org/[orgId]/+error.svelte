@@ -8,7 +8,7 @@
 	<title>Error {page.status} - Troop to Task</title>
 </svelte:head>
 
-<Empty.Root class="min-h-[60vh]">
+<Empty.Root class="min-h-96">
 	<Empty.Header>
 		<h1 class="text-display leading-none font-bold text-accent">{page.status}</h1>
 		<Empty.Description>

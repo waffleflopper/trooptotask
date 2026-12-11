@@ -22,8 +22,8 @@
 
 <span
 	class={[
-		'inline-flex max-w-full shrink-0 items-center rounded-full border font-mono text-[10px] leading-3 font-semibold tracking-[0.08em] uppercase',
-		size === 'sm' ? 'h-[18px] px-[7px]' : 'h-[22px] px-[9px]',
+		'inline-flex max-w-full shrink-0 items-center rounded-full border eyebrow font-semibold',
+		size === 'sm' ? 'h-4.5 px-1.75' : 'h-5.5 px-2.25',
 		organization ? 'border-foreground text-foreground' : 'border-border bg-muted text-foreground'
 	]}
 >

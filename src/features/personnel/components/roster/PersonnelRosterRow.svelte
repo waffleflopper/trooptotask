@@ -87,28 +87,28 @@
 
 <Table.Row
 	data-roster-row={person.id}
-	data-state={selected ? 'selected' : undefined}
+	data-state={selected || session || peeked || noteOpen ? 'selected' : undefined}
 	data-note-open={noteOpen || undefined}
 	data-peeked={peeked || undefined}
 	aria-current={peeked || undefined}
-	class={[
-		'group/row cursor-pointer data-[note-open]:bg-muted/50 data-[peeked]:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
-		session && 'border-b-0 bg-accent/10 hover:bg-accent/10'
-	]}
+	class="group/row cursor-pointer"
 	tabindex={tabbable ? 0 : -1}
 	aria-label={canOpen ? `Open ${name}` : name}
 	onclick={handleClick}
 	onkeydown={handleKeydown}
 	onfocusin={() => controls.focused(person.id)}
 >
-	{#each columns as column, index (column.key)}
+	{#each columns as column (column.key)}
 		<Table.Cell
 			class={[
-				DataTable.columnCellClass(column),
-				(session || peeked) && index === 0 && 'shadow-[inset_3px_0_0_0_var(--color-accent)]',
+				column.hiddenBelow === 'md' && 'max-md:hidden!',
+				column.hiddenBelow === '@3xl' && '@max-3xl/data-table:hidden!',
+				column.hiddenBelow === '@xl' && '@max-xl/data-table:hidden!',
+				column.hidden && 'hidden!',
+				column.width && 'w-(--column-width)',
 				column.key === 'name' && '@max-xl/data-table:w-full @max-xl/data-table:max-w-0'
 			]}
-			style={column.width ? `width: ${column.width}` : undefined}
+			style={column.width ? `--column-width: ${column.width}` : undefined}
 		>
 			{#if column.key === 'select'}
 				<DataTable.SelectionCheckbox
@@ -118,14 +118,14 @@
 				/>
 			{:else if column.key === 'status'}
 				{#if dot.kind === 'skeleton'}
-					<Skeleton class="size-2 rounded-full" />
+					<Skeleton class="size-2" />
 				{:else if dot.kind === 'present'}
 					<span class="block size-2 rounded-full bg-success" role="img" aria-label="Present today" title="Present today"
 					></span>
 				{:else if dot.kind === 'away'}
 					<span
-						class="block size-2 rounded-full"
-						style:background-color={dot.type.color}
+						class="block size-2 rounded-full bg-(--dot-color)"
+						style:--dot-color={dot.type.color}
 						role="img"
 						aria-label="{dot.type.name} today"
 						title="{dot.type.name} today"
@@ -153,7 +153,8 @@
 						{#if loss}
 							<Badge
 								variant={loss.triggerType === 'ETS' ? 'secondary' : 'outline'}
-								class="shrink-0 font-mono"
+								mono
+								class="shrink-0"
 								data-testid="loss-indicator-{person.id}"
 							>
 								{lossBadgeLabel(loss)}

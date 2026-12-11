@@ -25,15 +25,10 @@
 </script>
 
 <section class="flex flex-col gap-3.5 rounded-md border bg-muted p-5" aria-labelledby="evaluation-heading">
-	<h2
-		id="evaluation-heading"
-		class="font-mono text-[0.6875rem] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
-	>
-		Evaluation
-	</h2>
+	<h2 id="evaluation-heading" class="eyebrow">Evaluation</h2>
 	{#if evaluation}
 		<div class="flex flex-col gap-0.5">
-			<p class="font-heading text-[26px] leading-7 font-bold text-foreground">
+			<p class="font-heading text-3xl leading-7 font-bold text-foreground">
 				{[evaluation.reportTypeLabel, evaluation.evalType].filter(Boolean).join(' ')}
 			</p>
 			<p class="text-sm text-secondary-foreground">
@@ -48,7 +43,7 @@
 				max={EVALUATION_PHASE_COUNT}
 				aria-label={`Evaluation step ${evaluation.phase.step} of ${EVALUATION_PHASE_COUNT}`}
 			/>
-			<p class="text-[13px] leading-[18px] text-muted-foreground">
+			<p class="text-sm leading-4.5 text-muted-foreground">
 				{evaluation.phase.label} · step {evaluation.phase.step} of {EVALUATION_PHASE_COUNT}
 			</p>
 		</div>

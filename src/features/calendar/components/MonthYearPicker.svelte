@@ -112,7 +112,7 @@
 			<Button
 				bind:ref={monthButtons[i]}
 				variant={selected ? 'default' : 'ghost'}
-				class="h-auto px-1 py-2"
+				size="lg"
 				aria-current={selected ? 'true' : undefined}
 				onkeydown={(event) => handleMonthKeydown(event, i)}
 				onclick={() => onSelect(displayYear, i)}

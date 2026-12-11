@@ -124,59 +124,61 @@
 		<AppDialog.Header>
 			<AppDialog.Title>{title}</AppDialog.Title>
 		</AppDialog.Header>
-		<AppDialog.Body class="flex flex-col gap-4">
-			<p class="text-sm leading-6 text-muted-foreground">
-				{#if isSuspended}
-					This {type === 'org' ? 'organization' : 'user'} will regain access immediately after you confirm.
-				{:else}
-					This {type === 'org' ? 'organization' : 'user'} will lose access immediately after you confirm.
+		<AppDialog.Body>
+			<div class="flex flex-col gap-4">
+				<p class="text-sm leading-6 text-muted-foreground">
+					{#if isSuspended}
+						This {type === 'org' ? 'organization' : 'user'} will regain access immediately after you confirm.
+					{:else}
+						This {type === 'org' ? 'organization' : 'user'} will lose access immediately after you confirm.
+					{/if}
+				</p>
+
+				<Card.Root>
+					<Card.Header>
+						<Card.Description>{isSuspended ? 'Unsuspend' : 'Suspend'} target</Card.Description>
+						<Card.Title>{targetName}</Card.Title>
+					</Card.Header>
+				</Card.Root>
+
+				<Field.Root>
+					<Field.Label for="reason">{reasonRequired ? 'Reason' : 'Reason (optional)'}</Field.Label>
+					<Field.Control>
+						<Textarea
+							id="reason"
+							rows={3}
+							bind:value={reason}
+							placeholder="Internal note about why this action was taken..."
+							required={reasonRequired}
+							maxlength={500}
+							disabled={saving || saved || !!uncertain || reloading || steppingUp}
+						></Textarea>
+					</Field.Control>
+				</Field.Root>
+
+				{#if steppingUp}
+					<Alert.Root role="status">
+						<Alert.Description>
+							This action needs a fresh multi-factor check. Taking you to verify, then back to this page. Nothing has
+							been changed yet.
+						</Alert.Description>
+					</Alert.Root>
 				{/if}
-			</p>
 
-			<Card.Root>
-				<Card.Header>
-					<Card.Description>{isSuspended ? 'Unsuspend' : 'Suspend'} target</Card.Description>
-					<Card.Title>{targetName}</Card.Title>
-				</Card.Header>
-			</Card.Root>
+				{#if alreadySuspended}
+					<Alert.Root role="status">
+						<Alert.Description>
+							Another operator already suspended this unit. Their reason and time are kept; nothing was changed.
+						</Alert.Description>
+					</Alert.Root>
+				{/if}
 
-			<Field.Root>
-				<Field.Label for="reason">{reasonRequired ? 'Reason' : 'Reason (optional)'}</Field.Label>
-				<Field.Control>
-					<Textarea
-						id="reason"
-						rows={3}
-						bind:value={reason}
-						placeholder="Internal note about why this action was taken..."
-						required={reasonRequired}
-						maxlength={500}
-						disabled={saving || saved || !!uncertain || reloading || steppingUp}
-					></Textarea>
-				</Field.Control>
-			</Field.Root>
-
-			{#if steppingUp}
-				<Alert.Root role="status">
-					<Alert.Description>
-						This action needs a fresh multi-factor check. Taking you to verify, then back to this page. Nothing has been
-						changed yet.
-					</Alert.Description>
-				</Alert.Root>
-			{/if}
-
-			{#if alreadySuspended}
-				<Alert.Root role="status">
-					<Alert.Description>
-						Another operator already suspended this unit. Their reason and time are kept; nothing was changed.
-					</Alert.Description>
-				</Alert.Root>
-			{/if}
-
-			{#if errorMsg}
-				<Alert.Root variant="destructive">
-					<Alert.Description>{errorMsg}</Alert.Description>
-				</Alert.Root>
-			{/if}
+				{#if errorMsg}
+					<Alert.Root variant="destructive">
+						<Alert.Description>{errorMsg}</Alert.Description>
+					</Alert.Root>
+				{/if}
+			</div>
 		</AppDialog.Body>
 
 		<AppDialog.Footer>

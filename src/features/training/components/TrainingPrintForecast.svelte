@@ -8,7 +8,7 @@
 	const BAR_BASE = 176;
 	const BAR_MAX = 32;
 	const TICK_Y = 190;
-	const TICK_CHAR_PX = 9 * 0.6;
+	const TICK_CHAR_PX = 12 * 0.6;
 	const TICK_GAP = 10;
 
 	function utcMs(date: string): number {
@@ -119,12 +119,12 @@
 			x={band.labelX}
 			y={18}
 			text-anchor={band.anchor}
-			class="fill-foreground text-[9px] font-semibold uppercase tracking-[0.04em]">{band.label}</text
+			class="fill-foreground text-xs font-semibold uppercase tracking-wider">{band.label}</text
 		>
 	{/if}
 	{#each yTicks as tick (tick)}
 		<line x1={LEFT} x2={RIGHT} y1={y(tick)} y2={y(tick)} class="stroke-border" stroke-width="0.75" />
-		<text x={LEFT - 6} y={y(tick) + 3} text-anchor="end" class="fill-muted-foreground text-[9px]">{tick}%</text>
+		<text x={LEFT - 6} y={y(tick) + 3} text-anchor="end" class="fill-muted-foreground text-xs">{tick}%</text>
 	{/each}
 	<line
 		x1={LEFT}
@@ -134,14 +134,13 @@
 		class="stroke-foreground"
 		stroke-dasharray="4 3"
 	/>
-	<text x={LEFT + 8} y={y(forecast.goalPercent) + 12} class="fill-foreground text-[9px]"
-		>Goal {forecast.goalPercent}%</text
+	<text x={LEFT + 8} y={y(forecast.goalPercent) + 12} class="fill-foreground text-xs">Goal {forecast.goalPercent}%</text
 	>
 	<path d={line} fill="none" class="stroke-foreground" stroke-width="1.75" />
 	<circle cx={first.x} cy={first.y} r="3" class="fill-foreground" />
-	<text x={first.x + 6} y={first.y - 6} class="fill-foreground text-[10px] font-semibold">{first.percent}%</text>
+	<text x={first.x + 6} y={first.y - 6} class="fill-foreground text-xs font-semibold">{first.percent}%</text>
 	<circle cx={last.x} cy={last.y} r="3" class="fill-foreground" />
-	<text x={last.x + 5} y={last.y - 6} class="fill-foreground text-[10px] font-semibold">{last.percent}%</text>
+	<text x={last.x + 5} y={last.y - 6} class="fill-foreground text-xs font-semibold">{last.percent}%</text>
 	{#each bars as bar (bar.key)}
 		<rect
 			x={bar.x}
@@ -151,18 +150,15 @@
 			class={bar.emphasized ? 'fill-foreground' : 'fill-(--training-print-bar)'}
 		/>
 		{#if bar.lapses > 0}
-			<text
-				x={bar.x + bar.width / 2}
-				y={BAR_BASE - bar.height - 3}
-				text-anchor="middle"
-				class="fill-foreground text-[8.5px]">{bar.lapses}</text
+			<text x={bar.x + bar.width / 2} y={BAR_BASE - bar.height - 3} text-anchor="middle" class="fill-foreground text-xs"
+				>{bar.lapses}</text
 			>
 		{/if}
 	{/each}
 	<line x1={LEFT} x2={RIGHT} y1={BAR_BASE} y2={BAR_BASE} class="stroke-foreground" stroke-width="0.75" />
-	<text x={LEFT - 6} y={BAR_BASE - 12} text-anchor="end" class="fill-muted-foreground text-[8.5px]">lapses</text>
-	<text x={LEFT - 6} y={BAR_BASE - 2} text-anchor="end" class="fill-muted-foreground text-[8.5px]">/ wk</text>
+	<text x={LEFT - 6} y={BAR_BASE - 12} text-anchor="end" class="fill-muted-foreground text-xs">lapses</text>
+	<text x={LEFT - 6} y={BAR_BASE - 2} text-anchor="end" class="fill-muted-foreground text-xs">/ wk</text>
 	{#each ticks as tick (tick.date)}
-		<text x={tick.x} y={TICK_Y} text-anchor={tick.anchor} class="fill-muted-foreground text-[9px]">{tick.label}</text>
+		<text x={tick.x} y={TICK_Y} text-anchor={tick.anchor} class="fill-muted-foreground text-xs">{tick.label}</text>
 	{/each}
 </svg>

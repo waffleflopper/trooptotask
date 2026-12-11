@@ -45,7 +45,7 @@
 	}
 </script>
 
-<div class="mx-auto flex max-w-[1600px] min-w-0 flex-col gap-4 px-4 py-4 sm:px-6 sm:pb-6" data-print-report="da6">
+<div class="mx-auto flex max-w-400 min-w-0 flex-col gap-4 px-4 py-4 sm:px-6 sm:pb-6" data-print-report="da6">
 	<div class="print:hidden">
 		<CalendarPeriodNavigation
 			view="month"
@@ -69,13 +69,13 @@
 							{/each}
 						</ToggleGroup.Root>
 					{:else}
-						<Skeleton class="h-8 w-24 rounded-lg" aria-hidden="true" />
+						<Skeleton class="h-8 w-24" aria-hidden="true" />
 					{/if}
 					<div class="flex items-center gap-2">
 						{@render today()}
 						<ButtonGroup.Root aria-label="DA 6 month">
 							{@render previous()}
-							{@render monthPicker({ variant: 'outline', size: 'sm', class: 'font-heading tracking-wide uppercase' })}
+							{@render monthPicker({ look: 'toolbar' })}
 							{@render next()}
 						</ButtonGroup.Root>
 					</div>
@@ -101,11 +101,11 @@
 	{#if !view}
 		<div class="grid gap-3" role="status" aria-live="polite">
 			<p class="sr-only">Loading the DA 6</p>
-			<Skeleton class="h-16 w-full rounded-lg" aria-hidden="true" />
-			<Skeleton class="h-96 w-full rounded-lg" aria-hidden="true" />
+			<Skeleton class="h-16 w-full" aria-hidden="true" />
+			<Skeleton class="h-96 w-full" aria-hidden="true" />
 		</div>
 	{:else if !view.sheets.length}
-		<Empty.Root class="min-h-64 border bg-card">
+		<Empty.Root class="min-h-64">
 			<Empty.Header>
 				<h2 class="text-xl font-semibold">No duty days in {monthTitle(month)}</h2>
 				<Empty.Description>
@@ -115,15 +115,12 @@
 		</Empty.Root>
 	{:else}
 		<div class="grid gap-4 print:gap-2" data-da6-month={view.month}>
-			<p class="hidden font-mono text-xs tracking-[0.08em] uppercase print:block">
+			<p class="hidden eyebrow print:block">
 				DA Form 6 · Duty roster · {monthTitle(month)}
 			</p>
 			{#each view.sheets as sheet, index (sheet.formId)}
 				{#if index > 0}
-					<p
-						class="border-y border-dashed py-2 text-center font-mono text-xs tracking-[0.06em] text-muted-foreground uppercase"
-						role="note"
-					>
+					<p class="border-y border-dashed py-2 text-center eyebrow" role="note">
 						Form closed {headerDate(view.sheets[index - 1].to ?? sheet.from)}. A new DA 6 opened {headerDate(
 							sheet.from
 						)}

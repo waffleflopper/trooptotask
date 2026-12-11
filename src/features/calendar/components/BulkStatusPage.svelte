@@ -157,7 +157,7 @@
 	}
 </script>
 
-<div class="mx-auto flex max-w-[1480px] flex-col gap-4 px-4 py-4 sm:px-6 sm:pb-6">
+<div class="mx-auto flex max-w-370 flex-col gap-4 px-4 py-4 sm:px-6 sm:pb-6">
 	<PageShell.Header eyebrow="Calendar · Bulk status" title="Bulk status">
 		{#snippet aside()}
 			{#if canMutate}

@@ -127,7 +127,7 @@
 <section class="grid min-w-0 gap-4" aria-labelledby="event-taskings-heading">
 	<div class="grid gap-1.5">
 		<div class="flex flex-wrap items-baseline gap-x-2.5">
-			<h2 id="event-taskings-heading" class="font-heading text-[22px] leading-[26px] font-semibold">
+			<h2 id="event-taskings-heading" class="font-heading text-xl leading-6.5 font-semibold">
 				What {org.orgName} owes
 			</h2>
 			{#if summary}
@@ -165,7 +165,7 @@
 
 	{#if loaded === null || otherWork === null}
 		<div class="overflow-hidden rounded-lg border border-border" role="status" aria-label="Loading taskings">
-			<div class="h-[30px] border-b border-border bg-muted"></div>
+			<div class="h-7.5 border-b border-border bg-muted"></div>
 			{#each [0, 1, 2] as placeholder (placeholder)}
 				<div class="flex h-14 items-center gap-3 border-b border-border px-3.5 last:border-b-0">
 					<Skeleton class="h-5 w-20 shrink-0" />
@@ -194,7 +194,7 @@
 						<section class="border-b border-border last:border-b-0" aria-labelledby={`event-work-${group.phase}`}>
 							<h3
 								id={`event-work-${group.phase}`}
-								class="m-0 flex h-[30px] items-center border-b border-border bg-muted px-3.5 font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
+								class="m-0 flex h-7.5 items-center border-b border-border bg-muted px-3.5 eyebrow"
 							>
 								{phaseTitle(group.phase)}
 							</h3>
@@ -212,7 +212,7 @@
 											class={[
 												'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-3.5 py-3 @min-[40rem]:h-14 @min-[40rem]:grid-cols-[96px_minmax(0,1fr)_130px_16px] @min-[40rem]:py-0',
 												item.kind === 'full' &&
-													'transition-colors hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset'
+													'transition-colors hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset'
 											]}
 										>
 											<span
@@ -221,9 +221,9 @@
 												<Badge variant={status.variant}>{status.label}</Badge>
 											</span>
 											<span
-												class="col-start-1 row-start-1 grid min-w-0 gap-[3px] @min-[40rem]:col-start-auto @min-[40rem]:row-start-auto"
+												class="col-start-1 row-start-1 grid min-w-0 gap-0.75 @min-[40rem]:col-start-auto @min-[40rem]:row-start-auto"
 											>
-												<span class="truncate text-sm leading-[18px] font-semibold text-foreground">
+												<span class="truncate text-sm leading-4.5 font-semibold text-foreground">
 													{item.kind === 'full' ? item.tasking.title : item.summary.title}
 												</span>
 												<span class="flex min-w-0 items-center gap-2">

@@ -46,11 +46,9 @@
 			<section aria-labelledby="request-heading" class="grid gap-3">
 				<h2 id="request-heading" class="font-heading text-xl leading-none font-bold">Access request</h2>
 				<div class="rounded-xl border border-border bg-card p-5">
-					<p class="mb-2 font-mono text-[11px] leading-5 tracking-[0.08em] text-muted-foreground uppercase">
-						What they wrote
-					</p>
+					<p class="mb-2 eyebrow">What they wrote</p>
 					{#if request.reason}
-						<blockquote class="text-[17px] leading-[27px] break-words whitespace-pre-wrap italic">
+						<blockquote class="text-sm leading-6 break-words whitespace-pre-wrap italic">
 							“{request.reason}”
 						</blockquote>
 					{:else}
@@ -94,17 +92,15 @@
 				<h2 id="request-account" class="mb-2 font-heading text-xl leading-none font-bold">Account</h2>
 				<dl>
 					<div class="grid gap-0.5 border-b border-border py-2.5">
-						<dt class="font-mono text-[11px] leading-5 tracking-[0.08em] text-muted-foreground uppercase">Email</dt>
+						<dt class="eyebrow">Email</dt>
 						<dd class="text-sm leading-5 wrap-anywhere">{request.email}</dd>
 					</div>
 					<div class="grid gap-0.5 border-b border-border py-2.5">
-						<dt class="font-mono text-[11px] leading-5 tracking-[0.08em] text-muted-foreground uppercase">Approved</dt>
+						<dt class="eyebrow">Approved</dt>
 						<dd class="text-sm leading-5">{request.reviewed_at ? formatDate(request.reviewed_at) : 'Not recorded'}</dd>
 					</div>
 					<div class="grid gap-0.5 border-b border-border py-2.5">
-						<dt class="font-mono text-[11px] leading-5 tracking-[0.08em] text-muted-foreground uppercase">
-							Link expires
-						</dt>
+						<dt class="eyebrow">Link expires</dt>
 						<dd class="text-sm leading-5">
 							<PersonRegion region={data.setupTimeline} label="Setup history" onRetry={retry} quietOnError>
 								{#snippet skeleton()}<Skeleton class="h-5 w-28" />{/snippet}
@@ -116,7 +112,7 @@
 						</dd>
 					</div>
 					<div class="grid gap-0.5 py-2.5">
-						<dt class="font-mono text-[11px] leading-5 tracking-[0.08em] text-muted-foreground uppercase">Units</dt>
+						<dt class="eyebrow">Units</dt>
 						<dd class="text-sm leading-5 text-muted-foreground">None yet</dd>
 					</div>
 				</dl>
@@ -126,7 +122,7 @@
 					<h2 class="font-heading text-xl leading-none font-bold">Closed beta</h2>
 					<Badge variant="warning" mono>Temporary</Badge>
 				</div>
-				<p class="text-sm leading-[21px] text-muted-foreground">
+				<p class="text-sm leading-5 text-muted-foreground">
 					Manual approval exists only while sign-up is invite-only. When registration opens, this page state and the
 					access request Inbox item are deleted together.
 				</p>

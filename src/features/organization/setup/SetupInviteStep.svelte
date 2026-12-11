@@ -82,7 +82,7 @@
 </script>
 
 <div class="flex flex-col gap-7">
-	<p class="border-l-[3px] border-accent bg-muted px-4 py-3 text-sm leading-5">
+	<p class="border-l-3 border-accent bg-muted px-4 py-3 text-sm leading-5">
 		This is the same invitation form as Settings › Members. People you invite appear there too, and nothing is locked
 		in.
 	</p>

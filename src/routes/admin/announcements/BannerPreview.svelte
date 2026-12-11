@@ -20,7 +20,7 @@
 </script>
 
 <figure class="m-0 grid gap-2" aria-label="Banner preview">
-	<div class="overflow-hidden rounded-md border" data-testid="banner-preview">
+	<div class="-mx-4 sm:-mx-6" data-testid="banner-preview">
 		<AnnouncementBannerRow {announcement} preview>
 			{#snippet action()}
 				<Button type="button" variant="ghost" size="sm" class="shrink-0" tabindex={-1} aria-hidden="true">

@@ -44,7 +44,7 @@
 	{/await}
 {:else}
 	<section class="grid gap-2" aria-labelledby="audit-log-unavailable-title">
-		<h2 id="audit-log-unavailable-title" class="font-heading text-[22px] leading-[26px] font-bold">Audit log</h2>
+		<h2 id="audit-log-unavailable-title" class="font-heading text-xl leading-6.5 font-bold">Audit log</h2>
 		<p class="text-sm text-muted-foreground">Unit logs are not available.</p>
 	</section>
 {/if}

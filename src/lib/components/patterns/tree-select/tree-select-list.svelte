@@ -172,7 +172,7 @@
 					{#if multiple}
 						<span
 							class={cn(
-								'flex size-4 items-center justify-center rounded-[4px] border border-input',
+								'flex size-4 items-center justify-center rounded-md border border-input',
 								selected && 'border-primary bg-primary text-primary-foreground',
 								included && 'opacity-50'
 							)}
@@ -185,7 +185,7 @@
 					{/if}
 				</span>
 				<span class={cn('shrink-0', !touch && 'w-1.5')}></span>
-				<span class="shrink-0" style:width="{indent(option.depth)}px"></span>
+				<span class="w-(--indent) shrink-0" style:--indent="{indent(option.depth)}px"></span>
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
 				<span
 					class={cn('flex shrink-0 items-center justify-center text-muted-foreground', touch ? 'h-11 w-10' : 'h-8 w-4')}
@@ -204,7 +204,7 @@
 					class={cn(
 						'min-w-0 flex-1 truncate',
 						'text-sm',
-						touch ? 'leading-5' : 'pl-1.5 leading-[18px]',
+						touch ? 'leading-5' : 'pl-1.5 leading-4.5',
 						selected && !included && 'font-semibold',
 						included && 'text-muted-foreground',
 						option.aside && 'italic'

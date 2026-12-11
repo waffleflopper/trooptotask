@@ -117,8 +117,8 @@
 					{#if report && summary && range}
 						<TimeAwayBottomLine {report} {summary} {flag} {statusTypes} start={range.start} end={range.end} />
 					{:else}
-						<div class="min-h-[24.7rem] space-y-6" aria-hidden="true">
-							<Skeleton class="h-[88px] w-56" />
+						<div class="min-h-99 space-y-6" aria-hidden="true">
+							<Skeleton class="h-12 w-40" />
 							<Skeleton class="h-24 w-full" />
 							<Skeleton class="h-36 w-full" />
 						</div>
@@ -133,13 +133,13 @@
 						: 'Where the days went'}
 				>
 					<div
-						class="min-h-[calc(21.2rem_+_var(--rows)*3.2rem)] md:min-h-[calc(15.3rem_+_var(--rows)*3.2rem)] lg:min-h-[calc(17rem_+_var(--rows)*3.2rem)]"
+						class="flex min-h-[calc(21.2rem_+_var(--rows)*3.2rem)] flex-col md:min-h-[calc(15.3rem_+_var(--rows)*3.2rem)] lg:min-h-[calc(17rem_+_var(--rows)*3.2rem)]"
 						style="--rows: {groupRows}"
 					>
 						{#if report}
 							<TimeAwayComposition {report} {statusTypes} />
 						{:else}
-							<Skeleton class="min-h-[inherit] w-full" aria-hidden="true" />
+							<Skeleton class="w-full flex-1" aria-hidden="true" />
 						{/if}
 					</div>
 				</ReportWorkspace.Section>

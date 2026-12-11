@@ -131,7 +131,7 @@
 							<div class="flex items-center justify-between gap-3 rounded-md border px-3 py-2">
 								<p class="min-w-0 text-sm">
 									<span class="block truncate font-medium text-foreground">{file.name}</span>
-									<span class="text-[13px] text-muted-foreground">
+									<span class="text-sm text-muted-foreground">
 										{fileTypeLabel(file.type)} · {formatFileSize(file.size)}
 									</span>
 								</p>
@@ -193,7 +193,7 @@
 						<Field.Root>
 							<div class="flex justify-between">
 								<Field.Label for="upload-counseling-summary">Summary</Field.Label>
-								<span class="text-[13px] text-muted-foreground">Optional</span>
+								<span class="text-sm text-muted-foreground">Optional</span>
 							</div>
 							<Textarea id="upload-counseling-summary" rows={3} bind:value={counseling.fields.summary} />
 						</Field.Root>
@@ -218,7 +218,7 @@
 
 					{#if draft?.error}
 						<Alert.Root variant="destructive" role="alert">
-							<Alert.Description class="text-current">{draft.error}</Alert.Description>
+							<Alert.Description>{draft.error}</Alert.Description>
 						</Alert.Root>
 					{/if}
 				</fieldset>

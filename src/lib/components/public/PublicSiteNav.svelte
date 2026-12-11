@@ -20,7 +20,7 @@
 	]);
 
 	const linkClass =
-		'no-underline transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring max-sm:tracking-[0.08em]';
+		'no-underline transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring max-sm:tracking-widest';
 </script>
 
 <nav aria-label="Primary" data-theme="dark" class="sticky top-0 z-100">
@@ -29,7 +29,7 @@
 			<div class="flex items-center gap-14">
 				<a
 					href={resolve('/')}
-					class="font-heading text-xl leading-[22px] font-bold tracking-[0.02em] text-foreground uppercase no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+					class="font-heading text-xl leading-5.5 font-bold tracking-wide text-foreground uppercase no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
 					>TroopToTask</a
 				>
 				<ul class="m-0 flex list-none gap-6 p-0 max-[900px]:hidden xl:gap-8">

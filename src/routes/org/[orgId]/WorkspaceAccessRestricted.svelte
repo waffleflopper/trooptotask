@@ -27,7 +27,7 @@
 	<title>Access Restricted - Troop to Task</title>
 </svelte:head>
 
-<Empty.Root role="alert" class="m-4 min-h-80 w-auto border bg-card p-6 text-card-foreground sm:m-6 sm:p-8">
+<Empty.Root role="alert" class="m-4 min-h-80 w-auto sm:m-6">
 	<Empty.Header>
 		<h1 class="text-xl font-semibold tracking-tight">Access Restricted</h1>
 		<Empty.Description>

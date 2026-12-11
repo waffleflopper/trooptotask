@@ -42,24 +42,19 @@
 
 <div class="flex flex-wrap items-end gap-x-5 gap-y-3">
 	<div>
-		<p
-			class={[
-				'font-heading text-[104px] leading-[88px] font-extrabold tracking-[-0.02em]',
-				readinessBandTone[TONE[readinessTone(lowest)]]
-			]}
-		>
+		<p class={['font-heading text-hero font-extrabold tracking-tight', readinessBandTone[TONE[readinessTone(lowest)]]]}>
 			{lowest.availablePercent}%
 		</p>
-		<p class="mt-2 font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">Lowest day in range</p>
+		<p class="mt-2 eyebrow">Lowest day in range</p>
 	</div>
 	<div>
-		<p class="font-heading text-[28px] leading-8 font-bold uppercase">{formatWeekdayDayMonth(lowest.date)}</p>
-		<p class="font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+		<p class="font-heading text-3xl leading-8 font-bold uppercase">{formatWeekdayDayMonth(lowest.date)}</p>
+		<p class="eyebrow">
 			{lowest.availableCount} of {lowest.totalPersonnel} here
 		</p>
 	</div>
 </div>
-<p class="mt-6 font-body text-[17px] leading-[26px]">{sentence}</p>
+<p class="mt-6 font-body text-xl leading-6.5">{sentence}</p>
 <dl class="mt-6 border-t border-border text-sm" aria-label="Availability facts">
 	<div class="flex min-h-9 items-center justify-between gap-3 border-b border-border">
 		<dt>{reference?.date === today ? 'Here today' : `Here on ${formatDayMonth(reference?.date ?? lowest.date)}`}</dt>

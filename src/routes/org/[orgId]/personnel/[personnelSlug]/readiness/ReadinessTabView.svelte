@@ -103,7 +103,7 @@
 
 {#snippet unavailable(label: string, source: string)}
 	<section class="flex flex-col gap-2" aria-label={label}>
-		<h2 class="font-mono text-[0.6875rem] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+		<h2 class="eyebrow">
 			{label}
 		</h2>
 		<p class="rounded-md border border-dashed px-4 py-3 text-sm text-muted-foreground">

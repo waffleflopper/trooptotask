@@ -72,7 +72,7 @@
 	role="group"
 	aria-label={isNew ? 'New step' : 'Editing step'}
 >
-	<p class="m-0 font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+	<p class="m-0 eyebrow font-semibold">
 		<span class="mr-2">{stepPosition(position)}</span>
 		{isNew ? 'New step' : 'Editing step'}
 	</p>
@@ -100,11 +100,7 @@
 					onValueChange={setType}
 				>
 					{#each STEP_TYPES as type (type)}
-						<ToggleGroup.Item
-							value={type}
-							aria-label={STEP_TYPE_LABELS[type]}
-							class="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary data-[state=on]:hover:text-primary-foreground"
-						>
+						<ToggleGroup.Item value={type} aria-label={STEP_TYPE_LABELS[type]}>
 							{STEP_TYPE_LABELS[type]}
 						</ToggleGroup.Item>
 					{/each}

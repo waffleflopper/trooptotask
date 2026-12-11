@@ -18,7 +18,7 @@
 	type Choose = (action: () => void) => void;
 
 	export const toolbarBadgeClass =
-		'inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-destructive/14 px-1.25 font-mono text-[10px] font-semibold text-destructive-text tabular-nums';
+		'inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-destructive/14 px-1.25 font-mono text-xs font-semibold text-destructive-text tabular-nums';
 
 	export { actionItems, moreButton };
 </script>
@@ -133,9 +133,7 @@
 				value={item.value}
 				onValueChange={item.onValueChange}
 			>
-				<DropdownMenu.GroupHeading class="text-xs font-medium text-muted-foreground"
-					>{item.label}</DropdownMenu.GroupHeading
-				>
+				<DropdownMenu.GroupHeading>{item.label}</DropdownMenu.GroupHeading>
 				{#each item.options as option (option.value)}
 					<DropdownMenu.RadioItem
 						value={option.value}

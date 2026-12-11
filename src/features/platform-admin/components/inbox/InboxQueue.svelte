@@ -78,14 +78,12 @@
 	{#if results === null}
 		<div role="status" aria-label="Loading Inbox">
 			{#each [0, 1, 2, 3, 4, 5] as row (row)}
-				<div
-					class="grid gap-1 border-b border-l-3 border-border border-l-transparent py-3.5 pr-4 pl-[13px] max-sm:px-4"
-				>
+				<div class="grid gap-1 border-b border-l-3 border-border border-l-transparent py-3.5 pr-4 pl-3.25 max-sm:px-4">
 					<div class="flex justify-between gap-3">
 						<Skeleton class="h-3.5 w-44" />
 						<Skeleton class="h-3.5 w-6" />
 					</div>
-					<Skeleton class="h-[22px] w-4/5" />
+					<Skeleton class="h-5.5 w-4/5" />
 					<Skeleton class="h-5 w-1/2" />
 				</div>
 			{/each}
@@ -110,7 +108,7 @@
 						aria-describedby="{key}-meta"
 						onclick={(event) => choose(event, item)}
 						class={cn(
-							'grid gap-1 border-b border-l-3 border-border py-3.5 pr-4 pl-[13px] text-foreground transition-colors',
+							'grid gap-1 border-b border-l-3 border-border py-3.5 pr-4 pl-3.25 text-foreground transition-colors',
 							'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
 							'max-sm:gap-1.5 max-sm:border-l-0 max-sm:p-4',
 							isSelected ? [tone.bar, 'bg-muted'] : 'border-l-transparent hover:bg-muted/50'
@@ -119,18 +117,18 @@
 						<span id="{key}-meta" class="flex items-center justify-between gap-3">
 							<span
 								class={cn(
-									'min-w-0 font-mono text-[11px] leading-[14px] font-semibold tracking-[0.08em] uppercase',
+									'min-w-0 eyebrow font-semibold',
 									'max-sm:rounded-sm max-sm:px-2 max-sm:py-0.5 max-sm:leading-4',
 									tone.text,
 									tone.tint
 								)}>{eyebrowFor(item)}</span
 							>
-							<span class="shrink-0 font-mono text-[11px] leading-[14px] text-muted-foreground uppercase">
+							<span class="shrink-0 eyebrow">
 								<span class="sr-only">, </span>{age}{#if age !== 'now'}<span class="sr-only"> ago</span>{/if}
 							</span>
 							{#if item.summary}<span class="sr-only">, {item.summary}</span>{/if}
 						</span>
-						<span id="{key}-title" class={cn('text-[15px] leading-[22px] wrap-anywhere', isSelected && 'font-semibold')}
+						<span id="{key}-title" class={cn('text-sm leading-5.5 wrap-anywhere', isSelected && 'font-semibold')}
 							>{item.title}</span
 						>
 						{#if item.summary}

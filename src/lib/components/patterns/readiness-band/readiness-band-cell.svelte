@@ -36,16 +36,16 @@
 	data-slot="readiness-band-cell"
 	data-tier={tier}
 	class={cn(
-		'inline-grid place-items-center content-center rounded-sm border font-mono text-[0.6875rem] tabular-nums',
+		'inline-grid place-items-center content-center rounded-sm border font-mono text-xs tabular-nums',
 		readinessBandCellPalette[palette].base,
 		readinessBandCellPalette[palette].tiers[tier],
-		size === 'tile' ? 'h-13 w-full gap-0.5 text-[0.9375rem]' : size === 'dense' ? 'h-7 w-full' : 'h-7 w-[3.625rem]',
+		size === 'tile' ? 'h-13 w-full gap-0.5 text-sm' : size === 'dense' ? 'h-7 w-full' : 'h-7 w-14.5',
 		drop !== null && 'relative inset-ring-2 inset-ring-foreground',
 		className
 	)}
 	{...restProps}
 	>{#if children}{@render children()}{:else}{displayValue}{/if}{#if drop !== null}<span
-			class="rounded-sm bg-foreground px-1 text-[0.625rem] leading-4 font-semibold text-background"
+			class="rounded-sm bg-foreground px-1 text-xs leading-4 font-semibold text-background"
 			><span aria-hidden="true">▼ {drop}</span><span class="sr-only">, drops {drop} points</span></span
 		>{/if}</span
 >

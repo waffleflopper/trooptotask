@@ -172,6 +172,8 @@
 	const matrixColumns = $derived<MatrixColumn[]>(
 		grid.columns.map((column) => ({ id: column.typeId, label: column.name, typeId: column.typeId }))
 	);
+	const todayColumn: OperationalMatrixColumn = { id: 'today', label: 'Today' };
+	const horizonColumn = $derived<OperationalMatrixColumn>({ id: 'horizon', label: horizonEndLabel });
 	const openScope = $derived(session.detail.status === 'idle' ? null : session.detail.request.scope);
 	const selectedCell = $derived.by(() => {
 		if (openScope?.kind !== 'cell') return null;
@@ -448,26 +450,26 @@
 					<ReportWorkspace.Section variant="briefing" title="Bottom line">
 						<div class="flex flex-wrap items-end gap-x-5 gap-y-3">
 							<div>
-								<p class="font-heading text-[104px] leading-[88px] font-extrabold tracking-[-0.02em]">
+								<p class="font-heading text-hero font-extrabold tracking-tight">
 									{percentLabel(bottomLine.today)}
 								</p>
-								<p class="mt-2 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">Ready today</p>
-								<p class="font-mono text-[11px] text-muted-foreground">counted per training</p>
+								<p class="mt-2 eyebrow">Ready today</p>
+								<p class="font-mono text-xs text-muted-foreground">counted per training</p>
 							</div>
 							<div>
-								<p class={['font-heading text-[48px] leading-[44px] font-bold', tone(bottomLine.horizon)]}>
+								<p class={['font-heading text-display leading-11 font-bold', tone(bottomLine.horizon)]}>
 									<span aria-hidden="true">→</span>
 									<span class="sr-only"
 										>{bottomLine.horizon.percent === bottomLine.today.percent ? 'stays at' : 'falls to'}</span
 									>
 									{percentLabel(bottomLine.horizon)}
 								</p>
-								<p class="mt-2 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+								<p class="mt-2 eyebrow">
 									By {horizonEndLabel}
 								</p>
 							</div>
 						</div>
-						<p class="mt-6 font-body text-[17px] leading-[26px]">{bottomLine.sentence}</p>
+						<p class="mt-6 font-body text-xl leading-6.5">{bottomLine.sentence}</p>
 						<dl class="mt-6 border-t border-border text-sm" aria-label="Requirement counts">
 							<div class="flex h-9 items-center justify-between border-b border-border">
 								<dt>Ready</dt>
@@ -475,7 +477,7 @@
 							</div>
 							<div class="flex h-9 items-center justify-between border-b border-border">
 								<dt class="flex items-center gap-2">
-									<span class="size-2 rounded-[1px] bg-destructive" aria-hidden="true"></span>Not ready, expired
+									<span class="size-2 rounded-sm bg-destructive" aria-hidden="true"></span>Not ready, expired
 								</dt>
 								<dd class="font-mono font-semibold text-destructive">{bottomLine.expired}</dd>
 							</div>
@@ -485,7 +487,7 @@
 							</div>
 							<div class="flex h-9 items-center justify-between border-b border-border">
 								<dt class="flex items-center gap-2">
-									<span class="size-2 rounded-[1px] bg-warning" aria-hidden="true"></span>Lapse by {horizonEndLabel}
+									<span class="size-2 rounded-sm bg-warning" aria-hidden="true"></span>Lapse by {horizonEndLabel}
 								</dt>
 								<dd class="font-mono font-semibold">{bottomLine.lapsing}</dd>
 							</div>
@@ -527,7 +529,7 @@
 					{/snippet}
 
 					<div class="mb-3 flex items-center gap-2">
-						<span class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">Rows by</span>
+						<span class="eyebrow">Rows by</span>
 						<div class="min-w-0 flex-1">
 							<WorkspaceToolbar ariaLabel="Hot-spot grid controls" items={rowsByItems} />
 						</div>
@@ -537,50 +539,32 @@
 						<OperationalMatrix.Viewport ariaLabel="Hot-spot grid">
 							<OperationalMatrix.Table
 								ariaLabel={`${ROWS_BY_LABEL[grid.rowsBy]} by training type readiness`}
-								class="min-w-max border-separate border-spacing-[2px] [&_[data-slot=operational-matrix-cell-trigger]]:block [&_[data-slot=operational-matrix-cell-trigger]]:w-full [&_[data-slot=operational-matrix-cell-trigger]]:rounded-[2px] [&_[data-slot=operational-matrix-cell-trigger]]:outline-none [&_[data-slot=operational-matrix-cell-trigger]]:focus-visible:relative [&_[data-slot=operational-matrix-cell-trigger]]:focus-visible:z-20 [&_[data-slot=operational-matrix-cell-trigger]]:focus-visible:ring-2 [&_[data-slot=operational-matrix-cell-trigger]]:focus-visible:ring-foreground [&_[data-slot=operational-matrix-cell-trigger]]:focus-visible:ring-offset-4 [&_[data-slot=operational-matrix-cell-trigger]]:focus-visible:ring-offset-background [&_[data-selected]_[data-slot=operational-matrix-cell-trigger]]:outline-2 [&_[data-selected]_[data-slot=operational-matrix-cell-trigger]]:outline-offset-2 [&_[data-selected]_[data-slot=operational-matrix-cell-trigger]]:outline-dashed [&_[data-selected]_[data-slot=operational-matrix-cell-trigger]]:outline-foreground"
+								class="min-w-max"
 							>
 								<OperationalMatrix.Header>
 									<OperationalMatrix.HeaderRow>
-										<OperationalMatrix.CornerCell
-											class="w-[170px] pb-2 text-left font-mono text-[11px] font-normal uppercase tracking-[0.08em] text-muted-foreground"
-										>
+										<OperationalMatrix.CornerCell sticky class="w-42.5">
 											{ROWS_BY_LABEL[grid.rowsBy]}
 										</OperationalMatrix.CornerCell>
 										{#each matrixColumns as column (column.id)}
-											<OperationalMatrix.ColumnHeader
-												{column}
-												class="min-w-24 px-1 pb-2 text-center font-mono text-[11px] font-normal uppercase tracking-[0.08em] text-muted-foreground"
-											/>
+											<OperationalMatrix.ColumnHeader {column} class="min-w-24" />
 										{/each}
-										<th
-											scope="col"
-											class="w-24 pb-2 text-right font-mono text-[11px] font-normal uppercase tracking-[0.08em] text-muted-foreground"
-											>Today</th
-										>
-										<th
-											scope="col"
-											class="w-24 pb-2 text-right font-mono text-[11px] font-normal uppercase tracking-[0.08em] text-muted-foreground"
-											>{horizonEndLabel}</th
-										>
+										<OperationalMatrix.ColumnHeader column={todayColumn} class="w-24" />
+										<OperationalMatrix.ColumnHeader column={horizonColumn} class="w-24" />
 									</OperationalMatrix.HeaderRow>
 								</OperationalMatrix.Header>
 								<OperationalMatrix.Body>
 									{#each matrixRows as row (row.id)}
 										{@const total = row.id === TOTAL_ROW_ID}
-										<OperationalMatrix.Row
-											{row}
-											data-sub-group-row={row.subGroupRow || undefined}
-											class={total ? '[&>*]:border-t-2 [&>*]:border-foreground [&>*]:pt-1.5' : undefined}
-										>
-											<OperationalMatrix.RowHeader
-												{row}
-												sticky
-												class="sticky left-0 z-10 bg-background pr-3 text-left align-middle"
-												style="padding-left: {row.level}rem"
-											>
-												<span class="block font-body text-[15px] font-medium">{row.label}</span>
-												<span class="block font-mono text-[11px] text-muted-foreground">
-													{soldierLabel(row.source.soldierCount)}
+										<OperationalMatrix.Row {row} data-sub-group-row={row.subGroupRow || undefined}>
+											<OperationalMatrix.RowHeader {row} sticky>
+												<span class="block pl-(--row-indent)" style:--row-indent="{row.level}rem">
+													<span class={['block font-body text-sm', total ? 'font-semibold' : 'font-medium']}
+														>{row.label}</span
+													>
+													<span class="block font-mono text-xs text-muted-foreground">
+														{soldierLabel(row.source.soldierCount)}
+													</span>
 												</span>
 											</OperationalMatrix.RowHeader>
 											{#each matrixColumns as column, index (column.id)}
@@ -596,7 +580,6 @@
 														selectedCell?.rowId === row.id && selectedCell.columnId === column.id
 													)}
 													onSelect={() => openDetail({ kind: 'cell', rowKey: row.source.key, typeId: column.typeId })}
-													class="p-0"
 												>
 													<ReadinessBand.Cell
 														palette="semantic"
@@ -608,12 +591,18 @@
 													/>
 												</OperationalMatrix.Cell>
 											{/each}
-											<td class="text-right align-middle font-heading text-xl font-bold">
-												{percentLabel(row.source.today)}
-											</td>
-											<td class="text-right align-middle font-heading text-xl font-bold">
-												<span class={tone(row.source.horizon)}>{percentLabel(row.source.horizon)}</span>
-											</td>
+											<OperationalMatrix.Cell {row} column={todayColumn} readOnly>
+												<span class="w-full px-2 text-right font-heading text-xl font-bold">
+													{percentLabel(row.source.today)}
+												</span>
+											</OperationalMatrix.Cell>
+											<OperationalMatrix.Cell {row} column={horizonColumn} readOnly>
+												<span
+													class={['w-full px-2 text-right font-heading text-xl font-bold', tone(row.source.horizon)]}
+												>
+													{percentLabel(row.source.horizon)}
+												</span>
+											</OperationalMatrix.Cell>
 										</OperationalMatrix.Row>
 									{/each}
 								</OperationalMatrix.Body>

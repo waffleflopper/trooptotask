@@ -82,7 +82,7 @@
 
 <section class="grid gap-2 border-b px-6 py-4.5" aria-label="Name">
 	<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-		<h3 class="flex-1 font-heading text-xl leading-[22px] font-semibold">Name</h3>
+		<h3 class="flex-1 font-heading text-xl leading-5.5 font-semibold">Name</h3>
 		{#if canEdit && !fromAccount && !editing}
 			<Button bind:ref={editButton} type="button" variant="outline" size="sm" disabled={blocked} onclick={open}>
 				{name ? 'Edit' : 'Add'} <span class="sr-only">name and rank</span>
@@ -126,7 +126,7 @@
 			<input type="hidden" name="membershipId" value={member.id} />
 			<fieldset class="contents" disabled={saving}>
 				<div class="flex flex-wrap items-start gap-3">
-					<Field.Root class="w-26 gap-1.5">
+					<Field.Root class="w-26">
 						<Field.Label for="member-name-rank">Rank</Field.Label>
 						<div class="font-mono font-medium">
 							<NativeSelect.Root bind:ref={rankSelect} bind:value={rank} id="member-name-rank" name="rank" required>
@@ -137,11 +137,11 @@
 							</NativeSelect.Root>
 						</div>
 					</Field.Root>
-					<Field.Root class="min-w-36 flex-1 gap-1.5">
+					<Field.Root class="min-w-36 flex-1">
 						<Field.Label for="member-name-first">First name</Field.Label>
 						<Input id="member-name-first" name="firstName" required maxlength={80} bind:value={firstName} />
 					</Field.Root>
-					<Field.Root class="min-w-36 flex-1 gap-1.5">
+					<Field.Root class="min-w-36 flex-1">
 						<Field.Label for="member-name-last">Last name</Field.Label>
 						<Input id="member-name-last" name="lastName" required maxlength={80} bind:value={lastName} />
 					</Field.Root>

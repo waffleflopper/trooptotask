@@ -29,9 +29,9 @@
 </script>
 
 {#snippet name(assignee: { short: string })}
-	<span class="flex min-w-0 flex-col items-center gap-px leading-none">
+	<span class="flex min-w-0 items-center justify-center leading-none">
 		{#if value.unavailable}
-			<TriangleAlertIcon class="size-2 shrink-0" aria-hidden="true" />
+			<TriangleAlertIcon class="absolute top-0 left-0.5 size-2" aria-hidden="true" />
 		{/if}
 		<span class="max-w-full truncate">{assignee.short}</span>
 	</span>
@@ -41,33 +41,37 @@
 	<Button
 		variant="cell"
 		size="none"
-		class={[
-			'size-full min-w-0 overflow-hidden px-px font-mono text-[9px] font-semibold tracking-wide uppercase hover:bg-primary/10',
-			value.assignee
-				? value.unavailable
-					? 'bg-destructive/10 text-destructive-text'
-					: 'text-foreground'
-				: 'text-primary'
-		]}
+		class="size-full min-w-0 overflow-hidden"
 		aria-label={value.assignee
 			? `${value.typeName} for ${value.dateLabel}: ${assigneeName}. Edit assignments`
 			: `Assign ${value.typeName} for ${value.dateLabel}`}
 		{title}
 		onclick={(event) => (value.assignee ? value.edit?.() : value.open?.(event.currentTarget))}
 	>
-		{#if value.assignee}
-			{@render name(value.assignee)}
-		{:else}
-			<span
-				class="flex h-4 w-5 items-center justify-center rounded-[3px] border border-dashed border-primary text-xs leading-none"
-				aria-hidden="true">+</span
-			>
-		{/if}
+		<span
+			class={[
+				'relative flex size-full min-w-0 items-center justify-center overflow-hidden px-px eyebrow font-semibold',
+				value.assignee
+					? value.unavailable
+						? 'bg-destructive/10 text-destructive-text'
+						: 'text-foreground'
+					: 'text-primary'
+			]}
+		>
+			{#if value.assignee}
+				{@render name(value.assignee)}
+			{:else}
+				<span
+					class="flex h-4 w-5 items-center justify-center rounded-md border border-dashed border-primary text-xs leading-none"
+					aria-hidden="true">+</span
+				>
+			{/if}
+		</span>
 	</Button>
 {:else if value.assignee}
 	<span
 		class={[
-			'flex size-full min-w-0 items-center justify-center overflow-hidden px-px font-mono text-[9px] font-semibold tracking-wide',
+			'relative flex size-full min-w-0 items-center justify-center overflow-hidden px-px font-mono text-xs font-semibold tracking-wide',
 			value.unavailable ? 'bg-destructive/10 text-destructive-text' : 'text-foreground'
 		]}
 		{title}

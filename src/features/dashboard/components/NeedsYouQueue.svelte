@@ -160,7 +160,7 @@
 	<div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border py-3 text-sm text-muted-foreground">
 		<p>Needs you is incomplete. {incompleteLabels.join(' and ')} items could not load.</p>
 		{#each failedLoads as load (load.label)}
-			<Button variant="link" class="px-0 underline" onclick={() => load.retry(updates)}>Try again</Button>
+			<Button variant="link" size="none" onclick={() => load.retry(updates)}>Try again</Button>
 		{/each}
 	</div>
 {/snippet}
@@ -169,7 +169,7 @@
 	{#each partialLoads as load (load.label)}
 		<p class="border-t border-border py-3 text-sm text-muted-foreground">
 			{load.unlisted} more {load.label} items are not listed.
-			<Button variant="link" class="h-auto px-0 underline" href={load.href}>Open Taskings</Button>
+			<Button variant="link" size="none" href={load.href}>Open Taskings</Button>
 		</p>
 	{/each}
 {/snippet}
@@ -262,24 +262,22 @@
 						/>
 					</div>
 				{:else if state.status === 'failed'}
-					<p role="alert" class="pb-3 pl-4 text-sm text-danger-foreground @2xl/attention-row:pl-[116px]">
+					<p role="alert" class="pb-3 pl-4 text-sm text-danger-foreground @2xl/attention-row:pl-29">
 						{state.message}
 					</p>
 				{/if}
 			</AttentionActionRow>
 		{/each}
 		{#if queue.fold && !showAll}
-			<li class="flex min-h-12 items-center gap-4 border-b border-border pl-[19px]">
-				<span
-					class="w-[84px] shrink-0 font-mono text-[11px] leading-[14px] font-semibold tracking-[0.08em] text-muted-foreground uppercase"
-				>
+			<li class="flex min-h-12 items-center gap-4 border-b border-border pl-4.75">
+				<span class="w-21 shrink-0 eyebrow font-semibold">
 					+{queue.fold.count} more
 				</span>
-				<span class="min-w-0 flex-1 truncate text-sm leading-[18px] text-muted-foreground">
+				<span class="min-w-0 flex-1 truncate text-sm leading-4.5 text-muted-foreground">
 					{queue.fold.titles.join(' · ')}
 				</span>
 				<span class="pr-2">
-					<Button variant="link" class="px-0 underline" onclick={expand}>
+					<Button variant="link" size="none" onclick={expand}>
 						Show all {queue.ranked.length}
 					</Button>
 				</span>

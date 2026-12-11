@@ -89,25 +89,20 @@
 		>
 			<ArrowLeftIcon aria-hidden="true" />
 		</Button>
-		<p class="font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
-			Sign-in rosters · New
-		</p>
+		<p class="eyebrow">Sign-in rosters · New</p>
 	</div>
 	<AppDialog.Title>New sign-in roster</AppDialog.Title>
-	<AppDialog.Description class={cn('tabular-nums', nobody && 'font-medium text-destructive-text')}>
-		{draft.people.length} of {personnel.length} personnel match the filters below
+	<AppDialog.Description>
+		<span class={nobody ? 'font-medium text-destructive-text tabular-nums' : 'tabular-nums'}>
+			{draft.people.length} of {personnel.length} personnel match the filters below
+		</span>
 	</AppDialog.Description>
 </AppDialog.Header>
 
-<AppDialog.Body class="flex flex-col gap-0">
+<AppDialog.Body class="flex flex-col">
 	<fieldset class="contents" disabled={draft.saving}>
 		<section class="flex flex-col gap-4 border-b pb-5" aria-labelledby="roster-section-roster">
-			<h3
-				id="roster-section-roster"
-				class="font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
-			>
-				Roster
-			</h3>
+			<h3 id="roster-section-roster" class="eyebrow">Roster</h3>
 			<div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,11rem)]">
 				<Field.Root>
 					<Field.Label for="roster-title">Title</Field.Label>
@@ -125,7 +120,6 @@
 						<Button
 							variant="link"
 							size="none"
-							class="text-[13px] underline"
 							aria-pressed={draft.blankDate}
 							onclick={() => (draft.blankDate = !draft.blankDate)}
 						>
@@ -154,21 +148,9 @@
 
 		<section class="flex flex-col gap-3 border-b py-5" aria-labelledby="roster-section-who">
 			<div class="flex min-h-5 items-center justify-between gap-3">
-				<h3
-					id="roster-section-who"
-					class="font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
-				>
-					Who's on it
-				</h3>
+				<h3 id="roster-section-who" class="eyebrow">Who's on it</h3>
 				{#if draft.hasFilter}
-					<Button
-						variant="link"
-						size="none"
-						class="text-[13px] leading-5 underline"
-						onclick={() => draft.clearFilters()}
-					>
-						Clear filters
-					</Button>
+					<Button variant="link" size="none" onclick={() => draft.clearFilters()}>Clear filters</Button>
 				{/if}
 			</div>
 			<AudienceFilter
@@ -221,7 +203,7 @@
 				onChange={(next) => draft.setFilter('roles', next)}
 				emptyText="Nobody has a role yet."
 			/>
-			<p class="text-sm text-muted-foreground sm:pl-[4.25rem]">
+			<p class="text-sm text-muted-foreground sm:pl-17">
 				A Soldier must match every filter you set. Within one filter, any choice counts.
 			</p>
 		</section>
@@ -229,14 +211,11 @@
 
 	<section class="-mx-6 -mb-5 flex flex-1 flex-col gap-3 bg-muted px-6 py-5" aria-labelledby="roster-section-preview">
 		<div class="flex items-center justify-between gap-3">
-			<h3
-				id="roster-section-preview"
-				class="font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
-			>
+			<h3 id="roster-section-preview" class="eyebrow">
 				On this roster · <span class={cn('tabular-nums', nobody && 'text-destructive-text')}>{draft.people.length}</span
 				>
 			</h3>
-			<span class="font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">Print preview</span>
+			<span class="eyebrow">Print preview</span>
 		</div>
 		<div class="rounded-sm border bg-card px-6 py-6 text-card-foreground shadow-sm" data-testid="roster-print-preview">
 			<p class={cn('text-center text-xl font-semibold', !draft.title.trim() && 'text-muted-foreground')}>
@@ -286,9 +265,7 @@
 			</Alert.Root>
 		{/if}
 		<div class="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-			<p class="font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
-				Saved to rosters · PDF, Letter
-			</p>
+			<p class="eyebrow">Saved to rosters · PDF, Letter</p>
 			<div class="flex flex-col-reverse gap-2 sm:flex-row">
 				<Button variant="outline" disabled={draft.saving} onclick={onBack}>Cancel</Button>
 				<Button disabled={!draft.canSave || draft.saving} onclick={() => onSave()}>

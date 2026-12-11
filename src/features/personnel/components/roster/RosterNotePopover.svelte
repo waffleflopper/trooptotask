@@ -79,7 +79,7 @@
 		collisionPadding={8}
 		role="dialog"
 		aria-label="Add to log for {name}"
-		class="max-h-(--bits-popover-content-available-height) w-[min(26.25rem,calc(100vw-1rem))] gap-0 overflow-y-auto p-0"
+		class="max-h-(--bits-popover-content-available-height) w-[min(26.25rem,calc(100vw-1rem))] overflow-y-auto"
 		onOpenAutoFocus={(event) => event.preventDefault()}
 		onCloseAutoFocus={(event) => event.preventDefault()}
 		onEscapeKeydown={keepOpenUnlessClean}

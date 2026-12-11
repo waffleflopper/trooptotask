@@ -1,6 +1,7 @@
 <script lang="ts" generics="T">
 	import { cn } from '$lib/utils.js';
 	import * as Table from '$lib/components/ui/table/index.js';
+	import { cellPadding } from '$lib/components/ui/table/index.js';
 	import DataTableRoot from './data-table-root.svelte';
 	import DataTableSortableHeader from './data-table-sortable-header.svelte';
 	import DataTableEmpty from './data-table-empty.svelte';
@@ -88,6 +89,7 @@
 	}: Props = $props();
 
 	const resolvedDensity = $derived(compact ? 'dense' : density);
+	const tableDensity = $derived(resolvedDensity === 'dense' ? 'compact' : 'default');
 	const cols = $derived(table.columns);
 	const allRowsHidden = $derived(rowHidden !== undefined && table.rows.every(rowHidden));
 
@@ -144,7 +146,7 @@
 			scope="row"
 			data-slot="table-cell"
 			data-max-width={column.maxWidth}
-			class={cn('p-2 text-left align-middle font-normal whitespace-nowrap', alignClass)}
+			class={cn('text-left align-middle font-normal whitespace-nowrap', cellPadding[tableDensity], alignClass)}
 		>
 			{#if cell}{@render cell(row, column)}{:else}{String(column.value(row) ?? '')}{/if}
 		</th>
@@ -162,15 +164,15 @@
 		</div>
 	{/if}
 
-	<Table.Root aria-label={ariaLabel} {scrollRegionLabel}>
+	<Table.Root density={tableDensity} aria-label={ariaLabel} {scrollRegionLabel}>
 		<Table.Header>
 			<Table.Row>
 				{#each cols as column (column.key)}
 					<Table.Head
 						scope="col"
 						aria-sort={ariaSort(column)}
-						class={columnCellClass(column)}
-						style={column.width ? `width: ${column.width}` : undefined}
+						class={[columnCellClass(column), column.width && 'w-(--column-width)']}
+						style={column.width ? `--column-width: ${column.width}` : undefined}
 					>
 						{#if headerCell}
 							{@render headerCell(column)}

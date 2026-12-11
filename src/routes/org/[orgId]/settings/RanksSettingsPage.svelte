@@ -208,7 +208,7 @@
 			ruled
 		>
 			{#snippet action()}
-				<ul class="flex items-center gap-3.5 font-mono text-[11px] text-muted-foreground" aria-label="Legend">
+				<ul class="flex items-center gap-3.5 font-mono text-xs text-muted-foreground" aria-label="Legend">
 					<li class="flex items-center gap-1.5">
 						<span class="h-2.5 w-3.5 rounded-xs bg-foreground" aria-hidden="true"></span>On
 					</li>
@@ -226,9 +226,9 @@
 				{#if board.branches.length > 0}
 					<Tabs.List variant="line" aria-label="Branches" class="shrink-0">
 						{#each board.branches as branch (branch.service)}
-							<Tabs.Trigger value={branch.service} class="gap-2 pb-2.5 text-[15px]">
+							<Tabs.Trigger value={branch.service}>
 								{branch.label}
-								<span class="font-mono text-[11px] font-normal text-muted-foreground">
+								<span class="font-mono text-xs font-normal text-muted-foreground">
 									{countOn(branch.ranks)} of {branch.ranks.length} on
 								</span>
 							</Tabs.Trigger>
@@ -243,7 +243,7 @@
 									{...props}
 									variant="link"
 									size="none"
-									class="mb-2.5 shrink-0 text-[15px] font-normal text-foreground underline"
+									class="mb-2.5 shrink-0"
 									aria-busy={addingBranch || undefined}
 									disabled={addingBranch}
 								>
@@ -264,7 +264,7 @@
 					</DropdownMenu.Root>
 				{/if}
 				{#if canManage}
-					<p class="mb-2.5 ml-auto shrink-0 text-[13px] text-muted-foreground @max-2xl:hidden">
+					<p class="mb-2.5 ml-auto shrink-0 text-sm text-muted-foreground @max-2xl:hidden">
 						Select a rank to turn it on or off.
 					</p>
 				{/if}
@@ -307,7 +307,7 @@
 	{@const custom = key === CUSTOM_KEY}
 	<section aria-labelledby="{key}-heading" class="grid gap-3 border-b py-4.5">
 		<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-			<h3 id="{key}-heading" class="font-heading text-xl leading-[22px] font-bold">{label}</h3>
+			<h3 id="{key}-heading" class="font-heading text-xl leading-5.5 font-bold">{label}</h3>
 			<p class="flex-1 font-mono text-xs text-muted-foreground">{detail}</p>
 			{#if canManage}
 				<div class="flex items-center gap-4 @max-md:basis-full">
@@ -316,7 +316,6 @@
 							<Button
 								variant="link"
 								size="none"
-								class="font-mono text-xs text-foreground underline"
 								aria-expanded={namesOpen}
 								aria-controls={namesOpen ? 'rank-names-editor' : undefined}
 								onclick={() => (namesOpen = !namesOpen)}
@@ -328,7 +327,6 @@
 						<Button
 							variant="link"
 							size="none"
-							class="font-mono text-xs text-foreground underline"
 							aria-label="Turn all {label} ranks on"
 							onclick={() => setStates(key, entries, 'active', { label })}
 						>
@@ -337,7 +335,6 @@
 						<Button
 							variant="link"
 							size="none"
-							class="font-mono text-xs text-foreground underline"
 							aria-label="Turn all {label} ranks off"
 							onclick={() => setStates(key, entries, 'retired', { label })}
 						>
@@ -365,9 +362,7 @@
 						<span class="font-normal opacity-65">{entry.payGradeLabel}</span>
 					{/if}
 					{#if history}
-						<span
-							class="rounded-xs bg-muted px-1 text-[10px] font-medium tracking-[0.06em] text-muted-foreground uppercase"
-						>
+						<span class="rounded-xs bg-muted px-1 text-xs font-medium tracking-wider text-muted-foreground uppercase">
 							History
 						</span>
 					{/if}
@@ -398,14 +393,7 @@
 			{@const shownNote = note}
 			<div class="flex items-baseline gap-4 bg-muted px-3 py-2.5">
 				<p class="flex-1 text-sm leading-5">{shownNote.text}</p>
-				<Button
-					variant="link"
-					size="none"
-					class="font-mono text-xs text-foreground underline"
-					onclick={() => undo(shownNote)}
-				>
-					Undo
-				</Button>
+				<Button variant="link" size="none" onclick={() => undo(shownNote)}>Undo</Button>
 			</div>
 		{/if}
 	</div>

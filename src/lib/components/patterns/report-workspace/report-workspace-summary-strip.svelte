@@ -28,10 +28,10 @@
 	aria-label={ariaLabel}
 >
 	<div class="min-w-0 px-3 py-2.5">
-		<p class="font-mono text-[0.6875rem] font-semibold tracking-[0.08em] text-muted-foreground uppercase">Top risk</p>
+		<p class="eyebrow font-semibold">Top risk</p>
 		<p
 			class={[
-				'mt-1 font-semibold [overflow-wrap:anywhere]',
+				'mt-1 font-semibold wrap-anywhere',
 				riskTone === 'danger' && 'text-destructive',
 				riskTone === 'warning' && 'text-warning-foreground',
 				riskTone === 'success' && 'text-success-foreground'
@@ -41,20 +41,18 @@
 		</p>
 	</div>
 	<div class="min-w-0 px-3 py-2.5">
-		<p class="font-mono text-[0.6875rem] font-semibold tracking-[0.08em] text-muted-foreground uppercase">Population</p>
-		<p class="mt-1 font-medium [overflow-wrap:anywhere]">{population}</p>
+		<p class="eyebrow font-semibold">Population</p>
+		<p class="mt-1 font-medium wrap-anywhere">{population}</p>
 	</div>
 	<div class="min-w-0 px-3 py-2.5">
-		<p class="font-mono text-[0.6875rem] font-semibold tracking-[0.08em] text-muted-foreground uppercase">Parameters</p>
-		<p class="mt-1 font-medium [overflow-wrap:anywhere]">{parameters}</p>
+		<p class="eyebrow font-semibold">Parameters</p>
+		<p class="mt-1 font-medium wrap-anywhere">{parameters}</p>
 	</div>
 	<div class="min-w-0 px-3 py-2.5">
-		<p class="font-mono text-[0.6875rem] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-			Key findings
-		</p>
+		<p class="eyebrow font-semibold">Key findings</p>
 		<ul class="mt-1 space-y-1 text-muted-foreground">
 			{#each displayedFindings as finding, index (`${index}:${finding}`)}
-				<li class="[overflow-wrap:anywhere]">{finding}</li>
+				<li class="wrap-anywhere">{finding}</li>
 			{:else}
 				<li>No findings for the current report.</li>
 			{/each}

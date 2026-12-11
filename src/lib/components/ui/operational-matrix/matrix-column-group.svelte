@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { cn } from '$lib/utils.js';
 
 	type Props = HTMLAttributes<HTMLTableCellElement> & {
 		label?: string;
@@ -9,7 +10,7 @@
 		sticky?: boolean;
 	};
 
-	let { label, columnSpan, children, sticky = false, ...restProps }: Props = $props();
+	let { label, columnSpan, children, sticky = false, class: className, ...restProps }: Props = $props();
 </script>
 
 <th
@@ -18,6 +19,12 @@
 	data-slot="operational-matrix-column-group"
 	data-matrix-column-header
 	data-sticky-axis={sticky ? 'block-start' : undefined}
+	class={cn(
+		'border border-border bg-muted px-2 py-1.5 text-center sm:px-3',
+		'eyebrow',
+		sticky && 'sticky top-0 z-20',
+		className
+	)}
 	{...restProps}
 >
 	{#if children}

@@ -103,18 +103,18 @@
 					</Field.Root>
 				{/if}
 
-				<Field.Set class="gap-2">
+				<Field.Set>
 					<Field.Legend variant="label">Attended ({selected.length} of {visible.length})</Field.Legend>
 					<ul class="grid gap-1">
 						{#each visible as { person, statusLabel } (person.id)}
 							<li>
-								<Field.Root orientation="horizontal" class="rounded-md px-2 py-1.5 hover:bg-muted/50">
+								<Field.Root orientation="horizontal">
 									<Checkbox
 										id="record-class-{person.id}"
 										checked={checked.has(person.id)}
 										onCheckedChange={(on) => toggle(person.id, on)}
 									/>
-									<Field.Label for="record-class-{person.id}" class="min-w-0 flex-1 font-normal">
+									<Field.Label for="record-class-{person.id}" class="min-w-0 flex-1">
 										<span class="min-w-0 truncate"
 											>{person.rank}
 											{person.lastName}, {person.firstName}</span

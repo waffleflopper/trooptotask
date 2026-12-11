@@ -253,11 +253,7 @@
 </script>
 
 {#snippet rowHeader(row: MatrixRow)}
-	<OperationalMatrix.RowHeader
-		{row}
-		sticky
-		class="sticky left-0 z-10 h-[72px] w-64 min-w-56 max-w-64 border border-border bg-card px-3 py-2 text-left align-middle"
-	>
+	<OperationalMatrix.RowHeader {row} sticky class="h-18 w-64 min-w-56 max-w-64">
 		{#if orgId}
 			<a
 				href={resolve('/org/[orgId]/critical-tasks/(workspace)/[personnelId]', {
@@ -267,25 +263,25 @@
 				class="grid gap-2 text-foreground no-underline hover:text-primary"
 			>
 				<span class="flex min-w-0 items-baseline gap-3">
-					<span class="w-10 shrink-0 font-mono text-xs font-semibold uppercase tracking-[0.08em] text-accent-text">
+					<span class="w-10 shrink-0 eyebrow font-semibold text-accent-text">
 						{row.source.person.rank}
 					</span>
 					<span class="min-w-0">
 						<span class="block truncate text-sm font-medium">{row.label}</span>
-						<span class="block truncate font-mono text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
+						<span class="block truncate eyebrow">
 							{row.source.person.mos || 'No MOS'}
 						</span>
 					</span>
 				</span>
 				<span
-					class="grid grid-cols-[auto_minmax(3.5rem,1fr)_2.25rem] items-center gap-2 border-t border-dashed border-border pt-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-muted-foreground"
+					class="grid grid-cols-[auto_minmax(3.5rem,1fr)_2.25rem] items-center gap-2 border-t border-dashed border-border pt-1.5 eyebrow"
 					aria-label={`${personName(row.source.person)} readiness ${row.source.readinessPercent}%`}
 				>
 					<span>RDY</span>
 					<span class="h-1 overflow-hidden rounded bg-muted" aria-hidden="true">
 						<span
-							class={`block h-full ${readinessBarTone[criticalTaskReadinessTier(row.source.readyCount, row.source.applicableCount)]}`}
-							style:width={`${row.source.readinessPercent}%`}
+							class={`block h-full w-(--bar-width) ${readinessBarTone[criticalTaskReadinessTier(row.source.readyCount, row.source.applicableCount)]}`}
+							style:--bar-width={`${row.source.readinessPercent}%`}
 						></span>
 					</span>
 					<span class="text-right text-foreground">{row.source.readinessPercent}%</span>
@@ -293,12 +289,12 @@
 			</a>
 		{:else}
 			<span class="flex min-w-0 items-baseline gap-3">
-				<span class="w-10 shrink-0 font-mono text-xs font-semibold uppercase tracking-[0.08em] text-accent-text">
+				<span class="w-10 shrink-0 eyebrow font-semibold text-accent-text">
 					{row.source.person.rank}
 				</span>
 				<span class="min-w-0">
 					<span class="block truncate text-sm font-medium">{row.label}</span>
-					<span class="block truncate font-mono text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
+					<span class="block truncate eyebrow">
 						{row.source.person.mos || 'No MOS'}
 					</span>
 				</span>
@@ -309,7 +305,7 @@
 
 {#snippet matrixRow(row: MatrixRow, virtualIndex?: number)}
 	{@const ariaRowIndex = virtualIndex === undefined ? undefined : virtualIndex + VIRTUAL_BODY_ROW_INDEX_OFFSET}
-	<OperationalMatrix.Row {row} virtualIndex={ariaRowIndex} class="h-[72px] bg-card hover:bg-muted/20">
+	<OperationalMatrix.Row {row} virtualIndex={ariaRowIndex} class="h-18">
 		{@render rowHeader(row)}
 		{#each matrixColumns as column (column.id)}
 			{@const cell = row.source.cellsByTaskId.get(column.source.id)}
@@ -322,7 +318,7 @@
 					? cellAriaLabel(row.source.person, cell)
 					: `${row.source.person.lastName} ${column.source.taskCode}: not applicable`}
 				onSelect={() => handleCellClick(row, column)}
-				class="h-10 w-12 min-w-12 border border-border bg-card p-0"
+				class="w-12 min-w-12"
 			>
 				{#if cell?.applicable}
 					<span
@@ -353,7 +349,7 @@
 	</OperationalMatrix.Row>
 {/snippet}
 
-<OperationalMatrix.Root rows={matrixRows} columns={matrixColumns} class="grid h-full min-h-0 gap-3">
+<OperationalMatrix.Root rows={matrixRows} columns={matrixColumns} class="h-full min-h-0">
 	<div class="flex flex-wrap items-center gap-2" aria-label="Critical Tasks status legend">
 		{#each legendItems as item (item.status)}
 			<CriticalTaskStatusBadge status={item.status} />
@@ -361,7 +357,7 @@
 	</div>
 
 	{#if visibleRows.length === 0}
-		<Empty.Root class="rounded-lg border border-border bg-card">
+		<Empty.Root>
 			<Empty.Header>
 				<Empty.Title>No personnel match the current filters.</Empty.Title>
 				<Empty.Description>Clear the search, group or gaps filter to see more personnel.</Empty.Description>
@@ -370,7 +366,7 @@
 	{:else}
 		<OperationalMatrix.Viewport
 			ariaLabel="Critical Tasks matrix viewport"
-			class="h-full min-h-0 rounded-lg border border-border bg-card"
+			class="h-full min-h-0"
 			data-testid="critical-tasks-matrix-scroll"
 			virtualized
 			onViewportHeightChange={(height) => (measuredViewportHeight = height)}
@@ -379,16 +375,11 @@
 			<OperationalMatrix.Table
 				ariaLabel="Critical Tasks readiness matrix"
 				data-testid="critical-tasks-matrix-table"
-				class="min-w-max table-fixed text-sm [&_[data-matrix-column-header]]:border [&_[data-matrix-column-header]]:border-border [&_[data-matrix-column-header]]:bg-muted [&_[data-matrix-column-header]]:font-mono [&_[data-matrix-column-header]]:text-[9px] [&_[data-matrix-column-header]]:font-semibold [&_[data-matrix-column-header]]:uppercase [&_[data-matrix-column-header]]:shadow-sm [&_[data-matrix-cell]]:border [&_[data-matrix-cell]]:border-border [&_[data-matrix-cell]]:p-0 [&_[data-slot=operational-matrix-cell-content]]:flex [&_[data-slot=operational-matrix-cell-content]]:h-10 [&_[data-slot=operational-matrix-cell-content]]:w-full [&_[data-slot=operational-matrix-cell-trigger]]:flex [&_[data-slot=operational-matrix-cell-trigger]]:h-10 [&_[data-slot=operational-matrix-cell-trigger]]:w-full [&_[data-slot=operational-matrix-cell-trigger]]:focus-visible:outline-hidden [&_[data-slot=operational-matrix-cell-trigger]]:focus-visible:ring-2 [&_[data-slot=operational-matrix-cell-trigger]]:focus-visible:ring-ring [&_[data-slot=operational-matrix-cell-trigger]]:focus-visible:ring-inset [&_[data-selected=true]]:ring-2 [&_[data-selected=true]]:ring-foreground [&_[data-selected=true]]:ring-inset"
+				class="min-w-max table-fixed"
 			>
 				<OperationalMatrix.Header>
 					<OperationalMatrix.HeaderRow>
-						<OperationalMatrix.CornerCell
-							sticky
-							class="sticky left-0 top-0 z-30 w-64 min-w-56 bg-muted px-3 py-2 text-left font-mono text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground"
-						>
-							Soldier
-						</OperationalMatrix.CornerCell>
+						<OperationalMatrix.CornerCell sticky class="w-64 min-w-56">Soldier</OperationalMatrix.CornerCell>
 						{#each matrixColumns as column (column.id)}
 							<OperationalMatrix.ColumnHeader
 								{column}
@@ -396,14 +387,14 @@
 								orientation="vertical"
 								aria-label={column.label}
 								title={column.source.title}
-								class="sticky top-0 z-20 h-52 w-14 min-w-14 max-w-14 bg-muted"
+								class="h-52 w-14 min-w-14 max-w-14"
 							>
 								<span class="grid w-40 gap-0.5 text-center">
-									<span class="truncate text-[9px] font-bold leading-none text-foreground">
+									<span class="truncate text-xs font-bold leading-none text-foreground">
 										{column.source.taskCode}
 									</span>
 									<span
-										class="line-clamp-2 whitespace-normal text-[8px] font-medium normal-case leading-tight tracking-normal text-muted-foreground"
+										class="line-clamp-2 whitespace-normal text-xs font-medium normal-case leading-tight tracking-normal text-muted-foreground"
 									>
 										{column.source.title}
 									</span>
@@ -416,7 +407,11 @@
 				<OperationalMatrix.Body>
 					{#if virtualWindow.topSpacerHeight > 0}
 						<tr aria-hidden="true" data-matrix-spacer="top">
-							<td colspan={totalColumns} style:height={`${virtualWindow.topSpacerHeight}px`}></td>
+							<td
+								colspan={totalColumns}
+								class="h-(--spacer-height)"
+								style:--spacer-height={`${virtualWindow.topSpacerHeight}px`}
+							></td>
 						</tr>
 					{/if}
 					{#each virtualWindow.visibleItems as item (item.key)}
@@ -425,11 +420,12 @@
 								group={item.group}
 								columnSpan={totalColumns}
 								virtualIndex={item.virtualIndex + VIRTUAL_BODY_ROW_INDEX_OFFSET}
-								class="h-8 bg-muted/50 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground [&_th]:px-3 [&_th]:py-1.5 [&_th]:text-left"
+								class="h-8"
 							>
 								<span
+									class="pl-(--band-indent)"
 									data-band-level={groupMetaNumber(item.group, 'level')}
-									style:padding-left="{groupMetaNumber(item.group, 'level')}rem">{item.group.label}</span
+									style:--band-indent="{groupMetaNumber(item.group, 'level')}rem">{item.group.label}</span
 								>
 								<span class="ml-2 normal-case tracking-normal">
 									{groupMetaNumber(item.group, 'rowCount')} personnel ({groupMetaNumber(
@@ -444,7 +440,11 @@
 					{/each}
 					{#if virtualWindow.bottomSpacerHeight > 0}
 						<tr aria-hidden="true" data-matrix-spacer="bottom">
-							<td colspan={totalColumns} style:height={`${virtualWindow.bottomSpacerHeight}px`}></td>
+							<td
+								colspan={totalColumns}
+								class="h-(--spacer-height)"
+								style:--spacer-height={`${virtualWindow.bottomSpacerHeight}px`}
+							></td>
 						</tr>
 					{/if}
 				</OperationalMatrix.Body>

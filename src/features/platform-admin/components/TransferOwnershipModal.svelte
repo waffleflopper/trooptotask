@@ -139,49 +139,51 @@
 		<AppDialog.Header>
 			<AppDialog.Title>Transfer ownership</AppDialog.Title>
 		</AppDialog.Header>
-		<AppDialog.Body class="flex flex-col gap-4">
-			<Alert.Root variant="warning">
-				<Alert.Title>Irreversible action</Alert.Title>
-				<Alert.Description
-					>The current owner will be demoted to admin as soon as the transfer completes.</Alert.Description
-				>
-			</Alert.Root>
-
-			<Field.Root>
-				<Field.Label for="new-owner">New owner</Field.Label>
-				<Field.Control>
-					<NativeSelect
-						id="new-owner"
-						bind:value={selectedUserId}
-						disabled={saving || saved || !!uncertain || reloading || stale}
+		<AppDialog.Body>
+			<div class="flex flex-col gap-4">
+				<Alert.Root variant="warning">
+					<Alert.Title>Irreversible action</Alert.Title>
+					<Alert.Description
+						>The current owner will be demoted to admin as soon as the transfer completes.</Alert.Description
 					>
-						<option value="">Select a member...</option>
-						{#each eligibleMembers as member (member.userId)}
-							<option value={member.userId}>{member.email} ({member.role})</option>
-						{/each}
-					</NativeSelect>
-				</Field.Control>
-			</Field.Root>
-
-			<Field.Root>
-				<Field.Label for="confirm-name">Type {orgName} to confirm</Field.Label>
-				<Field.Control>
-					<Input
-						id="confirm-name"
-						type="text"
-						bind:value={confirmName}
-						placeholder={orgName}
-						disabled={saving || saved || !!uncertain || reloading || stale}
-						autocomplete="off"
-					/>
-				</Field.Control>
-			</Field.Root>
-
-			{#if errorMsg}
-				<Alert.Root variant="destructive">
-					<Alert.Description>{errorMsg}</Alert.Description>
 				</Alert.Root>
-			{/if}
+
+				<Field.Root>
+					<Field.Label for="new-owner">New owner</Field.Label>
+					<Field.Control>
+						<NativeSelect
+							id="new-owner"
+							bind:value={selectedUserId}
+							disabled={saving || saved || !!uncertain || reloading || stale}
+						>
+							<option value="">Select a member...</option>
+							{#each eligibleMembers as member (member.userId)}
+								<option value={member.userId}>{member.email} ({member.role})</option>
+							{/each}
+						</NativeSelect>
+					</Field.Control>
+				</Field.Root>
+
+				<Field.Root>
+					<Field.Label for="confirm-name">Type {orgName} to confirm</Field.Label>
+					<Field.Control>
+						<Input
+							id="confirm-name"
+							type="text"
+							bind:value={confirmName}
+							placeholder={orgName}
+							disabled={saving || saved || !!uncertain || reloading || stale}
+							autocomplete="off"
+						/>
+					</Field.Control>
+				</Field.Root>
+
+				{#if errorMsg}
+					<Alert.Root variant="destructive">
+						<Alert.Description>{errorMsg}</Alert.Description>
+					</Alert.Root>
+				{/if}
+			</div>
 		</AppDialog.Body>
 
 		<AppDialog.Footer>

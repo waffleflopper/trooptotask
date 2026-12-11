@@ -218,7 +218,7 @@ scoped actors retain their baseline grants.
     date always differs from `Pacific/Kiritimati`. Set `document.cookie = 't2t_tz=Pacific/Kiritimati; Path=/'` and
     reload: the app corrects the zone and reruns only the signals lane.
 14. **Quick edit.** As `manager` at 1440 in `Group` view, click `Quick edit SPC Able, Synthetic`, or focus the row and
-    press E. The row takes a tinted band and an accent rule on its left edge, the pencil is pressed, and a
+    press E. The row takes the muted selected band, the pencil is pressed, and a
     `Quick edit SPC Able, Synthetic` form opens under it with Rank focused and Rank, Last name, First name, MOS, Duty
     role, Group, ETS and PCS / DEROS holding Able's saved values, `No changes` and `Save` disabled. Type `68C` in MOS:
     the summary reads `1 CHANGE` and `MOS 68W → 68C`. Arm `$V network arm-hold-fail PAGE personnel` and click `Save`:
@@ -344,7 +344,7 @@ scoped actors retain their baseline grants.
 
 18. **Note composer.** As `orgOwner` (or `manager`), click `Note for SPC Baker, Synthetic`, or focus Baker's row and
     press N. A popover opens under the row (it flips above when the row is near the bottom of the window), headed
-    `ADD TO LOG` and `SPC SYNTHETIC BAKER`, with `Follow-up` selected, `Follow-up title` focused and the row tinted. On
+    `ADD TO LOG` and `SPC SYNTHETIC BAKER`, with `Follow-up` selected, `Follow-up title` focused and the row on the muted selected band. On
     the fixture's viewer day, Fri 23 Oct, the due chips read `Tomorrow`, `Fri 30 Oct` (next week's Friday, because today
     is Friday) and `+1 week`; the calendar button opens the full date picker and a date matching no chip shows as its
     own pressed chip. `Note` swaps in one text area with no date. Type a title, choose `Fri 30 Oct` (`aria-pressed`
@@ -501,7 +501,7 @@ scoped actors retain their baseline grants.
     `Open follow-ups · 2` shows `Overdue 4 days` in red and the other's weekday date; `Latest note` quotes the note. The
     page fetched exactly five requests, `peek?section=identity|next7|attention|followUps|note`, and no `__data.json`.
     While it is open the `Duty Role` and `Group` columns are hidden (a roster sorted by either keeps its order and page)
-    and the `Today's headcount` strip is gone, Baker's row has the accent left rule, and the row's Note and Quick edit
+    and the `Today's headcount` strip is gone, Baker's row keeps the muted selected band, and the row's Note and Quick edit
     buttons are hidden. The footer hints read `Space preview`, `X select`, `N note`, `E quick edit` and `↵ open record`;
     below 1280 `Space preview` is gone.
     - Keyboard: Baker's row keeps focus. J moves focus to `Open SPC Unassigned, Synthetic` and the panel to

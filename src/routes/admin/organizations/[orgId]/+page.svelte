@@ -153,7 +153,6 @@
 						<Button
 							variant="ghost"
 							size="sm"
-							class="font-mono text-xs tracking-[0.08em] uppercase"
 							aria-expanded={showAllMembers}
 							onclick={() => (expandedMembersFor = showAllMembers ? null : org.id)}
 						>
@@ -165,7 +164,7 @@
 					<p class="border-t border-foreground py-3 text-sm text-muted-foreground">No members.</p>
 				{:else}
 					<div
-						class="hidden gap-x-4 border-t border-b border-foreground px-3 py-2 font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase sm:grid sm:grid-cols-[minmax(0,1fr)_6rem_10rem]"
+						class="hidden gap-x-4 border-t border-b border-foreground px-3 py-2 eyebrow sm:grid sm:grid-cols-[minmax(0,1fr)_6rem_10rem]"
 						aria-hidden="true"
 					>
 						<span>Name</span><span>Role</span><span>Last seen</span>
@@ -243,10 +242,7 @@
 									class="grid gap-x-4 gap-y-1 border-b border-border px-3 py-3 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-center"
 								>
 									<span class="wrap-anywhere">{describeAuditEvent(event, memberEmails)}</span>
-									<time
-										class="font-mono text-xs tracking-[0.08em] text-muted-foreground uppercase sm:text-right"
-										datetime={event.timestamp}
-									>
+									<time class="eyebrow sm:text-right" datetime={event.timestamp}>
 										{formatDisplayDateTime(event.timestamp)}
 									</time>
 								</li>

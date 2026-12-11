@@ -60,8 +60,7 @@
 	const hiddenCount = $derived(showAllCurrent ? 0 : Math.max(0, current.length - currentPreview));
 	const shownCurrent = $derived(showAllCurrent ? current : current.slice(0, currentPreview));
 	const canToggle = $derived(current.length > currentPreview);
-	const labelClass =
-		'font-mono text-[0.6875rem] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase';
+	const labelClass = 'eyebrow';
 </script>
 
 <section class="flex flex-col gap-3.5" aria-label={eyebrow}>
@@ -69,7 +68,7 @@
 		<div class="flex flex-col gap-0.5">
 			<h2 class={labelClass}>{eyebrow}</h2>
 			<p class="flex flex-wrap items-baseline gap-x-2.5">
-				<span class="font-heading text-[34px] leading-9 font-bold text-foreground">{ready} of {rows.length} ready</span>
+				<span class="font-heading text-3xl leading-9 font-bold text-foreground">{ready} of {rows.length} ready</span>
 				<span class="text-sm text-muted-foreground">{note}</span>
 			</p>
 		</div>
@@ -78,13 +77,13 @@
 
 	<div class="overflow-clip rounded-md border">
 		<Table.Root>
-			<Table.Header class="bg-muted">
-				<Table.Row class="border-l-[3px] border-l-transparent hover:bg-transparent">
-					<Table.Head class={cn('h-auto w-20 py-2 pr-0 pl-3.5', labelClass)}>Status</Table.Head>
-					<Table.Head class={cn('h-auto py-2 pl-4', labelClass)}>{itemLabel}</Table.Head>
-					<Table.Head class={cn('h-auto w-[126px] py-2 pl-4', labelClass)}>{recordedLabel}</Table.Head>
-					<Table.Head class={cn('h-auto w-[126px] py-2 pl-4', labelClass)}>Expires</Table.Head>
-					<Table.Head class="h-auto w-10 py-2 pr-3.5 pl-4"><span class="sr-only">Open</span></Table.Head>
+			<Table.Header>
+				<Table.Row>
+					<Table.Head class="w-20">Status</Table.Head>
+					<Table.Head>{itemLabel}</Table.Head>
+					<Table.Head class="w-31.5">{recordedLabel}</Table.Head>
+					<Table.Head class="w-31.5">Expires</Table.Head>
+					<Table.Head class="w-10"><span class="sr-only">Open</span></Table.Head>
 				</Table.Row>
 			</Table.Header>
 			<Table.Body>
@@ -92,10 +91,10 @@
 					{@render itemRow(row)}
 				{/each}
 				{#if current.length > 0}
-					<Table.Row class="border-l-[3px] border-l-transparent bg-muted hover:bg-muted">
-						<Table.Head colspan={5} scope="colgroup" class="h-auto py-2 pl-3.5 font-normal">
+					<Table.Row>
+						<Table.Head colspan={5} scope="colgroup">
 							<span class={labelClass}>Current · {current.length}</span>
-							<span class="ml-2.5 text-[13px] leading-[18px] text-muted-foreground">soonest expiry first</span>
+							<span class="ml-2.5 text-sm text-muted-foreground">soonest expiry first</span>
 						</Table.Head>
 					</Table.Row>
 				{/if}
@@ -103,21 +102,20 @@
 					{@render itemRow(row)}
 				{/each}
 				{#if rows.length === 0}
-					<Table.Row class="hover:bg-transparent">
-						<Table.Cell colspan={5} class="px-4 py-3 text-sm whitespace-normal text-muted-foreground">
-							{emptyMessage}
+					<Table.Row>
+						<Table.Cell colspan={5} class="whitespace-normal">
+							<span class="text-muted-foreground">{emptyMessage}</span>
 						</Table.Cell>
 					</Table.Row>
 				{/if}
 			</Table.Body>
 		</Table.Root>
 		{#if canToggle || footerEnd}
-			<div class="flex items-center justify-between gap-4 border-t py-2.5 pr-3.5 pl-[17px] text-sm">
+			<div class="flex items-center justify-between gap-4 border-t py-2.5 pr-3.5 pl-4.25 text-sm">
 				{#if canToggle}
 					<Button
 						variant="link"
 						size="none"
-						class="font-medium text-foreground underline underline-offset-4"
 						aria-expanded={showAllCurrent}
 						onclick={() => (showAllCurrent = !showAllCurrent)}
 					>
@@ -135,40 +133,40 @@
 {#snippet itemRow(row: ReadinessItemRow)}
 	{@const visual = readinessItemStatusVisuals[row.status]}
 	{@const problem = isReadinessProblem(row.status)}
-	<Table.Row class={cn('relative border-l-[3px]', visual.rule)}>
-		<Table.Cell
-			class={cn('w-20 pr-0 pl-3.5 text-sm', problem ? 'py-3 font-semibold' : 'py-[9px] font-medium', visual.text)}
-		>
-			{visual.label}
+	<Table.Row class="relative">
+		<Table.Cell class="w-20">
+			<span aria-hidden="true" class={cn('absolute inset-y-0 left-0 border-l-3', visual.rule)}></span>
+			<span class={cn(problem ? 'font-semibold' : 'font-medium', visual.text)}>{visual.label}</span>
 		</Table.Cell>
-		<Table.Cell class="pl-4 whitespace-normal">
-			<span class={cn('block text-[15px] leading-5 text-foreground', problem ? 'font-semibold' : 'font-medium')}>
+		<Table.Cell class="whitespace-normal">
+			<span class={cn('block text-foreground', problem ? 'font-semibold' : 'font-medium')}>
 				{row.name}
 			</span>
-			<span class="mt-0.5 block text-[13px] leading-[18px] text-muted-foreground">{row.detail}</span>
+			<span class="mt-0.5 block text-muted-foreground">{row.detail}</span>
 		</Table.Cell>
-		<Table.Cell class="pl-4 text-[13px] leading-[18px] text-secondary-foreground">
-			{row.recordedOn ? formatDayMonthYear(row.recordedOn) : '—'}
+		<Table.Cell>
+			<span class="text-secondary-foreground">{row.recordedOn ? formatDayMonthYear(row.recordedOn) : '—'}</span>
 		</Table.Cell>
-		<Table.Cell
-			class={cn(
-				'pl-4 text-[13px] leading-[18px]',
-				!row.expiresOn
-					? 'text-muted-foreground'
-					: problem
-						? cn('font-medium', visual.text)
-						: 'text-secondary-foreground'
-			)}
-		>
-			{row.expiresOn ? formatDayMonthYear(row.expiresOn) : '—'}
+		<Table.Cell>
+			<span
+				class={cn(
+					!row.expiresOn
+						? 'text-muted-foreground'
+						: problem
+							? cn('font-medium', visual.text)
+							: 'text-secondary-foreground'
+				)}
+			>
+				{row.expiresOn ? formatDayMonthYear(row.expiresOn) : '—'}
+			</span>
 		</Table.Cell>
-		<Table.Cell class="pr-3.5 pl-4">
+		<Table.Cell>
 			<!-- The stretched ::after makes the whole row the button. A pressed translate would make the button
 			     its containing block, shrinking the target between press and release so the click is lost. -->
 			<Button
 				variant="ghost"
 				size="icon-sm"
-				class="text-muted-foreground after:absolute after:inset-0 active:not-aria-[haspopup]:translate-none"
+				class="after:absolute after:inset-0 active:not-aria-[haspopup]:translate-none"
 				aria-label={`Open ${row.name}`}
 				onclick={() => onOpen(row.id)}
 			>

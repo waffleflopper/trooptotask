@@ -81,14 +81,14 @@
 						<span data-check-state="outstanding" class="font-semibold text-warning-foreground"
 							>{total(current.value.count, check)}</span
 						>
-						{#if current.value.breakdown}<span class="max-md:before:content-['_·_'] md:block"
+						{#if current.value.breakdown}<span class="md:hidden" aria-hidden="true"> · </span><span class="md:block"
 								>{current.value.breakdown}</span
 							>{/if}
 					{/if}
 				{:else if current.state === 'failed'}
 					<span data-check-state="failed">Couldn't load</span>
 				{:else}
-					<Skeleton class="my-[3px] h-3.5 w-24" aria-hidden="true" />
+					<Skeleton class="my-0.75 h-3.5 w-24" aria-hidden="true" />
 					<span class="sr-only">Loading</span>
 				{/if}
 			{/snippet}

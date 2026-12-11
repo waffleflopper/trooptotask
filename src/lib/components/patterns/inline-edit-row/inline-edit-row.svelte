@@ -62,14 +62,7 @@
 			<div class="flex flex-wrap items-center gap-3">
 				{@render lead?.()}
 				{#if onArchive}
-					<Button
-						type="button"
-						variant="link"
-						size="sm"
-						class="text-muted-foreground"
-						disabled={pending !== null}
-						onclick={onArchive}
-					>
+					<Button type="button" variant="link" size="sm" disabled={pending !== null} onclick={onArchive}>
 						Archive
 					</Button>
 				{/if}

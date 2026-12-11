@@ -43,12 +43,12 @@
 		{#if value.kind === 'person'}
 			<span class="flex min-w-0 items-center gap-2">
 				<span class="truncate">{personLabel}</span>
-				<span class="shrink-0 font-mono text-[11px] text-muted-foreground">In unit</span>
+				<span class="shrink-0 font-mono text-xs text-muted-foreground">In unit</span>
 			</span>
 		{:else if value.kind === 'external'}
 			<span class="flex min-w-0 items-center gap-2">
 				<span class="truncate">{value.name}</span>
-				<span class="shrink-0 font-mono text-[11px] text-expiring-foreground">External</span>
+				<span class="shrink-0 font-mono text-xs text-expiring-foreground">External</span>
 			</span>
 		{:else}
 			<span class="text-muted-foreground">Search unit or type a name</span>
@@ -57,7 +57,7 @@
 	<Combobox.Content>
 		<Combobox.Search placeholder="Search unit or type a name..." />
 		<Combobox.Empty>No one in the unit matches.</Combobox.Empty>
-		<Command.List class="max-h-72 p-1" aria-label={label}>
+		<Command.List class="max-h-72" aria-label={label}>
 			<Command.Group>
 				{#each people as person (person.value)}
 					<Combobox.Item value={person.value} label={person.label} />

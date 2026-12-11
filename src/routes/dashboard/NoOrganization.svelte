@@ -16,7 +16,7 @@
 	panelTitle="Waiting for an invitation"
 	panelDescription="You're not in a Unit yet."
 >
-	<Empty.Root class="border">
+	<Empty.Root>
 		<Empty.Header>
 			<Empty.Description>
 				Ask an owner or admin of your unit to invite you. They send the invitation to the email you signed in with. It

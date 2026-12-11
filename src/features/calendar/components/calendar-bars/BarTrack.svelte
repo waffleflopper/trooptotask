@@ -37,7 +37,11 @@
 	const EDGES = ['start', 'end'] as const;
 	const NO_LABEL = { kind: 'none' } as const;
 
-	const ROWS: Record<BarLane, string> = { full: '2 / 5', top: '2 / 3', bottom: '4 / 5' };
+	const ROWS: Record<BarLane, string> = {
+		full: 'row-start-2 row-end-5',
+		top: 'row-start-2 row-end-3',
+		bottom: 'row-start-4 row-end-5'
+	};
 
 	function columns(item: { start: number; end: number }) {
 		return `${item.start + 1} / ${item.end + 2}`;
@@ -61,13 +65,12 @@
 <div
 	data-slot="bar-track"
 	class={[
-		'pointer-events-none absolute inset-x-0 z-[1] grid grid-cols-[repeat(var(--dates-count),minmax(0,1fr))]',
+		'pointer-events-none absolute inset-x-0 z-1 grid grid-cols-[repeat(var(--dates-count),minmax(0,1fr))]',
+		'col-start-2 -col-end-1 row-start-1 row-end-2',
 		size === 'month'
-			? 'inset-y-0 my-auto h-9 grid-rows-[3px_1fr_2px_1fr_6px]'
+			? 'inset-y-0 my-auto h-11 grid-rows-[3px_1fr_2px_1fr_6px]'
 			: 'inset-y-0 grid-rows-[6px_1fr_1px_1fr_5px]'
 	]}
-	style:grid-column="2 / -1"
-	style:grid-row="1 / span 1"
 >
 	{#each layout.bars as bar (bar.entry.id)}
 		{@const name = `${personLabel}, ${bar.description}`}
@@ -78,12 +81,12 @@
 			<button
 				type="button"
 				class={[
-					'pointer-events-auto relative mx-px flex min-w-0 cursor-pointer rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:outline-none',
+					'pointer-events-auto relative mx-px mr-[var(--yield-end,1px)] col-(--bar-columns) flex min-w-0 cursor-pointer rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:outline-none',
+					ROWS[bar.lane],
 					selected && 'ring-2 ring-foreground ring-offset-1'
 				]}
-				style:grid-column={columns(piece)}
-				style:grid-row={ROWS[bar.lane]}
-				style:margin-right={yieldedEnd(piece)}
+				style:--bar-columns={columns(piece)}
+				style:--yield-end={yieldedEnd(piece)}
 				tabindex={first ? undefined : -1}
 				aria-hidden={first ? undefined : 'true'}
 				aria-label={first ? name : undefined}
@@ -111,15 +114,16 @@
 						aria-hidden="true"
 						data-edge={edge}
 						class={[
-							'pointer-events-auto z-[1] mx-px flex w-2 cursor-ew-resize items-center justify-center',
+							'pointer-events-auto z-1 mx-px mr-[var(--yield-end,1px)] col-(--bar-columns) flex w-2 cursor-ew-resize items-center justify-center',
+							ROWS[bar.lane],
 							edge === 'start' ? 'justify-self-start' : 'justify-self-end'
 						]}
-						style:grid-column={columns(piece)}
-						style:grid-row={ROWS[bar.lane]}
-						style:margin-right={yieldedEnd(piece)}
+						style:--bar-columns={columns(piece)}
+						style:--yield-end={yieldedEnd(piece)}
 						onpointerdown={(event) => onPressEdge(event, bar, edge)}
 					>
-						<span class="h-3/5 w-0.5 rounded-full" style:background-color={bar.status.textColor}></span>
+						<span class="h-3/5 w-0.5 rounded-full bg-(--handle-color)" style:--handle-color={bar.status.textColor}
+						></span>
 					</span>
 				{/if}
 			{/each}
@@ -131,10 +135,12 @@
 			{@const first = at === 0}
 			<button
 				type="button"
-				class="pointer-events-auto mx-px flex min-w-0 cursor-pointer items-center overflow-clip rounded-[3px] border border-dashed border-muted-foreground/60 bg-muted px-1 font-mono text-[9px] leading-none font-semibold text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-				style:grid-column={columns(piece)}
-				style:grid-row={ROWS.bottom}
-				style:margin-right={yieldedEnd(piece)}
+				class={[
+					'pointer-events-auto mx-px mr-[var(--yield-end,1px)] col-(--bar-columns) flex min-w-0 cursor-pointer items-center overflow-clip rounded-md border border-dashed border-muted-foreground/60 bg-muted px-1 font-mono text-xs leading-none font-semibold text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+					ROWS.bottom
+				]}
+				style:--bar-columns={columns(piece)}
+				style:--yield-end={yieldedEnd(piece)}
 				tabindex={first ? undefined : -1}
 				aria-hidden={first ? undefined : 'true'}
 				aria-label={first ? name : undefined}
@@ -152,10 +158,12 @@
 	{#if marker}
 		{#each markers as { day, shared } (day)}
 			<div
-				class="flex min-w-0 items-center justify-end gap-px px-px"
-				style:grid-column={columns({ start: day, end: day })}
-				style:grid-row={ROWS.bottom}
-				style:margin-left={shared ? '25%' : undefined}
+				class={[
+					'col-(--bar-columns) ml-(--marker-shift) flex min-w-0 items-center justify-end gap-px px-px',
+					ROWS.bottom
+				]}
+				style:--bar-columns={columns({ start: day, end: day })}
+				style:--marker-shift={shared ? '25%' : undefined}
 			>
 				{@render marker(day)}
 			</div>
@@ -163,9 +171,8 @@
 	{/if}
 	{#each commitments as segment (`${segment.start}:${segment.kind}`)}
 		<div
-			class="pointer-events-auto relative z-[1] mx-px min-w-0"
-			style:grid-column={columns(segment)}
-			style:grid-row="5 / 6"
+			class="pointer-events-auto relative z-1 col-(--bar-columns) row-start-5 row-end-6 mx-px min-w-0"
+			style:--bar-columns={columns(segment)}
 		>
 			<CommitmentRun {segment} />
 		</div>
@@ -174,9 +181,11 @@
 		{@const days = selection.end - selection.start + 1}
 		<div
 			data-slot="calendar-selection"
-			class="z-[2] mx-px flex items-center overflow-clip rounded-md border border-dashed border-ring bg-card px-1.5 font-mono text-[10px] font-semibold tracking-[0.04em] whitespace-nowrap text-foreground uppercase"
-			style:grid-column={columns(selection)}
-			style:grid-row={ROWS.full}
+			class={[
+				'z-2 mx-px col-(--bar-columns) flex items-center overflow-clip rounded-md border border-dashed border-ring bg-card px-1.5 eyebrow font-semibold whitespace-nowrap text-foreground',
+				ROWS.full
+			]}
+			style:--bar-columns={columns(selection)}
 		>
 			{days}
 			{days === 1 ? 'day' : 'days'}

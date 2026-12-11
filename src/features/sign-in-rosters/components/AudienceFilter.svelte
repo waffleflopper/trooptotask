@@ -25,7 +25,7 @@
 	const names = $derived(new Map(items.map((item) => [item.value, item.label])));
 </script>
 
-<Field.Root class="gap-1.5 sm:grid sm:grid-cols-[3.5rem_minmax(0,1fr)] sm:items-start sm:gap-x-3">
+<Field.Root class="sm:grid sm:grid-cols-[3.5rem_minmax(0,1fr)] sm:items-start">
 	<Field.Label for={inputId} class="sm:min-h-8 sm:items-center">{label}</Field.Label>
 	<Combobox.Root
 		{items}

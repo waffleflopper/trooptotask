@@ -65,11 +65,10 @@
 		{ label: 'Security', href: resolve('/security') }
 	];
 
-	const panelLabel = 'font-mono text-[11px] leading-[14px] tracking-[0.12em] text-muted-foreground uppercase';
-	const mastheadLink =
-		'font-mono text-xs leading-4 tracking-[0.12em] text-muted-foreground uppercase hover:text-foreground';
+	const panelLabel = 'eyebrow';
+	const mastheadLink = 'eyebrow hover:text-foreground';
 	const altLink =
-		'font-body text-sm leading-5 text-foreground underline decoration-1 underline-offset-[3px] hover:decoration-2';
+		'font-body text-sm leading-5 text-foreground underline decoration-1 underline-offset-4 hover:decoration-2';
 </script>
 
 <div
@@ -80,7 +79,7 @@
 		class="flex flex-col px-6 pt-6 pb-10 sm:px-10 lg:col-start-1 lg:row-start-1 lg:border-r lg:border-border lg:px-12 lg:pt-10 lg:pb-10 xl:px-16"
 	>
 		<div class="flex items-center justify-between gap-4">
-			<p class="font-heading text-xl leading-7 font-bold tracking-[0.02em] uppercase">TroopToTask</p>
+			<p class="font-heading text-xl leading-7 font-bold tracking-wide uppercase">TroopToTask</p>
 			{#if signedIn}
 				<nav aria-label="Account" class="flex items-center gap-6 sm:gap-8">
 					{#if signedIn.account}
@@ -106,23 +105,21 @@
 		</div>
 
 		<div class="mt-10 flex flex-col gap-4 lg:my-auto lg:gap-6 lg:py-12">
-			<p class="font-mono text-[13px] leading-4 tracking-[0.14em] text-accent-text uppercase">{eyebrow}</p>
-			<p
-				class="font-heading text-[44px] leading-[42px] font-bold tracking-[-0.005em] uppercase lg:text-[52px] lg:leading-[50px] xl:text-[64px] xl:leading-[60px] min-[87.5rem]:text-[72px] min-[87.5rem]:leading-[68px]"
-			>
+			<p class="eyebrow text-accent-text">{eyebrow}</p>
+			<p class="font-heading text-display leading-none font-bold tracking-normal uppercase">
 				<span class="block">{headline[0]}</span>
 				<span class="block text-accent-text">{headline[1]}</span>
 			</p>
 			<p
 				class={cn(
-					'max-w-[420px] text-sm leading-6 font-light text-muted-foreground lg:text-xl lg:leading-7',
+					'max-w-105 text-sm leading-6 font-light text-muted-foreground lg:text-xl lg:leading-7',
 					panelWidth === 'wide' && 'max-sm:hidden'
 				)}
 			>
 				{lede}
 			</p>
 			{#if outline}
-				<ol aria-label={outline.label} class="mt-4 hidden max-w-[420px] border-t border-border lg:block">
+				<ol aria-label={outline.label} class="mt-4 hidden max-w-105 border-t border-border lg:block">
 					{#each outline.items as item, index (item.title)}
 						<li
 							class="flex items-baseline gap-4 border-b border-border py-3.5"
@@ -140,7 +137,7 @@
 								{item.title}
 							</span>
 							{#if item.tag}
-								<span class="font-mono text-[11px] leading-[14px] tracking-[0.08em] text-accent-text uppercase">
+								<span class="eyebrow text-accent-text">
 									{item.tag}
 								</span>
 							{/if}
@@ -158,19 +155,19 @@
 		)}
 		aria-labelledby="auth-panel-title"
 	>
-		<div class={cn('flex w-full flex-col gap-8', panelWidth === 'wide' ? 'max-w-[520px]' : 'max-w-[400px]')}>
+		<div class={cn('flex w-full flex-col gap-8', panelWidth === 'wide' ? 'max-w-130' : 'max-w-100')}>
 			<div class="flex flex-col gap-2.5 border-b-2 border-foreground pb-5">
-				<p class="font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+				<p class="eyebrow">
 					{panelEyebrow}
 				</p>
 				<h1
 					id="auth-panel-title"
-					class="font-heading text-[40px] leading-[40px] font-extrabold text-balance uppercase sm:text-[44px] sm:leading-[44px]"
+					class="font-heading text-3xl leading-none font-extrabold text-balance uppercase sm:text-display"
 				>
 					{panelTitle}
 				</h1>
 				{#if panelDescription}
-					<p class="text-[15px] leading-[22px] text-muted-foreground">{panelDescription}</p>
+					<p class="text-sm leading-5.5 text-muted-foreground">{panelDescription}</p>
 				{/if}
 			</div>
 
@@ -220,14 +217,14 @@
 						>
 							<span class={cn('w-7 shrink-0 font-mono text-xs leading-4', tone.numeral)}>
 								{#if step.state === 'done'}
-									<CheckIcon class="inline size-3.5 align-[-2px]" strokeWidth={2.5} aria-hidden="true" />
+									<CheckIcon class="inline size-3.5 align-middle" strokeWidth={2.5} aria-hidden="true" />
 									<span class="sr-only">Done:</span>
 								{:else}
 									{String(index + 1).padStart(2, '0')}
 								{/if}
 							</span>
 							<span class="flex min-w-0 grow flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-4">
-								<span class={cn('shrink-0 text-[15px] leading-5 sm:w-[196px] lg:w-[150px] xl:w-[196px]', tone.title)}>
+								<span class={cn('shrink-0 text-sm leading-5 sm:w-49 lg:w-37.5 xl:w-49', tone.title)}>
 									{step.title}
 								</span>
 								<span class={cn('text-sm leading-5', tone.detail)}>{step.detail}</span>

@@ -50,8 +50,8 @@
 				{#if groupsStore.items.length === 0}
 					<div class="@container flex items-center gap-12 border-b pt-9 pb-8 max-sm:pt-6">
 						<div class="grid flex-1 gap-3">
-							<h3 class="font-heading text-[28px] leading-[30px] font-bold">Split the roster the way you run it</h3>
-							<p class="max-w-100 text-[15px] leading-[22px] text-muted-foreground">
+							<h3 class="font-heading text-3xl leading-7.5 font-bold">Split the roster the way you run it</h3>
+							<p class="max-w-100 text-sm leading-5.5 text-muted-foreground">
 								Add a Group for each platoon or section. People go into them when you add your roster in the Personnel
 								step.
 							</p>
@@ -61,35 +61,23 @@
 										<PlusIcon data-icon="inline-start" aria-hidden="true" />
 										Add your Groups
 									</Button>
-									<Button
-										variant="link"
-										size="none"
-										class="text-sm font-normal underline"
-										onclick={() => flow.continue()}
-									>
-										Skip, keep one roster
-									</Button>
+									<Button variant="link" size="none" onclick={() => flow.continue()}>Skip, keep one roster</Button>
 								</div>
 							{/if}
 						</div>
 						<div class="w-85 shrink-0 @max-2xl:hidden">
-							<p
-								id="setup-groups-examples"
-								class="pb-2.5 font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
-							>
-								For example
-							</p>
+							<p id="setup-groups-examples" class="pb-2.5 eyebrow">For example</p>
 							<ul aria-labelledby="setup-groups-examples">
 								{#each EXAMPLES as example (example.name)}
 									<li
 										class="flex h-10 items-center gap-2.5 border-t border-dashed border-muted-foreground/40 px-3 last:border-b"
 									>
 										<span
-											class="flex-1 font-heading text-[17px] leading-5 font-bold tracking-[0.02em] text-muted-foreground uppercase"
+											class="flex-1 font-heading text-xl leading-5 font-bold tracking-wide text-muted-foreground uppercase"
 										>
 											{example.name}
 										</span>
-										<span class="h-1.5 shrink-0 rounded-[3px] bg-border {example.bar}" aria-hidden="true"></span>
+										<span class="h-1.5 shrink-0 rounded-md bg-border {example.bar}" aria-hidden="true"></span>
 									</li>
 								{/each}
 							</ul>

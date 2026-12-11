@@ -16,7 +16,7 @@
 
 <span
 	class={[
-		'flex h-full items-center gap-1 px-1 text-[11px] leading-none whitespace-nowrap italic',
+		'flex h-full items-center gap-1 px-1 text-xs leading-none whitespace-nowrap italic',
 		value.type === 'federal-holiday' ? 'text-warning-foreground' : 'text-foreground'
 	]}
 	title={value.label}
@@ -26,8 +26,8 @@
 		aria-hidden="true"
 	></span>
 	<span
-		class="block shrink-0 overflow-hidden text-ellipsis"
-		style:max-width={`calc(${((value.days + value.room) / value.days) * 100}% - 0.75rem)`}
+		class="block max-w-[calc(var(--segment-width)-0.75rem)] shrink-0 overflow-hidden text-ellipsis"
+		style:--segment-width="{((value.days + value.room) / value.days) * 100}%"
 		aria-hidden="true">{value.name}</span
 	>
 	<span class="sr-only">{value.label}</span>

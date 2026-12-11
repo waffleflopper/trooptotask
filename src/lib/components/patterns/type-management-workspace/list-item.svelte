@@ -68,8 +68,8 @@
 		{#if color}
 			<span
 				data-slot="type-management-workspace-swatch"
-				class="size-3 shrink-0 rounded-sm border border-border/60"
-				style:background-color={color}
+				class="size-3 shrink-0 rounded-sm border border-border/60 bg-(--swatch-color)"
+				style:--swatch-color={color}
 			></span>
 		{/if}
 		<span class="grid min-w-0 gap-1">

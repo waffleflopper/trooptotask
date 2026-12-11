@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import type { OperationalMatrixRow } from './types.js';
+	import { cn } from '$lib/utils.js';
+	import type { OperationalMatrixRow } from './matrix-types.js';
 
 	type Props = HTMLAttributes<HTMLTableCellElement> & {
 		row: OperationalMatrixRow;
@@ -9,7 +10,7 @@
 		sticky?: boolean;
 	};
 
-	let { row, children, sticky = false, ...restProps }: Props = $props();
+	let { row, children, sticky = false, class: className, ...restProps }: Props = $props();
 </script>
 
 <th
@@ -20,6 +21,11 @@
 	data-disabled={row.disabled || undefined}
 	data-readonly={row.readOnly || undefined}
 	data-sticky-axis={sticky ? 'inline-start' : undefined}
+	class={cn(
+		'border border-border bg-card px-2 py-1.5 text-left align-middle font-normal sm:px-3',
+		sticky && 'sticky left-0 z-10',
+		className
+	)}
 	{...restProps}
 >
 	{#if children}

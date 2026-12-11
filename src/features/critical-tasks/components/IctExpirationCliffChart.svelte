@@ -27,7 +27,7 @@
 		expiringCountsByMos: Map<string, number>;
 	}
 
-	let { cliff, currentReadinessPercent = null, loading = false, heightClass = 'h-[260px]' }: Props = $props();
+	let { cliff, currentReadinessPercent = null, loading = false, heightClass = 'h-65' }: Props = $props();
 
 	const hasExpirations = $derived(cliff.months.some((month) => month.totalExpiringCount > 0));
 	const projectionChangeText = $derived(

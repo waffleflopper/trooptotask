@@ -347,7 +347,7 @@
 							<p class={cn('font-mono text-xs', failed ? 'font-semibold text-destructive-text' : 'text-foreground')}>
 								{invite.funnelStatusLabel}
 							</p>
-							<p class="text-[13px] text-muted-foreground">{invite.funnelStatusDetail}</p>
+							<p class="text-sm text-muted-foreground">{invite.funnelStatusDetail}</p>
 							{#if invitationOwner === invite.id && inviteError}
 								<Alert.Root variant="destructive" class="mt-2">
 									<Alert.Description>{inviteError}</Alert.Description>
@@ -369,9 +369,8 @@
 							</form>
 							<Button
 								type="button"
-								variant="ghost"
+								variant="destructive"
 								size="sm"
-								class="text-destructive-text"
 								data-revoke-invite={invite.id}
 								aria-disabled={invitationPending ? 'true' : undefined}
 								aria-busy={(invitationPending && invitationOwner === invite.id) || undefined}
@@ -594,7 +593,7 @@
 	{#if column.key === 'member'}
 		<div class="flex min-w-0 items-center gap-3 py-1.5 whitespace-normal">
 			<span
-				class="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted font-mono text-[11px] font-semibold"
+				class="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted font-mono text-xs font-semibold"
 				aria-hidden="true"
 			>
 				{memberRowInitials(member)}
@@ -603,7 +602,7 @@
 				<p class="flex min-w-0 items-center gap-2">
 					<span class="min-w-0 text-sm font-semibold wrap-anywhere">{memberName(member)}</span>
 					{#if member.userId === viewerUserId}
-						<span class="shrink-0 rounded-sm border px-1.5 font-mono text-[11px] tracking-[0.08em] uppercase">You</span>
+						<span class="shrink-0 rounded-sm border px-1.5 eyebrow">You</span>
 					{/if}
 				</p>
 				{#if member.name && member.email}
@@ -665,14 +664,11 @@
 {#snippet accessLane(member: SettingsMemberRow)}
 	{@const changes = member.membershipRole === 'member' ? member.overriddenCapabilityLabels.length : 0}
 	<span class="sr-only">Access:</span>
-	<span
-		class={cn(
-			'font-mono text-[11px] font-semibold tracking-[0.08em] uppercase',
-			member.membershipRole === 'member' ? 'text-muted-foreground' : 'text-foreground'
-		)}>{accessLabel(member)}</span
+	<span class={cn('eyebrow', member.membershipRole === 'member' ? 'text-muted-foreground' : 'text-foreground')}
+		>{accessLabel(member)}</span
 	>
 	{#if changes > 0}
-		<span class="font-mono text-[11px] font-semibold text-warning-foreground">+{plural(changes, 'area change')}</span>
+		<span class="font-mono text-xs font-semibold text-warning-foreground">+{plural(changes, 'area change')}</span>
 	{/if}
 {/snippet}
 

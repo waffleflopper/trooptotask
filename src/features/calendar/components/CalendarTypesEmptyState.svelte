@@ -17,7 +17,7 @@
 			<Button
 				variant="link"
 				size="none"
-				class="align-baseline underline"
+				class="align-baseline"
 				href={`/org/${current.orgUrlSegment}/calendar/settings?section=${kind}`}
 			>
 				Set up {noun}

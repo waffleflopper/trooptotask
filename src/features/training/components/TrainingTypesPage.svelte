@@ -221,9 +221,7 @@
 </script>
 
 {#snippet cellLabel(text: string)}
-	<span class="font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase sr-only @max-[58rem]:not-sr-only"
-		>{text}</span
-	>
+	<span class="eyebrow sr-only @max-[58rem]:not-sr-only">{text}</span>
 {/snippet}
 
 <div class="flex h-full min-h-0 flex-col overflow-y-auto bg-background">
@@ -255,7 +253,7 @@
 				<div class="overflow-hidden rounded-lg border bg-card" role="status" aria-label="Loading training types">
 					{#each { length: 6 }, index (index)}
 						<div class="flex items-center gap-4 border-b px-4 py-4 last:border-b-0">
-							<Skeleton class="size-3 rounded-sm" />
+							<Skeleton class="size-3" />
 							<div class="grid flex-1 gap-1.5">
 								<Skeleton class="h-4 w-40" />
 								<Skeleton class="h-3.5 w-64 max-w-full" />
@@ -285,7 +283,10 @@
 			{:else}
 				{#snippet rowCells(type: TrainingType)}
 					<div class="flex min-w-0 items-start gap-3">
-						<span class="mt-1.5 size-3 shrink-0 rounded-sm" style="background-color: {type.color}" aria-hidden="true"
+						<span
+							class="mt-1.5 size-3 shrink-0 rounded-sm bg-(--type-color)"
+							style:--type-color={type.color}
+							aria-hidden="true"
 						></span>
 						<div class="grid min-w-0">
 							{#if canMutate}
@@ -306,7 +307,7 @@
 					</div>
 					<div class="col-start-2 flex flex-wrap gap-x-6 gap-y-1 text-sm @min-[58rem]:contents">
 						<span class="flex flex-wrap gap-x-2">{@render cellLabel('Renews')}{renews(type)}</span>
-						<span class="flex flex-wrap gap-x-2 font-mono text-[13px]">
+						<span class="flex flex-wrap gap-x-2 font-mono text-xs">
 							{@render cellLabel('Warns at')}{warnsAt(type)}
 						</span>
 						<span class="flex flex-wrap gap-x-2">
@@ -314,11 +315,11 @@
 						</span>
 					</div>
 					<div class="col-start-2 flex flex-wrap gap-x-6 gap-y-1 text-sm @min-[58rem]:contents">
-						<span class="flex gap-x-2 font-mono text-[13px] @min-[58rem]:justify-end">
+						<span class="flex gap-x-2 font-mono text-xs @min-[58rem]:justify-end">
 							{@render cellLabel('Applies to')}{personnel.filter((person) => isTrainingApplicable(type, person)).length} of
 							{personnel.length}
 						</span>
-						<span class="flex gap-x-2 font-mono text-[13px] @min-[58rem]:justify-end">
+						<span class="flex gap-x-2 font-mono text-xs @min-[58rem]:justify-end">
 							{@render cellLabel('Exempt')}{type.canBeExempted ? 'Allowed' : '—'}
 						</span>
 					</div>
@@ -326,7 +327,7 @@
 
 				<div class="overflow-hidden rounded-lg border bg-card">
 					<div
-						class="{GRID} border-b-2 border-foreground bg-muted/40 px-3 py-2.5 font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase @max-[58rem]:hidden"
+						class="{GRID} border-b-2 border-foreground bg-muted/40 px-3 py-2.5 eyebrow @max-[58rem]:hidden"
 						aria-hidden="true"
 					>
 						<span></span>
@@ -384,8 +385,8 @@
 				>
 					{#snippet leading(type)}
 						<span
-							class="size-3 shrink-0 rounded-sm"
-							style="background-color: {archivedTypes.find((item) => item.id === type.id)?.color}"
+							class="size-3 shrink-0 rounded-sm bg-(--type-color)"
+							style:--type-color={archivedTypes.find((item) => item.id === type.id)?.color}
 							aria-hidden="true"
 						></span>
 					{/snippet}

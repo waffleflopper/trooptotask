@@ -169,7 +169,7 @@
 
 	<section class="flex flex-col gap-2" aria-labelledby="status-types-heading">
 		<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-			<h4 id="status-types-heading" class="font-mono text-xs font-semibold tracking-widest uppercase">
+			<h4 id="status-types-heading" class="eyebrow font-semibold">
 				{statuses.length}
 				{statuses.length === 1 ? 'status type' : 'status types'}
 			</h4>
@@ -211,7 +211,7 @@
 							/>
 							<div class="flex min-w-32 flex-1 flex-col">
 								<span class="truncate text-sm font-medium">{status.name}</span>
-								<span class="font-mono text-[10px] tracking-wide text-muted-foreground uppercase">
+								<span class="eyebrow">
 									One-day label · {oneDayLabel(status)}
 								</span>
 							</div>

@@ -34,7 +34,7 @@
 		});
 	}
 
-	const labelClass = 'font-mono text-[11px] leading-4 font-medium tracking-[0.08em] text-muted-foreground uppercase';
+	const labelClass = 'eyebrow';
 </script>
 
 {#snippet picker(
@@ -72,7 +72,7 @@
 			{#if filters[key]}
 				<button
 					type="button"
-					class="rounded-sm font-mono text-[11px] leading-4 text-muted-foreground underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+					class="rounded-sm font-mono text-xs leading-4 text-muted-foreground underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 					aria-label="Clear {label.toLowerCase()} date"
 					onclick={() => apply({ [key]: undefined })}
 				>

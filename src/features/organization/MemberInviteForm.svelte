@@ -114,7 +114,7 @@
 			{/each}
 		{/if}
 		<div class="grid gap-1.5 sm:grid-cols-[3.5rem_1fr] sm:gap-2">
-			<Label for="{idPrefix}-emails" class="font-semibold sm:pt-2">Invite</Label>
+			<Label for="{idPrefix}-emails" class="sm:mt-2">Invite</Label>
 			<Textarea
 				bind:ref={emailsInput}
 				id="{idPrefix}-emails"
@@ -123,7 +123,7 @@
 				autocomplete="off"
 				spellcheck={false}
 				placeholder="name@unit.mil, one per line or separated by commas"
-				class="max-h-48 min-h-10 bg-background"
+				class="max-h-48 min-h-10"
 				aria-describedby="{idPrefix}-helper"
 				aria-invalid={overLimit || undefined}
 				onkeydown={submitOnModifiedEnter}
@@ -139,7 +139,7 @@
 					disabled={pending}
 					bind:value={() => workspace.invite.role, (role: EditableMembershipRole) => (workspace.invite.role = role)}
 				>
-					<Select.Trigger aria-label="Role" class="w-28 bg-background">
+					<Select.Trigger aria-label="Role" class="w-28">
 						{workspace.invite.role === 'admin' ? 'Admin' : 'Member'}
 					</Select.Trigger>
 					<Select.Content>
@@ -155,7 +155,7 @@
 					disabled={pending}
 					bind:value={() => workspace.invite.preset, (preset: EditablePreset) => (workspace.invite.preset = preset)}
 				>
-					<Select.Trigger aria-label="Preset" class="w-28 bg-background">
+					<Select.Trigger aria-label="Preset" class="w-28">
 						{presetLabel(workspace.invite.preset)}
 					</Select.Trigger>
 					<Select.Content>
@@ -223,8 +223,8 @@
 		{/if}
 		{#if workspace.invite.role === 'member'}
 			<div class="sm:pl-16">
-				<Table.Root class="max-w-sm bg-background text-[13px]">
-					<Table.Caption class="mt-1.5 text-left text-xs">
+				<Table.Root density="compact" class="max-w-sm">
+					<Table.Caption class="mt-1.5 text-left">
 						What {presetLabel(workspace.invite.preset)} allows{workspace.invite.groupIds.length > 0
 							? ' in the chosen Groups'
 							: ''}
@@ -239,11 +239,13 @@
 					<Table.Body>
 						{#each workspace.invitePresetAccess as area (area.id)}
 							<Table.Row>
-								<Table.Cell class="py-1">{area.label}</Table.Cell>
-								<Table.Cell class="py-1">{area.level === 'none' ? 'No' : 'Yes'}</Table.Cell>
-								<Table.Cell class="py-1 {area.level === 'none' || area.level === 'view' ? 'text-muted-foreground' : ''}"
-									>{CHANGE_LABELS[area.level]}</Table.Cell
-								>
+								<Table.Cell>{area.label}</Table.Cell>
+								<Table.Cell>{area.level === 'none' ? 'No' : 'Yes'}</Table.Cell>
+								<Table.Cell>
+									<span class={area.level === 'none' || area.level === 'view' ? 'text-muted-foreground' : undefined}
+										>{CHANGE_LABELS[area.level]}</span
+									>
+								</Table.Cell>
 							</Table.Row>
 						{/each}
 					</Table.Body>

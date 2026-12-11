@@ -88,7 +88,7 @@
 {#snippet chips(counts: ExportScopeCounts | null)}
 	<ul class="flex flex-wrap gap-1.5" aria-label={`What an export of ${unit} contains`}>
 		{#each exportScopeChips(counts, settings.disabledFeatures) as chip (chip)}
-			<li class="flex h-6 items-center rounded border border-border bg-muted px-2 font-mono text-[11px] leading-[14px]">
+			<li class="flex h-6 items-center rounded border border-border bg-muted px-2 font-mono text-xs leading-3.5">
 				{chip}
 			</li>
 		{/each}
@@ -99,7 +99,7 @@
 	{@const { name, summary } = FORMATS[format]}
 	<div class="flex min-w-0 flex-1 items-center gap-4 rounded border border-border bg-card p-4">
 		<div class="grid min-w-0 flex-1 gap-0.5">
-			<p class="font-heading text-[28px] leading-7 font-extrabold">{name}</p>
+			<p class="font-heading text-3xl leading-8 font-extrabold">{name}</p>
 			<p class="text-sm text-muted-foreground">{summary}</p>
 		</div>
 		<!-- The pressed button stays focusable while busy so focus does not fall back to the page. -->
@@ -117,9 +117,11 @@
 <div class="grid gap-4">
 	{#await settings.scopeCounts}
 		<div class="flex flex-wrap gap-1.5" aria-hidden="true">
-			{#each ['w-18', 'w-28', 'w-40', 'w-22', 'w-30'] as width, index (index)}
-				<Skeleton class={`h-6 ${width}`} />
-			{/each}
+			<Skeleton class="h-6 w-18" />
+			<Skeleton class="h-6 w-28" />
+			<Skeleton class="h-6 w-40" />
+			<Skeleton class="h-6 w-22" />
+			<Skeleton class="h-6 w-30" />
 		</div>
 		<span class="sr-only">Counting what an export contains</span>
 	{:then counts}

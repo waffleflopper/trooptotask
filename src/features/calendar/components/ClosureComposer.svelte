@@ -107,9 +107,7 @@
 	<fieldset bind:this={fields} class="contents" disabled={saving.pending}>
 		<div class="flex items-start justify-between gap-3 border-b px-5 py-4">
 			<div class="flex flex-col gap-0.5">
-				<span class="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
-					New closure
-				</span>
+				<span class="eyebrow font-semibold"> New closure </span>
 				<h4 class="font-heading text-xl leading-tight font-bold uppercase">Add closure days</h4>
 			</div>
 			<Button type="button" variant="ghost" size="icon-sm" aria-label="Close" onclick={onDismiss}>
@@ -147,9 +145,7 @@
 				</Field.Content>
 			</Field.Root>
 			<div class="flex flex-col gap-2">
-				<span class="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
-					On the calendar
-				</span>
+				<span class="eyebrow font-semibold"> On the calendar </span>
 				<ClosureCalendarPreview {startDate} {endDate} specialDays={previewDays} />
 			</div>
 			<p class="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">

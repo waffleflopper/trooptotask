@@ -8,12 +8,7 @@
 </script>
 
 <section class="flex flex-col gap-2 px-1" aria-labelledby="onboarding-heading">
-	<h2
-		id="onboarding-heading"
-		class="font-mono text-[0.6875rem] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
-	>
-		Onboarding
-	</h2>
+	<h2 id="onboarding-heading" class="eyebrow">Onboarding</h2>
 	{#if summary.state === 'none'}
 		<p class="text-sm text-muted-foreground">No onboarding on file</p>
 	{:else}

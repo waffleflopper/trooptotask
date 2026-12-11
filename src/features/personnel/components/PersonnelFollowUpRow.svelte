@@ -98,14 +98,13 @@
 					<InlineEditRow.Trigger bind:ref={titleButton} struck={completed} onclick={startEdit}>
 						{row.title}
 					</InlineEditRow.Trigger>
-					<p class="truncate text-[13px] text-muted-foreground">{detail}</p>
+					<p class="truncate text-sm text-muted-foreground">{detail}</p>
 				</div>
 				{#if completed}
 					<Button
 						type="button"
 						variant="link"
-						size="sm"
-						class="h-auto p-0 text-muted-foreground"
+						size="none"
 						disabled={list.isBusy(row.id)}
 						onclick={() => list.toggle(row.id)}
 					>

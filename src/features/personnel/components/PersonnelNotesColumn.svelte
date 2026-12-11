@@ -88,14 +88,7 @@
 
 	{#if list.olderRemaining > 0}
 		<div class="py-3.5">
-			<Button
-				type="button"
-				variant="link"
-				size="sm"
-				class="h-auto p-0"
-				disabled={list.loadingOlder}
-				onclick={() => list.loadOlder()}
-			>
+			<Button type="button" variant="link" size="none" disabled={list.loadingOlder} onclick={() => list.loadOlder()}>
 				{list.loadingOlder
 					? 'Loading...'
 					: `Show ${list.olderRemaining} older ${list.olderRemaining === 1 ? 'note' : 'notes'}`}

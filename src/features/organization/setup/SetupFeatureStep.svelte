@@ -88,15 +88,12 @@
 {/snippet}
 
 <section class="@container/choices flex flex-col gap-2 lg:gap-3.5" aria-labelledby="{id}-question">
-	<h2
-		id="{id}-question"
-		class="font-heading text-xl leading-6 font-bold @xl/choices:text-[22px] @xl/choices:leading-[26px]"
-	>
+	<h2 id="{id}-question" class="font-heading text-xl leading-6 font-bold @xl/choices:leading-6.5">
 		Will your unit use {label}?
 	</h2>
 	<RadioGroup.Root
 		aria-labelledby="{id}-question"
-		class="grid-cols-1 gap-2 @xl/choices:grid-cols-3 @xl/choices:gap-3"
+		class="grid-cols-1 @xl/choices:grid-cols-3"
 		bind:value={() => choice, (next) => (choice = next as Choice)}
 	>
 		{#each choices as option (option.value)}
@@ -106,9 +103,7 @@
 				<RadioGroup.Item value={option.value} class="mt-0.5" />
 				<span class="flex min-w-0 flex-col gap-0.5 @xl/choices:gap-1.5">
 					<span class="text-sm leading-5 font-semibold">{option.title}</span>
-					<span class="text-[13px] leading-[18px] text-muted-foreground @xl/choices:text-sm @xl/choices:leading-5"
-						>{option.hint()}</span
-					>
+					<span class="text-sm leading-4.5 text-muted-foreground @xl/choices:leading-5">{option.hint()}</span>
 				</span>
 			</label>
 		{/each}
@@ -126,12 +121,10 @@
 		<dl class="flex flex-col">
 			{#each consequences as [term, detail] (term)}
 				<div class="flex flex-col gap-1 border-b border-border py-3 sm:flex-row sm:gap-4">
-					<dt
-						class="w-24 shrink-0 pt-[3px] font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] uppercase"
-					>
+					<dt class="w-24 shrink-0 pt-0.75 eyebrow">
 						{term}
 					</dt>
-					<dd class="min-w-0 flex-1 text-[15px] leading-[22px]">{detail}</dd>
+					<dd class="min-w-0 flex-1 text-sm leading-5.5">{detail}</dd>
 				</div>
 			{/each}
 		</dl>
@@ -142,7 +135,7 @@
 {:else if choice === 'now'}
 	{#if off}
 		<section class="flex flex-col gap-3 rounded-lg border border-border bg-muted p-5">
-			<p class="text-[15px] leading-[22px]">{label} is off. Turn it back on to set it up.</p>
+			<p class="text-sm leading-5.5">{label} is off. Turn it back on to set it up.</p>
 			{@render turnOnButton()}
 		</section>
 	{:else}

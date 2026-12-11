@@ -107,15 +107,15 @@
 </script>
 
 {#snippet cells(entry: AuditEntryView, line?: AuditLine)}
-	<Table.Cell class="font-mono text-xs leading-5">
-		<time datetime={new Date(entry.at).toISOString()}>{entry.clock}</time>
+	<Table.Cell>
+		<time class="font-mono text-xs" datetime={new Date(entry.at).toISOString()}>{entry.clock}</time>
 	</Table.Cell>
-	<Table.Cell class="font-mono text-[11px] leading-5 font-medium tracking-[0.08em] uppercase">
-		<span class={entry.scope === 'deletions' ? 'text-destructive-text' : 'text-muted-foreground'}>
+	<Table.Cell>
+		<span class={entry.scope === 'deletions' ? 'eyebrow text-destructive-text' : 'eyebrow'}>
 			{entry.area}
 		</span>
 	</Table.Cell>
-	<Table.Cell data-max-width="none" class="leading-5 whitespace-normal">
+	<Table.Cell data-max-width="none" class="whitespace-normal">
 		{#if !line}
 			<span class="block pl-5.5">{entry.sentence}</span>
 		{:else if line.batch.length > 0}
@@ -137,18 +137,18 @@
 			{line.sentence}
 		{/if}
 	</Table.Cell>
-	<Table.Cell class="font-mono text-xs leading-5">
+	<Table.Cell>
 		{#if entry.system}
-			<span class="text-muted-foreground italic">System</span>
+			<span class="font-mono text-xs text-muted-foreground italic">System</span>
 		{:else}
-			<span class="block max-w-52 truncate @max-2xl/data-table:max-w-full">{entry.actor}</span>
+			<span class="block max-w-52 truncate font-mono text-xs @max-2xl/data-table:max-w-full">{entry.actor}</span>
 		{/if}
 	</Table.Cell>
 {/snippet}
 
 <section class="grid gap-4" aria-label="Audit log">
 	{#if lines.length === 0}
-		<Empty.Root class="rounded-lg border">
+		<Empty.Root>
 			<Empty.Header>
 				{#if hasAuditLogFilters(filters)}
 					<Empty.Title>No entries match these filters.</Empty.Title>
@@ -171,29 +171,25 @@
 					{@const head = auditDayHead(line.day, today, dayCounts.get(line.day) ?? 0, {
 						cutOff: line.day === cutOffDay
 					})}
-					<Table.Row class="border-b-foreground hover:bg-transparent">
+					<Table.Row>
 						<th scope="colgroup" colspan={columns.length} class="pt-5 pb-2 text-left font-normal">
-							<span class="font-heading text-xl leading-[22px] font-bold">{head.title}</span>
+							<span class="font-heading text-xl leading-5.5 font-bold">{head.title}</span>
 							<span class="ml-3 font-mono text-xs text-muted-foreground">{head.detail}</span>
 						</th>
 					</Table.Row>
 				{/if}
-				<Table.Row class="hover:bg-transparent [&>td]:py-2.5 [&>td]:align-top">
+				<Table.Row class="[&>td]:align-top">
 					{@render cells(line, line)}
 				</Table.Row>
 				{#each line.batch as entry (entry.id)}
-					<Table.Row
-						id={entryDomId(entry)}
-						hidden={!expanded.has(line.id)}
-						class="bg-muted/40 hover:bg-muted/40 [&>td]:py-2 [&>td]:align-top"
-					>
+					<Table.Row id={entryDomId(entry)} hidden={!expanded.has(line.id)} class="[&>td]:align-top">
 						{@render cells(entry)}
 					</Table.Row>
 				{/each}
 			{/snippet}
 		</DataTable.DataTable>
 		<div class="flex flex-wrap items-center justify-between gap-3">
-			<p class="font-mono text-xs tracking-[0.08em] text-muted-foreground uppercase" role="status">
+			<p class="eyebrow" role="status">
 				{entries.length.toLocaleString('en-US')}
 				{entries.length === 1 ? 'entry' : 'entries'} loaded{nextCursor ? ' · more available' : ' · end of the log'}
 			</p>

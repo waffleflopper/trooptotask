@@ -62,14 +62,12 @@
 		{/snippet}
 	</PageShell.Header>
 
-	<p class="border-t-2 border-foreground pt-5 text-sm leading-[25px] break-words whitespace-pre-wrap">
+	<p class="border-t-2 border-foreground pt-5 text-sm leading-6.25 break-words whitespace-pre-wrap">
 		{feedback.message}
 	</p>
 
 	<section class="grid gap-3 border-t border-border pt-5" aria-labelledby="replies-heading">
-		<h2 id="replies-heading" class="font-mono text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-			Conversation
-		</h2>
+		<h2 id="replies-heading" class="eyebrow">Conversation</h2>
 		{#if feedback.replies.length > 0}
 			<FeedbackThread
 				replies={feedback.replies}

@@ -29,8 +29,6 @@
 	};
 	const READ_ONLY_REASON = "Read only. You can't manage onboarding for this Soldier.";
 	const MISSING_REASON = 'Not on this packet yet. Sync the packet to add it.';
-	const CELL_BUTTON =
-		'[&_[data-slot=operational-matrix-cell-trigger]]:flex [&_[data-slot=operational-matrix-cell-trigger]]:size-full [&_[data-slot=operational-matrix-cell-trigger]]:items-center [&_[data-slot=operational-matrix-cell-trigger]]:justify-center [&_[data-slot=operational-matrix-cell-trigger]]:focus-visible:outline-hidden [&_[data-slot=operational-matrix-cell-trigger]]:focus-visible:ring-2 [&_[data-slot=operational-matrix-cell-trigger]]:focus-visible:ring-ring [&_[data-slot=operational-matrix-cell-trigger]]:focus-visible:ring-inset [&_[data-slot=operational-matrix-cell-content]]:flex [&_[data-slot=operational-matrix-cell-content]]:size-full [&_[data-slot=operational-matrix-cell-content]]:items-center [&_[data-slot=operational-matrix-cell-content]]:justify-center';
 
 	type RowModel = OperationalMatrix.OperationalMatrixRow;
 	type ColumnModel = OperationalMatrix.OperationalMatrixColumn;
@@ -78,11 +76,7 @@
 
 {#snippet rowHeader(row: MatrixRow, model: RowModel)}
 	{@const packet = row.summary.packet}
-	<OperationalMatrix.RowHeader
-		row={model}
-		sticky
-		class="sticky left-0 z-10 h-14 w-44 min-w-44 border border-border bg-card px-3 py-1.5 text-left font-normal md:w-64 md:min-w-64"
-	>
+	<OperationalMatrix.RowHeader row={model} sticky class="h-14 w-44 min-w-44 md:w-64 md:min-w-64">
 		<div class="flex items-center gap-2">
 			<div class="grid min-w-0 flex-1">
 				<span class="truncate text-sm font-semibold">{ctx.getPersonName(packet.personnelId)}</span>
@@ -90,7 +84,7 @@
 					<Button
 						variant="link"
 						size="none"
-						class="h-auto justify-start p-0 text-xs underline"
+						class="h-auto justify-start"
 						aria-label={`Close out ${ctx.getPersonName(packet.personnelId)}`}
 						onclick={() => ctx.promptCompleteOnboarding(packet.id)}
 					>
@@ -105,56 +99,51 @@
 	</OperationalMatrix.RowHeader>
 {/snippet}
 
-{#snippet cellMark(cell: MatrixCell)}
-	{#if cell.kind === 'done'}
-		<Check class="size-4 text-muted-foreground" aria-hidden="true" />
-	{:else if cell.kind === 'open'}
-		<span aria-hidden="true" class="size-3.5 rounded-xs border-[1.5px] border-muted-foreground"></span>
-	{:else if cell.kind === 'stage'}
-		<span class="grid justify-items-center leading-tight" aria-hidden="true">
-			<span class="font-mono text-xs font-semibold">{cell.index}/{cell.of}</span>
-			{#if cell.stalled}
-				<span class="font-mono text-xs text-warning-foreground">{cell.days}d</span>
-			{/if}
-		</span>
-	{:else}
-		<span aria-hidden="true" class="text-muted-foreground">–</span>
-	{/if}
+{#snippet cellMark(cell: MatrixCell, columnStalled: boolean)}
+	{@const stalled = cell.kind === 'stage' && cell.stalled}
+	<span
+		class={[
+			'flex size-full items-center justify-center',
+			stalled ? 'bg-warning-muted ring-1 ring-warning ring-inset' : columnStalled && 'bg-warning-muted/40'
+		]}
+	>
+		{#if cell.kind === 'done'}
+			<Check class="size-4 text-muted-foreground" aria-hidden="true" />
+		{:else if cell.kind === 'open'}
+			<span aria-hidden="true" class="size-3.5 rounded-xs border-2 border-muted-foreground"></span>
+		{:else if cell.kind === 'stage'}
+			<span class="grid justify-items-center leading-tight" aria-hidden="true">
+				<span class="font-mono text-xs font-semibold">{cell.index}/{cell.of}</span>
+				{#if cell.stalled}
+					<span class="font-mono text-xs text-warning-foreground">{cell.days}d</span>
+				{/if}
+			</span>
+		{:else}
+			<span aria-hidden="true" class="text-muted-foreground">–</span>
+		{/if}
+	</span>
 {/snippet}
 
 <OperationalMatrix.Root rows={matrixRows} columns={matrixColumns} {selectedCell}>
-	<OperationalMatrix.Viewport
-		ariaLabel={`${grid.template.name} packet matrix`}
-		class="rounded-lg border border-border bg-card"
-	>
-		<OperationalMatrix.Table
-			ariaLabel={`${grid.template.name} packet`}
-			class={['min-w-max table-fixed text-sm', CELL_BUTTON]}
-		>
+	<OperationalMatrix.Viewport ariaLabel={`${grid.template.name} packet matrix`}>
+		<OperationalMatrix.Table ariaLabel={`${grid.template.name} packet`} class="min-w-max table-fixed">
 			<OperationalMatrix.Header>
 				<OperationalMatrix.HeaderRow>
-					<OperationalMatrix.CornerCell
-						sticky
-						class="sticky left-0 z-20 w-44 min-w-44 border-r border-b border-foreground bg-card px-3 py-3 text-left md:w-64 md:min-w-64"
-					>
-						<span
-							class="flex items-end justify-between font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground"
-						>
+					<OperationalMatrix.CornerCell sticky class="w-44 min-w-44 md:w-64 md:min-w-64">
+						<span class="flex items-end justify-between">
 							<span>Soldier</span>
 							<span>Day</span>
 						</span>
 					</OperationalMatrix.CornerCell>
 					{#each grid.columns as column, index (column.id)}
-						<OperationalMatrix.ColumnHeader
-							column={matrixColumns[index]}
-							title={column.name}
-							class={[
-								'w-18 min-w-18 border-b border-l border-foreground px-1 py-3 align-bottom font-normal',
-								column.stalled > 0 && 'bg-warning-muted'
-							]}
-						>
+						<OperationalMatrix.ColumnHeader column={matrixColumns[index]} title={column.name} class="w-18 min-w-18">
 							<span class="grid justify-items-center gap-0.5 text-center">
-								<span class="line-clamp-2 text-[0.8125rem] leading-tight font-semibold">{column.name}</span>
+								<span
+									class={[
+										'line-clamp-2 font-sans text-xs leading-tight font-semibold normal-case tracking-normal',
+										column.stalled > 0 ? 'text-warning-foreground' : 'text-foreground'
+									]}>{column.name}</span
+								>
 								<span class="font-mono text-xs text-muted-foreground">{TYPE_LABELS[column.stepType]}</span>
 							</span>
 						</OperationalMatrix.ColumnHeader>
@@ -179,7 +168,6 @@
 						{:else}
 							{#each grid.columns as column, index (column.id)}
 								{@const cell = row.cells[index]}
-								{@const stalled = cell.kind === 'stage' && cell.stalled}
 								<OperationalMatrix.Cell
 									row={matrixRows[rowIndex]}
 									column={matrixColumns[index]}
@@ -187,14 +175,9 @@
 									ariaLabel={cellLabel(row, column, cell)}
 									title={cellTitle(row, cell)}
 									onSelect={() => select(row, column, cell)}
-									class={[
-										'h-14 border border-border p-0 text-center',
-										stalled
-											? 'bg-warning-muted ring-1 ring-warning ring-inset'
-											: column.stalled > 0 && 'bg-warning-muted/40'
-									]}
+									class="h-14"
 								>
-									{@render cellMark(cell)}
+									{@render cellMark(cell, column.stalled > 0)}
 								</OperationalMatrix.Cell>
 							{/each}
 						{/if}
@@ -206,7 +189,7 @@
 				<tr class="h-14 bg-muted">
 					<th
 						scope="row"
-						class="sticky left-0 z-10 border border-t-foreground border-border bg-muted px-3 text-left font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground"
+						class="sticky left-0 z-10 border border-t-foreground border-border bg-muted px-3 text-left eyebrow"
 					>
 						Open on step
 					</th>

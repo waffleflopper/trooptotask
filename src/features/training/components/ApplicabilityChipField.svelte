@@ -48,7 +48,7 @@
 				{#each keys as key (key)}
 					{@const chip = chipOf(key)}
 					<Combobox.Chip value={key}>
-						<span class="font-mono text-[10px] tracking-[0.06em] uppercase">{KIND_LABEL[chip.kind]}</span>
+						<span class="eyebrow">{KIND_LABEL[chip.kind]}</span>
 						<span class="font-heading text-foreground">{chip.value}</span>
 					</Combobox.Chip>
 				{/each}

@@ -48,7 +48,7 @@
 	}
 </script>
 
-<Card.Root class="gap-0 overflow-hidden p-0">
+<Card.Root class="overflow-hidden">
 	{#if steps.length > 0}
 		<ReorderList {entries} onmove={reorder} aria-label="Steps">
 			{#each steps as step, index (step.id)}
@@ -62,7 +62,7 @@
 							{/if}
 							<span class="mt-0.5 min-w-6 font-mono text-xs text-muted-foreground">{stepPosition(index)}</span>
 							<div class="grid min-w-0 flex-1 gap-0.5">
-								<span class="font-mono text-xs tracking-wider text-muted-foreground uppercase sm:hidden">
+								<span class="eyebrow sm:hidden">
 									{STEP_TYPE_LABELS[step.stepType]}
 								</span>
 								<span class="truncate text-sm font-semibold text-foreground">{step.name}</span>
@@ -70,7 +70,7 @@
 									<span class="text-sm text-muted-foreground">{detail(step)}</span>
 								{/if}
 							</div>
-							<span class="mt-0.5 w-20 font-mono text-xs tracking-wider text-muted-foreground uppercase max-sm:hidden">
+							<span class="mt-0.5 w-20 eyebrow max-sm:hidden">
 								{STEP_TYPE_LABELS[step.stepType]}
 							</span>
 							{#if model.canMutate}

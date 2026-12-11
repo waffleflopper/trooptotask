@@ -5,14 +5,14 @@
 </script>
 
 {#snippet itemRow(problem: boolean)}
-	<div class="flex items-center gap-4 border-b py-2 pr-3.5 pl-[17px]">
+	<div class="flex items-center gap-4 border-b py-2 pr-3.5 pl-4.25">
 		<Skeleton class="h-5 w-16" />
 		<div class="flex grow flex-col gap-0.5">
 			<Skeleton class="h-5 w-48 max-sm:h-10 max-sm:w-24" />
-			<Skeleton class={['h-[18px] w-36 max-sm:w-24', problem && 'max-sm:h-9']} />
+			<Skeleton class={['h-4.5 w-36 max-sm:w-24', problem && 'max-sm:h-9']} />
 		</div>
-		<Skeleton class="h-[18px] w-20" />
-		<Skeleton class="h-[18px] w-20" />
+		<Skeleton class="h-4.5 w-20" />
+		<Skeleton class="h-4.5 w-20" />
 		<div class="w-8"></div>
 	</div>
 {/snippet}
@@ -33,6 +33,6 @@
 		{@render itemRow(true)}
 		<div class="border-b bg-muted py-2 pl-3.5"><Skeleton class="h-5 w-40" /></div>
 		{@render itemRow(false)}
-		<div class="py-2.5 pr-3.5 pl-[17px]"><Skeleton class="h-5 w-28" /></div>
+		<div class="py-2.5 pr-3.5 pl-4.25"><Skeleton class="h-5 w-28" /></div>
 	</div>
 </section>

@@ -473,7 +473,7 @@
 		>
 			{formatRecordDate(row.statusInfo.expirationDate)}
 			{#if expirationSubLabel(row)}
-				<span class={`mt-0.5 block text-[0.65rem] ${expirationSubLabelClass(row.statusInfo.status)}`}>
+				<span class={`mt-0.5 block text-xs ${expirationSubLabelClass(row.statusInfo.status)}`}>
 					{expirationSubLabel(row)}
 				</span>
 			{/if}
@@ -545,7 +545,7 @@
 	<title>{personnelName} Critical Tasks Record - Troop to Task</title>
 </svelte:head>
 
-<div class="mx-auto flex max-w-[1480px] flex-col gap-5 p-4 text-foreground sm:p-5">
+<div class="mx-auto flex max-w-370 flex-col gap-5 p-4 text-foreground sm:p-5">
 	<WorkspaceToolbar
 		ariaLabel="Personnel critical task controls"
 		items={toolbarItems}
@@ -554,10 +554,7 @@
 	/>
 
 	{#if recordContextItems.length > 0}
-		<section
-			class="flex flex-wrap items-center gap-2 font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground"
-			aria-label="Personnel record context"
-		>
+		<section class="flex flex-wrap items-center gap-2 eyebrow" aria-label="Personnel record context">
 			{#each recordContextItems as item, index (item)}
 				<span
 					>{#if index > 0}<span class="mr-2 text-muted-foreground/60">·</span>{/if}{item}</span
@@ -571,18 +568,19 @@
 		aria-label="Individual critical tasks summary"
 	>
 		<article class="rounded-lg border bg-card p-4 text-card-foreground">
-			<div
-				class="mb-2 flex items-center gap-2 font-mono text-[0.65rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground"
-			>
+			<div class="mb-2 flex items-center gap-2 eyebrow font-semibold">
 				<span class={`size-2 rounded-sm ${summary.readinessTone.fill}`}></span>Individual Readiness
 			</div>
 			<div class={`font-mono text-3xl font-semibold ${summary.readinessTone.text}`}>
 				{summary.readinessPercent}<span class="text-xl">%</span>
 			</div>
 			<div class="mt-3 h-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-				<div class={`h-full ${summary.readinessTone.fill}`} style={`width: ${summary.readinessPercent}%`}></div>
+				<div
+					class={`h-full w-(--bar-width) ${summary.readinessTone.fill}`}
+					style:--bar-width={`${summary.readinessPercent}%`}
+				></div>
 			</div>
-			<div class="mt-3 flex flex-wrap gap-3 font-mono text-xs tracking-[0.04em] text-muted-foreground">
+			<div class="mt-3 flex flex-wrap gap-3 font-mono text-xs tracking-wider text-muted-foreground">
 				<span class="inline-flex items-center gap-1"
 					><span class="size-2 rounded-sm bg-success"></span>{summary.current} current</span
 				>
@@ -598,9 +596,7 @@
 			</div>
 		</article>
 		<article class="rounded-lg border bg-card p-4 text-card-foreground">
-			<div
-				class="mb-2 flex items-center gap-2 font-mono text-[0.65rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground"
-			>
+			<div class="mb-2 flex items-center gap-2 eyebrow font-semibold">
 				<span class="size-2 rounded-sm bg-warning"></span>Expiring ≤{settings.expiringSoonWarningDays}d
 			</div>
 			<div class="font-mono text-3xl font-semibold text-warning">{summary.expiringSoon}</div>
@@ -609,9 +605,7 @@
 			</div>
 		</article>
 		<article class="rounded-lg border bg-card p-4 text-card-foreground">
-			<div
-				class="mb-2 flex items-center gap-2 font-mono text-[0.65rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground"
-			>
+			<div class="mb-2 flex items-center gap-2 eyebrow font-semibold">
 				<span class="size-2 rounded-sm bg-danger"></span>Expired / Overdue
 			</div>
 			<div class="font-mono text-3xl font-semibold text-danger">{summary.expired}</div>
@@ -620,9 +614,7 @@
 			</div>
 		</article>
 		<article class="rounded-lg border bg-card p-4 text-card-foreground">
-			<div class="mb-2 font-mono text-[0.65rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-				Last Validation
-			</div>
+			<div class="mb-2 eyebrow font-semibold">Last Validation</div>
 			<div class="pt-1 font-mono text-xl font-semibold">{formatRecordDate(summary.lastCompletion?.completedAt)}</div>
 			<div class="mt-2 font-mono text-xs leading-5 text-muted-foreground">
 				{#if summary.lastCompletion}
@@ -642,9 +634,7 @@
 				<h2 id="ict-detail-title" class="text-xl font-semibold">Applicable Critical Tasks</h2>
 				<p class="mt-1 text-sm text-muted-foreground">Current ICTL record for this soldier in one place.</p>
 			</div>
-			<span class="font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground"
-				>{summary.total} tasks assigned</span
-			>
+			<span class="eyebrow">{summary.total} tasks assigned</span>
 		</div>
 
 		<DataTable.DataTable
@@ -668,9 +658,7 @@
 						: 'Archived task records retained for audit context. Read-only.'}
 				</p>
 			</div>
-			<span class="font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground"
-				>Audit archive · {archivedHistoryRows.length} records</span
-			>
+			<span class="eyebrow">Audit archive · {archivedHistoryRows.length} records</span>
 		</div>
 
 		<DataTable.DataTable
@@ -686,9 +674,7 @@
 		/>
 	</section>
 
-	<footer
-		class="flex flex-wrap justify-between gap-3 border-t py-4 font-mono text-[0.65rem] uppercase tracking-[0.08em] text-muted-foreground"
-	>
+	<footer class="flex flex-wrap justify-between gap-3 border-t py-4 eyebrow">
 		<span>All dates in local time · Edits audited</span>
 		<span>Record reflects latest workspace sync</span>
 	</footer>

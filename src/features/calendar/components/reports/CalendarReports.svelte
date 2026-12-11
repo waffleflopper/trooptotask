@@ -240,7 +240,7 @@
 	</div>
 {/snippet}
 
-<div class="mx-auto flex max-w-[1600px] flex-col gap-4">
+<div class="mx-auto flex max-w-400 flex-col gap-4">
 	<PageShell.Header eyebrow="Calendar" title="Calendar reports" aside={lens.sharedControls ? spanSwitch : undefined} />
 	<div data-sveltekit-noscroll>
 		<PageShell.Tabs label="Report lenses" items={lensTabs} />

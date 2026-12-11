@@ -24,8 +24,8 @@
 
 {#snippet swatch(statusTypeId: string)}
 	<span
-		class="size-2.5 shrink-0 rounded-[2px]"
-		style:background-color={statusById.get(statusTypeId)?.color}
+		class="size-2.5 shrink-0 rounded-sm bg-(--swatch)"
+		style:--swatch={statusById.get(statusTypeId)?.color}
 		aria-hidden="true"
 	></span>
 {/snippet}
@@ -42,34 +42,30 @@
 	{/each}
 {/snippet}
 
-<div class="grid gap-[18px]">
+<div class="grid gap-4.5">
 	<div class="flex flex-wrap items-end gap-x-4 gap-y-2">
-		<span
-			class={[
-				'font-heading text-[120px] leading-[96px] font-extrabold tracking-[-0.03em]',
-				line.belowFloor ? 'text-accent-text' : 'text-foreground'
-			]}
-		>
+		<span class={['font-heading text-hero font-extrabold', line.belowFloor ? 'text-accent-text' : 'text-foreground']}>
 			{line.available}
 		</span>
 		<div class="grid gap-1.5 pb-1">
-			<span class="font-heading text-[30px] leading-[30px] font-bold text-muted-foreground">of {line.assigned}</span>
-			<span class="font-mono text-[11px] font-medium tracking-[0.08em] uppercase">Available · {line.percent}%</span>
+			<span class="font-heading text-3xl font-bold text-muted-foreground">of {line.assigned}</span>
+			<span class="eyebrow">Available · {line.percent}%</span>
 		</div>
 	</div>
 
-	<div class={['flex h-5', line.mode === 'people' ? 'gap-[3px]' : 'gap-0.5']} role="img" aria-label={stripLabel}>
+	<div class={['flex h-5', line.mode === 'people' ? 'gap-0.75' : 'gap-0.5']} role="img" aria-label={stripLabel}>
 		{#each line.strip as segment (segment.statusTypeId)}
 			{@const color = segment.statusTypeId === null ? undefined : statusById.get(segment.statusTypeId)?.color}
 			{#if line.mode === 'people'}
 				{#each { length: segment.count }, index (index)}
-					<span class={['flex-1 rounded-[1px]', color ? '' : 'bg-foreground']} style:background-color={color}></span>
+					<span class={['flex-1 rounded-sm', color ? 'bg-(--segment)' : 'bg-foreground']} style:--segment={color}
+					></span>
 				{/each}
 			{:else if segment.count > 0}
 				<span
-					class={['rounded-[1px]', color ? '' : 'bg-foreground']}
-					style:flex-grow={segment.count}
-					style:background-color={color}
+					class={['grow-(--segment-count) rounded-sm', color ? 'bg-(--segment)' : 'bg-foreground']}
+					style:--segment-count={segment.count}
+					style:--segment={color}
 				></span>
 			{/if}
 		{/each}
@@ -91,9 +87,9 @@
 					{@const name = statusById.get(row.statusTypeId)?.name}
 					<li class="col-span-full grid h-9 grid-cols-subgrid items-center border-b border-border">
 						{@render swatch(row.statusTypeId)}
-						<span class="truncate text-sm leading-[18px]" title={name}>{name}</span>
-						<span class="font-heading text-xl leading-[22px] font-bold">{row.count}</span>
-						<span class="flex min-w-0 text-sm leading-[18px] text-muted-foreground">
+						<span class="truncate text-sm leading-4.5" title={name}>{name}</span>
+						<span class="font-heading text-xl leading-5.5 font-bold">{row.count}</span>
+						<span class="flex min-w-0 text-sm leading-4.5 text-muted-foreground">
 							<span class="truncate" title={row.originsLabel}>{row.originsLabel}</span>
 							{#if row.moreOrigins > 0}
 								<span class="shrink-0 whitespace-pre"> · {row.moreOrigins} more</span>
@@ -112,7 +108,6 @@
 				<Button
 					variant="link"
 					size="none"
-					class="underline"
 					aria-expanded={showAllNames}
 					aria-controls="{uid}-names"
 					onclick={() => (showAllNames = !showAllNames)}
@@ -123,5 +118,5 @@
 		</div>
 	{/if}
 
-	<p class="text-sm leading-[21px] text-secondary-foreground">{line.tomorrow}</p>
+	<p class="text-sm leading-5.25 text-secondary-foreground">{line.tomorrow}</p>
 </div>

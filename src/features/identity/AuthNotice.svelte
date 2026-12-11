@@ -26,13 +26,7 @@
 	);
 </script>
 
-<Alert.Root
-	bind:ref
-	{variant}
-	{role}
-	tabindex={-1}
-	class={centered ? 'justify-items-center text-center outline-none' : 'outline-none'}
->
+<Alert.Root bind:ref {variant} {role} tabindex={-1} class={centered ? 'justify-items-center text-center' : undefined}>
 	{#if centered}
 		<span class="mt-0.5 inline-flex size-4 items-center justify-center"><Icon aria-hidden="true" /></span>
 	{:else}

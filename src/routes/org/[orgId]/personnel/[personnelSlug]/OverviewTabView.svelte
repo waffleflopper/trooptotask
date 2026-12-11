@@ -85,13 +85,13 @@
 </script>
 
 {#snippet unavailable(what: string)}
-	<p class="rounded-[4px] border border-dashed px-4 py-3 text-sm text-muted-foreground">
+	<p class="rounded-md border border-dashed px-4 py-3 text-sm text-muted-foreground">
 		Couldn't load {what}. Reload the page to try again.
 	</p>
 {/snippet}
 
 {#snippet railLabel(text: string)}
-	<h2 class="font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">{text}</h2>
+	<h2 class="eyebrow">{text}</h2>
 {/snippet}
 
 <div class="grid gap-12 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -139,7 +139,7 @@
 					<p class="text-sm text-muted-foreground">Nothing needs attention.</p>
 				{/if}
 				{#each unchecked as source (source)}
-					<p class="rounded-[4px] border border-dashed px-4 py-3 text-sm text-muted-foreground">
+					<p class="rounded-md border border-dashed px-4 py-3 text-sm text-muted-foreground">
 						Couldn't check {source}. Reload the page to try again.
 					</p>
 				{/each}
@@ -192,7 +192,7 @@
 	</div>
 
 	<aside class="flex flex-col gap-7" aria-label="Contact and leadership">
-		<section class="flex flex-col gap-3.5 rounded-[4px] border bg-muted p-5" aria-label="Reach">
+		<section class="flex flex-col gap-3.5 rounded-md border bg-muted p-5" aria-label="Reach">
 			{@render railLabel('Reach')}
 			{#if reach.current.state === 'ready'}
 				{@const contact = reach.current.value}
@@ -206,10 +206,10 @@
 				{/if}
 				{#if contact?.emergency}
 					<div class="flex flex-col gap-1 border-t pt-3.5">
-						<p class="text-[13px] text-muted-foreground">
+						<p class="text-sm text-muted-foreground">
 							Emergency{contact.emergency.relationship ? ` · ${contact.emergency.relationship}` : ''}
 						</p>
-						{#if contact.emergency.name}<p class="text-[15px]">{contact.emergency.name}</p>{/if}
+						{#if contact.emergency.name}<p class="text-sm">{contact.emergency.name}</p>{/if}
 						{#if contact.emergency.phone}<p class="font-mono text-sm">{contact.emergency.phone}</p>{/if}
 					</div>
 				{/if}
@@ -247,7 +247,7 @@
 				{@const record = lastCounseling.current.value}
 				{#if record}
 					<p class="flex flex-wrap items-baseline gap-x-2">
-						<span class="font-heading text-[26px] leading-8 font-bold first-letter:uppercase"
+						<span class="font-heading text-3xl leading-8 font-bold first-letter:uppercase"
 							>{formatDayOffset(dayOffset(record.dateConducted))}</span
 						>
 						<span class="text-sm text-muted-foreground">{formatDayMonth(record.dateConducted)}</span>
@@ -271,8 +271,8 @@
 			{#if latestNote.current.state === 'ready'}
 				{@const note = latestNote.current.value}
 				{#if note}
-					<blockquote class="line-clamp-5 text-[15px] leading-6 italic">“{note.text}”</blockquote>
-					<p class="text-[13px] text-muted-foreground">{note.author} · {localDay(note.createdAt)}</p>
+					<blockquote class="line-clamp-5 text-sm leading-6 italic">“{note.text}”</blockquote>
+					<p class="text-sm text-muted-foreground">{note.author} · {localDay(note.createdAt)}</p>
 				{:else}
 					<p class="text-sm text-muted-foreground">No notes yet.</p>
 				{/if}

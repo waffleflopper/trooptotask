@@ -18,7 +18,6 @@ covers:
   - src/features/identity/ProfilePage.svelte
   - src/features/identity/AccountShell.svelte
   - src/features/identity/account*Profile*.ts
-  - src/features/identity/accountFields.ts
   - src/features/identity/accountLabel.ts
   - src/features/identity/userProfile.server.ts
   - src/routes/org/[orgId]/account/+layout.svelte

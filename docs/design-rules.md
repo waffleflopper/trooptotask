@@ -10,7 +10,7 @@ The app looked inconsistent because every feature invented its own sizes, button
 
 1. Use an existing variant, size, token or scale class.
 2. If nothing fits, conform. Take the standard look and accept the visual change. Small shifts are fine. Overflow, clipping, misalignment and unreadable contrast are bugs, so fix those by truncating, abbreviating or wrapping.
-3. Never add an entry to `eslint-suppressions.json`. It only shrinks.
+3. Never suppress a violation with a disable comment or a suppressions file.
 4. Never add a variant, size, class exception or lint override without Robert's approval.
 
 Every PR that changes a screen carries before and after screenshots.
@@ -22,7 +22,7 @@ These are targets. The type scale lands in a later PR, so a size that still pass
 - Four app sizes by role. `text-xs` (12px) for meta such as captions, timestamps and badges. `text-sm` (14px) for body, helper text, controls and table cells. `text-xl` (20px) for titles of panels, sheets, cards and sections. `text-3xl` (30px) for page headings and headline stats.
 - No other Tailwind text size. No micro size. Text that was 9px or 10px moves to `text-xs`, and a grid that overflows gets truncation or an abbreviation.
 - `text-base` (16px) stays only inside inputs in `src/lib/components/ui` so iOS does not zoom.
-- One display size, 48px, for the dashboard date and public hero text.
+- Two display sizes. `text-display` (48px) is for page titles such as the dashboard date. `text-hero` (80px) is for the one big number on a report or dashboard and for public page headlines.
 - `eyebrow` is the one label style, defined once in `src/app.css` (mono, uppercase, muted, 11px, 0.08em tracking). Do not make eyebrow variants.
 - Fonts. `font-heading` is Barlow Condensed for headings. `font-body` is Source Serif 4 for body text and is the document default. `font-mono` is IBM Plex Mono for eyebrows and data. `font-serif` points at Source Serif 4.
 
@@ -70,7 +70,6 @@ Every exception is in `eslint.config.js`. This is the complete list.
 | `no-arbitrary-values` allows `*calc(*` and `*var(*`                                                                                           | Computed and token-driven values have no scale equivalent.                                                                              |
 | `no-unknown-classes` allows `cn-*`, `toaster`, `calendar`, `calendar-body`, `calendar-grid`, `virtual-row`, `virtual-row--*`, `personnel-row` | Marker classes from shadcn-svelte components and svelte-sonner, and hooks that verify-trooptotask recipes select on. None carry styles. |
 | `no-restyle`, `no-arbitrary-values` and `require-static-classes` are off in `src/lib/components/ui/**`                                        | Components own their appearance.                                                                                                        |
-| `eslint-suppressions.json`                                                                                                                    | Temporary baseline of old violations. Burn-down PRs shrink it and a final PR deletes it.                                                |
 
 ## Proposing a new exception
 

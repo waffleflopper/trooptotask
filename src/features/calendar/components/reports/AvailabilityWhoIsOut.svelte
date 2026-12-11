@@ -41,12 +41,12 @@
 				class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-1 border-b border-border py-3 sm:grid-cols-[6.5rem_3rem_minmax(0,1fr)_auto] sm:items-center"
 			>
 				<span
-					class="inline-flex w-fit items-center rounded-[3px] px-2 py-0.5 font-mono text-[11px] font-semibold tracking-[0.08em] uppercase"
-					style:background-color={group.statusColor}
-					style:color={group.statusTextColor}>{group.statusName}</span
+					class="inline-flex w-fit items-center rounded-md bg-(--status-bg) px-2 py-0.5 eyebrow font-semibold text-(--status-fg)"
+					style:--status-bg={group.statusColor}
+					style:--status-fg={group.statusTextColor}>{group.statusName}</span
 				>
 				<span class="font-heading text-3xl leading-none font-bold sm:text-center">{group.people.length}</span>
-				<span class="col-span-2 min-w-0 font-body text-[15px] leading-6 [overflow-wrap:anywhere] sm:col-span-1">
+				<span class="col-span-2 min-w-0 font-body text-sm leading-6 wrap-anywhere sm:col-span-1">
 					{(expanded.has(group.statusTypeId) ? group.people : group.people.slice(0, NAMES_SHOWN))
 						.map((away) => personShortName(away.person))
 						.join(' · ')}
@@ -63,9 +63,7 @@
 						</Button>
 					{/if}
 				</span>
-				<span
-					class="col-span-2 font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase sm:col-span-1 sm:text-right"
-				>
+				<span class="col-span-2 eyebrow sm:col-span-1 sm:text-right">
 					{returnLabel(group.earliestReturn, group.latestReturn)}
 				</span>
 			</li>

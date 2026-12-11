@@ -26,7 +26,6 @@
 	import PasswordCompletion from './PasswordCompletion.svelte';
 	import PasswordMfaChallenge from './PasswordMfaChallenge.svelte';
 	import { ACCOUNT_PAGES } from './AccountShell.svelte';
-	import { ACCOUNT_FIELD_LABEL } from './accountFields';
 	import { hasPendingPasswordCompletion, reconciledPasswordState } from './passwordCompletion';
 	import { PASSWORD_HINT, PASSWORD_MISMATCH_MESSAGE, passwordChecklist } from './passwordPolicy';
 	import {
@@ -373,7 +372,7 @@
 			data-account-row="email"
 		>
 			<div class="flex min-w-0 items-center gap-4">
-				<p class="min-w-0 flex-1 truncate text-[17px] font-semibold" title={security.currentEmail}>
+				<p class="min-w-0 flex-1 truncate text-xl font-semibold" title={security.currentEmail}>
 					{security.currentEmail}
 				</p>
 				{#if openRow !== 'email'}
@@ -407,8 +406,8 @@
 						</Alert.Root>
 					{/if}
 					<div class="grid gap-3 sm:grid-cols-2">
-						<Field.Root class="gap-1.5" data-invalid={emailErrorField === 'email' ? true : undefined}>
-							<Field.Label for="email" class={ACCOUNT_FIELD_LABEL}>New email</Field.Label>
+						<Field.Root data-invalid={emailErrorField === 'email' ? true : undefined}>
+							<Field.Label for="email"><span class="eyebrow">New email</span></Field.Label>
 							<Input
 								id="email"
 								name="email"
@@ -424,8 +423,8 @@
 								<Field.Error id="email-error">{emailResult?.emailError}</Field.Error>
 							{/if}
 						</Field.Root>
-						<Field.Root class="gap-1.5" data-invalid={emailErrorField === 'password' ? true : undefined}>
-							<Field.Label for="email-current-password" class={ACCOUNT_FIELD_LABEL}>Current password</Field.Label>
+						<Field.Root data-invalid={emailErrorField === 'password' ? true : undefined}>
+							<Field.Label for="email-current-password"><span class="eyebrow">Current password</span></Field.Label>
 							<Input
 								id="email-current-password"
 								name="currentPassword"
@@ -482,7 +481,7 @@
 				/>
 			{:else if openRow !== 'password'}
 				<div class="flex items-center gap-4">
-					<p class="min-w-0 flex-1 font-mono text-[17px] tracking-[0.14em]" aria-label="Password set">••••••••••••</p>
+					<p class="min-w-0 flex-1 font-mono text-xl tracking-widest" aria-label="Password set">••••••••••••</p>
 					<Button
 						bind:ref={rowTriggers.password}
 						type="button"
@@ -517,8 +516,8 @@
 							<Alert.Description>{passwordError}</Alert.Description>
 						</Alert.Root>
 					{/if}
-					<Field.Root class="gap-1.5" data-invalid={currentPasswordError ? true : undefined}>
-						<Field.Label for="current-password" class={ACCOUNT_FIELD_LABEL}>Current password</Field.Label>
+					<Field.Root data-invalid={currentPasswordError ? true : undefined}>
+						<Field.Label for="current-password"><span class="eyebrow">Current password</span></Field.Label>
 						<Input
 							id="current-password"
 							type="password"
@@ -529,8 +528,8 @@
 						{#if currentPasswordError}<Field.Error>{currentPasswordError}</Field.Error>{/if}
 					</Field.Root>
 					<div class="grid gap-3 sm:grid-cols-2">
-						<Field.Root class="gap-1.5">
-							<Field.Label for="new-password" class={ACCOUNT_FIELD_LABEL}>New password</Field.Label>
+						<Field.Root>
+							<Field.Label for="new-password"><span class="eyebrow">New password</span></Field.Label>
 							<Input
 								id="new-password"
 								type="password"
@@ -540,8 +539,8 @@
 								disabled={passwordLoading}
 							/>
 						</Field.Root>
-						<Field.Root class="gap-1.5" data-invalid={confirmError ? true : undefined}>
-							<Field.Label for="confirm-password" class={ACCOUNT_FIELD_LABEL}>Confirm new</Field.Label>
+						<Field.Root data-invalid={confirmError ? true : undefined}>
+							<Field.Label for="confirm-password"><span class="eyebrow">Confirm new</span></Field.Label>
 							<Input
 								id="confirm-password"
 								type="password"
@@ -589,7 +588,7 @@
 			{#if mfaEnabled === null}
 				<div class="flex flex-wrap items-center gap-4">
 					<div class="grid min-w-0 flex-1 gap-1">
-						<p class="font-heading text-[28px] leading-8 font-bold">Unavailable</p>
+						<p class="font-heading text-3xl leading-8 font-bold">Unavailable</p>
 						<p class="text-sm text-muted-foreground">
 							Unable to check your authenticator. Retry before changing two-factor.
 						</p>
@@ -605,8 +604,8 @@
 							class="size-2 shrink-0 self-center rounded-full {mfaEnabled ? 'bg-success' : 'bg-muted-foreground/50'}"
 							aria-hidden="true"
 						></span>
-						<span class="font-heading text-[28px] leading-8 font-bold">{mfaEnabled ? 'On' : 'Off'}</span>
-						{#if mfaEnabled}<span class="text-[15px] text-muted-foreground">Authenticator app</span>{/if}
+						<span class="font-heading text-3xl leading-8 font-bold">{mfaEnabled ? 'On' : 'Off'}</span>
+						{#if mfaEnabled}<span class="text-sm text-muted-foreground">Authenticator app</span>{/if}
 					</p>
 					{#if mfaEnabled && openRow !== 'turn-off'}
 						<Button

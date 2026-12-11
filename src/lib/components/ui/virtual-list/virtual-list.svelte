@@ -84,14 +84,14 @@
 				{@render header()}
 			</div>
 		{/if}
-		<div class="relative" style:height="{range.totalHeight}px">
+		<div class="relative h-(--list-height)" style:--list-height="{range.totalHeight}px">
 			{#each rendered as index (key(items[index]))}
 				{@const entry = items[index]}
 				<div
 					data-virtual-key={key(entry)}
-					class="absolute inset-x-0"
-					style:top="{offsets[index]}px"
-					style:height="{height(entry)}px"
+					class="absolute inset-x-0 top-(--row-top) h-(--row-height)"
+					style:--row-top="{offsets[index]}px"
+					style:--row-height="{height(entry)}px"
 				>
 					{@render item(entry, index)}
 				</div>

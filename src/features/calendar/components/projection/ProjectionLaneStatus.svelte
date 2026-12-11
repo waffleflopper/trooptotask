@@ -18,14 +18,13 @@
 		<span class="sr-only">Loading {value.what}</span>
 	</div>
 {:else}
-	<div class="flex items-center gap-2 px-2 text-[11px] text-destructive-text">
+	<div class="flex items-center gap-2 px-2 text-xs text-destructive-text">
 		<span>{value.what} could not be loaded.</span>
 		{#if value.retry}
 			<Button
 				type="button"
 				variant="outline"
 				size="sm"
-				class="h-5 px-1.5 text-[11px]"
 				aria-label={`Retry loading ${value.what}`}
 				onclick={value.retry}
 			>

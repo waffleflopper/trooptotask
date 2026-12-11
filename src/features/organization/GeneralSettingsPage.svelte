@@ -137,7 +137,7 @@
 				{/if}
 			{:else}
 				<div class="flex items-center gap-4">
-					<p class="min-w-0 flex-1 font-heading text-[28px] leading-8 font-bold wrap-anywhere">
+					<p class="min-w-0 flex-1 font-heading text-3xl leading-8 font-bold wrap-anywhere">
 						{organization.name ?? 'Unnamed unit'}
 					</p>
 					<Button bind:ref={editButton} type="button" variant="outline" onclick={openNameEditor}>
@@ -210,7 +210,6 @@
 						id="urlSlug"
 						name="urlSlug"
 						type="text"
-						class="font-mono"
 						placeholder="1-11-bde"
 						autocomplete="off"
 						aria-invalid={form?.slugError ? true : undefined}
@@ -218,7 +217,7 @@
 						maxlength={ORGANIZATION_SLUG_MAX_LENGTH}
 					/>
 					<InputGroup.Addon variant="muted">
-						<InputGroup.Text class="font-mono">
+						<InputGroup.Text>
 							<span><span class="hidden sm:inline">{page.url.host}</span>/org/</span>
 						</InputGroup.Text>
 					</InputGroup.Addon>

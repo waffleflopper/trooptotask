@@ -137,13 +137,13 @@
 
 <form bind:this={formElement} class="grid grid-cols-1 gap-3" onsubmit={save} onkeydowncapture={submitOnEnterInDate}>
 	{@render header?.()}
-	<Field.Root class={['gap-1.5', header && 'border-t border-border pt-3']}>
+	<Field.Root>
 		<div class="flex items-center justify-between gap-2">
-			<Field.Label for="{uid}-date" class="font-mono text-[0.6875rem] tracking-[0.08em] uppercase">
+			<Field.Label for="{uid}-date">
 				{kind === 'cardDate' ? 'Expires on' : 'Completed'}
 			</Field.Label>
 			{#if kind !== 'cardDate' && date === today}
-				<span class="font-mono text-[0.625rem] tracking-[0.08em] text-muted-foreground uppercase">Today</span>
+				<span class="eyebrow">Today</span>
 			{/if}
 		</div>
 		<DatePicker id="{uid}-date" bind:value={date} disabled={saving || busy} allowDeselect={dateOptional} />
@@ -158,8 +158,8 @@
 	</Field.Root>
 
 	{#if showExtras}
-		<Field.Root class="gap-1.5">
-			<Field.Label for="{uid}-notes" class="text-xs">Notes</Field.Label>
+		<Field.Root>
+			<Field.Label for="{uid}-notes">Notes</Field.Label>
 			<Textarea id="{uid}-notes" rows={2} bind:value={notes} disabled={saving || busy} />
 		</Field.Root>
 	{/if}
@@ -180,15 +180,7 @@
 		{#if showExtras}
 			<span></span>
 		{:else}
-			<Button
-				type="button"
-				variant="link"
-				size="none"
-				class="text-sm text-foreground underline"
-				onclick={() => (showExtras = true)}
-			>
-				Add a note…
-			</Button>
+			<Button type="button" variant="link" size="none" onclick={() => (showExtras = true)}>Add a note…</Button>
 		{/if}
 		<Button type="submit" disabled={!canSave}>
 			{saving ? 'Saving...' : 'Save'}

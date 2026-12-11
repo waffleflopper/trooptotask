@@ -17,12 +17,7 @@
 </script>
 
 <section class="flex flex-col gap-2 px-1" aria-labelledby="loss-heading">
-	<h2
-		id="loss-heading"
-		class="font-mono text-[0.6875rem] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
-	>
-		Loss
-	</h2>
+	<h2 id="loss-heading" class="eyebrow">Loss</h2>
 	<dl class="grid grid-cols-[6rem_1fr] items-baseline gap-x-3 gap-y-2 text-sm">
 		{#each dates as [label, value] (label)}
 			<dt class="text-muted-foreground">{label}</dt>
@@ -34,7 +29,7 @@
 		{/each}
 	</dl>
 	{#if loss.inWindow}
-		<p class="text-[13px] leading-[18px] text-warning-foreground">
+		<p class="text-sm leading-4.5 text-warning-foreground">
 			Inside the {loss.windowDays}-day loss window since {formatDayMonth(loss.inWindow.enteredOn)}
 		</p>
 	{/if}

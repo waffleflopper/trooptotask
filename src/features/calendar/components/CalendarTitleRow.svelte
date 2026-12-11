@@ -46,7 +46,7 @@
 			<p class="text-sm text-foreground">
 				<span class="font-semibold">{today.available}</span> of {today.total} available
 			</p>
-			<p class="font-mono text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+			<p class="eyebrow font-semibold">
 				Today · {todayLabel}
 			</p>
 		</div>
@@ -61,7 +61,7 @@
 <CalendarPeriodNavigation {view} {anchor} {onAnchorChange} {onToday}>
 	{#snippet layout({ monthPicker, previous, next, today })}
 		{#snippet title()}
-			{@render monthPicker({ class: '-mx-2 h-auto px-2 py-0.5 [font:inherit]' })}
+			{@render monthPicker()}
 		{/snippet}
 		{#snippet navigation()}
 			<div class="flex items-center gap-1.5">

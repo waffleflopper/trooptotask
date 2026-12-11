@@ -146,36 +146,34 @@
 		align={isMobile.current ? 'start' : 'center'}
 		sideOffset={6}
 		collisionPadding={8}
-		class="max-h-(--bits-popover-content-available-height) w-84 max-w-(--bits-popover-content-available-width) gap-0 overflow-y-auto p-0"
+		class="max-h-(--bits-popover-content-available-height) w-84 max-w-(--bits-popover-content-available-width) overflow-y-auto"
 		role="dialog"
 		aria-label={`Swap ${typeName}, ${dayLabel(dateKey)}`}
 		tabindex={-1}
 		onOpenAutoFocus={focusContent}
 		onCloseAutoFocus={returnFocus}
 	>
-		<Popover.Header class="gap-1.5 border-b px-4 pt-3.5 pb-3">
-			<p class="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
+		<Popover.Header>
+			<p class="eyebrow font-semibold">
 				{typeName} · {dayLabel(dateKey)}
 			</p>
-			<Popover.Title class="font-heading text-xl leading-tight font-bold tracking-wide uppercase">
+			<Popover.Title>
 				Swap {holder.prefix}
 				{holder.name}
 			</Popover.Title>
-			<Popover.Description class="text-[13px] leading-snug text-muted-foreground">
+			<Popover.Description>
 				Trade this day for another day on the roster. Nothing changes until you press Swap days.
 			</Popover.Description>
 		</Popover.Header>
 
-		<section class="grid gap-2 border-b px-4 py-3" aria-labelledby="swap-days">
-			<p id="swap-days" class="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
-				Swap with
-			</p>
+		<section class="grid gap-2 border-b pb-3" aria-labelledby="swap-days">
+			<p id="swap-days" class="eyebrow font-semibold">Swap with</p>
 			<div class="h-52 overflow-y-auto" aria-busy={status === 'loading'}>
 				{#if status === 'loading'}
 					<div class="grid gap-2.5" role="status" aria-label="Loading days to swap with">
 						{#each { length: 5 }, row (row)}
 							<div class="flex h-7 items-center gap-2">
-								<Skeleton class="size-4 rounded-full" />
+								<Skeleton class="size-4" />
 								<Skeleton class="h-3.5 w-16" />
 								<Skeleton class="h-3.5 w-24" />
 							</div>
@@ -192,7 +190,7 @@
 					</p>
 				{:else if options}
 					<RadioGroup.Root
-						class="-mx-2 gap-0.5"
+						class="-mx-2"
 						aria-labelledby="swap-days"
 						disabled={committing}
 						bind:value={() => chosenDate ?? '', choose}
@@ -203,16 +201,16 @@
 								class="grid cursor-pointer grid-cols-[1rem_4.5rem_minmax(0,1fr)] items-center gap-x-2.5 rounded-md px-2 py-1.5 has-data-[state=checked]:bg-warning-muted"
 							>
 								<RadioGroup.Item value={day.date} aria-label={optionName(day)} />
-								<span class="font-mono text-[11px] tracking-wider uppercase tabular-nums">{dayLabel(day.date)}</span>
+								<span class="eyebrow tabular-nums">{dayLabel(day.date)}</span>
 								<span class="flex min-w-0 items-baseline gap-1.5">
 									{#if who.prefix}
-										<span class="font-mono text-[10px] text-muted-foreground uppercase">{who.prefix}</span>
+										<span class="eyebrow">{who.prefix}</span>
 									{/if}
 									<span class="truncate font-medium">{who.name}</span>
 								</span>
 								{#each day.warnings as warning (`${warning.personId}|${warning.date}`)}
 									<span class="col-start-3 flex items-start gap-1.5 text-xs text-warning-foreground">
-										<RosterCodeChip code={warning.code} class="size-4 text-[10px]" />
+										<RosterCodeChip code={warning.code} class="size-4 text-xs" />
 										<span>{warningLine(warning)}</span>
 									</span>
 								{/each}
@@ -223,9 +221,9 @@
 			</div>
 		</section>
 
-		<section class="grid h-44 content-start gap-1.5 overflow-y-auto border-b px-4 py-3" aria-live="polite">
+		<section class="grid h-44 content-start gap-1.5 overflow-y-auto border-b pb-3" aria-live="polite">
 			{#if notice}
-				<p class="text-[13px] text-destructive-text" role="alert">{notice}</p>
+				<p class="text-sm text-destructive-text" role="alert">{notice}</p>
 			{/if}
 			{#if chosen}
 				<p class="text-sm font-semibold">After the swap</p>
@@ -236,8 +234,8 @@
 					{#each [{ date: dateKey, was: holderNow, now: chosen.personId }, { date: chosen.date, was: chosen.personId, now: holderNow }] as row (row.date)}
 						{@const was = person(row.was)}
 						{@const now = person(row.now)}
-						<li class="col-span-4 grid grid-cols-subgrid items-center text-[13px]">
-							<span class="font-mono text-[11px] tracking-wider uppercase tabular-nums">{dayLabel(row.date)}</span>
+						<li class="col-span-4 grid grid-cols-subgrid items-center text-sm">
+							<span class="eyebrow tabular-nums">{dayLabel(row.date)}</span>
 							<s class="truncate text-muted-foreground">{was.prefix} {was.name}</s>
 							<ArrowRightIcon class="size-3.5 shrink-0" aria-label="to" />
 							<span class="truncate font-medium">{now.prefix} {now.name}</span>
@@ -245,7 +243,7 @@
 					{/each}
 				</ol>
 				{#each chosen.warnings as warning (`${warning.personId}|${warning.date}`)}
-					<p class="flex items-start gap-1.5 text-[13px]">
+					<p class="flex items-start gap-1.5 text-sm">
 						<RosterCodeChip code={warning.code} class="mt-px" />
 						<span>{warningLine(warning)}</span>
 					</p>
@@ -256,7 +254,7 @@
 			{/if}
 		</section>
 
-		<footer class="flex flex-wrap items-center justify-end gap-2 px-4 py-3">
+		<footer class="flex flex-wrap items-center justify-end gap-2">
 			<Button variant="ghost" size="sm" disabled={committing} onclick={dismiss}>Cancel</Button>
 			<Button size="sm" disabled={!canSwap} aria-busy={committing} onclick={swap}>Swap days</Button>
 		</footer>

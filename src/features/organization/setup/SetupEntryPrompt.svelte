@@ -115,55 +115,57 @@
 						A short walk through your unit and each feature. Skip any step, and turn off what your unit doesn’t use.
 					</AppDialog.Description>
 				</AppDialog.Header>
-				<AppDialog.Body class="grid gap-3">
-					{#if prompt.progress}
-						{@const { handled, total, handledSteps, loadErrors } = prompt.progress}
-						{@const anyOff = handledSteps.some((step) => step.state === 'off')}
-						<div>
-							<p class="flex flex-wrap items-baseline gap-x-2.5 border-b-2 border-foreground pb-2">
-								<span class="font-heading text-xl leading-[22px] font-bold" data-setup-done-count>
-									{loadErrors.length ? `At least ${handled} of ${total}` : `${handled} of ${total}`} already done{anyOff
-										? ' or turned off'
-										: ''}
-								</span>
-								<span class="text-[13px] leading-[18px] text-muted-foreground">from what you’ve set up so far</span>
-							</p>
-							<ul class="grid">
-								{#each handledSteps as step (step.key)}
-									{@const off = step.state === 'off'}
-									<li class="flex h-[34px] items-center gap-2.5 border-b border-border">
-										{#if off}
-											<span class="flex size-4 shrink-0 items-center justify-center" aria-hidden="true">
-												<span class="h-[1.5px] w-[9px] bg-muted-foreground/45"></span>
-											</span>
-										{:else}
-											<Check class="size-4 shrink-0 text-success-foreground" aria-hidden="true" />
-										{/if}
-										<span class="min-w-0 flex-1 truncate {off ? 'text-muted-foreground' : 'font-semibold'}"
-											>{step.title}</span
-										>
-										<span class="shrink-0 font-mono text-[10px] tracking-[0.08em] text-muted-foreground uppercase">
-											{off ? 'Off' : SETUP_GROUP_LABELS[step.group]}
-										</span>
-									</li>
-								{/each}
-							</ul>
-							{#if loadErrors.length}
-								<p class="pt-2.5 text-muted-foreground">
-									Some of your unit’s data didn’t load, so more steps may already be done.
+				<AppDialog.Body>
+					<div class="grid gap-3">
+						{#if prompt.progress}
+							{@const { handled, total, handledSteps, loadErrors } = prompt.progress}
+							{@const anyOff = handledSteps.some((step) => step.state === 'off')}
+							<div>
+								<p class="flex flex-wrap items-baseline gap-x-2.5 border-b-2 border-foreground pb-2">
+									<span class="font-heading text-xl leading-5.5 font-bold" data-setup-done-count>
+										{loadErrors.length ? `At least ${handled} of ${total}` : `${handled} of ${total}`} already done{anyOff
+											? ' or turned off'
+											: ''}
+									</span>
+									<span class="text-sm leading-4.5 text-muted-foreground">from what you’ve set up so far</span>
 								</p>
-							{/if}
-						</div>
-					{:else if prompt.progressFailed}
-						<p class="text-muted-foreground">
-							Couldn’t check what your unit already has. Setup checks again when you start.
-						</p>
-					{/if}
-					{#if error}
-						<Alert.Root variant="destructive" role="alert">
-							<Alert.Description>{error}</Alert.Description>
-						</Alert.Root>
-					{/if}
+								<ul class="grid">
+									{#each handledSteps as step (step.key)}
+										{@const off = step.state === 'off'}
+										<li class="flex h-8.5 items-center gap-2.5 border-b border-border">
+											{#if off}
+												<span class="flex size-4 shrink-0 items-center justify-center" aria-hidden="true">
+													<span class="h-0.5 w-2.25 bg-muted-foreground/45"></span>
+												</span>
+											{:else}
+												<Check class="size-4 shrink-0 text-success-foreground" aria-hidden="true" />
+											{/if}
+											<span class="min-w-0 flex-1 truncate {off ? 'text-muted-foreground' : 'font-semibold'}"
+												>{step.title}</span
+											>
+											<span class="shrink-0 eyebrow">
+												{off ? 'Off' : SETUP_GROUP_LABELS[step.group]}
+											</span>
+										</li>
+									{/each}
+								</ul>
+								{#if loadErrors.length}
+									<p class="pt-2.5 text-muted-foreground">
+										Some of your unit’s data didn’t load, so more steps may already be done.
+									</p>
+								{/if}
+							</div>
+						{:else if prompt.progressFailed}
+							<p class="text-muted-foreground">
+								Couldn’t check what your unit already has. Setup checks again when you start.
+							</p>
+						{/if}
+						{#if error}
+							<Alert.Root variant="destructive" role="alert">
+								<Alert.Description>{error}</Alert.Description>
+							</Alert.Root>
+						{/if}
+					</div>
 				</AppDialog.Body>
 				<AppDialog.Footer class="sm:items-center sm:justify-start">
 					<Button size="lg" href={`/org/${orgUrlSegment}/setup`} disabled={pending} onclick={close}>Start setup</Button>
@@ -191,16 +193,18 @@
 						A new feature, {prompt.step.title}, has been added. Would you like to set it up?
 					</AppDialog.Description>
 				</AppDialog.Header>
-				<AppDialog.Body class="grid gap-3">
-					<p class="border-t-2 border-foreground pt-3">{prompt.step.pitch}</p>
-					<p class="text-muted-foreground">
-						Setup adds one step for this feature. Everything you’ve already set up stays as it is.
-					</p>
-					{#if error}
-						<Alert.Root variant="destructive" role="alert">
-							<Alert.Description>{error}</Alert.Description>
-						</Alert.Root>
-					{/if}
+				<AppDialog.Body>
+					<div class="grid gap-3">
+						<p class="border-t-2 border-foreground pt-3">{prompt.step.pitch}</p>
+						<p class="text-muted-foreground">
+							Setup adds one step for this feature. Everything you’ve already set up stays as it is.
+						</p>
+						{#if error}
+							<Alert.Root variant="destructive" role="alert">
+								<Alert.Description>{error}</Alert.Description>
+							</Alert.Root>
+						{/if}
+					</div>
 				</AppDialog.Body>
 				<AppDialog.Footer class="sm:items-center sm:justify-start">
 					<Button size="lg" href={`/org/${orgUrlSegment}/setup/${prompt.step.slug}`} disabled={pending} onclick={close}>

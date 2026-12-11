@@ -302,7 +302,7 @@
 				<dl class="flex flex-wrap gap-x-4 gap-y-1" aria-label="Critical task report scope">
 					{#each reportMeta as item (`${item.label}-${item.value}`)}
 						<div class="flex items-center gap-1.5 text-xs">
-							<dt class="font-mono font-semibold uppercase tracking-[0.08em] text-muted-foreground">{item.label}</dt>
+							<dt class="font-mono font-semibold uppercase tracking-widest text-muted-foreground">{item.label}</dt>
 							<dd class="text-foreground">{item.value}</dd>
 						</div>
 					{/each}
@@ -345,41 +345,43 @@
 							<Card.Title>Immediate risk</Card.Title>
 							<Card.Description>Top rows from the active filter set.</Card.Description>
 						</Card.Header>
-						<Card.Content class="space-y-4">
-							<div class="space-y-2">
-								<p class="text-sm font-medium">Tasks</p>
-								{#each topTasksBelowThreshold as task (task.taskId)}
-									<div class="rounded-lg border bg-background p-3">
-										<div class="flex items-start justify-between gap-3">
-											<p class="text-sm font-medium">{task.taskCode}</p>
-											<Badge variant={readinessBadgeVariant(task.completeCount, task.applicableCount)}
-												>{task.percentComplete}%</Badge
+						<Card.Content>
+							<div class="grid gap-4">
+								<div class="space-y-2">
+									<p class="text-sm font-medium">Tasks</p>
+									{#each topTasksBelowThreshold as task (task.taskId)}
+										<div class="rounded-lg border bg-background p-3">
+											<div class="flex items-start justify-between gap-3">
+												<p class="text-sm font-medium">{task.taskCode}</p>
+												<Badge variant={readinessBadgeVariant(task.completeCount, task.applicableCount)}
+													>{task.percentComplete}%</Badge
+												>
+											</div>
+											<p class="mt-1 line-clamp-2 text-xs text-muted-foreground">{task.taskName}</p>
+										</div>
+									{:else}
+										<p class="text-sm text-muted-foreground">No tasks below threshold.</p>
+									{/each}
+								</div>
+
+								<Separator.Separator />
+
+								<div class="space-y-2">
+									<p class="text-sm font-medium">Soldiers</p>
+									{#each topAtRiskSoldiers as soldier (soldier.personnelId)}
+										<div class="flex items-center justify-between gap-3 rounded-lg border bg-background p-3">
+											<div class="min-w-0">
+												<p class="truncate text-sm font-medium">{soldier.soldierName}</p>
+												<p class="text-xs text-muted-foreground">{soldier.rank} / {soldier.mos}</p>
+											</div>
+											<Badge variant={readinessBadgeVariant(soldier.readyCount, soldier.applicableCount)}
+												>{soldier.readinessPercent}%</Badge
 											>
 										</div>
-										<p class="mt-1 line-clamp-2 text-xs text-muted-foreground">{task.taskName}</p>
-									</div>
-								{:else}
-									<p class="text-sm text-muted-foreground">No tasks below threshold.</p>
-								{/each}
-							</div>
-
-							<Separator.Separator />
-
-							<div class="space-y-2">
-								<p class="text-sm font-medium">Soldiers</p>
-								{#each topAtRiskSoldiers as soldier (soldier.personnelId)}
-									<div class="flex items-center justify-between gap-3 rounded-lg border bg-background p-3">
-										<div class="min-w-0">
-											<p class="truncate text-sm font-medium">{soldier.soldierName}</p>
-											<p class="text-xs text-muted-foreground">{soldier.rank} / {soldier.mos}</p>
-										</div>
-										<Badge variant={readinessBadgeVariant(soldier.readyCount, soldier.applicableCount)}
-											>{soldier.readinessPercent}%</Badge
-										>
-									</div>
-								{:else}
-									<p class="text-sm text-muted-foreground">No at-risk Soldiers.</p>
-								{/each}
+									{:else}
+										<p class="text-sm text-muted-foreground">No at-risk Soldiers.</p>
+									{/each}
+								</div>
 							</div>
 						</Card.Content>
 					</Card.Root>
@@ -388,16 +390,12 @@
 				<div class="min-w-0 space-y-4">
 					<IctReadinessMatrixTable matrix={dashboard.readinessMatrix} loading={dashboardLoading} compact />
 					<ReportWorkspace.Content layout="split">
-						<IctReadinessTrendChart
-							trend={dashboard.readinessTrend}
-							loading={dashboardLoading}
-							heightClass="h-[190px]"
-						/>
+						<IctReadinessTrendChart trend={dashboard.readinessTrend} loading={dashboardLoading} heightClass="h-48" />
 						<IctExpirationCliffChart
 							cliff={dashboard.expirationCliff}
 							currentReadinessPercent={dashboard.kpis.overallReadiness.percent}
 							loading={dashboardLoading}
-							heightClass="h-[190px]"
+							heightClass="h-48"
 						/>
 					</ReportWorkspace.Content>
 					<ReportWorkspace.Content layout="split">
@@ -417,7 +415,7 @@
 							distribution={dashboard.readinessDistribution}
 							selectedPageMos={filterMosValues}
 							loading={dashboardLoading}
-							heightClass="h-[190px]"
+							heightClass="h-48"
 						/>
 						<Card.Root>
 							<Card.Header>
@@ -426,18 +424,20 @@
 									>Use this with the selected MOS filter before choosing drill-down targets.</Card.Description
 								>
 							</Card.Header>
-							<Card.Content class="space-y-3 text-sm">
-								<div class="flex items-center justify-between gap-3">
-									<span class="text-muted-foreground">Default MOS</span>
-									<span class="font-medium">{dashboard.readinessDistribution.defaultMos ?? 'None'}</span>
-								</div>
-								<div class="flex items-center justify-between gap-3">
-									<span class="text-muted-foreground">Series</span>
-									<span class="font-medium">{dashboard.readinessDistribution.series.length}</span>
-								</div>
-								<div class="flex items-center justify-between gap-3">
-									<span class="text-muted-foreground">Bands</span>
-									<span class="font-medium">{dashboard.readinessDistribution.bins.length}</span>
+							<Card.Content>
+								<div class="grid gap-3 text-sm">
+									<div class="flex items-center justify-between gap-3">
+										<span class="text-muted-foreground">Default MOS</span>
+										<span class="font-medium">{dashboard.readinessDistribution.defaultMos ?? 'None'}</span>
+									</div>
+									<div class="flex items-center justify-between gap-3">
+										<span class="text-muted-foreground">Series</span>
+										<span class="font-medium">{dashboard.readinessDistribution.series.length}</span>
+									</div>
+									<div class="flex items-center justify-between gap-3">
+										<span class="text-muted-foreground">Bands</span>
+										<span class="font-medium">{dashboard.readinessDistribution.bins.length}</span>
+									</div>
 								</div>
 							</Card.Content>
 						</Card.Root>

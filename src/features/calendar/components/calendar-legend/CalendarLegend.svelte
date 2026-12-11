@@ -27,7 +27,7 @@
 			</ul>
 		{/each}
 		{#each hints as hint (hint)}
-			<p class="ml-auto font-mono text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">{hint}</p>
+			<p class="ml-auto eyebrow font-semibold">{hint}</p>
 		{/each}
 	</div>
 {/if}

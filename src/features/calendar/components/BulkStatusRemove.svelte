@@ -222,98 +222,100 @@
 				/>
 			</Card.Header>
 
-			<Card.Content class="grid gap-4">
-				<Field.Root>
-					<Field.Label for="removeStatusType">Status Type</Field.Label>
-					<NativeSelect id="removeStatusType" value={selectedStatusId} onchange={handleStatusTypeChange}>
-						{#each statusTypes as status (status.id)}
-							<option value={status.id}>{status.archivedAt ? `${status.name} (archived)` : status.name}</option>
-						{/each}
-					</NativeSelect>
-					{#if selectedStatus}
-						<div class="flex flex-wrap items-center gap-2">
-							<CalendarStatusBadge statusType={selectedStatus}>{selectedStatus.name}</CalendarStatusBadge>
-							<span class="text-xs text-muted-foreground">Selected status</span>
-						</div>
-					{/if}
-				</Field.Root>
-
-				<div class="grid items-start gap-4 sm:grid-cols-2">
+			<Card.Content>
+				<div class="grid gap-4">
 					<Field.Root>
-						<Field.Label for="removeStartDate">Start Date</Field.Label>
-						<DatePicker id="removeStartDate" bind:value={startDate} placeholder="Select start date" />
-					</Field.Root>
-
-					<Field.Root>
-						<Field.Label for="removeEndDate">End Date</Field.Label>
-						<DatePicker id="removeEndDate" bind:value={endDate} placeholder="Select end date" />
-						{#if range.dayCount > 0}
-							<div class="flex items-center gap-2 text-xs">
-								<span class="font-semibold text-accent-text">{range.dayCount}</span>
-								<span class="text-muted-foreground">{range.dayCount === 1 ? 'day selected' : 'days selected'}</span>
+						<Field.Label for="removeStatusType">Status Type</Field.Label>
+						<NativeSelect id="removeStatusType" value={selectedStatusId} onchange={handleStatusTypeChange}>
+							{#each statusTypes as status (status.id)}
+								<option value={status.id}>{status.archivedAt ? `${status.name} (archived)` : status.name}</option>
+							{/each}
+						</NativeSelect>
+						{#if selectedStatus}
+							<div class="flex flex-wrap items-center gap-2">
+								<CalendarStatusBadge statusType={selectedStatus}>{selectedStatus.name}</CalendarStatusBadge>
+								<span class="text-xs text-muted-foreground">Selected status</span>
 							</div>
 						{/if}
 					</Field.Root>
-				</div>
 
-				{#if range.error}
-					<Alert.Root variant="destructive">
-						<Alert.Description>{range.error}</Alert.Description>
-					</Alert.Root>
-				{/if}
+					<div class="grid items-start gap-4 sm:grid-cols-2">
+						<Field.Root>
+							<Field.Label for="removeStartDate">Start Date</Field.Label>
+							<DatePicker id="removeStartDate" bind:value={startDate} placeholder="Select start date" />
+						</Field.Root>
 
-				{#if matchLoadError}
-					<Alert.Root variant="destructive">
-						<Alert.Description>{matchLoadError}</Alert.Description>
-					</Alert.Root>
-				{/if}
-
-				<div
-					class="flex flex-col gap-2 rounded-md border border-warning/30 bg-warning-muted/60 p-4 text-xs"
-					aria-live="polite"
-				>
-					<h3 class="font-semibold text-muted-foreground">Removal summary</h3>
-					{#if selection.selectedCount > 0 && selectedStatus && range.valid}
-						<div class="flex flex-wrap items-center gap-2">
-							<CalendarStatusBadge statusType={selectedStatus}>{selectedStatus.name}</CalendarStatusBadge>
-							<span>
-								<strong>{selection.selectedCount}</strong>
-								{selection.selectedCount === 1 ? 'person' : 'people'}
-								selected
-							</span>
-						</div>
-						<p>
-							{#if startDate === endDate}
-								{formatDateDisplay(startDate)}
-							{:else}
-								{formatDateDisplay(startDate)} to {formatDateDisplay(endDate)}
+						<Field.Root>
+							<Field.Label for="removeEndDate">End Date</Field.Label>
+							<DatePicker id="removeEndDate" bind:value={endDate} placeholder="Select end date" />
+							{#if range.dayCount > 0}
+								<div class="flex items-center gap-2 text-xs">
+									<span class="font-semibold text-accent-text">{range.dayCount}</span>
+									<span class="text-muted-foreground">{range.dayCount === 1 ? 'day selected' : 'days selected'}</span>
+								</div>
 							{/if}
-						</p>
-						<p class="text-muted-foreground">
-							Overlapping entries are removed in full, so the review step is especially important.
-						</p>
-					{:else if selection.selectedCount === 0}
-						<p class="text-muted-foreground">Choose at least one person from the list to review possible removals.</p>
-					{:else if range.error}
-						<p class="text-destructive">{range.error}</p>
-					{/if}
-				</div>
+						</Field.Root>
+					</div>
 
-				<Button variant="destructive" disabled={!isValid || isLoadingMatches} onclick={handleFindMatching}>
-					{#if isLoadingMatches}
-						<Spinner />
-						Loading entries...
-					{:else}
-						Review Matching Entries
+					{#if range.error}
+						<Alert.Root variant="destructive">
+							<Alert.Description>{range.error}</Alert.Description>
+						</Alert.Root>
 					{/if}
-				</Button>
+
+					{#if matchLoadError}
+						<Alert.Root variant="destructive">
+							<Alert.Description>{matchLoadError}</Alert.Description>
+						</Alert.Root>
+					{/if}
+
+					<div
+						class="flex flex-col gap-2 rounded-md border border-warning/30 bg-warning-muted/60 p-4 text-xs"
+						aria-live="polite"
+					>
+						<h3 class="font-semibold text-muted-foreground">Removal summary</h3>
+						{#if selection.selectedCount > 0 && selectedStatus && range.valid}
+							<div class="flex flex-wrap items-center gap-2">
+								<CalendarStatusBadge statusType={selectedStatus}>{selectedStatus.name}</CalendarStatusBadge>
+								<span>
+									<strong>{selection.selectedCount}</strong>
+									{selection.selectedCount === 1 ? 'person' : 'people'}
+									selected
+								</span>
+							</div>
+							<p>
+								{#if startDate === endDate}
+									{formatDateDisplay(startDate)}
+								{:else}
+									{formatDateDisplay(startDate)} to {formatDateDisplay(endDate)}
+								{/if}
+							</p>
+							<p class="text-muted-foreground">
+								Overlapping entries are removed in full, so the review step is especially important.
+							</p>
+						{:else if selection.selectedCount === 0}
+							<p class="text-muted-foreground">Choose at least one person from the list to review possible removals.</p>
+						{:else if range.error}
+							<p class="text-destructive">{range.error}</p>
+						{/if}
+					</div>
+
+					<Button variant="destructive" disabled={!isValid || isLoadingMatches} onclick={handleFindMatching}>
+						{#if isLoadingMatches}
+							<Spinner />
+							Loading entries...
+						{:else}
+							Review Matching Entries
+						{/if}
+					</Button>
+				</div>
 			</Card.Content>
 		</Card.Root>
 
 		<RosterPicker {personnelByGroup} {selection} tone="destructive" />
 	</div>
 {:else}
-	<Card.Root class="mx-auto w-full max-w-[980px]">
+	<Card.Root class="mx-auto w-full max-w-245">
 		<Card.Header>
 			<BulkStepHeading
 				eyebrow="Review"
@@ -323,63 +325,66 @@
 			/>
 		</Card.Header>
 
-		<Card.Content class="grid gap-4">
-			<div class="flex flex-wrap items-center gap-2">
-				{#if reviewStatus}
-					<CalendarStatusBadge statusType={reviewStatus}>{reviewStatus.name}</CalendarStatusBadge>
-				{/if}
-				{#if reviewCriteria}
-					<UiBadge variant="outline">{reviewCriteria.selectedCount} selected</UiBadge>
-					<UiBadge variant="outline">
-						{reviewCriteria.startDate === reviewCriteria.endDate
-							? formatDateDisplay(reviewCriteria.startDate)
-							: `${formatDateDisplay(reviewCriteria.startDate)} to ${formatDateDisplay(reviewCriteria.endDate)}`}
-					</UiBadge>
+		<Card.Content>
+			<div class="grid gap-4">
+				<div class="flex flex-wrap items-center gap-2">
+					{#if reviewStatus}
+						<CalendarStatusBadge statusType={reviewStatus}>{reviewStatus.name}</CalendarStatusBadge>
+					{/if}
+					{#if reviewCriteria}
+						<UiBadge variant="outline">{reviewCriteria.selectedCount} selected</UiBadge>
+						<UiBadge variant="outline">
+							{reviewCriteria.startDate === reviewCriteria.endDate
+								? formatDateDisplay(reviewCriteria.startDate)
+								: `${formatDateDisplay(reviewCriteria.startDate)} to ${formatDateDisplay(reviewCriteria.endDate)}`}
+						</UiBadge>
+					{/if}
+				</div>
+
+				{#if matchResult.exact.length === 0 && matchResult.partial.length === 0}
+					<p class="py-8 text-center text-muted-foreground">
+						No matching status entries were found for the selected criteria.
+					</p>
+				{:else}
+					{#if matchResult.exact.length > 0}
+						<h3 class="text-xl font-semibold">
+							<span class="font-bold">{matchResult.exact.length}</span>
+							exact {matchResult.exact.length === 1 ? 'match' : 'matches'} will be removed
+						</h3>
+					{/if}
+
+					{#if matchResult.partial.length > 0}
+						<Alert.Root variant="warning">
+							<TriangleAlert />
+							<Alert.Title>
+								<h3>
+									<span class="font-bold">{matchResult.partial.length}</span>
+									partial {matchResult.partial.length === 1 ? 'overlap' : 'overlaps'} will also be removed entirely
+								</h3>
+							</Alert.Title>
+							<Alert.Description>
+								<p>These entries extend beyond your selected date range:</p>
+								<ul class="max-h-44 divide-y overflow-y-auto rounded-md border text-xs">
+									{#each matchResult.partial as entry (entry.id)}
+										<li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2">
+											<span class="font-medium text-foreground">{getPersonName(entry.personnelId)}</span>
+											<span class="whitespace-nowrap"
+												>{formatDateDisplay(entry.startDate)} – {formatDateDisplay(entry.endDate)}</span
+											>
+										</li>
+									{/each}
+								</ul>
+							</Alert.Description>
+						</Alert.Root>
+					{/if}
+
+					<p class="rounded-md bg-muted p-4 text-center text-xs text-muted-foreground">
+						<strong class="text-foreground">{matchResult.exact.length + matchResult.partial.length}</strong>
+						total {matchResult.exact.length + matchResult.partial.length === 1 ? 'entry' : 'entries'} will be permanently
+						removed.
+					</p>
 				{/if}
 			</div>
-
-			{#if matchResult.exact.length === 0 && matchResult.partial.length === 0}
-				<p class="py-8 text-center text-muted-foreground">
-					No matching status entries were found for the selected criteria.
-				</p>
-			{:else}
-				{#if matchResult.exact.length > 0}
-					<h3 class="text-xl font-semibold">
-						<span class="font-bold">{matchResult.exact.length}</span>
-						exact {matchResult.exact.length === 1 ? 'match' : 'matches'} will be removed
-					</h3>
-				{/if}
-
-				{#if matchResult.partial.length > 0}
-					<Alert.Root variant="warning">
-						<TriangleAlert />
-						<Alert.Title>
-							<h3>
-								<span class="font-bold">{matchResult.partial.length}</span>
-								partial {matchResult.partial.length === 1 ? 'overlap' : 'overlaps'} will also be removed entirely
-							</h3>
-						</Alert.Title>
-						<Alert.Description>
-							<p>These entries extend beyond your selected date range:</p>
-							<ul class="max-h-44 divide-y overflow-y-auto rounded-md border text-xs">
-								{#each matchResult.partial as entry (entry.id)}
-									<li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2">
-										<span class="font-medium text-foreground">{getPersonName(entry.personnelId)}</span>
-										<span class="whitespace-nowrap"
-											>{formatDateDisplay(entry.startDate)} – {formatDateDisplay(entry.endDate)}</span
-										>
-									</li>
-								{/each}
-							</ul>
-						</Alert.Description>
-					</Alert.Root>
-				{/if}
-
-				<p class="rounded-md bg-muted p-4 text-center text-xs text-muted-foreground">
-					<strong class="text-foreground">{matchResult.exact.length + matchResult.partial.length}</strong>
-					total {matchResult.exact.length + matchResult.partial.length === 1 ? 'entry' : 'entries'} will be permanently removed.
-				</p>
-			{/if}
 		</Card.Content>
 
 		<Card.Footer class="justify-between">

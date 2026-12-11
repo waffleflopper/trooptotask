@@ -59,7 +59,7 @@
 <TrainingRecordForm {person} {type} {training} {orgId} {today} {isCurrent} busy={exempting} {onSave} onSaved={saved}>
 	{#snippet header()}
 		<div class="grid grid-cols-1 gap-1">
-			<div class="flex items-baseline justify-between gap-3 font-mono text-[0.6875rem] tracking-[0.08em] uppercase">
+			<div class="flex items-baseline justify-between gap-3 eyebrow">
 				<span class="min-w-0 truncate text-muted-foreground">Record · {type.name}</span>
 				<span class="shrink-0 text-muted-foreground">{getColumnIntervalLabel(type)}</span>
 			</div>

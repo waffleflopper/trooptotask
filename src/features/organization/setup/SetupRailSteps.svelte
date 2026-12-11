@@ -20,10 +20,7 @@
 
 {#each groups as { group, steps } (group)}
 	<div role="group" aria-labelledby="{id}-{group}" class="flex flex-col gap-0.5">
-		<p
-			id="{id}-{group}"
-			class="px-2.5 pb-2 font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
-		>
+		<p id="{id}-{group}" class="px-2.5 pb-2 eyebrow">
 			{SETUP_GROUP_LABELS[group]}
 		</p>
 		{#each steps as step (step.key)}
@@ -34,7 +31,7 @@
 				aria-current={current ? 'step' : undefined}
 				onclick={onnavigate}
 				class={cn(
-					'flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm leading-[18px] transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+					'flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm leading-4.5 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
 					current
 						? 'border-border bg-muted font-semibold text-foreground'
 						: 'border-transparent text-secondary-foreground hover:bg-muted/60 hover:text-foreground'
@@ -44,7 +41,7 @@
 					{#if current}
 						<span class="size-2 rounded-sm bg-accent"></span>
 					{:else if step.state === null}
-						<Skeleton class="size-3 rounded-full" />
+						<Skeleton class="size-3" />
 					{:else if step.state === 'done'}
 						<svg viewBox="0 0 16 16" class="size-4">
 							<path
@@ -58,9 +55,9 @@
 							/>
 						</svg>
 					{:else if off}
-						<span class="h-[1.5px] w-[9px] bg-muted-foreground/45"></span>
+						<span class="h-0.5 w-2.25 bg-muted-foreground/45"></span>
 					{:else}
-						<span class="size-2 rounded-full border-[1.5px] border-muted-foreground/45"></span>
+						<span class="size-2 rounded-full border-2 border-muted-foreground/45"></span>
 					{/if}
 				</span>
 				<span class={cn('min-w-0 flex-1 truncate', off && 'text-muted-foreground line-through')}
@@ -72,10 +69,7 @@
 				{#if step.loadErrors.length}
 					<CircleAlert class="size-3.5 shrink-0 text-destructive-text" aria-hidden="true" />
 				{/if}
-				<span
-					class="w-10 shrink-0 text-right font-mono text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
-					aria-hidden="true"
-				>
+				<span class="w-10 shrink-0 text-right eyebrow" aria-hidden="true">
 					{step.state ? TAGS[step.state] : ''}
 				</span>
 			</a>

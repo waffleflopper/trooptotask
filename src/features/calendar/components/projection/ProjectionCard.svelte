@@ -92,18 +92,18 @@
 </script>
 
 {#snippet eyebrow(text: string)}
-	<p class="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">{text}</p>
+	<p class="eyebrow font-semibold">{text}</p>
 {/snippet}
 
 {#snippet fact(label: string, body: Snippet)}
 	<div class="grid grid-cols-[5.5rem_minmax(0,1fr)] items-baseline gap-2">
-		<dt class="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">{label}</dt>
-		<dd class="m-0 min-w-0 text-[13px] leading-snug">{@render body()}</dd>
+		<dt class="eyebrow font-semibold">{label}</dt>
+		<dd class="m-0 min-w-0 text-sm leading-snug">{@render body()}</dd>
 	</div>
 {/snippet}
 
 {#snippet conflictNote(text: string)}
-	<span class="mt-0.5 flex items-center gap-1 text-[12px] text-accent-text">
+	<span class="mt-0.5 flex items-center gap-1 text-xs text-accent-text">
 		<TriangleAlert class="size-3 shrink-0" aria-hidden="true" />
 		{text}
 	</span>
@@ -117,7 +117,7 @@
 		align={isMobile.current ? 'center' : 'start'}
 		sideOffset={6}
 		collisionPadding={8}
-		class="max-h-(--bits-popover-content-available-height) w-80 max-w-(--bits-popover-content-available-width) gap-0 overflow-y-auto p-0"
+		class="max-h-(--bits-popover-content-available-height) w-80 max-w-(--bits-popover-content-available-width) overflow-y-auto"
 		role="dialog"
 		aria-label={heading}
 		tabindex={-1}
@@ -126,9 +126,9 @@
 		data-slot="projection-card"
 	>
 		{#if request.kind === 'list' && !chosen}
-			<Popover.Header class="gap-1 border-b px-4 pt-3.5 pb-3">
+			<Popover.Header>
 				{@render eyebrow('Choose one')}
-				<Popover.Title class="font-body text-sm leading-snug font-semibold">{request.heading}</Popover.Title>
+				<Popover.Title>{request.heading}</Popover.Title>
 			</Popover.Header>
 			<ul class="m-0 flex list-none flex-col gap-0.5 p-2">
 				{#each request.choices as choice (choice.key)}
@@ -148,10 +148,10 @@
 				{/each}
 			</ul>
 		{:else if card?.kind === 'event'}
-			<Popover.Header class="gap-1 border-b px-4 pt-3.5 pb-3">
+			<Popover.Header>
 				{@render eyebrow(card.host === null ? 'Event · We host' : 'Event · Tracked')}
-				<Popover.Title class="font-body text-sm leading-snug font-semibold">{card.title}</Popover.Title>
-				<Popover.Description class="text-[13px] text-muted-foreground">
+				<Popover.Title>{card.title}</Popover.Title>
+				<Popover.Description>
 					{eventDateRange(card)}{card.cancelled ? ' · Cancelled' : ''}
 				</Popover.Description>
 			</Popover.Header>
@@ -188,7 +188,7 @@
 			{@const status = STATUS_BADGES[card.status]}
 			{@const overdue = card.suspenseOn < today}
 			{@const manage = canManage(card)}
-			<Popover.Header class="gap-1.5 border-b px-4 pt-3.5 pb-3">
+			<Popover.Header>
 				<span class="flex flex-wrap items-center gap-1.5">
 					{@render eyebrow('Tasking')}
 					<Badge variant={status.variant}>{status.label}</Badge>
@@ -196,7 +196,7 @@
 						<Badge variant={ATTENTION_BADGES.overdue.variant}>{ATTENTION_BADGES.overdue.label}</Badge>
 					{/if}
 				</span>
-				<Popover.Title class="font-body text-sm leading-snug font-semibold">{card.title}</Popover.Title>
+				<Popover.Title>{card.title}</Popover.Title>
 			</Popover.Header>
 			<dl class="m-0 grid gap-2 px-4 py-3">
 				{#snippet responsible()}
@@ -222,7 +222,7 @@
 				{@render fact('People', people)}
 			</dl>
 			{#if failure}
-				<p role="alert" class="mx-4 mb-2 text-[13px] text-destructive-text">{failure}</p>
+				<p role="alert" class="mx-4 mb-2 text-sm text-destructive-text">{failure}</p>
 			{/if}
 			<div class="flex flex-wrap gap-2 border-t px-4 py-3">
 				<Button size="sm" variant="outline" href={card.href}>Open tasking</Button>
@@ -234,12 +234,10 @@
 				{/if}
 			</div>
 		{:else}
-			<Popover.Header class="gap-1 px-4 py-3.5">
+			<Popover.Header>
 				{@render eyebrow(notice || 'Not on the Calendar')}
-				<Popover.Title class="font-body text-sm leading-snug font-semibold">{heading}</Popover.Title>
-				<Popover.Description class="text-[13px] text-muted-foreground">
-					It is no longer active in this view. Open it from Events & Taskings.
-				</Popover.Description>
+				<Popover.Title>{heading}</Popover.Title>
+				<Popover.Description>It is no longer active in this view. Open it from Events & Taskings.</Popover.Description>
 			</Popover.Header>
 		{/if}
 		<p class="sr-only" role="status">{notice}</p>

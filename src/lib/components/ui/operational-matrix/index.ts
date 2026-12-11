@@ -1,16 +1,16 @@
-import Root from './root.svelte';
-import Viewport from './viewport.svelte';
-import Table from './table.svelte';
-import Header from './header.svelte';
-import HeaderRow from './header-row.svelte';
-import ColumnGroup from './column-group.svelte';
-import ColumnHeader from './column-header.svelte';
-import CornerCell from './corner-cell.svelte';
-import Body from './body.svelte';
-import RowGroup from './row-group.svelte';
-import Row from './row.svelte';
-import RowHeader from './row-header.svelte';
-import Cell from './cell.svelte';
+import Root from './matrix-root.svelte';
+import Viewport from './matrix-viewport.svelte';
+import Table from './matrix-table.svelte';
+import Header from './matrix-header.svelte';
+import HeaderRow from './matrix-header-row.svelte';
+import ColumnGroup from './matrix-column-group.svelte';
+import ColumnHeader from './matrix-column-header.svelte';
+import CornerCell from './matrix-corner-cell.svelte';
+import Body from './matrix-body.svelte';
+import RowGroup from './matrix-row-group.svelte';
+import Row from './matrix-row.svelte';
+import RowHeader from './matrix-row-header.svelte';
+import Cell from './matrix-cell.svelte';
 
 export type {
 	OperationalMatrixCellIdentity,
@@ -19,13 +19,13 @@ export type {
 	OperationalMatrixRow,
 	OperationalMatrixRowGroup,
 	OperationalMatrixSelectHandler
-} from './types.js';
+} from './matrix-types.js';
 export {
 	buildVirtualMatrixWindow,
 	type PositionedVirtualMatrixItem,
 	type VirtualMatrixItem,
 	type VirtualMatrixWindow
-} from './virtualRows.js';
+} from './matrix-virtual-rows.js';
 
 export {
 	Root,

@@ -153,80 +153,91 @@
 
 		<AppDialog.Body>
 			<div class="flex flex-col gap-3">
-				<Card.Root class="grid gap-3 p-3">
-					<p class="m-0 font-mono text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-						Assignment
-					</p>
-					<div class="grid gap-2">
-						<Field.Root>
-							<Field.Label for="template-select">Template</Field.Label>
-							<Select.Root type="single" value={templateId} onValueChange={(value) => (chosenTemplateId = value)}>
-								<Select.Trigger disabled={saving} id="template-select" class="w-full"
-									>{selectedTemplateLabel}</Select.Trigger
-								>
-								<Select.Content>
-									{#each templates as t (t.id)}
-										<Select.Item value={t.id} label={templateLabel(t)} />
-									{/each}
-								</Select.Content>
-							</Select.Root>
-						</Field.Root>
+				<Card.Root>
+					<Card.Content>
+						<div class="grid gap-3">
+							<p class="m-0 eyebrow font-semibold">Assignment</p>
+							<div class="grid gap-2">
+								<Field.Root>
+									<Field.Label for="template-select">Template</Field.Label>
+									<Select.Root type="single" value={templateId} onValueChange={(value) => (chosenTemplateId = value)}>
+										<Select.Trigger disabled={saving} id="template-select" class="w-full"
+											>{selectedTemplateLabel}</Select.Trigger
+										>
+										<Select.Content>
+											{#each templates as t (t.id)}
+												<Select.Item value={t.id} label={templateLabel(t)} />
+											{/each}
+										</Select.Content>
+									</Select.Root>
+								</Field.Root>
 
-						<Field.Root>
-							<Field.Label for="start-date">Start Date</Field.Label>
-							<DatePicker disabled={saving} id="start-date" bind:value={startDate} placeholder="Select start date" />
-						</Field.Root>
-					</div>
+								<Field.Root>
+									<Field.Label for="start-date">Start Date</Field.Label>
+									<DatePicker
+										disabled={saving}
+										id="start-date"
+										bind:value={startDate}
+										placeholder="Select start date"
+									/>
+								</Field.Root>
+							</div>
+						</div>
+					</Card.Content>
 				</Card.Root>
 
-				<Card.Root class="grid gap-3 p-3">
-					<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-						<p class="m-0 font-mono text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">Members</p>
-						{#if canAddPerson}
-							<Button
-								size="sm"
-								variant="outline"
-								type="button"
-								disabled={rankCatalogUnavailable || saving}
-								onclick={() => (showAddPersonModal = true)}
-							>
-								Add Person
-							</Button>
-						{/if}
-					</div>
+				<Card.Root>
+					<Card.Content>
+						<div class="grid gap-3">
+							<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+								<p class="m-0 eyebrow font-semibold">Members</p>
+								{#if canAddPerson}
+									<Button
+										size="sm"
+										variant="outline"
+										type="button"
+										disabled={rankCatalogUnavailable || saving}
+										onclick={() => (showAddPersonModal = true)}
+									>
+										Add Person
+									</Button>
+								{/if}
+							</div>
 
-					<Combobox.Root
-						items={personnelOptions}
-						multiple
-						bind:value={selectedPersonnelIds}
-						label="Members"
-						autoHighlight
-						disabled={saving}
-					>
-						<Combobox.Chips class="max-h-32 overflow-y-auto">
-							<Combobox.Value>
-								{#snippet children(values)}
-									{#each values as value (value)}
-										<Combobox.Chip {value}>{labelFor(value)}</Combobox.Chip>
-									{/each}
-									<Combobox.ChipsInput
-										id="personnel-select"
-										placeholder={values.length === 0 ? 'Search for members...' : ''}
-										aria-label="Members"
-									/>
-								{/snippet}
-							</Combobox.Value>
-						</Combobox.Chips>
-						<Combobox.Content>
-							<Combobox.Empty>No matches</Combobox.Empty>
-							<Combobox.List aria-label="Members" />
-						</Combobox.Content>
-					</Combobox.Root>
-					{#if overLimit}
-						<p class="m-0 text-xs text-destructive" role="alert">
-							Choose at most {START_ONBOARDING_BATCH_LIMIT} people at a time.
-						</p>
-					{/if}
+							<Combobox.Root
+								items={personnelOptions}
+								multiple
+								bind:value={selectedPersonnelIds}
+								label="Members"
+								autoHighlight
+								disabled={saving}
+							>
+								<Combobox.Chips class="max-h-32 overflow-y-auto">
+									<Combobox.Value>
+										{#snippet children(values)}
+											{#each values as value (value)}
+												<Combobox.Chip {value}>{labelFor(value)}</Combobox.Chip>
+											{/each}
+											<Combobox.ChipsInput
+												id="personnel-select"
+												placeholder={values.length === 0 ? 'Search for members...' : ''}
+												aria-label="Members"
+											/>
+										{/snippet}
+									</Combobox.Value>
+								</Combobox.Chips>
+								<Combobox.Content>
+									<Combobox.Empty>No matches</Combobox.Empty>
+									<Combobox.List aria-label="Members" />
+								</Combobox.Content>
+							</Combobox.Root>
+							{#if overLimit}
+								<p class="m-0 text-xs text-destructive" role="alert">
+									Choose at most {START_ONBOARDING_BATCH_LIMIT} people at a time.
+								</p>
+							{/if}
+						</div>
+					</Card.Content>
 				</Card.Root>
 
 				{#if results.length > 0}

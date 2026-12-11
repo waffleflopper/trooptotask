@@ -96,40 +96,29 @@
 	</p>
 
 	{#if matrix.rows.length === 0}
-		<ReportWorkspace.State
-			state="no-data"
-			title="No readiness matrix data is available for the active filters."
-			class="border-dashed"
-		/>
+		<ReportWorkspace.State state="no-data" title="No readiness matrix data is available for the active filters." />
 	{:else if !matrix.hasCategorizedTasks}
 		<ReportWorkspace.State
 			state="no-data"
 			title="Task categories are not set yet."
 			description="Add categories to build the MOS by category matrix."
-			class="border-dashed"
 		/>
 	{:else}
 		<OperationalMatrix.Root {rows} {columns}>
 			<OperationalMatrix.Viewport
 				ariaLabel="MOS by task category readiness matrix viewport"
-				class={compact ? 'max-h-[32rem]' : undefined}
+				class={compact ? 'max-h-128' : undefined}
 			>
 				<OperationalMatrix.Table
 					ariaLabel="MOS by task category readiness matrix"
 					aria-describedby={DESCRIPTION_ID}
-					class={compact ? 'min-w-[52rem] table-fixed' : undefined}
+					class={compact ? 'min-w-208 table-fixed' : undefined}
 				>
 					<OperationalMatrix.Header>
 						<OperationalMatrix.HeaderRow>
-							<OperationalMatrix.CornerCell class={compact ? 'w-32 px-2 py-2 text-left text-xs' : undefined}>
-								MOS
-							</OperationalMatrix.CornerCell>
+							<OperationalMatrix.CornerCell class={compact ? 'w-32' : undefined}>MOS</OperationalMatrix.CornerCell>
 							{#each columns as column (column.id)}
-								<OperationalMatrix.ColumnHeader
-									{column}
-									orientation={compact ? 'horizontal' : 'vertical'}
-									class={compact ? 'px-1 py-2 text-center text-[0.625rem] leading-tight' : undefined}
-								>
+								<OperationalMatrix.ColumnHeader {column} orientation={compact ? 'horizontal' : 'vertical'}>
 									{column.label}
 								</OperationalMatrix.ColumnHeader>
 							{/each}
@@ -139,10 +128,7 @@
 					<OperationalMatrix.Body>
 						{#each rows as row (row.id)}
 							<OperationalMatrix.Row {row}>
-								<OperationalMatrix.RowHeader
-									{row}
-									class={compact ? 'w-32 px-2 py-1 text-left align-middle' : undefined}
-								>
+								<OperationalMatrix.RowHeader {row} class={compact ? 'w-32' : undefined}>
 									<span class={compact ? 'text-sm font-medium' : undefined}>{row.source.mos}</span>
 									<span class={compact ? 'text-xs text-muted-foreground' : undefined}>
 										{soldierCountLabel(row.source.personnelCount)}
@@ -156,13 +142,17 @@
 										{column}
 										readOnly
 										ariaLabel={cell ? cellLabel(row.source.mos, cell) : averageLabel(row.source)}
-										class={compact ? 'p-0.5' : undefined}
 									>
-										{#if cell}
-											<ReadinessBand.Cell tier={cell.tier} percent={cell.readinessPercent} />
-										{:else}
-											<ReadinessBand.Cell tier={row.source.averageTier} percent={row.source.averageReadinessPercent} />
-										{/if}
+										<span class="flex size-full items-center justify-center">
+											{#if cell}
+												<ReadinessBand.Cell tier={cell.tier} percent={cell.readinessPercent} />
+											{:else}
+												<ReadinessBand.Cell
+													tier={row.source.averageTier}
+													percent={row.source.averageReadinessPercent}
+												/>
+											{/if}
+										</span>
 									</OperationalMatrix.Cell>
 								{/each}
 							</OperationalMatrix.Row>

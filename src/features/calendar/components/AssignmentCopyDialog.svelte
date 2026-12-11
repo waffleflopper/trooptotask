@@ -122,74 +122,73 @@
 				{/if}
 			</AppDialog.Description>
 		</AppDialog.Header>
-		<AppDialog.Body class="grid content-start gap-4">
-			{#if kind === 'week'}
-				<fieldset class="contents" disabled={saving.pending}>
-					<Field.Root>
-						<Field.Label for="copy-week">Week to fill</Field.Label>
-						<NativeSelect id="copy-week" bind:value={() => weekStart, (value) => (chosenWeek = value)} class="w-full">
-							{#each weekStarts as start (start)}
-								<option value={start}>{weekLabel(start)}</option>
-							{/each}
-						</NativeSelect>
-						<Field.Description>
-							Copies {weekLabel(sourceWeekStart)}. Only the days of that week in {monthName} are filled.
-						</Field.Description>
-					</Field.Root>
-				</fieldset>
-			{/if}
+		<AppDialog.Body>
+			<div class="grid content-start gap-4">
+				{#if kind === 'week'}
+					<fieldset class="contents" disabled={saving.pending}>
+						<Field.Root>
+							<Field.Label for="copy-week">Week to fill</Field.Label>
+							<NativeSelect id="copy-week" bind:value={() => weekStart, (value) => (chosenWeek = value)} class="w-full">
+								{#each weekStarts as start (start)}
+									<option value={start}>{weekLabel(start)}</option>
+								{/each}
+							</NativeSelect>
+							<Field.Description>
+								Copies {weekLabel(sourceWeekStart)}. Only the days of that week in {monthName} are filled.
+							</Field.Description>
+						</Field.Root>
+					</fieldset>
+				{/if}
 
-			{#if source.status === 'loading'}
-				<div class="grid gap-2" role="status" aria-label="Loading the assignments to copy">
-					<Skeleton class="h-5 w-2/3" />
-					<Skeleton class="h-24 w-full" />
-				</div>
-			{:else if source.status === 'error'}
-				<Alert.Root variant="destructive">
-					<Alert.Description>The assignments to copy could not be loaded.</Alert.Description>
-					<Alert.Action>
-						<Button variant="destructive" size="sm" onclick={source.onRetry}>Retry</Button>
-					</Alert.Action>
-				</Alert.Root>
-			{:else if plan}
-				<p class="text-sm" role="status">
-					Fills <strong class="font-semibold">{slots(plan.writes.length)}</strong>.
-					{#if plan.filled > 0}
-						Leaves {plan.filled === 1 ? '1 filled slot' : `${plan.filled} filled slots`} alone.
-					{/if}
-				</p>
-				{#if tooMany}
-					<Alert.Root variant="warning">
-						<Alert.Description>
-							That is more than {MAX_COPY_WRITES.toLocaleString('en-US')} slots, more than one save takes. Copy one week at
-							a time instead.
-						</Alert.Description>
+				{#if source.status === 'loading'}
+					<div class="grid gap-2" role="status" aria-label="Loading the assignments to copy">
+						<Skeleton class="h-5 w-2/3" />
+						<Skeleton class="h-24 w-full" />
+					</div>
+				{:else if source.status === 'error'}
+					<Alert.Root variant="destructive">
+						<Alert.Description>The assignments to copy could not be loaded.</Alert.Description>
+						<Alert.Action>
+							<Button variant="destructive" size="sm" onclick={source.onRetry}>Retry</Button>
+						</Alert.Action>
 					</Alert.Root>
+				{:else if plan}
+					<p class="text-sm" role="status">
+						Fills <strong class="font-semibold">{slots(plan.writes.length)}</strong>.
+						{#if plan.filled > 0}
+							Leaves {plan.filled === 1 ? '1 filled slot' : `${plan.filled} filled slots`} alone.
+						{/if}
+					</p>
+					{#if tooMany}
+						<Alert.Root variant="warning">
+							<Alert.Description>
+								That is more than {MAX_COPY_WRITES.toLocaleString('en-US')} slots, more than one save takes. Copy one week
+								at a time instead.
+							</Alert.Description>
+						</Alert.Root>
+					{/if}
+					{#if plan.skips.length > 0}
+						<section aria-labelledby="copy-skips" class="grid gap-1.5">
+							<h3 id="copy-skips" class="eyebrow font-semibold">
+								Not copied ({plan.skips.length})
+							</h3>
+							<ul class="max-h-56 divide-y overflow-y-auto rounded-md border text-sm">
+								{#each plan.skips as skip (`${skip.typeId}|${skip.sourceDate}`)}
+									{@const type = typeById.get(skip.typeId)}
+									<li class="grid gap-0.5 px-3 py-2">
+										<span class="font-medium">
+											{skip.targetDate ? dateLabel(skip.targetDate) : `From ${dateLabel(skip.sourceDate)}`} · {type?.name}
+										</span>
+										<span class="text-muted-foreground">
+											{type ? assigneeName(type, skip.assigneeId) : skip.assigneeId}: {skipReason(skip)}
+										</span>
+									</li>
+								{/each}
+							</ul>
+						</section>
+					{/if}
 				{/if}
-				{#if plan.skips.length > 0}
-					<section aria-labelledby="copy-skips" class="grid gap-1.5">
-						<h3
-							id="copy-skips"
-							class="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase"
-						>
-							Not copied ({plan.skips.length})
-						</h3>
-						<ul class="max-h-56 divide-y overflow-y-auto rounded-md border text-sm">
-							{#each plan.skips as skip (`${skip.typeId}|${skip.sourceDate}`)}
-								{@const type = typeById.get(skip.typeId)}
-								<li class="grid gap-0.5 px-3 py-2">
-									<span class="font-medium">
-										{skip.targetDate ? dateLabel(skip.targetDate) : `From ${dateLabel(skip.sourceDate)}`} · {type?.name}
-									</span>
-									<span class="text-muted-foreground">
-										{type ? assigneeName(type, skip.assigneeId) : skip.assigneeId}: {skipReason(skip)}
-									</span>
-								</li>
-							{/each}
-						</ul>
-					</section>
-				{/if}
-			{/if}
+			</div>
 		</AppDialog.Body>
 		<AppDialog.Footer>
 			<Button variant="outline" onclick={onClose} disabled={saving.pending}>Cancel</Button>

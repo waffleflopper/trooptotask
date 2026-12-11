@@ -28,13 +28,17 @@
 <div
 	class={cn(
 		'flex w-30 shrink-0 gap-px overflow-clip bg-muted-foreground/15',
-		size === 'compact' ? 'h-1 rounded-[2px]' : 'h-1.5 rounded-[3px]',
+		size === 'compact' ? 'h-1 rounded-sm' : 'h-1.5 rounded-md',
 		className
 	)}
 	role="img"
 	aria-label="{label}: {shown.map((segment) => `${segment.count} ${segment.label}`).join(', ')}"
 >
 	{#each shown as segment (segment.key)}
-		<span class="basis-0" style:flex-grow={segment.count} style:background-color={segment.color}></span>
+		<span
+			class="grow-(--segment-count) basis-0 bg-(--segment-color)"
+			style:--segment-count={segment.count}
+			style:--segment-color={segment.color}
+		></span>
 	{/each}
 </div>

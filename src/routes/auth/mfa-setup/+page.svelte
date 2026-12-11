@@ -30,7 +30,7 @@
 	const codeError = $derived(rejection?.code === code ? rejection.message : '');
 	const enabled = $derived(setup.status === 'enabled');
 	const groupedSecret = $derived(setup.status === 'ready' ? (setup.secret.match(/.{1,4}/g) ?? []).join(' ') : '');
-	const labelClass = 'font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] uppercase';
+	const labelClass = 'eyebrow';
 
 	async function leave() {
 		left = true;
@@ -176,16 +176,16 @@
 					<Skeleton class="size-full" />
 				{/if}
 			</div>
-			<div class="flex w-[190px] flex-col gap-2">
+			<div class="flex w-47.5 flex-col gap-2">
 				<p class="{labelClass} text-muted-foreground">Can't scan? Type this key</p>
 				{#if setup.status === 'ready'}
-					<p class="font-mono text-[17px] leading-[26px] font-medium tracking-[0.06em] break-all" data-setup-key>
+					<p class="font-mono text-xl leading-6.5 font-medium tracking-wider break-all" data-setup-key>
 						{groupedSecret}
 					</p>
 					<button
 						type="button"
 						onclick={copyKey}
-						class="mt-auto inline-flex w-fit cursor-pointer items-center gap-2 text-sm text-foreground underline decoration-1 underline-offset-[3px]"
+						class="mt-auto inline-flex w-fit cursor-pointer items-center gap-2 text-sm text-foreground underline decoration-1 underline-offset-4"
 					>
 						<CopyIcon class="size-4" aria-hidden="true" />
 						<span aria-live="polite">{copyResult === 'copied' ? 'Copied' : 'Copy key'}</span>
@@ -196,7 +196,7 @@
 						</p>
 					{/if}
 				{:else}
-					<Skeleton class="h-[78px] w-full" />
+					<Skeleton class="h-19.5 w-full" />
 					<Skeleton class="mt-auto h-5 w-24" />
 				{/if}
 			</div>

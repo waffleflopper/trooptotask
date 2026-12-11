@@ -238,8 +238,11 @@
 		<span class="font-mono text-xs leading-5 {left.soon ? 'font-semibold text-warning-foreground' : ''}">
 			{left.label}
 		</span>
-		<div class="flex h-[3px] overflow-hidden rounded-[2px] bg-border" aria-hidden="true">
-			<div class={left.soon ? 'bg-warning' : 'bg-chart-5'} style:width={`${Math.round(left.elapsed * 100)}%`}></div>
+		<div class="flex h-0.75 overflow-hidden rounded-sm bg-border" aria-hidden="true">
+			<div
+				class={left.soon ? 'w-(--elapsed) bg-warning' : 'w-(--elapsed) bg-chart-5'}
+				style:--elapsed={`${Math.round(left.elapsed * 100)}%`}
+			></div>
 		</div>
 	</div>
 {/snippet}

@@ -12,7 +12,7 @@
 
 	let { segments, max, statusTypes, label, marker = null, class: className = 'h-3' }: Props = $props();
 
-	const colorOf = (id: string) => statusTypes.find((status) => status.id === id)?.color ?? '#999';
+	const colorOf = (id: string) => statusTypes.find((status) => status.id === id)?.color ?? 'var(--muted-foreground)';
 	const percentOf = (value: number) => `${max > 0 ? (value / max) * 100 : 0}%`;
 </script>
 
@@ -20,16 +20,16 @@
 	<div class="flex h-full overflow-hidden">
 		{#each segments as segment (segment.statusTypeId)}
 			<span
-				class="h-full shrink-0"
-				style:width={percentOf(segment.value)}
-				style:background-color={colorOf(segment.statusTypeId)}
+				class="h-full w-(--segment-width) shrink-0 bg-(--segment-color)"
+				style:--segment-width={percentOf(segment.value)}
+				style:--segment-color={colorOf(segment.statusTypeId)}
 			></span>
 		{/each}
 	</div>
 	{#if marker !== null}
 		<span
-			class="pointer-events-none absolute -top-1 -bottom-1 border-l border-dashed border-foreground"
-			style:left={percentOf(marker)}
+			class="pointer-events-none absolute -top-1 -bottom-1 left-(--marker-left) border-l border-dashed border-foreground"
+			style:--marker-left={percentOf(marker)}
 			aria-hidden="true"
 		></span>
 	{/if}

@@ -79,7 +79,7 @@
 						<span>{section.label}</span>
 						{#if section.key === 'inbox' && openCount}
 							<span
-								class="rounded-full bg-accent px-[7px] py-px font-mono text-[11px] leading-[14px] font-semibold text-accent-foreground tabular-nums"
+								class="rounded-full bg-accent px-2 py-px font-mono text-xs leading-3.5 font-semibold text-accent-foreground tabular-nums"
 							>
 								{openCount}<span class="sr-only"> open</span>
 							</span>
@@ -95,7 +95,7 @@
 	<div class="grid gap-2.5 border-t border-border px-2 pt-3">
 		<div class="grid min-w-0 gap-0.5">
 			<span class="truncate text-sm font-semibold text-foreground">{data.adminEmail ?? 'Operator'}</span>
-			<span class="font-mono text-[11px] tracking-[0.04em] text-muted-foreground">Operator · two-factor on</span>
+			<span class="font-mono text-xs text-muted-foreground">Operator · two-factor on</span>
 		</div>
 		<a
 			href={resolve('/dashboard')}
@@ -107,7 +107,7 @@
 {/snippet}
 
 <div class="flex h-svh min-h-0 flex-col bg-sidebar font-body text-foreground lg:flex-row lg:p-2 lg:pl-0">
-	<aside data-theme="dark" class="hidden w-[220px] shrink-0 flex-col gap-6 px-3 py-5 lg:flex">
+	<aside data-theme="dark" class="hidden w-55 shrink-0 flex-col gap-6 px-3 py-5 lg:flex">
 		<BrandWordmark variant="platform" class="px-2" />
 		{@render nav()}
 		<div class="flex-1"></div>

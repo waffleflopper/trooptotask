@@ -19,11 +19,7 @@
 		{@const parentOfCurrent = childActive && showsSubItems}
 		{@const current = isOrgNavItemActive(pathname, item) && !parentOfCurrent}
 		<Sidebar.MenuItem>
-			<Sidebar.MenuButton
-				isActive={current}
-				class={parentOfCurrent ? 'font-medium' : undefined}
-				tooltipContent={item.label}
-			>
+			<Sidebar.MenuButton isActive={current} tooltipContent={item.label}>
 				{#snippet child({ props })}
 					<a {...props} href={resolve(item.href as '/')} aria-current={current ? 'page' : undefined}>
 						<OrgNavIcon icon={item.icon} />

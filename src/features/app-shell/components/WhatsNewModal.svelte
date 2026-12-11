@@ -23,7 +23,7 @@
 				</div>
 				{#if latest}
 					<span
-						class="bg-muted text-muted-foreground border-border hidden shrink-0 rounded-full border px-3 py-1 font-mono text-[0.6875rem] font-medium tracking-[0.08em] whitespace-nowrap uppercase sm:inline-flex"
+						class="bg-muted eyebrow border-border hidden shrink-0 rounded-full border px-3 py-1 whitespace-nowrap sm:inline-flex"
 					>
 						{formatDisplayDate(latest.publishedOn)}
 					</span>
@@ -36,16 +36,12 @@
 				<section class="bg-muted/35 border-border mb-5 rounded-md border p-4">
 					<div class="mb-4 flex items-start justify-between gap-4">
 						<div class="min-w-0">
-							<p
-								class="text-primary mb-2 font-mono text-[0.6875rem] leading-none font-semibold tracking-[0.08em] uppercase"
-							>
-								Latest update
-							</p>
-							<h3 class="text-foreground m-0 font-heading text-xl leading-tight font-bold tracking-[0.02em]">
+							<p class="text-primary mb-2 eyebrow leading-none font-semibold">Latest update</p>
+							<h3 class="text-foreground m-0 font-heading text-xl leading-tight font-bold tracking-wide">
 								{latest.title}
 							</h3>
 						</div>
-						<span class="text-muted-foreground mt-0.5 font-mono text-[0.75rem] whitespace-nowrap sm:hidden">
+						<span class="text-muted-foreground mt-0.5 font-mono text-xs whitespace-nowrap sm:hidden">
 							{formatDisplayDate(latest.publishedOn)}
 						</span>
 					</div>
@@ -63,17 +59,13 @@
 				<section class="flex flex-col gap-3" aria-label="Earlier updates">
 					<div class="flex items-center gap-4 py-1">
 						<div class="bg-border h-px flex-1"></div>
-						<span
-							class="text-muted-foreground font-mono text-[0.6875rem] font-medium tracking-[0.08em] whitespace-nowrap uppercase"
-						>
-							Earlier Updates
-						</span>
+						<span class="eyebrow whitespace-nowrap"> Earlier Updates </span>
 						<div class="bg-border h-px flex-1"></div>
 					</div>
 					{#each older as entry (entry.id)}
 						<article class="border-border border-b py-3 last:border-b-0">
 							<div class="mb-2 flex items-baseline justify-between gap-3">
-								<h4 class="text-foreground m-0 font-heading text-sm leading-tight font-semibold tracking-[0.02em]">
+								<h4 class="text-foreground m-0 font-heading text-sm leading-tight font-semibold tracking-wide">
 									{entry.title}
 								</h4>
 								<span class="text-muted-foreground font-mono text-xs whitespace-nowrap"

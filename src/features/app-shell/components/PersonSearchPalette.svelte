@@ -102,13 +102,13 @@
 	<Command.Input placeholder="Find a person by rank or name" bind:value={query} aria-keyshortcuts="Meta+K Control+K">
 		{#snippet end()}
 			<kbd
-				class="min-w-[6ch] rounded-sm border border-border px-1 text-center font-mono text-[11px] leading-4"
+				class="min-w-12 rounded-sm border border-border px-1 text-center font-mono text-xs leading-4"
 				aria-hidden="true">{shortcut}</kbd
 			>
 		{/snippet}
 	</Command.Input>
 	<p role="status" class="sr-only">{statusMessage}</p>
-	<Command.List class="max-h-72 min-h-40 p-1" aria-busy={showSkeleton}>
+	<Command.List class="max-h-72 min-h-40" aria-busy={showSkeleton}>
 		{#if showSkeleton}
 			<div class="grid gap-2 p-1" aria-hidden="true" data-testid="person-search-loading">
 				{#each [0, 1, 2, 3] as row (row)}
@@ -125,7 +125,7 @@
 				<Command.Item value="person:{person.id}" onSelect={() => select(person)}>
 					<span class="min-w-0 flex-1 truncate font-medium">{person.rank} {person.lastName}, {person.firstName}</span>
 					{#if person.groupName}
-						<span class="max-w-[40%] shrink-0 truncate text-xs text-muted-foreground">{person.groupName}</span>
+						<span class="max-w-2/5 shrink-0 truncate text-xs text-muted-foreground">{person.groupName}</span>
 					{/if}
 				</Command.Item>
 			{/each}

@@ -25,7 +25,7 @@
 		{title}
 		variant="display"
 		subtitle={description ? sentence : undefined}
-		class="min-w-0 flex-1 basis-[34rem]"
+		class="min-w-0 flex-1 basis-136"
 	/>
 	{#if aside}
 		<div class="max-sm:hidden">{@render aside()}</div>

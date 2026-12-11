@@ -739,6 +739,90 @@
       "count": 5
     }
   },
+  "src/features/critical-tasks/components/CriticalTasksMatrixSkeleton.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    },
+    "shadcn/no-restyle": {
+      "count": 2
+    }
+  },
+  "src/features/critical-tasks/components/IctCompletionModal.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 5
+    }
+  },
+  "src/features/critical-tasks/components/IctExpirationCliffChart.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    }
+  },
+  "src/features/critical-tasks/components/IctMatrix.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 7
+    },
+    "shadcn/no-inline-styles": {
+      "count": 4
+    },
+    "shadcn/no-restyle": {
+      "count": 4
+    }
+  },
+  "src/features/critical-tasks/components/IctPersonnelDetailPage.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 16
+    },
+    "shadcn/no-inline-styles": {
+      "count": 1
+    }
+  },
+  "src/features/critical-tasks/components/IctReadinessDistributionHistogram.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 3
+    }
+  },
+  "src/features/critical-tasks/components/IctReadinessMatrixTable.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    },
+    "shadcn/no-restyle": {
+      "count": 2
+    }
+  },
+  "src/features/critical-tasks/components/IctReadinessTrendChart.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    }
+  },
+  "src/features/critical-tasks/components/IctReportsView.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 4
+    },
+    "shadcn/no-restyle": {
+      "count": 3
+    }
+  },
+  "src/features/critical-tasks/components/IctTaskLibraryPage.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    },
+    "shadcn/no-restyle": {
+      "count": 4
+    }
+  },
+  "src/features/critical-tasks/components/IctTasksBelowThresholdTable.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    }
+  },
+  "src/features/critical-tasks/components/PersonnelCriticalTaskDrawer.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    },
+    "shadcn/no-restyle": {
+      "count": 3
+    }
+  },
   "src/features/dashboard/components/BottomLine.svelte": {
     "shadcn/no-arbitrary-values": {
       "count": 16
@@ -894,6 +978,67 @@
       "count": 9
     }
   },
+  "src/features/identity/AccountShell.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    },
+    "shadcn/require-static-classes": {
+      "count": 2
+    }
+  },
+  "src/features/identity/AuthField.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 6
+    },
+    "shadcn/no-restyle": {
+      "count": 19
+    }
+  },
+  "src/features/identity/AuthNotice.svelte": {
+    "shadcn/no-restyle": {
+      "count": 2
+    }
+  },
+  "src/features/identity/AuthPasswordToggle.svelte": {
+    "shadcn/no-restyle": {
+      "count": 4
+    }
+  },
+  "src/features/identity/AuthShell.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 38
+    }
+  },
+  "src/features/identity/CodeField.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    },
+    "shadcn/no-restyle": {
+      "count": 11
+    }
+  },
+  "src/features/identity/ProfilePage.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    },
+    "shadcn/no-restyle": {
+      "count": 3
+    },
+    "shadcn/require-static-classes": {
+      "count": 3
+    }
+  },
+  "src/features/identity/SecurityPage.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 6
+    },
+    "shadcn/no-restyle": {
+      "count": 5
+    },
+    "shadcn/require-static-classes": {
+      "count": 5
+    }
+  },
   "src/features/notifications/components/AnnouncementBanner.svelte": {
     "shadcn/no-arbitrary-values": {
       "count": 1
@@ -905,6 +1050,110 @@
     },
     "shadcn/no-restyle": {
       "count": 12
+    }
+  },
+  "src/features/onboarding/components/OnboardingActiveView.svelte": {
+    "shadcn/no-restyle": {
+      "count": 3
+    }
+  },
+  "src/features/onboarding/components/OnboardingMatrixGrid.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    },
+    "shadcn/no-restyle": {
+      "count": 3
+    }
+  },
+  "src/features/onboarding/components/OnboardingMatrixPopover.svelte": {
+    "shadcn/no-restyle": {
+      "count": 2
+    }
+  },
+  "src/features/onboarding/components/OnboardingMatrixView.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    }
+  },
+  "src/features/onboarding/components/OnboardingModals.svelte": {
+    "shadcn/no-restyle": {
+      "count": 2
+    }
+  },
+  "src/features/onboarding/components/OnboardingPacketPanel.svelte": {
+    "shadcn/no-restyle": {
+      "count": 10
+    }
+  },
+  "src/features/onboarding/components/OnboardingPacketRow.svelte": {
+    "shadcn/no-inline-styles": {
+      "count": 1
+    },
+    "shadcn/no-restyle": {
+      "count": 11
+    }
+  },
+  "src/features/onboarding/components/OnboardingStageControls.svelte": {
+    "shadcn/no-restyle": {
+      "count": 3
+    }
+  },
+  "src/features/onboarding/components/OnboardingStepNotes.svelte": {
+    "shadcn/no-restyle": {
+      "count": 2
+    }
+  },
+  "src/features/onboarding/components/PersonnelOnboardingLine.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 3
+    }
+  },
+  "src/features/onboarding/components/StartOnboardingModal.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    },
+    "shadcn/no-restyle": {
+      "count": 4
+    }
+  },
+  "src/features/onboarding/components/packet-list/content.svelte": {
+    "shadcn/no-restyle": {
+      "count": 9
+    }
+  },
+  "src/features/onboarding/components/packet-list/item.svelte": {
+    "shadcn/no-restyle": {
+      "count": 3
+    }
+  },
+  "src/features/onboarding/components/packet-list/root.svelte": {
+    "shadcn/no-restyle": {
+      "count": 5
+    }
+  },
+  "src/features/onboarding/components/packet-list/trigger.svelte": {
+    "shadcn/no-restyle": {
+      "count": 14
+    }
+  },
+  "src/features/onboarding/components/templates/TemplateHeader.svelte": {
+    "shadcn/no-restyle": {
+      "count": 1
+    }
+  },
+  "src/features/onboarding/components/templates/TemplateStepEditor.svelte": {
+    "shadcn/no-restyle": {
+      "count": 4
+    }
+  },
+  "src/features/onboarding/components/templates/TemplateSteps.svelte": {
+    "shadcn/no-restyle": {
+      "count": 2
+    }
+  },
+  "src/features/onboarding/components/templates/TemplateSyncNotice.svelte": {
+    "shadcn/no-restyle": {
+      "count": 1
     }
   },
   "src/features/organization/DangerSettingsPage.svelte": {
@@ -1407,6 +1656,35 @@
     },
     "shadcn/require-static-classes": {
       "count": 2
+    }
+  },
+  "src/features/sign-in-rosters/components/AudienceFilter.svelte": {
+    "shadcn/no-restyle": {
+      "count": 2
+    }
+  },
+  "src/features/sign-in-rosters/components/NewRosterView.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 16
+    },
+    "shadcn/no-restyle": {
+      "count": 9
+    }
+  },
+  "src/features/sign-in-rosters/components/RosterListView.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    },
+    "shadcn/no-restyle": {
+      "count": 6
+    }
+  },
+  "src/features/sign-in-rosters/components/RosterRow.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    },
+    "shadcn/no-restyle": {
+      "count": 7
     }
   },
   "src/features/training/components/ApplicabilityChipField.svelte": {
@@ -1993,6 +2271,101 @@
       "count": 3
     }
   },
+  "src/lib/components/public/PublicBand.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    }
+  },
+  "src/lib/components/public/PublicContactCard.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    }
+  },
+  "src/lib/components/public/PublicFooter.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 3
+    }
+  },
+  "src/lib/components/public/PublicHeading.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    }
+  },
+  "src/lib/components/public/PublicHero.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    }
+  },
+  "src/lib/components/public/PublicRow.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    }
+  },
+  "src/lib/components/public/PublicShell.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    }
+  },
+  "src/lib/components/public/PublicSiteNav.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 4
+    }
+  },
+  "src/lib/components/public/landing/AvailableToday.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 7
+    }
+  },
+  "src/lib/components/public/landing/DutyDayThesis.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    },
+    "shadcn/no-inline-styles": {
+      "count": 2
+    }
+  },
+  "src/lib/components/public/landing/LandingHero.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 7
+    }
+  },
+  "src/lib/components/public/landing/ScatteredLedger.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 4
+    },
+    "shadcn/no-inline-styles": {
+      "count": 2
+    }
+  },
+  "src/lib/components/public/landing/ScopedAccess.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 9
+    }
+  },
+  "src/lib/components/public/landing/Testimonials.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    },
+    "shadcn/no-inline-styles": {
+      "count": 1
+    }
+  },
+  "src/lib/components/public/landing/TrustFaq.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 7
+    },
+    "shadcn/no-restyle": {
+      "count": 14
+    }
+  },
+  "src/lib/components/public/landing/WhatsNext.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 12
+    },
+    "shadcn/no-inline-styles": {
+      "count": 5
+    }
+  },
   "src/lib/components/ui/data-table/data-table-root.svelte": {
     "shadcn/no-inline-styles": {
       "count": 1
@@ -2011,6 +2384,16 @@
   "src/lib/components/ui/virtual-list/virtual-list.svelte": {
     "shadcn/no-inline-styles": {
       "count": 3
+    }
+  },
+  "src/routes/+error.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    }
+  },
+  "src/routes/about/+page.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 16
     }
   },
   "src/routes/admin/+error.svelte": {
@@ -2067,6 +2450,34 @@
       "count": 13
     }
   },
+  "src/routes/auth/accept-invite/+page.svelte": {
+    "shadcn/no-restyle": {
+      "count": 1
+    }
+  },
+  "src/routes/auth/login/+page.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    }
+  },
+  "src/routes/auth/mfa-setup/+page.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 9
+    }
+  },
+  "src/routes/auth/request-access/+page.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 4
+    },
+    "shadcn/no-restyle": {
+      "count": 10
+    }
+  },
+  "src/routes/auth/reset-password/+page.svelte": {
+    "shadcn/no-restyle": {
+      "count": 1
+    }
+  },
   "src/routes/dashboard/+page.svelte": {
     "shadcn/no-arbitrary-values": {
       "count": 15
@@ -2074,6 +2485,11 @@
   },
   "src/routes/dashboard/NoOrganization.svelte": {
     "shadcn/no-restyle": {
+      "count": 1
+    }
+  },
+  "src/routes/org/[orgId]/+error.svelte": {
+    "shadcn/no-arbitrary-values": {
       "count": 1
     }
   },
@@ -2120,6 +2536,11 @@
   "src/routes/org/[orgId]/evals/+page.svelte": {
     "shadcn/no-restyle": {
       "count": 2
+    }
+  },
+  "src/routes/org/[orgId]/onboarding/templates/+page.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
     }
   },
   "src/routes/org/[orgId]/personnel/[personnelSlug]/OverviewTabView.svelte": {
@@ -2214,6 +2635,19 @@
   "src/routes/org/[orgId]/whats-new/+page.svelte": {
     "shadcn/no-restyle": {
       "count": 5
+    }
+  },
+  "src/routes/security/+page.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 7
+    }
+  },
+  "src/routes/suspended/+page.svelte": {
+    "shadcn/no-arbitrary-values": {
+      "count": 5
+    },
+    "shadcn/no-restyle": {
+      "count": 1
     }
   }
 }

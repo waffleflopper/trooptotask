@@ -66,7 +66,7 @@
 <div aria-busy={shown === null || undefined}>
 	{#if shown?.status === 'ok'}
 		{#if reloadFailed}
-			<Alert.Root variant="destructive" class="mb-5 max-w-[620px]">
+			<Alert.Root variant="destructive" class="mb-5 max-w-155">
 				<Alert.Description>This item could not be reloaded, so it may be out of date.</Alert.Description>
 				<Button class="mt-1 w-fit" variant="outline" onclick={() => void read(key, true)}>Try again</Button>
 			</Alert.Root>
@@ -76,22 +76,22 @@
 			<Detail detail={shown.detail} onChanged={refreshAfterCommand} />
 		{/key}
 	{:else if shown?.status === 'notFound'}
-		<Alert.Root class="max-w-[620px]">
+		<Alert.Root class="max-w-155">
 			<Alert.Description>This {kindView.label.toLowerCase()} no longer exists.</Alert.Description>
 		</Alert.Root>
 	{:else if shown?.status === 'error'}
-		<Alert.Root variant="destructive" class="max-w-[620px]">
+		<Alert.Root variant="destructive" class="max-w-155">
 			<Alert.Description>This {kindView.label.toLowerCase()} could not be loaded.</Alert.Description>
 			<Button class="mt-1 w-fit" variant="outline" onclick={() => attempt++}>Try again</Button>
 		</Alert.Root>
 	{:else}
-		<div class="grid max-w-[620px] gap-6" role="status" aria-label="Loading item">
+		<div class="grid max-w-155 gap-6" role="status" aria-label="Loading item">
 			<div class="grid gap-2">
 				<Skeleton class="h-3.5 w-40" />
 				<Skeleton class="h-9 w-2/3" />
 				<Skeleton class="h-4 w-72 max-w-full" />
 			</div>
-			<div class="grid gap-2 border-l-2 border-border py-0.5 pl-[18px]">
+			<div class="grid gap-2 border-l-2 border-border py-0.5 pl-4.5">
 				<Skeleton class="h-5 w-full" />
 				<Skeleton class="h-5 w-4/5" />
 			</div>

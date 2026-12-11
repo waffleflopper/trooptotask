@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import type { OperationalMatrixRowGroup } from './types.js';
+	import { cn } from '$lib/utils.js';
+	import type { OperationalMatrixRowGroup } from './matrix-types.js';
 
 	type Props = HTMLAttributes<HTMLTableRowElement> & {
 		group: OperationalMatrixRowGroup;
@@ -11,7 +12,7 @@
 		virtualIndex?: number;
 	};
 
-	let { group, columnSpan, children, trailing, virtualIndex, ...restProps }: Props = $props();
+	let { group, columnSpan, children, trailing, virtualIndex, class: className, ...restProps }: Props = $props();
 </script>
 
 <tr
@@ -20,9 +21,14 @@
 	data-row-group-id={group.id}
 	data-collapsed={group.collapsed || undefined}
 	aria-rowindex={virtualIndex}
+	class={cn('bg-muted', className)}
 	{...restProps}
 >
-	<th scope="rowgroup" colspan={columnSpan}>
+	<th
+		scope="rowgroup"
+		colspan={columnSpan}
+		class="sticky left-0 z-10 border border-border bg-muted px-2 py-1.5 text-left text-xs font-semibold tracking-wider text-foreground uppercase sm:px-3"
+	>
 		{#if children}
 			{@render children()}
 		{:else}

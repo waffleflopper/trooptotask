@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { cn } from '$lib/utils.js';
-	import type { OperationalMatrixColumn } from './types.js';
+	import type { OperationalMatrixColumn } from './matrix-types.js';
 
 	type Props = HTMLAttributes<HTMLTableCellElement> & {
 		column: OperationalMatrixColumn;
@@ -30,7 +30,13 @@
 	data-readonly={column.readOnly || undefined}
 	data-sticky-axis={sticky ? 'block-start' : undefined}
 	data-orientation={orientation}
-	class={cn(orientation === 'vertical' && 'h-44 w-12 min-w-12 max-w-12 px-1 py-2 align-bottom', className)}
+	class={cn(
+		'border border-border bg-muted px-1 py-1.5 text-center align-bottom',
+		'font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground',
+		sticky && 'sticky top-0 z-20',
+		orientation === 'vertical' && 'h-44 w-12 min-w-12 max-w-12 px-1 py-2',
+		className
+	)}
 	{...restProps}
 >
 	{#if orientation === 'vertical'}
@@ -38,7 +44,7 @@
 			data-slot="operational-matrix-column-header-label"
 			class="mx-auto flex h-40 w-10 items-center justify-center overflow-hidden"
 		>
-			<span class="-rotate-90 grid w-36 max-w-36 gap-1 whitespace-normal text-center text-[10px] leading-tight">
+			<span class="-rotate-90 grid w-36 max-w-36 gap-1 whitespace-normal text-center text-xs leading-tight">
 				{#if children}
 					{@render children()}
 				{:else}

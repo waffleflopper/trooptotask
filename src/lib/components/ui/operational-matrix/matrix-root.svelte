@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { cn } from '$lib/utils.js';
-	import { setOperationalMatrixContext } from './context.js';
+	import { setOperationalMatrixContext } from './matrix-context.js';
 	import type {
 		OperationalMatrixCellIdentity,
 		OperationalMatrixCellSelection,
@@ -10,7 +10,7 @@
 		OperationalMatrixRow,
 		OperationalMatrixRowGroup,
 		OperationalMatrixSelectHandler
-	} from './types.js';
+	} from './matrix-types.js';
 
 	type Props = HTMLAttributes<HTMLDivElement> & {
 		rows: OperationalMatrixRow[];
@@ -72,7 +72,7 @@
 	data-row-count={rows.length}
 	data-column-count={columns.length}
 	data-row-group-count={rowGroups.length}
-	class={cn('w-full min-w-0', className)}
+	class={cn('grid w-full min-w-0 gap-3', className)}
 	{...restProps}
 >
 	{@render children?.()}

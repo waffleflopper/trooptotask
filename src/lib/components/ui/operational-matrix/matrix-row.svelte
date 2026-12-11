@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import type { OperationalMatrixRow } from './types.js';
+	import { cn } from '$lib/utils.js';
+	import type { OperationalMatrixRow } from './matrix-types.js';
 
 	type Props = HTMLAttributes<HTMLTableRowElement> & {
 		row: OperationalMatrixRow;
@@ -9,7 +10,7 @@
 		virtualIndex?: number;
 	};
 
-	let { row, children, virtualIndex, ...restProps }: Props = $props();
+	let { row, children, virtualIndex, class: className, ...restProps }: Props = $props();
 </script>
 
 <tr
@@ -19,6 +20,7 @@
 	data-disabled={row.disabled || undefined}
 	data-readonly={row.readOnly || undefined}
 	aria-rowindex={virtualIndex}
+	class={cn('bg-card hover:bg-muted/20', className)}
 	{...restProps}
 >
 	{@render children?.()}

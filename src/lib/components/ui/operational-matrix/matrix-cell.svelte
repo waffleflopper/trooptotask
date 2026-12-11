@@ -1,13 +1,14 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { getOperationalMatrixContext } from './context.js';
+	import { cn } from '$lib/utils.js';
+	import { getOperationalMatrixContext } from './matrix-context.js';
 	import type {
 		OperationalMatrixCellSelection,
 		OperationalMatrixColumn,
 		OperationalMatrixRow,
 		OperationalMatrixSelectHandler
-	} from './types.js';
+	} from './matrix-types.js';
 
 	type Props = HTMLAttributes<HTMLTableCellElement> & {
 		row: OperationalMatrixRow;
@@ -33,6 +34,7 @@
 		ariaLabel,
 		onSelect,
 		children,
+		class: className,
 		...restProps
 	}: Props = $props();
 
@@ -63,6 +65,10 @@
 	data-selected={isSelected || undefined}
 	data-disabled={isDisabled || undefined}
 	data-readonly={isReadOnly || undefined}
+	class={cn(
+		'h-10 border border-border p-0 data-selected:ring-2 data-selected:ring-foreground data-selected:ring-inset',
+		className
+	)}
 	{...restProps}
 >
 	{#if selectable}
@@ -70,12 +76,13 @@
 			type="button"
 			aria-label={accessibleLabel}
 			data-slot="operational-matrix-cell-trigger"
+			class="flex size-full justify-center focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset"
 			onclick={() => select('pointer')}
 		>
 			{@render children?.()}
 		</button>
 	{:else}
-		<div aria-label={accessibleLabel} data-slot="operational-matrix-cell-content">
+		<div aria-label={accessibleLabel} data-slot="operational-matrix-cell-content" class="flex size-full justify-center">
 			{@render children?.()}
 		</div>
 	{/if}

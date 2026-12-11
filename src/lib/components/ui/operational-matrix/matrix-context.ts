@@ -5,7 +5,7 @@ import type {
 	OperationalMatrixColumn,
 	OperationalMatrixRow,
 	OperationalMatrixSelectHandler
-} from './types.js';
+} from './matrix-types.js';
 
 export type OperationalMatrixContext = {
 	disabled: () => boolean;

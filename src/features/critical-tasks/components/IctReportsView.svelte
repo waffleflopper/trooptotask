@@ -302,7 +302,7 @@
 				<dl class="flex flex-wrap gap-x-4 gap-y-1" aria-label="Critical task report scope">
 					{#each reportMeta as item (`${item.label}-${item.value}`)}
 						<div class="flex items-center gap-1.5 text-xs">
-							<dt class="font-mono font-semibold uppercase tracking-[0.08em] text-muted-foreground">{item.label}</dt>
+							<dt class="font-mono font-semibold uppercase tracking-widest text-muted-foreground">{item.label}</dt>
 							<dd class="text-foreground">{item.value}</dd>
 						</div>
 					{/each}
@@ -391,13 +391,13 @@
 						<IctReadinessTrendChart
 							trend={dashboard.readinessTrend}
 							loading={dashboardLoading}
-							heightClass="h-[190px]"
+							heightClass="h-47.5"
 						/>
 						<IctExpirationCliffChart
 							cliff={dashboard.expirationCliff}
 							currentReadinessPercent={dashboard.kpis.overallReadiness.percent}
 							loading={dashboardLoading}
-							heightClass="h-[190px]"
+							heightClass="h-47.5"
 						/>
 					</ReportWorkspace.Content>
 					<ReportWorkspace.Content layout="split">
@@ -417,7 +417,7 @@
 							distribution={dashboard.readinessDistribution}
 							selectedPageMos={filterMosValues}
 							loading={dashboardLoading}
-							heightClass="h-[190px]"
+							heightClass="h-47.5"
 						/>
 						<Card.Root>
 							<Card.Header>

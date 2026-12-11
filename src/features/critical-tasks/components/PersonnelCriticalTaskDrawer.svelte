@@ -236,14 +236,14 @@
 						<Field.Root>
 							<div class="flex justify-between">
 								<Field.Label for="critical-task-drawer-validator">Validated by</Field.Label>
-								<span class="text-[13px] text-muted-foreground">Optional</span>
+								<span class="text-sm text-muted-foreground">Optional</span>
 							</div>
 							<Input id="critical-task-drawer-validator" placeholder="e.g. SSG Alvarez" bind:value={validatedBy} />
 						</Field.Root>
 						<Field.Root>
 							<div class="flex justify-between">
 								<Field.Label for="critical-task-drawer-notes">Notes</Field.Label>
-								<span class="text-[13px] text-muted-foreground">Optional</span>
+								<span class="text-sm text-muted-foreground">Optional</span>
 							</div>
 							<Textarea id="critical-task-drawer-notes" rows={3} bind:value={notes} />
 						</Field.Root>

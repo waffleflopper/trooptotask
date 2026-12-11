@@ -253,7 +253,7 @@
 </script>
 
 {#snippet rowHeader(row: MatrixRow)}
-	<OperationalMatrix.RowHeader {row} sticky class="h-[72px] w-64 min-w-56 max-w-64">
+	<OperationalMatrix.RowHeader {row} sticky class="h-18 w-64 min-w-56 max-w-64">
 		{#if orgId}
 			<a
 				href={resolve('/org/[orgId]/critical-tasks/(workspace)/[personnelId]', {
@@ -263,18 +263,18 @@
 				class="grid gap-2 text-foreground no-underline hover:text-primary"
 			>
 				<span class="flex min-w-0 items-baseline gap-3">
-					<span class="w-10 shrink-0 font-mono text-xs font-semibold uppercase tracking-[0.08em] text-accent-text">
+					<span class="w-10 shrink-0 eyebrow font-semibold text-accent-text">
 						{row.source.person.rank}
 					</span>
 					<span class="min-w-0">
 						<span class="block truncate text-sm font-medium">{row.label}</span>
-						<span class="block truncate font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">
+						<span class="block truncate eyebrow">
 							{row.source.person.mos || 'No MOS'}
 						</span>
 					</span>
 				</span>
 				<span
-					class="grid grid-cols-[auto_minmax(3.5rem,1fr)_2.25rem] items-center gap-2 border-t border-dashed border-border pt-1.5 font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground"
+					class="grid grid-cols-[auto_minmax(3.5rem,1fr)_2.25rem] items-center gap-2 border-t border-dashed border-border pt-1.5 eyebrow"
 					aria-label={`${personName(row.source.person)} readiness ${row.source.readinessPercent}%`}
 				>
 					<span>RDY</span>
@@ -289,12 +289,12 @@
 			</a>
 		{:else}
 			<span class="flex min-w-0 items-baseline gap-3">
-				<span class="w-10 shrink-0 font-mono text-xs font-semibold uppercase tracking-[0.08em] text-accent-text">
+				<span class="w-10 shrink-0 eyebrow font-semibold text-accent-text">
 					{row.source.person.rank}
 				</span>
 				<span class="min-w-0">
 					<span class="block truncate text-sm font-medium">{row.label}</span>
-					<span class="block truncate font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">
+					<span class="block truncate eyebrow">
 						{row.source.person.mos || 'No MOS'}
 					</span>
 				</span>
@@ -305,7 +305,7 @@
 
 {#snippet matrixRow(row: MatrixRow, virtualIndex?: number)}
 	{@const ariaRowIndex = virtualIndex === undefined ? undefined : virtualIndex + VIRTUAL_BODY_ROW_INDEX_OFFSET}
-	<OperationalMatrix.Row {row} virtualIndex={ariaRowIndex} class="h-[72px]">
+	<OperationalMatrix.Row {row} virtualIndex={ariaRowIndex} class="h-18">
 		{@render rowHeader(row)}
 		{#each matrixColumns as column (column.id)}
 			{@const cell = row.source.cellsByTaskId.get(column.source.id)}

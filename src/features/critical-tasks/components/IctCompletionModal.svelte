@@ -306,11 +306,11 @@
 				{#if selectorMode}
 					{#if selectedPerson && !showPersonnelSelect}
 						<div class="rounded-lg border bg-muted/30 p-3">
-							<p class="font-mono text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+							<p class="eyebrow font-semibold">
 								{selectedPerson.rank}
 							</p>
 							<p class="text-sm font-semibold text-foreground">{selectedPerson.lastName}, {selectedPerson.firstName}</p>
-							<p class="font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">
+							<p class="eyebrow">
 								{selectedPerson.mos || 'No MOS'}
 							</p>
 						</div>
@@ -368,11 +368,11 @@
 					</div>
 				{:else if selectedPerson && selectedTask}
 					<div class="rounded-lg border bg-muted/30 p-3">
-						<p class="font-mono text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+						<p class="eyebrow font-semibold">
 							{selectedPerson.rank}
 						</p>
 						<p class="text-sm font-semibold text-foreground">{selectedPerson.lastName}, {selectedPerson.firstName}</p>
-						<p class="font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">
+						<p class="eyebrow">
 							{selectedTask.taskCode}
 							{selectedTask.title}
 						</p>
@@ -415,7 +415,7 @@
 				</Field.Root>
 
 				<div class="rounded-lg border bg-muted/30 p-3" aria-label="Calculated expiration date">
-					<p class="font-mono text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+					<p class="eyebrow font-semibold">
 						Expiration Date
 					</p>
 					<p class="text-sm text-foreground">

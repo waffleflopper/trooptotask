@@ -74,7 +74,7 @@
 
 {#if editing}
 	<form class="grid gap-3" aria-label={model.creatingTemplate ? 'New template' : 'Rename template'}>
-		<p class="m-0 font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+		<p class="m-0 eyebrow font-semibold">
 			{model.creatingTemplate ? 'New template' : `Template · ${stepCount} ${stepCount === 1 ? 'step' : 'steps'}`}
 		</p>
 		<Field.Root>
@@ -109,7 +109,7 @@
 {:else if template}
 	<div class="flex items-start justify-between gap-3 max-sm:flex-col">
 		<div class="grid min-w-0 gap-1">
-			<p class="m-0 font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+			<p class="m-0 eyebrow font-semibold">
 				Template · {stepCount}
 				{stepCount === 1 ? 'step' : 'steps'}
 			</p>

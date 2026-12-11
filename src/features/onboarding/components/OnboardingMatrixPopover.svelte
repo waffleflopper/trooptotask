@@ -22,7 +22,7 @@
 
 <div class="grid gap-3">
 	<div class="grid gap-0.5">
-		<p class="font-mono text-xs uppercase tracking-wider wrap-anywhere text-muted-foreground">
+		<p class="eyebrow wrap-anywhere">
 			{surname} · {step.stepName}
 		</p>
 		<p class={['text-sm font-semibold wrap-anywhere', stalled && 'text-warning-foreground']}>

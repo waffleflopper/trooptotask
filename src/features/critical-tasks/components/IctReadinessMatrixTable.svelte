@@ -112,12 +112,12 @@
 		<OperationalMatrix.Root {rows} {columns}>
 			<OperationalMatrix.Viewport
 				ariaLabel="MOS by task category readiness matrix viewport"
-				class={compact ? 'max-h-[32rem]' : undefined}
+				class={compact ? 'max-h-128' : undefined}
 			>
 				<OperationalMatrix.Table
 					ariaLabel="MOS by task category readiness matrix"
 					aria-describedby={DESCRIPTION_ID}
-					class={compact ? 'min-w-[52rem] table-fixed' : undefined}
+					class={compact ? 'min-w-208 table-fixed' : undefined}
 				>
 					<OperationalMatrix.Header>
 						<OperationalMatrix.HeaderRow>

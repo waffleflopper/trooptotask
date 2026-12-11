@@ -72,7 +72,7 @@
 	role="group"
 	aria-label={isNew ? 'New step' : 'Editing step'}
 >
-	<p class="m-0 font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+	<p class="m-0 eyebrow font-semibold">
 		<span class="mr-2">{stepPosition(position)}</span>
 		{isNew ? 'New step' : 'Editing step'}
 	</p>

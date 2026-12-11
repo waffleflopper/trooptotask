@@ -17,7 +17,7 @@
 	let { name, meta, template, dates, took, tookLong, final, finalShort, outcome }: Props = $props();
 
 	const cell = 'grid min-w-0 content-start gap-0.5';
-	const label = 'font-mono text-xs tracking-wider text-muted-foreground uppercase md:sr-only';
+	const label = 'eyebrow md:sr-only';
 </script>
 
 <span

@@ -146,7 +146,7 @@
 	<div class="grid gap-3 border-b border-border p-4">
 		<div class="flex items-start gap-2">
 			<div class="grid min-w-0 flex-1 gap-1">
-				<p class="font-mono text-xs uppercase tracking-wider wrap-anywhere text-muted-foreground">
+				<p class="eyebrow wrap-anywhere">
 					Packet · {ctx.getTemplateName(onboarding.templateId)}
 				</p>
 				<AppDialog.Title>
@@ -189,7 +189,7 @@
 
 		{#if openSteps.length > 0}
 			<div class="grid gap-2">
-				<h3 class="font-mono text-xs uppercase tracking-wider text-muted-foreground">Open · {openSteps.length}</h3>
+				<h3 class="eyebrow">Open · {openSteps.length}</h3>
 				<div class="grid">
 					{#each openSteps as step (step.id)}
 						{#if step.id === cardId}

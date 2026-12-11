@@ -20,7 +20,7 @@
 		[key: string]: number | string;
 	}
 
-	let { trend, loading = false, heightClass = 'h-[260px]' }: Props = $props();
+	let { trend, loading = false, heightClass = 'h-65' }: Props = $props();
 
 	const hasTrendData = $derived(
 		trend.months.some(
@@ -111,7 +111,7 @@
 			{heightClass}
 		/>
 		{#if usesFullScale}
-			<p class="mt-3 font-mono text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+			<p class="mt-3 eyebrow font-semibold">
 				Readiness fell below 50%, so this chart uses the full 0-100% scale.
 			</p>
 		{/if}

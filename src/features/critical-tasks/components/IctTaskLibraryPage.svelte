@@ -635,7 +635,7 @@
 										aria-pressed={selectedTaskId === task.id && !creating}
 										onclick={() => selectTask(task.id)}
 									>
-										<span class="font-mono text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground"
+										<span class="eyebrow font-semibold"
 											>{task.taskCode}</span
 										>
 										<span class="truncate text-sm font-medium text-foreground">{task.title}</span>
@@ -768,7 +768,7 @@
 						<div class="flex flex-col gap-4">
 							<div class="flex items-start justify-between gap-3">
 								<div>
-									<span class="font-mono text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground"
+									<span class="eyebrow font-semibold"
 										>{selectedTask.taskCode}</span
 									>
 									<h3 class="text-xl font-semibold text-foreground">{selectedTask.title}</h3>

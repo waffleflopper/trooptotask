@@ -24,6 +24,13 @@ type AdmissionResult =
 	| { status: 'redirect'; code: 302 | 303; location: string }
 	| { status: 'unavailable'; code: 500 | 503; message: string };
 
+export function skipsSuspensionCheck(pathname: string): boolean {
+	const isMfaEndpoint = pathname === '/api/auth/mfa' || pathname.startsWith('/api/auth/mfa/');
+	const isMfaCompletion = ['/api/auth/mfa/status', '/api/auth/mfa/verify'].includes(pathname);
+	const managesFactors = (isMfaEndpoint && !isMfaCompletion) || pathname === '/auth/mfa-setup';
+	return !managesFactors && ['/auth', '/api/auth', '/suspended'].some((prefix) => pathname.startsWith(prefix));
+}
+
 export async function readIdentityAdmission({
 	supabase,
 	session,
@@ -31,7 +38,8 @@ export async function readIdentityAdmission({
 	cookies,
 	pathname,
 	method,
-	signInPath
+	signInPath,
+	suspension
 }: {
 	supabase: SupabaseClient;
 	session: Session | null;
@@ -40,6 +48,7 @@ export async function readIdentityAdmission({
 	pathname: string;
 	method: string;
 	signInPath: string;
+	suspension?: Promise<boolean | null>;
 }): Promise<AdmissionResult> {
 	const hasFlowCookie = cookies.get(getPendingAuthFlowCookieName()) !== undefined;
 	const marker = session && user ? readAuthSessionMarker(cookies, session, user) : null;
@@ -78,13 +87,9 @@ export async function readIdentityAdmission({
 		return { status: 'redirect', code: 303, location: getAuthenticatedRedirectPath(authFlow, mfaPending) };
 	}
 
-	const isMfaCompletion = ['/api/auth/mfa/status', '/api/auth/mfa/verify'].includes(pathname);
-	const managesFactors = (isMfaEndpoint && !isMfaCompletion) || pathname === '/auth/mfa-setup';
-	const skipSuspensionCheck =
-		!managesFactors && ['/auth', '/api/auth', '/suspended'].some((prefix) => pathname.startsWith(prefix));
 	let actor: AdmittedActor | null = null;
-	if (user && !skipSuspensionCheck) {
-		const suspended = await readAccountSuspension({ supabase }, user.id);
+	if (user && !skipsSuspensionCheck(pathname)) {
+		const suspended = await (suspension ?? readAccountSuspension({ supabase }, user.id));
 		if (suspended === null) {
 			return { status: 'unavailable', code: 500, message: 'Unable to verify account status' };
 		}

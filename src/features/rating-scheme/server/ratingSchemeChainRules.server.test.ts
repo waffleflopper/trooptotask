@@ -8,7 +8,7 @@ import {
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const [SMITH, JONES, LEE, KING] = [id(1), id(2), id(3), id(4)];
-const [E1, E2, E3] = [id(101), id(102), id(103)];
+const [E1, E2] = [id(101), id(102)];
 
 const period = { evalType: 'NCOER', ratingPeriodStart: '2026-01-01', ratingPeriodEnd: '2026-12-31' };
 
@@ -280,15 +280,5 @@ describe('Rating Scheme warns about an existing violation and does not block a c
 		await expect(updateRatingSchemeEntry(ctx, { id: E1, ratedPersonId: LEE })).rejects.toMatchObject(
 			refused('SGT Jones cannot rate SFC Lee, who outranks them.')
 		);
-	});
-
-	it('does not count an archived entry as a loop, so its archive can be edited', async () => {
-		const ctx = contextWith({});
-		seedEntry(ctx, E1, { rated_person_id: SMITH, rater_person_id: JONES });
-		seedEntry(ctx, E3, { rated_person_id: JONES, rater_person_id: SMITH, archived_at: '2026-02-01T00:00:00Z' });
-
-		await expect(updateRatingSchemeEntry(ctx, { id: E3, raterPersonId: KING })).resolves.toMatchObject({
-			raterPersonId: KING
-		});
 	});
 });

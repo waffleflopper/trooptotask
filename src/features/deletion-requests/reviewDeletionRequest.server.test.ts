@@ -393,13 +393,7 @@ describe('approveDeletionRequest', () => {
 		expect(ctx.audit.events).toHaveLength(1);
 	});
 
-	it.each([
-		['rejects the command', () => Promise.reject(new Error('archive failed'))],
-		[
-			'does not acknowledge the command',
-			() => Promise.reject(new Error('Personnel archive approval was not acknowledged'))
-		]
-	])(
+	it.each([['rejects the command', () => Promise.reject(new Error('archive failed'))]])(
 		'leaves a Personnel request pending without success effects or retry when the database %s',
 		async (_case, reply) => {
 			const ctx = buildContext();

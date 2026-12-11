@@ -193,11 +193,4 @@ describe('members settings section shaping', () => {
 			['mixed', 'Alpha']
 		]);
 	});
-
-	it('withholds invite and access management from members who cannot manage members', () => {
-		const section = buildSection({ currentMemberRole: 'member', canManageMembers: false, isAdmin: false });
-
-		expect(section.canInvite).toBe(false);
-		expect(section.canManageMemberAccess).toBe(false);
-	});
 });

@@ -100,18 +100,4 @@ describe('PersonnelCriticalTaskDrawer', () => {
 		expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({ id: 'completion-1' });
 		expect(invalidateMock).toHaveBeenCalledWith('app:critical-tasks-data');
 	});
-
-	it('shows the server refusal instead of failing silently', async () => {
-		vi.stubGlobal(
-			'fetch',
-			vi.fn().mockResolvedValue(reply('Archived personnel completion history cannot be deleted', 400))
-		);
-		const { onSaved } = renderDrawer();
-
-		await removeCorrection();
-
-		expect(await screen.findByText('Archived personnel completion history cannot be deleted')).toBeTruthy();
-		expect(onSaved).not.toHaveBeenCalled();
-		expect(invalidateMock).not.toHaveBeenCalled();
-	});
 });

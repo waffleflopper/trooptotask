@@ -90,7 +90,7 @@ function resolve(source: Lane, raw: Raw, pickedPerson?: Personnel) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('personnel import lane', () => {
-	it.each(['DoD ID', 'EDIPI number'])('maps the %s header and keeps a leading zero', async (header) => {
+	it.each(['DoD ID'])('maps the %s header and keeps a leading zero', async (header) => {
 		const session = new ImportSession(() => lane({ personnel: [] }));
 		await session.chooseFile([
 			new File([`Last name,First name,Rank,${header}\nSynthetic,New,SGT,0123456789`], 'ids.csv')

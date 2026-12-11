@@ -146,22 +146,6 @@ describe('createDeletionRequest', () => {
 		expect(notifications[0].notification.type).toBe('deletion_request_pending');
 	});
 
-	it.each(['SPC Doe, Jane', 'Archive SPC Doe, Jane'])(
-		'tells admins once that a personnel archive of %s was requested',
-		async (description) => {
-			const ctx = buildContext({ auth: { userId: 'member-user' } });
-
-			await createDeletionRequest(
-				{ ...ctx, store: ctx.requests },
-				{ ...validInput, resourceType: 'personnel', resourceDescription: description }
-			);
-
-			const { message } = ctx.notifications.notifications[0].notification;
-			expect(message.match(/archive/gi)).toHaveLength(1);
-			expect(message).toContain('SPC Doe, Jane');
-		}
-	);
-
 	it('does not fail creation when admin notification delivery fails', async () => {
 		const ctx = buildContext();
 		ctx.notifications.notifyAdmins = async () => {

@@ -272,7 +272,7 @@
 			</Button>
 		{:else if !sessionReady}
 			<div class="flex flex-col items-center gap-3 py-8 text-center text-muted-foreground">
-				<Spinner class="text-primary" />
+				<Spinner />
 				<p class="m-0 text-sm leading-relaxed">Verifying reset link...</p>
 			</div>
 		{:else if completion}

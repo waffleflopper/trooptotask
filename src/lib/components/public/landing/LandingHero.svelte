@@ -9,8 +9,8 @@
 
 	let { action }: Props = $props();
 
-	const wipe =
-		'motion-safe:transition-[clip-path] motion-safe:duration-700 motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:[clip-path:inset(-20%_-5%_-20%_0)] motion-safe:starting:[clip-path:inset(-20%_100%_-20%_0)]';
+	const fade =
+		'motion-safe:transition-opacity motion-safe:duration-700 motion-safe:ease-out motion-safe:starting:opacity-0';
 </script>
 
 <section data-theme="dark">
@@ -21,22 +21,22 @@
 				tone="dark"
 				accent
 				level="h1"
-				lineClass={[wipe, `${wipe} motion-safe:delay-200`]}
+				lineClass={[fade, `${fade} motion-safe:delay-200`]}
 			/>
 			<div class="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
-				<p class={[body, 'max-w-[520px] text-muted-foreground']}>
+				<p class={[body, 'max-w-130 text-muted-foreground']}>
 					Every tracker a leader reconciles by hand is time taken from the range, the motor pool and counseling.
 					TroopToTask keeps the whole formation current in one place, so that time goes back to training Soldiers.
 				</p>
 				<div class="flex flex-wrap items-center gap-8">
-					<a href="#platform" class={[monoLabel, 'text-foreground underline decoration-1 underline-offset-[6px]']}>
+					<a href="#platform" class={[monoLabel, 'text-foreground underline decoration-1 underline-offset-8']}>
 						SEE IT WORK
 					</a>
 					<Button href={action.href} variant="accent" size="lg">{action.label}</Button>
 				</div>
 			</div>
 		</div>
-		<div class="overflow-hidden rounded-t-[8px] bg-background">
+		<div class="overflow-hidden rounded-t-lg bg-background">
 			<img
 				src="/landing/hero-dashboard.webp"
 				alt="TroopToTask dashboard for C Co, 526th BSB: 19 of 22 Soldiers available today, who is out and when they return, and a 14-day availability chart."

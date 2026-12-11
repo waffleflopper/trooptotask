@@ -25,8 +25,7 @@
 		<div
 			class="flex flex-col gap-6 border-t border-border py-8 lg:h-20 lg:flex-row lg:items-center lg:justify-between lg:py-0"
 		>
-			<span class="font-heading text-xl leading-[22px] font-bold tracking-[0.02em] text-foreground uppercase"
-				>TroopToTask</span
+			<span class="font-heading text-xl leading-5.5 font-bold tracking-wide text-foreground uppercase">TroopToTask</span
 			>
 			<nav aria-label="Footer">
 				<ul class="m-0 flex list-none flex-wrap gap-x-8 gap-y-3 p-0">
@@ -37,7 +36,7 @@
 								aria-current={link.current ? 'page' : undefined}
 								class={cn(
 									monoLabel,
-									'no-underline transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring',
+									'no-underline transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring',
 									link.current ? 'text-accent-text' : 'text-muted-foreground hover:text-foreground'
 								)}>{link.label}</a
 							>

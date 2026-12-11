@@ -15,7 +15,7 @@
 </svelte:head>
 
 <main>
-	<Empty.Root class="min-h-[60vh]">
+	<Empty.Root class="min-h-96">
 		<Empty.Header>
 			<h1 class="text-display leading-none font-bold text-accent">{label}</h1>
 			<Empty.Description>

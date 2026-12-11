@@ -59,7 +59,7 @@
 	];
 </script>
 
-<PublicSection id="whats-next" class="gap-16 lg:gap-[72px]">
+<PublicSection id="whats-next" class="gap-16 lg:gap-18">
 	<PublicHeading lines={['COMING SOON:', 'ADMIN, DONE IN SECONDS.']} lineClass={['text-accent', '']}>
 		We are building these with leaders now, on the same foundation as everything above. None of it is in the product
 		yet.
@@ -67,7 +67,7 @@
 
 	<div class="flex flex-col overflow-hidden rounded-lg border border-border lg:flex-row" {@attach reveal}>
 		<div
-			class="flex flex-col justify-between gap-12 border-b border-border p-6 sm:p-12 lg:w-[420px] lg:shrink-0 lg:border-r lg:border-b-0 xl:w-[520px]"
+			class="flex flex-col justify-between gap-12 border-b border-border p-6 sm:p-12 lg:w-105 lg:shrink-0 lg:border-r lg:border-b-0 xl:w-130"
 		>
 			<div class="flex flex-col gap-4">
 				<p class={[monoLabel, 'text-muted-foreground']}>0:11 ELAPSED</p>
@@ -80,7 +80,7 @@
 			<div class="flex flex-col gap-6">
 				<div class="flex items-center gap-5" aria-hidden="true">
 					<div
-						class="flex size-14 shrink-0 items-center justify-center rounded-full bg-foreground shadow-[0_0_0_8px] shadow-accent/18"
+						class="flex size-14 shrink-0 items-center justify-center rounded-full bg-foreground ring-8 ring-accent/20"
 					>
 						<svg width="20" height="20" viewBox="0 0 24 24" class="stroke-background" fill="none" stroke-width="2">
 							<rect x="9" y="3" width="6" height="11" rx="3" stroke-linecap="round" />
@@ -89,7 +89,7 @@
 					</div>
 					<div class="flex min-w-0 grow flex-col gap-2">
 						<p class={[monoLabel, 'text-accent-text']}>● LISTENING</p>
-						<svg viewBox="0 0 340 24" class="h-6 w-full max-w-[340px] fill-accent" preserveAspectRatio="xMinYMid meet">
+						<svg viewBox="0 0 340 24" class="h-6 w-full max-w-85 fill-accent" preserveAspectRatio="xMinYMid meet">
 							{#each waveform as height, i (i)}
 								<rect x={i * 6} y={12 - height / 2} width="3" {height} rx="1.5" />
 							{/each}
@@ -98,8 +98,8 @@
 				</div>
 				<p class="font-body text-sm leading-6 font-normal">
 					“{#each words as word, i (i)}<span
-							class="transition-opacity duration-150 in-data-[reveal=pending]:opacity-0"
-							style:transition-delay="{i * 45}ms">{word}</span
+							class="transition-opacity duration-150 delay-(--reveal-delay) in-data-[reveal=pending]:opacity-0"
+							style:--reveal-delay="{i * 45}ms">{word}</span
 						>{i < words.length - 1 ? ' ' : ''}{/each}”
 				</p>
 			</div>
@@ -110,40 +110,41 @@
 				<div
 					class={[
 						fadeUp,
-						'flex flex-col items-start justify-between gap-4 rounded-md border-l-[3px] bg-background px-5 py-5 sm:flex-row sm:gap-6 sm:px-6',
+						'flex flex-col items-start justify-between gap-4 rounded-md border-l-3 bg-background px-5 py-5 delay-(--reveal-delay) sm:flex-row sm:gap-6 sm:px-6',
 						change.tone
 					]}
-					style:transition-delay="{cardsIn + i * 350}ms"
+					style:--reveal-delay="{cardsIn + i * 350}ms"
 				>
 					<div class="flex flex-col gap-1.5">
 						<p class={monoLabel}>{change.kind}</p>
 						<p class={[title, 'text-foreground']}>{change.who}</p>
 						<p class="font-body text-sm leading-6 font-normal text-foreground">{change.what}</p>
-						<p class="pt-1 font-mono text-[0.8125rem] font-normal leading-4 tracking-[0.06em]">✓ {change.check}</p>
+						<p class="pt-1 font-mono text-xs font-normal leading-4 tracking-wider">✓ {change.check}</p>
 					</div>
 					<span
 						class="grid h-7 shrink-0 place-items-center rounded-sm border border-border px-2.5 *:col-start-1 *:row-start-1"
 					>
 						<span
-							class={[monoLabel, 'text-muted-foreground transition-opacity in-data-[reveal=shown]:opacity-0']}
-							style:transition-delay="{approved + i * 150}ms">REVIEW</span
+							class={[
+								monoLabel,
+								'text-muted-foreground transition-opacity delay-(--reveal-delay) in-data-[reveal=shown]:opacity-0'
+							]}
+							style:--reveal-delay="{approved + i * 150}ms">REVIEW</span
 						>
 						<span
 							class={[
 								monoLabel,
-								'scale-150 text-success-foreground opacity-0 transition-[opacity,scale] duration-300 in-data-[reveal=shown]:scale-100 in-data-[reveal=shown]:opacity-100',
+								'scale-150 text-success-foreground opacity-0 transition-all delay-(--reveal-delay) duration-300 in-data-[reveal=shown]:scale-100 in-data-[reveal=shown]:opacity-100',
 								ease
 							]}
-							style:transition-delay="{approved + i * 150}ms"
+							style:--reveal-delay="{approved + i * 150}ms"
 							aria-hidden="true">UPDATED</span
 						>
 					</span>
 				</div>
 			{/each}
 			<div class="flex flex-col gap-4 pt-4 sm:flex-row sm:items-center sm:justify-between">
-				<p class="font-body text-sm leading-[1.375rem] font-light text-muted-foreground">
-					Nothing changes until you approve.
-				</p>
+				<p class="font-body text-sm leading-5.5 font-light text-muted-foreground">Nothing changes until you approve.</p>
 				<div class="flex items-center gap-6" aria-hidden="true">
 					<span class={[monoLabel, 'whitespace-nowrap text-muted-foreground']}>DISCARD</span>
 					<span
@@ -167,10 +168,10 @@
 					<p
 						class={[
 							display,
-							'origin-bottom-left text-accent xl:text-[length:min(5rem,6.8vw_-_1.2rem)] transition-[opacity,scale] duration-500 in-data-[reveal=pending]:scale-125 in-data-[reveal=pending]:opacity-0',
+							'origin-bottom-left text-accent transition-all delay-(--reveal-delay) duration-500 in-data-[reveal=pending]:scale-125 in-data-[reveal=pending]:opacity-0',
 							ease
 						]}
-						style:transition-delay="{i * 220}ms"
+						style:--reveal-delay="{i * 220}ms"
 					>
 						{item.verb}
 					</p>

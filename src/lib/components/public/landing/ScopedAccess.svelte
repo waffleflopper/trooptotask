@@ -75,13 +75,13 @@
 	};
 </script>
 
-<PublicSection tone="dark" class="gap-16 lg:gap-[72px]">
+<PublicSection tone="dark" class="gap-16 lg:gap-18">
 	<PublicHeading lines={['EVERY LEADER', 'OWNS THEIR PIECE.']} tone="dark" plain>
 		Decentralized, like mission command. Squad leaders keep their own Soldiers current, and the commander sees one
 		formation that is never out of sync.
 	</PublicHeading>
-	<div class="flex flex-col gap-12 xl:flex-row xl:items-start xl:gap-[88px]" {@attach autoCycle}>
-		<div class="flex shrink-0 flex-col border-t border-border xl:w-[520px]" role="group" aria-label="Access tiers">
+	<div class="flex flex-col gap-12 xl:flex-row xl:items-start xl:gap-22" {@attach autoCycle}>
+		<div class="flex shrink-0 flex-col border-t border-border xl:w-130" role="group" aria-label="Access tiers">
 			{#each tiers as t, i (t.role)}
 				{@const on = i === active}
 				<button
@@ -95,9 +95,9 @@
 					onfocus={() => choose(i)}
 					onclick={() => choose(i)}
 				>
-					<span class={[monoLabel, 'w-32 shrink-0 sm:w-[220px]']}>{t.role}</span>
-					<span class="grow font-body text-sm leading-[1.375rem] font-light">{t.scope}</span>
-					<span class={['font-heading text-xl leading-[1.375rem] font-bold', on && 'text-accent-text']}>
+					<span class={[monoLabel, 'w-32 shrink-0 sm:w-55']}>{t.role}</span>
+					<span class="grow font-body text-sm leading-5.5 font-light">{t.scope}</span>
+					<span class={['font-heading text-xl leading-5.5 font-bold', on && 'text-accent-text']}>
 						{t.count}
 					</span>
 				</button>
@@ -118,12 +118,12 @@
 						>
 							{name}
 						</span>
-						<div class="grid grid-cols-[repeat(9,18px)] gap-[5px]">
+						<div class="grid grid-cols-[repeat(9,18px)] gap-1.25">
 							{#each { length: PLATOON }, s (s)}
 								{@const cell = p * PLATOON + s}
 								<span
 									class={[
-										'size-[18px] rounded-[2px] border transition-colors duration-300',
+										'size-4.5 rounded-sm border transition-colors duration-300',
 										covers(cell)
 											? 'border-accent bg-accent'
 											: platoonOf(cell) === platoonOf(tier.first)

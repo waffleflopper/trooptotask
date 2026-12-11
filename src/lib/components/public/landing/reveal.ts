@@ -22,5 +22,5 @@ export const reveal: Attachment<HTMLElement> = (node) => {
 	return () => observer.disconnect();
 };
 
-export const ease = 'ease-[cubic-bezier(0.16,1,0.3,1)]';
-export const fadeUp = `transition-[opacity,translate] duration-700 ${ease} in-data-[reveal=pending]:translate-y-6 in-data-[reveal=pending]:opacity-0`;
+export const ease = 'ease-out';
+export const fadeUp = `transition-all duration-700 ${ease} in-data-[reveal=pending]:translate-y-6 in-data-[reveal=pending]:opacity-0`;

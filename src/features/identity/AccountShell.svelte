@@ -128,7 +128,7 @@
 
 <PageShell.Root width="wide" bodyClass="lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-12">
 	<SectionNav label="Account" {groups} {actions} collapseBelow="lg" />
-	<div class="grid w-full max-w-[51.25rem] min-w-0 content-start gap-7" aria-busy={loading ? 'true' : undefined}>
+	<div class="grid w-full max-w-205 min-w-0 content-start gap-7" aria-busy={loading ? 'true' : undefined}>
 		<p role="status" class="sr-only">{loading ? `Loading ${ACCOUNT_PAGES[loading.key].label}...` : ''}</p>
 		{#if slow?.thread}
 			<div class="grid gap-7" aria-hidden="true" data-account-skeleton="{slow.key}-thread">
@@ -156,7 +156,7 @@
 						{#each Object.values(page.rows) as row (row.label)}
 							<PageShell.FactRow variant="display" stackBelow="xl" label={row.label} description={row.description}>
 								{#each row.placeholder as bar, index (index)}
-									<Skeleton class={bar} />
+									<div class={bar}><Skeleton class="size-full" /></div>
 								{/each}
 							</PageShell.FactRow>
 						{/each}
@@ -173,7 +173,7 @@
 							{#each { length: page.list.count }, index (index)}
 								<li class="grid gap-2 border-b border-border py-4">
 									{#each page.list.placeholder as bar, barIndex (barIndex)}
-										<Skeleton class={bar} />
+										<div class={bar}><Skeleton class="size-full" /></div>
 									{/each}
 								</li>
 							{/each}

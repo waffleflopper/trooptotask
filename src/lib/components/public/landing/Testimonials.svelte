@@ -19,7 +19,7 @@
 	<div class="flex flex-col gap-16" {@attach reveal}>
 		<h2 class="sr-only">From leaders using TroopToTask</h2>
 		<figure class={[fadeUp, 'flex flex-col gap-8']}>
-			<blockquote class={[display, 'max-w-[1180px]']}>
+			<blockquote class={[display, 'max-w-295']}>
 				“IT REALLY FEELS LIKE OUR COMPANY'S MEDPROS AND TRAINING DELINQUENCIES
 				<span class="block text-accent-text">DISAPPEARED OVERNIGHT.”</span>
 			</blockquote>
@@ -27,7 +27,10 @@
 		</figure>
 		<div class="grid gap-12 border-t border-border pt-10 md:grid-cols-2 md:gap-20">
 			{#each quotes as quote, i (quote.source)}
-				<figure class={[fadeUp, 'flex max-w-[560px] flex-col gap-4']} style:transition-delay="{200 + i * 120}ms">
+				<figure
+					class={[fadeUp, 'flex max-w-140 flex-col gap-4 delay-(--reveal-delay)']}
+					style:--reveal-delay="{200 + i * 120}ms"
+				>
 					<blockquote class={body}>“{quote.text}”</blockquote>
 					<figcaption class={[monoLabel, 'text-muted-foreground']}>{quote.source}</figcaption>
 				</figure>

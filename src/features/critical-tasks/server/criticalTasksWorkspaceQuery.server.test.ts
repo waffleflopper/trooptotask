@@ -170,4 +170,47 @@ describe('criticalTasksWorkspaceQuery', () => {
 			})
 		]);
 	});
+
+	it('starts the roster and task reads without waiting for settings', async () => {
+		const ctx = createTestContext();
+		let releaseSettings!: () => void;
+		ctx.organizationSettings.findCriticalTasksDefaults = () =>
+			new Promise((resolve) => {
+				releaseSettings = () => resolve(null);
+			});
+		const listRoster = vi.spyOn(ctx.personnelCriticalTasksRoster!, 'listActiveForReadiness');
+		const listTasks = vi.spyOn(ctx.criticalTaskLibrary, 'listCatalog');
+
+		const bootstrap = fetchCriticalTasksBootstrap(ctx);
+
+		expect(listRoster).toHaveBeenCalledOnce();
+		expect(listTasks).toHaveBeenCalledOnce();
+		releaseSettings();
+		await expect(bootstrap).resolves.toMatchObject({ settings: expect.any(Object) });
+	});
+
+	it('leaves no unhandled rejection when a read fails while settings are still loading', async () => {
+		const unhandled: unknown[] = [];
+		const record = (reason: unknown) => unhandled.push(reason);
+		process.on('unhandledRejection', record);
+		const ctx = createTestContext();
+		let failSettings!: () => void;
+		ctx.organizationSettings.findCriticalTasksDefaults = () =>
+			new Promise((_resolve, reject) => {
+				failSettings = () => reject(new Error('Settings unavailable'));
+			});
+		ctx.groups.listCatalog = () => Promise.reject(new Error('Groups unavailable'));
+		vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+		try {
+			const bootstrap = fetchCriticalTasksBootstrap(ctx);
+			await new Promise((resolve) => setTimeout(resolve, 0));
+			failSettings();
+			await expect(bootstrap).rejects.toThrow('Settings unavailable');
+			await new Promise((resolve) => setTimeout(resolve, 0));
+		} finally {
+			process.off('unhandledRejection', record);
+		}
+		expect(unhandled).toEqual([]);
+	});
 });

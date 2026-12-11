@@ -47,7 +47,7 @@ export type ReadinessColumn = {
 	id: string;
 	title: string;
 	link: { label: string; href: string };
-} & (ReadinessFigures | { state: 'failed'; subject: string });
+} & (ReadinessFigures | { state: 'pending' | 'failed'; subject: string; placeholder: string });
 
 export type ReadinessSource = (inputs: DashboardInputs, access: DashboardAccess) => ReadinessColumn | null;
 
@@ -213,10 +213,17 @@ export function composeDashboardSections(
 		needsYouUnavailable: readiness.flatMap(({ column, feedsNeedsYou }) =>
 			column.state === 'failed' && feedsNeedsYou ? [column.title] : []
 		),
-		needsYouLoads: active.flatMap((entry) => {
-			const load = entry.needsYouLoad?.(inputs);
-			return load ? [load] : [];
-		}),
+		needsYouLoads: [
+			...readiness.flatMap(({ column, feedsNeedsYou }): NeedsYouLoad[] =>
+				column.state === 'pending' && feedsNeedsYou
+					? [{ label: column.title, state: 'pending', retry: (updates) => updates.refreshSummary() }]
+					: []
+			),
+			...active.flatMap((entry) => {
+				const load = entry.needsYouLoad?.(inputs);
+				return load ? [load] : [];
+			})
+		],
 		onDutyBlocks: active
 			.flatMap((entry) => entry.onDuty)
 			.filter((part) => part.available?.(inputs, access) ?? true)

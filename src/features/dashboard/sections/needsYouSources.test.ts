@@ -205,7 +205,7 @@ function inputs(loaded: Loaded): DashboardInputs {
 							groupDelinquencies: []
 						},
 			ictlSummary: null,
-			summaryFailed: false,
+			summaryState: 'ready',
 			onboardingTrainingCompletions: loaded.onboardingTrainingCompletions ?? []
 		}
 	};

@@ -43,8 +43,8 @@ export async function fetchCriticalTasksBootstrap(
 	options: CriticalTasksBootstrapOptions = {}
 ): Promise<CriticalTasksWorkspaceData> {
 	const orgId = ctx.auth.orgId;
-	const settings = await fetchCriticalTasksSettings(ctx);
 	if (!ctx.personnelCriticalTasksRoster) throw new Error('Personnel Critical Tasks roster provider unavailable');
+	const settings = fetchCriticalTasksSettings(ctx);
 	const personnel = ctx.personnelCriticalTasksRoster.listActiveForReadiness(ctx.auth).catch((error) => {
 		console.error('[critical-tasks-workspace] Failed to load personnel', {
 			orgId,
@@ -84,8 +84,12 @@ export async function fetchCriticalTasksBootstrap(
 			throw error;
 		});
 
+	for (const started of [personnel, groups, pinnedGroups, ictTasks, personnelIctCompletions]) {
+		void started.catch(() => undefined);
+	}
+
 	return {
-		settings,
+		settings: await settings,
 		personnel,
 		groups,
 		pinnedGroups,

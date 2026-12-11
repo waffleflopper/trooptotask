@@ -220,7 +220,8 @@ records do not add to the expired/orange attention count. Do not silently redefi
     expanders' names, sizes, Tab, Enter and Space results and ring at 1280 light and 390 dark with the steps in
     [Dashboard and Training states](training-form-states.md#driving-it-with-verifyapp). The same recipe records the
     loading state (the header at once, then `Strength`, `Action` and `Readiness` regions with `aria-busy="true"` and
-    skeletons) and the shared `WorkspaceLoadError` (`Unable to load Dashboard` with `Retry Dashboard`) for a failed
+    skeletons while the workspace streams, then pending Training and Critical tasks columns while only the summary
+    streams) and the shared `WorkspaceLoadError` (`Unable to load Dashboard` with `Retry Dashboard`) for a failed
     source. `clean-seeds` removes the cohort, availability before People, and a second `seed dashboard-overflow` is
     refused until it runs. Scope and denial results for the five actors are step 3 above.
 
@@ -286,9 +287,15 @@ A viewer without the Calendar lane gets one note in the Strength band,
 lane, because the server withholds that data. A roster with no active People reads
 `No active personnel yet. Strength shows here once people are on the roster.` instead of `0 of 0`.
 
-While the workspace or summary is pending, each band shows skeletons shaped like its content and one visually hidden
-`role="status"` reads `Loading Dashboard`. A failed summary source keeps every band: the Training and Critical tasks
-columns each read `Couldn't load <subject>. Reload the page to try again.` for a viewer with that access, and Needs you
+While the workspace is pending, each band shows skeletons shaped like its content and one visually hidden
+`role="status"` reads `Loading Dashboard`. The bands fill as soon as the workspace lands, without waiting for the
+summary. While the summary is pending, the Training and Critical tasks columns show a visually hidden
+`Loading <subject>`, skeletons for the figure and bar, and a skeleton stand-in note with the same sentence shape as the
+real one, so the column keeps its height at every width. Needs you shows one skeleton row under its rows. To drive it,
+run `$V server-source arm personnel_trainings hold 1 90000`, reload with a `layout-shift` `PerformanceObserver` armed,
+scroll the Readiness band into view and capture it, then `$V server-source release` and `restore`. The columns keep
+their rects and the observer records nothing from them. Needs you rows the summary adds still move the content under
+the queue. A failed summary source keeps every band: the Training and Critical tasks columns each read `Couldn't load <subject>. Reload the page to try again.` for a viewer with that access, and Needs you
 says `Needs you is incomplete. Training items could not load.` under its rows, or in place of
 `Nothing needs you right now.`. It names only failed columns whose section feeds Needs you, so Critical tasks never
 appears there. One `Retry Dashboard` alert sits above the bands; a viewer who reads neither summary source sees neither

@@ -32,7 +32,7 @@ describe('Dashboard independent summary reads', () => {
 
 		await fetchDashboardSummary(
 			trainingOnly as unknown as Parameters<typeof fetchDashboardSummary>[0],
-			{ personnel: [], trainingTypes: types, activeOnboardings: [] } as unknown as DashboardBootstrap,
+			Promise.resolve({ personnel: [], trainingTypes: types, activeOnboardings: [] } as unknown as DashboardBootstrap),
 			'2026-10-14',
 			'UTC'
 		);

@@ -121,7 +121,11 @@ function request(groupIds: string[] = ['group-alpha'], criticalTasks: 'view' | '
 	return { ...ctx, supabase, session: null };
 }
 
-const workspace = { personnel: [], trainingTypes: [], activeOnboardings: [] } as unknown as DashboardBootstrap;
+const workspace = Promise.resolve({
+	personnel: [],
+	trainingTypes: [],
+	activeOnboardings: []
+} as unknown as DashboardBootstrap);
 
 describe('Dashboard request composition', () => {
 	beforeEach(() => {

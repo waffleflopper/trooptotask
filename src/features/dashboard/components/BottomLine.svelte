@@ -44,11 +44,11 @@
 
 <div class="grid gap-4.5">
 	<div class="flex flex-wrap items-end gap-x-4 gap-y-2">
-		<span class={['font-heading text-3xl font-extrabold', line.belowFloor ? 'text-accent-text' : 'text-foreground']}>
+		<span class={['font-heading text-hero font-extrabold', line.belowFloor ? 'text-accent-text' : 'text-foreground']}>
 			{line.available}
 		</span>
 		<div class="grid gap-1.5 pb-1">
-			<span class="font-heading text-xl font-bold text-muted-foreground">of {line.assigned}</span>
+			<span class="font-heading text-3xl font-bold text-muted-foreground">of {line.assigned}</span>
 			<span class="eyebrow">Available · {line.percent}%</span>
 		</div>
 	</div>

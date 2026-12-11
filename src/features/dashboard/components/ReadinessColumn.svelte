@@ -24,7 +24,7 @@
 		<p class="flex flex-wrap items-baseline gap-x-2">
 			<span
 				class={[
-					'font-heading text-3xl font-extrabold',
+					'font-heading text-display font-extrabold',
 					column.figureTone ? TEXT[column.figureTone] : 'text-foreground'
 				]}
 			>

@@ -81,8 +81,8 @@
 >
 	{#if linked === null}
 		<div class="grid gap-2" role="status" aria-label="Loading linked taskings">
-			<Skeleton class="h-18.5 w-full rounded-lg" />
-			<Skeleton class="h-33 w-full rounded-md" />
+			<Skeleton class="h-18.5 w-full" />
+			<Skeleton class="h-33 w-full" />
 		</div>
 	{:else if asks || staysAsStandalone}
 		<section class="grid min-w-0 gap-2" aria-labelledby="event-delete-taskings-heading">
@@ -114,7 +114,6 @@
 			{#if asks}
 				<RadioGroup.Root
 					aria-labelledby="event-delete-taskings-heading"
-					class="gap-2"
 					bind:value={
 						() => mode,
 						(value) => {

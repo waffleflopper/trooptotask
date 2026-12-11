@@ -239,20 +239,12 @@
 				{/if}
 				{#if open > 0}
 					<li class="flex min-h-12.5 flex-wrap items-center gap-3 border-t border-border bg-accent/6 px-4 py-2">
-						<span
-							class="h-5.5 w-9 shrink-0 rounded-md border-[1.5px] border-dashed border-accent"
-							aria-hidden="true"
-						></span>
+						<span class="h-5.5 w-9 shrink-0 rounded-md border-2 border-dashed border-accent" aria-hidden="true"></span>
 						<span class="min-w-0 flex-1 text-sm font-medium text-accent-text">
 							{open} more {open === 1 ? 'person' : 'people'} needed by {neededBy}
 						</span>
 						{#if editable}
-							<Button
-								variant="outline"
-								size="sm"
-								class="h-7.5 border-accent bg-background text-accent-text hover:bg-accent/10 hover:text-accent-text"
-								onclick={() => (staffing.assigning = true)}
-							>
+							<Button variant="outline" size="sm" onclick={() => (staffing.assigning = true)}>
 								Pick {open} more
 							</Button>
 						{/if}

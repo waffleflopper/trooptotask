@@ -131,12 +131,7 @@
 	{#if event}
 		{@const startsOn = event.startsOn}
 		<div class="grow"></div>
-		<Button
-			variant="link"
-			class="px-2.5 underline"
-			href={`/org/${org.orgUrlSegment}/calendar`}
-			onclick={() => showOnAvailability(startsOn)}
-		>
+		<Button variant="link" href={`/org/${org.orgUrlSegment}/calendar`} onclick={() => showOnAvailability(startsOn)}>
 			<CalendarDays data-icon="inline-start" aria-hidden="true" />Show on availability
 		</Button>
 		{#if canManage}
@@ -161,9 +156,7 @@
 {/snippet}
 
 {#snippet label(text: string)}
-	<span
-		class="block eyebrow"
-	>
+	<span class="block eyebrow">
 		{text}
 	</span>
 {/snippet}
@@ -189,12 +182,12 @@
 				</div>
 				<div class="grid gap-4">
 					<Skeleton class="h-6.5 w-56" />
-					<Skeleton class="h-48 w-full rounded-lg" />
+					<Skeleton class="h-48 w-full" />
 				</div>
 			</div>
 		</div>
 	{:else if loaded === 'gone'}
-		<Empty.Root class="rounded-lg border">
+		<Empty.Root>
 			<Empty.Media variant="icon"><CalendarX /></Empty.Media>
 			<Empty.Header>
 				<Empty.Title>This event is not available</Empty.Title>
@@ -236,12 +229,7 @@
 			<div class="grid items-start gap-8 @min-[52rem]:grid-cols-[320px_minmax(0,1fr)]">
 				<article class="grid min-w-0 gap-4.5 rounded-lg border border-border bg-card p-5" aria-label="Event">
 					<div class="grid gap-1.5">
-						<span
-							class={[
-								'eyebrow',
-								countdown.upcoming ? 'text-accent-text' : 'text-muted-foreground'
-							]}
-						>
+						<span class={['eyebrow', countdown.upcoming ? 'text-accent-text' : 'text-muted-foreground']}>
 							{countdown.text}
 						</span>
 						<p

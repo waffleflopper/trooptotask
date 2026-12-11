@@ -37,7 +37,7 @@
 </script>
 
 <div>
-	<p class="font-heading text-display leading-22 font-extrabold tracking-tight">
+	<p class="font-heading text-display leading-none font-extrabold tracking-tight">
 		{Math.round(report.awayShare * 100)}%
 	</p>
 	<p class="mt-2 eyebrow">Days away</p>

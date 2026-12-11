@@ -70,7 +70,7 @@
 		</li>
 		{#each legend as status (status.id)}
 			<li class="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
-				<span class="size-2.5 rounded-sm" style:background-color={status.color} aria-hidden="true"
+				<span class="size-2.5 rounded-sm bg-(--status-color)" style:--status-color={status.color} aria-hidden="true"
 				></span>{status.name}
 			</li>
 		{/each}
@@ -79,11 +79,11 @@
 	<div class="flex gap-2">
 		<div class="relative h-65 w-9 shrink-0 font-mono text-xs text-muted-foreground" aria-hidden="true">
 			<span class="absolute top-0 right-0 -translate-y-1/2">{total}</span>
-			<span class="absolute right-0 -translate-y-1/2" style:top="20%">80%</span>
-			<span class="absolute right-0 -translate-y-1/2" style:top="50%">50%</span>
+			<span class="absolute top-1/5 right-0 -translate-y-1/2">80%</span>
+			<span class="absolute top-1/2 right-0 -translate-y-1/2">50%</span>
 		</div>
 		<div class="min-w-0 flex-1 overflow-x-auto pb-1">
-			<div class="relative" style:min-width="{days.length * (COLUMN_MIN_PX + 2)}px">
+			<div class="relative min-w-(--chart-min-width)" style:--chart-min-width="{days.length * (COLUMN_MIN_PX + 2)}px">
 				<div class="relative h-65">
 					<div bind:this={columns} role="group" aria-label={ariaLabel} class="relative flex h-full gap-0.5">
 						{#each days as day, index (day.date)}
@@ -101,26 +101,25 @@
 								onkeydown={(event) => moveSelection(event, index)}
 							>
 								<span
-									class={selected ? 'bg-foreground' : 'bg-foreground/15'}
-									style:height={percentOf(day.availableCount)}
+									class={['h-(--bar-height)', selected ? 'bg-foreground' : 'bg-foreground/15']}
+									style:--bar-height={percentOf(day.availableCount)}
 								></span>
 								{#each day.awayByStatus as away (away.statusTypeId)}
 									<span
-										style:height={percentOf(away.count)}
-										style:background-color={statusById.get(away.statusTypeId)?.color ?? '#999'}
+										class="h-(--bar-height) bg-(--status-color)"
+										style:--bar-height={percentOf(away.count)}
+										style:--status-color={statusById.get(away.statusTypeId)?.color ?? 'var(--muted-foreground)'}
 									></span>
 								{/each}
 							</button>
 						{/each}
 					</div>
 					<div
-						class="pointer-events-none absolute inset-x-0 border-t border-dashed border-foreground"
-						style:top="20%"
+						class="pointer-events-none absolute inset-x-0 top-1/5 border-t border-dashed border-foreground"
 						aria-hidden="true"
 					></div>
 					<div
-						class="pointer-events-none absolute inset-x-0 border-t border-dashed border-muted-foreground"
-						style:top="50%"
+						class="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed border-muted-foreground"
 						aria-hidden="true"
 					></div>
 				</div>

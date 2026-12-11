@@ -69,7 +69,7 @@
 							{/each}
 						</ToggleGroup.Root>
 					{:else}
-						<Skeleton class="h-8 w-24 rounded-lg" aria-hidden="true" />
+						<Skeleton class="h-8 w-24" aria-hidden="true" />
 					{/if}
 					<div class="flex items-center gap-2">
 						{@render today()}
@@ -101,11 +101,11 @@
 	{#if !view}
 		<div class="grid gap-3" role="status" aria-live="polite">
 			<p class="sr-only">Loading the DA 6</p>
-			<Skeleton class="h-16 w-full rounded-lg" aria-hidden="true" />
-			<Skeleton class="h-96 w-full rounded-lg" aria-hidden="true" />
+			<Skeleton class="h-16 w-full" aria-hidden="true" />
+			<Skeleton class="h-96 w-full" aria-hidden="true" />
 		</div>
 	{:else if !view.sheets.length}
-		<Empty.Root class="min-h-64 border bg-card">
+		<Empty.Root class="min-h-64">
 			<Empty.Header>
 				<h2 class="text-xl font-semibold">No duty days in {monthTitle(month)}</h2>
 				<Empty.Description>
@@ -120,10 +120,7 @@
 			</p>
 			{#each view.sheets as sheet, index (sheet.formId)}
 				{#if index > 0}
-					<p
-						class="border-y border-dashed py-2 text-center eyebrow"
-						role="note"
-					>
+					<p class="border-y border-dashed py-2 text-center eyebrow" role="note">
 						Form closed {headerDate(view.sheets[index - 1].to ?? sheet.from)}. A new DA 6 opened {headerDate(
 							sheet.from
 						)}

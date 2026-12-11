@@ -166,7 +166,7 @@
 	{:else if shown === 'failed'}
 		<EventLoadFailed title="Events could not be loaded" />
 	{:else if shown.events.length === 0}
-		<Empty.Root class="rounded-lg border">
+		<Empty.Root>
 			<Empty.Media variant="icon"><CalendarPlus /></Empty.Media>
 			<Empty.Header>
 				<Empty.Title>{when === 'past' ? 'No past events' : 'No upcoming events'}</Empty.Title>

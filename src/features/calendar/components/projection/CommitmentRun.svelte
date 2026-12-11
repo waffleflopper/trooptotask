@@ -6,7 +6,7 @@
 	let { segment }: { segment: CommitmentSegment } = $props();
 
 	const target =
-		'group relative flex size-full items-center focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:outline-none after:absolute after:inset-x-0 after:-inset-y-1 after:content-[""]';
+		'group relative flex size-full items-center focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:outline-none after:absolute after:inset-x-0 after:-inset-y-1';
 	const rail = $derived([
 		'pointer-events-none block h-1 min-w-0 flex-1',
 		segment.conflicts

@@ -290,9 +290,9 @@
 					>
 						{chip.label}
 						{#if chip.count === null}
-							<Skeleton class="h-3 w-[2ch]" aria-hidden="true" />
+							<Skeleton class="h-3 w-4" aria-hidden="true" />
 						{:else if chip.count !== undefined}
-							<span class="min-w-[1ch] font-mono text-xs font-semibold tabular-nums">
+							<span class="min-w-2 font-mono text-xs font-semibold tabular-nums">
 								{chip.count}
 							</span>
 						{/if}
@@ -321,7 +321,7 @@
 		{:else if loaded === 'failed'}
 			<EventLoadFailed title="Taskings could not be loaded" />
 		{:else if shown.length === 0}
-			<Empty.Root class="rounded-lg border">
+			<Empty.Root>
 				<Empty.Media variant="icon"><ClipboardList /></Empty.Media>
 				<Empty.Header>
 					<Empty.Title

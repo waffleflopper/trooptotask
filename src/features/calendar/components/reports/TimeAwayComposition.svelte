@@ -23,8 +23,8 @@
 		{#each report.byStatus as status (status.statusTypeId)}
 			<li class="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
 				<span
-					class="size-2.5 rounded-sm"
-					style:background-color={statusById.get(status.statusTypeId)?.color ?? '#999'}
+					class="size-2.5 rounded-sm bg-(--status-color)"
+					style:--status-color={statusById.get(status.statusTypeId)?.color ?? 'var(--muted-foreground)'}
 					aria-hidden="true"
 				></span>{statusName(status.statusTypeId)}
 			</li>
@@ -54,9 +54,7 @@
 
 	<div class="mt-8 border-t border-border pt-5">
 		<div class="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-			<h3 class="eyebrow">
-				By group · days away per person
-			</h3>
+			<h3 class="eyebrow">By group · days away per person</h3>
 			<p class="inline-flex items-center gap-2 font-mono text-xs text-muted-foreground">
 				<span class="h-3 border-l border-dashed border-foreground" aria-hidden="true"></span>
 				Average {perPerson(report.averagePerPerson)} d
@@ -67,7 +65,7 @@
 				<li
 					class="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)_3.25rem] items-center gap-x-3 gap-y-1 py-1.5 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_3.5rem]"
 				>
-					<div class="min-w-0" style="padding-left: {row.level}rem">
+					<div class="min-w-0 pl-(--indent)" style:--indent="{row.level}rem">
 						<p class="truncate font-body text-sm font-medium">{row.label}</p>
 						<p class="font-mono text-xs text-muted-foreground">
 							{row.people}
@@ -99,8 +97,8 @@
 			<span class="relative h-4">
 				{#each scale.ticks as tick (tick)}
 					<span
-						class="absolute -translate-x-1/2 first:translate-x-0 last:-translate-x-full"
-						style:left="{(tick / scale.max) * 100}%">{tick}</span
+						class="absolute left-(--tick-left) -translate-x-1/2 first:translate-x-0 last:-translate-x-full"
+						style:--tick-left="{(tick / scale.max) * 100}%">{tick}</span
 					>
 				{/each}
 			</span>

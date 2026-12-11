@@ -295,9 +295,7 @@
 {/snippet}
 
 {#snippet label(text: string)}
-	<span
-		class="block eyebrow"
-	>
+	<span class="block eyebrow">
 		{text}
 	</span>
 {/snippet}
@@ -332,18 +330,18 @@
 		<div class="@container" role="status" aria-label="Loading tasking">
 			<div class="grid items-start gap-7 @min-[60rem]:grid-cols-[minmax(0,1fr)_320px]">
 				<div class="grid gap-4">
-					<Skeleton class="h-19.5 w-full rounded-lg" />
-					<Skeleton class="h-48 w-full rounded-lg" />
-					<Skeleton class="h-28 w-full rounded-lg" />
+					<Skeleton class="h-19.5 w-full" />
+					<Skeleton class="h-48 w-full" />
+					<Skeleton class="h-28 w-full" />
 				</div>
 				<div class="grid gap-4">
-					<Skeleton class="h-44 w-full rounded-lg" />
-					<Skeleton class="h-24 w-full rounded-lg" />
+					<Skeleton class="h-44 w-full" />
+					<Skeleton class="h-24 w-full" />
 				</div>
 			</div>
 		</div>
 	{:else if loaded === 'gone'}
-		<Empty.Root class="rounded-lg border">
+		<Empty.Root>
 			<Empty.Media variant="icon"><ClipboardX /></Empty.Media>
 			<Empty.Header>
 				<Empty.Title>This tasking is not available</Empty.Title>
@@ -495,7 +493,7 @@
 							}
 							disabled={!canManage || moving.pending || statusMoves.size === 0}
 						>
-							<Select.Trigger class="h-8.5 w-full disabled:opacity-100" aria-label="Status">
+							<Select.Trigger class="h-8.5 w-full" aria-label="Status">
 								<span class="flex items-center gap-2">
 									<span class={['size-2 shrink-0 rounded-full', STATUS_DOT[status.kind]]} aria-hidden="true"></span>
 									<span class="text-sm font-medium">{STATUS_BADGES[status.kind].label}</span>
@@ -590,12 +588,7 @@
 					{/if}
 
 					<section class="grid gap-2 px-1" aria-labelledby="tasking-activity-heading">
-						<h2
-							id="tasking-activity-heading"
-							class="m-0 eyebrow"
-						>
-							Activity
-						</h2>
+						<h2 id="tasking-activity-heading" class="m-0 eyebrow">Activity</h2>
 						{#if activityLoaded === null}
 							<div class="grid gap-2" role="status" aria-label="Loading activity">
 								{#each [0, 1, 2] as placeholder (placeholder)}

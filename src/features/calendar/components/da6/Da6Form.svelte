@@ -58,10 +58,7 @@
 >
 	<Da6Fields {fields} />
 
-	<Table.Root
-		scrollRegionLabel={`${segment.natureOfDuty} DA 6 grid, ${monthTitle(segment.month)}`}
-		class="w-max border-separate border-spacing-0 text-sm"
-	>
+	<Table.Root scrollRegionLabel={`${segment.natureOfDuty} DA 6 grid, ${monthTitle(segment.month)}`} class="w-max">
 		<caption class="sr-only">
 			Each column is a detail day. Numbers count details since a person last pulled duty.
 		</caption>
@@ -177,26 +174,23 @@
 				Pulled duty
 			</li>
 			<li class="flex items-center gap-2">
-				<span
-					aria-hidden="true"
-					class="grid h-6 w-7 place-items-center bg-foreground/10 font-mono text-xs font-bold">A</span
+				<span aria-hidden="true" class="grid h-6 w-7 place-items-center bg-foreground/10 font-mono text-xs font-bold"
+					>A</span
 				>
 				Away, count holds
 			</li>
 			{#if legend.code}
 				<li class="flex items-center gap-2">
-					<span
-						aria-hidden="true"
-						class="grid h-6 w-7 place-items-center bg-foreground/10 font-mono text-xs font-bold">D5</span
+					<span aria-hidden="true" class="grid h-6 w-7 place-items-center bg-foreground/10 font-mono text-xs font-bold"
+						>D5</span
 					>
 					Other duty, count runs
 				</li>
 			{/if}
 			{#if legend.misconduct}
 				<li class="flex items-center gap-2">
-					<span
-						aria-hidden="true"
-						class="grid h-6 w-7 place-items-center bg-foreground/10 font-mono text-xs font-bold">U5</span
+					<span aria-hidden="true" class="grid h-6 w-7 place-items-center bg-foreground/10 font-mono text-xs font-bold"
+						>U5</span
 					>
 					Misconduct, count runs
 				</li>
@@ -221,7 +215,7 @@
 				</li>
 			{/if}
 		</ul>
-		<div class="min-w-0 lg:max-w-[50%] print:max-w-[50%]">
+		<div class="min-w-0 lg:max-w-1/2 print:max-w-1/2">
 			<h3 class="eyebrow font-semibold">Remarks</h3>
 			{#if segment.remarks.length}
 				<ol class="text-sm">

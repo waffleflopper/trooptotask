@@ -25,7 +25,6 @@
 				type="button"
 				variant="outline"
 				size="sm"
-				class="h-5 px-1.5 text-xs"
 				aria-label={`Retry loading ${value.what}`}
 				onclick={value.retry}
 			>

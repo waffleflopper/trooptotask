@@ -12,7 +12,7 @@
 	const percent = (count: number, of: number) => `${of > 0 ? (count / of) * 100 : 0}%`;
 </script>
 
-<div class="min-h-[14.35rem] min-w-0 md:min-h-[11.06rem] lg:min-h-0">
+<div class="min-h-57.5 min-w-0 md:min-h-44.25 lg:min-h-0">
 	<ul class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1" aria-label="Bar key">
 		<li class="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
 			<span class="size-2.5 rounded-sm bg-foreground/45" aria-hidden="true"></span>Under
@@ -36,8 +36,8 @@
 				<div class="min-w-0">
 					<p class="flex items-center gap-2 font-body text-sm font-medium">
 						<span
-							class="size-2.5 shrink-0 rounded-sm"
-							style:background-color={type?.color ?? '#999'}
+							class="size-2.5 shrink-0 rounded-sm bg-(--type-color)"
+							style:--type-color={type?.color ?? 'var(--muted-foreground)'}
 							aria-hidden="true"
 						></span>
 						<span class="truncate">{type?.name ?? 'Unknown'}</span>
@@ -56,9 +56,9 @@
 					aria-label="{type?.name ??
 						'Unknown'}: {duty.under} under, {duty.onShare} on share, {duty.over} over their fair share"
 				>
-					<span class="h-full bg-foreground/45" style:width={percent(duty.under, duty.eligible)}></span>
-					<span class="h-full bg-foreground/15" style:width={percent(duty.onShare, duty.eligible)}></span>
-					<span class="h-full bg-warning" style:width={percent(duty.over, duty.eligible)}></span>
+					<span class="h-full w-(--share) bg-foreground/45" style:--share={percent(duty.under, duty.eligible)}></span>
+					<span class="h-full w-(--share) bg-foreground/15" style:--share={percent(duty.onShare, duty.eligible)}></span>
+					<span class="h-full w-(--share) bg-warning" style:--share={percent(duty.over, duty.eligible)}></span>
 				</div>
 			</li>
 		{/each}

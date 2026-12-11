@@ -7,7 +7,6 @@
 	import * as Popover from '$lib/components/ui/popover';
 	import { RangeCalendar, type DateRange } from '$lib/components/ui/range-calendar';
 	import { formatDayMonth, formatWeekdayDay } from '$lib/utils/dates';
-	import { cn } from '$lib/utils';
 
 	interface Props {
 		id: string;
@@ -55,11 +54,7 @@
 <Popover.Root bind:open>
 	<Popover.Trigger {id} {...fieldAria}>
 		{#snippet child({ props })}
-			<Button
-				{...props}
-				variant="outline"
-				class={cn('w-full justify-start text-left font-normal', !dates && 'text-muted-foreground')}
-			>
+			<Button {...props} variant="outline" class="w-full justify-start text-left">
 				<CalendarIcon />
 				{#if dates}
 					<span class="truncate font-mono text-xs">{dates}</span>
@@ -72,7 +67,7 @@
 			</Button>
 		{/snippet}
 	</Popover.Trigger>
-	<Popover.Content class="w-auto overflow-hidden p-0" align="start">
+	<Popover.Content class="w-auto overflow-hidden" align="start">
 		<RangeCalendar value={range} captionLayout="dropdown" onValueChange={chooseRange} />
 		<div class="flex flex-wrap items-end gap-2 border-t p-2">
 			<label class="grid gap-1 text-xs font-medium">

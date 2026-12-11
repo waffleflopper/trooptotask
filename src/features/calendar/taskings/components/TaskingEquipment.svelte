@@ -355,13 +355,6 @@
 							{:else}
 								<Checkbox
 									id={checkId}
-									class={[
-										!active && 'disabled:cursor-default disabled:opacity-100',
-										!returning && state !== 'ready' && blocked && 'border-danger',
-										!returning && state === 'partial' && !blocked && 'border-accent'
-									]
-										.filter(Boolean)
-										.join(' ')}
 									checked={returning ? isReturned(item) : state === 'ready'}
 									disabled={!active || writes.saving.pending}
 									onCheckedChange={(checked) => (returning ? giveBack(item, checked) : secure(item, checked))}
@@ -376,7 +369,12 @@
 										{item.securedQuantity} of {item.quantity} secured
 									</span>
 								{:else}
-									<span class="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+									<span
+										class={[
+											'shrink-0 font-mono text-xs tabular-nums',
+											!returning && blocked ? 'text-danger-foreground' : 'text-muted-foreground'
+										]}
+									>
 										× {returning ? item.securedQuantity : item.quantity}
 									</span>
 								{/if}
@@ -455,12 +453,7 @@
 			</div>
 		</form>
 	{:else if canEdit && !full}
-		<Button
-			variant="ghost"
-			size="sm"
-			class="-ml-2 justify-self-start text-muted-foreground"
-			onclick={() => (addOpen = true)}
-		>
+		<Button variant="ghost" size="sm" class="-ml-2 justify-self-start" onclick={() => (addOpen = true)}>
 			<Plus data-icon="inline-start" aria-hidden="true" />Add equipment
 		</Button>
 	{/if}

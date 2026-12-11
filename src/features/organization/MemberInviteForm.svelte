@@ -223,7 +223,7 @@
 		{/if}
 		{#if workspace.invite.role === 'member'}
 			<div class="sm:pl-16">
-				<Table.Root class="max-w-sm bg-background text-[13px]">
+				<Table.Root density="compact" class="max-w-sm bg-background text-[13px]">
 					<Table.Caption class="mt-1.5 text-left text-xs">
 						What {presetLabel(workspace.invite.preset)} allows{workspace.invite.groupIds.length > 0
 							? ' in the chosen Groups'
@@ -239,9 +239,9 @@
 					<Table.Body>
 						{#each workspace.invitePresetAccess as area (area.id)}
 							<Table.Row>
-								<Table.Cell class="py-1">{area.label}</Table.Cell>
-								<Table.Cell class="py-1">{area.level === 'none' ? 'No' : 'Yes'}</Table.Cell>
-								<Table.Cell class="py-1 {area.level === 'none' || area.level === 'view' ? 'text-muted-foreground' : ''}"
+								<Table.Cell>{area.label}</Table.Cell>
+								<Table.Cell>{area.level === 'none' ? 'No' : 'Yes'}</Table.Cell>
+								<Table.Cell class={area.level === 'none' || area.level === 'view' ? 'text-muted-foreground' : ''}
 									>{CHANGE_LABELS[area.level]}</Table.Cell
 								>
 							</Table.Row>

@@ -178,14 +178,14 @@
 						</th>
 					</Table.Row>
 				{/if}
-				<Table.Row class="hover:bg-transparent [&>td]:py-2.5 [&>td]:align-top">
+				<Table.Row class="hover:bg-transparent [&>td]:align-top">
 					{@render cells(line, line)}
 				</Table.Row>
 				{#each line.batch as entry (entry.id)}
 					<Table.Row
 						id={entryDomId(entry)}
 						hidden={!expanded.has(line.id)}
-						class="bg-muted/40 hover:bg-muted/40 [&>td]:py-2 [&>td]:align-top"
+						class="bg-muted/40 hover:bg-muted/40 [&>td]:align-top"
 					>
 						{@render cells(entry)}
 					</Table.Row>

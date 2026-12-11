@@ -80,11 +80,11 @@
 		<Table.Root>
 			<Table.Header class="bg-muted">
 				<Table.Row class="border-l-[3px] border-l-transparent hover:bg-transparent">
-					<Table.Head class={cn('h-auto w-20 py-2 pr-0 pl-3.5', labelClass)}>Status</Table.Head>
-					<Table.Head class={cn('h-auto py-2 pl-4', labelClass)}>{itemLabel}</Table.Head>
-					<Table.Head class={cn('h-auto w-[126px] py-2 pl-4', labelClass)}>{recordedLabel}</Table.Head>
-					<Table.Head class={cn('h-auto w-[126px] py-2 pl-4', labelClass)}>Expires</Table.Head>
-					<Table.Head class="h-auto w-10 py-2 pr-3.5 pl-4"><span class="sr-only">Open</span></Table.Head>
+					<Table.Head class={cn('w-20', labelClass)}>Status</Table.Head>
+					<Table.Head class={labelClass}>{itemLabel}</Table.Head>
+					<Table.Head class={cn('w-[126px]', labelClass)}>{recordedLabel}</Table.Head>
+					<Table.Head class={cn('w-[126px]', labelClass)}>Expires</Table.Head>
+					<Table.Head class="w-10"><span class="sr-only">Open</span></Table.Head>
 				</Table.Row>
 			</Table.Header>
 			<Table.Body>
@@ -93,7 +93,7 @@
 				{/each}
 				{#if current.length > 0}
 					<Table.Row class="border-l-[3px] border-l-transparent bg-muted hover:bg-muted">
-						<Table.Head colspan={5} scope="colgroup" class="h-auto py-2 pl-3.5 font-normal">
+						<Table.Head colspan={5} scope="colgroup" class="font-normal">
 							<span class={labelClass}>Current · {current.length}</span>
 							<span class="ml-2.5 text-[13px] leading-[18px] text-muted-foreground">soonest expiry first</span>
 						</Table.Head>
@@ -104,7 +104,7 @@
 				{/each}
 				{#if rows.length === 0}
 					<Table.Row class="hover:bg-transparent">
-						<Table.Cell colspan={5} class="px-4 py-3 text-sm whitespace-normal text-muted-foreground">
+						<Table.Cell colspan={5} class="text-sm whitespace-normal text-muted-foreground">
 							{emptyMessage}
 						</Table.Cell>
 					</Table.Row>
@@ -136,23 +136,21 @@
 	{@const visual = readinessItemStatusVisuals[row.status]}
 	{@const problem = isReadinessProblem(row.status)}
 	<Table.Row class={cn('relative border-l-[3px]', visual.rule)}>
-		<Table.Cell
-			class={cn('w-20 pr-0 pl-3.5 text-sm', problem ? 'py-3 font-semibold' : 'py-[9px] font-medium', visual.text)}
-		>
+		<Table.Cell class={cn('w-20 text-sm', problem ? 'font-semibold' : 'font-medium', visual.text)}>
 			{visual.label}
 		</Table.Cell>
-		<Table.Cell class="pl-4 whitespace-normal">
+		<Table.Cell class="whitespace-normal">
 			<span class={cn('block text-[15px] leading-5 text-foreground', problem ? 'font-semibold' : 'font-medium')}>
 				{row.name}
 			</span>
 			<span class="mt-0.5 block text-[13px] leading-[18px] text-muted-foreground">{row.detail}</span>
 		</Table.Cell>
-		<Table.Cell class="pl-4 text-[13px] leading-[18px] text-secondary-foreground">
+		<Table.Cell class="text-[13px] leading-[18px] text-secondary-foreground">
 			{row.recordedOn ? formatDayMonthYear(row.recordedOn) : '—'}
 		</Table.Cell>
 		<Table.Cell
 			class={cn(
-				'pl-4 text-[13px] leading-[18px]',
+				'text-[13px] leading-[18px]',
 				!row.expiresOn
 					? 'text-muted-foreground'
 					: problem
@@ -162,7 +160,7 @@
 		>
 			{row.expiresOn ? formatDayMonthYear(row.expiresOn) : '—'}
 		</Table.Cell>
-		<Table.Cell class="pr-3.5 pl-4">
+		<Table.Cell>
 			<!-- The stretched ::after makes the whole row the button. A pressed translate would make the button
 			     its containing block, shrinking the target between press and release so the click is lost. -->
 			<Button

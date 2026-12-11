@@ -29,15 +29,19 @@
 		</ul>
 	{/snippet}
 
-	<Table.Root class="table-fixed border-collapse" aria-label="Not ready and lapsing requirements by training type">
+	<Table.Root
+		density="compact"
+		class="table-fixed border-collapse"
+		aria-label="Not ready and lapsing requirements by training type"
+	>
 		<Table.Header>
 			<Table.Row
 				class="h-7 border-border text-left font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground hover:bg-transparent"
 			>
-				<Table.Head scope="col" class="h-7 w-28 px-0 sm:w-[150px]">Type</Table.Head>
-				<Table.Head scope="col" class="h-7 px-0">Records</Table.Head>
-				<Table.Head scope="col" class="h-7 w-16 px-0 text-right sm:w-20">Not ready</Table.Head>
-				<Table.Head scope="col" class="h-7 w-16 px-0 text-right sm:w-20">By {horizonEndLabel}</Table.Head>
+				<Table.Head scope="col" class="h-7 w-28 sm:w-[150px]">Type</Table.Head>
+				<Table.Head scope="col" class="h-7">Records</Table.Head>
+				<Table.Head scope="col" class="h-7 w-16 text-right sm:w-20">Not ready</Table.Head>
+				<Table.Head scope="col" class="h-7 w-16 text-right sm:w-20">By {horizonEndLabel}</Table.Head>
 			</Table.Row>
 		</Table.Header>
 		<Table.Body>
@@ -45,11 +49,11 @@
 				<Table.Row class="border-border hover:bg-transparent">
 					<Table.Head
 						scope="row"
-						class="h-auto px-0 py-2 pr-3 font-body text-sm font-normal whitespace-normal [overflow-wrap:anywhere]"
+						class="h-auto font-body text-sm font-normal whitespace-normal [overflow-wrap:anywhere]"
 					>
 						{risk.name}
 					</Table.Head>
-					<Table.Cell class="px-0 py-2">
+					<Table.Cell>
 						{#if scale > 0}
 							<div class="flex h-3.5 gap-px" aria-hidden="true">
 								{#if risk.notReady > 0}
@@ -64,7 +68,7 @@
 					</Table.Cell>
 					<Table.Cell
 						class={[
-							'px-0 py-2 text-right font-mono text-[13px] font-medium',
+							'text-right font-mono text-[13px] font-medium',
 							risk.notReady > 0 ? 'text-danger-foreground' : 'text-muted-foreground'
 						]}
 					>
@@ -72,7 +76,7 @@
 					</Table.Cell>
 					<Table.Cell
 						class={[
-							'px-0 py-2 text-right font-mono text-[13px] font-semibold',
+							'text-right font-mono text-[13px] font-semibold',
 							risk.lapsing > 0 ? 'text-warning-foreground' : 'text-muted-foreground'
 						]}
 					>

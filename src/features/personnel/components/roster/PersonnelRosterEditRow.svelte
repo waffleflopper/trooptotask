@@ -108,15 +108,15 @@
 				{#snippet lead()}
 					<div class="grid min-w-0 gap-0.5" aria-live="polite">
 						{#if session.dirty}
-							<span class="font-mono text-[11px] tracking-[0.08em] text-accent-text uppercase">
+							<span class="eyebrow text-accent-text">
 								{session.changes.length}
 								{session.changes.length === 1 ? 'change' : 'changes'}
 							</span>
-							<span class="text-[13px] text-muted-foreground">
+							<span class="text-sm text-muted-foreground">
 								{session.changes.map((change) => `${change.label} ${change.from} → ${change.to}`).join(' · ')}
 							</span>
 						{:else}
-							<span class="text-[13px] text-muted-foreground">No changes</span>
+							<span class="text-sm text-muted-foreground">No changes</span>
 						{/if}
 					</div>
 				{/snippet}

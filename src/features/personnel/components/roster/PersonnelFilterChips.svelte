@@ -36,7 +36,7 @@
 
 {#if visible}
 	<div class="flex min-w-0 items-center gap-2">
-		<span class="shrink-0 pr-1 font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">Show only</span>
+		<span class="shrink-0 pr-1 eyebrow">Show only</span>
 		<!-- Scrolls inside itself at narrow widths; the padding keeps each chip's focus ring from being clipped. -->
 		<div
 			class="-m-1 flex min-w-0 items-center gap-2 overflow-x-auto p-1"

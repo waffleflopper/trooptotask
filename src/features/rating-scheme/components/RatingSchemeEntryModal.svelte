@@ -352,7 +352,7 @@
 {/snippet}
 
 {#snippet sectionTitle(title: string)}
-	<h3 class="font-mono text-[0.6875rem] leading-3.5 font-medium tracking-[0.08em] text-muted-foreground uppercase">
+	<h3 class="eyebrow">
 		{title}
 	</h3>
 {/snippet}
@@ -546,11 +546,11 @@
 							() => removeReviewerFromDraft(draft)
 						)}
 					{/if}
-					<p class="text-[13px] text-muted-foreground sm:pl-[122px]">
+					<p class="text-sm text-muted-foreground sm:pl-30.5">
 						Search the unit, or type a name that isn't in it to add an external rater.
 					</p>
 					{#if !draft.showIntermediate || !draft.showReviewer}
-						<div class="flex flex-wrap gap-x-4 gap-y-1 sm:pl-[122px]">
+						<div class="flex flex-wrap gap-x-4 gap-y-1 sm:pl-30.5">
 							{#if !draft.showIntermediate}
 								<Button
 									variant="link"
@@ -614,7 +614,7 @@
 							{/if}
 						</div>
 						{#if dirty}
-							<p class="text-[13px] text-muted-foreground">Save or cancel your edits before moving the workflow.</p>
+							<p class="text-sm text-muted-foreground">Save or cancel your edits before moving the workflow.</p>
 						{/if}
 						{#if moveError}
 							<Alert.Root variant="destructive" role="alert">
@@ -654,7 +654,7 @@
 					<Field.Root>
 						<div class="flex justify-between">
 							<Field.Label for="entry-notes">Notes</Field.Label>
-							<span class="text-[13px] text-muted-foreground">Optional</span>
+							<span class="text-sm text-muted-foreground">Optional</span>
 						</div>
 						<Textarea
 							id="entry-notes"

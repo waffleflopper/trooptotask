@@ -102,7 +102,7 @@
 
 {#snippet unavailable(label: string)}
 	<section class="flex flex-col gap-2" aria-label={label}>
-		<h2 class="font-mono text-[0.6875rem] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+		<h2 class="eyebrow">
 			{label}
 		</h2>
 		<p class="rounded-md border border-dashed px-4 py-3 text-sm text-muted-foreground">
@@ -125,21 +125,21 @@
 	<div
 		class="grid grid-cols-[4rem_minmax(0,1fr)] gap-x-4 gap-y-3 border-b p-3.5 sm:grid-cols-[4rem_minmax(0,1fr)_auto]"
 	>
-		<Skeleton class="h-[38px] w-14" />
+		<Skeleton class="h-9.5 w-14" />
 		<div class="flex flex-col gap-1">
 			<Skeleton class="h-5 w-56 max-w-full" />
-			<Skeleton class="h-[18px] w-40 max-w-full" />
+			<Skeleton class="h-4.5 w-40 max-w-full" />
 		</div>
 		<Skeleton class="col-start-2 h-7 w-28 sm:col-start-3" />
 	</div>
 {/snippet}
 
 {#snippet documentSkeleton()}
-	<div class="flex h-[41px] items-center border-b px-2"><Skeleton class="h-4 w-12" /></div>
+	<div class="flex h-10.25 items-center border-b px-2"><Skeleton class="h-4 w-12" /></div>
 	<div class="flex items-center justify-between gap-4 p-2">
 		<div class="flex flex-col gap-0.5">
 			<Skeleton class="h-5 w-56 max-w-full" />
-			<Skeleton class="h-[18px] w-40 max-w-full sm:hidden" />
+			<Skeleton class="h-4.5 w-40 max-w-full sm:hidden" />
 		</div>
 		<Skeleton class="h-7 w-16" />
 	</div>
@@ -198,7 +198,7 @@
 			<div class="flex flex-col gap-2 px-1">
 				<div class="flex items-baseline justify-between gap-3">
 					<h2
-						class="font-mono text-[0.6875rem] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
+						class="eyebrow"
 					>
 						Storage
 					</h2>

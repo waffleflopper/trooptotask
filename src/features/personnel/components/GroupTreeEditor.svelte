@@ -254,7 +254,7 @@
 				{:else}
 					<div
 						class={cn(
-							'flex h-11 items-center gap-1 border-y border-l-[3px] border-transparent pr-1.5',
+							'flex h-11 items-center gap-1 border-y border-l-3 border-transparent pr-1.5',
 							indent[node.level],
 							selected ? 'border-y-border border-l-accent bg-background' : onSelect && 'hover:bg-background/60'
 						)}
@@ -267,12 +267,12 @@
 								class="flex h-full min-w-0 flex-1 items-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
 								onclick={() => onSelect(node.id)}
 							>
-								<span class={cn('min-w-0 flex-1 truncate text-[15px] leading-5', selected && 'font-semibold')}>
+								<span class={cn('min-w-0 flex-1 truncate text-sm leading-5', selected && 'font-semibold')}>
 									{node.name}
 								</span>
 							</button>
 						{:else}
-							<span class="min-w-0 flex-1 truncate text-[15px] leading-5">{node.name}</span>
+							<span class="min-w-0 flex-1 truncate text-sm leading-5">{node.name}</span>
 						{/if}
 						{#if pinnedIds.includes(node.id)}
 							<PinIcon aria-hidden="true" class="size-3.5 shrink-0 fill-accent text-accent" />
@@ -397,7 +397,7 @@
 			{/each}
 		</div>
 	{:else if !noGroups}
-		<p class="px-4 pt-1 pb-2 font-mono text-[11px] leading-[14px] tracking-[0.08em] text-muted-foreground uppercase">
+		<p class="px-4 pt-1 pb-2 eyebrow">
 			Drag to reorder within a level
 		</p>
 		{#if errorFor(keyOf('order'))}

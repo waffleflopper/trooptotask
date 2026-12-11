@@ -28,7 +28,7 @@
 	<div aria-hidden="true">
 		<div class="grid gap-0.5">
 			<Skeleton class="h-4 w-24" />
-			<Skeleton class="h-[46px] w-40" />
+			<Skeleton class="h-11.5 w-40" />
 		</div>
 		<Skeleton class={['mt-3.5 w-full', form]} />
 		<div class="mt-2 flex items-start gap-3 border-b border-border py-3">

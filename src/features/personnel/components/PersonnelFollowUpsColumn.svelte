@@ -101,7 +101,7 @@
 
 	{#if groups.completed.length > 0}
 		<div class="flex items-baseline justify-between gap-3 pt-5 pb-1">
-			<h3 class="font-mono text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+			<h3 class="eyebrow font-semibold">
 				Completed · {groups.completed.length}
 			</h3>
 			{#if groups.completed.length > COMPLETED_PREVIEW}

@@ -43,11 +43,11 @@
 	{@const due = getEntryDueLabel(entry)}
 	{@const tone = ratingDueTone[due.status]}
 	<span class="absolute inset-y-0 left-0 w-0.75 {tone.rail}" aria-hidden="true"></span>
-	<span class="truncate text-[15px] font-semibold @max-3xl:col-start-1 @max-3xl:row-start-1"
+	<span class="truncate text-sm font-semibold @max-3xl:col-start-1 @max-3xl:row-start-1"
 		>{getRatedPersonLabel(entry.ratedPersonId)}</span
 	>
 	<span class="flex min-w-0 items-center gap-2 @max-3xl:col-start-1 @max-3xl:row-start-2">
-		<span class="shrink-0 rounded-sm border px-[5px] font-mono text-[11px] leading-4 font-medium">{entry.evalType}</span
+		<span class="shrink-0 rounded-sm border px-1.25 font-mono text-xs leading-4 font-medium">{entry.evalType}</span
 		>
 		{#if entry.reportType}
 			<span class="truncate text-sm">{getReportTypeLabel(entry.reportType, entry.evalType)}</span>
@@ -90,8 +90,8 @@
 			<section class="grid gap-1" aria-label="Senior rater {group.label}">
 				<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b-2 border-foreground pb-2.5">
 					<h2 class="flex min-w-0 flex-wrap items-baseline gap-x-3">
-						<span class="font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">SR</span>
-						<span class="font-heading text-[28px] leading-[30px] font-extrabold wrap-anywhere uppercase">
+						<span class="eyebrow">SR</span>
+						<span class="font-heading text-3xl leading-7.5 font-extrabold wrap-anywhere uppercase">
 							{group.label}
 						</span>
 					</h2>
@@ -113,8 +113,8 @@
 						class="grid items-start gap-x-6 gap-y-2 border-b py-4 last:border-b-0 lg:grid-cols-[200px_minmax(0,1fr)]"
 					>
 						<div class="flex min-w-0 flex-col gap-0.5 lg:pt-2.5">
-							<h3 class="text-[15px] font-semibold wrap-anywhere">{rater.label}</h3>
-							<p class="text-[13px] whitespace-nowrap text-muted-foreground">
+							<h3 class="text-sm font-semibold wrap-anywhere">{rater.label}</h3>
+							<p class="text-sm whitespace-nowrap text-muted-foreground">
 								Rater · rates {rater.entries.length}
 								{#if rater.external}
 									<span class="text-expiring-foreground"> · External</span>

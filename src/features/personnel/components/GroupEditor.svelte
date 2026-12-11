@@ -207,7 +207,7 @@
 <AppDialog.Root open {busy} closeBlocked={treeDirty} {onClose}>
 	<AppDialog.Content
 		size="wide"
-		class="h-dvh max-h-dvh max-w-none grid-rows-[auto_minmax(0,1fr)_auto] rounded-none sm:max-w-none lg:h-[min(41rem,calc(100dvh-4rem))] lg:max-w-[62.5rem] lg:rounded-xl"
+		class="h-dvh max-h-dvh max-w-none grid-rows-[auto_minmax(0,1fr)_auto] rounded-none sm:max-w-none lg:h-[min(41rem,calc(100dvh-4rem))] lg:max-w-250 lg:rounded-xl"
 	>
 		<AppDialog.Header>
 			<AppDialog.Title>Manage Groups</AppDialog.Title>
@@ -234,7 +234,7 @@
 					{#if noGroups}
 						<div class="p-4 pt-0">
 							<p
-								class="rounded-sm border border-dashed border-muted-foreground/40 p-3.5 text-[13px] leading-[18px] text-muted-foreground"
+								class="rounded-sm border border-dashed border-muted-foreground/40 p-3.5 text-sm leading-4.5 text-muted-foreground"
 							>
 								Your Groups line up here, in the order the roster shows them.
 							</p>
@@ -245,7 +245,7 @@
 								type="button"
 								aria-current={selectionKey === UNASSIGNED ? 'true' : undefined}
 								class={cn(
-									'flex h-11 w-full items-center gap-2.5 border-l-[3px] pr-[4.625rem] pl-9 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring',
+									'flex h-11 w-full items-center gap-2.5 border-l-3 pr-18.5 pl-9 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring',
 									selectionKey === UNASSIGNED
 										? 'border-l-accent bg-background'
 										: 'border-l-transparent hover:bg-background/60'
@@ -254,7 +254,7 @@
 							>
 								<span
 									class={cn(
-										'min-w-0 flex-1 truncate text-[15px] leading-5 text-muted-foreground italic',
+										'min-w-0 flex-1 truncate text-sm leading-5 text-muted-foreground italic',
 										selectionKey === UNASSIGNED && 'font-semibold'
 									)}
 								>
@@ -274,16 +274,16 @@
 					aria-labelledby="first-group-heading"
 					class="flex min-w-0 flex-col justify-center gap-2.5 px-4 py-8 sm:px-6 lg:px-18"
 				>
-					<p class="font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+					<p class="eyebrow">
 						No Groups yet
 					</p>
 					<h3
 						id="first-group-heading"
-						class="font-heading text-[26px] leading-[30px] font-bold text-foreground uppercase"
+						class="font-heading text-3xl leading-7.5 font-bold text-foreground uppercase"
 					>
 						Name your first Group
 					</h3>
-					<p class="max-w-[420px] text-[15px] leading-[22px] text-muted-foreground">
+					<p class="max-w-105 text-sm leading-5.5 text-muted-foreground">
 						Start with the sections you report on, like HQ Section, 1st Platoon or Maintenance. Once a Group exists,
 						this side lists who is in it and lets you add people.
 					</p>
@@ -294,8 +294,8 @@
 					aria-label={selectedName}
 					class="flex min-w-0 scroll-mt-4 flex-col gap-3 px-4 pb-4 sm:px-6 lg:min-h-0 lg:overflow-y-auto"
 				>
-					<div class="flex flex-wrap items-center gap-3 pt-[18px] pb-0.5">
-						<h3 class="min-w-0 truncate font-heading text-[26px] leading-[30px] font-bold text-foreground uppercase">
+					<div class="flex flex-wrap items-center gap-3 pt-4.5 pb-0.5">
+						<h3 class="min-w-0 truncate font-heading text-3xl leading-7.5 font-bold text-foreground uppercase">
 							{selectedName}
 						</h3>
 						{#if selectedGroup && selectedGroup.parentId === null}
@@ -392,8 +392,8 @@
 
 					{#if selectedGroup && !loading && people.length === 0}
 						<div class="grid gap-1.5 rounded-sm border border-dashed border-muted-foreground/40 px-6 py-7">
-							<p class="text-[15px] leading-5 font-semibold text-foreground">No one in {selectedGroup.name} yet</p>
-							<p class="max-w-[460px] text-sm leading-5 text-muted-foreground">
+							<p class="text-sm leading-5 font-semibold text-foreground">No one in {selectedGroup.name} yet</p>
+							<p class="max-w-115 text-sm leading-5 text-muted-foreground">
 								A Group column in your roster spreadsheet fills Groups on import, or add people here once they are on
 								the roster.
 							</p>
@@ -402,7 +402,7 @@
 						<div class="overflow-hidden rounded-md border border-border bg-background">
 							<div
 								class={cn(
-									'grid h-8 items-center border-b border-border bg-muted px-3 font-mono text-[11px] leading-[14px] tracking-[0.08em] text-muted-foreground uppercase',
+									'grid h-8 items-center border-b border-border bg-muted px-3 eyebrow',
 									memberColumns
 								)}
 							>
@@ -438,7 +438,7 @@
 										{@const dot = todayStatus?.(person)}
 										<li
 											class={cn(
-												'grid min-h-[42px] items-center border-b border-border px-3 last:border-b-0',
+												'grid min-h-10.5 items-center border-b border-border px-3 last:border-b-0',
 												memberColumns,
 												isChecked && 'bg-muted'
 											)}
@@ -452,22 +452,22 @@
 													/>
 												{/if}
 											</span>
-											<span class="font-mono text-[13px] font-medium text-foreground">{person.rank}</span>
+											<span class="font-mono text-xs font-medium text-foreground">{person.rank}</span>
 											<span class="truncate text-sm font-semibold text-foreground"
 												>{person.lastName}, {person.firstName}</span
 											>
 											<span class="truncate text-sm text-muted-foreground max-sm:hidden">{person.clinicRole}</span>
 											{#if dot}
-												<span class="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
+												<span class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
 													{#if dot.kind === 'skeleton'}
 														<Skeleton class="h-3 w-16" />
 													{:else if dot.kind === 'present'}
-														<span aria-hidden="true" class="size-[7px] shrink-0 rounded-full bg-success"></span>
+														<span aria-hidden="true" class="size-1.75 shrink-0 rounded-full bg-success"></span>
 														<span class="truncate">Present</span>
 													{:else if dot.kind === 'away'}
 														<span
 															aria-hidden="true"
-															class="size-[7px] shrink-0 rounded-full"
+															class="size-1.75 shrink-0 rounded-full"
 															style:background-color={dot.type.color}
 														></span>
 														<span class="truncate">{dot.type.name}</span>

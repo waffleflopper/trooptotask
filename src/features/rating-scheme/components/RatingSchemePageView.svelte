@@ -213,7 +213,7 @@
 </svelte:head>
 
 {#snippet headerCounts()}
-	<span class="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[15px]">
+	<span class="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-sm">
 		<span><span class="tabular-nums">{ctx.activeEntryCount}</span> active</span>
 		<span class="h-3.5 w-px bg-border max-sm:hidden" aria-hidden="true"></span>
 		<span class="font-semibold {ratingDueTone.overdue.text}">

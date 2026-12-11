@@ -177,7 +177,7 @@
 
 {#snippet heading(title: string, count?: number, action?: Snippet)}
 	<div class="flex items-baseline justify-between gap-3">
-		<h3 class="font-mono text-[11px] leading-[14px] tracking-[0.08em] text-muted-foreground uppercase">
+		<h3 class="eyebrow">
 			{title}{#if count !== undefined}&nbsp;· {count}{/if}
 		</h3>
 		{@render action?.()}
@@ -185,7 +185,7 @@
 {/snippet}
 
 {#snippet failed(what: string, section: RosterPeekSection)}
-	<div class="flex items-center justify-between gap-3 rounded-[4px] border border-dashed px-3 py-2">
+	<div class="flex items-center justify-between gap-3 rounded-md border border-dashed px-3 py-2">
 		<p class="text-sm text-muted-foreground">Couldn't load {what}.</p>
 		<Button type="button" variant="outline" size="sm" onclick={() => ctx.peek.retry(person.id, section)}>Retry</Button>
 	</div>
@@ -194,14 +194,14 @@
 {#snippet readinessLink()}
 	<a
 		href={personnelRecordHref(ctx.orgUrlSegment, person, 'readiness')}
-		class="text-[13px] leading-4 underline underline-offset-2">Readiness</a
+		class="text-sm leading-4 underline underline-offset-2">Readiness</a
 	>
 {/snippet}
 
 {#snippet logLink()}
 	<a
 		href={personnelRecordHref(ctx.orgUrlSegment, person, 'log')}
-		class="text-[13px] leading-4 underline underline-offset-2">Open log</a
+		class="text-sm leading-4 underline underline-offset-2">Open log</a
 	>
 {/snippet}
 
@@ -209,7 +209,7 @@
 <aside
 	bind:this={root}
 	aria-label="Preview of {name}"
-	class="flex h-full w-[470px] shrink-0 flex-col overflow-hidden border-l bg-background"
+	class="flex h-full w-117.5 shrink-0 flex-col overflow-hidden border-l bg-background"
 	onkeydown={handleKeydown}
 >
 	<div class="flex h-12 shrink-0 items-center justify-between gap-3 border-b pr-3 pl-5">
@@ -238,7 +238,7 @@
 			>
 				<ChevronDownIcon aria-hidden="true" />
 			</Button>
-			<span class="pl-2 font-mono text-[11px] leading-[14px] text-muted-foreground">
+			<span class="pl-2 font-mono text-xs leading-3.5 text-muted-foreground">
 				{position.index >= 0 ? `${position.index + 1} of ${position.total}` : `${position.total} shown`} · J/K
 			</span>
 		</div>
@@ -263,13 +263,13 @@
 	<div class="min-h-0 flex-1 overflow-y-auto">
 		<section class="flex flex-col gap-2 border-b px-6 pt-5.5 pb-4.5" aria-label="Identity">
 			{#if eyebrow}
-				<p class="font-mono text-[11px] leading-[14px] tracking-[0.08em] text-muted-foreground uppercase">{eyebrow}</p>
+				<p class="eyebrow">{eyebrow}</p>
 			{/if}
-			<h2 class="font-heading text-[34px] leading-9 font-extrabold uppercase">{name}</h2>
+			<h2 class="font-heading text-3xl leading-9 font-extrabold uppercase">{name}</h2>
 			{#if sections.identity.state === 'loading'}
 				<Skeleton class="h-4 w-28" />
 			{:else if sections.identity.state === 'ready'}
-				<p class="font-mono text-[13px] leading-4 text-muted-foreground">
+				<p class="font-mono text-xs leading-4 text-muted-foreground">
 					{sections.identity.value.dodId ?? 'No DoD ID'}
 				</p>
 			{/if}
@@ -293,7 +293,7 @@
 				{#if sections.identity.state === 'loading'}
 					<Skeleton class="h-4 w-28" />
 				{:else if sections.identity.state === 'ready' && sections.identity.value.phone}
-					<span class="font-mono text-[13px] leading-4 text-muted-foreground">{sections.identity.value.phone}</span>
+					<span class="font-mono text-xs leading-4 text-muted-foreground">{sections.identity.value.phone}</span>
 				{:else if sections.identity.state === 'failed'}
 					<span class="flex items-center gap-2 text-sm text-muted-foreground">
 						Couldn't load contact details.
@@ -326,7 +326,7 @@
 						{#if attention.rows.length > 0}
 							<AttentionList compact rows={attention.shown} label="Needs attention" />
 							{#if attention.more.length > 0}
-								<p class="line-clamp-2 text-[13px] leading-4 text-muted-foreground">
+								<p class="line-clamp-2 text-sm leading-4 text-muted-foreground">
 									+{attention.more.length} more · {attention.more.join(', ')}
 								</p>
 							{/if}
@@ -334,7 +334,7 @@
 							<p class="text-sm text-muted-foreground">Nothing needs attention.</p>
 						{/if}
 						{#if attention.unchecked.length > 0}
-							<div class="flex items-center justify-between gap-3 rounded-[4px] border border-dashed px-3 py-2">
+							<div class="flex items-center justify-between gap-3 rounded-md border border-dashed px-3 py-2">
 								<p class="text-sm text-muted-foreground">Couldn't check {attention.unchecked.join(', ')}.</p>
 								<Button type="button" variant="outline" size="sm" onclick={() => ctx.peek.retry(person.id, 'attention')}
 									>Retry</Button
@@ -346,7 +346,7 @@
 					{:else}
 						<div class="flex flex-col gap-2" aria-busy="true" aria-label="Needs attention loading">
 							{#each { length: ATTENTION_SHOWN }, index (index)}
-								<Skeleton class="h-[34px] w-full" />
+								<Skeleton class="h-8.5 w-full" />
 							{/each}
 						</div>
 					{/if}
@@ -373,7 +373,7 @@
 								/>
 								<span
 									class={cn(
-										'min-w-0 flex-1 truncate text-sm leading-[18px]',
+										'min-w-0 flex-1 truncate text-sm leading-4.5',
 										completed && 'text-muted-foreground line-through'
 									)}>{row.title}</span
 								>
@@ -391,7 +391,7 @@
 							<p class="text-sm text-muted-foreground">No open follow-ups.</p>
 						{/each}
 						{#if followUps.total > followUpRows.length}
-							<p class="pt-1 text-[13px] leading-4 text-muted-foreground">
+							<p class="pt-1 text-sm leading-4 text-muted-foreground">
 								+{followUps.total - followUpRows.length} more in the log
 							</p>
 						{/if}
@@ -417,8 +417,8 @@
 					{#if sections.note.state === 'ready'}
 						{@const note = sections.note.value}
 						{#if note}
-							<blockquote class="line-clamp-4 text-[15px] leading-[22px] italic">“{note.text}”</blockquote>
-							<p class="text-[13px] leading-4 text-muted-foreground">
+							<blockquote class="line-clamp-4 text-sm leading-5.5 italic">“{note.text}”</blockquote>
+							<p class="text-sm leading-4 text-muted-foreground">
 								{note.author} · {formatTimestampDayMonth(note.createdAt)}
 							</p>
 						{:else}
@@ -456,7 +456,7 @@
 				<button
 					type="button"
 					data-peek-compose
-					class="flex h-9 min-w-0 flex-1 items-center rounded-[4px] border bg-background px-3 text-left text-sm text-muted-foreground hover:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+					class="flex h-9 min-w-0 flex-1 items-center rounded-md border bg-background px-3 text-left text-sm text-muted-foreground hover:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 					onclick={compose}
 				>
 					<span class="truncate">Add a note or follow-up for {shortName}…</span>

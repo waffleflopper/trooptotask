@@ -40,7 +40,7 @@
 	let alive = true;
 
 	const labelClass =
-		'font-mono text-[0.6875rem] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase';
+		'eyebrow';
 
 	onDestroy(() => {
 		alive = false;
@@ -77,7 +77,7 @@
 <section class="flex flex-col gap-4" aria-labelledby="files-documents-heading">
 	<header class="flex flex-col gap-0.5">
 		<p class={labelClass}>Documents</p>
-		<h2 id="files-documents-heading" class="font-heading text-[34px] leading-9 font-bold text-foreground">
+		<h2 id="files-documents-heading" class="font-heading text-3xl leading-9 font-bold text-foreground">
 			{read.total === 0 ? 'No documents' : read.total === 1 ? '1 document' : `${read.total} documents`}
 		</h2>
 	</header>
@@ -91,8 +91,8 @@
 			<Table.Header>
 				<Table.Row>
 					<Table.Head>Title</Table.Head>
-					<Table.Head class="hidden w-[110px] sm:table-cell">File</Table.Head>
-					<Table.Head class="hidden w-[170px] sm:table-cell">Uploaded</Table.Head>
+					<Table.Head class="hidden w-27.5 sm:table-cell">File</Table.Head>
+					<Table.Head class="hidden w-42.5 sm:table-cell">Uploaded</Table.Head>
 					<Table.Head class="w-24"><span class="sr-only">Actions</span></Table.Head>
 				</Table.Row>
 			</Table.Header>
@@ -100,8 +100,8 @@
 				{#each records as record (record.id)}
 					<Table.Row>
 						<Table.Cell class="whitespace-normal">
-							<span class="block text-[15px] leading-5 font-medium text-foreground">{record.title}</span>
-							<span class="mt-0.5 block text-[13px] leading-[18px] text-muted-foreground sm:hidden">
+							<span class="block text-sm leading-5 font-medium text-foreground">{record.title}</span>
+							<span class="mt-0.5 block text-sm leading-4.5 text-muted-foreground sm:hidden">
 								{fileTypeLabel(record.contentType)} · {formatFileSize(record.fileSizeBytes)} · {formatDayMonthYear(
 									viewerDay(record.createdAt, timeZone)
 								)} · {record.uploadedBy}

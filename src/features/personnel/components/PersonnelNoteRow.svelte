@@ -62,7 +62,7 @@
 	<div class="flex items-start gap-4">
 		<div class="w-16 shrink-0">
 			<p class="font-heading text-xl leading-tight font-semibold">{formatTimestampDayMonth(note.createdAt)}</p>
-			<p class="font-mono text-[11px] text-muted-foreground">{formatTimestampYear(note.createdAt)}</p>
+			<p class="font-mono text-xs text-muted-foreground">{formatTimestampYear(note.createdAt)}</p>
 		</div>
 		<div class="min-w-0 flex-1">
 			<InlineEditRow.Root
@@ -79,7 +79,7 @@
 						<InlineEditRow.Trigger bind:ref={textButton} onclick={startEdit}>
 							{note.text}
 						</InlineEditRow.Trigger>
-						<p class="text-[13px] text-muted-foreground">{note.author}</p>
+						<p class="text-sm text-muted-foreground">{note.author}</p>
 						{#if error}
 							<p role="alert" class="text-sm text-destructive-text">{error}</p>
 						{/if}

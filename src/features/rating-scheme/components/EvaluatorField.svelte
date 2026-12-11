@@ -43,12 +43,12 @@
 		{#if value.kind === 'person'}
 			<span class="flex min-w-0 items-center gap-2">
 				<span class="truncate">{personLabel}</span>
-				<span class="shrink-0 font-mono text-[11px] text-muted-foreground">In unit</span>
+				<span class="shrink-0 font-mono text-xs text-muted-foreground">In unit</span>
 			</span>
 		{:else if value.kind === 'external'}
 			<span class="flex min-w-0 items-center gap-2">
 				<span class="truncate">{value.name}</span>
-				<span class="shrink-0 font-mono text-[11px] text-expiring-foreground">External</span>
+				<span class="shrink-0 font-mono text-xs text-expiring-foreground">External</span>
 			</span>
 		{:else}
 			<span class="text-muted-foreground">Search unit or type a name</span>

@@ -149,7 +149,7 @@
 {#snippet sectionLabel(id: string, name: string, required: boolean)}
 	<p
 		id={`person-section-${id}`}
-		class="flex gap-2 font-mono text-[11px] leading-[14px] tracking-[0.08em] uppercase sm:flex-col sm:gap-1"
+		class="flex gap-2 eyebrow sm:flex-col sm:gap-1"
 	>
 		<span class="font-medium text-foreground">{name}</span>
 		<span class={required ? 'text-accent-text' : 'text-muted-foreground'}>{required ? 'Required' : 'Optional'}</span>
@@ -157,7 +157,7 @@
 {/snippet}
 
 {#snippet keptMark()}
-	{#if kept}<span aria-hidden="true" class="font-mono text-[11px] font-normal tracking-[0.04em] text-muted-foreground"
+	{#if kept}<span aria-hidden="true" class="font-mono text-xs font-normal tracking-wider text-muted-foreground"
 			>· kept</span
 		>{/if}
 {/snippet}
@@ -167,7 +167,7 @@
 		size="wide"
 		narrow="sheet"
 		onkeydown={handleKeydown}
-		class="sm:max-w-[680px]"
+		class="sm:max-w-170"
 		onOpenAutoFocus={(event: Event) => {
 			event.preventDefault();
 			lastNameInput?.focus();
@@ -216,7 +216,7 @@
 												<span class="flex min-w-0 items-baseline gap-3">
 													<span class="w-11 shrink-0 font-mono font-medium text-foreground">{code}</span>
 													<span class="min-w-0 truncate text-muted-foreground">{rank?.name}</span>
-													<span class="ml-auto font-mono text-[11px] tracking-[0.08em] text-muted-foreground">
+													<span class="ml-auto font-mono text-xs tracking-widest text-muted-foreground">
 														{rank?.payGrade}
 													</span>
 												</span>
@@ -235,7 +235,7 @@
 													<span class="flex min-w-0 items-baseline gap-3">
 														<span class="w-11 shrink-0 font-mono font-medium">{code}</span>
 														<span class="min-w-0 truncate">{rank?.name}</span>
-														<span class="ml-auto font-mono text-[11px] tracking-[0.08em] text-muted-foreground">
+														<span class="ml-auto font-mono text-xs tracking-widest text-muted-foreground">
 															{rank?.payGrade}
 														</span>
 													</span>
@@ -302,7 +302,7 @@
 									<DatePicker allowDeselect id="person-deros" bind:value={draft.deros} placeholder="Not set" />
 								</Field.Root>
 							</div>
-							<p class="text-[13px] leading-[18px] text-muted-foreground">
+							<p class="text-sm leading-4.5 text-muted-foreground">
 								Feeds Losses and awards. Leave blank if you don't know yet.
 							</p>
 						</div>
@@ -316,7 +316,7 @@
 						{@render sectionLabel('placement', 'Placement', false)}
 						{#if noGroups}
 							<div class="grid gap-1.5">
-								<p class="text-sm leading-[18px] font-medium">Group</p>
+								<p class="text-sm leading-4.5 font-medium">Group</p>
 								<div class="rounded-md border border-dashed bg-muted px-3.5 py-3 text-sm">
 									<p class="font-medium">No Groups yet</p>
 									<p class="text-muted-foreground">
@@ -344,7 +344,7 @@
 				<div class="flex min-h-9 items-center gap-2 sm:grow">
 					<p
 						role="status"
-						class="flex grow items-center gap-2 font-mono text-[11px] tracking-[0.04em] text-muted-foreground"
+						class="flex grow items-center gap-2 font-mono text-xs tracking-wider text-muted-foreground"
 					>
 						{#if added.length > 0}
 							<CheckIcon class="size-3.5 shrink-0 text-success" aria-hidden="true" />

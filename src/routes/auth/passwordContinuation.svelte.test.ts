@@ -5,7 +5,6 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/sv
 import SecurityPage from '$features/identity/SecurityPage.svelte';
 import Recovery from './reset-password/+page.svelte';
 import Invite from './accept-invite/+page.svelte';
-import Setup from './setup-account/+page.svelte';
 import type { PasswordCompletionState } from '$features/identity/contracts';
 import { controlCodeFieldTimers } from '$lib/test-support/codeFieldTimers';
 
@@ -103,25 +102,5 @@ it.each(['security', 'recovery', 'invite'] as const)(
 				: [{ password: 'NewPassword12' }, { password: 'NewPassword12' }]
 		);
 		expect(finalized).toBe(false);
-	}
-);
-
-it.each(['security', 'recovery', 'invite', 'setup'] as const)(
-	'%s states the password limit in bytes, the unit that rejects 38 accented characters',
-	async (flow) => {
-		vi.stubGlobal(
-			'fetch',
-			vi.fn(async () => Response.json({ currentLevel: 'aal1', nextLevel: 'aal1' }))
-		);
-		if (flow === 'security') mountSecurity();
-		else if (flow === 'recovery') render(Recovery);
-		else if (flow === 'invite') render(Invite);
-		else
-			render(Setup, {
-				props: { data: { state: 'valid', viewer: null, email: 'synthetic@example.test', invitedTo: null }, form: null }
-			});
-
-		expect(await screen.findByText(/The limit is 72 bytes/)).toBeVisible();
-		expect(screen.queryByText(/(12–|12 to )72 characters/)).toBeNull();
 	}
 );

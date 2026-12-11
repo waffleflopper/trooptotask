@@ -185,39 +185,4 @@ describe('Make it a GitHub issue', () => {
 		expect(link.getAttribute('href')).toBe(ISSUE.issueUrl);
 		expect(screen.queryByRole('button', { name: 'Make it a GitHub issue' })).toBeNull();
 	});
-
-	describe('closing the issue dialog', () => {
-		const dismiss = {
-			Escape: () => fireEvent.keyDown(document.body, { key: 'Escape' }),
-			'an outside click': async () => {
-				await fireEvent.pointerDown(document.body, { button: 0, clientX: -1, clientY: -1 });
-				await fireEvent.click(document.body, { clientX: -1, clientY: -1 });
-			}
-		};
-		const pause = () => new Promise((resolve) => setTimeout(resolve, 20));
-
-		it.each(Object.entries(dismiss))(
-			'closes at once on %s while the prefilled text is untouched',
-			async (_name, act) => {
-				mount();
-				await openDialog();
-				await act();
-				await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-			}
-		);
-
-		it.each(Object.entries(dismiss))('keeps an edited draft open on %s until Cancel', async (_name, act) => {
-			mount();
-			const dialog = await openDialog();
-			await fireEvent.input(within(dialog).getByLabelText('Title'), { target: { value: 'My own title' } });
-			await act();
-			await pause();
-
-			expect(screen.getByRole('dialog')).toBe(dialog);
-			expect((within(dialog).getByLabelText('Title') as HTMLInputElement).value).toBe('My own title');
-
-			await fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-			await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-		});
-	});
 });

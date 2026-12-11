@@ -115,7 +115,7 @@
 	{#if member}
 		<AppDialog.Content presentation="sheet" size="wide">
 			<AppDialog.Header>
-				<p class="eyebrow font-semibold">
+				<p class="eyebrow">
 					{draft ? 'Manage access' : 'Member'}
 				</p>
 				<AppDialog.Title class="wrap-anywhere">

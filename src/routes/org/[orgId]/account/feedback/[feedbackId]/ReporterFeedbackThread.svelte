@@ -67,7 +67,7 @@
 	</p>
 
 	<section class="grid gap-3 border-t border-border pt-5" aria-labelledby="replies-heading">
-		<h2 id="replies-heading" class="eyebrow font-semibold">Conversation</h2>
+		<h2 id="replies-heading" class="eyebrow">Conversation</h2>
 		{#if feedback.replies.length > 0}
 			<FeedbackThread
 				replies={feedback.replies}

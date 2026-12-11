@@ -664,11 +664,8 @@
 {#snippet accessLane(member: SettingsMemberRow)}
 	{@const changes = member.membershipRole === 'member' ? member.overriddenCapabilityLabels.length : 0}
 	<span class="sr-only">Access:</span>
-	<span
-		class={cn(
-			'eyebrow font-semibold',
-			member.membershipRole === 'member' ? 'text-muted-foreground' : 'text-foreground'
-		)}>{accessLabel(member)}</span
+	<span class={cn('eyebrow', member.membershipRole === 'member' ? 'text-muted-foreground' : 'text-foreground')}
+		>{accessLabel(member)}</span
 	>
 	{#if changes > 0}
 		<span class="font-mono text-xs font-semibold text-warning-foreground">+{plural(changes, 'area change')}</span>

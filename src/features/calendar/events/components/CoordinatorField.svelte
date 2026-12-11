@@ -36,7 +36,7 @@
 	<Combobox.Content>
 		<Combobox.Search placeholder="Search members..." />
 		<Combobox.Empty>No member matches.</Combobox.Empty>
-		<Command.List class="max-h-72 p-1" aria-label="Coordinator">
+		<Command.List class="max-h-72" aria-label="Coordinator">
 			<Command.Group>
 				{#each items as item (item.value)}
 					<Combobox.Item value={item.value} label={item.label} />

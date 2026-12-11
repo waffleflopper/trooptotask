@@ -6,15 +6,15 @@
 	let { segment }: { segment: CommitmentSegment } = $props();
 
 	const target =
-		'group relative flex size-full items-center focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:outline-none after:absolute after:inset-x-0 after:-inset-y-1 after:content-[""]';
+		'group relative flex size-full items-center focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:outline-none after:absolute after:inset-x-0 after:-inset-y-1';
 	const rail = $derived([
 		'pointer-events-none block h-1 min-w-0 flex-1',
 		segment.conflicts
 			? 'bg-[repeating-linear-gradient(90deg,var(--color-accent)_0_5px,transparent_5px_8px)]'
 			: 'bg-accent',
 		segment.kind === 'taskings' && !segment.conflicts && 'outline outline-1 outline-offset-0 outline-accent-text',
-		!segment.continuesBefore && 'rounded-l-[2px]',
-		!segment.continuesAfter && 'rounded-r-[2px]'
+		!segment.continuesBefore && 'rounded-l-sm',
+		!segment.continuesAfter && 'rounded-r-sm'
 	]);
 </script>
 

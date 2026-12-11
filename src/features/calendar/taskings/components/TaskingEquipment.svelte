@@ -231,12 +231,12 @@
 </script>
 
 <section
-	class="grid min-w-0 content-start gap-[10px] rounded-lg border border-border bg-card px-4 py-[14px]"
+	class="grid min-w-0 content-start gap-2.5 rounded-lg border border-border bg-card px-4 py-3.5"
 	aria-labelledby="tasking-equipment-heading"
 >
 	<div class="flex flex-wrap items-baseline gap-x-2.5">
 		<h2 id="tasking-equipment-heading" class="font-heading text-xl leading-6 font-semibold">Equipment</h2>
-		<span class={['font-mono text-[13px] font-semibold tabular-nums', summary.tone]} aria-live="polite">
+		<span class={['font-mono text-xs font-semibold tabular-nums', summary.tone]} aria-live="polite">
 			{summary.text}
 		</span>
 	</div>
@@ -347,7 +347,7 @@
 						{@const back = item.returnedQuantity ?? 0}
 						{@const active = returning ? canReturn : canEdit}
 						{@const unsecured = returning && item.securedQuantity === 0}
-						<div class="flex min-h-7 items-center gap-[10px]">
+						<div class="flex min-h-7 items-center gap-2.5">
 							{#if unsecured}
 								<span class="size-4 shrink-0" aria-hidden="true"></span>
 								<span class="min-w-0 flex-1 text-sm text-muted-foreground wrap-anywhere">{item.name}</span>
@@ -355,13 +355,6 @@
 							{:else}
 								<Checkbox
 									id={checkId}
-									class={[
-										!active && 'disabled:cursor-default disabled:opacity-100',
-										!returning && state !== 'ready' && blocked && 'border-danger',
-										!returning && state === 'partial' && !blocked && 'border-accent'
-									]
-										.filter(Boolean)
-										.join(' ')}
 									checked={returning ? isReturned(item) : state === 'ready'}
 									disabled={!active || writes.saving.pending}
 									onCheckedChange={(checked) => (returning ? giveBack(item, checked) : secure(item, checked))}
@@ -376,7 +369,12 @@
 										{item.securedQuantity} of {item.quantity} secured
 									</span>
 								{:else}
-									<span class="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+									<span
+										class={[
+											'shrink-0 font-mono text-xs tabular-nums',
+											!returning && blocked ? 'text-danger-foreground' : 'text-muted-foreground'
+										]}
+									>
 										× {returning ? item.securedQuantity : item.quantity}
 									</span>
 								{/if}
@@ -407,7 +405,7 @@
 			{/each}
 		</ul>
 	{:else if !canEdit}
-		<p class="m-0 text-[13px] text-muted-foreground">Nothing to bring.</p>
+		<p class="m-0 text-sm text-muted-foreground">Nothing to bring.</p>
 	{/if}
 
 	{#if canEdit && addOpen}
@@ -455,12 +453,7 @@
 			</div>
 		</form>
 	{:else if canEdit && !full}
-		<Button
-			variant="ghost"
-			size="sm"
-			class="-ml-2 justify-self-start text-muted-foreground"
-			onclick={() => (addOpen = true)}
-		>
+		<Button variant="ghost" size="sm" class="-ml-2 justify-self-start" onclick={() => (addOpen = true)}>
 			<Plus data-icon="inline-start" aria-hidden="true" />Add equipment
 		</Button>
 	{/if}

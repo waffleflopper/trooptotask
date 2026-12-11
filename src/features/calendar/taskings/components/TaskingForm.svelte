@@ -266,7 +266,7 @@
 </script>
 
 {#snippet adder(label: string, onclick: () => void)}
-	<Button variant="ghost" class="-mx-1.5 px-1.5" {onclick}>
+	<Button variant="ghost" size="sm" {onclick}>
 		<Plus data-icon="inline-start" class="size-3" />{label}
 	</Button>
 {/snippet}
@@ -284,247 +284,244 @@
 		save();
 	}}
 >
-	<AppDialog.Body class="grid content-start gap-4.5">
-		{#if saveError}
-			<Alert.Root variant="destructive" {@attach (alert) => alert.scrollIntoView({ block: 'nearest' })}>
-				<Alert.Title>Not saved</Alert.Title>
-				<Alert.Description>{saveError}</Alert.Description>
-			</Alert.Root>
-		{/if}
-		<fieldset class="contents" disabled={saving.pending}>
-			<Field.Root>
-				<Field.Label for="tasking-title">Required outcome</Field.Label>
-				<Input
-					id="tasking-title"
-					autocomplete="off"
-					placeholder="e.g., Provide four trauma-lane medics"
-					bind:value={form.title}
-				/>
-				{#if problems.title}<Field.Error>{problems.title}</Field.Error>{/if}
-			</Field.Root>
-
-			<Field.Root>
-				{#if linkedEvent}
-					<Field.Title id="tasking-event-label">Event</Field.Title>
-					<div
-						class="flex min-h-9 items-center justify-between gap-2 rounded-md border bg-muted py-1 pr-1.5 pl-3"
-						aria-labelledby="tasking-event-label"
-						role="group"
-					>
-						<span class="flex min-w-0 flex-wrap items-baseline gap-x-2">
-							<span class="truncate text-sm font-medium">{linkedEvent.title}</span>
-							<span class="font-mono text-xs text-muted-foreground">{eventDateRange(linkedEvent)}</span>
-						</span>
-						<Button
-							variant="ghost"
-							size="sm"
-							class="text-muted-foreground"
-							onclick={async () => {
-								form.eventId = '';
-								await tick();
-								document.getElementById('tasking-event')?.focus();
-							}}
-						>
-							<X data-icon="inline-start" />Make standalone
-						</Button>
-					</div>
-				{:else}
-					<Field.Label for="tasking-event">Event</Field.Label>
-					<Select.Root type="single" bind:value={form.eventId}>
-						<Select.Trigger id="tasking-event" class="w-full">
-							<span class="text-muted-foreground">Standalone, not under an event</span>
-						</Select.Trigger>
-						<Select.Content>
-							{#each eventOptions as event (event.id)}
-								<Select.Item value={event.id} label={`${event.title} · ${eventDateRange(event)}`} />
-							{/each}
-						</Select.Content>
-					</Select.Root>
-				{/if}
-				{#if problems.eventId}<Field.Error>{problems.eventId}</Field.Error>{/if}
-			</Field.Root>
-
-			<Field.Root>
-				<Field.Title id="tasking-owner">Who is responsible?</Field.Title>
-				<RadioGroup.Root
-					aria-labelledby="tasking-owner"
-					aria-invalid={problems.responsibility ? true : undefined}
-					class="gap-2 sm:grid-cols-2"
-					disabled={rerouteLocked}
-					bind:value={() => form.owner, chooseOwner}
-				>
-					<RadioGroup.Card id="tasking-owner-group" value="group" title="A Group" disabled={rerouteLocked}>
-						<TreeSelect
-							id="tasking-group"
-							options={groupOptions}
-							value={form.groupId || null}
-							onValueChange={(groupId: string) => {
-								form.groupId = groupId;
-								form.owner = 'group';
-							}}
-							label="Group"
-							hideLabel
-							valueLabel={chosenGroup}
-							placeholder="Choose a Group"
-							searchPlaceholder="Find a Group"
-							disabled={rerouteLocked}
-							class="h-9 w-full justify-between"
-						/>
-					</RadioGroup.Card>
-					<RadioGroup.Card
-						id="tasking-owner-organization"
-						value="organization"
-						title="Unit level"
-						description={organizationWide
-							? `No single Group. Staffed from anyone in ${orgName}.`
-							: 'Only Unit-wide operators can choose this.'}
-						disabled={rerouteLocked || !organizationWide}
+	<AppDialog.Body>
+		<div class="grid content-start gap-4.5">
+			{#if saveError}
+				<Alert.Root variant="destructive" {@attach (alert) => alert.scrollIntoView({ block: 'nearest' })}>
+					<Alert.Title>Not saved</Alert.Title>
+					<Alert.Description>{saveError}</Alert.Description>
+				</Alert.Root>
+			{/if}
+			<fieldset class="contents" disabled={saving.pending}>
+				<Field.Root>
+					<Field.Label for="tasking-title">Required outcome</Field.Label>
+					<Input
+						id="tasking-title"
+						autocomplete="off"
+						placeholder="e.g., Provide four trauma-lane medics"
+						bind:value={form.title}
 					/>
-				</RadioGroup.Root>
-				{#if pickHint}
-					<p class="m-0 flex gap-2 rounded-md bg-info/8 px-3 py-2.5 text-[13px] leading-[18px]">
-						<Info class="mt-0.5 size-3.5 shrink-0 text-info" aria-hidden="true" />
-						{pickHint}
-					</p>
-				{/if}
-				{#if rerouteLocked}
-					<Field.Description>Only a Unit-wide operator can move responsibility.</Field.Description>
-				{/if}
-				{#if problems.responsibility}<Field.Error>{problems.responsibility}</Field.Error>{/if}
-			</Field.Root>
+					{#if problems.title}<Field.Error>{problems.title}</Field.Error>{/if}
+				</Field.Root>
 
-			<div class="grid gap-2.5">
-				<div class="grid gap-x-3 gap-y-4.5 sm:grid-cols-[180px_minmax(0,1fr)]">
-					<Field.Root>
-						<Field.Label for="tasking-suspense">Suspense</Field.Label>
-						<DatePicker id="tasking-suspense" bind:value={form.suspenseOn} placeholder="Choose a date" />
-						{#if problems.suspenseOn}<Field.Error>{problems.suspenseOn}</Field.Error>{/if}
-					</Field.Root>
-					<Field.Root>
-						<Field.Label for="tasking-committed">People committed</Field.Label>
-						<CommittedDatesField
-							id="tasking-committed"
-							startsOn={form.startsOn}
-							endsOn={form.endsOn}
-							reportTime={form.reportTime}
-							onChange={(next) => Object.assign(form, next)}
+				<Field.Root>
+					{#if linkedEvent}
+						<Field.Title id="tasking-event-label">Event</Field.Title>
+						<div
+							class="flex min-h-9 items-center justify-between gap-2 rounded-md border bg-muted py-1 pr-1.5 pl-3"
+							aria-labelledby="tasking-event-label"
+							role="group"
+						>
+							<span class="flex min-w-0 flex-wrap items-baseline gap-x-2">
+								<span class="truncate text-sm font-medium">{linkedEvent.title}</span>
+								<span class="font-mono text-xs text-muted-foreground">{eventDateRange(linkedEvent)}</span>
+							</span>
+							<Button
+								variant="ghost"
+								size="sm"
+								onclick={async () => {
+									form.eventId = '';
+									await tick();
+									document.getElementById('tasking-event')?.focus();
+								}}
+							>
+								<X data-icon="inline-start" />Make standalone
+							</Button>
+						</div>
+					{:else}
+						<Field.Label for="tasking-event">Event</Field.Label>
+						<Select.Root type="single" bind:value={form.eventId}>
+							<Select.Trigger id="tasking-event" class="w-full">
+								<span class="text-muted-foreground">Standalone, not under an event</span>
+							</Select.Trigger>
+							<Select.Content>
+								{#each eventOptions as event (event.id)}
+									<Select.Item value={event.id} label={`${event.title} · ${eventDateRange(event)}`} />
+								{/each}
+							</Select.Content>
+						</Select.Root>
+					{/if}
+					{#if problems.eventId}<Field.Error>{problems.eventId}</Field.Error>{/if}
+				</Field.Root>
+
+				<Field.Root>
+					<Field.Title id="tasking-owner">Who is responsible?</Field.Title>
+					<RadioGroup.Root
+						aria-labelledby="tasking-owner"
+						aria-invalid={problems.responsibility ? true : undefined}
+						class="sm:grid-cols-2"
+						disabled={rerouteLocked}
+						bind:value={() => form.owner, chooseOwner}
+					>
+						<RadioGroup.Card id="tasking-owner-group" value="group" title="A Group" disabled={rerouteLocked}>
+							<TreeSelect
+								id="tasking-group"
+								options={groupOptions}
+								value={form.groupId || null}
+								onValueChange={(groupId: string) => {
+									form.groupId = groupId;
+									form.owner = 'group';
+								}}
+								label="Group"
+								hideLabel
+								valueLabel={chosenGroup}
+								placeholder="Choose a Group"
+								searchPlaceholder="Find a Group"
+								disabled={rerouteLocked}
+								class="h-9 w-full justify-between"
+							/>
+						</RadioGroup.Card>
+						<RadioGroup.Card
+							id="tasking-owner-organization"
+							value="organization"
+							title="Unit level"
+							description={organizationWide
+								? `No single Group. Staffed from anyone in ${orgName}.`
+								: 'Only Unit-wide operators can choose this.'}
+							disabled={rerouteLocked || !organizationWide}
 						/>
-						{#if problems.execution}<Field.Error>{problems.execution}</Field.Error>{/if}
-						{#if problems['execution.reportTime']}<Field.Error>{problems['execution.reportTime']}</Field.Error>{/if}
-					</Field.Root>
-				</div>
-				<p class="m-0 text-[13px] leading-[18px] text-muted-foreground">
-					Suspense is when this outcome is due. Committed dates show on selected people's calendar rows and do not
-					change their availability.
-				</p>
-			</div>
-
-			<div class="grid gap-3 border-t pt-3.5">
-				<span
-					class="font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
-				>
-					Optional
-				</span>
-				<div class="grid grid-cols-[96px_minmax(0,1fr)] items-start gap-x-3 gap-y-3">
-					<Field.Title class="pt-2" id="tasking-people">People</Field.Title>
-					<Field.Root>
-						<div class="flex gap-3" role="group" aria-labelledby="tasking-people">
-							<Input
-								id="tasking-count"
-								aria-label="People needed"
-								inputmode="numeric"
-								autocomplete="off"
-								class="w-13 shrink-0 text-center font-mono font-semibold"
-								bind:value={form.count}
-							/>
-							<Input
-								id="tasking-qualifications"
-								aria-label="Qualifications"
-								autocomplete="off"
-								placeholder="Qualifications, e.g., 68W"
-								bind:value={form.qualifications}
-							/>
-						</div>
-						{#if problems['requirement.count']}<Field.Error>{problems['requirement.count']}</Field.Error>{/if}
-						{#if problems['requirement.qualifications']}
-							<Field.Error>{problems['requirement.qualifications']}</Field.Error>
-						{/if}
-					</Field.Root>
-
-					{#if !initial}
-						<Field.Title class="pt-2">Equipment</Field.Title>
-						<div class="grid justify-items-start gap-1.5">
-							{#each form.equipment as row, index (row.id)}
-								<Field.Root class="w-full">
-									<InputGroup.Root>
-										<InputGroup.Input
-											id="tasking-equipment-{row.id}"
-											aria-label="Equipment item {index + 1}"
-											autocomplete="off"
-											placeholder="e.g., M997 FLA ambulance"
-											bind:value={row.name}
-										/>
-										<InputGroup.Text aria-hidden="true" class="font-mono text-xs">×</InputGroup.Text>
-										<InputGroup.Input
-											aria-label="Quantity of item {index + 1}"
-											inputmode="numeric"
-											autocomplete="off"
-											class="w-10 flex-none pl-0 text-right font-mono text-xs"
-											bind:value={row.quantity}
-										/>
-									</InputGroup.Root>
-									{#if problems[row.id]}<Field.Error>{problems[row.id]}</Field.Error>{/if}
-								</Field.Root>
-							{/each}
-							{#if form.equipment.length < TASKING_LIST_LIMIT}
-								{@render adder('Add item', addEquipment)}
-							{/if}
-						</div>
+					</RadioGroup.Root>
+					{#if pickHint}
+						<p class="m-0 flex gap-2 rounded-md bg-info/8 px-3 py-2.5 text-sm leading-4.5">
+							<Info class="mt-0.5 size-3.5 shrink-0 text-info" aria-hidden="true" />
+							{pickHint}
+						</p>
 					{/if}
-
-					{#if form.checklist.length > 0}
-						<Field.Title class="pt-2">Checklist</Field.Title>
-						<div class="grid justify-items-start gap-1.5">
-							{#each form.checklist as row, index (row.id)}
-								<Field.Root class="w-full">
-									<Input
-										id="tasking-checklist-{row.id}"
-										aria-label="Checklist item {index + 1}"
-										autocomplete="off"
-										placeholder="e.g., Vehicle dispatched"
-										bind:value={row.label}
-									/>
-									{#if problems[row.id]}<Field.Error>{problems[row.id]}</Field.Error>{/if}
-								</Field.Root>
-							{/each}
-							{#if form.checklist.length < TASKING_LIST_LIMIT}
-								{@render adder('Add item', addChecklist)}
-							{/if}
-						</div>
+					{#if rerouteLocked}
+						<Field.Description>Only a Unit-wide operator can move responsibility.</Field.Description>
 					{/if}
+					{#if problems.responsibility}<Field.Error>{problems.responsibility}</Field.Error>{/if}
+				</Field.Root>
 
-					{#if instructionsShown}
-						<Field.Label for="tasking-instructions" class="pt-2">Instructions</Field.Label>
+				<div class="grid gap-2.5">
+					<div class="grid gap-x-3 gap-y-4.5 sm:grid-cols-[180px_minmax(0,1fr)]">
 						<Field.Root>
-							<Textarea id="tasking-instructions" rows={4} bind:value={form.instructions} />
-							{#if problems.instructions}<Field.Error>{problems.instructions}</Field.Error>{/if}
+							<Field.Label for="tasking-suspense">Suspense</Field.Label>
+							<DatePicker id="tasking-suspense" bind:value={form.suspenseOn} placeholder="Choose a date" />
+							{#if problems.suspenseOn}<Field.Error>{problems.suspenseOn}</Field.Error>{/if}
 						</Field.Root>
-					{/if}
-
-					{#if (!initial && form.checklist.length === 0) || !instructionsShown}
-						<div class="col-start-2 flex flex-wrap gap-x-5">
-							{#if !initial && form.checklist.length === 0}{@render adder('Checklist', addChecklist)}{/if}
-							{#if !instructionsShown}{@render adder('Instructions', showInstructions)}{/if}
-						</div>
-					{/if}
+						<Field.Root>
+							<Field.Label for="tasking-committed">People committed</Field.Label>
+							<CommittedDatesField
+								id="tasking-committed"
+								startsOn={form.startsOn}
+								endsOn={form.endsOn}
+								reportTime={form.reportTime}
+								onChange={(next) => Object.assign(form, next)}
+							/>
+							{#if problems.execution}<Field.Error>{problems.execution}</Field.Error>{/if}
+							{#if problems['execution.reportTime']}<Field.Error>{problems['execution.reportTime']}</Field.Error>{/if}
+						</Field.Root>
+					</div>
+					<p class="m-0 text-sm leading-4.5 text-muted-foreground">
+						Suspense is when this outcome is due. Committed dates show on selected people's calendar rows and do not
+						change their availability.
+					</p>
 				</div>
-			</div>
-		</fieldset>
+
+				<div class="grid gap-3 border-t pt-3.5">
+					<span class="eyebrow"> Optional </span>
+					<div class="grid grid-cols-[96px_minmax(0,1fr)] items-start gap-x-3 gap-y-3">
+						<div class="pt-2"><Field.Title id="tasking-people">People</Field.Title></div>
+						<Field.Root>
+							<div class="flex gap-3" role="group" aria-labelledby="tasking-people">
+								<Input
+									id="tasking-count"
+									aria-label="People needed"
+									inputmode="numeric"
+									autocomplete="off"
+									class="w-13 shrink-0 text-center"
+									bind:value={form.count}
+								/>
+								<Input
+									id="tasking-qualifications"
+									aria-label="Qualifications"
+									autocomplete="off"
+									placeholder="Qualifications, e.g., 68W"
+									bind:value={form.qualifications}
+								/>
+							</div>
+							{#if problems['requirement.count']}<Field.Error>{problems['requirement.count']}</Field.Error>{/if}
+							{#if problems['requirement.qualifications']}
+								<Field.Error>{problems['requirement.qualifications']}</Field.Error>
+							{/if}
+						</Field.Root>
+
+						{#if !initial}
+							<div class="pt-2"><Field.Title>Equipment</Field.Title></div>
+							<div class="grid justify-items-start gap-1.5">
+								{#each form.equipment as row, index (row.id)}
+									<Field.Root class="w-full">
+										<InputGroup.Root>
+											<InputGroup.Input
+												id="tasking-equipment-{row.id}"
+												aria-label="Equipment item {index + 1}"
+												autocomplete="off"
+												placeholder="e.g., M997 FLA ambulance"
+												bind:value={row.name}
+											/>
+											<InputGroup.Text aria-hidden="true">×</InputGroup.Text>
+											<InputGroup.Input
+												aria-label="Quantity of item {index + 1}"
+												inputmode="numeric"
+												autocomplete="off"
+												class="w-10 flex-none text-right"
+												bind:value={row.quantity}
+											/>
+										</InputGroup.Root>
+										{#if problems[row.id]}<Field.Error>{problems[row.id]}</Field.Error>{/if}
+									</Field.Root>
+								{/each}
+								{#if form.equipment.length < TASKING_LIST_LIMIT}
+									{@render adder('Add item', addEquipment)}
+								{/if}
+							</div>
+						{/if}
+
+						{#if form.checklist.length > 0}
+							<div class="pt-2"><Field.Title>Checklist</Field.Title></div>
+							<div class="grid justify-items-start gap-1.5">
+								{#each form.checklist as row, index (row.id)}
+									<Field.Root class="w-full">
+										<Input
+											id="tasking-checklist-{row.id}"
+											aria-label="Checklist item {index + 1}"
+											autocomplete="off"
+											placeholder="e.g., Vehicle dispatched"
+											bind:value={row.label}
+										/>
+										{#if problems[row.id]}<Field.Error>{problems[row.id]}</Field.Error>{/if}
+									</Field.Root>
+								{/each}
+								{#if form.checklist.length < TASKING_LIST_LIMIT}
+									{@render adder('Add item', addChecklist)}
+								{/if}
+							</div>
+						{/if}
+
+						{#if instructionsShown}
+							<div class="pt-2"><Field.Label for="tasking-instructions">Instructions</Field.Label></div>
+							<Field.Root>
+								<Textarea id="tasking-instructions" rows={4} bind:value={form.instructions} />
+								{#if problems.instructions}<Field.Error>{problems.instructions}</Field.Error>{/if}
+							</Field.Root>
+						{/if}
+
+						{#if (!initial && form.checklist.length === 0) || !instructionsShown}
+							<div class="col-start-2 flex flex-wrap gap-x-5">
+								{#if !initial && form.checklist.length === 0}{@render adder('Checklist', addChecklist)}{/if}
+								{#if !instructionsShown}{@render adder('Instructions', showInstructions)}{/if}
+							</div>
+						{/if}
+					</div>
+				</div>
+			</fieldset>
+		</div>
 	</AppDialog.Body>
 </form>
 <AppDialog.Footer>
 	{#if !initial}
-		<p class="m-0 min-w-0 text-[13px] leading-[18px] text-muted-foreground sm:flex-1">
+		<p class="m-0 min-w-0 text-sm leading-4.5 text-muted-foreground sm:flex-1">
 			Starts as Open. People can be picked now or later.
 		</p>
 	{/if}

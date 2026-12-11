@@ -137,10 +137,10 @@
 	}
 </script>
 
-<div class="mx-auto flex max-w-[1600px] min-w-0 flex-col gap-4 px-4 py-4 sm:px-6 sm:pb-6" data-da6-setup>
+<div class="mx-auto flex max-w-400 min-w-0 flex-col gap-4 px-4 py-4 sm:px-6 sm:pb-6" data-da6-setup>
 	{#snippet aside()}
 		{#if !setup}
-			<Skeleton class="h-8 w-64 rounded-lg" aria-hidden="true" />
+			<Skeleton class="h-8 w-64" aria-hidden="true" />
 		{:else if form && editable}
 			<Button variant="outline" size="sm" disabled={saving.pending} onclick={leave}>
 				{form.numbers.length ? 'Cancel' : 'Skip, start everyone even'}
@@ -163,29 +163,27 @@
 	{#if !setup}
 		<div class="grid gap-3" role="status" aria-live="polite">
 			<p class="sr-only">Loading the DA 6</p>
-			<Skeleton class="h-20 w-full rounded-lg" aria-hidden="true" />
-			<Skeleton class="h-96 w-full rounded-lg" aria-hidden="true" />
+			<Skeleton class="h-20 w-full" aria-hidden="true" />
+			<Skeleton class="h-96 w-full" aria-hidden="true" />
 		</div>
 	{:else if !form}
-		<Empty.Root class="min-h-64 border bg-card">
+		<Empty.Root class="min-h-64">
 			<Empty.Header>
 				<h2 class="text-xl font-semibold">No open DA 6</h2>
 				<Empty.Description>{setup.roster.name} has no open form to copy numbers into.</Empty.Description>
 			</Empty.Header>
 		</Empty.Root>
 	{:else}
-		<Alert.Root variant="warning" role="note" class="gap-1 px-4 py-3">
+		<Alert.Root variant="warning" role="note">
 			{#if editable}
-				<Alert.Title class="font-semibold"
-					>Carrying over a paper DA 6? Copy the last numbers into the first columns.</Alert.Title
-				>
+				<Alert.Title>Carrying over a paper DA 6? Copy the last numbers into the first columns.</Alert.Title>
 				<Alert.Description>
 					Names are in the same order as your paper form, so you can read straight down it. Tab moves down the column.
 					Blank boxes start at the roster's lowest number. You can change these until the first {shortName} on this roster
 					is pulled. After that they're part of the record.
 				</Alert.Description>
 			{:else}
-				<Alert.Title class="font-semibold">These starting numbers are part of the record.</Alert.Title>
+				<Alert.Title>These starting numbers are part of the record.</Alert.Title>
 				<Alert.Description>
 					{form.state === 'carried'
 						? 'This DA 6 carried everyone’s count over from the last form when the roster rules changed. Carried numbers don’t change.'
@@ -206,10 +204,7 @@
 			aria-label={`DA 6 starting numbers, ${setup.roster.name}`}
 		>
 			<Da6Fields {fields} />
-			<Table.Root
-				scrollRegionLabel={`${setup.roster.name} starting numbers`}
-				class="w-max min-w-full border-separate border-spacing-0 text-sm"
-			>
+			<Table.Root scrollRegionLabel={`${setup.roster.name} starting numbers`} class="w-max min-w-full">
 				<caption class="sr-only">
 					Each person's number going into the first duty day on each count. A blank box starts at the roster's lowest
 					number.
@@ -218,13 +213,13 @@
 					<tr>
 						<th
 							scope="col"
-							class="sticky left-0 z-20 w-14 min-w-14 border-b border-b-foreground bg-card px-2 pb-1.5 text-left align-bottom font-mono text-[10px] font-semibold tracking-[0.08em] text-muted-foreground uppercase"
+							class="sticky left-0 z-20 w-14 min-w-14 border-b border-b-foreground bg-card px-2 pb-1.5 text-left align-bottom eyebrow font-semibold"
 						>
 							Grade
 						</th>
 						<th
 							scope="col"
-							class="sticky left-14 z-20 w-32 min-w-32 border-r border-b border-b-foreground bg-card px-2 pb-1.5 text-left align-bottom font-mono text-[10px] font-semibold tracking-[0.08em] text-muted-foreground uppercase"
+							class="sticky left-14 z-20 w-32 min-w-32 border-r border-b border-b-foreground bg-card px-2 pb-1.5 text-left align-bottom eyebrow font-semibold"
 						>
 							Name
 						</th>
@@ -237,7 +232,7 @@
 									column.track === 'weekend' && 'text-destructive-text'
 								)}
 							>
-								<span class="block text-[10px] uppercase">{weekdayShort(column.date)}</span>
+								<span class="block text-xs uppercase">{weekdayShort(column.date)}</span>
 								<span class="font-heading text-sm font-semibold">{dayOfMonth(column.date)}</span>
 								<span class="sr-only">
 									{formatDayMonth(column.date)}, {column.track === 'weekend'
@@ -250,7 +245,7 @@
 						{/each}
 						<th
 							scope="col"
-							class="min-w-48 border-b border-b-foreground bg-[repeating-linear-gradient(to_right,transparent_0,transparent_calc(2.25rem-1px),var(--border)_calc(2.25rem-1px),var(--border)_2.25rem)] px-3 pb-1.5 text-left align-bottom font-mono text-[10px] font-normal tracking-[0.08em] text-muted-foreground uppercase"
+							class="min-w-48 border-b border-b-foreground bg-[repeating-linear-gradient(to_right,transparent_0,transparent_calc(2.25rem-1px),var(--border)_calc(2.25rem-1px),var(--border)_2.25rem)] px-3 pb-1.5 text-left align-bottom eyebrow font-normal"
 						>
 							{rest ? `${rest} · ` : ''}Fills in as duty is pulled
 						</th>
@@ -261,7 +256,7 @@
 						<tr>
 							<th
 								scope="row"
-								class="sticky left-0 z-10 border-b bg-card px-2 text-left font-mono text-[11px] font-normal text-muted-foreground"
+								class="sticky left-0 z-10 border-b bg-card px-2 text-left font-mono text-xs font-normal text-muted-foreground"
 							>
 								{person.rank}
 							</th>
@@ -283,10 +278,7 @@
 											inputmode="numeric"
 											autocomplete="off"
 											maxlength={4}
-											class={cn(
-												'mx-auto h-7 w-11 px-1 text-center font-mono tabular-nums',
-												column.track === 'weekend' && 'text-destructive-text'
-											)}
+											class="mx-auto h-7 w-16 text-center"
 											aria-label={`${personShortName(person)}, ${TRACK_LABEL[column.track]}starting number`}
 											value={values[key] ?? ''}
 											oninput={(event) => {
@@ -322,8 +314,8 @@
 						</p>
 					{/if}
 				</div>
-				<div class="min-w-0 lg:max-w-[50%]">
-					<h3 class="font-mono text-[10px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">Remarks</h3>
+				<div class="min-w-0 lg:max-w-1/2">
+					<h3 class="eyebrow font-semibold">Remarks</h3>
 					{#if form.remarks.length}
 						<ol class="text-sm">
 							{#each form.remarks as remark, index (index)}

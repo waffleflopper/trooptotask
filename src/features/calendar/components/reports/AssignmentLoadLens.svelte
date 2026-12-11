@@ -118,12 +118,12 @@
 		<div class="flex flex-col gap-10">
 			<div class="grid gap-12 lg:grid-cols-[21.25rem_minmax(0,1fr)]">
 				<ReportWorkspace.Section variant="briefing" title="Bottom line">
-					<div class="min-h-[24.7rem] lg:min-h-[26.325rem]">
+					<div class="min-h-99 lg:min-h-105">
 						{#if report && range}
 							<AssignmentLoadBottomLine {report} start={range.start} end={range.end} />
 						{:else}
 							<div class="space-y-6" aria-hidden="true">
-								<Skeleton class="h-[88px] w-56" />
+								<Skeleton class="h-12 w-40" />
 								<Skeleton class="h-24 w-full" />
 								<Skeleton class="h-36 w-full" />
 							</div>
@@ -132,11 +132,11 @@
 				</ReportWorkspace.Section>
 
 				<ReportWorkspace.Section variant="briefing" eyebrow="How · spread of each duty" title="How each duty is spread">
-					<div class="min-h-[14.35rem] md:min-h-[11.06rem] lg:min-h-[18rem]">
+					<div class="flex min-h-57.5 flex-col md:min-h-44.25 lg:min-h-72">
 						{#if report}
 							<AssignmentLoadDuties {report} />
 						{:else}
-							<Skeleton class="min-h-[inherit] w-full" aria-hidden="true" />
+							<Skeleton class="w-full flex-1" aria-hidden="true" />
 						{/if}
 					</div>
 				</ReportWorkspace.Section>

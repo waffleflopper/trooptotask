@@ -151,14 +151,14 @@
 </script>
 
 <section
-	class="grid min-w-0 content-start gap-[10px] rounded-lg border border-border bg-card px-4 py-[14px]"
+	class="grid min-w-0 content-start gap-2.5 rounded-lg border border-border bg-card px-4 py-3.5"
 	aria-labelledby="tasking-checklist-heading"
 >
 	<div class="flex flex-wrap items-baseline gap-x-2.5">
 		<h2 id="tasking-checklist-heading" class="font-heading text-xl leading-6 font-semibold">Checklist</h2>
 		<span
 			class={[
-				'font-mono text-[13px] tabular-nums',
+				'font-mono text-xs tabular-nums',
 				progress && progress.done === progress.total ? 'font-semibold text-success-foreground' : 'text-muted-foreground'
 			]}
 			aria-live="polite"
@@ -208,10 +208,9 @@
 							</div>
 						</form>
 					{:else}
-						<div class="flex min-h-7 items-center gap-[10px]">
+						<div class="flex min-h-7 items-center gap-2.5">
 							<Checkbox
 								id={checkId}
-								class={canEdit ? undefined : 'disabled:cursor-default disabled:opacity-100'}
 								disabled={!canEdit || writes.saving.pending}
 								bind:checked={() => item.done, (done) => change(item, { done })}
 							/>
@@ -241,7 +240,7 @@
 			{/each}
 		</ul>
 	{:else if !canEdit}
-		<p class="m-0 text-[13px] text-muted-foreground">Nothing to check off.</p>
+		<p class="m-0 text-sm text-muted-foreground">Nothing to check off.</p>
 	{/if}
 
 	{#if canEdit && addOpen}
@@ -275,12 +274,7 @@
 			</div>
 		</form>
 	{:else if canEdit && !full}
-		<Button
-			variant="ghost"
-			size="sm"
-			class="-ml-2 justify-self-start text-muted-foreground"
-			onclick={() => (addOpen = true)}
-		>
+		<Button variant="ghost" size="sm" class="-ml-2 justify-self-start" onclick={() => (addOpen = true)}>
 			<Plus data-icon="inline-start" aria-hidden="true" />Add item
 		</Button>
 	{/if}

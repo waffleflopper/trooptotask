@@ -152,136 +152,132 @@
 				save();
 			}}
 		>
-			<AppDialog.Body class="grid content-start gap-4.5">
-				{#if saveError}
-					<Alert.Root variant="destructive" {@attach (alert) => alert.scrollIntoView({ block: 'nearest' })}>
-						<Alert.Title>Not saved</Alert.Title>
-						<Alert.Description>{saveError}</Alert.Description>
-					</Alert.Root>
-				{/if}
-				<fieldset class="contents" disabled={saving.pending}>
-					<Field.Root>
-						<Field.Label for="event-title">Title</Field.Label>
-						<Input id="event-title" autocomplete="off" bind:value={title} />
-						{#if problems.title}<Field.Error>{problems.title}</Field.Error>{/if}
-					</Field.Root>
-					<div class="grid gap-x-3 gap-y-4.5 sm:grid-cols-2">
+			<AppDialog.Body>
+				<div class="grid content-start gap-4.5">
+					{#if saveError}
+						<Alert.Root variant="destructive" {@attach (alert) => alert.scrollIntoView({ block: 'nearest' })}>
+							<Alert.Title>Not saved</Alert.Title>
+							<Alert.Description>{saveError}</Alert.Description>
+						</Alert.Root>
+					{/if}
+					<fieldset class="contents" disabled={saving.pending}>
 						<Field.Root>
-							<Field.Label for="event-starts-on">Starts</Field.Label>
-							<DatePicker id="event-starts-on" bind:value={() => startsOn, chooseStart} placeholder="Choose a date" />
-							{#if problems.startsOn}<Field.Error>{problems.startsOn}</Field.Error>{/if}
+							<Field.Label for="event-title">Title</Field.Label>
+							<Input id="event-title" autocomplete="off" bind:value={title} />
+							{#if problems.title}<Field.Error>{problems.title}</Field.Error>{/if}
 						</Field.Root>
-						<Field.Root>
-							<Field.Label for="event-ends-on">Ends</Field.Label>
-							<DatePicker id="event-ends-on" bind:value={endsOn} placeholder="Choose a date" />
-							{#if problems.endsOn}<Field.Error>{problems.endsOn}</Field.Error>{/if}
-						</Field.Root>
-					</div>
-					<div class="grid gap-2">
-						<Field.Title id="event-host">Who is running it?</Field.Title>
-						<RadioGroup.Root
-							aria-labelledby="event-host"
-							class="gap-2 sm:grid-cols-2"
-							bind:value={
-								() => hostKind,
-								(value) => {
-									if (value === 'organization' || value === 'external') hostKind = value;
+						<div class="grid gap-x-3 gap-y-4.5 sm:grid-cols-2">
+							<Field.Root>
+								<Field.Label for="event-starts-on">Starts</Field.Label>
+								<DatePicker id="event-starts-on" bind:value={() => startsOn, chooseStart} placeholder="Choose a date" />
+								{#if problems.startsOn}<Field.Error>{problems.startsOn}</Field.Error>{/if}
+							</Field.Root>
+							<Field.Root>
+								<Field.Label for="event-ends-on">Ends</Field.Label>
+								<DatePicker id="event-ends-on" bind:value={endsOn} placeholder="Choose a date" />
+								{#if problems.endsOn}<Field.Error>{problems.endsOn}</Field.Error>{/if}
+							</Field.Root>
+						</div>
+						<div class="grid gap-2">
+							<Field.Title id="event-host">Who is running it?</Field.Title>
+							<RadioGroup.Root
+								aria-labelledby="event-host"
+								class="sm:grid-cols-2"
+								bind:value={
+									() => hostKind,
+									(value) => {
+										if (value === 'organization' || value === 'external') hostKind = value;
+									}
 								}
-							}
-						>
-							<RadioGroup.Card
-								id="event-host-organization"
-								value="organization"
-								title="We are hosting"
-								description={`${orgName ?? 'This unit'} runs it`}
-							/>
-							<RadioGroup.Card
-								id="event-host-external"
-								value="external"
-								title="Another unit"
-								description="Tracked here for awareness and taskings"
-							/>
-						</RadioGroup.Root>
-						{#if hostKind === 'external'}
-							<div class="grid gap-3 rounded-md bg-muted p-3 sm:grid-cols-2">
-								<Field.Root>
-									<Field.Label for="event-host-name" class="text-[13px]">Hosting unit</Field.Label>
-									<Input id="event-host-name" autocomplete="off" placeholder="e.g., 1-1 BN" bind:value={hostName} />
-									{#if problems['host.name']}<Field.Error>{problems['host.name']}</Field.Error>{/if}
-								</Field.Root>
-								<Field.Root>
-									<Field.Label for="event-source" class="text-[13px]">Source reference</Field.Label>
-									<Input
-										id="event-source"
-										autocomplete="off"
-										placeholder="e.g., BN FRAGO 27-012"
-										bind:value={sourceReference}
-									/>
-									{#if problems.sourceReference}<Field.Error>{problems.sourceReference}</Field.Error>{/if}
-								</Field.Root>
-							</div>
-						{/if}
-					</div>
-					<Field.Root>
-						<Field.Label for="event-coordinator">Coordinator</Field.Label>
-						<CoordinatorField
-							id="event-coordinator"
-							value={coordinatorUserId}
-							options={memberOptions}
-							{currentUserId}
-							onChange={(userId) => (coordinatorUserId = userId)}
-						/>
-						<Field.Description>
-							The member who owns the requirement. People sent are chosen on each tasking.
-						</Field.Description>
-					</Field.Root>
-					{#if legacySource && hostKind === 'organization'}
-						<Field.Root>
-							<Field.Label for="event-source">Source reference</Field.Label>
-							<Input id="event-source" autocomplete="off" bind:value={sourceReference} />
-							{#if problems.sourceReference}<Field.Error>{problems.sourceReference}</Field.Error>{/if}
-						</Field.Root>
-					{/if}
-					{#if shown.location}
-						<Field.Root>
-							<Field.Label for="event-location">Location</Field.Label>
-							<Input id="event-location" autocomplete="off" bind:value={location} />
-							{#if problems.location}<Field.Error>{problems.location}</Field.Error>{/if}
-						</Field.Root>
-					{/if}
-					{#if shown.description}
-						<Field.Root>
-							<Field.Label for="event-description">Description</Field.Label>
-							<Textarea id="event-description" rows={4} bind:value={description} />
-							{#if problems.description}<Field.Error>{problems.description}</Field.Error>{/if}
-						</Field.Root>
-					{/if}
-					{#if !shown.location || !shown.description}
-						<div class="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
-							<span
-								class="mr-2 font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
 							>
-								Optional
-							</span>
-							{#if !shown.location}
-								<Button variant="ghost" class="-mx-1.5 px-1.5" onclick={() => void reveal('location')}>
-									<Plus data-icon="inline-start" class="size-3" />Location
-								</Button>
-							{/if}
-							{#if !shown.description}
-								<Button variant="ghost" class="-mx-1.5 px-1.5" onclick={() => void reveal('description')}>
-									<Plus data-icon="inline-start" class="size-3" />Description
-								</Button>
+								<RadioGroup.Card
+									id="event-host-organization"
+									value="organization"
+									title="We are hosting"
+									description={`${orgName ?? 'This unit'} runs it`}
+								/>
+								<RadioGroup.Card
+									id="event-host-external"
+									value="external"
+									title="Another unit"
+									description="Tracked here for awareness and taskings"
+								/>
+							</RadioGroup.Root>
+							{#if hostKind === 'external'}
+								<div class="grid gap-3 rounded-md bg-muted p-3 sm:grid-cols-2">
+									<Field.Root>
+										<Field.Label for="event-host-name">Hosting unit</Field.Label>
+										<Input id="event-host-name" autocomplete="off" placeholder="e.g., 1-1 BN" bind:value={hostName} />
+										{#if problems['host.name']}<Field.Error>{problems['host.name']}</Field.Error>{/if}
+									</Field.Root>
+									<Field.Root>
+										<Field.Label for="event-source">Source reference</Field.Label>
+										<Input
+											id="event-source"
+											autocomplete="off"
+											placeholder="e.g., BN FRAGO 27-012"
+											bind:value={sourceReference}
+										/>
+										{#if problems.sourceReference}<Field.Error>{problems.sourceReference}</Field.Error>{/if}
+									</Field.Root>
+								</div>
 							{/if}
 						</div>
-					{/if}
-				</fieldset>
+						<Field.Root>
+							<Field.Label for="event-coordinator">Coordinator</Field.Label>
+							<CoordinatorField
+								id="event-coordinator"
+								value={coordinatorUserId}
+								options={memberOptions}
+								{currentUserId}
+								onChange={(userId) => (coordinatorUserId = userId)}
+							/>
+							<Field.Description>
+								The member who owns the requirement. People sent are chosen on each tasking.
+							</Field.Description>
+						</Field.Root>
+						{#if legacySource && hostKind === 'organization'}
+							<Field.Root>
+								<Field.Label for="event-source">Source reference</Field.Label>
+								<Input id="event-source" autocomplete="off" bind:value={sourceReference} />
+								{#if problems.sourceReference}<Field.Error>{problems.sourceReference}</Field.Error>{/if}
+							</Field.Root>
+						{/if}
+						{#if shown.location}
+							<Field.Root>
+								<Field.Label for="event-location">Location</Field.Label>
+								<Input id="event-location" autocomplete="off" bind:value={location} />
+								{#if problems.location}<Field.Error>{problems.location}</Field.Error>{/if}
+							</Field.Root>
+						{/if}
+						{#if shown.description}
+							<Field.Root>
+								<Field.Label for="event-description">Description</Field.Label>
+								<Textarea id="event-description" rows={4} bind:value={description} />
+								{#if problems.description}<Field.Error>{problems.description}</Field.Error>{/if}
+							</Field.Root>
+						{/if}
+						{#if !shown.location || !shown.description}
+							<div class="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
+								<span class="mr-2 eyebrow"> Optional </span>
+								{#if !shown.location}
+									<Button variant="ghost" size="sm" onclick={() => void reveal('location')}>
+										<Plus data-icon="inline-start" class="size-3" />Location
+									</Button>
+								{/if}
+								{#if !shown.description}
+									<Button variant="ghost" size="sm" onclick={() => void reveal('description')}>
+										<Plus data-icon="inline-start" class="size-3" />Description
+									</Button>
+								{/if}
+							</div>
+						{/if}
+					</fieldset>
+				</div>
 			</AppDialog.Body>
 		</form>
 		<AppDialog.Footer>
-			<p class="m-0 min-w-0 text-[13px] leading-[18px] text-muted-foreground sm:flex-1">
-				Does not mark anyone unavailable.
-			</p>
+			<p class="m-0 min-w-0 text-sm leading-4.5 text-muted-foreground sm:flex-1">Does not mark anyone unavailable.</p>
 			<Button variant="ghost" onclick={onClose} disabled={saving.pending}>Cancel</Button>
 			{#if offerTasking && !initial}
 				<Button variant="outline" onclick={() => save('add-tasking')} disabled={saving.pending}>

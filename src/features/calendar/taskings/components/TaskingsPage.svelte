@@ -284,15 +284,15 @@
 						data-sveltekit-reset="false"
 						aria-current={current ? 'page' : undefined}
 						class={[
-							'inline-flex h-[30px] items-center gap-2 rounded-full px-3 text-[13px] font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+							'inline-flex h-7.5 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
 							current ? 'bg-foreground text-background' : CHIP_TONE[chip.tone]
 						]}
 					>
 						{chip.label}
 						{#if chip.count === null}
-							<Skeleton class="h-3 w-[2ch]" aria-hidden="true" />
+							<Skeleton class="h-3 w-4" aria-hidden="true" />
 						{:else if chip.count !== undefined}
-							<span class="min-w-[1ch] font-mono text-xs font-semibold tabular-nums">
+							<span class="min-w-2 font-mono text-xs font-semibold tabular-nums">
 								{chip.count}
 							</span>
 						{/if}
@@ -308,7 +308,7 @@
 			<div class="overflow-hidden rounded-lg border border-border" role="status" aria-label="Loading taskings">
 				<div class="h-9 border-b border-border bg-muted"></div>
 				{#each [0, 1, 2, 3, 4] as placeholder (placeholder)}
-					<div class="flex h-[54px] items-center gap-3 border-b border-border px-3.5 last:border-b-0">
+					<div class="flex h-13.5 items-center gap-3 border-b border-border px-3.5 last:border-b-0">
 						<Skeleton class="h-5 w-20 shrink-0" />
 						<div class="grid min-w-0 grow gap-1">
 							<Skeleton class="h-4 w-2/3" />
@@ -321,7 +321,7 @@
 		{:else if loaded === 'failed'}
 			<EventLoadFailed title="Taskings could not be loaded" />
 		{:else if shown.length === 0}
-			<Empty.Root class="rounded-lg border">
+			<Empty.Root>
 				<Empty.Media variant="icon"><ClipboardList /></Empty.Media>
 				<Empty.Header>
 					<Empty.Title

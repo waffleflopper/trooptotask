@@ -23,7 +23,7 @@
 <div class="@container">
 	<div class="overflow-hidden rounded-lg border border-border bg-card">
 		<div
-			class="hidden h-9 items-center gap-3 border-b border-border bg-muted px-3.5 font-mono text-[11px] leading-[14px] font-medium tracking-[0.08em] text-muted-foreground uppercase @min-[56rem]:grid @min-[56rem]:grid-cols-[104px_minmax(0,1fr)_130px_120px_120px_150px_16px]"
+			class="hidden h-9 items-center gap-3 border-b border-border bg-muted px-3.5 eyebrow @min-[56rem]:grid @min-[56rem]:grid-cols-[104px_minmax(0,1fr)_130px_120px_120px_150px_16px]"
 			aria-hidden="true"
 		>
 			<span>Status</span>
@@ -44,7 +44,7 @@
 				<li class="border-b border-border last:border-b-0">
 					<a
 						href={`${taskingsHref}/${tasking.id}`}
-						class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-3.5 py-3 transition-colors hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset @min-[56rem]:h-[54px] @min-[56rem]:grid-cols-[104px_minmax(0,1fr)_130px_120px_120px_150px_16px] @min-[56rem]:py-0"
+						class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-3.5 py-3 transition-colors hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset @min-[56rem]:h-13.5 @min-[56rem]:grid-cols-[104px_minmax(0,1fr)_130px_120px_120px_150px_16px] @min-[56rem]:py-0"
 					>
 						<span
 							class="col-start-2 row-start-1 flex justify-self-end @min-[56rem]:col-start-auto @min-[56rem]:row-start-auto @min-[56rem]:justify-self-start"
@@ -54,7 +54,7 @@
 						<span
 							class="col-start-1 row-start-1 grid min-w-0 gap-0.5 @min-[56rem]:col-start-auto @min-[56rem]:row-start-auto"
 						>
-							<span class="truncate text-sm leading-[18px] font-semibold text-foreground">{tasking.title}</span>
+							<span class="truncate text-sm leading-4.5 font-semibold text-foreground">{tasking.title}</span>
 							<span class="truncate font-mono text-xs text-muted-foreground"
 								>{eventRelation(tasking.event, fact?.eventRelation)}</span
 							>
@@ -63,14 +63,14 @@
 							<span class="flex min-w-0">
 								<ResponsibilityPill responsibility={tasking.responsibility} {groups} />
 							</span>
-							<span class="flex items-center gap-1.5 font-mono text-[13px]">
+							<span class="flex items-center gap-1.5 font-mono text-xs">
 								<span class="text-muted-foreground @min-[56rem]:sr-only">People</span>
 								<span class={[TONE_TEXT[people.tone], people.tone !== 'muted' && 'font-medium']}>{people.text}</span>
 								{#if fact && fact.conflicts > 0}
 									<ConflictMarker people={fact.conflicts} />
 								{/if}
 							</span>
-							<span class="flex items-center gap-1.5 font-mono text-[13px]">
+							<span class="flex items-center gap-1.5 font-mono text-xs">
 								<span class="text-muted-foreground @min-[56rem]:sr-only">Equipment</span>
 								<span class={[TONE_TEXT[equipment.tone], equipment.tone === 'danger' && 'font-medium']}>
 									{equipment.text}

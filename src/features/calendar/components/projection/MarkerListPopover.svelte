@@ -23,13 +23,14 @@
 </script>
 
 <Popover.Root>
-	<Popover.Trigger class={className} aria-label={label}>{@render children()}</Popover.Trigger>
-	<Popover.Content
-		class="max-h-(--bits-popover-content-available-height) w-72 gap-1.5 overflow-y-auto p-2"
-		align="start"
-	>
+	<Popover.Trigger aria-label={label}>
+		{#snippet child({ props })}
+			<button {...props} class={className}>{@render children()}</button>
+		{/snippet}
+	</Popover.Trigger>
+	<Popover.Content class="max-h-(--bits-popover-content-available-height) w-72 overflow-y-auto" align="start">
 		<Popover.Header>
-			<Popover.Title class="text-xs">{heading}</Popover.Title>
+			<Popover.Title>{heading}</Popover.Title>
 		</Popover.Header>
 		<ul class="m-0 flex list-none flex-col gap-0.5 p-0">
 			{#each items as item (item.key)}

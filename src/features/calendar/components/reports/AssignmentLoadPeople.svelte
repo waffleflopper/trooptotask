@@ -36,10 +36,7 @@
 </script>
 
 <div class="min-w-0">
-	<div
-		class="hidden items-end gap-x-4 border-b border-foreground pb-2 font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase md:grid {COLUMNS}"
-		aria-hidden="true"
-	>
+	<div class="hidden items-end gap-x-4 border-b border-foreground pb-2 eyebrow md:grid {COLUMNS}" aria-hidden="true">
 		<span>Person</span>
 		<span class="text-right">Duties</span>
 		<span class="text-right">Fair</span>
@@ -56,16 +53,16 @@
 				class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-b border-border py-3 md:gap-y-0 {COLUMNS}"
 			>
 				<div class="col-start-1 row-start-1 min-w-0 md:col-auto md:row-auto">
-					<p class="truncate font-body text-[15px] font-medium">{entry.person.rank} {entry.person.lastName}</p>
-					<p class="truncate font-mono text-[11px] text-muted-foreground">
+					<p class="truncate font-body text-sm font-medium">{entry.person.rank} {entry.person.lastName}</p>
+					<p class="truncate font-mono text-xs text-muted-foreground">
 						{[entry.person.groupName, `here ${entry.presentDays} d`].filter(Boolean).join(' · ')}
 					</p>
 					{#if entry.byType.length > 0}
-						<p class="truncate font-mono text-[11px] text-muted-foreground">{dutyLine(entry)}</p>
+						<p class="truncate font-mono text-xs text-muted-foreground">{dutyLine(entry)}</p>
 					{/if}
 				</div>
 				<p
-					class="col-start-2 row-start-1 text-right font-heading text-[22px] leading-none font-bold md:col-auto md:row-auto"
+					class="col-start-2 row-start-1 text-right font-heading text-xl leading-none font-bold md:col-auto md:row-auto"
 				>
 					{entry.total}
 					<span class="sr-only">{entry.total === 1 ? 'duty' : 'duties'}</span>
@@ -101,7 +98,7 @@
 		{/each}
 	</ol>
 	<div class="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-		<p class="font-mono text-[11px] text-muted-foreground">
+		<p class="font-mono text-xs text-muted-foreground">
 			{#if people.length > ROWS_SHOWN}Showing {shown.length} of {people.length} ·
 			{/if}Bar scale ±{scale}
 			{scale === 1 ? 'duty' : 'duties'}

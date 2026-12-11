@@ -27,18 +27,18 @@
 </script>
 
 <div>
-	<p class="font-heading text-[104px] leading-[88px] font-extrabold tracking-[-0.02em]">
+	<p class="font-heading text-hero font-extrabold tracking-tight">
 		{summary.onShareFraction === null ? '—' : `${Math.round(summary.onShareFraction * 100)}%`}
 	</p>
-	<p class="mt-2 font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">On their fair share</p>
-	<p class="font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+	<p class="mt-2 eyebrow">On their fair share</p>
+	<p class="eyebrow">
 		{summary.onShare} of {summary.eligible} within {ON_SHARE_BAND} duty
 	</p>
-	<p class="mt-1 font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+	<p class="mt-1 eyebrow">
 		{formatDayMonth(start)} to {formatDayMonth(end)} · {report.spanDays} days
 	</p>
 </div>
-<p class="mt-6 min-h-[52px] font-body lg:min-h-[78px] text-[17px] leading-[26px]">{sentence}</p>
+<p class="mt-6 min-h-13 font-body lg:min-h-19.5 text-xl leading-6.5">{sentence}</p>
 <dl class="mt-6 border-t border-border text-sm" aria-label="Assignment load facts">
 	<div class="flex min-h-9 items-center justify-between gap-3 border-b border-border">
 		<dt>Duties in range</dt>

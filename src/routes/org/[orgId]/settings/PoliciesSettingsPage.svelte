@@ -34,7 +34,7 @@
 		description: string;
 		name: string;
 		unit: string;
-		width: string;
+		narrow: boolean;
 		range: Range;
 		draft: DraftField.FieldDraft<number | null>;
 		was: (saved: number | null) => string;
@@ -62,7 +62,7 @@
 		description: 'How far ahead ETS, PCS and DEROS dates get flagged on the dashboard and in Personnel.',
 		name: 'loss warning window',
 		unit: 'days',
-		width: 'w-32',
+		narrow: false,
 		range: LOSS_WARNING_CONSTRAINT,
 		draft: new DraftField.FieldDraft(() => policies.lossWarningWindowDays),
 		was: (saved) => `${saved}`,
@@ -77,7 +77,7 @@
 		description: 'The goal line on Training Reports and the break between green and amber in the heat map.',
 		name: 'training readiness goal',
 		unit: '%',
-		width: 'w-24',
+		narrow: true,
 		range: TRAINING_READINESS_GOAL_CONSTRAINT,
 		draft: new DraftField.FieldDraft(() => policies.trainingReadinessGoalPercent),
 		was: (saved) => `${saved}%`,
@@ -92,7 +92,7 @@
 		description: 'How long archived people wait in Archives before they are deleted for good.',
 		name: 'archive retention',
 		unit: 'months',
-		width: 'w-32',
+		narrow: false,
 		range: ARCHIVE_RETENTION_CONSTRAINT,
 		draft: new DraftField.FieldDraft(() => policies.archiveRetentionMonths),
 		was: (saved) => `${saved}`,
@@ -136,7 +136,7 @@
 				inlineStatus={false}
 			>
 				{#snippet field(aria)}
-					<InputGroup.Root class="{policy.width} bg-background">
+					<InputGroup.Root class={policy.narrow ? 'w-24' : 'w-32'}>
 						<InputGroup.Input
 							id={policy.id}
 							type="number"
@@ -144,12 +144,11 @@
 							min={policy.range.min}
 							max={policy.range.max}
 							step="1"
-							class="font-mono"
 							bind:value={() => draft.value, (value) => (draft.value = value)}
 							{...aria}
 						/>
 						<InputGroup.Addon align="inline-end" variant="muted">
-							<InputGroup.Text class="font-mono">{policy.unit}</InputGroup.Text>
+							<InputGroup.Text>{policy.unit}</InputGroup.Text>
 						</InputGroup.Addon>
 					</InputGroup.Root>
 				{/snippet}
@@ -173,7 +172,7 @@
 		Loss dates couldn't load.
 	{:else}
 		At {days} days,
-		{@render pendingTail('w-44', 'Loading the people flagged')}
+		{@render pendingTail(false, 'Loading the people flagged')}
 	{/if}
 {/snippet}
 
@@ -188,13 +187,16 @@
 		{:else if groupReadiness.current.state === 'failed'}
 			Group readiness couldn't load.
 		{:else}
-			{@render pendingTail('w-80', 'Loading group readiness')}
+			{@render pendingTail(true, 'Loading group readiness')}
 		{/if}
 	{/if}
 {/snippet}
 
-{#snippet pendingTail(width: string, label: string)}
-	<Skeleton class="inline-block h-3.5 max-w-full {width} bg-foreground/10 align-middle" aria-hidden="true" />
+{#snippet pendingTail(wide: boolean, label: string)}
+	<Skeleton
+		class={wide ? 'inline-block h-3.5 w-80 max-w-full align-middle' : 'inline-block h-3.5 w-44 max-w-full align-middle'}
+		aria-hidden="true"
+	/>
 	<span class="sr-only">{label}</span>
 {/snippet}
 

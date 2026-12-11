@@ -41,9 +41,7 @@
 
 {#if step}
 	<div class="flex max-w-190 flex-col gap-2.5">
-		<p
-			class="hidden eyebrow lg:block"
-		>
+		<p class="hidden eyebrow lg:block">
 			Step {flow.position + 1} of {flow.rail.length} · {SETUP_GROUP_LABELS[step.group]}
 		</p>
 		<h1 class="font-heading text-3xl leading-10 font-extrabold uppercase lg:text-display lg:leading-12">

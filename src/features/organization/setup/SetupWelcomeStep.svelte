@@ -66,7 +66,6 @@
 				<Button
 					variant={pressed ? 'default' : 'outline'}
 					size="lg"
-					class="text-sm"
 					aria-pressed={pressed}
 					aria-busy={saving === branch.value || undefined}
 					disabled={saving !== null && !pressed}

@@ -226,7 +226,7 @@
 				{#if board.branches.length > 0}
 					<Tabs.List variant="line" aria-label="Branches" class="shrink-0">
 						{#each board.branches as branch (branch.service)}
-							<Tabs.Trigger value={branch.service} class="gap-2 pb-2.5 text-sm">
+							<Tabs.Trigger value={branch.service}>
 								{branch.label}
 								<span class="font-mono text-xs font-normal text-muted-foreground">
 									{countOn(branch.ranks)} of {branch.ranks.length} on
@@ -243,7 +243,7 @@
 									{...props}
 									variant="link"
 									size="none"
-									class="mb-2.5 shrink-0 text-sm font-normal text-foreground underline"
+									class="mb-2.5 shrink-0"
 									aria-busy={addingBranch || undefined}
 									disabled={addingBranch}
 								>
@@ -316,7 +316,6 @@
 							<Button
 								variant="link"
 								size="none"
-								class="font-mono text-xs text-foreground underline"
 								aria-expanded={namesOpen}
 								aria-controls={namesOpen ? 'rank-names-editor' : undefined}
 								onclick={() => (namesOpen = !namesOpen)}
@@ -328,7 +327,6 @@
 						<Button
 							variant="link"
 							size="none"
-							class="font-mono text-xs text-foreground underline"
 							aria-label="Turn all {label} ranks on"
 							onclick={() => setStates(key, entries, 'active', { label })}
 						>
@@ -337,7 +335,6 @@
 						<Button
 							variant="link"
 							size="none"
-							class="font-mono text-xs text-foreground underline"
 							aria-label="Turn all {label} ranks off"
 							onclick={() => setStates(key, entries, 'retired', { label })}
 						>
@@ -365,9 +362,7 @@
 						<span class="font-normal opacity-65">{entry.payGradeLabel}</span>
 					{/if}
 					{#if history}
-						<span
-							class="rounded-xs bg-muted px-1 text-xs font-medium tracking-wider text-muted-foreground uppercase"
-						>
+						<span class="rounded-xs bg-muted px-1 text-xs font-medium tracking-wider text-muted-foreground uppercase">
 							History
 						</span>
 					{/if}
@@ -398,14 +393,7 @@
 			{@const shownNote = note}
 			<div class="flex items-baseline gap-4 bg-muted px-3 py-2.5">
 				<p class="flex-1 text-sm leading-5">{shownNote.text}</p>
-				<Button
-					variant="link"
-					size="none"
-					class="font-mono text-xs text-foreground underline"
-					onclick={() => undo(shownNote)}
-				>
-					Undo
-				</Button>
+				<Button variant="link" size="none" onclick={() => undo(shownNote)}>Undo</Button>
 			</div>
 		{/if}
 	</div>

@@ -61,24 +61,12 @@
 										<PlusIcon data-icon="inline-start" aria-hidden="true" />
 										Add your Groups
 									</Button>
-									<Button
-										variant="link"
-										size="none"
-										class="text-sm font-normal underline"
-										onclick={() => flow.continue()}
-									>
-										Skip, keep one roster
-									</Button>
+									<Button variant="link" size="none" onclick={() => flow.continue()}>Skip, keep one roster</Button>
 								</div>
 							{/if}
 						</div>
 						<div class="w-85 shrink-0 @max-2xl:hidden">
-							<p
-								id="setup-groups-examples"
-								class="pb-2.5 eyebrow"
-							>
-								For example
-							</p>
+							<p id="setup-groups-examples" class="pb-2.5 eyebrow">For example</p>
 							<ul aria-labelledby="setup-groups-examples">
 								{#each EXAMPLES as example (example.name)}
 									<li

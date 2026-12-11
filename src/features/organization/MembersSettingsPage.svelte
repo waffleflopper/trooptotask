@@ -369,9 +369,8 @@
 							</form>
 							<Button
 								type="button"
-								variant="ghost"
+								variant="destructive"
 								size="sm"
-								class="text-destructive-text"
 								data-revoke-invite={invite.id}
 								aria-disabled={invitationPending ? 'true' : undefined}
 								aria-busy={(invitationPending && invitationOwner === invite.id) || undefined}

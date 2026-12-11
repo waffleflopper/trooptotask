@@ -81,7 +81,7 @@
 						<span data-check-state="outstanding" class="font-semibold text-warning-foreground"
 							>{total(current.value.count, check)}</span
 						>
-						{#if current.value.breakdown}<span class="max-md:before:content-['_·_'] md:block"
+						{#if current.value.breakdown}<span class="md:hidden" aria-hidden="true"> · </span><span class="md:block"
 								>{current.value.breakdown}</span
 							>{/if}
 					{/if}

@@ -143,9 +143,7 @@
 			{@const busy = processingApproval === request.id}
 			<li class="grid gap-3 border-b py-4.5">
 				<div class="flex flex-col gap-2 md:flex-row md:items-start md:gap-4">
-					<p
-						class="eyebrow md:w-30 md:shrink-0"
-					>
+					<p class="eyebrow md:w-30 md:shrink-0">
 						{kind.label}
 					</p>
 					<div class="grid min-w-0 flex-1 gap-0.5">
@@ -197,7 +195,7 @@
 							type="text"
 							aria-label="Denial reason"
 							placeholder="Reason, sent to the requester"
-							class="min-w-0 flex-1 bg-background"
+							class="min-w-0 flex-1"
 							bind:value={denialReason}
 							readonly={reviewing}
 							onkeydown={(event) => {

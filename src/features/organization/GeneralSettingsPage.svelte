@@ -210,7 +210,6 @@
 						id="urlSlug"
 						name="urlSlug"
 						type="text"
-						class="font-mono"
 						placeholder="1-11-bde"
 						autocomplete="off"
 						aria-invalid={form?.slugError ? true : undefined}
@@ -218,7 +217,7 @@
 						maxlength={ORGANIZATION_SLUG_MAX_LENGTH}
 					/>
 					<InputGroup.Addon variant="muted">
-						<InputGroup.Text class="font-mono">
+						<InputGroup.Text>
 							<span><span class="hidden sm:inline">{page.url.host}</span>/org/</span>
 						</InputGroup.Text>
 					</InputGroup.Addon>

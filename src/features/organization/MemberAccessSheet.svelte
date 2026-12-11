@@ -124,7 +124,7 @@
 				{#if member.name && member.email}
 					<p class="font-mono text-xs wrap-anywhere text-muted-foreground">{member.email}</p>
 				{/if}
-				<AppDialog.Description class="font-mono text-xs">{summary(member)}</AppDialog.Description>
+				<AppDialog.Description>{summary(member)}</AppDialog.Description>
 			</AppDialog.Header>
 			{#key member.id}
 				<MemberNameSection
@@ -318,11 +318,10 @@
 						{/if}
 					</fieldset>
 					<!-- Outside the fieldset so Save keeps focus (aria-disabled) while the request is pending. -->
-					<AppDialog.Footer class="flex-row flex-wrap items-center gap-2">
+					<AppDialog.Footer class="flex-row flex-wrap items-center">
 						<Button
 							type="button"
-							variant="ghost"
-							class="text-destructive-text"
+							variant="destructive"
 							disabled={busy}
 							onclick={() => {
 								const target = member;

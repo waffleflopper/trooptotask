@@ -164,11 +164,7 @@
 		description="Delete every archived person today instead of waiting out the retention period."
 	>
 		{#snippet control()}
-			<span
-				class="pt-1.5 eyebrow"
-			>
-				Coming soon
-			</span>
+			<span class="pt-1.5 eyebrow"> Coming soon </span>
 		{/snippet}
 	</PageShell.FactRow>
 
@@ -187,20 +183,29 @@
 			<div class="rounded border border-destructive/20 bg-destructive/[0.06] px-3.5 py-3">
 				{#await settings.destructionCounts}
 					<div class="flex flex-wrap gap-x-6 gap-y-2" aria-hidden="true">
-						{#each ['w-12', 'w-28', 'w-36', 'w-28'] as labelWidth, index (index)}
-							<div class="flex items-center gap-1.5">
-								<Skeleton class="h-6 w-7" />
-								<Skeleton class={`h-4 ${labelWidth}`} />
-							</div>
-						{/each}
+						<div class="flex items-center gap-1.5">
+							<Skeleton class="h-6 w-7" />
+							<Skeleton class="h-4 w-12" />
+						</div>
+						<div class="flex items-center gap-1.5">
+							<Skeleton class="h-6 w-7" />
+							<Skeleton class="h-4 w-28" />
+						</div>
+						<div class="flex items-center gap-1.5">
+							<Skeleton class="h-6 w-7" />
+							<Skeleton class="h-4 w-36" />
+						</div>
+						<div class="flex items-center gap-1.5">
+							<Skeleton class="h-6 w-7" />
+							<Skeleton class="h-4 w-28" />
+						</div>
 					</div>
 					<span class="sr-only">Counting what deleting {unit} destroys</span>
 				{:then counts}
 					<ul class="flex flex-wrap gap-x-6 gap-y-2" aria-label={`What deleting ${unit} destroys`}>
 						{#each destructionItems(counts) as item (item.label)}
 							<li class="flex items-baseline gap-1.5">
-								<span class="font-heading text-xl leading-6 font-extrabold text-destructive-text">{item.count}</span
-								>
+								<span class="font-heading text-xl leading-6 font-extrabold text-destructive-text">{item.count}</span>
 								<span class="font-mono text-xs leading-5 text-foreground">{item.label}</span>
 							</li>
 						{/each}

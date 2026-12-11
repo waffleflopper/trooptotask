@@ -24,7 +24,10 @@
 				)}
 			>
 				{#each block.heights as height, row (row)}
-					<div class="flex items-center gap-4 border-b last:border-b-0" style:height="{height}px">
+					<div
+						class="flex h-(--row-height) items-center gap-4 border-b last:border-b-0"
+						style:--row-height="{height}px"
+					>
 						<div class="grid flex-1 gap-2">
 							<Skeleton class="h-5 w-40" />
 							<Skeleton class="h-3.5 w-80 max-w-full" />
@@ -41,7 +44,7 @@
 				{#if block.action}<Skeleton class="h-8 w-55 max-w-1/2" />{/if}
 			</div>
 		{:else if block.kind === 'toolbar'}
-			<div class="flex items-center gap-2" style:height="{block.height}px">
+			<div class="flex h-(--toolbar-height) items-center gap-2" style:--toolbar-height="{block.height}px">
 				<Skeleton class="h-8 w-64" />
 				<Skeleton class="ml-auto h-8 w-60 max-w-1/3" />
 			</div>
@@ -64,8 +67,8 @@
 			</div>
 		{:else if block.kind === 'strip'}
 			<div class={cn('grid gap-2.5 rounded-sm border bg-muted p-3.5', opensSection && 'mt-10')}>
-				<Skeleton class="h-8 w-full bg-foreground/10" />
-				<Skeleton class="h-5 w-2/3 bg-foreground/10" />
+				<Skeleton class="h-8 w-full" />
+				<Skeleton class="h-5 w-2/3" />
 			</div>
 		{:else}
 			<div

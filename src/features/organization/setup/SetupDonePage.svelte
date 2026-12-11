@@ -87,23 +87,22 @@
 	const READY_NOTE =
 		"Here's what you set up. All of it can be changed in Unit settings, and setup stays there if you want to walk through it again.";
 	const EYEBROW = 'eyebrow';
-	const HEADLINE = 'font-heading text-display leading-12 font-extrabold uppercase lg:text-display lg:leading-15';
+	const HEADLINE = 'font-heading text-display leading-12 font-extrabold uppercase';
 </script>
 
-<div class="@container grid max-w-190 *:[grid-area:1/1]">
+<div class="@container grid max-w-190 *:col-start-1 *:row-start-1">
 	<div class="invisible flex flex-col gap-3" aria-hidden="true">
 		<p class={EYEBROW}>&nbsp;</p>
 		<p class={HEADLINE}>{orgName} is ready</p>
-		<p class="text-xl leading-6.5">{READY_NOTE}</p>
+		<p class="text-sm leading-6">{READY_NOTE}</p>
 	</div>
 	<div class={cn('flex flex-col gap-3', model && 'invisible')} aria-hidden="true">
 		<Skeleton class="h-3.5 w-36" />
 		<Skeleton class="my-1 h-10 w-2/3 lg:my-1.5 lg:h-12 lg:@max-[31rem]:h-27" />
-		<p class="text-xl leading-6.5"><span class={SKELETON_TEXT}>{OPEN_NOTE}</span></p>
+		<p class="text-sm leading-6"><span class={SKELETON_TEXT}>{OPEN_NOTE}</span></p>
 		<div class="flex flex-col">
-			{#each ['w-full', 'w-2/3'] as width (width)}
-				<div class="flex h-5 items-center"><Skeleton class={cn('h-3.5', width)} /></div>
-			{/each}
+			<div class="flex h-5 items-center"><Skeleton class="h-3.5 w-full" /></div>
+			<div class="flex h-5 items-center"><Skeleton class="h-3.5 w-2/3" /></div>
 		</div>
 	</div>
 	{#if model}
@@ -114,7 +113,7 @@
 			<h1 class={HEADLINE}>
 				{allReviewed ? `${orgName} is ready` : `${open} ${open === 1 ? 'step' : 'steps'} still open`}
 			</h1>
-			<p class="text-xl leading-6.5">
+			<p class="text-sm leading-6">
 				{allReviewed ? READY_NOTE : OPEN_NOTE}
 			</p>
 			{#if !allReviewed}
@@ -138,9 +137,7 @@
 	{#each COUNTS as { source, label } (source)}
 		{@const fact = facts?.[source]}
 		<div class="flex flex-col gap-0.5 border-t border-border pt-3">
-			<dt
-				class="order-2 eyebrow"
-			>
+			<dt class="order-2 eyebrow">
 				{label}
 			</dt>
 			<dd class="order-1 font-heading text-3xl leading-10 font-extrabold">
@@ -183,10 +180,7 @@
 					class={cn('size-2 shrink-0 rounded-sm', 'swatch' in column ? column.swatch : 'bg-muted')}
 					aria-hidden="true"
 				></span>
-				<span
-					id="setup-done-{column.label}"
-					class="eyebrow"
-				>
+				<span id="setup-done-{column.label}" class="eyebrow">
 					{column.label}
 				</span>
 			</h2>

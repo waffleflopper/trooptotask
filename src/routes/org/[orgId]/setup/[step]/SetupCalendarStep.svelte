@@ -124,7 +124,7 @@
 {#snippet pickDetail(pick: Pick)}
 	<span class="flex shrink-0 items-center gap-2 font-mono text-xs leading-4 text-muted-foreground">
 		{pick.catalog === 'status' ? 'Status' : 'Assignment'}
-		<span class="size-3 rounded-sm" style:background-color={pick.color} aria-hidden="true"></span>
+		<span class="size-3 rounded-sm bg-(--swatch)" style:--swatch={pick.color} aria-hidden="true"></span>
 	</span>
 {/snippet}
 
@@ -160,7 +160,7 @@
 	{:else}
 		<div aria-busy="true">
 			<span class="sr-only">Loading Calendar settings</span>
-			<Skeleton class="h-150 w-full rounded-md" aria-hidden="true" />
+			<Skeleton class="h-150 w-full" aria-hidden="true" />
 		</div>
 	{/if}
 </div>

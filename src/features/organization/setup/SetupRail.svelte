@@ -44,12 +44,10 @@
 			{:else}
 				<span class="font-heading text-sm leading-4.5 font-bold">{reviewed} of {total}</span>
 			{/if}
-			<span class="eyebrow">
-				reviewed
-			</span>
+			<span class="eyebrow"> reviewed </span>
 		</div>
 		<div class="flex h-1 overflow-clip rounded-sm bg-border">
-			<div class="bg-foreground" style:width="{((reviewed ?? 0) / total) * 100}%"></div>
+			<div class="w-(--progress-width) bg-foreground" style:--progress-width="{((reviewed ?? 0) / total) * 100}%"></div>
 		</div>
 	</div>
 	<div class="flex flex-col gap-7">
@@ -60,9 +58,7 @@
 
 <div class="flex flex-col gap-2.5 lg:hidden">
 	<div class="flex items-center gap-2.5">
-		<p
-			class="min-w-0 flex-1 truncate eyebrow"
-		>
+		<p class="min-w-0 flex-1 truncate eyebrow">
 			{eyebrow}
 		</p>
 		<Popover.Root bind:open={stepsOpen}>
@@ -74,7 +70,7 @@
 					</Button>
 				{/snippet}
 			</Popover.Trigger>
-			<Popover.Content align="end" class="flex max-h-[70vh] w-72 flex-col gap-5 overflow-y-auto">
+			<Popover.Content align="end" class="max-h-(--bits-popover-content-available-height) w-72 overflow-y-auto">
 				<nav aria-label="Unit setup steps" class="flex flex-col gap-5">
 					<SetupRailSteps onnavigate={() => (stepsOpen = false)} />
 				</nav>

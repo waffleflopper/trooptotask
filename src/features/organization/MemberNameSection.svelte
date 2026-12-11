@@ -126,7 +126,7 @@
 			<input type="hidden" name="membershipId" value={member.id} />
 			<fieldset class="contents" disabled={saving}>
 				<div class="flex flex-wrap items-start gap-3">
-					<Field.Root class="w-26 gap-1.5">
+					<Field.Root class="w-26">
 						<Field.Label for="member-name-rank">Rank</Field.Label>
 						<div class="font-mono font-medium">
 							<NativeSelect.Root bind:ref={rankSelect} bind:value={rank} id="member-name-rank" name="rank" required>
@@ -137,11 +137,11 @@
 							</NativeSelect.Root>
 						</div>
 					</Field.Root>
-					<Field.Root class="min-w-36 flex-1 gap-1.5">
+					<Field.Root class="min-w-36 flex-1">
 						<Field.Label for="member-name-first">First name</Field.Label>
 						<Input id="member-name-first" name="firstName" required maxlength={80} bind:value={firstName} />
 					</Field.Root>
-					<Field.Root class="min-w-36 flex-1 gap-1.5">
+					<Field.Root class="min-w-36 flex-1">
 						<Field.Label for="member-name-last">Last name</Field.Label>
 						<Input id="member-name-last" name="lastName" required maxlength={80} bind:value={lastName} />
 					</Field.Root>

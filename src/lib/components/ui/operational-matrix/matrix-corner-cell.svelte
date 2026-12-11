@@ -20,7 +20,7 @@
 	data-sticky-axis={sticky ? 'both' : undefined}
 	class={cn(
 		'border border-border bg-muted px-2 py-1.5 text-left align-bottom sm:px-3',
-		'font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground',
+		'eyebrow',
 		sticky && 'sticky top-0 left-0 z-30',
 		className
 	)}

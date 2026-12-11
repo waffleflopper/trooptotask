@@ -32,7 +32,7 @@
 	data-orientation={orientation}
 	class={cn(
 		'border border-border bg-muted px-1 py-1.5 text-center align-bottom',
-		'font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground',
+		'eyebrow',
 		sticky && 'sticky top-0 z-20',
 		orientation === 'vertical' && 'h-44 w-12 min-w-12 max-w-12 px-1 py-2',
 		className

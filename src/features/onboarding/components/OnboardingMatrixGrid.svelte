@@ -189,7 +189,7 @@
 				<tr class="h-14 bg-muted">
 					<th
 						scope="row"
-						class="sticky left-0 z-10 border border-t-foreground border-border bg-muted px-3 text-left font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground"
+						class="sticky left-0 z-10 border border-t-foreground border-border bg-muted px-3 text-left eyebrow"
 					>
 						Open on step
 					</th>

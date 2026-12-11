@@ -21,7 +21,7 @@
 	data-sticky-axis={sticky ? 'block-start' : undefined}
 	class={cn(
 		'border border-border bg-muted px-2 py-1.5 text-center sm:px-3',
-		'font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground',
+		'eyebrow',
 		sticky && 'sticky top-0 z-20',
 		className
 	)}

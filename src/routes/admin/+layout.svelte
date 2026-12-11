@@ -95,7 +95,7 @@
 	<div class="grid gap-2.5 border-t border-border px-2 pt-3">
 		<div class="grid min-w-0 gap-0.5">
 			<span class="truncate text-sm font-semibold text-foreground">{data.adminEmail ?? 'Operator'}</span>
-			<span class="font-mono text-xs tracking-wider text-muted-foreground">Operator · two-factor on</span>
+			<span class="font-mono text-xs text-muted-foreground">Operator · two-factor on</span>
 		</div>
 		<a
 			href={resolve('/dashboard')}

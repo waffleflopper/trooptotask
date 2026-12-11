@@ -36,11 +36,7 @@
 				<section class="bg-muted/35 border-border mb-5 rounded-md border p-4">
 					<div class="mb-4 flex items-start justify-between gap-4">
 						<div class="min-w-0">
-							<p
-								class="text-primary mb-2 eyebrow leading-none font-semibold"
-							>
-								Latest update
-							</p>
+							<p class="text-primary mb-2 eyebrow leading-none font-semibold">Latest update</p>
 							<h3 class="text-foreground m-0 font-heading text-xl leading-tight font-bold tracking-wide">
 								{latest.title}
 							</h3>
@@ -63,11 +59,7 @@
 				<section class="flex flex-col gap-3" aria-label="Earlier updates">
 					<div class="flex items-center gap-4 py-1">
 						<div class="bg-border h-px flex-1"></div>
-						<span
-							class="eyebrow whitespace-nowrap"
-						>
-							Earlier Updates
-						</span>
+						<span class="eyebrow whitespace-nowrap"> Earlier Updates </span>
 						<div class="bg-border h-px flex-1"></div>
 					</div>
 					{#each older as entry (entry.id)}

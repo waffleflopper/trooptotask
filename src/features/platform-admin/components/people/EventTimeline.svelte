@@ -27,7 +27,7 @@
 				<span
 					aria-hidden="true"
 					class={cn(
-						'mt-2 size-2.5 rounded-full border-[1.5px]',
+						'mt-2 size-2.5 rounded-full border-2',
 						entry.tone === 'pending' ? 'border-muted-foreground bg-transparent' : 'border-foreground bg-foreground',
 						entry.tone === 'failed' && 'border-danger bg-danger'
 					)}
@@ -46,10 +46,7 @@
 						<p class="text-sm leading-5 wrap-anywhere text-muted-foreground">{entry.detail}</p>
 					{/if}
 				</div>
-				<time
-					datetime={entry.at}
-					class="col-start-2 eyebrow sm:col-start-3"
-				>
+				<time datetime={entry.at} class="col-start-2 eyebrow sm:col-start-3">
 					{#if clock.now}
 						{date.format(new Date(entry.at))}{entry.tone === 'pending' ? '' : ` · ${time.format(new Date(entry.at))}`}
 					{:else}

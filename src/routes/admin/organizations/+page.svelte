@@ -187,7 +187,7 @@
 			</Alert.Description>
 		</Alert.Root>
 	{:else if page?.organizations.length === 0}
-		<Empty.Root class="rounded-lg border">
+		<Empty.Root>
 			<Empty.Header>
 				<Empty.Title>No matching Units.</Empty.Title>
 			</Empty.Header>

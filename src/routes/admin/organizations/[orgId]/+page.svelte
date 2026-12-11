@@ -153,7 +153,6 @@
 						<Button
 							variant="ghost"
 							size="sm"
-							class="eyebrow"
 							aria-expanded={showAllMembers}
 							onclick={() => (expandedMembersFor = showAllMembers ? null : org.id)}
 						>
@@ -243,10 +242,7 @@
 									class="grid gap-x-4 gap-y-1 border-b border-border px-3 py-3 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-center"
 								>
 									<span class="wrap-anywhere">{describeAuditEvent(event, memberEmails)}</span>
-									<time
-										class="eyebrow sm:text-right"
-										datetime={event.timestamp}
-									>
+									<time class="eyebrow sm:text-right" datetime={event.timestamp}>
 										{formatDisplayDateTime(event.timestamp)}
 									</time>
 								</li>

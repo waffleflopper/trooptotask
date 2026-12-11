@@ -89,11 +89,7 @@
 <svelte:window onkeydown={focusOnShortcut} />
 
 <div class="relative w-full max-w-lg">
-	<Command.Root
-		label="Search platform admin records"
-		shouldFilter={false}
-		class="h-auto overflow-visible bg-transparent p-0 shadow-none"
-	>
+	<Command.Root label="Search platform admin records" shouldFilter={false} class="h-auto overflow-visible">
 		<Command.Input
 			id="platform-admin-search"
 			aria-expanded={isOpen}
@@ -118,7 +114,7 @@
 		>
 			{#snippet end()}
 				<kbd
-					class="min-w-[8ch] rounded-sm border border-border px-1 text-center font-mono text-xs leading-4"
+					class="min-w-16 rounded-sm border border-border px-1 text-center font-mono text-xs leading-4"
 					aria-hidden="true">{shortcut}</kbd
 				>
 			{/snippet}

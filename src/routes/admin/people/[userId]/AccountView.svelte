@@ -255,10 +255,7 @@
 											{/if}
 											{event.sentence}
 										</p>
-										<time
-											datetime={event.timestamp}
-											class="eyebrow"
-										>
+										<time datetime={event.timestamp} class="eyebrow">
 											{#if clock.now}{formatAgo(event.timestamp, clock.now)}{:else}<span class="invisible"
 													>00 min ago</span
 												>{/if}

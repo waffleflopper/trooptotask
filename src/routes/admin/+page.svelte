@@ -177,9 +177,7 @@
 		<dl class="flex gap-7" aria-label="This month">
 			{#each [{ key: 'newPeople', label: 'New people' }, { key: 'newOrganizations', label: 'New Units' }] as const as stat (stat.key)}
 				<div class="grid justify-items-end gap-0.5">
-					<dd
-						class="order-1 justify-self-stretch text-end font-heading text-3xl leading-7.5 font-bold tabular-nums"
-					>
+					<dd class="order-1 justify-self-stretch text-end font-heading text-3xl leading-7.5 font-bold tabular-nums">
 						{#if stats.settled === null}
 							<Skeleton class="ml-auto h-7.5 w-8" />
 						{:else if stats.settled.value.status === 'ok'}

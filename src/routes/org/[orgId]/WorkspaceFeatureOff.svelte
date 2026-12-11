@@ -15,7 +15,7 @@
 	<title>{label} is off - Troop to Task</title>
 </svelte:head>
 
-<Empty.Root role="status" class="m-4 w-auto min-h-80 border bg-card p-6 text-card-foreground sm:m-6 sm:p-8">
+<Empty.Root role="status" class="m-4 min-h-80 w-auto sm:m-6">
 	<Empty.Header>
 		<h1 class="text-xl font-semibold tracking-tight">{label} is off</h1>
 		<Empty.Description>{featureOffMessage(feature)}</Empty.Description>

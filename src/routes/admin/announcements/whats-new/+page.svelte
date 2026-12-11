@@ -472,48 +472,49 @@
 						</div>
 					</form>
 				</Card.Content>
-				<Card.Footer class="flex-wrap justify-end gap-2 border-t">
-					{#if editorEntry}
-						<form bind:this={deleteForm} method="POST" action="?/delete" use:enhance={submitEntry('delete')}>
-							<input type="hidden" name="id" value={editorEntry.id} />
-							<Button
-								type="submit"
-								variant="ghost"
-								class="text-danger-foreground hover:text-danger-foreground"
-								disabled={needsReload}
-								aria-disabled={pending ? 'true' : undefined}
-								aria-busy={pending?.kind === 'delete' || undefined}
-							>
-								{#if pending?.kind === 'delete'}<Spinner />{/if}
-								{isPublished ? 'Delete entry' : 'Delete draft'}
-							</Button>
-						</form>
-					{/if}
-					<Button
-						type="submit"
-						form="entry-form"
-						variant={isPublished ? 'default' : 'outline'}
-						value="save"
-						disabled={needsReload}
-						aria-disabled={pending ? 'true' : undefined}
-						aria-busy={pending?.kind === 'save' || undefined}
-					>
-						{#if pending?.kind === 'save'}<Spinner />{/if}
-						{isPublished ? 'Save changes' : 'Save draft'}
-					</Button>
-					{#if !isPublished}
+				<Card.Footer>
+					<div class="flex w-full flex-wrap justify-end gap-2">
+						{#if editorEntry}
+							<form bind:this={deleteForm} method="POST" action="?/delete" use:enhance={submitEntry('delete')}>
+								<input type="hidden" name="id" value={editorEntry.id} />
+								<Button
+									type="submit"
+									variant="destructive"
+									disabled={needsReload}
+									aria-disabled={pending ? 'true' : undefined}
+									aria-busy={pending?.kind === 'delete' || undefined}
+								>
+									{#if pending?.kind === 'delete'}<Spinner />{/if}
+									{isPublished ? 'Delete entry' : 'Delete draft'}
+								</Button>
+							</form>
+						{/if}
 						<Button
 							type="submit"
 							form="entry-form"
-							value="publish"
+							variant={isPublished ? 'default' : 'outline'}
+							value="save"
 							disabled={needsReload}
 							aria-disabled={pending ? 'true' : undefined}
-							aria-busy={pending?.kind === 'publish' || undefined}
+							aria-busy={pending?.kind === 'save' || undefined}
 						>
-							{#if pending?.kind === 'publish'}<Spinner />{/if}
-							Publish
+							{#if pending?.kind === 'save'}<Spinner />{/if}
+							{isPublished ? 'Save changes' : 'Save draft'}
 						</Button>
-					{/if}
+						{#if !isPublished}
+							<Button
+								type="submit"
+								form="entry-form"
+								value="publish"
+								disabled={needsReload}
+								aria-disabled={pending ? 'true' : undefined}
+								aria-busy={pending?.kind === 'publish' || undefined}
+							>
+								{#if pending?.kind === 'publish'}<Spinner />{/if}
+								Publish
+							</Button>
+						{/if}
+					</div>
 				</Card.Footer>
 			</Card.Root>
 		{:else if missingSelection}

@@ -173,12 +173,10 @@
 	/>
 
 	{#if detail.message.trim() !== title}
-		<p class="text-sm leading-6.25 break-words whitespace-pre-wrap">{detail.message}</p>
+		<p class="text-sm leading-6 break-words whitespace-pre-wrap">{detail.message}</p>
 	{/if}
 
-	<dl
-		class="flex flex-wrap gap-x-7 gap-y-1 border-y border-border py-2.5 font-mono text-xs leading-4 tracking-wider"
-	>
+	<dl class="flex flex-wrap gap-x-7 gap-y-1 border-y border-border py-2.5 font-mono text-xs leading-4 tracking-wider">
 		{#each context as fact (fact.label)}
 			<div class="flex min-w-0 gap-1.5">
 				<dt class="uppercase">{fact.label}</dt>
@@ -230,9 +228,7 @@
 
 		{#if view.detail.replies.length > 0}
 			<section class="grid gap-2.5">
-				<h3 class="eyebrow font-semibold">
-					Replies
-				</h3>
+				<h3 class="eyebrow font-semibold">Replies</h3>
 				<FeedbackThread
 					replies={view.detail.replies}
 					labels={{ operator: 'You', reporter: detail.person }}
@@ -317,7 +313,7 @@
 			<div class="sm:ml-auto">{@render closeForm()}</div>
 		</div>
 		{#if isOpen}
-			<p class="text-sm leading-4.75 text-muted-foreground">
+			<p class="text-sm leading-5 text-muted-foreground">
 				They see your reply as an in-app notification, next to what they sent. No email. Sending a reply keeps the item
 				open until you close it.
 			</p>
@@ -333,9 +329,7 @@
 
 		<section class="grid gap-2.5 border-t border-border pt-5">
 			<div class="flex flex-wrap items-center gap-2.5">
-				<h3 class="eyebrow font-semibold">
-					Staff notes
-				</h3>
+				<h3 class="eyebrow font-semibold">Staff notes</h3>
 				<Badge variant="outline">Private</Badge>
 			</div>
 			<Field.Root>

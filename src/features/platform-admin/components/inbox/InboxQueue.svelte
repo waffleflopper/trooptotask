@@ -78,9 +78,7 @@
 	{#if results === null}
 		<div role="status" aria-label="Loading Inbox">
 			{#each [0, 1, 2, 3, 4, 5] as row (row)}
-				<div
-					class="grid gap-1 border-b border-l-3 border-border border-l-transparent py-3.5 pr-4 pl-3.25 max-sm:px-4"
-				>
+				<div class="grid gap-1 border-b border-l-3 border-border border-l-transparent py-3.5 pr-4 pl-3.25 max-sm:px-4">
 					<div class="flex justify-between gap-3">
 						<Skeleton class="h-3.5 w-44" />
 						<Skeleton class="h-3.5 w-6" />

@@ -10,7 +10,7 @@
 	import Search from '@lucide/svelte/icons/search';
 	import X from '@lucide/svelte/icons/x';
 	import { Button } from '$lib/components/ui/button/index.js';
-	import { Input } from '$lib/components/ui/input/index.js';
+	import * as InputGroup from '$lib/components/ui/input-group/index.js';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import {
 		HELP_AREA_LABELS,
@@ -158,13 +158,11 @@
 		onclick={(event) => follow(event, entry.id)}
 		class={[
 			'flex items-start gap-3 border-b border-border px-6 py-3 transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-			options.featured && 'border-l-3 border-l-accent bg-accent/10 pl-5.25 hover:bg-accent/15'
+			options.featured && 'border-l-3 border-l-accent bg-accent/10 pl-5 hover:bg-accent/15'
 		]}
 	>
 		{#if options.area}
-			<span
-				class="w-24 shrink-0 pt-1 eyebrow"
-			>
+			<span class="w-24 shrink-0 pt-1 eyebrow">
 				{HELP_AREA_LABELS[entry.area]}
 			</span>
 		{/if}
@@ -224,20 +222,18 @@
 			</Button>
 		</div>
 		{#if !guide}
-			<div class="relative mt-4">
-				<Search
-					class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-					aria-hidden="true"
-				/>
-				<Input
+			<InputGroup.Root class="mt-4 h-10">
+				<InputGroup.Addon>
+					<Search class="size-4 text-muted-foreground" aria-hidden="true" />
+				</InputGroup.Addon>
+				<InputGroup.Input
 					type="search"
 					bind:value={query}
 					aria-label="Search guides"
 					placeholder="Search guides, e.g. DA 6 or CQ"
 					autocomplete="off"
-					class="h-10 pl-8"
 				/>
-			</div>
+			</InputGroup.Root>
 		{/if}
 	</header>
 
@@ -266,9 +262,7 @@
 									</p>
 								{/if}
 								{#if here}
-									<p
-										class="inline-flex items-center gap-1 eyebrow text-success-foreground"
-									>
+									<p class="inline-flex items-center gap-1 eyebrow text-success-foreground">
 										<Check class="size-3.5" aria-hidden="true" />
 										You're here
 									</p>
@@ -367,22 +361,14 @@
 		class="flex shrink-0 items-center justify-between gap-3 border-t border-border bg-background px-6 py-3 text-sm text-muted-foreground"
 	>
 		{#if guide}
-			<Button variant="link" size="none" class="text-foreground underline" onclick={copyLink}>
-				Copy link to this guide
-			</Button>
+			<Button variant="link" size="none" onclick={copyLink}>Copy link to this guide</Button>
 			<span>
 				Was this clear?
-				<Button variant="link" size="none" class="text-foreground underline" onclick={onFeedback}>Tell us</Button>
+				<Button variant="link" size="none" onclick={onFeedback}>Tell us</Button>
 			</span>
 		{:else}
 			{#if available.length}
-				<Button
-					variant="link"
-					size="none"
-					class="text-foreground underline"
-					aria-expanded={browsingAll}
-					onclick={toggleAll}
-				>
+				<Button variant="link" size="none" aria-expanded={browsingAll} onclick={toggleAll}>
 					{browsingAll
 						? 'Hide all guides'
 						: `Browse all ${available.length} ${available.length === 1 ? 'guide' : 'guides'}`}
@@ -392,7 +378,7 @@
 			{/if}
 			<span>
 				Not here?
-				<Button variant="link" size="none" class="text-foreground underline" onclick={onFeedback}>Ask us</Button>
+				<Button variant="link" size="none" onclick={onFeedback}>Ask us</Button>
 			</span>
 		{/if}
 	</footer>

@@ -41,7 +41,7 @@
 				primary={bounced ? 'ask' : 'resend'}
 				onSettled={() => onChanged()}
 			/>
-			<p class="text-sm leading-4.75 text-muted-foreground">
+			<p class="text-sm leading-5 text-muted-foreground">
 				{#if bounced}
 					The address is probably mistyped, so resending usually bounces again.
 					{#if detail.canAskInviter}

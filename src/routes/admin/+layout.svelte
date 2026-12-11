@@ -79,7 +79,7 @@
 						<span>{section.label}</span>
 						{#if section.key === 'inbox' && openCount}
 							<span
-								class="rounded-full bg-accent px-1.75 py-px font-mono text-xs leading-3.5 font-semibold text-accent-foreground tabular-nums"
+								class="rounded-full bg-accent px-2 py-px font-mono text-xs leading-3.5 font-semibold text-accent-foreground tabular-nums"
 							>
 								{openCount}<span class="sr-only"> open</span>
 							</span>

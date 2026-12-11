@@ -1,43 +1,4 @@
 {
-  "src/features/app-shell/components/AppShellHeader.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 3
-    },
-    "shadcn/no-restyle": {
-      "count": 4
-    },
-    "shadcn/require-static-classes": {
-      "count": 1
-    }
-  },
-  "src/features/app-shell/components/AppShellNavigation.svelte": {
-    "shadcn/no-restyle": {
-      "count": 1
-    }
-  },
-  "src/features/app-shell/components/HelpDrawerLoadError.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 5
-    }
-  },
-  "src/features/app-shell/components/HelpDrawerSkeleton.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 1
-    }
-  },
-  "src/features/app-shell/components/PersonSearchPalette.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 3
-    },
-    "shadcn/no-restyle": {
-      "count": 1
-    }
-  },
-  "src/features/app-shell/components/WhatsNewModal.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 9
-    }
-  },
   "src/features/calendar/components/AssignmentCodeChip.svelte": {
     "shadcn/no-arbitrary-values": {
       "count": 5
@@ -970,14 +931,6 @@
       "count": 4
     }
   },
-  "src/features/help/HelpDrawer.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 20
-    },
-    "shadcn/no-restyle": {
-      "count": 9
-    }
-  },
   "src/features/identity/AccountShell.svelte": {
     "shadcn/no-arbitrary-values": {
       "count": 1
@@ -1521,93 +1474,6 @@
     },
     "shadcn/no-restyle": {
       "count": 4
-    }
-  },
-  "src/features/platform-admin/components/ActivityRangeMenu.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 2
-    },
-    "shadcn/no-restyle": {
-      "count": 6
-    }
-  },
-  "src/features/platform-admin/components/ActivityView.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 1
-    },
-    "shadcn/no-restyle": {
-      "count": 4
-    }
-  },
-  "src/features/platform-admin/components/AdminPageHeader.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 1
-    }
-  },
-  "src/features/platform-admin/components/AdminSearch.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 4
-    },
-    "shadcn/no-restyle": {
-      "count": 3
-    }
-  },
-  "src/features/platform-admin/components/SuspendModal.svelte": {
-    "shadcn/no-restyle": {
-      "count": 1
-    }
-  },
-  "src/features/platform-admin/components/TransferOwnershipModal.svelte": {
-    "shadcn/no-restyle": {
-      "count": 1
-    }
-  },
-  "src/features/platform-admin/components/inbox/AccessRequestDetail.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 6
-    }
-  },
-  "src/features/platform-admin/components/inbox/FeedbackDetail.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 13
-    }
-  },
-  "src/features/platform-admin/components/inbox/FeedbackIssueDialog.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 4
-    },
-    "shadcn/no-restyle": {
-      "count": 4
-    }
-  },
-  "src/features/platform-admin/components/inbox/InboxDetailHeader.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 5
-    }
-  },
-  "src/features/platform-admin/components/inbox/InboxDetailPane.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 5
-    }
-  },
-  "src/features/platform-admin/components/inbox/InboxFacts.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 2
-    }
-  },
-  "src/features/platform-admin/components/inbox/InboxQueue.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 10
-    }
-  },
-  "src/features/platform-admin/components/inbox/SetupEmailDetail.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 3
-    }
-  },
-  "src/features/platform-admin/components/people/EventTimeline.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 5
     }
   },
   "src/features/rating-scheme/components/EvaluatorField.svelte": {
@@ -2396,60 +2262,6 @@
       "count": 16
     }
   },
-  "src/routes/admin/+error.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 1
-    }
-  },
-  "src/routes/admin/+layout.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 6
-    }
-  },
-  "src/routes/admin/+page.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 8
-    }
-  },
-  "src/routes/admin/announcements/+page.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 2
-    }
-  },
-  "src/routes/admin/announcements/whats-new/+page.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 4
-    },
-    "shadcn/no-restyle": {
-      "count": 4
-    }
-  },
-  "src/routes/admin/organizations/+page.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 1
-    },
-    "shadcn/no-restyle": {
-      "count": 2
-    }
-  },
-  "src/routes/admin/organizations/[orgId]/+page.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 4
-    },
-    "shadcn/no-restyle": {
-      "count": 4
-    }
-  },
-  "src/routes/admin/people/[userId]/AccountView.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 6
-    }
-  },
-  "src/routes/admin/people/not-set-up/[requestId]/RequestView.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 13
-    }
-  },
   "src/routes/auth/accept-invite/+page.svelte": {
     "shadcn/no-restyle": {
       "count": 1
@@ -2493,21 +2305,6 @@
       "count": 1
     }
   },
-  "src/routes/org/[orgId]/+layout.svelte": {
-    "shadcn/no-arbitrary-values": {
-      "count": 1
-    }
-  },
-  "src/routes/org/[orgId]/WorkspaceAccessRestricted.svelte": {
-    "shadcn/no-restyle": {
-      "count": 5
-    }
-  },
-  "src/routes/org/[orgId]/WorkspaceFeatureOff.svelte": {
-    "shadcn/no-restyle": {
-      "count": 5
-    }
-  },
   "src/routes/org/[orgId]/account/feedback/+page.svelte": {
     "shadcn/no-arbitrary-values": {
       "count": 2
@@ -2531,11 +2328,6 @@
   "src/routes/org/[orgId]/calendar/settings/+page.svelte": {
     "shadcn/no-arbitrary-values": {
       "count": 1
-    }
-  },
-  "src/routes/org/[orgId]/evals/+page.svelte": {
-    "shadcn/no-restyle": {
-      "count": 2
     }
   },
   "src/routes/org/[orgId]/onboarding/templates/+page.svelte": {
@@ -2630,11 +2422,6 @@
   "src/routes/org/[orgId]/setup/[step]/SetupPersonnelStep.svelte": {
     "shadcn/no-arbitrary-values": {
       "count": 2
-    }
-  },
-  "src/routes/org/[orgId]/whats-new/+page.svelte": {
-    "shadcn/no-restyle": {
-      "count": 5
     }
   },
   "src/routes/security/+page.svelte": {

@@ -14,9 +14,7 @@
 		<div class="flex items-start justify-between gap-3">
 			<div class="min-w-0">
 				<p class="font-heading text-xs font-semibold tracking-widest text-accent-text uppercase">Help</p>
-				<h2 class="mt-1 font-heading text-3xl leading-none font-extrabold tracking-tight uppercase">
-					How do I…
-				</h2>
+				<h2 class="mt-1 font-heading text-3xl leading-none font-extrabold tracking-tight uppercase">How do I…</h2>
 			</div>
 			<Button variant="ghost" size="icon-sm" aria-label="Close help" onclick={onClose} class="shrink-0">
 				<X />

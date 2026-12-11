@@ -50,7 +50,7 @@
 			<Skeleton class="h-9 w-32 sm:h-12" />
 			<Skeleton class="h-4 w-full max-w-md" />
 		</div>
-		<Skeleton class="h-22 w-full rounded-lg sm:h-12.5" />
+		<Skeleton class="h-22 w-full sm:h-12.5" />
 		<div class="grid gap-9">
 			{#each [0, 1] as group (group)}
 				<div class="grid gap-1">
@@ -62,7 +62,7 @@
 							<Skeleton class="h-4 w-40" />
 							<Skeleton class="h-3 w-24" />
 						</div>
-						<Skeleton class="h-28 w-full rounded-lg" />
+						<Skeleton class="h-28 w-full" />
 					</div>
 				</div>
 			{/each}

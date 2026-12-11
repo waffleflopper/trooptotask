@@ -127,10 +127,10 @@
 		return target && inSettings(target) && inSettings(pathname) ? target : pathname;
 	});
 	const breadcrumbs = $derived(getOrgBreadcrumbs(crumbPath, orgName, allNavItems, routeLeafLabel));
-	function crumbClass(index: number, count: number) {
-		if (count > 1 && index === 0) return 'min-w-10 shrink-[100000]';
-		if (count > 1 && index === count - 1) return 'max-w-3/5 shrink-0';
-		return 'min-w-0';
+	function crumbPosition(index: number, count: number) {
+		if (count > 1 && index === 0) return 'first';
+		if (count > 1 && index === count - 1) return 'last';
+		return 'middle';
 	}
 	const activeOrg = $derived({
 		...(orgSwitcherOrgs.find((org) => org.id === orgId) ?? { id: orgId, role: userRole, urlSegment: orgUrlSegment }),
@@ -539,14 +539,16 @@
 								{/snippet}
 							</DropdownMenu.Trigger>
 							<DropdownMenu.Content class="w-64" side={drawerMenuSide} align="end">
-								<DropdownMenu.Label class="grid gap-0.5">
-									<span class="truncate text-sm font-medium text-foreground" title={signedInAs.name}
-										>{signedInAs.name}</span
-									>
-									{#if account.email && account.email !== signedInAs.name}
-										<span class="truncate font-normal" title={account.email}>{account.email}</span>
-									{/if}
-									<span class="truncate font-normal">{MEMBERSHIP_ROLE_LABELS[userRole]} · {orgName}</span>
+								<DropdownMenu.Label>
+									<span class="grid gap-0.5">
+										<span class="truncate text-sm font-medium text-foreground" title={signedInAs.name}
+											>{signedInAs.name}</span
+										>
+										{#if account.email && account.email !== signedInAs.name}
+											<span class="truncate font-normal" title={account.email}>{account.email}</span>
+										{/if}
+										<span class="truncate font-normal">{MEMBERSHIP_ROLE_LABELS[userRole]} · {orgName}</span>
+									</span>
 								</DropdownMenu.Label>
 								<DropdownMenu.Separator />
 								<DropdownMenu.Group>
@@ -604,7 +606,7 @@
 			<Sidebar.Rail />
 		</Sidebar.Root>
 
-		<Sidebar.Inset class="overflow-hidden dark:md:ring-1 dark:md:ring-sidebar-border">
+		<Sidebar.Inset class="overflow-hidden">
 			<header
 				class="sticky top-0 z-10 flex h-14 min-w-0 shrink-0 items-center gap-2 border-b bg-background px-4"
 				data-print-chrome
@@ -614,7 +616,13 @@
 				<Breadcrumb.Root class="min-w-0 flex-1" aria-label="Current section">
 					<Breadcrumb.List class="flex-nowrap overflow-hidden">
 						{#each breadcrumbs as crumb, index (`${crumb.label}:${index}`)}
-							<Breadcrumb.Item class={crumbClass(index, breadcrumbs.length)}>
+							<Breadcrumb.Item
+								class={crumbPosition(index, breadcrumbs.length) === 'first'
+									? 'min-w-10 shrink-100'
+									: crumbPosition(index, breadcrumbs.length) === 'last'
+										? 'max-w-3/5 shrink-0'
+										: 'min-w-0'}
+							>
 								{#if crumb.href && index < breadcrumbs.length - 1}
 									<Breadcrumb.Link href={resolve(crumb.href as '/')} class="truncate">
 										{crumb.label}
@@ -735,7 +743,7 @@
 										</DropdownMenu.Item>
 										<DropdownMenu.Item
 											variant="destructive"
-											class="shrink-0 p-2"
+											class="shrink-0"
 											closeOnSelect={false}
 											aria-label={`Delete notification: ${notification.title}`}
 											onclick={(event) => deleteNotification(notification, event)}

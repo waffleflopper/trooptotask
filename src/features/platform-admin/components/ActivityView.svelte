@@ -224,12 +224,12 @@
 									{timeLabel.format(new Date(event.timestamp))}
 								</time>
 								{#if described.category}
-									<Badge variant="secondary" mono class="order-2 rounded-sm sm:order-3">
+									<Badge variant="secondary" mono class="order-2 sm:order-3">
 										{CATEGORY_LABEL[described.category]}
 									</Badge>
 								{/if}
-								<Collapsible.Root class="order-3 col-span-2 flex min-w-0 gap-3 sm:order-2 sm:col-span-1">
-									<span class={['w-0.5 shrink-0 self-stretch rounded-full', SEVERITY_BAR[described.severity]]}>
+								<Collapsible.Root class="order-3 col-span-2 flex min-w-0 sm:order-2 sm:col-span-1">
+									<span class={['mr-3 w-0.5 shrink-0 self-stretch rounded-full', SEVERITY_BAR[described.severity]]}>
 										{#if described.severity !== 'info'}
 											<span class="sr-only">{SEVERITY_LABEL[described.severity]}</span>
 										{/if}
@@ -242,13 +242,7 @@
 											{/if}
 											<Collapsible.Trigger>
 												{#snippet child({ props })}
-													<Button
-														{...props}
-														variant="link"
-														size="sm"
-														class="px-0 text-muted-foreground"
-														aria-label={`Details: ${described.sentence}`}
-													>
+													<Button {...props} variant="link" size="none" aria-label={`Details: ${described.sentence}`}>
 														Details
 													</Button>
 												{/snippet}

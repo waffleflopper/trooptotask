@@ -40,9 +40,7 @@
 	<AppDialog.Content size="wide">
 		<AppDialog.Header>
 			<AppDialog.Title>New GitHub issue</AppDialog.Title>
-			<AppDialog.Description class="font-mono text-xs">
-				waffleflopper/trooptotask · public repository
-			</AppDialog.Description>
+			<AppDialog.Description>waffleflopper/trooptotask · public repository</AppDialog.Description>
 		</AppDialog.Header>
 		<AppDialog.Body>
 			{#if unlinked}
@@ -66,12 +64,7 @@
 						<Field.Root>
 							<Field.Label for="feedback-issue-description">Description</Field.Label>
 							<Field.Control>
-								<Textarea
-									id="feedback-issue-description"
-									class="min-h-40 font-mono text-xs"
-									maxlength={20000}
-									bind:value={description}
-								/>
+								<Textarea id="feedback-issue-description" class="min-h-40" maxlength={20000} bind:value={description} />
 							</Field.Control>
 						</Field.Root>
 						<div class="grid gap-1.5">
@@ -81,9 +74,7 @@
 									<li class="rounded-md border border-border px-2 py-0.5 font-mono text-xs">{label}</li>
 								{/each}
 							</ul>
-							<p class="text-sm leading-4.75 text-muted-foreground">
-								Labels come from the category the person chose.
-							</p>
+							<p class="text-sm leading-5 text-muted-foreground">Labels come from the category the person chose.</p>
 						</div>
 						<div class="grid gap-2.5 rounded-lg bg-muted px-3.5 py-3">
 							<p class="text-sm leading-5">
@@ -116,7 +107,7 @@
 			{#if unlinked}
 				<Button variant="outline" onclick={onClose}>Done</Button>
 			{:else}
-				<p class="text-sm leading-4.75 text-muted-foreground sm:mr-auto">
+				<p class="text-sm leading-5 text-muted-foreground sm:mr-auto">
 					The feedback links to the issue and stays open until you close it.
 				</p>
 				<Button variant="outline" disabled={pending} onclick={onClose}>Cancel</Button>

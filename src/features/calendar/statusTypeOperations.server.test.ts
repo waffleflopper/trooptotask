@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createWriteWithNotificationsPortsContext } from './calendarPersistence.test-support.server';
 import {
 	createStatusType,
@@ -176,22 +176,18 @@ describe('StatusType CRUD use case', () => {
 		});
 	});
 
-	it('stores a trimmed uppercase one-day label, clears a stored one when blank, and appends after the highest position', async () => {
+	it('stores a trimmed uppercase one-day label and clears a stored one when blank', async () => {
 		const ctx = createWriteWithNotificationsPortsContext();
-		const row = (id: string, organization_id: string, short_label: string | null, sort_order: number) => ({
-			id,
-			organization_id,
-			name: id,
-			color: '#00ff00',
-			text_color: '#ffffff',
-			short_label,
-			sort_order
-		});
 		ctx.store.seed('status_types', [
-			row(LEAVE, ctx.auth.orgId, null, 2),
-			row(SICK, ctx.auth.orgId, 'SK', 9),
-			row(SCHOOL, ctx.auth.orgId, null, 9),
-			row(ST_ID, 'other-org', null, 40)
+			{
+				id: SICK,
+				organization_id: ctx.auth.orgId,
+				name: SICK,
+				color: '#00ff00',
+				text_color: '#ffffff',
+				short_label: 'SK',
+				sort_order: 9
+			}
 		]);
 
 		const created = await createStatusType(ctx, { name: 'Medical', shortLabel: ' md ' });
@@ -199,7 +195,7 @@ describe('StatusType CRUD use case', () => {
 
 		expect(
 			await ctx.store.findOne('status_types', ctx.auth.orgId, { id: (created as { id: string }).id })
-		).toMatchObject({ short_label: 'MD', sort_order: 10 });
+		).toMatchObject({ short_label: 'MD' });
 		expect(await ctx.store.findOne('status_types', ctx.auth.orgId, { id: SICK })).toMatchObject({
 			short_label: null,
 			sort_order: 9
@@ -252,22 +248,21 @@ describe('StatusType CRUD use case', () => {
 		expect(ctx.audit.events).toEqual([]);
 	});
 
-	it.each([
-		['a stale view with 409', [SCHOOL, LEAVE, SICK], [SICK, LEAVE, SCHOOL], 409],
-		['a partial order with 400', [SCHOOL, LEAVE], [LEAVE, SICK, SCHOOL], 400],
-		['a repeated type with 400', [SCHOOL, SCHOOL, LEAVE], [LEAVE, SICK, SCHOOL], 400]
-	])('answers %s without a change or an audit', async (_, statusTypeIds, expectedStatusTypeIds, status) => {
-		const ctx = createWriteWithNotificationsPortsContext();
-		seedOrdered(ctx);
-		await expect(setStatusTypeOrder(ctx, { statusTypeIds, expectedStatusTypeIds })).rejects.toMatchObject({ status });
-		const rows = await ctx.store.findMany<{ id: string; sort_order: number }>('status_types', ctx.auth.orgId);
-		expect(Object.fromEntries(rows.map((row) => [row.id, row.sort_order]))).toEqual({
-			[LEAVE]: 0,
-			[SICK]: 1,
-			[SCHOOL]: 2
-		});
-		expect(ctx.audit.events).toEqual([]);
-	});
+	it.each([['a repeated type with 400', [SCHOOL, SCHOOL, LEAVE], [LEAVE, SICK, SCHOOL], 400]])(
+		'answers %s without a change or an audit',
+		async (_, statusTypeIds, expectedStatusTypeIds, status) => {
+			const ctx = createWriteWithNotificationsPortsContext();
+			seedOrdered(ctx);
+			await expect(setStatusTypeOrder(ctx, { statusTypeIds, expectedStatusTypeIds })).rejects.toMatchObject({ status });
+			const rows = await ctx.store.findMany<{ id: string; sort_order: number }>('status_types', ctx.auth.orgId);
+			expect(Object.fromEntries(rows.map((row) => [row.id, row.sort_order]))).toEqual({
+				[LEAVE]: 0,
+				[SICK]: 1,
+				[SCHOOL]: 2
+			});
+			expect(ctx.audit.events).toEqual([]);
+		}
+	);
 
 	it('answers 404 for an update to a status type that no longer exists and writes nothing', async () => {
 		const ctx = createWriteWithNotificationsPortsContext();
@@ -394,9 +389,10 @@ describe('StatusType CRUD use case', () => {
 			});
 		});
 
-		it('answers 409 to an edit of an archived status type and leaves it unchanged', async () => {
+		it('answers 409 to an edit the catalog refuses for a status type that is saved but archived', async () => {
 			const ctx = createWriteWithNotificationsPortsContext();
 			seedLeave(ctx, '2030-01-01T00:00:00Z');
+			vi.spyOn(ctx.calendarCatalogs, 'updateStatusType').mockResolvedValue(null);
 
 			await expect(updateStatusType(ctx, { id: ST_ID, name: 'Annual Leave' })).rejects.toMatchObject({
 				status: 409,
@@ -405,30 +401,9 @@ describe('StatusType CRUD use case', () => {
 			expect(await ctx.store.findOne('status_types', ctx.auth.orgId, { id: ST_ID })).toMatchObject({ name: 'Leave' });
 		});
 
-		it('answers 409 to deleting a status type that has entries and keeps both', async () => {
+		it('answers the catalog counts of entries per status type', async () => {
 			const ctx = createWriteWithNotificationsPortsContext();
-			seedLeave(ctx, '2030-01-01T00:00:00Z');
-			seedEntry(ctx);
-
-			await expect(deleteStatusType(ctx, ST_ID)).rejects.toMatchObject({ status: 409 });
-			expect(await ctx.store.findOne('status_types', ctx.auth.orgId, { id: ST_ID })).not.toBeNull();
-			expect(ctx.notifications.notifications).toEqual([]);
-		});
-
-		it('counts entries per status type, listing types that have none as zero', async () => {
-			const ctx = createWriteWithNotificationsPortsContext();
-			seedLeave(ctx, null);
-			ctx.store.seed('status_types', [
-				{
-					id: SICK,
-					organization_id: ctx.auth.orgId,
-					name: 'Sick',
-					color: '#00ff00',
-					text_color: '#ffffff',
-					sort_order: 1
-				}
-			]);
-			seedEntry(ctx);
+			vi.spyOn(ctx.calendarCatalogs, 'countStatusTypeRecords').mockResolvedValue({ [ST_ID]: 1, [SICK]: 0 });
 
 			expect(await readStatusTypeUsage(ctx)).toEqual({ [ST_ID]: 1, [SICK]: 0 });
 		});

@@ -116,6 +116,38 @@ const typedNumbers = async (ctx: Context) =>
 		)
 	).map(({ personnel_id, count, origin }) => `${NAMES[personnel_id]} ${count} ${origin}`);
 
+// Postgres replaces the typed numbers and re-picks the days in one call (see the
+// dailyAssignmentPersistence contract); the fake stores rows only, so each test
+// that saves numbers stands in for that call by writing the rows it is sent.
+function stubPostgresWrite(ctx: Context) {
+	return vi
+		.spyOn(ctx.calendarAssignmentReplacement, 'setRosterStartingNumbers')
+		.mockImplementation(async (orgId, { assignmentTypeId, formId, numbers, repicks }) => {
+			for (const row of await ctx.store.findMany<{ id: string; origin: string }>('roster_starting_numbers', orgId, {
+				form_id: formId
+			})) {
+				if (row.origin === 'typed') await ctx.store.delete('roster_starting_numbers', orgId, row.id);
+			}
+			for (const { personId, track, count } of numbers) {
+				await ctx.store.insert('roster_starting_numbers', orgId, {
+					form_id: formId,
+					personnel_id: personId,
+					track,
+					count,
+					origin: 'typed'
+				});
+			}
+			for (const { date, assigneeId } of repicks) {
+				const [row] = await ctx.store.findMany<{ id: string }>('daily_assignments', orgId, {
+					assignment_type_id: assignmentTypeId,
+					date
+				});
+				await ctx.store.update('daily_assignments', orgId, row.id, { assignee_id: assigneeId, source: 'roster' });
+			}
+			return [];
+		});
+}
+
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ['Date'] });
 	vi.setSystemTime(new Date('2026-10-16T15:00:00Z'));
@@ -126,6 +158,7 @@ describe('saveStartingNumbers', () => {
 	it('re-picks the roster’s planned days under the typed numbers and leaves the hand-assigned day', async () => {
 		const ctx = createWriteWithNotificationsPortsContext();
 		seed(ctx);
+		stubPostgresWrite(ctx);
 
 		await save(ctx, [
 			{ personId: KIM, count: 9 },
@@ -144,6 +177,7 @@ describe('saveStartingNumbers', () => {
 	it('changes a person’s count only until their first detail', async () => {
 		const ctx = createWriteWithNotificationsPortsContext();
 		seed(ctx);
+		stubPostgresWrite(ctx);
 
 		await save(ctx, [
 			{ personId: KIM, count: 9 },
@@ -162,6 +196,7 @@ describe('saveStartingNumbers', () => {
 				{ personId: PIKE, count: 5, origin: 'typed' }
 			]
 		});
+		stubPostgresWrite(ctx);
 
 		await save(ctx, [{ personId: LEE, count: 4 }]);
 		expect(await typedNumbers(ctx)).toEqual(['kim 9 typed', 'pike 5 typed', 'lee 4 typed']);

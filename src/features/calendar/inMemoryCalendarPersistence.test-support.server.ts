@@ -1,29 +1,16 @@
-import { effectiveRosterFormStart } from './roster/rosterFormStart';
 import type { createInMemoryDataStore } from '$lib/server/adapters/test-support/inMemoryRows';
-import { fail } from '$lib/errors';
-import {
-	CALENDAR_CHANGE_NOT_SAVED_MESSAGE,
-	DEVICE_DATE_MESSAGE,
-	STATUS_TYPE_HAS_ENTRIES_MESSAGE
-} from './calendarCatalogPersistence.server';
-import { sameIdList } from './utils/idList';
-import { rangesOverlap } from './utils/availabilityMutation';
-import { lastDayOf } from './utils/da6View';
-import { addDays } from '$lib/utils/dayNumber';
 
 type CalendarMemoryStore = Pick<
 	ReturnType<typeof createInMemoryDataStore>,
 	'findOne' | 'findMany' | 'insert' | 'update' | 'delete' | 'deleteWhere' | 'insertMany' | 'deleteManyByIds'
 >;
-import type { GroupCoverage } from '$lib/access/memberAccessShape';
 import type { PoolRules, TrackId, WeekendMode } from './roster/rosterTypes';
 import type {
 	AvailabilityCreate,
 	CalendarAssignmentReader,
 	CalendarAvailabilityPersistence,
 	CalendarAvailabilityRemovalPort,
-	CalendarCatalogPersistence,
-	StatusTypeUsage
+	CalendarCatalogPersistence
 } from './contracts';
 import {
 	toAssignment,
@@ -42,6 +29,7 @@ import {
 	type SpecialDayRow,
 	type StatusTypeRow
 } from './calendarPersistenceMapping.server';
+import { lastDayOf } from './utils/da6View';
 
 const compareIds = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -55,12 +43,13 @@ type RosterFormMemoryRow = {
 };
 type RosterExcusalMemoryRow = RosterExcusalRow & { id: string; assignment_type_id: string; ends_on: string | null };
 
-const utcDate = (offsetDays = 0) => addDays(new Date().toISOString().slice(0, 10), offsetDays);
-
-function checkDeviceDate(today: string) {
-	if (today < utcDate(-1) || today > utcDate(1)) fail(400, DEVICE_DATE_MESSAGE);
+function stubbed(method: string): never {
+	throw new Error(`The in-memory Calendar fake stores rows only. Stub ${method} in the test.`);
 }
 
+// Postgres owns the Calendar's persistence rules (ADR 0014), so these fakes store rows and check nothing. A test
+// that needs a refusal or a result the database computes stubs the method; the real answers are pinned in the
+// calendar*Persistence, dailyAssignmentPersistence and rosterSwapPersistence *.server.contract.test.ts files.
 export function createInMemoryCalendarCatalogPersistence(
 	store: CalendarMemoryStore,
 	orgId: string
@@ -69,17 +58,6 @@ export function createInMemoryCalendarCatalogPersistence(
 		...row,
 		roster_effect: row.roster_effect ?? 'A'
 	});
-	const savedStatusTypes = async () =>
-		(await store.findMany<StatusTypeRow>('status_types', orgId))
-			.map(withEffectDefault)
-			.sort((a, b) => a.sort_order - b.sort_order || compareIds(a.id, b.id));
-	async function countStatusTypeRecords(): Promise<StatusTypeUsage> {
-		const usage: StatusTypeUsage = {};
-		for (const type of await store.findMany<StatusTypeRow>('status_types', orgId)) usage[type.id] = 0;
-		for (const entry of await store.findMany<{ status_type_id: string }>('availability_entries', orgId))
-			if (entry.status_type_id in usage) usage[entry.status_type_id] += 1;
-		return usage;
-	}
 	async function updateExisting<T>(table: string, id: string, patch: Record<string, unknown>): Promise<T | null> {
 		if (!(await store.findOne(table, orgId, { id }))) return null;
 		return store.update<T>(table, orgId, id, patch);
@@ -91,61 +69,6 @@ export function createInMemoryCalendarCatalogPersistence(
 			roster_excusals: excusals.filter((excusal) => excusal.assignment_type_id === row.id && !excusal.ends_on)
 		}));
 	}
-	const openForm = (assignmentTypeId: string) =>
-		store.findOne<RosterFormMemoryRow>('roster_forms', orgId, { assignment_type_id: assignmentTypeId, ends_on: null });
-	async function readOpenRosterForm(assignmentTypeId: string) {
-		const form = await openForm(assignmentTypeId);
-		if (!form) return null;
-		const numbers = await store.findMany<{
-			personnel_id: string;
-			track: TrackId;
-			count: number;
-			origin: 'typed' | 'carried';
-		}>('roster_starting_numbers', orgId, { form_id: form.id });
-		const parsed = toOpenRosterForm({ ...form, roster_starting_numbers: numbers });
-		const [forms, assignments, groups] = await Promise.all([
-			store.findMany<RosterFormMemoryRow>('roster_forms', orgId, { assignment_type_id: assignmentTypeId }),
-			store.findMany<{ date: string; assignee_id: string }>('daily_assignments', orgId, {
-				assignment_type_id: assignmentTypeId
-			}),
-			store.findMany<{ id: string }>('groups', orgId)
-		]);
-		return {
-			...parsed,
-			startsOn: effectiveRosterFormStart({
-				startsOn: parsed.startsOn,
-				hasCarriedNumbers: parsed.startingNumbers.some(({ origin }) => origin === 'carried'),
-				hasClosedPredecessor: forms.some((candidate) => candidate.ends_on !== null),
-				firstAssignment:
-					assignments
-						.filter(({ assignee_id }) => !groups.some(({ id }) => id === assignee_id))
-						.map(({ date }) => date)
-						.sort()[0] ?? null
-			})
-		};
-	}
-
-	async function ensureOpenForm(row: AssignmentTypeRow) {
-		if (row.assign_to !== 'personnel' || (await openForm(row.id))) return;
-		const closed = await store.findMany<RosterFormMemoryRow>('roster_forms', orgId, { assignment_type_id: row.id });
-		const afterClosed =
-			closed
-				.map(({ ends_on }) => (ends_on ? addDays(ends_on, 1) : ''))
-				.sort()
-				.at(-1) ?? '';
-		await store.insert('roster_forms', orgId, {
-			assignment_type_id: row.id,
-			starts_on: afterClosed || utcDate(),
-			ends_on: null,
-			rules: { pool: row.roster_pool_rules, weekendMode: row.roster_weekend_mode },
-			record: null
-		});
-	}
-	async function rosterType(id: string) {
-		const type = await store.findOne<AssignmentTypeRow>('assignment_types', orgId, { id });
-		if (type?.assign_to !== 'personnel') fail(404, 'That assignment type is no longer available.');
-		return type;
-	}
 	async function deleteExisting(table: string, id: string): Promise<boolean> {
 		if (!(await store.findOne(table, orgId, { id }))) return false;
 		await store.delete(table, orgId, id);
@@ -154,13 +77,21 @@ export function createInMemoryCalendarCatalogPersistence(
 
 	return {
 		async listStatusTypes() {
-			return (await savedStatusTypes()).map(toStatusType);
+			return (
+				await store.findMany<StatusTypeRow>('status_types', orgId, undefined, {
+					orderBy: [
+						{ column: 'sort_order', ascending: true },
+						{ column: 'id', ascending: true }
+					]
+				})
+			)
+				.map(withEffectDefault)
+				.map(toStatusType);
 		},
 		listStatusTypeLabels() {
 			return store.findMany('status_types', orgId, undefined, { select: 'id, name' });
 		},
 		async createStatusType(input) {
-			const saved = await savedStatusTypes();
 			return toStatusType(
 				await store.insert<StatusTypeRow>('status_types', orgId, {
 					name: input.name,
@@ -168,13 +99,11 @@ export function createInMemoryCalendarCatalogPersistence(
 					text_color: input.textColor ?? '#ffffff',
 					short_label: input.shortLabel ?? null,
 					roster_effect: input.rosterEffect ?? 'A',
-					sort_order: Math.max(-1, ...saved.map((type) => type.sort_order)) + 1
+					sort_order: 0
 				})
 			);
 		},
 		async updateStatusType(id, patch) {
-			const current = await store.findOne<StatusTypeRow>('status_types', orgId, { id });
-			if (!current || current.archived_at) return null;
 			const row = await updateExisting<StatusTypeRow>(
 				'status_types',
 				id,
@@ -194,19 +123,13 @@ export function createInMemoryCalendarCatalogPersistence(
 			});
 			return row && toStatusType(withEffectDefault(row));
 		},
-		countStatusTypeRecords,
-		async deleteStatusType(id) {
-			if (((await countStatusTypeRecords())[id] ?? 0) > 0) fail(409, STATUS_TYPE_HAS_ENTRIES_MESSAGE);
+		countStatusTypeRecords: () => stubbed('countStatusTypeRecords'),
+		deleteStatusType(id) {
 			return deleteExisting('status_types', id);
 		},
-		async setStatusTypeOrder(statusTypeIds, expectedStatusTypeIds) {
-			const saved = (await savedStatusTypes()).filter((type) => !type.archived_at).map((type) => type.id);
-			if (sameIdList(saved, statusTypeIds)) return;
-			if (!sameIdList(saved, expectedStatusTypeIds)) fail(409, CALENDAR_CHANGE_NOT_SAVED_MESSAGE);
-			if (statusTypeIds.length !== saved.length || saved.some((id) => !statusTypeIds.includes(id)))
-				fail(400, 'Invalid Calendar configuration');
+		async setStatusTypeOrder(statusTypeIds) {
 			for (const [position, id] of statusTypeIds.entries())
-				if (saved[position] !== id) await store.update('status_types', orgId, id, { sort_order: position });
+				await store.update('status_types', orgId, id, { sort_order: position });
 		},
 		async listAssignmentTypes() {
 			return (
@@ -233,23 +156,19 @@ export function createInMemoryCalendarCatalogPersistence(
 			}));
 		},
 		async createAssignmentType(input) {
-			const saved = await store.findMany<AssignmentTypeRow>('assignment_types', orgId);
 			const row = await store.insert<AssignmentTypeRow>('assignment_types', orgId, {
 				name: input.name,
 				short_name: input.shortName,
 				assign_to: input.assignTo,
 				color: input.color ?? '#6b7280',
-				sort_order: Math.max(-1, ...saved.map((type) => type.sort_order)) + 1,
+				sort_order: 0,
 				show_on_calendar: false,
 				roster_pool_rules: input.poolRules ?? null,
 				roster_weekend_mode: input.weekendMode ?? 'same'
 			});
-			await ensureOpenForm(row);
 			return toAssignmentType({ ...row, roster_excusals: [] });
 		},
 		async updateAssignmentType(id, patch) {
-			if (patch.assignTo === 'group' && (await openForm(id)))
-				throw new Error('Close the DA 6 form before the type becomes a Group assignment');
 			const row = await updateExisting<AssignmentTypeRow>(
 				'assignment_types',
 				id,
@@ -260,9 +179,7 @@ export function createInMemoryCalendarCatalogPersistence(
 					color: patch.color
 				})
 			);
-			if (!row) return null;
-			await ensureOpenForm(row);
-			return toAssignmentType((await withExcusals([row]))[0]);
+			return row && toAssignmentType((await withExcusals([row]))[0]);
 		},
 		deleteAssignmentType(id) {
 			return deleteExisting('assignment_types', id);
@@ -286,13 +203,13 @@ export function createInMemoryCalendarCatalogPersistence(
 			).map(toSpecialDay);
 		},
 		async addClosureDays(name, dates) {
-			const taken = new Set((await store.findMany<SpecialDayRow>('special_days', orgId)).map((day) => day.date));
-			const rows = await store.insertMany<SpecialDayRow>(
-				'special_days',
-				orgId,
-				dates.filter((date) => !taken.has(date)).map((date) => ({ date, name, type: 'org-closure' }))
-			);
-			return rows.map(toSpecialDay).sort((a, b) => a.date.localeCompare(b.date));
+			return (
+				await store.insertMany<SpecialDayRow>(
+					'special_days',
+					orgId,
+					dates.map((date) => ({ date, name, type: 'org-closure' }))
+				)
+			).map(toSpecialDay);
 		},
 		async updateSpecialDay(id, patch) {
 			const row = await updateExisting<SpecialDayRow>('special_days', id, defined({ ...patch }));
@@ -301,36 +218,22 @@ export function createInMemoryCalendarCatalogPersistence(
 		deleteSpecialDay(id) {
 			return deleteExisting('special_days', id);
 		},
-		async resetFederalHolidays(holidays) {
-			await store.deleteWhere('special_days', orgId, { type: 'federal-holiday' });
-			const rows = await store.insertMany<SpecialDayRow>(
-				'special_days',
-				orgId,
-				holidays.map((holiday) => ({ ...holiday, type: 'federal-holiday' }))
-			);
-			return rows
-				.map((row) => ({ ...toSpecialDay(row), type: 'federal-holiday' as const }))
-				.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
+		resetFederalHolidays: () => stubbed('resetFederalHolidays'),
+		setCalendarLanes: () => stubbed('setCalendarLanes'),
+		async findOpenRosterForm(assignmentTypeId) {
+			const form = await store.findOne<RosterFormMemoryRow>('roster_forms', orgId, {
+				assignment_type_id: assignmentTypeId,
+				ends_on: null
+			});
+			if (!form) return null;
+			const numbers = await store.findMany<{
+				personnel_id: string;
+				track: TrackId;
+				count: number;
+				origin: 'typed' | 'carried';
+			}>('roster_starting_numbers', orgId, { form_id: form.id });
+			return toOpenRosterForm({ ...form, roster_starting_numbers: numbers });
 		},
-		async setCalendarLanes(laneTypeIds, expectedLaneTypeIds) {
-			const types = await store.findMany<AssignmentTypeRow>('assignment_types', orgId);
-			const active = new Set(types.filter((type) => !type.archived_at).map((type) => type.id));
-			if (laneTypeIds.some((id) => !active.has(id))) fail(404, 'That assignment type is no longer available.');
-			const saved = types
-				.filter((type) => type.show_on_calendar && !type.archived_at)
-				.sort((a, b) => a.sort_order - b.sort_order || compareIds(a.id, b.id))
-				.map((type) => type.id);
-			if (sameIdList(saved, laneTypeIds)) return;
-			if (!sameIdList(saved, expectedLaneTypeIds)) fail(409, CALENDAR_CHANGE_NOT_SAVED_MESSAGE);
-			for (const type of types) {
-				const position = laneTypeIds.indexOf(type.id);
-				if (position >= 0 && (!type.show_on_calendar || type.sort_order !== position))
-					await store.update('assignment_types', orgId, type.id, { show_on_calendar: true, sort_order: position });
-				else if (position < 0 && type.show_on_calendar)
-					await store.update('assignment_types', orgId, type.id, { show_on_calendar: false });
-			}
-		},
-		findOpenRosterForm: readOpenRosterForm,
 		async hasClosedRosterForm(assignmentTypeId) {
 			return (
 				await store.findMany<RosterFormMemoryRow>('roster_forms', orgId, { assignment_type_id: assignmentTypeId })
@@ -383,151 +286,33 @@ export function createInMemoryCalendarCatalogPersistence(
 					pool: row.rules.pool ?? null
 				}));
 		},
-		async setRosterExcusals(assignmentTypeId, today, excusals) {
-			checkDeviceDate(today);
-			await rosterType(assignmentTypeId);
-			const wanted = new Map(excusals.map(({ personId, reason }) => [personId, reason.trim()]));
-			const open = await store.findMany<RosterExcusalMemoryRow>('roster_excusals', orgId, {
-				assignment_type_id: assignmentTypeId,
-				ends_on: null
-			});
-			for (const excusal of open) {
-				const reason = wanted.get(excusal.personnel_id);
-				if (reason === undefined && excusal.starts_on >= today)
-					await store.delete('roster_excusals', orgId, excusal.id);
-				else if (reason === undefined)
-					await store.update('roster_excusals', orgId, excusal.id, { ends_on: addDays(today, -1) });
-				else if (reason !== excusal.reason) await store.update('roster_excusals', orgId, excusal.id, { reason });
-				wanted.delete(excusal.personnel_id);
-			}
-			for (const [personId, reason] of wanted)
-				await store.insert('roster_excusals', orgId, {
-					assignment_type_id: assignmentTypeId,
-					personnel_id: personId,
-					reason,
-					starts_on: today,
-					ends_on: null
-				});
-		},
-		async closeRosterForm(input) {
-			checkDeviceDate(input.today);
-			await rosterType(input.assignmentTypeId);
-			const form = await openForm(input.assignmentTypeId);
-			if (form?.id !== input.formId) fail(409, CALENDAR_CHANGE_NOT_SAVED_MESSAGE);
-			const effective = await readOpenRosterForm(input.assignmentTypeId);
-			if (!effective) fail(409, CALENDAR_CHANGE_NOT_SAVED_MESSAGE);
-			if (effective.startsOn > input.today !== (input.record === null)) fail(400, 'Invalid Calendar configuration');
-			const rules = { pool: input.poolRules, weekendMode: input.weekendMode };
-			let next = form.id;
-			if (input.record === null) {
-				await store.update('roster_forms', orgId, form.id, { rules });
-				await store.deleteWhere('roster_starting_numbers', orgId, { form_id: form.id });
-			} else {
-				await store.update('roster_forms', orgId, form.id, {
-					starts_on: effective.startsOn,
-					ends_on: input.today,
-					record: input.record
-				});
-				next = (
-					await store.insert<RosterFormMemoryRow>('roster_forms', orgId, {
-						assignment_type_id: input.assignmentTypeId,
-						starts_on: addDays(input.today, 1),
-						ends_on: null,
-						rules,
-						record: null
-					})
-				).id;
-			}
-			await store.insertMany(
-				'roster_starting_numbers',
-				orgId,
-				input.carry.map((number) => ({
-					form_id: next,
-					personnel_id: number.personId,
-					track: number.track,
-					count: number.count,
-					origin: 'carried'
-				}))
-			);
-			await store.update('assignment_types', orgId, input.assignmentTypeId, {
-				roster_pool_rules: input.poolRules,
-				roster_weekend_mode: input.weekendMode
-			});
-			return next;
-		},
-		async endRosterForm(input) {
-			checkDeviceDate(input.today);
-			await rosterType(input.assignmentTypeId);
-			const form = await openForm(input.assignmentTypeId);
-			if (form?.id !== input.formId) fail(409, CALENDAR_CHANGE_NOT_SAVED_MESSAGE);
-			const effective = await readOpenRosterForm(input.assignmentTypeId);
-			if (!effective) fail(409, CALENDAR_CHANGE_NOT_SAVED_MESSAGE);
-			if (effective.startsOn > input.today !== (input.record === null)) fail(400, 'Invalid Calendar configuration');
-			if (input.record === null) {
-				await store.deleteWhere('roster_starting_numbers', orgId, { form_id: form.id });
-				await store.delete('roster_forms', orgId, form.id);
-			} else {
-				await store.update('roster_forms', orgId, form.id, {
-					starts_on: effective.startsOn,
-					ends_on: input.today,
-					record: input.record
-				});
-			}
-			await store.update('assignment_types', orgId, input.assignmentTypeId, { assign_to: 'group' });
-		}
+		setRosterExcusals: () => stubbed('setRosterExcusals'),
+		closeRosterForm: () => stubbed('closeRosterForm'),
+		endRosterForm: () => stubbed('endRosterForm')
 	};
 }
 
 export function createInMemoryCalendarAvailabilityPersistence(
 	store: CalendarMemoryStore,
-	{
-		orgId,
-		scopeSet,
-		loadScopedPersonnelIds,
-		removal
-	}: {
-		orgId: string;
-		scopeSet: GroupCoverage;
-		loadScopedPersonnelIds: () => Promise<string[]>;
-		removal: CalendarAvailabilityRemovalPort;
-	}
+	{ orgId, removal }: { orgId: string; removal: CalendarAvailabilityRemovalPort }
 ): CalendarAvailabilityPersistence {
-	const groups = scopeSet.kind === 'groups' ? [...new Set(scopeSet.groupIds.filter(Boolean))] : null;
-	let personnelIdsPromise: Promise<string[]> | undefined;
-	async function createMany(inputs: readonly AvailabilityCreate[]) {
-		if (inputs.length === 0) return [];
-		return (
-			await store.insertMany<AvailabilityRow>(
-				'availability_entries',
-				orgId,
-				inputs.map((input) => ({
-					personnel_id: input.personnelId,
-					status_type_id: input.statusTypeId,
-					start_date: input.startDate,
-					end_date: input.endDate,
-					note: input.note ?? null
-				}))
-			)
-		).map(toAvailability);
-	}
+	const toRow = (input: AvailabilityCreate) => ({
+		personnel_id: input.personnelId,
+		status_type_id: input.statusTypeId,
+		start_date: input.startDate,
+		end_date: input.endDate,
+		note: input.note ?? null
+	});
 	return {
 		...removal,
 		async listOverlapping(input) {
-			if (groups?.length === 0 || input.personnelIds?.length === 0) return [];
-			let allowed = input.personnelIds;
-			if (groups) {
-				const scoped = new Set(await (personnelIdsPromise ??= loadScopedPersonnelIds()));
-				allowed = allowed === undefined ? [...scoped] : allowed.filter((id) => scoped.has(id));
-			}
-			if (allowed?.length === 0 || (allowed && input.personnelId !== undefined && !allowed.includes(input.personnelId)))
-				return [];
 			return (
 				await store.findMany<AvailabilityRow>(
 					'availability_entries',
 					orgId,
 					input.personnelId === undefined ? undefined : { personnel_id: input.personnelId },
 					{
-						...(allowed === undefined ? {} : { inFilters: { personnel_id: allowed } }),
+						...(input.personnelIds === undefined ? {} : { inFilters: { personnel_id: input.personnelIds } }),
 						rangeFilters: [
 							{ column: 'end_date', op: 'gte', value: input.rangeStart },
 							{ column: 'start_date', op: 'lte', value: input.rangeEnd }
@@ -552,15 +337,7 @@ export function createInMemoryCalendarAvailabilityPersistence(
 			return row ? { personnelId: row.personnel_id } : null;
 		},
 		async create(input) {
-			return toAvailability(
-				await store.insert<AvailabilityRow>('availability_entries', orgId, {
-					personnel_id: input.personnelId,
-					status_type_id: input.statusTypeId,
-					start_date: input.startDate,
-					end_date: input.endDate,
-					note: input.note ?? null
-				})
-			);
+			return toAvailability(await store.insert<AvailabilityRow>('availability_entries', orgId, toRow(input)));
 		},
 		async update(id, patch) {
 			return toAvailability(
@@ -577,110 +354,15 @@ export function createInMemoryCalendarAvailabilityPersistence(
 				)
 			);
 		},
-		createMany,
-		async deleteUnchanged(entries) {
-			if (entries.length === 0) return [];
-			const wanted = new Map(entries.map((entry) => [entry.id, entry]));
-			const unchanged = (
-				await store.findMany<AvailabilityRow>('availability_entries', orgId, undefined, {
-					inFilters: { id: [...wanted.keys()] }
-				})
-			)
-				.map(toAvailability)
-				.filter((row) => {
-					const entry = wanted.get(row.id);
-					return (
-						entry !== undefined &&
-						row.personnelId === entry.personnelId &&
-						row.statusTypeId === entry.statusTypeId &&
-						row.startDate === entry.startDate &&
-						row.endDate === entry.endDate &&
-						(row.note ?? null) === (entry.note ?? null)
-					);
-				})
-				.map((row) => row.id);
-			if (unchanged.length) await store.deleteManyByIds('availability_entries', orgId, unchanged);
-			return unchanged;
-		},
-		async restoreRemoved(entries) {
-			if (entries.length === 0) return [];
-			const claimed = new Map(entries.map((entry) => [entry.id, entry.personnelId]));
-			const records = await store.findMany<AvailabilityRow>('availability_undo', orgId, undefined, {
-				inFilters: { id: [...claimed.keys()] }
-			});
-			await store.deleteManyByIds(
-				'availability_undo',
-				orgId,
-				records.map((record) => record.id)
+		async createMany(inputs) {
+			if (inputs.length === 0) return [];
+			return (await store.insertMany<AvailabilityRow>('availability_entries', orgId, inputs.map(toRow))).map(
+				toAvailability
 			);
-			const claims = records.filter((record) => claimed.get(record.id) === record.personnel_id);
-			if (claims.length === 0) return [];
-			const saved = await store.findMany<AvailabilityRow>('availability_entries', orgId, undefined, {
-				inFilters: { personnel_id: [...new Set(claims.map((record) => record.personnel_id))] }
-			});
-			const restorable = claims.filter(
-				(record) =>
-					!saved.some(
-						(row) =>
-							row.id === record.id ||
-							(row.personnel_id === record.personnel_id &&
-								row.status_type_id === record.status_type_id &&
-								rangesOverlap(row.start_date, row.end_date, record.start_date, record.end_date))
-					)
-			);
-			if (restorable.length === 0) return [];
-			return (await store.insertMany<AvailabilityRow>('availability_entries', orgId, restorable)).map(toAvailability);
 		},
-		async insertReplacing(entries) {
-			const saved = await store.findMany<AvailabilityRow>('availability_entries', orgId);
-			const current = new Map(saved.map((row) => [row.id, row]));
-			const stale: number[] = [];
-			const replaced = new Set<string>();
-			const writes: AvailabilityCreate[] = [];
-			entries.forEach(({ replaces: reviewedEntries, overlap, alongside = [], ...entry }, index) => {
-				const replaces = overlap === 'replace' ? reviewedEntries : [];
-				const changed = replaces.some((reviewed) => {
-					const row = current.get(reviewed.id);
-					return (
-						row !== undefined &&
-						(row.personnel_id !== entry.personnelId ||
-							row.status_type_id !== reviewed.statusTypeId ||
-							row.start_date !== reviewed.startDate ||
-							row.end_date !== reviewed.endDate ||
-							(row.note ?? null) !== reviewed.note ||
-							row.start_date > entry.endDate ||
-							row.end_date < entry.startDate)
-					);
-				});
-				const overlapping = saved.filter(
-					(row) =>
-						row.personnel_id === entry.personnelId && row.start_date <= entry.endDate && row.end_date >= entry.startDate
-				);
-				const sameDates = (
-					row: AvailabilityRow,
-					partner: Pick<AvailabilityCreate, 'statusTypeId' | 'startDate' | 'endDate'>
-				) =>
-					row.status_type_id === partner.statusTypeId &&
-					row.start_date === partner.startDate &&
-					row.end_date === partner.endDate;
-				const duplicate = overlapping.some((row) => sameDates(row, entry));
-				const unreviewed =
-					overlap !== 'keep' &&
-					overlapping.some(
-						(row) =>
-							!replaces.some((reviewed) => reviewed.id === row.id) &&
-							!alongside.some((partner) => sameDates(row, partner))
-					);
-				if (changed || duplicate || unreviewed) {
-					stale.push(index);
-					return;
-				}
-				for (const reviewed of replaces) if (current.has(reviewed.id)) replaced.add(reviewed.id);
-				writes.push(entry);
-			});
-			const deleted = replaced.size ? await removal.deleteIds([...replaced]) : 0;
-			return { inserted: (await createMany(writes)).length, deleted, stale };
-		}
+		deleteUnchanged: () => stubbed('deleteUnchanged'),
+		restoreRemoved: () => stubbed('restoreRemoved'),
+		insertReplacing: () => stubbed('insertReplacing')
 	};
 }
 
@@ -711,7 +393,6 @@ export function createInMemoryCalendarAssignmentReader(
 			).map((row) => ({ assignmentTypeId: row.assignment_type_id, assigneeId: row.assignee_id }));
 		},
 		async listRosterDetailDays(assignmentTypeId, span) {
-			const groups = new Set((await store.findMany<{ id: string }>('groups', orgId)).map(({ id }) => id));
 			return (
 				await store.findMany<AssignmentRow>(
 					'daily_assignments',
@@ -725,7 +406,6 @@ export function createInMemoryCalendarAssignmentReader(
 					}
 				)
 			)
-				.filter(({ assignee_id }) => !groups.has(assignee_id))
 				.map(({ date, assignee_id, source }) => ({ date, assigneeId: assignee_id, source: source ?? 'manual' }))
 				.sort((a, b) => a.date.localeCompare(b.date));
 		},

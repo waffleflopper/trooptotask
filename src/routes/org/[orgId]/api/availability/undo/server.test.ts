@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createWritePortsContext } from '$features/calendar/calendarPersistence.test-support.server';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
 import { _postConfig } from './+server';
@@ -36,48 +36,32 @@ function context(calendar: 'operate' | 'view' | 'none') {
 }
 
 describe('POST /api/availability/undo', () => {
-	const seededRow = (ctx: ReturnType<typeof context>) => ({
-		id: ENTRY,
-		organization_id: ctx.auth.orgId,
-		personnel_id: PERSON,
-		status_type_id: LEAVE,
-		start_date: saved.startDate,
-		end_date: saved.endDate,
-		note: null
-	});
-
 	it('lets a Calendar operator take back an add, and leaves nothing to restore for it', async () => {
 		const ctx = context('operate');
-		ctx.store.seed('availability_entries', [seededRow(ctx)]);
+		const deleteUnchanged = vi.spyOn(ctx.calendarAvailability, 'deleteUnchanged').mockResolvedValue([ENTRY]);
 
 		await expect(handleUseCaseRequest(_postConfig, ctx, { remove: [saved] }, () => ctx)).resolves.toEqual({
 			removedIds: [ENTRY],
 			restored: [],
 			changedIds: []
 		});
-		expect(await ctx.store.findMany('availability_entries', ctx.auth.orgId)).toEqual([]);
-
-		await expect(
-			handleUseCaseRequest(_postConfig, ctx, { restore: [{ id: ENTRY, personnelId: PERSON }] }, () => ctx)
-		).resolves.toEqual({ removedIds: [], restored: [], changedIds: [ENTRY] });
-		expect(await ctx.store.findMany('availability_entries', ctx.auth.orgId)).toEqual([]);
+		expect(deleteUnchanged).toHaveBeenCalledWith([saved]);
 	});
 
 	it('lets a Calendar operator put a removal back with the values the removal deleted', async () => {
 		const ctx = context('operate');
-		ctx.store.seed('availability_entries', [{ ...seededRow(ctx), note: 'Edited since the page loaded' }]);
-		await ctx.calendarAvailability.deleteIds([ENTRY]);
+		const restoreRemoved = vi
+			.spyOn(ctx.calendarAvailability, 'restoreRemoved')
+			.mockResolvedValue([{ ...saved, note: 'Edited since the page loaded' }]);
 
 		await expect(
 			handleUseCaseRequest(_postConfig, ctx, { restore: [{ id: ENTRY, personnelId: PERSON }] }, () => ctx)
 		).resolves.toEqual({
 			removedIds: [],
-			restored: [{ ...saved, organization_id: ctx.auth.orgId, note: 'Edited since the page loaded' }],
+			restored: [{ ...saved, note: 'Edited since the page loaded' }],
 			changedIds: []
 		});
-		expect(await ctx.store.findMany('availability_entries', ctx.auth.orgId)).toEqual([
-			{ ...seededRow(ctx), note: 'Edited since the page loaded' }
-		]);
+		expect(restoreRemoved).toHaveBeenCalledWith([{ id: ENTRY, personnelId: PERSON }]);
 	});
 
 	it.each(['view', 'none'] as const)('refuses %s access before any status is read or written', async (calendar) => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createWritePortsContext } from '$features/calendar/calendarPersistence.test-support.server';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
 import { _postConfig } from './+server';
@@ -30,6 +30,7 @@ function context(calendar: 'view' | 'operate' = 'operate') {
 describe('POST /api/availability/import', () => {
 	it('lets a Calendar operator import statuses and reports the counts', async () => {
 		const ctx = context();
+		vi.spyOn(ctx.calendarAvailability, 'insertReplacing').mockResolvedValue({ inserted: 1, deleted: 0, stale: [] });
 		await expect(
 			handleUseCaseRequest(
 				_postConfig,

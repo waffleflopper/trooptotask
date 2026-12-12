@@ -1,4 +1,3 @@
-import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { describe, expect, it } from 'vitest';
 import { createQueryWithRawStorePortsContext } from '$lib/server/adapters/testContext.test-support';
 import { loadArchivesSettings } from './settingsArchives.server';
@@ -18,9 +17,9 @@ describe('loadArchivesSettings', () => {
 		}
 	);
 
-	it('shows only in-Group archived personnel, newest first', async () => {
+	it('shows the archived personnel of the Organization, newest first', async () => {
 		const ctx = createQueryWithRawStorePortsContext({
-			auth: { role: 'member', scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: ['group-a'] }) }
+			auth: { role: 'member' }
 		});
 		ctx.rawStore.seed('organizations', [{ id: ctx.auth.orgId, archive_retention_months: 12 }]);
 		ctx.rawStore.seed('personnel', [
@@ -39,18 +38,6 @@ describe('loadArchivesSettings', () => {
 				first_name: 'Zoe',
 				last_name: 'Zulu',
 				archived_at: '2026-01-01T00:00:00.000Z'
-			},
-			{
-				id: 'other-group',
-				organization_id: ctx.auth.orgId,
-				group_id: 'group-b',
-				archived_at: '2027-01-01T00:00:00.000Z'
-			},
-			{
-				id: 'unassigned',
-				organization_id: ctx.auth.orgId,
-				group_id: null,
-				archived_at: '2027-02-01T00:00:00.000Z'
 			},
 			{
 				id: 'active',

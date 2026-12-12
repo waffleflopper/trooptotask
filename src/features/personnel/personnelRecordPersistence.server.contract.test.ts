@@ -523,6 +523,23 @@ describe('Personnel moves and bulk edits in Postgres', () => {
 		expect((await other.stored(foreign))?.ets).toBe('2027-01-01');
 	});
 
+	it('sets one field on only the People in a Group-scoped member’s Groups, leaving the rest unread and unchanged', async () => {
+		const org = await recordsOrganization();
+		const [inside, outside, unassigned] = await org.seed([
+			{ group_id: org.alpha },
+			{ group_id: org.bravo },
+			{ group_id: null }
+		]);
+
+		expect(
+			await org.scopedRecords.setEditableField([inside, outside, unassigned], { field: 'mos', value: '68Y' })
+		).toEqual([inside]);
+
+		expect((await org.stored(inside))?.mos).toBe('68Y');
+		expect((await org.stored(outside))?.mos).toBe('');
+		expect((await org.stored(unassigned))?.mos).toBe('');
+	});
+
 	it('changes nobody for a viewer, and refuses a date that is not one without changing anyone', async () => {
 		const org = await recordsOrganization();
 		const [first, second] = await org.seed([{}, {}]);

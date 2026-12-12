@@ -194,7 +194,6 @@ describe('approveDeletionRequest', () => {
 			id: 'person-1'
 		});
 		expect(person?.archived_at).toEqual(expect.any(String));
-		await expect(ctx.store.findOne('personnel', ctx.auth.orgId, { id: 'person-1' })).resolves.toBeNull();
 		await expect(ctx.rawStore.findOne('deletion_requests', ctx.auth.orgId, { id: 'dr-1' })).resolves.toMatchObject({
 			status: 'approved',
 			reviewed_at: person?.archived_at

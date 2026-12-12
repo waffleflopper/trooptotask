@@ -1,6 +1,4 @@
-import { fixtureScopeRules } from './fixtureScopeRules';
 import type { FixtureFindOptions, FixtureFindResult, FixtureRowStore } from './inMemoryRows.types';
-import { createScopedFixtureRows } from './scopedFixtureRows';
 import type { OrganizationAccessGrant } from '$lib/access/memberAccessShape';
 
 export type Row = Record<string, unknown>;
@@ -81,13 +79,6 @@ export function createInMemoryDataStore(): FixtureRowStore & {
 			}
 		}
 
-		if (options?.ilikeFilters) {
-			for (const [key, pattern] of Object.entries(options.ilikeFilters)) {
-				const regex = new RegExp('^' + pattern.replace(/%/g, '.*').replace(/_/g, '.') + '$', 'i');
-				results = results.filter((row) => typeof row[key] === 'string' && regex.test(row[key] as string));
-			}
-		}
-
 		if (options?.rangeFilters) {
 			for (const { column, op, value } of options.rangeFilters) {
 				results = results.filter((row) => {
@@ -117,9 +108,11 @@ export function createInMemoryDataStore(): FixtureRowStore & {
 					const aVal = a[column];
 					const bVal = b[column];
 					if (aVal === bVal) continue;
-					if (aVal == null) return ascending ? -1 : 1;
-					if (bVal == null) return ascending ? 1 : -1;
-					const cmp = aVal < bVal ? -1 : 1;
+					// Postgres sorts NULL above every value: last when ascending, first when descending.
+					if (aVal == null) return ascending ? 1 : -1;
+					if (bVal == null) return ascending ? -1 : 1;
+					const cmp =
+						typeof aVal === 'string' && typeof bVal === 'string' ? aVal.localeCompare(bVal) : aVal < bVal ? -1 : 1;
 					return ascending ? cmp : -cmp;
 				}
 				return 0;
@@ -208,17 +201,6 @@ export function createInMemoryDataStore(): FixtureRowStore & {
 		},
 
 		async insert<T>(table: string, orgId: string, data: Record<string, unknown>): Promise<T> {
-			if (
-				table === 'personnel_trainings' &&
-				getRows(table).some(
-					(row) =>
-						row.organization_id === orgId &&
-						row.personnel_id === data.personnel_id &&
-						row.training_type_id === data.training_type_id
-				)
-			) {
-				throw Object.assign(new Error('Training completion pair already exists'), { code: '23505' });
-			}
 			const row: Row = { id: crypto.randomUUID(), ...data, [getOrgColumn(table)]: orgId };
 			getRows(table).push(row);
 			return row as T;
@@ -341,21 +323,14 @@ export function createInMemoryDataStore(): FixtureRowStore & {
 	};
 }
 
+/**
+ * `store` stands for the signed-in member's client and `rawStore` for the owner's. Both read the same rows, so a test
+ * can stub one without the other. Postgres decides what a Group-scoped member may see; the fixture shows everything.
+ */
 export function createScopedTestStores(auth: OrganizationAccessGrant): {
 	store: InMemoryDataStore;
 	rawStore: InMemoryDataStore;
 } {
 	const rawStore = createInMemoryDataStore();
-	if (auth.scopeSet.kind === 'organization') {
-		return { store: rawStore, rawStore };
-	}
-
-	const scopedStore = Object.assign(createScopedFixtureRows(rawStore, auth.scopeSet, fixtureScopeRules), {
-		seed: rawStore.seed
-	}) as InMemoryDataStore;
-
-	return {
-		store: scopedStore,
-		rawStore
-	};
+	return { store: auth.scopeSet.kind === 'organization' ? rawStore : Object.create(rawStore), rawStore };
 }

@@ -108,17 +108,7 @@ describe('POST /api/personnel/group-membership', () => {
 		});
 		await expect(move(ctx, { personnelIds: [baker], groupId: charlie })).rejects.toMatchObject({ status: 403 });
 		await expect(move(ctx, { personnelIds: [baker], groupId: null })).rejects.toMatchObject({ status: 403 });
-		await expect(move(ctx, { personnelIds: [charlieMember, unassigned], groupId: alpha })).resolves.toEqual({
-			groupId: alpha,
-			movedIds: [],
-			unavailableIds: [charlieMember, unassigned],
-			previousGroupIds: {}
-		});
-		expect([await groupOf(ctx, baker), await groupOf(ctx, charlieMember), await groupOf(ctx, unassigned)]).toEqual([
-			bravo,
-			charlie,
-			null
-		]);
+		expect(await groupOf(ctx, baker)).toBe(bravo);
 	});
 
 	it('refuses a Personnel viewer, an unknown Group and malformed input without writing', async () => {

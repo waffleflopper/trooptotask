@@ -25,6 +25,33 @@ const textBase = '(^|[\\s:!])text-base(\\/\\S+)?($|\\s)';
 const textBaseMessage =
 	'text-base (16px) is only for inputs in src/lib/components/ui. Use text-sm for body and controls.';
 
+// A colored left stripe marks a row's state (selected, expanded, ranked status) and nothing else. It is either
+// border-l-<color>, or a left border width beside a separate border-<color> class with no full border. Any color not in
+// the neutral list is colored, so a new token fails closed. The allowed files are listed in docs/design-rules.md.
+const stripeNeutral =
+	'(border|input|transparent|current|inherit|foreground|muted-foreground|muted|background|card|popover|sidebar-border)(?![\\w-])';
+const stripeClass = `(^|[\\s:!])border-[ls]-(?!${stripeNeutral})[a-z]`;
+const stripeWidth = '(^|[\\s:!])border-[ls](-[1-8])?(?![\\w-])';
+const stripeColor = `(^|[\\s:!])border-(?!${stripeNeutral}|[xytrblse](?![a-z])|solid|dashed|dotted|double|none|hidden|collapse|separate|spacing|opacity)[a-z]`;
+const stripeBox = '(^|[\\s:!])border(-[0-9])?(?![\\w-])';
+const stripePair = `^(?=[\\s\\S]*${stripeWidth})(?=[\\s\\S]*${stripeColor})(?![\\s\\S]*${stripeBox})`;
+// A width and a color in separate strings of one element, cn() call or class array.
+const classText = (regex, directive) =>
+	`:matches(Literal[value=/${regex}/], TemplateElement[value.raw=/${regex}/], SvelteLiteral[value=/${regex}/], SvelteName[name=/${directive}/])`;
+const stripeSplit = `:matches(SvelteStartTag, CallExpression, ArrayExpression):has(${classText(stripeWidth, '(^|:)border-[ls](-[1-8])?$')}):has(${classText(stripeColor, '(^|:)border-(accent|primary|secondary|destructive|danger|warning|info|success|ring|chart)')}):not(:has(${classText(stripeBox, '(^|:)border(-[0-9])?$')}))`;
+const stripeMessage =
+	'A colored left stripe is only for row state. Use Alert or Card for a callout, or drop the stripe. See Approved exceptions in docs/design-rules.md.';
+const stripeAllowed = [
+	'src/features/personnel/components/GroupEditor.svelte',
+	'src/features/personnel/components/GroupTreeEditor.svelte',
+	'src/features/platform-admin/components/inbox/InboxQueue.svelte',
+	'src/features/platform-admin/components/inbox/inboxTones.ts',
+	'src/features/platform-admin/components/announcements/WhatsNewPage.svelte',
+	'src/features/training/components/TrainingRecordItem.svelte',
+	'src/lib/components/public/landing/ScopedAccess.svelte',
+	'src/lib/components/patterns/readiness-items/**'
+];
+
 const restrictedSyntax = [
 	{
 		selector:
@@ -41,6 +68,20 @@ const textBaseSyntax = [
 	{ selector: `TemplateElement[value.raw=/${textBase}/]`, message: textBaseMessage },
 	{ selector: `SvelteLiteral[value=/${textBase}/]`, message: textBaseMessage },
 	{ selector: "SvelteDirective[kind='Class'] SvelteName[name=/(^|:)text-base$/]", message: textBaseMessage }
+];
+
+const stripeSyntax = [
+	{ selector: `Literal[value=/${stripeClass}/]`, message: stripeMessage },
+	{ selector: `Literal[value=/${stripePair}/]`, message: stripeMessage },
+	{ selector: `TemplateElement[value.raw=/${stripeClass}/]`, message: stripeMessage },
+	{ selector: `TemplateElement[value.raw=/${stripePair}/]`, message: stripeMessage },
+	{ selector: `SvelteLiteral[value=/${stripeClass}/]`, message: stripeMessage },
+	{ selector: `SvelteLiteral[value=/${stripePair}/]`, message: stripeMessage },
+	{ selector: stripeSplit, message: stripeMessage },
+	{
+		selector: `SvelteDirective[kind='Class'] SvelteName[name=/(^|:)border-[ls]-(?!${stripeNeutral})[a-z]/]`,
+		message: stripeMessage
+	}
 ];
 
 const local = {
@@ -153,13 +194,18 @@ export default ts.config(
 	{
 		files: ['src/**/*.ts', 'src/**/*.svelte'],
 		ignores: ['src/**/*.test.ts', 'src/**/test-support/**'],
-		rules: { 'no-restricted-syntax': ['error', ...restrictedSyntax, ...textBaseSyntax] }
+		rules: { 'no-restricted-syntax': ['error', ...restrictedSyntax, ...textBaseSyntax, ...stripeSyntax] }
 	},
 	{
 		// Components in ui/ own their appearance, including the 16px input text.
 		files: ['src/lib/components/ui/**/*.{ts,svelte}'],
 		ignores: ['src/**/*.test.ts', 'src/**/test-support/**'],
-		rules: { 'no-restricted-syntax': ['error', ...restrictedSyntax] }
+		rules: { 'no-restricted-syntax': ['error', ...restrictedSyntax, ...stripeSyntax] }
+	},
+	{
+		// Rows whose colored left stripe marks their state. Everything else restyles with Alert or Card.
+		files: stripeAllowed,
+		rules: { 'no-restricted-syntax': ['error', ...restrictedSyntax, ...textBaseSyntax] }
 	},
 	{
 		files: ['src/routes/**/*.{ts,svelte}', 'src/features/**/*.{ts,svelte}'],

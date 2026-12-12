@@ -164,7 +164,7 @@ Commands below use `PAGE` and `$ORIGIN`. Helpers: `evaluate_script` for read-onl
 10. **What's next.** Click header `What's next`. Expect no eyebrow and the heading `COMING SOON:` in amber over
     `ADMIN, DONE IN SECONDS.` in near black, with the lead ending `None of it is in the product yet.` A bordered card
     holds `0:11 ELAPSED`, `JUST SAY IT.` and a transcript that types in word by word, then three change cards
-    (`CALENDAR · ADD STATUS`, `TRAINING · LOG COMPLETION`, `TASKINGS · ASSIGN PERSON`) whose `REVIEW` tags change to
+    (`CALENDAR · ADD STATUS`, `TRAINING · LOG COMPLETION`, `TASKINGS · ASSIGN PERSON`), each a bordered card with a colored check line and no left stripe, whose `REVIEW` tags change to
     updated, ending with `DISCARD` and `APPROVE 3 CHANGES`; none of these is a working control. Events & Taskings is not
     in this section. Last a row under a 2px rule reads `Ask in plain words. Answers come from your unit's live data.`
     and shows four verbs `ASK`, `BRIEF`, `FORECAST` and `FILL` in amber, each with a quoted prompt and a result line.

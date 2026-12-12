@@ -300,6 +300,10 @@ export class CalendarRangeCoordinator {
 		this.#loadRange = options.loadRange ?? loadCalendarRange;
 		this.#sameOrganization = untrack(stillInOrganizationLifetime);
 		$effect(() => {
+			const { state } = this.#options.workspace;
+			if (state.status === 'ready' && state.refresh === 'pending') untrack(() => this.#restartReads());
+		});
+		$effect(() => {
 			const carried = this.#carried;
 			untrack(() => (carried ? this.#keepHeldAndCarry(carried) : this.#reset()));
 		});
@@ -630,9 +634,13 @@ export class CalendarRangeCoordinator {
 	#keepHeldAndCarry(carried: CarriedRange): void {
 		const carry = (spans: DisjointSpans) =>
 			withRead(withRead(spans, carried.availabilityRange, ['availability']), carried, ['assignments']);
-		this.#nextEpoch();
 		this.#held = carry(this.#held);
 		this.#readSinceRefresh = carry({});
+		this.#restartReads();
+	}
+
+	#restartReads(): void {
+		this.#nextEpoch();
 		for (const pending of this.#pendingRereads) {
 			pending.unanswered = spansOfCoverage(pending.coverage);
 		}

@@ -12,9 +12,14 @@ import { LaneWorkspace, type LaneWorkspaceOptions } from '$lib/utils/laneWorkspa
 import { createCapabilityMap, type CapabilityLevel } from '$lib/access/memberAccessShape';
 import { endOrganizationLifetime } from '$lib/stores/core';
 import { confirmedChangesSentNow } from '$lib/test-support/confirmedChangeCookies';
-import type { CalendarBootstrap, CalendarRangeData, CalendarWorkspaceResult } from '$features/calendar/calendar.types';
+import type {
+	CalendarAssignmentsHydrationItems,
+	CalendarBootstrap,
+	CalendarRangeData,
+	CalendarWorkspaceResult
+} from '$features/calendar/calendar.types';
 import type { CalendarCoverage, CalendarRangeRequest } from '$features/calendar/utils/calendarRange';
-import type { DailyAssignment } from '$features/calendar/contracts';
+import type { DailyAssignment, SpecialDay } from '$features/calendar/contracts';
 
 type Range = { rangeStart: string; rangeEnd: string };
 
@@ -51,6 +56,22 @@ function calendarWorkspace(
 			specialDays: { snapshotKey: key, items: [], range: carried },
 			calendarAssignments: { snapshotKey: key, items: { types: [], assignments }, range: carried }
 		}
+	};
+}
+
+function streamedCalendarWorkspace(orgId: string, carried: Range, assignments: DailyAssignment[]) {
+	const workspace = calendarWorkspace(orgId, carried);
+	const assignmentRows = Promise.withResolvers<CalendarAssignmentsHydrationItems>();
+	const specialDayRows = Promise.withResolvers<SpecialDay[]>();
+	workspace.hydration.calendarAssignments = {
+		...workspace.hydration.calendarAssignments,
+		items: assignmentRows.promise
+	};
+	workspace.hydration.specialDays = { ...workspace.hydration.specialDays, items: specialDayRows.promise };
+	return {
+		workspace,
+		landAssignments: () => assignmentRows.resolve({ types: [], assignments }),
+		landSpecialDays: () => specialDayRows.resolve([])
 	};
 }
 
@@ -279,6 +300,57 @@ describe('CalendarRangeCoordinator', () => {
 			await settle();
 
 			expect(assignmentIds()).toEqual([]);
+		});
+	});
+
+	describe('while a same-scope refresh is partway applied', () => {
+		const assignmentIds = () => dailyAssignmentsStore.assignments.map(({ id }) => id).sort();
+		const refreshed = { rangeStart: '2026-03-01', rangeEnd: '2026-05-31' };
+
+		it.each([
+			['reread', '2026-04-04', () => void range.reread({ assignments: april })],
+			['need', '2026-05-04', () => void mountNeed(() => both(may))]
+		])(
+			'never lets the reply to a %s sent before the refresh overwrite the rows it applied',
+			async (_kind, day, askBeforeRefresh) => {
+				reply = () => {};
+				const calendar = mountCalendar();
+				askBeforeRefresh();
+				await settle();
+				const older = reads[0];
+
+				const refresh = streamedCalendarWorkspace('org-1', refreshed, [duty('fresh', day)]);
+				calendar.show(refresh.workspace);
+				refresh.landAssignments();
+				await settle();
+				older.answer({ dailyAssignments: [duty('stale', day)] });
+				await settle();
+
+				expect(assignmentIds()).toEqual(['fresh']);
+
+				refresh.landSpecialDays();
+				await settle();
+
+				expect(assignmentIds()).toEqual(['fresh']);
+			}
+		);
+
+		it('applies the reply to a read sent once the refresh has finished', async () => {
+			reply = () => {};
+			const calendar = mountCalendar();
+			await settle();
+
+			const refresh = streamedCalendarWorkspace('org-1', refreshed, [duty('fresh', '2026-04-04')]);
+			calendar.show(refresh.workspace);
+			refresh.landAssignments();
+			refresh.landSpecialDays();
+			await settle();
+			const pending = range.reread({ assignments: april });
+			await settle();
+			reads.at(-1)?.answer({ dailyAssignments: [duty('newer', '2026-04-04')] });
+
+			expect(await pending).toBe('read');
+			expect(assignmentIds()).toEqual(['newer']);
 		});
 	});
 

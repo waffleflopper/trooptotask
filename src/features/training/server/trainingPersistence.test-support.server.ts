@@ -6,16 +6,16 @@ import {
 	createQueryWithRawStorePortsContext as createMemoryRawQueryContext
 } from '$lib/server/adapters/testContext.test-support';
 import {
-	createInMemoryTrainingCatalogPersistence,
-	createInMemoryTrainingCompletionPersistence
+	createUncheckedTrainingCatalogStorage,
+	createUncheckedTrainingCompletionStorage
 } from './inMemoryTrainingPersistence.test-support.server';
 
 type Options = Parameters<typeof createMemoryTestContext>[0];
 export function withTrainingPersistence(options?: Options) {
 	return {
 		...options,
-		trainingCatalogFactory: createInMemoryTrainingCatalogPersistence,
-		trainingCompletionsFactory: createInMemoryTrainingCompletionPersistence
+		trainingCatalogFactory: createUncheckedTrainingCatalogStorage,
+		trainingCompletionsFactory: createUncheckedTrainingCompletionStorage
 	} satisfies NonNullable<Options>;
 }
 

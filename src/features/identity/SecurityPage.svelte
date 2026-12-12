@@ -627,7 +627,7 @@
 				{#if mfaEnabled && openRow === 'turn-off'}
 					<form
 						aria-labelledby="turn-off-title"
-						class="grid gap-3.5 rounded-md border-l-3 border-l-destructive bg-destructive/5 p-4"
+						class="grid gap-3.5 rounded-lg border border-danger/30 bg-danger-muted/50 p-4"
 						onsubmit={(event) => {
 							event.preventDefault();
 							void disableMfa();

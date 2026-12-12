@@ -142,7 +142,7 @@
 	<PublicSection tone="dark" loose class="gap-12 lg:gap-16">
 		<h2 class="sr-only">What stayed with me</h2>
 		<div class="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between lg:gap-20">
-			<figure class="m-0 flex max-w-225 flex-col gap-8 border-l-2 border-accent pl-6 sm:pl-10">
+			<figure class="m-0 flex max-w-225 flex-col gap-8 border-l-2 border-foreground pl-6 sm:pl-10">
 				<blockquote class="m-0 font-body text-3xl leading-10 font-light text-foreground italic">
 					“Never lose sight of the fact that every decision we make in these meetings is executed by a Soldier.”
 				</blockquote>

@@ -8,7 +8,7 @@ import {
 import type { DeletionRequestStore } from '$features/deletion-requests/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { createRequestDeletionRequestStore, handle, type RouteConfig } from '$lib/server/adapters/httpAdapter';
-import { createRequestOrganizationExportContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestOrganizationExportContext } from '$lib/server/adapters/exportRequestContexts.server';
 import { workbookBufferResponse, writeWorkbookBuffer } from '$lib/utils/workbook';
 import type { RequestEvent, RequestHandler } from '@sveltejs/kit';
 import { createOrganizationDataExportReads } from '../organizationDataExportDelivery.server';

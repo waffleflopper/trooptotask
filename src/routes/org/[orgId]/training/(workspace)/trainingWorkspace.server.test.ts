@@ -14,8 +14,8 @@ import {
 	createInMemoryDataStore,
 	createQueryWithRawStorePortsContext
 } from '$features/training/server/trainingPersistence.test-support.server';
-import { createTestRankCatalogPersistence } from '$lib/server/adapters/inMemory.test-support';
-import type { AdmittedOrganizationRequest } from '$lib/server/adapters/requestContexts.server';
+import { createTestRankCatalogPersistence } from '$features/personnel/inMemoryPersonnelPorts.test-support.server';
+import type { AdmittedOrganizationRequest } from '$lib/server/adapters/admission.server';
 import {
 	createInMemoryGroupPersistence,
 	createInMemorySelfPinPersistence

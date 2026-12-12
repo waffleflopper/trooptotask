@@ -1,6 +1,6 @@
 import { fail } from '$lib/errors';
 import { handle, readJsonBody, type RouteConfig } from '$lib/server/adapters/httpAdapter';
-import { createRequestPersonnelArtifactsContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestPersonnelArtifactsContext } from '$lib/server/adapters/personnelRequestContexts.server';
 import { routePersonnelId } from '../routeIds';
 
 import { createPersonnelFollowUp, listPersonnelFollowUps } from '$features/personnel/index.server';

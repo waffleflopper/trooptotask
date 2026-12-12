@@ -1,8 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it, vi } from 'vitest';
 import { loadMembersSettings, loadOwnershipTransferCandidates } from '$features/organization/index.server';
-import { createSettingsMembersContext, createSettingsDangerContext } from './settings/settingsRequestContexts.server';
-import { createTestContext } from './inMemory.test-support';
+import { createSettingsMembersContext, createSettingsDangerContext } from './settingsRequestContexts.server';
+import { createTestContext } from '../testContext.test-support';
 
 const { getAdminClient } = vi.hoisted(() => ({ getAdminClient: vi.fn() }));
 vi.mock('$lib/server/supabase', () => ({ getAdminClient }));

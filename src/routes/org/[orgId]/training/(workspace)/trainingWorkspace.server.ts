@@ -1,7 +1,7 @@
 import {
 	createRequestTrainingBriefingContext,
 	createRequestTrainingRosterContext
-} from '$lib/server/adapters/featureRequestContexts.server';
+} from '$lib/server/adapters/trainingRequestContexts.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithRequest } from '$lib/server/adapters/httpAdapter';
 import type { FeatureLaneWorkspaceRequestContext } from '$lib/server/adapters/featureLaneWorkspaceLoad';

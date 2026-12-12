@@ -1,6 +1,6 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { describe, it, expect, vi } from 'vitest';
-import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestContext } from '$lib/server/adapters/testContext.test-support';
 import { archivePersonnelBatch as deliverArchivePersonnelBatch } from './personnelArchiveBatchDelivery';
 import { createDeletionRequestTestStore } from '$features/deletion-requests/deletionRequests.test-support.server';
 import { verifyArchiveUndo } from '$features/personnel/index.server';

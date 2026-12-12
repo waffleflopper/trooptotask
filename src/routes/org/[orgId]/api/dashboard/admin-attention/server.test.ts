@@ -1,15 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
-import { buildRouteRequest } from '$lib/server/adapters/requestContexts.server';
+import { createTestContext } from '$lib/server/adapters/testContext.test-support';
+import { buildRouteRequest } from '$lib/server/adapters/admission.server';
 import { GET } from './+server';
 
 const { listUnexpiredPendingInvitations, readPendingApprovals } = vi.hoisted(() => ({
 	listUnexpiredPendingInvitations: vi.fn(),
 	readPendingApprovals: vi.fn()
 }));
-vi.mock('$lib/server/adapters/requestContexts.server', async (importOriginal) => ({
-	...(await importOriginal<typeof import('$lib/server/adapters/requestContexts.server')>()),
-	buildRouteRequest: vi.fn(),
+vi.mock('$lib/server/adapters/admission.server', async (importOriginal) => ({
+	...(await importOriginal<typeof import('$lib/server/adapters/admission.server')>()),
+	buildRouteRequest: vi.fn()
+}));
+vi.mock('$lib/server/adapters/dashboardRequestContexts.server', async (importOriginal) => ({
+	...(await importOriginal<typeof import('$lib/server/adapters/dashboardRequestContexts.server')>()),
 	createRequestAdminAttentionContext: (request: ReturnType<typeof createTestContext>) => ({
 		auth: request.auth,
 		audit: request.audit,

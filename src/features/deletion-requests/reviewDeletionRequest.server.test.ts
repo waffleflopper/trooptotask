@@ -1,6 +1,6 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { describe, it, expect, vi } from 'vitest';
-import { createWriteWithNotificationsPortsContext } from '$lib/server/adapters/inMemory.test-support';
+import { createWriteWithNotificationsPortsContext } from '$lib/server/adapters/testContext.test-support';
 import { approveDeletionRequest, denyDeletionRequest } from './reviewDeletionRequest.server';
 import { createDeletionRequestTestStore } from './deletionRequests.test-support.server';
 import { approvePersonnelArchiveRequest } from '$features/personnel/index.server';

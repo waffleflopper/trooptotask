@@ -10,7 +10,7 @@ import {
 	resolveOrganizationRouteIdentity
 } from '$features/organization/index.server';
 import type { DashboardPageSummaryData, DashboardWorkspaceResult } from '$features/dashboard/contracts';
-import { buildLayoutRequest, type AdmittedOrganizationRequest } from '$lib/server/adapters/requestContexts.server';
+import { buildLayoutRequest, type AdmittedOrganizationRequest } from '$lib/server/adapters/admission.server';
 import { keepStreamedRejectionObserved } from '$lib/server/adapters/streamedWorkspace';
 import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { streamSetupFacts } from './setup/setupLoad.server';

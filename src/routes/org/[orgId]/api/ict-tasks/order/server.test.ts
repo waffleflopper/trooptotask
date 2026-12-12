@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createInMemoryCriticalTaskLibraryPersistence } from '$features/critical-tasks/server/inMemoryCriticalTaskLibrary.test-support.server';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
-import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestContext } from '$lib/server/adapters/testContext.test-support';
 import { _postConfig } from './+server';
 
 const TASK_A = '00000000-0000-4000-8000-000000002001';

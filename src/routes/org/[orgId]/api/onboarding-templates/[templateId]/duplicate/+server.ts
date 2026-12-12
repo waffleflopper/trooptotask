@@ -1,4 +1,4 @@
-import { createRequestOnboardingTemplateStepContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestOnboardingTemplateStepContext } from '$lib/server/adapters/onboardingRequestContexts.server';
 import { z } from 'zod';
 import type { RequestEvent } from '@sveltejs/kit';
 import { handle, readJsonBody, type RouteConfig } from '$lib/server/adapters/httpAdapter';

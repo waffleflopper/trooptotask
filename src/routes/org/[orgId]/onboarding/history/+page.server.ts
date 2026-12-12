@@ -1,4 +1,4 @@
-import { createRequestOnboardingWorkspaceContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestOnboardingWorkspaceContext } from '$lib/server/adapters/onboardingRequestContexts.server';
 import { loadWithContext } from '$lib/server/adapters/httpAdapter';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { fetchOnboardingWorkspace } from '$features/onboarding/index.server';

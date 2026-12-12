@@ -1,7 +1,7 @@
 import { setPersonnelField, type PersonnelFieldBulkResult } from '$features/personnel/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, type RouteConfig } from '$lib/server/adapters/httpAdapter';
-import { createRequestPersonnelRecordContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestPersonnelRecordContext } from '$lib/server/adapters/personnelRequestContexts.server';
 
 export const _postConfig: RouteConfig<
 	Record<string, unknown>,

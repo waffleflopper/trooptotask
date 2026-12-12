@@ -2,7 +2,7 @@ import { fetchCalendarStatusDaysReport, MAX_CALENDAR_RANGE_DAYS } from '$feature
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { fail } from '$lib/errors';
 import { handle, type RouteConfig } from '$lib/server/adapters/httpAdapter';
-import { createRequestCalendarRangeContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestCalendarRangeContext } from '$lib/server/adapters/calendarRequestContexts.server';
 import { isDateOnly } from '$lib/utils/dates';
 import { toDayNumber } from '$lib/utils/dayNumber';
 import type { RequestEvent } from '@sveltejs/kit';

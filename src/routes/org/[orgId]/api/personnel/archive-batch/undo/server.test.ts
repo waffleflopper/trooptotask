@@ -4,7 +4,7 @@ import { createDeletionRequestTestStore } from '$features/deletion-requests/dele
 import { ARCHIVE_UNDO_WINDOW_MS, issueArchiveUndo } from '$features/personnel/index.server';
 import type { GroupCoverage } from '$lib/access/memberAccessShape';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
-import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestContext } from '$lib/server/adapters/testContext.test-support';
 import { _deleteConfig } from '../../+server';
 import { _createPostConfig as archiveConfig } from '../+server';
 import { _createPostConfig as undoConfig } from './+server';

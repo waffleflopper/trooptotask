@@ -3,8 +3,8 @@ import {
 	createRequestOnboardingTemplateStepContext,
 	createRequestOnboardingWorkspaceContext,
 	createRequestOnboardingStepProgressContext
-} from '$lib/server/adapters/featureRequestContexts.server';
-import { createRequestDashboardWorkspaceContext } from '$lib/server/adapters/requestContexts.server';
+} from '$lib/server/adapters/onboardingRequestContexts.server';
+import { createRequestDashboardWorkspaceContext } from '$lib/server/adapters/dashboardRequestContexts.server';
 import { createTestContext } from '$features/onboarding/server/onboardingPersistence.test-support.server';
 import { onboardingProvider } from '$features/onboarding/server/test-support/onboardingProvider.server';
 import { handleUseCaseRequest, rethrowOrWrap } from '$lib/server/adapters/httpAdapter';

@@ -9,14 +9,13 @@ import { createSupabaseOrgSettingsMemberManagementPort, leaveOrganization } from
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithContextCore, rethrowOrWrap } from '$lib/server/adapters/httpAdapter';
 import { keepStreamedRejectionObserved } from '$lib/server/adapters/streamedWorkspace';
+import { buildLayoutRequest, buildRouteRequest } from '$lib/server/adapters/admission.server';
 import {
-	buildLayoutRequest,
-	buildRouteRequest,
 	createRequestAdminAttentionContext,
 	createRequestDashboardSummaryContext,
-	createRequestDashboardTaskingContext,
-	createRequestNotificationContext
-} from '$lib/server/adapters/requestContexts.server';
+	createRequestDashboardTaskingContext
+} from '$lib/server/adapters/dashboardRequestContexts.server';
+import { createRequestNotificationContext } from '$lib/server/adapters/notificationRequestContexts.server';
 import { viewerTimeZone, viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { VIEWER_DAY_DEPENDENCY } from '$lib/utils/viewerTimeZone';
 import { redirect } from '@sveltejs/kit';

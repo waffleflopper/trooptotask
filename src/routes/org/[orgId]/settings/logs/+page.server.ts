@@ -4,7 +4,7 @@ import type { PageServerLoad } from './$types';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { parseAuditLogFilters } from '$lib/audit/auditLogFilters';
 import { loadWithContext } from '$lib/server/adapters/httpAdapter';
-import { createRequestOrganizationAuditLogContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestOrganizationAuditLogContext } from '$lib/server/adapters/organizationRequestContexts.server';
 import { viewerTimeZone } from '$lib/server/adapters/viewerDay.server';
 import { VIEWER_DAY_DEPENDENCY } from '$lib/utils/viewerTimeZone';
 import { loadLogsSettings } from '$lib/server/adapters/settings/settingsLogs.server';

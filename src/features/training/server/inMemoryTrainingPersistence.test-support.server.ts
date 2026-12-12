@@ -1,5 +1,5 @@
 import { fail } from '$lib/errors';
-import type { createInMemoryDataStore } from '$lib/server/adapters/inMemory.test-support';
+import type { createInMemoryDataStore } from '$lib/server/adapters/test-support/inMemoryRows';
 type TrainingMemoryStore = Pick<
 	ReturnType<typeof createInMemoryDataStore>,
 	'findOne' | 'findMany' | 'insert' | 'update' | 'delete' | 'upsertMany'

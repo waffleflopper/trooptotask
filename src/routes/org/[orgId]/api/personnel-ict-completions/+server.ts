@@ -1,4 +1,4 @@
-import { createRequestIctCompletionContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestIctCompletionContext } from '$lib/server/adapters/criticalTaskRequestContexts.server';
 import {
 	createPersonnelIctCompletion,
 	updatePersonnelIctCompletion,

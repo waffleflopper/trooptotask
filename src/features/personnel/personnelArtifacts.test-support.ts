@@ -1,4 +1,5 @@
-import { createStoreMemberLabelReader, type createTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { createStoreMemberLabelReader } from '$features/organization/inMemoryOrganizationPorts.test-support.server';
+import type { createTestContext } from '$lib/server/adapters/testContext.test-support';
 import {
 	loadOrganizationMemberLabels,
 	loadPersonnelDocumentStorageCapBytes

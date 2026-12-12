@@ -1,5 +1,5 @@
 import { error, redirect, type Cookies } from '@sveltejs/kit';
-import { getAdmittedRequestClient } from '$lib/server/adapters/requestContexts.server';
+import { getAdmittedRequestClient } from '$lib/server/adapters/admission.server';
 import { getOrLoadRequestMembership } from '$lib/access/index.server';
 import { resolveOrganizationRouteIdentity } from '$features/organization/index.server';
 import { getPreferredOrganizationUrlSegment } from '$features/organization/contracts';

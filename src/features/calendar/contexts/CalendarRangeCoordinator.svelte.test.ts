@@ -485,6 +485,28 @@ describe('CalendarRangeCoordinator', () => {
 				expect(range.taskingFacts.needAction).toBe(2);
 			});
 
+			it('reads Events from the server for a reread asked before the refresh reached the Calendar', async () => {
+				reply = () => {};
+				const calendar = mountCalendar();
+				await settle();
+
+				const opening = streamed();
+				const refresh = streamedCalendarWorkspace('org-1', spring, []);
+				refresh.workspace.data = { ...refresh.workspace.data, projection: opening.promise };
+				calendar.show(refresh.workspace);
+				const pending = range.reread({ events: spring });
+				await settle();
+				refresh.landAssignments();
+				refresh.landSpecialDays();
+				await settle();
+				opening.resolve(loaded(1).projection);
+				await settle();
+				reads.at(-1)?.answer(loaded(2));
+
+				expect(await pending).toBe('read');
+				expect(range.taskingFacts.needAction).toBe(2);
+			});
+
 			it('never lets the opening Events overwrite a newer read of them', async () => {
 				const opening = streamed();
 				source = calendarWorkspace('org-1', spring, [], opening.promise);

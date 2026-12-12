@@ -643,7 +643,8 @@ export class CalendarRangeCoordinator {
 
 	#restartReads(carried?: CarriedRange): void {
 		this.#nextEpoch();
-		if (carried) this.#awaitStreamedProjection(carried);
+		const rereadingEvents = this.#pendingRereads.some(({ coverage }) => coverage.events);
+		if (carried && !rereadingEvents) this.#awaitStreamedProjection(carried);
 		for (const pending of this.#pendingRereads) {
 			pending.unanswered = spansOfCoverage(pending.coverage);
 		}

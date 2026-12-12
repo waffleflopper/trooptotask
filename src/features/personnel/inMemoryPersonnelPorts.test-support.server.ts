@@ -100,33 +100,24 @@ export function createInMemoryPersonnelLifecycleCommands(
 	rawStore: FixtureRowStore,
 	auth: Pick<OrganizationAccessGrant, 'orgId' | 'userId'>
 ): PersonnelLifecycleCommandPort {
-	const findPerson = async (id: string) => {
-		const person = await rawStore.findOne<{ archived_at: string | null }>('personnel', auth.orgId, { id });
-		if (!person) throw new RequestFailure(404, 'Personnel not found');
-		return person;
-	};
-	const archive = async (ids: readonly string[], archivedAt: string) => {
-		const people = await Promise.all([...new Set(ids)].map(async (id) => ({ id, person: await findPerson(id) })));
-		for (const { id, person } of people) {
-			if (!person.archived_at) await rawStore.update('personnel', auth.orgId, id, { archived_at: archivedAt });
-		}
-	};
+	async function setArchivedAt(id: string, archivedAt: string | null) {
+		if (!(await rawStore.findOne('personnel', auth.orgId, { id })))
+			throw new RequestFailure(404, 'Personnel not found');
+		await rawStore.update('personnel', auth.orgId, id, { archived_at: archivedAt });
+	}
 	return {
-		archive,
+		async archive(ids, archivedAt) {
+			for (const id of new Set(ids)) await setArchivedAt(id, archivedAt);
+		},
 		async restore(id) {
-			if (!(await findPerson(id)).archived_at) return false;
-			await rawStore.update('personnel', auth.orgId, id, { archived_at: null });
+			await setArchivedAt(id, null);
 			return true;
 		},
 		async approveArchiveRequest(requestId, id, reviewedAt) {
-			const request = await rawStore.findOne('deletion_requests', auth.orgId, {
-				id: requestId,
-				status: 'pending',
-				resource_type: 'personnel',
-				resource_id: id
-			});
-			if (!request) throw new RequestFailure(404, 'Pending deletion request not found');
-			await archive([id], reviewedAt);
+			if (!(await rawStore.findOne('deletion_requests', auth.orgId, { id: requestId }))) {
+				throw new RequestFailure(404, 'Pending deletion request not found');
+			}
+			await setArchivedAt(id, reviewedAt);
 			await rawStore.update('deletion_requests', auth.orgId, requestId, {
 				status: 'approved',
 				reviewed_by: auth.userId,

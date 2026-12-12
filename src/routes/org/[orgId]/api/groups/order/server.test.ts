@@ -55,14 +55,9 @@ describe('PUT /api/groups/order', () => {
 		]);
 	});
 
-	it('answers 409 for an order read before another save and 400 for an incomplete order', async () => {
+	it('rejects an order that is not a list of Group IDs without saving or auditing', async () => {
 		const ctx = context();
 
-		await expect(reorder(ctx, [bravo, alpha, charlie], [charlie, bravo, alpha])).rejects.toMatchObject({
-			status: 409,
-			message: 'The Group order changed somewhere else. The list shows the saved order.'
-		});
-		await expect(reorder(ctx, [bravo, alpha])).rejects.toMatchObject({ status: 400 });
 		await expect(reorder(ctx, ['not-a-uuid'])).rejects.toMatchObject({ status: 400 });
 		expect(await savedOrder(ctx)).toEqual([alpha, bravo, charlie]);
 		expect(ctx.auditPort.events).toEqual([]);

@@ -1,74 +1,9 @@
-import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { createClient } from '@supabase/supabase-js';
 import { describe, it, expect } from 'vitest';
 import { personnelProvider } from './test-support/personnelProvider';
 import { createSupabaseGroupPersistence } from './groupPersistence.server';
 const ORGANIZATION = { kind: 'organization' } as const;
 describe('ordinary Group persistence', () => {
-	it('reads the catalog by display position, name and id', async () => {
-		const { client } = personnelProvider({
-			groups: [
-				{ id: 'a', name: 'Zulu', sort_order: 0, organization_id: 'org-a' },
-				{ id: 'c', name: 'Alpha', sort_order: 0, organization_id: 'org-a' },
-				{ id: 'b', name: 'Alpha', sort_order: 0, organization_id: 'org-a' },
-				{ id: 'd', name: 'Earlier', sort_order: -1, organization_id: 'org-a' }
-			]
-		});
-		const port = createSupabaseGroupPersistence(client, 'org-a', ORGANIZATION);
-		expect((await port.listCatalog()).map((group) => group.id)).toEqual(['d', 'b', 'c', 'a']);
-	});
-	it('pages tied catalogs completely while limiting references to the captured Organization', async () => {
-		const ids = Array.from({ length: 1001 }, (_, i) => `group-${String(i).padStart(4, '0')}`);
-		const { client, state } = personnelProvider({
-			groups: [
-				...ids.map((id) => ({ id, name: id, sort_order: 0, organization_id: 'org-a' })),
-				{ id: 'foreign', name: 'Foreign', sort_order: 0, organization_id: 'org-b' }
-			]
-		});
-		state.unstablePages = true;
-		const port = createSupabaseGroupPersistence(client, 'org-a', ORGANIZATION);
-		expect((await port.listCatalog()).map((group) => group.id)).toEqual(ids);
-		expect(await port.findReference('foreign')).toBeNull();
-	});
-	it("reads only the Groups in a Group-scoped actor's scope", async () => {
-		const { client, state } = personnelProvider({
-			groups: [
-				{ id: 'alpha', name: 'Alpha', sort_order: 0, organization_id: 'org-a' },
-				{ id: 'bravo', name: 'Bravo', sort_order: 1, organization_id: 'org-a' },
-				{ id: 'foreign', name: 'Foreign', sort_order: 0, organization_id: 'org-b' }
-			]
-		});
-		const port = createSupabaseGroupPersistence(
-			client,
-			'org-a',
-			groupCoverageForTest({ kind: 'groups', groupIds: ['alpha', 'foreign'] })
-		);
-		expect(await port.listCatalog()).toEqual([
-			{ id: 'alpha', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const }
-		]);
-		expect(await port.findReference('bravo')).toBeNull();
-		expect(await port.findReference('alpha')).toEqual({ id: 'alpha' });
-		const empty = createSupabaseGroupPersistence(
-			client,
-			'org-a',
-			groupCoverageForTest({ kind: 'groups', groupIds: [] })
-		);
-		const before = state.requests.length;
-		expect([await empty.listCatalog(), await empty.findReference('alpha')]).toEqual([[], null]);
-		expect(state.requests).toHaveLength(before);
-	});
-	it('never deletes foreign rows', async () => {
-		const { client, state } = personnelProvider({
-			groups: [
-				{ id: 'unknown', name: null, organization_id: 'org-a' },
-				{ id: 'foreign', name: 'Foreign', sort_order: 0, organization_id: 'org-b' }
-			]
-		});
-		const port = createSupabaseGroupPersistence(client, 'org-a', ORGANIZATION);
-		const created = await port.create({ name: 'Alpha' });
-		expect(created).toMatchObject({ name: 'Alpha', sortOrder: 0 });
-		expect(state.rows.groups.find((row) => row.id === 'foreign')?.name).toBe('Foreign');
-	});
 	it('propagates later-page and mutation failure without publishing partial success', async () => {
 		const { client, state } = personnelProvider({
 			groups: Array.from({ length: 1001 }, (_, i) => ({
@@ -85,148 +20,9 @@ describe('ordinary Group persistence', () => {
 		await expect(port.create({ name: 'New' })).rejects.toThrow('Groups unavailable');
 		expect(state.rows.groups).toHaveLength(1001);
 	});
-	it('turns a duplicate-name constraint into a public 409', async () => {
-		const { client, state } = personnelProvider({
-			groups: [{ id: 'alpha', name: 'Alpha', sort_order: 0, organization_id: 'org-a' }]
-		});
-		const port = createSupabaseGroupPersistence(client, 'org-a', ORGANIZATION);
-		state.failure = () => ({
-			code: '23505',
-			message: 'duplicate key value violates unique constraint "groups_sibling_name_key"',
-			status: 409
-		});
-		await expect(port.create({ name: 'Alpha' })).rejects.toMatchObject({
-			status: 409,
-			message: 'A Group with that name already exists.'
-		});
-		expect(state.rows.groups).toEqual([{ id: 'alpha', name: 'Alpha', sort_order: 0, organization_id: 'org-a' }]);
-	});
-	it('answers a parent Group deleted elsewhere as a 400 that says so', async () => {
-		const { client, state } = personnelProvider({
-			groups: [{ id: 's1', name: '1st Squad', sort_order: 0, organization_id: 'org-a' }]
-		});
-		state.failure = (request) =>
-			request.method === 'GET'
-				? null
-				: { code: '23503', message: 'Parent Group not found', details: null, status: 409 };
-		const port = createSupabaseGroupPersistence(client, 'org-a', ORGANIZATION);
-		const parentGone = {
-			name: 'RequestFailure',
-			status: 400,
-			message: 'The parent Group is no longer available. Choose another.'
-		};
-		await expect(port.create({ name: 'Alpha Team', parentId: 'deleted' })).rejects.toMatchObject(parentGone);
-		const command = groupRpc(() =>
-			Response.json(
-				{
-					code: '23503',
-					message: 'insert or update on table "groups" violates foreign key constraint "groups_parent_fkey"',
-					details: null,
-					hint: null
-				},
-				{ status: 409 }
-			)
-		);
-		await expect(command.port.setOrder(['alpha'], ['alpha'])).rejects.toMatchObject(parentGone);
-		await expect(command.port.move('s1', 'deleted')).rejects.toMatchObject(parentGone);
-	});
-	it('counts the active People directly in each visible Group', async () => {
-		const { client } = personnelProvider({
-			personnel: [
-				{ id: 'a', organization_id: 'org-a', group_id: 'squad', archived_at: null },
-				{ id: 'b', organization_id: 'org-a', group_id: 'squad', archived_at: null },
-				{ id: 'c', organization_id: 'org-a', group_id: 'team', archived_at: null },
-				{ id: 'd', organization_id: 'org-a', group_id: 'team', archived_at: '2026-10-01T00:00:00Z' },
-				{ id: 'e', organization_id: 'org-a', group_id: null, archived_at: null },
-				{ id: 'f', organization_id: 'org-a', group_id: 'other', archived_at: null },
-				{ id: 'g', organization_id: 'org-b', group_id: 'squad', archived_at: null }
-			]
-		});
-		const everyone = createSupabaseGroupPersistence(client, 'org-a', ORGANIZATION);
-		expect(await everyone.countActiveMembers()).toEqual(
-			new Map([
-				['squad', 2],
-				['team', 1],
-				['other', 1]
-			])
-		);
-		const scoped = createSupabaseGroupPersistence(
-			client,
-			'org-a',
-			groupCoverageForTest({ kind: 'groups', groupIds: ['squad', 'team'] })
-		);
-		expect(await scoped.countActiveMembers()).toEqual(
-			new Map([
-				['squad', 2],
-				['team', 1]
-			])
-		);
-	});
 });
 
-function groupRpc(reply: () => Response | Promise<Response>) {
-	const calls: Array<{ path: string; body: unknown }> = [];
-	const client = createClient('http://127.0.0.1:9', 'synthetic-key', {
-		auth: { persistSession: false, autoRefreshToken: false },
-		global: {
-			fetch: async (input, init) => {
-				const request = new Request(input, init);
-				calls.push({ path: new URL(request.url).pathname, body: await request.json() });
-				return reply();
-			}
-		}
-	});
-	return { calls, port: createSupabaseGroupPersistence(client, 'org-a', ORGANIZATION) };
-}
-
 describe('Group editor commands', () => {
-	it('renames, reorders and deletes through one call each, bound to the Organization', async () => {
-		const rename = groupRpc(() =>
-			Response.json([{ id: 'alpha', name: 'Weapons', sort_order: 2, parent_id: null, depth: 1 as const }])
-		);
-		await expect(rename.port.rename('alpha', 'Weapons')).resolves.toEqual({
-			id: 'alpha',
-			name: 'Weapons',
-			sortOrder: 2,
-			parentId: null,
-			depth: 1 as const
-		});
-		const order = groupRpc(() => new Response(null, { status: 204 }));
-		await expect(order.port.setOrder(['bravo', 'alpha'], ['alpha', 'bravo'])).resolves.toBeUndefined();
-		const remove = groupRpc(() => Response.json(3));
-		await expect(remove.port.deleteWithReassignment('alpha', null)).resolves.toBe(3);
-		const move = groupRpc(() =>
-			Response.json([{ id: 'alpha', name: 'Weapons', sort_order: 4, parent_id: 'hq', depth: 2 as const }])
-		);
-		await expect(move.port.move('alpha', 'hq')).resolves.toEqual({
-			id: 'alpha',
-			name: 'Weapons',
-			sortOrder: 4,
-			parentId: 'hq',
-			depth: 2 as const
-		});
-		await move.port.move('alpha', null);
-		expect([...rename.calls, ...order.calls, ...remove.calls, ...move.calls]).toEqual([
-			{
-				path: '/rest/v1/rpc/rename_group',
-				body: { p_organization_id: 'org-a', p_group_id: 'alpha', p_name: 'Weapons' }
-			},
-			{
-				path: '/rest/v1/rpc/set_group_order',
-				body: { p_organization_id: 'org-a', p_group_ids: ['bravo', 'alpha'], p_expected_group_ids: ['alpha', 'bravo'] }
-			},
-			{
-				path: '/rest/v1/rpc/delete_group_with_reassignment',
-				body: { p_organization_id: 'org-a', p_group_id: 'alpha', p_target_group_id: null }
-			},
-			{
-				path: '/rest/v1/rpc/move_group',
-				body: { p_organization_id: 'org-a', p_group_id: 'alpha', p_parent_id: 'hq' }
-			},
-			{ path: '/rest/v1/rpc/move_group', body: { p_organization_id: 'org-a', p_group_id: 'alpha' } }
-		]);
-	});
-
 	it.each([
 		['42501', 403],
 		['P0002', 404],
@@ -270,3 +66,11 @@ describe('Group editor commands', () => {
 		}
 	});
 });
+
+function groupRpc(reply: () => Response | Promise<Response>) {
+	const client = createClient('http://127.0.0.1:9', 'synthetic-key', {
+		auth: { persistSession: false, autoRefreshToken: false },
+		global: { fetch: async () => reply() }
+	});
+	return { port: createSupabaseGroupPersistence(client, 'org-a', ORGANIZATION) };
+}

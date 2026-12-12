@@ -1,7 +1,6 @@
 interface PersonnelMemoryReadOptions {
 	select?: string;
 	inFilters?: Record<string, unknown[]>;
-	ilikeFilters?: Record<string, string>;
 	isNull?: Record<string, boolean>;
 	orderBy?: Array<{ column: string; ascending: boolean }>;
 	limit?: number;
@@ -87,8 +86,12 @@ export function createInMemoryPersonnelRecordPersistence(
 			).map((row) => ({ id: row.id as string, ...reference(row) }));
 		},
 		listImportSlugs: () => store.findMany('personnel', orgId, undefined, { select: 'slug' }),
-		listSlugCandidates: (prefix) =>
-			store.findMany('personnel', orgId, undefined, { select: 'id, slug', ilikeFilters: { slug: `${prefix}%` } }),
+		async listSlugCandidates(prefix) {
+			const rows = await store.findMany<{ id: string; slug: string | null }>('personnel', orgId, undefined, {
+				select: 'id, slug'
+			});
+			return rows.filter((row) => row.slug?.toLowerCase().startsWith(prefix.toLowerCase()));
+		},
 		async listBackfillCandidates() {
 			return (
 				await store.findMany<Record<string, unknown>>('personnel', orgId, undefined, { isNull: { archived_at: true } })

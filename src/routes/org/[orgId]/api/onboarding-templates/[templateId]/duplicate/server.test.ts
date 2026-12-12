@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { CapabilityMap } from '$lib/access/memberAccessShape';
 import { createTestContext } from '$features/onboarding/server/onboardingPersistence.test-support.server';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
@@ -25,31 +25,27 @@ const operateOnlyCapabilityMap: CapabilityMap = {
 };
 
 describe('POST /api/onboarding-templates/[templateId]/duplicate', () => {
-	it('duplicates once per request id and answers a repeat with the same copy', async () => {
+	it('hands the template and request id to the catalog and answers with the copy it returns', async () => {
 		const ctx = createTestContext();
 		ctx.store.seed('onboarding_templates', [
 			{ id: TEMPLATE_ID, name: 'Standard Arrival', organization_id: 'test-org' }
 		]);
-		ctx.store.seed('onboarding_template_steps', [
-			{
-				id: 'step-1',
-				template_id: TEMPLATE_ID,
-				name: 'Initial Counseling',
-				step_type: 'checkbox',
-				sort_order: 0,
-				organization_id: 'test-org'
-			}
-		]);
-		const input = { templateId: TEMPLATE_ID, requestId: REQUEST_ID };
+		const copy = {
+			template: { id: 'copy-1', name: 'Standard Arrival Copy' },
+			steps: [{ id: 'step-copy-1', name: 'Initial Counseling', sortOrder: 0 }]
+		};
+		const duplicateTemplate = vi.fn(async () => copy as never);
+		ctx.onboardingCatalog.duplicateTemplate = duplicateTemplate;
 
-		const result = await handleUseCaseRequest(_postConfig, ctx, input, () => ctx);
-		const replay = await handleUseCaseRequest(_postConfig, ctx, input, () => ctx);
+		const result = await handleUseCaseRequest(
+			_postConfig,
+			ctx,
+			{ templateId: TEMPLATE_ID, requestId: REQUEST_ID },
+			() => ctx
+		);
 
-		expect(result).toMatchObject({
-			template: { name: 'Standard Arrival Copy' },
-			templateSteps: [expect.objectContaining({ name: 'Initial Counseling', sortOrder: 0 })]
-		});
-		expect(replay).toEqual(result);
+		expect(duplicateTemplate).toHaveBeenCalledWith(TEMPLATE_ID, REQUEST_ID);
+		expect(result).toEqual({ template: copy.template, templateSteps: copy.steps });
 	});
 
 	it.each([

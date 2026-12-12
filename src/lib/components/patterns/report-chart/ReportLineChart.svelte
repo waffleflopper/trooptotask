@@ -23,11 +23,13 @@
 		ariaLabel: string;
 		yDomain?: [number, number];
 		yTicks?: number[];
+		/** Labels to print on the x axis. Every label is printed when omitted. */
+		xTicks?: string[];
 		heightClass?: string;
 		class?: string;
 	}
 
-	let { data, series, ariaLabel, yDomain, yTicks, heightClass = 'h-55', class: className }: Props = $props();
+	let { data, series, ariaLabel, yDomain, yTicks, xTicks, heightClass = 'h-55', class: className }: Props = $props();
 
 	const config = $derived.by<ChartConfig>(() =>
 		Object.fromEntries(
@@ -88,6 +90,7 @@
 				fill: 'none'
 			},
 			xAxis: {
+				ticks: xTicks,
 				tickLength: 0,
 				tickLabelProps: {
 					class: 'fill-muted-foreground text-xs'

@@ -44,7 +44,8 @@ not. MOS applicability excludes unrelated tasks from the denominator.
   for an archived Person or task is shown (step 14).
 - `completion-bulk`: `Record several` records one task, date and method for every selected Soldier in one batch
   request; the matrix updates without a reload, a refusal or unconfirmed reply is shown and keeps the selection, and
-  only Soldiers the task applies to are listed (step 15).
+  only Soldiers the task applies to are listed, and a Group filter narrows the list while ticks survive changing it
+  (step 15).
 - `trend-chart-labels`: the Reports `Readiness Trend - 12 Months` x-axis shows only labels that fit the card, counted
   back from the latest month, and the 0% y label stays clear of the first month (step 15).
 - `completion-recovery`: a failed save retains the modal draft and prior data; a corrected retry persists once. An
@@ -618,13 +619,18 @@ personnel_ict_completions orgA id <ID>` shows Baker's `personnel_id` on the same
       `POST .../personnel-ict-completions/batch` (200). `$V rows personnel_ict_completions orgA` shows ten new rows
       on the ten Soldier IDs with the chosen date and `Simulation`. After a reload they persist and the next dialog
       opens with `Simulation`. At 390 px the dialog fits without horizontal scroll.
+    - _Group filter._ With the task chosen, the dialog has a `Group` select (all-option `All groups`, opening on the
+      matrix's group filter). Choose a Group: only its Soldiers are listed and `Select all` ticks only those (the
+      legend count and `Record N` are the total ticked). Switch to another Group and back: earlier ticks are kept,
+      hidden Soldiers are not ticked by `Select all`, and `Clear` clears only the listed ones. At 390 px the select
+      fits without horizontal scroll.
     - _Failure._ Arm `$V network arm-fail PAGE personnel-ict-completions/batch`, tick two Soldiers and Save: the
       dialog stays open, `Completions not saved` shows the not-confirmed message and both Soldiers stay ticked; Save
       again (the fault is one-shot) and the matrix updates. A per-Soldier server refusal (an archived Person) lists
       that Soldier under `Some completions were not saved` and leaves only them ticked. Ticking more than 500 Soldiers
       shows `Select at most 500 Soldiers at a time.` and disables Save.
     - _Trend labels._ Open Reports and scroll to `Readiness Trend - 12 Months`. At 1280 (card about 306 px) and 390
-      (about 332 px) the x-axis reads four labels (`Mar '26`, `Jun '26`, `Sep '26`, `Dec '26`), none touching, and
+      (about 332 px) the x-axis reads about every third month, counted back from the latest, four labels (`Mar '26`, `Jun '26`, `Sep '26`, `Dec '26`), none touching, and
       the `0%` y label has no month beside it. At 2560 the labels are every month from the second. The sr-only
       table `12-month readiness trend data` still lists all twelve months.
 

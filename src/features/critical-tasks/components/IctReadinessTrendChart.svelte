@@ -22,8 +22,6 @@
 
 	let { trend, loading = false, heightClass = 'h-65' }: Props = $props();
 
-	// ReportLineChart prints every x label it is given and keys points by label, so labels stay unique:
-	// months we hide get a distinct run of zero-width spaces instead of text.
 	const MIN_LABEL_SPACING = 64;
 	const CHART_SIDE_PADDING = 68;
 	let chartWidth = $state(0);
@@ -47,9 +45,14 @@
 	const yDomain = $derived<[number, number]>(readinessTrendDomain(chartValues) ?? [50, 100]);
 	const usesFullScale = $derived(yDomain[0] === 0);
 	const yTicks = $derived.by(() => (usesFullScale ? [0, 20, 40, 60, 80, 100] : [50, 60, 70, 80, 90, 100]));
+	const monthLabels = $derived(trend.months.map(shortMonthLabel));
+	// Labels count back from the latest month and skip the first, which would sit on the 0% y label.
+	const xTicks = $derived(
+		monthLabels.filter((_, index) => index > 0 && (monthLabels.length - 1 - index) % labelEvery === 0)
+	);
 	const chartData = $derived.by<TrendDatum[]>(() =>
 		trend.months.map((month, index) => ({
-			label: axisLabel(month, index),
+			label: monthLabels[index],
 			unit: month.overallReadinessPercent,
 			...Object.fromEntries(
 				trend.comparisonMos.map((mos) => [seriesKey(mos), mosSnapshot(month, mos)?.readinessPercent ?? 0])
@@ -85,10 +88,7 @@
 		}))
 	);
 
-	// Labels count back from the latest month and skip the first, which would sit on the 0% y label.
-	function axisLabel(month: IctReadinessTrendMonth, index: number): string {
-		const fromEnd = trend.months.length - 1 - index;
-		if (index === 0 || fromEnd % labelEvery !== 0) return '\u200B'.repeat(index + 1);
+	function shortMonthLabel(month: IctReadinessTrendMonth): string {
 		const [name, year] = month.label.split(' ');
 		return year ? `${name} ’${year.slice(-2)}` : month.label;
 	}
@@ -127,6 +127,7 @@
 				ariaLabel="12-month readiness trend chart"
 				{yDomain}
 				{yTicks}
+				{xTicks}
 				{heightClass}
 			/>
 		</div>

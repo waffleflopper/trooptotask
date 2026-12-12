@@ -319,6 +319,35 @@ describe('IctBulkCompletionDialog', () => {
 		expect(onClose).toHaveBeenCalled();
 	});
 
+	it('selects only the Soldiers in the chosen group and keeps ticks when the group changes', async () => {
+		const onSave = vi.fn().mockResolvedValue({ kind: 'saved', results: [{ kind: 'added' }, { kind: 'added' }] });
+		const groupFilter = {
+			options: [
+				{ value: '', label: 'All groups' },
+				{ value: 'alpha', label: 'Alpha' },
+				{ value: 'bravo', label: 'Bravo' }
+			],
+			initial: '',
+			personnelIdsIn: (groupId: string) => new Set(groupId === 'alpha' ? ['a'] : ['c'])
+		};
+		render(IctBulkCompletionDialog, {
+			props: { personnel: soldiers, tasks: [task], groupFilter, onSave, onClose: vi.fn() }
+		});
+
+		await chooseBulkTaskAndMethod();
+		await fireEvent.change(screen.getByLabelText('Group'), { target: { value: 'alpha' } });
+		expect(screen.queryByText(/Cole/)).toBeNull();
+		await fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+		await fireEvent.change(screen.getByLabelText('Group'), { target: { value: 'bravo' } });
+		expect(screen.queryByText(/Able/)).toBeNull();
+		expect(screen.getByTestId('ict-bulk-save').textContent).toContain('Record 1');
+		await fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+		await fireEvent.click(screen.getByTestId('ict-bulk-save'));
+		await settled();
+
+		expect(onSave.mock.calls[0][0].map((record: { personnelId: string }) => record.personnelId)).toEqual(['a', 'c']);
+	});
+
 	it('stays open on the Soldiers the server did not save', async () => {
 		const onSave = vi.fn().mockResolvedValue({
 			kind: 'saved',

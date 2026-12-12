@@ -395,6 +395,16 @@
 	<IctBulkCompletionDialog
 		personnel={activePersonnel}
 		tasks={activeTasks}
+		groupFilter={{
+			options: groupFilterOptions,
+			initial: effectiveSelectedGroupId,
+			personnelIdsIn: (groupId) =>
+				new Set(
+					rosterReadModel
+						.scoped(org.scopeSet, { status: 'active', groupFilter: groupId })
+						.flatPersonnel.map((person) => person.id)
+				)
+		}}
 		onSave={handleBulkCompletionSave}
 		onClose={() => (showBulkInputDialog = false)}
 	/>

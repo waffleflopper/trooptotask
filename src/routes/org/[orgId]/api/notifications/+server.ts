@@ -8,7 +8,7 @@ import {
 import { z } from 'zod';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, type RouteConfig } from '$lib/server/adapters/httpAdapter';
-import { createRequestNotificationSelfContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestNotificationSelfContext } from '$lib/server/adapters/notificationRequestContexts.server';
 import { uuidSchema } from '$lib/utils/inputSchemas';
 
 const notificationId = z.object({ id: uuidSchema });

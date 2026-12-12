@@ -1,5 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { createRequestTrainingCatalogContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestTrainingCatalogContext } from '$lib/server/adapters/trainingRequestContexts.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, readJsonBody, type RouteConfig } from '$lib/server/adapters/httpAdapter';
 import { setTrainingExemption } from '$features/training/index.server';

@@ -10,8 +10,8 @@ import {
 	createRequestTrainingCatalogContext,
 	createRequestTrainingRosterContext,
 	createRequestTrainingBriefingContext
-} from './featureRequestContexts.server';
-import type { AdmittedOrganizationRequest } from './requestContexts.server';
+} from './trainingRequestContexts.server';
+import type { AdmittedOrganizationRequest } from './admission.server';
 
 const PERSON_1 = '00000000-0000-4000-8000-000000003001';
 const TRAINING_TYPE = '00000000-0000-4000-8000-000000003002';

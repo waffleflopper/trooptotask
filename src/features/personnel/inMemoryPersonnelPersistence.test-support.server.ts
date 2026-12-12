@@ -1,4 +1,3 @@
-import { fail } from '$lib/errors';
 interface PersonnelMemoryReadOptions {
 	select?: string;
 	inFilters?: Record<string, unknown[]>;
@@ -30,10 +29,6 @@ export interface PersonnelMemoryStore {
 }
 
 import {
-	GROUP_NAME_EXISTS_MESSAGE,
-	GROUP_ORDER_CHANGED_MESSAGE,
-	GROUP_PARENT_GONE_MESSAGE,
-	GROUP_UNAVAILABLE_MESSAGE,
 	type PersonnelRecordPersistence,
 	type PersonnelRosterReader,
 	type GroupPersistence,
@@ -260,71 +255,17 @@ export function createInMemoryGroupPersistence(
 			const [row] = await rows('id', [id]);
 			return row ? { id: row.id as string } : null;
 		},
-		async create(input) {
-			const parentId = input.parentId ?? null;
-			if ((await rows('*')).some((group) => (group.parent_id ?? null) === parentId && group.name === input.name))
-				fail(409, GROUP_NAME_EXISTS_MESSAGE);
-			const parent = parentId ? await store.findOne<Record<string, unknown>>('groups', orgId, { id: parentId }) : null;
-			if (parentId && !parent) fail(404, GROUP_UNAVAILABLE_MESSAGE);
-			const depth = parent ? Number(parent.depth ?? 1) + 1 : 1;
-			if (depth > 3) fail(400, 'Invalid Group change');
-			return map(
-				await store.insert('groups', orgId, {
-					name: input.name,
-					sort_order: input.sortOrder ?? 0,
-					parent_id: parentId,
-					depth
-				})
-			);
+		create() {
+			throw new Error('The in-memory Groups store rows only. Stub create in the test, Postgres computes the depth.');
 		},
 		async rename(id, name) {
-			const group = await store.findOne<Record<string, unknown>>('groups', orgId, { id });
-			if (!group) fail(404, GROUP_UNAVAILABLE_MESSAGE);
-			if (group.name === name) return map(group);
-			if (
-				(await rows('*')).some(
-					(other) => (other.parent_id ?? null) === (group.parent_id ?? null) && other.name === name
-				)
-			)
-				fail(409, GROUP_NAME_EXISTS_MESSAGE);
 			return map(await store.update('groups', orgId, id, { name }));
 		},
-		async setOrder(ids, expectedIds, parentId = null) {
-			const saved = (await rows('id, parent_id'))
-				.filter((row) => (row.parent_id ?? null) === parentId)
-				.map((row) => row.id as string);
-			if (saved.join() === ids.join()) return;
-			if (saved.join() !== expectedIds.join()) fail(409, GROUP_ORDER_CHANGED_MESSAGE);
-			if (ids.length !== saved.length || saved.some((id) => !ids.includes(id))) fail(400, 'Choose every Group once');
+		async setOrder(ids) {
 			for (const [index, id] of ids.entries()) await store.update('groups', orgId, id, { sort_order: index });
 		},
-		async move(id, parentId) {
-			const catalog = (await rows('*')).map(map);
-			const group = catalog.find((candidate) => candidate.id === id);
-			if (!group) fail(404, GROUP_UNAVAILABLE_MESSAGE);
-			const parent = parentId ? catalog.find((candidate) => candidate.id === parentId) : null;
-			if (parentId && !parent) fail(400, GROUP_PARENT_GONE_MESSAGE);
-			const subtree = new Set([id]);
-			for (let pass = 1; pass < 3; pass++) {
-				for (const other of catalog) if (other.parentId && subtree.has(other.parentId)) subtree.add(other.id);
-			}
-			if (parentId && subtree.has(parentId)) fail(400, 'A Group cannot move under one of its own sub-groups.');
-			const depth = parent ? parent.depth + 1 : 1;
-			const height =
-				Math.max(...catalog.filter((other) => subtree.has(other.id)).map((other) => other.depth)) - group.depth;
-			if (depth + height > 3) fail(400, 'Groups can nest at most three levels deep.');
-			const siblings = catalog.filter((other) => other.parentId === parentId && other.id !== id);
-			if (siblings.some((other) => other.name === group.name)) fail(409, GROUP_NAME_EXISTS_MESSAGE);
-			const moved = await store.update<Record<string, unknown>>('groups', orgId, id, {
-				parent_id: parentId,
-				sort_order: Math.max(-1, ...siblings.map((other) => other.sortOrder)) + 1,
-				depth
-			});
-			for (const other of catalog) {
-				if (other.id !== id && subtree.has(other.id))
-					await store.update('groups', orgId, other.id, { depth: other.depth + depth - group.depth });
-			}
-			return map(moved);
+		move() {
+			throw new Error('The in-memory Groups store rows only. Stub move in the test, Postgres computes the path.');
 		},
 		async countActiveMembers() {
 			const ids = visibleGroupIds(scopeSet);
@@ -341,25 +282,10 @@ export function createInMemoryGroupPersistence(
 			return people.filter((person) => person.archived_at && person.group_id && groupIds.includes(person.group_id))
 				.length;
 		},
-		async deleteWithReassignment(id, targetId) {
-			const group = await store.findOne('groups', orgId, { id });
-			if (!group || (targetId && !(await store.findOne('groups', orgId, { id: targetId }))))
-				fail(404, GROUP_UNAVAILABLE_MESSAGE);
-			const catalog = (await rows('*')).map(map);
-			const subtree = new Set([id]);
-			for (let depth = 1; depth < 3; depth++) {
-				for (const group of catalog) if (group.parentId && subtree.has(group.parentId)) subtree.add(group.id);
-			}
-			if (targetId && subtree.has(targetId)) fail(400, 'Choose another Group for the members');
-			const members = await store.findMany<{ id: string }>('personnel', orgId, undefined, {
-				inFilters: { group_id: [...subtree] }
-			});
-			for (const member of members) await store.update('personnel', orgId, member.id, { group_id: targetId });
-			for (const group of catalog.filter((group) => subtree.has(group.id)).sort((a, b) => b.depth - a.depth)) {
-				await store.delete('groups', orgId, group.id);
-				await store.deleteWhere('user_pinned_groups', orgId, { group_id: group.id });
-			}
-			return members.length;
+		deleteWithReassignment() {
+			throw new Error(
+				'The in-memory Groups store rows only. Stub deleteWithReassignment in the test, Postgres moves the members.'
+			);
 		}
 	};
 }

@@ -2,7 +2,7 @@ import {
 	createRequestRatingSchemeWriteContext,
 	createRequestRatingSchemeDeletionContext,
 	createRequestRatingSchemeWorkspaceContext
-} from '$lib/server/adapters/featureRequestContexts.server';
+} from '$lib/server/adapters/ratingSchemeRequestContexts.server';
 import { json } from '@sveltejs/kit';
 import { handle, privateJson } from '$lib/server/adapters/httpAdapter';
 import { fail } from '$lib/errors';

@@ -7,7 +7,7 @@ import {
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { fail } from '$lib/errors';
 import { handle, readJsonBody, type RouteConfig } from '$lib/server/adapters/httpAdapter';
-import { createRequestPersonnelLeaderNoteContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestPersonnelLeaderNoteContext } from '$lib/server/adapters/personnelRequestContexts.server';
 import type { RequestEvent } from '@sveltejs/kit';
 import { routePersonnelId } from '../routeIds';
 

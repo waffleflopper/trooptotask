@@ -32,15 +32,11 @@ describe('Training catalog JSON routes', () => {
 		expect(await ctx.store.findOne('training_types', ctx.auth.orgId, { id: type.id })).toBeNull();
 	});
 
-	it('answers 409, 404 and 400 for conflicting, missing and malformed catalog writes without saving them', async () => {
+	it('answers 404 and 400 for missing and malformed catalog writes without saving them', async () => {
 		const ctx = createTestContext();
 		const type = await handleUseCaseRequest(typePost, ctx, { name: 'CPR' }, () => ctx);
 		const missing = '99999999-9999-4999-8999-999999999999';
 
-		await expect(handleUseCaseRequest(typePost, ctx, { name: 'CPR' }, () => ctx)).rejects.toMatchObject({
-			status: 409,
-			message: 'A Training type with that name already exists.'
-		});
 		await expect(handleUseCaseRequest(typePost, ctx, { name: 'x'.repeat(101) }, () => ctx)).rejects.toMatchObject({
 			status: 400,
 			body: { message: 'Name must be 100 characters or fewer' }

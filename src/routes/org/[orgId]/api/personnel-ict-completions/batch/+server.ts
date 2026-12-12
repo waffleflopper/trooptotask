@@ -1,4 +1,4 @@
-import { createRequestIctCompletionContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestIctCompletionContext } from '$lib/server/adapters/criticalTaskRequestContexts.server';
 import { handle, type RouteConfig } from '$lib/server/adapters/httpAdapter';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { importIctCompletionsBatch } from '$features/critical-tasks/index.server';

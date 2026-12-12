@@ -1,7 +1,7 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ExcelJS from 'exceljs';
-import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestContext } from '$lib/server/adapters/testContext.test-support';
 import { createClient } from '@supabase/supabase-js';
 import { createSupabaseNotificationStore } from '$features/notifications/index.server';
 import { listFeedbackExportRows } from '$features/feedback/index.server';

@@ -5,7 +5,7 @@ import { handle, type RouteConfig } from '$lib/server/adapters/httpAdapter';
 import {
 	createRequestCalendarCatalogDeletionContext,
 	createRequestCalendarCatalogContext
-} from '$lib/server/adapters/requestContexts.server';
+} from '$lib/server/adapters/calendarRequestContexts.server';
 import { validateUUID } from '$lib/server/validation';
 
 export const _getConfig = {

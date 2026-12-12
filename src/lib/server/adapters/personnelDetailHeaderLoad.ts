@@ -3,7 +3,7 @@ import { loadPersonnelDetailHeader } from '$features/personnel/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import type { Cookies } from '@sveltejs/kit';
 import { loadWithContext } from './httpAdapter';
-import { createRequestPersonnelDetailContext } from './requestContexts.server';
+import { createRequestPersonnelDetailContext } from './personnelRequestContexts.server';
 
 const headersByRequest = new WeakMap<App.Locals, Map<string, Promise<PersonnelDetailHeader>>>();
 

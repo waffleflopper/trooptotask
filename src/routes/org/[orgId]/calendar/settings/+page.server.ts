@@ -1,4 +1,4 @@
-import { buildLayoutRequest } from '$lib/server/adapters/requestContexts.server';
+import { buildLayoutRequest } from '$lib/server/adapters/admission.server';
 import type { PageServerLoad } from './$types';
 import { loadCalendarSettingsRankCatalog } from './calendarSettingsLoad.server';
 

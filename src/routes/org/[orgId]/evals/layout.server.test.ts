@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { error, type Cookies } from '@sveltejs/kit';
-import type { AdmittedOrganizationRequest } from '$lib/server/adapters/requestContexts.server';
+import type { AdmittedOrganizationRequest } from '$lib/server/adapters/admission.server';
 
 const { loadWithRequest, loadWorkspace } = vi.hoisted(() => ({ loadWithRequest: vi.fn(), loadWorkspace: vi.fn() }));
 vi.mock('$lib/server/adapters/httpAdapter', () => ({ loadWithRequest }));

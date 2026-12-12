@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestContext } from '$lib/server/adapters/testContext.test-support';
 import { createReadyAppShellRouteData, createOrganizationLoadEventData } from '../../appShell.test-support';
 
 const { loadWithContextMock } = vi.hoisted(() => ({ loadWithContextMock: vi.fn() }));

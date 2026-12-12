@@ -8,7 +8,7 @@ import { handle, type RouteConfig } from '$lib/server/adapters/httpAdapter';
 import {
 	createRequestSignInRosterContext,
 	createRequestSignInRosterCreationContext
-} from '$lib/server/adapters/requestContexts.server';
+} from '$lib/server/adapters/signInRosterRequestContexts.server';
 import { json, type RequestEvent } from '@sveltejs/kit';
 import { fail } from '$lib/errors';
 import { z } from 'zod';

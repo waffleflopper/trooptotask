@@ -1,4 +1,4 @@
-import { createRequestRatingSchemeWorkspaceContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestRatingSchemeWorkspaceContext } from '$lib/server/adapters/ratingSchemeRequestContexts.server';
 import type { LayoutServerLoad } from './$types';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithRequest } from '$lib/server/adapters/httpAdapter';

@@ -1,19 +1,15 @@
 import type { SupabaseClient } from '$lib/server/database';
-import { createTestContext } from './inMemory.test-support';
-import {
-	createRequestTrainingTypeDeletionContext,
-	createRequestRatingSchemeDeletionContext
-} from './featureRequestContexts.server';
+import { createTestContext } from './testContext.test-support';
+import { createRequestTrainingTypeDeletionContext } from './trainingRequestContexts.server';
+import { createRequestRatingSchemeDeletionContext } from './ratingSchemeRequestContexts.server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { getAdminClient } = vi.hoisted(() => ({ getAdminClient: vi.fn() }));
 
 vi.mock('$lib/server/supabase', () => ({ getAdminClient }));
 
-import {
-	createRequestNotificationDelivery,
-	createRequestPersonnelPermanentDeletionContext
-} from './requestContexts.server';
+import { createRequestNotificationDelivery } from './notificationRequestContexts.server';
+import { createRequestPersonnelPermanentDeletionContext } from './personnelRequestContexts.server';
 const { notifyAdmins, notifyUser } = createRequestNotificationDelivery();
 
 interface Membership {

@@ -1,7 +1,7 @@
 import { setPersonnelAwardTrackingAcknowledged } from '$features/personnel/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, readJsonBody, type RouteConfig } from '$lib/server/adapters/httpAdapter';
-import { createRequestPersonnelAwardContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestPersonnelAwardContext } from '$lib/server/adapters/personnelRequestContexts.server';
 import type { RequestEvent } from '@sveltejs/kit';
 import { routePersonnelId } from '../routeIds';
 

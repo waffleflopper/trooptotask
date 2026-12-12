@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import { createSupabaseCalendarAvailabilityRemovalPort } from './availabilityRemovalPersistence.server';
 import { deleteAvailabilityBatch } from './availabilityBatch.server';
-import { createWritePortsContext } from '$lib/server/adapters/inMemory.test-support';
+import { createWritePortsContext } from '$lib/server/adapters/testContext.test-support';
 
 const ORG = '00000000-0000-4000-8000-000000000001';
 const IDS = Array.from({ length: 500 }, (_, i) => `00000000-0000-4000-8001-${String(i).padStart(12, '0')}`);

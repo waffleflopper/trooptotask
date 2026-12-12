@@ -1,4 +1,4 @@
-import { createRequestTrainingBriefingContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestTrainingBriefingContext } from '$lib/server/adapters/trainingRequestContexts.server';
 import {
 	parseTrainingBriefingReportInput,
 	type TrainingBriefingReportData,

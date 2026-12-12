@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDeletionRequestTestStore } from '$features/deletion-requests/deletionRequests.test-support.server';
-import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestContext } from '$lib/server/adapters/testContext.test-support';
 import { createReadyAppShellRouteData, createOrganizationLoadEventData } from '../appShell.test-support';
 import type { SettingsNavCounts } from '$features/organization/contracts';
 

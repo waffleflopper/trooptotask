@@ -4,8 +4,8 @@ import { loadPersonnelCriticalTaskReadiness } from '$features/critical-tasks/ind
 import type { Personnel } from '$features/personnel/contracts';
 import { authorizePersonnelLane } from '$features/personnel/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
-import { createTestContext } from './inMemory.test-support';
-import { createRequestPersonnelReadinessContext } from './requestContexts.server';
+import { createTestContext } from './testContext.test-support';
+import { createRequestPersonnelReadinessContext } from './personnelRequestContexts.server';
 
 function request(criticalTasks: 'view' | 'none') {
 	const ctx = createTestContext({

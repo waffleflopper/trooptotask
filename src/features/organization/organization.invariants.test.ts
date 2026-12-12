@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { RequestFailure } from '$lib/errors';
-import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestContext } from '$lib/server/adapters/testContext.test-support';
 import { parseMemberAccessEditFormData } from '$lib/access/memberAccessCommands';
 import {
 	leaveOrganization,

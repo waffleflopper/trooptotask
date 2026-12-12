@@ -1,4 +1,4 @@
-import { createRequestCriticalTasksReadContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestCriticalTasksReadContext } from '$lib/server/adapters/criticalTaskRequestContexts.server';
 import { evaluatePolicyDecision, POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithRequest } from '$lib/server/adapters/httpAdapter';
 import type { FeatureLaneWorkspaceRequestContext } from '$lib/server/adapters/featureLaneWorkspaceLoad';

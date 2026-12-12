@@ -1,6 +1,6 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { describe, it, expect, vi } from 'vitest';
-import { createWriteWithNotificationsPortsContext } from '$lib/server/adapters/inMemory.test-support';
+import { createWriteWithNotificationsPortsContext } from '$lib/server/adapters/testContext.test-support';
 import { approveDeletionRequest, denyDeletionRequest } from './reviewDeletionRequest.server';
 import { createDeletionRequestTestStore } from './deletionRequests.test-support.server';
 import { approvePersonnelArchiveRequest } from '$features/personnel/index.server';
@@ -414,18 +414,13 @@ describe('approveDeletionRequest', () => {
 		}
 	);
 
-	it.each([
-		['belongs to another Organization', 'foreign-org'],
-		['is missing', null]
-	])('leaves a Personnel request pending when its target %s', async (_case, foreignOrg) => {
+	it('leaves a Personnel request pending when the archive refuses its target', async () => {
 		const ctx = buildContext();
 		seedPendingRequest(ctx);
-		const foreign = { id: 'person-1', organization_id: foreignOrg, archived_at: null };
-		if (foreignOrg) ctx.store.seed('personnel', [structuredClone(foreign)]);
+		ctx.personnelLifecycle.approveArchiveRequest = async () => fail(404, 'Personnel not found');
 		await expect(
 			approveDeletionRequest({ ...ctx, store: ctx.requests }, 'dr-1', effectsFor(ctx))
 		).rejects.toMatchObject({ status: 404, message: 'Personnel not found' });
-		if (foreignOrg) expect(await ctx.rawStore!.findOne('personnel', foreignOrg, { id: 'person-1' })).toEqual(foreign);
 		expect(await ctx.store.findOne('deletion_requests', ctx.auth.orgId, { id: 'dr-1' })).toMatchObject({
 			status: 'pending',
 			reviewed_by: null,

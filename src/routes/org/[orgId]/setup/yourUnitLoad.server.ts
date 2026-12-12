@@ -4,7 +4,8 @@ import { loadPersonnelImportData, loadRanksSettings } from '$features/personnel/
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import type { FeatureLaneWorkspaceRequestContext } from '$lib/server/adapters/featureLaneWorkspaceLoad';
 import { loadWithContext, loadWithRequest } from '$lib/server/adapters/httpAdapter';
-import { buildLayoutRequest, createRequestPersonnelRecordContext } from '$lib/server/adapters/requestContexts.server';
+import { buildLayoutRequest } from '$lib/server/adapters/admission.server';
+import { createRequestPersonnelRecordContext } from '$lib/server/adapters/personnelRequestContexts.server';
 import { settleWorkspaceDenial } from '$lib/server/adapters/streamedWorkspace';
 import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { streamCalendarWorkspaceBootstrap } from '../calendar/calendarWorkspaceDelivery.server';

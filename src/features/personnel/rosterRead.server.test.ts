@@ -1,6 +1,6 @@
 import { withPersonnelPersistence } from './personnelPersistence.test-support.server';
 import { describe, expect, it } from 'vitest';
-import { createQueryPortsContext as basecreateQueryPortsContext } from '$lib/server/adapters/inMemory.test-support';
+import { createQueryPortsContext as basecreateQueryPortsContext } from '$lib/server/adapters/testContext.test-support';
 
 import { loadRosterPersonnel } from './index.server';
 const createQueryPortsContext = (overrides?: Parameters<typeof basecreateQueryPortsContext>[0]) =>

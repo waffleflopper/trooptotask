@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { createTestAuthContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestAuthContext } from '$lib/server/adapters/testContext.test-support';
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { personnelProvider } from './test-support/personnelProvider';
 import { createSupabasePersonnelCalendarRosterPort } from './calendarRoster.server';

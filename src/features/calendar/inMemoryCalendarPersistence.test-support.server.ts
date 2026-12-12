@@ -1,5 +1,5 @@
 import { effectiveRosterFormStart } from './roster/rosterFormStart';
-import type { createInMemoryDataStore } from '$lib/server/adapters/inMemory.test-support';
+import type { createInMemoryDataStore } from '$lib/server/adapters/test-support/inMemoryRows';
 import { fail } from '$lib/errors';
 import {
 	CALENDAR_CHANGE_NOT_SAVED_MESSAGE,

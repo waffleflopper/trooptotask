@@ -1,7 +1,7 @@
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithContext } from '$lib/server/adapters/httpAdapter';
 import { loadRequestPersonnelDetailHeader } from '$lib/server/adapters/personnelDetailHeaderLoad';
-import { createRequestPersonnelArchivedArtifactsContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestPersonnelArchivedArtifactsContext } from '$lib/server/adapters/personnelRequestContexts.server';
 import { keepStreamedRejectionObserved } from '$lib/server/adapters/streamedWorkspace';
 import type { PersonnelArchivedPageData } from '$features/personnel/contracts';
 import type { PageServerLoadEvent } from './$types';

@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
-import { createWriteWithNotificationsPortsContext } from '$lib/server/adapters/inMemory.test-support';
+import { createWriteWithNotificationsPortsContext } from '$lib/server/adapters/testContext.test-support';
 import { createSupabaseDeletionRequestCancellation } from './cancellationProvider.server';
 import { cancelDeletionRequest } from './cancelDeletionRequest.server';
 import { createDeletionRequestTestStore } from './deletionRequests.test-support.server';

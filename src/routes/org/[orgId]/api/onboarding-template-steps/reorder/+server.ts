@@ -1,4 +1,4 @@
-import { createRequestOnboardingTemplateStepContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestOnboardingTemplateStepContext } from '$lib/server/adapters/onboardingRequestContexts.server';
 import { z } from 'zod';
 import { reorderOnboardingTemplateSteps } from '$features/onboarding/index.server';
 import type { OnboardingTemplateStep } from '$features/onboarding/contracts';

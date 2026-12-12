@@ -3,8 +3,8 @@ import { applyTrainingSuggestions } from '$features/training/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { createSupabaseOrganizationSetupPort, type OrganizationSetupPort } from '$features/organization/index.server';
 import { handle, privateJson } from '$lib/server/adapters/httpAdapter';
-import type { AdmittedOrganizationRequest } from '$lib/server/adapters/requestContexts.server';
-import { createRequestTrainingCatalogContext } from '$lib/server/adapters/featureRequestContexts.server';
+import type { AdmittedOrganizationRequest } from '$lib/server/adapters/admission.server';
+import { createRequestTrainingCatalogContext } from '$lib/server/adapters/trainingRequestContexts.server';
 
 export const _postConfig = {
 	context: createRequestTrainingCatalogContext,

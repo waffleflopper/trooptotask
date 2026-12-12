@@ -3,8 +3,8 @@ area: identity
 covers:
   - src/lib/access/**
   - src/hooks.server.ts
-  - src/lib/server/adapters/requestContexts.server.ts
-  - src/lib/server/adapters/featureRequestContexts.server.ts
+  - src/lib/server/adapters/admission.server.ts
+  - src/lib/server/adapters/*RequestContexts.server.ts
   - src/features/identity/admission.server.ts
   - src/features/identity/requestSession.server.ts
   - src/features/identity/supabaseSession.server.ts
@@ -103,7 +103,7 @@ governance decisions, request-local membership reuse and rejected-load retry. Re
 them. They include `src/lib/access/{memberAccessProjection,policyEvaluator,scopeSetAccess}.test.ts`,
 `src/lib/access/requestMembershipCache.server.test.ts`,
 `src/lib/access/{policyAdapter,policyAuthorization,policyDenial,routeAuthorization}.server.test.ts` and
-`src/lib/server/adapters/{requestContexts.server,membershipAdmission,loadWithContext}.test.ts`. SQL suites separately
+`src/lib/server/adapters/{admission.server,membershipAdmission,loadWithContext}.test.ts`. SQL suites separately
 protect membership grants, sensitive RPC privileges, tenant/Group row policies and lane independence. Source inspection
 and passing mocks cannot establish the live database boundary.
 

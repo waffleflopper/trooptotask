@@ -1,6 +1,7 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { describe, it, expect, vi } from 'vitest';
-import type { createInMemoryDataStore, createTestAuthContext } from '$lib/server/adapters/inMemory.test-support';
+import type { createInMemoryDataStore } from '$lib/server/adapters/test-support/inMemoryRows';
+import type { createTestAuthContext } from '$lib/server/adapters/testContext.test-support';
 import { createQueryPortsContext } from './calendarPersistence.test-support.server';
 import { fetchCalendarBootstrap, getActiveOnboardingPersonnelIds } from '$features/calendar/index.server';
 import { EMPTY_PROJECTION } from './projection/calendarProjection';

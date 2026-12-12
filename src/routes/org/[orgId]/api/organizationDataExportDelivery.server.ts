@@ -1,7 +1,7 @@
 import { listNotificationExportRows } from '$features/notifications/index.server';
 import type { OrganizationDataExportReads } from '$features/data-export/index.server';
 import { listDeletionRequestExportRows, type DeletionRequestStore } from '$features/deletion-requests/index.server';
-import type { createRequestOrganizationExportContext } from '$lib/server/adapters/requestContexts.server';
+import type { createRequestOrganizationExportContext } from '$lib/server/adapters/exportRequestContexts.server';
 
 export function createOrganizationDataExportReads(
 	ctx: Pick<

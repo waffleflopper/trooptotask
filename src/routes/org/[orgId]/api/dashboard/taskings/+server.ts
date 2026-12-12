@@ -2,7 +2,7 @@ import type { DashboardTaskings } from '$features/dashboard/contracts';
 import { fetchDashboardTaskings } from '$features/dashboard/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, privateJson, type RouteConfig } from '$lib/server/adapters/httpAdapter';
-import { createRequestDashboardTaskingContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestDashboardTaskingContext } from '$lib/server/adapters/dashboardRequestContexts.server';
 import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { isDateOnly } from '$lib/utils/dates';
 

@@ -1,4 +1,4 @@
-import { createRequestOnboardingTemplateStepContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestOnboardingTemplateStepContext } from '$lib/server/adapters/onboardingRequestContexts.server';
 import { fail } from '$lib/errors';
 import {
 	createOnboardingTemplate,

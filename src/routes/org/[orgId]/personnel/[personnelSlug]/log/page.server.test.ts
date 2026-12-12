@@ -1,10 +1,10 @@
-import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestContext } from '$lib/server/adapters/testContext.test-support';
 import {
 	createPersonnelArtifactDeliveryContext,
 	createPersonnelLeaderNoteDeliveryContext,
 	createRequestPersonnelDetailContext,
 	createRequestPersonnelLeaderNoteContext
-} from '$lib/server/adapters/requestContexts.server';
+} from '$lib/server/adapters/personnelRequestContexts.server';
 import { describe, expect, it, vi } from 'vitest';
 import { _createPersonnelLogPageLoad } from './+page.server';
 

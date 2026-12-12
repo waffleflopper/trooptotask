@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createWritePortsContext } from '$lib/server/adapters/inMemory.test-support';
+import { createWritePortsContext } from '$lib/server/adapters/testContext.test-support';
 import { setGroupOrder } from './groupOperations.server';
 
 const ALPHA = '00000000-0000-4000-a000-000000000001';

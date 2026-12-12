@@ -4,18 +4,18 @@ import {
 	createWritePortsContext as createMemoryWriteContext,
 	createQueryPortsContext as createMemoryQueryContext,
 	createQueryWithRawStorePortsContext as createMemoryRawQueryContext
-} from '$lib/server/adapters/inMemory.test-support';
+} from '$lib/server/adapters/testContext.test-support';
 import {
-	createInMemoryTrainingCatalogPersistence,
-	createInMemoryTrainingCompletionPersistence
+	createUncheckedTrainingCatalogStorage,
+	createUncheckedTrainingCompletionStorage
 } from './inMemoryTrainingPersistence.test-support.server';
 
 type Options = Parameters<typeof createMemoryTestContext>[0];
 export function withTrainingPersistence(options?: Options) {
 	return {
 		...options,
-		trainingCatalogFactory: createInMemoryTrainingCatalogPersistence,
-		trainingCompletionsFactory: createInMemoryTrainingCompletionPersistence
+		trainingCatalogFactory: createUncheckedTrainingCatalogStorage,
+		trainingCompletionsFactory: createUncheckedTrainingCompletionStorage
 	} satisfies NonNullable<Options>;
 }
 
@@ -39,9 +39,7 @@ export function createQueryWithRawStorePortsContext(options?: Options) {
 	return { ...ctx, loadRankCatalog: () => loadOrganizationRankCatalog(ctx, { authorization: 'training-view' }) };
 }
 
-export {
-	createInMemoryDataStore,
-	createTestAuthContext,
-	createTestAuditPort,
-	createTestScopeEnforcementPort
-} from '$lib/server/adapters/inMemory.test-support';
+export { createInMemoryDataStore } from '$lib/server/adapters/test-support/inMemoryRows';
+export { createTestAuthContext } from '$lib/server/adapters/testContext.test-support';
+export { createTestAuditPort } from '$lib/audit/inMemoryAuditPort.test-support';
+export { createTestScopeEnforcementPort } from '$features/personnel/inMemoryPersonnelPorts.test-support.server';

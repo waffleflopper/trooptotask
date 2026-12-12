@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
 import { createTestContext } from '$features/calendar/calendarPersistence.test-support.server';
-import { buildRouteRequest } from '$lib/server/adapters/requestContexts.server';
+import { buildRouteRequest } from '$lib/server/adapters/admission.server';
 import { PUT } from './+server';
 
-vi.mock('$lib/server/adapters/requestContexts.server', async (importOriginal) => ({
-	...(await importOriginal<typeof import('$lib/server/adapters/requestContexts.server')>()),
+vi.mock('$lib/server/adapters/admission.server', async (importOriginal) => ({
+	...(await importOriginal<typeof import('$lib/server/adapters/admission.server')>()),
 	buildRouteRequest: vi.fn()
 }));
 

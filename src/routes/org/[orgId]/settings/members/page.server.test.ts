@@ -18,13 +18,21 @@ const {
 
 vi.mock('$lib/server/supabase', () => ({ getAdminClient: () => ({}) }));
 
-vi.mock('$lib/server/adapters/requestContexts.server', async () => {
-	const actual = await vi.importActual<typeof import('$lib/server/adapters/requestContexts.server')>(
-		'$lib/server/adapters/requestContexts.server'
+vi.mock('$lib/server/adapters/admission.server', async () => {
+	const actual = await vi.importActual<typeof import('$lib/server/adapters/admission.server')>(
+		'$lib/server/adapters/admission.server'
 	);
 	return {
 		...actual,
-		buildRouteRequest: buildRouteRequestMock,
+		buildRouteRequest: buildRouteRequestMock
+	};
+});
+vi.mock('$lib/server/adapters/notificationRequestContexts.server', async () => {
+	const actual = await vi.importActual<typeof import('$lib/server/adapters/notificationRequestContexts.server')>(
+		'$lib/server/adapters/notificationRequestContexts.server'
+	);
+	return {
+		...actual,
 		createRequestNotificationContext: createRequestNotificationContextMock
 	};
 });

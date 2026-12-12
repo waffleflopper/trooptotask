@@ -5,11 +5,11 @@ import type { PersonnelOpenFollowUps } from '$features/personnel/contracts';
 import { createTestContext } from '$features/calendar/calendarPersistence.test-support.server';
 import type { FeatureKey } from '$lib/access/featureSwitches';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
-import type { createTestAuthContext } from '$lib/server/adapters/inMemory.test-support';
+import type { createTestAuthContext } from '$lib/server/adapters/testContext.test-support';
 import {
 	createPersonnelArtifactDeliveryContext,
 	createPersonnelLeaderNoteDeliveryContext
-} from '$lib/server/adapters/requestContexts.server';
+} from '$lib/server/adapters/personnelRequestContexts.server';
 import { _createPeekContext, _getConfig } from './+server';
 
 const OKAFOR = '00000000-0000-4000-8000-0000000000a1';

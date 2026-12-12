@@ -2,7 +2,7 @@ import { PERSONNEL_SIGNALS_DEPENDENCY, type RosterSignalRead } from '$features/p
 import { loadRosterSignals } from '$features/personnel/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithContext } from '$lib/server/adapters/httpAdapter';
-import { createRequestRosterSignalsContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestRosterSignalsContext } from '$lib/server/adapters/personnelRequestContexts.server';
 import { keepStreamedRejectionObserved } from '$lib/server/adapters/streamedWorkspace';
 import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import type { PageServerLoad, PageServerLoadEvent } from './$types';

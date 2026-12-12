@@ -1,7 +1,7 @@
 import type { FeatureLaneWorkspaceRequestContext } from '$lib/server/adapters/featureLaneWorkspaceLoad';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithRequest } from '$lib/server/adapters/httpAdapter';
-import { createRequestCalendarWorkspaceContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestCalendarWorkspaceContext } from '$lib/server/adapters/calendarRequestContexts.server';
 import {
 	createDatedLaneSnapshot,
 	createLaneSnapshot,

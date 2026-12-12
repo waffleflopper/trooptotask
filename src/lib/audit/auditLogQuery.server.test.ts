@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { createInMemoryDataStore, createQueryPortsContext } from '$lib/server/adapters/inMemory.test-support';
+import { createInMemoryDataStore } from '$lib/server/adapters/test-support/inMemoryRows';
+import { createQueryPortsContext } from '$lib/server/adapters/testContext.test-support';
 import { fetchAuditLogs as queryAuditLogs, type AuditLabelReads } from './auditLogQuery.server';
 import type { AuditLogQueryInput } from './contracts';
 import { createInMemoryOrganizationAuditStore } from './inMemoryOrganizationAudit.test-support';

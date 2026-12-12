@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createSupabaseSensitiveActionAuthorizer } from '$features/identity/index.server';
-import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestContext } from '$lib/server/adapters/testContext.test-support';
 import { transferOrganizationOwnership, type OrganizationOwnershipTransferPort } from './ownershipTransfer.server';
 
 function createOrganizationSettingsAdministrationPort(

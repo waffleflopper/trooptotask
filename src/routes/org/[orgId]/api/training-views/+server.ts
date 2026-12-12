@@ -1,4 +1,4 @@
-import { createRequestTrainingCatalogContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestTrainingCatalogContext } from '$lib/server/adapters/trainingRequestContexts.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, type RouteConfig } from '$lib/server/adapters/httpAdapter';
 import { fail } from '$lib/errors';

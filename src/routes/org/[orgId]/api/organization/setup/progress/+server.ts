@@ -2,7 +2,7 @@ import { buildSetupModel } from '$features/organization/contracts';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { fail } from '$lib/errors';
 import { handle, privateJson } from '$lib/server/adapters/httpAdapter';
-import type { AdmittedOrganizationRequest } from '$lib/server/adapters/requestContexts.server';
+import type { AdmittedOrganizationRequest } from '$lib/server/adapters/admission.server';
 import { streamSetupData } from '../../../../setup/setupLoad.server';
 
 export const _getConfig = {

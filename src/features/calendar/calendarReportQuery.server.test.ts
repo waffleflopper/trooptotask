@@ -1,6 +1,6 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { describe, it, expect } from 'vitest';
-import type { createInMemoryDataStore } from '$lib/server/adapters/inMemory.test-support';
+import type { createInMemoryDataStore } from '$lib/server/adapters/test-support/inMemoryRows';
 import { createTestContext } from './calendarPersistence.test-support.server';
 import { fetchCalendarReportData } from './calendarReportQuery.server';
 

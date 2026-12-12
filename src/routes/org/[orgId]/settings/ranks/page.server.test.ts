@@ -21,11 +21,10 @@ const {
 	saveOrganizationRankCatalogEntryMock: vi.fn()
 }));
 
-vi.mock('$lib/server/adapters/requestContexts.server', async () => {
-	const actual = await vi.importActual<typeof import('$lib/server/adapters/requestContexts.server')>(
-		'$lib/server/adapters/requestContexts.server'
+vi.mock('$lib/server/adapters/admission.server', async () => {
+	const actual = await vi.importActual<typeof import('$lib/server/adapters/admission.server')>(
+		'$lib/server/adapters/admission.server'
 	);
-
 	return {
 		...actual,
 		buildRouteRequest: buildRouteRequestMock

@@ -1,4 +1,4 @@
-import { createRequestTrainingBriefingContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestTrainingBriefingContext } from '$lib/server/adapters/trainingRequestContexts.server';
 import type { TrainingBriefingDetail, TrainingBriefingDetailInput } from '$features/training/contracts';
 import { json } from '@sveltejs/kit';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';

@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { SupabaseClient } from '$lib/server/database';
 import { describe, expect, it, vi } from 'vitest';
-import { createUserWritePortsContext } from '$lib/server/adapters/inMemory.test-support';
+import { createUserWritePortsContext } from '$lib/server/adapters/testContext.test-support';
 import { loadUserOrgPreferences, patchUserOrgPreferences } from './accountPreferences.server';
 
 interface SavedRow {

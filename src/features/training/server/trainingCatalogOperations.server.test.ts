@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { fail } from '$lib/errors';
 import { createWritePortsContext } from '$features/training/server/trainingPersistence.test-support.server';
 import {
 	createTrainingType,
@@ -9,6 +10,7 @@ import {
 	deleteTrainingType,
 	createTrainingView
 } from './trainingCatalogOperations.server';
+import { TRAINING_TYPE_ARCHIVED_MESSAGE, TRAINING_TYPE_HAS_RECORDS_MESSAGE } from './trainingPersistenceMapping.server';
 import { trainingTypeDraftFrom, trainingTypeInputFromDraft } from '../utils/trainingTypeDraft';
 
 const TARGETED_TYPE = '00000000-0000-4000-8000-00000000c001';
@@ -150,22 +152,22 @@ describe('Training catalog operations', () => {
 		});
 	});
 
-	it('refuses to delete a type that has completions, keeps them and skips deletion side effects', async () => {
+	it('skips the deletion side effects when the catalog refuses a type that has records', async () => {
+		const base = createWritePortsContext();
 		const ctx = {
-			...createWritePortsContext(),
+			...base,
+			trainingCatalog: {
+				...base.trainingCatalog,
+				deleteType: vi.fn(async () => fail(409, TRAINING_TYPE_HAS_RECORDS_MESSAGE))
+			},
 			notifyTrainingTypeDeleted: vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
 		};
-		const created = await createTrainingType(ctx, { name: 'Protected type' });
-		ctx.store.seed('personnel_trainings', [
-			{ id: 'record-1', organization_id: ctx.auth.orgId, training_type_id: created.id }
-		]);
 
-		await expect(deleteTrainingType(ctx, created.id)).rejects.toMatchObject({
+		await expect(deleteTrainingType(ctx, TARGETED_TYPE)).rejects.toMatchObject({
 			status: 409,
-			message: 'This type has records. Archive it instead.'
+			message: TRAINING_TYPE_HAS_RECORDS_MESSAGE
 		});
-		expect(await ctx.store.findOne('training_types', ctx.auth.orgId, { id: created.id })).not.toBeNull();
-		expect(await ctx.store.findOne('personnel_trainings', ctx.auth.orgId, { id: 'record-1' })).not.toBeNull();
+		expect(ctx.trainingCatalog.deleteType).toHaveBeenCalledWith(TARGETED_TYPE);
 		expect(ctx.notifyTrainingTypeDeleted).not.toHaveBeenCalled();
 	});
 
@@ -215,15 +217,19 @@ describe('Training catalog operations', () => {
 			expect((await ctx.trainingCatalog.listTypes())[0].archivedAt).toBeNull();
 		});
 
-		it('answers 409 to an edit of an archived type and leaves it unchanged', async () => {
-			const ctx = createWritePortsContext();
-			const created = await createTrainingType(ctx, { name: 'CPR' });
-			await archiveTrainingType(ctx, { id: created.id, archived: true });
+		it('answers 409 when the catalog refuses an edit of a type that still exists, and 404 when it is gone', async () => {
+			const base = createWritePortsContext();
+			const created = await createTrainingType(base, { name: 'CPR' });
+			await archiveTrainingType(base, { id: created.id, archived: true });
+			const ctx = { ...base, trainingCatalog: { ...base.trainingCatalog, patchType: vi.fn(async () => null) } };
 
 			await expect(updateTrainingType(ctx, { id: created.id, name: 'First Aid' })).rejects.toMatchObject({
-				status: 409
+				status: 409,
+				message: TRAINING_TYPE_ARCHIVED_MESSAGE
 			});
-			expect((await ctx.trainingCatalog.listTypes())[0].name).toBe('CPR');
+			await expect(updateTrainingType(ctx, { id: TARGETED_TYPE, name: 'First Aid' })).rejects.toMatchObject({
+				status: 404
+			});
 		});
 	});
 

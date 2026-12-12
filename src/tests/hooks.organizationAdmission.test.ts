@@ -9,7 +9,7 @@ import {
 } from '../routes/org/[orgId]/api/personnel/[id]/leader-notes/+server';
 import { PATCH as updateLeaderNote } from '../routes/org/[orgId]/api/personnel/[id]/leader-notes/[noteId]/+server';
 import { createRootOrgLayoutLoad } from '../routes/org/[orgId]/rootOrgLayoutLoad.server';
-import { buildLayoutRequest } from '$lib/server/adapters/requestContexts.server';
+import { buildLayoutRequest } from '$lib/server/adapters/admission.server';
 import { getDefaultUserOrgPreferences } from '$features/identity/contracts';
 import { memberLabelRpcRows } from '$lib/test-support/memberLabelRpc';
 import { settled } from './settledResponse.test-support';

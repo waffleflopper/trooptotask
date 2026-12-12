@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTestAuditPort, createTestAuthContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestAuditPort } from '$lib/audit/inMemoryAuditPort.test-support';
+import { createTestAuthContext } from '$lib/server/adapters/testContext.test-support';
 import {
 	DELETION_REQUEST_STATUSES,
 	type DeletionRequestResourceType,

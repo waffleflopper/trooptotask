@@ -6,7 +6,7 @@ import {
 import { importAvailabilityEntries } from '$features/calendar/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, type RouteConfig } from '$lib/server/adapters/httpAdapter';
-import { createRequestAvailabilityContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestAvailabilityContext } from '$lib/server/adapters/calendarRequestContexts.server';
 
 export const _postConfig = {
 	context: createRequestAvailabilityContext,

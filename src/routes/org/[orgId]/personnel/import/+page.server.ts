@@ -1,7 +1,7 @@
 import { loadPersonnelImportData } from '$features/personnel/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithContext } from '$lib/server/adapters/httpAdapter';
-import { createRequestPersonnelRecordContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestPersonnelRecordContext } from '$lib/server/adapters/personnelRequestContexts.server';
 import { keepStreamedRejectionObserved } from '$lib/server/adapters/streamedWorkspace';
 import type { PageServerLoadEvent } from './$types';
 

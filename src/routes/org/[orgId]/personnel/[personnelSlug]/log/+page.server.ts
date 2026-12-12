@@ -10,7 +10,7 @@ import { loadRequestPersonnelDetailHeader } from '$lib/server/adapters/personnel
 import {
 	createRequestPersonnelArtifactsContext,
 	createRequestPersonnelLeaderNoteContext
-} from '$lib/server/adapters/requestContexts.server';
+} from '$lib/server/adapters/personnelRequestContexts.server';
 import { keepStreamedRejectionObserved } from '$lib/server/adapters/streamedWorkspace';
 import type { PersonnelLogPageData } from '$features/personnel/contracts';
 import type { PageServerLoadEvent } from './$types';

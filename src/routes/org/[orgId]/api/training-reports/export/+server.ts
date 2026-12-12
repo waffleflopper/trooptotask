@@ -1,4 +1,4 @@
-import { createRequestTrainingBriefingContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestTrainingBriefingContext } from '$lib/server/adapters/trainingRequestContexts.server';
 import type { TrainingBriefingReportInput, TrainingReportWorkbookExport } from '$features/training/contracts';
 import { handle, PRIVATE_RESPONSE_HEADERS, type RouteConfig } from '$lib/server/adapters/httpAdapter';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';

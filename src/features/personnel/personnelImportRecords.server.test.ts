@@ -1,6 +1,6 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { describe, expect, it, vi } from 'vitest';
-import { createWritePortsContext } from '$lib/server/adapters/inMemory.test-support';
+import { createWritePortsContext } from '$lib/server/adapters/testContext.test-support';
 import { withPersonnelPersistence } from './personnelPersistence.test-support.server';
 import { importPersonnelRecords } from './personnelImportRecords.server';
 import { createSupabasePersonnelRecordPersistence } from './personnelRecordPersistence.server';

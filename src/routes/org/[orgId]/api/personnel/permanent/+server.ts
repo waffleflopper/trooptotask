@@ -3,7 +3,7 @@ import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { fail } from '$lib/errors';
 import { isUuid } from '$lib/utils/inputSchemas';
 import { handle, type RouteConfig } from '$lib/server/adapters/httpAdapter';
-import { createRequestPersonnelPermanentDeletionContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestPersonnelPermanentDeletionContext } from '$lib/server/adapters/personnelRequestContexts.server';
 
 export const _deleteConfig: RouteConfig<
 	Record<string, unknown>,

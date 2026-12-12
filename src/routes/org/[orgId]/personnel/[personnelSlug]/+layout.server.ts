@@ -6,7 +6,7 @@ import { loadWithContext } from '$lib/server/adapters/httpAdapter';
 import { loadRequestPersonnelDetailHeader } from '$lib/server/adapters/personnelDetailHeaderLoad';
 import { loadRequestPersonnelReadinessBadge } from '$lib/server/adapters/personnelReadinessLoad';
 import { keepStreamedRejectionObserved } from '$lib/server/adapters/streamedWorkspace';
-import { createRequestPersonnelDetailLayoutContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestPersonnelDetailLayoutContext } from '$lib/server/adapters/personnelRequestContexts.server';
 import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { VIEWER_DAY_DEPENDENCY } from '$lib/utils/viewerTimeZone';
 import type { LayoutServerLoadEvent } from './$types';

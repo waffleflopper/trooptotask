@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
-import { createQueryPortsContext } from '$lib/server/adapters/inMemory.test-support';
+import { createQueryPortsContext } from '$lib/server/adapters/testContext.test-support';
 import {
 	createSupabaseOrganizationAuditStore,
 	type OrganizationAuditRow,

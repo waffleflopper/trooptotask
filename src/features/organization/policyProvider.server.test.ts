@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
-import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestContext } from '$lib/server/adapters/testContext.test-support';
 import { createSupabaseOrganizationPolicyWritePort } from './settingsProvider.server';
 import { updateOrganizationSettings } from './policy.server';
 

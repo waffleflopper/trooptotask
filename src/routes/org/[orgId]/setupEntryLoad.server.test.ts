@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FeatureKey } from '$lib/access/featureSwitches';
 import type { DashboardPageSummaryData, DashboardWorkspaceResult } from '$features/dashboard/contracts';
 import { parseOrganizationSetup, type OrganizationSetup } from '$features/organization/contracts';
-import { buildLayoutRequest } from '$lib/server/adapters/requestContexts.server';
+import { buildLayoutRequest } from '$lib/server/adapters/admission.server';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
 import { streamOrganizationSetupEntry, streamSetupInvitationProgress } from './setupEntryLoad.server';
 import { createOrganizationLoadEventData, createReadyAppShellRouteData } from './appShell.test-support';

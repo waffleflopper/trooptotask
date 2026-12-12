@@ -3,7 +3,7 @@ import { createTestContext } from '$features/calendar/calendarPersistence.test-s
 import { createCapabilityMap } from '$lib/access/memberAccessShape';
 import { error } from '@sveltejs/kit';
 import type { PersonnelWorkspaceRouteData } from '$features/personnel/contracts';
-import type { AdmittedOrganizationRequest } from '$lib/server/adapters/requestContexts.server';
+import type { AdmittedOrganizationRequest } from '$lib/server/adapters/admission.server';
 
 const { requests, suspendedOrganizations, acquiredRequests, createRequestPersonnelWorkspaceContextMock } = vi.hoisted(
 	() => ({
@@ -17,9 +17,9 @@ const { requests, suspendedOrganizations, acquiredRequests, createRequestPersonn
 const ORG = 'test-org';
 const ORG_SEGMENT = 'public-org-name';
 
-vi.mock('$lib/server/adapters/requestContexts.server', async () => {
-	const actual = await vi.importActual<typeof import('$lib/server/adapters/requestContexts.server')>(
-		'$lib/server/adapters/requestContexts.server'
+vi.mock('$lib/server/adapters/admission.server', async () => {
+	const actual = await vi.importActual<typeof import('$lib/server/adapters/admission.server')>(
+		'$lib/server/adapters/admission.server'
 	);
 	return {
 		...actual,
@@ -38,7 +38,15 @@ vi.mock('$lib/server/adapters/requestContexts.server', async () => {
 				supabase: {},
 				session: null
 			};
-		},
+		}
+	};
+});
+vi.mock('$lib/server/adapters/personnelRequestContexts.server', async () => {
+	const actual = await vi.importActual<typeof import('$lib/server/adapters/personnelRequestContexts.server')>(
+		'$lib/server/adapters/personnelRequestContexts.server'
+	);
+	return {
+		...actual,
 		createRequestPersonnelWorkspaceContext: createRequestPersonnelWorkspaceContextMock
 	};
 });

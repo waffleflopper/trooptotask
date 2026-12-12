@@ -40,9 +40,7 @@ export function createQueryPortsContext(options?: Options) {
 		loadRankCatalog: () => loadOrganizationRankCatalog({ auth: ctx.auth, rankCatalog: ctx.rankCatalog })
 	};
 }
-export {
-	createInMemoryDataStore,
-	createTestAuthContext,
-	createTestAuditPort,
-	createTestScopeEnforcementPort
-} from '$lib/server/adapters/inMemory.test-support';
+export { createInMemoryDataStore } from '$lib/server/adapters/test-support/inMemoryRows';
+export { createTestAuthContext } from '$lib/server/adapters/testContext.test-support';
+export { createTestAuditPort } from '$lib/audit/inMemoryAuditPort.test-support';
+export { createTestScopeEnforcementPort } from '$features/personnel/inMemoryPersonnelPorts.test-support.server';

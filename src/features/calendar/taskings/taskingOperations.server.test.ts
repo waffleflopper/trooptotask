@@ -1,7 +1,7 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { describe, expect, it } from 'vitest';
 import type { CapabilityLevel, GroupCoverage } from '$lib/access/memberAccessShape';
-import { createTestAuthContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestAuthContext } from '$lib/server/adapters/testContext.test-support';
 import { TASKING_TRANSITIONS, type Tasking, type TaskingDraft, type TaskingStatus } from './taskingModel';
 import {
 	createTasking,

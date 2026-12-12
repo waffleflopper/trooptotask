@@ -4,7 +4,7 @@ import { handle, readFormData, type RouteConfig } from '$lib/server/adapters/htt
 import {
 	createRequestSignInRosterContext,
 	createRequestSignInRosterUploadContext
-} from '$lib/server/adapters/requestContexts.server';
+} from '$lib/server/adapters/signInRosterRequestContexts.server';
 import { json, type RequestEvent } from '@sveltejs/kit';
 import type { FileCleanup } from '$features/organization/contracts';
 import { fail } from '$lib/errors';

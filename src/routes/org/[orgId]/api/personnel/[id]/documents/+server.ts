@@ -1,5 +1,5 @@
 import { handle, readFormData, type RouteConfig } from '$lib/server/adapters/httpAdapter';
-import { createRequestPersonnelArtifactsContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestPersonnelArtifactsContext } from '$lib/server/adapters/personnelRequestContexts.server';
 import type { RequestEvent } from '@sveltejs/kit';
 import { routeArtifactPage, routePersonnelId } from '../routeIds';
 

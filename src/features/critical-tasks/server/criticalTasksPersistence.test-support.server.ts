@@ -1,7 +1,7 @@
 import {
 	createTestContext as createMemoryTestContext,
 	createWritePortsContext as createMemoryWriteContext
-} from '$lib/server/adapters/inMemory.test-support';
+} from '$lib/server/adapters/testContext.test-support';
 import { createInMemoryCriticalTaskCompletionPersistence } from './inMemoryCriticalTaskCompletion.test-support.server';
 import { createInMemoryCriticalTaskLibraryPersistence } from './inMemoryCriticalTaskLibrary.test-support.server';
 import { createInMemoryCriticalTasksReadModelAdapter } from './inMemoryCriticalTasksReadModel.test-support.server';

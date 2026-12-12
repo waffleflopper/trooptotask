@@ -10,7 +10,7 @@ import {
 	readJsonBody,
 	type RouteConfig
 } from '$lib/server/adapters/httpAdapter';
-import { createRequestPersonnelArchiveBatchContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestPersonnelArchiveBatchContext } from '$lib/server/adapters/personnelRequestContexts.server';
 import {
 	undoPersonnelArchive,
 	type PersonnelArchiveUndoResult

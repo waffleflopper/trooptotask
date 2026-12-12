@@ -1,7 +1,7 @@
-import { buildRouteRequest } from '$lib/server/adapters/requestContexts.server';
+import { buildRouteRequest } from '$lib/server/adapters/admission.server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '$lib/server/database';
-import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestContext } from '$lib/server/adapters/testContext.test-support';
 import { createRequestAccountPreferencesProvider } from '$lib/server/adapters/httpAdapter';
 import { PATCH } from './+server';
 
@@ -10,7 +10,7 @@ vi.mock('$lib/server/adapters/httpAdapter', async (importOriginal) => ({
 	createRequestAccountPreferencesProvider: vi.fn()
 }));
 
-vi.mock('$lib/server/adapters/requestContexts.server', () => ({ buildRouteRequest: vi.fn() }));
+vi.mock('$lib/server/adapters/admission.server', () => ({ buildRouteRequest: vi.fn() }));
 
 function requestContext(options?: Parameters<typeof createTestContext>[0]) {
 	return { ...createTestContext(options), supabase: {} as SupabaseClient, session: null };

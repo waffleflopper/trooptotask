@@ -1,5 +1,5 @@
 import { createSupabaseOrganizationSettingsReader } from '$features/organization/index.server';
-import { createPersonnelArtifactDeliveryContext } from './requestContexts.server';
+import { createPersonnelArtifactDeliveryContext } from './personnelRequestContexts.server';
 import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import {
@@ -9,7 +9,7 @@ import {
 	listPersonnelFollowUps,
 	createPersonnelDocument
 } from '$features/personnel/index.server';
-import { createTestContext } from './inMemory.test-support';
+import { createTestContext } from './testContext.test-support';
 import { createSupabasePersonnelArtifactReadPersistence } from '$features/personnel/index.server';
 
 const ORG = 'd130b000-0000-4000-8000-000000000001';

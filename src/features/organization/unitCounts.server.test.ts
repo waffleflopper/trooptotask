@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
-import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestContext } from '$lib/server/adapters/testContext.test-support';
 import { createUncheckedRatingSchemeStorage } from '$features/rating-scheme/server/inMemoryRatingSchemePersistence.test-support.server';
 import { createSupabaseOrganizationUnitCountsPort } from './unitCountsProvider.server';
 import { readUnitCounts } from './unitCounts.server';

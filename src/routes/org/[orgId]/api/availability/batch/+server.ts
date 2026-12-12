@@ -4,7 +4,7 @@ import { handle, type RouteConfig } from '$lib/server/adapters/httpAdapter';
 import {
 	createRequestAvailabilityContext,
 	createRequestAvailabilityRemovalContext
-} from '$lib/server/adapters/requestContexts.server';
+} from '$lib/server/adapters/calendarRequestContexts.server';
 
 export const _postConfig = {
 	context: createRequestAvailabilityContext,

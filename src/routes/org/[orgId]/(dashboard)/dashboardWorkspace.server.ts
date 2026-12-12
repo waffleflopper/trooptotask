@@ -1,7 +1,7 @@
 import { fetchDashboardBootstrap } from '$features/dashboard/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithRequest } from '$lib/server/adapters/httpAdapter';
-import { createRequestDashboardWorkspaceContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestDashboardWorkspaceContext } from '$lib/server/adapters/dashboardRequestContexts.server';
 import { createDatedLaneSnapshot, createLaneSnapshot, type DeferredData } from '$lib/server/adapters/streamedWorkspace';
 import { isPromiseLike } from '$lib/utils/streamedRouteData';
 import type { FeatureLaneWorkspaceRequestContext } from '$lib/server/adapters/featureLaneWorkspaceLoad';

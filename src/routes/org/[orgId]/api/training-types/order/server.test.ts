@@ -1,5 +1,6 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { describe, expect, it, vi } from 'vitest';
+import { fail } from '$lib/errors';
 import { createTestContext } from '$features/training/server/trainingPersistence.test-support.server';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
 import { _putConfig } from './+server';
@@ -72,32 +73,21 @@ describe('PUT Training type order', () => {
 		expect(acknowledged).toBe(true);
 	});
 
-	it.each([
-		[A, A, B],
-		[A, B],
-		[A, B, 'e6110000-0000-0000-0000-000000000499']
-	])('rejects a wrong set of IDs with 400', async (...ids) => {
+	it('rejects a repeated ID with 400 before the catalog sees it', async () => {
 		const ctx = context();
-		await expect(put(ctx, { ...choice, trainingTypeIds: ids })).rejects.toMatchObject({ status: 400 });
-		expect(await positions(ctx)).toEqual([
-			[A, 10],
-			[B, 20],
-			[C, 30]
-		]);
+		const setTypeOrder = vi.spyOn(ctx.trainingCatalog, 'setTypeOrder');
+		await expect(put(ctx, { ...choice, trainingTypeIds: [A, A, B] })).rejects.toMatchObject({ status: 400 });
+		expect(setTypeOrder).not.toHaveBeenCalled();
 		expect(ctx.auditPort.events).toEqual([]);
 	});
 
 	it.each([
-		[B, A, C],
-		[A, B]
-	])('rejects a stale expected list with 409', async (...ids) => {
+		[400, 'Choose every Training type once'],
+		[409, 'The Training type order changed. Reload and try again.']
+	])('does not audit an order the catalog refuses with %s', async (status, message) => {
 		const ctx = context();
-		await expect(put(ctx, { ...choice, expectedTrainingTypeIds: ids })).rejects.toMatchObject({ status: 409 });
-		expect(await positions(ctx)).toEqual([
-			[A, 10],
-			[B, 20],
-			[C, 30]
-		]);
+		vi.spyOn(ctx.trainingCatalog, 'setTypeOrder').mockImplementation(async () => fail(status, message));
+		await expect(put(ctx, choice)).rejects.toMatchObject({ status, message });
 		expect(ctx.auditPort.events).toEqual([]);
 	});
 

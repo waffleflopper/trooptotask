@@ -1,7 +1,7 @@
 import type { StarterConfigurationPackApplyResult } from '$features/dashboard/contracts';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, type RouteConfig } from '$lib/server/adapters/httpAdapter';
-import { createRequestOnboardingTemplateStepContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestOnboardingTemplateStepContext } from '$lib/server/adapters/onboardingRequestContexts.server';
 import { applyStarterConfigurationPack } from '$features/dashboard/index.server';
 import type { RequestEvent } from '@sveltejs/kit';
 import { z } from 'zod';

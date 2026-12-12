@@ -11,7 +11,7 @@ import {
 	createRequestCalendarCatalogDeletionContext,
 	createRequestCalendarCatalogContext,
 	createRequestRosterSettingsContext
-} from '$lib/server/adapters/requestContexts.server';
+} from '$lib/server/adapters/calendarRequestContexts.server';
 import { validateUUID } from '$lib/server/validation';
 
 export const _getConfig = {

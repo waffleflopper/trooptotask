@@ -4,7 +4,7 @@ import type { Notification } from '$features/notifications/contracts';
 import { listOwnNotifications } from '$features/notifications/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithContext } from '$lib/server/adapters/httpAdapter';
-import { createRequestNotificationSelfContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestNotificationSelfContext } from '$lib/server/adapters/notificationRequestContexts.server';
 import type { PageServerLoad } from './$types';
 import { sanitizeErrorForLog } from '$lib/utils/logSanitize';
 

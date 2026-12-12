@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { error } from '@sveltejs/kit';
 import type { Cookies } from '@sveltejs/kit';
 import { CALENDAR_ANCHOR_COOKIE } from '$features/calendar/index.server';
+import { VIEWER_TIME_ZONE_COOKIE } from '$lib/utils/viewerTimeZone';
 import type { Personnel } from '$features/personnel/contracts';
 import type {
 	AssignmentType,
@@ -140,6 +141,31 @@ describe('streamCalendarWorkspaceBootstrap', () => {
 		expect(fetchCalendarBootstrapMock).toHaveBeenCalledWith(
 			expect.anything(),
 			expect.objectContaining({ specialDaysRange: { rangeStart: '2024-01-01', rangeEnd: '2028-12-31' } })
+		);
+	});
+
+	it("asks for the opening range Events on the viewer's day, not the server's", async () => {
+		const cookies = {
+			get: vi.fn((name: string) => (name === VIEWER_TIME_ZONE_COOKIE ? 'Pacific/Auckland' : undefined)),
+			getAll: () => []
+		} as unknown as Cookies;
+
+		const routeData = await streamCalendarWorkspaceBootstrap({ request, cookies }, { openingEvents: true });
+		await routeData.calendar.data;
+
+		expect(fetchCalendarBootstrapMock).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.objectContaining({ today: '2026-04-11' })
+		);
+	});
+
+	it('asks for no Events unless the page shows them', async () => {
+		const routeData = await streamCalendarWorkspaceBootstrap({ request, cookies: emptyCookies });
+		await routeData.calendar.data;
+
+		expect(fetchCalendarBootstrapMock).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.not.objectContaining({ today: expect.anything() })
 		);
 	});
 

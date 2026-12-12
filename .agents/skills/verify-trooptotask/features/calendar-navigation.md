@@ -92,7 +92,7 @@ month and long-range views.
   its days; see [workspace refresh](README.md#workspace-refresh). The Duty planner and Bulk status `Add` share
   the Calendar layout's range reads, so the same refresh keeps them usable too.
 - `calendar-reload-anchor`: a reload opens the month the page last showed, the month the server bootstrapped, with no
-  range read.
+  range read, Events included when `Events & Taskings` is on.
 - `calendar-markers`: Events, Suspenses and picked execution dates on the Month and 3-Month views behind the
   `Events & Taskings` switch; see [Events and Taskings](events-taskings.md#calendar-markers).
 - `calendar-lane-display`: `Show Days`, `Show Events & Suspenses` and `Show Assignments` each hide only their lanes
@@ -313,7 +313,7 @@ filters and request controls between cases.
     first and release afterwards.
 18. **Reload anchor.** As `calendarOperate` on `/calendar` in `Month`, click `Today`, then `Next month` twice to
     December 2026 and clear resource timings. Reload: the title reads `December 2026`, `document.cookie` holds
-    `ttt-calendar-anchor-date=2026-12-01`, and no `calendar-range` request follows. Click `Today` and reload again: the
+    `ttt-calendar-anchor-date=2026-12-01`, and no `calendar-range` request follows, even with Events on. Click `Today` and reload again: the
     title reads the current month.
 19. **Nested Groups.** With the [nested Group tree](manage-groups.md#nested-group-tree) seeded, as `orgOwner` at
     1440x900 open `Calendar group filter`. A `verbose` snapshot lists `Group: All`, `2nd Platoon (9)`, `Alpha (1)`,

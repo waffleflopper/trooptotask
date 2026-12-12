@@ -11,6 +11,8 @@ import {
 	type AvailabilityRow
 } from './calendarPersistenceMapping.server';
 
+const CHUNKS_IN_FLIGHT = 4;
+
 function requireAvailabilityMutation(error: { code?: string; message: string } | null): void {
 	if (!error) return;
 	if (error.code === '42501') fail(403, 'Tasking is unavailable for this Unit');
@@ -57,8 +59,7 @@ export function createSupabaseCalendarAvailabilityPersistence(
 			if (allowed?.length === 0 || (allowed && input.personnelId !== undefined && !allowed.includes(input.personnelId)))
 				return [];
 			const chunks = allowed === undefined || input.personnelId !== undefined ? [undefined] : calendarIdChunks(allowed);
-			const rows: AvailabilityRow[] = [];
-			for (const ids of chunks) {
+			const readChunk = async (ids: string[] | undefined) => {
 				const result = await selectAllSupabaseRows<AvailabilityRow>(async (from, to) => {
 					let query = client
 						.from('availability_entries')
@@ -76,7 +77,13 @@ export function createSupabaseCalendarAvailabilityPersistence(
 					return { data, error };
 				});
 				if (result.error) throw new Error((result.error as { message: string }).message);
-				rows.push(...(result.data ?? []));
+				return result.data ?? [];
+			};
+			const rows: AvailabilityRow[] = [];
+			for (let start = 0; start < chunks.length; start += CHUNKS_IN_FLIGHT) {
+				for (const chunkRows of await Promise.all(chunks.slice(start, start + CHUNKS_IN_FLIGHT).map(readChunk))) {
+					rows.push(...chunkRows);
+				}
 			}
 			if (input.orderByEndDate && chunks.length > 1) rows.sort((a, b) => a.end_date.localeCompare(b.end_date));
 			return rows.map(toAvailability);

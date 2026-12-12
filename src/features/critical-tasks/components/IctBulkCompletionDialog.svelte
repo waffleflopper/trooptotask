@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import * as Alert from '$lib/components/ui/alert';
 	import * as AppDialog from '$lib/components/ui/app-dialog';
@@ -23,14 +23,21 @@
 	import { lastValidationMethod, rememberValidationMethod } from '../utils/lastValidationMethod';
 	import type { Personnel } from '$features/personnel/contracts';
 
+	interface GroupFilter {
+		options: readonly { value: string; label: string }[];
+		initial: string;
+		personnelIdsIn: (groupId: string) => ReadonlySet<string>;
+	}
+
 	interface Props {
 		personnel: readonly Personnel[];
 		tasks: readonly IctTask[];
+		groupFilter?: GroupFilter;
 		onSave: (records: IctCompletionImportRecord[]) => Promise<ChunkReply>;
 		onClose: () => void;
 	}
 
-	let { personnel, tasks, onSave, onClose }: Props = $props();
+	let { personnel, tasks, groupFilter, onSave, onClose }: Props = $props();
 
 	let disposed = false;
 	onDestroy(() => {
@@ -46,6 +53,7 @@
 	let completedAt = $state(formatToday());
 	let method = $state<string>(lastValidationMethod());
 	let search = $state('');
+	let groupId = $state(untrack(() => groupFilter?.initial ?? ''));
 	let isSaving = $state(false);
 	let saveError = $state<string | null>(null);
 	let failures = $state<{ id: string; name: string; reason: string }[]>([]);
@@ -61,10 +69,12 @@
 			(a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName)
 		)
 	);
+	const inGroup = $derived(groupFilter && groupId ? groupFilter.personnelIdsIn(groupId) : null);
 	const visible = $derived.by(() => {
 		const query = search.trim().toLowerCase();
-		if (!query) return candidates;
-		return candidates.filter((person) =>
+		const inScope = inGroup ? candidates.filter((person) => inGroup.has(person.id)) : candidates;
+		if (!query) return inScope;
+		return inScope.filter((person) =>
 			`${person.rank} ${person.lastName} ${person.firstName} ${person.mos ?? ''}`.toLowerCase().includes(query)
 		);
 	});
@@ -211,6 +221,13 @@
 					{:else if candidates.length === 0}
 						<Field.Description>No active Soldiers match this task's MOS.</Field.Description>
 					{:else}
+						{#if groupFilter}
+							<NativeSelect.Root bind:value={groupId} aria-label="Group" class="w-full">
+								{#each groupFilter.options as option (option.value)}
+									<NativeSelect.Option value={option.value}>{option.label}</NativeSelect.Option>
+								{/each}
+							</NativeSelect.Root>
+						{/if}
 						<div class="flex items-center gap-2">
 							<Input
 								type="search"
@@ -224,7 +241,7 @@
 							</Button>
 						</div>
 						{#if visible.length === 0}
-							<Field.Description>No Soldiers match this search.</Field.Description>
+							<Field.Description>No Soldiers match this search or group.</Field.Description>
 						{/if}
 						<ul class="grid gap-1">
 							{#each visible as person (person.id)}

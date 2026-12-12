@@ -47,11 +47,17 @@ export function createRootOrgLayoutLoad(deps: RootOrgLayoutLoadDeps = {}) {
 		url: URL;
 	}) => {
 		depends('app:org-core');
-		const data = await bindAppShellRequest({ locals, cookies, orgSegment: params.orgId, url }).loadFirstPaint();
-		if (data.shell.kind !== 'ready' || !data.shell.member.isOwner) return { ...data, organizationSetup: null };
+		const appShell = bindAppShellRequest({ locals, cookies, orgSegment: params.orgId, url });
+		const data = await appShell.loadFirstPaint();
+		if (data.shell.kind !== 'ready') {
+			return { ...data, unreadNotificationCount: Promise.resolve(null), organizationSetup: null };
+		}
+		const unreadNotificationCount = streamUnreadNotificationCount(appShell);
+		if (!data.shell.member.isOwner) return { ...data, unreadNotificationCount, organizationSetup: null };
 		depends('app:organization-setup', VIEWER_DAY_DEPENDENCY);
 		return {
 			...data,
+			unreadNotificationCount,
 			organizationSetup: (deps.streamSetupEntry ?? streamOrganizationSetupEntry)({
 				locals,
 				cookies,
@@ -59,4 +65,11 @@ export function createRootOrgLayoutLoad(deps: RootOrgLayoutLoadDeps = {}) {
 			})
 		};
 	};
+}
+
+function streamUnreadNotificationCount(appShell: AppShellRequest): Promise<number | null> {
+	return appShell.loadDeferredChrome('notification-count').then(
+		(result) => (result.ok && result.part === 'notification-count' ? result.unreadNotificationCount : null),
+		() => null
+	);
 }

@@ -37,15 +37,20 @@ fallback:
 
 # App shell and saved preferences
 
-A member reaches authorized screens while optional header content loads separately, and their Calendar and Training
-choices persist for their own user and Organization without resetting a newer selection.
+A member reaches authorized screens while optional header content loads separately, sees a sidebar click take effect
+before the next page arrives, and their Calendar and Training choices persist for their own user and Organization without resetting a newer selection.
 
 ## Sub-features
 
 - `theme-persistence`: an explicit header theme choice persists after reload and wins over the system preference. Shared
   UI and toasts follow that selected theme.
-- `first-paint`: authorized navigation and the current screen are usable before optional notification-count and
-  Organization-switcher replies settle.
+- `first-paint`: authorized navigation and the current screen are usable before the notification count and the
+  Organization-switcher reply settle. The Organization layout streams the count with the page, so a cold load sends no
+  `app-shell-chrome?part=notification-count` request. A failed count leaves the bell unnumbered and retries when the bell
+  opens.
+- `pending-navigation`: a sidebar click marks its target current at once, before the next page commits, and a thin
+  `Loading page` progress bar appears across the top after 150 ms until it does. A navigation that is cancelled or
+  superseded returns the mark to the page that is showing. Collapsed and in the mobile drawer it behaves the same.
 - `optional-chrome`: a failed optional read leaves the screen, the sidebar's account name card and its menu and
   permitted navigation usable; explicit switcher close/reopen retries without a request loop; a fresh load recovers
   other optional reads.
@@ -104,7 +109,9 @@ reads only the named synthetic user's saved preference rows.
 `network arm-observe|arm-fail|arm-hold|arm-hold-fail PAGE user-preferences` binds the exact same-origin A PATCH using
 its Organization UUID, as the Calendar/Training savers do; it records only known preference fields.
 `shell-notification-count` and `shell-organization-switcher` use the canonical Organization route segment and support
-observation, failure and hold for their exact GET/query part, installing before an automatic reload. Restore every
+observation, failure and hold for their exact GET/query part, installing before an automatic reload. A cold load no
+longer sends the count GET, so `shell-notification-count` reaches only the bell's retry after a failed count and the
+refresh that Account → Notifications asks for. Restore every
 control. These browser controls establish client scheduling/recovery and do not establish real provider failures.
 `server-source arm user_org_preferences fail-hard` separately injects one synthetic provider-read 500 in the owned app
 process. Use it for first-paint fallback, strict save/read failure and Organization export failure proof. Restore the
@@ -156,16 +163,14 @@ distinct from ordinary UI or authorization proof.
    unchanged. Switch A→B→A and confirm each Organization's own Display values. Restore the original Training and
    Calendar values through the UI and verify readback. `calendarSwitch` can separately exercise Calendar but has no
    Training lane/sentinel.
-6. `$V network arm-hold PAGE shell-notification-count` installs before reload. Require the recorded GET/real status to
-   be held while the Training screen, permitted navigation and the account name card remain usable. Release and capture
-   settlement. Repeat `arm-fail` for notification count and `shell-organization-switcher`. Opening Notifications after a
-   failed count retries it and shows `Loading notifications...` until it settles, never a stale message. The one-shot
-   `arm-fail` fails only the first request, so that retry recovers and shows the true state; the failure text
-   `Could not load notifications. Reopen to retry.` appears only when the retry also fails, and an unknown count never
-   reads `No notifications`; explicitly open Switch unit to dispatch the lazy switcher GET. The other chrome
-   part and page must remain usable, then restore the switcher control, close/reopen Switch unit and require
-   both choices without a request loop. A fresh reload separately recovers notification count. These controls isolate
-   exact A GET parts; they do not prove provider-source failure or first-paint server timing.
+6. Clear resource timings and reload as `notificationMember` after `$V seed communications`. The bell reads
+   `24 unread notifications` and `performance.getEntriesByType('resource')` holds no `part=notification-count` entry.
+   No owned control fails the streamed count: the count query filters with `or`, which `server-source` cannot match.
+   `rootOrgLayoutLoad.server.test.ts` proves a failed read streams `null`, and `AppShellHeader.test.ts` proves the bell
+   then stays unnumbered and retries when opened; mark that path source-mapped. `arm-fail` the
+   `shell-organization-switcher` part and explicitly open Switch unit to dispatch the lazy switcher GET. The page must
+   remain usable; restore the control, close/reopen Switch unit and require both choices without a request loop. This
+   control isolates the exact A GET part; it does not prove provider-source failure or first-paint server timing.
 7. As `trainingForeign`, use read-only authenticated fetch on the signed-in owned page to request A shell chrome, and
    separately submit an ordinary A preference PATCH with an explicit harmless filter. Require denied 403/404 and
    unchanged A/B user rows. Keep direct HTTP actions distinct from native interaction.
@@ -191,8 +196,8 @@ distinct from ordinary UI or authorization proof.
    caller's patch, for at most three total attempts; exhaustion returns HTTP 409 and does not audit success. Same-field
    saves use the last successful database write. Keep this separate from native edits and direct RLS proof.
 
-10. With `notificationSwitch` and communications seeds, hold a real A notification-count reply while marking B's own
-    unread notification read. Capture A one versus B zero before release; releasing A must leave B zero. For the lazy
+10. With `notificationSwitch` and communications seeds, hold a real A single-read PUT, then switch to B through the
+    visible switcher and mark B's own unread notification read. B's badge drops at once; releasing A must not change it. For the lazy
     switcher, exercise a held A reply through A→B→A using native history, then require the current instance's own
     choices/loading. Separate lower-level tests own precise same-document actor/session replacement where native
     sign-out destroys hooks.
@@ -303,6 +308,16 @@ Restore every control before reload or cleanup. Restore original preferences wit
     is listed, and an authenticated `fetch` of `/org/ORG/api/personnel` returns that one entry with no Baker, Unassigned
     or Organization B Person. `notificationMember` (no Personnel lane) shows no button. Failure and slow-load states are
     component-tested, since no network hook targets this endpoint.
+
+19. **Pending navigation.** As `manager` on Personnel at 1280x800, start a read-only `evaluate_script` sampler that
+    records, on every animation frame, the text of `[data-sidebar=content] a[aria-current=page]`, whether a
+    `progressbar` named `Loading page` exists and `location.pathname`. Arm `$V network arm-hold PAGE dashboard-page`,
+    click the sidebar's Dashboard by snapshot UID, wait a second, screenshot, then `release`. Expected: Dashboard is
+    current while the URL is still Personnel, the bar appears about 150 ms later as a 2 px line across the top, and both
+    settle when Dashboard commits. Repeat, but click Personnel while Dashboard is held: Personnel is current again and
+    the bar goes. Repeat collapsed (Toggle Sidebar) and at 390x844 from the drawer. The drawer preloads Dashboard's data
+    when it opens, so arm the hold before opening it, or the click has nothing to wait for. Native `emulate` network
+    throttling is refused while the worker blocks outside requests, which is why the hold stands in for a slow link.
 
 ### Update notice
 

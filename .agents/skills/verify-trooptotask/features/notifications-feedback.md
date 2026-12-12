@@ -38,7 +38,8 @@ about the current page, and dismiss global announcements without affecting anoth
   deletes one; Account → Notifications lists the newest hundred with the same actions and `Delete all`; deletion
   preserves peer and foreign rows.
 - `notification-badge`: the bell shows its unread count as a number, `9+` from ten up, while its accessible name keeps
-  the real count. It disappears at zero.
+  the real count. It disappears at zero. The count arrives with the page from the Organization layout, so a cold load
+  sends no separate count request. Marking read lowers the badge at once and restores it if the write fails.
 - `notification-recovery`: failed loads/writes remain recoverable, and delayed responses cannot populate another
   Organization's bell or choose its mutation target.
 - `feedback`: blank/cancel, a typed draft surviving Escape, an outside click and a sidebar click, categories, exact saved account/Organization/page context, failure retention and retry,
@@ -100,11 +101,12 @@ endpoints).
    return it; read it in the bell of any Organization that account opens.
 2. **Failure and scope change before bulk mutation.** As `notificationMember`, load the bell with fresh unread rows
    before arming `network arm-fail PAGE notifications`; opening an unread item must target the PUT rather than a list
-   GET. Record the failed PUT, visible count and unchanged row, then reload and retry. A failed write must not present a
-   saved read state; it reports failure on the destination and permits retry. The newest member item has a synthetic
+   GET. Record the failed PUT, the badge dropping at once and returning after the failure, and the unchanged row, then
+   reload and retry. A failed write must not leave a saved read state; it reports failure on the destination and
+   permits retry. The newest member item has a synthetic
    Dashboard query link: opening it follows that link while the write is pending, even if the write fails. Hold a
-   single-read PUT, capture the destination before release, then release and require the bell's accessible count to drop and its exact row
-   to become read. Retry a failed write from the destination by reopening the bell. For list failure, use the untouched
+   single-read PUT, capture the destination and the bell's accessible count already one lower before release, then
+   release and require the count to stay lower and its exact row to become read. Retry a failed write from the destination by reopening the bell. For list failure, use the untouched
    `notificationOther` account and arm before opening its fresh bell; capture the error/recovery message and disabled
    bulk-read button, close/reopen and observe retry without a request loop. Bulk read stays disabled during failure or
    loading and becomes available only after a successful list. For a delayed A list, use `notificationSwitch` and
@@ -114,8 +116,8 @@ endpoints).
    hook before further journeys. Complete these checks before marking all read or deleting any A/B witness.
 3. **Own lifecycle and paging.** As `notificationMember`, open the bell and capture its newest twenty entries in reverse
    date order: items 24 through 05, with 01–04 omitted. Peer/B sentinels must be absent. Open another still-unread item,
-   read its exact `read` value and reload/count. First arm a failed `Mark all read`: the badge stays unchanged and
-   pending controls prevent duplicate writes. Restore the hook and retry `Mark all read`; all twenty-four own A rows,
+   read its exact `read` value and reload/count. First arm a failed `Mark all read`: the badge clears at once, returns
+   to its count when the write fails, and pending controls prevent duplicate writes. Restore the hook and retry `Mark all read`; all twenty-four own A rows,
    including the four outside the list, become read while peer/B rows remain unchanged. Use native keyboard Enter/Escape
    for a bell/menu action and capture resulting focus. Save before/action/after snapshots, screenshot and reload.
 4. **Delete and the Account list.** Reseed if step 3 already marked everything read, then reload so the header reads the new rows. With the 24 seeded unread rows the bell

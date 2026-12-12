@@ -28,7 +28,7 @@ import {
 	mergeCalendarRangeIntoStores
 } from '$features/calendar/utils/calendarRangeLoader';
 
-type CarriedRange = Pick<CalendarBootstrap, 'rangeStart' | 'rangeEnd' | 'availabilityRange'>;
+type CarriedRange = Pick<CalendarBootstrap, 'rangeStart' | 'rangeEnd' | 'availabilityRange' | 'projection'>;
 
 export interface CalendarRangeOptions {
 	workspace: { readonly state: LaneWorkspaceState<{ data: CarriedRange }> };
@@ -79,6 +79,7 @@ interface Attempt {
 	readonly epoch: number;
 	readonly sameOrganization: () => boolean;
 	readonly superseded: CalendarRangeCollection[];
+	readonly load: typeof loadCalendarRange;
 }
 
 const MAX_READS_IN_FLIGHT = 2;
@@ -525,7 +526,8 @@ export class CalendarRangeCoordinator {
 				orgId,
 				epoch: this.#epoch,
 				sameOrganization: this.#sameOrganization,
-				superseded: []
+				superseded: [],
+				load: this.#loadRange
 			};
 			this.#currentAttempts = [...this.#currentAttempts, attempt];
 			this.#transportsInFlight += 1;
@@ -547,7 +549,7 @@ export class CalendarRangeCoordinator {
 			applied = await readIntoStores(
 				attempt.orgId,
 				request,
-				this.#loadRange,
+				attempt.load,
 				() =>
 					untrack(() =>
 						this.#current(attempt)
@@ -636,16 +638,32 @@ export class CalendarRangeCoordinator {
 			withRead(withRead(spans, carried.availabilityRange, ['availability']), carried, ['assignments']);
 		this.#held = carry(this.#held);
 		this.#readSinceRefresh = carry({});
-		this.#restartReads();
+		this.#restartReads(carried);
 	}
 
-	#restartReads(): void {
+	#restartReads(carried?: CarriedRange): void {
 		this.#nextEpoch();
+		if (carried) this.#awaitStreamedProjection(carried);
 		for (const pending of this.#pendingRereads) {
 			pending.unanswered = spansOfCoverage(pending.coverage);
 		}
 		this.#planRereads();
 		this.#pump();
+	}
+
+	#awaitStreamedProjection({ rangeStart, rangeEnd, projection }: CarriedRange): void {
+		const orgId = this.#orgId;
+		if (!orgId || !projection) return;
+		const attempt: Attempt = {
+			job: { kind: 'need', request: { rangeStart, rangeEnd, collections: ['events'] } },
+			orgId,
+			epoch: this.#epoch,
+			sameOrganization: this.#sameOrganization,
+			superseded: [],
+			load: async () => ({ rangeStart, rangeEnd, projection: await projection })
+		};
+		this.#currentAttempts = [...this.#currentAttempts, attempt];
+		void this.#read(attempt);
 	}
 
 	#reset(): void {

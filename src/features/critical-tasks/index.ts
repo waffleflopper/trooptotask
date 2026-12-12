@@ -1,3 +1,4 @@
+export { default as IctBulkCompletionDialog } from './components/IctBulkCompletionDialog.svelte';
 export { createIctTaskImportLane } from './import/ictTaskImportLane';
 export { createIctCompletionImportLane, type IctCompletionImportColumns } from './import/ictCompletionImportLane';
 export { ictTasksStore } from './stores/ictTasks.svelte';

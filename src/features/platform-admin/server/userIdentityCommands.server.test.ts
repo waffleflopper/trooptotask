@@ -10,6 +10,8 @@ function makeCommands(options: Partial<IdentityPlatformAccountEmailPort> = {}) {
 	const store: IdentityPlatformAccountEmailPort = {
 		getUserEmailById: vi.fn().mockResolvedValue({ status: 'found', email: 'soldier@example.mil' }),
 		sendPasswordResetEmail: vi.fn().mockResolvedValue({ ok: true }),
+		removeTwoFactorAndSessions: vi.fn().mockResolvedValue('removed'),
+		sendTwoFactorResetNotice: vi.fn().mockResolvedValue({ ok: true }),
 		...options
 	};
 
@@ -32,7 +34,12 @@ describe('PlatformUserIdentityCommands', () => {
 	});
 
 	it('rate-limits password reset before another identity lookup or OTP replacement', async () => {
-		const store = { getUserEmailById: vi.fn(), sendPasswordResetEmail: vi.fn() };
+		const store = {
+			getUserEmailById: vi.fn(),
+			sendPasswordResetEmail: vi.fn(),
+			removeTwoFactorAndSessions: vi.fn(),
+			sendTwoFactorResetNotice: vi.fn()
+		};
 		const audit = vi.fn();
 		const commands = createPlatformUserIdentityCommands({
 			store,
@@ -56,7 +63,9 @@ describe('PlatformUserIdentityCommands', () => {
 		});
 		const store: IdentityPlatformAccountEmailPort = {
 			getUserEmailById: vi.fn().mockResolvedValue({ status: 'found', email: 'soldier@example.mil' }),
-			sendPasswordResetEmail
+			sendPasswordResetEmail,
+			removeTwoFactorAndSessions: vi.fn(),
+			sendTwoFactorResetNotice: vi.fn()
 		};
 		const commands = createPlatformUserIdentityCommands({
 			store,
@@ -148,4 +157,63 @@ it('keeps an already-sent reset distinct from a provider failure when required a
 		email: 'soldier@example.mil'
 	});
 	expect(store.sendPasswordResetEmail).toHaveBeenCalled();
+});
+
+describe('resetTwoFactor', () => {
+	it('removes the factor, emails the member, and audits the reset after both', async () => {
+		const order: string[] = [];
+		const { commands, store, audit } = makeCommands({
+			removeTwoFactorAndSessions: vi.fn(async () => (order.push('remove'), 'removed' as const)),
+			sendTwoFactorResetNotice: vi.fn(async () => (order.push('notice'), { ok: true }))
+		});
+		audit.mockImplementation(async () => void order.push('audit'));
+
+		await expect(commands.resetTwoFactor({ userId: USER_ID })).resolves.toMatchObject({ status: 'reset' });
+
+		expect(order).toEqual(['remove', 'notice', 'audit']);
+		expect(store.removeTwoFactorAndSessions).toHaveBeenCalledWith(USER_ID);
+		expect(store.sendTwoFactorResetNotice).toHaveBeenCalledWith('soldier@example.mil');
+		expect(audit).toHaveBeenCalledWith({
+			action: 'admin.user.mfa_reset',
+			resourceType: 'user',
+			resourceId: USER_ID,
+			details: { targetEmail: 'soldier@example.mil', memberNotified: true },
+			severity: 'warning'
+		});
+	});
+
+	it.each([
+		{ removal: 'none', status: 'not_enrolled' },
+		{ removal: 'provider_error', status: 'provider_error' }
+	] as const)('sends nothing and audits nothing when removal is $removal', async ({ removal, status }) => {
+		const { commands, store, audit } = makeCommands({ removeTwoFactorAndSessions: vi.fn().mockResolvedValue(removal) });
+		await expect(commands.resetTwoFactor({ userId: USER_ID })).resolves.toEqual({ status });
+		expect(store.sendTwoFactorResetNotice).not.toHaveBeenCalled();
+		expect(audit).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		{ lookup: { status: 'not_found' }, status: 'not_found' },
+		{ lookup: { status: 'provider_error', message: 'private' }, status: 'provider_error' }
+	] as const)('removes no factor when the account lookup is $lookup.status', async ({ lookup, status }) => {
+		const { commands, store } = makeCommands({ getUserEmailById: vi.fn().mockResolvedValue(lookup) });
+		await expect(commands.resetTwoFactor({ userId: USER_ID })).resolves.toEqual({ status });
+		expect(store.removeTwoFactorAndSessions).not.toHaveBeenCalled();
+	});
+
+	it('still audits a completed reset when the member email fails, and says so', async () => {
+		const { commands, audit } = makeCommands({ sendTwoFactorResetNotice: vi.fn().mockResolvedValue({ ok: false }) });
+		const result = await commands.resetTwoFactor({ userId: USER_ID });
+		expect(result).toMatchObject({ status: 'reset', message: expect.stringContaining('could not be sent') });
+		expect(audit).toHaveBeenCalledWith(
+			expect.objectContaining({ details: { targetEmail: 'soldier@example.mil', memberNotified: false } })
+		);
+	});
+
+	it('reports a completed reset whose required audit failed, after still emailing the member', async () => {
+		const { commands, audit, store } = makeCommands();
+		audit.mockRejectedValue(new Error('Audit unavailable'));
+		await expect(commands.resetTwoFactor({ userId: USER_ID })).resolves.toMatchObject({ status: 'reset_audit_failed' });
+		expect(store.sendTwoFactorResetNotice).toHaveBeenCalled();
+	});
 });

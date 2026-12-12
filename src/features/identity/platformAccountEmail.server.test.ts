@@ -4,6 +4,9 @@ import { createIdentityPlatformAccountEmailPort } from './platformAccountEmail.s
 
 const USER = '11111111-1111-4111-8111-111111111111';
 const OTHER = '22222222-2222-4222-8222-222222222222';
+const TOTP = '33333333-3333-4333-8333-333333333333';
+const HALF_ENROLLED = '44444444-4444-4444-8444-444444444444';
+const PHONE = '55555555-5555-4555-8555-555555555555';
 function port(fetch: typeof globalThis.fetch) {
 	return createIdentityPlatformAccountEmailPort(
 		createClient('http://127.0.0.1:9', 'synthetic-service-key', {
@@ -130,5 +133,64 @@ describe('Identity platform account email source', () => {
 			})
 		).resolves.toEqual({ ok: false, message: 'Failed to send password reset email' });
 		expect(JSON.stringify(error.mock.calls)).not.toMatch(/private-token|private-delivery-detail/);
+	});
+
+	it('revokes every session, then deletes every verified factor and leaves unfinished enrollments alone', async () => {
+		const calls: string[] = [];
+		let revokeBody: unknown;
+		const source = port(async (input, init) => {
+			const request = new Request(input, init);
+			const url = new URL(request.url);
+			if (url.pathname === '/rest/v1/rpc/revoke_user_sessions') {
+				calls.push('revoke');
+				revokeBody = await request.json();
+				return Response.json(2);
+			}
+			if (request.method === 'DELETE') {
+				calls.push(url.pathname);
+				return Response.json({ id: url.pathname.split('/').pop() });
+			}
+			expect(url.pathname).toBe(`/auth/v1/admin/users/${USER}/factors`);
+			return Response.json([
+				{ id: TOTP, factor_type: 'totp', status: 'verified' },
+				{ id: HALF_ENROLLED, factor_type: 'totp', status: 'unverified' },
+				{ id: PHONE, factor_type: 'phone', status: 'verified' }
+			]);
+		});
+		await expect(source.removeTwoFactorAndSessions(USER)).resolves.toBe('removed');
+		expect(revokeBody).toEqual({ p_user_id: USER });
+		expect(calls).toEqual([
+			'revoke',
+			`/auth/v1/admin/users/${USER}/factors/${TOTP}`,
+			`/auth/v1/admin/users/${USER}/factors/${PHONE}`
+		]);
+	});
+
+	it('changes nothing when no factor is verified, so an idle reset signs nobody out', async () => {
+		const requests: string[] = [];
+		const source = port(async (input, init) => {
+			requests.push(`${new Request(input, init).method} ${new URL(new Request(input, init).url).pathname}`);
+			return Response.json([{ id: HALF_ENROLLED, factor_type: 'totp', status: 'unverified' }]);
+		});
+		await expect(source.removeTwoFactorAndSessions(USER)).resolves.toBe('none');
+		expect(requests).toEqual([`GET /auth/v1/admin/users/${USER}/factors`]);
+	});
+
+	it.each([
+		{ name: 'listing', failOn: 'GET /auth/v1/admin/users/', deletes: 0 },
+		{ name: 'revoking sessions', failOn: 'POST /rest/v1/rpc/revoke_user_sessions', deletes: 0 },
+		{ name: 'deleting', failOn: 'DELETE /auth/v1/admin/users/', deletes: 1 }
+	])('keeps a provider failure while $name from looking like a reset', async ({ failOn, deletes }) => {
+		let attempted = 0;
+		const source = port(async (input, init) => {
+			const request = new Request(input, init);
+			const call = `${request.method} ${new URL(request.url).pathname}`;
+			if (request.method === 'DELETE') attempted += 1;
+			if (call.startsWith(failOn)) return Response.json({ message: 'private-provider-detail' }, { status: 500 });
+			if (call.startsWith('POST /rest/v1/rpc/')) return Response.json(1);
+			return Response.json([{ id: TOTP, factor_type: 'totp', status: 'verified' }]);
+		});
+		await expect(source.removeTwoFactorAndSessions(USER)).resolves.toBe('provider_error');
+		expect(attempted).toBe(deletes);
 	});
 });

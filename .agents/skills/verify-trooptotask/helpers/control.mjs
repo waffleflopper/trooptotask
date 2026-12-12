@@ -492,7 +492,8 @@ async function main() {
 						? seed.organization.id
 						: null
 					: ['orgCreator', 'orgInvitee', 'orgMember'].includes(targetKey) ||
-						  (family === 'suspend' && targetKey === 'platformReviewer')
+						  (family === 'suspend' && targetKey === 'platformReviewer') ||
+						  (family === 'resetTwoFactor' && targetKey === 'identityMfa')
 						? fixture.actors[targetKey].id
 						: null;
 		if (!targetId) throw new Error('Unknown recorded platform target.');

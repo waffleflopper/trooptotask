@@ -12610,6 +12610,33 @@ $$;
 ALTER FUNCTION public.revoke_organization_invitation(p_invitation_id uuid, p_organization_id uuid) OWNER TO postgres;
 
 --
+-- Name: revoke_user_sessions(uuid); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.revoke_user_sessions(p_user_id uuid) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE
+  revoked integer;
+BEGIN
+  DELETE FROM auth.sessions WHERE user_id = p_user_id;
+  GET DIAGNOSTICS revoked = ROW_COUNT;
+  RETURN revoked;
+END;
+$$;
+
+
+ALTER FUNCTION public.revoke_user_sessions(p_user_id uuid) OWNER TO postgres;
+
+--
+-- Name: FUNCTION revoke_user_sessions(p_user_id uuid); Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON FUNCTION public.revoke_user_sessions(p_user_id uuid) IS 'Signs one account out everywhere. Server-only: called by the platform two-factor reset after the operator is admitted.';
+
+
+--
 -- Name: roster_forms; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -25426,6 +25453,14 @@ REVOKE ALL ON FUNCTION public.revoke_organization_invitation(p_invitation_id uui
 GRANT ALL ON FUNCTION public.revoke_organization_invitation(p_invitation_id uuid, p_organization_id uuid) TO anon;
 GRANT ALL ON FUNCTION public.revoke_organization_invitation(p_invitation_id uuid, p_organization_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.revoke_organization_invitation(p_invitation_id uuid, p_organization_id uuid) TO service_role;
+
+
+--
+-- Name: FUNCTION revoke_user_sessions(p_user_id uuid); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.revoke_user_sessions(p_user_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.revoke_user_sessions(p_user_id uuid) TO service_role;
 
 
 --

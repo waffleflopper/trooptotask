@@ -7,6 +7,7 @@ export async function requestPlatform(target, { origin, family, targetId, body }
 		reject: ['reason'],
 		transferOwnership: ['targetUserId', 'confirmName'],
 		resetPassword: [],
+		resetTwoFactor: [],
 		announcementCreate: ['title', 'message', 'type', 'expiresAt'],
 		announcementToggle: ['isActive'],
 		announcementDelete: [],

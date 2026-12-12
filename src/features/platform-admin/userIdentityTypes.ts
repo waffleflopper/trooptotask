@@ -5,6 +5,14 @@ export type PlatformUserIdentityCommandResult =
 	| { status: 'provider_error'; message: string }
 	| { status: 'rate_limited'; message: string };
 
+export type PlatformTwoFactorResetResult =
+	| { status: 'reset'; message: string }
+	| { status: 'reset_audit_failed'; message: string }
+	| { status: 'not_enrolled' }
+	| { status: 'not_found' }
+	| { status: 'provider_error' };
+
 export interface PlatformUserIdentityCommands {
 	sendPasswordReset(input: { userId: string; inboundOrigin: string }): Promise<PlatformUserIdentityCommandResult>;
+	resetTwoFactor(input: { userId: string }): Promise<PlatformTwoFactorResetResult>;
 }

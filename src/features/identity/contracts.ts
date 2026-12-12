@@ -231,6 +231,9 @@ export interface IdentityPlatformAccountEmailPort {
 		email: string;
 		redirectTo: string;
 	}): Promise<{ ok: true } | { ok: false; message: string }>;
+	/** Revokes every session, then deletes every verified factor. Nothing changes when none is verified. */
+	removeTwoFactorAndSessions(userId: string): Promise<'removed' | 'none' | 'provider_error'>;
+	sendTwoFactorResetNotice(email: string): Promise<{ ok: boolean }>;
 }
 
 export type AccountSetupLinkRevocationReason = 'manual' | 'replaced' | 'cleanup';

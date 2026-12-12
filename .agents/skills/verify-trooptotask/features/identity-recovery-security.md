@@ -57,6 +57,10 @@ suspension screen.
   setup (`/auth/mfa-setup`) then removes it. Without a verified factor the account menu offers Turn on two-factor, which
   follows each change without a reload. Its inline authenticator challenge for a session lacking the second factor has
   no normal-use route (step 8).
+- `platform-two-factor-reset`: a platform operator opens a member's person page and runs `Reset two-factor` after a
+  confirmation. The member's sessions end, their factor is removed, they are emailed and the reset is audited. The member
+  then signs in with the password alone and finds Turn on two-factor in the account menu. Only an operator may run it
+  (step 14).
 - `suspended`: a suspended account reaches only Account Suspended, with Sign out.
 - `logout-page`: a GET of `/auth/logout` returns to `/`. Its page renders only after a sign-out POST. Signing out in a
   second tab that has no remaining session shows `Signed out on this browser.` with a Sign in link (step 10). The failed
@@ -482,6 +486,26 @@ bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite a
     Sign-in & security tabs with a Sign out row under them, and every row stacks its label over its value. From 1024 the
     nav returns beside the rows, which stay stacked until 1280, where label and value sit side by side. No width scrolls
     horizontally.
+14. **Platform two-factor reset.** Run last for `identityMfa`: the reset removes its factor and sessions for the rest
+    of the worker. Run `$V seed platform-admin`, sign `identityMfa` in with `actor --form` and `mfa-code`, and record
+    `$V session-count identityMfa` (above 0). Open `$V actor platformReviewer admin/people` (its `wait_for` may time out
+    while the page is signed in; list the pages) and find the member's page through the `identitymfa-` row.
+    - Denied. In `orgAdmin` and `orgMember` contexts run `$V platform-request PAGE resetTwoFactor identityMfa '{}'`.
+      Each returns 403 `Platform operator access is required.`; the session count, the `mail state` list and the
+      member's Two-factor `On` do not change.
+    - Reset. The person page shows `Reset two-factor` beside `Send password reset`. Click it: the `Reset two-factor?`
+      dialog names the address. Cancel changes nothing. Confirm with the dialog's own button (two buttons share the
+      name, so take its UID from a snapshot): `Two-factor reset. The member was emailed and signed out everywhere.`
+      appears, Two-factor reads `Off` and the button is disabled. `session-count identityMfa` reads 0, `mail state`
+      holds one `Two-factor was reset on your TroopToTask account` message to the member, and Activity shows
+      `You reset two-factor for ADDRESS`. The person page's Recent activity lists only the member's own actions, so it
+      stays empty. The member's old page returns to `/auth/login` on its next navigation.
+    - Member afterwards. `$V actor --form identityMfa dashboard` reaches the dashboard without `/auth/mfa-verify`
+      (the `wait_for` may time out; list the pages). Open Personnel in Organization A and the sidebar account menu:
+      it offers `Turn on two-factor`. The unit picker has no such menu. Capture at 1280 and 390 (open Toggle Sidebar
+      first at 390).
+    - Repeat. A second `platform-request … resetTwoFactor identityMfa '{}'` from the operator page returns 409
+      `Two-factor is already off for this account.`; the new session and the email count stay as they were.
 
 Record provider-visible effects (Access Request rows, factor status through the Security page, suspension) separately
 from visible UI. Owned worker cleanup discards the changed identity accounts.
@@ -504,5 +528,8 @@ from visible UI. Owned worker cleanup discards the changed identity accounts.
   expired token redirects to sign-in with an invalid-link error.
 - A recovery or invite session is restricted to its password page until the password is set. Leaving through
   `Need to exit?` ends it.
+- Deleting a factor in the provider does not end sessions, and its admin API cannot sign another account out. The
+  platform reset revokes sessions through the `revoke_user_sessions` database function, so a reset that leaves
+  `session-count` above 0 is a failure.
 - `identitySuspended` keeps its suspension for the worker's lifetime. Platform administration's suspension journey uses
   its own seeded accounts and restores them through the UI.

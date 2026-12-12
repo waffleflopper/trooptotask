@@ -26,7 +26,6 @@ import {
 	createInMemorySelfPinPersistence
 } from './inMemoryPersonnelPersistence.test-support.server';
 import type { OrganizationAccessGrant } from '$lib/access/memberAccessShape';
-import { RequestFailure } from '$lib/errors';
 import type { Row } from '$lib/server/adapters/test-support/inMemoryRows';
 import type { FixtureRowStore } from '$lib/server/adapters/test-support/inMemoryRows.types';
 
@@ -100,11 +99,8 @@ export function createInMemoryPersonnelLifecycleCommands(
 	rawStore: FixtureRowStore,
 	auth: Pick<OrganizationAccessGrant, 'orgId' | 'userId'>
 ): PersonnelLifecycleCommandPort {
-	async function setArchivedAt(id: string, archivedAt: string | null) {
-		if (!(await rawStore.findOne('personnel', auth.orgId, { id })))
-			throw new RequestFailure(404, 'Personnel not found');
-		await rawStore.update('personnel', auth.orgId, id, { archived_at: archivedAt });
-	}
+	const setArchivedAt = (id: string, archivedAt: string | null) =>
+		rawStore.update('personnel', auth.orgId, id, { archived_at: archivedAt });
 	return {
 		async archive(ids, archivedAt) {
 			for (const id of new Set(ids)) await setArchivedAt(id, archivedAt);
@@ -114,9 +110,6 @@ export function createInMemoryPersonnelLifecycleCommands(
 			return true;
 		},
 		async approveArchiveRequest(requestId, id, reviewedAt) {
-			if (!(await rawStore.findOne('deletion_requests', auth.orgId, { id: requestId }))) {
-				throw new RequestFailure(404, 'Pending deletion request not found');
-			}
 			await setArchivedAt(id, reviewedAt);
 			await rawStore.update('deletion_requests', auth.orgId, requestId, {
 				status: 'approved',

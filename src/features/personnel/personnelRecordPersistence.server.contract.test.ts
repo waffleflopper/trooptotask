@@ -587,3 +587,30 @@ describe('Personnel deletion in Postgres', () => {
 		expect(await org.stored(retired)).not.toBeNull();
 	});
 });
+
+describe('Personnel records of a member who belongs to two Organizations', () => {
+	it('binds every read and write to the Organization the adapter was made for', async () => {
+		const org = await recordsOrganization();
+		const other = await recordsOrganization();
+		const both = await db.signInMember([org.orgId, other.orgId], { lane: 'personnel', level: 'configure' });
+		const records = createSupabasePersonnelRecordPersistence(both, org.orgId);
+		const [active, retired] = await other.seed([{ slug: 'other-active' }, { archived_at: archivedAt }]);
+
+		expect(await records.findById(active)).toBeNull();
+		expect(await records.findBySlug('other-active')).toBeNull();
+		expect(await records.findWriteReference(active)).toBeNull();
+		expect(await records.findGroupReference(active)).toBeNull();
+		expect(await records.listArchiveCandidates([active, retired])).toEqual([]);
+		expect((await records.findDisplayNamesByIds([active])).size).toBe(0);
+		expect((await records.listImportSlugs()).map((row) => row.slug)).not.toContain('other-active');
+
+		expect(await records.updateEditable(active, { rank: 'SSG' })).toBeNull();
+		await expect(records.updateDates(active, { ets: '2030-01-01' })).rejects.toThrow();
+		expect(await records.moveToGroup([active], org.alpha)).toEqual([]);
+		expect(await records.setEditableField([active], { field: 'rank', value: 'SSG' })).toEqual([]);
+		await records.delete(retired);
+
+		expect(await other.stored(active)).toMatchObject({ rank: 'SGT', ets: '2027-01-01', group_id: null });
+		expect(await other.stored(retired)).not.toBeNull();
+	});
+});

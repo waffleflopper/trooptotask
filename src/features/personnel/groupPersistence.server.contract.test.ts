@@ -571,3 +571,27 @@ function byOrderNameId(
 ) {
 	return a.sortOrder - b.sortOrder || a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
 }
+
+describe('Groups of a member who belongs to two Organizations', () => {
+	it('binds every read and write to the Organization the adapter was made for', async () => {
+		const org = await groupsOrganization();
+		const other = await groupsOrganization();
+		const both = await db.signInMember([org.orgId, other.orgId], { lane: 'personnel', level: 'configure' });
+		const groups = createSupabaseGroupPersistence(both, org.orgId, ORGANIZATION);
+		const mine = await org.seedGroup('Mine');
+		const foreign = await other.seedGroup('Foreign');
+		await other.seedPeople(2, foreign);
+		await other.seedPeople(1, foreign, '2026-01-01T00:00:00+00:00');
+
+		expect((await groups.listCatalog()).map((group) => group.id)).toEqual([mine]);
+		expect(await groups.findReference(foreign)).toBeNull();
+		expect(await groups.countActiveMembers()).toEqual(new Map());
+		expect(await groups.countArchivedMembers([foreign])).toBe(0);
+		await expect(groups.rename(foreign, 'Renamed')).rejects.toMatchObject({ status: 404 });
+		await expect(groups.move(foreign, null)).rejects.toMatchObject({ status: 404 });
+		await expect(groups.deleteWithReassignment(foreign, null)).rejects.toMatchObject({ status: 404 });
+
+		expect(await other.stored()).toMatchObject([{ id: foreign, name: 'Foreign' }]);
+		expect(await other.storedPeople(foreign)).toBe(3);
+	});
+});

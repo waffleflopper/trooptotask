@@ -86,24 +86,24 @@ describe('Self pins in Postgres', () => {
 	it('lists only the Member’s own pins in their Organization, every pin past one page, tied orders by id', async () => {
 		const org = await pinsOrganization();
 		const other = await pinsOrganization();
+		const groupIds = Array.from({ length: 1001 }, () => randomUUID());
 		await must(
 			db.service.from('groups').insert(
-				Array.from({ length: 1001 }, (_, index) => ({
+				groupIds.map((id, index) => ({
+					id,
 					organization_id: org.orgId,
 					name: `Group ${String(index).padStart(4, '0')}`
 				}))
 			)
 		);
-		const groupIds = (await must(db.service.from('groups').select('id').eq('organization_id', org.orgId))).map(
-			(group) => group.id
-		);
 		const mine = await org.seedPins(org.memberId, groupIds);
 		await org.seedPins(org.colleagueId, groupIds.slice(0, 3));
 		await other.seedPins(other.memberId, [await other.seedGroup('Foreign')]);
 
-		expect(await org.pins.listGroupIds()).toEqual(
-			mine.sort((a, b) => a.id.localeCompare(b.id)).map((pin) => pin.group_id)
-		);
+		expect(mine).toHaveLength(1001);
+		const listed = await org.pins.listGroupIds();
+		expect(listed).toHaveLength(1001);
+		expect(listed).toEqual(mine.sort((a, b) => a.id.localeCompare(b.id)).map((pin) => pin.group_id));
 		expect(await org.colleaguePins.listGroupIds()).toHaveLength(3);
 		expect(await other.pins.listGroupIds()).toHaveLength(1);
 	});

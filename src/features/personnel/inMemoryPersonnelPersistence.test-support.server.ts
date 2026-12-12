@@ -1,4 +1,3 @@
-import { fail } from '$lib/errors';
 interface PersonnelMemoryReadOptions {
 	select?: string;
 	inFilters?: Record<string, unknown[]>;
@@ -30,7 +29,6 @@ export interface PersonnelMemoryStore {
 }
 
 import {
-	GROUP_UNAVAILABLE_MESSAGE,
 	type PersonnelRecordPersistence,
 	type PersonnelRosterReader,
 	type GroupPersistence,
@@ -261,7 +259,6 @@ export function createInMemoryGroupPersistence(
 			throw new Error('The in-memory Groups store rows only. Stub create in the test, Postgres computes the depth.');
 		},
 		async rename(id, name) {
-			if (!(await store.findOne('groups', orgId, { id }))) fail(404, GROUP_UNAVAILABLE_MESSAGE);
 			return map(await store.update('groups', orgId, id, { name }));
 		},
 		async setOrder(ids) {

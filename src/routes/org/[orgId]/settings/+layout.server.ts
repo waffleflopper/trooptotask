@@ -4,11 +4,15 @@ import { buildLayoutRequest } from '$lib/server/adapters/requestContexts.server'
 import type { LayoutServerLoad } from './$types';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithContext, createRequestDeletionRequestStore } from '$lib/server/adapters/httpAdapter';
-import { streamSettingsNavCounts } from './settingsShell.server';
+import { streamSettingsNavCounts } from '$lib/server/adapters/settings/settingsShell.server';
 import { buildSettingsShell } from '$features/organization/contracts';
-import { loadSettingsOrganization, buildSettingsPageOrganization, settingsLandingPath } from './settingsLoad.server';
-import { createSettingsShellContext } from './settingsRequestContexts.server';
-import { PENDING_APPROVALS_DEPENDENCY } from './settingsDependencies';
+import {
+	loadSettingsOrganization,
+	buildSettingsPageOrganization,
+	settingsLandingPath
+} from '$lib/server/adapters/settings/settingsLoad.server';
+import { createSettingsShellContext } from '$lib/server/adapters/settings/settingsRequestContexts.server';
+import { PENDING_APPROVALS_DEPENDENCY } from '$features/deletion-requests/contracts';
 
 export const load: LayoutServerLoad = async (event) => {
 	event.depends('app:org-core');

@@ -571,8 +571,9 @@ rows (`position`, `secured_quantity`, `done`, `done_by`, `done_at`).
 ### Calendar markers
 
 The Calendar shows Events, suspenses and picked execution dates beside availability, behind the `Events & Taskings`
-switch. One `calendar-range` read with `collections=events` carries them with the visible range, together with the
-Tasking facts the quick cards and the toolbar count use. Sub-features: `calendar-events-row`,
+switch. The Calendar page's own document streams the opening range's Events with the Tasking facts the quick cards and
+the toolbar count use, so a cold visit sends no `calendar-range` request. Any other range, a `Retry` and a reread after a
+Tasking change each use one `calendar-range` read with `collections=events`. Sub-features: `calendar-events-row`,
 `calendar-header-suspense`, `calendar-commitment`, `calendar-quick-card`, `calendar-taskings-badge`,
 `calendar-marker-3-month`, `calendar-marker-failure`, `calendar-marker-feature-off`.
 
@@ -627,19 +628,25 @@ Data (October 2026, today is 26 Oct). Seed as `calendarOperate` from the Calenda
    month or view closes an open card.
 9. **3-Month.** `3-Month` keeps the `Events` row and adds a compact `Suspenses` lane under it instead of header
    diamonds; underlines stay on each row. The lanes stay put while the roster scrolls vertically.
-10. **Requests.** Reload: exactly one `calendar-range?rangeStart=2026-10-01&rangeEnd=2026-10-31&collections=events`
-    follows, with no per-cell, per-Event, per-card or per-person request. `Next month` inside coverage sends none.
+10. **Requests.** Reload: no `calendar-range` request follows, and there is no per-cell, per-Event, per-card or
+    per-person request. `Next month` into November, inside the opening range, sends none; December sends one
+    `calendar-range?rangeStart=2026-12-01&rangeEnd=2026-12-31&collections=availability%2Cassignments%2Cevents`. Arm
+    `$V server-source arm calendar_events hold 1 60000` and reload: the matrix draws and the `Events` row reads
+    `Loading Events`. `$V server-source release` fills the row with no `calendar-range` request. Restore the control.
+    From `/calendar/settings`, choose `Calendar` in the sidebar: one `collections=events` read fills the row, because
+    only the Calendar page's own load streams the opening Events.
 11. **Scoped.** As `calendarScoped` (Alpha only) every Event shows, and only Alpha's diamonds, underlines and card facts
     show. The toolbar count covers Alpha's work only.
 12. **Load states.** In the page wrap `window.fetch` so a `calendar-range` response with `events` waits 8 s and gets
-    `projection: { kind: 'failed' }`, then press `Next month`. While it waits the `Events` row holds a skeleton at its
+    `projection: { kind: 'failed' }`, then press `Next month` twice (the opening range already holds November). While it waits the `Events` row holds a skeleton at its
     loaded height and the matrix does not move. Then it reads `Events could not be loaded.` with `Retry`; no diamond,
     underline or toolbar count shows, and the matrix, `+` cells and toolbar keep working. Remove the wrapper and press
     `Retry`: the row fills. `$V network arm-fail PAGE calendar-range` instead fails the whole read, so the page alert
     shows as well.
 13. **Feature off.** As `orgOwner` turn `Events & Taskings` off in Settings › Features. As `calendarOperate` the
-    Calendar has no `Events` row, diamond, underline, legend entry or `Events & Taskings` action, and `Next month` past
-    coverage requests `collections=availability%2Cassignments` only. Turn it back on.
+    Calendar has no `Events` row, diamond, underline, legend entry or `Events & Taskings` action, a cold visit sends no
+    `calendar-range` request, and `Next month` past coverage requests `collections=availability%2Cassignments` only.
+    Turn it back on.
 14. **Widths.** Capture Month and 3-Month at 1440, 900 and 390; `scrollWidth` equals the viewport. At 390 the row
     scrolls with the dates and its label stays pinned left. A card opened at 390 stays inside the viewport (320 px wide,
     8 px from the edge).

@@ -4,9 +4,9 @@ covers:
   - src/features/deletion-requests/**
   - src/routes/org/[orgId]/api/deletion-requests/**
   - src/routes/org/[orgId]/settings/approvals/**
-  - src/routes/org/[orgId]/settings/PendingApprovals.svelte
-  - src/routes/org/[orgId]/settings/approvalRequests.ts
-  - src/routes/org/[orgId]/settings/settingsApprovals.server.ts
+  - src/features/deletion-requests/components/PendingApprovals.svelte
+  - src/features/deletion-requests/approvalRequests.ts
+  - src/features/deletion-requests/pendingApprovals.server.ts
   - src/features/personnel/governanceDeletion.server.ts
   - src/features/personnel/utils/archivePersonnel.ts
   - src/features/personnel/utils/bulkArchivePersonnel.ts

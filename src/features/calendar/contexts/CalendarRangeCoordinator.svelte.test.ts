@@ -12,9 +12,15 @@ import { LaneWorkspace, type LaneWorkspaceOptions } from '$lib/utils/laneWorkspa
 import { createCapabilityMap, type CapabilityLevel } from '$lib/access/memberAccessShape';
 import { endOrganizationLifetime } from '$lib/stores/core';
 import { confirmedChangesSentNow } from '$lib/test-support/confirmedChangeCookies';
-import type { CalendarBootstrap, CalendarRangeData, CalendarWorkspaceResult } from '$features/calendar/calendar.types';
+import type {
+	CalendarAssignmentsHydrationItems,
+	CalendarBootstrap,
+	CalendarRangeData,
+	CalendarWorkspaceResult
+} from '$features/calendar/calendar.types';
 import type { CalendarCoverage, CalendarRangeRequest } from '$features/calendar/utils/calendarRange';
-import type { DailyAssignment } from '$features/calendar/contracts';
+import type { DailyAssignment, SpecialDay } from '$features/calendar/contracts';
+import type { CalendarProjectionRead } from '$features/calendar/projection/calendarProjection';
 
 type Range = { rangeStart: string; rangeEnd: string };
 
@@ -34,12 +40,13 @@ const duty = (id: string, date: string, assigneeId = 'p-1'): DailyAssignment => 
 function calendarWorkspace(
 	orgId: string,
 	carried: Range,
-	assignments: DailyAssignment[] = []
+	assignments: DailyAssignment[] = [],
+	projection?: CalendarBootstrap['projection']
 ): CalendarWorkspaceResult {
 	const key = crypto.randomUUID();
 	return {
 		laneKey: 'calendar',
-		data: { ...carried, availabilityRange: carried } as CalendarBootstrap,
+		data: { ...carried, availabilityRange: carried, projection } as CalendarBootstrap,
 		hydration: {
 			orgId,
 			confirmedChangesByTab: confirmedChangesSentNow(),
@@ -51,6 +58,22 @@ function calendarWorkspace(
 			specialDays: { snapshotKey: key, items: [], range: carried },
 			calendarAssignments: { snapshotKey: key, items: { types: [], assignments }, range: carried }
 		}
+	};
+}
+
+function streamedCalendarWorkspace(orgId: string, carried: Range, assignments: DailyAssignment[]) {
+	const workspace = calendarWorkspace(orgId, carried);
+	const assignmentRows = Promise.withResolvers<CalendarAssignmentsHydrationItems>();
+	const specialDayRows = Promise.withResolvers<SpecialDay[]>();
+	workspace.hydration.calendarAssignments = {
+		...workspace.hydration.calendarAssignments,
+		items: assignmentRows.promise
+	};
+	workspace.hydration.specialDays = { ...workspace.hydration.specialDays, items: specialDayRows.promise };
+	return {
+		workspace,
+		landAssignments: () => assignmentRows.resolve({ types: [], assignments }),
+		landSpecialDays: () => specialDayRows.resolve([])
 	};
 }
 
@@ -282,6 +305,57 @@ describe('CalendarRangeCoordinator', () => {
 		});
 	});
 
+	describe('while a same-scope refresh is partway applied', () => {
+		const assignmentIds = () => dailyAssignmentsStore.assignments.map(({ id }) => id).sort();
+		const refreshed = { rangeStart: '2026-03-01', rangeEnd: '2026-05-31' };
+
+		it.each([
+			['reread', '2026-04-04', () => void range.reread({ assignments: april })],
+			['need', '2026-05-04', () => void mountNeed(() => both(may))]
+		])(
+			'never lets the reply to a %s sent before the refresh overwrite the rows it applied',
+			async (_kind, day, askBeforeRefresh) => {
+				reply = () => {};
+				const calendar = mountCalendar();
+				askBeforeRefresh();
+				await settle();
+				const older = reads[0];
+
+				const refresh = streamedCalendarWorkspace('org-1', refreshed, [duty('fresh', day)]);
+				calendar.show(refresh.workspace);
+				refresh.landAssignments();
+				await settle();
+				older.answer({ dailyAssignments: [duty('stale', day)] });
+				await settle();
+
+				expect(assignmentIds()).toEqual(['fresh']);
+
+				refresh.landSpecialDays();
+				await settle();
+
+				expect(assignmentIds()).toEqual(['fresh']);
+			}
+		);
+
+		it('applies the reply to a read sent once the refresh has finished', async () => {
+			reply = () => {};
+			const calendar = mountCalendar();
+			await settle();
+
+			const refresh = streamedCalendarWorkspace('org-1', refreshed, [duty('fresh', '2026-04-04')]);
+			calendar.show(refresh.workspace);
+			refresh.landAssignments();
+			refresh.landSpecialDays();
+			await settle();
+			const pending = range.reread({ assignments: april });
+			await settle();
+			reads.at(-1)?.answer({ dailyAssignments: [duty('newer', '2026-04-04')] });
+
+			expect(await pending).toBe('read');
+			expect(assignmentIds()).toEqual(['newer']);
+		});
+	});
+
 	describe('rereadCalendarRange', () => {
 		let current = true;
 
@@ -340,6 +414,115 @@ describe('CalendarRangeCoordinator', () => {
 		});
 		const loaded = (needAction = 1) => ({
 			projection: { kind: 'loaded' as const, facts: facts(needAction), ...projection }
+		});
+
+		describe('streamed in the bootstrap', () => {
+			const streamed = () => Promise.withResolvers<CalendarProjectionRead>();
+			const springEvents = { ...both(spring), events: spring };
+
+			it('shows the opening range Events without asking the server for them', async () => {
+				const opening = streamed();
+				source = calendarWorkspace('org-1', spring, [], opening.promise);
+				mountCalendar();
+				const need = mountNeed(() => springEvents);
+				await settle();
+
+				expect(need.eventsStatus).toBe('loading');
+
+				opening.resolve(loaded().projection);
+				await settle();
+
+				expect(need.eventsStatus).toBe('ready');
+				expect(range.projection.events.map(({ id }) => id)).toEqual(['e1']);
+				expect(range.taskingFacts.needAction).toBe(1);
+				expect(loadRange).not.toHaveBeenCalled();
+			});
+
+			it('reads no Events when the Organization has Events & Taskings off', async () => {
+				mountCalendar();
+				const need = mountNeed(() => both(spring));
+				await settle();
+
+				expect(need.eventsStatus).toBe('ready');
+				expect(loadRange).not.toHaveBeenCalled();
+			});
+
+			it('still reads the days of Events the bootstrap did not cover', async () => {
+				reply = () => {};
+				source = calendarWorkspace('org-1', spring, [], Promise.resolve(loaded().projection));
+				mountCalendar();
+				mountNeed(() => ({ ...both(may), events: may }));
+				mountNeed(() => springEvents);
+				await settle();
+
+				expect(reads.map(({ read }) => read)).toEqual([
+					{ ...may, collections: ['availability', 'assignments', 'events'] }
+				]);
+			});
+
+			it.each([
+				['refuses the Events', (opening: ReturnType<typeof streamed>) => opening.resolve({ kind: 'failed' })],
+				['fails', (opening: ReturnType<typeof streamed>) => opening.reject(new Error('stream closed'))]
+			])('offers a retry that reads them from the server when the stream %s', async (_how, end) => {
+				const opening = streamed();
+				source = calendarWorkspace('org-1', spring, [], opening.promise);
+				mountCalendar();
+				const need = mountNeed(() => springEvents);
+				await settle();
+
+				end(opening);
+				await settle();
+
+				expect(need.eventsStatus).toBe('error');
+				expect(loadRange).not.toHaveBeenCalled();
+
+				reply = (held) => held.answer(loaded(2));
+				need.retry();
+				await settle();
+
+				expect(reads.map(({ read }) => read)).toEqual([{ ...spring, collections: ['events'] }]);
+				expect(need.eventsStatus).toBe('ready');
+				expect(range.taskingFacts.needAction).toBe(2);
+			});
+
+			it('reads Events from the server for a reread asked before the refresh reached the Calendar', async () => {
+				reply = () => {};
+				const calendar = mountCalendar();
+				await settle();
+
+				const opening = streamed();
+				const refresh = streamedCalendarWorkspace('org-1', spring, []);
+				refresh.workspace.data = { ...refresh.workspace.data, projection: opening.promise };
+				calendar.show(refresh.workspace);
+				const pending = range.reread({ events: spring });
+				await settle();
+				refresh.landAssignments();
+				refresh.landSpecialDays();
+				await settle();
+				opening.resolve(loaded(1).projection);
+				await settle();
+				reads.at(-1)?.answer(loaded(2));
+
+				expect(await pending).toBe('read');
+				expect(range.taskingFacts.needAction).toBe(2);
+			});
+
+			it('never lets the opening Events overwrite a newer read of them', async () => {
+				const opening = streamed();
+				source = calendarWorkspace('org-1', spring, [], opening.promise);
+				mountCalendar();
+				const need = mountNeed(() => springEvents);
+				await settle();
+
+				reply = (held) => held.answer(loaded(2));
+				void range.reread({ events: spring });
+				await settle();
+				opening.resolve(loaded(1).projection);
+				await settle();
+
+				expect(need.eventsStatus).toBe('ready');
+				expect(range.taskingFacts.needAction).toBe(2);
+			});
 		});
 
 		it('forgets the Events it holds when the Organization changes', async () => {

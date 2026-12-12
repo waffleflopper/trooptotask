@@ -2,7 +2,7 @@
 area: organization
 covers:
   - src/routes/org/[orgId]/settings/exports/**
-  - src/routes/org/[orgId]/settings/settingsExports*
+  - src/lib/server/adapters/settings/settingsExports*
   - src/features/data-export/web/**
   - src/features/data-export/exportAreas.ts
   - src/features/data-export/exportsSettingsTypes.ts

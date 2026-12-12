@@ -2,8 +2,8 @@
 	import { page } from '$app/state';
 	import { SetupEditorNote, SetupStepFooter } from '$features/organization';
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
-	import RanksSettingsPage from '../../settings/RanksSettingsPage.svelte';
-	import type { RanksSettingsData } from '../../settings/settingsSectionTypes';
+	import RanksSettingsPage from '$features/personnel/components/ranks/RanksSettingsPage.svelte';
+	import type { RanksSettingsData } from '$features/personnel/contracts';
 	import SetupEditorLoadError from './SetupEditorLoadError.svelte';
 
 	const streamed = $derived(page.data.ranksSettings as Promise<RanksSettingsData> | undefined);

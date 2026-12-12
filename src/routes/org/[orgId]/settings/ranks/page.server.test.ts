@@ -43,25 +43,17 @@ vi.mock('$features/personnel/index.server', async () => {
 		addOrganizationRankServicePack: addOrganizationRankServicePackMock,
 		removeOrganizationRankCatalogEntry: removeOrganizationRankCatalogEntryMock,
 		setOrganizationRankCatalogStates: setOrganizationRankCatalogStatesMock,
-		saveOrganizationRankCatalogEntry: saveOrganizationRankCatalogEntryMock
-	};
-});
-
-vi.mock('../settingsLoad.server', () => ({
-	loadSettingsPage: loadSettingsPageMock
-}));
-
-vi.mock('../settingsRanks.server', async () => {
-	const actual = await vi.importActual<typeof import('../settingsRanks.server')>('../settingsRanks.server');
-
-	return {
-		...actual,
+		saveOrganizationRankCatalogEntry: saveOrganizationRankCatalogEntryMock,
 		loadRanksSettings: loadRanksSettingsMock
 	};
 });
 
+vi.mock('$lib/server/adapters/settings/settingsLoad.server', () => ({
+	loadSettingsPage: loadSettingsPageMock
+}));
+
 import { actions, load } from './+page.server';
-import { createSettingsRanksContext } from '../settingsRequestContexts.server';
+import { createSettingsRanksContext } from '$lib/server/adapters/settings/settingsRequestContexts.server';
 import { RequestFailure } from '$lib/errors';
 
 const routeContext = {

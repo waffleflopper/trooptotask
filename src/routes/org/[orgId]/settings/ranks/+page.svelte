@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { SettingsPageHeader } from '$features/organization';
 	import type { PageProps } from './$types';
-	import RanksSettingsPage from '../RanksSettingsPage.svelte';
+	import RanksSettingsPage from '$features/personnel/components/ranks/RanksSettingsPage.svelte';
 
 	type RanksPageProps = PageProps & {
 		data: PageProps['data'] & {
-			ranksSettings?: import('../settingsSectionTypes').RanksSettingsData;
+			ranksSettings?: import('$features/personnel/contracts').RanksSettingsData;
 		};
 		form: { [key: string]: unknown; rankError?: string } | null;
 	};

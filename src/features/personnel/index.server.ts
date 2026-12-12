@@ -189,3 +189,4 @@ export {
 	resolveSignalAccess,
 	type RosterSignalSources
 } from './rosterSignals.server';
+export { loadRanksSettings } from './ranksSettings.server';

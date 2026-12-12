@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { SettingsPageHeader } from '$features/organization';
 	import type { PageProps } from './$types';
-	import PendingApprovals from '../PendingApprovals.svelte';
+	import PendingApprovals from '$features/deletion-requests/components/PendingApprovals.svelte';
 
 	let { data }: PageProps = $props();
 </script>

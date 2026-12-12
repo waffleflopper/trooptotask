@@ -1,14 +1,6 @@
 export type { OwnershipTransferCandidate } from './ownershipTransferSettings';
 export { createOwnershipTransferWorkspace } from './ownershipTransferWorkspace.svelte';
 
-export { default as DangerSettingsPage } from './DangerSettingsPage.svelte';
-
-export { default as GeneralSettingsPage } from './GeneralSettingsPage.svelte';
-export { default as FeaturesSettingsPage } from './FeaturesSettingsPage.svelte';
-export { default as SettingsOverviewPage } from './SettingsOverviewPage.svelte';
-
-export { default as MembersSettingsPage } from './MembersSettingsPage.svelte';
-
 export { saveOrganizationSettings } from './saveOrganizationSettings';
 
 export { default as SettingsShell } from './SettingsShell.svelte';
@@ -26,4 +18,3 @@ export { default as SetupEntryPrompt } from './setup/SetupEntryPrompt.svelte';
 export { default as SetupResume } from './setup/SetupResume.svelte';
 export { getSetupFlow } from './setup/setupFlow.svelte';
 export { default as SetupEditorNote } from './setup/SetupEditorNote.svelte';
-export { rememberLastOrganization } from './lastOrganization';

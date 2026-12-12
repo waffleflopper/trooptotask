@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BUILT_IN_RANK_CATALOG } from '$features/personnel/contracts';
 import { createTestContext } from '$features/training/server/trainingPersistence.test-support.server';
 import { saveOrganizationRankCatalogEntry, setOrganizationRankCatalogStates } from '$features/personnel/index.server';
-import { buildRanksSettingsData, loadRanksSettings } from './settingsRanks.server';
+import { buildRanksSettingsData, loadRanksSettings } from './ranksSettings.server';
 
 const NO_CAPABILITIES = {
 	calendar: 'none',

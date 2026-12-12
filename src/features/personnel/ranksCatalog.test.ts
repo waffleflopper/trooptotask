@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SettingsRankCatalogRow } from './settingsSectionTypes';
+import type { SettingsRankCatalogRow } from './ranksSettingsTypes';
 import { groupRanks, RANK_LANE_ORDER } from './ranksCatalog';
 
 function summary(active: { personnel: number; trainingApplicability: number }, historical: number, canDelete = false) {

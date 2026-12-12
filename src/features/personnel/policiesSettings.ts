@@ -1,4 +1,4 @@
-import { evaluateUpcomingLosses, type LossCandidate, type UpcomingLossRecord } from '$features/personnel/contracts';
+import { evaluateUpcomingLosses, type LossCandidate, type UpcomingLossRecord } from './upcomingLoss';
 import { formatDayMonth, formatDayMonthYear } from '$lib/utils/dates';
 import { nextCleanupRun, nominalRetentionDeletionRun } from '$lib/utils/retentionCutoff';
 

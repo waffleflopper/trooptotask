@@ -303,7 +303,18 @@
 		"organization": [
 			"src/features/organization/contracts.ts",
 			"src/features/organization/index.ts",
-			"src/features/organization/index.server.ts"
+			"src/features/organization/index.server.ts",
+			"src/features/organization/lastOrganization.ts",
+			"src/features/organization/AuditLogFilterBar.svelte",
+			"src/features/organization/AuditLogTable.svelte",
+			"src/features/organization/archiveCountdown.ts",
+			"src/features/organization/archivedPersonnelState.svelte.ts",
+			"src/features/organization/archivesSettingsFormatters.ts",
+			"src/features/organization/DangerSettingsPage.svelte",
+			"src/features/organization/GeneralSettingsPage.svelte",
+			"src/features/organization/FeaturesSettingsPage.svelte",
+			"src/features/organization/SettingsOverviewPage.svelte",
+			"src/features/organization/MembersSettingsPage.svelte"
 		],
 		"calendar": [
 			"src/features/calendar/contracts.ts",
@@ -344,7 +355,8 @@
 		"deletion-requests": [
 			"src/features/deletion-requests/contracts.ts",
 			"src/features/deletion-requests/index.ts",
-			"src/features/deletion-requests/index.server.ts"
+			"src/features/deletion-requests/index.server.ts",
+			"src/features/deletion-requests/components/PendingApprovals.svelte"
 		],
 		"error-reporting": [
 			"src/features/error-reporting/contracts.ts",
@@ -370,7 +382,9 @@
 			"src/features/personnel/components/PersonnelOpenFollowUps.svelte",
 			"src/features/personnel/components/PersonnelPageView.svelte",
 			"src/features/personnel/components/PersonnelRecordHeader.svelte",
-			"src/features/personnel/components/roster/PersonnelRosterSkeleton.svelte"
+			"src/features/personnel/components/roster/PersonnelRosterSkeleton.svelte",
+			"src/features/personnel/components/ranks/RanksSettingsPage.svelte",
+			"src/features/personnel/components/policies/PoliciesSettingsPage.svelte"
 		],
 		"rating-scheme": [
 			"src/features/rating-scheme/contracts.ts",
@@ -399,7 +413,8 @@
 			"src/lib/audit/index.server.ts",
 			"src/lib/audit/contracts.ts",
 			"src/lib/audit/catalog.ts",
-			"src/lib/audit/auditLogFilters.ts"
+			"src/lib/audit/auditLogFilters.ts",
+			"src/lib/audit/auditLogEntries.ts"
 		],
 		"identity": [
 			"src/features/identity/index.ts",
@@ -459,7 +474,9 @@
 			"src/features/platform-admin/components/adminTheme.ts",
 			"src/features/platform-admin/components/adminUrlSearch.svelte.ts",
 			"src/features/platform-admin/components/fetchActivity.ts",
-			"src/features/platform-admin/organizationSupportTypes.ts"
+			"src/features/platform-admin/organizationSupportTypes.ts",
+			"src/features/platform-admin/components/announcements/AnnouncementBannersPage.svelte",
+			"src/features/platform-admin/components/announcements/WhatsNewPage.svelte"
 		],
 		"app-shell": [
 			"src/features/app-shell/contracts.ts",

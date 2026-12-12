@@ -26,3 +26,4 @@ export type {
 	PendingDeletionTarget
 } from './contracts.server';
 export { isSupportedResourceType } from './deletionRequestSupport.server';
+export { loadApprovalsSettings } from './pendingApprovals.server';

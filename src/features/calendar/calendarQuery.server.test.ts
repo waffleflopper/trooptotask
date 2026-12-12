@@ -1,8 +1,10 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import type { createInMemoryDataStore, createTestAuthContext } from '$lib/server/adapters/inMemory.test-support';
 import { createQueryPortsContext } from './calendarPersistence.test-support.server';
 import { fetchCalendarBootstrap, getActiveOnboardingPersonnelIds } from '$features/calendar/index.server';
+import { EMPTY_PROJECTION } from './projection/calendarProjection';
+import type { FeatureKey } from '$lib/access/featureSwitches';
 
 const ORG = 'test-org';
 
@@ -328,5 +330,69 @@ describe('fetchCalendarBootstrap', () => {
 		]);
 		await expect(result.availabilityEntries).resolves.toEqual([expect.objectContaining({ id: 'in-range' })]);
 		await expect(result.dailyAssignments).resolves.toEqual([expect.objectContaining({ id: 'in-range' })]);
+	});
+	describe('opening range Events', () => {
+		const projectionPorts = (disabledFeatures: FeatureKey[] = []) => {
+			const reads = {
+				projection: vi.fn(async () => ({ ...EMPTY_PROJECTION })),
+				tasking: vi.fn(async () => ({
+					taskings: {},
+					events: {},
+					counts: { active: 0, overdue: 0, blocked: 0, needsPeople: 0, completed: 0 }
+				}))
+			};
+			return {
+				reads,
+				ports: {
+					calendarProjection: { read: reads.projection },
+					taskingWorkspace: { read: reads.tasking },
+					disabledFeatures
+				}
+			};
+		};
+
+		it('streams the projection of the assignments range as one more part of the bootstrap', async () => {
+			const { reads, ports } = projectionPorts();
+
+			const result = await fetchCalendarBootstrap(
+				{ ...buildCtx(), ...ports },
+				{ ...RANGE, availabilityRange: { rangeStart: '2026-02-01', rangeEnd: '2026-03-31' }, today: '2026-03-10' }
+			);
+
+			await expect(result.projection).resolves.toMatchObject({ kind: 'loaded', events: [] });
+			expect(reads.projection).toHaveBeenCalledTimes(1);
+			expect(reads.projection).toHaveBeenCalledWith(RANGE);
+			expect(reads.tasking).toHaveBeenCalledWith('2026-03-10');
+		});
+
+		it('reads no Events when Events & Taskings is off', async () => {
+			const { reads, ports } = projectionPorts(['eventsAndTaskings']);
+
+			const result = await fetchCalendarBootstrap({ ...buildCtx(), ...ports }, { ...RANGE, today: '2026-03-10' });
+
+			expect(result.projection).toBeUndefined();
+			expect(reads.projection).not.toHaveBeenCalled();
+			expect(reads.tasking).not.toHaveBeenCalled();
+		});
+
+		it('reads no Events for a caller that gives no day to read them for', async () => {
+			const { reads, ports } = projectionPorts();
+
+			const result = await fetchCalendarBootstrap({ ...buildCtx(), ...ports }, RANGE);
+
+			expect(result.projection).toBeUndefined();
+			expect(reads.projection).not.toHaveBeenCalled();
+		});
+
+		it('streams a refused read of them as failed without failing the rest of the bootstrap', async () => {
+			const { reads, ports } = projectionPorts();
+			reads.projection.mockRejectedValueOnce(new Error('database unavailable'));
+			vi.spyOn(console, 'error').mockImplementationOnce(() => undefined);
+
+			const result = await fetchCalendarBootstrap({ ...buildCtx(), ...ports }, { ...RANGE, today: '2026-03-10' });
+
+			await expect(result.projection).resolves.toEqual({ kind: 'failed' });
+			await expect(result.dailyAssignments).resolves.toEqual([]);
+		});
 	});
 });

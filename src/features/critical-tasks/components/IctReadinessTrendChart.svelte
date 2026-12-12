@@ -22,6 +22,14 @@
 
 	let { trend, loading = false, heightClass = 'h-65' }: Props = $props();
 
+	const MIN_LABEL_SPACING = 64;
+	const CHART_SIDE_PADDING = 68;
+	let chartWidth = $state(0);
+	const labelEvery = $derived.by(() => {
+		const spacing = (chartWidth - CHART_SIDE_PADDING) / Math.max(trend.months.length - 1, 1);
+		return Math.max(1, Math.ceil(MIN_LABEL_SPACING / Math.max(spacing, 1)));
+	});
+
 	const hasTrendData = $derived(
 		trend.months.some(
 			(month) => month.overallApplicableCount > 0 || month.mosReadiness.some((snapshot) => snapshot.applicableCount > 0)
@@ -37,9 +45,14 @@
 	const yDomain = $derived<[number, number]>(readinessTrendDomain(chartValues) ?? [50, 100]);
 	const usesFullScale = $derived(yDomain[0] === 0);
 	const yTicks = $derived.by(() => (usesFullScale ? [0, 20, 40, 60, 80, 100] : [50, 60, 70, 80, 90, 100]));
+	const monthLabels = $derived(trend.months.map(shortMonthLabel));
+	// Labels count back from the latest month and skip the first, which would sit on the 0% y label.
+	const xTicks = $derived(
+		monthLabels.filter((_, index) => index > 0 && (monthLabels.length - 1 - index) % labelEvery === 0)
+	);
 	const chartData = $derived.by<TrendDatum[]>(() =>
-		trend.months.map((month) => ({
-			label: month.label,
+		trend.months.map((month, index) => ({
+			label: monthLabels[index],
 			unit: month.overallReadinessPercent,
 			...Object.fromEntries(
 				trend.comparisonMos.map((mos) => [seriesKey(mos), mosSnapshot(month, mos)?.readinessPercent ?? 0])
@@ -75,6 +88,11 @@
 		}))
 	);
 
+	function shortMonthLabel(month: IctReadinessTrendMonth): string {
+		const [name, year] = month.label.split(' ');
+		return year ? `${name} ’${year.slice(-2)}` : month.label;
+	}
+
 	function seriesKey(mos: string): string {
 		return `mos-${mos}`;
 	}
@@ -102,14 +120,17 @@
 			description="No readiness trend data is available for the active filters."
 		/>
 	{:else}
-		<ReportLineChart
-			data={chartData}
-			series={chartSeries}
-			ariaLabel="12-month readiness trend chart"
-			{yDomain}
-			{yTicks}
-			{heightClass}
-		/>
+		<div bind:clientWidth={chartWidth}>
+			<ReportLineChart
+				data={chartData}
+				series={chartSeries}
+				ariaLabel="12-month readiness trend chart"
+				{yDomain}
+				{yTicks}
+				{xTicks}
+				{heightClass}
+			/>
+		</div>
 		{#if usesFullScale}
 			<p class="mt-3 eyebrow font-semibold">Readiness fell below 50%, so this chart uses the full 0-100% scale.</p>
 		{/if}

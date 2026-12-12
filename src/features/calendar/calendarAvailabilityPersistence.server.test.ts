@@ -428,6 +428,39 @@ describe('Calendar ordinary availability persistence', () => {
 		await expect(port.listOverlapping(RANGE)).rejects.toThrow('Later scope chunk failed');
 	});
 
+	it('reads scoped ID chunks four at a time and returns their rows chunk by chunk', async () => {
+		const ids = Array.from(
+			{ length: 1001 },
+			(_, index) => `00000000-0000-4000-a000-${String(index).padStart(12, '0')}`
+		);
+		const entries = ids.map((personnel_id, index) => ({
+			...SAVED,
+			id: `entry-${String(index).padStart(4, '0')}`,
+			personnel_id
+		}));
+		const { client, state } = calendarProvider({ availability_entries: entries });
+		let inFlight = 0;
+		let peak = 0;
+		state.hold = async ({ url }) => {
+			const first = url.searchParams.get('personnel_id')!.slice(4, -1).split(',')[0].replace(/^"|"$/g, '');
+			const chunk = Math.floor(ids.indexOf(first) / 100);
+			inFlight += 1;
+			peak = Math.max(peak, inFlight);
+			await new Promise((resolve) => setTimeout(resolve, (10 - chunk) * 4));
+			inFlight -= 1;
+		};
+		const port = persistence(client, {
+			scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: ['alpha'] }),
+			loadScopedPersonnelIds: async () => ids
+		});
+
+		const result = await port.listOverlapping(RANGE);
+
+		expect(result.map(({ id }) => id)).toEqual(entries.map(({ id }) => id));
+		expect(peak).toBeGreaterThan(1);
+		expect(peak).toBeLessThanOrEqual(4);
+	});
+
 	it.each(['create', 'update', 'createMany'] as const)(
 		'classifies only the named org/status conflict from %s',
 		async (method) => {

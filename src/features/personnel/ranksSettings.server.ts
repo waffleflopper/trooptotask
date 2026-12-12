@@ -1,24 +1,15 @@
-import {
-	BUILT_IN_RANK_CATALOG,
-	type RankCategory,
-	type RankPayGrade,
-	type RankService
-} from '$features/personnel/contracts';
+import { BUILT_IN_RANK_CATALOG, type RankCategory, type RankPayGrade, type RankService } from './rankCatalog';
 import {
 	loadOrganizationRankCatalog,
 	loadOrganizationRankCatalogReferenceSummaries
-} from '$features/personnel/index.server';
-import type {
-	OrganizationRankCatalogEntry,
-	OrganizationRankCatalogReferenceSummary
-} from '$features/personnel/contracts';
-import type { TrainingCatalogPersistence } from '$features/training/contracts';
+} from './rankCatalogOperations.server';
+import type { OrganizationRankCatalogEntry, OrganizationRankCatalogReferenceSummary } from './rankCatalogContracts';
 import type {
 	SettingsRankCatalogRow,
 	SettingsRankOption,
 	SettingsRankServicePackOption,
 	RanksSettingsData
-} from './settingsSectionTypes';
+} from './ranksSettingsTypes';
 
 const SERVICE_OPTIONS: Array<SettingsRankOption<RankService>> = [
 	{ value: 'army', label: 'Army' },
@@ -89,7 +80,9 @@ export interface BuildRanksSettingsDataInput {
 
 export async function loadRanksSettings(
 	ctx: Parameters<typeof loadOrganizationRankCatalogReferenceSummaries>[0] & {
-		trainingCatalog: Pick<TrainingCatalogPersistence, 'listRankApplicabilityReferences'>;
+		trainingCatalog: {
+			listRankApplicabilityReferences: Parameters<typeof loadOrganizationRankCatalogReferenceSummaries>[2];
+		};
 		readSignInRosterRankReferences: Parameters<typeof loadOrganizationRankCatalogReferenceSummaries>[3];
 	}
 ): Promise<RanksSettingsData> {

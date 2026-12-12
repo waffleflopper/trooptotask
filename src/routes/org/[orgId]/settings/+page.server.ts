@@ -1,7 +1,11 @@
 import { redirect } from '@sveltejs/kit';
 import { buildLayoutRequest } from '$lib/server/adapters/requestContexts.server';
 import type { PageServerLoad } from './$types';
-import { loadSettingsOrganization, buildSettingsPageOrganization, settingsLandingPath } from './settingsLoad.server';
+import {
+	loadSettingsOrganization,
+	buildSettingsPageOrganization,
+	settingsLandingPath
+} from '$lib/server/adapters/settings/settingsLoad.server';
 
 export const load: PageServerLoad = async (event) => {
 	event.depends('app:org-core');

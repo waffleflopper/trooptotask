@@ -1,4 +1,4 @@
-import type { SettingsArchivedPersonnelRow, SettingsArchivesSectionData } from './settingsSectionTypes';
+import type { SettingsArchivedPersonnelRow, SettingsArchivesSectionData } from './archivesSettings';
 
 export class SettingsArchivedPersonnelState {
 	readonly #getSection: () => SettingsArchivesSectionData;

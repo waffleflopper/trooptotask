@@ -1,6 +1,6 @@
 import type { Cookies } from '@sveltejs/kit';
 import type { SetupStepKey } from '$features/organization/contracts';
-import { loadPersonnelImportData } from '$features/personnel/index.server';
+import { loadPersonnelImportData, loadRanksSettings } from '$features/personnel/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import type { FeatureLaneWorkspaceRequestContext } from '$lib/server/adapters/featureLaneWorkspaceLoad';
 import { loadWithContext, loadWithRequest } from '$lib/server/adapters/httpAdapter';
@@ -10,8 +10,7 @@ import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { streamCalendarWorkspaceBootstrap } from '../calendar/calendarWorkspaceDelivery.server';
 import { loadCalendarSettingsRankCatalog } from '../calendar/settings/calendarSettingsLoad.server';
 import { streamPersonnelWorkspace } from '../personnel/personnelWorkspaceStream.server';
-import { loadRanksSettings } from '../settings/settingsRanks.server';
-import { createSettingsRanksContext } from '../settings/settingsRequestContexts.server';
+import { createSettingsRanksContext } from '$lib/server/adapters/settings/settingsRequestContexts.server';
 
 interface YourUnitStepEvent {
 	locals: App.Locals;

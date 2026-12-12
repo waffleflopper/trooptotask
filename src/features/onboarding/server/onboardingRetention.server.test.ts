@@ -55,6 +55,11 @@ describe('cleanupExpiredOnboardings', () => {
 			['org-1', 'completed', ['ob-completed']],
 			['org-1', 'cancelled', ['ob-cancelled']]
 		]);
+		const listedCutoff = ports.store.listExpired.mock.calls[0][2];
+		expect(ports.store.deleteExpiredBatch.mock.calls.map(([, , , cutoff]) => cutoff)).toEqual([
+			listedCutoff,
+			listedCutoff
+		]);
 		expect(ports.notifications.notifyAdmins).toHaveBeenCalledWith(
 			'org-1',
 			null,

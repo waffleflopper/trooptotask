@@ -292,6 +292,15 @@ describe('Onboarding default template in Postgres', () => {
 		expect((await org.storedTemplate(defaultId))?.is_default).toBe(true);
 		expect((await org.storedTemplate(id))?.is_default).toBe(false);
 
+		const configurer = await org.memberAt('configure');
+		const update = await configurer.from('onboarding_templates').update({ is_default: true }).eq('id', id);
+		const insert = await configurer
+			.from('onboarding_templates')
+			.insert({ organization_id: org.orgId, name: uniqueName(), is_default: true });
+		expect(update.error?.code).toBe('42501');
+		expect(insert.error?.code).toBe('42501');
+		expect((await org.storedTemplate(id))?.is_default).toBe(false);
+
 		const created = await (await org.catalog('configure')).createTemplate({ name: 'Plain', description: null });
 		expect(created.isDefault).toBe(false);
 	});

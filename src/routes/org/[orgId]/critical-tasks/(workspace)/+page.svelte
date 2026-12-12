@@ -18,6 +18,7 @@
 	import CriticalTasksMatrixSkeleton from '$features/critical-tasks/components/CriticalTasksMatrixSkeleton.svelte';
 	import IctMatrix from '$features/critical-tasks/components/IctMatrix.svelte';
 	import {
+		IctBulkCompletionDialog,
 		ictTasksStore,
 		personnelIctCompletionsStore,
 		criticalTasksConfigureLibraryAffordance,
@@ -30,6 +31,8 @@
 		type IctTask,
 		type PersonnelIctCompletion
 	} from '$features/critical-tasks';
+	import type { IctCompletionImportRecord } from '$features/critical-tasks/contracts';
+	import type { ChunkReply } from '$lib/components/patterns/import-flow';
 	import type { Personnel } from '$features/personnel/contracts';
 
 	let { data } = $props();
@@ -44,6 +47,7 @@
 	let personnelSearch = $state('');
 	let viewMode = $state<'alphabetical' | 'by-group'>('by-group');
 	let showTaskInputModal = $state(false);
+	let showBulkInputDialog = $state(false);
 	const reportsHref = $derived(`/org/${orgUrlSegment}/critical-tasks/reports`);
 	const taskLibraryHref = $derived(`/org/${orgUrlSegment}/critical-tasks/library`);
 	const importHref = $derived(`/org/${orgUrlSegment}/critical-tasks/import`);
@@ -135,6 +139,18 @@
 		showTaskInputModal = true;
 	}
 
+	function handleToolbarBulkInput(): void {
+		if (!canOpenCompletionInput) return;
+		activeCompletionCell = null;
+		showBulkInputDialog = true;
+	}
+
+	async function handleBulkCompletionSave(records: IctCompletionImportRecord[]): Promise<ChunkReply> {
+		const reply = await personnelIctCompletionsStore.importChunk(records);
+		refreshCriticalTasksWorkspace();
+		return reply;
+	}
+
 	async function exportMatrixExcel(): Promise<void> {
 		if (matrixExportLoading) return;
 		matrixExportLoading = true;
@@ -208,6 +224,15 @@
 			});
 		}
 		if (canInputTask) {
+			items.push({
+				kind: 'action',
+				id: 'record-several',
+				label: 'Record several',
+				onclick: handleToolbarBulkInput,
+				icon: 'clipboard-list',
+				disabled: !canOpenCompletionInput,
+				disabledReason: completionInputDisabledReason('Add personnel and active tasks before recording completions.')
+			});
 			items.push({
 				kind: 'action',
 				id: 'import-completions',
@@ -365,6 +390,13 @@
 		onSave={handleCompletionSave}
 		onRemove={handleCompletionRemove}
 		onClose={() => (activeCompletionCell = null)}
+	/>
+{:else if showBulkInputDialog}
+	<IctBulkCompletionDialog
+		personnel={activePersonnel}
+		tasks={activeTasks}
+		onSave={handleBulkCompletionSave}
+		onClose={() => (showBulkInputDialog = false)}
 	/>
 {:else if showTaskInputModal}
 	<IctCompletionModal

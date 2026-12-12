@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import IctBulkCompletionDialog from './IctBulkCompletionDialog.svelte';
 import IctCompletionModal from './IctCompletionModal.svelte';
 import { toastStore } from '$lib/stores/toast.svelte';
 import type { IctTask, PersonnelIctCompletion } from '$features/critical-tasks/criticalTasks.types';
@@ -276,5 +277,63 @@ describe('IctCompletionModal', () => {
 				expect(onClose).toHaveBeenCalledTimes(1);
 			});
 		});
+	});
+});
+
+async function chooseBulkTaskAndMethod(): Promise<void> {
+	await fireEvent.click(screen.getByRole('button', { name: 'Critical Task' }));
+	await fireEvent.click(screen.getByRole('option', { name: /TCCC/ }));
+	await fireEvent.change(screen.getByLabelText('Validation Method'), { target: { value: 'Simulation' } });
+}
+
+async function settled(): Promise<void> {
+	await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+describe('IctBulkCompletionDialog', () => {
+	const soldiers = [
+		{ ...person, id: 'a', lastName: 'Able' },
+		{ ...person, id: 'b', lastName: 'Baker', mos: '11B' },
+		{ ...person, id: 'c', lastName: 'Cole' }
+	];
+
+	it('sends one record per selected Soldier the task applies to, with the shared date and method', async () => {
+		const onSave = vi.fn().mockResolvedValue({ kind: 'saved', results: [{ kind: 'added' }, { kind: 'added' }] });
+		const onClose = vi.fn();
+		render(IctBulkCompletionDialog, { props: { personnel: soldiers, tasks: [task], onSave, onClose } });
+
+		await chooseBulkTaskAndMethod();
+		expect(screen.queryByText(/Baker/)).toBeNull();
+		await fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+		expect(screen.getByLabelText(/Able/).getAttribute('aria-checked')).toBe('false');
+		expect(screen.getByLabelText(/Cole/).getAttribute('aria-checked')).toBe('false');
+		await fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+		await fireEvent.click(screen.getByTestId('ict-bulk-save'));
+		await settled();
+
+		expect(onSave).toHaveBeenCalledExactlyOnceWith([
+			{ personnelId: 'a', ictTaskId: 'task-1', completedAt: '2026-05-01', validationMethod: 'Simulation' },
+			{ personnelId: 'c', ictTaskId: 'task-1', completedAt: '2026-05-01', validationMethod: 'Simulation' }
+		]);
+		expect(onClose).toHaveBeenCalled();
+	});
+
+	it('stays open on the Soldiers the server did not save', async () => {
+		const onSave = vi.fn().mockResolvedValue({
+			kind: 'saved',
+			results: [{ kind: 'added' }, { kind: 'failed', reason: 'This person is archived.' }]
+		});
+		const onClose = vi.fn();
+		render(IctBulkCompletionDialog, { props: { personnel: soldiers, tasks: [task], onSave, onClose } });
+
+		await chooseBulkTaskAndMethod();
+		await fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+		await fireEvent.click(screen.getByTestId('ict-bulk-save'));
+
+		expect(await screen.findByText(/Cole, Jane: This person is archived\./)).toBeTruthy();
+		expect(onClose).not.toHaveBeenCalled();
+		expect(screen.getByLabelText(/Able/).getAttribute('aria-checked')).toBe('false');
+		expect(screen.getByLabelText(/Cole/).getAttribute('aria-checked')).toBe('true');
 	});
 });

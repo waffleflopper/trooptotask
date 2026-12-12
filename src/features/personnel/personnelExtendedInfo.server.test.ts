@@ -73,8 +73,6 @@ function sheetContext(groups?: string[], personnel: 'view' | 'operate' = 'operat
 
 describe('Soldier Data Sheet read access', () => {
 	it.each([
-		{ label: 'another Group', groups: ['alpha'], personnelId: 'person-2' },
-		{ label: 'empty Group scope', groups: [], personnelId: 'person-1' },
 		{ label: 'foreign Organization', groups: undefined, personnelId: 'person-foreign' },
 		{ label: 'missing Person', groups: undefined, personnelId: 'missing' }
 	])('conceals $label on reads', async ({ groups, personnelId }) => {

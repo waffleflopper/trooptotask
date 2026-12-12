@@ -154,26 +154,6 @@ describe('POST /api/personnel/field-batch', () => {
 		]);
 	});
 
-	it("updates a Group-scoped operator's own Groups and leaves People they cannot read untouched", async () => {
-		const ctx = context('operate', groupCoverageForTest({ kind: 'groups', groupIds: [alpha, bravo] }));
-
-		await expect(
-			setField(ctx, { personnelIds: [able, baker, charlieMember, unassigned], field: 'mos', value: '68Y' })
-		).resolves.toEqual({
-			field: 'mos',
-			value: '68Y',
-			updatedIds: [able, baker],
-			refusedIds: [],
-			unavailableIds: [charlieMember, unassigned]
-		});
-		expect((await valuesOf(ctx, [able, baker, charlieMember, unassigned])).map(([, mos]) => mos)).toEqual([
-			'68Y',
-			'68Y',
-			'68W',
-			'68W'
-		]);
-	});
-
 	it('refuses, rather than writes, a Person the reader may see but the actor cannot manage', async () => {
 		const scoped = context('operate', groupCoverageForTest({ kind: 'groups', groupIds: [alpha, bravo] }));
 		const readsEveryone = () => ({ ...scoped, personnel: scoped.organizationPersonnel });

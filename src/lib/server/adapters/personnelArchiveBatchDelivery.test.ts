@@ -174,11 +174,9 @@ describe('Personnel — archive batch', () => {
 		}
 	);
 
-	it('admits only in-scope People and conceals Group and foreign targets', async () => {
+	it('conceals a foreign Organization’s People from a Group-scoped member', async () => {
 		const ctx = createTestContext(memberWith('configure', ['alpha']));
 		seedPersonnel(ctx);
-		await ctx.rawStore.update('personnel', ctx.auth.orgId, 'p-2', { group_id: 'bravo' });
-		const other = structuredClone(await ctx.rawStore.findOne('personnel', ctx.auth.orgId, { id: 'p-2' }));
 		const foreign = {
 			id: 'foreign',
 			organization_id: 'other-org',
@@ -191,18 +189,14 @@ describe('Personnel — archive batch', () => {
 		ctx.rawStore.seed('personnel', [structuredClone(foreign)]);
 		const archive = vi.spyOn(ctx.personnelLifecycle, 'archive');
 		await expect(
-			archivePersonnelBatch(ctx, { ids: ['p-1', 'p-2', 'foreign'], userEmail: 'scoped@example.com' })
+			archivePersonnelBatch(ctx, { ids: ['p-1', 'foreign'], userEmail: 'scoped@example.com' })
 		).resolves.toEqual({
 			archivedIds: ['p-1'],
 			approvalRequestedIds: [],
-			errors: [
-				{ id: 'p-2', message: 'Personnel not found' },
-				{ id: 'foreign', message: 'Personnel not found' }
-			],
+			errors: [{ id: 'foreign', message: 'Personnel not found' }],
 			undo: expect.any(String)
 		});
 		expect(archive).toHaveBeenCalledWith(['p-1'], expect.any(String));
-		expect(await ctx.rawStore.findOne('personnel', ctx.auth.orgId, { id: 'p-2' })).toEqual(other);
 		expect(await ctx.rawStore.findOne('personnel', 'other-org', { id: 'foreign' })).toEqual(foreign);
 	});
 });

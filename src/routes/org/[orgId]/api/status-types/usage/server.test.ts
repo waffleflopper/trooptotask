@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createTestContext } from '$features/calendar/calendarPersistence.test-support.server';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
 import { _getConfig } from './+server';
@@ -17,18 +17,14 @@ function context(options?: Parameters<typeof createTestContext>[0]) {
 		sort_order: 0
 	});
 	ctx.store.seed('status_types', [status(USED, 'Leave', ctx.auth.orgId), status(UNUSED, 'Sick', ctx.auth.orgId)]);
-	ctx.store.seed('availability_entries', [
-		{ id: 'e-1', organization_id: ctx.auth.orgId, status_type_id: USED, personnel_id: 'p-1' },
-		{ id: 'e-2', organization_id: ctx.auth.orgId, status_type_id: USED, personnel_id: 'p-2' },
-		{ id: 'e-3', organization_id: 'another-org', status_type_id: UNUSED, personnel_id: 'p-9' }
-	]);
+	vi.spyOn(ctx.calendarCatalogs, 'countStatusTypeRecords').mockResolvedValue({ [USED]: 2, [UNUSED]: 0 });
 	return ctx;
 }
 
 const get = (ctx: ReturnType<typeof context>) => handleUseCaseRequest(_getConfig, ctx, undefined, () => ctx);
 
 describe('GET status type usage', () => {
-	it('counts this Organization entries per status and lists unused statuses as zero', async () => {
+	it('answers the catalog counts of entries per status, unused statuses as zero', async () => {
 		expect(await get(context())).toEqual({ [USED]: 2, [UNUSED]: 0 });
 	});
 

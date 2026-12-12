@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createWriteWithNotificationsPortsContext } from './calendarPersistence.test-support.server';
-import { updateAssignmentType } from './assignmentTypeOperations.server';
 import { loadRosters } from './rosterFacts.server';
 import { loadDa6View } from './da6Operations.server';
 import { loadDa6Setup, saveStartingNumbers } from './rosterStartingNumbersOperations.server';
@@ -64,6 +63,16 @@ function fixture() {
 	return ctx;
 }
 
+// Postgres moves an unstarted form's first day back to its first Person duty
+// (calendarCatalogPersistence contract); the fake only stores `starts_on`.
+function postgresMovedStart(ctx: ReturnType<typeof fixture>, startsOn: string) {
+	const find = ctx.calendarCatalogs.findOpenRosterForm.bind(ctx.calendarCatalogs);
+	return vi.spyOn(ctx.calendarCatalogs, 'findOpenRosterForm').mockImplementation(async (id) => {
+		const form = await find(id);
+		return form && { ...form, startsOn };
+	});
+}
+
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ['Date'] });
 	vi.setSystemTime(new Date('2026-10-22T15:00:00Z'));
@@ -73,6 +82,7 @@ afterEach(() => vi.useRealTimers());
 describe('an inaugural form with a backdated detail', () => {
 	it('counts the 21 Oct duty and locks starting numbers on a roster created on 22 Oct', async () => {
 		const ctx = fixture();
+		postgresMovedStart(ctx, '2026-10-21');
 		const [facts] = await loadRosters(ctx, { today: TODAY, window: { from: TODAY, through: TODAY } });
 		expect(
 			Object.fromEntries(
@@ -98,6 +108,7 @@ describe('an inaugural form with a backdated detail', () => {
 
 	it('applies typed numbers before the effective first day', async () => {
 		const ctx = fixture();
+		postgresMovedStart(ctx, '2026-10-21');
 		ctx.store.seed('roster_starting_numbers', [
 			{ organization_id: ctx.auth.orgId, form_id: FORM, personnel_id: BAKER, track: 'all', count: 5, origin: 'typed' }
 		]);
@@ -114,6 +125,7 @@ describe('an inaugural form with a backdated detail', () => {
 
 	it('previews a status effect on the backdated day', async () => {
 		const ctx = fixture();
+		postgresMovedStart(ctx, '2026-10-21');
 		const status = '00000000-0000-4000-a000-000000000021';
 		ctx.store.seed('status_types', [
 			{
@@ -147,6 +159,8 @@ describe('an inaugural form with a backdated detail', () => {
 		vi.setSystemTime(new Date('2026-11-01T15:00:00Z'));
 		await ctx.store.update('roster_forms', ctx.auth.orgId, FORM, { starts_on: '2026-11-01' });
 		await ctx.store.update('daily_assignments', ctx.auth.orgId, 'served', { date: '2026-10-31' });
+		postgresMovedStart(ctx, '2026-10-31');
+		const closeRosterForm = vi.spyOn(ctx.calendarCatalogs, 'closeRosterForm').mockResolvedValue('next');
 		await saveRosterSettings(ctx, {
 			id: TYPE,
 			poolRules: null,
@@ -154,50 +168,8 @@ describe('an inaugural form with a backdated detail', () => {
 			excusals: [],
 			today: '2026-11-01'
 		});
-		const view = await loadDa6View(ctx, { typeId: TYPE, month: '2026-10', today: '2026-11-01' });
-		expect(view.sheets[0]).toMatchObject({ formId: FORM, from: '2026-10-31', to: '2026-10-31' });
-		expect(view.sheets[0].segment?.columns.map(({ date }) => date)).toEqual(['2026-10-31']);
-	});
-
-	it('starts a Group type converted to personnel with no Group-era duty or lock', async () => {
-		const ctx = fixture();
-		const group = '00000000-0000-4000-a000-000000000031';
-		await ctx.store.delete('roster_forms', ctx.auth.orgId, FORM);
-		await ctx.store.update('assignment_types', ctx.auth.orgId, TYPE, { assign_to: 'group' });
-		ctx.store.seed('groups', [{ id: group, organization_id: ctx.auth.orgId, name: 'Alpha' }]);
-		await ctx.store.update('daily_assignments', ctx.auth.orgId, 'served', { assignee_id: group });
-		await ctx.store.insert('daily_assignments', ctx.auth.orgId, {
-			assignment_type_id: TYPE,
-			date: TODAY,
-			assignee_id: group
-		});
-		await updateAssignmentType(ctx, { id: TYPE, assignTo: 'personnel' });
-		const [facts] = await loadRosters(ctx, { today: TODAY, window: { from: TODAY, through: TODAY } });
-		expect(facts.form.startsOn).toBe(TODAY);
-		expect(facts.assignments).toEqual([]);
-		expect(simulateRoster(facts).current?.[0].counts.map(({ count }) => count)).toEqual([0, 0]);
-		expect((await loadDa6Setup(ctx, { typeId: TYPE, today: TODAY })).form?.state).toBe('editable');
-	});
-
-	it('keeps the new boundary after a closed form, even when nobody carried a number', async () => {
-		const ctx = fixture();
-		await ctx.store.insert('roster_forms', ctx.auth.orgId, {
-			id: 'closed',
-			assignment_type_id: TYPE,
-			starts_on: '2026-10-01',
-			ends_on: '2026-10-21',
-			rules: { pool: null, weekendMode: 'same' },
-			record: { segments: [] }
-		});
-		const [facts] = await loadRosters(ctx, { today: TODAY, window: { from: TODAY, through: TODAY } });
-		expect(facts.form.startsOn).toBe(TODAY);
-		expect(
-			simulateRoster(facts)
-				.current?.[0].counts.map(({ personId, count }) => [personId, count])
-				.sort()
-		).toEqual([
-			[ABLE, 0],
-			[BAKER, 0]
-		]);
+		const { record } = closeRosterForm.mock.calls[0][0];
+		expect(record?.segments.map(({ month }) => month)).toEqual(['2026-10']);
+		expect(record?.segments[0].columns.map(({ date }) => date)).toEqual(['2026-10-31']);
 	});
 });

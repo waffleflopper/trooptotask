@@ -18,21 +18,7 @@ export function withCalendarPersistence(options?: Options) {
 		calendarCatalogsFactory: createInMemoryCalendarCatalogPersistence,
 		calendarAssignmentsFactory: createInMemoryCalendarAssignmentReader,
 		calendarAvailabilityFactory: (store, auth, removal) =>
-			createInMemoryCalendarAvailabilityPersistence(store, {
-				orgId: auth.orgId,
-				removal,
-				scopeSet: auth.scopeSet,
-				loadScopedPersonnelIds: async () => {
-					if (auth.scopeSet.kind === 'groups' && auth.scopeSet.groupIds.length === 0) return [];
-					const rows = await store.findMany<{ id: string }>(
-						'personnel',
-						auth.orgId,
-						undefined,
-						auth.scopeSet.kind === 'groups' ? { inFilters: { group_id: [...auth.scopeSet.groupIds] } } : undefined
-					);
-					return rows.map((row) => row.id);
-				}
-			})
+			createInMemoryCalendarAvailabilityPersistence(store, { orgId: auth.orgId, removal })
 	} satisfies NonNullable<Options>;
 }
 

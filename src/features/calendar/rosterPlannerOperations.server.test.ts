@@ -374,7 +374,12 @@ describe("a duty saved before the roster's DA 6", () => {
 
 		await setDailyAssignmentSlot(ctx, { date: '2026-09-30', assignmentTypeId: TYPE, assigneeId: idOf('kim') });
 
-		expect((await ctx.calendarCatalogs.findOpenRosterForm(TYPE))?.startsOn).toBe('2026-09-30');
+		// Postgres moves the form's first day back to that duty (catalog contract).
+		const find = ctx.calendarCatalogs.findOpenRosterForm.bind(ctx.calendarCatalogs);
+		vi.spyOn(ctx.calendarCatalogs, 'findOpenRosterForm').mockImplementation(async (id) => {
+			const form = await find(id);
+			return form && { ...form, startsOn: '2026-09-30' };
+		});
 		expect((await todayLines(ctx)).slice(0, 2)).toEqual(['ortiz A13 TDY', 'kim 11']);
 	});
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { createTestContext } from '$features/calendar/calendarPersistence.test-support.server';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
@@ -27,19 +27,11 @@ describe('GET /api/special-days', () => {
 });
 
 describe('POST /api/special-days', () => {
-	it('adds one closure per new date, skips taken dates, and audits each added day', async () => {
+	it('sends the trimmed name and dates to the catalog and returns the days it created', async () => {
 		const ctx = createTestContext();
-		const taken = [
-			{
-				id: 'federal',
-				organization_id: 'test-org',
-				date: '2026-12-25',
-				name: 'Christmas Day',
-				type: 'federal-holiday'
-			},
-			{ id: 'closure', organization_id: 'test-org', date: '2026-12-28', name: 'Stand-down', type: 'org-closure' }
-		];
-		ctx.store.seed('special_days', taken);
+		const addClosureDays = vi
+			.spyOn(ctx.calendarCatalogs, 'addClosureDays')
+			.mockResolvedValue([{ id: 'new-day', date: '2026-12-24', name: 'Holiday leave', type: 'org-closure' }]);
 
 		const result = (await handleUseCaseRequest(
 			_postConfig,
@@ -48,12 +40,10 @@ describe('POST /api/special-days', () => {
 			() => ctx
 		)) as { created: Array<{ id: string; date: string; name: string; type: string }> };
 
+		expect(addClosureDays).toHaveBeenCalledWith('Holiday leave', ['2026-12-28', '2026-12-24', '2026-12-25']);
 		expect(result.created).toEqual([
 			expect.objectContaining({ date: '2026-12-24', name: 'Holiday leave', type: 'org-closure' })
 		]);
-		const stored = await ctx.store.findMany('special_days', 'test-org');
-		expect(stored).toHaveLength(3);
-		expect(stored).toEqual(expect.arrayContaining(taken));
 	});
 
 	it.each([

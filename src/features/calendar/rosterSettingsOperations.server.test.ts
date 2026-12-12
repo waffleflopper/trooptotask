@@ -209,6 +209,30 @@ describe('saveRosterSettings', () => {
 		});
 	});
 
+	it('returns the settings read back after the save, not the ones it read before', async () => {
+		const ctx = createWriteWithNotificationsPortsContext();
+		stubCatalog(ctx);
+		seedRoster(ctx, { startsOn: '2026-10-01', numbers: [] });
+		const before = await ctx.calendarCatalogs.listAssignmentTypes();
+		const after = before.map((type) =>
+			type.id === TYPE
+				? {
+						...type,
+						weekendMode: 'separate' as const,
+						excusals: [{ personId: KIM, reason: 'First sergeant', startsOn: TODAY }]
+					}
+				: type
+		);
+		vi.spyOn(ctx.calendarCatalogs, 'listAssignmentTypes').mockResolvedValueOnce(before).mockResolvedValue(after);
+
+		const saved = await saveRosterSettings(
+			ctx,
+			settings({ weekendMode: 'separate', excusals: [{ personId: KIM, reason: 'First sergeant' }] })
+		);
+
+		expect(saved).toEqual(after.find((type) => type.id === TYPE));
+	});
+
 	it('sends excusals to the catalog without closing the form', async () => {
 		const ctx = createWriteWithNotificationsPortsContext();
 		const { closeRosterForm, setRosterExcusals } = stubCatalog(ctx);

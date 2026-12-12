@@ -20,6 +20,7 @@
 
 	let {
 		shell,
+		unreadNotificationCount,
 		children,
 		feedback,
 		headerActions,
@@ -28,6 +29,7 @@
 		sidebarOpen = true
 	}: {
 		shell: ReadyAppShell;
+		unreadNotificationCount: Promise<number | null>;
 		sidebarOpen?: boolean;
 		onToggleTheme: () => void;
 		isDarkTheme: boolean;
@@ -173,6 +175,7 @@
 	capabilityMap={shell.member.capabilityMap}
 	disabledFeatures={shell.org.disabledFeatures}
 	account={shell.user}
+	{unreadNotificationCount}
 	{onToggleTheme}
 	{isDarkTheme}
 	onFeedback={openFeedback}

@@ -510,6 +510,7 @@ describe('Organization shell admission with real provider mapping', () => {
 		const result = await f.load();
 		expect(result).toEqual({
 			organizationSetup: null,
+			unreadNotificationCount: expect.any(Promise),
 			shell: {
 				kind: 'suspended',
 				org: { id: ORG, name: 'Alpha', urlSegment: 'alpha' },

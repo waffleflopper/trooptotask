@@ -11,7 +11,7 @@
 
 	const TONE: Record<FeedbackAuthor, { rule: string; name: string }> = {
 		operator: { rule: 'border-foreground', name: 'text-foreground' },
-		reporter: { rule: 'border-accent', name: 'text-accent-text' }
+		reporter: { rule: 'border-border', name: 'text-accent-text' }
 	};
 </script>
 

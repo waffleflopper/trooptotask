@@ -68,7 +68,7 @@
 </script>
 
 <div
-	class="grid gap-4 border-l-2 border-primary bg-muted/30 p-4"
+	class="grid gap-4 rounded-lg border border-border bg-muted/30 p-4"
 	role="group"
 	aria-label={isNew ? 'New step' : 'Editing step'}
 >

@@ -1,7 +1,10 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import * as Alert from '$lib/components/ui/alert';
 
 	let { children }: { children: Snippet } = $props();
 </script>
 
-<p class="border-l-3 border-accent bg-muted px-4 py-3 text-sm leading-5">{@render children()}</p>
+<Alert.Root role="note">
+	<Alert.Description>{@render children()}</Alert.Description>
+</Alert.Root>

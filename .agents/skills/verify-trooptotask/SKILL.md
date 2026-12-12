@@ -38,7 +38,9 @@ The [feature entry contract](features/README.md#feature-entry-contract) defines 
 
 ## Launch
 
-Set `WORKER=1`, or `WORKER=2` for a second independent session, and pass `--worker "$WORKER"` to every command. Run
+Set `WORKER=1`, or `WORKER=2` for a second independent session, and pass `--worker "$WORKER"` to every command. The
+launcher accepts only workers 1 and 2. Worker state is kept per checkout, so worker 1 in one worktree has its own
+provider and ports and cannot collide with worker 1 in another worktree. Run
 `npm run --silent verify:app -- launch --worker "$WORKER"`, then require `doctor` to return `PASS` before driving.
 Never double-drive a worker. Never attach to the maintenance database, a personal browser profile or a remote provider.
 
@@ -69,6 +71,10 @@ Use the page ID this run returned. Keep the loop short:
 - Take a screenshot only for a visual check or for evidence.
 - For a control without a unique accessible name, take a snapshot and use native `tool click` or `tool fill` with its
   UID. UIDs change after navigation and dialog updates.
+- Combobox options that open in a portaled listbox may be missing from `take_snapshot`. Type the option text into the
+  combobox and press Enter, or read the DOM's `role="option"` nodes.
+- Navigating quickly through `/auth/*` and some routes can trip the rate limit (`Too many requests`). Wait a minute
+  before retrying.
 
 Recipes name the `actor` flags they need. `ACTOR_FLAGS` in
 [provider-session.mjs](../../../scripts/verification/provider-session.mjs) lists them.

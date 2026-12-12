@@ -33,7 +33,7 @@ records, readable labels, and an auditable export lifecycle.
 ## Sub-features
 
 - `export-entry`: Settings exposes JSON and Excel downloads to the current Organization owner/admin, with what an export
-  contains and the owner's last export.
+  contains and the last export.
 - `export-artifacts`: both formats retain enabled manifest sections, raw row values, empty sections, readable workbook
   sheets, and existing filenames; omitted disabled features have notes.
 - `export-sensitive-records`: authorized full exports retain active and archived Personnel artifacts while ordinary
@@ -55,14 +55,15 @@ export note. JSON notes and the Excel Export Inventory explain each omission, fo
 is off. Choose `Export JSON` or `Export Excel` in its tile. Only the pressed button reads `Generating…` while its file
 builds, with the accessible name `Generating JSON export…` or `Generating Excel export…`, and the other tile stays
 usable, so both formats can run at once. A successful request downloads the requested file, announces completion in a
-status region and re-reads the Audit log. For an owner the last export line then shows the newest `export.created` or
+status region and re-reads the Audit log. For an owner or admin the last export line then shows the newest `export.created` or
 `export.excel_created` event with its Audit actor, never the browser's time. It shows a skeleton while the read is in
-flight. With both formats running, the line shows the newest event whichever response lands last. An admin sees no line.
+flight. With both formats running, the line shows the newest event whichever response lands last. A failed read shows
+`The last export could not be loaded.`
 A failed count keeps the chips and adds `Records could not be counted.` while both export
 buttons stay usable.
 
-Owners see `Last export · <format> · <date>, <time> by <actor>` from the newer `export.created` or
-`export.excel_created` Audit event. For admins the page sends no Audit read.
+Owners and admins (who may read Audit logs) see `Last export · <format> · <date>, <time> by <actor>` from the newer
+`export.created` or `export.excel_created` Audit event.
 
 The page offers no Roster only row or other Coming soon placeholder. `One person` links to Archives.
 Single-Person and feature report workbooks have separate recipes and formats.

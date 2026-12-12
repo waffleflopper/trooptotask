@@ -175,7 +175,8 @@ and fill them in the duty planner."`). The crumb is `button "HELP · CALENDAR"` 
 10. **Layout.** At each of 1440x900, 900x800 and 390x844 (`resize_page`), navigate to `/calendar/settings?help=` and
     read the metrics with
     `ev $PAGE '() => { const a=document.querySelector("aside[aria-label=Help]"); const r=a.getBoundingClientRect(); const h=document.querySelector("[data-help-trigger]"); const hr=h.getBoundingClientRect(); return {scrollW: document.documentElement.scrollWidth, innerW: innerWidth, drawer: {l: r.left, r: r.right, w: r.width}, helpRight: hr.right, helpText: h.innerText.trim()} }'`.
-    `scrollW` equals `innerW`; the drawer is 440 px wide and flush right at 1440 and 900, and spans 0 to 390 at 390;
+    `scrollW` equals `innerW`; the drawer is 440 px wide and inset 8 px from the right edge at 1440 and 900,
+    and spans 0 to 390 at 390;
     the Help button sits inside the viewport and reads `Help` at 1440 and 900 and nothing at 390. At 390 open
     `Add your own assignment types` and scroll to its end: the five steps, the note and the footer fit with no sideways
     scroll. Capture the list and a guide at 1440 and 390, and a guide at 900.
@@ -198,8 +199,8 @@ and fill them in the duty planner."`). The crumb is `button "HELP · CALENDAR"` 
     `Close help` and read `state`: `active` is `BUTTON|Help`. Then open `Add one status to many people`, click its first
     `Go there` and read `state` right after the page changes: `active` is inside the drawer (the guide title or a control
     in it), not `BODY`.
-14. **Dark theme.** Choose `Toggle theme`, capture a guide and the list, then choose it again. The drawer's black header
-    and its body keep readable contrast.
+14. **Dark theme.** Choose `Toggle theme`, capture a guide and the list, then choose it again. The drawer's header and
+    its body keep readable contrast.
 15. **Unsaved work.** As `manager` on `/personnel/import`, `upload_file` a two-row CSV (`Rank,Name,Group` with synthetic
     names) onto `Drop a spreadsheet here`; the stepper reads `COLUMNS`. Press Help: no `Leave this import?` dialog, the
     URL ends `?help=` and the drawer is open. Open `Import your roster from a spreadsheet`, press the crumb and press

@@ -39,8 +39,8 @@ form and the reviewed access/help paths without an account.
   independently of any Organization rank catalog.
 - `sign-in-landing`: sign-in opens the Organization the person used last, the Units list when that is unclear,
   and a waiting page when they have no Organization. Steps are under [Sign-in landing](#sign-in-landing).
-- `sign-in-error`: an incorrect password leaves the form available with a clear error; a transport failure offers a
-  retry.
+- `sign-in-error`: an incorrect password leaves the form available with a clear error; a transport failure shows its
+  error above the form and re-enables it, with no separate retry control.
 
 ## How to get to it (user POV)
 
@@ -53,8 +53,8 @@ The sign-in form also links to password reset, setup-link renewal, and access re
 Keep public and signed-in pages in separate contexts.
 
 1. Open the owned origin from `doctor` in a fresh browser context with `tool new_page`; use a fresh snapshot to choose
-   the public `Sign In` link. The form has `Email Address`, `Password` with `Show password` and `Forgot password?` on
-   its label row, and `Sign In`; the primary button has `data-testid="login-submit"`. Under the rule,
+   the public `Sign In` link. The form has `Email Address`, `Password` with `Forgot password?` on its label row and an
+   inline `Show password` button at the end of the field, and `Sign In`; the primary button has `data-testid="login-submit"`. Under the rule,
    `Setup link expired?` offers `Request a fresh one` (`/auth/renew-invite`) and `Unit not on TroopToTask?` offers
    `Request access`.
 2. Run `$V actor --form manager personnel` (with `V` from the [feature map](README.md)). This fills and submits the
@@ -68,8 +68,8 @@ Keep public and signed-in pages in separate contexts.
    `Sign In` link returns, and the organization navigation is absent. A fresh login is needed for later feature files.
 5. In a separate public tab, submit an incorrect synthetic password once. Capture the form before and after: it remains
    usable and says `Email or password is incorrect`; there is no Organization page. Avoid repeated attempts that consume
-   the sign-in rate limit. If the login request fails at the transport boundary, capture the visible retry state and use
-   the form again after recovery.
+   the sign-in rate limit. If the login request fails at the transport boundary, capture the error notice and the
+   re-enabled form (there is no retry button), then submit the form again after recovery.
 
 6. **Account profile rank.** Sign in again with `npm run --silent verify:app -- login viewer --worker "$WORKER"`, open
    Organization A, choose the sidebar name card and then Account. Expect `/org/<orgId>/account/profile` with the

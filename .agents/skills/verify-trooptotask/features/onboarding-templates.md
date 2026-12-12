@@ -26,7 +26,7 @@ or Training capability.
 - `templates`: create, rename in place, clear nullable descriptions, cancel, duplicate and delete a template while
   preserving retained packet snapshots and unrelated definitions; search by template or step name; active packet counts.
 - `default`: an Organization owner or admin presses `Make default` on the selected template, which shows a `Default`
-  badge, and `Clear default` removes it. Only one template is default at a time, so naming another moves it. A member
+  badge and starts its list row with `Default · `, and `Clear default` removes it. Only one template is default at a time, so naming another moves it. A member
   with Configure but not owner/admin sees neither button, and a direct `PUT api/onboarding-templates/default` returns 403. Start Onboarding preselects the default (see the packets recipe).
 - `steps`: create/edit/delete checkbox, paperwork and Training steps in one in-place editor with a discard prompt;
   preserve ordered paperwork stages and same-Organization Training references; saving or renaming a step to a name its
@@ -43,12 +43,13 @@ or Training capability.
 ## How to get to it (user POV)
 
 Choose `Onboarding`, then the `Templates` action in the Active page toolbar
-(configurers only).
+(configurers only). Settings → Features (`Create a template`), the setup checklist (`Open templates`) and the Help guide
+also link here.
 The page opens with the `Templates` title (an `h1`) and the line
 `The steps each new arrival works through. Edits apply to new packets right away; active packets update when you sync them.`;
 the toolbar sits under it. It holds the search `Search templates and steps`, the `Active onboarding` link back to the
 packet workspace and the primary `New template`. Each list row reads `{k} steps · {m} active packets` (or
-`no active packets`); `m` counts only in-progress packets, so completed history is not counted. The list is headed
+`no active packets`), prefixed `Default · ` on the default template; `m` counts only in-progress packets, so completed history is not counted. The list is headed
 `Templates` with the row count. Select a row to open the editor: the eyebrow `Template · {k} steps`, the name (an `h2`,
 focusable by script) with a pencil `Rename {name}`, an editable description, `Duplicate`, a destructive `Delete`, a
 `Sync active packets` notice when `m` is above 0, then the `Steps` heading with the caption
@@ -112,7 +113,8 @@ and inspect actual loaded data.
    unlinked template through confirmation at the end and read back absence. Do not infer a save from a closed form.
    Cancelling `New template` returns to the first template, not the one open before.
 3. **All step meanings:** On the new template, `Add step` creates checkbox, paperwork and Training steps with
-   descriptions in the in-place editor (`Editing step`, or `New step` for a new one; one editor opens at a time). The
+   descriptions in the in-place editor (`Editing step`, or `New step` for a new one; one editor opens at a time), whose
+   fields are `Step name` and `Instructions`. The
    `Type` radios `Checkbox`, `Paperwork` and `Training` switch the fields; the chosen one is filled (primary colors) in
    light and dark, the others are not. Paperwork gets three unique stages (type a `Stage name`, Enter or `Add stage`),
    reordered with the stage grips `Reorder {stage}` by keyboard and by pointer drag; remove one with `Remove {stage}`

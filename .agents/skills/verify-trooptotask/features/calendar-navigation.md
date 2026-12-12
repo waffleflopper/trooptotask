@@ -116,10 +116,11 @@ names the quarter and the arrows are `Previous 3 months` and `Next 3 months`. Th
 holds `Calendar group filter`, the personnel searchbox, `Events & Taskings` (when enabled, with a need-action badge),
 `Duty planner` (assignment managers), `DA 6` (Organization-wide readers, when a person-assigned duty type exists),
 `Reports`, `Display`, `More Calendar controls` and the pinned `Bulk Status` menu. `Events & Taskings` opens `/calendar/taskings`;
-`Bulk Status` includes `Import spreadsheet`, which opens `/calendar/import`. `Display` holds `Show Onboarding` (when onboarding People
-exist), `Show Status Text`, `Show Personnel Roles`, `Show Days`, `Show Events & Suspenses` (only when Events & Taskings is
-on) and `Show Assignments` as checkboxes that keep the menu open. `More Calendar controls`
-always holds `Settings` (configure access), `Export to Excel` and `Download PDF`; the exports cover the shown quarter in
+`Bulk Status` includes `Import spreadsheet`, which opens `/calendar/import`. `Display` holds `Show sub-groups` (when the
+group tree has nested groups), `Show Onboarding` (when onboarding People exist), `Show Status Text`,
+`Show Personnel Roles`, `Show Days`, `Show Events & Suspenses` (only when Events & Taskings is on) and
+`Show Assignments` as checkboxes that keep the menu open. `More Calendar controls` holds `Settings` (only for members
+who can manage Calendar configuration), `Export to Excel` and `Download PDF`; the exports cover the shown quarter in
 `3-Month`. The legend under the grid lists statuses; in `Month` it adds `Duty (codes)` for Person duties and, for people
 who can add availability, `Drag across days to add`. A narrow page moves more controls into More; see
 [Find a toolbar control on the row or in More](shared-ui.md#find-a-toolbar-control-on-the-row-or-in-more).
@@ -321,7 +322,7 @@ filters and request controls between cases.
     `2nd Platoon (9)`, the address is unchanged, nine rows remain and the bands run `0: 2nd Platoon 9 Pin`,
     `1: 1st Squad 6`, `2: Alpha Team 4`, `2: Bravo Team 1`, `1: 2nd Squad 1`, with Diaz and Webb under the top band
     before `1st Squad`. At 1024x640 and 390x844 the bands are the same, the filter sits in `More Calendar controls` at
-    390, and `scrollWidth` equals the viewport. With `Group: All`, `Calendar display` → `Show sub-groups` off draws one
+    390, and `scrollWidth` equals the viewport. With `Group: All`, `Display` → `Show sub-groups` off draws one
     band per top-level Group, `0: 2nd Platoon`, `0: Alpha`, `0: Bravo`, `0: Unassigned`, each holding its whole
     subtree in name order with no count; on, it adds `1: 1st Squad 6`, `2: Alpha Team 4`, `2: Bravo Team 1` and
     `1: 2nd Squad 1` under `2nd Platoon 9`. Reports → Availability → `Group` offers `2nd Platoon`, `Alpha` and `Bravo` (`Group: 3`). With `Display` → `Show

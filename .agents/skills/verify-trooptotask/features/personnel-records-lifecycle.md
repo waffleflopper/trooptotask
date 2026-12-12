@@ -21,11 +21,17 @@ covers:
   - src/features/personnel/governanceDeletion.server.ts
   - src/features/personnel/utils/archivePersonnel.ts
   - src/features/personnel/utils/bulkArchivePersonnel.ts
+  - src/features/personnel/utils/archiveUndo.ts
+  - src/features/personnel/archiveUndoToken.server.ts
+  - src/features/personnel/components/roster/**
+  - src/features/personnel/import/**
   - src/routes/org/[orgId]/personnel/*
   - src/routes/org/[orgId]/personnel/import/**
   - src/routes/org/[orgId]/personnel/[personnelSlug]/+layout*
   - src/routes/org/[orgId]/personnel/[personnelSlug]/data-sheet/**
   - src/routes/org/[orgId]/settings/archives/**
+  - src/features/organization/archivedPersonnelState.svelte.ts
+  - src/features/organization/archivesSettings*
   - src/lib/server/adapters/settings/settingsArchives.server.ts
   - src/features/organization/archiveCountdown.ts
   - src/routes/org/[orgId]/api/personnel/+server.ts
@@ -213,8 +219,8 @@ the probe read the same IDs and compare explicit submitted fields. `$V rows pers
    without a saved row. Duplicate names are supported: a deliberate second create may get another ID and distinct slug;
    create/import are not same-ID upserts.
 2. **Roster and detail edits:** Edit that created row from the roster. Change Duty Role and dates, save and reload; ID
-   and Organization remain unchanged. Cancel another draft and require unchanged storage. Open Details → Data sheet →
-   Edit, change last name to `MapRenamed<tag>`, select Bravo and Save changes. Require the same Person ID, Bravo Group
+   and Organization remain unchanged. Cancel another draft and require unchanged storage. Open the record (`Open record`), choose the
+   `Data sheet` tab, then Edit, change last name to `MapRenamed<tag>`, select Bravo and Save changes. Require the same Person ID, Bravo Group
    ID, new name/slug and navigation to the new detail URL; reload that URL. Arm a `personnel/PERSON_ID/data-sheet`
    failure before a later save: retain entered values and useful error (shown in the record header beside
    `Save changes`, with focus moved to it, or on the first named field when the server names one), compare unchanged
@@ -656,7 +662,7 @@ across every edit. A save keeps the stored slug unless it changes the first or l
 it. Do not change original fixture records merely to populate the detail screen. Record native interactions separately
 from authenticated HTTP/provider checks and lower-level deferred/rejected-lane tests.
 
-1. **Header and readiness sources:** As orgOwner, open the dedicated Person's Details and reload. Capture the record
+1. **Header and readiness sources:** As orgOwner, open the dedicated Person's record (`Open record`) and reload. Capture the record
    header (Group and duty role eyebrow, `RANK FIRST LAST` title, MOS badge and title, time in service and grade against
    the viewer's day, and today's availability pill), the settled Overview ([Personnel Overview](personnel-overview.md))
    and Readiness tab, and navigation through Overview, Readiness, Log, Files, Data sheet and Archived, including a
@@ -673,7 +679,7 @@ from authenticated HTTP/provider checks and lower-level deferred/rejected-lane t
    Critical Tasks retain their authorized Person callbacks. Streamed loading/rejection and provider failures require
    focused callback/component proof when no browser selector reaches that server read; record those paths as
    lower-level-only rather than a native fault pass.
-2. **Data sheet save, cancel, error and retry:** Open Details → Data sheet and read every section (an empty value reads
+2. **Data sheet save, cancel, error and retry:** Choose the `Data sheet` tab and read every section (an empty value reads
    `Not set`; the footer names the last saver). Choose Edit in the header: the tab becomes one form, the other tabs dim,
    and the header shows `N unsaved changes`, Cancel and Save changes. Fill known synthetic values for blood type, BASD,
    date of rank, marital status, dependents, children (one `Name, age` and one name without age), civilian/military

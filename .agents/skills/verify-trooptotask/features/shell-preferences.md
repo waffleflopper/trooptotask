@@ -206,7 +206,7 @@ distinct from ordinary UI or authorization proof.
     Confirm expanded/mobile links do not leave an invisible tooltip intercepting Escape; collapsed desktop links still
     show their tooltips. Repeat the shared drawer behavior on an admitted Platform page because it uses the same Sidebar
     primitive.
-12. Open Leave Organization as a nonowner, enter YES and cancel without dispatching. Open it again then replace
+12. Open Leave Unit as a nonowner, enter YES and cancel without dispatching. Open it again then replace
     Organization through native history; old confirmation cannot remain armed. Open What's New manually, close and
     reload to check the account's last-seen behavior. Keep auto-open timing after Dashboard readiness and failures of
     optional storage distinct from persisted provider state. These paths share the shell's scope; no pathname key or
@@ -224,7 +224,7 @@ distinct from ordinary UI or authorization proof.
     or Space on the card opens it with focus on Account, the arrows wrap, Home and End jump, and Escape closes it with
     focus back on the card. With the sidebar collapsed the card shows initials and the menu opens to its side. Account
     opens `/org/ORG/account/profile` inside the frame with the card marked current and the breadcrumb
-    `Account › Profile`; the account nav holds only Profile and Sign-in & security, with Sign out below them. From the
+    `Account › Profile`; the account nav holds Profile, Sign-in & security, Notifications and Feedback, with Sign out below them. From the
     menu, What's new opens the dialog with its title, keeps focus inside, and Got it closes it with focus returned to
     the card. Send feedback opens its dialog; Tab through Category and Message, and Cancel with focus returned to the
     card. At 390x844 the account nav becomes tabs with only a Sign out row under them; open Toggle Sidebar and choose
@@ -249,7 +249,7 @@ distinct from ordinary UI or authorization proof.
 15. **Overlay layering.** What's new and Send feedback open from the account menu inside the drawer, so their dialog
     must be the top, interactive layer over the open drawer: record `elementFromPoint` at Cancel's centre and close with
     focus back on the card. Leave unit opens from the Profile page. As a non-owner (`viewer`), load Account → Profile at
-    1280x800 and resize to 390x844 without reloading. Choose Leave unit: the Leave Organization dialog must be the top,
+    1280x800 and resize to 390x844 without reloading. Choose Leave unit: the Leave Unit dialog must be the top,
     interactive layer. Record `elementFromPoint` at Cancel's centre with read-only `evaluate_script`; a native Cancel
     click must close it and return focus to Leave unit. Then run `$V seed communications` and reload. The announcement
     banner must draw below the open drawer at 390 and below a dialog's overlay at 1280, including What's New's top edge

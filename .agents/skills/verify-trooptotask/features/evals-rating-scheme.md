@@ -259,7 +259,7 @@ the Personnel-only denied actor and `orgOwner` for direct deletion.
        `Add Entry`. Sections (`Rated Soldier`, `Evaluation`, `Rating period`, `Rating chain`, `Workflow` on an existing
        entry, then Notes) are divided by rules. The Report trigger reads the code and label (`AN · Annual`). Editing a row shows `Edit entry · SR <name>`, the rated Soldier as the title
        (`SPC Able, Synthetic`), a tone dot with `Thru 20 Oct 2026 · 5 days past` (an entry due in 15 days reads
-       `Thru in 15 days`), and a `Delete entry` link only for an actor who may delete. The link opens
+       `Thru in 15 days`), and a `Delete entry` button only for an actor who may delete. The button opens
        `Delete this entry?`; confirming submits the approval request and closes the sheet
 
    - ID: E4 - Screen and control: Rating chain comboboxes and failed save - How to reach it: Open an entry, `Rater`,

@@ -28,10 +28,11 @@ while preserving custom closures and the other Organization's days.
   row that expands to its days; a run that crosses a month shows each month's part in that month.
 - `closure-range`: the `New closure` composer turns a name, a first and last day and `Skip weekends` into the dates it
   saves, previews them in a Days-lane week strip and saves them with `Add N days`. A last day before the first marks
-  `Last day` invalid and described by the error; Cancel and a save return focus to `New closure`.
+  both `First day` and `Last day` invalid and described by the error; Cancel and a save return focus to `New closure`.
 - `closure-overlap`: dates that already hold a day are skipped, both in the preview count and on the server, and the
   result names any day the server found that the preview did not.
-- `closure-day-edit`: a day inside a range keeps its own `Edit` and `Remove`.
+- `closure-day-edit`: a day inside a range keeps its own `Edit` and `Remove`. The `Edit Closure` dialog ignores Escape
+  and outside clicks and hides its Close button while its name or type is changed; `Cancel` still closes it.
 - `closure-failed-save`: a denied add keeps the draft open with the access reason; a denied edit keeps the edit open; a
   held add is busy; a failed or lost command reports that it couldn't confirm and shows the saved days.
 - `closure-days-lane`: the Calendar month's `Days` lane shows a new closure without a reload.
@@ -47,10 +48,12 @@ With Organization-wide Calendar configuration access, choose `Calendar`, then `S
 then `Holidays & closures`. The toolbar's `New closure` opens the composer above the `Federal holidays` card (beside the
 list from 1280 px, above it when narrow). A day row reads its day number, weekday, name and a `Federal` or `Closure`
 badge, with `More actions for <name>, <Ddd, Mmm D>` → `Edit` or `Remove`. A range row (always within one month) reads
-`21–24`, `MON – THU · 4 DAYS` and the name; it is a button named `<name>, N days from <first> to <last>` that expands to
+`21–24`, `Mon – Thu · 4 days` and the name; it is a button named `<name>, N days from <first> to <last>` that expands to
 its days. Months before the viewer's current month sit behind one `January – <month> · N past days` disclosure; a past
 year collapses entirely and a future year collapses nothing. The Calendar month grid shows a closure in its `Days` lane
 under the date headers (read as `<name>, closure, <range>`) and tints the date's cells with the name as their title.
+Weekday and range text (`Fri`, `Mon – Thu · 4 days`) and month headings are mixed case in source and shown upper-case by
+CSS, so a screenshot reads `FRI` or `NOVEMBER` where the accessibility snapshot may not.
 
 ## Driving it with verify:app
 
@@ -66,8 +69,12 @@ Preconditions: `$V actor calendarConfigure calendar/settings` returns `PAGE`; `r
 visible **Toggle theme** for light. `$V fixture` gives `closureA` (`Verification Unit Closure`, 2026-09-15), `closureB`
 (B's `Foreign Private Closure`, same date) and `holidayCustom` (A's `Verification Custom Holiday`, 2026-09-18). Record
 the browser's local day with `evaluate_script` (`() => new Date().toLocaleDateString('en-CA')`); the composer's default
-dates and the past-month collapse follow it. The steps below use November and December 2026 and assume a browser day in
-October 2026; on a later day choose dates in a later future month and keep the same weekday shapes. Use unique names.
+dates and the past-month collapse follow it. The fixture dates (September 2026) are fixed in
+`scripts/verification/fixtures.mjs`; the journey dates are not. The steps below were written for a browser day in October
+2026 and use November and December 2026 as the next two months. On any later day, shift every journey date to the two
+months after the browser's current month and keep the same weekday shapes (a two-week Monday–Friday range around one
+taken Friday; for 3a, the last day of the previous month to the first weekday of the current one); the year select and
+the past-month disclosure then follow the current year and month. Use unique names.
 Capture Settings and `$V rows special_days orgA name <name>` before each mutation and restore grants even after an
 unsuccessful request.
 
@@ -82,11 +89,11 @@ unsuccessful request.
    `Add 0 days` stays disabled. Picking a first day after the last moves the last day with it. Clicking a picker's
    selected day keeps it and closes the picker, and the button's day count does not change. Pick a last day before the
    first (for example Oct 10 with the first day Oct 17): the hint reads `End date must be on or after the start date.`,
-   `Add 0 days` stays disabled, and the snapshot marks `Last day` invalid with that message as its description; picking
-   a later last day clears both. Fill `Name` with
+   `Add 0 days` stays disabled, and the snapshot marks both `First day` and `Last day` invalid with that message as
+   their description; picking a later last day clears them. Fill `Name` with
    `Verification DONSA <tag>`, set both days to Friday 2026-11-27 and capture the `On the calendar` week strip: November
    22–28 with the new name in its `Days` row. Click `Add 1 day`. The toast reads `Added 1 day`, the composer closes with
-   focus back on `New closure`, and `November` lists `27 FRI Verification DONSA <tag>` with `Closure`.
+   focus back on `New closure`, and `November` lists `27 Fri Verification DONSA <tag>` with `Closure`.
    `$V rows special_days orgA name 'Verification DONSA <tag>'` shows one `org-closure` on 2026-11-27. Reload and confirm
    the row. Open `New closure` again and click `Cancel` (an empty draft closes at once): focus returns to `New closure`.
 3. **Range, skip weekends and overlap.** `New closure` again. Name `Verification Block Leave <tag>`, first day Monday
@@ -98,15 +105,15 @@ unsuccessful request.
    `$V network arm-observe $PAGE special-days`, click `Add 9 days` and require one `POST` whose body carries
    `action: 'addClosureDays'` and the ten requested dates, answered `200` with nine `created` rows. The toast reads
    `Added 9 days`. `$V rows special_days orgA name 'Verification Block Leave <tag>'` shows nine rows, one per weekday
-   except the 27th, and the DONSA row keeps its ID. `November` now reads a `23–26` range (`MON – THU · 4 DAYS`),
-   `27 FRI Verification DONSA <tag>`, and `30 MON Verification Block Leave <tag>` alone, because a range stays within
-   its month; `December` starts with a `1–4` range (`TUE – FRI · 4 DAYS`). The DONSA weekday splits the November run,
+   except the 27th, and the DONSA row keeps its ID. `November` now reads a `23–26` range (`Mon – Thu · 4 days`),
+   `27 Fri Verification DONSA <tag>`, and `30 Mon Verification Block Leave <tag>` alone, because a range stays within
+   its month; `December` starts with a `1–4` range (`Tue – Fri · 4 days`). The DONSA weekday splits the November run,
    and a run without a taken weekday still reads as one row per month, such as `23–30` in November. Restore the
    observer. 3a. **Month boundary.** With a browser day in October 2026, `New closure`, name
    `Verification Month Edge <tag>`, first day Wednesday 2026-09-30, last day Thursday 2026-10-01, `Skip weekends` on
    (`Add 2 days`). Save. `$V rows` shows two rows. `October`, the current month, lists
-   `1 THU Verification Month Edge <tag>` as its own row; the `January – September` disclosure grew by one day and,
-   expanded, lists `30 WED Verification Month Edge <tag>` under `September`. No range row appears, and October's day is
+   `1 Thu Verification Month Edge <tag>` as its own row; the `January – September` disclosure grew by one day and,
+   expanded, lists `30 Wed Verification Month Edge <tag>` under `September`. No range row appears, and October's day is
    not hidden behind the disclosure. Remove both days through their row actions.
 4. **Server skip.** Open a second tab with the actor's `browserContext` on `calendar/settings` → `Holidays & closures`.
    On page 1 open `New closure`, name `Verification Stand-down <tag>`, days Monday 2026-12-07 to Wednesday 2026-12-09
@@ -136,7 +143,8 @@ unsuccessful request.
 8. **Failed edit.** Open `More actions for Verification DONSA <tag>, Fri, Nov 27` → `Edit`, fill a different name and
    run `$V calendar-grant calendarConfigure view` while the dialog stays open. Click `Save Changes`. Require the denied
    `PUT` `403`, the same access toast, the retained dialog and draft, and readback showing the old name under the same
-   ID. Restore the grant, Cancel, then edit and save normally and confirm the new name under the same ID, date and
+   ID. While the draft differs from the saved day, Escape and an outside click leave `Edit Closure` open and it shows no
+   Close button. Restore the grant, Cancel, then edit and save normally and confirm the new name under the same ID, date and
    `org-closure` type.
 9. **Held add.** Open `New closure`, name `Verification Held <tag>` on a free December weekday, arm
    `$V network arm-hold $PAGE special-days` and click `Add 1 day`, then press Enter. While held, `Add 1 day` shows a

@@ -17,6 +17,10 @@ covers:
   - src/features/notifications/components/AnnouncementBanner*.svelte
   - src/features/app-shell/components/WhatsNewModal.svelte
   - src/features/platform-admin/components/inbox/FeedbackDetail.svelte
+  - src/features/platform-admin/components/announcements/**
+  - src/features/app-shell/components/AppShell.svelte
+  - src/features/app-shell/appShellProvider.server.ts
+  - src/features/app-shell/components/AppShellHeader.svelte
 ---
 
 # Platform announcements, What's New and Feedback support
@@ -46,7 +50,7 @@ is refused.
 Sign in to the internal admin workspace at `/admin`. Use Inbox, Activity and Announcements in its sidebar. Announcements
 has two tabs, Banners and What's New. On Banners, complete the New banner composer (Title, Message, Type, Ends) above
 its live preview and choose Publish to all users. Turn off or Turn on changes a banner's member visibility, and Live now
-and Ended list the banners. Delete asks for confirmation in an in-app dialog naming the banner. Each banner reads how
+and Ended list the banners; a turned-off banner moves to Ended with an `Off` badge. Delete asks for confirmation in an in-app dialog naming the banner. Each banner reads how
 many accounts dismissed it. Both tabs use the full panel width: the composer sits beside Live now and Ended, and the
 entries list beside the editor. On What's New, New entry or a list row opens the editor (`?entry=` in the address); Save
 draft keeps it hidden, Publish shows it to members, and any entry can be deleted. Members open What's new from the

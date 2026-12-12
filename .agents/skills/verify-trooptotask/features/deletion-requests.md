@@ -40,8 +40,10 @@ Choose an Organization and open **Personnel**, **Training** or **Evaluations**. 
 ordinary operator. A reviewer opens **Settings → Approvals**, checks the kind, description and requester (a Personnel request's card is labelled Archive and names the person once, never
 "Archive Archive …"), then **Approve
 archive** (Personnel), **Approve delete** (other kinds) or **Deny**. Deny opens a reason field under the row. Reload and
-revisit the source to confirm the effect. Cancellation and retained Training type/counseling submission use the
-authenticated HTTP interface; they have no visible UI.
+revisit the source to confirm the effect. A Personnel archive request's toast (`1 archival request submitted for admin
+approval`) carries `Undo`, which withdraws it (`1 archival request withdrawn`; the request row reads `cancelled`). Other
+cancellation and retained Training type/counseling submission use the authenticated HTTP interface; they have no
+visible UI.
 
 ## Driving it with verify:app
 

@@ -75,13 +75,14 @@ readback.
    IDs. A restored authenticated page from browser cache is not an authoritative protected read.
 7. After completing that actor's other journeys, keep `calendarSwitch` signed in on A and open a separate ordinary
    `orgOwner` session at `settings/members`. Save its exact A membership row and the historical A Calendar rows through
-   `rows`. Match the known synthetic member's exact user ID and rendered membership ID before using the visible Remove
-   action. If its email is absent, the row shows a shortened user ID; confirm the hidden form's exact membership ID with
-   read-only DOM inspection. Save the confirmation dialog, then click `Remove member`. Confirm that only its A
-   membership disappears. From the already-authenticated member page, send the next ordinary A range request and reload
-   A. Expect a settled denial without protected A IDs or labels. An ordinary B range request must still return only
-   known B IDs. Compare the historical A rows before and after. This normal UI removal persists until owned disposal; do
-   not claim restoration of the deleted membership or use an invitation to restore it.
+   `rows`. Match the known synthetic member's exact user ID and membership ID before removing it. The row names the
+   member by name, else email, else a shortened user ID. The hidden remove form's membership ID stays empty until
+   submit, so confirm the row's `data-member-actions` membership ID with read-only DOM inspection. Choose **Remove** from
+   that row's `More actions for <name>` menu. Save the `Remove <name> from <unit>?` dialog, then click `Remove member`.
+   Confirm that only its A membership disappears. From the already-authenticated member page, send the next ordinary A
+   range request and reload A. Expect a settled denial without protected A IDs or labels. An ordinary B range request
+   must still return only known B IDs. Compare the historical A rows before and after. This normal UI removal persists
+   until owned disposal; do not claim restoration of the deleted membership or use an invitation to restore it.
 8. For shared workspace hydration changes, verify allowed → denied → allowed navigation. Start `ictViewer` on denied
    Personnel, enter **Critical Tasks** through its visible sidebar link, and confirm Able, Baker and Unassigned with their known
    readiness. Use native browser Back to Personnel, confirm **Access Restricted** without roster rows, then re-enter

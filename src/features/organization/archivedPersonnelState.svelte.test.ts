@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { SettingsArchivesSectionData } from './settingsSectionTypes';
-import { createSettingsArchivedPersonnelState } from './settingsWorkspaceState.svelte';
+import type { SettingsArchivesSectionData } from './archivesSettings';
+import { createSettingsArchivedPersonnelState } from './archivedPersonnelState.svelte';
 
 type SettingsStateTestData = {
 	sections: {

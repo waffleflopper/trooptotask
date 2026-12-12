@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/sv
 import type { ComponentProps } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LossCandidate } from '$features/personnel/contracts';
-import type { GroupReadiness, PoliciesSettingsData } from '../policiesSettings';
+import type { GroupReadiness, PoliciesSettingsData } from '$features/personnel/contracts';
 import Page from './+page.svelte';
 
 const feedback = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));

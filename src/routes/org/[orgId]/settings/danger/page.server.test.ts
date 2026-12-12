@@ -43,9 +43,9 @@ vi.mock('$lib/server/adapters/requestContexts.server', async () => {
 	};
 });
 
-vi.mock('../settingsRequestContexts.server', async () => {
-	const actual = await vi.importActual<typeof import('../settingsRequestContexts.server')>(
-		'../settingsRequestContexts.server'
+vi.mock('$lib/server/adapters/settings/settingsRequestContexts.server', async () => {
+	const actual = await vi.importActual<typeof import('$lib/server/adapters/settings/settingsRequestContexts.server')>(
+		'$lib/server/adapters/settings/settingsRequestContexts.server'
 	);
 	return {
 		...actual,

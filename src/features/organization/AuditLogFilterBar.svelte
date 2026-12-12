@@ -7,8 +7,8 @@
 	import * as Combobox from '$lib/components/ui/combobox';
 	import { DatePicker } from '$lib/components/ui/date-picker';
 	import { Skeleton } from '$lib/components/ui/skeleton';
-	import type { LogsFilterOptions } from '../settingsSectionTypes';
-	import { auditKindOptions } from './auditLogEntries';
+	import type { LogsFilterOptions } from './logsSettingsTypes';
+	import { auditKindOptions } from '$lib/audit/auditLogEntries';
 
 	let { filters, options }: { filters: AuditLogFilters; options: Promise<LogsFilterOptions> } = $props();
 

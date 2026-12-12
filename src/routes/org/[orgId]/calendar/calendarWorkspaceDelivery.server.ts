@@ -23,6 +23,7 @@ import type { AssignmentType, DailyAssignment } from '$features/calendar/contrac
 import { withCalendarTiming } from '$features/calendar/index.server';
 import { CALENDAR_ANCHOR_COOKIE, resolveCalendarAnchorDate } from '$features/calendar/index.server';
 import { initialCalendarCoverage } from '$features/calendar/index.server';
+import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { formatDate } from '$lib/utils/dates';
 import { readConfirmedChangeCookies, type ConfirmedChangesByTab } from '$lib/stores/core';
 
@@ -73,7 +74,8 @@ function createSpecialDaysCatalogRange(anchorDate: Date, today: Date): CalendarD
 }
 
 export async function streamCalendarWorkspaceBootstrap(
-	context: FeatureLaneWorkspaceRequestContext
+	context: FeatureLaneWorkspaceRequestContext,
+	{ openingEvents = false }: { openingEvents?: boolean } = {}
 ): Promise<CalendarWorkspaceRouteData> {
 	const deferred = await loadWithRequest(context.request, {
 		context: createRequestCalendarWorkspaceContext,
@@ -89,7 +91,8 @@ export async function streamCalendarWorkspaceBootstrap(
 					fetchCalendarBootstrap(ctx, {
 						...assignments,
 						availabilityRange: availability,
-						specialDaysRange: createSpecialDaysCatalogRange(anchorDate, today)
+						specialDaysRange: createSpecialDaysCatalogRange(anchorDate, today),
+						...(openingEvents && { today: viewerToday(context.cookies) })
 					}),
 					getActiveOnboardingPersonnelIds(ctx)
 				]);

@@ -24,8 +24,8 @@
 	import * as Field from '$lib/components/ui/field/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import * as NativeSelect from '$lib/components/ui/native-select/index.js';
-	import type { SettingsRankCatalogRow, SettingsRanksSectionData } from './settingsSectionTypes';
-	import { RANK_LANE_ORDER, rankInUse, rankSentence } from './ranksCatalog';
+	import type { SettingsRankCatalogRow, SettingsRanksSectionData } from '../../ranksSettingsTypes';
+	import { RANK_LANE_ORDER, rankInUse, rankSentence } from '../../ranksCatalog';
 
 	type RankErrorField = 'code' | 'label' | 'sortOrder';
 	export type OpenEditor = { kind: 'new' } | { kind: 'rank'; code: string } | null;

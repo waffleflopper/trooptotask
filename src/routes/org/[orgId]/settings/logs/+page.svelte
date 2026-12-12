@@ -2,9 +2,9 @@
 	import { SettingsPageHeader, SettingsSkeleton } from '$features/organization';
 	import WorkspaceLoadError from '../../WorkspaceLoadError.svelte';
 	import type { PageProps } from './$types';
-	import type { LogsFilterOptions, LogsSettingsData } from '../settingsSectionTypes';
-	import AuditLogFilterBar from './AuditLogFilterBar.svelte';
-	import AuditLogTable from './AuditLogTable.svelte';
+	import type { LogsFilterOptions, LogsSettingsData } from '$features/organization/contracts';
+	import AuditLogFilterBar from '$features/organization/AuditLogFilterBar.svelte';
+	import AuditLogTable from '$features/organization/AuditLogTable.svelte';
 
 	type LogsPageProps = PageProps & {
 		data: PageProps['data'] & {

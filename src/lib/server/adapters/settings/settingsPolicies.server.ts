@@ -8,7 +8,7 @@ import {
 	DEFAULT_TRAINING_READINESS_GOAL_PERCENT,
 	type OrganizationSettingsReader
 } from '$features/organization/contracts';
-import type { GroupReadiness, PoliciesSettingsData } from './policiesSettings';
+import type { GroupReadiness, PoliciesSettingsData } from '$features/personnel/contracts';
 
 export interface PoliciesSettingsPorts {
 	auth: { orgId: string };

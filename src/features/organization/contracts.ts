@@ -113,3 +113,6 @@ export * from './setup/model';
 export * from './setup/entry';
 export * from './setup/hasData';
 export type { SetupTeamData } from './setup/teamTypes';
+export { ARCHIVED_PEOPLE_DEPENDENCY } from './archivesSettings';
+export type { SettingsArchivedPersonnelRow, SettingsArchivesSectionData } from './archivesSettings';
+export type { LogsFilterOptions, LogsSettingsData } from './logsSettingsTypes';

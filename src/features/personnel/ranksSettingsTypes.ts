@@ -1,33 +1,6 @@
-import type { RankCategory, RankPayGrade, RankService, RankState } from '$features/personnel/contracts';
-import type { AuditLogFilters } from '$lib/audit/auditLogFilters';
-import type { AuditLogQueryResult } from '$lib/audit/contracts';
-import type { OrganizationRankCatalogReferenceSummary } from '$features/personnel/contracts';
+import type { RankCategory, RankPayGrade, RankService, RankState } from './rankCatalog';
+import type { OrganizationRankCatalogReferenceSummary } from './rankCatalogContracts';
 
-export type SettingsArchivedPersonnelRow = {
-	id: string;
-	rank: string;
-	firstName: string;
-	lastName: string;
-	mos: string | null;
-	groupName: string | null;
-	archivedAt: string;
-	groupId: string | null;
-	displayName: string;
-	exportFileStem: string;
-};
-
-export type SettingsArchivesSectionData = {
-	rows: SettingsArchivedPersonnelRow[];
-	retention: {
-		months: number;
-		purgeSummary: string;
-	};
-	commands: {
-		canRestore: boolean;
-		canExport: boolean;
-		canPermanentlyDelete: boolean;
-	};
-};
 export type SettingsRankOption<Value extends string> = {
 	value: Value;
 	label: string;
@@ -86,16 +59,3 @@ export type RanksSettingsData = {
 		ranks: SettingsRanksSectionData;
 	};
 };
-
-export interface LogsSettingsData {
-	auditLog: Promise<AuditLogQueryResult>;
-	filters: AuditLogFilters;
-	timeZone: string;
-	today: string;
-}
-
-export interface LogsFilterOptions {
-	people: { id: string; label: string; archived: boolean }[];
-	members: { userId: string; label: string }[];
-	actions: string[];
-}

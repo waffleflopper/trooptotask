@@ -54,6 +54,7 @@ export interface CalendarRangeQueryInput extends CalendarQueryInput {
 export interface CalendarBootstrapQueryInput extends CalendarQueryInput {
 	availabilityRange?: CalendarDateRange;
 	specialDaysRange?: CalendarDateRange;
+	today?: string;
 }
 
 function observeEarlyRejection(read: Promise<unknown>): void {
@@ -141,6 +142,10 @@ export async function fetchCalendarBootstrap(
 	observeEarlyRejection(availabilityEntries);
 	observeEarlyRejection(specialDays);
 	observeEarlyRejection(dailyAssignments);
+	const projection =
+		input.today === undefined || ctx.disabledFeatures?.includes('eventsAndTaskings')
+			? undefined
+			: readCalendarProjection(requireProjectionPorts(ctx), { rangeStart, rangeEnd }, input.today);
 
 	const [assignmentTypes, pinnedGroups, personnel, groups, statusTypes, lossWarningWindowDays] = await Promise.all([
 		listAssignmentTypes(ctx.calendarCatalogs),
@@ -164,6 +169,7 @@ export async function fetchCalendarBootstrap(
 		personnel,
 		groups,
 		statusTypes,
-		lossWarningWindowDays
+		lossWarningWindowDays,
+		projection
 	};
 }

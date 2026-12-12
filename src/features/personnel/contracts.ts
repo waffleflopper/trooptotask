@@ -641,3 +641,11 @@ export const rosterSignalsRequestSchema = z.object({
 	personnelIds: z.array(uuidSchema).min(1).max(ROSTER_SIGNAL_BATCH_LIMIT)
 });
 export type RosterSignalsRequest = z.infer<typeof rosterSignalsRequestSchema>;
+export type {
+	RanksSettingsData,
+	SettingsRankCatalogRow,
+	SettingsRankOption,
+	SettingsRankServicePackOption,
+	SettingsRanksSectionData
+} from './ranksSettingsTypes';
+export type { GroupReadiness, PoliciesSettingsData } from './policiesSettings';

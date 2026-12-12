@@ -23,12 +23,12 @@
 		rejectedRequestMessage,
 		settleOnlyWithinOrganizationLifetime
 	} from '$lib/stores/core';
-	import { createSettingsArchivedPersonnelState } from '../settingsWorkspaceState.svelte';
+	import { createSettingsArchivedPersonnelState } from '$features/organization/archivedPersonnelState.svelte';
 	import { nextCleanupRun } from '$lib/utils/retentionCutoff';
-	import { deletionCountdown } from '../archiveCountdown';
-	import { ARCHIVED_PEOPLE_DEPENDENCY } from '../settingsDependencies';
-	import { formatRosterDate, pluralize } from '../settingsWorkspaceFormatters';
-	import type { SettingsArchivedPersonnelRow } from '../settingsSectionTypes';
+	import { deletionCountdown } from '$features/organization/archiveCountdown';
+	import { ARCHIVED_PEOPLE_DEPENDENCY } from '$features/organization/contracts';
+	import { formatRosterDate, pluralize } from '$features/organization/archivesSettingsFormatters';
+	import type { SettingsArchivedPersonnelRow } from '$features/organization/contracts';
 
 	let { data }: PageProps = $props();
 

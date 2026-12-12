@@ -1,5 +1,5 @@
-import { AUDIT_KINDS, batchSentence, catalogSentence } from '$lib/audit/catalog';
-import type { AuditLogEntry } from '$lib/audit/contracts';
+import { AUDIT_KINDS, batchSentence, catalogSentence } from './catalog';
+import type { AuditLogEntry } from './contracts';
 import { requestSubject } from '$lib/utils/requestSubject';
 import { formatDayMonth, localDateIn } from '$lib/utils/dates';
 

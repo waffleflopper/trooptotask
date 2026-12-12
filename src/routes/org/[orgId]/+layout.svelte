@@ -8,7 +8,7 @@
 	import { invalidate } from '$app/navigation';
 	import { findDisabledFeatureRoute } from '$lib/access/featureSwitches';
 	import WorkspaceFeatureOff from './WorkspaceFeatureOff.svelte';
-	import { rememberLastOrganization } from '$features/organization';
+	import { rememberLastOrganization } from '$features/organization/lastOrganization';
 	let { children, data } = $props();
 	let appShell = $state<ReturnType<typeof AppShell>>();
 	const readyShell = $derived(data.shell.kind === 'ready' ? data.shell : null);

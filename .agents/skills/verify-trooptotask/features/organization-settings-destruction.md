@@ -2,17 +2,17 @@
 area: organization
 covers:
   - src/routes/org/[orgId]/settings/general/**
-  - src/routes/org/[orgId]/settings/settingsGeneral*
+  - src/lib/server/adapters/settings/settingsGeneral*
   - src/features/organization/GeneralSettingsPage.svelte
   - src/features/organization/generalSettings*
   - src/routes/org/[orgId]/settings/policies/**
-  - src/routes/org/[orgId]/settings/settingsPolicies*
-  - src/routes/org/[orgId]/settings/PoliciesSettingsPage.svelte
-  - src/routes/org/[orgId]/settings/policiesSettings.ts
+  - src/lib/server/adapters/settings/settingsPolicies*
+  - src/features/personnel/components/policies/PoliciesSettingsPage.svelte
+  - src/features/personnel/policiesSettings.ts
   - src/features/organization/policy*
   - src/routes/org/[orgId]/api/organization/settings/**
   - src/routes/org/[orgId]/settings/danger/**
-  - src/routes/org/[orgId]/settings/settingsDanger*
+  - src/lib/server/adapters/settings/settingsDanger*
   - src/features/organization/DangerSettingsPage.svelte
   - src/features/organization/dangerSettingsTypes.ts
   - src/routes/org/[orgId]/api/export/**

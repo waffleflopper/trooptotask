@@ -1,8 +1,8 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { loadOrganizationRankCatalog } from '$features/personnel/index.server';
 import {
-	createInMemoryTrainingCatalogPersistence,
-	createInMemoryTrainingCompletionPersistence
+	createUncheckedTrainingCatalogStorage,
+	createUncheckedTrainingCompletionStorage
 } from '$features/training/server/inMemoryTrainingPersistence.test-support.server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Cookies } from '@sveltejs/kit';
@@ -51,8 +51,8 @@ const { findManyMock, listRosterCandidatesMock, loadWithRequestMock, mockCtx } =
 			loadRankCatalog: undefined as unknown as () => Promise<
 				import('$features/personnel/contracts').RankCatalogEntry[]
 			>,
-			trainingCatalog: undefined as unknown as ReturnType<typeof createInMemoryTrainingCatalogPersistence>,
-			trainingCompletions: undefined as unknown as ReturnType<typeof createInMemoryTrainingCompletionPersistence>,
+			trainingCatalog: undefined as unknown as ReturnType<typeof createUncheckedTrainingCatalogStorage>,
+			trainingCompletions: undefined as unknown as ReturnType<typeof createUncheckedTrainingCompletionStorage>,
 			groups: undefined as unknown as Pick<GroupPersistence, 'listCatalog'>,
 			selfPins: undefined as unknown as Pick<SelfPinPersistence, 'listGroupIds'>,
 			personnelTrainingRoster: undefined as unknown as PersonnelTrainingRosterPort,
@@ -94,8 +94,8 @@ describe('streamTrainingWorkspaceBootstrap', () => {
 		store.findMany = findManyMock;
 		mockCtx.rankCatalog = createTestRankCatalogPersistence(store, mockCtx.auth.orgId);
 		mockCtx.loadRankCatalog = () => loadOrganizationRankCatalog(mockCtx as never, { authorization: 'training-view' });
-		mockCtx.trainingCatalog = createInMemoryTrainingCatalogPersistence(store, mockCtx.auth.orgId);
-		mockCtx.trainingCompletions = createInMemoryTrainingCompletionPersistence(store, mockCtx.auth.orgId);
+		mockCtx.trainingCatalog = createUncheckedTrainingCatalogStorage(store, mockCtx.auth.orgId);
+		mockCtx.trainingCompletions = createUncheckedTrainingCompletionStorage(store, mockCtx.auth.orgId);
 		mockCtx.groups = createInMemoryGroupPersistence(store, mockCtx.auth.orgId, mockCtx.auth.scopeSet);
 		mockCtx.selfPins = createInMemorySelfPinPersistence(store, mockCtx.auth.orgId, mockCtx.auth.userId);
 		mockCtx.personnelTrainingRoster = {

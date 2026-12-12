@@ -106,6 +106,21 @@ async function completionOrganization() {
 			const [id] = await seedRecords([[personnelId, trainingTypeId]], fields);
 			return id;
 		},
+		async seedManyHistory(personnelId: string, trainingTypeIds: string[]) {
+			const saved = await must(
+				db.service
+					.from('personnel_training_history')
+					.insert(
+						trainingTypeIds.map((training_type_id) => ({
+							organization_id: orgId,
+							personnel_id: personnelId,
+							training_type_id
+						}))
+					)
+					.select('id')
+			);
+			return saved.map(({ id }) => id);
+		},
 		async seedHistory(personnelId: string, trainingTypeId: string, fields: RecordFields = {}) {
 			const { id } = await must(
 				db.service
@@ -363,9 +378,11 @@ describe('Training records in Postgres', () => {
 			const ids = await org.seedRecords(pairs, { notes: 'Seeded' });
 
 			const listed = await completions.listCompletions();
+			const referenced = await completions.listPairReferences(people, types);
 
 			expect(listed).toHaveLength(1071);
 			expect(listed.map((row) => row.id)).toEqual([...ids].sort());
+			expect(referenced.map((row) => row.id)).toEqual([...ids].sort());
 			expect(listed[0]).toEqual({
 				id: listed[0].id,
 				personnelId: expect.any(String),
@@ -375,6 +392,23 @@ describe('Training records in Postgres', () => {
 				notes: 'Seeded',
 				certificateUrl: null
 			});
+		});
+
+		it('lists every record and history entry of one Person past one page', async () => {
+			const org = await completionOrganization();
+			const completions = await org.completions('view');
+			const person = await org.addPerson('Busy');
+			const types = await org.addTypes(1001);
+			const ids = await org.seedRecords(types.map((type): [string, string] => [person, type]));
+			const historyIds = await org.seedManyHistory(person, types);
+
+			const records = await completions.listPersonCompletions(person);
+			const exported = await completions.listPersonExportFacts(person);
+			const history = await completions.listPersonHistory(person);
+
+			expect(records.map((row) => row.id)).toEqual([...ids].sort());
+			expect(exported.map((fact) => fact.trainingTypeId).sort()).toEqual([...types].sort());
+			expect(history.map((entry) => entry.id)).toEqual([...historyIds].sort());
 		});
 
 		it('lists the readiness facts of the people and types in scope, however many, and no others', async () => {
@@ -579,10 +613,12 @@ describe('Training records in Postgres', () => {
 			const completions = await org.completions('operate');
 			const person = await org.addPerson('Person');
 			const [fresh, existing] = await org.addTypes(2);
+			const certificate = `${org.orgId}/personnel/${person}/training-certificates/range.pdf`;
 			const id = await org.seedRecord(person, existing, {
 				completion_date: '2026-01-01',
 				expiration_date: '2027-01-01',
-				notes: 'Was'
+				notes: 'Was',
+				certificate_url: certificate
 			});
 			const touch = '2026-06-01T12:00:00.000Z';
 
@@ -609,8 +645,10 @@ describe('Training records in Postgres', () => {
 			expect(saved.find((row) => row.id === id)).toMatchObject({
 				completionDate: '2026-06-02',
 				expirationDate: '2027-06-02',
-				notes: 'Now'
+				notes: 'Now',
+				certificateUrl: certificate
 			});
+			expect(await org.stored(id)).toMatchObject({ certificate_url: certificate, notes: 'Now' });
 			expect(saved.find((row) => row.trainingTypeId === fresh)).toMatchObject({
 				completionDate: '2026-06-01',
 				notes: null

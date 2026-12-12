@@ -42,6 +42,11 @@ not. MOS applicability excludes unrelated tasks from the denominator.
 - `completion-remove`: `Remove` in the edit dialog and in the Readiness drawer's correction asks first, deletes the
   completion, and the matrix, the individual record and the Readiness tab show it gone without a reload; a refusal
   for an archived Person or task is shown (step 14).
+- `completion-bulk`: `Record several` records one task, date and method for every selected Soldier in one batch
+  request; the matrix updates without a reload, a refusal or unconfirmed reply is shown and keeps the selection, and
+  only Soldiers the task applies to are listed (step 15).
+- `trend-chart-labels`: the Reports `Readiness Trend - 12 Months` x-axis shows only labels that fit the card, counted
+  back from the latest month, and the 0% y label stays clear of the first month (step 15).
 - `completion-recovery`: a failed save retains the modal draft and prior data; a corrected retry persists once. An
   unresolved response cannot be reported as saved.
 - `completion-import`: import a multi-tab workbook on its own page: match each person by name and ask when two share
@@ -74,7 +79,7 @@ not. MOS applicability excludes unrelated tasks from the denominator.
 Choose `Critical Tasks` in Organization navigation (its label, tooltip and breadcrumb all read `Critical Tasks`). The matrix toolbar
 (`Critical Tasks controls`) is one row at every width: the `A-Z`/`Group` view switch, the search field,
 `Critical Tasks group filter` (whose all-option reads `All groups`), `Gaps only`, `Export Excel`, `Import Completions`,
-`Task Library` (configure only) and `Reports`, then the primary `Record completion`. Record and import need operate
+`Task Library` (configure only), `Record several` and `Reports`, then the primary `Record completion`. Record and import need operate
 access; `Import Completions` is a link to its own page at `critical-tasks/import`, which steps through File, Columns,
 Review and Done. As the page narrows, controls fold one at a time into `More Critical Tasks controls`, starting with
 `Export Excel`, and the search field becomes an icon only after every other control has folded; `Record completion`
@@ -600,6 +605,28 @@ personnel_ict_completions orgA id <ID>` shows Baker's `personnel_id` on the same
       task: the dialog stays open and shows the server's reason (`Archived critical task history cannot be deleted` or
       `Archived personnel completion history cannot be deleted`) in the `Completion not removed` alert, and the row
       stays. Restore the task afterward.
+
+15. **Record several, and the trend chart labels.** Run `$V seed bulk-501` first so ten Soldiers share one task, as
+    `ictOperator` at 1280x800 and again at 390x844 (`Record several` is under `More Critical Tasks controls` there).
+    - _Record ten at once._ Choose `Record several`. The dialog (`Record for several Soldiers`) lists no Soldiers until
+      a task is chosen; choose `VERIFY-ICT-ALPHA` and only Able and Unassigned (68W) are listed, then
+      `VERIFY-ICT-ALL` and every active Soldier is (`Soldiers (0 of 504 selected)`). `Completion Date` reads today and
+      `Validation Method` is blank on a fresh browser. The task options are not in the accessibility snapshot; click
+      the option with `evaluate_script` or press Enter in the search field. Pick `Simulation`, tick ten Soldiers and
+      require the button to read `Record 10`. Save: the dialog closes, `10 completions saved` shows, the matrix cells
+      for those ten turn current without a reload and `network` lists exactly one
+      `POST .../personnel-ict-completions/batch` (200). `$V rows personnel_ict_completions orgA` shows ten new rows
+      on the ten Soldier IDs with the chosen date and `Simulation`. After a reload they persist and the next dialog
+      opens with `Simulation`. At 390 px the dialog fits without horizontal scroll.
+    - _Failure._ Arm `$V network arm-fail PAGE personnel-ict-completions/batch`, tick two Soldiers and Save: the
+      dialog stays open, `Completions not saved` shows the not-confirmed message and both Soldiers stay ticked; Save
+      again (the fault is one-shot) and the matrix updates. A per-Soldier server refusal (an archived Person) lists
+      that Soldier under `Some completions were not saved` and leaves only them ticked. Ticking more than 500 Soldiers
+      shows `Select at most 500 Soldiers at a time.` and disables Save.
+    - _Trend labels._ Open Reports and scroll to `Readiness Trend - 12 Months`. At 1280 (card about 306 px) and 390
+      (about 332 px) the x-axis reads four labels (`Mar '26`, `Jun '26`, `Sep '26`, `Dec '26`), none touching, and
+      the `0%` y label has no month beside it. At 2560 the labels are every month from the second. The sr-only
+      table `12-month readiness trend data` still lists all twelve months.
 
 Use the documented narrow `network arm-fail|arm-hold PAGE FAMILY`, `state`, `release`, `restore`,
 `feedback arm|state|restore` and `export arm|save|restore` controls. Critical Tasks families are

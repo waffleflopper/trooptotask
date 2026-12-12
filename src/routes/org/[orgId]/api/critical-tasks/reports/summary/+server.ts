@@ -1,4 +1,4 @@
-import { createRequestCriticalTasksReadContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestCriticalTasksReadContext } from '$lib/server/adapters/criticalTaskRequestContexts.server';
 import { handle, type RouteConfig } from '$lib/server/adapters/httpAdapter';
 import { fetchCriticalTasksReportDashboard } from '$features/critical-tasks/index.server';
 import type { IctReportDashboard } from '$features/critical-tasks/contracts';

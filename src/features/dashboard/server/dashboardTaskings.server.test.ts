@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { CapabilityLevel } from '$lib/access/memberAccessShape';
-import { createTestAuthContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestAuthContext } from '$lib/server/adapters/testContext.test-support';
 import { fetchDashboardTaskings } from './dashboardTaskings.server';
 
 const attention = { rows: [], total: 0, onTrack: [] };

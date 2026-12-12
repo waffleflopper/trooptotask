@@ -6,7 +6,7 @@ import type { AuditLogEntry } from '$lib/audit/contracts';
 import type { OrganizationUnitCountsPort } from '$features/organization/index.server';
 import { evaluatePolicyDecision, POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithContext } from '$lib/server/adapters/httpAdapter';
-import { buildLayoutRequest, type RequestContextBuilder } from '$lib/server/adapters/requestContexts.server';
+import { buildLayoutRequest, type RequestContextBuilder } from '$lib/server/adapters/admission.server';
 import type { OrganizationRouteIdentity } from '$features/organization/contracts';
 
 export interface SettingsSubrouteLoadEvent {

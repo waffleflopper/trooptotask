@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createTestContext, createTestSensitiveActionAuthorizer } from '$lib/server/adapters/inMemory.test-support';
+import { createTestContext } from '$lib/server/adapters/testContext.test-support';
+import { createTestSensitiveActionAuthorizer } from '$features/identity/inMemorySensitiveActionAuthorizer.test-support.server';
 import {
 	createFakeOrganizationInvitationDeliveryPort as createInvitationDeliveryPort,
 	createFakeOrganizationInvitationRateLimiter as createInvitationRateLimiter,

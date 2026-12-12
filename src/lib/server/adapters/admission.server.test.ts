@@ -2,17 +2,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
 import { listNotificationExportRows } from '$features/notifications/index.server';
 import type { OrganizationMembershipFacts } from '$lib/access/memberAccessProjection';
-import {
-	buildRouteRequest,
-	buildLayoutRequest,
-	createRequestSensitiveActionContext,
-	createRequestOrganizationExportContext,
-	createRequestPersonnelWorkspaceContext,
-	createRequestUnitCountsContext,
-	type AdmittedOrganizationRequest
-} from './requestContexts.server';
+import { buildRouteRequest, buildLayoutRequest, type AdmittedOrganizationRequest } from './admission.server';
+import { createRequestSensitiveActionContext } from './identityRequestContexts.server';
+import { createRequestOrganizationExportContext } from './exportRequestContexts.server';
+import { createRequestPersonnelWorkspaceContext } from './personnelRequestContexts.server';
+import { createRequestUnitCountsContext } from './organizationRequestContexts.server';
 import { readUnitCounts } from '$features/organization/index.server';
-import { createRequestTrainingRosterContext } from './featureRequestContexts.server';
+import { createRequestTrainingRosterContext } from './trainingRequestContexts.server';
 
 const { getAdminClient } = vi.hoisted(() => ({
 	getAdminClient: vi.fn(() => {

@@ -1,18 +1,13 @@
-import { fail } from '$lib/errors';
-import type { createInMemoryDataStore } from '$lib/server/adapters/inMemory.test-support';
+import type { createInMemoryDataStore } from '$lib/server/adapters/test-support/inMemoryRows';
 type TrainingMemoryStore = Pick<
 	ReturnType<typeof createInMemoryDataStore>,
 	'findOne' | 'findMany' | 'insert' | 'update' | 'delete' | 'upsertMany'
 >;
 import type { StoragePort } from '$lib/storage/contracts';
-import type { TrainingCatalogPersistence, TrainingCompletionPersistence, TrainingTypeUsage } from '../contracts';
+import type { TrainingCatalogPersistence, TrainingCompletionPersistence } from '../contracts';
 import type { TrainingCertificateStore } from './trainingCompletionPorts.server';
 import { TRAINING_CERTIFICATE_BUCKET } from './trainingCertificateStore.server';
 import {
-	TRAINING_TYPE_HAS_RECORDS_MESSAGE,
-	TRAINING_TYPE_NAME_EXISTS_MESSAGE,
-	TRAINING_TYPE_ORDER_CHANGED_MESSAGE,
-	TRAINING_TYPE_ORDER_INVALID_MESSAGE,
 	toTrainingType,
 	toTrainingView,
 	toTrainingCompletion,
@@ -39,22 +34,13 @@ import {
 	type TrainingCompletionHistoryRow
 } from './trainingPersistenceMapping.server';
 
-export function createInMemoryTrainingCatalogPersistence(
+// Postgres owns Training's persistence rules (ADR 0014), so this stores rows and checks nothing. A test that
+// needs a refusal or a result the database computes stubs the method; the real answers are pinned in
+// trainingCatalogPersistence.server.contract.test.ts.
+export function createUncheckedTrainingCatalogStorage(
 	store: TrainingMemoryStore,
 	orgId: string
 ): TrainingCatalogPersistence {
-	async function countTypeRecords(): Promise<TrainingTypeUsage> {
-		const [types, current, history] = await Promise.all([
-			store.findMany<TrainingTypeRow>('training_types', orgId),
-			store.findMany<{ training_type_id: string }>('personnel_trainings', orgId),
-			store.findMany<{ training_type_id: string }>('personnel_training_history', orgId)
-		]);
-		const usage: TrainingTypeUsage = {};
-		for (const { id } of types) usage[id as string] = 0;
-		for (const { training_type_id } of [...current, ...history])
-			if (training_type_id in usage) usage[training_type_id]++;
-		return usage;
-	}
 	return {
 		async listTypes() {
 			return (
@@ -134,25 +120,10 @@ export function createInMemoryTrainingCatalogPersistence(
 		findTypeId(id) {
 			return store.findOne('training_types', orgId, { id }, 'id');
 		},
-		async setPersonExemption(typeId, personnelId, exempt) {
-			const type = await store.findOne<{ can_be_exempted: boolean | null; exempt_personnel_ids: string[] | null }>(
-				'training_types',
-				orgId,
-				{ id: typeId },
-				'can_be_exempted, exempt_personnel_ids'
-			);
-			if (!type) fail(404, 'This Training type is no longer available');
-			if (!(await store.findOne('personnel', orgId, { id: personnelId }))) fail(404, 'Personnel not found');
-			if (exempt && !type.can_be_exempted) fail(409, 'This Training type does not allow exemptions');
-			const ids = type.exempt_personnel_ids ?? [];
-			if (ids.includes(personnelId) === exempt) return;
-			await store.update('training_types', orgId, typeId, {
-				exempt_personnel_ids: exempt ? [...ids, personnelId] : ids.filter((id) => id !== personnelId)
-			});
+		async setPersonExemption() {
+			throw new Error('The in-memory Training catalog stores rows only. Stub setPersonExemption in the test.');
 		},
 		async createType(input) {
-			if (await store.findOne('training_types', orgId, { name: input.name }))
-				fail(409, TRAINING_TYPE_NAME_EXISTS_MESSAGE);
 			return toTrainingType(
 				await store.insert<TrainingTypeRow>('training_types', orgId, {
 					...trainingTypeCreateRow(input, orgId),
@@ -161,8 +132,7 @@ export function createInMemoryTrainingCatalogPersistence(
 			);
 		},
 		async patchType(id, fields) {
-			const saved = await store.findOne<TrainingTypeRow>('training_types', orgId, { id });
-			if (!saved || saved.archived_at) return null;
+			if (!(await store.findOne('training_types', orgId, { id }))) return null;
 			return toTrainingType(
 				await store.update<TrainingTypeRow>('training_types', orgId, id, defined(trainingTypePatchRow(fields)))
 			);
@@ -175,27 +145,13 @@ export function createInMemoryTrainingCatalogPersistence(
 				})
 			);
 		},
-		countTypeRecords,
-		async deleteType(id) {
-			if (((await countTypeRecords())[id] ?? 0) > 0) fail(409, TRAINING_TYPE_HAS_RECORDS_MESSAGE);
+		async countTypeRecords() {
+			throw new Error('The in-memory Training catalog stores rows only. Stub countTypeRecords in the test.');
+		},
+		deleteType(id) {
 			return store.delete('training_types', orgId, id);
 		},
-		async setTypeOrder(ids, expectedIds) {
-			const saved = (
-				await store.findMany<TrainingTypeRow>('training_types', orgId, undefined, {
-					orderBy: [
-						{ column: 'sort_order', ascending: true },
-						{ column: 'id', ascending: true }
-					]
-				})
-			)
-				.filter((row) => !row.archived_at)
-				.map((row) => toTrainingType(row).id);
-			if (saved.length === ids.length && saved.every((id, index) => id === ids[index])) return;
-			if (saved.length !== expectedIds.length || saved.some((id, index) => id !== expectedIds[index]))
-				fail(409, TRAINING_TYPE_ORDER_CHANGED_MESSAGE);
-			if (ids.length !== saved.length || saved.some((id) => !ids.includes(id)))
-				fail(400, TRAINING_TYPE_ORDER_INVALID_MESSAGE);
+		async setTypeOrder(ids) {
 			for (const [position, id] of ids.entries())
 				await store.update('training_types', orgId, id, { sort_order: position });
 		},
@@ -220,7 +176,7 @@ function defined(row: Record<string, unknown>) {
 	return Object.fromEntries(Object.entries(row).filter(([, value]) => value !== undefined));
 }
 
-export function createInMemoryTrainingCompletionPersistence(
+export function createUncheckedTrainingCompletionStorage(
 	store: TrainingMemoryStore,
 	orgId: string
 ): TrainingCompletionPersistence {

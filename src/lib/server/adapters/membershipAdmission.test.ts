@@ -4,12 +4,8 @@ import type { RequestEvent } from '@sveltejs/kit';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import type { OrganizationMembershipFacts } from '$lib/access/memberAccessProjection';
 import { getOrLoadRequestMembership } from '$lib/access/index.server';
-import {
-	buildLayoutRequest,
-	buildRouteRequest,
-	createRequestPersonnelRecordContext,
-	getAdmittedRequestClient
-} from './requestContexts.server';
+import { buildLayoutRequest, buildRouteRequest, getAdmittedRequestClient } from './admission.server';
+import { createRequestPersonnelRecordContext } from './personnelRequestContexts.server';
 import { createSupabasePersonnelRecordPersistence } from '$features/personnel/index.server';
 import { handle, loadWithContext } from './httpAdapter';
 import { _createTrainingReportsPageLoad } from '../../../routes/org/[orgId]/training/reports/+page.server';

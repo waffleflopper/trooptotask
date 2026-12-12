@@ -30,7 +30,7 @@ import {
 	getAdmittedRequestClient,
 	type AdmittedOrganizationRequest,
 	type RequestContextBuilder
-} from './requestContexts.server';
+} from './admission.server';
 import { keepStreamedRejectionObserved } from './streamedWorkspace';
 import { issueMessage } from '$lib/utils/inputSchemas';
 

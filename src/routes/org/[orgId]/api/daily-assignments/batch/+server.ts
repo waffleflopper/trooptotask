@@ -1,7 +1,7 @@
 import { replaceDailyAssignmentSlotsBatch } from '$features/calendar/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, type RouteConfig } from '$lib/server/adapters/httpAdapter';
-import { createRequestDailyAssignmentContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestDailyAssignmentContext } from '$lib/server/adapters/calendarRequestContexts.server';
 import { z } from 'zod';
 
 const batchInput = z.object({

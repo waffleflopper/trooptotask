@@ -1,4 +1,4 @@
-import { createRequestCriticalTasksSettingsContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestCriticalTasksSettingsContext } from '$lib/server/adapters/criticalTaskRequestContexts.server';
 import { z } from 'zod';
 import { handle, type RouteConfig } from '$lib/server/adapters/httpAdapter';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';

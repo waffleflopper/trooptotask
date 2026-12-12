@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { buildLayoutRequest } from '$lib/server/adapters/requestContexts.server';
+import { buildLayoutRequest } from '$lib/server/adapters/admission.server';
 import type { PageServerLoad } from './$types';
 import {
 	loadSettingsOrganization,

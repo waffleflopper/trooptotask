@@ -1,4 +1,4 @@
-import { createRequestTrainingRosterContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestTrainingRosterContext } from '$lib/server/adapters/trainingRequestContexts.server';
 import { json } from '@sveltejs/kit';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, privateJson, type RouteConfig } from '$lib/server/adapters/httpAdapter';

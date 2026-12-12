@@ -1,9 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it, vi } from 'vitest';
 import { listPersonnelLeaderNotes } from '$features/personnel/index.server';
-import { createTestContext } from './inMemory.test-support';
+import { createTestContext } from './testContext.test-support';
 import { createSupabasePersonnelArtifactReadPersistence } from '$features/personnel/index.server';
-import { createPersonnelLeaderNoteDeliveryContext } from './requestContexts.server';
+import { createPersonnelLeaderNoteDeliveryContext } from './personnelRequestContexts.server';
 
 function seedPersonnel(ctx: ReturnType<typeof createTestContext>) {
 	ctx.store.seed('personnel', [{ id: 'person-1', organization_id: ctx.auth.orgId, group_id: null }]);

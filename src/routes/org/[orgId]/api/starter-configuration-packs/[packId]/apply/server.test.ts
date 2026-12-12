@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { CapabilityMap } from '$lib/access/memberAccessShape';
 import { createTestContext } from '$features/training/server/trainingPersistence.test-support.server';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
-import type { AdmittedOrganizationRequest } from '$lib/server/adapters/requestContexts.server';
+import type { AdmittedOrganizationRequest } from '$lib/server/adapters/admission.server';
 import { _postConfig } from './+server';
 
 const { getAdminClient } = vi.hoisted(() => ({ getAdminClient: vi.fn() }));

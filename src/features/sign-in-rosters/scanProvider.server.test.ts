@@ -1,7 +1,7 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { createClient } from '@supabase/supabase-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createTestAuthContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestAuthContext } from '$lib/server/adapters/testContext.test-support';
 import { createSupabaseSignInRosterScanPort } from './scanProvider.server';
 
 const orgId = 'ab181000-0000-4000-8000-000000000101';

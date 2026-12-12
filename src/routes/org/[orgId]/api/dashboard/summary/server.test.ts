@@ -3,8 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchDashboardSummary } from '$features/dashboard/index.server';
 import type { CapabilityMap } from '$lib/access/memberAccessShape';
 import type { FeatureKey } from '$lib/access/featureSwitches';
-import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
-import { createRequestDashboardSummaryContext, buildRouteRequest } from '$lib/server/adapters/requestContexts.server';
+import { createTestContext } from '$lib/server/adapters/testContext.test-support';
+import { createRequestDashboardSummaryContext } from '$lib/server/adapters/dashboardRequestContexts.server';
+import { buildRouteRequest } from '$lib/server/adapters/admission.server';
 import { GET } from './+server';
 
 const { fetchCriticalTasksDashboardSummary } = vi.hoisted(() => ({ fetchCriticalTasksDashboardSummary: vi.fn() }));
@@ -12,8 +13,8 @@ vi.mock('$features/critical-tasks/index.server', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$features/critical-tasks/index.server')>()),
 	fetchCriticalTasksDashboardSummary
 }));
-vi.mock('$lib/server/adapters/requestContexts.server', async (importOriginal) => ({
-	...(await importOriginal<typeof import('$lib/server/adapters/requestContexts.server')>()),
+vi.mock('$lib/server/adapters/admission.server', async (importOriginal) => ({
+	...(await importOriginal<typeof import('$lib/server/adapters/admission.server')>()),
 	buildRouteRequest: vi.fn()
 }));
 vi.mock('$lib/server/supabase', () => ({

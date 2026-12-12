@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
-import { createWritePortsContext } from '$lib/server/adapters/inMemory.test-support';
+import { createWritePortsContext } from '$lib/server/adapters/testContext.test-support';
 import { withPersonnelPersistence } from './personnelPersistence.test-support.server';
 import { loadPersonnelImportData } from './personnelImportData.server';
 

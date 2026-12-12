@@ -7,7 +7,7 @@ import {
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { fail } from '$lib/errors';
 import { handle, type RouteConfig } from '$lib/server/adapters/httpAdapter';
-import { createRequestAvailabilityContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestAvailabilityContext } from '$lib/server/adapters/calendarRequestContexts.server';
 import { validateUUID } from '$lib/server/validation';
 
 export const _postConfig = {

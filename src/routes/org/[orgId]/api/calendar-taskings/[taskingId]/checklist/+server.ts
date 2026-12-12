@@ -1,7 +1,7 @@
 import { addChecklistItem, reorderTaskingList } from '$features/calendar/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, readJsonBody, type RouteConfig } from '$lib/server/adapters/httpAdapter';
-import { createRequestCalendarTaskingContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestCalendarTaskingContext } from '$lib/server/adapters/calendarRequestContexts.server';
 
 type Context = ReturnType<typeof createRequestCalendarTaskingContext>;
 type Input = { taskingId: string; body: Record<string, unknown> };

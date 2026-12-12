@@ -14,7 +14,7 @@ const {
 	declineDashboardInvitationMock: vi.fn()
 }));
 
-vi.mock('$lib/server/adapters/requestContexts.server', () => ({
+vi.mock('$lib/server/adapters/notificationRequestContexts.server', () => ({
 	createRequestNotificationDelivery: createRequestNotificationDeliveryMock
 }));
 

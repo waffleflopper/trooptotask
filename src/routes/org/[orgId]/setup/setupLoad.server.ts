@@ -1,11 +1,8 @@
 import { error } from '@sveltejs/kit';
 import { evaluatePolicyDecision, POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
-import {
-	buildLayoutRequest,
-	createRequestRankCatalogContext,
-	createRequestUnitCountsContext,
-	type AdmittedOrganizationRequest
-} from '$lib/server/adapters/requestContexts.server';
+import { buildLayoutRequest, type AdmittedOrganizationRequest } from '$lib/server/adapters/admission.server';
+import { createRequestRankCatalogContext } from '$lib/server/adapters/personnelRequestContexts.server';
+import { createRequestUnitCountsContext } from '$lib/server/adapters/organizationRequestContexts.server';
 import {
 	loadOrganizationSetupFacts,
 	createSupabaseOrganizationSetupPort,

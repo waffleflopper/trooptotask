@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { listReaderPinnedGroupIds, pinGroup, unpinGroup } from '$features/personnel/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, type RouteConfig } from '$lib/server/adapters/httpAdapter';
-import { createRequestSelfPinContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestSelfPinContext } from '$lib/server/adapters/personnelRequestContexts.server';
 
 const groupId = z.string('Choose a Group').min(1, 'Choose a Group');
 

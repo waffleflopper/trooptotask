@@ -2,7 +2,7 @@ import { z } from 'zod';
 import {
 	createRequestOnboardingStepProgressContext,
 	createRequestOnboardingInactiveStepContext
-} from '$lib/server/adapters/featureRequestContexts.server';
+} from '$lib/server/adapters/onboardingRequestContexts.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, type RouteConfig } from '$lib/server/adapters/httpAdapter';
 import { fail } from '$lib/errors';

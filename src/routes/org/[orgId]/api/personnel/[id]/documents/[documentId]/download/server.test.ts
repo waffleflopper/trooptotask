@@ -1,7 +1,7 @@
-import { createPersonnelArtifactDeliveryContext } from '$lib/server/adapters/requestContexts.server';
+import { createPersonnelArtifactDeliveryContext } from '$lib/server/adapters/personnelRequestContexts.server';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
 import { describe, expect, it } from 'vitest';
-import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestContext } from '$lib/server/adapters/testContext.test-support';
 
 import { createPersonnelDocument } from '$features/personnel/index.server';
 import { _getConfig } from './+server';

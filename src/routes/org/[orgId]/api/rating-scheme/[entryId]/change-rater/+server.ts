@@ -1,7 +1,7 @@
 import { changeRatingSchemeRater } from '$features/rating-scheme/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, readJsonBody, type RouteConfig } from '$lib/server/adapters/httpAdapter';
-import { createRequestRatingSchemeWriteContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestRatingSchemeWriteContext } from '$lib/server/adapters/ratingSchemeRequestContexts.server';
 
 export const _postConfig = {
 	context: createRequestRatingSchemeWriteContext,

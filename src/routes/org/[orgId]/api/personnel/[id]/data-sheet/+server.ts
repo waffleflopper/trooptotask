@@ -2,7 +2,7 @@ import type { PersonnelDataSheetSaveResult } from '$features/personnel/contracts
 import { savePersonnelDataSheet } from '$features/personnel/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, readJsonBody, type RouteConfig } from '$lib/server/adapters/httpAdapter';
-import { createRequestPersonnelDataSheetContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestPersonnelDataSheetContext } from '$lib/server/adapters/personnelRequestContexts.server';
 import { json, type RequestEvent } from '@sveltejs/kit';
 import { routePersonnelId } from '../routeIds';
 

@@ -24,8 +24,8 @@ import {
 	readJsonBody,
 	type RouteConfig
 } from '$lib/server/adapters/httpAdapter';
-import { createRequestActorContext } from '$lib/server/adapters/requestContexts.server';
-import { createRequestDeletionRequestSubmissionContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestActorContext } from '$lib/server/adapters/admission.server';
+import { createRequestDeletionRequestSubmissionContext } from '$lib/server/adapters/deletionRequestContexts.server';
 import type { RequestEvent, RequestHandler } from '@sveltejs/kit';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';

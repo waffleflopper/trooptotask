@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
 import { createTestContext } from '$features/calendar/calendarPersistence.test-support.server';
-import { buildRouteRequest } from '$lib/server/adapters/requestContexts.server';
+import { buildRouteRequest } from '$lib/server/adapters/admission.server';
 import { POST } from './+server';
 
 const NOT_SAVED = 'Another Calendar change was saving at the same time, so this change was not saved. Try again.';
 const UNCONFIRMED = "We couldn't confirm this Calendar change. Reload to see what is saved.";
 
-vi.mock('$lib/server/adapters/requestContexts.server', async (importOriginal) => ({
-	...(await importOriginal<typeof import('$lib/server/adapters/requestContexts.server')>()),
+vi.mock('$lib/server/adapters/admission.server', async (importOriginal) => ({
+	...(await importOriginal<typeof import('$lib/server/adapters/admission.server')>()),
 	buildRouteRequest: vi.fn()
 }));
 

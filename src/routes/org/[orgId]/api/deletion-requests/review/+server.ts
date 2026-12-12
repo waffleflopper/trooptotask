@@ -13,7 +13,7 @@ import { createRequestDeletionRequestStore, handle, type RouteConfig } from '$li
 import {
 	createApprovedDeletionEffects,
 	createRequestDeletionReviewContext
-} from '$lib/server/adapters/requestContexts.server';
+} from '$lib/server/adapters/deletionRequestContexts.server';
 import type { RequestHandler } from '@sveltejs/kit';
 
 export function _reviewPostConfig(

@@ -13,7 +13,7 @@ import type {
 } from '$features/calendar/contracts';
 import type { Group } from '$features/personnel/contracts';
 import type { CalendarBootstrap } from '$features/calendar/index.server';
-import type { AdmittedOrganizationRequest } from '$lib/server/adapters/requestContexts.server';
+import type { AdmittedOrganizationRequest } from '$lib/server/adapters/admission.server';
 
 const {
 	loadWithRequestMock,
@@ -27,11 +27,14 @@ const {
 	createRequestCalendarWorkspaceContextMock: vi.fn()
 }));
 
-vi.mock('$lib/server/adapters/requestContexts.server', async () => {
-	const actual = await vi.importActual<typeof import('$lib/server/adapters/requestContexts.server')>(
-		'$lib/server/adapters/requestContexts.server'
+vi.mock('$lib/server/adapters/calendarRequestContexts.server', async () => {
+	const actual = await vi.importActual<typeof import('$lib/server/adapters/calendarRequestContexts.server')>(
+		'$lib/server/adapters/calendarRequestContexts.server'
 	);
-	return { ...actual, createRequestCalendarWorkspaceContext: createRequestCalendarWorkspaceContextMock };
+	return {
+		...actual,
+		createRequestCalendarWorkspaceContext: createRequestCalendarWorkspaceContextMock
+	};
 });
 
 vi.mock('$lib/server/adapters/httpAdapter', async () => {

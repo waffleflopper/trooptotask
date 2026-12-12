@@ -2,7 +2,7 @@ import { refreshDashboardSummary } from '$features/dashboard/index.server';
 import type { DashboardPageSummaryData } from '$features/dashboard/contracts';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, privateJson, type RouteConfig } from '$lib/server/adapters/httpAdapter';
-import { createRequestDashboardSummaryContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestDashboardSummaryContext } from '$lib/server/adapters/dashboardRequestContexts.server';
 import { viewerTimeZone, viewerToday } from '$lib/server/adapters/viewerDay.server';
 
 interface DashboardSummaryInput {

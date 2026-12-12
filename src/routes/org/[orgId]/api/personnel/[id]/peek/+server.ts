@@ -21,9 +21,9 @@ import { createPersonnelReadinessStreams } from '$lib/server/adapters/personnelR
 import {
 	createRequestPersonnelDetailContext,
 	createRequestPersonnelOverviewContext,
-	createRequestPersonnelReadinessContext,
-	type AdmittedOrganizationRequest
-} from '$lib/server/adapters/requestContexts.server';
+	createRequestPersonnelReadinessContext
+} from '$lib/server/adapters/personnelRequestContexts.server';
+import type { AdmittedOrganizationRequest } from '$lib/server/adapters/admission.server';
 import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
 import type { RequestEvent } from '@sveltejs/kit';

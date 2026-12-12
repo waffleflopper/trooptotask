@@ -7,6 +7,8 @@ export interface MemberAccess {
 	lane: DurableFeatureLane;
 	level: CapabilityLevel;
 	role?: 'member' | 'admin';
+	/** Scopes the member to these Groups and their sub-groups. Omit for Organization-wide scope. */
+	groupIds?: string[];
 }
 
 export interface DisposableSupabase {
@@ -73,7 +75,7 @@ export function disposableSupabase(): DisposableSupabase {
 			);
 			return id;
 		},
-		async signInMember(orgIds, { lane, level, role = 'member' }) {
+		async signInMember(orgIds, { lane, level, role = 'member', groupIds }) {
 			const user = await createUser();
 			await must(
 				service.from('organization_memberships').insert(
@@ -85,8 +87,8 @@ export function disposableSupabase(): DisposableSupabase {
 						capability_overrides: Object.fromEntries(
 							DURABLE_FEATURE_LANES.map((name) => [name, name === lane ? level : 'none'])
 						),
-						access_scope_kind: 'organization' as const,
-						access_scope_group_ids: []
+						access_scope_kind: groupIds ? ('groups' as const) : ('organization' as const),
+						access_scope_group_ids: groupIds ?? []
 					}))
 				)
 			);

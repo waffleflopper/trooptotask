@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createTestContext } from '$features/training/server/trainingPersistence.test-support.server';
-import { createTestContext as createMemoryTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestContext as createMemoryTestContext } from '$lib/server/adapters/testContext.test-support';
 import {
-	createInMemoryTrainingCatalogPersistence,
+	createUncheckedTrainingCatalogStorage,
 	createInMemoryTrainingCertificateStore,
-	createInMemoryTrainingCompletionPersistence
+	createUncheckedTrainingCompletionStorage
 } from '$features/training/server/inMemoryTrainingPersistence.test-support.server';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
 import { _postConfig } from './+server';
@@ -142,9 +142,9 @@ describe('POST /api/personnel-trainings/completions', () => {
 	it('removes the uploaded certificate when the record write fails', async () => {
 		const ctx = withCertificates(
 			createMemoryTestContext({
-				trainingCatalogFactory: createInMemoryTrainingCatalogPersistence,
+				trainingCatalogFactory: createUncheckedTrainingCatalogStorage,
 				trainingCompletionsFactory: (store, orgId) => ({
-					...createInMemoryTrainingCompletionPersistence(store, orgId),
+					...createUncheckedTrainingCompletionStorage(store, orgId),
 					createRecord: async () => {
 						throw new Error('Training record write was lost');
 					}

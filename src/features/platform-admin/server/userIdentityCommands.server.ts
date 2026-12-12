@@ -69,7 +69,7 @@ export function createPlatformUserIdentityCommands(
 			if (removal === 'none') return { status: 'not_enrolled' };
 			if (removal === 'provider_error') return { status: 'provider_error' };
 
-			const notice = await deps.store.sendTwoFactorResetNotice(userEmail.email);
+			const notice = await deps.store.sendTwoFactorResetNotice(userEmail.email).catch(() => ({ ok: false }));
 			try {
 				await deps.audit.log({
 					action: 'admin.user.mfa_reset',

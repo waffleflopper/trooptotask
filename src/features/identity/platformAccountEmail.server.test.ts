@@ -166,6 +166,18 @@ describe('Identity platform account email source', () => {
 		]);
 	});
 
+	it('counts a delete whose response was lost as removed once the factor is gone', async () => {
+		let listed = 0;
+		const source = port(async (input, init) => {
+			const request = new Request(input, init);
+			if (new URL(request.url).pathname.startsWith('/rest/v1/rpc/')) return Response.json(1);
+			if (request.method === 'DELETE') return Response.json({ message: 'response lost' }, { status: 500 });
+			listed += 1;
+			return Response.json(listed === 1 ? [{ id: TOTP, factor_type: 'totp', status: 'verified' }] : []);
+		});
+		await expect(source.removeTwoFactorAndSessions(USER)).resolves.toBe('removed');
+	});
+
 	it('changes nothing when no factor is verified, so an idle reset signs nobody out', async () => {
 		const requests: string[] = [];
 		const source = port(async (input, init) => {

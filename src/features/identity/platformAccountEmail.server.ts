@@ -23,6 +23,11 @@ export function createIdentityPlatformAccountEmailPort(client: SupabaseClient): 
 			return result === 'sent' ? { ok: true } : { ok: false, message: 'Failed to send password reset email' };
 		},
 		async removeTwoFactorAndSessions(userId) {
+			// A delete whose response was lost may still have committed; a retry would then report nothing to reset.
+			const factorIsGone = async (id: string) => {
+				const { data, error } = await client.auth.admin.mfa.listFactors({ userId });
+				return !error && !!data && !data.factors.some((factor) => factor.id === id);
+			};
 			try {
 				const { data, error } = await client.auth.admin.mfa.listFactors({ userId });
 				if (error || !data) return 'provider_error';
@@ -33,7 +38,7 @@ export function createIdentityPlatformAccountEmailPort(client: SupabaseClient): 
 				if (revoked.error) return 'provider_error';
 				for (const factor of verified) {
 					const removed = await client.auth.admin.mfa.deleteFactor({ id: factor.id, userId });
-					if (removed.error) return 'provider_error';
+					if (removed.error && !(await factorIsGone(factor.id))) return 'provider_error';
 				}
 				return 'removed';
 			} catch {

@@ -210,6 +210,17 @@ describe('resetTwoFactor', () => {
 		);
 	});
 
+	it('still audits a completed reset when sending the email throws', async () => {
+		const { commands, audit } = makeCommands({
+			sendTwoFactorResetNotice: vi.fn().mockRejectedValue(new Error('Mail unavailable'))
+		});
+		const result = await commands.resetTwoFactor({ userId: USER_ID });
+		expect(result).toMatchObject({ status: 'reset', message: expect.stringContaining('could not be sent') });
+		expect(audit).toHaveBeenCalledWith(
+			expect.objectContaining({ details: expect.objectContaining({ memberNotified: false }) })
+		);
+	});
+
 	it('reports a completed reset whose required audit failed, after still emailing the member', async () => {
 		const { commands, audit, store } = makeCommands();
 		audit.mockRejectedValue(new Error('Audit unavailable'));

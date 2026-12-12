@@ -93,7 +93,8 @@
 				);
 			} catch (error) {
 				throw new Error(
-					rejectedRequestMessage(error, 'The picks were not saved. Your choices are kept, so try again.')
+					rejectedRequestMessage(error, 'The picks were not saved. Your choices are kept, so try again.'),
+					{ cause: error }
 				);
 			}
 			if (result.outcome === 'conflict') {

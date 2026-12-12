@@ -1294,7 +1294,7 @@ async function main() {
 		for (const file of files.values()) {
 			const bucket = client.storage.from(file.bucket);
 			let offset = 0;
-			let present = false;
+			let present;
 			do {
 				const entries = checked(
 					await bucket.list(file.prefix, {
@@ -1496,7 +1496,7 @@ async function main() {
 				{ maxBuffer: 4 * 1024 * 1024 }
 			));
 		} catch (cause) {
-			throw new Error(JSON.parse(cause.stdout || '{}').message ?? 'Owned shared-key readback blocked.');
+			throw new Error(JSON.parse(cause.stdout || '{}').message ?? 'Owned shared-key readback blocked.', { cause });
 		}
 		const readback = JSON.parse(stdout);
 		const files = ownedState.rosterSharedKeys.files;
@@ -1771,7 +1771,7 @@ async function main() {
 					throw cause;
 				}
 				if (blocked?.status === 'BLOCKED' && typeof blocked.message === 'string') {
-					throw new Error(blocked.message);
+					throw new Error(blocked.message, { cause });
 				}
 				throw cause;
 			}

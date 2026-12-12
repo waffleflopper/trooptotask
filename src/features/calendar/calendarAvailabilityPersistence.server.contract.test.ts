@@ -340,6 +340,39 @@ describe('Availability removal and undo in Postgres', () => {
 		expect(await org.stored(edited)).not.toBeNull();
 	});
 
+	it('keeps an entry whose note, dates or Person differ from what was read, each on its own', async () => {
+		const org = await calendarOrganization();
+		const [person, other] = [await org.addPerson(), await org.addPerson()];
+		const leave = await org.addStatusType();
+		const availability = await org.availability('operate');
+		const read = (id: string, over = {}) => ({
+			id,
+			personnelId: person,
+			statusTypeId: leave,
+			startDate: '2030-09-01',
+			endDate: '2030-09-02',
+			note: 'Read note',
+			...over
+		});
+		const changed = {
+			note: { note: 'Edited note' },
+			clearedNote: { note: null },
+			start: { startDate: '2030-09-02' },
+			end: { endDate: '2030-09-03' },
+			person: { personnelId: other }
+		};
+		const ids = new Map<string, string>();
+		for (const key of Object.keys(changed))
+			ids.set(key, await org.seedEntry(person, leave, '2030-09-01', '2030-09-02', 'Read note'));
+
+		const deleted = await availability.deleteUnchanged(
+			[...ids].map(([key, id]) => read(id, changed[key as keyof typeof changed]))
+		);
+
+		expect(deleted).toEqual([]);
+		for (const id of ids.values()) expect(await org.stored(id)).not.toBeNull();
+	});
+
 	it('removes entries in its Organization and Group scope and reports the count removed', async () => {
 		const org = await calendarOrganization();
 		const other = await calendarOrganization();

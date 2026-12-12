@@ -21,7 +21,9 @@ beforeAll(() => {
 });
 
 const NO_CONFIGURE = 'You do not have access to configure the Calendar';
-const today = () => new Date().toISOString().slice(0, 10);
+// Fixed once per file so a run that crosses UTC midnight keeps one date throughout; the database accepts a device date one day off.
+const TODAY = new Date().toISOString().slice(0, 10);
+const today = () => TODAY;
 const uniqueName = () => `Name ${randomUUID()}`;
 
 async function calendarOrganization() {

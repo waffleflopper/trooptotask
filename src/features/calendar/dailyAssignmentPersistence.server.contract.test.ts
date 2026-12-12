@@ -19,7 +19,9 @@ beforeAll(() => {
 const SLOT_UNAVAILABLE = 'This assignment slot is unavailable. Refresh the Calendar and try again.';
 const NO_SCOPE = 'You do not have access to that Calendar scope';
 const NO_CONFIGURE = 'You do not have access to configure the Calendar';
-const today = () => new Date().toISOString().slice(0, 10);
+// Fixed once per file so a run that crosses UTC midnight keeps one date throughout; the database accepts a device date one day off.
+const TODAY = new Date().toISOString().slice(0, 10);
+const today = () => TODAY;
 const day = (offset: number) => addDays(today(), offset);
 
 async function calendarOrganization() {

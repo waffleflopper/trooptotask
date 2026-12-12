@@ -23,7 +23,9 @@ beforeAll(() => {
 });
 
 const NO_SWAP_ACCESS = 'Duty swaps need Unit-wide Calendar operation access.';
-const today = () => new Date().toISOString().slice(0, 10);
+// Fixed once per file so a run that crosses UTC midnight keeps one date throughout; the database accepts a device date one day off.
+const TODAY = new Date().toISOString().slice(0, 10);
+const today = () => TODAY;
 const day = (offset: number) => addDays(today(), offset);
 
 async function calendarOrganization() {

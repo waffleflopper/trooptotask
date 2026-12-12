@@ -1,4 +1,4 @@
-import { createRequestCriticalTasksReadContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestCriticalTasksReadContext } from '$lib/server/adapters/criticalTaskRequestContexts.server';
 import type { PageServerLoadEvent } from './$types';
 import { loadWithContext } from '$lib/server/adapters/httpAdapter';
 import { fetchCriticalTasksReportsPageModel } from '$features/critical-tasks/index.server';

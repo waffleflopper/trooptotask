@@ -1,6 +1,6 @@
-import { createPersonnelArtifactDeliveryContext } from '$lib/server/adapters/requestContexts.server';
+import { createPersonnelArtifactDeliveryContext } from '$lib/server/adapters/personnelRequestContexts.server';
 import { describe, expect, it } from 'vitest';
-import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestContext } from '$lib/server/adapters/testContext.test-support';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
 import type { PersonnelFollowUp } from '$features/personnel/contracts';
 import { _getConfig, _postConfig } from './+server';

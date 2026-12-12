@@ -3,12 +3,10 @@ import type { Actions, PageServerLoad } from './$types';
 import { parseMemberAccessEditFormData } from '$lib/access/memberAccessCommands';
 import { toActionFailure } from '$lib/server/adapters/httpAdapter';
 import { keepStreamedRejectionObserved } from '$lib/server/adapters/streamedWorkspace';
-import {
-	buildRouteRequest,
-	createAccountSetupLinkIssuancePorts,
-	createRequestNotificationContext,
-	createOrganizationInvitationPorts
-} from '$lib/server/adapters/requestContexts.server';
+import { buildRouteRequest } from '$lib/server/adapters/admission.server';
+import { createAccountSetupLinkIssuancePorts } from '$lib/server/adapters/identityRequestContexts.server';
+import { createRequestNotificationContext } from '$lib/server/adapters/notificationRequestContexts.server';
+import { createOrganizationInvitationPorts } from '$lib/server/adapters/organizationRequestContexts.server';
 import { listScopeGroups } from '$features/personnel/index.server';
 import { BUILT_IN_ARMY_RANK_OPTIONS } from '$features/personnel/contracts';
 import {

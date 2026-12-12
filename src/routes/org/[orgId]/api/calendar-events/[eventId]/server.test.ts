@@ -2,13 +2,11 @@ import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import type { CapabilityLevel, GroupCoverage } from '$lib/access/memberAccessShape';
-import {
-	createTestAuditPort,
-	createTestAuthContext,
-	createTestScopeEnforcementPort
-} from '$lib/server/adapters/inMemory.test-support';
+import { createTestAuditPort } from '$lib/audit/inMemoryAuditPort.test-support';
+import { createTestAuthContext } from '$lib/server/adapters/testContext.test-support';
+import { createTestScopeEnforcementPort } from '$features/personnel/inMemoryPersonnelPorts.test-support.server';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
-import { createRequestCalendarEventContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestCalendarEventContext } from '$lib/server/adapters/calendarRequestContexts.server';
 import { _deleteConfig } from './+server';
 
 const ORG = '00000000-0000-4000-8000-000000000001';

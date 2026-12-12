@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createInMemoryDataStore } from '$lib/server/adapters/inMemory.test-support';
+import { createInMemoryDataStore } from '$lib/server/adapters/test-support/inMemoryRows';
 import { createInMemoryCalendarCatalogPersistence } from './inMemoryCalendarPersistence.test-support.server';
 import { listAssignmentTypeTargets, listAssignmentTypes } from './assignmentTypeRead.server';
 

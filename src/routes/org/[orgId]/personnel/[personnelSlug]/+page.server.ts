@@ -11,7 +11,7 @@ import { RequestFailure } from '$lib/errors';
 import { loadWithContext } from '$lib/server/adapters/httpAdapter';
 import { loadRequestPersonnelDetailHeader } from '$lib/server/adapters/personnelDetailHeaderLoad';
 import { loadRequestPersonnelReadiness } from '$lib/server/adapters/personnelReadinessLoad';
-import { createRequestPersonnelOverviewContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestPersonnelOverviewContext } from '$lib/server/adapters/personnelRequestContexts.server';
 import { keepStreamedRejectionObserved } from '$lib/server/adapters/streamedWorkspace';
 import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { VIEWER_DAY_DEPENDENCY } from '$lib/utils/viewerTimeZone';

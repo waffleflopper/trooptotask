@@ -1,7 +1,7 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '$lib/server/database';
-import { createTestAuthContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestAuthContext } from '$lib/server/adapters/testContext.test-support';
 import { createSupabasePersonnelCalendarRosterPort } from './calendarRoster.server';
 
 function provider(result: { data: unknown[] | null; error: { message: string } | null }) {

@@ -1,4 +1,4 @@
-import { createRequestOnboardingStartOptionsContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestOnboardingStartOptionsContext } from '$lib/server/adapters/onboardingRequestContexts.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, privateJson, type RouteConfig } from '$lib/server/adapters/httpAdapter';
 import { fetchOnboardingStartOptions } from '$features/onboarding/index.server';

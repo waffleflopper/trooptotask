@@ -1,5 +1,5 @@
 import { fail, RequestFailure } from '$lib/errors';
-import type { createInMemoryDataStore } from '$lib/server/adapters/inMemory.test-support';
+import type { createInMemoryDataStore } from '$lib/server/adapters/test-support/inMemoryRows';
 import {
 	ICT_TASK_ORDER_CHANGED_MESSAGE,
 	ICT_TASK_UNAVAILABLE_MESSAGE,

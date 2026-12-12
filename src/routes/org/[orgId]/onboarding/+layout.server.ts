@@ -1,5 +1,5 @@
 import { readConfirmedChangeCookies } from '$lib/stores/core';
-import { createRequestOnboardingWorkspaceContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestOnboardingWorkspaceContext } from '$lib/server/adapters/onboardingRequestContexts.server';
 import { loadWithRequest } from '$lib/server/adapters/httpAdapter';
 import type { OnboardingWorkspaceRouteData } from '$features/onboarding/contracts';
 import type { LayoutServerLoad } from './$types';

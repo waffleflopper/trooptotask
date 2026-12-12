@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createTestContext } from '$features/training/server/trainingPersistence.test-support.server';
-import { createTestContext as createMemoryTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestContext as createMemoryTestContext } from '$lib/server/adapters/testContext.test-support';
 import {
 	createInMemoryTrainingCatalogPersistence,
 	createInMemoryTrainingCertificateStore,

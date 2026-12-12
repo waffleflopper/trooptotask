@@ -19,7 +19,7 @@ import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { RequestFailure } from '$lib/errors';
 import { isHttpError, type Cookies } from '@sveltejs/kit';
 import { loadWithContext } from './httpAdapter';
-import { createRequestPersonnelReadinessContext } from './requestContexts.server';
+import { createRequestPersonnelReadinessContext } from './personnelRequestContexts.server';
 import { keepStreamedRejectionObserved } from './streamedWorkspace';
 
 export interface PersonnelReadinessStreams {

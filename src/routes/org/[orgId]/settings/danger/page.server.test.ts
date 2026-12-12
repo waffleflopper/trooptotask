@@ -32,13 +32,21 @@ vi.mock('$lib/server/adapters/httpAdapter', async () => {
 	};
 });
 
-vi.mock('$lib/server/adapters/requestContexts.server', async () => {
-	const actual = await vi.importActual<typeof import('$lib/server/adapters/requestContexts.server')>(
-		'$lib/server/adapters/requestContexts.server'
+vi.mock('$lib/server/adapters/admission.server', async () => {
+	const actual = await vi.importActual<typeof import('$lib/server/adapters/admission.server')>(
+		'$lib/server/adapters/admission.server'
 	);
 	return {
 		...actual,
-		buildRouteRequest: buildRouteRequestMock,
+		buildRouteRequest: buildRouteRequestMock
+	};
+});
+vi.mock('$lib/server/adapters/identityRequestContexts.server', async () => {
+	const actual = await vi.importActual<typeof import('$lib/server/adapters/identityRequestContexts.server')>(
+		'$lib/server/adapters/identityRequestContexts.server'
+	);
+	return {
+		...actual,
 		createRequestSensitiveActionContext: createRequestSensitiveActionContextMock
 	};
 });

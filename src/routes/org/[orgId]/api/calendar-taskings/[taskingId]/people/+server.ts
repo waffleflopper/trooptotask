@@ -8,7 +8,7 @@ import {
 	readJsonBody,
 	type RouteConfig
 } from '$lib/server/adapters/httpAdapter';
-import { createRequestCalendarTaskingContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestCalendarTaskingContext } from '$lib/server/adapters/calendarRequestContexts.server';
 
 type Context = ReturnType<typeof createRequestCalendarTaskingContext>;
 

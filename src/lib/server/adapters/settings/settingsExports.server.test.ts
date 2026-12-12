@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestContext } from '$lib/server/adapters/testContext.test-support';
 import type { FeatureKey } from '$lib/access/featureSwitches';
 import type { AuditLogEntry } from '$lib/audit/contracts';
 import { loadExportsSettings, loadLastExport } from './settingsExports.server';

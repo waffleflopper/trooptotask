@@ -1,5 +1,5 @@
 import type { Cookies } from '@sveltejs/kit';
-import { buildLayoutRequest, type AdmittedOrganizationRequest } from './requestContexts.server';
+import { buildLayoutRequest, type AdmittedOrganizationRequest } from './admission.server';
 
 export interface FeatureLaneWorkspaceRequestContext {
 	request: AdmittedOrganizationRequest;

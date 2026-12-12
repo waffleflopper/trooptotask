@@ -1,6 +1,6 @@
 import { readPendingDeletionRequestSummary } from '$features/deletion-requests/index.server';
 import { redirect } from '@sveltejs/kit';
-import { buildLayoutRequest } from '$lib/server/adapters/requestContexts.server';
+import { buildLayoutRequest } from '$lib/server/adapters/admission.server';
 import type { LayoutServerLoad } from './$types';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithContext, createRequestDeletionRequestStore } from '$lib/server/adapters/httpAdapter';

@@ -4,7 +4,7 @@ import { handle, type RouteConfig } from '$lib/server/adapters/httpAdapter';
 import {
 	createRequestRosterPlannerContext,
 	createRequestRosterSettingsContext
-} from '$lib/server/adapters/requestContexts.server';
+} from '$lib/server/adapters/calendarRequestContexts.server';
 
 export const _getConfig = {
 	context: createRequestRosterSettingsContext,

@@ -1,6 +1,6 @@
 import { fail } from '$lib/errors';
 import { handle, readJsonBody, type RouteConfig } from '$lib/server/adapters/httpAdapter';
-import { createRequestPersonnelArtifactsContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestPersonnelArtifactsContext } from '$lib/server/adapters/personnelRequestContexts.server';
 import type { RequestEvent } from '@sveltejs/kit';
 import { routeArtifactIds } from '../../routeIds';
 import { json } from '@sveltejs/kit';

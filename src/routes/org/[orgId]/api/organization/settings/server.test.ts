@@ -5,18 +5,26 @@ const { buildRouteRequestMock, createRequestOrganizationPolicyContextMock } = vi
 	createRequestOrganizationPolicyContextMock: vi.fn()
 }));
 
-vi.mock('$lib/server/adapters/requestContexts.server', async () => {
-	const actual = await vi.importActual<typeof import('$lib/server/adapters/requestContexts.server')>(
-		'$lib/server/adapters/requestContexts.server'
+vi.mock('$lib/server/adapters/admission.server', async () => {
+	const actual = await vi.importActual<typeof import('$lib/server/adapters/admission.server')>(
+		'$lib/server/adapters/admission.server'
 	);
 	return {
 		...actual,
-		buildRouteRequest: buildRouteRequestMock,
+		buildRouteRequest: buildRouteRequestMock
+	};
+});
+vi.mock('$lib/server/adapters/organizationRequestContexts.server', async () => {
+	const actual = await vi.importActual<typeof import('$lib/server/adapters/organizationRequestContexts.server')>(
+		'$lib/server/adapters/organizationRequestContexts.server'
+	);
+	return {
+		...actual,
 		createRequestOrganizationPolicyContext: createRequestOrganizationPolicyContextMock
 	};
 });
 
-import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestContext } from '$lib/server/adapters/testContext.test-support';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
 import { _postConfig, POST } from './+server';
 

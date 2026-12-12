@@ -1,19 +1,18 @@
 import { createSupabaseTrainingCatalogPersistence } from '$features/training/index.server';
 import { createSupabaseSignInRosterRankReferenceReader } from '$features/sign-in-rosters/index.server';
-import {
-	createOrganizationInvitationSetupStateLookup,
-	type AdmittedOrganizationRequest
-} from '$lib/server/adapters/requestContexts.server';
+import { createOrganizationInvitationSetupStateLookup } from '$lib/server/adapters/organizationRequestContexts.server';
+import { createRequestActorContext, type AdmittedOrganizationRequest } from '$lib/server/adapters/admission.server';
 import {
 	createRequestRankCatalogContext,
 	createRequestPersonnelRosterContext,
-	createRequestGroupContext,
-	createRequestNotificationContext,
-	createRequestSensitiveActionContext,
-	createRequestActorContext,
+	createRequestGroupContext
+} from '$lib/server/adapters/personnelRequestContexts.server';
+import { createRequestNotificationContext } from '$lib/server/adapters/notificationRequestContexts.server';
+import { createRequestSensitiveActionContext } from '$lib/server/adapters/identityRequestContexts.server';
+import {
 	createRequestOrganizationAuditLogContext,
 	createRequestUnitCountsContext
-} from '$lib/server/adapters/requestContexts.server';
+} from '$lib/server/adapters/organizationRequestContexts.server';
 import { fetchLatestAuditEvent } from '$lib/audit/index.server';
 import {
 	createSupabaseOrganizationOverviewCountsPort,
@@ -21,7 +20,7 @@ import {
 } from '$features/organization/index.server';
 import type { loadMembersSettings } from '$features/organization/index.server';
 import { fetchTrainingBriefingReport } from '$features/training/index.server';
-import { createRequestTrainingBriefingContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestTrainingBriefingContext } from '$lib/server/adapters/trainingRequestContexts.server';
 import type { listScopeGroups } from '$features/personnel/index.server';
 import type { SettingsNavCountsContext } from './settingsShell.server';
 import type { loadArchivesSettings } from './settingsArchives.server';

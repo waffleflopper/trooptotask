@@ -1,7 +1,7 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { withPersonnelPersistence } from './personnelPersistence.test-support.server';
 import { describe, expect, it, vi } from 'vitest';
-import { createTestContext as basecreateTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestContext as basecreateTestContext } from '$lib/server/adapters/testContext.test-support';
 
 import { loadAvailabilityToday, loadPersonnelDetailHeader } from './personnelDetail.server';
 const createTestContext = (overrides?: Parameters<typeof basecreateTestContext>[0]) =>

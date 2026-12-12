@@ -1,7 +1,7 @@
 import {
 	createRequestOnboardingStartContext,
 	createRequestOnboardingLifecycleContext
-} from '$lib/server/adapters/featureRequestContexts.server';
+} from '$lib/server/adapters/onboardingRequestContexts.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, noteUnhandledFailure, type RouteConfig } from '$lib/server/adapters/httpAdapter';
 import { fail } from '$lib/errors';

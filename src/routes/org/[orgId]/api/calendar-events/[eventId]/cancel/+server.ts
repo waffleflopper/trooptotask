@@ -1,7 +1,7 @@
 import { cancelEvent } from '$features/calendar/index.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, readJsonBody, type RouteConfig } from '$lib/server/adapters/httpAdapter';
-import { createRequestCalendarEventContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestCalendarEventContext } from '$lib/server/adapters/calendarRequestContexts.server';
 
 export const _postConfig = {
 	context: createRequestCalendarEventContext,

@@ -1,4 +1,4 @@
-import { createRequestTrainingRosterContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestTrainingRosterContext } from '$lib/server/adapters/trainingRequestContexts.server';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { handle, privateJson } from '$lib/server/adapters/httpAdapter';
 import { readTrainingTypeEditor } from '$features/training/index.server';

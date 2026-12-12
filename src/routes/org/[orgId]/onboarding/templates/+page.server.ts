@@ -1,4 +1,4 @@
-import { createRequestOnboardingTemplateActivityContext } from '$lib/server/adapters/featureRequestContexts.server';
+import { createRequestOnboardingTemplateActivityContext } from '$lib/server/adapters/onboardingRequestContexts.server';
 import type { PageServerLoad } from './$types';
 import { loadWithContext } from '$lib/server/adapters/httpAdapter';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';

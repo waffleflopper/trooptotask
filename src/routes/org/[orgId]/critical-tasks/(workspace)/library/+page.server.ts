@@ -1,4 +1,4 @@
-import { createRequestEmptyContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestEmptyContext } from '$lib/server/adapters/admission.server';
 import type { PageServerLoadEvent } from './$types';
 import { loadWithContext } from '$lib/server/adapters/httpAdapter';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';

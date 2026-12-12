@@ -1,6 +1,6 @@
 import { patchUserOrgPreferences } from '$features/identity/index.server';
 import { createRequestAccountPreferencesProvider, readJsonBody, rethrowOrWrap } from '$lib/server/adapters/httpAdapter';
-import { buildRouteRequest } from '$lib/server/adapters/requestContexts.server';
+import { buildRouteRequest } from '$lib/server/adapters/admission.server';
 import { json } from '@sveltejs/kit';
 
 export const PATCH = async (event) => {

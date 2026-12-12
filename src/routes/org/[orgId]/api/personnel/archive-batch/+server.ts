@@ -8,7 +8,7 @@ import {
 	readJsonBody,
 	type RouteConfig
 } from '$lib/server/adapters/httpAdapter';
-import { createRequestPersonnelArchiveBatchContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestPersonnelArchiveBatchContext } from '$lib/server/adapters/personnelRequestContexts.server';
 import { archivePersonnelBatch } from '$lib/server/adapters/personnelArchiveBatchDelivery';
 import { validateUUID } from '$lib/server/validation';
 import type { RequestEvent, RequestHandler } from '@sveltejs/kit';

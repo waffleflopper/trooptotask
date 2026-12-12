@@ -2,7 +2,7 @@ import { listTaskings, loadEventMembers, loadTaskingChoices, settleEventRead } f
 import { parseTaskingView, scopeOfView } from '$features/calendar';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithContext } from '$lib/server/adapters/httpAdapter';
-import { createRequestCalendarTaskingContext } from '$lib/server/adapters/requestContexts.server';
+import { createRequestCalendarTaskingContext } from '$lib/server/adapters/calendarRequestContexts.server';
 import { viewerToday } from '$lib/server/adapters/viewerDay.server';
 import { VIEWER_DAY_DEPENDENCY } from '$lib/utils/viewerTimeZone';
 import type { PageServerLoadEvent } from './$types';

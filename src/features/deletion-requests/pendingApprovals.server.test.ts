@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createWriteWithNotificationsPortsContext } from '$lib/server/adapters/inMemory.test-support';
+import { createWriteWithNotificationsPortsContext } from '$lib/server/adapters/testContext.test-support';
 import {
 	createDeletionRequestTestStore,
 	savedRequest

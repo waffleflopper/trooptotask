@@ -3,7 +3,7 @@ import { _postConfig as answer } from './answer/+server';
 import { _postConfig as branch } from './branch/+server';
 import { _postConfig as finish } from './finish/+server';
 import { _postConfig as prompt } from './prompt/+server';
-import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestContext } from '$lib/server/adapters/testContext.test-support';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
 import { parseOrganizationSetup } from '$features/organization/contracts';
 import type { OrganizationSetupPort } from '$features/organization/index.server';

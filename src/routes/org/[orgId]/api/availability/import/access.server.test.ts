@@ -1,12 +1,10 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { createClient } from '@supabase/supabase-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-	createTestAuditPort,
-	createTestAuthContext,
-	createTestScopeEnforcementPort
-} from '$lib/server/adapters/inMemory.test-support';
-import { createRequestAvailabilityContext } from '$lib/server/adapters/requestContexts.server';
+import { createTestAuditPort } from '$lib/audit/inMemoryAuditPort.test-support';
+import { createTestAuthContext } from '$lib/server/adapters/testContext.test-support';
+import { createTestScopeEnforcementPort } from '$features/personnel/inMemoryPersonnelPorts.test-support.server';
+import { createRequestAvailabilityContext } from '$lib/server/adapters/calendarRequestContexts.server';
 import { importAvailabilityEntries } from '$features/calendar/index.server';
 
 const { getAdminClient } = vi.hoisted(() => ({ getAdminClient: vi.fn() }));

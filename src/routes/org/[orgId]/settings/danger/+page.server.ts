@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { buildRouteRequest, createRequestSensitiveActionContext } from '$lib/server/adapters/requestContexts.server';
+import { buildRouteRequest } from '$lib/server/adapters/admission.server';
+import { createRequestSensitiveActionContext } from '$lib/server/adapters/identityRequestContexts.server';
 import { createSupabaseAuditAdapter, getRequestInfo } from '$lib/audit/index.server';
 import {
 	createSupabaseOrganizationOwnershipTransferPort,

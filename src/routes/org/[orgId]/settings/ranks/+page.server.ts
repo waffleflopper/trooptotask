@@ -8,7 +8,8 @@ import {
 	type RankService,
 	type RankState
 } from '$features/personnel/contracts';
-import { buildRouteRequest, createRequestRankCatalogContext } from '$lib/server/adapters/requestContexts.server';
+import { buildRouteRequest } from '$lib/server/adapters/admission.server';
+import { createRequestRankCatalogContext } from '$lib/server/adapters/personnelRequestContexts.server';
 import { createSupabaseRankCatalogAdministrationPort } from '$features/personnel/index.server';
 import { fail } from '$lib/errors';
 import {

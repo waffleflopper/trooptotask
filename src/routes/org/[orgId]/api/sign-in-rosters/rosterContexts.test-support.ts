@@ -5,7 +5,7 @@ import type { FileCleanup } from '$features/organization/contracts';
 import { SENSITIVE_FILE_BUCKET } from '$lib/storage/sensitiveFiles';
 import { fail } from '$lib/errors';
 import type { SignInRoster } from '$features/sign-in-rosters';
-import { createTestContext } from '$lib/server/adapters/inMemory.test-support';
+import { createTestContext } from '$lib/server/adapters/testContext.test-support';
 
 type RosterTestContext = ReturnType<typeof createTestContext>;
 

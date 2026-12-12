@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createInMemoryDataStore } from '$lib/server/adapters/inMemory.test-support';
+import { createInMemoryDataStore } from '$lib/server/adapters/test-support/inMemoryRows';
 import { cleanupExpiredOnboardings } from './onboardingRetention.server';
 import type { NotificationDeliveryPort } from '$features/notifications/contracts';
 import type { OnboardingRetentionStore } from './onboardingRetentionPorts.server';

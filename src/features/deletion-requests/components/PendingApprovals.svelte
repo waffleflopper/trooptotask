@@ -9,10 +9,10 @@
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Spinner } from '$lib/components/ui/spinner/index.js';
 	import { toastStore } from '$lib/stores/toast.svelte';
-	import type { DeletionRequestApproval } from '$features/deletion-requests/contracts';
+	import type { DeletionRequestApproval } from '../contracts';
 	import { requestSubject } from '$lib/utils/requestSubject';
-	import { approvalKind, requestedAgo, waitingSummary } from './approvalRequests';
-	import { PENDING_APPROVALS_DEPENDENCY } from './settingsDependencies';
+	import { approvalKind, requestedAgo, waitingSummary } from '../approvalRequests';
+	import { PENDING_APPROVALS_DEPENDENCY } from '../contracts';
 
 	let { orgId, requests }: { orgId: string; requests: DeletionRequestApproval[] } = $props();
 

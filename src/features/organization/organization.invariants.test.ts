@@ -7,10 +7,12 @@ import { parseMemberAccessEditFormData } from '$lib/access/memberAccessCommands'
 import {
 	leaveOrganization,
 	removeOrganizationMember,
-	updateOrganizationMemberAccess,
+	updateOrganizationMemberAccess
+} from '$features/organization/membershipManagement.server';
+import {
 	type OrganizationMembershipUpdateInput,
 	type OrganizationSettingsMemberManagementPort
-} from '$features/organization/memberManagement.server';
+} from '$features/organization/memberManagementGuards.server';
 import { memberAccessFixture } from '$features/organization/authWorkflowFixtures.test-support';
 import { scopeTree } from '$features/organization/scopeGroups';
 import type { ScopeGroup, SettingsMemberRow } from '$features/organization/memberSettingsTypes';

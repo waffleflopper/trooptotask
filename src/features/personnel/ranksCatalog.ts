@@ -3,7 +3,7 @@ import {
 	type OrganizationRankCatalogReferenceSummary,
 	type RankService
 } from '$features/personnel/contracts';
-import type { SettingsRankCatalogRow } from './settingsSectionTypes';
+import type { SettingsRankCatalogRow } from './ranksSettingsTypes';
 
 export type RankInUse = { kind: 'people' | 'training' | 'history' | 'none' | 'unknown'; count: number; text: string };
 type RankComparator = (a: SettingsRankCatalogRow, b: SettingsRankCatalogRow) => number;

@@ -20,10 +20,10 @@ covers:
   - src/routes/org/[orgId]/personnel/[personnelSlug]/archived/**
   - src/routes/org/[orgId]/personnel/[personnelSlug]/data-sheet/**
   - src/routes/org/[orgId]/settings/ranks/**
-  - src/routes/org/[orgId]/settings/Rank*.svelte
-  - src/routes/org/[orgId]/settings/rankStateEdits.svelte.ts
-  - src/routes/org/[orgId]/settings/ranksCatalog.ts
-  - src/routes/org/[orgId]/settings/settingsRanks.server.ts
+  - src/features/personnel/components/ranks/*
+  - src/features/personnel/components/ranks/rankStateEdits.svelte.ts
+  - src/features/personnel/ranksCatalog.ts
+  - src/features/personnel/ranksSettings.server.ts
   - src/routes/org/[orgId]/settings/archives/**
 ---
 

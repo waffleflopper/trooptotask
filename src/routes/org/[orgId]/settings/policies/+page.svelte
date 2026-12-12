@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { SettingsPageHeader } from '$features/organization';
-	import PoliciesSettingsPage from '../PoliciesSettingsPage.svelte';
+	import PoliciesSettingsPage from '$features/personnel/components/policies/PoliciesSettingsPage.svelte';
 
 	let { data }: PageProps = $props();
 

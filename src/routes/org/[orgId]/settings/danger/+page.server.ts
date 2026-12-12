@@ -9,12 +9,12 @@ import {
 	transferOrganizationOwnership
 } from '$features/organization/index.server';
 import { toActionFailure } from '$lib/server/adapters/httpAdapter';
-import { loadSettingsPage } from '../settingsLoad.server';
-import { loadDangerSettings } from '../settingsDanger.server';
+import { loadSettingsPage } from '$lib/server/adapters/settings/settingsLoad.server';
+import { loadDangerSettings } from '$lib/server/adapters/settings/settingsDanger.server';
 import {
 	createSettingsDangerContext,
 	createSettingsSensitiveNotificationContext
-} from '../settingsRequestContexts.server';
+} from '$lib/server/adapters/settings/settingsRequestContexts.server';
 
 export const load: PageServerLoad = (event) =>
 	loadSettingsPage(event, createSettingsDangerContext, async (ctx, { common }) => {

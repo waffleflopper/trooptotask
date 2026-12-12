@@ -5,7 +5,7 @@ covers:
   - src/features/organization/MembersSettingsPage.svelte
   - src/features/organization/membersSettings.server.ts
   - src/routes/org/[orgId]/settings/danger/**
-  - src/routes/org/[orgId]/settings/settingsDanger*
+  - src/lib/server/adapters/settings/settingsDanger*
   - src/features/organization/DangerSettingsPage.svelte
   - src/features/organization/dangerSettingsTypes.ts
   - src/routes/org/[orgId]/account/profile/**

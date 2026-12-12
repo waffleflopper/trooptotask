@@ -7,6 +7,7 @@ covers:
   - src/routes/admin/activity/**
   - src/routes/admin/audit/**
   - src/routes/admin/announcements/**
+  - src/features/platform-admin/components/announcements/**
   - src/routes/admin/api/search/**
   - src/routes/admin/api/activity/**
   - src/routes/admin/people/**

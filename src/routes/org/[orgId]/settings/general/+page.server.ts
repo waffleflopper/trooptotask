@@ -8,9 +8,9 @@ import {
 	updateOrganizationUrlSlug
 } from '$features/organization/index.server';
 import { toActionFailure } from '$lib/server/adapters/httpAdapter';
-import { loadSettingsPage } from '../settingsLoad.server';
-import { loadGeneralSettings } from '../settingsGeneral.server';
-import { createSettingsUnitSummaryContext } from '../settingsRequestContexts.server';
+import { loadSettingsPage } from '$lib/server/adapters/settings/settingsLoad.server';
+import { loadGeneralSettings } from '$lib/server/adapters/settings/settingsGeneral.server';
+import { createSettingsUnitSummaryContext } from '$lib/server/adapters/settings/settingsRequestContexts.server';
 
 export const load: PageServerLoad = (event) =>
 	loadSettingsPage(event, createSettingsUnitSummaryContext, (ctx, { organization }) => ({

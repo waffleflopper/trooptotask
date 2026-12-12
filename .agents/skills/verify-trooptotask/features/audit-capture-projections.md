@@ -4,7 +4,9 @@ covers:
   - src/lib/audit/**
   - src/routes/org/[orgId]/audit/**
   - src/routes/org/[orgId]/settings/logs/**
-  - src/routes/org/[orgId]/settings/settingsLogs*
+  - src/lib/server/adapters/settings/settingsLogs*
+  - src/features/organization/AuditLog*.svelte
+  - src/features/organization/logsSettingsTypes.ts
   - src/routes/org/[orgId]/api/audit-log/**
   - src/routes/admin/activity/**
   - src/routes/admin/audit/**

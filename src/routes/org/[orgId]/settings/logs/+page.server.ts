@@ -7,13 +7,13 @@ import { loadWithContext } from '$lib/server/adapters/httpAdapter';
 import { createRequestOrganizationAuditLogContext } from '$lib/server/adapters/requestContexts.server';
 import { viewerTimeZone } from '$lib/server/adapters/viewerDay.server';
 import { VIEWER_DAY_DEPENDENCY } from '$lib/utils/viewerTimeZone';
-import { loadLogsSettings } from '../settingsLogs.server';
-import type { LogsSettingsData } from '../settingsSectionTypes';
+import { loadLogsSettings } from '$lib/server/adapters/settings/settingsLogs.server';
+import type { LogsSettingsData } from '$features/organization/contracts';
 import {
 	loadSettingsOrganization,
 	buildCommonSettingsPageData,
 	type CommonSettingsPageData
-} from '../settingsLoad.server';
+} from '$lib/server/adapters/settings/settingsLoad.server';
 
 interface LogsPageData extends CommonSettingsPageData {
 	logsSettings: LogsSettingsData;

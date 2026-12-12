@@ -13,7 +13,13 @@
 	import * as Empty from '$lib/components/ui/empty';
 	import { Spinner } from '$lib/components/ui/spinner';
 	import * as Table from '$lib/components/ui/table/index.js';
-	import { auditDayHead, auditLines, viewAuditEntry, type AuditEntryView, type AuditLine } from './auditLogEntries';
+	import {
+		auditDayHead,
+		auditLines,
+		viewAuditEntry,
+		type AuditEntryView,
+		type AuditLine
+	} from '$lib/audit/auditLogEntries';
 
 	let {
 		auditLog,

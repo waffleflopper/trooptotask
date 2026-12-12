@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { PoliciesSettingsPorts } from '../settingsPolicies.server';
+import type { PoliciesSettingsPorts } from '$lib/server/adapters/settings/settingsPolicies.server';
 import { createReadyAppShellRouteData, createOrganizationLoadEventData } from '../../appShell.test-support';
 
 const { loadWithContextMock } = vi.hoisted(() => ({ loadWithContextMock: vi.fn() }));

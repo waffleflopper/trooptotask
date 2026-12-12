@@ -41,14 +41,16 @@ counts training requirements and critical tasks that need attention.
   `N item(s) need(s) attention`, hidden at zero. Incomplete:
   `N+` labelled `N or more items need attention`, or `–` labelled `not every item could be checked`. Hidden from a
   viewer who cannot read the Person's sensitive records.
-- `training-drawer`: log a completion (`Expires on` for expiration-date-only types, `Completed on` otherwise) with an
+- `training-drawer`: log a completion (`Expires on`, blank, for expiration-date-only types; `Completed on`, defaulting to today, otherwise) with an
   optional certificate (a PDF or a JPG, PNG or HEIC photo, up to 10 MB,
   checked by its leading bytes), see History with certificate links, correct a past completion in place, and mark exempt
   with a ten-second Undo. A new completion's Notes are exactly what the form sent, so blank Notes clear the current note
   while History keeps the old one. A completion saved without dates still lands in History when a new completion
   replaces it, even after its type gains a cycle. An uploaded certificate opens through the app; a legacy certificate
   URL shows as `Certificate on <host>` and links straight to that site, and the app's certificate route refuses it.
-- `critical-task-drawer`: record a validation with method, validator and notes, or correct a History entry in place.
+- `critical-task-drawer`: record a completion with method, validator and notes (the date defaults to today), correct
+  a History entry in place, or delete it: `Remove` on an entry being corrected opens `Remove completion`, confirmed with
+  `Delete`. In either drawer a changed draft blocks Escape and outside clicks and hides the close button.
 - `readiness-intents`: `?item=training:<typeId>` or `?item=critical-task:<taskId>` opens that item's drawer;
   `?add=training` or `?add=critical-task` opens the picker. An id that no longer applies opens the picker. Closing
   removes the parameter without a navigation.
@@ -110,11 +112,13 @@ then confirm with `$V rows training_types orgA`.
    critical tasks, evaluations or onboarding: those sections read `Couldn't check ...` and the badge reads
    `1 or more items need attention`. That is expected, not an outage.
 9. **Critical-task validation.** As the owner, open the missing critical task. The method is a native select; set it
-   with `fill` and the option's value. `Save validation`. Expect `POST api/personnel-ict-completions`, then `00011`, the
+   with `fill` and the option's value. `Save completion`. Expect `POST api/personnel-ict-completions`, then `00011`, the
    row moved to Current with `<method> by <validator>`, the badge down by one and the marker intact. Reopen it and
    choose the History entry's `Edit <dates>`, change Notes and choose `Save correction`. Expect
    `PUT api/personnel-ict-completions`, the drawer still open and the same completion ID with changed notes in
    `$V rows personnel_ict_completions orgA`. Reload and reopen to confirm the correction without an extra completion.
+   Choose `Edit <dates>` again, `Remove`, then `Delete` in `Remove completion`. Expect
+   `DELETE api/personnel-ict-completions`, the entry gone from History and its row gone from the readback.
 
 ## Gotchas
 

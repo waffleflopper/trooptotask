@@ -82,8 +82,9 @@ action, `__data.json` request, `/api/` path or non-HTML fetch goes to plain `/au
 
 From Sign In, follow Forgot password, Request access or Request a fresh setup link. Recovery and invite emails open
 `/auth/confirm`, which waits for an explicit Continue button. A signed-in member chooses their name at the foot of the
-Organization sidebar and Account in its menu (`/org/ORG/account/profile`), then Sign-in & security for email, password
-and two-factor authentication. Old `/account`, `/account/profile` and `/account/security` addresses redirect to the same
+Organization sidebar (`NAME, account menu`) and Account in its menu (`/org/ORG/account/profile`), then Sign-in &
+security for email, password and two-factor authentication. Inside an Organization the account nav lists Profile,
+Sign-in & security, Notifications and Feedback. Old `/account`, `/account/profile` and `/account/security` addresses redirect to the same
 section of the member's first Organization, keeping the query string. An account with no Organization stays on
 `/account`: `Your account` on `/dashboard` opens `/account/profile` outside any Organization shell, with only Profile
 and Sign-in & security in its navigation, and two-factor `Turn on` there returns to `/account/security`.
@@ -271,7 +272,7 @@ The private-credential controls fill visible fields without printing values:
    submitted name and reason. Submitting the same address again shows the app's retained duplicate behavior; record it
    and the row count.
 7. **Account security email and password.** `$V actor --form identitySecurity dashboard`, open Organization A, choose
-   the sidebar's name card (`Your account`), Account in its menu, and then Sign-in & security. Only one row opens at a
+   the sidebar's name card (`NAME, account menu`), Account in its menu, and then Sign-in & security. Only one row opens at a
    time: Change opens it in place and Cancel restores the row with focus on its Change button.
    - Email. Choose Change email, fill New email with a unique `security-RUN@example.test` and Current password with a
      wrong value by native `fill`. Send confirmation must tie `Current password is incorrect` to Current password, keep
@@ -426,8 +427,8 @@ bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite a
       control reaches. Unit tests cover the email fallback and Profile's `Your name could not be loaded` with Retry. A
       long email fallback ends in an ellipsis inside the card.
     - two-factor status failure. Sign-in & security reads factors through the provider auth API, which no `server-source`
-      (tables only) or `network` (same-origin) control reaches. Record `Two-factor status unavailable` and Retry two-factor status as
-      unreachable.
+      (tables only) or `network` (same-origin) control reaches. Record the `Unavailable` row and Retry two-factor status
+      as unreachable; the row reads `Unable to check your authenticator. Retry before changing two-factor.`
     - Profile Rank. With no saved rank, choose Add: Rank is not invalid when the editor opens and its first option reads
       `Rank`, with the hint `From the Army rank list`. Fill both names and save with Rank empty: `Select a rank.`
       appears as its field error, Rank becomes invalid and no request is sent; choosing a rank clears it.
@@ -483,7 +484,7 @@ bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite a
     with a visible focus ring, Enter submits, and record whether each error is announced and associated with its field.
     Record any state captured in only one combination as such; 1280x800 light and 390x844 dark per screen is the
     required split. Also capture Profile and Sign-in & security at 1023 wide: the account nav becomes Profile and
-    Sign-in & security tabs with a Sign out row under them, and every row stacks its label over its value. From 1024 the
+    Sign-in & security tabs (plus Notifications and Feedback inside an Organization) with a Sign out row under them, and every row stacks its label over its value. From 1024 the
     nav returns beside the rows, which stay stacked until 1280, where label and value sit side by side. No width scrolls
     horizontally.
 14. **Platform two-factor reset.** Run last for `identityMfa`: the reset removes its factor and sessions for the rest

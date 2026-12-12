@@ -6,6 +6,9 @@ covers:
   - src/features/organization/MembersSettingsPage.svelte
   - src/features/organization/membersSettings.server.ts
   - src/features/organization/MemberInviteForm.svelte
+  - src/features/organization/SettingsShell.svelte
+  - src/features/organization/adminAttention.server.ts
+  - src/lib/server/adapters/settings/settingsShell.server.ts
   - src/features/organization/memberManagement*
   - src/features/organization/invitation*
   - src/features/organization/inviteAddresses.ts
@@ -57,8 +60,8 @@ invitation for <email>?`, with `Cancel` and `Revoke invitation`; Cancel changes 
 skeleton. An expired row there reads `Expired <when>` and carries `Invite again`, which posts the `?/invite` action for
 the same email, role, preset and Groups and, on success, adds a new pending row and the toast `Invited. The email is on
 its way.`; a revoked or accepted row has no button, and neither does an expired row once its email is
-pending again. The Members link in the Settings nav carries a badge counting only pending, unexpired invitations; an
-expired one never counts. An existing invited account signs in and opens `/dashboard`, where the
+pending again. The Members link in the Settings nav carries a badge counting only pending, unexpired invitations (named
+like `4 pending invitations`); an expired one never counts. An existing invited account signs in and opens `/dashboard`, where the
 Units list shows each pending invitation first, under `Invitations`, with `Decline` and `Accept` on its row. A
 new account uses the private Account Setup Link first, signs in, then accepts the separate Organization invitation.
 
@@ -172,7 +175,7 @@ Squad › Alpha Team: 2 people. Not Unassigned. They accept the invite after sig
 7. **Expiry, Revoke confirm, Invite again and the badge.** Run `$V seed invitation-attention`, then as `orgOwner` open
    `Settings` → `Members` at 1280 and 390. Require four pending rows, each with `expires …` text counting calendar
    days in the browser zone from today to the seed time plus its `hoursToExpiry` (48, 240, 240 and 20), two rows in the
-   failed color, the Members nav badge at `4` and
+   failed color, the Members nav badge at `4` (`4 pending invitations`) and
    `Invitation history · 1 closed`; the `lapsed` invitation is in history and not in the badge. Choose `Revoke` on the
    `failed` row, `Cancel`, and confirm the four rows remain and `$V rows organization_invitations orgA status pending`
    is unchanged; choose `Revoke` again and `Revoke invitation`: the row leaves, the badge reads `3` and history reads

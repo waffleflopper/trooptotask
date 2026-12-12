@@ -65,7 +65,8 @@ without gaining library write access, and one Organization's tasks must not appe
 Sign in to Organization A and choose `Critical Tasks` in the Organization navigation (its label, tooltip and breadcrumb all read
 `Critical Tasks`), then `Task Library`. Use `New Task`, the selected task's `Edit`, `Archive Task` or `Restore Task`, or
 the `Import` link (on the toolbar row, or in `More ICT task library controls` when the row is narrow). Import opens its
-own page at `critical-tasks/library/import`, which steps through File, Columns, Review and Done.
+own page at `critical-tasks/library/import`, which steps through File, Columns, Review and Done. `Import` is disabled
+while the New Task or Edit form is open.
 `Defaults` on the same toolbar (or in More when narrow) opens the `Critical Tasks Defaults` dialog and uses the same
 configure permission.
 
@@ -113,7 +114,7 @@ Critical Tasks access. Use `orgOwner` to confirm unrelated Organization policies
 CODE`. Edit its title, Description and expiration, save, reload, and require the same ID and new values. Cancel a
    second edit and require no change. Type in any field of `New Task` or `Edit` and click a sidebar link: the page
    stays and `Discard task changes?` asks; `Keep editing` returns to the typed form and `Discard changes` leaves for the
-   clicked page. An untouched form, or one typed back to its starting values, leaves without asking. `New Task` and `Edit` move focus to Task Code, and `Cancel` returns it to the
+   clicked page. An untouched form, or one typed back to its starting values, leaves without asking. `New Task` and `Edit` move focus to `Task code`, and `Cancel` returns it to the
    button that opened the form. A duplicate code must show a save error and leave the prior row unchanged; retry with
    a new code. Do not treat a toast or enabled button alone as persistence proof. **Direct-edit lost reply.** Record
    the original task ID and title, then edit its title. Arm `$V fault arm ict-tasks-update-lost-ack` before Save
@@ -264,7 +265,7 @@ CODE`. Edit its title, Description and expiration, save, reload, and require the
      - Control or state: Task form duplicate code
      - How to reach it: `New Task`, enter `VERIFY-ICT-ALPHA`, a title, category, `68W`, 12 and an order, then
        `Create Task`
-     - Expected: The form stays open with every value. The error is a `Field.Error` on Task Code: `aria-invalid="true"`
+     - Expected: The form stays open with every value. The error is a `Field.Error` on `Task code`: `aria-invalid="true"`
        and an `aria-describedby` that resolves to it. Focus stays in the form. `$V rows ict_tasks orgA` is unchanged. A
        raw `<p>` is a FAIL
 
@@ -292,7 +293,7 @@ CODE`. Edit its title, Description and expiration, save, reload, and require the
    - ID: L6
      - Control or state: Task import page
      - How to reach it: `Import` on the library toolbar (or in More at 390), then the step 5 workbook through Review;
-       Tab from `Find a task`
+       Tab from `Search`
      - Expected: The link opens `critical-tasks/library/import` with `Import tasks` and the File, Columns, Review and
        Done steps. Tab reaches each editable fix cell and then its row's Skip button in row order; each fix cell is
        `aria-invalid="true"` with an `aria-describedby` that resolves to its message, and the app's 3px ring shows on

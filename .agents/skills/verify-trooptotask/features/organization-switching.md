@@ -43,6 +43,8 @@ statuses, late responses or feedback into the second.
 ## How to get to it (user POV)
 
 Sign in as `calendarSwitch`, who belongs to Verification Organizations A and B, and use the `Switch unit` menu.
+The menu loads its unit list when it opens (`Loading units...`), so wait for the target unit or `Manage Units` item
+before clicking; an owner or admin also sees `Unit settings` there.
 This actor can configure A Settings and view B Calendar; B Settings displays `Access restricted`. Calendar's `3-Month`
 view requests additional dates; an availability modal submits a status while the page remains open.
 

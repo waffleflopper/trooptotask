@@ -53,11 +53,12 @@ existing generic text. Provider, constraint and foreign-Organization details nev
 - `forms`: these forms show the server's 4xx message and keep the draft: Training type and view; Calendar status type
   and closure; Personnel roster edit and the detail page's Data sheet; the follow-up, leader-note, document and
   counseling add forms; follow-up updates; Group rename; Rating Scheme edit; Onboarding start and packet actions; the
-  Availability edit; and the Critical Tasks defaults. A server or transport failure keeps each form's own text.
+  Availability edit; and the Critical Tasks defaults and `Record several` dialog (`Record for several Soldiers`). A
+  server or transport failure keeps each form's own text.
 
 ## How to get to it (user POV)
 
-The forms are the normal editors in Training → Manage Types and the Manage views sheet, Calendar → Settings, Personnel, Evaluations and
+The forms are the normal editors in Training → Manage types and the Manage views sheet, Calendar → Settings, Personnel, Evaluations and
 Onboarding. The other cases have no visible entry point. Drive them as authenticated endpoint probes.
 
 ## Driving it with verify:app
@@ -95,7 +96,7 @@ Rating Scheme and Critical Tasks. `MISSING` is `00000000-0000-4000-8000-00000000
    | orgOwner          | `POST api/personnel-ict-completions/batch` with `{records:[null]}`; a record with `personnelId:'abc'`; a known Person and task with `completedAt:'2026-02-30'` | `400` ×3 (`Invalid input: expected object, received null`, `Invalid ID`, `Use a valid date (YYYY-MM-DD)`); the Organization's completion rows are unchanged |
    | orgOwner          | `POST api/personnel-trainings/batch` for `personB` on `trainingOptional` with `status:'not-completed'`, then with no status                                    | `400 Status must be completed or exempt` ×2; the Organization's Training rows are unchanged                                                                 |
 
-2. **Form messages.** As `trainingConfigure`, open Manage Types → `New type`. Paste a 105-character name through `fill`, then `Create type`: `Name` shows
+2. **Form messages.** As `trainingConfigure`, open Manage types → `New type`. Paste a 105-character name through `fill`, then `Create type`: `Name` shows
    `Keep the name to 100 characters.`, the sheet stays open and no row is created. Enter `Verification Required
 Training`: the sheet stays open with `A Training type with that name already exists.` and no second row. As `calendarConfigure`, choose `Edit` from
    `More actions for Verification Leave`, enter a 101-character name in the inline composer and choose `Save changes`.

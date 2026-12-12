@@ -2,6 +2,9 @@
 area: communications
 covers:
   - src/features/notifications/components/**
+  - src/features/app-shell/components/AppShellHeader.svelte
+  - src/routes/org/[orgId]/rootOrgLayoutLoad.server.ts
+  - src/routes/org/[orgId]/api/app-shell-chrome/**
   - src/features/feedback/components/**
   - src/routes/org/[orgId]/api/notifications/**
   - src/routes/org/[orgId]/api/errors/**
@@ -54,8 +57,8 @@ about the current page, and dismiss global announcements without affecting anoth
 
 Sign in, open an Organization, and use the bell in the header. Select a notification to mark it read and follow its
 link, or choose `Mark all read`. `Delete notification: <title>` beside each item deletes it without opening it.
-`View all` at the foot of the menu opens Account → Notifications (`/org/ORG/account/notifications`). Use `Send feedback`
-in the Organization header, or in the account menu (sidebar name card) at any width, to open its modal, choose a
+`View all` at the foot of the menu opens Account → Notifications (`/org/ORG/account/notifications`). Use the header's
+`Feedback` button (named `Send feedback`, hidden below `sm`), or `Send feedback` in the account menu (sidebar name card) at any width, to open its modal, choose a
 category, enter a message and Submit. An active announcement appears above the workspace with
 `Dismiss announcement: <title>`. Switch Organizations through the header switcher.
 
@@ -126,12 +129,12 @@ endpoints).
    `Delete notification: <title>` on item 24 with the mouse, then on the next item with ArrowDown and Enter. Expected
    each time: the menu stays open, there is no navigation, the bell's accessible count drops by one for an unread item (the badge stays `9+` above nine), focus lands on the
    item that took its place, and `$V rows notifications orgA title <title>` returns no row. Choose `View all`:
-   `/org/ORG/account/notifications` lists the own rows newest first under `N unread of M`, each with an unread dot,
-   title, message, relative time and `Delete notification: <title>`. Keep that page open and write from the bell: the
+   `/org/ORG/account/notifications` lists the own rows newest first under `N unread of M`, each with an unread dot
+   (`aria-hidden`; an unread row's name ends ` · Unread`), title, message, relative time and `Delete notification: <title>`. Keep that page open and write from the bell: the
    page follows without a reload (after another bell delete of an unread item, unread and total each drop by one from
    what the page showed; after the bell's `Mark all read`, unread is `0`, and the bell is named `Notifications` with no number). Delete a row on the page: the row and its
    database row go, the bell count follows, and focus moves to the next row's delete button. The page's `Mark all read`
-   marks every own A row read, including the rows beyond the bell's newest twenty. `More` → `Delete all` asks `Delete all notifications?`; Cancel keeps every row, and `Delete all`
+   marks every own A row read, including the rows beyond the bell's newest twenty. `More Notifications` → `Delete all` asks `Delete all notifications?`; Cancel keeps every row, and `Delete all`
    leaves `No notifications. Replies to your feedback and updates from your unit show up here.` with only the peer and B
    sentinels left in `rows notifications orgA|orgB`. A link stored as `/account/...` opens under the current
    Organization as `/org/ORG/account/...` from both the bell and the page. At 390 the page and the open bell have no

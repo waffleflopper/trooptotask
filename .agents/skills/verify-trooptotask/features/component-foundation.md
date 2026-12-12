@@ -22,6 +22,9 @@ covers:
   - src/lib/components/ui/spinner/**
   - src/lib/components/ui/skeleton/**
   - src/lib/components/patterns/report-workspace/**
+  - src/lib/components/patterns/segmented-filter/**
+  - src/lib/components/patterns/workspace-toolbar/**
+  - src/lib/components/patterns/import-flow/**
   - src/lib/components/patterns/page-shell/route-tabs.svelte
   - src/lib/stores/toast.svelte.ts
 fallback:
@@ -248,9 +251,9 @@ Add `args:[UID]` to read one element. Save each before/action/after read with th
    ArrowDown and ArrowUp move between items and wrap or stop consistently, Home and End reach the first and last items,
    and typing an item's first letter moves to it. Escape closes the menu and returns focus to Switch unit.
    Record each focused item name. Repeat on the sidebar name card (`<name>, account menu`): Enter or Space opens it with
-   focus on Account, the arrows wrap, typing `S` reaches Send feedback, and Escape returns focus to the card. At narrow
-   width Switch unit and the name card are inside the sidebar drawer (Toggle Sidebar), where the account menu
-   opens upward; the header Notifications menu has no items for this fixture.
+   focus on Account. The menu also holds `Turn on two-factor` (while two-factor is off), Send feedback and `Sign out`.
+   The arrows wrap, typing `S` reaches Send feedback, and Escape returns focus to the card. At narrow width Switch unit and the name card are inside the sidebar drawer (Toggle Sidebar), where the account menu
+   opens upward; the header `Notifications` menu has no items for this fixture.
 7. **Tabs (`platformReviewer`, `manager`).** On `admin`, Tab into the Open/Done tabs. Require exactly one tab with
    `tabindex` 0, ArrowRight/ArrowLeft to move focus and selection, Home/End to reach the ends, and each tab's
    `aria-controls` to resolve to a tabpanel. A following Tab leaves the tab list for the active tabpanel, which shows an

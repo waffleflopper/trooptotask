@@ -60,7 +60,7 @@ retained history through archive, restore, export and scheduled retention.
   retaining the saved identity.
 - `artifact-counseling`: upload a completed session's PDF, conducted date, title, optional summary and optional
   conductor name without adding signature tracking or a counseling form workflow. Open the saved PDF from its
-  `DA 4856 · PDF` chip.
+  `DA 4856 · PDF` chip (`Open <title> PDF`).
 - `artifact-documents`: upload supported files within the file and per-Soldier storage limits, derive or edit the title,
   and open the authorized saved file.
 - `artifact-notes`: create and read the accepted leader-note shape, preserve contributor-label fallback and
@@ -285,7 +285,8 @@ newly created IDs through admitted ordinary artifact requests before seed cleanu
    with `Archived <date> · <name>`. Completed follow-ups stay visible until individually archived; parent archive
    handles only open follow-ups.
 
-3. **Leader-note create and retry:** Create a unique note through the Log composer (or `Add to record` → Note), fail the
+3. **Leader-note create and retry:** Create a unique note through the Log composer (`New leader note`, then
+   `Save note`; or `Add to record` → Note), fail the
    exact collection POST, preserve the entered text/error and zero saved effect, restore and retry. Reload Log and
    require exactly the saved ID, trimmed text, author display/fallback, date derived from `createdAt`, timestamp string
    and null `archivedAt`. Click the note's text, change it and Save: require the same ID and author, the new text and a
@@ -306,9 +307,10 @@ newly created IDs through admitted ordinary artifact requests before seed cleanu
    `conducted_by` as typed, uploader identity and a recorded `counseling-files` object under the admitted
    Organization/Person. Compare size/hash with the submitted bytes and reload the saved row: it reads
    `Conducted by NAME · uploaded DATE`, or `Uploaded by NAME` when the conductor is empty. Select the row's
-   `DA 4856 · PDF` chip and capture the download-endpoint status and the opened PDF bytes; the signed URL lasts 300
-   seconds, so a URL alone is not proof. Non-PDF and files over 10 MB are refused beside the drop zone before any
-   request; use real provider/API checks for validation the native chooser prevents submitting, including MIME-spoofed
+   `DA 4856 · PDF` chip (`Open <title> PDF`) and capture the download-endpoint status and the opened PDF bytes; the
+   signed URL lasts 300 seconds, so a URL alone is not proof. Files other than PDF, JPG, PNG or HEIC and files over
+   10 MB are refused beside the drop zone before any request; a JPG, PNG or HEIC is accepted there but only as a
+   Document (`Counselings are PDF only.`); use real provider/API checks for validation the native chooser prevents submitting, including MIME-spoofed
    contents.
 
 5. **Document create, title, Open and retry:** On Files, use native `upload_file` on the drop zone's input with a valid
@@ -514,13 +516,13 @@ in the skill, preserve every `fault state` receipt and restore each fault before
 - Archive, Open, Restore and Delete repeat per item. Use a fresh snapshot and the named row; preserve the selected ID
   alongside the action. Delete opens a destructive `Delete archived item` confirmation: Cancel and Escape send nothing
   and return focus to Delete. Pressing the active filter option again keeps it chosen. Confirm keeps the dialog open and
-  busy (Cancel, Confirm disabled, Escape ignored) until the DELETE settles; a failure keeps it open with a destructive
-  Alert and Confirm retries; success closes it and focus goes to the next row's Restore, else the previous row's, else
+  busy (Cancel and `Delete` disabled, Escape ignored) until the DELETE settles; a failure keeps it open with a
+  destructive Alert and `Delete` retries; success closes it and focus goes to the next row's Restore, else the previous row's, else
   the `Archived` heading. The seeded document is metadata only. Its deletion must succeed when Storage confirms the
   object is already absent.
 - The recorded outcome comes from visible actions plus saved row/file readback and reload. A closed form, disappearing
   card, signed URL or success toast alone is insufficient.
-- A counseling PDF opens from its `DA 4856 · PDF` chip through the same Group scope and sensitive-read policy as the
+- A counseling PDF opens from its `DA 4856 · PDF` chip (`Open <title> PDF`) through the same Group scope and sensitive-read policy as the
   list. Compare the opened bytes with the stored object.
 - Expect the note author fallback and 100-row composite-cursor traversal with complete legacy arrays; a small native
   list does not re-prove tied-timestamp or large-collection coverage.

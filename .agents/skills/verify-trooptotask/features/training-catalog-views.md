@@ -38,6 +38,9 @@ covers:
   - src/features/training/server/trainingCatalog*.server.ts
   - src/features/training/server/trainingSuggestions.server.ts
   - src/features/training/server/trainingTypeNames.server.ts
+  - src/lib/components/patterns/archived-types/**
+  - src/lib/components/patterns/reorder-list/**
+  - src/lib/components/patterns/suggestion-panel/**
 ---
 
 # Training catalog and views
@@ -72,7 +75,8 @@ definitions.
 ## How to get to it (user POV)
 
 Choose `Training` in the Organization navigation. The `Training controls` toolbar holds the `A–Z` and `Groups` toggle,
-`Search name, rank, or MOS`, `Training view filter`, `Training group filter`, `Reports`, `Sign-in rosters` and `Export`.
+`Search name, rank, or MOS`, `Training view filter`, `Training group filter`, `Reports`, `Sign-in rosters`, `Due soon`
+(its badge counts `Soldiers due soon`; it opens the `Due soon` sheet) and `Export`.
 Its `More Training controls` menu holds `Display`, `Import`, `Manage views` and `Manage types`; the first three
 controls on the
 right fold into it as the page narrows (find them with the
@@ -156,7 +160,7 @@ Focus View orders Targeted before Required and omits Optional.
    and the warning days unchanged. Rename the never type and save again. The PUT omits both warning fields, the row
    retains `10` and `20`, and the new name persists after reload. Untouched invalid warnings on months and card-date
    types remain visible and block saving until corrected. With `$V network arm-hold 2 training-types`, change a field
-   and choose `Save changes`: every field, `Delete type`, `Cancel` and `Save changes` are disabled, Escape does not
+   and choose `Save changes`: every field, `Archive type`, `Cancel` and `Save changes` are disabled, Escape does not
    close the sheet, and `network release` closes it with the saved value read back.
 
    Months change (`catalog-months`): as `trainingConfigure`, POST `api/training-types` with a unique marker,
@@ -207,7 +211,7 @@ ago` and `40d left`.
    `Onboarding` → `Templates` and inspect the Training Type selector in a temporary template step for the seeded
    Required/Targeted names. Remove the temporary template through the visible controls and read back its absence.
 6. **Workspace reuse and a failed source:** As `trainingConfigure` on a settled matrix, clear resource timings and visit
-   `Manage Types`, its `Training` link back to the matrix, then open `Manage views…`. The page-data probe from the
+   `Manage Types`, its `Back to matrix` link, then open `Manage views…`. The page-data probe from the
    skill's Drive section must show no `__data.json` entry. Click `Reports`: expect one `training/reports/__data.json`
    and no workspace reload. Returning to the matrix from Reports loads the workspace again. Failed source: arm
    `$V server-source arm personnel_trainings fail-hard` and do a full load of `/training/types`; it shows the shared
@@ -215,8 +219,8 @@ ago` and `40d left`.
    and Retry recovers after `server-source restore`. A client-side visit from the matrix does not reload the source, so
    it cannot trigger this.
 7. **Type archive, delete, order and the Manage views sheet:** As `trainingConfigure`, open
-   `Verification Required Training` (it has Able's completion). The sheet footer offers `Archive type`, not
-   `Delete type`. Choose it: the `Archive Training Type` alertdialog says the records stay and the type leaves the
+   `Verification Required Training` (it has Able's completion). The sheet footer reads `Archive type`, `Cancel`
+   and `Save changes`. Choose `Archive type`: the `Archive Training Type` alertdialog says the records stay and the type leaves the
    matrix, record pickers and readiness counts. Confirm. The row leaves the list, `ARCHIVED 1` appears and opens to
    `· 1 RECORD` with `Restore` and no `Delete`. The Training matrix no longer has that column; reload keeps it
    archived. An authenticated
@@ -258,7 +262,7 @@ ago` and `40d left`.
      under `BRAVO`, and the header numbers do not change. Clear the field with `Control+A` and `Backspace` (`tool fill`
      with an empty value leaves the bound query in place). `11b` or the MOS `68W` match by MOS.
    - Display: More's `Display` submenu, there at every width, holds the checkboxes `Color every status` and
-     `Only Soldiers needing action`, then the `Current cells show` radio group `Date`, `Check mark`, `Blank` with `Date`
+     `Only Soldiers needing action` (preceded by `Show sub-groups` in the `Groups` view when a Group has sub-groups), then the `Current cells show` radio group `Date`, `Check mark`, `Blank` with `Date`
      checked. Each choice keeps the menu open. `Check mark` turns Able's Required cell to `✓` and `Blank` empties it;
      `No record` cells keep their text. `Color every status` fills Able's Required cell green; the red and amber cells
      are unchanged. `Only Soldiers needing action` keeps all three rows on a fresh seed, since each has a `No record`
@@ -268,8 +272,8 @@ ago` and `40d left`.
      and off afterwards.
    - Narrow widths: at 1024 the toolbar keeps `Search`, both filters and `Export` and folds `Reports` and
      `Sign-in rosters` into More; at 390 search takes its own full-width row (322 wide) above a row holding the toggle,
-     `Training view filter` and More, and More lists `Group` (`Group: All`), `Reports`, `Sign-in rosters`, `Export`,
-     `Display`, `Import`, `Manage views` and `Manage types`. Text typed in search and focus stay in the field when the
+     `Training view filter` and More, and More lists `Group` (`Group: All`), `Reports`, `Sign-in rosters`, `Due soon`,
+     `Export`, `Display`, `Import`, `Manage views` and `Manage types`. Text typed in search and focus stay in the field when the
      width crosses 390 and 600. `scrollWidth` equals `clientWidth` on the page and on the `Training controls` toolbar,
      and the matrix viewport scrolls sideways inside itself.
 9. **Manage views sheet layout and guards:** As `trainingConfigure`, open More, then `Manage views…` (the dialog is

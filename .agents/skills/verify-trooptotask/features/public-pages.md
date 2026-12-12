@@ -43,8 +43,9 @@ the app does today, and no page states a price, plan, subscription, trial or quo
 - `public-claims`: no public page claims a feature, price, plan or quota the product does not have.
 - `public-appearance`: Home, About, Security, Privacy and Terms at 1440x900, 1024x768 and 390x844 with the stored theme
   light and dark, no horizontal overflow, no console error.
-- `public-type`: four text sizes (80, 32, 18 and 13px) and three weights (700 for the one bold, 400 and 300). No section
-  opens with a small all-caps eyebrow above its heading.
+- `public-type`: at 1440 the text sizes are 80px display, 30px subheads, 20px titles, 14px body and buttons, 12px mono
+  and the 11px mono label (weight 500), with weights 700, 500, 400 and 300. No section opens with a small all-caps
+  eyebrow above its heading.
 
 ## How to get to it (user POV)
 
@@ -104,10 +105,10 @@ Commands below use `PAGE` and `$ORIGIN`. Helpers: `evaluate_script` for read-onl
 
 5. **Home hero.** Open `$ORIGIN/` at 1440x900 signed out. Expect, in order: the 80px dark header, then the `h1` at y 208
    with no eyebrow above it, whose first line `LESS TIME ON ADMIN.` is muted grey and second line
-   `MORE TIME WITH SOLDIERS.` amber, both 80px Barlow Condensed on a 76px line (the `h1` height is 152px). Below it a
-   serif paragraph no wider than 520px, then `SEE IT WORK` (underlined, `href="#platform"`) beside a 48px-high
-   `Request Access` button (`/auth/request-access`) whose right edge sits at x 1360. The dashboard image is 1280x520 at
-   x 80, y 584 with its top corners rounded and its alt text starting `TroopToTask dashboard`. The hero and header share
+   `MORE TIME WITH SOLDIERS.` amber, both 80px Barlow Condensed at weight 700 on an 80px line (the `h1` height is 160px). Below
+   it a serif paragraph no wider than 520px, then `SEE IT WORK` (an 11px mono label at weight 500, underlined,
+   `href="#platform"`) beside a 36px-high `Request Access` button (14px, weight 500, `/auth/request-access`) whose
+   right edge sits at x 1360. The dashboard image is 1280x520 at x 80 below the hero row, with its top corners rounded and its alt text starting `TroopToTask dashboard`. The hero and header share
    one near-black background with no seam, and the image is the only element below the fold line that is not lazy
    (`loading` is not `lazy`, `fetchpriority="high"`). Reload with no scroll: the two headline lines wipe in left to
    right, the second 200ms after the first, and under `prefers-reduced-motion: reduce` both are visible at once with no
@@ -120,7 +121,7 @@ Commands below use `PAGE` and `$ORIGIN`. Helpers: `evaluate_script` for read-onl
    `LEAVE_TRACKER_FINAL_v7.xlsx` / `Leave, TDY and appointments` / `#REF! in the totals row` / `CALENDAR`. Every row
    ends in a filled amber square after its `IN TROOPTOTASK` label; the seventh reads `TASKINGS`. Cells in the second
    column use regular serif weight (`font-weight: 400`); the third column and every lead paragraph use light (300);
-   every mono label is 400. After the band scrolls into view the squares turn from grey to amber one row at a time.
+   the 11px mono labels (`eyebrow`) are 500 and the 12px mono source cells 400. After the band scrolls into view the squares turn from grey to amber one row at a time.
    Below 1024 the column headers are visually hidden and each row stacks as source, holds and goes-wrong lines, still
    with its label.
 
@@ -129,7 +130,7 @@ Commands below use `PAGE` and `$ORIGIN`. Helpers: `evaluate_script` for read-onl
    `Every hour spent reconciling trackers`. Below it a list of five trades. Each row shows a chore in light grey serif
    with a strikethrough (`Reconciling three leave trackers`, `Rebuilding the training meeting slides`,
    `Texting around to find who has CQ`, `Chasing expired training one name at a time`,
-   `Re-copying an in-processing checklist`), an amber `→` at 1024 and above, and what the leader does instead as a 32px
+   `Re-copying an in-processing checklist`), an amber `→` at 1024 and above, and what the leader does instead as a 30px
    condensed line (`ON THE RANGE WITH THEIR SQUAD.`, `COUNSELING A SOLDIER.`, `IN THE MOTOR POOL.`,
    `RUNNING THE TRAINING ITSELF.`, `SPONSORING THE NEW ARRIVAL.`). The accessible text of each row reads
    `Instead of <chore> they are <instead>`. With motion allowed the rows fade up in turn as the list enters view and
@@ -138,7 +139,7 @@ Commands below use `PAGE` and `$ORIGIN`. Helpers: `evaluate_script` for read-onl
 
 8. **Available today.** Click header `Platform` (or scroll). Expect no eyebrow, heading
    `ONE FORMATION. / ONE SOURCE OF TRUTH.` and a lead starting `All of it is in TroopToTask today.`, then seven `h3`
-   captions in 32px condensed type, each a muted feature name over its claim: `CALENDAR.` / `WHO'S WHERE. EVERY DAY.`,
+   captions in 30px condensed type, each a muted feature name over its claim: `CALENDAR.` / `WHO'S WHERE. EVERY DAY.`,
    `EVENTS & TASKINGS.` / `EVERY TASKING. TRACKED TO DONE.`, `PERSONNEL.`, `TRAINING REPORTS.`, `TRAINING.`, `EVALS.`
    and `ONBOARDING.`, each with a serif paragraph and no number. Layout at 1440: Calendar full width; Events & Taskings
    with a 420px text column beside its image and the rows `STAFFED 3 / 4 medics` in the normal text color,
@@ -168,8 +169,8 @@ Commands below use `PAGE` and `$ORIGIN`. Helpers: `evaluate_script` for read-onl
     updated, ending with `DISCARD` and `APPROVE 3 CHANGES`; none of these is a working control. Events & Taskings is not
     in this section. Last a row under a 2px rule reads `Ask in plain words. Answers come from your unit's live data.`
     and shows four verbs `ASK`, `BRIEF`, `FORECAST` and `FILL` in amber, each with a quoted prompt and a result line.
-    Every verb is on one line at 1440 (about 79px there, capped so `FORECAST` fits its column; 80px from about 1600
-    wide), and the verbs form two columns from 640 to below 1280px, then one column below 640px. The section element
+    Every verb is on one line at 1440 (80px display type from 1024 wide, 48px below), and the verbs form four columns
+    from 1280px, two columns from 640 to below 1280px, then one column below 640px. The section element
     has `id="whats-next"`. Nothing in this section claims the product does these things today.
 
 11. **Testimonials.** Scroll to the third dark band. Expect no visible eyebrow or location strip; a visually hidden `h2`
@@ -255,14 +256,14 @@ Commands below use `PAGE` and `$ORIGIN`. Helpers: `evaluate_script` for read-onl
 
 22. **Type scale.** On each page at 1440, walk visible text nodes with `evaluate_script` (skip `aria-hidden="true"`,
     `.sr-only` and image content) and tally the parent's computed `fontSize` and `fontWeight`. Expect sizes only from
-    80, 32, 18 and 13px, plus the What's next verbs at about 79px from their fit cap, and weights only 700, 400 and 300.
-    Home and About (its 32px quote) use all four sizes; Security, Privacy and Terms show 80, 18 and 13px.
+    80, 30, 20, 14, 12 and 11px and weights only 700, 500, 400 and 300 (the 11px mono labels and buttons are 500). About
+    has its 30px light quote; record which sizes each page uses.
 
 ## Gotchas
 
 - The stored theme lives in `localStorage` under `theme` and is applied to `html[data-theme]`, but public pages ignore
-  it: the shell sets `data-theme="light"` on its own wrapper, so light bands keep the light tokens and dark bands use
-  the fixed chrome tokens. There is no public theme toggle; set the key with `evaluate_script` and reload.
+  it: the shell sets `data-theme="light"` on its own wrapper, so light bands keep the light tokens, and each dark band
+  (header nav, hero, dark sections, footer) is its own `data-theme="dark"` island. There is no public theme toggle; set the key with `evaluate_script` and reload.
 - Home sections that reveal on scroll depend on IntersectionObserver; a screenshot before scrolling can show them in
   their starting state.
 - `take_screenshot --save` writes the MCP result as JSON, not a PNG. Decode the image with

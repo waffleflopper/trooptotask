@@ -53,7 +53,7 @@ closed beta and member Feedback. They open an item, decide it and see it move to
 
 Sign in as the platform operator, enter the authenticator code and open Admin. The Inbox is the first sidebar item and
 the page `/admin` opens. Pick an item in the list; its detail opens beside the list (or full screen on a phone). The URL
-holds the tab (`tab=done`), the filter (`kind=accessRequest|feedback`) and the open item (`item=KIND:ID`), so reload and
+holds the tab (`tab=done`), the filter (`kind=accessRequest|feedback|setupEmailFailed`) and the open item (`item=KIND:ID`), so reload and
 Back return to the same view.
 
 ## Helper controls
@@ -74,13 +74,13 @@ reason) and `network arm-fail|arm-hold|arm-observe PAGE admin-inbox/resendSetup|
 ## Driving it with verify:app
 
 1. **Queue.** As `platformReviewer`, open `$V actor platformReviewer admin` at 1440, 900 and 390. Expected: the sidebar
-   lists Inbox, Organizations, People, Activity, Errors and Announcements with Inbox current and a badge equal to the open
+   lists Inbox, Units, People, Activity, Errors and Announcements with Inbox current and a badge equal to the open
    items; the top bar reads `Platform › Inbox`. The header shows the eyebrow `Platform · <today>`, `Inbox`, a sentence
    that names the open count in words up to ten
    (`Two things are waiting on you. Everything else is running on its own.`, or
    `Nothing is waiting on you. Everything is running on its own.` with none) and the figures `New people · <month>` and
-   `New Units · <month>` at the right. The chips read `All · N`, `Access · N` and `Feedback · N` with N equal to
-   the listed rows, and `Open` is the underlined tab. Each access request row reads `Access request · Closed beta` in
+   `New Units · <month>` at the right. The chips read `All · N`, `Access · N`, `Setup emails · N` and `Feedback · N` with N
+   equal to the listed rows, and `Open` is the underlined tab. Each access request row reads `Access request · Closed beta` in
    the accent color over `<name> wants to start a Unit`, then the email and how they found us, with the age
    (`2h`, `3d`) at the right; Feedback rows read `Feedback · <category>` in blue over the first sentence of the
    first line, truncated after 90 characters, then the person's name (their email when they never set one), Organization
@@ -99,7 +99,7 @@ reason) and `network arm-fail|arm-hold|arm-observe PAGE admin-inbox/resendSetup|
    afterwards the detail shows the Approved badge with no buttons, the row is gone from Open, and Done lists it with the
    outcome Approved. `$V platform-state` shows `approved`; `mail state` shows one setup email to that address;
    `$V platform-state` audit holds `access_request.approved` and `access_request.account_setup_link_sent` rows for the
-   operator (the Activity page is a later slice).
+   operator.
 3. **Reject with a reason.** Select the `reject` request, choose `Reject`, type a unique reason, press Escape and
    choose `Reject` again: the typed reason is still in the field (it lives in the page, not in the dialog). Then choose
    `Reject request`. Expected: the dialog closes only after the result; the request is `rejected`, its linked
@@ -113,7 +113,8 @@ reason) and `network arm-fail|arm-hold|arm-observe PAGE admin-inbox/resendSetup|
    full message when it differs from the heading, and a `Page` line with the recorded path; below it a reply thread, a
    composer and `Staff notes` load in their
    own region ([Feedback recipe](platform-feedback.md)). `Close without replying` moves it to Done and the stored status
-   is `resolved`; the audit holds a `feedback.closed_without_reply` row, which Activity shows under `All` as
+   is `resolved`; the audit holds a `feedback.closed_without_reply` row (read it from the provider database:
+   `platform-state` reads only audit rows for the seeded Organization, requests and users), which Activity shows under `All` as
    `You closed Feedback <first 8 of the ID> without replying`. Closing it from a second stale page answers that the item
    was already closed and changes nothing.
 5. **Done.** Choose the Done tab. Expected: only items closed in the last 30 days, newest closed first (the closed
@@ -145,7 +146,7 @@ reason) and `network arm-fail|arm-hold|arm-observe PAGE admin-inbox/resendSetup|
    - **Bounced.** `$V setup-bounce approve "Mailbox does not exist"` answers 200 `{"received":true}`. It posts a freshly
      Svix-signed bounce for that synthetic mail ID to `/api/webhooks/resend` of the owned app and never contacts Resend.
      `setup-state` now holds `bounced_at` and the reason; a second `setup-bounce` leaves the first reason. Reload the
-     Inbox. Expected: the chips gain `Setup emails · 1`, the header sentence counts the item, and the row reads
+     Inbox. Expected: the chip reads `Setup emails · 1`, the header sentence counts the item, and the row reads
      `Setup email · Bounced` titled `Setup email for <name>`. Select it: the heading `<name> never got a setup link`,
      the eyebrow `Setup email · Bounced`, `<email> · bounced <when>`, a `Setup email history` list (`Setup link sent.`
      with `Delivered to <email>`, `Delivery failed.` with `The mail server said: Mailbox does not exist`, then

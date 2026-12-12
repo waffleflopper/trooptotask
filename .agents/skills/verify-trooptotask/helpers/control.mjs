@@ -984,9 +984,9 @@ async function main() {
 															: destination === 'settings/danger'
 																? ['Danger zone', "You don't have permission to view this page"]
 																: destination === 'dashboard'
-																	? ['Pending Invitations', 'Organizations']
+																	? ['Invitations', 'Member of', 'Waiting for an invitation']
 																	: destination === 'org/new'
-																		? ['Create Organization', 'Confirm your email first']
+																		? ['Create Unit', 'Confirm your email first']
 																		: [
 																				'Calendar',
 																				'Evaluation controls',
@@ -1004,7 +1004,7 @@ async function main() {
 			destination.startsWith('admin/') &&
 			!['admin/activity', 'admin/audit', 'admin/feedback', 'admin/announcements'].includes(destination)
 		)
-			readyText = ['Users', 'Organizations', 'Access Requests', 'Forbidden', 'Access denied', '403'];
+			readyText = ['People', 'Units', 'Users', 'Access Requests', 'Forbidden', 'Access denied', '403'];
 		readyText = [...readyText, 'Account Suspended', 'ENTER YOUR CODE', 'Enter your code'];
 		const browserContext = `map-${role}-${randomUUID()}`;
 		let pageId;

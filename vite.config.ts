@@ -66,6 +66,8 @@ export default defineConfig({
 	server: {
 		fs: {
 			allow: fsAllow
-		}
+		},
+		// The Vercel build output holds ~300k files behind symlinked functions; watching it exhausts the heap.
+		watch: { ignored: ['**/.vercel/**'] }
 	}
 });

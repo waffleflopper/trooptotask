@@ -32,7 +32,18 @@ beforeAll(async () => {
 	server = await createServer({
 		configFile: fileURLToPath(new URL('../../vite.config.ts', import.meta.url)),
 		logLevel: 'silent',
-		server: { host: '127.0.0.1', port: 0, hmr: false, watch: null }
+		server: { host: '127.0.0.1', port: 0, hmr: false },
+		plugins: [
+			{
+				// SvelteKit's config hook sets server.watch, which drops an inline `watch: null`. Without this the server
+				// watches the whole checkout and the worker runs out of memory.
+				name: 'csp-test-no-watcher',
+				enforce: 'post',
+				config(config) {
+					config.server = { ...config.server, watch: null };
+				}
+			}
+		]
 	});
 	await server.listen();
 	origin = `http://127.0.0.1:${(server.httpServer?.address() as AddressInfo).port}`;

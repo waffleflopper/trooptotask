@@ -158,7 +158,7 @@
 		onclick={(event) => follow(event, entry.id)}
 		class={[
 			'flex items-start gap-3 border-b border-border px-6 py-3 transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-			options.featured && 'border-l-3 border-l-accent bg-accent/10 pl-5 hover:bg-accent/15'
+			options.featured && 'bg-accent/10 hover:bg-accent/15'
 		]}
 	>
 		{#if options.area}

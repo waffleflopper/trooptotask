@@ -38,16 +38,52 @@ describe('committed tests run the whole suite', () => {
 });
 
 describe('raw palette colors in app source', () => {
-	it.each([['<div class="border-l-red-500"></div>']])('rejects %s', async (markup) => {
+	it.each([['<div class="bg-red-500"></div>']])('rejects %s', async (markup) => {
 		expect(await restrictedRules(svelte('let on = true;', markup), feature)).toEqual(['no-restricted-syntax']);
 	});
 
 	it('allows design token classes', async () => {
 		expect(
 			await restrictedRules(
-				svelte('let on = true;', '<div class="border-l-accent" class:bg-muted={on}></div>'),
+				svelte('let on = true;', '<div class="border-l-border" class:bg-muted={on}></div>'),
 				feature
 			)
+		).toEqual([]);
+	});
+});
+
+describe('colored left stripes mark row state only', () => {
+	it.each([
+		['<div class="rounded-md border-l-3 border-l-accent bg-card"></div>'],
+		['<div class="rounded-md border-l-3 border-accent bg-card"></div>'],
+		["<div class={['border-l-2', on ? 'border-l-destructive' : 'border-l-border']}></div>"],
+		['<div class="border-l-3 border-l-info lg:border-l-0"></div>'],
+		['<div class="flex" class:border-l-success={on}></div>'],
+		["<div class={['border-l-3', 'border-accent']}></div>"],
+		['<div class="border-l-3" class:border-accent={on}></div>'],
+		['<div class="border-l-3 border-l-expiring"></div>']
+	])('rejects %s', async (markup) => {
+		expect(await restrictedRules(svelte('let on = true;', markup), feature)).toContain('no-restricted-syntax');
+	});
+
+	it.each([
+		['<div class="border-l-3 border-l-border pl-4"></div>'],
+		['<div class="border-l-3 border-foreground pl-4"></div>'],
+		['<div class="border border-border border-l-0 border-l-transparent"></div>'],
+		['<div class="rounded-md border border-danger/30 bg-danger-muted/50"></div>'],
+		['<div class="border border-danger/30 border-l-2 border-l-border"></div>'],
+		["<div class={['border-l-3', 'border-border']}></div>"]
+	])('allows %s', async (markup) => {
+		expect(await restrictedRules(svelte('', markup), feature)).toEqual([]);
+	});
+
+	it('allows a stripe in a row-state file', async () => {
+		const markup = '<div class="border-l-3 border-l-accent"></div>';
+		expect(await restrictedRules(svelte('', markup), 'src/features/personnel/components/GroupEditor.svelte')).toEqual(
+			[]
+		);
+		expect(
+			await restrictedRules(svelte('', markup), 'src/lib/components/patterns/readiness-items/attention-list.svelte')
 		).toEqual([]);
 	});
 });

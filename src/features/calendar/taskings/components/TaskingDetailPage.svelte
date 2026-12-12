@@ -401,56 +401,51 @@
 					</div>
 
 					{#if status.kind === 'blocked'}
-						<div
-							class="grid gap-2.5 rounded-lg border border-l-4 border-danger/25 border-l-danger bg-danger/6 px-4.5 py-4"
-						>
-							<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-								<div class="flex flex-wrap items-baseline gap-x-2.5">
-									<span class="font-heading text-xl leading-6 font-semibold text-danger-foreground">Blocked</span>
-									<span class="font-mono text-xs text-muted-foreground">
-										since {formatWeekdayDayMonth(formatDate(new Date(status.at)))} · {memberLabel(status.by, members)}
-									</span>
+						<Alert.Root variant="destructive" role="status">
+							<div class="grid gap-2.5">
+								<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+									<div class="flex flex-wrap items-baseline gap-x-2.5">
+										<span class="font-heading text-xl leading-6 font-semibold text-danger-foreground">Blocked</span>
+										<span class="font-mono text-xs text-muted-foreground">
+											since {formatWeekdayDayMonth(formatDate(new Date(status.at)))} · {memberLabel(status.by, members)}
+										</span>
+									</div>
+									{#if canManage}
+										<button
+											type="button"
+											class="text-sm font-medium underline underline-offset-3"
+											onclick={() => act(tasking, 'block')}
+										>
+											Edit reason
+										</button>
+									{/if}
 								</div>
-								{#if canManage}
-									<button
-										type="button"
-										class="text-sm font-medium underline underline-offset-3"
-										onclick={() => act(tasking, 'block')}
-									>
-										Edit reason
-									</button>
-								{/if}
+								<p class="m-0 text-sm leading-5.5 whitespace-pre-line">{status.reason}</p>
 							</div>
-							<p class="m-0 text-sm leading-5.5 whitespace-pre-line">{status.reason}</p>
-						</div>
+						</Alert.Root>
 					{:else if status.kind === 'completed' || status.kind === 'cancelled'}
 						{@const completed = status.kind === 'completed'}
 						{@const note = completed ? status.note : status.reason}
-						<div
-							class={[
-								'grid gap-2.5 rounded-lg border border-l-4 px-4.5 py-4',
-								completed
-									? 'border-success/25 border-l-success bg-success/6'
-									: 'border-border border-l-muted-foreground bg-muted'
-							]}
-						>
-							<div class="flex flex-wrap items-baseline gap-x-2.5">
-								<span
-									class={[
-										'font-heading text-xl leading-6 font-semibold',
-										completed ? 'text-success-foreground' : 'text-foreground'
-									]}
-								>
-									{completed ? 'Completed' : 'Cancelled'}
-								</span>
-								<span class="font-mono text-xs text-muted-foreground">
-									{statusMoment(status.at)} · {memberLabel(status.by, members)}
-								</span>
+						<Alert.Root variant={completed ? 'success' : 'default'} role="status">
+							<div class="grid gap-2.5">
+								<div class="flex flex-wrap items-baseline gap-x-2.5">
+									<span
+										class={[
+											'font-heading text-xl leading-6 font-semibold',
+											completed ? 'text-success-foreground' : 'text-foreground'
+										]}
+									>
+										{completed ? 'Completed' : 'Cancelled'}
+									</span>
+									<span class="font-mono text-xs text-muted-foreground">
+										{statusMoment(status.at)} · {memberLabel(status.by, members)}
+									</span>
+								</div>
+								{#if note}
+									<p class="m-0 text-sm leading-5.5 whitespace-pre-line">{note}</p>
+								{/if}
 							</div>
-							{#if note}
-								<p class="m-0 text-sm leading-5.5 whitespace-pre-line">{note}</p>
-							{/if}
-						</div>
+						</Alert.Root>
 					{/if}
 
 					<TaskingPeople

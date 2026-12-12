@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '$lib/server/database';
 import { env } from '$env/dynamic/private';
+import { SUPPORT_EMAIL } from '$lib/domain/supportContact';
 import { getAdminClient } from '$lib/server/supabase';
 
 type AuthEmailResult = 'sent' | 'user_not_found' | 'failed';
@@ -87,4 +88,34 @@ export async function sendAuthEmail(
 
 export function sendPublicRecoveryEmail(email: string, redirectTo: string): Promise<AuthEmailResult> {
 	return sendAuthEmail({ supabase: getAdminClient(), type: 'recovery', email, redirectTo });
+}
+
+export async function sendTwoFactorResetNotice(
+	email: string,
+	fetchImpl: typeof fetch = fetch
+): Promise<Exclude<AuthEmailResult, 'user_not_found'>> {
+	const apiKey = env.RESEND_API_KEY ?? process.env.RESEND_API_KEY;
+	const from = env.RESEND_FROM_EMAIL ?? process.env.RESEND_FROM_EMAIL;
+	if (!apiKey || !from) {
+		console.error('[auth-email] Resend delivery is not configured');
+		return 'failed';
+	}
+	const subject = 'Two-factor was reset on your TroopToTask account';
+	const text = `A TroopToTask platform operator reset two-factor on your account, and you were signed out on every device.\n\nSign in with your password. To turn two-factor back on, open your account menu and choose "Turn on two-factor".\n\nIf you did not ask for this, contact ${SUPPORT_EMAIL}.`;
+	const html = `<p>A TroopToTask platform operator reset two-factor on your account, and you were signed out on every device.</p><p>Sign in with your password. To turn two-factor back on, open your account menu and choose &quot;Turn on two-factor&quot;.</p><p>If you did not ask for this, contact ${SUPPORT_EMAIL}.</p>`;
+	try {
+		const response = await fetchImpl('https://api.resend.com/emails', {
+			method: 'POST',
+			headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+			body: JSON.stringify({ from, to: [email], subject, text, html })
+		});
+		if (!response.ok) {
+			console.error('[auth-email] Resend rejected email with status:', response.status);
+			return 'failed';
+		}
+	} catch {
+		console.error('[auth-email] Resend delivery failed');
+		return 'failed';
+	}
+	return 'sent';
 }

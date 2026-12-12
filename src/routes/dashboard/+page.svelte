@@ -121,8 +121,8 @@
 						{@const rowError = closed ?? (respondedInvitationId === invitation.id ? (requestError ?? failure) : null)}
 						<li
 							class={cn(
-								'flex flex-col gap-2.5 rounded-md border-l-3 bg-card px-4 py-3.5',
-								rowError ? 'border-l-destructive' : 'border-l-accent'
+								'flex flex-col gap-2.5 rounded-md border bg-card px-4 py-3.5',
+								rowError ? 'border-danger/30' : 'border-border'
 							)}
 						>
 							<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">

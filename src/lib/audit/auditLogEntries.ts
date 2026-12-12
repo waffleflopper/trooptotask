@@ -297,6 +297,7 @@ const SENTENCES: Record<string, Sentence> = {
 	'admin.org.make_admin': 'Platform staff made a member an admin',
 	'admin.org.transfer_ownership': 'Platform staff transferred unit ownership',
 	'admin.user.password_reset': 'Platform staff sent a password reset',
+	'admin.user.mfa_reset': 'Platform staff reset two-factor',
 	'admin.user.resend_invite': 'Platform staff resent an invitation',
 	announcement_create: 'Created an announcement',
 	announcement_activate: 'Turned on an announcement',

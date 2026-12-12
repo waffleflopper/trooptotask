@@ -73,8 +73,8 @@ admin is entered only at two-factor level aal2.
 
 Sign in as the platform operator, enter the authenticator code and open Admin. Choose People or Organizations in the
 sidebar; access requests are decided in the Inbox. Search People and follow a name to open the person page. The operator
-uses `Send password reset` and `Suspend account` on a person, and `Suspend unit` and Transfer ownership on an
-Organization page. A suspension asks for the authenticator code again when the last one is older than 10 minutes, then
+uses `Send password reset`, `Reset two-factor` and `Suspend account` on a person, and `Suspend unit` and Transfer
+ownership on an Organization page. A suspension asks for the authenticator code again when the last one is older than 10 minutes, then
 returns to the same page. On the operator's own account Suspend is disabled and says why.
 
 ## Helper controls
@@ -188,7 +188,10 @@ delivery payloads.
    (sentences, newest first, `Open in Activity →`) and the `Account` facts (email, last sign-in, two-factor On or Off, signed
    up, ID). `Send password reset` shows a confirmation and `mail state` holds one `auth` message; the audit holds
    `admin.user.password_reset`. On the operator's own page (`platformReviewer` from `$V fixture`) `Suspend account` is
-   disabled and `You cannot suspend your own account.` is visible beside it.
+   disabled and `You cannot suspend your own account.` is visible beside it. `Reset two-factor` sits beside
+   `Send password reset` and is disabled when Two-factor reads Off. Its confirmation, session revocation, member email,
+   audit entry and the member's re-enable prompt are in [identity recovery](identity-recovery-security.md) step 14,
+   because only the identity accounts have a factor to remove.
 8. **Not set up person.** Open the approved request's person page from the list. Expected: eyebrow
    `Person · Not set up · Closed beta`, the request quote, the setup timeline, `Link expires` from the live link,
    `Resend setup link` and `Rescind access`. Resend shows `A new setup link was sent.` and the timeline gains the new
@@ -220,7 +223,7 @@ keys `approve|reject|completed`; `transferOwnership` with target `organization` 
 (`targetUserId`, plus `confirmName`); `suspend` for `organization` with `type:org`, or
 `orgCreator|orgInvitee|orgMember|platformReviewer` with `type:user` (`platformReviewer` is the server's self-suspension
 refusal control), and `action`/`reason` (required to suspend an Organization, at most 500 characters; optional
-otherwise); `resetPassword` for those User keys. It sends one ordinary same-origin POST, returns the full
+otherwise); `resetPassword` for those User keys; `resetTwoFactor` with key `identityMfa` only (it takes no fields). It sends one ordinary same-origin POST, returns the full
 transport/action envelope and never applies it to the UI. `invalidSuspension` with a recorded User key accepts only
 `case:null-body|non-string-reason|array-target`; it sends that fixed malformed JSON, requiring 400 and unchanged
 suspension/audit rows. This is separate ordinary HTTP validation proof; no textarea can create these payloads. It grants

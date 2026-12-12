@@ -4,7 +4,7 @@ import type { SupabaseClient } from '$lib/server/database';
 const { getAdminClientMock } = vi.hoisted(() => ({ getAdminClientMock: vi.fn() }));
 vi.mock('$lib/server/supabase', () => ({ getAdminClient: getAdminClientMock }));
 
-import { sendAuthEmail } from './authEmailDelivery.server';
+import { sendAuthEmail, sendTwoFactorResetNotice } from './authEmailDelivery.server';
 
 const USER_ID = '11111111-1111-4111-8111-111111111111';
 const CONFIRM_ORIGIN = 'https://trooptotask.org/auth/confirm';
@@ -138,4 +138,32 @@ describe('sendAuthEmail', () => {
 		expect(JSON.stringify(consoleError.mock.calls)).not.toContain('private provider internals');
 		consoleError.mockRestore();
 	});
+});
+
+describe('sendTwoFactorResetNotice', () => {
+	beforeEach(() => {
+		vi.stubEnv('RESEND_API_KEY', 'synthetic-resend-key');
+		vi.stubEnv('RESEND_FROM_EMAIL', 'TroopToTask <noreply@example.test>');
+	});
+	afterEach(() => vi.unstubAllEnvs());
+
+	it('tells the member what happened and how to turn two-factor back on, without a sign-in link', async () => {
+		const fetchImpl = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+		await expect(sendTwoFactorResetNotice('soldier@example.mil', fetchImpl)).resolves.toBe('sent');
+		const [endpoint, request] = fetchImpl.mock.calls[0];
+		expect(endpoint).toBe('https://api.resend.com/emails');
+		const message = JSON.parse(request.body);
+		expect(message.to).toEqual(['soldier@example.mil']);
+		expect(message.text).toContain('reset two-factor');
+		expect(message.text).toContain('Turn on two-factor');
+		expect(message.text).not.toMatch(/https?:\/\//);
+	});
+
+	it.each([{ name: 'a rejected send', fetchImpl: vi.fn().mockResolvedValue({ ok: false, status: 503 }) }])(
+		'reports $name as failed',
+		async ({ fetchImpl }) => {
+			vi.spyOn(console, 'error').mockImplementation(() => undefined);
+			await expect(sendTwoFactorResetNotice('soldier@example.mil', fetchImpl)).resolves.toBe('failed');
+		}
+	);
 });

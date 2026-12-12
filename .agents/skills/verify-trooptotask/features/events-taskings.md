@@ -389,7 +389,7 @@ Reyes and PFC Kim to Alpha, SFC Diaz and SPC Moore to Bravo, and SSG Park (68K) 
    `REST OF THE EVENT` lists the Organization Tasking only as its responsible and outcome, with no link.
 3. **Blocked and completed.** `lane` shows a red `Blocked` banner with `since DAY · NAME`, the reason and `Edit reason`;
    `Unblock` replaces `+ Assign people`. `Edit reason` › change the text › `Save reason`: the banner reads the new
-   reason and Activity adds it. `done` shows a green banner with the note, `Reopen` in the header, no `Edit`, and
+   reason and Activity adds it. `done` shows a green banner (an `Alert`, no left stripe) with the note, `Reopen` in the header, no `Edit`, and
    `Equipment` `1 of 2 returned`.
 4. **Picker.** On `graders` press `+ Assign people`. The sheet reads `Assign people`, the outcome and dates, the
    `Unit-level tasking. You can pick from every Group.` banner, `2 of 3` with chips `SSG Hale · Alpha` and

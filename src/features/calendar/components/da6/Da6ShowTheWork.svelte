@@ -22,7 +22,7 @@
 			{#if separate}Weekends and holidays keep their own count, in red.{/if}
 		</p>
 	</div>
-	<div class="border-l-3 border-accent pl-4" aria-live="polite">
+	<div class="border-l-3 border-foreground pl-4" aria-live="polite">
 		<h2 class="eyebrow font-semibold">
 			{formatDayMonth(day.date)}, {day.when === 'served' ? 'worked out' : 'planned'}
 		</h2>

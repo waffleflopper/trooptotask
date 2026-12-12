@@ -51,3 +51,13 @@ it('shows only the private read-time Organization reason, never an Organization 
 	).toBe('Reason: Confirm unit ownership');
 	expect(describeAuditEvent(suspended).secondary).toBeNull();
 });
+
+it('tells an unfinished two-factor reset apart from a completed one', () => {
+	const reset = event({
+		action: 'admin.user.mfa_reset',
+		severity: 'warning',
+		details: { targetEmail: 'a@example.mil' }
+	});
+	expect(describeAuditEvent(reset).sentence).toContain('reset two-factor for');
+	expect(describeAuditEvent({ ...reset, details: { completed: false } }).sentence).toContain('did not finish');
+});

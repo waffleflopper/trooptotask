@@ -37,13 +37,6 @@
 		}
 	}
 
-	const STATUS_STRIPE = {
-		stalled: 'border-l-warning',
-		ready: 'border-l-success',
-		on_track: 'border-l-border',
-		new: 'border-l-border'
-	} as const;
-
 	const detail = $derived(detailText(summary.detail));
 	const detailStalled = $derived(summary.detail.kind === 'stage' && summary.detail.stalled);
 </script>
@@ -56,13 +49,7 @@
 	onclick={onSelect}
 	class="h-auto w-full justify-start text-left whitespace-normal"
 >
-	<span
-		class={[
-			'flex w-full items-center gap-3 rounded-lg border-l-4 px-3 py-3 font-normal',
-			STATUS_STRIPE[summary.status],
-			selected && 'bg-muted'
-		]}
-	>
+	<span class={['flex w-full items-center gap-3 rounded-lg px-3 py-3 font-normal', selected && 'bg-muted']}>
 		<span
 			class={[
 				'w-16 shrink-0 text-sm font-medium',

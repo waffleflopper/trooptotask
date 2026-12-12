@@ -14,6 +14,9 @@ let assurance: { currentLevel: 'aal1' | 'aal2'; nextLevel: 'aal1' | 'aal2' } = {
 	nextLevel: 'aal2'
 };
 let actorUserId = 'admin-1';
+let actorRole: 'admin' | 'member' | null = null;
+let factors: Array<{ id: string; factor_type: string; status: string }> = [];
+const factorId = 'f406f000-0000-4000-8000-000000000001';
 
 function event(authenticated = true) {
 	const url = new URL(`/admin/people/${userId}`, 'http://localhost');
@@ -35,6 +38,11 @@ function provider() {
 	return vi.fn<typeof fetch>(async (input, init) => {
 		const url = new URL(String(input));
 		const params = url.searchParams;
+		if (url.pathname === `/auth/v1/admin/users/${userId}/factors`) return Response.json(factors);
+		if (url.pathname === `/auth/v1/admin/users/${userId}/factors/${factorId}` && init?.method === 'DELETE')
+			return Response.json({ id: factorId });
+		if (url.pathname === '/rest/v1/rpc/revoke_user_sessions' && init?.method === 'POST') return Response.json(2);
+		if (url.pathname === '/rest/v1/audit_logs' && init?.method === 'POST') return new Response(null, { status: 201 });
 		if (url.pathname === `/auth/v1/admin/users/${userId}`)
 			return Response.json({
 				id: userId,
@@ -47,6 +55,15 @@ function provider() {
 				expect(params.get('user_id')).toBe(`eq.${actorUserId}`);
 				return Response.json(operator ? { user_id: actorUserId } : null);
 			case '/rest/v1/organization_memberships':
+				if (actorRole && params.get('user_id') === `eq.${actorUserId}`)
+					return Response.json([
+						{
+							user_id: actorUserId,
+							organization_id: 'org-a',
+							role: actorRole,
+							organizations: { id: 'org-a', name: 'Able Clinic' }
+						}
+					]);
 				return Response.json(
 					params.get('user_id') === `eq.${userId}`
 						? [
@@ -115,6 +132,8 @@ describe('user detail request admission and retained projections', () => {
 		operator = true;
 		assurance = { currentLevel: 'aal2', nextLevel: 'aal2' };
 		actorUserId = 'admin-1';
+		actorRole = null;
+		factors = [{ id: factorId, factor_type: 'totp', status: 'verified' }];
 		fetchProvider = provider();
 		getAdminClient.mockReturnValue(
 			createClient('http://localhost:9', 'synthetic-service-key', {
@@ -124,7 +143,11 @@ describe('user detail request admission and retained projections', () => {
 		);
 		vi.spyOn(console, 'error').mockImplementation(() => undefined);
 	});
-	afterEach(() => vi.restoreAllMocks());
+	afterEach(() => {
+		vi.restoreAllMocks();
+		vi.unstubAllGlobals();
+		vi.unstubAllEnvs();
+	});
 
 	it('disables self-suspension in the load and rejects a forged action on the server', async () => {
 		actorUserId = userId;
@@ -146,18 +169,62 @@ describe('user detail request admission and retained projections', () => {
 	});
 
 	it.each([
-		{ name: 'a non-operator', operator: false, authenticated: true, status: 403 },
-		{ name: 'a missing verified actor', operator: false, authenticated: false, status: 403 }
-	])('denies detail and identity actions for $name', async ({ operator: isOperator, authenticated, status }) => {
-		operator = isOperator;
+		{ name: 'a unit admin', role: 'admin' as const, authenticated: true, status: 403 },
+		{ name: 'an ordinary member', role: 'member' as const, authenticated: true, status: 403 },
+		{ name: 'a missing verified actor', role: null, authenticated: false, status: 403 }
+	])('denies detail and identity actions for $name', async ({ role, authenticated, status }) => {
+		operator = false;
+		actorRole = role;
 		const request = event(authenticated);
 		await expect(load(request)).rejects.toMatchObject({ status });
-		for (const action of [actions.resetPassword, actions.suspend]) {
+		for (const action of [actions.resetPassword, actions.resetTwoFactor, actions.suspend]) {
 			await expect(action(request as unknown as Parameters<typeof action>[0])).rejects.toMatchObject({ status });
 		}
 		const paths = fetchProvider.mock.calls.map(([input]) => new URL(String(input)).pathname);
 		expect(paths.every((path) => path === '/rest/v1/platform_operators')).toBe(true);
 		if (!authenticated) expect(fetchProvider).not.toHaveBeenCalled();
+	});
+
+	it('resets a member for an operator: signs them out, deletes the factor, emails them, and audits with the session actor', async () => {
+		const mail = vi.fn<typeof fetch>(async () => Response.json({ id: 'synthetic-delivery' }));
+		vi.stubGlobal('fetch', mail);
+		vi.stubEnv('RESEND_API_KEY', 'synthetic-key');
+		vi.stubEnv('RESEND_FROM_EMAIL', 'TroopToTask <noreply@example.test>');
+		const request = event();
+		Object.assign(request, {
+			request: new Request(request.url, {
+				method: 'POST',
+				body: new URLSearchParams({ actor: 'forged-actor', userId: 'forged-target' })
+			})
+		});
+
+		await expect(actions.resetTwoFactor(request as never)).resolves.toMatchObject({ success: true });
+
+		const writes = fetchProvider.mock.calls.filter(([, init]) => init?.method === 'POST' || init?.method === 'DELETE');
+		expect(writes.map(([input, init]) => `${init?.method} ${new URL(String(input)).pathname}`)).toEqual([
+			'POST /rest/v1/rpc/revoke_user_sessions',
+			`DELETE /auth/v1/admin/users/${userId}/factors/${factorId}`,
+			'POST /rest/v1/audit_logs'
+		]);
+		expect(JSON.parse(String(writes[0][1]?.body))).toEqual({ p_user_id: userId });
+		expect(JSON.parse(String(writes[2][1]?.body))).toMatchObject({
+			user_id: actorUserId,
+			action: 'admin.user.mfa_reset',
+			resource_type: 'user',
+			resource_id: userId,
+			severity: 'warning'
+		});
+		expect(JSON.parse(String(mail.mock.calls[0][1]?.body))).toMatchObject({ to: ['soldier@example.test'] });
+	});
+
+	it('does not email or audit when the member has no verified factor', async () => {
+		factors = [{ id: factorId, factor_type: 'totp', status: 'unverified' }];
+		const request = event();
+		Object.assign(request, { request: new Request(request.url, { method: 'POST' }) });
+		await expect(actions.resetTwoFactor(request as never)).resolves.toMatchObject({ status: 409 });
+		expect(fetchProvider.mock.calls.some(([, init]) => init?.method === 'POST' || init?.method === 'DELETE')).toBe(
+			false
+		);
 	});
 
 	it('sends an operator without a verified second factor to MFA before any account read', async () => {

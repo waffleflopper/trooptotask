@@ -70,6 +70,8 @@ Every exception is in `eslint.config.js`. This is the complete list.
 | `no-arbitrary-values` allows `*calc(*` and `*var(*`                                                                                           | Computed and token-driven values have no scale equivalent.                                                                              |
 | `no-unknown-classes` allows `cn-*`, `toaster`, `calendar`, `calendar-body`, `calendar-grid`, `virtual-row`, `virtual-row--*`, `personnel-row` | Marker classes from shadcn-svelte components and svelte-sonner, and hooks that verify-trooptotask recipes select on. None carry styles. |
 | `no-restyle`, `no-arbitrary-values` and `require-static-classes` are off in `src/lib/components/ui/**`                                        | Components own their appearance.                                                                                                        |
+| `no-restricted-syntax` allows `border-l-<color>` in `GroupEditor`, `GroupTreeEditor`, `WhatsNewPage` and `ScopedAccess`                       | A colored left stripe marks a selected row. A static card or callout uses `Alert` or `Card`, not a stripe.                              |
+| `no-restricted-syntax` allows `border-l-<color>` in `InboxQueue`, `inboxTones.ts`, `TrainingRecordItem` and `patterns/readiness-items/**`     | A colored left stripe marks row status: inbox tone, an expanded training record, ranked readiness rows.                                 |
 
 ## Proposing a new exception
 

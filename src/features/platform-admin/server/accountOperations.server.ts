@@ -16,6 +16,7 @@ export async function createPlatformAccountOperations(event: RequestEvent) {
 	return {
 		adminUserId: actor.userId,
 		sendPasswordReset: ({ userId }: { userId: string }) =>
-			commands.sendPasswordReset({ userId, inboundOrigin: event.url.origin })
+			commands.sendPasswordReset({ userId, inboundOrigin: event.url.origin }),
+		resetTwoFactor: ({ userId }: { userId: string }) => commands.resetTwoFactor({ userId })
 	};
 }

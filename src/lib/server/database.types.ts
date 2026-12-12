@@ -5088,6 +5088,7 @@ export type Database = {
           revoked_email: string
         }[]
       }
+      revoke_user_sessions: { Args: { p_user_id: string }; Returns: number }
       roster_form_effective_start: {
         Args: { p_form: Database["public"]["Tables"]["roster_forms"]["Row"] }
         Returns: string

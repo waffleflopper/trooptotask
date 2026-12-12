@@ -17,6 +17,7 @@
 	import * as Alert from '$lib/components/ui/alert';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
+	import { ConfirmDialog } from '$lib/components/ui/confirm-dialog';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { Spinner } from '$lib/components/ui/spinner';
 	import { toastStore } from '$lib/stores/toast.svelte';
@@ -30,7 +31,14 @@
 	const clock = createClientClock();
 	const retry = () => void invalidateAll();
 
-	const actions = createInboxActions(() => {});
+	let confirmingTwoFactorReset = $state(false);
+	let twoFactorResetForm = $state<HTMLFormElement | null>(null);
+
+	const actions = createInboxActions(() => {
+		if (!confirmingTwoFactorReset) return;
+		confirmingTwoFactorReset = false;
+		void invalidateAll();
+	});
 	onDestroy(() => actions.dispose());
 
 	let suspending = $state(false);
@@ -108,6 +116,21 @@
 				>
 					{#if actions.pending === 'resetPassword'}<Spinner />{/if}
 					Send password reset
+				</Button>
+			</form>
+			<form
+				bind:this={twoFactorResetForm}
+				method="POST"
+				action="?/resetTwoFactor"
+				use:enhance={actions.enhanceFor('resetTwoFactor')}
+			>
+				<Button
+					type="button"
+					variant="outline"
+					disabled={!data.mfaEnabled || actions.pending !== null}
+					onclick={() => (confirmingTwoFactorReset = true)}
+				>
+					Reset two-factor
 				</Button>
 			</form>
 			<Button
@@ -284,6 +307,17 @@
 		</aside>
 	</div>
 </AdminPage>
+
+{#if confirmingTwoFactorReset}
+	<ConfirmDialog
+		title="Reset two-factor?"
+		message={`This removes two-factor from ${data.person.email ?? 'this account'}, signs them out on every device and emails them. They sign in with their password and can turn two-factor back on. Reset it only after you have checked who is asking.`}
+		confirmLabel="Reset two-factor"
+		loading={actions.pending === 'resetTwoFactor'}
+		onConfirm={() => twoFactorResetForm?.requestSubmit()}
+		onCancel={() => (confirmingTwoFactorReset = false)}
+	/>
+{/if}
 
 {#if data.canSuspend && suspending}
 	<SuspendModal

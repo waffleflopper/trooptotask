@@ -313,7 +313,7 @@ As `onboardingConfigure` at 1280, then at 390:
    the same rule. The header subtitle reads `N Soldiers in processing · S stalled · Typically D days to finish`, each
    part present only when it has a value.
 2. **Stall boundary.** The Stalled row shows `Status Finance <tag>` with `Reviewed · 7 days` in amber. The On track row
-   shows `Submitted · 6 days` in muted text. Open the Stalled packet: Finance's card has the warning border and its
+   shows `Submitted · 6 days` in muted text. No packet row carries a colored left stripe; the Stalled and Ready labels hold the color. Open the Stalled packet: Finance's card has the warning border and its
    current stage reads `7 days` in amber.
 3. **Advance clears the flag.** Choose `Advance Status Finance <tag> to Filed`. The step completes, the packet becomes
    Ready, and the header's stalled count drops. Read `$V rows onboarding_step_progress orgA onboarding_id PACKET`:

@@ -112,21 +112,24 @@ describe('Onboarding retention in Postgres', () => {
 		const doomed = await org.seedPacket(expired);
 		const reopened = await org.seedPacket({ status: 'in_progress', started_at: '2024-01-01' });
 		const recent = await org.seedPacket({ status: 'completed', completed_at: '2025-10-02' });
+		const onCutoffDay = await org.seedPacket({ status: 'completed', completed_at: '2025-10-01' });
 		const cancelled = await org.seedPacket(cancelledExpired);
+		const onCutoffInstant = await org.seedPacket({ status: 'cancelled', cancelled_at: CUTOFF });
 		const unlisted = await org.seedPacket(expired);
 		const foreign = await other.seedPacket(expired);
 		const doomedStep = await org.seedProgress(doomed);
 		const keptStep = await org.seedProgress(reopened);
-		const batch = [doomed, reopened, recent, cancelled, foreign];
+		const batch = [doomed, reopened, recent, onCutoffDay, cancelled, onCutoffInstant, foreign];
 
 		expect(await source.deleteExpiredBatch(org.orgId, 'completed', batch, CUTOFF)).toBe(1);
 
 		expect((await org.remaining([...batch, unlisted])).sort()).toEqual(
-			[reopened, recent, cancelled, foreign, unlisted].sort()
+			[reopened, recent, onCutoffDay, cancelled, onCutoffInstant, foreign, unlisted].sort()
 		);
 		expect(await org.progressOf([doomedStep, keptStep])).toEqual([keptStep]);
 		expect(await source.deleteExpiredBatch(org.orgId, 'completed', batch, CUTOFF)).toBe(0);
-		expect(await source.deleteExpiredBatch(org.orgId, 'cancelled', [cancelled], CUTOFF)).toBe(1);
+		expect(await source.deleteExpiredBatch(org.orgId, 'cancelled', [cancelled, onCutoffInstant], CUTOFF)).toBe(1);
+		expect(await org.remaining([cancelled, onCutoffInstant])).toEqual([onCutoffInstant]);
 		expect(await source.deleteExpiredBatch(org.orgId, 'completed', [], CUTOFF)).toBe(0);
 	});
 

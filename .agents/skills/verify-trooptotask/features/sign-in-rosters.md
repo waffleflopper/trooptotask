@@ -42,9 +42,11 @@ and manages a signed PDF scan without changing Training records.
 Sign in to Organization A, choose `Training` in the Organization navigation, then `Sign-in rosters` in the
 `Training controls` toolbar (in `More Training controls` when it has folded). A sheet lists the saved rosters. Choose
 `New roster`, enter a title, set Group, Rank, MOS and Role filters, date, order and layout while the print preview
-follows, then choose `Save and print`. On a saved row, choose `Reprint`, attach a signed scan with `Add signed scan` or
-by dropping the PDF on the row, download it from `Signed scan`, replace or remove it from the row menu, or delete the
-roster after confirmation.
+follows, then choose `Save and print`. On a saved row, choose `Reprint <title>`, attach a signed scan with
+`Add signed scan` or by dropping the PDF on the row, download it from `Signed scan` (or `More actions for <title>` →
+`Download scan`), replace or remove it from the row menu, or delete the roster after confirmation. The list has
+`Search titles` and a date range; the form has Group, Rank, MOS and Role filters, `Leave blank` for the date, `Order`,
+and Rank shortcuts such as `All Officers` and `All Enlisted`.
 
 ## Driving it with verify:app
 
@@ -84,7 +86,7 @@ clear. Objects without the current pointer remain visible as orphan witnesses. Q
 never confirmed absence.
 
 1. Run `$V fixture`. Use `$V actor rosterManager training` and keep its returned `pageId` as `PAGE`. Choose the visible
-   `Sign-in rosters` action. Expect the `Sign-in rosters` sheet with its saved count and `New roster`, with no Calendar
+   `Sign-in rosters` action. Expect the `Sign-in rosters` sheet with its counts (`N saved`, `N waiting on a signed scan`) and `New roster`, with no Calendar
    assignment needed. Press Escape and expect focus back on the `Sign-in rosters` button, or on `More Training controls`
    when the action had folded.
 2. Use a unique title, for example `Map Roster <run-id>`. Choose `New roster`, expect the title field focused, filter
@@ -121,8 +123,8 @@ never confirmed absence.
    persistence.
 4. Choose `Add signed scan` on the saved row, select the small valid PDF through the real `Signed scan file for <title>`
    input, and observe upload progress then `Signed scan`. Reload and confirm it remains; read back the roster's
-   `signed_file_path` and require an Organization A `sign-in-rosters/$ROSTER_ID/` path. Choose its named download
-   button, run `$V signed-download orgA "$ROSTER_ID" .verification/evidence/verify-trooptotask/<run-name>/signed.pdf`,
+   `signed_file_path` and require an Organization A `sign-in-rosters/$ROSTER_ID/` path. Every signed row's button is named
+   `Signed scan`, so choose `More actions for <title>` → `Download scan`, run `$V signed-download orgA "$ROSTER_ID" .verification/evidence/verify-trooptotask/<run-name>/signed.pdf`,
    and compare its SHA-256 with the uploaded fixture. Select a second distinct PDF through the labeled `Replace scan`
    row menu item and confirm the new name replaces the old one. Choose `Remove scan`, reload, and confirm a null path.
    For an unshared key, `$V roster-files orgA "$ROSTER_ID"` must report no file, or only a pending retirement when the
@@ -143,7 +145,7 @@ never confirmed absence.
    just a hidden UI row.
 6. Sign in with `$V actor rosterViewer training`; the saved rows and reprint action are available, while `New roster`,
    the scan input, `Remove scan` and `Delete roster` are absent. The signed Alpha row shows its `Signed scan` button;
-   choose it, run
+   choose `More actions for <title>` → `Download scan` on it, run
    `$V signed-download orgA "$ROSTER_ID" .verification/evidence/verify-trooptotask/<run-name>/viewer-signed.pdf`, and
    require the same byte size and SHA-256 as `$V roster-files orgA "$ROSTER_ID"`. Send signed-in requests from that same
    page for POST create, POST/DELETE upload and DELETE roster against the known ID. Each must return `403` and leave the
@@ -155,7 +157,8 @@ never confirmed absence.
    placeholder rows and the toolbar at the same height as after release. Release, close, then arm
    `$V network arm-fail "$PAGE" sign-in-rosters` before reopening to fail the first list request. Capture the visible
    error with `Retry` and the 503 control status. Restore the control, retry, and confirm the saved rows return. Delete
-   only the uniquely created rosters through their visible confirmation, and read back zero rows and scan objects.
+   only the uniquely created rosters through their visible confirmation (`Delete roster`, then `Delete` in the
+   `Delete Roster` dialog), and read back zero rows and scan objects.
    Finish all comparisons that need temporary seeds across this worker. Restore any edited Personnel fields and armed
    controls, run `clean-seeds`, then owned worker cleanup.
 
@@ -199,7 +202,7 @@ provider error is a failed readback, never a missing or correctly configured buc
   and date filters, so it is right before `Show more`. It drops after an attach, rises after a scan is removed, and
   drops when a roster without a scan is deleted.
 - While a save is held, Escape and the overlay do nothing, `Close` is absent and the form is disabled. A form with a
-  title or any filter also ignores Escape, and its back arrow opens `Discard this roster?`.
+  title or any filter also ignores Escape, and its back arrow opens `Discard this roster?` (`Discard` or `Keep editing`).
 - The roster list shows 20 rows and `Show more` loads the next 20. With `$V seed roster-pages` the footer reads
   `Showing 20 of 1005`, then `Showing 40 of 1005`.
 - The server rebuilds snapshot names, ranks and Group labels from selected Personnel IDs. A client-supplied snapshot is

@@ -16,6 +16,8 @@ covers:
   - src/lib/stores/toast.svelte.ts
   - src/lib/server/adapters/clientErrorReports.server.ts
   - src/lib/server/adapters/errorCapture.server.ts
+  - src/features/feedback/components/FeedbackModal.svelte
+  - src/routes/org/[orgId]/+layout.svelte
 ---
 
 # Platform Errors: capture, report and resolve
@@ -97,7 +99,7 @@ Run each journey on a fresh worker or read the counts before and after; groups p
    Category `Bug Report` disabled, the read-only `Error reference` holds a UUID, the message field is labelled
    `What were you doing?` and `Submit` is disabled until text is typed. Submit a unique message. Expected: the dialog
    closes and the operator's Inbox lists the Feedback.
-2. **Group on the Errors page.** As `platformReviewer`, choose `Errors`. Expected: `PLATFORM · N OPEN`, one row
+2. **Group on the Errors page.** As `platformReviewer`, choose `Errors`. Expected: `Platform · N open`, one row
    `Error · Server exception` with `Synthetic verification provider fault`, `PUT /org/[orgId]/api/status-types/order`,
    count, people `1 person`, `Just now`, and a `Feedback report from <date>` link to
    `/admin?item=feedback%3AID`. Repeating step 1's failure raises the count and keeps one row.

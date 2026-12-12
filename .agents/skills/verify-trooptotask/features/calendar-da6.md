@@ -21,7 +21,7 @@ show their saved record; the open form is worked out from today's facts. The pag
 
 ## Sub-features
 
-- `da6-grid`: header fields (Nature of duty, Organization, From, To), one column per detail day, sticky Grade and Name,
+- `da6-grid`: header fields (Nature of duty, Unit, From, To), one column per detail day, sticky Grade and Name,
   plain counts, pulled duty in bold with a corner mark, `A` and code cells (`D5`, `U3`) on a gray fill, today's column
   highlighted and future columns shaded. Under Separate count the weekend and holiday numbers are red; under No duty
   those columns are left out.
@@ -117,8 +117,9 @@ Preconditions: doctor passes; `$V seed da6` returns `staffDuty` and `chargeOfQua
    `No duty days in <Month YYYY>` with `Print DA 6` disabled. Back twice returns to the previous month, then to Staff
    Duty. For a guaranteed empty month, open the month after the last seeded assignment, confirm the same empty state,
    then return to d0's month.
-4. **Rule change.** In Settings → `Assignment Types`, choose `More actions for Staff Duty` → `Edit`, then
-   `Separate count` and `Save Changes`. `Start a new DA 6?` names d1. Choose `Save changes`.
+4. **Rule change.** In Calendar `More` → `Settings`, open the `Assignment Types` tab
+   (`/calendar/settings?section=assignments`), choose `More actions for Staff Duty` → `Edit`, then `Separate count`
+   and `Save Changes`. `Start a new DA 6?` names d1. Choose `Save changes`.
    `$V rows roster_forms orgA assignment_type_id <staffDuty>` shows a form d0–d0 with a `record`, and an open one from
    d1 with `weekendMode` `separate`. Reopen the DA 6 for d0's month:
    - The first region reads From d0 and To d0; every count is `1`, with Grant bold.

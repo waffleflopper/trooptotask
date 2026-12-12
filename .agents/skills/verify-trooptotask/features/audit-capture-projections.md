@@ -198,8 +198,8 @@ entries match these filters` with `Clear filters`: both dates are inclusive days
    `Unable to load Audit log` with `Retry Audit log` replaces the results under the same header and filters, and the
    settings nav still works. `Retry Audit log` renders the log. With the page loaded, arm `fail-hard 1`, press Load more:
    an alert reads `The next entries could not be loaded. The entries above are unchanged.` with `Retry`, the footer still
-   reads 50 entries, and `restore` then Load more reads 100. Repeat at 1024x800 and 390x844, where the filters stack
-   in one column and nothing scrolls sideways (`scrollWidth` minus `clientWidth` is 0 on the document, `main` and the
+   reads 50 entries, and `restore` then Load more reads 100. Repeat at 1024x800, where the filters sit in three columns,
+   and 390x844, where they stack in one column; nothing scrolls sideways (`scrollWidth` minus `clientWidth` is 0 on the document, `main` and the
    table). Hold the load with `$V network arm-hold PAGE audit-page` from General Settings (arm before the reload, then
    focus Logs and press Enter, so the viewport prefetch does not use it up) and read the header block's height and the
    next block's top while the skeleton shows and again after `release`: at 390x844 they are 108 and 273 and at
@@ -236,7 +236,7 @@ record <type> for <person>, completed <d Mon>`). On Critical Tasks, open an empt
    edit): the earlier sentences keep the old name and the rename reads `Changed SPC Alder, Synthetic: name Able,
 Synthetic → Alder, Synthetic`. Restore the name. The Add onboarding Member picker lists names only on screen, not
    in the snapshot; type, press ArrowDown and Enter. The ICT dialog needs a Validation Method before Save.
-10. **Organization export reverse consumer.** As the owner, open Settings and Data Export, arm the maintained
+10. **Organization export reverse consumer.** As the owner, open Settings and Exports, arm the maintained
     export/observe controls, and download actual JSON and Excel through their visible buttons. Inspect the complete saved
     Audit section/sheet: same-A stored rows and raw masked fields remain, including excluded auth actions; B's sentinel
     must be absent. Compare against an independently captured A provider set before export, accounting separately for the

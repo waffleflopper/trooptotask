@@ -32,8 +32,9 @@ appearance, structure and keyboard behavior unchanged unless the issue's accepta
   chart. Platform `/admin` renders Inbox rather than a report chart.
 - `requirement-status-badge`: the Training matrix, record modal and Critical Tasks screens render Current, Expiring,
   Expiring Soon, Expired, Exempt, N/A, Not Done and Not Required.
-- `route-tabs`: Organization settings, Personnel detail and Account pages render link navigation as tabs, including
-  count badges.
+- `route-tabs`: Personnel detail renders link navigation as tabs, including count badges. Organization settings and
+  Account render a grouped `SectionNav` link list beside the page at 1280 (with the Members and Approvals count badges in
+  settings) and collapse it into the same route tabs below 768px (settings) or 1024px (Account).
 - `workspace-toolbar`: Critical Tasks renders one fitted row at every width, folding its least important controls into
   `More Critical Tasks controls` and its search into an icon last. Calendar, Personnel and Training fold their least
   important controls into `More <toolbar label> controls` as the container narrows. Calendar and Personnel keep one
@@ -67,8 +68,8 @@ run holds a candidate: edit, commit and relaunch first.
    (Templates), `ratingConfigure` (Evaluations), `ictConfigurator` (Critical Tasks Library), `ictOperator` (denied Library)
    and `ictEmpty`/`trainingEmpty` (empty states). Record the returned page and Organization IDs.
 2. Seed the states a screen needs: `$V seed training-print` (112 Personnel, 24 types, readiness drops, tiles, Expiring
-   and Not Required) for the readiness band, charts and badges, and `$V seed personnel-lifecycle` for the Archives tab
-   badge. A pending invitation made through Members supplies its badge. Remove UI-created rows through the UI and run
+   and Not Required) for the readiness band, charts and badges. A pending invitation made through Members supplies its
+   badge. Remove UI-created rows through the UI and run
    `$V clean-seeds` last.
 3. Capture a read-only computed-style probe at each page, width and theme. `style-probe` accepts the evidence-root
    `.json` paths of this worker only and refuses to overwrite:
@@ -127,5 +128,5 @@ run holds a candidate: edit, commit and relaunch first.
   its own state.
 - At 390 wide the Personnel and Training `Import` actions are in `More Personnel controls` and `More Training controls`.
   Calendar's `Import spreadsheet` is always under the pinned `Bulk Status` menu. Critical Tasks uses
-  `More Critical Tasks controls`, which also holds its view, filters and Reports.
+  `More Critical Tasks controls`, which also holds its view, filters, `Record several`, `Task Library` and Reports.
 - The probe caps each selector at 200 elements. Large readiness sets compare the first 200; state the count.

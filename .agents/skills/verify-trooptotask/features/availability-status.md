@@ -13,6 +13,14 @@ covers:
   - src/features/calendar/components/CalendarPopover.svelte
   - src/features/calendar/components/calendar-agenda/**
   - src/features/calendar/components/calendar-bars/**
+  - src/features/calendar/components/calendar-legend/**
+  - src/features/calendar/components/PersonnelNextDays.svelte
+  - src/features/calendar/contexts/CalendarPageContext.svelte.ts
+  - src/features/calendar/utils/calendarLegend.ts
+  - src/features/calendar/utils/personnelNextDays.ts
+  - src/features/personnel/components/PersonnelRecordHeader.svelte
+  - src/features/personnel/personnelDetail.server.ts
+  - src/lib/components/ui/calendar-grid/**
   - src/lib/components/patterns/calendar-bars/**
   - src/routes/org/[orgId]/api/availability/+server.ts
   - src/routes/org/[orgId]/api/availability/undo/**
@@ -190,7 +198,8 @@ restore any temporarily narrowed grant.
     Group-scoped single-Person read. Run `$V calendar-grant personnelScoped restore` and remove the status.
 
 15. **Remembered status and Save and close.** As `calendarConfigureSwitch`, create a uniquely named status type under
-    `Settings` → `Status Types` (it sorts last). Open an empty day's `Set Personnel Status`: it starts on the first type.
+    the Calendar toolbar's `More` → `Settings` (`/calendar/settings?section=status`), `Status Types` tab (it sorts
+    last). Open an empty day's `Set Personnel Status`: it starts on the first type.
     Pick the new type with the arrow keys and Enter, then click `Save and close`. The editor closes, the bar and an
     `added —` toast appear, and `$V preferences calendarConfigureSwitch orgA` shows `calendar.lastStatusTypeId` set to
     the new type's ID. Reload and open another empty day: the editor starts on the new type. Click `Add Status`: the entry

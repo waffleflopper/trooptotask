@@ -55,7 +55,8 @@ person's record.
   strength bar with `N of M present`, an attention count and a `⋯` menu, all operable by pointer and keyboard; a pin
   persists for the member and a collapse lasts for the page visit. Groups run pinned first, then the Organization's
   Group order, then Unassigned. The Group column is absent in this view. Only Organization-wide readers get the pin
-  toggle and the menu's `Pin`; a Group-scoped reader gets neither. With `Display` → `Show sub-groups` on, nested Groups
+  toggle and the menu's `Pin`; a Group-scoped reader gets neither. The toolbar's `Display` item appears only when the
+  reader's visible Group tree has sub-groups. With `Display` → `Show sub-groups` on, nested Groups
   draw as slimmer indented bands inside their parent, with pins on top-level bands only and no Group filter: every
   reader sees their whole visible tree. The setting persists across screens and Organizations on this device. The
   [nested Group tree](manage-groups.md#nested-group-tree) recipe gives the expected bands for Organization-wide and
@@ -63,7 +64,8 @@ person's record.
 - `roster-states`: the roster's empty, no-match, restricted, disabled and narrow-screen states and its URL state (`?show=` and
   `?q=`).
 - `roster-signals`: the header's headcount strip, each row's status dot and Needs attention, ETS/PCS day badges, the row
-  keyboard and actions, and the signals lane's loading and failure states.
+  keyboard and actions, and the signals lane's loading and failure states. When the loss-warning window cannot be
+  read, a status alert `Loss warnings could not be loaded, so ETS and PCS flags are not shown.` offers `Reload page`.
 - `roster-quick-edit`: a row's pencil or E opens that Person's fields in place under the row; one row edits at a time, a
   change summary shows `old → new`, Enter saves, Esc cancels, leaving unsaved changes asks first, and the Data sheet
   link saves or discards before it navigates.
@@ -150,7 +152,8 @@ scoped actors retain their baseline grants.
    actor who can add, and `Import` (a link to `/org/<org>/personnel/import`) only for an actor who can import; record
    per actor, and require the empty state's actions inside the layout with no horizontal scroll at 1280 and 390. No match: type a name nobody has and require `No personnel match your search.`;
    clear with focused `Control+A`/`Backspace`. Restricted: sign in as `ictViewer` (Personnel none) and require
-   `Access Restricted` naming `Personnel View` access, `Back to <Organization> home` and no roster. Disabled: select a row, choose `Archive…` and confirm
+   `Access Restricted` naming `Personnel View` access, `Back to <Organization> home` and no roster. The page settles
+   there only once the deferred workspace read answers, so wait for that `alert` rather than reading the first paint. Disabled: select a row, choose `Archive…` and confirm
    while `arm-hold-fail PAGE personnel/archive-batch` holds the batch: the dialog's `Cancel` and `Archive` and every
    `Selected people` action but `Clear selection` disable until release. Loading: navigate to Personnel and capture
    its roster skeleton while the deferred workspace loads. No dedicated control holds this workspace read; if it

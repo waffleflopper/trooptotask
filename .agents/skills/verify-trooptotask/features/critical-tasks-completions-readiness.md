@@ -80,7 +80,7 @@ not. MOS applicability excludes unrelated tasks from the denominator.
 Choose `Critical Tasks` in Organization navigation (its label, tooltip and breadcrumb all read `Critical Tasks`). The matrix toolbar
 (`Critical Tasks controls`) is one row at every width: the `A-Z`/`Group` view switch, the search field,
 `Critical Tasks group filter` (whose all-option reads `All groups`), `Gaps only`, `Export Excel`, `Import Completions`,
-`Task Library` (configure only), `Record several` and `Reports`, then the primary `Record completion`. Record and import need operate
+`Record several`, `Task Library` (configure only) and `Reports`, then the primary `Record completion`. Record and import need operate
 access; `Import Completions` is a link to its own page at `critical-tasks/import`, which steps through File, Columns,
 Review and Done. As the page narrows, controls fold one at a time into `More Critical Tasks controls`, starting with
 `Export Excel`, and the search field becomes an icon only after every other control has folded; `Record completion`
@@ -216,7 +216,7 @@ personnel_ict_completions orgA id <ID>` shows Baker's `personnel_id` on the same
    `POST /rest/v1/rpc/import_ict_completions` commit, consumes its successful reply and throws a synthetic transport
    error. Expect the row counted as Added, exactly one saved Person/task/date row and `providerStatus: 200`. A raw
    uniqueness error despite a saved row is a failure. Restore `$V fault restore` and require the matrix cell after Done
-   without a reload. The UI has no completion-delete action; discard the created row only by disposing this owned
+   without a reload. Discard the created row with the edit dialog's `Remove` (step 14) or by disposing this owned
    worker.
 
    For an adjacent same-date update, record the completion ID, import the same Person/task/date with revised Notes and
@@ -463,7 +463,7 @@ personnel_ict_completions orgA id <ID>` shows Baker's `personnel_id` on the same
     - ID: M16
       - Screen and control: Toolbar fold sweep
       - How to reach it: `ictConfigurator` on the matrix.
-        `$V toolbar-sweep PAGE "Critical Tasks controls" RUN_DIR --expect export-excel,import-completions,task-library,reports,gaps,group,matrix-view --pinned record-completion --search --step 2 --record sweep-light`,
+        `$V toolbar-sweep PAGE "Critical Tasks controls" RUN_DIR --expect export-excel,import-completions,record-several,task-library,reports,gaps,group,matrix-view --pinned record-completion --search --step 2 --record sweep-light`,
         then the visible `Toggle theme` and the same with `sweep-dark` (about 28 minutes each; in evidence)
       - Expected: `toolbar-sweep.json` verdict passes: the toolbar is one row without horizontal overflow at every width
         from 1440 to 390; exactly one id folds per step in the `--expect` order and returns in the exact reverse order
@@ -481,13 +481,15 @@ personnel_ict_completions orgA id <ID>` shows Baker's `personnel_id` on the same
         group `Critical Tasks matrix view mode` (A-Z, Group) whose choice changes the matrix. Filters: submenu
         `Group, All groups` (radio options; choosing Alpha leaves only Able and the submenu reads `Group, Alpha`) and
         checkbox `Gaps only`; an active filter (`Group, Alpha`, checked `Gaps only`) shows an `aria-hidden` accent dot
-        at the right. Actions, in row order: `Export Excel`, `Import Completions`, `Task Library`, `Reports`; the
-        icon-less `Task Library` and `Reports` start their text at the same left offset as the icon-bearing two.
+        at the right. Actions, in row order: `Export Excel`, `Import Completions`, `Record several`, `Task Library`,
+        `Reports`; the icon-less `Task Library` and `Reports` start their text at the same left offset as the
+        icon-bearing three.
         ArrowRight opens the submenu and focuses `All groups`. ArrowLeft closes only the submenu (one menu left) and
         focuses `Group, All groups`. Escape inside the submenu closes both menus in one press and returns focus to
         `More Critical Tasks controls`; Escape in the top menu does the same. Reports, Task Library and Import
-        Completions navigate, Export Excel downloads the filtered workbook. A view-only actor sees no Import
-        Completions, Task Library or Record completion in the menu
+        Completions navigate, Record several opens `Record for several Soldiers`, Export Excel downloads the filtered
+        workbook. A view-only actor sees no Import Completions, Record several, Task Library or Record completion in
+        the menu
 
     - ID: M18
       - Screen and control: Hidden filter dot
@@ -613,7 +615,7 @@ personnel_ict_completions orgA id <ID>` shows Baker's `personnel_id` on the same
       a task is chosen; choose `VERIFY-ICT-ALPHA` and only Able and Unassigned (68W) are listed, then
       `VERIFY-ICT-ALL` and every active Soldier is (`Soldiers (0 of 504 selected)`). `Completion Date` reads today and
       `Validation Method` is blank on a fresh browser. The task options are not in the accessibility snapshot; click
-      the option with `evaluate_script` or press Enter in the search field. Pick `Simulation`, tick ten Soldiers and
+      the option with `evaluate_script` or press Enter in the search field. Pick `Simulation`, tick ten Soldiers (narrow the list with `Search Soldiers` if needed) and
       require the button to read `Record 10`. Save: the dialog closes, `10 completions saved` shows, the matrix cells
       for those ten turn current without a reload and `network` lists exactly one
       `POST .../personnel-ict-completions/batch` (200). `$V rows personnel_ict_completions orgA` shows ten new rows

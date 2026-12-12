@@ -25,9 +25,9 @@ links to the place a leader fixes it.
 
 - `next-days`: the `Next 14 days` strip from the viewer's today. It draws the Person's statuses, their own and their
   Group's assignment slots as one-day chips, and DONSA or Holiday closures (named under the day number and outlined in
-  dashes over any bar on that day), with a legend line per entry (`<range> · <note>`). `Open in calendar` opens the
+  dashes over any bar on that day), with one wrapping legend row, an entry per item (`<name> <range> · <note>`). `Open in calendar` opens the
   Calendar on today. A viewer without Calendar availability access gets no section; a failed read shows
-  `Couldn't load the Calendar.`
+  `Couldn't load the Calendar. Reload the page to try again.`
 - `needs-attention`: one ranked list across training, critical tasks, the active evaluation and loss dates,
   `N items · most urgent first`, with `Full readiness`. A row reads status, title, the fact a leader acts on, category
   and relative timing, and opens the Readiness drawer (`readiness?item=<kind>:<id>`), the Evaluations entry editor
@@ -63,7 +63,7 @@ Opening Overview requires Personnel `configure` for sensitive records; roster `v
 Baker (`verify-baker`, Bravo) holds `Verification Training` across today and two missing readiness items.
 
 1. **Loaded.** Open `personnel/verify-baker`. Expect `Next 14 days` with the Training bar from today and its legend
-   line, `Needs attention` with `2 items · most urgent first`, and the rail. Capture at 1440x900 and 390x844; at 390 the
+   entry, `Needs attention` with `2 items · most urgent first`, and the rail. Capture at 1440x900 and 390x844; at 390 the
    strip scrolls sideways inside its section and the rows stack status and timing over the title.
 2. **A full fortnight.** As the owner, give Able a leave status across the coming weekend (quick-add drag, then
    `Add a note or edit dates…` for a note), a three-day range status, a Duty planner slot on a weekday and a one-day
@@ -76,7 +76,7 @@ Baker (`verify-baker`, Bravo) holds `Verification Training` across today and two
    opens Evaluations with that entry's editor and drops `entry` from the URL; loss opens the Data sheet.
 4. **Skeleton.** `$V server-source arm availability_entries hold 1 120000`, then choose the Overview tab from Readiness.
    `Next 14 days` holds its skeleton while `Needs attention` and the rail render. Release, then restore. Each skeleton
-   is shaped like the section's typical content: Next 14 days with one legend line, Needs attention with one row and the
+   is shaped like the section's typical content: Next 14 days with one legend row, Needs attention with one row and the
    `Also checked` line, and no Rating chain placeholder.
 5. **Unchecked.** `$V server-source arm personnel_trainings fail-hard 1`, reload. Expect
    `Couldn't check training. Reload the page to try again.` with the rest loaded. Restore.

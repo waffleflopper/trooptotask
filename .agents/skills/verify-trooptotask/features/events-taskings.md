@@ -87,7 +87,8 @@ open the Taskings list `/org/ORG/calendar/taskings`; below about 1024 px the too
 `More Calendar controls`. The sidebar item stays current and the breadcrumb reads `Calendar › Events & Taskings` on
 every events and taskings page, including detail pages.
 
-Every Events & Taskings page shares one header: the `CALENDAR / EVENTS & TASKINGS` eyebrow, the heading, the actions on
+Every Events & Taskings page shares one header: the `CALENDAR / EVENTS & TASKINGS` eyebrow (lists add
+` · <weekday D Mon> <YYYY>` for today; detail pages add ` / EVENTS` or ` / TASKINGS`), the heading, the actions on
 the right, then a row with `Calendar` (back to the month) and an `Events` / `Taskings` segmented control. The Events
 list adds `Upcoming` / `Past` to that row, with `Create event` and `+ Create tasking` for an operator. A row opens
 `/org/ORG/calendar/events/EVENT_ID`, whose header has the title, `Edit event` and `+ Add tasking` for an operator, and
@@ -104,8 +105,9 @@ who owns it, then the shared row with `All taskings`, the status badge, the resp
 `Cancel tasking`. A banner names who blocked, completed or cancelled it. The main column is a three-cell strip (`EVENT`,
 `PEOPLE COMMITTED` over `Report HHMM`, `SUSPENSE` over a countdown), then `People`, then `Equipment` and `Checklist`
 side by side. The rail holds `STATUS` (a status select and the next actions), `REST OF THE EVENT`, `INSTRUCTIONS`,
-`WHO CAN PICK PEOPLE` and `ACTIVITY`. At 900 the rail stacks under the main column; at 390 everything stacks. At 900 the
-list selects move into `Filters`; at 390 the view switch joins them.
+`WHO CAN PICK PEOPLE` (`WHO CAN UPDATE` when Blocked, `WHO CAN REOPEN` when Completed) and `ACTIVITY`. At 900 the
+rail stacks under the main column; at 390 everything stacks. At 900 the list selects move into `Filters`; at 390 the
+view switch joins them.
 
 Member labels use `RANK First Last` from the member profile, then membership email, then the first eight characters of
 the user id and `...`. The Event list and detail provide `memberOptions` in name order and `currentUserId` for the
@@ -199,9 +201,9 @@ in late October 2026; on a later day pick later dates with the same shapes. Use 
     `calendar_tasking_checklist_items` hold the two rows and the item.
 14. **Organization Tasking.** From the Taskings list, create a standalone Tasking owned by `Verification Organization A`
     with a suspense in the past. Its `NEXT DATE` reads `Overdue N days` over `Due DAY`, and `?view=overdue` lists it.
-15. **Lifecycle.** On that Tasking press `Start`, then `Block`: `Block` in the dialog stays disabled until a reason is
-    filled. Then `Unblock`, `Complete` with a note, `Reopen` and `Cancel tasking` with a reason. Each move changes the
-    badge and the actions, the banners name the actor, and Activity gains started, blocked, unblocked, completed,
+15. **Lifecycle.** On that Tasking press `Start`, then `Mark blocked`: `Block tasking` in the dialog stays disabled until a
+    reason is filled. Then `Unblock`, `Complete` with a note, `Reopen` and `Cancel tasking` with a reason. Each move
+    changes the badge and the actions, the banners name the actor, and Activity gains started, blocked, unblocked, completed,
     reopened and cancelled in order. From the page, a `POST` of `start`, `complete` or `reopen` to
     `/org/A/api/calendar-taskings/ID/status`, and a `PATCH` of the cancelled Tasking, each return 409.
     `supabase/tests/calendar_tasking_transitions.sql` and `taskingModel.test.ts` pin all 30 status and action pairs.

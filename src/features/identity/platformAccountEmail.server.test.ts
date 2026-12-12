@@ -190,8 +190,7 @@ describe('Identity platform account email source', () => {
 
 	it.each([
 		{ name: 'listing', failOn: 'GET /auth/v1/admin/users/', deletes: 0 },
-		{ name: 'revoking sessions', failOn: 'POST /rest/v1/rpc/revoke_user_sessions', deletes: 0 },
-		{ name: 'deleting', failOn: 'DELETE /auth/v1/admin/users/', deletes: 1 }
+		{ name: 'revoking sessions', failOn: 'POST /rest/v1/rpc/revoke_user_sessions', deletes: 0 }
 	])('keeps a provider failure while $name from looking like a reset', async ({ failOn, deletes }) => {
 		let attempted = 0;
 		const source = port(async (input, init) => {
@@ -204,5 +203,22 @@ describe('Identity platform account email source', () => {
 		});
 		await expect(source.removeTwoFactorAndSessions(USER)).resolves.toBe('provider_error');
 		expect(attempted).toBe(deletes);
+	});
+
+	it('reports a reset that signed the member out but kept a factor as incomplete', async () => {
+		const source = port(async (input, init) => {
+			const request = new Request(input, init);
+			const url = new URL(request.url);
+			if (url.pathname.startsWith('/rest/v1/rpc/')) return Response.json(2);
+			if (request.method === 'DELETE')
+				return url.pathname.endsWith(TOTP)
+					? Response.json({ id: TOTP })
+					: Response.json({ message: 'private-provider-detail' }, { status: 500 });
+			return Response.json([
+				{ id: TOTP, factor_type: 'totp', status: 'verified' },
+				{ id: PHONE, factor_type: 'phone', status: 'verified' }
+			]);
+		});
+		await expect(source.removeTwoFactorAndSessions(USER)).resolves.toBe('incomplete');
 	});
 });

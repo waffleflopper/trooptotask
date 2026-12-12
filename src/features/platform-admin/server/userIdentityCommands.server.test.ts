@@ -192,6 +192,21 @@ describe('resetTwoFactor', () => {
 		expect(audit).not.toHaveBeenCalled();
 	});
 
+	it('records an incomplete reset without emailing the member, and tells the operator to retry', async () => {
+		const { commands, store, audit } = makeCommands({
+			removeTwoFactorAndSessions: vi.fn().mockResolvedValue('incomplete')
+		});
+		await expect(commands.resetTwoFactor({ userId: USER_ID })).resolves.toMatchObject({ status: 'incomplete' });
+		expect(store.sendTwoFactorResetNotice).not.toHaveBeenCalled();
+		expect(audit).toHaveBeenCalledWith({
+			action: 'admin.user.mfa_reset',
+			resourceType: 'user',
+			resourceId: USER_ID,
+			details: { targetEmail: 'soldier@example.mil', completed: false },
+			severity: 'warning'
+		});
+	});
+
 	it.each([
 		{ lookup: { status: 'not_found' }, status: 'not_found' },
 		{ lookup: { status: 'provider_error', message: 'private' }, status: 'provider_error' }

@@ -232,7 +232,7 @@ export interface IdentityPlatformAccountEmailPort {
 		redirectTo: string;
 	}): Promise<{ ok: true } | { ok: false; message: string }>;
 	/** Revokes every session, then deletes every verified factor. Nothing changes when none is verified. */
-	removeTwoFactorAndSessions(userId: string): Promise<'removed' | 'none' | 'provider_error'>;
+	removeTwoFactorAndSessions(userId: string): Promise<'removed' | 'none' | 'incomplete' | 'provider_error'>;
 	sendTwoFactorResetNotice(email: string): Promise<{ ok: boolean }>;
 }
 

@@ -8,6 +8,7 @@ export type PlatformUserIdentityCommandResult =
 export type PlatformTwoFactorResetResult =
 	| { status: 'reset'; message: string }
 	| { status: 'reset_audit_failed'; message: string }
+	| { status: 'incomplete'; message: string }
 	| { status: 'not_enrolled' }
 	| { status: 'not_found' }
 	| { status: 'provider_error' };

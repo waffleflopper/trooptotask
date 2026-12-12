@@ -38,7 +38,7 @@ export function createIdentityPlatformAccountEmailPort(client: SupabaseClient): 
 				if (revoked.error) return 'provider_error';
 				for (const factor of verified) {
 					const removed = await client.auth.admin.mfa.deleteFactor({ id: factor.id, userId });
-					if (removed.error && !(await factorIsGone(factor.id))) return 'provider_error';
+					if (removed.error && !(await factorIsGone(factor.id))) return 'incomplete';
 				}
 				return 'removed';
 			} catch {

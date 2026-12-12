@@ -68,6 +68,24 @@ export function createPlatformUserIdentityCommands(
 			const removal = await deps.store.removeTwoFactorAndSessions(input.userId);
 			if (removal === 'none') return { status: 'not_enrolled' };
 			if (removal === 'provider_error') return { status: 'provider_error' };
+			if (removal === 'incomplete') {
+				// Sessions are already revoked and a factor may be gone, so the attempt is recorded before the operator retries.
+				try {
+					await deps.audit.log({
+						action: 'admin.user.mfa_reset',
+						resourceType: 'user',
+						resourceId: input.userId,
+						details: { targetEmail: userEmail.email, completed: false },
+						severity: 'warning'
+					});
+				} catch {
+					// The retry the message asks for writes the completed reset's audit.
+				}
+				return {
+					status: 'incomplete',
+					message: 'The member was signed out, but two-factor could not be fully removed. Run the reset again.'
+				};
+			}
 
 			const notice = await deps.store.sendTwoFactorResetNotice(userEmail.email).catch(() => ({ ok: false }));
 			try {

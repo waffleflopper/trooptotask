@@ -49,6 +49,7 @@ export const actions: Actions = {
 		const result = await operations.resetTwoFactor({ userId });
 		if (result.status === 'reset') return { success: true, message: result.message };
 		if (result.status === 'reset_audit_failed') return fail(500, { error: result.message });
+		if (result.status === 'incomplete') return fail(502, { error: result.message });
 		if (result.status === 'not_enrolled') return fail(409, { error: 'Two-factor is already off for this account.' });
 		return fail(result.status === 'not_found' ? 404 : 502, { error: 'Unable to reset two-factor' });
 	},

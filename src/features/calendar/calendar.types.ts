@@ -27,6 +27,7 @@ export interface CalendarBootstrap {
 	statusTypes: StatusType[];
 	activeOnboardingPersonnelIds: string[];
 	lossWarningWindowDays: number | null;
+	projection?: CalendarProjectionRead | Promise<CalendarProjectionRead>;
 }
 
 export interface CalendarRangeData {

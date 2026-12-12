@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createTestContext } from '$features/onboarding/server/onboardingPersistence.test-support.server';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
 import { _postConfig } from './+server';
@@ -22,8 +22,10 @@ async function savedOrder(ctx: ReturnType<typeof createTestContext>) {
 }
 
 describe('POST /api/onboarding-template-steps/reorder', () => {
-	it('saves the requested order', async () => {
+	it('hands the requested order to the catalog', async () => {
 		const ctx = orderedTemplate();
+		const reorderSteps = vi.fn(async () => []);
+		ctx.onboardingCatalog.reorderSteps = reorderSteps;
 
 		await handleUseCaseRequest(
 			_postConfig,
@@ -32,7 +34,7 @@ describe('POST /api/onboarding-template-steps/reorder', () => {
 			() => ctx
 		);
 
-		expect(await savedOrder(ctx)).toEqual(['Second', 'First']);
+		expect(reorderSteps).toHaveBeenCalledWith(TEMPLATE_ID, [SECOND, FIRST]);
 	});
 
 	it.each([

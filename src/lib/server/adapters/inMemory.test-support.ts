@@ -147,13 +147,17 @@ const FULL_CAPABILITY_MAP: CapabilityMap = {
 
 type TestAuthContextOverrides = Partial<OrganizationAccessGrant> & Record<string, unknown>;
 
-type TestContextOptions = {
+type OnboardingTestOptions = {
 	onboardingCatalogFactory?: (store: FixtureRowStore, orgId: string) => OnboardingCatalogPersistence;
 	onboardingWorkflowFactory?: (store: FixtureRowStore, orgId: string) => OnboardingWorkflowPersistence;
+};
+
+type TrainingTestOptions = {
 	trainingCatalogFactory?: (store: FixtureRowStore, orgId: string) => TrainingCatalogPersistence;
 	trainingCompletionsFactory?: (store: FixtureRowStore, orgId: string) => TrainingCompletionPersistence;
-	auth?: Parameters<typeof createTestAuthContext>[0];
-	disabledFeatures?: FeatureKey[];
+};
+
+type CalendarTestOptions = {
 	calendarCatalogsFactory?: (rawStore: FixtureRowStore, orgId: string) => CalendarCatalogPersistence;
 	calendarAvailabilityFactory?: (
 		rawStore: FixtureRowStore,
@@ -161,6 +165,13 @@ type TestContextOptions = {
 		removal: CalendarAvailabilityRemovalPort
 	) => CalendarAvailabilityPersistence;
 	calendarAssignmentsFactory?: (rawStore: FixtureRowStore, orgId: string) => CalendarAssignmentReader;
+};
+
+type TestContextOptions = OnboardingTestOptions &
+	TrainingTestOptions &
+	CalendarTestOptions & {
+	auth?: Parameters<typeof createTestAuthContext>[0];
+	disabledFeatures?: FeatureKey[];
 	ratingSchemeFactory?: (rawStore: FixtureRowStore, orgId: string) => RatingSchemePersistence;
 	deletionReferences?: PersonnelDeletionReferencesPort;
 	criticalTaskLibraryFactory?: (rawStore: InMemoryDataStore, orgId: string) => CriticalTaskLibraryPersistence;
@@ -177,7 +188,7 @@ type TestContextOptions = {
 	onboardingPacketCreation?: OnboardingPacketCreationPort;
 };
 
-function createTestOnboardingPersistence(store: FixtureRowStore, orgId: string, options?: TestContextOptions) {
+function createTestOnboardingPersistence(store: FixtureRowStore, orgId: string, options?: OnboardingTestOptions) {
 	async function unavailable(): Promise<never> {
 		throw new Error('Bind the owned Onboarding persistence provider in this test context');
 	}
@@ -219,7 +230,7 @@ function createTestOnboardingPersistence(store: FixtureRowStore, orgId: string, 
 	};
 }
 
-function createTestTrainingPersistence(store: FixtureRowStore, orgId: string, options?: TestContextOptions) {
+function createTestTrainingPersistence(store: FixtureRowStore, orgId: string, options?: TrainingTestOptions) {
 	async function unavailable(): Promise<never> {
 		throw new Error('Bind the owned Training persistence provider in this test context');
 	}
@@ -275,7 +286,7 @@ function createTestCalendarPersistence(
 	rawStore: FixtureRowStore,
 	store: FixtureRowStore,
 	auth: OrganizationAccessGrant,
-	options?: TestContextOptions
+	options?: CalendarTestOptions
 ): {
 	calendarCatalogs: CalendarCatalogPersistence;
 	calendarAvailability: CalendarAvailabilityPersistence;
@@ -1872,7 +1883,7 @@ function createInMemoryOrganizationSettingsReader(store: FixtureRowStore): Organ
 function createInMemoryOrganizationUnitCountsPort(
 	store: FixtureRowStore,
 	orgId: string,
-	ratingScheme: Pick<RatingSchemePersistence, 'countEntries'>
+	ratingScheme: { countEntries(): Promise<number> }
 ): OrganizationUnitCountsPort {
 	return {
 		async countRows({ table, archived }) {

@@ -174,8 +174,8 @@ no print-media option.
    the effective colors to sRGB, record the method and compare text contrast with
    [WCAG 2.2's minimum](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html): normal text requires at
    least 4.5:1. Repeat for the import warning cell and affected light-mode status text. Preserve failures.
-8. In a signed-out owned context, inspect `/` and `/auth/login`; neither has a theme control and both follow the saved
-   preference. Also inspect the authenticated Organization chooser
+8. In a signed-out owned context, inspect `/` and `/auth/login`; neither has a theme control. `/` (`PublicShell`) is fixed to
+   `data-theme="light"` whatever the saved preference; `/auth/login` follows the saved preference. Also inspect the authenticated Organization chooser
    `/dashboard?show=all`; it redirects signed-out callers to login. For both themes and widths, capture the
    public/Identity frame and brand, the rendered `data-theme`, saved preference, computed body background and reload
    persistence against the opposite system preference. Read the served HTML to confirm the retained pre-paint theme

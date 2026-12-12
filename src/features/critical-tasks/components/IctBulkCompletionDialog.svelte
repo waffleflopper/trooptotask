@@ -85,7 +85,8 @@
 	}
 
 	function toggleVisible(): void {
-		for (const person of visible) toggle(person.id, !allVisibleChecked);
+		const on = !allVisibleChecked;
+		for (const person of visible) toggle(person.id, on);
 	}
 
 	async function save(): Promise<void> {

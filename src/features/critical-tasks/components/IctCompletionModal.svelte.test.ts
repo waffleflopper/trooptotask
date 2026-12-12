@@ -305,6 +305,10 @@ describe('IctBulkCompletionDialog', () => {
 		await chooseBulkTaskAndMethod();
 		expect(screen.queryByText(/Baker/)).toBeNull();
 		await fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+		expect(screen.getByLabelText(/Able/).getAttribute('aria-checked')).toBe('false');
+		expect(screen.getByLabelText(/Cole/).getAttribute('aria-checked')).toBe('false');
+		await fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
 		await fireEvent.click(screen.getByTestId('ict-bulk-save'));
 		await settled();
 

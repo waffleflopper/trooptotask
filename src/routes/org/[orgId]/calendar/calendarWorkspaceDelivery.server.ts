@@ -74,7 +74,8 @@ function createSpecialDaysCatalogRange(anchorDate: Date, today: Date): CalendarD
 }
 
 export async function streamCalendarWorkspaceBootstrap(
-	context: FeatureLaneWorkspaceRequestContext
+	context: FeatureLaneWorkspaceRequestContext,
+	{ openingEvents = false }: { openingEvents?: boolean } = {}
 ): Promise<CalendarWorkspaceRouteData> {
 	const deferred = await loadWithRequest(context.request, {
 		context: createRequestCalendarWorkspaceContext,
@@ -91,7 +92,7 @@ export async function streamCalendarWorkspaceBootstrap(
 						...assignments,
 						availabilityRange: availability,
 						specialDaysRange: createSpecialDaysCatalogRange(anchorDate, today),
-						today: viewerToday(context.cookies)
+						...(openingEvents && { today: viewerToday(context.cookies) })
 					}),
 					getActiveOnboardingPersonnelIds(ctx)
 				]);

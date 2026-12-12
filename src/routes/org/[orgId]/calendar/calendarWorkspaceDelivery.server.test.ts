@@ -150,12 +150,22 @@ describe('streamCalendarWorkspaceBootstrap', () => {
 			getAll: () => []
 		} as unknown as Cookies;
 
-		const routeData = await streamCalendarWorkspaceBootstrap({ request, cookies });
+		const routeData = await streamCalendarWorkspaceBootstrap({ request, cookies }, { openingEvents: true });
 		await routeData.calendar.data;
 
 		expect(fetchCalendarBootstrapMock).toHaveBeenCalledWith(
 			expect.anything(),
 			expect.objectContaining({ today: '2026-04-11' })
+		);
+	});
+
+	it('asks for no Events unless the page shows them', async () => {
+		const routeData = await streamCalendarWorkspaceBootstrap({ request, cookies: emptyCookies });
+		await routeData.calendar.data;
+
+		expect(fetchCalendarBootstrapMock).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.not.objectContaining({ today: expect.anything() })
 		);
 	});
 

@@ -275,7 +275,7 @@ export async function readPlatform({ client, fixture, ownedState }) {
 	};
 }
 
-export async function recordPlatformUserAudit({ client, ownedState, ids, save }) {
+export async function recordPlatformUserAudit({ client, fixture, ownedState, ids, save }) {
 	const seed = ownedState.platform;
 	if (!seed) throw new Error('Seed platform-admin first.');
 	if (
@@ -292,10 +292,7 @@ export async function recordPlatformUserAudit({ client, ownedState, ids, save })
 			.from('audit_logs')
 			.select('id,action,resource_id,timestamp')
 			.in('id', selectedIds)
-			.in(
-				'resource_id',
-				seed.memberships.map(({ user_id }) => user_id)
-			)
+			.in('resource_id', [...seed.memberships.map(({ user_id }) => user_id), fixture.actors.identityMfa.id])
 			.in('action', PLATFORM_USER_AUDIT_ACTIONS)
 			.gte('timestamp', seed.seededAt)
 	);

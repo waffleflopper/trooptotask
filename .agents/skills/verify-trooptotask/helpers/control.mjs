@@ -411,6 +411,7 @@ async function main() {
 		note(
 			await recordPlatformUserAudit({
 				client: await provider(),
+				fixture,
 				ownedState: await saved(),
 				ids: JSON.parse(args[0] ?? 'null'),
 				save

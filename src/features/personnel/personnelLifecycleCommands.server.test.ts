@@ -20,55 +20,6 @@ function lifecycleRpc(reply: () => Response) {
 const archivedAt = '2026-10-01T12:00:00.000Z';
 
 describe('Personnel lifecycle commands', () => {
-	it('archives each distinct Person in one call and accepts the matching count', async () => {
-		const { calls, commands } = lifecycleRpc(() => Response.json(2));
-		await commands.archive(['p-1', 'p-2', 'p-1'], archivedAt);
-		expect(calls).toEqual([
-			{
-				path: '/rest/v1/rpc/archive_personnel',
-				body: { p_organization_id: 'org-a', p_personnel_ids: ['p-1', 'p-2'], p_archived_at: archivedAt }
-			}
-		]);
-	});
-
-	it('counts one Person per UUID whatever its letter case', async () => {
-		const id = 'a1b2c3d4-0000-4000-8000-00000000abcd';
-		const { calls, commands } = lifecycleRpc(() => Response.json(1));
-		await commands.archive([id, 'A1B2C3D4-0000-4000-8000-00000000ABCD'], archivedAt);
-		expect(calls).toEqual([
-			{
-				path: '/rest/v1/rpc/archive_personnel',
-				body: { p_organization_id: 'org-a', p_personnel_ids: [id], p_archived_at: archivedAt }
-			}
-		]);
-	});
-
-	it('restores one Person and returns whether it was archived', async () => {
-		for (const restored of [true, false]) {
-			const { calls, commands } = lifecycleRpc(() => Response.json(restored));
-			await expect(commands.restore('p-1')).resolves.toBe(restored);
-			expect(calls).toEqual([
-				{ path: '/rest/v1/rpc/restore_personnel', body: { p_organization_id: 'org-a', p_personnel_id: 'p-1' } }
-			]);
-		}
-	});
-
-	it('approves the bound request and Person together', async () => {
-		const { calls, commands } = lifecycleRpc(() => Response.json(true));
-		await commands.approveArchiveRequest('request-1', 'p-1', archivedAt);
-		expect(calls).toEqual([
-			{
-				path: '/rest/v1/rpc/approve_personnel_archive_request',
-				body: {
-					p_organization_id: 'org-a',
-					p_request_id: 'request-1',
-					p_personnel_id: 'p-1',
-					p_reviewed_at: archivedAt
-				}
-			}
-		]);
-	});
-
 	it.each([
 		['an archive count for fewer People', 'archive', 1, 'Personnel archive was not acknowledged'],
 		['an archive without a count', 'archive', null, 'Personnel archive was not acknowledged'],

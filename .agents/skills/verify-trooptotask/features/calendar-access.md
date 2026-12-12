@@ -9,6 +9,7 @@ covers:
   - src/features/calendar/calendarPolicy.server.ts
   - src/features/calendar/calendarScope.server.ts
   - src/features/calendar/calendarQuery.server.ts
+  - src/lib/server/adapters/calendarRequestContexts.server.ts
 ---
 
 # Calendar access
@@ -74,7 +75,7 @@ server probes.
    actor, target Person and Organization beside each response.
 4. With `calendarOperate`, send one single and one batch A request targeting Able but using B's `statusForeign` ID. Both
    must be denied and their unique markers absent from A rows. With `calendarLane`, request B's September range; expect
-   `403` or `404`, with no `availabilityForeign` or `Foreign Private Status` in the body. Capture the denied response
+   `404`, with no `availabilityForeign` or `Foreign Private Status` in the body. Capture the denied response
    and a B readback using `$V rows availability_entries orgB id <availabilityForeign>` to confirm the protected fixture
    still exists.
 5. With `calendarView` and then `manager`, repeat the A denial using Able's existing availability ID. Save its full

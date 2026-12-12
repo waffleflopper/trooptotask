@@ -33,8 +33,12 @@ from the same authorized people, and sees today's availability on the Dashboard 
 
 ## How to get to it (user POV)
 
-Choose `Calendar` → `Reports`. The page opens on Availability for the next 30 days. Choose `Time away` for the 90 days
-up to yesterday, then `Export time away`. The month/year picker and `3-Month` view expose older saved dates. The Organization's Dashboard is its overview route; its current
+Choose `Calendar` → `Reports`. The page opens on Availability for the next 30 days. The `Report lenses` links are
+`Availability`, `Time away` and `Assignment load`; the `Report span` links read `14 D`, `30 D`, `60 D` and `90 D`
+beside the `Previous N days`/`Next N days` arrows, and off the current span a `Today` (Availability) or `Latest` (Time
+away, Assignment load) link returns to it. The `Calendar report controls` toolbar holds the Group, `Counts as away` and
+`MOS` filters, `Display` (`Show sub-groups`, only when Groups are nested), the lens's own controls and export, and
+`Back to calendar`. Choose `Time away` for the 90 days up to yesterday, then `Export time away`. The month/year picker and `3-Month` view expose older saved dates. The Organization's Dashboard is its overview route; its current
 availability card summarizes today.
 
 ## Driving it with verify:app
@@ -181,9 +185,9 @@ filters.` with no `Export time away` action. Assignment load repeats them: hold 
    (`· last never` for a duty never drawn) in place of the hidden Last column, with row heights unchanged and no sideways
    scroll. At 390 the day labels of a 30-day chart show every second day, and the grid
    scrolls sideways with the Group column and its Lowest figure still visible. As `manager`, open the Reports route and
-   record the denial. For the large roster, run `$V seed bulk-501`, open Availability for 90 days and run Status days
-   by person five times with its default range. Record the time from the click or Run to the settled result, long tasks
-   and DOM element count, then run `clean-seeds`.
+   record the denial. For the large roster, run `$V seed bulk-501`, open Availability and switch the span between
+   `30 D` and `90 D` five times. Record the time from each click to the settled result, long tasks and DOM element
+   count, then run `clean-seeds`.
 
 When Calendar persistence or request composition changes, also drive
 [Personnel record readiness](personnel-records-lifecycle.md), [single-Person record export](personnel-artifacts.md),

@@ -278,7 +278,7 @@ Verification Leave 14–16 Sept.` with `Back` focused and `Assign anyway`, and `
    row, the lane day carries the mark and the summary reads `2 of 30 days assigned, 2 of them with someone unavailable`.
    Clear it through `Daily Assignments`. Capture the picker at both combinations and read its bounds against
    `innerWidth` at 390.
-   **No duty.** As `calendarConfigure` in Settings → `Assignment Types`, add a Person type `Temp No duty` with
+   **No duty.** As `calendarConfigure` in Calendar settings → `Assignment Types`, add a Person type `Temp No duty` with
    `Weekends & holidays` set to `No duty` and a Group type with the same choice made before switching it to Group. On
    Calendar September 2026 the Person lane has a `+` on no weekend, no September 15 closure and no September 18 holiday,
    and its label's `N open` equals the number of `Assign Temp No duty for …` buttons (20 of 30 days, with a lane summary
@@ -295,11 +295,11 @@ Verification Leave 14–16 Sept.` with `Back` focused and `Assign anyway`, and `
    page `scrollWidth` against `innerWidth`, and the table's own scroll region (`October 2026 duty assignments`): its
    header stays sticky while the body scrolls, the current month opens scrolled so today's row is in view at both
    combinations without scripted scrolling, and at 390 the `Conflicts` panel sits below the table with
-   `Roster · count today` under it. Open days offer a compact dashed `+ Assign` chip, not a full-width button. Read the
-   rows' computed treatment: rows carry no weekend, past or today tint (the Today label and `aria-current` mark today). Then
-   press `Previous month` to September 2026 and record the closure day (September 15): a tint with its name inline
-   beside the weekday, and the two conflict cells on it (a destructive left border and an `ON <status dates>` line),
-   with the `Conflicts` heading in the destructive tone beside its count. With the keyboard, focus
+   `Roster · count today` under it. Open days offer a small outline `+ Assign` button named
+   `Assign <type>, <Tue 1 Dec>`. Rows carry no weekend, past, today or closure tint (the Today label and `aria-current`
+   mark today). Then press `Previous month` to September 2026 and record the closure day (September 15): its name inline
+   beside the weekday, and the two conflict cells on it (destructive buttons with a warning icon and an
+   `ON <status dates>` line), with the `Conflicts` heading in the destructive tone beside its count. With the keyboard, focus
    `Find replacement for Verification Staff Duty, Tue 15 Sept`, press Enter, move to `SPC Unassigned` with ArrowDown and
    press Enter: the picker closes and focus lands on that slot's table cell button
    (`Verification Staff Duty, Tue 15 Sept: SPC Unassigned…`), not on the removed `Find replacement` button. Restore Able
@@ -438,7 +438,7 @@ Verification Leave 14–16 Sept.` with `Back` focused and `Assign anyway`, and `
     the eight seeded people at count 1 in DA 6 order, Grant first. In `Roster · count today` choose `SD`: Okafor through
     Diaz read 1 with Grant `Today`. Search `diaz` and press Enter: `$V rows daily_assignments orgA date <d-2>` shows one
     `manual` row for Diaz, the panel reads Okafor through Ortiz 2 and Diaz 1, and the Staff Duty DA 6 reads From d-2.
-    For a running roster, edit Charge of Quarters to `Separate count` in Settings → `Assignment Types` and confirm
+    For a running roster, edit Charge of Quarters to `Separate count` in Calendar settings → `Assignment Types` and confirm
     `Start a new DA 6?` (its new form opens d1 after a closed one). Its picker two days before d0 reads
     `Not counted, before this roster's DA 6 (starts <d1>). The DA 6 and Fill from roster leave it out.` and lists
     everyone not excused in name order without counts. Save Kim there: an authenticated `GET /day` for d1 returns the

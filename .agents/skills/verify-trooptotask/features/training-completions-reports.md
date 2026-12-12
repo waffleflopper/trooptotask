@@ -31,6 +31,15 @@ covers:
   - src/features/training/components/TrainingPrintForecast.svelte
   - src/features/training/components/TrainingPrintMatrix.svelte
   - src/features/training/components/TrainingPrintRunningHeader.svelte
+  - src/features/training/components/TrainingDueSoonSheet.svelte
+  - src/features/training/components/RecordClassDialog.svelte
+  - src/features/training/components/TrainingFocusSection.svelte
+  - src/features/training/components/TrainingAffectedSoldiersSection.svelte
+  - src/features/training/components/TrainingRecordModal.svelte
+  - src/features/training/import/**
+  - src/features/training/utils/trainingBriefing*.ts
+  - src/features/training/read-model/trainingBriefingSession.svelte.ts
+  - src/features/training/utils/trainingReportWorkbook.ts
   - src/features/training/utils/applicability.ts
 fallback:
   - src/features/training/**
@@ -256,8 +265,8 @@ deletion_requests orgA`; 202 is neither a failed permission probe nor a complete
    `$V network arm-fail PAGE deletion-requests`: require failed-request feedback, a retryable confirmation, the saved
    completion unchanged and no new pending request. Restore and retry, then reopen and repeat the removal request: 409
    already-pending is accepted without duplicating the request, and the record sheet retains the saved dates/notes.
-   When approved-completion deletion is affected, sign in separately as `orgAdmin` on `settings/members`, then choose
-   Approvals and locate the exact temporary completion request. Arm `$V network arm-fail REVIEW_PAGE
+   When approved-completion deletion is affected, sign in separately as `orgAdmin` and open `settings/approvals`
+   (`Approvals` in Unit settings) to locate the exact temporary completion request. Arm `$V network arm-fail REVIEW_PAGE
 deletion-requests/review` before Approve: capture the matched 503 and unchanged completion/pending request,
    restore, then retry visibly. Require review 200, the exact completion absent, the request approved, no other
    completion changed, and both Approvals and the original Training page consistent after reload. The

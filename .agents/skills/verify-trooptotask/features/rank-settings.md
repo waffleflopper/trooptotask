@@ -34,11 +34,11 @@ removes unused ones; no other member can change the catalog. Setup's Ranks step 
   `<label> (history)`.
 - `rank-create`: `+ Custom rank` opens the names editor with a `New custom rank` draft focused on Code; a new rank is
   Custom and on.
-- `rank-names`: `Edit names` (`aria-expanded`) lists every rank the Organization added with grade and use, including one
+- `rank-names`: `Edit names` (`aria-expanded`, shown only while the Organization has a rank it can edit) lists every rank the Organization added with grade and use, including one
   filed under a branch such as Army, which also shows as that branch's chip; a rank's button opens its editor with
-  Label, Category, Pay grade and Tie-break. Saving names never changes whether a rank is on. Turning a rank on or off
+  Label, Category (Officer, Warrant, Enlisted, Civilian or Custom), Pay grade and Tie-break, saved with `Save <CODE>`. Saving names never changes whether a rank is on. Turning a rank on or off
   never rewrites its saved name or details. Replies after leaving the names editor or Organization show no feedback and
-  move no focus. The code stays fixed. `Remove` deletes an unreferenced custom rank after a destructive confirmation.
+  move no focus. The code stays fixed. `Remove` deletes an unreferenced custom rank after a destructive confirmation (`Remove rank`).
 - `rank-failure`: a failed or rejected save shows its error, keeps every entered value and changes no chip.
 - `rank-denied`: a member without Organization owner/admin access cannot reach the catalog or change a rank.
 
@@ -97,21 +97,23 @@ reaches the provider. Use `arm-hold` and `release` to hold one. Restore every co
    shows in Custom after reload. A duplicate code shows the server message on Code (`aria-invalid`). Escape in the draft
    discards it and focus returns to `+ Custom rank`.
 8. **Edit names.** In `Edit names`, press `MAP-<tag>`: `aria-expanded` is `true`, focus is on Label, no Code field.
-   Change Label and save: the toast, the editor stays open with the saved values and the chip's name changes after
+   Change Label and press `Save MAP-<tag>`: the toast, the editor stays open with the saved values and the chip's name changes after
    reload. Hold `saveRank` with `arm-hold`: Save and Remove are disabled while every chip and Turn all link stays
    enabled. Turn the rank off before releasing, then release and reload. Its new name persists and its chip stays off.
    Escape or Cancel closes without a request and returns focus to the row.
 9. **Remove.** In `MAP-<tag>`'s editor press Remove: the confirmation `Remove MAP-<tag>` says it cannot be undone.
-   Cancel changes nothing. Arm `arm-fail ... deleteRank`, confirm: the dialog stays open with its Alert. Restore and
+   Cancel changes nothing. Arm `arm-fail ... deleteRank`, confirm with `Remove rank`: the dialog stays open with its Alert. Restore and
    confirm: the chip and the `$V rows` row are gone.
 10. **Denied access and no effect.** Sign in as `orgMember` and as `manager` and open `settings/ranks`: record the
     screen, HTTP status and that no rank data appears. From the same page `fetch` a POST to
     `<ORG_URL>/settings/ranks?/setRankStates` with `code=VFY-ACTIVE-A`, `state=retired` and the `x-sveltekit-action`
-    header; require a non-success result and `$V rows` still active. The alert requiring Organization admin or owner
-    access, with disabled chips and no Turn all, branch or names controls, is reachable only for a member who passes the
+    header; require a non-success result and `$V rows` still active. The alert
+    `Unit admin or owner access is required to turn ranks on or off, add a branch, or change custom ranks.`, with disabled chips and no Turn all, branch or names controls, is reachable only for a member who passes the
     Settings layout but is not owner or admin; record UNAVAILABLE with the roles tried if none exists.
 11. **Common states.** Empty: zero catalog rows is unreachable on the A fixture; record UNAVAILABLE. Loading: the route
-    has no streamed region; Setup's Ranks step shows a skeleton until its data arrives. Load failure has no control on
+    has no streamed region, but opening Ranks from another Settings page shows the Ranks settings skeleton while its
+    page data loads (hold it with `$V network arm-hold PAGE settings-page/ranks`); Setup's Ranks step shows a skeleton
+    until its data arrives. Load failure has no control on
     this route; record UNAVAILABLE. Keyboard: Tab reaches the branch tabs (arrow keys move between them),
     `+ Add a branch`, each Turn all link, each chip, `Edit names` and `+ Custom rank`; Space or Enter toggles a chip.
 12. **Field association.** In an open names editor each control has a resolving label; Tie-break `aria-describedby`

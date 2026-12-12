@@ -54,7 +54,7 @@ admin is entered only at two-factor level aal2.
 
 ## Sub-features
 
-- `admission`: the operator at aal2 enters the Inbox, People and Organizations; an operator at aal1 is sent to two-factor; any
+- `admission`: the operator at aal2 enters the Inbox, People and Units; an operator at aal1 is sent to two-factor; any
   other signed-in account is refused.
 - `directory`: the People list (search, All / Not set up / Suspended, paging), the person page, the Not set up person
   page, Organization detail, current membership, setup/activation and suspension state.
@@ -71,7 +71,7 @@ admin is entered only at two-factor level aal2.
 
 ## How to get to it (user POV)
 
-Sign in as the platform operator, enter the authenticator code and open Admin. Choose People or Organizations in the
+Sign in as the platform operator, enter the authenticator code and open Admin. Choose People or Units in the
 sidebar; access requests are decided in the Inbox. Search People and follow a name to open the person page. The operator
 uses `Send password reset`, `Reset two-factor` and `Suspend account` on a person, and `Suspend unit` and Transfer
 ownership on an Organization page. A suspension asks for the authenticator code again when the last one is older than 10 minutes, then
@@ -79,7 +79,7 @@ returns to the same page. On the operator's own account Suspend is disabled and 
 
 ## Helper controls
 
-Platform administration uses the [access/account/Organization recipe](platform-administration.md), the
+Platform administration uses this recipe's [driving steps](#driving-it-with-verifyapp), the
 `platformReviewer` operator (aal2 by default, `--aal1` and `--stale-mfa` for the two-factor states in
 [platform admin states](platform-admin-states.md)) and the `platformSupport`, `platformBilling` and `platformInactive`
 denial actors, which hold no operator row. `actor` accepts `admin`, `admin/people`, `admin/organizations` and
@@ -111,7 +111,8 @@ and recorded origin. `$V platform-state` reads only these recorded targets and p
 roles, suspension records, review/setup/delivery metadata and Organization audit references. It omits setup tokens and
 delivery payloads.
 
-1. **Admission and investigation.** As the operator, capture the sidebar, People and Organizations directories,
+1. **Admission and investigation.** As the operator, capture the sidebar (Inbox, Units, People, Activity, Errors, Announcements), the People and Units
+   directories,
    search/paging and a temporary Organization detail. Open the recorded `orgInvitee` account through its visible record
    link. Reload and inspect membership and suspension. Repeat all three starting destinations as ordinary `viewer`,
    `platformSupport`, `platformBilling` and `platformInactive`: preserve actual denial/redirect and ordinary page-data
@@ -213,7 +214,8 @@ delivery payloads.
    with `Reason: <typed reason>` below it, including after reload. Then sign in as the Organization's owner and require the suspension notice, not the
    reason. Unsuspend visibly and require the alert gone and the `organization_suspensions` row removed. Before the first
    suspension, open the same Organization in a second tab; once the first tab has suspended it, submit `Suspend` with a
-   different reason in the second tab: the dialog reads `Another operator already suspended this    unit`,
+   different reason in the second tab: the dialog reads
+   `Another operator already suspended this unit. Their reason and time are kept; nothing was changed.`,
    offers only `Reload details`, and the reloaded alert still shows the first reason, time and operator. Repeat once
    from `$V actor --stale-mfa platformReviewer admin/organizations` to prove the step-up: nothing changes until
    `mfa-code`; the dialog closes after the step-up, so type the reason again.

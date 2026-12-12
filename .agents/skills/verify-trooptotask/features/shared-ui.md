@@ -36,6 +36,9 @@ values, accessible descriptions and focus restoration must survive changes to th
   the opening control's focus.
 - `date-selection`: calendar navigation and date activation update the caller's draft; canceling the enclosing form
   preserves stored dates.
+- `pending-navigation`: a sidebar click marks its target current at once and the `Loading page` progress bar appears
+  after 150 ms until the page commits; driven in the
+  [shell preferences recipe](shell-preferences.md#driving-it-with-verifyapp).
 
 ## How to get to it (user POV)
 
@@ -49,7 +52,7 @@ uses the same sidebar on Admin screens.
 Toolbar folding verification uses
 `toolbar-sweep PAGE "TOOLBAR_LABEL" RUN_DIR (--expect ID,ID,... | --no-fold (--pinned ID,ID,... | --search) | --more-always --pinned ID,ID,...) [--pinned ID,ID,...] [--search] [--more-always] [--from 1440] [--to 390] [--step 2] [--height 900] [--record NAME]`,
 for example
-`$V toolbar-sweep "$PAGE" "Critical Tasks controls" .verification/evidence/verify-trooptotask/RUN --expect export-excel,import-completions,task-library,reports,gaps,group,matrix-view --pinned record-completion --search --record sweep-light`.
+`$V toolbar-sweep "$PAGE" "Critical Tasks controls" .verification/evidence/verify-trooptotask/RUN --expect export-excel,import-completions,record-several,task-library,reports,gaps,group,matrix-view --pinned record-completion --search --record sweep-light`.
 `RUN_DIR` must lie under the skill evidence directory, with no `..` segment or symlink below it, and may not already
 hold `toolbar-sweep.json` or the named video. The page must already show the toolbar, whose root is the single
 `[role=toolbar]` with that `aria-label`. `--expect` lists the toolbar item ids in the order they must fold, first folded
@@ -166,13 +169,13 @@ no print-media option.
    controls and readable content must survive both themes and widths. Do not credit unrelated feature writes or
    all-feature access to `manager`.
 7. Capture the app header's ghost **Toggle theme** button and actual semantic badges: the Personnel record header's
-   warning badge (`<status> today`, for a Person with a Calendar status today); baseline/final must match. Read computed
+   `<status> today` badge (warning for a Person with a Calendar status today, success when the status tone is good); baseline/final must match. Read computed
    foreground, background, font size and weight, including the underlying card when colors have transparency. Resolve
    the effective colors to sRGB, record the method and compare text contrast with
    [WCAG 2.2's minimum](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html): normal text requires at
    least 4.5:1. Repeat for the import warning cell and affected light-mode status text. Preserve failures.
-8. In a signed-out owned context, inspect `/` with its visible **Toggle theme** control and `/auth/login`, which has no
-   theme control and follows the saved preference. Also inspect the authenticated Organization chooser
+8. In a signed-out owned context, inspect `/` and `/auth/login`; neither has a theme control and both follow the saved
+   preference. Also inspect the authenticated Organization chooser
    `/dashboard?show=all`; it redirects signed-out callers to login. For both themes and widths, capture the
    public/Identity frame and brand, the rendered `data-theme`, saved preference, computed body background and reload
    persistence against the opposite system preference. Read the served HTML to confirm the retained pre-paint theme

@@ -15,6 +15,7 @@ covers:
   - src/features/organization/MemberNameSection.svelte
   - src/features/organization/LeaveOrganizationDialog.svelte
   - src/features/organization/memberManagement*
+  - src/features/organization/membershipManagement.server.ts
   - src/features/organization/memberLabels.server.ts
   - src/features/organization/memberNameTypes.ts
   - src/features/organization/memberSettingsTypes.ts
@@ -47,7 +48,7 @@ with a confirmed action.
 
 ## How to get to it (user POV)
 
-As `orgOwner`, open `Settings` → `Members`. Under `Members`, the `Members` table lists everyone with no paging (the
+As `orgOwner`, open `Settings` → `Members`. Under `Members`, the `Members` table lists everyone with no paging, narrowed by the `Filter members` box (the
 member cell is the row header); each row shows the member's Access lane (role or preset, plus an amber
 `+<n> area changes`) and Groups lane (amber `No groups` when empty). Choose `Manage` on a non-owner row; the owner's row
 has no `Manage`. It shows `Add name` or `Edit name` when the owner's account has no name, which opens a sheet with only
@@ -66,14 +67,14 @@ outside click and a sidebar click leave the sheet open with the draft intact and
 discards the draft, and changing the choices back to the saved ones lets Escape close it again. A name typed in the
 sheet's `Name` editor holds the sheet open the same way until the editor's own `Cancel`. A save returns focus to
 the row's `Manage` button. Below `md` the table keeps the member and actions columns and moves both lanes under the email.
-`Remove` lives in the row's `More actions for <email>` menu. For ownership, open `Settings` → `Danger Zone`, choose an
+`Remove` lives in the row's `More actions for <email>` menu. For ownership, open `Settings` → `Danger zone`, choose an
 eligible member under `Transfer ownership`, click `Transfer`, type that member's email in `Type <email> to confirm` in
-the `Make <email> the Owner?` dialog, and submit `Transfer ownership`.
+the `Make <name> the Owner?` dialog (the member's name, or email without one), and submit `Transfer ownership`.
 
 A member whose account has no name shows their email, or a short ID with no email, and the sheet's `Name` section reads
 `No name yet.` with `Add name and rank`. `Add` opens `Rank`, `First name` and `Last name`, all required, with `Cancel` and
 `Save name`; the editor is its own form above the access form, so `Save name` never saves access. A saved name reads
-`SGT Jordan Reyes` in the row, the sheet title, `Settings` → `Danger Zone` → `Transfer ownership` (beside the email) and
+`SGT Jordan Reyes` in the row, the sheet title, `Settings` → `Danger zone` → `Transfer ownership` (beside the email) and
 the Logs entry `Set the name of <masked email> to SGT Jordan Reyes`; `Edit` changes it. A member who has set a name in
 `Account` → `Profile` shows that name instead, with `This is the name on their account.` and no editor.
 
@@ -132,9 +133,9 @@ Groups Alpha, <Lane> <Level>)`, naming the Group and each area override saved at
    and save, then make them a member again and save; read the row
    after each save and require the same stored Training level. Restore with the same request and
    `'{"featureSwitch":{"feature":"training","on":true}}'`, then restore the member's role, preset and lanes.
-4. As `orgOwner`, open `Settings` → `Danger Zone` and select `orgAdmin` as the transfer target. In
-   `Make <email> the Owner?`, try a mismatched confirmation email: submit remains disabled and owner rows do not change.
-   Enter the exact target email and submit; capture the result, then reload both actors' Dashboard and Danger Zone. The
+4. As `orgOwner`, open `Settings` → `Danger zone` and select `orgAdmin` as the transfer target. In
+   `Make <name> the Owner?`, try a mismatched confirmation email: submit remains disabled and owner rows do not change.
+   Enter the exact target email and submit; capture the result, then reload both actors' Dashboard and Danger zone. The
    target is the sole A owner and the former owner is Admin, with their original membership IDs and B untouched. An
    already-open former-owner tab must lose the owner-only action after reload; a stale direct transfer attempt must be
    denied. Verify exact roles through the owned provider.
@@ -142,11 +143,11 @@ Groups Alpha, <Lane> <Level>)`, naming the Group and each area override saved at
    before another attempt. Retry only after confirming the first transfer did not commit. Mark this failure path
    unreachable if no owned control can provide a safe failure. Restart the owned worker after successful transfer before
    later recipes depend on the original roles.
-6. In a fresh owned worker, confirm the owner has no `Leave Unit` menu action. Submit the current signed-in
+6. In a fresh owned worker, confirm the owner has no `Leave unit` button on Account → Profile. Submit the current signed-in
    Dashboard leave form directly with the owner's membership ID and `YES`; record the HTTP status and require 400 with
    the ownership explanation and the owner row unchanged. This is an authenticated action check, separate from visible
    UI interaction. For a positive exit, use an expendable accepted member: the sidebar name card → Account →
-   `Leave unit` (absent for an owner) → type `YES` in the Leave Organization dialog → submit, then confirm the redirect
+   `Leave unit` (absent for an owner) → type `YES` in the `Leave Unit` dialog → submit, then confirm the redirect
    and absence of that membership after reload. Give that member an account name first (Account → Profile →
    `Add name and rank`); after the leave, the owner's Settings → Logs shows the `member.left` entry with that name as
    Actor, not their email, and `$V rows audit_logs orgA action member.left` holds the same `actor_label`. Restart the

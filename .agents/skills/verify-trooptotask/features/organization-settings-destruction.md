@@ -55,11 +55,12 @@ confirmation and current identity verification.
 
 ## How to get to it (user POV)
 
-Open `Unit settings` in the sidebar or the `Switch unit` menu. Both enter `/settings/general` directly,
-without a bare `/settings` request or a 303. Confirm the sidebar entry stays active on General and the other settings
-pages. `General` contains `Unit name` with its `Edit`, `Web address` and the
-Calendar signpost. `Policies` contains `Archive retention`, `Loss warning window` and `Training readiness goal`, each with
-its own `Save` button. Owners also see `Danger zone` below the other settings pages. Its `Delete <Organization name>`
+Open `Unit settings` in the sidebar or the `Switch unit` menu. Both enter `/settings/overview` directly,
+without a bare `/settings` request or a 303; `Overview` lists what needs an owner or admin and where to fix it. Open
+`General` from the settings nav. Confirm the sidebar entry stays active on Overview, General and the other settings
+pages. `actor` has no `settings/overview` destination: use `actor ROLE settings/general` and navigate. `General` contains `Unit name` with its `Edit`, `Web address` and the
+Calendar signpost. `Policies` contains `Loss warning window`, `Training readiness goal` and `Archive retention`, in
+that order, each with its own `Save` button that appears only once its value changes. Owners also see `Danger zone` below the other settings pages. Its `Delete <Organization name>`
 row counts what deletion destroys (people, training records, members who lose access and archived records) in a tinted
 strip that streams after first paint. The counts include records of a turned-off feature: with Training off,
 `training record` still shows the retained number, because deletion removes them. Choose `Delete unit…`, type the exact
@@ -164,7 +165,7 @@ edits. Do not use a denied actor’s missing page as evidence of a valid action 
    changing the row. For a pre-request name failure, use `$V network arm-fail $PAGE settings/general/updateName` on A's
    current canonical General route; record error/retry behavior and unchanged saved name; otherwise keep that live
    failure path unrun and retain the existing provider-failure checks separately. Restore the original name through the
-   toast's `Undo` or the editor before other recipes depend on its exact confirmation text, and read one `org.renamed`
+   toast's `Undo` (toast `Unit name changed back to <name>.`) or the editor before other recipes depend on its exact confirmation text, and read one `org.renamed`
    Audit row per save.
 
 2. **Custom address and retained route identity.** Enter a unique slug such as `verify-settings-<tag>` and confirm
@@ -199,7 +200,7 @@ navigation must retain its suffix/query through canonical308. Ordinary `arm-fail
 error, retained input, unchanged saved row and explicit retry. Other delayed-result variants and the reset's disposal
 during its pending DOM update have separate mounted component checks; do not describe those checks as live execution.
 
-3. **Policies, independent fields and retry.** As owner or admin, open Policies. Save a different valid retention month
+3. **Policies, independent fields and retry.** As owner or admin, open Policies. Change and `Save` a different valid retention month
    value and require successful feedback, the saved value after reload, and an unchanged warning window/document
    cap/Critical Tasks defaults. Open Archives and compare its displayed retention with the saved setting; this readback
    does not execute retention cleanup. Save a valid loss-warning value separately and require the inverse partial-update

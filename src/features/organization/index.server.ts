@@ -25,12 +25,14 @@ export { autoAcceptOrgInvites, InvitationAcceptanceError } from './autoAcceptInv
 export {
 	inviteOrganizationMembers,
 	resendOrganizationInvitation,
-	revokeOrganizationInvitation,
+	revokeOrganizationInvitation
+} from './invitationManagement.server';
+export {
 	removeOrganizationMember,
 	updateOrganizationMemberAccess,
 	setOrganizationMemberName,
 	leaveOrganization
-} from './memberManagement.server';
+} from './membershipManagement.server';
 export { createSupabaseOrgSettingsMemberManagementPort } from './memberManagementProvider.server';
 export { createSupabaseOrganizationInvitationDeliveryPort } from './invitationDelivery.server';
 export { createSupabaseOrganizationInvitationRateLimiter } from './invitationRateLimit.server';

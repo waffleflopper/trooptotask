@@ -4,7 +4,7 @@ import type {
 	OrganizationInvitationRevokeResult,
 	OrganizationMembershipUpdateInput,
 	OrganizationSettingsMemberManagementPort
-} from './memberManagement.server';
+} from './memberManagementGuards.server';
 import { getAdminClient } from '$lib/server/supabase';
 import {
 	findInvitationRecipientAccount,

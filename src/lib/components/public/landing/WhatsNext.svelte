@@ -21,21 +21,21 @@
 			who: 'SGT Okafor, Daniel',
 			what: 'Leave · Wed 21 – Fri 23 Oct',
 			check: 'NO DUTY OR TASKING CONFLICTS',
-			tone: 'border-l-success text-success-foreground'
+			tone: 'text-success-foreground'
 		},
 		{
 			kind: 'TRAINING · LOG COMPLETION',
 			who: 'SPC Patel, Ravi',
 			what: 'CPR / BLS · completed today',
 			check: 'CURRENT THROUGH OCT 2028',
-			tone: 'border-l-info text-info-foreground'
+			tone: 'text-info-foreground'
 		},
 		{
 			kind: 'TASKINGS · ASSIGN PERSON',
 			who: 'SPC Fischer, Ana',
 			what: 'Provide 4 trauma-lane medics · Mon 19 Oct',
 			check: 'ALPHA · 68W · AVAILABLE · FILLS 4 OF 4',
-			tone: 'border-l-accent text-accent-text'
+			tone: 'text-accent-text'
 		}
 	];
 	const cardsIn = typed + 300;
@@ -110,7 +110,7 @@
 				<div
 					class={[
 						fadeUp,
-						'flex flex-col items-start justify-between gap-4 rounded-md border-l-3 bg-background px-5 py-5 delay-(--reveal-delay) sm:flex-row sm:gap-6 sm:px-6',
+						'flex flex-col items-start justify-between gap-4 rounded-md border border-border bg-background px-5 py-5 delay-(--reveal-delay) sm:flex-row sm:gap-6 sm:px-6',
 						change.tone
 					]}
 					style:--reveal-delay="{cardsIn + i * 350}ms"

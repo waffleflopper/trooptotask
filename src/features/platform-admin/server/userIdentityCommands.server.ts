@@ -58,6 +58,56 @@ export function createPlatformUserIdentityCommands(
 				email: userEmail.email,
 				message: 'Password reset email sent'
 			};
+		},
+
+		async resetTwoFactor(input) {
+			const userEmail = await deps.store.getUserEmailById(input.userId);
+			if (userEmail.status === 'not_found') return { status: 'not_found' };
+			if (userEmail.status === 'provider_error') return { status: 'provider_error' };
+
+			const removal = await deps.store.removeTwoFactorAndSessions(input.userId);
+			if (removal === 'none') return { status: 'not_enrolled' };
+			if (removal === 'provider_error') return { status: 'provider_error' };
+			if (removal === 'incomplete') {
+				// Sessions are already revoked and a factor may be gone, so the attempt is recorded before the operator retries.
+				try {
+					await deps.audit.log({
+						action: 'admin.user.mfa_reset',
+						resourceType: 'user',
+						resourceId: input.userId,
+						details: { targetEmail: userEmail.email, completed: false },
+						severity: 'warning'
+					});
+				} catch {
+					// The retry the message asks for writes the completed reset's audit.
+				}
+				return {
+					status: 'incomplete',
+					message: 'The member was signed out, but two-factor could not be fully removed. Run the reset again.'
+				};
+			}
+
+			const notice = await deps.store.sendTwoFactorResetNotice(userEmail.email).catch(() => ({ ok: false }));
+			try {
+				await deps.audit.log({
+					action: 'admin.user.mfa_reset',
+					resourceType: 'user',
+					resourceId: input.userId,
+					details: { targetEmail: userEmail.email, memberNotified: notice.ok },
+					severity: 'warning'
+				});
+			} catch {
+				return {
+					status: 'reset_audit_failed',
+					message: 'Two-factor was reset, but the required audit could not be recorded. Reload before trying again.'
+				};
+			}
+			return {
+				status: 'reset',
+				message: notice.ok
+					? 'Two-factor reset. The member was emailed and signed out everywhere.'
+					: 'Two-factor reset and recorded, but the email to the member could not be sent. Tell them directly.'
+			};
 		}
 	};
 }

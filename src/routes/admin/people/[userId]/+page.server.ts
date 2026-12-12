@@ -42,6 +42,17 @@ export const actions: Actions = {
 		if (result.status === 'rate_limited') return fail(429, { error: result.message });
 		return fail(result.status === 'not_found' ? 404 : 502, { error: 'Unable to send password reset' });
 	},
+	resetTwoFactor: async (event) => {
+		const operations = await createPlatformAccountOperations(event);
+		const userId = event.params.userId;
+		if (!validateUUID(userId)) return fail(400, { error: 'Invalid account ID' });
+		const result = await operations.resetTwoFactor({ userId });
+		if (result.status === 'reset') return { success: true, message: result.message };
+		if (result.status === 'reset_audit_failed') return fail(500, { error: result.message });
+		if (result.status === 'incomplete') return fail(502, { error: result.message });
+		if (result.status === 'not_enrolled') return fail(409, { error: 'Two-factor is already off for this account.' });
+		return fail(result.status === 'not_found' ? 404 : 502, { error: 'Unable to reset two-factor' });
+	},
 	suspend: async (event) => {
 		const operations = await createPlatformSuspensionOperations(event);
 		if (!validateUUID(event.params.userId)) return fail(400, { error: 'Invalid account ID' });

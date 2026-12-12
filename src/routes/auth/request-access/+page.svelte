@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as Alert from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import { Spinner } from '$lib/components/ui/spinner';
 	import AuthField from '$features/identity/AuthField.svelte';
@@ -113,15 +114,13 @@
 			{/each}
 		</dl>
 
-		<div
-			class="flex flex-col gap-1.5 rounded-md border border-accent/25 border-l-3 border-l-accent bg-accent/5 px-4 py-3.5"
-		>
-			<p class="{labelClass} text-accent-text">The link works for 14 days</p>
-			<p class="text-sm leading-5 text-foreground">
+		<Alert.Root role="note">
+			<Alert.Title>The link works for 14 days</Alert.Title>
+			<Alert.Description>
 				Use it once it arrives. If it expires or a newer one replaces it, request a fresh link and open the newest
 				email.
-			</p>
-		</div>
+			</Alert.Description>
+		</Alert.Root>
 
 		<Button href={resolve('/auth/login')} variant="accent" size="lg" class="w-full">Back to sign in</Button>
 	</AuthShell>

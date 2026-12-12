@@ -9,6 +9,7 @@ const PLATFORM_USER_AUDIT_ACTIONS = [
 	'suspend_user',
 	'unsuspend_user',
 	'admin.user.password_reset',
+	'admin.user.mfa_reset',
 	'admin.user.resend_invite'
 ];
 

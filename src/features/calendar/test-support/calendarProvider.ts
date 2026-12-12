@@ -27,6 +27,7 @@ export function calendarProvider(initial: Partial<Record<CalendarTable, Row[]>> 
 		requests,
 		nullData: false,
 		unstablePages: false,
+		hold: null as null | ((request: ProviderRequest) => Promise<void>),
 		failure: null as null | ((request: ProviderRequest) => { code: string; message: string; status: number } | null)
 	};
 	let nextId = 1;
@@ -53,6 +54,7 @@ export function calendarProvider(initial: Partial<Record<CalendarTable, Row[]>> 
 					body
 				};
 				requests.push(operation);
+				await state.hold?.(operation);
 				const failure = state.failure?.(operation);
 				if (failure) return Response.json({ code: failure.code, message: failure.message }, { status: failure.status });
 				if (state.nullData) return Response.json(null);

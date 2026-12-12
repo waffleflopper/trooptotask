@@ -6,8 +6,7 @@
 	import { ACCOUNT_NOTIFICATIONS_DEPENDENCY, notificationHref } from '$features/notifications';
 	import { goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { navigating } from '$app/state';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import { onDestroy, tick, untrack } from 'svelte';
 	import type { Snippet } from 'svelte';
 	import Bell from '@lucide/svelte/icons/bell';
@@ -51,6 +50,7 @@
 		capabilityMap: CapabilityMap;
 		disabledFeatures: FeatureKey[];
 		account: SignedInAccount;
+		unreadNotificationCount: Promise<number | null>;
 		onToggleTheme: () => void;
 		isDarkTheme: boolean;
 		onFeedback?: () => void;
@@ -73,6 +73,7 @@
 		capabilityMap,
 		disabledFeatures,
 		account,
+		unreadNotificationCount,
 		onToggleTheme,
 		isDarkTheme,
 		onFeedback,
@@ -111,6 +112,8 @@
 	let localUnreadCount = $state(0);
 	const notificationScope = $derived(`${userId}/${orgId}/${orgUrlSegment}/${membershipId ?? ''}`);
 	const pathname = $derived(page.url.pathname);
+	const pendingPathname = $derived(navigating.to?.url.pathname ?? pathname);
+	let navigationProgressVisible = $state(false);
 	const routeLeafLabel = $derived(
 		typeof page.data?.breadcrumbLabel === 'string' ? page.data.breadcrumbLabel : undefined
 	);
@@ -120,7 +123,7 @@
 	const settingsPath = $derived(`/org/${orgUrlSegment}/settings`);
 	const inSettings = (path: string) => path === settingsPath || path.startsWith(`${settingsPath}/`);
 	const accountPath = $derived(`/org/${orgUrlSegment}/account`);
-	const inAccount = $derived(pathname.startsWith(`${accountPath}/`));
+	const inAccount = $derived(pendingPathname.startsWith(`${accountPath}/`));
 	const signedInAs = $derived(accountLabel(account));
 	const crumbPath = $derived.by(() => {
 		const target = navigating.to?.url.pathname;
@@ -193,28 +196,28 @@
 		return active && scope === notificationScope && generation === notificationGeneration;
 	}
 
-	async function loadUnreadNotificationCount(segment: string, scope: string, generation: number) {
-		const request = ++notificationCountRequest;
-		notificationCountLoading = true;
-		const isCurrent = () => isCurrentNotificationRequest(scope, generation) && request === notificationCountRequest;
+	async function fetchUnreadNotificationCount(segment: string): Promise<number | null> {
 		try {
 			const response = await fetch(`/org/${segment}/api/app-shell-chrome?part=notification-count`);
 			const result = response.ok ? await response.json() : null;
-			if (!isCurrent()) return;
-			if (result?.ok && typeof result.unreadNotificationCount === 'number') {
-				localUnreadCount = result.unreadNotificationCount;
-				notificationCountFailed = false;
-			} else {
-				notificationCountFailed = true;
-			}
+			return result?.ok && typeof result.unreadNotificationCount === 'number' ? result.unreadNotificationCount : null;
 		} catch {
-			if (isCurrent()) {
-				localUnreadCount = 0;
-				notificationCountFailed = true;
-			}
-		} finally {
-			if (isCurrent()) notificationCountLoading = false;
+			return null;
 		}
+	}
+
+	async function showUnreadNotificationCount(count: Promise<number | null>, scope: string, generation: number) {
+		const request = ++notificationCountRequest;
+		notificationCountLoading = true;
+		const value = await count.catch(() => null);
+		if (!isCurrentNotificationRequest(scope, generation) || request !== notificationCountRequest) return;
+		notificationCountLoading = false;
+		notificationCountFailed = value === null;
+		if (value !== null) localUnreadCount = value;
+	}
+
+	function reloadUnreadNotificationCount(segment: string, scope: string, generation: number) {
+		void showUnreadNotificationCount(fetchUnreadNotificationCount(segment), scope, generation);
 	}
 
 	async function loadNotifications() {
@@ -247,7 +250,14 @@
 		const scope = notificationScope;
 		const generation = notificationGeneration;
 		const segment = orgUrlSegment;
+		const previousNotifications = notifications;
+		const previousCount = localUnreadCount;
+		const countWasLoading = notificationCountLoading;
 		notificationsWriting = true;
+		++notificationCountRequest;
+		notificationCountLoading = false;
+		notifications = notifications.map((notification) => ({ ...notification, read: true }));
+		localUnreadCount = 0;
 		try {
 			const response = await fetch(`/org/${segment}/api/notifications`, {
 				method: 'PUT',
@@ -255,16 +265,14 @@
 				body: JSON.stringify({ markAllRead: true })
 			});
 			if (!response.ok) throw new Error('Could not mark notifications read');
-			if (isCurrentNotificationRequest(scope, generation)) {
-				++notificationCountRequest;
-				notificationCountLoading = false;
-				notifications = notifications.map((notification) => ({ ...notification, read: true }));
-				localUnreadCount = 0;
-				void invalidate(ACCOUNT_NOTIFICATIONS_DEPENDENCY, true);
-			}
+			if (isCurrentNotificationRequest(scope, generation)) void invalidate(ACCOUNT_NOTIFICATIONS_DEPENDENCY, true);
 		} catch {
-			if (isCurrentNotificationRequest(scope, generation))
+			if (isCurrentNotificationRequest(scope, generation)) {
+				notifications = previousNotifications;
+				localUnreadCount = previousCount;
 				toastStore.error('Could not mark notifications read. Try again.');
+				if (countWasLoading) reloadUnreadNotificationCount(segment, scope, generation);
+			}
 		} finally {
 			if (isCurrentNotificationRequest(scope, generation)) notificationsWriting = false;
 		}
@@ -282,7 +290,13 @@
 		}
 
 		if (!notification.read) {
+			const previousCount = localUnreadCount;
+			const countWasLoading = notificationCountLoading;
 			notificationsWriting = true;
+			++notificationCountRequest;
+			notificationCountLoading = false;
+			notification.read = true;
+			localUnreadCount = Math.max(0, localUnreadCount - 1);
 			try {
 				const response = await fetch(`/org/${segment}/api/notifications`, {
 					method: 'PUT',
@@ -290,20 +304,18 @@
 					body: JSON.stringify({ id: notification.id })
 				});
 				if (!response.ok) throw new Error('Could not mark notification read');
-				if (isCurrentNotificationRequest(scope, generation)) {
-					const countWasLoading = notificationCountLoading;
-					++notificationCountRequest;
-					notification.read = true;
-					localUnreadCount = Math.max(0, localUnreadCount - 1);
-					void invalidate(ACCOUNT_NOTIFICATIONS_DEPENDENCY, true);
-					if (countWasLoading) void loadUnreadNotificationCount(segment, scope, generation);
-				}
+				if (isCurrentNotificationRequest(scope, generation)) void invalidate(ACCOUNT_NOTIFICATIONS_DEPENDENCY, true);
 			} catch {
-				if (isCurrentNotificationRequest(scope, generation))
+				if (isCurrentNotificationRequest(scope, generation)) {
+					notification.read = false;
+					localUnreadCount = previousCount;
 					toastStore.error('Could not mark notification read. Reopen the bell to retry.');
-				return;
+				}
 			} finally {
-				if (isCurrentNotificationRequest(scope, generation)) notificationsWriting = false;
+				if (isCurrentNotificationRequest(scope, generation)) {
+					notificationsWriting = false;
+					if (countWasLoading) reloadUnreadNotificationCount(segment, scope, generation);
+				}
 			}
 		}
 	}
@@ -329,7 +341,7 @@
 				const countWasLoading = notificationCountLoading;
 				++notificationCountRequest;
 				localUnreadCount = Math.max(0, localUnreadCount - 1);
-				if (countWasLoading) void loadUnreadNotificationCount(segment, scope, generation);
+				if (countWasLoading) reloadUnreadNotificationCount(segment, scope, generation);
 			}
 			notificationsWriting = false;
 			void invalidate(ACCOUNT_NOTIFICATIONS_DEPENDENCY, true);
@@ -353,7 +365,7 @@
 		notificationsLoading = false;
 		notificationsWriting = false;
 		notificationsLoadFailed = false;
-		void loadUnreadNotificationCount(orgUrlSegment, scope, generation);
+		reloadUnreadNotificationCount(orgUrlSegment, scope, generation);
 		if (notificationsOpen) void loadNotifications();
 	}
 
@@ -381,10 +393,23 @@
 		notificationCountFailed = false;
 		notificationsOpen = false;
 		localUnreadCount = 0;
-		void loadUnreadNotificationCount(orgUrlSegment, scope, generation);
 		return () => {
 			++notificationGeneration;
 		};
+	});
+
+	$effect(() => {
+		const count = unreadNotificationCount;
+		untrack(() => void showUnreadNotificationCount(count, notificationScope, notificationGeneration));
+	});
+
+	$effect(() => {
+		if (!navigating.to) {
+			navigationProgressVisible = false;
+			return;
+		}
+		const timer = setTimeout(() => (navigationProgressVisible = true), 150);
+		return () => clearTimeout(timer);
 	});
 
 	$effect(() => {
@@ -399,7 +424,7 @@
 			untrack(() => {
 				void loadNotifications();
 				if (notificationCountFailed)
-					void loadUnreadNotificationCount(orgUrlSegment, notificationScope, notificationGeneration);
+					reloadUnreadNotificationCount(orgUrlSegment, notificationScope, notificationGeneration);
 			});
 		}
 	});
@@ -411,6 +436,13 @@
 		class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:shadow-md"
 		>Skip to main content</a
 	>
+	{#if navigationProgressVisible}
+		<div
+			role="progressbar"
+			aria-label="Loading page"
+			class="fixed inset-x-0 top-0 z-50 h-0.5 animate-pulse bg-primary motion-reduce:animate-none"
+		></div>
+	{/if}
 	{@render banner?.()}
 	<Sidebar.Provider bind:open={sidebarIsOpen} class="below-banner min-h-0 overflow-hidden">
 		<Sidebar.Root collapsible="icon" variant="inset">
@@ -489,7 +521,7 @@
 				<Sidebar.Group>
 					<Sidebar.GroupLabel>Navigation</Sidebar.GroupLabel>
 					<Sidebar.GroupContent>
-						<AppShellNavigation {navItems} {pathname} />
+						<AppShellNavigation {navItems} pathname={pendingPathname} />
 					</Sidebar.GroupContent>
 				</Sidebar.Group>
 			</Sidebar.Content>
@@ -498,12 +530,12 @@
 				<Sidebar.Menu>
 					{#if canAccessOrganizationSettings}
 						<Sidebar.MenuItem>
-							<Sidebar.MenuButton isActive={inSettings(pathname)} tooltipContent="Unit settings">
+							<Sidebar.MenuButton isActive={inSettings(pendingPathname)} tooltipContent="Unit settings">
 								{#snippet child({ props })}
 									<a
 										{...props}
 										href={resolve(`/org/${orgUrlSegment}/settings/overview` as '/')}
-										aria-current={inSettings(pathname) ? 'page' : undefined}
+										aria-current={inSettings(pendingPathname) ? 'page' : undefined}
 									>
 										<Settings />
 										<span>Unit settings</span>

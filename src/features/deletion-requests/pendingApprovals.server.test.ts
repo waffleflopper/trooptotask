@@ -4,7 +4,7 @@ import {
 	createDeletionRequestTestStore,
 	savedRequest
 } from '$features/deletion-requests/deletionRequests.test-support.server';
-import { loadApprovalsSettings } from './settingsApprovals.server';
+import { loadApprovalsSettings } from './pendingApprovals.server';
 
 describe('loadApprovalsSettings', () => {
 	it('returns only the pending requests, without requester or resource ids', async () => {

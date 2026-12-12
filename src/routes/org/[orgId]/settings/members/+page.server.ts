@@ -21,11 +21,11 @@ import {
 	setOrganizationMemberName,
 	updateOrganizationMemberAccess
 } from '$features/organization/index.server';
-import { loadSettingsPage } from '../settingsLoad.server';
+import { loadSettingsPage } from '$lib/server/adapters/settings/settingsLoad.server';
 import {
 	createSettingsMembersContext,
 	createSettingsSensitiveNotificationContext
-} from '../settingsRequestContexts.server';
+} from '$lib/server/adapters/settings/settingsRequestContexts.server';
 
 export const load: PageServerLoad = (event) =>
 	loadSettingsPage(event, createSettingsMembersContext, async (ctx, { common }) => {

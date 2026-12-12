@@ -46,3 +46,5 @@ export interface PendingApprovalGroup {
 }
 
 export type PendingDeletionRequestSummary = readonly PendingApprovalGroup[];
+
+export const PENDING_APPROVALS_DEPENDENCY = 'app:settings-pending-approvals';

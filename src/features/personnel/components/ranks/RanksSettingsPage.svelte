@@ -14,9 +14,9 @@
 	import { Toggle } from '$lib/components/ui/toggle/index.js';
 	import * as PageShell from '$lib/components/patterns/page-shell/index.js';
 	import RankNamesEditor from './RankNamesEditor.svelte';
-	import { groupRanks, isHistoryRank } from './ranksCatalog';
+	import { groupRanks, isHistoryRank } from '../../ranksCatalog';
 	import { RankStateEdits, type RankStateChange } from './rankStateEdits.svelte';
-	import type { RanksSettingsData, SettingsRankCatalogRow } from './settingsSectionTypes';
+	import type { RanksSettingsData, SettingsRankCatalogRow } from '../../ranksSettingsTypes';
 
 	type Note = { key: string; text: string; undo: RankStateChange[] };
 	type Failure = { key: string; message: string };

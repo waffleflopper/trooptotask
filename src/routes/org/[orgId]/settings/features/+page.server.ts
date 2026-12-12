@@ -1,7 +1,7 @@
 import type { PageServerLoad } from './$types';
-import { loadSettingsPage } from '../settingsLoad.server';
-import { loadFeaturesSettings } from '../settingsFeatures.server';
-import { createSettingsFeaturesContext } from '../settingsRequestContexts.server';
+import { loadSettingsPage } from '$lib/server/adapters/settings/settingsLoad.server';
+import { loadFeaturesSettings } from '$lib/server/adapters/settings/settingsFeatures.server';
+import { createSettingsFeaturesContext } from '$lib/server/adapters/settings/settingsRequestContexts.server';
 
 export const load: PageServerLoad = (event) =>
 	loadSettingsPage(event, createSettingsFeaturesContext, async (ctx) => ({

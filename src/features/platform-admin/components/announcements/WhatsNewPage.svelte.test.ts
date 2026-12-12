@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import type { ActionResult, SubmitFunction } from '$app/forms';
 import { frameworkOutcome } from '$lib/test-support/sveltekitEnhance';
 import type { WhatsNewListEntry } from '$features/platform-admin/contracts';
-import type { PageData } from './$types';
+import type { WhatsNewPageData } from './announcementPageTypes';
 
 const { forms, invalidateAll, gotoMock, navigation } = vi.hoisted(() => ({
 	gotoMock: vi.fn(),
@@ -29,7 +29,7 @@ vi.mock('$app/forms', () => ({
 }));
 
 import { page } from '$app/state';
-import WhatsNew from './+page.svelte';
+import WhatsNew from './WhatsNewPage.svelte';
 
 const pageState = page as unknown as { url: URL };
 
@@ -58,13 +58,10 @@ const old: WhatsNewListEntry = {
 	shownToUsers: false
 };
 
-type Entries = PageData['entries'];
-function data(entries: WhatsNewListEntry[] | Entries = [draft, live, old], actor = 'admin-a'): PageData {
+type Entries = WhatsNewPageData['entries'];
+function data(entries: WhatsNewListEntry[] | Entries = [draft, live, old], actor = 'admin-a'): WhatsNewPageData {
 	return {
-		viewer: null,
 		adminUserId: actor,
-		adminEmail: 'admin@example.test',
-		inboxOpenCount: Promise.resolve(0),
 		entries: Array.isArray(entries) ? Promise.resolve({ status: 'loaded' as const, entries }) : entries
 	};
 }

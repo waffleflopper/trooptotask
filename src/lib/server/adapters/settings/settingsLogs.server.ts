@@ -8,7 +8,7 @@ import {
 import { formatRosterPersonDisplayName, type PersonnelRosterReader } from '$features/personnel/contracts';
 import { keepStreamedRejectionObserved } from '$lib/server/adapters/streamedWorkspace';
 import { localDateIn } from '$lib/utils/dates';
-import type { LogsFilterOptions, LogsSettingsData } from './settingsSectionTypes';
+import type { LogsFilterOptions, LogsSettingsData } from '$features/organization/contracts';
 
 export function loadLogsSettings(
 	ctx: { auth: Pick<OrganizationAccessGrant, 'orgId'> },

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { FeaturesSettingsPage, SettingsPageHeader } from '$features/organization';
+	import { SettingsPageHeader } from '$features/organization';
+	import FeaturesSettingsPage from '$features/organization/FeaturesSettingsPage.svelte';
 
 	let { data }: PageProps = $props();
 

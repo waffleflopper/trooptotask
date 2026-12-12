@@ -12,15 +12,15 @@ import { buildRouteRequest, createRequestRankCatalogContext } from '$lib/server/
 import { createSupabaseRankCatalogAdministrationPort } from '$features/personnel/index.server';
 import { fail } from '$lib/errors';
 import {
+	loadRanksSettings,
 	addOrganizationRankServicePack,
 	removeOrganizationRankCatalogEntry,
 	saveOrganizationRankCatalogEntry,
 	setOrganizationRankCatalogStates
 } from '$features/personnel/index.server';
 import { toActionFailure } from '$lib/server/adapters/httpAdapter';
-import { loadSettingsPage } from '../settingsLoad.server';
-import { loadRanksSettings } from '../settingsRanks.server';
-import { createSettingsRanksContext } from '../settingsRequestContexts.server';
+import { loadSettingsPage } from '$lib/server/adapters/settings/settingsLoad.server';
+import { createSettingsRanksContext } from '$lib/server/adapters/settings/settingsRequestContexts.server';
 
 const PG_INTEGER_MIN = -2_147_483_648;
 const PG_INTEGER_MAX = 2_147_483_647;

@@ -4,9 +4,9 @@ import type { LayoutServerLoad } from './$types';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { loadWithContext } from '$lib/server/adapters/httpAdapter';
 import { createRequestOrganizationAuditLogContext } from '$lib/server/adapters/requestContexts.server';
-import { loadLogsFilterOptions } from '../settingsLogs.server';
-import { loadSettingsOrganization } from '../settingsLoad.server';
-import type { LogsFilterOptions } from '../settingsSectionTypes';
+import { loadLogsFilterOptions } from '$lib/server/adapters/settings/settingsLogs.server';
+import { loadSettingsOrganization } from '$lib/server/adapters/settings/settingsLoad.server';
+import type { LogsFilterOptions } from '$features/organization/contracts';
 
 /**
  * The picker lists load here, apart from the entries, because a layout load does not run again when only the filters in

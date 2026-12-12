@@ -29,24 +29,9 @@ import {
 	isHighPrivilegeAccess,
 	requireActorUserId,
 	type OrganizationInvitationAccessRequestBridgeInput,
-	type OrganizationSettingsMemberManagementPorts
+	type OrganizationSettingsMemberManagementPorts,
+	type OrganizationInvitationDeliveryPort
 } from './memberManagementGuards.server';
-
-export interface OrganizationInvitationDeliveryPort {
-	sendInvitationEmail(input: {
-		organizationId: string;
-		invitationId: string;
-		email: string;
-		organizationName: string;
-		invitedByEmail: string | null;
-		origin: string;
-		requiresAccountSetup: boolean;
-		requiresAccessRequest?: boolean;
-	}): Promise<
-		| { status: 'sent'; outbox: { id: string } }
-		| { status: 'failed' | 'sent_recording_failed'; outbox: { id: string }; error: string }
-	>;
-}
 
 interface OrganizationInvitationAccountSetupPorts {
 	setupLinks: AccountSetupLinkIssuanceCreator;

@@ -96,6 +96,22 @@ export type OrganizationMemberNameWriteResult =
 	| { status: 'saved'; userId: string; previous: OrganizationMemberNameValues; saved: OrganizationMemberNameValues }
 	| { status: 'failed'; reason: 'denied' | 'not_found' | 'invalid' | 'error' };
 
+export interface OrganizationInvitationDeliveryPort {
+	sendInvitationEmail(input: {
+		organizationId: string;
+		invitationId: string;
+		email: string;
+		organizationName: string;
+		invitedByEmail: string | null;
+		origin: string;
+		requiresAccountSetup: boolean;
+		requiresAccessRequest?: boolean;
+	}): Promise<
+		| { status: 'sent'; outbox: { id: string } }
+		| { status: 'failed' | 'sent_recording_failed'; outbox: { id: string }; error: string }
+	>;
+}
+
 export interface OrganizationSettingsMemberManagementPort {
 	findPendingInvitationEmails(orgId: string, emails: string[]): Promise<string[]>;
 	findPendingInvitationById(orgId: string, inviteId: string): Promise<OrganizationInvitationResendLookupResult | null>;

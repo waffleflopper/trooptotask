@@ -12,7 +12,7 @@
 		lossWindowSentence,
 		retentionSentence,
 		type PoliciesSettingsData
-	} from './policiesSettings';
+	} from '../../policiesSettings';
 	import { saveOrganizationSettings } from '$features/organization';
 	import {
 		ARCHIVE_RETENTION_CONSTRAINT,

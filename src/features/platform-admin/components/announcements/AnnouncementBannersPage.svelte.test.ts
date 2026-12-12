@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
 import type { SubmitFunction } from '$app/forms';
 import type { PlatformAnnouncement } from '$features/platform-admin/contracts';
-import Banners from './+page.svelte';
-import type { PageData } from './$types';
+import Banners from './AnnouncementBannersPage.svelte';
+import type { AnnouncementBannersPageData } from './announcementPageTypes';
 
 const { forms, invalidateAll, navigation, gotoMock } = vi.hoisted(() => ({
 	gotoMock: vi.fn(),
@@ -39,12 +39,12 @@ const peer: PlatformAnnouncement = {
 	title: 'Peer notice',
 	isActive: false
 };
-function bannerData(actorId = 'admin-a', announcements: PlatformAnnouncement[] = [notice, peer]): PageData {
+function bannerData(
+	actorId = 'admin-a',
+	announcements: PlatformAnnouncement[] = [notice, peer]
+): AnnouncementBannersPageData {
 	return {
-		viewer: null,
 		adminUserId: actorId,
-		adminEmail: 'admin@example.test',
-		inboxOpenCount: Promise.resolve(0),
 		banners: Promise.resolve({ status: 'loaded' as const, announcements }),
 		dismissals: Promise.resolve({ status: 'loaded' as const, counts: { [notice.id]: 2 } })
 	};

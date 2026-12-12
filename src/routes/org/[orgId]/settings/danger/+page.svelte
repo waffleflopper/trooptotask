@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { DangerSettingsPage, SettingsPageHeader } from '$features/organization';
+	import { SettingsPageHeader } from '$features/organization';
+	import DangerSettingsPage from '$features/organization/DangerSettingsPage.svelte';
 	let { data, form }: PageProps = $props();
 </script>
 

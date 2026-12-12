@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { SettingsArchivesSectionData } from '../settingsSectionTypes';
+import type { SettingsArchivesSectionData } from '$features/organization/contracts';
 
 const { invalidateMock, toastError, toastSuccess, saveDownload } = vi.hoisted(() => ({
 	invalidateMock: vi.fn(),

@@ -26,8 +26,8 @@ covers:
   - src/routes/org/[orgId]/personnel/[personnelSlug]/+layout*
   - src/routes/org/[orgId]/personnel/[personnelSlug]/data-sheet/**
   - src/routes/org/[orgId]/settings/archives/**
-  - src/routes/org/[orgId]/settings/settingsArchives.server.ts
-  - src/routes/org/[orgId]/settings/archiveCountdown.ts
+  - src/lib/server/adapters/settings/settingsArchives.server.ts
+  - src/features/organization/archiveCountdown.ts
   - src/routes/org/[orgId]/api/personnel/+server.ts
   - src/routes/org/[orgId]/api/personnel/archive-batch/**
   - src/routes/org/[orgId]/api/personnel/import/**

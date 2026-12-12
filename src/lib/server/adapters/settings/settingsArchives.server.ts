@@ -1,10 +1,10 @@
-import { pluralize } from './settingsWorkspaceFormatters';
+import { pluralize } from '$features/organization/archivesSettingsFormatters';
 import { personFullName } from '$lib/domain/personName';
 import type { MembershipRole, OrganizationAccessGrant } from '$lib/access/memberAccessShape';
 import { loadRosterPersonnel } from '$features/personnel/index.server';
 import { DEFAULT_ARCHIVE_RETENTION_MONTHS } from '$features/organization/contracts';
 import type { OrganizationSettingsReader } from '$features/organization/contracts';
-import type { SettingsArchivedPersonnelRow, SettingsArchivesSectionData } from './settingsSectionTypes';
+import type { SettingsArchivedPersonnelRow, SettingsArchivesSectionData } from '$features/organization/contracts';
 
 export interface ArchivesSettingsData {
 	currentMember: {

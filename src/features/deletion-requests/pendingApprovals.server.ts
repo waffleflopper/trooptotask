@@ -1,7 +1,7 @@
-import { listDeletionRequests, type DeletionRequestReadContext } from '$features/deletion-requests/index.server';
-import type { DeletionRequestApproval } from '$features/deletion-requests/contracts';
+import { listDeletionRequests, type DeletionRequestReadContext } from './deletionRequestReads.server';
+import type { DeletionRequestApproval } from './contracts';
 
-export type ApprovalsSettingsData = {
+type ApprovalsSettingsData = {
 	pendingRequests: DeletionRequestApproval[];
 };
 

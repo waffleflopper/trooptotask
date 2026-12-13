@@ -1,9 +1,8 @@
 import type { createInMemoryDataStore } from '$lib/server/adapters/test-support/inMemoryRows';
 type OnboardingMemoryStore = Pick<
 	ReturnType<typeof createInMemoryDataStore>,
-	'findOne' | 'findMany' | 'insert' | 'insertMany' | 'update' | 'delete' | 'deleteWhere'
+	'findOne' | 'findMany' | 'insert' | 'update' | 'delete'
 >;
-import { fail } from '$lib/errors';
 import type { OnboardingCatalogPersistence, OnboardingWorkflowPersistence } from '../contracts';
 import {
 	toTemplate,
@@ -14,25 +13,15 @@ import {
 	type TemplateRow,
 	type StepRow,
 	type PacketRow,
-	type ProgressRow,
-	TEMPLATE_NAME_EXISTS_MESSAGE
+	type ProgressRow
 } from './onboardingPersistenceMapping.server';
 
-interface DuplicateReceiptRow {
-	id: string;
-	source_template_id: string;
-	result_template_id: string;
-}
+const STORES_ROWS_ONLY = 'The in-memory Onboarding store keeps rows only.';
 
 export function createInMemoryOnboardingCatalogPersistence(
 	store: OnboardingMemoryStore,
 	orgId: string
 ): OnboardingCatalogPersistence {
-	async function requireUniqueTemplateName(name: string | undefined, id?: string) {
-		if (name === undefined) return;
-		const existing = await store.findOne<TemplateRow>('onboarding_templates', orgId, { name });
-		if (existing && existing.id !== id) fail(409, TEMPLATE_NAME_EXISTS_MESSAGE);
-	}
 	return {
 		async listTemplates() {
 			return (
@@ -79,58 +68,21 @@ export function createInMemoryOnboardingCatalogPersistence(
 			return (await store.findMany('onboarding_templates', orgId, {}, { select: 'id', limit: 1 })).length > 0;
 		},
 		async createTemplate(data) {
-			await requireUniqueTemplateName(data.name);
 			return toTemplate(
 				await store.insert<TemplateRow>('onboarding_templates', orgId, { ...templatePatch(data), is_default: false })
 			);
 		},
-		async setDefaultTemplate(templateId) {
-			if (templateId && !(await this.findTemplate(templateId))) fail(404, 'Onboarding template not found');
-			for (const row of await store.findMany<TemplateRow>('onboarding_templates', orgId, { is_default: true })) {
-				if (row.id !== templateId) await store.update('onboarding_templates', orgId, row.id, { is_default: false });
-			}
-			if (templateId) await store.update('onboarding_templates', orgId, templateId, { is_default: true });
+		async setDefaultTemplate() {
+			throw new Error(`${STORES_ROWS_ONLY} Stub setDefaultTemplate in the test, Postgres keeps one default.`);
 		},
 		async updateTemplate(id, data) {
-			await requireUniqueTemplateName(data.name, id);
 			return toTemplate(await store.update<TemplateRow>('onboarding_templates', orgId, id, templatePatch(data)));
 		},
-		async duplicateTemplate(sourceTemplateId, requestId) {
-			const receipt = await store.findOne<DuplicateReceiptRow>('onboarding_template_duplicate_receipts', orgId, {
-				id: requestId
-			});
-			if (receipt && receipt.source_template_id !== sourceTemplateId)
-				fail(409, 'This duplicate request was made for another template');
-			const copyId = receipt?.result_template_id;
-			if (copyId) {
-				const template = await this.findTemplate(copyId);
-				if (!template) fail(409, 'The copy from this request was deleted');
-				return { template, steps: await this.listSteps(copyId), created: false };
-			}
-			const source = await this.findTemplate(sourceTemplateId);
-			if (!source) fail(404, 'Onboarding template not found');
-			const names = new Set((await this.listTemplates()).map((template) => template.name));
-			let name = `${source.name} Copy`;
-			for (let copy = 2; names.has(name); copy += 1) name = `${source.name} Copy ${copy}`;
-			const template = await this.createTemplate({ name, description: source.description });
-			const sourceSteps = await this.listSteps(sourceTemplateId);
-			await store.insertMany(
-				'onboarding_template_steps',
-				orgId,
-				sourceSteps.map((step, index) => stepPatch({ ...step, templateId: template.id, sortOrder: index }))
-			);
-			await store.insert('onboarding_template_duplicate_receipts', orgId, {
-				id: requestId,
-				source_template_id: sourceTemplateId,
-				result_template_id: template.id
-			});
-			return { template, steps: await this.listSteps(template.id), created: true };
+		async duplicateTemplate() {
+			throw new Error(`${STORES_ROWS_ONLY} Stub duplicateTemplate in the test, Postgres copies the template.`);
 		},
-		async deleteTemplate(id) {
-			if (!(await this.findTemplate(id))) return false;
-			await store.deleteWhere('onboarding_template_steps', orgId, { template_id: id });
-			await store.delete('onboarding_templates', orgId, id);
-			return true;
+		async deleteTemplate() {
+			throw new Error(`${STORES_ROWS_ONLY} Stub deleteTemplate in the test, Postgres removes its steps.`);
 		},
 		async createStep(data) {
 			return toStep(
@@ -146,17 +98,8 @@ export function createInMemoryOnboardingCatalogPersistence(
 		deleteStep(id) {
 			return store.delete('onboarding_template_steps', orgId, id);
 		},
-		async reorderSteps(templateId, orderedStepIds) {
-			if (!(await this.findTemplate(templateId))) fail(404, 'Onboarding template not found');
-			const current = (await this.listSteps(templateId)).map((step) => step.id).sort();
-			if (
-				new Set(orderedStepIds).size !== orderedStepIds.length ||
-				[...orderedStepIds].sort().join() !== current.join()
-			)
-				fail(409, 'Step order does not match the selected onboarding template');
-			for (const [sortOrder, id] of orderedStepIds.entries())
-				await store.update('onboarding_template_steps', orgId, id, { sort_order: sortOrder });
-			return this.listSteps(templateId);
+		async reorderSteps() {
+			throw new Error(`${STORES_ROWS_ONLY} Stub reorderSteps in the test, Postgres numbers the steps.`);
 		}
 	};
 }
@@ -164,16 +107,8 @@ export function createInMemoryOnboardingWorkflowPersistence(
 	store: OnboardingMemoryStore,
 	orgId: string
 ): OnboardingWorkflowPersistence {
-	async function saveProgress(stepId: string, patch: Pick<ProgressRow, 'completed'> & Partial<ProgressRow>) {
-		const before = await store.findOne<ProgressRow>('onboarding_step_progress', orgId, { id: stepId });
-		const moved =
-			!before ||
-			before.completed !== patch.completed ||
-			('current_stage' in patch && (before.current_stage ?? null) !== patch.current_stage);
-		return store.update<ProgressRow>('onboarding_step_progress', orgId, stepId, {
-			...patch,
-			...(moved ? { progress_changed_at: new Date().toISOString() } : {})
-		});
+	function saveProgress(stepId: string, patch: Pick<ProgressRow, 'completed'> & Partial<ProgressRow>) {
+		return store.update<ProgressRow>('onboarding_step_progress', orgId, stepId, patch);
 	}
 	return {
 		async listPackets(mode) {

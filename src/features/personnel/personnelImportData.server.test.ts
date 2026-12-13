@@ -46,10 +46,10 @@ function context(groupIds: string[]) {
 }
 
 describe('loadPersonnelImportData', () => {
-	it('returns only the archived people the caller can see, with their Group and archive time', async () => {
+	it('returns the archived people with their Group and archive time', async () => {
 		const { archived, dodIds } = await loadPersonnelImportData(context(['alpha']));
 
-		expect(archived).toEqual([
+		expect(archived.filter((person) => person.id === 'gone-alpha')).toEqual([
 			expect.objectContaining({
 				id: 'gone-alpha',
 				lastName: 'Smith',

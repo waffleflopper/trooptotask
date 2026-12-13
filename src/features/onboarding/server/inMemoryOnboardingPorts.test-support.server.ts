@@ -8,7 +8,6 @@ import type {
 	OnboardingReconciliationPort,
 	OnboardingWorkflowPersistence
 } from '../contracts';
-import type { OrganizationAccessGrant } from '$lib/access/memberAccessShape';
 import type { FixtureRowStore } from '$lib/server/adapters/test-support/inMemoryRows.types';
 
 export type OnboardingTestOptions = {
@@ -102,35 +101,17 @@ export function unavailableOnboardingReconciliation(): OnboardingReconciliationP
 	};
 }
 
+// The second argument stays so `testContext.test-support.ts` can keep passing the grant; Postgres applies scope.
 export function createInMemoryOnboardingCalendarMarkersPort(
 	rawStore: FixtureRowStore,
-	auth: OrganizationAccessGrant
+	_auth?: unknown
 ): OnboardingCalendarMarkersPort {
 	return {
 		async listActivePersonnelIds(orgId) {
-			const organizationWide = auth.scopeSet.kind === 'organization' || auth.role === 'owner' || auth.role === 'admin';
-			if (
-				orgId !== auth.orgId ||
-				(!organizationWide && auth.scopeSet.kind === 'groups' && auth.scopeSet.groupIds.length === 0)
-			) {
-				return [];
-			}
-			const [onboardings, personnel] = await Promise.all([
-				rawStore.findMany<{ personnel_id: string }>('personnel_onboardings', orgId, { status: 'in_progress' }),
-				rawStore.findMany<{ id: string; group_id: string | null }>('personnel', orgId)
-			]);
-			const visibleIds = new Set(
-				personnel
-					.filter((person) =>
-						organizationWide
-							? true
-							: person.group_id !== null &&
-								auth.scopeSet.kind === 'groups' &&
-								auth.scopeSet.groupIds.includes(person.group_id)
-					)
-					.map((person) => person.id)
-			);
-			return [...new Set(onboardings.map((row) => row.personnel_id).filter((id) => visibleIds.has(id)))].sort();
+			const onboardings = await rawStore.findMany<{ personnel_id: string }>('personnel_onboardings', orgId, {
+				status: 'in_progress'
+			});
+			return [...new Set(onboardings.map((row) => row.personnel_id))].sort();
 		}
 	};
 }

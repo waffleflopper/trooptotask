@@ -1,7 +1,4 @@
-import { fixtureScopeRules } from './fixtureScopeRules';
 import type { FixtureFindOptions, FixtureFindResult, FixtureRowStore } from './inMemoryRows.types';
-import { createScopedFixtureRows } from './scopedFixtureRows';
-import type { AssignmentSlotChange, AssignmentSource, SavedAssignment } from '$features/calendar/contracts';
 import type { OrganizationAccessGrant } from '$lib/access/memberAccessShape';
 
 export type Row = Record<string, unknown>;
@@ -35,11 +32,6 @@ export function createInMemoryDataStore(): FixtureRowStore & {
 		updates: CompareAndUpdate[],
 		scope?: Pick<FixtureFindOptions, 'filters' | 'isNull'>
 	): Promise<CompareAndUpdateResult<T>>;
-	replaceDailyAssignmentSlots(
-		orgId: string,
-		replaceDays: string[],
-		slots: readonly (AssignmentSlotChange & { source?: AssignmentSource })[]
-	): Promise<SavedAssignment[]>;
 } {
 	const tables: TableStore = new Map();
 
@@ -87,13 +79,6 @@ export function createInMemoryDataStore(): FixtureRowStore & {
 			}
 		}
 
-		if (options?.ilikeFilters) {
-			for (const [key, pattern] of Object.entries(options.ilikeFilters)) {
-				const regex = new RegExp('^' + pattern.replace(/%/g, '.*').replace(/_/g, '.') + '$', 'i');
-				results = results.filter((row) => typeof row[key] === 'string' && regex.test(row[key] as string));
-			}
-		}
-
 		if (options?.rangeFilters) {
 			for (const { column, op, value } of options.rangeFilters) {
 				results = results.filter((row) => {
@@ -123,9 +108,11 @@ export function createInMemoryDataStore(): FixtureRowStore & {
 					const aVal = a[column];
 					const bVal = b[column];
 					if (aVal === bVal) continue;
-					if (aVal == null) return ascending ? -1 : 1;
-					if (bVal == null) return ascending ? 1 : -1;
-					const cmp = aVal < bVal ? -1 : 1;
+					// Postgres sorts NULL above every value: last when ascending, first when descending.
+					if (aVal == null) return ascending ? 1 : -1;
+					if (bVal == null) return ascending ? -1 : 1;
+					const cmp =
+						typeof aVal === 'string' && typeof bVal === 'string' ? aVal.localeCompare(bVal) : aVal < bVal ? -1 : 1;
 					return ascending ? cmp : -cmp;
 				}
 				return 0;
@@ -186,52 +173,6 @@ export function createInMemoryDataStore(): FixtureRowStore & {
 			};
 		},
 
-		async replaceDailyAssignmentSlots(orgId, replaceDays, slots) {
-			const rows = getRows('daily_assignments');
-			const days = new Set(replaceDays);
-			const slotKeys = new Set(slots.map((slot) => `${slot.date}::${slot.assignmentTypeId}`));
-			const retained = rows.filter(
-				(row) =>
-					row.organization_id !== orgId ||
-					(!days.has(String(row.date)) && !slotKeys.has(`${row.date}::${row.assignment_type_id}`))
-			);
-			const existingSlots = new Map(
-				rows
-					.filter((row) => row.organization_id === orgId)
-					.map((row) => [`${row.date}::${row.assignment_type_id}`, row])
-			);
-			const inserted = slots
-				.filter((slot) => slot.assigneeId)
-				.map((slot) => {
-					const existing = existingSlots.get(`${slot.date}::${slot.assignmentTypeId}`);
-					return {
-						...existing,
-						id: existing ? String(existing.id) : crypto.randomUUID(),
-						organization_id: orgId,
-						date: slot.date,
-						assignment_type_id: slot.assignmentTypeId,
-						assignee_id: slot.assigneeId,
-						...(!existing ? { created_at: new Date().toISOString() } : {}),
-						source:
-							slot.source === 'roster'
-								? 'roster'
-								: existing?.assignee_id === slot.assigneeId
-									? (existing.source ?? 'manual')
-									: 'manual'
-					};
-				})
-				.sort((a, b) => a.date.localeCompare(b.date) || a.assignment_type_id.localeCompare(b.assignment_type_id));
-			rows.splice(0, rows.length, ...retained, ...inserted);
-			return inserted.map((row) => ({
-				id: row.id,
-				date: row.date,
-				assignmentTypeId: row.assignment_type_id,
-				assigneeId: row.assignee_id,
-				organization_id: row.organization_id,
-				...(typeof row.created_at === 'string' ? { created_at: row.created_at } : {})
-			}));
-		},
-
 		async findOne<T>(table: string, orgId: string, filters: Record<string, unknown>): Promise<T | null> {
 			const rows = getRows(table);
 			const match = rows.find((row) => matchesFilters(table, row, orgId, filters));
@@ -260,17 +201,6 @@ export function createInMemoryDataStore(): FixtureRowStore & {
 		},
 
 		async insert<T>(table: string, orgId: string, data: Record<string, unknown>): Promise<T> {
-			if (
-				table === 'personnel_trainings' &&
-				getRows(table).some(
-					(row) =>
-						row.organization_id === orgId &&
-						row.personnel_id === data.personnel_id &&
-						row.training_type_id === data.training_type_id
-				)
-			) {
-				throw Object.assign(new Error('Training completion pair already exists'), { code: '23505' });
-			}
 			const row: Row = { id: crypto.randomUUID(), ...data, [getOrgColumn(table)]: orgId };
 			getRows(table).push(row);
 			return row as T;
@@ -393,21 +323,14 @@ export function createInMemoryDataStore(): FixtureRowStore & {
 	};
 }
 
+/**
+ * `store` stands for the signed-in member's client and `rawStore` for the owner's. Both read the same rows, so a test
+ * can stub one without the other. Postgres decides what a Group-scoped member may see; the fixture shows everything.
+ */
 export function createScopedTestStores(auth: OrganizationAccessGrant): {
 	store: InMemoryDataStore;
 	rawStore: InMemoryDataStore;
 } {
 	const rawStore = createInMemoryDataStore();
-	if (auth.scopeSet.kind === 'organization') {
-		return { store: rawStore, rawStore };
-	}
-
-	const scopedStore = Object.assign(createScopedFixtureRows(rawStore, auth.scopeSet, fixtureScopeRules), {
-		seed: rawStore.seed
-	}) as InMemoryDataStore;
-
-	return {
-		store: scopedStore,
-		rawStore
-	};
+	return { store: auth.scopeSet.kind === 'organization' ? rawStore : Object.create(rawStore), rawStore };
 }

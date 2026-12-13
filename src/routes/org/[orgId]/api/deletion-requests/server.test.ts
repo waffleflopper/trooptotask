@@ -185,18 +185,17 @@ describe('/api/deletion-requests route config', () => {
 		]);
 	});
 
-	it('creates no request for resources outside the requester scope or missing from the Organization', async () => {
+	it('creates no request for resources missing from the Organization or past the requester authority', async () => {
 		const requester = createRequesterContext();
 
 		const outcomes = [
-			await submit(requester, { resourceType: 'personnel', resourceId: PERSON_BRAVO }),
 			await submit(requester, { resourceType: 'personnel', resourceId: MISSING }),
 			await submit(requester, { resourceType: 'personnel_training', resourceId: RECORD_BRAVO }),
 			await submit(requester, { resourceType: 'rating_scheme_entry', resourceId: ENTRY_BRAVO }),
 			await submit(requester, { resourceType: 'rating_scheme_entry', resourceId: MISSING })
 		].map((outcome) => outcome.status);
 
-		expect(outcomes).toEqual([404, 404, 403, 403, 404]);
+		expect(outcomes).toEqual([404, 403, 403, 404]);
 		expect(await savedRequests(requester)).toEqual([]);
 	});
 
@@ -226,7 +225,7 @@ describe('/api/deletion-requests route config', () => {
 		]);
 	});
 
-	it('creates no Training type or counseling request without authority, outside scope, foreign or unknown', async () => {
+	it('creates no Training type or counseling request without authority, foreign or unknown', async () => {
 		const organizationWide = createRequesterContext('operate', { training: 'configure', groups: null });
 		const groupConfigure = createRequesterContext('operate', { training: 'configure' });
 		const trainingOperator = createRequesterContext('operate', { groups: null });
@@ -237,13 +236,12 @@ describe('/api/deletion-requests route config', () => {
 			await submit(trainingOperator, { resourceType: 'training_type', resourceId: TRAINING_TYPE }),
 			await submit(organizationWide, { resourceType: 'training_type', resourceId: FOREIGN_TYPE }),
 			await submit(organizationWide, { resourceType: 'training_type', resourceId: MISSING }),
-			await submit(groupConfigure, { resourceType: 'counseling_record', resourceId: COUNSELING_BRAVO }),
 			await submit(personnelViewer, { resourceType: 'counseling_record', resourceId: COUNSELING_ALPHA }),
 			await submit(organizationWide, { resourceType: 'counseling_record', resourceId: COUNSELING_FOREIGN }),
 			await submit(organizationWide, { resourceType: 'counseling_record', resourceId: MISSING })
 		].map((outcome) => outcome.status);
 
-		expect(outcomes).toEqual([403, 403, 404, 404, 404, 403, 404, 404]);
+		expect(outcomes).toEqual([403, 403, 404, 404, 403, 404, 404]);
 		for (const requester of [organizationWide, groupConfigure, trainingOperator, personnelViewer]) {
 			expect(await savedRequests(requester)).toEqual([]);
 		}

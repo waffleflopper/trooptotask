@@ -29,21 +29,15 @@ describe('SpecialDay delete use case', () => {
 describe('resetFederalHolidays use case', () => {
 	afterEach(() => vi.useRealTimers());
 
-	it('replaces only federal holidays with the four-year defaults and leaves the entries to the database', async () => {
+	it('sends the four-year defaults to the catalog and returns what it saved', async () => {
 		vi.useFakeTimers({ toFake: ['Date'] });
 		vi.setSystemTime(new Date(2026, 9, 14, 12));
 		const ctx = buildContext();
-		ctx.store.seed('special_days', [
-			{
-				id: 'sd-old-1',
-				date: '2025-01-01',
-				name: 'Old New Year',
-				type: 'federal-holiday',
-				organization_id: 'test-org'
-			},
-			{ id: 'sd-closure', date: '2026-06-15', name: 'Team Day', type: 'org-closure', organization_id: 'test-org' }
-		]);
-		const reset = vi.spyOn(ctx.calendarCatalogs, 'resetFederalHolidays');
+		const reset = vi
+			.spyOn(ctx.calendarCatalogs, 'resetFederalHolidays')
+			.mockImplementation(async (holidays) =>
+				holidays.map((holiday, index) => ({ id: `holiday-${index}`, ...holiday, type: 'federal-holiday' as const }))
+			);
 
 		const result = await resetFederalHolidays(ctx);
 
@@ -59,15 +53,6 @@ describe('resetFederalHolidays use case', () => {
 			{ date: '2028-11-23', name: 'Thanksgiving Day' },
 			{ date: '2028-12-25', name: 'Christmas Day' }
 		]);
-		expect(result.some(({ id }) => id === 'sd-old-1' || id === 'sd-closure')).toBe(false);
-		const stored = (await ctx.store.findMany('special_days', 'test-org')) as Array<{ id: string; type: string }>;
-		expect(
-			stored
-				.filter(({ type }) => type === 'federal-holiday')
-				.map(({ id }) => id)
-				.sort()
-		).toEqual(result.map(({ id }) => id).sort());
-		expect(stored.find(({ id }) => id === 'sd-closure')).toMatchObject({ name: 'Team Day', type: 'org-closure' });
 		expect(ctx.audit.events).toEqual([]);
 	});
 

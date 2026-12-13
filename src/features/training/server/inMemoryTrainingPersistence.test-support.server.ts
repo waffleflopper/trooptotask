@@ -292,18 +292,13 @@ export function createUncheckedTrainingCompletionStorage(
 			return kind === 'current' ? toTrainingCompletion(row) : toTrainingCompletionHistoryEntry(row);
 		},
 		async createRecord(input) {
-			try {
-				return toTrainingCompletion(
-					await store.insert<TrainingCompletionRow>(
-						'personnel_trainings',
-						orgId,
-						trainingCompletionCreateRow(input, orgId)
-					)
-				);
-			} catch (error) {
-				if (error instanceof Error && 'code' in error && error.code === '23505') return null;
-				throw error;
-			}
+			return toTrainingCompletion(
+				await store.insert<TrainingCompletionRow>(
+					'personnel_trainings',
+					orgId,
+					trainingCompletionCreateRow(input, orgId)
+				)
+			);
 		},
 		async patchRecord(id, fields) {
 			return toTrainingCompletion(

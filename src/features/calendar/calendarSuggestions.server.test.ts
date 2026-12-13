@@ -10,17 +10,39 @@ vi.mock('./calendarPolicy.server', async (original) => {
 	return { ...policy, requireCalendarPolicy: vi.fn(policy.requireCalendarPolicy) };
 });
 
+// The database puts a new type after the last one; the in-memory catalog keeps no order, so this stands in for it.
+function context() {
+	const ctx = createWritePortsContext();
+	const appendAfterLast = (table: 'status_types' | 'assignment_types') => async () =>
+		(await ctx.store.findMany(table, ctx.auth.orgId)).length;
+	const nextStatus = appendAfterLast('status_types');
+	const nextAssignment = appendAfterLast('assignment_types');
+	const createStatusType = ctx.calendarCatalogs.createStatusType.bind(ctx.calendarCatalogs);
+	const createAssignmentType = ctx.calendarCatalogs.createAssignmentType.bind(ctx.calendarCatalogs);
+	vi.spyOn(ctx.calendarCatalogs, 'createStatusType').mockImplementation(async (input) => {
+		const sortOrder = await nextStatus();
+		const created = await createStatusType(input);
+		await ctx.store.update('status_types', ctx.auth.orgId, created.id, { sort_order: sortOrder });
+		return { ...created, sortOrder };
+	});
+	vi.spyOn(ctx.calendarCatalogs, 'createAssignmentType').mockImplementation(async (input) => {
+		const sortOrder = await nextAssignment();
+		const created = await createAssignmentType(input);
+		await ctx.store.update('assignment_types', ctx.auth.orgId, created.id, { sort_order: sortOrder });
+		return { ...created, sortOrder };
+	});
+	return ctx;
+}
+
 describe('apply Calendar suggestions', () => {
 	it('creates the picked presets in catalog order after existing rows and preserves them on retry', async () => {
-		const ctx = createWritePortsContext();
-		const status = await ctx.calendarCatalogs.createStatusType({ name: 'Custom' });
-		await ctx.store.update('status_types', ctx.auth.orgId, status.id, { sort_order: 7 });
-		const assignment = await ctx.calendarCatalogs.createAssignmentType({
+		const ctx = context();
+		await ctx.calendarCatalogs.createStatusType({ name: 'Custom' });
+		await ctx.calendarCatalogs.createAssignmentType({
 			name: 'Existing',
 			shortName: 'E',
 			assignTo: 'group'
 		});
-		await ctx.store.update('assignment_types', ctx.auth.orgId, assignment.id, { sort_order: 9 });
 		const input = {
 			statusIds: ['cq-sd', 'other-duty-detail', 'sick', 'appointment', 'training-tdy', 'school', 'leave'],
 			assignmentIds: ['staff-duty']
@@ -29,18 +51,18 @@ describe('apply Calendar suggestions', () => {
 		expect(
 			first.statusTypes.map(({ name, color, textColor, sortOrder }) => ({ name, color, textColor, sortOrder }))
 		).toEqual([
-			{ name: 'Custom', color: '#6b7280', textColor: '#ffffff', sortOrder: 7 },
-			{ name: 'Leave', color: '#48bb78', textColor: '#ffffff', sortOrder: 8 },
-			{ name: 'School', color: '#4299e1', textColor: '#ffffff', sortOrder: 9 },
-			{ name: 'Training / TDY', color: '#9f7aea', textColor: '#ffffff', sortOrder: 10 },
-			{ name: 'Appointment', color: '#ed8936', textColor: '#ffffff', sortOrder: 11 },
-			{ name: 'Sick', color: '#e53e3e', textColor: '#ffffff', sortOrder: 12 },
-			{ name: 'Other Duty / Detail', color: '#a0522d', textColor: '#ffffff', sortOrder: 13 },
-			{ name: 'CQ/SD', color: '#dc2626', textColor: '#ffffff', sortOrder: 14 }
+			{ name: 'Custom', color: '#6b7280', textColor: '#ffffff', sortOrder: 0 },
+			{ name: 'Leave', color: '#48bb78', textColor: '#ffffff', sortOrder: 1 },
+			{ name: 'School', color: '#4299e1', textColor: '#ffffff', sortOrder: 2 },
+			{ name: 'Training / TDY', color: '#9f7aea', textColor: '#ffffff', sortOrder: 3 },
+			{ name: 'Appointment', color: '#ed8936', textColor: '#ffffff', sortOrder: 4 },
+			{ name: 'Sick', color: '#e53e3e', textColor: '#ffffff', sortOrder: 5 },
+			{ name: 'Other Duty / Detail', color: '#a0522d', textColor: '#ffffff', sortOrder: 6 },
+			{ name: 'CQ/SD', color: '#dc2626', textColor: '#ffffff', sortOrder: 7 }
 		]);
 		expect(first.assignmentTypes).toMatchObject([
-			{ name: 'Existing', sortOrder: 9 },
-			{ name: 'Staff Duty', shortName: 'SD', assignTo: 'personnel', color: '#dc2626', sortOrder: 10 }
+			{ name: 'Existing', sortOrder: 0 },
+			{ name: 'Staff Duty', shortName: 'SD', assignTo: 'personnel', color: '#dc2626', sortOrder: 1 }
 		]);
 		expect(first.created.map(({ id }) => id)).toEqual([
 			'leave',
@@ -71,7 +93,7 @@ describe('apply Calendar suggestions', () => {
 	});
 
 	it('skips trimmed case-insensitive names while leaving their saved fields intact', async () => {
-		const ctx = createWritePortsContext();
+		const ctx = context();
 		await ctx.calendarCatalogs.createStatusType({ name: '  lEaVe ', color: '#123456' });
 		await ctx.calendarCatalogs.createAssignmentType({ name: ' staff DUTY  ', shortName: 'X', assignTo: 'group' });
 		const result = await applyCalendarSuggestions(ctx, { statusIds: ['leave', 'sick'], assignmentIds: ['staff-duty'] });
@@ -82,9 +104,10 @@ describe('apply Calendar suggestions', () => {
 	});
 
 	it('reports a failed create while retaining successful picks and lets a retry finish the selection', async () => {
-		const ctx = createWritePortsContext();
-		const create = ctx.calendarCatalogs.createStatusType.bind(ctx.calendarCatalogs);
-		const fault = vi.spyOn(ctx.calendarCatalogs, 'createStatusType').mockImplementation(async (input) => {
+		const ctx = context();
+		const fault = vi.mocked(ctx.calendarCatalogs.createStatusType);
+		const create = fault.getMockImplementation()!;
+		fault.mockImplementation(async (input) => {
 			if (input.name === 'School') throw new Error('sensitive provider detail');
 			return create(input);
 		});
@@ -98,7 +121,7 @@ describe('apply Calendar suggestions', () => {
 		expect(first.statusTypes.map(({ name }) => name)).toEqual(['Leave', 'Sick']);
 		expect(first.assignmentTypes.map(({ name }) => name)).toEqual(['Staff Duty']);
 		expect(JSON.stringify(first)).not.toContain('sensitive provider detail');
-		fault.mockRestore();
+		fault.mockImplementation(create);
 		const second = await applyCalendarSuggestions(ctx, input);
 		expect(second.created.map(({ id }) => id)).toEqual(['school']);
 		expect(second.skipped.map(({ id }) => id)).toEqual(['leave', 'sick', 'staff-duty']);

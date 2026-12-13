@@ -11,8 +11,6 @@ const LEAVE = '00000000-0000-4000-a000-000000000021';
 const TODAY = '2026-10-17';
 
 type Context = ReturnType<typeof createWriteWithNotificationsPortsContext>;
-type FormRow = { id: string; starts_on: string; ends_on: string | null; rules: unknown; record: unknown };
-type NumberRow = { form_id: string; personnel_id: string; track: string; count: number; origin: string };
 
 function seedRoster(ctx: Context, form: { startsOn: string; numbers: [string, number][] }) {
 	const org = ctx.auth.orgId;
@@ -77,15 +75,18 @@ const settings = (overrides: Record<string, unknown> = {}) => ({
 	...overrides
 });
 
-const forms = async (ctx: Context) =>
-	(await ctx.store.findMany<FormRow>('roster_forms', ctx.auth.orgId)).sort((a, b) =>
-		a.starts_on.localeCompare(b.starts_on)
-	);
+const carried = (rows: ReadonlyArray<[string, string, number]>, origin = 'carried') =>
+	expect.arrayContaining(rows.map(([personId, track, count]) => ({ personId, track, count, origin })));
 
-const numbersOf = async (ctx: Context, formId: string) =>
-	(await ctx.store.findMany<NumberRow>('roster_starting_numbers', ctx.auth.orgId, { form_id: formId }))
-		.map(({ personnel_id, track, count }) => [personnel_id, track, count])
-		.sort((a, b) => `${a[0]}${a[1]}`.localeCompare(`${b[0]}${b[1]}`));
+// The form's lifecycle (closing, reopening, the effective start) is Postgres's call, pinned in
+// calendarCatalogPersistence.server.contract.test.ts. These cover what the use case works out and sends.
+function stubCatalog(ctx: Context) {
+	return {
+		closeRosterForm: vi.spyOn(ctx.calendarCatalogs, 'closeRosterForm').mockResolvedValue('form-next'),
+		endRosterForm: vi.spyOn(ctx.calendarCatalogs, 'endRosterForm').mockResolvedValue(undefined),
+		setRosterExcusals: vi.spyOn(ctx.calendarCatalogs, 'setRosterExcusals').mockResolvedValue(undefined)
+	};
+}
 
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ['Date'] });
@@ -94,8 +95,9 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('saveRosterSettings', () => {
-	it('closes the open form on today with its record and opens tomorrow carrying every count', async () => {
+	it('closes the open form on today with its record and carries every count to the next one', async () => {
 		const ctx = createWriteWithNotificationsPortsContext();
+		const { closeRosterForm } = stubCatalog(ctx);
 		seedRoster(ctx, {
 			startsOn: '2026-10-15',
 			numbers: [
@@ -121,28 +123,23 @@ describe('saveRosterSettings', () => {
 			}
 		]);
 
-		const saved = await saveRosterSettings(ctx, settings({ weekendMode: 'separate' }));
+		await saveRosterSettings(ctx, settings({ weekendMode: 'separate' }));
 
-		expect(saved.weekendMode).toBe('separate');
-		const [closed, next] = await forms(ctx);
-		expect(closed).toMatchObject({ id: 'form-open', starts_on: '2026-10-15', ends_on: TODAY });
-		expect(closed.record).toEqual({ segments: expect.arrayContaining([expect.anything()]) });
-		expect(
-			(await ctx.store.findMany<NumberRow>('roster_starting_numbers', ctx.auth.orgId, { form_id: next.id })).map(
-				({ origin }) => origin
-			)
-		).toEqual(['carried', 'carried', 'carried', 'carried']);
-		expect(next).toMatchObject({
-			starts_on: '2026-10-18',
-			ends_on: null,
-			rules: { pool: null, weekendMode: 'separate' }
+		expect(closeRosterForm).toHaveBeenCalledOnce();
+		expect(closeRosterForm.mock.calls[0][0]).toEqual({
+			assignmentTypeId: TYPE,
+			formId: 'form-open',
+			today: TODAY,
+			poolRules: null,
+			weekendMode: 'separate',
+			record: { segments: expect.arrayContaining([expect.anything()]) },
+			carry: carried([
+				[PIKE, 'weekday', 0],
+				[PIKE, 'weekend', 0],
+				[KIM, 'weekday', 6],
+				[KIM, 'weekend', 6]
+			])
 		});
-		expect(await numbersOf(ctx, next.id)).toEqual([
-			[PIKE, 'weekday', 0],
-			[PIKE, 'weekend', 0],
-			[KIM, 'weekday', 6],
-			[KIM, 'weekend', 6]
-		]);
 	});
 
 	it('counts a duty day whose assignee was deleted, which the assignment read leaves out', async () => {
@@ -167,12 +164,16 @@ describe('saveRosterSettings', () => {
 			{ id: 'sd-16', organization_id: ctx.auth.orgId, date: '2026-10-16', assignment_type_id: TYPE, assignee_id: PIKE }
 		]);
 
+		const { closeRosterForm } = stubCatalog(ctx);
+
 		await saveRosterSettings(ctx, settings({ weekendMode: 'none' }));
 
-		expect(await numbersOf(ctx, (await forms(ctx))[1].id)).toEqual([
-			[PIKE, 'weekday', 0],
-			[KIM, 'weekday', 4]
-		]);
+		expect(closeRosterForm.mock.calls[0][0].carry).toEqual(
+			carried([
+				[PIKE, 'weekday', 0],
+				[KIM, 'weekday', 4]
+			])
+		);
 	});
 
 	it.each([
@@ -181,37 +182,69 @@ describe('saveRosterSettings', () => {
 	])('fails %s whose audit write fails', async (_, input) => {
 		const ctx = createWriteWithNotificationsPortsContext();
 		seedRoster(ctx, { startsOn: '2026-10-01', numbers: [] });
+		stubCatalog(ctx);
 		ctx.audit.log = () => Promise.reject(new Error('audit unavailable'));
 
 		await expect(saveRosterSettings(ctx, input)).rejects.toThrow('audit unavailable');
 	});
 
-	it('takes new rules in place on a form that has not started yet', async () => {
+	it('sends no record and the typed numbers carried over for a form that has not started yet', async () => {
 		const ctx = createWriteWithNotificationsPortsContext();
+		const { closeRosterForm } = stubCatalog(ctx);
 		seedRoster(ctx, { startsOn: '2026-10-18', numbers: [[PIKE, 4]] });
 
 		await saveRosterSettings(ctx, settings({ weekendMode: 'separate' }));
 
-		const [form, ...others] = await forms(ctx);
-		expect(others).toEqual([]);
-		expect(form).toMatchObject({ id: 'form-open', starts_on: '2026-10-18', ends_on: null, record: null });
-		expect(await numbersOf(ctx, form.id)).toEqual([
-			[PIKE, 'weekday', 4],
-			[PIKE, 'weekend', 4]
-		]);
+		expect(closeRosterForm.mock.calls[0][0]).toMatchObject({
+			formId: 'form-open',
+			record: null,
+			weekendMode: 'separate',
+			carry: carried(
+				[
+					[PIKE, 'weekday', 4],
+					[PIKE, 'weekend', 4]
+				],
+				'typed'
+			)
+		});
 	});
 
-	it('changes excusals without starting a new form', async () => {
+	it('returns the settings read back after the save, not the ones it read before', async () => {
 		const ctx = createWriteWithNotificationsPortsContext();
+		stubCatalog(ctx);
 		seedRoster(ctx, { startsOn: '2026-10-01', numbers: [] });
+		const before = await ctx.calendarCatalogs.listAssignmentTypes();
+		const after = before.map((type) =>
+			type.id === TYPE
+				? {
+						...type,
+						weekendMode: 'separate' as const,
+						excusals: [{ personId: KIM, reason: 'First sergeant', startsOn: TODAY }]
+					}
+				: type
+		);
+		vi.spyOn(ctx.calendarCatalogs, 'listAssignmentTypes').mockResolvedValueOnce(before).mockResolvedValue(after);
 
 		const saved = await saveRosterSettings(
 			ctx,
-			settings({ excusals: [{ personId: KIM, reason: ' First sergeant ' }] })
+			settings({ weekendMode: 'separate', excusals: [{ personId: KIM, reason: 'First sergeant' }] })
 		);
 
-		expect(saved.excusals).toEqual([{ personId: KIM, reason: 'First sergeant', startsOn: TODAY }]);
-		expect((await forms(ctx)).map(({ id, ends_on }) => [id, ends_on])).toEqual([['form-open', null]]);
+		expect(saved).toEqual(after.find((type) => type.id === TYPE));
+	});
+
+	it('sends excusals to the catalog without closing the form', async () => {
+		const ctx = createWriteWithNotificationsPortsContext();
+		const { closeRosterForm, setRosterExcusals } = stubCatalog(ctx);
+		seedRoster(ctx, { startsOn: '2026-10-01', numbers: [] });
+
+		await saveRosterSettings(ctx, settings({ excusals: [{ personId: KIM, reason: ' First sergeant ' }] }));
+
+		expect(setRosterExcusals).toHaveBeenCalledWith(TYPE, TODAY, [{ personId: KIM, reason: 'First sergeant' }]);
+		expect(closeRosterForm).not.toHaveBeenCalled();
+		expect(ctx.audit.events).toMatchObject([
+			{ action: 'assignment_type.roster_excusals_set', details: { excused: 1 } }
+		]);
 	});
 
 	it.each([
@@ -221,48 +254,43 @@ describe('saveRosterSettings', () => {
 		const ctx = createWriteWithNotificationsPortsContext();
 		seedRoster(ctx, { startsOn: '2026-10-01', numbers: [] });
 
+		const catalog = stubCatalog(ctx);
+
 		await expect(saveRosterSettings(ctx, input)).rejects.toMatchObject({ status: 400 });
 
-		expect(await ctx.store.findMany('roster_excusals', ctx.auth.orgId)).toEqual([]);
-		expect((await forms(ctx)).map(({ ends_on }) => ends_on)).toEqual([null]);
+		expect(catalog.setRosterExcusals).not.toHaveBeenCalled();
+		expect(catalog.closeRosterForm).not.toHaveBeenCalled();
 	});
 
-	it.each(['2026-10-17T15:00:00Z', '2026-10-19T02:00:00Z'])(
-		'closes the form when the type becomes a Group assignment and reopens after its predecessor at %s',
-		async (reopenedAt) => {
-			const ctx = createWriteWithNotificationsPortsContext();
-			seedRoster(ctx, { startsOn: '2026-10-15', numbers: [[PIKE, 3]] });
-			ctx.store.seed('daily_assignments', [
-				{
-					id: 'sd-16',
-					organization_id: ctx.auth.orgId,
-					date: '2026-10-16',
-					assignment_type_id: TYPE,
-					assignee_id: PIKE
-				}
-			]);
+	it('ends the form with its record when the type becomes a Group assignment', async () => {
+		const ctx = createWriteWithNotificationsPortsContext();
+		const { endRosterForm } = stubCatalog(ctx);
+		seedRoster(ctx, { startsOn: '2026-10-15', numbers: [[PIKE, 3]] });
+		ctx.store.seed('daily_assignments', [
+			{ id: 'sd-16', organization_id: ctx.auth.orgId, date: '2026-10-16', assignment_type_id: TYPE, assignee_id: PIKE }
+		]);
 
-			await updateAssignmentType(ctx, { id: TYPE, assignTo: 'group', today: TODAY });
+		await updateAssignmentType(ctx, { id: TYPE, assignTo: 'group', today: TODAY });
 
-			expect(await forms(ctx)).toMatchObject([
-				{ id: 'form-open', ends_on: TODAY, record: { segments: expect.arrayContaining([expect.anything()]) } }
-			]);
-			vi.setSystemTime(new Date(reopenedAt));
-			await updateAssignmentType(ctx, { id: TYPE, assignTo: 'personnel' });
-			expect((await forms(ctx)).map(({ starts_on, ends_on }) => [starts_on, ends_on])).toEqual([
-				['2026-10-15', TODAY],
-				['2026-10-18', null]
-			]);
-		}
-	);
+		expect(endRosterForm).toHaveBeenCalledWith({
+			assignmentTypeId: TYPE,
+			formId: 'form-open',
+			today: TODAY,
+			record: { segments: expect.arrayContaining([expect.anything()]) }
+		});
+		expect(ctx.audit.events).toMatchObject([
+			{ action: 'assignment_type.roster_form_closed', details: { ended: true } }
+		]);
+	});
 
 	it('refuses a switch to Group without the device date and keeps the form open', async () => {
 		const ctx = createWriteWithNotificationsPortsContext();
+		const { endRosterForm } = stubCatalog(ctx);
 		seedRoster(ctx, { startsOn: '2026-10-15', numbers: [] });
 
 		await expect(updateAssignmentType(ctx, { id: TYPE, assignTo: 'group' })).rejects.toMatchObject({ status: 400 });
 
-		expect((await forms(ctx)).map(({ ends_on }) => ends_on)).toEqual([null]);
+		expect(endRosterForm).not.toHaveBeenCalled();
 	});
 
 	it('refuses a member who cannot configure assignment types', async () => {
@@ -280,8 +308,10 @@ describe('saveRosterSettings', () => {
 		});
 		seedRoster(ctx, { startsOn: '2026-10-01', numbers: [] });
 
+		const { closeRosterForm } = stubCatalog(ctx);
+
 		await expect(saveRosterSettings(ctx, settings({ weekendMode: 'none' }))).rejects.toMatchObject({ status: 403 });
 
-		expect((await forms(ctx)).map(({ ends_on }) => ends_on)).toEqual([null]);
+		expect(closeRosterForm).not.toHaveBeenCalled();
 	});
 });

@@ -115,7 +115,6 @@ describe('loadPersonnelWorkspace', () => {
 		]);
 		expect(data.pinnedGroups).toEqual([]);
 		expect(hydration.pinnedGroups.items).toEqual([]);
-		expect(data.personnel.map((person) => person.id)).toEqual(['p1']);
 	});
 
 	it('returns no Groups or pinned names to an empty Group scope', async () => {
@@ -126,7 +125,7 @@ describe('loadPersonnelWorkspace', () => {
 
 		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(ctx), {})).data;
 
-		expect([result.groups, result.pinnedGroups, result.personnel]).toEqual([[], [], []]);
+		expect([result.groups, result.pinnedGroups]).toEqual([[], []]);
 	});
 
 	it('returns scoped personnel plus a minimal lookup projection for an unscoped member', async () => {
@@ -177,63 +176,6 @@ describe('loadPersonnelWorkspace', () => {
 		expect(result.personnel.every((p) => p.id !== 'p-archived')).toBe(true);
 		expect(result.personnelLookup.every((p) => p.id !== 'p-archived')).toBe(true);
 	});
-
-	it('scoped member receives only scoped records in the lookup projection', async () => {
-		const ctx = createQueryWithRawStorePortsContext({
-			auth: { scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: ['g1'] }) }
-		});
-		seedPersonnel(ctx.rawStore);
-
-		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(ctx), {})).data;
-
-		expect(result.personnel).toHaveLength(1);
-		expect(result.personnel[0].lastName).toBe('Smith');
-
-		expect(result.personnelLookup).toEqual([{ id: 'p1', rank: 'SGT', lastName: 'Smith', firstName: 'John' }]);
-		expect(result).not.toHaveProperty('allPersonnel');
-		expect(result.groups.map((g) => g.name)).toEqual(['Alpha']);
-		expect(result.statusTypes.map((s) => s.name)).toEqual(['Leave', 'TDY']);
-		expect(result.pinnedGroups).toEqual([]);
-		expect(result).not.toHaveProperty('ratingSchemeEntries');
-		expect(result.awardTrackingAcknowledgedPersonnelIds).toEqual([]);
-	});
-
-	it('limits roster hydration to the member multi-Group scope set', async () => {
-		const ctx = createQueryWithRawStorePortsContext({
-			auth: {
-				role: 'member',
-				isPrivileged: false,
-				capabilityMap: {
-					calendar: 'none',
-					personnel: 'view',
-					training: 'none',
-					criticalTasks: 'none',
-					onboarding: 'none',
-					ratingScheme: 'none'
-				},
-				scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: ['g1', 'g3'] })
-			}
-		});
-		seedPersonnel(ctx.rawStore);
-		ctx.rawStore.seed('personnel', [
-			{
-				id: 'p3',
-				organization_id: ORG,
-				rank: 'SSG',
-				last_name: 'Davis',
-				first_name: 'Kai',
-				mos: '25B',
-				clinic_role: 'Signal',
-				group_id: 'g3',
-				groups: { name: 'Charlie' }
-			}
-		]);
-
-		const result = (await loadPersonnelWorkspace(ctx, sourcesFor(ctx), {})).data;
-
-		expect(result.personnel.map((person) => person.id)).toEqual(['p3', 'p1']);
-		expect(result.personnelLookup.map((person) => person.id)).toEqual(['p3', 'p1']);
-	});
 });
 
 describe('loadPersonnelWorkspace — loss warning window', () => {
@@ -275,15 +217,9 @@ describe('Personnel workspace isolation and failures', () => {
 			auth: { scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: [] }) }
 		});
 		seedPersonnel(ctx.rawStore);
-		ctx.rawStore.seed('personnel_extended_info', [
-			{ id: 'ack-1', organization_id: ORG, personnel_id: 'p1', award_tracking_acknowledged_at: '2026-01-01' }
-		]);
 
 		const { data } = await loadPersonnelWorkspace(ctx, sourcesFor(ctx), {});
 
-		expect(data.personnel).toEqual([]);
-		expect(data.personnelLookup).toEqual([]);
-		expect(data.awardTrackingAcknowledgedPersonnelIds).toEqual([]);
 		expect(data.groups).toEqual([]);
 		expect(data.rankCatalog.map((rank) => rank.code)).toEqual(['SGT', 'PO3']);
 		expect(data.pinnedGroups).toEqual([]);

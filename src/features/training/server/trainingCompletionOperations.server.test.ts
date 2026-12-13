@@ -151,6 +151,10 @@ describe('createTrainingRecord', () => {
 			}
 			return pair;
 		};
+		// Postgres refuses a second record of one Person and type; the fixture store does not.
+		const createRecord = ctx.trainingCompletions.createRecord.bind(ctx.trainingCompletions);
+		let creates = 0;
+		ctx.trainingCompletions.createRecord = async (input) => (++creates === 1 ? createRecord(input) : null);
 
 		const [first, retry] = await Promise.all([
 			createTrainingRecord(ctx, validInput),

@@ -85,9 +85,7 @@ was held or released.
    `Previous month` or `Next month` until the month button reads `September 2026` (the Planner remembers its selected
    month in a cookie across reloads and keeps it after a client switch back to A, so read the month button before
    pressing; the heading is always `Duty planner`) and arm `$V feedback arm $PAGE` for rendered toasts. The switcher keeps
-   the route, so B opens
-   on its restricted Planner; follow B's `Calendar` link to reach B Calendar. The switch is client-side and keeps the
-   armed hook. Each table cell is a button named `Assign <duty>, <date>` while open, or `<duty>, <date>: <person>` once
+   only the section, so B opens on `/calendar` (B Calendar). The switch is client-side and keeps the armed hook. Each table cell is a button named `Assign <duty>, <date>` while open, or `<duty>, <date>: <person>` once
    assigned. Click the cell for September 22, `type_text` the name (for example `Able`) in the `Find person` box of the
    picker, then press Enter.
    - **A to B success.** Arm `$V network arm-hold $PAGE daily-assignments`, choose Able in the picker of an empty
@@ -99,11 +97,12 @@ was held or released.
      switch to B before releasing. Require no `Synthetic request failure` or other A error toast in B and zero A and B
      rows.
    - **A to B to A success.** The control holds only its first matching request, so the later Baker save goes through.
-     Arm `arm-hold` again, choose Able, then switch to B and back to A Planner while it is held. In the returned planner
+     Arm `arm-hold` again, choose Able, then switch to B and back to A while it is held; the return lands on A Calendar, so open `Duty planner` there
+     again. In the returned planner
      choose Unassigned (Baker is exempt from Staff and is not offered) in the same cell's picker, wait for its save and
      read back one A row with that Person. Release the held Able response. The slot must keep that Person, with no Able
      value, duplicate row or stale toast, before and after reload. Clear the slot and read back zero rows.
-   - **A to B to A failure.** Repeat with `arm-hold-fail` and choose Able. Release after returning to A. The returned
+   - **A to B to A failure.** Repeat with `arm-hold-fail` and choose Able. Release after returning to A and reopening `Duty planner`. The returned
      Planner must show no stale error and keep the empty slot, with zero rows.
    - **Batch.** Repeat the A to B to A success and failure paths through Quick fill with `daily-assignments/batch`,
      editing one filled slot in the returned planner before release. Open `Verification Staff Duty column actions`,
@@ -118,7 +117,7 @@ was held or released.
    - **Settings.** The inline `New status type` form does not block the Organization menu while its save is held. From
      `$V actor calendarSwitch calendar/settings`, click `Add new`, fill a unique name, arm
      `$V network arm-hold-fail $PAGE status-types` and `$V feedback arm $PAGE`, click `Add status type`, choose
-     `Switch unit` → `Verification Organization B` during the hold, and release on B's restricted Settings.
+     `Switch unit` → `Verification Organization B` during the hold, and release on B Calendar (the switch keeps only `/calendar`).
      Require no `Failed to add status type` or other A toast in `feedback state` and no new A or B status type. Repeat
      with `arm-hold`: the held real `200` persists the A type; after release B shows no feedback and the type appears in
      A after reload. Delete that type through A's visible control. Record the menu switch during the held save as

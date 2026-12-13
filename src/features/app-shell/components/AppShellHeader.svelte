@@ -31,7 +31,7 @@
 	import AppShellNavigation from './AppShellNavigation.svelte';
 	import PersonSearchPalette from './PersonSearchPalette.svelte';
 	import { openPersonSearch } from '../personSearchNavigation';
-	import { getOrgBreadcrumbs, getOrgNavigation } from './orgNavigation';
+	import { getOrgBreadcrumbs, getOrgNavigation, orgSwitchHref } from './orgNavigation';
 	import * as Breadcrumb from '$lib/components/ui/breadcrumb/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu/index.js';
@@ -164,9 +164,7 @@
 	function switchOrg(targetOrgId: string, targetOrgUrlSegment: string = targetOrgId) {
 		if (targetOrgId === orgId) return;
 
-		const orgPrefix = `/org/${orgUrlSegment}`;
-		const suffix = pathname.startsWith(orgPrefix) ? pathname.slice(orgPrefix.length) : '';
-		void goto(resolve(`/org/${targetOrgUrlSegment}${suffix}` as '/'));
+		void goto(resolve(orgSwitchHref(pathname, orgUrlSegment, targetOrgUrlSegment) as '/'));
 	}
 
 	async function loadOrgSwitcherOrgs() {

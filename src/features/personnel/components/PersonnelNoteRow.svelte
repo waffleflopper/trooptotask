@@ -70,6 +70,7 @@
 				label="Edit note"
 				{pending}
 				{error}
+				dirty={text !== note.text}
 				onSave={save}
 				onCancel={stopEditing}
 				onArchive={archive}

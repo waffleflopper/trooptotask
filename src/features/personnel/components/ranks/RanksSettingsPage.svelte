@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { plural } from '$lib/utils/plural';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { deserialize } from '$app/forms';
@@ -184,9 +184,29 @@
 		else chosenTab = service;
 	}
 
-	function openNewRank() {
+	let draftBaseline = '';
+
+	function draftFields() {
+		const draft = document.getElementById('new-rank-form') as HTMLFormElement | null;
+		return draft ? JSON.stringify([...new FormData(draft)]) : '';
+	}
+
+	async function openNewRank() {
 		namesOpen = true;
 		namesEditor = { kind: 'new' };
+		await tick();
+		draftBaseline = draftFields();
+	}
+
+	function toggleNames() {
+		if (namesOpen && namesEditor?.kind === 'new') {
+			if (draftFields() !== draftBaseline) {
+				document.querySelector<HTMLElement>('#new-rank-form input[name="code"]')?.focus();
+				return;
+			}
+			namesEditor = null;
+		}
+		namesOpen = !namesOpen;
 	}
 </script>
 
@@ -318,7 +338,7 @@
 								size="none"
 								aria-expanded={namesOpen}
 								aria-controls={namesOpen ? 'rank-names-editor' : undefined}
-								onclick={() => (namesOpen = !namesOpen)}
+								onclick={toggleNames}
 							>
 								Edit names
 							</Button>

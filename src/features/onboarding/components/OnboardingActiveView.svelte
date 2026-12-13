@@ -101,8 +101,7 @@
 	const noteDraft = $derived(selectedId ? new NoteDraft() : null);
 	const busy = $derived(noteDraft?.saving ?? false);
 	const closeBlocked = $derived(
-		!!noteDraft?.dirty &&
-			!!selected?.steps.some((step) => step.id === noteDraft.stepId && step.active && !step.completed)
+		!!selected?.steps.some((step) => step.active && !step.completed && noteDraft?.isDirty(step.id))
 	);
 
 	async function closePanel() {

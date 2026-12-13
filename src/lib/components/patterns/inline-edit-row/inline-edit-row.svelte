@@ -10,6 +10,7 @@
 		pending?: 'save' | 'archive' | null;
 		error?: string;
 		saveDisabled?: boolean;
+		dirty?: boolean;
 		onSave: () => void;
 		onCancel: () => void;
 		onArchive?: () => void;
@@ -26,6 +27,7 @@
 		pending = null,
 		error = '',
 		saveDisabled = false,
+		dirty = false,
 		onSave,
 		onCancel,
 		onArchive,
@@ -39,7 +41,7 @@
 		function onkeydown(event: KeyboardEvent) {
 			if (event.key !== 'Escape' || event.defaultPrevented) return;
 			event.preventDefault();
-			onCancel();
+			if (!dirty) onCancel();
 		}
 		node.addEventListener('keydown', onkeydown);
 		return () => node.removeEventListener('keydown', onkeydown);

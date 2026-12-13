@@ -8,6 +8,7 @@ covers:
   - src/routes/org/[orgId]/api/app-shell-chrome/**
   - src/features/app-shell/components/AppShell.svelte
   - src/features/app-shell/components/AppShellHeader.svelte
+  - src/features/app-shell/components/orgNavigation.ts
   - src/features/app-shell/appShellContext.ts
   - src/features/app-shell/appShellProvider.server.ts
   - src/features/app-shell/appShellRead.server.ts
@@ -37,6 +38,9 @@ statuses, late responses or feedback into the second.
   B.
 - `permission-narrowing`: an already-open A Calendar loses access when its grant narrows; a denied range/reload stops
   exposing A labels, presents a settled access state, and preserves historical data.
+- `switch-from-record`: switching Unit from a record page opens the same section in the other Unit, dropping the
+  record and its query: `/personnel/<slug>/log?entry=x` lands on `/personnel`, and a Settings page keeps its page
+  (`/settings/ranks`). An unknown or out-of-scope record URL still returns 403.
 - `late-planner-save`: a Duty planner `Fill N days` held with `network arm-hold PAGE duty-rosters/fill` does not block
   `Switch unit`; the page moves to B and `feedback state` stays empty after release.
 
@@ -128,6 +132,11 @@ was held or released.
    a settled access restriction or empty state without A labels after reload; a permanently busy page is a failure.
    `$V rows availability_entries orgA id <availabilityHistorical>` must still show the March row. Restore with
    `$V calendar-grant calendarSwitch restore` and doctor before a further drive.
+
+6. **Switch from a record.** As `personnelSwitch`, open A `/personnel/verify-able/log?entry=x`, then `Switch unit` →
+   Organization B: the URL is B `/personnel` and the roster shows. Open B `/personnel/no-such-person` directly: the 403
+   page, not a 404, so record existence stays hidden. As `orgSettingsSwitch`, switch from A `/settings/ranks`: it lands
+   on B `/settings/ranks`. At 390 px, open `Toggle Sidebar` first to reach `Switch unit`.
 
 ## Gotchas
 

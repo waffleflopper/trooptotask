@@ -33,7 +33,8 @@ removes unused ones; no other member can change the catalog. Setup's Ranks step 
 - `rank-history`: built-in ranks only old records use, such as SP4, sit in their category tagged `History` and are named
   `<label> (history)`.
 - `rank-create`: `+ Custom rank` opens the names editor with a `New custom rank` draft focused on Code; a new rank is
-  Custom and on.
+  Custom and on. Collapsing `Edit names` drops an unchanged draft; with any changed field the editor stays open and
+  focus moves to Code. `+ Custom rank` is disabled only while the draft is visible.
 - `rank-names`: `Edit names` (`aria-expanded`, shown only while the Organization has a rank it can edit) lists every rank the Organization added with grade and use, including one
   filed under a branch such as Army, which also shows as that branch's chip; a rank's button opens its editor with
   Label, Category (Officer, Warrant, Enlisted, Civilian or Custom), Pay grade and Tie-break, saved with `Save <CODE>`. Saving names never changes whether a rank is on. Turning a rank on or off
@@ -95,7 +96,9 @@ reaches the provider. Use `arm-hold` and `release` to hold one. Restore every co
    destructive alert, every entered value still in its field, the draft still open, and no `MAP-<tag>` in `$V rows`.
    Restore and press `Add rank`: the toast `Rank catalog updated.`, the draft closes, and a pressed `MAP-<tag>` chip
    shows in Custom after reload. A duplicate code shows the server message on Code (`aria-invalid`). Escape in the draft
-   discards it and focus returns to `+ Custom rank`.
+   discards it and focus returns to `+ Custom rank`. Open a blank draft and press `Edit names`: it collapses, the draft
+   is gone and `+ Custom rank` is enabled. Open a draft, type a Code and press `Edit names`: the draft stays with its Code
+   and focus, and `+ Custom rank` stays disabled beside it.
 8. **Edit names.** In `Edit names`, press `MAP-<tag>`: `aria-expanded` is `true`, focus is on Label, no Code field.
    Change Label and press `Save MAP-<tag>`: the toast, the editor stays open with the saved values and the chip's name changes after
    reload. Hold `saveRank` with `arm-hold`: Save and Remove are disabled while every chip and Turn all link stays

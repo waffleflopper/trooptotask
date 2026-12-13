@@ -132,7 +132,7 @@
 			const message = messageOf(error, `${label} was not saved`);
 			send(id, { type: 'failed', message });
 			void restoreFocusAfterFailure(id);
-			throw new Error(message);
+			throw new Error(message, { cause: error });
 		}
 	}
 

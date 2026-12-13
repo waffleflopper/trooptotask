@@ -598,14 +598,12 @@ function enhance(base: Store<DailyAssignment>, internals: StoreInternals<DailyAs
 			}
 
 			let addMutationId: string | null = null;
-			let tempId: string | null = null;
 			if (assigneeId) {
 				addMutationId = crypto.randomUUID();
-				tempId = `temp-${crypto.randomUUID()}`;
 				internals.log.push({
 					type: 'add',
 					mutationId: addMutationId,
-					tempId,
+					tempId: `temp-${crypto.randomUUID()}`,
 					data: { date, assignmentTypeId, assigneeId } as Omit<DailyAssignment, 'id'>
 				});
 			}

@@ -55,7 +55,7 @@ export function createSupabasePersonnelGovernanceDeletionPort(
 				p_kind: 'counseling',
 				p_artifact_id: recordId
 			});
-			let deletion: FileDeletion | null = null;
+			let deletion: FileDeletion | null;
 			try {
 				deletion = receipt.error
 					? null

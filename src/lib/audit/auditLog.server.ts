@@ -307,7 +307,7 @@ export async function auditLogMany(events: AuditEvent[], requestInfo: RequestInf
 		if (result.error) throw new Error('Audit log write failed');
 	} catch (error) {
 		console.error(error instanceof Error ? error.message : 'Audit log write failed');
-		throw new Error('Audit log write failed');
+		throw new Error('Audit log write failed', { cause: error });
 	}
 }
 
@@ -340,7 +340,7 @@ export async function auditLog(
 	} catch (error) {
 		if (confirmed) {
 			if (cataloged) console.error(error instanceof Error ? error.message : 'Audit log write failed');
-			throw new Error('Audit log write failed');
+			throw new Error('Audit log write failed', { cause: error });
 		}
 		console.error('Audit log write failed');
 	}

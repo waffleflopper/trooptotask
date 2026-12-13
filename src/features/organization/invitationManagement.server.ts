@@ -494,7 +494,7 @@ async function issueInvitationAccountSetupLink(
 		audit: (event) => ports.audit.log(event)
 	});
 
-	let notCreatedReason: AccountSetupLinkNotCreatedReason | 'provider-error' | null = null;
+	let notCreatedReason: AccountSetupLinkNotCreatedReason | 'provider-error';
 	try {
 		const issued = await issuance.issue({
 			accessRequestId: input.accessRequestId,

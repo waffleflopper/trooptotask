@@ -16,7 +16,7 @@ export async function saveRosterEntry(
 		const response = await fetchFn(url, { method: 'POST', headers: request.headers, body: request.body });
 		if (!response.ok) throw await buildRequestError(response, 'POST', url);
 	} catch (caught) {
-		throw new Error(rejectedRequestMessage(caught, spec.errorFallback));
+		throw new Error(rejectedRequestMessage(caught, spec.errorFallback), { cause: caught });
 	}
 }
 
@@ -51,7 +51,7 @@ export async function saveRosterEntryBatch(
 		});
 		if (!response.ok) throw await buildRequestError(response, 'POST', url);
 	} catch (caught) {
-		throw new Error(rejectedRequestMessage(caught, fallback));
+		throw new Error(rejectedRequestMessage(caught, fallback), { cause: caught });
 	}
 	const result: unknown = await response.json().catch(() => null);
 	const { writtenIds, unavailableIds } = (result ?? {}) as Partial<RosterEntryBatchResult>;

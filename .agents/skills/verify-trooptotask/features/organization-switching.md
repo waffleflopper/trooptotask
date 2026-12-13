@@ -8,6 +8,7 @@ covers:
   - src/routes/org/[orgId]/api/app-shell-chrome/**
   - src/features/app-shell/components/AppShell.svelte
   - src/features/app-shell/components/AppShellHeader.svelte
+  - src/features/app-shell/components/orgNavigation.ts
   - src/features/app-shell/appShellContext.ts
   - src/features/app-shell/appShellProvider.server.ts
   - src/features/app-shell/appShellRead.server.ts
@@ -37,6 +38,9 @@ statuses, late responses or feedback into the second.
   B.
 - `permission-narrowing`: an already-open A Calendar loses access when its grant narrows; a denied range/reload stops
   exposing A labels, presents a settled access state, and preserves historical data.
+- `switch-from-record`: switching Unit from a record page opens the same section in the other Unit, dropping the
+  record and its query: `/personnel/<slug>/log?entry=x` lands on `/personnel`, and a Settings page keeps its page
+  (`/settings/ranks`). An unknown or out-of-scope record URL still returns 403.
 - `late-planner-save`: a Duty planner `Fill N days` held with `network arm-hold PAGE duty-rosters/fill` does not block
   `Switch unit`; the page moves to B and `feedback state` stays empty after release.
 
@@ -81,9 +85,7 @@ was held or released.
    `Previous month` or `Next month` until the month button reads `September 2026` (the Planner remembers its selected
    month in a cookie across reloads and keeps it after a client switch back to A, so read the month button before
    pressing; the heading is always `Duty planner`) and arm `$V feedback arm $PAGE` for rendered toasts. The switcher keeps
-   the route, so B opens
-   on its restricted Planner; follow B's `Calendar` link to reach B Calendar. The switch is client-side and keeps the
-   armed hook. Each table cell is a button named `Assign <duty>, <date>` while open, or `<duty>, <date>: <person>` once
+   only the section, so B opens on `/calendar` (B Calendar). The switch is client-side and keeps the armed hook. Each table cell is a button named `Assign <duty>, <date>` while open, or `<duty>, <date>: <person>` once
    assigned. Click the cell for September 22, `type_text` the name (for example `Able`) in the `Find person` box of the
    picker, then press Enter.
    - **A to B success.** Arm `$V network arm-hold $PAGE daily-assignments`, choose Able in the picker of an empty
@@ -95,11 +97,12 @@ was held or released.
      switch to B before releasing. Require no `Synthetic request failure` or other A error toast in B and zero A and B
      rows.
    - **A to B to A success.** The control holds only its first matching request, so the later Baker save goes through.
-     Arm `arm-hold` again, choose Able, then switch to B and back to A Planner while it is held. In the returned planner
+     Arm `arm-hold` again, choose Able, then switch to B and back to A while it is held; the return lands on A Calendar, so open `Duty planner` there
+     again. In the returned planner
      choose Unassigned (Baker is exempt from Staff and is not offered) in the same cell's picker, wait for its save and
      read back one A row with that Person. Release the held Able response. The slot must keep that Person, with no Able
      value, duplicate row or stale toast, before and after reload. Clear the slot and read back zero rows.
-   - **A to B to A failure.** Repeat with `arm-hold-fail` and choose Able. Release after returning to A. The returned
+   - **A to B to A failure.** Repeat with `arm-hold-fail` and choose Able. Release after returning to A and reopening `Duty planner`. The returned
      Planner must show no stale error and keep the empty slot, with zero rows.
    - **Batch.** Repeat the A to B to A success and failure paths through Quick fill with `daily-assignments/batch`,
      editing one filled slot in the returned planner before release. Open `Verification Staff Duty column actions`,
@@ -114,7 +117,7 @@ was held or released.
    - **Settings.** The inline `New status type` form does not block the Organization menu while its save is held. From
      `$V actor calendarSwitch calendar/settings`, click `Add new`, fill a unique name, arm
      `$V network arm-hold-fail $PAGE status-types` and `$V feedback arm $PAGE`, click `Add status type`, choose
-     `Switch unit` → `Verification Organization B` during the hold, and release on B's restricted Settings.
+     `Switch unit` → `Verification Organization B` during the hold, and release on B Calendar (the switch keeps only `/calendar`).
      Require no `Failed to add status type` or other A toast in `feedback state` and no new A or B status type. Repeat
      with `arm-hold`: the held real `200` persists the A type; after release B shows no feedback and the type appears in
      A after reload. Delete that type through A's visible control. Record the menu switch during the held save as
@@ -128,6 +131,11 @@ was held or released.
    a settled access restriction or empty state without A labels after reload; a permanently busy page is a failure.
    `$V rows availability_entries orgA id <availabilityHistorical>` must still show the March row. Restore with
    `$V calendar-grant calendarSwitch restore` and doctor before a further drive.
+
+6. **Switch from a record.** As `personnelSwitch`, open A `/personnel/verify-able/log?entry=x`, then `Switch unit` →
+   Organization B: the URL is B `/personnel` and the roster shows. Open B `/personnel/no-such-person` directly: the 403
+   page, not a 404, so record existence stays hidden. As `orgSettingsSwitch`, switch from A `/settings/ranks`: it lands
+   on B `/settings/ranks`. At 390 px, open `Toggle Sidebar` first to reach `Switch unit`.
 
 ## Gotchas
 

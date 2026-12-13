@@ -86,8 +86,8 @@ Files, Data sheet and Archived. Overview shows open follow-ups, the last counsel
 (follow-ups and notes) and Files (counselings and documents) for creation and their complete lists. The Log tab badge
 counts open follow-ups and the Archived tab shows its item count. Log shows follow-ups on the left and leader notes on the right. A follow-up's checkbox completes it in one click, `Reopen` reverses it, and
 clicking its title opens an inline editor (title, notes, Due date, Archive, Cancel, Save) where Archive lives. Clicking
-a note's text opens its inline editor the same way. Only one Log row edits at a time; Enter in a follow-up title saves
-and Escape cancels. Counselings and documents provide Archive on Files; documents provide Open. Archived combines all
+a note's text opens its inline editor the same way. Only one Log row edits at a time; Enter in a follow-up title saves.
+Escape closes an unchanged editor and leaves a changed one open; Cancel discards without asking. Counselings and documents provide Archive on Files; documents provide Open. Archived combines all
 four families behind an `All · N | Follow-ups | Counselings | Documents | Notes` filter and provides Restore and Delete
 for each item.
 
@@ -275,7 +275,8 @@ newly created IDs through admitted ordinary artifact requests before seed cleanu
    arm the exact collection endpoint below for a 503, then press Enter. Preserve visible error, unchanged draft and
    exact absence of a matching saved row. Restore the hook and retry visibly; require one saved ID, submitted fields,
    `status: open`, null completion/archive and reload. Click the title to edit that same ID, press Escape once and
-   require unchanged storage; edit again, fail its item PATCH, then retry with the same title/notes/date. Clear the due
+   require the editor closed and unchanged storage; edit the notes and press Escape: the editor stays open with the typed
+   notes; press Cancel: it closes, storage is unchanged and reopening shows the saved notes; edit again, fail its item PATCH, then retry with the same title/notes/date. Clear the due
    date and require null after reload. The checkbox must retain the ID, record completion time and `completed_by` (the
    row reads `Done <date> · <name>` under `Completed · N`) and update the Log badge without a reload; with its item
    PATCH failed it must snap back unchecked with an inline error. Reopen clears completion and attribution. The database

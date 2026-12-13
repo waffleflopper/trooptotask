@@ -47,6 +47,7 @@
 				pending={session.saving ? 'save' : null}
 				error={session.error}
 				saveDisabled={!session.dirty}
+				dirty={session.dirty}
 				onSave={() => void edit.save()}
 				onCancel={() => edit.cancel()}
 			>

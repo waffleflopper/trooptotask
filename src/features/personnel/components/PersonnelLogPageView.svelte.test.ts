@@ -121,6 +121,34 @@ describe('PersonnelLogPageView inline editing', () => {
 		expect(sentBody(fetchMock)).toEqual({ title: 'Dental exam', notes: 'Needs appointment', dueDate: '2026-10-15' });
 	});
 
+	it('keeps a changed follow-up open on Escape and discards it on Cancel', async () => {
+		renderLog();
+		await fireEvent.click(await screen.findByRole('button', { name: 'Dental readiness' }));
+		const editor = screen.getByRole('form', { name: 'Edit follow-up Dental readiness' });
+		const notes = within(editor).getByLabelText('Follow-up notes');
+		await fireEvent.input(notes, { target: { value: 'Call the clinic' } });
+
+		await fireEvent.keyDown(notes, { key: 'Escape' });
+		const stillOpen = screen.getByRole('form', { name: 'Edit follow-up Dental readiness' });
+		expect(within(stillOpen).getByLabelText<HTMLTextAreaElement>('Follow-up notes').value).toBe('Call the clinic');
+
+		await fireEvent.click(within(stillOpen).getByRole('button', { name: 'Cancel' }));
+		expect(screen.queryByRole('form')).toBeNull();
+		await fireEvent.click(screen.getByRole('button', { name: 'Dental readiness' }));
+		const reopened = screen.getByRole('form', { name: 'Edit follow-up Dental readiness' });
+		expect(within(reopened).getByLabelText<HTMLTextAreaElement>('Follow-up notes').value).not.toBe('Call the clinic');
+	});
+
+	it('closes an unchanged follow-up on Escape', async () => {
+		renderLog();
+		await fireEvent.click(await screen.findByRole('button', { name: 'Dental readiness' }));
+
+		const editor = screen.getByRole('form', { name: 'Edit follow-up Dental readiness' });
+		await fireEvent.keyDown(within(editor).getByLabelText('Follow-up title'), { key: 'Escape' });
+
+		expect(screen.queryByRole('form')).toBeNull();
+	});
+
 	it('archives from the editor and drops the follow-up from the list', async () => {
 		const fetchMock = stubFetch(() => jsonResponse({ id: 'f-dental', status: 'archived' }));
 		renderLog();
@@ -162,6 +190,20 @@ describe('PersonnelLogPageView leader notes', () => {
 
 		expect(await screen.findByRole('button', { name: 'Excellent week at the range.' })).toBeTruthy();
 		expect(sentBody(fetchMock)).toEqual({ text: 'Excellent week at the range.' });
+	});
+
+	it('keeps changed note text open on Escape and closes unchanged text at once', async () => {
+		renderLog();
+		await fireEvent.click(await screen.findByRole('button', { name: 'Strong week at the range.' }));
+		const text = screen.getByLabelText<HTMLTextAreaElement>('Note text');
+		await fireEvent.input(text, { target: { value: 'Strong week, needs PT plan.' } });
+
+		await fireEvent.keyDown(text, { key: 'Escape' });
+		expect(screen.getByLabelText<HTMLTextAreaElement>('Note text').value).toBe('Strong week, needs PT plan.');
+
+		await fireEvent.input(text, { target: { value: 'Strong week at the range.' } });
+		await fireEvent.keyDown(text, { key: 'Escape' });
+		expect(screen.queryByRole('form', { name: 'Edit note' })).toBeNull();
 	});
 
 	it('archives a note from its editor', async () => {

@@ -265,3 +265,11 @@ function getSupportRouteBreadcrumbs(pathname: string, orgCrumb: OrgBreadcrumb): 
 		{ label: childLabel }
 	];
 }
+
+export function orgSwitchHref(pathname: string, fromSegment: string, toSegment: string): string {
+	const fromPrefix = `/org/${fromSegment}`;
+	const inOrg = pathname === fromPrefix || pathname.startsWith(`${fromPrefix}/`);
+	const [section, page] = inOrg ? pathname.slice(fromPrefix.length).split('/').filter(Boolean) : [];
+	const kept = section === 'settings' && page ? `settings/${page}` : section;
+	return kept ? `/org/${toSegment}/${kept}` : `/org/${toSegment}`;
+}

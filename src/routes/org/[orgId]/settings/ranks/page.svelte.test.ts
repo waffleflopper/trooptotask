@@ -405,6 +405,42 @@ describe('custom rank names', () => {
 		expect(screen.queryByRole('button', { name: /^DET-SGT / })).toBeNull();
 	});
 
+	it('drops a blank custom rank draft when Edit names collapses', async () => {
+		renderRankPage([SGT, rankEntry()]);
+		await openNames();
+		await click(screen.getByRole('button', { name: '+ Custom rank' }));
+
+		await click(screen.getByRole('button', { name: 'Edit names' }));
+
+		expect(screen.getByRole('button', { name: 'Edit names' })).toHaveAttribute('aria-expanded', 'false');
+		expect(screen.queryByRole('form', { name: 'New custom rank' })).toBeNull();
+		expect(screen.getByRole('button', { name: '+ Custom rank' })).toBeEnabled();
+	});
+
+	it('keeps a typed custom rank draft visible when Edit names is clicked', async () => {
+		renderRankPage([SGT, rankEntry()]);
+		await openNames();
+		await click(screen.getByRole('button', { name: '+ Custom rank' }));
+		await fireEvent.input(screen.getByLabelText('Code'), { target: { value: 'NEW-1' } });
+
+		await click(screen.getByRole('button', { name: 'Edit names' }));
+
+		expect(screen.getByLabelText('Code')).toHaveValue('NEW-1');
+		expect(document.activeElement).toBe(screen.getByLabelText('Code'));
+		expect(screen.getByRole('button', { name: '+ Custom rank' })).toBeDisabled();
+	});
+
+	it('keeps a custom rank draft whose only change is its Category', async () => {
+		renderRankPage([SGT, rankEntry()]);
+		await openNames();
+		await click(screen.getByRole('button', { name: '+ Custom rank' }));
+		await fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'enlisted' } });
+
+		await click(screen.getByRole('button', { name: 'Edit names' }));
+
+		expect(screen.getByLabelText('Category')).toHaveValue('enlisted');
+	});
+
 	it('adds a custom rank from a blank draft with Code focused', async () => {
 		const page = renderRankPage([SGT]);
 

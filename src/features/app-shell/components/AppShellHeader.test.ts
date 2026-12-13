@@ -155,6 +155,29 @@ function setWindowSize(width: number, height: number) {
 	).happyDOM.setWindowSize({ width, height });
 }
 
+describe('switching Unit', () => {
+	it('opens the same section in the other Unit and drops the record and its query', async () => {
+		pageStore.setPath('/org/org-1/personnel/verify-able/log?entry=note-1');
+		vi.mocked(fetch).mockImplementation(async (input) =>
+			String(input).includes('part=organization-switcher')
+				? notificationResponse({
+						ok: true,
+						organizations: [
+							{ id: 'org-1', name: 'Test Org', role: 'admin' },
+							{ id: 'org-2', name: 'Second Org', role: 'member' }
+						]
+					})
+				: notificationResponse([])
+		);
+		renderHeader();
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Switch unit' }));
+		await fireEvent.click(await screen.findByRole('menuitem', { name: /Second Org/ }));
+
+		expect(goto).toHaveBeenCalledWith('/org/org-2/personnel');
+	});
+});
+
 describe('notification recovery', () => {
 	it('discards a delayed A list after switching to B', async () => {
 		let release!: (response: Response) => void;

@@ -31,6 +31,7 @@
 	const completed = $derived(row.status === 'completed');
 	const due = $derived(dueLabel(row.dueDate, today));
 	const error = $derived(list.rowErrors[row.id] ?? '');
+	const dirty = $derived(edit.title !== row.title || edit.notes !== row.notes || edit.dueDate !== (row.dueDate ?? ''));
 	const detail = $derived.by(() => {
 		if (completed) {
 			const when = row.completedAt ? `Done ${formatTimestampDayMonth(row.completedAt)}` : 'Done';
@@ -81,6 +82,7 @@
 		label={`Edit follow-up ${row.title}`}
 		{pending}
 		{error}
+		{dirty}
 		onSave={save}
 		onCancel={stopEditing}
 		onArchive={archive}

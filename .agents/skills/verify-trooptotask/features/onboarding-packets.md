@@ -173,8 +173,8 @@ seeded. Use `$V actor ROLE onboarding` or `$V actor ROLE onboarding/history`, th
    active step. A step with neither remains incomplete. Completed/cancelled history keeps its snapshots. Compare the
    existing Training record and fresh packet query rather than inferring completion from a checkbox. A real Training
    change uses a separately authorized Training actor and is verified again after Onboarding reload. In the packet
-   sheet, type an unsaved note on the open step, expand another step, then reopen the first: the draft text is still in
-   the editor. With the draft still unsaved, Escape and a backdrop click leave the sheet open and `Close packet` is
+   sheet, type an unsaved note on the open step, expand another step and choose its `Add note`, then reopen the first:
+   the draft text is still in the editor. Each step keeps its own draft; Cancel or Save on one step leaves the other's. With the draft still unsaved, Escape and a backdrop click leave the sheet open and `Close packet` is
    hidden; Cancel the note, or save it, and the sheet closes normally with focus on its row.
 3. **Lifecycle and history:** Cancel an active packet through confirmation; dismissing confirmation first must preserve
    it. After confirmed save require cancelled status/timestamp and the same progress/note IDs, then inspect

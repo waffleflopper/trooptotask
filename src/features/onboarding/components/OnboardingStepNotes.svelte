@@ -32,7 +32,8 @@
 	</ul>
 {/if}
 {#if canManage}
-	{#if draft.stepId === step.id}
+	{@const note = draft.steps[step.id]}
+	{#if note}
 		<form
 			class="grid gap-2"
 			onsubmit={(event) => {
@@ -40,12 +41,12 @@
 				void draft.save(step, ctx.handleAddNote.bind(ctx));
 			}}
 		>
-			<Textarea bind:value={draft.text} aria-label={`Note for ${step.stepName}`} rows={2} />
+			<Textarea bind:value={note.text} aria-label={`Note for ${step.stepName}`} rows={2} />
 			<div class="flex justify-end gap-2">
-				<Button type="button" variant="ghost" size="sm" disabled={draft.saving} onclick={() => draft.cancel()}
+				<Button type="button" variant="ghost" size="sm" disabled={note.saving} onclick={() => draft.cancel(step.id)}
 					>Cancel</Button
 				>
-				<Button type="submit" size="sm" disabled={draft.saving || !draft.text.trim()}>Save note</Button>
+				<Button type="submit" size="sm" disabled={note.saving || !note.text.trim()}>Save note</Button>
 			</div>
 		</form>
 	{:else}

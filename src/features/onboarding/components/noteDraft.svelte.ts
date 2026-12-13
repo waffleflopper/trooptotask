@@ -1,35 +1,34 @@
 import type { OnboardingStepProgress } from '../onboarding.types';
 
-export class NoteDraft {
-	stepId = $state<string | null>(null);
-	text = $state('');
-	saving = $state(false);
-	#version = 0;
+type StepNote = { text: string; saving: boolean };
 
-	get dirty() {
-		return this.stepId !== null && this.text.trim() !== '';
+export class NoteDraft {
+	steps = $state<Record<string, StepNote>>({});
+
+	get saving() {
+		return Object.values(this.steps).some((note) => note.saving);
+	}
+
+	isDirty(stepId: string) {
+		return (this.steps[stepId]?.text.trim() ?? '') !== '';
 	}
 
 	open(stepId: string) {
-		this.#version++;
-		this.stepId = stepId;
-		this.text = '';
-		this.saving = false;
+		this.steps[stepId] ??= { text: '', saving: false };
 	}
 
-	cancel() {
-		this.#version++;
-		this.stepId = null;
+	cancel(stepId: string) {
+		delete this.steps[stepId];
 	}
 
 	async save(step: OnboardingStepProgress, add: (step: OnboardingStepProgress, text: string) => Promise<boolean>) {
-		const trimmed = this.text.trim();
-		if (!trimmed) return;
-		const version = this.#version;
-		this.saving = true;
+		const note = this.steps[step.id];
+		const trimmed = note?.text.trim();
+		if (!note || !trimmed) return;
+		note.saving = true;
 		const saved = await add(step, trimmed);
-		if (version !== this.#version) return;
-		this.saving = false;
-		if (saved) this.stepId = null;
+		if (this.steps[step.id] !== note) return;
+		note.saving = false;
+		if (saved) delete this.steps[step.id];
 	}
 }

@@ -273,6 +273,13 @@ describe('Rating Scheme warns about an existing violation and does not block a c
 		});
 	});
 
+	it('checks the proposed rater even when Change Rater repeats an existing lower-ranked rater', async () => {
+		const ctx = withLowerRankedRater();
+		await expect(
+			changeRatingSchemeRater(ctx, E1, { changeDate: '2026-06-30', raterPersonId: JONES })
+		).rejects.toMatchObject(refused('SGT Jones cannot rate SSG Smith, who outranks them.'));
+	});
+
 	it('refuses a change of rated person that keeps the violation, since every role is then set again', async () => {
 		const ctx = contextWith({ Smith: 'SSG', Jones: 'SGT', Lee: 'SFC' });
 		seedEntry(ctx, E1, { rated_person_id: SMITH, rater_person_id: JONES });

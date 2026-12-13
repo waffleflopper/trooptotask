@@ -585,7 +585,7 @@ describe('Rating Scheme evaluator integrity', () => {
 
 	it('does not mutate when evaluator validation is unavailable', async () => {
 		const ctx = evaluatorContext();
-		ctx.personnelRatingSchemeRoster!.hasEvaluatorReferences = async () => {
+		ctx.personnelRatingSchemeRoster!.findEvaluatorSubjects = async () => {
 			throw new Error('Synthetic provider failure');
 		};
 		const before = structuredClone(await ctx.rawStore.findOne('rating_scheme_entries', 'test-org', { id: ENTRY }));

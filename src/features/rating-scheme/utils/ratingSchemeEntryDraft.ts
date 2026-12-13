@@ -6,11 +6,7 @@ import {
 	getExtendedAnnualWarning,
 	getReportTypesForEvalType
 } from './ratingScheme';
-import {
-	ratingSchemeEditProblems,
-	ratingSchemeRuleProblems,
-	type RatingSchemeRuleProblem
-} from './ratingSchemeEntryRules';
+import { evaluateChange, type RatingSchemeRuleProblem } from './ratingSchemeEntryRules';
 
 export type EvaluatorDraft =
 	| { kind: 'empty' }
@@ -136,7 +132,8 @@ export function getRatingSchemeEntryDraftView(
 		? (reportTypeOptions.find((option) => option.value === draft.reportType)?.label ?? draft.reportType)
 		: 'Select report type...';
 	const missingRequired = getMissingRequired(draft);
-	const problems = getRuleProblems(draft, saved);
+	const values = buildRatingSchemeEntrySaveData(draft);
+	const { problems } = evaluateChange(saved ? { kind: 'edit', saved, values } : { kind: 'create', values });
 
 	return {
 		reportTypeOptions,
@@ -176,22 +173,6 @@ export function buildRatingSchemeEntrySaveData(draft: RatingSchemeEntryDraft): R
 		notes: draft.notes.trim() || null,
 		reportType: draft.reportType || null
 	};
-}
-
-function evaluatorPersonId(evaluator: EvaluatorDraft): string | null {
-	return evaluator.kind === 'person' ? evaluator.personId || null : null;
-}
-
-function getRuleProblems(draft: RatingSchemeEntryDraft, saved: RatingSchemeEntry | null): RatingSchemeRuleProblem[] {
-	const edited = {
-		ratedPersonId: draft.ratedPersonId,
-		raterPersonId: evaluatorPersonId(draft.rater),
-		intermediateRaterPersonId: draft.showIntermediate ? evaluatorPersonId(draft.intermediateRater) : null,
-		seniorRaterPersonId: evaluatorPersonId(draft.seniorRater),
-		ratingPeriodStart: draft.ratingPeriodStart,
-		ratingPeriodEnd: draft.ratingPeriodEnd
-	};
-	return saved ? ratingSchemeEditProblems(saved, edited) : ratingSchemeRuleProblems(edited);
 }
 
 function hasEvaluator(evaluator: EvaluatorDraft): boolean {

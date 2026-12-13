@@ -70,27 +70,6 @@ export function createSupabasePersonnelRatingSchemeRosterPort(
 			});
 			return rows[0] ? toPersonnelWriteSubject(rows[0]) : null;
 		},
-		async hasEvaluatorReferences(actor, personnelIds) {
-			await requireFeaturePolicy(
-				{ auth: actor },
-				POLICY_ACTION_CATALOG.ratingScheme.updateEntries,
-				{ kind: 'unscoped' },
-				'personnel'
-			);
-			const ids = [...new Set(personnelIds.map((id) => id.toLowerCase()))];
-			if (!ids.length) return true;
-			const rows = await queryScopedPersonnelRows(
-				getAdminClient,
-				actor.orgId,
-				{ kind: 'organization' },
-				{
-					select: 'id',
-					status: 'all',
-					ids
-				}
-			);
-			return rows.length === ids.length;
-		},
 		async findEvaluatorSubjects(actor, personnelIds) {
 			await requireFeaturePolicy(
 				{ auth: actor },

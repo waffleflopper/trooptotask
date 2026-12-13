@@ -327,7 +327,6 @@ export interface PersonnelRatingSchemeRosterPort {
 		actor: Pick<PersonnelRosterActor, 'orgId' | 'role' | 'capabilityMap' | 'scopeSet'>
 	): Promise<string[]>;
 	findRatedPersonForWrite(actor: PersonnelRosterActor, personnelId: string): Promise<PersonnelWriteSubject | null>;
-	hasEvaluatorReferences(actor: PersonnelRosterActor, personnelIds: string[]): Promise<boolean>;
 	findEvaluatorSubjects(
 		actor: PersonnelRosterActor,
 		personnelIds: string[]

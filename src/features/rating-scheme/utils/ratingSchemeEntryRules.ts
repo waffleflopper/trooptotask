@@ -1,3 +1,6 @@
+import type { RatingSchemeCreateValues, RatingSchemePatchValues, RatingSchemeWriteReference } from '../contracts';
+import { CHAIN_ROLES, CHAIN_ROLE_FIELDS, type ChainRole } from './ratingChain';
+
 export type RatingSchemeRuleField = 'rater' | 'intermediateRater' | 'seniorRater' | 'ratingPeriodEnd';
 
 export interface RatingSchemeRuleProblem {
@@ -44,20 +47,47 @@ export function ratingSchemeRuleProblems(entry: RatingSchemeRuleInput): RatingSc
 	return problems;
 }
 
-const RULE_COLUMNS: Record<RatingSchemeRuleField, readonly (keyof RatingSchemeRuleInput)[]> = {
-	rater: ['ratedPersonId', 'raterPersonId'],
-	intermediateRater: ['ratedPersonId', 'intermediateRaterPersonId'],
-	seniorRater: ['ratedPersonId', 'seniorRaterPersonId'],
-	ratingPeriodEnd: ['ratingPeriodStart', 'ratingPeriodEnd']
-};
+type EvaluationChange =
+	| { kind: 'create'; values: RatingSchemeCreateValues }
+	| { kind: 'edit'; saved: RatingSchemeWriteReference; values: RatingSchemePatchValues }
+	| { kind: 'changeRater'; saved: RatingSchemeWriteReference; values: { raterPersonId: string | null } };
 
-export function ratingSchemeEditProblems(
-	saved: RatingSchemeRuleInput,
-	edited: RatingSchemeRuleInput
-): RatingSchemeRuleProblem[] {
-	return ratingSchemeRuleProblems(edited).filter(({ field }) =>
-		RULE_COLUMNS[field].some((column) => saved[column]?.toLowerCase() !== edited[column]?.toLowerCase())
-	);
+export function evaluateChange(change: EvaluationChange) {
+	const saved = change.kind === 'create' ? null : change.saved;
+	const patch: RatingSchemePatchValues = change.values;
+	const ratedPersonId = (
+		change.kind === 'create' ? change.values.ratedPersonId : (patch.ratedPersonId ?? change.saved.ratedPersonId)
+	).toLowerCase();
+	const ratedPersonChanged = ratedPersonId !== saved?.ratedPersonId.toLowerCase();
+	const person = (role: ChainRole) => {
+		const key = CHAIN_ROLE_FIELDS[role];
+		const id = patch[key] === undefined ? saved?.[key] : patch[key];
+		return id?.toLowerCase() || null;
+	};
+	const entry = {
+		ratedPersonId,
+		raterPersonId: person('rater'),
+		intermediateRaterPersonId: person('intermediateRater'),
+		seniorRaterPersonId: person('seniorRater'),
+		reviewerPersonId: person('reviewer'),
+		ratingPeriodStart: patch.ratingPeriodStart ?? saved?.ratingPeriodStart,
+		ratingPeriodEnd: patch.ratingPeriodEnd ?? saved?.ratingPeriodEnd
+	};
+	// A different Soldier changes every rating relationship, but only new IDs need membership checks.
+	const newEvaluatorIds: string[] = [];
+	const roles: ChainRole[] = [];
+	for (const role of CHAIN_ROLES) {
+		const key = CHAIN_ROLE_FIELDS[role];
+		const id = entry[key];
+		const changed = id !== (saved?.[key]?.toLowerCase() ?? null);
+		if (changed && id) newEvaluatorIds.push(id);
+		if (change.kind === 'changeRater' ? role === 'rater' : ratedPersonChanged || changed) roles.push(role);
+	}
+	const problems = ratingSchemeRuleProblems(entry).filter(({ field }) => {
+		if (field !== 'ratingPeriodEnd') return roles.includes(field);
+		return entry.ratingPeriodStart !== saved?.ratingPeriodStart || entry.ratingPeriodEnd !== saved?.ratingPeriodEnd;
+	});
+	return { entry, ratedPersonChanged, roles, newEvaluatorIds, problems };
 }
 
 export function ratingRuleViolationMessage(error: { code?: string; message: string }): string | null {

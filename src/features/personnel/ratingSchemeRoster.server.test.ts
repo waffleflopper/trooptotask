@@ -215,30 +215,24 @@ const unassignedEvaluator = 'd1600000-0000-4000-8000-00000000000d';
 const foreignEvaluator = 'd1600000-0000-4000-8000-00000000000e';
 
 describe('Personnel evaluator references', () => {
-	it('admits only Organization-local IDs, including other Groups, archives and unassigned People', async () => {
-		const rows = [
-			{ id: alphaEvaluator, organization_id: 'org-1', group_id: 'group-1', archived_at: null },
-			{ id: bravoEvaluator, organization_id: 'org-1', group_id: 'group-2', archived_at: null },
-			{ id: archivedEvaluator, organization_id: 'org-1', group_id: 'group-2', archived_at: '2026-01-01' },
-			{ id: unassignedEvaluator, organization_id: 'org-1', group_id: null, archived_at: null },
-			{ id: foreignEvaluator, organization_id: 'org-2', group_id: 'group-1', archived_at: null }
-		];
-		const getAdminClient = createPersonnelClient(rows);
-		const port = createSupabasePersonnelRatingSchemeRosterPort({} as SupabaseClient, getAdminClient);
-		const actor = ratingSchemeActor(groupCoverageForTest({ kind: 'groups', groupIds: ['group-1'] }));
-		actor.capabilityMap.ratingScheme = 'operate';
-		await expect(
-			port.hasEvaluatorReferences(actor, [alphaEvaluator, bravoEvaluator, archivedEvaluator, unassignedEvaluator])
-		).resolves.toBe(true);
-		await expect(port.hasEvaluatorReferences(actor, [alphaEvaluator, alphaEvaluator.toUpperCase()])).resolves.toBe(
-			true
-		);
-		await expect(port.hasEvaluatorReferences(actor, [alphaEvaluator, foreignEvaluator])).resolves.toBe(false);
-		await expect(port.hasEvaluatorReferences(actor, ['d1600000-0000-4000-8000-000000000099'])).resolves.toBe(false);
-	});
-
 	it('reads the rank and last name of Organization-local evaluators, whatever their Group or archive state', async () => {
 		const rows = [
+			{
+				id: bravoEvaluator,
+				organization_id: 'org-1',
+				group_id: 'group-2',
+				archived_at: null,
+				rank: 'SSG',
+				last_name: 'Jones'
+			},
+			{
+				id: unassignedEvaluator,
+				organization_id: 'org-1',
+				group_id: null,
+				archived_at: null,
+				rank: 'SPC',
+				last_name: 'Lee'
+			},
 			{
 				id: alphaEvaluator,
 				organization_id: 'org-1',
@@ -268,12 +262,22 @@ describe('Personnel evaluator references', () => {
 		const actor = ratingSchemeActor(groupCoverageForTest({ kind: 'groups', groupIds: ['group-1'] }));
 		actor.capabilityMap.ratingScheme = 'operate';
 
-		const found = await port.findEvaluatorSubjects(actor, [alphaEvaluator, archivedEvaluator, foreignEvaluator]);
-
-		expect([...found]).toEqual([
-			[alphaEvaluator, { rank: 'SGT', lastName: 'Smith' }],
-			[archivedEvaluator, { rank: '', lastName: 'Old' }]
+		const found = await port.findEvaluatorSubjects(actor, [
+			alphaEvaluator,
+			archivedEvaluator,
+			foreignEvaluator,
+			bravoEvaluator,
+			unassignedEvaluator
 		]);
+
+		expect(found).toEqual(
+			new Map([
+				[bravoEvaluator, { rank: 'SSG', lastName: 'Jones' }],
+				[unassignedEvaluator, { rank: 'SPC', lastName: 'Lee' }],
+				[alphaEvaluator, { rank: 'SGT', lastName: 'Smith' }],
+				[archivedEvaluator, { rank: '', lastName: 'Old' }]
+			])
+		);
 	});
 
 	it('requires Rating Scheme operate before admin access, and avoids empty lookups', async () => {
@@ -281,9 +285,9 @@ describe('Personnel evaluator references', () => {
 		const port = createSupabasePersonnelRatingSchemeRosterPort({} as SupabaseClient, getAdminClient);
 		const actor = ratingSchemeActor();
 		actor.capabilityMap.personnel = 'configure';
-		await expect(port.hasEvaluatorReferences(actor, [alphaEvaluator])).rejects.toMatchObject({ status: 403 });
+		await expect(port.findEvaluatorSubjects(actor, [alphaEvaluator])).rejects.toMatchObject({ status: 403 });
 		actor.capabilityMap.ratingScheme = 'operate';
-		await expect(port.hasEvaluatorReferences(actor, [])).resolves.toBe(true);
+		await expect(port.findEvaluatorSubjects(actor, [])).resolves.toEqual(new Map());
 		expect(getAdminClient).not.toHaveBeenCalled();
 	});
 });

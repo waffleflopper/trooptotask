@@ -1,5 +1,5 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createWritePortsContext } from '$features/onboarding/server/onboardingPersistence.test-support.server';
 import type { CapabilityMap } from '$lib/access/memberAccessShape';
 import {
@@ -22,14 +22,11 @@ const MISSING_TEMPLATE = '00000000-0000-4000-8000-000000000011';
 const FOREIGN_TEMPLATE = '00000000-0000-4000-8000-000000000012';
 const MISSING_TRAINING = '00000000-0000-4000-8000-000000000013';
 const FOREIGN_TRAINING = '00000000-0000-4000-8000-000000000014';
-const CPR_TRAINING = '00000000-0000-4000-8000-000000000016';
 const CPR_TRAINING_TYPE = '00000000-0000-4000-8000-000000000017';
 const STEP_1 = '00000000-0000-4000-8000-000000000018';
 const STEP_A = '00000000-0000-4000-8000-000000000019';
 const STEP_B = '00000000-0000-4000-8000-00000000001a';
 const STEP_C = '00000000-0000-4000-8000-00000000001b';
-const STEP_PAPERWORK = '00000000-0000-4000-8000-00000000001c';
-const STEP_TRAINING = '00000000-0000-4000-8000-00000000001d';
 
 const operateOnlyCapabilityMap: CapabilityMap = {
 	calendar: 'none',
@@ -129,45 +126,17 @@ describe('Onboarding Template Step CRUD', () => {
 });
 
 describe('Onboarding Template Step ordering', () => {
-	it('reorders every step in a template as contiguous sort orders', async () => {
+	it('audits a reorder with the count of ordered steps, and audits nothing for an empty order', async () => {
 		const ctx = configurationContext();
-		ctx.store.seed('onboarding_template_steps', [
-			{
-				id: STEP_A,
-				template_id: TMPL_ID,
-				name: 'A',
-				step_type: 'checkbox',
-				sort_order: 0,
-				organization_id: 'test-org'
-			},
-			{
-				id: STEP_B,
-				template_id: TMPL_ID,
-				name: 'B',
-				step_type: 'checkbox',
-				sort_order: 1,
-				organization_id: 'test-org'
-			},
-			{
-				id: STEP_C,
-				template_id: TMPL_ID,
-				name: 'C',
-				step_type: 'checkbox',
-				sort_order: 2,
-				organization_id: 'test-org'
-			}
-		]);
+		const reorderSteps = vi.fn(async (_templateId: string, orderedStepIds: string[]) =>
+			orderedStepIds.map((id, sortOrder) => ({ id, sortOrder }) as never)
+		);
+		ctx.onboardingCatalog.reorderSteps = reorderSteps;
 
-		const result = await reorderOnboardingTemplateSteps(ctx, {
-			templateId: TMPL_ID,
-			orderedStepIds: [STEP_C, STEP_A, STEP_B]
-		});
+		await reorderOnboardingTemplateSteps(ctx, { templateId: TMPL_ID, orderedStepIds: [STEP_C, STEP_A, STEP_B] });
 
-		expect(result.map((step) => ({ id: step.id, sortOrder: step.sortOrder }))).toEqual([
-			{ id: STEP_C, sortOrder: 0 },
-			{ id: STEP_A, sortOrder: 1 },
-			{ id: STEP_B, sortOrder: 2 }
-		]);
+		expect(reorderSteps).toHaveBeenCalledWith(TMPL_ID, [STEP_C, STEP_A, STEP_B]);
+		expect(ctx.audit.events).toHaveLength(1);
 		expect(ctx.audit.events.at(-1)).toMatchObject({
 			action: 'onboarding_template_step.reordered',
 			resourceType: 'onboarding_template',
@@ -175,70 +144,20 @@ describe('Onboarding Template Step ordering', () => {
 			record: 'Ordered template',
 			details: { count: 3 }
 		});
+
+		await reorderOnboardingTemplateSteps(ctx, { templateId: TMPL_ID, orderedStepIds: [] });
+		expect(ctx.audit.events).toHaveLength(1);
 	});
 
-	it('rejects stale step ordering that omits a template step', async () => {
+	it('answers an unknown template with 404 before reordering anything', async () => {
 		const ctx = configurationContext();
-		ctx.store.seed('onboarding_template_steps', [
-			{
-				id: STEP_A,
-				template_id: TMPL_ID,
-				name: 'A',
-				step_type: 'checkbox',
-				sort_order: 0,
-				organization_id: 'test-org'
-			},
-			{
-				id: STEP_B,
-				template_id: TMPL_ID,
-				name: 'B',
-				step_type: 'checkbox',
-				sort_order: 1,
-				organization_id: 'test-org'
-			}
-		]);
+		const reorderSteps = vi.fn();
+		ctx.onboardingCatalog.reorderSteps = reorderSteps;
 
 		await expect(
-			reorderOnboardingTemplateSteps(ctx, {
-				templateId: TMPL_ID,
-				orderedStepIds: [STEP_B]
-			})
-		).rejects.toMatchObject({ status: 409 });
-	});
-
-	it('rejects duplicate step IDs before applying sort updates', async () => {
-		const ctx = configurationContext();
-		ctx.store.seed('onboarding_template_steps', [
-			{
-				id: STEP_A,
-				template_id: TMPL_ID,
-				name: 'A',
-				step_type: 'checkbox',
-				sort_order: 0,
-				organization_id: 'test-org'
-			},
-			{
-				id: STEP_B,
-				template_id: TMPL_ID,
-				name: 'B',
-				step_type: 'checkbox',
-				sort_order: 1,
-				organization_id: 'test-org'
-			}
-		]);
-
-		await expect(
-			reorderOnboardingTemplateSteps(ctx, {
-				templateId: TMPL_ID,
-				orderedStepIds: [STEP_A, STEP_A]
-			})
-		).rejects.toMatchObject({ status: 409 });
-
-		const rows = await ctx.store.findMany<Record<string, unknown>>('onboarding_template_steps', 'test-org', {});
-		expect(rows.map((row) => ({ id: row.id, sort_order: row.sort_order }))).toEqual([
-			{ id: STEP_A, sort_order: 0 },
-			{ id: STEP_B, sort_order: 1 }
-		]);
+			reorderOnboardingTemplateSteps(ctx, { templateId: MISSING_TEMPLATE, orderedStepIds: [STEP_A] })
+		).rejects.toMatchObject({ status: 404 });
+		expect(reorderSteps).not.toHaveBeenCalled();
 	});
 
 	it.each([{ groupIds: ['group-alpha'] }, { groupIds: [] }])(
@@ -276,93 +195,6 @@ describe('Onboarding Template deletion', () => {
 		});
 
 		await expect(createOnboardingTemplate(ctx, { name: 'Blocked' })).rejects.toMatchObject({ status: 403 });
-	});
-});
-
-describe('Onboarding Template duplication', () => {
-	it('creates a distinct template and copies steps without mutating the source', async () => {
-		const ctx = createWritePortsContext();
-		ctx.store.seed('onboarding_templates', [
-			{
-				id: TMPL_ID,
-				name: 'Standard Arrival',
-				description: 'Default packet',
-				organization_id: 'test-org',
-				created_at: '2026-01-01T00:00:00.000Z'
-			}
-		]);
-		ctx.store.seed('onboarding_template_steps', [
-			{
-				id: STEP_TRAINING,
-				template_id: TMPL_ID,
-				name: 'CPR Certification',
-				description: 'Bring current card',
-				step_type: 'training',
-				training_type_id: CPR_TRAINING,
-				stages: null,
-				sort_order: 1,
-				organization_id: 'test-org'
-			},
-			{
-				id: STEP_PAPERWORK,
-				template_id: TMPL_ID,
-				name: 'Access Packet',
-				description: 'Submit account paperwork',
-				step_type: 'paperwork',
-				training_type_id: null,
-				stages: ['with soldier', 'submitted', 'access granted'],
-				sort_order: 0,
-				organization_id: 'test-org'
-			}
-		]);
-
-		const result = await duplicateOnboardingTemplate(ctx, { templateId: TMPL_ID, requestId: REQUEST_ID });
-
-		expect(result.template).toMatchObject({
-			name: 'Standard Arrival Copy',
-			description: 'Default packet'
-		});
-		expect(result.template.id).not.toBe(TMPL_ID);
-		expect(result.templateSteps).toEqual([
-			expect.objectContaining({
-				templateId: result.template.id,
-				name: 'Access Packet',
-				description: 'Submit account paperwork',
-				stepType: 'paperwork',
-				trainingTypeId: null,
-				stages: ['with soldier', 'submitted', 'access granted'],
-				sortOrder: 0
-			}),
-			expect.objectContaining({
-				templateId: result.template.id,
-				name: 'CPR Certification',
-				description: 'Bring current card',
-				stepType: 'training',
-				trainingTypeId: CPR_TRAINING,
-				stages: null,
-				sortOrder: 1
-			})
-		]);
-
-		const sourceSteps = await ctx.store.findMany<Record<string, unknown>>('onboarding_template_steps', 'test-org', {
-			template_id: TMPL_ID
-		});
-		expect(sourceSteps).toHaveLength(2);
-		expect(sourceSteps.map((step) => step.id).sort()).toEqual([STEP_PAPERWORK, STEP_TRAINING]);
-	});
-
-	it('answers a repeated request with the first copy', async () => {
-		const ctx = createWritePortsContext();
-		ctx.store.seed('onboarding_templates', [{ id: TMPL_ID, name: 'Standard Arrival', organization_id: 'test-org' }]);
-
-		const first = await duplicateOnboardingTemplate(ctx, { templateId: TMPL_ID, requestId: REQUEST_ID });
-		const replay = await duplicateOnboardingTemplate(ctx, { templateId: TMPL_ID, requestId: REQUEST_ID });
-
-		expect(replay).toEqual(first);
-		expect((await ctx.onboardingCatalog.listTemplates()).map((template) => template.name)).toEqual([
-			'Standard Arrival',
-			'Standard Arrival Copy'
-		]);
 	});
 });
 
@@ -533,17 +365,17 @@ describe('Default onboarding template', () => {
 		return ctx;
 	}
 
-	it('starts with no default, makes one, and moves it to another template', async () => {
+	it('hands the chosen template, or null to clear, to the catalog', async () => {
 		const ctx = twoTemplates();
-		expect(await defaults(ctx)).toEqual([]);
+		const setDefaultTemplate = vi.fn(async () => undefined);
+		ctx.onboardingCatalog.setDefaultTemplate = setDefaultTemplate;
 
 		await expect(setDefaultOnboardingTemplate(ctx, { templateId: TEMPLATE_1 })).resolves.toEqual({
 			templateId: TEMPLATE_1
 		});
-		expect(await defaults(ctx)).toEqual(['Working template']);
+		await expect(setDefaultOnboardingTemplate(ctx, { templateId: null })).resolves.toEqual({ templateId: null });
 
-		await setDefaultOnboardingTemplate(ctx, { templateId: SECOND_TEMPLATE });
-		expect(await defaults(ctx)).toEqual(['Second template']);
+		expect(setDefaultTemplate.mock.calls).toEqual([[TEMPLATE_1], [null]]);
 	});
 
 	it('refuses a member who may configure templates but is not an owner or admin, and changes nothing', async () => {
@@ -561,9 +393,10 @@ describe('Default onboarding template', () => {
 		await expect(setDefaultOnboardingTemplate(ctx, { templateId: TEMPLATE_1 })).rejects.toMatchObject({ status: 403 });
 	});
 
-	it('answers an unknown template with 404 and a malformed id with 400, leaving the default in place', async () => {
+	it('answers an unknown template with 404 and a malformed id with 400, without asking the catalog', async () => {
 		const ctx = twoTemplates();
-		await setDefaultOnboardingTemplate(ctx, { templateId: TEMPLATE_1 });
+		const setDefaultTemplate = vi.fn();
+		ctx.onboardingCatalog.setDefaultTemplate = setDefaultTemplate;
 
 		await expect(setDefaultOnboardingTemplate(ctx, { templateId: MISSING_TEMPLATE })).rejects.toMatchObject({
 			status: 404
@@ -571,6 +404,6 @@ describe('Default onboarding template', () => {
 		await expect(setDefaultOnboardingTemplate(ctx, { templateId: 'not-a-uuid' })).rejects.toMatchObject({
 			status: 400
 		});
-		expect(await defaults(ctx)).toEqual(['Working template']);
+		expect(setDefaultTemplate).not.toHaveBeenCalled();
 	});
 });

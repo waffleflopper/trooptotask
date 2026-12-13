@@ -64,13 +64,15 @@ function createRosterTestPersistence(ctx: RosterTestContext): SignInRosterPersis
 			const rows = (
 				await ctx.rawStore.findMany<RosterRow>('sign_in_rosters', ctx.auth.orgId, undefined, {
 					orderBy: [{ column: 'created_at', ascending: false }],
-					...(input.title ? { ilikeFilters: { title: `%${input.title}%` } } : {}),
 					rangeFilters: [
 						...(input.createdFrom ? [{ column: 'created_at', op: 'gte' as const, value: input.createdFrom }] : []),
 						...(input.createdBefore ? [{ column: 'created_at', op: 'lt' as const, value: input.createdBefore }] : [])
 					]
 				})
-			).filter((row) => visibleRoster(ctx, row));
+			).filter(
+				(row) =>
+					visibleRoster(ctx, row) && (!input.title || row.title.toLowerCase().includes(input.title.toLowerCase()))
+			);
 			return {
 				data: rows.slice(input.offset, input.offset + input.limit).map(map),
 				count: rows.length,

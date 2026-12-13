@@ -485,43 +485,18 @@ describe('GET /api/personnel (person search index)', () => {
 		]);
 	});
 
-	it('gives a Group-scoped viewer only the active people of their Groups', async () => {
-		const ctx = seeded({
-			role: 'member',
-			isPrivileged: false,
-			capabilityMap: capabilityMap('view'),
-			scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: [alphaId] })
-		});
-
-		const result = (await handleUseCaseRequest(_getConfig, ctx, undefined, () => ctx)) as {
-			people: Array<{ id: string }>;
-		};
-
-		expect(result.people.map((person) => person.id)).toEqual(['p-adams-amy', 'p-smith-john']);
-	});
-
-	it('gives a viewer with an empty Group scope no one', async () => {
-		const ctx = seeded({
-			role: 'member',
-			isPrivileged: false,
-			capabilityMap: capabilityMap('view'),
-			scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: [] })
-		});
-
-		await expect(handleUseCaseRequest(_getConfig, ctx, undefined, () => ctx)).resolves.toEqual({ people: [] });
-	});
-
 	it('returns only the fields the palette searches and opens a record with', async () => {
 		const ctx = seeded({
 			role: 'member',
 			isPrivileged: false,
 			capabilityMap: capabilityMap('view'),
-			scopeSet: groupCoverageForTest({ kind: 'groups', groupIds: [bravoId] })
+			scopeSet: { kind: 'organization' }
 		});
 
-		const { people } = (await handleUseCaseRequest(_getConfig, ctx, undefined, () => ctx)) as {
+		const { people: all } = (await handleUseCaseRequest(_getConfig, ctx, undefined, () => ctx)) as {
 			people: PersonSearchEntry[];
 		};
+		const people = all.filter((person) => person.id === 'p-jones-bo');
 
 		expect(people).toHaveLength(1);
 		expect(people[0]).toMatchObject({

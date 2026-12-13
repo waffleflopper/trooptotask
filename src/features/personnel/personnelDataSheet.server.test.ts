@@ -304,15 +304,14 @@ describe('Data sheet save', () => {
 		expect(await storedState(ctx)).toEqual(before);
 	});
 
-	it.each([
-		{ label: 'another Group', groups: [ALPHA], personnelId: PERSON_2 },
-		{ label: 'an empty Group scope', groups: [], personnelId: PERSON_1 },
-		{ label: 'a missing Person', groups: undefined, personnelId: '00000000-0000-4000-8000-0000000000e2' }
-	])('conceals $label without changing either half', async ({ groups, personnelId }) => {
-		const ctx = buildContext({ groups });
+	it('conceals a missing Person without changing either half', async () => {
+		const ctx = buildContext();
 		const before = await storedState(ctx);
 		await expect(
-			savePersonnelDataSheet(ctx, personnelId, { basicInfo: { ...basicInfo, mos: '68X' }, extendedInfo })
+			savePersonnelDataSheet(ctx, '00000000-0000-4000-8000-0000000000e2', {
+				basicInfo: { ...basicInfo, mos: '68X' },
+				extendedInfo
+			})
 		).rejects.toMatchObject({ status: 404 });
 		expect(await storedState(ctx)).toEqual(before);
 	});

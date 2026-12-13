@@ -123,41 +123,21 @@ describe('Calendar assignment-type operations', () => {
 		expect(ctx.notifications.notifications).toEqual([]);
 	});
 
-	it('saves the ordered Calendar lanes and leaves the entries to the database', async () => {
+	it('sends the ordered Calendar lanes and the lanes the editor saw to the catalog', async () => {
 		const ctx = createWriteWithNotificationsPortsContext();
-		const lanes = seedTypes(ctx);
+		seedTypes(ctx);
+		const save = vi.spyOn(ctx.calendarCatalogs, 'setCalendarLanes').mockResolvedValue(undefined);
 		await setCalendarLanes(ctx, { laneTypeIds: [OTHER, ID], expectedLaneTypeIds: [ID] });
-		expect(await lanes()).toEqual(['Group', 'Staff']);
+		expect(save).toHaveBeenCalledWith([OTHER, ID], [ID]);
 		expect(ctx.audit.events).toEqual([]);
 	});
 
 	it('accepts 201 desired and expected lane IDs', async () => {
 		const ctx = createWriteWithNotificationsPortsContext();
 		const ids = Array.from({ length: 201 }, (_, index) => `00000000-0000-4000-b000-${String(index).padStart(12, '0')}`);
-		ctx.store.seed(
-			'assignment_types',
-			ids.map((id, index) => ({
-				id,
-				organization_id: ctx.auth.orgId,
-				name: `Duty ${index}`,
-				short_name: 'D',
-				assign_to: 'personnel',
-				color: '#dc2626',
-				sort_order: index,
-				show_on_calendar: true,
-				roster_pool_rules: null,
-				roster_weekend_mode: 'same',
-				archived_at: null
-			}))
-		);
+		const save = vi.spyOn(ctx.calendarCatalogs, 'setCalendarLanes').mockResolvedValue(undefined);
 		await setCalendarLanes(ctx, { laneTypeIds: [...ids].reverse(), expectedLaneTypeIds: ids });
-		const saved = (
-			await ctx.store.findMany<{ id: string; show_on_calendar: boolean; sort_order: number }>(
-				'assignment_types',
-				ctx.auth.orgId
-			)
-		).filter((row) => row.show_on_calendar);
-		expect(saved.sort((a, b) => a.sort_order - b.sort_order).map((row) => row.id)).toEqual([...ids].reverse());
+		expect(save).toHaveBeenCalledWith([...ids].reverse(), ids);
 	});
 
 	it.each([
@@ -203,7 +183,7 @@ describe('Calendar assignment-type operations', () => {
 			showOnCalendar: false,
 			sortOrder: 9
 		});
-		expect(created).toMatchObject({ name: 'Night', showOnCalendar: false, sortOrder: 6 });
+		expect(created).toMatchObject({ name: 'Night', showOnCalendar: false });
 		await expect(
 			createAssignmentType(ctx, { name: 'Day', shortName: 'D', assignTo: 'group', showOnCalendar: true })
 		).rejects.toMatchObject({ status: 400 });

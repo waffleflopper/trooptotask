@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { CapabilityMap } from '$lib/access/memberAccessShape';
 import { createTestContext } from '$features/onboarding/server/onboardingPersistence.test-support.server';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
@@ -29,16 +29,17 @@ describe('PUT /api/onboarding-templates/default', () => {
 	it('names the template the default for an Organization admin, then clears it', async () => {
 		const ctx = createTestContext();
 		seedTemplate(ctx);
+		const setDefaultTemplate = vi.fn(async () => undefined);
+		ctx.onboardingCatalog.setDefaultTemplate = setDefaultTemplate;
 
 		await expect(handleUseCaseRequest(_putConfig, ctx, { templateId: TEMPLATE_ID }, () => ctx)).resolves.toEqual({
 			templateId: TEMPLATE_ID
 		});
-		expect(await defaultFlags(ctx)).toEqual([true]);
-
 		await expect(handleUseCaseRequest(_putConfig, ctx, { templateId: null }, () => ctx)).resolves.toEqual({
 			templateId: null
 		});
-		expect(await defaultFlags(ctx)).toEqual([false]);
+
+		expect(setDefaultTemplate.mock.calls).toEqual([[TEMPLATE_ID], [null]]);
 	});
 
 	it('answers a member who can configure templates but is not an admin with 403 and changes nothing', async () => {

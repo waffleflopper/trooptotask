@@ -7,7 +7,6 @@ export interface FixtureFindOptions {
 	limit?: number;
 	isNull?: Record<string, boolean>;
 	rangeFilters?: Array<{ column: string; op: 'gte' | 'lte' | 'gt' | 'lt'; value: string }>;
-	ilikeFilters?: Record<string, string>;
 	range?: { from: number; toInclusive: number };
 	count?: 'exact' | 'planned' | 'estimated';
 }
@@ -16,10 +15,6 @@ export interface FixtureFindResult<T> {
 	data: T[];
 	count: number | null;
 }
-
-export type FixtureGroupScopeRule =
-	| { type: 'group'; groupColumn: string }
-	| { type: 'personnel'; personnelColumn: string };
 
 export interface FixtureRowStore {
 	findOne<T>(table: string, orgId: string, filters: Record<string, unknown>, select?: string): Promise<T | null>;

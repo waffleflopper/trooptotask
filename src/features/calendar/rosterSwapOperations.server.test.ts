@@ -296,6 +296,7 @@ describe('duty swap operations', () => {
 		vi.setSystemTime(new Date('2026-10-20T12:00:00Z'));
 		const ctx = context();
 		seed(ctx, true);
+		const closeRosterForm = vi.spyOn(ctx.calendarCatalogs, 'closeRosterForm').mockResolvedValue('form-next');
 		await saveRosterSettings(ctx, {
 			id: TYPE,
 			today: '2026-10-20',
@@ -303,9 +304,7 @@ describe('duty swap operations', () => {
 			weekendMode: 'separate',
 			excusals: []
 		});
-		const [closed] = await ctx.calendarCatalogs.listClosedRosterForms(TYPE, '2026-10');
-		expect(closed.readable).toBe(true);
-		if (!closed.readable) throw new Error('The closed form must be readable.');
+		const closed = { segment: closeRosterForm.mock.calls[0][0].record?.segments[0] };
 		expect(closed.segment?.columns.map(({ pick, heldBy }) => [pick.personId, heldBy?.personId ?? null])).toEqual([
 			[PATEL, KIM],
 			[KIM, PATEL]

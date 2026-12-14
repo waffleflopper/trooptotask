@@ -387,7 +387,7 @@
 		{/each}
 	</ul>
 
-	{#if byRoster && plan.status === 'error'}
+	{#if byRoster && (blocked || plan.status === 'error')}
 		<p role="alert" class="flex flex-wrap items-center gap-2 text-sm text-danger-foreground">
 			{#if blocked}
 				{retrying

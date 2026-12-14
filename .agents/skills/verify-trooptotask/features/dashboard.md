@@ -614,10 +614,11 @@ After `$V seed dashboard`, as `orgOwner` at 1440:
    skeletons, and one more preview over the remaining open days re-plans the later days around the saved one. A failed
    swap keeps the picker open and shows the message in the panel. `Assign all N` writes exactly the previewed picks with
    one `POST api/duty-rosters/fill` (`source` `roster`), the panel closes and the row's count drops, with focus back on
-   `Fill` while days remain, or on the next row's action or link once the row has left. When the roster moved since the
-   preview, the fill is refused with 409: the row shows
-   `The roster changed since this preview. Review the new picks and fill again.`, nothing is saved and one more preview
-   shows the new picks. Repeat with a failing calendar-range read. The panel asks for the latest assignments,
+   `Fill` while days remain, or on the next row's action or link once the row has left. Change the roster as a second actor after
+   previewing. Arm `$V network arm-hold PAGE calendar-range` and choose `Assign all N`. After the 409, the panel
+   shows `Reading assignments…` with retry, swaps and submission disabled while the first read is held. Release it.
+   The row shows `The roster changed since this preview. Review the new picks and fill again.` and one more preview
+   shows the new picks. Nothing is saved. Repeat with a failing calendar-range read. The panel asks for the latest assignments,
    blocks edits and offers Try again. Close and reopen the fill. Expect one automatic attempt, then manual retry
    if it still fails. Restore reads and visit the planner for those dates. Returning to the same fill after fresh
    coverage shows the revised preview without another recovery request. Nothing saves until confirmation.

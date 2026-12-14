@@ -39,7 +39,7 @@ workspace/summary load, and old responses must never restore another Organizatio
   (filled with work in scope, outlined for awareness, struck through when cancelled) and suspenses as diamonds, each
   opening its detail, from the same read with its own skeleton and `Try again`. Steps are in
   [Forecast lane](events-taskings.md#forecast-lane).
-- `combined-overview`: current strength, availability, Person/Group assignments, Training attention/currency, Critical
+- `combined-overview`: current strength, availability, Person/Group assignments, Training attention/readiness, Critical
   Tasks readiness, evaluations, Onboarding and nearest ETS/DEROS use independently known source facts. Steps for the
   Readiness row are under [Readiness row](#readiness-row).
 - `source-admission`: full, Alpha-only, empty-Group and no-lane members have different authorized projections; an
@@ -100,27 +100,21 @@ Foreign/B. The new Alpha Person has ETS in 30 days and DEROS in 60 days; the arc
 strength/losses and its saved evaluation is omitted from the due projection but stays stored. Record the fixture/browser
 local date and timezone.
 
-| Actor | Strength (present/total) | Training attention and currency
-| Evaluations past thru/thru in 30 days | Active packet |
-| ------------------------ | ------------------------------ |
------------------------------------------------------------------------------------------------ |
---------------------------------------------- | ------------------------------ |
-| `dashboardView`, A | 3/4, 75%; Baker out | Two expired People (Able and Baker), one warning record
-(Unassigned), one Person missing a required record (Loss), 0% Person-based currency
-| 1/1; completed and archived People's excluded | Able has 2/3 active steps, 67% |
-| `dashboardScoped`, Alpha | 2/2, 100%; no Baker/unassigned | One expired Person (Able), one missing (Loss); 0% currency
-| 1/0 | Same Able packet |
-| `dashboardEmpty` | No-personnel note, settled | No scoped records or people; the Training column reads `—` and `No Soldiers in scope.`, never `100%` or `Everyone is current.`
-| 0/0 | None |
-| `dashboardNone` | 0/0; no scoped record facts | Training/Critical Tasks omitted; no feature source is read
-| 0/0 | None |
-| `dashboardForeign`, B | 1/1, 100%; Foreign only | No A Training facts; Foreign misses Foreign Private Training, 0%
-| 1/0 | None |
+| Actor                    | Strength (present/total)          | Training requirements current                            | Evaluations past thru/thru in 30 days | Active packet                  |
+| ------------------------ | --------------------------------- | -------------------------------------------------------- | ------------------------------------- | ------------------------------ |
+| `dashboardView`, A       | 3/4, 75%, Baker out               | 2/5, 40%                                                 | 1/1, completed and archived excluded  | Able has 2/3 active steps, 67% |
+| `dashboardScoped`, Alpha | 2/2, 100%, no Baker or Unassigned | 1/3, 33%                                                 | 1/0                                   | Same Able packet               |
+| `dashboardEmpty`         | No-personnel note, settled        | `—` and `No Soldiers in scope.`                          | 0/0                                   | None                           |
+| `dashboardNone`          | 0/0, no scoped record facts       | Training and Critical Tasks omitted, neither source read | 0/0                                   | None                           |
+| `dashboardForeign`, B    | 1/1, 100%, Foreign only           | 0/1, 0%, Foreign Private Training missing                | 1/0                                   | None                           |
 
-Currency is Person-based, distinct from Training's required-cell readiness denominator. Three of A's four active People
-have expired/orange warnings and the fourth, Loss, misses an applicable required record, so no Person is current. A
-Person counts once, as expired before missing before expiring. Yellow warnings do not make a Person delinquent; missing
-records do not add to the expired/orange attention count. Do not silently redefine a failing example.
+Run `$V actor trainingView home` before adding the extra currency records. With Training view and no Personnel
+access, verify 40% on Dashboard and in Training reports for A. Reload Dashboard and confirm the same percentage
+without exposing the Personnel roster.
+
+Required Training applies to all four active Soldiers in A. Able is current, Baker expired, Unassigned due soon
+(orange, still current) and Loss missing. Only Able owes Targeted Training and that record expired. Able therefore
+contributes both a current and an expired requirement. Unassigned counts toward the unit total only.
 
 1. **Combined native read.** Run `$V actor dashboardView home` and capture the page. Strength is 3/4 with Baker's
    Training status. Needs you lists eight rows, most urgent first. `NCOER for SPC Able, Synthetic` is Past thru, 5 days
@@ -139,9 +133,11 @@ records do not add to the expired/orange attention count. Do not silently redefi
    (a seeded completion) but not Paperwork, so its Stalled row reads `2 of 3`. The retired completed step must not alter
    progress. Reload and read again.
 2. **Separate response/readiness proof.** Preserve the ordinary authenticated Dashboard page-data response and compare
-   its source IDs with the seed/readbacks. Training statistics contain 12 Person/type cells (four active People × three
-   types): five applicable required cells, with one current, two expired, one orange warning and one missing, plus seven
-   not-required cells. The optional type does not add a required cell, and a lapsed or expiring record of it, or of a type not applicable to the Person, adds no Person to the currency counts, Expired or Due soon, though that Person's record still shows it expired. Critical Tasks has seven applicable Person/task
+   its source IDs with the seed/readbacks. Check the Training summary's requirement totals against the table
+   and the unfiltered Training report for the same scope and day. The summary omits raw statistics and Soldier status
+   totals. Optional, exempt and inapplicable records contribute nothing to readiness, Expired or Due soon, even when
+   the Person's own record shows an expiration.
+   Critical Tasks has seven applicable Person/task
    cells (the general task for four People, the 68W task for three), with Able's one current completion, so readiness
    (rounded down) is 14%. Alpha has four applicable cells and one current, 25%. Rating entries carry the entry ID, rated
    Person ID, evaluation type, end date and workflow step, plus `ratedPersonName` (rank and name) only under
@@ -174,18 +170,17 @@ records do not add to the expired/orange attention count. Do not silently redefi
    switcher to enter B before releasing A; capture B's facts, release/restore and confirm A never repopulates B. Reload
    B, return visibly to A and confirm each Organization's counts. If navigation or the page hook prevents that sequence,
    record the attempted path and limitation rather than crediting a different Calendar hold.
-7. **Currency beyond the detail cap and yellow warnings.** First capture the Training column and the Strength band's
-   by-group strip separately: the column reads `Alpha is lowest at 0%` (Bravo is also 0%), while the strip reads
-   `ALPHA 2/2`. Then run `$V seed dashboard-currency` once. Its 12 required A types add 23 expired records (Able has 12,
-   Baker 11), all older than the two existing expired records. Nothing caps `dueSoonByType`, so Unassigned's orange record and
-   Loss's yellow one still appear in it and in Needs you's Due soon rows. Unassigned and Loss now miss the added types, so the column reads 0% with
-   `2 Soldiers expired and 2 missing training.` Loss has a yellow completion on one added type. A's record statistics
-   are 25 expired, one orange and one yellow; the Training column names `Alpha is lowest at 0%`. The B rows supply one
-   Foreign yellow completion at +45 days with yellow/orange windows 60/30 and a current Foreign Private Training record:
-   B has zero expired/orange/missing People and reads `100%` and `Everyone is current.` Preserve ordinary page-data
-   statistics, the `expiredByType` and `dueSoonByType` IDs and complete Group counts separately from native column observations. Reload A/B and
-   repeat Alpha-only and empty-scope reads; Alpha reads 0% with `1 Soldier expired and 1 missing training.`, empty
-   settles at `—` with `No Soldiers in scope.` `clean-seeds` removes both journaled cohorts.
+7. **Both warning windows and large counts.** First capture Training's lowest Group (Bravo at 0%) and the
+   Strength band's `ALPHA 2/2` separately. Run `$V seed dashboard-currency` once. The 12 new required types in A
+   add 48 requirements, with 23 expired (Able 12, Baker 11), one yellow (Loss at +45 days) and 24 missing.
+   Confirm the following after reload and preserve the summary's Group counts and the IDs in `expiredByType` and
+   `dueSoonByType` alongside the visible results.
+   - A reads `5%` with 3 current, 25 missing and 25 expired. The note reads `2 requirements due soon across 2 Soldiers.`
+     Both Loss and Unassigned appear in Needs you. Bravo remains lowest (0/13).
+   - Alpha alone reads `7%` (2/27), with only Loss due soon and no Group comparison. Empty scope still shows
+     `—` and `No Soldiers in scope.`
+   - In B, Foreign Private Training is current and the new requirement expires in 45 days (yellow). Confirm
+     `100%` (2/2) alongside `1 requirement due soon across 1 Soldier.`
 
 8. **Independent server sources.** Before a visible Dashboard navigation from Calendar, arm
    `$V server-source arm TABLE hold 1 120000` for each of `personnel_onboardings`, `rating_scheme_entries`,
@@ -399,13 +394,14 @@ Each column has a title, a big figure, a bar and a note, then a link to its owni
 amber for warning and red only for the worst. Columns share the width equally and close ranks when a section contributes
 none. From 640 to 1023 they wrap two to a row; below 640 they stack.
 
-- **Training** is Person-based currency: a Person with any expired, orange or missing applicable required record is not
-  current. The figure reads `N% of Soldiers current`, rounded down so it never shows the goal before the exact share
-  reaches it, and takes the same goal-relative color as Training reports'
-  Hot-spot grid, from the unit's Training readiness goal (default 90%): green at the goal, amber within 20 points below
-  it, red further down. The bar splits current, expiring (orange only), missing training and expired People, each
-  Person once in the worst of expired, missing and expiring. The note names the lowest Group when two or more Groups
-  have People and that Group is below 100%, and always ends `Goal 90%. Missing required training, or training expired or in its Expiring window, makes a Soldier not current. Exempt training doesn't count.` with the unit's goal.
+- **Training** shows the percentage of applicable required training that is current, rounded down as in Training
+  Reports. The bar splits requirements into current, missing and expired. Both yellow and orange warnings stay
+  current. Count each due-soon requirement in the separate note and count its Soldier once across all such
+  requirements. Skip optional, exempt and inapplicable training. With Soldiers but no applicable requirements,
+  show `—`. With no Soldiers, show `—` and `No Soldiers in scope.` The figure uses the unit's Training goal
+  (default 90%), green at or above goal, amber within 20 points below it and red further down. Compare only visible
+  top-level Groups with applicable requirements, rolling each subgroup into its parent. Show the lowest Group
+  only when at least two qualify.
 - **Critical tasks** shows the summary's overall readiness as `N%` ready, with the 30-day change in points. The bar
   splits the People with an applicable task into three disjoint shares: below the 70% threshold (red), at or above it
   with a task lapsing soon (amber), and ready (green). The note gives the People below the threshold and the tasks
@@ -419,13 +415,12 @@ none. From 640 to 1023 they wrap two to a row; below 640 they stack.
 
 Worked examples from `$V seed dashboard` on A:
 
-- `dashboardView` has four columns. Training reads `0%` in red with 0 current, 1 expiring, 1 missing training and 2
-  expired, and `2 Soldiers expired, 1 missing training and 1 expiring. Alpha is lowest at 0%.` followed by the goal
-  sentence (`Goal 90%. Missing required training ...`). Critical tasks reads
+- `dashboardView` has four columns. Training reads `40%` in red with 2 current, 1 missing and 2 expired,
+  `1 requirement due soon across 1 Soldier.` and `Bravo is lowest at 0%.` Critical tasks reads
   `14%` ready with all four People below the threshold (`4 of 4 Soldiers below the 70% threshold`). Evaluations reads
   `1` past thru with `1 more thru in 30 days and 1 in 31 to 60. 1 current.` Arriving and leaving reads `1` with the
   Loss Person's ETS by name and `1 Soldier in onboarding.`
-- `dashboardScoped` reads Training `0%` with `1 Soldier expired and 1 missing training.`, Critical tasks `25%` with
+- `dashboardScoped` reads Training `33%` with no due-soon records or Group comparison, Critical tasks `25%` with
   `2 of 2 Soldiers below the 70% threshold`, and Evaluations `1` with `None thru within 60 days. 1 current.`
 - `dashboardNone` has only Arriving and leaving. Without Training, Critical Tasks or rating access the other three
   columns are absent, not empty, and the page data carries no Critical Tasks summary.
@@ -458,8 +453,8 @@ skeleton that fills with the form when `GET api/calendar-taskings/choices` answe
 load: Training record reads the Person's records on `Continue` and Start onboarding reads templates and ranks
 (`GET api/onboarding/start-options`) as it opens.
 
-On the plain fixture as `orgOwner`, Bottom line reads `2`, `of 3` with Baker out, Training reads `0%` current with
-`3 Soldiers missing training.` and Arriving and leaving reads `No one in onboarding.`
+On the plain fixture as `orgOwner`, Bottom line reads `2`, `of 3` with Baker out, Training reads `25%` with
+1 current and 3 missing requirements, and Arriving and leaving reads `No one in onboarding.`
 
 1. **Visibility.** `orgOwner` sees all four with Tasking filled. `dashboardView` sees no entry and no label.
    `calendarOperate` sees Status and a filled Tasking, `calendarScoped` Status, `rosterManager` only Training record and
@@ -470,12 +465,12 @@ On the plain fixture as `orgOwner`, Bottom line reads `2`, `of 3` with Baker out
    `$V network arm-fail PAGE availability` and choose `Add Status`: the `Could not save status. Try again.` toast
    appears, the dialog stays open and Bottom line is unchanged. Restore and save. Bottom line drops by one at once and
    the dialog lists the entry under `Current Status`, as on Calendar. Reload and read again.
-3. **Training record.** Pick a Person and a type. Arm `$V network arm-hold PAGE personnel-trainings` and choose
+3. **Training record.** Pick Able and Verification Required Training. Arm `$V network arm-hold PAGE personnel-trainings` and choose
    `Continue`: the fields disable and `Continue` spins until `network release`. For the Person's current record, set an
    old completion date so `STATUS` reads `Expired`. Arm `arm-fail` on the same family and choose `Save`:
    `Training record was not saved` shows inline. Restore and save. The dialog closes, one `GET api/dashboard/summary`
-   refreshes the summary without another workspace bootstrap, Training stays `0%` with
-   `1 Soldier expired and 2 missing training.` Reload and read again. To fail that refresh, arm
+   refreshes the summary without another workspace bootstrap. Training drops to `0%` with
+   1 expired and 3 missing requirements. Reload and read again. To fail that refresh, arm
    `$V server-source arm personnel_trainings fail-hard 2` before `Save`; the save's own read is the first match. The
    save returns 200 and `GET api/dashboard/summary` returns 500. Training keeps the values it showed before the save,
    with no alert and no `Loading Dashboard`. Restore, reload, and the saved record counts.
@@ -486,7 +481,7 @@ On the plain fixture as `orgOwner`, Bottom line reads `2`, `of 3` with Baker out
    completed Training. Arm `arm-fail PAGE onboarding` and choose
    `Start onboarding for 1 person`: `Onboarding not started` shows inline. Restore and start. Arriving and leaving counts the new
    packet at once (`1 Soldier in onboarding.` on the plain fixture, `2 Soldiers in onboarding.` after `seed dashboard`).
-   One `GET api/dashboard/summary` refreshes Training currency for the updated population. The returned completion stays
+   One `GET api/dashboard/summary` refreshes Training readiness for the updated population. The returned completion stays
    visible while that read is pending and after a stale summary; a failed refresh keeps the last values. Reload and read
    again.
 5. **Tasking.** Arm `$V network arm-hold PAGE calendar-taskings/choices` and open Tasking: one sheet slides in with the

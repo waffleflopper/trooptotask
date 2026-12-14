@@ -79,7 +79,7 @@ async function loadBriefingSource(
 	if (!organization) fail(404, 'Unit not found');
 
 	const view = views.find((candidate) => candidate.id === request.viewId) ?? null;
-	const columns = filterColumnsByView(types, view).filter((type) => !type.isOptional);
+	const columns = filterColumnsByView(types, view).filter((type) => !type.archivedAt && !type.isOptional);
 	const tree = buildGroupTree(groups);
 	const picked = request.groupId ? tree.node(request.groupId) : undefined;
 	const group = picked?.level === 0 ? picked : null;

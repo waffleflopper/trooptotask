@@ -2,7 +2,7 @@ import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
 import { createClient } from '@supabase/supabase-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchCriticalTasksDashboardSummary } from '$features/critical-tasks/index.server';
-import { fetchDashboardSummary } from '$features/dashboard/index.server';
+import { fetchDashboardSummary, refreshDashboardSummary } from '$features/dashboard/index.server';
 import type { DashboardBootstrap } from '$features/dashboard/contracts';
 import { createTestContext } from './testContext.test-support';
 import { createRequestDashboardSummaryContext } from './dashboardRequestContexts.server';
@@ -10,7 +10,11 @@ import { createRequestDashboardSummaryContext } from './dashboardRequestContexts
 const { getAdminClient } = vi.hoisted(() => ({ getAdminClient: vi.fn() }));
 vi.mock('$lib/server/supabase', () => ({ getAdminClient }));
 
-function request(groupIds: string[] = ['group-alpha'], criticalTasks: 'view' | 'none' = 'view') {
+function request(
+	groupIds: string[] = ['group-alpha'],
+	criticalTasks: 'view' | 'none' = 'view',
+	training: 'view' | 'none' = 'none'
+) {
 	const ctx = createTestContext({
 		auth: {
 			role: 'member',
@@ -19,7 +23,7 @@ function request(groupIds: string[] = ['group-alpha'], criticalTasks: 'view' | '
 			capabilityMap: {
 				calendar: 'none',
 				personnel: 'none',
-				training: 'none',
+				training,
 				criticalTasks,
 				onboarding: 'none',
 				ratingScheme: 'none'
@@ -105,6 +109,26 @@ function request(groupIds: string[] = ['group-alpha'], criticalTasks: 'view' | '
 					expect(url.searchParams.has('group_id')).toBe(false);
 					return Response.json(await ctx.rawStore.findMany('groups', ctx.auth.orgId));
 				}
+				if (url.pathname === '/rest/v1/training_types') {
+					return Response.json([
+						{
+							id: 'cpr',
+							name: 'CPR',
+							expiration_months: null,
+							applies_to_roles: [],
+							applies_to_mos: [],
+							applies_to_ranks: [],
+							excluded_roles: [],
+							excluded_mos: [],
+							excluded_ranks: [],
+							archived_at: null
+						}
+					]);
+				}
+				if (url.pathname === '/rest/v1/personnel_trainings') {
+					expect(url.searchParams.get('personnel_id')).toBe('in.(person-alpha)');
+					return Response.json([], { headers: { 'Content-Range': '*/0' } });
+				}
 				if (url.pathname === '/rest/v1/personnel_ict_completions') {
 					expect(url.searchParams.get('organization_id')).toBe(`eq.${ctx.auth.orgId}`);
 					expect(url.searchParams.get('personnel_id')).toBe('in.(person-alpha)');
@@ -142,6 +166,17 @@ describe('Dashboard request composition', () => {
 			ictlSummary: { readyCount: 1, applicableCount: 1, overallReadinessPercent: 100 },
 			onboardingTrainingCompletions: []
 		});
+	});
+
+	it('counts scoped Training requirements on load and refresh without Personnel access', async () => {
+		const ctx = createRequestDashboardSummaryContext(request(['group-alpha'], 'none', 'view'));
+		const trainingTypes = await ctx.trainingCatalog.listTypes();
+		const bootstrap = Promise.resolve({ personnel: [], trainingTypes, activeOnboardings: [] });
+		const expected = {
+			trainingSummary: { missing: 1, byGroup: [{ groupId: 'group-alpha', applicable: 1, current: 0 }] }
+		};
+		await expect(fetchDashboardSummary(ctx, bootstrap, '2026-03-20', 'UTC')).resolves.toMatchObject(expected);
+		await expect(refreshDashboardSummary(ctx, '2026-03-20', 'UTC')).resolves.toMatchObject(expected);
 	});
 
 	it('settles an empty Group scope without acquiring the privileged roster client', async () => {

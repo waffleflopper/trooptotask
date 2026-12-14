@@ -56,7 +56,7 @@ definitions.
 - `catalog-months`: a type's `Good for` months decide every completion's expiry when read, so changing them moves
   every existing completion of that type at once. Only a `Date on the card` type keeps a stored expiry.
 - `catalog-archive`: `Archive type` in the type sheet is the cleanup for a type with records. Its records stay. The type
-  leaves the matrix columns, saved view pickers, record pickers and readiness counts, and still shows on reports. A
+  leaves the matrix columns, saved view pickers, record pickers, readiness counts and Training reports. A
   collapsed `ARCHIVED N` section on Manage Types lists archived types with `N RECORDS`, `Restore <name>` and
   `Delete <name>` only at 0 records. The server refuses a delete of a type with records (`409`). Only an
   Organization-wide configurator sees the section or can archive, restore or delete.
@@ -206,8 +206,8 @@ ago` and `40d left`.
    must show the edited name/order on that same ID. Delete only the temporary view. This existing-view edit is distinct
    from new-view creation.
 
-5. **Retained lookups:** As `rosterViewer`, inspect the Organization Dashboard Training projection and record what it
-   actually shows; its current percentage does not include missing completions. As `trainingOnboarding`, open
+5. **Retained lookups:** As `rosterViewer`, compare Dashboard Training readiness with the unfiltered Training
+   report. Missing applicable requirements reduce both percentages. As `trainingOnboarding`, open
    `Onboarding` → `Templates` and inspect the Training Type selector in a temporary template step for the seeded
    Required/Targeted names. Remove the temporary template through the visible controls and read back its absence.
 6. **Workspace reuse and a failed source:** As `trainingConfigure` on a settled matrix, clear resource timings and visit
@@ -223,7 +223,8 @@ ago` and `40d left`.
    and `Save changes`. Choose `Archive type`: the `Archive Training Type` alertdialog says the records stay and the type leaves the
    matrix, record pickers and readiness counts. Confirm. The row leaves the list, `ARCHIVED 1` appears and opens to
    `· 1 RECORD` with `Restore` and no `Delete`. The Training matrix no longer has that column; reload keeps it
-   archived. An authenticated
+   archived. Open Reports without filters and confirm the archived type is absent from the grid and type filter.
+   Check that Ready today counts only the remaining requirements. An authenticated
    `PUT /org/<orgA>/api/training-types/archive` as `trainingView` must return `403`, as must `GET .../usage`, and the
    view-only page shows no Archived section. Arm `$V network arm-fail $PAGE training-types/usage`, archive the type and
    open `ARCHIVED`: the alert `Could not load how many records each type has. Restore still works.` shows with

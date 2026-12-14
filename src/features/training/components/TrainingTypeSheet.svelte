@@ -529,7 +529,7 @@
 {#if confirmingArchive && type}
 	<ConfirmDialog
 		title="Archive Training Type"
-		message="Archive '{type.name}'? Its training records stay. It leaves the matrix, record pickers and readiness counts, and still shows on reports. You can restore it from Archived on this page."
+		message="Archive '{type.name}'? Its training records stay. It leaves the matrix, record pickers, readiness counts and Training reports. You can restore it from Archived on this page."
 		confirmLabel="Archive"
 		variant="default"
 		onConfirm={() => archiveType(type)}

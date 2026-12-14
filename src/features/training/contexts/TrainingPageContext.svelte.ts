@@ -9,7 +9,6 @@ import { trainingViewsStore } from '$features/training/stores/trainingViews.svel
 import { personnelTrainingsStore } from '$features/training/stores/personnelTrainings.svelte';
 import { trainingRankCatalogStore } from '$features/training/stores/rankCatalog.svelte';
 import { rosterStore } from '$features/personnel';
-import { getTrainingStats } from '$features/training/utils/trainingStatus';
 import { groupsStore } from '$features/personnel';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { rejectedRequestMessage } from '$lib/stores/core';
@@ -215,10 +214,6 @@ export class TrainingPageContext {
 
 		optionsByValue.delete('');
 		return [...orderedOptions, ...optionsByValue.values()];
-	}
-
-	get stats() {
-		return getTrainingStats(this.filteredPersonnel, trainingTypesStore.active, personnelTrainingsStore.items);
 	}
 
 	toggleGroup(group: string): void {

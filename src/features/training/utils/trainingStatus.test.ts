@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
 	calculateExpirationDate,
 	getDelinquentTrainings,
-	getTrainingStats,
 	getTrainingStatus,
 	trainingExpirationDate
 } from './trainingStatus';
@@ -225,22 +224,6 @@ describe('getTrainingStatus adapter', () => {
 			const info = getTrainingStatus(dated('60'), baseType(), basePerson(), AS_OF);
 			expect(info.status).toBe('warning-yellow');
 		});
-	});
-});
-
-describe('getTrainingStats', () => {
-	it('buckets statuses across personnel and types', () => {
-		const personnel = [basePerson({ id: 'p1' }), basePerson({ id: 'p2' })];
-		const type = baseType();
-		const trainings: PersonnelTraining[] = [
-			baseTraining({ id: 'a', personnelId: 'p1', completionDate: COMPLETED_EXPIRING_IN['90'] }),
-			baseTraining({ id: 'b', personnelId: 'p2', completionDate: COMPLETED_EXPIRING_IN['-5'] })
-		];
-
-		const stats = getTrainingStats(personnel, [type], trainings, undefined, AS_OF);
-		expect(stats.total).toBe(2);
-		expect(stats.current).toBe(1);
-		expect(stats.expired).toBe(1);
 	});
 });
 

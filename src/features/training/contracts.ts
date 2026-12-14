@@ -12,8 +12,7 @@ import type {
 } from './training.types';
 import type { Personnel } from '$features/personnel/contracts';
 import type { RankCatalogEntry, Group } from '$features/personnel/contracts';
-import type { TrainingStats } from './utils/trainingStatus';
-import type { TrainingDueSoon } from './utils/dueSoon';
+import type { TrainingSummary } from './utils/trainingSummary';
 import type { BriefingScope, TrainingBriefing } from './utils/trainingBriefing.types';
 export {
 	DEFAULT_BRIEFING_DETAIL_PAGE_SIZE,
@@ -47,13 +46,12 @@ export type {
 export const DEFAULT_TRAINING_TYPE_COLOR = '#6b7280';
 export { isTrainingApplicable } from './utils/applicability';
 export { trainingExpirationDate } from './utils/trainingStatus';
-export { bandFor as trainingReadinessBand } from './utils/trainingBriefing';
+export { dashboardTrainingReadiness, type TrainingSummary, type ExpiredTrainingType } from './utils/trainingSummary';
 export type {
 	PersonnelTrainingItem,
 	PersonnelTrainingReadiness,
 	TrainingApplicability
 } from './utils/personnelTrainingItems';
-export type { TrainingStats } from './utils/trainingStatus';
 export type { TrainingDueSoon, TrainingDueSoonPerson } from './utils/dueSoon';
 export type { RecordClassCandidate, RecordClassGroupFilter } from './utils/recordClassCandidates';
 export type {
@@ -112,25 +110,6 @@ export interface TrainingOnboardingReferencesPort {
 		personnelIds: string[],
 		trainingTypeIds: string[]
 	): Promise<Map<string, Set<string>>>;
-}
-
-export interface ExpiredTrainingType {
-	trainingTypeId: string;
-	personnelIds: string[];
-	maxDaysLate: number;
-}
-
-export interface TrainingSummary {
-	stats: TrainingStats;
-	expiredByType: ExpiredTrainingType[];
-	dueSoonByType: TrainingDueSoon[];
-	expiredPersonnelCount: number;
-	missingPersonnelCount: number;
-	groupDelinquencies: Array<{
-		groupId: string | null;
-		expiredPersonnelCount: number;
-		delinquentPersonnelCount: number;
-	}>;
 }
 
 export interface DashboardTrainingSummary {

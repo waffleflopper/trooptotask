@@ -102,7 +102,8 @@ function seedUnit(store: Store) {
 	store.seed('training_types', [
 		trainingType('cpr', 'CPR', 0),
 		trainingType('bls', 'BLS', 1),
-		trainingType('opt', 'Optional', 2, { is_optional: true })
+		trainingType('opt', 'Optional', 2, { is_optional: true }),
+		trainingType('retired', 'Retired requirement', 3, { archived_at: '2026-01-01' })
 	]);
 	store.seed('training_views', [
 		{ id: 'medical', organization_id: ORG, name: 'Medical', column_ids: ['bls', 'cpr', 'opt'] }

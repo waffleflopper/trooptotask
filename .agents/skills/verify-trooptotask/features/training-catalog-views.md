@@ -223,7 +223,8 @@ ago` and `40d left`.
    and `Save changes`. Choose `Archive type`: the `Archive Training Type` alertdialog says the records stay and the type leaves the
    matrix, record pickers and readiness counts. Confirm. The row leaves the list, `ARCHIVED 1` appears and opens to
    `· 1 RECORD` with `Restore` and no `Delete`. The Training matrix no longer has that column; reload keeps it
-   archived. An authenticated
+   archived. Open Reports without filters and confirm the archived type is absent from the grid and type filter.
+   Check that Ready today counts only the remaining requirements. An authenticated
    `PUT /org/<orgA>/api/training-types/archive` as `trainingView` must return `403`, as must `GET .../usage`, and the
    view-only page shows no Archived section. Arm `$V network arm-fail $PAGE training-types/usage`, archive the type and
    open `ARCHIVED`: the alert `Could not load how many records each type has. Restore still works.` shows with

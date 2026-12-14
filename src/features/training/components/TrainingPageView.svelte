@@ -132,6 +132,7 @@
 		}
 	}
 
+	$effect.pre(() => ctx.dropDeletedSelections());
 	$effect(() => ctx.syncGroupParam());
 
 	const activeView = $derived(ctx.selectedViewId ? (trainingViewsStore.getById(ctx.selectedViewId) ?? null) : null);

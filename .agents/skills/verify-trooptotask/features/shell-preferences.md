@@ -62,6 +62,8 @@ before the next page arrives, and their Calendar and Training choices persist fo
   closes the palette. A member who cannot see Personnel gets neither the button nor the shortcut.
 - `training-preferences`: Group, saved View, matrix mode and Display choices update loaded data immediately;
   preference-only saves cause no Training workspace request or loading reset.
+- `deleted-selection`: a saved Group or View that someone else deleted is cleared on the next visit and the full matrix
+  opens.
 - `pending-preferences`: edits within the debounce window and while an earlier save is held preserve the latest
   Group/View after settlement, navigation and full reload.
 - `concurrent-preferences`: separate requests for the same user/Organization preserve disjoint fields, including initial
@@ -318,6 +320,13 @@ Restore every control before reload or cleanup. Restore original preferences wit
     the bar goes. Repeat collapsed (Toggle Sidebar) and at 390x844 from the drawer. The drawer preloads Dashboard's data
     when it opens, so arm the hold before opening it, or the click has nothing to wait for. Native `emulate` network
     throttling is refused while the worker blocks outside requests, which is why the hold stands in for a slow link.
+20. **Saved filter deleted by someone else.** As `trainingSwitch` on Training, choose the Focus View in
+    `Training view filter`. As `trainingConfigure`, delete that view through More's `Manage views`. Reload
+    `trainingSwitch`: the matrix opens on `All trainings`, with no `500` page and no console error, and
+    `$V preferences trainingSwitch orgA` reads `selectedViewId` null. Repeat with `Training group filter`: as `manager`,
+    add a Group in `Manage Groups`, choose it as `trainingSwitch`, delete it as `manager`, then open Training from the
+    Dashboard. The filter reads `Group: All`, every row shows and `selectedGroupId` is null. `restart` the worker before
+    another recipe needs the seeded view.
 
 ### Update notice
 

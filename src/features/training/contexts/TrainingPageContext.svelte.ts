@@ -72,7 +72,6 @@ export class TrainingPageContext {
 	readonly #org: TrainingPageAccess;
 	readonly #submitRemovalRequest: TrainingRemovalRequest;
 	readonly #savePreferences: (patch: TrainingPreferencesPatch) => void;
-	#hydratedSelectionFingerprint: string | null = null;
 	#savedGroupId = '';
 	#writingGroupParam = false;
 	readonly #deletingViewIds = new SvelteSet<string>();
@@ -152,12 +151,10 @@ export class TrainingPageContext {
 	}
 
 	get personnel(): Personnel[] {
-		this.reconcileHydratedSelections();
 		return this.trainingRosterView().flatPersonnel;
 	}
 
 	get groups(): Group[] {
-		this.reconcileHydratedSelections();
 		return groupsStore.orgId === this.orgId ? groupsStore.items : [];
 	}
 
@@ -168,7 +165,6 @@ export class TrainingPageContext {
 	}
 
 	get savedViewIds(): Set<string> {
-		this.reconcileHydratedSelections();
 		return new SvelteSet(trainingViewsStore.items.map((view) => view.id));
 	}
 
@@ -177,7 +173,6 @@ export class TrainingPageContext {
 	}
 
 	get basePersonnel(): Personnel[] {
-		this.reconcileHydratedSelections();
 		return this.trainingRosterView({ groupFilter: this.selectedGroupId || undefined }).flatPersonnel;
 	}
 
@@ -306,6 +301,32 @@ export class TrainingPageContext {
 			}
 		});
 		this.#writeGroupParam(this.selectedGroupId);
+	}
+
+	dropDeletedSelections(): void {
+		if (this.#disposed || !this.workspaceReady) return;
+		const groupsLoaded = groupsStore.orgId === this.orgId && rosterStore.orgId === this.orgId;
+		const groupGone = groupsLoaded && this.selectedGroupId !== '' && !this.isValidGroupId(this.selectedGroupId);
+		const viewGone =
+			trainingViewsStore.orgId === this.orgId &&
+			this.selectedViewId !== null &&
+			!this.#deletingViewIds.has(this.selectedViewId) &&
+			!this.savedViewIds.has(this.selectedViewId);
+		if (!groupGone && !viewGone) return;
+
+		const patch: NonNullable<TrainingPreferencesPatch['training']> = {};
+		if (groupGone) {
+			if (this.selectedGroupId === this.#savedGroupId) {
+				this.#savedGroupId = '';
+				patch.selectedGroupId = null;
+			}
+			this.selectedGroupId = '';
+		}
+		if (viewGone) {
+			this.selectedViewId = null;
+			patch.selectedViewId = null;
+		}
+		if (Object.keys(patch).length > 0) untrack(() => this.#savePreferences({ training: patch }));
 	}
 
 	syncGroupParam(): void {
@@ -503,66 +524,12 @@ export class TrainingPageContext {
 		};
 	}
 
-	private reconcileHydratedSelections(): void {
-		const fingerprint = this.getHydratedSelectionFingerprint();
-		if (this.#hydratedSelectionFingerprint === fingerprint) {
-			return;
-		}
-
-		const groupsLoaded = this.workspaceReady && groupsStore.orgId === this.orgId;
-		const rosterLoaded = this.workspaceReady && rosterStore.orgId === this.orgId;
-		const viewsLoaded = this.workspaceReady && trainingViewsStore.orgId === this.orgId;
-
-		const patch: NonNullable<TrainingPreferencesPatch['training']> = {};
-
-		if (groupsLoaded && rosterLoaded && this.selectedGroupId && !this.isValidGroupId(this.selectedGroupId)) {
-			if (this.selectedGroupId === this.#savedGroupId) {
-				this.#savedGroupId = '';
-				patch.selectedGroupId = null;
-			}
-			this.selectedGroupId = '';
-		}
-
-		if (
-			viewsLoaded &&
-			this.selectedViewId &&
-			!this.#deletingViewIds.has(this.selectedViewId) &&
-			!trainingViewsStore.items.some((view) => view.id === this.selectedViewId)
-		) {
-			this.selectedViewId = null;
-			patch.selectedViewId = null;
-		}
-
-		if (Object.keys(patch).length > 0) {
-			this.#savePreferences({ training: patch });
-		}
-
-		this.#hydratedSelectionFingerprint = this.getHydratedSelectionFingerprint();
-	}
-
 	private isValidGroupId(groupId: string | null): boolean {
 		if (!groupId) return false;
 		if (groupsStore.orgId === this.orgId && buildGroupTree(groupsStore.items).node(groupId)?.level === 0) {
 			return true;
 		}
 		return this.groupFilterOptions.some((option) => option.value === groupId);
-	}
-
-	private getHydratedSelectionFingerprint(): string {
-		const groupIds =
-			this.workspaceReady && groupsStore.orgId === this.orgId
-				? groupsStore.items.map((group) => group.id).join(',')
-				: 'pending';
-		const groupFilterValues =
-			this.workspaceReady && rosterStore.orgId === this.orgId
-				? this.groupFilterOptions.map((option) => option.value).join(',')
-				: 'pending';
-		const viewIds =
-			this.workspaceReady && trainingViewsStore.orgId === this.orgId
-				? trainingViewsStore.items.map((view) => view.id).join(',')
-				: 'pending';
-
-		return [this.orgId, this.selectedGroupId, this.selectedViewId, groupIds, groupFilterValues, viewIds].join('|');
 	}
 
 	private trainingRosterView(options: { groupFilter?: string } = {}): RosterReadModelView {

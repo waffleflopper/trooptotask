@@ -80,17 +80,19 @@
 					(result) => {
 						if (mine !== serial) return;
 						const first = shown === null;
-						if (
-							shown &&
-							(shown.replacing.personId !== result.replacing.personId ||
-								(request.assigneeId !== undefined && result.selected !== request.assigneeId))
-						) {
+						const requested = request.assigneeId;
+						const noLongerOffered =
+							requested !== undefined &&
+							requested !== outsider?.personId &&
+							!result.candidates.some((candidate) => candidate.personId === requested);
+						const changedPick = requested !== undefined && result.selected !== requested;
+						if (shown && (shown.replacing.personId !== result.replacing.personId || noLongerOffered || changedPick)) {
 							needsChoice = true;
 						}
 						shown = result;
 						status = 'ready';
-						if (request.assigneeId !== undefined && result.selected !== request.assigneeId) {
-							if (request.assigneeId === outsider?.personId) {
+						if (changedPick) {
+							if (requested === outsider?.personId) {
 								notice = `${person(outsider.personId).name} can't take this day anymore.`;
 								outsider = undefined;
 							}

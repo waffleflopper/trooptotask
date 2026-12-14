@@ -380,7 +380,9 @@ Verification Leave 14–16 Sept.` with `Back` focused and `Assign anyway`, and `
     The other month stays editable. Returning retries once, unless fresh assignments already cover the month.
     Keep the read failing and confirm the planner waits for Retry without polling or submitting another fill.
     A refused replacement re-reads the same way. A valid choice stays selected until confirmation. If the holder
-    changes, choose again before assigning. Click `Fill`
+    changes, choose again before assigning. Repeat with the suggested person now on leave and a later re-pick
+    changed by another member. After the refusal, the missing candidate must not be selected or assignable.
+    Click `Fill`
     again: the popover closes, the grid shows every pick, and `$V rows daily_assignments orgA` shows one row per pick
     with `source` `roster` and the manual day unchanged as `manual`. On Retiring, where Able sits in the Staff pool too,
     a pick on a day Able holds Staff duty reads `Skipped SPC Able (<n>). On Verification Staff Duty, count runs.` Assign

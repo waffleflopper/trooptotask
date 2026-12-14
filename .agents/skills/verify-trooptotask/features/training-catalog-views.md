@@ -56,7 +56,7 @@ definitions.
 - `catalog-months`: a type's `Good for` months decide every completion's expiry when read, so changing them moves
   every existing completion of that type at once. Only a `Date on the card` type keeps a stored expiry.
 - `catalog-archive`: `Archive type` in the type sheet is the cleanup for a type with records. Its records stay. The type
-  leaves the matrix columns, saved view pickers, record pickers and readiness counts, and still shows on reports. A
+  leaves the matrix columns, saved view pickers, record pickers, readiness counts and Training reports. A
   collapsed `ARCHIVED N` section on Manage Types lists archived types with `N RECORDS`, `Restore <name>` and
   `Delete <name>` only at 0 records. The server refuses a delete of a type with records (`409`). Only an
   Organization-wide configurator sees the section or can archive, restore or delete.

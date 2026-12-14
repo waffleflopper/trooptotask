@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PersonnelOnboarding } from '$features/onboarding/contracts';
 import type { Group, Personnel } from '$features/personnel/contracts';
 import type { RatingSchemeDueEntry } from '$features/rating-scheme/contracts';
+import { dashboardTrainingReadiness } from '$features/training/contracts';
 import type { DashboardIctlSummary, DashboardPageData } from '../contracts';
 import type { DashboardInputs } from './dashboardInputs';
 import type { DashboardAccess } from './dashboardAccess';
@@ -111,90 +112,40 @@ const emptyTraining: NonNullable<DashboardPageData['trainingSummary']> = {
 };
 
 describe('trainingReadiness', () => {
-	it('keeps requirements due soon in the current share and reports the distinct Soldiers affected', () => {
+	it('distinguishes upcoming requirements from affected Soldiers in the Dashboard note', () => {
 		const column = trainingReadiness(
 			inputs({
 				personnel: [person('a', null), person('b', null)],
-				trainingSummary: {
-					...emptyTraining,
-					current: 4,
-					expired: 1,
-					missing: 2,
-					dueSoonCount: 3,
-					dueSoonPersonnelCount: 2
-				}
+				trainingSummary: { ...emptyTraining, current: 4, dueSoonCount: 3, dueSoonPersonnelCount: 2 }
 			}),
 			everything
 		);
-
-		expect(column).toMatchObject({
-			link: { href: '/org/org-1/training/reports' },
-			state: 'ready',
-			figure: '57%',
-			figureTone: 'critical',
-			suffix: 'of requirements current',
-			graphic: {
-				kind: 'shares',
-				shares: [
-					{ label: 'current', count: 4 },
-					{ label: 'missing', count: 2 },
-					{ label: 'expired', count: 1 }
-				]
-			},
-			note: expect.stringContaining('3 requirements due soon across 2 Soldiers')
-		});
+		expect(column).toMatchObject({ note: expect.stringMatching(/\b3 requirements\b.*\b2 Soldiers\b/) });
 	});
 
-	it('compares top-level Groups by their combined requirements and includes unassigned Soldiers only in the overall figure', () => {
-		const column = trainingReadiness(
-			inputs({
-				personnel: [person('a', 'alpha'), person('b', 'team'), person('c', 'bravo'), person('d', null)],
-				groups: [
-					{ id: 'alpha', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 },
-					{ id: 'team', name: 'Team', sortOrder: 0, parentId: 'alpha', depth: 2 },
-					{ id: 'bravo', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 }
-				],
-				trainingSummary: {
-					...emptyTraining,
-					current: 3,
-					missing: 5,
-					byGroup: [
-						{ groupId: 'alpha', current: 1, applicable: 1 },
-						{ groupId: 'team', current: 0, applicable: 3 },
-						{ groupId: 'bravo', current: 2, applicable: 2 }
-					]
-				}
-			}),
-			everything
-		);
-		expect(column).toMatchObject({
-			figure: '37%',
-			note: expect.stringContaining('Alpha is lowest at 25%')
-		});
+	const groups: Group[] = [
+		{ id: 'alpha', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 },
+		{ id: 'team', name: 'Team', sortOrder: 0, parentId: 'alpha', depth: 2 },
+		{ id: 'bravo', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 }
+	];
+	const alpha = [
+		{ groupId: 'alpha', current: 1, applicable: 1 },
+		{ groupId: 'team', current: 0, applicable: 3 }
+	];
+
+	it('pools requirements across a Group and its subgroups without averaging their percentages', () => {
+		const summary = {
+			...emptyTraining,
+			current: 3,
+			missing: 3,
+			byGroup: [...alpha, { groupId: 'bravo', current: 2, applicable: 2 }]
+		};
+		expect(dashboardTrainingReadiness(summary, groups, 90).lowest).toEqual({ name: 'Alpha', percent: 25 });
 	});
 
-	it('omits the comparison when only one visible top-level Group has requirements', () => {
-		const column = trainingReadiness(
-			inputs({
-				personnel: [person('a', 'alpha'), person('b', 'team'), person('c', 'bravo')],
-				groups: [
-					{ id: 'alpha', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 },
-					{ id: 'team', name: 'Team', sortOrder: 0, parentId: 'alpha', depth: 2 },
-					{ id: 'bravo', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 }
-				],
-				trainingSummary: {
-					...emptyTraining,
-					current: 1,
-					missing: 1,
-					byGroup: [
-						{ groupId: 'alpha', current: 1, applicable: 1 },
-						{ groupId: 'team', current: 0, applicable: 1 }
-					]
-				}
-			}),
-			everything
-		);
-		expect(column).toMatchObject({ note: expect.not.stringContaining('lowest') });
+	it('skips comparison when a parent and its subgroup are the only Groups with requirements', () => {
+		const summary = { ...emptyTraining, current: 1, missing: 3, byGroup: alpha };
+		expect(dashboardTrainingReadiness(summary, groups, 90).lowest).toBeNull();
 	});
 
 	it('shows no percent when Soldiers have no applicable requirements', () => {

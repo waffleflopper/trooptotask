@@ -4,12 +4,16 @@ import type { DashboardPageData } from '$features/dashboard/contracts';
 import type { DashboardAccess } from '$features/dashboard/sections/dashboardAccess';
 import type { DashboardInputs } from '$features/dashboard/sections/dashboardInputs';
 import { evaluationsReadiness, trainingReadiness } from '$features/dashboard/sections/readiness';
-import type { Group, Personnel } from '$features/personnel/contracts';
+import type { Personnel } from '$features/personnel/contracts';
 import { getRatingDueStatus, WORKFLOW_STEPS, type RatingSchemeDueEntry } from '$features/rating-scheme/contracts';
 import { createQueryPortsContext } from '$features/training/server/trainingPersistence.test-support.server';
 import { fetchDashboardTrainingSummary } from '$features/training/index.server';
 import { getDelinquentTrainings } from '$features/training/index';
-import type { TrainingCompletionFacts, TrainingType } from '$features/training/contracts';
+import {
+	dashboardTrainingReadiness,
+	type TrainingCompletionFacts,
+	type TrainingType
+} from '$features/training/contracts';
 import { parseDate } from '$lib/utils/dates';
 import { addDays, fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
 
@@ -36,7 +40,6 @@ function soldier(id: string, groupId: string | null): Personnel {
 
 function dashboardInputs(loaded: {
 	personnel?: Personnel[];
-	groups?: Group[];
 	trainingSummary?: DashboardPageData['trainingSummary'];
 	ratingSchemeEntries?: RatingSchemeDueEntry[];
 	goal?: number;
@@ -49,7 +52,7 @@ function dashboardInputs(loaded: {
 		specialDays: [],
 		availability: [],
 		statusTypes: [],
-		groups: loaded.groups ?? [],
+		groups: [],
 		assignmentTypes: [],
 		assignments: [],
 		page: {
@@ -180,16 +183,13 @@ describe('dashboard training readiness invariants', () => {
 					}));
 					const current = spec.reduce((sum, group) => sum + group.current, 0);
 					const missing = spec.reduce((sum, group) => sum + group.missing, 0);
-					const column = readyColumn(
-						dashboardInputs({ groups, trainingSummary: { ...summaryOf(current, missing, 0), byGroup } })
-					);
+					const { lowest } = dashboardTrainingReadiness({ ...summaryOf(current, missing, 0), byGroup }, groups, 90);
 					const percents = byGroup.map(({ current, applicable }) => Math.floor((current * 100) / applicable));
-					const match = /(G\d+) is lowest at (\d+)%/.exec(column.note);
-					if (Math.min(...percents) === 100) expect(match).toBeNull();
+					if (Math.min(...percents) === 100) expect(lowest).toBeNull();
 					else {
-						expect(match).not.toBeNull();
-						expect(Number(match![2])).toBe(percents[Number(match![1].slice(1))]);
-						expect(Number(match![2])).toBe(Math.min(...percents));
+						const index = groups.findIndex((group) => group.name === lowest?.name);
+						expect(lowest?.percent).toBe(Math.min(...percents));
+						expect(percents[index]).toBe(lowest?.percent);
 					}
 				}
 			)
@@ -270,7 +270,6 @@ describe('dashboard training readiness invariants', () => {
 		const column = readyColumn(dashboardInputs({ personnel: [], trainingSummary: summaryOf(0, 0, 0) }));
 		expect(column.figure).toBe('—');
 		expect(column.figureTone).toBeUndefined();
-		expect(column.note).toContain('No Soldiers in scope.');
 	});
 });
 

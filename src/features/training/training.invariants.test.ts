@@ -5,9 +5,9 @@ import type { PersonnelTraining, TrainingStatus, TrainingType } from '$features/
 import {
 	calculateExpirationDate,
 	getDelinquentTrainings,
-	getTrainingStats,
 	getTrainingStatus
 } from '$features/training/utils/trainingStatus';
+import { buildTrainingSummary } from '$features/training/utils/trainingSummary';
 import { dueSoonByType } from '$features/training/utils/dueSoon';
 import { renewalTimeline } from '$features/training/utils/trainingRenewalTimeline';
 import { buildTrainingBriefing, summarizeTrainingReadiness } from '$features/training/utils/trainingBriefing';
@@ -315,37 +315,12 @@ const rosterArbitrary = fc
 	}));
 
 describe('training aggregate invariants', () => {
-	it('the delinquent list and the stats agree on every delinquent count', () => {
-		fc.assert(
-			fc.property(rosterArbitrary, ({ personnel, types, records, asOf }) => {
-				const stats = getTrainingStats(personnel, types, records, undefined, asOf);
-				const delinquent = getDelinquentTrainings(personnel, types, records, { asOf });
-				const count = (status: TrainingStatus) => delinquent.filter((d) => d.statusInfo.status === status).length;
-				expect(count('expired')).toBe(stats.expired);
-				expect(count('warning-orange')).toBe(stats.warningOrange);
-				expect(count('warning-yellow')).toBe(stats.warningYellow);
-				expect(count('not-completed')).toBe(stats.notCompleted);
-				expect(stats.total).toBe(personnel.length * types.length);
-				expect(
-					stats.current +
-						stats.warningYellow +
-						stats.warningOrange +
-						stats.expired +
-						stats.notCompleted +
-						stats.notRequired
-				).toBe(stats.total);
-			}),
-			{ numRuns: 400 }
-		);
-	});
-
 	it('due soon lists exactly the warning cells, each with days left inside its window, soonest first', () => {
 		fc.assert(
 			fc.property(rosterArbitrary, ({ personnel, types, records, asOf }) => {
-				const stats = getTrainingStats(personnel, types, records, undefined, asOf);
+				const summary = buildTrainingSummary(records, personnel, types, asOf);
 				const groups = dueSoonByType(personnel, types, records, asOf);
-				const people = groups.flatMap((group) => group.people);
-				expect(people.length).toBe(stats.warningOrange + stats.warningYellow);
+				expect(summary.dueSoonByType).toEqual(groups);
 				for (const group of groups) {
 					const type = types.find((t) => t.id === group.trainingTypeId)!;
 					expect(group.people.length).toBeGreaterThan(0);
@@ -378,6 +353,9 @@ describe('training aggregate invariants', () => {
 						horizonDays: horizon,
 						goalPercent
 					});
+					const dashboard = buildTrainingSummary(records, personnel, types, asOf);
+					expect(dashboard.current).toBe(summary.today.ready);
+					expect(dashboard.current + dashboard.expired + dashboard.missing).toBe(summary.today.applicable);
 					expect(summary.today.ready).toBeLessThanOrEqual(summary.today.applicable);
 					expect(summary.horizon.ready).toBeLessThanOrEqual(summary.today.ready);
 					expect(summary.expired + summary.notRecorded).toBe(summary.today.applicable - summary.today.ready);
@@ -424,19 +402,6 @@ describe('training aggregate invariants', () => {
 				}
 			}
 		}
-	});
-
-	it('an exempt cell counts in total and in not-required', () => {
-		const type = trainingType({ canBeExempted: true, exemptPersonnelIds: ['p1'] });
-		expect(getTrainingStats([person], [type], [], undefined, '2026-01-01')).toEqual({
-			current: 0,
-			warningYellow: 0,
-			warningOrange: 0,
-			expired: 0,
-			notCompleted: 0,
-			notRequired: 1,
-			total: 1
-		});
 	});
 
 	it('7 of 8 requirements ready shows 87% and is in the near band of an 88 goal', () => {
@@ -515,10 +480,7 @@ describe('training aggregate invariants', () => {
 			});
 			expect(getTrainingStatus(records[0], type, person, '2026-01-01').status).toBe('expired');
 			expect(getDelinquentTrainings([person], [type], records, { asOf: '2026-01-01' })).toEqual([]);
-			expect(getTrainingStats([person], [type], records, undefined, '2026-01-01')).toMatchObject({
-				expired: 0,
-				notRequired: 1
-			});
+			expect(buildTrainingSummary(records, [person], [type], '2026-01-01').expired).toBe(0);
 			expect(readiness.items).toEqual([]);
 			expect(briefing.today).toEqual({ ready: 0, applicable: 0, percent: null, band: 'none' });
 		}

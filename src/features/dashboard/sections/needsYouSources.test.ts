@@ -189,20 +189,14 @@ function inputs(loaded: Loaded): DashboardInputs {
 				loaded.expiredByType === null
 					? null
 					: {
-							stats: {
-								current: 0,
-								warningYellow: 0,
-								warningOrange: 0,
-								expired: 0,
-								notCompleted: 0,
-								notRequired: 0,
-								total: 0
-							},
+							current: 0,
+							missing: 0,
+							dueSoonCount: 0,
+							dueSoonPersonnelCount: 0,
 							expiredByType: loaded.expiredByType ?? [],
 							dueSoonByType: loaded.dueSoonByType ?? [],
-							expiredPersonnelCount: 0,
-							missingPersonnelCount: 0,
-							groupDelinquencies: []
+							expired: 0,
+							byGroup: []
 						},
 			ictlSummary: null,
 			summaryState: 'ready',

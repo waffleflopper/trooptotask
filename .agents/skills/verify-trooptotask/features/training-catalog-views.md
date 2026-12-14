@@ -206,8 +206,8 @@ ago` and `40d left`.
    must show the edited name/order on that same ID. Delete only the temporary view. This existing-view edit is distinct
    from new-view creation.
 
-5. **Retained lookups:** As `rosterViewer`, inspect the Organization Dashboard Training projection and record what it
-   actually shows; its current percentage does not include missing completions. As `trainingOnboarding`, open
+5. **Retained lookups:** As `rosterViewer`, compare Dashboard Training readiness with the unfiltered Training
+   report. Missing applicable requirements reduce both percentages. As `trainingOnboarding`, open
    `Onboarding` → `Templates` and inspect the Training Type selector in a temporary template step for the seeded
    Required/Targeted names. Remove the temporary template through the visible controls and read back its absence.
 6. **Workspace reuse and a failed source:** As `trainingConfigure` on a settled matrix, clear resource timings and visit

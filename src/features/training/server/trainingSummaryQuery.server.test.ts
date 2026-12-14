@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { trainingProvider } from './test-support/trainingProvider.server';
 import { createSupabaseTrainingCompletionPersistence } from './trainingCompletionPersistence.server';
 import {
@@ -112,14 +112,13 @@ describe('fetchDashboardTrainingSummary', () => {
 			onboardingPersonnelIds: ['archived'],
 			asOf: '2026-09-29'
 		});
-		expect(result.trainingSummary.stats).toEqual({
+		expect(result.trainingSummary).toMatchObject({
 			current: 0,
-			warningYellow: 0,
-			warningOrange: 0,
 			expired: 1,
-			notCompleted: 0,
-			notRequired: 0,
-			total: 1
+			missing: 0,
+			dueSoonCount: 0,
+			dueSoonPersonnelCount: 0,
+			byGroup: [{ groupId: 'g1', current: 0, applicable: 1 }]
 		});
 		expect(result.onboardingTrainingCompletions).toEqual(new Set(['archived-old-optional']));
 		expect(provider.state.readResponses.flatMap((response) => response.rows)).toEqual([
@@ -164,81 +163,84 @@ describe('Dashboard Training viewer day', () => {
 					onboardingPersonnelIds: [],
 					asOf
 				})
-			).trainingSummary.stats;
+			).trainingSummary;
 
-		expect(await summaryOn('2026-10-14')).toMatchObject({ expired: 0, warningOrange: 1 });
-		expect(await summaryOn('2026-10-15')).toMatchObject({ expired: 1, warningOrange: 0 });
+		expect(await summaryOn('2026-10-14')).toMatchObject({ current: 1, expired: 0, dueSoonCount: 1 });
+		expect(await summaryOn('2026-10-15')).toMatchObject({ current: 0, expired: 1, dueSoonCount: 0 });
 	});
 });
 
-describe('literal Dashboard Training person attribution', () => {
-	it('counts distinct expired and delinquent people by group', async () => {
-		vi.useFakeTimers();
-		vi.setSystemTime(new Date('2026-09-29T12:00:00Z'));
-		try {
-			const ctx = buildCtx();
-			const store = ctx.store as ReturnType<typeof createInMemoryDataStore>;
-			const personnel: Personnel[] = [
-				['able', 'alpha'],
-				['baker', 'bravo'],
-				['unassigned', null],
-				['current', 'other']
-			].map(([id, groupId]) => ({
-				id: id!,
-				groupId,
-				groupName: 'Same group name',
-				rank: 'SGT',
-				lastName: 'Same',
-				firstName: 'Name',
-				mos: '68W',
-				clinicRole: 'Medic'
-			}));
-			const trainingTypes = [makeTrainingType('required'), makeTrainingType('second')];
-			store.seed(
-				'personnel_trainings',
-				[
-					['able', 'required', '2026-10-14'],
-					['able', 'second', '2026-10-15'],
-					['baker', 'required', '2025-01-01'],
-					['baker', 'second', '2025-01-01'],
-					['unassigned', 'required', '2025-01-01'],
-					['current', 'required', '2027-09-29'],
-					['current', 'second', '2027-09-29']
-				].map(([personnelId, typeId, expiry], index) => ({
-					id: `completion-${index}`,
-					organization_id: ORG,
-					personnel_id: personnelId,
-					training_type_id: typeId,
-					completion_date: completedForExpiry(expiry),
-					expiration_date: null,
-					notes: null,
-					certificate_url: null
-				}))
-			);
+describe('Dashboard Training by group', () => {
+	it('includes unassigned requirements in overall totals and counts only direct assignments by group ID', async () => {
+		const ctx = buildCtx();
+		const store = ctx.store as ReturnType<typeof createInMemoryDataStore>;
+		const personnel: Personnel[] = [
+			['able', 'alpha'],
+			['baker', 'bravo'],
+			['unassigned', null],
+			['current', 'other']
+		].map(([id, groupId]) => ({
+			id: id!,
+			groupId,
+			groupName: 'Same group name',
+			rank: 'SGT',
+			lastName: 'Same',
+			firstName: 'Name',
+			mos: '68W',
+			clinicRole: 'Medic'
+		}));
+		const trainingTypes = [makeTrainingType('required'), makeTrainingType('second')];
+		store.seed(
+			'personnel_trainings',
+			[
+				['able', 'required', '2026-10-14'],
+				['able', 'second', '2026-10-15'],
+				['baker', 'required', '2025-01-01'],
+				['baker', 'second', '2025-01-01'],
+				['unassigned', 'required', '2025-01-01'],
+				['current', 'required', '2027-09-29'],
+				['current', 'second', '2027-09-29']
+			].map(([personnelId, typeId, expiry], index) => ({
+				id: `completion-${index}`,
+				organization_id: ORG,
+				personnel_id: personnelId,
+				training_type_id: typeId,
+				completion_date: completedForExpiry(expiry),
+				expiration_date: null,
+				notes: null,
+				certificate_url: null
+			}))
+		);
 
-			const input = { personnel, trainingTypes, onboardingPersonnelIds: [], asOf: '2026-09-29' };
-			const { trainingSummary: summary } = await fetchDashboardTrainingSummary(ctx, input);
-			expect(summary.stats.expired).toBe(3);
-			expect(summary.stats.warningOrange).toBe(2);
-			expect(summary.expiredPersonnelCount).toBe(2);
-			expect(new Map(summary.groupDelinquencies.map((group) => [group.groupId, group]))).toEqual(
-				new Map([
-					['alpha', { groupId: 'alpha', expiredPersonnelCount: 0, delinquentPersonnelCount: 1 }],
-					['bravo', { groupId: 'bravo', expiredPersonnelCount: 1, delinquentPersonnelCount: 1 }],
-					[null, { groupId: null, expiredPersonnelCount: 1, delinquentPersonnelCount: 1 }]
-				])
-			);
-			const { trainingSummary: scoped } = await fetchDashboardTrainingSummary(ctx, {
-				...input,
-				options: { groupId: 'bravo' }
-			});
-			expect(scoped.expiredPersonnelCount).toBe(1);
-			expect(scoped.groupDelinquencies).toEqual([
-				{ groupId: 'bravo', expiredPersonnelCount: 1, delinquentPersonnelCount: 1 }
-			]);
-		} finally {
-			vi.useRealTimers();
-		}
+		const input = { personnel, trainingTypes, onboardingPersonnelIds: [], asOf: '2026-09-29' };
+		const { trainingSummary: summary } = await fetchDashboardTrainingSummary(ctx, input);
+		expect(summary).toMatchObject({
+			current: 4,
+			expired: 3,
+			missing: 1,
+			dueSoonCount: 2,
+			dueSoonPersonnelCount: 1
+		});
+		expect(summary.byGroup).toEqual(
+			expect.arrayContaining([
+				{ groupId: 'alpha', current: 2, applicable: 2 },
+				{ groupId: 'bravo', current: 0, applicable: 2 },
+				{ groupId: 'other', current: 2, applicable: 2 }
+			])
+		);
+		expect(summary.byGroup).toHaveLength(3);
+		const { trainingSummary: scoped } = await fetchDashboardTrainingSummary(ctx, {
+			...input,
+			options: { groupId: 'bravo' }
+		});
+		expect(scoped).toMatchObject({
+			current: 0,
+			expired: 2,
+			missing: 0,
+			dueSoonCount: 0,
+			dueSoonPersonnelCount: 0,
+			byGroup: [{ groupId: 'bravo', current: 0, applicable: 2 }]
+		});
 	});
 });
 
@@ -286,7 +288,7 @@ describe('Dashboard expired Training by type', () => {
 });
 
 describe('Dashboard missing required Training', () => {
-	it('counts a Person missing applicable required records as not current, once, after expired', async () => {
+	it('counts every missing requirement even when the same person has expired training', async () => {
 		const ctx = buildCtx();
 		(ctx.store as ReturnType<typeof createInMemoryDataStore>).seed(
 			'personnel_trainings',
@@ -325,10 +327,10 @@ describe('Dashboard missing required Training', () => {
 			asOf: '2026-09-29'
 		});
 
-		expect(trainingSummary.expiredPersonnelCount).toBe(1);
-		expect(trainingSummary.missingPersonnelCount).toBe(1);
-		expect(trainingSummary.groupDelinquencies).toEqual([
-			{ groupId: 'alpha', expiredPersonnelCount: 1, delinquentPersonnelCount: 2 }
+		expect(trainingSummary).toMatchObject({ current: 2, expired: 1, missing: 3 });
+		expect(trainingSummary.byGroup).toEqual([
+			{ groupId: 'alpha', current: 0, applicable: 4 },
+			{ groupId: 'bravo', current: 2, applicable: 2 }
 		]);
 	});
 });
@@ -367,18 +369,20 @@ describe('Dashboard Training summary with optional training', () => {
 		});
 
 		expect(trainingSummary).toMatchObject({
-			expiredPersonnelCount: 0,
-			missingPersonnelCount: 0,
-			groupDelinquencies: [],
+			current: 0,
+			expired: 0,
+			missing: 0,
+			dueSoonCount: 0,
+			dueSoonPersonnelCount: 0,
+			byGroup: [],
 			expiredByType: [],
-			dueSoonByType: [],
-			stats: { expired: 0, warningOrange: 0, notRequired: 3, total: 3 }
+			dueSoonByType: []
 		});
 	});
 });
 
 describe('Dashboard due soon Training by type', () => {
-	it('lists every Person inside a warning window, soonest first, without adding yellow ones to the delinquent counts', async () => {
+	it('lists both warning levels soonest first and counts them as current, distinguishing records from people', async () => {
 		const ctx = buildCtx();
 		(ctx.store as ReturnType<typeof createInMemoryDataStore>).seed(
 			'personnel_trainings',
@@ -427,9 +431,13 @@ describe('Dashboard due soon Training by type', () => {
 			},
 			{ trainingTypeId: 'second', people: [{ personnelId: 'able', daysLeft: 21, status: 'warning-orange' }] }
 		]);
-		expect(trainingSummary.expiredPersonnelCount).toBe(1);
-		expect(trainingSummary.groupDelinquencies).toEqual([
-			{ groupId: 'alpha', expiredPersonnelCount: 1, delinquentPersonnelCount: 2 }
-		]);
+		expect(trainingSummary).toMatchObject({
+			current: 7,
+			expired: 1,
+			missing: 0,
+			dueSoonCount: 3,
+			dueSoonPersonnelCount: 2,
+			byGroup: [{ groupId: 'alpha', current: 7, applicable: 8 }]
+		});
 	});
 });

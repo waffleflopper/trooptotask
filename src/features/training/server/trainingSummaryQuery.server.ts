@@ -1,15 +1,5 @@
-import type { Personnel } from '$features/personnel/contracts';
-import type {
-	TrainingType,
-	TrainingCompletionFacts,
-	ExpiredTrainingType,
-	TrainingSummary,
-	TrainingSummaryInput,
-	DashboardTrainingSummary,
-	DashboardTrainingSummaryInput
-} from '../contracts';
-import { groupDueSoon } from '../utils/dueSoon';
-import { getTrainingStats, getDelinquentTrainings } from '../utils/trainingStatus';
+import type { TrainingCompletionFacts, DashboardTrainingSummary, DashboardTrainingSummaryInput } from '../contracts';
+import { buildTrainingSummary } from '../utils/trainingSummary';
 import { listTrainingReadinessCompletions } from './trainingCompletionRead.server';
 import type { TrainingCompletionReadContext } from './trainingCompletionPorts.server';
 
@@ -27,61 +17,8 @@ export async function fetchDashboardTrainingSummary(
 	});
 
 	return {
-		trainingSummary: buildTrainingSummary(trainings, personnel, trainingTypes, asOf, options),
+		trainingSummary: buildTrainingSummary(trainings, summaryPeople, trainingTypes, asOf),
 		onboardingTrainingCompletions: buildOnboardingTrainingCompletions(trainings, onboardingPersonnelIds)
-	};
-}
-
-function buildTrainingSummary(
-	trainings: TrainingCompletionFacts[],
-	personnel: Personnel[],
-	trainingTypes: TrainingType[],
-	asOf: string,
-	options: TrainingSummaryInput['options'] = {}
-): TrainingSummary {
-	const stats = getTrainingStats(personnel, trainingTypes, trainings, options.groupId, asOf);
-
-	const delinquent = getDelinquentTrainings(personnel, trainingTypes, trainings, { groupId: options.groupId, asOf });
-
-	const expiredPersonnel = new Set<string>();
-	const missingPersonnel = new Set<string>();
-	const expiredByType = new Map<string, ExpiredTrainingType>();
-	const groups = new Map<string | null, { expired: Set<string>; delinquent: Set<string> }>();
-	for (const { person, type, statusInfo } of delinquent) {
-		if (statusInfo.status === 'warning-yellow') continue;
-		const groupId = person.groupId ?? null;
-		let group = groups.get(groupId);
-		if (!group) {
-			group = { expired: new Set(), delinquent: new Set() };
-			groups.set(groupId, group);
-		}
-		group.delinquent.add(person.id);
-		if (statusInfo.status === 'not-completed') missingPersonnel.add(person.id);
-		if (statusInfo.status === 'expired') {
-			expiredPersonnel.add(person.id);
-			group.expired.add(person.id);
-			const daysLate = -(statusInfo.daysUntilExpiration ?? 0);
-			const expired = expiredByType.get(type.id);
-			if (expired) {
-				expired.personnelIds.push(person.id);
-				expired.maxDaysLate = Math.max(expired.maxDaysLate, daysLate);
-			} else {
-				expiredByType.set(type.id, { trainingTypeId: type.id, personnelIds: [person.id], maxDaysLate: daysLate });
-			}
-		}
-	}
-	for (const id of expiredPersonnel) missingPersonnel.delete(id);
-	return {
-		stats,
-		expiredByType: [...expiredByType.values()],
-		dueSoonByType: groupDueSoon(delinquent),
-		expiredPersonnelCount: expiredPersonnel.size,
-		missingPersonnelCount: missingPersonnel.size,
-		groupDelinquencies: Array.from(groups, ([groupId, group]) => ({
-			groupId,
-			expiredPersonnelCount: group.expired.size,
-			delinquentPersonnelCount: group.delinquent.size
-		}))
 	};
 }
 

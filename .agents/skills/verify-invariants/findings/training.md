@@ -1,6 +1,8 @@
 # Training, readiness and rating scheme invariants
 
-Commit `6247564a7`. Checks live in:
+These findings describe commit `6247564a7`. The requirement-based Dashboard supersedes the Soldier counts and statistics in T8, T-C1, T-C3, D1–D4 and D-C1. Dashboard and Training now count applicable requirements. Both warning colors remain current through expiration. The lowest Group comparison pools visible subgroups and excludes Groups without requirements. See the current [Dashboard recipe](../../verify-trooptotask/features/dashboard.md#readiness-row).
+
+Checks live in:
 
 - `src/features/training/training.invariants.test.ts` (prefix `T`)
 - `src/features/dashboard/readiness.invariants.test.ts` (prefix `D`, rows D-C1 (column half), D1 to D5)

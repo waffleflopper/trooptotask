@@ -235,12 +235,14 @@ afterEach(() => vi.useRealTimers());
 const SUMMARY_TABLE_NAMES = ['personnel', 'personnel_onboardings', 'personnel_trainings', 'training_types'];
 
 const expectedTrainingSummary = {
-	stats: { current: 2, warningYellow: 0, warningOrange: 0, expired: 1, notCompleted: 0, notRequired: 0, total: 3 },
+	current: 2,
+	missing: 0,
+	dueSoonCount: 0,
+	dueSoonPersonnelCount: 0,
 	expiredByType: [{ trainingTypeId: 'type-cpr', personnelIds: ['p-ann'], maxDaysLate: 277 }],
 	dueSoonByType: [],
-	expiredPersonnelCount: 1,
-	missingPersonnelCount: 0,
-	groupDelinquencies: [{ groupId: 'g-alpha', expiredPersonnelCount: 1, delinquentPersonnelCount: 1 }]
+	expired: 1,
+	byGroup: [{ groupId: 'g-alpha', current: 2, applicable: 3 }]
 };
 
 async function getSummary() {

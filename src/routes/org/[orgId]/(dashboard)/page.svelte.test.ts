@@ -19,12 +19,14 @@ afterEach(() => {
 
 const summary: DashboardPageSummaryData = {
 	trainingSummary: {
-		stats: { total: 0, current: 0, expired: 0, warningOrange: 0, warningYellow: 0, notCompleted: 0, notRequired: 0 },
+		current: 0,
+		missing: 0,
+		dueSoonCount: 0,
+		dueSoonPersonnelCount: 0,
 		expiredByType: [],
 		dueSoonByType: [],
-		expiredPersonnelCount: 0,
-		missingPersonnelCount: 0,
-		groupDelinquencies: []
+		expired: 0,
+		byGroup: []
 	},
 	ictlSummary: null,
 	onboardingTrainingCompletions: [],

@@ -92,21 +92,19 @@ function dashboardInputs(loaded: {
 }
 
 function summaryOf(
-	expired: number,
+	current: number,
 	missing: number,
-	groups: { groupId: string | null; delinquent: number }[]
-): DashboardPageData['trainingSummary'] {
+	expired: number
+): NonNullable<DashboardPageData['trainingSummary']> {
 	return {
-		stats: { current: 0, expired: 0, warningOrange: 0, warningYellow: 0, notCompleted: 0, notRequired: 0, total: 0 },
+		current,
+		missing,
+		expired,
+		dueSoonCount: 0,
+		dueSoonPersonnelCount: 0,
+		byGroup: [],
 		expiredByType: [],
-		dueSoonByType: [],
-		expiredPersonnelCount: expired,
-		missingPersonnelCount: missing,
-		groupDelinquencies: groups.map(({ groupId, delinquent }) => ({
-			groupId,
-			expiredPersonnelCount: 0,
-			delinquentPersonnelCount: delinquent
-		}))
+		dueSoonByType: []
 	};
 }
 
@@ -119,58 +117,54 @@ function readyColumn(inputs: DashboardInputs) {
 const share = (shares: Shares, label: string) => shares.find((entry) => entry.label === label)!.count;
 
 describe('dashboard training readiness invariants', () => {
-	it('PROVEN by exhaustion: for every roster of 1 to 30 Soldiers and every split, the shares are non-negative, sum to the roster and the figure is in 0..100', () => {
+	it('PROVEN by exhaustion: the shares partition every split of 1 to 30 requirements and the figure rounds down', () => {
 		for (let total = 1; total <= 30; total++) {
-			const personnel = Array.from({ length: total }, (_, index) => soldier(`p${index}`, 'g1'));
 			for (let expired = 0; expired <= total; expired++) {
 				for (let missing = 0; expired + missing <= total; missing++) {
-					for (let expiring = 0; expired + missing + expiring <= total; expiring++) {
-						const delinquent = expired + missing + expiring;
-						const column = readyColumn(
-							dashboardInputs({
-								personnel,
-								trainingSummary: summaryOf(expired, missing, [{ groupId: 'g1', delinquent }])
-							})
-						);
-						const percent = Number(column.figure.replace('%', ''));
-						const sum = column.shares.reduce((acc, entry) => acc + entry.count, 0);
-						const ok =
-							column.shares.every((entry) => entry.count >= 0) &&
-							sum === total &&
-							share(column.shares, 'expiring') === expiring &&
-							percent >= 0 &&
-							percent <= 100 &&
-							(percent === 100) === (delinquent === 0);
-						if (!ok) expect.fail(`total ${total} e ${expired} m ${missing} x ${expiring}: ${JSON.stringify(column)}`);
-					}
+					const current = total - expired - missing;
+					const column = readyColumn(dashboardInputs({ trainingSummary: summaryOf(current, missing, expired) }));
+					const percent = Number(column.figure.replace('%', ''));
+					const ok =
+						column.shares.every((entry) => entry.count >= 0) &&
+						column.shares.reduce((sum, entry) => sum + entry.count, 0) === total &&
+						share(column.shares, 'current') === current &&
+						share(column.shares, 'expired') === expired &&
+						share(column.shares, 'missing') === missing &&
+						percent * total <= current * 100 &&
+						(percent + 1) * total > current * 100;
+					if (!ok) expect.fail(`total ${total} expired ${expired} missing ${missing}: ${JSON.stringify(column)}`);
 				}
 			}
 		}
 	});
 
-	it('PROVEN by exhaustion: the figure tone is good exactly when the shown percent meets the goal (roster 1..50, goal 1..100)', () => {
+	it('PROVEN by exhaustion: the figure tone is good exactly when the shown percent meets the goal (requirements 1..50, goal 1..100)', () => {
 		for (let total = 1; total <= 50; total++) {
-			const personnel = Array.from({ length: total }, (_, index) => soldier(`p${index}`, 'g1'));
-			for (let delinquent = 0; delinquent <= total; delinquent++) {
-				const trainingSummary = summaryOf(0, 0, [{ groupId: 'g1', delinquent }]);
+			for (let current = 0; current <= total; current++) {
+				const trainingSummary = summaryOf(current, total - current, 0);
 				for (let goal = 1; goal <= 100; goal++) {
-					const column = readyColumn(dashboardInputs({ personnel, trainingSummary, goal }));
+					const column = readyColumn(dashboardInputs({ trainingSummary, goal }));
 					const percent = Number(column.figure.replace('%', ''));
 					if ((column.figureTone === 'good') !== percent >= goal) {
-						expect.fail(`total ${total} delinquent ${delinquent} goal ${goal}: ${column.figure} ${column.figureTone}`);
+						expect.fail(`total ${total} current ${current} goal ${goal}: ${column.figure} ${column.figureTone}`);
 					}
 				}
 			}
 		}
 	});
 
-	it('the named lowest Group has a percent no higher than any other staffed Group', () => {
+	it('the named lowest Group has a percent no higher than any other Group with requirements', () => {
 		fc.assert(
 			fc.property(
-				fc.array(fc.record({ size: fc.integer({ min: 1, max: 12 }), late: fc.nat({ max: 12 }) }), {
-					minLength: 2,
-					maxLength: 5
-				}),
+				fc.array(
+					fc
+						.record({ current: fc.nat({ max: 12 }), missing: fc.nat({ max: 12 }) })
+						.filter(({ current, missing }) => current + missing > 0),
+					{
+						minLength: 2,
+						maxLength: 5
+					}
+				),
 				(spec) => {
 					const groups = spec.map((_, index) => ({
 						id: `g${index}`,
@@ -179,14 +173,17 @@ describe('dashboard training readiness invariants', () => {
 						parentId: null,
 						depth: 1 as const
 					}));
-					const personnel = spec.flatMap(({ size }, g) =>
-						Array.from({ length: size }, (_, i) => soldier(`g${g}p${i}`, `g${g}`))
-					);
-					const delinquency = spec.map(({ size, late }, g) => ({ groupId: `g${g}`, delinquent: Math.min(size, late) }));
+					const byGroup = spec.map(({ current, missing }, index) => ({
+						groupId: groups[index].id,
+						current,
+						applicable: current + missing
+					}));
+					const current = spec.reduce((sum, group) => sum + group.current, 0);
+					const missing = spec.reduce((sum, group) => sum + group.missing, 0);
 					const column = readyColumn(
-						dashboardInputs({ personnel, groups, trainingSummary: summaryOf(0, 0, delinquency) })
+						dashboardInputs({ groups, trainingSummary: { ...summaryOf(current, missing, 0), byGroup } })
 					);
-					const percents = spec.map(({ size }, g) => Math.floor(((size - delinquency[g].delinquent) * 100) / size));
+					const percents = byGroup.map(({ current, applicable }) => Math.floor((current * 100) / applicable));
 					const match = /(G\d+) is lowest at (\d+)%/.exec(column.note);
 					if (Math.min(...percents) === 100) expect(match).toBeNull();
 					else {
@@ -199,7 +196,7 @@ describe('dashboard training readiness invariants', () => {
 		);
 	});
 
-	it('end to end: the column counts each Soldier once, matching the delinquent list it summarizes', async () => {
+	it('end to end: every required Soldier and training pair counts once, with both warning windows still current', async () => {
 		await fc.assert(
 			fc.asyncProperty(
 				fc.uniqueArray(
@@ -251,28 +248,29 @@ describe('dashboard training readiness invariants', () => {
 					const column = readyColumn(dashboardInputs({ personnel, trainingSummary }));
 
 					const delinquent = getDelinquentTrainings(personnel, types, records, { asOf });
-					const statusesOf = (id: string) =>
-						delinquent.filter((d) => d.person.id === id).map((d) => d.statusInfo.status);
-					const expired = personnel.filter((p) => statusesOf(p.id).includes('expired'));
-					const missing = personnel.filter(
-						(p) => !statusesOf(p.id).includes('expired') && statusesOf(p.id).includes('not-completed')
+					const total = personnel.length * types.filter((type) => !type.isOptional).length;
+					const expired = delinquent.filter(({ statusInfo }) => statusInfo.status === 'expired');
+					const missing = delinquent.filter(({ statusInfo }) => statusInfo.status === 'not-completed');
+					const dueSoon = delinquent.filter(
+						({ statusInfo }) => statusInfo.status === 'warning-yellow' || statusInfo.status === 'warning-orange'
 					);
-					const notCurrent = personnel.filter((p) => statusesOf(p.id).some((status) => status !== 'warning-yellow'));
+					expect(trainingSummary.dueSoonCount).toBe(dueSoon.length);
+					expect(trainingSummary.dueSoonPersonnelCount).toBe(new Set(dueSoon.map(({ person }) => person.id)).size);
 					expect(share(column.shares, 'expired')).toBe(expired.length);
-					expect(share(column.shares, 'missing training')).toBe(missing.length);
-					expect(share(column.shares, 'current')).toBe(personnel.length - notCurrent.length);
-					expect(column.shares.reduce((acc, entry) => acc + entry.count, 0)).toBe(personnel.length);
+					expect(share(column.shares, 'missing')).toBe(missing.length);
+					expect(share(column.shares, 'current')).toBe(total - expired.length - missing.length);
+					expect(column.shares.reduce((acc, entry) => acc + entry.count, 0)).toBe(total);
 				}
 			),
 			{ numRuns: 500 }
 		);
 	});
 
-	it('an empty roster shows no percent and does not say everyone is current', () => {
-		const column = readyColumn(dashboardInputs({ personnel: [], trainingSummary: summaryOf(0, 0, []) }));
+	it('an empty roster shows no readiness percentage', () => {
+		const column = readyColumn(dashboardInputs({ personnel: [], trainingSummary: summaryOf(0, 0, 0) }));
 		expect(column.figure).toBe('—');
 		expect(column.figureTone).toBeUndefined();
-		expect(column.note.startsWith('No Soldiers in scope.')).toBe(true);
+		expect(column.note).toContain('No Soldiers in scope.');
 	});
 });
 

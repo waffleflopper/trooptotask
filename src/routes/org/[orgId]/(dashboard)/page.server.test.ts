@@ -156,7 +156,7 @@ describe('dashboard page server load', () => {
 		createSupabaseOrgSettingsMemberManagementPortMock.mockReturnValue({ kind: 'settings-port' });
 		leaveOrganizationMock.mockResolvedValue({ success: true });
 		fetchDashboardTrainingSummaryMock.mockResolvedValue({
-			trainingSummary: { stats: null },
+			trainingSummary: { current: 0 },
 			onboardingTrainingCompletions: new Set<string>()
 		});
 		fetchCriticalTasksDashboardSummaryMock.mockResolvedValue({
@@ -364,7 +364,7 @@ describe('dashboard page server load', () => {
 		});
 
 		await expect(result.summary).resolves.toEqual({
-			trainingSummary: { stats: null },
+			trainingSummary: { current: 0 },
 			onboardingTrainingCompletions: [],
 			onboardingPersonnelIds: [],
 			ictlSummary: null
@@ -437,7 +437,7 @@ describe('dashboard page server load', () => {
 	it('keeps packets out of the page summary for a Personnel and Training viewer without Onboarding', async () => {
 		createRequestDashboardSummaryContextMock.mockReturnValue(withLane('onboarding', 'none'));
 		fetchDashboardTrainingSummaryMock.mockResolvedValue({
-			trainingSummary: { stats: null },
+			trainingSummary: { current: 0 },
 			onboardingTrainingCompletions: new Set(['p-cy-type-cpr'])
 		});
 		const packet = { id: 'packet-1', personnelId: 'p-cy' };

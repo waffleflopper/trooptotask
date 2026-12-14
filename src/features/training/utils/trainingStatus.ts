@@ -21,6 +21,10 @@ export const TRAINING_STATUS_SORT_ORDER: Record<TrainingStatus, number> = {
 	exempt: 6
 };
 
+export function isReadyToday(status: TrainingStatus): boolean {
+	return status === 'current' || status === 'warning-yellow' || status === 'warning-orange';
+}
+
 export interface TrainingStatusInfo {
 	status: TrainingStatus;
 	color: string;
@@ -62,13 +66,22 @@ export function getTrainingStatus(
 	person: PersonnelRequirementPerson,
 	asOf?: string | Date
 ): TrainingStatusInfo {
-	const isRequired = isTrainingApplicable(type, person);
+	return statusFor(training, type, person, asOf, 'record');
+}
 
+function statusFor(
+	training: Pick<PersonnelTraining, 'completionDate' | 'expirationDate'> | undefined,
+	type: TrainingRequirementFacts,
+	person: PersonnelRequirementPerson,
+	asOf: string | Date | undefined,
+	purpose: 'record' | 'readiness'
+): TrainingStatusInfo {
 	if (type.canBeExempted && type.exemptPersonnelIds.includes(person.id)) {
 		return present('exempt', 'Exempt', null);
 	}
 
-	if (!isRequired && !training) {
+	const isRequired = isTrainingApplicable(type, person);
+	if (!isRequired && (purpose === 'readiness' || !training)) {
 		return present('not-required', 'N/A', null);
 	}
 
@@ -117,7 +130,7 @@ export function getTrainingStatus(
 /**
  * The one rule for what counts toward readiness: a training type that is not required for the Soldier
  * (optional, excluded, or outside its applies-to list) never counts, whatever its record says. The record
- * itself still shows the real status through getTrainingStatus. Delinquency, stats and the briefing use this.
+ * itself still shows the real status through getTrainingStatus. The Dashboard and briefing both use this.
  */
 export function getReadinessStatus(
 	training: Pick<PersonnelTraining, 'completionDate' | 'expirationDate'> | undefined,
@@ -125,9 +138,7 @@ export function getReadinessStatus(
 	person: PersonnelRequirementPerson,
 	asOf?: string | Date
 ): TrainingStatusInfo {
-	const info = getTrainingStatus(training, type, person, asOf);
-	if (info.status === 'exempt' || isTrainingApplicable(type, person)) return info;
-	return present('not-required', 'N/A', null);
+	return statusFor(training, type, person, asOf, 'readiness');
 }
 
 export interface DelinquentTraining<T extends TrainingCompletionFacts = PersonnelTraining> {
@@ -187,71 +198,4 @@ export function getDelinquentTrainings<T extends TrainingCompletionFacts>(
 	});
 
 	return delinquent;
-}
-
-export interface TrainingStats {
-	current: number;
-	warningYellow: number;
-	warningOrange: number;
-	expired: number;
-	notCompleted: number;
-	notRequired: number;
-	total: number;
-}
-
-export function getTrainingStats(
-	personnel: Personnel[],
-	types: TrainingType[],
-	trainings: TrainingCompletionFacts[],
-	groupId?: string,
-	asOf?: string
-): TrainingStats {
-	const trainingMap = new Map<string, TrainingCompletionFacts>();
-	for (const t of trainings) {
-		trainingMap.set(`${t.personnelId}-${t.trainingTypeId}`, t);
-	}
-
-	const stats: TrainingStats = {
-		current: 0,
-		warningYellow: 0,
-		warningOrange: 0,
-		expired: 0,
-		notCompleted: 0,
-		notRequired: 0,
-		total: 0
-	};
-
-	for (const person of personnel) {
-		if (groupId && person.groupId !== groupId) continue;
-
-		for (const type of types) {
-			const training = trainingMap.get(`${person.id}-${type.id}`);
-			const statusInfo = getReadinessStatus(training, type, person, asOf);
-			stats.total++;
-
-			switch (statusInfo.status) {
-				case 'current':
-					stats.current++;
-					break;
-				case 'warning-yellow':
-					stats.warningYellow++;
-					break;
-				case 'warning-orange':
-					stats.warningOrange++;
-					break;
-				case 'expired':
-					stats.expired++;
-					break;
-				case 'not-completed':
-					stats.notCompleted++;
-					break;
-				case 'not-required':
-				case 'exempt':
-					stats.notRequired++;
-					break;
-			}
-		}
-	}
-
-	return stats;
 }

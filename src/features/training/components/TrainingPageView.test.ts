@@ -19,7 +19,7 @@ import { TrainingPageContext } from '$features/training/contexts/TrainingPageCon
 import { ModalRegistry } from '$lib/web/modalRegistry.svelte';
 import ExcelJS from 'exceljs';
 import * as workbookHelpers from '$lib/utils/workbook';
-import { tick } from 'svelte';
+import { flushSync, tick } from 'svelte';
 import { fromStore, writable } from 'svelte/store';
 import { goto } from '$app/navigation';
 vi.mock('$app/navigation', () => ({
@@ -184,6 +184,50 @@ describe('TrainingPageView', () => {
 			expect((screen.getByRole('button', { name: 'Export' }) as HTMLButtonElement).disabled).toBe(false)
 		);
 		expect(filenames).toEqual([]);
+	});
+
+	it.each([
+		['Group', { selectedGroupId: 'deleted-group' }],
+		['view', { selectedViewId: 'deleted-view' }]
+	])('opens the matrix and forgets a saved %s that was deleted', (_, saved) => {
+		const ready = writable(false);
+		const workspaceReady = fromStore(ready);
+		const savePreferences = vi.fn();
+		const access = createClientAccess({
+			membershipRole: 'member',
+			capabilityMap: createCapabilityMap('configure'),
+			scopeSet: { kind: 'organization' }
+		});
+		const ctx = new TrainingPageContext(
+			{
+				orgId: 'org-1',
+				orgName: 'Test Org',
+				get workspaceReady() {
+					return workspaceReady.current;
+				},
+				userPreferences: {
+					training: {
+						selectedGroupId: null,
+						selectedViewId: null,
+						matrixViewMode: 'by-group',
+						matrixColorAll: false,
+						matrixCurrentMark: 'date',
+						matrixNeedsActionOnly: false,
+						...saved
+					}
+				}
+			},
+			{ ...access, orgId: 'org-1', orgUrlSegment: 'org-1' },
+			vi.fn(),
+			savePreferences
+		);
+		render(TrainingPageView, { props: { ctx, modals: new ModalRegistry() } });
+
+		flushSync(() => ready.set(true));
+
+		expect(screen.getByTestId('training-matrix')).toBeTruthy();
+		const [field] = Object.keys(saved);
+		expect(savePreferences.mock.calls).toEqual([[{ training: { [field]: null } }]]);
 	});
 
 	it.each(['organization changes', 'access disappears', 'unmounts'] as const)(

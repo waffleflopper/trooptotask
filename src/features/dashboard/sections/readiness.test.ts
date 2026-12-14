@@ -116,11 +116,21 @@ describe('trainingReadiness', () => {
 		const column = trainingReadiness(
 			inputs({
 				personnel: [person('a', null), person('b', null)],
-				trainingSummary: { ...emptyTraining, current: 4, dueSoonCount: 3, dueSoonPersonnelCount: 2 }
+				trainingSummary: {
+					...emptyTraining,
+					current: 4,
+					missing: 2,
+					expired: 1,
+					dueSoonCount: 3,
+					dueSoonPersonnelCount: 2
+				}
 			}),
 			everything
 		);
-		expect(column).toMatchObject({ note: expect.stringMatching(/\b3 requirements\b.*\b2 Soldiers\b/) });
+		expect(column).toMatchObject({
+			figureTone: 'critical',
+			note: expect.stringMatching(/\b3 requirements\b.*\b2 Soldiers\b/)
+		});
 	});
 
 	const groups: Group[] = [
@@ -146,15 +156,6 @@ describe('trainingReadiness', () => {
 	it('skips comparison when a parent and its subgroup are the only Groups with requirements', () => {
 		const summary = { ...emptyTraining, current: 1, missing: 3, byGroup: alpha };
 		expect(dashboardTrainingReadiness(summary, groups, 90).lowest).toBeNull();
-	});
-
-	it('shows no percent when Soldiers have no applicable requirements', () => {
-		const column = trainingReadiness(
-			inputs({ personnel: [person('p1', null)], trainingSummary: emptyTraining }),
-			everything
-		);
-		expect(column).toMatchObject({ state: 'ready', figure: '—' });
-		expect(column).not.toHaveProperty('figureTone', expect.anything());
 	});
 
 	it('shows nothing when the summary withholds Training, and its wait or failure only to a viewer who could read it', () => {

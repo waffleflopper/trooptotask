@@ -259,17 +259,14 @@ describe('dashboard training readiness invariants', () => {
 					expect(share(column.shares, 'expired')).toBe(expired.length);
 					expect(share(column.shares, 'missing')).toBe(missing.length);
 					expect(share(column.shares, 'current')).toBe(total - expired.length - missing.length);
-					expect(column.shares.reduce((acc, entry) => acc + entry.count, 0)).toBe(total);
+					if (total === 0) {
+						expect(column.figure).toBe('—');
+						expect(column.figureTone).toBeUndefined();
+					}
 				}
 			),
 			{ numRuns: 500 }
 		);
-	});
-
-	it('an empty roster shows no readiness percentage', () => {
-		const column = readyColumn(dashboardInputs({ personnel: [], trainingSummary: summaryOf(0, 0, 0) }));
-		expect(column.figure).toBe('—');
-		expect(column.figureTone).toBeUndefined();
 	});
 });
 

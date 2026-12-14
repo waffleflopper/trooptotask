@@ -122,7 +122,7 @@ export async function fetchDashboardBootstrap(ctx: DashboardQueryContext): Promi
 		reads('ratingSchemeEntries') ? loadRatingSchemeDueEntries(ctx) : [],
 		reads('activeOnboardings') ? ctx.onboardingWorkflow.listSavedActivePackets() : [],
 		reads('onboardingTemplates') && ctx.onboardingCatalog.hasAnyTemplate(),
-		ctx.roster.list({ status: 'active' }),
+		ctx.auth.capabilityMap.personnel === 'none' ? [] : ctx.roster.list({ status: 'active' }),
 		ctx.groups.listCatalog(),
 		reads('statusTypes') ? listStatusTypes(ctx.calendarCatalogs) : [],
 		reads('trainingTypes') ? ctx.trainingCatalog.listTypes() : [],

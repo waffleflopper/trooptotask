@@ -50,7 +50,11 @@ export const trainingReadiness: ReadinessSource = (inputs, access) => {
 	const { percent, band, lowest } = dashboardTrainingReadiness(summary, inputs.groups, goal);
 	const sentences: string[] = [];
 	if (percent === null)
-		sentences.push(inputs.personnel.length ? 'No applicable requirements.' : 'No Soldiers in scope.');
+		sentences.push(
+			inputs.personnel.length || !access.can(POLICY_ACTION_CATALOG.personnel.viewRoster)
+				? 'No applicable requirements.'
+				: 'No Soldiers in scope.'
+		);
 	else if (!expired && !missing) sentences.push('All requirements are current.');
 	else
 		sentences.push(

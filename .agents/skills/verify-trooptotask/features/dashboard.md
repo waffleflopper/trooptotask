@@ -108,6 +108,10 @@ local date and timezone.
 | `dashboardNone`          | 0/0, no scoped record facts       | Training and Critical Tasks omitted, neither source read | 0/0                                   | None                           |
 | `dashboardForeign`, B    | 1/1, 100%, Foreign only           | 0/1, 0%, Foreign Private Training missing                | 1/0                                   | None                           |
 
+Run `$V actor trainingView home` before adding the extra currency records. With Training view and no Personnel
+access, verify 40% on Dashboard and in Training reports for A. Reload Dashboard and confirm the same percentage
+without exposing the Personnel roster.
+
 Required Training applies to all four active Soldiers in A. Able is current, Baker expired, Unassigned due soon
 (orange, still current) and Loss missing. Only Able owes Targeted Training and that record expired. Able therefore
 contributes both a current and an expired requirement. Unassigned counts toward the unit total only.
@@ -177,8 +181,6 @@ contributes both a current and an expired requirement. Unassigned counts toward 
      `—` and `No Soldiers in scope.`
    - In B, Foreign Private Training is current and the new requirement expires in 45 days (yellow). Confirm
      `100%` (2/2) alongside `1 requirement due soon across 1 Soldier.`
-
-   Run `$V clean-seeds` to remove both journaled cohorts.
 
 8. **Independent server sources.** Before a visible Dashboard navigation from Calendar, arm
    `$V server-source arm TABLE hold 1 120000` for each of `personnel_onboardings`, `rating_scheme_entries`,

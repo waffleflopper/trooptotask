@@ -6,10 +6,10 @@ import {
 	type GroupTree,
 	type Personnel
 } from '$features/personnel/contracts';
-import type { TrainingStatus, TrainingType } from '$features/training/training.types';
+import type { TrainingType } from '$features/training/training.types';
 import { formatDate, parseDate } from '$lib/utils/dates';
 import { filterPersonnel } from './reportCalculations';
-import { getReadinessStatus } from './trainingStatus';
+import { getReadinessStatus, isReadyToday } from './trainingStatus';
 import type {
 	BriefingAxisTick,
 	BriefingBand,
@@ -43,7 +43,6 @@ export type {
 	TrainingReadinessSummary
 } from './trainingBriefing.types';
 
-const READY_STATES: ReadonlySet<TrainingStatus> = new Set(['current', 'warning-yellow', 'warning-orange']);
 const BUCKET_DAYS = 7;
 const DROP_ALERT_POINTS = 10;
 const MAX_FOCUS_AREAS = 3;
@@ -139,7 +138,7 @@ function compareText(a: string, b: string): number {
 	return a < b ? -1 : a > b ? 1 : 0;
 }
 
-export function bandFor(ready: number, applicable: number, goal: number): BriefingBand {
+function bandFor(ready: number, applicable: number, goal: number): BriefingBand {
 	if (applicable === 0) return 'none';
 	const scaled = ready * 100;
 	if (scaled >= goal * applicable) return 'goal';
@@ -167,7 +166,7 @@ function legendFor(goal: number): BriefingLegendItem[] {
 	return legend;
 }
 
-function readiness(ready: number, applicable: number, goal: number): BriefingReadiness {
+export function readiness(ready: number, applicable: number, goal: number): BriefingReadiness {
 	return { ready, applicable, percent: percent(ready, applicable), band: bandFor(ready, applicable, goal) };
 }
 
@@ -259,7 +258,7 @@ function requirementEntries(input: TrainingReadinessInput, rowsBy: BriefingRowsB
 			const record = records.get(`${person.id}-${type.id}`);
 			const status = getReadinessStatus(record, type, person, input.asOf);
 			if (status.status === 'not-required' || status.status === 'exempt') return;
-			const readyToday = READY_STATES.has(status.status);
+			const readyToday = isReadyToday(status.status);
 			const lapseOffset = readyToday && status.daysUntilExpiration !== null ? status.daysUntilExpiration + 1 : null;
 			const entry: Entry = {
 				person,

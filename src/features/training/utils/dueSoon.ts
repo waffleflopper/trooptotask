@@ -17,7 +17,7 @@ export function isDueSoon(status: TrainingStatus): status is TrainingDueSoonPers
 	return status === 'warning-orange' || status === 'warning-yellow';
 }
 
-type DueSoonSource = Pick<DelinquentTraining, 'person' | 'type'> & { statusInfo: TrainingStatusInfo };
+export type DueSoonSource = Pick<DelinquentTraining, 'person' | 'type'> & { statusInfo: TrainingStatusInfo };
 
 export function groupDueSoon(entries: Iterable<DueSoonSource>): TrainingDueSoon[] {
 	const byType = new Map<string, { name: string; people: TrainingDueSoonPerson[] }>();

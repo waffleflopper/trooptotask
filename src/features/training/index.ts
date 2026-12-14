@@ -23,10 +23,9 @@ export {
 	calculateExpirationDate,
 	trainingExpirationDate,
 	getTrainingStatus,
-	getDelinquentTrainings,
-	getTrainingStats
+	getDelinquentTrainings
 } from './utils/trainingStatus';
-export type { TrainingStatusInfo, TrainingStats, DelinquentTraining } from './utils/trainingStatus';
+export type { TrainingStatusInfo, DelinquentTraining } from './utils/trainingStatus';
 export { filterPersonnel } from './utils/reportCalculations';
 export { buildTrainingBriefing, matchBriefingRequirements } from './utils/trainingBriefing';
 export type {

@@ -27,6 +27,14 @@ _Avoid_: loaded range, cached days
 Reading given days fresh whether or not they are **held days**, because someone waits on the answer, such as after a write whose reply was lost or refused.
 _Avoid_: reload, refresh, reconcile
 
+## Training
+
+**Training requirement**:
+One training type required of one Soldier. Optional training, exemptions and training that does not apply to that Soldier are excluded.
+
+**Training readiness**:
+The percentage of **Training requirements** that are current on a given day. A completion stays current through its expiration date, including both warning windows. Only missing or expired requirements reduce readiness.
+
 ## Words people read
 
 **Unit**:

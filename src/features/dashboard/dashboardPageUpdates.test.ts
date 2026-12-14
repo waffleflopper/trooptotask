@@ -37,12 +37,14 @@ function expiredSummary(
 ): DashboardPageSummaryData {
 	return {
 		trainingSummary: {
-			stats: { total: 4 },
+			current: 1,
+			missing: 0,
+			dueSoonCount: 0,
+			dueSoonPersonnelCount: 0,
 			expiredByType: expiredByType.map((expired) => ({ ...expired, maxDaysLate: 12 })),
 			dueSoonByType: [],
-			expiredPersonnelCount: 3,
-			missingPersonnelCount: 0,
-			groupDelinquencies: []
+			expired: 3,
+			byGroup: []
 		},
 		ictlSummary: null,
 		onboardingTrainingCompletions: [],
@@ -99,20 +101,14 @@ describe('the Dashboard record overlay', () => {
 		const overlay = put(null, base, { list: 'activeOnboardings', record: started });
 		const summary = {
 			trainingSummary: {
-				stats: {
-					total: 2,
-					current: 2,
-					expired: 0,
-					warningOrange: 0,
-					warningYellow: 0,
-					notCompleted: 0,
-					notRequired: 0
-				},
+				current: 2,
+				missing: 0,
+				dueSoonCount: 0,
+				dueSoonPersonnelCount: 0,
 				expiredByType: [],
 				dueSoonByType: [],
-				expiredPersonnelCount: 0,
-				missingPersonnelCount: 0,
-				groupDelinquencies: []
+				expired: 0,
+				byGroup: []
 			},
 			ictlSummary: null,
 			onboardingTrainingCompletions: [],

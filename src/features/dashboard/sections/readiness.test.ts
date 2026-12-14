@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PersonnelOnboarding } from '$features/onboarding/contracts';
 import type { Group, Personnel } from '$features/personnel/contracts';
 import type { RatingSchemeDueEntry } from '$features/rating-scheme/contracts';
+import { dashboardTrainingReadiness } from '$features/training/contracts';
 import type { DashboardIctlSummary, DashboardPageData } from '../contracts';
 import type { DashboardInputs } from './dashboardInputs';
 import type { DashboardAccess } from './dashboardAccess';
@@ -99,108 +100,62 @@ function inputs(loaded: Loaded = {}): DashboardInputs {
 	};
 }
 
-function trainingSummary(
-	expiredPersonnelCount: number,
-	groupDelinquencies: { groupId: string | null; expired: number; delinquent: number }[],
-	missingPersonnelCount = 0
-): DashboardPageData['trainingSummary'] {
-	return {
-		stats: { current: 0, expired: 0, warningOrange: 0, warningYellow: 0, notCompleted: 0, notRequired: 0, total: 0 },
-		expiredByType: [],
-		dueSoonByType: [],
-		expiredPersonnelCount,
-		missingPersonnelCount,
-		groupDelinquencies: groupDelinquencies.map(({ groupId, expired, delinquent }) => ({
-			groupId,
-			expiredPersonnelCount: expired,
-			delinquentPersonnelCount: delinquent
-		}))
-	};
-}
+const emptyTraining: NonNullable<DashboardPageData['trainingSummary']> = {
+	current: 0,
+	expired: 0,
+	missing: 0,
+	dueSoonCount: 0,
+	dueSoonPersonnelCount: 0,
+	byGroup: [],
+	expiredByType: [],
+	dueSoonByType: []
+};
 
 describe('trainingReadiness', () => {
-	it('counts People, not records, as current, expiring or expired and names the lowest Group', () => {
+	it('distinguishes upcoming requirements from affected Soldiers in the Dashboard note', () => {
 		const column = trainingReadiness(
 			inputs({
-				personnel: [person('a1', 'alpha'), person('a2', 'alpha'), person('b1', 'bravo'), person('b2', 'bravo')],
-				groups: [
-					{ id: 'bravo', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 as const },
-					{ id: 'alpha', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 as const }
-				],
-				trainingSummary: trainingSummary(1, [
-					{ groupId: 'alpha', expired: 0, delinquent: 1 },
-					{ groupId: 'bravo', expired: 1, delinquent: 2 }
-				])
+				personnel: [person('a', null), person('b', null)],
+				trainingSummary: {
+					...emptyTraining,
+					current: 4,
+					missing: 2,
+					expired: 1,
+					dueSoonCount: 3,
+					dueSoonPersonnelCount: 2
+				}
 			}),
 			everything
 		);
-
-		expect(column).toEqual({
-			id: 'training',
-			title: 'Training',
-			link: { label: 'Training reports', href: '/org/org-1/training/reports' },
-			state: 'ready',
-			figure: '25%',
-			figureTone: 'critical',
-			suffix: 'of Soldiers current',
-			graphic: {
-				kind: 'shares',
-				shares: [
-					{ label: 'current', count: 1, tone: 'good' },
-					{ label: 'expiring', count: 2, tone: 'warning' },
-					{ label: 'missing training', count: 0, tone: 'critical' },
-					{ label: 'expired', count: 1, tone: 'critical' }
-				]
-			},
-			note: expect.stringMatching(/^1 Soldier expired and 2 expiring\. Bravo is lowest at 0%\. Goal 90%\. /)
-		});
-	});
-
-	it('counts People missing required records as not current, apart from expired and expiring', () => {
-		const alone = trainingReadiness(
-			inputs({
-				personnel: [person('p1', null)],
-				trainingSummary: trainingSummary(0, [{ groupId: null, expired: 0, delinquent: 1 }], 1)
-			}),
-			everything
-		);
-		expect(alone).toMatchObject({
-			figure: '0%',
-			figureTone: 'critical',
-			graphic: {
-				kind: 'shares',
-				shares: [
-					{ label: 'current', count: 0, tone: 'good' },
-					{ label: 'expiring', count: 0, tone: 'warning' },
-					{ label: 'missing training', count: 1, tone: 'critical' },
-					{ label: 'expired', count: 0, tone: 'critical' }
-				]
-			},
-			note: expect.stringMatching(/^1 Soldier missing training\. Goal 90%\. /)
-		});
-
-		const mixed = trainingReadiness(
-			inputs({
-				personnel: Array.from({ length: 6 }, (_, index) => person(`p${index}`, null)),
-				trainingSummary: trainingSummary(2, [{ groupId: null, expired: 2, delinquent: 5 }], 2)
-			}),
-			everything
-		);
-		expect(mixed).toMatchObject({
-			figure: '16%',
-			note: expect.stringMatching(/^2 Soldiers expired, 2 missing training and 1 expiring\. Goal 90%\./)
-		});
-	});
-
-	it('shows no percent and says so when no Soldier is in scope', () => {
-		const column = trainingReadiness(inputs({ personnel: [], trainingSummary: trainingSummary(0, []) }), everything);
 		expect(column).toMatchObject({
-			state: 'ready',
-			figure: '—',
-			suffix: 'of Soldiers current',
-			note: expect.stringMatching(/^No Soldiers in scope\. Goal 90%\. /)
+			figureTone: 'critical',
+			note: expect.stringMatching(/\b3 requirements\b.*\b2 Soldiers\b/)
 		});
-		expect(column).not.toHaveProperty('figureTone', expect.anything());
+	});
+
+	const groups: Group[] = [
+		{ id: 'alpha', name: 'Alpha', sortOrder: 0, parentId: null, depth: 1 },
+		{ id: 'team', name: 'Team', sortOrder: 0, parentId: 'alpha', depth: 2 },
+		{ id: 'bravo', name: 'Bravo', sortOrder: 1, parentId: null, depth: 1 }
+	];
+	const alpha = [
+		{ groupId: 'alpha', current: 1, applicable: 1 },
+		{ groupId: 'team', current: 0, applicable: 3 }
+	];
+
+	it('pools requirements across a Group and its subgroups without averaging their percentages', () => {
+		const summary = {
+			...emptyTraining,
+			current: 3,
+			missing: 3,
+			byGroup: [...alpha, { groupId: 'bravo', current: 2, applicable: 2 }]
+		};
+		expect(dashboardTrainingReadiness(summary, groups, 90).lowest).toEqual({ name: 'Alpha', percent: 25 });
+	});
+
+	it('skips comparison when a parent and its subgroup are the only Groups with requirements', () => {
+		const summary = { ...emptyTraining, current: 1, missing: 3, byGroup: alpha };
+		expect(dashboardTrainingReadiness(summary, groups, 90).lowest).toBeNull();
 	});
 
 	it('shows nothing when the summary withholds Training, and its wait or failure only to a viewer who could read it', () => {

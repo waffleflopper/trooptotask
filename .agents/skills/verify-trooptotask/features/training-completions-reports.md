@@ -195,9 +195,8 @@ seeded 60/30-day warning windows, the latter is warning-orange. After those two 
 are **one Current, one Expired, one Expiring and one Not Done, now 50% readiness**, because Current and Expiring
 (warning-yellow and warning-orange) both count as ready. Alpha becomes 100%; Bravo and Unassigned remain 0%. Required
 stays one Current/one Expired/one Not Done at 33%; Targeted is one Expiring at 100%. A warning record is labeled
-Expiring rather than Current but is ready. Optional and foreign data must not inflate the denominator. These literal
-counts are the report expectation, not a requirement that the Dashboard's separate currency presentation show the same
-percentage.
+Expiring rather than Current but is ready. Optional and foreign data must not inflate the denominator. The Dashboard should match the
+unfiltered report for the same scope and day.
 
 1. **Unchanged matrix and report:** Run `$V actor trainingConfigure training`, save its page ID, and capture the loaded
    matrix. Require Able Required Current, Able Targeted Not Done, Baker/Unassigned Required Not Done, and
@@ -249,7 +248,7 @@ percentage.
    and focus is on `Save`. The popover closes with Escape; the record sheet blocks Escape while its draft is dirty and
    closes when pristine (`closeBlocked`). `Record all N today` failures remain toasts. A lost draft, a toast-only save
    failure or a closed form without useful error is a failure. This temporary Optional record must not change the
-   required report's 25% readiness, the Dashboard Training currency or Baker's place on the delinquent lists, even once it
+   required report's 25% readiness, Dashboard Training readiness or Baker's place on the delinquent lists, even once it
    lapses; Baker's own record still shows it expired.
 3. **Removal and approval distinction:** On that temporary Baker/Optional record, capture the original row before each
    attempt. As `trainingConfigure`, open the cell's `Open record`, then `More actions for TYPE`, `Delete`. Arm a
@@ -417,7 +416,7 @@ deletion-requests/review` before Approve: capture the matched 503 and unchanged 
    capture, choose Export records and inspect its `Training Records` sheet for type labels, Completed Date, Expiration
    Date (completion plus the type's current months, or the card date for an expiration-only type) and Notes; preserve the same dated rows as a separate Person export, not a report workbook. Open the
    Organization Dashboard with Training read authority and inspect the visible expired/warning identities and any saved
-   summary response. Preserve its retained currency meaning without demanding the report's 50% readiness. An Expired
+   summary response. Confirm the same 50% readiness (2 current, 1 missing, 1 expired). An Expired
    or Due soon row's `Record class` saves one completion per checked Person through the same `POST api/personnel-trainings/batch` as
    this page; the new record must show here after reload ([Dashboard actions](dashboard.md#actions)). For Onboarding
    completion references, use `trainingOnboarding`: choose Onboarding → Templates → Add Template, enter a unique name and
@@ -719,8 +718,8 @@ and offline recovery tests separate from native UI, actual PDF and independent v
 Launch with `--browser-timezone` chosen per the [skill](../SKILL.md#launch) so the browser day differs from the app's
 UTC day, and record both days. As `trainingConfigure`, record a completion for Able whose expiration is the browser day.
 Reload, then read the same requirement in the Training matrix, the Training report (`/training/reports`), the Training
-table on Able's Personnel Readiness tab and the Dashboard's Training readiness column, where it counts as expiring, not
-expired. Every surface must treat it as due on the browser day (for example `0d left`), not expired; on the UTC-behind
+table on Able's Personnel Readiness tab and the Dashboard's Training readiness column, where it stays current and counts as
+due soon. Every surface must treat it as due on the browser day (for example `0d left`), not expired; on the UTC-behind
 zone none may show it as `Expired 1d ago`, and on the UTC-ahead zone none may show `1d left`. The report's `Today ·`
 axis label and the exported workbook's name `training-report-<browser day>.xlsx` and `As of` row must carry the browser
 day. The report URL must not gain an `asOf` parameter.

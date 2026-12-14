@@ -2,14 +2,16 @@ import { fetchDashboardTrainingSummary } from '$features/training/index.server';
 import { fetchCriticalTasksDashboardSummary } from '$features/critical-tasks/index.server';
 import type { IctReportDashboardSummary } from '$features/critical-tasks/contracts';
 import type { OnboardingWorkflowPersistence } from '$features/onboarding/contracts';
-import type { Personnel, PersonnelRosterReader } from '$features/personnel/contracts';
+import type { Personnel, PersonnelRosterReader, PersonnelTrainingRosterPort } from '$features/personnel/contracts';
 import type { TrainingCatalogPersistence, TrainingType } from '$features/training/contracts';
 import type { DashboardBootstrap, DashboardIctlSummary, DashboardPageSummaryData } from '../contracts';
 import { dashboardSourceAccess } from './dashboardSources.server';
 
 type DashboardSummaryContext = Parameters<typeof fetchDashboardTrainingSummary>[0] &
 	Parameters<typeof fetchCriticalTasksDashboardSummary>[0] &
-	Parameters<typeof dashboardSourceAccess>[0];
+	Parameters<typeof dashboardSourceAccess>[0] & {
+		personnelTrainingRoster: Pick<PersonnelTrainingRosterPort, 'listActiveForReports'>;
+	};
 
 function toDashboardIctlSummary(report: IctReportDashboardSummary): DashboardIctlSummary {
 	const { overallReadiness, soldiersBelow70, tasksExpiringSoon, tasksBelowThreshold } = report.kpis;
@@ -112,6 +114,12 @@ async function summarize(
 	};
 }
 
+function trainingRoster(ctx: DashboardSummaryContext, readPersonnel: () => PromiseLike<Personnel[]>) {
+	return ctx.auth.capabilityMap.personnel === 'none'
+		? ctx.personnelTrainingRoster.listActiveForReports(ctx.auth)
+		: readPersonnel();
+}
+
 export function fetchDashboardSummary(
 	ctx: DashboardSummaryContext,
 	bootstrap: PromiseLike<Pick<DashboardBootstrap, 'personnel' | 'trainingTypes' | 'activeOnboardings'>>,
@@ -121,9 +129,12 @@ export function fetchDashboardSummary(
 	return summarize(
 		ctx,
 		async () => {
-			const workspace = await bootstrap;
+			const [workspace, personnel] = await Promise.all([
+				bootstrap,
+				trainingRoster(ctx, () => bootstrap.then((data) => data.personnel))
+			]);
 			return {
-				personnel: workspace.personnel,
+				personnel,
 				trainingTypes: workspace.trainingTypes.filter((type) => !type.archivedAt),
 				onboardingPersonnelIds: workspace.activeOnboardings.map((packet) => packet.personnelId)
 			};
@@ -141,7 +152,7 @@ export function refreshDashboardSummary(
 	const reads = dashboardSourceAccess(ctx);
 	const readTrainingPopulation = async (): Promise<TrainingSummaryPopulation> => {
 		const [personnel, trainingTypes, onboardingPersonnelIds] = await Promise.all([
-			ctx.roster.list({ status: 'active' }),
+			trainingRoster(ctx, () => ctx.roster.list({ status: 'active' })),
 			reads('trainingTypes')
 				? ctx.trainingCatalog.listTypes().then((types) => types.filter((type) => !type.archivedAt))
 				: [],

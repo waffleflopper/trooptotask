@@ -1,7 +1,7 @@
 import { plural } from '$lib/utils/plural';
 import { evaluateUpcomingLosses } from '$features/personnel/contracts';
 import { getRatingDueStatus } from '$features/rating-scheme/contracts';
-import { trainingReadinessBand, type BriefingBand } from '$features/training/contracts';
+import { dashboardTrainingReadiness, type BriefingBand } from '$features/training/contracts';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { formatDayMonth, parseDate } from '$lib/utils/dates';
 import type { DashboardInputs } from './dashboardInputs';
@@ -30,14 +30,6 @@ function unloadedColumn(
 	return canRead && summaryState !== 'ready' ? { ...column, state: summaryState } : null;
 }
 
-function trainingGoalNote(goal: number): string {
-	return `Goal ${goal}%. Missing required training, or training expired or in its Expiring window, makes a Soldier not current. Exempt training doesn't count.`;
-}
-
-function percentOf(part: number, whole: number): number {
-	return Math.max(0, Math.floor((part * 100) / whole));
-}
-
 export const trainingReadiness: ReadinessSource = (inputs, access) => {
 	const summary = inputs.page.trainingSummary;
 	const column = {
@@ -50,78 +42,47 @@ export const trainingReadiness: ReadinessSource = (inputs, access) => {
 		return unloadedColumn(inputs, access.can(training.viewRecords), {
 			...column,
 			subject: 'Training currency',
-			placeholder: `0 Soldiers expired, 0 missing training and 0 expiring. Alpha is lowest at 0%. ${trainingGoalNote(goal)}`
+			placeholder: `0 expired, 0 missing. 0 requirements due soon across 0 Soldiers. Alpha is lowest at 0%. Goal ${goal}%.`
 		});
 	}
 
-	const total = inputs.personnel.length;
-	const delinquentByGroup = new Map(
-		summary.groupDelinquencies.map((group) => [group.groupId, group.delinquentPersonnelCount])
-	);
-	const delinquent = summary.groupDelinquencies.reduce((sum, group) => sum + group.delinquentPersonnelCount, 0);
-	const expired = summary.expiredPersonnelCount;
-	const missing = summary.missingPersonnelCount;
-	const expiring = delinquent - expired - missing;
-	const current = Math.max(0, total - delinquent);
-
+	const { current, missing, expired, dueSoonCount, dueSoonPersonnelCount } = summary;
+	const { percent, band, lowest } = dashboardTrainingReadiness(summary, inputs.groups, goal);
 	const sentences: string[] = [];
-	const counts = [
-		{ count: expired, label: 'expired' },
-		{ count: missing, label: 'missing training' },
-		{ count: expiring, label: 'expiring' }
-	]
-		.filter(({ count }) => count > 0)
-		.map(({ count, label }, index) =>
-			index === 0 ? `${plural(count, 'Soldier', 'Soldiers')} ${label}` : `${count} ${label}`
+	if (percent === null)
+		sentences.push(
+			inputs.personnel.length || !access.can(POLICY_ACTION_CATALOG.personnel.viewRoster)
+				? 'No applicable requirements.'
+				: 'No Soldiers in scope.'
 		);
-	const last = counts.pop();
-	if (total === 0) sentences.push('No Soldiers in scope.');
-	else if (!last) sentences.push('Everyone is current.');
-	else sentences.push(counts.length > 0 ? `${counts.join(', ')} and ${last}.` : `${last}.`);
-	const lowest = lowestGroupCurrency(inputs, delinquentByGroup);
-	if (lowest && lowest.percent < 100) sentences.push(`${lowest.name} is lowest at ${lowest.percent}%.`);
-	sentences.push(trainingGoalNote(goal));
-
+	else if (!expired && !missing) sentences.push('All requirements are current.');
+	else
+		sentences.push(
+			[expired && `${expired} expired`, missing && `${missing} missing`].filter(Boolean).join(' and ') + '.'
+		);
+	if (dueSoonCount)
+		sentences.push(
+			`${plural(dueSoonCount, 'requirement')} due soon across ${plural(dueSoonPersonnelCount, 'Soldier')}.`
+		);
+	if (lowest) sentences.push(`${lowest.name} is lowest at ${lowest.percent}%.`);
+	sentences.push(`Goal ${goal}%.`);
 	return {
 		...column,
 		state: 'ready',
-		figure: total === 0 ? '—' : `${percentOf(current, total)}%`,
-		figureTone: total === 0 ? undefined : TONE_BY_BAND[trainingReadinessBand(current, total, goal)],
-		suffix: 'of Soldiers current',
+		figure: percent === null ? '—' : `${percent}%`,
+		figureTone: percent === null ? undefined : TONE_BY_BAND[band],
+		suffix: 'of requirements current',
 		graphic: {
 			kind: 'shares',
 			shares: [
 				{ label: 'current', count: current, tone: 'good' },
-				{ label: 'expiring', count: expiring, tone: 'warning' },
-				{ label: 'missing training', count: missing, tone: 'critical' },
+				{ label: 'missing', count: missing, tone: 'critical' },
 				{ label: 'expired', count: expired, tone: 'critical' }
 			]
 		},
 		note: sentences.join(' ')
 	};
 };
-
-function lowestGroupCurrency(
-	inputs: DashboardInputs,
-	delinquentByGroup: ReadonlyMap<string | null, number>
-): { name: string; percent: number } | null {
-	const headcount = new Map<string, number>();
-	for (const person of inputs.personnel) {
-		if (person.groupId) headcount.set(person.groupId, (headcount.get(person.groupId) ?? 0) + 1);
-	}
-	const staffed = inputs.groups
-		.filter((group) => headcount.has(group.id))
-		.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name))
-		.map((group) => {
-			const total = headcount.get(group.id)!;
-			return { name: group.name, current: total - (delinquentByGroup.get(group.id) ?? 0), total };
-		});
-	if (staffed.length < 2) return null;
-	const lowest = staffed.reduce((lowest, group) =>
-		group.current * lowest.total < lowest.current * group.total ? group : lowest
-	);
-	return { name: lowest.name, percent: percentOf(lowest.current, lowest.total) };
-}
 
 export const criticalTasksReadiness: ReadinessSource = (inputs, access) => {
 	const summary = inputs.page.ictlSummary;

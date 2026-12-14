@@ -46,6 +46,7 @@ describe('sanitizeFailureForCapture', () => {
 		['Request failed: https://service.test/export?token=secret', 'Request failed: [url]'],
 		['https://svelte.dev/e/state_unsafe_mutation', 'Svelte error state_unsafe_mutation'],
 		['https://svelte.dev/e/state_unsafe_mutation?token=secret', '[url]'],
+		[`https://svelte.dev/e/${'private_'.repeat(300)}?token=secret`, '[url]'],
 		['Failed: https://service.test/export?token=https://svelte.dev/e/private_token', 'Failed: [url]'],
 		['Could not load /org/alpha/personnel/Jane-Smith now', 'Could not load [url] now'],
 		['Could not save Jane Smith', 'Could not save [name]'],

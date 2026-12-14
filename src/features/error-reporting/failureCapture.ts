@@ -10,7 +10,7 @@ const MAX_NAME_LENGTH = 80;
 const MAX_CODE_LENGTH = 40;
 
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
-const SVELTE_ERROR_LINK = /^https:\/\/svelte\.dev\/e\/([a-z_]+)$/;
+const SVELTE_ERROR_LINK = /^https:\/\/svelte\.dev\/e\/([a-z_]{1,60})$/;
 const URL_OR_APP_PATH = /\bhttps?:\/\/\S+|\/org\/\S+/gi;
 const PERSON_NAME = /\b[A-Z][a-z'-]+(?:\s+[A-Z]\.?)?(?:\s+[A-Z][a-z'-]+)+\b|\b[A-Z]{2,},?\s+[A-Z]{2,}\b/g;
 const QUOTED = /"[^"]*"|'[^']*'|`[^`]*`/g;
@@ -42,12 +42,10 @@ function maskOpaqueRun(run: string): string {
 }
 
 export function normalizeFailureMessage(raw: string): string {
+	const svelteCode = SVELTE_ERROR_LINK.exec(raw)?.[1];
+	if (svelteCode) return `Svelte error ${svelteCode}`;
 	const withoutValues = cutAt(cutAt(raw.slice(0, MAX_NORMALIZED_INPUT_LENGTH), /Failing row contains/i), /\bDETAIL\b/);
-	const quotesMasked = withoutValues
-		.replace(SVELTE_ERROR_LINK, 'Svelte error $1')
-		.replace(URL_OR_APP_PATH, '[url]')
-		.replace(EMAIL, '[email]')
-		.replace(QUOTED, '?');
+	const quotesMasked = withoutValues.replace(URL_OR_APP_PATH, '[url]').replace(EMAIL, '[email]').replace(QUOTED, '?');
 	const closed = raw.length > MAX_NORMALIZED_INPUT_LENGTH ? cutAt(quotesMasked, UNCLOSED_QUOTE) : quotesMasked;
 	return closed
 		.replace(KEY_VALUE_PAIR, '?')

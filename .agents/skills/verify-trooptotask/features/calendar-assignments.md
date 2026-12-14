@@ -12,6 +12,8 @@ covers:
   - src/features/calendar/rosterFacts.server.ts
   - src/features/calendar/rosterPresenceSignals.server.ts
   - src/features/calendar/stores/dailyAssignments.svelte.ts
+  - src/features/calendar/stores/rosterRecovery.svelte.ts
+  - src/features/calendar/webSources.svelte.ts
   - src/features/calendar/contexts/PlannerRosterRead.svelte.ts
   - src/features/calendar/components/Assignment*.svelte
   - src/features/calendar/components/MonthlyAssignmentPlanner.svelte
@@ -373,8 +375,14 @@ Verification Leave 14–16 Sept.` with `Back` focused and `Assign anyway`, and `
     `calendar-range?…&collections=assignments` read puts the saved day in the grid, and a new preview leaves that day
     out. With `$V network arm-fail $PAGE calendar-range` armed before that `Fill`, the re-read fails instead: above the
     grid `The roster changed, and this month's assignments could not be read again. Assigning waits until they load.`
-    shows with `Retry`, and every cell, column action and `Find replacement` is disabled. Restore and press `Retry`: one
-    range read, the banner leaves and the saved day shows. A refused replacement re-reads the same way. Click `Fill`
+    shows with `Retry`. An open preview offers `Retry assignments` and keeps its valid selection. Every cell, column action and `Find replacement` is disabled. Restore and press `Retry`: one
+    range read, the banner leaves and the saved day shows. Repeat the failure, visit a different month and return.
+    The other month stays editable. Returning retries once, unless fresh assignments already cover the month.
+    Keep the read failing and confirm the planner waits for Retry without polling or submitting another fill.
+    A refused replacement re-reads the same way. A valid choice stays selected until confirmation. If the holder
+    changes, choose again before assigning. Repeat with the suggested person now on leave and a later re-pick
+    changed by another member. After the refusal, the missing candidate must not be selected or assignable.
+    Click `Fill`
     again: the popover closes, the grid shows every pick, and `$V rows daily_assignments orgA` shows one row per pick
     with `source` `roster` and the manual day unchanged as `manual`. On Retiring, where Able sits in the Staff pool too,
     a pick on a day Able holds Staff duty reads `Skipped SPC Able (<n>). On Verification Staff Duty, count runs.` Assign
@@ -481,7 +489,7 @@ Verification Leave 14–16 Sept.` with `Back` focused and `Assign anyway`, and `
     dialog stays open with `The roster changed since this preview. Review the days and try again.`, the list reloads
     without Y, and one `calendar-range?…&collections=assignments` read puts the saved day in the grid. If the second
     page instead assigns a third person to X, the reloaded dialog names that person in its title and preview and clears
-    the chosen day; choosing Y again and pressing `Swap days` saves. At 900x800 and 390x844 dark the dialog sits beside
+    the chosen day. Also clear the choice when Y remains eligible with a different holder. Choosing Y again and pressing `Swap days` saves. At 900x800 and 390x844 dark the dialog sits beside
     the cell on whichever side has room (left of it at 900, above it at 390), never over it, and choosing a day whose
     preview carries two warnings does not move or resize it; it stays at least 8 px inside each viewport edge with
     `document.documentElement.scrollWidth` equal to `innerWidth`. As `calendarScoped` no cell offers `Swap with…`, no

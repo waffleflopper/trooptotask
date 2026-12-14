@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { personFullName, personShortName } from '$lib/domain/personName';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import {
 		PlannerRosterRead,
@@ -64,8 +64,13 @@
 	let previews = $state(0);
 	let swapsSaving = $state(0);
 	let swapFailure = $state<string | null>(null);
-	let staleRange = $state<{ from: string; through: string } | null>(null);
-	let retrying = $state(false);
+	const recovery = $derived(dailyAssignmentsStore.recovery);
+	const fillDays = $derived(byRoster && from && through ? { rangeStart: from, rangeEnd: through } : null);
+	const blocked = $derived(fillDays && recovery.blocked(fillDays));
+	const retrying = $derived(fillDays !== null && recovery.reading(fillDays));
+	onMount(() => {
+		if (fillDays) void recovery.retry(fillDays, reread);
+	});
 	let gone = false;
 	onDestroy(() => {
 		gone = true;
@@ -76,7 +81,7 @@
 		const request = { typeId: assignmentTypeId, today: inputs.today, from, through };
 		void [previews, dailyAssignmentsStore.writes];
 		if (saving) return;
-		if (staleRange) {
+		if (blocked) {
 			plan = { status: 'error' };
 			return;
 		}
@@ -223,7 +228,7 @@
 	);
 	const fillCount = $derived(byRoster ? (rosterFill?.picks.length ?? 0) : nameOrderFill.length);
 	const loading = $derived(byRoster && (plan.status === 'loading' || swapsSaving > 0));
-	const ready = $derived(!byRoster || (plan.status === 'ready' && swapsSaving === 0));
+	const ready = $derived(!byRoster || (!blocked && plan.status === 'ready' && swapsSaving === 0));
 	const canAssign = $derived(ready && fillCount > 0 && !saving);
 
 	const rosterRead = new PlannerRosterRead();
@@ -236,7 +241,8 @@
 
 	let swapping = $state<{ date: string; anchor: HTMLElement } | null>(null);
 	$effect(() => {
-		if (byRoster && swapping) rosterRead.loadDay(dayRequest(swapping.date));
+		if (blocked) swapping = null;
+		else if (byRoster && swapping) rosterRead.loadDay(dayRequest(swapping.date));
 	});
 	const swapRead = $derived(
 		byRoster && swapping ? (rosterRead.day(dayRequest(swapping.date)) ?? { status: 'loading' as const }) : null
@@ -281,6 +287,7 @@
 	}
 
 	async function assignSwap(date: string, assigneeId: string): Promise<boolean> {
+		if (blocked) return false;
 		if (!byRoster) {
 			picks.set(date, assigneeId);
 			return true;
@@ -307,11 +314,12 @@
 		}
 	}
 
-	function rereadAfterRefusedFill(orgId: string, range: { from: string; through: string }) {
+	function reread(assignments: { rangeStart: string; rangeEnd: string }) {
+		const current = recovery;
 		return rereadCalendarRange({
-			orgId,
-			coverage: { assignments: { rangeStart: range.from, rangeEnd: range.through } },
-			isCurrent: () => true
+			orgId: inputs.page.orgId,
+			coverage: { assignments },
+			isCurrent: () => current === dailyAssignmentsStore.recovery
 		});
 	}
 
@@ -324,35 +332,22 @@
 		}
 		const fill = rosterFill;
 		if (!fill) return;
-		const orgId = inputs.page.orgId;
+		const current = recovery;
+		const days = { rangeStart: fill.from, rangeEnd: fill.through };
 		void save(async () => {
-			if ((await dailyAssignmentsStore.fillFromRosterOrThrow(fill)) === 'changed') {
-				const range = { from: fill.from, through: fill.through };
-				const read = await rereadAfterRefusedFill(orgId, range);
-				if (!gone && inputs.page.orgId === orgId) {
-					if (read === 'failed') staleRange = range;
-					else previews += 1;
-				}
+			if (
+				(await dailyAssignmentsStore.fillFromRosterOrThrow(fill)) === 'changed' &&
+				current === dailyAssignmentsStore.recovery
+			) {
+				await current.refused(days, reread);
 				throw new Error(ROSTER_CHANGED);
 			}
 		}).catch(() => {});
 	}
 
-	async function tryAgain() {
-		const range = staleRange;
-		if (!range) {
-			previews += 1;
-			return;
-		}
-		const orgId = inputs.page.orgId;
-		retrying = true;
-		try {
-			const read = await rereadAfterRefusedFill(orgId, range);
-			if (gone || inputs.page.orgId !== orgId || staleRange !== range) return;
-			if (read === 'read') staleRange = null;
-		} finally {
-			retrying = false;
-		}
+	function tryAgain() {
+		if (blocked && fillDays) void recovery.retry(fillDays, reread);
+		else previews += 1;
 	}
 </script>
 
@@ -392,16 +387,22 @@
 		{/each}
 	</ul>
 
-	{#if byRoster && plan.status === 'error'}
+	{#if byRoster && (blocked || plan.status === 'error')}
 		<p role="alert" class="flex flex-wrap items-center gap-2 text-sm text-danger-foreground">
-			Roster counts could not be loaded.
+			{#if blocked}
+				{retrying
+					? 'Reading assignments…'
+					: 'The roster changed. Read the latest assignments before filling these days.'}
+			{:else}
+				Roster counts could not be loaded.
+			{/if}
 			<Button variant="link" size="none" disabled={retrying} onclick={tryAgain}>Try again</Button>
 		</p>
 	{/if}
 	{#if swapFailure}
 		<p role="alert" class="text-sm text-danger-foreground">{swapFailure}</p>
 	{/if}
-	{#if failure}
+	{#if failure && !blocked}
 		<p role="alert" class="text-sm text-danger-foreground">{failure}</p>
 	{/if}
 	{#if swapping && picker?.status === 'failed'}

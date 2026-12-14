@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import type { RosterSwapOptions } from '$features/calendar/contracts';
 	import type { RosterSwapOutcome } from '$features/calendar/stores/dailyAssignments.svelte';
@@ -14,6 +14,7 @@
 	import RosterCodeChip from './RosterCodeChip.svelte';
 
 	interface Props {
+		recovery?: Snippet;
 		typeName: string;
 		dateKey: string;
 		anchor: HTMLElement;
@@ -25,7 +26,8 @@
 		onClose: () => void;
 	}
 
-	let { typeName, dateKey, anchor, returnFocusTo, holderId, personById, load, commit, onClose }: Props = $props();
+	let { recovery, typeName, dateKey, anchor, returnFocusTo, holderId, personById, load, commit, onClose }: Props =
+		$props();
 
 	const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
 	const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
@@ -45,8 +47,14 @@
 	let dismissed = false;
 	let content = $state<HTMLElement | null>(null);
 	let readHolder: string | null = null;
+	let chosenHolder: string | undefined;
 
+	const recovering = $derived(recovery !== undefined);
 	$effect(() => {
+		if (recovering) {
+			status = 'loading';
+			return;
+		}
 		void loadToken;
 		const mine = ++serial;
 		status = 'loading';
@@ -58,7 +66,8 @@
 				readHolder = result.personId;
 				options = result;
 				status = 'ready';
-				if (holderChanged || !result.days.some((day) => day.date === chosenDate)) chosenDate = undefined;
+				if (holderChanged || !result.days.some((day) => day.date === chosenDate && day.personId === chosenHolder))
+					chosenDate = undefined;
 			},
 			(error) => {
 				if (mine !== serial) return;
@@ -79,7 +88,7 @@
 	const holderNow = $derived(options?.personId ?? holderId);
 	const holder = $derived(person(holderNow));
 	const chosen = $derived(options?.days.find((day) => day.date === chosenDate));
-	const canSwap = $derived(status === 'ready' && chosen !== undefined && !committing);
+	const canSwap = $derived(!recovery && status === 'ready' && chosen !== undefined && !committing);
 
 	function warningLine(warning: RosterSwapOptions['days'][number]['warnings'][number]) {
 		return `${person(warning.personId).name} · ${effectLabel(warning)} on ${dayLabel(warning.date)}`;
@@ -96,6 +105,7 @@
 
 	function choose(value: string) {
 		chosenDate = value;
+		chosenHolder = options?.days.find((day) => day.date === value)?.personId;
 		notice = null;
 	}
 
@@ -112,7 +122,7 @@
 			const outcome = await commit(holderNow, { date: chosen.date, personId: chosen.personId });
 			if (dismissed) return;
 			if (outcome.status === 'saved') onClose();
-			else if (mine === serial) {
+			else if (mine === serial || recovery) {
 				notice = outcome.status === 'changed' ? CHANGED : outcome.message;
 				if (outcome.status === 'changed') loadToken++;
 			}
@@ -169,7 +179,9 @@
 		<section class="grid gap-2 border-b pb-3" aria-labelledby="swap-days">
 			<p id="swap-days" class="eyebrow font-semibold">Swap with</p>
 			<div class="h-52 overflow-y-auto" aria-busy={status === 'loading'}>
-				{#if status === 'loading'}
+				{#if recovery}
+					{@render recovery()}
+				{:else if status === 'loading'}
 					<div class="grid gap-2.5" role="status" aria-label="Loading days to swap with">
 						{#each { length: 5 }, row (row)}
 							<div class="flex h-7 items-center gap-2">
@@ -222,10 +234,10 @@
 		</section>
 
 		<section class="grid h-44 content-start gap-1.5 overflow-y-auto border-b pb-3" aria-live="polite">
-			{#if notice}
+			{#if notice && !recovery}
 				<p class="text-sm text-destructive-text" role="alert">{notice}</p>
 			{/if}
-			{#if chosen}
+			{#if chosen && !recovery}
 				<p class="text-sm font-semibold">After the swap</p>
 				<ol
 					class="grid grid-cols-[4.5rem_minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 gap-y-0.5"

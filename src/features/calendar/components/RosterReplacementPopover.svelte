@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import type { RosterReplacement } from '$features/calendar/contracts';
 	import type { Personnel } from '$features/personnel/contracts';
@@ -12,6 +12,7 @@
 	import RosterCodeChip from './RosterCodeChip.svelte';
 
 	interface Props {
+		recovery?: Snippet;
 		typeName: string;
 		dateKey: string;
 		anchor: HTMLElement;
@@ -27,6 +28,7 @@
 	}
 
 	let {
+		recovery,
 		typeName,
 		dateKey,
 		anchor,
@@ -55,6 +57,7 @@
 	let chosen = $state<string | undefined>(untrack(() => picked?.personId));
 	let outsider = $state(untrack(() => picked));
 	let planToken = $state(0);
+	let needsChoice = $state(false);
 	let notice = $state<string | null>(null);
 	let committing = $state(false);
 	let serial = 0;
@@ -62,7 +65,12 @@
 	let handingOff = false;
 	let content = $state<HTMLElement | null>(null);
 
+	const recovering = $derived(recovery !== undefined);
 	$effect(() => {
+		if (recovering) {
+			status = 'loading';
+			return;
+		}
 		const request = { assigneeId: chosen, token: planToken };
 		const mine = ++serial;
 		status = 'loading';
@@ -72,10 +80,19 @@
 					(result) => {
 						if (mine !== serial) return;
 						const first = shown === null;
+						const requested = request.assigneeId;
+						const noLongerOffered =
+							requested !== undefined &&
+							requested !== outsider?.personId &&
+							!result.candidates.some((candidate) => candidate.personId === requested);
+						const changedPick = requested !== undefined && result.selected !== requested;
+						if (shown && (shown.replacing.personId !== result.replacing.personId || noLongerOffered || changedPick)) {
+							needsChoice = true;
+						}
 						shown = result;
 						status = 'ready';
-						if (request.assigneeId !== undefined && result.selected !== request.assigneeId) {
-							if (request.assigneeId === outsider?.personId) {
+						if (changedPick) {
+							if (requested === outsider?.personId) {
 								notice = `${person(outsider.personId).name} can't take this day anymore.`;
 								outsider = undefined;
 							}
@@ -98,13 +115,13 @@
 		};
 	});
 
-	const selected = $derived(chosen ?? shown?.selected ?? undefined);
+	const selected = $derived(needsChoice ? undefined : (chosen ?? shown?.selected ?? undefined));
 	const extra = $derived(
 		outsider && !shown?.candidates.some((candidate) => candidate.personId === outsider?.personId) ? outsider : null
 	);
 	const settled = $derived(status === 'ready' && shown !== null && shown.selected === selected);
 	const locked = $derived(committing);
-	const canAssign = $derived(settled && !locked && !!shown?.selected && shown.unfilled.length === 0);
+	const canAssign = $derived(!recovery && settled && !locked && !!shown?.selected && shown.unfilled.length === 0);
 
 	function person(id: string) {
 		const found = personById.get(id);
@@ -156,6 +173,7 @@
 	}
 
 	function choose(value: string) {
+		needsChoice = false;
 		chosen = value;
 		notice = null;
 	}
@@ -173,7 +191,8 @@
 			const result = await commit(shown);
 			if (dismissed) return;
 			if (result === 'saved') onClose();
-			else if (result === 'changed' && mine === serial) {
+			else if (result === 'changed' && (mine === serial || recovery)) {
+				chosen = shown.selected ?? undefined;
 				notice = 'The roster changed since this preview. Review the new picks and try again.';
 				planToken++;
 			}
@@ -253,7 +272,9 @@
 			{/if}
 		</Popover.Header>
 
-		{#if !shown}
+		{#if recovery}
+			{@render recovery()}
+		{:else if !shown}
 			{#if status === 'error'}
 				<div class="grid gap-2" role="alert">
 					<p class="text-sm">{failure}</p>
@@ -359,6 +380,8 @@
 						<p class="text-sm">{failure}</p>
 						<Button variant="outline" size="sm" class="w-fit" onclick={retry}>Retry preview</Button>
 					</div>
+				{:else if needsChoice && status === 'ready'}
+					<p class="text-sm">Choose a replacement for the updated assignment.</p>
 				{:else if !settled}
 					<div class="grid gap-1.5" role="status" aria-label="Loading re-picks">
 						<Skeleton class="h-4 w-40" />
@@ -415,7 +438,7 @@
 					variant="link"
 					size="sm"
 					class="mr-auto"
-					disabled={locked}
+					disabled={locked || !!recovery}
 					aria-describedby="replacement-someone-else"
 					onclick={someoneElse}>Someone else</Button
 				>

@@ -27,6 +27,9 @@ _Avoid_: loaded range, cached days
 Reading given days fresh whether or not they are **held days**, because someone waits on the answer, such as after a write whose reply was lost or refused.
 _Avoid_: reload, refresh, reconcile
 
+**Roster recovery**:
+A **Reread** of the affected assignment dates after the duty roster changes during a preview. Those dates stay blocked for editing until the current assignments arrive.
+
 ## Training
 
 **Training requirement**:

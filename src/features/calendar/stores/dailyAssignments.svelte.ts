@@ -17,6 +17,7 @@ import {
 import { assignmentSlotKey, duplicateAssignmentSlot } from '$features/calendar/utils/calendarIndexes';
 import { calendarLaneIds, calendarLaneTypes } from '$features/calendar/utils/calendarLanes';
 import { sameIdList } from '$features/calendar/utils/idList';
+import { RosterRecovery } from './rosterRecovery.svelte';
 import { confirmedNotSaved } from './calendarCommandResponse';
 
 export type { AssignmentType } from '$features/calendar/contracts';
@@ -58,6 +59,7 @@ const typesStore = defineStore<AssignmentType>({
 });
 
 interface AssignmentExtensions extends Record<string, unknown> {
+	readonly recovery: RosterRecovery;
 	readonly types: AssignmentType[];
 	readonly assignments: DailyAssignment[];
 	readonly typesBusy: boolean;
@@ -151,6 +153,7 @@ function enhance(base: Store<DailyAssignment>, internals: StoreInternals<DailyAs
 		}
 	}
 
+	let recovery = $state.raw(new RosterRecovery());
 	let laneFlight = $state.raw<LaneFlight | null>(null);
 	let laneDesired = $state.raw<readonly string[]>([]);
 	let confirmedCatalog: ConfirmedCatalog | null = null;
@@ -449,6 +452,9 @@ function enhance(base: Store<DailyAssignment>, internals: StoreInternals<DailyAs
 	}
 
 	return {
+		get recovery() {
+			return recovery;
+		},
 		get types() {
 			return typesStore.items;
 		},
@@ -470,6 +476,7 @@ function enhance(base: Store<DailyAssignment>, internals: StoreInternals<DailyAs
 		},
 
 		load(types: AssignmentType[], assignments: DailyAssignment[], orgId: string) {
+			if (!orgId || base.orgId !== orgId || !recovery.inLifetime()) recovery = new RosterRecovery();
 			forgetStaleTypeWrites(orgId);
 			if (laneFlight && (laneFlight.orgId !== orgId || !laneFlight.inLifetime())) laneFlight = null;
 			if (confirmedCatalog && (confirmedCatalog.orgId !== orgId || !confirmedCatalog.inLifetime())) {

@@ -193,6 +193,7 @@
 		const { preview, fill } = rosters;
 		return {
 			days: fillDays,
+			recovery: staleAssignments && !busy ? recoveryNotice : undefined,
 			defaultFrom: fillFrom,
 			personById,
 			openDays: (from: string, through: string) => openDays(type, from, through),
@@ -378,7 +379,6 @@
 					]);
 				} finally {
 					busy = false;
-					if (staleAssignments) swapTarget = null;
 				}
 			}
 		};
@@ -410,7 +410,6 @@
 					return await replace(typeId, preview);
 				} finally {
 					busy = false;
-					if (staleAssignments) replacementTarget = null;
 				}
 			}
 		};
@@ -485,6 +484,17 @@
 	}
 </script>
 
+{#snippet recoveryNotice()}
+	{#if staleAssignments}
+		<div role="alert" class="grid gap-2 text-sm">
+			<p>The roster changed. Retry to see the latest assignments.</p>
+			<Button variant="outline" size="sm" disabled={staleAssignments.retrying} onclick={staleAssignments.onRetry}>
+				{staleAssignments.retrying ? 'Reading…' : 'Retry assignments'}
+			</Button>
+		</div>
+	{/if}
+{/snippet}
+
 {#if rangeStatus === 'error'}
 	<section class="flex items-center justify-between gap-3 rounded-lg border bg-card px-5 py-4" role="alert">
 		<p>Assignments for this month could not be loaded.</p>
@@ -497,13 +507,16 @@
 {:else}
 	{#if staleAssignments}
 		<section class="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-5 py-4" role="alert">
-			<p>The roster changed, and this month's assignments could not be read again. Assigning waits until they load.</p>
+			<p>
+				{#if staleAssignments.retrying}Reading the latest assignments…{:else}The roster changed, and this month's
+					assignments could not be read again. Assigning waits until they load.{/if}
+			</p>
 			<Button
 				variant="outline"
 				size="sm"
 				disabled={staleAssignments.retrying}
 				aria-busy={staleAssignments.retrying}
-				onclick={staleAssignments.onRetry}>Retry</Button
+				onclick={staleAssignments.onRetry}>{staleAssignments.retrying ? 'Reading…' : 'Retry'}</Button
 			>
 		</section>
 	{/if}
@@ -685,6 +698,7 @@
 			load={replacement.load}
 			endsSwaps={replacement.endsSwaps}
 			commit={replacement.commit}
+			recovery={staleAssignments && !busy ? recoveryNotice : undefined}
 			onSomeoneElse={() => {
 				const { type, dateKey, anchor } = replacement;
 				const target = replacementTarget;
@@ -707,6 +721,7 @@
 			{personById}
 			load={swapping.load}
 			commit={swapping.commit}
+			recovery={staleAssignments && !busy ? recoveryNotice : undefined}
 			onClose={() => (swapTarget = null)}
 		/>
 	{/key}

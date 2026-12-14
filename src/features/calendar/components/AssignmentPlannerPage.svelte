@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { calendarTypeSetupFor, setCalendarTypeSetup } from './calendarTypeSetup';
 	import * as PageShell from '$lib/components/patterns/page-shell';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
@@ -74,64 +74,60 @@
 		rosterRead.load({ orgId: data.orgId, month: rosterMonth, today: formatDate(new Date()) });
 	});
 
-	let staleRead = $state<{ orgId: string; days: CalendarBufferedRange } | null>(null);
-	let retryingRead = $state(false);
+	const recovery = $derived(dailyAssignmentsStore.recovery);
+	const daysToRead = $derived(monthCoverage.assignments);
+	const reread = (assignments: CalendarBufferedRange) => calendarRange.reread({ assignments });
 
-	async function rereadAfterRefusal() {
-		const orgId = data.orgId;
-		const days = monthCoverage.assignments;
-		rosterRead.refresh();
-		if ((await calendarRange.reread({ assignments: days })) === 'failed') staleRead = { orgId, days };
-	}
-
-	async function retryRead() {
-		const stale = staleRead;
-		if (!stale || retryingRead) return;
-		retryingRead = true;
-		try {
-			const read = await calendarRange.reread({ assignments: stale.days });
-			if (read === 'read' && staleRead === stale) staleRead = null;
-		} finally {
-			retryingRead = false;
-		}
-	}
+	$effect(() => {
+		if (!showsRosters || !rangeReady) return;
+		const current = recovery;
+		const days = daysToRead;
+		untrack(() => void current.retry(days, reread));
+	});
 
 	const staleAssignments = $derived(
-		staleRead &&
-			staleRead.orgId === data.orgId &&
-			staleRead.days.rangeStart === monthCoverage.assignments.rangeStart &&
-			staleRead.days.rangeEnd === monthCoverage.assignments.rangeEnd
-			? { retrying: retryingRead, onRetry: retryRead }
+		recovery.blocked(daysToRead)
+			? { retrying: recovery.reading(daysToRead), onRetry: () => void recovery.retry(daysToRead, reread) }
 			: undefined
 	);
 
-	async function fillFromRoster(fill: Parameters<typeof dailyAssignmentsStore.fillFromRoster>[0]) {
-		const result = await dailyAssignmentsStore.fillFromRoster(fill);
-		if (result === 'changed') await rereadAfterRefusal();
+	async function commitRoster<T extends string | { status: string }>(write: Promise<T>): Promise<T> {
+		const current = recovery;
+		const days = daysToRead;
+		const result = await write;
+		if (
+			(typeof result === 'string' ? result : result.status) === 'changed' &&
+			current === dailyAssignmentsStore.recovery
+		) {
+			rosterRead.refresh();
+			await current.refused(days, reread);
+		}
 		return result;
+	}
+
+	function fillFromRoster(fill: Parameters<typeof dailyAssignmentsStore.fillFromRoster>[0]) {
+		return commitRoster(dailyAssignmentsStore.fillFromRoster(fill));
 	}
 
 	async function replaceFromRoster(typeId: string, preview: RosterReplacement) {
 		if (!preview.selected) return 'failed' as const;
-		const result = await dailyAssignmentsStore.replaceFromRoster({
-			typeId,
-			today: formatDate(new Date()),
-			date: preview.date,
-			assigneeId: preview.selected,
-			replacing: preview.replacing.personId,
-			repicks: preview.repicks.map(({ date, was, personId }) => ({ date, was, personId }))
-		});
-		if (result === 'changed') await rereadAfterRefusal();
-		return result;
+		return commitRoster(
+			dailyAssignmentsStore.replaceFromRoster({
+				typeId,
+				today: formatDate(new Date()),
+				date: preview.date,
+				assigneeId: preview.selected,
+				replacing: preview.replacing.personId,
+				repicks: preview.repicks.map(({ date, was, personId }) => ({ date, was, personId }))
+			})
+		);
 	}
 
-	async function swapRosterDays(
+	function swapRosterDays(
 		typeId: string,
 		days: readonly [{ date: string; was: string }, { date: string; was: string }]
 	) {
-		const outcome = await dailyAssignmentsStore.swapRosterDays({ typeId, today: formatDate(new Date()), days });
-		if (outcome.status === 'changed') await rereadAfterRefusal();
-		return outcome;
+		return commitRoster(dailyAssignmentsStore.swapRosterDays({ typeId, today: formatDate(new Date()), days }));
 	}
 
 	const dayRequest = (typeId: string, date: string) => ({

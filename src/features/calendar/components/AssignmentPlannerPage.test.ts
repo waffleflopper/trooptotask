@@ -122,6 +122,7 @@ function renderPage(
 }
 
 beforeEach(() => {
+	dailyAssignmentsStore.load([], [], '');
 	vi.stubGlobal(
 		'fetch',
 		routedFetch(() => new Promise(() => {}))
@@ -267,6 +268,32 @@ describe('planner roster replacement', () => {
 		vi.useRealTimers();
 	});
 
+	it('keeps a refused month locked through reopening, then retries without repeating the replacement', async () => {
+		const { fetcher, writes, ranges } = replacementFetch(409, () => [planned('new', '2026-10-20', 'person-2')], {
+			failedRanges: 2
+		});
+		vi.stubGlobal('fetch', fetcher);
+		const page = renderPage();
+		await assignReplacement();
+		const retry = () => screen.findByRole('button', { name: 'Retry' });
+		const fill = () => screen.getByRole('button', { name: 'Fill Charge of Quarters from roster' });
+		await retry();
+		expect(fill().hasAttribute('disabled')).toBe(true);
+		page.unmount();
+		renderPage();
+		const button = await retry();
+		expect(fill().hasAttribute('disabled')).toBe(true);
+		expect(ranges).toHaveBeenCalledTimes(2);
+		await fireEvent.click(button);
+		expect(
+			(await screen.findByRole('button', { name: /^Charge of Quarters, Tue 20 Oct: CPT Taylor/ })).hasAttribute(
+				'disabled'
+			)
+		).toBe(false);
+		expect(fill().hasAttribute('disabled')).toBe(false);
+		expect(writes).toHaveLength(1);
+	});
+
 	it('sends who held each re-picked day in the preview so the server can tell an edit made since', async () => {
 		const { fetcher, writes } = replacementFetch(409, () => []);
 		vi.stubGlobal('fetch', fetcher);
@@ -311,7 +338,7 @@ describe('planner duty swaps', () => {
 	const exchanged = [planned('a-20', '2026-10-20', 'person-2'), planned('a-23', '2026-10-23', 'person-1')];
 	const restored = [planned('a-20', '2026-10-20', 'person-1'), planned('a-23', '2026-10-23', 'person-2')];
 
-	function swapFetch(state: { swaps: unknown[] }, reply: (method: string) => Response) {
+	function swapFetch(state: { swaps: unknown[]; fridayHolder?: string }, reply: (method: string) => Response) {
 		const requests: { method: string; url: string; body?: unknown }[] = [];
 		const monthReads = vi.fn();
 		const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
@@ -322,7 +349,7 @@ describe('planner duty swaps', () => {
 					return Response.json({
 						date: '2026-10-20',
 						personId: 'person-1',
-						days: [{ date: '2026-10-23', personId: 'person-2', warnings: [] }]
+						days: [{ date: '2026-10-23', personId: state.fridayHolder ?? 'person-2', warnings: [] }]
 					});
 				}
 				return reply(method);
@@ -360,6 +387,38 @@ describe('planner duty swaps', () => {
 		vi.unstubAllGlobals();
 		vi.useRealTimers();
 	});
+
+	it.each(['person-2', 'person-3'])(
+		'after Retry keeps the swap choice only for the original holder (now %s)',
+		async (fridayHolder) => {
+			const state = { swaps: [], fridayHolder: 'person-2' };
+			const { fetcher, requests } = swapFetch(state, () => {
+				state.fridayHolder = fridayHolder;
+				return Response.json({}, { status: 409 });
+			});
+			let failed = false;
+			vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+				if (!url.includes('/api/calendar-range')) return fetcher(url, init);
+				if (!failed) {
+					failed = true;
+					return Promise.resolve(new Response(null, { status: 503 }));
+				}
+				return Promise.resolve(
+					Response.json({
+						rangeStart: '2026-10-01',
+						rangeEnd: '2026-10-31',
+						dailyAssignments: [restored[0], planned('new', '2026-10-23', fridayHolder)]
+					})
+				);
+			});
+			renderPage();
+			const dialog = within(await swapTuesdayWithFriday());
+			await fireEvent.click(await dialog.findByRole('button', { name: 'Retry assignments' }));
+			const choice = await dialog.findByRole('radio', { name: /^Fri 23 Oct/ });
+			expect(choice.getAttribute('aria-checked')).toBe(fridayHolder === 'person-2' ? 'true' : 'false');
+			expect(requests.filter((request) => request.method === 'POST')).toHaveLength(1);
+		}
+	);
 
 	it('swaps two days through the store, shows the new holders and reads the roster again', async () => {
 		const state = { swaps: [] as unknown[] };

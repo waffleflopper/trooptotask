@@ -617,7 +617,11 @@ After `$V seed dashboard`, as `orgOwner` at 1440:
    `Fill` while days remain, or on the next row's action or link once the row has left. When the roster moved since the
    preview, the fill is refused with 409: the row shows
    `The roster changed since this preview. Review the new picks and fill again.`, nothing is saved and one more preview
-   shows the new picks. Arm `$V feedback arm PAGE` and `arm-fail PAGE duty-rosters/fill`, then choose `Assign all N`:
+   shows the new picks. Repeat with a failing calendar-range read. The panel asks for the latest assignments,
+   blocks edits and offers Try again. Close and reopen the fill. Expect one automatic attempt, then manual retry
+   if it still fails. Restore reads and visit the planner for those dates. Returning to the same fill after fresh
+   coverage shows the revised preview without another recovery request. Nothing saves until confirmation.
+   Arm `$V feedback arm PAGE` and `arm-fail PAGE duty-rosters/fill`, then choose `Assign all N`:
    the panel shows the failure, focus is on `Assign all N` (also when the fill covered every open day, so the row left
    and came back), `$V feedback state PAGE` has no entry and the rows are unchanged. Read
    `$V rows daily_assignments orgA date DATE` for each day, reload, and find the same names on the Calendar lane.

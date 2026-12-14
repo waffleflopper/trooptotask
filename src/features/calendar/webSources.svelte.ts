@@ -48,13 +48,21 @@ export const calendarAssignmentsSnapshots = {
 		dailyAssignmentsStore.load([], [], '');
 	},
 	beginSnapshot(since?: number): SnapshotRead<CalendarAssignmentsHydrationItems, DailyAssignment> {
-		return storeSnapshotRead<DailyAssignment, CalendarAssignmentsHydrationItems>(
+		const recovered = dailyAssignmentsStore.recovery.beginRead(since);
+		const read = storeSnapshotRead<DailyAssignment, CalendarAssignmentsHydrationItems>(
 			dailyAssignmentsStore,
 			since,
 			(assignments, { types }, orgId) => dailyAssignmentsStore.load(types, assignments, orgId),
 			({ assignments }) => assignments,
 			rangeCoversDate
 		);
+		return {
+			close: read.close,
+			apply(items, orgId, options) {
+				read.apply(items, orgId, options);
+				if (options?.range) recovered(options.range);
+			}
+		};
 	}
 } satisfies SnapshotTarget<CalendarAssignmentsHydrationItems, DailyAssignment> & {
 	load(types: AssignmentType[], assignments: DailyAssignment[], orgId: string): void;

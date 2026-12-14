@@ -5,6 +5,8 @@ import type { CalendarRangeCollection } from './calendarRange';
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);
 
+import { confirmedSequence } from '$lib/stores/core';
+import { calendarAssignmentsSnapshots } from '../webSources.svelte';
 import { availabilityStore } from '$features/calendar/stores/availability.svelte';
 import { specialDaysStore } from '$features/calendar/stores/specialDays.svelte';
 import { dailyAssignmentsStore } from '$features/calendar/stores/dailyAssignments.svelte';
@@ -44,6 +46,25 @@ describe('calendarRangeLoader', () => {
 			[{ id: 'da1', date: '2026-03-01', assignmentTypeId: 'at1', assigneeId: 'p1' }],
 			'org-1'
 		);
+	});
+
+	it('only a fresh assignment read unlocks the dates it covered, including across a month boundary', async () => {
+		const recovery = dailyAssignmentsStore.recovery;
+		const march = { rangeStart: '2026-03-01', rangeEnd: '2026-03-31' };
+		const april = { rangeStart: '2026-04-01', rangeEnd: '2026-04-30' };
+		const beforeNavigation = confirmedSequence();
+		await recovery.refused({ rangeStart: '2026-03-29', rangeEnd: '2026-04-04' }, async () => 'failed');
+		const late = calendarAssignmentsSnapshots.beginSnapshot(beforeNavigation);
+		late.apply({ types: [cq], assignments: [] }, 'org-1', { range: march });
+		late.close();
+		applyRange({ ...march, availabilityEntries: [] }, ['availability']);
+		expect(recovery.blocked(march)).toBe(true);
+		applyRange({ ...march, dailyAssignments: [] }, ['assignments']);
+		expect(recovery.blocked(march)).toBe(false);
+		expect(recovery.blocked(april)).toBe(true);
+		dailyAssignmentsStore.load([], [], '');
+		dailyAssignmentsStore.load([cq], [], 'org-1');
+		expect(dailyAssignmentsStore.recovery.blocked(april)).toBe(false);
 	});
 
 	it('fetches the requested calendar range from the dedicated range endpoint', async () => {

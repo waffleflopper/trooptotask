@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import type { RosterFillPick, RosterFillPreview } from '$features/calendar/contracts';
 	import type { Personnel } from '$features/personnel/contracts';
 	import { rosterSkipNote } from '$features/calendar/utils/plannerRosters';
@@ -10,6 +10,7 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 
 	interface Props {
+		recovery?: Snippet;
 		typeId: string;
 		days: readonly string[];
 		defaultFrom: string;
@@ -22,8 +23,19 @@
 		onClearMonth: () => void;
 	}
 
-	let { typeId, days, defaultFrom, busy, personById, openDays, preview, commit, onClose, onClearMonth }: Props =
-		$props();
+	let {
+		recovery,
+		typeId,
+		days,
+		defaultFrom,
+		busy,
+		personById,
+		openDays,
+		preview,
+		commit,
+		onClose,
+		onClearMonth
+	}: Props = $props();
 
 	const PREVIEW_ROWS = 5;
 	const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
@@ -47,7 +59,12 @@
 	const fillLabel = $derived(`Fill ${picks.length} ${picks.length === 1 ? 'day' : 'days'}`);
 	const locked = $derived(busy || committing);
 
+	const recovering = $derived(recovery !== undefined);
 	$effect(() => {
+		if (recovering) {
+			plan = { status: 'loading' };
+			return;
+		}
 		const request = { from, through, token: planToken };
 		const mine = ++serial;
 		plan = { status: 'loading' };
@@ -83,7 +100,7 @@
 		committing = true;
 		try {
 			const result = await commit(from, through, picks);
-			if (mine !== serial) return;
+			if (mine !== serial && !recovery) return;
 			if (result === 'saved') onClose();
 			else if (result === 'changed') {
 				notice = 'The roster changed since this preview. Review the new picks and fill again.';
@@ -151,10 +168,12 @@
 		<span>Next up</span>
 		<span class="text-right">Count</span>
 	</div>
-	{#if notice}
+	{#if notice && !recovery}
 		<p class="px-3 pb-1 text-sm text-destructive-text" role="alert">{notice}</p>
 	{/if}
-	{#if plan.status === 'loading'}
+	{#if recovery}
+		<div class="p-3">{@render recovery()}</div>
+	{:else if plan.status === 'loading'}
 		<div class="grid gap-2 px-3 pt-1 pb-3" role="status" aria-label="Loading roster picks">
 			{#each { length: Math.min(PREVIEW_ROWS, Math.max(open, 1)) }, row (row)}
 				<div class="grid h-5 grid-cols-[3.5rem_minmax(0,1fr)_2.5rem] items-center">

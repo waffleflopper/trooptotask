@@ -6,7 +6,8 @@ import type {
 	PersonnelDocumentRow
 } from './personnelArtifactPersistence';
 import type { SupabaseClient } from '$lib/server/database';
-import type { Json } from '$lib/server/database.types';
+import type { Json, TablesInsert, TablesUpdate } from '$lib/server/database.types';
+import { z } from 'zod';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { policyResourceForGroup, requireFeaturePolicy } from '$lib/access/index.server';
 import { selectAllSupabaseRows } from '$lib/server/supabasePagination.server';
@@ -22,7 +23,15 @@ import { fail } from '$lib/errors';
 
 const ARCHIVED_PERSON_MESSAGE = 'This person is archived. Restore them before adding records.';
 
-type ArtifactTable = 'counseling_records' | 'personnel_documents' | 'personnel_follow_ups' | 'leader_notes';
+interface ArtifactRows {
+	counseling_records: CounselingRecordRow;
+	personnel_documents: PersonnelDocumentRow;
+	personnel_follow_ups: FollowUpRow;
+	leader_notes: LeaderNoteRow;
+}
+type ArtifactTable = keyof ArtifactRows;
+type ArtifactValues<T extends ArtifactTable> = Omit<TablesInsert<T>, 'id' | 'organization_id' | 'personnel_id'>;
+type ArtifactPatch<T extends ArtifactTable> = Omit<TablesUpdate<T>, 'id' | 'organization_id' | 'personnel_id'>;
 const COUNSELING_RECORDS_SELECT =
 	'id,personnel_id,date_conducted,title,subject,summary,notes,uploaded_by,conducted_by,file_path,created_at,archived_at,archived_by';
 const PERSONNEL_DOCUMENTS_SELECT =
@@ -125,36 +134,120 @@ export async function finishFileCleanup(admin: SupabaseClient, deletion: FileDel
 	return deletion.retired ? removeRetiredOrganizationFiles(admin, [deletion.retired]) : 'complete';
 }
 
-type ArtifactRow = Record<string, unknown>;
+const text = z.string();
+const nullableText = z.string().nullable();
+// The write RPCs return to_jsonb of the saved row. Each decoder reads the columns its Personnel row needs.
+const SAVED_ROWS: { [T in ArtifactTable]: z.ZodType<ArtifactRows[T]> } = {
+	counseling_records: z
+		.object({
+			id: text,
+			personnel_id: text,
+			date_conducted: text,
+			title: text,
+			subject: text,
+			summary: nullableText,
+			notes: nullableText,
+			uploaded_by: text,
+			conducted_by: nullableText,
+			file_path: nullableText,
+			created_at: text,
+			archived_at: nullableText,
+			archived_by: nullableText
+		})
+		.transform(counselingRow),
+	personnel_documents: z
+		.object({
+			id: text,
+			personnel_id: text,
+			title: text,
+			file_path: text,
+			file_size_bytes: z.number(),
+			content_type: text,
+			uploaded_by: text,
+			created_at: text,
+			archived_at: nullableText,
+			archived_by: nullableText
+		})
+		.transform(documentRow),
+	personnel_follow_ups: z
+		.object({
+			id: text,
+			personnel_id: text,
+			title: text,
+			notes: nullableText,
+			due_date: nullableText,
+			status: z.enum(['open', 'completed', 'archived']),
+			created_by: text,
+			created_at: text,
+			updated_at: text,
+			completed_at: nullableText,
+			completed_by: nullableText,
+			archived_at: nullableText,
+			archived_by: nullableText
+		})
+		.transform(followUpRow),
+	leader_notes: z
+		.object({
+			id: text,
+			personnel_id: text,
+			author: text,
+			text,
+			created_at: text,
+			updated_at: text,
+			archived_at: nullableText,
+			archived_by: nullableText
+		})
+		.transform(leaderNoteRow)
+};
+
+function savedRow<T extends ArtifactTable>(table: T, saved: unknown): ArtifactRows[T] {
+	const row = SAVED_ROWS[table].safeParse(saved);
+	if (!row.success) throw new Error(`Personnel artifact write returned a malformed ${table} row`);
+	return row.data;
+}
 
 function artifactCommands(admin: SupabaseClient, actor: { orgId: string; userId: string }) {
 	return {
-		async insert(table: ArtifactTable, rows: ArtifactRow[]): Promise<ArtifactRow[]> {
+		async insert<T extends ArtifactTable>(
+			table: T,
+			personnelIds: readonly string[],
+			values: ArtifactValues<T>
+		): Promise<ArtifactRows[T][]> {
 			assertArtifactTable(table);
+			const tableName: string = table;
+			const rows = personnelIds.map((personnelId) => ({ ...values, personnel_id: personnelId }));
 			const { data, error } = await admin.rpc('insert_personnel_artifacts', {
 				p_actor: actor.userId,
 				p_organization_id: actor.orgId,
-				p_table: table,
+				p_table: tableName,
 				p_rows: rows as Json
 			});
 			if (error) {
 				if (error.code === '55000') fail(409, error.message);
 				throw new Error(error.message);
 			}
-			return (data ?? []) as ArtifactRow[];
+			if (data?.length !== rows.length)
+				throw new Error(`Personnel artifact insert returned ${data?.length ?? 0} of ${rows.length} rows`);
+			return data.map((saved) => savedRow(table, saved));
 		},
-		async update(table: ArtifactTable, personnelId: string, id: string, patch: ArtifactRow): Promise<ArtifactRow> {
+		async update<T extends ArtifactTable>(
+			table: T,
+			personnelId: string,
+			id: string,
+			patch: ArtifactPatch<T>
+		): Promise<ArtifactRows[T]> {
 			assertArtifactTable(table);
+			const tableName: string = table;
 			const { data, error } = await admin.rpc('update_personnel_artifact', {
 				p_actor: actor.userId,
 				p_organization_id: actor.orgId,
 				p_personnel_id: personnelId,
-				p_table: table,
+				p_table: tableName,
 				p_id: id,
 				p_patch: patch as Json
 			});
 			if (error) throw new Error(error.message);
-			return data as ArtifactRow;
+			return savedRow(table, data);
 		},
 		async delete(table: 'leader_notes' | 'personnel_follow_ups', personnelId: string, id: string): Promise<void> {
 			const { error } = await admin.rpc('delete_personnel_artifact', {
@@ -196,10 +289,10 @@ export function createSupabasePersonnelArtifactWritePort(
 			const requireActivePerson = () => {
 				if (person.archived_at) fail(409, ARCHIVED_PERSON_MESSAGE);
 			};
-			const insertOne = async (table: ArtifactTable, values: ArtifactRow) => {
+			const insertOne = async <T extends ArtifactTable>(table: T, values: ArtifactValues<T>) => {
 				assertArtifactInsert(values);
 				requireActivePerson();
-				const [row] = await commands.insert(table, [{ ...values, personnel_id: personnelId }]);
+				const [row] = await commands.insert(table, [personnelId], values);
 				if (!row) throw new Error('Personnel artifact insert returned no row');
 				return row;
 			};
@@ -221,7 +314,7 @@ export function createSupabasePersonnelArtifactWritePort(
 				},
 				async createCounseling(input) {
 					assertArtifactInsert(input);
-					const row = await insertOne('counseling_records', {
+					return insertOne('counseling_records', {
 						date_conducted: input.dateConducted,
 						title: input.title,
 						subject: input.title,
@@ -233,14 +326,12 @@ export function createSupabasePersonnelArtifactWritePort(
 						status: 'completed',
 						created_at: input.createdAt
 					});
-					return counselingRow(row as unknown as CounselingRecordRow);
 				},
 				async setCounselingArchive(id, archived) {
-					const row = await commands.update('counseling_records', personnelId, id, {
+					return commands.update('counseling_records', personnelId, id, {
 						archived_at: archived?.at ?? null,
 						archived_by: archived?.by ?? null
 					});
-					return counselingRow(row as unknown as CounselingRecordRow);
 				},
 				async findDocument(id) {
 					const { data, error } = await base('personnel_documents')
@@ -254,7 +345,7 @@ export function createSupabasePersonnelArtifactWritePort(
 				},
 				async createDocument(input) {
 					assertArtifactInsert(input);
-					const row = await insertOne('personnel_documents', {
+					return insertOne('personnel_documents', {
 						title: input.title,
 						file_path: input.filePath,
 						file_size_bytes: input.fileSizeBytes,
@@ -262,14 +353,12 @@ export function createSupabasePersonnelArtifactWritePort(
 						uploaded_by: input.uploadedBy,
 						created_at: input.createdAt
 					});
-					return documentRow(row as unknown as PersonnelDocumentRow);
 				},
 				async setDocumentArchive(id, archived) {
-					const row = await commands.update('personnel_documents', personnelId, id, {
+					return commands.update('personnel_documents', personnelId, id, {
 						archived_at: archived?.at ?? null,
 						archived_by: archived?.by ?? null
 					});
-					return documentRow(row as unknown as PersonnelDocumentRow);
 				},
 				async findFollowUp(id) {
 					const { data, error } = await base('personnel_follow_ups')
@@ -283,7 +372,7 @@ export function createSupabasePersonnelArtifactWritePort(
 				},
 				async createFollowUp(input) {
 					assertArtifactInsert(input);
-					const row = await insertOne('personnel_follow_ups', {
+					return insertOne('personnel_follow_ups', {
 						title: input.title,
 						notes: input.notes,
 						due_date: input.dueDate,
@@ -292,11 +381,10 @@ export function createSupabasePersonnelArtifactWritePort(
 						created_at: input.createdAt,
 						updated_at: input.updatedAt
 					});
-					return followUpRow(row as unknown as FollowUpRow);
 				},
 				async patchFollowUp(id, input) {
 					assertArtifactPatch(input);
-					const row = await commands.update('personnel_follow_ups', personnelId, id, {
+					return commands.update('personnel_follow_ups', personnelId, id, {
 						...(input.title !== undefined ? { title: input.title } : {}),
 						...(input.notes !== undefined ? { notes: input.notes } : {}),
 						...(input.dueDate !== undefined ? { due_date: input.dueDate } : {}),
@@ -309,7 +397,6 @@ export function createSupabasePersonnelArtifactWritePort(
 							: {}),
 						updated_at: input.updatedAt
 					});
-					return followUpRow(row as unknown as FollowUpRow);
 				},
 				async deleteFollowUp(id) {
 					await commands.delete('personnel_follow_ups', personnelId, id);
@@ -326,24 +413,21 @@ export function createSupabasePersonnelArtifactWritePort(
 				},
 				async createLeaderNote(input) {
 					assertArtifactInsert(input);
-					const row = await insertOne('leader_notes', {
+					return insertOne('leader_notes', {
 						author: input.author,
 						text: input.text,
 						created_at: input.createdAt,
 						updated_at: input.createdAt
 					});
-					return leaderNoteRow(row as unknown as LeaderNoteRow);
 				},
 				async setLeaderNoteArchive(id, archived) {
-					const row = await commands.update('leader_notes', personnelId, id, {
+					return commands.update('leader_notes', personnelId, id, {
 						archived_at: archived?.at ?? null,
 						archived_by: archived?.by ?? null
 					});
-					return leaderNoteRow(row as unknown as LeaderNoteRow);
 				},
 				async setLeaderNoteText(id, text, updatedAt) {
-					const row = await commands.update('leader_notes', personnelId, id, { text, updated_at: updatedAt });
-					return leaderNoteRow(row as unknown as LeaderNoteRow);
+					return commands.update('leader_notes', personnelId, id, { text, updated_at: updatedAt });
 				},
 				async deleteLeaderNote(id) {
 					await commands.delete('leader_notes', personnelId, id);
@@ -420,34 +504,26 @@ export function createSupabasePersonnelArtifactWritePort(
 		},
 		async createFollowUps(actor, personnelIds, entry) {
 			if (personnelIds.length === 0) return [];
-			const rows = await artifactCommands(getAdminClient(), actor).insert(
-				'personnel_follow_ups',
-				personnelIds.map((personnelId) => ({
-					title: entry.title,
-					notes: entry.notes,
-					due_date: entry.dueDate,
-					status: 'open',
-					created_by: entry.createdBy,
-					created_at: entry.createdAt,
-					updated_at: entry.createdAt,
-					personnel_id: personnelId
-				}))
-			);
-			return rows.map((row) => row.personnel_id as string);
+			const rows = await artifactCommands(getAdminClient(), actor).insert('personnel_follow_ups', personnelIds, {
+				title: entry.title,
+				notes: entry.notes,
+				due_date: entry.dueDate,
+				status: 'open',
+				created_by: entry.createdBy,
+				created_at: entry.createdAt,
+				updated_at: entry.createdAt
+			});
+			return rows.map((row) => row.personnel_id);
 		},
 		async createLeaderNotes(actor, personnelIds, entry) {
 			if (personnelIds.length === 0) return [];
-			const rows = await artifactCommands(getAdminClient(), actor).insert(
-				'leader_notes',
-				personnelIds.map((personnelId) => ({
-					author: entry.author,
-					text: entry.text,
-					created_at: entry.createdAt,
-					updated_at: entry.createdAt,
-					personnel_id: personnelId
-				}))
-			);
-			return rows.map((row) => row.personnel_id as string);
+			const rows = await artifactCommands(getAdminClient(), actor).insert('leader_notes', personnelIds, {
+				author: entry.author,
+				text: entry.text,
+				created_at: entry.createdAt,
+				updated_at: entry.createdAt
+			});
+			return rows.map((row) => row.personnel_id);
 		},
 		async findCounselingPersonId(actor, recordId) {
 			const { data, error } = await getAdminClient()

@@ -48,7 +48,8 @@ export function personnelProvider(initial: Partial<Record<PersonnelTable, Row[]>
 	let nextId = 1;
 	const newArtifact = (table: PersonnelTable, input: Row): Row => ({
 		archived_at: null,
-		...(table === 'personnel_follow_ups' ? { completed_at: null } : {}),
+		archived_by: null,
+		...(table === 'personnel_follow_ups' ? { completed_at: null, completed_by: null } : {}),
 		...input,
 		id: input.id ?? `saved-${nextId++}`,
 		created_at: input.created_at ?? '2026-10-08T12:00:00.123456Z'

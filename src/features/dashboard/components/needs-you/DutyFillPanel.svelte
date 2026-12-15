@@ -26,7 +26,8 @@
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import { formatWeekdayDay, parseDate } from '$lib/utils/dates';
 	import { openCalendarAt } from '../../calendarLink';
-	import { DUTY_FILL_DAYS, openDutyDates, type NeedsYouPanelProps } from '../../sections/needsYou';
+	import { DUTY_FILL_DAYS, openDutyDates } from '../../sections/dutyFill';
+	import type { NeedsYouPanelProps } from '../../sections/needsYouPanelProps';
 
 	let {
 		model,

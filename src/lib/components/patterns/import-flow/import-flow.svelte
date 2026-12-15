@@ -14,7 +14,7 @@
 	import { historyBack } from '$lib/utils/historyBack';
 	import type { ImportLane } from './types';
 	import { ImportSession } from './importSession.svelte';
-	import { leaveMessage, STEPS, stepIndex, type FlowSession, type FlowStep } from './flowTypes';
+	import { leaveMessage, STEPS, stepIndex, type FlowStep } from './flowTypes';
 	import ImportStepper from './import-stepper.svelte';
 	import ImportFlowSkeleton from './import-flow-skeleton.svelte';
 	import FileStep from './steps/file-step.svelte';
@@ -34,11 +34,10 @@
 		embedded?: boolean;
 	} = $props();
 
-	const typed = new ImportSession<C, Refs, Change>(() => {
+	const session = new ImportSession<C, Refs, Change>(() => {
 		if (!lane) throw new Error('The import lane is not loaded.');
 		return lane;
 	});
-	const session = typed as unknown as FlowSession;
 
 	const shownStep = $derived<FlowStep>(session.phase.step === 'committing' ? 'review' : session.phase.step);
 	const historyStep = $derived<FlowStep>(page.state.importStep ?? 'file');

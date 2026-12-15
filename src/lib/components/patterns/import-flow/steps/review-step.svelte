@@ -1,4 +1,4 @@
-<script lang="ts">
+<script lang="ts" generics="C extends ImportColumns, Refs extends ImportReferences<C>, Change">
 	import { tick } from 'svelte';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import * as SegmentedFilter from '$lib/components/patterns/segmented-filter';
@@ -7,14 +7,14 @@
 	import { Progress } from '$lib/components/ui/progress';
 	import { VirtualList } from '$lib/components/ui/virtual-list';
 	import type { ReviewFilter } from '../importSession.svelte';
-	import type { QuestionKey } from '../types';
+	import type { ImportColumns, ImportReferences, QuestionKey } from '../types';
 	import type { ReviewedRow } from '../rowModel';
 	import { cardRowHeight, OUTCOMES, tableRowHeight, wrappedLines, type ReviewColumn } from '../reviewLayout';
 	import { plural, type FlowSession } from '../flowTypes';
 	import FixRail from '../fix-rail.svelte';
 	import ReviewRow from '../review-row.svelte';
 
-	let { session, onBack }: { session: FlowSession; onBack: () => void } = $props();
+	let { session, onBack }: { session: FlowSession<C, Refs, Change>; onBack: () => void } = $props();
 
 	const COMPACT_BELOW = 640;
 	const CARD_TEXT_INSET = 48;

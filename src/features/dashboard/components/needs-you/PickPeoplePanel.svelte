@@ -8,7 +8,7 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { rejectedRequestMessage, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { formatWeekdayDay } from '$lib/utils/dates';
-	import type { NeedsYouPanelProps } from '../../sections/needsYou';
+	import type { NeedsYouPanelProps } from '../../sections/needsYouPanelProps';
 	import {
 		DRAWN_SLOTS,
 		confirmLabel,

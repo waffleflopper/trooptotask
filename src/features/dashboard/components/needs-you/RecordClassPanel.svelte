@@ -10,7 +10,7 @@
 	import type { RecordClassCandidate, TrainingBatchRecord } from '$features/training/contracts';
 	import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 	import { actionablePersonnel } from '../../sections/dashboardAccess';
-	import type { NeedsYouPanelProps } from '../../sections/needsYou';
+	import type { NeedsYouPanelProps } from '../../sections/needsYouPanelProps';
 
 	type RecordClassDialog = Component<{
 		trainingType: TrainingType;

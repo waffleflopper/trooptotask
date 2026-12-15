@@ -12,7 +12,7 @@
 	import { changeRatingSchemeRater, moveRatingSchemeEntry, saveRatingSchemeEntry } from '$features/rating-scheme';
 	import { isEvaluationCompleted } from '$features/rating-scheme/contracts';
 	import { rejectedRequestMessage } from '$lib/stores/core';
-	import type { NeedsYouPanelProps } from '../../sections/needsYou';
+	import type { NeedsYouPanelProps } from '../../sections/needsYouPanelProps';
 
 	type EntryModal = Component<{
 		entry: RatingSchemeEntryEditorData['entry'] | null;

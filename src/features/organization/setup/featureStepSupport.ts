@@ -1,4 +1,4 @@
-import { createContext, type Component } from 'svelte';
+import { createContext, type Snippet } from 'svelte';
 import type { ClientAccess } from '$lib/access/clientAccess';
 import type { SetupBranch } from './branch';
 
@@ -15,24 +15,15 @@ export interface SetupTrainingType {
 	archivedAt: string | null;
 }
 
-export interface SetupTrainingTypeCatalog {
-	readonly trainingTypes: readonly SetupTrainingType[];
+export interface SetupTrainingTypeEditorProps {
+	typeId: string | null;
+	onChanged(): void;
+	onClose(): void;
 }
 
-export interface SetupTrainingTypeEditor<Catalog extends SetupTrainingTypeCatalog = SetupTrainingTypeCatalog> {
-	load(): Promise<Catalog>;
-	Editor: Component<{
-		catalog: Catalog;
-		typeId: string | null;
-		onChanged(): void;
-		onClose(): void;
-	}>;
-}
-
-export function setupTrainingTypeEditor<Catalog extends SetupTrainingTypeCatalog>(
-	editor: SetupTrainingTypeEditor<Catalog>
-): SetupTrainingTypeEditor {
-	return editor as unknown as SetupTrainingTypeEditor;
+export interface SetupTrainingTypeEditor {
+	load(): Promise<readonly SetupTrainingType[]>;
+	editor: Snippet<[SetupTrainingTypeEditorProps]>;
 }
 
 export interface SetupStepSupport {

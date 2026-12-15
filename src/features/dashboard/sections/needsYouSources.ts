@@ -9,7 +9,7 @@ import { daysBetween, fromDayNumber, toDayNumber } from '$lib/utils/dayNumber';
 import { openCalendarAt } from '../calendarLink';
 import { projectTrainingSteps } from '../read-model/dashboardIndexes';
 import type { DashboardInputs } from './dashboardInputs';
-import { openDutyDates } from './needsYou';
+import { openDutyDates } from './dutyFill';
 import type { NeedsYouSource } from './dashboardSections';
 import {
 	awardStartedAction,

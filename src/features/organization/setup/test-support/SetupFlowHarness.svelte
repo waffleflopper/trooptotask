@@ -4,14 +4,14 @@
 	import SetupRail from '../SetupRail.svelte';
 	import SetupStepPage from '../SetupStepPage.svelte';
 	import { SetupFlow, setSetupFlow, type SetupFlowSource } from '../setupFlow.svelte';
-	import TrainingTypeEditorStub from './TrainingTypeEditorStub.svelte';
+	import { trainingTypeEditorStub } from './trainingTypeEditorStub';
 
 	let {
 		source,
 		support = {
 			access: createClientAccess({ membershipRole: 'owner' }),
 			trainingSuggestions: () => [],
-			trainingTypes: { load: () => Promise.resolve({ trainingTypes: [] }), Editor: TrainingTypeEditorStub }
+			trainingTypes: { load: () => Promise.resolve([]), editor: trainingTypeEditorStub }
 		},
 		navigate = async () => {}
 	}: { source: SetupFlowSource; support?: SetupStepSupport; navigate?: (href: string) => Promise<void> } = $props();

@@ -24,6 +24,8 @@ covers:
   - src/features/app-shell/appShellRead.server.ts
   - src/features/identity/accountPreferences*
   - src/features/identity/AccountPreferencesProvider.svelte
+  - src/features/training/components/TrainingPageView.svelte
+  - src/features/training/contexts/TrainingPageContext.svelte.ts
   - src/lib/components/ui/sidebar/**
   - src/lib/components/ui/command/**
   - src/lib/components/ui/sonner/UpdateAvailableNotice.svelte

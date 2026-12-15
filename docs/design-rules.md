@@ -10,7 +10,7 @@ The app looked inconsistent because every feature invented its own sizes, button
 
 1. Use an existing variant, size, token or scale class.
 2. If nothing fits, conform. Take the standard look and accept the visual change. Small shifts are fine. Overflow, clipping, misalignment and unreadable contrast are bugs, so fix those by truncating, abbreviating or wrapping.
-3. Never suppress a violation with a disable comment or a suppressions file.
+3. Never suppress a violation with a disable comment or a suppressions file. Neither works. `npm run lint` runs the `shadcn/*` rules a second time through `eslint.design.config.js`, which ignores every disable and inline config comment, and ESLint refuses to load beside an `eslint-suppressions.json`.
 4. Never add a variant, size, class exception or lint override without Robert's approval.
 
 Every PR that changes a screen carries before and after screenshots.

@@ -71,7 +71,8 @@ const counseling = {
 	uploaded_by: 'user-a',
 	file_path: 'bound.pdf',
 	created_at: '2026-10-08T12:00:00.123456Z',
-	archived_at: null
+	archived_at: null,
+	archived_by: null
 };
 const document = {
 	id: 'doc-a',
@@ -82,7 +83,8 @@ const document = {
 	content_type: 'application/pdf',
 	uploaded_by: 'user-a',
 	created_at: '2026-10-08T12:00:00.123456Z',
-	archived_at: null
+	archived_at: null,
+	archived_by: null
 };
 const followUp = {
 	id: 'follow-a',
@@ -95,7 +97,9 @@ const followUp = {
 	created_at: '2026-10-08T12:00:00.123456Z',
 	updated_at: '2026-10-08T12:00:00.123456Z',
 	completed_at: null,
-	archived_at: null
+	completed_by: null,
+	archived_at: null,
+	archived_by: null
 };
 
 const note = {
@@ -105,7 +109,8 @@ const note = {
 	text: 'Literal note',
 	created_at: '2026-10-08T12:00:00.123456Z',
 	updated_at: '2026-10-08T12:00:00.123456Z',
-	archived_at: null
+	archived_at: null,
+	archived_by: null
 };
 
 const actor = () =>

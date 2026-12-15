@@ -23,6 +23,23 @@ function member(personnel: 'view' | 'operate' | 'configure', groupIds: string[] 
 	});
 }
 
+const savedFollowUp = (row: Record<string, unknown>) => ({
+	id: 'artifact-1',
+	personnel_id: 'person-1',
+	title: 'Follow up',
+	notes: null,
+	due_date: null,
+	status: 'open',
+	created_by: 'actor',
+	created_at: '2026-10-08',
+	updated_at: '2026-10-08',
+	completed_at: null,
+	completed_by: null,
+	archived_at: null,
+	archived_by: null,
+	...row
+});
+
 function client(row: Record<string, unknown> | null = { group_id: 'alpha' }) {
 	const query = {
 		select: vi.fn().mockReturnThis(),
@@ -48,9 +65,9 @@ function client(row: Record<string, unknown> | null = { group_id: 'alpha' }) {
 			name === 'register_organization_file_upload'
 				? args.p_upload_id
 				: name === 'insert_personnel_artifacts'
-					? (args.p_rows as Record<string, unknown>[]).map((row) => ({ id: 'artifact-1', ...row }))
+					? (args.p_rows as Record<string, unknown>[]).map(savedFollowUp)
 					: name === 'update_personnel_artifact'
-						? { id: args.p_id, personnel_id: args.p_personnel_id }
+						? savedFollowUp({ id: args.p_id, personnel_id: args.p_personnel_id, ...(args.p_patch as object) })
 						: true,
 		error: null
 	}));
@@ -234,6 +251,42 @@ describe('Person-bound artifact writes', () => {
 				createdAt: '2026-10-08'
 			})
 		).rejects.toMatchObject({ status: 409, message });
+	});
+
+	it('rejects a saved row that is missing or does not match its table', async () => {
+		const request = client();
+		const admin = client();
+		const writer = await createSupabasePersonnelArtifactWritePort(request.value, () => admin.value).forPerson(
+			member('operate'),
+			'person-1'
+		);
+		const patch = () => writer.patchFollowUp('artifact-1', { status: 'completed', updatedAt: '2026-10-08' });
+		const malformed = 'Personnel artifact write returned a malformed personnel_follow_ups row';
+
+		for (const data of [
+			null,
+			savedFollowUp({ status: undefined }),
+			savedFollowUp({ status: 'not-a-real-status' }),
+			savedFollowUp({ title: 42 }),
+			[savedFollowUp({})]
+		]) {
+			admin.rpc.mockResolvedValueOnce({ data, error: null } as never);
+			await expect(patch()).rejects.toThrow(malformed);
+		}
+		await expect(patch()).resolves.toMatchObject({ id: 'artifact-1', status: 'completed' });
+
+		const followUps = (personnelIds: string[]) =>
+			createSupabasePersonnelArtifactWritePort(request.value, () => admin.value).createFollowUps(
+				member('operate'),
+				personnelIds,
+				{ title: 'Call', notes: '', dueDate: null, createdBy: 'actor', createdAt: '2026-10-08' }
+			);
+		admin.rpc.mockResolvedValueOnce({ data: null, error: null } as never);
+		await expect(followUps(['person-1'])).rejects.toThrow('Personnel artifact insert returned 0 of 1 rows');
+		admin.rpc.mockResolvedValueOnce({ data: [savedFollowUp({ personnel_id: 'person-1' })], error: null } as never);
+		await expect(followUps(['person-1', 'person-2'])).rejects.toThrow('Personnel artifact insert returned 1 of 2 rows');
+		admin.rpc.mockResolvedValueOnce({ data: [{ id: 'row-1', personnel_id: 'person-1' }], error: null } as never);
+		await expect(followUps(['person-1'])).rejects.toThrow(malformed);
 	});
 });
 
@@ -536,7 +589,17 @@ describe('Batch log writes for admitted People', () => {
 				if (name !== 'insert_personnel_artifacts') throw new Error(`unexpected ${name}`);
 				const rows = args.p_rows as Record<string, unknown>[];
 				inserted.push({ actor: args.p_actor, org: args.p_organization_id, table: args.p_table, rows });
-				return { data: rows.map((row, at) => ({ id: `row-${at}`, ...row })), error: null };
+				return {
+					data: rows.map((row, at) => ({
+						id: `row-${at}`,
+						completed_at: null,
+						completed_by: null,
+						archived_at: null,
+						archived_by: null,
+						...row
+					})),
+					error: null
+				};
 			}
 		} as unknown as SupabaseClient;
 		return { inserted, admin };

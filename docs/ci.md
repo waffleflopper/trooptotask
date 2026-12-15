@@ -6,7 +6,7 @@ CI runs on GitHub-hosted runners until Depot CI minutes reset; see [Switching ba
 
 [The workflow](../.github/workflows/ci.yml) and [dependency cache](../.github/workflows/dependency-cache.yml) define the triggers, jobs and caching.
 
-Add `run-ci` to each head once its hosted review has no actionable findings. Any run that does not select checks, such as a push or another label, fails the required **Repository and application** check within seconds instead of skipping it, because GitHub counts a skipped required check as passing.
+Add `run-ci` to each head once its hosted review has no actionable findings. Any run that does not select checks, such as a new commit or another label, fails the required **Repository and application** check before checkout instead of skipping it, because GitHub counts a skipped required check as passing. Adding another label after CI passed therefore needs `run-ci` again.
 
 A PR's run tests its merge with `main` as of that run. When an exact `main` commit needs CI evidence, run `gh workflow run ci.yml --ref main`, which validates everything. To rerun a PR against a newer `main`, re-add `run-ci` (on Dependabot and fork PRs, which keep the label, remove it and add it again); a job rerun reuses the old merge ref.
 

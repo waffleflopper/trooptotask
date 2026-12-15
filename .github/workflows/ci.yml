@@ -56,7 +56,7 @@ jobs:
   validation:
     name: Repository and application
     needs: scope
-    # Never skip: a skipped required check counts as passing, even on a head CI never ran.
+    # Runs unless cancelled: a skipped required check counts as passing, even on a head CI never ran.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20

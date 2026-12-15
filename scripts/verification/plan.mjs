@@ -297,7 +297,7 @@ export async function plan(args) {
 			checks: mandatoryChecks(),
 			manual: [
 				journeyGuidance,
-				'Only areas or recipes were named, so no changed files were read. Invariant and database checks were not selected; run plan with paths or --base for those.'
+				'Only areas or recipes were named. For invariant and database checks, pass file paths or run "npm run --silent verify:app -- plan --base main" without area or recipe names.'
 			]
 		};
 	const changed = paths.length ? paths : await changedFiles(base);

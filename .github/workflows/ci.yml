@@ -56,6 +56,8 @@ jobs:
   validation:
     name: Repository and application
     needs: scope
+    # Runs unless cancelled: a skipped required check counts as passing, even on a head CI never ran.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env: &application-env
@@ -70,6 +72,17 @@ jobs:
       APP_PUBLIC_ORIGIN_ALLOWLIST: ''
       VITEST_MAX_WORKERS: '2'
     steps:
+      - name: Require selected checks
+        if: ${{ needs.scope.result != 'success' }}
+        env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+        run: |
+          if [ "$SCOPE_RESULT" = skipped ]; then
+            echo "::error::This run did not select checks. Add the run-ci label to run CI on this head."
+          else
+            echo "::error::Select checks ended as $SCOPE_RESULT."
+          fi
+          exit 1
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           persist-credentials: false

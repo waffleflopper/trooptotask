@@ -10,12 +10,12 @@ const tester = new RuleTester({ languageOptions: { parser: svelteParser } });
 
 tester.run('require-markup-disable-description', rule, {
 	valid: [
-		{ code: '<!-- eslint-disable-next-line shadcn/no-inline-styles -- chart width comes from data --><div></div>' },
+		{ code: '<!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitized server HTML --><div></div>' },
 		{ code: '<!-- a note about eslint-disable --><div></div>' }
 	],
 	invalid: [
 		{
-			code: '<!-- eslint-disable-next-line shadcn/no-inline-styles --><div></div>',
+			code: '<!-- eslint-disable-next-line svelte/no-at-html-tags --><div></div>',
 			errors: [{ messageId: 'missing' }]
 		},
 		{ code: '<!-- eslint-disable -->\n<div></div>', errors: [{ messageId: 'missing' }] }

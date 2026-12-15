@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import js from '@eslint/js';
 import ts from 'typescript-eslint';
 import svelte from 'eslint-plugin-svelte';
@@ -84,37 +85,26 @@ const stripeSyntax = [
 	}
 ];
 
-const local = {
-	rules: {
-		'require-settled-enhance': requireSettledEnhance,
-		'require-markup-disable-description': requireMarkupDisableDescription
-	}
+export const ignores = {
+	ignores: [
+		'src/lib/server/database.types.ts',
+		'supabase/current-schema.sql',
+		'.svelte-kit/',
+		'.pi/',
+		'build/',
+		'node_modules/',
+		'.claude/',
+		'.superpowers/',
+		'.sandcastle/',
+		'.worktrees/',
+		'.vercel/',
+		'tmp/'
+	]
 };
 
-export default ts.config(
-	js.configs.recommended,
-	...ts.configs.recommended,
-	...svelte.configs['flat/recommended'],
-	{
-		languageOptions: {
-			globals: { ...globals.browser, ...globals.node }
-		}
-	},
-	{
-		plugins: comments.recommended.plugins,
-		rules: { '@eslint-community/eslint-comments/require-description': 'error' }
-	},
-	{
-		files: ['**/*.svelte'],
-		plugins: { local },
-		rules: { 'local/require-markup-disable-description': 'error' }
-	},
-	{
-		files: ['**/*.svelte'],
-		languageOptions: {
-			parserOptions: { parser: ts.parser }
-		}
-	},
+// docs/design-rules.md forbids suppressing these rules. eslint.design.config.js runs them again with every inline
+// directive ignored, and the check below refuses a suppressions file.
+export const designRules = [
 	{
 		// @shadcn/lint discovers components and the theme from components.json.
 		files: ['src/**/*.{svelte,ts}'],
@@ -155,7 +145,46 @@ export default ts.config(
 			'shadcn/no-arbitrary-values': 'off',
 			'shadcn/require-static-classes': 'off'
 		}
+	}
+];
+
+// The ESLint CLI applies eslint-suppressions.json from the working directory without any flag.
+if (existsSync('eslint-suppressions.json')) {
+	throw new Error('Delete eslint-suppressions.json and fix the violations. docs/design-rules.md forbids suppressions.');
+}
+
+const local = {
+	rules: {
+		'require-settled-enhance': requireSettledEnhance,
+		'require-markup-disable-description': requireMarkupDisableDescription
+	}
+};
+
+export default ts.config(
+	js.configs.recommended,
+	...ts.configs.recommended,
+	...svelte.configs['flat/recommended'],
+	{
+		languageOptions: {
+			globals: { ...globals.browser, ...globals.node }
+		}
 	},
+	{
+		plugins: comments.recommended.plugins,
+		rules: { '@eslint-community/eslint-comments/require-description': 'error' }
+	},
+	{
+		files: ['**/*.svelte'],
+		plugins: { local },
+		rules: { 'local/require-markup-disable-description': 'error' }
+	},
+	{
+		files: ['**/*.svelte'],
+		languageOptions: {
+			parserOptions: { parser: ts.parser }
+		}
+	},
+	...designRules,
 	{
 		files: ['src/**/*.svelte'],
 		ignores: ['src/**/*.test-support.svelte', 'src/**/test-support/**'],
@@ -282,20 +311,5 @@ export default ts.config(
 			'@typescript-eslint/no-floating-promises': 'error'
 		}
 	},
-	{
-		ignores: [
-			'src/lib/server/database.types.ts',
-			'supabase/current-schema.sql',
-			'.svelte-kit/',
-			'.pi/',
-			'build/',
-			'node_modules/',
-			'.claude/',
-			'.superpowers/',
-			'.sandcastle/',
-			'.worktrees/',
-			'.vercel/',
-			'tmp/'
-		]
-	}
+	ignores
 );

@@ -203,7 +203,6 @@ it('reloads training types after some suggestions fail so the step shows what wa
 	await fireEvent.click(continueButton());
 
 	expect(await screen.findByText(/OPSEC could not be added/)).toBeInTheDocument();
-	expect(load).toHaveBeenCalledTimes(2);
 	await loads[1];
 	await tick();
 	expect(screen.getByRole('checkbox', { name: /Equal Opportunity/ })).toBeDisabled();

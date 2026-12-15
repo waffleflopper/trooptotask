@@ -65,9 +65,10 @@ const restrictedSyntax = [
 	{ selector: `SvelteDirective[kind='Class'] SvelteName[name=/^${palette}$/]`, message: paletteMessage }
 ];
 // Test doubles in *.test-support.* files may stand in for a partial type. Application code narrows instead.
+const assertion = ':matches(TSAsExpression, TSTypeAssertion)';
+const throughUnknown = `${assertion}[typeAnnotation.type="TSUnknownKeyword"]`;
 const doubleAssertion = {
-	selector:
-		':matches(TSAsExpression, TSTypeAssertion) > :matches(TSAsExpression, TSTypeAssertion)[typeAnnotation.type="TSUnknownKeyword"]',
+	selector: `${assertion} > ${throughUnknown}, ${assertion} > :matches(TSNonNullExpression, TSSatisfiesExpression) > ${throughUnknown}`,
 	message: 'Narrow the value at its source or with a guard. Asserting through unknown skips the type check.'
 };
 const textBaseSyntax = [

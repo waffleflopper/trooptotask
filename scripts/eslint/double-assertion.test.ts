@@ -44,6 +44,8 @@ describe('double assertions through unknown', () => {
 		['commented', 'ts', 'export const count = (input: string) => input as /* widen */ unknown /* then */ as number;\n'],
 		['parenthesized', 'ts', 'export const count = (input: string) => ((input as unknown)) as number;\n'],
 		['angle-bracket', 'ts', 'export const count = (input: string) => <number>(<unknown>input);\n'],
+		['non-null', 'ts', 'export const count = (input: string) => (input as unknown)! as number;\n'],
+		['satisfies', 'ts', 'export const count = (input: string) => (input as unknown satisfies unknown) as number;\n'],
 		['reactive TypeScript', 'reactive', 'export class Counter {\n\tcount = $state(("1" as unknown as number));\n}\n'],
 		[
 			'a Svelte script',

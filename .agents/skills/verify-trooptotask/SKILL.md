@@ -26,8 +26,20 @@ upkeep.
 
 ## Plan
 
-`npm run --silent verify:app -- plan` lists the recipes the branch's changes can affect. Drive the sub-features those
-files affect, not the whole recipe.
+Run `npm run --silent verify:app -- plan` before launching a worker. The offline JSON plan uses the branch diff
+against `main`, including local changes. Use `--base REF` for another base or pass repository paths to plan a fix
+before editing. An area or recipe name alone selects journeys without a diff.
+
+- `PASS` means planning succeeded. Run the commands in `checks`. Each gives its reasons and lists linked tests where
+  available. Always run `npm run gate` and `npm run build`. Review `manual` for gaps. A missing link cannot rule out
+  a journey, invariant or persistence change.
+- `database` predicts PR CI selection for those files. A null value means selection is unknown. CI runs the full
+  database job when selected. For a contract dependency alone, the local plan recommends `npm run test:db`, which
+  skips SQL tests. Use the [isolated database checks](../../../docs/architecture/DEFINITION_OF_DONE.md#isolated-database-checks)
+  for migration and SQL changes.
+- In each recipe, `scenarios` and `roles` map sub-feature IDs and explicit actor commands to recipe line numbers.
+  Read `steps` for other roles, preconditions and expected observations. Choose the affected scenarios from the diff
+  and the requirement. Follow `evidence` for what to record.
 
 - `unclaimed` lists files no recipe maps, such as migrations and deploy configuration. Read each one and decide which
   journey it can change. A user-facing source file there is a map gap; add it to the right recipe's `covers`.

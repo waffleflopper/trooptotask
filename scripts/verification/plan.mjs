@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { databaseCheck, filesReachedByDatabaseContracts } from '../ci/changes.mjs';
 import { execute, repository } from './core.mjs';
 
 const recipeDirectory = '.agents/skills/verify-trooptotask/features';
@@ -19,6 +20,7 @@ const notUserFacing = new RegExp(
 	].join('|')
 );
 const sourceExtension = /\.(ts|js|svelte)$/;
+const sourceFile = (file) => file.startsWith('src/') && sourceExtension.test(file);
 
 export function globPattern(glob) {
 	const literal = (text) => text.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
@@ -46,7 +48,19 @@ export function parseFeature(name, text) {
 			list = lists[key[1]] ?? null;
 		}
 	}
-	return { name, title, area, ...lists };
+	const lines = text.split('\n');
+	const scenarios = Object.create(null);
+	const roles = Object.create(null);
+	let section;
+	for (const [index, line] of lines.entries()) {
+		if (line.startsWith('## ')) section = line.slice(3);
+		if (section === 'Sub-features') {
+			const id = /^- `([^`]+)`/.exec(line)?.[1];
+			if (id) scenarios[id] = index + 1;
+		}
+		for (const [, role] of line.matchAll(/\$V actor (?:--[\w-]+ )*([a-z]\w*)\b/g)) roles[role] ??= index + 1;
+	}
+	return { name, title, area, ...lists, scenarios, roles };
 }
 
 export async function readFeatures(directory = featureDirectory) {
@@ -73,16 +87,11 @@ export function resolveImport(from, specifier, known) {
 		if (known.has(candidate)) return candidate;
 	return known.has(base.replace(/\.js$/, '.ts')) ? base.replace(/\.js$/, '.ts') : null;
 }
-const readSource = (file) =>
-	fs.readFile(path.join(repository, file), 'utf8').catch((error) => {
-		if (error.code === 'ENOENT') return '';
-		throw error;
-	});
-export async function importers(files, read = readSource) {
+export function importers(files, read) {
 	const known = new Set(files);
 	const graph = new Map();
 	for (const file of files) {
-		for (const match of (await read(file)).matchAll(importSpecifier)) {
+		for (const match of read(file).matchAll(importSpecifier)) {
 			const target = resolveImport(file, match[1] ?? match[2] ?? match[3], known);
 			if (target) (graph.get(target) ?? graph.set(target, new Set()).get(target)).add(file);
 		}
@@ -96,7 +105,7 @@ export function reachedClaims(file, graph, claimed) {
 	const queue = [file];
 	while (queue.length) {
 		for (const importer of graph.get(queue.shift()) ?? []) {
-			if (seen.has(importer)) continue;
+			if (seen.has(importer) || notUserFacing.test(importer)) continue;
 			seen.add(importer);
 			const owners = claimed(importer);
 			if (owners.length) for (const owner of owners) found.set(owner, found.get(owner) ?? importer);
@@ -104,6 +113,97 @@ export function reachedClaims(file, graph, claimed) {
 		}
 	}
 	return found;
+}
+
+function reachingFiles(file, graph, pattern) {
+	const seen = new Set([file]);
+	for (const current of seen) for (const importer of graph.get(current) ?? []) seen.add(importer);
+	return [...seen].filter((reached) => pattern.test(reached)).sort();
+}
+
+const invariantTest = /\.invariants\.test\.ts$/;
+const contractTest = /\.contract\.test\.ts$/;
+const invariantSqlTest = /^supabase\/tests\/invariants_[^/]*\.sql$/;
+const journeyGuidance =
+	'Choose affected scenarios and roles from the recipe. Check its steps for unnamed cases and evidence requirements.';
+const mandatoryChecks = () =>
+	['npm run gate', 'npm run build'].map((command) => ({ command, because: ['required for every change'] }));
+
+export function planChecks({ changed, graph, contracts, unclaimed, files, isFile }) {
+	const checks = mandatoryChecks();
+	const manual = [];
+	const present = new Set(changed.filter(isFile));
+	const missing = changed.filter((file) => !present.has(file));
+	if (missing.length)
+		manual.push(
+			`Not a file in this checkout (deleted, moved, mistyped or a directory): ${missing.join(', ')}. ` +
+				'Invariant and contract links from these paths may be missing; check their former importers by hand.'
+		);
+
+	const invariants = new Set();
+	const invariantReasons = [];
+	const unlinked = [];
+	for (const file of changed) {
+		const tests = reachingFiles(file, graph, invariantTest).filter(isFile);
+		for (const test of tests) invariants.add(test);
+		if (tests.length)
+			invariantReasons.push(
+				...tests.map((test) =>
+					test === file ? `${file} changed` : `${test} imports ${file}, directly or through other modules`
+				)
+			);
+		else if (present.has(file) && sourceFile(file) && !notUserFacing.test(file)) unlinked.push(file);
+	}
+	if (invariants.size) {
+		const tests = [...invariants].sort();
+		const paths = tests.map((test) => `'${test.replaceAll("'", "'\\''")}'`);
+		checks.push({ command: `npx vitest run ${paths.join(' ')}`, because: invariantReasons, tests });
+	}
+	if (unlinked.length)
+		manual.push(`No invariant import found for ${unlinked.join(', ')}. Check the invariant catalog for missed links.`);
+	if (unclaimed.length)
+		manual.push(`No recipe claims or reaches ${unclaimed.join(', ')}. Decide whether a user journey changed.`);
+
+	const reached = contracts instanceof Set ? contracts : new Set();
+	const selected = changed.map((file) => [file, databaseCheck(file, reached)]).filter(([, kind]) => kind);
+	const because = selected.map(([file, kind]) =>
+		kind === 'full'
+			? `${file} is a database job input in scripts/ci/changes.mjs`
+			: `${file} is a database contract or is imported by one`
+	);
+	if (selected.some(([, kind]) => kind === 'full')) {
+		const sql = changed.some((file) => file.startsWith('supabase/'))
+			? files.filter(
+					(file) =>
+						(invariantSqlTest.test(file) || (changed.includes(file) && /^supabase\/tests\/.+\.sql$/.test(file))) &&
+						isFile(file)
+				)
+			: [];
+		checks.push({
+			command: 'python3 scripts/ci/database.py',
+			because: [...because, 'full run: migration replay and upgrade, SQL tests, adapter contracts and provider probes'],
+			...(sql.length ? { tests: sql.sort() } : {})
+		});
+	} else if (selected.length) {
+		const tests = [...new Set(selected.flatMap(([file]) => reachingFiles(file, graph, contractTest)))]
+			.filter(isFile)
+			.sort();
+		checks.push({
+			command: 'npm run test:db',
+			because: [...because, 'contract suite only: it skips SQL tests; PR CI runs the full scripts/ci/database.py'],
+			...(tests.length ? { tests } : {})
+		});
+	}
+	if (!(contracts instanceof Set))
+		manual.push(
+			`Could not trace what the database contracts import, so database selection is unknown: ${contracts.message}`
+		);
+
+	return {
+		database: contracts instanceof Set ? selected.length > 0 : null,
+		checks,
+		manual
+	};
 }
 
 const names = (feature, term) =>
@@ -138,7 +238,7 @@ export function planChanges(features, changed, graph) {
 			for (const owner of owners) add(owner, file);
 			continue;
 		}
-		const traced = file.startsWith('src/') && sourceExtension.test(file) && graph;
+		const traced = sourceFile(file) && graph;
 		const reached = traced ? reachedClaims(file, graph, owned) : new Map();
 		for (const [owner, via] of reached) add(owner, `${file} via ${via}`);
 		const fallback = fallbackOwners(features, file);
@@ -164,6 +264,10 @@ const recipe = (feature, because) => ({
 	recipe: `${recipeDirectory}/${feature.name}`,
 	title: feature.title,
 	area: feature.area,
+	scenarios: feature.scenarios,
+	roles: feature.roles,
+	evidence: '.agents/skills/verify-trooptotask/SKILL.md#evidence',
+	steps: `${recipeDirectory}/${feature.name}#driving-it-with-verifyapp`,
 	...(because ? { because } : {})
 });
 
@@ -185,12 +289,42 @@ export async function plan(args) {
 			message: `No recipe or area named ${unnamed.join(', ')}.`,
 			areas: [...new Set(features.map((feature) => feature.area))].sort()
 		};
-	if (chosen.length && !paths.length) return { status: 'PASS', recipes: chosen.map((feature) => recipe(feature)) };
+	if (chosen.length && !paths.length)
+		return {
+			status: 'PASS',
+			recipes: chosen.map((feature) => recipe(feature)),
+			database: null,
+			checks: mandatoryChecks(),
+			manual: [
+				journeyGuidance,
+				'Only areas or recipes were named. For invariant and database checks, pass file paths or run "npm run --silent verify:app -- plan --base main" without area or recipe names.'
+			]
+		};
 	const changed = paths.length ? paths : await changedFiles(base);
-	const sources = (await gitPaths(['ls-files', '--cached', '--others', '--exclude-standard', 'src'])).filter(
-		(file) => sourceExtension.test(file) && !notUserFacing.test(file)
-	);
-	const { reasons, notUserFacing: skipped, unclaimed } = planChanges(features, changed, await importers(sources));
+	const files = await gitPaths(['ls-files', '--cached', '--others', '--exclude-standard', 'src', 'supabase/tests']);
+	const texts = new Map();
+	const read = (file) => {
+		if (!texts.has(file)) {
+			try {
+				texts.set(file, readFileSync(path.join(repository, file), 'utf8'));
+			} catch (error) {
+				if (error.code !== 'ENOENT') throw error;
+				texts.set(file, '');
+			}
+		}
+		return texts.get(file);
+	};
+	const graph = changed.some(sourceFile) ? importers(files.filter(sourceFile), read) : new Map();
+	let contracts;
+	try {
+		contracts = filesReachedByDatabaseContracts(repository, read);
+	} catch (error) {
+		contracts = error;
+	}
+	const { reasons, notUserFacing: skipped, unclaimed } = planChanges(features, changed, graph);
+	const isFile = (file) => statSync(path.join(repository, file), { throwIfNoEntry: false })?.isFile() ?? false;
+	const advice = planChecks({ changed, graph, contracts, unclaimed, files, isFile });
+	if (reasons.size || chosen.length) advice.manual.push(journeyGuidance);
 	for (const feature of chosen) reasons.set(feature, [...(reasons.get(feature) ?? []), 'named']);
 	return {
 		status: 'PASS',
@@ -198,6 +332,7 @@ export async function plan(args) {
 		changed: changed.length,
 		recipes: [...reasons].map(([feature, because]) => recipe(feature, because)),
 		notUserFacing: skipped,
-		unclaimed
+		unclaimed,
+		...advice
 	};
 }

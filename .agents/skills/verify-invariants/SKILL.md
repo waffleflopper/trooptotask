@@ -26,6 +26,11 @@ python3 scripts/ci/database.py --sql-test invariants_onboarding.sql
 
 ## Does my change touch a check?
 
+Run `npm run --silent verify:app -- plan` for the branch or append a path such as
+`src/features/training/utils/trainingBriefing.ts`. Review the test paths and reasons in `checks` and the gaps in
+`manual`. Imports through a barrel can select tests for other exports. Confirm the relevant property in the test
+and its findings row. If a link is missing, check the imports by hand.
+
 A check covers the modules it imports. Some import a module by path and some import its exports through a feature barrel such as `$features/personnel`, so search both ways. For a barrel such as `src/features/personnel/index.ts`, the path search uses its folder, `features/personnel`:
 
 ```sh

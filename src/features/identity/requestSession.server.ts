@@ -168,7 +168,9 @@ export async function readIdentitySession({
 	}
 
 	// getUser(jwt) skips the flag getUser() sets, so the MFA assurance check would warn on reading this verified stored user.
-	(supabase.auth as unknown as { suppressGetSessionWarning: boolean }).suppressGetSessionWarning = true;
+	// auth-js declares the flag protected and offers no public setter.
+	const auth: object = supabase.auth;
+	if ('suppressGetSessionWarning' in auth) auth.suppressGetSessionWarning = true;
 	await userStorage.setItem(`${storageKey}-user`, JSON.stringify({ user: authenticatedUser }));
 	return { status: 'resolved', session: trustedSession, user, ...(suspension && { suspension }) };
 }

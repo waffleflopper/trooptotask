@@ -161,7 +161,8 @@ export interface SensitiveActionAuthorizer {
 
 export type PasswordCompletionState = 'started' | 'failed' | 'pending' | 'complete' | 'expired' | 'unavailable' | null;
 
-export type AccessRequestStatus = 'pending' | 'approved' | 'rejected' | 'rescinded';
+export const ACCESS_REQUEST_STATUSES = ['pending', 'approved', 'rejected', 'rescinded'] as const;
+export type AccessRequestStatus = (typeof ACCESS_REQUEST_STATUSES)[number];
 
 export type AccessRequestApprovalBasis = 'platform_review' | 'organization_invitation';
 

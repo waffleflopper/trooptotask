@@ -16,8 +16,10 @@ export {
 
 export { ERROR_REFERENCE_HEADER } from '$lib/errors';
 
-export type ErrorOrigin = 'server' | 'client_reported';
-export type ErrorGroupStatus = 'open' | 'resolved';
+export const ERROR_ORIGINS = ['server', 'client_reported'] as const;
+export type ErrorOrigin = (typeof ERROR_ORIGINS)[number];
+export const ERROR_GROUP_STATUSES = ['open', 'resolved'] as const;
+export type ErrorGroupStatus = (typeof ERROR_GROUP_STATUSES)[number];
 
 export interface ErrorOccurrenceInput {
 	reference: string;

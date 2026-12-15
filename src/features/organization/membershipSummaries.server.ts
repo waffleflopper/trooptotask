@@ -12,15 +12,14 @@ export async function readOrganizationMembershipSummaries(
 	supabase: SupabaseClient,
 	userId: string
 ): Promise<{ data: OrganizationMembershipSummary[] | null; error: unknown }> {
-	const { data, error } = await selectAllSupabaseRows<OrganizationMembershipRow>(
-		(from, to) =>
-			supabase
-				.from('organization_memberships')
-				.select('role, organizations(id, name, url_slug)')
-				.eq('user_id', userId)
-				.order('organization_id')
-				.order('id')
-				.range(from, to) as unknown as Promise<{ data: OrganizationMembershipRow[] | null; error: unknown }>
+	const { data, error } = await selectAllSupabaseRows<OrganizationMembershipRow>(async (from, to) =>
+		supabase
+			.from('organization_memberships')
+			.select('role, organizations(id, name, url_slug)')
+			.eq('user_id', userId)
+			.order('organization_id')
+			.order('id')
+			.range(from, to)
 	);
 	if (error || !data) return { data: null, error };
 	return {

@@ -5,7 +5,8 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { rosterEffectSchema, weekendModeSchema } from '$features/calendar/contracts';
 import { DELETION_REQUEST_STATUSES } from '$features/deletion-requests/contracts';
-import { ERROR_KINDS } from '$features/error-reporting/contracts';
+import { ERROR_GROUP_STATUSES, ERROR_KINDS, ERROR_ORIGINS } from '$features/error-reporting/contracts';
+import { ACCESS_REQUEST_STATUSES } from '$features/identity/contracts';
 import { WORKFLOW_STEPS } from '$features/rating-scheme/contracts';
 
 const SCHEMA = readFileSync('supabase/current-schema.sql', 'utf8');
@@ -191,12 +192,17 @@ const ENUM_PAIRS: EnumPair[] = [
 	{
 		column: 'platform_error_groups.origin',
 		databaseValues: () => checkValues('platform_error_groups.origin'),
-		typeScriptValues: () => sourceValues('src/features/error-reporting/contracts.ts', /type ErrorOrigin = ([^;]*);/)
+		typeScriptValues: () => ERROR_ORIGINS
+	},
+	{
+		column: 'platform_error_groups.status',
+		databaseValues: () => checkValues('platform_error_groups.status'),
+		typeScriptValues: () => ERROR_GROUP_STATUSES
 	},
 	{
 		column: 'access_requests.status',
 		databaseValues: () => checkValues('access_requests.status'),
-		typeScriptValues: () => sourceValues('src/features/identity/contracts.ts', /type AccessRequestStatus = ([^;]*);/)
+		typeScriptValues: () => ACCESS_REQUEST_STATUSES
 	},
 	{
 		column: 'organization_invitation_email_outbox.status',

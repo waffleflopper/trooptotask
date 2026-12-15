@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { Database, SupabaseClient } from '$lib/server/database';
 import { selectAllSupabaseRows } from '$lib/server/supabasePagination.server';
 import {
@@ -84,12 +85,30 @@ export function createSupabaseDeletionRequestStore(supabase: SupabaseClient): De
 	};
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+const submissionSchema = z.union([
+	z.object({ outcome: z.literal('duplicate') }),
+	z.object({
+		outcome: z.literal('created'),
+		request: z.object({
+			id: z.string().min(1),
+			organization_id: z.string(),
+			requested_by: z.string(),
+			requested_by_email: z.string().nullable(),
+			resource_type: z.string(),
+			resource_id: z.string(),
+			resource_description: z.string().nullable(),
+			resource_url: z.string().nullable(),
+			status: z.literal('pending'),
+			reviewed_by: z.string().nullable(),
+			reviewed_at: z.string().nullable(),
+			denial_reason: z.string().nullable(),
+			created_at: z.string()
+		})
+	})
+]);
 
-function sameUuid(saved: unknown, sent: string): boolean {
-	return typeof saved === 'string' && saved.toLowerCase() === sent.toLowerCase();
+function sameUuid(saved: string, sent: string): boolean {
+	return saved.toLowerCase() === sent.toLowerCase();
 }
 
 export function createSupabaseDeletionRequestSubmission(
@@ -107,21 +126,19 @@ export function createSupabaseDeletionRequestSubmission(
 				p_resource_url: input.resourceUrl
 			});
 			if (error) throw new Error(error.message);
-			if (isRecord(data) && data.outcome === 'duplicate') return { outcome: 'duplicate' };
-			const request = isRecord(data) && data.outcome === 'created' ? data.request : null;
+			const submission = submissionSchema.safeParse(data);
+			if (submission.success && submission.data.outcome === 'duplicate') return { outcome: 'duplicate' };
+			const request = submission.success && submission.data.outcome === 'created' ? submission.data.request : null;
 			if (
-				!isRecord(request) ||
-				typeof request.id !== 'string' ||
-				!request.id ||
+				!request ||
 				!sameUuid(request.organization_id, orgId) ||
 				!sameUuid(request.requested_by, input.requestedBy) ||
 				request.resource_type !== input.resourceType ||
-				!sameUuid(request.resource_id, input.resourceId) ||
-				request.status !== 'pending'
+				!sameUuid(request.resource_id, input.resourceId)
 			) {
 				throw new Error('Deletion request submission was not acknowledged');
 			}
-			return { outcome: 'created', request: request as unknown as DeletionRequest };
+			return { outcome: 'created', request };
 		}
 	};
 }

@@ -100,7 +100,12 @@ export {
 	type AccessRequestSetupLink,
 	type AccessRequestSetupStateSource
 } from './accessRequestSetupState.server';
-export type { AccessRequestApprovalBasis, AccessRequestSetupState, AccessRequestStatus } from './contracts';
+export {
+	ACCESS_REQUEST_STATUSES,
+	type AccessRequestApprovalBasis,
+	type AccessRequestSetupState,
+	type AccessRequestStatus
+} from './contracts';
 export {
 	type AuthEmailOutboxRecord,
 	type AuthEmailOutboxStatus,

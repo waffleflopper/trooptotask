@@ -1,5 +1,12 @@
+import { z } from 'zod';
 import type { SupabaseClient } from '$lib/server/database';
-import type { ErrorGroup, ErrorGroupPage, ErrorGroupStatus } from '../contracts';
+import {
+	ERROR_GROUP_STATUSES,
+	ERROR_KINDS,
+	ERROR_ORIGINS,
+	type ErrorGroupPage,
+	type ErrorGroupStatus
+} from '../contracts';
 import type { StoredErrorOccurrence } from './errorCapture.server';
 
 export interface ErrorRecordingStore {
@@ -63,24 +70,26 @@ export function createSupabaseErrorReferenceStore(getClient: () => SupabaseClien
 	};
 }
 
-interface ErrorGroupRow {
-	id: string;
-	origin: ErrorGroup['origin'];
-	kind: ErrorGroup['kind'];
-	name: string;
-	code: string | null;
-	message: string;
-	route_id: string | null;
-	method: string | null;
-	status: ErrorGroupStatus;
-	first_seen_at: string;
-	last_seen_at: string;
-	resolved_at: string | null;
-	occurrence_count: number;
-	affected_users: number;
-	reports: ErrorGroup['reports'];
-	total_count: number;
-}
+const errorGroupRowsSchema = z.array(
+	z.object({
+		id: z.string(),
+		origin: z.enum(ERROR_ORIGINS),
+		kind: z.enum(ERROR_KINDS),
+		name: z.string(),
+		code: z.string().nullable(),
+		message: z.string(),
+		route_id: z.string().nullable(),
+		method: z.string().nullable(),
+		status: z.enum(ERROR_GROUP_STATUSES),
+		first_seen_at: z.string(),
+		last_seen_at: z.string(),
+		resolved_at: z.string().nullable(),
+		occurrence_count: z.number(),
+		affected_users: z.number(),
+		reports: z.array(z.object({ id: z.string(), category: z.string(), createdAt: z.string() })),
+		total_count: z.number()
+	})
+);
 
 export function createSupabaseErrorGroupReader(client: SupabaseClient): ErrorGroupReader {
 	return {
@@ -91,9 +100,11 @@ export function createSupabaseErrorGroupReader(client: SupabaseClient): ErrorGro
 				p_offset: offset
 			});
 			if (error) throw new Error('Failed to list errors', { cause: error });
-			const rows = (data ?? []) as unknown as ErrorGroupRow[];
+			const parsed = errorGroupRowsSchema.safeParse(data ?? []);
+			if (!parsed.success) throw new Error('Failed to read listed errors', { cause: parsed.error });
+			const rows = parsed.data;
 			return {
-				total: Number(rows[0]?.total_count ?? 0),
+				total: rows[0]?.total_count ?? 0,
 				groups: rows.map((row) => ({
 					id: row.id,
 					origin: row.origin,
@@ -107,8 +118,8 @@ export function createSupabaseErrorGroupReader(client: SupabaseClient): ErrorGro
 					firstSeenAt: row.first_seen_at,
 					lastSeenAt: row.last_seen_at,
 					resolvedAt: row.resolved_at,
-					occurrenceCount: Number(row.occurrence_count),
-					affectedUsers: Number(row.affected_users),
+					occurrenceCount: row.occurrence_count,
+					affectedUsers: row.affected_users,
 					reports: row.reports
 				}))
 			};

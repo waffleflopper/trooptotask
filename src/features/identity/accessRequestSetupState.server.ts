@@ -8,33 +8,32 @@ export type { AccessRequestSetupLink, AccessRequestAuthEmailOutbox } from './con
 
 export const ACCOUNT_SETUP_RECOVERY_LINK_LABEL = "Didn't get your setup link?";
 
+type SetupLinkFacts = Pick<
+	AccessRequestSetupLink,
+	'id' | 'created_at' | 'expires_at' | 'claimed_at' | 'failed_at' | 'used_at' | 'revoked_at'
+>;
+type SetupDeliveryFacts = Pick<AccessRequestAuthEmailOutbox, 'setup_link_id' | 'created_at'> & { status: string };
+
 export interface AccessRequestSetupStateSource {
 	status: AccessRequestStatus;
 	setup_completed_at: string | null;
-	account_setup_links: AccessRequestSetupLink | AccessRequestSetupLink[] | null;
-	auth_email_outbox: AccessRequestAuthEmailOutbox | AccessRequestAuthEmailOutbox[] | null;
+	account_setup_links: SetupLinkFacts | SetupLinkFacts[] | null;
+	auth_email_outbox: SetupDeliveryFacts | SetupDeliveryFacts[] | null;
 }
 
-export function normalizeAccessRequestSetupLinks(
-	links: AccessRequestSetupStateSource['account_setup_links']
-): AccessRequestSetupLink[] {
-	if (!links) return [];
-	const normalized = Array.isArray(links) ? links : [links];
-	return normalized.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-}
-
-export function normalizeAccessRequestSetupDeliveries(
-	rows: AccessRequestSetupStateSource['auth_email_outbox']
-): AccessRequestAuthEmailOutbox[] {
+function newestFirst<Row extends { created_at: string }>(rows: Row | Row[] | null): Row[] {
 	if (!rows) return [];
 	const normalized = Array.isArray(rows) ? rows : [rows];
 	return normalized.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 }
 
-export function findLatestAccessRequestSetupDelivery(
-	links: AccessRequestSetupLink[],
-	deliveries: AccessRequestAuthEmailOutbox[]
-): AccessRequestAuthEmailOutbox | null {
+export const normalizeAccessRequestSetupLinks = newestFirst;
+export const normalizeAccessRequestSetupDeliveries = newestFirst;
+
+export function findLatestAccessRequestSetupDelivery<Delivery extends { setup_link_id: string }>(
+	links: Pick<AccessRequestSetupLink, 'id'>[],
+	deliveries: Delivery[]
+): Delivery | null {
 	const latestLink = links[0] ?? null;
 	if (!latestLink) return deliveries[0] ?? null;
 	return deliveries.find((delivery) => delivery.setup_link_id === latestLink.id) ?? null;
@@ -43,8 +42,8 @@ export function findLatestAccessRequestSetupDelivery(
 export function classifyAccessRequestSetupState(input: {
 	status: AccessRequestStatus;
 	setupCompletedAt: string | null;
-	latestLink: AccessRequestSetupLink | null;
-	latestDelivery: AccessRequestAuthEmailOutbox | null;
+	latestLink: SetupLinkFacts | null;
+	latestDelivery: { status: string } | null;
 	now: Date;
 }): AccessRequestSetupState {
 	const { latestLink, latestDelivery } = input;

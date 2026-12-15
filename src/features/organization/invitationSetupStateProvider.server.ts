@@ -1,10 +1,9 @@
 import type { SupabaseClient } from '$lib/server/database';
 import {
+	ACCESS_REQUEST_STATUSES,
 	resolveAccessRequestSetupState,
-	type AccessRequestAuthEmailOutbox,
-	type AccessRequestSetupLink,
 	type AccessRequestSetupState,
-	type AccessRequestStatus
+	type AccessRequestSetupStateSource
 } from '$features/identity/index.server';
 import type { OrganizationInvitationSetupStateLookupPort } from './contracts';
 
@@ -16,13 +15,7 @@ interface InvitationSetupStateRow {
 	access_requests: AccessRequestSetupSourceRow | AccessRequestSetupSourceRow[] | null;
 }
 
-interface AccessRequestSetupSourceRow {
-	email: string;
-	status: AccessRequestStatus;
-	setup_completed_at: string | null;
-	account_setup_links: AccessRequestSetupLink | AccessRequestSetupLink[] | null;
-	auth_email_outbox: AccessRequestAuthEmailOutbox | AccessRequestAuthEmailOutbox[] | null;
-}
+type AccessRequestSetupSourceRow = Omit<AccessRequestSetupStateSource, 'status'> & { email: string; status: string };
 
 interface HeldClaimRow {
 	access_requests: { email: string } | { email: string }[] | null;
@@ -49,12 +42,15 @@ export function createSupabaseOrganizationInvitationSetupStateLookupPort(
 				throw new Error(error.message);
 			}
 
-			const requests = ((data ?? []) as unknown as InvitationSetupStateRow[])
-				.map((row) => ({
-					invitationId: row.organization_invitation_id,
-					request: Array.isArray(row.access_requests) ? row.access_requests[0] : row.access_requests
-				}))
-				.filter((row): row is { invitationId: string; request: AccessRequestSetupSourceRow } => Boolean(row.request));
+			const rows: InvitationSetupStateRow[] = data ?? [];
+			const requests = rows.flatMap((row) => {
+				const request = Array.isArray(row.access_requests) ? row.access_requests[0] : row.access_requests;
+				if (!request) return [];
+				const status = ACCESS_REQUEST_STATUSES.find((known) => known === request.status);
+				if (!status)
+					throw new Error(`Invitation ${row.organization_invitation_id} has an unknown access request status`);
+				return [{ invitationId: row.organization_invitation_id, request: { ...request, status } }];
+			});
 			const resolvedAt = new Date();
 			const states = new Map<string, AccessRequestSetupState>();
 			for (const { invitationId, request } of requests) {
@@ -78,7 +74,8 @@ export function createSupabaseOrganizationInvitationSetupStateLookupPort(
 					.in('access_requests.email', emails);
 
 				if (heldClaimError) throw new Error(heldClaimError.message);
-				for (const row of (heldClaims ?? []) as unknown as HeldClaimRow[]) {
+				const heldClaimRows: HeldClaimRow[] = heldClaims ?? [];
+				for (const row of heldClaimRows) {
 					const request = Array.isArray(row.access_requests) ? row.access_requests[0] : row.access_requests;
 					if (request) heldClaimEmails.add(request.email.trim().toLowerCase());
 				}

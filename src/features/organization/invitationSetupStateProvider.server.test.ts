@@ -1,6 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AccessRequestSetupStateSource } from '$features/identity/index.server';
+import type {
+	AccessRequestAuthEmailOutbox,
+	AccessRequestSetupLink,
+	AccessRequestStatus
+} from '$features/identity/index.server';
 import { createSupabaseOrganizationInvitationSetupStateLookupPort } from './invitationSetupStateProvider.server';
 
 const now = '2026-09-18T12:00:00.000Z';
@@ -25,8 +29,12 @@ const delivery = {
 	updated_at: now,
 	sent_at: now
 };
-interface RequestSource extends AccessRequestSetupStateSource {
+interface RequestSource {
 	email: string;
+	status: AccessRequestStatus;
+	setup_completed_at: string | null;
+	account_setup_links: AccessRequestSetupLink | AccessRequestSetupLink[] | null;
+	auth_email_outbox: AccessRequestAuthEmailOutbox | AccessRequestAuthEmailOutbox[] | null;
 }
 function source(overrides: Partial<RequestSource> = {}): RequestSource {
 	return {

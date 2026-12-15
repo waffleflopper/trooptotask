@@ -28,11 +28,18 @@ export async function queryScopedPersonnelRows(
 			.order('id', { ascending: true })
 			.range(offset, offset + PAGE_SIZE - 1);
 		if (error) throw new Error(error.message);
-		const page = (data ?? []) as unknown as Record<string, unknown>[];
-		rows.push(...page);
+		const page: unknown[] = data ?? [];
+		for (const row of page) {
+			if (!isRecord(row)) throw new Error('Personnel row was not an object');
+			rows.push(row);
+		}
 		if (page.length < PAGE_SIZE) break;
 	}
 	return rows;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 export function toPersonnelWriteSubject(row: Record<string, unknown>): PersonnelWriteSubject {

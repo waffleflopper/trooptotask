@@ -13,25 +13,6 @@ interface BlockedInvitationRpcRow {
 	blocked_at: string | null;
 }
 
-interface RejectAccessRequestAndBlockInvitationsRpcRow extends BlockedInvitationRpcRow {
-	reject_status: 'rejected' | 'not_found' | null;
-}
-
-interface RescindAccessRequestAndBlockInvitationsRpcRow extends BlockedInvitationRpcRow {
-	rescind_status: 'rescinded' | 'not_found' | 'completed' | 'claim-held' | null;
-}
-
-interface AccessRequestWithdrawalRpcClient {
-	rpc(
-		fn: 'reject_access_request_and_block_linked_invitations',
-		args: { p_access_request_id: string; p_reviewer_id: string }
-	): PromiseLike<{ data: RejectAccessRequestAndBlockInvitationsRpcRow[] | null; error: { message?: string } | null }>;
-	rpc(
-		fn: 'rescind_access_request_and_block_linked_invitations',
-		args: { p_access_request_id: string; p_reviewer_id: string }
-	): PromiseLike<{ data: RescindAccessRequestAndBlockInvitationsRpcRow[] | null; error: { message?: string } | null }>;
-}
-
 function mapBlockedInvitations(rows: BlockedInvitationRpcRow[]): BlockedOrganizationInvitation[] {
 	return rows
 		.filter(
@@ -60,13 +41,10 @@ export async function rejectAccessRequestAndBlockLinkedInvitations(
 	supabase: SupabaseClient,
 	input: { accessRequestId: string; reviewerId: string }
 ): Promise<RejectAccessRequestAndBlockInvitationsResult> {
-	const { data, error } = await (supabase as unknown as AccessRequestWithdrawalRpcClient).rpc(
-		'reject_access_request_and_block_linked_invitations',
-		{
-			p_access_request_id: input.accessRequestId,
-			p_reviewer_id: input.reviewerId
-		}
-	);
+	const { data, error } = await supabase.rpc('reject_access_request_and_block_linked_invitations', {
+		p_access_request_id: input.accessRequestId,
+		p_reviewer_id: input.reviewerId
+	});
 
 	if (error) {
 		return {
@@ -96,13 +74,10 @@ export async function rescindAccessRequestAndBlockLinkedInvitations(
 	supabase: SupabaseClient,
 	input: { accessRequestId: string; reviewerId: string }
 ): Promise<RescindAccessRequestAndBlockInvitationsResult> {
-	const { data, error } = await (supabase as unknown as AccessRequestWithdrawalRpcClient).rpc(
-		'rescind_access_request_and_block_linked_invitations',
-		{
-			p_access_request_id: input.accessRequestId,
-			p_reviewer_id: input.reviewerId
-		}
-	);
+	const { data, error } = await supabase.rpc('rescind_access_request_and_block_linked_invitations', {
+		p_access_request_id: input.accessRequestId,
+		p_reviewer_id: input.reviewerId
+	});
 
 	if (error) {
 		return { status: 'failed', message: 'Access request could not be rescinded', blockedInvitations: [] };

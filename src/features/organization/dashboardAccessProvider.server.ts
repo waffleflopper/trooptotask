@@ -38,20 +38,16 @@ export function createSupabaseDashboardOrgAccessPort(locals: Pick<App.Locals, 's
 		},
 
 		async listPendingInvitationsForEmail(email: string): Promise<DashboardPendingInvitationSummary[]> {
-			const { data, error } = await selectAllSupabaseRows<OrganizationInvitationSummaryRow>(
-				(from, to) =>
-					supabase
-						.from('organization_invitations')
-						.select('id, organization_id, created_at, organizations(id, name)')
-						.eq('normalized_email', email)
-						.eq('status', 'pending')
-						.gt('expires_at', new Date().toISOString())
-						.order('created_at', { ascending: false })
-						.order('id', { ascending: true })
-						.range(from, to) as unknown as Promise<{
-						data: OrganizationInvitationSummaryRow[] | null;
-						error: unknown;
-					}>
+			const { data, error } = await selectAllSupabaseRows<OrganizationInvitationSummaryRow>(async (from, to) =>
+				supabase
+					.from('organization_invitations')
+					.select('id, organization_id, created_at, organizations(id, name)')
+					.eq('normalized_email', email)
+					.eq('status', 'pending')
+					.gt('expires_at', new Date().toISOString())
+					.order('created_at', { ascending: false })
+					.order('id', { ascending: true })
+					.range(from, to)
 			);
 
 			if (error || !data) {

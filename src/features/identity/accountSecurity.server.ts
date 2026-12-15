@@ -9,9 +9,7 @@ import { checkSessionAssurance } from './sessionAssurance.server';
 type SecurityContext = { supabase: SupabaseClient; actor: AdmittedActor | null; user: User | null };
 
 function getPendingEmail(user: User): string | null {
-	const rawUser = user as unknown as Record<string, unknown>;
-	const value = rawUser.new_email ?? rawUser.email_change ?? rawUser.email_change_sent_to;
-	return typeof value === 'string' && value ? value : null;
+	return user.new_email || null;
 }
 
 async function readHasVerifiedTotp(supabase: SupabaseClient): Promise<boolean | null> {

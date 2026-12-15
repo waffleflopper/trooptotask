@@ -3,15 +3,6 @@ import type { GroupCoverage } from '$lib/access/memberAccessShape';
 import type { SignInRosterPersonnelLookupPort, SignInRosterPersonnelLookupRecord } from './contracts';
 import { queryScopedPersonnelRows } from './scopedRosterQuery.server';
 
-interface SupabaseSignInRosterPersonnelRow {
-	id: string;
-	rank: string | null;
-	last_name: string | null;
-	first_name: string | null;
-	group_id: string | null;
-	groups?: { name?: string | null } | { name?: string | null }[] | null;
-}
-
 export function createSupabaseSignInRosterPersonnelLookupPort(
 	getAdminClient: () => SupabaseClient
 ): SignInRosterPersonnelLookupPort {
@@ -27,22 +18,30 @@ export function createSupabaseSignInRosterPersonnelLookupPort(
 				ids: personnelIds
 			});
 
-			return (rows as unknown as SupabaseSignInRosterPersonnelRow[]).map((row) => ({
-				id: row.id,
-				rank: row.rank ?? null,
-				lastName: row.last_name ?? null,
-				firstName: row.first_name ?? null,
-				groupId: row.group_id ?? null,
-				groupName: groupNameForRow(row)
-			}));
+			return rows.map((row) => {
+				if (typeof row.id !== 'string') throw new Error('Personnel row has no id');
+				return {
+					id: row.id,
+					rank: textOrNull(row.rank),
+					lastName: textOrNull(row.last_name),
+					firstName: textOrNull(row.first_name),
+					groupId: textOrNull(row.group_id),
+					groupName: groupNameForRow(row.groups)
+				};
+			});
 		}
 	};
 }
 
-function groupNameForRow(row: SupabaseSignInRosterPersonnelRow): string | null {
-	if (Array.isArray(row.groups)) {
-		const first = row.groups.find((group) => typeof group?.name === 'string');
-		return first?.name ?? null;
+function textOrNull(value: unknown): string | null {
+	return typeof value === 'string' ? value : null;
+}
+
+function groupNameForRow(groups: unknown): string | null {
+	for (const group of Array.isArray(groups) ? groups : [groups]) {
+		if (typeof group === 'object' && group !== null && 'name' in group && typeof group.name === 'string') {
+			return group.name;
+		}
 	}
-	return row.groups?.name ?? null;
+	return null;
 }

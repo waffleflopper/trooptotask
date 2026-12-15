@@ -1,4 +1,4 @@
-<script lang="ts">
+<script lang="ts" generics="C extends ImportColumns, Refs extends ImportReferences<C>, Change">
 	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import FileSpreadsheetIcon from '@lucide/svelte/icons/file-spreadsheet';
 	import { Badge } from '$lib/components/ui/badge';
@@ -9,9 +9,9 @@
 	import { cn } from '$lib/utils.js';
 	import { HEADER_SCAN_ROWS, headerKey, type ColumnTarget, type HeaderKey } from '../workbookSource';
 	import { plural, type FlowSession } from '../flowTypes';
-	import { questionKey, type QuestionKey } from '../types';
+	import { questionKey, type ImportColumns, type ImportReferences, type QuestionKey } from '../types';
 
-	let { session, onBack }: { session: FlowSession; onBack: () => void } = $props();
+	let { session, onBack }: { session: FlowSession<C, Refs, Change>; onBack: () => void } = $props();
 
 	const ROWS = { one: 'row', other: 'rows' };
 	const PREVIEW_DATA_ROWS = 8;
@@ -58,7 +58,9 @@
 
 	function pivotChoice(header: string): { key: QuestionKey; matched?: string; chosen?: string } | null {
 		if (!pivotReference) return null;
-		const lookup = pivotReference.reference.key({ [pivotReference.field]: header.trim() });
+		const raw: Partial<Record<keyof C & string, string>> = {};
+		raw[pivotReference.field] = header.trim();
+		const lookup = pivotReference.reference.key(raw);
 		if (!lookup) return null;
 		const match = pivotReference.reference.find(lookup.key);
 		const key = questionKey({ reference: pivotReference.name, key: lookup.key });

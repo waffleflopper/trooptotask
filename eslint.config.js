@@ -64,6 +64,13 @@ const restrictedSyntax = [
 	{ selector: `SvelteLiteral[value=/\\b${palette}\\b/]`, message: paletteMessage },
 	{ selector: `SvelteDirective[kind='Class'] SvelteName[name=/^${palette}$/]`, message: paletteMessage }
 ];
+// Test doubles in *.test-support.* files may stand in for a partial type. Application code narrows instead.
+const assertion = ':matches(TSAsExpression, TSTypeAssertion)';
+const throughUnknown = `${assertion}[typeAnnotation.type="TSUnknownKeyword"]`;
+const doubleAssertion = {
+	selector: `${assertion} > ${throughUnknown}, ${assertion} > :matches(TSNonNullExpression, TSSatisfiesExpression) > ${throughUnknown}`,
+	message: 'Narrow the value at its source or with a guard. Asserting through unknown skips the type check.'
+};
 const textBaseSyntax = [
 	{ selector: `Literal[value=/${textBase}/]`, message: textBaseMessage },
 	{ selector: `TemplateElement[value.raw=/${textBase}/]`, message: textBaseMessage },
@@ -223,18 +230,24 @@ export default ts.config(
 	{
 		files: ['src/**/*.ts', 'src/**/*.svelte'],
 		ignores: ['src/**/*.test.ts', 'src/**/test-support/**'],
+		rules: {
+			'no-restricted-syntax': ['error', ...restrictedSyntax, doubleAssertion, ...textBaseSyntax, ...stripeSyntax]
+		}
+	},
+	{
+		files: ['src/**/*.test-support.*'],
 		rules: { 'no-restricted-syntax': ['error', ...restrictedSyntax, ...textBaseSyntax, ...stripeSyntax] }
 	},
 	{
 		// Components in ui/ own their appearance, including the 16px input text.
 		files: ['src/lib/components/ui/**/*.{ts,svelte}'],
 		ignores: ['src/**/*.test.ts', 'src/**/test-support/**'],
-		rules: { 'no-restricted-syntax': ['error', ...restrictedSyntax, ...stripeSyntax] }
+		rules: { 'no-restricted-syntax': ['error', ...restrictedSyntax, doubleAssertion, ...stripeSyntax] }
 	},
 	{
 		// Rows whose colored left stripe marks their state. Everything else restyles with Alert or Card.
 		files: stripeAllowed,
-		rules: { 'no-restricted-syntax': ['error', ...restrictedSyntax, ...textBaseSyntax] }
+		rules: { 'no-restricted-syntax': ['error', ...restrictedSyntax, doubleAssertion, ...textBaseSyntax] }
 	},
 	{
 		files: ['src/routes/**/*.{ts,svelte}', 'src/features/**/*.{ts,svelte}'],

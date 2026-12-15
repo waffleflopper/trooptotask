@@ -6,7 +6,7 @@
 	import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
-	import { getSetupStepSupport, type SetupTrainingTypeCatalog } from './featureStepSupport';
+	import { getSetupStepSupport, type SetupTrainingType } from './featureStepSupport';
 	import { PanelSection } from '$lib/components/patterns/panel-section';
 	import { SuggestionPanel } from '$lib/components/patterns/suggestion-panel';
 	import SetupFeatureStep from './SetupFeatureStep.svelte';
@@ -14,12 +14,11 @@
 
 	type Catalog =
 		| { state: 'loading' }
-		| { state: 'ready'; catalog: SetupTrainingTypeCatalog }
+		| { state: 'ready'; trainingTypes: readonly SetupTrainingType[] }
 		| { state: 'failed'; message: string };
 
 	const flow = getSetupFlow();
 	const support = getSetupStepSupport();
-	const Editor = support.trainingTypes.Editor;
 	const canConfigure = $derived(
 		support.access.affordanceForFeatureAction(POLICY_ACTION_CATALOG.training.configureRequirements).allowed
 	);
@@ -30,7 +29,7 @@
 	const unpicked = new SvelteSet<string>();
 	let editing = $state<{ typeId: string | null } | null>(null);
 
-	const types = $derived(catalog.state === 'ready' ? catalog.catalog.trainingTypes : []);
+	const types = $derived(catalog.state === 'ready' ? catalog.trainingTypes : []);
 	const activeTypes = $derived(types.filter((type) => !type.archivedAt));
 	const added = (name: string) => types.some((type) => type.name === name);
 	const archived = (name: string) => types.some((type) => type.name === name && type.archivedAt);
@@ -46,8 +45,8 @@
 		const load = ++loads;
 		if (!quiet) catalog = { state: 'loading' };
 		try {
-			const loaded = await support.trainingTypes.load();
-			if (load === loads) catalog = { state: 'ready', catalog: loaded };
+			const trainingTypes = await support.trainingTypes.load();
+			if (load === loads) catalog = { state: 'ready', trainingTypes };
 		} catch (cause) {
 			if (load === loads) catalog = { state: 'failed', message: (cause as Error).message };
 		}
@@ -69,10 +68,8 @@
 			toAdd.map((suggestion) => suggestion.id)
 		);
 		if (!result) return;
-		if (catalog.state === 'ready') {
-			catalog = { state: 'ready', catalog: { ...catalog.catalog, trainingTypes: result.trainingTypes } };
-		}
 		if (result.failed.length > 0) {
+			void loadCatalog({ quiet: true });
 			throw new Error(`${result.failed.map((item) => item.name).join(', ')} could not be added. Try again.`);
 		}
 	}
@@ -208,5 +205,9 @@
 </SetupFeatureStep>
 
 {#if editing && catalog.state === 'ready'}
-	<Editor catalog={catalog.catalog} typeId={editing.typeId} onChanged={changed} onClose={() => (editing = null)} />
+	{@render support.trainingTypes.editor({
+		typeId: editing.typeId,
+		onChanged: changed,
+		onClose: () => (editing = null)
+	})}
 {/if}

@@ -83,7 +83,7 @@ export function lastFirstSplitter<C extends PersonNameColumns>(): ColumnSplitter
 export function lastFirstSplitter<C extends PersonNameColumns & Record<'rank', ImportColumn>>(
 	rankCatalog: readonly Pick<RankCatalogEntry, 'code'>[]
 ): ColumnSplitter<C>;
-export function lastFirstSplitter<C extends PersonNameColumns>(
+export function lastFirstSplitter<C extends PersonNameColumns & Partial<Record<'rank', ImportColumn>>>(
 	rankCatalog?: readonly Pick<RankCatalogEntry, 'code'>[]
 ): ColumnSplitter<C> {
 	const leadingRank = rankCatalog ? leadingRankPattern(rankCatalog) : null;
@@ -91,7 +91,7 @@ export function lastFirstSplitter<C extends PersonNameColumns>(
 		label: 'Last, First',
 		aliases: ['name', 'full name', 'last first', 'last, first', 'last name, first name', 'soldier', 'member'],
 		fills: ['lastName', 'firstName'],
-		...(leadingRank ? { fallbackFills: ['rank'] as unknown as readonly (keyof C & string)[] } : {}),
+		...(leadingRank ? { fallbackFills: ['rank'] } : {}),
 		split(raw, mappedFields) {
 			const text = raw.trim().replace(/\s+/g, ' ');
 			// A file with its own Rank column never has rank text in the Name column.

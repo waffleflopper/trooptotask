@@ -6,7 +6,8 @@ import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { scopeSetResourceForGroupId } from '$lib/access/scopeSetAccess';
 import { personnelResource } from './dashboardAccess';
 import type { DashboardInputs } from './dashboardInputs';
-import { DUTY_FILL_DAYS, needsYouPanel, type NeedsYouAction } from './needsYou';
+import { DUTY_FILL_DAYS } from './dutyFill';
+import type { NeedsYouAction } from './needsYou';
 
 const { calendar, onboarding, personnel, ratingScheme, training } = POLICY_ACTION_CATALOG;
 
@@ -40,7 +41,11 @@ export function recordClassAction(
 				import('../components/needs-you/RecordClassPanel.svelte'),
 				loadRecordClassDialog()
 			]);
-			return needsYouPanel(Panel, { orgId, trainingType, people, today: inputs.today, Dialog });
+			return {
+				kind: 'recordClass',
+				component: Panel,
+				props: { orgId, trainingType, people, today: inputs.today, Dialog }
+			};
 		}
 	};
 }
@@ -53,7 +58,7 @@ export function fillDutyAction(assignmentTypeId: string, openDays: number): Need
 		mode: 'expand',
 		open: async () => {
 			const { default: Panel } = await import('../components/needs-you/DutyFillPanel.svelte');
-			return needsYouPanel(Panel, { assignmentTypeId });
+			return { kind: 'dutyFill', component: Panel, props: { assignmentTypeId } };
 		}
 	};
 }
@@ -122,7 +127,7 @@ export function pickPeopleAction(
 		mode: 'expand',
 		open: async () => {
 			const { default: Panel } = await import('../components/needs-you/PickPeoplePanel.svelte');
-			return needsYouPanel(Panel, props);
+			return { kind: 'pickPeople', component: Panel, props };
 		}
 	};
 }

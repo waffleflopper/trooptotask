@@ -1,13 +1,13 @@
-<script lang="ts">
+<script lang="ts" generics="C extends ImportColumns, Refs extends ImportReferences<C>, Change">
 	import type { FlowSession } from './flowTypes';
-	import type { QuestionKey } from './types';
+	import type { ImportColumns, ImportReferences, QuestionKey } from './types';
 	import RailQuestion from './rail-question.svelte';
 
 	let {
 		session,
 		onCreate
 	}: {
-		session: FlowSession;
+		session: FlowSession<C, Refs, Change>;
 		onCreate: (key: QuestionKey, name: string) => Promise<{ refused: string } | null>;
 	} = $props();
 

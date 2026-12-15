@@ -1,11 +1,11 @@
 import type { Component } from 'svelte';
-import { indexAssignmentsBySlot, openAssignmentDates, takesDutyOn, type AssignmentType } from '$features/calendar';
 import type { FeatureLanePolicyAction, PolicyResource } from '$lib/access/policyEvaluator';
-import { toDayNumber } from '$lib/utils/dayNumber';
+import type DutyFillPanel from '../components/needs-you/DutyFillPanel.svelte';
+import type PickPeoplePanel from '../components/needs-you/PickPeoplePanel.svelte';
+import type RecordClassPanel from '../components/needs-you/RecordClassPanel.svelte';
+import type UpdateStatusPanel from '../components/needs-you/UpdateStatusPanel.svelte';
 import type { DashboardPageUpdates } from '../dashboardPageUpdates';
-import type { DashboardScreenModel } from '../read-model/dashboardScreenModel.svelte';
-import type { DashboardAccess } from './dashboardAccess';
-import type { DashboardInputs } from './dashboardInputs';
+import type { NeedsYouPanelProps } from './needsYouPanelProps';
 
 export type NeedsYouSeverity = 'danger' | 'warning' | 'info';
 
@@ -19,24 +19,19 @@ interface NeedsYouItemBase {
 	action: NeedsYouAction | null;
 }
 
-export interface NeedsYouPanelProps {
-	model: DashboardScreenModel;
-	access: DashboardAccess;
-	updates: DashboardPageUpdates;
-	save: (command: () => Promise<void>) => Promise<void>;
-	saving: boolean;
-	failure: string | null;
-	close: () => void;
+type PanelInput<C> = C extends Component<infer P> ? Omit<P, keyof NeedsYouPanelProps> : never;
+
+interface Panel<K extends string, P> {
+	kind: K;
+	component: Component<NeedsYouPanelProps & P>;
+	props: P;
 }
 
-export interface NeedsYouPanel {
-	component: Component<NeedsYouPanelProps & Record<string, unknown>>;
-	props: Record<string, unknown>;
-}
-
-export function needsYouPanel<P extends object>(component: Component<NeedsYouPanelProps & P>, props: P): NeedsYouPanel {
-	return { component: component as unknown as NeedsYouPanel['component'], props: props as Record<string, unknown> };
-}
+export type NeedsYouPanel =
+	| Panel<'dutyFill', PanelInput<typeof DutyFillPanel>>
+	| Panel<'pickPeople', PanelInput<typeof PickPeoplePanel>>
+	| Panel<'recordClass', PanelInput<typeof RecordClassPanel>>
+	| Panel<'updateStatus', PanelInput<typeof UpdateStatusPanel>>;
 
 export type NeedsYouAction = {
 	label: string;
@@ -92,14 +87,6 @@ const KIND_INFO = new Map<NeedsYouKind, NeedsYouKindInfo>(NEEDS_YOU_KINDS.map((i
 
 export function needsYouKindInfo(kind: NeedsYouKind): NeedsYouKindInfo {
 	return KIND_INFO.get(kind)!;
-}
-
-export const DUTY_FILL_DAYS = 7;
-
-export function openDutyDates(inputs: DashboardInputs, type: AssignmentType): string[] {
-	const holidays = new Set(inputs.specialDays.map((day) => toDayNumber(day.date)));
-	const dutyDays = inputs.forecastDays.filter((date) => takesDutyOn(type, toDayNumber(date), holidays));
-	return openAssignmentDates(indexAssignmentsBySlot(inputs.assignments), type.id, dutyDays);
 }
 
 export const NEEDS_YOU_FULL_LENGTH = 9;

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { tick } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createClientAccess } from '$lib/access/clientAccess';
 import { createCapabilityMap } from '$lib/access/memberAccessShape';
@@ -9,7 +10,7 @@ import type { SetupFacts, SetupStepKey } from './registry';
 import type { OrganizationSetup } from './state';
 import type { SetupStepSupport, SetupTrainingType } from './featureStepSupport';
 import SetupFlowHarness from './test-support/SetupFlowHarness.svelte';
-import TrainingTypeEditorStub from './test-support/TrainingTypeEditorStub.svelte';
+import { trainingTypeEditorStub } from './test-support/trainingTypeEditorStub';
 
 const invalidate = vi.hoisted(() => vi.fn(async (_dependency: string) => {}));
 vi.mock('$app/navigation', () => ({ invalidate, goto: vi.fn() }));
@@ -96,7 +97,7 @@ function open(
 	const fullSupport: SetupStepSupport = {
 		access: owner,
 		trainingSuggestions: (branch) => (branch === 'army' ? armyList : []),
-		trainingTypes: { load: async () => ({ trainingTypes: catalog }), Editor: TrainingTypeEditorStub },
+		trainingTypes: { load: async () => catalog, editor: trainingTypeEditorStub },
 		...support
 	};
 	const { rerender } = render(SetupFlowHarness, { props: { source, support: fullSupport, navigate } });
@@ -170,6 +171,42 @@ it('adds only the picked suggestions the unit does not have yet', async () => {
 
 	await waitFor(() => expect(navigate).toHaveBeenCalledWith('/org/alpha/setup/critical-tasks'));
 	expect(posts).toEqual([{ path: '/api/training-types/suggestions', body: { branch: 'army', suggestionIds: ['eo'] } }]);
+});
+
+it('opens the training type editor on the type the user picks', async () => {
+	stubFetch({});
+	open('training', { catalog: [{ id: 'pt-type', name: 'Unit PT', expirationMonths: 6, archivedAt: null }] });
+
+	await fireEvent.click(await screen.findByRole('button', { name: /Unit PT/ }));
+
+	expect(screen.getByRole('dialog', { name: 'Training type editor' })).toHaveAttribute('data-type-id', 'pt-type');
+});
+
+it('reloads training types after some suggestions fail so the step shows what was saved', async () => {
+	const saved = { id: 'eo-type', name: 'Equal Opportunity', expirationMonths: 12, archivedAt: null };
+	stubFetch({
+		'POST /api/training-types/suggestions': () =>
+			respond(200, {
+				failed: [{ name: 'OPSEC', message: 'This training type could not be created. Try again.' }],
+				trainingTypes: [saved]
+			})
+	});
+	const loads: Promise<SetupTrainingType[]>[] = [];
+	const load = vi.fn(() => {
+		loads.push(Promise.resolve(loads.length ? [saved] : []));
+		return loads[loads.length - 1];
+	});
+	const { navigate } = open('training', { support: { trainingTypes: { load, editor: trainingTypeEditorStub } } });
+
+	await loads[0];
+	await tick();
+	await fireEvent.click(continueButton());
+
+	expect(await screen.findByText(/OPSEC could not be added/)).toBeInTheDocument();
+	await loads[1];
+	await tick();
+	expect(screen.getByRole('checkbox', { name: /Equal Opportunity/ })).toBeDisabled();
+	expect(navigate).not.toHaveBeenCalled();
 });
 
 it('shows a viewer without Training configure the step but no picks', async () => {

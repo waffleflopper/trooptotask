@@ -1,4 +1,5 @@
-<script lang="ts">
+<script lang="ts" generics="C extends ImportColumns, Refs extends ImportReferences<C>, Change">
+	import type { ImportColumns, ImportReferences } from '../types';
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import * as PageShell from '$lib/components/patterns/page-shell';
 	import * as Alert from '$lib/components/ui/alert';
@@ -6,7 +7,7 @@
 	import type { Receipt } from '../commit';
 	import { plural, type FlowSession } from '../flowTypes';
 
-	let { session, receipt }: { session: FlowSession; receipt: Receipt } = $props();
+	let { session, receipt }: { session: FlowSession<C, Refs, Change>; receipt: Receipt } = $props();
 
 	const LISTED = 100;
 	const ROWS = { one: 'row', other: 'rows' };

@@ -19,6 +19,9 @@ type SnapshotKeys<H> = {
 }[keyof H];
 
 export type Lane<H> = { [K in SnapshotKeys<H>]-?: SnapshotTarget<SnapshotValue<NonNullable<H[K]>>> };
+type LaneResult<W extends { hydration: LaneHydration }> = W & {
+	hydration: { [K in SnapshotKeys<W['hydration']>]?: LaneSnapshot<unknown> };
+};
 
 export function overrideCoverage<V, T>(
 	target: SnapshotTarget<V, T>,
@@ -60,7 +63,7 @@ interface ShellAccess {
 }
 
 export interface LaneWorkspaceOptions<W extends { hydration: LaneHydration }> {
-	source: () => W | Restricted | Promise<W | Restricted> | null | undefined;
+	source: () => LaneResult<W> | Restricted | Promise<LaneResult<W> | Restricted> | null | undefined;
 	shell: () => ShellAccess | null | undefined;
 	lane: Lane<W['hydration']>;
 }
@@ -154,8 +157,8 @@ export class LaneWorkspace<W extends { hydration: LaneHydration }> {
 		return this.#state.status === 'ready' ? this.#state.value : undefined;
 	}
 
-	#targets(): [string, SnapshotTarget<unknown>][] {
-		return Object.entries(this.#options.lane) as [string, SnapshotTarget<unknown>][];
+	#targets(): [SnapshotKeys<W['hydration']>, SnapshotTarget<unknown>][] {
+		return Object.entries(this.#options.lane) as [SnapshotKeys<W['hydration']>, SnapshotTarget<unknown>][];
 	}
 
 	#claim(source: object, scope: string): boolean {
@@ -170,7 +173,11 @@ export class LaneWorkspace<W extends { hydration: LaneHydration }> {
 		for (const [, target] of this.#targets()) target.unload();
 	}
 
-	#load(source: W | Restricted | Promise<W | Restricted>, scope: string, request: LaneRequest): void {
+	#load(
+		source: LaneResult<W> | Restricted | Promise<LaneResult<W> | Restricted>,
+		scope: string,
+		request: LaneRequest
+	): void {
 		const fail = (cause: unknown) => {
 			if (!request.live) return;
 			request.end();
@@ -182,7 +189,7 @@ export class LaneWorkspace<W extends { hydration: LaneHydration }> {
 					? { ...kept, source, refreshError: error }
 					: { scope, source, status: 'failed', error };
 		};
-		const receive = (result: W | Restricted) => {
+		const receive = (result: LaneResult<W> | Restricted) => {
 			if (!request.live) return;
 			if ('access' in result) {
 				request.end();
@@ -207,12 +214,12 @@ export class LaneWorkspace<W extends { hydration: LaneHydration }> {
 		else receive(source);
 	}
 
-	#apply(hydration: LaneHydration, request: LaneRequest): Promise<void> | undefined {
+	#apply(hydration: LaneResult<W>['hydration'], request: LaneRequest): Promise<void> | undefined {
 		const { orgId } = hydration;
 		const since = confirmedBeforeRequest(hydration.confirmedChangesByTab);
 		const streaming: Promise<void>[] = [];
 		for (const [name, target] of this.#targets()) {
-			const snapshot = (hydration as unknown as Record<string, LaneSnapshot<unknown> | undefined>)[name];
+			const snapshot = hydration[name];
 			if (!snapshot || this.#holds(target, orgId, snapshot.snapshotKey)) continue;
 			const read = request.open(target.beginSnapshot(since));
 			const loadVersion = target.loadVersion;

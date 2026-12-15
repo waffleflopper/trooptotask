@@ -1,7 +1,11 @@
 import type { CreatedRecords, ImportSession } from './importSession.svelte';
 import type { ImportColumns, ImportReferences } from './types';
 
-export type FlowSession = ImportSession<ImportColumns, ImportReferences<ImportColumns>, unknown>;
+export type FlowSession<C extends ImportColumns, Refs extends ImportReferences<C>, Change> = ImportSession<
+	C,
+	Refs,
+	Change
+>;
 export type FlowStep = 'file' | 'columns' | 'review' | 'done';
 
 export const STEPS: readonly { step: FlowStep; label: string }[] = [

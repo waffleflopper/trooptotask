@@ -249,17 +249,25 @@
 				expanded={act?.mode === 'expand' && panel !== null}
 			>
 				{#if panel}
+					{@const shared = {
+						model,
+						access,
+						updates,
+						save: (command: () => Promise<void>) => save(item.id, act?.label ?? 'Change', command),
+						saving: state.status === 'saving',
+						failure: state.status === 'failed' ? state.message : null,
+						close: () => send(item.id, { type: 'close' })
+					}}
 					<div id={panelId} {@attach act?.mode === 'expand' ? escapeCloses(item.id) : undefined}>
-						<panel.component
-							{...panel.props}
-							{model}
-							{access}
-							{updates}
-							save={(command: () => Promise<void>) => save(item.id, act?.label ?? 'Change', command)}
-							saving={state.status === 'saving'}
-							failure={state.status === 'failed' ? state.message : null}
-							close={() => send(item.id, { type: 'close' })}
-						/>
+						{#if panel.kind === 'dutyFill'}
+							<panel.component {...panel.props} {...shared} />
+						{:else if panel.kind === 'pickPeople'}
+							<panel.component {...panel.props} {...shared} />
+						{:else if panel.kind === 'recordClass'}
+							<panel.component {...panel.props} {...shared} />
+						{:else}
+							<panel.component {...panel.props} {...shared} />
+						{/if}
 					</div>
 				{:else if state.status === 'failed'}
 					<p role="alert" class="pb-3 pl-4 text-sm text-danger-foreground @2xl/attention-row:pl-29">

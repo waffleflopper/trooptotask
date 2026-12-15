@@ -1,5 +1,5 @@
 import { loadRatingSchemeEntryEditor, loadRatingSchemeEntryModal } from '$features/rating-scheme';
-import { needsYouPanel, type NeedsYouPanel } from '../../sections/needsYou';
+import type { NeedsYouPanel } from '../../sections/needsYou';
 import UpdateStatusPanel from './UpdateStatusPanel.svelte';
 
 export async function openUpdateStatusPanel(orgId: string, entryId: string): Promise<NeedsYouPanel> {
@@ -7,5 +7,5 @@ export async function openUpdateStatusPanel(orgId: string, entryId: string): Pro
 		loadRatingSchemeEntryModal(),
 		loadRatingSchemeEntryEditor(orgId, entryId)
 	]);
-	return needsYouPanel(UpdateStatusPanel, { orgId, editor, Modal });
+	return { kind: 'updateStatus', component: UpdateStatusPanel, props: { orgId, editor, Modal } };
 }

@@ -1,4 +1,5 @@
-<script lang="ts">
+<script lang="ts" generics="C extends ImportColumns, Refs extends ImportReferences<C>, Change">
+	import type { ImportColumns, ImportReferences } from '../types';
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import InfoIcon from '@lucide/svelte/icons/info';
 	import { Dropzone } from '$lib/components/patterns/dropzone';
@@ -9,7 +10,7 @@
 	import { ACCEPTED_EXTENSIONS } from '../workbookSource';
 	import type { FlowSession } from '../flowTypes';
 
-	let { session }: { session: FlowSession } = $props();
+	let { session }: { session: FlowSession<C, Refs, Change> } = $props();
 
 	const phase = $derived(session.phase.step === 'file' ? session.phase : null);
 	const columns = $derived(Object.values(session.lane.columns));

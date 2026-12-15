@@ -38,16 +38,14 @@ function resolveSource(root, from, specifier) {
 	return resolved;
 }
 
-export function filesReachedByDatabaseContracts(root) {
+export function filesReachedByDatabaseContracts(root, read = (file) => readFileSync(path.join(root, file), 'utf8')) {
 	const reached = new Set();
 	const pending = globSync('src/**/*.contract.test.ts', { cwd: root });
 	while (pending.length) {
 		const file = pending.pop();
 		if (reached.has(file)) continue;
 		reached.add(file);
-		for (const [, from, bare] of readFileSync(path.join(root, file), 'utf8')
-			.replace(lineComment, '')
-			.matchAll(importSpecifier)) {
+		for (const [, from, bare] of read(file).replace(lineComment, '').matchAll(importSpecifier)) {
 			const resolved = resolveSource(root, file, from ?? bare);
 			if (resolved && !reached.has(resolved)) pending.push(resolved);
 		}
@@ -55,10 +53,15 @@ export function filesReachedByDatabaseContracts(root) {
 	return reached;
 }
 
+export function databaseCheck(file, contracts = new Set()) {
+	if (databaseInput.test(file)) return 'full';
+	return contractTest.test(file) || contracts.has(file) ? 'contracts' : null;
+}
+
 export function classifyChanges(files, full = false, contracts = new Set()) {
 	return {
 		application: full || files.some((file) => !prose.test(file)),
-		database: full || files.some((file) => databaseInput.test(file) || contractTest.test(file) || contracts.has(file)),
+		database: full || files.some((file) => databaseCheck(file, contracts) !== null),
 		documents: files.filter((file) => file.endsWith('.md'))
 	};
 }

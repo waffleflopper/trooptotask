@@ -44,10 +44,11 @@ const help = `TroopToTask verification — owned synthetic production app + pers
 npm run verify:app -- <command> [--worker 1|2]
 
 plan [--base REF] [AREA|RECIPE|PATH ...]
-                      Which feature recipes to drive. An area (calendar, personnel, ...), recipe or
+                      Offline JSON plan of journeys, invariant tests and database checks. An area, recipe or
                       recipe prefix selects those recipes; other terms are changed paths to map. With
                       no terms, maps the changes since merge-base(REF, HEAD) (default main) plus
-                      uncommitted and untracked files. Needs no launched worker
+                      uncommitted and untracked files. No worker needed. Review manual gaps and recipe
+                      scenario and actor line numbers. PASS means planned only. Always run gate and build
 setup                 Detect Chrome >=149, or install pinned Chrome for Testing; never personal profiles
 info                  Read-only dependency/candidate/worker summary, including ffmpeg for recordings
 launch [--browser-timezone IANA]

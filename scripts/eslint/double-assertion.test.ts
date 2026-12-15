@@ -2,15 +2,24 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ESLint } from 'eslint';
+import ts from 'typescript-eslint';
 
-// One ESLint per eslint call in npm run lint, so a file passes only when every call does.
+// One ESLint per eslint call in npm run lint, so a file passes only when every call does. The rule reads no type
+// information, and building it parses the whole project.
 const root = path.join(import.meta.dirname, '../..');
 const lintScript: string = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).scripts.lint;
 const passes = lintScript
 	.split('&&')
 	.filter((command) => command.trim().startsWith('eslint '))
 	.map((command) => command.match(/--config\s+(\S+)/)?.[1] ?? 'eslint.config.js')
-	.map((config) => new ESLint({ cwd: root, overrideConfigFile: path.join(root, config) }));
+	.map(
+		(config) =>
+			new ESLint({
+				cwd: root,
+				overrideConfigFile: path.join(root, config),
+				overrideConfig: ts.configs.disableTypeChecked
+			})
+	);
 
 const files = {
 	ts: 'src/features/dashboard/sections/needsYou.ts',

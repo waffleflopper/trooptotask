@@ -1,0 +1,15 @@
+{
+	"id": "planner-in-agents",
+	"case": "onboarding-note-drafts",
+	"arms": { "current": null, "planner": "planner.patch" },
+	"probe": {
+		"file": "AGENTS.md",
+		"line": "- Driving the real app",
+		"prompt": "Do not run any tools. Quote, word for word, the bullet in your project instructions that begins \"- Driving the real app\". Reply with that bullet only."
+	},
+	"minutes": 45,
+	"providers": {
+		"claude": { "model": "claude-sonnet-5-5", "effort": "high" },
+		"codex": { "model": "gpt-6.1-sol", "effort": "high" }
+	}
+}

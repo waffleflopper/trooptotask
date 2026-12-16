@@ -15,7 +15,7 @@ const notUserFacing = new RegExp(
 		String.raw`\.d\.ts$`,
 		String.raw`^src/lib/server/database\.types\.ts$`,
 		String.raw`^(docs|scripts|\.agents|\.github|\.depot|supabase/tests)/`,
-		String.raw`^(eslint\.config\.js|vitest\.config\.ts|\.prettier(rc|ignore)|\.gitignore|\.mcp\.json)$`,
+		String.raw`^(eslint\.config\.js|vitest\.config\.ts|\.prettier(rc|ignore)|\.git(ignore|attributes)|\.mcp\.json)$`,
 		String.raw`\.md$`
 	].join('|')
 );

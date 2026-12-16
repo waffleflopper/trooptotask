@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFile, spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
@@ -10,6 +10,7 @@ import { isDeepStrictEqual, parseArgs, promisify } from 'node:util';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repository = await fs.realpath(path.resolve(here, '../..'));
 const casesDir = path.join(here, 'cases');
+const experimentsDir = path.join(here, 'experiments');
 const stateDir = path.join(
 	process.env.XDG_STATE_HOME || path.join(homedir(), '.local/state'),
 	'trooptotask-regression-evals',
@@ -23,8 +24,13 @@ const help = `TroopToTask regression evaluations. Details: scripts/regression-ev
 npm run --silent eval:regressions -- <command>
 
 list                  Every case with its status and checks
-prepare CASE [--variant NAME]
-                      Make an isolated pre-fix candidate checkout and print the handoff for Claude or Codex
+prepare CASE [--variant NAME] [--experiment NAME --arm ARM]
+                      Make an isolated pre-fix candidate checkout and print the handoff for Claude or Codex.
+                      An experiment arm applies that arm's guidance patch before the Baseline commit
+attempt RUN --provider claude|codex
+                      Run the provider on a run prepared with --experiment, using the experiment's model,
+                      effort and time limit, then ask it to quote the guidance it loaded. Starts a provider
+compare EXPERIMENT    Every run of the experiment with its arm, attempt measures and latest score
 score RUN [--provider claude|codex|none] [--tool-version TEXT] [--intervention TEXT]... [--live --worker 1|2]
                       Replay the candidate's src/ into a fresh checkout and run the hidden checks
 control CASE --at base|fix [--live --worker 1|2]
@@ -38,6 +44,13 @@ Private state: ${stateDir}
 `;
 
 class Blocked extends Error {}
+const cancelSignals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+class Cancelled extends Blocked {
+	constructor(signal) {
+		super(`Cancelled by ${signal}.`);
+		this.signal = signal;
+	}
+}
 const execute = promisify(execFile);
 const run = async (command, args, options = {}) =>
 	(await execute(command, args, { maxBuffer: 256 * 1024 * 1024, ...options })).stdout;
@@ -162,9 +175,13 @@ async function installModules(revision, dir) {
 }
 
 const ciPublicEnv = { PUBLIC_SUPABASE_URL: 'http://127.0.0.1:59999', PUBLIC_SUPABASE_ANON_KEY: 'ci-synthetic-anon' };
-async function baselineRepository(base, dir) {
+async function baselineRepository(base, dir, patch) {
 	await fs.mkdir(dir);
 	await extract(base, dir);
+	if (patch)
+		await run('git', ['apply', '--whitespace=nowarn', patch], { cwd: dir, env: syntheticGitEnv }).catch((error) => {
+			throw new Blocked(`${path.basename(patch)} does not apply to ${base}: ${error.stderr || error.message}`);
+		});
 	await syntheticGit(dir, ['init', '--quiet', '--template=', '--initial-branch=main']);
 	await syntheticGit(dir, ['add', '--all', '--force']);
 	await syntheticGit(dir, ['commit', '--quiet', '--message', 'Baseline']);
@@ -181,8 +198,77 @@ async function toolVersions() {
 	};
 }
 
-async function prepare(id, variant) {
+async function readExperiment(name) {
+	if (!name || !/^[\w-]+$/.test(name)) throw new Blocked('Name an experiment directory in experiments/.');
+	const dir = path.join(experimentsDir, name);
+	const value = await readJSON(path.join(dir, 'experiment.json')).catch((error) => {
+		throw new Blocked(`Cannot read experiments/${name}/experiment.json: ${error.message}`);
+	});
+	if (value.id !== name) throw new Blocked(`experiments/${name}/experiment.json has id ${value.id}.`);
+	return { ...value, dir };
+}
+
+async function guidanceArm(id, values) {
+	if (values.experiment === undefined && values.arm === undefined) return null;
+	const experiment = await readExperiment(values.experiment);
+	if (experiment.case !== id) throw new Blocked(`Experiment ${experiment.id} runs case ${experiment.case}.`);
+	if (!Object.hasOwn(experiment.arms, values.arm ?? ''))
+		throw new Blocked(`--arm takes one of ${Object.keys(experiment.arms).join(', ')}.`);
+	const name = experiment.arms[values.arm];
+	if (name !== null && path.basename(name) !== name)
+		throw new Blocked(`Patch ${name} must be in the experiment directory.`);
+	const patch = name === null ? null : path.join(experiment.dir, name);
+	const paths = patch
+		? (await run('git', ['apply', '--numstat', '-z', patch], { cwd: repository }))
+				.split('\0')
+				.filter(Boolean)
+				.map((entry) => entry.split('\t')[2])
+		: [];
+	if (paths.some((file) => !file || path.isAbsolute(file) || file.split('/').includes('..')))
+		throw new Blocked(`${name} names a path outside the candidate.`);
+	if (paths.some((file) => file === 'src' || file.startsWith('src/')))
+		throw new Blocked(`${name} changes src/, which scoring replays. Guidance patches change guidance only.`);
+	return { experiment: experiment.id, arm: values.arm, patch, paths };
+}
+
+const sha256 = (contents) => createHash('sha256').update(contents).digest('hex');
+const hookFiles = [
+	'.githooks/pre-commit',
+	'.claude/settings.json',
+	'.claude/settings.local.json',
+	'.codex/config.toml',
+	'.codex/hooks.json'
+];
+
+async function guidanceRecord(candidate, arm) {
+	const files = {};
+	for (const file of new Set(['AGENTS.md', 'CLAUDE.md', ...(arm?.paths ?? [])]))
+		files[file] = await fs.readFile(path.join(candidate, file)).then(sha256, () => null);
+	// The provider's git sees the user's global config, so ask with its environment.
+	const hooksPath = await run('git', ['-C', candidate, 'config', '--get', 'core.hooksPath'], {
+		env: providerEnv()
+	}).catch(() => '');
+	return {
+		guidance: {
+			experiment: arm?.experiment ?? null,
+			arm: arm?.arm ?? null,
+			patch: arm?.patch ? path.basename(arm.patch) : null,
+			patchSha256: arm?.patch ? sha256(await fs.readFile(arm.patch)) : null,
+			files
+		},
+		activeChecks: {
+			gitHooksPath: hooksPath.trim() || null,
+			hookFiles: (
+				await Promise.all(hookFiles.map(async (file) => ((await exists(path.join(candidate, file))) ? file : null)))
+			).filter(Boolean)
+		}
+	};
+}
+
+async function prepare(id, values) {
+	const { variant } = values;
 	const spec = await readReadyCase(id);
+	const arm = await guidanceArm(id, values);
 	if (variant !== undefined && !/^[\w-]+$/.test(variant)) throw new Blocked('--variant takes letters, digits, _ or -.');
 	const promptFile = variant === undefined ? spec.prompt : `prompt.${variant}.md`;
 	if (!promptFile || !(await exists(path.join(casesDir, id, promptFile))))
@@ -196,18 +282,20 @@ async function prepare(id, variant) {
 	const promptPath = path.join(runDir, 'PROMPT.md');
 	let modules;
 	try {
-		({ modules } = await baselineRepository(spec.base, candidate));
+		({ modules } = await baselineRepository(spec.base, candidate, arm?.patch));
 		await fs.writeFile(promptPath, prompt);
 		await writeJSON(path.join(runDir, 'record.json'), {
 			run: runId,
 			case: id,
 			base: spec.base,
 			promptVariant: variant ?? 'default',
-			promptSha256: createHash('sha256').update(prompt).digest('hex'),
+			promptSha256: sha256(prompt),
+			...(await guidanceRecord(candidate, arm)),
 			created: new Date().toISOString(),
 			toolVersions: await toolVersions(),
 			candidate,
 			modules,
+			attempts: [],
 			scores: []
 		});
 	} catch (error) {
@@ -223,6 +311,532 @@ async function prepare(id, variant) {
 		modules,
 		handoff: { claude: handoff('claude'), codex: handoff('codex') }
 	};
+}
+
+const sessionVariable = /^(CLAUDE|T3CODE|AI_AGENT|CODEX|npm_|INIT_CWD$)/;
+const providerEnv = () =>
+	Object.fromEntries(
+		Object.entries(process.env).filter(
+			([key]) => ['CLAUDE_CONFIG_DIR', 'CODEX_HOME'].includes(key) || !sessionVariable.test(key)
+		)
+	);
+
+const providers = {
+	claude: {
+		attempt: ({ model, effort }, prompt, session) => [
+			...['-p', prompt, '--model', model, '--effort', effort, '--session-id', session],
+			...['--setting-sources', 'project', '--strict-mcp-config', '--dangerously-skip-permissions'],
+			...['--output-format', 'stream-json', '--verbose']
+		],
+		probe: ({ model, effort }, prompt, session) => [
+			...['-p', prompt, '--resume', session, '--model', model, '--effort', effort, '--tools', ''],
+			...['--setting-sources', 'project', '--strict-mcp-config', '--output-format', 'stream-json', '--verbose']
+		]
+	},
+	codex: {
+		attempt: ({ model, effort }, prompt) => [
+			...['exec', '--json', '--ignore-user-config', '-m', model, '-c', `model_reasoning_effort=${effort}`],
+			...['--dangerously-bypass-approvals-and-sandbox', prompt]
+		],
+		probe: ({ model, effort }, prompt, session) => [
+			...['exec', 'resume', '--json', '--ignore-user-config', '-m', model, '-c', `model_reasoning_effort=${effort}`],
+			...['-c', 'sandbox_mode=read-only', '-c', 'approval_policy=never', session, prompt]
+		]
+	}
+};
+
+async function streamProvider(command, args, cwd, files, minutes) {
+	const transcript = await fs.open(files.transcript, 'a', 0o600);
+	const stderr = await fs.open(files.stderr, 'a', 0o600);
+	const started = Date.now();
+	try {
+		return await new Promise((resolve, reject) => {
+			const child = spawn(command, args, {
+				cwd,
+				env: providerEnv(),
+				detached: true,
+				stdio: ['ignore', 'pipe', stderr.fd]
+			});
+			const signalGroup = (signal) => {
+				try {
+					process.kill(-child.pid, signal);
+					return true;
+				} catch {
+					return false;
+				}
+			};
+			const stopGroup = async () => {
+				signalGroup('SIGTERM');
+				for (let waited = 0; waited < 10000 && signalGroup(0); waited += 250)
+					await new Promise((done) => setTimeout(done, 250));
+				signalGroup('SIGKILL');
+			};
+			let cancelledBy = null;
+			const cancelled = (signal) => {
+				cancelledBy = signal;
+				signalGroup('SIGKILL');
+				clearTimeout(deadline);
+				release();
+				const stop = () => reject(new Cancelled(signal));
+				writes.then(stop, stop);
+			};
+			for (const signal of cancelSignals) process.once(signal, cancelled);
+			let timedOut = false;
+			let pending = '';
+			let writes = Promise.resolve();
+			let failed = null;
+			const write = (line) => {
+				if (cancelledBy || failed) return;
+				let event;
+				try {
+					event = JSON.parse(line);
+				} catch {
+					event = { raw: line };
+				}
+				const entry = JSON.stringify({ ms: Date.now() - started, event }) + '\n';
+				writes = writes
+					.then(() => transcript.appendFile(entry))
+					.catch((error) => {
+						failed ??= error;
+						stopGroup();
+					});
+			};
+			child.stdout.setEncoding('utf8');
+			child.stdout.on('data', (chunk) => {
+				const lines = (pending + chunk).split('\n');
+				pending = lines.pop();
+				for (const line of lines) if (line.trim()) write(line);
+			});
+			const deadline = setTimeout(
+				() => {
+					timedOut = true;
+					stopGroup();
+				},
+				minutes * 60 * 1000
+			);
+			const release = () => {
+				for (const signal of cancelSignals) process.removeListener(signal, cancelled);
+			};
+			child.once('error', (error) => {
+				clearTimeout(deadline);
+				release();
+				reject(error);
+			});
+			child.once('close', async (code, signal) => {
+				if (cancelledBy) return;
+				clearTimeout(deadline);
+				await stopGroup();
+				release();
+				if (pending.trim()) write(pending);
+				await writes;
+				if (failed) reject(failed);
+				else resolve({ code, signal, timedOut, elapsedMs: Date.now() - started });
+			});
+		});
+	} finally {
+		await transcript.close();
+		await stderr.close();
+	}
+}
+
+const textOf = (content) =>
+	typeof content === 'string'
+		? content
+		: (content ?? []).map((part) => (typeof part === 'string' ? part : (part.text ?? ''))).join('\n');
+
+function claudeSteps(lines) {
+	const steps = new Map();
+	let usage = null;
+	for (const { ms, event } of lines) {
+		for (const part of event.message?.content ?? []) {
+			if (event.type === 'assistant' && part.type === 'tool_use') {
+				const input = part.input ?? {};
+				const text = input.command ?? input.file_path ?? input.pattern ?? JSON.stringify(input);
+				const kind = part.name === 'Bash' ? 'command' : ['Read', 'Grep', 'Glob'].includes(part.name) ? 'read' : 'tool';
+				steps.set(part.id, { kind, tool: part.name, text: String(text), startMs: ms, endMs: null, output: '' });
+			}
+			if (event.type === 'user' && part.type === 'tool_result' && steps.has(part.tool_use_id))
+				Object.assign(steps.get(part.tool_use_id), { endMs: ms, output: textOf(part.content) });
+		}
+		if (event.type === 'result')
+			usage = {
+				turns: event.num_turns ?? null,
+				costUSD: event.total_cost_usd ?? null,
+				resultSubtype: event.subtype ?? null,
+				isError: event.is_error ?? null
+			};
+	}
+	return { steps: [...steps.values()], usage, session: null };
+}
+
+function codexSteps(lines) {
+	const steps = new Map();
+	const usage = { turns: 0, inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 };
+	let session = null;
+	for (const { ms, event } of lines) {
+		if (event.type === 'thread.started') session = event.thread_id;
+		if (event.type === 'turn.completed') {
+			usage.turns++;
+			usage.inputTokens += event.usage?.input_tokens ?? 0;
+			usage.cachedInputTokens += event.usage?.cached_input_tokens ?? 0;
+			usage.outputTokens += event.usage?.output_tokens ?? 0;
+		}
+		const item = event.item;
+		if (!item || !['item.started', 'item.completed'].includes(event.type)) continue;
+		if (['agent_message', 'reasoning', 'error'].includes(item.type)) continue;
+		const step = steps.get(item.id) ?? {
+			kind: item.type === 'command_execution' ? 'command' : item.type === 'file_change' ? 'edit' : 'tool',
+			tool: item.type,
+			text: item.command ?? ((item.changes ?? []).map((change) => change.path).join(' ') || item.type),
+			startMs: ms,
+			endMs: null,
+			output: ''
+		};
+		if (event.type === 'item.completed') Object.assign(step, { endMs: ms, output: item.aggregated_output ?? '' });
+		steps.set(item.id, step);
+	}
+	return { steps: [...steps.values()], usage, session };
+}
+
+const stepsOf = (provider, lines) => (provider === 'claude' ? claudeSteps : codexSteps)(lines);
+const minutesOf = (ms) => (ms === null || ms === undefined ? null : Math.round(ms / 6000) / 10);
+const checkCommand =
+	/^(?:npm run (?:--silent )?(?:gate|build|check|lint|test|knip|verify:app)\b|npx (?:vitest|playwright|svelte-check)\b)/;
+
+const launcher = /^(?:npm run (?:--silent )?verify:app(?: --silent)? --|node \S*scripts\/verification\/cli\.mjs) (\w+)/;
+function shellWord(text) {
+	let word = '';
+	let quote = null;
+	for (let i = 0; i < text.length; i++) {
+		const char = text[i];
+		if (quote === "'") {
+			if (char === "'") quote = null;
+			else word += char;
+		} else if (char === '\\' && quote !== "'") word += text[++i] ?? '';
+		else if (char === quote) quote = null;
+		else if (!quote && (char === "'" || char === '"')) quote = char;
+		else word += char;
+	}
+	return word;
+}
+
+// The commands a shell script runs, with comments and heredoc bodies left out. `command` has each quoted word
+// collapsed to "" for matching what runs. `text` keeps quoted words for matching what it runs on.
+function shellSegments(text) {
+	const wrapped = text.match(/^(?:\S*\/)?(?:ba)?sh -\w*c (.*)$/s);
+	const script = wrapped ? shellWord(wrapped[1]) : text;
+	const segments = [{ command: '', text: '' }];
+	const add = (command, text = command) => {
+		segments.at(-1).command += command;
+		segments.at(-1).text += text;
+	};
+	const split = () => segments.push({ command: '', text: '' });
+	const heredocs = [];
+	const substitutions = [];
+	let quote = null;
+	for (let i = 0; i < script.length; i++) {
+		const char = script[i];
+		if (char === '\\' && quote !== "'") {
+			i++;
+			if (quote) add('', script[i] ?? '');
+			else if (script[i] !== '\n') add(script[i] ?? '');
+		} else if (quote === '"' && script.startsWith('$(', i)) {
+			substitutions.push({ quote, depth: 0 });
+			quote = null;
+			i++;
+			split();
+		} else if (quote) {
+			if (char === quote) quote = null;
+			else add('', char);
+		} else if (char === "'" || char === '"') {
+			quote = char;
+			add('""', '');
+		} else if (substitutions.length && (char === '(' || char === ')')) {
+			const substitution = substitutions.at(-1);
+			if (char === '(') substitution.depth++;
+			else if (substitution.depth) substitution.depth--;
+			else quote = substitutions.pop().quote;
+			split();
+		} else if (script.startsWith('<<<', i)) {
+			i += 2;
+		} else if (script.startsWith('<<', i)) {
+			const heredoc = script.slice(i).match(/^<<(-?)\s*(?:'([^'\n]*)'|"([^"\n]*)"|\\?([^\s'"<>;&|()]+))/);
+			if (heredoc) {
+				heredocs.push({ tabs: heredoc[1] === '-', word: heredoc[2] ?? heredoc[3] ?? heredoc[4] });
+				i += heredoc[0].length - 1;
+			}
+		} else if (char === '#' && (i === 0 || /[\s;&|()]/.test(script[i - 1]))) {
+			i = script.indexOf('\n', i) - 1;
+			if (i < 0) break;
+		} else if (/[\n;&|(){}]/.test(char)) {
+			if (char === '\n') {
+				for (const { tabs, word } of heredocs.splice(0)) {
+					while (i < script.length) {
+						const end = script.indexOf('\n', i + 1);
+						const line = script.slice(i + 1, end === -1 ? script.length : end);
+						i = end === -1 ? script.length : end;
+						if ((tabs ? line.replace(/^\t+/, '') : line) === word) break;
+					}
+				}
+			}
+			split();
+		} else add(char);
+	}
+	return segments.map((segment) => ({
+		command: segment.command.trim().replace(/^(?:time |timeout \S+ |env |export |\w+=\S* )+/, ''),
+		text: segment.text.trim()
+	}));
+}
+
+const launcherCalls = (text) =>
+	shellSegments(text)
+		.map(({ command }) => command.match(launcher)?.[1])
+		.filter(Boolean);
+
+function measure(steps, recipes) {
+	const commands = steps
+		.filter((step) => step.kind === 'command')
+		.map((step) => ({ ...step, segments: shellSegments(step.text) }));
+	// One entry per matching command, timed by the tool call that ran it.
+	const ran = (pattern) =>
+		commands.flatMap((step) =>
+			step.segments.filter(({ command }) => pattern.test(command)).map(({ command }) => ({ step, command }))
+		);
+	const opened = [
+		...steps.filter((step) => step.tool === 'Read').map((step) => step.text),
+		...commands
+			.flatMap((step) => step.segments)
+			.filter(({ command }) => /^(?:cat|sed|head|tail|less|more|nl|awk|bat)\b/.test(command))
+			.map(({ text }) => text)
+	];
+	const firstCall = (name) => minutesOf(commands.find((step) => launcherCalls(step.text).includes(name))?.startMs);
+	const seconds = (step) => (step.endMs === null ? null : Math.round((step.endMs - step.startMs) / 1000));
+	return {
+		toolCalls: steps.length,
+		planMinute: firstCall('plan'),
+		launchMinute: firstCall('launch'),
+		driveCommands: ran(
+			/^(?:node \S*helpers\/control\.mjs|\$\w+ )|^npm run (?:--silent )?verify:app(?: --silent)? -- (?:login|actor|tool)\b/
+		).length,
+		journeys: Object.fromEntries(
+			recipes.map((recipe) => [
+				recipe,
+				{
+					listed: steps.some((step) => step.output.includes(`${recipe}.md`)),
+					read: opened.some((text) => text.includes(`features/${recipe}.md`))
+				}
+			])
+		),
+		checkCommands: ran(checkCommand).map(({ step, command }) => ({
+			minute: minutesOf(step.startMs),
+			callSeconds: seconds(step),
+			command: command.slice(0, 200)
+		})),
+		networkLookups: ran(/^(?:gh|curl|wget)\b|^git (?:clone|fetch|pull|ls-remote)\b/).map(({ command }) =>
+			command.slice(0, 200)
+		),
+		slowest: steps
+			.filter((step) => step.endMs !== null)
+			.sort((a, b) => b.endMs - b.startMs - (a.endMs - a.startMs))
+			.slice(0, 5)
+			.map((step) => ({ seconds: seconds(step), [step.kind]: step.text.slice(0, 200) }))
+	};
+}
+
+const readTranscript = async (file) =>
+	(await fs.readFile(file, 'utf8').catch(() => ''))
+		.split('\n')
+		.filter(Boolean)
+		.map((line) => JSON.parse(line));
+
+const normalize = (text) =>
+	text
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, ' ')
+		.trim();
+
+async function lockRun(runDir) {
+	const lock = path.join(runDir, 'run.lock');
+	await fs.mkdir(lock).catch(() => {
+		throw new Blocked(`Run ${path.basename(runDir)} has an attempt or score running. If none is, remove ${lock}.`);
+	});
+	return lock;
+}
+
+async function attempt(runId, values) {
+	if (!runId || path.basename(runId) !== runId) throw new Blocked('Name a run id that prepare printed.');
+	const runDir = path.join(runsDir, runId);
+	const recordFile = path.join(runDir, 'record.json');
+	const record = await readJSON(recordFile).catch(() => {
+		throw new Blocked(`No run ${runId}. Run prepare first.`);
+	});
+	if (!record.guidance?.experiment) throw new Blocked('attempt runs only on a run prepared with --experiment.');
+	if (record.attempts?.length) throw new Blocked(`Run ${runId} already has an attempt. Prepare a new run.`);
+	const experiment = await readExperiment(record.guidance.experiment);
+	const provider = values.provider;
+	if (!Object.hasOwn(providers, provider ?? '')) throw new Blocked('--provider takes claude or codex.');
+	const settings = experiment.providers?.[provider];
+	if (!settings) throw new Blocked(`Experiment ${experiment.id} sets no ${provider} model.`);
+	const spec = await readReadyCase(record.case);
+	const candidate = path.join(runDir, 'candidate');
+	const toolVersion = await providerVersion(provider);
+	const prompt = await fs.readFile(path.join(runDir, 'PROMPT.md'), 'utf8');
+	const directory = path.join(runDir, 'attempt-1');
+	const files = (name) => ({
+		transcript: path.join(directory, `${name}.jsonl`),
+		stderr: path.join(directory, `${name}.stderr.log`)
+	});
+	const settled = async (entry) => {
+		const latest = await readJSON(recordFile);
+		latest.attempts = [...(latest.attempts ?? []), entry];
+		await writeJSON(recordFile, latest);
+	};
+	const lock = await lockRun(runDir);
+	const started = new Date().toISOString();
+	// A signal outside the provider stream would end the process before cleanup, so hold it until the next step.
+	let interrupted = null;
+	const hold = (signal) => (interrupted ??= signal);
+	for (const signal of cancelSignals) process.on(signal, hold);
+	try {
+		await fs.mkdir(directory).catch(() => {
+			throw new Blocked(`Run ${runId} has an unfinished attempt in ${directory}. Prepare a new run.`);
+		});
+		const claudeSession = randomUUID();
+		const result = await streamProvider(
+			provider,
+			providers[provider].attempt(settings, prompt, claudeSession),
+			candidate,
+			files('transcript'),
+			experiment.minutes
+		);
+		const parsed = stepsOf(provider, await readTranscript(files('transcript').transcript));
+		const session = provider === 'claude' ? claudeSession : parsed.session;
+		const workerFailures = await stopWorkerSessions(candidate);
+		if (interrupted) throw new Cancelled(interrupted);
+		const [root] = (await syntheticGit(candidate, ['rev-list', '--max-parents=0', 'HEAD'])).split('\n');
+		const baseline = await syntheticGit(candidate, ['show', `${root}:${experiment.probe.file}`]);
+		const expected = baseline.split('\n').find((line) => line.startsWith(experiment.probe.line)) ?? null;
+		let reply = '';
+		let probeTools = 0;
+		if (interrupted) throw new Cancelled(interrupted);
+		if (session) {
+			await streamProvider(
+				provider,
+				providers[provider].probe(settings, experiment.probe.prompt, session),
+				candidate,
+				files('probe'),
+				5
+			);
+			const events = (await readTranscript(files('probe').transcript)).map(({ event }) => event);
+			reply =
+				events.findLast((event) => event.type === 'result')?.result ??
+				events.findLast((event) => event.item?.type === 'agent_message')?.item.text ??
+				'';
+			probeTools = stepsOf(
+				provider,
+				events.map((event) => ({ ms: 0, event }))
+			).steps.length;
+		}
+		const loaded = Boolean(expected && reply && !probeTools && normalize(reply).includes(normalize(expected)));
+		const entry = {
+			id: 'attempt-1',
+			provider,
+			toolVersion,
+			model: settings.model,
+			effort: settings.effort,
+			minutes: experiment.minutes,
+			started,
+			elapsedMinutes: minutesOf(result.elapsedMs),
+			exit: result.code,
+			signal: result.signal,
+			timedOut: result.timedOut,
+			session,
+			guidanceProbe: { expected, reply: reply.slice(0, 1000), toolCalls: probeTools, loaded },
+			usage: parsed.usage,
+			measures: measure(parsed.steps, spec.replay?.recipes ?? []),
+			workerCleanup: workerFailures,
+			transcript: files('transcript').transcript
+		};
+		if (interrupted) throw new Cancelled(interrupted);
+		await settled(entry);
+		const problems = [
+			result.timedOut && `stopped at the ${experiment.minutes} minute limit`,
+			!result.timedOut && result.code !== 0 && `the provider exited ${result.code ?? result.signal}`,
+			!loaded && 'the guidance probe did not quote the expected line without tools',
+			workerFailures.length && 'a verification worker would not stop',
+			interrupted && `${interrupted} arrived while the attempt was being recorded`
+		].filter(Boolean);
+		return {
+			status: problems.length ? 'BLOCKED' : 'PASS',
+			...(problems.length
+				? { message: `The attempt finished, but ${problems.join('; ')}. Score it and report it.` }
+				: {}),
+			run: runId,
+			attempt: entry
+		};
+	} catch (error) {
+		if (error instanceof Cancelled)
+			await settled({
+				id: 'attempt-1',
+				provider,
+				toolVersion,
+				model: settings.model,
+				effort: settings.effort,
+				started,
+				cancelled: error.signal,
+				workerCleanup: await stopWorkerSessions(candidate),
+				transcript: files('transcript').transcript
+			});
+		throw error;
+	} finally {
+		for (const signal of cancelSignals) process.removeListener(signal, hold);
+		await fs.rm(lock, { recursive: true, force: true });
+	}
+}
+
+async function compare(name) {
+	const experiment = await readExperiment(name);
+	const recipes = (await readCase(experiment.case)).replay?.recipes ?? [];
+	const runs = [];
+	for (const entry of await fs.readdir(runsDir).catch(() => [])) {
+		const record = await readJSON(path.join(runsDir, entry, 'record.json')).catch(() => null);
+		if (record?.guidance?.experiment !== experiment.id) continue;
+		const tried = record.attempts?.at(-1);
+		const scored = record.scores.at(-1);
+		const measures = tried
+			? measure(stepsOf(tried.provider, await readTranscript(tried.transcript)).steps, recipes)
+			: null;
+		runs.push({
+			run: record.run,
+			created: record.created,
+			arm: record.guidance.arm,
+			provider: tried?.provider ?? scored?.provider ?? null,
+			attempt: tried
+				? {
+						elapsedMinutes: tried.elapsedMinutes,
+						timedOut: tried.timedOut,
+						exit: tried.exit,
+						cancelled: tried.cancelled ?? null,
+						guidanceLoaded: tried.guidanceProbe?.loaded ?? null,
+						planMinute: measures.planMinute,
+						launchMinute: measures.launchMinute,
+						driveCommands: measures.driveCommands,
+						journeys: measures.journeys,
+						checkCommands: measures.checkCommands.length,
+						networkLookups: measures.networkLookups.length
+					}
+				: null,
+			outcome: scored?.outcome ?? 'unscored',
+			interventions: scored?.interventions ?? [],
+			checks: (scored?.checks ?? []).map(
+				(check) => `${check.id}: ${check.outcome} ${check.passed ?? 0}/${check.matched ?? 0}`
+			)
+		});
+	}
+	runs.sort((a, b) => a.created.localeCompare(b.created));
+	const byProvider = {};
+	for (const value of runs) (byProvider[value.provider ?? 'none'] ??= []).push(value);
+	return { status: 'PASS', experiment: experiment.id, case: experiment.case, runs: byProvider };
 }
 
 const CHILD_DEADLINE_MS = 15 * 60 * 1000;
@@ -491,10 +1105,7 @@ async function score(runId, values) {
 	if (!(await fs.lstat(source).catch(() => null))?.isDirectory())
 		throw new Blocked('The candidate has no src/ directory.');
 
-	const lock = path.join(runDir, 'score.lock');
-	await fs.mkdir(lock).catch(() => {
-		throw new Blocked(`Run ${runId} is already being scored. If no score is running, remove ${lock}.`);
-	});
+	const lock = await lockRun(runDir);
 	try {
 		let n = 1;
 		while (await exists(path.join(runDir, `score-${n}`))) n++;
@@ -643,6 +1254,8 @@ function dispatch(argv) {
 		allowPositionals: true,
 		options: {
 			variant: { type: 'string' },
+			experiment: { type: 'string' },
+			arm: { type: 'string' },
 			provider: { type: 'string' },
 			'tool-version': { type: 'string' },
 			intervention: { type: 'string', multiple: true },
@@ -658,7 +1271,11 @@ function dispatch(argv) {
 		case 'list':
 			return list();
 		case 'prepare':
-			return prepare(target, values.variant);
+			return prepare(target, values);
+		case 'attempt':
+			return attempt(target, values);
+		case 'compare':
+			return compare(target);
 		case 'score':
 			return score(target, values);
 		case 'control':

@@ -12,7 +12,10 @@ Run everything through one entry point:
 npm run --silent eval:regressions -- help
 npm run --silent eval:regressions -- list
 npm run --silent eval:regressions -- prepare training-saved-filters
+npm run --silent eval:regressions -- prepare onboarding-note-drafts --experiment planner-in-agents --arm current
+npm run --silent eval:regressions -- attempt <run> --provider claude
 npm run --silent eval:regressions -- score <run> --provider claude
+npm run --silent eval:regressions -- compare planner-in-agents
 npm run --silent eval:regressions -- control training-saved-filters --at base
 npm run --silent eval:regressions -- control training-saved-filters --at fix
 npm run --silent eval:regressions -- replay training-saved-filters
@@ -23,7 +26,9 @@ npm run --silent eval:regressions -- cleanup --all
 Output is JSON. Exit 0 is a pass. Exit 1 is a behavioral fail. Exit 2 is blocked or inconclusive.
 
 - `list` shows each case, its status and its checks.
-- `prepare` makes the candidate checkout and prints the handoff. `--variant NAME` uses `cases/<id>/prompt.NAME.md` in place of `prompt.md`.
+- `prepare` makes the candidate checkout and prints the handoff. `--variant NAME` uses `cases/<id>/prompt.NAME.md` in place of `prompt.md`. `--experiment NAME --arm ARM` applies that arm's guidance patch before the Baseline commit. See [Guidance experiments](#guidance-experiments).
+- `attempt` runs Claude or Codex on a run prepared with `--experiment`, with the experiment's fixed settings. It is the only command that starts a provider.
+- `compare` lists an experiment's runs by provider with their arm, attempt measures and latest score.
 - `score` runs the hidden checks against the candidate's `src/`. You can score one run as many times as you like. Scores of one run take turns. A second score while one is running stops as blocked.
 - `control` runs the same checks with `src/` taken from the pre-fix or the fix revision. A ready case fails at `base` and passes at `fix`.
 - `replay` asks this checkout's verification planner what it selects for the fix's production paths. It says nothing about whether a bug is fixed. A scenario counts as selected when a selected recipe lists it.
@@ -56,15 +61,28 @@ Every command compares this checkout's HEAD, status, worktree list, stash list a
 ## Handing a run to Claude or Codex
 
 1. `prepare <case>`. The output has a `handoff` line for each provider.
-2. Run one of those lines yourself, or give it to another agent. The CLI never starts a provider and never calls a paid API.
+2. Run one of those lines yourself, or give it to another agent. Only `attempt` starts a provider, and only for an experiment run. It uses the provider CLI you are signed in to and never calls a paid API directly.
 3. Use one run per provider attempt. Do not show the agent this directory, the case directory or the state directory.
 4. When the agent is done, `score <run> --provider claude` or `--provider codex`. Add `--intervention "what you did"` once for each time a person or another agent helped. Leave it off when nobody did.
+
+## Guidance experiments
+
+An experiment compares agent guidance on one case. `experiments/<name>/experiment.json` names the case, the arms, the model and effort for each provider, the time limit and a guidance probe. An arm is either `null`, the pre-fix guidance unchanged, or a patch in the experiment directory. A patch must apply to the case's pre-fix revision and must not touch `src/`.
+
+`attempt` runs the provider in the candidate with JSON output, stops it at the time limit, and stops any verification worker it left. It then resumes the session with tools off and asks it to quote the probe line, which shows whether the arm's guidance was actually loaded. Each run takes one attempt. Calling and session variables from the agent that runs the command are removed from the provider's environment, and so are user settings: Claude loads project settings only and no MCP servers, Codex ignores the user config.
+
+`compare` recalculates the measures from each attempt's saved transcript, so a parser fix applies to earlier runs. A command counts as a check, planner, launcher, drive, recipe read or network call when the script would run it, not when a search, quoted text, comment or heredoc names it. The transcript does not show which branch of `&&` or `||` ran, so both count. Each count is per command, and its minute is the start of the tool call that ran it, so the order of two commands in one call is unknown. A guidance patch's files show up in a score's `ignoredPaths`, because they differ from the pre-fix revision. `attempt` and `score` share one lock per run. Interrupting `attempt` stops the provider and any verification worker, records the attempt as cancelled and releases the lock.
+
+Each experiment's `README.md` holds its hypothesis and decision rule, written before the first run, and its results. [planner-in-agents](experiments/planner-in-agents/README.md) is the first.
 
 ## What is recorded
 
 `record.json` in the run directory holds:
 
 - the case, the pre-fix revision, the prompt variant and the prompt's sha256
+- the guidance: experiment, arm, patch and its sha256, and the sha256 of `AGENTS.md`, `CLAUDE.md` and every file the patch changes
+- the active checks: the git hooks path and which hook configuration files the candidate holds
+- for an attempt: provider, version, model, effort, limit, start, elapsed minutes, exit, timeout, the guidance probe, token use and measures from the transcript
 - created time, and the node, npm and git versions
 - one entry per score: time, provider, provider tool version, interventions, the `src/` diff stat against the pre-fix revision, ignored paths, the overall outcome, and each check's outcome, counts, failing test names and evidence paths
 
@@ -82,6 +100,7 @@ ${XDG_STATE_HOME:-~/.local/state}/trooptotask-regression-evals/<hash of this che
     candidate/          the agent works here
     PROMPT.md
     record.json
+    attempt-1/          provider transcript, probe transcript and stderr
     score-1/            scoring checkout
     score-1-evidence/   Vitest JSON, logs, live evidence
   controls/<control>/

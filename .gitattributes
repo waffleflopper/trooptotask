@@ -1,0 +1,2 @@
+# Unified diffs write a blank context line as a single space.
+scripts/regression-evals/experiments/**/*.patch -whitespace

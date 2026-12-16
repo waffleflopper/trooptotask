@@ -35,13 +35,10 @@ describe('ordinary Personnel records', () => {
 			details: 'Key (id)=(person-a) already exists.',
 			status: 409
 		});
-		try {
-			await port.create(INPUT);
-			expect.fail('Expected refusal');
-		} catch (error) {
-			expect(error).not.toHaveProperty('code');
-			expect(error).not.toHaveProperty('details');
-		}
+		const refusal = await port.create(INPUT).catch((error: unknown) => error);
+		expect(refusal).toEqual(new Error('duplicate key value violates unique constraint "personnel_pkey"'));
+		expect(refusal).not.toHaveProperty('code');
+		expect(refusal).not.toHaveProperty('details');
 		state.failure = null;
 		state.afterWriteFailure = true;
 		await expect(port.createMany([INPUT])).rejects.toThrow('Connection lost after write');

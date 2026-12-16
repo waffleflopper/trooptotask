@@ -212,12 +212,14 @@ async function guidanceArm(id, values) {
 		throw new Blocked(`Patch ${name} must be in the experiment directory.`);
 	const patch = name === null ? null : path.join(experiment.dir, name);
 	const paths = patch
-		? (await run('git', ['apply', '--numstat', '-z', patch], { cwd: experiment.dir }))
+		? (await run('git', ['apply', '--numstat', '-z', patch], { cwd: repository }))
 				.split('\0')
 				.filter(Boolean)
 				.map((entry) => entry.split('\t')[2])
 		: [];
-	if (paths.some((file) => !file || file === 'src' || file.startsWith('src/')))
+	if (paths.some((file) => !file || path.isAbsolute(file) || file.split('/').includes('..')))
+		throw new Blocked(`${name} names a path outside the candidate.`);
+	if (paths.some((file) => file === 'src' || file.startsWith('src/')))
 		throw new Blocked(`${name} changes src/, which scoring replays. Guidance patches change guidance only.`);
 	return { experiment: experiment.id, arm: values.arm, patch, paths };
 }
@@ -348,10 +350,23 @@ async function streamProvider(command, args, cwd, files, minutes) {
 			const signalGroup = (signal) => {
 				try {
 					process.kill(-child.pid, signal);
+					return true;
 				} catch {
-					// The group already exited.
+					return false;
 				}
 			};
+			const stopGroup = async () => {
+				signalGroup('SIGTERM');
+				for (let waited = 0; waited < 10000 && signalGroup(0); waited += 250)
+					await new Promise((done) => setTimeout(done, 250));
+				signalGroup('SIGKILL');
+			};
+			const cancelled = (signal) => {
+				signalGroup('SIGKILL');
+				process.exit(128 + (signal === 'SIGINT' ? 2 : signal === 'SIGHUP' ? 1 : 15));
+			};
+			const cancelSignals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+			for (const signal of cancelSignals) process.once(signal, cancelled);
 			let timedOut = false;
 			let pending = '';
 			let writes = Promise.resolve();
@@ -374,18 +389,21 @@ async function streamProvider(command, args, cwd, files, minutes) {
 			const deadline = setTimeout(
 				() => {
 					timedOut = true;
-					signalGroup('SIGTERM');
-					setTimeout(() => signalGroup('SIGKILL'), 10000).unref();
+					stopGroup();
 				},
 				minutes * 60 * 1000
 			);
-			child.once('error', (error) => {
+			const settle = () => {
 				clearTimeout(deadline);
+				for (const signal of cancelSignals) process.removeListener(signal, cancelled);
+			};
+			child.once('error', (error) => {
+				settle();
 				reject(error);
 			});
 			child.once('close', async (code, signal) => {
-				clearTimeout(deadline);
-				signalGroup('SIGTERM');
+				settle();
+				await stopGroup();
 				if (pending.trim()) write(pending);
 				await writes;
 				resolve({ code, signal, timedOut, elapsedMs: Date.now() - started });
@@ -455,18 +473,33 @@ function codexSteps(lines) {
 	return { steps: [...steps.values()], usage, session };
 }
 
+const stepsOf = (provider, lines) => (provider === 'claude' ? claudeSteps : codexSteps)(lines);
 const minutesOf = (ms) => (ms === null || ms === undefined ? null : Math.round(ms / 6000) / 10);
 const checkCommand =
 	/\bnpm run (--silent )?(gate|build|check|lint|test|knip|verify:app)\b|\bnpx (vitest|playwright|svelte-check)\b/;
 
+const launcher = /^(?:npm run (?:--silent )?verify:app(?: --silent)? --|node \S*scripts\/verification\/cli\.mjs) (\w+)/;
+const launcherCalls = (text) =>
+	text
+		.replace(/^\/\S*bash -lc /, '')
+		.split(/\n|&&|\|\||;|\|/)
+		.map((segment) =>
+			segment
+				.trim()
+				.replace(/^[('"\s]+/, '')
+				.replace(/^(?:time |export |\w+=\S* )+/, '')
+		)
+		.map((segment) => segment.match(launcher)?.[1])
+		.filter(Boolean);
+
 function measure(steps, recipes) {
 	const commands = steps.filter((step) => step.kind === 'command');
-	const firstCommand = (pattern) => minutesOf(commands.find((step) => pattern.test(step.text))?.startMs);
+	const firstCall = (name) => minutesOf(commands.find((step) => launcherCalls(step.text).includes(name))?.startMs);
 	const seconds = (step) => (step.endMs === null ? null : Math.round((step.endMs - step.startMs) / 1000));
 	return {
 		toolCalls: steps.length,
-		planMinute: firstCommand(/verify:app\b[^|;&]*\bplan\b|verification\/cli\.mjs\s+plan\b/),
-		launchMinute: firstCommand(/verify:app\b[^|;&]*\blaunch\b/),
+		planMinute: firstCall('plan'),
+		launchMinute: firstCall('launch'),
 		driveCommands: commands.filter((step) =>
 			/helpers\/control\.mjs|\$V\b|verify:app\b[^|;&]*\b(login|actor|tool)\b/.test(step.text)
 		).length,
@@ -505,6 +538,14 @@ const normalize = (text) =>
 		.replace(/[^a-z0-9]+/g, ' ')
 		.trim();
 
+async function lockRun(runDir) {
+	const lock = path.join(runDir, 'run.lock');
+	await fs.mkdir(lock).catch(() => {
+		throw new Blocked(`Run ${path.basename(runDir)} has an attempt or score running. If none is, remove ${lock}.`);
+	});
+	return lock;
+}
+
 async function attempt(runId, values) {
 	if (!runId || path.basename(runId) !== runId) throw new Blocked('Name a run id that prepare printed.');
 	const runDir = path.join(runsDir, runId);
@@ -521,10 +562,7 @@ async function attempt(runId, values) {
 	if (!settings) throw new Blocked(`Experiment ${experiment.id} sets no ${provider} model.`);
 	const spec = await readReadyCase(record.case);
 	const candidate = path.join(runDir, 'candidate');
-	const lock = path.join(runDir, 'attempt.lock');
-	await fs.mkdir(lock).catch(() => {
-		throw new Blocked(`Run ${runId} already has an attempt running. If none is, remove ${lock}.`);
-	});
+	const lock = await lockRun(runDir);
 	try {
 		const directory = path.join(runDir, 'attempt-1');
 		await fs.mkdir(directory);
@@ -543,14 +581,15 @@ async function attempt(runId, values) {
 			files('transcript'),
 			experiment.minutes
 		);
-		const parse = provider === 'claude' ? claudeSteps : codexSteps;
-		const parsed = parse(await readTranscript(files('transcript').transcript));
+		const parsed = stepsOf(provider, await readTranscript(files('transcript').transcript));
 		const session = provider === 'claude' ? claudeSession : parsed.session;
 		const workerFailures = await stopWorkerSessions(candidate);
 
-		const baseline = await syntheticGit(candidate, ['show', `HEAD:${experiment.probe.file}`]);
+		const [root] = (await syntheticGit(candidate, ['rev-list', '--max-parents=0', 'HEAD'])).split('\n');
+		const baseline = await syntheticGit(candidate, ['show', `${root}:${experiment.probe.file}`]);
 		const expected = baseline.split('\n').find((line) => line.startsWith(experiment.probe.line)) ?? null;
 		let reply = '';
+		let probeTools = 0;
 		if (session) {
 			await streamProvider(
 				provider,
@@ -564,8 +603,12 @@ async function attempt(runId, values) {
 				events.findLast((event) => event.type === 'result')?.result ??
 				events.findLast((event) => event.item?.type === 'agent_message')?.item.text ??
 				'';
+			probeTools = stepsOf(
+				provider,
+				events.map((event) => ({ ms: 0, event }))
+			).steps.length;
 		}
-		const loaded = Boolean(expected && reply && normalize(reply).includes(normalize(expected)));
+		const loaded = Boolean(expected && reply && !probeTools && normalize(reply).includes(normalize(expected)));
 		const entry = {
 			id: 'attempt-1',
 			provider,
@@ -579,7 +622,7 @@ async function attempt(runId, values) {
 			signal: result.signal,
 			timedOut: result.timedOut,
 			session,
-			guidanceProbe: { expected, reply: reply.slice(0, 1000), loaded },
+			guidanceProbe: { expected, reply: reply.slice(0, 1000), toolCalls: probeTools, loaded },
 			usage: parsed.usage,
 			measures: measure(parsed.steps, spec.replay?.recipes ?? []),
 			workerCleanup: workerFailures,
@@ -591,7 +634,7 @@ async function attempt(runId, values) {
 		const problems = [
 			result.timedOut && `stopped at the ${experiment.minutes} minute limit`,
 			!result.timedOut && result.code !== 0 && `the provider exited ${result.code ?? result.signal}`,
-			!loaded && 'the guidance probe did not quote the expected line',
+			!loaded && 'the guidance probe did not quote the expected line without tools',
 			workerFailures.length && 'a verification worker would not stop'
 		].filter(Boolean);
 		return {
@@ -609,12 +652,16 @@ async function attempt(runId, values) {
 
 async function compare(name) {
 	const experiment = await readExperiment(name);
+	const recipes = (await readCase(experiment.case)).replay?.recipes ?? [];
 	const runs = [];
 	for (const entry of await fs.readdir(runsDir).catch(() => [])) {
 		const record = await readJSON(path.join(runsDir, entry, 'record.json')).catch(() => null);
 		if (record?.guidance?.experiment !== experiment.id) continue;
 		const tried = record.attempts?.at(-1);
 		const scored = record.scores.at(-1);
+		const measures = tried
+			? measure(stepsOf(tried.provider, await readTranscript(tried.transcript)).steps, recipes)
+			: null;
 		runs.push({
 			run: record.run,
 			created: record.created,
@@ -626,12 +673,12 @@ async function compare(name) {
 						timedOut: tried.timedOut,
 						exit: tried.exit,
 						guidanceLoaded: tried.guidanceProbe.loaded,
-						planMinute: tried.measures.planMinute,
-						launchMinute: tried.measures.launchMinute,
-						driveCommands: tried.measures.driveCommands,
-						journeys: tried.measures.journeys,
-						checkCommands: tried.measures.checkCommands.length,
-						networkLookups: tried.measures.networkLookups.length
+						planMinute: measures.planMinute,
+						launchMinute: measures.launchMinute,
+						driveCommands: measures.driveCommands,
+						journeys: measures.journeys,
+						checkCommands: measures.checkCommands.length,
+						networkLookups: measures.networkLookups.length
 					}
 				: null,
 			outcome: scored?.outcome ?? 'unscored',
@@ -913,10 +960,7 @@ async function score(runId, values) {
 	if (!(await fs.lstat(source).catch(() => null))?.isDirectory())
 		throw new Blocked('The candidate has no src/ directory.');
 
-	const lock = path.join(runDir, 'score.lock');
-	await fs.mkdir(lock).catch(() => {
-		throw new Blocked(`Run ${runId} is already being scored. If no score is running, remove ${lock}.`);
-	});
+	const lock = await lockRun(runDir);
 	try {
 		let n = 1;
 		while (await exists(path.join(runDir, `score-${n}`))) n++;

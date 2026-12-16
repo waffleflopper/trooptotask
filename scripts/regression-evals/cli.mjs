@@ -328,7 +328,8 @@ async function stopWorkerSessions(checkout, workers = ['1', '2']) {
 	);
 	const failures = [];
 	for (const worker of workers) {
-		if (!(await exists(path.join(sessions, `worker-${worker}`)))) continue;
+		const session = path.join(sessions, `worker-${worker}`);
+		if (!(await exists(session))) continue;
 		await run('npm', ['run', '--silent', 'verify:app', '--', 'cleanup', '--worker', worker], {
 			cwd: checkout,
 			timeout: 600_000
@@ -337,6 +338,7 @@ async function stopWorkerSessions(checkout, workers = ['1', '2']) {
 				`worker ${worker}: ${`${error.stdout ?? ''}${error.stderr ?? ''}`.trim().slice(-300) || error.message}`
 			)
 		);
+		if (await exists(session)) failures.push(`worker ${worker}: its session is still recorded after cleanup`);
 	}
 	if (!failures.length) await fs.rmdir(sessions).catch(() => null);
 	return failures;
@@ -618,9 +620,10 @@ async function cleanup(target, all) {
 	const kept = [];
 	for (const entry of targets) {
 		const failures = [];
-		for (const name of await fs.readdir(entry)) {
-			const checkout = path.join(entry, name);
-			if (await exists(path.join(checkout, '.git'))) failures.push(...(await stopWorkerSessions(checkout)));
+		for (const child of await fs.readdir(entry, { withFileTypes: true })) {
+			const checkout = path.join(entry, child.name);
+			if (child.isDirectory() && (await exists(path.join(checkout, '.git'))))
+				failures.push(...(await stopWorkerSessions(checkout)));
 		}
 		if (failures.length) kept.push({ directory: entry, failures });
 		else {

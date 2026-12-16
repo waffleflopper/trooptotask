@@ -24,8 +24,9 @@ Scope and precision
   TypeScript files and Svelte <script lang="ts"> blocks, including a .ts helper copied into a
   component. Skips Svelte markup and styles, import statements, tests, test support,
   database.types.ts and src/lib/components/ui.
-  Exact matches of 60 tokens or more. On the 40 PRs to main before this was added, that gave
-  21 findings and left 31 PRs silent; 50 tokens doubled the findings and 75 missed copied helpers.
+  Exact matches of 60 tokens and 5 lines or more. On the 40 PRs to main before this was added,
+  that gave 21 findings and left 31 PRs silent; 50 tokens doubled the findings and 75 missed
+  copied helpers.
   Takes under a second.
 
 Limits
@@ -61,7 +62,8 @@ function clones(tree, output) {
 }
 
 function occurrences(clone) {
-	return [clone.firstFile, clone.secondFile].map((file) => JSON.stringify([file.name, clone.fragment]));
+	const text = clone.fragment.replace(/\s+/g, '');
+	return [clone.firstFile, clone.secondFile].map((file) => JSON.stringify([file.name, text]));
 }
 
 function newClones(candidate, base) {

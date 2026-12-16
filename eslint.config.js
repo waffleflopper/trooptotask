@@ -3,6 +3,7 @@ import js from '@eslint/js';
 import ts from 'typescript-eslint';
 import svelte from 'eslint-plugin-svelte';
 import globals from 'globals';
+import vitest from '@vitest/eslint-plugin';
 import { plugin as shadcn } from '@shadcn/lint';
 import comments from '@eslint-community/eslint-plugin-eslint-comments/configs';
 import requireSettledEnhance from './scripts/eslint/require-settled-enhance.mjs';
@@ -313,6 +314,13 @@ export default ts.config(
 				}
 			]
 		}
+	},
+	{
+		// Vitest fails a test that does not await expect().resolves or .rejects. It does not notice an expect inside a
+		// .then or .catch that nobody awaits, which can run after the test has passed or not at all.
+		files: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
+		plugins: { vitest },
+		rules: { 'vitest/valid-expect-in-promise': 'error' }
 	},
 	{
 		files: ['src/**/*.ts'],

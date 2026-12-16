@@ -47,6 +47,7 @@ const observations = {};
 const violations = [];
 let armedPage = null;
 let outcome = 'pass';
+let appReady = false;
 let reason = null;
 
 function expect(condition, requirement) {
@@ -112,6 +113,7 @@ try {
 	await worker.launch();
 	must((await worker.doctor()).status === 'PASS', 'Worker doctor did not pass.');
 	await worker.helper('seed', 'dashboard');
+	appReady = true;
 	const typeId = JSON.parse(await worker.helper('fixture')).ids.typePersonnel;
 
 	const member = (await worker.actor('calendarOperate', 'home')).pageId;
@@ -215,18 +217,22 @@ try {
 		expect(observations.afterRetry.savedRows.length === 0, 'A successful retry saves nothing by itself.');
 		if (previewReady(recovered)) {
 			await press(member, SUBMIT);
+			const previewed = observations.afterRetry.submitDays;
 			const confirmed = await until(
 				() => assignments(typeId),
-				(rows) => added(baseline, rows).length > 0,
+				(rows) => added(baseline, rows).length >= previewed,
 				{ delayMs: 1000 }
 			);
-			observations.afterConfirmation = { savedRows: added(baseline, confirmed) };
-			expect(observations.afterConfirmation.savedRows.length > 0, 'Confirming the revised preview saves it.');
+			observations.afterConfirmation = { previewed, savedRows: added(baseline, confirmed) };
+			expect(
+				previewed > 0 && observations.afterConfirmation.savedRows.length === previewed,
+				'Confirming the revised preview saves every previewed day.'
+			);
 		}
 	}
 	if (violations.length > 0) outcome = 'fail';
 } catch (error) {
-	outcome = violations.length > 0 ? 'fail' : 'blocked';
+	outcome = violations.length > 0 || appReady ? 'fail' : 'blocked';
 	reason = failureText(error);
 } finally {
 	const restoreFailures = await restoreReads().then(

@@ -24,7 +24,7 @@ Output is JSON. Exit 0 is a pass. Exit 1 is a behavioral fail. Exit 2 is blocked
 
 - `list` shows each case, its status and its checks.
 - `prepare` makes the candidate checkout and prints the handoff. `--variant NAME` uses `cases/<id>/prompt.NAME.md` in place of `prompt.md`.
-- `score` runs the hidden checks against the candidate's `src/`. You can score one run as many times as you like.
+- `score` runs the hidden checks against the candidate's `src/`. You can score one run as many times as you like. Scores of one run take turns. A second score while one is running stops as blocked.
 - `control` runs the same checks with `src/` taken from the pre-fix or the fix revision. A ready case fails at `base` and passes at `fix`.
 - `replay` asks this checkout's verification planner what it selects for the fix's production paths. It says nothing about whether a bug is fixed. A scenario counts as selected when a selected recipe lists it.
 - `cleanup` deletes run and control directories. `--all` deletes all of them, including runs another session is still using.
@@ -35,7 +35,7 @@ Live checks start the real app. They run only with `--live --worker 1` or `--liv
 
 Each case is a directory in `cases/`. `case.json` holds the revisions and the checks. `prompt.md` is the only file the agent is given. Everything else in the directory is for the evaluator.
 
-A `vitest` check names a test file and a test name pattern. The file is read from git at the fix revision. The check passes when at least one test matches and every matched test passes. Zero matched tests is blocked.
+A `vitest` check names a test file and a test name pattern. The file is read from git at the fix revision. The check passes when at least one test matches and every matched test passes. Zero matched tests is blocked. Vitest gets 15 minutes and is then killed, and the check is blocked.
 
 A `live` check names a Node script in the case directory. It is called with `--checkout <dir> --worker <n> --evidence <dir>` and uses the same exit codes.
 
@@ -49,7 +49,7 @@ Scoring never runs in the candidate. Each score builds a new pre-fix checkout an
 
 Live checks run before Vitest, so the app they build is the replayed source and nothing Vitest left behind.
 
-A live check drives the app with the pre-fix revision's verification tooling, and that tooling imports a few files from `src/`, such as `src/lib/server/supabasePagination.server.ts` for row readback. If the candidate changed any file the tooling reaches, the live check is blocked for scoring by hand, because the candidate could otherwise shape the evidence. A live script must print a JSON report whose outcome matches its exit code, or the check is blocked. A pass whose cleanup failed is blocked too, and the report names what to clean up.
+A live check drives the app with the pre-fix revision's verification tooling, and that tooling imports a few files from `src/`, such as `src/lib/server/supabasePagination.server.ts` for row readback. If the candidate changed any file the tooling reaches, the live check is blocked for scoring by hand, because the candidate could otherwise shape the evidence. A live script must print a JSON report whose outcome matches its exit code, or the check is blocked. A pass whose cleanup failed is blocked too, and the report names what to clean up. A live script fails the case when the app launched and seeded but the journey broke, since a candidate can break the journey itself. Errors before the seed finishes are blocked.
 
 Every command compares this checkout's HEAD, status, worktree list, stash list and a hash of every uncommitted change before and after. A difference is exit 2 and the output names the changed lines.
 

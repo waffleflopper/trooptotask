@@ -218,13 +218,23 @@ async function prepare(id, variant) {
 	};
 }
 
+const CHILD_DEADLINE_MS = 15 * 60 * 1000;
 async function logged(command, args, options, logFile) {
 	const log = await fs.open(logFile, 'a', 0o600);
 	try {
 		return await new Promise((resolve, reject) => {
-			const child = spawn(command, args, { ...options, stdio: ['ignore', log.fd, log.fd] });
-			child.once('error', reject);
-			child.once('close', (code) => resolve(code));
+			const child = spawn(command, args, { ...options, detached: true, stdio: ['ignore', log.fd, log.fd] });
+			const deadline = setTimeout(() => {
+				process.kill(-child.pid, 'SIGKILL');
+			}, CHILD_DEADLINE_MS);
+			child.once('error', (error) => {
+				clearTimeout(deadline);
+				reject(error);
+			});
+			child.once('close', (code) => {
+				clearTimeout(deadline);
+				resolve(code);
+			});
 		});
 	} finally {
 		await log.close();
@@ -259,7 +269,7 @@ async function restoreHarness(checkout) {
 async function vitestCheck(check, checkout, evidence, env) {
 	const report = path.join(evidence, `${check.id}.vitest.json`);
 	const log = path.join(evidence, `${check.id}.log`);
-	await logged(
+	const code = await logged(
 		'npx',
 		['vitest', 'run', check.file, '-t', check.testNamePattern, '--reporter=json', `--outputFile=${report}`],
 		{ cwd: checkout, env },
@@ -272,7 +282,8 @@ async function vitestCheck(check, checkout, evidence, env) {
 	const matched = passed + failing.length;
 	let outcome = failing.length ? 'fail' : 'pass';
 	let reason;
-	if (!result) [outcome, reason] = ['blocked', 'Vitest wrote no JSON report.'];
+	if (code === null) [outcome, reason] = ['blocked', 'Vitest ran past the 15 minute deadline and was killed.'];
+	else if (!result) [outcome, reason] = ['blocked', 'Vitest wrote no JSON report.'];
 	else if (!matched) [outcome, reason] = ['blocked', 'No test matched and ran. The file may have failed to load.'];
 	else if (!failing.length && !result.success)
 		[outcome, reason] = ['blocked', 'Matched tests passed but Vitest reported an error.'];
@@ -294,7 +305,7 @@ async function liveCheck(spec, check, checkout, evidence, worker) {
 	const { code, stdout, stderr } = await execute(
 		process.execPath,
 		[path.join(casesDir, spec.id, check.script), '--checkout', checkout, '--worker', worker, '--evidence', directory],
-		{ cwd: checkout, maxBuffer: 64 * 1024 * 1024 }
+		{ cwd: checkout, maxBuffer: 64 * 1024 * 1024, timeout: 2 * CHILD_DEADLINE_MS, killSignal: 'SIGKILL' }
 	).then(
 		(result) => ({ code: 0, ...result }),
 		(error) => ({ code: typeof error.code === 'number' ? error.code : 2, stdout: error.stdout, stderr: error.stderr })
@@ -427,33 +438,41 @@ async function score(runId, values) {
 	if (!(await fs.lstat(source).catch(() => null))?.isDirectory())
 		throw new Blocked('The candidate has no src/ directory.');
 
-	let n = 1;
-	while (await exists(path.join(runDir, `score-${n}`))) n++;
-	const checkout = path.join(runDir, `score-${n}`);
-	const evidence = path.join(runDir, `score-${n}-evidence`);
-	await fs.mkdir(evidence, { recursive: true });
-	await baselineRepository(spec.base, checkout);
-	const changes = await candidateChanges(candidate, checkout, evidence);
-	await fs.rm(path.join(checkout, 'src'), { recursive: true });
-	await fs.cp(source, path.join(checkout, 'src'), {
-		recursive: true,
-		verbatimSymlinks: true,
-		preserveTimestamps: true
+	const lock = path.join(runDir, 'score.lock');
+	await fs.mkdir(lock).catch(() => {
+		throw new Blocked(`Run ${runId} is already being scored. If no score is running, remove ${lock}.`);
 	});
-	await restoreHarness(checkout);
-	const result = await runChecks(spec, checkout, evidence, worker);
-	const entry = {
-		id: `score-${n}`,
-		time: new Date().toISOString(),
-		provider,
-		toolVersion,
-		interventions: values.intervention ?? [],
-		...changes,
-		...result
-	};
-	record.scores.push(entry);
-	await writeJSON(recordFile, record);
-	return { status: entry.outcome.toUpperCase(), run: runId, score: entry };
+	try {
+		let n = 1;
+		while (await exists(path.join(runDir, `score-${n}`))) n++;
+		const checkout = path.join(runDir, `score-${n}`);
+		const evidence = path.join(runDir, `score-${n}-evidence`);
+		await fs.mkdir(evidence, { recursive: true });
+		await baselineRepository(spec.base, checkout);
+		const changes = await candidateChanges(candidate, checkout, evidence);
+		await fs.rm(path.join(checkout, 'src'), { recursive: true });
+		await fs.cp(source, path.join(checkout, 'src'), {
+			recursive: true,
+			verbatimSymlinks: true,
+			preserveTimestamps: true
+		});
+		await restoreHarness(checkout);
+		const result = await runChecks(spec, checkout, evidence, worker);
+		const entry = {
+			id: `score-${n}`,
+			time: new Date().toISOString(),
+			provider,
+			toolVersion,
+			interventions: values.intervention ?? [],
+			...changes,
+			...result
+		};
+		record.scores.push(entry);
+		await writeJSON(recordFile, record);
+		return { status: entry.outcome.toUpperCase(), run: runId, score: entry };
+	} finally {
+		await fs.rm(lock, { recursive: true, force: true });
+	}
 }
 
 async function control(id, values) {

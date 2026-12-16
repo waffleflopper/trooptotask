@@ -13,11 +13,13 @@ function figureAfter(snapshot, heading) {
 const worker = ownedWorker(liveArguments());
 const observations = [];
 let outcome = 'pass';
+let appReady = false;
 let reason = null;
 try {
 	await worker.launch();
 	if ((await worker.doctor()).status !== 'PASS') throw new Error('Worker doctor did not pass.');
 	await worker.helper('seed', 'dashboard');
+	appReady = true;
 	for (const role of VIEWERS) {
 		const page = await worker.actor(role, 'home');
 		const dashboard = await until(
@@ -40,7 +42,7 @@ try {
 		if (observed.dashboard !== EXPECTED || observed.reports !== EXPECTED) outcome = 'fail';
 	}
 } catch (error) {
-	outcome = 'blocked';
+	outcome = appReady ? 'fail' : 'blocked';
 	reason = failureText(error);
 } finally {
 	const cleanupFailures = await worker.cleanup();

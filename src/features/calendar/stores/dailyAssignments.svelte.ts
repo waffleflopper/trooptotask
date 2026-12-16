@@ -611,7 +611,7 @@ function enhance(base: Store<DailyAssignment>, internals: StoreInternals<DailyAs
 					type: 'add',
 					mutationId: addMutationId,
 					tempId: `temp-${crypto.randomUUID()}`,
-					data: { date, assignmentTypeId, assigneeId } as Omit<DailyAssignment, 'id'>
+					data: { date, assignmentTypeId, assigneeId }
 				});
 			}
 

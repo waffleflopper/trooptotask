@@ -130,7 +130,7 @@ export class NewRoster {
 				this.error = typeof payload.message === 'string' && payload.message ? payload.message : SAVE_FAILED;
 				return null;
 			}
-			return payload as SignInRoster;
+			return payload;
 		} catch (err) {
 			if (alive()) this.error = err instanceof Error ? err.message : SAVE_FAILED;
 			return null;

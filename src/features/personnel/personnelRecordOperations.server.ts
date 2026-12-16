@@ -76,7 +76,7 @@ export async function createPersonnelRecord(ctx: PersonnelRecordContext, data: R
 
 	const validated = parseInput(createInput, data);
 	requireNames(validated);
-	await requireGroupInOrganization(ctx, validated.groupId as string | null | undefined);
+	await requireGroupInOrganization(ctx, validated.groupId);
 	validated.rank = await normalizeActivePersonnelRank(ctx, (validated as { rank: string }).rank);
 	const record = { ...validated, slug: '' };
 	if (validated.groupId !== undefined) record.groupId = validated.groupId || null;
@@ -85,8 +85,8 @@ export async function createPersonnelRecord(ctx: PersonnelRecordContext, data: R
 	for (let attempt = 1; attempt <= SLUG_RETRY_LIMIT; attempt += 1) {
 		record.slug = await buildUniquePersonnelSlug({
 			organizationPersonnel: ctx.organizationPersonnel,
-			lastName: validated.lastName as string,
-			firstName: validated.firstName as string,
+			lastName: validated.lastName,
+			firstName: validated.firstName,
 			rejectedSlugs
 		});
 
@@ -95,7 +95,7 @@ export async function createPersonnelRecord(ctx: PersonnelRecordContext, data: R
 			break;
 		} catch (error) {
 			if (attempt === SLUG_RETRY_LIMIT || !isPersonnelSlugUniqueConstraintError(error)) throw error;
-			rejectedSlugs.add(record.slug as string);
+			rejectedSlugs.add(record.slug);
 		}
 	}
 
@@ -175,8 +175,8 @@ export async function applyPersonnelRecordUpdate(
 			patch.slug = await buildUniquePersonnelSlug({
 				organizationPersonnel: ctx.organizationPersonnel,
 				excludePersonnelId: id,
-				lastName: (patch.lastName as string | undefined) ?? currentRecord.lastName ?? '',
-				firstName: (patch.firstName as string | undefined) ?? currentRecord.firstName ?? '',
+				lastName: patch.lastName ?? currentRecord.lastName ?? '',
+				firstName: patch.firstName ?? currentRecord.firstName ?? '',
 				rejectedSlugs
 			});
 		}

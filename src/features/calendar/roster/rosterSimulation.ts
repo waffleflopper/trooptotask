@@ -255,7 +255,7 @@ export function simulateRoster(facts: RosterFacts, plan: PickPlan = { kind: 'sto
 			const effect = effects[effectOf[slot]];
 			awayOnLastDetail[ti][slot] = effect.code === 'A' ? effect.reason : null;
 		}
-		if (onRoster) count[countedSlot!] = 0;
+		if (onRoster) count[countedSlot] = 0;
 	}
 	if (end === today) captureCurrent();
 

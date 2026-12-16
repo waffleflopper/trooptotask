@@ -50,7 +50,7 @@ export class RatingSchemePageContext {
 		this.#ratingStore = Array.isArray(ratingStore)
 			? {
 					get items() {
-						return ratingStore as RatingSchemeEntry[];
+						return ratingStore;
 					}
 				}
 			: ratingStore;

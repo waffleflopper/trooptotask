@@ -92,6 +92,15 @@ const stripeSyntax = [
 	}
 ];
 
+// Application TypeScript with type information. Svelte files and tests stay outside it.
+export const typeChecked = {
+	files: ['src/**/*.ts'],
+	ignores: ['src/**/*.test.ts', 'src/**/test-support/**'],
+	languageOptions: {
+		parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname }
+	}
+};
+
 export const ignores = {
 	ignores: [
 		'src/lib/server/database.types.ts',
@@ -315,13 +324,11 @@ export default ts.config(
 		}
 	},
 	{
-		files: ['src/**/*.ts'],
-		ignores: ['src/**/*.test.ts', 'src/**/test-support/**'],
-		languageOptions: {
-			parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname }
-		},
+		...typeChecked,
 		rules: {
-			'@typescript-eslint/no-floating-promises': 'error'
+			'@typescript-eslint/no-floating-promises': 'error',
+			'@typescript-eslint/no-unnecessary-type-assertion': 'error',
+			'@typescript-eslint/switch-exhaustiveness-check': ['error', { considerDefaultExhaustiveForUnions: true }]
 		}
 	},
 	ignores

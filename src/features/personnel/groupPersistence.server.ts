@@ -174,7 +174,7 @@ export function createSupabaseGroupPersistence(
 			});
 			if (error) throwGroupCommandError(error);
 			if (!Number.isInteger(data)) throw new Error('Group delete returned an unexpected result');
-			return data as number;
+			return data;
 		}
 	};
 }

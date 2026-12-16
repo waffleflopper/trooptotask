@@ -14,7 +14,7 @@ export function createSupabaseNotificationStore(supabase: SupabaseClient): Notif
 				.single();
 			if (error?.code === 'PGRST116') return null;
 			if (error) throw new Error(error.message);
-			return data as Pick<Notification, 'id' | 'user_id'> | null;
+			return data;
 		},
 		async listOwn(orgId, userId, limit = 20) {
 			const { data, error } = await supabase
@@ -26,7 +26,7 @@ export function createSupabaseNotificationStore(supabase: SupabaseClient): Notif
 				.order('id', { ascending: false })
 				.limit(limit);
 			if (error) throw new Error(error.message);
-			return (data ?? []) as Notification[];
+			return data ?? [];
 		},
 		async listOwnUnreadIds(orgId, userId) {
 			const result = await selectAllSupabaseRows<{ id: string }>(async (from, to) => {

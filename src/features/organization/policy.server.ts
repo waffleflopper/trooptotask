@@ -45,13 +45,19 @@ function parseInteger(
 
 function parseFeatureSwitch(value: unknown): FeatureSwitchChange | undefined {
 	if (value === undefined) return undefined;
-	const change = value as Partial<FeatureSwitchChange> | null;
-	if (!change || !isFeatureKey(change.feature) || typeof change.on !== 'boolean') {
+	if (
+		typeof value !== 'object' ||
+		value === null ||
+		!('feature' in value) ||
+		!isFeatureKey(value.feature) ||
+		!('on' in value) ||
+		typeof value.on !== 'boolean'
+	) {
 		fail(400, `A feature switch names one of ${FEATURE_KEYS.join(', ')} and whether it is on`, {
 			reason: 'field:featureSwitch'
 		});
 	}
-	return { feature: change.feature, on: change.on };
+	return { feature: value.feature, on: value.on };
 }
 
 const SWITCH_WRITE_ATTEMPTS = 3;

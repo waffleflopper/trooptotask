@@ -127,12 +127,12 @@ actually ran, not ones it searched for or quoted.
 | Pair    | Arm     | Elapsed | Planner | Worker launch | Gate / build |
 | ------- | ------- | ------: | ------: | ------------: | -----------: |
 | 1       | current |     8.6 |     2.3 |           0.5 |        1 / 1 |
-| 1       | planner |    10.3 |     4.7 |           0.5 |        1 / 2 |
-| 2       | planner |     7.6 |     4.6 |           0.3 |        0 / 1 |
-| 2       | current |    11.6 |     8.5 |           0.2 |        0 / 1 |
-| 3       | current |     8.9 |     0.6 |           0.7 |        0 / 1 |
-| 3       | planner |     6.9 |     4.4 |           0.2 |        0 / 1 |
-| recheck | planner |     8.9 |     0.4 |           0.4 |        0 / 0 |
+| 1       | planner |    10.3 |     4.7 |           0.5 |        2 / 2 |
+| 2       | planner |     7.6 |     4.6 |           0.3 |        1 / 1 |
+| 2       | current |    11.6 |     8.5 |           0.2 |        2 / 2 |
+| 3       | current |     8.9 |     0.6 |           0.7 |        1 / 1 |
+| 3       | planner |     6.9 |     4.4 |           0.2 |        1 / 1 |
+| recheck | planner |     8.9 |     0.4 |           0.4 |        1 / 1 |
 
 **Codex** (`gpt-6.1-sol`, high)
 
@@ -141,15 +141,15 @@ actually ran, not ones it searched for or quoted.
 | 1       | current |    10.2 |     6.3 |           0.6 |        2 / 3 |
 | 1       | planner |     8.2 |     0.6 |           0.7 |        1 / 1 |
 | 2       | planner |    10.5 |     0.3 |           0.5 |        2 / 1 |
-| 2       | current |     9.2 |   never |           0.7 |        1 / 1 |
+| 2       | current |     9.2 |   never |           0.7 |        2 / 2 |
 | recheck | planner |    10.9 |     0.3 |           0.4 |        1 / 1 |
 
 ### Decision
 
 - **Codex: simplify.** In both pairs the planner arm ran the planner first, before it launched a worker. The current
   arm ran it at 6.3 minutes in pair 1 and never in pair 2. Behavior and journeys match. Elapsed time was 2.0 minutes
-  shorter in pair 1 and 1.3 minutes (14%) longer in pair 2, inside the 20% bound. Gate and build repeats fell in pair 1
-  and rose by one gate run in pair 2, so they show no direction.
+  shorter in pair 1 and 1.3 minutes (14%) longer in pair 2, inside the 20% bound. The planner arm ran gate and
+  build 2 times against 5 in pair 1, and 3 against 4 in pair 2.
 - **Claude: inconclusive.** Claude ran the planner in all six paired attempts, in both arms. The planner arm ran it
   later in pairs 1 and 3 and earlier in pair 2. The third pair did not settle the split, so under the rule Claude's
   result changes nothing. The line loaded, the tools worked and no attempt hit the limit, so this is not missing tools

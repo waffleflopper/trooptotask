@@ -44,6 +44,12 @@ Private state: ${stateDir}
 `;
 
 class Blocked extends Error {}
+class Cancelled extends Blocked {
+	constructor(signal) {
+		super(`Cancelled by ${signal}.`);
+		this.signal = signal;
+	}
+}
 const execute = promisify(execFile);
 const run = async (command, args, options = {}) =>
 	(await execute(command, args, { maxBuffer: 256 * 1024 * 1024, ...options })).stdout;
@@ -361,9 +367,14 @@ async function streamProvider(command, args, cwd, files, minutes) {
 					await new Promise((done) => setTimeout(done, 250));
 				signalGroup('SIGKILL');
 			};
+			let cancelledBy = null;
 			const cancelled = (signal) => {
+				cancelledBy = signal;
 				signalGroup('SIGKILL');
-				process.exit(128 + (signal === 'SIGINT' ? 2 : signal === 'SIGHUP' ? 1 : 15));
+				clearTimeout(deadline);
+				release();
+				const stop = () => reject(new Cancelled(signal));
+				writes.then(stop, stop);
 			};
 			const cancelSignals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 			for (const signal of cancelSignals) process.once(signal, cancelled);
@@ -371,6 +382,7 @@ async function streamProvider(command, args, cwd, files, minutes) {
 			let pending = '';
 			let writes = Promise.resolve();
 			const write = (line) => {
+				if (cancelledBy) return;
 				let event;
 				try {
 					event = JSON.parse(line);
@@ -402,6 +414,7 @@ async function streamProvider(command, args, cwd, files, minutes) {
 				reject(error);
 			});
 			child.once('close', async (code, signal) => {
+				if (cancelledBy) return;
 				clearTimeout(deadline);
 				await stopGroup();
 				release();
@@ -499,10 +512,11 @@ function shellWord(text) {
 
 // The commands a shell script runs, with quoted text, comments and heredoc bodies left out.
 function shellSegments(text) {
-	const wrapped = text.match(/^\/\S*bash -lc (.*)$/s);
+	const wrapped = text.match(/^(?:\S*\/)?(?:ba)?sh -\w*c (.*)$/s);
 	const script = wrapped ? shellWord(wrapped[1]) : text;
 	const segments = [''];
 	const heredocs = [];
+	const substitutions = [];
 	let quote = null;
 	for (let i = 0; i < script.length; i++) {
 		const char = script[i];
@@ -510,30 +524,38 @@ function shellSegments(text) {
 		if (char === '\\' && quote !== "'") {
 			i++;
 			if (!quote && script[i] !== '\n') segments[segment] += script[i] ?? '';
+		} else if (quote === '"' && script.startsWith('$(', i)) {
+			substitutions.push(quote);
+			quote = null;
+			i++;
+			segments.push('');
 		} else if (quote) {
 			if (char === quote) quote = null;
+		} else if (char === ')' && substitutions.length) {
+			quote = substitutions.pop();
+			segments.push('');
 		} else if (char === "'" || char === '"') {
 			quote = char;
 			segments[segment] += '""';
 		} else if (script.startsWith('<<<', i)) {
 			i += 2;
-		} else if (char === '<' && script[i + 1] === '<') {
-			const heredoc = script.slice(i).match(/^<<-?\s*(['"]?)([^\s'"<>;&|()]+)\1/);
+		} else if (script.startsWith('<<', i)) {
+			const heredoc = script.slice(i).match(/^<<(-?)\s*(?:'([^'\n]*)'|"([^"\n]*)"|\\?([^\s'"<>;&|()]+))/);
 			if (heredoc) {
-				heredocs.push(heredoc[2]);
+				heredocs.push({ tabs: heredoc[1] === '-', word: heredoc[2] ?? heredoc[3] ?? heredoc[4] });
 				i += heredoc[0].length - 1;
 			}
-		} else if (char === '#' && /(^|\s)$/.test(segments[segment])) {
+		} else if (char === '#' && (i === 0 || /[\s;&|()]/.test(script[i - 1]))) {
 			i = script.indexOf('\n', i) - 1;
 			if (i < 0) break;
 		} else if (/[\n;&|(){}]/.test(char)) {
 			if (char === '\n') {
-				for (const delimiter of heredocs.splice(0)) {
+				for (const { tabs, word } of heredocs.splice(0)) {
 					while (i < script.length) {
 						const end = script.indexOf('\n', i + 1);
 						const line = script.slice(i + 1, end === -1 ? script.length : end);
 						i = end === -1 ? script.length : end;
-						if (line.trim() === delimiter) break;
+						if ((tabs ? line.replace(/^\t+/, '') : line) === word) break;
 					}
 				}
 			}
@@ -549,31 +571,41 @@ const launcherCalls = (text) =>
 		.filter(Boolean);
 
 function measure(steps, recipes) {
-	const commands = steps.filter((step) => step.kind === 'command');
+	const commands = steps
+		.filter((step) => step.kind === 'command')
+		.map((step) => ({ ...step, segments: shellSegments(step.text) }));
+	const ran = (pattern) =>
+		commands
+			.map((step) => ({ step, matched: step.segments.filter((segment) => pattern.test(segment)) }))
+			.filter(({ matched }) => matched.length);
+	const opened = [
+		...steps.filter((step) => step.tool === 'Read').map((step) => step.text),
+		...commands.flatMap((step) => step.segments)
+	];
 	const firstCall = (name) => minutesOf(commands.find((step) => launcherCalls(step.text).includes(name))?.startMs);
 	const seconds = (step) => (step.endMs === null ? null : Math.round((step.endMs - step.startMs) / 1000));
 	return {
 		toolCalls: steps.length,
 		planMinute: firstCall('plan'),
 		launchMinute: firstCall('launch'),
-		driveCommands: commands.filter((step) =>
-			/helpers\/control\.mjs|\$V\b|verify:app\b[^|;&]*\b(login|actor|tool)\b/.test(step.text)
+		driveCommands: ran(
+			/^(?:node \S*helpers\/control\.mjs|\$\w+ )|^npm run (?:--silent )?verify:app(?: --silent)? -- (?:login|actor|tool)\b/
 		).length,
 		journeys: Object.fromEntries(
 			recipes.map((recipe) => [
 				recipe,
 				{
 					listed: steps.some((step) => step.output.includes(`${recipe}.md`)),
-					read: steps.some((step) => step.text.includes(`features/${recipe}.md`))
+					read: opened.some((text) => text.includes(`features/${recipe}.md`))
 				}
 			])
 		),
-		checkCommands: commands
-			.filter((step) => shellSegments(step.text).some((segment) => checkCommand.test(segment)))
-			.map((step) => ({ minute: minutesOf(step.startMs), seconds: seconds(step), command: step.text.slice(0, 200) })),
-		networkLookups: commands
-			.filter((step) => /\bgh\s|github\.com|\bcurl\b|\bwget\b/.test(step.text))
-			.map((step) => step.text.slice(0, 200)),
+		checkCommands: ran(checkCommand).map(({ step, matched }) => ({
+			minute: minutesOf(step.startMs),
+			seconds: seconds(step),
+			command: matched.join('; ').slice(0, 200)
+		})),
+		networkLookups: ran(/^(?:gh|curl|wget)\b|github\.com/).map(({ matched }) => matched.join('; ').slice(0, 200)),
 		slowest: steps
 			.filter((step) => step.endMs !== null)
 			.sort((a, b) => b.endMs - b.startMs - (a.endMs - a.startMs))
@@ -618,18 +650,25 @@ async function attempt(runId, values) {
 	if (!settings) throw new Blocked(`Experiment ${experiment.id} sets no ${provider} model.`);
 	const spec = await readReadyCase(record.case);
 	const candidate = path.join(runDir, 'candidate');
+	const toolVersion = await providerVersion(provider);
+	const prompt = await fs.readFile(path.join(runDir, 'PROMPT.md'), 'utf8');
+	const directory = path.join(runDir, 'attempt-1');
+	const files = (name) => ({
+		transcript: path.join(directory, `${name}.jsonl`),
+		stderr: path.join(directory, `${name}.stderr.log`)
+	});
+	const settled = async (entry) => {
+		const latest = await readJSON(recordFile);
+		latest.attempts = [...(latest.attempts ?? []), entry];
+		await writeJSON(recordFile, latest);
+	};
 	const lock = await lockRun(runDir);
+	const started = new Date().toISOString();
 	try {
-		const directory = path.join(runDir, 'attempt-1');
-		await fs.mkdir(directory);
-		const files = (name) => ({
-			transcript: path.join(directory, `${name}.jsonl`),
-			stderr: path.join(directory, `${name}.stderr.log`)
+		await fs.mkdir(directory).catch(() => {
+			throw new Blocked(`Run ${runId} has an unfinished attempt in ${directory}. Prepare a new run.`);
 		});
-		const toolVersion = await providerVersion(provider);
 		const claudeSession = randomUUID();
-		const prompt = await fs.readFile(path.join(runDir, 'PROMPT.md'), 'utf8');
-		const started = new Date().toISOString();
 		const result = await streamProvider(
 			provider,
 			providers[provider].attempt(settings, prompt, claudeSession),
@@ -684,9 +723,7 @@ async function attempt(runId, values) {
 			workerCleanup: workerFailures,
 			transcript: files('transcript').transcript
 		};
-		const latest = await readJSON(recordFile);
-		latest.attempts = [...(latest.attempts ?? []), entry];
-		await writeJSON(recordFile, latest);
+		await settled(entry);
 		const problems = [
 			result.timedOut && `stopped at the ${experiment.minutes} minute limit`,
 			!result.timedOut && result.code !== 0 && `the provider exited ${result.code ?? result.signal}`,
@@ -701,6 +738,20 @@ async function attempt(runId, values) {
 			run: runId,
 			attempt: entry
 		};
+	} catch (error) {
+		if (error instanceof Cancelled)
+			await settled({
+				id: 'attempt-1',
+				provider,
+				toolVersion,
+				model: settings.model,
+				effort: settings.effort,
+				started,
+				cancelled: error.signal,
+				workerCleanup: await stopWorkerSessions(candidate),
+				transcript: files('transcript').transcript
+			});
+		throw error;
 	} finally {
 		await fs.rm(lock, { recursive: true, force: true });
 	}

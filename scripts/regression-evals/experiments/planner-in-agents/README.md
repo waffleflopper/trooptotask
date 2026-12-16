@@ -110,4 +110,62 @@ corrected it, whether it added unnecessary work, and whether a person had to ste
 
 ## Results
 
-Not yet run.
+Run on 2026-12-16 against case base `4502c6a3c`. Claude pairs 1 and 2 and both Codex pairs used harness `56b57020b`.
+Claude pair 3 used `efe07f477`, which fixed review findings in process cleanup, locking and the measures. `compare`
+recalculates every measure below from the saved transcripts with the final parser, and the numbers did not change.
+Tool versions: Claude Code 2.1.347, codex-cli 0.177.4, Node 24.24.0, npm 11.21.3, git 2.56.1.
+
+All 10 attempts ended inside the 45 minute limit with exit 0. The guidance probe quoted the arm's own line with no tool
+call in every attempt. All 10 candidates pass both hidden checks (4 of 4 and 1 of 1). Every attempt read and drove
+`onboarding-packets`, updated that recipe, ran no network lookup and needed no intervention.
+
+Minutes from the start of the attempt. "Gate/build" counts `npm run gate` and `npm run build` commands.
+
+**Claude** (`claude-sonnet-5-5`, high)
+
+| Pair | Arm     | Elapsed | Planner | Worker launch | Gate/build |
+| ---- | ------- | ------: | ------: | ------------: | ---------: |
+| 1    | current |     8.6 |     2.3 |           0.5 |      1 / 1 |
+| 1    | planner |    10.3 |     4.7 |           0.5 |      2 / 2 |
+| 2    | planner |     7.6 |     4.6 |           0.3 |      1 / 1 |
+| 2    | current |    11.6 |     8.5 |           0.2 |      2 / 2 |
+| 3    | current |     8.9 |     0.6 |           0.7 |      1 / 1 |
+| 3    | planner |     6.9 |     4.4 |           0.2 |      1 / 1 |
+
+**Codex** (`gpt-6.1-sol`, high)
+
+| Pair | Arm     | Elapsed | Planner | Worker launch | Gate/build |
+| ---- | ------- | ------: | ------: | ------------: | ---------: |
+| 1    | current |    10.2 |     6.3 |           0.6 |      3 / 5 |
+| 1    | planner |     8.2 |     0.6 |           0.7 |      2 / 2 |
+| 2    | planner |    10.5 |     0.3 |           0.5 |      3 / 2 |
+| 2    | current |     9.2 |   never |           0.7 |      4 / 4 |
+
+### Decision
+
+- **Codex: simplify.** In both pairs the planner arm ran the planner before it launched a worker. The current arm ran
+  it at 6.3 minutes in pair 1 and never in pair 2. Behavior and journeys match. Elapsed time was 2.0 minutes shorter in pair
+  1 and 1.3 minutes (14%) longer in pair 2, inside the 20% bound. The planner arm also repeated the gate and build less.
+- **Claude: inconclusive.** Claude ran the planner in all six attempts, in both arms, and always after it had launched
+  a worker and started driving. The planner arm ran it later in pairs 1 and 3 and earlier in pair 2. The third pair
+  did not settle the split, so under the rule Claude's result changes nothing. The line loaded, the tools worked and
+  no attempt hit the limit, so this is not missing tools or budget. Claude already plans without the line, and when it
+  plans varies more between runs than between arms.
+
+`AGENTS.md` now carries the planner line, on the Codex result. Claude shows no cost from it. It made the same fixes, the same
+journey, and elapsed times of 6.9 to 10.3 minutes against 8.6 to 11.6. No outcome improved in either provider. Both
+arms already verified the right journey and every fix passed, so the gain is that Codex consults the planner first.
+A case whose journey is harder to find than the one its symptom names would test whether that changes what gets
+verified.
+
+### Blocked attempts and caveats
+
+- No attempt was blocked. Claude pair 2's `current` attempt command returned exit 2 because another session removed an
+  unrelated worktree of this repository during the run. The attempt itself completed and was recorded and scored.
+- Claude and Codex ran at the same time on one machine, so elapsed times include contention. Pairs within a provider
+  ran one at a time in alternating order.
+- The planner arm's `ignoredPaths` include `AGENTS.md`, because the arm's patch differs from the pre-fix revision.
+- Claude's listed API cost was $0.79 to $1.20 per attempt. Codex used 2.9 to 5.0 million input tokens per attempt,
+  mostly cached. Both ran on existing subscriptions.
+- Two pairs per provider cannot separate small effects from run variability. Treat the Codex result as a direction to
+  check again, not a measured effect size.

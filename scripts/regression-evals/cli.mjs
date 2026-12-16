@@ -393,17 +393,18 @@ async function streamProvider(command, args, cwd, files, minutes) {
 				},
 				minutes * 60 * 1000
 			);
-			const settle = () => {
-				clearTimeout(deadline);
+			const release = () => {
 				for (const signal of cancelSignals) process.removeListener(signal, cancelled);
 			};
 			child.once('error', (error) => {
-				settle();
+				clearTimeout(deadline);
+				release();
 				reject(error);
 			});
 			child.once('close', async (code, signal) => {
-				settle();
+				clearTimeout(deadline);
 				await stopGroup();
+				release();
 				if (pending.trim()) write(pending);
 				await writes;
 				resolve({ code, signal, timedOut, elapsedMs: Date.now() - started });
@@ -458,7 +459,8 @@ function codexSteps(lines) {
 			usage.outputTokens += event.usage?.output_tokens ?? 0;
 		}
 		const item = event.item;
-		if (!item || !['item.started', 'item.completed'].includes(event.type) || item.type === 'agent_message') continue;
+		if (!item || !['item.started', 'item.completed'].includes(event.type)) continue;
+		if (['agent_message', 'reasoning', 'error'].includes(item.type)) continue;
 		const step = steps.get(item.id) ?? {
 			kind: item.type === 'command_execution' ? 'command' : item.type === 'file_change' ? 'edit' : 'tool',
 			tool: item.type,
@@ -479,16 +481,51 @@ const checkCommand =
 	/\bnpm run (--silent )?(gate|build|check|lint|test|knip|verify:app)\b|\bnpx (vitest|playwright|svelte-check)\b/;
 
 const launcher = /^(?:npm run (?:--silent )?verify:app(?: --silent)? --|node \S*scripts\/verification\/cli\.mjs) (\w+)/;
+function shellWord(text) {
+	let word = '';
+	let quote = null;
+	for (let i = 0; i < text.length; i++) {
+		const char = text[i];
+		if (quote === "'") {
+			if (char === "'") quote = null;
+			else word += char;
+		} else if (char === '\\' && quote !== "'") word += text[++i] ?? '';
+		else if (char === quote) quote = null;
+		else if (!quote && (char === "'" || char === '"')) quote = char;
+		else word += char;
+	}
+	return word;
+}
+
+// The commands a shell script runs, with quoted text and heredoc bodies left out.
+function shellSegments(text) {
+	const wrapped = text.match(/^\/\S*bash -lc (.*)$/s);
+	const lines = [];
+	let terminator = null;
+	for (const line of (wrapped ? shellWord(wrapped[1]) : text).split('\n')) {
+		if (terminator) {
+			if (line.trim() === terminator) terminator = null;
+			continue;
+		}
+		lines.push(line);
+		terminator = line.match(/<<-?\s*['"]?(\w+)['"]?/)?.[1] ?? null;
+	}
+	const segments = [''];
+	let quote = null;
+	for (const char of lines.join('\n')) {
+		if (quote) {
+			if (char === quote) quote = null;
+		} else if (char === "'" || char === '"') {
+			quote = char;
+			segments[segments.length - 1] += '""';
+		} else if (/[\n;&|(){}]/.test(char)) segments.push('');
+		else segments[segments.length - 1] += char;
+	}
+	return segments.map((segment) => segment.trim().replace(/^(?:time |export |\w+=\S* )+/, ''));
+}
+
 const launcherCalls = (text) =>
-	text
-		.replace(/^\/\S*bash -lc /, '')
-		.split(/\n|&&|\|\||;|\|/)
-		.map((segment) =>
-			segment
-				.trim()
-				.replace(/^[('"\s]+/, '')
-				.replace(/^(?:time |export |\w+=\S* )+/, '')
-		)
+	shellSegments(text)
 		.map((segment) => segment.match(launcher)?.[1])
 		.filter(Boolean);
 

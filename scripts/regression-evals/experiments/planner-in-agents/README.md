@@ -119,7 +119,8 @@ All 12 attempts ended inside the 45 minute limit with exit 0. The guidance probe
 call in every attempt. All 12 candidates pass both hidden checks (4 of 4 and 1 of 1). Every attempt read and drove
 `onboarding-packets`, updated that recipe, ran no network lookup and needed no intervention.
 
-Minutes from the start of the attempt. "Gate / build" counts the `npm run gate` and `npm run build` commands the agent
+Minutes from the start of the tool call that first ran the command. In every attempt the planner and the first
+worker launch ran in separate tool calls, so their order is known. "Gate / build" counts the `npm run gate` and `npm run build` commands the agent
 actually ran, not ones it searched for or quoted.
 
 **Claude** (`claude-sonnet-5-5`, high)
@@ -166,7 +167,7 @@ what gets verified.
 
 After the `AGENTS.md` edit, one more planner-arm attempt per provider ran on the final harness. Both passed every hidden
 check, loaded the line and drove `onboarding-packets`. Codex ran the planner at 0.3 minutes, before its worker. Claude
-ran it at 0.4 minutes, as it launched its worker. The Codex attempt also updated `onboarding-roster-states`, which the
+ran it at 0.4 minutes, one tool call before its worker launch. The Codex attempt also updated `onboarding-roster-states`, which the
 planner lists for this change.
 
 ### Blocked attempts and caveats

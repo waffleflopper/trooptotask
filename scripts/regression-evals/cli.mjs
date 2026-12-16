@@ -244,7 +244,10 @@ async function guidanceRecord(candidate, arm) {
 	const files = {};
 	for (const file of new Set(['AGENTS.md', 'CLAUDE.md', ...(arm?.paths ?? [])]))
 		files[file] = await fs.readFile(path.join(candidate, file)).then(sha256, () => null);
-	const hooksPath = await syntheticGit(candidate, ['config', '--get', 'core.hooksPath']).catch(() => '');
+	// The provider's git sees the user's global config, so ask with its environment.
+	const hooksPath = await run('git', ['-C', candidate, 'config', '--get', 'core.hooksPath'], {
+		env: providerEnv()
+	}).catch(() => '');
 	return {
 		guidance: {
 			experiment: arm?.experiment ?? null,
@@ -381,8 +384,9 @@ async function streamProvider(command, args, cwd, files, minutes) {
 			let timedOut = false;
 			let pending = '';
 			let writes = Promise.resolve();
+			let failed = null;
 			const write = (line) => {
-				if (cancelledBy) return;
+				if (cancelledBy || failed) return;
 				let event;
 				try {
 					event = JSON.parse(line);
@@ -390,7 +394,12 @@ async function streamProvider(command, args, cwd, files, minutes) {
 					event = { raw: line };
 				}
 				const entry = JSON.stringify({ ms: Date.now() - started, event }) + '\n';
-				writes = writes.then(() => transcript.write(entry));
+				writes = writes
+					.then(() => transcript.appendFile(entry))
+					.catch((error) => {
+						failed ??= error;
+						stopGroup();
+					});
 			};
 			child.stdout.setEncoding('utf8');
 			child.stdout.on('data', (chunk) => {
@@ -420,7 +429,8 @@ async function streamProvider(command, args, cwd, files, minutes) {
 				release();
 				if (pending.trim()) write(pending);
 				await writes;
-				resolve({ code, signal, timedOut, elapsedMs: Date.now() - started });
+				if (failed) reject(failed);
+				else resolve({ code, signal, timedOut, elapsedMs: Date.now() - started });
 			});
 		});
 	} finally {
@@ -587,13 +597,11 @@ function measure(steps, recipes) {
 	const commands = steps
 		.filter((step) => step.kind === 'command')
 		.map((step) => ({ ...step, segments: shellSegments(step.text) }));
+	// One entry per matching command, timed by the tool call that ran it.
 	const ran = (pattern) =>
-		commands
-			.map((step) => ({
-				step,
-				matched: step.segments.map(({ command }) => command).filter((command) => pattern.test(command))
-			}))
-			.filter(({ matched }) => matched.length);
+		commands.flatMap((step) =>
+			step.segments.filter(({ command }) => pattern.test(command)).map(({ command }) => ({ step, command }))
+		);
 	const opened = [
 		...steps.filter((step) => step.tool === 'Read').map((step) => step.text),
 		...commands
@@ -619,13 +627,13 @@ function measure(steps, recipes) {
 				}
 			])
 		),
-		checkCommands: ran(checkCommand).map(({ step, matched }) => ({
+		checkCommands: ran(checkCommand).map(({ step, command }) => ({
 			minute: minutesOf(step.startMs),
-			seconds: seconds(step),
-			command: matched.join('; ').slice(0, 200)
+			callSeconds: seconds(step),
+			command: command.slice(0, 200)
 		})),
-		networkLookups: ran(/^(?:gh|curl|wget)\b|^git (?:clone|fetch|pull|ls-remote)\b/).map(({ matched }) =>
-			matched.join('; ').slice(0, 200)
+		networkLookups: ran(/^(?:gh|curl|wget)\b|^git (?:clone|fetch|pull|ls-remote)\b/).map(({ command }) =>
+			command.slice(0, 200)
 		),
 		slowest: steps
 			.filter((step) => step.endMs !== null)
@@ -705,12 +713,12 @@ async function attempt(runId, values) {
 		const session = provider === 'claude' ? claudeSession : parsed.session;
 		const workerFailures = await stopWorkerSessions(candidate);
 		if (interrupted) throw new Cancelled(interrupted);
-
 		const [root] = (await syntheticGit(candidate, ['rev-list', '--max-parents=0', 'HEAD'])).split('\n');
 		const baseline = await syntheticGit(candidate, ['show', `${root}:${experiment.probe.file}`]);
 		const expected = baseline.split('\n').find((line) => line.startsWith(experiment.probe.line)) ?? null;
 		let reply = '';
 		let probeTools = 0;
+		if (interrupted) throw new Cancelled(interrupted);
 		if (session) {
 			await streamProvider(
 				provider,
@@ -749,6 +757,7 @@ async function attempt(runId, values) {
 			workerCleanup: workerFailures,
 			transcript: files('transcript').transcript
 		};
+		if (interrupted) throw new Cancelled(interrupted);
 		await settled(entry);
 		const problems = [
 			result.timedOut && `stopped at the ${experiment.minutes} minute limit`,
@@ -806,7 +815,8 @@ async function compare(name) {
 						elapsedMinutes: tried.elapsedMinutes,
 						timedOut: tried.timedOut,
 						exit: tried.exit,
-						guidanceLoaded: tried.guidanceProbe.loaded,
+						cancelled: tried.cancelled ?? null,
+						guidanceLoaded: tried.guidanceProbe?.loaded ?? null,
 						planMinute: measures.planMinute,
 						launchMinute: measures.launchMinute,
 						driveCommands: measures.driveCommands,

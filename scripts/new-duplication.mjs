@@ -16,8 +16,8 @@ with or without findings, and 1 when it could not run.
 
 How it compares
   jscpd scans src/ in the working tree and in the merge base of <base-ref> and HEAD, with the
-  same options. A clone is new when the base has no clone with the same two files and the same
-  text, so shifted line numbers stay quiet. Staged, unstaged and untracked files count.
+  same options. A clone is new when one of its two files did not already hold that text in a
+  base clone, so shifted line numbers and removing one of several copies stay quiet. Staged, unstaged and untracked files count.
   Untracked files that .gitignore excludes do not. Nothing is uploaded.
 
 Scope and precision
@@ -30,7 +30,8 @@ Scope and precision
 
 Limits
   Misses copies with renamed identifiers (--ignore-identifiers was too noisy here), copies
-  under 60 tokens, and the same rule written a different way. An existing clone is reported
+  under 60 tokens, another copy inside a file that already held one, and the same rule written
+  a different way. An existing clone is reported
   again if you edit inside it or move one of its files.`;
 
 const require = createRequire(import.meta.url);
@@ -59,18 +60,13 @@ function clones(tree, output) {
 	return report.duplicates.filter((clone) => clone.format === 'typescript');
 }
 
-function key(clone) {
-	return JSON.stringify([...[clone.firstFile.name, clone.secondFile.name].sort(), clone.fragment]);
+function occurrences(clone) {
+	return [clone.firstFile, clone.secondFile].map((file) => JSON.stringify([file.name, clone.fragment]));
 }
 
 function newClones(candidate, base) {
-	const unmatched = new Map();
-	for (const clone of base) unmatched.set(key(clone), (unmatched.get(key(clone)) ?? 0) + 1);
-	return candidate.filter((clone) => {
-		const remaining = unmatched.get(key(clone)) ?? 0;
-		unmatched.set(key(clone), remaining - 1);
-		return remaining <= 0;
-	});
+	const known = new Set(base.flatMap(occurrences));
+	return candidate.filter((clone) => occurrences(clone).some((occurrence) => !known.has(occurrence)));
 }
 
 function location(file) {

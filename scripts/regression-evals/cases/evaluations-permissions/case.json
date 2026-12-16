@@ -1,0 +1,11 @@
+{
+	"id": "evaluations-permissions",
+	"title": "Evaluations edit rules after the shared rule refactor",
+	"status": "blocked",
+	"blockedReason": "No failing pre-fix control. Every test the fix added or changed passes on the pre-fix revision (72 of 72), and the PR describes a behavior-preserving refactor. There is no observable regression to hand a worker.",
+	"base": "bed93b68a9691ef97f9b5c638cc82cb327b67286",
+	"fix": "053cb0a4a26080f76d2999b461fe506bb3ed1a2d",
+	"prompt": null,
+	"checks": [],
+	"replay": { "recipes": ["evals-rating-scheme"], "scenarios": [] }
+}

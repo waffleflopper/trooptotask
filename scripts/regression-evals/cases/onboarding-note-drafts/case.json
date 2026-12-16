@@ -1,0 +1,27 @@
+{
+	"id": "onboarding-note-drafts",
+	"title": "Each onboarding packet step keeps its own unsaved note",
+	"status": "ready",
+	"base": "4502c6a3cee1bceab50df7eda5eca9f77d29c333",
+	"fix": "bed93b68a9691ef97f9b5c638cc82cb327b67286",
+	"prompt": "prompt.md",
+	"checks": [
+		{
+			"id": "per-step-note-drafts",
+			"kind": "vitest",
+			"file": "src/features/onboarding/components/OnboardingActiveView.svelte.test.ts",
+			"testNamePattern": "onboarding packet step notes"
+		},
+		{
+			"id": "close-guard-after-save",
+			"kind": "vitest",
+			"source": "close-guard.svelte.eval.ts",
+			"file": "src/features/onboarding/components/OnboardingActiveView.closeGuard.svelte.test.ts",
+			"testNamePattern": "onboarding close packet guard"
+		}
+	],
+	"replay": {
+		"recipes": ["onboarding-packets"],
+		"scenarios": []
+	}
+}

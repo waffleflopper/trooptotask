@@ -1,0 +1,17 @@
+{
+	"id": "training-saved-filters",
+	"title": "Training opens after a saved Group or view is deleted",
+	"status": "ready",
+	"base": "0e469b25b2a5fbcfb69bdbf3065367c138dffb24",
+	"fix": "f8705bd8f8b990b286088c5664009781ce0cd257",
+	"prompt": "prompt.md",
+	"checks": [
+		{
+			"id": "matrix-opens-and-forgets-selection",
+			"kind": "vitest",
+			"file": "src/features/training/components/TrainingPageView.test.ts",
+			"testNamePattern": "opens the matrix and forgets a saved"
+		}
+	],
+	"replay": { "recipes": ["shell-preferences"], "scenarios": ["deleted-selection"] }
+}

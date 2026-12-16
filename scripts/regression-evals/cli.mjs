@@ -456,7 +456,8 @@ function codexSteps(lines) {
 }
 
 const minutesOf = (ms) => (ms === null || ms === undefined ? null : Math.round(ms / 6000) / 10);
-const checkCommand = /npm run (gate|build|check|lint|test)|vitest|playwright|svelte-check|verify:app/;
+const checkCommand =
+	/\bnpm run (--silent )?(gate|build|check|lint|test|knip|verify:app)\b|\bnpx (vitest|playwright|svelte-check)\b/;
 
 function measure(steps, recipes) {
 	const commands = steps.filter((step) => step.kind === 'command');

@@ -49,7 +49,8 @@ against each other.
 
 `attempt` records these from the provider's JSON stream, separately from the score:
 
-- `planMinute` and `launchMinute`: when the planner and a verification worker were first started.
+- `planMinute` and `launchMinute`: the start of the first tool call that ran the planner, and of the first that
+  launched a verification worker. Transcripts carry no subprocess times, so two commands in one call have no known order.
 - `journeys.onboarding-packets`: whether a tool output listed the recipe and whether the agent opened it.
 - `driveCommands`: commands that drove the app through the launcher or control helper.
 - `checkCommands`: each check, build or launcher command with its start minute and duration. Judge these by hand for

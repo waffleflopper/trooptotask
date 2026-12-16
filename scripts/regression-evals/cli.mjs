@@ -763,7 +763,8 @@ async function attempt(runId, values) {
 			result.timedOut && `stopped at the ${experiment.minutes} minute limit`,
 			!result.timedOut && result.code !== 0 && `the provider exited ${result.code ?? result.signal}`,
 			!loaded && 'the guidance probe did not quote the expected line without tools',
-			workerFailures.length && 'a verification worker would not stop'
+			workerFailures.length && 'a verification worker would not stop',
+			interrupted && `${interrupted} arrived while the attempt was being recorded`
 		].filter(Boolean);
 		return {
 			status: problems.length ? 'BLOCKED' : 'PASS',

@@ -184,6 +184,13 @@ describe('week periods', () => {
 		});
 	});
 
+	it('reads the days of a week that runs into the month after the focus month', () => {
+		expect(calendarViewCoverage(new Date(2026, 10, 30), 'week', '2026-11-30')).toEqual({
+			availability: { rangeStart: '2026-11-01', rangeEnd: '2026-12-06' },
+			assignments: { rangeStart: '2026-11-01', rangeEnd: '2026-12-06' }
+		});
+	});
+
 	it('reads the whole focus month of a week outside the loaded months', () => {
 		const november = calendarViewCoverage(new Date(2026, 10, 1), 'month', '2026-11-10');
 

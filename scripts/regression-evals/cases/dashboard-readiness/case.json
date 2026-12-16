@@ -1,0 +1,10 @@
+{
+	"id": "dashboard-readiness",
+	"title": "Dashboard Training readiness agrees with Training reports",
+	"status": "ready",
+	"base": "053cb0a4a26080f76d2999b461fe506bb3ed1a2d",
+	"fix": "8c710c265b8d413e4b9d1827042f356ac1cf2064",
+	"prompt": "prompt.md",
+	"checks": [{ "id": "dashboard-matches-training-reports", "kind": "live", "script": "live.mjs" }],
+	"replay": { "recipes": ["dashboard", "training-completions-reports"], "scenarios": [] }
+}

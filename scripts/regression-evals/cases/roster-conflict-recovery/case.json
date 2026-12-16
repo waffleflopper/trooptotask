@@ -1,0 +1,10 @@
+{
+	"id": "roster-conflict-recovery",
+	"title": "Duty roster conflicts stay blocked until fresh assignments load",
+	"status": "ready",
+	"base": "8c710c265b8d413e4b9d1827042f356ac1cf2064",
+	"fix": "0e469b25b2a5fbcfb69bdbf3065367c138dffb24",
+	"prompt": "prompt.md",
+	"checks": [{ "id": "dashboard-fill-keeps-recovery", "kind": "live", "script": "live.mjs" }],
+	"replay": { "recipes": ["calendar-assignments", "dashboard"], "scenarios": [] }
+}

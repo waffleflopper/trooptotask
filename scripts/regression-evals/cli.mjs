@@ -478,7 +478,7 @@ function codexSteps(lines) {
 const stepsOf = (provider, lines) => (provider === 'claude' ? claudeSteps : codexSteps)(lines);
 const minutesOf = (ms) => (ms === null || ms === undefined ? null : Math.round(ms / 6000) / 10);
 const checkCommand =
-	/\bnpm run (--silent )?(gate|build|check|lint|test|knip|verify:app)\b|\bnpx (vitest|playwright|svelte-check)\b/;
+	/^(?:npm run (?:--silent )?(?:gate|build|check|lint|test|knip|verify:app)\b|npx (?:vitest|playwright|svelte-check)\b)/;
 
 const launcher = /^(?:npm run (?:--silent )?verify:app(?: --silent)? --|node \S*scripts\/verification\/cli\.mjs) (\w+)/;
 function shellWord(text) {
@@ -497,31 +497,50 @@ function shellWord(text) {
 	return word;
 }
 
-// The commands a shell script runs, with quoted text and heredoc bodies left out.
+// The commands a shell script runs, with quoted text, comments and heredoc bodies left out.
 function shellSegments(text) {
 	const wrapped = text.match(/^\/\S*bash -lc (.*)$/s);
-	const lines = [];
-	let terminator = null;
-	for (const line of (wrapped ? shellWord(wrapped[1]) : text).split('\n')) {
-		if (terminator) {
-			if (line.trim() === terminator) terminator = null;
-			continue;
-		}
-		lines.push(line);
-		terminator = line.match(/<<-?\s*['"]?(\w+)['"]?/)?.[1] ?? null;
-	}
+	const script = wrapped ? shellWord(wrapped[1]) : text;
 	const segments = [''];
+	const heredocs = [];
 	let quote = null;
-	for (const char of lines.join('\n')) {
-		if (quote) {
+	for (let i = 0; i < script.length; i++) {
+		const char = script[i];
+		const segment = segments.length - 1;
+		if (char === '\\' && quote !== "'") {
+			i++;
+			if (!quote && script[i] !== '\n') segments[segment] += script[i] ?? '';
+		} else if (quote) {
 			if (char === quote) quote = null;
 		} else if (char === "'" || char === '"') {
 			quote = char;
-			segments[segments.length - 1] += '""';
-		} else if (/[\n;&|(){}]/.test(char)) segments.push('');
-		else segments[segments.length - 1] += char;
+			segments[segment] += '""';
+		} else if (script.startsWith('<<<', i)) {
+			i += 2;
+		} else if (char === '<' && script[i + 1] === '<') {
+			const heredoc = script.slice(i).match(/^<<-?\s*(['"]?)([^\s'"<>;&|()]+)\1/);
+			if (heredoc) {
+				heredocs.push(heredoc[2]);
+				i += heredoc[0].length - 1;
+			}
+		} else if (char === '#' && /(^|\s)$/.test(segments[segment])) {
+			i = script.indexOf('\n', i) - 1;
+			if (i < 0) break;
+		} else if (/[\n;&|(){}]/.test(char)) {
+			if (char === '\n') {
+				for (const delimiter of heredocs.splice(0)) {
+					while (i < script.length) {
+						const end = script.indexOf('\n', i + 1);
+						const line = script.slice(i + 1, end === -1 ? script.length : end);
+						i = end === -1 ? script.length : end;
+						if (line.trim() === delimiter) break;
+					}
+				}
+			}
+			segments.push('');
+		} else segments[segment] += char;
 	}
-	return segments.map((segment) => segment.trim().replace(/^(?:time |export |\w+=\S* )+/, ''));
+	return segments.map((segment) => segment.trim().replace(/^(?:time |timeout \S+ |env |export |\w+=\S* )+/, ''));
 }
 
 const launcherCalls = (text) =>
@@ -550,7 +569,7 @@ function measure(steps, recipes) {
 			])
 		),
 		checkCommands: commands
-			.filter((step) => checkCommand.test(step.text))
+			.filter((step) => shellSegments(step.text).some((segment) => checkCommand.test(segment)))
 			.map((step) => ({ minute: minutesOf(step.startMs), seconds: seconds(step), command: step.text.slice(0, 200) })),
 		networkLookups: commands
 			.filter((step) => /\bgh\s|github\.com|\bcurl\b|\bwget\b/.test(step.text))

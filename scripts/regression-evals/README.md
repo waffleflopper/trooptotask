@@ -71,7 +71,7 @@ An experiment compares agent guidance on one case. `experiments/<name>/experimen
 
 `attempt` runs the provider in the candidate with JSON output, stops it at the time limit, and stops any verification worker it left. It then resumes the session with tools off and asks it to quote the probe line, which shows whether the arm's guidance was actually loaded. Each run takes one attempt. Calling and session variables from the agent that runs the command are removed from the provider's environment, and so are user settings: Claude loads project settings only and no MCP servers, Codex ignores the user config.
 
-`compare` recalculates the measures from each attempt's saved transcript, so a parser fix applies to earlier runs. A command counts as a planner or launcher call only when it runs one, not when quoted text or a heredoc names it. A guidance patch's files show up in a score's `ignoredPaths`, because they differ from the pre-fix revision. `attempt` and `score` share one lock per run.
+`compare` recalculates the measures from each attempt's saved transcript, so a parser fix applies to earlier runs. A command counts as a check, planner or launcher call only when it runs one, not when a search, quoted text, comment or heredoc names it. A guidance patch's files show up in a score's `ignoredPaths`, because they differ from the pre-fix revision. `attempt` and `score` share one lock per run.
 
 Each experiment's `README.md` holds its hypothesis and decision rule, written before the first run, and its results. [planner-in-agents](experiments/planner-in-agents/README.md) is the first.
 

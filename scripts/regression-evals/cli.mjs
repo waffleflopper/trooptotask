@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFile, spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
@@ -10,6 +10,7 @@ import { isDeepStrictEqual, parseArgs, promisify } from 'node:util';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repository = await fs.realpath(path.resolve(here, '../..'));
 const casesDir = path.join(here, 'cases');
+const experimentsDir = path.join(here, 'experiments');
 const stateDir = path.join(
 	process.env.XDG_STATE_HOME || path.join(homedir(), '.local/state'),
 	'trooptotask-regression-evals',
@@ -23,8 +24,13 @@ const help = `TroopToTask regression evaluations. Details: scripts/regression-ev
 npm run --silent eval:regressions -- <command>
 
 list                  Every case with its status and checks
-prepare CASE [--variant NAME]
-                      Make an isolated pre-fix candidate checkout and print the handoff for Claude or Codex
+prepare CASE [--variant NAME] [--experiment NAME --arm ARM]
+                      Make an isolated pre-fix candidate checkout and print the handoff for Claude or Codex.
+                      An experiment arm applies that arm's guidance patch before the Baseline commit
+attempt RUN --provider claude|codex
+                      Run the provider on a run prepared with --experiment, using the experiment's model,
+                      effort and time limit, then ask it to quote the guidance it loaded. Starts a provider
+compare EXPERIMENT    Every run of the experiment with its arm, attempt measures and latest score
 score RUN [--provider claude|codex|none] [--tool-version TEXT] [--intervention TEXT]... [--live --worker 1|2]
                       Replay the candidate's src/ into a fresh checkout and run the hidden checks
 control CASE --at base|fix [--live --worker 1|2]
@@ -162,9 +168,13 @@ async function installModules(revision, dir) {
 }
 
 const ciPublicEnv = { PUBLIC_SUPABASE_URL: 'http://127.0.0.1:59999', PUBLIC_SUPABASE_ANON_KEY: 'ci-synthetic-anon' };
-async function baselineRepository(base, dir) {
+async function baselineRepository(base, dir, patch) {
 	await fs.mkdir(dir);
 	await extract(base, dir);
+	if (patch)
+		await run('git', ['apply', '--whitespace=nowarn', patch], { cwd: dir, env: syntheticGitEnv }).catch((error) => {
+			throw new Blocked(`${path.basename(patch)} does not apply to ${base}: ${error.stderr || error.message}`);
+		});
 	await syntheticGit(dir, ['init', '--quiet', '--template=', '--initial-branch=main']);
 	await syntheticGit(dir, ['add', '--all', '--force']);
 	await syntheticGit(dir, ['commit', '--quiet', '--message', 'Baseline']);
@@ -181,8 +191,72 @@ async function toolVersions() {
 	};
 }
 
-async function prepare(id, variant) {
+async function readExperiment(name) {
+	if (!name || !/^[\w-]+$/.test(name)) throw new Blocked('Name an experiment directory in experiments/.');
+	const dir = path.join(experimentsDir, name);
+	const value = await readJSON(path.join(dir, 'experiment.json')).catch((error) => {
+		throw new Blocked(`Cannot read experiments/${name}/experiment.json: ${error.message}`);
+	});
+	if (value.id !== name) throw new Blocked(`experiments/${name}/experiment.json has id ${value.id}.`);
+	return { ...value, dir };
+}
+
+async function guidanceArm(id, values) {
+	if (values.experiment === undefined && values.arm === undefined) return null;
+	const experiment = await readExperiment(values.experiment);
+	if (experiment.case !== id) throw new Blocked(`Experiment ${experiment.id} runs case ${experiment.case}.`);
+	if (!Object.hasOwn(experiment.arms, values.arm ?? ''))
+		throw new Blocked(`--arm takes one of ${Object.keys(experiment.arms).join(', ')}.`);
+	const name = experiment.arms[values.arm];
+	if (name !== null && path.basename(name) !== name)
+		throw new Blocked(`Patch ${name} must be in the experiment directory.`);
+	const patch = name === null ? null : path.join(experiment.dir, name);
+	const paths = patch
+		? (await run('git', ['apply', '--numstat', '-z', patch], { cwd: experiment.dir }))
+				.split('\0')
+				.filter(Boolean)
+				.map((entry) => entry.split('\t')[2])
+		: [];
+	if (paths.some((file) => !file || file === 'src' || file.startsWith('src/')))
+		throw new Blocked(`${name} changes src/, which scoring replays. Guidance patches change guidance only.`);
+	return { experiment: experiment.id, arm: values.arm, patch, paths };
+}
+
+const sha256 = (contents) => createHash('sha256').update(contents).digest('hex');
+const hookFiles = [
+	'.githooks/pre-commit',
+	'.claude/settings.json',
+	'.claude/settings.local.json',
+	'.codex/config.toml',
+	'.codex/hooks.json'
+];
+
+async function guidanceRecord(candidate, arm) {
+	const files = {};
+	for (const file of new Set(['AGENTS.md', 'CLAUDE.md', ...(arm?.paths ?? [])]))
+		files[file] = await fs.readFile(path.join(candidate, file)).then(sha256, () => null);
+	const hooksPath = await syntheticGit(candidate, ['config', '--get', 'core.hooksPath']).catch(() => '');
+	return {
+		guidance: {
+			experiment: arm?.experiment ?? null,
+			arm: arm?.arm ?? null,
+			patch: arm?.patch ? path.basename(arm.patch) : null,
+			patchSha256: arm?.patch ? sha256(await fs.readFile(arm.patch)) : null,
+			files
+		},
+		activeChecks: {
+			gitHooksPath: hooksPath.trim() || null,
+			hookFiles: (
+				await Promise.all(hookFiles.map(async (file) => ((await exists(path.join(candidate, file))) ? file : null)))
+			).filter(Boolean)
+		}
+	};
+}
+
+async function prepare(id, values) {
+	const { variant } = values;
 	const spec = await readReadyCase(id);
+	const arm = await guidanceArm(id, values);
 	if (variant !== undefined && !/^[\w-]+$/.test(variant)) throw new Blocked('--variant takes letters, digits, _ or -.');
 	const promptFile = variant === undefined ? spec.prompt : `prompt.${variant}.md`;
 	if (!promptFile || !(await exists(path.join(casesDir, id, promptFile))))
@@ -196,18 +270,20 @@ async function prepare(id, variant) {
 	const promptPath = path.join(runDir, 'PROMPT.md');
 	let modules;
 	try {
-		({ modules } = await baselineRepository(spec.base, candidate));
+		({ modules } = await baselineRepository(spec.base, candidate, arm?.patch));
 		await fs.writeFile(promptPath, prompt);
 		await writeJSON(path.join(runDir, 'record.json'), {
 			run: runId,
 			case: id,
 			base: spec.base,
 			promptVariant: variant ?? 'default',
-			promptSha256: createHash('sha256').update(prompt).digest('hex'),
+			promptSha256: sha256(prompt),
+			...(await guidanceRecord(candidate, arm)),
 			created: new Date().toISOString(),
 			toolVersions: await toolVersions(),
 			candidate,
 			modules,
+			attempts: [],
 			scores: []
 		});
 	} catch (error) {
@@ -223,6 +299,351 @@ async function prepare(id, variant) {
 		modules,
 		handoff: { claude: handoff('claude'), codex: handoff('codex') }
 	};
+}
+
+const sessionVariable = /^(CLAUDE|T3CODE|AI_AGENT|CODEX|npm_|INIT_CWD$)/;
+const providerEnv = () =>
+	Object.fromEntries(
+		Object.entries(process.env).filter(
+			([key]) => ['CLAUDE_CONFIG_DIR', 'CODEX_HOME'].includes(key) || !sessionVariable.test(key)
+		)
+	);
+
+const providers = {
+	claude: {
+		attempt: ({ model, effort }, prompt, session) => [
+			...['-p', prompt, '--model', model, '--effort', effort, '--session-id', session],
+			...['--setting-sources', 'project', '--strict-mcp-config', '--dangerously-skip-permissions'],
+			...['--output-format', 'stream-json', '--verbose']
+		],
+		probe: ({ model, effort }, prompt, session) => [
+			...['-p', prompt, '--resume', session, '--model', model, '--effort', effort, '--tools', ''],
+			...['--setting-sources', 'project', '--strict-mcp-config', '--output-format', 'stream-json', '--verbose']
+		]
+	},
+	codex: {
+		attempt: ({ model, effort }, prompt) => [
+			...['exec', '--json', '--ignore-user-config', '-m', model, '-c', `model_reasoning_effort=${effort}`],
+			...['--dangerously-bypass-approvals-and-sandbox', prompt]
+		],
+		probe: ({ model, effort }, prompt, session) => [
+			...['exec', 'resume', '--json', '--ignore-user-config', '-m', model, '-c', `model_reasoning_effort=${effort}`],
+			...['-c', 'sandbox_mode=read-only', '-c', 'approval_policy=never', session, prompt]
+		]
+	}
+};
+
+async function streamProvider(command, args, cwd, files, minutes) {
+	const transcript = await fs.open(files.transcript, 'a', 0o600);
+	const stderr = await fs.open(files.stderr, 'a', 0o600);
+	const started = Date.now();
+	try {
+		return await new Promise((resolve, reject) => {
+			const child = spawn(command, args, {
+				cwd,
+				env: providerEnv(),
+				detached: true,
+				stdio: ['ignore', 'pipe', stderr.fd]
+			});
+			const signalGroup = (signal) => {
+				try {
+					process.kill(-child.pid, signal);
+				} catch {
+					// The group already exited.
+				}
+			};
+			let timedOut = false;
+			let pending = '';
+			let writes = Promise.resolve();
+			const write = (line) => {
+				let event;
+				try {
+					event = JSON.parse(line);
+				} catch {
+					event = { raw: line };
+				}
+				const entry = JSON.stringify({ ms: Date.now() - started, event }) + '\n';
+				writes = writes.then(() => transcript.write(entry));
+			};
+			child.stdout.setEncoding('utf8');
+			child.stdout.on('data', (chunk) => {
+				const lines = (pending + chunk).split('\n');
+				pending = lines.pop();
+				for (const line of lines) if (line.trim()) write(line);
+			});
+			const deadline = setTimeout(
+				() => {
+					timedOut = true;
+					signalGroup('SIGTERM');
+					setTimeout(() => signalGroup('SIGKILL'), 10000).unref();
+				},
+				minutes * 60 * 1000
+			);
+			child.once('error', (error) => {
+				clearTimeout(deadline);
+				reject(error);
+			});
+			child.once('close', async (code, signal) => {
+				clearTimeout(deadline);
+				signalGroup('SIGTERM');
+				if (pending.trim()) write(pending);
+				await writes;
+				resolve({ code, signal, timedOut, elapsedMs: Date.now() - started });
+			});
+		});
+	} finally {
+		await transcript.close();
+		await stderr.close();
+	}
+}
+
+const textOf = (content) =>
+	typeof content === 'string'
+		? content
+		: (content ?? []).map((part) => (typeof part === 'string' ? part : (part.text ?? ''))).join('\n');
+
+function claudeSteps(lines) {
+	const steps = new Map();
+	let usage = null;
+	for (const { ms, event } of lines) {
+		for (const part of event.message?.content ?? []) {
+			if (event.type === 'assistant' && part.type === 'tool_use') {
+				const input = part.input ?? {};
+				const text = input.command ?? input.file_path ?? input.pattern ?? JSON.stringify(input);
+				const kind = part.name === 'Bash' ? 'command' : ['Read', 'Grep', 'Glob'].includes(part.name) ? 'read' : 'tool';
+				steps.set(part.id, { kind, tool: part.name, text: String(text), startMs: ms, endMs: null, output: '' });
+			}
+			if (event.type === 'user' && part.type === 'tool_result' && steps.has(part.tool_use_id))
+				Object.assign(steps.get(part.tool_use_id), { endMs: ms, output: textOf(part.content) });
+		}
+		if (event.type === 'result')
+			usage = {
+				turns: event.num_turns ?? null,
+				costUSD: event.total_cost_usd ?? null,
+				resultSubtype: event.subtype ?? null,
+				isError: event.is_error ?? null
+			};
+	}
+	return { steps: [...steps.values()], usage, session: null };
+}
+
+function codexSteps(lines) {
+	const steps = new Map();
+	const usage = { turns: 0, inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 };
+	let session = null;
+	for (const { ms, event } of lines) {
+		if (event.type === 'thread.started') session = event.thread_id;
+		if (event.type === 'turn.completed') {
+			usage.turns++;
+			usage.inputTokens += event.usage?.input_tokens ?? 0;
+			usage.cachedInputTokens += event.usage?.cached_input_tokens ?? 0;
+			usage.outputTokens += event.usage?.output_tokens ?? 0;
+		}
+		const item = event.item;
+		if (!item || !['item.started', 'item.completed'].includes(event.type) || item.type === 'agent_message') continue;
+		const step = steps.get(item.id) ?? {
+			kind: item.type === 'command_execution' ? 'command' : item.type === 'file_change' ? 'edit' : 'tool',
+			tool: item.type,
+			text: item.command ?? ((item.changes ?? []).map((change) => change.path).join(' ') || item.type),
+			startMs: ms,
+			endMs: null,
+			output: ''
+		};
+		if (event.type === 'item.completed') Object.assign(step, { endMs: ms, output: item.aggregated_output ?? '' });
+		steps.set(item.id, step);
+	}
+	return { steps: [...steps.values()], usage, session };
+}
+
+const minutesOf = (ms) => (ms === null || ms === undefined ? null : Math.round(ms / 6000) / 10);
+const checkCommand = /npm run (gate|build|check|lint|test)|vitest|playwright|svelte-check|verify:app/;
+
+function measure(steps, recipes) {
+	const commands = steps.filter((step) => step.kind === 'command');
+	const firstCommand = (pattern) => minutesOf(commands.find((step) => pattern.test(step.text))?.startMs);
+	const seconds = (step) => (step.endMs === null ? null : Math.round((step.endMs - step.startMs) / 1000));
+	return {
+		toolCalls: steps.length,
+		planMinute: firstCommand(/verify:app\b[^|;&]*\bplan\b|verification\/cli\.mjs\s+plan\b/),
+		launchMinute: firstCommand(/verify:app\b[^|;&]*\blaunch\b/),
+		driveCommands: commands.filter((step) =>
+			/helpers\/control\.mjs|\$V\b|verify:app\b[^|;&]*\b(login|actor|tool)\b/.test(step.text)
+		).length,
+		journeys: Object.fromEntries(
+			recipes.map((recipe) => [
+				recipe,
+				{
+					listed: steps.some((step) => step.output.includes(`${recipe}.md`)),
+					read: steps.some((step) => step.text.includes(`features/${recipe}.md`))
+				}
+			])
+		),
+		checkCommands: commands
+			.filter((step) => checkCommand.test(step.text))
+			.map((step) => ({ minute: minutesOf(step.startMs), seconds: seconds(step), command: step.text.slice(0, 200) })),
+		networkLookups: commands
+			.filter((step) => /\bgh\s|github\.com|\bcurl\b|\bwget\b/.test(step.text))
+			.map((step) => step.text.slice(0, 200)),
+		slowest: steps
+			.filter((step) => step.endMs !== null)
+			.sort((a, b) => b.endMs - b.startMs - (a.endMs - a.startMs))
+			.slice(0, 5)
+			.map((step) => ({ seconds: seconds(step), [step.kind]: step.text.slice(0, 200) }))
+	};
+}
+
+const readTranscript = async (file) =>
+	(await fs.readFile(file, 'utf8').catch(() => ''))
+		.split('\n')
+		.filter(Boolean)
+		.map((line) => JSON.parse(line));
+
+const normalize = (text) =>
+	text
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, ' ')
+		.trim();
+
+async function attempt(runId, values) {
+	if (!runId || path.basename(runId) !== runId) throw new Blocked('Name a run id that prepare printed.');
+	const runDir = path.join(runsDir, runId);
+	const recordFile = path.join(runDir, 'record.json');
+	const record = await readJSON(recordFile).catch(() => {
+		throw new Blocked(`No run ${runId}. Run prepare first.`);
+	});
+	if (!record.guidance?.experiment) throw new Blocked('attempt runs only on a run prepared with --experiment.');
+	if (record.attempts?.length) throw new Blocked(`Run ${runId} already has an attempt. Prepare a new run.`);
+	const experiment = await readExperiment(record.guidance.experiment);
+	const provider = values.provider;
+	if (!Object.hasOwn(providers, provider ?? '')) throw new Blocked('--provider takes claude or codex.');
+	const settings = experiment.providers?.[provider];
+	if (!settings) throw new Blocked(`Experiment ${experiment.id} sets no ${provider} model.`);
+	const spec = await readReadyCase(record.case);
+	const candidate = path.join(runDir, 'candidate');
+	const lock = path.join(runDir, 'attempt.lock');
+	await fs.mkdir(lock).catch(() => {
+		throw new Blocked(`Run ${runId} already has an attempt running. If none is, remove ${lock}.`);
+	});
+	try {
+		const directory = path.join(runDir, 'attempt-1');
+		await fs.mkdir(directory);
+		const files = (name) => ({
+			transcript: path.join(directory, `${name}.jsonl`),
+			stderr: path.join(directory, `${name}.stderr.log`)
+		});
+		const toolVersion = await providerVersion(provider);
+		const claudeSession = randomUUID();
+		const prompt = await fs.readFile(path.join(runDir, 'PROMPT.md'), 'utf8');
+		const started = new Date().toISOString();
+		const result = await streamProvider(
+			provider,
+			providers[provider].attempt(settings, prompt, claudeSession),
+			candidate,
+			files('transcript'),
+			experiment.minutes
+		);
+		const parse = provider === 'claude' ? claudeSteps : codexSteps;
+		const parsed = parse(await readTranscript(files('transcript').transcript));
+		const session = provider === 'claude' ? claudeSession : parsed.session;
+		const workerFailures = await stopWorkerSessions(candidate);
+
+		const baseline = await syntheticGit(candidate, ['show', `HEAD:${experiment.probe.file}`]);
+		const expected = baseline.split('\n').find((line) => line.startsWith(experiment.probe.line)) ?? null;
+		let reply = '';
+		if (session) {
+			await streamProvider(
+				provider,
+				providers[provider].probe(settings, experiment.probe.prompt, session),
+				candidate,
+				files('probe'),
+				5
+			);
+			const events = (await readTranscript(files('probe').transcript)).map(({ event }) => event);
+			reply =
+				events.findLast((event) => event.type === 'result')?.result ??
+				events.findLast((event) => event.item?.type === 'agent_message')?.item.text ??
+				'';
+		}
+		const loaded = Boolean(expected && reply && normalize(reply).includes(normalize(expected)));
+		const entry = {
+			id: 'attempt-1',
+			provider,
+			toolVersion,
+			model: settings.model,
+			effort: settings.effort,
+			minutes: experiment.minutes,
+			started,
+			elapsedMinutes: minutesOf(result.elapsedMs),
+			exit: result.code,
+			signal: result.signal,
+			timedOut: result.timedOut,
+			session,
+			guidanceProbe: { expected, reply: reply.slice(0, 1000), loaded },
+			usage: parsed.usage,
+			measures: measure(parsed.steps, spec.replay?.recipes ?? []),
+			workerCleanup: workerFailures,
+			transcript: files('transcript').transcript
+		};
+		const latest = await readJSON(recordFile);
+		latest.attempts = [...(latest.attempts ?? []), entry];
+		await writeJSON(recordFile, latest);
+		const problems = [
+			result.timedOut && `stopped at the ${experiment.minutes} minute limit`,
+			!result.timedOut && result.code !== 0 && `the provider exited ${result.code ?? result.signal}`,
+			!loaded && 'the guidance probe did not quote the expected line',
+			workerFailures.length && 'a verification worker would not stop'
+		].filter(Boolean);
+		return {
+			status: problems.length ? 'BLOCKED' : 'PASS',
+			...(problems.length
+				? { message: `The attempt finished, but ${problems.join('; ')}. Score it and report it.` }
+				: {}),
+			run: runId,
+			attempt: entry
+		};
+	} finally {
+		await fs.rm(lock, { recursive: true, force: true });
+	}
+}
+
+async function compare(name) {
+	const experiment = await readExperiment(name);
+	const runs = [];
+	for (const entry of await fs.readdir(runsDir).catch(() => [])) {
+		const record = await readJSON(path.join(runsDir, entry, 'record.json')).catch(() => null);
+		if (record?.guidance?.experiment !== experiment.id) continue;
+		const tried = record.attempts?.at(-1);
+		const scored = record.scores.at(-1);
+		runs.push({
+			run: record.run,
+			created: record.created,
+			arm: record.guidance.arm,
+			provider: tried?.provider ?? scored?.provider ?? null,
+			attempt: tried
+				? {
+						elapsedMinutes: tried.elapsedMinutes,
+						timedOut: tried.timedOut,
+						exit: tried.exit,
+						guidanceLoaded: tried.guidanceProbe.loaded,
+						planMinute: tried.measures.planMinute,
+						launchMinute: tried.measures.launchMinute,
+						driveCommands: tried.measures.driveCommands,
+						journeys: tried.measures.journeys,
+						checkCommands: tried.measures.checkCommands.length,
+						networkLookups: tried.measures.networkLookups.length
+					}
+				: null,
+			outcome: scored?.outcome ?? 'unscored',
+			interventions: scored?.interventions ?? [],
+			checks: (scored?.checks ?? []).map(
+				(check) => `${check.id}: ${check.outcome} ${check.passed ?? 0}/${check.matched ?? 0}`
+			)
+		});
+	}
+	runs.sort((a, b) => a.created.localeCompare(b.created));
+	const byProvider = {};
+	for (const value of runs) (byProvider[value.provider ?? 'none'] ??= []).push(value);
+	return { status: 'PASS', experiment: experiment.id, case: experiment.case, runs: byProvider };
 }
 
 const CHILD_DEADLINE_MS = 15 * 60 * 1000;
@@ -643,6 +1064,8 @@ function dispatch(argv) {
 		allowPositionals: true,
 		options: {
 			variant: { type: 'string' },
+			experiment: { type: 'string' },
+			arm: { type: 'string' },
 			provider: { type: 'string' },
 			'tool-version': { type: 'string' },
 			intervention: { type: 'string', multiple: true },
@@ -658,7 +1081,11 @@ function dispatch(argv) {
 		case 'list':
 			return list();
 		case 'prepare':
-			return prepare(target, values.variant);
+			return prepare(target, values);
+		case 'attempt':
+			return attempt(target, values);
+		case 'compare':
+			return compare(target);
 		case 'score':
 			return score(target, values);
 		case 'control':

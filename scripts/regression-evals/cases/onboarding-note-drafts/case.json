@@ -11,7 +11,17 @@
 			"kind": "vitest",
 			"file": "src/features/onboarding/components/OnboardingActiveView.svelte.test.ts",
 			"testNamePattern": "onboarding packet step notes"
+		},
+		{
+			"id": "close-guard-after-save",
+			"kind": "vitest",
+			"source": "close-guard.svelte.eval.ts",
+			"file": "src/features/onboarding/components/OnboardingActiveView.closeGuard.svelte.test.ts",
+			"testNamePattern": "onboarding close packet guard"
 		}
 	],
-	"replay": { "recipes": ["onboarding-packets"], "scenarios": [] }
+	"replay": {
+		"recipes": ["onboarding-packets"],
+		"scenarios": []
+	}
 }

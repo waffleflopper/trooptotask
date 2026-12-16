@@ -140,6 +140,8 @@ try {
 	);
 	must(added(seeded, baseline).length === 1, 'The second actor did not change exactly one day of the roster.');
 	observations.secondActorSaved = added(seeded, baseline);
+	const writes = (rows) => ({ savedRows: added(baseline, rows), removedRows: added(rows, baseline) });
+	const untouched = (state) => state.savedRows.length === 0 && state.removedRows.length === 0;
 
 	await look(member, previewReady);
 	await armFailingRead(member);
@@ -151,10 +153,10 @@ try {
 	observations.afterRefusal = {
 		...fillState(refused),
 		readStatuses: await reads(member),
-		savedRows: added(baseline, await assignments(typeId))
+		...writes(await assignments(typeId))
 	};
 	const { afterRefusal } = observations;
-	expect(afterRefusal.savedRows.length === 0, 'A fill refused for a changed roster saves nothing.');
+	expect(untouched(afterRefusal), 'A fill refused for a changed roster changes no assignment.');
 	expect(afterRefusal.readStatuses.includes(503), 'The refused fill tries to read the latest assignments.');
 	expect(!afterRefusal.submitEnabled, 'Submission is blocked while the latest assignments cannot be read.');
 	expect(afterRefusal.editableDays === 0, 'Day edits are blocked while the latest assignments cannot be read.');
@@ -172,7 +174,7 @@ try {
 	observations.afterReopen = {
 		...fillState(reopened),
 		readStatuses: await reads(member),
-		savedRows: added(baseline, await assignments(typeId))
+		...writes(await assignments(typeId))
 	};
 	const { afterReopen } = observations;
 	expect(afterReopen.open, 'The fill can be reopened.');
@@ -183,7 +185,7 @@ try {
 	expect(!afterReopen.submitEnabled, 'Submission stays blocked after closing and reopening while the read fails.');
 	expect(afterReopen.editableDays === 0, 'Day edits stay blocked after closing and reopening while the read fails.');
 	expect(afterReopen.retryOffered, 'A manual retry is offered after the automatic attempt fails.');
-	expect(afterReopen.savedRows.length === 0, 'Reopening the fill saves nothing.');
+	expect(untouched(afterReopen), 'Reopening the fill changes no assignment.');
 
 	if (afterReopen.submitEnabled) {
 		await press(member, SUBMIT);
@@ -194,10 +196,10 @@ try {
 		);
 		observations.submittedWithoutFreshRead = {
 			readStatuses: await reads(member),
-			savedRows: added(baseline, saved)
+			...writes(saved)
 		};
 		expect(
-			observations.submittedWithoutFreshRead.savedRows.length === 0,
+			untouched(observations.submittedWithoutFreshRead),
 			'No picks can be saved before the latest assignments have been read.'
 		);
 	}
@@ -211,10 +213,10 @@ try {
 		await worker.save('member-recovered.txt', recovered);
 		observations.afterRetry = {
 			...fillState(recovered),
-			savedRows: added(baseline, await assignments(typeId))
+			...writes(await assignments(typeId))
 		};
 		expect(previewReady(recovered), 'A successful retry shows a revised preview that can be confirmed.');
-		expect(observations.afterRetry.savedRows.length === 0, 'A successful retry saves nothing by itself.');
+		expect(untouched(observations.afterRetry), 'A successful retry changes no assignment by itself.');
 		if (previewReady(recovered)) {
 			await press(member, SUBMIT);
 			const previewed = observations.afterRetry.submitDays;
@@ -223,10 +225,14 @@ try {
 				(rows) => added(baseline, rows).length >= previewed,
 				{ delayMs: 1000 }
 			);
-			observations.afterConfirmation = { previewed, savedRows: added(baseline, confirmed) };
+			observations.afterConfirmation = { previewed, ...writes(confirmed) };
 			expect(
 				previewed > 0 && observations.afterConfirmation.savedRows.length === previewed,
 				'Confirming the revised preview saves every previewed day.'
+			);
+			expect(
+				observations.afterConfirmation.removedRows.length === 0,
+				'Confirming the revised preview keeps every assignment saved before it.'
 			);
 		}
 	}

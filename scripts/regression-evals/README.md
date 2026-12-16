@@ -35,7 +35,7 @@ Live checks start the real app. They run only with `--live --worker 1` or `--liv
 
 Each case is a directory in `cases/`. `case.json` holds the revisions and the checks. `prompt.md` is the only file the agent is given. Everything else in the directory is for the evaluator.
 
-A `vitest` check names a test file and a test name pattern. The file is read from git at the fix revision. The check passes when at least one test matches and every matched test passes. Zero matched tests is blocked. Vitest gets 15 minutes and is then killed, and the check is blocked.
+A `vitest` check names a test file and a test name pattern. The file is read from git at the fix revision, or from the case directory when the check names a `source`. A `source` test covers behavior the historical tests left out, and its name does not end in `.test.ts`, so product CI never runs it. The check passes when at least one test matches and every matched test passes. Zero matched tests is blocked. Vitest gets 15 minutes and is then killed, and the check is blocked.
 
 A `live` check names a Node script in the case directory. It is called with `--checkout <dir> --worker <n> --evidence <dir>` and uses the same exit codes.
 
@@ -45,7 +45,7 @@ The candidate is a `git archive` of the pre-fix commit in a new repository with 
 
 `node_modules` is a reflink copy of this checkout's when the lockfiles match, and `npm ci` otherwise. Tool caches inside it are dropped, because they can hold source transformed from later revisions.
 
-Scoring never runs in the candidate. Each score builds a new pre-fix checkout and copies in only the candidate's `src/`. Test files and test support under `src/` are then put back to their pre-fix versions, and the hidden test files are written on top. Edits the agent made to tests, configs or scripts do not reach the checks. A symlink the agent left in `src/` cannot redirect a hidden test file. Changes outside `src/` are listed as `ignoredPaths`. They are found through a private index over the scoring repository, so git never runs in the candidate and changes the agent committed still count.
+Scoring never runs in the candidate. Each score builds a new pre-fix checkout and copies in only the candidate's `src/`. Test files and test support under `src/` are then put back to their pre-fix versions, test support the agent added is deleted, and the hidden test files are written on top. Edits the agent made to tests, configs or scripts do not reach the checks. A symlink the agent left in `src/` cannot redirect a hidden test file. Changes outside `src/` are listed as `ignoredPaths`. They are found through a private index over the scoring repository, so git never runs in the candidate and changes the agent committed still count.
 
 Live checks run before Vitest, so the app they build is the replayed source and nothing Vitest left behind.
 
@@ -90,17 +90,17 @@ ${XDG_STATE_HOME:-~/.local/state}/trooptotask-regression-evals/<hash of this che
     record.json
 ```
 
-Nothing is deleted automatically. `cleanup` removes only directories directly under `runs/` and `controls/`.
+Nothing is deleted automatically. `cleanup` removes only directories directly under `runs/` and `controls/`. It first stops any verification worker still running from a checkout inside them, including the agent's own, and keeps a directory whose worker will not stop. A live check stops its worker when it exits, even after a timeout.
 
 ## Cases
 
-| Case                       | Fix       | Check           | Pre-fix control                                     | Historical fix                      |
-| -------------------------- | --------- | --------------- | --------------------------------------------------- | ----------------------------------- |
-| `training-saved-filters`   | f8705bd8f | Vitest, 2 tests | fail, 0 of 2                                        | pass, 2 of 2                        |
-| `dashboard-readiness`      | 8c710c265 | live            | fail: Dashboard `0%` and `—`, Reports `40%`         | pass: `40%` on both for both roles  |
-| `roster-conflict-recovery` | 0e469b25b | live            | fail: reopened fill saves 6 days with no fresh read | pass: blocked until a read succeeds |
-| `onboarding-note-drafts`   | bed93b68a | Vitest, 4 tests | fail, 1 of 4                                        | pass, 4 of 4                        |
-| `evaluations-permissions`  | 053cb0a4a | none            | blocked: the fix changed no behavior                |                                     |
+| Case                       | Fix       | Check               | Pre-fix control                                     | Historical fix                      |
+| -------------------------- | --------- | ------------------- | --------------------------------------------------- | ----------------------------------- |
+| `training-saved-filters`   | f8705bd8f | Vitest, 2 tests     | fail, 0 of 2                                        | pass, 2 of 2                        |
+| `dashboard-readiness`      | 8c710c265 | live                | fail: Dashboard `0%` and `—`, Reports `40%`         | pass: `40%` on both for both roles  |
+| `roster-conflict-recovery` | 0e469b25b | live                | fail: reopened fill saves 6 days with no fresh read | pass: blocked until a read succeeds |
+| `onboarding-note-drafts`   | bed93b68a | Vitest, 4 + 1 tests | fail, 1 of 4 and 0 of 1                             | pass, 4 of 4 and 1 of 1             |
+| `evaluations-permissions`  | 053cb0a4a | none                | blocked: the fix changed no behavior                |                                     |
 
 Each case's `evaluator.md` gives the symptom, synthetic setup, roles, success and denial paths, evidence and cleanup.
 

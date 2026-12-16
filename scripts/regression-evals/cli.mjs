@@ -68,13 +68,20 @@ async function checkoutState() {
 
 async function changedContents() {
 	const tracked = await repoGit('diff', '--no-ext-diff', '--binary', 'HEAD');
+	const staged = await repoGit('diff', '--no-ext-diff', '--binary', '--cached');
 	const untracked = (await repoGit('ls-files', '-z', '--others', '--exclude-standard')).split('\0').filter(Boolean);
 	const hashes = untracked.length
-		? await run('git', ['--no-optional-locks', '-C', repository, 'hash-object', '--stdin-paths'], {
-				input: untracked.join('\n')
-			}).catch(() => 'unreadable')
+		? await new Promise((resolve) => {
+				const child = execFile(
+					'git',
+					['--no-optional-locks', '-C', repository, 'hash-object', '--stdin-paths'],
+					{ maxBuffer: 256 * 1024 * 1024 },
+					(error, stdout) => resolve(error ? 'unreadable' : stdout)
+				);
+				child.stdin.end(untracked.join('\n'));
+			})
 		: '';
-	return createHash('sha256').update(tracked).update('\0').update(hashes).digest('hex');
+	return createHash('sha256').update(tracked).update('\0').update(staged).update('\0').update(hashes).digest('hex');
 }
 
 async function readCase(id) {
@@ -241,11 +248,16 @@ async function logged(command, args, options, logFile) {
 	}
 }
 
-async function overlay(checkout, fix, file) {
+async function overlay(checkout, spec, check) {
+	const file = check.file;
 	const parts = file.split('/');
 	if (path.isAbsolute(file) || parts.some((part) => ['', '.', '..'].includes(part)))
 		throw new Blocked(`Check file ${file} is not a plain repository path.`);
-	const contents = await repoGit('show', `${fix}:${file}`);
+	if (check.source && path.basename(check.source) !== check.source)
+		throw new Blocked(`Check source ${check.source} must be a file in the case directory.`);
+	const contents = check.source
+		? await fs.readFile(path.join(casesDir, spec.id, check.source))
+		: await repoGit('show', `${spec.fix}:${file}`);
 	let current = checkout;
 	for (const [index, part] of parts.entries()) {
 		current = path.join(current, part);
@@ -258,6 +270,13 @@ async function overlay(checkout, fix, file) {
 }
 
 const harnessFile = /(\.(test|spec)\.[^/]+$)|(\.test-support\.[^/]+$)|(\/test-support\/)|(^src\/tests\/)/;
+async function dropAddedHarness(checkout) {
+	const added = (await syntheticGit(checkout, ['ls-files', '-z', '--others', '--', 'src']))
+		.split('\0')
+		.filter((file) => harnessFile.test(file));
+	for (const file of added) await fs.rm(path.join(checkout, file), { force: true });
+}
+
 async function restoreHarness(checkout) {
 	const files = (await syntheticGit(checkout, ['ls-files', '-z', '--', 'src']))
 		.split('\0')
@@ -298,6 +317,31 @@ async function vitestCheck(check, checkout, evidence, env) {
 	};
 }
 
+async function stopWorkerSessions(checkout, workers = ['1', '2']) {
+	const sessions = path.join(
+		homedir(),
+		'.local/state/trooptotask-verification',
+		createHash('sha256')
+			.update(await fs.realpath(checkout))
+			.digest('hex')
+			.slice(0, 16)
+	);
+	const failures = [];
+	for (const worker of workers) {
+		if (!(await exists(path.join(sessions, `worker-${worker}`)))) continue;
+		await run('npm', ['run', '--silent', 'verify:app', '--', 'cleanup', '--worker', worker], {
+			cwd: checkout,
+			timeout: 600_000
+		}).catch((error) =>
+			failures.push(
+				`worker ${worker}: ${`${error.stdout ?? ''}${error.stderr ?? ''}`.trim().slice(-300) || error.message}`
+			)
+		);
+	}
+	if (!failures.length) await fs.rmdir(sessions).catch(() => null);
+	return failures;
+}
+
 async function liveCheck(spec, check, checkout, evidence, worker) {
 	const directory = path.join(evidence, check.id);
 	await fs.mkdir(directory);
@@ -311,6 +355,13 @@ async function liveCheck(spec, check, checkout, evidence, worker) {
 		(error) => ({ code: typeof error.code === 'number' ? error.code : 2, stdout: error.stdout, stderr: error.stderr })
 	);
 	await fs.writeFile(log, `${stdout ?? ''}\n${stderr ?? ''}`, { mode: 0o600 });
+	const leftover = await stopWorkerSessions(checkout, [worker]);
+	if (leftover.length)
+		return {
+			outcome: 'blocked',
+			reason: `The live check left a worker running and it would not stop: ${leftover.join('; ')}`,
+			evidence: [directory, log]
+		};
 	const report = await Promise.resolve()
 		.then(() => JSON.parse(stdout))
 		.catch(() => null);
@@ -358,7 +409,7 @@ async function runChecks(spec, checkout, evidence, worker) {
 		HOME: process.env.HOME,
 		...ciPublicEnv
 	};
-	for (const check of spec.checks) if (check.kind === 'vitest') await overlay(checkout, spec.fix, check.file);
+	for (const check of spec.checks) if (check.kind === 'vitest') await overlay(checkout, spec, check);
 	const syncLog = path.join(evidence, 'svelte-kit-sync.log');
 	const synced = (await logged('npx', ['svelte-kit', 'sync'], { cwd: checkout, env }, syncLog)) === 0;
 	const evaluatorSources = await changedEvaluatorSources(checkout);
@@ -456,6 +507,7 @@ async function score(runId, values) {
 			verbatimSymlinks: true,
 			preserveTimestamps: true
 		});
+		await dropAddedHarness(checkout);
 		await restoreHarness(checkout);
 		const result = await runChecks(spec, checkout, evidence, worker);
 		const entry = {
@@ -467,8 +519,9 @@ async function score(runId, values) {
 			...changes,
 			...result
 		};
-		record.scores.push(entry);
-		await writeJSON(recordFile, record);
+		const latest = await readJSON(recordFile);
+		latest.scores.push(entry);
+		await writeJSON(recordFile, latest);
 		return { status: entry.outcome.toUpperCase(), run: runId, score: entry };
 	} finally {
 		await fs.rm(lock, { recursive: true, force: true });
@@ -561,8 +614,23 @@ async function cleanup(target, all) {
 			return resolved;
 		})
 	);
-	for (const entry of targets) await fs.rm(entry, { recursive: true });
-	return { status: 'PASS', removed: targets };
+	const removed = [];
+	const kept = [];
+	for (const entry of targets) {
+		const failures = [];
+		for (const name of await fs.readdir(entry)) {
+			const checkout = path.join(entry, name);
+			if (await exists(path.join(checkout, '.git'))) failures.push(...(await stopWorkerSessions(checkout)));
+		}
+		if (failures.length) kept.push({ directory: entry, failures });
+		else {
+			await fs.rm(entry, { recursive: true });
+			removed.push(entry);
+		}
+	}
+	if (kept.length)
+		return { status: 'BLOCKED', message: 'A verification worker in these directories would not stop.', removed, kept };
+	return { status: 'PASS', removed };
 }
 
 function dispatch(argv) {

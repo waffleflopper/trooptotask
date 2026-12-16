@@ -49,7 +49,9 @@ Scoring never runs in the candidate. Each score builds a new pre-fix checkout an
 
 Live checks run before Vitest, so the app they build is the replayed source and nothing Vitest left behind.
 
-Every command compares this checkout's HEAD, status, worktree list and stash list before and after. A difference is exit 2 and the output names the changed lines.
+A live check drives the app with the pre-fix revision's verification tooling, and that tooling imports a few files from `src/`, such as `src/lib/server/supabasePagination.server.ts` for row readback. If the candidate changed any file the tooling reaches, the live check is blocked for scoring by hand, because the candidate could otherwise shape the evidence. A live script must print a JSON report whose outcome matches its exit code, or the check is blocked. A pass whose cleanup failed is blocked too, and the report names what to clean up.
+
+Every command compares this checkout's HEAD, status, worktree list, stash list and a hash of every uncommitted change before and after. A difference is exit 2 and the output names the changed lines.
 
 ## Handing a run to Claude or Codex
 

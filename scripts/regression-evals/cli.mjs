@@ -56,13 +56,25 @@ const timestamp = () => new Date().toISOString().replace(/[-:.]/g, '');
 const shellQuote = (text) => `'${text.replaceAll("'", `'\\''`)}'`;
 
 async function checkoutState() {
-	const [head, status, worktrees, stashes] = await Promise.all([
+	const [head, status, worktrees, stashes, contents] = await Promise.all([
 		repoGit('rev-parse', 'HEAD'),
 		repoGit('status', '--porcelain=v1', '--untracked-files=all'),
 		repoGit('worktree', 'list', '--porcelain'),
-		repoGit('stash', 'list')
+		repoGit('stash', 'list'),
+		changedContents()
 	]);
-	return { head: head.trim(), status, worktrees, stashes };
+	return { head: head.trim(), status, worktrees, stashes, contents };
+}
+
+async function changedContents() {
+	const tracked = await repoGit('diff', '--no-ext-diff', '--binary', 'HEAD');
+	const untracked = (await repoGit('ls-files', '-z', '--others', '--exclude-standard')).split('\0').filter(Boolean);
+	const hashes = untracked.length
+		? await run('git', ['--no-optional-locks', '-C', repository, 'hash-object', '--stdin-paths'], {
+				input: untracked.join('\n')
+			}).catch(() => 'unreadable')
+		: '';
+	return createHash('sha256').update(tracked).update('\0').update(hashes).digest('hex');
 }
 
 async function readCase(id) {
@@ -291,7 +303,42 @@ async function liveCheck(spec, check, checkout, evidence, worker) {
 	const report = await Promise.resolve()
 		.then(() => JSON.parse(stdout))
 		.catch(() => null);
-	return { outcome: { 0: 'pass', 1: 'fail' }[code] ?? 'blocked', report, evidence: [directory, log] };
+	const outcome = { 0: 'pass', 1: 'fail' }[code] ?? 'blocked';
+	const evidenceFiles = [directory, log];
+	if (outcome !== 'blocked' && report?.outcome !== outcome)
+		return {
+			outcome: 'blocked',
+			reason: 'The live check exited without a matching JSON report.',
+			report,
+			evidence: evidenceFiles
+		};
+	return { outcome, report, evidence: evidenceFiles };
+}
+
+const toolingRoots = ['scripts/verification', '.agents/skills/verify-trooptotask/helpers'];
+const relativeImport = /(?:from|import\()\s*['"](\.{1,2}\/[^'"]+)['"]/g;
+async function changedEvaluatorSources(checkout) {
+	const queue = [];
+	for (const root of toolingRoots)
+		for (const name of await fs.readdir(path.join(checkout, root)).catch(() => []))
+			if (name.endsWith('.mjs')) queue.push(path.join(checkout, root, name));
+	const seen = new Set(queue);
+	const sources = new Set();
+	while (queue.length) {
+		const file = queue.pop();
+		const text = await fs.readFile(file, 'utf8').catch(() => '');
+		for (const [, specifier] of text.matchAll(relativeImport)) {
+			const target = path.resolve(path.dirname(file), specifier);
+			const relative = path.relative(checkout, target);
+			if (!relative.startsWith(`src${path.sep}`) || seen.has(target)) continue;
+			seen.add(target);
+			sources.add(relative);
+			queue.push(target);
+		}
+	}
+	if (!sources.size) return [];
+	const changed = await syntheticGit(checkout, ['diff', '--name-only', '-z', 'HEAD', '--', ...sources]);
+	return changed.split('\0').filter(Boolean);
 }
 
 async function runChecks(spec, checkout, evidence, worker) {
@@ -303,12 +350,18 @@ async function runChecks(spec, checkout, evidence, worker) {
 	for (const check of spec.checks) if (check.kind === 'vitest') await overlay(checkout, spec.fix, check.file);
 	const syncLog = path.join(evidence, 'svelte-kit-sync.log');
 	const synced = (await logged('npx', ['svelte-kit', 'sync'], { cwd: checkout, env }, syncLog)) === 0;
+	const evaluatorSources = await changedEvaluatorSources(checkout);
 	const checks = [];
 	const ordered = [...spec.checks].sort((a, b) => (a.kind === 'live' ? 0 : 1) - (b.kind === 'live' ? 0 : 1));
 	for (const check of ordered) {
 		let result;
-		if (check.kind === 'live')
-			result = worker ? await liveCheck(spec, check, checkout, evidence, worker) : { outcome: 'not-run' };
+		if (check.kind === 'live' && !worker) result = { outcome: 'not-run' };
+		else if (check.kind === 'live' && evaluatorSources.length)
+			result = {
+				outcome: 'blocked',
+				reason: `The candidate changed source the live check's own tooling imports: ${evaluatorSources.join(', ')}. Score it by hand.`
+			};
+		else if (check.kind === 'live') result = await liveCheck(spec, check, checkout, evidence, worker);
 		else if (check.kind !== 'vitest') result = { outcome: 'blocked', reason: `Unknown check kind ${check.kind}.` };
 		else if (!synced) result = { outcome: 'blocked', reason: 'svelte-kit sync failed.', evidence: [syncLog] };
 		else result = await vitestCheck(check, checkout, evidence, env);
@@ -366,6 +419,8 @@ async function score(runId, values) {
 	const provider = values.provider ?? 'none';
 	if (!['claude', 'codex', 'none'].includes(provider)) throw new Blocked('--provider takes claude, codex or none.');
 	const worker = liveWorker(values);
+	if (values.intervention?.some((text) => !text.trim()))
+		throw new Blocked('--intervention needs text. Leave it off when nobody helped.');
 	const toolVersion = await providerVersion(provider, values['tool-version']);
 	const candidate = path.join(runDir, 'candidate');
 	const source = path.join(candidate, 'src');

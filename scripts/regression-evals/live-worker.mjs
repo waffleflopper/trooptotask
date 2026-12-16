@@ -68,6 +68,10 @@ export async function until(read, accept, { attempts = 15, delayMs = 2000 } = {}
 }
 
 export async function report(result) {
+	if (result.outcome === 'pass' && result.cleanupFailures?.length) {
+		result.outcome = 'blocked';
+		result.reason = 'The check passed but cleanup failed. Run cleanup for this worker in the scoring checkout.';
+	}
 	process.stdout.write(`${JSON.stringify(result, null, '\t')}\n`);
 	process.exitCode = result.outcome === 'pass' ? PASS : result.outcome === 'fail' ? FAIL : BLOCKED;
 }

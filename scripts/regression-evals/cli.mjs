@@ -44,6 +44,7 @@ Private state: ${stateDir}
 `;
 
 class Blocked extends Error {}
+const cancelSignals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 class Cancelled extends Blocked {
 	constructor(signal) {
 		super(`Cancelled by ${signal}.`);
@@ -376,7 +377,6 @@ async function streamProvider(command, args, cwd, files, minutes) {
 				const stop = () => reject(new Cancelled(signal));
 				writes.then(stop, stop);
 			};
-			const cancelSignals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 			for (const signal of cancelSignals) process.once(signal, cancelled);
 			let timedOut = false;
 			let pending = '';
@@ -510,33 +510,43 @@ function shellWord(text) {
 	return word;
 }
 
-// The commands a shell script runs, with quoted text, comments and heredoc bodies left out.
+// The commands a shell script runs, with comments and heredoc bodies left out. `command` has each quoted word
+// collapsed to "" for matching what runs. `text` keeps quoted words for matching what it runs on.
 function shellSegments(text) {
 	const wrapped = text.match(/^(?:\S*\/)?(?:ba)?sh -\w*c (.*)$/s);
 	const script = wrapped ? shellWord(wrapped[1]) : text;
-	const segments = [''];
+	const segments = [{ command: '', text: '' }];
+	const add = (command, text = command) => {
+		segments.at(-1).command += command;
+		segments.at(-1).text += text;
+	};
+	const split = () => segments.push({ command: '', text: '' });
 	const heredocs = [];
 	const substitutions = [];
 	let quote = null;
 	for (let i = 0; i < script.length; i++) {
 		const char = script[i];
-		const segment = segments.length - 1;
 		if (char === '\\' && quote !== "'") {
 			i++;
-			if (!quote && script[i] !== '\n') segments[segment] += script[i] ?? '';
+			if (quote) add('', script[i] ?? '');
+			else if (script[i] !== '\n') add(script[i] ?? '');
 		} else if (quote === '"' && script.startsWith('$(', i)) {
-			substitutions.push(quote);
+			substitutions.push({ quote, depth: 0 });
 			quote = null;
 			i++;
-			segments.push('');
+			split();
 		} else if (quote) {
 			if (char === quote) quote = null;
-		} else if (char === ')' && substitutions.length) {
-			quote = substitutions.pop();
-			segments.push('');
+			else add('', char);
 		} else if (char === "'" || char === '"') {
 			quote = char;
-			segments[segment] += '""';
+			add('""', '');
+		} else if (substitutions.length && (char === '(' || char === ')')) {
+			const substitution = substitutions.at(-1);
+			if (char === '(') substitution.depth++;
+			else if (substitution.depth) substitution.depth--;
+			else quote = substitutions.pop().quote;
+			split();
 		} else if (script.startsWith('<<<', i)) {
 			i += 2;
 		} else if (script.startsWith('<<', i)) {
@@ -559,15 +569,18 @@ function shellSegments(text) {
 					}
 				}
 			}
-			segments.push('');
-		} else segments[segment] += char;
+			split();
+		} else add(char);
 	}
-	return segments.map((segment) => segment.trim().replace(/^(?:time |timeout \S+ |env |export |\w+=\S* )+/, ''));
+	return segments.map((segment) => ({
+		command: segment.command.trim().replace(/^(?:time |timeout \S+ |env |export |\w+=\S* )+/, ''),
+		text: segment.text.trim()
+	}));
 }
 
 const launcherCalls = (text) =>
 	shellSegments(text)
-		.map((segment) => segment.match(launcher)?.[1])
+		.map(({ command }) => command.match(launcher)?.[1])
 		.filter(Boolean);
 
 function measure(steps, recipes) {
@@ -576,11 +589,17 @@ function measure(steps, recipes) {
 		.map((step) => ({ ...step, segments: shellSegments(step.text) }));
 	const ran = (pattern) =>
 		commands
-			.map((step) => ({ step, matched: step.segments.filter((segment) => pattern.test(segment)) }))
+			.map((step) => ({
+				step,
+				matched: step.segments.map(({ command }) => command).filter((command) => pattern.test(command))
+			}))
 			.filter(({ matched }) => matched.length);
 	const opened = [
 		...steps.filter((step) => step.tool === 'Read').map((step) => step.text),
-		...commands.flatMap((step) => step.segments)
+		...commands
+			.flatMap((step) => step.segments)
+			.filter(({ command }) => /^(?:cat|sed|head|tail|less|more|nl|awk|bat)\b/.test(command))
+			.map(({ text }) => text)
 	];
 	const firstCall = (name) => minutesOf(commands.find((step) => launcherCalls(step.text).includes(name))?.startMs);
 	const seconds = (step) => (step.endMs === null ? null : Math.round((step.endMs - step.startMs) / 1000));
@@ -605,7 +624,9 @@ function measure(steps, recipes) {
 			seconds: seconds(step),
 			command: matched.join('; ').slice(0, 200)
 		})),
-		networkLookups: ran(/^(?:gh|curl|wget)\b|github\.com/).map(({ matched }) => matched.join('; ').slice(0, 200)),
+		networkLookups: ran(/^(?:gh|curl|wget)\b|^git (?:clone|fetch|pull|ls-remote)\b/).map(({ matched }) =>
+			matched.join('; ').slice(0, 200)
+		),
 		slowest: steps
 			.filter((step) => step.endMs !== null)
 			.sort((a, b) => b.endMs - b.startMs - (a.endMs - a.startMs))
@@ -664,6 +685,10 @@ async function attempt(runId, values) {
 	};
 	const lock = await lockRun(runDir);
 	const started = new Date().toISOString();
+	// A signal outside the provider stream would end the process before cleanup, so hold it until the next step.
+	let interrupted = null;
+	const hold = (signal) => (interrupted ??= signal);
+	for (const signal of cancelSignals) process.on(signal, hold);
 	try {
 		await fs.mkdir(directory).catch(() => {
 			throw new Blocked(`Run ${runId} has an unfinished attempt in ${directory}. Prepare a new run.`);
@@ -679,6 +704,7 @@ async function attempt(runId, values) {
 		const parsed = stepsOf(provider, await readTranscript(files('transcript').transcript));
 		const session = provider === 'claude' ? claudeSession : parsed.session;
 		const workerFailures = await stopWorkerSessions(candidate);
+		if (interrupted) throw new Cancelled(interrupted);
 
 		const [root] = (await syntheticGit(candidate, ['rev-list', '--max-parents=0', 'HEAD'])).split('\n');
 		const baseline = await syntheticGit(candidate, ['show', `${root}:${experiment.probe.file}`]);
@@ -753,6 +779,7 @@ async function attempt(runId, values) {
 			});
 		throw error;
 	} finally {
+		for (const signal of cancelSignals) process.removeListener(signal, hold);
 		await fs.rm(lock, { recursive: true, force: true });
 	}
 }

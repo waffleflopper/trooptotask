@@ -134,6 +134,25 @@ Run each journey on a fresh worker or read the counts before and after; groups p
    row, `Further new client failures from this account passed the daily limit`, `No route`, `10 times` for reports 21 to
    30, and the 31st (204) adds nothing.
 
+## Reproducing a reported failure
+
+Start from a sanitized report with only these fields: `origin`, `kind`, `route` (a route template, never a real
+identifier), `method`, `code`, `expected` and `steps` (synthetic). Leave out messages, headers, request data, links
+with tokens, captures and real names; `reproduce` rejects them without echoing them.
+
+1. Write the report to a file, for example the status-order failure:
+   `{"origin":"server","kind":"server_exception","route":"/org/[orgId]/api/status-types/order","method":"PUT","code":null,"expected":"Reordering a status keeps the saved order and shows an error toast.","steps":["As calendarConfigure open calendar/settings","Arm status-order, focus Reorder Verification Leave and press ArrowDown"]}`
+2. Run `npm run --silent verify:app -- reproduce REPORT.json`. It is offline and returns the recipes, checks,
+   uncertainty, the `expectedGroup` the Errors page should list and a handoff draft. A `BLOCKED` result names what to
+   fix.
+3. Save the output under `.verification/evidence/verify-trooptotask/<run>/` before driving, so the expectation exists
+   first.
+4. Launch an owned worker and require `doctor` to return `PASS`. Then drive the steps with the chosen recipe's Helper
+   controls.
+5. Fill the handoff's Local reproduction section. Record `product failure` only when the real route failed and the
+   group matches `expectedGroup`. A report posted straight to `/api/errors` tests the endpoint, and a fabricated event
+   alone cannot establish a reproduction.
+
 ## Gotchas
 
 - The toast lasts 15 seconds. A fault armed, triggered, snapshotted and clicked in separate commands loses it; chain the

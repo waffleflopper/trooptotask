@@ -3,6 +3,7 @@ import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import { commandArguments, runTool } from './cli-output.mjs';
 import { plan } from './plan.mjs';
+import { reproduce } from './reproduce.mjs';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import {
@@ -49,6 +50,12 @@ plan [--base REF] [AREA|RECIPE|PATH ...]
                       no terms, maps the changes since merge-base(REF, HEAD) (default main) plus
                       uncommitted and untracked files. No worker needed. Review manual gaps and recipe
                       scenario and actor line numbers. PASS means planned only. Always run gate and build
+reproduce REPORT.json
+                      Offline JSON reproduction plan for a sanitized Platform Errors report (origin, kind, route
+                      template, method, code, expected behavior, synthetic steps; nothing else). Maps the route to
+                      recipes and checks, states the Errors group a real reproduction should produce and drafts a
+                      fix handoff. Rejects unknown fields, identifiers, links and tokens without echoing them.
+                      No worker needed
 setup                 Detect Chrome >=149, or install pinned Chrome for Testing; never personal profiles
 info                  Read-only dependency/candidate/worker summary, including ffmpeg for recordings
 launch [--browser-timezone IANA]
@@ -233,6 +240,9 @@ try {
 		switch (command) {
 			case 'plan':
 				result = await plan(args);
+				break;
+			case 'reproduce':
+				result = await reproduce(args);
 				break;
 			case 'setup':
 				result = { status: 'PASS', browser: await browser(true) };

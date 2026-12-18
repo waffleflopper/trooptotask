@@ -61,6 +61,17 @@ Copy the shape of `src/tests/invariants/dayNumber.invariants.test.ts`.
 6. Put the file in the module whose private files it imports (`src/features/<module>/<name>.invariants.test.ts`), or in `src/tests/invariants/` when it imports only shared code. `npm run governance:check` enforces this.
 7. Add a row to the area's findings file: ID, invariant in one plain sentence, relied on at, verdict, check, harm or counterexample, and the mutation that turned it red.
 
+## Mutation testing
+
+`npm run test:mutation` automates step 5 above for one pure module. It is on demand only and is not part of `npm run gate` or CI.
+
+- **Scope.** `stryker.config.mjs` mutates `src/features/calendar/utils/calendarRange.ts` and runs only `calendarRange.test.ts` and `calendarRange.invariants.test.ts`, in a sandbox copy with 4 workers. It needs no `.env` file, database or service.
+- **Expected evidence.** `Initial test run succeeded. Ran N tests` with N above zero, then killed, survived, no coverage, timeout and error counts. About 20 s on a 16-thread desktop. The HTML report is `reports/mutation/mutation.html`.
+- **Reading a result.** A survivor is a lead. It can be equivalent to the original code, or caught by a test outside `testFiles`. Apply it by hand and run `npm test` before calling it a gap, and add a test only for a gap with a user-visible failure you can name. There is no score target.
+- **Cleanup.** Stryker deletes `.stryker-tmp/` itself, but an interrupted run can leave it behind, where `eslint .` will find it. `rm -rf .stryker-tmp reports` removes everything a run writes. Both are gitignored.
+- **Incremental.** `npm run test:mutation -- --incremental` reuses results and notices edited tests. It does not notice edits to modules the mutated file imports, so add `--force` after one.
+- **Expanding.** Safe for another pure `.ts` or `.svelte.ts` module whose own unit tests import it directly. Set both sides for one run: `npm run test:mutation -- --mutate <module> --testFiles <test>,<test>`. If every mutant survives with `covered 0`, those tests never reach the module. Keep `ignoreStatic`: with `testFiles` set, Stryker activates mutants in module-level constants only after the module has loaded and reports them all as survivors. Components, routes and database-backed code have not been tried.
+
 ## Findings
 
 One file per area in `findings/`: `access.md`, `calendar.md`, `personnel.md`, `organization-identity.md`, `training.md`, `onboarding-workflows.md`, `utils-server.md`, `database.md`. Each lists every invariant with its evidence, then the candidates not checked and why.

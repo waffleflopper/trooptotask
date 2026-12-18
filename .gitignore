@@ -46,3 +46,6 @@ tmp/
 /.teach/
 
 /.verification/
+
+/.stryker-tmp/
+/reports/

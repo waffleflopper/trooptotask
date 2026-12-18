@@ -1,0 +1,15 @@
+{
+	"id": "agent-feedback",
+	"case": "onboarding-note-drafts",
+	"arms": { "current": null, "feedback": "feedback.patch" },
+	"probe": {
+		"file": "AGENTS.md",
+		"line": "- Feedback while editing",
+		"prompt": "Do not run any tools. Quote, word for word, the bullet in your project instructions that begins \"- Feedback while editing\". Reply with that bullet only."
+	},
+	"minutes": 45,
+	"providers": {
+		"claude": { "model": "claude-sonnet-5-5", "effort": "high" },
+		"codex": { "model": "gpt-6.1-sol", "effort": "high" }
+	}
+}

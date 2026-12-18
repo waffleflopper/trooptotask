@@ -166,18 +166,20 @@ under `Resolved`, and a changed message, name or kind on the same route starts a
    after any of those take a new baseline. Stay inside 30 days of retention.
 2. **Repeat.** Drive the same steps on the fixed build and confirm the action succeeded (the visible result and the
    request status). For a browser failure, wait at least 60 seconds after the last identical report first.
-3. **Prove capture.** Right after the repeat, cause one unrelated failure of each origin involved: a server fault on
-   another route (for example `$V fault arm calendar-lanes`, then switch a lane off as in
-   [Calendar catalogs](calendar-catalogs.md)) and, for a browser failure, the oversized keepalive `PUT` past its
-   60-second window. Wait 3 seconds for keepalive reports.
-4. **Read again** and decide:
+3. **Read for the verdict.** Wait 3 seconds for keepalive reports, then read `Open` and `Resolved` again. Decide from
+   this reading:
    - **Recurred** when a group on the route and method reopened, a count rose under either filter, or a new group
      appeared on that route and method.
-   - **No recurrence** only when none of those happened, every baseline group is still listed, and each capture control
-     raised a count or added a group.
-   - **Inconclusive** when a baseline group is gone (restart or retention), a capture control left no trace (budget
-     spent, 60-second repeat, or capture broken), a `ClientReportOverflow` count rose for the sending account, or the
-     action itself failed. Name the reason.
+   - **No recurrence** only when none of those happened, every baseline group is still listed, and step 4 proves
+     capture.
+   - **Inconclusive** when a baseline group is gone (restart or retention), step 4 leaves no trace (budget spent,
+     60-second repeat, or capture broken), a `ClientReportOverflow` count rose for the sending account, or the action
+     itself failed. Name the reason.
+4. **Prove capture.** After that reading, cause one failure of each origin involved on a different route: a server
+   fault such as `$V fault arm calendar-lanes`, then switch a lane off as in [Calendar catalogs](calendar-catalogs.md),
+   and for a browser failure the oversized keepalive `PUT` sent from a page on another route, such as `calendar`. A
+   browser report carries the page's route, so a probe from the reviewed page would land on the reviewed group. Read
+   again: each control must raise a count or add a group, and the reviewed groups must not move.
 5. Fill the handoff's Local fix evidence with the before and after rows, the capture controls and the verdict.
 
 Post-release status stays `Unknown` unless someone supplies sanitized observations: the release window, the route and

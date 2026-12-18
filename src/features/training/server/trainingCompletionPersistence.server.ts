@@ -11,6 +11,8 @@ import {
 	TRAINING_COMPLETION_ENTRY_FIELDS,
 	TRAINING_COMPLETION_HISTORY_FIELDS,
 	TRAINING_COMPLETION_TABLES,
+	correctedCompletionRow,
+	correctedHistoryRow,
 	toTrainingCompletion,
 	toTrainingCompletionEntryResource,
 	toTrainingCompletionHistoryEntry,
@@ -241,9 +243,14 @@ export function createSupabaseTrainingCompletionPersistence(
 			});
 			if (error) throw new Error(error.message);
 			if (data === null) return null;
-			return kind === 'current'
-				? toTrainingCompletion(data as TrainingCompletionRow)
-				: toTrainingCompletionHistoryEntry(data as TrainingCompletionHistoryRow);
+			if (kind === 'current') {
+				const row = correctedCompletionRow.safeParse(data);
+				if (row.success) return toTrainingCompletion(row.data);
+			} else {
+				const row = correctedHistoryRow.safeParse(data);
+				if (row.success) return toTrainingCompletionHistoryEntry(row.data);
+			}
+			throw new Error('Training correction returned an unexpected result');
 		},
 		async createRecord(input) {
 			const { data, error } = await client

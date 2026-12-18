@@ -33,6 +33,9 @@ describe('reproducing a sanitized Platform Errors report', () => {
 		expect(result.uncertainty).toEqual([]);
 		expect(result.handoff).toContain('# Reproduction: PUT /org/[orgId]/api/status-types/order (server_exception)');
 		expect(result.handoff).toContain('Post-release status\nUnknown. No production data was read.');
+		expect(result.handoff).toMatch(
+			/## Local reproduction[\s\S]*## Local fix evidence[\s\S]*- Verdict: [\s\S]*## Post-release status/
+		);
 		expect(result.handoff).toContain('exercises the reporting endpoint, not the product failure');
 	});
 

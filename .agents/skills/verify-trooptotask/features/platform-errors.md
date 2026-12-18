@@ -154,6 +154,40 @@ other free-form detail, so write `expected` and `steps` with fixture actors and 
    group matches `expectedGroup`. A report posted straight to `/api/errors` tests the endpoint, and a fabricated event
    alone cannot establish a reproduction.
 
+## Checking for recurrence after a fix
+
+The `Resolved` badge alone does not prove a fix. A repeated browser report raises a resolved group's count and keeps it
+under `Resolved`, and a changed message, name or kind on the same route starts a new group. Read both filters as
+`platformReviewer` and compare every group on the route and method, not only the original group.
+
+1. **Baseline.** On the worker that will run the fixed build, read `Open` and `Resolved` and note each group on the
+   route and method with its count and filter, plus any `ClientReportOverflow` row and its count. Resolve the
+   reproduced group so a server recurrence would reopen it. Change the source and `rebuild`; groups survive a
+   rebuild. `restart`, `cleanup` and a fresh worker erase them, so after any of those take a new baseline. Stay
+   inside 30 days of retention.
+2. **Repeat.** Drive the same steps on the fixed build and confirm the action succeeded (the visible result and the
+   request status). For a browser failure, wait at least 60 seconds after the last identical report first.
+3. **Read for the verdict.** Wait 3 seconds for keepalive reports, then read `Open` and `Resolved` again. Decide from
+   this reading:
+   - **Recurred** when a group on the route and method reopened, a count rose under either filter, or a new group
+     appeared on that route and method.
+   - **No recurrence** only when none of those happened, every baseline group is still listed, and step 4 proves
+     capture.
+   - **Inconclusive** when a baseline group is gone (restart or retention), step 4 leaves no trace (budget spent,
+     60-second repeat, or capture broken), a `ClientReportOverflow` count rose for the sending account, or the action
+     itself failed. Name the reason.
+4. **Prove capture.** After that reading, cause one failure of each origin involved on a different route: a server
+   fault such as `$V fault arm calendar-lanes`, then switch a lane off as in [Calendar catalogs](calendar-catalogs.md),
+   and for a browser failure the oversized keepalive `PUT` sent from a page on another route, such as `calendar`. A
+   browser report carries the page's route, so a probe from the reviewed page would land on the reviewed group. Read
+   again: each control must raise a count or add a group, and the reviewed groups must not move.
+5. Fill the handoff's Local fix evidence with the before and after rows, the capture controls and the verdict.
+
+Post-release status stays `Unknown` unless someone supplies sanitized observations: the release window, the route and
+method, group counts and filters before and after the release, and comparable activity on that route (for example, how
+often members used it in each window). Record these as supplied, not verified. Without comparable activity, zero new
+occurrences means little; say so. Do not read production data, close issues or set up alerts from this work.
+
 ## Gotchas
 
 - The toast lasts 15 seconds. A fault armed, triggered, snapshotted and clicked in separate commands loses it; chain the

@@ -136,6 +136,57 @@ Keep scratch notes of the candidate digest, origin, browser version, role, Organ
 observed results. Report them as [recording evidence](../../../docs/architecture/DEFINITION_OF_DONE.md#recording-evidence)
 describes.
 
+## Performance
+
+`performance` times how long a member waits for useful content and for their first click to work. It is advisory:
+it has no threshold and never gates a change. Each scenario names its start action, the usable content it waits for and
+a read-only click that confirms the page responds.
+
+| Scenario          | Start action                                                | Usable when                                                               | Readiness click                          |
+| ----------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------- |
+| `dashboard`       | Open the Dashboard as a new document from `about:blank`     | The eyebrow shows the Personnel count and no band is busy or loading      | Quick add `Status` opens its dialog      |
+| `calendar-month`  | `Previous month` from a fresh Calendar on the current month | The previous month's title and day cells show, with no range read loading | A Person's day cell opens its dialog     |
+| `training-matrix` | `Training` in the sidebar from a settled Dashboard          | Person rows show and no region is busy or loading                         | A Person's name opens their record sheet |
+
+```bash
+npm run --silent verify:app -- performance dashboard --samples 8 --worker "$WORKER"
+npm run --silent verify:app -- performance dashboard --baseline main --samples 8 --worker "$WORKER"
+```
+
+A visible skeleton, a pending placeholder, a streamed shell or a `Loading` status never counts as usable. The readiness
+click counts only when a dialog with the expected title shows with no skeleton or `Loading` status of its own. The title
+is `Add status` for the Dashboard, `Set Personnel Status` for the Calendar and `Training record` for Training. Sign-in,
+setup navigation and the baseline build run before the timer starts. Each arm runs one discarded warm-up, which also
+absorbs first-visit prompts. A sample fails when an error shows before readiness, or when either end state comes later
+than `--timeout` after the start action. Any failed measured sample makes the run `INCONCLUSIVE`. A 429 from the app's
+rate limit is recorded as a failed attempt, and the sample is retried after `Retry-After`.
+
+- **Conditions.** The report records the actor (`--actor`, default `orgOwner`), Organization A's row counts, the
+  viewport (`--viewport`, default `1280x800`), both time zones, the cache state and the browser. `--cache warm` keeps
+  the HTTP cache after the warm-up, and `--cache cold` disables it. For volume, run `$V seed bulk-501` first and
+  `$V clean-seeds` after.
+- **Comparison.** `--baseline REF` builds that commit beside the candidate on this worker, against the same provider
+  data and browser. The sign-in's local storage is copied to the baseline origin, so neither arm shows What's New.
+  Samples alternate baseline, candidate, candidate, baseline. The report gives each arm's revision,
+  sample count, median, quartiles, range and failures, and calls a difference only when the interquartile ranges
+  separate. First run the candidate alone a few times to see its normal spread. A warning says when the database or
+  packages differ from `REF`, because the baseline uses the candidate's.
+- **Evidence.** Each sample lists the browser requests in start order (status, bytes, cache) and the provider reads
+  the app server made, each tied to the app request that made it. It also records long tasks and main-thread script,
+  layout and style time. A repeat is a `retry` after a failure, `concurrent` while the same read is open, or
+  `sequential` after it succeeded, which may be a deliberate refresh. Server repeats count only inside one app request.
+  `--trace` adds one Chrome trace per arm from an extra sample outside the statistics. Explain a claimed change with
+  these requests or the trace.
+- **Known delay.** `--delay calendar-range=600` holds matching browser requests for 600 ms, and the report marks them
+  `delayed`. Use it to show that a request is on the waiting path, or that the report catches a slowdown.
+- **Limits.** WebSocket traffic, and server work outside `fetch` to the provider, are not captured. A metric the
+  browser cannot supply reads `null`. Harness reaction time between usable content and the click is reported as
+  `reactionMs`, and it is included in the time to readiness.
+
+Results land in `.verification/evidence/performance/<time>-<scenario>/`: `summary.json` is the compact report and
+`samples.json` holds every sample. Addresses there are redacted, but review them before sharing. A trace is a raw
+capture. Keep it in that ignored folder, and never commit or upload it.
+
 ## Cleanup
 
 1. Restore armed `network`, `feedback`, `export`, `busy`, `fault` and `server-source` controls and temporary Calendar

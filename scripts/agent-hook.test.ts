@@ -13,14 +13,17 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
-// Stands in for agent-check.mjs: a file containing "bad" fails, and every call is logged.
-const stub = `import { appendFileSync, readFileSync } from 'node:fs';
+// Stands in for agent-check.mjs. A file containing "bad" fails, one containing "needs-b" fails until b.ts exists, a
+// call that names crash.ts prints nothing, and every call is logged.
+const stub = `import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 const args = process.argv.slice(2).filter((arg) => arg !== '--json');
 appendFileSync('calls.log', args.join(' ') + '\\n');
 const handoff = args[0] === '--handoff';
 const files = handoff ? ['app.ts'] : args.slice(args.indexOf('--') + 1);
+if (files.includes('crash.ts')) process.exit(1);
+const broken = (text) => text.includes('bad') || (text.includes('needs-b') && !existsSync('b.ts'));
 const findings = files
-	.filter((file) => { try { return readFileSync(file, 'utf8').includes('bad'); } catch { return false; } })
+	.filter((file) => { try { return broken(readFileSync(file, 'utf8')); } catch { return false; } })
 	.map((file) => ({ severity: 'error', path: file, line: 1, rule: 'no-bad', message: 'Bad code.' }));
 console.log(JSON.stringify({ status: findings.length ? 'fail' : 'pass', checks: [{ id: 'eslint', status: findings.length ? 'fail' : 'pass', findings }] }));
 process.exitCode = findings.length ? 1 : 0;
@@ -116,6 +119,33 @@ describe('agent hook', () => {
 		repo.write('export const value = "bad";\n');
 		expect(repo.hook('edit').hookSpecificOutput.additionalContext).toContain('FAIL eslint app.ts:1');
 		expect(existsSync(lock)).toBe(false);
+	});
+
+	it('checks the checkout named by the hook input, not the one holding the script', () => {
+		const project = repository();
+		const worktree = repository();
+		worktree.write('export const value = "bad";\n');
+		expect(project.hook('edit', { cwd: worktree.root }).hookSpecificOutput.additionalContext).toContain(
+			'FAIL eslint app.ts:1'
+		);
+		expect(worktree.calls()).toEqual(['-- app.ts']);
+		expect(project.calls()).toEqual([]);
+		expect(project.hook('edit', { cwd: os.tmpdir() })).toBeNull();
+	});
+
+	it('drops a failure that a passing handoff no longer reports', () => {
+		const repo = repository();
+		repo.write('export const value = "needs-b";\n');
+		expect(repo.hook('edit').hookSpecificOutput.additionalContext).toContain('FAIL eslint app.ts:1');
+		writeFileSync(path.join(repo.root, 'b.ts'), 'export const b = 1;\n');
+		expect(repo.hook('edit')).toBeNull();
+		expect(repo.hook('stop')).toBeNull();
+	});
+
+	it('reports at stop an edit check that could not run', () => {
+		const repo = repository();
+		writeFileSync(path.join(repo.root, 'crash.ts'), 'export const c = 1;\n');
+		expect(repo.hook('stop').reason).toContain('UNAVAILABLE agent:check');
 	});
 
 	it('reads a null hook input as no input', () => {

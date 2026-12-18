@@ -6,7 +6,7 @@
 				"hooks": [
 					{
 						"type": "command",
-						"command": "node \"$CLAUDE_PROJECT_DIR/scripts/agent-hook.mjs\" edit",
+						"command": "f=\"$CLAUDE_PROJECT_DIR/scripts/agent-hook.mjs\"; [ ! -f \"$f\" ] || node \"$f\" edit",
 						"timeout": 150
 					}
 				]
@@ -17,7 +17,7 @@
 				"hooks": [
 					{
 						"type": "command",
-						"command": "node \"$CLAUDE_PROJECT_DIR/scripts/agent-hook.mjs\" stop",
+						"command": "f=\"$CLAUDE_PROJECT_DIR/scripts/agent-hook.mjs\"; [ ! -f \"$f\" ] || node \"$f\" stop",
 						"timeout": 600
 					}
 				]

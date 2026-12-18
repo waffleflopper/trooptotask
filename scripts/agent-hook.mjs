@@ -1,9 +1,7 @@
-import { execFile, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { linkSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
 
 const help = `Runs npm run agent:check from Claude Code and Codex hooks (.claude/settings.json, .codex/hooks.json).
 
@@ -13,7 +11,9 @@ const help = `Runs npm run agent:check from Claude Code and Codex hooks (.claude
 edit checks the files whose size or modification time changed since the last check, whichever tool changed them, and
 tells the agent about FAIL and ADVISORY results once per change. stop checks anything still unchecked, then runs
 agent:check --handoff once per state of the checkout and asks the agent to continue when something failed or could not
-run. It never blocks twice in a row. Results and a lock live in the worktree's git directory, so worktrees run apart.
+run. It never blocks twice in a row. It checks the checkout the agent is working in, from the hook input's cwd, and does
+nothing outside a checkout with scripts/agent-check.mjs. Results and a lock live in that worktree's git directory, so
+worktrees run apart.
 
 Claude Code reads .claude/settings.json in each worktree. Codex reads .codex/hooks.json from the main checkout for every
 linked worktree, and skips it without a warning until someone trusts it with /hooks there, again after it changes.
@@ -21,8 +21,6 @@ linked worktree, and skips it without a warning until someone trusts it with /ho
   git config trooptotask.agentHooks false     turn the hooks off for every worktree of this clone
   git config --unset trooptotask.agentHooks   turn them back on`;
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const execute = promisify(execFile);
 const listed = 8;
 // Ten and twenty seconds under the hook timeouts in .claude/settings.json and .codex/hooks.json, so a result always
 // arrives before the client gives up on the hook.
@@ -32,13 +30,39 @@ const deadline = Date.now() + (budget[event] ?? 0);
 const left = () => deadline - Date.now();
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function git(...args) {
-	const { stdout } = await execute('git', ['-c', 'core.quotePath=false', ...args], {
-		cwd: root,
-		maxBuffer: 1 << 26,
-		timeout: Math.max(1_000, left())
+let root = process.cwd();
+
+// Runs a command in its own process group, so a timeout also stops whatever it started, such as an fsmonitor helper.
+function run(command, args, { cwd = root, reserve = 0 } = {}) {
+	const timeout = Math.max(1_000, left() - reserve);
+	return new Promise((resolve) => {
+		const child = spawn(command, args, { cwd, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+		let stdout = '';
+		let stderr = '';
+		let timedOut = false;
+		child.stdout.on('data', (chunk) => (stdout += chunk));
+		child.stderr.on('data', (chunk) => (stderr += chunk));
+		const timer = setTimeout(() => {
+			timedOut = true;
+			try {
+				process.kill(-child.pid, 'SIGKILL');
+			} catch {
+				// It already exited.
+			}
+		}, timeout);
+		const finish = (code, error) => {
+			clearTimeout(timer);
+			resolve({ code, stdout, stderr, error, timedOut, timeout });
+		};
+		child.on('error', (error) => finish(null, error));
+		child.on('close', (code) => finish(code));
 	});
-	return stdout;
+}
+
+async function git(...args) {
+	const { code, stdout, stderr, error, timedOut } = await run('git', ['-c', 'core.quotePath=false', ...args]);
+	if (code === 0) return stdout;
+	throw new Error(timedOut ? `git ${args[0]} timed out` : (error?.message ?? stderr.trim().split('\n')[0]));
 }
 
 async function disabled() {
@@ -129,39 +153,21 @@ async function withLock(file, wait, body) {
 	}
 }
 
-function agentCheck(args) {
-	const timeout = left() - 5_000;
-	if (timeout < 5_000) return Promise.resolve({ status: 'blocked', message: 'no time was left in this hook' });
-	return new Promise((resolve) => {
-		// agent:check starts its own processes. Its own process group lets a timeout stop all of them.
-		const child = spawn(process.execPath, ['scripts/agent-check.mjs', '--json', ...args], {
-			cwd: root,
-			detached: true,
-			stdio: ['ignore', 'pipe', 'ignore']
-		});
-		let stdout = '';
-		let timedOut = false;
-		child.stdout.on('data', (chunk) => (stdout += chunk));
-		const timer = setTimeout(() => {
-			timedOut = true;
-			try {
-				process.kill(-child.pid, 'SIGKILL');
-			} catch {
-				// It already exited.
-			}
-		}, timeout);
-		const finish = (error) => {
-			clearTimeout(timer);
-			try {
-				resolve(JSON.parse(stdout));
-			} catch {
-				const message = timedOut ? `timed out after ${Math.round(timeout / 1000)}s` : (error?.message ?? 'no result');
-				resolve({ status: 'blocked', message });
-			}
+async function agentCheck(args) {
+	if (left() < 10_000) return { status: 'blocked', message: 'no time was left in this hook' };
+	const { stdout, error, timedOut, timeout } = await run(
+		process.execPath,
+		['scripts/agent-check.mjs', '--json', ...args],
+		{ reserve: 5_000 }
+	);
+	try {
+		return JSON.parse(stdout);
+	} catch {
+		return {
+			status: 'blocked',
+			message: timedOut ? `timed out after ${Math.round(timeout / 1000)}s` : (error?.message ?? 'no result')
 		};
-		child.on('error', finish);
-		child.on('close', () => finish());
-	});
+	}
 }
 
 function lines(result, { advisories }) {
@@ -213,11 +219,11 @@ async function handoffBase() {
 }
 
 async function stop(state) {
-	const { dirty } = await checkEdits(state);
+	const { found, dirty } = await checkEdits(state);
 	const key = JSON.stringify([(await git('rev-parse', 'HEAD')).trim(), [...dirty].sort()]);
 	if (key === state.stopKey) return [];
 	state.stopKey = key;
-	const report = [];
+	const report = found.filter((line) => line.startsWith('UNAVAILABLE'));
 	const base = await handoffBase();
 	if (!base)
 		report.push(
@@ -225,25 +231,20 @@ async function stop(state) {
 		);
 	else if (dirty.size || (await git('rev-list', '--count', `${base}..HEAD`)).trim() !== '0') {
 		const result = await agentCheck(['--handoff', '--base', base]);
-		if (result.status === 'fail' || result.status === 'blocked') report.push(...lines(result, { advisories: false }));
+		report.push(...lines(result, { advisories: false }));
+		// Handoff checks every changed file, so its result replaces what earlier edits left failing.
+		if (result.checks) state.failing = state.failing.filter((file) => report.some((line) => line.includes(` ${file}`)));
 	}
 	for (const file of state.failing)
 		if (!report.some((line) => line.includes(` ${file}`))) report.push(`FAIL ${file} still fails agent:check.`);
 	return report;
 }
 
-async function main() {
-	let active = false;
-	if (event === 'stop')
-		try {
-			active = JSON.parse(readFileSync(0, 'utf8'))?.stop_hook_active === true;
-		} catch {
-			// Only stop_hook_active is read from the hook input, and it is optional.
-		}
-	if (active) return null;
+async function main(input) {
+	if (event === 'stop' && input?.stop_hook_active === true) return null;
 	const statePath = path.resolve(root, (await git('rev-parse', '--git-path', 'agent-hook-state.json')).trim());
 	// An edit hook gives up quickly, since stop checks whatever it skipped. Stop waits while it still has time to check.
-	const wait = event === 'edit' ? 20_000 : budget.stop - 120_000;
+	const wait = Math.min(event === 'edit' ? 20_000 : Infinity, left() - 120_000);
 	const output = await withLock(`${statePath}.lock`, wait, async () => {
 		let saved = {};
 		try {
@@ -286,8 +287,18 @@ if (event !== 'edit' && event !== 'stop') {
 	process.exitCode = event === '--help' || event === '-h' ? 0 : 2;
 } else {
 	try {
-		if (!(await disabled())) {
-			const output = await main();
+		let input = null;
+		try {
+			input = JSON.parse(readFileSync(0, 'utf8'));
+		} catch {
+			// The hook input is optional. Only cwd and stop_hook_active are read from it.
+		}
+		const cwd = typeof input?.cwd === 'string' ? input.cwd : process.cwd();
+		const top = await run('git', ['rev-parse', '--show-toplevel'], { cwd });
+		if (top.error) throw top.error;
+		root = top.code === 0 ? top.stdout.trim() : '';
+		if (root && existsSync(path.join(root, 'scripts/agent-check.mjs')) && !(await disabled())) {
+			const output = await main(input);
 			if (output) console.log(JSON.stringify(output));
 		}
 	} catch (error) {

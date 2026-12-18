@@ -138,8 +138,6 @@ export function createServerSourceController({ providerUrl, orgId, fetch: origin
 		return { status: 'PASS', armed: active !== null, control: receipt(), lastControl: last };
 	}
 
-	// Performance runs read this log to attribute provider reads to a measured interaction. It keeps
-	// the method, the path with identifiers removed and a hash of the full request, never values.
 	async function observedFetch(input, init) {
 		let url;
 		try {
@@ -153,7 +151,8 @@ export function createServerSourceController({ providerUrl, orgId, fetch: origin
 		const read = {
 			method,
 			path: url.pathname.replace(UUID_TEXT, ':id'),
-			within: incoming.getStore() ?? null,
+			within: incoming.getStore()?.route ?? null,
+			request: incoming.getStore()?.id ?? null,
 			key: createHash('sha256').update(`${method} ${url.href}\n${body}`).digest('hex').slice(0, 12),
 			start: Date.now(),
 			end: null,
@@ -309,10 +308,11 @@ export async function startServerSourceControl(config) {
 	const originalFetch = globalThis.fetch;
 	globalThis.fetch = outboundFetch;
 	const emit = http.Server.prototype.emit;
+	let requests = 0;
 	http.Server.prototype.emit = function (event, request, ...rest) {
 		if (event !== 'request' || this === server) return emit.call(this, event, request, ...rest);
 		const route = `${request.method} ${String(request.url).split('?')[0].replace(UUID_TEXT, ':id')}`;
-		return incoming.run(route, () => emit.call(this, event, request, ...rest));
+		return incoming.run({ id: ++requests, route }, () => emit.call(this, event, request, ...rest));
 	};
 	return {
 		port: server.address().port,

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { classifyRepeats, compareDistributions, distribution, interleave, redactAddress } from './performance.mjs';
+import { classifyRepeats, compareDistributions, distribution, abbaOrder, redactAddress } from './performance.mjs';
 
 describe('performance report', () => {
-	it('tells a retry, a concurrent duplicate and a sequential repeat apart', () => {
+	it('tells a retry, a concurrent duplicate and a sequential repeat apart from the state when each read starts', () => {
 		const read = (key: string, startMs: number, endMs: number | null, failed: string | null = null) => ({
 			key,
 			startMs,
@@ -17,7 +17,10 @@ describe('performance report', () => {
 			read('c', 0, 10),
 			read('c', 30, 40),
 			read('d', 0, null),
-			read('d', 5, 30)
+			read('d', 5, 30),
+			read('e', 100, 140, 'HTTP 503'),
+			read('e', 120, 160),
+			read('e', 170, 180)
 		]);
 		expect(items.map((item) => `${item.key}:${item.repeat}`)).toEqual([
 			'a:null',
@@ -27,9 +30,12 @@ describe('performance report', () => {
 			'b:null',
 			'b:concurrent',
 			'c:sequential',
-			'a:retry'
+			'a:retry',
+			'e:null',
+			'e:concurrent',
+			'e:sequential'
 		]);
-		expect(counts).toEqual({ retry: 1, concurrent: 2, sequential: 1 });
+		expect(counts).toEqual({ retry: 1, concurrent: 3, sequential: 2 });
 	});
 
 	it('summarizes spread with interpolated quartiles and only calls separated ranges a difference', () => {
@@ -44,7 +50,7 @@ describe('performance report', () => {
 	});
 
 	it('alternates baseline and candidate so each leads every other round', () => {
-		expect(interleave(['baseline', 'candidate'], 3)).toEqual([
+		expect(abbaOrder(['baseline', 'candidate'], 3)).toEqual([
 			'baseline',
 			'candidate',
 			'candidate',

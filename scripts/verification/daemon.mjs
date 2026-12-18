@@ -188,11 +188,9 @@ async function buildApp(copy, env, directory) {
 		'Production build'
 	);
 }
-// The candidate copy supplies the harness preloads for every served build, so a baseline revision
-// is observed by the same server source control as the candidate.
 async function serveApp(copy, origin, env, directory, record) {
-	const harness = path.join(session, 'app', 'scripts/verification');
-	const sourcePreload = pathToFileURL(path.join(harness, 'server-source-control.mjs'));
+	const candidateHarness = path.join(session, 'app', 'scripts/verification');
+	const sourcePreload = pathToFileURL(path.join(candidateHarness, 'server-source-control.mjs'));
 	sourcePreload.searchParams.set('config', path.join(directory, 'server-source-control.json'));
 	await fs.rm(path.join(directory, 'server-source-control-ready.json'), { force: true });
 	const served = await runLogged(
@@ -201,7 +199,7 @@ async function serveApp(copy, origin, env, directory, record) {
 			'--import',
 			sourcePreload.href,
 			'--import',
-			pathToFileURL(path.join(harness, 'preview-streaming.mjs')).href,
+			pathToFileURL(path.join(candidateHarness, 'preview-streaming.mjs')).href,
 			path.join(copy, 'node_modules/vite/bin/vite.js'),
 			'preview',
 			'--host',

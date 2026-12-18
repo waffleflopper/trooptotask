@@ -149,18 +149,21 @@ npm run --silent verify:app -- performance dashboard --samples 8 --worker "$WORK
 npm run --silent verify:app -- performance dashboard --baseline main --samples 8 --worker "$WORKER"
 ```
 
-A loading skeleton, a streamed shell or a `Loading` status never counts as usable. Sign-in, setup navigation and the
-baseline build run before the timer starts. Each arm runs one discarded warm-up, which also absorbs first-visit prompts.
-A sample that shows an error or misses its end state within `--timeout` fails, and any failed measured sample makes the
-run `INCONCLUSIVE`. A 429 from the app's rate limit is recorded as a failed attempt, and the sample is retried after
-`Retry-After`.
+A visible skeleton, a pending placeholder, a streamed shell or a `Loading` status never counts as usable. The readiness
+click counts only when a dialog with the expected title shows with no skeleton or `Loading` status of its own. The title
+is `Add status` for the Dashboard, `Set Personnel Status` for the Calendar and `Training record` for Training. Sign-in,
+setup navigation and the baseline build run before the timer starts. Each arm runs one discarded warm-up, which also
+absorbs first-visit prompts. A sample fails when an error shows before readiness, or when either end state comes later
+than `--timeout` after the start action. Any failed measured sample makes the run `INCONCLUSIVE`. A 429 from the app's
+rate limit is recorded as a failed attempt, and the sample is retried after `Retry-After`.
 
 - **Conditions.** The report records the actor (`--actor`, default `orgOwner`), Organization A's row counts, the
   viewport (`--viewport`, default `1280x800`), both time zones, the cache state and the browser. `--cache warm` keeps
   the HTTP cache after the warm-up, and `--cache cold` disables it. For volume, run `$V seed bulk-501` first and
   `$V clean-seeds` after.
 - **Comparison.** `--baseline REF` builds that commit beside the candidate on this worker, against the same provider
-  data and browser. Samples alternate baseline, candidate, candidate, baseline. The report gives each arm's revision,
+  data and browser. The sign-in's local storage is copied to the baseline origin, so neither arm shows What's New.
+  Samples alternate baseline, candidate, candidate, baseline. The report gives each arm's revision,
   sample count, median, quartiles, range and failures, and calls a difference only when the interquartile ranges
   separate. First run the candidate alone a few times to see its normal spread. A warning says when the database or
   packages differ from `REF`, because the baseline uses the candidate's.
@@ -177,7 +180,8 @@ run `INCONCLUSIVE`. A 429 from the app's rate limit is recorded as a failed atte
   `reactionMs`, and it is included in the time to readiness.
 
 Results land in `.verification/evidence/performance/<time>-<scenario>/`: `summary.json` is the compact report and
-`samples.json` holds every sample. Addresses there are redacted, but review them before sharing.
+`samples.json` holds every sample. Addresses there are redacted, but review them before sharing. A trace is a raw
+capture. Keep it in that ignored folder, and never commit or upload it.
 
 ## Cleanup
 

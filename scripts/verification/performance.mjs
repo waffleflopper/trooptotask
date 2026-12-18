@@ -8,12 +8,15 @@ const fail = (code, message) => {
 	throw new Blocked(code, message);
 };
 
-// Page functions are serialized into the browser, so each is self-contained and receives
-// `page = { settled, context }` from the probe.
+// Page functions are serialized into the browser, so each is self-contained.
 const settled = (root) =>
 	!!root &&
-	!root.querySelector('[aria-busy="true"]') &&
-	![...document.querySelectorAll('[role="status"]')].some((node) => /^\s*Loading/i.test(node.textContent ?? ''));
+	![...root.querySelectorAll('[aria-busy="true"], [data-slot="skeleton"], [data-needs-you-pending]')].some(
+		(node) => node.getClientRects().length > 0
+	) &&
+	![...document.querySelectorAll('[role="status"]')].some((node) =>
+		/^\s*Loading/i.test(node.getAttribute('aria-label') || node.textContent || '')
+	);
 const dashboardUsable = (page) => {
 	const main = document.querySelector('main');
 	return !!main && /·\s*\d+\s+PERSONNEL/i.test(main.textContent ?? '') && page.settled(main);
@@ -23,8 +26,9 @@ const SCENARIOS = Object.freeze({
 		start: 'Open the Organization Dashboard as a new document from about:blank',
 		navigate: '',
 		usable: dashboardUsable,
-		usableMeans: 'the Dashboard eyebrow shows the Personnel count and no band is busy or loading',
-		readiness: 'Quick add Status opens its dialog',
+		usableMeans: 'the Dashboard eyebrow shows the Personnel count and no band shows a skeleton or is busy or loading',
+		readiness: 'Quick add Status opens a loaded Add status person picker',
+		readyDialog: 'Add status',
 		target: () => [...document.querySelectorAll('main button')].find((node) => node.textContent.trim() === 'Status')
 	},
 	'calendar-month': {
@@ -66,7 +70,8 @@ const SCENARIOS = Object.freeze({
 		},
 		usableMeans:
 			'the title names the previous month, every rendered Person row has that month of day cells, and no range read is loading',
-		readiness: "A Person's day cell opens Set Personnel Status",
+		readiness: "A Person's day cell opens a loaded Set Personnel Status dialog",
+		readyDialog: 'Set Personnel Status',
 		target: () => document.querySelector('main .personnel-row [data-slot="calendar-day-cell"]')
 	},
 	'training-matrix': {
@@ -85,15 +90,21 @@ const SCENARIOS = Object.freeze({
 				page.settled(main)
 			);
 		},
-		usableMeans: 'the Training matrix shows Person rows and no region is busy or loading',
-		readiness: "A Person's name opens their Training record sheet",
+		usableMeans: 'the Training matrix shows Person rows and no region shows a skeleton or is busy or loading',
+		readiness: "A Person's name opens their loaded Training record sheet",
+		readyDialog: 'Training record ·',
 		target: () => document.querySelector('main [data-person-opener]')
 	}
 });
 
 function probe(config) {
-	const failure = /could not be (?:loaded|refreshed)|Something went wrong|Too many requests|Access Restricted/i;
+	const failure =
+		/could(?:n't|n’t| not) (?:be )?(?:load|loaded|refresh|refreshed|open)\b|Unable to (?:load|open)|Something went wrong|Too many requests|Access Restricted/i;
 	const dialogs = () => document.querySelectorAll('[role="dialog"]').length;
+	const readyDialog = () =>
+		[...document.querySelectorAll('[role="dialog"]')].some(
+			(dialog) => (dialog.textContent ?? '').includes(config.readyDialog) && config.settled(dialog)
+		);
 	const state = {
 		startAt: config.startAt,
 		usableAt: null,
@@ -123,14 +134,14 @@ function probe(config) {
 	const frame = () => {
 		if (state.startAt !== null && state.failure === null) {
 			const now = performance.now();
-			if (state.usableAt === null) {
-				const alerts = [...document.querySelectorAll('main, [role="alert"]')].map((node) => node.textContent);
-				if (alerts.some((text) => failure.test(text ?? ''))) state.failure = 'error-state';
-				else if (config.usable(page)) {
+			const shown = document.querySelectorAll('main, [role="alert"], [role="dialog"], [data-sonner-toast]');
+			if ([...shown].some((node) => failure.test(node.textContent ?? ''))) state.failure = 'error-state';
+			else if (state.usableAt === null) {
+				if (config.usable(page)) {
 					state.usableAt = now;
 					state.dialogs = dialogs();
 				}
-			} else if (state.readyAt === null && state.clicks.length && dialogs() > state.dialogs) state.readyAt = now;
+			} else if (state.clicks.length && readyDialog()) state.readyAt = now;
 		}
 		if (state.readyAt === null && state.failure === null) requestAnimationFrame(frame);
 	};
@@ -139,7 +150,7 @@ function probe(config) {
 
 const pageCall = (fn, context = null) => `(${fn})({ settled: ${settled}, context: ${JSON.stringify(context)} })`;
 const probeSource = (scenario, startAt, context) =>
-	`(${probe})({ startAt: ${startAt}, context: ${JSON.stringify(context)}, settled: ${settled}, usable: ${scenario.usable} })`;
+	`(${probe})({ startAt: ${startAt}, context: ${JSON.stringify(context)}, settled: ${settled}, usable: ${scenario.usable}, readyDialog: ${JSON.stringify(scenario.readyDialog)} })`;
 
 export function performanceArguments(input) {
 	const args = [...input];
@@ -213,22 +224,20 @@ function requestKey(method, address, body) {
 		.slice(0, 12);
 }
 
-// A repeat after a failed attempt is a retry; one sent while the same read is still open is a
-// concurrent duplicate; one sent after the same read succeeded is sequential, which is either a
-// redundant read or a deliberate refresh, so the report keeps its initiator for a human to judge.
+function repeatKind(earlier, item) {
+	if (!earlier.length) return null;
+	if (earlier.some((previous) => previous.endMs === null || previous.endMs > item.startMs)) return 'concurrent';
+	const latest = earlier.reduce((last, previous) => (previous.endMs >= last.endMs ? previous : last));
+	return latest.failed ? 'retry' : 'sequential';
+}
+
 export function classifyRepeats(items) {
 	const seen = new Map();
 	const counts = { retry: 0, concurrent: 0, sequential: 0 };
 	const ordered = [...items].sort((a, b) => a.startMs - b.startMs);
 	for (const item of ordered) {
 		const earlier = seen.get(item.key) ?? [];
-		item.repeat = !earlier.length
-			? null
-			: earlier.some((previous) => previous.failed)
-				? 'retry'
-				: earlier.some((previous) => previous.endMs === null || previous.endMs > item.startMs)
-					? 'concurrent'
-					: 'sequential';
+		item.repeat = repeatKind(earlier, item);
 		if (item.repeat) counts[item.repeat]++;
 		seen.set(item.key, [...earlier, item]);
 	}
@@ -261,8 +270,7 @@ export function compareDistributions(baseline, candidate) {
 	};
 }
 
-// Baseline and candidate alternate ABBA so that drift over the run lands on both arms equally.
-export function interleave(arms, rounds) {
+export function abbaOrder(arms, rounds) {
 	return Array.from({ length: rounds }, (_, round) => (round % 2 ? [...arms].reverse() : arms)).flat();
 }
 
@@ -325,8 +333,7 @@ function networkRecorder(session, origins, delay) {
 	});
 	return {
 		reset: () => requests.clear(),
-		// Wait for the page's own trailing requests so they do not land in the next window.
-		async quiet(ms = 300, max = 5000) {
+		async waitForIdle(ms = 300, max = 5000) {
 			const deadline = Date.now() + max;
 			let calmSince = Date.now();
 			while (Date.now() < deadline) {
@@ -378,10 +385,9 @@ async function mainThreadMetrics(session) {
 	);
 }
 function metricDelta(before, after) {
-	// A cross-document navigation can start a fresh renderer whose counters restart at zero.
-	const reset = after.taskMs < before.taskMs;
+	const rendererRestarted = after.taskMs < before.taskMs;
 	return Object.fromEntries(
-		Object.entries(after).map(([name, value]) => [name, Math.round(reset ? value : value - before[name])])
+		Object.entries(after).map(([name, value]) => [name, Math.round(rendererRestarted ? value : value - before[name])])
 	);
 }
 
@@ -407,12 +413,14 @@ async function measure({ page, cdp, network, arm, scenario, options, orgPath }) 
 		const retryAfter = network.rateLimit();
 		if (retryAfter) return { failure: 'rate-limited', retryAfter };
 		if (!ready) return { failure: 'setup', detail: `setup at ${scenario.setup || '/'} did not settle` };
-		await network.quiet();
+		await network.waitForIdle();
 	}
 	const context = scenario.prepare ? await page.evaluate(pageCall(scenario.prepare)) : null;
 	if (scenario.prepare && !context) return { failure: 'setup', detail: 'setup state could not be read' };
 	const before = await mainThreadMetrics(cdp);
 	network.reset();
+	const deadline = Date.now() + timeout;
+	const remaining = () => Math.max(deadline - Date.now(), 1);
 	let script;
 	if (scenario.navigate !== undefined) {
 		script = await page.evaluateOnNewDocument(probeSource(scenario, 0, context));
@@ -426,24 +434,29 @@ async function measure({ page, cdp, network, arm, scenario, options, orgPath }) 
 		await trigger.click();
 	}
 	if (script) await page.removeScriptToEvaluateOnNewDocument(script.identifier);
-	const usable = await waitFor(
+	await waitFor(
 		page,
 		'!!window.__t2tPerf && (window.__t2tPerf.usableAt !== null || window.__t2tPerf.failure !== null)',
-		timeout
+		remaining()
 	);
+	const settledOrFailed = 'window.__t2tPerf.readyAt !== null || window.__t2tPerf.failure !== null';
+	const dialogOpened = 'document.querySelectorAll(\'[role="dialog"]\').length > window.__t2tPerf.dialogs';
 	let attempts = 0;
 	let missing = false;
-	const deadline = Date.now() + timeout;
 	const probed = () => page.evaluate('window.__t2tPerf ?? null');
 	let state = await probed();
-	while (usable && state?.usableAt !== null && state?.failure === null && Date.now() < deadline) {
+	while (state?.usableAt !== null && state?.failure === null && Date.now() < deadline) {
 		const target = (await page.evaluateHandle(pageCall(scenario.target))).asElement();
 		missing = !target;
 		if (target) {
 			attempts++;
 			await target.click().catch(() => undefined);
 		}
-		if (await waitFor(page, 'window.__t2tPerf.readyAt !== null', 500)) break;
+		if (await waitFor(page, settledOrFailed, Math.min(500, remaining()))) break;
+		if (await page.evaluate(dialogOpened)) {
+			await waitFor(page, settledOrFailed, remaining());
+			break;
+		}
 		if (missing) await sleep(100);
 	}
 	state = await probed();
@@ -453,7 +466,7 @@ async function measure({ page, cdp, network, arm, scenario, options, orgPath }) 
 		await page.keyboard.press('Escape');
 		await waitFor(page, 'document.querySelectorAll(\'[role="dialog"]\').length <= window.__t2tPerf.dialogs', 3000);
 	}
-	await network.quiet();
+	await network.waitForIdle();
 	const startWall = timeOrigin + (state?.startAt ?? 0);
 	const readyWall = timeOrigin + (state?.readyAt ?? state?.usableAt ?? (await page.evaluate('performance.now()')));
 	const requests = network.collect(startWall, Math.max(readyWall, startWall));
@@ -462,13 +475,14 @@ async function measure({ page, cdp, network, arm, scenario, options, orgPath }) 
 	const reads = await arm.serverReads(startWall, readyWall);
 	const measured = (time) => time >= state.startAt && time <= (state.readyAt ?? state.usableAt ?? Infinity);
 	const longTasks = state?.longTasks?.filter(([start]) => measured(start)) ?? null;
+	const late = (time) => time === null || time - state.startAt > timeout;
 	const failure = !state
 		? 'probe-missing'
 		: state.failure
 			? 'error-state'
-			: state.usableAt === null
+			: late(state.usableAt)
 				? 'usable-timeout'
-				: state.readyAt === null
+				: late(state.readyAt)
 					? missing
 						? 'readiness-missing'
 						: 'ready-timeout'
@@ -532,7 +546,7 @@ function serverReadsFor(arm) {
 		return classifyRepeats(
 			answer.reads
 				.filter((read) => read.start <= readyWall)
-				.map((read) => ({
+				.map((read, index) => ({
 					startMs: Math.round(read.start - startWall),
 					endMs: read.end === null ? null : Math.round(read.end - startWall),
 					method: read.method,
@@ -540,9 +554,7 @@ function serverReadsFor(arm) {
 					within: read.within,
 					status: read.status,
 					failed: read.failed ?? (read.status >= 400 ? `HTTP ${read.status}` : null),
-					// A provider read repeated by another app request is that request's own work; only a
-					// repeat inside one app request is a duplicate.
-					key: `${read.within} ${read.key}`
+					key: read.request === null ? `unattributed ${index}` : `${read.request} ${read.key}`
 				}))
 		);
 	};
@@ -637,6 +649,13 @@ export async function runPerformance({
 		if (!url || matches.length !== 1) fail('PERFORMANCE_PAGE', 'The signed-in page could not be identified.');
 		const page = matches[0];
 		await page.setViewport(options.viewport);
+		const signedInStorage = await page.evaluate(() => Object.entries(localStorage));
+		for (const arm of arms.filter((entry) => entry.origin !== new URL(page.url()).origin)) {
+			await page.goto(`${arm.origin}/favicon.svg`);
+			await page.evaluate((entries) => {
+				for (const [key, value] of entries) localStorage.setItem(key, value);
+			}, signedInStorage);
+		}
 		const cdp = await page.createCDPSession();
 		await cdp.send('Network.enable');
 		await cdp.send('Performance.enable');
@@ -678,7 +697,7 @@ export async function runPerformance({
 		};
 		for (const arm of arms) await run(arm, 'warmup', 0);
 		const counters = new Map();
-		for (const arm of interleave(arms, options.samples)) {
+		for (const arm of abbaOrder(arms, options.samples)) {
 			const index = (counters.get(arm) ?? 0) + 1;
 			counters.set(arm, index);
 			await run(arm, 'measured', index);

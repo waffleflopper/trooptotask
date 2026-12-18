@@ -33,7 +33,11 @@ const left = () => deadline - Date.now();
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function git(...args) {
-	const { stdout } = await execute('git', ['-c', 'core.quotePath=false', ...args], { cwd: root, maxBuffer: 1 << 26 });
+	const { stdout } = await execute('git', ['-c', 'core.quotePath=false', ...args], {
+		cwd: root,
+		maxBuffer: 1 << 26,
+		timeout: Math.max(1_000, left())
+	});
 	return stdout;
 }
 
@@ -74,7 +78,10 @@ function tryLock(file, token) {
 	}
 }
 
-// Moves a stale lock aside, and puts it back if another hook replaced it with a live one in the meantime.
+// Moves a stale lock aside, and puts it back if another hook replaced it with a live one in the meantime. Files offer no
+// compare-and-swap, so a third hook taking the lock inside that window can still overlap one check with another. That
+// needs a lock abandoned by a killed hook and three hooks within milliseconds, and it only repeats a check: the state
+// file is a cache of what was already checked.
 function breakStale(file, token) {
 	const aside = `${file}.${token}`;
 	try {
@@ -270,13 +277,8 @@ async function main() {
 		writeFileSync(statePath, JSON.stringify(state));
 		return message;
 	});
-	if (output !== busy) return output;
-	if (event === 'edit') return null;
-	return {
-		decision: 'block',
-		reason:
-			'Another agent:check hook is still running, so this one could not check your work. Run npm run --silent agent:check -- --handoff yourself.'
-	};
+	// A hook that could not take the lock cannot record a reminder either, so it stays silent rather than block again.
+	return output === busy ? null : output;
 }
 
 if (event !== 'edit' && event !== 'stop') {

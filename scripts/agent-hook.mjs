@@ -191,18 +191,18 @@ function summary(found) {
 	return shown.join('\n');
 }
 
-// Checks the files changed since the last check and remembers which of them failed.
+const fails = (check, file) => check.findings.some((finding) => finding.severity === 'error' && finding.path === file);
+
+// Checks the files changed since the last check and remembers which check failed which file.
 async function checkEdits(state) {
 	const dirty = await dirtyFiles();
 	const changed = [...dirty].filter(([file, signature]) => state.files[file] !== signature).map(([file]) => file);
 	state.files = Object.fromEntries(dirty);
-	state.failing = state.failing.filter((file) => dirty.has(file) && !changed.includes(file));
+	state.failing = state.failing.filter(({ file }) => dirty.has(file) && !changed.includes(file));
 	if (!changed.length) return { found: [], changed, dirty };
 	const result = await agentCheck(['--', ...changed]);
 	for (const check of result.checks ?? [])
-		for (const finding of check.findings)
-			if (finding.severity === 'error' && changed.includes(finding.path) && !state.failing.includes(finding.path))
-				state.failing.push(finding.path);
+		for (const file of changed) if (fails(check, file)) state.failing.push({ check: check.id, file });
 	return { found: lines(result, { advisories: true }), changed, dirty };
 }
 
@@ -232,12 +232,19 @@ async function stop(state) {
 	else if (dirty.size || (await git('rev-list', '--count', `${base}..HEAD`)).trim() !== '0') {
 		const result = await agentCheck(['--handoff', '--base', base]);
 		report.push(...lines(result, { advisories: false }));
-		// Handoff checks every changed file, so when every check ran its result replaces what earlier edits left failing.
-		if (result.checks?.every((check) => check.status !== 'unavailable'))
-			state.failing = state.failing.filter((file) => report.some((line) => line.includes(` ${file}`)));
+		// Handoff reruns every edit check on every changed file. A failure stays only while its check still fails the
+		// file or could not run.
+		if (result.checks) {
+			const checks = new Map(result.checks.map((check) => [check.id, check]));
+			state.failing = state.failing.filter(({ check, file }) => {
+				const rerun = checks.get(check);
+				return rerun && (rerun.status === 'unavailable' || fails(rerun, file));
+			});
+		}
 	}
-	for (const file of state.failing)
-		if (!report.some((line) => line.includes(` ${file}`))) report.push(`FAIL ${file} still fails agent:check.`);
+	for (const { check, file } of state.failing)
+		if (!report.some((line) => line.includes(` ${file}`)))
+			report.push(`FAIL ${check} ${file} still fails agent:check.`);
 	return report;
 }
 
@@ -255,7 +262,9 @@ async function main(input) {
 		}
 		const state = {
 			files: saved.files ?? {},
-			failing: Array.isArray(saved.failing) ? saved.failing : [],
+			failing: Array.isArray(saved.failing)
+				? saved.failing.filter((entry) => typeof entry?.check === 'string' && typeof entry?.file === 'string')
+				: [],
 			stopKey: saved.stopKey ?? null
 		};
 		let message = null;

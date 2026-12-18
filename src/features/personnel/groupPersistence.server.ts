@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '$lib/server/database';
+import type { Database, SupabaseClient } from '$lib/server/database';
 import { fail } from '$lib/errors';
 import type { GroupCoverage } from '$lib/access/memberAccessShape';
 import { selectAllSupabaseRows } from '$lib/server/supabasePagination.server';
@@ -47,34 +47,32 @@ function throwGroupCommandError(error: { code?: string; message: string }): neve
 	if (!error.code) fail(503, GROUP_CHANGE_UNCONFIRMED_MESSAGE, { publicMessage: true });
 	throw new Error(error.message);
 }
-function toGroup(row: Record<string, unknown>): Group {
+const GROUP_FIELDS = 'id, name, sort_order, parent_id, depth';
+type GroupRow = Pick<
+	Database['public']['Tables']['groups']['Row'],
+	'id' | 'name' | 'sort_order' | 'parent_id' | 'depth'
+>;
+function toGroup(row: GroupRow): Group {
 	const depth = row.depth;
 	if (depth !== 1 && depth !== 2 && depth !== 3) throw new Error('Invalid Group depth');
-	return {
-		id: row.id as string,
-		name: row.name as string,
-		sortOrder: row.sort_order as number,
-		parentId: row.parent_id as string | null,
-		depth
-	};
+	return { id: row.id, name: row.name, sortOrder: row.sort_order, parentId: row.parent_id, depth };
 }
 export function createSupabaseGroupPersistence(
 	client: SupabaseClient,
 	orgId: string,
 	scopeSet: GroupCoverage
 ): GroupPersistence {
-	async function rows(select: string, requestedIds?: string[]) {
+	async function rows(requestedIds?: string[]) {
 		const ids = visibleGroupIds(scopeSet, requestedIds);
 		if (ids?.length === 0) return [];
-		const result = await selectAllSupabaseRows<Record<string, unknown>>(async (from, to) => {
-			let query = client.from('groups').select(select).eq('organization_id', orgId);
+		const result = await selectAllSupabaseRows(async (from, to) => {
+			let query = client.from('groups').select(GROUP_FIELDS).eq('organization_id', orgId);
 			if (ids) query = query.in('id', [...new Set(ids)]);
 			const { data, error } = await query
 				.order('sort_order', { ascending: true })
 				.order('name', { ascending: true })
 				.order('id', { ascending: true })
-				.range(from, to)
-				.returns<Record<string, unknown>[]>();
+				.range(from, to);
 			return { data, error };
 		});
 		if (result.error) throw new Error((result.error as { message: string }).message);
@@ -82,11 +80,11 @@ export function createSupabaseGroupPersistence(
 	}
 	return {
 		async listCatalog() {
-			return (await rows('*')).map(toGroup);
+			return (await rows()).map(toGroup);
 		},
 		async findReference(id) {
-			const [row] = await rows('id', [id]);
-			return row ? { id: row.id as string } : null;
+			const [row] = await rows([id]);
+			return row ? { id: row.id } : null;
 		},
 		async create(input) {
 			const { data, error } = await client
@@ -97,8 +95,8 @@ export function createSupabaseGroupPersistence(
 					sort_order: input.sortOrder ?? 0,
 					parent_id: input.parentId ?? null
 				})
-				.select('*')
-				.single<Record<string, unknown>>();
+				.select(GROUP_FIELDS)
+				.single();
 			if (error) throwGroupWriteError(error);
 			return toGroup(data);
 		},
@@ -109,7 +107,7 @@ export function createSupabaseGroupPersistence(
 				p_name: name
 			});
 			if (error) throwGroupCommandError(error);
-			const [row] = (data ?? []) as Record<string, unknown>[];
+			const [row] = data ?? [];
 			if (!row) fail(404, GROUP_UNAVAILABLE_MESSAGE);
 			return toGroup(row);
 		},
@@ -129,7 +127,7 @@ export function createSupabaseGroupPersistence(
 				p_parent_id: parentId ?? undefined
 			});
 			if (error) throwGroupCommandError(error);
-			const [row] = (data ?? []) as Record<string, unknown>[];
+			const [row] = data ?? [];
 			if (!row) fail(404, GROUP_UNAVAILABLE_MESSAGE);
 			return toGroup(row);
 		},
@@ -174,7 +172,7 @@ export function createSupabaseGroupPersistence(
 			});
 			if (error) throwGroupCommandError(error);
 			if (!Number.isInteger(data)) throw new Error('Group delete returned an unexpected result');
-			return data as number;
+			return data;
 		}
 	};
 }

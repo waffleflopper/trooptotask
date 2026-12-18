@@ -82,7 +82,7 @@ export function createSupabaseRatingSchemePersistence(client: SupabaseClient, or
 				ratingRuleFailure(error);
 				throw new Error(error.message);
 			}
-			return mapRatingSchemeEntry(data as RatingSchemeRow);
+			return mapRatingSchemeEntry(data);
 		},
 		async update(id, patch) {
 			const { data, error } = await client
@@ -96,7 +96,7 @@ export function createSupabaseRatingSchemePersistence(client: SupabaseClient, or
 				ratingRuleFailure(error);
 				throw new Error(error.message);
 			}
-			return data ? mapRatingSchemeEntry(data as RatingSchemeRow) : null;
+			return data ? mapRatingSchemeEntry(data) : null;
 		},
 		async delete(id) {
 			const { error } = await client.from('rating_scheme_entries').delete().eq('organization_id', orgId).eq('id', id);

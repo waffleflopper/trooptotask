@@ -102,10 +102,10 @@ export class PersonnelPageContext {
 		this.#pinnedGroupsStore = Array.isArray(pinnedGroupsStore)
 			? {
 					get list() {
-						return pinnedGroupsStore as string[];
+						return pinnedGroupsStore;
 					}
 				}
-			: (pinnedGroupsStore as PinnedGroupsAccessor);
+			: pinnedGroupsStore;
 	}
 
 	get viewMode(): RosterViewMode {

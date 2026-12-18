@@ -79,6 +79,9 @@ export function overlayDashboardRecords(
 						change.personnelId
 					];
 				break;
+			case 'trainingCompletions':
+				// overlayDashboardSummary applies these.
+				break;
 		}
 	}
 	return { ...dashboard, data };

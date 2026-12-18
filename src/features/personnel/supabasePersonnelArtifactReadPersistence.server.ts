@@ -83,7 +83,7 @@ export function createSupabasePersonnelArtifactReadPersistence(
 					.range(from, from + 999);
 				if (error) throw new Error(error.message);
 				const page = data ?? [];
-				dates.push(...page.map((row) => row.date_conducted as string));
+				dates.push(...page.map((row) => row.date_conducted));
 				if (page.length < 1000) return dates;
 			}
 		},

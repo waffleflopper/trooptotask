@@ -15,11 +15,11 @@ export const _postConfig = {
 		if (input.newTemplateId !== undefined && !isUuid(input.newTemplateId)) fail(400, 'Invalid ID');
 		if (input.newTemplateId) {
 			return switchTemplate(ctx, {
-				onboardingId: input.onboardingId as string,
-				newTemplateId: input.newTemplateId as string
+				onboardingId: input.onboardingId,
+				newTemplateId: input.newTemplateId
 			});
 		}
-		return resyncOnboarding(ctx, input.onboardingId as string);
+		return resyncOnboarding(ctx, input.onboardingId);
 	}
 } satisfies RouteConfig<
 	Record<string, unknown>,

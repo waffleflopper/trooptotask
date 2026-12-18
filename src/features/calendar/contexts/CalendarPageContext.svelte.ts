@@ -167,8 +167,8 @@ export class CalendarPageContext {
 		return (
 			this.#workspaceData?.allPersonnel ??
 			this.#workspaceData?.personnel ??
-			(this.#data.allPersonnel as Personnel[] | undefined) ??
-			(this.#data.personnel as Personnel[] | undefined) ??
+			this.#data.allPersonnel ??
+			this.#data.personnel ??
 			[]
 		);
 	}

@@ -49,7 +49,7 @@ export function createSupabaseWhatsNewStore(supabase: SupabaseClient): WhatsNewS
 		async getEntry(id) {
 			const { data, error } = await supabase.from('whats_new_entries').select(COLUMNS).eq('id', id).maybeSingle();
 			if (error) throw failure('read', error);
-			return data ? mapEntry(data as WhatsNewRow) : null;
+			return data ? mapEntry(data) : null;
 		},
 
 		async createEntry(input) {
@@ -64,7 +64,7 @@ export function createSupabaseWhatsNewStore(supabase: SupabaseClient): WhatsNewS
 				.select(COLUMNS)
 				.single();
 			if (error || !data) throw failure('insert', error ?? 'missing row');
-			return mapEntry(data as WhatsNewRow);
+			return mapEntry(data);
 		},
 
 		async updateEntry(input) {

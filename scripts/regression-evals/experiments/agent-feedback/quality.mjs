@@ -149,36 +149,51 @@ const unwrap = (text) => {
 	const quote = body[0];
 	return (quote === "'" || quote === '"') && body.endsWith(quote) ? body.slice(1, -1) : body;
 };
-// Heredoc bodies and quoted strings are data, so `echo "done; npm run gate"` runs no gate. Commands after the heredoc
-// marker on its opening line still run. A heredoc ends on a line holding only its word, after tabs for `<<-`.
-const heredoc = /(?<!<)<<(?!<)\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?(?:^\2$|$(?![\s\S]))/gm;
-const tabbedHeredoc = /(?<!<)<<-\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?(?:^\t*\2$|$(?![\s\S]))/gm;
-// Splits a script at &&, ||, ; and newlines outside quotes. Quoted and escaped text becomes a placeholder.
+// Splits a script into commands at &&, ||, ; and newlines outside quotes. Quoted text, escaped characters and heredoc
+// bodies are data, so `echo "done; npm run gate"` runs no gate. A backslash before a newline joins the lines, and a
+// heredoc body starts on the next line and ends on a line holding only its word, after tabs for `<<-`.
 function shellCommands(script) {
 	const parts = [''];
+	const heredocs = [];
 	let quote = null;
 	for (let at = 0; at < script.length; at += 1) {
 		const char = script[at];
+		const marker = char === '<' && /^<<(-?)\s*(['"]?)([A-Za-z_]\w*)\2/.exec(script.slice(at, at + 80));
 		if (quote === "'") {
 			if (char === "'") quote = null;
 		} else if (char === '\\') {
 			at += 1;
-			if (!quote) parts[parts.length - 1] += '_';
+			if (!quote && script[at] !== '\n') parts[parts.length - 1] += '_';
 		} else if (quote) {
 			if (char === '"') quote = null;
 		} else if (char === "'" || char === '"') {
 			quote = char;
 			parts[parts.length - 1] += '""';
+		} else if (script.startsWith('<<<', at)) {
+			parts[parts.length - 1] += '<<<';
+			at += 2;
+		} else if (marker) {
+			heredocs.push({ word: marker[3], tabs: marker[1] === '-' });
+			at += marker[0].length - 1;
 		} else if (script.startsWith('&&', at) || script.startsWith('||', at)) {
 			parts.push('');
 			at += 1;
-		} else if (char === ';' || char === '\n') parts.push('');
-		else parts[parts.length - 1] += char;
+		} else if (char === ';') parts.push('');
+		else if (char === '\n') {
+			parts.push('');
+			for (const { word, tabs } of heredocs.splice(0))
+				while (at < script.length) {
+					const end = script.indexOf('\n', at + 1);
+					const line = script.slice(at + 1, end === -1 ? script.length : end);
+					at = end === -1 ? script.length : end;
+					if ((tabs ? line.replace(/^\t+/, '') : line) === word) break;
+				}
+		} else parts[parts.length - 1] += char;
 	}
 	return parts;
 }
 const matchesCommand = (text, pattern) =>
-	shellCommands(unwrap(text).replace(heredoc, ' $3').replace(tabbedHeredoc, ' $3'))
+	shellCommands(unwrap(text))
 		.map((part) => part.trim().replace(commandOf, ''))
 		.some((part) => pattern.test(part));
 const agentCheckCommand = /^(?:npm run (?:--silent )?agent:check\b|node (?:\S*\/)?scripts\/agent-check\.mjs\b)/;

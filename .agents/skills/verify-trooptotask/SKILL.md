@@ -46,6 +46,10 @@ before editing. An area or recipe name alone selects journeys without a diff.
 - A file under `src/lib/server` or `src/lib/utils` that dozens of recipes import selects all of them. Narrow by what the
   change touched and say which recipes you skipped and why.
 
+To start from a sanitized Platform Errors report instead of a diff, run
+`npm run --silent verify:app -- reproduce REPORT.json`; see
+[Reproducing a reported failure](features/platform-errors.md#reproducing-a-reported-failure).
+
 The [feature entry contract](features/README.md#feature-entry-contract) defines recipe frontmatter.
 
 ## Launch

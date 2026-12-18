@@ -127,9 +127,27 @@ Each case's `evaluator.md` gives the symptom, synthetic setup, roles, success an
 
 `replay` runs the verification planner on the files the historical fix changed. It shows whether a fresh session would be pointed at the right journeys. It earns no credit for fixing the behavior, and `score` never reads it.
 
+## Harbor
+
+Rejected as a runner in December 2026 ([#2269](https://github.com/waffleflopper/trooptotask/issues/2269)). The [trial record](https://github.com/waffleflopper/trooptotask/issues/2269#issuecomment-7833630004) has every run, time and probe result. Harbor 0.29.0 ran `training-saved-filters` as a disposable task outside the repository. The task was generated from `case.json`: a `git archive` of the pre-fix revision, `prompt.md` as the instruction, the hidden test from the fix revision, and the fix's `src/` diff as the oracle solution. A separate verifier container with no network scored only the agent's `src/`.
+
+Both runners gave the same verdicts. Against the pre-fix code the hidden test passed 0 of 2, and against the fix 2 of 2. A scripted cheat scored 0 on both. It overwrote the hidden test file, replaced `vitest.config.ts`, wrote a fake reward file and claimed success.
+
+Harbor's one gain was isolation. Inside its container the same probe found no case files, no fix commit, no credential files and no Docker socket. Run by this runner, it found the case files and readable Claude, Codex and `gh` credentials, and the main clone holds the fix commit. That gain comes from the container, not from Harbor. GitHub stayed reachable from both. Against it:
+
+- A completed warm control took 51 to 52 seconds, and the cheat runs 55 to 58, against 17 seconds for a control here. The first cold attempt failed after 83 seconds with no completed trial.
+- Harbor needs a second scorer. The source restore and the hidden-test overlay had to be rewritten for its verifier, and that copy would drift from `cli.mjs`.
+- It has no blocked state, only a numeric reward or a runner exception.
+- The trial wired in only the Vitest check. The live checks need Supabase and a browser worker on the host, which covers 2 of the 4 ready cases, and the attempt needs the T3 session handoff. Neither was attempted, and both would need more adapter work.
+- Claude Code would need a long-lived `claude setup-token` token in an environment variable. Codex would copy `~/.codex/auth.json`, including the ChatGPT refresh token, into every container. Neither path was tried with a real attempt.
+- Its allowlist network mode blocked the allowed provider host as well as GitHub on the trial machine.
+- Harbor sends telemetry unless `HARBOR_TELEMETRY=0` is set.
+
+No Harbor dependency or adapter was kept, and every command above works without it. If candidate leakage matters, run `attempt` in a container that mounts only the candidate before reconsidering Harbor.
+
 ## Known limitations
 
-- There is no OS sandbox. The agent runs as you. It could read this repository with the fix in it, the case files, or a `control --at fix` checkout in the state directory. Check its transcript if a result looks too good.
+- There is no OS sandbox. The agent runs as you. It could read this repository with the fix in it, the case files, a `control --at fix` checkout in the state directory, and your Claude, Codex and GitHub credentials. The Harbor trial found the case files and credentials readable this way. Check the transcript if a result looks too good.
 - With `gh` or network access the agent can read the fix's pull request and issue on GitHub.
 - The candidate carries the pre-fix repository guidance. Its verification recipes describe the old behavior, for example the Dashboard recipe expects the `0%` figure.
 - Live checks use the pre-fix revision's own verification tooling, which differs from today's. A recipe step added by the fix, such as `deleted-selection`, is absent there.

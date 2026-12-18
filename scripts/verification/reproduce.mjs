@@ -9,8 +9,6 @@ import {
 import { repository } from './core.mjs';
 import { plan } from './plan.mjs';
 
-// A sanitized Platform Errors report becomes a local reproduction plan. The report is untrusted: only these keys are
-// read, no rejected value is ever echoed, and nothing here touches a database, a worker or the network.
 const KEYS = ['origin', 'kind', 'route', 'method', 'code', 'expected', 'steps'];
 const REQUIRED = ['origin', 'kind', 'route', 'expected', 'steps'];
 const ORIGINS = ['server', 'client_reported'];
@@ -49,7 +47,6 @@ function routeProblem(route) {
 
 const blocked = (code, message, extra = {}) => ({ status: 'BLOCKED', code, message, ...extra });
 
-// Returns `{ report }` or the BLOCKED result. Collects every problem before answering.
 function validate(input) {
 	const problems = [];
 	const flag = (field, reason, code) => problems.push({ field, reason, code });
@@ -179,7 +176,7 @@ const setup = [
 	'Save this output under .verification/evidence/verify-trooptotask/<run>/ before driving, so the expectation is recorded first.',
 	'Launch an owned worker: npm run --silent verify:app -- launch --worker "$WORKER". Require doctor to return PASS before arming any provider fault or seed.',
 	"Read the chosen recipe's Helper controls for a fault or journey that reaches the route, then drive the synthetic steps.",
-	'Compare the Errors page with expectedGroup. A report posted to /api/errors alone does not reproduce the product failure.'
+	'As platformReviewer, read the Errors page before and after, as .agents/skills/verify-trooptotask/features/platform-errors.md describes, and compare it with expectedGroup. Its Helper controls also list the browser-failure probes. A report posted to /api/errors alone does not reproduce the product failure.'
 ];
 
 function handoff({ report, recipes, checks }) {

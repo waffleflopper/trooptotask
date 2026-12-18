@@ -14,13 +14,18 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 // Stands in for agent-check.mjs. A file containing "bad" fails, one containing "needs-b" fails until b.ts exists, a
-// call that names crash.ts prints nothing, and every call is logged.
+// call that names crash.ts prints nothing, a handoff reports eslint unavailable while down.txt exists, and every call
+// is logged.
 const stub = `import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 const args = process.argv.slice(2).filter((arg) => arg !== '--json');
 appendFileSync('calls.log', args.join(' ') + '\\n');
 const handoff = args[0] === '--handoff';
 const files = handoff ? ['app.ts'] : args.slice(args.indexOf('--') + 1);
 if (files.includes('crash.ts')) process.exit(1);
+if (handoff && existsSync('down.txt')) {
+	console.log(JSON.stringify({ status: 'blocked', checks: [{ id: 'eslint', status: 'unavailable', reason: 'ESLint crashed.', command: 'npx eslint', findings: [] }] }));
+	process.exit(2);
+}
 const broken = (text) => text.includes('bad') || (text.includes('needs-b') && !existsSync('b.ts'));
 const findings = files
 	.filter((file) => { try { return broken(readFileSync(file, 'utf8')); } catch { return false; } })
@@ -140,6 +145,17 @@ describe('agent hook', () => {
 		writeFileSync(path.join(repo.root, 'b.ts'), 'export const b = 1;\n');
 		expect(repo.hook('edit')).toBeNull();
 		expect(repo.hook('stop')).toBeNull();
+	});
+
+	it('keeps a failure when the handoff check that would clear it could not run', () => {
+		const repo = repository();
+		repo.write('export const value = "needs-b";\n');
+		expect(repo.hook('edit').hookSpecificOutput.additionalContext).toContain('FAIL eslint app.ts:1');
+		writeFileSync(path.join(repo.root, 'b.ts'), 'export const b = 1;\n');
+		writeFileSync(path.join(repo.root, 'down.txt'), '');
+		const reason = repo.hook('stop').reason;
+		expect(reason).toContain('UNAVAILABLE eslint');
+		expect(reason).toContain('FAIL app.ts still fails agent:check.');
 	});
 
 	it('reports at stop an edit check that could not run', () => {

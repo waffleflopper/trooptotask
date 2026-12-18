@@ -232,8 +232,9 @@ async function stop(state) {
 	else if (dirty.size || (await git('rev-list', '--count', `${base}..HEAD`)).trim() !== '0') {
 		const result = await agentCheck(['--handoff', '--base', base]);
 		report.push(...lines(result, { advisories: false }));
-		// Handoff checks every changed file, so its result replaces what earlier edits left failing.
-		if (result.checks) state.failing = state.failing.filter((file) => report.some((line) => line.includes(` ${file}`)));
+		// Handoff checks every changed file, so when every check ran its result replaces what earlier edits left failing.
+		if (result.checks?.every((check) => check.status !== 'unavailable'))
+			state.failing = state.failing.filter((file) => report.some((line) => line.includes(` ${file}`)));
 	}
 	for (const file of state.failing)
 		if (!report.some((line) => line.includes(` ${file}`))) report.push(`FAIL ${file} still fails agent:check.`);

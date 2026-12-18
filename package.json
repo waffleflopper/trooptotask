@@ -61,6 +61,7 @@
 		"@testing-library/svelte": "^5.3.1",
 		"@testing-library/user-event": "^14.6.8",
 		"@typescript-eslint/parser": "^8.75.0",
+		"@vitest/eslint-plugin": "^1.6.28",
 		"chrome-devtools-mcp": "1.10.1",
 		"eslint": "^10.17.0",
 		"eslint-plugin-svelte": "^3.24.1",

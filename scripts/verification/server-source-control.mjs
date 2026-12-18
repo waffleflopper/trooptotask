@@ -1,4 +1,6 @@
-import { createServer } from 'node:http';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { createHash } from 'node:crypto';
+import http, { createServer } from 'node:http';
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import { createMailSink, createProviderFaultController, providerOrigin } from './outbound-controls.mjs';
@@ -60,12 +62,15 @@ function rpcOrganizations(method, body) {
 	}
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const UUID_TEXT = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+const incoming = new AsyncLocalStorage();
 
 export function createServerSourceController({ providerUrl, orgId, fetch: originalFetch }) {
 	const origin = providerOrigin(providerUrl);
 	if (!UUID.test(orgId) || typeof originalFetch !== 'function') throw new Error('Invalid owned source configuration.');
 	let active = null;
 	let last = null;
+	const reads = [];
 
 	function receipt(control = active) {
 		if (!control) return null;
@@ -124,10 +129,49 @@ export function createServerSourceController({ providerUrl, orgId, fetch: origin
 			release(active, 'restored');
 			last = receipt() ?? last;
 			active = null;
+		} else if (action === 'reads') {
+			const since = Number(options.since) || 0;
+			return { status: 'PASS', reads: reads.filter((read) => read.start >= since) };
 		} else if (action !== 'state') {
-			throw new Error('Use server source arm, state, release or restore.');
+			throw new Error('Use server source arm, state, release, restore or reads.');
 		}
 		return { status: 'PASS', armed: active !== null, control: receipt(), lastControl: last };
+	}
+
+	// Performance runs read this log to attribute provider reads to a measured interaction. It keeps
+	// the method, the path with identifiers removed and a hash of the full request, never values.
+	async function observedFetch(input, init) {
+		let url;
+		try {
+			url = new URL(input instanceof Request ? input.url : String(input));
+		} catch {
+			return controlledFetch(input, init);
+		}
+		if (url.origin !== origin) return controlledFetch(input, init);
+		const method = String(init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+		const body = typeof init?.body === 'string' ? init.body : '';
+		const read = {
+			method,
+			path: url.pathname.replace(UUID_TEXT, ':id'),
+			within: incoming.getStore() ?? null,
+			key: createHash('sha256').update(`${method} ${url.href}\n${body}`).digest('hex').slice(0, 12),
+			start: Date.now(),
+			end: null,
+			status: null,
+			failed: null
+		};
+		reads.push(read);
+		if (reads.length > 5000) reads.shift();
+		try {
+			const response = await controlledFetch(input, init);
+			read.status = response.status;
+			return response;
+		} catch (error) {
+			read.failed = error?.name ?? 'Error';
+			throw error;
+		} finally {
+			read.end = Date.now();
+		}
 	}
 
 	async function controlledFetch(input, init) {
@@ -207,7 +251,7 @@ export function createServerSourceController({ providerUrl, orgId, fetch: origin
 		return response;
 	}
 
-	return { fetch: controlledFetch, command };
+	return { fetch: observedFetch, command };
 }
 
 export async function startServerSourceControl(config) {
@@ -264,6 +308,12 @@ export async function startServerSourceControl(config) {
 	});
 	const originalFetch = globalThis.fetch;
 	globalThis.fetch = outboundFetch;
+	const emit = http.Server.prototype.emit;
+	http.Server.prototype.emit = function (event, request, ...rest) {
+		if (event !== 'request' || this === server) return emit.call(this, event, request, ...rest);
+		const route = `${request.method} ${String(request.url).split('?')[0].replace(UUID_TEXT, ':id')}`;
+		return incoming.run(route, () => emit.call(this, event, request, ...rest));
+	};
 	return {
 		port: server.address().port,
 		async close() {

@@ -37,6 +37,7 @@ import { openCapturedLink } from './outbound-controls.mjs';
 import { capturePrint } from './print-capture.mjs';
 import { pointerDrag } from './pointer-drag.mjs';
 import { sessionPage } from './provider-session.mjs';
+import { performanceArguments, runPerformance } from './performance.mjs';
 
 const session = process.argv[2];
 const state = await readJSON(path.join(session, 'session.json'));
@@ -65,12 +66,12 @@ for (const sig of ['SIGTERM', 'SIGINT'])
 function continuing() {
 	if (interrupted) throw new Blocked('INTERRUPTED', 'Launch interrupted; owned cleanup attempted.');
 }
-async function serverSource(action, options = {}) {
-	if (!sourceControl)
+async function sourceRequest(control, token, action, options) {
+	if (!control)
 		throw new Blocked('SOURCE_CONTROL', 'Owned server source control is unavailable; run rebuild or restart.');
-	const response = await fetch(`http://127.0.0.1:${sourceControl.port}`, {
+	const response = await fetch(`http://127.0.0.1:${control.port}`, {
 		method: 'POST',
-		headers: { Authorization: `Bearer ${sourceControlConfig.token}`, 'Content-Type': 'application/json' },
+		headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
 		body: JSON.stringify({ ...options, action }),
 		signal: AbortSignal.timeout(5000)
 	});
@@ -78,6 +79,7 @@ async function serverSource(action, options = {}) {
 		throw new Blocked('SOURCE_CONTROL', 'Owned server source control did not authenticate.');
 	return response.json();
 }
+const serverSource = (action, options = {}) => sourceRequest(sourceControl, sourceControlConfig.token, action, options);
 async function openMailLink({ pageId, email, kind, ordinal }) {
 	const captured = await serverSource('mail-link', { email, kind, ordinal });
 	if (captured.status !== 'PASS') throw new Blocked('MAIL_LINK', captured.message);
@@ -110,6 +112,7 @@ async function cleanup() {
 				}
 			})(),
 			stopOwnedProcess(state.appProcess),
+			stopOwnedProcess(state.baselineProcess),
 			stopOwnedProcess(state.browserProcess)
 		]);
 		try {
@@ -173,53 +176,122 @@ const appResponds = (url) =>
 		(response) => response.ok,
 		() => false
 	);
-async function buildAndServe() {
-	const copy = path.join(session, 'app');
-	const sourcePreload = pathToFileURL(path.join(copy, 'scripts/verification/server-source-control.mjs'));
-	sourcePreload.searchParams.set('config', path.join(session, 'server-source-control.json'));
+async function buildApp(copy, env, directory) {
 	await completed(
 		await runLogged(
 			process.execPath,
 			[path.join(copy, 'node_modules/vite/bin/vite.js'), 'build'],
 			copy,
-			appEnv,
-			path.join(session, 'build.log')
+			env,
+			path.join(directory, 'build.log')
 		),
 		'Production build'
 	);
-	continuing();
-	await fs.rm(path.join(session, 'server-source-control-ready.json'), { force: true });
-	app = await runLogged(
+}
+// The candidate copy supplies the harness preloads for every served build, so a baseline revision
+// is observed by the same server source control as the candidate.
+async function serveApp(copy, origin, env, directory, record) {
+	const harness = path.join(session, 'app', 'scripts/verification');
+	const sourcePreload = pathToFileURL(path.join(harness, 'server-source-control.mjs'));
+	sourcePreload.searchParams.set('config', path.join(directory, 'server-source-control.json'));
+	await fs.rm(path.join(directory, 'server-source-control-ready.json'), { force: true });
+	const served = await runLogged(
 		process.execPath,
 		[
 			'--import',
 			sourcePreload.href,
 			'--import',
-			pathToFileURL(path.join(copy, 'scripts/verification/preview-streaming.mjs')).href,
+			pathToFileURL(path.join(harness, 'preview-streaming.mjs')).href,
 			path.join(copy, 'node_modules/vite/bin/vite.js'),
 			'preview',
 			'--host',
 			'127.0.0.1',
 			'--port',
-			new URL(state.origin).port,
+			new URL(origin).port,
 			'--strictPort'
 		],
 		copy,
-		appEnv,
-		path.join(session, 'app.log')
+		env,
+		path.join(directory, 'app.log')
 	);
-	state.appProcess = await processIdentity(app.pid);
-	await writeJSON(path.join(session, 'session.json'), state);
+	await record(served, await processIdentity(served.pid));
 	for (let attempt = 0; ; attempt++) {
-		if (app.exitCode !== null || attempt > 100)
-			throw new Blocked('APP_START', 'Production preview did not start on its reserved port. Inspect private app.log.');
-		if (await appResponds(state.origin + '/auth/login')) break;
+		if (served.exitCode !== null || attempt > 100)
+			throw new Blocked('APP_START', `Production preview did not start on ${origin}. Inspect private app.log.`);
+		if (await appResponds(origin + '/auth/login')) break;
 		await sleep(200);
 	}
-	sourceControl = await readJSON(path.join(session, 'server-source-control-ready.json'));
-	if (sourceControl.sessionId !== state.id || !Number.isInteger(sourceControl.port))
+	const control = await readJSON(path.join(directory, 'server-source-control-ready.json'));
+	if (control.sessionId !== state.id || !Number.isInteger(control.port))
 		throw new Blocked('SOURCE_CONTROL', 'Server source control does not belong to this verification session.');
+	return control;
+}
+async function buildAndServe() {
+	const copy = path.join(session, 'app');
+	await buildApp(copy, appEnv, session);
+	continuing();
+	sourceControl = await serveApp(copy, state.origin, appEnv, session, async (served, identity) => {
+		app = served;
+		state.appProcess = identity;
+		await writeJSON(path.join(session, 'session.json'), state);
+	});
 	await serverSource('state');
+}
+async function baselineArm(ref) {
+	if (!state.baselineOrigin)
+		throw new Blocked('BASELINE_ORIGIN', 'This worker launched without a baseline origin; run restart.');
+	let revision;
+	try {
+		revision = (
+			await execute('git', ['rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`], { cwd: repository })
+		).stdout.trim();
+	} catch {
+		throw new Blocked('BASELINE_REF', `${ref} is not a commit in this checkout.`);
+	}
+	const directory = path.join(session, 'baselines', revision);
+	const copy = path.join(directory, 'app');
+	const built = path.join(directory, 'built');
+	const env = { ...appEnv, APP_PUBLIC_ORIGIN: state.baselineOrigin };
+	if (!(await fs.stat(built).catch(() => null))) {
+		await fs.rm(directory, { recursive: true, force: true });
+		await fs.mkdir(copy, { recursive: true, mode: 0o700 });
+		const archive = path.join(directory, 'source.tar');
+		await execute('git', ['archive', '--format=tar', '-o', archive, revision], { cwd: repository });
+		await execute('tar', ['-xf', archive, '-C', copy]);
+		await fs.rm(archive);
+		await fs.symlink(path.join(repository, 'node_modules'), path.join(copy, 'node_modules'), 'dir');
+		await buildApp(copy, env, directory);
+		await fs.writeFile(built, revision, { mode: 0o600 });
+	}
+	const config = { ...sourceControlConfig, token: randomBytes(32).toString('hex') };
+	await writeJSON(path.join(directory, 'server-source-control.json'), config);
+	const control = await serveApp(copy, state.baselineOrigin, env, directory, async (_served, identity) => {
+		state.baselineProcess = identity;
+		await writeJSON(path.join(session, 'session.json'), state);
+	});
+	const shared = (
+		await execute('git', ['diff', '--name-only', revision, '--', 'supabase', 'package-lock.json'], { cwd: repository })
+	).stdout.trim();
+	return {
+		arm: {
+			name: 'baseline',
+			ref,
+			revision,
+			origin: state.baselineOrigin,
+			serverSource: (action, options = {}) => sourceRequest(control, config.token, action, options)
+		},
+		warnings: shared
+			? [
+					`The baseline runs against the candidate's database and installed packages, which differ from ${ref}: ${shared.split('\n').slice(0, 5).join(', ')}.`
+				]
+			: []
+	};
+}
+async function stopBaseline() {
+	if (!state.baselineProcess) return;
+	await stopOwnedProcess(state.baselineProcess);
+	state.baselineProcess = undefined;
+	await writeJSON(path.join(session, 'session.json'), state);
 }
 async function reloadAppPages() {
 	const origin = new URL(state.origin).origin;
@@ -289,6 +361,9 @@ try {
 	await copyCandidate();
 	port = await reservePort();
 	state.origin = `http://127.0.0.1:${port.port}`;
+	const baselinePort = await reservePort();
+	state.baselineOrigin = `http://127.0.0.1:${baselinePort.port}`;
+	await baselinePort.release();
 	await writeJSON(path.join(session, 'session.json'), state);
 	await environment('create', session, state.origin);
 	continuing();
@@ -345,6 +420,7 @@ try {
 			'--redactNetworkHeaders',
 			`--workspace=${root}`,
 			`--allowedUrlPattern=${state.origin}/*`,
+			`--allowedUrlPattern=${state.baselineOrigin}/*`,
 			`--allowedUrlPattern=${provider.API_URL}/*`
 		],
 		env: browserEnvironment(state.browserTimeZone),
@@ -467,6 +543,37 @@ try {
 								case 'session-page':
 									result = await signedInPage(input);
 									break;
+								case 'performance': {
+									const options = performanceArguments(input.args ?? []);
+									const arms = [
+										{
+											name: 'candidate',
+											origin: state.origin,
+											revision: state.revision,
+											candidate: state.candidate,
+											serverSource
+										}
+									];
+									try {
+										const baseline = options.baseline ? await baselineArm(options.baseline) : null;
+										if (baseline) arms.unshift(baseline.arm);
+										result = await runPerformance({
+											state,
+											session,
+											call,
+											fixture,
+											provider,
+											arms,
+											options,
+											warnings: baseline?.warnings ?? [],
+											sessionPage: signedInPage,
+											evidenceDirectory
+										});
+									} finally {
+										await stopBaseline();
+									}
+									break;
+								}
 								default:
 									throw new Blocked('COMMAND', 'Unknown command. Run --help.');
 							}

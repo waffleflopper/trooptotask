@@ -3,6 +3,7 @@ import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import { commandArguments, runTool } from './cli-output.mjs';
 import { plan } from './plan.mjs';
+import { performanceArguments } from './performance.mjs';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import {
@@ -68,6 +69,14 @@ tools                 Native DevTools tool names, descriptions, and JSON argumen
 tool NAME '{...}' [--text] [--save PATH]
                       Call a native tool; --text unwraps MCP text, --save writes under .verification/evidence/
 mcp                   Stdio MCP proxy for the running owned worker; register this project-local command
+performance SCENARIO [--samples N] [--baseline REF] [--actor ROLE] [--cache warm|cold]
+            [--viewport WxH] [--timeout MS] [--delay URL_PART=MS] [--trace]
+                      Advisory timing of dashboard, calendar-month or training-matrix: start action to usable
+                      content to a confirmed click, with browser requests, server provider reads and main-thread
+                      work. --baseline builds REF beside the candidate on this worker and alternates samples
+                      (ABBA) against the same data. --delay holds matching browser requests to prove the report
+                      sees a known delay. Writes summary.json and samples.json under .verification/evidence/
+                      performance/. INCONCLUSIVE when any sample misses its end state
 cleanup               Stop exact owned processes/provider; retain captured evidence
 
 Examples:
@@ -87,7 +96,7 @@ Private state: ${sessions}
 Evidence: ${path.join(root, 'evidence')} (survives cleanup; review artifacts for secrets before sharing)
 `;
 
-async function request(input) {
+async function request(input, timeout = 180000) {
 	let state;
 	try {
 		state = await readJSON(path.join(session, 'session.json'));
@@ -103,7 +112,7 @@ async function request(input) {
 			method: 'POST',
 			headers: { Authorization: `Bearer ${state.token}`, 'Content-Type': 'application/json' },
 			body: JSON.stringify(input),
-			signal: AbortSignal.timeout(180000)
+			signal: AbortSignal.timeout(timeout)
 		});
 		if (!response.ok || response.headers.get('X-T2T-Session') !== state.id) throw new Error('Foreign target');
 		return await response.json();
@@ -211,6 +220,7 @@ async function cleanup() {
 		await stopOwnedProcess(state.mcpProcess);
 		await stopOwnedProcess(state.browserProcess ?? (await profileProcess(path.join(session, 'chrome-profile'))));
 		await stopOwnedProcess(state.appProcess);
+		await stopOwnedProcess(state.baselineProcess);
 		try {
 			await fs.access(path.join(session, 'environment.json'));
 			await environment('cleanup', session);
@@ -272,6 +282,10 @@ try {
 				break;
 			case 'login':
 				result = await request({ command, role: args[0] });
+				break;
+			case 'performance':
+				performanceArguments(args);
+				result = await request({ command, args }, 60 * 60 * 1000);
 				break;
 			case 'tool': {
 				const invoked = await runTool(args, request, path.join(root, 'evidence'));

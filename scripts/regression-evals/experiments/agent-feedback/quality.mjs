@@ -149,10 +149,14 @@ const unwrap = (text) => {
 	const quote = body[0];
 	return (quote === "'" || quote === '"') && body.endsWith(quote) ? body.slice(1, -1) : body;
 };
-// Heredoc bodies and quoted strings are data, so `echo "done; npm run gate"` runs no gate.
+// Heredoc bodies and quoted strings are data, so `echo "done; npm run gate"` runs no gate. Commands after the heredoc
+// marker on its opening line still run. A heredoc ends on a line holding only its word, after tabs for `<<-`.
+const heredoc = /(?<!<)<<(?!<)\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?(?:^\2$|$(?![\s\S]))/gm;
+const tabbedHeredoc = /(?<!<)<<-\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?(?:^\t*\2$|$(?![\s\S]))/gm;
 const matchesCommand = (text, pattern) =>
 	unwrap(text)
-		.replace(/<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2(?=\s|$)/g, '')
+		.replace(heredoc, ' $3')
+		.replace(tabbedHeredoc, ' $3')
 		.replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, '""')
 		.split(/&&|\|\||;|\n/)
 		.map((part) => part.trim().replace(commandOf, ''))

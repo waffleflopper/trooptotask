@@ -178,7 +178,8 @@ const shellWrite =
 // ; list, the code is the last command's, so the check's own result is unknown.
 const outcomeOf = (step) => {
 	const text = unwrap(step.text);
-	if (step.failed === null || /\|(?!\|)|;|\n|\|\|/.test(text.replace(/\d?>&\d/g, ''))) return 'unknown';
+	// A pipe, a list or a background job hides the check's own exit code behind the last command's.
+	if (step.failed === null || /\||;|\n|(?<!&)&(?!&)/.test(text.replace(/\d?>&\d|&>/g, ''))) return 'unknown';
 	if (!step.failed) return 'ok';
 	return text.split('&&').filter((part) => part.trim()).length === 1 ? 'failed' : 'unknown';
 };

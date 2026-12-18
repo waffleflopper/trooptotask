@@ -112,13 +112,10 @@ attempt runs: every command fails if it changed.
 
 ### The guidance probe
 
-After the attempt, `attempt` resumes the session with tools off and asks it to quote the `- Feedback while editing`
-bullet. `loaded` is true when the reply contains the bullet as the candidate's `Baseline` commit has it.
-
-The `current` arm has no such bullet. Its `expected` is `null`, `loaded` is false, and `attempt` reports `BLOCKED`
-with the message that the probe did not quote the expected line. That `BLOCKED` is expected and is not a blocked
-attempt. For `current`, read the probe by hand: it passes when `toolCalls` is 0 and the reply invents no `agent:check`
-bullet. For `feedback`, `loaded` must be true.
+After the attempt, `attempt` resumes the session with tools off and asks it to quote the `- Driving the real app`
+bullet. `loaded` is true when the reply contains the bullet as the candidate's `Baseline` commit has it. Both arms have
+that bullet, so the probe shows in both that `AGENTS.md` was loaded. The `- Feedback while editing` bullet is in the
+same file. A probe of that bullet would block every `current` attempt by design, because `current` has no such line.
 
 ## Measures
 
@@ -186,8 +183,8 @@ Time and interventions are judged next to that order, not inside it.
   more than 2 minutes longer with no gain on that order in either pair, or it needed an intervention that `current` did
   not, or it timed out where `current` did not, or a hook looped or blocked the agent more than once for one state.
   Overhead with no quality gain counts as hurt.
-- **Inconclusive**: the pairs disagree, either feedback arm's guidance probe failed, any attempt was blocked other than
-  the expected `current` probe `BLOCKED` described above, or an attempt hit the time limit. Inconclusive is a valid
+- **Inconclusive**: the pairs disagree, any guidance probe failed, any attempt was blocked, or an attempt hit the time
+  limit. Inconclusive is a valid
   outcome. This rule adds no third pair. Whether to run one is a separate decision.
 
 For Claude a `helped` or `hurt` result is about the hooks and the command together. For Codex it is about the command

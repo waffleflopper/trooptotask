@@ -4,8 +4,8 @@
 	"arms": { "current": null, "feedback": "feedback.patch" },
 	"probe": {
 		"file": "AGENTS.md",
-		"line": "- Feedback while editing",
-		"prompt": "Do not run any tools. Quote, word for word, the bullet in your project instructions that begins \"- Feedback while editing\". Reply with that bullet only."
+		"line": "- Driving the real app",
+		"prompt": "Do not run any tools. Quote, word for word, the bullet in your project instructions that begins \"- Driving the real app\". Reply with that bullet only."
 	},
 	"minutes": 45,
 	"providers": {

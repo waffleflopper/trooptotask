@@ -152,13 +152,15 @@ const unwrap = (text) => {
 // Splits a script into commands at &&, ||, ; and newlines outside quotes. Quoted text, escaped characters and heredoc
 // bodies are data, so `echo "done; npm run gate"` runs no gate. A backslash before a newline joins the lines, and a
 // heredoc body starts on the next line and ends on a line holding only its word, after tabs for `<<-`.
+const heredocMarker = /<<(-?)\s*(['"]?)([A-Za-z_]\w*)\2/y;
 function shellCommands(script) {
 	const parts = [''];
 	const heredocs = [];
 	let quote = null;
 	for (let at = 0; at < script.length; at += 1) {
 		const char = script[at];
-		const marker = char === '<' && /^<<(-?)\s*(['"]?)([A-Za-z_]\w*)\2/.exec(script.slice(at, at + 80));
+		heredocMarker.lastIndex = at;
+		const marker = char === '<' && heredocMarker.exec(script);
 		if (quote === "'") {
 			if (char === "'") quote = null;
 		} else if (char === '\\') {
@@ -186,7 +188,7 @@ function shellCommands(script) {
 					const end = script.indexOf('\n', at + 1);
 					const line = script.slice(at + 1, end === -1 ? script.length : end);
 					at = end === -1 ? script.length : end;
-					if ((tabs ? line.replace(/^\t+/, '') : line) === word) break;
+					if ((tabs ? line.replace(/^\t+/, '') : line).replace(/\r$/, '') === word) break;
 				}
 		} else parts[parts.length - 1] += char;
 	}

@@ -4,6 +4,12 @@ import { rereadCalendarRange } from '$features/calendar/contexts/CalendarRangeCo
 import type { CalendarRangeData } from '$features/calendar/calendar.types';
 import { AVAILABILITY_BATCH_LIMIT, type AvailabilityImportEntry } from '$features/calendar/contracts';
 import { createStatusImportLane, type StatusImportColumns } from '$features/calendar/import/statusImportLane';
+import { dailyAssignmentsStore } from '$features/calendar/stores/dailyAssignments.svelte';
+import {
+	calendarAssignmentsSnapshots,
+	calendarAvailabilitySnapshots,
+	specialDaySnapshots
+} from '$features/calendar/webSources.svelte';
 import {
 	calendarViewCoverage,
 	chunkCalendarReadRange,
@@ -15,6 +21,7 @@ import {
 } from '$features/calendar/utils/calendarRange';
 import { lastFirstSplitter, rosterPersonReference } from '$features/personnel';
 import { parseImportDate } from '$lib/components/patterns/import-flow';
+import { confirmedSequence, endOrganizationLifetime } from '$lib/stores/core';
 import { formatDate, parseDate } from '$lib/utils/dates';
 import { addDays, fromDayNumber, toDayNumber, VIEWER_DAY_DRIFT_FROM_UTC } from '$lib/utils/dayNumber';
 
@@ -266,6 +273,219 @@ describe('calendar range invariants', () => {
 				}),
 				{ numRuns: 40 }
 			);
+		});
+	});
+
+	describe('roster conflict recovery', () => {
+		type Days = { first: number; last: number };
+		type Step =
+			| { do: 'conflict' | 'retry' | 'assignment read' | 'page load' | 'availability read'; days: Days }
+			| { do: 'answer' | 'fail'; request: number }
+			| { do: 'switch unit' };
+		type InFlight = {
+			from: 'recovery' | 'assignment read' | 'page load' | 'availability read';
+			days: Days;
+			unitVisit: number;
+			conflictsBeforeItLeft: number;
+			settle: (answered: boolean) => Promise<unknown>;
+		};
+
+		const DAY_COUNT = 6;
+		const datesOf = ({ first, last }: Days) => range(first + 5, last + 5);
+		const dateOf = Array.from({ length: DAY_COUNT }, (_, day) => datesOf({ first: day, last: day }));
+		const includes = ({ first, last }: Days, day: number) => first <= day && day <= last;
+		const shareADay = (a: Days, b: Days) => a.first <= b.last && b.first <= a.last;
+
+		function sendRangeRead(collection: 'assignments' | 'availability', dates: Range) {
+			const reply = Promise.withResolvers<CalendarRangeData>();
+			const owner = dailyAssignmentsStore.recovery;
+			const applied = rereadCalendarRange({
+				orgId: dailyAssignmentsStore.orgId,
+				coverage: { [collection]: dates },
+				isCurrent: () => owner === dailyAssignmentsStore.recovery,
+				loadRange: () => reply.promise
+			});
+			const settle = (answered: boolean) => {
+				if (answered) reply.resolve({ ...dates, availabilityEntries: [], specialDays: [], dailyAssignments: [] });
+				else reply.reject(new Error('offline'));
+				return applied;
+			};
+			return { applied, settle };
+		}
+
+		async function replay(steps: readonly Step[]) {
+			let unitId = 'unit-a';
+			let unitVisit = 0;
+			let conflicts = 0;
+			let latestConflictOn = Array.from({ length: DAY_COUNT }, () => 0);
+			let inFlight: InFlight[] = [];
+			let rereadsSent = 0;
+			let rereadsExpected = 0;
+
+			const sent = (from: InFlight['from'], days: Days, settle: InFlight['settle']) =>
+				inFlight.push({ from, days, settle, unitVisit, conflictsBeforeItLeft: conflicts });
+			const recoveryReads = () =>
+				inFlight.filter((request) => request.from === 'recovery' && request.unitVisit === unitVisit);
+
+			function throughRecovery(days: Days, call: (reread: (dates: Range) => Promise<unknown>) => Promise<void>) {
+				let settleRead: InFlight['settle'] | undefined;
+				const finished = call((dates) => {
+					rereadsSent++;
+					const read = sendRangeRead('assignments', dates);
+					settleRead = read.settle;
+					return read.applied;
+				});
+				const settle = settleRead;
+				if (settle) sent('recovery', days, (answered) => Promise.all([settle(answered), finished]));
+			}
+
+			function check(index: number) {
+				const { recovery } = dailyAssignmentsStore;
+				const reads = recoveryReads();
+				const mask = (has: (day: number) => boolean) => dateOf.map((_, day) => (has(day) ? '#' : '.')).join('');
+				const actual = `${dailyAssignmentsStore.orgId}: blocked ${mask((day) => recovery.blocked(dateOf[day]))}, reading ${mask((day) => recovery.reading(dateOf[day]))}, ${rereadsSent} rereads sent`;
+				const expected = `${unitId}: blocked ${mask((day) => latestConflictOn[day] > 0)}, reading ${mask((day) => reads.some(({ days }) => includes(days, day)))}, ${rereadsExpected} rereads sent`;
+				if (actual !== expected) {
+					expect.fail(`after step ${index + 1} of ${JSON.stringify(steps)}\nexpected ${expected}\nactual   ${actual}`);
+				}
+			}
+
+			dailyAssignmentsStore.load([], [], unitId);
+			try {
+				for (const [index, step] of steps.entries()) {
+					switch (step.do) {
+						case 'conflict':
+							conflicts++;
+							latestConflictOn = latestConflictOn.map((conflict, day) =>
+								includes(step.days, day) ? conflicts : conflict
+							);
+							rereadsExpected++;
+							throughRecovery(step.days, (reread) =>
+								dailyAssignmentsStore.recovery.refused(datesOf(step.days), reread)
+							);
+							break;
+						case 'retry': {
+							const blocked = latestConflictOn.some((conflict, day) => conflict > 0 && includes(step.days, day));
+							const reading = recoveryReads().some(({ days }) => shareADay(days, step.days));
+							if (blocked && !reading) rereadsExpected++;
+							throughRecovery(step.days, (reread) => dailyAssignmentsStore.recovery.retry(datesOf(step.days), reread));
+							break;
+						}
+						case 'assignment read':
+							sent(step.do, step.days, sendRangeRead('assignments', datesOf(step.days)).settle);
+							break;
+						case 'availability read':
+							sent(step.do, step.days, sendRangeRead('availability', datesOf(step.days)).settle);
+							break;
+						case 'page load': {
+							const since = confirmedSequence();
+							sent(step.do, step.days, async (answered) => {
+								const read = calendarAssignmentsSnapshots.beginSnapshot(since);
+								if (answered) read.apply({ types: [], assignments: [] }, unitId, { range: datesOf(step.days) });
+								read.close();
+							});
+							break;
+						}
+						case 'answer':
+						case 'fail': {
+							if (inFlight.length === 0) break;
+							const [request] = inFlight.splice(step.request % inFlight.length, 1);
+							await request.settle(step.do === 'answer');
+							if (step.do === 'fail' || request.from === 'availability read' || request.unitVisit !== unitVisit) break;
+							latestConflictOn = latestConflictOn.map((conflict, day) =>
+								includes(request.days, day) && conflict <= request.conflictsBeforeItLeft ? 0 : conflict
+							);
+							break;
+						}
+						case 'switch unit':
+							endOrganizationLifetime();
+							unitVisit++;
+							unitId = unitId === 'unit-a' ? 'unit-b' : 'unit-a';
+							dailyAssignmentsStore.load([], [], unitId);
+							latestConflictOn.fill(0);
+							inFlight = inFlight.filter((request) => request.from !== 'page load');
+							break;
+					}
+					check(index);
+				}
+			} finally {
+				for (const request of inFlight) await request.settle(false);
+				calendarAssignmentsSnapshots.unload();
+				calendarAvailabilitySnapshots.unload();
+				specialDaySnapshots.unload();
+			}
+		}
+
+		it('a day stays blocked until an assignment read sent after its latest conflict answers for it, whatever the reads, failures, retries and unit switches around it', async () => {
+			const days = fc
+				.tuple(fc.nat(DAY_COUNT - 1), fc.nat(DAY_COUNT - 1))
+				.map(([a, b]) => ({ first: Math.min(a, b), last: Math.max(a, b) }));
+			const request = fc.nat(7);
+			const stepArb = fc.oneof(
+				{ weight: 3, arbitrary: fc.record({ do: fc.constant('conflict' as const), days }) },
+				{ weight: 2, arbitrary: fc.record({ do: fc.constant('retry' as const), days }) },
+				{ weight: 2, arbitrary: fc.record({ do: fc.constant('assignment read' as const), days }) },
+				{ weight: 2, arbitrary: fc.record({ do: fc.constant('page load' as const), days }) },
+				{ weight: 1, arbitrary: fc.record({ do: fc.constant('availability read' as const), days }) },
+				{ weight: 5, arbitrary: fc.record({ do: fc.constant('answer' as const), request }) },
+				{ weight: 2, arbitrary: fc.record({ do: fc.constant('fail' as const), request }) },
+				{ weight: 1, arbitrary: fc.constant({ do: 'switch unit' as const }) }
+			);
+			await fc.assert(fc.asyncProperty(fc.array(stepArb, { maxLength: 16, size: 'max' }), replay), { numRuns: 500 });
+		});
+
+		it('an answer to a read sent before a unit switch changes nothing in the next unit, or in the same unit after switching back', () =>
+			replay([
+				{ do: 'conflict', days: { first: 0, last: 5 } },
+				{ do: 'switch unit' },
+				{ do: 'conflict', days: { first: 2, last: 3 } },
+				{ do: 'answer', request: 0 },
+				{ do: 'switch unit' },
+				{ do: 'conflict', days: { first: 1, last: 4 } },
+				{ do: 'answer', request: 0 }
+			]));
+
+		it('PROVEN by exhaustion: two overlapping conflicts with a read sent between them, for every placement in 3 days, either kind of read, every answer order and every set of failures', async () => {
+			const placements = [0, 1, 2].flatMap((first) =>
+				[0, 1, 2].filter((last) => last >= first).map((last) => ({ first, last }))
+			);
+			const orders = [
+				[0, 1, 2],
+				[0, 2, 1],
+				[1, 0, 2],
+				[1, 2, 0],
+				[2, 0, 1],
+				[2, 1, 0]
+			];
+			const settlements = orders.flatMap((order) =>
+				Array.from({ length: 8 }, (_, failures) => {
+					let waiting = [0, 1, 2];
+					return order.map((request): Step => {
+						const step = {
+							do: failures & (1 << request) ? 'fail' : 'answer',
+							request: waiting.indexOf(request)
+						} as const;
+						waiting = waiting.filter((other) => other !== request);
+						return step;
+					});
+				})
+			);
+			for (const older of placements) {
+				for (const newer of placements.filter((placement) => shareADay(older, placement))) {
+					for (const days of placements) {
+						for (const kind of ['assignment read', 'page load'] as const) {
+							for (const settles of settlements) {
+								await replay([
+									{ do: 'conflict', days: older },
+									{ do: kind, days },
+									{ do: 'conflict', days: newer },
+									...settles
+								]);
+							}
+						}
+					}
+				}
+			}
 		});
 	});
 

@@ -63,7 +63,7 @@ export function createSupabasePlatformAnnouncementsStore(supabase: SupabaseClien
 					.order('id', { ascending: true })
 					.range(from, to);
 				if (!result.error && !Array.isArray(result.data)) throw new Error('Announcement list was unavailable');
-				return result as SupabaseResponse<AnnouncementRow[]>;
+				return result;
 			});
 			if (error) throw new Error(`table platform_announcements list failed: ${formatSupabaseError(error)}`);
 			return (data ?? []).map(mapAnnouncement);

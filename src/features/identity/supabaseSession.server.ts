@@ -49,8 +49,8 @@ export function clearSupabaseAuthCookies(cookies: Cookies, storageKey: string): 
 export function buildTrustedUserFromClaims(claims: JwtPayload, sessionUser?: User | null): User {
 	return {
 		id: claims.sub,
-		app_metadata: (claims.app_metadata ?? sessionUser?.app_metadata ?? {}) as User['app_metadata'],
-		user_metadata: (claims.user_metadata ?? sessionUser?.user_metadata ?? {}) as User['user_metadata'],
+		app_metadata: claims.app_metadata ?? sessionUser?.app_metadata ?? {},
+		user_metadata: claims.user_metadata ?? sessionUser?.user_metadata ?? {},
 		aud: Array.isArray(claims.aud) ? (claims.aud[0] ?? 'authenticated') : claims.aud,
 		email: sessionUser?.id === claims.sub ? sessionUser.email : claims.email,
 		phone: claims.phone ?? sessionUser?.phone,

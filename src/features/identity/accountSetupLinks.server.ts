@@ -234,7 +234,7 @@ function mapAccessRequestRow(row: AccessRequestRow): AccountSetupLinkAccessReque
 function mapClaimRpcRow(row: ClaimAccountSetupLinkRpcRow): ClaimAccountSetupLinkResult {
 	const status = row.claim_status === 'completed' ? 'used' : row.claim_status;
 	if (!status || status !== 'claim-started') {
-		return { status: status ?? 'failed' } as ClaimAccountSetupLinkResult;
+		return { status: status ?? 'failed' };
 	}
 
 	if (!row.setup_link_id || !row.access_request_id || !row.expires_at || !row.created_at) {
@@ -573,7 +573,7 @@ export function createSupabaseAccountSetupLinkStore(client: SupabaseClient): Acc
 				.single<IssueAccountSetupLinkRpcRow>();
 
 			throwSupabaseError(error);
-			return mapIssueRpcRow(data as IssueAccountSetupLinkRpcRow, input);
+			return mapIssueRpcRow(data, input);
 		},
 
 		async findByTokenHash(tokenHash) {
@@ -608,7 +608,7 @@ export function createSupabaseAccountSetupLinkStore(client: SupabaseClient): Acc
 				.single<ClaimAccountSetupLinkRpcRow>();
 
 			throwSupabaseError(error);
-			return mapClaimRpcRow(data as ClaimAccountSetupLinkRpcRow);
+			return mapClaimRpcRow(data);
 		},
 
 		async markCompleted(id, completedAt) {

@@ -46,6 +46,7 @@
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
 		"lint": "svelte-kit sync && eslint . && eslint --config eslint.design.config.js src",
+		"lint:audit": "svelte-kit sync && eslint --config eslint.audit.config.js src",
 		"lint:fix": "eslint --fix ."
 	},
 	"devDependencies": {

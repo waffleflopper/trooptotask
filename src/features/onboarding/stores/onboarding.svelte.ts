@@ -428,7 +428,7 @@ function enhance(
 				type: 'update',
 				mutationId,
 				targetId: id,
-				data: { status: 'cancelled' } as Partial<PersonnelOnboarding>
+				data: { status: 'cancelled' }
 			});
 
 			try {
@@ -471,7 +471,7 @@ function enhance(
 				type: 'update',
 				mutationId,
 				targetId: id,
-				data: { status: 'completed', completedAt: today } as Partial<PersonnelOnboarding>
+				data: { status: 'completed', completedAt: today }
 			});
 
 			try {

@@ -21,10 +21,10 @@ Edit mode (default)
 
 Handoff mode (--handoff)
   Checks every file changed since the merge base of REF (default origin/main) and HEAD, including uncommitted and
-  untracked files, with the edit-mode checks plus: new copy-paste duplication (npm run duplication), the changed test
-  files and the invariant tests the verification planner selects, and the importers of files whose exports changed.
-  Then lists the journeys and checks it did not run, from npm run verify:app -- plan --base REF. About 5 seconds
-  plus the selected tests.
+  untracked files, with the edit-mode checks plus: unused files, exports and dependencies (npm run knip), new copy-paste
+  duplication (npm run duplication), the changed test files and the invariant tests the verification planner selects,
+  and the importers of files whose exports changed. Then lists the journeys and checks it did not run, from
+  npm run verify:app -- plan --base REF. About 6 seconds plus the selected tests.
 
 Results
   FAIL       npm run gate or CI would reject it. Fix it.
@@ -232,7 +232,10 @@ function prettier(files, ignoreArgs = []) {
 	});
 }
 
-async function svelteKitTypes() {
+let synced;
+const svelteKitTypes = () => (synced ??= syncSvelteKit());
+
+async function syncSvelteKit() {
 	if (existsSync(path.join(root, '.svelte-kit/types'))) return;
 	const { code, stderr } = await run(process.execPath, [
 		path.join(root, 'node_modules/@sveltejs/kit/svelte-kit.js'),
@@ -284,6 +287,34 @@ function eslint(files, changed) {
 			}
 		});
 		return [...findings.values()];
+	});
+}
+
+// Knip has no per-file mode, so it checks the whole tree. A clean base reports nothing, so each finding is new.
+function knip() {
+	return check('knip', 'npm run knip', async () => {
+		await svelteKitTypes();
+		const { code, stdout, stderr } = await run(process.execPath, [
+			path.join(root, 'node_modules/knip/bin/knip.js'),
+			'--no-progress',
+			'--reporter',
+			'json'
+		]);
+		if (code > 1) throw new Error(stderr.trim().split('\n').slice(-3).join('\n') || `knip exited ${code}`);
+		const report = JSON.parse(stdout);
+		const unused = report.files.map((file) => ({ severity: 'error', path: file, message: 'Unused file.' }));
+		const issues = report.issues.flatMap(({ file, ...kinds }) =>
+			Object.entries(kinds).flatMap(([kind, found]) =>
+				(Array.isArray(found) ? found : Object.values(found).flat()).map((item) => ({
+					severity: 'error',
+					path: file,
+					line: item.line,
+					message: `Unused or unlisted (${kind}): ${item.name}.`,
+					fix: 'Remove it, use it, or fix the import. Do not add a knip ignore.'
+				}))
+			)
+		);
+		return [...unused, ...issues];
 	});
 }
 
@@ -491,6 +522,7 @@ async function report(values, positionals) {
 	if (other.length) pending.push(prettier(other));
 	if (markdown.length) pending.push(prettier(markdown, ['--ignore-path', '/dev/null']));
 	if (classifyChanges(paths).application) pending.push(governance());
+	if (mode === 'handoff' && paths.some((file) => /\.(?:[cm]?[jt]s|svelte|json)$/.test(file))) pending.push(knip());
 	if (selected.length) pending.push(tests(selected.sort()));
 	if (mode === 'handoff' && present.some((file) => file.startsWith('src/'))) pending.push(duplication(base));
 	if (markdown.length || deleted.length) pending.push(documentLinks());

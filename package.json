@@ -27,6 +27,7 @@
 	"scripts": {
 		"verify:app": "node scripts/check-node.mjs && node scripts/verification/cli.mjs",
 		"eval:regressions": "node scripts/check-node.mjs && node scripts/regression-evals/cli.mjs",
+		"duplication": "node scripts/check-node.mjs && node scripts/new-duplication.mjs",
 		"dev": "vite dev",
 		"postinstall": "node ./scripts/patch-bits-ui-timers.mjs",
 		"prebuild": "node scripts/check-node.mjs",
@@ -68,6 +69,7 @@
 		"fast-check": "^4.11.0",
 		"globals": "^17.6.0",
 		"happy-dom": "^21.0.4",
+		"jscpd": "5.4.3",
 		"jsdom": "^29.0.2",
 		"knip": "^5.88.1",
 		"prettier": "^3.8.3",

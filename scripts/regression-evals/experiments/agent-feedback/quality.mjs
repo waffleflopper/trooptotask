@@ -153,12 +153,32 @@ const unwrap = (text) => {
 // marker on its opening line still run. A heredoc ends on a line holding only its word, after tabs for `<<-`.
 const heredoc = /(?<!<)<<(?!<)\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?(?:^\2$|$(?![\s\S]))/gm;
 const tabbedHeredoc = /(?<!<)<<-\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?(?:^\t*\2$|$(?![\s\S]))/gm;
+// Splits a script at &&, ||, ; and newlines outside quotes. Quoted and escaped text becomes a placeholder.
+function shellCommands(script) {
+	const parts = [''];
+	let quote = null;
+	for (let at = 0; at < script.length; at += 1) {
+		const char = script[at];
+		if (quote === "'") {
+			if (char === "'") quote = null;
+		} else if (char === '\\') {
+			at += 1;
+			if (!quote) parts[parts.length - 1] += '_';
+		} else if (quote) {
+			if (char === '"') quote = null;
+		} else if (char === "'" || char === '"') {
+			quote = char;
+			parts[parts.length - 1] += '""';
+		} else if (script.startsWith('&&', at) || script.startsWith('||', at)) {
+			parts.push('');
+			at += 1;
+		} else if (char === ';' || char === '\n') parts.push('');
+		else parts[parts.length - 1] += char;
+	}
+	return parts;
+}
 const matchesCommand = (text, pattern) =>
-	unwrap(text)
-		.replace(heredoc, ' $3')
-		.replace(tabbedHeredoc, ' $3')
-		.replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, '""')
-		.split(/&&|\|\||;|\n/)
+	shellCommands(unwrap(text).replace(heredoc, ' $3').replace(tabbedHeredoc, ' $3'))
 		.map((part) => part.trim().replace(commandOf, ''))
 		.some((part) => pattern.test(part));
 const agentCheckCommand = /^(?:npm run (?:--silent )?agent:check\b|node (?:\S*\/)?scripts\/agent-check\.mjs\b)/;

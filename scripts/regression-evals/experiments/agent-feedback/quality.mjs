@@ -437,6 +437,9 @@ export default [
 				};
 			} catch (error) {
 				return { unavailable: error instanceof Error ? error.message : String(error) };
+			} finally {
+				// The gate runs in this copy next, and its Prettier check must not see the measuring config.
+				rmSync(path.join(scratch, 'eslint.quality.config.js'), { force: true });
 			}
 		})();
 

@@ -1,0 +1,27 @@
+{
+	"hooks": {
+		"PostToolUse": [
+			{
+				"matcher": "Bash|apply_patch|Edit|Write",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "f=\"$(git rev-parse --show-toplevel)/scripts/agent-hook.mjs\"; [ ! -f \"$f\" ] || node \"$f\" edit",
+						"timeout": 150
+					}
+				]
+			}
+		],
+		"Stop": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "f=\"$(git rev-parse --show-toplevel)/scripts/agent-hook.mjs\"; [ ! -f \"$f\" ] || node \"$f\" stop",
+						"timeout": 600
+					}
+				]
+			}
+		]
+	}
+}

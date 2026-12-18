@@ -193,17 +193,28 @@ function summary(found) {
 
 const fails = (check, file) => check.findings.some((finding) => finding.severity === 'error' && finding.path === file);
 
-// Checks the files changed since the last check and remembers which check failed which file.
+// Checks the files changed since the last check and remembers which check failed which file. A file counts as checked
+// only when every check ran, and a failure stays until its own check runs again.
 async function checkEdits(state) {
 	const dirty = await dirtyFiles();
 	const changed = [...dirty].filter(([file, signature]) => state.files[file] !== signature).map(([file]) => file);
-	state.files = Object.fromEntries(dirty);
-	state.failing = state.failing.filter(({ file }) => dirty.has(file) && !changed.includes(file));
-	if (!changed.length) return { found: [], changed, dirty };
-	const result = await agentCheck(['--', ...changed]);
-	for (const check of result.checks ?? [])
+	const result = changed.length ? await agentCheck(['--', ...changed]) : { checks: [] };
+	const ran = new Map(
+		(result.checks ?? []).filter((check) => check.status !== 'unavailable').map((check) => [check.id, check])
+	);
+	const complete = result.checks?.length === ran.size;
+	const previous = state.files;
+	state.files = Object.fromEntries(
+		[...dirty]
+			.map(([file, signature]) => [file, complete || !changed.includes(file) ? signature : previous[file]])
+			.filter(([, signature]) => signature !== undefined)
+	);
+	state.failing = state.failing.filter(
+		({ check, file }) => dirty.has(file) && !(changed.includes(file) && ran.has(check))
+	);
+	for (const check of ran.values())
 		for (const file of changed) if (fails(check, file)) state.failing.push({ check: check.id, file });
-	return { found: lines(result, { advisories: true }), changed, dirty };
+	return { found: changed.length ? lines(result, { advisories: true }) : [], changed, dirty };
 }
 
 async function handoffBase() {

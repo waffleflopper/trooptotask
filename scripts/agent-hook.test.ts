@@ -14,15 +14,16 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 // Stands in for agent-check.mjs. A file containing "bad" fails, one containing "needs-b" fails until b.ts exists, a
-// call that names crash.ts prints nothing, a handoff reports eslint unavailable while down.txt exists and knip
-// unavailable while knip-down.txt exists, and every call is logged.
+// call that names crash.ts prints nothing, an edit check reports eslint unavailable while edit-down.txt exists, a
+// handoff reports eslint unavailable while down.txt exists and knip unavailable while knip-down.txt exists, and every
+// call is logged.
 const stub = `import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 const args = process.argv.slice(2).filter((arg) => arg !== '--json');
 appendFileSync('calls.log', args.join(' ') + '\\n');
 const handoff = args[0] === '--handoff';
 const files = handoff ? ['app.ts'] : args.slice(args.indexOf('--') + 1);
 if (files.includes('crash.ts')) process.exit(1);
-if (handoff && existsSync('down.txt')) {
+if (existsSync(handoff ? 'down.txt' : 'edit-down.txt')) {
 	console.log(JSON.stringify({ status: 'blocked', checks: [{ id: 'eslint', status: 'unavailable', reason: 'ESLint crashed.', command: 'npx eslint', findings: [] }] }));
 	process.exit(2);
 }
@@ -170,6 +171,26 @@ describe('agent hook', () => {
 		const reason = repo.hook('stop').reason;
 		expect(reason).toContain('UNAVAILABLE knip');
 		expect(reason).not.toContain('app.ts');
+	});
+
+	it('checks an edit again after its check could not run', () => {
+		const repo = repository();
+		writeFileSync(path.join(repo.root, 'edit-down.txt'), '');
+		repo.write('export const value = "bad";\n');
+		expect(repo.hook('edit').hookSpecificOutput.additionalContext).toContain('UNAVAILABLE eslint');
+		rmSync(path.join(repo.root, 'edit-down.txt'));
+		expect(repo.hook('edit').hookSpecificOutput.additionalContext).toContain('FAIL eslint app.ts:1');
+	});
+
+	it('keeps a failure when the check of a later edit could not run', () => {
+		const repo = repository();
+		repo.write('export const value = "bad";\n');
+		expect(repo.hook('edit').hookSpecificOutput.additionalContext).toContain('FAIL eslint app.ts:1');
+		writeFileSync(path.join(repo.root, 'edit-down.txt'), '');
+		writeFileSync(path.join(repo.root, 'down.txt'), '');
+		repo.write('export const value = "still bad";\n');
+		expect(repo.hook('edit').hookSpecificOutput.additionalContext).toContain('UNAVAILABLE eslint');
+		expect(repo.hook('stop').reason).toContain('FAIL eslint app.ts still fails agent:check.');
 	});
 
 	it('reports at stop an edit check that could not run', () => {

@@ -156,6 +156,24 @@ export function toTrainingCompletion(row: TrainingCompletionRow): SavedTrainingC
 	} as SavedTrainingCompletion;
 }
 
+const correctedColumns = {
+	id: z.string(),
+	personnel_id: z.string(),
+	training_type_id: z.string(),
+	completion_date: z.string().nullable(),
+	expiration_date: z.string().nullable(),
+	notes: z.string().nullable(),
+	certificate_url: z.string().nullable()
+};
+// correct_training_completion returns the corrected row as JSON, so these check it before mapping.
+export const correctedCompletionRow = z.object({
+	...correctedColumns,
+	organization_id: z.string(),
+	created_at: z.string(),
+	updated_at: z.string()
+});
+export const correctedHistoryRow = z.object({ ...correctedColumns, superseded_at: z.string() });
+
 export type TrainingCompletionHistoryRow = {
 	id: string;
 	personnel_id: string;

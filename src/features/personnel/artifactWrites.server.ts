@@ -533,7 +533,7 @@ export function createSupabasePersonnelArtifactWritePort(
 				.eq('id', recordId)
 				.maybeSingle();
 			if (error) throw new Error(error.message);
-			return (data?.personnel_id as string | undefined) ?? null;
+			return data?.personnel_id ?? null;
 		}
 	};
 }

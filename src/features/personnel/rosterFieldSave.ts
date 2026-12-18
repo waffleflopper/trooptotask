@@ -67,7 +67,7 @@ export async function saveRosterField(
 			};
 		}
 		const updated = new Set(result.updatedIds);
-		const saved = { field: result.field, value: result.value } as PersonnelFieldChange;
+		const saved = { field: result.field, value: result.value };
 		for (const person of targets) {
 			if (updated.has(person.id)) peek.changed(person.id, person, withFieldChange(person, saved));
 		}

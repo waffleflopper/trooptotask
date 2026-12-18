@@ -19,7 +19,7 @@ export function createSupabaseOnboardingInactiveStepRemovalPort(
 				if (error.code === '42501') fail(403, error.message);
 				throw new Error(error.message);
 			}
-			return data as { id: string } | null;
+			return data;
 		}
 	};
 }

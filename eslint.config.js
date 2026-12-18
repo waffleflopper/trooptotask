@@ -3,6 +3,7 @@ import js from '@eslint/js';
 import ts from 'typescript-eslint';
 import svelte from 'eslint-plugin-svelte';
 import globals from 'globals';
+import vitest from '@vitest/eslint-plugin';
 import { plugin as shadcn } from '@shadcn/lint';
 import comments from '@eslint-community/eslint-plugin-eslint-comments/configs';
 import requireSettledEnhance from './scripts/eslint/require-settled-enhance.mjs';
@@ -91,6 +92,15 @@ const stripeSyntax = [
 		message: stripeMessage
 	}
 ];
+
+// Application TypeScript with type information. Svelte files and tests stay outside it.
+export const typeChecked = {
+	files: ['src/**/*.ts'],
+	ignores: ['src/**/*.test.ts', 'src/**/test-support/**'],
+	languageOptions: {
+		parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname }
+	}
+};
 
 export const ignores = {
 	ignores: [
@@ -315,13 +325,18 @@ export default ts.config(
 		}
 	},
 	{
-		files: ['src/**/*.ts'],
-		ignores: ['src/**/*.test.ts', 'src/**/test-support/**'],
-		languageOptions: {
-			parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname }
-		},
+		// Vitest fails a test that does not await expect().resolves or .rejects. It does not notice an expect inside a
+		// .then or .catch that nobody awaits, which can run after the test has passed or not at all.
+		files: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
+		plugins: { vitest },
+		rules: { 'vitest/valid-expect-in-promise': 'error' }
+	},
+	{
+		...typeChecked,
 		rules: {
-			'@typescript-eslint/no-floating-promises': 'error'
+			'@typescript-eslint/no-floating-promises': 'error',
+			'@typescript-eslint/no-unnecessary-type-assertion': 'error',
+			'@typescript-eslint/switch-exhaustiveness-check': ['error', { considerDefaultExhaustiveForUnions: true }]
 		}
 	},
 	ignores

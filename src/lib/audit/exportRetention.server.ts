@@ -30,5 +30,5 @@ export function createSupabaseAuditExportReader(client: SupabaseClient, orgId: s
 export async function cleanupAuditLogs(client: SupabaseClient): Promise<number> {
 	const response = await client.rpc('cleanup_old_audit_logs');
 	assertAuditQuerySuccess('Audit retention', response);
-	return (response.data as number | null) ?? 0;
+	return response.data ?? 0;
 }

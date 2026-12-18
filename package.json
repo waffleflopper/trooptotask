@@ -27,6 +27,7 @@
 	"scripts": {
 		"verify:app": "node scripts/check-node.mjs && node scripts/verification/cli.mjs",
 		"eval:regressions": "node scripts/check-node.mjs && node scripts/regression-evals/cli.mjs",
+		"duplication": "node scripts/check-node.mjs && node scripts/new-duplication.mjs",
 		"dev": "vite dev",
 		"postinstall": "node ./scripts/patch-bits-ui-timers.mjs",
 		"prebuild": "node scripts/check-node.mjs",
@@ -47,6 +48,7 @@
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
 		"lint": "svelte-kit sync && eslint . && eslint --config eslint.design.config.js src",
+		"lint:audit": "svelte-kit sync && eslint --config eslint.audit.config.js src",
 		"lint:fix": "eslint --fix ."
 	},
 	"devDependencies": {
@@ -63,12 +65,14 @@
 		"@testing-library/svelte": "^5.3.1",
 		"@testing-library/user-event": "^14.6.8",
 		"@typescript-eslint/parser": "^8.75.0",
+		"@vitest/eslint-plugin": "^1.6.28",
 		"chrome-devtools-mcp": "1.10.1",
 		"eslint": "^10.17.0",
 		"eslint-plugin-svelte": "^3.24.1",
 		"fast-check": "^4.11.0",
 		"globals": "^17.6.0",
 		"happy-dom": "^21.0.4",
+		"jscpd": "5.4.3",
 		"jsdom": "^29.0.2",
 		"knip": "^5.88.1",
 		"prettier": "^3.8.3",

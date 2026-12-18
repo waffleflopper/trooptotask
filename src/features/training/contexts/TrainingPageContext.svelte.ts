@@ -169,7 +169,7 @@ export class TrainingPageContext {
 	}
 
 	get availableRoles(): string[] {
-		return [...new SvelteSet(this.personnel.map((p) => p.clinicRole))].filter(Boolean).sort() as string[];
+		return [...new SvelteSet(this.personnel.map((p) => p.clinicRole))].filter(Boolean).sort();
 	}
 
 	get basePersonnel(): Personnel[] {

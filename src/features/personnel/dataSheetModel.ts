@@ -126,7 +126,7 @@ function sameField(field: DataSheetField, saved: DataSheetValues, draft: DataShe
 	if (field === 'militaryEducation')
 		return courses(saved.militaryEducation).join('\n') === courses(draft.militaryEducation).join('\n');
 	if (field === 'numberOfDependents') return numberText(saved[field]) === numberText(draft[field]);
-	return (saved[field] as string).trim() === (draft[field] as string).trim();
+	return saved[field].trim() === draft[field].trim();
 }
 
 export function changedDataSheetFields(saved: DataSheetValues, draft: DataSheetValues): DataSheetField[] {

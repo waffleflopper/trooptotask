@@ -80,7 +80,7 @@ export async function updateTrainingType(
 ): Promise<SavedTrainingType> {
 	const parsed = trainingTypeUpdateInput.safeParse(input);
 	if (!parsed.success) error(400, issueMessage(parsed.error));
-	const id = parsed.data.id as string;
+	const id = parsed.data.id;
 	await requireFeaturePolicy(ctx, configureAction, catalogResource, 'training_type', id);
 	const { warningDaysYellow, warningDaysOrange } = parsed.data;
 	if ((warningDaysYellow === undefined) !== (warningDaysOrange === undefined)) {
@@ -161,7 +161,7 @@ export async function updateTrainingView(
 ): Promise<SavedTrainingView> {
 	const parsed = trainingViewUpdateInput.safeParse(input);
 	if (!parsed.success) error(400, issueMessage(parsed.error));
-	const id = parsed.data.id as string;
+	const id = parsed.data.id;
 	await requireFeaturePolicy(ctx, configureAction, catalogResource, 'training_view', id);
 	const row = await ctx.trainingCatalog.patchView(id, parsed.data);
 	if (!row) fail(404, 'That Training view is no longer available.');

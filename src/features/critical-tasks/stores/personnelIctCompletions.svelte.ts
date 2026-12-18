@@ -47,11 +47,11 @@ function enhance(
 		},
 
 		async update(id: string, data: Partial<PersonnelIctCompletionWrite>) {
-			return base.update(id, data as Partial<Omit<PersonnelIctCompletion, 'id'>>);
+			return base.update(id, data);
 		},
 
 		async updateOrThrow(id: string, data: Partial<PersonnelIctCompletionWrite>) {
-			return base.updateOrThrow(id, data as Partial<Omit<PersonnelIctCompletion, 'id'>>);
+			return base.updateOrThrow(id, data);
 		},
 
 		async removeOrThrow(id: string) {

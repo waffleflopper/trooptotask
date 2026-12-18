@@ -37,6 +37,28 @@ describe('committed tests run the whole suite', () => {
 	});
 });
 
+describe('assertions in promise callbacks', () => {
+	async function promiseRules(code: string, filePath: string) {
+		const [result] = await eslint.lintText(code, { filePath });
+		return result.messages.map((message) => message.ruleId);
+	}
+
+	it.each([
+		['src/example.test.ts', "it('a', () => { load().then((row) => expect(row.role).toBe('member')); });"],
+		['scripts/example/a.test.ts', "it('a', () => { save().catch((e) => expect(e.message).toBe('denied')); });"]
+	])('rejects an unawaited callback in %s', async (filePath, code) => {
+		expect(await promiseRules(code, filePath)).toEqual(['vitest/valid-expect-in-promise']);
+	});
+
+	it.each([
+		"it('a', async () => { await load().then((row) => expect(row.role).toBe('member')); });",
+		"it('a', () => load().then((row) => expect(row.role).toBe('member')));",
+		"it('a', () => { fc.assert(fc.property(fc.integer(), (n) => { if (n > 0) expect(-n).toBeLessThan(0); })); });"
+	])('allows %s', async (code) => {
+		expect(await promiseRules(code, 'src/example.test.ts')).toEqual([]);
+	});
+});
+
 describe('raw palette colors in app source', () => {
 	it.each([['<div class="bg-red-500"></div>']])('rejects %s', async (markup) => {
 		expect(await restrictedRules(svelte('let on = true;', markup), feature)).toEqual(['no-restricted-syntax']);

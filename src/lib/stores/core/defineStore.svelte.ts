@@ -64,7 +64,7 @@ export function defineStore<T extends { id: string }, E extends Record<string, u
 
 	if (!enhance) return store;
 
-	const extensions = (enhance as (base: Store<T>, internals: StoreInternals<T>) => E)(store, internals);
+	const extensions = enhance(store, internals);
 	const merged = Object.create(null) as Store<T> & E;
 
 	for (const key of Object.keys(Object.getOwnPropertyDescriptors(store)) as (keyof Store<T>)[]) {

@@ -143,7 +143,7 @@ Harbor's one gain was isolation. Inside its container the same probe found no ca
 - Its allowlist network mode blocked the allowed provider host as well as GitHub on the trial machine.
 - Harbor sends telemetry unless `HARBOR_TELEMETRY=0` is set.
 
-No Harbor dependency or adapter was kept, and every command above works without it. If candidate leakage matters, run `attempt` in a container that mounts only the candidate before reconsidering Harbor.
+No Harbor dependency or adapter was kept, and every command above works without it. Isolating the candidate is future work. `attempt` would stay on the host, where it reads the record, the prompt and the case files, and start only the provider in a container that mounts the candidate. That container still needs the provider credentials above. Build that before reconsidering Harbor.
 
 ## Known limitations
 

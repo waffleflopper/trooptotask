@@ -7,7 +7,7 @@ export interface CapturedFailure {
 export const MAX_CAPTURED_MESSAGE_LENGTH = 300;
 const MAX_NORMALIZED_INPUT_LENGTH = 2000;
 const MAX_NAME_LENGTH = 80;
-const MAX_CODE_LENGTH = 40;
+export const MAX_CODE_LENGTH = 40;
 
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const SVELTE_ERROR_LINK = /^https:\/\/svelte\.dev\/e\/([a-z_]{1,60})$/;
@@ -22,7 +22,7 @@ const WORD = /^[A-Z]?[a-z-]+$/;
 const IDENTIFIER = /^(?:[A-Z][A-Z0-9]*(?:_[A-Z][A-Z0-9]*)+|[a-z][a-z0-9]*(?:[._][a-z][a-z0-9]*)+)$/;
 const DIGIT_RUN = /\d+/g;
 const NAME_SHAPE = /^[A-Za-z_$][A-Za-z0-9_$.]*$/;
-const CODE_SHAPE = /^[A-Za-z0-9_.:-]+$/;
+export const CODE_SHAPE = /^[A-Za-z0-9_.:-]+$/;
 
 function readField(source: unknown, key: 'name' | 'message' | 'code'): unknown {
 	if (source === null || typeof source !== 'object') return undefined;

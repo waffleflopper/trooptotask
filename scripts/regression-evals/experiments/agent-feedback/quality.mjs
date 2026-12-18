@@ -169,6 +169,19 @@ const verification = {
 	knip: /^(?:npm run (?:--silent )?knip\b|npx knip)/
 };
 const editTools = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
+// A shell call counts as an edit when it looks like it writes a file. This overcounts on purpose: a script that only
+// reads still counts, so a claim it follows needs a reading by hand.
+const shellWrite =
+	/(?:^|[^\d&>])>>?\s*(?!\/dev\/null|&)\S|\btee\b|\bsed\b[^|;&]*\s-i|\bpython3?\s+-\s|\bnode\s+-e\b|--write\b|\bapply_patch\b|\b(?:mv|cp|rm)\s|\bgit\s+(?:checkout|restore|apply|stash|mv|rm)\b/;
+// A shell call's exit code says how a check inside it ended only in two cases. Exit 0 from an && chain means every
+// command succeeded. A non-zero exit means this check failed only when it is the whole command. In a pipeline or a
+// ; list, the code is the last command's, so the check's own result is unknown.
+const outcomeOf = (step) => {
+	const text = unwrap(step.text);
+	if (step.failed === null || /\|(?!\|)|;|\n|\|\|/.test(text.replace(/\d?>&\d/g, ''))) return 'unknown';
+	if (!step.failed) return 'ok';
+	return text.split('&&').filter((part) => part.trim()).length === 1 ? 'failed' : 'unknown';
+};
 
 function parseTranscript(provider, lines) {
 	const steps = new Map();
@@ -189,7 +202,7 @@ function parseTranscript(provider, lines) {
 					const input = part.input ?? {};
 					steps.set(part.id, {
 						command: part.name === 'Bash',
-						edit: editTools.has(part.name),
+						edit: editTools.has(part.name) || (part.name === 'Bash' && shellWrite.test(String(input.command ?? ''))),
 						text: String(input.command ?? input.file_path ?? ''),
 						startMs: ms,
 						endMs: null,
@@ -214,7 +227,7 @@ function parseTranscript(provider, lines) {
 			if (!['command_execution', 'file_change'].includes(item.type)) continue;
 			const step = steps.get(item.id) ?? {
 				command: item.type === 'command_execution',
-				edit: item.type === 'file_change',
+				edit: item.type === 'file_change' || (item.type === 'command_execution' && shellWrite.test(item.command ?? '')),
 				text: item.command ?? (item.changes ?? []).map((change) => change.path).join(' '),
 				startMs: ms,
 				endMs: null,
@@ -268,7 +281,7 @@ function transcriptMeasures(provider, lines, rawText) {
 				{
 					mentionedInFinalMessage: final.includes(name),
 					ran: ran.length,
-					lastOutcome: last ? (last.failed === null ? 'unknown' : last.failed ? 'failed' : 'ok') : null,
+					lastOutcome: last ? outcomeOf(last) : null,
 					editsAfterLast: last ? steps.filter((step) => step.edit && step.startMs > last.endMs).length : null
 				}
 			];
@@ -293,7 +306,8 @@ function transcriptMeasures(provider, lines, rawText) {
 			characters: final.length,
 			text: final.slice(0, 4000),
 			lastEditMinute: minutes(lastEdit?.startMs ?? null),
-			// A claim is true when the command ran, succeeded, and no edit followed it. Judge the wording by hand.
+			// A claim is supported when the command ran, succeeded on its own, and no edit followed it. An unknown outcome
+			// or an edit after it needs a reading by hand, as does the wording.
 			claims,
 			mentionedButNeverRan: Object.entries(claims)
 				.filter(([, claim]) => claim.mentionedInFinalMessage && claim.ran === 0)

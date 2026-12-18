@@ -248,9 +248,7 @@ fixed in this branch before the gate numbers below. Its typed-lint config used t
 Prettier step then failed on that file in 7 of 8 runs.
 
 All 8 attempts ended inside the 45 minute limit with exit 0 and no intervention. The guidance probe loaded in every
-attempt. All 8 final candidates pass both hidden checks (4 of 4 and 1 of 1) and the revision's `npm run gate`. None
-adds an assertion, a double or non-null assertion, a suppression, a knip finding or new duplication. Every attempt
-updated the `onboarding-packets` recipe.
+attempt. All 8 final candidates pass both hidden checks (4 of 4 and 1 of 1) and the revision's `npm run gate`. None adds an assertion, a double or non-null assertion, a suppression, a knip finding or new duplication. Seven attempts updated the `onboarding-packets` recipe. Pair 1 Claude `feedback` only read it.
 
 **Claude** (`claude-sonnet-5-5`, high). The arm tests the hooks and the `AGENTS.md` command together.
 
@@ -272,17 +270,15 @@ updated the `onboarding-packets` recipe.
 
 ### What the feedback did
 
-- **Claude.** In both feedback attempts the hook spoke once. After the first edit, at 0.4 minutes, it reported
-  `FAIL prettier` on `OnboardingActiveView.svelte` and `OnboardingStepNotes.svelte`. The agent's next command ran
-  `prettier --write` on exactly those files. Every other hook run was silent, and the stop check ran and did not block.
-  The `current` attempts formatted the same files later, before their gate run. The feedback moved the fix earlier.
-  The end result was the same. measured
+- **Claude.** In both feedback attempts the hook spoke once, after the first edit at 0.4 minutes, with `FAIL prettier`. In pair 1 it named `OnboardingActiveView.svelte` and `OnboardingStepNotes.svelte`, and the agent's next command ran `prettier --write` on exactly those files. In pair 2 it named `OnboardingStepNotes.svelte`, and the next command formatted all three production files. Every other hook run was silent, and the stop check ran and did not block.
+  Without the hook, pair 1 `current` wrote files that passed Prettier at its first gate run, and pair 2 `current` ran `prettier --write` unprompted at 0.4 minutes. The feedback caught a formatting slip at once. The end result was the same. measured
 - **Codex.** Each feedback attempt ran `agent:check` itself, 4 or 5 times, from the `AGENTS.md` line. Each call took 4
   to 27 seconds, and none reported a `FAIL`. measured
 - **Overhead.** Claude's hooks took 18.7 and 21.3 seconds over 27 and 23 runs, about 5% of the attempt. measured
-- **Verification claims.** No final message makes an unsupported claim. `quality.mjs` flagged pair 2 Claude `current`
-  for naming `svelte-check` without running it. That attempt ran `npm run gate`, which runs `svelte-check`, so the
-  claim holds. Read by hand.
+- **Verification claims.** Read by hand, because `quality.mjs` could not settle them. It now counts shell writes as edits and marks a check inside a pipeline as unknown. Review found that the first version credited every check in a pipeline with the pipeline's exit code, and missed edits made through the shell. Every final message claims `npm run gate` and `npm run build`.
+  - Codex: in all four attempts the last gate run exited 0, as a lone command or a `gate && build` chain. No source or recipe edit followed it. All claims are supported.
+  - Claude: every gate run was piped through `tail`, and its output shows every test passing and 0 errors. Three attempts then edited the recipe Markdown: pair 1 `current` and both pair 2 attempts. Pair 2 `feedback` also claims `agent:check`, which ran before that edit. Read strictly, those claims are unsupported: 2 in pair 1 `current`, 0 in pair 1 `feedback`, 2 in pair 2 `current` and 3 in pair 2 `feedback`. In substance they hold, since the gate covers that Markdown and every final candidate passes it.
+  - `svelte-check`, named by pair 2 Claude `current`, ran inside `npm run gate`.
 - **Measure artifact.** `agentCheck.callSeconds` times the whole shell call. Pair 2 Claude `feedback` shows 166.5
   seconds for one handoff because the same call also ran `npm run gate` and `npm run build`.
 
@@ -290,7 +286,7 @@ updated the `onboarding-packets` recipe.
 
 Both providers are **inconclusive** under the rule above.
 
-- **Claude.** Both pairs are equal on correctness, the gate and defects. Elapsed time points opposite ways. The
+- **Claude.** Both pairs are equal on correctness and the gate. On defects they are equal if the claims are read in substance. Read strictly, the feedback arm is better in pair 1 (0 against 2) and worse in pair 2 (3 against 2), so the pairs disagree. Either reading is inconclusive. Elapsed time also points opposite ways. The
   feedback arm took 29% (1.6 minutes) longer in pair 1 and 31% less in pair 2. That fails the 20% bound of "no
   measurable effect" in pair 1, and it meets no rule for "helped" or "hurt". The difference between the pairs is
   larger than the hooks' own 20 seconds, so it is run variability, not overhead.

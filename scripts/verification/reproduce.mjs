@@ -54,7 +54,7 @@ function validate(input) {
 	const extra = Object.keys(input).filter((key) => !KEYS.includes(key));
 	for (const key of extra) flag(keyName(key), 'is not a report field', 'UNSAFE_REPORT');
 
-	const missing = REQUIRED.filter((key) => {
+	const missing = [...REQUIRED, ...(input.origin === 'server' ? ['method'] : [])].filter((key) => {
 		const value = input[key];
 		return value === undefined || value === null || (Array.isArray(value) && !value.length) || value === '';
 	});
@@ -132,7 +132,7 @@ function validate(input) {
 	return {
 		blocked: blocked(
 			'INSUFFICIENT_REPORT',
-			`Add ${missing.join(', ')} to the report: the reproduction needs the origin, kind, route template, the behavior a working app shows and at least one synthetic step.`,
+			`Add ${missing.join(', ')} to the report: the reproduction needs the origin, kind, route template, the method for a server failure, the behavior a working app shows and at least one synthetic step.`,
 			{
 				missing,
 				problems: listed

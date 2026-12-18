@@ -137,8 +137,9 @@ Run each journey on a fresh worker or read the counts before and after; groups p
 ## Reproducing a reported failure
 
 Start from a sanitized report with only these fields: `origin`, `kind`, `route` (a route template, never a real
-identifier), `method`, `code`, `expected` and `steps` (synthetic). Leave out messages, headers, request data, links
-with tokens, captures and real names; `reproduce` rejects them without echoing them.
+identifier), `method` (required for a server failure), `code`, `expected` and `steps` (synthetic). `reproduce` rejects
+other fields, concrete identifiers, emails, links and tokens without echoing them. It cannot recognize a real name or
+other free-form detail, so write `expected` and `steps` with fixture actors and synthetic names only.
 
 1. Write the report to a file, for example the status-order failure:
    `{"origin":"server","kind":"server_exception","route":"/org/[orgId]/api/status-types/order","method":"PUT","code":null,"expected":"Reordering a status keeps the saved order and shows an error toast.","steps":["As calendarConfigure open calendar/settings","Arm status-order, focus Reorder Verification Leave and press ArrowDown"]}`

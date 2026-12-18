@@ -56,6 +56,10 @@ describe('reproducing a sanitized Platform Errors report', () => {
 		const result = await run({ ...server, steps: undefined });
 		expect(result).toMatchObject({ status: 'BLOCKED', code: 'INSUFFICIENT_REPORT', missing: ['steps'] });
 		expect(await run({ ...server, steps: [] })).toMatchObject({ code: 'INSUFFICIENT_REPORT' });
+		expect(await run({ ...server, method: undefined })).toMatchObject({
+			code: 'INSUFFICIENT_REPORT',
+			missing: ['method']
+		});
 	});
 
 	it('rejects fields outside the input and never echoes their values', async () => {

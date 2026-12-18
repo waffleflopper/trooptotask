@@ -120,7 +120,7 @@ export function createSupabasePlatformAuditStore(supabase: SupabaseClient): Plat
 				.order('timestamp', { ascending: false })
 				.limit(input.limit)) as SupabaseResponse<SupabaseAuditLogRow[]>;
 			assertAuditQuerySuccess('table audit_logs recent by unit', response);
-			return ((response.data ?? []) as SupabaseAuditLogRow[]).map(mapAuditLog);
+			return (response.data ?? []).map(mapAuditLog);
 		},
 
 		async listRecentByUser(input) {
@@ -131,7 +131,7 @@ export function createSupabasePlatformAuditStore(supabase: SupabaseClient): Plat
 				.order('timestamp', { ascending: false })
 				.limit(input.limit)) as SupabaseResponse<SupabaseAuditLogRow[]>;
 			assertAuditQuerySuccess('table audit_logs recent by user', response);
-			return ((response.data ?? []) as SupabaseAuditLogRow[]).map(mapAuditLog);
+			return (response.data ?? []).map(mapAuditLog);
 		}
 	};
 }

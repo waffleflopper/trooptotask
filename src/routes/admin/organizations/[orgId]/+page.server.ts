@@ -10,7 +10,7 @@ import { sanitizeErrorForLog } from '$lib/utils/logSanitize';
 
 export const load: PageServerLoad = async (event) => {
 	const operations = await createPlatformOrganizationOperations(event);
-	const orgId = event.params.orgId as string;
+	const orgId = event.params.orgId;
 	if (!validateUUID(orgId)) throw error(400, 'Invalid unit ID');
 
 	const organization = await operations.getOrganization(orgId).catch((cause: unknown) => {

@@ -45,7 +45,7 @@ export async function loadOrganizationExportPayload(
 			...(await Promise.all(batch.map(async (section) => [section.key, await reads[section.key]()] as const)))
 		);
 	}
-	const sections = Object.fromEntries(entries) as OrganizationExportSections;
+	const sections: OrganizationExportSections = Object.fromEntries(entries);
 	if (sections.groups)
 		sections.groups = sections.groups.map((group) => ({ ...group, parentId: group.parent_id ?? null }));
 	const sectionInventory = exportSections.map((section) => ({

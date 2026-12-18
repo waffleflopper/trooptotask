@@ -362,7 +362,7 @@ export class ImportSession<C extends ImportColumns, Refs extends ImportReference
 			this.file,
 			this.layout,
 			this.phase.receipt,
-			(this.lane.splitters ?? []) as readonly ColumnSplitter<ImportColumns>[],
+			this.lane.splitters ?? [],
 			() => generation === this.#generation
 		);
 	}

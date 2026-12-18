@@ -114,7 +114,7 @@ export function createIdentityPlatformSupportReader(client: SupabaseClient): Ide
 				if (!data?.user) return { status: 'not_found' };
 				if (typeof data.user.id !== 'string' || data.user.id.toLowerCase() !== userId.toLowerCase())
 					throw new Error('Account read identity mismatch');
-				return { status: 'ok', user: mapAccount(data.user as RawAuthUser) };
+				return { status: 'ok', user: mapAccount(data.user) };
 			} catch {
 				return { status: 'auth_error', message: 'Unable to load user identity' };
 			}
@@ -146,7 +146,7 @@ export function createIdentityPlatformSupportReader(client: SupabaseClient): Ide
 				.eq('user_id', userId)
 				.maybeSingle();
 			if (error || data === undefined) throw new Error('Unable to read user suspension');
-			return data === null ? null : mapSuspension(data as SuspensionRow, userId);
+			return data === null ? null : mapSuspension(data, userId);
 		},
 
 		async loadUserLabels(userIds) {

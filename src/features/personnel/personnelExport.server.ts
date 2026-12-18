@@ -84,17 +84,17 @@ export async function exportPersonnelWorkbook(
 	const trainingTypeMap = new Map<string, string>();
 	for (const t of trainingTypes) trainingTypeMap.set(t.id, t.name);
 	const statusTypeMap = new Map<string, string>();
-	for (const s of statusTypes) statusTypeMap.set(s.id as string, s.name as string);
+	for (const s of statusTypes) statusTypeMap.set(s.id, s.name);
 	const groupTree = buildGroupTree(groups);
 
 	const workbook = await createWorkbook();
 
 	const infoRows: { field: string; value: string }[] = [
-		{ field: 'Rank', value: (person.rank as string) ?? '' },
-		{ field: 'Last Name', value: (person.lastName as string) ?? '' },
-		{ field: 'First Name', value: (person.firstName as string) ?? '' },
-		{ field: 'MOS', value: (person.mos as string) ?? '' },
-		{ field: 'Duty Role', value: (person.clinicRole as string) ?? '' },
+		{ field: 'Rank', value: person.rank ?? '' },
+		{ field: 'Last Name', value: person.lastName ?? '' },
+		{ field: 'First Name', value: person.firstName ?? '' },
+		{ field: 'MOS', value: person.mos ?? '' },
+		{ field: 'Duty Role', value: person.clinicRole ?? '' },
 		{ field: 'Group', value: groupExportPath(groupTree, person.groupId) },
 		{ field: 'ETS', value: (person.ets as string) ?? '' },
 		{ field: 'PCS / DEROS', value: (person.deros as string) ?? '' },
@@ -196,10 +196,9 @@ export async function exportPersonnelWorkbook(
 	);
 
 	const buffer = await writeWorkbookBuffer(workbook);
-	const personName =
-		`${(person.rank as string) ?? ''} ${(person.lastName as string) ?? ''} ${(person.firstName as string) ?? ''}`
-			.trim()
-			.replace(/\s+/g, '_');
+	const personName = `${person.rank ?? ''} ${person.lastName ?? ''} ${person.firstName ?? ''}`
+		.trim()
+		.replace(/\s+/g, '_');
 
 	await ctx.audit.log({
 		action: 'personnel.exported',

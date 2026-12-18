@@ -44,9 +44,9 @@ export function addTableSheet(workbook: Workbook, options: TableSheetOptions): W
 }
 
 function normalizeWorkbookRow(row: WorkbookRow): WorkbookRow {
-	return Object.fromEntries(
+	return Object.fromEntries<WorkbookRow[string]>(
 		Object.entries(row).map(([key, value]) => [key, value === '' ? null : value])
-	) as WorkbookRow;
+	);
 }
 
 export function styleHeaderRow(sheet: Worksheet, fillArgb = 'FFE8E8E8'): void {

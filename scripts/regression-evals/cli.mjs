@@ -326,7 +326,7 @@ const providers = {
 		attempt: ({ model, effort }, prompt, session) => [
 			...['-p', prompt, '--model', model, '--effort', effort, '--session-id', session],
 			...['--setting-sources', 'project', '--strict-mcp-config', '--dangerously-skip-permissions'],
-			...['--output-format', 'stream-json', '--verbose']
+			...['--output-format', 'stream-json', '--verbose', '--include-hook-events']
 		],
 		probe: ({ model, effort }, prompt, session) => [
 			...['-p', prompt, '--resume', session, '--model', model, '--effort', effort, '--tools', ''],

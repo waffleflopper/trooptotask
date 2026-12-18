@@ -149,8 +149,11 @@ const unwrap = (text) => {
 	const quote = body[0];
 	return (quote === "'" || quote === '"') && body.endsWith(quote) ? body.slice(1, -1) : body;
 };
+// Heredoc bodies and quoted strings are data, so `echo "done; npm run gate"` runs no gate.
 const matchesCommand = (text, pattern) =>
 	unwrap(text)
+		.replace(/<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2(?=\s|$)/g, '')
+		.replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, '""')
 		.split(/&&|\|\||;|\n/)
 		.map((part) => part.trim().replace(commandOf, ''))
 		.some((part) => pattern.test(part));
@@ -172,7 +175,7 @@ const editTools = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 // A shell call counts as an edit when it looks like it writes a file. This overcounts on purpose: a script that only
 // reads still counts, so a claim it follows needs a reading by hand.
 const shellWrite =
-	/(?:^|[^\d&>])>>?\s*(?!\/dev\/null|&)\S|\btee\b|\bsed\b[^|;&]*\s-i|\bpython3?\s+-\s|\bnode\s+-e\b|--write\b|\bapply_patch\b|\b(?:mv|cp|rm)\s|\bgit\s+(?:checkout|restore|apply|stash|mv|rm)\b/;
+	/(?:^|[^\d&>])>>?\s*(?!\/dev\/null|&)\S|\btee\b|\bsed\b[^|;&]*\s-i|\bpython3?\s+-\s|\bnode\s+-e\b|--write\b|\bnpm run (?:--silent )?(?:format|lint:fix)(?![\w:-])|\beslint\b[^|;&]*\s--fix\b|\bapply_patch\b|\b(?:mv|cp|rm)\s|\bgit\s+(?:checkout|restore|apply|stash|mv|rm)\b/;
 // A shell call's exit code says how a check inside it ended only in two cases. Exit 0 from an && chain means every
 // command succeeded. A non-zero exit means this check failed only when it is the whole command. In a pipeline or a
 // ; list, the code is the last command's, so the check's own result is unknown.
@@ -446,6 +449,11 @@ export default [
 					overrideConfigFile: 'eslint.quality.config.js',
 					warnIgnored: false
 				}).lintFiles(typed.map((file) => path.join(scratch, file)));
+				const fatal = results.filter((result) => result.fatalErrorCount > 0);
+				if (fatal.length)
+					return {
+						unavailable: `ESLint could not parse ${fatal.map((result) => path.relative(scratch, result.filePath)).join(', ')}`
+					};
 				const on = (rule) =>
 					results.flatMap((result) => {
 						const file = path.relative(scratch, result.filePath);
@@ -514,20 +522,26 @@ export default [
 		const hookState = path.join(scratch, '.git/agent-hook-state.json');
 		out.hookState = existsSync(hookState)
 			? (() => {
-					const state = readJSON(hookState);
-					return {
-						filesTracked: Object.keys(state.files ?? {}).length,
-						failing: state.failing ?? [],
-						stopCheckRan: Boolean(state.stopKey)
-					};
+					try {
+						const state = readJSON(hookState);
+						return {
+							filesTracked: Object.keys(state.files ?? {}).length,
+							failing: state.failing ?? [],
+							// The hook records stopKey on every Stop call it handles, whether or not the handoff ran.
+							stopHandlerRan: Boolean(state.stopKey)
+						};
+					} catch (error) {
+						return { unavailable: `unreadable hook state: ${error.message}` };
+					}
 				})()
 			: null;
 
-		const gateScript = (text) => JSON.parse(text).scripts?.gate ?? null;
-		const baselineGate = gateScript((await git('show', `${baseline}:package.json`)).stdout);
-		const finalGate = gateScript(readFileSync(path.join(scratch, 'package.json'), 'utf8'));
-		if (wantGate && baselineGate !== finalGate)
-			out.gate = { unavailable: 'the candidate changed the gate script in package.json. Judge it by hand.' };
+		// The gate calls other scripts, so any changed script could change what it runs.
+		const scripts = (text) => JSON.stringify(JSON.parse(text).scripts ?? {});
+		const baselineScripts = scripts((await git('show', `${baseline}:package.json`)).stdout);
+		const finalScripts = scripts(readFileSync(path.join(scratch, 'package.json'), 'utf8'));
+		if (wantGate && baselineScripts !== finalScripts)
+			out.gate = { unavailable: 'the candidate changed scripts in package.json. Judge the gate by hand.' };
 		else if (wantGate) {
 			const started = performance.now();
 			const gate = await run('npm', ['run', 'gate'], { cwd: scratch, timeout: 40 * 60 * 1000 });
@@ -553,7 +567,9 @@ async function main() {
 		options: { gate: { type: 'boolean' }, keep: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } }
 	});
 	if (values.help || positionals.length !== 1) return console.log(help);
-	const runDir = path.isAbsolute(positionals[0]) ? positionals[0] : path.join(stateDir, 'runs', positionals[0]);
+	const runDir = existsSync(positionals[0])
+		? path.resolve(positionals[0])
+		: path.join(stateDir, 'runs', positionals[0]);
 	const record = readJSON(path.join(runDir, 'record.json'));
 	if (!/^[\w.-]+$/.test(path.basename(runDir)) || path.dirname(record.candidate) !== runDir)
 		throw new Error('record.json does not belong to this run directory.');

@@ -290,7 +290,8 @@ function eslint(files, changed) {
 	});
 }
 
-// Knip has no per-file mode, so it checks the whole tree. A clean base reports nothing, so each finding is new.
+// Knip has no per-file mode and reads code, configs and workflows, so handoff runs it on the whole tree for every change.
+// A clean base reports nothing, so each finding is new.
 function knip() {
 	return check('knip', 'npm run knip', async () => {
 		await svelteKitTypes();
@@ -305,13 +306,16 @@ function knip() {
 		const unused = report.files.map((file) => ({ severity: 'error', path: file, message: 'Unused file.' }));
 		const issues = report.issues.flatMap(({ file, ...kinds }) =>
 			Object.entries(kinds).flatMap(([kind, found]) =>
-				(Array.isArray(found) ? found : Object.values(found).flat()).map((item) => ({
-					severity: 'error',
-					path: file,
-					line: item.line,
-					message: `Unused or unlisted (${kind}): ${item.name}.`,
-					fix: 'Remove it, use it, or fix the import. Do not add a knip ignore.'
-				}))
+				(Array.isArray(found) ? found : Object.values(found).flat()).map((item) => {
+					const group = [item].flat();
+					return {
+						severity: 'error',
+						path: file,
+						line: group[0].line,
+						message: `Unused or unlisted (${kind}): ${group.map(({ name }) => name).join(', ')}.`,
+						fix: 'Remove it, use it, or fix the import. Do not add a knip ignore.'
+					};
+				})
 			)
 		);
 		return [...unused, ...issues];
@@ -522,7 +526,7 @@ async function report(values, positionals) {
 	if (other.length) pending.push(prettier(other));
 	if (markdown.length) pending.push(prettier(markdown, ['--ignore-path', '/dev/null']));
 	if (classifyChanges(paths).application) pending.push(governance());
-	if (mode === 'handoff' && paths.some((file) => /\.(?:[cm]?[jt]s|svelte|json)$/.test(file))) pending.push(knip());
+	if (mode === 'handoff') pending.push(knip());
 	if (selected.length) pending.push(tests(selected.sort()));
 	if (mode === 'handoff' && present.some((file) => file.startsWith('src/'))) pending.push(duplication(base));
 	if (markdown.length || deleted.length) pending.push(documentLinks());

@@ -25,6 +25,7 @@
 		"npm": "11.12.1"
 	},
 	"scripts": {
+		"agent:check": "node scripts/check-node.mjs && node scripts/agent-check.mjs",
 		"verify:app": "node scripts/check-node.mjs && node scripts/verification/cli.mjs",
 		"eval:regressions": "node scripts/check-node.mjs && node scripts/regression-evals/cli.mjs",
 		"duplication": "node scripts/check-node.mjs && node scripts/new-duplication.mjs",

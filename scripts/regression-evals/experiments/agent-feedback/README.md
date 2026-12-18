@@ -313,5 +313,9 @@ cheap feedback, and this run shows that feedback arriving and being acted on.
   candidate checkout like these.
 - Runs are split across two state directories, because pair 2 ran from a separate clone. `compare` reads one, so the
   tables above come from `score` and `quality.mjs` output, read per run.
+- A candidate's `main` starts at its `Baseline` commit, and the hooks' handoff compares with `main`. An agent that
+  committed its fix would get no handoff feedback. No agent committed: every candidate is still one commit. measured
+- No candidate changed the gate script, so each final gate ran the revision's own gate. `quality.mjs` now reports the
+  gate as unavailable when the script changed. measured
 - An earlier Claude pair 2 `feedback` attempt was stopped by hand when its working checkout was about to change. It
   was rerun from the start and is not counted.

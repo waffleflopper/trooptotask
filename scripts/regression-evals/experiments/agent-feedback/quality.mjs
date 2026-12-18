@@ -282,7 +282,14 @@ function transcriptMeasures(provider, lines, rawText) {
 					mentionedInFinalMessage: final.includes(name),
 					ran: ran.length,
 					lastOutcome: last ? outcomeOf(last) : null,
-					editsAfterLast: last ? steps.filter((step) => step.edit && step.startMs > last.endMs).length : null
+					// null when the check's own call also writes, since the order inside one call is unknown. An edit that
+					// ends after the check started counts, so an overlapping call is never read as coming first.
+					editsAfterLast:
+						!last || last.edit
+							? null
+							: steps.filter(
+									(step) => step !== last && step.edit && (step.endMs ?? Number.POSITIVE_INFINITY) > last.startMs
+								).length
 				}
 			];
 		})
@@ -321,8 +328,9 @@ function transcriptMeasures(provider, lines, rawText) {
 async function candidateMeasures(runDir, record, wantGate, keep) {
 	const scratch = path.join(runDir, `quality-${new Date().toISOString().replace(/[-:.]/g, '')}`);
 	const tools = `${scratch}-tools`;
-	const git = (...args) =>
-		run(
+	// Every count below comes from these commands, so a failed one stops the measure instead of reading a stale index.
+	const git = async (...args) => {
+		const result = await run(
 			'git',
 			[
 				'-c',
@@ -339,6 +347,9 @@ async function candidateMeasures(runDir, record, wantGate, keep) {
 				env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' }
 			}
 		);
+		if (result.code !== 0) throw new Error(`git ${args[0]} failed: ${result.stderr.trim().split('\n').at(-1)}`);
+		return result;
+	};
 	try {
 		const copied = await run('cp', ['-a', '--reflink=auto', record.candidate, scratch]);
 		if (copied.code !== 0) throw new Error(`could not copy the candidate: ${copied.stderr}`);
@@ -511,7 +522,12 @@ export default [
 				})()
 			: null;
 
-		if (wantGate) {
+		const gateScript = (text) => JSON.parse(text).scripts?.gate ?? null;
+		const baselineGate = gateScript((await git('show', `${baseline}:package.json`)).stdout);
+		const finalGate = gateScript(readFileSync(path.join(scratch, 'package.json'), 'utf8'));
+		if (wantGate && baselineGate !== finalGate)
+			out.gate = { unavailable: 'the candidate changed the gate script in package.json. Judge it by hand.' };
+		else if (wantGate) {
 			const started = performance.now();
 			const gate = await run('npm', ['run', 'gate'], { cwd: scratch, timeout: 40 * 60 * 1000 });
 			out.gate = {

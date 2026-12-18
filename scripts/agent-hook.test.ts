@@ -1,5 +1,14 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+	copyFileSync,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	utimesSync,
+	writeFileSync
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -36,7 +45,7 @@ function repository() {
 	git('commit', '--quiet', '-m', 'fixture');
 	git('checkout', '--quiet', '-b', 'work');
 	const write = (contents: string) => writeFileSync(path.join(root, 'app.ts'), contents);
-	const hook = (event: 'edit' | 'stop', input: object = {}, env: NodeJS.ProcessEnv = {}) => {
+	const hook = (event: 'edit' | 'stop', input: unknown = {}, env: NodeJS.ProcessEnv = {}) => {
 		const result = spawnSync(process.execPath, ['scripts/agent-hook.mjs', event], {
 			cwd: root,
 			input: JSON.stringify(input),
@@ -53,7 +62,7 @@ function repository() {
 			return [];
 		}
 	};
-	return { git, write, hook, calls };
+	return { root, git, write, hook, calls };
 }
 
 describe('agent hook', () => {
@@ -96,5 +105,42 @@ describe('agent hook', () => {
 		expect(repo.hook('edit', {}, off)).toBeNull();
 		expect(repo.hook('stop', {}, off)).toBeNull();
 		expect(repo.calls()).toEqual([]);
+	});
+
+	it('takes over a lock nobody has touched for 30 seconds, whatever process it names', () => {
+		const repo = repository();
+		const lock = path.join(repo.root, '.git/agent-hook-state.json.lock');
+		writeFileSync(lock, String(process.pid));
+		const untouched = new Date(Date.now() - 60_000);
+		utimesSync(lock, untouched, untouched);
+		repo.write('export const value = "bad";\n');
+		expect(repo.hook('edit').hookSpecificOutput.additionalContext).toContain('FAIL eslint app.ts:1');
+		expect(existsSync(lock)).toBe(false);
+	});
+
+	it('reads a null hook input as no input', () => {
+		const repo = repository();
+		repo.write('export const value = "bad";\n');
+		expect(repo.hook('stop', null).decision).toBe('block');
+	});
+
+	it('says so when there is no main branch to hand off against', () => {
+		const repo = repository();
+		repo.git('branch', '-m', 'main', 'trunk');
+		repo.write('export const value = 4;\n');
+		expect(repo.hook('stop').reason).toContain('UNAVAILABLE handoff: no origin/main or main');
+	});
+
+	it('reports a missing git in one line', () => {
+		const repo = repository();
+		const result = spawnSync(process.execPath, ['scripts/agent-hook.mjs', 'edit'], {
+			cwd: repo.root,
+			env: { PATH: '/nonexistent' },
+			encoding: 'utf8'
+		});
+		expect(result.status).toBe(1);
+		expect(result.stderr.trim().split('\n')).toEqual([
+			expect.stringContaining('agent hook could not run: spawn git ENOENT')
+		]);
 	});
 });

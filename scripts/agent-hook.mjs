@@ -1,5 +1,6 @@
-import { execFile } from 'node:child_process';
-import { closeSync, openSync, readFileSync, rmSync, statSync, writeFileSync, writeSync } from 'node:fs';
+import { execFile, spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { linkSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -23,6 +24,13 @@ linked worktree, and skips it without a warning until someone trusts it with /ho
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const execute = promisify(execFile);
 const listed = 8;
+// Ten and twenty seconds under the hook timeouts in .claude/settings.json and .codex/hooks.json, so a result always
+// arrives before the client gives up on the hook.
+const budget = { edit: 140_000, stop: 580_000 };
+const event = process.argv[2];
+const deadline = Date.now() + (budget[event] ?? 0);
+const left = () => deadline - Date.now();
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function git(...args) {
 	const { stdout } = await execute('git', ['-c', 'core.quotePath=false', ...args], { cwd: root, maxBuffer: 1 << 26 });
@@ -51,62 +59,102 @@ async function dirtyFiles() {
 	);
 }
 
-// A lock whose holder died, or that has no holder written after ten seconds, is stale.
-function stale(file) {
-	const holder = Number(readFileSync(file, 'utf8'));
-	if (!holder) return Date.now() - statSync(file).mtimeMs > 10_000;
+// The holder touches the lock every few seconds, so a lock left by a killed hook goes stale without trusting process
+// ids, which the system reuses.
+const staleAfter = 30_000;
+const age = (file) => Date.now() - statSync(file).mtimeMs;
+
+function tryLock(file, token) {
 	try {
-		process.kill(holder, 0);
-		return false;
+		writeFileSync(file, token, { flag: 'wx' });
+		return true;
 	} catch (error) {
-		return error.code === 'ESRCH';
+		if (error.code !== 'EEXIST') throw error;
+		return false;
 	}
 }
 
-async function withLock(file, body) {
-	const deadline = Date.now() + 120_000;
-	for (;;) {
-		try {
-			const descriptor = openSync(file, 'wx');
-			writeSync(descriptor, String(process.pid));
-			closeSync(descriptor);
-			break;
-		} catch (error) {
-			if (error.code !== 'EEXIST') throw error;
-			let gone = false;
-			try {
-				gone = stale(file);
-			} catch (reading) {
-				if (reading.code !== 'ENOENT') throw reading;
-			}
-			if (gone) rmSync(file, { force: true });
-			else if (Date.now() > deadline)
-				throw new Error('another agent:check hook held the lock for two minutes', { cause: error });
-			else await new Promise((resolve) => setTimeout(resolve, 100));
-		}
+// Moves a stale lock aside, and puts it back if another hook replaced it with a live one in the meantime.
+function breakStale(file, token) {
+	const aside = `${file}.${token}`;
+	try {
+		if (age(file) < staleAfter) return;
+		renameSync(file, aside);
+	} catch (error) {
+		if (error.code === 'ENOENT') return;
+		throw error;
 	}
+	try {
+		if (age(aside) < staleAfter) linkSync(aside, file);
+	} catch (error) {
+		if (error.code !== 'EEXIST') throw error;
+	}
+	rmSync(aside, { force: true });
+}
+
+const busy = Symbol('busy');
+
+// Runs body while holding the lock, or returns busy when another hook still holds it after wait milliseconds.
+async function withLock(file, wait, body) {
+	const token = randomUUID();
+	const giveUp = Date.now() + wait;
+	while (!tryLock(file, token)) {
+		breakStale(file, token);
+		if (Date.now() > giveUp) return busy;
+		await sleep(100);
+	}
+	const heartbeat = setInterval(() => {
+		try {
+			utimesSync(file, new Date(), new Date());
+		} catch {
+			// The lock is released in finally below.
+		}
+	}, 5_000);
 	try {
 		return await body();
 	} finally {
-		rmSync(file, { force: true });
+		clearInterval(heartbeat);
+		try {
+			if (readFileSync(file, 'utf8') === token) rmSync(file);
+		} catch {
+			// Already gone.
+		}
 	}
 }
 
-async function agentCheck(args, timeout) {
-	try {
-		const { stdout } = await execute(process.execPath, ['scripts/agent-check.mjs', '--json', ...args], {
+function agentCheck(args) {
+	const timeout = left() - 5_000;
+	if (timeout < 5_000) return Promise.resolve({ status: 'blocked', message: 'no time was left in this hook' });
+	return new Promise((resolve) => {
+		// agent:check starts its own processes. Its own process group lets a timeout stop all of them.
+		const child = spawn(process.execPath, ['scripts/agent-check.mjs', '--json', ...args], {
 			cwd: root,
-			timeout,
-			maxBuffer: 1 << 26
+			detached: true,
+			stdio: ['ignore', 'pipe', 'ignore']
 		});
-		return JSON.parse(stdout);
-	} catch (error) {
-		try {
-			return JSON.parse(error.stdout);
-		} catch {
-			return { status: 'blocked', message: error.killed ? `timed out after ${timeout / 1000}s` : error.message };
-		}
-	}
+		let stdout = '';
+		let timedOut = false;
+		child.stdout.on('data', (chunk) => (stdout += chunk));
+		const timer = setTimeout(() => {
+			timedOut = true;
+			try {
+				process.kill(-child.pid, 'SIGKILL');
+			} catch {
+				// It already exited.
+			}
+		}, timeout);
+		const finish = (error) => {
+			clearTimeout(timer);
+			try {
+				resolve(JSON.parse(stdout));
+			} catch {
+				const message = timedOut ? `timed out after ${Math.round(timeout / 1000)}s` : (error?.message ?? 'no result');
+				resolve({ status: 'blocked', message });
+			}
+		};
+		child.on('error', finish);
+		child.on('close', () => finish());
+	});
 }
 
 function lines(result, { advisories }) {
@@ -137,7 +185,7 @@ async function checkEdits(state) {
 	state.files = Object.fromEntries(dirty);
 	state.failing = state.failing.filter((file) => dirty.has(file) && !changed.includes(file));
 	if (!changed.length) return { found: [], changed, dirty };
-	const result = await agentCheck(['--', ...changed], 120_000);
+	const result = await agentCheck(['--', ...changed]);
 	for (const check of result.checks ?? [])
 		for (const finding of check.findings)
 			if (finding.severity === 'error' && changed.includes(finding.path) && !state.failing.includes(finding.path))
@@ -164,8 +212,12 @@ async function stop(state) {
 	state.stopKey = key;
 	const report = [];
 	const base = await handoffBase();
-	if (base && (dirty.size || (await git('rev-list', '--count', `${base}..HEAD`)).trim() !== '0')) {
-		const result = await agentCheck(['--handoff', '--base', base], 600_000);
+	if (!base)
+		report.push(
+			'UNAVAILABLE handoff: no origin/main or main to compare with. Run npm run --silent agent:check -- --handoff --base <branch>'
+		);
+	else if (dirty.size || (await git('rev-list', '--count', `${base}..HEAD`)).trim() !== '0') {
+		const result = await agentCheck(['--handoff', '--base', base]);
 		if (result.status === 'fail' || result.status === 'blocked') report.push(...lines(result, { advisories: false }));
 	}
 	for (const file of state.failing)
@@ -173,23 +225,22 @@ async function stop(state) {
 	return report;
 }
 
-const event = process.argv[2];
-if (event !== 'edit' && event !== 'stop') {
-	console.log(help);
-	process.exitCode = event === '--help' || event === '-h' ? 0 : 2;
-} else if (!(await disabled())) {
-	let input = {};
+async function main() {
+	let active = false;
 	if (event === 'stop')
 		try {
-			input = JSON.parse(readFileSync(0, 'utf8'));
+			active = JSON.parse(readFileSync(0, 'utf8'))?.stop_hook_active === true;
 		} catch {
 			// Only stop_hook_active is read from the hook input, and it is optional.
 		}
+	if (active) return null;
 	const statePath = path.resolve(root, (await git('rev-parse', '--git-path', 'agent-hook-state.json')).trim());
-	const output = await withLock(`${statePath}.lock`, async () => {
+	// An edit hook gives up quickly, since stop checks whatever it skipped. Stop waits while it still has time to check.
+	const wait = event === 'edit' ? 20_000 : budget.stop - 120_000;
+	const output = await withLock(`${statePath}.lock`, wait, async () => {
 		let saved = {};
 		try {
-			saved = JSON.parse(readFileSync(statePath, 'utf8'));
+			saved = JSON.parse(readFileSync(statePath, 'utf8')) ?? {};
 		} catch {
 			// First run in this worktree.
 		}
@@ -208,7 +259,7 @@ if (event !== 'edit' && event !== 'stop') {
 						additionalContext: `npm run agent:check on ${changed.join(', ')}:\n${summary(found)}\nFix each FAIL. Read each ADVISORY. Rerun: npm run --silent agent:check -- <paths>`
 					}
 				};
-		} else if (input.stop_hook_active !== true) {
+		} else {
 			const found = await stop(state);
 			if (found.length)
 				message = {
@@ -219,5 +270,28 @@ if (event !== 'edit' && event !== 'stop') {
 		writeFileSync(statePath, JSON.stringify(state));
 		return message;
 	});
-	if (output) console.log(JSON.stringify(output));
+	if (output !== busy) return output;
+	if (event === 'edit') return null;
+	return {
+		decision: 'block',
+		reason:
+			'Another agent:check hook is still running, so this one could not check your work. Run npm run --silent agent:check -- --handoff yourself.'
+	};
+}
+
+if (event !== 'edit' && event !== 'stop') {
+	console.log(help);
+	process.exitCode = event === '--help' || event === '-h' ? 0 : 2;
+} else {
+	try {
+		if (!(await disabled())) {
+			const output = await main();
+			if (output) console.log(JSON.stringify(output));
+		}
+	} catch (error) {
+		console.error(
+			`agent hook could not run: ${String(error.message).split('\n')[0]} Run npm run --silent agent:check yourself.`
+		);
+		process.exitCode = 1;
+	}
 }

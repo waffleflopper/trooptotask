@@ -161,9 +161,10 @@ under `Resolved`, and a changed message, name or kind on the same route starts a
 `platformReviewer` and compare every group on the route and method, not only the original group.
 
 1. **Baseline.** On the worker that will run the fixed build, read `Open` and `Resolved` and note each group on the
-   route and method with its count and filter. Resolve the reproduced group so a server recurrence would reopen it.
-   Change the source and `rebuild`; groups survive a rebuild. `restart`, `cleanup` and a fresh worker erase them, so
-   after any of those take a new baseline. Stay inside 30 days of retention.
+   route and method with its count and filter, plus any `ClientReportOverflow` row and its count. Resolve the
+   reproduced group so a server recurrence would reopen it. Change the source and `rebuild`; groups survive a
+   rebuild. `restart`, `cleanup` and a fresh worker erase them, so after any of those take a new baseline. Stay
+   inside 30 days of retention.
 2. **Repeat.** Drive the same steps on the fixed build and confirm the action succeeded (the visible result and the
    request status). For a browser failure, wait at least 60 seconds after the last identical report first.
 3. **Read for the verdict.** Wait 3 seconds for keepalive reports, then read `Open` and `Resolved` again. Decide from

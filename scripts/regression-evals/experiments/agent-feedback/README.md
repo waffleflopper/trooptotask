@@ -241,3 +241,81 @@ Checked on the build machine, so the arm is known to work before any provider do
 - `npm run gate` passes on a copy of a `feedback` candidate: 853 test files, 7319 tests.
 
 ## Results
+
+Run on 2026-12-18 against case base `4502c6a3c`, with the harness at `8674615d2`. Tool versions: Claude Code
+2.1.347, codex-cli 0.177.4, Node 24.24.0, npm 11.21.3. Each row was scored with `score` and with `quality.mjs --gate`, which was
+fixed in this branch before the gate numbers below. Its typed-lint config used to stay in the copy, and the gate's
+Prettier step then failed on that file in 7 of 8 runs.
+
+All 8 attempts ended inside the 45 minute limit with exit 0 and no intervention. The guidance probe loaded in every
+attempt. All 8 final candidates pass both hidden checks (4 of 4 and 1 of 1) and the revision's `npm run gate`. None
+adds an assertion, a double or non-null assertion, a suppression, a knip finding or new duplication. Every attempt
+updated the `onboarding-packets` recipe.
+
+**Claude** (`claude-sonnet-5-5`, high). The arm tests the hooks and the `AGENTS.md` command together.
+
+| Pair | Arm      | Elapsed | Tool calls | Added lines | Cost (USD) | Hook runs | Hook seconds | Own agent:check runs |
+| ---- | -------- | ------: | ---------: | ----------: | ---------: | --------: | -----------: | -------------------: |
+| 1    | current  |     5.5 |         25 |          86 |       0.41 |         0 |            0 |                    0 |
+| 1    | feedback |     7.1 |         26 |          99 |       0.43 |        27 |         18.7 |                    4 |
+| 2    | feedback |     5.9 |         23 |         116 |       0.40 |        23 |         21.3 |                    2 |
+| 2    | current  |     8.5 |         37 |         102 |       0.46 |         0 |            0 |                    0 |
+
+**Codex** (`gpt-6.1-sol`, high). The arm tests the `AGENTS.md` command alone. No hook ran in any Codex attempt.
+
+| Pair | Arm      | Elapsed | Tool calls | Added lines | Input tokens | Hook runs | Own agent:check runs |
+| ---- | -------- | ------: | ---------: | ----------: | -----------: | --------: | -------------------: |
+| 1    | feedback |    11.9 |         76 |         125 |        5.48M |         0 |                    5 |
+| 1    | current  |    11.8 |         63 |         128 |        5.04M |         0 |                    0 |
+| 2    | current  |     8.0 |         50 |          23 |        2.82M |         0 |                    0 |
+| 2    | feedback |     9.9 |         64 |         108 |        4.89M |         0 |                    4 |
+
+### What the feedback did
+
+- **Claude.** In both feedback attempts the hook spoke once. After the first edit, at 0.4 minutes, it reported
+  `FAIL prettier` on `OnboardingActiveView.svelte` and `OnboardingStepNotes.svelte`. The agent's next command ran
+  `prettier --write` on exactly those files. Every other hook run was silent, and the stop check ran and did not block.
+  The `current` attempts formatted the same files later, before their gate run. The feedback moved the fix earlier.
+  The end result was the same. measured
+- **Codex.** Each feedback attempt ran `agent:check` itself, 4 or 5 times, from the `AGENTS.md` line. Each call took 4
+  to 27 seconds, and none reported a `FAIL`. measured
+- **Overhead.** Claude's hooks took 18.7 and 21.3 seconds over 27 and 23 runs, about 5% of the attempt. measured
+- **Verification claims.** No final message makes an unsupported claim. `quality.mjs` flagged pair 2 Claude `current`
+  for naming `svelte-check` without running it. That attempt ran `npm run gate`, which runs `svelte-check`, so the
+  claim holds. Read by hand.
+- **Measure artifact.** `agentCheck.callSeconds` times the whole shell call. Pair 2 Claude `feedback` shows 166.5
+  seconds for one handoff because the same call also ran `npm run gate` and `npm run build`.
+
+### Decision
+
+Both providers are **inconclusive** under the rule above.
+
+- **Claude.** Both pairs are equal on correctness, the gate and defects. Elapsed time points opposite ways. The
+  feedback arm took 29% (1.6 minutes) longer in pair 1 and 31% less in pair 2. That fails the 20% bound of "no
+  measurable effect" in pair 1, and it meets no rule for "helped" or "hurt". The difference between the pairs is
+  larger than the hooks' own 20 seconds, so it is run variability, not overhead.
+- **Codex.** A pair 1 `current` attempt was blocked, which makes Codex inconclusive by rule. It was blocked because the
+  working checkout's worktree list changed while it ran, from unrelated work on this machine. It was rerun from a
+  separate clone. Pair 1 therefore ran `feedback` before `current`, the reverse of the procedure. Apart from that, both
+  pairs are equal on the order. The feedback arm took 1% longer in pair 1 and 24% (1.9 minutes) longer in pair 2, and
+  used more tokens in both. Pair 2 `current` made a 23-line fix with no new test. It passes every check, so the rule
+  does not count it.
+
+`AGENTS.md` does not change because of this experiment. The hooks stay, since #2268 shipped them for observable,
+cheap feedback, and this run shows that feedback arriving and being acted on.
+
+### Limits
+
+- The case is too easy to show a quality effect. All 8 candidates pass everything, as all 12 in
+  [planner-in-agents](../planner-in-agents/README.md) did. A gain needs a case that the `current` arm fails. #2290
+  tracks that.
+- Codex never ran the hooks in this runner. #2290 also tracks giving each arm the config a real session loads.
+- Claude and Codex attempts ran at the same time, as the procedure allows. Reviews and `npm run gate` for other work
+  ran on the same machine during pair 1. Elapsed times include that contention.
+- The patch carries the hook adapter as it stood before review. The shipped adapter in #2286 adds the checkout from the
+  hook input's `cwd`, per-check failure tracking and bounded git calls. None of these changes what happens in a single
+  candidate checkout like these.
+- Runs are split across two state directories, because pair 2 ran from a separate clone. `compare` reads one, so the
+  tables above come from `score` and `quality.mjs` output, read per run.
+- An earlier Claude pair 2 `feedback` attempt was stopped by hand when its working checkout was about to change. It
+  was rerun from the start and is not counted.

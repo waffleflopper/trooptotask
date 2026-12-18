@@ -99,7 +99,7 @@ const SCENARIOS = Object.freeze({
 
 function probe(config) {
 	const failure =
-		/could(?:n't|n’t| not) (?:be )?(?:load|loaded|refresh|refreshed|open)\b|Unable to (?:load|open)|Something went wrong|Too many requests|Access Restricted/i;
+		/could(?:n't|n’t| not) (?:be )?(?:load|loaded|refresh|refreshed|open)\b|Unable to (?:load|open)|Additional calendar data is temporarily unavailable|Something went wrong|Too many requests|Access Restricted/i;
 	const dialogs = () => document.querySelectorAll('[role="dialog"]').length;
 	const readyDialog = () =>
 		[...document.querySelectorAll('[role="dialog"]')].some(
@@ -531,7 +531,8 @@ async function dataVolume(provider, orgId) {
 				Prefer: 'count=exact',
 				Range: '0-0'
 			}
-		});
+		}).catch(() => null);
+		if (!response) return null;
 		const total = Number(response.headers.get('content-range')?.split('/')[1]);
 		return response.ok && Number.isInteger(total) ? total : null;
 	};
@@ -591,6 +592,7 @@ function armSummary(arm, samples) {
 		samples: measured.length,
 		succeeded: ok.length,
 		failed: measured.length - ok.length,
+		samplesWithServerReads: ok.filter((sample) => sample.serverReads).length,
 		usableMs: distribution(ok.map((sample) => sample.usableMs)),
 		readyMs: distribution(ok.map((sample) => sample.readyMs)),
 		medians: {
@@ -636,15 +638,17 @@ export async function runPerformance({
 		destination: orgPath,
 		isolatedContext: `performance-${options.actor}-${Date.now()}`
 	});
-	if (signedIn.path !== orgPath) fail('PERFORMANCE_ACTOR', 'This actor needs a two-factor step; choose another actor.');
-	const listed = (await call('list_pages', {})).structuredContent?.pages ?? [];
-	const url = listed.find((entry) => entry.id === signedIn.pageId)?.url;
-	const browser = await connect({ browserWSEndpoint: await inspectOwnership(state, session), defaultViewport: null });
 	const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, '');
 	const runDirectory = path.join(evidenceDirectory, 'performance', `${stamp}-${options.scenario}`);
 	const samples = [];
 	const attempts = [];
+	let browser = null;
 	try {
+		if (signedIn.path !== orgPath)
+			fail('PERFORMANCE_ACTOR', 'This actor needs a two-factor step; choose another actor.');
+		const listed = (await call('list_pages', {})).structuredContent?.pages ?? [];
+		const url = listed.find((entry) => entry.id === signedIn.pageId)?.url;
+		browser = await connect({ browserWSEndpoint: await inspectOwnership(state, session), defaultViewport: null });
 		const matches = (await browser.pages()).filter((candidate) => candidate.url() === url);
 		if (!url || matches.length !== 1) fail('PERFORMANCE_PAGE', 'The signed-in page could not be identified.');
 		const page = matches[0];
@@ -751,7 +755,7 @@ export async function runPerformance({
 		await fs.writeFile(summary.evidence.summary, `${JSON.stringify(summary, null, 2)}\n`, { mode: 0o600 });
 		return summary;
 	} finally {
-		await Promise.resolve(browser.disconnect()).catch(() => undefined);
+		if (browser) await Promise.resolve(browser.disconnect()).catch(() => undefined);
 		await call('close_page', { pageId: signedIn.pageId }).catch(() => undefined);
 	}
 }

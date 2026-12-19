@@ -36,7 +36,7 @@
 
 <svelte:body onclick={navigateWithoutRefreshOnSameUrlClick} />
 
-<div class="flex h-dvh flex-col">
+<div class="flex min-h-dvh flex-col md:h-dvh">
 	{@render children()}
 </div>
 <div class="contents" data-print-chrome>

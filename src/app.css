@@ -17,6 +17,20 @@
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
+/* A phone is narrower than 48rem, or is a touch screen too short to be anything but a phone on its side. `md:` and
+   `max-md:` mean tablet or wider and phone, and IsMobile reads the same rule. */
+@custom-variant md {
+	@media (width >= 48rem) and (not ((height <= 31.25rem) and (pointer: coarse))) {
+		@slot;
+	}
+}
+
+@custom-variant max-md {
+	@media (width < 48rem), ((height <= 31.25rem) and (pointer: coarse)) {
+		@slot;
+	}
+}
+
 /* Four text sizes by role plus two display sizes. Every other text-<size> class is undefined, so lint rejects it. */
 @theme {
 	--text-*: initial;

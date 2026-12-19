@@ -716,7 +716,7 @@
 	<title>Personnel - Troop to Task</title>
 </svelte:head>
 
-<div class="flex h-full min-h-0 overflow-hidden bg-background">
+<div class="flex h-full min-h-0 overflow-hidden bg-background max-md:h-auto max-md:overflow-visible">
 	{#if !canViewRoster}
 		<div
 			class="m-6 flex min-h-80 flex-1 flex-col items-center justify-center rounded-lg border bg-card p-8 text-center text-muted-foreground"
@@ -729,7 +729,7 @@
 	{:else}
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
-			class="@container/roster flex max-h-full min-h-0 min-w-0 flex-1 flex-col gap-4 self-start overflow-clip px-6 pt-4 pb-5 max-sm:p-3"
+			class="@container/roster flex max-h-full min-h-0 min-w-0 flex-1 flex-col gap-4 self-start overflow-clip px-6 pt-4 pb-5 max-md:max-h-none max-md:self-stretch max-sm:p-3"
 			onkeydown={handleRosterKeydown}
 		>
 			<PersonnelRosterHeader
@@ -890,7 +890,9 @@
 			{/if}
 			{#if selectedPeople.length > 0}
 				<!-- overflow-clip, not hidden: hidden makes a scroll container and breaks sticky. -->
-				<div class="pointer-events-none sticky bottom-4 z-20 flex justify-center max-sm:bottom-3">
+				<div
+					class="pointer-events-none sticky bottom-4 z-20 flex justify-center max-md:bottom-[calc(--spacing(4)+var(--safe-bottom))] max-sm:max-md:bottom-[calc(--spacing(3)+var(--safe-bottom))]"
+				>
 					<div class="pointer-events-auto max-w-full">
 						<PersonnelBulkBar
 							{ctx}

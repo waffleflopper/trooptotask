@@ -139,6 +139,8 @@
 		if (!shown) return '';
 		const { count, effect } = shown.replacing;
 		if (!effect) return `${replaced.name} can't serve this day.`;
+		if (count === null)
+			return `${replaced.name} is on ${effect.reason} and isn't on this roster, so they have no count here.`;
 		if (effect.code === 'A')
 			return `${replaced.name} is on ${effect.reason}, so their count holds at ${count} and they keep their place in line. Nobody gets an extra turn out of this.`;
 		return `${replaced.name} is on ${effect.reason}, so their count keeps running from ${count}.`;

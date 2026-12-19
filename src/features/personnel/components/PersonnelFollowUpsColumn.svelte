@@ -66,6 +66,7 @@
 			aria-invalid={list.draft.fieldError('title') ? 'true' : undefined}
 			aria-describedby={list.draft.fieldError('title') ? 'follow-up-quick-add-error' : undefined}
 			placeholder="Add a follow-up…"
+			enterkeyhint="done"
 		/>
 		<InputGroup.Addon align="inline-end">
 			<DatePicker
@@ -74,6 +75,7 @@
 				aria-label="Follow-up due date"
 				placeholder="Due date"
 			/>
+			<InputGroup.Button type="submit" variant="outline" size="sm" disabled={list.draft.saving}>Add</InputGroup.Button>
 		</InputGroup.Addon>
 	</InputGroup.Root>
 	{#if list.draft.fieldError('title')}

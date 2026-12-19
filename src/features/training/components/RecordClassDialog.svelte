@@ -28,9 +28,7 @@
 	});
 
 	const expirationDateOnly = untrack(() => trainingType.expirationDateOnly);
-	const checked = new SvelteSet(
-		untrack(() => candidates.filter((candidate) => candidate.checked).map((candidate) => candidate.person.id))
-	);
+	const checked = new SvelteSet<string>();
 	let groupId = $state(untrack(() => groupFilter?.initial ?? ''));
 	let date = $state(expirationDateOnly ? '' : untrack(() => today));
 	let isSaving = $state(false);
@@ -39,6 +37,7 @@
 	const inGroup = $derived(groupFilter && groupId ? groupFilter.personnelIdsIn(groupId) : null);
 	const visible = $derived(inGroup ? candidates.filter(({ person }) => inGroup.has(person.id)) : candidates);
 	const selected = $derived(visible.filter(({ person }) => checked.has(person.id)));
+	const needingClass = $derived(visible.filter(({ needsClass }) => needsClass));
 	const canSave = $derived(selected.length > 0 && date !== '' && !isSaving);
 
 	function toggle(personId: string, on: boolean) {
@@ -105,6 +104,20 @@
 
 				<Field.Set>
 					<Field.Legend variant="label">Attended ({selected.length} of {visible.length})</Field.Legend>
+					<div class="flex flex-wrap gap-2">
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							disabled={needingClass.length === 0}
+							onclick={() => needingClass.forEach(({ person }) => checked.add(person.id))}
+						>
+							Select everyone who needs it ({needingClass.length})
+						</Button>
+						{#if selected.length > 0}
+							<Button type="button" variant="ghost" size="sm" onclick={() => checked.clear()}>Clear</Button>
+						{/if}
+					</div>
 					<ul class="grid gap-1">
 						{#each visible as { person, statusLabel } (person.id)}
 							<li>

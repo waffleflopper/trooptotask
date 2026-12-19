@@ -503,13 +503,16 @@ clean only this owned disposable worker.
     at 1280x900 and again at 390x844, open Training. Unassigned's seeded Required record expires in 20 days, so the
     toolbar `Due soon` button carries the count 1; with no one in a window it carries none.
     - **Record class dialog.** Press `Record class for Verification Required Training` in the column header. The dialog
-      lists every Person the type applies to with their status: Baker `Expired 5d ago` and the missing Person `Not Done`
-      are checked, Able and Unassigned `Current` are not, and `Attended (2 of 4)` counts the checked People. Choosing
-      `Bravo` in the dialog's `Group` select leaves Baker and reads `Attended (1 of 1)`. Pick the completion date
-      (choose the year first in the date picker) and `Record 1`: the matrix cell reads `20d left` after a completion
-      345 days ago and `$V rows personnel_trainings orgA personnel_id <Baker>` holds that date on the same record ID.
-    - **Pre-check by status.** With Baker now expiring, reopen the dialog: Baker reads `20d left` and is checked, so
-      due-soon People are pre-checked like expired ones.
+      lists every Person the type applies to with their status, Baker `Expired 5d ago`, the missing Person `Not Done`,
+      Able and Unassigned `Current`. Nobody starts checked, so the legend reads `Attended (0 of 4)` and `Record 0` is disabled.
+      `Select everyone who needs it (2)` checks Baker and the missing Person and reads `Attended (2 of 4)`; `Clear`
+      empties it again. Choosing `Bravo` in the dialog's `Group` select leaves Baker, unchecked, at
+      `Attended (0 of 1)`; check Baker for `Attended (1 of 1)`. Pick the completion date (choose the year first in the
+      date picker) and `Record 1`: the matrix cell reads `20d left` after a completion 345 days ago and
+      `$V rows personnel_trainings orgA personnel_id <Baker>` holds that date on the same record ID.
+    - **Who needs it.** With Baker now expiring, reopen the dialog: Baker reads `20d left`, starts unchecked, and
+      `Select everyone who needs it` counts Baker, so due-soon People count like expired ones. With `$V seed bulk-501`
+      the dialog opens at `Attended (0 of 504)` and the select action reads `(503)`.
     - **Due soon sheet.** Press `Due soon`: one region per type headed by the type name and its count, a `Record class`
       button (recorders only) and a row per Person, `SPC Baker, Synthetic`, `Expires <date>` and `20d left`, soonest
       first. `Record class` there stacks the same dialog over the sheet. Hold the page with

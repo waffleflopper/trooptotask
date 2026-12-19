@@ -29,7 +29,8 @@ month and long-range views.
 
 - `calendar-entry`: enter Calendar from organization navigation.
 - `calendar-month`: move with `Today`, `Previous month`, the month picker on the title and `Next month`; the same
-  controls drive the Duty planner's month.
+  controls drive the Duty planner's month. Where the grid scrolls sideways, a new month opens on day 1, or on today
+  when today is in it, never at the previous month's offset.
 - `calendar-range`: switch between `Agenda`, `Week`, `Month` and `3-Month` with `Calendar view` in the title row, at
   every width. Until a person chooses a view, the Calendar opens on `Agenda` below 641px and on `Month` at 641px and
   wider. The view they choose is saved per account and Organization with the Calendar display preferences, survives

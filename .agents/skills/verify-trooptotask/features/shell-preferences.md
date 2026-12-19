@@ -236,8 +236,9 @@ distinct from ordinary UI or authorization proof.
     Then open `/no-such-page` signed in (root `+error`: `404`, the not-found message and Go Home, which links to `/dashboard` and so lands in the last
     Organization; signed out it redirects to sign-in). An unmatched path under an Organization also renders the root `+error`, because SvelteKit
     uses the root boundary when no route matches. The Organization `+error` needs an error thrown by a matched
-    Organization route: as `manager`, who has no Onboarding lane, open `/org/ORG_A/onboarding` for `403`,
-    `You don't have permission to view this page.` and Back to Dashboard inside the app frame. Follow each button. For
+    Organization route: as `manager`, who has no Onboarding lane, open `/org/ORG_A/onboarding` for HTTP 403 and the
+    same `Access Restricted` page as below, reading `You don't have access to open this page.` and naming the
+    Organization's owners and admins, inside the app frame. Follow each button. For
     `WorkspaceAccessRestricted`, use `$V actor ictViewer personnel` (no Personnel lane): `Access Restricted` naming `Personnel View`
     access and the Organization's owners and admins as who can grant it, the sidebar without Personnel, and the frame
     still usable. Follow `Back to <Organization> home`: it opens the Organization Home. Capture each error and restricted screen at

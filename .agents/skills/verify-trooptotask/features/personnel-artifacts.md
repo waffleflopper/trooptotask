@@ -86,7 +86,7 @@ Files, Data sheet and Archived. Overview shows open follow-ups, the last counsel
 (follow-ups and notes) and Files (counselings and documents) for creation and their complete lists. The Log tab badge
 counts open follow-ups and the Archived tab shows its item count. Log shows follow-ups on the left and leader notes on the right. A follow-up's checkbox completes it in one click, `Reopen` reverses it, and
 clicking its title opens an inline editor (title, notes, Due date, Archive, Cancel, Save) where Archive lives. Clicking
-a note's text opens its inline editor the same way. Only one Log row edits at a time; Enter in a follow-up title saves.
+a note's text opens its inline editor the same way. Only one Log row edits at a time. The new follow-up row has a visible `Add` button. Enter also saves, and a phone keyboard labels that key `done`.
 Escape closes an unchanged editor and leaves a changed one open; Cancel discards without asking. Counselings and documents provide Archive on Files; documents provide Open. Archived combines all
 four families behind an `All · N | Follow-ups | Counselings | Documents | Notes` filter and provides Restore and Delete
 for each item.

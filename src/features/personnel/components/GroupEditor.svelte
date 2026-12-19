@@ -344,9 +344,10 @@
 
 					{#if checkedMembers.length > 0}
 						<div
-							class="flex min-h-11 flex-wrap items-center gap-2.5 rounded-md bg-foreground px-3 py-1.5 text-background"
+							class="flex min-h-11 flex-wrap items-center gap-2.5 rounded-md border border-border px-3 py-1.5"
 							role="toolbar"
 							aria-label="Selected members"
+							data-theme="dark"
 						>
 							<span class="text-sm font-semibold">{checkedMembers.length} selected</span>
 							<span class="flex-1"></span>

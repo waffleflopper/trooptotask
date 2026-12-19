@@ -278,6 +278,15 @@
 		void windowKey;
 		return () => gesture.cancel();
 	});
+	$effect(() => {
+		void windowKey;
+		if (!calendarBodyEl) return;
+		untrack(() => {
+			calendarBodyEl.scrollLeft = 0;
+			revealToday();
+			updateScrollMetrics();
+		});
+	});
 	const dragEnabled = $derived(canEdit && !!onQuickAdd);
 
 	function dateKeyAt(day: number) {

@@ -176,7 +176,9 @@ Add `args:[UID]` to read one element. Save each before/action/after read with th
    Escape: the listbox closes, the form stays open, focus returns to Rank and the value is unchanged. Open Group's tree
    picker: at wide width it is a popover; at 390 px it is a bottom sheet titled `Group`, with `Search Groups` and a
    `Close` button. Escape closes only the picker and returns focus to Group without changing its value. At wide width,
-   reopen and click the Personnel page heading: the popover closes and the form and Group value remain.
+   reopen and click the Personnel page heading: the popover closes and the form and Group value remain. In
+   Onboarding's `Start onboarding`, a multi-select `Members` pick closes the list so the footer button is reachable;
+   Escape or a click on the overlay with the list open closes only the list and keeps the dialog and the chips.
    Cancel. As `orgOwner` on `settings/members`, focus the invite strip's `Role` select and press Enter, then Escape: the
    listbox closes, focus returns to `Role` and the value is unchanged. Reopen it and use ArrowDown to move between
    options without committing. The open listbox is named `Role`, never the selected value. Close it and require no

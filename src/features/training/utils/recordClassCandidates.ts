@@ -5,7 +5,7 @@ import { getTrainingStatus } from './trainingStatus';
 export interface RecordClassCandidate {
 	person: Personnel;
 	statusLabel: string | null;
-	checked: boolean;
+	needsClass: boolean;
 }
 
 export interface RecordClassGroupFilter {
@@ -14,12 +14,12 @@ export interface RecordClassGroupFilter {
 	personnelIdsIn: (groupId: string) => ReadonlySet<string>;
 }
 
-const CLASS_LISTING: Partial<Record<TrainingStatus, { checked: boolean }>> = {
-	expired: { checked: true },
-	'warning-orange': { checked: true },
-	'warning-yellow': { checked: true },
-	'not-completed': { checked: true },
-	current: { checked: false }
+const NEEDS_CLASS: Partial<Record<TrainingStatus, boolean>> = {
+	expired: true,
+	'warning-orange': true,
+	'warning-yellow': true,
+	'not-completed': true,
+	current: false
 };
 
 export function recordClassCandidates(
@@ -33,7 +33,7 @@ export function recordClassCandidates(
 	);
 	return personnel.flatMap((person) => {
 		const status = getTrainingStatus(records.get(person.id), type, person, asOf);
-		const listing = CLASS_LISTING[status.status];
-		return listing ? [{ person, statusLabel: status.label, checked: listing.checked }] : [];
+		const needsClass = NEEDS_CLASS[status.status];
+		return needsClass === undefined ? [] : [{ person, statusLabel: status.label, needsClass }];
 	});
 }

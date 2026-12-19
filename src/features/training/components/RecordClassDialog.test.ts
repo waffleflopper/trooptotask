@@ -37,9 +37,9 @@ const cpr: TrainingType = {
 };
 
 const people: RecordClassCandidate[] = [
-	{ person: person('p-okafor', 'Okafor'), statusLabel: null, checked: true },
-	{ person: person('p-brooks', 'Brooks'), statusLabel: null, checked: true },
-	{ person: person('p-liang', 'Liang'), statusLabel: null, checked: true }
+	{ person: person('p-okafor', 'Okafor'), statusLabel: 'Expired 5d ago', needsClass: true },
+	{ person: person('p-brooks', 'Brooks'), statusLabel: 'Current', needsClass: false },
+	{ person: person('p-liang', 'Liang'), statusLabel: 'Not Done', needsClass: true }
 ];
 
 type SaveRecords = (records: TrainingBatchRecord[]) => Promise<void>;
@@ -70,22 +70,34 @@ function open(
 afterEach(cleanup);
 
 describe('RecordClassDialog', () => {
-	it('records the checked people on the chosen completion date in one save, then closes', async () => {
+	it('starts with nobody checked and records only the people the recorder checks', async () => {
 		const { onSave, onClose } = open();
 		expect((screen.getByLabelText('Completion date') as HTMLInputElement).value).toBe('2026-10-21');
+		expect(screen.getByText('Attended (0 of 3)')).toBeTruthy();
+		expect((screen.getByRole('button', { name: 'Record 0' }) as HTMLButtonElement).disabled).toBe(true);
 
-		await fireEvent.click(screen.getByLabelText('SPC Brooks, Ana'));
+		await fireEvent.click(screen.getByLabelText(/SPC Brooks, Ana/));
 		await fireEvent.input(screen.getByLabelText('Completion date'), { target: { value: '2026-10-20' } });
-		await fireEvent.click(screen.getByRole('button', { name: 'Record 2' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Record 1' }));
 
 		await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
 		expect(onSave.mock.calls).toEqual([
-			[
-				[
-					{ personnelId: 'p-okafor', trainingTypeId: 'cpr', completionDate: '2026-10-20', status: 'completed' },
-					{ personnelId: 'p-liang', trainingTypeId: 'cpr', completionDate: '2026-10-20', status: 'completed' }
-				]
-			]
+			[[{ personnelId: 'p-brooks', trainingTypeId: 'cpr', completionDate: '2026-10-20', status: 'completed' }]]
+		]);
+	});
+
+	it('selects everyone who needs the class on request, and clears the selection', async () => {
+		const { onSave } = open();
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Select everyone who needs it (2)' }));
+		expect(screen.getByText('Attended (2 of 3)')).toBeTruthy();
+		await fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+		expect(screen.getByText('Attended (0 of 3)')).toBeTruthy();
+		await fireEvent.click(screen.getByRole('button', { name: 'Select everyone who needs it (2)' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Record 2' }));
+
+		expect(onSave.mock.calls.map(([records]) => records.map((record) => record.personnelId))).toEqual([
+			['p-okafor', 'p-liang']
 		]);
 	});
 
@@ -101,12 +113,15 @@ describe('RecordClassDialog', () => {
 			personnelIdsIn: (groupId) => new Set(groups[groupId] ?? [])
 		};
 
-		it('opens on the given Group and records only the checked Soldiers in view', async () => {
+		it('opens on the given Group, selects only the Soldiers in view and records only them', async () => {
 			const { onSave } = open({ groupFilter });
 
 			expect((screen.getByLabelText('Group') as HTMLSelectElement).value).toBe('alpha');
-			expect(screen.queryByLabelText('SPC Liang, Ana')).toBeNull();
-			await fireEvent.click(screen.getByLabelText('SPC Brooks, Ana'));
+			expect(screen.queryByLabelText(/SPC Liang, Ana/)).toBeNull();
+			await fireEvent.click(screen.getByRole('button', { name: 'Select everyone who needs it (1)' }));
+			await fireEvent.change(screen.getByLabelText('Group'), { target: { value: '' } });
+			expect(screen.getByText('Attended (1 of 3)')).toBeTruthy();
+			await fireEvent.change(screen.getByLabelText('Group'), { target: { value: 'alpha' } });
 			await fireEvent.click(screen.getByRole('button', { name: 'Record 1' }));
 
 			await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));

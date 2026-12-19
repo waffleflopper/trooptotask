@@ -42,11 +42,6 @@
 		onkeydown?.(event);
 		if (event.defaultPrevented) return;
 
-		if (event.key === 'Escape') {
-			context.setOpen(false);
-			return;
-		}
-
 		if (!context.open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
 			event.preventDefault();
 			context.setOpen(true);

@@ -20,6 +20,8 @@
 		<p class="flex flex-wrap justify-end gap-x-2 eyebrow">
 			{@render count(summary.expired, 'expired', 'text-danger-foreground')}
 			<span class="text-muted-foreground" aria-hidden="true">·</span>
+			{@render count(summary.notRecorded, 'no record', 'text-danger-foreground')}
+			<span class="text-muted-foreground" aria-hidden="true">·</span>
 			{@render count(summary.lapsing, `expire within ${MATRIX_HORIZON_DAYS} days`, 'text-warning-foreground')}
 		</p>
 	{:else}

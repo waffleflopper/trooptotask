@@ -1,10 +1,61 @@
+<script module lang="ts">
+	import { invalidate } from '$app/navigation';
+	import { ACCOUNT_NOTIFICATIONS_DEPENDENCY } from '$features/notifications';
+	import { toastStore } from '$lib/stores/toast.svelte';
+	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+
+	type PendingDelete = { userId: string; orgId: string | null; unread: boolean; segment: string };
+
+	const pendingDeletes = new SvelteMap<string, PendingDelete>();
+	const deletedNotifications = new SvelteSet<string>();
+	const deleteListeners = new Set<(deleted: PendingDelete) => void>();
+	const sendingDeletes = new Set<string>();
+
+	function requestNotificationDelete(id: string, segment: string) {
+		return fetch(`/org/${segment}/api/notifications`, {
+			method: 'DELETE',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ id }),
+			keepalive: true
+		});
+	}
+
+	async function sendNotificationDelete(id: string) {
+		const pending = pendingDeletes.get(id);
+		if (!pending || sendingDeletes.has(id)) return;
+		sendingDeletes.add(id);
+		try {
+			const response = await requestNotificationDelete(id, pending.segment);
+			if (!response.ok) throw new Error('Could not delete notification');
+			deletedNotifications.add(id);
+			const deleted = pendingDeletes.get(id);
+			if (deleted) for (const listener of deleteListeners) listener(deleted);
+			void invalidate(ACCOUNT_NOTIFICATIONS_DEPENDENCY, true);
+		} catch {
+			toastStore.error('Could not delete the notification. Try again.');
+		} finally {
+			sendingDeletes.delete(id);
+			pendingDeletes.delete(id);
+		}
+	}
+
+	if (typeof window !== 'undefined') {
+		window.addEventListener('pagehide', (event) => {
+			if (event.persisted) return;
+			for (const [id, { segment }] of pendingDeletes) {
+				if (!sendingDeletes.has(id)) void requestNotificationDelete(id, segment).catch(() => {});
+			}
+		});
+	}
+</script>
+
 <script lang="ts">
 	import type { OrganizationSwitcherOrg } from '$features/app-shell/contracts';
 	import type { SignedInAccount } from '$features/identity/contracts';
 	import { accountLabel, mfaSetupHref } from '$features/identity';
 	import type { Notification } from '$features/notifications/contracts';
-	import { ACCOUNT_NOTIFICATIONS_DEPENDENCY, notificationHref } from '$features/notifications';
-	import { goto, invalidate } from '$app/navigation';
+	import { notificationHref } from '$features/notifications';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { navigating, page } from '$app/state';
 	import { onDestroy, tick, untrack } from 'svelte';
@@ -27,7 +78,6 @@
 	import { MEMBERSHIP_ROLE_LABELS, type CapabilityMap, type MembershipRole } from '$lib/access/memberAccessShape';
 	import type { FeatureKey } from '$lib/access/featureSwitches';
 	import { formatRelativeDate } from '$lib/utils/dates';
-	import { toastStore } from '$lib/stores/toast.svelte';
 	import AppShellNavigation from './AppShellNavigation.svelte';
 	import PersonSearchPalette from './PersonSearchPalette.svelte';
 	import { openPersonSearch } from '../personSearchNavigation';
@@ -110,7 +160,20 @@
 	let notificationCountRequest = 0;
 	let notificationCountLoading = $state(false);
 	let localUnreadCount = $state(0);
+	function countsHere({ userId: owner, orgId: org }: PendingDelete) {
+		return owner === userId && (org === null || org === orgId);
+	}
+
+	const shownNotifications = $derived(
+		notifications.filter((item) => !pendingDeletes.has(item.id) && !deletedNotifications.has(item.id))
+	);
 	const notificationScope = $derived(`${userId}/${orgId}/${orgUrlSegment}/${membershipId ?? ''}`);
+	const shownUnreadCount = $derived(
+		Math.max(
+			0,
+			localUnreadCount - [...pendingDeletes.values()].filter((item) => item.unread && countsHere(item)).length
+		)
+	);
 	const pathname = $derived(page.url.pathname);
 	const pendingPathname = $derived(navigating.to?.url.pathname ?? pathname);
 	let navigationProgressVisible = $state(false);
@@ -250,10 +313,13 @@
 		const segment = orgUrlSegment;
 		const previousNotifications = notifications;
 		const previousCount = localUnreadCount;
-		const countWasLoading = notificationCountLoading;
 		notificationsWriting = true;
 		++notificationCountRequest;
 		notificationCountLoading = false;
+		const clearedPending = [...pendingDeletes]
+			.filter(([, item]) => countsHere(item))
+			.map(([id, item]) => ({ id, item, cleared: { ...item, unread: false } }));
+		for (const { id, cleared } of clearedPending) pendingDeletes.set(id, cleared);
 		notifications = notifications.map((notification) => ({ ...notification, read: true }));
 		localUnreadCount = 0;
 		try {
@@ -265,11 +331,14 @@
 			if (!response.ok) throw new Error('Could not mark notifications read');
 			if (isCurrentNotificationRequest(scope, generation)) void invalidate(ACCOUNT_NOTIFICATIONS_DEPENDENCY, true);
 		} catch {
+			for (const { id, item, cleared } of clearedPending) {
+				if (pendingDeletes.get(id) === cleared) pendingDeletes.set(id, item);
+			}
 			if (isCurrentNotificationRequest(scope, generation)) {
 				notifications = previousNotifications;
 				localUnreadCount = previousCount;
 				toastStore.error('Could not mark notifications read. Try again.');
-				if (countWasLoading) reloadUnreadNotificationCount(segment, scope, generation);
+				reloadUnreadNotificationCount(segment, scope, generation);
 			}
 		} finally {
 			if (isCurrentNotificationRequest(scope, generation)) notificationsWriting = false;
@@ -306,7 +375,8 @@
 			} catch {
 				if (isCurrentNotificationRequest(scope, generation)) {
 					notification.read = false;
-					localUnreadCount = previousCount;
+					if (previousCount > 0) localUnreadCount += 1;
+					reloadUnreadNotificationCount(segment, scope, generation);
 					toastStore.error('Could not mark notification read. Reopen the bell to retry.');
 				}
 			} finally {
@@ -319,41 +389,35 @@
 	}
 
 	async function deleteNotification(notification: Notification, event: Event) {
-		if (notificationsWriting) return;
-		const scope = notificationScope;
-		const generation = notificationGeneration;
 		const segment = orgUrlSegment;
 		const menu = (event.currentTarget as HTMLElement).closest('[data-slot="dropdown-menu-content"]');
-		notificationsWriting = true;
-		try {
-			const response = await fetch(`/org/${segment}/api/notifications`, {
-				method: 'DELETE',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ id: notification.id })
-			});
-			if (!response.ok) throw new Error('Could not delete notification');
-			if (!isCurrentNotificationRequest(scope, generation)) return;
-			const index = notifications.findIndex((item) => item.id === notification.id);
-			notifications = notifications.filter((item) => item.id !== notification.id);
-			if (!notification.read) {
-				const countWasLoading = notificationCountLoading;
-				++notificationCountRequest;
-				localUnreadCount = Math.max(0, localUnreadCount - 1);
-				if (countWasLoading) reloadUnreadNotificationCount(segment, scope, generation);
-			}
-			notificationsWriting = false;
-			void invalidate(ACCOUNT_NOTIFICATIONS_DEPENDENCY, true);
-			await tick();
-			const rows = menu?.querySelectorAll<HTMLElement>('[data-notification-open]');
-			const next = rows?.[Math.min(index, rows.length - 1)] ?? menu?.querySelector<HTMLElement>('[data-view-all]');
-			next?.focus();
-		} catch {
-			if (isCurrentNotificationRequest(scope, generation))
-				toastStore.error('Could not delete the notification. Try again.');
-		} finally {
-			if (isCurrentNotificationRequest(scope, generation)) notificationsWriting = false;
-		}
+		const index = shownNotifications.findIndex((item) => item.id === notification.id);
+		pendingDeletes.set(notification.id, {
+			userId: notification.user_id,
+			orgId: notification.organization_id,
+			unread: !notification.read,
+			segment
+		});
+		toastStore.undoable(
+			'Notification deleted',
+			() => pendingDeletes.delete(notification.id),
+			() => void sendNotificationDelete(notification.id)
+		);
+		await tick();
+		const rows = menu?.querySelectorAll<HTMLElement>('[data-notification-open]');
+		const next = rows?.[Math.min(index, rows.length - 1)] ?? menu?.querySelector<HTMLElement>('[data-view-all]');
+		next?.focus();
 	}
+
+	$effect(() => {
+		const settle = (deleted: PendingDelete) => {
+			if (!countsHere(deleted)) return;
+			if (deleted.unread) localUnreadCount = Math.max(0, localUnreadCount - 1);
+			reloadUnreadNotificationCount(orgUrlSegment, notificationScope, notificationGeneration);
+		};
+		deleteListeners.add(settle);
+		return () => deleteListeners.delete(settle);
+	});
 
 	export function refreshNotifications() {
 		const scope = notificationScope;
@@ -713,15 +777,15 @@
 									variant="ghost"
 									size="icon"
 									class="relative"
-									aria-label={localUnreadCount > 0 ? `${localUnreadCount} unread notifications` : 'Notifications'}
+									aria-label={shownUnreadCount > 0 ? `${shownUnreadCount} unread notifications` : 'Notifications'}
 								>
 									<Bell />
-									{#if localUnreadCount > 0}
+									{#if shownUnreadCount > 0}
 										<span
 											aria-hidden="true"
 											data-testid="notification-count-badge"
 											class="pointer-events-none absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-xs leading-none font-semibold text-primary-foreground tabular-nums ring-2 ring-background"
-											>{localUnreadCount > 9 ? '9+' : localUnreadCount}</span
+											>{shownUnreadCount > 9 ? '9+' : shownUnreadCount}</span
 										>
 									{/if}
 								</Button>
@@ -731,7 +795,7 @@
 							<DropdownMenu.Label>
 								<span class="flex items-center justify-between gap-3">
 									<span>Notifications</span>
-									{#if localUnreadCount > 0}
+									{#if shownUnreadCount > 0}
 										<Button
 											variant="ghost"
 											size="sm"
@@ -746,7 +810,7 @@
 								<DropdownMenu.Item disabled>Loading notifications...</DropdownMenu.Item>
 							{:else if notificationsLoadFailed}
 								<DropdownMenu.Item disabled>Could not load notifications. Reopen to retry.</DropdownMenu.Item>
-							{:else if notifications.length === 0}
+							{:else if shownNotifications.length === 0}
 								<DropdownMenu.Item disabled>
 									{notificationCountLoading
 										? 'Loading notifications...'
@@ -755,7 +819,7 @@
 											: 'No notifications'}
 								</DropdownMenu.Item>
 							{:else}
-								{#each notifications as notification (notification.id)}
+								{#each shownNotifications as notification (notification.id)}
 									<div class="flex items-start gap-0.5">
 										<DropdownMenu.Item
 											class="min-w-0 flex-1"

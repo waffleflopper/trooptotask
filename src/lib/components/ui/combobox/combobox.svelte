@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { Attachment } from 'svelte/attachments';
 	import type { ClassValue } from 'clsx';
 	import ComboboxCommand from './combobox-command.svelte';
 	import * as Command from '$lib/components/ui/command/index.js';
@@ -151,7 +150,7 @@
 
 				commit(next);
 				search = '';
-				open = true;
+				open = false;
 				return;
 			}
 
@@ -182,35 +181,9 @@
 	};
 
 	setComboboxContext(context);
-
-	function containsTarget(node: HTMLElement | null, target: EventTarget | null) {
-		return target instanceof Node && node?.contains(target);
-	}
-
-	const outsidePointerAttachment: Attachment<HTMLDivElement> = (node) => {
-		function handlePointerDown(event: PointerEvent) {
-			if (
-				!open ||
-				containsTarget(node, event.target) ||
-				containsTarget(anchor, event.target) ||
-				containsTarget(content, event.target)
-			) {
-				return;
-			}
-
-			restoreFocus = false;
-			open = false;
-		}
-
-		document.addEventListener('pointerdown', handlePointerDown, true);
-
-		return () => {
-			document.removeEventListener('pointerdown', handlePointerDown, true);
-		};
-	};
 </script>
 
-<div {@attach outsidePointerAttachment} data-slot="combobox" class={cn('w-full', className)}>
+<div data-slot="combobox" class={cn('w-full', className)}>
 	{#if name}
 		{#if multiple}
 			{#each selectedValues() as selectedValue (selectedValue)}

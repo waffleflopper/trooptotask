@@ -54,7 +54,7 @@ function record(personnelId: string, expires: string, trainingTypeId = 'cpr'): P
 }
 
 describe('recordClassCandidates', () => {
-	it('checks expired, due soon and missing Soldiers, leaves current ones unchecked and hides exempt ones', () => {
+	it('marks expired, due soon and missing Soldiers as needing the class, not current ones, and hides exempt ones', () => {
 		const people = [
 			person('expired'),
 			person('orange'),
@@ -72,10 +72,10 @@ describe('recordClassCandidates', () => {
 		];
 
 		expect(
-			recordClassCandidates(cpr, people, trainings, AS_OF).map(({ person, statusLabel, checked }) => [
+			recordClassCandidates(cpr, people, trainings, AS_OF).map(({ person, statusLabel, needsClass }) => [
 				person.id,
 				statusLabel,
-				checked
+				needsClass
 			])
 		).toEqual([
 			['expired', 'Expired 5d ago', true],

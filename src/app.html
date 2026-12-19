@@ -12,7 +12,10 @@
 		<title>Troop to Task - Unit Staff Scheduling</title>
 		<script nonce="%sveltekit.nonce%">
 			try {
-				const storedTheme = localStorage.getItem('theme');
+				let storedTheme = null;
+				try {
+					storedTheme = localStorage.getItem('theme');
+				} catch {}
 				const theme =
 					storedTheme === 'dark' || storedTheme === 'light'
 						? storedTheme
@@ -21,9 +24,6 @@
 							: 'light';
 
 				document.documentElement.setAttribute('data-theme', theme);
-				for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
-					meta.media = meta.dataset.scheme === theme ? 'all' : 'not all';
-				}
 			} catch {
 				document.documentElement.setAttribute('data-theme', 'light');
 			}
@@ -58,5 +58,12 @@
 	</head>
 	<body data-sveltekit-preload-data="hover">
 		<div style="display: contents">%sveltekit.body%</div>
+		<script nonce="%sveltekit.nonce%">
+			// The browser bar matches the top of the page. themeStore.applyToDocument repeats this after hydration.
+			var topScheme = document.querySelector('[data-dark-top]') ? 'dark' : document.documentElement.dataset.theme;
+			for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+				meta.media = meta.dataset.scheme === topScheme ? 'all' : 'not all';
+			}
+		</script>
 	</body>
 </html>

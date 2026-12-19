@@ -3,7 +3,7 @@
 	import { themeStore } from '$lib/stores/theme.svelte';
 	import { showSubGroups } from '$lib/stores/showSubGroups.svelte';
 	import { onMount } from 'svelte';
-	import { invalidate } from '$app/navigation';
+	import { afterNavigate, invalidate } from '$app/navigation';
 	import { deferToIdle } from '$lib/web/deferToIdle';
 	import { rememberViewerTimeZone, VIEWER_DAY_DEPENDENCY } from '$lib/utils/viewerTimeZone';
 	import { navigateWithoutRefreshOnSameUrlClick } from '$lib/utils/sameUrlLinkClick';
@@ -30,13 +30,8 @@
 		};
 	});
 
-	function matchThemeColorToAppTheme(theme: typeof themeStore.current) {
-		for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
-			meta.media = meta.dataset.scheme === theme ? 'all' : 'not all';
-		}
-	}
-
-	$effect(() => matchThemeColorToAppTheme(themeStore.current));
+	// A navigation can swap a dark-topped page for an app page, or back.
+	afterNavigate(() => themeStore.applyToDocument());
 </script>
 
 <svelte:body onclick={navigateWithoutRefreshOnSameUrlClick} />

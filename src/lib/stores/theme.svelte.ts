@@ -13,36 +13,30 @@ class ThemeStore {
 
 	toggle() {
 		this.#theme = this.#theme === 'light' ? 'dark' : 'light';
-		if (browser) {
+		if (!browser) return;
+		this.applyToDocument();
+		try {
 			localStorage.setItem('theme', this.#theme);
-			this.applyToDocument();
+		} catch {
+			// The choice then lasts until the next full page load.
 		}
 	}
 
-	setTheme(theme: 'light' | 'dark') {
-		this.#theme = theme;
-		if (browser) {
-			localStorage.setItem('theme', this.#theme);
-			this.applyToDocument();
-		}
-	}
-
+	// The browser bar matches the top of the page. src/app.html repeats this for the first paint.
 	applyToDocument() {
-		if (browser) {
-			document.documentElement.setAttribute('data-theme', this.#theme);
+		if (!browser) return;
+		document.documentElement.setAttribute('data-theme', this.#theme);
+		const topScheme = document.querySelector('[data-dark-top]') ? 'dark' : this.#theme;
+		for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+			meta.media = meta.dataset.scheme === topScheme ? 'all' : 'not all';
 		}
 	}
 
+	// src/app.html has already resolved the stored or system theme.
 	init() {
-		if (browser) {
-			const stored = localStorage.getItem('theme');
-			if (stored === 'dark' || stored === 'light') {
-				this.#theme = stored;
-			} else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-				this.#theme = 'dark';
-			}
-			this.applyToDocument();
-		}
+		if (!browser) return;
+		this.#theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+		this.applyToDocument();
 	}
 }
 

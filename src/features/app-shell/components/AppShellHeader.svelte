@@ -711,11 +711,12 @@
 					<Breadcrumb.List class="flex-nowrap overflow-hidden">
 						{#each breadcrumbs as crumb, index (`${crumb.label}:${index}`)}
 							<Breadcrumb.Item
-								class={crumbPosition(index, breadcrumbs.length) === 'first'
-									? 'min-w-10 shrink-100 pointer-coarse:max-sm:hidden'
-									: crumbPosition(index, breadcrumbs.length) === 'last'
-										? ['max-w-3/5 shrink-0', breadcrumbs.length === 2 && 'pointer-coarse:max-sm:max-w-full']
-										: 'min-w-0'}
+								class={crumbPosition(index, breadcrumbs.length) === 'last'
+									? 'max-w-3/5 shrink-0 pointer-coarse:max-sm:max-w-full'
+									: [
+											crumbPosition(index, breadcrumbs.length) === 'first' ? 'min-w-10 shrink-100' : 'min-w-0',
+											'pointer-coarse:max-sm:hidden'
+										]}
 							>
 								{#if crumb.href && index < breadcrumbs.length - 1}
 									<Breadcrumb.Link href={resolve(crumb.href as '/')} class="truncate">
@@ -726,12 +727,7 @@
 								{/if}
 							</Breadcrumb.Item>
 							{#if index < breadcrumbs.length - 1}
-								<Breadcrumb.Separator
-									class={[
-										'shrink-0',
-										crumbPosition(index, breadcrumbs.length) === 'first' && 'pointer-coarse:max-sm:hidden'
-									]}
-								/>
+								<Breadcrumb.Separator class="shrink-0 pointer-coarse:max-sm:hidden" />
 							{/if}
 						{/each}
 					</Breadcrumb.List>
@@ -748,7 +744,7 @@
 							aria-keyshortcuts="Meta+K Control+K"
 						>
 							<Search />
-							<span class="hidden sm:not-pointer-coarse:inline pointer-coarse:lg:inline">Find a person</span>
+							<span class="hidden sm:inline pointer-coarse:max-lg:hidden">Find a person</span>
 						</Button>
 					{/if}
 					{#if onHelp}
@@ -762,7 +758,7 @@
 							data-help-trigger
 						>
 							<CircleHelp />
-							<span class="hidden sm:not-pointer-coarse:inline pointer-coarse:lg:inline">Help</span>
+							<span class="hidden sm:inline pointer-coarse:max-lg:hidden">Help</span>
 						</Button>
 					{/if}
 					{#if onFeedback}

@@ -67,7 +67,10 @@
 			</Button>
 		{/snippet}
 	</Popover.Trigger>
-	<Popover.Content class="w-auto overflow-hidden pointer-coarse:overflow-hidden" align="start">
+	<Popover.Content
+		class="w-auto overflow-hidden pointer-coarse:max-h-(--bits-popover-content-available-height)"
+		align="start"
+	>
 		<RangeCalendar
 			class="pointer-coarse:min-h-0 pointer-coarse:overflow-y-auto"
 			value={range}

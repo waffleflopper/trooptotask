@@ -391,7 +391,7 @@
 					{/if}
 
 					{#if outsideScope > 0}
-						<div class="flex items-start gap-3 rounded-lg border px-3 py-2.5">
+						<div class="flex items-start gap-3 pointer-coarse:items-center rounded-lg border px-3 py-2.5">
 							<Checkbox
 								id="assign-remove-outside"
 								class="mt-0.5"

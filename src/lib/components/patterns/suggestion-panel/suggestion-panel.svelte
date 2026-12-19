@@ -62,7 +62,7 @@
 					{@const checked = exists || !unpicked.has(suggestion.id)}
 					<li class={index >= NARROW_ROWS && !expanded ? '@max-md/picks:hidden' : undefined}>
 						<label
-							class="flex h-10 cursor-pointer items-center gap-2.5 border-b border-border has-disabled:cursor-default"
+							class="flex min-h-10 cursor-pointer items-center gap-2.5 border-b border-border has-disabled:cursor-default"
 						>
 							<Checkbox
 								{checked}

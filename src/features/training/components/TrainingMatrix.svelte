@@ -567,7 +567,7 @@
 								<Button
 									variant="ghost"
 									size="none"
-									class="h-full w-full text-center whitespace-normal"
+									class="h-full w-full text-center whitespace-normal pointer-coarse:h-auto pointer-coarse:min-h-11"
 									onclick={() => table.toggleSort(column.id)}
 								>
 									<span class="flex min-w-0 flex-col items-center gap-0.5 px-1">
@@ -592,7 +592,7 @@
 									<Button
 										variant="ghost"
 										size="icon-sm"
-										class="absolute right-0.5 bottom-0.5 pointer-coarse:size-7 pointer-coarse:after:absolute pointer-coarse:after:-top-4.5 pointer-coarse:after:right-0 pointer-coarse:after:bottom-0 pointer-coarse:after:-left-4.5"
+										class="absolute right-0.5 bottom-0.5 pointer-coarse:static pointer-coarse:w-full"
 										aria-label="Record class for {column.label}"
 										title="Record class"
 										onclick={() => onRecordClass(column.meta.type)}

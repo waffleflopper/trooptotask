@@ -25,8 +25,7 @@ const palette =
 	'(bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|inset-ring|inset-shadow|fill|stroke|from|to|via|outline|divide|decoration|placeholder|caret|accent|shadow)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]+';
 const paletteMessage = 'Use a design token class from src/app.css, not a raw Tailwind palette color.';
 // Four text sizes by role, defined in src/app.css. 16px (text-base) exists only so inputs do not trigger iOS zoom.
-const notTouchOnly = '(?<!pointer-coarse):';
-const textBase = `(^|[\\s!]|${notTouchOnly})text-base(\\/\\S+)?($|\\s)`;
+const textBase = '(^|[\\s:!])text-base(\\/\\S+)?($|\\s)';
 const textBaseMessage =
 	'text-base (16px) is only for inputs in src/lib/components/ui. Use text-sm for body and controls.';
 
@@ -79,10 +78,7 @@ const textBaseSyntax = [
 	{ selector: `Literal[value=/${textBase}/]`, message: textBaseMessage },
 	{ selector: `TemplateElement[value.raw=/${textBase}/]`, message: textBaseMessage },
 	{ selector: `SvelteLiteral[value=/${textBase}/]`, message: textBaseMessage },
-	{
-		selector: `SvelteDirective[kind='Class'] SvelteName[name=/(^|${notTouchOnly})text-base$/]`,
-		message: textBaseMessage
-	}
+	{ selector: "SvelteDirective[kind='Class'] SvelteName[name=/(^|:)text-base$/]", message: textBaseMessage }
 ];
 
 const stripeSyntax = [

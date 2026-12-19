@@ -72,7 +72,7 @@
 >
 	<div class="flex min-w-0 flex-1 items-center gap-1">
 		{#if selection}
-			<span class="-ml-1 inline-flex w-6 shrink-0">
+			<span class="-ml-1 inline-flex w-6 pointer-coarse:w-7 shrink-0">
 				<SelectionCheckbox
 					checked={selection.state === 'all'}
 					indeterminate={selection.state === 'some'}

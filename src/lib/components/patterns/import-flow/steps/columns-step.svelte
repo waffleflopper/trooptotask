@@ -131,7 +131,7 @@
 					{@const settings = layout.sheets[index]}
 					<li
 						class={cn(
-							'flex items-center gap-2 rounded-md border py-1 pr-1 pl-2.5 text-sm',
+							'flex items-center gap-2 pointer-coarse:gap-3 rounded-md border py-1 pr-1 pl-2.5 text-sm',
 							index === previewIndex && 'border-foreground'
 						)}
 					>

@@ -100,7 +100,7 @@
 			isStepStalled(step, today) ? 'border-warning bg-warning-muted' : 'border-border bg-card-alt'
 		]}
 	>
-		<div class="flex items-start gap-2">
+		<div class="flex items-start gap-2 pointer-coarse:items-center">
 			{#if step.stepType === 'checkbox'}{@render openMarker(step)}{/if}
 			<h4 class="min-w-0 flex-1 font-semibold wrap-anywhere">{step.stepName}</h4>
 			{@render typeLabel(step)}
@@ -221,7 +221,7 @@
 				<Collapsible.Content class="grid">
 					{#each doneSteps as step (step.id)}
 						<div class="grid gap-2 border-b border-border py-2 last:border-b-0">
-							<div class="flex items-start gap-2">
+							<div class="flex items-start gap-2 pointer-coarse:items-center">
 								{#if step.stepType === 'checkbox' && canManage}
 									<Checkbox
 										checked={true}

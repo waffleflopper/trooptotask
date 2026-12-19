@@ -17,8 +17,8 @@
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* A phone is narrower than 48rem, or is a touch screen too short to be anything but a phone on its side. `md:` and
-   `max-md:` mean tablet or wider and phone, and IsMobile reads the same rule. */
+/* A phone is narrower than 48rem, or is a touch screen at most 31.25rem tall, which is a phone on its side. `md:`
+   means tablet or wider, `max-md:` means phone, and IsMobile reads the same rule. */
 @custom-variant md {
 	@media (width >= 48rem) and (not ((height <= 31.25rem) and (pointer: coarse))) {
 		@slot;

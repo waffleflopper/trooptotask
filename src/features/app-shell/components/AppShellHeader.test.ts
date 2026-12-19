@@ -437,7 +437,7 @@ describe('deleting a notification', () => {
 		pageHide(false);
 
 		expect(deletes()).toHaveLength(1);
-		expect(deletes()[0][1]).toHaveProperty('keepalive', false);
+		expect(deletes()[0][1]).toHaveProperty('keepalive', true);
 		response.resolve(notificationResponse({ success: true }));
 		await settled();
 	});
@@ -484,6 +484,36 @@ describe('deleting a notification', () => {
 		await settled();
 		expect(screen.getByRole('button', { name: '1 unread notifications' })).toBeTruthy();
 		undoable.mock.calls.at(-1)![1]();
+	});
+
+	it('counts a pending delete again when Mark all read fails while the delete is in flight', async () => {
+		const markRead = Promise.withResolvers<Response>();
+		const deleteResponse = Promise.withResolvers<Response>();
+		vi.mocked(fetch).mockImplementation(async (input, options) => {
+			if (options?.method === 'PUT') return markRead.promise;
+			if (options?.method === 'DELETE') return deleteResponse.promise;
+			if (String(input).includes('part=notification-count')) {
+				return notificationResponse({ ok: true, unreadNotificationCount: 2 });
+			}
+			return notificationResponse([
+				notification('rollback-kept', 'Kept notification'),
+				notification('rollback-note', 'Unread notification')
+			]);
+		});
+		const undoable = vi.spyOn(toastStore, 'undoable');
+		renderHeader({ unreadNotificationCount: Promise.resolve(2) });
+		await fireEvent.click(await screen.findByRole('button', { name: '2 unread notifications' }));
+		await screen.findByRole('menuitem', { name: /^Unread notification/ });
+		await fireEvent.click(screen.getByRole('menuitem', { name: 'Delete notification: Unread notification' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Mark all read' }));
+		undoable.mock.calls.at(-1)![2]();
+
+		markRead.resolve(notificationResponse({}, false));
+		await settled();
+		expect(screen.getByRole('button', { name: '1 unread notifications' })).toBeTruthy();
+
+		deleteResponse.resolve(notificationResponse({ success: true }));
+		await settled();
 	});
 
 	it('hides and stops counting an account-wide pending delete in another unit', async () => {

@@ -4,25 +4,26 @@
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 
-	type PendingDelete = { userId: string; orgId: string | null; unread: boolean; segment: string; sending?: true };
+	type PendingDelete = { userId: string; orgId: string | null; unread: boolean; segment: string };
 
 	const pendingDeletes = new SvelteMap<string, PendingDelete>();
 	const deletedNotifications = new SvelteSet<string>();
 	const deleteListeners = new Set<(deleted: PendingDelete) => void>();
+	const sendingDeletes = new Set<string>();
 
-	function requestNotificationDelete(id: string, segment: string, keepalive = false) {
+	function requestNotificationDelete(id: string, segment: string) {
 		return fetch(`/org/${segment}/api/notifications`, {
 			method: 'DELETE',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ id }),
-			keepalive
+			keepalive: true
 		});
 	}
 
 	async function sendNotificationDelete(id: string) {
 		const pending = pendingDeletes.get(id);
-		if (!pending || pending.sending) return;
-		pendingDeletes.set(id, { ...pending, sending: true });
+		if (!pending || sendingDeletes.has(id)) return;
+		sendingDeletes.add(id);
 		try {
 			const response = await requestNotificationDelete(id, pending.segment);
 			if (!response.ok) throw new Error('Could not delete notification');
@@ -33,6 +34,7 @@
 		} catch {
 			toastStore.error('Could not delete the notification. Try again.');
 		} finally {
+			sendingDeletes.delete(id);
 			pendingDeletes.delete(id);
 		}
 	}
@@ -40,8 +42,8 @@
 	if (typeof window !== 'undefined') {
 		window.addEventListener('pagehide', (event) => {
 			if (event.persisted) return;
-			for (const [id, { segment, sending }] of pendingDeletes) {
-				if (!sending) void requestNotificationDelete(id, segment, true).catch(() => {});
+			for (const [id, { segment }] of pendingDeletes) {
+				if (!sendingDeletes.has(id)) void requestNotificationDelete(id, segment).catch(() => {});
 			}
 		});
 	}

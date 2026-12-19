@@ -1,0 +1,30 @@
+name: Review record
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [closed]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  record:
+    if: github.event.pull_request.merged
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Flag missing final review evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(jq -r '.pull_request.head.sha' "$GITHUB_EVENT_PATH")
+          number=$(jq -r '.number' "$GITHUB_EVENT_PATH")
+          if jq -e --arg head "$head" '
+            (.pull_request.body // "") | split("\n") |
+            any(test("^Full review by [^|[:space:]][^|]* \\| [0-9a-f]{40}\\.\\." + $head + "\\r?$"))
+          ' "$GITHUB_EVENT_PATH" >/dev/null; then
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/issues/$number/comments" --silent \
+            -f body="No full review recorded in the PR description for merged head $head. Check the review timeline before counting this revision as covered."

@@ -244,8 +244,9 @@ unfiltered report for the same scope and day.
    require unchanged values. Arm `$V network arm-fail PAGE personnel-trainings`, edit again and Save. Capture the
    actual failed request, feedback and entered values; provider readback must retain the preceding saved row. Restore
    with `$V network restore PAGE`, retry through the form, and require the new values on the same ID after reload. In
-   the popover and the record sheet the failure is an Alert titled `Training record was not saved` inside the form,
-   and focus is on `Save`. The popover closes with Escape; the record sheet blocks Escape while its draft is dirty and
+   the popover and the record sheet a refused save shows `Training record was not saved`. An uncertain reply such as a
+   503 shows `We couldn't confirm the save` and explains that retrying is safe. Require the alert inside the form and
+   focus on `Save`. The popover closes with Escape; the record sheet blocks Escape while its draft is dirty and
    closes when pristine (`closeBlocked`). `Record all N today` failures remain toasts. A lost draft, a toast-only save
    failure or a closed form without useful error is a failure. This temporary Optional record must not change the
    required report's 25% readiness, Dashboard Training readiness or Baker's place on the delinquent lists, even once it

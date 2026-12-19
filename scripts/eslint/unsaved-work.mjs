@@ -9,6 +9,9 @@ export default {
 			});
 		}
 		return {
+			"CallExpression[callee.name='addEventListener'][arguments.0.value='beforeunload']": report,
+			"SvelteElement[name.name='svelte:window'] SvelteDirective[kind='EventHandler'][key.name.name='beforeunload']":
+				report,
 			"CallExpression[callee.property.name='addEventListener'][arguments.0.value='beforeunload']": report,
 			"AssignmentExpression[left.property.name='onbeforeunload']": report,
 			"SvelteElement[name.name='svelte:window'] SvelteAttribute[key.name='onbeforeunload']": report,

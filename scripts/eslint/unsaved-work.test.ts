@@ -11,6 +11,7 @@ async function lint(code: string, filePath = 'src/features/personnel/editor.ts')
 }
 
 it.each([
+	"addEventListener('beforeunload', stop);",
 	"window.addEventListener('beforeunload', stop);",
 	'window.onbeforeunload = stop;',
 	"import { beforeNavigate as intercept } from '$app/navigation';",
@@ -38,6 +39,9 @@ it('checks Svelte scripts too', async () => {
 	).toHaveLength(1);
 });
 
-it('rejects a competing window handler in markup', async () => {
-	expect(await lint('<svelte:window onbeforeunload={stop} />', 'src/routes/+page.svelte')).toHaveLength(1);
-});
+it.each(['onbeforeunload', 'on:beforeunload'])(
+	'rejects a competing window handler in markup through %s',
+	async (attribute) => {
+		expect(await lint(`<svelte:window ${attribute}={stop} />`, 'src/routes/+page.svelte')).toHaveLength(1);
+	}
+);

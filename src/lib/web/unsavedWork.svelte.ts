@@ -12,7 +12,7 @@ function stillSaving() {
 
 export function guardUnsavedWork(
 	read: () => WorkState,
-	prompt: (resume: Resume, destination: URL) => void = onBlocked,
+	prompt: (resume: Resume, gotoUrl?: URL) => void = onBlocked,
 	onSaving = stillSaving
 ) {
 	return protectNavigation({ read, prompt, onSaving, onBlocked });

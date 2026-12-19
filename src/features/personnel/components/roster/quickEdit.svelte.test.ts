@@ -197,7 +197,7 @@ describe('Full data sheet', () => {
 		const { edit, deps } = setup({
 			navigate(href) {
 				const cancel = vi.fn();
-				hooks.mock.lastCall![0]({ to: { url: new URL(href, 'http://localhost') }, cancel });
+				hooks.mock.lastCall![0]({ type: 'goto', to: { url: new URL(href, 'http://localhost') }, cancel });
 				if (!cancel.mock.calls.length) opened(href);
 			}
 		});
@@ -216,8 +216,30 @@ describe('Full data sheet', () => {
 
 describe('leaving the roster', () => {
 	function leaving(href = 'http://localhost/personnel/patel-nikhil', willUnload = false) {
-		return { to: { url: new URL(href) }, willUnload, cancel: vi.fn() };
+		return { type: 'goto', to: { url: new URL(href) }, willUnload, cancel: vi.fn() };
 	}
+	it('resumes Back after saving an edit when the previous entry is the same person’s data sheet', async () => {
+		const go = vi.fn();
+		vi.stubGlobal('history', { go });
+		try {
+			const { edit, deps } = setup();
+			edit.open(okafor);
+			edit.session!.draft.mos = '68C';
+			hooks.mock.lastCall![0]({
+				...leaving('http://localhost/personnel/okafor-daniel/data-sheet'),
+				type: 'popstate',
+				delta: -1
+			});
+			await Promise.resolve();
+			await edit.decideLeave('save');
+			expect(deps.save).toHaveBeenCalledOnce();
+			expect(go).toHaveBeenCalledExactlyOnceWith(-1);
+			expect(deps.navigate).not.toHaveBeenCalled();
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
 	it('cancels a navigation with unsaved changes and asks where it was going', async () => {
 		const { edit } = setup();
 		edit.open(okafor);

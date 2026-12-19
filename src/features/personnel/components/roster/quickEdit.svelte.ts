@@ -74,9 +74,9 @@ export class RosterQuickEdit {
 		this.#deps = deps;
 		guardUnsavedWork(
 			() => (this.#disposed ? 'clean' : this.session?.saving ? 'saving' : this.session?.dirty ? 'dirty' : 'clean'),
-			(resume, destination) => {
+			(resume, gotoUrl) => {
 				const person = this.session && deps.person(this.session.personnelId);
-				const sheet = person && destination.pathname === deps.dataSheetHref(person);
+				const sheet = person && gotoUrl?.pathname === deps.dataSheetHref(person);
 				this.prompt = { kind: sheet ? 'data-sheet' : 'leave', resume };
 			}
 		);

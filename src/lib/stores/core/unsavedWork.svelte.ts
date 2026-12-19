@@ -8,7 +8,7 @@ type Discard = { unchanged: () => boolean; commit: () => void };
 export type Resume = (replace?: boolean, discard?: Discard) => void;
 type Editor = {
 	read: () => WorkState;
-	prompt: (resume: Resume, destination: URL) => void;
+	prompt: (resume: Resume, gotoUrl?: URL) => void;
 	onSaving: () => void;
 	onBlocked: () => void;
 	approved?: string;
@@ -26,7 +26,7 @@ async function proceed(editors: Editor[], url: string | URL, options?: Parameter
 	}
 }
 
-function ask(editors: Editor[], url: URL, delta?: number) {
+function ask(editors: Editor[], url: URL, type: BeforeNavigate['type'], delta?: number) {
 	const approvals = new SvelteMap<Editor, Discard | undefined>();
 	function resume(replace = false) {
 		const saving = editors.find((editor) => editor.read() === 'saving');
@@ -36,10 +36,13 @@ function ask(editors: Editor[], url: URL, delta?: number) {
 		}
 		const next = editors.find((editor) => editor.read() === 'dirty' && !approvals.has(editor));
 		if (next) {
-			return next.prompt((replaceHistory, discard) => {
-				approvals.set(next, discard);
-				resume(replaceHistory);
-			}, url);
+			return next.prompt(
+				(replaceHistory, discard) => {
+					approvals.set(next, discard);
+					resume(replaceHistory);
+				},
+				type === 'goto' ? url : undefined
+			);
 		}
 		for (const discard of approvals.values()) discard?.commit();
 		const approved = [...approvals.keys()];
@@ -76,7 +79,7 @@ export function protectNavigation(editor: Editor) {
 		}
 		const { url } = navigation.to;
 		const delta = navigation.type === 'popstate' ? navigation.delta : undefined;
-		queueMicrotask(() => ask(attempt.editors, url, delta));
+		queueMicrotask(() => ask(attempt.editors, url, navigation.type, delta));
 	});
 	return (href: string, options?: Parameters<typeof goto>[1]) => proceed([editor], href, options);
 }

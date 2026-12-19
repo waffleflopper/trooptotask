@@ -9,7 +9,9 @@ import type { OnboardingStepProgress, PersonnelOnboarding } from '../onboarding.
 import { onboardingStore } from '../stores/onboarding.svelte';
 import OnboardingActiveView from './OnboardingActiveView.svelte';
 
+const navigation = vi.hoisted(() => vi.fn());
 vi.mock('$app/navigation', () => ({
+	beforeNavigate: navigation,
 	goto: vi.fn(),
 	invalidate: vi.fn(),
 	invalidateAll: vi.fn(),
@@ -94,6 +96,9 @@ describe('onboarding packet step notes', () => {
 		await openStep('Orientation');
 
 		expect(noteBox('Orientation')?.value).toBe('Bring ID card');
+		const cancel = vi.fn();
+		navigation.mock.lastCall![0]({ cancel, willUnload: true, to: null });
+		expect(cancel).toHaveBeenCalledOnce();
 		expect(screen.queryByRole('button', { name: 'Close packet' })).toBeNull();
 	});
 

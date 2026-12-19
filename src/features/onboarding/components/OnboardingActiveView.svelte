@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { guardUnsavedWork } from '$lib/web/unsavedWork.svelte';
 	import { tick } from 'svelte';
 	import type { OnboardingPageContext } from '../contexts/OnboardingPageContext.svelte';
 	import { MODAL_IDS, STEP_TYPE_LABELS } from '../contexts/OnboardingPageContext.svelte';
@@ -103,6 +104,8 @@
 	const closeBlocked = $derived(
 		!!selected?.steps.some((step) => step.active && !step.completed && noteDraft?.isDirty(step.id))
 	);
+
+	guardUnsavedWork(() => (busy ? 'saving' : closeBlocked ? 'dirty' : 'clean'));
 
 	async function closePanel() {
 		const id = selectedId;

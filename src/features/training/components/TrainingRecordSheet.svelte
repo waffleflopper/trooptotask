@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { toastStore } from '$lib/stores/toast.svelte';
-	import { beforeNavigate } from '$app/navigation';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import ChevronUpIcon from '@lucide/svelte/icons/chevron-up';
 	import type { Personnel } from '$features/personnel/contracts';
@@ -13,7 +12,7 @@
 		type RecordSheetItem
 	} from '$features/training/utils/trainingRecordSheetModel';
 	import { PendingSave } from '$lib/web/pendingSave.svelte';
-	import { staysOnPage } from '$lib/utils/staysOnPage';
+	import { guardUnsavedWork } from '$lib/web/unsavedWork.svelte';
 	import * as Alert from '$lib/components/ui/alert';
 	import * as AppDialog from '$lib/components/ui/app-dialog';
 	import { Button } from '$lib/components/ui/button';
@@ -265,9 +264,7 @@
 
 	const busy = $derived(saving.pending);
 
-	beforeNavigate((navigation) => {
-		if ((busy || formDirty) && !staysOnPage(navigation)) navigation.cancel();
-	});
+	guardUnsavedWork(() => (busy ? 'saving' : formDirty ? 'dirty' : 'clean'));
 
 	async function step(direction: -1 | 1) {
 		if (busy || formDirty || !(direction === -1 ? canStep.previous : canStep.next)) return;

@@ -111,8 +111,8 @@
 	let notificationCountRequest = 0;
 	let notificationCountLoading = $state(false);
 	let localUnreadCount = $state(0);
-	const NOTIFICATION_UNDO_MS = 10_000;
 	const deleting = new SvelteSet<string>();
+	const deleted = new SvelteSet<string>();
 	const shownNotifications = $derived(notifications.filter((item) => !deleting.has(item.id)));
 	const shownUnreadCount = $derived(
 		Math.max(0, localUnreadCount - notifications.filter((item) => deleting.has(item.id) && !item.read).length)
@@ -237,7 +237,7 @@
 			if (!response.ok) throw new Error('Could not load notifications');
 			const result = await response.json();
 			if (isCurrentNotificationRequest(scope, generation)) {
-				notifications = result;
+				notifications = result.filter((item: Notification) => !deleted.has(item.id));
 				notificationsLoaded = true;
 			}
 		} catch {
@@ -273,8 +273,10 @@
 			if (isCurrentNotificationRequest(scope, generation)) void invalidate(ACCOUNT_NOTIFICATIONS_DEPENDENCY, true);
 		} catch {
 			if (isCurrentNotificationRequest(scope, generation)) {
-				notifications = previousNotifications;
-				localUnreadCount = previousCount;
+				const present = new Set(notifications.map(({ id }) => id));
+				const deletedUnread = previousNotifications.filter(({ id, read }) => !read && !present.has(id)).length;
+				notifications = previousNotifications.filter(({ id }) => present.has(id));
+				localUnreadCount = Math.max(0, previousCount - deletedUnread);
 				toastStore.error('Could not mark notifications read. Try again.');
 				if (countWasLoading) reloadUnreadNotificationCount(segment, scope, generation);
 			}
@@ -313,7 +315,7 @@
 			} catch {
 				if (isCurrentNotificationRequest(scope, generation)) {
 					notification.read = false;
-					localUnreadCount = previousCount;
+					if (previousCount > 0) localUnreadCount += 1;
 					toastStore.error('Could not mark notification read. Reopen the bell to retry.');
 				}
 			} finally {
@@ -327,31 +329,22 @@
 
 	async function deleteNotification(notification: Notification, event: Event) {
 		const scope = notificationScope;
-		const generation = notificationGeneration;
 		const segment = orgUrlSegment;
 		const menu = (event.currentTarget as HTMLElement).closest('[data-slot="dropdown-menu-content"]');
 		const index = shownNotifications.findIndex((item) => item.id === notification.id);
 		deleting.add(notification.id);
-		let sent = false;
-		const timer = setTimeout(() => {
-			sent = true;
-			void sendNotificationDelete(notification.id, segment, scope, generation);
-		}, NOTIFICATION_UNDO_MS);
-		toastStore.success('Notification deleted', NOTIFICATION_UNDO_MS, {
-			label: 'Undo',
-			onClick: () => {
-				if (sent) return;
-				clearTimeout(timer);
-				deleting.delete(notification.id);
-			}
-		});
+		toastStore.undoable(
+			'Notification deleted',
+			() => deleting.delete(notification.id),
+			() => void sendNotificationDelete(notification.id, segment, scope)
+		);
 		await tick();
 		const rows = menu?.querySelectorAll<HTMLElement>('[data-notification-open]');
 		const next = rows?.[Math.min(index, rows.length - 1)] ?? menu?.querySelector<HTMLElement>('[data-view-all]');
 		next?.focus();
 	}
 
-	async function sendNotificationDelete(id: string, segment: string, scope: string, generation: number) {
+	async function sendNotificationDelete(id: string, segment: string, scope: string) {
 		try {
 			const response = await fetch(`/org/${segment}/api/notifications`, {
 				method: 'DELETE',
@@ -359,19 +352,19 @@
 				body: JSON.stringify({ id })
 			});
 			if (!response.ok) throw new Error('Could not delete notification');
-			if (!isCurrentNotificationRequest(scope, generation)) return;
+			if (scope !== notificationScope) return;
+			deleted.add(id);
 			const wasUnread = notifications.some((item) => item.id === id && !item.read);
 			notifications = notifications.filter((item) => item.id !== id);
 			if (wasUnread) {
 				const countWasLoading = notificationCountLoading;
 				++notificationCountRequest;
 				localUnreadCount = Math.max(0, localUnreadCount - 1);
-				if (countWasLoading) reloadUnreadNotificationCount(segment, scope, generation);
+				if (countWasLoading) reloadUnreadNotificationCount(segment, scope, notificationGeneration);
 			}
 			void invalidate(ACCOUNT_NOTIFICATIONS_DEPENDENCY, true);
 		} catch {
-			if (isCurrentNotificationRequest(scope, generation))
-				toastStore.error('Could not delete the notification. Try again.');
+			if (scope === notificationScope) toastStore.error('Could not delete the notification. Try again.');
 		} finally {
 			deleting.delete(id);
 		}

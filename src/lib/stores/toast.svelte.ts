@@ -52,6 +52,21 @@ class ToastStore {
 		return sonnerToast.success(message, this.#options(duration ?? 4000, action, description));
 	}
 
+	undoable(message: string, undo: () => void, commit: () => void, duration = 10_000): ToastId {
+		let settled = false;
+		const settle = (run: () => void) => () => {
+			if (settled) return;
+			settled = true;
+			run();
+		};
+		return sonnerToast.success(message, {
+			duration,
+			action: { label: 'Undo', onClick: settle(undo) },
+			onAutoClose: settle(commit),
+			onDismiss: settle(commit)
+		});
+	}
+
 	error(message: string, duration?: number, action?: ToastAction, description?: string): ToastId {
 		const handler = errorReportHandler;
 		const reference = !action && handler ? takeFreshErrorReference(handler.org) : null;

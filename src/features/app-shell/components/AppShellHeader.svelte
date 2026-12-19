@@ -714,7 +714,7 @@
 								class={crumbPosition(index, breadcrumbs.length) === 'first'
 									? 'min-w-10 shrink-100 pointer-coarse:max-sm:hidden'
 									: crumbPosition(index, breadcrumbs.length) === 'last'
-										? 'max-w-3/5 shrink-0'
+										? ['max-w-3/5 shrink-0', breadcrumbs.length === 2 && 'pointer-coarse:max-sm:max-w-full']
 										: 'min-w-0'}
 							>
 								{#if crumb.href && index < breadcrumbs.length - 1}

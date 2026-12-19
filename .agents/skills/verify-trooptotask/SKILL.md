@@ -21,7 +21,7 @@ A run has five steps:
 5. **Cleanup.** Restore controls, remove helper rows and stop the worker.
 
 Tell a product regression apart from recipe or control drift. Update a recipe in the same change as the behavior it
-describes. Use [maintain-verification-skill](../maintain-verification-skill/SKILL.md) only for requested full-map
+describes. Use [maintain-trooptotask-verification](../maintain-trooptotask-verification/SKILL.md) only for requested full-map
 upkeep.
 
 ## Plan

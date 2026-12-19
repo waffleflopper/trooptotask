@@ -1,0 +1,24 @@
+{
+	"id": "calendar-refresh-race",
+	"title": "A slow Calendar read must not overwrite the rows a refresh has already applied",
+	"status": "ready",
+	"base": "8f6252d625c734ed365eaa61d4f43b9c0bce4d52",
+	"fix": "532f8616f903402d85ba53c9560ee85555f8b3ab",
+	"prompt": "prompt.md",
+	"checks": [
+		{
+			"id": "replies-sent-before-refresh-are-dropped",
+			"kind": "vitest",
+			"file": "src/features/calendar/contexts/CalendarRangeCoordinator.svelte.test.ts",
+			"testNamePattern": "while a same-scope refresh is partway applied"
+		},
+		{
+			"id": "refresh-snapshot-stays-consistent",
+			"kind": "vitest",
+			"source": "refresh-race.svelte.eval.ts",
+			"file": "src/features/calendar/contexts/CalendarRangeCoordinator.refreshRace.svelte.test.ts",
+			"testNamePattern": "calendar refresh race"
+		}
+	],
+	"replay": { "recipes": ["calendar-navigation"], "scenarios": [] }
+}

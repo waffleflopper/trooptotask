@@ -31,16 +31,6 @@ Run `npm run --silent verify:app -- plan` for the branch or append a path such a
 `manual`. Imports through a barrel can select tests for other exports. Confirm the relevant property in the test
 and its findings row. If a link is missing, check the imports by hand.
 
-A check covers the modules it imports. Some import a module by path and some import its exports through a feature barrel such as `$features/personnel`, so search both ways. For a barrel such as `src/features/personnel/index.ts`, the path search uses its folder, `features/personnel`:
-
-```sh
-file=src/features/personnel/import/personMatching.ts
-names=$(grep -oP '^export (declare )?(async )?(function\*?|const|let|class|abstract class|interface|type|enum) \K\w+' "$file" | paste -sd'|')
-path=$(echo "${file#src/}" | sed -E 's/\.(ts|js)$//; s#/index$##')
-grep -rl "$path" --include='*.invariants.test.ts' src
-[ -n "$names" ] && grep -rlwE "$names" --include='*.invariants.test.ts' src
-```
-
 SQL checks cover `supabase/current-schema.sql`. Re-run them after any migration that touches `rating_scheme_entries`, `daily_assignments`, `groups`, `personnel`, `onboarding_step_progress`, `personnel_onboardings`, RLS policies or their triggers.
 
 ## When a check goes red

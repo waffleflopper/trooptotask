@@ -102,6 +102,9 @@ the guidance probe. `attempt` reads them from there, so a run cannot drift.
 
 - Claude: `claude-sonnet-5-5`, effort `high`, `--setting-sources project`, no MCP servers, permissions bypassed.
 - Codex: `gpt-6.1-sol`, effort `high`, `--ignore-user-config`, approvals and sandbox bypassed.
+
+> From #2290, runs differ from the two lines above. Codex loads the candidate's hooks and MCP servers from a trusted scratch home, Claude receives the candidate's MCP servers in a scratch config, both providers keep their sandbox and approval protections, and `attempt` blocks a run whose required hooks or servers did not load. Results recorded earlier used the settings above. See the runner's [README](../../README.md#guidance-experiments).
+
 - Both: a fresh candidate per attempt, the same prompt file, session variables from the calling agent removed, and the
   tool versions recorded in `record.json`. Both arms hold the same `package-lock.json`, the same `npm run gate`, and
   the same `.githooks/pre-commit`, which is inactive because `core.hooksPath` is unset.

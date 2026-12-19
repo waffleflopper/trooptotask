@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, lstatSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -23,7 +23,7 @@ Handoff mode (--handoff)
   Checks every file changed since the merge base of REF (default origin/main) and HEAD, including uncommitted and
   untracked files, with the edit-mode checks plus: unused files, exports and dependencies (npm run knip), new copy-paste
   duplication (npm run duplication), the changed test files and the invariant tests the verification planner selects,
-  and the importers of files whose exports changed. Then lists the journeys and checks it did not run, from
+  and the importers of files whose exports changed or that were deleted, including those that reach them through a barrel. Then lists the journeys and checks it did not run, from
   npm run verify:app -- plan --base REF. About 6 seconds plus the selected tests.
 
 Results
@@ -123,18 +123,23 @@ function tokens(ts, text) {
 	return out.join(' ');
 }
 
-// The signature of each exported declaration, or Svelte prop declaration, keyed by name. Function bodies and comments
-// are left out, so only a change callers can see alters it.
+// The signature of each exported declaration, or Svelte prop declaration, keyed by name. Comments are left out, and so
+// are the bodies of functions that declare their return type, so only a change callers can see alters it.
 export function exportedApi(ts, file, text) {
 	const scripts = file.endsWith('.svelte')
 		? [...text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map((match) => match[1])
 		: [text];
 	const printer = ts.createPrinter({ removeComments: true });
 	const hollow = (context) => (node) => {
-		const visit = (child) =>
-			child.parent && ts.isFunctionLike(child.parent) && child.parent.body === child
-				? ts.factory.createBlock([])
-				: ts.visitEachChild(child, visit, context);
+		// Importers see an inferred return type, so a body counts unless the function declares its return type.
+		// A constructor or a setter has no return type to infer.
+		const inferred = (owner) =>
+			!owner.type && !ts.isConstructorDeclaration(owner) && !ts.isSetAccessorDeclaration(owner);
+		const visit = (child) => {
+			const owner = child.parent;
+			if (!owner || !ts.isFunctionLike(owner) || owner.body !== child) return ts.visitEachChild(child, visit, context);
+			return inferred(owner) ? child : ts.factory.createBlock([]);
+		};
 		return ts.visitNode(node, visit);
 	};
 	const api = new Map();
@@ -292,8 +297,18 @@ function eslint(files, changed) {
 
 // Knip has no per-file mode and reads code, configs and workflows, so handoff runs it on the whole tree for every change.
 // A clean base reports nothing, so each finding is new.
+// Knip follows a symlinked node_modules out of the checkout and then reports nearly every file as unused.
+export function symlinkedModules(directory) {
+	const modules = path.join(directory, 'node_modules');
+	return lstatSync(modules, { throwIfNoEntry: false })?.isSymbolicLink() ?? false;
+}
+
 function knip() {
 	return check('knip', 'npm run knip', async () => {
+		if (symlinkedModules(root))
+			throw new Error(
+				'node_modules is a symlink, so knip would report unused files that are used. Run npm ci in this checkout, or link each package as .githooks/pre-commit does.'
+			);
 		await svelteKitTypes();
 		const { code, stdout, stderr } = await run(process.execPath, [
 			path.join(root, 'node_modules/knip/bin/knip.js'),
@@ -408,7 +423,51 @@ const readText = (file) => {
 	}
 };
 
-function callers(files, diffBase, importers, sources) {
+const listed = (files) => files.slice(0, 5).join(', ') + (files.length > 5 ? ` and ${files.length - 5} more` : '');
+
+// Who imports a file, directly or through barrels. The deleted files join the graph so their importers resolve to them.
+export function importerLookup(planner, sources, deleted, read) {
+	const files = [...new Set([...sources, ...deleted])];
+	const barrels = new Map();
+	const graph = planner.importers(files, read, barrels);
+	return (file) => {
+		const direct = new Set(graph.get(file));
+		direct.delete(file);
+		const through = new Set();
+		for (const barrel of planner.reachable(file, barrels)) {
+			for (const importer of graph.get(barrel) ?? [])
+				if (importer !== file && !direct.has(importer)) through.add(importer);
+		}
+		return { direct: [...direct].sort(), through: [...through].sort() };
+	};
+}
+
+// One advisory per edited or deleted file that other files still import.
+export function callerFindings(edited, deleted, lookup) {
+	const findings = [];
+	const add = (file, lead, fix) => {
+		const { direct, through } = lookup(file);
+		const total = direct.length + through.length;
+		if (!total) return;
+		const how = through.length ? ` (${direct.length} directly, ${through.length} through barrels)` : '';
+		findings.push({
+			severity: 'advisory',
+			path: file,
+			message: `${lead} Imported by ${total} file${total === 1 ? '' : 's'}${how}: ${listed([...direct.slice(0, 3), ...through, ...direct.slice(3)])}.`,
+			fix
+		});
+	};
+	for (const { file, names } of edited)
+		add(
+			file,
+			`Changed ${names.join(', ')}.`,
+			'npm run gate type-checks them. Read the ones whose behavior depends on what changed.'
+		);
+	for (const file of deleted) add(file, 'Deleted.', 'Check for unresolved imports and update affected callers.');
+	return findings;
+}
+
+function callers(files, deleted, diffBase, planner, sources) {
 	return check('callers', 'npm run check', async () => {
 		const { default: ts } = await import('typescript');
 		const edited = [];
@@ -418,21 +477,9 @@ function callers(files, diffBase, importers, sources) {
 			const names = changedExports(exportedApi(ts, file, before.stdout), exportedApi(ts, file, readText(file)));
 			if (names.length) edited.push({ file, names });
 		}
-		if (!edited.length) return [];
-		const graph = importers(sources, readText);
-		return edited.flatMap(({ file, names }) => {
-			const users = [...(graph.get(file) ?? [])].sort();
-			if (!users.length) return [];
-			const listed = users.slice(0, 5).join(', ') + (users.length > 5 ? ` and ${users.length - 5} more` : '');
-			return [
-				{
-					severity: 'advisory',
-					path: file,
-					message: `Changed ${names.join(', ')}. Imported by ${users.length} file${users.length === 1 ? '' : 's'}: ${listed}.`,
-					fix: 'npm run gate type-checks them. Read the ones whose behavior depends on what changed.'
-				}
-			];
-		});
+		const removed = deleted.filter((file) => sourceFile.test(file));
+		if (!edited.length && !removed.length) return [];
+		return callerFindings(edited, removed, importerLookup(planner, sources, removed, readText));
 	});
 }
 
@@ -503,8 +550,8 @@ async function report(values, positionals) {
 	let graph = null;
 	const selected = [];
 	if (mode === 'handoff') {
-		const { plan, importers } = await import('./verification/plan.mjs');
-		planned = await plan(['--base', base]);
+		const planner = await import('./verification/plan.mjs');
+		planned = await planner.plan(['--base', base]);
 		// The planner lists invariant tests as one Vitest command. Database contract tests belong to test:db and stay required.
 		const invariant = (planned.checks ?? []).find((item) => item.command.startsWith('npx vitest run '));
 		if (invariant) planned.checks = planned.checks.filter((item) => item !== invariant);
@@ -516,7 +563,7 @@ async function report(values, positionals) {
 			)
 		);
 		graph = {
-			importers,
+			planner,
 			sources: await gitPaths('ls-files', '--cached', '--others', '--exclude-standard', '--', 'src')
 		};
 	}
@@ -534,8 +581,9 @@ async function report(values, positionals) {
 		pending.push(
 			callers(
 				tracked,
+				deleted,
 				diffBase,
-				graph.importers,
+				graph.planner,
 				graph.sources.filter((file) => sourceFile.test(file))
 			)
 		);
@@ -591,7 +639,7 @@ function text(result) {
 	for (const check of result.checks) {
 		if (check.status === 'pass') continue;
 		if (check.status === 'unavailable') {
-			out.push(`UNAVAILABLE ${check.id}: ${check.reason}`, `  Run it yourself: ${check.command}`);
+			out.push(`UNAVAILABLE ${check.id}: ${check.reason}`, `  After resolving the blocker, run: ${check.command}`);
 			continue;
 		}
 		for (const finding of check.findings.slice(0, shown)) {

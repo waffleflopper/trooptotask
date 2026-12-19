@@ -2,8 +2,10 @@
 const FIELDS = ['input', 'select', 'textarea'];
 const UNTYPED = ['button', 'checkbox', 'color', 'file', 'hidden', 'image', 'radio', 'range', 'reset', 'submit'];
 const TOUCH = 'pointer-coarse:text-base';
-// file: and placeholder: size other text. The two pointer variants never apply on touch.
-const SMALL = /^(?!(?:\S*:)?(?:file|placeholder|pointer-fine|not-pointer-coarse):)(?:\S*:)?text-(?:xs|sm)(?:\/\S+)?!?$/;
+const SIZES_OTHER_TEXT = ['file', 'placeholder'];
+const NEVER_ON_TOUCH = ['pointer-fine', 'not-pointer-coarse'];
+const IGNORED_VARIANTS = [...SIZES_OTHER_TEXT, ...NEVER_ON_TOUCH].join('|');
+const SMALL = new RegExp(`^(?!(?:\\S*:)?(?:${IGNORED_VARIANTS}):)(?:\\S*:)?text-(?:xs|sm)(?:\\/\\S+)?!?$`);
 
 function strings(node, visitorKeys, found = []) {
 	if (!node) return found;
@@ -25,9 +27,10 @@ export default {
 	},
 	create(context) {
 		const visitorKeys = context.sourceCode.visitorKeys;
+		const inPrimitives = context.filename.includes('/lib/components/ui/');
 		return {
 			SvelteElement(node) {
-				if (node.kind !== 'html') return;
+				if (node.kind !== 'html' && (node.kind !== 'component' || inPrimitives)) return;
 				const text = [];
 				let type;
 				for (const attribute of node.startTag.attributes) {

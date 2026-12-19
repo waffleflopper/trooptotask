@@ -369,6 +369,7 @@
 
 	type PeriodRegion = { kind: 'ready' } | { kind: 'loading' } | { kind: 'error'; retry?: () => void };
 	const weekPeriod = $derived(ctx.viewMode === 'week' || ctx.viewMode === 'agenda');
+	const scrollsWithPage = $derived(ctx.viewMode === 'agenda');
 	const periodRegion = $derived.by((): PeriodRegion => {
 		if (!weekPeriod || rangeStatus === 'ready') return { kind: 'ready' };
 		return rangeStatus === 'error' ? { kind: 'error', retry: onRetryRange } : { kind: 'loading' };
@@ -503,13 +504,7 @@
 	<title>Calendar - Troop to Task</title>
 </svelte:head>
 
-<!-- On a phone the Agenda scrolls with the page. The grids keep a screen of their own to scroll inside. -->
-<div
-	class={[
-		'flex h-full flex-col bg-background',
-		ctx.viewMode === 'agenda' ? 'max-md:h-auto' : 'max-md:fill-phone-screen'
-	]}
->
+<div class={['flex h-full flex-col bg-background', scrollsWithPage ? 'max-md:h-auto' : 'max-md:fill-below-header']}>
 	{#if !ctx.canViewCalendar}
 		<Empty.Root class="m-4 min-h-80 w-auto sm:m-6">
 			<Empty.Header>
@@ -521,15 +516,12 @@
 		</Empty.Root>
 	{:else}
 		<div
-			class={[
-				'flex flex-1 overflow-hidden p-3 sm:px-6 sm:pt-4 sm:pb-5',
-				ctx.viewMode === 'agenda' && 'max-md:overflow-visible'
-			]}
+			class={['flex flex-1 overflow-hidden p-3 sm:px-6 sm:pt-4 sm:pb-5', scrollsWithPage && 'max-md:overflow-visible']}
 		>
 			<section
 				class={[
 					'flex h-full w-full flex-col gap-3 overflow-hidden max-md:min-w-0 sm:gap-4',
-					ctx.viewMode === 'agenda' && 'max-md:overflow-visible'
+					scrollsWithPage && 'max-md:overflow-visible'
 				]}
 			>
 				<CalendarTitleRow

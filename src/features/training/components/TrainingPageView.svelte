@@ -392,7 +392,7 @@
 				</Empty.Header>
 			</Empty.Root>
 		{:else}
-			<div class="max-md:fill-phone-screen min-h-112 flex-1 max-md:flex-none" data-testid="training-matrix">
+			<div class="max-md:fill-below-header min-h-112 flex-1 max-md:flex-none" data-testid="training-matrix">
 				<TrainingMatrix
 					personnel={ctx.filteredPersonnel}
 					trainingTypes={filteredTypes}

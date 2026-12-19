@@ -10,11 +10,11 @@
 
 	let stackEl: HTMLDivElement | undefined;
 
-	// --banner-height is the room the pinned stack takes from the screen. On a phone the stack scrolls with the page.
 	const phone = new IsMobile();
+	const pinned = $derived(!phone.current);
 
 	$effect(() => {
-		if (!stackEl || phone.current) return;
+		if (!stackEl || !pinned) return;
 		const el = stackEl;
 
 		const observer = new ResizeObserver((entries) => {

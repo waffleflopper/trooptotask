@@ -704,6 +704,7 @@
 
 		<Sidebar.Inset class="overflow-hidden max-md:overflow-x-clip max-md:overflow-y-visible">
 			<header
+				data-pinned-header
 				class="sticky top-0 z-10 flex h-(--header-height) min-w-0 shrink-0 items-center gap-2 border-b bg-background px-4 max-md:h-[calc(var(--header-height)+var(--safe-top))] max-md:pt-safe"
 				data-print-chrome
 			>

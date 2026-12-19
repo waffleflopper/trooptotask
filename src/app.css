@@ -17,8 +17,6 @@
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* A phone is narrower than 48rem, or is a touch screen at most 31.25rem tall, which is a phone on its side. `md:`
-   means tablet or wider, `max-md:` means phone, and IsMobile reads the same rule. */
 @custom-variant md {
 	@media (width >= 48rem) and (not ((height <= 31.25rem) and (pointer: coarse))) {
 		@slot;
@@ -290,14 +288,13 @@
 	);
 }
 
-/* Fixed layers, lowest first: the desktop sidebar (z-10), the banner, sheets, then dialogs and floating content at
-   shadcn's z-50, then the Toaster. Bits portals join <body> when they mount, not when they open, so equal layers
-   would paint by mount history and a drawer mounted after a resize would cover the dialog it opens. */
-/* The screen under the pinned header. A matrix or grid needs it on a phone, where the page itself has no height. */
-@utility fill-phone-screen {
+@utility fill-below-header {
 	height: calc(100dvh - var(--header-height) - var(--safe-top) - var(--safe-bottom));
 }
 
+/* Fixed layers, lowest first: the desktop sidebar (z-10), the banner, sheets, then dialogs and floating content at
+   shadcn's z-50, then the Toaster. Bits portals join <body> when they mount, not when they open, so equal layers
+   would paint by mount history and a drawer mounted after a resize would cover the dialog it opens. */
 @utility z-banner {
 	z-index: 30;
 }
@@ -362,8 +359,7 @@
 		padding-left: var(--safe-left);
 	}
 
-	/* On a phone the app header is pinned over the document, so anchor and focus scrolling stop below it. */
-	html:has([data-slot='sidebar-inset']) {
+	html:has([data-pinned-header]) {
 		@variant max-md {
 			scroll-padding-top: calc(var(--header-height) + var(--safe-top));
 		}

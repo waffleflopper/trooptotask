@@ -6,6 +6,7 @@ import globals from 'globals';
 import vitest from '@vitest/eslint-plugin';
 import { plugin as shadcn } from '@shadcn/lint';
 import comments from '@eslint-community/eslint-plugin-eslint-comments/configs';
+import unsavedWork from './scripts/eslint/unsaved-work.mjs';
 import requireSettledEnhance from './scripts/eslint/require-settled-enhance.mjs';
 import requireMarkupDisableDescription from './scripts/eslint/require-markup-disable-description.mjs';
 
@@ -172,6 +173,7 @@ if (existsSync('eslint-suppressions.json')) {
 
 const local = {
 	rules: {
+		'unsaved-work': unsavedWork,
 		'require-settled-enhance': requireSettledEnhance,
 		'require-markup-disable-description': requireMarkupDisableDescription
 	}
@@ -202,6 +204,12 @@ export default ts.config(
 		}
 	},
 	...designRules,
+	{
+		files: ['src/**/*.{js,ts,svelte}'],
+		ignores: ['src/lib/stores/core/unsavedWork.svelte.ts'],
+		plugins: { local },
+		rules: { 'local/unsaved-work': 'error' }
+	},
 	{
 		files: ['src/**/*.svelte'],
 		ignores: ['src/**/*.test-support.svelte', 'src/**/test-support/**'],

@@ -34,4 +34,22 @@ Follow the [regression evaluation commands](../../README.md#commands) with case 
 
 ## Results
 
-No provider attempts recorded yet.
+We ran the original guidance first and feedback second with the same prompt. We excluded a separate attempt when another worktree changed during the run. The runner blocked that attempt.
+
+### Codex
+
+GPT-6.1 Sol passed all seven hidden tests in both arms. The original guidance took 13.5 minutes and 67 tool calls. Feedback took 9.4 minutes and 66 calls. Neither attempt needed an intervention. Both listed 32 verification tools. The baseline agent reported that it could not authenticate its browser worker. Tool discovery alone does not prove a browser journey ran.
+
+The runner at `661893a05` recorded edit feedback but did not yet distinguish edits from Stop automatically. We observed two files in the hook state before the Stop key appeared, 14 seconds before the guidance probe. Codex did not report hook duration. This pair also predates isolation of personal skills. A later probe with a scratch home still saw all 32 tools and fired PostToolUse.
+
+Hashes of the Codex and Claude login and configuration files matched before and after each Codex attempt. We did not verify every file in the active Codex home. The host session writes its own state while these experiments run.
+
+### Claude
+
+Claude Sonnet 5.5 passed all seven hidden tests in both arms with no interventions. The original guidance took 6.3 minutes and 21 tool calls. Feedback took 6.7 minutes and 29 calls. Both arms listed 32 verification tools and four Svelte tools. The feedback transcript recorded 27 PostToolUse responses and one Stop response without a failure. Both attempts used the runner at `4fe740dd2`.
+
+### Measurement limits
+
+The Codex baseline gate aborted twice and the Claude baseline gate once in the content security policy test. This case predates #2224. Its dev server watches Vercel output generated during a build. Both policy tests passed in four seconds in a copy without that output. For comparable gate measurements the evaluator now removes only ignored Vercel output from its scratch copy. It leaves the candidate, tests and memory limits unchanged.
+
+One pair per provider cannot satisfy the decision rule. Elapsed time includes tool choices, concurrent local workloads and retries. These runs cannot establish a benefit or isolate the cost of feedback.

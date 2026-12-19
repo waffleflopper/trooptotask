@@ -7,6 +7,7 @@
 	import { ADMIN_SECTIONS, isAdminSectionActive, type AdminSection } from '$features/platform-admin/sections';
 	import { BrandWordmark } from '$lib/components/patterns/brand-wordmark';
 	import * as Breadcrumb from '$lib/components/ui/breadcrumb';
+	import { themeStore } from '$lib/stores/theme.svelte';
 	import { cn } from '$lib/utils';
 	import { MediaQuery } from 'svelte/reactivity';
 
@@ -58,7 +59,8 @@
 	}
 </script>
 
-<svelte:window onkeydown={closeMenuOnEscape} />
+<!-- The dark phone header hides at lg, so a resize can change the browser bar color. -->
+<svelte:window onkeydown={closeMenuOnEscape} onresize={() => themeStore.applyToDocument()} />
 
 {#snippet nav()}
 	<nav aria-label="Platform admin">
@@ -115,7 +117,7 @@
 		{@render operator()}
 	</aside>
 
-	<header data-theme="dark" class="shrink-0 lg:hidden">
+	<header data-theme="dark" data-dark-top class="shrink-0 lg:hidden">
 		<div class="flex items-center gap-3 px-4 py-3.5">
 			<BrandWordmark variant="platform" />
 			<button

@@ -3,7 +3,7 @@
 	import { themeStore } from '$lib/stores/theme.svelte';
 	import { showSubGroups } from '$lib/stores/showSubGroups.svelte';
 	import { onMount } from 'svelte';
-	import { invalidate } from '$app/navigation';
+	import { afterNavigate, invalidate } from '$app/navigation';
 	import { deferToIdle } from '$lib/web/deferToIdle';
 	import { rememberViewerTimeZone, VIEWER_DAY_DEPENDENCY } from '$lib/utils/viewerTimeZone';
 	import { navigateWithoutRefreshOnSameUrlClick } from '$lib/utils/sameUrlLinkClick';
@@ -29,11 +29,14 @@
 			cancelIdle();
 		};
 	});
+
+	// A navigation can swap a dark-topped page for an app page, or back.
+	afterNavigate(() => themeStore.applyToDocument());
 </script>
 
 <svelte:body onclick={navigateWithoutRefreshOnSameUrlClick} />
 
-<div class="flex h-screen flex-col">
+<div class="flex h-dvh flex-col">
 	{@render children()}
 </div>
 <div class="contents" data-print-chrome>

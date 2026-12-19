@@ -11,6 +11,13 @@
 
 	let returnFocus: HTMLElement | null = null;
 
+	// 24px and 16px are Sonner's own offsets.
+	const offsetPastInsets = (offset: string) => ({
+		right: `calc(${offset} + var(--safe-right))`,
+		bottom: `calc(${offset} + var(--safe-bottom))`,
+		left: `calc(${offset} + var(--safe-left))`
+	});
+
 	function rememberReturnFocus(event: FocusEvent & { currentTarget: EventTarget & HTMLOListElement }) {
 		onfocusin?.(event);
 		const from = event.relatedTarget;
@@ -49,6 +56,8 @@
 <Sonner
 	theme={themeStore.current}
 	closeButton
+	offset={offsetPastInsets('24px')}
+	mobileOffset={offsetPastInsets('16px')}
 	onfocusin={rememberReturnFocus}
 	onfocusout={releaseFocusPause}
 	onclick={keepFocusOnDismiss}

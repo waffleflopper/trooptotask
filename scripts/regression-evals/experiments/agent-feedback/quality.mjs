@@ -400,6 +400,7 @@ async function candidateMeasures(runDir, record, wantGate, keep) {
 		if (copied.code !== 0) throw new Error(`could not copy the candidate: ${copied.stderr}`);
 		const baseline = (await git('rev-list', '--max-parents=0', 'HEAD')).stdout.split('\n')[0];
 		await git('add', '-A');
+		await git('clean', '-fdX', '--', '.vercel');
 		const diff = (
 			await git(
 				'diff',

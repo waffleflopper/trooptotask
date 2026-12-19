@@ -11,6 +11,9 @@ async function lint(code: string, filePath = 'src/features/personnel/editor.ts')
 }
 
 it.each([
+	"import { on } from 'svelte/events'; on(window, 'beforeunload', stop);",
+	"window['addEventListener']('beforeunload', stop);",
+	'window.addEventListener(`beforeunload`, stop);',
 	"addEventListener('beforeunload', stop);",
 	"window.addEventListener('beforeunload', stop);",
 	'window.onbeforeunload = stop;',

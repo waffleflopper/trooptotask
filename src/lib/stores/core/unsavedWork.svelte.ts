@@ -62,7 +62,10 @@ export function protectNavigation(editor: Editor) {
 		departures.set(navigation, editors);
 		navigation.cancel();
 		if (navigation.willUnload || !navigation.to) {
-			if (navigation.type === 'link') editor.onBlocked();
+			if (navigation.type === 'link') {
+				if (editor.read() === 'saving') editor.onSaving();
+				else editor.onBlocked();
+			}
 			return;
 		}
 		const { url } = navigation.to;

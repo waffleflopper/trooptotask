@@ -102,3 +102,12 @@ it('permits the saved destination once and keeps guarding after a failed redirec
 	expect(form.open).toBe(true);
 	vi.unstubAllGlobals();
 });
+
+it('explains an external departure during a save without asking to discard', () => {
+	const saving = vi.fn();
+	const prompt = vi.fn();
+	guardUnsavedWork(() => 'saving', prompt, saving);
+	expect(navigate({ willUnload: true })).toHaveBeenCalledOnce();
+	expect(saving).toHaveBeenCalledOnce();
+	expect(prompt).not.toHaveBeenCalled();
+});

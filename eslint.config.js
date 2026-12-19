@@ -55,7 +55,20 @@ const stripeAllowed = [
 	'src/lib/components/patterns/readiness-items/**'
 ];
 
+const screenHeight = '(^|[\\s:!])((min|max)-)?h-screen!?($|\\s)';
+const screenHeightMessage = 'Use h-dvh, min-h-dvh or max-h-dvh. 100vh runs under mobile browser toolbars.';
+const screenHeightSyntax = [
+	{ selector: `Literal[value=/${screenHeight}/]`, message: screenHeightMessage },
+	{ selector: `TemplateElement[value.raw=/${screenHeight}/]`, message: screenHeightMessage },
+	{ selector: `SvelteLiteral[value=/${screenHeight}/]`, message: screenHeightMessage },
+	{
+		selector: "SvelteDirective[kind='Class'] SvelteName[name=/(^|:)!?((min|max)-)?h-screen!?$/]",
+		message: screenHeightMessage
+	}
+];
+
 const restrictedSyntax = [
+	...screenHeightSyntax,
 	{
 		selector:
 			"CallExpression[callee.object.name='Object'][callee.property.name='assign'][arguments.0.type='NewExpression'][arguments.0.callee.name='Error'] > ObjectExpression > Property[key.name='status']",
@@ -152,7 +165,9 @@ export const designRules = [
 			// Grid templates, calc() and var() expressions only. Whole-pixel and rem values use scale classes.
 			'shadcn/no-arbitrary-values': ['error', { allow: ['grid-cols-*', 'grid-rows-*', '*calc(*', '*var(*'] }],
 			'shadcn/no-inline-styles': 'error',
-			'shadcn/require-static-classes': 'error'
+			'shadcn/require-static-classes': 'error',
+			// eslint.config.js repeats these in restrictedSyntax, because its later blocks replace this rule's options.
+			'no-restricted-syntax': ['error', ...screenHeightSyntax]
 		}
 	},
 	{

@@ -76,10 +76,10 @@
 			class={cn(
 				'app-shell-sidebar-container fixed z-10 hidden w-(--sidebar-width) transition-[inset-inline-start,inset-inline-end,width] duration-125 ease-out md:flex',
 				side === 'left'
-					? 'start-0 group-data-[collapsible=offcanvas]:start-[calc(var(--sidebar-width)*-1)]'
-					: 'end-0 group-data-[collapsible=offcanvas]:end-[calc(var(--sidebar-width)*-1)]',
+					? 'start-(--safe-left) group-data-[collapsible=offcanvas]:start-[calc(var(--sidebar-width)*-1)]'
+					: 'end-(--safe-right) group-data-[collapsible=offcanvas]:end-[calc(var(--sidebar-width)*-1)]',
 				variant === 'floating' || variant === 'inset'
-					? 'p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]'
+					? 'p-2 pb-[calc(--spacing(2)+var(--safe-bottom))] group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]'
 					: 'group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-e group-data-[side=right]:border-s',
 				className
 			)}

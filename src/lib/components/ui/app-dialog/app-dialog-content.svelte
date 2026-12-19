@@ -57,11 +57,11 @@
 		interactOutsideBehavior={dialog.closeBlocked ? 'ignore' : 'close'}
 		restoreScrollDelay={0}
 		class={cn(
-			'max-h-[min(42rem,calc(100dvh-2rem))] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-w-lg',
+			'max-h-[min(42rem,calc(100dvh-2rem-2*max(var(--safe-top),var(--safe-bottom))))] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-w-lg',
 			size === 'wide' && 'sm:max-w-3xl',
 			size === 'fullscreen' && 'h-[calc(100dvh-2rem)] sm:max-w-5xl',
 			narrow === 'sheet' &&
-				'max-sm:inset-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:ring-0',
+				'max-sm:inset-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:ring-0 max-sm:[&_[data-slot=app-dialog-footer]]:pb-[calc(--spacing(3.5)+var(--safe-bottom))]',
 			dialog.tone === 'destructive' && 'border-t-4 border-t-destructive',
 			className
 		)}

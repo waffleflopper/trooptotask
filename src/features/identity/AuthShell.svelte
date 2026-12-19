@@ -72,10 +72,11 @@
 </script>
 
 <div
-	class="min-h-dvh bg-background text-foreground lg:grid lg:grid-cols-[minmax(0,min(600px,42vw))_minmax(0,1fr)] lg:grid-rows-[1fr_auto]"
+	class="min-h-dvh bg-background pb-safe text-foreground max-lg:shrink-0 lg:grid lg:grid-cols-[minmax(0,min(600px,42vw))_minmax(0,1fr)] lg:grid-rows-[1fr_auto]"
 >
 	<header
 		data-theme="dark"
+		data-dark-top
 		class="flex flex-col px-6 pt-6 pb-10 sm:px-10 lg:col-start-1 lg:row-start-1 lg:border-r lg:border-border lg:px-12 lg:pt-10 lg:pb-10 xl:px-16"
 	>
 		<div class="flex items-center justify-between gap-4">

@@ -68,6 +68,34 @@ describe('design rules', () => {
 		expect(await lintErrors(code, component)).toEqual([]);
 	});
 
+	it.each([
+		['h-screen', '<div class="h-screen"></div>'],
+		['min-h-screen', '<div class="flex min-h-screen"></div>'],
+		[
+			'max-h-screen in a script string',
+			`<script lang="ts">\nconst height = 'max-h-screen';\n</script>\n<div class={height}></div>`
+		],
+		['md:h-screen', '<div class="md:h-screen"></div>'],
+		[
+			'a class directive',
+			`<script lang="ts">\nlet { tall }: { tall: boolean } = $props();\n</script>\n<div class:md:h-screen={tall}></div>`
+		],
+		['an important class directive', '<div class:!h-screen={true}></div>'],
+		['an important class directive with a variant', '<div class:md:!h-screen={true}></div>'],
+		[
+			'an explained disable',
+			`<!-- eslint-disable-next-line no-restricted-syntax -- full height -->\n<div class="h-screen"></div>`
+		]
+	])('rejects %s', async (_, code) => {
+		expect(await lintErrors(code, component)).toContain('no-restricted-syntax');
+	});
+
+	it('accepts h-dvh and a class that only starts like h-screen', async () => {
+		expect(await lintErrors('<div class="h-dvh min-h-dvh h-screenshot"></div>', component)).not.toContain(
+			'no-restricted-syntax'
+		);
+	});
+
 	it('keeps explained disables for unrelated rules', async () => {
 		const code = `<script lang="ts">\nlet { html }: { html: string } = $props();\n</script>\n<!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitized server HTML -->\n<p class="text-sm">{@html html}</p>\n`;
 		expect(await lintErrors(code, component)).toEqual([]);

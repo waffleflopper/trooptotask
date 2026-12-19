@@ -495,7 +495,7 @@
 <Tooltip.Provider>
 	<a
 		href="#main-content"
-		class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:shadow-md"
+		class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-[calc(--spacing(4)+var(--safe-left))] focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:shadow-md"
 		>Skip to main content</a
 	>
 	{#if navigationProgressVisible}
@@ -702,7 +702,7 @@
 
 		<Sidebar.Inset class="overflow-hidden">
 			<header
-				class="sticky top-0 z-10 flex h-14 min-w-0 shrink-0 items-center gap-2 border-b bg-background px-4"
+				class="sticky top-0 z-10 flex h-(--header-height) min-w-0 shrink-0 items-center gap-2 border-b bg-background px-4"
 				data-print-chrome
 			>
 				<Sidebar.Trigger />

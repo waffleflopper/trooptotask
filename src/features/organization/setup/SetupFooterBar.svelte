@@ -17,7 +17,7 @@
 
 <div
 	{@attach publishHeight}
-	class="sticky bottom-0 isolate z-10 mt-auto grid gap-2 py-3 [--setup-scroll-margin:calc(0px)] before:absolute before:inset-y-0 before:-inset-x-[calc(100vmax)] before:-z-10 before:border-t before:border-border before:bg-background sm:py-3.5"
+	class="sticky bottom-0 isolate z-10 mt-auto grid gap-2 pt-3 pb-[calc(--spacing(3)+var(--safe-bottom))] [--setup-scroll-margin:calc(0px)] before:absolute before:inset-y-0 before:-inset-x-[calc(100vmax)] before:-z-10 before:border-t before:border-border before:bg-background sm:pt-3.5 sm:pb-[calc(--spacing(3.5)+var(--safe-bottom))]"
 >
 	{#if error}
 		<p role="alert" class="text-sm leading-5 text-destructive-text">Couldn't save. {error}</p>

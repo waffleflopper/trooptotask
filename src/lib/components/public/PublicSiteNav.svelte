@@ -23,7 +23,7 @@
 		'no-underline transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring max-sm:tracking-widest';
 </script>
 
-<nav aria-label="Primary" data-theme="dark" class="sticky top-0 z-100">
+<nav aria-label="Primary" data-theme="dark" data-dark-top class="sticky top-0 z-100">
 	<div class={pageGutter}>
 		<div class="flex h-20 items-center justify-between gap-4 border-b border-border sm:gap-6">
 			<div class="flex items-center gap-14">

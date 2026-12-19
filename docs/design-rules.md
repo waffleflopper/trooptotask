@@ -17,8 +17,6 @@ Every PR that changes a screen carries before and after screenshots.
 
 ## Type
 
-These are targets. The type scale lands in a later PR, so a size that still passes lint today may fail after it.
-
 - Four app sizes by role. `text-xs` (12px) for meta such as captions, timestamps and badges. `text-sm` (14px) for body, helper text, controls and table cells. `text-xl` (20px) for titles of panels, sheets, cards and sections. `text-3xl` (30px) for page headings and headline stats.
 - No other Tailwind text size. No micro size. Text that was 9px or 10px moves to `text-xs`, and a grid that overflows gets truncation or an abbreviation.
 - `text-base` (16px) stays only inside inputs in `src/lib/components/ui` so iOS does not zoom.
@@ -28,9 +26,7 @@ These are targets. The type scale lands in a later PR, so a size that still pass
 
 ## Components
 
-All of these are targets, each landing in a later PR.
-
-- Button variants are `default`, `accent`, `outline`, `ghost`, `destructive` and `link`. `accent` (amber) is the single main call to action on app, public and auth pages. No `secondary`, `ghost-destructive` or `destructive-solid`.
+- Button variants are `default`, `accent`, `outline`, `ghost`, `destructive`, `link` and `cell`. `cell` is the bare button that fills a grid or table cell. `accent` (amber) is the single main call to action on app, public and auth pages. No `secondary`, `ghost-destructive` or `destructive-solid`.
 - Button sizes are `sm`, `default`, `lg`, `icon-sm`, `icon` and `none`. No `xs`, `icon-xs`, `icon-lg`, compact, inline or brand sizes.
 - Dialogs and sheets share one header, body and footer look with 20px titles. The help drawer is a standard light sheet.
 - Tables use one standard cell padding plus `density="compact"`. No per-table padding.
@@ -57,7 +53,7 @@ Still allowed outside `src/lib/components/ui`:
 
 ## Dark surfaces
 
-Dark areas are dark-theme islands. The dark tokens apply to any element marked dark, and standard components inside it inherit them. Do not create `chrome-*` variants or hand-pick dark colors. Dark stays on the sidebar, top bar, bulk action bar, public pages and auth pages. This lands in a later PR.
+Dark areas are dark-theme islands. The dark tokens apply to any element marked dark, and standard components inside it inherit them. Do not create `chrome-*` variants or hand-pick dark colors. Dark stays on the sidebar, top bar, bulk action bar, public pages and auth pages.
 
 ## Approved exceptions
 

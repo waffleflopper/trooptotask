@@ -400,6 +400,7 @@ async function candidateMeasures(runDir, record, wantGate, keep) {
 		if (copied.code !== 0) throw new Error(`could not copy the candidate: ${copied.stderr}`);
 		const baseline = (await git('rev-list', '--max-parents=0', 'HEAD')).stdout.split('\n')[0];
 		await git('add', '-A');
+		await git('clean', '-fdX', '--', '.vercel');
 		const diff = (
 			await git(
 				'diff',
@@ -577,12 +578,14 @@ export default [
 				})()
 			: null;
 
-		// The gate calls other scripts, so any changed script could change what it runs.
 		const scripts = (text) => JSON.stringify(JSON.parse(text).scripts ?? {});
 		const baselineScripts = scripts((await git('show', `${baseline}:package.json`)).stdout);
 		const finalScripts = scripts(readFileSync(path.join(scratch, 'package.json'), 'utf8'));
-		if (wantGate && baselineScripts !== finalScripts)
-			out.gate = { unavailable: 'the candidate changed scripts in package.json. Judge the gate by hand.' };
+		if (wantGate && (baselineScripts !== finalScripts || outside.some((file) => file.startsWith('scripts/'))))
+			out.gate = {
+				unavailable:
+					'The candidate changed package scripts or files under scripts/. Inspect the gate before trusting it.'
+			};
 		else if (wantGate) {
 			const started = performance.now();
 			const gate = await run('npm', ['run', 'gate'], { cwd: scratch, timeout: 40 * 60 * 1000 });

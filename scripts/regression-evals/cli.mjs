@@ -2,10 +2,29 @@
 import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import * as fs from 'node:fs/promises';
+import { watch, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual, parseArgs, promisify } from 'node:util';
+import {
+	claudeEnvironmentArgs,
+	claudeHookEvents,
+	codexHookFeedback,
+	codexSessionLines,
+	environmentSummary,
+	judge,
+	judgeAttempt,
+	openClaudeHome,
+	openCodexHome,
+	probeClaude,
+	probeCodex,
+	projectConfig,
+	requirements,
+	scoreBlock,
+	workerSessions,
+	stopLiveProviders
+} from './provider-session.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repository = await fs.realpath(path.resolve(here, '../..'));
@@ -27,9 +46,14 @@ list                  Every case with its status and checks
 prepare CASE [--variant NAME] [--experiment NAME --arm ARM]
                       Make an isolated pre-fix candidate checkout and print the handoff for Claude or Codex.
                       An experiment arm applies that arm's guidance patch before the Baseline commit
-attempt RUN --provider claude|codex
-                      Run the provider on a run prepared with --experiment, using the experiment's model,
-                      effort and time limit, then ask it to quote the guidance it loaded. Starts a provider
+probe RUN --provider claude|codex [--withhold-trust]
+                      Start the provider briefly in the run's candidate and record which hooks and MCP servers it
+                      loaded. Blocked when the arm needs one that did not load. --withhold-trust skips Codex's
+                      project trust, to show a run that must block
+attempt RUN --provider claude|codex [--withhold-trust]
+                      Probe, then run the provider on a run prepared with --experiment, using the experiment's
+                      model, effort and time limit, then ask it to quote the guidance it loaded. Starts a provider.
+                      An arm that needs a hook or server that did not load is blocked and never scored
 compare EXPERIMENT    Every run of the experiment with its arm, attempt measures and latest score
 score RUN [--provider claude|codex|none] [--tool-version TEXT] [--intervention TEXT]... [--live --worker 1|2]
                       Replay the candidate's src/ into a fresh checkout and run the hidden checks
@@ -183,6 +207,8 @@ async function baselineRepository(base, dir, patch) {
 			throw new Blocked(`${path.basename(patch)} does not apply to ${base}: ${error.stderr || error.message}`);
 		});
 	await syntheticGit(dir, ['init', '--quiet', '--template=', '--initial-branch=main']);
+	await syntheticGit(dir, ['config', '--local', 'user.name', syntheticGitEnv.GIT_AUTHOR_NAME]);
+	await syntheticGit(dir, ['config', '--local', 'user.email', syntheticGitEnv.GIT_AUTHOR_EMAIL]);
 	await syntheticGit(dir, ['add', '--all', '--force']);
 	await syntheticGit(dir, ['commit', '--quiet', '--message', 'Baseline']);
 	const dotenv = Object.entries(ciPublicEnv).map(([key, value]) => `${key}=${value}\n`);
@@ -198,7 +224,7 @@ async function toolVersions() {
 	};
 }
 
-async function readExperiment(name) {
+async function experimentSpec(name) {
 	if (!name || !/^[\w-]+$/.test(name)) throw new Blocked('Name an experiment directory in experiments/.');
 	const dir = path.join(experimentsDir, name);
 	const value = await readJSON(path.join(dir, 'experiment.json')).catch((error) => {
@@ -206,6 +232,14 @@ async function readExperiment(name) {
 	});
 	if (value.id !== name) throw new Blocked(`experiments/${name}/experiment.json has id ${value.id}.`);
 	return { ...value, dir };
+}
+
+async function readExperiment(name) {
+	const spec = await experimentSpec(name);
+	if (!spec.protocol) return spec;
+	const protocol = await experimentSpec(spec.protocol);
+	if (protocol.protocol) throw new Blocked('Choose an experiment that defines its own arms.');
+	return { ...protocol, id: spec.id, case: spec.case };
 }
 
 async function guidanceArm(id, values) {
@@ -244,10 +278,6 @@ async function guidanceRecord(candidate, arm) {
 	const files = {};
 	for (const file of new Set(['AGENTS.md', 'CLAUDE.md', ...(arm?.paths ?? [])]))
 		files[file] = await fs.readFile(path.join(candidate, file)).then(sha256, () => null);
-	// The provider's git sees the user's global config, so ask with its environment.
-	const hooksPath = await run('git', ['-C', candidate, 'config', '--get', 'core.hooksPath'], {
-		env: providerEnv()
-	}).catch(() => '');
 	return {
 		guidance: {
 			experiment: arm?.experiment ?? null,
@@ -257,7 +287,6 @@ async function guidanceRecord(candidate, arm) {
 			files
 		},
 		activeChecks: {
-			gitHooksPath: hooksPath.trim() || null,
 			hookFiles: (
 				await Promise.all(hookFiles.map(async (file) => ((await exists(path.join(candidate, file))) ? file : null)))
 			).filter(Boolean)
@@ -291,10 +320,13 @@ async function prepare(id, values) {
 			promptVariant: variant ?? 'default',
 			promptSha256: sha256(prompt),
 			...(await guidanceRecord(candidate, arm)),
+			// What the arm needs the provider to load. A later edit or a missing file cannot lower it.
+			expected: await projectConfig(candidate),
 			created: new Date().toISOString(),
 			toolVersions: await toolVersions(),
 			candidate,
 			modules,
+			probes: [],
 			attempts: [],
 			scores: []
 		});
@@ -313,19 +345,11 @@ async function prepare(id, values) {
 	};
 }
 
-const sessionVariable = /^(CLAUDE|T3CODE|AI_AGENT|CODEX|npm_|INIT_CWD$)/;
-const providerEnv = () =>
-	Object.fromEntries(
-		Object.entries(process.env).filter(
-			([key]) => ['CLAUDE_CONFIG_DIR', 'CODEX_HOME'].includes(key) || !sessionVariable.test(key)
-		)
-	);
-
 const providers = {
 	claude: {
-		attempt: ({ model, effort }, prompt, session) => [
+		attempt: ({ model, effort }, prompt, session, { mcpConfig, servers }) => [
 			...['-p', prompt, '--model', model, '--effort', effort, '--session-id', session],
-			...['--setting-sources', 'project', '--strict-mcp-config', '--dangerously-skip-permissions'],
+			...claudeEnvironmentArgs(mcpConfig, servers),
 			...['--output-format', 'stream-json', '--verbose', '--include-hook-events']
 		],
 		probe: ({ model, effort }, prompt, session) => [
@@ -335,17 +359,17 @@ const providers = {
 	},
 	codex: {
 		attempt: ({ model, effort }, prompt) => [
-			...['exec', '--json', '--ignore-user-config', '-m', model, '-c', `model_reasoning_effort=${effort}`],
-			...['--dangerously-bypass-approvals-and-sandbox', prompt]
+			...['exec', '--json', '-m', model, '-c', `model_reasoning_effort=${effort}`],
+			...['-s', 'workspace-write', '-c', 'approval_policy=never', prompt]
 		],
 		probe: ({ model, effort }, prompt, session) => [
-			...['exec', 'resume', '--json', '--ignore-user-config', '-m', model, '-c', `model_reasoning_effort=${effort}`],
+			...['exec', 'resume', '--json', '-m', model, '-c', `model_reasoning_effort=${effort}`],
 			...['-c', 'sandbox_mode=read-only', '-c', 'approval_policy=never', session, prompt]
 		]
 	}
 };
 
-async function streamProvider(command, args, cwd, files, minutes) {
+async function streamProvider(command, args, cwd, files, minutes, env) {
 	const transcript = await fs.open(files.transcript, 'a', 0o600);
 	const stderr = await fs.open(files.stderr, 'a', 0o600);
 	const started = Date.now();
@@ -353,7 +377,7 @@ async function streamProvider(command, args, cwd, files, minutes) {
 		return await new Promise((resolve, reject) => {
 			const child = spawn(command, args, {
 				cwd,
-				env: providerEnv(),
+				env,
 				detached: true,
 				stdio: ['ignore', 'pipe', stderr.fd]
 			});
@@ -663,20 +687,178 @@ async function lockRun(runDir) {
 	return lock;
 }
 
-async function attempt(runId, values) {
+async function experimentRun(command, runId, values) {
 	if (!runId || path.basename(runId) !== runId) throw new Blocked('Name a run id that prepare printed.');
 	const runDir = path.join(runsDir, runId);
 	const recordFile = path.join(runDir, 'record.json');
 	const record = await readJSON(recordFile).catch(() => {
 		throw new Blocked(`No run ${runId}. Run prepare first.`);
 	});
-	if (!record.guidance?.experiment) throw new Blocked('attempt runs only on a run prepared with --experiment.');
-	if (record.attempts?.length) throw new Blocked(`Run ${runId} already has an attempt. Prepare a new run.`);
+	if (!record.guidance?.experiment) throw new Blocked(`${command} runs only on a run prepared with --experiment.`);
 	const experiment = await readExperiment(record.guidance.experiment);
 	const provider = values.provider;
 	if (!Object.hasOwn(providers, provider ?? '')) throw new Blocked('--provider takes claude or codex.');
 	const settings = experiment.providers?.[provider];
 	if (!settings) throw new Blocked(`Experiment ${experiment.id} sets no ${provider} model.`);
+	if (values['withhold-trust'] && provider !== 'codex') throw new Blocked('--withhold-trust applies to codex.');
+	return {
+		runId,
+		runDir,
+		recordFile,
+		record,
+		experiment,
+		provider,
+		settings,
+		withholdTrust: Boolean(values['withhold-trust'])
+	};
+}
+
+// Starts the provider briefly in the candidate and records what it loaded, and whether the arm's hooks and MCP servers
+// were among it. An arm whose hook or server did not load never reaches the agent, so its attempt is invalid.
+async function probeEnvironment({ runDir, recordFile, record, provider, settings, home }) {
+	const candidate = path.join(runDir, 'candidate');
+	if (!record.expected)
+		throw new Blocked(`Run ${record.run} was prepared before runs recorded what their arm needs. Prepare a new run.`);
+	const required = requirements(provider, record.expected);
+	let n = 1;
+	while (await exists(path.join(runDir, `environment-${n}`))) n++;
+	const id = `environment-${n}`;
+	const directory = path.join(runDir, id);
+	await fs.mkdir(directory);
+	let result;
+	let isolation;
+	if (provider === 'claude') {
+		const mcpConfig = path.join(directory, 'claude-mcp.json');
+		await writeJSON(mcpConfig, { mcpServers: record.expected.mcp.claude });
+		result = await probeClaude({ home, candidate, settings, mcpConfig, required });
+		isolation = {
+			settingSources: 'project',
+			mcpConfig,
+			servers: required.mcp,
+			claudeHome: home.dir,
+			login: 'subscription login copied for the run and removed after it',
+			permissions: 'acceptEdits, Claude sandbox, prompts denied',
+			userMcpServers: false
+		};
+	} else {
+		result = await probeCodex({ home, candidate, settings, required });
+		isolation = {
+			codexHome: home.dir,
+			userConfig: 'not read',
+			login: 'ChatGPT login copied for the run and removed after it',
+			permissions: 'workspace-write sandbox, approval never',
+			projectTrust: home.withholdTrust ? 'withheld' : 'trusted'
+		};
+	}
+	const hooksPath = await run('git', ['-C', candidate, 'config', '--get', 'core.hooksPath'], {
+		env: home.env
+	}).catch(() => '');
+	isolation.gitHooksPath = hooksPath.trim() || null;
+	const log = path.join(directory, 'probe.jsonl');
+	await fs.writeFile(log, result.log.map((entry) => JSON.stringify(entry)).join('\n') + '\n', { mode: 0o600 });
+	const entry = {
+		id,
+		time: new Date().toISOString(),
+		provider,
+		model: settings.model,
+		required,
+		observed: result.observed,
+		invalid: judge(required, result.observed),
+		isolation,
+		log
+	};
+	const latest = await readJSON(recordFile);
+	latest.probes = [...(latest.probes ?? []), entry];
+	await writeJSON(recordFile, latest);
+	return entry;
+}
+
+// A signal outside the provider stream would end the process before cleanup, so hold it until the next step.
+function holdSignals() {
+	const held = { signal: null };
+	const hold = (signal) => {
+		held.signal ??= signal;
+		stopLiveProviders();
+	};
+	for (const signal of cancelSignals) process.on(signal, hold);
+	return {
+		held,
+		release: () => {
+			for (const signal of cancelSignals) process.removeListener(signal, hold);
+		}
+	};
+}
+
+async function probe(runId, values) {
+	const { runDir, recordFile, record, experiment, provider, settings, withholdTrust } = await experimentRun(
+		'probe',
+		runId,
+		values
+	);
+	const lock = await lockRun(runDir);
+	const { held, release } = holdSignals();
+	let home = null;
+	try {
+		const candidate = path.join(runDir, 'candidate');
+		home =
+			provider === 'codex'
+				? await openCodexHome(runDir, candidate, { withholdTrust })
+				: await openClaudeHome(runDir, { minutes: experiment.minutes });
+		const entry = await probeEnvironment({ runDir, recordFile, record, provider, settings, home });
+		if (held.signal) throw new Cancelled(held.signal);
+		return {
+			status: entry.invalid.length ? 'BLOCKED' : 'PASS',
+			...(entry.invalid.length
+				? { message: `The arm needs more than the provider loaded: ${entry.invalid.join(' ')}` }
+				: {}),
+			run: runId,
+			probe: entry
+		};
+	} finally {
+		release();
+		await home?.close();
+		await fs.rm(lock, { recursive: true, force: true });
+	}
+}
+
+// Both hooks write the same file. Only an edit can change it before the first Stop key is committed.
+function observeHookState(candidate) {
+	const dir = path.join(candidate, '.git');
+	const name = 'agent-hook-state.json';
+	function read() {
+		try {
+			return JSON.parse(readFileSync(path.join(dir, name), 'utf8'));
+		} catch {
+			return null;
+		}
+	}
+	const before = read();
+	let editState = false;
+	const watcher = watch(dir, (_, file) => {
+		if (file !== name) return;
+		const state = read();
+		if (
+			state &&
+			(state.stopKey ?? null) === (before?.stopKey ?? null) &&
+			!isDeepStrictEqual(state.files, before?.files)
+		)
+			editState = true;
+	});
+	watcher.on('error', () => watcher.close());
+	return () => {
+		watcher.close();
+		const key = read()?.stopKey;
+		return { editState, stopKeyChanged: Boolean(key && key !== before?.stopKey) };
+	};
+}
+
+async function attempt(runId, values, before) {
+	const { runDir, recordFile, record, experiment, provider, settings, withholdTrust } = await experimentRun(
+		'attempt',
+		runId,
+		values
+	);
+	if (record.attempts?.length) throw new Blocked(`Run ${runId} already has an attempt. Prepare a new run.`);
 	const spec = await readReadyCase(record.case);
 	const candidate = path.join(runDir, 'candidate');
 	const toolVersion = await providerVersion(provider);
@@ -693,39 +875,60 @@ async function attempt(runId, values) {
 	};
 	const lock = await lockRun(runDir);
 	const started = new Date().toISOString();
-	// A signal outside the provider stream would end the process before cleanup, so hold it until the next step.
-	let interrupted = null;
-	const hold = (signal) => (interrupted ??= signal);
-	for (const signal of cancelSignals) process.on(signal, hold);
+	const { held, release } = holdSignals();
+	let home = null;
+	let providerStarted = false;
 	try {
+		home =
+			provider === 'codex'
+				? await openCodexHome(runDir, candidate, { withholdTrust })
+				: await openClaudeHome(runDir, { minutes: experiment.minutes });
+		const environment = await probeEnvironment({ runDir, recordFile, record, provider, settings, home });
+		if (held.signal) throw new Cancelled(held.signal);
+		if (environment.invalid.length)
+			return {
+				status: 'BLOCKED',
+				message: `The attempt did not start, because the arm needs more than the provider loaded: ${environment.invalid.join(' ')} Fix that, or prepare a new run. A run that never started is not scored.`,
+				run: runId,
+				probe: environment
+			};
 		await fs.mkdir(directory).catch(() => {
 			throw new Blocked(`Run ${runId} has an unfinished attempt in ${directory}. Prepare a new run.`);
 		});
 		const claudeSession = randomUUID();
+		const finishHooks = provider === 'codex' && environment.required.hooks.length ? observeHookState(candidate) : null;
+		let hookState;
+		providerStarted = true;
 		const result = await streamProvider(
 			provider,
-			providers[provider].attempt(settings, prompt, claudeSession),
+			providers[provider].attempt(settings, prompt, claudeSession, environment.isolation),
 			candidate,
 			files('transcript'),
-			experiment.minutes
-		);
-		const parsed = stepsOf(provider, await readTranscript(files('transcript').transcript));
+			experiment.minutes,
+			home.env
+		).finally(() => {
+			hookState = finishHooks?.();
+		});
+		const lines = await readTranscript(files('transcript').transcript);
+		const parsed = stepsOf(provider, lines);
 		const session = provider === 'claude' ? claudeSession : parsed.session;
+		const codexLines = provider === 'codex' ? await codexSessionLines(home.dir, session).catch(() => null) : null;
 		const workerFailures = await stopWorkerSessions(candidate);
-		if (interrupted) throw new Cancelled(interrupted);
+		if (held.signal) throw new Cancelled(held.signal);
 		const [root] = (await syntheticGit(candidate, ['rev-list', '--max-parents=0', 'HEAD'])).split('\n');
 		const baseline = await syntheticGit(candidate, ['show', `${root}:${experiment.probe.file}`]);
 		const expected = baseline.split('\n').find((line) => line.startsWith(experiment.probe.line)) ?? null;
 		let reply = '';
 		let probeTools = 0;
-		if (interrupted) throw new Cancelled(interrupted);
+		if (held.signal) throw new Cancelled(held.signal);
 		if (session) {
 			await streamProvider(
 				provider,
 				providers[provider].probe(settings, experiment.probe.prompt, session),
 				candidate,
 				files('probe'),
-				5
+				5,
+				home.env
 			);
 			const events = (await readTranscript(files('probe').transcript)).map(({ event }) => event);
 			reply =
@@ -738,6 +941,28 @@ async function attempt(runId, values) {
 			).steps.length;
 		}
 		const loaded = Boolean(expected && reply && !probeTools && normalize(reply).includes(normalize(expected)));
+		const closed = await home.close();
+		const hookEvidence =
+			provider === 'claude'
+				? { source: 'hook events in the transcript', events: claudeHookEvents(lines.map(({ event }) => event)) }
+				: {
+						source: 'session file, feedback a hook returned, and the hook state the project keeps in .git',
+						...codexHookFeedback(codexLines ?? []),
+						unreadable: !codexLines,
+						...hookState
+					};
+		const invalid = judgeAttempt({
+			provider,
+			required: environment.required,
+			timedOut: result.timedOut,
+			code: result.code,
+			evidence: hookEvidence,
+			guidanceLoaded: loaded
+		});
+		if (!isDeepStrictEqual(before, await checkoutState()))
+			invalid.push(
+				'The source checkout, worktrees or stashes changed during the attempt. Prepare a fresh run in an isolated clone.'
+			);
 		const entry = {
 			id: 'attempt-1',
 			provider,
@@ -755,16 +980,28 @@ async function attempt(runId, values) {
 			usage: parsed.usage,
 			measures: measure(parsed.steps, spec.replay?.recipes ?? []),
 			workerCleanup: workerFailures,
+			environment: {
+				probe: environment.id,
+				required: environment.required,
+				isolation: { ...environment.isolation, ...closed },
+				hookEvidence
+			},
+			...(invalid.length ? { invalid } : {}),
 			transcript: files('transcript').transcript
 		};
-		if (interrupted) throw new Cancelled(interrupted);
+		if (held.signal) throw new Cancelled(held.signal);
 		await settled(entry);
+		if (invalid.length)
+			return {
+				status: 'BLOCKED',
+				message: `The attempt ran, but it is invalid and will not be scored: ${invalid.join(' ')}`,
+				run: runId,
+				attempt: entry
+			};
 		const problems = [
 			result.timedOut && `stopped at the ${experiment.minutes} minute limit`,
-			!result.timedOut && result.code !== 0 && `the provider exited ${result.code ?? result.signal}`,
-			!loaded && 'the guidance probe did not quote the expected line without tools',
 			workerFailures.length && 'a verification worker would not stop',
-			interrupted && `${interrupted} arrived while the attempt was being recorded`
+			held.signal && `${held.signal} arrived while the attempt was being recorded`
 		].filter(Boolean);
 		return {
 			status: problems.length ? 'BLOCKED' : 'PASS',
@@ -775,7 +1012,7 @@ async function attempt(runId, values) {
 			attempt: entry
 		};
 	} catch (error) {
-		if (error instanceof Cancelled)
+		if (error instanceof Cancelled && providerStarted)
 			await settled({
 				id: 'attempt-1',
 				provider,
@@ -784,12 +1021,14 @@ async function attempt(runId, values) {
 				effort: settings.effort,
 				started,
 				cancelled: error.signal,
+				invalid: [`${error.signal} stopped the attempt before it finished.`],
 				workerCleanup: await stopWorkerSessions(candidate),
 				transcript: files('transcript').transcript
 			});
 		throw error;
 	} finally {
-		for (const signal of cancelSignals) process.removeListener(signal, hold);
+		release();
+		await home?.close();
 		await fs.rm(lock, { recursive: true, force: true });
 	}
 }
@@ -803,6 +1042,8 @@ async function compare(name) {
 		if (record?.guidance?.experiment !== experiment.id) continue;
 		const tried = record.attempts?.at(-1);
 		const scored = record.scores.at(-1);
+		const probed =
+			record.probes?.find((entry) => entry.id === tried?.environment?.probe) ?? record.probes?.at(-1) ?? null;
 		const measures = tried
 			? measure(stepsOf(tried.provider, await readTranscript(tried.transcript)).steps, recipes)
 			: null;
@@ -810,7 +1051,7 @@ async function compare(name) {
 			run: record.run,
 			created: record.created,
 			arm: record.guidance.arm,
-			provider: tried?.provider ?? scored?.provider ?? null,
+			provider: tried?.provider ?? scored?.provider ?? probed?.provider ?? null,
 			attempt: tried
 				? {
 						elapsedMinutes: tried.elapsedMinutes,
@@ -826,7 +1067,10 @@ async function compare(name) {
 						networkLookups: measures.networkLookups.length
 					}
 				: null,
-			outcome: scored?.outcome ?? 'unscored',
+			environment: environmentSummary(probed),
+			hookEvidence: tried?.environment?.hookEvidence ?? null,
+			outcome:
+				tried?.invalid?.length || (!tried && probed?.invalid.length) ? 'invalid' : (scored?.outcome ?? 'unscored'),
 			interventions: scored?.interventions ?? [],
 			checks: (scored?.checks ?? []).map(
 				(check) => `${check.id}: ${check.outcome} ${check.passed ?? 0}/${check.matched ?? 0}`
@@ -932,14 +1176,7 @@ async function vitestCheck(check, checkout, evidence, env) {
 }
 
 async function stopWorkerSessions(checkout, workers = ['1', '2']) {
-	const sessions = path.join(
-		homedir(),
-		'.local/state/trooptotask-verification',
-		createHash('sha256')
-			.update(await fs.realpath(checkout))
-			.digest('hex')
-			.slice(0, 16)
-	);
+	const sessions = await workerSessions(checkout);
 	const failures = [];
 	for (const worker of workers) {
 		const session = path.join(sessions, `worker-${worker}`);
@@ -1094,7 +1331,9 @@ async function score(runId, values) {
 	});
 	const spec = await readReadyCase(record.case);
 	if (spec.base !== record.base) throw new Blocked('The case base changed after this run was prepared.');
-	const provider = values.provider ?? 'none';
+	const provider = values.provider ?? record.attempts?.at(-1)?.provider ?? 'none';
+	const reason = scoreBlock(record, provider);
+	if (reason) throw new Blocked(`Run ${runId} cannot be scored: ${reason}`);
 	if (!['claude', 'codex', 'none'].includes(provider)) throw new Blocked('--provider takes claude, codex or none.');
 	const worker = liveWorker(values);
 	if (values.intervention?.some((text) => !text.trim()))
@@ -1247,7 +1486,7 @@ async function cleanup(target, all) {
 	return { status: 'PASS', removed };
 }
 
-function dispatch(argv) {
+function dispatch(argv, before) {
 	const [command, ...rest] = argv;
 	const { values, positionals } = parseArgs({
 		args: rest,
@@ -1262,7 +1501,8 @@ function dispatch(argv) {
 			live: { type: 'boolean' },
 			worker: { type: 'string' },
 			at: { type: 'string' },
-			all: { type: 'boolean' }
+			all: { type: 'boolean' },
+			'withhold-trust': { type: 'boolean' }
 		}
 	});
 	if (positionals.length > 1) throw new Blocked(`Unexpected argument ${positionals[1]}. Run help.`);
@@ -1272,8 +1512,10 @@ function dispatch(argv) {
 			return list();
 		case 'prepare':
 			return prepare(target, values);
+		case 'probe':
+			return probe(target, values);
 		case 'attempt':
-			return attempt(target, values);
+			return attempt(target, values, before);
 		case 'compare':
 			return compare(target);
 		case 'score':
@@ -1295,7 +1537,7 @@ else {
 	let result, before;
 	try {
 		before = await checkoutState();
-		result = await dispatch(argv);
+		result = await dispatch(argv, before);
 	} catch (error) {
 		result = { status: 'BLOCKED', message: error.message };
 	}

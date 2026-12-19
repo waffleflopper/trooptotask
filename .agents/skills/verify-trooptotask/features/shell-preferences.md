@@ -339,11 +339,14 @@ The active `theme-color` tag (the first one whose `media` matches) must equal th
    color scheme, read the active tag and the background at `elementFromPoint(innerWidth / 2, 1)`. When that element is
    transparent, read its nearest painted ancestor. Inside the app both follow the theme. On the public and sign-in
    pages, and on `/admin` at phone size, both are dark.
-2. Read once before hydration (an `initScript` that samples at `DOMContentLoaded`), once after it, after `Toggle theme`,
-   and after in-app link navigation from a public page to Dashboard and back.
+2. Read once before hydration (an `initScript` that samples at `DOMContentLoaded`), once after it, and after in-app link
+   navigation from a public page to Dashboard and back. On Dashboard, read again after `Toggle theme`. `/` and
+   `/auth/login` have no theme control, so set `localStorage.theme` with `evaluate_script` and reload.
 3. Reload Dashboard with an `initScript` that makes `Storage.prototype.getItem` and `setItem` throw. The page and the
-   tag must agree, and `Toggle theme` must still switch both until the next full load. Repeat on `/auth/login`, where
-   the tag and the top stay dark.
+   tag must agree, and `Toggle theme` must still switch both until the next full load. On `/auth/login`, reload the same
+   way and check only that the tag and the top are dark.
+4. On `/admin` with the light theme, resize across 1024px both ways without navigating. The tag is dark below 1024px,
+   where the phone header shows, and light from 1024px up.
 
 ### Update notice
 

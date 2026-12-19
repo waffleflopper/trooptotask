@@ -823,7 +823,7 @@ async function probe(runId, values) {
 const hookState = (candidate) =>
 	fs.readFile(path.join(candidate, '.git', 'agent-hook-state.json'), 'utf8').catch(() => null);
 
-async function attempt(runId, values) {
+async function attempt(runId, values, before) {
 	const { runDir, recordFile, record, experiment, provider, settings, withholdTrust } = await experimentRun(
 		'attempt',
 		runId,
@@ -925,6 +925,10 @@ async function attempt(runId, values) {
 			evidence: hookEvidence,
 			guidanceLoaded: loaded
 		});
+		if (!isDeepStrictEqual(before, await checkoutState()))
+			invalid.push(
+				'The source checkout, worktrees or stashes changed during the attempt. Prepare a fresh run in an isolated clone.'
+			);
 		const entry = {
 			id: 'attempt-1',
 			provider,
@@ -1468,7 +1472,7 @@ async function cleanup(target, all) {
 	return { status: 'PASS', removed };
 }
 
-function dispatch(argv) {
+function dispatch(argv, before) {
 	const [command, ...rest] = argv;
 	const { values, positionals } = parseArgs({
 		args: rest,
@@ -1497,7 +1501,7 @@ function dispatch(argv) {
 		case 'probe':
 			return probe(target, values);
 		case 'attempt':
-			return attempt(target, values);
+			return attempt(target, values, before);
 		case 'compare':
 			return compare(target);
 		case 'score':
@@ -1519,7 +1523,7 @@ else {
 	let result, before;
 	try {
 		before = await checkoutState();
-		result = await dispatch(argv);
+		result = await dispatch(argv, before);
 	} catch (error) {
 		result = { status: 'BLOCKED', message: error.message };
 	}

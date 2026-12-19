@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { personShortName } from '$lib/domain/personName';
 	import { addDays } from '$lib/utils/dayNumber';
-	import { beforeNavigate, goto, invalidate } from '$app/navigation';
+	import { goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import * as PageShell from '$lib/components/patterns/page-shell';
@@ -14,7 +14,7 @@
 	import { Spinner } from '$lib/components/ui/spinner';
 	import * as Table from '$lib/components/ui/table';
 	import { cn } from '$lib/utils.js';
-	import { staysOnPage } from '$lib/utils/staysOnPage';
+	import { confirmDiscard } from '$lib/web/unsavedWork.svelte';
 	import { formatDate, formatDayMonth } from '$lib/utils/dates';
 	import { PendingSave } from '$lib/web/pendingSave.svelte';
 	import { dailyAssignmentsStore } from '../../stores/dailyAssignments.svelte';
@@ -55,8 +55,6 @@
 		const saved = savedValues(form);
 		return Object.entries(edits.values).some(([key, value]) => value !== (saved[key] ?? ''));
 	});
-	let leaving = false;
-	let discardTarget = $state.raw<{ url: URL; delta?: number } | null>(null);
 	let refusal = $state.raw<{ formId: string; message: string } | null>(null);
 	const TRACK_LABEL = { all: '', weekday: 'weekday ', weekend: 'weekend and holiday ' } as const;
 	const saving = new PendingSave();
@@ -96,21 +94,7 @@
 		void goto(resolve(da6 as '/'), { replace: true });
 	}
 
-	async function discard(target: { url: URL; delta?: number }) {
-		leaving = true;
-		if (target.delta) history.go(target.delta);
-		else await goto(resolve((target.url.pathname + target.url.search) as '/'), { replace: true });
-	}
-
-	beforeNavigate((navigation) => {
-		if (leaving || !dirty || staysOnPage(navigation)) return;
-		navigation.cancel();
-		if (navigation.willUnload || !navigation.to) return;
-		discardTarget = {
-			url: navigation.to.url,
-			delta: navigation.type === 'popstate' ? navigation.delta : undefined
-		};
-	});
+	const discard = confirmDiscard(() => (saving.pending ? 'saving' : dirty ? 'dirty' : 'clean'));
 
 	async function save(current: Da6SetupForm, roster: Da6Setup['roster']) {
 		const path = page.url.pathname;
@@ -128,8 +112,7 @@
 		});
 		if (page.url.pathname !== path || page.url.searchParams.get('setup') !== '1' || form !== current) return;
 		if (result.status === 'saved') {
-			leaving = true;
-			leave();
+			await discard.saved(resolve(da6 as '/'), { replace: true });
 		} else if (result.status === 'refused') {
 			refusal = { formId: current.id, message: result.message };
 			await invalidate(DA6_DEPENDENCY);
@@ -331,14 +314,13 @@
 	{/if}
 </div>
 
-{#if discardTarget}
-	{@const target = discardTarget}
+{#if discard.open}
 	<ConfirmDialog
 		title="Discard starting numbers?"
 		message="You typed starting numbers that are not saved. Leaving discards them."
 		confirmLabel="Discard numbers"
 		cancelLabel="Keep editing"
-		onConfirm={() => void discard(target)}
-		onCancel={() => (discardTarget = null)}
+		onConfirm={discard.confirm}
+		onCancel={discard.cancel}
 	/>
 {/if}

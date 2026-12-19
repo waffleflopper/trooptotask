@@ -3,7 +3,8 @@
 	import type { SubmitFunction } from '$app/forms';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import { onDestroy } from 'svelte';
-	import { beforeNavigate, goto, invalidate } from '$app/navigation';
+	import { goto, invalidate } from '$app/navigation';
+	import { onDeparture } from '$lib/stores/core/unsavedWork.svelte';
 	import { resolve } from '$app/paths';
 	import type { ErrorGroup, ErrorGroupStatus } from '$features/error-reporting/contracts';
 	import AdminPage from '$features/platform-admin/components/AdminPage.svelte';
@@ -90,7 +91,7 @@
 		pageLifetime += 1;
 		resolving = null;
 	}
-	beforeNavigate(retirePage);
+	onDeparture(retirePage);
 	onDestroy(retirePage);
 
 	const RESOLVE_FAILED = 'Could not resolve this error. Reload before trying again.';

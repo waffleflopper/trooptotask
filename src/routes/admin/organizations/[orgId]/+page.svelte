@@ -2,7 +2,8 @@
 	import { onDestroy } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { Button } from '$lib/components/ui/button';
-	import { beforeNavigate, invalidateAll } from '$app/navigation';
+	import { invalidateAll } from '$app/navigation';
+	import { onDeparture } from '$lib/stores/core/unsavedWork.svelte';
 	import type { PageData } from './$types';
 	import SuspendModal from '$features/platform-admin/components/SuspendModal.svelte';
 	import TransferOwnershipModal from '$features/platform-admin/components/TransferOwnershipModal.svelte';
@@ -41,7 +42,7 @@
 		owners.length === 1 ? `Owned by ${ownerLabel}.` : owners.length === 0 ? 'No owner.' : 'Multiple owners.'
 	);
 
-	beforeNavigate(() => {
+	onDeparture(() => {
 		navigationLifetime += 1;
 		showSuspendModal = false;
 		showTransferModal = false;

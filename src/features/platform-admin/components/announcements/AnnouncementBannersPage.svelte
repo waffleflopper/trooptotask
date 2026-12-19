@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { beforeNavigate, invalidateAll } from '$app/navigation';
+	import { invalidateAll } from '$app/navigation';
+	import { onDeparture } from '$lib/stores/core/unsavedWork.svelte';
 	import { onDestroy, tick, untrack } from 'svelte';
 	import type { SubmitFunction } from '$app/forms';
 	import { Badge } from '$lib/components/ui/badge';
@@ -85,7 +86,7 @@
 		deleteRequest = null;
 		awaitingRead = null;
 	}
-	beforeNavigate(retirePage);
+	onDeparture(retirePage);
 	onDestroy(retirePage);
 	$effect(() => {
 		if (data.adminUserId !== currentActor) {

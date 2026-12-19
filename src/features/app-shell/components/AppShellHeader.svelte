@@ -743,7 +743,7 @@
 							aria-keyshortcuts="Meta+K Control+K"
 						>
 							<Search />
-							<span class="hidden sm:inline">Find a person</span>
+							<span class="hidden sm:not-pointer-coarse:inline pointer-coarse:lg:inline">Find a person</span>
 						</Button>
 					{/if}
 					{#if onHelp}
@@ -757,7 +757,7 @@
 							data-help-trigger
 						>
 							<CircleHelp />
-							<span class="hidden sm:inline">Help</span>
+							<span class="hidden sm:not-pointer-coarse:inline pointer-coarse:lg:inline">Help</span>
 						</Button>
 					{/if}
 					{#if onFeedback}

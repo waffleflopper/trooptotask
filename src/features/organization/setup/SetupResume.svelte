@@ -103,7 +103,7 @@
 					data-setup-resume
 				>
 					<CircleDashed class="text-accent-text" aria-hidden="true" />
-					<span class="hidden sm:inline">Resume setup</span>
+					<span class="hidden sm:not-pointer-coarse:inline pointer-coarse:lg:inline">Resume setup</span>
 				</Button>
 			{/snippet}
 		</Popover.Trigger>

@@ -189,7 +189,8 @@ describe('outcome', () => {
 describe('callers', () => {
 	const files: Record<string, string> = {
 		'src/lib/stores/core/createStore.svelte.ts': 'export function createStore() {}',
-		'src/lib/stores/core/index.ts': "export * from './createStore.svelte';\nexport { other } from './other';",
+		'src/lib/stores/core/index.ts':
+			"export class Marker {}\nexport * from './createStore.svelte';\nexport { other } from './other';",
 		'src/lib/stores/core/other.ts': 'export const other = 1;',
 		'src/lib/stores/index.ts': "export * from './core';",
 		'src/lib/stores/loop.ts':
@@ -230,7 +231,7 @@ describe('callers', () => {
 	it('does not follow a plain import as if it re-exported', () => {
 		const importOnly: Record<string, string> = {
 			'src/x.ts': 'export const x = 1;',
-			'src/y.ts': "import { x } from './x';",
+			'src/y.ts': "const y = 1; export { y }\nimport { x } from './x';",
 			'src/z.ts': "import { x } from './y';"
 		};
 		const lookup = importerLookup(planner, Object.keys(importOnly), [], (file: string) => importOnly[file] ?? '');

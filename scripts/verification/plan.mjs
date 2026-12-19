@@ -76,7 +76,7 @@ export const covering = (features, file) => matching(features, 'covers', file);
 export const fallbackOwners = (features, file) => matching(features, 'fallback', file);
 
 const importSpecifier =
-	/(?:import|export)\s[^;'"]*?from\s*['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)|import\s+['"]([^'"]+)['"]/g;
+	/(?:import\s[^;'"]*?|export\s+(?:type\s+)?(?:\{[^}]*\}|\*(?:\s+as\s+[\w$]+)?)\s*)from\s*['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)|import\s+['"]([^'"]+)['"]/g;
 export function resolveImport(from, specifier, known) {
 	let base;
 	if (specifier === '$lib' || specifier.startsWith('$lib/')) base = 'src/lib' + specifier.slice(4);
@@ -96,7 +96,7 @@ export function importers(files, read, barrels = undefined) {
 			const target = resolveImport(file, match[1] ?? match[2] ?? match[3], known);
 			if (!target) continue;
 			(graph.get(target) ?? graph.set(target, new Set()).get(target)).add(file);
-			if (barrels && /^export\s+(?:type\s+)?[{*]/.test(match[0]))
+			if (barrels && match[0].startsWith('export'))
 				(barrels.get(target) ?? barrels.set(target, new Set()).get(target)).add(file);
 		}
 	}

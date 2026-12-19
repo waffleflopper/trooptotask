@@ -23,6 +23,7 @@ import {
 	providerEnv,
 	requirements,
 	scoreBlock,
+	workerSessions,
 	stopLiveProviders
 } from './provider-session.mjs';
 
@@ -1050,7 +1051,7 @@ async function compare(name) {
 			run: record.run,
 			created: record.created,
 			arm: record.guidance.arm,
-			provider: tried?.provider ?? scored?.provider ?? null,
+			provider: tried?.provider ?? scored?.provider ?? probed?.provider ?? null,
 			attempt: tried
 				? {
 						elapsedMinutes: tried.elapsedMinutes,
@@ -1175,14 +1176,7 @@ async function vitestCheck(check, checkout, evidence, env) {
 }
 
 async function stopWorkerSessions(checkout, workers = ['1', '2']) {
-	const sessions = path.join(
-		homedir(),
-		'.local/state/trooptotask-verification',
-		createHash('sha256')
-			.update(await fs.realpath(checkout))
-			.digest('hex')
-			.slice(0, 16)
-	);
+	const sessions = await workerSessions(checkout);
 	const failures = [];
 	for (const worker of workers) {
 		const session = path.join(sessions, `worker-${worker}`);

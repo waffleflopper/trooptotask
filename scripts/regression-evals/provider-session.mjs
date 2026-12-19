@@ -2,6 +2,8 @@
 // the intervention reached the agent, so `attempt` probes the provider before it starts the task and refuses to run
 // when the arm needs a hook or an MCP server that did not load.
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
@@ -369,6 +371,17 @@ export async function openClaudeHome(runDir, { minutes }) {
 	return { ...home, env: { ...providerEnv(), CLAUDE_CONFIG_DIR: home.dir } };
 }
 
+export async function workerSessions(checkout, home = homedir()) {
+	return path.join(
+		home,
+		'.local/state/trooptotask-verification',
+		createHash('sha256')
+			.update(await fs.realpath(checkout))
+			.digest('hex')
+			.slice(0, 16)
+	);
+}
+
 // Codex trusts the candidate as a project in the scratch config, so it reads the candidate's .codex/ files as it does
 // in a checkout someone trusted.
 export async function openCodexHome(runDir, candidate, { withholdTrust = false } = {}) {
@@ -392,12 +405,18 @@ export async function openCodexHome(runDir, candidate, { withholdTrust = false }
 		'auth.json.lock'
 	]);
 	try {
+		const sessions = await workerSessions(candidate);
+		if (existsSync(sessions)) {
+			const link = await workerSessions(candidate, home.dir);
+			await fs.mkdir(path.dirname(link), { recursive: true });
+			await fs.symlink(sessions, link);
+		}
 		await fs.writeFile(path.join(home.dir, 'config.toml'), stringify(config), { mode: 0o600 });
 	} catch (error) {
 		await home.close();
 		throw error;
 	}
-	return { ...home, env: { ...providerEnv(), CODEX_HOME: home.dir }, withholdTrust };
+	return { ...home, env: { ...providerEnv(), HOME: home.dir, CODEX_HOME: home.dir }, withholdTrust };
 }
 
 // A client for `codex app-server`, which reports what it loaded: hooks with their trust, MCP servers with their status,

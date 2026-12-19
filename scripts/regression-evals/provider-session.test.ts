@@ -275,6 +275,7 @@ describe('the scratch Codex home', () => {
 			expect(config).toContain('trust_level = "trusted"');
 			expect(config).not.toContain('personal');
 			expect(home.env.CODEX_HOME).toBe(home.dir);
+			expect(home.env.HOME).toBe(home.dir);
 			expect(readFileSync(path.join(home.dir, 'auth.json'), 'utf8')).not.toContain('never-copy-this');
 			expect(readdirSync(home.dir).sort()).toEqual(['auth.json', 'config.toml']);
 

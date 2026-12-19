@@ -104,9 +104,7 @@ jobs:
         run: npm run governance:check
       - name: Knip
         if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.scope.outputs.application == 'true' }}
-        run: |
-          echo 'export const unusedCiProbe = 1;' >> src/lib/utils/retentionCutoff.ts
-          npm run knip
+        run: npm run knip
       - name: Svelte and TypeScript
         if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.scope.outputs.application == 'true' }}
         run: npm run check
@@ -148,7 +146,7 @@ jobs:
   database:
     name: Database contracts
     needs: scope
-    if: ${{ needs.scope.outputs.database == 'full' }}
+    if: ${{ needs.scope.outputs.database == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

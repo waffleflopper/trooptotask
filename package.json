@@ -37,7 +37,7 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:docs": "node scripts/ci/changes.mjs --documents",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-		"gate": "npm run format:check && npm run lint && npm run governance:check && npm run knip && npm run check && npm run test",
+		"gate": "node scripts/gate.mjs",
 		"governance:check": "node ./scripts/check-governance.mjs",
 		"knip": "svelte-kit sync && knip --no-progress",
 		"db:test": "supabase test db supabase/tests/*.sql",

@@ -11,6 +11,10 @@ async function lint(code: string, filePath = 'src/features/personnel/editor.ts')
 }
 
 it.each([
+	"import * as events from 'svelte/events'; events.on(window, 'beforeunload', stop);",
+	"import { on } from 'svelte/events'; on(globalThis, 'beforeunload', stop);",
+	"import { on as listen } from 'svelte/events'; listen(window, 'beforeunload', stop);",
+	"window['onbeforeunload'] = stop;",
 	"import { on } from 'svelte/events'; on(window, 'beforeunload', stop);",
 	"window['addEventListener']('beforeunload', stop);",
 	'window.addEventListener(`beforeunload`, stop);',
@@ -31,6 +35,14 @@ it('allows normal navigation and the guard itself', async () => {
 	expect(await lint("import { goto, afterNavigate, onNavigate } from '$app/navigation';")).toHaveLength(0);
 	expect(
 		await lint("import { beforeNavigate } from '$app/navigation';", 'src/lib/stores/core/unsavedWork.svelte.ts')
+	).toHaveLength(0);
+});
+
+it('leaves unrelated event helpers and other window events alone', async () => {
+	expect(
+		await lint(
+			"import { on as listen } from 'svelte/events'; listen(window, 'resize', resize); on(window, 'beforeunload', stop);"
+		)
 	).toHaveLength(0);
 });
 

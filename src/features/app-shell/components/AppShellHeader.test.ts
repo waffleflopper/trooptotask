@@ -341,6 +341,58 @@ describe('deleting a notification', () => {
 		expect(screen.queryByRole('menuitem', { name: /^Unread notification/ })).toBeNull();
 		expect(screen.getByRole('button', { name: 'Notifications' })).toBeTruthy();
 	});
+
+	function serverWithOneUnread(id: string) {
+		let deleted = false;
+		const sent = Promise.withResolvers<void>();
+		vi.mocked(fetch).mockImplementation(async (input, options) => {
+			if (options?.method === 'DELETE') {
+				deleted = true;
+				sent.resolve();
+				return notificationResponse({ success: true });
+			}
+			if (String(input).includes('part=notification-count')) {
+				return notificationResponse({ ok: true, unreadNotificationCount: deleted ? 0 : 1 });
+			}
+			return notificationResponse(deleted ? [] : [notification(id, 'Unread notification')]);
+		});
+		return sent.promise;
+	}
+
+	const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+	it('settles the unread count when a refresh emptied the list before the toast closed', async () => {
+		const sent = serverWithOneUnread('closed-bell-note');
+		const { view, commit } = await deleteFromBell();
+		await fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+		await settled();
+		expect(screen.queryByRole('menu')).toBeNull();
+
+		view.component.refreshNotifications();
+		await settled();
+		expect(screen.getByRole('button', { name: 'Notifications' })).toBeTruthy();
+
+		commit();
+		await sent;
+		await settled();
+		expect(screen.getByRole('button', { name: 'Notifications' })).toBeTruthy();
+	});
+
+	it('keeps a pending delete across a header remount and settles the new header', async () => {
+		const sent = serverWithOneUnread('remount-note');
+		const { view, commit } = await deleteFromBell();
+		view.unmount();
+
+		renderHeader({ unreadNotificationCount: Promise.resolve(1) });
+		await fireEvent.click(await screen.findByRole('button', { name: 'Notifications' }));
+		await screen.findByText('No notifications');
+
+		commit();
+		await sent;
+		await settled();
+		expect(screen.getByRole('button', { name: 'Notifications' })).toBeTruthy();
+		expect(screen.queryByRole('menuitem', { name: /^Unread notification/ })).toBeNull();
+	});
 });
 
 describe('pending navigation', () => {

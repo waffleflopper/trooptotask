@@ -1,14 +1,43 @@
+<script module lang="ts">
+	import { invalidate } from '$app/navigation';
+	import { ACCOUNT_NOTIFICATIONS_DEPENDENCY } from '$features/notifications';
+	import { toastStore } from '$lib/stores/toast.svelte';
+	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+
+	const pendingDeletes = new SvelteMap<string, { scope: string; unread: boolean }>();
+	const deletedNotifications = new SvelteSet<string>();
+	const deleteListeners = new Set<(scope: string, unread: boolean) => void>();
+
+	async function sendNotificationDelete(id: string, segment: string, scope: string) {
+		try {
+			const response = await fetch(`/org/${segment}/api/notifications`, {
+				method: 'DELETE',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ id })
+			});
+			if (!response.ok) throw new Error('Could not delete notification');
+			deletedNotifications.add(id);
+			const unread = pendingDeletes.get(id)?.unread ?? false;
+			for (const listener of deleteListeners) listener(scope, unread);
+			void invalidate(ACCOUNT_NOTIFICATIONS_DEPENDENCY, true);
+		} catch {
+			toastStore.error('Could not delete the notification. Try again.');
+		} finally {
+			pendingDeletes.delete(id);
+		}
+	}
+</script>
+
 <script lang="ts">
 	import type { OrganizationSwitcherOrg } from '$features/app-shell/contracts';
 	import type { SignedInAccount } from '$features/identity/contracts';
 	import { accountLabel, mfaSetupHref } from '$features/identity';
 	import type { Notification } from '$features/notifications/contracts';
-	import { ACCOUNT_NOTIFICATIONS_DEPENDENCY, notificationHref } from '$features/notifications';
-	import { goto, invalidate } from '$app/navigation';
+	import { notificationHref } from '$features/notifications';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { navigating, page } from '$app/state';
 	import { onDestroy, tick, untrack } from 'svelte';
-	import { SvelteSet } from 'svelte/reactivity';
 	import type { Snippet } from 'svelte';
 	import Bell from '@lucide/svelte/icons/bell';
 	import Building2 from '@lucide/svelte/icons/building-2';
@@ -28,7 +57,6 @@
 	import { MEMBERSHIP_ROLE_LABELS, type CapabilityMap, type MembershipRole } from '$lib/access/memberAccessShape';
 	import type { FeatureKey } from '$lib/access/featureSwitches';
 	import { formatRelativeDate } from '$lib/utils/dates';
-	import { toastStore } from '$lib/stores/toast.svelte';
 	import AppShellNavigation from './AppShellNavigation.svelte';
 	import PersonSearchPalette from './PersonSearchPalette.svelte';
 	import { openPersonSearch } from '../personSearchNavigation';
@@ -111,13 +139,17 @@
 	let notificationCountRequest = 0;
 	let notificationCountLoading = $state(false);
 	let localUnreadCount = $state(0);
-	const deleting = new SvelteSet<string>();
-	const deleted = new SvelteSet<string>();
-	const shownNotifications = $derived(notifications.filter((item) => !deleting.has(item.id)));
-	const shownUnreadCount = $derived(
-		Math.max(0, localUnreadCount - notifications.filter((item) => deleting.has(item.id) && !item.read).length)
+	const shownNotifications = $derived(
+		notifications.filter((item) => !pendingDeletes.has(item.id) && !deletedNotifications.has(item.id))
 	);
 	const notificationScope = $derived(`${userId}/${orgId}/${orgUrlSegment}/${membershipId ?? ''}`);
+	const shownUnreadCount = $derived(
+		Math.max(
+			0,
+			localUnreadCount -
+				[...pendingDeletes.values()].filter((item) => item.scope === notificationScope && item.unread).length
+		)
+	);
 	const pathname = $derived(page.url.pathname);
 	const pendingPathname = $derived(navigating.to?.url.pathname ?? pathname);
 	let navigationProgressVisible = $state(false);
@@ -237,7 +269,7 @@
 			if (!response.ok) throw new Error('Could not load notifications');
 			const result = await response.json();
 			if (isCurrentNotificationRequest(scope, generation)) {
-				notifications = result.filter((item: Notification) => !deleted.has(item.id));
+				notifications = result;
 				notificationsLoaded = true;
 			}
 		} catch {
@@ -257,7 +289,6 @@
 		const segment = orgUrlSegment;
 		const previousNotifications = notifications;
 		const previousCount = localUnreadCount;
-		const countWasLoading = notificationCountLoading;
 		notificationsWriting = true;
 		++notificationCountRequest;
 		notificationCountLoading = false;
@@ -273,12 +304,10 @@
 			if (isCurrentNotificationRequest(scope, generation)) void invalidate(ACCOUNT_NOTIFICATIONS_DEPENDENCY, true);
 		} catch {
 			if (isCurrentNotificationRequest(scope, generation)) {
-				const present = new Set(notifications.map(({ id }) => id));
-				const deletedUnread = previousNotifications.filter(({ id, read }) => !read && !present.has(id)).length;
-				notifications = previousNotifications.filter(({ id }) => present.has(id));
-				localUnreadCount = Math.max(0, previousCount - deletedUnread);
+				notifications = previousNotifications;
+				localUnreadCount = previousCount;
 				toastStore.error('Could not mark notifications read. Try again.');
-				if (countWasLoading) reloadUnreadNotificationCount(segment, scope, generation);
+				reloadUnreadNotificationCount(segment, scope, generation);
 			}
 		} finally {
 			if (isCurrentNotificationRequest(scope, generation)) notificationsWriting = false;
@@ -332,10 +361,10 @@
 		const segment = orgUrlSegment;
 		const menu = (event.currentTarget as HTMLElement).closest('[data-slot="dropdown-menu-content"]');
 		const index = shownNotifications.findIndex((item) => item.id === notification.id);
-		deleting.add(notification.id);
+		pendingDeletes.set(notification.id, { scope, unread: !notification.read });
 		toastStore.undoable(
 			'Notification deleted',
-			() => deleting.delete(notification.id),
+			() => pendingDeletes.delete(notification.id),
 			() => void sendNotificationDelete(notification.id, segment, scope)
 		);
 		await tick();
@@ -344,31 +373,15 @@
 		next?.focus();
 	}
 
-	async function sendNotificationDelete(id: string, segment: string, scope: string) {
-		try {
-			const response = await fetch(`/org/${segment}/api/notifications`, {
-				method: 'DELETE',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ id })
-			});
-			if (!response.ok) throw new Error('Could not delete notification');
+	$effect(() => {
+		const settle = (scope: string, unread: boolean) => {
 			if (scope !== notificationScope) return;
-			deleted.add(id);
-			const wasUnread = notifications.some((item) => item.id === id && !item.read);
-			notifications = notifications.filter((item) => item.id !== id);
-			if (wasUnread) {
-				const countWasLoading = notificationCountLoading;
-				++notificationCountRequest;
-				localUnreadCount = Math.max(0, localUnreadCount - 1);
-				if (countWasLoading) reloadUnreadNotificationCount(segment, scope, notificationGeneration);
-			}
-			void invalidate(ACCOUNT_NOTIFICATIONS_DEPENDENCY, true);
-		} catch {
-			if (scope === notificationScope) toastStore.error('Could not delete the notification. Try again.');
-		} finally {
-			deleting.delete(id);
-		}
-	}
+			if (unread) localUnreadCount = Math.max(0, localUnreadCount - 1);
+			reloadUnreadNotificationCount(orgUrlSegment, scope, notificationGeneration);
+		};
+		deleteListeners.add(settle);
+		return () => deleteListeners.delete(settle);
+	});
 
 	export function refreshNotifications() {
 		const scope = notificationScope;

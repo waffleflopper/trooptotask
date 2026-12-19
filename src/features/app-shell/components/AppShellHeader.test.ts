@@ -7,6 +7,7 @@ import AppShellHeader from './AppShellHeader.svelte';
 import type { CapabilityMap } from '$lib/access/memberAccessShape';
 import { tick } from 'svelte';
 import { resetHistory } from '../personSearchHistory.test-support.svelte';
+import { toastStore } from '$lib/stores/toast.svelte';
 
 const { pageStore } = vi.hoisted(() => {
 	let current = {
@@ -284,6 +285,31 @@ describe('marking notifications read', () => {
 		expect(screen.getByRole('button', { name: 'Notifications' })).toBeTruthy();
 		fail();
 		await screen.findByRole('button', { name: '4 unread notifications' });
+	});
+});
+
+describe('deleting a notification', () => {
+	it('hides it at once, sends nothing during the Undo window, and Undo brings it back', async () => {
+		vi.mocked(fetch).mockImplementation(async () =>
+			notificationResponse([notification('a-note', 'Unread notification')])
+		);
+		const success = vi.spyOn(toastStore, 'success');
+		renderHeader({ unreadNotificationCount: Promise.resolve(1) });
+		await fireEvent.click(await screen.findByRole('button', { name: '1 unread notifications' }));
+		await screen.findByRole('menuitem', { name: /^Unread notification/ });
+
+		await fireEvent.click(screen.getByRole('menuitem', { name: 'Delete notification: Unread notification' }));
+
+		expect(screen.queryByRole('menuitem', { name: /^Unread notification/ })).toBeNull();
+		expect(screen.getByRole('button', { name: 'Notifications' })).toBeTruthy();
+		expect(vi.mocked(fetch).mock.calls.filter(([, options]) => options?.method === 'DELETE')).toEqual([]);
+		const [message, , action] = success.mock.calls.at(-1)!;
+		expect([message, action?.label]).toEqual(['Notification deleted', 'Undo']);
+
+		action!.onClick();
+		await tick();
+		expect(screen.getByRole('menuitem', { name: /^Unread notification/ })).toBeTruthy();
+		expect(screen.getByRole('button', { name: '1 unread notifications' })).toBeTruthy();
 	});
 });
 

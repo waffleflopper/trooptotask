@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Group, Personnel } from '$features/personnel/contracts';
 import type { PersonnelTraining, TrainingType } from '$features/training/training.types';
-import { affectedBriefingRequirements, buildTrainingBriefing, matchBriefingRequirements } from './trainingBriefing';
+import {
+	affectedBriefingRequirements,
+	buildTrainingBriefing,
+	matchBriefingRequirements,
+	summarizeTrainingReadiness
+} from './trainingBriefing';
 import type { TrainingBriefingInput } from './trainingBriefing.types';
 import { getReadinessStatus, getTrainingStatus } from './trainingStatus';
 
@@ -150,6 +155,15 @@ function statusFixture(): TrainingBriefingInput {
 		]
 	});
 }
+
+describe('summarizeTrainingReadiness', () => {
+	it('counts missing required records apart from expired ones and skips optional, exempt and inapplicable ones', () => {
+		const fixture = statusFixture();
+		const summary = summarizeTrainingReadiness({ ...fixture, horizonDays: 90, goalPercent: 90 });
+
+		expect([summary.expired, summary.notRecorded, summary.lapsing]).toEqual([1, 1, 2]);
+	});
+});
 
 describe('buildTrainingBriefing readiness ledger', () => {
 	it('counts current and expiring as ready and excludes optional, exempt and inapplicable requirements', () => {

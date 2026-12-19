@@ -447,6 +447,22 @@ describe('MonthlyAssignmentPlanner roster counts', () => {
 			);
 		});
 
+		it('explains a replaced assignee who is not on the roster without a count', async () => {
+			const replacement = vi.fn(async () =>
+				plan('p-kim', { replacing: { personId: 'p-okafor', count: null, effect: { code: 'A', reason: 'Leave' } } })
+			);
+			renderPlanner({
+				assignments: okaforOnLeave,
+				personnel: [kim, okafor, hale, moss],
+				rosters: { views: new Map([['type-sd', leaveConflict]]), replacement, replace: vi.fn() }
+			});
+
+			const dialog = await openReplacement();
+			expect(
+				await within(dialog).findByText("Okafor is on Leave and isn't on this roster, so no count changes.")
+			).toBeTruthy();
+		});
+
 		it('returns a Someone else pick off the roster to the replacement, previews its re-picks and assigns them together', async () => {
 			const replacement = vi.fn(async (_typeId: string, _date: string, assigneeId?: string) =>
 				assigneeId === 'p-reed'

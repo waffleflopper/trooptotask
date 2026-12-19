@@ -90,7 +90,7 @@ describe('PersonnelLogPageView follow-ups', () => {
 		expect(sentBody(fetchMock)).toEqual({ status: 'open' });
 	});
 
-	it('adds a follow-up when the quick-add form is submitted', async () => {
+	it('adds a follow-up from the visible Add button', async () => {
 		const fetchMock = stubFetch(() =>
 			jsonResponse(makeFollowUp({ id: 'f-new', title: 'Update roster', notes: '', dueDate: null }))
 		);
@@ -98,7 +98,7 @@ describe('PersonnelLogPageView follow-ups', () => {
 
 		const input = await screen.findByLabelText('Follow-up title');
 		await fireEvent.input(input, { target: { value: ' Update roster ' } });
-		await fireEvent.submit(input.closest('form')!);
+		await fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 
 		expect(await screen.findByRole('button', { name: 'Update roster' })).toBeTruthy();
 		expect(sentBody(fetchMock)).toEqual({ title: 'Update roster', notes: '', dueDate: null });

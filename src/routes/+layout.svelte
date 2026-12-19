@@ -30,13 +30,13 @@
 		};
 	});
 
-	// The app's own theme choice can differ from the system's, which is all a media query in app.html can see.
-	$effect(() => {
-		const theme = themeStore.current;
+	function matchThemeColorToAppTheme(theme: typeof themeStore.current) {
 		for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
 			meta.media = meta.dataset.scheme === theme ? 'all' : 'not all';
 		}
-	});
+	}
+
+	$effect(() => matchThemeColorToAppTheme(themeStore.current));
 </script>
 
 <svelte:body onclick={navigateWithoutRefreshOnSameUrlClick} />

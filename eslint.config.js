@@ -55,7 +55,6 @@ const stripeAllowed = [
 	'src/lib/components/patterns/readiness-items/**'
 ];
 
-// 100vh runs under mobile browser toolbars. See Touch and viewport in docs/design-rules.md.
 const screenHeight = '(^|[\\s:!])((min|max)-)?h-screen!?($|\\s)';
 const screenHeightMessage = 'Use h-dvh, min-h-dvh or max-h-dvh. 100vh runs under mobile browser toolbars.';
 const screenHeightSyntax = [

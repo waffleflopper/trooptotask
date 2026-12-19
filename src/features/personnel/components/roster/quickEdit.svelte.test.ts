@@ -193,14 +193,24 @@ describe('save', () => {
 
 describe('Full data sheet', () => {
 	it('saves then opens the sheet at the slug the save produced', async () => {
-		const { edit, deps } = setup();
+		const opened = vi.fn();
+		const { edit, deps } = setup({
+			navigate(href) {
+				const cancel = vi.fn();
+				hooks.mock.lastCall![0]({ to: { url: new URL(href, 'http://localhost') }, cancel });
+				if (!cancel.mock.calls.length) opened(href);
+			}
+		});
 		edit.open(okafor);
 		edit.session!.draft.firstName = 'Dan';
 		edit.openDataSheet();
-		await edit.decideDataSheet('save');
+		await Promise.resolve();
+		expect(edit.prompt?.kind).toBe('data-sheet');
+		expect(opened).not.toHaveBeenCalled();
+		await edit.decideLeave('save');
 
 		expect(deps.save).toHaveBeenCalledTimes(1);
-		expect(deps.navigate).toHaveBeenCalledExactlyOnceWith('/personnel/okafor-dan/data-sheet');
+		expect(opened).toHaveBeenCalledExactlyOnceWith('/personnel/okafor-dan/data-sheet');
 	});
 });
 
@@ -231,33 +241,36 @@ describe('leaving the roster', () => {
 		expect(edit.prompt).toBeNull();
 	});
 
-	it('keeps quick edit when a second editor cancels and asks again after another change', async () => {
-		const { edit } = setup();
-		edit.open(okafor);
-		edit.session!.draft.mos = '68C';
-		const quick = hooks.mock.lastCall![0];
-		const composer = confirmDiscard(() => 'dirty');
-		const other = hooks.mock.lastCall![0];
-		async function requestLeave() {
-			const navigation = leaving();
-			quick(navigation);
-			other(navigation);
-			await Promise.resolve();
+	it.each(['patel-nikhil', 'okafor-daniel/data-sheet'])(
+		'keeps quick edit if another editor cancels a departure to %s and rechecks changes',
+		async (path) => {
+			const { edit } = setup();
+			edit.open(okafor);
+			edit.session!.draft.mos = '68C';
+			const quick = hooks.mock.lastCall![0];
+			const composer = confirmDiscard(() => 'dirty');
+			const other = hooks.mock.lastCall![0];
+			async function requestLeave() {
+				const navigation = leaving(`http://localhost/personnel/${path}`);
+				quick(navigation);
+				other(navigation);
+				await Promise.resolve();
+				await edit.decideLeave('discard');
+				expect(composer.open).toBe(true);
+			}
+			await requestLeave();
+			composer.cancel();
+			expect(edit.session?.draft.mos).toBe('68C');
+			await requestLeave();
+			edit.session!.draft.mos = '68D';
+			composer.confirm();
+			expect(goto).not.toHaveBeenCalled();
+			expect(edit.prompt?.kind).toBe(path.endsWith('data-sheet') ? 'data-sheet' : 'leave');
 			await edit.decideLeave('discard');
-			expect(composer.open).toBe(true);
+			expect(edit.session).toBeNull();
+			expect(goto).toHaveBeenCalledOnce();
 		}
-		await requestLeave();
-		composer.cancel();
-		expect(edit.session?.draft.mos).toBe('68C');
-		await requestLeave();
-		edit.session!.draft.mos = '68D';
-		composer.confirm();
-		expect(goto).not.toHaveBeenCalled();
-		expect(edit.prompt?.kind).toBe('leave');
-		await edit.decideLeave('discard');
-		expect(edit.session).toBeNull();
-		expect(goto).toHaveBeenCalledOnce();
-	});
+	);
 
 	it('closes the editor without writing on Discard, then goes where it was going', async () => {
 		const { edit, deps } = setup();

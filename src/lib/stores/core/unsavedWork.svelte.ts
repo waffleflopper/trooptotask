@@ -8,13 +8,13 @@ type Discard = { unchanged: () => boolean; commit: () => void };
 export type Resume = (replace?: boolean, discard?: Discard) => void;
 type Editor = {
 	read: () => WorkState;
-	prompt: (resume: Resume) => void;
+	prompt: (resume: Resume, destination: URL) => void;
 	onSaving: () => void;
 	onBlocked: () => void;
 	approved?: string;
 };
 
-const departures = new WeakMap<BeforeNavigate, Editor[]>();
+const departures = new WeakMap<BeforeNavigate, { editors: Editor[]; blocked: boolean }>();
 
 async function proceed(editors: Editor[], url: string | URL, options?: Parameters<typeof goto>[1]) {
 	const href = typeof url === 'string' ? new SvelteURL(url, location.href).href : url.href;
@@ -39,7 +39,7 @@ function ask(editors: Editor[], url: URL, delta?: number) {
 			return next.prompt((replaceHistory, discard) => {
 				approvals.set(next, discard);
 				resume(replaceHistory);
-			});
+			}, url);
 		}
 		for (const discard of approvals.values()) discard?.commit();
 		const approved = [...approvals.keys()];
@@ -60,14 +60,12 @@ export function protectNavigation(editor: Editor) {
 		const allowed = editor.approved;
 		editor.approved = undefined;
 		if (allowed && navigation.to?.url.href === allowed) return;
-		if (staysOnPage(navigation) || editor.read() === 'clean') return;
-		const others = departures.get(navigation);
-		if (others) {
-			others.push(editor);
-			return;
-		}
-		const editors = [editor];
-		departures.set(navigation, editors);
+		if (staysOnPage(navigation)) return;
+		const attempt = departures.get(navigation) ?? { editors: [], blocked: false };
+		departures.set(navigation, attempt);
+		attempt.editors.push(editor);
+		if (attempt.blocked || editor.read() === 'clean') return;
+		attempt.blocked = true;
 		navigation.cancel();
 		if (navigation.willUnload || !navigation.to) {
 			if (navigation.type === 'link') {
@@ -78,7 +76,7 @@ export function protectNavigation(editor: Editor) {
 		}
 		const { url } = navigation.to;
 		const delta = navigation.type === 'popstate' ? navigation.delta : undefined;
-		queueMicrotask(() => ask(editors, url, delta));
+		queueMicrotask(() => ask(attempt.editors, url, delta));
 	});
 	return (href: string, options?: Parameters<typeof goto>[1]) => proceed([editor], href, options);
 }

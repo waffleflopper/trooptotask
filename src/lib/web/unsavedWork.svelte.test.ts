@@ -128,3 +128,16 @@ it('protects a fresh draft opened while another editor awaits confirmation', asy
 	first.confirm();
 	expect(goto).toHaveBeenCalledOnce();
 });
+
+it('protects an initially clean editor changed during another confirmation', async () => {
+	let state: WorkState = 'clean';
+	const first = confirmDiscard(() => state);
+	const second = confirmDiscard(() => 'dirty');
+	expect(navigate()).toHaveBeenCalledOnce();
+	await Promise.resolve();
+	state = 'dirty';
+	second.confirm();
+	expect(first.open).toBe(true);
+	first.cancel();
+	expect(goto).not.toHaveBeenCalled();
+});

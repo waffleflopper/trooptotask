@@ -62,8 +62,7 @@ export class QuickEditSession {
 
 export type QuickEditPrompt =
 	| { kind: 'discard'; next: Personnel | null }
-	| { kind: 'data-sheet' }
-	| { kind: 'leave'; resume: Resume };
+	| { kind: 'data-sheet' | 'leave'; resume: Resume };
 
 export class RosterQuickEdit {
 	session = $state.raw<QuickEditSession | null>(null);
@@ -75,7 +74,11 @@ export class RosterQuickEdit {
 		this.#deps = deps;
 		guardUnsavedWork(
 			() => (this.#disposed ? 'clean' : this.session?.saving ? 'saving' : this.session?.dirty ? 'dirty' : 'clean'),
-			(resume) => (this.prompt = { kind: 'leave', resume })
+			(resume, destination) => {
+				const person = this.session && deps.person(this.session.personnelId);
+				const sheet = person && destination.pathname === deps.dataSheetHref(person);
+				this.prompt = { kind: sheet ? 'data-sheet' : 'leave', resume };
+			}
 		);
 	}
 
@@ -127,13 +130,12 @@ export class RosterQuickEdit {
 	openDataSheet(): void {
 		const current = this.session;
 		if (!current || current.saving) return;
-		if (current.dirty) this.prompt = { kind: 'data-sheet' };
-		else this.#goToDataSheet(current.personnelId);
+		this.#goToDataSheet(current.personnelId);
 	}
 
 	async decideLeave(choice: 'save' | 'discard' | 'cancel'): Promise<void> {
 		const prompt = this.prompt;
-		if (prompt?.kind !== 'leave') return;
+		if (!prompt || prompt.kind === 'discard') return;
 		const current = this.session;
 		if (!current || choice === 'cancel') {
 			this.prompt = null;
@@ -145,29 +147,16 @@ export class RosterQuickEdit {
 		}
 		this.prompt = null;
 		if (this.#disposed) return;
-		if (choice === 'save') return prompt.resume();
+		if (choice === 'save') {
+			if (prompt.kind === 'data-sheet') return this.#goToDataSheet(current.personnelId);
+			return prompt.resume();
+		}
 		const snapshot = { ...current.draft };
 		prompt.resume(false, {
 			unchanged: () =>
 				this.session === current && PERSONNEL_DRAFT_FIELDS.every((field) => current.draft[field] === snapshot[field]),
 			commit: () => this.#close(current, { restoreFocus: false })
 		});
-	}
-
-	async decideDataSheet(choice: 'save' | 'discard' | 'cancel'): Promise<void> {
-		if (this.prompt?.kind !== 'data-sheet') return;
-		const current = this.session;
-		if (!current || choice === 'cancel') {
-			this.prompt = null;
-			return;
-		}
-		if (choice === 'save' && !(await this.save())) {
-			if (this.session === current) this.prompt = null;
-			return;
-		}
-		this.prompt = null;
-		if (choice === 'discard') this.#close(current, { restoreFocus: false });
-		if (!this.#disposed) this.#goToDataSheet(current.personnelId);
 	}
 
 	async save(): Promise<boolean> {

@@ -333,15 +333,17 @@ Restore every control before reload or cleanup. Restore original preferences wit
 
 ### Browser bar color
 
-The active `theme-color` tag (the first one whose `media` matches) must equal the background at the top of the page.
+The active `theme-color` tag (the first one whose `media` matches) must equal the background painted at the top of the page.
 
 1. On Dashboard, `/` and `/auth/login`, with the theme stored as light, stored as dark, and unset under each emulated
-   color scheme, read the active tag and the computed background at `elementFromPoint(innerWidth / 2, 1)`. Inside the
-   app they follow the theme. On the public and sign-in pages both are dark.
+   color scheme, read the active tag and the background at `elementFromPoint(innerWidth / 2, 1)`. When that element is
+   transparent, read its nearest painted ancestor. Inside the app both follow the theme. On the public and sign-in
+   pages, and on `/admin` at phone size, both are dark.
 2. Read once before hydration (an `initScript` that samples at `DOMContentLoaded`), once after it, after `Toggle theme`,
    and after in-app link navigation from a public page to Dashboard and back.
-3. Reload with an `initScript` that makes `Storage.prototype.getItem` and `setItem` throw. The page and the tag must
-   agree, and `Toggle theme` must still switch both until the next full load.
+3. Reload Dashboard with an `initScript` that makes `Storage.prototype.getItem` and `setItem` throw. The page and the
+   tag must agree, and `Toggle theme` must still switch both until the next full load. Repeat on `/auth/login`, where
+   the tag and the top stay dark.
 
 ### Update notice
 

@@ -115,7 +115,7 @@
 		{@render operator()}
 	</aside>
 
-	<header data-theme="dark" class="shrink-0 lg:hidden">
+	<header data-theme="dark" data-dark-top class="shrink-0 lg:hidden">
 		<div class="flex items-center gap-3 px-4 py-3.5">
 			<BrandWordmark variant="platform" />
 			<button

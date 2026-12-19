@@ -60,7 +60,9 @@
 		<div style="display: contents">%sveltekit.body%</div>
 		<script nonce="%sveltekit.nonce%">
 			// The browser bar matches the top of the page. themeStore.applyToDocument repeats this after hydration.
-			var topScheme = document.querySelector('[data-dark-top]') ? 'dark' : document.documentElement.dataset.theme;
+			var topScheme = document.querySelector('[data-dark-top]')?.getClientRects().length
+				? 'dark'
+				: document.documentElement.dataset.theme;
 			for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
 				meta.media = meta.dataset.scheme === topScheme ? 'all' : 'not all';
 			}

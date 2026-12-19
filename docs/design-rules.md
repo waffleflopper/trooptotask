@@ -42,7 +42,7 @@ Every PR that changes a screen carries before and after screenshots.
 - `body` already carries the side insets, so content in the normal flow needs nothing. A `fixed` element does.
 - Read the insets from `--safe-*`, never `env()` directly. Desktop and headless Chromium report 0 for `env()`, so a check there sets the property, for example `--safe-bottom: 34px` on `<html>`.
 - `--header-height` in `src/app.css` is the app header's height.
-- The browser bar color (`theme-color`) follows the app theme. A page with a dark top in both themes marks that element `data-dark-top`, as the public nav and the sign-in header do.
+- The browser bar color (`theme-color`) follows the app theme. A page with a dark top in both themes marks that element `data-dark-top`, as the public nav, the sign-in header and the phone admin header do. A hidden element does not count.
 
 ## Inline styles
 

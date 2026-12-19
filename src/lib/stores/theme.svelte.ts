@@ -26,7 +26,7 @@ class ThemeStore {
 	applyToDocument() {
 		if (!browser) return;
 		document.documentElement.setAttribute('data-theme', this.#theme);
-		const topScheme = document.querySelector('[data-dark-top]') ? 'dark' : this.#theme;
+		const topScheme = document.querySelector('[data-dark-top]')?.getClientRects().length ? 'dark' : this.#theme;
 		for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
 			meta.media = meta.dataset.scheme === topScheme ? 'all' : 'not all';
 		}

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 const require = createRequire(import.meta.url);
 const governance = require('./check-governance.mjs') as {
+	collectCodexConfigIssues(toml: string): string[];
 	collectCronAuthorizationIssues(cronPaths: string[], readRoute: (file: string) => string | undefined): string[];
 	collectFeaturePermissionCouplingIssues(sourceFiles: Array<{ path: string; content: string }>): string[];
 	collectGroupScopeMigrationIssues(
@@ -189,6 +190,35 @@ describe('cron endpoint authorization governance', () => {
 
 	it('rejects a scheduled path with no handler', () => {
 		expect(issues(undefined)).toEqual(['Cron path /api/cleanup has no handler at src/routes/api/cleanup/+server.ts']);
+	});
+});
+
+describe('Codex config governance', () => {
+	it('accepts model settings at the top level and sandbox settings under their table', () => {
+		const toml = [
+			'model_context_window = 180000',
+			'model_auto_compact_token_limit = 120000',
+			'',
+			'[sandbox_workspace_write]',
+			'network_access = true',
+			'writable_roots = []'
+		].join('\n');
+		expect(governance.collectCodexConfigIssues(toml)).toEqual([]);
+		expect(governance.collectCodexConfigIssues('sandbox_mode = "workspace-write"')).toEqual([]);
+	});
+
+	it('refuses a model setting placed under [sandbox_workspace_write]', () => {
+		const toml = [
+			'[sandbox_workspace_write]',
+			'network_access = true',
+			'',
+			'model_context_window = 180000',
+			'model_auto_compact_token_limit = 120000'
+		].join('\n');
+		expect(governance.collectCodexConfigIssues(toml)).toEqual([
+			'.codex/config.toml sandbox_workspace_write.model_context_window is not a sandbox setting, so Codex ignores it. Move it above the [sandbox_workspace_write] header or delete it.',
+			'.codex/config.toml sandbox_workspace_write.model_auto_compact_token_limit is not a sandbox setting, so Codex ignores it. Move it above the [sandbox_workspace_write] header or delete it.'
+		]);
 	});
 });
 

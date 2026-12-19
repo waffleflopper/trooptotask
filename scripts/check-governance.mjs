@@ -458,6 +458,28 @@ function checkSupabaseConfigSecrets() {
 	);
 }
 
+// The keys Codex reads from [sandbox_workspace_write]. A model setting placed under the header is silently ignored.
+const CODEX_SANDBOX_WORKSPACE_WRITE_KEYS = new Set([
+	'writable_roots',
+	'network_access',
+	'exclude_tmpdir_env_var',
+	'exclude_slash_tmp'
+]);
+
+function collectCodexConfigIssues(toml) {
+	const table = parseToml(toml).sandbox_workspace_write ?? {};
+	return Object.keys(table)
+		.filter((key) => !CODEX_SANDBOX_WORKSPACE_WRITE_KEYS.has(key))
+		.map(
+			(key) =>
+				`.codex/config.toml sandbox_workspace_write.${key} is not a sandbox setting, so Codex ignores it. Move it above the [sandbox_workspace_write] header or delete it.`
+		);
+}
+
+function checkCodexConfig() {
+	errors.push(...collectCodexConfigIssues(readRelativeFile('.codex/config.toml')));
+}
+
 const TEST_BUDGET_FILE = 'scripts/test-budget.json';
 const TEST_BUDGET_MEASURES = {
 	browserEnvironmentFiles: {
@@ -508,6 +530,7 @@ function checkTestBudget() {
 function runGovernanceChecks() {
 	checkCronAuthorization();
 	checkSupabaseConfigSecrets();
+	checkCodexConfig();
 	checkRouteProviderUsage();
 	checkFeaturePermissionCouplings();
 	checkDeletedRouteAuthorizationFramework();
@@ -537,6 +560,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
 }
 
 export {
+	collectCodexConfigIssues,
 	collectCronAuthorizationIssues,
 	collectDestructuredLocalSupabaseBindings,
 	collectFeaturePermissionCouplingIssues,

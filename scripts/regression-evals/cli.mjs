@@ -198,7 +198,7 @@ async function toolVersions() {
 	};
 }
 
-async function readExperiment(name) {
+async function experimentSpec(name) {
 	if (!name || !/^[\w-]+$/.test(name)) throw new Blocked('Name an experiment directory in experiments/.');
 	const dir = path.join(experimentsDir, name);
 	const value = await readJSON(path.join(dir, 'experiment.json')).catch((error) => {
@@ -206,6 +206,14 @@ async function readExperiment(name) {
 	});
 	if (value.id !== name) throw new Blocked(`experiments/${name}/experiment.json has id ${value.id}.`);
 	return { ...value, dir };
+}
+
+async function readExperiment(name) {
+	const spec = await experimentSpec(name);
+	if (!spec.protocol) return spec;
+	const protocol = await experimentSpec(spec.protocol);
+	if (protocol.protocol) throw new Blocked('Choose an experiment that defines its own arms.');
+	return { ...protocol, id: spec.id, case: spec.case };
 }
 
 async function guidanceArm(id, values) {

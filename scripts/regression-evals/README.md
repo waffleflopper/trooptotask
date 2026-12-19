@@ -67,13 +67,13 @@ Every command compares this checkout's HEAD, status, worktree list, stash list a
 
 ## Guidance experiments
 
-An experiment compares agent guidance on one case. `experiments/<name>/experiment.json` names the case, the arms, the model and effort for each provider, the time limit and a guidance probe. An arm is either `null`, the pre-fix guidance unchanged, or a patch in the experiment directory. A patch must apply to the case's pre-fix revision and must not touch `src/`.
+An experiment compares agent guidance on one case. `experiments/<name>/experiment.json` names the case, the arms, the model and effort for each provider, the time limit and a guidance probe. To repeat an experiment on another case, set `protocol` to the original experiment ID alongside the new `id` and `case`. The runner uses the original arms, patches and provider settings. An arm is either `null`, the pre-fix guidance unchanged, or a patch in the experiment directory. A patch must apply to the case's pre-fix revision and must not touch `src/`.
 
 `attempt` runs the provider in the candidate with JSON output, stops it at the time limit, and stops any verification worker it left. It then resumes the session with tools off and asks it to quote the probe line, which shows whether the arm's guidance was actually loaded. Each run takes one attempt. Calling and session variables from the agent that runs the command are removed from the provider's environment, and so are user settings: Claude loads project settings only and no MCP servers, Codex ignores the user config and so never loads a project's `.codex/hooks.json`. Claude's attempt also includes hook events in its transcript.
 
 `compare` recalculates the measures from each attempt's saved transcript, so a parser fix applies to earlier runs. A command counts as a check, planner, launcher, drive, recipe read or network call when the script would run it, not when a search, quoted text, comment or heredoc names it. The transcript does not show which branch of `&&` or `||` ran, so both count. Each count is per command, and its minute is the start of the tool call that ran it, so the order of two commands in one call is unknown. A guidance patch's files show up in a score's `ignoredPaths`, because they differ from the pre-fix revision. `attempt` and `score` share one lock per run. Interrupting `attempt` stops the provider and any verification worker, records the attempt as cancelled and releases the lock.
 
-Each experiment's `README.md` holds its hypothesis and decision rule, written before the first run, and its results. [planner-in-agents](experiments/planner-in-agents/README.md) is the first. [agent-feedback](experiments/agent-feedback/README.md) is the second, and its `quality.mjs` measures a finished run beyond what `attempt` and `score` record.
+Each experiment's `README.md` holds its hypothesis and decision rule, written before the first run, and its results. [planner-in-agents](experiments/planner-in-agents/README.md) is the first. [agent-feedback](experiments/agent-feedback/README.md) is the second, and its `quality.mjs` measures a finished run beyond what `attempt` and `score` record. [agent-feedback-race](experiments/agent-feedback-race/README.md) repeats it on `calendar-refresh-race`, a case built to leave room for an effect.
 
 ## What is recorded
 
@@ -120,6 +120,7 @@ Nothing is deleted automatically. `cleanup` removes only directories directly un
 | `roster-conflict-recovery` | 0e469b25b | live                | fail: reopened fill saves 6 days with no fresh read | pass: blocked until a read succeeds |
 | `onboarding-note-drafts`   | bed93b68a | Vitest, 4 + 1 tests | fail, 1 of 4 and 0 of 1                             | pass, 4 of 4 and 1 of 1             |
 | `evaluations-permissions`  | 053cb0a4a | none                | blocked: the fix changed no behavior                |                                     |
+| `calendar-refresh-race`    | 532f8616f | Vitest, 3 + 4 tests | fail, 3 of 7 pass (2 and 2 fail)                    | pass, 3 of 3 and 4 of 4             |
 
 Each case's `evaluator.md` gives the symptom, synthetic setup, roles, success and denial paths, evidence and cleanup.
 

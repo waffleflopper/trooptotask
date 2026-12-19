@@ -10,7 +10,7 @@ Assess each review-bot comment on its merits. Do not wait on a bot that reports 
 
 For owner-accepted non-blocking bugs, use authorized tracker publication to file a concise GitHub issue with `chore` and the appropriate triage label. Put the likelihood of hitting it in normal work at the top, with a short rationale.
 
-Use the repository's [verify-trooptotask](../../.agents/skills/verify-trooptotask/SKILL.md), [create-verification-skill](../../.agents/skills/create-verification-skill/SKILL.md) and [maintain-verification-skill](../../.agents/skills/maintain-verification-skill/SKILL.md), not same-named global skills. No Graphite or stack topology changes.
+Verify with [verify-trooptotask](../../.agents/skills/verify-trooptotask/SKILL.md). Its feature map is kept by [maintain-trooptotask-verification](../../.agents/skills/maintain-trooptotask-verification/SKILL.md). No Graphite or stack topology changes.
 
 ## Communication and completion
 

@@ -19,7 +19,7 @@ Every PR that changes a screen carries before and after screenshots.
 
 - Four app sizes by role. `text-xs` (12px) for meta such as captions, timestamps and badges. `text-sm` (14px) for body, helper text, controls and table cells. `text-xl` (20px) for titles of panels, sheets, cards and sections. `text-3xl` (30px) for page headings and headline stats.
 - No other Tailwind text size. No micro size. Text that was 9px or 10px moves to `text-xs`, and a grid that overflows gets truncation or an abbreviation.
-- `text-base` (16px) stays only inside inputs in `src/lib/components/ui` so iOS does not zoom.
+- `text-base` (16px) stays only inside inputs so iOS does not zoom. Components in `src/lib/components/ui` carry it. A raw `input`, `select` or `textarea` with `text-sm` or `text-xs` adds `pointer-coarse:text-base`, which `local/require-touch-text-size` checks.
 - Two display sizes. `text-display` (48px) is for page titles such as the dashboard date. `text-hero` (80px) is for the one big number on a report or dashboard and for public page headlines.
 - `eyebrow` is the one label style, defined once in `src/app.css` (mono, uppercase, muted, 11px, 0.08em tracking). Do not make eyebrow variants.
 - Fonts. `font-heading` is Barlow Condensed for headings. `font-body` is Source Serif 4 for body text and is the document default. `font-mono` is IBM Plex Mono for eyebrows and data. `font-serif` points at Source Serif 4.
@@ -33,6 +33,10 @@ Every PR that changes a screen carries before and after screenshots.
 - `CalendarDayCell` owns weekend, holiday and today shading and the today mark. Calendar views use it.
 - The operational matrix has one built-in look inside `ui/`. Report pages use it too.
 - Feature wrappers (section nav count badge, onboarding packet accordion, fact row, report option list) use plain `Badge`, `Accordion` and `Label` with no new variants. They stay out of `ui/`.
+
+## Touch sizes
+
+On a touch screen (`pointer-coarse`) controls are at least 44px tall and text fields are 16px. Screens driven by a mouse keep the compact sizes. The components in `src/lib/components/ui` already do this, so a height class does not make a control compact on touch. The 44px minimum wins. A `Button` with `size="none"` or `variant="cell"` has no minimum.
 
 ## Inline styles
 

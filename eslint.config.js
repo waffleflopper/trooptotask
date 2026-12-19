@@ -9,6 +9,7 @@ import comments from '@eslint-community/eslint-plugin-eslint-comments/configs';
 import unsavedWork from './scripts/eslint/unsaved-work.mjs';
 import requireSettledEnhance from './scripts/eslint/require-settled-enhance.mjs';
 import requireMarkupDisableDescription from './scripts/eslint/require-markup-disable-description.mjs';
+import requireTouchTextSize from './scripts/eslint/require-touch-text-size.mjs';
 
 // The package root evaluates all ~7,300 icons, which costs every test file that reaches it about two seconds.
 const iconImports = [
@@ -24,7 +25,8 @@ const palette =
 	'(bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|inset-ring|inset-shadow|fill|stroke|from|to|via|outline|divide|decoration|placeholder|caret|accent|shadow)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]+';
 const paletteMessage = 'Use a design token class from src/app.css, not a raw Tailwind palette color.';
 // Four text sizes by role, defined in src/app.css. 16px (text-base) exists only so inputs do not trigger iOS zoom.
-const textBase = '(^|[\\s:!])text-base(\\/\\S+)?($|\\s)';
+// pointer-coarse:text-base passes here; local/require-touch-text-size keeps it on form fields.
+const textBase = '(^|[\\s!]|(?<!pointer-coarse):)text-base(\\/\\S+)?($|\\s)';
 const textBaseMessage =
 	'text-base (16px) is only for inputs in src/lib/components/ui. Use text-sm for body and controls.';
 
@@ -77,7 +79,10 @@ const textBaseSyntax = [
 	{ selector: `Literal[value=/${textBase}/]`, message: textBaseMessage },
 	{ selector: `TemplateElement[value.raw=/${textBase}/]`, message: textBaseMessage },
 	{ selector: `SvelteLiteral[value=/${textBase}/]`, message: textBaseMessage },
-	{ selector: "SvelteDirective[kind='Class'] SvelteName[name=/(^|:)text-base$/]", message: textBaseMessage }
+	{
+		selector: "SvelteDirective[kind='Class'] SvelteName[name=/(^|(?<!pointer-coarse):)text-base$/]",
+		message: textBaseMessage
+	}
 ];
 
 const stripeSyntax = [
@@ -175,7 +180,8 @@ const local = {
 	rules: {
 		'unsaved-work': unsavedWork,
 		'require-settled-enhance': requireSettledEnhance,
-		'require-markup-disable-description': requireMarkupDisableDescription
+		'require-markup-disable-description': requireMarkupDisableDescription,
+		'require-touch-text-size': requireTouchTextSize
 	}
 };
 
@@ -215,6 +221,11 @@ export default ts.config(
 		ignores: ['src/**/*.test-support.svelte', 'src/**/test-support/**'],
 		plugins: { local },
 		rules: { 'local/require-settled-enhance': 'error' }
+	},
+	{
+		files: ['src/**/*.svelte'],
+		ignores: ['src/**/*.test-support.svelte', 'src/**/test-support/**'],
+		rules: { 'local/require-touch-text-size': 'error' }
 	},
 	{
 		files: ['**/*.svelte.ts', '**/*.svelte.js'],

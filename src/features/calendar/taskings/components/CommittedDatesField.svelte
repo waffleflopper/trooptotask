@@ -74,7 +74,7 @@
 				Report time
 				<Input
 					type="time"
-					class="h-8 w-28"
+					class="w-28"
 					disabled={!dates}
 					value={reportTime}
 					oninput={(input) => onChange({ startsOn, endsOn, reportTime: input.currentTarget.value })}

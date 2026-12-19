@@ -250,7 +250,7 @@
 			</InputGroup.Root>
 			{#if organizationLevel}
 				<Select.Root type="single" bind:value={groupFilter}>
-					<Select.Trigger class="h-8.5" aria-label="Group">
+					<Select.Trigger aria-label="Group">
 						<span class="text-muted-foreground">Group</span>
 						<span class="font-medium">{groupFilterLabel}</span>
 					</Select.Trigger>

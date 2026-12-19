@@ -1,12 +1,14 @@
 # Continuous integration
 
-CI runs on GitHub-hosted runners until Depot CI minutes reset; see [Switching back to Depot](#switching-back-to-depot). `main` has branch protection only while the repository is public; treat either state as normal.
+CI runs on GitHub-hosted runners until Depot CI minutes reset; see [Switching back to Depot](#switching-back-to-depot). `main` requires the **Repository and application** summary through the `main-protection` ruleset.
 
 ## What runs
 
 [The workflow](../.github/workflows/ci.yml) and [dependency cache](../.github/workflows/dependency-cache.yml) define the triggers, jobs and caching.
 
 Add `run-ci` to each head once its hosted review has no actionable findings. Any run that does not select checks, such as a new commit or another label, fails the required **Repository and application** check before checkout instead of skipping it, because GitHub counts a skipped required check as passing. Adding another label after CI passed therefore needs `run-ci` again.
+
+The summary requires successful scope selection and quality checks. Application changes also require Knip and both Vitest shards. Database inputs require Database contracts. Only checks that scope explicitly excludes may skip. A failure, cancellation or missing scope output blocks the PR.
 
 A PR's run tests its merge with `main` as of that run. When an exact `main` commit needs CI evidence, run `gh workflow run ci.yml --ref main`, which validates everything. To rerun a PR against a newer `main`, re-add `run-ci` (on Dependabot and fork PRs, which keep the label, remove it and add it again); a job rerun reuses the old merge ref.
 

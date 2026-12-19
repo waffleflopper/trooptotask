@@ -54,10 +54,8 @@ jobs:
         run: node scripts/ci/changes.mjs
 
   validation:
-    name: Repository and application
+    name: Quality checks
     needs: scope
-    # Runs unless cancelled: a skipped required check counts as passing, even on a head CI never ran.
-    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env: &application-env
@@ -72,17 +70,6 @@ jobs:
       APP_PUBLIC_ORIGIN_ALLOWLIST: ''
       VITEST_MAX_WORKERS: '2'
     steps:
-      - name: Require selected checks
-        if: ${{ needs.scope.result != 'success' }}
-        env:
-          SCOPE_RESULT: ${{ needs.scope.result }}
-        run: |
-          if [ "$SCOPE_RESULT" = skipped ]; then
-            echo "::error::This run did not select checks. Add the run-ci label to run CI on this head."
-          else
-            echo "::error::Select checks ended as $SCOPE_RESULT."
-          fi
-          exit 1
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           persist-credentials: false
@@ -115,6 +102,9 @@ jobs:
       - name: Governance
         if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.scope.outputs.application == 'true' }}
         run: npm run governance:check
+      - name: Knip
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.scope.outputs.application == 'true' }}
+        run: npm run knip
       - name: Svelte and TypeScript
         if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.scope.outputs.application == 'true' }}
         run: npm run check
@@ -126,23 +116,32 @@ jobs:
         env:
           APP_PUBLIC_ORIGIN: http://127.0.0.1:4173
 
-  vitest:
-    name: Vitest (${{ matrix.shard }}/2)
+  vitest1:
+    name: Vitest (1/2)
     needs: scope
     if: ${{ needs.scope.outputs.application == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2]
     env: *application-env
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - &checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           persist-credentials: false
       - uses: ./.github/actions/install
-      - run: npm run test -- --shard=${{ matrix.shard }}/2
+      - run: npm run test -- --shard=1/2
+
+  vitest2:
+    name: Vitest (2/2)
+    needs: scope
+    if: ${{ needs.scope.outputs.application == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env: *application-env
+    steps:
+      - *checkout
+      - uses: ./.github/actions/install
+      - run: npm run test -- --shard=2/2
 
   database:
     name: Database contracts
@@ -166,3 +165,40 @@ jobs:
       - name: Clean up this job's disposable database projects
         if: ${{ always() && steps.checkout.outcome == 'success' }}
         run: exec python3 scripts/ci/database.py --cleanup "$RUNNER_TEMP/t2t-ci-db-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${GITHUB_JOB}.json"
+
+  summary:
+    name: Repository and application
+    needs: [scope, validation, vitest1, vitest2, database]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Require every selected check
+        env:
+          SCOPE: ${{ needs.scope.result }}
+          APPLICATION: ${{ needs.scope.outputs.application }}
+          DATABASE: ${{ needs.scope.outputs.database }}
+          VALIDATION: ${{ needs.validation.result }}
+          FIRST: ${{ needs.vitest1.result }}
+          SECOND: ${{ needs.vitest2.result }}
+          CONTRACTS: ${{ needs.database.result }}
+        run: |
+          if [[ "$SCOPE" == skipped ]]; then
+            echo "::error::Add the run-ci label to run CI on this head."
+            exit 1
+          fi
+          failed=0
+          require() {
+            case "$2/$3" in
+              true/success|false/skipped) return ;;
+            esac
+            echo "::error::$1 ended as $3 (selected=$2)"
+            failed=1
+          }
+          require "Select checks" true "$SCOPE"
+          require "Quality checks" true "$VALIDATION"
+          require "Vitest (1/2)" "$APPLICATION" "$FIRST"
+          require "Vitest (2/2)" "$APPLICATION" "$SECOND"
+          require "Database contracts" "$DATABASE" "$CONTRACTS"
+          exit "$failed"

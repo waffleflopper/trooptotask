@@ -1,24 +1,38 @@
 # Continuous integration
 
-CI runs on GitHub-hosted runners until Depot CI minutes reset; see [Switching back to Depot](#switching-back-to-depot). `main` has branch protection only while the repository is public; treat either state as normal.
+CI runs on GitHub-hosted runners until Depot CI minutes reset; see [Switching back to Depot](#switching-back-to-depot). `main` requires the **Repository and application** summary through the `main-protection` ruleset.
 
 ## What runs
 
 [The workflow](../.github/workflows/ci.yml) and [dependency cache](../.github/workflows/dependency-cache.yml) define the triggers, jobs and caching.
 
-Add `run-ci` to each head once its hosted review has no actionable findings. Any run that does not select checks, such as a new commit or another label, fails the required **Repository and application** check before checkout instead of skipping it, because GitHub counts a skipped required check as passing. Adding another label after CI passed therefore needs `run-ci` again.
+Add `run-ci` to each head once its [review](#review-coverage) has no actionable findings. Any run that does not select checks, such as a new commit or another label, fails the required **Repository and application** check before checkout instead of skipping it, because GitHub counts a skipped required check as passing. Adding another label after CI passed therefore needs `run-ci` again.
+
+The summary requires successful scope selection and quality checks. Application changes also require Knip and both Vitest shards. Database inputs require Database contracts. Only checks that scope explicitly excludes may skip. A failure, cancellation or missing scope output blocks the PR.
 
 A PR's run tests its merge with `main` as of that run. When an exact `main` commit needs CI evidence, run `gh workflow run ci.yml --ref main`, which validates everything. To rerun a PR against a newer `main`, re-add `run-ci` (on Dependabot and fork PRs, which keep the label, remove it and add it again); a job rerun reuses the old merge ref.
 
 GitHub runners are slower than Depot's, so keep timeouts generous rather than retrying.
 
-The repository is private, so every job spends the account's free Actions minutes, rounded up per job. Parallel jobs shorten the wait, but each repeats checkout and install, about half a minute with a cached `node_modules`. Before adding a job or shard, check the added minutes against the free allowance. A runner's two vCPUs share one physical core: format, lint, governance and svelte-check took 178s in sequence and 243s run concurrently in one job, so run CPU-bound checks in sequence.
+For private repositories, GitHub rounds Actions minutes up per job. Parallel jobs shorten the wait, but each repeats checkout and install, about half a minute with a cached `node_modules`. Before adding a job or shard, check the added minutes against the free allowance. A runner's two vCPUs share one physical core: format, lint, governance and svelte-check took 178s in sequence and 243s run concurrently in one job, so run CPU-bound checks in sequence.
 
 Database contracts rejects drift in the generated public-schema TypeScript types and the app-owned SQL schema snapshot. Regenerate both with `mise exec node@24 -- npm run db:schema`. The snapshot covers app schemas only; read the [migrations](../supabase/migrations/) for triggers and policies on `auth.users` and `storage.objects`.
 
 Database contracts also runs the `*.contract.test.ts` files with `vitest.db.config.ts`, against the same disposable stack. The scope job starts it when a migration, a database script or any file those tests import changes. Run them locally with `npm run test:db`, which replays migrations into a new stack, runs the contracts and deletes the stack.
 
 Run `python3 scripts/ci/migrations.py --base origin/main` to check migration versions locally.
+
+## Review coverage
+
+Before adding `run-ci`, record who reviewed the full diff in the PR description. Use the full 40-character commit IDs for the merge base and the reviewed head. Put this line on its own, without backticks.
+
+```text
+Full review by REVIEWER | BASE_SHA..HEAD_SHA
+```
+
+Name the reviewer or model and describe the files covered, findings and fixes. A rate limit, a skip, a summary or a green status alone gives no evidence of review. If a bot misses a revision or reviews only part of it, give an independent reviewer the request, the base and head, the full diff and the verification results. Resolve findings and have the final changes reviewed. Record partial reviews separately with their ranges.
+
+After merge, [Review record](../.github/workflows/review-record.yml) flags a missing or stale line in the PR timeline. It checks the recorded head, not the quality of the review. For the two-week audit in #2291, check each PR merged into `main` against its final head. Count a bot only when its review identifies that revision. Otherwise verify the independent review record and report gaps.
 
 ## Vercel
 

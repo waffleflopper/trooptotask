@@ -80,6 +80,8 @@ describe('design rules', () => {
 			'a class directive',
 			`<script lang="ts">\nlet { tall }: { tall: boolean } = $props();\n</script>\n<div class:md:h-screen={tall}></div>`
 		],
+		['an important class directive', '<div class:!h-screen={true}></div>'],
+		['an important class directive with a variant', '<div class:md:!h-screen={true}></div>'],
 		[
 			'an explained disable',
 			`<!-- eslint-disable-next-line no-restricted-syntax -- full height -->\n<div class="h-screen"></div>`

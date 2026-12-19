@@ -62,7 +62,7 @@ const screenHeightSyntax = [
 	{ selector: `TemplateElement[value.raw=/${screenHeight}/]`, message: screenHeightMessage },
 	{ selector: `SvelteLiteral[value=/${screenHeight}/]`, message: screenHeightMessage },
 	{
-		selector: "SvelteDirective[kind='Class'] SvelteName[name=/(^|:)((min|max)-)?h-screen!?$/]",
+		selector: "SvelteDirective[kind='Class'] SvelteName[name=/(^|:)!?((min|max)-)?h-screen!?$/]",
 		message: screenHeightMessage
 	}
 ];

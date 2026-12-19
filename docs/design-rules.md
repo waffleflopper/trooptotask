@@ -40,8 +40,9 @@ Every PR that changes a screen carries before and after screenshots.
 - `viewport-fit=cover` is off, so iOS keeps the page inside the safe area and every inset reads 0. Turning it on also needs the shell to give landscape phones its phone layout: at 844px wide with 47px side insets, the header cuts off its last two buttons.
 - An element that touches a screen edge still adds that inset, so it is ready for edge to edge. Use `pt-safe`, `pr-safe`, `pb-safe` and `pl-safe`, or add `var(--safe-bottom)` (and its siblings) inside `calc()` when the element already has padding.
 - `body` already carries the side insets, so content in the normal flow needs nothing. A `fixed` element does.
-- Read the insets from `--safe-*`, never `env()` directly. Chromium reports 0 for `env()`, so a check sets the property, for example `--safe-bottom: 34px` on `<html>`.
+- Read the insets from `--safe-*`, never `env()` directly. Desktop and headless Chromium report 0 for `env()`, so a check there sets the property, for example `--safe-bottom: 34px` on `<html>`.
 - `--header-height` in `src/app.css` is the app header's height.
+- The browser bar color (`theme-color`) follows the app theme. A page with a dark top in both themes marks that element `data-dark-top`, as the public nav and the sign-in header do.
 
 ## Inline styles
 

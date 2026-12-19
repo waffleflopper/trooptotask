@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { plural } from '$lib/utils/plural';
 	import { onDestroy, tick } from 'svelte';
-	import { MediaQuery } from 'svelte/reactivity';
 	import type { SubmitFunction } from '$app/forms';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Mail from '@lucide/svelte/icons/mail';
@@ -19,6 +18,7 @@
 	import * as InputGroup from '$lib/components/ui/input-group/index.js';
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
 	import * as PageShell from '$lib/components/patterns/page-shell/index.js';
+	import { IsMobile } from '$lib/hooks/is-mobile.svelte.js';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import { cn } from '$lib/utils.js';
 	import { calendarDayDiff, formatDayOffset, formatRelativeDate } from '$lib/utils/dates';
@@ -69,7 +69,7 @@
 	const visibleMembers = $derived(workspace.visibleMembers);
 	const visibleIds = $derived(new Set(visibleMembers.map((member) => member.id)));
 
-	const wide = new MediaQuery('min-width: 48rem', true);
+	const phone = new IsMobile();
 	const memberColumns = (
 		[
 			['member', 'Member', undefined],
@@ -93,7 +93,7 @@
 	const narrowMemberColumns = memberColumns.filter((column) => column.key === 'member' || column.key === 'actions');
 	const memberTable = useDataTable<SettingsMemberRow>({
 		data: () => workspace.members,
-		columns: () => (wide.current ? memberColumns : narrowMemberColumns),
+		columns: () => (phone.current ? narrowMemberColumns : memberColumns),
 		rowKey: (member) => member.id
 	});
 	const history = new StreamedValue(() => section.invitationHistory);
@@ -608,7 +608,7 @@
 				{#if member.name && member.email}
 					<p class="font-mono text-xs wrap-anywhere text-muted-foreground">{member.email}</p>
 				{/if}
-				{#if !wide.current}
+				{#if phone.current}
 					<p class="flex flex-wrap gap-x-3">
 						<span>{@render accessLane(member)}</span>
 						<span>{@render groupsLane(member)}</span>

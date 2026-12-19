@@ -4,11 +4,13 @@
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 
-	const pendingDeletes = new SvelteMap<string, { scope: string; unread: boolean }>();
-	const deletedNotifications = new SvelteSet<string>();
-	const deleteListeners = new Set<(scope: string, unread: boolean) => void>();
+	type PendingDelete = { userId: string; orgId: string | null; unread: boolean };
 
-	async function sendNotificationDelete(id: string, segment: string, scope: string) {
+	const pendingDeletes = new SvelteMap<string, PendingDelete>();
+	const deletedNotifications = new SvelteSet<string>();
+	const deleteListeners = new Set<(deleted: PendingDelete) => void>();
+
+	async function sendNotificationDelete(id: string, segment: string) {
 		try {
 			const response = await fetch(`/org/${segment}/api/notifications`, {
 				method: 'DELETE',
@@ -17,8 +19,8 @@
 			});
 			if (!response.ok) throw new Error('Could not delete notification');
 			deletedNotifications.add(id);
-			const unread = pendingDeletes.get(id)?.unread ?? false;
-			for (const listener of deleteListeners) listener(scope, unread);
+			const deleted = pendingDeletes.get(id);
+			if (deleted) for (const listener of deleteListeners) listener(deleted);
 			void invalidate(ACCOUNT_NOTIFICATIONS_DEPENDENCY, true);
 		} catch {
 			toastStore.error('Could not delete the notification. Try again.');
@@ -139,6 +141,10 @@
 	let notificationCountRequest = 0;
 	let notificationCountLoading = $state(false);
 	let localUnreadCount = $state(0);
+	function countsHere({ userId: owner, orgId: org }: PendingDelete) {
+		return owner === userId && (org === null || org === orgId);
+	}
+
 	const shownNotifications = $derived(
 		notifications.filter((item) => !pendingDeletes.has(item.id) && !deletedNotifications.has(item.id))
 	);
@@ -146,8 +152,7 @@
 	const shownUnreadCount = $derived(
 		Math.max(
 			0,
-			localUnreadCount -
-				[...pendingDeletes.values()].filter((item) => item.scope === notificationScope && item.unread).length
+			localUnreadCount - [...pendingDeletes.values()].filter((item) => item.unread && countsHere(item)).length
 		)
 	);
 	const pathname = $derived(page.url.pathname);
@@ -292,6 +297,8 @@
 		notificationsWriting = true;
 		++notificationCountRequest;
 		notificationCountLoading = false;
+		const previousPending = [...pendingDeletes].filter(([, item]) => countsHere(item));
+		for (const [id, item] of previousPending) pendingDeletes.set(id, { ...item, unread: false });
 		notifications = notifications.map((notification) => ({ ...notification, read: true }));
 		localUnreadCount = 0;
 		try {
@@ -305,6 +312,7 @@
 		} catch {
 			if (isCurrentNotificationRequest(scope, generation)) {
 				notifications = previousNotifications;
+				for (const [id, item] of previousPending) if (pendingDeletes.has(id)) pendingDeletes.set(id, item);
 				localUnreadCount = previousCount;
 				toastStore.error('Could not mark notifications read. Try again.');
 				reloadUnreadNotificationCount(segment, scope, generation);
@@ -357,15 +365,18 @@
 	}
 
 	async function deleteNotification(notification: Notification, event: Event) {
-		const scope = notificationScope;
 		const segment = orgUrlSegment;
 		const menu = (event.currentTarget as HTMLElement).closest('[data-slot="dropdown-menu-content"]');
 		const index = shownNotifications.findIndex((item) => item.id === notification.id);
-		pendingDeletes.set(notification.id, { scope, unread: !notification.read });
+		pendingDeletes.set(notification.id, {
+			userId: notification.user_id,
+			orgId: notification.organization_id,
+			unread: !notification.read
+		});
 		toastStore.undoable(
 			'Notification deleted',
 			() => pendingDeletes.delete(notification.id),
-			() => void sendNotificationDelete(notification.id, segment, scope)
+			() => void sendNotificationDelete(notification.id, segment)
 		);
 		await tick();
 		const rows = menu?.querySelectorAll<HTMLElement>('[data-notification-open]');
@@ -374,10 +385,10 @@
 	}
 
 	$effect(() => {
-		const settle = (scope: string, unread: boolean) => {
-			if (scope !== notificationScope) return;
-			if (unread) localUnreadCount = Math.max(0, localUnreadCount - 1);
-			reloadUnreadNotificationCount(orgUrlSegment, scope, notificationGeneration);
+		const settle = (deleted: PendingDelete) => {
+			if (!countsHere(deleted)) return;
+			if (deleted.unread) localUnreadCount = Math.max(0, localUnreadCount - 1);
+			reloadUnreadNotificationCount(orgUrlSegment, notificationScope, notificationGeneration);
 		};
 		deleteListeners.add(settle);
 		return () => deleteListeners.delete(settle);

@@ -147,7 +147,16 @@ function notificationResponse(body: unknown, ok = true): Response {
 }
 
 function notification(id: string, title: string, link: string | null = null) {
-	return { id, title, message: null, link, read: false, created_at: '2026-09-30T10:00:00Z' };
+	return {
+		id,
+		user_id: 'account-1',
+		organization_id: 'org-1',
+		title,
+		message: null,
+		link,
+		read: false,
+		created_at: '2026-09-30T10:00:00Z'
+	};
 }
 
 function setWindowSize(width: number, height: number) {
@@ -392,6 +401,67 @@ describe('deleting a notification', () => {
 		await settled();
 		expect(screen.getByRole('button', { name: 'Notifications' })).toBeTruthy();
 		expect(screen.queryByRole('menuitem', { name: /^Unread notification/ })).toBeNull();
+	});
+
+	it('stops counting a pending delete as unread once everything is marked read', async () => {
+		let markedRead = false;
+		vi.mocked(fetch).mockImplementation(async (input, options) => {
+			if (options?.method === 'PUT') {
+				markedRead = true;
+				return notificationResponse({ success: true });
+			}
+			if (String(input).includes('part=notification-count')) {
+				return notificationResponse({ ok: true, unreadNotificationCount: markedRead ? 1 : 2 });
+			}
+			return notificationResponse([
+				notification('kept-note', 'Kept notification'),
+				notification('marked-note', 'Unread notification')
+			]);
+		});
+		const undoable = vi.spyOn(toastStore, 'undoable');
+		const view = renderHeader({ unreadNotificationCount: Promise.resolve(2) });
+		await fireEvent.click(await screen.findByRole('button', { name: '2 unread notifications' }));
+		await screen.findByRole('menuitem', { name: /^Unread notification/ });
+		await fireEvent.click(screen.getByRole('menuitem', { name: 'Delete notification: Unread notification' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Mark all read' }));
+		await settled();
+
+		view.component.refreshNotifications();
+		await settled();
+		expect(screen.getByRole('button', { name: '1 unread notifications' })).toBeTruthy();
+		undoable.mock.calls.at(-1)![1]();
+	});
+
+	it('hides and stops counting an account-wide pending delete in another unit', async () => {
+		let deleted = false;
+		const sent = Promise.withResolvers<void>();
+		vi.mocked(fetch).mockImplementation(async (input, options) => {
+			if (options?.method === 'DELETE') {
+				deleted = true;
+				sent.resolve();
+				return notificationResponse({ success: true });
+			}
+			if (String(input).includes('part=notification-count')) {
+				return notificationResponse({ ok: true, unreadNotificationCount: deleted ? 0 : 1 });
+			}
+			const reply = { ...notification('account-note', 'Unread notification'), organization_id: null };
+			return notificationResponse(deleted ? [] : [reply]);
+		});
+		const { view, commit } = await deleteFromBell();
+
+		await view.rerender({
+			orgId: 'org-2',
+			orgName: 'Second Org',
+			membershipId: 'membership-2',
+			unreadNotificationCount: Promise.resolve(1)
+		});
+		await settled();
+		expect(screen.getByRole('button', { name: 'Notifications' })).toBeTruthy();
+
+		commit();
+		await sent.promise;
+		await settled();
+		expect(screen.getByRole('button', { name: 'Notifications' })).toBeTruthy();
 	});
 });
 

@@ -16,7 +16,7 @@ tester.run('require-touch-text-size', rule, {
 		{ code: '<Input class="text-sm" />' },
 		{ code: '<input class="text-sm pointer-coarse:text-base" />' },
 		{ code: '<input type="checkbox" class="text-sm" />' },
-		{ code: '<input class="file:text-sm placeholder:text-xs md:pointer-fine:text-sm" />' }
+		{ code: '<input class="file:text-sm placeholder:text-xs md:not-pointer-coarse:text-sm" />' }
 	],
 	invalid: [
 		{ code: '<input class="h-8 text-sm" />', errors: [{ messageId: 'small' }] },

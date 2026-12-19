@@ -2,8 +2,8 @@
 const FIELDS = ['input', 'select', 'textarea'];
 const UNTYPED = ['button', 'checkbox', 'color', 'file', 'hidden', 'image', 'radio', 'range', 'reset', 'submit'];
 const TOUCH = 'pointer-coarse:text-base';
-// file: and placeholder: size other text, and pointer-fine: never applies on touch.
-const SMALL = /^(?!(?:\S*:)?(?:file|placeholder|pointer-fine):)(?:\S*:)?text-(?:xs|sm)(?:\/\S+)?!?$/;
+// file: and placeholder: size other text. The two pointer variants never apply on touch.
+const SMALL = /^(?!(?:\S*:)?(?:file|placeholder|pointer-fine|not-pointer-coarse):)(?:\S*:)?text-(?:xs|sm)(?:\/\S+)?!?$/;
 
 function strings(node, visitorKeys, found = []) {
 	if (!node) return found;

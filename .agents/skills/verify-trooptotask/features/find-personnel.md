@@ -238,7 +238,10 @@ scoped actors retain their baseline grants.
     typed Duty role in an open form, a click on another row, that row's Name link, its `Note` button or browser Back
     stays on the roster and asks `Save changes first?` with `Cancel`, `Discard and leave` and `Save and leave`: `Cancel`
     keeps the form and typed value, `Discard and leave` closes the form and goes where the click was heading, and
-    `Save and leave` sends one `PUT` `200` first. Reload and tab close use the browser's own prompt. Rename Baker's Last
+    `Save and leave` sends one `PUT` `200` first. With Quick edit and a follow-up open, edit both and click Dashboard.
+    Choose `Discard and leave` then `Keep editing`. Both drafts must survive. Repeat, change the Quick edit group
+    while the follow-up asks for confirmation, then discard the follow-up. Quick edit must ask again.
+    Reload and tab close use the browser's own prompt. Rename Baker's Last
     name to `Barker` and Save: the summary reads `Last name Baker → Barker`, the row stays under Bravo, its Name link
     now points at `/personnel/barker-synthetic` and `$V rows personnel orgA last_name Barker` reads that `slug`. Pick
     ETS `Dec 4, 2026` from the date picker (Next twice from October): the summary reads `ETS None → Dec 4, 2026`; after

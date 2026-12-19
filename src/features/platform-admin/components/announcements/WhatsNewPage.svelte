@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { beforeNavigate, goto, invalidateAll } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
+	import { onDeparture } from '$lib/stores/core/unsavedWork.svelte';
 	import { page } from '$app/state';
 	import { onDestroy, tick, untrack } from 'svelte';
 	import type { SubmitFunction } from '$app/forms';
@@ -102,7 +103,7 @@
 		deleteTarget = null;
 		awaitingRead = null;
 	}
-	beforeNavigate(({ to, from }) => {
+	onDeparture(({ to, from }) => {
 		if (to?.url.pathname !== from?.url.pathname) retirePage();
 	});
 	onDestroy(retirePage);

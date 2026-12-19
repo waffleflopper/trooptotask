@@ -175,7 +175,9 @@ seeded. Use `$V actor ROLE onboarding` or `$V actor ROLE onboarding/history`, th
    change uses a separately authorized Training actor and is verified again after Onboarding reload. In the packet
    sheet, type an unsaved note on the open step, expand another step and choose its `Add note`, then reopen the first:
    the draft text is still in the editor. Each step keeps its own draft; Cancel or Save on one step leaves the other's. With the draft still unsaved, Escape and a backdrop click leave the sheet open and `Close packet` is
-   hidden; Cancel the note, or save it, and the sheet closes normally with focus on its row.
+   hidden. With a same-document history entry, Back keeps the draft and explains how to leave. Cancel or save the
+   note and close the sheet. Focus returns to its row. In a separate disposable draft, reload the page. Require the
+   browser's leave warning. The native tool can accept that warning automatically, discarding the draft.
 3. **Lifecycle and history:** Cancel an active packet through confirmation; dismissing confirmation first must preserve
    it. After confirmed save require cancelled status/timestamp and the same progress/note IDs, then inspect
    History/reload. Separately reopen the cancelled packet through an ordinary authenticated PUT to `onboarding` with

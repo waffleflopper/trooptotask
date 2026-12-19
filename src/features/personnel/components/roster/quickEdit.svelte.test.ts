@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { endOrganizationLifetime } from '$lib/stores/core';
+import { confirmDiscard } from '$lib/web/unsavedWork.svelte';
 import { toastStore } from '$lib/stores/toast.svelte';
 import type { Group } from '../../contracts';
 import type { Personnel } from '../../personnel.types';
 import { RosterQuickEdit, type QuickEditDeps } from './quickEdit.svelte';
+
+const { hooks, goto } = vi.hoisted(() => ({ hooks: vi.fn(), goto: vi.fn() }));
+vi.mock('$app/navigation', () => ({ beforeNavigate: hooks, goto }));
 
 const groups: Group[] = [
 	{ id: 'g-1', name: '1st Platoon', sortOrder: 0, parentId: null, depth: 1 as const },
@@ -52,6 +56,7 @@ function setup(overrides: Partial<QuickEditDeps> = {}) {
 }
 
 beforeEach(() => {
+	goto.mockClear();
 	vi.spyOn(toastStore, 'success').mockImplementation(() => 'toast-id');
 });
 
@@ -188,30 +193,63 @@ describe('save', () => {
 
 describe('Full data sheet', () => {
 	it('saves then opens the sheet at the slug the save produced', async () => {
-		const { edit, deps } = setup();
+		const opened = vi.fn();
+		const { edit, deps } = setup({
+			navigate(href) {
+				const cancel = vi.fn();
+				hooks.mock.lastCall![0]({ type: 'goto', to: { url: new URL(href, 'http://localhost') }, cancel });
+				if (!cancel.mock.calls.length) opened(href);
+			}
+		});
 		edit.open(okafor);
 		edit.session!.draft.firstName = 'Dan';
 		edit.openDataSheet();
-		await edit.decideDataSheet('save');
+		await Promise.resolve();
+		expect(edit.prompt?.kind).toBe('data-sheet');
+		expect(opened).not.toHaveBeenCalled();
+		await edit.decideLeave('save');
 
 		expect(deps.save).toHaveBeenCalledTimes(1);
-		expect(deps.navigate).toHaveBeenCalledExactlyOnceWith('/personnel/okafor-dan/data-sheet');
+		expect(opened).toHaveBeenCalledExactlyOnceWith('/personnel/okafor-dan/data-sheet');
 	});
 });
 
 describe('leaving the roster', () => {
 	function leaving(href = 'http://localhost/personnel/patel-nikhil', willUnload = false) {
-		return { to: { url: new URL(href) }, willUnload, cancel: vi.fn() };
+		return { type: 'goto', to: { url: new URL(href) }, willUnload, cancel: vi.fn() };
 	}
-	it('cancels a navigation with unsaved changes and asks where it was going', () => {
+	it('resumes Back after saving an edit when the previous entry is the same person’s data sheet', async () => {
+		const go = vi.fn();
+		vi.stubGlobal('history', { go });
+		try {
+			const { edit, deps } = setup();
+			edit.open(okafor);
+			edit.session!.draft.mos = '68C';
+			hooks.mock.lastCall![0]({
+				...leaving('http://localhost/personnel/okafor-daniel/data-sheet'),
+				type: 'popstate',
+				delta: -1
+			});
+			await Promise.resolve();
+			await edit.decideLeave('save');
+			expect(deps.save).toHaveBeenCalledOnce();
+			expect(go).toHaveBeenCalledExactlyOnceWith(-1);
+			expect(deps.navigate).not.toHaveBeenCalled();
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
+	it('cancels a navigation with unsaved changes and asks where it was going', async () => {
 		const { edit } = setup();
 		edit.open(okafor);
 		edit.session!.draft.mos = '68C';
 		const navigation = leaving();
-		edit.guardNavigation(navigation);
+		hooks.mock.lastCall![0](navigation);
 
 		expect(navigation.cancel).toHaveBeenCalledTimes(1);
-		expect(edit.prompt).toEqual({ kind: 'leave', href: '/personnel/patel-nikhil' });
+		await Promise.resolve();
+		expect(edit.prompt?.kind).toBe('leave');
 	});
 
 	it('cancels a page unload for the browser to confirm, without a prompt of its own', () => {
@@ -219,21 +257,55 @@ describe('leaving the roster', () => {
 		edit.open(okafor);
 		edit.session!.draft.mos = '68C';
 		const navigation = leaving('http://example.com/', true);
-		edit.guardNavigation(navigation);
+		hooks.mock.lastCall![0](navigation);
 
 		expect(navigation.cancel).toHaveBeenCalledTimes(1);
 		expect(edit.prompt).toBeNull();
 	});
 
+	it.each(['patel-nikhil', 'okafor-daniel/data-sheet'])(
+		'keeps quick edit if another editor cancels a departure to %s and rechecks changes',
+		async (path) => {
+			const { edit } = setup();
+			edit.open(okafor);
+			edit.session!.draft.mos = '68C';
+			const quick = hooks.mock.lastCall![0];
+			const composer = confirmDiscard(() => 'dirty');
+			const other = hooks.mock.lastCall![0];
+			async function requestLeave() {
+				const navigation = leaving(`http://localhost/personnel/${path}`);
+				quick(navigation);
+				other(navigation);
+				await Promise.resolve();
+				await edit.decideLeave('discard');
+				expect(composer.open).toBe(true);
+			}
+			await requestLeave();
+			composer.cancel();
+			expect(edit.session?.draft.mos).toBe('68C');
+			await requestLeave();
+			edit.session!.draft.mos = '68D';
+			composer.confirm();
+			expect(goto).not.toHaveBeenCalled();
+			expect(edit.prompt?.kind).toBe(path.endsWith('data-sheet') ? 'data-sheet' : 'leave');
+			await edit.decideLeave('discard');
+			expect(edit.session).toBeNull();
+			expect(goto).toHaveBeenCalledOnce();
+		}
+	);
+
 	it('closes the editor without writing on Discard, then goes where it was going', async () => {
 		const { edit, deps } = setup();
 		edit.open(okafor);
 		edit.session!.draft.mos = '68C';
-		edit.guardNavigation(leaving());
+		hooks.mock.lastCall![0](leaving());
+		await Promise.resolve();
 		await edit.decideLeave('discard');
 
 		expect(deps.save).not.toHaveBeenCalled();
 		expect(edit.session).toBeNull();
-		expect(deps.navigate).toHaveBeenCalledExactlyOnceWith('/personnel/patel-nikhil');
+		expect(goto).toHaveBeenCalledExactlyOnceWith(new URL('http://localhost/personnel/patel-nikhil'), {
+			replace: false
+		});
 	});
 });

@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { afterNavigate, beforeNavigate } from '$app/navigation';
+	import { afterNavigate } from '$app/navigation';
+	import { onDeparture } from '$lib/stores/core/unsavedWork.svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import AdminSearch from '$features/platform-admin/components/AdminSearch.svelte';
@@ -40,7 +41,7 @@
 	let menuOpen = $state(false);
 	let menuButton = $state<HTMLButtonElement | null>(null);
 	let returnFocusToMenu = false;
-	beforeNavigate(({ type }) => {
+	onDeparture(({ type }) => {
 		returnFocusToMenu = menuOpen && (type === 'link' || type === 'goto');
 		menuOpen = false;
 	});

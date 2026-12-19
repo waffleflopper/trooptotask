@@ -3,14 +3,12 @@
 	generics="C extends import('./types').ImportColumns, Refs extends import('./types').ImportReferences<C>, Change"
 >
 	import { onDestroy, untrack } from 'svelte';
-	import { beforeNavigate, goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import * as PageShell from '$lib/components/patterns/page-shell';
 	import { ConfirmDialog } from '$lib/components/ui/confirm-dialog';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import { writeAddress } from '$lib/utils/addressWriter';
-	import { staysOnPage } from '$lib/utils/staysOnPage';
+	import { confirmDiscard } from '$lib/web/unsavedWork.svelte';
 	import { historyBack } from '$lib/utils/historyBack';
 	import type { ImportLane } from './types';
 	import { ImportSession } from './importSession.svelte';
@@ -67,26 +65,11 @@
 		});
 	});
 
-	let leaving = false;
-	let leaveTarget = $state.raw<{ url: URL; delta?: number } | null>(null);
-
-	beforeNavigate((navigation) => {
-		if (leaving || !session.dirty || staysOnPage(navigation)) return;
-		navigation.cancel();
-		if (navigation.willUnload || !navigation.to) return;
-		if (session.phase.step === 'committing') {
-			toastStore.info('Your import is still saving. You can leave when it finishes.');
-			return;
-		}
-		leaveTarget = { url: navigation.to.url, delta: navigation.type === 'popstate' ? navigation.delta : undefined };
-	});
-
-	async function leave(target: { url: URL; delta?: number }) {
-		leaving = true;
-		leaveTarget = null;
-		if (target.delta) history.go(target.delta);
-		else await goto(resolve((target.url.pathname + target.url.search) as '/'));
-	}
+	const discard = confirmDiscard(
+		() => (session.phase.step === 'committing' ? 'saving' : session.dirty ? 'dirty' : 'clean'),
+		false,
+		() => toastStore.info('Your import is still saving. You can leave when it finishes.')
+	);
 
 	function back() {
 		const previous = STEPS[stepIndex(shownStep) - 1]?.step;
@@ -134,14 +117,13 @@
 	</div>
 {/snippet}
 
-{#if leaveTarget}
-	{@const target = leaveTarget}
+{#if discard.open}
 	<ConfirmDialog
 		title="Leave this import?"
 		message={leaveMessage(session.created)}
 		confirmLabel="Leave import"
 		cancelLabel="Keep importing"
-		onConfirm={() => void leave(target)}
-		onCancel={() => (leaveTarget = null)}
+		onConfirm={discard.confirm}
+		onCancel={discard.cancel}
 	/>
 {/if}

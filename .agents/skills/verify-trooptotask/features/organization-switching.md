@@ -17,6 +17,7 @@ covers:
   - src/features/calendar/stores/**
   - src/features/calendar/components/MonthlyAssignmentPlanner.svelte
   - src/lib/stores/core/**
+  - src/lib/web/unsavedWork.svelte.ts
 ---
 
 # Organization switching

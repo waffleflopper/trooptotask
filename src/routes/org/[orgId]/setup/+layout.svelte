@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { beforeNavigate, goto } from '$app/navigation';
+	import { goto } from '$app/navigation';
+	import { onDeparture } from '$lib/stores/core/unsavedWork.svelte';
 	import { resolve } from '$app/paths';
 	import { navigating, page } from '$app/state';
 	import type { LayoutProps } from './$types';
@@ -17,7 +18,7 @@
 			(href, options) => goto(resolve(href as '/'), options)
 		)
 	);
-	beforeNavigate(({ from, to }) => flow.leave(from?.url.pathname, to?.url.pathname));
+	onDeparture(({ from, to }) => flow.leave(from?.url.pathname, to?.url.pathname));
 </script>
 
 <svelte:head>

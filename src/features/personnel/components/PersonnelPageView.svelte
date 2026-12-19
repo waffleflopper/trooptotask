@@ -1,5 +1,5 @@
 <script lang="ts" generics="NextDays">
-	import { beforeNavigate, goto } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { personnelStore } from '$features/personnel/stores/personnel.svelte';
 	import { groupManagementStore } from '$features/personnel/stores/groups.svelte';
@@ -398,10 +398,9 @@
 		refreshSignals: (ids) => void ctx.signals.refresh(ids),
 		peekChanged: (id, before, after) => ctx.peek.changed(id, before, after),
 		dataSheetHref: (person) => personnelRecordHref(orgUrlSegment, person, 'data-sheet'),
-		navigate: (href, delta) => (delta ? history.go(delta) : void goto(href)),
+		navigate: (href) => void goto(href),
 		closed: (id) => void restoreRowFocus(id)
 	});
-	beforeNavigate((navigation) => quickEdit.guardNavigation(navigation));
 	$effect(() => quickEdit.closeIfGone());
 	$effect(() => () => quickEdit.dispose());
 	const rowControls: RosterRowControls = {

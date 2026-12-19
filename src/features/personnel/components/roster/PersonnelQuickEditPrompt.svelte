@@ -25,23 +25,15 @@
 		onConfirm={() => edit.decideDiscard(true)}
 		onCancel={() => edit.decideDiscard(false)}
 	/>
-{:else if prompt?.kind === 'data-sheet'}
+{:else if prompt}
+	{@const sheet = prompt.kind === 'data-sheet'}
 	<ConfirmDialog
 		title="Save changes first?"
-		message="You changed {who}. The Data sheet opens the saved record, so save these changes first or discard them."
-		confirmLabel="Save and open"
-		alternateLabel="Discard and open"
-		variant="default"
-		onConfirm={() => edit.decideDataSheet('save')}
-		onAlternate={() => edit.decideDataSheet('discard')}
-		onCancel={() => edit.decideDataSheet('cancel')}
-	/>
-{:else if prompt?.kind === 'leave'}
-	<ConfirmDialog
-		title="Save changes first?"
-		message="You changed {who}. Save these changes before leaving, or discard them."
-		confirmLabel="Save and leave"
-		alternateLabel="Discard and leave"
+		message={sheet
+			? `You changed ${who}. The Data sheet opens the saved record, so save these changes first or discard them.`
+			: `You changed ${who}. Save these changes before leaving, or discard them.`}
+		confirmLabel={sheet ? 'Save and open' : 'Save and leave'}
+		alternateLabel={sheet ? 'Discard and open' : 'Discard and leave'}
 		variant="default"
 		onConfirm={() => edit.decideLeave('save')}
 		onAlternate={() => edit.decideLeave('discard')}

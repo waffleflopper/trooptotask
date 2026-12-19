@@ -1,9 +1,11 @@
+import type { Resume } from '$lib/stores/core/unsavedWork.svelte';
 import { stillInOrganizationLifetime } from '$lib/stores/core';
 import { toastStore } from '$lib/stores/toast.svelte';
-import { staysOnPage } from '$lib/utils/staysOnPage';
+import { guardUnsavedWork } from '$lib/web/unsavedWork.svelte';
 import type { Group } from '../../contracts';
 import {
 	personnelDraftChanges,
+	PERSONNEL_DRAFT_FIELDS,
 	personnelDraftOf,
 	personnelPayloadOf,
 	personnelSaveErrorMessage,
@@ -33,7 +35,7 @@ export interface QuickEditDeps {
 	refreshSignals(ids: string[]): void;
 	peekChanged(id: string, before: Personnel, after: PeekChangeFields): void;
 	dataSheetHref(person: Personnel): string;
-	navigate(href: string, delta?: number): void;
+	navigate(href: string): void;
 	closed(personnelId: string): void;
 }
 
@@ -60,18 +62,7 @@ export class QuickEditSession {
 
 export type QuickEditPrompt =
 	| { kind: 'discard'; next: Personnel | null }
-	| { kind: 'data-sheet' }
-	| { kind: 'leave'; href: string; delta?: number };
-
-export interface LeavingNavigation {
-	readonly shallow?: boolean;
-	readonly from?: { readonly url: URL } | null;
-	readonly to: { readonly url: URL } | null;
-	readonly type?: string;
-	readonly delta?: number;
-	readonly willUnload: boolean;
-	cancel(): void;
-}
+	| { kind: 'data-sheet' | 'leave'; resume: Resume };
 
 export class RosterQuickEdit {
 	session = $state.raw<QuickEditSession | null>(null);
@@ -81,6 +72,14 @@ export class RosterQuickEdit {
 
 	constructor(deps: QuickEditDeps) {
 		this.#deps = deps;
+		guardUnsavedWork(
+			() => (this.#disposed ? 'clean' : this.session?.saving ? 'saving' : this.session?.dirty ? 'dirty' : 'clean'),
+			(resume, gotoUrl) => {
+				const person = this.session && deps.person(this.session.personnelId);
+				const sheet = person && gotoUrl?.pathname === deps.dataSheetHref(person);
+				this.prompt = { kind: sheet ? 'data-sheet' : 'leave', resume };
+			}
+		);
 	}
 
 	get editingId(): string | null {
@@ -131,23 +130,12 @@ export class RosterQuickEdit {
 	openDataSheet(): void {
 		const current = this.session;
 		if (!current || current.saving) return;
-		if (current.dirty) this.prompt = { kind: 'data-sheet' };
-		else this.#goToDataSheet(current.personnelId);
-	}
-
-	guardNavigation(navigation: LeavingNavigation): void {
-		const current = this.session;
-		if (this.#disposed || !current?.dirty || current.saving || staysOnPage(navigation)) return;
-		navigation.cancel();
-		if (navigation.willUnload || !navigation.to) return;
-		const { pathname, search, hash } = navigation.to.url;
-		const delta = navigation.type === 'popstate' ? navigation.delta : undefined;
-		this.prompt = { kind: 'leave', href: pathname + search + hash, ...(delta && { delta }) };
+		this.#goToDataSheet(current.personnelId);
 	}
 
 	async decideLeave(choice: 'save' | 'discard' | 'cancel'): Promise<void> {
 		const prompt = this.prompt;
-		if (prompt?.kind !== 'leave') return;
+		if (!prompt || prompt.kind === 'discard') return;
 		const current = this.session;
 		if (!current || choice === 'cancel') {
 			this.prompt = null;
@@ -158,26 +146,17 @@ export class RosterQuickEdit {
 			return;
 		}
 		this.prompt = null;
-		if (choice === 'discard') this.#close(current, { restoreFocus: false });
 		if (this.#disposed) return;
-		if (prompt.delta) this.#deps.navigate(prompt.href, prompt.delta);
-		else this.#deps.navigate(prompt.href);
-	}
-
-	async decideDataSheet(choice: 'save' | 'discard' | 'cancel'): Promise<void> {
-		if (this.prompt?.kind !== 'data-sheet') return;
-		const current = this.session;
-		if (!current || choice === 'cancel') {
-			this.prompt = null;
-			return;
+		if (choice === 'save') {
+			if (prompt.kind === 'data-sheet') return this.#goToDataSheet(current.personnelId);
+			return prompt.resume();
 		}
-		if (choice === 'save' && !(await this.save())) {
-			if (this.session === current) this.prompt = null;
-			return;
-		}
-		this.prompt = null;
-		if (choice === 'discard') this.#close(current, { restoreFocus: false });
-		if (!this.#disposed) this.#goToDataSheet(current.personnelId);
+		const snapshot = { ...current.draft };
+		prompt.resume(false, {
+			unchanged: () =>
+				this.session === current && PERSONNEL_DRAFT_FIELDS.every((field) => current.draft[field] === snapshot[field]),
+			commit: () => this.#close(current, { restoreFocus: false })
+		});
 	}
 
 	async save(): Promise<boolean> {

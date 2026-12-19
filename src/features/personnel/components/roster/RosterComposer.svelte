@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { guardUnsavedWork } from '$lib/web/unsavedWork.svelte';
 	import { tick, untrack } from 'svelte';
 	import * as SegmentedFilter from '$lib/components/patterns/segmented-filter';
 	import { Button } from '$lib/components/ui/button';
@@ -54,9 +55,24 @@
 		void tick().then(() => (kind === 'follow-up' ? titleField : noteField)?.focus());
 	});
 
-	export function hasDraft(): boolean {
-		return anyText && !saving;
-	}
+	guardUnsavedWork(
+		() => (saving ? 'saving' : anyText ? 'dirty' : 'clean'),
+		(resume) => {
+			requestClose();
+			afterDiscard = () => {
+				const snapshot = { kind, title, details, due, noteText };
+				resume(false, {
+					unchanged: () =>
+						kind === snapshot.kind &&
+						title === snapshot.title &&
+						details === snapshot.details &&
+						due === snapshot.due &&
+						noteText === snapshot.noteText,
+					commit: onclose
+				});
+			};
+		}
+	);
 
 	export function requestClose(then?: () => void): boolean {
 		if (saving) return false;
@@ -65,7 +81,11 @@
 			then?.();
 			return true;
 		}
-		if (then) afterDiscard = then;
+		if (then)
+			afterDiscard = () => {
+				onclose();
+				then();
+			};
 		confirmingDiscard = true;
 		void tick().then(() => keepEditingButton?.focus());
 		return false;
@@ -78,10 +98,10 @@
 	}
 
 	function discard(): void {
-		const then = afterDiscard;
+		const finish = afterDiscard ?? onclose;
 		afterDiscard = undefined;
-		onclose();
-		then?.();
+		confirmingDiscard = false;
+		finish();
 	}
 
 	function chooseDue(date: string): void {

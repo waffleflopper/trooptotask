@@ -1,7 +1,5 @@
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte';
-	import { beforeNavigate, goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import * as Alert from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import { ConfirmDialog } from '$lib/components/ui/confirm-dialog';
@@ -23,7 +21,7 @@
 	} from '../contracts';
 	import CriticalTasksDefaults from '$features/critical-tasks/components/CriticalTasksDefaults.svelte';
 	import { toastStore } from '$lib/stores/toast.svelte';
-	import { staysOnPage } from '$lib/utils/staysOnPage';
+	import { confirmDiscard } from '$lib/web/unsavedWork.svelte';
 	import { ictTasksStore } from '$features/critical-tasks/stores/ictTasks.svelte';
 	import { requestArchivedCompletionsRefresh } from '$features/critical-tasks/criticalTasksWorkspaceRefresh.svelte';
 	import { personnelIctCompletionsStore } from '$features/critical-tasks/stores/personnelIctCompletions.svelte';
@@ -87,8 +85,6 @@
 	let formExpirationMonths = $state('');
 	let formSortOrder = $state('0');
 	let formBaseline = $state('');
-	let leaving = false;
-	let discardTarget = $state.raw<{ url: URL; delta?: number } | null>(null);
 	let lastOrgId = $state('');
 	let active = true;
 	let scopeGeneration = 0;
@@ -312,21 +308,7 @@
 		]);
 	const formDirty = $derived((creating || editing) && formSnapshot() !== formBaseline);
 
-	beforeNavigate((navigation) => {
-		if (leaving || !formDirty || staysOnPage(navigation)) return;
-		navigation.cancel();
-		if (navigation.willUnload || !navigation.to) return;
-		discardTarget = {
-			url: navigation.to.url,
-			delta: navigation.type === 'popstate' ? navigation.delta : undefined
-		};
-	});
-
-	async function leaveDiscarding(target: { url: URL; delta?: number }) {
-		leaving = true;
-		if (target.delta) history.go(target.delta);
-		else await goto(resolve((target.url.pathname + target.url.search) as '/'), { replace: true });
-	}
+	const discard = confirmDiscard(() => (saving ? 'saving' : formDirty ? 'dirty' : 'clean'));
 
 	function resetForm(task?: IctTask) {
 		formError = '';
@@ -858,14 +840,13 @@
 	/>
 {/if}
 
-{#if discardTarget}
-	{@const target = discardTarget}
+{#if discard.open}
 	<ConfirmDialog
 		title="Discard task changes?"
 		message="You have unsaved changes to this ICT task. Leaving discards them."
 		confirmLabel="Discard changes"
 		cancelLabel="Keep editing"
-		onConfirm={() => void leaveDiscarding(target)}
-		onCancel={() => (discardTarget = null)}
+		onConfirm={discard.confirm}
+		onCancel={discard.cancel}
 	/>
 {/if}

@@ -100,7 +100,7 @@
 		"@tailwindcss/vite": "^4.3.4",
 		"@vercel/analytics": "^2.0.1",
 		"@vercel/speed-insights": "^2.0.0",
-		"bits-ui": "^2.19.5",
+		"bits-ui": "^2.24.1",
 		"clsx": "^2.1.1",
 		"d3-scale": "^4.0.2",
 		"devalue": "^5.9.4",

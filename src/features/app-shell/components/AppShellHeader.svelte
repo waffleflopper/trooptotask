@@ -4,19 +4,26 @@
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 
-	type PendingDelete = { userId: string; orgId: string | null; unread: boolean };
+	type PendingDelete = { userId: string; orgId: string | null; unread: boolean; segment: string };
 
 	const pendingDeletes = new SvelteMap<string, PendingDelete>();
 	const deletedNotifications = new SvelteSet<string>();
 	const deleteListeners = new Set<(deleted: PendingDelete) => void>();
 
-	async function sendNotificationDelete(id: string, segment: string) {
+	function requestNotificationDelete(id: string, segment: string, keepalive = false) {
+		return fetch(`/org/${segment}/api/notifications`, {
+			method: 'DELETE',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ id }),
+			keepalive
+		});
+	}
+
+	async function sendNotificationDelete(id: string) {
+		const pending = pendingDeletes.get(id);
+		if (!pending) return;
 		try {
-			const response = await fetch(`/org/${segment}/api/notifications`, {
-				method: 'DELETE',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ id })
-			});
+			const response = await requestNotificationDelete(id, pending.segment);
 			if (!response.ok) throw new Error('Could not delete notification');
 			deletedNotifications.add(id);
 			const deleted = pendingDeletes.get(id);
@@ -27,6 +34,16 @@
 		} finally {
 			pendingDeletes.delete(id);
 		}
+	}
+
+	if (typeof window !== 'undefined') {
+		window.addEventListener('pagehide', () => {
+			for (const [id, { segment }] of pendingDeletes) {
+				void requestNotificationDelete(id, segment, true).catch(() => {});
+				deletedNotifications.add(id);
+			}
+			pendingDeletes.clear();
+		});
 	}
 </script>
 
@@ -297,8 +314,10 @@
 		notificationsWriting = true;
 		++notificationCountRequest;
 		notificationCountLoading = false;
-		const previousPending = [...pendingDeletes].filter(([, item]) => countsHere(item));
-		for (const [id, item] of previousPending) pendingDeletes.set(id, { ...item, unread: false });
+		const clearedPending = [...pendingDeletes]
+			.filter(([, item]) => countsHere(item))
+			.map(([id, item]) => ({ id, item, cleared: { ...item, unread: false } }));
+		for (const { id, cleared } of clearedPending) pendingDeletes.set(id, cleared);
 		notifications = notifications.map((notification) => ({ ...notification, read: true }));
 		localUnreadCount = 0;
 		try {
@@ -310,9 +329,11 @@
 			if (!response.ok) throw new Error('Could not mark notifications read');
 			if (isCurrentNotificationRequest(scope, generation)) void invalidate(ACCOUNT_NOTIFICATIONS_DEPENDENCY, true);
 		} catch {
+			for (const { id, item, cleared } of clearedPending) {
+				if (pendingDeletes.get(id) === cleared) pendingDeletes.set(id, item);
+			}
 			if (isCurrentNotificationRequest(scope, generation)) {
 				notifications = previousNotifications;
-				for (const [id, item] of previousPending) if (pendingDeletes.has(id)) pendingDeletes.set(id, item);
 				localUnreadCount = previousCount;
 				toastStore.error('Could not mark notifications read. Try again.');
 				reloadUnreadNotificationCount(segment, scope, generation);
@@ -353,6 +374,7 @@
 				if (isCurrentNotificationRequest(scope, generation)) {
 					notification.read = false;
 					if (previousCount > 0) localUnreadCount += 1;
+					reloadUnreadNotificationCount(segment, scope, generation);
 					toastStore.error('Could not mark notification read. Reopen the bell to retry.');
 				}
 			} finally {
@@ -371,12 +393,13 @@
 		pendingDeletes.set(notification.id, {
 			userId: notification.user_id,
 			orgId: notification.organization_id,
-			unread: !notification.read
+			unread: !notification.read,
+			segment
 		});
 		toastStore.undoable(
 			'Notification deleted',
 			() => pendingDeletes.delete(notification.id),
-			() => void sendNotificationDelete(notification.id, segment)
+			() => void sendNotificationDelete(notification.id)
 		);
 		await tick();
 		const rows = menu?.querySelectorAll<HTMLElement>('[data-notification-open]');

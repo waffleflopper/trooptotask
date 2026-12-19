@@ -403,6 +403,24 @@ describe('deleting a notification', () => {
 		expect(screen.queryByRole('menuitem', { name: /^Unread notification/ })).toBeNull();
 	});
 
+	it('sends a pending delete when the page goes away, and only once', async () => {
+		vi.mocked(fetch).mockImplementation(async () =>
+			notificationResponse([notification('pagehide-note', 'Unread notification')])
+		);
+		const { commit } = await deleteFromBell();
+
+		window.dispatchEvent(new Event('pagehide'));
+		commit();
+		await settled();
+
+		expect(deletes()).toEqual([
+			[
+				'/org/org-1/api/notifications',
+				expect.objectContaining({ body: JSON.stringify({ id: 'pagehide-note' }), keepalive: true })
+			]
+		]);
+	});
+
 	it('stops counting a pending delete as unread once everything is marked read', async () => {
 		let markedRead = false;
 		vi.mocked(fetch).mockImplementation(async (input, options) => {

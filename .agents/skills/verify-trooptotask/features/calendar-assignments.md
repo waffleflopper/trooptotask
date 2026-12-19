@@ -405,7 +405,7 @@ Verification Leave 14–16 Sept.` with `Back` focused and `Assign anyway`, and `
     `Replace SPC Able, Verification Staff Duty, Sun 25 Oct` opens right of the 25 Oct cell without covering it, with
     `Able is on Verification Leave, so their count holds at 1 and they keep their place in line.` and that nobody gets
     an extra turn. A replaced Person outside that day's pool, such as one who joined the roster later, reads
-    `<Name> is on <reason> and isn't on this roster, so no count changes.` instead. The `Next up on the Verification Staff Duty roster` radio group has one checked radio,
+    `<Name> is on <reason> and isn't on this roster, so they have no count here.` instead. The `Next up on the Verification Staff Duty roster` radio group has one checked radio,
     `SPC Unassigned, count 1, next up, Verification Staff Duty the day before · Verification Staff Duty the next day`,
     which holds focus once the preview loads. `Can't pull 25 Oct` lists `SPC Able · Verification Leave, holds at 1` with
     an `A` chip. `Also re-picks 5 planned days` lists 26 MON Unassigned → Able, 27 TUE Able → Unassigned, 28 WED

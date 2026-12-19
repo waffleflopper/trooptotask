@@ -459,7 +459,7 @@ describe('MonthlyAssignmentPlanner roster counts', () => {
 
 			const dialog = await openReplacement();
 			expect(
-				await within(dialog).findByText("Okafor is on Leave and isn't on this roster, so no count changes.")
+				await within(dialog).findByText("Okafor is on Leave and isn't on this roster, so they have no count here.")
 			).toBeTruthy();
 		});
 

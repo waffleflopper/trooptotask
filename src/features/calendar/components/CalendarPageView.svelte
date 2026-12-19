@@ -521,7 +521,9 @@
 		</Empty.Root>
 	{:else}
 		<div class="flex flex-1 overflow-hidden p-3 max-md:overflow-visible sm:px-6 sm:pt-4 sm:pb-5">
-			<section class="flex h-full w-full min-w-0 flex-col gap-3 overflow-hidden max-md:overflow-visible sm:gap-4">
+			<section
+				class="flex h-full w-full flex-col max-md:min-w-0 gap-3 overflow-hidden max-md:overflow-visible sm:gap-4"
+			>
 				<CalendarTitleRow
 					view={ctx.viewMode}
 					anchor={calendarStore.focusDay}

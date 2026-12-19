@@ -712,7 +712,7 @@
 						{#each breadcrumbs as crumb, index (`${crumb.label}:${index}`)}
 							<Breadcrumb.Item
 								class={crumbPosition(index, breadcrumbs.length) === 'first'
-									? 'min-w-10 shrink-100'
+									? 'min-w-10 shrink-100 pointer-coarse:max-sm:hidden'
 									: crumbPosition(index, breadcrumbs.length) === 'last'
 										? 'max-w-3/5 shrink-0'
 										: 'min-w-0'}
@@ -726,7 +726,12 @@
 								{/if}
 							</Breadcrumb.Item>
 							{#if index < breadcrumbs.length - 1}
-								<Breadcrumb.Separator class="shrink-0" />
+								<Breadcrumb.Separator
+									class={[
+										'shrink-0',
+										crumbPosition(index, breadcrumbs.length) === 'first' && 'pointer-coarse:max-sm:hidden'
+									]}
+								/>
 							{/if}
 						{/each}
 					</Breadcrumb.List>

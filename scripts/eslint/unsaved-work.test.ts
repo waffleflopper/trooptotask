@@ -11,6 +11,12 @@ async function lint(code: string, filePath = 'src/features/personnel/editor.ts')
 }
 
 it.each([
+	"window[`addEventListener`]('beforeunload', stop);",
+	"import * as events from 'svelte/events'; events[`on`](window, 'beforeunload', stop);",
+	"import { on } from 'svelte/events'; const w = window; on(w, 'beforeunload', stop);",
+	"import { 'on' as listen } from 'svelte/events'; listen(window, 'beforeunload', stop);",
+	"import { 'beforeNavigate' as intercept } from '$app/navigation';",
+	"export { 'beforeNavigate' as intercept } from '$app/navigation';",
 	"import * as events from 'svelte/events'; events.on(window, 'beforeunload', stop);",
 	"import { on } from 'svelte/events'; on(globalThis, 'beforeunload', stop);",
 	"import { on as listen } from 'svelte/events'; listen(window, 'beforeunload', stop);",

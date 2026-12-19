@@ -403,22 +403,58 @@ describe('deleting a notification', () => {
 		expect(screen.queryByRole('menuitem', { name: /^Unread notification/ })).toBeNull();
 	});
 
-	it('sends a pending delete when the page goes away, and only once', async () => {
-		vi.mocked(fetch).mockImplementation(async () =>
-			notificationResponse([notification('pagehide-note', 'Unread notification')])
-		);
-		const { commit } = await deleteFromBell();
+	function pageHide(persisted: boolean) {
+		window.dispatchEvent(Object.assign(new Event('pagehide'), { persisted }));
+	}
 
-		window.dispatchEvent(new Event('pagehide'));
-		commit();
-		await settled();
+	it('sends a pending delete when the page unloads', async () => {
+		vi.mocked(fetch).mockImplementation(async () =>
+			notificationResponse([notification('unload-note', 'Unread notification')])
+		);
+		const { undo } = await deleteFromBell();
+
+		pageHide(false);
+		undo();
 
 		expect(deletes()).toEqual([
 			[
 				'/org/org-1/api/notifications',
-				expect.objectContaining({ body: JSON.stringify({ id: 'pagehide-note' }), keepalive: true })
+				expect.objectContaining({ body: JSON.stringify({ id: 'unload-note' }), keepalive: true })
 			]
 		]);
+	});
+
+	it('does not send a delete again when the page unloads while it is in flight', async () => {
+		const response = Promise.withResolvers<Response>();
+		vi.mocked(fetch).mockImplementation(async (_input, options) =>
+			options?.method === 'DELETE'
+				? response.promise
+				: notificationResponse([notification('in-flight-note', 'Unread notification')])
+		);
+		const { commit } = await deleteFromBell();
+
+		commit();
+		pageHide(false);
+
+		expect(deletes()).toHaveLength(1);
+		expect(deletes()[0][1]).toHaveProperty('keepalive', false);
+		response.resolve(notificationResponse({ success: true }));
+		await settled();
+	});
+
+	it('keeps Undo working when the page is kept for back and forward', async () => {
+		vi.mocked(fetch).mockImplementation(async () =>
+			notificationResponse([notification('cached-note', 'Unread notification')])
+		);
+		const { undo } = await deleteFromBell();
+
+		pageHide(true);
+		undo();
+		await tick();
+
+		expect(deletes()).toEqual([]);
+		expect(screen.getByRole('menuitem', { name: /^Unread notification/ })).toBeTruthy();
+		expect(screen.getByRole('button', { name: '1 unread notifications' })).toBeTruthy();
 	});
 
 	it('stops counting a pending delete as unread once everything is marked read', async () => {

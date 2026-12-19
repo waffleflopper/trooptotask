@@ -56,7 +56,7 @@ about the current page, and dismiss global announcements without affecting anoth
 ## How to get to it (user POV)
 
 Sign in, open an Organization, and use the bell in the header. Select a notification to mark it read and follow its
-link, or choose `Mark all read`. `Delete notification: <title>` beside each item hides it at once and shows a `Notification deleted` toast with `Undo` for 10 seconds. The delete is sent when the toast closes, so hovering or focusing the toast keeps `Undo` working. Leaving or reloading the page sends any pending delete at once.
+link, or choose `Mark all read`. `Delete notification: <title>` beside each item hides it at once and shows a `Notification deleted` toast with `Undo` for 10 seconds. The delete is sent when the toast closes, so hovering or focusing the toast keeps `Undo` working. Reloading or closing the page sends any pending delete at once. A page the browser keeps for Back keeps its `Undo`.
 `View all` at the foot of the menu opens Account → Notifications (`/org/ORG/account/notifications`). Use the header's
 `Feedback` button (named `Send feedback`, hidden below `sm`), or `Send feedback` in the account menu (sidebar name card) at any width, to open its modal, choose a
 category, enter a message and Submit. An active announcement appears above the workspace with

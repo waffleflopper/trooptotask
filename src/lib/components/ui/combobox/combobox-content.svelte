@@ -89,7 +89,7 @@
 	)}
 	{...restProps}
 >
-	<div {...command.props} bind:this={commandElement}>
+	<div {...command.props} bind:this={commandElement} class="flex min-h-0 flex-col">
 		{@render children?.()}
 	</div>
 </Popover.Content>

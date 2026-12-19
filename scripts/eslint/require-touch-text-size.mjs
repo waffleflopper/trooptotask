@@ -5,12 +5,14 @@ const TOUCH = 'pointer-coarse:text-base';
 // `file:` and `placeholder:` size other text than the field's value.
 const SMALL = /^(?!(?:\S*:)?(?:file|placeholder):)(?:\S*:)?text-(?:xs|sm)(?:\/\S+)?!?$/;
 
-function strings(node, visitorKeys, found = []) {
-	if (!node) return found;
+const BRANCHES = ['ConditionalExpression', 'LogicalExpression'];
+
+function strings(node, visitorKeys, skipped = [], found = []) {
+	if (!node || skipped.includes(node.type)) return found;
 	if (node.type === 'Literal' && typeof node.value === 'string') found.push(node.value);
 	if (node.type === 'TemplateElement') found.push(node.value.raw);
 	for (const key of visitorKeys[node.type] ?? [])
-		for (const child of [node[key]].flat()) strings(child, visitorKeys, found);
+		for (const child of [node[key]].flat()) strings(child, visitorKeys, skipped, found);
 	return found;
 }
 
@@ -28,19 +30,25 @@ export default {
 			SvelteElement(node) {
 				if (node.kind !== 'html' || !FIELDS.includes(node.name.name)) return;
 				const text = [];
+				const always = [];
 				let type;
 				for (const attribute of node.startTag.attributes) {
 					if (attribute.type === 'SvelteDirective' && attribute.kind === 'Class') text.push(attribute.key.name.name);
 					if (attribute.type !== 'SvelteAttribute') continue;
-					if (attribute.key.name === 'type') type = attribute.value[0]?.value;
+					if (attribute.key.name === 'type') type = attribute.value[0]?.value ?? attribute.value[0]?.expression?.value;
 					if (attribute.key.name !== 'class') continue;
 					for (const part of attribute.value) {
-						if (part.type === 'SvelteLiteral') text.push(part.value);
-						else text.push(...strings(part.expression, visitorKeys));
+						if (part.type === 'SvelteLiteral') {
+							text.push(part.value);
+							always.push(part.value);
+						} else {
+							text.push(...strings(part.expression, visitorKeys));
+							always.push(...strings(part.expression, visitorKeys, BRANCHES));
+						}
 					}
 				}
-				const classes = text.join(' ').split(/\s+/);
-				if (!classes.includes(TOUCH) && !UNTYPED.includes(type) && classes.some((name) => SMALL.test(name)))
+				const names = (found) => found.join(' ').split(/\s+/);
+				if (!names(always).includes(TOUCH) && !UNTYPED.includes(type) && names(text).some((name) => SMALL.test(name)))
 					context.report({ node: node.startTag, messageId: 'small' });
 			}
 		};

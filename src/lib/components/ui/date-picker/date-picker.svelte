@@ -84,7 +84,10 @@
 			{/if}
 		{/snippet}
 	</Popover.Trigger>
-	<Popover.Content class="w-auto overflow-hidden p-0" align="start">
+	<Popover.Content
+		class="w-auto overflow-hidden p-0 pointer-coarse:max-h-(--bits-popover-content-available-height) pointer-coarse:overflow-y-auto"
+		align="start"
+	>
 		<Calendar
 			type="single"
 			value={calendarValue}

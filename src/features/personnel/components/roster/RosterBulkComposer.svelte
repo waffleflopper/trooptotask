@@ -3,7 +3,6 @@
 	import * as Popover from '$lib/components/ui/popover';
 	import { settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { toastStore } from '$lib/stores/toast.svelte';
-	import { guardUnsavedWork } from '$lib/web/unsavedWork.svelte';
 	import type { PersonnelPageContext } from '../../contexts/PersonnelPageContext.svelte';
 	import type { ComposerEntry, ComposerKind } from '../../rosterComposer';
 	import { saveRosterEntryBatch } from '../../workspace/rosterEntrySave';
@@ -54,11 +53,6 @@
 		else toastStore.warning(`Nothing was added · ${people(left)} skipped`);
 		close();
 	}
-
-	guardUnsavedWork(
-		() => composer?.workState() ?? 'clean',
-		(resume) => composer?.requestClose(resume)
-	);
 
 	function keepOpenUnlessClean(event: Event): void {
 		event.preventDefault();

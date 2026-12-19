@@ -1,10 +1,11 @@
 import { beforeNavigate, goto, type BeforeNavigate } from '$app/navigation';
-import { SvelteURL } from 'svelte/reactivity';
+import { SvelteMap, SvelteURL } from 'svelte/reactivity';
 import { staysOnPage } from '$lib/utils/staysOnPage';
 
 type Departure = Pick<BeforeNavigate, 'from' | 'to' | 'type'>;
 export type WorkState = 'clean' | 'dirty' | 'saving';
-export type Resume = (replace?: boolean) => void;
+type Discard = { unchanged: () => boolean; commit: () => void };
+export type Resume = (replace?: boolean, discard?: Discard) => void;
 type Editor = {
 	read: () => WorkState;
 	prompt: (resume: Resume) => void;
@@ -26,18 +27,22 @@ async function proceed(editors: Editor[], url: string | URL, options?: Parameter
 }
 
 function ask(editors: Editor[], url: URL, delta?: number) {
-	let approved: Editor[] = [];
+	const approvals = new SvelteMap<Editor, Discard | undefined>();
 	function resume(replace = false) {
 		const saving = editors.find((editor) => editor.read() === 'saving');
 		if (saving) return saving.onSaving();
-		approved = approved.filter((editor) => editor.read() === 'dirty');
-		const next = editors.find((editor) => editor.read() === 'dirty' && !approved.includes(editor));
+		for (const [editor, discard] of approvals) {
+			if (editor.read() !== 'dirty' || (discard && !discard.unchanged())) approvals.delete(editor);
+		}
+		const next = editors.find((editor) => editor.read() === 'dirty' && !approvals.has(editor));
 		if (next) {
-			return next.prompt((replaceHistory) => {
-				approved.push(next);
+			return next.prompt((replaceHistory, discard) => {
+				approvals.set(next, discard);
 				resume(replaceHistory);
 			});
 		}
+		for (const discard of approvals.values()) discard?.commit();
+		const approved = [...approvals.keys()];
 		if (delta) {
 			for (const editor of approved) editor.approved = url.href;
 			history.go(delta);

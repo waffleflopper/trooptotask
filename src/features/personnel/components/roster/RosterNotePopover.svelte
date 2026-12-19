@@ -2,7 +2,6 @@
 	import { onDestroy, untrack } from 'svelte';
 	import * as Popover from '$lib/components/ui/popover';
 	import { settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
-	import { guardUnsavedWork } from '$lib/web/unsavedWork.svelte';
 	import type { PersonnelPageContext } from '../../contexts/PersonnelPageContext.svelte';
 	import type { Personnel } from '../../personnel.types';
 	import { alreadyOpenOf, type ComposerEntry } from '../../rosterComposer';
@@ -46,11 +45,6 @@
 		rosterEntrySaved(ctx, target, entry);
 		if (alive) close();
 	}
-
-	guardUnsavedWork(
-		() => composer?.workState() ?? 'clean',
-		(resume) => composer?.requestClose(resume)
-	);
 
 	function keepOpenUnlessClean(event: Event): void {
 		event.preventDefault();

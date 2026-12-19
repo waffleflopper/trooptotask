@@ -1,9 +1,11 @@
+import type { Resume } from '$lib/stores/core/unsavedWork.svelte';
 import { stillInOrganizationLifetime } from '$lib/stores/core';
 import { toastStore } from '$lib/stores/toast.svelte';
 import { guardUnsavedWork } from '$lib/web/unsavedWork.svelte';
 import type { Group } from '../../contracts';
 import {
 	personnelDraftChanges,
+	PERSONNEL_DRAFT_FIELDS,
 	personnelDraftOf,
 	personnelPayloadOf,
 	personnelSaveErrorMessage,
@@ -61,7 +63,7 @@ export class QuickEditSession {
 export type QuickEditPrompt =
 	| { kind: 'discard'; next: Personnel | null }
 	| { kind: 'data-sheet' }
-	| { kind: 'leave'; resume: () => void };
+	| { kind: 'leave'; resume: Resume };
 
 export class RosterQuickEdit {
 	session = $state.raw<QuickEditSession | null>(null);
@@ -142,9 +144,14 @@ export class RosterQuickEdit {
 			return;
 		}
 		this.prompt = null;
-		if (choice === 'discard') this.#close(current, { restoreFocus: false });
 		if (this.#disposed) return;
-		prompt.resume();
+		if (choice === 'save') return prompt.resume();
+		const snapshot = { ...current.draft };
+		prompt.resume(false, {
+			unchanged: () =>
+				this.session === current && PERSONNEL_DRAFT_FIELDS.every((field) => current.draft[field] === snapshot[field]),
+			commit: () => this.#close(current, { restoreFocus: false })
+		});
 	}
 
 	async decideDataSheet(choice: 'save' | 'discard' | 'cancel'): Promise<void> {

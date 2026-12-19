@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { endOrganizationLifetime } from '$lib/stores/core';
+import { confirmDiscard } from '$lib/web/unsavedWork.svelte';
 import { toastStore } from '$lib/stores/toast.svelte';
 import type { Group } from '../../contracts';
 import type { Personnel } from '../../personnel.types';
@@ -55,6 +56,7 @@ function setup(overrides: Partial<QuickEditDeps> = {}) {
 }
 
 beforeEach(() => {
+	goto.mockClear();
 	vi.spyOn(toastStore, 'success').mockImplementation(() => 'toast-id');
 });
 
@@ -227,6 +229,34 @@ describe('leaving the roster', () => {
 
 		expect(navigation.cancel).toHaveBeenCalledTimes(1);
 		expect(edit.prompt).toBeNull();
+	});
+
+	it('keeps quick edit when a second editor cancels and asks again after another change', async () => {
+		const { edit } = setup();
+		edit.open(okafor);
+		edit.session!.draft.mos = '68C';
+		const quick = hooks.mock.lastCall![0];
+		const composer = confirmDiscard(() => 'dirty');
+		const other = hooks.mock.lastCall![0];
+		async function requestLeave() {
+			const navigation = leaving();
+			quick(navigation);
+			other(navigation);
+			await Promise.resolve();
+			await edit.decideLeave('discard');
+			expect(composer.open).toBe(true);
+		}
+		await requestLeave();
+		composer.cancel();
+		expect(edit.session?.draft.mos).toBe('68C');
+		await requestLeave();
+		edit.session!.draft.mos = '68D';
+		composer.confirm();
+		expect(goto).not.toHaveBeenCalled();
+		expect(edit.prompt?.kind).toBe('leave');
+		await edit.decideLeave('discard');
+		expect(edit.session).toBeNull();
+		expect(goto).toHaveBeenCalledOnce();
 	});
 
 	it('closes the editor without writing on Discard, then goes where it was going', async () => {

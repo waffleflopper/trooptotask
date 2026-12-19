@@ -13,7 +13,6 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { stillInOrganizationLifetime, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { cn } from '$lib/utils';
-	import { guardUnsavedWork } from '$lib/web/unsavedWork.svelte';
 	import type { PersonnelPageContext } from '../../contexts/PersonnelPageContext.svelte';
 	import type { PersonnelFollowUp } from '../../contracts';
 	import { dueLabel, formatTimestampDayMonth, groupFollowUps } from '../../logModel';
@@ -157,11 +156,6 @@
 		await tick();
 		root?.querySelector<HTMLElement>('[data-peek-compose]')?.focus();
 	}
-
-	guardUnsavedWork(
-		() => (composing ? (composer?.workState() ?? 'clean') : 'clean'),
-		(resume) => composer?.requestClose(resume)
-	);
 </script>
 
 {#snippet heading(title: string, count?: number, action?: Snippet)}

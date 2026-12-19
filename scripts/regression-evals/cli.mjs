@@ -1310,7 +1310,12 @@ async function score(runId, values) {
 		throw new Blocked(
 			`Run ${runId} is invalid and cannot be scored: ${refused.join(' ')} Fix that and rerun attempt, or prepare a new run.`
 		);
-	const provider = values.provider ?? 'none';
+	const provider = values.provider ?? last?.provider ?? 'none';
+	if (record.guidance?.experiment) {
+		const probe = record.probes?.find((entry) => entry.id === last?.environment?.probe);
+		if (!probe || probe.invalid?.length || probe.provider !== provider || last.provider !== provider)
+			throw new Blocked('Scoring an experiment needs a valid attempt and its matching provider probe.');
+	}
 	if (!['claude', 'codex', 'none'].includes(provider)) throw new Blocked('--provider takes claude, codex or none.');
 	const worker = liveWorker(values);
 	if (values.intervention?.some((text) => !text.trim()))

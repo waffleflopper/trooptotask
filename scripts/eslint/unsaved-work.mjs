@@ -1,3 +1,7 @@
+function staticString(node) {
+	return node?.type === 'TemplateLiteral' && !node.expressions.length ? node.quasis[0].value.cooked : node?.value;
+}
+
 export default {
 	meta: { type: 'problem', schema: [] },
 	create(context) {
@@ -14,13 +18,7 @@ export default {
 				const listener = callee.property?.name ?? callee.property?.value ?? callee.name;
 				const event =
 					listener === 'addEventListener' ? args[0] : listener === 'on' && args[0]?.name === 'window' ? args[1] : null;
-				if (
-					event?.value === 'beforeunload' ||
-					(event?.type === 'TemplateLiteral' &&
-						!event.expressions.length &&
-						event.quasis[0].value.cooked === 'beforeunload')
-				)
-					report(node);
+				if (staticString(event) === 'beforeunload') report(node);
 			},
 			"SvelteElement[name.name='svelte:window'] SvelteDirective[kind='EventHandler'][key.name.name='beforeunload']":
 				report,
@@ -30,7 +28,9 @@ export default {
 			"ExportNamedDeclaration[source.value='$app/navigation'] > ExportSpecifier[local.name='beforeNavigate']": report,
 			"ImportDeclaration[source.value='$app/navigation'] > ImportNamespaceSpecifier": report,
 			"ExportAllDeclaration[source.value='$app/navigation']": report,
-			"ImportExpression[source.value='$app/navigation']": report
+			ImportExpression(node) {
+				if (staticString(node.source) === '$app/navigation') report(node);
+			}
 		};
 	}
 };

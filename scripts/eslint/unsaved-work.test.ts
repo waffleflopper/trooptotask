@@ -21,7 +21,8 @@ it.each([
 	"export { beforeNavigate as intercept } from '$app/navigation';",
 	"export * from '$app/navigation';",
 	"import * as router from '$app/navigation'; router.beforeNavigate(stop);",
-	"const { beforeNavigate } = await import('$app/navigation');"
+	"const { beforeNavigate } = await import('$app/navigation');",
+	'const { beforeNavigate } = await import(`$app/navigation`);'
 ])('keeps cancellation inside the guard for %s', async (code) => {
 	expect(await lint(code)).toHaveLength(1);
 });

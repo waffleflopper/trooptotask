@@ -26,19 +26,22 @@ async function proceed(editors: Editor[], url: string | URL, options?: Parameter
 }
 
 function ask(editors: Editor[], url: URL, delta?: number) {
-	let next = 0;
+	let approved: Editor[] = [];
 	function resume(replace = false) {
 		const saving = editors.find((editor) => editor.read() === 'saving');
 		if (saving) return saving.onSaving();
-		while (next < editors.length) {
-			const editor = editors[next++];
-			if (editor.read() !== 'dirty') continue;
-			return editor.prompt(resume);
+		approved = approved.filter((editor) => editor.read() === 'dirty');
+		const next = editors.find((editor) => editor.read() === 'dirty' && !approved.includes(editor));
+		if (next) {
+			return next.prompt((replaceHistory) => {
+				approved.push(next);
+				resume(replaceHistory);
+			});
 		}
 		if (delta) {
-			for (const editor of editors) editor.approved = url.href;
+			for (const editor of approved) editor.approved = url.href;
 			history.go(delta);
-		} else void proceed(editors, url, { replace });
+		} else void proceed(approved, url, { replace });
 	}
 	resume();
 }

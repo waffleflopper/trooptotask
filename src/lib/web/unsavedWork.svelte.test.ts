@@ -111,3 +111,20 @@ it('explains an external departure during a save without asking to discard', () 
 	expect(saving).toHaveBeenCalledOnce();
 	expect(prompt).not.toHaveBeenCalled();
 });
+
+it('protects a fresh draft opened while another editor awaits confirmation', async () => {
+	let state: WorkState = 'dirty';
+	const first = confirmDiscard(() => state);
+	const second = confirmDiscard(() => 'dirty');
+	navigate();
+	await Promise.resolve();
+	state = 'clean';
+	first.confirm();
+	expect(second.open).toBe(true);
+	state = 'dirty';
+	second.confirm();
+	expect(goto).not.toHaveBeenCalled();
+	expect(first.open).toBe(true);
+	first.confirm();
+	expect(goto).toHaveBeenCalledOnce();
+});

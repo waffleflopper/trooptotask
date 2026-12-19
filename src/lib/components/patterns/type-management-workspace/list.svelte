@@ -31,7 +31,7 @@
 	bind:this={ref}
 	data-slot="type-management-workspace-list"
 	data-mobile-hidden={mobileHidden || undefined}
-	class={cn('min-h-0 overflow-y-auto', mobileHidden && 'max-lg:hidden', className)}
+	class={cn('min-h-0 overflow-y-auto max-md:overflow-visible', mobileHidden && 'max-lg:hidden', className)}
 	{...restProps}
 >
 	{@render children?.()}

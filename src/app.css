@@ -293,6 +293,11 @@
 /* Fixed layers, lowest first: the desktop sidebar (z-10), the banner, sheets, then dialogs and floating content at
    shadcn's z-50, then the Toaster. Bits portals join <body> when they mount, not when they open, so equal layers
    would paint by mount history and a drawer mounted after a resize would cover the dialog it opens. */
+/* The screen under the pinned header. A matrix or grid needs it on a phone, where the page itself has no height. */
+@utility fill-phone-screen {
+	height: calc(100dvh - var(--header-height) - var(--safe-top) - var(--safe-bottom));
+}
+
 @utility z-banner {
 	z-index: 30;
 }

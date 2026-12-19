@@ -13,6 +13,7 @@
 
 	// 24px and 16px are Sonner's own offsets.
 	const offsetPastInsets = (offset: string) => ({
+		top: `calc(${offset} + var(--safe-top))`,
 		right: `calc(${offset} + var(--safe-right))`,
 		bottom: `calc(${offset} + var(--safe-bottom))`,
 		left: `calc(${offset} + var(--safe-left))`

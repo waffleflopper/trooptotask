@@ -192,7 +192,7 @@
 	aria-label="Help"
 	tabindex="-1"
 	data-print-chrome
-	class="fixed right-0 bottom-0 top-[calc(var(--banner-height,0px)+3.5rem)] md:top-[calc(var(--banner-height,0px)+4rem)] md:right-2 md:bottom-2 md:overflow-hidden md:rounded-br-md z-sheet pr-safe pb-safe flex w-full flex-col border-l border-border bg-background shadow-xl outline-none sm:w-110"
+	class="fixed right-0 bottom-0 top-[calc(var(--banner-height,0px)+3.5rem)] max-md:top-[calc(var(--header-height)+var(--safe-top))] md:top-[calc(var(--banner-height,0px)+4rem)] md:right-2 md:bottom-2 md:overflow-hidden md:rounded-br-md z-sheet pr-safe pb-safe flex w-full flex-col border-l border-border bg-background shadow-xl outline-none sm:w-110"
 >
 	<header class="shrink-0 border-b border-border px-6 pt-4 pb-5">
 		<div class="flex items-start justify-between gap-3">
@@ -237,7 +237,7 @@
 		{/if}
 	</header>
 
-	<div bind:this={scroller} data-help-scroller class="min-h-0 flex-1 overflow-y-auto">
+	<div bind:this={scroller} data-help-scroller class="min-h-0 flex-1 overflow-y-auto max-md:overscroll-contain">
 		{#if guide}
 			<article>
 				<p class="mx-6 mt-5 border-b border-foreground pb-5 text-sm leading-relaxed">{guide.lead}</p>

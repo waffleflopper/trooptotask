@@ -307,7 +307,10 @@
 		/>
 	</div>
 
-	<TypeWorkspace.Root aria-label="Onboarding template management workspace" class="min-h-0 flex-1 overflow-hidden">
+	<TypeWorkspace.Root
+		aria-label="Onboarding template management workspace"
+		class="min-h-0 flex-1 overflow-hidden max-md:overflow-visible"
+	>
 		{#if model.error && !model.confirmDelete}
 			<Alert.Root variant="destructive">
 				<Alert.Description>{model.error.message}</Alert.Description>
@@ -385,11 +388,13 @@
 
 			<TypeWorkspace.Detail
 				mobileHidden={!model.mobileDetailOpen && !model.creatingTemplate && !model.editingTemplate}
-				class={model.creatingTemplate || model.selectedTemplate ? 'flex flex-col overflow-hidden pr-0' : undefined}
+				class={model.creatingTemplate || model.selectedTemplate
+					? 'flex flex-col overflow-hidden pr-0 max-md:overflow-visible'
+					: undefined}
 			>
 				{#if model.creatingTemplate || model.selectedTemplate}
 					<TypeWorkspace.MobileBack onclick={() => workspace.closeMobileDetail()}>Templates</TypeWorkspace.MobileBack>
-					<div class="min-h-0 flex-1 overflow-y-auto pr-2 pb-8">
+					<div class="min-h-0 flex-1 overflow-y-auto pr-2 pb-8 max-md:overflow-visible">
 						<TypeWorkspace.Stack>
 							<TemplateHeader
 								{workspace}

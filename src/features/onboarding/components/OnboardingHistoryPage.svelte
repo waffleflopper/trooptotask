@@ -198,7 +198,7 @@
 		<WorkspaceToolbar ariaLabel="Onboarding history controls" items={toolbarItems} search={toolbarSearch} />
 	</div>
 
-	<div class="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto p-3 md:p-6">
+	<div class="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto p-3 max-md:overflow-visible md:p-6">
 		{#if history.rows.length === 0}
 			<Empty.Root>
 				<Empty.Media variant="icon"><ClipboardList /></Empty.Media>

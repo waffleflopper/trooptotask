@@ -207,6 +207,7 @@
 <AppDialog.Root open {busy} closeBlocked={treeDirty} {onClose}>
 	<AppDialog.Content
 		size="wide"
+		coversScreenBelowLg
 		class="h-dvh max-h-dvh max-w-none grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-none lg:h-[min(41rem,calc(100dvh-4rem))] lg:max-w-250"
 	>
 		<AppDialog.Header>
@@ -474,7 +475,7 @@
 			{/if}
 		</div>
 
-		<AppDialog.Footer class="max-lg:mb-(--safe-bottom)">
+		<AppDialog.Footer>
 			<span class="font-mono text-xs text-muted-foreground max-sm:hidden">Changes save as you go</span>
 			<Button type="button" onclick={onClose} disabled={busy}>Done</Button>
 		</AppDialog.Footer>

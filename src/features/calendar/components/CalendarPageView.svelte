@@ -503,7 +503,13 @@
 	<title>Calendar - Troop to Task</title>
 </svelte:head>
 
-<div class="flex h-full flex-col bg-background">
+<!-- On a phone the Agenda scrolls with the page. The grids keep a screen of their own to scroll inside. -->
+<div
+	class={[
+		'flex h-full flex-col bg-background',
+		ctx.viewMode === 'agenda' ? 'max-md:h-auto' : 'max-md:fill-phone-screen'
+	]}
+>
 	{#if !ctx.canViewCalendar}
 		<Empty.Root class="m-4 min-h-80 w-auto sm:m-6">
 			<Empty.Header>
@@ -514,8 +520,8 @@
 			</Empty.Header>
 		</Empty.Root>
 	{:else}
-		<div class="flex flex-1 overflow-hidden p-3 sm:px-6 sm:pt-4 sm:pb-5">
-			<section class="flex h-full w-full flex-col gap-3 overflow-hidden sm:gap-4">
+		<div class="flex flex-1 overflow-hidden p-3 max-md:overflow-visible sm:px-6 sm:pt-4 sm:pb-5">
+			<section class="flex h-full w-full min-w-0 flex-col gap-3 overflow-hidden max-md:overflow-visible sm:gap-4">
 				<CalendarTitleRow
 					view={ctx.viewMode}
 					anchor={calendarStore.focusDay}

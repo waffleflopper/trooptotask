@@ -793,7 +793,10 @@
 								</Button>
 							{/snippet}
 						</DropdownMenu.Trigger>
-						<DropdownMenu.Content class="w-80" align="end">
+						<DropdownMenu.Content
+							class="w-80 max-md:max-h-[calc(var(--bits-dropdown-menu-content-available-height)-var(--safe-bottom))]"
+							align="end"
+						>
 							<DropdownMenu.Label>
 								<span class="flex items-center justify-between gap-3">
 									<span>Notifications</span>
@@ -878,7 +881,7 @@
 			<main
 				id="main-content"
 				tabindex="-1"
-				class="min-h-0 w-full min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-background pb-safe outline-none max-md:overflow-x-clip max-md:overflow-y-visible"
+				class="min-h-0 w-full min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-background pb-safe outline-none has-data-bottom-inset:pb-0 max-md:overflow-x-clip max-md:overflow-y-visible"
 			>
 				{@render banner?.()}
 				{@render children?.()}

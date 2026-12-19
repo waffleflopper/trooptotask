@@ -224,7 +224,7 @@
 	<span class="eyebrow sr-only @max-[58rem]:not-sr-only">{text}</span>
 {/snippet}
 
-<div class="flex h-full min-h-0 flex-col overflow-y-auto bg-background">
+<div class="flex h-full min-h-0 flex-col overflow-y-auto bg-background max-md:h-auto max-md:overflow-visible">
 	<div class="flex min-h-full flex-1 flex-col gap-6 px-6 pt-4 pb-5 max-sm:p-3">
 		<PageShell.Header
 			eyebrow={orgName ? `Training · ${orgName}` : 'Training'}

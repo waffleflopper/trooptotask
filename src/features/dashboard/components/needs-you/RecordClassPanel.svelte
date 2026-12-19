@@ -39,7 +39,7 @@
 	} = $props();
 
 	const recordable = $derived(actionablePersonnel(people, access, POLICY_ACTION_CATALOG.training.recordCompletions));
-	const candidates = $derived(recordable.map((person) => ({ person, statusLabel: null, checked: true })));
+	const candidates = $derived(recordable.map((person) => ({ person, statusLabel: null, needsClass: true })));
 
 	function onSave(records: TrainingBatchRecord[]) {
 		return save(async () => {

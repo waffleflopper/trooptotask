@@ -87,8 +87,9 @@ Use the page ID this run returned. Keep the loop short:
 - Take a screenshot only for a visual check or for evidence.
 - For a control without a unique accessible name, take a snapshot and use native `tool click` or `tool fill` with its
   UID. UIDs change after navigation and dialog updates.
-- Combobox options that open in a portaled listbox may be missing from `take_snapshot`. Type the option text into the
-  combobox and press Enter, or read the DOM's `role="option"` nodes.
+- The default `take_snapshot` drops listbox options, because they are neither focusable nor controls. Chrome's
+  accessibility tree still has them. Pass `"verbose":true` to see them, or type the option text into the combobox and
+  press Enter.
 - Navigating quickly through `/auth/*` and some routes can trip the rate limit (`Too many requests`). Wait a minute
   before retrying.
 

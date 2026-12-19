@@ -56,7 +56,7 @@ about the current page, and dismiss global announcements without affecting anoth
 ## How to get to it (user POV)
 
 Sign in, open an Organization, and use the bell in the header. Select a notification to mark it read and follow its
-link, or choose `Mark all read`. `Delete notification: <title>` beside each item deletes it without opening it.
+link, or choose `Mark all read`. `Delete notification: <title>` beside each item hides it at once and shows a `Notification deleted` toast with `Undo` for 10 seconds; the delete is sent when that window ends.
 `View all` at the foot of the menu opens Account → Notifications (`/org/ORG/account/notifications`). Use the header's
 `Feedback` button (named `Send feedback`, hidden below `sm`), or `Send feedback` in the account menu (sidebar name card) at any width, to open its modal, choose a
 category, enter a message and Submit. An active announcement appears above the workspace with
@@ -128,7 +128,9 @@ endpoints).
    header has no horizontal scroll at 390. The exact cap at nine and ten is component-tested. Open the bell and choose
    `Delete notification: <title>` on item 24 with the mouse, then on the next item with ArrowDown and Enter. Expected
    each time: the menu stays open, there is no navigation, the bell's accessible count drops by one for an unread item (the badge stays `9+` above nine), focus lands on the
-   item that took its place, and `$V rows notifications orgA title <title>` returns no row. Choose `View all`:
+   item that took its place, and a `Notification deleted` toast offers `Undo`. Choose `Undo` on one: the row and its
+   unread count come back and `$V rows notifications orgA title <title>` still finds it. Leave the other for 10
+   seconds, and then `$V rows notifications orgA title <title>` returns no row. Choose `View all`:
    `/org/ORG/account/notifications` lists the own rows newest first under `N unread of M`, each with an unread dot
    (`aria-hidden`; an unread row's name ends ` · Unread`), title, message, relative time and `Delete notification: <title>`. Keep that page open and write from the bell: the
    page follows without a reload (after another bell delete of an unread item, unread and total each drop by one from

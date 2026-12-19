@@ -575,8 +575,8 @@ After `$V seed dashboard`, as `orgOwner` at 1440:
    real with a 409. `$V rows rating_scheme_entries orgA id ID` reads `completed`; after reload the row stays gone and Evaluations
    shows the entry Completed. `Start tracking` or another step keeps the editor open with the row in place.
 3. **Record class.** Press `Record class` on Baker's Expired row. (A Due soon row opens the same dialog for the
-   Soldiers inside that type's warning window, all checked; the saved row leaves the queue and stays gone after reload.) `Record class` lists the expired People the viewer may
-   record, all checked, with today's completion date. Arm `arm-fail PAGE personnel-trainings/batch` and choose
+   Soldiers inside that type's warning window, none checked; the saved row leaves the queue and stays gone after reload.) `Record class` lists the expired People the viewer may
+   record, none checked until `Select everyone who needs it (N)`, with today's completion date. Arm `arm-fail PAGE personnel-trainings/batch` and choose
    `Record N`: `Class was not recorded` shows in the dialog, which stays open. Restore and record: one
    `POST api/personnel-trainings/batch`, then one `GET api/dashboard/summary`, and the row leaves at once. A completion
    date old enough that the new record is still expired keeps that Person on the row. After a current `Record class`,

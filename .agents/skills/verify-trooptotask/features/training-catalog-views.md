@@ -247,9 +247,10 @@ ago` and `40d left`.
 
 8. **Matrix readout:** As `trainingConfigure` at 1440 wide on a fresh seed, read the matrix before recording anything.
    Capture each value from a text snapshot.
-   - Header: one right-aligned line above the toolbar, `0 EXPIRED · 0 EXPIRE WITHIN 30 DAYS`, in the small upper-case
-     mono type. No eyebrow, visible title, `not recorded` count or readiness figure shows; the page's `Training` heading
-     is screen-reader only.
+   - Header: one right-aligned line above the toolbar, `0 EXPIRED · 3 NO RECORD · 0 EXPIRE WITHIN 30 DAYS`, in the
+     small upper-case mono type. `NO RECORD` counts required cells with no completion, here Able's Targeted, Baker's and
+     Unassigned's Required. Exempt and not-required cells never count. No eyebrow, visible title or readiness figure
+     shows; the page's `Training` heading is screen-reader only.
    - Columns: `Verification Required Training 12 MO`, `Verification Targeted Training 12 MO` and
      `Verification Optional Training NO EXPIRY`, each with its color square.
    - Cells: Able's Required cell shows the lapse month and year of `trainingExpires` (`Oct ’27` on 25 Oct 2026); Able's

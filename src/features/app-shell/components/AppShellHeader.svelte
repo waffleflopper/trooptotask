@@ -8,6 +8,7 @@
 	import { resolve } from '$app/paths';
 	import { navigating, page } from '$app/state';
 	import { onDestroy, tick, untrack } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 	import type { Snippet } from 'svelte';
 	import Bell from '@lucide/svelte/icons/bell';
 	import Building2 from '@lucide/svelte/icons/building-2';
@@ -110,6 +111,12 @@
 	let notificationCountRequest = 0;
 	let notificationCountLoading = $state(false);
 	let localUnreadCount = $state(0);
+	const NOTIFICATION_UNDO_MS = 10_000;
+	const deleting = new SvelteSet<string>();
+	const shownNotifications = $derived(notifications.filter((item) => !deleting.has(item.id)));
+	const shownUnreadCount = $derived(
+		Math.max(0, localUnreadCount - notifications.filter((item) => deleting.has(item.id) && !item.read).length)
+	);
 	const notificationScope = $derived(`${userId}/${orgId}/${orgUrlSegment}/${membershipId ?? ''}`);
 	const pathname = $derived(page.url.pathname);
 	const pendingPathname = $derived(navigating.to?.url.pathname ?? pathname);
@@ -319,39 +326,54 @@
 	}
 
 	async function deleteNotification(notification: Notification, event: Event) {
-		if (notificationsWriting) return;
 		const scope = notificationScope;
 		const generation = notificationGeneration;
 		const segment = orgUrlSegment;
 		const menu = (event.currentTarget as HTMLElement).closest('[data-slot="dropdown-menu-content"]');
-		notificationsWriting = true;
+		const index = shownNotifications.findIndex((item) => item.id === notification.id);
+		deleting.add(notification.id);
+		let sent = false;
+		const timer = setTimeout(() => {
+			sent = true;
+			void sendNotificationDelete(notification.id, segment, scope, generation);
+		}, NOTIFICATION_UNDO_MS);
+		toastStore.success('Notification deleted', NOTIFICATION_UNDO_MS, {
+			label: 'Undo',
+			onClick: () => {
+				if (sent) return;
+				clearTimeout(timer);
+				deleting.delete(notification.id);
+			}
+		});
+		await tick();
+		const rows = menu?.querySelectorAll<HTMLElement>('[data-notification-open]');
+		const next = rows?.[Math.min(index, rows.length - 1)] ?? menu?.querySelector<HTMLElement>('[data-view-all]');
+		next?.focus();
+	}
+
+	async function sendNotificationDelete(id: string, segment: string, scope: string, generation: number) {
 		try {
 			const response = await fetch(`/org/${segment}/api/notifications`, {
 				method: 'DELETE',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ id: notification.id })
+				body: JSON.stringify({ id })
 			});
 			if (!response.ok) throw new Error('Could not delete notification');
 			if (!isCurrentNotificationRequest(scope, generation)) return;
-			const index = notifications.findIndex((item) => item.id === notification.id);
-			notifications = notifications.filter((item) => item.id !== notification.id);
-			if (!notification.read) {
+			const wasUnread = notifications.some((item) => item.id === id && !item.read);
+			notifications = notifications.filter((item) => item.id !== id);
+			if (wasUnread) {
 				const countWasLoading = notificationCountLoading;
 				++notificationCountRequest;
 				localUnreadCount = Math.max(0, localUnreadCount - 1);
 				if (countWasLoading) reloadUnreadNotificationCount(segment, scope, generation);
 			}
-			notificationsWriting = false;
 			void invalidate(ACCOUNT_NOTIFICATIONS_DEPENDENCY, true);
-			await tick();
-			const rows = menu?.querySelectorAll<HTMLElement>('[data-notification-open]');
-			const next = rows?.[Math.min(index, rows.length - 1)] ?? menu?.querySelector<HTMLElement>('[data-view-all]');
-			next?.focus();
 		} catch {
 			if (isCurrentNotificationRequest(scope, generation))
 				toastStore.error('Could not delete the notification. Try again.');
 		} finally {
-			if (isCurrentNotificationRequest(scope, generation)) notificationsWriting = false;
+			deleting.delete(id);
 		}
 	}
 
@@ -713,15 +735,15 @@
 									variant="ghost"
 									size="icon"
 									class="relative"
-									aria-label={localUnreadCount > 0 ? `${localUnreadCount} unread notifications` : 'Notifications'}
+									aria-label={shownUnreadCount > 0 ? `${shownUnreadCount} unread notifications` : 'Notifications'}
 								>
 									<Bell />
-									{#if localUnreadCount > 0}
+									{#if shownUnreadCount > 0}
 										<span
 											aria-hidden="true"
 											data-testid="notification-count-badge"
 											class="pointer-events-none absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-xs leading-none font-semibold text-primary-foreground tabular-nums ring-2 ring-background"
-											>{localUnreadCount > 9 ? '9+' : localUnreadCount}</span
+											>{shownUnreadCount > 9 ? '9+' : shownUnreadCount}</span
 										>
 									{/if}
 								</Button>
@@ -731,7 +753,7 @@
 							<DropdownMenu.Label>
 								<span class="flex items-center justify-between gap-3">
 									<span>Notifications</span>
-									{#if localUnreadCount > 0}
+									{#if shownUnreadCount > 0}
 										<Button
 											variant="ghost"
 											size="sm"
@@ -746,7 +768,7 @@
 								<DropdownMenu.Item disabled>Loading notifications...</DropdownMenu.Item>
 							{:else if notificationsLoadFailed}
 								<DropdownMenu.Item disabled>Could not load notifications. Reopen to retry.</DropdownMenu.Item>
-							{:else if notifications.length === 0}
+							{:else if shownNotifications.length === 0}
 								<DropdownMenu.Item disabled>
 									{notificationCountLoading
 										? 'Loading notifications...'
@@ -755,7 +777,7 @@
 											: 'No notifications'}
 								</DropdownMenu.Item>
 							{:else}
-								{#each notifications as notification (notification.id)}
+								{#each shownNotifications as notification (notification.id)}
 									<div class="flex items-start gap-0.5">
 										<DropdownMenu.Item
 											class="min-w-0 flex-1"

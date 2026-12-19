@@ -22,6 +22,7 @@
 		children,
 		disabled: disabledProp,
 		onSelect,
+		onpointerdown,
 		...restProps
 	}: Props = $props();
 	const context = getComboboxContext();
@@ -30,6 +31,11 @@
 	const displayDescription = $derived(description ?? option?.description);
 	const commandValue = $derived(searchValue ?? `${displayLabel} ${displayDescription ?? ''}`.trim());
 	const disabled = $derived(disabledProp ?? option?.disabled ?? false);
+
+	function keepChipsInputFocused(event: PointerEvent & { currentTarget: HTMLDivElement }) {
+		onpointerdown?.(event);
+		if (context.multiple) event.preventDefault();
+	}
 </script>
 
 <CommandPrimitive.Item
@@ -41,6 +47,7 @@
 		'data-selected:bg-muted data-selected:text-foreground relative grid min-h-8 cursor-default grid-cols-[1rem_1fr] items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50',
 		className
 	)}
+	onpointerdown={keepChipsInputFocused}
 	onSelect={() => {
 		onSelect?.();
 		context.toggleValue(value);

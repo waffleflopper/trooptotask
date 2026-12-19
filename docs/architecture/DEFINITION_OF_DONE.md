@@ -10,7 +10,7 @@ A user-visible feature or workflow change puts a proposed What's New entry in th
 
 ### Reviewable diff
 
-Before requesting review, count all added, modified and deleted files against the PR base and compare with the review tool's limits. Split oversized work into cohesive PRs without shrinking acceptance. A skipped or partial review is not a clean review of the full candidate.
+Before requesting review, count all added, modified and deleted files against the PR base and compare with the review tool's limits. Split oversized work into cohesive PRs without shrinking acceptance. Before adding `run-ci`, include the [review record](../ci.md#review-coverage) in the PR body. If a bot skips, hits a rate limit or covers only part of the diff, obtain an independent review of the full candidate.
 
 ## Which tests to write
 

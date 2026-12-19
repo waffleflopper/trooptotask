@@ -1,6 +1,18 @@
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { changedExports, exportedApi, outcome, parseDiff } from './agent-check.mjs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import {
+	callerFindings,
+	changedExports,
+	exportedApi,
+	importerLookup,
+	outcome,
+	parseDiff,
+	symlinkedModules
+} from './agent-check.mjs';
+import * as planner from './verification/plan.mjs';
 
 describe('parseDiff', () => {
 	it('reads changed lines without mistaking changed content for file headers', () => {
@@ -49,19 +61,19 @@ describe('exportedApi', () => {
 	it('ignores changes callers cannot see', () => {
 		const before = [
 			'// Adds the two values.',
-			'export function total(a: number, b: number) {',
+			'export function total(a: number, b: number): number {',
 			'\treturn a + b;',
 			'}',
-			'export const double = (n: number) => n * 2;',
+			'export const double = (n: number): number => n * 2;',
 			'function helper() {}'
 		].join('\n');
 		const after = [
 			'/** Adds both values. */',
-			'export function total(a: number, b: number) {',
+			'export function total(a: number, b: number): number {',
 			'\tconst sum = a + b;',
 			'\treturn sum;',
 			'}',
-			'export const double = (n: number) => n + n;',
+			'export const double = (n: number): number => n + n;',
 			'function helper() { return 1; }'
 		].join('\n');
 		expect(changed('total.ts', before, after)).toEqual([]);
@@ -107,6 +119,47 @@ describe('exportedApi', () => {
 		]);
 	});
 
+	it('reports a body change when the return type is inferred', () => {
+		expect(
+			changed('value.ts', "export function value() { return '1'; }", 'export function value() { return 1; }')
+		).toEqual(['value']);
+		expect(changed('value.ts', 'export const value = () => 1;', 'export const value = () => 2;')).toEqual(['value']);
+		expect(
+			changed(
+				'value.ts',
+				'export class Box {\n\tread() { return 1; }\n}',
+				'export class Box {\n\tread() { return "1"; }\n}'
+			)
+		).toEqual(['Box']);
+	});
+
+	it('stays silent about a body edit when the return type is declared, and about a constructor or a setter', () => {
+		expect(
+			changed(
+				'value.ts',
+				"export function value(): string { return '1'; }",
+				'export function value(): string { return `${1}`; }'
+			)
+		).toEqual([]);
+		expect(
+			changed(
+				'value.ts',
+				'export class Box {\n\tconstructor() { this.a = 1; }\n\tset a(v: number) { this.n = v; }\n}',
+				'export class Box {\n\tconstructor() { this.a = 2; }\n\tset a(v: number) { this.n = v + 1; }\n}'
+			)
+		).toEqual([]);
+	});
+
+	it('still ignores layout and comments in an inferred body', () => {
+		expect(
+			changed(
+				'value.ts',
+				'export function value() { return 1; }',
+				'export function value() {\n\t// One.\n\treturn 1;\n}'
+			)
+		).toEqual([]);
+	});
+
 	it('reports changed Svelte props', () => {
 		const before =
 			'<script lang="ts">\n\tinterface Props {\n\t\tlabel: string;\n\t}\n\tlet { label }: Props = $props();\n</script>\n<p>{label}</p>';
@@ -130,5 +183,91 @@ describe('outcome', () => {
 		});
 		expect(outcome([check('fail', 'error'), check('unavailable')])).toEqual({ status: 'fail', exit: 1 });
 		expect(outcome([check('advisory', 'advisory')])).toEqual({ status: 'advisory', exit: 0 });
+	});
+});
+
+describe('callers', () => {
+	const files: Record<string, string> = {
+		'src/lib/stores/core/createStore.svelte.ts': 'export function createStore() {}',
+		'src/lib/stores/core/index.ts': "export * from './createStore.svelte';\nexport { other } from './other';",
+		'src/lib/stores/core/other.ts': 'export const other = 1;',
+		'src/lib/stores/index.ts': "export * from './core';",
+		'src/lib/stores/loop.ts':
+			"export * from '$lib/stores/index';\nimport { createStore } from './core/createStore.svelte';",
+		'src/lib/services/a.ts': "import { createStore } from '$lib/stores/core/createStore.svelte';",
+		'src/lib/services/b.ts': "import { createStore } from '$lib/stores/core';",
+		'src/routes/page/+page.svelte': '<script lang="ts">\n\timport { createStore } from "$lib/stores";\n</script>',
+		'src/lib/services/unrelated.ts': "import { other } from '$lib/stores/core/other';"
+	};
+	const read = (file: string) => files[file] ?? '';
+	const sources = Object.keys(files);
+	const leaf = 'src/lib/stores/core/createStore.svelte.ts';
+
+	it('lists a leaf, the barrel it sits behind, the importers of that barrel and a page', () => {
+		const found = importerLookup(planner, sources, [], read)(leaf);
+		expect(found.direct).toEqual(['src/lib/services/a.ts', 'src/lib/stores/core/index.ts', 'src/lib/stores/loop.ts']);
+		expect(found.through).toEqual(['src/lib/services/b.ts', 'src/lib/stores/index.ts', 'src/routes/page/+page.svelte']);
+	});
+
+	it('follows a re-export even when its barrel also imports the leaf directly', () => {
+		const page = 'src/routes/other/+page.svelte';
+		const lookup = importerLookup(planner, [...sources, page], [], (file: string) =>
+			file === page ? "import { createStore } from '$lib/stores/loop';" : read(file)
+		);
+		expect(lookup(leaf).through).toContain(page);
+	});
+
+	it('ends on a cycle and never lists the file itself', () => {
+		const cyclic: Record<string, string> = {
+			'src/a.ts': "export * from './b';\nexport const a = 1;",
+			'src/b.ts': "export * from './a';\nexport const b = 1;",
+			'src/user.ts': "import { a } from './a';"
+		};
+		const found = importerLookup(planner, Object.keys(cyclic), [], (file: string) => cyclic[file] ?? '')('src/a.ts');
+		expect(found).toEqual({ direct: ['src/b.ts', 'src/user.ts'], through: [] });
+	});
+
+	it('does not follow a plain import as if it re-exported', () => {
+		const importOnly: Record<string, string> = {
+			'src/x.ts': 'export const x = 1;',
+			'src/y.ts': "import { x } from './x';",
+			'src/z.ts': "import { x } from './y';"
+		};
+		const lookup = importerLookup(planner, Object.keys(importOnly), [], (file: string) => importOnly[file] ?? '');
+		expect(lookup('src/x.ts')).toEqual({ direct: ['src/y.ts'], through: [] });
+	});
+
+	it('advises on the importers of a deleted module by its base path', () => {
+		const after = { ...files };
+		delete after[leaf];
+		const lookup = importerLookup(planner, Object.keys(after), [leaf], (file: string) => after[file] ?? '');
+		const [finding] = callerFindings([], [leaf], lookup);
+		expect(finding).toMatchObject({ severity: 'advisory', path: leaf });
+		expect(finding.message).toContain('Deleted. Imported by 6 files (3 directly, 3 through barrels)');
+		expect(finding.message).toContain('src/lib/services/a.ts');
+	});
+
+	it('says nothing for a file nobody imports', () => {
+		const lookup = importerLookup(planner, sources, [], read);
+		expect(callerFindings([{ file: 'src/routes/page/+page.svelte', names: ['props Props'] }], [], lookup)).toEqual([]);
+	});
+});
+
+describe('symlinkedModules', () => {
+	it('tells a symlinked node_modules from a real one', () => {
+		const temp = mkdtempSync(path.join(tmpdir(), 'agent-check-test-'));
+		try {
+			const linked = path.join(temp, 'linked');
+			const real = path.join(temp, 'real');
+			mkdirSync(linked);
+			mkdirSync(path.join(real, 'node_modules'), { recursive: true });
+			mkdirSync(path.join(temp, 'elsewhere'));
+			symlinkSync(path.join(temp, 'elsewhere'), path.join(linked, 'node_modules'));
+			expect(symlinkedModules(linked)).toBe(true);
+			expect(symlinkedModules(real)).toBe(false);
+			expect(symlinkedModules(path.join(temp, 'elsewhere'))).toBe(false);
+		} finally {
+			rmSync(temp, { recursive: true, force: true });
+		}
 	});
 });

@@ -87,13 +87,17 @@ export function resolveImport(from, specifier, known) {
 		if (known.has(candidate)) return candidate;
 	return known.has(base.replace(/\.js$/, '.ts')) ? base.replace(/\.js$/, '.ts') : null;
 }
-export function importers(files, read) {
+export function importers(files, read, barrels = undefined) {
 	const known = new Set(files);
 	const graph = new Map();
 	for (const file of files) {
-		for (const match of read(file).matchAll(importSpecifier)) {
+		const text = read(file);
+		for (const match of text.matchAll(importSpecifier)) {
 			const target = resolveImport(file, match[1] ?? match[2] ?? match[3], known);
-			if (target) (graph.get(target) ?? graph.set(target, new Set()).get(target)).add(file);
+			if (!target) continue;
+			(graph.get(target) ?? graph.set(target, new Set()).get(target)).add(file);
+			if (barrels && /^export\s+(?:type\s+)?[{*]/.test(match[0]))
+				(barrels.get(target) ?? barrels.set(target, new Set()).get(target)).add(file);
 		}
 	}
 	return graph;
@@ -115,10 +119,14 @@ export function reachedClaims(file, graph, claimed) {
 	return found;
 }
 
-function reachingFiles(file, graph, pattern) {
+export function reachable(file, graph) {
 	const seen = new Set([file]);
 	for (const current of seen) for (const importer of graph.get(current) ?? []) seen.add(importer);
-	return [...seen].filter((reached) => pattern.test(reached)).sort();
+	return seen;
+}
+
+function reachingFiles(file, graph, pattern) {
+	return [...reachable(file, graph)].filter((reached) => pattern.test(reached)).sort();
 }
 
 const invariantTest = /\.invariants\.test\.ts$/;

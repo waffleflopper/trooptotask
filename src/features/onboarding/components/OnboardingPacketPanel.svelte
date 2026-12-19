@@ -118,7 +118,7 @@
 {/snippet}
 
 {#snippet stepRow(step: OnboardingStepProgress)}
-	<div class="flex items-start gap-2 border-b border-border py-3 last:border-b-0">
+	<div class="flex items-start gap-2 border-b border-border py-3 last:border-b-0 pointer-coarse:gap-3">
 		{@render openMarker(step)}
 		<div class="grid min-w-0 flex-1 gap-0.5">
 			<Button

@@ -712,10 +712,11 @@
 						{#each breadcrumbs as crumb, index (`${crumb.label}:${index}`)}
 							<Breadcrumb.Item
 								class={crumbPosition(index, breadcrumbs.length) === 'last'
-									? 'max-w-3/5 shrink-0 pointer-coarse:max-sm:max-w-full'
+									? 'max-w-3/5 shrink-0 pointer-coarse:min-w-0 pointer-coarse:shrink pointer-coarse:max-sm:max-w-full'
 									: [
 											crumbPosition(index, breadcrumbs.length) === 'first' ? 'min-w-10 shrink-100' : 'min-w-0',
-											'pointer-coarse:max-sm:hidden'
+											'pointer-coarse:shrink-9999',
+											index < breadcrumbs.length - 1 && 'pointer-coarse:max-sm:hidden'
 										]}
 							>
 								{#if crumb.href && index < breadcrumbs.length - 1}

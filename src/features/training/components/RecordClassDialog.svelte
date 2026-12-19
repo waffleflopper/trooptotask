@@ -102,7 +102,7 @@
 					</Field.Root>
 				{/if}
 
-				<Field.Set>
+				<Field.Set class="min-w-0">
 					<Field.Legend variant="label">Attended ({selected.length} of {visible.length})</Field.Legend>
 					<div class="flex flex-wrap gap-2">
 						<Button
@@ -118,7 +118,7 @@
 							<Button type="button" variant="ghost" size="sm" onclick={() => checked.clear()}>Clear</Button>
 						{/if}
 					</div>
-					<ul class="grid gap-1">
+					<ul class="grid grid-cols-1 gap-1">
 						{#each visible as { person, statusLabel } (person.id)}
 							<li>
 								<Field.Root orientation="horizontal">

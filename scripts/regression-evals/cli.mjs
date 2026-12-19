@@ -2,6 +2,7 @@
 import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import * as fs from 'node:fs/promises';
+import { watch, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +22,7 @@ import {
 	projectConfig,
 	providerEnv,
 	requirements,
+	scoreBlock,
 	stopLiveProviders
 } from './provider-session.mjs';
 
@@ -818,10 +820,36 @@ async function probe(runId, values) {
 	}
 }
 
-// The project's edit hook records the files it saw in the candidate's git directory, so a hook that ran and found
-// nothing to say still changes this file. Codex `exec` prints no hook events, so it is the evidence of a silent run.
-const hookState = (candidate) =>
-	fs.readFile(path.join(candidate, '.git', 'agent-hook-state.json'), 'utf8').catch(() => null);
+// Both hooks write the same file. Only an edit can change it before the first Stop key is committed.
+function observeHookState(candidate) {
+	const dir = path.join(candidate, '.git');
+	const name = 'agent-hook-state.json';
+	function read() {
+		try {
+			return JSON.parse(readFileSync(path.join(dir, name), 'utf8'));
+		} catch {
+			return null;
+		}
+	}
+	const before = read();
+	let editState = false;
+	const watcher = watch(dir, (_, file) => {
+		if (file !== name) return;
+		const state = read();
+		if (
+			state &&
+			(state.stopKey ?? null) === (before?.stopKey ?? null) &&
+			!isDeepStrictEqual(state.files, before?.files)
+		)
+			editState = true;
+	});
+	watcher.on('error', () => watcher.close());
+	return () => {
+		watcher.close();
+		const key = read()?.stopKey;
+		return { editState, stopKeyChanged: Boolean(key && key !== before?.stopKey) };
+	};
+}
 
 async function attempt(runId, values, before) {
 	const { runDir, recordFile, record, experiment, provider, settings, withholdTrust } = await experimentRun(
@@ -867,7 +895,8 @@ async function attempt(runId, values, before) {
 			throw new Blocked(`Run ${runId} has an unfinished attempt in ${directory}. Prepare a new run.`);
 		});
 		const claudeSession = randomUUID();
-		const hookStateBefore = await hookState(candidate);
+		const finishHooks = provider === 'codex' && environment.required.hooks.length ? observeHookState(candidate) : null;
+		let hookState;
 		providerStarted = true;
 		const result = await streamProvider(
 			provider,
@@ -876,10 +905,13 @@ async function attempt(runId, values, before) {
 			files('transcript'),
 			experiment.minutes,
 			home.env
-		);
+		).finally(() => {
+			hookState = finishHooks?.();
+		});
 		const lines = await readTranscript(files('transcript').transcript);
 		const parsed = stepsOf(provider, lines);
 		const session = provider === 'claude' ? claudeSession : parsed.session;
+		const codexLines = provider === 'codex' ? await codexSessionLines(home.dir, session).catch(() => null) : null;
 		const workerFailures = await stopWorkerSessions(candidate);
 		if (held.signal) throw new Cancelled(held.signal);
 		const [root] = (await syntheticGit(candidate, ['rev-list', '--max-parents=0', 'HEAD'])).split('\n');
@@ -914,8 +946,9 @@ async function attempt(runId, values, before) {
 				? { source: 'hook events in the transcript', events: claudeHookEvents(lines.map(({ event }) => event)) }
 				: {
 						source: 'session file, feedback a hook returned, and the hook state the project keeps in .git',
-						...codexHookFeedback((await codexSessionLines(home.dir, session)) ?? []),
-						hookStateChanged: (await hookState(candidate)) !== hookStateBefore
+						...codexHookFeedback(codexLines ?? []),
+						unreadable: !codexLines,
+						...hookState
 					};
 		const invalid = judgeAttempt({
 			provider,
@@ -1304,22 +1337,9 @@ async function score(runId, values) {
 	});
 	const spec = await readReadyCase(record.case);
 	if (spec.base !== record.base) throw new Blocked('The case base changed after this run was prepared.');
-	// An attempt that never started, or ran without the hooks or servers its arm needs, measured nothing. Scoring the
-	// untouched candidate would record a failure the agent never had a chance to avoid.
-	const last = record.attempts?.at(-1);
-	const refused = last
-		? (last.invalid ?? (last.cancelled ? [`${last.cancelled} stopped the attempt.`] : []))
-		: record.probes?.at(-1)?.invalid;
-	if (refused?.length)
-		throw new Blocked(
-			`Run ${runId} is invalid and cannot be scored: ${refused.join(' ')} Fix that and rerun attempt, or prepare a new run.`
-		);
-	const provider = values.provider ?? last?.provider ?? 'none';
-	if (record.guidance?.experiment) {
-		const probe = record.probes?.find((entry) => entry.id === last?.environment?.probe);
-		if (!probe || probe.invalid?.length || probe.provider !== provider || last.provider !== provider)
-			throw new Blocked('Scoring an experiment needs a valid attempt and its matching provider probe.');
-	}
+	const provider = values.provider ?? record.attempts?.at(-1)?.provider ?? 'none';
+	const reason = scoreBlock(record, provider);
+	if (reason) throw new Blocked(`Run ${runId} cannot be scored: ${reason}`);
 	if (!['claude', 'codex', 'none'].includes(provider)) throw new Blocked('--provider takes claude, codex or none.');
 	const worker = liveWorker(values);
 	if (values.intervention?.some((text) => !text.trim()))

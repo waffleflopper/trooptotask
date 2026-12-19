@@ -94,6 +94,12 @@ export function judge(required, observed) {
 				if (hook.trust !== 'trusted' || !hook.enabled)
 					problems.push(`The ${event} hook is ${hook.enabled ? hook.trust : 'disabled'}.`);
 		}
+		if (
+			observed.fired.length &&
+			required.hooks.some((event) => eventKey(event) === 'posttooluse') &&
+			!observed.fired.some((hook) => eventKey(hook.event) === 'posttooluse')
+		)
+			problems.push('The PostToolUse hook did not fire during the probe.');
 		if (!observed.fired.length)
 			problems.push(`The project declares hooks (${required.hooks.join(', ')}) and none fired.`);
 	}
@@ -120,13 +126,35 @@ export function judgeAttempt({ provider, required, timedOut, code, evidence, gui
 		}
 		for (const [event, { responses, failed }] of Object.entries(evidence.events))
 			if (failed) problems.push(`The ${event} hook failed ${failed} of ${responses} runs.`);
-	} else if (
-		required.hooks.some((event) => eventKey(event) === 'posttooluse') &&
-		!evidence.editContext &&
-		!evidence.hookStateChanged
-	)
-		problems.push('No hook feedback reached the model and the hook state did not change, so no hook ran.');
+	} else {
+		for (const event of required.hooks) {
+			if (eventKey(event) === 'posttooluse' && !evidence.editContext && !evidence.editState)
+				problems.push('No PostToolUse evidence during the attempt.');
+			if (eventKey(event) === 'stop' && !timedOut && !evidence.stopKeyChanged)
+				problems.push('No completed Stop hook during the attempt.');
+		}
+		if (evidence.unreadable) problems.push('The Codex session was incomplete.');
+	}
 	return problems;
+}
+
+export function scoreBlock(record, provider) {
+	const last = record.attempts?.at(-1);
+	if (last?.cancelled) return 'The attempt was cancelled.';
+	const refused = last ? last.invalid : record.probes?.at(-1)?.invalid;
+	if (refused?.length) return refused.join(' ');
+	if (!record.guidance?.experiment) return null;
+	const probe = record.probes?.find((entry) => entry.id === last?.environment?.probe);
+	if (
+		!last ||
+		!probe ||
+		!Array.isArray(probe.invalid) ||
+		probe.invalid.length ||
+		probe.provider !== provider ||
+		last.provider !== provider
+	)
+		return 'Scoring an experiment needs a valid attempt and its matching provider probe.';
+	return null;
 }
 
 export const environmentSummary = (probe) =>
@@ -162,6 +190,7 @@ const track = (child) => {
 export const stopLiveProviders = () => live.forEach((child) => stopGroup(child));
 
 const stopGroup = (child) => {
+	if (!child.pid || child.exitCode !== null || child.signalCode !== null) return;
 	try {
 		process.kill(-child.pid, 'SIGKILL');
 	} catch {
@@ -355,9 +384,19 @@ export async function openCodexHome(runDir, candidate, { withholdTrust = false }
 	}
 	if (mode !== 'chatgpt')
 		throw new Error('The Codex login is not a ChatGPT subscription login. This runner never uses a paid API key.');
-	const home = await scratchHome(runDir, 'codex-home', login, ['auth.json', 'auth.json.lock']);
+	const credentials = JSON.parse(login);
+	if (credentials.tokens?.refresh_token) credentials.tokens.refresh_token = '';
 	const config = withholdTrust ? {} : { projects: { [await fs.realpath(candidate)]: { trust_level: 'trusted' } } };
-	await fs.writeFile(path.join(home.dir, 'config.toml'), stringify(config), { mode: 0o600 });
+	const home = await scratchHome(runDir, 'codex-home', Buffer.from(JSON.stringify(credentials)), [
+		'auth.json',
+		'auth.json.lock'
+	]);
+	try {
+		await fs.writeFile(path.join(home.dir, 'config.toml'), stringify(config), { mode: 0o600 });
+	} catch (error) {
+		await home.close();
+		throw error;
+	}
 	return { ...home, env: { ...providerEnv(), CODEX_HOME: home.dir }, withholdTrust };
 }
 
@@ -366,14 +405,25 @@ export async function openCodexHome(runDir, candidate, { withholdTrust = false }
 function appServer(env, cwd) {
 	const child = track(spawn('codex', ['app-server'], { cwd, env, detached: true, stdio: ['pipe', 'pipe', 'ignore'] }));
 	const pending = new Map();
-	child.once('close', () => {
-		for (const settle of pending.values()) settle({ error: { message: 'the server exited' } });
+	let failure;
+	function fail(error) {
+		failure = error;
+		for (const settle of pending.values()) settle({ error });
 		pending.clear();
-	});
+		stopGroup(child);
+	}
+	child.once('error', fail);
+	child.stdin.on('error', fail);
+	child.once('close', () => fail(new Error('the server exited')));
 	const notifications = [];
 	let id = 0;
 	readLines(child, (line) => {
-		const message = JSON.parse(line);
+		let message;
+		try {
+			message = JSON.parse(line);
+		} catch (error) {
+			return fail(error);
+		}
 		if (message.id !== undefined && pending.has(message.id)) pending.get(message.id)(message);
 		else notifications.push(message);
 	});
@@ -383,8 +433,9 @@ function appServer(env, cwd) {
 		stop: () => stopGroup(child),
 		call: (method, params) =>
 			new Promise((resolve, reject) => {
+				if (failure) return reject(failure);
 				const call = ++id;
-				const timer = setTimeout(() => reject(new Error(`codex app-server did not answer ${method}.`)), 90_000);
+				const timer = setTimeout(() => fail(new Error(`codex app-server did not answer ${method}.`)), 90_000);
 				pending.set(call, (message) => {
 					clearTimeout(timer);
 					if (message.error) reject(new Error(`codex app-server ${method}: ${message.error.message}`));

@@ -12,8 +12,10 @@ import {
 	observeClaude,
 	openClaudeHome,
 	openCodexHome,
+	probeCodex,
 	projectConfig,
 	providerEnv,
+	scoreBlock,
 	requirements
 } from './provider-session.mjs';
 
@@ -110,7 +112,13 @@ describe('judging what a provider loaded', () => {
 			mcp: [loadedServer],
 			fired: [{ event: 'stop', status: 'completed', failed: false }]
 		};
-		expect(judge(required, observed)).toEqual(['The PostToolUse hook is untrusted.']);
+		expect(judge(required, observed)).toEqual([
+			'The PostToolUse hook is untrusted.',
+			'The PostToolUse hook did not fire during the probe.'
+		]);
+		expect(judge(required, { ...observed, hooks: [hook('postToolUse'), hook('stop')] })).toEqual([
+			'The PostToolUse hook did not fire during the probe.'
+		]);
 	});
 
 	it('blocks a hook that fired and failed', () => {
@@ -190,18 +198,14 @@ describe('judging an attempt that ran', () => {
 		]);
 	});
 
-	it('needs edit feedback in a Codex attempt of an arm with hooks, and nothing of an arm without', () => {
+	it('requires separate evidence for Codex edits and completion', () => {
 		const codex = { ...claude, provider: 'codex' };
-		expect(judgeAttempt({ ...codex, evidence: { editContext: 0, stopPrompts: 1, hookStateChanged: false } })).toEqual([
-			'No hook feedback reached the model and the hook state did not change, so no hook ran.'
-		]);
-		expect(judgeAttempt({ ...codex, evidence: { editContext: 2, stopPrompts: 0, hookStateChanged: false } })).toEqual(
-			[]
-		);
-		expect(judgeAttempt({ ...codex, evidence: { editContext: 0, stopPrompts: 0, hookStateChanged: true } })).toEqual(
-			[]
-		);
-		expect(judgeAttempt({ ...codex, required: { hooks: [], mcp: [] }, evidence: { editContext: 0 } })).toEqual([]);
+		const check = (evidence: object) => judgeAttempt({ ...codex, evidence });
+		expect(check({ stopKeyChanged: true })).toEqual(['No PostToolUse evidence during the attempt.']);
+		expect(check({ editContext: 2 })).toEqual(['No completed Stop hook during the attempt.']);
+		expect(check({ editContext: 2, stopKeyChanged: true })).toEqual([]);
+		expect(check({ editState: true, stopKeyChanged: true })).toEqual([]);
+		expect(judgeAttempt({ ...codex, required: { hooks: [], mcp: [] }, evidence: {} })).toEqual([]);
 	});
 });
 
@@ -242,7 +246,10 @@ describe('evidence that hooks ran during an attempt', () => {
 
 describe('the scratch Codex home', () => {
 	function login(dir: string, mode: string): string {
-		const contents = JSON.stringify({ auth_mode: mode, tokens: { access_token: 'synthetic' } });
+		const contents = JSON.stringify({
+			auth_mode: mode,
+			tokens: { access_token: 'synthetic', refresh_token: 'never-copy-this' }
+		});
 		write(dir, 'auth.json', contents);
 		write(dir, 'config.toml', 'model = "personal"\n[hooks.state."personal"]\ntrusted_hash = "sha256:x"\n');
 		return contents;
@@ -268,12 +275,42 @@ describe('the scratch Codex home', () => {
 			expect(config).toContain('trust_level = "trusted"');
 			expect(config).not.toContain('personal');
 			expect(home.env.CODEX_HOME).toBe(home.dir);
+			expect(readFileSync(path.join(home.dir, 'auth.json'), 'utf8')).not.toContain('never-copy-this');
 			expect(readdirSync(home.dir).sort()).toEqual(['auth.json', 'config.toml']);
 
 			writeFileSync(path.join(home.dir, 'auth.json'), '{"auth_mode":"chatgpt","tokens":{"access_token":"rotated"}}');
 			expect(await home.close()).toEqual({ authRefreshedInCopy: true });
 			expect(readdirSync(home.dir)).toEqual(['config.toml']);
 			expect(digest(real)).toBe(before);
+		} finally {
+			if (original === undefined) delete process.env.CODEX_HOME;
+			else process.env.CODEX_HOME = original;
+		}
+	});
+
+	it('rejects missing Codex without leaving a copied login', async () => {
+		const real = temporary();
+		const run = temporary();
+		const candidate = path.join(run, 'candidate');
+		mkdirSync(candidate);
+		login(real, 'chatgpt');
+		const original = process.env.CODEX_HOME;
+		process.env.CODEX_HOME = real;
+		try {
+			const home = await openCodexHome(run, candidate);
+			try {
+				await expect(
+					probeCodex({
+						home: { ...home, env: { ...home.env, PATH: run } },
+						candidate,
+						settings: {},
+						required: { hooks: [], mcp: [] }
+					})
+				).rejects.toThrow('ENOENT');
+			} finally {
+				await home.close();
+			}
+			expect(readdirSync(home.dir)).not.toContain('auth.json');
 		} finally {
 			if (original === undefined) delete process.env.CODEX_HOME;
 			else process.env.CODEX_HOME = original;
@@ -379,5 +416,26 @@ describe('provider isolation', () => {
 			if (original === undefined) delete process.env.CLAUDE_CONFIG_DIR;
 			else process.env.CLAUDE_CONFIG_DIR = original;
 		}
+	});
+});
+
+describe('experiment scoring', () => {
+	const probe = { id: 'a', provider: 'codex', invalid: [] };
+	const attempt = { provider: 'codex', environment: { probe: 'a' } };
+	const valid = { guidance: { experiment: 'feedback' }, probes: [probe], attempts: [attempt] };
+	it('accepts the matching attempt and permits manual non-experiment scores', () => {
+		expect(scoreBlock(valid, 'codex')).toBeNull();
+		expect(scoreBlock({}, 'none')).toBeNull();
+	});
+	it.each([
+		{ attempts: [] },
+		{ attempts: [{ ...attempt, cancelled: 'SIGTERM' }] },
+		{ attempts: [{ ...attempt, invalid: ['checkout changed'] }] },
+		{ probes: [] },
+		{ probes: [{ ...probe, id: 'b' }] },
+		{ probes: [{ ...probe, provider: 'claude' }] },
+		{ probes: [{ ...probe, invalid: ['missing hook'] }] }
+	])('rejects incomplete evidence %j', (change) => {
+		expect(scoreBlock({ ...valid, ...change }, 'codex')).toBeTruthy();
 	});
 });

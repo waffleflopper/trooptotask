@@ -72,7 +72,7 @@
 </script>
 
 <div
-	class="min-h-dvh shrink-0 bg-background pb-safe text-foreground lg:grid lg:grid-cols-[minmax(0,min(600px,42vw))_minmax(0,1fr)] lg:grid-rows-[1fr_auto]"
+	class="min-h-dvh bg-background pb-safe text-foreground max-lg:shrink-0 lg:grid lg:grid-cols-[minmax(0,min(600px,42vw))_minmax(0,1fr)] lg:grid-rows-[1fr_auto]"
 >
 	<header
 		data-theme="dark"

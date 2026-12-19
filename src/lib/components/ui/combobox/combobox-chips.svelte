@@ -43,7 +43,7 @@
 	data-slot="combobox-chips"
 	aria-disabled={context.disabled}
 	class={cn(
-		'border-input bg-background dark:bg-input/30 focus-within:border-ring focus-within:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 relative inline-flex min-h-8 w-full flex-wrap items-center gap-1 rounded-lg border p-1 text-start text-base shadow-xs transition-colors focus-within:ring-3 aria-invalid:ring-3 md:text-sm has-disabled:pointer-events-none has-disabled:cursor-not-allowed has-disabled:opacity-50',
+		'border-input bg-background dark:bg-input/30 focus-within:border-ring focus-within:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 relative inline-flex min-h-8 pointer-coarse:py-0 w-full flex-wrap items-center gap-1 rounded-lg border p-1 text-start text-base shadow-xs transition-colors focus-within:ring-3 aria-invalid:ring-3 md:text-sm has-disabled:pointer-events-none has-disabled:cursor-not-allowed has-disabled:opacity-50',
 		className
 	)}
 	onclick={handleClick}

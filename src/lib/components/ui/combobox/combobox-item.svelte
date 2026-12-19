@@ -44,7 +44,7 @@
 	data-checked={context.isSelected(value)}
 	{disabled}
 	class={cn(
-		'data-selected:bg-muted data-selected:text-foreground relative grid min-h-8 cursor-default grid-cols-[1rem_1fr] items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50',
+		'data-selected:bg-muted data-selected:text-foreground relative grid min-h-8 pointer-coarse:min-h-11 cursor-default grid-cols-[1rem_1fr] items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50',
 		className
 	)}
 	onpointerdown={keepChipsInputFocused}

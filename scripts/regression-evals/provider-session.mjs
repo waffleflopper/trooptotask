@@ -449,6 +449,9 @@ function appServer(env, cwd) {
 	const send = (message) => child.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\n');
 	return {
 		notifications,
+		get failed() {
+			return Boolean(failure);
+		},
 		stop: () => stopGroup(child),
 		call: (method, params) =>
 			new Promise((resolve, reject) => {
@@ -549,7 +552,7 @@ export async function probeCodex({ home, candidate, settings, required }) {
 			const deadline = Date.now() + 3 * 60 * 1000;
 			const done = () =>
 				server.notifications.some((note) => ['hook/completed', 'turn/completed'].includes(note.method));
-			while (!done() && Date.now() < deadline) await sleep(300);
+			while (!server.failed && !done() && Date.now() < deadline) await sleep(300);
 			for (const { method, params } of server.notifications)
 				if (method === 'hook/completed')
 					fired.push({

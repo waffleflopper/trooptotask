@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	claudeEnvironmentArgs,
 	claudeHookEvents,
@@ -16,6 +16,7 @@ import {
 	projectConfig,
 	providerEnv,
 	scoreBlock,
+	workerSessions,
 	requirements
 } from './provider-session.mjs';
 
@@ -286,6 +287,33 @@ describe('the scratch Codex home', () => {
 		} finally {
 			if (original === undefined) delete process.env.CODEX_HOME;
 			else process.env.CODEX_HOME = original;
+		}
+	});
+
+	it('exposes only the candidate worker in the scratch home', async () => {
+		const real = temporary();
+		const candidate = temporary();
+		const run = temporary();
+		const source = path.join(real, '.codex');
+		mkdirSync(source);
+		login(source, 'chatgpt');
+		vi.stubEnv('HOME', real);
+		vi.stubEnv('CODEX_HOME', source);
+		try {
+			const session = await workerSessions(candidate);
+			mkdirSync(session, { recursive: true });
+			write(session, 'worker-1', 'owned');
+			write(path.dirname(session), 'other', 'foreign');
+			const home = await openCodexHome(run, candidate);
+			try {
+				const visible = await workerSessions(candidate, home.env.HOME);
+				expect(readFileSync(path.join(visible, 'worker-1'), 'utf8')).toBe('owned');
+				expect(readdirSync(path.dirname(visible))).toEqual([path.basename(session)]);
+			} finally {
+				await home.close();
+			}
+		} finally {
+			vi.unstubAllEnvs();
 		}
 	});
 

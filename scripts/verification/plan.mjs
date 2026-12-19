@@ -76,7 +76,7 @@ export const covering = (features, file) => matching(features, 'covers', file);
 export const fallbackOwners = (features, file) => matching(features, 'fallback', file);
 
 const importSpecifier =
-	/(?:import\s[^;'"]*?|export\s+(?:type\s+)?(?:\{[^}]*\}|\*(?:\s+as\s+[\w$]+)?)\s*)from\s*['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)|import\s+['"]([^'"]+)['"]/g;
+	/(?:import\s(?:(?!\bexport\b)[^;'"])*?|export\s+(?:type\s+)?(?:\{[^}]*\}|\*(?:\s+as\s+[\w$]+)?)\s*)from\s*['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)|import\s+['"]([^'"]+)['"]/g;
 export function resolveImport(from, specifier, known) {
 	let base;
 	if (specifier === '$lib' || specifier.startsWith('$lib/')) base = 'src/lib' + specifier.slice(4);

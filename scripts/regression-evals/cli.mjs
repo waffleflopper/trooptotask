@@ -20,7 +20,6 @@ import {
 	probeClaude,
 	probeCodex,
 	projectConfig,
-	providerEnv,
 	requirements,
 	scoreBlock,
 	workerSessions,
@@ -208,6 +207,8 @@ async function baselineRepository(base, dir, patch) {
 			throw new Blocked(`${path.basename(patch)} does not apply to ${base}: ${error.stderr || error.message}`);
 		});
 	await syntheticGit(dir, ['init', '--quiet', '--template=', '--initial-branch=main']);
+	await syntheticGit(dir, ['config', '--local', 'user.name', syntheticGitEnv.GIT_AUTHOR_NAME]);
+	await syntheticGit(dir, ['config', '--local', 'user.email', syntheticGitEnv.GIT_AUTHOR_EMAIL]);
 	await syntheticGit(dir, ['add', '--all', '--force']);
 	await syntheticGit(dir, ['commit', '--quiet', '--message', 'Baseline']);
 	const dotenv = Object.entries(ciPublicEnv).map(([key, value]) => `${key}=${value}\n`);
@@ -277,10 +278,6 @@ async function guidanceRecord(candidate, arm) {
 	const files = {};
 	for (const file of new Set(['AGENTS.md', 'CLAUDE.md', ...(arm?.paths ?? [])]))
 		files[file] = await fs.readFile(path.join(candidate, file)).then(sha256, () => null);
-	// The provider's git sees the user's global config, so ask with its environment.
-	const hooksPath = await run('git', ['-C', candidate, 'config', '--get', 'core.hooksPath'], {
-		env: providerEnv()
-	}).catch(() => '');
 	return {
 		guidance: {
 			experiment: arm?.experiment ?? null,
@@ -290,7 +287,6 @@ async function guidanceRecord(candidate, arm) {
 			files
 		},
 		activeChecks: {
-			gitHooksPath: hooksPath.trim() || null,
 			hookFiles: (
 				await Promise.all(hookFiles.map(async (file) => ((await exists(path.join(candidate, file))) ? file : null)))
 			).filter(Boolean)
@@ -754,6 +750,10 @@ async function probeEnvironment({ runDir, recordFile, record, provider, settings
 			projectTrust: home.withholdTrust ? 'withheld' : 'trusted'
 		};
 	}
+	const hooksPath = await run('git', ['-C', candidate, 'config', '--get', 'core.hooksPath'], {
+		env: home.env
+	}).catch(() => '');
+	isolation.gitHooksPath = hooksPath.trim() || null;
 	const log = path.join(directory, 'probe.jsonl');
 	await fs.writeFile(log, result.log.map((entry) => JSON.stringify(entry)).join('\n') + '\n', { mode: 0o600 });
 	const entry = {

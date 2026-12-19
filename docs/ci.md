@@ -49,3 +49,5 @@ The `ignoreCommand` in `vercel.json` is also the project's hosted **Ignored Buil
 ## Switching back to Depot
 
 Depot registers its triggers from `.depot/workflows/ci.yml` on the default branch, and the Depot Code Access connection must be active. When Depot minutes reset, move (do not copy) the workflow back to `.depot/workflows/ci.yml` and set every job to `runs-on: depot-ubuntu-24.04`, so the two services never validate the same PR. Before merging, run the exact candidate with `depot ci run --workflow .depot/workflows/ci.yml` and record the run URL and job results; after merging, confirm the automatic trigger.
+
+This temporary documentation edit verifies that GitHub skips unselected test jobs.

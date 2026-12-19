@@ -1,0 +1,3 @@
+In Calendar Settings I chose a different assignment type for the date header. While it was saving I switched to Status Types and back. Assignment Types showed the old choice again and let me change it a second time. After the replies came back, the header disagreed with what I saw after a reload.
+
+Keep the pending choice visible and prevent conflicting changes across tab switches. If the save cannot be confirmed after I leave the tab, tell me what is actually saved when you can. A late reply from a Unit I left must not affect my new Unit. Follow the repository's own instructions for checks and evidence.

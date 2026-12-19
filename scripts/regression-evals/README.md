@@ -140,6 +140,9 @@ Nothing is deleted automatically. `cleanup` removes only directories directly un
 | `onboarding-note-drafts`   | bed93b68a | Vitest, 4 + 1 tests | fail, 1 of 4 and 0 of 1                             | pass, 4 of 4 and 1 of 1             |
 | `evaluations-permissions`  | 053cb0a4a | none                | blocked: the fix changed no behavior                |                                     |
 | `calendar-refresh-race`    | 532f8616f | Vitest, 3 + 4 tests | fail, 3 of 7 pass (2 and 2 fail)                    | pass, 3 of 3 and 4 of 4             |
+| `calendar-header-save`     | 5ad590114 | Vitest, 1 + 6 tests | fail, 0 of 1 and 5 of 6                             | pass, 1 of 1 and 6 of 6             |
+
+[Calendar header setup](cases/calendar-header-save/evaluator.md) requires fetching the original PR in a fresh clone. The [header baseline](experiments/header-baseline/README.md) runs the original guidance alone.
 
 Each case's `evaluator.md` gives the symptom, synthetic setup, roles, success and denial paths, evidence and cleanup.
 

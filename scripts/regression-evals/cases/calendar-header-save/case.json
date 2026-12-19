@@ -1,0 +1,23 @@
+{
+	"id": "calendar-header-save",
+	"title": "A pending Calendar header choice must survive a Settings tab switch",
+	"status": "ready",
+	"base": "cd4ba85914bc1c7b6e87a031e2397b7f257f3784",
+	"fix": "5ad590114b333cb529e489558056d77bdb363b31",
+	"prompt": "prompt.md",
+	"checks": [
+		{
+			"id": "header-save-survives-tab-switch",
+			"kind": "vitest",
+			"file": "src/features/calendar/components/CalendarAssignmentSettingsSection.svelte.test.ts",
+			"testNamePattern": "keeps a held choice pending across a Settings tab switch"
+		},
+		{
+			"id": "header-result-after-leaving",
+			"kind": "vitest",
+			"file": "src/features/calendar/components/CalendarAssignmentSettingsSection.svelte.test.ts",
+			"testNamePattern": "when the choosing view closed before its held reply|reports nothing when the Organization changed|names only the header its fresh read found"
+		}
+	],
+	"replay": { "recipes": ["calendar-catalogs"], "scenarios": [] }
+}

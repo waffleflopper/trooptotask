@@ -129,4 +129,7 @@ run holds a candidate: edit, commit and relaunch first.
 - At 390 wide the Personnel and Training `Import` actions are in `More Personnel controls` and `More Training controls`.
   Calendar's `Import spreadsheet` is always under the pinned `Bulk Status` menu. Critical Tasks uses
   `More Critical Tasks controls`, which also holds its view, filters, `Record several`, `Task Library` and Reports.
+- On a phone (under 768px, or a touch screen at most 500px tall) ordinary pages scroll the document, not `main`. Read
+  `document.scrollingElement.scrollTop`. Calendar grids, the Training matrix and Critical Tasks keep one screen of their
+  own to scroll inside.
 - The probe caps each selector at 200 elements. Large readiness sets compare the first 200; state the count.

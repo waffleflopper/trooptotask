@@ -29,11 +29,19 @@
 			cancelIdle();
 		};
 	});
+
+	// The app's own theme choice can differ from the system's, which is all a media query in app.html can see.
+	$effect(() => {
+		const theme = themeStore.current;
+		for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+			meta.media = meta.dataset.scheme === theme ? 'all' : 'not all';
+		}
+	});
 </script>
 
 <svelte:body onclick={navigateWithoutRefreshOnSameUrlClick} />
 
-<div class="flex h-screen flex-col">
+<div class="flex h-dvh flex-col">
 	{@render children()}
 </div>
 <div class="contents" data-print-chrome>

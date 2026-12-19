@@ -51,7 +51,7 @@
 {/snippet}
 
 {#if suspendedShell}
-	<main class="flex min-h-screen items-center justify-center bg-background p-6 text-foreground">
+	<main class="flex min-h-dvh items-center justify-center bg-background p-6 text-foreground">
 		<div class="grid max-w-md gap-4 rounded-lg border bg-card p-8 text-center text-card-foreground">
 			<h1 class="font-heading text-3xl leading-tight font-bold tracking-wider text-destructive uppercase">
 				Unit Suspended

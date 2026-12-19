@@ -34,6 +34,14 @@ Every PR that changes a screen carries before and after screenshots.
 - The operational matrix has one built-in look inside `ui/`. Report pages use it too.
 - Feature wrappers (section nav count badge, onboarding packet accordion, fact row, report option list) use plain `Badge`, `Accordion` and `Label` with no new variants. They stay out of `ui/`.
 
+## Touch and viewport
+
+- Full height is `h-dvh`, `min-h-dvh` or `max-h-dvh`. Lint rejects `h-screen`, `min-h-screen` and `max-h-screen`, because 100vh runs under mobile browser toolbars.
+- The page draws edge to edge (`viewport-fit=cover`), so an element that touches a screen edge adds that inset itself. Use `pt-safe`, `pr-safe`, `pb-safe` and `pl-safe`, or add `var(--safe-bottom)` (and its siblings) inside `calc()` when the element already has padding.
+- `body` already carries the side insets, so content in the normal flow needs nothing. A `fixed` element does.
+- Read the insets from `--safe-*`, never `env()` directly. Chromium reports 0 for `env()`, so a check sets the property, for example `--safe-bottom: 34px` on `<html>`.
+- `--header-height` in `src/app.css` is the app header's height.
+
 ## Inline styles
 
 Do not set `style="..."` for appearance. Pass a dynamic value as a CSS custom property and read it in a class. User-picked colors go the same way.

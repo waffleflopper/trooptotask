@@ -9,7 +9,7 @@
 	<title>Account Suspended - Troop to Task</title>
 </svelte:head>
 
-<main class="flex min-h-screen items-center justify-center bg-background p-4 sm:p-6">
+<main class="flex min-h-dvh items-center justify-center bg-background p-4 sm:p-6">
 	<Card.Root class="w-full max-w-120">
 		<Card.Header>
 			<p class="eyebrow font-semibold text-accent-text">Access Restricted</p>

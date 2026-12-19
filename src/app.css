@@ -215,6 +215,33 @@
 	--chart-5: oklch(55.3% 0.013 58.071);
 }
 
+/* viewport-fit=cover draws under the notch and home bar, so whatever touches a screen edge adds that inset itself.
+   Chromium reports 0 for env(), so checks set these properties to a device value such as 34px. */
+:root {
+	--safe-top: env(safe-area-inset-top, 0px);
+	--safe-right: env(safe-area-inset-right, 0px);
+	--safe-bottom: env(safe-area-inset-bottom, 0px);
+	--safe-left: env(safe-area-inset-left, 0px);
+	/* The app header's h-14. */
+	--header-height: 3.5rem;
+}
+
+@utility pt-safe {
+	padding-top: var(--safe-top);
+}
+
+@utility pr-safe {
+	padding-right: var(--safe-right);
+}
+
+@utility pb-safe {
+	padding-bottom: var(--safe-bottom);
+}
+
+@utility pl-safe {
+	padding-left: var(--safe-left);
+}
+
 /* The one eyebrow style. 11px lives only here. */
 @utility eyebrow {
 	font-family: var(--font-mono);
@@ -315,6 +342,9 @@
 
 	body {
 		text-rendering: optimizeLegibility;
+		/* Keeps in-flow content out from under a landscape notch. Fixed elements add their own side insets. */
+		padding-right: var(--safe-right);
+		padding-left: var(--safe-left);
 	}
 
 	button:not(:disabled) {

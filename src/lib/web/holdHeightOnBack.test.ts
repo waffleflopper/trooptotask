@@ -1,4 +1,4 @@
-import type { OnNavigate } from '@sveltejs/kit';
+import type { OnNavigate } from '$app/navigation';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { holdHeightOnBack } from './holdHeightOnBack';
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { WorkState } from '$lib/stores/core/unsavedWork.svelte';
 	import { tick, untrack } from 'svelte';
 	import * as SegmentedFilter from '$lib/components/patterns/segmented-filter';
 	import { Button } from '$lib/components/ui/button';
@@ -54,8 +55,8 @@
 		void tick().then(() => (kind === 'follow-up' ? titleField : noteField)?.focus());
 	});
 
-	export function hasDraft(): boolean {
-		return anyText && !saving;
+	export function workState(): WorkState {
+		return saving ? 'saving' : anyText ? 'dirty' : 'clean';
 	}
 
 	export function requestClose(then?: () => void): boolean {

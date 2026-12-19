@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { beforeNavigate, goto } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount, tick, untrack } from 'svelte';
 	import * as PageShell from '$lib/components/patterns/page-shell';
@@ -11,7 +11,7 @@
 	import * as NativeSelect from '$lib/components/ui/native-select';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import { toastStore } from '$lib/stores/toast.svelte';
-	import { staysOnPage } from '$lib/utils/staysOnPage';
+	import { confirmDiscard } from '$lib/web/unsavedWork.svelte';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import XIcon from '@lucide/svelte/icons/x';
 	import type { Group, OrganizationRankCatalogEntry } from '../contracts';
@@ -70,9 +70,7 @@
 
 	let educationOpen = $state(false);
 	let vehicleOpen = $state(false);
-	let leaving = false;
 	let disposed = false;
-	let discardTarget = $state.raw<{ url: URL; delta?: number } | null>(null);
 	let form: HTMLFormElement | undefined = $state();
 
 	function revealRejectedField() {
@@ -88,17 +86,9 @@
 			? ({ 'aria-invalid': true, 'aria-describedby': `${rowId}-error` } as const)
 			: ({ 'aria-invalid': undefined, 'aria-describedby': undefined } as const);
 
-	async function leave(target: { url: URL; delta?: number }) {
-		leaving = true;
-		if (target.delta) history.go(target.delta);
-		else await goto(resolve((target.url.pathname + target.url.search) as '/'), { replace: true });
-	}
-
 	function requestCancel() {
 		if (draft.saving) return;
-		const target = { url: new URL(viewPath, location.origin) };
-		if (draft.changeCount === 0) void leave(target);
-		else discardTarget = target;
+		void goto(resolve(viewPath as '/'), { replace: true });
 	}
 
 	async function save() {
@@ -110,23 +100,14 @@
 			form?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
 			return;
 		}
-		leaving = true;
 		toastStore.success('Data sheet saved');
-		await goto(resolve(`/org/${orgUrlSegment}/personnel/${saved.person.slug}/data-sheet` as '/'), {
+		await discard.saved(resolve(`/org/${orgUrlSegment}/personnel/${saved.person.slug}/data-sheet` as '/'), {
 			replace: true,
 			invalidate: DETAIL_KEYS
 		});
 	}
 
-	beforeNavigate((navigation) => {
-		if (leaving || draft.changeCount === 0 || staysOnPage(navigation)) return;
-		navigation.cancel();
-		if (navigation.willUnload || !navigation.to) return;
-		discardTarget = {
-			url: navigation.to.url,
-			delta: navigation.type === 'popstate' ? navigation.delta : undefined
-		};
-	});
+	const discard = confirmDiscard(() => (draft.saving ? 'saving' : draft.changeCount ? 'dirty' : 'clean'));
 
 	onMount(() => {
 		const detach = session.attach(draft, { save, cancel: requestCancel });
@@ -138,7 +119,7 @@
 	});
 
 	function handleKeydown(event: KeyboardEvent) {
-		if (event.key !== 'Escape' || event.defaultPrevented || discardTarget) return;
+		if (event.key !== 'Escape' || event.defaultPrevented || discard.open) return;
 		requestCancel();
 	}
 
@@ -576,8 +557,7 @@
 	</fieldset>
 </form>
 
-{#if discardTarget}
-	{@const target = discardTarget}
+{#if discard.open}
 	<ConfirmDialog
 		title="Discard changes?"
 		message="You have {draft.changeCount} unsaved {draft.changeCount === 1
@@ -585,7 +565,7 @@
 			: 'changes'} on this data sheet. Leaving discards them."
 		confirmLabel="Discard changes"
 		cancelLabel="Keep editing"
-		onConfirm={() => void leave(target)}
-		onCancel={() => (discardTarget = null)}
+		onConfirm={discard.confirm}
+		onCancel={discard.cancel}
 	/>
 {/if}

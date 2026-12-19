@@ -1,6 +1,6 @@
 import { stillInOrganizationLifetime } from '$lib/stores/core';
 import { toastStore } from '$lib/stores/toast.svelte';
-import { staysOnPage } from '$lib/utils/staysOnPage';
+import { guardUnsavedWork } from '$lib/web/unsavedWork.svelte';
 import type { Group } from '../../contracts';
 import {
 	personnelDraftChanges,
@@ -33,7 +33,7 @@ export interface QuickEditDeps {
 	refreshSignals(ids: string[]): void;
 	peekChanged(id: string, before: Personnel, after: PeekChangeFields): void;
 	dataSheetHref(person: Personnel): string;
-	navigate(href: string, delta?: number): void;
+	navigate(href: string): void;
 	closed(personnelId: string): void;
 }
 
@@ -61,17 +61,7 @@ export class QuickEditSession {
 export type QuickEditPrompt =
 	| { kind: 'discard'; next: Personnel | null }
 	| { kind: 'data-sheet' }
-	| { kind: 'leave'; href: string; delta?: number };
-
-export interface LeavingNavigation {
-	readonly shallow?: boolean;
-	readonly from?: { readonly url: URL } | null;
-	readonly to: { readonly url: URL } | null;
-	readonly type?: string;
-	readonly delta?: number;
-	readonly willUnload: boolean;
-	cancel(): void;
-}
+	| { kind: 'leave'; resume: () => void };
 
 export class RosterQuickEdit {
 	session = $state.raw<QuickEditSession | null>(null);
@@ -81,6 +71,10 @@ export class RosterQuickEdit {
 
 	constructor(deps: QuickEditDeps) {
 		this.#deps = deps;
+		guardUnsavedWork(
+			() => (this.#disposed ? 'clean' : this.session?.saving ? 'saving' : this.session?.dirty ? 'dirty' : 'clean'),
+			(resume) => (this.prompt = { kind: 'leave', resume })
+		);
 	}
 
 	get editingId(): string | null {
@@ -135,16 +129,6 @@ export class RosterQuickEdit {
 		else this.#goToDataSheet(current.personnelId);
 	}
 
-	guardNavigation(navigation: LeavingNavigation): void {
-		const current = this.session;
-		if (this.#disposed || !current?.dirty || current.saving || staysOnPage(navigation)) return;
-		navigation.cancel();
-		if (navigation.willUnload || !navigation.to) return;
-		const { pathname, search, hash } = navigation.to.url;
-		const delta = navigation.type === 'popstate' ? navigation.delta : undefined;
-		this.prompt = { kind: 'leave', href: pathname + search + hash, ...(delta && { delta }) };
-	}
-
 	async decideLeave(choice: 'save' | 'discard' | 'cancel'): Promise<void> {
 		const prompt = this.prompt;
 		if (prompt?.kind !== 'leave') return;
@@ -160,8 +144,7 @@ export class RosterQuickEdit {
 		this.prompt = null;
 		if (choice === 'discard') this.#close(current, { restoreFocus: false });
 		if (this.#disposed) return;
-		if (prompt.delta) this.#deps.navigate(prompt.href, prompt.delta);
-		else this.#deps.navigate(prompt.href);
+		prompt.resume();
 	}
 
 	async decideDataSheet(choice: 'save' | 'discard' | 'cancel'): Promise<void> {

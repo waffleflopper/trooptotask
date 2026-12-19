@@ -5,6 +5,9 @@ import type { Group } from '../../contracts';
 import type { Personnel } from '../../personnel.types';
 import { RosterQuickEdit, type QuickEditDeps } from './quickEdit.svelte';
 
+const { hooks, goto } = vi.hoisted(() => ({ hooks: vi.fn(), goto: vi.fn() }));
+vi.mock('$app/navigation', () => ({ beforeNavigate: hooks, goto }));
+
 const groups: Group[] = [
 	{ id: 'g-1', name: '1st Platoon', sortOrder: 0, parentId: null, depth: 1 as const },
 	{ id: 'g-2', name: '2nd Platoon', sortOrder: 1, parentId: null, depth: 1 as const }
@@ -203,15 +206,16 @@ describe('leaving the roster', () => {
 	function leaving(href = 'http://localhost/personnel/patel-nikhil', willUnload = false) {
 		return { to: { url: new URL(href) }, willUnload, cancel: vi.fn() };
 	}
-	it('cancels a navigation with unsaved changes and asks where it was going', () => {
+	it('cancels a navigation with unsaved changes and asks where it was going', async () => {
 		const { edit } = setup();
 		edit.open(okafor);
 		edit.session!.draft.mos = '68C';
 		const navigation = leaving();
-		edit.guardNavigation(navigation);
+		hooks.mock.lastCall![0](navigation);
 
 		expect(navigation.cancel).toHaveBeenCalledTimes(1);
-		expect(edit.prompt).toEqual({ kind: 'leave', href: '/personnel/patel-nikhil' });
+		await Promise.resolve();
+		expect(edit.prompt?.kind).toBe('leave');
 	});
 
 	it('cancels a page unload for the browser to confirm, without a prompt of its own', () => {
@@ -219,7 +223,7 @@ describe('leaving the roster', () => {
 		edit.open(okafor);
 		edit.session!.draft.mos = '68C';
 		const navigation = leaving('http://example.com/', true);
-		edit.guardNavigation(navigation);
+		hooks.mock.lastCall![0](navigation);
 
 		expect(navigation.cancel).toHaveBeenCalledTimes(1);
 		expect(edit.prompt).toBeNull();
@@ -229,11 +233,14 @@ describe('leaving the roster', () => {
 		const { edit, deps } = setup();
 		edit.open(okafor);
 		edit.session!.draft.mos = '68C';
-		edit.guardNavigation(leaving());
+		hooks.mock.lastCall![0](leaving());
+		await Promise.resolve();
 		await edit.decideLeave('discard');
 
 		expect(deps.save).not.toHaveBeenCalled();
 		expect(edit.session).toBeNull();
-		expect(deps.navigate).toHaveBeenCalledExactlyOnceWith('/personnel/patel-nikhil');
+		expect(goto).toHaveBeenCalledExactlyOnceWith(new URL('http://localhost/personnel/patel-nikhil'), {
+			replace: false
+		});
 	});
 });

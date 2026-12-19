@@ -1,8 +1,6 @@
 <script lang="ts" generics="NextDays">
 	import { personShortName } from '$lib/domain/personName';
 	import { onDestroy, tick, type Snippet } from 'svelte';
-	import { beforeNavigate, goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import ChevronUpIcon from '@lucide/svelte/icons/chevron-up';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
@@ -15,7 +13,7 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { stillInOrganizationLifetime, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { cn } from '$lib/utils';
-	import { staysOnPage } from '$lib/utils/staysOnPage';
+	import { guardUnsavedWork } from '$lib/web/unsavedWork.svelte';
 	import type { PersonnelPageContext } from '../../contexts/PersonnelPageContext.svelte';
 	import type { PersonnelFollowUp } from '../../contracts';
 	import { dueLabel, formatTimestampDayMonth, groupFollowUps } from '../../logModel';
@@ -50,7 +48,6 @@
 	let composeDay = $state('');
 	let composer = $state<RosterComposer>();
 	let alive = true;
-	let leaving = false;
 	onDestroy(() => {
 		alive = false;
 	});
@@ -161,18 +158,10 @@
 		root?.querySelector<HTMLElement>('[data-peek-compose]')?.focus();
 	}
 
-	beforeNavigate((navigation) => {
-		if (leaving || !composing || !composer?.hasDraft() || staysOnPage(navigation)) return;
-		navigation.cancel();
-		if (navigation.willUnload || !navigation.to) return;
-		const { url } = navigation.to;
-		const delta = navigation.type === 'popstate' ? navigation.delta : undefined;
-		composer.requestClose(() => {
-			leaving = true;
-			if (delta) history.go(delta);
-			else void goto(resolve((url.pathname + url.search + url.hash) as '/'));
-		});
-	});
+	guardUnsavedWork(
+		() => (composing ? (composer?.workState() ?? 'clean') : 'clean'),
+		(resume) => composer?.requestClose(resume)
+	);
 </script>
 
 {#snippet heading(title: string, count?: number, action?: Snippet)}

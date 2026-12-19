@@ -1,11 +1,9 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
-	import { beforeNavigate, goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import * as Popover from '$lib/components/ui/popover';
 	import { settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { toastStore } from '$lib/stores/toast.svelte';
-	import { staysOnPage } from '$lib/utils/staysOnPage';
+	import { guardUnsavedWork } from '$lib/web/unsavedWork.svelte';
 	import type { PersonnelPageContext } from '../../contexts/PersonnelPageContext.svelte';
 	import type { ComposerEntry, ComposerKind } from '../../rosterComposer';
 	import { saveRosterEntryBatch } from '../../workspace/rosterEntrySave';
@@ -26,7 +24,6 @@
 	let open = $state(true);
 	let composer = $state<RosterComposer>();
 	let alive = true;
-	let leaving = false;
 	onDestroy(() => {
 		alive = false;
 	});
@@ -58,18 +55,10 @@
 		close();
 	}
 
-	beforeNavigate((navigation) => {
-		if (leaving || !composer?.hasDraft() || staysOnPage(navigation)) return;
-		navigation.cancel();
-		if (navigation.willUnload || !navigation.to) return;
-		const { url } = navigation.to;
-		const delta = navigation.type === 'popstate' ? navigation.delta : undefined;
-		composer.requestClose(() => {
-			leaving = true;
-			if (delta) history.go(delta);
-			else void goto(resolve((url.pathname + url.search + url.hash) as '/'));
-		});
-	});
+	guardUnsavedWork(
+		() => composer?.workState() ?? 'clean',
+		(resume) => composer?.requestClose(resume)
+	);
 
 	function keepOpenUnlessClean(event: Event): void {
 		event.preventDefault();

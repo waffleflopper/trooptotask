@@ -67,8 +67,13 @@
 			</Button>
 		{/snippet}
 	</Popover.Trigger>
-	<Popover.Content class="w-auto overflow-hidden" align="start">
-		<RangeCalendar value={range} captionLayout="dropdown" onValueChange={chooseRange} />
+	<Popover.Content class="w-auto overflow-hidden pointer-coarse:overflow-hidden" align="start">
+		<RangeCalendar
+			class="pointer-coarse:min-h-0 pointer-coarse:overflow-y-auto"
+			value={range}
+			captionLayout="dropdown"
+			onValueChange={chooseRange}
+		/>
 		<div class="flex flex-wrap items-end gap-2 border-t p-2">
 			<label class="grid gap-1 text-xs font-medium">
 				Report time

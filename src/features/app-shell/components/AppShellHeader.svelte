@@ -702,7 +702,7 @@
 
 		<Sidebar.Inset class="overflow-hidden">
 			<header
-				class="sticky top-0 z-10 flex h-14 min-w-0 shrink-0 items-center gap-2 border-b bg-background px-4"
+				class="sticky top-0 z-10 flex h-14 min-w-0 shrink-0 items-center gap-2 border-b bg-background px-4 pointer-coarse:max-sm:gap-1 pointer-coarse:max-sm:px-2"
 				data-print-chrome
 			>
 				<Sidebar.Trigger />
@@ -731,7 +731,7 @@
 						{/each}
 					</Breadcrumb.List>
 				</Breadcrumb.Root>
-				<div class="ml-auto flex items-center gap-1">
+				<div class="ml-auto flex items-center gap-1 pointer-coarse:max-sm:gap-0">
 					{@render actions?.()}
 					{#if canSearchPeople}
 						<Button

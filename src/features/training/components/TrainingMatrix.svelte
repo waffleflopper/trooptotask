@@ -592,7 +592,7 @@
 									<Button
 										variant="ghost"
 										size="icon-sm"
-										class="absolute right-0.5 bottom-0.5"
+										class="absolute right-0.5 bottom-0.5 pointer-coarse:size-7 pointer-coarse:after:absolute pointer-coarse:after:-top-4.5 pointer-coarse:after:right-0 pointer-coarse:after:bottom-0 pointer-coarse:after:-left-4.5"
 										aria-label="Record class for {column.label}"
 										title="Record class"
 										onclick={() => onRecordClass(column.meta.type)}

@@ -94,7 +94,14 @@
 	<Popover.Root bind:open={() => open, setOpen}>
 		<Popover.Trigger>
 			{#snippet child({ props })}
-				<Button {...props} variant="outline" size="sm" aria-label="Resume setup" data-setup-resume>
+				<Button
+					{...props}
+					variant="outline"
+					size="sm"
+					class="pointer-coarse:min-w-11"
+					aria-label="Resume setup"
+					data-setup-resume
+				>
 					<CircleDashed class="text-accent-text" aria-hidden="true" />
 					<span class="hidden sm:inline">Resume setup</span>
 				</Button>

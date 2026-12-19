@@ -738,6 +738,7 @@
 							variant="outline"
 							size="sm"
 							onclick={openPersonSearch}
+							class="pointer-coarse:min-w-11"
 							aria-label="Find a person"
 							aria-keyshortcuts="Meta+K Control+K"
 						>
@@ -750,6 +751,7 @@
 							variant="outline"
 							size="sm"
 							onclick={onHelp}
+							class="pointer-coarse:min-w-11"
 							aria-label="Help"
 							aria-expanded={helpOpen}
 							data-help-trigger

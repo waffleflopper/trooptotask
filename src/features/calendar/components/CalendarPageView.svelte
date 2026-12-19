@@ -520,9 +520,17 @@
 			</Empty.Header>
 		</Empty.Root>
 	{:else}
-		<div class="flex flex-1 overflow-hidden p-3 max-md:overflow-visible sm:px-6 sm:pt-4 sm:pb-5">
+		<div
+			class={[
+				'flex flex-1 overflow-hidden p-3 sm:px-6 sm:pt-4 sm:pb-5',
+				ctx.viewMode === 'agenda' && 'max-md:overflow-visible'
+			]}
+		>
 			<section
-				class="flex h-full w-full flex-col max-md:min-w-0 gap-3 overflow-hidden max-md:overflow-visible sm:gap-4"
+				class={[
+					'flex h-full w-full flex-col gap-3 overflow-hidden max-md:min-w-0 sm:gap-4',
+					ctx.viewMode === 'agenda' && 'max-md:overflow-visible'
+				]}
 			>
 				<CalendarTitleRow
 					view={ctx.viewMode}

@@ -5,6 +5,8 @@
 	import { onMount } from 'svelte';
 	import { afterNavigate, invalidate } from '$app/navigation';
 	import { deferToIdle } from '$lib/web/deferToIdle';
+	import { holdHeightOnBack } from '$lib/web/holdHeightOnBack';
+	import { IsMobile } from '$lib/hooks/is-mobile.svelte';
 	import { rememberViewerTimeZone, VIEWER_DAY_DEPENDENCY } from '$lib/utils/viewerTimeZone';
 	import { navigateWithoutRefreshOnSameUrlClick } from '$lib/utils/sameUrlLinkClick';
 	import { Toaster, UpdateAvailableNotice } from '$lib/components/ui/sonner';
@@ -32,6 +34,8 @@
 
 	// A navigation can swap a dark-topped page for an app page, or back.
 	afterNavigate(() => themeStore.applyToDocument());
+
+	holdHeightOnBack(new IsMobile());
 </script>
 
 <svelte:body onclick={navigateWithoutRefreshOnSameUrlClick} />

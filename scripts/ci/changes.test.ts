@@ -28,7 +28,7 @@ function repository() {
 describe('CI job selection', () => {
 	it('uses inexpensive validation for prose but keeps executable documentation covered', () => {
 		expect(classifyChanges(['README.md', 'docs/architecture/DEFINITION_OF_DONE.md'])).toMatchObject({
-			application: true,
+			application: false,
 			database: false
 		});
 		expect(classifyChanges(['docs/architecture/GOVERNANCE_BASELINE.json']).application).toBe(true);

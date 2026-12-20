@@ -1,23 +1,14 @@
-// @vitest-environment happy-dom
 import type { OnNavigate } from '$app/navigation';
-import { flushSync } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { holdHeightOnBack } from './holdHeightOnBack.svelte';
+import { describe, expect, it, vi } from 'vitest';
+import { holdHeightOnBack } from './holdHeightOnBack';
 
 let navigate: (navigation: OnNavigate) => void;
 let address: URL;
-let pageData = $state.raw<Record<string, unknown>>({});
-let stop: () => void;
+const page = vi.hoisted(() => ({ data: {} as Record<string, unknown> }));
 vi.mock('$app/navigation', () => ({
 	onNavigate: (callback: typeof navigate) => (navigate = callback)
 }));
-vi.mock('$app/state', () => ({
-	page: {
-		get data() {
-			return pageData;
-		}
-	}
-}));
+vi.mock('$app/state', () => ({ page }));
 vi.mock('$lib/utils/visibleUrl', () => ({ visibleUrl: () => address }));
 
 const url = (path: string) => new URL(path, 'https://example.test');
@@ -36,7 +27,7 @@ function shell() {
 			removeProperty: (name: string) => style.delete(name)
 		}
 	};
-	stop = $effect.root(() => holdHeightOnBack(() => element as unknown as HTMLElement));
+	const dataReplaced = holdHeightOnBack(() => element as unknown as HTMLElement);
 	const held = () => style.get('--held-height');
 	const go = (
 		type: 'link' | 'popstate' | 'goto',
@@ -48,13 +39,14 @@ function shell() {
 		content = height;
 		address = url(from);
 		navigate({ type, shallow, complete, from: { url: url(from) }, to: { url: url(to) } } as unknown as OnNavigate);
-		flushSync();
 		return held();
 	};
-	return { go, held };
+	const refresh = (data: Record<string, unknown>) => {
+		page.data = data;
+		void dataReplaced();
+	};
+	return { go, held, refresh };
 }
-
-afterEach(() => stop());
 
 describe('holdHeightOnBack', () => {
 	it('holds the height a page had when Back returns to it, then releases it', () => {
@@ -69,7 +61,7 @@ describe('holdHeightOnBack', () => {
 		const { go, held } = shell();
 		const load = Promise.withResolvers<void>();
 		const signals = Promise.withResolvers<void>();
-		pageData = { roster: { people: [], signals: signals.promise } };
+		page.data = { roster: { people: [], signals: signals.promise } };
 		go('link', '/history', '/record', 3000);
 		go('popstate', '/record', '/history', 900, { complete: load.promise });
 
@@ -88,7 +80,7 @@ describe('holdHeightOnBack', () => {
 	it('waits for data that a streamed result streams in', async () => {
 		const { go, held } = shell();
 		const records = Promise.withResolvers<unknown[]>();
-		pageData = { workspace: Promise.resolve({ types: [], hydration: { records: records.promise } }) };
+		page.data = { workspace: Promise.resolve({ types: [], hydration: { records: records.promise } }) };
 		go('link', '/training', '/dashboard', 3000);
 		go('popstate', '/dashboard', '/training', 900);
 
@@ -101,15 +93,14 @@ describe('holdHeightOnBack', () => {
 	});
 
 	it('follows the data a refresh puts in while the page loads', async () => {
-		const { go, held } = shell();
+		const { go, held, refresh } = shell();
 		const abandoned = Promise.withResolvers<unknown[]>();
 		const refreshed = Promise.withResolvers<unknown[]>();
-		pageData = { records: abandoned.promise };
+		page.data = { records: abandoned.promise };
 		go('link', '/training', '/dashboard', 3000);
 		go('popstate', '/dashboard', '/training', 900);
 
-		pageData = { records: refreshed.promise };
-		flushSync();
+		refresh({ records: refreshed.promise });
 		abandoned.resolve([]);
 		await settled();
 		expect(held()).toBe('3000px');
@@ -120,13 +111,12 @@ describe('holdHeightOnBack', () => {
 	});
 
 	it('releases the height when refreshed data is in, even if the abandoned data never arrives', async () => {
-		const { go, held } = shell();
-		pageData = { records: new Promise(() => {}) };
+		const { go, held, refresh } = shell();
+		page.data = { records: new Promise(() => {}) };
 		go('link', '/training', '/dashboard', 3000);
 		go('popstate', '/dashboard', '/training', 900);
 
-		pageData = { records: Promise.resolve([]) };
-		flushSync();
+		refresh({ records: Promise.resolve([]) });
 		await settled();
 		expect(held()).toBeUndefined();
 	});
@@ -134,7 +124,7 @@ describe('holdHeightOnBack', () => {
 	it('leaves a newer hold alone when an older page finishes late', async () => {
 		const { go, held } = shell();
 		const older = Promise.withResolvers<void>();
-		pageData = {};
+		page.data = {};
 		go('link', '/a', '/b', 3000);
 		go('link', '/b', '/c', 2000);
 		go('popstate', '/c', '/b', 900, { complete: older.promise });

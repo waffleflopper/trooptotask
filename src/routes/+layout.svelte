@@ -4,8 +4,9 @@
 	import { showSubGroups } from '$lib/stores/showSubGroups.svelte';
 	import { onMount } from 'svelte';
 	import { afterNavigate, invalidate } from '$app/navigation';
+	import { page } from '$app/state';
 	import { deferToIdle } from '$lib/web/deferToIdle';
-	import { holdHeightOnBack } from '$lib/web/holdHeightOnBack.svelte';
+	import { holdHeightOnBack } from '$lib/web/holdHeightOnBack';
 	import { rememberViewerTimeZone, VIEWER_DAY_DEPENDENCY } from '$lib/utils/viewerTimeZone';
 	import { navigateWithoutRefreshOnSameUrlClick } from '$lib/utils/sameUrlLinkClick';
 	import { Toaster, UpdateAvailableNotice } from '$lib/components/ui/sonner';
@@ -35,7 +36,11 @@
 	afterNavigate(() => themeStore.applyToDocument());
 
 	let shell = $state<HTMLDivElement>();
-	holdHeightOnBack(() => shell);
+	const waitForNewData = holdHeightOnBack(() => shell);
+	$effect(() => {
+		void page.data;
+		void waitForNewData();
+	});
 </script>
 
 <svelte:body onclick={navigateWithoutRefreshOnSameUrlClick} />

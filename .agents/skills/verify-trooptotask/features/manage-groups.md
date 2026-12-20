@@ -189,6 +189,11 @@ unique new Group names, and return Able, Baker and Unassigned to their seeded Gr
     `assigneeId`. The later day answers 200. The earlier day answers 409
     `This assignment slot is unavailable. Refresh the Calendar and try again.` because the served duty still holds it.
     Calendar does not show the kept row, so the readback is what proves it stayed. `restart` before another recipe.
+15. **Large Group.** Run `$V seed bulk-501` and `$V actor manager personnel`, `resize_page` to 1280x800 and open
+    `Manage Groups`; Alpha counts 502. Click `Select all members of Alpha` twice, so nothing stays checked and focus
+    stays in the member table, then `press_key` `End`. The last member, whose name ends `500, Synthetic`, shows above
+    the footer; check its box there. Clicking that box by name without `End` proves nothing, because the click scrolls
+    even a clipped table to it. Run `$V clean-seeds` afterwards.
 
 ## Group tree
 

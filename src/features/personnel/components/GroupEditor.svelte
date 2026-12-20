@@ -480,7 +480,7 @@
 			{/if}
 		</div>
 
-		<AppDialog.Footer class="sm:max-lg:mb-(--safe-bottom)">
+		<AppDialog.Footer class="max-lg:in-data-[slot=dialog-content]:mb-(--safe-bottom)">
 			<span class="font-mono text-xs text-muted-foreground max-sm:hidden">Changes save as you go</span>
 			<Button type="button" onclick={onClose} disabled={busy}>Done</Button>
 		</AppDialog.Footer>

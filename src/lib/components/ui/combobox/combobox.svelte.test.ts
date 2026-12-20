@@ -168,6 +168,7 @@ describe('AppDialog on a phone', () => {
 
 		await fireEvent.focus(input);
 		await settle();
+		expect(sheets()).toHaveLength(2);
 		await fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
 		await settle();
 		expect(sheets()).toHaveLength(1);

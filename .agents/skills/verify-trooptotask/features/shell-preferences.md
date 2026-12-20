@@ -2,6 +2,11 @@
 area: shell
 covers:
   - src/app.html
+  - src/hooks.server.ts
+  - src/service-worker/**
+  - static/offline.html
+  - static/manifest.webmanifest
+  - static/icons/**
   - package.json
   - package-lock.json
   - vite.config.ts
@@ -100,6 +105,8 @@ before the next page arrives, and their Calendar and Training choices persist fo
   Phones have no sidebar, and the touch-tablet rail ignores the cookie.
 - `sidebar-slide`: Toggle Sidebar slides the sidebar and the content beside it together in 125 ms. Reduced motion, page
   load and navigation never animate it.
+- `installable-app`: the app can be added to a phone's home screen and opens full screen. A service worker serves only
+  `offline.html` when a page load fails, and the device keeps no personnel data or signed-in page.
 - `admission`: a nonmember cannot read shell data or save another Organization's preferences; the server derives the
   actor rather than trusting body IDs.
 - `provider-self-scope`: preferences and Getting Started progress belong to the caller in a current Organization
@@ -386,6 +393,42 @@ sign-in shell from 1024px), so there the tag follows the theme or page and is no
    way and check only that the tag and the top are dark.
 4. On `/admin` with the light theme, resize across 1024px both ways without navigating. The tag is dark below 1024px,
    where the phone header shows, and light from 1024px up.
+
+### Installable app and offline page
+
+The owned app is a production build, so its worker registers on the first load and controls pages from the next load.
+Use a phone-size page (390 x 844) as `orgOwner` and reload once before reading anything.
+
+1. `evaluate_script` on Dashboard: `navigator.serviceWorker.getRegistrations()` returns one registration with scope
+   `<origin>/`, `active.state` `activated`, script `<origin>/service-worker.js`, and `navigationPreload.getState()`
+   `{enabled: true}`. `navigator.serviceWorker.controller` is set. `caches.keys()` is one name, `offline-<version>`, and
+   its only entry is `/offline.html` (`text/html;charset=utf-8`, 60,248 bytes).
+2. Open Personnel, a Personnel record, Training and Calendar by tapping the tab bar and again by URL. Read Cache Storage
+   again. It must still hold only `/offline.html`: no `/api` or `/org/` URL and no server-rendered page.
+3. Read `link[rel=manifest]`. `fetch` of it returns `application/manifest+json` with `display` `standalone`, `start_url`
+   `/dashboard`, and three icons. Each icon URL returns 200 and decodes at its declared size (192, 512, and 512 with
+   `purpose` `maskable`). The `theme-color` tags and the `apple-touch-icon` are the ones in `src/app.html`; the
+   standalone meta tags `mobile-web-app-capable`, `apple-mobile-web-app-capable` and
+   `apple-mobile-web-app-status-bar-style` are present.
+4. Open `/offline.html` directly at phone size under light and dark `emulate` color schemes. It shows the T logo,
+   `No connection`, the sentence `TroopToTask couldn’t load this page. Check your Wi-Fi or mobile signal, then try again.` and a
+   `Try again` link, names no person or unit, and its only request is the browser's `favicon.ico`. Dark paints the app's
+   dark background.
+5. Sign out from More, then press Back. The browser shows Sign in with the original path in `next`, never the roster
+   from before. Signed-in responses carry `Cache-Control: private, no-store` unless the route set its own.
+6. Add a status from Calendar's Agenda (`Add status for 16 Dec`) with the worker active. The save returns 200 and the
+   status shows again after reload.
+7. Download Export JSON from Settings, Exports, with `export arm` and `network arm-observe PAGE export`. The request
+   returns 200 with `application/json` and an attachment filename, and the saved file holds the Organization's
+   sections.
+8. Change the source, then `rebuild`. Each rebuild leaves one cache named for the new build and deletes the old one. The
+   worker is `activated` after the reload. Then run the Update notice below with the worker active: the toast still
+   appears.
+
+Not drivable here: a page load with no network. `verify:app` refuses `emulate` `networkConditions` while network
+blocking is configured, and it refuses every tool call once the owned app process exits. Record the offline fallback as
+a manual gap. It is covered by `src/tests/serviceWorker.test.ts`, which proves a failed page load returns the cached
+offline page and that every other request is left to the browser.
 
 ### Update notice
 

@@ -146,6 +146,9 @@ const appHandle: Handle = async ({ event, resolve }) => {
 		authCookies.markResponseGenerated();
 	}
 
+	// A signed-in response can name people. Without this the browser keeps it, and Back shows it after sign-out.
+	if (user && !response.headers.has('cache-control')) response.headers.set('cache-control', 'private, no-store');
+
 	return response;
 };
 

@@ -29,6 +29,13 @@
 	}
 }
 
+/* A phone on its side: the half of the phone rule above that is about height. */
+@custom-variant short-touch {
+	@media ((height <= 31.25rem) and (pointer: coarse)) {
+		@slot;
+	}
+}
+
 /* The sidebar as an icon rail. Where it is collapsed, and on a touch tablet from the first paint: the server
    cannot know the screen, so it renders the sidebar open and marks it `data-tablet-rail`, which this query reads until
    `SidebarState` catches up. The query is `TOUCH_TABLET_QUERY` in `sidebar/context.svelte.ts`. */

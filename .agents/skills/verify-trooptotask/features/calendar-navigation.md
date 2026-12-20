@@ -69,8 +69,10 @@ month and long-range views.
   and their labels, markers and legend at 1280 light and 390 dark without page overflow, and a 31-day month fits at 1440
   without horizontal scroll.
 - `calendar-phone-scroll`: on a phone, upright or sideways, swipes on `Month`, `Week` and `3-Month` scroll the title and
-  toolbar away first. The grid then fills the screen under the app header and scrolls by itself, with its date header and
-  name column stuck. Swiping back returns the grid to its first row before the page moves.
+  toolbar away first. The grid then fills the screen under the app header and scrolls by itself, with its date row and
+  name column stuck. Swiping back returns the grid to its first row before the page moves. Upright, the lanes stay stuck
+  with the date row. On a touch screen 500px tall or less they do not: `Month` and `Week` scroll them under the date row
+  inside the header, and `3-Month` scrolls them away with the grid.
 - `calendar-grid-keyboard`: Tab reaches the title row, the toolbar, date headers, lane days, group controls and Person
   names, then a row's day cells, then its status bars, `+N` buttons and (for assignment managers) row marker chips in
   order; Enter and Space activate them.
@@ -409,6 +411,14 @@ calendar-range` and step again: the body is replaced by `Additional calendar dat
     360x780 and 844x390. `3-Month` has no `.calendar-body`: its scroll container is the element that carries
     `data-page-first` before the first swipe, so keep a reference to it, because the attribute goes once the page ends.
     At 1280x800 the document does not scroll.
+
+    At 844x390 set `--safe-top` to 0px and `--safe-bottom` to 21px on the document element and scroll the page to its
+    end. On `Month` and `Week`, `.calendar-body` is at least 130px tall, and stays that tall after `orgOwner` shows more rosters
+    from `/calendar/settings?section=assignments`. The lanes scroll in the first child of `.calendar-body`'s previous
+    sibling: swipe up on the lane days until the last roster has been whole under the date row, which stays put. `Tab`
+    from a lane day hidden behind the date row brings the next one into view below it. On `3-Month` a swipe up on the
+    lanes scrolls them away and the date row stays. Repeat `Month` and `Week` with 59px and 34px: every roster is still
+    reachable.
 
 ## Gotchas
 

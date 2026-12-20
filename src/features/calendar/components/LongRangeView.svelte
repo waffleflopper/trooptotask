@@ -229,7 +229,7 @@
 			{#snippet dateRow()}
 				<div
 					class={[
-						'grid [grid-template-columns:var(--long-range-columns)] border-b bg-card',
+						'grid [grid-template-columns:var(--long-range-columns)] border-b bg-card short-touch:sticky short-touch:top-9 short-touch:z-9',
 						lanes.length === 0 && 'sticky top-9 z-9'
 					]}
 				>
@@ -260,7 +260,8 @@
 			{#if lanes.length === 0}
 				{@render dateRow()}
 			{:else}
-				<div class="sticky top-9 z-9 bg-card [--calendar-cell-width:calc(var(--spacing)*2.5)]">
+				<!-- On a phone on its side the lanes scroll away and only the date row stays. -->
+				<div class="sticky top-9 z-9 bg-card short-touch:contents [--calendar-cell-width:calc(var(--spacing)*2.5)]">
 					{@render dateRow()}
 					<CalendarLanes {lanes} headerCells={days} />
 				</div>

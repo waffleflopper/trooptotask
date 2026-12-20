@@ -209,7 +209,7 @@
 </script>
 
 {#snippet spanSwitch()}
-	<div class="flex flex-wrap items-center gap-2" data-sveltekit-noscroll>
+	<div class="flex flex-wrap items-center gap-2" data-sveltekit-reset="false">
 		<div class="flex items-center gap-1">
 			<Button
 				variant="outline"
@@ -242,7 +242,7 @@
 
 <div class="mx-auto flex max-w-400 flex-col gap-4">
 	<PageShell.Header eyebrow="Calendar" title="Calendar reports" aside={lens.sharedControls ? spanSwitch : undefined} />
-	<div data-sveltekit-noscroll>
+	<div data-sveltekit-reset="false">
 		<PageShell.Tabs label="Report lenses" items={lensTabs} />
 	</div>
 	<WorkspaceToolbar ariaLabel="Calendar report controls" items={toolbarItems} />

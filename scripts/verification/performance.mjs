@@ -78,6 +78,28 @@ const SCENARIOS = Object.freeze({
 		start: 'From a settled Dashboard, choose Training in the sidebar',
 		setup: '',
 		setupReady: dashboardUsable,
+		// A phone keeps the sidebar in a drawer, which the owner's setup prompt covers. Both are handled before the timed tap.
+		prepare: async () => {
+			const link = () =>
+				[...document.querySelectorAll('a[href]')].find(
+					(node) => node.textContent.trim() === 'Training' && new URL(node.href).pathname.endsWith('/training')
+				);
+			const prompt = () => document.querySelector('[data-setup-prompt]');
+			const frame = () => new Promise(requestAnimationFrame);
+			prompt()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+			for (let waited = 0; waited < 300 && prompt(); waited++) await frame();
+			if (prompt()) return null;
+			if (link()) return {};
+			document.querySelector('[data-slot="sidebar-trigger"]')?.click();
+			let restedAt = null;
+			for (let waited = 0; waited < 120; waited++) {
+				await frame();
+				const left = link()?.getBoundingClientRect().left;
+				if (left >= 0 && left === restedAt) return {};
+				restedAt = left;
+			}
+			return null;
+		},
 		trigger: () =>
 			[...document.querySelectorAll('a[href]')].find(
 				(node) => node.textContent.trim() === 'Training' && new URL(node.href).pathname.endsWith('/training')

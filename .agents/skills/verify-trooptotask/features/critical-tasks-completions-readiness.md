@@ -328,9 +328,12 @@ personnel_ict_completions orgA id <ID>` shows Baker's `personnel_id` on the same
       - Screen and control: Matrix page height and scrolling
       - How to reach it: `ictOperator` on the matrix with `seed training-pages`, at 1280x800 light and 390x844 dark.
         Read the page container and the app content frame rects, `document.scrollingElement` and the matrix panel
-      - Expected: The page fills the content area below the header exactly: its bottom equals the frame's bottom within
-        1px and the document does not scroll. The matrix scrolls inside its panel; after scrolling it down and right,
-        the task-code header row stays at the panel top and the Personnel column stays at the left
+      - Expected: At 1280 the page fills the content area below the header exactly: its bottom equals the frame's bottom
+        within 1px and the document does not scroll. At 390 and 844x390 the first swipes scroll the document until the
+        matrix's top meets the app header, then the matrix scrolls; swiping back returns it to its first row before the
+        document moves, and at 844x390 at least two whole Person rows show. Swipe with `$V pointer touch`. At every size,
+        after scrolling the matrix down and right, the task-code header row stays at the panel top and the Personnel
+        column stays at the left
 
     - ID: M2
       - Screen and control: Landmarks

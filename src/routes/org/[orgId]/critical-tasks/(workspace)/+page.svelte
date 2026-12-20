@@ -305,14 +305,14 @@
 	<title>Critical Tasks - Troop to Task</title>
 </svelte:head>
 
-<div class="max-md:fill-below-header flex h-full min-h-0 flex-col overflow-hidden bg-background">
+<div class="flex h-full min-h-0 flex-col overflow-hidden bg-background max-md:h-auto max-md:overflow-visible">
 	{#if !canViewReadiness}
 		<section class="h-full max-w-3xl overflow-auto p-4" aria-labelledby="critical-tasks-restricted-title">
 			<h2 id="critical-tasks-restricted-title" class="text-xl font-semibold text-foreground">Access Restricted</h2>
 			<p class="text-muted-foreground">Contact your Unit admin for Critical Tasks access.</p>
 		</section>
 	{:else}
-		<div class="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3 md:p-4">
+		<div class="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3 max-md:overflow-visible max-md:pb-0 md:p-4">
 			<WorkspaceToolbar
 				ariaLabel="Critical Tasks controls"
 				items={toolbarItems}
@@ -356,7 +356,7 @@
 				</Empty.Root>
 			{:else}
 				<section class="flex min-h-0 flex-1 flex-col" aria-label="Critical Tasks matrix workspace">
-					<div class="min-h-0 flex-1 overflow-hidden" data-testid="critical-tasks-matrix-panel">
+					<div class="min-h-0 flex-1 overflow-hidden max-md:overflow-visible" data-testid="critical-tasks-matrix-panel">
 						<IctMatrix
 							orgId={orgUrlSegment}
 							personnel={filteredPersonnel}

@@ -34,7 +34,7 @@
 		'border border-border bg-muted px-1 py-1.5 text-center align-bottom',
 		'eyebrow',
 		sticky && 'sticky top-0 z-20',
-		orientation === 'vertical' && 'h-44 w-12 min-w-12 max-w-12 px-1 py-2',
+		orientation === 'vertical' && 'h-44 w-12 min-w-12 max-w-12 px-1 py-2 max-md:landscape:h-32',
 		className
 	)}
 	{...restProps}
@@ -42,9 +42,11 @@
 	{#if orientation === 'vertical'}
 		<span
 			data-slot="operational-matrix-column-header-label"
-			class="mx-auto flex h-40 w-10 items-center justify-center overflow-hidden"
+			class="mx-auto flex h-40 w-10 items-center justify-center overflow-hidden max-md:landscape:h-28"
 		>
-			<span class="-rotate-90 grid w-36 max-w-36 gap-1 whitespace-normal text-center text-xs leading-tight">
+			<span
+				class="-rotate-90 grid w-36 max-w-36 gap-1 whitespace-normal text-center text-xs leading-tight max-md:landscape:w-28 max-md:landscape:max-w-28"
+			>
 				{#if children}
 					{@render children()}
 				{:else}

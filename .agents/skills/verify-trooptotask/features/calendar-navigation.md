@@ -68,6 +68,9 @@ month and long-range views.
 - `calendar-grid-appearance`: month and long-range grids keep their title row, date columns, group bands, status bars
   and their labels, markers and legend at 1280 light and 390 dark without page overflow, and a 31-day month fits at 1440
   without horizontal scroll.
+- `calendar-phone-scroll`: on a phone, upright or sideways, swipes on `Month`, `Week` and `3-Month` scroll the title and
+  toolbar away first. The grid then fills the screen under the app header and scrolls by itself, with its date header and
+  name column stuck. Swiping back returns the grid to its first row before the page moves.
 - `calendar-grid-keyboard`: Tab reaches the title row, the toolbar, date headers, lane days, group controls and Person
   names, then a row's day cells, then its status bars, `+N` buttons and (for assignment managers) row marker chips in
   order; Enter and Space activate them.
@@ -122,7 +125,8 @@ group tree has nested groups), `Show Onboarding` (when onboarding People exist),
 `Show Personnel Roles`, `Show Days`, `Show Events & Suspenses` (only when Events & Taskings is on) and
 `Show Assignments` as checkboxes that keep the menu open. `More Calendar controls` holds `Settings` (only for members
 who can manage Calendar configuration), `Export to Excel` and `Download PDF`; the exports cover the shown quarter in
-`3-Month`. The legend under the grid lists statuses; in `Month` it adds `Duty (codes)` for Person duties and, for people
+`3-Month`. The legend under the grid (on a phone, one sideways-scrolling line above a `Month`, `Week` or `3-Month`
+grid) lists statuses; in `Month` it adds `Duty (codes)` for Person duties and, for people
 who can add availability, `Drag across days to add`. A narrow page moves more controls into More; see
 [Find a toolbar control on the row or in More](shared-ui.md#find-a-toolbar-control-on-the-row-or-in-more).
 
@@ -395,6 +399,14 @@ calendar-range` and step again: the body is replaced by `Additional calendar dat
     is still `/calendar`, `Month` is checked and focus returns to the cell. Open it again and press `Cancel`: the
     dialog closes and `history.length` is unchanged from before the open. As `calendarView` on a fresh worker at 390,
     `Agenda` is checked; at 1280 after a reload, `Month` is, since a viewer who never chose follows the width.
+26. **Phone page-first scroll.** As `calendarOperate` with `$V seed bulk-501` and `$V seed communications`, `emulate`
+    `390x844x3,mobile,touch` on `/calendar`, choose `Month` and reload. Swipe with
+    `$V pointer touch PAGE 'EXACT_URL' LOWER_SELECTOR UPPER_SELECTOR`, because native `drag` sends mouse input. The first
+    swipes move `document.scrollingElement.scrollTop` while `.calendar-body` stays at `scrollTop` 0. The page ends with
+    the grid's top at the app header's bottom edge, and after that `.calendar-body` scrolls under a date header that
+    stays put. Swipe back down and the grid returns to 0 before the page moves. From a scrolled grid, drag down on the legend
+    or the app header. The page returns to the top and the grid shows its first row. Repeat on `Week` and `3-Month`, at
+    360x780 and 844x390. At 1280x800 the document does not scroll.
 
 ## Gotchas
 

@@ -504,7 +504,7 @@
 	<title>Calendar - Troop to Task</title>
 </svelte:head>
 
-<div class={['flex h-full flex-col bg-background', scrollsWithPage ? 'max-md:h-auto' : 'max-md:fill-below-header']}>
+<div class="flex h-full flex-col bg-background max-md:h-auto">
 	{#if !ctx.canViewCalendar}
 		<Empty.Root class="m-4 min-h-80 w-auto sm:m-6">
 			<Empty.Header>
@@ -516,13 +516,13 @@
 		</Empty.Root>
 	{:else}
 		<div
-			class={['flex flex-1 overflow-hidden p-3 sm:px-6 sm:pt-4 sm:pb-5', scrollsWithPage && 'max-md:overflow-visible']}
+			class={[
+				'flex flex-1 overflow-hidden p-3 max-md:overflow-visible sm:px-6 sm:pt-4 sm:pb-5',
+				!scrollsWithPage && 'max-md:pb-0'
+			]}
 		>
 			<section
-				class={[
-					'flex h-full w-full flex-col gap-3 overflow-hidden max-md:min-w-0 sm:gap-4',
-					scrollsWithPage && 'max-md:overflow-visible'
-				]}
+				class="flex h-full w-full flex-col gap-3 overflow-hidden max-md:min-w-0 max-md:overflow-visible sm:gap-4"
 			>
 				<CalendarTitleRow
 					view={ctx.viewMode}
@@ -569,7 +569,14 @@
 				{/if}
 
 				{#if periodRegion.kind === 'loading'}
-					<div class="flex min-h-0 flex-1 flex-col overflow-hidden" role="status" aria-live="polite">
+					<div
+						class={[
+							'flex min-h-0 flex-1 flex-col overflow-hidden',
+							ctx.viewMode === 'week' && 'max-md:fill-below-header max-md:order-1 max-md:flex-none'
+						]}
+						role="status"
+						aria-live="polite"
+					>
 						<span class="sr-only">Loading additional calendar dates...</span>
 						{#if ctx.viewMode === 'week'}
 							<CalendarWeekSkeleton />
@@ -647,7 +654,7 @@
 							})}
 					/>
 				{/if}
-				<CalendarLegend sources={legend} />
+				<CalendarLegend sources={legend} aboveGrid={!scrollsWithPage} />
 			</section>
 		</div>
 	{/if}

@@ -60,7 +60,11 @@ person's record.
   draw as slimmer indented bands inside their parent, with pins on top-level bands only and no Group filter: every
   reader sees their whole visible tree. The setting persists across screens and Organizations on this device. The
   [nested Group tree](manage-groups.md#nested-group-tree) recipe gives the expected bands for Organization-wide and
-  scoped readers.
+  scoped readers. A Group name or its count never draws under the strength bar at any width. From 768 px of table
+  width the strength bar, attention count and `⋯` share the name's line; when the name does not fit beside them they
+  drop together to a second line, right-aligned in the same columns as the table header. A name wider than the whole
+  row ends in an ellipsis, keeps its count beside it and keeps the full name in its hover title and in the toggle's
+  `Collapse <name>` label.
 - `roster-states`: the roster's empty, no-match, restricted, disabled and narrow-screen states and its URL state (`?show=` and
   `?q=`).
 - `roster-signals`: the header's headcount strip, each row's status dot and Needs attention, ETS/PCS day badges, the row
@@ -640,6 +644,11 @@ scoped actors retain their baseline grants.
   rows from the Groups below it. After `$V seed bulk-501` the roster spans several pages at 100, and the toolbar search keeps focus and its text as the
   count changes. With a preview open, `J` from a
   page's last row turns to the next page and previews its first row.
+- To check a header's layout, create top-level Groups named 9, 28 and 84 characters long with `POST /org/<orgA>/api/groups`
+  from the page, add a Person to each, and read bounding boxes with `evaluate_script`. For each `[data-roster-group]`,
+  the name text's and count's rects must not intersect the strength bar's, the attention count's or the `⋯` button's
+  at 390, 430, 820, 932 (landscape phone), and at desktop widths that give a table 770, 900, 1,100 and 1,600 px wide;
+  the bar's `left` is the same on every row at one width.
 - A group header's controls repeat per group; name them by their `aria-label` (`Pin Alpha`, `Collapse Alpha`,
   `Group actions for Alpha`) rather than by position. The pin is a `Toggle` and the collapse a `Button`; record their
   focus ring and accessible names exactly as rendered.

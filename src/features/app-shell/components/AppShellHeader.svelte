@@ -886,7 +886,7 @@
 			<main
 				id="main-content"
 				tabindex="-1"
-				class="min-h-0 w-full min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-background pb-safe outline-none has-data-bottom-inset:pb-0 max-md:overflow-x-clip max-md:overflow-y-visible"
+				class="min-h-0 w-full min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-background pb-safe outline-none has-data-bottom-inset:pb-0 max-md:isolate max-md:overflow-x-clip max-md:overflow-y-visible"
 			>
 				{@render banner?.()}
 				{@render children?.()}

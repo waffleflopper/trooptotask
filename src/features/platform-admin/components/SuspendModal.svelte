@@ -119,7 +119,7 @@
 
 <svelte:window onpageshow={resumeAfterStepUpAbandoned} />
 
-<AppDialog.Root open busy={saving || reloading} closeBlocked={saved || !!uncertain} {onClose}>
+<AppDialog.Root open busy={saving || reloading} closeBlocked={saved || !!uncertain || reason.trim() !== ''} {onClose}>
 	<AppDialog.Content>
 		<AppDialog.Header>
 			<AppDialog.Title>{title}</AppDialog.Title>

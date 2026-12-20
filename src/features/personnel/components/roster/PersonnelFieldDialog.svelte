@@ -72,6 +72,9 @@
 	const outcomes = $derived<ReadonlyMap<string, PersonOutcome>>(outcome ? personOutcomes(outcome) : new Map());
 	const updatedCount = $derived(outcome?.answered.updatedIds.length ?? 0);
 	const unconfirmed = $derived(outcome?.interrupted?.outcome === 'unconfirmed');
+	const dirty = $derived(
+		step !== 'result' && (field !== 'rank' || Object.values(values).some((typed) => typed !== ''))
+	);
 
 	const saving = new PendingSave();
 	const save = () =>
@@ -100,7 +103,7 @@
 		});
 </script>
 
-<AppDialog.Root open busy={saving.pending} onClose={onclose}>
+<AppDialog.Root open busy={saving.pending} closeBlocked={dirty} onClose={onclose}>
 	<AppDialog.Content>
 		<AppDialog.Header>
 			<AppDialog.Title>
@@ -208,6 +211,7 @@
 				<Button variant="outline" onclick={onclose}>Cancel</Button>
 				<Button disabled={!valid || people.length === 0} onclick={() => (step = 'review')}>Review changes</Button>
 			{:else if step === 'review'}
+				<Button variant="ghost" disabled={saving.pending} onclick={onclose}>Cancel</Button>
 				<Button variant="outline" disabled={saving.pending} onclick={() => (step = 'choose')}>Back</Button>
 				<Button disabled={sent.length === 0 || saving.pending} onclick={save}>
 					{#if saving.pending}<Spinner />{/if}

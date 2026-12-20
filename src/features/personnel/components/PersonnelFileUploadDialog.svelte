@@ -40,7 +40,9 @@
 	const counseling = new ArtifactDraft(counselingRecordDraftSpec, draftDeps);
 	const documents = new ArtifactDraft(documentDraftSpec, draftDeps);
 	counseling.fields.conductedBy = untrack(() => uploaderLabel) ?? '';
-	let conductedByEdited = false;
+	let conductedByEdited = $state(false);
+	const openedOn = counseling.fields.dateConducted;
+	const openingKind = untrack(() => initial.kind);
 
 	let file = $state<File | null>(null);
 	let kinds = $state<UploadKind[]>(['counseling', 'document']);
@@ -51,6 +53,16 @@
 
 	const draft = $derived(kind === 'counseling' ? counseling : kind === 'document' ? documents : null);
 	const canSubmit = $derived(file !== null && draft !== null && !draft.saving);
+	// A file counts however it arrived: a dropped or picked one has to be found again after closing.
+	const dirty = $derived(
+		file !== null ||
+			kind !== openingKind ||
+			documents.fields.title !== '' ||
+			counseling.fields.title !== '' ||
+			counseling.fields.summary !== '' ||
+			counseling.fields.dateConducted !== openedOn ||
+			(conductedByEdited && counseling.fields.conductedBy !== (uploaderLabel ?? ''))
+	);
 
 	onDestroy(() => {
 		alive = false;
@@ -100,7 +112,7 @@
 	}
 </script>
 
-<AppDialog.Root open busy={draft?.saving ?? false} {onClose}>
+<AppDialog.Root open busy={draft?.saving ?? false} closeBlocked={dirty} {onClose}>
 	<AppDialog.Content>
 		<AppDialog.Header>
 			<AppDialog.Title>Add a file</AppDialog.Title>

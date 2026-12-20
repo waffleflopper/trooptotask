@@ -236,7 +236,9 @@ restore any temporarily narrowed grant.
     options can be missing from the accessibility snapshot; a screenshot shows them). The description becomes
     `SPC Able, Synthetic · <date>` and the fields enable. Enter a unique note and `Save and close`: Able's row appears
     on that day with the status, `$V rows availability_entries orgA note "$NOTE"` returns one row for that date, and a
-    reload shows it again. Remove it through the bar popover and read zero rows back. As `calendarView`, no day card
+    reload shows it again. Remove it through the bar popover and read zero rows back. Open it once more, pick a Person
+    and type a note: a drag past 120 px, an outside press and Escape all leave it open with both kept; `Cancel` closes
+    it. An untouched one closes on the same drag. As `calendarView`, no day card
     has `Add status`.
 
 ## Gotchas

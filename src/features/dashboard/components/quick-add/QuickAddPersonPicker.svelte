@@ -15,6 +15,8 @@
 		description: string;
 		people: readonly Personnel[];
 		ready?: (person: Personnel) => boolean;
+		/** Whether the fields passed as children hold a choice. */
+		dirty?: boolean;
 		failureMessage: string;
 		onContinue: (person: Personnel) => void | Promise<void>;
 		onClose: () => void;
@@ -26,6 +28,7 @@
 		description,
 		people,
 		ready = () => true,
+		dirty = false,
 		failureMessage,
 		onContinue,
 		onClose,
@@ -62,7 +65,7 @@
 	}
 </script>
 
-<AppDialog.Root {busy} {onClose}>
+<AppDialog.Root {busy} closeBlocked={personId !== '' || dirty} {onClose}>
 	<AppDialog.Content>
 		<AppDialog.Header>
 			<AppDialog.Title>{title}</AppDialog.Title>

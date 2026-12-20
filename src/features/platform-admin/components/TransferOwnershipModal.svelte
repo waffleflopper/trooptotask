@@ -134,7 +134,12 @@
 	}
 </script>
 
-<AppDialog.Root open busy={saving || reloading} closeBlocked={saved || !!uncertain} {onClose}>
+<AppDialog.Root
+	open
+	busy={saving || reloading}
+	closeBlocked={saved || !!uncertain || selectedUserId !== '' || confirmName !== ''}
+	{onClose}
+>
 	<AppDialog.Content>
 		<AppDialog.Header>
 			<AppDialog.Title>Transfer ownership</AppDialog.Title>

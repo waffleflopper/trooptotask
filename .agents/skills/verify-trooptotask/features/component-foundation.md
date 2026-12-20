@@ -217,9 +217,9 @@ Add `args:[UID]` to read one element. Save each before/action/after read with th
    disables and a `role="status"` region reports progress. An exact re-import is Unchanged and sends no save.
    A dialog that is not busy must also keep focus when its focused control disables: as `onboardingOperate` on
    `onboarding`, open Start Onboarding, choose Able, arm `$V network arm-hold PAGE onboarding` and press Start
-   Onboarding. While held, Start is disabled, focus is on the dialog rather than `body`, there is no `aria-busy`, and
-   Escape closes the dialog. Release, then cancel Able's new packet through its visible Cancel Onboarding confirmation;
-   repeat the held start and close it with Cancel instead. As `calendarConfigure` on `calendar/settings`, open Holidays
+   Onboarding. While held, Start is disabled, focus is on the dialog rather than `body`, there is no `aria-busy`,
+   Escape leaves the dialog open because the chosen member is not saved yet, and Cancel closes it. Release, then cancel
+   Able's new packet through its visible Cancel Onboarding confirmation. As `calendarConfigure` on `calendar/settings`, open Holidays
    & closures → New closure and add a unique one-day closure in a future month. Open its
    `More actions for <name>, <date>` → Edit, change Name, arm `$V network arm-hold PAGE special-days` and press Save
    Changes, then press Enter again. While held, the dialog is busy with focus on it, its fields, Cancel and Save Changes
@@ -310,9 +310,11 @@ Add `args:[UID]` to read one element. Save each before/action/after read with th
     `Status`: `Add status` is a bottom sheet with a grabber. `Person` opens a second sheet titled `Person`; a pick closes
     it and returns focus to Person. Choose `Continue`, set Start Date and End Date from their sheets and
     `Save and close`: the toast names the status and both dates. With `$V pointer touch PAGE EXACT_URL FROM TO STEPS`,
-    drag a sheet's header less than 120 px (it snaps back), then more (it closes). Press above a sheet that leaves room
+    drag an untouched sheet's header less than 120 px (it snaps back), then more (it closes). Press above a sheet that leaves room
     there: it closes. Type into Send feedback, then press above it and swipe: it stays open, with focus and the draft
-    kept. In a form sheet scrolled down, drag down: the form scrolls and the sheet stays. The page behind never scrolls.
+    kept. In a form sheet scrolled down, drag down: the form scrolls and the sheet stays. In `Add status`
+    choose a Person, then drag the header more than 120 px, press above the sheet and press Escape: it stays with the
+    Person kept and no Close X, and `Cancel` closes it. The page behind never scrolls.
     At 844x390 the same controls open centered dialogs and popovers.
 
 A save that leaves Able's first and last names unchanged keeps the `verify-able` slug; only a name change regenerates

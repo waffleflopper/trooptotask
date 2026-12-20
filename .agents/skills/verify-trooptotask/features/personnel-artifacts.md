@@ -103,7 +103,8 @@ Person in one batch request (`find-personnel` step 19). Files opens on a Counsel
 heading comes from the server (the newest counseling dated on or before the viewer's day, whatever the page), with a
 12-month coverage bar and a Documents table, with a drop zone and Storage meter in the right rail. Dropping or choosing
 a file there opens an `Add a file` dialog where the member picks Counseling (PDF only) or Document. `?add=counseling`
-and `?add=document` open that dialog with the kind chosen and the file picker focused.
+and `?add=document` open that dialog with the kind chosen and the file picker focused. With a chosen file, a changed
+kind or a typed field, Escape, an outside press and a phone swipe leave it open; `Cancel` closes it.
 
 Use `More Personnel record` → Export records in the record header for the single-Person workbook. An Organization
 owner/admin uses Settings → Exports for complete Organization JSON and Excel, and Settings → Archives for parent

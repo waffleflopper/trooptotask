@@ -199,7 +199,7 @@ and fill them in the duty planner."`). The crumb is `button "HELP · CALENDAR"` 
     embedded editor shows `Status Types`, because the setup page keeps the section in local state and the URL says
     nothing; choosing the `Assignment Types` tab there leaves the URL as it was. Capture the list and the guide.
 13. **Focus.** Load `/calendar/settings?help=` in a fresh `navigate_page` (so nothing but the page body had focus), press
-    `Close help` and read `state`: `active` is `BUTTON|Help` (the `More` button on a phone). Then open `Add one status to many people`, click its first
+    `Close help` and read `state`: `active` is `BUTTON|Help`, or `BUTTON|More` on a phone. Then open `Add one status to many people`, click its first
     `Go there` and read `state` right after the page changes: `active` is inside the drawer (the guide title or a control
     in it), not `BODY`.
 14. **Dark theme.** Choose `Toggle theme`, capture a guide and the list, then choose it again. The drawer's header and

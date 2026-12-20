@@ -88,10 +88,12 @@
 			}
 			return;
 		}
-		if (mine !== request) return;
-		pending = false;
-		open = false;
-		request++;
+		if (mine === request) {
+			pending = false;
+			open = false;
+			request++;
+		}
+		// The choice is saved even if More closed first and took this component with it.
 		await invalidate('app:organization-setup');
 	}
 </script>

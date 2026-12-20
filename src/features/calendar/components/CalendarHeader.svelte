@@ -34,10 +34,11 @@
 	}
 </script>
 
-<!-- A phone on its side is too short for every lane: the header keeps 132px free for people and scrolls its lanes
-     under the date row, never shrinking below the date row and the tallest lane. -->
+<!-- A phone on its side is too short for every lane: the header keeps 124px free for people and scrolls its lanes
+     under the date row, never shrinking below the date row and the tallest lane. On an iPhone that cuts a lane partway,
+     which shows there are more. -->
 <div
-	class="sticky top-0 z-10 bg-card short-touch:flex short-touch:max-h-[max(6.125rem,calc(100%-8.25rem))] short-touch:flex-col"
+	class="sticky top-0 z-10 bg-card short-touch:flex short-touch:max-h-[max(6.125rem,calc(100%-7.75rem))] short-touch:flex-col"
 >
 	<div
 		class="overflow-hidden pr-(--scrollbar-width) short-touch:overflow-y-auto short-touch:data-page-first:overflow-y-hidden"

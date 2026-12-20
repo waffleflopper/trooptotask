@@ -413,7 +413,7 @@ calendar-range` and step again: the body is replaced by `Additional calendar dat
     At 1280x800 the document does not scroll.
 
     At 844x390 set `--safe-top` to 0px and `--safe-bottom` to 21px on the document element and scroll the page to its
-    end. On `Month` and `Week`, `.calendar-body` is at least 130px tall, and stays that tall after `orgOwner` shows more rosters
+    end. On `Month` and `Week`, `.calendar-body` is at least 120px tall, and stays that tall after `orgOwner` shows more rosters
     from `/calendar/settings?section=assignments`. The lanes scroll in the first child of `.calendar-body`'s previous
     sibling: swipe up on the lane days until the last roster has been whole under the date row, which stays put. `Tab`
     from a lane day hidden behind the date row brings the next one into view below it. On `3-Month` a swipe up on the

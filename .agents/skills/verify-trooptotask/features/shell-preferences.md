@@ -220,10 +220,11 @@ distinct from ordinary UI or authorization proof.
 11. At 390x844x3 `mobile,touch` as `manager`, require the `Main` tab bar and no `Toggle Sidebar`. Tap each tab and
     require `aria-current=page` on it alone and its title in the header. Choose `More`: the button reads expanded and
     the sheet is titled `More`. Press Escape and require settled closure with focus on `More`; reopen, drag the sheet's
-    grabber down and require the same. Reopen, choose an area outside the tabbed lanes, such as `Evaluations`, and
-    require the sheet closed, that screen open and `More` current. A Calendar sub-item chosen there marks `Calendar`
-    instead. Require every tab, More row and the back link to be at least 44 px tall. Admin has its own `Menu` and no
-    Sidebar, so [shared UI](shared-ui.md) covers it.
+    grabber down and require the same. `manager` has only the Personnel lane, so require no `Evaluations`,
+    `Events & Taskings` or `Duty planner` in the sheet. As `orgOwner`, choose `Evaluations` there and require the sheet
+    closed, that screen open and `More` current. `Duty planner` chosen there marks `Calendar` instead. Require every
+    tab, More row and the back link to be at least 44 px tall. Admin has its own `Menu` and no Sidebar, so
+    [shared UI](shared-ui.md) covers it.
 12. Open Leave Unit as a nonowner, enter YES and cancel without dispatching. Open it again then replace
     Organization through native history; old confirmation cannot remain armed. Open What's New manually, close and
     reload to check the account's last-seen behavior. Keep auto-open timing after Dashboard readiness and failures of

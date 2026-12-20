@@ -509,8 +509,9 @@ clean only this owned disposable worker.
       empties it again. Choosing `Bravo` in the dialog's `Group` select leaves Baker, unchecked, at
       `Attended (0 of 1)`; check Baker for `Attended (1 of 1)`. Pick the completion date (choose the year first in the
       date picker) and `Record 1`: the matrix cell reads `20d left` after a completion 345 days ago and
-      `$V rows personnel_trainings orgA personnel_id <Baker>` holds that date on the same record ID. With a Person
-      checked or the date changed, Escape, an outside press and a phone swipe leave it open; `Cancel` closes it.
+      `$V rows personnel_trainings orgA personnel_id <Baker>` holds that date on the same record ID. Reopen the
+      dialog and check a Person or change the date: Escape, an outside press and a phone swipe leave it open, and
+      `Cancel` closes it.
     - **Who needs it.** With Baker now expiring, reopen the dialog: Baker reads `20d left`, starts unchecked, and
       `Select everyone who needs it` counts Baker, so due-soon People count like expired ones. With `$V seed bulk-501`
       the dialog opens at `Attended (0 of 504)` and the select action reads `(503)`.

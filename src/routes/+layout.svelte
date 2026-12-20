@@ -34,12 +34,13 @@
 	// A navigation can swap a dark-topped page for an app page, or back.
 	afterNavigate(() => themeStore.applyToDocument());
 
-	holdHeightOnBack();
+	let shell = $state<HTMLDivElement>();
+	holdHeightOnBack(() => shell);
 </script>
 
 <svelte:body onclick={navigateWithoutRefreshOnSameUrlClick} />
 
-<div class="flex flex-col max-md:min-h-dvh md:h-dvh">
+<div bind:this={shell} class="flex flex-col max-md:min-h-[var(--held-height,100dvh)] md:h-dvh">
 	{@render children()}
 </div>
 <div class="contents" data-print-chrome>

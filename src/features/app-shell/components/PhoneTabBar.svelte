@@ -1,0 +1,53 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import Ellipsis from '@lucide/svelte/icons/ellipsis';
+	import OrgNavIcon from './OrgNavIcon.svelte';
+	import { isOrgNavItemActive, type OrgNavItem } from './orgNavigation';
+
+	interface Props {
+		navItems: OrgNavItem[];
+		pathname: string;
+		moreOpen: boolean;
+		onMore: () => void;
+	}
+
+	let { navItems, pathname, moreOpen, onMore }: Props = $props();
+
+	const tabs = $derived(navItems.filter((item) => item.primary));
+	const inMore = $derived(!tabs.some((item) => isOrgNavItemActive(pathname, item)));
+
+	const tab =
+		'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-xs font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-active:text-accent-text';
+</script>
+
+<nav
+	aria-label="Main"
+	class="fixed inset-x-0 bottom-0 z-20 flex h-[calc(var(--tab-bar-height)+var(--safe-bottom))] border-t border-border bg-background pr-safe pb-safe pl-safe md:hidden"
+	data-phone-tab-bar
+	data-print-chrome
+>
+	{#each tabs as item (item.id)}
+		{@const active = isOrgNavItemActive(pathname, item)}
+		<a
+			href={resolve(item.href as '/')}
+			class={tab}
+			aria-current={active ? 'page' : undefined}
+			data-active={active ? '' : undefined}
+		>
+			<OrgNavIcon icon={item.icon} />
+			<span class="max-w-full truncate">{item.label}</span>
+		</a>
+	{/each}
+	<button
+		type="button"
+		class={tab}
+		aria-haspopup="dialog"
+		aria-expanded={moreOpen}
+		data-active={inMore ? '' : undefined}
+		data-help-trigger
+		onclick={onMore}
+	>
+		<Ellipsis class="size-5.5" aria-hidden="true" />
+		<span class="max-w-full truncate">More</span>
+	</button>
+</nav>

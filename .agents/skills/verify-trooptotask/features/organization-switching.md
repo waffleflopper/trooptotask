@@ -47,7 +47,8 @@ statuses, late responses or feedback into the second.
 
 ## How to get to it (user POV)
 
-Sign in as `calendarSwitch`, who belongs to Verification Organizations A and B, and use the `Switch unit` menu.
+Sign in as `calendarSwitch`, who belongs to Verification Organizations A and B, and use the `Switch unit` menu. On a
+phone, open `More` and choose `Switch unit`: the units expand in place as buttons named by unit and role.
 The menu loads its unit list when it opens (`Loading units...`), so wait for the target unit or `Manage Units` item
 before clicking; an owner or admin also sees `Unit settings` there.
 This actor can configure A Settings and view B Calendar; B Settings displays `Access restricted`. Calendar's `3-Month`
@@ -136,7 +137,8 @@ was held or released.
 6. **Switch from a record.** As `personnelSwitch`, open A `/personnel/verify-able/log?entry=x`, then `Switch unit` →
    Organization B: the URL is B `/personnel` and the roster shows. Open B `/personnel/no-such-person` directly: the 403
    page, not a 404, so record existence stays hidden. As `orgSettingsSwitch`, switch from A `/settings/ranks`: it lands
-   on B `/settings/ranks`. At 390 px, open `Toggle Sidebar` first to reach `Switch unit`.
+   on B `/settings/ranks`. At 390 px, open `More` first to reach
+   `Switch unit`.
 
 ## Gotchas
 

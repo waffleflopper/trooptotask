@@ -3,6 +3,7 @@
 	import type { CalendarLane } from '$features/calendar/utils/calendarLanes';
 	import { CalendarDayCell, dayTone } from '$lib/components/ui/calendar-grid';
 	import CalendarLanes from './calendar-lanes/CalendarLanes.svelte';
+	import { pageFirst } from '$lib/components/ui/virtual-list';
 	import SuspenseLaneCell, { type SuspenseLaneDay } from './projection/SuspenseLaneCell.svelte';
 
 	interface Props {
@@ -23,16 +24,31 @@
 			dateHeadersEl.scrollLeft = scrollLeft;
 		}
 	});
+
+	// The browser does not count a lane button behind the stuck date row as hidden, so keyboard focus would stay there.
+	function revealFocusedLane({ currentTarget, target }: FocusEvent & { currentTarget: HTMLDivElement }) {
+		if (!(target instanceof HTMLElement) || !target.matches('[data-lane-kind] :focus-visible')) return;
+		const dateRow = currentTarget.firstElementChild;
+		const covered = (dateRow?.getBoundingClientRect().bottom ?? 0) - target.getBoundingClientRect().top;
+		if (covered > 0) currentTarget.scrollTop -= covered;
+	}
 </script>
 
-<div class="sticky top-0 z-10 bg-card">
+<!-- A phone on its side is too short for every lane: the header keeps 124px free for people and scrolls its lanes
+     under the date row, never shrinking below the date row and the tallest lane. On an iPhone that cuts a lane partway,
+     which shows there are more. -->
+<div
+	class="sticky top-0 z-10 bg-card short-touch:flex short-touch:max-h-[max(6.125rem,calc(100%-7.75rem))] short-touch:flex-col"
+>
 	<div
-		class="overflow-hidden pr-(--scrollbar-width)"
+		class="overflow-hidden pr-(--scrollbar-width) short-touch:overflow-y-auto short-touch:data-page-first:overflow-y-hidden"
 		bind:this={dateHeadersEl}
+		onfocusin={revealFocusedLane}
 		style:--scrollbar-width="{scrollbarWidth}px"
+		{@attach pageFirst}
 	>
 		<div
-			class="grid w-full min-w-[calc(var(--calendar-personnel-column-width)+(var(--calendar-cell-width)*var(--dates-count)))] grid-cols-[var(--calendar-personnel-column-width)_repeat(var(--dates-count),minmax(var(--calendar-cell-width),1fr))]"
+			class="short-touch:sticky short-touch:top-0 short-touch:z-4 short-touch:bg-card grid w-full min-w-[calc(var(--calendar-personnel-column-width)+(var(--calendar-cell-width)*var(--dates-count)))] grid-cols-[var(--calendar-personnel-column-width)_repeat(var(--dates-count),minmax(var(--calendar-cell-width),1fr))]"
 		>
 			<div
 				class="sticky left-0 z-3 flex items-center border-r border-b bg-muted px-3 py-2 eyebrow font-semibold sm:px-4 sm:py-3"

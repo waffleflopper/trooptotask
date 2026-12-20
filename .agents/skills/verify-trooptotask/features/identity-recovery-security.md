@@ -380,7 +380,7 @@ bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite a
       Organization page open in this tab (A). Open a second tab in the same cookie jar with native `new_page` using the
       actor's `browserContext` value as `isolatedContext`, load the same Organization page and leave it unreloaded (B).
       In A choose Sign out in the account menu (sidebar name card); require `/`. In B, still rendered as signed in, do
-      the same at 390 wide (Toggle Sidebar first to reach the name card) and require `/auth/logout`, status 200 for the
+      the same at 390 wide (choose Sign out in More) and require `/auth/logout`, status 200 for the
       POST, the title `Signed out on this browser.`, the notice
       `There is no active session on this browser. Sign-out on other devices has not been confirmed. Sign in again to retry signing out everywhere.`
       and a `Sign in` link to `/auth/login`, with no Try again form. Focus stays on the document body on arrival. Tab
@@ -504,8 +504,8 @@ bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite a
       stays empty. The member's old page returns to `/auth/login` on its next navigation.
     - Member afterwards. `$V actor --form identityMfa dashboard` reaches the dashboard without `/auth/mfa-verify`
       (the `wait_for` may time out; list the pages). Open Personnel in Organization A and the sidebar account menu:
-      it offers `Turn on two-factor`. The unit picker has no such menu. Capture at 1280 and 390 (open Toggle Sidebar
-      first at 390).
+      it offers `Turn on two-factor`. The unit picker has no such menu. Capture at 1280 and 390 (on a phone the
+      item is a row in More).
     - Repeat. A second `platform-request … resetTwoFactor identityMfa '{}'` from the operator page returns 409
       `Two-factor is already off for this account.`; the new session and the email count stay as they were.
 

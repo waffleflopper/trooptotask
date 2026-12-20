@@ -80,6 +80,9 @@
 	import { formatRelativeDate } from '$lib/utils/dates';
 	import AppShellNavigation from './AppShellNavigation.svelte';
 	import PersonSearchPalette from './PersonSearchPalette.svelte';
+	import PhoneMoreSheet from './PhoneMoreSheet.svelte';
+	import PhonePageHeader from './PhonePageHeader.svelte';
+	import PhoneTabBar from './PhoneTabBar.svelte';
 	import { openPersonSearch } from '../personSearchNavigation';
 	import { getOrgBreadcrumbs, getOrgNavigation, orgSwitchHref } from './orgNavigation';
 	import * as Breadcrumb from '$lib/components/ui/breadcrumb/index.js';
@@ -107,7 +110,8 @@
 		onHelp?: () => void;
 		helpOpen?: boolean;
 		onWhatsNew?: () => void;
-		actions?: Snippet;
+		/** Page-supplied actions, shown in the header and, on phones, in More. */
+		actions?: Snippet<[placement: 'header' | 'menu']>;
 		sidebarOpen?: boolean;
 		banner?: Snippet;
 		children?: Snippet;
@@ -138,7 +142,7 @@
 	let sidebarIsOpen = $state(untrack(() => sidebarOpen));
 
 	const isMobile = new IsMobile();
-	const drawerMenuSide = $derived(isMobile.current ? 'bottom' : 'right');
+	let moreOpen = $state(false);
 	let orgSwitcherOpen = $state(false);
 	let orgSwitcherOrgs = $state<OrganizationSwitcherOrg[]>([]);
 	let orgSwitcherLoaded = $state(false);
@@ -475,6 +479,15 @@
 	});
 
 	$effect(() => {
+		if (!isMobile.current) moreOpen = false;
+	});
+
+	function openMore() {
+		orgSwitcherOpen = false;
+		moreOpen = true;
+	}
+
+	$effect(() => {
 		if (orgSwitcherOpen)
 			untrack(() => {
 				void loadOrgSwitcherOrgs();
@@ -509,198 +522,200 @@
 		bind:open={sidebarIsOpen}
 		class="below-banner min-h-0 overflow-hidden max-md:mt-0 max-md:h-auto max-md:max-h-none max-md:flex-1 max-md:overflow-x-clip max-md:overflow-y-visible"
 	>
-		<Sidebar.Root collapsible="icon" variant="inset">
-			<Sidebar.Header>
-				<Sidebar.Menu>
-					<Sidebar.MenuItem>
-						<DropdownMenu.Root bind:open={orgSwitcherOpen}>
-							<DropdownMenu.Trigger>
-								{#snippet child({ props })}
-									<Sidebar.MenuButton {...props} size="lg" tooltipContent="Switch unit" aria-label="Switch unit">
-										<span
-											class="flex aspect-square size-8 shrink-0 items-center justify-center rounded-md bg-sidebar-accent text-xs font-semibold text-sidebar-accent-foreground"
+		{#if !isMobile.current}
+			<Sidebar.Root collapsible="icon" variant="inset">
+				<Sidebar.Header>
+					<Sidebar.Menu>
+						<Sidebar.MenuItem>
+							<DropdownMenu.Root bind:open={orgSwitcherOpen}>
+								<DropdownMenu.Trigger>
+									{#snippet child({ props })}
+										<Sidebar.MenuButton {...props} size="lg" tooltipContent="Switch unit" aria-label="Switch unit">
+											<span
+												class="flex aspect-square size-8 shrink-0 items-center justify-center rounded-md bg-sidebar-accent text-xs font-semibold text-sidebar-accent-foreground"
+											>
+												{getInitials(activeOrg.name)}
+											</span>
+											<span class="grid flex-1 text-left text-sm leading-tight">
+												<span class="truncate font-medium">{activeOrg.name}</span>
+												<span class="truncate text-xs">{activeOrg.role}</span>
+											</span>
+											<ChevronsUpDownIcon class="ms-auto" />
+										</Sidebar.MenuButton>
+									{/snippet}
+								</DropdownMenu.Trigger>
+								<DropdownMenu.Content class="w-72" side="right" align="start">
+									<DropdownMenu.Label>Units</DropdownMenu.Label>
+									<DropdownMenu.Group>
+										{#each visibleOrgs as org (org.id)}
+											<DropdownMenu.Item
+												onclick={() => switchOrg(org.id, org.urlSegment)}
+												disabled={org.id === orgId && !isMultiOrg}
+											>
+												<span
+													class="flex aspect-square size-8 shrink-0 items-center justify-center rounded-md border bg-muted text-xs font-semibold"
+												>
+													{getInitials(org.name)}
+												</span>
+												<span class="grid min-w-0 flex-1">
+													<span class="truncate font-medium">{org.name}</span>
+													<span class="truncate text-xs text-muted-foreground">{org.role}</span>
+												</span>
+												{#if org.id === orgId}
+													<Check class="ms-auto size-4 text-primary" />
+												{/if}
+											</DropdownMenu.Item>
+										{/each}
+										{#if orgSwitcherLoadFailed}
+											<DropdownMenu.Item disabled>Could not load units. Reopen to retry.</DropdownMenu.Item>
+										{/if}
+										{#if orgSwitcherOpen && orgSwitcherLoading}
+											<DropdownMenu.Item disabled>Loading units...</DropdownMenu.Item>
+										{/if}
+									</DropdownMenu.Group>
+									{#if canAccessOrganizationSettings}
+										<DropdownMenu.Separator />
+										<DropdownMenu.Item onclick={() => goto(resolve(`/org/${orgUrlSegment}/settings/overview` as '/'))}>
+											<Settings />
+											Unit settings
+										</DropdownMenu.Item>
+									{/if}
+									{#if isMultiOrg}
+										{#if !canAccessOrganizationSettings}
+											<DropdownMenu.Separator />
+										{/if}
+										<DropdownMenu.Item onclick={() => goto(resolve('/dashboard?show=all'))}>
+											<Building2 />
+											Manage Units
+										</DropdownMenu.Item>
+									{/if}
+								</DropdownMenu.Content>
+							</DropdownMenu.Root>
+						</Sidebar.MenuItem>
+					</Sidebar.Menu>
+				</Sidebar.Header>
+
+				<Sidebar.Content>
+					<Sidebar.Group>
+						<Sidebar.GroupLabel>Navigation</Sidebar.GroupLabel>
+						<Sidebar.GroupContent>
+							<AppShellNavigation {navItems} pathname={pendingPathname} />
+						</Sidebar.GroupContent>
+					</Sidebar.Group>
+				</Sidebar.Content>
+
+				<Sidebar.Footer>
+					<Sidebar.Menu>
+						{#if canAccessOrganizationSettings}
+							<Sidebar.MenuItem>
+								<Sidebar.MenuButton isActive={inSettings(pendingPathname)} tooltipContent="Unit settings">
+									{#snippet child({ props })}
+										<a
+											{...props}
+											href={resolve(`/org/${orgUrlSegment}/settings/overview` as '/')}
+											aria-current={inSettings(pendingPathname) ? 'page' : undefined}
 										>
-											{getInitials(activeOrg.name)}
-										</span>
-										<span class="grid flex-1 text-left text-sm leading-tight">
-											<span class="truncate font-medium">{activeOrg.name}</span>
-											<span class="truncate text-xs">{activeOrg.role}</span>
-										</span>
-										<ChevronsUpDownIcon class="ms-auto" />
-									</Sidebar.MenuButton>
-								{/snippet}
-							</DropdownMenu.Trigger>
-							<DropdownMenu.Content class="w-72" side={drawerMenuSide} align="start">
-								<DropdownMenu.Label>Units</DropdownMenu.Label>
-								<DropdownMenu.Group>
-									{#each visibleOrgs as org (org.id)}
-										<DropdownMenu.Item
-											onclick={() => switchOrg(org.id, org.urlSegment)}
-											disabled={org.id === orgId && !isMultiOrg}
+											<Settings />
+											<span>Unit settings</span>
+										</a>
+									{/snippet}
+								</Sidebar.MenuButton>
+							</Sidebar.MenuItem>
+						{/if}
+						<Sidebar.MenuItem>
+							<DropdownMenu.Root>
+								<DropdownMenu.Trigger>
+									{#snippet child({ props })}
+										<Sidebar.MenuButton
+											{...props}
+											size="lg"
+											isActive={inAccount}
+											tooltipContent={signedInAs.name}
+											aria-label={`${signedInAs.name}, account menu`}
 										>
 											<span
-												class="flex aspect-square size-8 shrink-0 items-center justify-center rounded-md border bg-muted text-xs font-semibold"
+												class="hidden aspect-square size-8 items-center justify-center rounded-md border border-sidebar-border bg-sidebar-accent text-xs font-medium sidebar-icon:flex"
+												aria-hidden="true"
 											>
-												{getInitials(org.name)}
+												{signedInAs.initials}
 											</span>
-											<span class="grid min-w-0 flex-1">
-												<span class="truncate font-medium">{org.name}</span>
-												<span class="truncate text-xs text-muted-foreground">{org.role}</span>
+											<span class="grid flex-1 gap-0.5 text-left leading-tight">
+												<span class="truncate text-sm font-medium">{signedInAs.name}</span>
+												<span class="truncate font-mono text-xs tracking-wider text-sidebar-foreground/70"
+													>Your account</span
+												>
 											</span>
-											{#if org.id === orgId}
-												<Check class="ms-auto size-4 text-primary" />
+										</Sidebar.MenuButton>
+									{/snippet}
+								</DropdownMenu.Trigger>
+								<DropdownMenu.Content class="w-64" side="right" align="end">
+									<DropdownMenu.Label>
+										<span class="grid gap-0.5">
+											<span class="truncate text-sm font-medium text-foreground" title={signedInAs.name}
+												>{signedInAs.name}</span
+											>
+											{#if account.email && account.email !== signedInAs.name}
+												<span class="truncate font-normal" title={account.email}>{account.email}</span>
 											{/if}
-										</DropdownMenu.Item>
-									{/each}
-									{#if orgSwitcherLoadFailed}
-										<DropdownMenu.Item disabled>Could not load units. Reopen to retry.</DropdownMenu.Item>
-									{/if}
-									{#if orgSwitcherOpen && orgSwitcherLoading}
-										<DropdownMenu.Item disabled>Loading units...</DropdownMenu.Item>
-									{/if}
-								</DropdownMenu.Group>
-								{#if canAccessOrganizationSettings}
+											<span class="truncate font-normal">{MEMBERSHIP_ROLE_LABELS[userRole]} · {orgName}</span>
+										</span>
+									</DropdownMenu.Label>
 									<DropdownMenu.Separator />
-									<DropdownMenu.Item onclick={() => goto(resolve(`/org/${orgUrlSegment}/settings/overview` as '/'))}>
-										<Settings />
-										Unit settings
-									</DropdownMenu.Item>
-								{/if}
-								{#if isMultiOrg}
-									{#if !canAccessOrganizationSettings}
-										<DropdownMenu.Separator />
-									{/if}
-									<DropdownMenu.Item onclick={() => goto(resolve('/dashboard?show=all'))}>
-										<Building2 />
-										Manage Units
-									</DropdownMenu.Item>
-								{/if}
-							</DropdownMenu.Content>
-						</DropdownMenu.Root>
-					</Sidebar.MenuItem>
-				</Sidebar.Menu>
-			</Sidebar.Header>
-
-			<Sidebar.Content>
-				<Sidebar.Group>
-					<Sidebar.GroupLabel>Navigation</Sidebar.GroupLabel>
-					<Sidebar.GroupContent>
-						<AppShellNavigation {navItems} pathname={pendingPathname} />
-					</Sidebar.GroupContent>
-				</Sidebar.Group>
-			</Sidebar.Content>
-
-			<Sidebar.Footer>
-				<Sidebar.Menu>
-					{#if canAccessOrganizationSettings}
-						<Sidebar.MenuItem>
-							<Sidebar.MenuButton isActive={inSettings(pendingPathname)} tooltipContent="Unit settings">
-								{#snippet child({ props })}
-									<a
-										{...props}
-										href={resolve(`/org/${orgUrlSegment}/settings/overview` as '/')}
-										aria-current={inSettings(pendingPathname) ? 'page' : undefined}
-									>
-										<Settings />
-										<span>Unit settings</span>
-									</a>
-								{/snippet}
-							</Sidebar.MenuButton>
-						</Sidebar.MenuItem>
-					{/if}
-					<Sidebar.MenuItem>
-						<DropdownMenu.Root>
-							<DropdownMenu.Trigger>
-								{#snippet child({ props })}
-									<Sidebar.MenuButton
-										{...props}
-										size="lg"
-										isActive={inAccount}
-										tooltipContent={signedInAs.name}
-										aria-label={`${signedInAs.name}, account menu`}
-									>
-										<span
-											class="hidden aspect-square size-8 items-center justify-center rounded-md border border-sidebar-border bg-sidebar-accent text-xs font-medium group-data-[collapsible=icon]:flex"
-											aria-hidden="true"
-										>
-											{signedInAs.initials}
-										</span>
-										<span class="grid flex-1 gap-0.5 text-left leading-tight">
-											<span class="truncate text-sm font-medium">{signedInAs.name}</span>
-											<span class="truncate font-mono text-xs tracking-wider text-sidebar-foreground/70"
-												>Your account</span
-											>
-										</span>
-									</Sidebar.MenuButton>
-								{/snippet}
-							</DropdownMenu.Trigger>
-							<DropdownMenu.Content class="w-64" side={drawerMenuSide} align="end">
-								<DropdownMenu.Label>
-									<span class="grid gap-0.5">
-										<span class="truncate text-sm font-medium text-foreground" title={signedInAs.name}
-											>{signedInAs.name}</span
-										>
-										{#if account.email && account.email !== signedInAs.name}
-											<span class="truncate font-normal" title={account.email}>{account.email}</span>
-										{/if}
-										<span class="truncate font-normal">{MEMBERSHIP_ROLE_LABELS[userRole]} · {orgName}</span>
-									</span>
-								</DropdownMenu.Label>
-								<DropdownMenu.Separator />
-								<DropdownMenu.Group>
-									<DropdownMenu.Item>
-										{#snippet child({ props })}
-											<a {...props} href={resolve(`/org/${orgUrlSegment}/account/profile` as '/')}>
-												<CircleUser />
-												Account
-											</a>
-										{/snippet}
-									</DropdownMenu.Item>
-									{#if account.hasTwoFactor === false}
-										<DropdownMenu.Item class="items-start">
+									<DropdownMenu.Group>
+										<DropdownMenu.Item>
 											{#snippet child({ props })}
-												<a {...props} href={mfaSetupHref(orgUrlSegment)}>
-													<ShieldCheck class="mt-0.5" />
-													<span class="grid gap-0.5">
-														Turn on two-factor
-														<span class="text-xs text-muted-foreground">A code from your phone at sign-in</span>
-													</span>
+												<a {...props} href={resolve(`/org/${orgUrlSegment}/account/profile` as '/')}>
+													<CircleUser />
+													Account
 												</a>
 											{/snippet}
 										</DropdownMenu.Item>
-									{/if}
-								</DropdownMenu.Group>
-								{#if onWhatsNew || onFeedback}
-									<DropdownMenu.Separator />
-									<DropdownMenu.Group>
-										{#if onWhatsNew}
-											<DropdownMenu.Item onclick={onWhatsNew}>
-												<Megaphone />
-												What's new
-											</DropdownMenu.Item>
-										{/if}
-										{#if onFeedback}
-											<DropdownMenu.Item onclick={onFeedback}>
-												<MessageSquareText />
-												Send feedback
+										{#if account.hasTwoFactor === false}
+											<DropdownMenu.Item class="items-start">
+												{#snippet child({ props })}
+													<a {...props} href={mfaSetupHref(orgUrlSegment)}>
+														<ShieldCheck class="mt-0.5" />
+														<span class="grid gap-0.5">
+															Turn on two-factor
+															<span class="text-xs text-muted-foreground">A code from your phone at sign-in</span>
+														</span>
+													</a>
+												{/snippet}
 											</DropdownMenu.Item>
 										{/if}
 									</DropdownMenu.Group>
-								{/if}
-								<DropdownMenu.Separator />
-								<form method="POST" action={resolve('/auth/logout')}>
-									<DropdownMenu.Item variant="destructive" onclick={submitLogout}>
-										<LogOut />
-										Sign out
-									</DropdownMenu.Item>
-								</form>
-							</DropdownMenu.Content>
-						</DropdownMenu.Root>
-					</Sidebar.MenuItem>
-				</Sidebar.Menu>
-			</Sidebar.Footer>
-			<Sidebar.Rail />
-		</Sidebar.Root>
+									{#if onWhatsNew || onFeedback}
+										<DropdownMenu.Separator />
+										<DropdownMenu.Group>
+											{#if onWhatsNew}
+												<DropdownMenu.Item onclick={onWhatsNew}>
+													<Megaphone />
+													What's new
+												</DropdownMenu.Item>
+											{/if}
+											{#if onFeedback}
+												<DropdownMenu.Item onclick={onFeedback}>
+													<MessageSquareText />
+													Send feedback
+												</DropdownMenu.Item>
+											{/if}
+										</DropdownMenu.Group>
+									{/if}
+									<DropdownMenu.Separator />
+									<form method="POST" action={resolve('/auth/logout')}>
+										<DropdownMenu.Item variant="destructive" onclick={submitLogout}>
+											<LogOut />
+											Sign out
+										</DropdownMenu.Item>
+									</form>
+								</DropdownMenu.Content>
+							</DropdownMenu.Root>
+						</Sidebar.MenuItem>
+					</Sidebar.Menu>
+				</Sidebar.Footer>
+				<Sidebar.Rail />
+			</Sidebar.Root>
+		{/if}
 
 		<Sidebar.Inset class="overflow-hidden max-md:overflow-x-clip max-md:overflow-y-visible">
 			<header
@@ -708,9 +723,9 @@
 				class="sticky top-0 z-10 flex h-(--header-height) min-w-0 shrink-0 items-center gap-2 border-b bg-background px-4 max-md:h-[calc(var(--header-height)+var(--safe-top))] max-md:pt-safe pointer-coarse:max-sm:gap-1 pointer-coarse:max-sm:px-2"
 				data-print-chrome
 			>
-				<Sidebar.Trigger />
-				<Separator orientation="vertical" class="h-4" />
-				<Breadcrumb.Root class="min-w-0 flex-1" aria-label="Current section">
+				<Sidebar.Trigger class="max-md:hidden" />
+				<Separator orientation="vertical" class="h-4 max-md:hidden" />
+				<Breadcrumb.Root class="min-w-0 flex-1 max-md:hidden" aria-label="Current section">
 					<Breadcrumb.List class="flex-nowrap overflow-hidden">
 						{#each breadcrumbs as crumb, index (`${crumb.label}:${index}`)}
 							<Breadcrumb.Item
@@ -736,8 +751,9 @@
 						{/each}
 					</Breadcrumb.List>
 				</Breadcrumb.Root>
+				<PhonePageHeader {orgUrlSegment} />
 				<div class="ml-auto flex items-center gap-1 pointer-coarse:max-sm:gap-0">
-					{@render actions?.()}
+					<div class="contents max-md:hidden">{@render actions?.('header')}</div>
 					{#if canSearchPeople}
 						<Button
 							variant="outline"
@@ -748,7 +764,7 @@
 							aria-keyshortcuts="Meta+K Control+K"
 						>
 							<Search />
-							<span class="hidden sm:inline pointer-coarse:max-lg:hidden">Find a person</span>
+							<span class="hidden md:inline pointer-coarse:max-lg:hidden">Find a person</span>
 						</Button>
 					{/if}
 					{#if onHelp}
@@ -756,10 +772,10 @@
 							variant="outline"
 							size="sm"
 							onclick={onHelp}
-							class="pointer-coarse:min-w-11"
+							class="max-md:hidden pointer-coarse:min-w-11"
 							aria-label="Help"
 							aria-expanded={helpOpen}
-							data-help-trigger
+							data-help-trigger={isMobile.current ? undefined : ''}
 						>
 							<CircleHelp />
 							<span class="hidden sm:inline pointer-coarse:max-lg:hidden">Help</span>
@@ -770,7 +786,7 @@
 							variant="outline"
 							size="sm"
 							onclick={onFeedback}
-							class="hidden sm:inline-flex"
+							class="hidden md:inline-flex"
 							aria-label="Send feedback"
 						>
 							Feedback
@@ -869,7 +885,7 @@
 					<Tooltip.Root>
 						<Tooltip.Trigger onclick={onToggleTheme}>
 							{#snippet child({ props })}
-								<Button {...props} variant="ghost" size="icon" aria-label="Toggle theme">
+								<Button {...props} variant="ghost" size="icon" class="max-md:hidden" aria-label="Toggle theme">
 									{#if isDarkTheme}
 										<Sun />
 									{:else}
@@ -886,13 +902,41 @@
 			<main
 				id="main-content"
 				tabindex="-1"
-				class="min-h-0 w-full min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-background pb-safe outline-none has-data-bottom-inset:pb-0 max-md:isolate max-md:overflow-x-clip max-md:overflow-y-visible"
+				class="min-h-0 w-full min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-background pb-[calc(var(--safe-bottom)+var(--tab-bar-height))] outline-none has-data-bottom-inset:pb-(--tab-bar-height) max-md:isolate max-md:overflow-x-clip max-md:overflow-y-visible"
 			>
 				{@render banner?.()}
 				{@render children?.()}
 			</main>
 		</Sidebar.Inset>
 	</Sidebar.Provider>
+	<PhoneTabBar {navItems} pathname={pendingPathname} {moreOpen} onMore={openMore} />
+	{#if isMobile.current}
+		<PhoneMoreSheet
+			bind:open={moreOpen}
+			bind:unitsOpen={orgSwitcherOpen}
+			{navItems}
+			pathname={pendingPathname}
+			{orgId}
+			currentUnit={activeOrg}
+			units={visibleOrgs}
+			unitsLoading={orgSwitcherLoading}
+			unitsFailed={orgSwitcherLoadFailed}
+			{isMultiOrg}
+			onSwitchUnit={switchOrg}
+			unitSettingsHref={canAccessOrganizationSettings ? `/org/${orgUrlSegment}/settings/overview` : null}
+			signedInName={signedInAs.name}
+			email={account.email}
+			roleLine={`${MEMBERSHIP_ROLE_LABELS[userRole]} · ${orgName}`}
+			accountHref={`/org/${orgUrlSegment}/account/profile`}
+			twoFactorHref={account.hasTwoFactor === false ? mfaSetupHref(orgUrlSegment) : null}
+			{onWhatsNew}
+			{onFeedback}
+			{onHelp}
+			{onToggleTheme}
+			{isDarkTheme}
+			{actions}
+		/>
+	{/if}
 	{#if canSearchPeople}
 		<PersonSearchPalette {orgId} {orgUrlSegment} />
 	{/if}

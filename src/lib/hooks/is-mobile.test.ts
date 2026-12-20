@@ -7,5 +7,6 @@ it('gives scripts the same phone rule as the md: and max-md: variants', () => {
 	const [width, shortTouch] = PHONE_QUERY.split(', ');
 
 	expect(css).toContain(`@custom-variant max-md {\n\t@media ${PHONE_QUERY} {`);
+	expect(css).toContain(`@custom-variant short-touch {\n\t@media ${shortTouch} {`);
 	expect(css).toContain(`@custom-variant md {\n\t@media ${width.replace('<', '>=')} and (not ${shortTouch}) {`);
 });

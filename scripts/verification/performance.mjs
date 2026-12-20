@@ -83,10 +83,11 @@ const SCENARIOS = Object.freeze({
 		target: () => document.querySelector('main .personnel-row [data-slot="calendar-day-cell"]')
 	},
 	'training-matrix': {
-		start: 'From a settled Dashboard, choose Training in the sidebar',
+		start: 'From a settled Dashboard, choose Training in the sidebar, or in the tab bar on a phone',
 		setup: '',
 		setupReady: dashboardUsable,
-		// A phone keeps the sidebar in a drawer, which the owner's setup prompt covers. Both are handled before the timed tap.
+		// The owner's setup prompt covers the page, so it is closed before the timed tap. A baseline built without the
+		// phone tab bar keeps the link in a drawer, which is opened first.
 		prepare: async () => {
 			const link = () =>
 				[...document.querySelectorAll('a[href]')].find(

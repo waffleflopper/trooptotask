@@ -19,6 +19,8 @@ covers:
   - src/routes/org/[orgId]/api/user-preferences/**
   - src/features/app-shell/components/AppShell.svelte
   - src/features/app-shell/components/AppShellHeader.svelte
+  - src/features/app-shell/components/Phone*.svelte
+  - src/features/app-shell/components/orgNavigation.ts
   - src/features/app-shell/appShellContext.ts
   - src/features/app-shell/appShellProvider.server.ts
   - src/features/app-shell/appShellRead.server.ts
@@ -39,7 +41,7 @@ fallback:
 
 # App shell and saved preferences
 
-A member reaches authorized screens while optional header content loads separately, sees a sidebar click take effect
+A member reaches authorized screens while optional header content loads separately, sees a navigation click take effect
 before the next page arrives, and their Calendar and Training choices persist for their own user and Organization without resetting a newer selection.
 
 ## Sub-features
@@ -50,16 +52,16 @@ before the next page arrives, and their Calendar and Training choices persist fo
   Organization-switcher reply settle. The Organization layout streams the count with the page, so a cold load sends no
   `app-shell-chrome?part=notification-count` request. A failed count leaves the bell unnumbered and retries when the bell
   opens.
-- `pending-navigation`: a sidebar click marks its target current at once, before the next page commits, and a thin
+- `pending-navigation`: a sidebar or tab click marks its target current at once, before the next page commits, and a thin
   `Loading page` progress bar appears across the top after 150 ms until it does. A navigation that is cancelled or
-  superseded returns the mark to the page that is showing. Collapsed and in the mobile drawer it behaves the same.
-- `optional-chrome`: a failed optional read leaves the screen, the sidebar's account name card and its menu and
-  permitted navigation usable; explicit switcher close/reopen retries without a request loop; a fresh load recovers
+  superseded returns the mark to the page that is showing. It behaves the same collapsed and on the phone tab bar.
+- `optional-chrome`: a failed optional read leaves the screen, the account name card and its menu (More on a phone)
+  and permitted navigation usable; explicit switcher close/reopen retries without a request loop; a fresh load recovers
   other optional reads.
 - `update-notice`: when a new deployment is live, one persistent top-center toast offers `Refresh` and `Later` on every
   page, including sign-in and admin. The next in-app link then loads as a full document, but never past an unsaved-work
   guard.
-- `person-search`: Cmd/Ctrl+K and the `Find a person` header button (icon-only below 640 px) open a palette of the
+- `person-search`: Cmd/Ctrl+K and the `Find a person` header button (icon-only below 768 px) open a palette of the
   viewer's active people in scope. Rank and name words match in any order, selecting one opens their record, and Back
   closes the palette. A member who cannot see Personnel gets neither the button nor the shortcut.
 - `training-preferences`: Group, saved View, matrix mode and Display choices update loaded data immediately;
@@ -78,15 +80,24 @@ before the next page arrives, and their Calendar and Training choices persist fo
   refresh preserve newer local intent.
 - `shell-modals`: leave confirmation and Feedback/What's New visibility reset on scope replacement. What's New is
   per-account, supports manual reopening and still closes when browser storage is unavailable.
-- `mobile-navigation`: Dashboard (including the current URL) and other ordinary navigation close the drawer; Escape closes it
-  and returns focus. Modified new-tab activation preserves the drawer, and collapsed desktop navigation retains its
+- `mobile-navigation`: a phone has no sidebar or drawer. A bottom tab bar named `Main` holds Dashboard, Calendar,
+  Personnel and Training (only the areas the viewer can open) and `More`. `More` is current on any other screen. Its
+  bottom sheet lists the remaining areas and Calendar's sub-items, the unit switcher and `Unit settings`, `Help`,
+  the theme and `Resume setup`, and the account actions. Navigating closes it; Escape or a swipe down closes it and
+  returns focus to `More`; a modified new-tab click on a link leaves it open. Collapsed desktop navigation retains its
   tooltips.
+- `phone-header`: a phone's header is one 56 px bar: a back link (`Back to <parent>`) on every screen below an area
+  root, the screen or record title, then Find a person and Notifications. It shows no breadcrumb, sidebar, theme or
+  Help button.
+- `tablet-rail`: a touch screen from 768 to 1199 px wide starts with the sidebar as the icon rail, in the server HTML
+  too. Toggle Sidebar, the rail edge and Ctrl+B open and close it for as long as the page stays loaded and never write
+  `sidebar:state`. A mouse screen of any width keeps the saved preference.
 - `section-navigation`: Calendar lists `Events & Taskings` and `Duty planner` as always-open sub-items. Each stays
   current on its own routes, including detail pages, and Calendar then reads as their parent. Collapsed to icons, the
-  sub-items hide and the Calendar icon carries the current page.
+  sub-items hide and the Calendar icon carries the current page. On a phone `More` lists them under Areas.
 - `sidebar-preference`: the desktop sidebar's collapsed or expanded state is saved in the year-long `sidebar:state`
-  cookie and read by the Organization layout, so the server-rendered first paint already matches after a reload. The
-  mobile drawer always opens at full width and ignores it.
+  cookie and read by the Organization layout, so the server-rendered first paint already matches after a reload.
+  Phones have no sidebar, and the touch-tablet rail ignores the cookie.
 - `sidebar-slide`: Toggle Sidebar slides the sidebar and the content beside it together in 125 ms. Reduced motion, page
   load and navigation never animate it.
 - `admission`: a nonmember cannot read shell data or save another Organization's preferences; the server derives the
@@ -102,7 +113,8 @@ controls. Training's `Display` menu has `Color every status`, `Only Soldiers nee
 with `Date`, `Check mark` and `Blank`. Calendar's `Display` menu contains Show Status Text and Show Personnel Roles,
 and Show Onboarding when onboarding Personnel exist; when the row folds, `Display` moves into `More Calendar controls` as a submenu. Use the
 sidebar's Switch unit menu and the account name card at its foot, which opens the account menu (Account, What's
-new, Send feedback, Sign out), for scope/session changes.
+new, Send feedback, Sign out), for scope/session changes. On a phone, open `More`: `Switch unit` expands the units in
+place, and Account, What's new, Send feedback and Sign out are rows at its foot.
 
 ## Driving it with verify:app
 
@@ -205,11 +217,14 @@ distinct from ordinary UI or authorization proof.
     switcher, exercise a held A reply through A→B→A using native history, then require the current instance's own
     choices/loading. Separate lower-level tests own precise same-document actor/session replacement where native
     sign-out destroys hooks.
-11. On mobile width, open Toggle Sidebar, select the current Dashboard link and require the drawer to close. Reopen, focus
-    Dashboard and press Escape; require settled closure and focus restoration, then reopen and follow another permitted link.
-    Confirm expanded/mobile links do not leave an invisible tooltip intercepting Escape; collapsed desktop links still
-    show their tooltips. Repeat the shared drawer behavior on an admitted Platform page because it uses the same Sidebar
-    primitive.
+11. At 390x844x3 `mobile,touch` as `manager`, require the `Main` tab bar and no `Toggle Sidebar`. Tap each tab and
+    require `aria-current=page` on it alone and its title in the header. Choose `More`: the button reads expanded and
+    the sheet is titled `More`. Press Escape and require settled closure with focus on `More`; reopen, drag the sheet's
+    grabber down and require the same. `manager` has only the Personnel lane, so require no `Evaluations`,
+    `Events & Taskings` or `Duty planner` in the sheet. As `orgOwner`, choose `Evaluations` there and require the sheet
+    closed, that screen open and `More` current. `Duty planner` chosen there marks `Calendar` instead. Require every
+    tab, More row and the back link to be at least 44 px tall. Admin has its own `Menu` and no Sidebar, so
+    [shared UI](shared-ui.md) covers it.
 12. Open Leave Unit as a nonowner, enter YES and cancel without dispatching. Open it again then replace
     Organization through native history; old confirmation cannot remain armed. Open What's New manually, close and
     reload to check the account's last-seen behavior. Keep auto-open timing after Dashboard readiness and failures of
@@ -217,9 +232,10 @@ distinct from ordinary UI or authorization proof.
     global modal bit is permitted.
 
 13. **App frame, error boundaries and restricted workspaces.** As `manager` on Personnel, capture the frame at 1280x800
-    light and dark and 390x844 light and dark: header breadcrumb (`Current section`), Toggle Sidebar, Toggle theme,
-    Notifications, Switch unit and the account name card (rank and name, or the email, over `Your account`;
-    initials with the name as a tooltip when the sidebar is collapsed), plus the sidebar navigation and Skip to main
+    light and dark and 390x844 light and dark. Desktop holds the header breadcrumb (`Current section`), Toggle
+    Sidebar, Toggle theme, Notifications, Switch unit and the account name card (rank and name, or the email, over
+    `Your account`; initials with the name as a tooltip when the sidebar is collapsed), plus the sidebar navigation.
+    The phone holds the title, Find a person, Notifications and the tab bar. Both hold Skip to main
     content (first Tab stop at both widths, before an announcement banner, visible above the sidebar, which moves focus
     to main). At 390x844 with `seed bulk-501` and `seed communications`, drag Personnel up:
     `document.scrollingElement.scrollTop` grows, the header stays at y=0, and the announcement, first in `main`, scrolls
@@ -227,7 +243,8 @@ distinct from ordinary UI or authorization proof.
     touch, where the phone layout applies too. Scrolled down there, tap each header control and close what it opens:
     `scrollTop` does not change. No content paints over the header, and the page ends where the app shell ends, also on
     the Training and Critical Tasks matrices. Back to a page that has since become shorter shows the header and content, with no blank space after the content once it has loaded. To test insets, set `--safe-top` and `--safe-bottom` on `<html>`, because
-    headless Chromium reports 0 for `env()`. Follow a breadcrumb link and require the parent page. Choose the name card (`<name>, account menu`): it
+    headless Chromium reports 0 for `env()`. Follow a desktop breadcrumb link, then a phone back link, and require the
+    parent page. Choose the name card (`<name>, account menu`): it
     opens the account menu with a header label (rank and name, the email under it when it differs, then
     `Member · <unit>`) and the items Account, What's new, Send feedback and Sign out, plus Turn on two-factor for an
     account without a verified factor ([identity recovery](identity-recovery-security.md) step 8 owns that item). Enter
@@ -237,8 +254,9 @@ distinct from ordinary UI or authorization proof.
     `Account › Profile`; the account nav holds Profile, Sign-in & security, Notifications and Feedback, with Sign out below them. From the
     menu, What's new opens the dialog with its title, keeps focus inside, and Got it closes it with focus returned to
     the card. Send feedback opens its dialog; Tab through Category and Message, and Cancel with focus returned to the
-    card. At 390x844 the account nav becomes tabs with only a Sign out row under them; open Toggle Sidebar and choose
-    the card in the drawer: the menu opens upward inside the viewport, and both dialogs open above the drawer from it.
+    card. At 390x844 the account nav becomes tabs with only a Sign out row under them. Open `More`: its Account section
+    shows the name, the email when it differs and `Member · <unit>`, then the same actions; What's new and Send
+    feedback close the sheet and open their dialogs.
     Then open `/no-such-page` signed in (root `+error`: `404`, the not-found message and Go Home, which links to `/dashboard` and so lands in the last
     Organization; signed out it redirects to sign-in). An unmatched path under an Organization also renders the root `+error`, because SvelteKit
     uses the root boundary when no route matches. The Organization `+error` needs an error thrown by a matched
@@ -249,21 +267,20 @@ distinct from ordinary UI or authorization proof.
     access and the Organization's owners and admins as who can grant it, the sidebar without Personnel, and the frame
     still usable. Follow `Back to <Organization> home`: it opens the Organization Home. Capture each error and restricted screen at
     1280x800 light and 390x844 dark.
-14. **Toast stacking on a phone.** At 390x844 as `manager`, open Toggle Sidebar, choose the name card, then Send
-    feedback in the account menu (the drawer stays open behind the dialog), submit a unique General Feedback message and
-    capture immediately with `$V feedback arm PAGE` armed. The success toast must render above every open layer and stay
-    readable and dismissible. Record the toast's bounding box, and with read-only `evaluate_script` the computed
+14. **Toast stacking on a phone.** At 390x844 as `manager`, open `More`, choose Send feedback (the sheet closes and
+    the dialog opens), submit a unique General Feedback message and capture immediately with `$V feedback arm PAGE`
+    armed. The success toast must render above every open layer, clear the tab bar and stay readable and dismissible. Record the toast's bounding box, and with read-only `evaluate_script` the computed
     `z-index`/`position` of `[data-sonner-toaster]`, `document.body`'s `pointer-events`, and `document.elementFromPoint`
     at the toast's center. Click Close toast natively within about two seconds and read the toast's `data-removed`;
     press Alt+T and read `document.activeElement`. Compare with the same toast at 1280 width from the header Send
-    feedback button, where no drawer is open. Read back the stored row with `$V communications manager`.
-15. **Overlay layering.** What's new and Send feedback open from the account menu inside the drawer, so their dialog
-    must be the top, interactive layer over the open drawer: record `elementFromPoint` at Cancel's centre and close with
-    focus back on the card. Leave unit opens from the Profile page. As a non-owner (`viewer`), load Account → Profile at
+    feedback button. Read back the stored row with `$V communications manager`.
+15. **Overlay layering.** What's new and Send feedback open from More or the account menu, so their dialog must be the
+    top, interactive layer: record `elementFromPoint` at Cancel's centre, close it and require focus back on `More` or
+    the card. Leave unit opens from the Profile page. As a non-owner (`viewer`), load Account → Profile at
     1280x800 and resize to 390x844 without reloading. Choose Leave unit: the Leave Unit dialog must be the top,
     interactive layer. Record `elementFromPoint` at Cancel's centre with read-only `evaluate_script`; a native Cancel
     click must close it and return focus to Leave unit. Then run `$V seed communications` and reload. The announcement
-    banner must draw below the open drawer at 390 and below a dialog's overlay at 1280, including What's New's top edge
+    banner must draw below the More sheet's overlay at 390 and below a dialog's overlay at 1280, including What's New's top edge
     and Close. At 390 it is part of the page, so scroll to the top to reach Dismiss. It must stay above the desktop sidebar at 1280 with the `below-banner` offset, and its Dismiss must be
     reachable when no modal is open. While a modal is open, `body` has `pointer-events: none`, so the banner is never a
     hit target. Judge its paint order from the screenshot. Run `clean-seeds` afterwards.
@@ -275,7 +292,7 @@ distinct from ordinary UI or authorization proof.
     detail page, where `Events & Taskings` stays current. On `calendar/assignments` `Duty planner` is current and the
     breadcrumb ends `Duty planner`. On `calendar` and `calendar/reports` Calendar itself is highlighted. Collapse Toggle
     Sidebar on a Tasking page: the sub-items disappear and the Calendar icon is highlighted, with the tooltip
-    `Calendar`. At 390x844 open Toggle Sidebar: the drawer shows the sub-items with the same current item, and choosing
+    `Calendar`. At 390x844 open `More`: Areas lists the sub-items with the same current item, and choosing
     `Duty planner` closes it. As `calendarView` only `Events & Taskings` appears. With `Events & Taskings` switched off,
     only `Duty planner` appears for `calendarConfigure`.
 17. **Sidebar slide.** As `calendarConfigure` at 1440x900 on `calendar`, start a read-only frame sampler with
@@ -302,7 +319,8 @@ existence; fresh user/Organization suspension admission remains an independent H
 claim direct-provider suspension denial.
 
 For theme work, run the [shared theme and viewport pass](shared-ui.md#theme-and-viewport). Toggle the visible header
-control, reload and verify the same theme through the document attribute, saved browser preference and visible shell.
+control (on a phone, the theme row in `More`), reload and verify the same theme through the document attribute, saved
+browser preference and visible shell.
 System-preference emulation must not replace the explicit choice.
 
 Restore every control before reload or cleanup. Restore original preferences with native controls and verify exact rows.
@@ -314,7 +332,7 @@ Restore every control before reload or cleanup. Restore original preferences wit
     browser Back: Personnel (heading `Personnel`, not the record) returns with no dialog. Open the palette from the
     `Find a person` button, press browser Back and require the dialog gone on the same URL; press Control+K then Escape
     and require the same. Control+Alt+K and Control+Shift+K do nothing. At 390x844 the header shows an icon-only
-    `Find a person` button beside Help, the dialog fits (16 px gutters) with no horizontal scroll, and the same search
+    `Find a person` button beside Notifications, the dialog fits (16 px gutters) with no horizontal scroll, and the same search
     opens a record. Repeat the palette in dark theme. As `scoped`, open the palette: only the in-scope Person (Able)
     is listed, and an authenticated `fetch` of `/org/ORG/api/personnel` returns that one entry with no Baker, Unassigned
     or Organization B Person. `notificationMember` (no Personnel lane) shows no button. Failure and slow-load states are
@@ -326,8 +344,9 @@ Restore every control before reload or cleanup. Restore original preferences wit
     click the sidebar's Dashboard by snapshot UID, wait a second, screenshot, then `release`. Expected: Dashboard is
     current while the URL is still Personnel, the bar appears about 150 ms later as a 2 px line across the top, and both
     settle when Dashboard commits. Repeat, but click Personnel while Dashboard is held: Personnel is current again and
-    the bar goes. Repeat collapsed (Toggle Sidebar) and at 390x844 from the drawer. The drawer preloads Dashboard's data
-    when it opens, so arm the hold before opening it, or the click has nothing to wait for. Native `emulate` network
+    the bar goes. Repeat collapsed (Toggle Sidebar), and at 390x844 from the tab bar, where the sampler reads
+    `[data-phone-tab-bar] a[aria-current=page]`. A link preloads its data when the pointer reaches it, so arm the hold
+    before moving there, or the click has nothing to wait for. Native `emulate` network
     throttling is refused while the worker blocks outside requests, which is why the hold stands in for a slow link.
 20. **Saved filter deleted by someone else.** As `trainingSwitch` on Training, choose the Focus View in
     `Training view filter`. As `trainingConfigure`, delete that view through More's `Manage views`. Reload
@@ -336,6 +355,16 @@ Restore every control before reload or cleanup. Restore original preferences wit
     add a Group in `Manage Groups`, choose it as `trainingSwitch`, delete it as `manager`, then open Training from the
     Dashboard. The filter reads `Group: All`, every row shows and `selectedGroupId` is null. `restart` the worker before
     another recipe needs the seeded view.
+
+21. **Back and titles.** At 390x844x3 `mobile,touch` as `orgOwner` and again at 360x780x3, walk every Organization
+    screen. Each shows one 56 px header with its own title and, below an area root, `Back to <parent>`. Open an Event,
+    a Tasking, a duty roster, a Person and a Person's Critical Tasks: the header names the record once it has loaded.
+    Choose back and require the parent. A long title truncates and the header never scrolls sideways.
+22. **Tablet rail.** As `manager` at 820x1180x2 and 1024x768x2 `mobile,touch`, record `document.cookie`, require the
+    icon rail (`[data-slot=sidebar-container]`, 66 px with its padding) on the first paint after a reload and the content
+    at least 730 px wide at 820. Toggle Sidebar, the rail edge and Control+B each open and close it. Leave it open,
+    follow a link and require it still open. Reload: the rail is back. `sidebar:state` never changes. At 1100x800
+    without `touch` the sidebar follows the cookie as before.
 
 ### Browser bar color
 
@@ -349,7 +378,8 @@ sign-in shell from 1024px), so there the tag follows the theme or page and is no
    transparent, read its nearest painted ancestor. Inside the app both follow the theme. On the public and sign-in
    pages, and on `/admin` at phone size, both are dark.
 2. Read once before hydration (an `initScript` that samples at `DOMContentLoaded`), once after it, and after in-app link
-   navigation from a public page to Dashboard and back. On Dashboard, read again after `Toggle theme`. `/` and
+   navigation from a public page to Dashboard and back. On Dashboard, read again after `Toggle theme` (More's theme row
+   on a phone). `/` and
    `/auth/login` have no theme control, so set `localStorage.theme` with `evaluate_script` and reload.
 3. Reload Dashboard with an `initScript` that makes `Storage.prototype.getItem` and `setItem` throw. The page and the
    tag must agree, and `Toggle theme` must still switch both until the next full load. On `/auth/login`, reload the same
@@ -399,7 +429,7 @@ The dialog lists the newest three published entries and links to the all-updates
 
 Run `$V actor --show-whats-new manager home` to leave that key absent. Take a fresh snapshot and verify the What's New
 dialog appears, close it through its visible control, then reload and verify it stays dismissed. Use What's new in the
-account menu (sidebar name card) to reopen it manually. Compare the saved key only in the owned synthetic browser.
+account menu (sidebar name card, or `More` on a phone) to reopen it manually. Compare the saved key only in the owned synthetic browser.
 
 ## Gotchas
 

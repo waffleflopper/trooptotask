@@ -898,7 +898,7 @@
 			{#if selectedPeople.length > 0}
 				<!-- overflow-clip, not hidden: hidden makes a scroll container and breaks sticky. -->
 				<div
-					class="pointer-events-none sticky bottom-4 z-20 flex justify-center max-md:bottom-[calc(--spacing(4)+var(--safe-bottom))] max-sm:max-md:bottom-[calc(--spacing(3)+var(--safe-bottom))]"
+					class="pointer-events-none sticky bottom-4 z-20 flex justify-center max-md:bottom-[calc(--spacing(4)+var(--safe-bottom)+var(--tab-bar-height))] max-sm:max-md:bottom-[calc(--spacing(3)+var(--safe-bottom)+var(--tab-bar-height))]"
 				>
 					<div class="pointer-events-auto max-w-full">
 						<PersonnelBulkBar

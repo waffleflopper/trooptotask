@@ -7,13 +7,17 @@ import AppShellHeader from './AppShellHeader.svelte';
 import BannerStack from './BannerStack.svelte';
 import type { CapabilityMap } from '$lib/access/memberAccessShape';
 import { createRawSnippet, tick } from 'svelte';
+import { SvelteMap } from 'svelte/reactivity';
 import { resetHistory } from '../personSearchHistory.test-support.svelte';
 import { toastStore } from '$lib/stores/toast.svelte';
+import { PHONE_QUERY } from '$lib/hooks/is-mobile.svelte';
+import { TOUCH_TABLET_QUERY } from '$lib/components/ui/sidebar';
 
 const { pageStore } = vi.hoisted(() => {
 	let current = {
 		url: new URL('https://example.test/org/org-1/personnel'),
-		data: {} as Record<string, unknown>
+		data: {} as Record<string, unknown>,
+		route: { id: '/org/[orgId]/personnel' }
 	};
 
 	return {
@@ -21,10 +25,11 @@ const { pageStore } = vi.hoisted(() => {
 			get page() {
 				return current;
 			},
-			setPath(pathname: string, data: Record<string, unknown> = {}) {
+			setPath(pathname: string, data: Record<string, unknown> = {}, route = '/personnel') {
 				current = {
 					url: new URL(`https://example.test${pathname}`),
-					data
+					data,
+					route: { id: `/org/[orgId]${route}` }
 				};
 			}
 		}
@@ -47,6 +52,10 @@ vi.mock('$app/state', async () => {
 				get data() {
 					return current.data;
 				},
+				get route() {
+					return current.route;
+				},
+				params: {},
 				get state() {
 					return history.page.state;
 				},
@@ -90,6 +99,7 @@ afterEach(() => {
 	resetHistory();
 	navigation.to = null;
 	setWindowSize(1024, 768);
+	document.cookie = 'sidebar:state=; path=/; max-age=0';
 });
 
 beforeEach(() => {
@@ -165,6 +175,37 @@ function setWindowSize(width: number, height: number) {
 		window as unknown as { happyDOM: { setWindowSize(size: { width: number; height: number }): void } }
 	).happyDOM.setWindowSize({ width, height });
 }
+
+// happy-dom cannot evaluate the shell's compound media queries, so each screen says which of them it matches.
+function useScreen(...matching: string[]) {
+	vi.stubGlobal('matchMedia', (query: string) => ({
+		matches: matching.includes(query),
+		addEventListener: vi.fn(),
+		removeEventListener: vi.fn()
+	}));
+}
+
+const usePhone = () => useScreen(PHONE_QUERY);
+
+const twoUnits = async (input: RequestInfo | URL) =>
+	String(input).includes('part=organization-switcher')
+		? notificationResponse({
+				ok: true,
+				organizations: [
+					{ id: 'org-1', name: 'Test Org', role: 'owner' },
+					{ id: 'org-2', name: 'Second Org', role: 'member' }
+				]
+			})
+		: notificationResponse([]);
+
+const everyLane: CapabilityMap = {
+	calendar: 'configure',
+	personnel: 'view',
+	training: 'view',
+	criticalTasks: 'view',
+	onboarding: 'view',
+	ratingScheme: 'view'
+};
 
 describe('announcement placement', () => {
 	it('puts the banner first in the page content, so a phone scrolls it away with the page', () => {
@@ -612,5 +653,176 @@ describe('breadcrumbs on a touch phone', () => {
 		expect(crumbs.map((crumb) => !crumb.classList.contains('pointer-coarse:max-sm:hidden'))).toEqual(
 			labels.map((_, index) => index === labels.length - 1)
 		);
+	});
+});
+
+describe('phone shell', () => {
+	const mainNav = () => screen.getByRole('navigation', { name: 'Main' });
+	const tabNames = () => [...mainNav().querySelectorAll('a, button')].map((tab) => tab.textContent?.trim());
+	const activeTabs = () => [...mainNav().querySelectorAll('[data-active]')].map((tab) => tab.textContent?.trim());
+	const names = (elements: Iterable<Element>) =>
+		[...elements].map((element) => element.textContent?.replace(/\s+/g, ' ').trim() ?? '');
+
+	it('shows a tab for each primary lane the member can view, then More', () => {
+		usePhone();
+		renderHeader();
+
+		expect(tabNames()).toEqual(['Dashboard', 'Calendar', 'Personnel', 'More']);
+		expect(activeTabs()).toEqual(['Personnel']);
+	});
+
+	it('marks More on a page outside the tabbed lanes', () => {
+		usePhone();
+		pageStore.setPath('/org/org-1/evals', {}, '/evals');
+		renderHeader({ capabilityMap: everyLane });
+
+		expect(activeTabs()).toEqual(['More']);
+		expect(screen.queryByRole('link', { name: /^Back to/ })).toBeNull();
+	});
+
+	it('titles a record page by the record and links back to its list', () => {
+		usePhone();
+		pageStore.setPath(
+			'/org/org-1/personnel/able/log',
+			{ breadcrumbLabel: 'Able, Verify' },
+			'/personnel/[personnelSlug]/log'
+		);
+		renderHeader();
+
+		expect(screen.getByRole('link', { name: 'Back to Personnel' })).toHaveAttribute('href', '/org/org-1/personnel');
+		expect(document.querySelector('[data-phone-title]')).toHaveTextContent('Able, Verify');
+		expect(activeTabs()).toEqual(['Personnel']);
+	});
+
+	it('shows the noun until a streamed record names itself', async () => {
+		usePhone();
+		const name = Promise.withResolvers<string>();
+		pageStore.setPath(
+			'/org/org-1/calendar/taskings/t-1',
+			{ breadcrumbLabel: name.promise },
+			'/calendar/taskings/[taskingId]'
+		);
+		renderHeader();
+
+		const title = () => document.querySelector('[data-phone-title]');
+		expect(title()).toHaveTextContent('Tasking');
+		name.resolve('Range detail');
+		await name.promise;
+		await tick();
+		expect(title()).toHaveTextContent('Range detail');
+	});
+
+	it('keeps a record name while it reloads, and drops it when the reload settles without one', async () => {
+		usePhone();
+		const first = Promise.resolve<string | null>('Staff Duty');
+		const load = new SvelteMap([['label', first]]);
+		pageStore.setPath(
+			'/org/org-1/calendar/rosters/r-1',
+			{
+				get breadcrumbLabel() {
+					return load.get('label');
+				}
+			},
+			'/calendar/rosters/[typeId]'
+		);
+		renderHeader();
+
+		const title = () => document.querySelector('[data-phone-title]');
+		await first;
+		await tick();
+		expect(title()).toHaveTextContent('Staff Duty');
+
+		const reload = Promise.withResolvers<string | null>();
+		load.set('label', reload.promise);
+		await tick();
+		expect(title()).toHaveTextContent('Staff Duty');
+
+		reload.resolve(null);
+		await reload.promise;
+		await tick();
+		expect(title()).toHaveTextContent('DA 6');
+	});
+
+	it('leaves Help focus to the More tab, not the hidden header button', () => {
+		usePhone();
+		renderHeader({ onHelp: vi.fn() });
+
+		const triggers = [...document.querySelectorAll('[data-help-trigger]')].map((element) =>
+			element.textContent?.trim()
+		);
+		expect(triggers).toEqual(['More']);
+	});
+
+	it('offers in More and the tabs every entry the sidebar offers', async () => {
+		vi.mocked(fetch).mockImplementation(twoUnits);
+		const props = {
+			userRole: 'owner' as const,
+			capabilityMap: everyLane,
+			account: {
+				email: 'dana@example.test',
+				hasTwoFactor: false,
+				profile: { status: 'loaded' as const, profile: { rank: 'SFC', firstName: 'Dana', lastName: 'Whitaker' } }
+			},
+			onWhatsNew: vi.fn(),
+			onFeedback: vi.fn(),
+			onHelp: vi.fn()
+		};
+		renderHeader(props);
+		const sidebarEntries = names(document.querySelectorAll('[data-slot="sidebar"] a'));
+		await fireEvent.click(screen.getByRole('button', { name: 'Switch unit' }));
+		await screen.findByRole('menuitem', { name: /Second Org/ });
+		sidebarEntries.push(...names(screen.getAllByRole('menuitem')));
+		await fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+		await fireEvent.click(screen.getByRole('button', { name: /account menu$/ }));
+		sidebarEntries.push(...names(await screen.findAllByRole('menuitem')));
+		// The unit rows carry their initials in the drawer's menu; More lists the same units by name and role.
+		const drawer = [...new Set(sidebarEntries)].filter((entry) => !/ Org (owner|member)$/.test(entry));
+		cleanup();
+
+		usePhone();
+		renderHeader(props);
+		expect(document.querySelector('[data-slot="sidebar"]')).toBeNull();
+		await fireEvent.click(screen.getByRole('button', { name: 'More' }));
+		const sheet = await screen.findByRole('dialog', { name: 'More' });
+		await fireEvent.click(screen.getByRole('button', { name: /Switch unit/ }));
+		await screen.findByRole('button', { name: /Second Org/ });
+		const phoneEntries = [...tabNames(), ...names(sheet.querySelectorAll('a, button'))];
+
+		expect(drawer).toContain('Manage Units');
+		expect(phoneEntries).toEqual(expect.arrayContaining(drawer));
+		expect(phoneEntries).toEqual(expect.arrayContaining(['Test Org owner', 'Second Org member', 'Help', 'Dark mode']));
+		expect(sheet).toHaveTextContent('dana@example.test');
+		expect(sheet).toHaveTextContent('Owner · Test Org');
+	});
+});
+
+describe('tablet rail', () => {
+	const sidebar = () => document.querySelector('[data-slot="sidebar"]');
+	const toggle = () => fireEvent.click(document.querySelector('[data-slot="sidebar-trigger"]')!);
+
+	it('starts a touch tablet on the rail and keeps its toggles out of the saved choice', async () => {
+		useScreen(TOUCH_TABLET_QUERY);
+		renderHeader();
+
+		expect(sidebar()).toHaveAttribute('data-state', 'collapsed');
+		expect(sidebar()).toHaveAttribute('data-tablet-rail');
+
+		await toggle();
+		expect(sidebar()).toHaveAttribute('data-state', 'expanded');
+		expect(sidebar()).not.toHaveAttribute('data-tablet-rail');
+
+		await fireEvent.keyDown(window, { key: 'b', ctrlKey: true });
+		expect(sidebar()).toHaveAttribute('data-state', 'collapsed');
+		expect(document.cookie).not.toContain('sidebar:state');
+	});
+
+	it('leaves a mouse window of the same size as it was', async () => {
+		useScreen();
+		renderHeader();
+
+		expect(sidebar()).toHaveAttribute('data-state', 'expanded');
+		await toggle();
+		expect(sidebar()).toHaveAttribute('data-state', 'collapsed');
+		expect(document.cookie).toContain('sidebar:state=false');
 	});
 });

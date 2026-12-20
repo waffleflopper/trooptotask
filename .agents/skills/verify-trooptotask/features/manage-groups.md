@@ -164,8 +164,9 @@ unique new Group names, and return Able, Baker and Unassigned to their seeded Gr
 10. **Sheet and phone.** At 900x900 the dialog fills the viewport (900x900, no horizontal overflow) with the Groups list
     above the selected Group's details. At 390x844 open it from `More Personnel controls`. The selection toolbar keeps
     `Move selected members to` and `Remove from Group` on one line, and nothing overflows. Below 640 px the editor is a
-    bottom sheet: dragging a Group's grip down with `$V pointer touch` reorders it and keeps the sheet open, and a drag
-    down on the header closes it. See [Group tree](#group-tree) step 7 for the tree at 390.
+    bottom sheet: dragging a Group's grip down with `$V pointer touch` reorders it and keeps the sheet open. With a
+    member still checked, a drag down on the header leaves the sheet open and the member checked. Uncheck every member
+    and repeat the drag: the sheet closes. See [Group tree](#group-tree) step 7 for the tree at 390.
 11. **Viewer.** Sign in as `viewer`. Personnel shows no `Manage Groups`. From that page send authenticated
     `GET /org/<orgA>/api/groups`, `PUT .../api/groups/order`, `PUT .../api/groups`, `DELETE .../api/groups` and
     `POST .../api/personnel/group-membership`, each with a well-formed body. Each answers 403; the same membership POST

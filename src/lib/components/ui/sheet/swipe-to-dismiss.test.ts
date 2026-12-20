@@ -4,6 +4,7 @@ import { swipeToDismiss } from './swipe-to-dismiss';
 // Only what the gesture reads from an element, so these run without a DOM.
 class Node {
 	scrollTop = 0;
+	touchAction = 'auto';
 	dataset: Record<string, string> = { state: 'open' };
 	style: Record<string, unknown> & { removeProperty: (name: string) => void } = {
 		removeProperty: (name) => delete this.style[name]
@@ -29,6 +30,7 @@ function drag(from: Node, down: number, across = 0) {
 beforeEach(() => {
 	vi.stubGlobal('Element', Node);
 	vi.stubGlobal('document', { activeElement: null });
+	vi.stubGlobal('getComputedStyle', (element: Node) => element);
 	vi.stubGlobal('requestAnimationFrame', (frame: () => void) => frame());
 	onDismiss.mockReset();
 	sheet = new Node();
@@ -56,6 +58,14 @@ describe('swipeToDismiss', () => {
 		const list = new Node(sheet);
 		list.scrollTop = 30;
 		drag(new Node(list), 160);
+		expect(onDismiss).not.toHaveBeenCalled();
+		expect(sheet.style.translate).toBeUndefined();
+	});
+
+	it('leaves a drag on a reorder grip to the grip', () => {
+		const grip = new Node(sheet);
+		grip.touchAction = 'none';
+		drag(new Node(grip), 160);
 		expect(onDismiss).not.toHaveBeenCalled();
 		expect(sheet.style.translate).toBeUndefined();
 	});

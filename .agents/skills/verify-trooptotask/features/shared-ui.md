@@ -118,7 +118,7 @@ Sign in normally as `manager` and retain its page/Organization IDs. Preserve the
    the draft value through read-only DOM inspection. Keyboard date movement/activation must retain usable grid focus
    until selection closes the popover. Press Escape after selection: the changed draft and dialog stay open. Choose
    `Cancel` and require `Add Person` focused, no remaining modal and no new roster row. Reopen to confirm the canceled
-   draft is absent.
+   draft is absent. Below 640 px the dialog and the ETS picker are bottom sheets.
 5. **Confirmation.** On Able's record choose `More Personnel record` → `Archive`. Require an alertdialog naming Able
    with the retained-history explanation and Cancel/Archive actions. Choose Cancel, require focus restored to the same
    menu button and verify Able remains active with unchanged dates. This cancel probe supplies no archive-mutation or

@@ -135,6 +135,15 @@ describe('AppDialog on a phone', () => {
 		expect(onClose).toHaveBeenCalledOnce();
 	});
 
+	it('keeps focus in the sheet when the backdrop is pressed', () => {
+		renderDialog(true);
+
+		const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+		document.querySelector('[data-slot="sheet-overlay"]')!.dispatchEvent(press);
+
+		expect(press.defaultPrevented).toBe(true);
+	});
+
 	it('ignores a drag while closing is blocked, as it ignores a press outside', async () => {
 		const onClose = renderDialog(true);
 

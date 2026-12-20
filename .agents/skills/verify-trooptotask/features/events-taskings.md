@@ -62,7 +62,7 @@ Features `Events & Taskings` turns the whole feature off.
   cards, `A Group` with its `Group: <path>` tree button and `Unit level`. An Organization-wide operator starts
   on `Unit level`. A Group-scoped operator starts on their Group only when they manage exactly one, and
   `Unit level` is disabled for them. A hint under the cards names who may pick people. `People committed` sets
-  the execution dates and report time in one range picker beside `Suspense`. `OPTIONAL` holds `People` (count and
+  the execution dates and report time in one range picker beside `Suspense` (a bottom sheet with `Done` below 640 px). `OPTIONAL` holds `People` (count and
   qualifications), `Equipment` rows (name, `×`, quantity, `Add item`) and the `Checklist` and `Instructions` adders.
   Equipment and checklist items save after the Tasking, in order. If one fails, the Tasking's detail opens with a
   lasting toast naming each item that did not save.

@@ -5,10 +5,13 @@ export const SWIPE_DISMISS_DISTANCE = 120;
 // A drag down on these edits them, so it never moves the sheet.
 const OWNS_DRAG = 'textarea, canvas, input[type="range"], [contenteditable="true"], [data-no-swipe]';
 
-function isScrolled(from: Element, sheet: Element): boolean {
+// A list scrolled down scrolls back up first, and a control that turns touch scrolling off, such as a
+// reorder grip, is dragged itself.
+function claimsDrag(from: Element, sheet: Element): boolean {
 	for (let element: Element | null = from; element; element = element.parentElement) {
 		if (element.scrollTop > 0) return true;
 		if (element === sheet) break;
+		if (getComputedStyle(element).touchAction === 'none') return true;
 	}
 	return false;
 }
@@ -34,7 +37,7 @@ export function swipeToDismiss(onDismiss: () => void): Attachment<HTMLElement> {
 			const target = event.target;
 			if (event.touches.length !== 1 || !(target instanceof Element)) return;
 			if (target.closest(OWNS_DRAG) || (target === document.activeElement && target.matches('input'))) return;
-			if (isScrolled(target, sheet)) return;
+			if (claimsDrag(target, sheet)) return;
 			start = { x: event.touches[0].clientX, y: event.touches[0].clientY };
 		}
 

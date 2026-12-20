@@ -38,10 +38,18 @@
 	function dismiss() {
 		if (restProps.interactOutsideBehavior !== 'ignore') swipeClose?.click();
 	}
+
+	// As on a dialog's backdrop: pressing outside a bottom sheet must not move focus out of the modal.
+	function keepFocus(event: MouseEvent) {
+		event.preventDefault();
+	}
 </script>
 
 <SheetPortal {...portalProps}>
-	<SheetOverlay class={layer === 'dialog' ? 'z-50' : 'z-sheet'} />
+	<SheetOverlay
+		class={layer === 'dialog' ? 'z-50' : 'z-sheet'}
+		onmousedown={side === 'bottom' ? keepFocus : undefined}
+	/>
 	<SheetPrimitive.Content {...restProps}>
 		{#snippet child({ props })}
 			<div

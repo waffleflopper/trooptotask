@@ -9,15 +9,17 @@
 	const shown = $derived(getOrgPhonePage(page.route.id, orgUrlSegment, page.params.step));
 
 	// A record page names itself in `breadcrumbLabel`, as a promise where the record is still streaming. The last
-	// name is kept by path, so reloading the same record does not flash its noun.
+	// name is kept by path while that promise is pending, so reloading the same record does not flash its noun. A load
+	// that settles without a name, such as a refused one, forgets it.
 	let named = $state<{ path: string; name: string } | null>(null);
 	$effect(() => {
 		if (!shown.record) return;
 		const path = page.url.pathname;
 		let live = true;
-		void Promise.resolve(page.data.breadcrumbLabel).then((name: unknown) => {
-			if (live && typeof name === 'string') named = { path, name };
-		});
+		const settle = (name: unknown) => {
+			if (live) named = typeof name === 'string' ? { path, name } : null;
+		};
+		void Promise.resolve(page.data.breadcrumbLabel).then(settle, () => settle(null));
 		return () => {
 			live = false;
 		};

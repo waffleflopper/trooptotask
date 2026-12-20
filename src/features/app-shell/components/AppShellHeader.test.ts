@@ -7,6 +7,7 @@ import AppShellHeader from './AppShellHeader.svelte';
 import BannerStack from './BannerStack.svelte';
 import type { CapabilityMap } from '$lib/access/memberAccessShape';
 import { createRawSnippet, tick } from 'svelte';
+import { SvelteMap } from 'svelte/reactivity';
 import { resetHistory } from '../personSearchHistory.test-support.svelte';
 import { toastStore } from '$lib/stores/toast.svelte';
 import { PHONE_QUERY } from '$lib/hooks/is-mobile.svelte';
@@ -709,6 +710,37 @@ describe('phone shell', () => {
 		await name.promise;
 		await tick();
 		expect(title()).toHaveTextContent('Range detail');
+	});
+
+	it('keeps a record name while it reloads, and drops it when the reload settles without one', async () => {
+		usePhone();
+		const first = Promise.resolve<string | null>('Staff Duty');
+		const load = new SvelteMap([['label', first]]);
+		pageStore.setPath(
+			'/org/org-1/calendar/rosters/r-1',
+			{
+				get breadcrumbLabel() {
+					return load.get('label');
+				}
+			},
+			'/calendar/rosters/[typeId]'
+		);
+		renderHeader();
+
+		const title = () => document.querySelector('[data-phone-title]');
+		await first;
+		await tick();
+		expect(title()).toHaveTextContent('Staff Duty');
+
+		const reload = Promise.withResolvers<string | null>();
+		load.set('label', reload.promise);
+		await tick();
+		expect(title()).toHaveTextContent('Staff Duty');
+
+		reload.resolve(null);
+		await reload.promise;
+		await tick();
+		expect(title()).toHaveTextContent('DA 6');
 	});
 
 	it('leaves Help focus to the More tab, not the hidden header button', () => {

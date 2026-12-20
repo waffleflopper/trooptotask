@@ -595,3 +595,22 @@ describe('pending navigation', () => {
 		expect(currentLinks()).toEqual(['Personnel']);
 	});
 });
+
+describe('breadcrumbs on a touch phone', () => {
+	it.each([
+		['/org/org-1/whats-new', ["What's new"]],
+		['/org/org-1/personnel', ['Test Org', 'Personnel']],
+		['/org/org-1/settings/general', ['Test Org', 'Unit settings', 'General']]
+	])('keeps only the current page crumb on %s', (path, labels) => {
+		pageStore.setPath(path);
+		renderHeader();
+
+		const crumbs = [...screen.getByRole('navigation', { name: 'Current section' }).querySelectorAll('li')].filter(
+			(crumb) => crumb.textContent?.trim()
+		);
+		expect(crumbs.map((crumb) => crumb.textContent?.trim())).toEqual(labels);
+		expect(crumbs.map((crumb) => !crumb.classList.contains('pointer-coarse:max-sm:hidden'))).toEqual(
+			labels.map((_, index) => index === labels.length - 1)
+		);
+	});
+});

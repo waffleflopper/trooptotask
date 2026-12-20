@@ -72,7 +72,7 @@
 >
 	<div class="flex min-w-0 flex-1 items-center gap-1">
 		{#if selection}
-			<span class="-ml-1 inline-flex w-6 shrink-0">
+			<span class="-ml-1 inline-flex w-6 pointer-coarse:w-7 shrink-0">
 				<SelectionCheckbox
 					checked={selection.state === 'all'}
 					indeterminate={selection.state === 'some'}
@@ -105,7 +105,7 @@
 		<Button
 			type="button"
 			variant="ghost"
-			class={['min-w-0', sub ? (level === 1 ? 'h-4.5' : 'h-3.5') : 'h-8']}
+			class={['min-w-0', sub && (level === 1 ? 'h-4.5' : 'h-3.5')]}
 			onclick={group.toggle}
 			aria-expanded={!group.collapsed}
 			aria-label={`${group.collapsed ? 'Expand' : 'Collapse'} ${group.label}`}

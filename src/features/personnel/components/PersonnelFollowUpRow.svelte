@@ -88,7 +88,7 @@
 		onArchive={archive}
 	>
 		{#snippet display()}
-			<div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3">
+			<div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 pointer-coarse:items-center">
 				<Checkbox
 					class="mt-1"
 					checked={completed}

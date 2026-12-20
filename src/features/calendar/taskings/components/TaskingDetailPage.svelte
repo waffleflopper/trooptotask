@@ -488,7 +488,7 @@
 							}
 							disabled={!canManage || moving.pending || statusMoves.size === 0}
 						>
-							<Select.Trigger class="h-8.5 w-full" aria-label="Status">
+							<Select.Trigger class="w-full" aria-label="Status">
 								<span class="flex items-center gap-2">
 									<span class={['size-2 shrink-0 rounded-full', STATUS_DOT[status.kind]]} aria-hidden="true"></span>
 									<span class="text-sm font-medium">{STATUS_BADGES[status.kind].label}</span>

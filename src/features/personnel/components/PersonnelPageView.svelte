@@ -831,7 +831,7 @@
 						{#snippet headerCell(column)}
 							{#if column.key === 'select'}
 								{@const state = selection.state(shownIds)}
-								<span class="inline-flex h-8 items-center">
+								<span class="inline-flex min-h-8 items-center">
 									<DataTable.SelectionCheckbox
 										checked={state === 'all'}
 										indeterminate={state === 'some'}

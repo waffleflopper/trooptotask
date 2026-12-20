@@ -250,7 +250,7 @@
 			</InputGroup.Root>
 			{#if organizationLevel}
 				<Select.Root type="single" bind:value={groupFilter}>
-					<Select.Trigger class="h-8.5" aria-label="Group">
+					<Select.Trigger aria-label="Group">
 						<span class="text-muted-foreground">Group</span>
 						<span class="font-medium">{groupFilterLabel}</span>
 					</Select.Trigger>
@@ -391,7 +391,7 @@
 					{/if}
 
 					{#if outsideScope > 0}
-						<div class="flex items-start gap-3 rounded-lg border px-3 py-2.5">
+						<div class="flex items-start gap-3 pointer-coarse:items-center rounded-lg border px-3 py-2.5">
 							<Checkbox
 								id="assign-remove-outside"
 								class="mt-0.5"

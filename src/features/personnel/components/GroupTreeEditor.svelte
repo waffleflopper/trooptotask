@@ -204,7 +204,6 @@
 					aria-label={label}
 					placeholder={label}
 					readonly={pending === key}
-					class="h-8"
 					oninput={(event) => {
 						onchange(event.currentTarget.value);
 						if (failure?.key === key) failure = null;

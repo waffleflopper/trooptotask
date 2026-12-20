@@ -208,7 +208,7 @@
 							{@const days = validateDateRange(entry.startDate, entry.endDate).dayCount}
 							<div
 								class={[
-									'mb-2 flex items-center gap-3 rounded-lg border p-2.5 transition-colors last:mb-0',
+									'mb-2 flex items-center gap-3 rounded-lg border p-2.5 transition-colors last:mb-0 pointer-coarse:max-sm:flex-wrap',
 									editingEntry?.id === entry.id ? 'border-ring bg-muted/60' : 'border-border bg-muted/30'
 								]}
 							>
@@ -217,7 +217,9 @@
 								{:else}
 									<Badge variant="outline">Unknown</Badge>
 								{/if}
-								<div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+								<div
+									class="flex min-w-0 flex-1 flex-wrap items-center gap-2 pointer-coarse:max-sm:order-last pointer-coarse:max-sm:basis-full"
+								>
 									<span class="text-sm font-medium">{formatEntryDates(entry)}</span>
 									<span class="text-muted-foreground text-sm">({days} {days === 1 ? 'day' : 'days'})</span>
 									{#if entry.note}
@@ -225,26 +227,28 @@
 									{/if}
 								</div>
 								{#if !entry.id.startsWith('temp-')}
-									<Button
-										variant="outline"
-										size="icon-sm"
-										onclick={() => startEdit(entry)}
-										title="Edit"
-										aria-label="Edit status"
-										disabled={saving || uncertain}
-									>
-										<PencilIcon />
-									</Button>
-									<Button
-										variant="destructive"
-										size="icon-sm"
-										onclick={() => (removeEntry = entry)}
-										title="Remove"
-										aria-label="Remove status"
-										disabled={saving || uncertain}
-									>
-										<Trash2Icon />
-									</Button>
+									<div class="flex gap-3 max-sm:ml-auto">
+										<Button
+											variant="outline"
+											size="icon-sm"
+											onclick={() => startEdit(entry)}
+											title="Edit"
+											aria-label="Edit status"
+											disabled={saving || uncertain}
+										>
+											<PencilIcon />
+										</Button>
+										<Button
+											variant="destructive"
+											size="icon-sm"
+											onclick={() => (removeEntry = entry)}
+											title="Remove"
+											aria-label="Remove status"
+											disabled={saving || uncertain}
+										>
+											<Trash2Icon />
+										</Button>
+									</div>
 								{/if}
 							</div>
 						{/each}

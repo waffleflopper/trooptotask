@@ -40,7 +40,7 @@
 	{#snippet setUp()}
 		<PanelSection title="Onboarding templates">
 			{#if canApplyPack}
-				<label class="flex cursor-pointer gap-2.5 border-b border-border pb-3.5">
+				<label class="flex cursor-pointer gap-2.5 pointer-coarse:items-center border-b border-border pb-3.5">
 					<Checkbox class="mt-0.5" bind:checked={applyPack} />
 					<span class="flex min-w-0 flex-col gap-0.5">
 						<span class="text-sm leading-5 font-semibold">First Week Operations</span>

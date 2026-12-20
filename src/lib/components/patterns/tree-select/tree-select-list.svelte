@@ -159,7 +159,7 @@
 				tabindex="-1"
 				class={cn(
 					'flex cursor-default items-center select-none',
-					touch ? 'h-11 rounded-md px-1' : 'h-8 rounded-sm px-2',
+					touch ? 'h-11 rounded-md px-1' : 'h-8 pointer-coarse:h-11 rounded-sm px-2',
 					'data-active:bg-muted data-active:ring-1 data-active:ring-border data-active:ring-inset',
 					selected && !multiple && 'bg-border data-active:bg-border',
 					option.disabled && 'text-muted-foreground opacity-60'
@@ -188,7 +188,10 @@
 				<span class="w-(--indent) shrink-0" style:--indent="{indent(option.depth)}px"></span>
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
 				<span
-					class={cn('flex shrink-0 items-center justify-center text-muted-foreground', touch ? 'h-11 w-10' : 'h-8 w-4')}
+					class={cn(
+						'flex shrink-0 items-center justify-center text-muted-foreground',
+						touch ? 'h-11 w-10' : 'h-8 w-4 pointer-coarse:h-11 pointer-coarse:w-10'
+					)}
 					onclick={(event) => {
 						if (!row.hasChildren || query) return;
 						event.stopPropagation();

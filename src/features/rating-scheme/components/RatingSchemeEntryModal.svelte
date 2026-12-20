@@ -464,7 +464,7 @@
 							value={draft.reportType}
 							onValueChange={(value) => handleReportTypeValueChange(value as string)}
 						>
-							<Select.Trigger id="report-type" class="h-9 w-full">
+							<Select.Trigger id="report-type" class="w-full">
 								{draft.reportType ? `${draft.reportType} · ${view.reportTypeLabel}` : view.reportTypeLabel}
 							</Select.Trigger>
 							<Select.Content>

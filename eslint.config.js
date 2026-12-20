@@ -9,6 +9,7 @@ import comments from '@eslint-community/eslint-plugin-eslint-comments/configs';
 import unsavedWork from './scripts/eslint/unsaved-work.mjs';
 import requireSettledEnhance from './scripts/eslint/require-settled-enhance.mjs';
 import requireMarkupDisableDescription from './scripts/eslint/require-markup-disable-description.mjs';
+import requireTouchTextSize from './scripts/eslint/require-touch-text-size.mjs';
 
 // The package root evaluates all ~7,300 icons, which costs every test file that reaches it about two seconds.
 const iconImports = [
@@ -190,7 +191,8 @@ const local = {
 	rules: {
 		'unsaved-work': unsavedWork,
 		'require-settled-enhance': requireSettledEnhance,
-		'require-markup-disable-description': requireMarkupDisableDescription
+		'require-markup-disable-description': requireMarkupDisableDescription,
+		'require-touch-text-size': requireTouchTextSize
 	}
 };
 
@@ -230,6 +232,11 @@ export default ts.config(
 		ignores: ['src/**/*.test-support.svelte', 'src/**/test-support/**'],
 		plugins: { local },
 		rules: { 'local/require-settled-enhance': 'error' }
+	},
+	{
+		files: ['src/**/*.svelte'],
+		ignores: ['src/**/*.test-support.svelte', 'src/**/test-support/**'],
+		rules: { 'local/require-touch-text-size': 'error' }
 	},
 	{
 		files: ['**/*.svelte.ts', '**/*.svelte.js'],

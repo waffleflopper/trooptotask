@@ -392,7 +392,6 @@
 				<Button
 					bind:ref={customRankButton}
 					variant="outline"
-					class="h-8"
 					disabled={namesEditor?.kind === 'new'}
 					onclick={openNewRank}
 				>

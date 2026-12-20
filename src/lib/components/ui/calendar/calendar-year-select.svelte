@@ -19,7 +19,7 @@
 >
 	<CalendarPrimitive.YearSelect
 		bind:ref
-		class="dark:bg-popover dark:text-popover-foreground absolute inset-0 opacity-0"
+		class="dark:bg-popover dark:text-popover-foreground absolute inset-0 opacity-0 pointer-coarse:text-base"
 		{...restProps}
 	>
 		{#snippet child({ props, yearItems, selectedYearItem })}

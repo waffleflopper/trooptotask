@@ -57,7 +57,7 @@
 		void list.draft.submit();
 	}}
 >
-	<InputGroup.Root class="h-11">
+	<InputGroup.Root class="h-11 pointer-coarse:max-sm:h-auto pointer-coarse:max-sm:flex-wrap">
 		<InputGroup.Addon><PlusIcon aria-hidden="true" /></InputGroup.Addon>
 		<InputGroup.Input
 			bind:ref={titleInput}
@@ -68,12 +68,13 @@
 			placeholder="Add a follow-up…"
 			enterkeyhint="done"
 		/>
-		<InputGroup.Addon align="inline-end">
+		<InputGroup.Addon align="inline-end" class="pointer-coarse:max-sm:w-full pointer-coarse:max-sm:justify-end">
 			<DatePicker
 				allowDeselect
 				bind:value={list.draft.fields.dueDate}
 				aria-label="Follow-up due date"
 				placeholder="Due date"
+				class="pointer-coarse:w-auto"
 			/>
 			<InputGroup.Button type="submit" variant="outline" size="sm" disabled={list.draft.saving}>Add</InputGroup.Button>
 		</InputGroup.Addon>

@@ -66,11 +66,11 @@
 </script>
 
 <div
-	class="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 @3xl/data-table:flex-nowrap"
+	class="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1"
 	data-roster-group={group.key}
 	data-band-level={level}
 >
-	<div class="flex min-w-0 flex-1 items-center gap-1">
+	<div class="flex min-w-0 flex-1 items-center gap-1 @3xl/data-table:flex-auto">
 		{#if selection}
 			<span class="-ml-1 inline-flex w-6 pointer-coarse:w-7 shrink-0">
 				<SelectionCheckbox
@@ -105,7 +105,7 @@
 		<Button
 			type="button"
 			variant="ghost"
-			class={['min-w-0', sub && (level === 1 ? 'h-4.5' : 'h-3.5')]}
+			class={['min-w-0 shrink', sub && (level === 1 ? 'h-4.5' : 'h-3.5')]}
 			onclick={group.toggle}
 			aria-expanded={!group.collapsed}
 			aria-label={`${group.collapsed ? 'Expand' : 'Collapse'} ${group.label}`}
@@ -118,7 +118,8 @@
 				class={[
 					'truncate font-heading uppercase',
 					sub ? 'text-sm leading-5 font-semibold tracking-wide' : 'text-xl leading-6 font-bold'
-				]}>{name}</span
+				]}
+				title={name}>{name}</span
 			>
 		</Button>
 		<span class="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
@@ -127,86 +128,88 @@
 		</span>
 	</div>
 
-	<div
-		class="flex shrink-0 items-center gap-3 @max-3xl/data-table:order-last @max-3xl/data-table:w-full @max-3xl/data-table:shrink @max-3xl/data-table:flex-wrap @max-3xl/data-table:pl-1.5"
-	>
+	<div class="flex shrink-0 items-center gap-3 @3xl/data-table:ml-auto @max-3xl/data-table:contents">
 		<div
-			class={['flex min-w-0 items-center gap-2.5 @3xl/data-table:w-60 @3xl/data-table:shrink-0', sub ? 'h-4' : 'h-5']}
+			class="flex shrink-0 items-center gap-3 @max-3xl/data-table:order-last @max-3xl/data-table:w-full @max-3xl/data-table:shrink @max-3xl/data-table:flex-wrap @max-3xl/data-table:pl-1.5"
 		>
-			{#if summary.kind === 'pending'}
-				<Skeleton class="h-1.5 w-20 shrink-0 @3xl/data-table:w-30" />
-				<Skeleton class="h-3.5 w-24" />
-			{:else if presence}
-				<ProportionBar
-					label="Strength today"
-					{segments}
-					size={sub ? 'compact' : 'default'}
-					class="w-20 @3xl/data-table:w-30"
-				/>
-				<span class={['truncate', sub ? 'text-xs text-muted-foreground' : 'text-sm leading-4.5']}
-					>{presence.present} of {presence.statusRead} present</span
-				>
-			{/if}
-		</div>
-		<div
-			class="flex h-5 shrink-0 items-center font-mono text-xs whitespace-nowrap @3xl/data-table:w-[calc(min(22rem,35cqw)-2rem)]"
-		>
-			{#if unassigned && ctx.canManageGroups}
-				<button
-					type="button"
-					class="rounded-xs underline underline-offset-2 hover:text-accent-text focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-					onclick={() => ctx.openGroupEditor(null)}>Assign a Group</button
-				>
-			{:else if summary.kind === 'pending'}
-				<Skeleton class="h-3 w-24" />
-			{:else if attention}
-				{#if attention.people === 0}
-					<span class="text-muted-foreground"
-						><span aria-hidden="true">—</span><span class="sr-only">None need attention</span></span
-					>
-				{:else}
-					<span
-						data-tone={attention.worst === 'red' ? 'danger' : 'warning'}
-						class={attention.worst === 'red' ? 'text-danger-foreground' : 'text-warning-foreground'}
-						>{attention.people} {attention.people === 1 ? 'needs' : 'need'} attention</span
+			<div
+				class={['flex min-w-0 items-center gap-2.5 @3xl/data-table:w-60 @3xl/data-table:shrink-0', sub ? 'h-4' : 'h-5']}
+			>
+				{#if summary.kind === 'pending'}
+					<Skeleton class="h-1.5 w-20 shrink-0 @3xl/data-table:w-30" />
+					<Skeleton class="h-3.5 w-24" />
+				{:else if presence}
+					<ProportionBar
+						label="Strength today"
+						{segments}
+						size={sub ? 'compact' : 'default'}
+						class="w-20 @3xl/data-table:w-30"
+					/>
+					<span class={['truncate', sub ? 'text-xs text-muted-foreground' : 'text-sm leading-4.5']}
+						>{presence.present} of {presence.statusRead} present</span
 					>
 				{/if}
+			</div>
+			<div
+				class="flex h-5 shrink-0 items-center font-mono text-xs whitespace-nowrap @3xl/data-table:w-[calc(min(22rem,35cqw)-2rem)]"
+			>
+				{#if unassigned && ctx.canManageGroups}
+					<button
+						type="button"
+						class="rounded-xs underline underline-offset-2 hover:text-accent-text focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+						onclick={() => ctx.openGroupEditor(null)}>Assign a Group</button
+					>
+				{:else if summary.kind === 'pending'}
+					<Skeleton class="h-3 w-24" />
+				{:else if attention}
+					{#if attention.people === 0}
+						<span class="text-muted-foreground"
+							><span aria-hidden="true">—</span><span class="sr-only">None need attention</span></span
+						>
+					{:else}
+						<span
+							data-tone={attention.worst === 'red' ? 'danger' : 'warning'}
+							class={attention.worst === 'red' ? 'text-danger-foreground' : 'text-warning-foreground'}
+							>{attention.people} {attention.people === 1 ? 'needs' : 'need'} attention</span
+						>
+					{/if}
+				{/if}
+			</div>
+		</div>
+
+		<div class="flex shrink-0 justify-end @max-3xl/data-table:order-2 @3xl/data-table:w-28">
+			{#if hasMenu}
+				<DropdownMenu.Root>
+					<DropdownMenu.Trigger>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								class="shrink-0"
+								aria-label="Group actions for {group.label}"
+							>
+								<EllipsisIcon aria-hidden="true" />
+							</Button>
+						{/snippet}
+					</DropdownMenu.Trigger>
+					<DropdownMenu.Content align="end">
+						{#if canEditGroup}
+							<DropdownMenu.Item onSelect={() => ctx.openGroupEditor(groupId)}>Rename</DropdownMenu.Item>
+							<DropdownMenu.Item onSelect={() => ctx.openGroupEditor(groupId)}>Add people</DropdownMenu.Item>
+						{/if}
+						{#if onNoteToEveryone}
+							<DropdownMenu.Item onSelect={onNoteToEveryone}>Note to everyone in the Group</DropdownMenu.Item>
+						{/if}
+						{#if onTogglePin && !sub}
+							<DropdownMenu.Item onSelect={() => onTogglePin(group.key)}>
+								{pinned ? 'Unpin' : 'Pin'}
+							</DropdownMenu.Item>
+						{/if}
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
 			{/if}
 		</div>
-	</div>
-
-	<div class="flex shrink-0 justify-end @max-3xl/data-table:order-2 @3xl/data-table:w-28">
-		{#if hasMenu}
-			<DropdownMenu.Root>
-				<DropdownMenu.Trigger>
-					{#snippet child({ props })}
-						<Button
-							{...props}
-							type="button"
-							variant="ghost"
-							size="icon-sm"
-							class="shrink-0"
-							aria-label="Group actions for {group.label}"
-						>
-							<EllipsisIcon aria-hidden="true" />
-						</Button>
-					{/snippet}
-				</DropdownMenu.Trigger>
-				<DropdownMenu.Content align="end">
-					{#if canEditGroup}
-						<DropdownMenu.Item onSelect={() => ctx.openGroupEditor(groupId)}>Rename</DropdownMenu.Item>
-						<DropdownMenu.Item onSelect={() => ctx.openGroupEditor(groupId)}>Add people</DropdownMenu.Item>
-					{/if}
-					{#if onNoteToEveryone}
-						<DropdownMenu.Item onSelect={onNoteToEveryone}>Note to everyone in the Group</DropdownMenu.Item>
-					{/if}
-					{#if onTogglePin && !sub}
-						<DropdownMenu.Item onSelect={() => onTogglePin(group.key)}>
-							{pinned ? 'Unpin' : 'Pin'}
-						</DropdownMenu.Item>
-					{/if}
-				</DropdownMenu.Content>
-			</DropdownMenu.Root>
-		{/if}
 	</div>
 </div>

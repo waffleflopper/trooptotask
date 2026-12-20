@@ -35,9 +35,17 @@ const SCENARIOS = Object.freeze({
 		start: 'From a fresh Calendar load on the current month, choose Previous month',
 		setup: '/calendar',
 		clearCookies: ['ttt-calendar-anchor-date'],
+		// A phone opens Calendar in Agenda. The chosen view is saved, so only the discarded warm-up switches it.
 		setupReady: (page) => {
 			const main = document.querySelector('main');
-			return !!main?.querySelector('.personnel-row [data-slot="calendar-day-cell"]') && page.settled(main);
+			const month = [...(main?.querySelectorAll('[data-slot="toggle-group-item"]') ?? [])].find(
+				(node) => node.textContent.trim() === 'Month'
+			);
+			if (month?.dataset.state !== 'on') {
+				month?.click();
+				return false;
+			}
+			return !!main.querySelector('.personnel-row [data-slot="calendar-day-cell"]') && page.settled(main);
 		},
 		prepare: () => {
 			const months = Array.from({ length: 12 }, (_, index) =>

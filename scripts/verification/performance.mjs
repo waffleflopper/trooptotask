@@ -35,9 +35,17 @@ const SCENARIOS = Object.freeze({
 		start: 'From a fresh Calendar load on the current month, choose Previous month',
 		setup: '/calendar',
 		clearCookies: ['ttt-calendar-anchor-date'],
+		// A phone opens Calendar in Agenda. The chosen view is saved, so only the discarded warm-up switches it.
 		setupReady: (page) => {
 			const main = document.querySelector('main');
-			return !!main?.querySelector('.personnel-row [data-slot="calendar-day-cell"]') && page.settled(main);
+			const month = [...(main?.querySelectorAll('[data-slot="toggle-group-item"]') ?? [])].find(
+				(node) => node.textContent.trim() === 'Month'
+			);
+			if (month?.dataset.state !== 'on') {
+				month?.click();
+				return false;
+			}
+			return !!main.querySelector('.personnel-row [data-slot="calendar-day-cell"]') && page.settled(main);
 		},
 		prepare: () => {
 			const months = Array.from({ length: 12 }, (_, index) =>
@@ -78,6 +86,28 @@ const SCENARIOS = Object.freeze({
 		start: 'From a settled Dashboard, choose Training in the sidebar',
 		setup: '',
 		setupReady: dashboardUsable,
+		// A phone keeps the sidebar in a drawer, which the owner's setup prompt covers. Both are handled before the timed tap.
+		prepare: async () => {
+			const link = () =>
+				[...document.querySelectorAll('a[href]')].find(
+					(node) => node.textContent.trim() === 'Training' && new URL(node.href).pathname.endsWith('/training')
+				);
+			const prompt = () => document.querySelector('[data-setup-prompt]');
+			const frame = () => new Promise(requestAnimationFrame);
+			prompt()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+			for (let waited = 0; waited < 300 && prompt(); waited++) await frame();
+			if (prompt()) return null;
+			if (link()) return {};
+			document.querySelector('[data-slot="sidebar-trigger"]')?.click();
+			let restedAt = null;
+			for (let waited = 0; waited < 120; waited++) {
+				await frame();
+				const left = link()?.getBoundingClientRect().left;
+				if (left >= 0 && left === restedAt) return {};
+				restedAt = left;
+			}
+			return null;
+		},
 		trigger: () =>
 			[...document.querySelectorAll('a[href]')].find(
 				(node) => node.textContent.trim() === 'Training' && new URL(node.href).pathname.endsWith('/training')

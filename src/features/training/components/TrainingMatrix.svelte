@@ -33,6 +33,7 @@
 	import { formatReadinessBandPercent, readinessBandTone } from '$lib/components/patterns/readiness-band/index.js';
 	import type { ColumnDef, GroupDef } from '$lib/components/ui/data-table';
 	import { useDataTable } from '$lib/components/ui/data-table';
+	import { pageFirst } from '$lib/components/ui/virtual-list';
 	import ClipboardCheckIcon from '@lucide/svelte/icons/clipboard-check';
 	import { Button } from '$lib/components/ui/button';
 	import TrainingCellPopover from './TrainingCellPopover.svelte';
@@ -535,7 +536,8 @@
 
 		<OperationalMatrix.Viewport
 			ariaLabel="Training matrix viewport"
-			class="h-full min-h-0"
+			class="h-full min-h-0 max-md:fill-below-header max-md:data-page-first:overflow-y-hidden"
+			{@attach pageFirst}
 			virtualized
 			onViewportHeightChange={(height) => (measuredViewportHeight = height)}
 			onscroll={(event) => (scrollTop = event.currentTarget.scrollTop)}

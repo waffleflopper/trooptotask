@@ -13,6 +13,7 @@
 	import { buildVirtualRowLayout, getVisibleVirtualRows } from '$features/calendar/utils/virtualRows';
 	import { CalendarDayCell, dayTone } from '$lib/components/ui/calendar-grid';
 	import { untrack } from 'svelte';
+	import { pageFirst } from '$lib/components/ui/virtual-list';
 	import { scrollLeftToRevealColumn } from '$features/calendar/utils/revealColumn';
 
 	const MIN_DAY_PX = 10;
@@ -195,10 +196,15 @@
 </script>
 
 <div
-	class="flex flex-1 flex-col overflow-hidden rounded-lg border bg-card text-card-foreground [--calendar-personnel-column-width:calc(var(--spacing)*40)] max-sm:[--calendar-personnel-column-width:calc(var(--spacing)*30)]"
+	class="flex flex-1 flex-col overflow-hidden max-md:fill-below-header max-md:order-1 max-md:flex-none rounded-lg border bg-card text-card-foreground [--calendar-personnel-column-width:calc(var(--spacing)*40)] max-sm:[--calendar-personnel-column-width:calc(var(--spacing)*30)]"
 	style:--dates-count={days.length}
 >
-	<div class="flex-1 overflow-auto bg-card" bind:this={scrollAreaEl} onscroll={handleScroll}>
+	<div
+		class="flex-1 overflow-auto bg-card max-md:data-page-first:overflow-y-hidden"
+		bind:this={scrollAreaEl}
+		onscroll={handleScroll}
+		{@attach pageFirst}
+	>
 		<div
 			class="flex min-w-[calc(var(--calendar-personnel-column-width)+10px*var(--dates-count))] flex-col [--long-range-columns:var(--calendar-personnel-column-width)_repeat(var(--dates-count),minmax(10px,1fr))]"
 		>

@@ -143,11 +143,11 @@ describes.
 it has no threshold and never gates a change. Each scenario names its start action, the usable content it waits for and
 a read-only click that confirms the page responds.
 
-| Scenario          | Start action                                                | Usable when                                                               | Readiness click                          |
-| ----------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------- |
-| `dashboard`       | Open the Dashboard as a new document from `about:blank`     | The eyebrow shows the Personnel count and no band is busy or loading      | Quick add `Status` opens its dialog      |
-| `calendar-month`  | `Previous month` from a fresh Calendar on the current month | The previous month's title and day cells show, with no range read loading | A Person's day cell opens its dialog     |
-| `training-matrix` | `Training` in the sidebar from a settled Dashboard          | Person rows show and no region is busy or loading                         | A Person's name opens their record sheet |
+| Scenario          | Start action                                                                                         | Usable when                                                               | Readiness click                          |
+| ----------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------- |
+| `dashboard`       | Open the Dashboard as a new document from `about:blank`                                              | The eyebrow shows the Personnel count and no band is busy or loading      | Quick add `Status` opens its dialog      |
+| `calendar-month`  | `Previous month` from a fresh Calendar on the current month, in Month view                           | The previous month's title and day cells show, with no range read loading | A Person's day cell opens its dialog     |
+| `training-matrix` | `Training` in the sidebar from a settled Dashboard (on a phone, in its drawer, opened before timing) | Person rows show and no region is busy or loading                         | A Person's name opens their record sheet |
 
 ```bash
 npm run --silent verify:app -- performance dashboard --samples 8 --worker "$WORKER"

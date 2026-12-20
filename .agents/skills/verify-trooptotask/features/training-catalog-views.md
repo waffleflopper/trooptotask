@@ -72,6 +72,9 @@ definitions.
   Organization catalog, even when a Group-scoped actor has the Training configure capability; the latter keeps the
   Import link for authorized records. A foreign Organization's catalog is private.
 
+- `matrix-phone-scroll`: on a phone, swipes scroll the Training title and controls away first. The matrix then fills the
+  screen under the app header and scrolls by itself, with its column header and Person column stuck (step 11).
+
 ## How to get to it (user POV)
 
 Choose `Training` in the Organization navigation. The `Training controls` toolbar holds the `A–Z` and `Groups` toggle,
@@ -322,6 +325,13 @@ ago` and `40d left`.
     state shows. A member invited with the `Operator` preset sees the empty state without the panel or the `New type`
     button, and its `GET` and `POST` to `/api/training-types/suggestions` answer 403. Capture 1280 px and 390 px (3 rows
     and `Show 5 more` at 390).
+
+11. **Phone page-first scroll:** As `orgOwner` with `$V seed bulk-501`, `emulate` `390x844x3,mobile,touch` and open
+    Training. Swipe with `$V pointer touch` as in Calendar's
+    [phone page-first step](calendar-navigation.md#driving-it-with-verifyapp). The page moves while the
+    `Training matrix viewport` stays at `scrollTop` 0, ends with the matrix's top at the app header's bottom edge, and
+    then the matrix scrolls. Swipe back down and the matrix returns to 0 before the page moves. Repeat at 844x390. Search
+    for one Person and check that the single row is reachable.
 
 Use `tool evaluate_script` on the signed-in page for endpoint probes. Substitute the fixture IDs and a unique marker:
 

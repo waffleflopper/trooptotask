@@ -336,7 +336,7 @@
 	bind:this={pageRoot}
 	class="flex h-full min-h-0 flex-col overflow-y-auto bg-background max-md:h-auto max-md:overflow-visible"
 >
-	<div class="flex min-h-full flex-1 flex-col gap-4 px-6 pt-4 pb-5 max-sm:p-3">
+	<div class="flex min-h-full flex-1 flex-col gap-4 px-6 pt-4 pb-5 max-md:pb-0 max-sm:p-3">
 		<TrainingPageHeader summary={readinessSummary} />
 
 		<WorkspaceToolbar ariaLabel="Training controls" items={toolbarItems} search={toolbarSearch} />
@@ -392,7 +392,7 @@
 				</Empty.Header>
 			</Empty.Root>
 		{:else}
-			<div class="max-md:fill-below-header min-h-112 flex-1 max-md:flex-none" data-testid="training-matrix">
+			<div class="min-h-112 flex-1 max-md:min-h-0 max-md:flex-none" data-testid="training-matrix">
 				<TrainingMatrix
 					personnel={ctx.filteredPersonnel}
 					trainingTypes={filteredTypes}

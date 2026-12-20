@@ -20,6 +20,7 @@
 	import { buildVirtualRowLayout, getVisibleVirtualRows } from '$features/calendar/utils/virtualRows';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { untrack } from 'svelte';
+	import { pageFirst } from '$lib/components/ui/virtual-list';
 	import { scrollLeftToRevealColumn } from '$features/calendar/utils/revealColumn';
 
 	const GROUP_ROW_HEIGHTS = [35, 28, 26];
@@ -385,7 +386,7 @@
 {/snippet}
 
 <div
-	class="calendar flex flex-1 flex-col overflow-hidden rounded-lg border bg-card text-card-foreground [--calendar-cell-width:calc(var(--spacing)*7.5)] [--calendar-personnel-column-width:calc(var(--spacing)*40)] max-sm:[--calendar-cell-width:calc(var(--spacing)*8)] max-sm:[--calendar-personnel-column-width:calc(var(--spacing)*30)]"
+	class="calendar flex flex-1 flex-col overflow-hidden max-md:fill-below-header max-md:order-1 max-md:flex-none rounded-lg border bg-card text-card-foreground [--calendar-cell-width:calc(var(--spacing)*7.5)] [--calendar-personnel-column-width:calc(var(--spacing)*40)] max-sm:[--calendar-cell-width:calc(var(--spacing)*8)] max-sm:[--calendar-personnel-column-width:calc(var(--spacing)*30)]"
 	style:--dates-count={dates.length}
 >
 	<div
@@ -402,7 +403,12 @@
 		{scrollbarWidth}
 	/>
 
-	<div class="calendar-body flex-1 overflow-auto overscroll-contain" bind:this={calendarBodyEl} onscroll={handleScroll}>
+	<div
+		class="calendar-body flex-1 overflow-auto overscroll-contain max-md:overscroll-y-auto max-md:data-page-first:overflow-y-hidden"
+		bind:this={calendarBodyEl}
+		onscroll={handleScroll}
+		{@attach pageFirst}
+	>
 		<div class="calendar-grid flex min-h-full min-w-full flex-col">
 			{#if rosterEmpty}
 				<CalendarRosterEmpty reason={rosterEmpty} class="min-h-52" {personnelHref} {onClearFilters} />

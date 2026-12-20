@@ -22,6 +22,7 @@
 	} from '$features/critical-tasks/utils/ictReadinessSnapshot';
 	import * as Empty from '$lib/components/ui/empty';
 	import * as OperationalMatrix from '$lib/components/ui/operational-matrix';
+	import { pageFirst } from '$lib/components/ui/virtual-list';
 	import CriticalTaskStatusBadge from './CriticalTaskStatusBadge.svelte';
 	import type { Group } from '$features/personnel/contracts';
 	import type { Personnel } from '$features/personnel/contracts';
@@ -366,7 +367,8 @@
 	{:else}
 		<OperationalMatrix.Viewport
 			ariaLabel="Critical Tasks matrix viewport"
-			class="h-full min-h-0"
+			class="h-full min-h-0 max-md:fill-below-header max-md:data-page-first:overflow-y-hidden"
+			{@attach pageFirst}
 			data-testid="critical-tasks-matrix-scroll"
 			virtualized
 			onViewportHeightChange={(height) => (measuredViewportHeight = height)}
@@ -389,7 +391,7 @@
 								title={column.source.title}
 								class="h-52 w-14 min-w-14 max-w-14"
 							>
-								<span class="grid w-40 gap-0.5 text-center">
+								<span class="grid w-40 gap-0.5 text-center max-md:landscape:w-28">
 									<span class="truncate text-xs font-bold leading-none text-foreground">
 										{column.source.taskCode}
 									</span>

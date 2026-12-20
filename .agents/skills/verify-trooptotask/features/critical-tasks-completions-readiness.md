@@ -620,7 +620,8 @@ personnel_ict_completions orgA id <ID>` shows Baker's `personnel_id` on the same
       for those ten turn current without a reload and `network` lists exactly one
       `POST .../personnel-ict-completions/batch` (200). `$V rows personnel_ict_completions orgA` shows ten new rows
       on the ten Soldier IDs with the chosen date and `Simulation`. After a reload they persist and the next dialog
-      opens with `Simulation`. At 390 px the dialog fits without horizontal scroll.
+      opens with `Simulation`. At 390 px the dialog fits without horizontal scroll. Once a task, method, date or
+      Soldier is chosen, Escape, an outside press and a phone swipe leave it open; `Cancel` closes it.
     - _Group filter._ With the task chosen, the dialog has a `Group` select (all-option `All groups`, opening on the
       matrix's group filter). Choose a Group: only its Soldiers are listed and `Select all` ticks only those (the
       legend count and `Record N` are the total ticked). Switch to another Group and back: earlier ticks are kept,

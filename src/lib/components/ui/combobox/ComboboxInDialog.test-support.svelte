@@ -3,7 +3,17 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Combobox from '$lib/components/ui/combobox';
 
-	let { onClose, onSubmit }: { onClose: () => void; onSubmit: (ids: string[]) => void } = $props();
+	let {
+		onClose,
+		onSubmit,
+		closeBlocked = false,
+		onInteractOutside
+	}: {
+		onClose: () => void;
+		onSubmit: (ids: string[]) => void;
+		closeBlocked?: boolean;
+		onInteractOutside?: (event: Event) => void;
+	} = $props();
 	let value = $state<string[]>([]);
 	const items = [
 		{ value: 'able', label: 'SPC Able' },
@@ -11,8 +21,8 @@
 	];
 </script>
 
-<AppDialog.Root {onClose}>
-	<AppDialog.Content>
+<AppDialog.Root {onClose} {closeBlocked}>
+	<AppDialog.Content {onInteractOutside}>
 		<AppDialog.Header><AppDialog.Title>Start onboarding</AppDialog.Title></AppDialog.Header>
 		<AppDialog.Body>
 			<Combobox.Root {items} multiple bind:value label="Members" autoHighlight>

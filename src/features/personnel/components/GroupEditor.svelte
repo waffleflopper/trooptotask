@@ -205,9 +205,10 @@
 	}
 </script>
 
-<AppDialog.Root open {busy} closeBlocked={treeDirty} {onClose}>
+<AppDialog.Root open {busy} closeBlocked={treeDirty || checkedMembers.length > 0} {onClose}>
 	<AppDialog.Content
 		size="wide"
+		narrow="sheet"
 		insetsBelowLg
 		class="h-dvh max-h-dvh max-w-none grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-none lg:h-[min(41rem,calc(100dvh-4rem))] lg:max-w-250"
 	>
@@ -219,7 +220,7 @@
 			</AppDialog.Description>
 		</AppDialog.Header>
 
-		<div class="grid min-h-0 overflow-y-auto lg:grid-cols-[22rem_minmax(0,1fr)] lg:overflow-hidden">
+		<div class="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[22rem_minmax(0,1fr)] lg:overflow-hidden">
 			<section aria-label="Groups" class="flex flex-col border-border bg-muted max-lg:border-b lg:min-h-0 lg:border-r">
 				<div class="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
 					<GroupTreeEditor

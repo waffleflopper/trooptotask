@@ -69,6 +69,17 @@
 	let note = $state('');
 	let uncertain = $state(false);
 
+	// The fields as the form last filled them, and who was picked at the last save. Anything else is unsaved input.
+	let opening = $state({ selectedStatusId: '', startDate: '', endDate: '', note: '' });
+	let savedPickedId = $state('');
+	const dirty = $derived(
+		pickedId !== savedPickedId ||
+			selectedStatusId !== opening.selectedStatusId ||
+			startDate !== opening.startDate ||
+			endDate !== opening.endDate ||
+			note !== opening.note
+	);
+
 	const choices = $derived(
 		statusTypes.filter((status) => !status.archivedAt || status.id === editingEntry?.statusTypeId)
 	);
@@ -79,6 +90,7 @@
 		startDate = request.kind === 'create' ? request.startDate : dateStr;
 		endDate = request.kind === 'create' ? request.endDate : dateStr;
 		note = '';
+		opening = { selectedStatusId, startDate, endDate, note };
 	}
 
 	function startEdit(entry: AvailabilityEntry) {
@@ -87,6 +99,7 @@
 		startDate = entry.startDate;
 		endDate = entry.endDate;
 		note = entry.note ?? '';
+		opening = { selectedStatusId, startDate, endDate, note };
 	}
 
 	untrack(() => (request.kind === 'edit' ? startEdit(request.entry) : resetForm()));
@@ -98,7 +111,9 @@
 	}
 
 	$effect(() => {
-		if (!selectedStatusId && choices.length > 0) selectedStatusId = defaultStatusTypeId || choices[0].id;
+		if (!selectedStatusId && choices.length > 0) {
+			selectedStatusId = opening.selectedStatusId = defaultStatusTypeId || choices[0].id;
+		}
 	});
 
 	const dateDisplay = $derived(
@@ -121,7 +136,10 @@
 	function settle(outcome: SaveOutcome, closeWhenSaved: boolean) {
 		if (outcome === 'saved') {
 			if (closeWhenSaved) onClose();
-			else resetForm();
+			else {
+				savedPickedId = pickedId;
+				resetForm();
+			}
 		} else if (outcome === 'unconfirmed' || outcome === 'stale') uncertain = true;
 	}
 
@@ -159,7 +177,7 @@
 	}
 </script>
 
-<AppDialog.Root open busy={saving} {onClose}>
+<AppDialog.Root open busy={saving} closeBlocked={dirty} {onClose}>
 	<AppDialog.Content showCloseButton={!uncertain}>
 		<AppDialog.Header>
 			<AppDialog.Title id="availability-title">Set Personnel Status</AppDialog.Title>

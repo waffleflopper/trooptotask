@@ -5,6 +5,8 @@ import type { RatingSchemeEntryEditorData } from '$features/rating-scheme';
 import type { DashboardScreenModel } from '../../read-model/dashboardScreenModel.svelte';
 import EntryModalTestDouble from './EntryModal.test-support.svelte';
 import UpdateStatusPanel from './UpdateStatusPanel.svelte';
+import QuickAddPersonPicker from '../quick-add/QuickAddPersonPicker.svelte';
+import { pressEscape } from '$lib/test-support/dialogDismissal';
 
 const entry = {
 	id: 'e1',
@@ -143,5 +145,51 @@ describe('UpdateStatusPanel', () => {
 			},
 			{ id: 'e2', ratedPersonId: 'p-patel', evalType: 'NCOER', ratingPeriodEnd: '2027-06-30', workflowStatus: null }
 		]);
+	});
+});
+
+// QuickAddPersonPicker's cases live here because the browser-environment file budget is full.
+describe('Quick add person picker, leaving it', () => {
+	const pickerWith = (dirty: boolean) => {
+		const onClose = vi.fn();
+		const member = { id: 'p-1', rank: 'SPC', firstName: 'Ana', lastName: 'Able', mos: '', clinicRole: '' };
+		render(QuickAddPersonPicker, {
+			props: {
+				title: 'Add status',
+				description: 'Choose who the status is for.',
+				people: [{ ...member, groupId: null, groupName: '' }],
+				dirty,
+				failureMessage: 'Could not continue.',
+				onContinue: vi.fn(),
+				onClose
+			}
+		});
+		return onClose;
+	};
+
+	it('closes on Escape while nothing is chosen', async () => {
+		const onClose = pickerWith(false);
+
+		await pressEscape();
+
+		expect(onClose).toHaveBeenCalledOnce();
+	});
+
+	it('keeps a chosen person through Escape', async () => {
+		const onClose = pickerWith(false);
+		await fireEvent.click(screen.getByRole('button', { name: 'Person' }));
+		await fireEvent.click(await screen.findByRole('option', { name: 'SPC Able, Ana' }));
+
+		await pressEscape();
+
+		expect(onClose).not.toHaveBeenCalled();
+	});
+
+	it('stays open on Escape while its extra fields hold a choice', async () => {
+		const onClose = pickerWith(true);
+
+		await pressEscape();
+
+		expect(onClose).not.toHaveBeenCalled();
 	});
 });

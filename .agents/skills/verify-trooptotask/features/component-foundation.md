@@ -52,6 +52,12 @@ must come from its central component and hold in light and dark themes at narrow
   a repeated submit sends nothing, and a failure leaves the draft editable. A confirmation stays open and busy until its
   action settles. An alert dialog requires an explicit choice. Sheets and popovers close on Escape and outside click and
   restore focus to their trigger.
+- `phone-sheets`: below 640 px, dialogs, Combobox lists, date pickers and Committed dates open as bottom sheets. A sheet
+  closes from its close button or Done, Escape, a press above it and a downward swipe, and focus returns to the trigger;
+  only the top sheet closes. A swipe does whatever a press above the sheet does. A busy or draft sheet ignores the
+  press, Escape and the swipe and keeps focus. A drag that starts in a scrolled list, on a reorder grip or in a textarea
+  or focused input stays with that control. At 640 px and wider, including a sideways phone, they stay centered dialogs
+  and popovers. Select menus stay popups at every width.
 - `menu-keyboard`: a dropdown menu moves focus with ArrowUp/ArrowDown, Home and End and by typeahead, and Escape closes
   it and returns focus to the trigger.
 - `tabs-keyboard`: a tab set has one tab stop (roving `tabindex`), Arrow keys move between tabs and Home/End reach the
@@ -172,7 +178,8 @@ Add `args:[UID]` to read one element. Save each before/action/after read with th
    through each group's `aria-describedby`. As `orgOwner` on `settings/policies`, read the server HTML before hydration
    with a read-only `evaluate_script` that fetches `location.href` and parses the text with `DOMParser`: Training
    readiness goal's `aria-describedby` must resolve to its visible help text there.
-2. **Combobox and Select dismissal (`manager`, `orgOwner`).** In Able's Quick edit, focus Rank and press Enter. Press
+2. **Combobox and Select dismissal (`manager`, `orgOwner`).** In Able's Quick edit, focus Rank and press Enter (below
+   640 px the list is a bottom sheet titled `Rank`). Press
    Escape: the listbox closes, the form stays open, focus returns to Rank and the value is unchanged. Open Group's tree
    picker: at wide width it is a popover; at 390 px it is a bottom sheet titled `Group`, with `Search Groups` and a
    `Close` button. Escape closes only the picker and returns focus to Group without changing its value. At wide width,
@@ -214,9 +221,9 @@ Add `args:[UID]` to read one element. Save each before/action/after read with th
    disables and a `role="status"` region reports progress. An exact re-import is Unchanged and sends no save.
    A dialog that is not busy must also keep focus when its focused control disables: as `onboardingOperate` on
    `onboarding`, open Start Onboarding, choose Able, arm `$V network arm-hold PAGE onboarding` and press Start
-   Onboarding. While held, Start is disabled, focus is on the dialog rather than `body`, there is no `aria-busy`, and
-   Escape closes the dialog. Release, then cancel Able's new packet through its visible Cancel Onboarding confirmation;
-   repeat the held start and close it with Cancel instead. As `calendarConfigure` on `calendar/settings`, open Holidays
+   Onboarding. While held, Start is disabled, focus is on the dialog rather than `body`, there is no `aria-busy`,
+   Escape leaves the dialog open because the chosen member is not saved yet, and Cancel closes it. Release, then cancel
+   Able's new packet through its visible Cancel Onboarding confirmation. As `calendarConfigure` on `calendar/settings`, open Holidays
    & closures → New closure and add a unique one-day closure in a future month. Open its
    `More actions for <name>, <date>` → Edit, change Name, arm `$V network arm-hold PAGE special-days` and press Save
    Changes, then press Enter again. While held, the dialog is busy with focus on it, its fields, Cancel and Save Changes
@@ -303,6 +310,17 @@ Add `args:[UID]` to read one element. Save each before/action/after read with th
     theme and size the page. At narrow width require each popup, sheet and toast within the viewport and its controls
     usable.
 
+12. **Phone sheets (`orgOwner`, 390x844 touch).** Emulate `390x844x3,mobile,touch`. On the dashboard choose Quick add
+    `Status`: `Add status` is a bottom sheet with a grabber. `Person` opens a second sheet titled `Person`; a pick closes
+    it and returns focus to Person. Choose `Continue`, set Start Date and End Date from their sheets and
+    `Save and close`: the toast names the status and both dates. With `$V pointer touch PAGE EXACT_URL FROM TO STEPS`,
+    drag an untouched sheet's header less than 120 px (it snaps back), then more (it closes). Press above a sheet that leaves room
+    there: it closes. Type into Send feedback, then press above it and swipe: it stays open, with focus and the draft
+    kept. In a form sheet scrolled down, drag down: the form scrolls and the sheet stays. In `Add status`
+    choose a Person, then drag the header more than 120 px, press above the sheet and press Escape: it stays with the
+    Person kept and no Close X, and `Cancel` closes it. The page behind never scrolls.
+    At 844x390 the same controls open centered dialogs and popovers.
+
 A save that leaves Able's first and last names unchanged keeps the `verify-able` slug; only a name change regenerates
 it.
 
@@ -310,7 +328,10 @@ it.
 
 The reader's `name` approximates the accessible name; the snapshot's role and name are authoritative. Happy-dom
 component tests do not prove native focus. Happy-dom does not move focus on a mouse press, so only this recipe proves that pressing a dialog's
-backdrop keeps focus in the dialog. Each Personnel save completes a real write; restore Able's MOS to `68W`, compare the
+backdrop keeps focus in the dialog. Chrome's touch adjustment snaps a press just above a full-height sheet onto the
+sheet, so confirm the press landed on `[data-slot=sheet-overlay]` before reading it as an outside press. This browser
+has no on-screen keyboard: overriding `visualViewport.height` and dispatching its `resize` only simulates one, so label
+that result simulated. Each Personnel save completes a real write; restore Able's MOS to `68W`, compare the
 other fields and ignore `updated_at`. Manage Groups also blocks closing while its input holds text, so clear
 the draft before Done. Its duplicate-name check runs before any request, so a duplicate never reaches a `groups` network
 control. Feedback writes a real row; use a unique message and read it back with `$V communications manager`. Critical

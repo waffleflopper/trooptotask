@@ -70,7 +70,8 @@ right pane is headed with the selected Group's path (`2ND PLATOON › 1ST SQUAD`
 Groups only), `Add people to <name>`, and the member table with `Select <rank> <last>, <first>` checkboxes; checked
 members show `Move selected members to` (a tree picker with path labels) and `Remove from Group` on a dark selection bar like the roster's, both labels readable in light and dark. The footer holds
 `Changes save as you go` and `Done`. Every change saves as it is made;
-`Done` only closes. A Group-scoped configurer and a viewer have no `Manage Groups` button or menu item.
+`Done` only closes. While a member is checked, Escape, an outside press and a phone swipe leave the dialog open and the
+close button is hidden; `Done` still closes. A Group-scoped configurer and a viewer have no `Manage Groups` button or menu item.
 
 Seeded Organization A has Alpha (SPC Able, Medic) and Bravo (SPC Baker, NCO), both at `sort_order` 0, plus SPC
 Unassigned (NCO) without a Group. Groups sort by `sort_order`, then name, then ID. A fresh fixture lists Alpha before
@@ -162,8 +163,10 @@ unique new Group names, and return Able, Baker and Unassigned to their seeded Gr
    the editor has no Today column.
 10. **Sheet and phone.** At 900x900 the dialog fills the viewport (900x900, no horizontal overflow) with the Groups list
     above the selected Group's details. At 390x844 open it from `More Personnel controls`. The selection toolbar keeps
-    `Move selected members to` and `Remove from Group` on one line, and nothing overflows. See
-    [Group tree](#group-tree) step 7 for the tree at 390.
+    `Move selected members to` and `Remove from Group` on one line, and nothing overflows. Below 640 px the editor is a
+    bottom sheet: dragging a Group's grip down with `$V pointer touch` reorders it and keeps the sheet open. With a
+    member still checked, a drag down on the header leaves the sheet open and the member checked. Uncheck every member
+    and repeat the drag: the sheet closes. See [Group tree](#group-tree) step 7 for the tree at 390.
 11. **Viewer.** Sign in as `viewer`. Personnel shows no `Manage Groups`. From that page send authenticated
     `GET /org/<orgA>/api/groups`, `PUT .../api/groups/order`, `PUT .../api/groups`, `DELETE .../api/groups` and
     `POST .../api/personnel/group-membership`, each with a well-formed body. Each answers 403; the same membership POST

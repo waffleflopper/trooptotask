@@ -441,14 +441,15 @@ scoped actors retain their baseline grants.
       Organization's active ranks only (`SGT`, `SPC`, `PFC`, `VFY-ACTIVE-A`; the retired rank is absent), MOS and Duty
       role are text inputs, and ETS opens the date picker. Choose Rank `SGT` and `Review changes`:
       `Set Rank for 3 people` lists each name with `SPC → SGT` and nothing is saved yet; `Back` returns with the value
-      kept.
+      kept. With a value chosen, Escape, an outside press and a phone swipe leave the dialog open on both steps, and
+      each step has `Cancel`.
       `Save 3 people` sends one `POST .../api/personnel/field-batch`, toasts `Updated Rank for 3 people`, the rows read
       `SGT` at once and after a reload, `$V rows personnel orgA` shows `rank` `SGT` on all three, and
       `$V rows audit_logs orgA action personnel.updated` holds one row per person with `change.rank`
       `{from: SPC, to: SGT}`. People who already hold the value are not listed or sent: MOS `68W` with Baker on `11B`
       reads `Set MOS for 1 person` and `2 people already have this value.`, saves only Baker (`11B → 68W`) and toasts
       `Updated MOS for 1 person · 2 people skipped`. ETS reads `None → 12 Nov 2026` and stores `ets` `2026-11-12`. Esc
-      closes the dialog without a request. At 390 the dialog stays inside the viewport and the review list scrolls in
+      closes an untouched dialog without a request. At 390 the dialog stays inside the viewport and the review list scrolls in
       its own box. A refused or lost Person keeps the dialog open on `Result` with `Updated`, `No access` or
       `No longer available` beside each name, and selected People the actor cannot edit are counted on the first step
       and left out. More than 500 People go out in batches of 500, and each confirmed batch reaches the roster even if

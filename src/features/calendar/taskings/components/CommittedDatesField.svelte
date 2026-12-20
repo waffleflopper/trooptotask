@@ -6,6 +6,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import * as Popover from '$lib/components/ui/popover';
 	import { RangeCalendar, type DateRange } from '$lib/components/ui/range-calendar';
+	import * as Sheet from '$lib/components/ui/sheet';
 	import { formatDayMonth, formatWeekdayDay } from '$lib/utils/dates';
 
 	interface Props {
@@ -19,6 +20,8 @@
 	let { id, startsOn, endsOn, reportTime, onChange }: Props = $props();
 
 	let open = $state(false);
+	let trigger = $state<HTMLElement | null>(null);
+	const phone = new Sheet.PhoneAtOpen(() => open);
 	const field = getFieldContext();
 	const fieldAria = $derived(field?.controlAria(undefined, undefined) ?? {});
 
@@ -51,8 +54,46 @@
 	}
 </script>
 
+{#snippet calendar(inSheet: boolean)}
+	<RangeCalendar
+		class={inSheet ? '' : 'pointer-coarse:min-h-56 pointer-coarse:overflow-y-auto'}
+		value={range}
+		captionLayout="dropdown"
+		onValueChange={chooseRange}
+	/>
+{/snippet}
+
+{#snippet controls(rowClass: string)}
+	<div class={['flex flex-wrap items-end gap-2 border-t', rowClass]}>
+		<label class="grid gap-1 text-xs font-medium">
+			Report time
+			<Input
+				type="time"
+				class="w-28"
+				disabled={!dates}
+				value={reportTime}
+				oninput={(input) => onChange({ startsOn, endsOn, reportTime: input.currentTarget.value })}
+			/>
+		</label>
+		<span class="flex-1"></span>
+		{#if dates}
+			<Button
+				variant="ghost"
+				size="sm"
+				onclick={() => {
+					onChange({ startsOn: '', endsOn: '', reportTime: '' });
+					open = false;
+				}}
+			>
+				Clear
+			</Button>
+		{/if}
+		<Button size="sm" onclick={() => (open = false)}>Done</Button>
+	</div>
+{/snippet}
+
 <Popover.Root bind:open>
-	<Popover.Trigger {id} {...fieldAria}>
+	<Popover.Trigger bind:ref={trigger} {id} {...fieldAria}>
 		{#snippet child({ props })}
 			<Button {...props} variant="outline" class="w-full justify-start text-left">
 				<CalendarIcon />
@@ -67,41 +108,31 @@
 			</Button>
 		{/snippet}
 	</Popover.Trigger>
-	<Popover.Content
-		class="w-auto overflow-hidden pointer-coarse:max-h-(--bits-popover-content-available-height) pointer-coarse:overflow-y-auto"
-		align="start"
-	>
-		<RangeCalendar
-			class="pointer-coarse:min-h-56 pointer-coarse:overflow-y-auto"
-			value={range}
-			captionLayout="dropdown"
-			onValueChange={chooseRange}
-		/>
-		<div class="flex flex-wrap items-end gap-2 border-t p-2">
-			<label class="grid gap-1 text-xs font-medium">
-				Report time
-				<Input
-					type="time"
-					class="w-28"
-					disabled={!dates}
-					value={reportTime}
-					oninput={(input) => onChange({ startsOn, endsOn, reportTime: input.currentTarget.value })}
-				/>
-			</label>
-			<span class="flex-1"></span>
-			{#if dates}
-				<Button
-					variant="ghost"
-					size="sm"
-					onclick={() => {
-						onChange({ startsOn: '', endsOn: '', reportTime: '' });
-						open = false;
-					}}
-				>
-					Clear
-				</Button>
-			{/if}
-			<Button size="sm" onclick={() => (open = false)}>Done</Button>
-		</div>
-	</Popover.Content>
+	{#if !phone.current}
+		<Popover.Content
+			class="w-auto overflow-hidden pointer-coarse:max-h-(--bits-popover-content-available-height) pointer-coarse:overflow-y-auto"
+			align="start"
+		>
+			{@render calendar(false)}
+			{@render controls('p-2')}
+		</Popover.Content>
+	{/if}
 </Popover.Root>
+
+{#if phone.current}
+	<Sheet.Root bind:open>
+		<Sheet.PickerContent
+			title={Sheet.controlName(trigger, 'Choose dates')}
+			ownsDone
+			onCloseAutoFocus={(event) => {
+				event.preventDefault();
+				trigger?.focus({ preventScroll: true });
+			}}
+		>
+			<div class="flex min-h-0 justify-center overflow-y-auto">
+				{@render calendar(true)}
+			</div>
+			{@render controls('shrink-0 px-4 py-3')}
+		</Sheet.PickerContent>
+	</Sheet.Root>
+{/if}

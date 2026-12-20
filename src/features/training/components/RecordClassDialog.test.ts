@@ -5,6 +5,7 @@ import type { Personnel } from '$features/personnel/contracts';
 import type { RecordClassCandidate, RecordClassGroupFilter, TrainingBatchRecord } from '../contracts';
 import type { TrainingType } from '../training.types';
 import RecordClassDialog from './RecordClassDialog.svelte';
+import { pressBackdrop, pressEscape } from '$lib/test-support/dialogDismissal';
 
 vi.mock('$lib/components/ui/date-picker', async () => ({
 	DatePicker: (await import('$features/calendar/test-support/DatePickerInputStub.svelte')).default
@@ -99,6 +100,32 @@ describe('RecordClassDialog', () => {
 		expect(onSave.mock.calls.map(([records]) => records.map((record) => record.personnelId))).toEqual([
 			['p-okafor', 'p-liang']
 		]);
+	});
+
+	it('closes on Escape while untouched', async () => {
+		const { onClose } = open();
+
+		await pressEscape();
+
+		expect(onClose).toHaveBeenCalledOnce();
+	});
+
+	it.each([
+		['a ticked Soldier', () => fireEvent.click(screen.getByLabelText(/SPC Brooks, Ana/))],
+		[
+			'a changed date',
+			() => fireEvent.input(screen.getByLabelText('Completion date'), { target: { value: '2026-10-20' } })
+		]
+	])('keeps %s through Escape and a backdrop press', async (_name, change) => {
+		const { onClose } = open();
+		await change();
+
+		await pressEscape();
+		await pressBackdrop();
+
+		expect(onClose).not.toHaveBeenCalled();
+		await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+		expect(onClose).toHaveBeenCalledOnce();
 	});
 
 	describe('Group filter', () => {

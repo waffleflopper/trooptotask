@@ -7,7 +7,9 @@ import type {
 	PersonnelDocument,
 	PersonnelDocumentsRead
 } from '../contracts';
+import PersonnelFileUploadDialog from './PersonnelFileUploadDialog.svelte';
 import PersonnelFilesPageView from './PersonnelFilesPageView.svelte';
+import { pressBackdrop, pressEscape } from '$lib/test-support/dialogDismissal';
 
 const navigation = vi.hoisted(() => ({
 	afterNavigate: [] as Array<(navigation: { to: { url: URL } | null }) => void>,
@@ -147,6 +149,50 @@ function dropzoneInput() {
 
 const pdf = () => new File(['%PDF-1.7'], 'da4856-oct.pdf', { type: 'application/pdf' });
 const png = () => new File(['png'], 'range-card.png', { type: 'image/png' });
+
+describe('Add a file dialog, leaving it', () => {
+	const openDialog = (file: File | null) => {
+		const onClose = vi.fn();
+		render(PersonnelFileUploadDialog, {
+			props: {
+				orgId: 'org-1',
+				personnelId: 'person-1',
+				uploaderLabel: 'SSG Miller',
+				initial: { kind: 'counseling', file },
+				onClose,
+				onUploaded: vi.fn()
+			}
+		});
+		return onClose;
+	};
+
+	it('closes on Escape with no file and nothing typed', async () => {
+		const onClose = openDialog(null);
+
+		await pressEscape();
+
+		expect(onClose).toHaveBeenCalledOnce();
+	});
+
+	it.each([
+		['the file it was handed', pdf(), async () => {}],
+		[
+			'a typed title',
+			null,
+			() => fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'October counseling' } })
+		]
+	])('keeps %s through Escape and a backdrop press', async (_name, file, change) => {
+		const onClose = openDialog(file);
+		await change();
+
+		await pressEscape();
+		await pressBackdrop();
+
+		expect(onClose).not.toHaveBeenCalled();
+		await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+		expect(onClose).toHaveBeenCalledOnce();
+	});
+});
 
 describe('Files tab', () => {
 	it('does not open a document after the Person was switched away', async () => {

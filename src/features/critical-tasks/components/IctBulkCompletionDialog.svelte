@@ -52,6 +52,7 @@
 	let taskId = $state('');
 	let completedAt = $state(formatToday());
 	let method = $state<string>(lastValidationMethod());
+	const opening = untrack(() => ({ completedAt, method }));
 	let search = $state('');
 	let groupId = $state(untrack(() => groupFilter?.initial ?? ''));
 	let isSaving = $state(false);
@@ -81,6 +82,9 @@
 	const selected = $derived(candidates.filter((person) => checked.has(person.id)));
 	const allVisibleChecked = $derived(visible.length > 0 && visible.every((person) => checked.has(person.id)));
 	const tooMany = $derived(selected.length > ICT_IMPORT_MAX_RECORDS);
+	const dirty = $derived(
+		selected.length > 0 || taskId !== '' || completedAt !== opening.completedAt || method !== opening.method
+	);
 	const canSave = $derived(
 		selectedTask !== null && completedAt !== '' && method !== '' && selected.length > 0 && !tooMany && !isSaving
 	);
@@ -160,7 +164,7 @@
 	}
 </script>
 
-<AppDialog.Root open busy={isSaving} closeBlocked={selected.length > 0} {onClose}>
+<AppDialog.Root open busy={isSaving} closeBlocked={dirty} {onClose}>
 	<AppDialog.Content class="sm:max-w-xl">
 		<AppDialog.Header>
 			<AppDialog.Title>Record for several Soldiers</AppDialog.Title>

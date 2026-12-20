@@ -103,7 +103,6 @@
 			{/snippet}
 		</Sheet.Trigger>
 		<Sheet.Content side="bottom" layer="dialog" showCloseButton={false} class="max-h-17/20">
-			<div class="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border" aria-hidden="true"></div>
 			<div class="flex shrink-0 items-center justify-between px-4 pt-2 pb-1">
 				<Sheet.Title>{label}</Sheet.Title>
 				<Sheet.Close>

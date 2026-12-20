@@ -5,6 +5,7 @@
 	import { Calendar } from '$lib/components/ui/calendar/index.js';
 	import { getFieldContext } from '$lib/components/ui/field/index.js';
 	import * as Popover from '$lib/components/ui/popover/index.js';
+	import * as Sheet from '$lib/components/ui/sheet';
 	import { cn } from '$lib/utils.js';
 	import type { ClassValue } from 'svelte/elements';
 
@@ -33,6 +34,8 @@
 	}: Props = $props();
 
 	let open = $state(false);
+	let trigger = $state<HTMLElement | null>(null);
+	const phone = new Sheet.PhoneAtOpen(() => open);
 	const field = getFieldContext();
 	const fieldAria = $derived(field?.controlAria(undefined, undefined) ?? {});
 	const calendarValue = $derived(toCalendarValue(value));
@@ -64,8 +67,19 @@
 	}
 </script>
 
+{#snippet calendar(calendarClass: string)}
+	<Calendar
+		type="single"
+		class={calendarClass}
+		value={calendarValue}
+		preventDeselect={!allowDeselect}
+		captionLayout="dropdown"
+		onValueChange={(nextValue) => handleCalendarValueChange(nextValue as DateValue | undefined)}
+	/>
+{/snippet}
+
 <Popover.Root bind:open>
-	<Popover.Trigger {id} {disabled} aria-label={ariaLabel} {...fieldAria}>
+	<Popover.Trigger bind:ref={trigger} {id} {disabled} aria-label={ariaLabel} {...fieldAria}>
 		{#snippet child({ props })}
 			{#if iconOnly}
 				<Button {...props} variant="outline" size="icon-sm" class={className} {disabled}>
@@ -84,16 +98,28 @@
 			{/if}
 		{/snippet}
 	</Popover.Trigger>
-	<Popover.Content
-		class="w-auto overflow-hidden p-0 pointer-coarse:max-h-(--bits-popover-content-available-height) pointer-coarse:overflow-y-auto"
-		align="start"
-	>
-		<Calendar
-			type="single"
-			value={calendarValue}
-			preventDeselect={!allowDeselect}
-			captionLayout="dropdown"
-			onValueChange={(nextValue) => handleCalendarValueChange(nextValue as DateValue | undefined)}
-		/>
-	</Popover.Content>
+	{#if !phone.current}
+		<Popover.Content
+			class="w-auto overflow-hidden p-0 pointer-coarse:max-h-(--bits-popover-content-available-height) pointer-coarse:overflow-y-auto"
+			align="start"
+		>
+			{@render calendar('')}
+		</Popover.Content>
+	{/if}
 </Popover.Root>
+
+{#if phone.current}
+	<Sheet.Root bind:open>
+		<Sheet.PickerContent
+			title={Sheet.controlName(trigger, 'Select date')}
+			onCloseAutoFocus={(event) => {
+				event.preventDefault();
+				trigger?.focus({ preventScroll: true });
+			}}
+		>
+			<div class="flex min-h-0 justify-center overflow-y-auto">
+				{@render calendar('')}
+			</div>
+		</Sheet.PickerContent>
+	</Sheet.Root>
+{/if}

@@ -83,6 +83,7 @@
 		description="Choose the person and the training."
 		{people}
 		ready={(person) => selectedType !== undefined && !isExempt(person, selectedType)}
+		dirty={typeId !== ''}
 		failureMessage="Could not load this person's training records. Try again."
 		onContinue={openRecord}
 		{onClose}

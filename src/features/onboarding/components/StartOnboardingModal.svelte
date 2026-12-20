@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { personFullName } from '$lib/domain/personName';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { Spinner } from '$lib/components/ui/spinner';
 	import { rejectedRequestMessage } from '$lib/stores/core';
@@ -60,6 +60,9 @@
 	let selectedPersonnelIds = $state<string[]>([]);
 	let startDate = $state(formatDate(new Date()));
 	let chosenTemplateId = $state('');
+	// What the date and template were when nothing was waiting to be saved. An empty template is the preselected one.
+	let savedStartDate = $state(untrack(() => startDate));
+	let savedTemplateId = $state('');
 	let showAddPersonModal = $state(false);
 	let saving = $state(false);
 	let saveError = $state('');
@@ -93,6 +96,11 @@
 	});
 
 	const selectionCount = $derived(selectedPersonnelIds.length);
+	const dirty = $derived(
+		selectionCount > 0 ||
+			startDate !== savedStartDate ||
+			templateId !== (savedTemplateId || preselectedTemplateId(templates))
+	);
 	const overLimit = $derived(selectionCount > START_ONBOARDING_BATCH_LIMIT);
 	const canSave = $derived(
 		selectionCount > 0 && !overLimit && !!startDate && !!templateId && hasTemplateSteps && !saving
@@ -129,6 +137,10 @@
 			results = outcomes;
 			const failed = new Set(outcomes.filter((outcome) => outcome.outcome === 'failed').map((o) => o.personnelId));
 			selectedPersonnelIds = selectedPersonnelIds.filter((personnelId) => failed.has(personnelId));
+			if (failed.size === 0) {
+				savedStartDate = startDate;
+				savedTemplateId = templateId;
+			}
 		} catch (failure) {
 			if (active) saveError = rejectedRequestMessage(failure, 'Could not start onboarding. Try again.');
 		} finally {
@@ -142,7 +154,7 @@
 	}
 </script>
 
-<AppDialog.Root open {onClose}>
+<AppDialog.Root open closeBlocked={dirty} {onClose}>
 	<AppDialog.Content>
 		<AppDialog.Header>
 			<AppDialog.Title id="start-onboarding-title">Start Onboarding</AppDialog.Title>

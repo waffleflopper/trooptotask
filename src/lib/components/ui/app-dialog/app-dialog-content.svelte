@@ -30,10 +30,32 @@
 	}: Props = $props();
 
 	const dialog = getAppDialogState();
+	const phone = new Sheet.PhoneAtOpen(() => dialog.open);
+	const fullHeight = $derived(presentation === 'sheet' || narrow === 'sheet' || size === 'fullscreen');
 	const primitiveSize = $derived(size === 'wide' || size === 'fullscreen' ? 'wide' : 'default');
 </script>
 
-{#if presentation === 'sheet'}
+{#if phone.current}
+	<Sheet.Content
+		bind:ref
+		side="bottom"
+		layer={presentation === 'sheet' ? 'sheet' : 'dialog'}
+		aria-busy={dialog.busy || undefined}
+		showCloseButton={showCloseButton && !dialog.closeBlocked}
+		escapeKeydownBehavior={dialog.closeBlocked ? 'ignore' : 'close'}
+		interactOutsideBehavior={dialog.closeBlocked ? 'ignore' : 'close'}
+		restoreScrollDelay={0}
+		class={cn(
+			'gap-0 data-[side=bottom]:max-h-[calc(100dvh-var(--safe-top)-0.5rem)] [&_[data-slot=app-dialog-header]]:pt-3 [&>[data-slot=app-dialog-body]]:flex-1 [&>form>[data-slot=app-dialog-body]]:flex-1',
+			fullHeight && 'data-[side=bottom]:h-[calc(100dvh-var(--safe-top)-0.5rem)]',
+			dialog.tone === 'destructive' && 'border-t-4 border-t-destructive',
+			className
+		)}
+		{...restProps}
+	>
+		{@render children?.()}
+	</Sheet.Content>
+{:else if presentation === 'sheet'}
 	<Sheet.Content
 		bind:ref
 		aria-busy={dialog.busy || undefined}

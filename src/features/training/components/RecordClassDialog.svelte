@@ -31,6 +31,7 @@
 	const checked = new SvelteSet<string>();
 	let groupId = $state(untrack(() => groupFilter?.initial ?? ''));
 	let date = $state(expirationDateOnly ? '' : untrack(() => today));
+	const openingDate = untrack(() => date);
 	let isSaving = $state(false);
 	let saveError = $state<string | null>(null);
 
@@ -67,7 +68,7 @@
 	}
 </script>
 
-<AppDialog.Root busy={isSaving} {onClose}>
+<AppDialog.Root busy={isSaving} closeBlocked={checked.size > 0 || date !== openingDate} {onClose}>
 	<AppDialog.Content>
 		<AppDialog.Header>
 			<AppDialog.Title>Record class</AppDialog.Title>

@@ -7,6 +7,7 @@ import type { AvailabilityEntry, StatusType } from '$features/calendar/contracts
 import type { AvailabilityEditorRequest } from '$features/calendar/contexts/CalendarPageContext.svelte';
 import type { SaveOutcome } from '$lib/stores/core';
 import type { AvailabilityChange } from '$features/calendar/utils/availabilityMutation';
+import { pressBackdrop, pressEscape } from '$lib/test-support/dialogDismissal';
 
 afterEach(() => {
 	cleanup();
@@ -267,5 +268,50 @@ describe('AvailabilityModal — adding a status before choosing who', () => {
 
 		expect(screen.queryByRole('button', { name: 'Update Status' })).toBeNull();
 		expect(onSave).toHaveBeenCalledExactlyOnceWith(createdFor('person-2'));
+	});
+});
+
+describe('AvailabilityModal — leaving it', () => {
+	const pick: AvailabilityEditorRequest = { kind: 'pick', date: '2026-04-07', people: [person] };
+	const choosePerson = async () => {
+		await fireEvent.click(screen.getByRole('button', { name: 'Person' }));
+		await fireEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: 'SGT Smith, Alex' }));
+	};
+
+	it.each([
+		['Escape', pressEscape],
+		['a backdrop press', pressBackdrop]
+	])('closes an untouched form on %s, even when its status catalog arrives late', async (_name, dismiss) => {
+		const { rerender, props, onClose } = renderModal(pick, { statusTypes: [] });
+		await rerender({ ...props, statusTypes });
+
+		await dismiss();
+
+		expect(onClose).toHaveBeenCalledOnce();
+	});
+
+	it('keeps a typed note through Escape and a backdrop press, and still closes on Cancel', async () => {
+		const { onClose } = renderModal(onApril7);
+		await fireEvent.input(screen.getByLabelText('Note'), { target: { value: 'JRTC prep' } });
+
+		await pressEscape();
+		await pressBackdrop();
+
+		expect(onClose).not.toHaveBeenCalled();
+		await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+		expect(onClose).toHaveBeenCalledOnce();
+	});
+
+	it('holds on to a chosen person until their status is saved', async () => {
+		const { onSave, onClose } = renderModal(pick);
+		await choosePerson();
+		await pressEscape();
+		expect(onClose).not.toHaveBeenCalled();
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Add Status' }));
+		expect(onSave).toHaveBeenCalledOnce();
+		await pressEscape();
+
+		expect(onClose).toHaveBeenCalledOnce();
 	});
 });

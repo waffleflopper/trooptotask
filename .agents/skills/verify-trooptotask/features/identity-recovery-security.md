@@ -88,7 +88,8 @@ Sign-in & security, Notifications and Feedback. Old `/account`, `/account/profil
 section of the member's first Organization, keeping the query string. An account with no Organization stays on
 `/account`: `Your account` on `/dashboard` opens `/account/profile` outside any Organization shell, with only Profile
 and Sign-in & security in its navigation, and two-factor `Turn on` there returns to `/account/security`.
-`/account/notifications` and `/account/feedback` redirect it to `/account/profile`. Turn on in the two-factor row opens
+`/account/notifications` and `/account/feedback` redirect it to `/account/profile`. On a phone the `/account` header
+stays pinned while the page scrolls, and `main` keeps the bottom inset. Turn on in the two-factor row opens
 Two-factor setup at `/auth/mfa-setup`, which returns to Sign-in & security. An account with a verified authenticator sees
 Two-Factor Authentication after the password step.
 

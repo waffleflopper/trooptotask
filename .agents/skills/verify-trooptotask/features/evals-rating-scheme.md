@@ -302,7 +302,7 @@ the Personnel-only denied actor and `orgOwner` for direct deletion.
    - ID: E8
      - Screen and control: Narrow and dark
      - How to reach it: 390x844 dark: Grouped, Table, the Add and Edit sheets, Filters
-     - Expected: No horizontal document overflow. The toolbar is two rows: `Search by Soldier or rater` across the full
+     - Expected: No horizontal document overflow, and the page scrolls with no vertical scroll box inside `main`. The toolbar is two rows: `Search by Soldier or rater` across the full
        width (about 322 px), then `Grouped` / `Table`, `Filters` and an icon-only `Add Entry` (a 32 px square whose
        accessible name is still `Add Entry`) on one row. The header counts wrap to two lines. Grouped rows are two lines
        with the due text on the right and the rail on the left; the Senior rater heading wraps under its name; the table

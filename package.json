@@ -79,7 +79,7 @@
 		"prettier": "^3.8.3",
 		"prettier-plugin-svelte": "^4.0.1",
 		"smol-toml": "^1.9.1",
-		"svelte": "^5.57.2",
+		"svelte": "^5.58.1",
 		"svelte-check": "^4.4.6",
 		"svelte-eslint-parser": "^1.10.1",
 		"typescript": "^6.0.0",

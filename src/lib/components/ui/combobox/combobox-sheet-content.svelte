@@ -52,7 +52,12 @@
 			class="flex min-h-0 flex-1 flex-col px-2 outline-none [&_[data-slot=command-list]]:max-h-none [&_[data-slot=command-list]]:flex-1"
 		>
 			{#if chips}
-				<ComboboxSearch />
+				<!-- The chips input is under the sheet, so this search takes its Backspace. -->
+				<ComboboxSearch
+					onkeydown={(event) => {
+						if (event.key === 'Backspace') context.clearLastValue();
+					}}
+				/>
 			{/if}
 			{@render children?.()}
 		</div>

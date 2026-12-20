@@ -173,4 +173,20 @@ describe('AppDialog on a phone', () => {
 		expect(sheets()).toHaveLength(1);
 		expect(onClose).not.toHaveBeenCalled();
 	});
+
+	it('removes the last chip on Backspace in the search of the sheet that covers the chips', async () => {
+		renderDialog();
+		const input = screen.getByRole('combobox', { name: 'Members' });
+		await fireEvent.focus(input);
+		await settle();
+		await fireEvent.click(screen.getByRole('option', { name: /SPC Able/ }));
+		await settle();
+		await fireEvent.focus(input);
+		await settle();
+
+		await fireEvent.keyDown(document.activeElement!, { key: 'Backspace' });
+		await settle();
+
+		expect(screen.getByRole('button', { name: 'Start onboarding for 0' })).toBeTruthy();
+	});
 });

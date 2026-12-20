@@ -30,7 +30,7 @@
 	data-slot="operational-matrix-viewport"
 	data-matrix-viewport
 	data-virtualized={virtualized || undefined}
-	class={cn('w-full min-w-0 overflow-auto rounded-lg border border-border bg-card', className)}
+	class={cn('relative w-full min-w-0 overflow-auto rounded-lg border border-border bg-card', className)}
 	bind:clientHeight={null, handleClientHeightChange}
 	{...restProps}
 >

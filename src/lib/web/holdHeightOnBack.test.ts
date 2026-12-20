@@ -73,6 +73,21 @@ describe('holdHeightOnBack', () => {
 		expect(held()).toBeUndefined();
 	});
 
+	it('waits for data that a streamed result streams in', async () => {
+		const { go, held } = shell();
+		const records = Promise.withResolvers<unknown[]>();
+		page.data = { workspace: Promise.resolve({ types: [], hydration: { records: records.promise } }) };
+		go('link', '/training', '/dashboard', 3000);
+		go('popstate', '/dashboard', '/training', 900);
+
+		await settled();
+		expect(held()).toBe('3000px');
+
+		records.resolve([]);
+		await settled();
+		expect(held()).toBeUndefined();
+	});
+
 	it('leaves a newer hold alone when an older page finishes late', async () => {
 		const { go, held } = shell();
 		const older = Promise.withResolvers<void>();

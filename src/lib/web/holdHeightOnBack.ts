@@ -3,11 +3,16 @@ import { onNavigate } from '$app/navigation';
 import { page } from '$app/state';
 import { visibleUrl } from '$lib/utils/visibleUrl';
 
-/** The promises a page's server data streams in. They sit in plain objects, never in rows. */
-function streamedIn(value: unknown): Promise<unknown>[] {
+/** The promises in a page's server data. They sit in plain objects, never in rows. */
+function promisesIn(value: unknown): Promise<unknown>[] {
 	if (value instanceof Promise) return [value];
 	if (typeof value !== 'object' || value === null || Object.getPrototypeOf(value) !== Object.prototype) return [];
-	return Object.values(value).flatMap(streamedIn);
+	return Object.values(value).flatMap(promisesIn);
+}
+
+/** Waits for everything the data streams in, including what a streamed result streams in turn. */
+async function streamedIn(value: unknown): Promise<void> {
+	await Promise.all(promisesIn(value).map((promise) => promise.then(streamedIn, () => {})));
 }
 
 /**
@@ -33,7 +38,7 @@ export function holdHeightOnBack(shell: () => HTMLElement | undefined) {
 
 	async function releaseWhenFilled(element: HTMLElement, complete: Promise<void>) {
 		await Promise.allSettled([complete]);
-		await Promise.allSettled(streamedIn(page.data));
+		await streamedIn(page.data);
 		await tick();
 		if (latest === complete) element.style.removeProperty('--held-height');
 	}

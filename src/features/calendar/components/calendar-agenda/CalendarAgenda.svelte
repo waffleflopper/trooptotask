@@ -52,7 +52,7 @@
 {#if rosterEmpty}
 	<CalendarRosterEmpty reason={rosterEmpty} class="min-h-52" {personnelHref} {onClearFilters} />
 {:else}
-	<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-testid="calendar-agenda">
+	<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain max-md:overflow-visible" data-testid="calendar-agenda">
 		<ol class="mx-auto flex w-full max-w-3xl flex-col gap-3">
 			{#each days as day (day.dateKey)}
 				<li data-date={day.dateKey}>

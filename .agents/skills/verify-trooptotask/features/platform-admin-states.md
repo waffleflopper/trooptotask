@@ -109,7 +109,8 @@ page node replaced by a 503 server-load error, which renders the admin error pag
 loads its events with a client fetch, so `$V network arm-fail|arm-hold PAGE admin-activity` binds the
 `/admin/api/activity` read on the open page instead.
 
-1. **Shell and navigation.** As `platformReviewer` on the Inbox at 1280 light, then 390 dark.
+1. **Shell and navigation.** As `platformReviewer` on the Inbox at 1280 light, then 390 dark. At 390 set `--safe-bottom`
+   to 34px on `<html>`: `main` gets 34px of bottom padding.
 
    | Control (source)          | Accessible name and state                                                                                         | Expected                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
    | ------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

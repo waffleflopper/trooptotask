@@ -179,7 +179,8 @@ and fill them in the duty planner."`). The crumb is `button "HELP · CALENDAR"` 
     and spans 0 to 390 at 390;
     the Help button sits inside the viewport and reads `Help` at 1440 and 900 and nothing at 390. At 390 open
     `Add your own assignment types` and scroll to its end: the five steps, the note and the footer fit with no sideways
-    scroll. Capture the list and a guide at 1440 and 390, and a guide at 900.
+    scroll. With touch at 390x844, scroll the page down first, then drag the drawer's header and a short guide: the page
+    behind does not move. Capture the list and a guide at 1440 and 390, and a guide at 900.
 11. **Content.** For a guide, compare each bold name against the real page. `Add your own assignment types`: on
     `?section=assignments` choose `Add new` and read the sheet (`Full name`, `Short code` with `Up to 5 letters`,
     `Color`, `Assigned to` with `Person` and `Group`, `Who pulls this duty`, `Add Assignment Type`), then Cancel.

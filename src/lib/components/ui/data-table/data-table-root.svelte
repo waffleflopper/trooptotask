@@ -16,6 +16,8 @@
 		stickyFirstColumn?: boolean;
 		maxHeight?: string;
 		constrained?: boolean;
+		/** On phones the document scrolls, so pin the column header under the app header, without sideways scroll. */
+		pageSticky?: boolean;
 	};
 
 	let {
@@ -28,6 +30,7 @@
 		stickyFirstColumn = false,
 		maxHeight,
 		constrained = false,
+		pageSticky = false,
 		class: className,
 		...restProps
 	}: Props = $props();
@@ -44,8 +47,8 @@
 	data-constrained={constrained || undefined}
 	style:--data-table-max-height={maxHeight}
 	class={cn(
-		'@container/data-table flex w-full min-w-0 flex-col overflow-hidden',
-		maxHeight && 'max-h-(--data-table-max-height)',
+		'@container/data-table flex w-full min-w-0 flex-col overflow-hidden max-md:overflow-visible',
+		maxHeight && 'max-h-(--data-table-max-height) max-md:max-h-none',
 		variant === 'framed' && 'rounded-md border border-border bg-card text-card-foreground',
 		'data-[constrained=true]:max-w-full',
 		'[&_[data-slot=table-container]]:min-h-0 [&_[data-slot=table-container]]:overflow-auto',
@@ -62,6 +65,11 @@
 		'data-[striped=true]:[&_[data-slot=table-body]_[data-slot=table-row]:nth-child(odd)]:bg-muted/20',
 		'data-[sticky-header=true]:[&_[data-slot=table-header]]:sticky data-[sticky-header=true]:[&_[data-slot=table-header]]:top-0 data-[sticky-header=true]:[&_[data-slot=table-header]]:z-10',
 		'data-[sticky-first-column=true]:[&_[data-slot=table-head]:first-child]:sticky data-[sticky-first-column=true]:[&_[data-slot=table-head]:first-child]:left-0 data-[sticky-first-column=true]:[&_[data-slot=table-head]:first-child]:z-20 data-[sticky-first-column=true]:[&_[data-slot=table-cell]:first-child]:sticky data-[sticky-first-column=true]:[&_[data-slot=table-cell]:first-child]:left-0 data-[sticky-first-column=true]:[&_[data-slot=table-cell]:first-child]:z-10 data-[sticky-first-column=true]:[&_[data-slot=table-cell]:first-child]:bg-card',
+		// The group row's offset is the app header plus the column header, so that height is fixed here. It overlaps
+		// the column header by a pixel, or rows show through the collapsed border between them.
+		// Keyboard focus stops below both: the column header is 11 units and the group row up to 30.
+		pageSticky &&
+			'max-md:[&_[data-slot=table-container]]:overflow-visible max-md:[&_[data-slot=table-head]]:h-11 max-md:[&_[data-slot=table-header]]:top-[calc(var(--header-height)+var(--safe-top))]! max-md:[&_[data-slot=table-header]]:bg-card max-md:[&_[data-sticky-group]]:top-[calc(var(--header-height)+var(--safe-top)+--spacing(11)-1px)]! max-md:[&_[data-slot=table-body]_:not([data-sticky-group],[data-sticky-group]_*)]:scroll-mt-[calc(var(--header-height)+var(--safe-top)+--spacing(42))]',
 		className
 	)}
 	{...restProps}

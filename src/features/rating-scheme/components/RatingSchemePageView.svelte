@@ -236,7 +236,10 @@
 	</span>
 {/snippet}
 
-<div class="flex h-full min-h-0 flex-col overflow-hidden bg-background" bind:this={workspace}>
+<div
+	class="flex h-full min-h-0 flex-col overflow-hidden bg-background max-md:h-auto max-md:overflow-visible"
+	bind:this={workspace}
+>
 	{#if !canViewRatingScheme}
 		<div class="p-4 md:p-6">
 			<Alert.Root variant="warning">
@@ -247,7 +250,9 @@
 			</Alert.Root>
 		</div>
 	{:else}
-		<div class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-hidden px-6 pt-4 pb-5 max-sm:p-3">
+		<div
+			class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-hidden px-6 pt-4 pb-5 max-md:flex-none max-md:overflow-visible max-sm:p-3"
+		>
 			<PageShell.Header
 				variant="display"
 				eyebrow="Rating scheme · {ctx.orgName}"
@@ -264,7 +269,7 @@
 				compactBelow="sm"
 			/>
 
-			<div class="min-h-0 flex-1 overflow-auto">
+			<div class="min-h-0 flex-1 overflow-auto max-md:flex-none max-md:overflow-visible">
 				{#if ctx.filteredRatingEntries.length === 0 && ctx.totalEntryCount > 0}
 					<Empty.Root>
 						<Empty.Header>

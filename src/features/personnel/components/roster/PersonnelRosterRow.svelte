@@ -99,11 +99,12 @@
 	onfocusin={() => controls.focused(person.id)}
 >
 	{#each columns as column (column.key)}
+		{@const below = [column.hiddenBelow].flat()}
 		<Table.Cell
 			class={[
-				column.hiddenBelow === 'md' && 'max-md:hidden!',
-				column.hiddenBelow === '@3xl' && '@max-3xl/data-table:hidden!',
-				column.hiddenBelow === '@xl' && '@max-xl/data-table:hidden!',
+				below.includes('md') && 'max-md:hidden!',
+				below.includes('@3xl') && '@max-3xl/data-table:hidden!',
+				below.includes('@xl') && '@max-xl/data-table:hidden!',
 				column.hidden && 'hidden!',
 				column.width && 'w-(--column-width)',
 				column.key === 'name' && '@max-xl/data-table:w-full @max-xl/data-table:max-w-0'

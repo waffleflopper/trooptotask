@@ -32,8 +32,8 @@ month and long-range views.
   controls drive the Duty planner's month. Where the grid scrolls sideways, a new month opens on day 1, or on today
   when today is in it, never at the previous month's offset.
 - `calendar-range`: switch between `Agenda`, `Week`, `Month` and `3-Month` with `Calendar view` in the title row, at
-  every width. Until a person chooses a view, the Calendar opens on `Agenda` below 641px and on `Month` at 641px and
-  wider. The view they choose is saved per account and Organization with the Calendar display preferences, survives
+  every width. Until a person chooses a view, the Calendar opens on `Agenda` on a phone (under 768px wide, or a
+  touch screen at most 500px tall) and on `Month` otherwise. The view they choose is saved per account and Organization with the Calendar display preferences, survives
   Back and a reload, and opens at every width, and its loading skeleton takes that view's shape. Resizing never
   switches the view.
 - `calendar-week`: `Week` is the month grid over the seven days of one Monday-start week, titled `9–15 Nov 2026` (or
@@ -405,7 +405,7 @@ calendar-range` and step again: the body is replaced by `Additional calendar dat
   the Organization has no person-assigned duty type. Folding widths depend on the controls present; retain the sweep's
   observed widths rather than assuming fixed thresholds.
 - A fresh visit to `/calendar` shows the Calendar layout's `Loading Calendar data` skeleton until the workspace
-  settles. It picks Agenda or Month by width alone, so a held `server-source` read never shows a remembered `Week` or
+  settles. It picks Agenda or Month by the screen alone, so a held `server-source` read never shows a remembered `Week` or
   `3-Month` shape. The remembered view shapes only the page's own loading states, which no helper holds yet.
 - A chosen view is saved for the actor, so a later step in the same worker that expects the width's opening view
   (step 22's 390 `Agenda` and 1280 `Month`) needs a fresh worker or an actor who has not chosen one.

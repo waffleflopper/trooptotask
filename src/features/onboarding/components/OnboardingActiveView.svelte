@@ -188,7 +188,7 @@
 
 <div class="flex h-full min-h-0 flex-col bg-background">
 	{#if !ctx.canViewOnboarding}
-		<div class="flex min-h-0 flex-1 overflow-auto p-3 sm:p-6">
+		<div class="flex min-h-0 flex-1 overflow-auto p-3 max-md:overflow-visible sm:p-6">
 			<Empty.Root>
 				<Empty.Media variant="icon"><ShieldAlert /></Empty.Media>
 				<Empty.Header>
@@ -210,7 +210,7 @@
 			/>
 		</div>
 
-		<div class="grid min-h-0 min-w-0 flex-1 content-start gap-6 overflow-y-auto p-3 md:p-6">
+		<div class="grid min-h-0 min-w-0 flex-1 content-start gap-6 overflow-y-auto p-3 max-md:overflow-visible md:p-6">
 			{#if !ctx.hasTemplateSteps && ctx.onboardings.length > 0}
 				<Alert.Root variant="warning">
 					<TriangleAlert />

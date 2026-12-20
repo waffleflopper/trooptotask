@@ -190,6 +190,10 @@ Add `args:[UID]` to read one element. Save each before/action/after read with th
    listbox closes, focus returns to `Role` and the value is unchanged. Reopen it and use ArrowDown to move between
    options without committing. The open listbox is named `Role`, never the selected value. Close it and require no
    invitation row.
+   **Keyboard reopen (`manager`, Personnel).** A first pick does not prove a later one. In Add Person, focus `Rank`,
+   then open with Enter, move with ArrowUp and commit with Enter. Do it twice more on the same field with ArrowDown and
+   End: every Enter commits the highlighted option and closes the list. Repeat on a chips list (Onboarding `Members`, or
+   `Only these roles, MOS and ranks` on `training/types`), reopening with ArrowDown.
 3. **Multiple selection (`trainingConfigure`, Training Reports).** Open a WorkspaceToolbar multi-select filter. Require
    each option to expose its checked state and accessible name, ArrowDown/ArrowUp to reach every option, Space to toggle
    one, and the trigger's accessible name to report the selected count. Press Escape and require focus on the trigger.

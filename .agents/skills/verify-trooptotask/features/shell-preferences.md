@@ -221,7 +221,13 @@ distinct from ordinary UI or authorization proof.
     Notifications, Switch unit and the account name card (rank and name, or the email, over `Your account`;
     initials with the name as a tooltip when the sidebar is collapsed), plus the sidebar navigation and Skip to main
     content (first Tab stop at both widths, before an announcement banner, visible above the sidebar, which moves focus
-    to main). Follow a breadcrumb link and require the parent page. Choose the name card (`<name>, account menu`): it
+    to main). At 390x844 with `seed bulk-501` and `seed communications`, drag Personnel up:
+    `document.scrollingElement.scrollTop` grows, the header stays at y=0, and the announcement, first in `main`, scrolls
+    away. Open a record and go Back: the roster returns within 100px of where it was. Repeat the drag at 844x390 with
+    touch, where the phone layout applies too. Scrolled down there, tap each header control and close what it opens:
+    `scrollTop` does not change. No content paints over the header, and the page ends where the app shell ends, also on
+    the Training and Critical Tasks matrices. Back to a page that has since become shorter shows the header and content, with no blank space after the content once it has loaded. To test insets, set `--safe-top` and `--safe-bottom` on `<html>`, because
+    headless Chromium reports 0 for `env()`. Follow a breadcrumb link and require the parent page. Choose the name card (`<name>, account menu`): it
     opens the account menu with a header label (rank and name, the email under it when it differs, then
     `Member · <unit>`) and the items Account, What's new, Send feedback and Sign out, plus Turn on two-factor for an
     account without a verified factor ([identity recovery](identity-recovery-security.md) step 8 owns that item). Enter
@@ -258,7 +264,7 @@ distinct from ordinary UI or authorization proof.
     interactive layer. Record `elementFromPoint` at Cancel's centre with read-only `evaluate_script`; a native Cancel
     click must close it and return focus to Leave unit. Then run `$V seed communications` and reload. The announcement
     banner must draw below the open drawer at 390 and below a dialog's overlay at 1280, including What's New's top edge
-    and Close. It must stay above the desktop sidebar at 1280 with the `below-banner` offset, and its Dismiss must be
+    and Close. At 390 it is part of the page, so scroll to the top to reach Dismiss. It must stay above the desktop sidebar at 1280 with the `below-banner` offset, and its Dismiss must be
     reachable when no modal is open. While a modal is open, `body` has `pointer-events: none`, so the banner is never a
     hit target. Judge its paint order from the screenshot. Run `clean-seeds` afterwards.
 
@@ -333,7 +339,10 @@ Restore every control before reload or cleanup. Restore original preferences wit
 
 ### Browser bar color
 
-The active `theme-color` tag (the first one whose `media` matches) must equal the background painted at the top of the page.
+Below 768px, the active `theme-color` tag (the first one whose `media` matches) must equal the background painted at the
+top of the page. Wider screens are dark along only part of the top edge (the app frame from 768px, `/admin` and the
+sign-in shell from 1024px), so there the tag follows the theme or page and is not compared with a pixel. Read `/` and
+`/auth/login` in a signed-out context: `new_page` with a new `isolatedContext`.
 
 1. On Dashboard, `/` and `/auth/login`, with the theme stored as light, stored as dark, and unset under each emulated
    color scheme, read the active tag and the background at `elementFromPoint(innerWidth / 2, 1)`. When that element is

@@ -2,11 +2,11 @@
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import XIcon from '@lucide/svelte/icons/x';
 	import type { ClassValue } from 'clsx';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { Button } from '$lib/components/ui/button';
 	import { getFieldContext } from '$lib/components/ui/field/index.js';
 	import * as Popover from '$lib/components/ui/popover';
 	import * as Sheet from '$lib/components/ui/sheet';
-	import { IsMobile } from '$lib/hooks/is-mobile.svelte.js';
 	import { cn } from '$lib/utils.js';
 	import TreeSelectList from './tree-select-list.svelte';
 	import { toggleSelection, treeShape, type TreeSelectOption } from './treeSelectRows.js';
@@ -43,7 +43,7 @@
 
 	const field = getFieldContext();
 	const fieldAria = $derived(field?.controlAria(undefined, undefined) ?? {});
-	const isMobile = new IsMobile(640);
+	const isMobile = new MediaQuery('max-width: 639px');
 	let open = $state(false);
 	const chosen = $derived(props.multiple ? props.value : props.value === null ? [] : [props.value]);
 	const isStatic = $derived(!props.multiple && options.length <= 1 && valueLabel !== null);

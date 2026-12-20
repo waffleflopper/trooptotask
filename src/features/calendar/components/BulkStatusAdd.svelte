@@ -294,7 +294,7 @@
 <section
 	aria-label="Bulk add summary"
 	data-theme="dark"
-	class="sticky bottom-4 mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-border p-3 shadow-md"
+	class="sticky bottom-4 mt-6 max-md:bottom-[calc(--spacing(4)+var(--safe-bottom))] flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-border p-3 shadow-md"
 >
 	<p class="mr-auto flex min-w-0 flex-wrap items-center gap-2 text-sm" aria-live="polite">
 		{#if selectedStatus}

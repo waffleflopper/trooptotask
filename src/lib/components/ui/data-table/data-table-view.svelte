@@ -51,6 +51,7 @@
 		headerCell?: DataTableHeaderSnippet<T>;
 		groupHeader?: DataTableGroupHeaderSnippet;
 		stickyGroup?: (key: string) => boolean;
+		pageSticky?: boolean;
 		toolbar?: DataTableStateSnippet<T>;
 		footer?: DataTableStateSnippet<T>;
 	};
@@ -84,6 +85,7 @@
 		headerCell,
 		groupHeader,
 		stickyGroup,
+		pageSticky,
 		toolbar,
 		footer
 	}: Props = $props();
@@ -157,7 +159,16 @@
 	{/if}
 {/snippet}
 
-<DataTableRoot density={resolvedDensity} {variant} {stacked} {striped} {stickyHeader} {stickyFirstColumn} {maxHeight}>
+<DataTableRoot
+	density={resolvedDensity}
+	{variant}
+	{stacked}
+	{striped}
+	{stickyHeader}
+	{stickyFirstColumn}
+	{maxHeight}
+	{pageSticky}
+>
 	{#if toolbar}
 		<div data-slot="data-table-toolbar" class="border-b border-border bg-muted/20 p-2">
 			{@render toolbar(table)}
@@ -197,6 +208,7 @@
 					{@const sticky = stickyGroup?.(group.key) ?? false}
 					<Table.Row
 						data-slot="data-table-group-row"
+						data-sticky-group={sticky || undefined}
 						hidden={group.rows.length > 0 && shownCount === 0}
 						class={cn(
 							'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',

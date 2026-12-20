@@ -180,8 +180,14 @@
 				compare: (a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName)
 			},
 			{ key: 'mos', header: 'MOS', value: (p) => p.mos, width: '72px', hiddenBelow: '@3xl' },
-			{ key: 'role', header: 'Duty Role', value: (p) => p.clinicRole, hiddenBelow: '@3xl', hidden: peekOpen },
-			{ key: 'group', header: 'Group', value: (p) => p.groupName, hiddenBelow: '@3xl', hidden: peekOpen },
+			{
+				key: 'role',
+				header: 'Duty Role',
+				value: (p) => p.clinicRole,
+				hiddenBelow: ['md', '@3xl'],
+				hidden: peekOpen
+			},
+			{ key: 'group', header: 'Group', value: (p) => p.groupName, hiddenBelow: ['md', '@3xl'], hidden: peekOpen },
 			{
 				key: 'attention',
 				header: 'Needs attention',
@@ -814,6 +820,7 @@
 					class="flex min-h-0 min-w-0 flex-1 [&_[data-slot='data-table']]:min-h-0 [&_[data-slot='data-table']]:w-full [&_[data-slot='data-table']]:flex-1"
 				>
 					<DataTable.DataTable
+						pageSticky
 						table={activeTable}
 						columns={viewMode === 'by-group' ? groupedColumns : personnelColumns}
 						ariaLabel="Personnel roster"

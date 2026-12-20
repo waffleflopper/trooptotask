@@ -55,6 +55,7 @@
 		headerCell?: DataTableHeaderSnippet<T>;
 		groupHeader?: DataTableGroupHeaderSnippet;
 		stickyGroup?: (key: string) => boolean;
+		pageSticky?: boolean;
 		toolbar?: DataTableStateSnippet<T>;
 		footer?: DataTableStateSnippet<T>;
 	};
@@ -97,6 +98,7 @@
 		headerCell,
 		groupHeader,
 		stickyGroup,
+		pageSticky,
 		toolbar,
 		footer
 	}: Props = $props();
@@ -153,6 +155,7 @@
 	{headerCell}
 	{groupHeader}
 	{stickyGroup}
+	{pageSticky}
 	{toolbar}
 	{footer}
 />

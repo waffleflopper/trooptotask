@@ -10,6 +10,8 @@ import type { PersonnelPageContext } from '$features/personnel/contexts/Personne
 import type { UpcomingLossRecord } from '$features/personnel/contracts';
 import type { ClientAffordance } from '$lib/access/clientAccess';
 import { endOrganizationLifetime } from '$lib/stores/core';
+import PersonnelFieldDialog from './roster/PersonnelFieldDialog.svelte';
+import { pressBackdrop, pressEscape } from '$lib/test-support/dialogDismissal';
 
 const {
 	gotoMock,
@@ -852,5 +854,45 @@ describe('PersonnelPageView', () => {
 		expect(personnelStore.getById('person-1')).toBeTruthy();
 		expect(toastSuccessMock).not.toHaveBeenCalled();
 		expect(invalidateMock).not.toHaveBeenCalled();
+	});
+});
+
+// PersonnelFieldDialog's cases live here because the browser-environment file budget is full.
+describe('Set field dialog, leaving it', () => {
+	afterEach(cleanup);
+
+	const open = () => {
+		const onclose = vi.fn();
+		render(PersonnelFieldDialog, {
+			props: {
+				people: [makePerson(1)],
+				notEditable: 0,
+				rankCodes: ['SGT'],
+				onsave: vi.fn(),
+				ondone: vi.fn(),
+				onclose
+			}
+		});
+		return onclose;
+	};
+
+	it('closes on Escape while untouched', async () => {
+		const onclose = open();
+
+		await pressEscape();
+
+		expect(onclose).toHaveBeenCalledOnce();
+	});
+
+	it('keeps a chosen value through Escape and a backdrop press, and offers Cancel on the review step', async () => {
+		const onclose = open();
+		await fireEvent.change(screen.getByLabelText('New Rank'), { target: { value: 'SGT' } });
+		await pressEscape();
+		await fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
+		await pressBackdrop();
+
+		expect(onclose).not.toHaveBeenCalled();
+		await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+		expect(onclose).toHaveBeenCalledOnce();
 	});
 });

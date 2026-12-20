@@ -8,6 +8,8 @@ import { OnboardingPageContext } from '../contexts/OnboardingPageContext.svelte'
 import type { OnboardingStepProgress, PersonnelOnboarding } from '../onboarding.types';
 import { onboardingStore } from '../stores/onboarding.svelte';
 import OnboardingActiveView from './OnboardingActiveView.svelte';
+import StartOnboardingModal from './StartOnboardingModal.svelte';
+import { pressEscape } from '$lib/test-support/dialogDismissal';
 
 const navigation = vi.hoisted(() => vi.fn());
 vi.mock('$app/navigation', () => ({
@@ -141,5 +143,49 @@ describe('onboarding packet step notes', () => {
 
 		expect(noteBox('Orientation')).not.toBeNull();
 		expect(screen.getByRole('button', { name: 'Close packet' })).toBeTruthy();
+	});
+});
+
+// StartOnboardingModal's cases live here because the browser-environment file budget is full.
+describe('Start Onboarding dialog, leaving it', () => {
+	const open = () => {
+		const onClose = vi.fn();
+		const member = { id: 'p-1', rank: 'SPC', firstName: 'Ana', lastName: 'Able', mos: '', clinicRole: '' };
+		render(StartOnboardingModal, {
+			props: {
+				personnel: [{ ...member, groupId: null, groupName: '' }],
+				canAddPerson: false,
+				existingOnboardingPersonnelIds: [],
+				groups: [],
+				rankCatalog: [],
+				rankCatalogUnavailable: false,
+				templates: [],
+				onSubmit: vi.fn(),
+				onAddPerson: vi.fn(),
+				onClose
+			}
+		});
+		return onClose;
+	};
+
+	it('closes on Escape while untouched', async () => {
+		const onClose = open();
+
+		await pressEscape();
+
+		expect(onClose).toHaveBeenCalledOnce();
+	});
+
+	it('keeps the chosen members through Escape', async () => {
+		const onClose = open();
+		await fireEvent.focus(screen.getByRole('combobox', { name: 'Members' }));
+		await tick();
+		await fireEvent.click(screen.getByRole('option', { name: /SPC Able/ }));
+		await tick();
+
+		await pressEscape();
+
+		expect(onClose).not.toHaveBeenCalled();
+		expect(screen.getByRole('button', { name: 'Start onboarding for 1 person' })).toBeTruthy();
 	});
 });

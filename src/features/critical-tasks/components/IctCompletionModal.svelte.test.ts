@@ -6,6 +6,7 @@ import IctCompletionModal from './IctCompletionModal.svelte';
 import { toastStore } from '$lib/stores/toast.svelte';
 import type { IctTask, PersonnelIctCompletion } from '$features/critical-tasks/criticalTasks.types';
 import type { Personnel } from '$features/personnel/contracts';
+import { pressEscape } from '$lib/test-support/dialogDismissal';
 
 const person: Personnel = {
 	id: 'person-1',
@@ -364,5 +365,30 @@ describe('IctBulkCompletionDialog', () => {
 		expect(onClose).not.toHaveBeenCalled();
 		expect(screen.getByLabelText(/Able/).getAttribute('aria-checked')).toBe('false');
 		expect(screen.getByLabelText(/Cole/).getAttribute('aria-checked')).toBe('true');
+	});
+});
+
+describe('IctBulkCompletionDialog, leaving it', () => {
+	const open = () => {
+		const onClose = vi.fn();
+		render(IctBulkCompletionDialog, { props: { personnel: [person], tasks: [task], onSave: vi.fn(), onClose } });
+		return onClose;
+	};
+
+	it('closes on Escape while untouched', async () => {
+		const onClose = open();
+
+		await pressEscape();
+
+		expect(onClose).toHaveBeenCalledOnce();
+	});
+
+	it('keeps a chosen task and method through Escape before any Soldier is ticked', async () => {
+		const onClose = open();
+		await chooseBulkTaskAndMethod();
+
+		await pressEscape();
+
+		expect(onClose).not.toHaveBeenCalled();
 	});
 });

@@ -7,6 +7,9 @@ import type { InboxDetailOf } from '../../inboxTypes';
 vi.mock('$app/forms', () => ({ enhance: () => ({ destroy: () => {} }), applyAction: vi.fn() }));
 
 import FeedbackDetail from './FeedbackDetail.svelte';
+import SuspendModal from '../SuspendModal.svelte';
+import TransferOwnershipModal from '../TransferOwnershipModal.svelte';
+import { pressEscape } from '$lib/test-support/dialogDismissal';
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const ISSUE = { issueNumber: 42, issueUrl: 'https://github.com/waffleflopper/trooptotask/issues/42' };
@@ -184,5 +187,52 @@ describe('Make it a GitHub issue', () => {
 		const link = await screen.findByRole('link', { name: 'GitHub issue #42' });
 		expect(link.getAttribute('href')).toBe(ISSUE.issueUrl);
 		expect(screen.queryByRole('button', { name: 'Make it a GitHub issue' })).toBeNull();
+	});
+});
+
+// The account dialogs' cases live here because the browser-environment file budget is full.
+describe('Suspend and Transfer ownership dialogs, leaving them', () => {
+	const suspend = (onClose: () => void) =>
+		render(SuspendModal, {
+			props: {
+				type: 'user',
+				targetId: 'user-1',
+				targetName: 'CPT Oduya',
+				isSuspended: false,
+				onClose,
+				onComplete: vi.fn(),
+				onReload: vi.fn()
+			}
+		});
+	const transfer = (onClose: () => void) =>
+		render(TransferOwnershipModal, {
+			props: {
+				orgId: 'org-1',
+				orgName: 'HHC',
+				members: [{ userId: 'user-2', email: 'next@example.test', role: 'admin' }],
+				onClose,
+				onComplete: vi.fn(),
+				onReload: vi.fn()
+			}
+		});
+
+	it.each([
+		['Suspend', suspend, 'Reason (optional)'],
+		['Transfer ownership', transfer, 'Type HHC to confirm']
+	])('%s closes on Escape untouched and keeps what was typed', async (_name, open, field) => {
+		const closedUntouched = vi.fn();
+		open(closedUntouched);
+		await pressEscape();
+		expect(closedUntouched).toHaveBeenCalledOnce();
+		cleanup();
+
+		const onClose = vi.fn();
+		open(onClose);
+		await fireEvent.input(screen.getByLabelText(field), { target: { value: 'H' } });
+		await pressEscape();
+
+		expect(onClose).not.toHaveBeenCalled();
+		await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+		expect(onClose).toHaveBeenCalledOnce();
 	});
 });

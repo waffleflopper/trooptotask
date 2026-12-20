@@ -11,7 +11,7 @@ export function columnCellClass(column: Pick<ColumnDef<never>, 'align' | 'hidden
 	return cn(
 		column.align === 'center' && 'text-center',
 		column.align === 'right' && 'text-right',
-		column.hiddenBelow && HIDDEN_BELOW[column.hiddenBelow],
+		[column.hiddenBelow].flat().map((below) => below && HIDDEN_BELOW[below]),
 		column.hidden && 'hidden!'
 	);
 }

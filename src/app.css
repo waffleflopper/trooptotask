@@ -17,6 +17,18 @@
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
+@custom-variant md {
+	@media (width >= 48rem) and (not ((height <= 31.25rem) and (pointer: coarse))) {
+		@slot;
+	}
+}
+
+@custom-variant max-md {
+	@media (width < 48rem), ((height <= 31.25rem) and (pointer: coarse)) {
+		@slot;
+	}
+}
+
 /* Four text sizes by role plus two display sizes. Every other text-<size> class is undefined, so lint rejects it. */
 @theme {
 	--text-*: initial;
@@ -276,6 +288,10 @@
 	);
 }
 
+@utility fill-below-header {
+	height: calc(100dvh - var(--header-height) - var(--safe-top) - var(--safe-bottom));
+}
+
 /* Fixed layers, lowest first: the desktop sidebar (z-10), the banner, sheets, then dialogs and floating content at
    shadcn's z-50, then the Toaster. Bits portals join <body> when they mount, not when they open, so equal layers
    would paint by mount history and a drawer mounted after a resize would cover the dialog it opens. */
@@ -341,6 +357,15 @@
 		text-rendering: optimizeLegibility;
 		padding-right: var(--safe-right);
 		padding-left: var(--safe-left);
+	}
+
+	/* Focus and anchor scrolling stop below the pinned header. Scroll padding on <html> would also move the
+	   page when focus goes back to a button in the header. */
+	[data-pinned-header] ~ main,
+	[data-pinned-header] ~ main * {
+		@variant max-md {
+			scroll-margin-top: calc(var(--header-height) + var(--safe-top));
+		}
 	}
 
 	button:not(:disabled) {

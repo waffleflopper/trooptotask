@@ -151,7 +151,7 @@
 {/snippet}
 
 <div class="flex h-full flex-col">
-	<div class="flex-1 overflow-y-auto">
+	<div class="flex-1 overflow-y-auto max-md:overflow-visible">
 		<div class="px-4 pt-6 pb-5 sm:px-9 sm:pt-8">
 			<PageShell.Header
 				variant="display"

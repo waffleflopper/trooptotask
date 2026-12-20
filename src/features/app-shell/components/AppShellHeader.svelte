@@ -495,18 +495,20 @@
 <Tooltip.Provider>
 	<a
 		href="#main-content"
-		class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-[calc(--spacing(4)+var(--safe-left))] focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:shadow-md"
+		class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:max-md:top-[calc(--spacing(3)+var(--safe-top))] focus:left-[calc(--spacing(4)+var(--safe-left))] focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:shadow-md"
 		>Skip to main content</a
 	>
 	{#if navigationProgressVisible}
 		<div
 			role="progressbar"
 			aria-label="Loading page"
-			class="fixed inset-x-0 top-0 z-50 h-0.5 animate-pulse bg-primary motion-reduce:animate-none"
+			class="fixed inset-x-0 top-0 z-50 h-0.5 animate-pulse bg-primary max-md:top-(--safe-top) motion-reduce:animate-none"
 		></div>
 	{/if}
-	{@render banner?.()}
-	<Sidebar.Provider bind:open={sidebarIsOpen} class="below-banner min-h-0 overflow-hidden">
+	<Sidebar.Provider
+		bind:open={sidebarIsOpen}
+		class="below-banner min-h-0 overflow-hidden max-md:mt-0 max-md:h-auto max-md:max-h-none max-md:flex-1 max-md:overflow-x-clip max-md:overflow-y-visible"
+	>
 		<Sidebar.Root collapsible="icon" variant="inset">
 			<Sidebar.Header>
 				<Sidebar.Menu>
@@ -700,9 +702,10 @@
 			<Sidebar.Rail />
 		</Sidebar.Root>
 
-		<Sidebar.Inset class="overflow-hidden">
+		<Sidebar.Inset class="overflow-hidden max-md:overflow-x-clip max-md:overflow-y-visible">
 			<header
-				class="sticky top-0 z-10 flex h-(--header-height) min-w-0 shrink-0 items-center gap-2 border-b bg-background px-4 pointer-coarse:max-sm:gap-1 pointer-coarse:max-sm:px-2"
+				data-pinned-header
+				class="sticky top-0 z-10 flex h-(--header-height) min-w-0 shrink-0 items-center gap-2 border-b bg-background px-4 max-md:h-[calc(var(--header-height)+var(--safe-top))] max-md:pt-safe pointer-coarse:max-sm:gap-1 pointer-coarse:max-sm:px-2"
 				data-print-chrome
 			>
 				<Sidebar.Trigger />
@@ -795,7 +798,10 @@
 								</Button>
 							{/snippet}
 						</DropdownMenu.Trigger>
-						<DropdownMenu.Content class="w-80" align="end">
+						<DropdownMenu.Content
+							class="w-80 max-md:max-h-[calc(var(--bits-dropdown-menu-content-available-height)-var(--safe-bottom))]"
+							align="end"
+						>
 							<DropdownMenu.Label>
 								<span class="flex items-center justify-between gap-3">
 									<span>Notifications</span>
@@ -880,8 +886,9 @@
 			<main
 				id="main-content"
 				tabindex="-1"
-				class="min-h-0 w-full min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-background outline-none"
+				class="min-h-0 w-full min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-background pb-safe outline-none has-data-bottom-inset:pb-0 max-md:isolate max-md:overflow-x-clip max-md:overflow-y-visible"
 			>
+				{@render banner?.()}
 				{@render children?.()}
 			</main>
 		</Sidebar.Inset>

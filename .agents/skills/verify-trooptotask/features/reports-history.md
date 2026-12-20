@@ -165,7 +165,7 @@ day` has one row per Group and a Total row of `available/total (percent%)` cells
    Group or assignment type may appear.
 
 8. **Report states.** As `calendarLane` open `Reports` at 1280x800 light and at 390x844 dark, and once at about 900
-   wide. Do not scroll by script before a capture. Require the document title `Calendar Reports - Troop to Task` on
+   wide. At 390, scroll 150 px and click an arrow, a span and a lens: `scrollTop` stays 150. Do not scroll by script before a capture. Require the document title `Calendar Reports - Troop to Task` on
    direct load and after client navigation, and `scrollWidth` equal to the viewport at 390 and 900. For loading, arm
    `$V network arm-hold $PAGE calendar-reports/status-days`, click `60 D`, capture the skeletons, read each section's
    height (`[aria-label="Availability report"] section`) and release; the heights while loading and after the result

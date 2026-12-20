@@ -117,6 +117,8 @@ Preconditions: doctor passes; `$V seed da6` returns `staffDuty` and `chargeOfQua
    `No duty days in <Month YYYY>` with `Print DA 6` disabled. Back twice returns to the previous month, then to Staff
    Duty. For a guaranteed empty month, open the month after the last seeded assignment, confirm the same empty state,
    then return to d0's month.
+   At 390x844, scroll down, then change the month and the roster. The page does not jump to the top, though a shorter
+   roster can clamp it.
 4. **Rule change.** In Calendar `More` → `Settings`, open the `Assignment Types` tab
    (`/calendar/settings?section=assignments`), choose `More actions for Staff Duty` → `Edit`, then `Separate count`
    and `Save Changes`. `Start a new DA 6?` names d1. Choose `Save changes`.

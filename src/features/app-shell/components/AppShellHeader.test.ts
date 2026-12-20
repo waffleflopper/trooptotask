@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import type { ComponentProps } from 'svelte';
 import AppShellHeader from './AppShellHeader.svelte';
+import BannerStack from './BannerStack.svelte';
 import type { CapabilityMap } from '$lib/access/memberAccessShape';
-import { tick } from 'svelte';
+import { createRawSnippet, tick } from 'svelte';
 import { resetHistory } from '../personSearchHistory.test-support.svelte';
 import { toastStore } from '$lib/stores/toast.svelte';
 
@@ -164,6 +165,33 @@ function setWindowSize(width: number, height: number) {
 		window as unknown as { happyDOM: { setWindowSize(size: { width: number; height: number }): void } }
 	).happyDOM.setWindowSize({ width, height });
 }
+
+describe('announcement placement', () => {
+	it('puts the banner first in the page content, so a phone scrolls it away with the page', () => {
+		renderHeader({ banner: createRawSnippet(() => ({ render: () => '<div>Maintenance tonight</div>' })) });
+
+		expect(screen.getByRole('main').firstElementChild).toHaveTextContent('Maintenance tonight');
+	});
+
+	it.each([
+		{ screenName: 'phone', phone: true, watched: 0 },
+		{ screenName: 'tablet or desktop', phone: false, watched: 1 }
+	])('reserves shell height for the banner only when it is pinned ($screenName)', ({ phone, watched }) => {
+		const observe = vi.fn();
+		vi.stubGlobal(
+			'ResizeObserver',
+			class {
+				observe = observe;
+				disconnect = vi.fn();
+			}
+		);
+		vi.stubGlobal('matchMedia', () => ({ matches: phone, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+
+		render(BannerStack, { children: createRawSnippet(() => ({ render: () => '<div>Notice</div>' })) });
+
+		expect(observe).toHaveBeenCalledTimes(watched);
+	});
+});
 
 describe('switching Unit', () => {
 	it('opens the same section in the other Unit and drops the record and its query', async () => {

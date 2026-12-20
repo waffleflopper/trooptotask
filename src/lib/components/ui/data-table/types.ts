@@ -2,6 +2,7 @@ import type { Snippet } from 'svelte';
 
 export type SortDirection = 'asc' | 'desc';
 export type RowKey = string | number;
+export type HiddenBelow = 'md' | '@3xl' | '@xl';
 
 export interface ColumnDef<T> {
 	key: string;
@@ -17,7 +18,7 @@ export interface ColumnDef<T> {
 	width?: string;
 	maxWidth?: 'none';
 	rowHeader?: boolean;
-	hiddenBelow?: 'md' | '@3xl' | '@xl';
+	hiddenBelow?: HiddenBelow | HiddenBelow[];
 	hidden?: boolean;
 }
 

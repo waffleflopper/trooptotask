@@ -192,7 +192,7 @@
 	aria-label="Help"
 	tabindex="-1"
 	data-print-chrome
-	class="fixed right-0 bottom-0 top-[calc(var(--banner-height,0px)+3.5rem)] md:top-[calc(var(--banner-height,0px)+4rem)] md:right-2 md:bottom-2 md:overflow-hidden md:rounded-br-md z-sheet pr-safe pb-safe flex w-full flex-col border-l border-border bg-background shadow-xl outline-none sm:w-110"
+	class="fixed right-0 bottom-0 top-[calc(var(--banner-height,0px)+3.5rem)] max-md:top-[calc(var(--header-height)+var(--safe-top))] md:top-[calc(var(--banner-height,0px)+4rem)] md:right-2 md:bottom-2 md:overflow-hidden md:rounded-br-md z-sheet pr-safe pb-safe max-md:touch-pinch-zoom flex w-full flex-col border-l border-border bg-background shadow-xl outline-none sm:w-110"
 >
 	<header class="shrink-0 border-b border-border px-6 pt-4 pb-5">
 		<div class="flex items-start justify-between gap-3">
@@ -237,124 +237,127 @@
 		{/if}
 	</header>
 
-	<div bind:this={scroller} data-help-scroller class="min-h-0 flex-1 overflow-y-auto">
-		{#if guide}
-			<article>
-				<p class="mx-6 mt-5 border-b border-foreground pb-5 text-sm leading-relaxed">{guide.lead}</p>
-				<ol class="mx-6 list-none p-0">
-					{#each steps as step, index (index)}
-						{@const here =
-							step.to !== undefined && isStepHere(step.to, { routeKey, path: pagePath, params: url.searchParams })}
-						{@const href = step.to === undefined ? null : stepHref(orgUrlSegment, step.to, guide.id)}
-						{@const gap = accessGap(step.access, viewer)}
-						<li class="grid grid-cols-[2rem_1fr] gap-x-3 border-b border-border py-4">
-							<span class="font-heading text-3xl leading-none font-extrabold text-accent">{index + 1}</span>
-							<div class="grid gap-2 text-sm leading-relaxed">
-								<p>
-									{#each markupSegments(step.text) as segment, part (part)}
-										{#if segment.bold}<strong class="font-bold">{segment.text}</strong>{:else}{segment.text}{/if}
-									{/each}
-								</p>
-								{#if gap}
-									<p role="note" class="flex items-start gap-1.5 text-sm leading-snug text-muted-foreground">
-										<Lock class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-										<span>{gap}</span>
+	<div bind:this={scroller} data-help-scroller class="min-h-0 flex-1 overflow-y-auto max-md:overscroll-contain">
+		<!-- One pixel of overflow, so a drag on a short guide stays here and leaves the page behind it alone. -->
+		<div class="max-md:min-h-[calc(100%+1px)]">
+			{#if guide}
+				<article>
+					<p class="mx-6 mt-5 border-b border-foreground pb-5 text-sm leading-relaxed">{guide.lead}</p>
+					<ol class="mx-6 list-none p-0">
+						{#each steps as step, index (index)}
+							{@const here =
+								step.to !== undefined && isStepHere(step.to, { routeKey, path: pagePath, params: url.searchParams })}
+							{@const href = step.to === undefined ? null : stepHref(orgUrlSegment, step.to, guide.id)}
+							{@const gap = accessGap(step.access, viewer)}
+							<li class="grid grid-cols-[2rem_1fr] gap-x-3 border-b border-border py-4">
+								<span class="font-heading text-3xl leading-none font-extrabold text-accent">{index + 1}</span>
+								<div class="grid gap-2 text-sm leading-relaxed">
+									<p>
+										{#each markupSegments(step.text) as segment, part (part)}
+											{#if segment.bold}<strong class="font-bold">{segment.text}</strong>{:else}{segment.text}{/if}
+										{/each}
 									</p>
-								{/if}
-								{#if here}
-									<p class="inline-flex items-center gap-1 eyebrow text-success-foreground">
-										<Check class="size-3.5" aria-hidden="true" />
-										You're here
-									</p>
-								{:else if href}
-									<a
-										href={resolve(href as '/')}
-										onclick={(event) => (leavingFromStep = isPlainClick(event))}
-										class="inline-flex w-fit items-center gap-1 text-sm font-medium text-accent-text underline underline-offset-2 hover:no-underline"
-									>
-										Go there
-										<ArrowRight class="size-3.5" aria-hidden="true" />
-									</a>
-								{/if}
-							</div>
-						</li>
-					{/each}
-				</ol>
-				<div class="mx-6 mt-5 grid gap-3">
-					{#if guide.note}
-						<p class="rounded-md border border-accent/30 bg-accent/10 p-3 text-sm leading-relaxed">{guide.note}</p>
+									{#if gap}
+										<p role="note" class="flex items-start gap-1.5 text-sm leading-snug text-muted-foreground">
+											<Lock class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+											<span>{gap}</span>
+										</p>
+									{/if}
+									{#if here}
+										<p class="inline-flex items-center gap-1 eyebrow text-success-foreground">
+											<Check class="size-3.5" aria-hidden="true" />
+											You're here
+										</p>
+									{:else if href}
+										<a
+											href={resolve(href as '/')}
+											onclick={(event) => (leavingFromStep = isPlainClick(event))}
+											class="inline-flex w-fit items-center gap-1 text-sm font-medium text-accent-text underline underline-offset-2 hover:no-underline"
+										>
+											Go there
+											<ArrowRight class="size-3.5" aria-hidden="true" />
+										</a>
+									{/if}
+								</div>
+							</li>
+						{/each}
+					</ol>
+					<div class="mx-6 mt-5 grid gap-3">
+						{#if guide.note}
+							<p class="rounded-md border border-accent/30 bg-accent/10 p-3 text-sm leading-relaxed">{guide.note}</p>
+						{/if}
+						{#if guideGap}
+							<p role="note" class="flex items-start gap-2 rounded-md bg-muted p-3 text-sm leading-relaxed">
+								<Lock class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+								<span>{guideGap} Don't see the button? Ask a unit admin.</span>
+							</p>
+						{/if}
+					</div>
+					{#if nextGuide}
+						<div class="mx-6 mt-6 mb-6">
+							<p class="eyebrow">Next</p>
+							<a
+								href={guideHref(nextGuide.id)}
+								onclick={(event) => follow(event, nextGuide.id)}
+								class="flex items-center justify-between gap-3 border-b border-border py-2 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+							>
+								<span>Next: {nextGuide.title}</span>
+								<ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+							</a>
+						</div>
+					{:else}
+						<div class="h-6"></div>
 					{/if}
-					{#if guideGap}
-						<p role="note" class="flex items-start gap-2 rounded-md bg-muted p-3 text-sm leading-relaxed">
-							<Lock class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-							<span>{guideGap} Don't see the button? Ask a unit admin.</span>
-						</p>
-					{/if}
+				</article>
+			{:else if results}
+				<div class="px-6 pt-4 pb-2">
+					<p role="status" class="eyebrow">
+						{results.length}
+						{results.length === 1 ? 'guide' : 'guides'} match
+					</p>
 				</div>
-				{#if nextGuide}
-					<div class="mx-6 mt-6 mb-6">
-						<p class="eyebrow">Next</p>
-						<a
-							href={guideHref(nextGuide.id)}
-							onclick={(event) => follow(event, nextGuide.id)}
-							class="flex items-center justify-between gap-3 border-b border-border py-2 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-						>
-							<span>Next: {nextGuide.title}</span>
-							<ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-						</a>
+				{#if results.length}
+					<div class="border-t border-border">
+						{#each results as entry (entry.id)}
+							{@render row(entry, { area: true, searching: true })}
+						{/each}
 					</div>
 				{:else}
-					<div class="h-6"></div>
+					<p class="px-6 py-4 text-sm text-muted-foreground">
+						Nothing matches that. Try a shorter word, or
+						<button type="button" class="underline underline-offset-2" onclick={onFeedback}>ask us</button>.
+					</p>
 				{/if}
-			</article>
-		{:else if results}
-			<div class="px-6 pt-4 pb-2">
-				<p role="status" class="eyebrow">
-					{results.length}
-					{results.length === 1 ? 'guide' : 'guides'} match
-				</p>
-			</div>
-			{#if results.length}
-				<div class="border-t border-border">
-					{#each results as entry (entry.id)}
-						{@render row(entry, { area: true, searching: true })}
-					{/each}
-				</div>
 			{:else}
-				<p class="px-6 py-4 text-sm text-muted-foreground">
-					Nothing matches that. Try a shorter word, or
-					<button type="button" class="underline underline-offset-2" onclick={onFeedback}>ask us</button>.
-				</p>
-			{/if}
-		{:else}
-			<section aria-label="On this page">
-				<div class="px-6 pt-5">{@render section('On this page')}</div>
-				{#each onPage as entry, index (entry.id)}
-					{@render row(entry, { featured: index === 0 })}
-				{:else}
-					<p class="px-6 py-3 text-sm text-muted-foreground">No guides for this page yet.</p>
-				{/each}
-			</section>
-			{#if missed.length}
-				<section aria-label="Things people miss">
-					<div class="px-6 pt-6">{@render section('Things people miss')}</div>
-					{#each missed as entry (entry.id)}
-						{@render row(entry, { area: true })}
+				<section aria-label="On this page">
+					<div class="px-6 pt-5">{@render section('On this page')}</div>
+					{#each onPage as entry, index (entry.id)}
+						{@render row(entry, { featured: index === 0 })}
+					{:else}
+						<p class="px-6 py-3 text-sm text-muted-foreground">No guides for this page yet.</p>
 					{/each}
 				</section>
-			{/if}
-			{#if browsingAll}
-				<section bind:this={allGuidesSection} class="pt-4" aria-label="All guides">
-					{#each byArea as group (group.area)}
-						<div class="px-6 pt-4">{@render section(HELP_AREA_LABELS[group.area])}</div>
-						{#each group.guides as entry (entry.id)}
-							{@render row(entry, {})}
+				{#if missed.length}
+					<section aria-label="Things people miss">
+						<div class="px-6 pt-6">{@render section('Things people miss')}</div>
+						{#each missed as entry (entry.id)}
+							{@render row(entry, { area: true })}
 						{/each}
-					{/each}
-				</section>
+					</section>
+				{/if}
+				{#if browsingAll}
+					<section bind:this={allGuidesSection} class="pt-4" aria-label="All guides">
+						{#each byArea as group (group.area)}
+							<div class="px-6 pt-4">{@render section(HELP_AREA_LABELS[group.area])}</div>
+							{#each group.guides as entry (entry.id)}
+								{@render row(entry, {})}
+							{/each}
+						{/each}
+					</section>
+				{/if}
+				<div class="h-4"></div>
 			{/if}
-			<div class="h-4"></div>
-		{/if}
+		</div>
 	</div>
 
 	<footer

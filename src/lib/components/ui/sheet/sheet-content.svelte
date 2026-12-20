@@ -45,6 +45,7 @@
 					layer === 'dialog' ? 'z-50' : 'z-sheet',
 					'bg-popover text-popover-foreground fixed flex flex-col gap-4 bg-clip-padding outline-none text-sm shadow-lg transition duration-200 ease-in-out data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[side=bottom]:data-[state=open]:slide-in-from-bottom-10 data-[side=left]:data-[state=open]:slide-in-from-left-10 data-[side=right]:data-[state=open]:slide-in-from-right-10 data-[side=top]:data-[state=open]:slide-in-from-top-10 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[side=bottom]:data-[state=closed]:slide-out-to-bottom-10 data-[side=left]:data-[state=closed]:slide-out-to-left-10 data-[side=right]:data-[state=closed]:slide-out-to-right-10 data-[side=top]:data-[state=closed]:slide-out-to-top-10',
 					'data-[side=bottom]:pb-safe data-[side=bottom]:pl-safe data-[side=bottom]:pr-safe data-[side=left]:pb-safe data-[side=left]:pl-safe data-[side=right]:pb-safe data-[side=right]:pr-safe',
+					'max-md:data-[side=left]:pt-safe max-md:data-[side=right]:pt-safe max-md:data-[side=top]:pt-safe',
 					className
 				)}
 			>
@@ -54,7 +55,11 @@
 						{#snippet child({ props })}
 							<Button
 								variant="ghost"
-								class={cn('absolute top-3 right-3', side !== 'left' && 'right-[calc(--spacing(3)+var(--safe-right))]')}
+								class={cn(
+									'absolute top-3 right-3',
+									side !== 'left' && 'right-[calc(--spacing(3)+var(--safe-right))]',
+									side !== 'bottom' && 'max-md:top-[calc(--spacing(3)+var(--safe-top))]'
+								)}
 								size="icon-sm"
 								{...props}
 							>

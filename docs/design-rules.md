@@ -37,7 +37,9 @@ Every PR that changes a screen carries before and after screenshots.
 ## Touch and viewport
 
 - Full height is `h-dvh`, `min-h-dvh` or `max-h-dvh`. Lint rejects `h-screen`, `min-h-screen` and `max-h-screen`, because 100vh runs under mobile browser toolbars.
-- `viewport-fit=cover` is off, so iOS keeps the page inside the safe area and every inset reads 0. Turning it on also needs the shell to give landscape phones its phone layout: at 844px wide with 47px side insets, the header cuts off its last two buttons.
+- `viewport-fit=cover` is on, so the page reaches the screen edges and iOS reports real insets.
+- A phone is a screen under 768px wide, or a touch screen at most 500px tall (a phone on its side). `max-md:` and `md:` mean exactly that. In script, use `new IsMobile()`. Do not write a `48rem` or `768px` media query of your own. `lg:` and wider variants measure width alone.
+- On a phone ordinary pages scroll the document and the app header stays pinned. Do not add an inner vertical scroller; release a desktop one with `max-md:overflow-visible`. A grid that has to stay bounded, such as a virtualized matrix, gets a screen of its own with `max-md:fill-below-header`.
 - An element that touches a screen edge still adds that inset, so it is ready for edge to edge. Use `pt-safe`, `pr-safe`, `pb-safe` and `pl-safe`, or add `var(--safe-bottom)` (and its siblings) inside `calc()` when the element already has padding.
 - `body` already carries the side insets, so content in the normal flow needs nothing. A `fixed` element does.
 - Read the insets from `--safe-*`, never `env()` directly. Desktop and headless Chromium report 0 for `env()`, so a check there sets the property, for example `--safe-bottom: 34px` on `<html>`.

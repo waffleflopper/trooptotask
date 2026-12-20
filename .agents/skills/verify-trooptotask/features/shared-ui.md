@@ -124,12 +124,11 @@ Sign in normally as `manager` and retain its page/Organization IDs. Preserve the
    menu button and verify Able remains active with unchanged dates. This cancel probe supplies no archive-mutation or
    server-authorization proof.
 6. **Platform navigation.** Use `$V actor platformReviewer admin/people` through normal sign-in. Inspect actual admitted
-   People content, collapse Toggle Sidebar and repeat the People link's tooltip semantics/dismissal. On mobile, select
-   the current People link and require the drawer to close. Reopen and follow Dashboard; require the new screen and a
-   closed drawer. Reopen, focus a navigation link and press Escape; require closure and focus restored to Toggle
-   Sidebar. Repeat ordinary/current-link closure and Escape on the app sidebar under the
-   [shell recipe](shell-preferences.md#driving-it-with-verifyapp). Modified new-tab activation must preserve the drawer.
-   Desktop tooltip proof alone does not establish mobile drawer behavior.
+   People content and the `Platform admin` navigation beside it. Admin has no Sidebar. At 390, choose `Menu`, then the
+   current `People` link, and require the menu closed. Reopen, press Escape and require closure with focus on `Menu`.
+   Reopen and follow another section; require the new screen, a closed menu and focus on `Menu`. The Organization app
+   has no drawer on a phone either; its tab bar and More sheet belong to the
+   [shell recipe](shell-preferences.md#driving-it-with-verifyapp).
 
 Native `evaluate_script` may read `document.activeElement`, tooltip/trigger attributes and `document.getElementById`
 results. Use visible controls for actions; do not call application handlers or alter attributes to manufacture a pass.
@@ -148,7 +147,7 @@ no print-media option.
    the opposite emulated system color preference to prove that an explicit app selection wins. Do not call theme-store
    methods or change DOM attributes directly.
 3. For each app-selected theme, repeat representative captures at about 1280 by 800 and 390 by 844. At narrow width
-   inspect the mobile drawer and content overflow. Use the wide control before resizing if a theme control is
+   inspect the More sheet (`Menu` on Admin) and content overflow. Use the wide control before resizing if a theme control is
    unavailable at narrow width. The same source, fixtures and role/scope must drive baseline and final captures.
 4. As `manager`, open a Personnel row's `Quick edit` form and retain its original Last Name. Replace the labelled
    `Last name` field with one space and press Save: the app rejects the trimmed name before writing. Read the real field

@@ -28,6 +28,10 @@ export const load = async ({ params, locals, cookies, depends }: PageServerLoadE
 			const detail = loadTaskingDetail(ctx, params.taskingId);
 			return {
 				today,
+				breadcrumbLabel: detail.then(
+					({ tasking }) => tasking.title,
+					() => null
+				),
 				pickStates: settleEventRead(loadTaskingPickStates(ctx, params.taskingId)),
 				detail: settleEventRead(detail),
 				restOfEvent: settleEventRead(

@@ -34,7 +34,7 @@
 		onToggleTheme: () => void;
 		isDarkTheme: boolean;
 		children: Snippet;
-		headerActions?: Snippet;
+		headerActions?: Snippet<[placement: 'header' | 'menu']>;
 		feedback: Snippet<
 			[
 				{

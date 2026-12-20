@@ -52,13 +52,14 @@ numbered steps to the pages they name, and closes the drawer with Back, the clos
 - `page-back`: a page's own Back control steps past the entries Help pushed. The import's `Back to columns` with the Help
   list or a guide open lands on Columns with Help closed and no `help` in the URL, and the Training record sheet's close
   does the same for the entry that opened it.
-- `layout`: no horizontal scroll at 1440, 900 or 390 px, and the header Help button stays visible, icon only at 390.
+- `layout`: no horizontal scroll at 1440, 900 or 390 px, and the Help trigger stays visible: the header
+  button from 768 px up, `More` on a phone.
 
 ## How to get to it (user POV)
 
-Choose `Help` in the header of any Organization page, next to `Feedback`. Below 640 px the button is the icon alone.
-The drawer opens on the right below the header: 440 px wide from 640 px up and the full width below that. It overlays the
-page and does not block it. The list has a search box, `On this page`, `Things people miss`, and a footer with
+Choose `Help` in the header of any Organization page, next to `Feedback`. On a phone choose `More`, then `Help`.
+The drawer opens on the right below the header: 440 px wide from 640 px up and the full width below that. On a phone
+it ends at the tab bar. It overlays the page and does not block it. The list has a search box, `On this page`, `Things people miss`, and a footer with
 `Browse all N guides` and `Ask us`. A guide row's link is named by its title and summary. A row under
 `Things people miss` is also prefixed by its area, such as `UNIT SETTINGS Limit a member to their own section`.
 
@@ -176,8 +177,9 @@ and fill them in the duty planner."`). The crumb is `button "HELP · CALENDAR"` 
     read the metrics with
     `ev $PAGE '() => { const a=document.querySelector("aside[aria-label=Help]"); const r=a.getBoundingClientRect(); const h=document.querySelector("[data-help-trigger]"); const hr=h.getBoundingClientRect(); return {scrollW: document.documentElement.scrollWidth, innerW: innerWidth, drawer: {l: r.left, r: r.right, w: r.width}, helpRight: hr.right, helpText: h.innerText.trim()} }'`.
     `scrollW` equals `innerW`; the drawer is 440 px wide and inset 8 px from the right edge at 1440 and 900,
-    and spans 0 to 390 at 390;
-    the Help button sits inside the viewport and reads `Help` at 1440 and 900 and nothing at 390. At 390 open
+    and spans 0 to 390 at 390, ending at the top of `[data-phone-tab-bar]`;
+    the trigger sits inside the viewport: the header button reading `Help` at 1440 and 900, the `More` tab at 390. At
+    390 open
     `Add your own assignment types` and scroll to its end: the five steps, the note and the footer fit with no sideways
     scroll. With touch at 390x844, scroll the page down first, then drag the drawer's header and a short guide: the page
     behind does not move. Capture the list and a guide at 1440 and 390, and a guide at 900.
@@ -197,7 +199,7 @@ and fill them in the duty planner."`). The crumb is `button "HELP · CALENDAR"` 
     embedded editor shows `Status Types`, because the setup page keeps the section in local state and the URL says
     nothing; choosing the `Assignment Types` tab there leaves the URL as it was. Capture the list and the guide.
 13. **Focus.** Load `/calendar/settings?help=` in a fresh `navigate_page` (so nothing but the page body had focus), press
-    `Close help` and read `state`: `active` is `BUTTON|Help`. Then open `Add one status to many people`, click its first
+    `Close help` and read `state`: `active` is `BUTTON|Help` (the `More` button on a phone). Then open `Add one status to many people`, click its first
     `Go there` and read `state` right after the page changes: `active` is inside the drawer (the guide title or a control
     in it), not `BODY`.
 14. **Dark theme.** Choose `Toggle theme`, capture a guide and the list, then choose it again. The drawer's header and
@@ -249,7 +251,7 @@ and fill them in the duty planner."`). The crumb is `button "HELP · CALENDAR"` 
       `Add`. The URL is `/calendar/settings` or `/calendar/bulk` with no `tab` or `section`, the Add selection stays
       `1 of 3 selected`, and one `back` leaves the page as before.
 18. **Report change keeps Help.** As `trainingConfigure` on `/training/reports`, at 1280x800 and at 390x844, press Help
-    and choose `30 days`. The URL is `?help=&horizon=30` and the drawer stays open. Reload: the drawer is still open and
+    (in `More` on a phone) and choose `30 days`. The URL is `?help=&horizon=30` and the drawer stays open. Reload: the drawer is still open and
     `30 days` is pressed. Choose `90 days`: the URL is back to `?help=`. At 1280 the first click on a horizon only
     closes an open filter list, so click again. At 390 the drawer covers the page and the horizon sits in
     `More Training report controls`: focus that button with `ev`, press `Enter` with `press_key`, then choose the

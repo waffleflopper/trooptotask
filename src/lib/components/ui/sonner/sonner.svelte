@@ -15,7 +15,7 @@
 	const offsetPastInsets = (offset: string) => ({
 		top: `calc(${offset} + var(--safe-top))`,
 		right: `calc(${offset} + var(--safe-right))`,
-		bottom: `calc(${offset} + var(--safe-bottom))`,
+		bottom: `calc(${offset} + var(--safe-bottom) + var(--tab-bar-height))`,
 		left: `calc(${offset} + var(--safe-left))`
 	});
 

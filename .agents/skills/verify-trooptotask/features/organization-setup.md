@@ -329,8 +329,8 @@ Only the owner sees any of this. An existing unit's owner gets a one-time invita
 row per Done step, `Start setup` and `Not now`, and no close button. A feature turned off counts as handled: the line
 reads `N of 12 already done or turned off`, and its row has a muted dash and `Off` in place of the check and group.
 `Not now` swaps in `Remind me tomorrow` and `Never ask again`. Escape or a click outside counts as `Remind me tomorrow`.
-After `Remind me tomorrow` or `Finish later`, a quiet `Resume setup` button sits left of `Feedback` in the top bar; at
-390 px it shows only its icon. Its popover loads progress when opened: `R of 12 reviewed`, a bar, the unanswered steps
+After `Remind me tomorrow` or `Finish later`, a quiet `Resume setup` button sits left of `Feedback` in the top
+bar. On a phone it is a `Resume setup` row in More, and progress opens inline under it. Progress loads when opened: `R of 12 reviewed`, a bar, the unanswered steps
 in rail order with their group, `Continue with <first unanswered step>` (or `Review and finish` when none is left) and
 `Never ask again`. While `Never ask again` saves, Escape, an outside click and the button leave the popover open. A
 Dashboard visit opens at most one prompt; the What's New dialog waits for a later visit when a setup prompt opened.
@@ -389,12 +389,13 @@ Writes go to `POST /org/<seg>/api/organization/setup/prompt` with `{ key, choice
     title `Events & Taskings`, the step's pitch, `Set it up` linking to `/org/<seg>/setup/events-and-taskings`,
     `Remind me tomorrow` and `Never ask again`. After `Never ask again` on the invitation, no dialog opens on any visit
     and the top bar shows a `New: Events & Taskings` link with a blue dot to `/org/<seg>/setup/events-and-taskings`
-    instead of `Resume setup`; at 390 px it reads `New`. After `Finish` on `/setup/done` with setup not declined, the
+    instead of `Resume setup`; on a phone it is a `New: Events & Taskings` row in More. After `Finish` on `/setup/done` with setup not declined, the
     Dashboard opens the new-feature dialog; Escape or a click outside posts
     `{"key":"eventsAndTaskings","choice":"tomorrow"}`, closes it and leaves the `New: Events & Taskings` link.
-11. Capture the invitation, the Resume popover, the new-feature dialog and the top bar at 1440, 1024 and 390 px. At 390
-    px the dialog's buttons stack with the primary action last, the top bar keeps the breadcrumb, the Resume icon or
-    `New`, notifications and theme, and nothing scrolls horizontally (`document.documentElement.scrollWidth` equals
+11. Capture the invitation, the Resume popover (inline in More at 390), the new-feature dialog and the top bar at
+    1440, 1024 and 390 px. At 390
+    px the dialog's buttons stack with the primary action last, the header keeps the title, Find a person and
+    notifications, the Resume or `New` row sits in More, and nothing scrolls horizontally (`document.documentElement.scrollWidth` equals
     `innerWidth`).
 12. Turned-off features: on fresh seed, before any choice, switch off Evaluations and Losses and awards in Settings ›
     Features, then open `/org/<seg>`. Expect `9 of 12 already done or turned off` and nine rows in rail order: Groups,

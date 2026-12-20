@@ -237,7 +237,7 @@
 
 	<div
 		data-theme="dark"
-		class="sticky bottom-[var(--import-flow-bar-offset,var(--safe-bottom))] z-20 -mx-1 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md px-4 py-3"
+		class="sticky bottom-[calc(var(--import-flow-bar-offset,var(--safe-bottom))+var(--tab-bar-height))] z-20 -mx-1 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md px-4 py-3"
 	>
 		{#if committing}
 			<div class="grid min-w-0 flex-1 basis-48 gap-1.5" role="status">

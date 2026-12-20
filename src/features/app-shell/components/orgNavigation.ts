@@ -20,6 +20,8 @@ export interface OrgNavItem {
 	icon: OrgNavIcon;
 	visible: boolean;
 	exactMatch: boolean;
+	/** Gets its own tab on phones. Every other lane is listed in More. */
+	primary: boolean;
 	children?: OrgNavSubItem[];
 }
 
@@ -79,6 +81,113 @@ const SUPPORT_ROUTE_BREADCRUMBS: Record<string, { label: string; children: Recor
 		}
 	};
 
+interface PhoneRoute {
+	title: string;
+	/** What a child's back link says, where the title is too long or says too little. */
+	backLabel?: string;
+	/** The route the back link opens. Tab roots and lane roots have none. */
+	parent?: string;
+	/** The page shows one record, and `title` stands in until the record's own name is known. */
+	record?: true;
+}
+
+const HOME = '/(dashboard)';
+const CALENDAR = '/calendar';
+const EVENTS = '/calendar/events';
+const TASKINGS = '/calendar/taskings';
+const PERSONNEL = '/personnel';
+const PERSON: PhoneRoute = { title: 'Person', parent: PERSONNEL, record: true };
+const CRITICAL_TASKS = '/critical-tasks/(workspace)';
+const LIBRARY = '/critical-tasks/(workspace)/library';
+const TRAINING = '/training/(workspace)';
+const ONBOARDING = '/onboarding';
+const SETTINGS = '/settings/overview';
+
+/**
+ * The phone header's title and back link for every page under `/org/[orgId]`, keyed by the rest of its route ID.
+ * A new page fails the route test until it is listed here.
+ */
+export const ORG_PHONE_ROUTES: Partial<Record<string, PhoneRoute>> = {
+	[HOME]: { title: 'Dashboard' },
+	'/account/feedback': { title: 'Feedback', parent: HOME },
+	'/account/feedback/[feedbackId]': { title: 'Your feedback', parent: '/account/feedback' },
+	'/account/notifications': { title: 'Notifications', parent: HOME },
+	'/account/profile': { title: 'Profile', parent: HOME },
+	'/account/security': { title: 'Sign-in & security', parent: HOME },
+	[CALENDAR]: { title: 'Calendar' },
+	'/calendar/assignments': { title: 'Duty planner', parent: CALENDAR },
+	'/calendar/bulk': { title: 'Bulk Status', parent: CALENDAR },
+	[EVENTS]: { title: 'Events', parent: CALENDAR },
+	'/calendar/events/[eventId]': { title: 'Event', parent: EVENTS, record: true },
+	'/calendar/import': { title: 'Import statuses', parent: CALENDAR },
+	'/calendar/reports': { title: 'Calendar reports', parent: CALENDAR },
+	'/calendar/rosters/[typeId]': { title: 'DA 6', parent: CALENDAR, record: true },
+	'/calendar/settings': { title: 'Calendar settings', parent: CALENDAR },
+	[TASKINGS]: { title: 'Taskings', parent: CALENDAR },
+	'/calendar/taskings/[taskingId]': { title: 'Tasking', parent: TASKINGS, record: true },
+	[CRITICAL_TASKS]: { title: 'Critical Tasks' },
+	'/critical-tasks/(workspace)/[personnelId]': { title: 'Person', parent: CRITICAL_TASKS, record: true },
+	'/critical-tasks/(workspace)/import': { title: 'Import completions', parent: CRITICAL_TASKS },
+	[LIBRARY]: { title: 'Task library', backLabel: 'Library', parent: CRITICAL_TASKS },
+	'/critical-tasks/(workspace)/library/import': { title: 'Import tasks', parent: LIBRARY },
+	'/critical-tasks/reports': { title: 'Task reports', parent: CRITICAL_TASKS },
+	'/evals': { title: 'Evaluations' },
+	[ONBOARDING]: { title: 'Onboarding' },
+	'/onboarding/history': { title: 'Onboarding history', parent: ONBOARDING },
+	'/onboarding/templates': { title: 'Templates', parent: ONBOARDING },
+	[PERSONNEL]: { title: 'Personnel' },
+	'/personnel/import': { title: 'Import roster', parent: PERSONNEL },
+	'/personnel/[personnelSlug]': PERSON,
+	'/personnel/[personnelSlug]/archived': PERSON,
+	'/personnel/[personnelSlug]/data-sheet': PERSON,
+	'/personnel/[personnelSlug]/files': PERSON,
+	'/personnel/[personnelSlug]/log': PERSON,
+	'/personnel/[personnelSlug]/readiness': PERSON,
+	'/settings': { title: 'Unit settings', parent: HOME },
+	[SETTINGS]: { title: 'Unit settings', backLabel: 'Settings', parent: HOME },
+	...Object.fromEntries(
+		Object.entries(SETTINGS_PAGES)
+			.filter(([key]) => key !== 'overview')
+			.map(([key, page]) => [`/settings/${key}`, { title: page.label, parent: SETTINGS }])
+	),
+	'/setup/[step]': { title: 'Unit setup', parent: HOME },
+	'/setup/done': { title: 'Unit setup', parent: HOME },
+	[TRAINING]: { title: 'Training' },
+	'/training/(workspace)/import': { title: 'Import training', parent: TRAINING },
+	'/training/(workspace)/types': { title: 'Training types', parent: TRAINING },
+	'/training/reports': { title: 'Training reports', parent: TRAINING },
+	'/whats-new': { title: "What's new", parent: HOME }
+};
+
+const ORG_ROUTE_ROOT = '/org/[orgId]';
+
+export interface OrgPhonePage {
+	title: string;
+	back: { href: string; label: string } | null;
+	record: boolean;
+}
+
+export function getOrgPhonePage(routeId: string | null, orgSegment: string, setupStep?: string): OrgPhonePage {
+	const orgPath = `/org/${orgSegment}`;
+	const key = routeId?.startsWith(ORG_ROUTE_ROOT) ? routeId.slice(ORG_ROUTE_ROOT.length) : '';
+	const route = ORG_PHONE_ROUTES[key];
+	if (!route) return { title: '', back: { href: orgPath, label: 'Dashboard' }, record: false };
+
+	const step = key === '/setup/[step]' ? SETUP_STEPS.find(({ slug }) => slug === setupStep) : undefined;
+	const parent = route.parent ? ORG_PHONE_ROUTES[route.parent] : undefined;
+	return {
+		title: step?.title ?? route.title,
+		back:
+			route.parent && parent
+				? {
+						href: `${orgPath}${route.parent.replace(/\/\([^)]*\)/g, '')}`,
+						label: parent.backLabel ?? parent.title
+					}
+				: null,
+		record: route.record === true
+	};
+}
+
 export function getOrgNavigation(
 	orgId: string,
 	access: CapabilityMap,
@@ -96,7 +205,8 @@ export function getOrgNavigation(
 			label: 'Dashboard',
 			icon: 'dashboard',
 			visible: true,
-			exactMatch: true
+			exactMatch: true,
+			primary: true
 		},
 		{
 			id: 'calendar',
@@ -105,6 +215,7 @@ export function getOrgNavigation(
 			icon: 'calendar',
 			visible: canView('calendar'),
 			exactMatch: false,
+			primary: true,
 			children: [
 				{
 					id: 'events-taskings',
@@ -128,7 +239,8 @@ export function getOrgNavigation(
 			label: 'Personnel',
 			icon: 'personnel',
 			visible: canView('personnel'),
-			exactMatch: false
+			exactMatch: false,
+			primary: true
 		},
 		{
 			id: 'rating-scheme',
@@ -136,7 +248,8 @@ export function getOrgNavigation(
 			label: 'Evaluations',
 			icon: 'rating-scheme',
 			visible: canView('ratingScheme'),
-			exactMatch: false
+			exactMatch: false,
+			primary: false
 		},
 		{
 			id: 'training',
@@ -144,7 +257,8 @@ export function getOrgNavigation(
 			label: 'Training',
 			icon: 'training',
 			visible: canView('training'),
-			exactMatch: false
+			exactMatch: false,
+			primary: true
 		},
 		{
 			id: 'critical-tasks',
@@ -152,7 +266,8 @@ export function getOrgNavigation(
 			label: 'Critical Tasks',
 			icon: 'critical-tasks',
 			visible: canView('criticalTasks'),
-			exactMatch: false
+			exactMatch: false,
+			primary: false
 		},
 		{
 			id: 'onboarding',
@@ -160,7 +275,8 @@ export function getOrgNavigation(
 			label: 'Onboarding',
 			icon: 'onboarding',
 			visible: canView('onboarding'),
-			exactMatch: false
+			exactMatch: false,
+			primary: false
 		}
 	];
 }

@@ -165,7 +165,8 @@ scoped actors retain their baseline grants.
    `Manage Groups` and the `A-Z`/`Group` view fold into More in that order at about 1100, 1052 and 920px and stay folded
    down to 390
    (`$V toolbar-sweep PAGE "Personnel controls" RUN_DIR --expect import,manage-groups,roster-view --pinned add-person --search --step 4`
-   as `orgOwner`), so at 390 choose them from More. Archiving many People is the `Selected people` bar's `Archive…`
+   as `orgOwner`), so at 390 choose them from
+   `More Personnel controls`. Archiving many People is the `Selected people` bar's `Archive…`
    (step 19).
 10. **Opening a record for operators.** A row opens its record, shows the chevron and `Note for <name>`, and is named
     `Open <name>` only to an actor who holds Personnel sensitive-record reading unscoped and record access to that row.

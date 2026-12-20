@@ -1,4 +1,4 @@
-import { useSidebar } from './context.svelte.js';
+import { TOUCH_TABLET_QUERY, useSidebar } from './context.svelte.js';
 import { SIDEBAR_COOKIE_NAME } from './constants.js';
 import Content from './sidebar-content.svelte';
 import Footer from './sidebar-footer.svelte';
@@ -26,6 +26,7 @@ import Root from './sidebar.svelte';
 
 export {
 	SIDEBAR_COOKIE_NAME,
+	TOUCH_TABLET_QUERY,
 	Content,
 	Footer,
 	Group,

@@ -59,6 +59,7 @@
 		data-variant={variant}
 		data-side={side}
 		data-slot="sidebar"
+		data-tablet-rail={collapsible === 'icon' && sidebar.tabletRail ? '' : undefined}
 	>
 		<div
 			data-slot="sidebar-gap"
@@ -67,8 +68,8 @@
 				'group-data-[collapsible=offcanvas]:w-0',
 				'group-data-[side=right]:rotate-180',
 				variant === 'floating' || variant === 'inset'
-					? 'group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]'
-					: 'group-data-[collapsible=icon]:w-(--sidebar-width-icon)'
+					? 'sidebar-icon:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]'
+					: 'sidebar-icon:w-(--sidebar-width-icon)'
 			)}
 		></div>
 		<div
@@ -79,8 +80,8 @@
 					? 'start-(--safe-left) group-data-[collapsible=offcanvas]:start-[calc(var(--sidebar-width)*-1)]'
 					: 'end-(--safe-right) group-data-[collapsible=offcanvas]:end-[calc(var(--sidebar-width)*-1)]',
 				variant === 'floating' || variant === 'inset'
-					? 'p-2 pb-[calc(--spacing(2)+var(--safe-bottom))] group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]'
-					: 'group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-e group-data-[side=right]:border-s',
+					? 'p-2 pb-[calc(--spacing(2)+var(--safe-bottom))] sidebar-icon:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]'
+					: 'sidebar-icon:w-(--sidebar-width-icon) group-data-[side=left]:border-e group-data-[side=right]:border-s',
 				className
 			)}
 			{...restProps}

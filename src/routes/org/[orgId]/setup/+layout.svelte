@@ -27,7 +27,7 @@
 
 <div
 	class="flex min-h-full flex-col overflow-x-clip px-4 pt-5 md:px-6 lg:px-9 lg:pt-8 [&_*]:scroll-mb-(--setup-scroll-margin)"
-	style="--setup-scroll-margin: calc(var(--setup-footer-height, 0px) + 1rem); --import-flow-bar-offset: calc(var(--setup-footer-height, 0px) + 0.5rem)"
+	style="--setup-scroll-margin: calc(var(--setup-footer-height, 0px) + var(--tab-bar-height) + 1rem); --import-flow-bar-offset: calc(var(--setup-footer-height, 0px) + 0.5rem)"
 >
 	<div class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-7 lg:flex-row lg:gap-12">
 		<SetupRail />

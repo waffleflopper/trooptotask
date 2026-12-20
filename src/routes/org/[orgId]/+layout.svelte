@@ -75,13 +75,14 @@
 			onToggleTheme={() => themeStore.toggle()}
 			isDarkTheme={themeStore.isDark}
 		>
-			{#snippet headerActions()}
+			{#snippet headerActions(placement: 'header' | 'menu')}
 				{#if data.organizationSetup}
 					{#await import('$features/organization') then { SetupResume }}
 						<SetupResume
 							orgId={readyShell.org.id}
 							orgUrlSegment={readyShell.org.urlSegment}
 							entry={data.organizationSetup}
+							{placement}
 						/>
 					{/await}
 				{/if}

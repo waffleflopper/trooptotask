@@ -21,14 +21,21 @@ export const load = async ({ params, locals, cookies, depends }: PageServerLoadE
 		context: createRequestCalendarTaskingContext,
 		policyAction: POLICY_ACTION_CATALOG.calendar.viewEvents,
 		policyResource: { kind: 'unscoped' },
-		fn: async (ctx) => ({
-			today,
-			workspace: settleEventRead(ctx.taskingWorkspace.read(today, params.eventId)),
-			detail: settleEventRead(loadEventDetail(ctx, params.eventId)),
-			activity: settleEventRead(listEventActivity(ctx, params.eventId)),
-			taskings: settleEventRead(listEventTaskings(ctx, params.eventId)),
-			taskingSummaries: settleEventRead(listEventTaskingSummaries(ctx, params.eventId)),
-			taskingChoices: settleEventRead(loadTaskingChoices(ctx, today))
-		})
+		fn: async (ctx) => {
+			const detail = loadEventDetail(ctx, params.eventId);
+			return {
+				today,
+				breadcrumbLabel: detail.then(
+					({ event }) => event.title,
+					() => null
+				),
+				workspace: settleEventRead(ctx.taskingWorkspace.read(today, params.eventId)),
+				detail: settleEventRead(detail),
+				activity: settleEventRead(listEventActivity(ctx, params.eventId)),
+				taskings: settleEventRead(listEventTaskings(ctx, params.eventId)),
+				taskingSummaries: settleEventRead(listEventTaskingSummaries(ctx, params.eventId)),
+				taskingChoices: settleEventRead(loadTaskingChoices(ctx, today))
+			};
+		}
 	});
 };

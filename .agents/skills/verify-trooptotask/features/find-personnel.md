@@ -605,9 +605,11 @@ scoped actors retain their baseline grants.
     precedes `Staff Sergeant`. Open Calendar → `Reports` → `Time away`, choose `Least away`, then `Show all`. The
     imported People have no days away, so they list as `SCPO`, `SMSgt`, `CPO`, `PO1`, `TSgt`, `SGT`, `SSgt`, `PO3`,
     `SrA`, `A1C`, `PFC`. `restart` this worker afterwards.
-23. **Phone pinning.** As `manager` with `$V seed bulk-501`, at 390x844x3 `mobile,touch`, `Group` view. Drag up twice. The
-    column header stays at the app header's bottom edge and the Group row right under it, both opaque, and the page
-    scrolls (`document.scrollingElement.scrollTop`), not the table. Repeat at 844x390. The columns are Select, Status and
+23. **Phone pinning.** A Group row pins only when the unit has a sub-group, so add one under Alpha first (see
+    [Nested Group tree](manage-groups.md#nested-group-tree)). As `manager` with `$V seed bulk-501`, at 390x844x3
+    `mobile,touch`, `Group` view, drag up twice. The column header stays at the app header's bottom edge and the Group row
+    right under it, both opaque, and the page scrolls (`document.scrollingElement.scrollTop`), not the table. Repeat at
+    844x390. The columns are Select, Status and
     Name upright, and Select, Status, Rank, Name, MOS and Needs attention at 844x390. `Duty role` and `Group` are hidden.
     Nothing is cut off at 320, 360, 390, 430, 844x390 or 932x430 wide. Search `Able`, open the record and go Back: the
     roster returns within 100px of where it was.

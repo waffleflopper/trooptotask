@@ -5,7 +5,7 @@
 	import { onMount } from 'svelte';
 	import { afterNavigate, invalidate } from '$app/navigation';
 	import { deferToIdle } from '$lib/web/deferToIdle';
-	import { holdHeightOnBack } from '$lib/web/holdHeightOnBack';
+	import { holdHeightOnBack } from '$lib/web/holdHeightOnBack.svelte';
 	import { rememberViewerTimeZone, VIEWER_DAY_DEPENDENCY } from '$lib/utils/viewerTimeZone';
 	import { navigateWithoutRefreshOnSameUrlClick } from '$lib/utils/sameUrlLinkClick';
 	import { Toaster, UpdateAvailableNotice } from '$lib/components/ui/sonner';

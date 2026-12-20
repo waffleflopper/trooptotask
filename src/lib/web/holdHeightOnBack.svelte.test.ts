@@ -1,14 +1,23 @@
+// @vitest-environment happy-dom
 import type { OnNavigate } from '$app/navigation';
-import { describe, expect, it, vi } from 'vitest';
-import { holdHeightOnBack } from './holdHeightOnBack';
+import { flushSync } from 'svelte';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { holdHeightOnBack } from './holdHeightOnBack.svelte';
 
 let navigate: (navigation: OnNavigate) => void;
 let address: URL;
-const page = vi.hoisted(() => ({ data: {} as Record<string, unknown> }));
+let pageData = $state.raw<Record<string, unknown>>({});
+let stop: () => void;
 vi.mock('$app/navigation', () => ({
 	onNavigate: (callback: typeof navigate) => (navigate = callback)
 }));
-vi.mock('$app/state', () => ({ page }));
+vi.mock('$app/state', () => ({
+	page: {
+		get data() {
+			return pageData;
+		}
+	}
+}));
 vi.mock('$lib/utils/visibleUrl', () => ({ visibleUrl: () => address }));
 
 const url = (path: string) => new URL(path, 'https://example.test');
@@ -27,7 +36,7 @@ function shell() {
 			removeProperty: (name: string) => style.delete(name)
 		}
 	};
-	holdHeightOnBack(() => element as unknown as HTMLElement);
+	stop = $effect.root(() => holdHeightOnBack(() => element as unknown as HTMLElement));
 	const held = () => style.get('--held-height');
 	const go = (
 		type: 'link' | 'popstate' | 'goto',
@@ -39,10 +48,13 @@ function shell() {
 		content = height;
 		address = url(from);
 		navigate({ type, shallow, complete, from: { url: url(from) }, to: { url: url(to) } } as unknown as OnNavigate);
+		flushSync();
 		return held();
 	};
 	return { go, held };
 }
+
+afterEach(() => stop());
 
 describe('holdHeightOnBack', () => {
 	it('holds the height a page had when Back returns to it, then releases it', () => {
@@ -57,7 +69,7 @@ describe('holdHeightOnBack', () => {
 		const { go, held } = shell();
 		const load = Promise.withResolvers<void>();
 		const signals = Promise.withResolvers<void>();
-		page.data = { roster: { people: [], signals: signals.promise } };
+		pageData = { roster: { people: [], signals: signals.promise } };
 		go('link', '/history', '/record', 3000);
 		go('popstate', '/record', '/history', 900, { complete: load.promise });
 
@@ -76,7 +88,7 @@ describe('holdHeightOnBack', () => {
 	it('waits for data that a streamed result streams in', async () => {
 		const { go, held } = shell();
 		const records = Promise.withResolvers<unknown[]>();
-		page.data = { workspace: Promise.resolve({ types: [], hydration: { records: records.promise } }) };
+		pageData = { workspace: Promise.resolve({ types: [], hydration: { records: records.promise } }) };
 		go('link', '/training', '/dashboard', 3000);
 		go('popstate', '/dashboard', '/training', 900);
 
@@ -88,10 +100,41 @@ describe('holdHeightOnBack', () => {
 		expect(held()).toBeUndefined();
 	});
 
+	it('follows the data a refresh puts in while the page loads', async () => {
+		const { go, held } = shell();
+		const abandoned = Promise.withResolvers<unknown[]>();
+		const refreshed = Promise.withResolvers<unknown[]>();
+		pageData = { records: abandoned.promise };
+		go('link', '/training', '/dashboard', 3000);
+		go('popstate', '/dashboard', '/training', 900);
+
+		pageData = { records: refreshed.promise };
+		flushSync();
+		abandoned.resolve([]);
+		await settled();
+		expect(held()).toBe('3000px');
+
+		refreshed.resolve([]);
+		await settled();
+		expect(held()).toBeUndefined();
+	});
+
+	it('releases the height when refreshed data is in, even if the abandoned data never arrives', async () => {
+		const { go, held } = shell();
+		pageData = { records: new Promise(() => {}) };
+		go('link', '/training', '/dashboard', 3000);
+		go('popstate', '/dashboard', '/training', 900);
+
+		pageData = { records: Promise.resolve([]) };
+		flushSync();
+		await settled();
+		expect(held()).toBeUndefined();
+	});
+
 	it('leaves a newer hold alone when an older page finishes late', async () => {
 		const { go, held } = shell();
 		const older = Promise.withResolvers<void>();
-		page.data = {};
+		pageData = {};
 		go('link', '/a', '/b', 3000);
 		go('link', '/b', '/c', 2000);
 		go('popstate', '/c', '/b', 900, { complete: older.promise });

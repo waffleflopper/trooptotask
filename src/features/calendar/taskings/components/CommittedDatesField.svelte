@@ -56,7 +56,7 @@
 
 {#snippet calendar(inSheet: boolean)}
 	<RangeCalendar
-		class={inSheet ? 'mx-auto' : 'pointer-coarse:min-h-56 pointer-coarse:overflow-y-auto'}
+		class={inSheet ? '' : 'pointer-coarse:min-h-56 pointer-coarse:overflow-y-auto'}
 		value={range}
 		captionLayout="dropdown"
 		onValueChange={chooseRange}
@@ -129,7 +129,7 @@
 				trigger?.focus({ preventScroll: true });
 			}}
 		>
-			<div class="min-h-0 overflow-y-auto">
+			<div class="flex min-h-0 justify-center overflow-y-auto">
 				{@render calendar(true)}
 			</div>
 			{@render controls('shrink-0 px-4 py-3')}

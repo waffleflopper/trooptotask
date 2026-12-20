@@ -20,7 +20,7 @@ export const keepAboveKeyboard: Attachment<HTMLElement> = (sheet) => {
 		sheet.style.bottom = `${covered}px`;
 		sheet.style.maxHeight = `calc(${Math.round(viewport.height)}px - var(--safe-top) - 0.5rem)`;
 		const focused = document.activeElement;
-		if (focused instanceof HTMLElement && sheet.contains(focused)) focused.scrollIntoView({ block: 'nearest' });
+		if (focused instanceof HTMLElement && sheet.contains(focused)) focused.scrollIntoView({ block: 'center' });
 	};
 
 	viewport.addEventListener('resize', fit);

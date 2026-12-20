@@ -117,8 +117,8 @@
 				trigger?.focus({ preventScroll: true });
 			}}
 		>
-			<div class="min-h-0 overflow-y-auto">
-				{@render calendar('mx-auto')}
+			<div class="flex min-h-0 justify-center overflow-y-auto">
+				{@render calendar('')}
 			</div>
 		</Sheet.PickerContent>
 	</Sheet.Root>

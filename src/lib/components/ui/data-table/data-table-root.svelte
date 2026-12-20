@@ -67,8 +67,9 @@
 		'data-[sticky-first-column=true]:[&_[data-slot=table-head]:first-child]:sticky data-[sticky-first-column=true]:[&_[data-slot=table-head]:first-child]:left-0 data-[sticky-first-column=true]:[&_[data-slot=table-head]:first-child]:z-20 data-[sticky-first-column=true]:[&_[data-slot=table-cell]:first-child]:sticky data-[sticky-first-column=true]:[&_[data-slot=table-cell]:first-child]:left-0 data-[sticky-first-column=true]:[&_[data-slot=table-cell]:first-child]:z-10 data-[sticky-first-column=true]:[&_[data-slot=table-cell]:first-child]:bg-card',
 		// The group row's offset is the app header plus the column header, so that height is fixed here. It overlaps
 		// the column header by a pixel, or rows show through the collapsed border between them.
+		// Keyboard focus stops below both: the column header is 11 units and the group row up to 30.
 		pageSticky &&
-			'max-md:[&_[data-slot=table-container]]:overflow-visible max-md:[&_[data-slot=table-head]]:h-11 max-md:[&_[data-slot=table-header]]:top-[calc(var(--header-height)+var(--safe-top))]! max-md:[&_[data-slot=table-header]]:bg-card max-md:[&_[data-sticky-group]]:top-[calc(var(--header-height)+var(--safe-top)+--spacing(11)-1px)]!',
+			'max-md:[&_[data-slot=table-container]]:overflow-visible max-md:[&_[data-slot=table-head]]:h-11 max-md:[&_[data-slot=table-header]]:top-[calc(var(--header-height)+var(--safe-top))]! max-md:[&_[data-slot=table-header]]:bg-card max-md:[&_[data-sticky-group]]:top-[calc(var(--header-height)+var(--safe-top)+--spacing(11)-1px)]! max-md:[&_[data-slot=table-row]_*]:scroll-mt-[calc(var(--header-height)+var(--safe-top)+--spacing(42))]',
 		className
 	)}
 	{...restProps}

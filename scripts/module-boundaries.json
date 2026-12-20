@@ -32,6 +32,7 @@
 				"src/app.d.ts",
 				"src/hooks.client.ts",
 				"src/hooks.server.ts",
+				"src/service-worker/",
 				"src/lib/zodJitless.ts"
 			]
 		},

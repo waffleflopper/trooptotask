@@ -78,6 +78,20 @@ describe('server auth hook', () => {
 		expect(response.headers.get('Content-Security-Policy')).toBeNull();
 	});
 
+	it('forbids storing a signed-in response unless the route set its own caching', async () => {
+		const { handle, createEvent, resolve } = await createAuthenticatedHookHarness({ data: false, error: null });
+		const cacheControl = async (response: Response) => {
+			resolve.mockResolvedValueOnce(response);
+			return (await handle({ event: createEvent(), resolve })).headers.get('Cache-Control');
+		};
+
+		expect(await cacheControl(new Response('roster'))).toBe('private, no-store');
+		expect(await cacheControl(new Response('file', { headers: { 'Cache-Control': 'no-store' } }))).toBe('no-store');
+
+		const signedOut = await handle({ event: createEvent('/auth/login', {}), resolve });
+		expect(signedOut.headers.get('Cache-Control')).toBeNull();
+	});
+
 	beforeEach(() => {
 		vi.resetModules();
 		vi.restoreAllMocks();

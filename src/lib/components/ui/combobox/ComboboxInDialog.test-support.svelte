@@ -3,7 +3,11 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Combobox from '$lib/components/ui/combobox';
 
-	let { onClose, onSubmit }: { onClose: () => void; onSubmit: (ids: string[]) => void } = $props();
+	let {
+		onClose,
+		onSubmit,
+		closeBlocked = false
+	}: { onClose: () => void; onSubmit: (ids: string[]) => void; closeBlocked?: boolean } = $props();
 	let value = $state<string[]>([]);
 	const items = [
 		{ value: 'able', label: 'SPC Able' },
@@ -11,7 +15,7 @@
 	];
 </script>
 
-<AppDialog.Root {onClose}>
+<AppDialog.Root {onClose} {closeBlocked}>
 	<AppDialog.Content>
 		<AppDialog.Header><AppDialog.Title>Start onboarding</AppDialog.Title></AppDialog.Header>
 		<AppDialog.Body>

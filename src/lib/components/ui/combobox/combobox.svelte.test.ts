@@ -80,3 +80,88 @@ describe('Combobox inside a dialog', () => {
 		expect(onClose).not.toHaveBeenCalled();
 	});
 });
+
+// The same dialog below Tailwind's `sm`: it opens as a bottom sheet, and so does its picker. These cases
+// live here because the browser-environment file budget is full.
+const setViewport = (width: number) =>
+	(window as unknown as { happyDOM: { setViewport: (size: { width: number }) => void } }).happyDOM.setViewport({
+		width
+	});
+
+const sheets = () => document.querySelectorAll<HTMLElement>('[data-slot="sheet-content"][data-state="open"]');
+
+async function settle() {
+	await tick();
+	await new Promise((resolve) => setTimeout(resolve, 30));
+}
+
+async function drag(sheet: HTMLElement, distance: number) {
+	const from = sheet.querySelector('[data-slot="sheet-grabber"]')!;
+	await fireEvent.touchStart(from, { touches: [{ clientX: 100, clientY: 100 }] });
+	await fireEvent.touchMove(from, { touches: [{ clientX: 100, clientY: 100 + distance }] });
+	await fireEvent.touchEnd(from, { touches: [] });
+	await settle();
+}
+
+function renderDialog(closeBlocked = false) {
+	const onClose = vi.fn();
+	render(ComboboxInDialog, { props: { onClose, onSubmit: vi.fn(), closeBlocked } });
+	return onClose;
+}
+
+describe('AppDialog on a phone', () => {
+	beforeEach(() => setViewport(390));
+	afterEach(() => setViewport(1024));
+
+	it('opens as a bottom sheet, and stays a centered dialog from 640px up', () => {
+		renderDialog();
+		expect(sheets()[0]?.dataset.side).toBe('bottom');
+		cleanup();
+
+		setViewport(640);
+		renderDialog();
+		expect(document.querySelector('[data-slot="dialog-content"]')).not.toBeNull();
+		expect(sheets()).toHaveLength(0);
+	});
+
+	it('closes on a long drag down and snaps back from a short one', async () => {
+		const onClose = renderDialog();
+
+		await drag(sheets()[0], 40);
+		expect(onClose).not.toHaveBeenCalled();
+		expect(sheets()[0].style.translate).toBe('');
+
+		await drag(sheets()[0], 160);
+		expect(onClose).toHaveBeenCalledOnce();
+	});
+
+	it('ignores a drag while closing is blocked, as it ignores a press outside', async () => {
+		const onClose = renderDialog(true);
+
+		await drag(sheets()[0], 300);
+
+		expect(onClose).not.toHaveBeenCalled();
+		expect(sheets()).toHaveLength(1);
+		expect(sheets()[0].style.translate).toBe('');
+	});
+
+	it('opens the picker as a second sheet that a pick or Escape closes on its own', async () => {
+		const onClose = renderDialog();
+		const input = screen.getByRole('combobox', { name: 'Members' });
+
+		await fireEvent.focus(input);
+		await settle();
+		expect(sheets()).toHaveLength(2);
+		await fireEvent.click(screen.getByRole('option', { name: /SPC Able/ }));
+		await settle();
+		expect(sheets()).toHaveLength(1);
+		expect(screen.getByRole('button', { name: 'Start onboarding for 1' })).toBeTruthy();
+
+		await fireEvent.focus(input);
+		await settle();
+		await fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+		await settle();
+		expect(sheets()).toHaveLength(1);
+		expect(onClose).not.toHaveBeenCalled();
+	});
+});

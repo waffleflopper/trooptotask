@@ -207,6 +207,7 @@
 <AppDialog.Root open {busy} closeBlocked={treeDirty} {onClose}>
 	<AppDialog.Content
 		size="wide"
+		narrow="sheet"
 		class="h-dvh max-h-dvh max-w-none grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-none lg:h-[min(41rem,calc(100dvh-4rem))] lg:max-w-250"
 	>
 		<AppDialog.Header>
@@ -217,7 +218,7 @@
 			</AppDialog.Description>
 		</AppDialog.Header>
 
-		<div class="grid min-h-0 overflow-y-auto lg:grid-cols-[22rem_minmax(0,1fr)] lg:overflow-hidden">
+		<div class="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[22rem_minmax(0,1fr)] lg:overflow-hidden">
 			<section aria-label="Groups" class="flex flex-col border-border bg-muted max-lg:border-b lg:min-h-0 lg:border-r">
 				<div class="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
 					<GroupTreeEditor
@@ -479,7 +480,7 @@
 			{/if}
 		</div>
 
-		<AppDialog.Footer class="max-lg:mb-(--safe-bottom)">
+		<AppDialog.Footer class="sm:max-lg:mb-(--safe-bottom)">
 			<span class="font-mono text-xs text-muted-foreground max-sm:hidden">Changes save as you go</span>
 			<Button type="button" onclick={onClose} disabled={busy}>Done</Button>
 		</AppDialog.Footer>

@@ -31,6 +31,9 @@
 	const blocked = $derived((busy || closeBlocked) && openedInLifetime());
 
 	setAppDialogState({
+		get open() {
+			return open;
+		},
 		get busy() {
 			return busy;
 		},

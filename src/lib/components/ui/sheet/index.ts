@@ -8,6 +8,7 @@ import Header from './sheet-header.svelte';
 import Footer from './sheet-footer.svelte';
 import Title from './sheet-title.svelte';
 import Description from './sheet-description.svelte';
+import PickerContent from './sheet-picker-content.svelte';
 
 export {
 	Root,
@@ -20,6 +21,7 @@ export {
 	Footer,
 	Title,
 	Description,
+	PickerContent,
 	Root as Sheet,
 	Close as SheetClose,
 	Trigger as SheetTrigger,
@@ -29,5 +31,9 @@ export {
 	Header as SheetHeader,
 	Footer as SheetFooter,
 	Title as SheetTitle,
-	Description as SheetDescription
+	Description as SheetDescription,
+	PickerContent as SheetPickerContent
 };
+
+export { controlName } from './control-name';
+export { PhoneAtOpen } from './phone-at-open.svelte';

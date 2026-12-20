@@ -8,6 +8,7 @@ import {
 	getMonthName,
 	parseDate
 } from '$lib/utils/dates';
+import { PHONE_QUERY } from '$lib/hooks/is-mobile.svelte';
 import { fromDayNumber, mondayOf, toDayNumber, VIEWER_DAY_DRIFT_FROM_UTC } from '$lib/utils/dayNumber';
 
 export interface CalendarBufferedRange {
@@ -17,10 +18,8 @@ export interface CalendarBufferedRange {
 
 export type CalendarViewMode = 'agenda' | 'week' | 'month' | '3-month';
 
-export const PHONE_WIDTH_QUERY = '(width < 641px)';
-
 export function initialCalendarView(): CalendarViewMode {
-	return typeof window !== 'undefined' && window.matchMedia?.(PHONE_WIDTH_QUERY).matches ? 'agenda' : 'month';
+	return typeof window !== 'undefined' && window.matchMedia?.(PHONE_QUERY).matches ? 'agenda' : 'month';
 }
 
 type PeriodSpan = { readonly unit: 'week' } | { readonly unit: 'months'; readonly count: number };

@@ -67,7 +67,7 @@
 			narrow === 'sheet' &&
 				'max-sm:inset-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:pt-safe max-sm:ring-0 max-sm:[&>button]:top-[calc(--spacing(2)+var(--safe-top))] max-sm:[&_[data-slot=app-dialog-footer]]:pb-[calc(--spacing(3.5)+var(--safe-bottom))]',
 			insetsBelowLg &&
-				'max-lg:pt-safe max-lg:[&>button]:top-[calc(--spacing(2)+var(--safe-top))] max-lg:[&_[data-slot=app-dialog-footer]]:pb-[calc(--spacing(3.5)+var(--safe-bottom))]',
+				'max-lg:left-(--safe-left) max-lg:translate-x-0 max-lg:pt-safe max-lg:[&>button]:top-[calc(--spacing(2)+var(--safe-top))] max-lg:[&_[data-slot=app-dialog-footer]]:pb-[calc(--spacing(3.5)+var(--safe-bottom))]',
 			dialog.tone === 'destructive' && 'border-t-4 border-t-destructive',
 			className
 		)}

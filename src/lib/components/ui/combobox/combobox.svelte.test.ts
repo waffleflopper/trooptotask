@@ -49,6 +49,24 @@ describe('Combobox inside a dialog', () => {
 		expect(onSubmit).toHaveBeenCalledWith(['able']);
 	});
 
+	it('picks with the keyboard again after the list is reopened', async () => {
+		render(ComboboxInDialog, { props: { onClose: vi.fn(), onSubmit: vi.fn() } });
+		const input = screen.getByRole('combobox', { name: 'Members' });
+		const press = async (key: string) => {
+			await fireEvent.keyDown(input, { key });
+			await new Promise((resolve) => setTimeout(resolve, 30));
+		};
+
+		await press('ArrowDown');
+		await press('Enter');
+		expect(screen.getByRole('button', { name: 'Start onboarding for 1' })).toBeTruthy();
+
+		await press('ArrowDown');
+		await press('ArrowDown');
+		await press('Enter');
+		expect(screen.getByRole('button', { name: 'Start onboarding for 2' })).toBeTruthy();
+	});
+
 	it('closes only the list on Escape and keeps the dialog and the selection', async () => {
 		const { input, onClose, onSubmit } = await openWithOnePick();
 		await fireEvent.input(input, { target: { value: 'Ba' } });

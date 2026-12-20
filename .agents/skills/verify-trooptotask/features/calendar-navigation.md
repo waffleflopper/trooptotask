@@ -406,7 +406,9 @@ calendar-range` and step again: the body is replaced by `Additional calendar dat
     the grid's top at the app header's bottom edge, and after that `.calendar-body` scrolls under a date header that
     stays put. Swipe back down and the grid returns to 0 before the page moves. From a scrolled grid, drag down on the legend
     or the app header. The page returns to the top and the grid shows its first row. Repeat on `Week` and `3-Month`, at
-    360x780 and 844x390. At 1280x800 the document does not scroll.
+    360x780 and 844x390. `3-Month` has no `.calendar-body`: its scroll container is the element that carries
+    `data-page-first` before the first swipe, so keep a reference to it, because the attribute goes once the page ends.
+    At 1280x800 the document does not scroll.
 
 ## Gotchas
 

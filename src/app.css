@@ -365,6 +365,13 @@
 		}
 	}
 
+	/* Set by holdHeightOnBack. A fixed shell must not grow, even after a resize. */
+	body {
+		@variant max-md {
+			min-height: var(--held-height, 100%);
+		}
+	}
+
 	button:not(:disabled) {
 		cursor: pointer;
 	}

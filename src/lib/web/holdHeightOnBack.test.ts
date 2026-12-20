@@ -4,12 +4,15 @@ import { holdHeightOnBack } from './holdHeightOnBack';
 
 let navigate: (navigation: OnNavigate) => void;
 let address: URL;
+const page = vi.hoisted(() => ({ data: {} as Record<string, unknown> }));
 vi.mock('$app/navigation', () => ({
 	onNavigate: (callback: typeof navigate) => (navigate = callback)
 }));
+vi.mock('$app/state', () => ({ page }));
 vi.mock('$lib/utils/visibleUrl', () => ({ visibleUrl: () => address }));
 
 const url = (path: string) => new URL(path, 'https://example.test');
+const settled = () => new Promise((resolve) => setTimeout(resolve));
 
 function shell() {
 	const style = new Map<string, string>();
@@ -25,50 +28,93 @@ function shell() {
 		}
 	};
 	holdHeightOnBack(() => element as unknown as HTMLElement);
-	return (type: 'link' | 'popstate' | 'goto', from: string, to: string, height: number, shallow = false) => {
+	const held = () => style.get('--held-height');
+	const go = (
+		type: 'link' | 'popstate' | 'goto',
+		from: string,
+		to: string,
+		height: number,
+		{ shallow = false, complete = Promise.resolve() } = {}
+	) => {
 		content = height;
 		address = url(from);
-		navigate({ type, shallow, from: { url: url(from) }, to: { url: url(to) } } as unknown as OnNavigate);
-		return style.get('--held-height');
+		navigate({ type, shallow, complete, from: { url: url(from) }, to: { url: url(to) } } as unknown as OnNavigate);
+		return held();
 	};
+	return { go, held };
 }
 
 describe('holdHeightOnBack', () => {
 	it('holds the height a page had when Back returns to it, then releases it', () => {
-		const go = shell();
+		const { go } = shell();
 
 		expect(go('link', '/history', '/record', 3000)).toBeUndefined();
 		expect(go('popstate', '/record', '/history', 900)).toBe('3000px');
 		expect(go('link', '/history', '/settings', 3000)).toBeUndefined();
 	});
 
+	it('releases the height once the page has loaded and its streamed data is in', async () => {
+		const { go, held } = shell();
+		const load = Promise.withResolvers<void>();
+		const signals = Promise.withResolvers<void>();
+		page.data = { roster: { people: [], signals: signals.promise } };
+		go('link', '/history', '/record', 3000);
+		go('popstate', '/record', '/history', 900, { complete: load.promise });
+
+		await settled();
+		expect(held()).toBe('3000px');
+
+		load.resolve();
+		await settled();
+		expect(held()).toBe('3000px');
+
+		signals.reject(new Error('signals failed'));
+		await settled();
+		expect(held()).toBeUndefined();
+	});
+
+	it('leaves a newer hold alone when an older page finishes late', async () => {
+		const { go, held } = shell();
+		const older = Promise.withResolvers<void>();
+		page.data = {};
+		go('link', '/a', '/b', 3000);
+		go('link', '/b', '/c', 2000);
+		go('popstate', '/c', '/b', 900, { complete: older.promise });
+		go('popstate', '/b', '/a', 900, { complete: new Promise(() => {}) });
+
+		older.resolve();
+		await settled();
+		expect(held()).toBe('3000px');
+	});
+
 	it('holds the height under the address shown, not the page that was loaded', () => {
-		const go = shell();
-		go('goto', '/people', '/people?q=a', 3000, true);
+		const { go } = shell();
+		go('goto', '/people', '/people?q=a', 3000, { shallow: true });
 
 		// A search writes `?q=` without loading, so the navigation still names `/people`.
 		address = url('/people?q=a');
 		navigate({
 			type: 'link',
 			shallow: false,
+			complete: Promise.resolve(),
 			from: { url: url('/people') },
 			to: { url: url('/record') }
 		} as OnNavigate);
 
 		// Back to a shallow entry is a shallow navigation that loads the page.
-		expect(go('popstate', '/record', '/people?q=a', 900, true)).toBe('3000px');
+		expect(go('popstate', '/record', '/people?q=a', 900, { shallow: true })).toBe('3000px');
 	});
 
 	it('keeps the held height while a shallow address opens on the same page', () => {
-		const go = shell();
+		const { go } = shell();
 		go('link', '/history', '/record', 3000);
 		go('popstate', '/record', '/history', 900);
 
-		expect(go('goto', '/history', '/history?help=open', 900, true)).toBe('3000px');
+		expect(go('goto', '/history', '/history?help=open', 900, { shallow: true })).toBe('3000px');
 	});
 
 	it('saves the height a short page has, not the height it was held at', () => {
-		const go = shell();
+		const { go } = shell();
 		go('link', '/history', '/record', 3000);
 		go('popstate', '/record', '/history', 900);
 		go('link', '/history', '/settings', 900);

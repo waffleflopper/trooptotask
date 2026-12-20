@@ -226,7 +226,7 @@ distinct from ordinary UI or authorization proof.
     away. Open a record and go Back: the roster returns within 100px of where it was. Repeat the drag at 844x390 with
     touch, where the phone layout applies too. Scrolled down there, tap each header control and close what it opens:
     `scrollTop` does not change. No content paints over the header, and the page ends where the app shell ends, also on
-    the Training and Critical Tasks matrices. Back to a page that has since become shorter shows the header and content. To test insets, set `--safe-top` and `--safe-bottom` on `<html>`, because
+    the Training and Critical Tasks matrices. Back to a page that has since become shorter shows the header and content, with no blank space after the content once it has loaded. To test insets, set `--safe-top` and `--safe-bottom` on `<html>`, because
     headless Chromium reports 0 for `env()`. Follow a breadcrumb link and require the parent page. Choose the name card (`<name>, account menu`): it
     opens the account menu with a header label (rank and name, the email under it when it differs, then
     `Member · <unit>`) and the items Account, What's new, Send feedback and Sign out, plus Turn on two-factor for an

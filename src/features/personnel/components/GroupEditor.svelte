@@ -154,6 +154,7 @@
 		checked = [];
 		notice = null;
 		failures = {};
+		detailsRef?.scrollTo({ top: 0 });
 		if (!window.matchMedia('(min-width: 64rem)').matches) {
 			await tick();
 			detailsRef?.scrollIntoView({ block: 'start' });
@@ -395,7 +396,7 @@
 							</p>
 						</div>
 					{:else}
-						<div class="overflow-hidden rounded-md border border-border bg-background">
+						<div class="shrink-0 overflow-hidden rounded-md border border-border bg-background">
 							<div
 								class={cn(
 									'grid h-8 pointer-coarse:h-11 items-center border-b border-border bg-muted px-3 eyebrow',

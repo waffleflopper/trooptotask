@@ -103,9 +103,9 @@ async function drag(sheet: HTMLElement, distance: number) {
 	await settle();
 }
 
-function renderDialog(closeBlocked = false) {
+function renderDialog(closeBlocked = false, onInteractOutside?: (event: Event) => void) {
 	const onClose = vi.fn();
-	render(ComboboxInDialog, { props: { onClose, onSubmit: vi.fn(), closeBlocked } });
+	render(ComboboxInDialog, { props: { onClose, onSubmit: vi.fn(), closeBlocked, onInteractOutside } });
 	return onClose;
 }
 
@@ -152,6 +152,16 @@ describe('AppDialog on a phone', () => {
 		expect(onClose).not.toHaveBeenCalled();
 		expect(sheets()).toHaveLength(1);
 		expect(sheets()[0].style.translate).toBe('');
+	});
+
+	it('hands a drag to the outside-press handler, which may keep the sheet open', async () => {
+		const onInteractOutside = vi.fn((event: Event) => event.preventDefault());
+		const onClose = renderDialog(false, onInteractOutside);
+
+		await drag(sheets()[0], 160);
+
+		expect(onInteractOutside).toHaveBeenCalledOnce();
+		expect(onClose).not.toHaveBeenCalled();
 	});
 
 	it('opens the picker as a second sheet that a pick or Escape closes on its own', async () => {

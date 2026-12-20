@@ -6,8 +6,14 @@
 	let {
 		onClose,
 		onSubmit,
-		closeBlocked = false
-	}: { onClose: () => void; onSubmit: (ids: string[]) => void; closeBlocked?: boolean } = $props();
+		closeBlocked = false,
+		onInteractOutside
+	}: {
+		onClose: () => void;
+		onSubmit: (ids: string[]) => void;
+		closeBlocked?: boolean;
+		onInteractOutside?: (event: Event) => void;
+	} = $props();
 	let value = $state<string[]>([]);
 	const items = [
 		{ value: 'able', label: 'SPC Able' },
@@ -16,7 +22,7 @@
 </script>
 
 <AppDialog.Root {onClose} {closeBlocked}>
-	<AppDialog.Content>
+	<AppDialog.Content {onInteractOutside}>
 		<AppDialog.Header><AppDialog.Title>Start onboarding</AppDialog.Title></AppDialog.Header>
 		<AppDialog.Body>
 			<Combobox.Root {items} multiple bind:value label="Members" autoHighlight>

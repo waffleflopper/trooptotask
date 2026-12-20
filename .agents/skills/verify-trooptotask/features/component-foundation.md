@@ -54,9 +54,10 @@ must come from its central component and hold in light and dark themes at narrow
   restore focus to their trigger.
 - `phone-sheets`: below 640 px, dialogs, Combobox lists, date pickers and Committed dates open as bottom sheets. A sheet
   closes from its close button or Done, Escape, a press above it and a downward swipe, and focus returns to the trigger;
-  only the top sheet closes. A busy or draft sheet ignores the press, Escape and the swipe and keeps focus. A drag that
-  starts in a scrolled list, on a reorder grip or in a textarea or focused input stays with that control. At 640 px and
-  wider, including a sideways phone, they stay centered dialogs and popovers. Select menus stay popups at every width.
+  only the top sheet closes. A swipe does whatever a press above the sheet does. A busy or draft sheet ignores the
+  press, Escape and the swipe and keeps focus. A drag that starts in a scrolled list, on a reorder grip or in a textarea
+  or focused input stays with that control. At 640 px and wider, including a sideways phone, they stay centered dialogs
+  and popovers. Select menus stay popups at every width.
 - `menu-keyboard`: a dropdown menu moves focus with ArrowUp/ArrowDown, Home and End and by typeahead, and Escape closes
   it and returns focus to the trigger.
 - `tabs-keyboard`: a tab set has one tab stop (roving `tabindex`), Arrow keys move between tabs and Home/End reach the

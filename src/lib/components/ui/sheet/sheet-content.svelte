@@ -34,9 +34,12 @@
 
 	let swipeClose = $state<HTMLButtonElement | null>(null);
 
-	// A swipe is a press outside the sheet: whatever ignores one ignores the other.
+	// A swipe is a press outside the sheet: the same handler runs, and the same refusal keeps it open.
 	function dismiss() {
-		if (restProps.interactOutsideBehavior !== 'ignore') swipeClose?.click();
+		if (restProps.interactOutsideBehavior === 'ignore') return;
+		const press = new PointerEvent('pointerdown', { cancelable: true });
+		restProps.onInteractOutside?.(press);
+		if (!press.defaultPrevented) swipeClose?.click();
 	}
 
 	// As on a dialog's backdrop: pressing outside a bottom sheet must not move focus out of the modal.

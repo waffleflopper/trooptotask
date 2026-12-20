@@ -70,7 +70,8 @@ right pane is headed with the selected Group's path (`2ND PLATOON › 1ST SQUAD`
 Groups only), `Add people to <name>`, and the member table with `Select <rank> <last>, <first>` checkboxes; checked
 members show `Move selected members to` (a tree picker with path labels) and `Remove from Group` on a dark selection bar like the roster's, both labels readable in light and dark. The footer holds
 `Changes save as you go` and `Done`. Every change saves as it is made;
-`Done` only closes. A Group-scoped configurer and a viewer have no `Manage Groups` button or menu item.
+`Done` only closes. While a member is checked, Escape, an outside press and a phone swipe leave the dialog open and the
+close button is hidden; `Done` still closes. A Group-scoped configurer and a viewer have no `Manage Groups` button or menu item.
 
 Seeded Organization A has Alpha (SPC Able, Medic) and Bravo (SPC Baker, NCO), both at `sort_order` 0, plus SPC
 Unassigned (NCO) without a Group. Groups sort by `sort_order`, then name, then ID. A fresh fixture lists Alpha before

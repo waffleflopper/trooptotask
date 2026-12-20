@@ -26,7 +26,7 @@
 	}
 </script>
 
-<AppDialog.Root bind:open onClose={close}>
+<AppDialog.Root bind:open closeBlocked={confirmText.trim() !== ''} onClose={close}>
 	<AppDialog.Content>
 		<AppDialog.Header>
 			<AppDialog.Title>Leave Unit</AppDialog.Title>

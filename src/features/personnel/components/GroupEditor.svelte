@@ -204,7 +204,7 @@
 	}
 </script>
 
-<AppDialog.Root open {busy} closeBlocked={treeDirty} {onClose}>
+<AppDialog.Root open {busy} closeBlocked={treeDirty || checkedMembers.length > 0} {onClose}>
 	<AppDialog.Content
 		size="wide"
 		narrow="sheet"

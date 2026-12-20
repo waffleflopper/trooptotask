@@ -126,6 +126,24 @@ describe('GroupEditor', () => {
 		await waitFor(() => expect(onMove).toHaveBeenCalledWith(['p-banks'], 'g-2-sq1'));
 	});
 
+	it('keeps checked members when the dialog is dismissed, and still closes from Done', async () => {
+		const { onClose } = renderEditor();
+		const banks = screen.getByRole('checkbox', { name: 'Select PFC Banks, Pat' });
+
+		await fireEvent.click(banks);
+		await fireEvent.keyDown(banks, { key: 'Escape' });
+		expect(onClose).not.toHaveBeenCalled();
+		expect(banks.getAttribute('aria-checked')).toBe('true');
+
+		await fireEvent.click(banks);
+		await fireEvent.keyDown(banks, { key: 'Escape' });
+		expect(onClose).toHaveBeenCalledOnce();
+
+		await fireEvent.click(banks);
+		await fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+		expect(onClose).toHaveBeenCalledTimes(2);
+	});
+
 	it('moves a person picked from Add people into the selected Group', async () => {
 		const { onMove } = renderEditor();
 

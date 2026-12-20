@@ -158,7 +158,9 @@
 		class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-t px-4 py-3 first:border-t-0 @xs:grid-cols-[3.5rem_minmax(0,1fr)_auto]"
 	>
 		<span class="eyebrow font-semibold">{label}</span>
-		<div class="col-span-2 row-start-2 flex min-w-0 items-center gap-2 @xs:col-span-1 @xs:row-start-auto">
+		<div
+			class="col-span-2 row-start-2 flex min-w-0 items-center gap-2 pointer-coarse:max-sm:flex-wrap @xs:col-span-1 @xs:row-start-auto"
+		>
 			{@render controls()}
 		</div>
 		<Button
@@ -189,12 +191,20 @@
 
 {#snippet rankRange()}
 	{#if draft.rank}
-		<NativeSelect aria-label="From rank" bind:value={draft.rank.from} class="min-w-0 flex-1">
+		<NativeSelect
+			aria-label="From rank"
+			bind:value={draft.rank.from}
+			class="min-w-0 flex-1 pointer-coarse:max-sm:basis-full"
+		>
 			<option value="">Rank…</option>
 			{#each rankOptions as code (code)}<option value={code}>{code}</option>{/each}
 		</NativeSelect>
-		<span class="shrink-0 text-sm text-muted-foreground">through</span>
-		<NativeSelect aria-label="Through rank" bind:value={draft.rank.to} class="min-w-0 flex-1">
+		<span class="shrink-0 text-sm text-muted-foreground pointer-coarse:max-sm:basis-full">through</span>
+		<NativeSelect
+			aria-label="Through rank"
+			bind:value={draft.rank.to}
+			class="min-w-0 flex-1 pointer-coarse:max-sm:basis-full"
+		>
 			<option value="">Rank…</option>
 			{#each rankOptions as code (code)}<option value={code}>{code}</option>{/each}
 		</NativeSelect>

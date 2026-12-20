@@ -19,11 +19,13 @@
 				cell: 'rounded-none border-0 leading-normal font-normal hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:not-aria-[haspopup]:translate-y-0 dark:hover:bg-muted/50'
 			},
 			size: {
-				default: 'h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2',
-				sm: "h-7 gap-1 rounded-[min(var(--radius),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-				lg: 'h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2',
-				icon: 'size-8',
-				'icon-sm': 'size-7 rounded-[min(var(--radius),12px)] in-data-[slot=button-group]:rounded-lg',
+				default:
+					'h-8 pointer-coarse:min-h-11 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2',
+				sm: "h-7 pointer-coarse:min-h-11 gap-1 rounded-[min(var(--radius),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
+				lg: 'h-9 pointer-coarse:min-h-11 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2',
+				icon: 'size-8 pointer-coarse:size-11',
+				'icon-sm':
+					'size-7 pointer-coarse:size-11 rounded-[min(var(--radius),12px)] in-data-[slot=button-group]:rounded-lg',
 				none: ''
 			}
 		},

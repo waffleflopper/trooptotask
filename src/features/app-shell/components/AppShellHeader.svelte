@@ -702,7 +702,7 @@
 
 		<Sidebar.Inset class="overflow-hidden">
 			<header
-				class="sticky top-0 z-10 flex h-(--header-height) min-w-0 shrink-0 items-center gap-2 border-b bg-background px-4"
+				class="sticky top-0 z-10 flex h-(--header-height) min-w-0 shrink-0 items-center gap-2 border-b bg-background px-4 pointer-coarse:max-sm:gap-1 pointer-coarse:max-sm:px-2"
 				data-print-chrome
 			>
 				<Sidebar.Trigger />
@@ -711,11 +711,13 @@
 					<Breadcrumb.List class="flex-nowrap overflow-hidden">
 						{#each breadcrumbs as crumb, index (`${crumb.label}:${index}`)}
 							<Breadcrumb.Item
-								class={crumbPosition(index, breadcrumbs.length) === 'first'
-									? 'min-w-10 shrink-100'
-									: crumbPosition(index, breadcrumbs.length) === 'last'
-										? 'max-w-3/5 shrink-0'
-										: 'min-w-0'}
+								class={crumbPosition(index, breadcrumbs.length) === 'last'
+									? 'max-w-3/5 shrink-0 pointer-coarse:min-w-0 pointer-coarse:shrink pointer-coarse:max-sm:max-w-full'
+									: [
+											crumbPosition(index, breadcrumbs.length) === 'first' ? 'min-w-10 shrink-100' : 'min-w-0',
+											'pointer-coarse:shrink-9999',
+											index < breadcrumbs.length - 1 && 'pointer-coarse:max-sm:hidden'
+										]}
 							>
 								{#if crumb.href && index < breadcrumbs.length - 1}
 									<Breadcrumb.Link href={resolve(crumb.href as '/')} class="truncate">
@@ -726,23 +728,24 @@
 								{/if}
 							</Breadcrumb.Item>
 							{#if index < breadcrumbs.length - 1}
-								<Breadcrumb.Separator class="shrink-0" />
+								<Breadcrumb.Separator class="shrink-0 pointer-coarse:max-sm:hidden" />
 							{/if}
 						{/each}
 					</Breadcrumb.List>
 				</Breadcrumb.Root>
-				<div class="ml-auto flex items-center gap-1">
+				<div class="ml-auto flex items-center gap-1 pointer-coarse:max-sm:gap-0">
 					{@render actions?.()}
 					{#if canSearchPeople}
 						<Button
 							variant="outline"
 							size="sm"
 							onclick={openPersonSearch}
+							class="pointer-coarse:min-w-11"
 							aria-label="Find a person"
 							aria-keyshortcuts="Meta+K Control+K"
 						>
 							<Search />
-							<span class="hidden sm:inline">Find a person</span>
+							<span class="hidden sm:inline pointer-coarse:max-lg:hidden">Find a person</span>
 						</Button>
 					{/if}
 					{#if onHelp}
@@ -750,12 +753,13 @@
 							variant="outline"
 							size="sm"
 							onclick={onHelp}
+							class="pointer-coarse:min-w-11"
 							aria-label="Help"
 							aria-expanded={helpOpen}
 							data-help-trigger
 						>
 							<CircleHelp />
-							<span class="hidden sm:inline">Help</span>
+							<span class="hidden sm:inline pointer-coarse:max-lg:hidden">Help</span>
 						</Button>
 					{/if}
 					{#if onFeedback}

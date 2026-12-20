@@ -82,7 +82,7 @@
 		data-slot="combobox-trigger"
 		data-placeholder={selectedValues.length === 0 ? '' : undefined}
 		class={cn(
-			'border-input data-placeholder:text-muted-foreground dark:bg-input/30 dark:hover:bg-input/50 focus-within:border-ring focus-within:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 has-[button[aria-invalid=true]]:border-destructive has-[button[aria-invalid=true]]:ring-destructive/20 has-[button[aria-invalid=true]]:ring-3 gap-1.5 rounded-lg border bg-transparent text-sm transition-colors select-none focus-within:ring-3 aria-invalid:ring-3 h-8 flex w-full items-center justify-between whitespace-nowrap outline-none has-disabled:cursor-not-allowed has-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+			'border-input data-placeholder:text-muted-foreground dark:bg-input/30 dark:hover:bg-input/50 focus-within:border-ring focus-within:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 has-[button[aria-invalid=true]]:border-destructive has-[button[aria-invalid=true]]:ring-destructive/20 has-[button[aria-invalid=true]]:ring-3 gap-1.5 rounded-lg border bg-transparent text-sm transition-colors select-none focus-within:ring-3 aria-invalid:ring-3 h-8 pointer-coarse:h-11 flex w-full items-center justify-between whitespace-nowrap outline-none has-disabled:cursor-not-allowed has-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
 			className
 		)}
 	>
@@ -105,7 +105,7 @@
 				type="button"
 				data-slot="combobox-clear"
 				aria-label="Clear selection"
-				class="text-muted-foreground hover:text-foreground mr-1 inline-flex size-6 items-center justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				class="text-muted-foreground hover:text-foreground mr-1 inline-flex size-6 pointer-coarse:mr-0 pointer-coarse:size-11 items-center justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				onclick={(event) => {
 					event.stopPropagation();
 					context.removeValue(selectedValues[0] ?? '');

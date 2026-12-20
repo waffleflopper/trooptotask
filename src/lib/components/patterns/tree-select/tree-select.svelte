@@ -94,7 +94,7 @@
 					{disabled}
 					type="button"
 					class={cn(
-						'flex h-9 w-full min-w-0 items-center justify-between gap-1.5 rounded-md border border-border bg-background px-2.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-expanded:border-accent',
+						'flex h-9 pointer-coarse:h-11 w-full min-w-0 items-center justify-between gap-1.5 rounded-md border border-border bg-background px-2.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-expanded:border-accent',
 						className
 					)}
 				>
@@ -142,7 +142,7 @@
 					{disabled}
 					type="button"
 					class={cn(
-						'flex h-8 max-w-full min-w-0 items-center gap-2 rounded-md border border-border bg-background px-2.5 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-expanded:border-accent',
+						'flex h-8 pointer-coarse:h-11 max-w-full min-w-0 items-center gap-2 rounded-md border border-border bg-background px-2.5 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-expanded:border-accent',
 						className
 					)}
 				>

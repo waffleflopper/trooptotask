@@ -79,7 +79,10 @@
 	<nav
 		data-slot="route-tabs"
 		aria-label={label}
-		class={cn('flex h-8 w-fit shrink-0 items-center gap-0.5 rounded-lg bg-border p-0.75', className)}
+		class={cn(
+			'flex h-8 pointer-coarse:h-12.5 w-fit shrink-0 items-center gap-0.5 rounded-lg bg-border p-0.75',
+			className
+		)}
 		{...restProps}
 	>
 		{#each items as item (item.href)}
@@ -88,7 +91,7 @@
 				href={resolve(item.href as '/')}
 				aria-current={item.active ? 'page' : undefined}
 				class={cn(
-					'inline-flex h-6.5 items-center rounded-md px-3 text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+					'inline-flex h-6.5 pointer-coarse:h-11 items-center rounded-md px-3 text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
 					item.active
 						? 'bg-background font-semibold text-foreground'
 						: 'font-medium text-muted-foreground hover:text-foreground'
@@ -107,7 +110,7 @@
 						data-slot="route-tab"
 						aria-disabled="true"
 						class={cn(
-							'inline-flex h-10 shrink-0 items-center gap-2 border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground opacity-50',
+							'inline-flex h-10 pointer-coarse:h-11 shrink-0 items-center gap-2 border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground opacity-50',
 							item.trailing && 'gap-1.5 text-xs',
 							item === firstTrailing && 'ml-auto'
 						)}
@@ -120,7 +123,7 @@
 						href={resolve(item.href as '/')}
 						aria-current={item.active ? 'page' : undefined}
 						class={cn(
-							'inline-flex h-10 shrink-0 items-center gap-2 rounded-t-md border-b-2 px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset',
+							'inline-flex h-10 pointer-coarse:h-11 shrink-0 items-center gap-2 rounded-t-md border-b-2 px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset',
 							item.trailing && 'gap-1.5 text-xs',
 							item === firstTrailing && 'ml-auto',
 							item.destructive

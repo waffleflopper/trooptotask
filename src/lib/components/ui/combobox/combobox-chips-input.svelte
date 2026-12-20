@@ -24,7 +24,7 @@
 	value={context.search}
 	data-slot="combobox-chips-input"
 	class={cn(
-		'placeholder:text-muted-foreground min-h-6 min-w-20 flex-1 bg-transparent px-1 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-50',
+		'placeholder:text-muted-foreground min-h-6 pointer-coarse:min-h-11 min-w-20 flex-1 bg-transparent px-1 text-sm pointer-coarse:text-base outline-none disabled:cursor-not-allowed disabled:opacity-50',
 		className
 	)}
 	placeholder={context.getSelectedValues().length === 0 ? placeholder : ''}

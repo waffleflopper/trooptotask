@@ -395,7 +395,12 @@
 						</div>
 					{:else}
 						<div class="overflow-hidden rounded-md border border-border bg-background">
-							<div class={cn('grid h-8 items-center border-b border-border bg-muted px-3 eyebrow', memberColumns)}>
+							<div
+								class={cn(
+									'grid h-8 pointer-coarse:h-11 items-center border-b border-border bg-muted px-3 eyebrow',
+									memberColumns
+								)}
+							>
 								<span>
 									{#if movableMembers.length > 0}
 										<Checkbox

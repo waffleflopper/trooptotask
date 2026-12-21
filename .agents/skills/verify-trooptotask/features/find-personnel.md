@@ -425,7 +425,7 @@ scoped actors retain their baseline grants.
     - Select everyone: with `$V seed bulk-501` (504 People) the header box is named `Select everyone on this page` and
       selects the 100 on the page, so the bar reads `100 selected` beside `Select all 504`. Choose it: `504 selected`, the
       button leaves, and the same holds in A-Z and Group view, collapsed Groups and other pages included. A search or filter
-      narrows what `Select all` counts. `Archive…` then asks `Archive 504 personnel? …`. Every bulk action is one request
+      narrows what `Select all` counts. `Archive…` then asks `Archive 504 personnel? …`. For these 504 every bulk action is one request
       (`group-membership`, `leader-notes/batch`, `follow-ups/batch`, `archive-batch`, `field-batch`) and the server accepts up
       to 1000 People. A move and a field change are each one database statement (`move_personnel_to_groups`,
       `set_personnel_field`) with the ids in the request body, so each request saves for everyone it can change or for no one.

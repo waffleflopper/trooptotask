@@ -32,7 +32,10 @@ with clear partial results and whole-entry warnings.
   days reads in bounded chunks and becomes ready once every chunk returns. A Calendar workspace refresh while the
   dates lie past the workspace's months keeps `Add` enabled, with no `Checking existing entries…`, while one
   `calendar-range` read revalidates them. If that read fails, the form keeps its state and
-  `Calendar could not be refreshed` offers `Retry Calendar`.
+  `Calendar could not be refreshed` offers `Retry Calendar`. Leaving Add by Back, a link, `Switch unit` or reload holds
+  the page with `Save or cancel your changes before leaving.` once the user has picked people, changed the status or
+  dates, or typed a note; an untouched or tasking-prefilled form, and a form just saved, leaves freely. While a save runs
+  the message is `Your changes are still saving.` Switching to `Remove` is not navigation and discards the Add draft.
 - `status-import`: upload a workbook with several tabs and a header below a title, map the columns, answer an unknown
   status or a shared name once for many rows, fix an end date before its start inline, choose once whether rows that
   overlap saved entries are skipped, kept beside them or replace them, commit and download the rows not imported. A
@@ -392,6 +395,14 @@ saving, and keep helper-created rows marked for `clean-seeds`.
     component, so this step fails if Undo reads the component's lifetime instead of the route. At 390x844 a click on a
     row near the bottom did not select it until `scrollIntoView` brought it clear of the sticky summary bar, so check
     the count in `Add to N people` before saving.
+12. **Leaving Add with work.** At 390x844 open Add from Calendar's `Bulk Status` menu (so Back is a client
+    navigation), tick Able and type a note. Press Back, then `Personnel` in the tab bar, then `Switch unit` as
+    `calendarSwitch`: each stays on Add with the note and Able and shows `Save or cancel your changes before leaving.`.
+    A reload shows the browser's leave prompt. `Clear` the selection and the note, and Back, a link and a reload leave
+    with no message. After `Add to 1 person` saves, Back leaves with no message, and Forward shows an empty form. Open
+    a prefilled `?tab=add&tasking=ID&people=IDS&from=D&to=D` and Back leaves freely until the picks change. Remove the
+    saved row afterwards. A held save and a save that keeps some people selected are covered by `BulkStatusAdd`'s
+    tests, since the drive cannot hold or fail a save.
 
 ## Gotchas
 

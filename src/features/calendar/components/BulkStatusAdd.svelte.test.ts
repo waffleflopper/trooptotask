@@ -10,6 +10,12 @@ import type { CalendarRangeOptions } from '$features/calendar/contexts/CalendarR
 import CalendarRangeHost from '../test-support/CalendarRangeHost.svelte';
 import BulkStatusAdd from './BulkStatusAdd.svelte';
 
+const departures = vi.hoisted(() => ({ guards: [] as Array<(navigation: object) => void> }));
+vi.mock('$app/navigation', () => ({
+	beforeNavigate: (guard: (navigation: object) => void) => departures.guards.push(guard),
+	goto: vi.fn()
+}));
+
 vi.mock('$lib/components/ui/date-picker', async () => ({
 	DatePicker: (await import('../test-support/DatePickerInputStub.svelte')).default
 }));
@@ -131,7 +137,21 @@ const chip = (name: string) => screen.getByRole('radio', { name });
 afterEach(() => {
 	cleanup();
 	vi.restoreAllMocks();
+	departures.guards.length = 0;
 });
+
+/** Presses a link out of the page and reports whether the page held the user back, and with which message. */
+async function tryToLeave() {
+	const info = vi.spyOn(toastStore, 'info').mockImplementation(() => 'info-toast');
+	const cancel = vi.fn();
+	const to = { url: new URL('https://app.test/org/bravo/personnel') };
+	for (const guard of departures.guards) guard({ type: 'link', to, cancel });
+	await Promise.resolve();
+	return { held: cancel.mock.calls.length > 0, message: info.mock.calls.at(-1)?.[0] };
+}
+const readyToAdd = () => vi.waitUntil(() => !addButton().disabled);
+const HELD = 'Save or cancel your changes before leaving.';
+const SAVING = 'Your changes are still saving. Try again when the save finishes.';
 
 it('locks the draft and roster while saving, then retries only the failed Person with the same criteria', async () => {
 	vi.spyOn(toastStore, 'error').mockImplementation(() => 'error-toast');
@@ -254,4 +274,78 @@ it('offers Undo for exactly the entries the add saved, held for ten seconds', as
 	await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
 	expect(undoAction).toHaveBeenCalledExactlyOnceWith({ remove: saved });
 	expect(success.mock.calls[0].slice(1)).toEqual([10000, undo]);
+});
+
+it('lets an untouched form leave, and holds back picked people, a note, other dates or another status', async () => {
+	renderAdd();
+	expect((await tryToLeave()).held).toBe(false);
+
+	await fireEvent.click(checkbox('Select SPC Able, Pat'));
+	expect(await tryToLeave()).toEqual({ held: true, message: HELD });
+	await fireEvent.click(checkbox('Select SPC Able, Pat'));
+	expect((await tryToLeave()).held).toBe(false);
+
+	await fireEvent.input(screen.getByLabelText('Note'), { target: { value: 'JRTC rotation' } });
+	expect((await tryToLeave()).held).toBe(true);
+	await fireEvent.input(screen.getByLabelText('Note'), { target: { value: '' } });
+
+	await setDates(START, END);
+	expect((await tryToLeave()).held).toBe(true);
+});
+
+it('lets a form that opened filled in from a tasking leave until the user changes it', async () => {
+	renderAdd({ prefill: { taskingId: 'tasking-1', personnelIds: [able.id], startDate: START, endDate: END } });
+	expect((await tryToLeave()).held).toBe(false);
+
+	await fireEvent.click(checkbox('Select SPC Baker, Pat'));
+	expect((await tryToLeave()).held).toBe(true);
+});
+
+it('says the save is still running while it runs, then lets the user leave after a full save', async () => {
+	vi.spyOn(toastStore, 'success').mockImplementation(() => 'success-toast');
+	let finish!: (inserted: AvailabilityEntry[]) => void;
+	const onApply = vi.fn<Apply>().mockReturnValue(new Promise((resolve) => (finish = resolve)));
+	let leavingAtCompletion!: Promise<{ held: boolean }>;
+	const completed = new Promise<void>((resolve) => {
+		renderAdd({
+			onApply,
+			onComplete: () => {
+				leavingAtCompletion = tryToLeave();
+				resolve();
+			}
+		});
+	});
+	await setDates(START, END);
+	await fireEvent.input(screen.getByLabelText('Note'), { target: { value: 'Block leave' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Select available' }));
+	await readyToAdd();
+	await fireEvent.click(addButton());
+
+	expect(await tryToLeave()).toEqual({ held: true, message: SAVING });
+
+	finish(savedFor(able, baker));
+	await completed;
+	expect((await leavingAtCompletion).held).toBe(false);
+	expect((await tryToLeave()).held).toBe(false);
+});
+
+it('lets the user leave after a save that keeps some people selected, but not after a failed one', async () => {
+	vi.spyOn(toastStore, 'error').mockImplementation(() => 'error-toast');
+	const onApply = vi.fn<Apply>().mockResolvedValueOnce([]).mockResolvedValueOnce(savedFor(able));
+	renderAdd({ onApply });
+	await setDates(START, END);
+	await fireEvent.click(screen.getByRole('button', { name: 'Select available' }));
+	await readyToAdd();
+
+	await fireEvent.click(addButton());
+	await readyToAdd();
+	expect((await tryToLeave()).held).toBe(true);
+
+	await fireEvent.click(addButton());
+	await readyToAdd();
+	expect(addCount()).toBe(1);
+	expect((await tryToLeave()).held).toBe(false);
+
+	await fireEvent.click(checkbox('Select SPC Able, Pat'));
+	expect((await tryToLeave()).held).toBe(true);
 });

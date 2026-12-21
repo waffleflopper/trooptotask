@@ -25,6 +25,7 @@
 	import type { AvailabilityPrefill } from '$features/calendar/taskings/staffing/availabilityPrefill';
 	import BulkStepHeading from './BulkStepHeading.svelte';
 	import RosterPicker from './RosterPicker.svelte';
+	import { guardUnsavedWork } from '$lib/web/unsavedWork.svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { untrack, type Snippet } from 'svelte';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
@@ -78,6 +79,11 @@
 		for (const person of allPersonnel) if (wanted.has(person.id)) selection.toggleRow(person, 0, true);
 	}
 	selectPrefilled();
+
+	// Work is whatever differs from how the form opened, or from the last save, so a prefilled form leaves freely.
+	const draft = () => JSON.stringify([[...selection.selectedKeys].sort(), statusSelection, startDate, endDate, note]);
+	let saved = $state(draft());
+	guardUnsavedWork(() => (isSubmitting ? 'saving' : draft() === saved ? 'clean' : 'dirty'));
 
 	const pickable = $derived(statusTypes.filter((status) => !status.archivedAt));
 	const statusId = $derived(pickable.some((s) => s.id === statusSelection) ? statusSelection : (pickable[0]?.id ?? ''));
@@ -141,7 +147,8 @@
 				toastStore.error('Failed to apply status');
 				return;
 			}
-			if (insertedIds.length < ids.length) {
+			const someFailed = insertedIds.length < ids.length;
+			if (someFailed) {
 				const insertedSet = new Set(insertedIds);
 				const failed = people.filter((p) => !insertedSet.has(p.id));
 				selection.clear();
@@ -156,8 +163,11 @@
 					undoAction?.({ remove: inserted })
 				);
 				selection.clear();
-				onComplete();
 			}
+			// What is left is saved or retryable. Leaving is free again before onComplete, which may navigate.
+			saved = draft();
+			isSubmitting = false;
+			if (!someFailed) onComplete();
 		} catch (error) {
 			toastStore.error(rejectedRequestMessage(error, 'Failed to apply status'));
 		} finally {

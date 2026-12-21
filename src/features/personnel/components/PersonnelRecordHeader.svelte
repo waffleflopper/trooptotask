@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { onDestroy, tick } from 'svelte';
 	import * as PageShell from '$lib/components/patterns/page-shell';
 	import type { RouteTabBadge, RouteTabItem } from '$lib/components/patterns/page-shell';
@@ -62,6 +64,9 @@
 		].flatMap(([span, unit]) => (span ? [`${span} ${unit}`] : []))
 	);
 
+	// The Add to record choices open a dialog on another tab. The page behind it stays where it is.
+	const addTo = (path: string) => void goto(resolve(`${basePath}${path}` as '/'), { reset: false });
+
 	const addItems = $derived(
 		(
 			[
@@ -70,7 +75,7 @@
 					label: 'Follow-up',
 					description: 'Something that needs doing, with a due date',
 					icon: 'square-check',
-					href: `${basePath}/log?add=follow-up`,
+					onclick: () => addTo('/log?add=follow-up'),
 					allowed: canAddReadableRecords
 				},
 				{
@@ -78,7 +83,7 @@
 					label: 'Note',
 					description: 'An observation. No action needed.',
 					icon: 'notebook-pen',
-					href: `${basePath}/log?add=note`,
+					onclick: () => addTo('/log?add=note'),
 					allowed: canAddReadableRecords
 				},
 				{
@@ -86,7 +91,7 @@
 					label: 'Counseling',
 					description: 'DA 4856 PDF with the date conducted',
 					icon: 'file-text',
-					href: `${basePath}/files?add=counseling`,
+					onclick: () => addTo('/files?add=counseling'),
 					allowed: canAddReadableRecords
 				},
 				{
@@ -94,7 +99,7 @@
 					label: 'Document',
 					description: 'Certificate, form, or photo',
 					icon: 'upload',
-					href: `${basePath}/files?add=document`,
+					onclick: () => addTo('/files?add=document'),
 					allowed: canAddReadableRecords
 				},
 				{
@@ -102,7 +107,7 @@
 					label: 'Training completion',
 					description: 'Log a completed course or validation',
 					icon: 'circle-check',
-					href: `${basePath}/readiness?add=training`,
+					onclick: () => addTo('/readiness?add=training'),
 					allowed: canRecordTraining
 				}
 			] as const

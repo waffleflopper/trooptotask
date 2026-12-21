@@ -9,6 +9,8 @@ export {
 } from './ports';
 export type { ApiAdapter, BatchApiAdapter, DeleteResult } from './ports';
 
+export { isUnsavedId } from './unsavedId';
+
 export { classifyWrite } from './saveOutcome';
 export type { SaveOutcome, WriteOutcome } from './saveOutcome';
 

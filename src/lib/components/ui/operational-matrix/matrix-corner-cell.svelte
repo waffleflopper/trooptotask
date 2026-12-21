@@ -6,10 +6,12 @@
 	type Props = HTMLAttributes<HTMLTableCellElement> & {
 		children?: Snippet;
 		sticky?: boolean;
+		/** Tighter padding on an upright phone, with the sticky edges pulled over the frame's border so no row or cell shows past them. */
+		snug?: boolean;
 		rowSpan?: number;
 	};
 
-	let { children, sticky = false, rowSpan, class: className, ...restProps }: Props = $props();
+	let { children, sticky = false, snug = false, rowSpan, class: className, ...restProps }: Props = $props();
 </script>
 
 <th
@@ -22,6 +24,7 @@
 		'border border-border bg-muted px-2 py-1.5 text-left align-bottom sm:px-3',
 		'eyebrow',
 		sticky && 'sticky top-0 left-0 z-30',
+		snug && 'max-sm:px-1.5',
 		className
 	)}
 	{...restProps}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
-	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+	import { MediaQuery, SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import { evaluateUpcomingLosses, type Band, type GroupTree, type Personnel } from '$features/personnel/contracts';
@@ -289,7 +289,10 @@
 		)
 	);
 
-	const ROW_HEIGHT_REM = 2.5;
+	// Upright phones get 2.75rem rows for the two-line name. `max-sm:h-11` on the cell is the same height, and the
+	// query is Tailwind's `max-sm`, so the CSS row and the window math flip together.
+	const uprightPhone = new MediaQuery('(width < 40rem)', false);
+	const rowHeightRem = $derived(uprightPhone.current ? 2.75 : 2.5);
 	const GROUP_BORDER_PX = 1;
 	const GROUP_HEIGHT_REM = 2;
 	const FALLBACK_VIEWPORT_HEIGHT = 640;
@@ -297,7 +300,7 @@
 	const HEADER_ROW_COUNT = 1;
 
 	let remPx = $state(16);
-	const rowHeight = $derived(ROW_HEIGHT_REM * remPx);
+	const rowHeight = $derived(rowHeightRem * remPx);
 	const groupHeight = $derived(GROUP_HEIGHT_REM * remPx + GROUP_BORDER_PX);
 
 	onMount(() => {
@@ -435,9 +438,25 @@
 	{/if}
 {/snippet}
 
+{#snippet personLabel(row: MatrixRow, tag: string | undefined)}
+	<span class="w-8 shrink-0 font-mono text-xs font-medium text-muted-foreground max-sm:w-auto">{row.meta.rank}</span>
+	<span class="min-w-0 truncate text-xs text-muted-foreground sm:hidden">{row.meta.person.firstName}</span>
+	<span class="truncate text-sm font-medium max-sm:hidden">{row.label}</span>
+	<span class="truncate text-sm font-medium max-sm:col-span-3 max-sm:row-start-2 sm:hidden"
+		>{row.meta.person.lastName}</span
+	>
+	{#if tag}
+		<span
+			class="shrink-0 rounded-sm border border-border px-1 font-mono text-xs text-muted-foreground max-sm:col-start-3 max-sm:row-start-1"
+		>
+			{tag}
+		</span>
+	{/if}
+{/snippet}
+
 {#snippet matrixRow(row: MatrixRow, virtualIndex: number)}
 	<OperationalMatrix.Row {row} virtualIndex={virtualIndex + HEADER_ROW_COUNT}>
-		<OperationalMatrix.RowHeader {row} sticky class="w-48 min-w-32 max-w-48 sm:min-w-48">
+		<OperationalMatrix.RowHeader {row} sticky snug class="w-30 max-w-30 min-w-30 sm:w-48 sm:max-w-48 sm:min-w-48">
 			{@const tag = departureTags.get(row.id)}
 			{#if onPersonClick}
 				<Button
@@ -447,29 +466,17 @@
 					data-person-opener={row.id}
 					onclick={(event) => onPersonClick?.(row.meta.person, event.currentTarget)}
 				>
-					<span class="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
-						<span class="w-8 shrink-0 font-mono text-xs font-medium text-muted-foreground">
-							{row.meta.rank}
-						</span>
-						<span class="truncate text-sm font-medium">{row.label}</span>
-						{#if tag}
-							<span class="shrink-0 rounded-sm border border-border px-1 font-mono text-xs text-muted-foreground">
-								{tag}
-							</span>
-						{/if}
+					<span
+						class="flex min-w-0 flex-1 items-center gap-2 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)_auto] max-sm:items-baseline max-sm:gap-x-1 max-sm:gap-y-0 sm:gap-4"
+					>
+						{@render personLabel(row, tag)}
 					</span>
 				</Button>
 			{:else}
-				<span class="flex items-baseline gap-2 text-foreground sm:gap-4">
-					<span class="w-8 shrink-0 font-mono text-xs font-medium text-muted-foreground">
-						{row.meta.rank}
-					</span>
-					<span class="truncate text-sm font-medium">{row.label}</span>
-					{#if tag}
-						<span class="shrink-0 rounded-sm border border-border px-1 font-mono text-xs text-muted-foreground">
-							{tag}
-						</span>
-					{/if}
+				<span
+					class="flex items-baseline gap-2 text-foreground max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)_auto] max-sm:gap-x-1 max-sm:gap-y-0 sm:gap-4"
+				>
+					{@render personLabel(row, tag)}
 				</span>
 			{/if}
 		</OperationalMatrix.RowHeader>
@@ -481,7 +488,7 @@
 				{column}
 				ariaLabel={`${row.meta.person.lastName} ${column.label}: ${getCellStatusLabel(cell.statusInfo)}`}
 				onSelect={onRecord ? () => openRecord(row.meta.person, column.meta.type) : undefined}
-				class="min-w-28 sm:min-w-32"
+				class="min-w-15 max-sm:h-11 sm:min-w-32"
 			>
 				<TrainingMatrixCell
 					status={cell.statusInfo.status}
@@ -551,7 +558,12 @@
 			>
 				<OperationalMatrix.Header>
 					<OperationalMatrix.HeaderRow aria-rowindex={1}>
-						<OperationalMatrix.CornerCell sticky class="w-32 min-w-32 sm:w-48 sm:min-w-48" aria-sort={ariaSort('name')}>
+						<OperationalMatrix.CornerCell
+							sticky
+							snug
+							class="w-30 min-w-30 sm:w-48 sm:min-w-48"
+							aria-sort={ariaSort('name')}
+						>
 							<Button variant="ghost" size="none" onclick={() => table.toggleSort('name')}>
 								<span class="eyebrow flex items-center gap-2">
 									<span>Personnel<span aria-hidden="true">{sortIndicator('name')}</span></span>
@@ -563,7 +575,8 @@
 							<OperationalMatrix.ColumnHeader
 								{column}
 								sticky
-								class="h-16 w-28 min-w-28 sm:w-32 sm:min-w-32"
+								snug
+								class="h-16 w-15 min-w-15 sm:w-32 sm:min-w-32"
 								aria-sort={ariaSort(column.id)}
 							>
 								<Button
@@ -572,15 +585,15 @@
 									class="h-full w-full text-center whitespace-normal pointer-coarse:h-auto pointer-coarse:min-h-11"
 									onclick={() => table.toggleSort(column.id)}
 								>
-									<span class="flex min-w-0 flex-col items-center gap-0.5 px-1">
-										<span class="flex min-w-0 items-start gap-1.5">
+									<span class="flex min-w-0 flex-col items-center gap-0.5 px-1 max-sm:px-0">
+										<span class="flex min-w-0 items-start gap-1.5 max-sm:flex-col max-sm:items-center max-sm:gap-0.5">
 											<span
 												class="mt-1 size-2 shrink-0 rounded-sm bg-(--type-color)"
 												style:--type-color={column.meta.color}
 												aria-hidden="true"
 											></span>
 											<span
-												class="line-clamp-2 font-sans text-xs font-bold normal-case tracking-normal text-foreground"
+												class="line-clamp-2 font-sans text-xs font-bold tracking-normal text-foreground normal-case max-sm:line-clamp-3 max-sm:font-heading max-sm:leading-3.5 max-sm:font-semibold"
 											>
 												{column.label}<span aria-hidden="true">{sortIndicator(column.id)}</span>
 											</span>

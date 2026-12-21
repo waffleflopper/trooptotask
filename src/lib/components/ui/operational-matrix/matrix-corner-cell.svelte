@@ -6,7 +6,7 @@
 	type Props = HTMLAttributes<HTMLTableCellElement> & {
 		children?: Snippet;
 		sticky?: boolean;
-		/** Tighter padding on an upright phone, with the sticky edges pulled over the frame's border so no row or cell shows past them. */
+		/** Tighter padding on a screen under 640px wide, held either way, with the sticky edges pulled over the frame's border so no row or cell shows past them. */
 		snug?: boolean;
 		rowSpan?: number;
 	};

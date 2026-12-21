@@ -289,10 +289,10 @@
 		)
 	);
 
-	// Upright phones get 2.75rem rows for the two-line name. `max-sm:h-11` on the cell is the same height, and the
-	// query is Tailwind's `max-sm`, so the CSS row and the window math flip together.
-	const uprightPhone = new MediaQuery('(width < 40rem)', false);
-	const rowHeightRem = $derived(uprightPhone.current ? 2.75 : 2.5);
+	// Screens under 640px wide, held either way, get 2.75rem rows for the two-line name. `max-sm:h-11` on the cell is the
+	// same height, and the query is Tailwind's `max-sm`, so the CSS row and the window math flip together.
+	const narrowScreen = new MediaQuery('(width < 40rem)', false);
+	const rowHeightRem = $derived(narrowScreen.current ? 2.75 : 2.5);
 	const GROUP_BORDER_PX = 1;
 	const GROUP_HEIGHT_REM = 2;
 	const FALLBACK_VIEWPORT_HEIGHT = 640;

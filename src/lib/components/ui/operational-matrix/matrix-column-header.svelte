@@ -8,7 +8,7 @@
 		column: OperationalMatrixColumn;
 		children?: Snippet;
 		sticky?: boolean;
-		/** Tighter padding on an upright phone, with the sticky edge pulled up over the frame's border so no row shows above it. */
+		/** Tighter padding on a screen under 640px wide, held either way, with the sticky edge pulled up over the frame's border so no row shows above it. */
 		snug?: boolean;
 		orientation?: 'horizontal' | 'vertical';
 	};

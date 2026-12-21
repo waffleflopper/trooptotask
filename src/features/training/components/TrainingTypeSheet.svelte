@@ -104,7 +104,30 @@
 
 	const errors = $derived(validateTrainingTypeDraft(draft));
 	const shown = (field: keyof typeof errors) => (attempted || touched[field] ? errors[field] : undefined);
-	const touch = (field: string) => () => (touched[field] = true);
+	// A field's error opens a gap above everything under it. Leaving a field by pressing a control would move that
+	// control away before the press ends, and the click would be lost. So a field left during a press is marked once the
+	// press ends, which is its click, or a moment after its release when no click follows.
+	let pressing = false;
+	let leftDuringPress: string[] = [];
+	let settleTimer: ReturnType<typeof setTimeout> | undefined;
+	const touch = (field: string) => () => {
+		if (pressing) leftDuringPress.push(field);
+		else touched[field] = true;
+	};
+	function settlePress() {
+		clearTimeout(settleTimer);
+		settleTimer = setTimeout(() => {
+			pressing = false;
+			if (!alive) return;
+			for (const field of leftDuringPress) touched[field] = true;
+			leftDuringPress = [];
+		}, 0);
+	}
+	function releasePress() {
+		clearTimeout(settleTimer);
+		settleTimer = setTimeout(settlePress, 350);
+	}
+	onDestroy(() => clearTimeout(settleTimer));
 
 	const renewal = $derived(draft.renewal);
 	const applicability = $derived(draft.applicability);
@@ -232,6 +255,16 @@
 		}
 	}
 </script>
+
+<svelte:window
+	onpointerdowncapture={() => {
+		clearTimeout(settleTimer);
+		pressing = true;
+	}}
+	onpointerup={releasePress}
+	onpointercancel={settlePress}
+	onclick={settlePress}
+/>
 
 {#snippet section(heading: string, aside?: string)}
 	<div class="flex items-baseline justify-between gap-3">

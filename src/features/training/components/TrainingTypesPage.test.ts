@@ -238,6 +238,34 @@ describe('TrainingTypesPage', () => {
 			await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Range safety' })));
 		});
 
+		it('keeps the Name error away until a press on another control ends, so the click lands', async () => {
+			stubServer();
+			mount();
+			await fireEvent.click(screen.getByRole('button', { name: 'New type' }));
+			const onlySome = screen.getByRole('radio', { name: 'Only some' });
+
+			field('Name').focus();
+			await fireEvent.pointerDown(onlySome);
+			await fireEvent.blur(field('Name'));
+			expect(screen.queryByText('Give the type a name.')).toBeNull();
+
+			await fireEvent.pointerUp(onlySome);
+			await fireEvent.click(onlySome);
+			expect(onlySome.getAttribute('aria-checked')).toBe('true');
+			expect(await screen.findByText('Give the type a name.')).toBeTruthy();
+		});
+
+		it('shows the Name error at once when the field is left by keyboard', async () => {
+			stubServer();
+			mount();
+			await fireEvent.click(screen.getByRole('button', { name: 'New type' }));
+
+			field('Name').focus();
+			await fireEvent.blur(field('Name'));
+
+			expect(await screen.findByText('Give the type a name.')).toBeTruthy();
+		});
+
 		it('puts a new type after the last saved position, not after the type count', async () => {
 			const requests = stubServer();
 			mount([

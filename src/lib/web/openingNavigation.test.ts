@@ -1,45 +1,43 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const navigation = vi.hoisted(() => ({
-	before: [] as Array<(navigation: { type: string }) => void>,
-	after: [] as Array<() => void>
+	callbacks: [] as Array<(navigation: { type: string; shallow: boolean }) => void>
 }));
 
 vi.mock('$app/navigation', () => ({
-	onNavigate: (callback: (navigation: { type: string }) => void) => navigation.before.push(callback),
-	afterNavigate: (callback: () => void) => navigation.after.push(callback)
+	onNavigate: (callback: (navigation: { type: string; shallow: boolean }) => void) =>
+		navigation.callbacks.push(callback)
 }));
 
 import { isOpenedByHistory, trackOpeningNavigation } from './openingNavigation';
 
-const start = (type: string) => navigation.before.forEach((callback) => callback({ type }));
-const end = () => navigation.after.forEach((callback) => callback());
+const start = (type: string, shallow = false) =>
+	navigation.callbacks.forEach((callback) => callback({ type, shallow }));
 
 describe('opening navigation', () => {
 	beforeEach(() => {
-		navigation.before = [];
-		navigation.after = [];
+		navigation.callbacks = [];
 		trackOpeningNavigation();
 		start('link');
-		end();
 	});
 
-	it('knows that Back or Forward is opening a page before the page exists', () => {
+	it('knows that Back or Forward opened the page, also when the page asks after the navigation ended', () => {
 		start('popstate');
 
 		expect(isOpenedByHistory()).toBe(true);
 	});
 
 	it('does not take a link for history', () => {
+		start('popstate');
 		start('link');
 
 		expect(isOpenedByHistory()).toBe(false);
 	});
 
-	it('stops once the navigation has ended, so a later mount on the same page is not taken for it', () => {
+	it('leaves the answer alone for a shallow navigation, which keeps the page', () => {
 		start('popstate');
-		end();
+		start('goto', true);
 
-		expect(isOpenedByHistory()).toBe(false);
+		expect(isOpenedByHistory()).toBe(true);
 	});
 });

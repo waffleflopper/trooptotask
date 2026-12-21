@@ -17,7 +17,7 @@
 	import * as Field from '$lib/components/ui/field';
 	import { NativeSelect } from '$lib/components/ui/native-select';
 	import { Spinner } from '$lib/components/ui/spinner';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { confirmDiscard } from '$lib/web/unsavedWork.svelte';
 	import { getCalendarRangeCoordinator } from '$features/calendar/calendarWorkspaceLane';
@@ -66,7 +66,8 @@
 
 	const todayStr = formatDate(new Date());
 
-	let selectedStatusSelection = $state('');
+	// Held from the start, so reordering the list neither switches the status shown nor counts as a change.
+	let selectedStatusSelection = $state(untrack(() => statusTypes[0]?.id ?? ''));
 	let startDate = $state(todayStr);
 	let endDate = $state(todayStr);
 
@@ -104,8 +105,7 @@
 
 	// Picks and the review are work until every matching entry is removed. A full removal leaves the review on screen,
 	// so it records the form as saved; a partial one leaves entries to retry, so nothing matches and the page asks.
-	const shownStatus = () => (selectedStatusId === statusTypes[0]?.id ? '' : selectedStatusId);
-	const draft = () => JSON.stringify([[...selection.selectedKeys].sort(), shownStatus(), startDate, endDate]);
+	const draft = () => JSON.stringify([[...selection.selectedKeys].sort(), selectedStatusSelection, startDate, endDate]);
 	let saved = $state<string | null>(draft());
 	const discard = confirmDiscard(() => (isSubmitting ? 'saving' : draft() === saved ? 'clean' : 'dirty'), false);
 

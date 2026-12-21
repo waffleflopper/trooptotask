@@ -38,7 +38,9 @@ with clear partial results and whole-entry warnings.
   prompt. `Keep editing` keeps every pick, the note, the status and the dates; `Discard and leave` carries on to where
   the user was going. A status chip that matches the status already shown is not a change, and an untouched or
   tasking-prefilled form, and a form after every person saved, leaves freely. People a save left selected for a retry
-  are unsaved work and keep asking. While a save runs the message is `Your changes are still saving.` Switching to
+  are unsaved work and keep asking. The dialog never says whether a save applied, because a partial removal or a
+  dropped reply may have saved some. A colleague reordering the statuses changes neither the status shown nor whether
+  leaving asks. While a save runs the message is `Your changes are still saving.` Switching to
   `Remove` is not navigation and discards the Add draft.
 - `status-import`: upload a workbook with several tabs and a header below a title, map the columns, answer an unknown
   status or a shared name once for many rows, fix an end date before its start inline, choose once whether rows that
@@ -413,7 +415,9 @@ saving, and keep helper-created rows marked for `clean-seeds`.
     every entry, Back leaves with no dialog although the review is still on screen. At 844x390 touch with
     `--safe-bottom: 21px` both dialog buttons are 44px high and nothing covers them. Remove the saved row afterwards.
     Hold a save as in step 9: Back shows `Your changes are still saving.` and the form stays. After the partial save in
-    step 5 and the partial removal in step 6, Back asks `Discard your picks?` until the retry succeeds.
+    step 5 and the partial removal in step 6, Back asks `Discard your picks?` until the retry succeeds. With the form
+    open, move another status to first place in Calendar Configure from a second page and refresh the form's workspace:
+    the status shown stays, an untouched form leaves freely, and a form where only the status was changed still asks.
 
 ## Gotchas
 

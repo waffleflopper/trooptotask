@@ -67,7 +67,6 @@
 	}: Props = $props();
 
 	const todayStr = formatDate(new Date());
-	let statusSelection = $state('');
 	let startDate = $state(untrack(() => prefill?.startDate) ?? todayStr);
 	let endDate = $state(untrack(() => prefill?.endDate) ?? todayStr);
 	let note = $state('');
@@ -82,13 +81,13 @@
 	selectPrefilled();
 
 	const pickable = $derived(statusTypes.filter((status) => !status.archivedAt));
+	// Held from the start, so reordering the list neither switches the status shown nor counts as a change.
+	let statusSelection = $state(untrack(() => pickable[0]?.id ?? ''));
 	const statusId = $derived(pickable.some((s) => s.id === statusSelection) ? statusSelection : (pickable[0]?.id ?? ''));
 	const selectedStatus = $derived(statusTypes.find((s) => s.id === statusId));
 
 	// Work is whatever differs from how the form opened, or from the last full save, so a prefilled form leaves freely.
-	// The form shows the first status until one is picked, so the status the user sees counts, not the raw selection.
-	const shownStatus = () => (statusId === pickable[0]?.id ? '' : statusId);
-	const draft = () => JSON.stringify([[...selection.selectedKeys].sort(), shownStatus(), startDate, endDate, note]);
+	const draft = () => JSON.stringify([[...selection.selectedKeys].sort(), statusSelection, startDate, endDate, note]);
 	let saved = $state(draft());
 	const discard = confirmDiscard(() => (isSubmitting ? 'saving' : draft() === saved ? 'clean' : 'dirty'), false);
 	const range = $derived(validateDateRange(startDate, endDate));

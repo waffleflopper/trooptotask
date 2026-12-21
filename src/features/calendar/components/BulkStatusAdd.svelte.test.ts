@@ -103,6 +103,18 @@ function renderAdd(
 		options.loaded === false
 			? { rangeStart: '2025-01-01', rangeEnd: '2025-01-31' }
 			: { rangeStart: '2026-06-03', rangeEnd: '2026-10-31' };
+	let catalog = $state.raw(options.statusTypes ?? statusTypes);
+	const props = {
+		personnelByGroup: roster,
+		get statusTypes() {
+			return catalog;
+		},
+		availabilityEntries: entries,
+		onApply,
+		onComplete,
+		undoAction: options.undoAction,
+		prefill: options.prefill
+	};
 	render(CalendarRangeHost<ComponentProps<typeof BulkStatusAdd>>, {
 		props: {
 			component: BulkStatusAdd,
@@ -111,18 +123,14 @@ function renderAdd(
 				availabilityRange: { ...carried, ...(options.loaded !== false && { rangeStart: '2026-09-01' }) }
 			},
 			loadRange: options.loadRange ?? (async (_orgId, range) => rangeData(range)),
-			props: {
-				personnelByGroup: roster,
-				statusTypes: options.statusTypes ?? statusTypes,
-				availabilityEntries: entries,
-				onApply,
-				onComplete,
-				undoAction: options.undoAction,
-				prefill: options.prefill
-			}
+			props
 		}
 	});
-	return { onApply, onComplete };
+	const refreshStatuses = async (next: StatusType[]) => {
+		catalog = next;
+		await tick();
+	};
+	return { onApply, onComplete, refreshStatuses };
 }
 
 async function setDates(start: string, end: string) {
@@ -309,6 +317,32 @@ it('does not count a status chip that matches the status already shown as a chan
 	expect((await tryToLeave()).held).toBe(true);
 	await keepEditing();
 	await fireEvent.click(chip('Leave'));
+	expect(await tryToLeave()).toEqual({ held: false });
+});
+
+it('keeps the status shown, and what counts as a change, when a colleague reorders the statuses', async () => {
+	const { refreshStatuses } = renderAdd();
+	await refreshStatuses(statusTypes.toReversed());
+	expect(chip('Leave').getAttribute('aria-checked')).toBe('true');
+	expect(await tryToLeave()).toEqual({ held: false });
+
+	await refreshStatuses(statusTypes);
+	await fireEvent.click(chip('Training'));
+	await refreshStatuses(statusTypes.toReversed());
+	expect((await tryToLeave()).held).toBe(true);
+});
+
+it('lets the user leave after a full save even when a colleague then reorders the statuses', async () => {
+	vi.spyOn(toastStore, 'success').mockImplementation(() => 'success-toast');
+	const { refreshStatuses } = renderAdd({ onApply: vi.fn<Apply>().mockResolvedValue(savedFor(able)) });
+	await setDates(START, END);
+	await fireEvent.click(chip('Training'));
+	await fireEvent.click(checkbox('Select SPC Able, Pat'));
+	await readyToAdd();
+	await fireEvent.click(addButton());
+	await vi.waitUntil(() => addCount() === 0);
+
+	await refreshStatuses(statusTypes.toReversed());
 	expect(await tryToLeave()).toEqual({ held: false });
 });
 

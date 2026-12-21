@@ -73,8 +73,13 @@ const replyWith =
 function renderRemove({
 	entries = [],
 	loadRange = async (_orgId, read) => replyWith(entries)(read),
+	catalog = () => [leave],
 	...props
-}: Partial<Props> & { entries?: AvailabilityEntry[]; loadRange?: LoadRange } = {}) {
+}: Partial<Omit<Props, 'statusTypes'>> & {
+	entries?: AvailabilityEntry[];
+	loadRange?: LoadRange;
+	catalog?: () => StatusType[];
+} = {}) {
 	const carried = { rangeStart: '2000-01-01', rangeEnd: '2000-01-31' };
 	return render(CalendarRangeHost<Props>, {
 		props: {
@@ -83,7 +88,9 @@ function renderRemove({
 			loadRange,
 			props: {
 				personnelByGroup: [{ groupId: 'group-1', group: 'Alpha', personnel: [person] }],
-				statusTypes: [leave],
+				get statusTypes() {
+					return catalog();
+				},
 				personnelList: [person],
 				onRemove: vi.fn(),
 				onComplete: vi.fn(),
@@ -232,6 +239,23 @@ describe('BulkStatusRemove', () => {
 
 		await fireEvent.click(screen.getByRole('checkbox', { name: 'Select SGT Able, Ann' }));
 		expect(await tryToLeave()).toEqual({ held: false });
+	});
+
+	it('keeps the status shown, and what counts as a change, when a colleague reorders the statuses', async () => {
+		const training = { ...leave, id: 'training', name: 'Training', sortOrder: 1 };
+		const shown = () => (screen.getByRole('combobox', { name: 'Status Type' }) as HTMLSelectElement).value;
+		let catalog = $state.raw([leave, training]);
+		renderRemove({ catalog: () => catalog });
+		catalog = [training, leave];
+		await tick();
+		expect(shown()).toBe(leave.id);
+		expect(await tryToLeave()).toEqual({ held: false });
+
+		await fireEvent.change(screen.getByRole('combobox', { name: 'Status Type' }), { target: { value: training.id } });
+		catalog = [leave, training];
+		await tick();
+		expect(shown()).toBe(training.id);
+		expect((await tryToLeave()).held).toBe(true);
 	});
 
 	it('goes on to where the user was going on Discard, from the selection and from the review', async () => {

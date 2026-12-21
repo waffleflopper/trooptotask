@@ -177,8 +177,10 @@ failures and loading use the `$V server-source arm` hooks named in steps 1 and 5
    | Cell popover, record sheet | a failed save                             | An Alert inside the popover or sheet, not a field association; the fields stay valid and keep their values                                                    |
    | Import page                | `2025-11-31` in a training cell           | The Review cell editor (`Completed, Alpha · row 4`) has `aria-invalid="true"` and `aria-describedby` resolving to `Enter a date like 2026-03-11.`             |
 
-   Press and release `Only some` with a click on a new type whose Name is empty and was just focused: the first click
-   selects it (`aria-checked="true"`) and `Give the type a name.` appears after the click, not before it.
+   Click `Only some` on a new type whose Name is empty and was just focused: the first click selects it
+   (`aria-checked="true"`) and `Give the type a name.` appears at once. The error's line is reserved, so no control
+   below the Name moves when it appears (360 and 390 wide), and a month, first-warning or final-warning message fits its
+   reserved line.
 
 5. **Screen states.** Capture at 1280x800 light and 390x844 dark with the actors named. Use native `resize_page` and
    `emulate` with `colorScheme`, and toggle the theme with `Toggle theme` (it does not follow `emulate`).

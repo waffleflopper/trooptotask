@@ -21,7 +21,10 @@ export type {
 	OperationalMatrixSelectHandler
 } from './matrix-types.js';
 export {
+	anchorAt,
 	buildVirtualMatrixWindow,
+	scrollTopAt,
+	type ScrollAnchor,
 	type PositionedVirtualMatrixItem,
 	type VirtualMatrixItem,
 	type VirtualMatrixWindow

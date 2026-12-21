@@ -195,6 +195,14 @@ failures and loading use the `$V server-source arm` hooks named in steps 1 and 5
    | Toolbar width           | 1280 light, `trainingConfigure`                                                                        | `Training controls` `scrollWidth` equals `clientWidth` and `Manage types` stays inside the viewport. At 390 light and dark the Reports toolbar keeps `Print brief` on the row and folds the rest into `More Training report controls`. The Types toolbar has nothing to fold: `toolbar-sweep --no-fold` from 1800 down to 390 never shows More on it. Types keeps `Back to matrix` beside `New type` at 390                                                                                                                                                                                                                                                                                                                        |
    | Narrow                  | 390 dark: Types form, Views, Reports, matrix, cell popover                                             | No page overflow. The `Hot-spot grid` region scrolls inside its 358 column; the matrix viewport scrolls sideways inside the page and the cell popover stays inside the 390 viewport. At 390x844 and 360x780 the matrix keeps a 120px name column and 60px type columns, so four (390) or three (360) whole columns show, rows are 44px with the first name beside the rank and the last name on its own line, and `NO RECORD` wraps to two lines. No rank runs over a name. A search with one hit ends the frame at its last row instead of the tab bar. The sticky heading and the name column hold in both themes with no row or cell showing past their edges. Widths from 640 up, including a phone on its side, are unchanged |
 
+   **Turning the phone keeps the place.** After `$V seed bulk-501` (504 people), as `trainingOperate` at 390x844 on `A–Z`:
+   scroll the page until the matrix is under the header, scroll the matrix to `scrollTop` 11017, and record the first
+   person fully or partly below the heading (name, `aria-rowindex`, and how far the heading cuts into that row). `emulate`
+   `844x390x2,mobile,touch,landscape` and back, and again at 360x780 and 780x360. The same person stays first with the
+   same offset, on `Groups` too, and at the top the first row stays first. At the very end the grid stays at its end. Across 639
+   to 640 the rows change from 44px to 40px and the same person stays first. A keyboard-focused cell and an open record
+   popover survive the turn.
+
 6. **URL and query state.** On Reports choose `180 days`, `Rows by` MOS and `Filter by group` Alpha (open the filter and
    use ArrowDown and Enter). The address becomes `?group=<id>&horizon=180&rowsBy=mos`; a reload restores the same
    pressed `180 days` and `MOS` buttons, the group and a `Clear filters` button. Choosing a cell does not change the

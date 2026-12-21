@@ -312,6 +312,7 @@
 	}
 
 	let scrollTop = $state(0);
+	let scrolledToEnd = false;
 	let measuredViewportHeight = $state(0);
 	let focusedRowId = $state<string | null>(null);
 	let pinnedRowId = $state<string | null>(null);
@@ -412,6 +413,30 @@
 		})
 	);
 	const totalColumns = $derived(matrixColumns.length + 1);
+
+	function trackScroll(grid: HTMLElement) {
+		scrollTop = grid.scrollTop;
+		scrolledToEnd = grid.scrollTop > 0 && grid.scrollTop + grid.clientHeight >= grid.scrollHeight - 1;
+	}
+
+	// Rows change height when the screen crosses 640px or the text size changes. Keep the person at the top of the grid,
+	// and how far into their row the view is, instead of the pixel offset. The grid stays at its end if it was there.
+	let placed: { items: typeof virtualItems; size: string } | null = null;
+	$effect(() => {
+		const items = virtualItems;
+		const size = `${rowHeight}/${groupHeight}`;
+		untrack(() => {
+			const before = placed;
+			placed = { items, size };
+			const grid = matrixElement?.querySelector<HTMLElement>('[data-matrix-viewport]');
+			if (!before || before.size === size || !grid) return;
+			const anchor = OperationalMatrix.anchorAt(before.items, scrollTop);
+			const target = scrolledToEnd ? grid.scrollHeight : anchor && OperationalMatrix.scrollTopAt(items, anchor);
+			if (target === null) return;
+			grid.scrollTop = target;
+			trackScroll(grid);
+		});
+	});
 
 	const legendItems: Array<{ status: TrainingStatus; label: string; sample: string }> = [
 		{ status: 'warning-yellow', label: 'Expiring soon', sample: '' },
@@ -549,7 +574,7 @@
 			{@attach pageFirst}
 			virtualized
 			onViewportHeightChange={(height) => (measuredViewportHeight = height)}
-			onscroll={(event) => (scrollTop = event.currentTarget.scrollTop)}
+			onscroll={(event) => trackScroll(event.currentTarget)}
 			onfocusin={trackFocus}
 			onfocusout={releaseFocus}
 		>

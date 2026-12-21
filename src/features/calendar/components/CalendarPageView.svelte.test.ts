@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { createClientAccess } from '$lib/access/clientAccess';
 import { createCapabilityMap } from '$lib/access/memberAccessShape';
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
 import { resetHistory } from '$lib/test-support/shallowHistory.svelte';
 import { toastStore } from '$lib/stores/toast.svelte';
@@ -17,16 +17,16 @@ import type { Personnel } from '$features/personnel/contracts';
 
 const gotoMock = vi.hoisted(() => vi.fn());
 
-const navigating = vi.hoisted(() => ({ type: null as string | null }));
+const navigated = vi.hoisted(() => ({ callbacks: [] as Array<(navigation: { type: string }) => void> }));
 
 vi.mock('$app/state', async () => ({
-	page: (await import('$lib/test-support/shallowHistory.svelte')).page,
-	navigating
+	page: (await import('$lib/test-support/shallowHistory.svelte')).page
 }));
 vi.mock('$app/navigation', async (importOriginal) => {
 	const history = await import('$lib/test-support/shallowHistory.svelte');
 	return {
 		...(await importOriginal<typeof import('$app/navigation')>()),
+		afterNavigate: (callback: (navigation: { type: string }) => void) => navigated.callbacks.push(callback),
 		goto: (href: string, options?: Parameters<typeof history.goto>[1]) =>
 			options?.shallow ? history.goto(href, options) : gotoMock(href, options)
 	};
@@ -355,45 +355,6 @@ describe('CalendarPageView', () => {
 	});
 });
 
-describe('Calendar opened from another page', () => {
-	function openAgenda(opened: string | null) {
-		navigating.type = opened;
-		calendarStore.goToDay(new Date());
-		// A phone: the page scrolls and the list does not.
-		const style = document.head.appendChild(document.createElement('style'));
-		style.textContent = '[data-testid=calendar-agenda] { overflow-y: visible; }';
-		onTestFinished(() => style.remove());
-		const scrollTo = vi.fn();
-		vi.stubGlobal('scrollTo', scrollTo);
-		vi.stubGlobal('innerHeight', 844);
-		vi.stubGlobal(
-			'ResizeObserver',
-			class {
-				observe() {}
-				unobserve() {}
-				disconnect() {}
-			}
-		);
-		vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-			return { top: this.hasAttribute('data-today') ? 1200 : 0, bottom: 0, height: 0 } as DOMRect;
-		});
-		const data = { ...mockData, personnel: filterPersonnel, allPersonnel: filterPersonnel };
-		const ctx = makeContext(data, makeMockOrg({ userRole: 'admin' }));
-		ctx.setViewMode('agenda');
-		render(CalendarPageView, { props: { ctx, data: { orgId: 'org1', orgName: 'Test Org' } } });
-		return scrollTo;
-	}
-	afterEach(() => (navigating.type = null));
-
-	it('shows today when a link opened it, even right after a Back from another page', () => {
-		expect(openAgenda('link')).toHaveBeenCalled();
-	});
-
-	it('leaves the page where browser Back put it', () => {
-		expect(openAgenda('popstate')).not.toHaveBeenCalled();
-	});
-});
-
 describe('CalendarAgenda opening on today', () => {
 	const week = (todayIndex: number | null, firstDay = 14): AgendaDay[] =>
 		Array.from({ length: 7 }, (_, index) => ({
@@ -409,6 +370,7 @@ describe('CalendarAgenda opening on today', () => {
 	let style: HTMLStyleElement;
 
 	beforeEach(() => {
+		navigated.callbacks = [];
 		scrollTo = vi.fn();
 		vi.stubGlobal('scrollTo', scrollTo);
 		vi.stubGlobal('innerHeight', 844);
@@ -432,9 +394,8 @@ describe('CalendarAgenda opening on today', () => {
 	});
 	afterEach(() => style.remove());
 
-	const open = (
-		props: Partial<{ days: AgendaDay[]; todayRequested: boolean; onTodayShown: () => void; restored: boolean }> = {}
-	) => render(CalendarAgenda, { days: week(6), rosterEmpty: null, onClearFilters: vi.fn(), ...props });
+	const open = (props: Partial<{ days: AgendaDay[]; todayRequested: boolean; onTodayShown: () => void }> = {}) =>
+		render(CalendarAgenda, { days: week(6), rosterEmpty: null, onClearFilters: vi.fn(), ...props });
 
 	it('brings today under the pinned header when it opens below the fold', () => {
 		open();
@@ -448,12 +409,28 @@ describe('CalendarAgenda opening on today', () => {
 		expect(scrollTo).not.toHaveBeenCalled();
 	});
 
-	it('leaves a page alone that opens already scrolled, or that browser Back restored', () => {
+	it('leaves a page alone that opens already scrolled', () => {
 		vi.stubGlobal('scrollY', 300);
 		open();
-		cleanup();
-		vi.stubGlobal('scrollY', 0);
-		open({ restored: true });
+
+		expect(scrollTo).not.toHaveBeenCalled();
+	});
+
+	it('brings today back after a link to the Calendar scrolled the page to the top', () => {
+		open();
+		scrollTo.mockClear();
+
+		navigated.callbacks.forEach((callback) => callback({ type: 'link' }));
+
+		expect(scrollTo).toHaveBeenCalledOnce();
+	});
+
+	it('leaves the page where browser Back put it, even at the top', () => {
+		open();
+		scrollTo.mockClear();
+
+		navigated.callbacks.forEach((callback) => callback({ type: 'popstate' }));
+		resize();
 
 		expect(scrollTo).not.toHaveBeenCalled();
 	});

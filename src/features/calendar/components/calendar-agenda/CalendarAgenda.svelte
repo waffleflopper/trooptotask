@@ -32,8 +32,6 @@
 		/** Today was pressed and its card has not been brought into view yet. */
 		todayRequested?: boolean;
 		onTodayShown?: () => void;
-		/** Browser Back or Forward opened the Calendar, which put the scroll where the person left it. */
-		restored?: boolean;
 	}
 
 	let {
@@ -46,8 +44,7 @@
 		onOpenEntry,
 		popoverEntry = null,
 		todayRequested = false,
-		onTodayShown,
-		restored = false
+		onTodayShown
 	}: Props = $props();
 
 	// Today's card is brought into view when the agenda opens or Today is pressed. The page keeps settling for a moment
@@ -95,7 +92,7 @@
 		observer.observe(watched);
 		if (list) observer.observe(list);
 		observer.observe(document.body);
-		const placedByPerson = getComputedStyle(watched).overflowY === 'visible' && (scrollY > 0 || restored);
+		const placedByPerson = getComputedStyle(watched).overflowY === 'visible' && scrollY > 0;
 		if (!placedByPerson && untrack(reveal)) startSettling();
 		return () => {
 			observer.disconnect();
@@ -120,10 +117,9 @@
 		});
 	});
 
-	// A link that opens the Calendar scrolls to the top after the page is in place.
-	afterNavigate(({ type }) => {
-		if (type !== 'popstate') keepCardInView();
-	});
+	// The navigation that opened this page ends here, with the page already in place. A link scrolls it to the top, so
+	// the card is brought back. Back and Forward put it where the person left it, so nothing is.
+	afterNavigate(({ type }) => (type === 'popstate' ? stopSettling() : keepCardInView()));
 
 	function statusLabel(span: CalendarSpan): string {
 		return availabilityEntryLabel(span.entry, new Map([[span.status.id, span.status.name]]));

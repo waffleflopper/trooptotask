@@ -26,7 +26,7 @@
 	class={cn(
 		'border border-border bg-card px-2 py-1.5 text-left align-middle font-normal sm:px-3',
 		sticky && 'sticky left-0 z-10',
-		snug && 'max-sm:px-1.5 max-sm:py-0',
+		snug && 'max-sm:-left-px max-sm:px-1.5 max-sm:py-0',
 		className
 	)}
 	{...restProps}

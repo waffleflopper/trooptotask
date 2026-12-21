@@ -37,7 +37,7 @@
 		'border border-border bg-muted px-1 py-1.5 text-center align-bottom',
 		'eyebrow',
 		sticky && 'sticky top-0 z-20',
-		snug && 'max-sm:px-0',
+		snug && 'max-sm:-top-px max-sm:px-0',
 		orientation === 'vertical' && 'h-44 w-12 min-w-12 max-w-12 px-1 py-2 max-md:landscape:h-32',
 		className
 	)}

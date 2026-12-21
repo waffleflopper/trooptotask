@@ -24,7 +24,7 @@
 		'border border-border bg-muted px-2 py-1.5 text-left align-bottom sm:px-3',
 		'eyebrow',
 		sticky && 'sticky top-0 left-0 z-30',
-		snug && 'max-sm:px-1.5',
+		snug && 'max-sm:-top-px max-sm:-left-px max-sm:px-1.5',
 		className
 	)}
 	{...restProps}

@@ -411,9 +411,9 @@ saving, and keep helper-created rows marked for `clean-seeds`.
     change. In Remove, tick Able and press Back, then repeat from `Review Matching Entries` with a tab bar link and
     `Switch unit`: the same dialog appears over the selection and over the review. After `Confirm Removal` removes
     every entry, Back leaves with no dialog although the review is still on screen. At 844x390 touch with
-    `--safe-bottom: 21px` both dialog buttons are 44px high and nothing covers them. Remove the saved row afterwards. A
-    held save and a save or removal that leaves people or entries behind are covered by the `BulkStatusAdd` and
-    `BulkStatusRemove` tests, since the drive cannot hold or fail a save.
+    `--safe-bottom: 21px` both dialog buttons are 44px high and nothing covers them. Remove the saved row afterwards.
+    Hold a save as in step 9: Back shows `Your changes are still saving.` and the form stays. After the partial save in
+    step 5 and the partial removal in step 6, Back asks `Discard your picks?` until the retry succeeds.
 
 ## Gotchas
 

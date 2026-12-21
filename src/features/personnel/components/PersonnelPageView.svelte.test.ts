@@ -998,6 +998,42 @@ describe('Set field dialog, leaving it', () => {
 		expect(onclose).toHaveBeenCalledOnce();
 	});
 
+	it('keeps people already known not to be updated in the total when a later request has no reply', async () => {
+		render(PersonnelFieldDialog, {
+			props: {
+				people: [makePerson(1), makePerson(2), makePerson(3), makePerson(4)],
+				notEditable: 0,
+				rankCodes: ['SGT'],
+				onsave: vi.fn().mockResolvedValue({
+					answered: {
+						field: 'mos',
+						value: '68X',
+						updatedIds: ['person-1'],
+						refusedIds: ['person-2'],
+						unavailableIds: ['person-3']
+					},
+					interrupted: {
+						outcome: 'unconfirmed',
+						failedIds: ['person-4'],
+						unsentIds: [],
+						message: "We couldn't confirm the change. Reload to see what saved."
+					}
+				}),
+				ondone: vi.fn(),
+				onclose: vi.fn()
+			}
+		});
+		await fireEvent.change(screen.getByLabelText('Field'), { target: { value: 'mos' } });
+		await fireEvent.input(screen.getByLabelText('New MOS'), { target: { value: '68X' } });
+		await fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
+		await fireEvent.click(screen.getByRole('button', { name: /^Save/ }));
+
+		const status = await screen.findByRole('status');
+		expect(status.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+			'1 person updated. 2 people not updated. 1 person could not be confirmed.'
+		);
+	});
+
 	it('states only what could not be confirmed when a request has no reply, never a saved or unsaved total', async () => {
 		render(PersonnelFieldDialog, {
 			props: {

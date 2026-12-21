@@ -16,11 +16,10 @@
 	const tabs = $derived(navItems.filter((item) => item.primary));
 	const inMore = $derived(!tabs.some((item) => isOrgNavItemActive(pathname, item)));
 
-	// On its side the tabs stand in a column and share its height. The icon stays 22 pixels, so five tabs fit a 320px
-	// screen at 200% text. A tab never shrinks below its content, so a column too short for all five, such as one with a
-	// keyboard open, scrolls.
+	// On its side the tabs stand in a column and share its height. A tab never shrinks below its content, and its padding
+	// brings that to 44px at normal text. A column too short for all five, such as one with a keyboard open, scrolls.
 	const tab =
-		'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-xs font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-active:text-accent-text short-touch:flex-auto short-touch:shrink-0';
+		'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-xs font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-active:text-accent-text short-touch:flex-auto short-touch:shrink-0 short-touch:py-0.5';
 
 	let nav: HTMLElement | undefined = $state();
 

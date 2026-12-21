@@ -238,9 +238,10 @@ distinct from ordinary UI or authorization proof.
     `--safe-right` set to 47px on `<html>`, require `[data-phone-tab-bar]` to be a column from the top to the
     bottom of the screen, 72 px wide plus the left inset, with all five tabs at least 44 px tall, and `<main>` to start
     at its right edge. Require `--tab-bar-height` to read 0px and the page to reach the bottom of the screen. At 200%
-    text (`<html>` font size `200%`) at 568x320, 667x375 and 844x390 all five tabs fit with the current one
+    text (`<html>` font size `200%`) at 667x375 and 844x390 all five tabs fit with the current one
     (`Training`, and `More` on Unit settings) in view and every icon 22 px; the column is wider, the tabs are not
-    taller. At 844x190 (a landscape keyboard) the column scrolls, and the current tab is in view on load, after a
+    taller. At 568x320 with 200% text, and at 844x190 (a landscape keyboard), the column scrolls. Require every tab to
+    stay at least 44 px tall there too, and the current tab is in view on load, after a
     client-side navigation and when the height changes, with the page's scroll position and the focused field
     unchanged. At 390x380 and 360x300 touch with the Personnel search focused and `Able` typed, require the bottom bar,
     the input still focused with the same text and caret, and the same after returning to 390x844. Rotate to 390x844 and back; the scroll position and an open `More`

@@ -413,13 +413,23 @@ scoped actors retain their baseline grants.
     the fifth in shown order are selected. Run `clean-seeds` afterward.
     - Placement: the bar is in the roster's flow and sticky 20px above the window's bottom. On a roster long enough to scroll (`$V seed bulk-501`) at
       1440x900 the table scrolls in its own box and the bar (714 wide, top 828) sits under the `N of M shown` footer,
-      covering no row. When the roster's own width is under 48rem (900 and 390) the actions show as 38-wide icons with
-      no gap between them, their names kept for assistive technology. At 390 the bar is 366 wide (x 12 to 378),
-      `Clear selection` ends at 370 inside it, also when the label wraps to `3 selected` over `2 hidden`. A longer
-      count wraps instead of pushing the actions out: set the label's text to `1000 selected` and the hidden count to
-      `999 hidden` in the page, and the label stacks on three lines inside the 52-tall bar while `Clear selection` still
-      ends at 369. In all these cases the bar's `scrollWidth` equals its `clientWidth`, and the page's `scrollWidth`
+      covering no row. When the roster's own width is under 48rem (900 and 390) the bar is the two-line phone bar below. At 390
+      the bar is 366 wide (x 12 to 378), `Clear selection` ends at 373 inside it, also when the label wraps to `3 selected`
+      over `2 hidden`. A longer count wraps instead of pushing the actions out. In all these cases the bar's `scrollWidth`
+      equals its `clientWidth`, and the page's `scrollWidth`
       equals the viewport. At 390 dark the bar keeps its chrome border and reads clearly.
+    - Phone bar: under 48rem the bar is two lines. The first holds `N selected` (with `N hidden` under it), `Select all <M>`
+      while matching People are unselected, and `Clear selection`. The second holds `Follow-up`, `Note`, `Field` and `Move` with
+      their names under the icons, and a labelled `More` menu with `Export` and `Archive…`. At 390 and 360 it is 98 tall, no
+      label is clipped and it ends above the tab bar. Each button keeps its full accessible name (`Follow-up for each`, `Add note`).
+    - Select everyone: with `$V seed bulk-501` (504 People) the header box is named `Select everyone on this page` and
+      selects the 100 on the page, so the bar reads `100 selected` beside `Select all 504`. Choose it: `504 selected`, the
+      button leaves, and the same holds in A-Z and Group view, collapsed Groups and other pages included. A search or filter
+      narrows what `Select all` counts. `Archive…` then asks `Archive 504 personnel? …`. Writes go out 100 People at a time
+      (`group-membership`, `leader-notes/batch`, `follow-ups/batch`, `archive-batch`, Set field): the server accepts 500 but a
+      request naming more than about 200 People fails with 500 `URI too long` in its database call. Moving 504 to Bravo sends
+      100, 100, 100, 100, 100 and 4, and its Undo sends the same six. Archiving 504 and choosing `Undo` sends six
+      `archive-batch` and six `archive-batch/undo` requests. If a later request fails the toast says how many were not done.
     - Search: with five selected, search `Baker`: the bar reads `5 selected · 4 hidden by search`, and `Archive…` asks
       `Archive 5 personnel? …` with `This includes 4 people your search hides.` Actions apply to every selected Person.
       At 390 the hidden count sits on its own line under the selected count (`75 selected` over `74 hidden`, a 351-wide

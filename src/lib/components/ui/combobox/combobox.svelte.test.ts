@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { flushSync, tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ComboboxInDialog from './ComboboxInDialog.test-support.svelte';
+import ComboboxTrigger from './ComboboxTrigger.test-support.svelte';
 
 afterEach(cleanup);
 
@@ -217,5 +218,31 @@ describe('AppDialog on a phone', () => {
 		await settle();
 
 		expect(screen.getByRole('button', { name: 'Start onboarding for 0' })).toBeTruthy();
+	});
+});
+
+describe('Combobox trigger keyboard', () => {
+	const activeOption = () => document.querySelector('[role="option"][data-selected]')?.textContent?.trim();
+	const pressOnTrigger = async (key: string) => {
+		await fireEvent.keyDown(screen.getByRole('button', { name: 'Rank' }), { key });
+		await new Promise((resolve) => setTimeout(resolve, 30));
+	};
+
+	it('opens on ArrowUp with the last option active when none is selected', async () => {
+		render(ComboboxTrigger);
+
+		await pressOnTrigger('ArrowUp');
+
+		expect(screen.getByRole('button', { name: 'Rank' }).getAttribute('aria-expanded')).toBe('true');
+		expect(activeOption()).toBe('SSG');
+	});
+
+	it('opens on ArrowUp with the selected option active', async () => {
+		render(ComboboxTrigger, { props: { value: 'sgt' } });
+
+		await pressOnTrigger('ArrowUp');
+
+		expect(screen.getByRole('button', { name: 'Rank' }).getAttribute('aria-expanded')).toBe('true');
+		expect(activeOption()).toBe('SGT');
 	});
 });

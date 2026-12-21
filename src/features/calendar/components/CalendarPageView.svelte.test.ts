@@ -17,7 +17,12 @@ import type { Personnel } from '$features/personnel/contracts';
 
 const gotoMock = vi.hoisted(() => vi.fn());
 
-const navigated = vi.hoisted(() => ({ callbacks: [] as Array<(navigation: { type: string }) => void> }));
+const navigated = vi.hoisted(() => ({
+	callbacks: [] as Array<(navigation: { type: string }) => void>,
+	byHistory: false
+}));
+
+vi.mock('$lib/web/openingNavigation', () => ({ isOpenedByHistory: () => navigated.byHistory }));
 
 vi.mock('$app/state', async () => ({
 	page: (await import('$lib/test-support/shallowHistory.svelte')).page
@@ -371,6 +376,7 @@ describe('CalendarAgenda opening on today', () => {
 
 	beforeEach(() => {
 		navigated.callbacks = [];
+		navigated.byHistory = false;
 		scrollTo = vi.fn();
 		vi.stubGlobal('scrollTo', scrollTo);
 		vi.stubGlobal('innerHeight', 844);
@@ -426,9 +432,8 @@ describe('CalendarAgenda opening on today', () => {
 	});
 
 	it('leaves the page where browser Back put it, even at the top', () => {
+		navigated.byHistory = true;
 		open();
-		scrollTo.mockClear();
-
 		navigated.callbacks.forEach((callback) => callback({ type: 'popstate' }));
 		resize();
 

@@ -10,6 +10,7 @@
 	import type { CalendarSpan } from '$features/calendar/utils/calendarBars';
 	import { availabilityEntryLabel } from '$features/calendar/utils/availabilityLabels';
 	import { CALENDAR_DATE_LABEL } from '$features/calendar/utils/calendarRenderState';
+	import { isOpenedByHistory } from '$lib/web/openingNavigation';
 	import { formatDayMonth, formatWeekdayDayMonth } from '$lib/utils/dates';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
@@ -92,7 +93,7 @@
 		observer.observe(watched);
 		if (list) observer.observe(list);
 		observer.observe(document.body);
-		const placedByPerson = getComputedStyle(watched).overflowY === 'visible' && scrollY > 0;
+		const placedByPerson = getComputedStyle(watched).overflowY === 'visible' && (scrollY > 0 || isOpenedByHistory());
 		if (!placedByPerson && untrack(reveal)) startSettling();
 		return () => {
 			observer.disconnect();
@@ -117,9 +118,10 @@
 		});
 	});
 
-	// The navigation that opened this page ends here, with the page already in place. A link scrolls it to the top, so
-	// the card is brought back. Back and Forward put it where the person left it, so nothing is.
-	afterNavigate(({ type }) => (type === 'popstate' ? stopSettling() : keepCardInView()));
+	// A link that opens the Calendar scrolls to the top after the page is in place.
+	afterNavigate(({ type }) => {
+		if (type !== 'popstate') keepCardInView();
+	});
 
 	function statusLabel(span: CalendarSpan): string {
 		return availabilityEntryLabel(span.entry, new Map([[span.status.id, span.status.name]]));

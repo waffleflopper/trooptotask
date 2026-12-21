@@ -439,7 +439,9 @@
 {/snippet}
 
 {#snippet personLabel(row: MatrixRow, tag: string | undefined)}
-	<span class="w-8 shrink-0 font-mono text-xs font-medium text-muted-foreground max-sm:w-auto">{row.meta.rank}</span>
+	<span class="w-8 shrink-0 font-mono text-xs font-medium text-muted-foreground max-sm:w-auto max-sm:truncate"
+		>{row.meta.rank}</span
+	>
 	<span class="min-w-0 truncate text-xs text-muted-foreground sm:hidden">{row.meta.person.firstName}</span>
 	<span class="truncate text-sm font-medium max-sm:hidden">{row.label}</span>
 	<span class="truncate text-sm font-medium max-sm:col-span-3 max-sm:row-start-2 sm:hidden"
@@ -467,14 +469,14 @@
 					onclick={(event) => onPersonClick?.(row.meta.person, event.currentTarget)}
 				>
 					<span
-						class="flex min-w-0 flex-1 items-center gap-2 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)_auto] max-sm:items-baseline max-sm:gap-x-1 max-sm:gap-y-0 sm:gap-4"
+						class="flex min-w-0 flex-1 items-center gap-2 max-sm:grid max-sm:grid-cols-[minmax(0,max-content)_minmax(0,1fr)_auto] max-sm:items-baseline max-sm:gap-x-1 max-sm:gap-y-0 sm:gap-4"
 					>
 						{@render personLabel(row, tag)}
 					</span>
 				</Button>
 			{:else}
 				<span
-					class="flex items-baseline gap-2 text-foreground max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)_auto] max-sm:gap-x-1 max-sm:gap-y-0 sm:gap-4"
+					class="flex items-baseline gap-2 text-foreground max-sm:grid max-sm:grid-cols-[minmax(0,max-content)_minmax(0,1fr)_auto] max-sm:gap-x-1 max-sm:gap-y-0 sm:gap-4"
 				>
 					{@render personLabel(row, tag)}
 				</span>

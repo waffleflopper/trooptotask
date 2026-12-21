@@ -1,7 +1,13 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { AvailabilityEntry } from '$features/calendar/contracts';
-	import { StatusBar, type BarLane, type MarkedDay, type TrackPiece } from '$lib/components/patterns/calendar-bars';
+	import {
+		StatusBar,
+		oneDayLabel,
+		type BarLane,
+		type MarkedDay,
+		type TrackPiece
+	} from '$lib/components/patterns/calendar-bars';
 	import type { CalendarBar, CalendarBarLayout } from '$features/calendar/utils/calendarBars';
 	import type { CommitmentSegment } from '$features/calendar/projection/projectionCommitments';
 	import CommitmentRun from '../projection/CommitmentRun.svelte';
@@ -10,6 +16,8 @@
 		layout: CalendarBarLayout;
 		personLabel: string;
 		size: 'month' | 'compact';
+		/** Month on a phone shows each bar's One-day label. Off when the viewer chose Show Status Text. */
+		phoneCodes?: boolean;
 		selectedEntryId?: string | null;
 		selection?: { start: number; end: number } | null;
 		onPressEdge?: (event: PointerEvent, bar: CalendarBar, edge: 'start' | 'end') => void;
@@ -24,6 +32,7 @@
 		layout,
 		personLabel,
 		size,
+		phoneCodes = false,
 		selectedEntryId = null,
 		selection = null,
 		onPressEdge,
@@ -101,6 +110,7 @@
 					status={bar.status}
 					label={first ? bar.label : NO_LABEL}
 					size={barSize(bar)}
+					phoneCode={first && size === 'month' && phoneCodes ? oneDayLabel(bar.status) : undefined}
 					continuesBefore={first && bar.continuesBefore}
 					continuesAfter={at === pieces.length - 1 && bar.continuesAfter}
 				/>

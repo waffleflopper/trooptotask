@@ -74,6 +74,6 @@
 				</div>
 			{/each}
 		</div>
-		<CalendarLanes {lanes} {headerCells} />
+		<CalendarLanes {lanes} {headerCells} hideDetailOnPhone />
 	</div>
 </div>

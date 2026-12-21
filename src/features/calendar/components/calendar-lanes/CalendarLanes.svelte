@@ -6,9 +6,11 @@
 	interface Props {
 		lanes: readonly CalendarLane[];
 		headerCells: readonly CalendarDateHeaderState[];
+		/** Month and Week: under 640px wide the name column has no room for a lane's summary. */
+		hideDetailOnPhone?: boolean;
 	}
 
-	let { lanes, headerCells }: Props = $props();
+	let { lanes, headerCells, hideDetailOnPhone = false }: Props = $props();
 
 	const uid = $props.id();
 </script>
@@ -44,7 +46,9 @@
 						>{lane.detail}</a
 					>
 				{:else if lane.detail}
-					<span class="ml-auto shrink-0 tracking-normal normal-case">{lane.detail}</span>
+					<span class={['ml-auto shrink-0 tracking-normal normal-case', hideDetailOnPhone && 'max-sm:hidden']}
+						>{lane.detail}</span
+					>
 				{/if}
 				<span id={summaryId} class="sr-only">{lane.summary}</span>
 			</div>

@@ -75,6 +75,21 @@ month and long-range views.
   name column stuck. Swiping back returns the grid to its first row before the page moves. Upright, the lanes stay stuck
   with the date row. On a touch screen 500px tall or less (an upright phone with its keyboard open at 390x380 or 360x300 as well as one on its side) they do not: `Month` and `Week` scroll them under the date row
   inside the header, and `3-Month` scrolls them away with the grid.
+- `calendar-phone-month-names`: on a phone, upright or sideways, a name takes two lines in `Month` and `Week` alike, rank
+  and first name above and the last name below, with the ETS or PCS badge at the end of the first line. The badge stays
+  inside the name column at every rank, in both themes at 360 and 390 wide: the first name gives way first, then the rank
+  ends in an ellipsis, and the last name line is not shortened for it. With Show Personnel Roles on, a phone 640px wide
+  or more shows the role after the last name on the second line, muted. A person who has a role keeps room for a few
+  letters and an ellipsis of it, and a long last name gives way; with roles off, or no role, the last name keeps the
+  whole line. A phone under 640px shows no role. Row heights are 44px, 46px with roles, at the default root text size.
+  At 200% root text the rows grow with the text, so the last name line is still visible in `Month` and `Week` (set
+  `html` font-size to 200% and filter to one person), and a text size changed while the page is open resizes them
+  and keeps the same person first (check deep in a `bulk-501` roster).
+  In `Month`, each status bar shows the status's One-day label, or
+  its first three letters, and the label stays beside the name column while the bar slides sideways. The legend shows
+  the same code next to the full name. A bar's accessible name and the tap popover keep the full status name. With Show
+  Status Text on, `Month` bars show the full text again and the names stay on two lines. From 768px wide with a mouse,
+  names, roles and bars are as before. The lane summary ("31 open") is hidden under 640px wide. `3-Month` still shows it.
 - `calendar-grid-keyboard`: Tab reaches the title row, the toolbar, date headers, lane days, group controls and Person
   names, then a row's day cells, then its status bars, `+N` buttons and (for assignment managers) row marker chips in
   order; Enter and Space activate them.

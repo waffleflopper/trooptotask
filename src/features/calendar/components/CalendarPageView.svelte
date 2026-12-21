@@ -647,6 +647,7 @@
 						canEdit={ctx.canManageAvailability}
 						canEditAssignments={ctx.canManageAssignments}
 						showStatusText={ctx.showStatusText}
+						phoneCodes={ctx.viewMode === 'month'}
 						showPersonnelRoles={ctx.showPersonnelRoles}
 						upcomingLossMap={ctx.upcomingLossMap}
 						personnelHref={`/org/${data.orgUrlSegment ?? data.orgId}/personnel`}

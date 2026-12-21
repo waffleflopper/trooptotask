@@ -9,8 +9,6 @@ export interface ArchiveUndone {
 	changedIds: string[];
 	withdrawnRequestIds: string[];
 	reviewedRequestIds: string[];
-	/** Set when a later token failed: the earlier ones were undone, the rest were not. */
-	unfinished?: string;
 }
 
 const UNCONFIRMED = 'Undo could not be confirmed';
@@ -38,25 +36,6 @@ export async function undoArchive(orgId: string, token: string): Promise<Archive
 	return { restoredIds, changedIds, withdrawnRequestIds, reviewedRequestIds };
 }
 
-/** Undoes each token in turn. A failure after the first token keeps what was already undone. */
-export async function undoArchives(orgId: string, tokens: readonly string[]): Promise<ArchiveUndone> {
-	const merged: ArchiveUndone = { restoredIds: [], changedIds: [], withdrawnRequestIds: [], reviewedRequestIds: [] };
-	for (const [index, token] of tokens.entries()) {
-		try {
-			const done = await undoArchive(orgId, token);
-			merged.restoredIds.push(...done.restoredIds);
-			merged.changedIds.push(...done.changedIds);
-			merged.withdrawnRequestIds.push(...done.withdrawnRequestIds);
-			merged.reviewedRequestIds.push(...done.reviewedRequestIds);
-		} catch (caught) {
-			if (index === 0) throw caught;
-			merged.unfinished = caught instanceof Error ? caught.message : UNCONFIRMED;
-			break;
-		}
-	}
-	return merged;
-}
-
 const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
 const requests = (n: number) => `${n} archival ${n === 1 ? 'request' : 'requests'}`;
 
@@ -67,8 +46,7 @@ export function describeArchiveUndo(done: ArchiveUndone): { message: string; des
 	].filter((part): part is string => part !== false);
 	const left = [
 		done.changedIds.length > 0 && `${people(done.changedIds.length)} changed since and stay as they are`,
-		done.reviewedRequestIds.length > 0 && `${requests(done.reviewedRequestIds.length)} already reviewed`,
-		done.unfinished && `The rest were not restored: ${done.unfinished}`
+		done.reviewedRequestIds.length > 0 && `${requests(done.reviewedRequestIds.length)} already reviewed`
 	].filter((part): part is string => part !== false);
 	return {
 		message: parts.length ? parts.join(' · ') : 'Nothing was undone',
@@ -79,7 +57,7 @@ export function describeArchiveUndo(done: ArchiveUndone): { message: string; des
 
 export function archiveUndoAction(
 	orgId: string,
-	token: string | readonly string[],
+	token: string,
 	isCurrent: () => boolean,
 	onRestored?: (ids: string[]) => void
 ): ToastAction {
@@ -89,10 +67,7 @@ export function archiveUndoAction(
 			if (!isCurrent()) return;
 			void (async () => {
 				try {
-					const done = await settleOnlyWithinOrganizationLifetime(
-						undoArchives(orgId, typeof token === 'string' ? [token] : token),
-						isCurrent
-					);
+					const done = await settleOnlyWithinOrganizationLifetime(undoArchive(orgId, token), isCurrent);
 					const { message, description, undone } = describeArchiveUndo(done);
 					if (undone) toastStore.success(message, undefined, undefined, description);
 					else toastStore.warning(message, undefined, undefined, description);

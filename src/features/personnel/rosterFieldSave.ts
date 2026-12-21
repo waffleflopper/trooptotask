@@ -4,12 +4,11 @@ import {
 	stillInOrganizationLifetime,
 	settleOnlyWithinOrganizationLifetime
 } from '$lib/stores/core';
-import { type PersonnelFieldBulkResult, type PersonnelFieldChange } from './contracts';
+import { PERSONNEL_FIELD_BATCH_LIMIT, type PersonnelFieldBulkResult, type PersonnelFieldChange } from './contracts';
 import type { Personnel } from './personnel.types';
 import { withFieldChange } from './personnelFieldChange';
 import type { RosterPeek } from './rosterPeek.svelte';
 import { personnelStore } from './stores/personnel.svelte';
-import { PEOPLE_PER_REQUEST } from './utils/requestInBatches';
 import { PERSONNEL_FIELD_UNCONFIRMED_MESSAGE, setPersonnelField } from './utils/setPersonnelField';
 
 export interface RosterFieldSaveDeps {
@@ -46,8 +45,8 @@ export async function saveRosterField(
 		refusedIds: [],
 		unavailableIds: []
 	};
-	for (let start = 0; start < ids.length; start += PEOPLE_PER_REQUEST) {
-		const batch = ids.slice(start, start + PEOPLE_PER_REQUEST);
+	for (let start = 0; start < ids.length; start += PERSONNEL_FIELD_BATCH_LIMIT) {
+		const batch = ids.slice(start, start + PERSONNEL_FIELD_BATCH_LIMIT);
 		let result: PersonnelFieldBulkResult;
 		try {
 			result = await settleOnlyWithinOrganizationLifetime(

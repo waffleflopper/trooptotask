@@ -58,45 +58,30 @@ describe('saveRosterEntryBatch', () => {
 		expect(result).toEqual({ writtenIds: ['person-1', 'person-3'], unavailableIds: ['person-2'] });
 	});
 
-	it('says the entries may have been saved when the answer names People it was not asked about', async () => {
-		const fetchFn = fetchReturning(Response.json({ writtenIds: ['someone-else'], unavailableIds: [] }));
+	it('says the result could not be confirmed when the reply is lost or the server fails', async () => {
+		const lost = vi.fn<typeof fetch>().mockRejectedValue(new TypeError('Failed to fetch'));
+		const failed = fetchReturning(Response.json({ message: 'Database timed out' }, { status: 500 }));
+
+		for (const fetchFn of [lost, failed]) {
+			await expect(saveRosterEntryBatch(fetchFn, 'org-1', ids, { kind: 'note', text: 'Hi' })).rejects.toThrow(
+				"We couldn't confirm the entries were saved. Check a Log before trying again."
+			);
+		}
+	});
+
+	it('shows the reason when the server refused the entries, which saved nothing', async () => {
+		const fetchFn = fetchReturning(Response.json({ message: 'Choose at most 1000 People at a time' }, { status: 400 }));
 
 		await expect(saveRosterEntryBatch(fetchFn, 'org-1', ids, { kind: 'note', text: 'Hi' })).rejects.toThrow(
-			'The entries may have been saved. Check a Log before trying again.'
+			'Choose at most 1000 People at a time'
 		);
 	});
 
-	describe('with more People than one request takes', () => {
-		const people = Array.from({ length: 504 }, (_, index) => `person-${index}`);
-		const entry = { kind: 'note', text: 'Safety brief signed' } as const;
-		const echo = (init?: RequestInit) => {
-			const { personnelIds } = JSON.parse(init?.body as string) as { personnelIds: string[] };
-			return Response.json({ writtenIds: personnelIds, unavailableIds: [] }, { status: 201 });
-		};
+	it('says the result could not be confirmed when the answer names People it was not asked about', async () => {
+		const fetchFn = fetchReturning(Response.json({ writtenIds: ['someone-else'], unavailableIds: [] }));
 
-		it('writes a note for 504 People in requests of at most 100', async () => {
-			const fetchFn = vi.fn<typeof fetch>(async (_url, init) => echo(init));
-
-			const result = await saveRosterEntryBatch(fetchFn, 'org-1', people, entry);
-
-			expect(fetchFn.mock.calls.map(([, init]) => JSON.parse(init?.body as string).personnelIds.length)).toEqual([
-				100, 100, 100, 100, 100, 4
-			]);
-			expect(result.writtenIds).toEqual(people);
-			expect(result.interrupted).toBeUndefined();
-		});
-
-		it('says who got nothing when a later request fails, so a retry does not write the note twice', async () => {
-			let calls = 0;
-			const fetchFn = vi.fn<typeof fetch>(async (_url, init) => {
-				calls++;
-				return calls === 1 ? echo(init) : Response.json({ message: 'Try later' }, { status: 503 });
-			});
-
-			const result = await saveRosterEntryBatch(fetchFn, 'org-1', people, entry);
-
-			expect(result.writtenIds).toHaveLength(100);
-			expect(result.interrupted?.notDoneIds).toEqual(people.slice(100));
-		});
+		await expect(saveRosterEntryBatch(fetchFn, 'org-1', ids, { kind: 'note', text: 'Hi' })).rejects.toThrow(
+			"We couldn't confirm the entries were saved. Check a Log before trying again."
+		);
 	});
 });

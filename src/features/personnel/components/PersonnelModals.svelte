@@ -36,12 +36,6 @@
 			const moved = new Set(result.movedIds);
 			setLocalGroup(ctx.peek, (person) => moved.has(person.id) && person.groupId !== groupId, groupId);
 		}
-		if (result.interrupted) {
-			const { message, notDoneIds } = result.interrupted;
-			throw new Error(
-				`${result.movedIds.length} of ${personnelIds.length} people were moved. ${notDoneIds.length} were not: ${message} Select them again to retry.`
-			);
-		}
 		return result;
 	}
 

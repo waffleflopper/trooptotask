@@ -1,38 +1,14 @@
 import { buildRequestError, rejectedRequestMessage } from '$lib/stores/core';
 import { GROUP_CHANGE_UNCONFIRMED_MESSAGE } from '../contracts';
-import { PEOPLE_PER_REQUEST, requestInBatches, type BatchInterruption } from './requestInBatches';
 
 export interface GroupMembershipChange {
 	groupId: string | null;
 	movedIds: string[];
 	unavailableIds: string[];
 	previousGroupIds: ReadonlyMap<string, string | null>;
-	/** Set when a later request failed: the first requests were saved, these People were not moved. */
-	interrupted?: BatchInterruption;
 }
 
-/** Moves People in requests small enough to go through, so any number of People move in one action. */
 export async function moveGroupMembers(
-	orgId: string,
-	personnelIds: string[],
-	groupId: string | null
-): Promise<GroupMembershipChange> {
-	const { answers, interrupted } = await requestInBatches(
-		personnelIds,
-		PEOPLE_PER_REQUEST,
-		(batch) => moveBatch(orgId, batch, groupId),
-		GROUP_CHANGE_UNCONFIRMED_MESSAGE
-	);
-	return {
-		groupId,
-		movedIds: answers.flatMap((answer) => answer.movedIds),
-		unavailableIds: answers.flatMap((answer) => answer.unavailableIds),
-		previousGroupIds: new Map(answers.flatMap((answer) => [...answer.previousGroupIds])),
-		...(interrupted && { interrupted })
-	};
-}
-
-async function moveBatch(
 	orgId: string,
 	personnelIds: string[],
 	groupId: string | null
@@ -80,31 +56,9 @@ export interface GroupMoveUndo {
 export interface GroupMoveUndone {
 	restoredIds: string[];
 	changedIds: string[];
-	/** Set when a later request failed: the first requests were undone, these People were not. */
-	interrupted?: BatchInterruption;
 }
 
 export async function undoGroupMoves(orgId: string, moves: readonly GroupMoveUndo[]): Promise<GroupMoveUndone> {
-	const { answers, interrupted } = await requestInBatches(
-		moves.map((move) => move.personnelId),
-		PEOPLE_PER_REQUEST,
-		(batch) => {
-			const inBatch = new Set(batch);
-			return undoBatch(
-				orgId,
-				moves.filter((move) => inBatch.has(move.personnelId))
-			);
-		},
-		GROUP_CHANGE_UNCONFIRMED_MESSAGE
-	);
-	return {
-		restoredIds: answers.flatMap((answer) => answer.restoredIds),
-		changedIds: answers.flatMap((answer) => answer.changedIds),
-		...(interrupted && { interrupted })
-	};
-}
-
-async function undoBatch(orgId: string, moves: readonly GroupMoveUndo[]): Promise<GroupMoveUndone> {
 	let response: Response;
 	try {
 		response = await fetch(`/org/${orgId}/api/personnel/group-membership/undo`, {

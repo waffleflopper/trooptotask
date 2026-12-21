@@ -369,13 +369,16 @@ lowest five show, at any roster size. `$V seed bulk-501` takes the roster past 4
 
 1. **Read.** At 1440 light and dark, then below 1024 and at 390, capture the band. At 1024 Bottom line stacks over the
    forecast; at 1280, 1366 and 1440 they sit side by side and all 14 days show without scrolling, each label on one
-   line. From 640px wide, wherever the forecast's column is narrower than 480px, as at 768 where it is 432, the forecast
-   scrolls inside its own box (`scrollWidth` 480 against the column's `clientWidth`) and a fade at the right edge marks
-   more days until the end is reached, while the page itself never scrolls sideways. Under 640, as at 390 and 360, all 14
-   days fit with no scrolling and no fade (`scrollWidth` equals `clientWidth`, 358 and 328): counts are 14px, the weekday
-   sits over the date, and the Events and suspenses lane marks still line up with their days. A day count of 1,000 or more
-   (`$V seed bulk-501` gives 503 and 504, which fit) drops every count to 12px and shortens it (`1.2k`, `15k`) under 640 only.
-   After `$V seed bulk-501` at 390, the counts strip and the out list fit the screen, and each count row keeps its `N more`.
+   line. From 640px wide the forecast is at least 480px wide and scrolls inside its own box only where its column is
+   narrower (`scrollWidth` 480 against a smaller `clientWidth`), and a fade at the right edge marks more days until the end
+   is reached, while the page itself never scrolls sideways. Under 640, as at 390, 360 and 320, a roster whose days all
+   have fewer than 1,000 available fits all 14 days with no scrolling and no fade (`scrollWidth` equals `clientWidth`: 358,
+   328 and 288): counts are 12px, the weekday sits over the date, and the Events and suspenses lane marks line up with
+   their days. With the browser's text at 200% the chart is wider than the screen, scrolls with the fade, and its
+   three-digit counts and two-digit dates stay apart. When any day has 1,000 or more available (`$V seed bulk-501` three
+   times gives 1,506), the phone chart keeps the 480px width and every exact count, so it scrolls with the fade as it
+   does from 640px. After one `$V seed bulk-501` at 390 (504 People), the counts strip and the out list fit the
+   screen, and each count row keeps its `N more`.
 2. **Toggles.** As `calendarOperate`, run `$V seed bulk-501` and put 100 `MapChunk` People out today through Calendar
    Bulk status (search the seed's `MapChunk<tag>0`, `Select available`, a span ending today). On Dashboard, `All N names`
    counts everyone out today and expands in place: `aria-expanded` turns true, `aria-controls` resolves to the

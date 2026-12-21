@@ -41,12 +41,12 @@
 	const titles = (marks: readonly ForecastLaneMark[]) => marks.map((mark) => mark.title).join(', ');
 </script>
 
-{#snippet more(lane: DashboardForecastLaneView, mark: PlacedLaneMark)}
+{#snippet more(lane: DashboardForecastLaneView, mark: PlacedLaneMark, className = '')}
 	<MarkerListPopover
 		label={`${counted(lane, mark.kind, mark.more.length, true)}: ${titles(mark.more)}`}
 		heading={counted(lane, mark.kind, mark.more.length + 1)}
 		items={listed(mark)}
-		class="shrink-0"
+		class="shrink-0 {className}"
 	>
 		+{mark.more.length}
 	</MarkerListPopover>
@@ -92,7 +92,7 @@
 								<span
 									aria-hidden="true"
 									class={[
-										'block h-full w-(--mark-width) shrink-0 truncate rounded-md px-1 sm:px-2',
+										'block h-full w-(--mark-width) shrink-0 truncate rounded-md px-2 group-data-fit/forecast:max-sm:px-1',
 										mark.emphasis === 'strong' && 'bg-foreground font-semibold text-background',
 										mark.emphasis === 'quiet' && 'border border-border bg-muted text-muted-foreground italic',
 										mark.emphasis === 'cancelled' &&
@@ -118,16 +118,31 @@
 								{@render more(lane, mark)}
 							{/if}
 						{:else}
+							{#if mark.more.length > 0}
+								<MarkerListPopover
+									label={`${counted(lane, mark.kind, mark.more.length + 1)}: ${titles([mark, ...mark.more])}`}
+									heading={counted(lane, mark.kind, mark.more.length + 1)}
+									items={listed(mark)}
+									class="flex w-full items-center justify-center gap-1 sm:hidden"
+								>
+									<span class="size-2 shrink-0 rotate-45 bg-foreground" aria-hidden="true"></span>
+									{mark.more.length + 1}
+								</MarkerListPopover>
+							{/if}
 							<a
 								href={mark.href}
 								aria-label={mark.label}
 								title={mark.label}
-								class="flex h-full min-w-0 flex-1 items-center justify-center rounded-md {focus}"
+								class={[
+									'flex h-full min-w-0 flex-1 items-center justify-center rounded-md',
+									focus,
+									mark.more.length > 0 && 'max-sm:hidden'
+								]}
 							>
 								<span class="size-2.5 shrink-0 rotate-45 bg-foreground" aria-hidden="true"></span>
 							</a>
 							{#if mark.more.length > 0}
-								{@render more(lane, mark)}
+								{@render more(lane, mark, 'max-sm:hidden')}
 							{/if}
 						{/if}
 					</li>

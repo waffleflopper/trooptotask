@@ -3,7 +3,6 @@
 	import { Button } from '$lib/components/ui/button';
 	import {
 		formatForecastHeadline,
-		compactCount,
 		forecastDayLabel,
 		longDay,
 		type ForecastColumn,
@@ -24,9 +23,10 @@
 	const BAR_HEIGHT = 131;
 
 	const headline = $derived(formatForecastHeadline(band.headline, today));
-	// A phone column is about 22px wide, which holds three digits at 14px. From 1,000 the counts drop to 12px and shorten.
-	const thousands = $derived(band.forecast.some((column) => column.available >= 1000));
-	const labels = $derived(band.forecast.map((column) => forecastDayLabel(column.date).split(' ')));
+	// Under 640px, all 14 days fit without sliding while every count has at most three digits. From 1,000 the chart keeps
+	// its full width and slides sideways, so every count stays exact.
+	const fits = $derived(band.forecast.every((column) => column.available < 1000));
+	const labels = $derived(band.forecast.map((column) => forecastDayLabel(column.date).replace(' ', '\n')));
 	const flaggedRuns = $derived.by(() => {
 		const runs: { start: number; span: number }[] = [];
 		band.forecast.forEach((column, index) => {
@@ -74,7 +74,8 @@
 	<div class="relative">
 		<div bind:this={scroller} class="overflow-x-auto" onscroll={measure}>
 			<div
-				class="grid gap-2 [--forecast-gap:calc(var(--spacing)*0.5)] sm:min-w-120 sm:[--forecast-gap:calc(var(--spacing)*1.5)]"
+				class="group/forecast grid min-w-120 gap-2 [--forecast-gap:calc(var(--spacing)*1.5)] max-sm:data-fit:min-w-72 max-sm:data-fit:[--forecast-gap:calc(var(--spacing)*0.5)]"
+				data-fit={fits || undefined}
 			>
 				<div
 					class="grid grid-cols-14 grid-rows-(--forecast-rows) gap-x-(--forecast-gap)"
@@ -100,8 +101,7 @@
 							role="img"
 							aria-label={describeDay(column)}
 							class={[
-								'relative col-(--column) row-start-1 pt-2 pb-1.5 text-center font-heading text-sm leading-5 sm:text-xl',
-								thousands && 'max-sm:text-xs',
+								'relative col-(--column) row-start-1 pt-2 pb-1.5 text-center font-heading text-xl leading-5 group-data-fit/forecast:max-sm:text-xs',
 								tone === 'flagged' && 'font-extrabold text-accent-text',
 								tone === 'today' && 'font-extrabold text-foreground',
 								tone === 'duty' && 'font-bold text-secondary-foreground',
@@ -109,14 +109,10 @@
 							]}
 							style:--column={index + 1}
 						>
-							<span aria-hidden="true">
-								{#if thousands}<span class="max-sm:hidden">{column.available}</span><span class="sm:hidden"
-										>{compactCount(column.available)}</span
-									>{:else}{column.available}{/if}
-							</span>
+							<span aria-hidden="true">{column.available}</span>
 						</span>
 						<span
-							class="relative col-(--column) row-start-2 mx-0.5 flex flex-col gap-px sm:mx-1.5"
+							class="relative col-(--column) row-start-2 mx-1.5 flex flex-col gap-px group-data-fit/forecast:max-sm:mx-0.5"
 							style:--column={index + 1}
 							aria-hidden="true"
 						>
@@ -143,7 +139,7 @@
 						</span>
 						<span
 							class={[
-								'relative col-(--column) row-start-3 pt-2 pb-1 text-center font-mono text-xs leading-3.5',
+								'relative col-(--column) row-start-3 pt-2 pb-1 text-center font-mono text-xs leading-3.5 group-data-fit/forecast:max-sm:whitespace-pre-line',
 								tone === 'flagged'
 									? 'font-semibold text-accent-text'
 									: tone === 'today'
@@ -153,7 +149,7 @@
 							style:--column={index + 1}
 							aria-hidden="true"
 						>
-							<span class="max-sm:block">{labels[index][0]}</span> <span class="max-sm:block">{labels[index][1]}</span>
+							{labels[index]}
 						</span>
 					{/each}
 					<div class="relative col-span-full row-start-2 self-end border-b border-foreground" aria-hidden="true"></div>

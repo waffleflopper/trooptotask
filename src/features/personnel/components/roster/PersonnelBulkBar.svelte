@@ -303,20 +303,20 @@
 	aria-label="Selected people"
 	data-roster-bulk-bar
 	data-theme="dark"
-	class="flex h-13 max-w-full items-center gap-1.5 rounded-md border border-border pr-2 pl-4.5 shadow-xl @max-3xl/roster:h-auto @max-3xl/roster:flex-wrap @max-3xl/roster:gap-0 @max-3xl/roster:p-1 @max-3xl/roster:pl-3"
+	class="flex h-13 max-w-full items-center gap-1.5 rounded-md border border-border pr-2 pl-4.5 shadow-xl @max-[60rem]/roster:h-auto @max-[60rem]/roster:flex-wrap @max-[60rem]/roster:gap-0 @max-[60rem]/roster:p-1 @max-[60rem]/roster:pl-3"
 >
 	<span
-		class="pr-1.5 text-sm leading-4.5 font-semibold whitespace-nowrap @max-3xl/roster:order-1 @max-3xl/roster:min-w-0 @max-3xl/roster:flex-1 @max-3xl/roster:leading-4 @max-3xl/roster:whitespace-normal"
+		class="pr-1.5 text-sm leading-4.5 font-semibold whitespace-nowrap @max-[60rem]/roster:order-1 @max-[60rem]/roster:min-w-0 @max-[60rem]/roster:flex-1 @max-[60rem]/roster:leading-4 @max-[60rem]/roster:whitespace-normal"
 		aria-live="polite"
 	>
 		{people.length} selected
 		{#if hidden.count > 0}
 			<span
-				class="font-normal whitespace-nowrap text-muted-foreground @max-3xl/roster:block @max-3xl/roster:text-sm @max-3xl/roster:leading-4"
+				class="font-normal whitespace-nowrap text-muted-foreground @max-[60rem]/roster:block @max-[60rem]/roster:text-sm @max-[60rem]/roster:leading-4"
 			>
-				<span class="@max-3xl/roster:hidden" aria-hidden="true">·</span>
+				<span class="@max-[60rem]/roster:hidden" aria-hidden="true">·</span>
 				{hidden.count} hidden
-				<span class="@max-3xl/roster:sr-only">by {hidden.by}</span>
+				<span class="@max-[60rem]/roster:sr-only">by {hidden.by}</span>
 			</span>
 		{/if}
 	</span>
@@ -326,14 +326,14 @@
 			variant="ghost"
 			size="sm"
 			disabled={busy}
-			class="@max-3xl/roster:order-2"
+			class="@max-[60rem]/roster:order-2"
 			onclick={onselectall}
 		>
 			Select all {selectAll.count}
 		</Button>
 	{/if}
-	<span class="h-5.5 w-px shrink-0 bg-border @max-3xl/roster:hidden" aria-hidden="true"></span>
-	<span class="hidden basis-full @max-3xl/roster:order-4 @max-3xl/roster:block" aria-hidden="true"></span>
+	<span class="h-5.5 w-px shrink-0 bg-border @max-[60rem]/roster:hidden" aria-hidden="true"></span>
+	<span class="hidden basis-full @max-[60rem]/roster:order-4 @max-[60rem]/roster:block" aria-hidden="true"></span>
 	{#if writable.length > 0}
 		<Button
 			type="button"
@@ -342,12 +342,12 @@
 			disabled={busy}
 			aria-label="Follow-up for each"
 			title="Follow-up for each"
-			class="@max-3xl/roster:order-5 @max-3xl/roster:h-auto @max-3xl/roster:min-w-0 @max-3xl/roster:flex-1 @max-3xl/roster:flex-col"
+			class="@max-[60rem]/roster:order-5 @max-[60rem]/roster:h-auto @max-[60rem]/roster:min-w-0 @max-[60rem]/roster:flex-1 @max-[60rem]/roster:flex-col"
 			onclick={() => oncompose('follow-up')}
 		>
 			<SquareCheckIcon aria-hidden="true" />
-			<span class="@max-3xl/roster:hidden" aria-hidden="true">Follow-up for each</span>
-			<span class="text-xs @3xl/roster:hidden" aria-hidden="true">Follow-up</span>
+			<span class="@max-[60rem]/roster:hidden" aria-hidden="true">Follow-up for each</span>
+			<span class="text-xs @[60rem]/roster:hidden" aria-hidden="true">Follow-up</span>
 		</Button>
 		<Button
 			type="button"
@@ -356,12 +356,12 @@
 			disabled={busy}
 			aria-label="Add note"
 			title="Add note"
-			class="@max-3xl/roster:order-5 @max-3xl/roster:h-auto @max-3xl/roster:min-w-0 @max-3xl/roster:flex-1 @max-3xl/roster:flex-col"
+			class="@max-[60rem]/roster:order-5 @max-[60rem]/roster:h-auto @max-[60rem]/roster:min-w-0 @max-[60rem]/roster:flex-1 @max-[60rem]/roster:flex-col"
 			onclick={() => oncompose('note')}
 		>
-			<MessageSquarePlusIcon class="@3xl/roster:hidden" aria-hidden="true" />
-			<span class="@max-3xl/roster:hidden" aria-hidden="true">Add note</span>
-			<span class="text-xs @3xl/roster:hidden" aria-hidden="true">Note</span>
+			<MessageSquarePlusIcon class="@[60rem]/roster:hidden" aria-hidden="true" />
+			<span class="@max-[60rem]/roster:hidden" aria-hidden="true">Add note</span>
+			<span class="text-xs @[60rem]/roster:hidden" aria-hidden="true">Note</span>
 		</Button>
 		<Button
 			type="button"
@@ -370,12 +370,12 @@
 			disabled={busy}
 			aria-label="Set field…"
 			title="Set field…"
-			class="@max-3xl/roster:order-5 @max-3xl/roster:h-auto @max-3xl/roster:min-w-0 @max-3xl/roster:flex-1 @max-3xl/roster:flex-col"
+			class="@max-[60rem]/roster:order-5 @max-[60rem]/roster:h-auto @max-[60rem]/roster:min-w-0 @max-[60rem]/roster:flex-1 @max-[60rem]/roster:flex-col"
 			onclick={() => (fieldTargets = { people: writable, notEditable: people.length - writable.length })}
 		>
-			<PencilLineIcon class="@3xl/roster:hidden" aria-hidden="true" />
-			<span class="@max-3xl/roster:hidden" aria-hidden="true">Set field…</span>
-			<span class="text-xs @3xl/roster:hidden" aria-hidden="true">Field</span>
+			<PencilLineIcon class="@[60rem]/roster:hidden" aria-hidden="true" />
+			<span class="@max-[60rem]/roster:hidden" aria-hidden="true">Set field…</span>
+			<span class="text-xs @[60rem]/roster:hidden" aria-hidden="true">Field</span>
 		</Button>
 		{#if moveTargets.length > 0}
 			<DropdownMenu.Root>
@@ -388,12 +388,12 @@
 							size="lg"
 							aria-label="Move to Group"
 							title="Move to Group"
-							class="@max-3xl/roster:order-5 @max-3xl/roster:h-auto @max-3xl/roster:min-w-0 @max-3xl/roster:flex-1 @max-3xl/roster:flex-col"
+							class="@max-[60rem]/roster:order-5 @max-[60rem]/roster:h-auto @max-[60rem]/roster:min-w-0 @max-[60rem]/roster:flex-1 @max-[60rem]/roster:flex-col"
 						>
-							<FolderInputIcon class="@3xl/roster:hidden" aria-hidden="true" />
-							<span class="@max-3xl/roster:hidden" aria-hidden="true">Move to Group</span>
-							<span class="text-xs @3xl/roster:hidden" aria-hidden="true">Move</span>
-							<ChevronDownIcon class="size-3 @max-3xl/roster:hidden" aria-hidden="true" />
+							<FolderInputIcon class="@[60rem]/roster:hidden" aria-hidden="true" />
+							<span class="@max-[60rem]/roster:hidden" aria-hidden="true">Move to Group</span>
+							<span class="text-xs @[60rem]/roster:hidden" aria-hidden="true">Move</span>
+							<ChevronDownIcon class="size-3 @max-[60rem]/roster:hidden" aria-hidden="true" />
 						</Button>
 					{/snippet}
 				</DropdownMenu.Trigger>
@@ -413,7 +413,7 @@
 			type="button"
 			variant="ghost"
 			size="lg"
-			class="@max-3xl/roster:hidden"
+			class="@max-[60rem]/roster:hidden"
 			disabled={busy}
 			title="Export"
 			onclick={exportSelected}
@@ -426,7 +426,7 @@
 			type="button"
 			variant="ghost"
 			size="lg"
-			class="ml-2 @max-3xl/roster:hidden"
+			class="ml-2 @max-[60rem]/roster:hidden"
 			disabled={busy}
 			title="Archive…"
 			onclick={() => (confirmingArchive = true)}
@@ -443,7 +443,7 @@
 						type="button"
 						variant="ghost"
 						size="lg"
-						class="hidden @max-3xl/roster:order-5 @max-3xl/roster:flex @max-3xl/roster:h-auto @max-3xl/roster:min-w-0 @max-3xl/roster:flex-1 @max-3xl/roster:flex-col"
+						class="hidden @max-[60rem]/roster:order-5 @max-[60rem]/roster:flex @max-[60rem]/roster:h-auto @max-[60rem]/roster:min-w-0 @max-[60rem]/roster:flex-1 @max-[60rem]/roster:flex-col"
 					>
 						<EllipsisIcon aria-hidden="true" />
 						<span class="text-xs">More</span>
@@ -464,12 +464,12 @@
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
 	{/if}
-	<span class="h-5.5 w-px shrink-0 bg-border @max-3xl/roster:hidden" aria-hidden="true"></span>
+	<span class="h-5.5 w-px shrink-0 bg-border @max-[60rem]/roster:hidden" aria-hidden="true"></span>
 	<Button
 		type="button"
 		variant="ghost"
 		size="icon"
-		class="@max-3xl/roster:order-3"
+		class="@max-[60rem]/roster:order-3"
 		aria-label="Clear selection"
 		title="Clear selection (Esc)"
 		onclick={onclear}

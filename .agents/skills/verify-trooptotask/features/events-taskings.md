@@ -772,7 +772,7 @@ Bravo Tasking due D+3; `Post cleanup week` D+7 to D+11 with no Tasking; `Range c
    for screen readers) and the Strength band is not busy; `release` fills it.
 6. **Switch off and widths.** With `Events & Taskings` off the lane and its legend entries are gone and no
    `api/dashboard/taskings` request leaves. Capture the lane for the operator, `calendarScoped`, `calendarView`, failed
-   and pending at 1440, 900 and 390. At 390, 360 and 320 the lane fits the 14 days with no sideways scroll and each mark
+   and pending at 1440, 900 and 390. At 390 and 360 the lane fits the 14 days with no sideways scroll and each mark
    starts and ends on its days' columns (with a day of 1,000 or more available the lane scrolls with the forecast's days
    instead), and the page `scrollWidth` equals the viewport. Under 640 a day with several suspenses shows one control in
    its own column, a diamond with the total (`3 Suspenses: TITLE, TITLE, TITLE`), whose list opens with Enter, names all

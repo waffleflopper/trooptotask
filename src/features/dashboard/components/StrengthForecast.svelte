@@ -23,7 +23,7 @@
 	const BAR_HEIGHT = 131;
 
 	const headline = $derived(formatForecastHeadline(band.headline, today));
-	// Under 640px, all 14 days fit without sliding while every count has at most three digits. From 1,000 the chart keeps
+	// Under 640px, all 14 days fit without sliding from 20rem up while every count has at most three digits. From 1,000 the chart keeps
 	// its full width and slides sideways, so every count stays exact.
 	const fits = $derived(band.forecast.every((column) => column.available < 1000));
 	const labels = $derived(band.forecast.map((column) => forecastDayLabel(column.date).replace(' ', '\n')));
@@ -74,7 +74,7 @@
 	<div class="relative">
 		<div bind:this={scroller} class="overflow-x-auto" onscroll={measure}>
 			<div
-				class="group/forecast grid min-w-120 gap-2 [--forecast-gap:calc(var(--spacing)*1.5)] max-sm:data-fit:min-w-72 max-sm:data-fit:[--forecast-gap:calc(var(--spacing)*0.5)]"
+				class="group/forecast grid min-w-120 gap-2 [--forecast-gap:calc(var(--spacing)*1.5)] max-sm:data-fit:min-w-80 max-sm:data-fit:[--forecast-gap:calc(var(--spacing)*0.5)]"
 				data-fit={fits || undefined}
 			>
 				<div
@@ -101,7 +101,7 @@
 							role="img"
 							aria-label={describeDay(column)}
 							class={[
-								'relative col-(--column) row-start-1 pt-2 pb-1.5 text-center font-heading text-xl leading-5 group-data-fit/forecast:max-sm:text-xs',
+								'relative col-(--column) row-start-1 pt-2 pb-1.5 text-center font-heading text-xl leading-5 group-data-fit/forecast:max-sm:text-sm',
 								tone === 'flagged' && 'font-extrabold text-accent-text',
 								tone === 'today' && 'font-extrabold text-foreground',
 								tone === 'duty' && 'font-bold text-secondary-foreground',

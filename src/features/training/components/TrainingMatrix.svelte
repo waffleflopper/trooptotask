@@ -543,7 +543,7 @@
 
 		<OperationalMatrix.Viewport
 			ariaLabel="Training matrix viewport"
-			class="h-full min-h-0 max-md:fill-below-header max-md:data-page-first:overflow-y-hidden"
+			class="h-full min-h-0 max-md:h-auto max-md:max-fill-below-header max-md:data-page-first:overflow-y-hidden"
 			{@attach pageFirst}
 			virtualized
 			onViewportHeightChange={(height) => (measuredViewportHeight = height)}

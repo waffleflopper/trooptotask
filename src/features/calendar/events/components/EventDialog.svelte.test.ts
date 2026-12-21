@@ -4,6 +4,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CalendarEvent } from '../eventModel';
 import EventDialog from './EventDialog.svelte';
 
+const navigation = vi.hoisted(() => vi.fn());
+vi.mock('$app/navigation', async (importOriginal) => ({
+	...(await importOriginal<typeof import('$app/navigation')>()),
+	beforeNavigate: navigation
+}));
+
+function leave() {
+	const cancel = vi.fn();
+	const to = { url: new URL('http://localhost/org/org-a/calendar') };
+	const from = { url: new URL('http://localhost/org/org-a/calendar/events') };
+	navigation.mock.lastCall![0]({ cancel, willUnload: false, type: 'popstate', from, to });
+	return cancel;
+}
+
 const KIM = '00000000-0000-4000-8000-000000000001';
 const LEE = '00000000-0000-4000-8000-000000000002';
 const members = { [KIM]: 'sgt.kim@example.mil', [LEE]: 'ssg.lee@example.mil' };
@@ -82,5 +96,31 @@ describe('EventDialog', () => {
 			host: { kind: 'organization' },
 			sourceReference: null
 		});
+	});
+
+	it('stops a departure that would drop a draft, and lets one go when nothing was entered', async () => {
+		open();
+		expect(leave()).not.toHaveBeenCalled();
+
+		await fireEvent.input(titleInput(), { target: { value: 'Range day' } });
+
+		expect(leave()).toHaveBeenCalledOnce();
+	});
+
+	it('lets the caller leave once the event is stored', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => new Response(JSON.stringify({ event: saved }), { status: 200 }))
+		);
+		const onSaved = vi.fn(() => {
+			expect(leave()).not.toHaveBeenCalled();
+		});
+		open({ event: saved, onSaved });
+
+		await fireEvent.input(titleInput(), { target: { value: 'Best Medic 2026' } });
+		await fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(onSaved).toHaveBeenCalled();
 	});
 });

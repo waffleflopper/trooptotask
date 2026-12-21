@@ -4,6 +4,7 @@ import { createCapabilityMap } from '$lib/access/memberAccessShape';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
 import { resetHistory } from '$lib/test-support/shallowHistory.svelte';
+import { toastStore } from '$lib/stores/toast.svelte';
 import CalendarPageView from './CalendarPageView.svelte';
 import { CalendarPageContext, type CalendarPageData } from '../contexts/CalendarPageContext.svelte';
 import { availabilityStore } from '$features/calendar/stores/availability.svelte';
@@ -286,5 +287,45 @@ describe('CalendarPageView', () => {
 			stores.statusTypes.items = [];
 			stores.availability.items = [];
 		}
+	});
+
+	describe('browser Back from the status editor', () => {
+		async function openEditor() {
+			const statusTypes = statusTypesStore as unknown as { items: unknown[] };
+			statusTypes.items = [
+				{ id: 'leave', name: 'Leave', color: '#16a34a', textColor: '#ffffff', shortLabel: null, sortOrder: 0 }
+			];
+			const data = { ...mockData, personnel: filterPersonnel, allPersonnel: filterPersonnel };
+			const ctx = makeContext(data, makeMockOrg({ userRole: 'admin' }));
+			render(CalendarPageView, { props: { ctx, data: { orgId: 'org1', orgName: 'Test Org' } } });
+			ctx.handleCellClick(filterPersonnel[0], new Date(2026, 9, 20));
+			await screen.findByRole('dialog', { name: 'Set Personnel Status' });
+			return ctx;
+		}
+		const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+		it('closes a form with nothing entered', async () => {
+			const ctx = await openEditor();
+
+			history.back();
+			await settle();
+
+			expect(screen.queryByRole('dialog', { name: 'Set Personnel Status' })).toBeNull();
+			expect(ctx.editor).toBeNull();
+		});
+
+		it('keeps a form with an entry, with the entry, and says why', async () => {
+			const info = vi.spyOn(toastStore, 'info').mockReturnValue(1);
+			const ctx = await openEditor();
+			await fireEvent.input(screen.getByLabelText('Note'), { target: { value: 'Back Friday' } });
+
+			history.back();
+			await settle();
+
+			expect(screen.getByRole('dialog', { name: 'Set Personnel Status' })).toBeTruthy();
+			expect((screen.getByLabelText('Note') as HTMLInputElement).value).toBe('Back Friday');
+			expect(ctx.editorEntryHeld).toBe(true);
+			expect(info).toHaveBeenCalledWith('Save or cancel your changes before leaving.');
+		});
 	});
 });

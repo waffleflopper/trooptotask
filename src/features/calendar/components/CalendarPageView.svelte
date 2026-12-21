@@ -714,6 +714,7 @@
 				defaultStatusTypeId={ctx.defaultStatusTypeId}
 				existingEntries={availabilityStore.items}
 				saving={ctx.savingAvailability}
+				entryHeld={ctx.editorEntryHeld}
 				onSave={(change) => ctx.saveAvailability(change)}
 				onClose={() => ctx.closeEditor()}
 			/>

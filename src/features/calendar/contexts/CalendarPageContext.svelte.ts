@@ -149,8 +149,14 @@ export class CalendarPageContext {
 	calendarPersonnelSearch = $state('');
 	todayPresses = $state(0);
 
+	/** The open editor. Browser Back leaves it for the editor to close, because it may hold work that is not saved. */
 	get editor(): AvailabilityEditorRequest | null {
-		return page.state.calendarEditor ? this.#request : null;
+		return this.#request;
+	}
+
+	/** Whether the history entry that opened the editor is the one showing. */
+	get editorEntryHeld(): boolean {
+		return !!page.state.calendarEditor;
 	}
 
 	get chosenView(): CalendarViewMode | null {
@@ -436,9 +442,9 @@ export class CalendarPageContext {
 	}
 
 	closeEditor(): void {
-		const visible = this.editor !== null;
+		const held = this.editorEntryHeld;
 		this.#request = null;
-		if (visible) historyBack();
+		if (held) historyBack();
 	}
 
 	readonly #statusPickPeople = $derived.by(() => {

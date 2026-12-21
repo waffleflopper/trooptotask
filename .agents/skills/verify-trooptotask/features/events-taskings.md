@@ -151,6 +151,8 @@ in late October 2026; on a later day pick later dates with the same shapes. Use 
    `javascript:alert(1)` as the source first and save: the field is invalid with its link message and the request does
    not leave. Restore the https link and save. The detail shows the host name, the source as a link opening a new tab,
    and the description keeping its line break.
+   With the dialog still open and a Title typed, press browser Back: the page stays, the draft stays and a toast reads
+   `Save or cancel your changes before leaving.` With nothing typed, Back leaves as before.
 3. **One-day awareness Event.** Create `20 Nov 2026` with start and end the same, host `2nd BDE`, source
    `BDE OPORD 27-03`. The list row and the detail read `20 Nov 2026`, and the source shows as text.
 4. **Edit and reload.** On the first Event press `Edit event`. `Save changes` is disabled. Move the end to 13 Nov and

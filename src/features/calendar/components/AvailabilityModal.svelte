@@ -7,6 +7,7 @@
 	import type { SaveOutcome } from '$lib/stores/core';
 	import { validateDateRange, type AvailabilityChange } from '$features/calendar/utils/availabilityMutation';
 	import { parseDate } from '$lib/utils/dates';
+	import { guardHeldEntry } from '$lib/web/unsavedWork.svelte';
 	import * as AppDialog from '$lib/components/ui/app-dialog';
 	import { ConfirmDialog } from '$lib/components/ui/confirm-dialog';
 	import { Badge } from '$lib/components/ui/badge';
@@ -26,11 +27,14 @@
 		defaultStatusTypeId?: string;
 		existingEntries: AvailabilityEntry[];
 		saving: boolean;
+		/** Whether the history entry that opened the editor is showing. Back drops it, and a draft keeps it. */
+		entryHeld?: boolean;
 		onSave: (change: AvailabilityChange) => Promise<SaveOutcome>;
 		onClose: () => void;
 	}
 
-	let { request, statusTypes, defaultStatusTypeId, existingEntries, saving, onSave, onClose }: Props = $props();
+	let { request, statusTypes, defaultStatusTypeId, existingEntries, saving, entryHeld, onSave, onClose }: Props =
+		$props();
 
 	let pickedId = $state('');
 	const person = $derived(
@@ -125,6 +129,12 @@
 		})
 	);
 	const selectedStatus = $derived(statusTypes.find((s) => s.id === selectedStatusId));
+	guardHeldEntry(
+		() => entryHeld ?? false,
+		() => (saving ? 'saving' : dirty ? 'dirty' : 'clean'),
+		() => onClose()
+	);
+
 	const range = $derived(validateDateRange(startDate, endDate));
 	const dateError = $derived(startDate && endDate ? range.error : null);
 

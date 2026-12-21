@@ -77,8 +77,12 @@ month and long-range views.
   and first name above and the last name below, with the ETS or PCS badge at the end of the first line. The badge stays
   inside the name column at every rank, in both themes at 360 and 390 wide: the first name gives way first, then the rank
   ends in an ellipsis, and the last name line is not shortened for it. With Show Personnel Roles on, a phone 640px wide
-  or more shows the role after the last name on the second line, muted and cut off before the name is, and a phone
-  under 640px shows none. Row heights do not change. In `Month`, each status bar shows the status's One-day label, or
+  or more shows the role after the last name on the second line, muted. A person who has a role keeps room for a few
+  letters and an ellipsis of it, and a long last name gives way; with roles off, or no role, the last name keeps the
+  whole line. A phone under 640px shows no role. Row heights are 44px, 46px with roles, at the default root text size.
+  At 200% root text the rows grow with the text, so the last name line is still visible in `Month` and `Week` (set
+  `html` font-size to 200% and filter to one person), and a text size changed while the page is open resizes them.
+  In `Month`, each status bar shows the status's One-day label, or
   its first three letters, and the label stays beside the name column while the bar slides sideways. The legend shows
   the same code next to the full name. A bar's accessible name and the tap popover keep the full status name. With Show
   Status Text on, `Month` bars show the full text again and the names stay on two lines. From 768px wide with a mouse,

@@ -134,8 +134,8 @@
 							>
 						{/if}
 						{#if showPersonnelRoles && person.clinicRole}
-							<!-- A phone from 640px wide has no third line to spare, so the role follows the surname and gives way to it. -->
-							<span class="min-w-0 flex-1 overflow-hidden max-sm:hidden md:hidden">
+							<!-- A phone from 640px wide has no third line to spare, so the role follows the surname. It keeps room for a few letters, and the surname gives way. -->
+							<span class="min-w-12 flex-1 overflow-hidden max-sm:hidden md:hidden">
 								<span class="block truncate pl-1.5 eyebrow">{person.clinicRole}</span>
 							</span>
 						{/if}

@@ -53,14 +53,17 @@
 	const floorOffset = $derived(Math.round(BAR_HEIGHT * (1 - Math.min(band.floorPercent, 100) / 100)));
 
 	let scroller = $state<HTMLDivElement>();
+	let chart = $state<HTMLDivElement>();
 	let moreDays = $state(false);
 	function measure() {
 		if (scroller) moreDays = scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1;
 	}
 	$effect(() => {
-		if (!scroller) return;
+		if (!scroller || !chart) return;
+		// The chart changes width on its own when a count crosses 1,000.
 		const observer = new ResizeObserver(measure);
 		observer.observe(scroller);
+		observer.observe(chart);
 		return () => observer.disconnect();
 	});
 </script>
@@ -74,6 +77,7 @@
 	<div class="relative">
 		<div bind:this={scroller} class="overflow-x-auto" onscroll={measure}>
 			<div
+				bind:this={chart}
 				class="group/forecast grid min-w-120 gap-2 [--forecast-gap:calc(var(--spacing)*1.5)] max-sm:data-fit:min-w-80 max-sm:data-fit:[--forecast-gap:calc(var(--spacing)*0.5)]"
 				data-fit={fits || undefined}
 			>

@@ -41,12 +41,12 @@
 	const titles = (marks: readonly ForecastLaneMark[]) => marks.map((mark) => mark.title).join(', ');
 </script>
 
-{#snippet more(lane: DashboardForecastLaneView, mark: PlacedLaneMark, className = '')}
+{#snippet more(lane: DashboardForecastLaneView, mark: PlacedLaneMark)}
 	<MarkerListPopover
 		label={`${counted(lane, mark.kind, mark.more.length, true)}: ${titles(mark.more)}`}
 		heading={counted(lane, mark.kind, mark.more.length + 1)}
 		items={listed(mark)}
-		class="shrink-0 {className}"
+		class="shrink-0"
 	>
 		+{mark.more.length}
 	</MarkerListPopover>
@@ -118,17 +118,6 @@
 								{@render more(lane, mark)}
 							{/if}
 						{:else}
-							{#if mark.more.length > 0}
-								<MarkerListPopover
-									label={`${counted(lane, mark.kind, mark.more.length + 1)}: ${titles([mark, ...mark.more])}`}
-									heading={counted(lane, mark.kind, mark.more.length + 1)}
-									items={listed(mark)}
-									class="flex w-full items-center justify-center gap-1 sm:hidden"
-								>
-									<span class="size-2 shrink-0 rotate-45 bg-foreground" aria-hidden="true"></span>
-									{mark.more.length + 1}
-								</MarkerListPopover>
-							{/if}
 							<a
 								href={mark.href}
 								aria-label={mark.label}
@@ -142,7 +131,17 @@
 								<span class="size-2.5 shrink-0 rotate-45 bg-foreground" aria-hidden="true"></span>
 							</a>
 							{#if mark.more.length > 0}
-								{@render more(lane, mark, 'max-sm:hidden')}
+								<!-- One button at every width, so its open list and the focus in it outlast a turn of the phone. -->
+								<MarkerListPopover
+									label={`${counted(lane, mark.kind, mark.more.length + 1)}: ${titles([mark, ...mark.more])}`}
+									heading={counted(lane, mark.kind, mark.more.length + 1)}
+									items={listed(mark)}
+									class="flex shrink-0 items-center justify-center gap-1 max-sm:w-full"
+								>
+									<span class="size-2 shrink-0 rotate-45 bg-foreground sm:hidden" aria-hidden="true"></span>
+									<span class="sm:hidden">{mark.more.length + 1}</span>
+									<span class="max-sm:hidden">+{mark.more.length}</span>
+								</MarkerListPopover>
 							{/if}
 						{/if}
 					</li>

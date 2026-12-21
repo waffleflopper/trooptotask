@@ -381,7 +381,11 @@ Suspenses` with a suspense due in the month (the Events lane and the header diam
     At 390x844 reload on today's week (`$V fixture` names the day) and read `scrollY` and today's card's top once the list
     shows: the card (the `li` with `Today` in it, now `data-today`) sits under the 56 px header, not below the fold.
     Scroll up by hand, press `Next week`, then `Today`: the card is under the header again. Scroll by hand, wait three
-    seconds and require `scrollY` unchanged. Open a Person from the list, press browser Back: `scrollY` is what it was.
+    seconds and require `scrollY` unchanged. Leave the Calendar through an available link, such as `Personnel` in the bottom bar, press browser Back: `scrollY`
+    is what it was, also when it was 0. Press `Personnel`, then `Training`, Back, then the `Calendar` link: today's card
+    is in view.
+    At 768x1024 press `Next week`: the list starts at its top (`scrollTop` 0), as it does for `Previous week`; `Today`
+    brings the card back.
     At 1280x800 and 1024x768 the list scrolls inside its box: require the card inside the box with `scrollTop` moved.
     In `Agenda` click a status: the same entry popover as the month's bar opens with the status, dates and note. As a
     reader who can edit assignments, click a duty: the Daily Assignments editor opens for that date; a view-only reader

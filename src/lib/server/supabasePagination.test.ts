@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { selectAllSupabaseRows } from '$lib/server/supabasePagination.server';
+import { chunkIdsForInFilter, selectAllSupabaseRows } from '$lib/server/supabasePagination.server';
 
 describe('selectAllSupabaseRows', () => {
 	it('combines paged results until the final short page', async () => {
@@ -40,5 +40,17 @@ describe('selectAllSupabaseRows', () => {
 
 		expect(result.data).toBeNull();
 		expect(result.error).toBe(failure);
+	});
+});
+
+describe('chunkIdsForInFilter', () => {
+	it('keeps the order, drops repeats and fills each group to 100', () => {
+		const ids = Array.from({ length: 205 }, (_, index) => `id-${index}`);
+
+		const chunks = chunkIdsForInFilter([...ids, ...ids.slice(0, 10)]);
+
+		expect(chunks.map((chunk) => chunk.length)).toEqual([100, 100, 5]);
+		expect(chunks.flat()).toEqual(ids);
+		expect(chunkIdsForInFilter([])).toEqual([]);
 	});
 });

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '$lib/server/database';
 import { fail } from '$lib/errors';
 import type { GroupCoverage } from '$lib/access/memberAccessShape';
-import { selectAllSupabaseRows } from '$lib/server/supabasePagination.server';
+import { chunkIdsForInFilter, selectAllSupabaseRows } from '$lib/server/supabasePagination.server';
 import type { PersonnelLifecycleReference, PersonnelRecordPersistence } from './contracts';
 import {
 	PERSONNEL_FIELDS,
@@ -37,21 +37,30 @@ export function createSupabasePersonnelRecordPersistence(
 		if (error) throw new Error(error.message);
 		return data;
 	}
+	// The database call carries ids in its address, so a long list goes in groups and the answers are merged.
+	// Each group's rows come back ordered by id, so the merge orders them by id again.
 	async function list(select: string, options: { ids?: string[]; prefix?: string; active?: boolean } = {}) {
 		if (groupIds?.length === 0 || options.ids?.length === 0) return [];
-		const result = await selectAllSupabaseRows<Record<string, unknown>>(async (from, to) => {
-			let query = read(select);
-			if (options.ids) query = query.in('id', [...new Set(options.ids)]);
-			if (options.prefix !== undefined) query = query.ilike('slug', `${options.prefix}%`);
-			if (options.active) query = query.is('archived_at', null);
-			const { data, error } = await query
-				.order('id', { ascending: true })
-				.range(from, to)
-				.returns<Record<string, unknown>[]>();
-			return { data, error };
-		});
-		if (result.error) throw new Error((result.error as { message: string }).message);
-		return result.data ?? [];
+		const readRows = async (ids?: string[]) => {
+			const result = await selectAllSupabaseRows<Record<string, unknown>>(async (from, to) => {
+				let query = read(select);
+				if (ids) query = query.in('id', ids);
+				if (options.prefix !== undefined) query = query.ilike('slug', `${options.prefix}%`);
+				if (options.active) query = query.is('archived_at', null);
+				const { data, error } = await query
+					.order('id', { ascending: true })
+					.range(from, to)
+					.returns<Record<string, unknown>[]>();
+				return { data, error };
+			});
+			if (result.error) throw new Error((result.error as { message: string }).message);
+			return result.data ?? [];
+		};
+		if (!options.ids) return readRows();
+		const chunks = chunkIdsForInFilter(options.ids);
+		const rows: Record<string, unknown>[] = [];
+		for (const chunk of chunks) rows.push(...(await readRows(chunk)));
+		return chunks.length > 1 ? rows.sort((a, b) => (String(a.id) < String(b.id) ? -1 : 1)) : rows;
 	}
 	return {
 		async findBySlug(slug) {
@@ -145,38 +154,47 @@ export function createSupabasePersonnelRecordPersistence(
 			if (error) throwPersonnelMutationError(error);
 			return toPersonnel(data);
 		},
+		// A write that names many people runs as several updates, one group of ids at a time, and stops at the
+		// first failure. People in the groups before it stay changed, so the error means "not confirmed". A
+		// repeat is safe: a person already in the target group, or already holding the value, is changed to it again.
 		async moveToGroup(ids, groupId, from) {
-			if (ids.length === 0) return [];
-			const move = client
-				.from('personnel')
-				.update({ group_id: groupId })
-				.eq('organization_id', orgId)
-				.in('id', [...new Set(ids)])
-				.is('archived_at', null);
-			const { data, error } = await (
-				from === undefined
-					? move
-					: from.groupId === null
-						? move.is('group_id', null)
-						: move.eq('group_id', from.groupId)
-			)
-				.select('id')
-				.returns<{ id: string }[]>();
-			if (error) throwPersonnelMutationError(error);
-			return (data ?? []).map((row) => row.id);
+			const moved: string[] = [];
+			for (const chunk of chunkIdsForInFilter(ids)) {
+				const move = client
+					.from('personnel')
+					.update({ group_id: groupId })
+					.eq('organization_id', orgId)
+					.in('id', chunk)
+					.is('archived_at', null);
+				const { data, error } = await (
+					from === undefined
+						? move
+						: from.groupId === null
+							? move.is('group_id', null)
+							: move.eq('group_id', from.groupId)
+				)
+					.select('id')
+					.returns<{ id: string }[]>();
+				if (error) throwPersonnelMutationError(error);
+				moved.push(...(data ?? []).map((row) => row.id));
+			}
+			return moved;
 		},
 		async setEditableField(ids, change) {
-			if (ids.length === 0) return [];
-			const { data, error } = await client
-				.from('personnel')
-				.update(personnelEditableRow({ [change.field]: change.value }))
-				.eq('organization_id', orgId)
-				.in('id', [...new Set(ids)])
-				.is('archived_at', null)
-				.select('id')
-				.returns<{ id: string }[]>();
-			if (error) throwPersonnelMutationError(error);
-			return (data ?? []).map((row) => row.id);
+			const updated: string[] = [];
+			for (const chunk of chunkIdsForInFilter(ids)) {
+				const { data, error } = await client
+					.from('personnel')
+					.update(personnelEditableRow({ [change.field]: change.value }))
+					.eq('organization_id', orgId)
+					.in('id', chunk)
+					.is('archived_at', null)
+					.select('id')
+					.returns<{ id: string }[]>();
+				if (error) throwPersonnelMutationError(error);
+				updated.push(...(data ?? []).map((row) => row.id));
+			}
+			return updated;
 		},
 		async delete(id) {
 			const { error } = await client.from('personnel').delete().eq('organization_id', orgId).eq('id', id);

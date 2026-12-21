@@ -431,10 +431,3 @@ export const dailyAssignmentSlotInput = z.object({
 	assignmentTypeId: uuidSchema,
 	assigneeId: z.string().refine((value) => value.trim() === '' || isUuid(value.trim()), 'Invalid ID')
 });
-
-export function calendarIdChunks(ids: string[]): string[][] {
-	const uniqueIds = [...new Set(ids)];
-	const chunks: string[][] = [];
-	for (let start = 0; start < uniqueIds.length; start += 100) chunks.push(uniqueIds.slice(start, start + 100));
-	return chunks;
-}

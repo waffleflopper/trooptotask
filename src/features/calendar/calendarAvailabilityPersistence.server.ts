@@ -1,15 +1,10 @@
 import type { SupabaseClient } from '$lib/server/database';
 import type { GroupCoverage } from '$lib/access/memberAccessShape';
 import { fail, RequestFailure } from '$lib/errors';
-import { selectAllSupabaseRows } from '$lib/server/supabasePagination.server';
+import { chunkIdsForInFilter, selectAllSupabaseRows } from '$lib/server/supabasePagination.server';
 import type { AvailabilityCreate, AvailabilityEntry, CalendarAvailabilityPersistence } from './contracts';
 import { createSupabaseCalendarAvailabilityRemovalPort } from './availabilityRemovalPersistence.server';
-import {
-	AVAILABILITY_FIELDS,
-	calendarIdChunks,
-	toAvailability,
-	type AvailabilityRow
-} from './calendarPersistenceMapping.server';
+import { AVAILABILITY_FIELDS, toAvailability, type AvailabilityRow } from './calendarPersistenceMapping.server';
 
 const CHUNKS_IN_FLIGHT = 4;
 
@@ -58,7 +53,8 @@ export function createSupabaseCalendarAvailabilityPersistence(
 			}
 			if (allowed?.length === 0 || (allowed && input.personnelId !== undefined && !allowed.includes(input.personnelId)))
 				return [];
-			const chunks = allowed === undefined || input.personnelId !== undefined ? [undefined] : calendarIdChunks(allowed);
+			const chunks =
+				allowed === undefined || input.personnelId !== undefined ? [undefined] : chunkIdsForInFilter(allowed);
 			const readChunk = async (ids: string[] | undefined) => {
 				const result = await selectAllSupabaseRows<AvailabilityRow>(async (from, to) => {
 					let query = client
@@ -161,7 +157,7 @@ export function createSupabaseCalendarAvailabilityPersistence(
 			const personOf = new Map(entries.map((entry) => [entry.id, entry.personnelId]));
 			const deletes = [...groups.values()].flatMap((group) => {
 				const [{ statusTypeId, startDate, endDate, note }] = group;
-				return calendarIdChunks(group.map((entry) => entry.id)).map((ids) => {
+				return chunkIdsForInFilter(group.map((entry) => entry.id)).map((ids) => {
 					const query = client
 						.from('availability_entries')
 						.delete()

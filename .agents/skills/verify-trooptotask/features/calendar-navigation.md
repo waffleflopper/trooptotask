@@ -73,7 +73,7 @@ month and long-range views.
 - `calendar-phone-scroll`: on a phone, upright or sideways, swipes on `Month`, `Week` and `3-Month` scroll the title and
   toolbar away first. The grid then fills the screen under the app header and scrolls by itself, with its date row and
   name column stuck. Swiping back returns the grid to its first row before the page moves. Upright, the lanes stay stuck
-  with the date row. On a touch screen 500px tall or less they do not: `Month` and `Week` scroll them under the date row
+  with the date row. On a touch screen 500px tall or less (an upright phone with its keyboard open at 390x380 or 360x300 as well as one on its side) they do not: `Month` and `Week` scroll them under the date row
   inside the header, and `3-Month` scrolls them away with the grid.
 - `calendar-grid-keyboard`: Tab reaches the title row, the toolbar, date headers, lane days, group controls and Person
   names, then a row's day cells, then its status bars, `+N` buttons and (for assignment managers) row marker chips in

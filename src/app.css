@@ -18,19 +18,31 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @custom-variant md {
-	@media (width >= 48rem) and (not ((height <= 31.25rem) and (pointer: coarse))) {
+	@media (width >= 48rem) and (not ((height <= 31.25rem) and (pointer: coarse) and (width >= 35rem))) {
 		@slot;
 	}
 }
 
 @custom-variant max-md {
-	@media (width < 48rem), ((height <= 31.25rem) and (pointer: coarse)) {
+	@media (width < 48rem), ((height <= 31.25rem) and (pointer: coarse) and (width >= 35rem)) {
 		@slot;
 	}
 }
 
-/* A phone on its side: the half of the phone rule above that is about height. */
+/* A phone on its side: the half of the phone rule above that is about height. The width keeps an upright phone out
+   while its keyboard shrinks the viewport: 560px is above the widest upright phone (about 480px) and under the
+   narrowest one on its side (568px). `max-md` and `md` repeat this text, so a change goes to all of them, to
+   `PHONE_QUERY` and to the plain media blocks below, and `is-mobile.test.ts` fails when they drift apart. */
 @custom-variant short-touch {
+	@media ((height <= 31.25rem) and (pointer: coarse) and (width >= 35rem)) {
+		@slot;
+	}
+}
+
+/* `short-touch` without its width: any touch screen at most 500px tall, upright phone with its keyboard open included.
+   Only the Calendar's sticky headers use it. They shrink to leave room for the rows, and at 360x300 the full header
+   covers all but a sliver of the screen without it. Everything else asks `short-touch`, a phone on its side. */
+@custom-variant short-coarse {
 	@media ((height <= 31.25rem) and (pointer: coarse)) {
 		@slot;
 	}
@@ -267,13 +279,24 @@
 	--safe-left: env(safe-area-inset-left, 0px);
 	--header-height: 3.5rem;
 	--tab-bar-height: 0px;
+	--nav-rail-width: 0px;
 }
 
 /* The phone tab bar exists only inside a Unit, so everything that clears it adds 0 everywhere else. The height
    leaves out the bottom inset, which the bar and each offset already add. */
-@media (width < 48rem), ((height <= 31.25rem) and (pointer: coarse)) {
+@media (width < 48rem), ((height <= 31.25rem) and (pointer: coarse) and (width >= 35rem)) {
 	:root:has([data-phone-tab-bar]) {
 		--tab-bar-height: 3.5rem;
+	}
+}
+
+/* A phone on its side gets the same tabs as a column on the left edge, which gives the page the height the bottom bar
+   used. The rail sits inside the left inset, so `--nav-rail-width` leaves the inset out, as `--tab-bar-height` leaves
+   out the bottom one. Anything fixed to the left edge adds both. */
+@media ((height <= 31.25rem) and (pointer: coarse) and (width >= 35rem)) {
+	:root:has([data-phone-tab-bar]) {
+		--tab-bar-height: 0px;
+		--nav-rail-width: 4.5rem;
 	}
 }
 
@@ -403,7 +426,7 @@
 	body {
 		text-rendering: optimizeLegibility;
 		padding-right: var(--safe-right);
-		padding-left: var(--safe-left);
+		padding-left: calc(var(--safe-left) + var(--nav-rail-width));
 	}
 
 	/* Focus and anchor scrolling stop below the pinned header. Scroll padding on <html> would also move the

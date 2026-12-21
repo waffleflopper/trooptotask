@@ -16,7 +16,7 @@
 		top: `calc(${offset} + var(--safe-top))`,
 		right: `calc(${offset} + var(--safe-right))`,
 		bottom: `calc(${offset} + var(--safe-bottom) + var(--tab-bar-height))`,
-		left: `calc(${offset} + var(--safe-left))`
+		left: `calc(${offset} + var(--safe-left) + var(--nav-rail-width))`
 	});
 
 	function rememberReturnFocus(event: FocusEvent & { currentTarget: EventTarget & HTMLOListElement }) {

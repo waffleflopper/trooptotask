@@ -68,7 +68,6 @@ Still allowed outside `src/lib/components/ui`:
 
 - Grid templates, such as `grid-cols-[minmax(0,1fr)_auto]` and `grid-rows-[auto_1fr]`.
 - Values that contain `calc(` or `var(`, such as `top-[calc(var(--banner-height,0px)+4rem)]`.
-- A size that must not grow with the text size is written `min-h-[calc(44px)]`. Scale classes are `rem`, so they follow the text, and the `calc(` keeps the lint quiet. The side rail's tab uses it, and its icons are a fixed 22 (`size={22}`), so five tabs fit a 320px screen at 200% text.
 
 ## Dark surfaces
 

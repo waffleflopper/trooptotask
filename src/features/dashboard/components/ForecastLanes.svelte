@@ -60,7 +60,7 @@
 	>
 		{#if lane.read.state === 'ready' && lane.read.marks.length > 0}
 			<ul
-				class="grid grid-cols-(--lane-columns) grid-rows-(--lane-rows) gap-x-1.5 gap-y-1"
+				class="grid grid-cols-(--lane-columns) grid-rows-(--lane-rows) gap-x-(--forecast-gap) gap-y-1"
 				style:--lane-columns="repeat({days.length}, minmax(0, 1fr))"
 				style:--lane-rows={LANE_ROW_TEMPLATE}
 				aria-label={lane.label}
@@ -92,13 +92,13 @@
 								<span
 									aria-hidden="true"
 									class={[
-										'block h-full w-(--mark-width) shrink-0 truncate rounded-md px-2',
+										'block h-full w-(--mark-width) shrink-0 truncate rounded-md px-1 sm:px-2',
 										mark.emphasis === 'strong' && 'bg-foreground font-semibold text-background',
 										mark.emphasis === 'quiet' && 'border border-border bg-muted text-muted-foreground italic',
 										mark.emphasis === 'cancelled' &&
 											'border border-dashed border-border text-muted-foreground line-through'
 									]}
-									style:--mark-width="calc((100% + 6px) * {mark.span / columns} - 6px)"
+									style:--mark-width="calc((100% + var(--forecast-gap)) * {mark.span / columns} - var(--forecast-gap))"
 								>
 									{beside ? '' : mark.title}
 								</span>

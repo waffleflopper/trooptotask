@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AvailabilityEntry, SpecialDay, StatusType } from '$features/calendar/contracts';
 import type { Group, Personnel } from '$features/personnel/contracts';
-import { buildStrengthBand, formatForecastHeadline, type StrengthInputs } from './strengthBand';
+import { buildStrengthBand, compactCount, formatForecastHeadline, type StrengthInputs } from './strengthBand';
 
 const TODAY = '2026-10-19';
 const DAYS = [
@@ -334,5 +334,20 @@ describe('sub-groups', () => {
 			headline: '5/6'
 		});
 		expect(strength([squad1, alpha, bravo], false, squad).rows).toEqual([['1st Squad', 0, false, '5/6']]);
+	});
+});
+
+describe('compactCount', () => {
+	it.each([
+		[0, '0'],
+		[999, '999'],
+		[1000, '1k'],
+		[1234, '1.2k'],
+		[9949, '9.9k'],
+		[9950, '10k'],
+		[12_345, '12k'],
+		[104_000, '104k']
+	])('shows %i as %s', (count, shown) => {
+		expect(compactCount(count)).toBe(shown);
 	});
 });

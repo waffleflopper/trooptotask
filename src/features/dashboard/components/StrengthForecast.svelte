@@ -3,6 +3,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import {
 		formatForecastHeadline,
+		compactCount,
 		forecastDayLabel,
 		longDay,
 		type ForecastColumn,
@@ -23,7 +24,9 @@
 	const BAR_HEIGHT = 131;
 
 	const headline = $derived(formatForecastHeadline(band.headline, today));
-	const labels = $derived(band.forecast.map((column) => forecastDayLabel(column.date)));
+	// A phone column is about 22px wide, which holds three digits at 14px. From 1,000 the counts drop to 12px and shorten.
+	const thousands = $derived(band.forecast.some((column) => column.available >= 1000));
+	const labels = $derived(band.forecast.map((column) => forecastDayLabel(column.date).split(' ')));
 	const flaggedRuns = $derived.by(() => {
 		const runs: { start: number; span: number }[] = [];
 		band.forecast.forEach((column, index) => {
@@ -70,9 +73,11 @@
 
 	<div class="relative">
 		<div bind:this={scroller} class="overflow-x-auto" onscroll={measure}>
-			<div class="grid min-w-120 gap-2">
+			<div
+				class="grid gap-2 [--forecast-gap:calc(var(--spacing)*0.5)] sm:min-w-120 sm:[--forecast-gap:calc(var(--spacing)*1.5)]"
+			>
 				<div
-					class="grid grid-cols-14 grid-rows-(--forecast-rows) gap-x-1.5"
+					class="grid grid-cols-14 grid-rows-(--forecast-rows) gap-x-(--forecast-gap)"
 					style:--forecast-rows="auto {BAR_HEIGHT}px auto"
 				>
 					{#each flaggedRuns as run (run.start)}
@@ -95,7 +100,8 @@
 							role="img"
 							aria-label={describeDay(column)}
 							class={[
-								'relative col-(--column) row-start-1 pt-2 pb-1.5 text-center font-heading text-xl leading-5',
+								'relative col-(--column) row-start-1 pt-2 pb-1.5 text-center font-heading text-sm leading-5 sm:text-xl',
+								thousands && 'max-sm:text-xs',
 								tone === 'flagged' && 'font-extrabold text-accent-text',
 								tone === 'today' && 'font-extrabold text-foreground',
 								tone === 'duty' && 'font-bold text-secondary-foreground',
@@ -103,10 +109,14 @@
 							]}
 							style:--column={index + 1}
 						>
-							<span aria-hidden="true">{column.available}</span>
+							<span aria-hidden="true">
+								{#if thousands}<span class="max-sm:hidden">{column.available}</span><span class="sm:hidden"
+										>{compactCount(column.available)}</span
+									>{:else}{column.available}{/if}
+							</span>
 						</span>
 						<span
-							class="relative col-(--column) row-start-2 mx-1.5 flex flex-col gap-px"
+							class="relative col-(--column) row-start-2 mx-0.5 flex flex-col gap-px sm:mx-1.5"
 							style:--column={index + 1}
 							aria-hidden="true"
 						>
@@ -143,7 +153,7 @@
 							style:--column={index + 1}
 							aria-hidden="true"
 						>
-							{labels[index]}
+							<span class="max-sm:block">{labels[index][0]}</span> <span class="max-sm:block">{labels[index][1]}</span>
 						</span>
 					{/each}
 					<div class="relative col-span-full row-start-2 self-end border-b border-foreground" aria-hidden="true"></div>

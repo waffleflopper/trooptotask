@@ -369,10 +369,13 @@ lowest five show, at any roster size. `$V seed bulk-501` takes the roster past 4
 
 1. **Read.** At 1440 light and dark, then below 1024 and at 390, capture the band. At 1024 Bottom line stacks over the
    forecast; at 1280, 1366 and 1440 they sit side by side and all 14 days show without scrolling, each label on one
-   line. Wherever the forecast's column is narrower than 480px, as at 390, the forecast scrolls inside its own box
-   (`scrollWidth` 480 against the column's `clientWidth`) and a fade at the right edge marks more days until the end is
-   reached, while the page itself never scrolls sideways. After `$V seed bulk-501` at 390, the counts strip and the
-   out list fit the screen, and each count row keeps its `N more`.
+   line. From 640px wide, wherever the forecast's column is narrower than 480px, as at 768 where it is 432, the forecast
+   scrolls inside its own box (`scrollWidth` 480 against the column's `clientWidth`) and a fade at the right edge marks
+   more days until the end is reached, while the page itself never scrolls sideways. Under 640, as at 390 and 360, all 14
+   days fit with no scrolling and no fade (`scrollWidth` equals `clientWidth`, 358 and 328): counts are 14px, the weekday
+   sits over the date, and the Events and suspenses lane marks still line up with their days. A day count of 1,000 or more
+   (`$V seed bulk-501` gives 503 and 504, which fit) drops every count to 12px and shortens it (`1.2k`, `15k`) under 640 only.
+   After `$V seed bulk-501` at 390, the counts strip and the out list fit the screen, and each count row keeps its `N more`.
 2. **Toggles.** As `calendarOperate`, run `$V seed bulk-501` and put 100 `MapChunk` People out today through Calendar
    Bulk status (search the seed's `MapChunk<tag>0`, `Select available`, a span ending today). On Dashboard, `All N names`
    counts everyone out today and expands in place: `aria-expanded` turns true, `aria-controls` resolves to the

@@ -412,6 +412,12 @@ function weekdayOf(date: string): number {
 	return weekdayOfDayNumber(toDayNumber(date));
 }
 
+/** A head count in at most four characters: 1.2k, 12k. Counts under 1,000 are returned whole. */
+export function compactCount(count: number): string {
+	if (count < 1000) return String(count);
+	return count < 10_000 ? `${Math.round(count / 100) / 10}k` : `${Math.round(count / 1000)}k`;
+}
+
 export function forecastDayLabel(date: string): string {
 	return `${WEEKDAYS[weekdayOf(date)][0]} ${dayOfMonth(date)}`;
 }

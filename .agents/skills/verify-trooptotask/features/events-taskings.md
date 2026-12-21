@@ -772,8 +772,8 @@ Bravo Tasking due D+3; `Post cleanup week` D+7 to D+11 with no Tasking; `Range c
    for screen readers) and the Strength band is not busy; `release` fills it.
 6. **Switch off and widths.** With `Events & Taskings` off the lane and its legend entries are gone and no
    `api/dashboard/taskings` request leaves. Capture the lane for the operator, `calendarScoped`, `calendarView`, failed
-   and pending at 1440, 900 and 390. At 390 the lane scrolls sideways with the forecast's days and `scrollWidth` equals
-   the viewport.
+   and pending at 1440, 900 and 390. At 390 and 360 the lane fits the 14 days with no sideways scroll and each mark starts and ends on
+   its days' columns; at 768 it scrolls with the forecast's days (`scrollWidth` 480) and the page `scrollWidth` equals the viewport.
 
 Not covered by the harness: more than 100 rows needing attention, which the unit tests cover with
 `N more Tasking items are not listed`. `supabase/tests/calendar_tasking_attention.sql` and

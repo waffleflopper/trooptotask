@@ -425,11 +425,14 @@ scoped actors retain their baseline grants.
     - Select everyone: with `$V seed bulk-501` (504 People) the header box is named `Select everyone on this page` and
       selects the 100 on the page, so the bar reads `100 selected` beside `Select all 504`. Choose it: `504 selected`, the
       button leaves, and the same holds in A-Z and Group view, collapsed Groups and other pages included. A search or filter
-      narrows what `Select all` counts. `Archive…` then asks `Archive 504 personnel? …`. Writes go out 100 People at a time
-      (`group-membership`, `leader-notes/batch`, `follow-ups/batch`, `archive-batch`, Set field): the server accepts 500 but a
-      request naming more than about 200 People fails with 500 `URI too long` in its database call. Moving 504 to Bravo sends
-      100, 100, 100, 100, 100 and 4, and its Undo sends the same six. Archiving 504 and choosing `Undo` sends six
-      `archive-batch` and six `archive-batch/undo` requests. If a later request fails the toast says how many were not done.
+      narrows what `Select all` counts. `Archive…` then asks `Archive 504 personnel? …`. Every bulk action is one request
+      (`group-membership`, `leader-notes/batch`, `follow-ups/batch`, `archive-batch`, `field-batch`) and the server accepts up
+      to 1000 People. The database calls split a long id list into pieces of 100 because a list of about 250 ids is too long
+      for the address (`URI too long`). Moving 504 to Bravo sends one `group-membership` request and its Undo one
+      `group-membership/undo`. Archiving 504 and choosing `Undo` sends one `archive-batch` and one `archive-batch/undo`.
+      Over 1000 the action fails before anything is written. If the server fails part way the toast says the result could not
+      be confirmed, and repeating the action is safe. In the phone bar `Clear selection` comes before the action buttons in Tab
+      order, and in the wide bar it comes after them (only one `Clear selection` shows at a time).
     - Search: with five selected, search `Baker`: the bar reads `5 selected · 4 hidden by search`, and `Archive…` asks
       `Archive 5 personnel? …` with `This includes 4 people your search hides.` Actions apply to every selected Person.
       At 390 the hidden count sits on its own line under the selected count (`75 selected` over `74 hidden`, a 351-wide
@@ -467,7 +470,7 @@ scoped actors retain their baseline grants.
       closes an untouched dialog without a request. At 390 the dialog stays inside the viewport and the review list scrolls in
       its own box. A refused or lost Person keeps the dialog open on `Result` with `Updated`, `No access` or
       `No longer available` beside each name, and selected People the actor cannot edit are counted on the first step
-      and left out. More than 500 People go out in batches of 500, and each confirmed batch reaches the roster even if
+      and left out. More than 1000 People go out in batches of 1000, and each confirmed batch reaches the roster even if
       a later one fails (unit-tested). Scope: from a `personnelScopedOperate` page, a `field-batch` POST naming
       personA, personB and personUnassigned with `clinicRole` returns 200 with `updatedIds` [personA] and
       `unavailableIds` [personB, personUnassigned], because the Alpha-only read cannot see them; only Able's row

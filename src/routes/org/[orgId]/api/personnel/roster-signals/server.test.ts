@@ -37,9 +37,9 @@ describe('/api/personnel/roster-signals', () => {
 		});
 	});
 
-	it('refuses an empty list, more than 500 People and an invalid ID', async () => {
+	it('refuses an empty list, more than 1000 People and an invalid ID', async () => {
 		const many = Array.from(
-			{ length: 501 },
+			{ length: 1001 },
 			(_, index) => `11111111-1111-4111-8111-${String(index).padStart(12, '0')}`
 		);
 		for (const personnelIds of [[], many, ['not-an-id']]) {

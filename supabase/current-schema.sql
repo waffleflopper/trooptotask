@@ -10081,6 +10081,55 @@ $$;
 ALTER FUNCTION public.move_group(p_organization_id uuid, p_group_id uuid, p_parent_id uuid) OWNER TO postgres;
 
 --
+-- Name: move_personnel_to_groups(uuid, uuid[], uuid[], uuid[]); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.move_personnel_to_groups(p_organization_id uuid, p_personnel_ids uuid[], p_from_group_ids uuid[], p_to_group_ids uuid[]) RETURNS uuid[]
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+DECLARE
+  v_count integer := cardinality(p_personnel_ids);
+  v_moved uuid[];
+BEGIN
+  IF v_count IS NULL
+    OR v_count IS DISTINCT FROM cardinality(p_from_group_ids)
+    OR v_count IS DISTINCT FROM cardinality(p_to_group_ids) THEN
+    RAISE EXCEPTION 'Each Person needs the Group they are in and the Group to move to' USING ERRCODE = '22023';
+  END IF;
+  IF v_count > 1000 THEN
+    RAISE EXCEPTION 'Move at most 1000 People at a time' USING ERRCODE = '22023';
+  END IF;
+  IF array_position(p_personnel_ids, NULL::uuid) IS NOT NULL
+    OR (SELECT count(DISTINCT listed.id) FROM unnest(p_personnel_ids) AS listed(id)) <> v_count THEN
+    RAISE EXCEPTION 'Each Person can be moved once' USING ERRCODE = '22023';
+  END IF;
+
+  WITH moved AS (
+    UPDATE public.personnel AS p SET group_id = m.to_group_id
+    FROM unnest(p_personnel_ids, p_from_group_ids, p_to_group_ids) AS m(person_id, from_group_id, to_group_id)
+    WHERE p.organization_id = p_organization_id
+      AND p.id = m.person_id
+      AND p.archived_at IS NULL
+      AND p.group_id IS NOT DISTINCT FROM m.from_group_id
+    RETURNING p.id
+  )
+  SELECT coalesce(array_agg(moved.id), '{}'::uuid[]) INTO v_moved FROM moved;
+  RETURN v_moved;
+END;
+$$;
+
+
+ALTER FUNCTION public.move_personnel_to_groups(p_organization_id uuid, p_personnel_ids uuid[], p_from_group_ids uuid[], p_to_group_ids uuid[]) OWNER TO postgres;
+
+--
+-- Name: FUNCTION move_personnel_to_groups(p_organization_id uuid, p_personnel_ids uuid[], p_from_group_ids uuid[], p_to_group_ids uuid[]); Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON FUNCTION public.move_personnel_to_groups(p_organization_id uuid, p_personnel_ids uuid[], p_from_group_ids uuid[], p_to_group_ids uuid[]) IS 'Moves active People between Groups in one statement, so a move saves for everyone or no one. Takes parallel lists of Person, expected Group and new Group. Runs with the caller''s rights. Answers the ids it moved.';
+
+
+--
 -- Name: onboarding_template_training_type_matches(uuid, uuid); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -13551,6 +13600,69 @@ $$;
 
 
 ALTER FUNCTION public.set_organization_member_name(p_organization_id uuid, p_user_id uuid, p_rank text, p_first_name text, p_last_name text) OWNER TO postgres;
+
+--
+-- Name: set_personnel_field(uuid, uuid[], text, text); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.set_personnel_field(p_organization_id uuid, p_personnel_ids uuid[], p_field text, p_value text) RETURNS uuid[]
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+DECLARE
+  v_updated uuid[];
+BEGIN
+  IF p_personnel_ids IS NULL OR p_value IS NULL THEN
+    RAISE EXCEPTION 'Choose People and a value' USING ERRCODE = '22023';
+  END IF;
+  IF cardinality(p_personnel_ids) > 1000 THEN
+    RAISE EXCEPTION 'Change at most 1000 People at a time' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_field = 'rank' THEN
+    WITH updated AS (
+      UPDATE public.personnel AS p SET rank = p_value
+      WHERE p.organization_id = p_organization_id AND p.id = ANY (p_personnel_ids) AND p.archived_at IS NULL
+      RETURNING p.id
+    )
+    SELECT coalesce(array_agg(updated.id), '{}'::uuid[]) INTO v_updated FROM updated;
+  ELSIF p_field = 'mos' THEN
+    WITH updated AS (
+      UPDATE public.personnel AS p SET mos = p_value
+      WHERE p.organization_id = p_organization_id AND p.id = ANY (p_personnel_ids) AND p.archived_at IS NULL
+      RETURNING p.id
+    )
+    SELECT coalesce(array_agg(updated.id), '{}'::uuid[]) INTO v_updated FROM updated;
+  ELSIF p_field = 'clinic_role' THEN
+    WITH updated AS (
+      UPDATE public.personnel AS p SET clinic_role = p_value
+      WHERE p.organization_id = p_organization_id AND p.id = ANY (p_personnel_ids) AND p.archived_at IS NULL
+      RETURNING p.id
+    )
+    SELECT coalesce(array_agg(updated.id), '{}'::uuid[]) INTO v_updated FROM updated;
+  ELSIF p_field = 'ets' THEN
+    WITH updated AS (
+      UPDATE public.personnel AS p SET ets = p_value::date
+      WHERE p.organization_id = p_organization_id AND p.id = ANY (p_personnel_ids) AND p.archived_at IS NULL
+      RETURNING p.id
+    )
+    SELECT coalesce(array_agg(updated.id), '{}'::uuid[]) INTO v_updated FROM updated;
+  ELSE
+    RAISE EXCEPTION 'That field cannot be set for many People at once' USING ERRCODE = '22023';
+  END IF;
+  RETURN v_updated;
+END;
+$$;
+
+
+ALTER FUNCTION public.set_personnel_field(p_organization_id uuid, p_personnel_ids uuid[], p_field text, p_value text) OWNER TO postgres;
+
+--
+-- Name: FUNCTION set_personnel_field(p_organization_id uuid, p_personnel_ids uuid[], p_field text, p_value text); Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON FUNCTION public.set_personnel_field(p_organization_id uuid, p_personnel_ids uuid[], p_field text, p_value text) IS 'Sets rank, mos, clinic_role or ets for many active People in one statement, so a change saves for everyone or no one. Runs with the caller''s rights. Answers the ids it changed.';
+
 
 --
 -- Name: set_rating_scheme_entry_archived(uuid, uuid, boolean); Type: FUNCTION; Schema: public; Owner: postgres
@@ -25012,6 +25124,15 @@ GRANT ALL ON FUNCTION public.move_group(p_organization_id uuid, p_group_id uuid,
 
 
 --
+-- Name: FUNCTION move_personnel_to_groups(p_organization_id uuid, p_personnel_ids uuid[], p_from_group_ids uuid[], p_to_group_ids uuid[]); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.move_personnel_to_groups(p_organization_id uuid, p_personnel_ids uuid[], p_from_group_ids uuid[], p_to_group_ids uuid[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.move_personnel_to_groups(p_organization_id uuid, p_personnel_ids uuid[], p_from_group_ids uuid[], p_to_group_ids uuid[]) TO authenticated;
+GRANT ALL ON FUNCTION public.move_personnel_to_groups(p_organization_id uuid, p_personnel_ids uuid[], p_from_group_ids uuid[], p_to_group_ids uuid[]) TO service_role;
+
+
+--
 -- Name: FUNCTION onboarding_template_training_type_matches(p_organization_id uuid, p_training_type_id uuid); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -25615,6 +25736,15 @@ GRANT ALL ON FUNCTION public.set_group_order(p_organization_id uuid, p_group_ids
 
 REVOKE ALL ON FUNCTION public.set_organization_member_name(p_organization_id uuid, p_user_id uuid, p_rank text, p_first_name text, p_last_name text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.set_organization_member_name(p_organization_id uuid, p_user_id uuid, p_rank text, p_first_name text, p_last_name text) TO authenticated;
+
+
+--
+-- Name: FUNCTION set_personnel_field(p_organization_id uuid, p_personnel_ids uuid[], p_field text, p_value text); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.set_personnel_field(p_organization_id uuid, p_personnel_ids uuid[], p_field text, p_value text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.set_personnel_field(p_organization_id uuid, p_personnel_ids uuid[], p_field text, p_value text) TO authenticated;
+GRANT ALL ON FUNCTION public.set_personnel_field(p_organization_id uuid, p_personnel_ids uuid[], p_field text, p_value text) TO service_role;
 
 
 --

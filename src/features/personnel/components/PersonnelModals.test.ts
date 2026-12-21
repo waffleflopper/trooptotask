@@ -89,7 +89,7 @@ describe('Group editor changes reach the roster in place', () => {
 			props: { ctx: groupEditorContext(oldModals), modals: oldModals }
 		});
 		await fireEvent.click(screen.getByRole('checkbox', { name: 'Select SPC Person, Synthetic' }));
-		await fireEvent.click(screen.getByRole('button', { name: 'Remove from Group' }));
+		await fireEvent.click(screen.getByRole('button', { name: /Remove from Group/ }));
 		await dispatched.promise;
 
 		oldVisit.unmount();
@@ -164,7 +164,7 @@ describe('Group editor changes reach the roster in place', () => {
 		expect(pinnedGroupsStore.list).toEqual(['group-a']);
 
 		await fireEvent.click(screen.getByRole('checkbox', { name: 'Select SPC Person, Synthetic' }));
-		await fireEvent.click(screen.getByRole('button', { name: 'Remove from Group' }));
+		await fireEvent.click(screen.getByRole('button', { name: /Remove from Group/ }));
 		await waitFor(() => expect(personnelStore.getById('person-a')).toMatchObject({ groupId: null, groupName: '' }));
 		expect(requests).toEqual(['PUT /org/org-a/api/groups', 'POST /org/org-a/api/personnel/group-membership']);
 	});

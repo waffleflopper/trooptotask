@@ -7,6 +7,7 @@ import type { MutationEntry } from './replay';
 import { createRestAdapter } from './ports';
 import type { ApiAdapter, BatchApiAdapter } from './ports';
 import type { BeforeAddHook } from './optimistic';
+import { newUnsavedId } from './unsavedId';
 import {
 	organizationLifetime,
 	stillInOrganizationLifetime,
@@ -307,7 +308,7 @@ export function createStoreWithInternals<T extends { id: string }>(
 		},
 
 		async add(data: Omit<T, 'id'>): Promise<T | null> {
-			const tempId = `temp-${crypto.randomUUID()}`;
+			const tempId = newUnsavedId();
 			const mutationId = crypto.randomUUID();
 			log.push({ type: 'add', mutationId, tempId, data });
 
@@ -332,7 +333,7 @@ export function createStoreWithInternals<T extends { id: string }>(
 
 		async addBatch(entries: Omit<T, 'id'>[]): Promise<T[]> {
 			const mutationId = crypto.randomUUID();
-			const tempIds = entries.map(() => `temp-${crypto.randomUUID()}`);
+			const tempIds = entries.map(newUnsavedId);
 			log.push({ type: 'add-batch', mutationId, tempIds, data: entries });
 
 			try {

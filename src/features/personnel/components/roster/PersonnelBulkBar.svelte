@@ -3,6 +3,7 @@
 	import ArchiveIcon from '@lucide/svelte/icons/archive';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import DownloadIcon from '@lucide/svelte/icons/download';
+	import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
 	import FolderInputIcon from '@lucide/svelte/icons/folder-input';
 	import MessageSquarePlusIcon from '@lucide/svelte/icons/message-square-plus';
 	import PencilLineIcon from '@lucide/svelte/icons/pencil-line';
@@ -14,7 +15,7 @@
 	import { toastStore, type ToastAction } from '$lib/stores/toast.svelte';
 	import { reportClientFailure } from '$lib/stores/errorReportLedger';
 	import type { PersonnelPageContext } from '../../contexts/PersonnelPageContext.svelte';
-	import type { PersonnelBulkField, PersonnelFieldChange } from '../../contracts';
+	import { PERSONNEL_ARCHIVE_BATCH_LIMIT, type PersonnelBulkField, type PersonnelFieldChange } from '../../contracts';
 	import type { Personnel } from '../../personnel.types';
 	import { personnelBulkFieldLabel } from '../../personnelFieldChange';
 	import { rankOptionsFor } from '../../personnelDraft';
@@ -22,7 +23,12 @@
 	import { downloadRosterExport, rosterExportFilename, rosterExportRows } from '../../rosterExport';
 	import { personnelStore } from '../../stores/personnel.svelte';
 	import { ARCHIVE_UNDO_MS, archiveUndoAction } from '../../utils/archiveUndo';
-	import { moveGroupMembers, undoGroupMoves, type GroupMoveUndo } from '../../utils/moveGroupMembers';
+	import {
+		GroupChangeUnconfirmedError,
+		moveGroupMembers,
+		undoGroupMoves,
+		type GroupMoveUndo
+	} from '../../utils/moveGroupMembers';
 	import { saveRosterField } from '../../rosterFieldSave';
 	import { buildGroupTree } from '../../groupTree';
 
@@ -30,6 +36,9 @@
 		ctx: PersonnelPageContext;
 		people: readonly Personnel[];
 		hidden: { count: number; by: 'search' | 'filter' | 'search and filter' };
+		/** Set while people the search and filter match are still unselected. */
+		selectAll: { count: number } | null;
+		onselectall: () => void;
 		oncompose: (kind: ComposerKind) => void;
 		onclear: () => void;
 		onarchived: (result: { archivedIds: string[]; approvalRequestedIds: string[] }) => void;
@@ -37,7 +46,18 @@
 		isCurrent: (orgId: string) => boolean;
 	}
 
-	let { ctx, people, hidden, oncompose, onclear, onarchived, onrestored, isCurrent: rosterIsCurrent }: Props = $props();
+	let {
+		ctx,
+		people,
+		hidden,
+		selectAll,
+		onselectall,
+		oncompose,
+		onclear,
+		onarchived,
+		onrestored,
+		isCurrent: rosterIsCurrent
+	}: Props = $props();
 
 	let busy = $state(false);
 	let confirmingArchive = $state(false);
@@ -88,8 +108,13 @@
 				(person) => shownGroup.has(person.id),
 				(person) => ({ ...person, groupId: target.id, groupName: target.id ? target.name : '' })
 			);
-			const skipped = selectedCount - result.movedIds.length;
-			const message = `Moved ${count(result.movedIds.length)} to ${target.path}${skippedNote(skipped)}`;
+			// The message counts the people this request moved, the same people Undo puts back.
+			const alreadyThere = result.movedIds.length - changed.size;
+			const notes = `${alreadyThere > 0 && changed.size > 0 ? ` · ${alreadyThere} already there` : ''}${skippedNote(selectedCount - result.movedIds.length)}`;
+			const message =
+				changed.size === 0 && alreadyThere > 0
+					? `${count(alreadyThere)} already in ${target.path}${notes}`
+					: `Moved ${count(changed.size)} to ${target.path}${notes}`;
 			if (changed.size === 0) toastStore.success(message);
 			else
 				toastStore.success(
@@ -106,10 +131,48 @@
 					)
 				);
 		} catch (caught) {
-			if (isCurrent()) toastStore.error(caught instanceof Error ? caught.message : 'Unable to move People.');
+			if (isCurrent()) await reportGroupChangeFailure(caught, isCurrent, 'move');
 		} finally {
 			if (isCurrent()) busy = false;
 		}
+	}
+
+	/**
+	 * A Group change whose reply never came may have saved. Read the roster back so the page shows who is where,
+	 * and a repeat counts only the people it changes. A refusal says why and changes nothing.
+	 */
+	async function reportGroupChangeFailure(
+		caught: unknown,
+		isCurrent: () => boolean,
+		change: 'move' | 'undo'
+	): Promise<void> {
+		const message = caught instanceof Error ? caught.message : undefined;
+		const refused = () =>
+			change === 'move'
+				? toastStore.error(message ?? 'Unable to move People.')
+				: toastStore.error(
+						'Undo did not go through',
+						undefined,
+						undefined,
+						message ?? 'Nothing changed. Try again in a moment.'
+					);
+		if (!(caught instanceof GroupChangeUnconfirmedError)) return void refused();
+		let refreshed = true;
+		try {
+			await invalidate('app:personnel-data');
+		} catch {
+			refreshed = false;
+		}
+		if (!isCurrent()) return;
+		if (!refreshed) return void toastStore.error(caught.message);
+		toastStore.error(
+			change === 'move' ? "We couldn't confirm the move" : "We couldn't confirm the Undo",
+			undefined,
+			undefined,
+			change === 'move'
+				? 'The roster now shows who is in each Group. Select anyone who still needs to move and try again.'
+				: 'The roster now shows who is in each Group.'
+		);
 	}
 
 	function undoMoveAction(orgId: string, moves: GroupMoveUndo[], isCurrent: () => boolean): ToastAction {
@@ -143,13 +206,7 @@
 						if (restored.size) toastStore.success(`Moved ${count(restored.size)} back`, undefined, undefined, note);
 						else toastStore.warning('Nothing was moved back', undefined, undefined, note);
 					} catch (caught) {
-						if (isCurrent())
-							toastStore.error(
-								'Undo did not go through',
-								undefined,
-								undefined,
-								caught instanceof Error ? caught.message : 'Nothing changed. Try again in a moment.'
-							);
+						if (isCurrent()) await reportGroupChangeFailure(caught, isCurrent, 'undo');
 					}
 				})();
 			}
@@ -205,6 +262,12 @@
 		const orgId = ctx.orgId;
 		const ids = archivable.map((person) => person.id);
 		const skipped = people.length - ids.length;
+		if (ids.length > PERSONNEL_ARCHIVE_BATCH_LIMIT) {
+			toastStore.error(
+				`Archive at most ${PERSONNEL_ARCHIVE_BATCH_LIMIT} people at a time. Select fewer and try again.`
+			);
+			return;
+		}
 		const inLifetime = stillInOrganizationLifetime();
 		const isCurrent = () => inLifetime() && rosterIsCurrent(orgId);
 		busy = true;
@@ -280,60 +343,109 @@
 	aria-label="Selected people"
 	data-roster-bulk-bar
 	data-theme="dark"
-	class="flex h-13 max-w-full items-center gap-1.5 rounded-md border border-border pr-2 pl-4.5 shadow-xl @max-3xl/roster:gap-0 @max-3xl/roster:pl-3"
+	class="flex h-13 max-w-full items-center gap-1.5 rounded-md border border-border pr-2 pl-4.5 shadow-xl @max-[60rem]/roster:h-auto @max-[60rem]/roster:flex-wrap @max-[60rem]/roster:gap-0 @max-[60rem]/roster:p-1 @max-[60rem]/roster:pl-3"
 >
 	<span
-		class="pr-1.5 text-sm leading-4.5 font-semibold whitespace-nowrap @max-3xl/roster:leading-4 @max-3xl/roster:whitespace-normal"
+		class="pr-1.5 text-sm leading-4.5 font-semibold whitespace-nowrap @max-[60rem]/roster:order-1 @max-[60rem]/roster:min-w-0 @max-[60rem]/roster:flex-1 @max-[60rem]/roster:leading-4 @max-[60rem]/roster:whitespace-normal"
 		aria-live="polite"
 	>
 		{people.length} selected
 		{#if hidden.count > 0}
 			<span
-				class="font-normal whitespace-nowrap text-muted-foreground @max-3xl/roster:block @max-3xl/roster:text-sm @max-3xl/roster:leading-4"
+				class="font-normal whitespace-nowrap text-muted-foreground @max-[60rem]/roster:block @max-[60rem]/roster:text-sm @max-[60rem]/roster:leading-4"
 			>
-				<span class="@max-3xl/roster:hidden" aria-hidden="true">·</span>
+				<span class="@max-[60rem]/roster:hidden" aria-hidden="true">·</span>
 				{hidden.count} hidden
-				<span class="@max-3xl/roster:sr-only">by {hidden.by}</span>
+				<span class="@max-[60rem]/roster:sr-only">by {hidden.by}</span>
 			</span>
 		{/if}
 	</span>
-	<span class="h-5.5 w-px shrink-0 bg-border" aria-hidden="true"></span>
+	{#if selectAll}
+		<Button
+			type="button"
+			variant="ghost"
+			size="sm"
+			disabled={busy}
+			class="@max-[60rem]/roster:order-2"
+			onclick={onselectall}
+		>
+			Select all {selectAll.count}
+		</Button>
+	{/if}
+	<!-- A phone shows Clear in the top row, so its Tab stop comes before the actions. A wide bar has another at the far end. -->
+	<Button
+		type="button"
+		variant="ghost"
+		size="icon"
+		class="@max-[60rem]/roster:order-3 @[60rem]/roster:hidden"
+		aria-label="Clear selection"
+		title="Clear selection (Esc)"
+		onclick={onclear}
+	>
+		<XIcon class="text-muted-foreground" aria-hidden="true" />
+	</Button>
+	<span class="h-5.5 w-px shrink-0 bg-border @max-[60rem]/roster:hidden" aria-hidden="true"></span>
+	<span class="hidden basis-full @max-[60rem]/roster:order-4 @max-[60rem]/roster:block" aria-hidden="true"></span>
 	{#if writable.length > 0}
 		<Button
 			type="button"
 			variant="accent"
 			size="lg"
 			disabled={busy}
+			aria-label="Follow-up for each"
 			title="Follow-up for each"
+			class="@max-[60rem]/roster:order-5 @max-[60rem]/roster:h-auto @max-[60rem]/roster:min-w-0 @max-[60rem]/roster:flex-1 @max-[60rem]/roster:flex-col"
 			onclick={() => oncompose('follow-up')}
 		>
-			<SquareCheckIcon aria-hidden="true" /><span class="@max-3xl/roster:sr-only">Follow-up for each</span>
-		</Button>
-		<Button type="button" variant="ghost" size="lg" disabled={busy} title="Add note" onclick={() => oncompose('note')}>
-			<MessageSquarePlusIcon class="@3xl/roster:hidden" aria-hidden="true" /><span class="@max-3xl/roster:sr-only"
-				>Add note</span
-			>
+			<SquareCheckIcon aria-hidden="true" />
+			<span class="@max-[60rem]/roster:hidden" aria-hidden="true">Follow-up for each</span>
+			<span class="text-xs @[60rem]/roster:hidden" aria-hidden="true">Follow-up</span>
 		</Button>
 		<Button
 			type="button"
 			variant="ghost"
 			size="lg"
 			disabled={busy}
+			aria-label="Add note"
+			title="Add note"
+			class="@max-[60rem]/roster:order-5 @max-[60rem]/roster:h-auto @max-[60rem]/roster:min-w-0 @max-[60rem]/roster:flex-1 @max-[60rem]/roster:flex-col"
+			onclick={() => oncompose('note')}
+		>
+			<MessageSquarePlusIcon class="@[60rem]/roster:hidden" aria-hidden="true" />
+			<span class="@max-[60rem]/roster:hidden" aria-hidden="true">Add note</span>
+			<span class="text-xs @[60rem]/roster:hidden" aria-hidden="true">Note</span>
+		</Button>
+		<Button
+			type="button"
+			variant="ghost"
+			size="lg"
+			disabled={busy}
+			aria-label="Set field…"
 			title="Set field…"
+			class="@max-[60rem]/roster:order-5 @max-[60rem]/roster:h-auto @max-[60rem]/roster:min-w-0 @max-[60rem]/roster:flex-1 @max-[60rem]/roster:flex-col"
 			onclick={() => (fieldTargets = { people: writable, notEditable: people.length - writable.length })}
 		>
-			<PencilLineIcon class="@3xl/roster:hidden" aria-hidden="true" /><span class="@max-3xl/roster:sr-only"
-				>Set field…</span
-			>
+			<PencilLineIcon class="@[60rem]/roster:hidden" aria-hidden="true" />
+			<span class="@max-[60rem]/roster:hidden" aria-hidden="true">Set field…</span>
+			<span class="text-xs @[60rem]/roster:hidden" aria-hidden="true">Field</span>
 		</Button>
 		{#if moveTargets.length > 0}
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger disabled={busy}>
 					{#snippet child({ props })}
-						<Button {...props} type="button" variant="ghost" size="lg" title="Move to Group">
-							<FolderInputIcon class="@3xl/roster:hidden" aria-hidden="true" /><span class="@max-3xl/roster:sr-only"
-								>Move to Group</span
-							><ChevronDownIcon class="size-3 @max-3xl/roster:hidden" aria-hidden="true" />
+						<Button
+							{...props}
+							type="button"
+							variant="ghost"
+							size="lg"
+							aria-label="Move to Group"
+							title="Move to Group"
+							class="@max-[60rem]/roster:order-5 @max-[60rem]/roster:h-auto @max-[60rem]/roster:min-w-0 @max-[60rem]/roster:flex-1 @max-[60rem]/roster:flex-col"
+						>
+							<FolderInputIcon class="@[60rem]/roster:hidden" aria-hidden="true" />
+							<span class="@max-[60rem]/roster:hidden" aria-hidden="true">Move to Group</span>
+							<span class="text-xs @[60rem]/roster:hidden" aria-hidden="true">Move</span>
+							<ChevronDownIcon class="size-3 @max-[60rem]/roster:hidden" aria-hidden="true" />
 						</Button>
 					{/snippet}
 				</DropdownMenu.Trigger>
@@ -349,8 +461,16 @@
 		{/if}
 	{/if}
 	{#if exportable.length > 0}
-		<Button type="button" variant="ghost" size="lg" disabled={busy} title="Export" onclick={exportSelected}>
-			<DownloadIcon class="@3xl/roster:hidden" aria-hidden="true" /><span class="@max-3xl/roster:sr-only">Export</span>
+		<Button
+			type="button"
+			variant="ghost"
+			size="lg"
+			class="@max-[60rem]/roster:hidden"
+			disabled={busy}
+			title="Export"
+			onclick={exportSelected}
+		>
+			Export
 		</Button>
 	{/if}
 	{#if archivable.length > 0}
@@ -358,19 +478,50 @@
 			type="button"
 			variant="ghost"
 			size="lg"
-			class="ml-2 @max-3xl/roster:ml-0"
+			class="ml-2 @max-[60rem]/roster:hidden"
 			disabled={busy}
 			title="Archive…"
 			onclick={() => (confirmingArchive = true)}
 		>
-			<ArchiveIcon class="@3xl/roster:hidden" aria-hidden="true" /><span class="@max-3xl/roster:sr-only">Archive…</span>
+			Archive…
 		</Button>
 	{/if}
-	<span class="h-5.5 w-px shrink-0 bg-border" aria-hidden="true"></span>
+	{#if exportable.length > 0 || archivable.length > 0}
+		<DropdownMenu.Root>
+			<DropdownMenu.Trigger disabled={busy}>
+				{#snippet child({ props })}
+					<Button
+						{...props}
+						type="button"
+						variant="ghost"
+						size="lg"
+						class="hidden @max-[60rem]/roster:order-5 @max-[60rem]/roster:flex @max-[60rem]/roster:h-auto @max-[60rem]/roster:min-w-0 @max-[60rem]/roster:flex-1 @max-[60rem]/roster:flex-col"
+					>
+						<EllipsisIcon aria-hidden="true" />
+						<span class="text-xs">More</span>
+					</Button>
+				{/snippet}
+			</DropdownMenu.Trigger>
+			<DropdownMenu.Content side="top" align="end">
+				{#if exportable.length > 0}
+					<DropdownMenu.Item onSelect={() => void exportSelected()}>
+						<DownloadIcon aria-hidden="true" />Export
+					</DropdownMenu.Item>
+				{/if}
+				{#if archivable.length > 0}
+					<DropdownMenu.Item onSelect={() => (confirmingArchive = true)}>
+						<ArchiveIcon aria-hidden="true" />Archive…
+					</DropdownMenu.Item>
+				{/if}
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>
+	{/if}
+	<span class="h-5.5 w-px shrink-0 bg-border @max-[60rem]/roster:hidden" aria-hidden="true"></span>
 	<Button
 		type="button"
 		variant="ghost"
 		size="icon"
+		class="hidden @[60rem]/roster:inline-flex"
 		aria-label="Clear selection"
 		title="Clear selection (Esc)"
 		onclick={onclear}

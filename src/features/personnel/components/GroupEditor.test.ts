@@ -104,7 +104,7 @@ describe('GroupEditor', () => {
 
 		await fireEvent.click(screen.getByRole('checkbox', { name: 'Select all members of 2nd Platoon' }));
 		expect(screen.getByRole('toolbar', { name: 'Selected members' }).textContent).toContain('2 selected');
-		await fireEvent.click(screen.getByRole('button', { name: 'Remove from Group' }));
+		await fireEvent.click(screen.getByRole('button', { name: /Remove from Group/ }));
 
 		expect(onMove).toHaveBeenCalledWith(['p-alvarez', 'p-banks'], null);
 		expect(

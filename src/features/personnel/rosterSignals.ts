@@ -124,7 +124,7 @@ export const NO_SIGNAL_ACCESS: SignalAccess = {
 };
 
 export const PERSONNEL_SIGNALS_DEPENDENCY = 'app:personnel-signals';
-export const ROSTER_SIGNAL_BATCH_LIMIT = 500;
+export const ROSTER_SIGNAL_BATCH_LIMIT = 1000;
 
 type ApplicabilityFields = Pick<Personnel, 'rank' | 'mos' | 'clinicRole' | 'groupId'>;
 

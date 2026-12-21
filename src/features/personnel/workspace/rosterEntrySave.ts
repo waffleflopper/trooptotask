@@ -25,7 +25,7 @@ export interface RosterEntryBatchResult {
 	unavailableIds: string[];
 }
 
-const BATCH_UNCONFIRMED = 'The entries may have been saved. Check a Log before trying again.';
+const BATCH_UNCONFIRMED = "We couldn't confirm the entries were saved. Check a Log before trying again.";
 
 export async function saveRosterEntryBatch(
 	fetchFn: typeof fetch,
@@ -33,14 +33,10 @@ export async function saveRosterEntryBatch(
 	personnelIds: string[],
 	entry: ComposerEntry
 ): Promise<RosterEntryBatchResult> {
-	const [path, body, fallback] =
+	const [path, body] =
 		entry.kind === 'follow-up'
-			? ([
-					'follow-ups',
-					{ personnelIds, title: entry.title, notes: entry.notes, dueDate: entry.dueDate },
-					followUpDraftSpec.errorFallback
-				] as const)
-			: (['leader-notes', { personnelIds, text: entry.text }, leaderNoteDraftSpec.errorFallback] as const);
+			? (['follow-ups', { personnelIds, title: entry.title, notes: entry.notes, dueDate: entry.dueDate }] as const)
+			: (['leader-notes', { personnelIds, text: entry.text }] as const);
 	const url = `/org/${orgId}/api/personnel/${path}/batch`;
 	let response: Response;
 	try {
@@ -51,7 +47,8 @@ export async function saveRosterEntryBatch(
 		});
 		if (!response.ok) throw await buildRequestError(response, 'POST', url);
 	} catch (caught) {
-		throw new Error(rejectedRequestMessage(caught, fallback), { cause: caught });
+		// A lost reply or a server error leaves it unknown whether the one insert committed, so say that.
+		throw new Error(rejectedRequestMessage(caught, BATCH_UNCONFIRMED), { cause: caught });
 	}
 	const result: unknown = await response.json().catch(() => null);
 	const { writtenIds, unavailableIds } = (result ?? {}) as Partial<RosterEntryBatchResult>;

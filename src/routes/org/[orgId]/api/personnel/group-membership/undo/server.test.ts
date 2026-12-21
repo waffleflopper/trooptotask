@@ -149,7 +149,7 @@ describe('POST /api/personnel/group-membership/undo', () => {
 			{ moves: [] },
 			{ moves: [put('not-a-uuid', bravo, alpha)] },
 			{ moves: [put(able, bravo, alpha), put(able, bravo, charlie)] },
-			{ moves: Array.from({ length: 501 }, () => put(able, bravo, alpha)) },
+			{ moves: Array.from({ length: 1001 }, () => put(able, bravo, alpha)) },
 			{ moves: [{ personnelId: able, fromGroupId: bravo }] },
 			{ moves: [{ ...put(able, bravo, alpha), extra: true }] },
 			{}

@@ -202,7 +202,7 @@ describe('POST /api/personnel/field-batch', () => {
 			{ personnelIds: [able], field: 'mos' },
 			{ personnelIds: [], field: 'mos', value: '68X' },
 			{ personnelIds: ['not-a-uuid'], field: 'mos', value: '68X' },
-			{ personnelIds: Array.from({ length: 501 }, () => able), field: 'mos', value: '68X' }
+			{ personnelIds: Array.from({ length: 1001 }, () => able), field: 'mos', value: '68X' }
 		]) {
 			await expect(setField(ctx, input)).rejects.toMatchObject({ status: 400 });
 		}

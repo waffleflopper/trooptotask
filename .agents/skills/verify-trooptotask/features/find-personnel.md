@@ -413,23 +413,40 @@ scoped actors retain their baseline grants.
     the fifth in shown order are selected. Run `clean-seeds` afterward.
     - Placement: the bar is in the roster's flow and sticky 20px above the window's bottom. On a roster long enough to scroll (`$V seed bulk-501`) at
       1440x900 the table scrolls in its own box and the bar (714 wide, top 828) sits under the `N of M shown` footer,
-      covering no row. When the roster's own width is under 48rem (900 and 390) the actions show as 38-wide icons with
-      no gap between them, their names kept for assistive technology. At 390 the bar is 366 wide (x 12 to 378),
-      `Clear selection` ends at 370 inside it, also when the label wraps to `3 selected` over `2 hidden`. A longer
-      count wraps instead of pushing the actions out: set the label's text to `1000 selected` and the hidden count to
-      `999 hidden` in the page, and the label stacks on three lines inside the 52-tall bar while `Clear selection` still
-      ends at 369. In all these cases the bar's `scrollWidth` equals its `clientWidth`, and the page's `scrollWidth`
+      covering no row. When the roster's own width is under 60rem (900 and 390) the bar is the two-line phone bar below. At 390
+      the bar is 366 wide (x 12 to 378), `Clear selection` ends at 373 inside it, also when the label wraps to `3 selected`
+      over `2 hidden`. A longer count wraps instead of pushing the actions out. In all these cases the bar's `scrollWidth`
+      equals its `clientWidth`, and the page's `scrollWidth`
       equals the viewport. At 390 dark the bar keeps its chrome border and reads clearly.
+    - Phone bar: under 60rem of roster width the bar is two lines. The first holds `N selected` (with `N hidden` under it), `Select all <M>`
+      while matching People are unselected, and `Clear selection`. The second holds `Follow-up`, `Note`, `Field` and `Move` with
+      their names under the icons, and a labelled `More` menu with `Export` and `Archive…`. At 390 and 360 it is 98 tall, no
+      label is clipped and it ends above the tab bar. Each button keeps its full accessible name (`Follow-up for each`, `Add note`).
+    - Select everyone: with `$V seed bulk-501` (504 People) the header box is named `Select everyone on this page` and
+      selects the 100 on the page, so the bar reads `100 selected` beside `Select all 504`. Choose it: `504 selected`, the
+      button leaves, and the same holds in A-Z and Group view, collapsed Groups and other pages included. A search or filter
+      narrows what `Select all` counts. `Archive…` then asks `Archive 504 personnel? …`. For these 504 every bulk action is one request
+      (`group-membership`, `leader-notes/batch`, `follow-ups/batch`, `archive-batch`, `field-batch`) and the server accepts up
+      to 1000 People. A move and a field change are each one database statement (`move_personnel_to_groups`,
+      `set_personnel_field`) with the ids in the request body, so each request saves for everyone it can change or for no one.
+      Moving 504 to Bravo sends one `group-membership` request and its Undo one
+      `group-membership/undo`. Archiving 504 and choosing `Undo` sends one `archive-batch` and one `archive-batch/undo`.
+      Over 1000 a move, note, follow-up or archive fails before anything is written. `Set field…` sends batches of 1000
+      instead, so a later batch can fail after an earlier one saved. If a move's reply never arrives the page refreshes the roster
+      and the toast says `We couldn't confirm the move`; repeating it counts only People who were not already moved, and
+      Undo covers exactly those. A field change whose reply is lost says `N could not be confirmed`, never a count of saved
+      and unsaved People. In the phone bar `Clear selection` comes before the action buttons in Tab
+      order, and in the wide bar it comes after them (only one `Clear selection` shows at a time).
     - Search: with five selected, search `Baker`: the bar reads `5 selected · 4 hidden by search`, and `Archive…` asks
       `Archive 5 personnel? …` with `This includes 4 people your search hides.` Actions apply to every selected Person.
-      At 390 the hidden count sits on its own line under the selected count (`75 selected` over `74 hidden`, a 351-wide
-      bar 52 tall) and every action, through `Clear selection`, stays inside the bar with `scrollWidth` 390.
+      At 390 the hidden count sits on its own line under the selected count (`75 selected` over `74 hidden`,
+      in the two-line phone bar) and every action, through `Clear selection`, stays inside the bar with `scrollWidth` 390.
     - Filter: as `orgOwner`, select all three, then click the `2 present` entry in the headcount strip (`?show=present`,
       selection kept): the bar reads `3 selected · 1 hidden by filter` and `Archive…` asks `Archive 3 personnel? …` with
       `This includes 1 person your filter hides.` Search `Able` as well and the bar reads
       `3 selected · 2 hidden by search and filter` with `This includes 2 people your search and filter hide.`; clear
-      both and the hidden count leaves the bar. At 390 the filter case reads `3 selected` over `1 hidden` (344 wide, 52
-      tall, `by filter` kept for assistive technology) with `scrollWidth` 390.
+      both and the hidden count leaves the bar. At 390 the filter case reads `3 selected` over `1 hidden`
+      (`by filter` kept for assistive technology) with `scrollWidth` 390.
     - Follow-up for each: with all three selected, `Follow-up for each` opens `Add to log for 3 people` above the bar,
       headed `3 PEOPLE` on `Follow-up`, with no `ALREADY OPEN` line. Title `Turn in CIF hand receipt`, choose
       `Fri 30 Oct` and press Control+Enter: one `POST .../api/personnel/follow-ups/batch` (200) and one
@@ -457,7 +474,7 @@ scoped actors retain their baseline grants.
       closes an untouched dialog without a request. At 390 the dialog stays inside the viewport and the review list scrolls in
       its own box. A refused or lost Person keeps the dialog open on `Result` with `Updated`, `No access` or
       `No longer available` beside each name, and selected People the actor cannot edit are counted on the first step
-      and left out. More than 500 People go out in batches of 500, and each confirmed batch reaches the roster even if
+      and left out. More than 1000 People go out in batches of 1000, and each confirmed batch reaches the roster even if
       a later one fails (unit-tested). Scope: from a `personnelScopedOperate` page, a `field-batch` POST naming
       personA, personB and personUnassigned with `clinicRole` returns 200 with `updatedIds` [personA] and
       `unavailableIds` [personB, personUnassigned], because the Alpha-only read cannot see them; only Able's row

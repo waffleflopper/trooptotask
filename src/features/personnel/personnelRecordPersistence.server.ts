@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '$lib/server/database';
 import { fail } from '$lib/errors';
 import type { GroupCoverage } from '$lib/access/memberAccessShape';
-import { selectAllSupabaseRows } from '$lib/server/supabasePagination.server';
+import { chunkIdsForInFilter, selectAllSupabaseRows } from '$lib/server/supabasePagination.server';
 import type { PersonnelLifecycleReference, PersonnelRecordPersistence } from './contracts';
 import {
 	PERSONNEL_FIELDS,
@@ -37,21 +37,30 @@ export function createSupabasePersonnelRecordPersistence(
 		if (error) throw new Error(error.message);
 		return data;
 	}
+	// The database call carries ids in its address, so a long list goes in groups and the answers are merged.
+	// Each group's rows come back ordered by id, so the merge orders them by id again.
 	async function list(select: string, options: { ids?: string[]; prefix?: string; active?: boolean } = {}) {
 		if (groupIds?.length === 0 || options.ids?.length === 0) return [];
-		const result = await selectAllSupabaseRows<Record<string, unknown>>(async (from, to) => {
-			let query = read(select);
-			if (options.ids) query = query.in('id', [...new Set(options.ids)]);
-			if (options.prefix !== undefined) query = query.ilike('slug', `${options.prefix}%`);
-			if (options.active) query = query.is('archived_at', null);
-			const { data, error } = await query
-				.order('id', { ascending: true })
-				.range(from, to)
-				.returns<Record<string, unknown>[]>();
-			return { data, error };
-		});
-		if (result.error) throw new Error((result.error as { message: string }).message);
-		return result.data ?? [];
+		const readRows = async (ids?: string[]) => {
+			const result = await selectAllSupabaseRows<Record<string, unknown>>(async (from, to) => {
+				let query = read(select);
+				if (ids) query = query.in('id', ids);
+				if (options.prefix !== undefined) query = query.ilike('slug', `${options.prefix}%`);
+				if (options.active) query = query.is('archived_at', null);
+				const { data, error } = await query
+					.order('id', { ascending: true })
+					.range(from, to)
+					.returns<Record<string, unknown>[]>();
+				return { data, error };
+			});
+			if (result.error) throw new Error((result.error as { message: string }).message);
+			return result.data ?? [];
+		};
+		if (!options.ids) return readRows();
+		const chunks = chunkIdsForInFilter(options.ids);
+		const rows: Record<string, unknown>[] = [];
+		for (const chunk of chunks) rows.push(...(await readRows(chunk)));
+		return chunks.length > 1 ? rows.sort((a, b) => (String(a.id) < String(b.id) ? -1 : 1)) : rows;
 	}
 	return {
 		async findBySlug(slug) {
@@ -145,38 +154,30 @@ export function createSupabasePersonnelRecordPersistence(
 			if (error) throwPersonnelMutationError(error);
 			return toPersonnel(data);
 		},
-		async moveToGroup(ids, groupId, from) {
-			if (ids.length === 0) return [];
-			const move = client
-				.from('personnel')
-				.update({ group_id: groupId })
-				.eq('organization_id', orgId)
-				.in('id', [...new Set(ids)])
-				.is('archived_at', null);
-			const { data, error } = await (
-				from === undefined
-					? move
-					: from.groupId === null
-						? move.is('group_id', null)
-						: move.eq('group_id', from.groupId)
-			)
-				.select('id')
-				.returns<{ id: string }[]>();
+		// Each runs as one database statement with the ids in the request body, so it saves for everyone or no one.
+		async moveToGroup(moves) {
+			if (moves.length === 0) return [];
+			const { data, error } = await client.rpc('move_personnel_to_groups', {
+				p_organization_id: orgId,
+				p_personnel_ids: moves.map((move) => move.id),
+				// A list holds `null` for Unassigned, which the generated type for a uuid[] has no room for.
+				p_from_group_ids: moves.map((move) => move.fromGroupId) as string[],
+				p_to_group_ids: moves.map((move) => move.toGroupId) as string[]
+			});
 			if (error) throwPersonnelMutationError(error);
-			return (data ?? []).map((row) => row.id);
+			return data;
 		},
 		async setEditableField(ids, change) {
-			if (ids.length === 0) return [];
-			const { data, error } = await client
-				.from('personnel')
-				.update(personnelEditableRow({ [change.field]: change.value }))
-				.eq('organization_id', orgId)
-				.in('id', [...new Set(ids)])
-				.is('archived_at', null)
-				.select('id')
-				.returns<{ id: string }[]>();
+			const distinct = [...new Set(ids)];
+			if (distinct.length === 0) return [];
+			const { data, error } = await client.rpc('set_personnel_field', {
+				p_organization_id: orgId,
+				p_personnel_ids: distinct,
+				p_field: change.field === 'clinicRole' ? 'clinic_role' : change.field,
+				p_value: change.value
+			});
 			if (error) throwPersonnelMutationError(error);
-			return (data ?? []).map((row) => row.id);
+			return data;
 		},
 		async delete(id) {
 			const { error } = await client.from('personnel').delete().eq('organization_id', orgId).eq('id', id);

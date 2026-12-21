@@ -146,19 +146,17 @@ export function createInMemoryPersonnelRecordPersistence(
 		async updateDates(id, patch) {
 			return toPersonnel(await store.update('personnel', orgId, id, patch));
 		},
-		async moveToGroup(ids, groupId, from) {
-			const rows = await store.findMany<{ id: string }>(
-				'personnel',
-				orgId,
-				from && from.groupId !== null ? { group_id: from.groupId } : undefined,
-				{
-					select: 'id',
-					inFilters: { id: [...new Set(ids)] },
-					isNull: { archived_at: true, ...(from?.groupId === null ? { group_id: true } : {}) }
-				}
-			);
-			for (const row of rows) await store.update('personnel', orgId, row.id, { group_id: groupId });
-			return rows.map((row) => row.id);
+		async moveToGroup(moves) {
+			const rows = await store.findMany<{ id: string; group_id?: string | null }>('personnel', orgId, undefined, {
+				select: 'id, group_id',
+				inFilters: { id: moves.map((move) => move.id) },
+				isNull: { archived_at: true }
+			});
+			const move = new Map(moves.map((entry) => [entry.id, entry]));
+			const moving = rows.filter((row) => (row.group_id ?? null) === (move.get(row.id)?.fromGroupId ?? null));
+			for (const row of moving)
+				await store.update('personnel', orgId, row.id, { group_id: move.get(row.id)?.toGroupId });
+			return moving.map((row) => row.id);
 		},
 		async setEditableField(ids, change) {
 			const rows = await store.findMany<{ id: string }>('personnel', orgId, undefined, {

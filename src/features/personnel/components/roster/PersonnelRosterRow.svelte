@@ -139,7 +139,7 @@
 							<a
 								href={controls.recordHref(person)}
 								tabindex="-1"
-								class="truncate font-semibold text-foreground hover:underline"
+								class="truncate font-semibold text-foreground hover:underline pointer-coarse:py-3"
 								data-sveltekit-preload-data="tap"
 							>
 								<span class="@3xl/data-table:hidden">{person.rank}</span>

@@ -71,6 +71,7 @@
 					description: 'Something that needs doing, with a due date',
 					icon: 'square-check',
 					href: `${basePath}/log?add=follow-up`,
+					keepScroll: true,
 					allowed: canAddReadableRecords
 				},
 				{
@@ -79,6 +80,7 @@
 					description: 'An observation. No action needed.',
 					icon: 'notebook-pen',
 					href: `${basePath}/log?add=note`,
+					keepScroll: true,
 					allowed: canAddReadableRecords
 				},
 				{
@@ -87,6 +89,7 @@
 					description: 'DA 4856 PDF with the date conducted',
 					icon: 'file-text',
 					href: `${basePath}/files?add=counseling`,
+					keepScroll: true,
 					allowed: canAddReadableRecords
 				},
 				{
@@ -95,6 +98,7 @@
 					description: 'Certificate, form, or photo',
 					icon: 'upload',
 					href: `${basePath}/files?add=document`,
+					keepScroll: true,
 					allowed: canAddReadableRecords
 				},
 				{
@@ -103,6 +107,7 @@
 					description: 'Log a completed course or validation',
 					icon: 'circle-check',
 					href: `${basePath}/readiness?add=training`,
+					keepScroll: true,
 					allowed: canRecordTraining
 				}
 			] as const

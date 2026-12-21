@@ -52,7 +52,7 @@
 
 	$effect(() => {
 		void kind;
-		void tick().then(() => (kind === 'follow-up' ? titleField : noteField)?.focus());
+		void tick().then(() => (kind === 'follow-up' ? titleField : noteField)?.focus({ preventScroll: true }));
 	});
 
 	guardUnsavedWork(
@@ -94,7 +94,7 @@
 	function keepEditing(): void {
 		confirmingDiscard = false;
 		afterDiscard = undefined;
-		void tick().then(() => (kind === 'follow-up' ? titleField : noteField)?.focus());
+		void tick().then(() => (kind === 'follow-up' ? titleField : noteField)?.focus({ preventScroll: true }));
 	}
 
 	function discard(): void {
@@ -131,7 +131,7 @@
 		}
 		if (failure) {
 			await tick();
-			(kind === 'follow-up' ? titleField : noteField)?.focus();
+			(kind === 'follow-up' ? titleField : noteField)?.focus({ preventScroll: true });
 		}
 	}
 

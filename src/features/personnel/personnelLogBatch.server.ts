@@ -6,7 +6,7 @@ import { fail } from '$lib/errors';
 import { issueMessage, uuidSchema } from '$lib/utils/inputSchemas';
 import type { PersonnelArtifactWritePort, PersonnelRecordPersistence } from './contracts';
 
-export const PERSONNEL_LOG_BATCH_LIMIT = 500;
+export const PERSONNEL_LOG_BATCH_LIMIT = 1000;
 
 export interface PersonnelLogBatchContext {
 	auth: OrganizationAccessGrant;

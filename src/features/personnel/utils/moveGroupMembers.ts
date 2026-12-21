@@ -1,5 +1,19 @@
-import { buildRequestError, rejectedRequestMessage } from '$lib/stores/core';
+import { buildRequestError, classifyWrite, rejectedRequestMessage } from '$lib/stores/core';
 import { GROUP_CHANGE_UNCONFIRMED_MESSAGE } from '../contracts';
+
+/** The request may have reached the database: the reply was lost, unreadable or a server failure. */
+export class GroupChangeUnconfirmedError extends Error {
+	constructor(message = GROUP_CHANGE_UNCONFIRMED_MESSAGE) {
+		super(message);
+	}
+}
+
+async function failureOf(response: Response, resource: string): Promise<Error> {
+	const failure = await buildRequestError(response, 'POST', resource);
+	return classifyWrite(failure) === 'not-saved'
+		? new Error(rejectedRequestMessage(failure, GROUP_CHANGE_UNCONFIRMED_MESSAGE))
+		: new GroupChangeUnconfirmedError();
+}
 
 export interface GroupMembershipChange {
 	groupId: string | null;
@@ -21,12 +35,9 @@ export async function moveGroupMembers(
 			body: JSON.stringify({ personnelIds, groupId })
 		});
 	} catch {
-		throw new Error(GROUP_CHANGE_UNCONFIRMED_MESSAGE);
+		throw new GroupChangeUnconfirmedError();
 	}
-	if (!response.ok) {
-		const failure = await buildRequestError(response, 'POST', 'personnel/group-membership');
-		throw new Error(rejectedRequestMessage(failure, GROUP_CHANGE_UNCONFIRMED_MESSAGE));
-	}
+	if (!response.ok) throw await failureOf(response, 'personnel/group-membership');
 	const result: unknown = await response.json().catch(() => null);
 	const { movedIds, unavailableIds, previousGroupIds } = (result ?? {}) as {
 		movedIds?: unknown;
@@ -36,14 +47,14 @@ export async function moveGroupMembers(
 	const requested = new Set(personnelIds);
 	const isIdList = (ids: unknown): ids is string[] =>
 		Array.isArray(ids) && ids.every((id) => typeof id === 'string' && requested.has(id));
-	if (!isIdList(movedIds) || !isIdList(unavailableIds)) throw new Error(GROUP_CHANGE_UNCONFIRMED_MESSAGE);
+	if (!isIdList(movedIds) || !isIdList(unavailableIds)) throw new GroupChangeUnconfirmedError();
 	const moved = new Set(movedIds);
 	const previous =
 		previousGroupIds !== null && typeof previousGroupIds === 'object' && !Array.isArray(previousGroupIds)
 			? Object.entries(previousGroupIds)
 			: null;
 	if (!previous?.every(([id, from]) => moved.has(id) && (from === null || typeof from === 'string')))
-		throw new Error(GROUP_CHANGE_UNCONFIRMED_MESSAGE);
+		throw new GroupChangeUnconfirmedError();
 	return { groupId, movedIds, unavailableIds, previousGroupIds: new Map(previous as [string, string | null][]) };
 }
 
@@ -67,17 +78,14 @@ export async function undoGroupMoves(orgId: string, moves: readonly GroupMoveUnd
 			body: JSON.stringify({ moves })
 		});
 	} catch {
-		throw new Error(GROUP_CHANGE_UNCONFIRMED_MESSAGE);
+		throw new GroupChangeUnconfirmedError();
 	}
-	if (!response.ok) {
-		const failure = await buildRequestError(response, 'POST', 'personnel/group-membership/undo');
-		throw new Error(rejectedRequestMessage(failure, GROUP_CHANGE_UNCONFIRMED_MESSAGE));
-	}
+	if (!response.ok) throw await failureOf(response, 'personnel/group-membership/undo');
 	const result: unknown = await response.json().catch(() => null);
 	const { restoredIds, changedIds } = (result ?? {}) as Partial<GroupMoveUndone>;
 	const requested = new Set(moves.map((move) => move.personnelId));
 	const isIdList = (ids: unknown): ids is string[] =>
 		Array.isArray(ids) && ids.every((id) => typeof id === 'string' && requested.has(id));
-	if (!isIdList(restoredIds) || !isIdList(changedIds)) throw new Error(GROUP_CHANGE_UNCONFIRMED_MESSAGE);
+	if (!isIdList(restoredIds) || !isIdList(changedIds)) throw new GroupChangeUnconfirmedError();
 	return { restoredIds, changedIds };
 }

@@ -156,7 +156,7 @@
 				{#if unassigned && ctx.canManageGroups}
 					<button
 						type="button"
-						class="rounded-xs underline underline-offset-2 hover:text-accent-text focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+						class="relative rounded-xs underline underline-offset-2 hover:text-accent-text focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:after:absolute pointer-coarse:after:-inset-x-2 pointer-coarse:after:-inset-y-3.5"
 						onclick={() => ctx.openGroupEditor(null)}>Assign a Group</button
 					>
 				{:else if summary.kind === 'pending'}

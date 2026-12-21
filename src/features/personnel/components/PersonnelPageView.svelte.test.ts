@@ -463,6 +463,23 @@ describe('PersonnelPageView', () => {
 
 		beforeEach(() => personnelStore.load([personnel[0], young(), adams()], 'org-1'));
 
+		it('picks the page with the header box, then everyone the search matches with Select all', async () => {
+			const everyone = Array.from({ length: 130 }, (_, index) => makePerson(index + 10));
+			personnelStore.load(everyone, 'org-1');
+			render(PersonnelPageView, { props: { ctx: bulkCtx() } });
+
+			await fireEvent.click(checkbox('Select everyone on this page'));
+			expect(bulkBar().getByText('100 selected')).toBeTruthy();
+
+			await fireEvent.click(bulkBar().getByRole('button', { name: 'Select all 130' }));
+			expect(bulkBar().getByText('130 selected')).toBeTruthy();
+			expect(bulkBar().queryByRole('button', { name: /Select all/ })).toBeNull();
+
+			await fireEvent.click(archiveButton());
+			const dialog = await screen.findByRole('alertdialog');
+			expect(within(dialog).getByText(/^Archive 130 personnel\?/)).toBeTruthy();
+		});
+
 		it('adds one follow-up for each selected Person in one request and refreshes only their signals', async () => {
 			const fetchMock = vi
 				.fn()
@@ -528,6 +545,90 @@ describe('PersonnelPageView', () => {
 			expect(refresh).toHaveBeenCalledExactlyOnceWith(['person-1', 'person-2']);
 		});
 
+		describe('a move whose reply never arrives', () => {
+			const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+			const moveSelected = async (names: string[]) => {
+				await selectBulkPersonnel(names);
+				await fireEvent.keyDown(bulkBar().getByRole('button', { name: 'Move to Group' }), { key: 'Enter' });
+				await fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Bravo' }));
+			};
+
+			it('reads the roster back, says it could not confirm and offers no Undo; a repeat then counts only who it moved', async () => {
+				const fetchMock = vi
+					.fn()
+					.mockRejectedValueOnce(new TypeError('fetch failed'))
+					.mockResolvedValueOnce(
+						Response.json({
+							movedIds: ['person-1', 'person-2'],
+							unavailableIds: [],
+							previousGroupIds: { 'person-2': 'group-1' }
+						})
+					);
+				vi.stubGlobal('fetch', fetchMock);
+				render(PersonnelPageView, { props: { ctx: bulkCtx() } });
+
+				await moveSelected(['Select SGT Smith, Jane', 'Select SGT Young, Test']);
+
+				await settle();
+				expect(toastErrorMock).toHaveBeenCalledTimes(1);
+				expect(invalidateMock).toHaveBeenCalledExactlyOnceWith('app:personnel-data');
+				expect(toastErrorMock.mock.calls[0][0]).toBe("We couldn't confirm the move");
+				expect(toastSuccessMock).not.toHaveBeenCalled();
+
+				await fireEvent.keyDown(bulkBar().getByRole('button', { name: 'Move to Group' }), { key: 'Enter' });
+				await fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Bravo' }));
+
+				await settle();
+				expect(toastSuccessMock).toHaveBeenCalledTimes(1);
+				expect(toastSuccessMock.mock.calls[0][0]).toBe('Moved 1 person to Bravo · 1 already there');
+				const undo = JSON.parse(
+					await new Promise<string>((resolve) => {
+						fetchMock.mockImplementationOnce(async (_url: string, init: RequestInit) => {
+							resolve(String(init.body));
+							return Response.json({ restoredIds: ['person-2'], changedIds: [] });
+						});
+						toastSuccessMock.mock.calls[0][1].action.onClick();
+					})
+				);
+				expect(undo.moves.map((move: { personnelId: string }) => move.personnelId)).toEqual(['person-2']);
+			});
+
+			it('only says nothing needed to move when the lost reply had saved everyone', async () => {
+				vi.stubGlobal(
+					'fetch',
+					vi
+						.fn()
+						.mockResolvedValueOnce(Response.json({ message: 'Server error' }, { status: 500 }))
+						.mockResolvedValueOnce(
+							Response.json({ movedIds: ['person-1', 'person-2'], unavailableIds: [], previousGroupIds: {} })
+						)
+				);
+				render(PersonnelPageView, { props: { ctx: bulkCtx() } });
+
+				await moveSelected(['Select SGT Smith, Jane', 'Select SGT Young, Test']);
+				await settle();
+				expect(invalidateMock).toHaveBeenCalledOnce();
+				await fireEvent.keyDown(bulkBar().getByRole('button', { name: 'Move to Group' }), { key: 'Enter' });
+				await fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Bravo' }));
+
+				await settle();
+				expect(toastSuccessMock).toHaveBeenCalledTimes(1);
+				expect(toastSuccessMock.mock.calls[0][0]).toBe('2 people already in Bravo');
+				expect(toastSuccessMock.mock.calls[0][1].action).toBeUndefined();
+			});
+
+			it('does not reread the roster when the server refused the move, and says why', async () => {
+				vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ message: 'Not allowed' }, { status: 403 })));
+				render(PersonnelPageView, { props: { ctx: bulkCtx() } });
+
+				await moveSelected(['Select SGT Smith, Jane']);
+
+				await settle();
+				expect(toastErrorMock.mock.calls[0][0]).toBe('Not allowed');
+				expect(invalidateMock).not.toHaveBeenCalled();
+			});
+		});
+
 		describe('Undo after Move to Group', () => {
 			const moveToBravo = async (names: string[]) => {
 				await selectBulkPersonnel(names);
@@ -554,6 +655,7 @@ describe('PersonnelPageView', () => {
 				render(PersonnelPageView, { props: { ctx } });
 
 				await moveToBravo(['Select SGT Smith, Jane', 'Select SGT Young, Test', 'Select SGT Adams, Test']);
+				expect(toastSuccessMock.mock.calls[0][0]).toBe('Moved 2 people to Bravo · 1 already there');
 				expect(undoOffered().duration).toBe(10_000);
 				undoOffered().action?.onClick();
 
@@ -894,5 +996,72 @@ describe('Set field dialog, leaving it', () => {
 		expect(onclose).not.toHaveBeenCalled();
 		await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 		expect(onclose).toHaveBeenCalledOnce();
+	});
+
+	it('keeps people already known not to be updated in the total when a later request has no reply', async () => {
+		render(PersonnelFieldDialog, {
+			props: {
+				people: [makePerson(1), makePerson(2), makePerson(3), makePerson(4)],
+				notEditable: 0,
+				rankCodes: ['SGT'],
+				onsave: vi.fn().mockResolvedValue({
+					answered: {
+						field: 'mos',
+						value: '68X',
+						updatedIds: ['person-1'],
+						refusedIds: ['person-2'],
+						unavailableIds: ['person-3']
+					},
+					interrupted: {
+						outcome: 'unconfirmed',
+						failedIds: ['person-4'],
+						unsentIds: [],
+						message: "We couldn't confirm the change. Reload to see what saved."
+					}
+				}),
+				ondone: vi.fn(),
+				onclose: vi.fn()
+			}
+		});
+		await fireEvent.change(screen.getByLabelText('Field'), { target: { value: 'mos' } });
+		await fireEvent.input(screen.getByLabelText('New MOS'), { target: { value: '68X' } });
+		await fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
+		await fireEvent.click(screen.getByRole('button', { name: /^Save/ }));
+
+		const status = await screen.findByRole('status');
+		expect(status.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+			'1 person updated. 2 people not updated. 1 person could not be confirmed.'
+		);
+	});
+
+	it('states only what could not be confirmed when a request has no reply, never a saved or unsaved total', async () => {
+		render(PersonnelFieldDialog, {
+			props: {
+				people: [makePerson(1), makePerson(2), makePerson(3)],
+				notEditable: 0,
+				rankCodes: ['SGT'],
+				onsave: vi.fn().mockResolvedValue({
+					answered: { field: 'mos', value: '68W', updatedIds: [], refusedIds: [], unavailableIds: [] },
+					interrupted: {
+						outcome: 'unconfirmed',
+						failedIds: ['person-1', 'person-2', 'person-3'],
+						unsentIds: [],
+						message: "We couldn't confirm the change. Reload to see what saved."
+					}
+				}),
+				ondone: vi.fn(),
+				onclose: vi.fn()
+			}
+		});
+		await fireEvent.change(screen.getByLabelText('Field'), { target: { value: 'mos' } });
+		await fireEvent.input(screen.getByLabelText('New MOS'), { target: { value: '68X' } });
+		await fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
+		await fireEvent.click(screen.getByRole('button', { name: /^Save/ }));
+
+		const status = await screen.findByRole('status');
+		expect(status.textContent?.replace(/\s+/g, ' ').trim()).toBe('3 people could not be confirmed.');
+		expect(screen.queryByText(/updated/)).toBeNull();
+		expect(screen.getAllByText('Not confirmed')).toHaveLength(3);
+		expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy();
 	});
 });

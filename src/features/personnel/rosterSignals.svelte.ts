@@ -3,7 +3,7 @@ import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { invalidate } from '$app/navigation';
 import { isTimeZone, localDateIn } from '$lib/utils/dates';
 import { rememberViewerTimeZone } from '$lib/utils/viewerTimeZone';
-import { settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
+import { isUnsavedId, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 import {
 	NO_SIGNAL_ACCESS,
 	PERSONNEL_SIGNALS_DEPENDENCY,
@@ -170,7 +170,7 @@ export class RosterSignals {
 	}
 
 	async refresh(personnelIds: readonly string[]): Promise<void> {
-		const ids = [...new Set(personnelIds)];
+		const ids = [...new Set(personnelIds)].filter((id) => !isUnsavedId(id));
 		if (ids.length === 0 || this.status === 'failed') return;
 		if (ids.length > ROSTER_SIGNAL_BATCH_LIMIT) return this.reload();
 		const orgId = this.#orgId;

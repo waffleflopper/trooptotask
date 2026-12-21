@@ -37,6 +37,13 @@ export class RosterSelection {
 		for (const id of ids) this.#write(id, selected);
 	}
 
+	/** Selects exactly these people, dropping anyone selected who is not in the list. */
+	only(ids: readonly string[]): void {
+		this.#ids.clear();
+		this.#anchor = null;
+		for (const id of ids) this.#ids.add(id);
+	}
+
 	remove(ids: Iterable<string>): void {
 		for (const id of ids) this.#ids.delete(id);
 	}

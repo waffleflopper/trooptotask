@@ -93,7 +93,7 @@ for each item.
 
 Follow-up, Note, Counseling and Document appear in `Add to record` only for a member who may manage and read sensitive
 records, because Log and Files require that read. Training completion follows Training record completions. Export
-records appears only with Personnel export. `Add to record` items only navigate: Follow-up and Note open
+records appears only with Personnel export. `Add to record` items are links that only navigate, and an ordinary press leaves the page's scroll position as it is (Ctrl+click, and Ctrl or Cmd with Enter, open a new tab): Follow-up and Note open
 `/log?add=follow-up` and `/log?add=note`, which focus the quick-add title input and the note composer; Counseling and
 Document open Files, and Training completion opens Readiness. The roster's `Note` button and N key do not navigate: they
 open a popover composer that posts a follow-up or a leader note to the same collection endpoints from any member who may

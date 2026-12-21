@@ -120,7 +120,8 @@ export interface PersonnelEditableFields {
 export type PersonnelInsert = Pick<PersonnelEditableFields, 'rank' | 'lastName' | 'firstName' | 'clinicRole'> &
 	Partial<Pick<PersonnelEditableFields, 'mos' | 'ets' | 'deros' | 'groupId'>> & { slug: string };
 
-export const PERSONNEL_FIELD_BATCH_LIMIT = 500;
+export const PERSONNEL_FIELD_BATCH_LIMIT = 1000;
+export const PERSONNEL_ARCHIVE_BATCH_LIMIT = 1000;
 
 export type PersonnelFieldChange =
 	| { field: 'rank'; value: string }
@@ -136,6 +137,13 @@ export interface PersonnelFieldBulkResult {
 	updatedIds: string[];
 	refusedIds: string[];
 	unavailableIds: string[];
+}
+
+export interface PersonnelGroupMove {
+	id: string;
+	/** The Group the Person is expected to be in now. `null` is Unassigned. */
+	fromGroupId: string | null;
+	toGroupId: string | null;
 }
 
 export interface PersonnelRecordPersistence {
@@ -157,7 +165,8 @@ export interface PersonnelRecordPersistence {
 		options?: { onlyActive: true }
 	): Promise<Personnel | null>;
 	updateDates(id: string, patch: { ets?: string; deros?: string }): Promise<Personnel>;
-	moveToGroup(ids: readonly string[], groupId: string | null, from?: { groupId: string | null }): Promise<string[]>;
+	/** Moves everyone or no one. Answers the ids moved: active People still in the Group they were expected to be in. */
+	moveToGroup(moves: readonly PersonnelGroupMove[]): Promise<string[]>;
 	setEditableField(ids: readonly string[], change: PersonnelFieldChange): Promise<string[]>;
 	delete(id: string): Promise<void>;
 }

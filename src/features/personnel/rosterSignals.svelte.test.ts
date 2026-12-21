@@ -64,6 +64,19 @@ describe('RosterSignals', () => {
 		expect(today(signals, 'a')).toEqual({ kind: 'known', value: { kind: 'present' } });
 	});
 
+	it('never asks the server about a person who has not been saved yet', async () => {
+		const { signals, readPeople, replies } = setup();
+		signals.observe('org-1', AS_OF, Promise.resolve(read([core('a', 'present')])));
+		await settle();
+
+		signals.ensure(['a', 'b', 'temp-3f6d1c52-8a8e-4a0c-9d57-0a1f1f5e2f11']);
+		replies[0].resolve(read([core('b', 'present')]));
+		await settle();
+		await signals.refresh(['temp-3f6d1c52-8a8e-4a0c-9d57-0a1f1f5e2f11']);
+
+		expect(readPeople).toHaveBeenCalledExactlyOnceWith('org-1', ['b']);
+	});
+
 	it('drops a lane for an Organization the page has left', async () => {
 		const { signals } = setup();
 		const left = Promise.withResolvers<RosterSignalRead>();

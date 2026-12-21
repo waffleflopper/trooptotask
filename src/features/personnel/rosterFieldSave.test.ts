@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { endOrganizationLifetime } from '$lib/stores/core';
 import { settles } from '$lib/test-support/settles';
-import type { PersonnelFieldBulkResult } from './contracts';
+import { PERSONNEL_FIELD_BATCH_LIMIT, type PersonnelFieldBulkResult } from './contracts';
 import type { Personnel } from './personnel.types';
 import { saveRosterField, type RosterFieldSaveDeps } from './rosterFieldSave';
 import { personnelStore } from './stores/personnel.svelte';
@@ -70,8 +70,8 @@ describe('saveRosterField', () => {
 	});
 	const idsOf = (people: Personnel[]) => people.map((item) => item.id);
 
-	it('saves more than 500 People in batches and keeps the confirmed batch when a later reply is lost', async () => {
-		const many = Array.from({ length: 501 }, (_, index) => person(`p${index}`, 'SGT'));
+	it('saves more People than one request takes in batches and keeps the confirmed batch when a later reply is lost', async () => {
+		const many = Array.from({ length: PERSONNEL_FIELD_BATCH_LIMIT + 1 }, (_, index) => person(`p${index}`, 'SGT'));
 		personnelStore.load(many, 'org-1');
 		const save = vi
 			.fn<NonNullable<RosterFieldSaveDeps['save']>>()
@@ -85,20 +85,20 @@ describe('saveRosterField', () => {
 			answered: {
 				field: 'rank',
 				value: 'SSG',
-				updatedIds: idsOf(many.slice(0, 500)),
+				updatedIds: idsOf(many.slice(0, PERSONNEL_FIELD_BATCH_LIMIT)),
 				refusedIds: [],
 				unavailableIds: []
 			},
 			interrupted: {
 				outcome: 'unconfirmed',
-				failedIds: ['p500'],
+				failedIds: [`p${PERSONNEL_FIELD_BATCH_LIMIT}`],
 				unsentIds: [],
 				message: "We couldn't confirm the change. Reload to see what saved."
 			}
 		});
-		expect(save.mock.calls.map(([, ids]) => ids.length)).toEqual([500, 1]);
-		expect(personnelStore.items.filter((item) => item.rank === 'SSG')).toHaveLength(500);
-		expect(personnelStore.items.find((item) => item.id === 'p500')?.rank).toBe('SGT');
+		expect(save.mock.calls.map(([, ids]) => ids.length)).toEqual([PERSONNEL_FIELD_BATCH_LIMIT, 1]);
+		expect(personnelStore.items.filter((item) => item.rank === 'SSG')).toHaveLength(PERSONNEL_FIELD_BATCH_LIMIT);
+		expect(personnelStore.items.find((item) => item.id === `p${PERSONNEL_FIELD_BATCH_LIMIT}`)?.rank).toBe('SGT');
 		expect(refreshSignals).toHaveBeenCalledOnce();
 	});
 

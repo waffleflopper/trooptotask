@@ -2,7 +2,7 @@ import type { PoolRules } from './roster/rosterTypes';
 import type { Database, SupabaseClient } from '$lib/server/database';
 import { z } from 'zod';
 import { fail } from '$lib/errors';
-import { selectAllSupabaseRows } from '$lib/server/supabasePagination.server';
+import { chunkIdsForInFilter, selectAllSupabaseRows } from '$lib/server/supabasePagination.server';
 import type { CalendarCatalogPersistence, FederalHolidayDefault, StatusTypeUsage } from './contracts';
 import { lastDayOf } from './utils/da6View';
 import {
@@ -18,7 +18,6 @@ import {
 	type RosterFormRow,
 	SPECIAL_DAY_FIELDS,
 	STATUS_TYPE_FIELDS,
-	calendarIdChunks,
 	toAssignmentType,
 	toSpecialDay,
 	toStatusType,
@@ -241,7 +240,7 @@ export function createSupabaseCalendarCatalogPersistence(
 		},
 		async listAssignmentTypeTargets(ids) {
 			const rows: Array<{ id: string; assignTo: 'personnel' | 'group' }> = [];
-			for (const chunk of calendarIdChunks(ids)) {
+			for (const chunk of chunkIdsForInFilter(ids)) {
 				const result = await selectAllSupabaseRows<{ id: string; assign_to: string }>(async (from, to) => {
 					const { data, error } = await client
 						.from('assignment_types')

@@ -58,11 +58,30 @@ describe('saveRosterEntryBatch', () => {
 		expect(result).toEqual({ writtenIds: ['person-1', 'person-3'], unavailableIds: ['person-2'] });
 	});
 
-	it('says the entries may have been saved when the answer names People it was not asked about', async () => {
+	it('says the result could not be confirmed when the reply is lost or the server fails', async () => {
+		const lost = vi.fn<typeof fetch>().mockRejectedValue(new TypeError('Failed to fetch'));
+		const failed = fetchReturning(Response.json({ message: 'Database timed out' }, { status: 500 }));
+
+		for (const fetchFn of [lost, failed]) {
+			await expect(saveRosterEntryBatch(fetchFn, 'org-1', ids, { kind: 'note', text: 'Hi' })).rejects.toThrow(
+				"We couldn't confirm the entries were saved. Check a Log before trying again."
+			);
+		}
+	});
+
+	it('shows the reason when the server refused the entries, which saved nothing', async () => {
+		const fetchFn = fetchReturning(Response.json({ message: 'Choose at most 1000 People at a time' }, { status: 400 }));
+
+		await expect(saveRosterEntryBatch(fetchFn, 'org-1', ids, { kind: 'note', text: 'Hi' })).rejects.toThrow(
+			'Choose at most 1000 People at a time'
+		);
+	});
+
+	it('says the result could not be confirmed when the answer names People it was not asked about', async () => {
 		const fetchFn = fetchReturning(Response.json({ writtenIds: ['someone-else'], unavailableIds: [] }));
 
 		await expect(saveRosterEntryBatch(fetchFn, 'org-1', ids, { kind: 'note', text: 'Hi' })).rejects.toThrow(
-			'The entries may have been saved. Check a Log before trying again.'
+			"We couldn't confirm the entries were saved. Check a Log before trying again."
 		);
 	});
 });

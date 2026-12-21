@@ -66,6 +66,8 @@
 	let treeDirty = $state(false);
 	let addPeopleValue = $state('');
 	let detailsRef = $state<HTMLElement | null>(null);
+	let dialogRef = $state<HTMLElement | null>(null);
+	let selectionBarHeight = $state(0);
 
 	const tree = $derived(buildGroupTree(groups));
 	const groupIds = $derived(new Set(groups.map((group) => group.id)));
@@ -147,6 +149,14 @@
 		}
 	}
 
+	// A phone keyboard that opens on its own covers the editor. Touch lands on the dialog itself and the
+	// person taps the field they want; a keyboard or mouse keeps the first field.
+	function focusOnOpen(event: Event) {
+		if (!window.matchMedia('(pointer: coarse)').matches) return;
+		event.preventDefault();
+		dialogRef?.focus({ preventScroll: true });
+	}
+
 	async function select(id: string) {
 		if (id === selectedId) return;
 		requestVersion++;
@@ -207,6 +217,8 @@
 
 <AppDialog.Root open {busy} closeBlocked={treeDirty || checkedMembers.length > 0} {onClose}>
 	<AppDialog.Content
+		bind:ref={dialogRef}
+		onOpenAutoFocus={focusOnOpen}
 		size="wide"
 		narrow="sheet"
 		insetsBelowLg
@@ -291,6 +303,7 @@
 					bind:this={detailsRef}
 					aria-label={selectedName}
 					class="flex min-w-0 scroll-mt-4 flex-col gap-3 px-4 pb-4 sm:px-6 lg:min-h-0 lg:overflow-y-auto"
+					style:--selection-bar-height="{checkedMembers.length > 0 ? selectionBarHeight : 0}px"
 				>
 					<div class="flex flex-wrap items-center gap-3 pt-4.5 pb-0.5">
 						<h3 class="min-w-0 truncate font-heading text-3xl leading-7.5 font-bold text-foreground uppercase">
@@ -347,12 +360,13 @@
 
 					{#if checkedMembers.length > 0}
 						<div
-							class="flex min-h-11 flex-wrap items-center gap-2.5 rounded-md border border-border px-3 py-1.5"
+							bind:offsetHeight={selectionBarHeight}
+							class="sticky top-0 z-20 flex min-h-11 items-center gap-2 rounded-md border border-border px-3 py-1.5"
 							role="toolbar"
 							aria-label="Selected members"
 							data-theme="dark"
 						>
-							<span class="text-sm font-semibold">{checkedMembers.length} selected</span>
+							<span class="text-sm font-semibold whitespace-nowrap">{checkedMembers.length} selected</span>
 							<span class="flex-1"></span>
 							{#if canMoveSomewhere}
 								<TreeSelect
@@ -364,7 +378,7 @@
 									valueLabel={null}
 									options={moveOptions}
 									onValueChange={moveChecked}
-									class="h-8 w-auto max-w-60"
+									class="h-8 w-auto max-w-60 min-w-0"
 								/>
 							{/if}
 							{#if selectedGroup && canMoveTo(null)}
@@ -380,7 +394,8 @@
 											null
 										)}
 								>
-									Remove from Group
+									<span class="max-sm:hidden">Remove from Group</span>
+									<span class="sm:hidden">Unassign</span>
 								</Button>
 							{/if}
 						</div>
@@ -397,10 +412,10 @@
 							</p>
 						</div>
 					{:else}
-						<div class="shrink-0 overflow-hidden rounded-md border border-border bg-background">
+						<div class="shrink-0 overflow-clip rounded-md border border-border bg-background">
 							<div
 								class={cn(
-									'grid h-8 pointer-coarse:h-11 items-center border-b border-border bg-muted px-3 eyebrow',
+									'sticky top-(--selection-bar-height) z-10 grid h-8 pointer-coarse:h-11 items-center border-b border-border bg-muted px-3 eyebrow',
 									memberColumns
 								)}
 							>

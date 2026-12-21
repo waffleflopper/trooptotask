@@ -110,4 +110,25 @@ describe('POST /api/personnel/archive-batch', () => {
 		const requests = (await ctx.store.findMany('deletion_requests', ctx.auth.orgId)) as Record<string, unknown>[];
 		expect(requests).toHaveLength(2);
 	});
+
+	it('refuses more than 1000 People before archiving anyone', async () => {
+		const ctx = createTestContext();
+		const ids = Array.from(
+			{ length: 1001 },
+			(_, index) => `11111111-1111-4111-8111-${String(index).padStart(12, '0')}`
+		);
+		const event = {
+			request: new Request('http://test.invalid', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ ids })
+			}),
+			locals: { user: { email: 'requester@example.com' } }
+		} as Parameters<NonNullable<ReturnType<typeof configFor>['parseInput']>>[0];
+
+		await expect(configFor(ctx).parseInput?.(event)).rejects.toMatchObject({
+			status: 400,
+			message: 'Archive at most 1000 People at a time'
+		});
+	});
 });

@@ -68,7 +68,7 @@ when pinned, the count of people in its whole subtree, `Add a sub-group to <name
 `Change <name>`, a menu of `Rename`, `Move under…`, `Add standard squads…` (top-level Groups only) and `Delete…`. The
 right pane is headed with the selected Group's path (`2ND PLATOON › 1ST SQUAD`), `Pin to top` or `Pinned to top` (top-level
 Groups only), `Add people to <name>`, and the member table with `Select <rank> <last>, <first>` checkboxes; checked
-members show `Move selected members to` (a tree picker with path labels) and `Remove from Group` on a dark selection bar like the roster's, both labels readable in light and dark. The footer holds
+members show `Move selected members to` (a tree picker with path labels) and `Remove from Group` (`Unassign` on a phone, where its accessible name now holds that same visible word) on a dark selection bar like the roster's, both labels readable in light and dark. The footer holds
 `Changes save as you go` and `Done`. Every change saves as it is made;
 `Done` only closes. While a member is checked, Escape, an outside press and a phone swipe leave the dialog open and the
 close button is hidden; `Done` still closes. A Group-scoped configurer and a viewer have no `Manage Groups` button or menu item.
@@ -197,6 +197,9 @@ unique new Group names, and return Able, Baker and Unassigned to their seeded Gr
     stays in the member table, then `press_key` `End`. The last member, whose name ends `500, Synthetic`, shows above
     the footer; check its box there. Clicking that box by name without `End` proves nothing, because the click scrolls
     even a clipped table to it. Run `$V clean-seeds` afterwards.
+    At 390 and 360 with a touch pointer, opening `Manage Groups` focuses the dialog, not `New group name`, so the keyboard
+    stays down; with a mouse the field is focused as before. Check every member of Alpha: the selection bar is one line
+    (58 tall) and, after scrolling the pane by 2000, it and the table header stay pinned at the top of the pane.
 
 ## Group tree
 

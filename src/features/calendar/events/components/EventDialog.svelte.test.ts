@@ -112,8 +112,10 @@ describe('EventDialog', () => {
 			'fetch',
 			vi.fn(async () => new Response(JSON.stringify({ event: saved }), { status: 200 }))
 		);
+		// A throw inside onSaved is caught as a failed save, so what the departure did is read outside it.
+		let departure: ReturnType<typeof leave> | undefined;
 		const onSaved = vi.fn(() => {
-			expect(leave()).not.toHaveBeenCalled();
+			departure = leave();
 		});
 		open({ event: saved, onSaved });
 
@@ -122,5 +124,7 @@ describe('EventDialog', () => {
 
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		expect(onSaved).toHaveBeenCalled();
+		expect(departure).toBeDefined();
+		expect(departure).not.toHaveBeenCalled();
 	});
 });

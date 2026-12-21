@@ -22,7 +22,13 @@ export type WorkspaceToolbarIcon =
 	| 'upload'
 	| 'user-plus';
 
-export type ToolbarOption = { value: string; label: string; ariaLabel?: string; count?: number | 'pending' };
+export type ToolbarOption = {
+	value: string;
+	label: string;
+	ariaLabel?: string;
+	count?: number | 'pending';
+	disabled?: boolean;
+};
 
 type ItemIdentity = { id: string; label: string; ariaLabel?: string };
 

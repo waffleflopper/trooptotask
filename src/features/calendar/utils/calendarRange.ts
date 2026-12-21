@@ -27,6 +27,8 @@ type PeriodSpan = { readonly unit: 'week' } | { readonly unit: 'months'; readonl
 export interface CalendarPeriod {
 	readonly start: Date;
 	readonly title: string;
+	/** The same period in the least room, for a header with a single line of controls: "Dec 2026", "14 – 20 Dec", "Dec – Feb". */
+	readonly shortTitle: string;
 	readonly previousLabel: string;
 	readonly nextLabel: string;
 }
@@ -57,6 +59,16 @@ function weekTitle(mondayKey: string, sundayKey: string): string {
 	return `${formatDayMonthYear(mondayKey)} – ${formatDayMonthYear(sundayKey)}`;
 }
 
+function shortMonth(dateKey: string): string {
+	return formatDayMonth(dateKey).split(' ')[1];
+}
+
+function shortWeekTitle(mondayKey: string, sundayKey: string): string {
+	const sameMonth = mondayKey.slice(0, 7) === sundayKey.slice(0, 7);
+	const first = sameMonth ? String(Number(mondayKey.slice(8))) : formatDayMonth(mondayKey);
+	return `${first} – ${formatDayMonth(sundayKey)}`;
+}
+
 function visibleDays(anchor: Date, view: CalendarViewMode): { first: Date; last: Date } {
 	const { span } = PERIODS[view];
 	if (span.unit === 'week') {
@@ -72,9 +84,21 @@ function visibleDays(anchor: Date, view: CalendarViewMode): { first: Date; last:
 export function calendarPeriod(anchor: Date, view: CalendarViewMode): CalendarPeriod {
 	const { span, ...labels } = PERIODS[view];
 	const { first, last } = visibleDays(anchor, view);
-	if (span.unit === 'week') return { ...labels, start: first, title: weekTitle(formatDate(first), formatDate(last)) };
+	if (span.unit === 'week') {
+		const [firstKey, lastKey] = [formatDate(first), formatDate(last)];
+		return {
+			...labels,
+			start: first,
+			title: weekTitle(firstKey, lastKey),
+			shortTitle: shortWeekTitle(firstKey, lastKey)
+		};
+	}
 	const title = span.count === 1 ? monthTitle(first) : `${monthTitle(first)} – ${monthTitle(last)}`;
-	return { ...labels, start: first, title };
+	const shortTitle =
+		span.count === 1
+			? `${shortMonth(formatDate(first))} ${first.getFullYear()}`
+			: `${shortMonth(formatDate(first))} – ${shortMonth(formatDate(last))}`;
+	return { ...labels, start: first, title, shortTitle };
 }
 
 export function shiftCalendarPeriod(anchor: Date, view: CalendarViewMode, direction: -1 | 1): Date {

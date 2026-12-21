@@ -240,7 +240,9 @@
 										onValueChange={filter.onValueChange}
 									>
 										{#each filter.options as option (option.value)}
-											<DropdownMenu.RadioItem value={option.value}>{option.label}</DropdownMenu.RadioItem>
+											<DropdownMenu.RadioItem value={option.value} disabled={option.disabled}
+												>{option.label}</DropdownMenu.RadioItem
+											>
 										{/each}
 									</DropdownMenu.RadioGroup>
 								{:else}

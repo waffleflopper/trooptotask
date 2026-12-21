@@ -17,6 +17,8 @@
 	import TrainingMatrix from '$features/training/components/TrainingMatrix.svelte';
 	import TrainingPageHeader from '$features/training/components/TrainingPageHeader.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import { HeaderToolbar } from '$lib/components/patterns/header-toolbar';
+	import { IsShortTouch } from '$lib/hooks/is-mobile.svelte';
 	import * as Empty from '$lib/components/ui/empty';
 	import * as Alert from '$lib/components/ui/alert';
 	import { Skeleton } from '$lib/components/ui/skeleton';
@@ -322,13 +324,17 @@
 		return items;
 	});
 
+	// A phone on its side puts the toolbar in the header; the search folds to an icon there, it never takes a row of its own.
+	const shortTouch = new IsShortTouch();
+	/** Room for the view switch, the search icon and More. */
+	const TRAINING_TOOLBAR_REM = 14;
 	const SEARCH_STACK_WIDTH = 480;
 	const toolbarSearch = $derived({
 		label: 'Search name, rank, or MOS',
 		placeholder: 'Search name, rank, MOS',
 		value: ctx.searchQuery,
 		onValueChange: (value) => (ctx.searchQuery = value),
-		stackBelow: SEARCH_STACK_WIDTH
+		stackBelow: shortTouch.current ? undefined : SEARCH_STACK_WIDTH
 	} satisfies NonNullable<WorkspaceToolbarProps['search']>);
 </script>
 
@@ -336,10 +342,14 @@
 	bind:this={pageRoot}
 	class="flex h-full min-h-0 flex-col overflow-y-auto bg-background max-md:h-auto max-md:overflow-visible"
 >
-	<div class="flex min-h-full flex-1 flex-col gap-4 px-6 pt-4 pb-5 max-md:pb-0 max-sm:p-3">
+	<div
+		class="flex min-h-full flex-1 flex-col gap-4 px-6 pt-4 pb-5 max-md:pb-0 max-sm:p-3 short-touch:gap-1 short-touch:px-3 short-touch:pt-1"
+	>
 		<TrainingPageHeader summary={readinessSummary} />
 
-		<WorkspaceToolbar ariaLabel="Training controls" items={toolbarItems} search={toolbarSearch} />
+		<HeaderToolbar needsRem={TRAINING_TOOLBAR_REM}>
+			<WorkspaceToolbar ariaLabel="Training controls" items={toolbarItems} search={toolbarSearch} />
+		</HeaderToolbar>
 
 		{#if exportError}
 			<Alert.Root variant="destructive">

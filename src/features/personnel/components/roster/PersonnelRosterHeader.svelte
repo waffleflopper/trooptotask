@@ -71,7 +71,7 @@
 {/snippet}
 
 {#snippet strip()}
-	<ul class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" aria-label="Today's headcount">
+	<ul class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm short-touch:hidden" aria-label="Today's headcount">
 		{#if presence}
 			{@render entry({ kind: 'present' }, presence.present, 'present', presentDot)}
 			{#each statusEntries as { type, count } (type.id)}
@@ -92,7 +92,9 @@
 	</ul>
 {/snippet}
 
+<!-- A phone on its side drops the block and keeps what a screen reader announces. The strip goes: its counts are in the Show menu. -->
 <PageShell.Header
+	class="short-touch:sr-only"
 	eyebrow="{unitName} · {scopeLabel ?? 'Active roster'}"
 	title="Personnel"
 	variant="display"

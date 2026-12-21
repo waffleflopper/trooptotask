@@ -14,10 +14,10 @@
 	<span class={['tabular-nums', value > 0 ? tone : 'text-muted-foreground']}>{value} {label}</span>
 {/snippet}
 
-<header class="flex min-h-4 justify-end">
+<header class="flex min-h-4 justify-end short-touch:justify-start">
 	<h1 class="sr-only">Training</h1>
 	{#if summary}
-		<p class="flex flex-wrap justify-end gap-x-2 eyebrow">
+		<p class="flex flex-wrap justify-end gap-x-2 eyebrow short-touch:justify-start">
 			{@render count(summary.expired, 'expired', 'text-danger-foreground')}
 			<span class="text-muted-foreground" aria-hidden="true">·</span>
 			{@render count(summary.notRecorded, 'no record', 'text-danger-foreground')}

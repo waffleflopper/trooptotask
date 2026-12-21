@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { formatDate } from '$lib/utils/dates';
 import {
 	CALENDAR_RANGE_COLLECTIONS,
+	calendarPeriod,
 	calendarViewCoverage,
 	chunkCalendarReadRange,
 	getCalendarRangeGaps,
@@ -150,6 +151,21 @@ describe('calendarPeriod', () => {
 		expect(formatDate(shiftCalendarPeriod(anchor, 'month', -1))).toBe('2026-11-01');
 		expect(formatDate(shiftCalendarPeriod(anchor, '3-month', 1))).toBe('2027-03-01');
 		expect(formatDate(shiftCalendarPeriod(new Date(2027, 0, 15), '3-month', -1))).toBe('2026-10-01');
+	});
+});
+
+describe('calendarPeriod short titles', () => {
+	it('names a month by its short name and year', () => {
+		expect(calendarPeriod(new Date(2026, 11, 20), 'month').shortTitle).toBe('Dec 2026');
+	});
+
+	it('names a week by its days, naming both months when it crosses a month end', () => {
+		expect(calendarPeriod(new Date(2026, 11, 16), 'week').shortTitle).toBe('14 – 20 Dec');
+		expect(calendarPeriod(new Date(2026, 11, 1), 'agenda').shortTitle).toBe('30 Nov – 6 Dec');
+	});
+
+	it('names three months by the first and last, across a year end', () => {
+		expect(calendarPeriod(new Date(2026, 11, 20), '3-month').shortTitle).toBe('Dec – Feb');
 	});
 });
 

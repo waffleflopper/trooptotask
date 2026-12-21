@@ -70,8 +70,14 @@ month and long-range views.
 - `calendar-grid-appearance`: month and long-range grids keep their title row, date columns, group bands, status bars
   and their labels, markers and legend at 1280 light and 390 dark without page overflow, and a 31-day month fits at 1440
   without horizontal scroll.
+- `calendar-landscape-header`: on a phone on its side the Calendar's period controls and toolbar are one line in the
+  44px app header: a short period (`Dec 2026`, `14 – 20 Dec`, `Dec – Feb`), previous, next, `Today`, a view menu,
+  search, `More` and `Bulk` (`Bulk Status` to a screen reader). The search folds to an icon when there is no room.
+  When the header's free width is under 35.25rem (740x360 and 667x375 with side insets) the controls stay in the page, in
+  one or two lines under the header, and `Bulk` is never hidden. The title block is not on screen, and its heading stays for
+  a screen reader.
 - `calendar-phone-scroll`: on a phone, upright or sideways, swipes on `Month`, `Week` and `3-Month` scroll the title and
-  toolbar away first. The grid then fills the screen under the app header and scrolls by itself, with its date row and
+  toolbar away first (upright, and sideways when the controls did not fit the header; in the header they stay). The grid then fills the screen under the app header and scrolls by itself, with its date row and
   name column stuck. Swiping back returns the grid to its first row before the page moves. Upright, the lanes stay stuck
   with the date row. On a touch screen 500px tall or less (an upright phone with its keyboard open at 390x380 or 360x300 as well as one on its side) they do not: `Month` and `Week` scroll them under the date row
   inside the header, and `3-Month` scrolls them away with the grid.

@@ -72,6 +72,10 @@ definitions.
   Organization catalog, even when a Group-scoped actor has the Training configure capability; the latter keeps the
   Import link for authorized records. A foreign Organization's catalog is private.
 
+- `matrix-landscape-header`: on a phone on its side the Training toolbar (`A-Z`, `Groups`, the search, `All trainings`,
+  `Group`, `Export`, `More`) is in the 44px app header where the title would be, and the readiness counts sit under it,
+  left aligned. The search folds to an icon with no room and never takes a row of its own. The `Training` heading stays
+  for a screen reader.
 - `matrix-phone-scroll`: on a phone, swipes scroll the Training title and controls away first. The matrix then fills the
   screen under the app header and scrolls by itself, with its column header and Person column stuck (step 11).
 

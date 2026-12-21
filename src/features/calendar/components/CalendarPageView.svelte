@@ -9,6 +9,9 @@
 	import CalendarPopover from '$features/calendar/components/CalendarPopover.svelte';
 	import { setCalendarTypeSetup } from '$features/calendar/components/calendarTypeSetup';
 	import CalendarTitleRow from '$features/calendar/components/CalendarTitleRow.svelte';
+	import CalendarHeaderControls from '$features/calendar/components/CalendarHeaderControls.svelte';
+	import { HeaderToolbar } from '$lib/components/patterns/header-toolbar';
+	import { IsShortTouch } from '$lib/hooks/is-mobile.svelte';
 	import { isOpenedByHistory } from '$lib/web/openingNavigation';
 	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -142,6 +145,11 @@
 			toastStore.error(err instanceof Error ? err.message : 'PDF export failed');
 		}
 	}
+
+	// On a phone on its side the controls fit one line in the header; Bulk Status keeps its name for a screen reader.
+	const shortTouch = new IsShortTouch();
+	/** Room the header needs for the period controls (about 22rem) and a toolbar that still shows search, More and Bulk. */
+	const CALENDAR_TOOLBAR_REM = 35.25;
 
 	const toolbar = $derived(
 		buildCalendarToolbar({
@@ -531,36 +539,53 @@
 	{:else}
 		<div
 			class={[
-				'flex flex-1 overflow-hidden p-3 max-md:overflow-visible sm:px-6 sm:pt-4 sm:pb-5',
+				'flex flex-1 overflow-hidden p-3 max-md:overflow-visible short-touch:px-3 short-touch:pt-1 sm:px-6 sm:pt-4 sm:pb-5',
 				!scrollsWithPage && 'max-md:pb-0'
 			]}
 		>
 			<section
 				class="flex h-full w-full flex-col gap-3 overflow-hidden max-md:min-w-0 max-md:overflow-visible sm:gap-4"
 			>
-				<CalendarTitleRow
-					view={ctx.viewMode}
-					anchor={calendarStore.focusDay}
-					today={ctx.todayAvailability}
-					orgName={data.orgName}
-					personnelCount={ctx.allPersonnelFlat.length}
-					onAnchorChange={(anchor) => calendarStore.goToDay(anchor)}
-					onToday={() => ctx.requestToday()}
-					onViewChange={(view) => ctx.setViewMode(view)}
-				/>
+				<!-- A phone on its side swaps this block for the header controls below; its heading stays for a screen reader. -->
+				<h1 class="hidden short-touch:block"><span class="sr-only">Calendar</span></h1>
+				<div class="contents short-touch:hidden">
+					<CalendarTitleRow
+						view={ctx.viewMode}
+						anchor={calendarStore.focusDay}
+						today={ctx.todayAvailability}
+						orgName={data.orgName}
+						personnelCount={ctx.allPersonnelFlat.length}
+						onAnchorChange={(anchor) => calendarStore.goToDay(anchor)}
+						onToday={() => ctx.requestToday()}
+						onViewChange={(view) => ctx.setViewMode(view)}
+					/>
+				</div>
 
-				<WorkspaceToolbar
-					ariaLabel="Calendar controls"
-					items={toolbar.items}
-					primary={toolbar.primary}
-					search={{
-						label: 'Search by name, rank, MOS, role, or group',
-						placeholder: 'Search name, rank, MOS, role, or group...',
-						value: ctx.calendarPersonnelSearch,
-						placement: 'after-filters',
-						onValueChange: (value) => ctx.setCalendarPersonnelSearch(value)
-					}}
-				/>
+				<HeaderToolbar needsRem={CALENDAR_TOOLBAR_REM} guess>
+					<div data-header-toolbar-lead class="hidden short-touch:block">
+						<CalendarHeaderControls
+							view={ctx.viewMode}
+							anchor={calendarStore.focusDay}
+							onAnchorChange={(anchor) => calendarStore.goToDay(anchor)}
+							onToday={() => ctx.requestToday()}
+							onViewChange={(view) => ctx.setViewMode(view)}
+						/>
+					</div>
+					<WorkspaceToolbar
+						ariaLabel="Calendar controls"
+						items={toolbar.items}
+						primary={shortTouch.current && toolbar.primary
+							? { ...toolbar.primary, label: 'Bulk', ariaLabel: 'Bulk Status' }
+							: toolbar.primary}
+						search={{
+							label: 'Search by name, rank, MOS, role, or group',
+							placeholder: 'Search name, rank, MOS, role, or group...',
+							value: ctx.calendarPersonnelSearch,
+							placement: 'after-filters',
+							onValueChange: (value) => ctx.setCalendarPersonnelSearch(value)
+						}}
+					/>
+				</HeaderToolbar>
 
 				{#if !weekPeriod && rangeStatus === 'loading'}
 					<Alert.Root role="status" aria-live="polite">

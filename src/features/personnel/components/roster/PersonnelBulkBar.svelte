@@ -330,6 +330,18 @@
 			Select all {selectAll.count}
 		</Button>
 	{/if}
+	<!-- Clear follows Select all in the page so Tab order matches the phone's top row. A wide bar moves it to the far end. -->
+	<Button
+		type="button"
+		variant="ghost"
+		size="icon"
+		class="@max-[60rem]/roster:order-3 @[60rem]/roster:order-last"
+		aria-label="Clear selection"
+		title="Clear selection (Esc)"
+		onclick={onclear}
+	>
+		<XIcon class="text-muted-foreground" aria-hidden="true" />
+	</Button>
 	<span class="h-5.5 w-px shrink-0 bg-border @max-[60rem]/roster:hidden" aria-hidden="true"></span>
 	<span class="hidden basis-full @max-[60rem]/roster:order-4 @max-[60rem]/roster:block" aria-hidden="true"></span>
 	{#if writable.length > 0}
@@ -463,17 +475,6 @@
 		</DropdownMenu.Root>
 	{/if}
 	<span class="h-5.5 w-px shrink-0 bg-border @max-[60rem]/roster:hidden" aria-hidden="true"></span>
-	<Button
-		type="button"
-		variant="ghost"
-		size="icon"
-		class="@max-[60rem]/roster:order-3"
-		aria-label="Clear selection"
-		title="Clear selection (Esc)"
-		onclick={onclear}
-	>
-		<XIcon class="text-muted-foreground" aria-hidden="true" />
-	</Button>
 </div>
 
 {#if confirmingArchive}

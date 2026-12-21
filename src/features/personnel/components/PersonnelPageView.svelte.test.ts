@@ -480,6 +480,16 @@ describe('PersonnelPageView', () => {
 			expect(within(dialog).getByText(/^Archive 130 personnel\?/)).toBeTruthy();
 		});
 
+		it('puts Clear selection before the action buttons so Tab follows the top row of a phone', async () => {
+			render(PersonnelPageView, { props: { ctx: bulkCtx() } });
+			await selectBulkPersonnel(['Select SGT Smith, Jane']);
+
+			const buttons = bulkBar().getAllByRole('button');
+			const position = (name: string | RegExp) => buttons.indexOf(bulkBar().getByRole('button', { name }));
+			expect(position('Clear selection')).toBeLessThan(position('Follow-up for each'));
+			expect(position('Clear selection')).toBeLessThan(position('Archive…'));
+		});
+
 		it('adds one follow-up for each selected Person in one request and refreshes only their signals', async () => {
 			const fetchMock = vi
 				.fn()

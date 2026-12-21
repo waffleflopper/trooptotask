@@ -133,7 +133,7 @@
 <form
 	bind:this={form}
 	aria-busy={draft.saving || undefined}
-	class="grid items-start gap-x-16 gap-y-10 lg:grid-cols-2 [&_*]:scroll-mt-20 max-md:[&_*]:scroll-mt-[calc(var(--header-height)+var(--safe-top)+--spacing(20))]"
+	class="grid items-start gap-x-16 gap-y-10 lg:grid-cols-2 [&_*]:scroll-mt-20 max-md:[&_*]:scroll-mt-[calc(var(--header-height)+var(--safe-top)+--spacing(33))]"
 >
 	<fieldset class="contents" disabled={draft.saving}>
 		<div class="grid gap-10">

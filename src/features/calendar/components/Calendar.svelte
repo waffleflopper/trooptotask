@@ -23,6 +23,8 @@
 	import { pageFirst } from '$lib/components/ui/virtual-list';
 	import { scrollLeftToRevealColumn } from '$features/calendar/utils/revealColumn';
 
+	// Row heights in px at the default 16px root text. The row text and bars are rem, so the heights follow the root size.
+	const ROOT_TEXT_PX = 16;
 	const GROUP_ROW_HEIGHTS = [35, 28, 26];
 	const PERSON_ROW_HEIGHT_WITH_ROLES = 46;
 	const PERSON_ROW_HEIGHT_WITHOUT_ROLES = 44;
@@ -125,6 +127,9 @@
 	let viewportHeight = $state(DEFAULT_VIEWPORT_HEIGHT);
 	let calendarBodyEl: HTMLDivElement;
 	let leadingWidthProbe: HTMLDivElement | undefined;
+	let remProbe: HTMLDivElement | undefined;
+	let remPx = $state(ROOT_TEXT_PX);
+	const rowScale = $derived(remPx / ROOT_TEXT_PX);
 
 	function updateScrollMetrics() {
 		if (!calendarBodyEl) return;
@@ -144,6 +149,7 @@
 	}
 
 	function updateCalendarMetrics() {
+		remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || ROOT_TEXT_PX;
 		updateScrollMetrics();
 		updateScrollbarWidth();
 	}
@@ -163,6 +169,8 @@
 			updateCalendarMetrics();
 		});
 		observer.observe(calendarBodyEl);
+		// A 1rem probe resizes when the root text size changes, so the rows follow it.
+		if (remProbe) observer.observe(remProbe);
 
 		return () => observer.disconnect();
 	});
@@ -199,7 +207,9 @@
 	}
 
 	const nested = $derived(personnelByGroup.some((grp) => (grp.level ?? 0) > 0));
-	const personRowHeight = $derived(showPersonnelRoles ? PERSON_ROW_HEIGHT_WITH_ROLES : PERSON_ROW_HEIGHT_WITHOUT_ROLES);
+	const personRowHeight = $derived(
+		(showPersonnelRoles ? PERSON_ROW_HEIGHT_WITH_ROLES : PERSON_ROW_HEIGHT_WITHOUT_ROLES) * rowScale
+	);
 	const rowOverscanPx = $derived(personRowHeight * ROW_OVERSCAN_COUNT);
 
 	const rosterRows = $derived.by(() => {
@@ -221,7 +231,7 @@
 					band,
 					data: grp,
 					level,
-					height: GROUP_ROW_HEIGHTS[level] ?? GROUP_ROW_HEIGHTS.at(-1)!
+					height: (GROUP_ROW_HEIGHTS[level] ?? GROUP_ROW_HEIGHTS.at(-1)!) * rowScale
 				});
 			}
 
@@ -397,6 +407,7 @@
 		class="pointer-events-none invisible absolute h-0 w-(--calendar-personnel-column-width)"
 		aria-hidden="true"
 	></div>
+	<div bind:this={remProbe} class="pointer-events-none invisible absolute h-4 w-0" aria-hidden="true"></div>
 	<CalendarHeader
 		headerCells={days}
 		{lanes}

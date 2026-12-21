@@ -355,6 +355,31 @@ describe('CalendarPageView', () => {
 		});
 	});
 
+	describe.each(['month', 'week'] as const)('row height with larger text in %s', (view) => {
+		afterEach(() => {
+			document.documentElement.style.fontSize = '';
+		});
+
+		// The name, badges and bars are rem, so a row that stays a fixed 44px clips the surname at 200% text.
+		function personRowHeight(rootFontSize: string) {
+			document.documentElement.style.fontSize = rootFontSize;
+			const data = { ...mockData, personnel: filterPersonnel, allPersonnel: filterPersonnel };
+			const ctx = makeContext(data, makeMockOrg({ userRole: 'admin' }));
+			ctx.setViewMode(view);
+			render(CalendarPageView, { props: { ctx, data: { orgId: 'org1', orgName: 'Test Org' } } });
+			const row = document.querySelector<HTMLElement>('[data-person-id]')!.closest<HTMLElement>('.virtual-row')!;
+			return row.style.getPropertyValue('--row-height');
+		}
+
+		it('keeps 44px rows at the default text size', () => {
+			expect(personRowHeight('16px')).toBe('44px');
+		});
+
+		it('doubles the row height when the root text is 200%', () => {
+			expect(personRowHeight('32px')).toBe('88px');
+		});
+	});
+
 	describe.each(['month', 'week'] as const)('Show Personnel Roles in %s', (view) => {
 		function renderRoles(showRoles: boolean) {
 			const data = { ...mockData, personnel: filterPersonnel, allPersonnel: filterPersonnel };

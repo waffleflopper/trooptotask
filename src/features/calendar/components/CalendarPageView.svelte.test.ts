@@ -18,7 +18,7 @@ import type { Personnel } from '$features/personnel/contracts';
 const gotoMock = vi.hoisted(() => vi.fn());
 
 const navigated = vi.hoisted(() => ({
-	callbacks: [] as Array<(navigation: { type: string }) => void>,
+	callbacks: [] as Array<(navigation: { type: string; shallow: boolean }) => void>,
 	byHistory: false
 }));
 
@@ -31,7 +31,7 @@ vi.mock('$app/navigation', async (importOriginal) => {
 	const history = await import('$lib/test-support/shallowHistory.svelte');
 	return {
 		...(await importOriginal<typeof import('$app/navigation')>()),
-		afterNavigate: (callback: (navigation: { type: string }) => void) => navigated.callbacks.push(callback),
+		afterNavigate: (callback: (typeof navigated.callbacks)[number]) => navigated.callbacks.push(callback),
 		goto: (href: string, options?: Parameters<typeof history.goto>[1]) =>
 			options?.shallow ? history.goto(href, options) : gotoMock(href, options)
 	};
@@ -334,6 +334,17 @@ describe('CalendarPageView', () => {
 			expect(ctx.editor).toBeNull();
 		});
 
+		it("stays on the Calendar when Forward returns to a closed form and the reader's access then changes", async () => {
+			const ctx = await openEditor();
+			ctx.closeEditor();
+			history.go(1);
+			expect(ctx.editorEntryHeld).toBe(true);
+
+			ctx.closeEditor();
+
+			expect(ctx.editorEntryHeld).toBe(true);
+		});
+
 		it('closes a form with nothing entered', async () => {
 			const ctx = await openEditor();
 
@@ -463,17 +474,32 @@ describe('CalendarAgenda opening on today', () => {
 	});
 
 	it('brings today back after a link to the Calendar scrolled the page to the top', () => {
+		scrollTo.mockImplementation(({ top }: { top: number }) => vi.stubGlobal('scrollY', top));
+		vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(3000);
 		open();
-		scrollTo.mockClear();
+		expect(scrollY).toBe(1200 - 56 - 12);
 
-		navigated.callbacks.forEach((callback) => callback({ type: 'link' }));
+		// SvelteKit puts the page at the top once the new page is in place, then says the navigation has ended.
+		vi.stubGlobal('scrollY', 0);
+		navigated.callbacks.forEach((callback) => callback({ type: 'link', shallow: false }));
 
-		expect(scrollTo).toHaveBeenCalledOnce();
+		expect(scrollY).toBe(1200 - 56 - 12);
+	});
+
+	it('leaves a person who scrolled to the top there when an editor opens', () => {
+		scrollTo.mockImplementation(({ top }: { top: number }) => vi.stubGlobal('scrollY', top));
+		vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(3000);
+		open();
+
+		vi.stubGlobal('scrollY', 0);
+		navigated.callbacks.forEach((callback) => callback({ type: 'goto', shallow: true }));
+
+		expect(scrollY).toBe(0);
 	});
 
 	it('leaves the page where browser Back put it, even at the top', () => {
 		open({ restored: true });
-		navigated.callbacks.forEach((callback) => callback({ type: 'popstate' }));
+		navigated.callbacks.forEach((callback) => callback({ type: 'popstate', shallow: false }));
 		resize();
 
 		expect(scrollTo).not.toHaveBeenCalled();

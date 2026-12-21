@@ -448,6 +448,7 @@ export class CalendarPageContext {
 	}
 
 	closeEditor(): void {
+		if (!this.#request) return;
 		const held = this.editorEntryHeld;
 		this.#request = null;
 		if (held) historyBack();

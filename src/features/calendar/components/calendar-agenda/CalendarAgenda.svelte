@@ -120,9 +120,11 @@
 		});
 	});
 
-	// A link that opens the Calendar scrolls to the top after the page is in place.
-	afterNavigate(({ type }) => {
-		if (type !== 'popstate') keepCardInView();
+	// When a link opens the Calendar with its data at hand, SvelteKit scrolls the page to the top after the card was
+	// brought into view. That is not the person's doing, so the card is brought back.
+	afterNavigate(({ type, shallow }) => {
+		if (type === 'popstate' || shallow || !settling || !scroller) return;
+		if (scrollSpot(scroller).top === 0) reveal();
 	});
 
 	function statusLabel(span: CalendarSpan): string {

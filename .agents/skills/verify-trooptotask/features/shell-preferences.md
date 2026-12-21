@@ -90,7 +90,9 @@ before the next page arrives, and their Calendar and Training choices persist fo
   bottom sheet lists the remaining areas and Calendar's sub-items, the unit switcher and `Unit settings`, `Help`,
   the theme and `Resume setup`, and the account actions. Navigating closes it; Escape or a swipe down closes it and
   returns focus to `More`; a modified new-tab click on a link leaves it open. Collapsed desktop navigation retains its
-  tooltips.
+  tooltips. A phone on its side (touch, at most 500px tall) holds the same tabs as a 72 px column on the left edge,
+  inside the left inset, so the page gets the bar's height back. Nothing else about the tabs changes, and a screen
+  without the tab bar reserves no rail space.
 - `phone-header`: a phone's header is one 56 px bar: a back link (`Back to <parent>`) on every screen below an area
   root, the screen or record title, then Find a person and Notifications. It shows no breadcrumb, sidebar, theme or
   Help button.
@@ -231,7 +233,12 @@ distinct from ordinary UI or authorization proof.
     `Events & Taskings` or `Duty planner` in the sheet. As `orgOwner`, choose `Evaluations` there and require the sheet
     closed, that screen open and `More` current. `Duty planner` chosen there marks `Calendar` instead. Require every
     tab, More row and the back link to be at least 44 px tall. Admin has its own `Menu` and no Sidebar, so
-    [shared UI](shared-ui.md) covers it.
+    [shared UI](shared-ui.md) covers it. As `orgOwner` at 844x390 and 667x375 `mobile,touch`, with `--safe-left` and
+    `--safe-right` set to 47px on `<html>`, require `[data-phone-tab-bar]` to be a column from the top to the
+    bottom of the screen, 72 px wide plus the left inset, with all five tabs at least 44 px tall, and `<main>` to start
+    at its right edge. Require `--tab-bar-height` to read 0px and the page to reach the bottom of the screen. At 150%
+    text the five tabs still fit or the rail scrolls. Rotate to 390x844 and back; the scroll position and an open `More`
+    sheet survive. On `/org/new` require `--nav-rail-width` 0px.
 12. Open Leave Unit as a nonowner, enter YES and cancel without dispatching. Open it again then replace
     Organization through native history; old confirmation cannot remain armed. Open What's New manually, close and
     reload to check the account's last-seen behavior. Keep auto-open timing after Dashboard readiness and failures of
@@ -276,7 +283,7 @@ distinct from ordinary UI or authorization proof.
     1280x800 light and 390x844 dark.
 14. **Toast stacking on a phone.** At 390x844 as `manager`, open `More`, choose Send feedback (the sheet closes and
     the dialog opens), submit a unique General Feedback message and capture immediately with `$V feedback arm PAGE`
-    armed. The success toast must render above every open layer, clear the tab bar and stay readable and dismissible. Record the toast's bounding box, and with read-only `evaluate_script` the computed
+    armed. The success toast must render above every open layer, clear the tab bar (on its side, the rail) and stay readable and dismissible. Record the toast's bounding box, and with read-only `evaluate_script` the computed
     `z-index`/`position` of `[data-sonner-toaster]`, `document.body`'s `pointer-events`, and `document.elementFromPoint`
     at the toast's center. Click Close toast natively within about two seconds and read the toast's `data-removed`;
     press Alt+T and read `document.activeElement`. Compare with the same toast at 1280 width from the header Send

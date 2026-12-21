@@ -19,7 +19,7 @@
 	import { buildCalendarDays, buildDutyMarkers } from '$features/calendar/utils/calendarRenderState';
 	import { buildVirtualRowLayout, getVisibleVirtualRows } from '$features/calendar/utils/virtualRows';
 	import { SvelteSet } from 'svelte/reactivity';
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { pageFirst } from '$lib/components/ui/virtual-list';
 	import { scrollLeftToRevealColumn } from '$features/calendar/utils/revealColumn';
 
@@ -148,8 +148,22 @@
 		}
 	}
 
+	// Every row grows by the same factor, so scaling the scroll position by it keeps the same person first.
+	function followRootTextSize() {
+		const previous = untrack(() => remPx);
+		const next = parseFloat(getComputedStyle(document.documentElement).fontSize) || ROOT_TEXT_PX;
+		if (next === previous) return;
+		const place = (calendarBodyEl.scrollTop * next) / previous;
+		remPx = next;
+		void tick().then(() => {
+			if (!calendarBodyEl) return;
+			calendarBodyEl.scrollTop = place;
+			updateScrollMetrics();
+		});
+	}
+
 	function updateCalendarMetrics() {
-		remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || ROOT_TEXT_PX;
+		followRootTextSize();
 		updateScrollMetrics();
 		updateScrollbarWidth();
 	}

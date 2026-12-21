@@ -81,12 +81,13 @@ month and long-range views.
   letters and an ellipsis of it, and a long last name gives way; with roles off, or no role, the last name keeps the
   whole line. A phone under 640px shows no role. Row heights are 44px, 46px with roles, at the default root text size.
   At 200% root text the rows grow with the text, so the last name line is still visible in `Month` and `Week` (set
-  `html` font-size to 200% and filter to one person), and a text size changed while the page is open resizes them.
+  `html` font-size to 200% and filter to one person), and a text size changed while the page is open resizes them
+  and keeps the same person first (check deep in a `bulk-501` roster).
   In `Month`, each status bar shows the status's One-day label, or
   its first three letters, and the label stays beside the name column while the bar slides sideways. The legend shows
   the same code next to the full name. A bar's accessible name and the tap popover keep the full status name. With Show
   Status Text on, `Month` bars show the full text again and the names stay on two lines. From 768px wide with a mouse,
-  names, roles and bars are as before. The lane summary ("31 open") is hidden under 640px wide.
+  names, roles and bars are as before. The lane summary ("31 open") is hidden under 640px wide. `3-Month` still shows it.
 - `calendar-grid-keyboard`: Tab reaches the title row, the toolbar, date headers, lane days, group controls and Person
   names, then a row's day cells, then its status bars, `+N` buttons and (for assignment managers) row marker chips in
   order; Enter and Space activate them.

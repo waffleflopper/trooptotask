@@ -463,6 +463,23 @@ describe('PersonnelPageView', () => {
 
 		beforeEach(() => personnelStore.load([personnel[0], young(), adams()], 'org-1'));
 
+		it('picks the page with the header box, then everyone the search matches with Select all', async () => {
+			const everyone = Array.from({ length: 130 }, (_, index) => makePerson(index + 10));
+			personnelStore.load(everyone, 'org-1');
+			render(PersonnelPageView, { props: { ctx: bulkCtx() } });
+
+			await fireEvent.click(checkbox('Select everyone on this page'));
+			expect(bulkBar().getByText('100 selected')).toBeTruthy();
+
+			await fireEvent.click(bulkBar().getByRole('button', { name: 'Select all 130' }));
+			expect(bulkBar().getByText('130 selected')).toBeTruthy();
+			expect(bulkBar().queryByRole('button', { name: /Select all/ })).toBeNull();
+
+			await fireEvent.click(archiveButton());
+			const dialog = await screen.findByRole('alertdialog');
+			expect(within(dialog).getByText(/^Archive 130 personnel\?/)).toBeTruthy();
+		});
+
 		it('adds one follow-up for each selected Person in one request and refreshes only their signals', async () => {
 			const fetchMock = vi
 				.fn()

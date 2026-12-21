@@ -1,5 +1,6 @@
 import { buildRequestError, rejectedRequestMessage } from '$lib/stores/core';
 import type { ComposerEntry } from '../rosterComposer';
+import { PEOPLE_PER_REQUEST, requestInBatches, type BatchInterruption } from '../utils/requestInBatches';
 import { followUpDraftSpec, leaderNoteDraftSpec } from './personnelArtifactDraftSpecs';
 
 export async function saveRosterEntry(
@@ -23,11 +24,33 @@ export async function saveRosterEntry(
 export interface RosterEntryBatchResult {
 	writtenIds: string[];
 	unavailableIds: string[];
+	/** Set when a later request failed: the first requests were saved, these People got no entry. */
+	interrupted?: BatchInterruption;
 }
 
 const BATCH_UNCONFIRMED = 'The entries may have been saved. Check a Log before trying again.';
 
+/** Saves one entry for every Person, in requests small enough to go through. */
 export async function saveRosterEntryBatch(
+	fetchFn: typeof fetch,
+	orgId: string,
+	personnelIds: string[],
+	entry: ComposerEntry
+): Promise<RosterEntryBatchResult> {
+	const { answers, interrupted } = await requestInBatches(
+		personnelIds,
+		PEOPLE_PER_REQUEST,
+		(batch) => saveEntryBatch(fetchFn, orgId, batch, entry),
+		BATCH_UNCONFIRMED
+	);
+	return {
+		writtenIds: answers.flatMap((answer) => answer.writtenIds),
+		unavailableIds: answers.flatMap((answer) => answer.unavailableIds),
+		...(interrupted && { interrupted })
+	};
+}
+
+async function saveEntryBatch(
 	fetchFn: typeof fetch,
 	orgId: string,
 	personnelIds: string[],

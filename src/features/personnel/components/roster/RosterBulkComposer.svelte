@@ -49,7 +49,11 @@
 		const left = skipped + result.unavailableIds.length;
 		const written = `${entry.kind === 'follow-up' ? 'Follow-up' : 'Note'} added for ${people(result.writtenIds.length)}`;
 		const message = left ? `${written} · ${people(left)} skipped` : written;
-		if (result.writtenIds.length) toastStore.success(message, 6000);
+		if (result.interrupted) {
+			// The first requests were saved. Say who is left, so a retry does not add the entry twice.
+			const { notDoneIds, message: reason } = result.interrupted;
+			toastStore.warning(`${message} · ${people(notDoneIds.length)} not added`, undefined, undefined, reason);
+		} else if (result.writtenIds.length) toastStore.success(message, 6000);
 		else toastStore.warning(`Nothing was added · ${people(left)} skipped`);
 		close();
 	}

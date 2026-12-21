@@ -65,4 +65,38 @@ describe('saveRosterEntryBatch', () => {
 			'The entries may have been saved. Check a Log before trying again.'
 		);
 	});
+
+	describe('with more People than one request takes', () => {
+		const people = Array.from({ length: 504 }, (_, index) => `person-${index}`);
+		const entry = { kind: 'note', text: 'Safety brief signed' } as const;
+		const echo = (init?: RequestInit) => {
+			const { personnelIds } = JSON.parse(init?.body as string) as { personnelIds: string[] };
+			return Response.json({ writtenIds: personnelIds, unavailableIds: [] }, { status: 201 });
+		};
+
+		it('writes a note for 504 People in requests of at most 100', async () => {
+			const fetchFn = vi.fn<typeof fetch>(async (_url, init) => echo(init));
+
+			const result = await saveRosterEntryBatch(fetchFn, 'org-1', people, entry);
+
+			expect(fetchFn.mock.calls.map(([, init]) => JSON.parse(init?.body as string).personnelIds.length)).toEqual([
+				100, 100, 100, 100, 100, 4
+			]);
+			expect(result.writtenIds).toEqual(people);
+			expect(result.interrupted).toBeUndefined();
+		});
+
+		it('says who got nothing when a later request fails, so a retry does not write the note twice', async () => {
+			let calls = 0;
+			const fetchFn = vi.fn<typeof fetch>(async (_url, init) => {
+				calls++;
+				return calls === 1 ? echo(init) : Response.json({ message: 'Try later' }, { status: 503 });
+			});
+
+			const result = await saveRosterEntryBatch(fetchFn, 'org-1', people, entry);
+
+			expect(result.writtenIds).toHaveLength(100);
+			expect(result.interrupted?.notDoneIds).toEqual(people.slice(100));
+		});
+	});
 });

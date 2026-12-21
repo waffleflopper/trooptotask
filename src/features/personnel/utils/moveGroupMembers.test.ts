@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { moveGroupMembers, undoGroupMoves } from './moveGroupMembers';
+import { PEOPLE_PER_REQUEST } from './requestInBatches';
 
 describe('moveGroupMembers', () => {
 	afterEach(() => vi.unstubAllGlobals());
@@ -43,6 +44,74 @@ describe('moveGroupMembers', () => {
 				"We couldn't confirm the Group change. Reload to see what saved."
 			);
 		}
+	});
+});
+
+describe('moveGroupMembers with more People than one request takes', () => {
+	afterEach(() => vi.unstubAllGlobals());
+	const people = Array.from({ length: 504 }, (_, index) => `p-${index}`);
+	const echoing = (init?: RequestInit) => {
+		const { personnelIds } = JSON.parse(init?.body as string) as { personnelIds: string[] };
+		return Response.json({
+			movedIds: personnelIds,
+			unavailableIds: [],
+			previousGroupIds: Object.fromEntries(personnelIds.map((id) => [id, null]))
+		});
+	};
+
+	it('moves 504 People in requests of at most 100 and answers for all of them', async () => {
+		const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => echoing(init));
+		vi.stubGlobal('fetch', fetchMock);
+
+		const result = await moveGroupMembers('org-1', people, 'g-2');
+
+		const sizes = fetchMock.mock.calls.map(([, init]) => JSON.parse(init?.body as string).personnelIds.length);
+		expect(sizes).toEqual([100, 100, 100, 100, 100, 4]);
+		expect(result.movedIds).toEqual(people);
+		expect(result.previousGroupIds.size).toBe(504);
+		expect(result.interrupted).toBeUndefined();
+	});
+
+	it('says who was left when a later request fails, instead of failing the whole move', async () => {
+		let calls = 0;
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (_url: string, init?: RequestInit) => {
+				calls++;
+				return calls === 1 ? echoing(init) : Response.json({ message: 'Not allowed' }, { status: 403 });
+			})
+		);
+
+		const result = await moveGroupMembers('org-1', people, 'g-2');
+
+		expect(result.movedIds).toHaveLength(PEOPLE_PER_REQUEST);
+		expect(result.interrupted).toEqual({ message: 'Not allowed', notDoneIds: people.slice(PEOPLE_PER_REQUEST) });
+	});
+
+	it('still rejects when the first request fails, because nothing was moved', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => Response.json({ message: 'Not allowed' }, { status: 403 }))
+		);
+		await expect(moveGroupMembers('org-1', people, 'g-2')).rejects.toThrow('Not allowed');
+	});
+
+	it('puts 504 People back in requests of at most 100', async () => {
+		const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+			const { moves } = JSON.parse(init?.body as string) as { moves: { personnelId: string }[] };
+			return Response.json({ restoredIds: moves.map((move) => move.personnelId), changedIds: [] });
+		});
+		vi.stubGlobal('fetch', fetchMock);
+
+		const result = await undoGroupMoves(
+			'org-1',
+			people.map((personnelId) => ({ personnelId, fromGroupId: 'g-2', toGroupId: null }))
+		);
+
+		expect(fetchMock.mock.calls.map(([, init]) => JSON.parse(init?.body as string).moves.length)).toEqual([
+			100, 100, 100, 100, 100, 4
+		]);
+		expect(result.restoredIds).toHaveLength(504);
 	});
 });
 

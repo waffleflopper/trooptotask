@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { endOrganizationLifetime } from '$lib/stores/core';
 import { toastStore } from '$lib/stores/toast.svelte';
-import { archiveUndoAction, undoArchive, type ArchiveUndone } from './archiveUndo';
+import { archiveUndoAction, undoArchive, undoArchives, type ArchiveUndone } from './archiveUndo';
 
 const { invalidateMock } = vi.hoisted(() => ({ invalidateMock: vi.fn() }));
 vi.mock('$app/navigation', () => ({ invalidate: invalidateMock }));
@@ -23,6 +23,36 @@ beforeEach(() => {
 afterEach(() => {
 	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
+});
+
+describe('undoArchives', () => {
+	it('undoes every token and combines what each restored', async () => {
+		fetchMock
+			.mockResolvedValueOnce(Response.json({ ...nothing, restoredIds: ['a'] }))
+			.mockResolvedValueOnce(Response.json({ ...nothing, restoredIds: ['b'], changedIds: ['c'] }));
+
+		await expect(undoArchives('org-1', ['t-1', 't-2'])).resolves.toEqual({
+			...nothing,
+			restoredIds: ['a', 'b'],
+			changedIds: ['c']
+		});
+	});
+
+	it('keeps what the first token restored and says the rest were not when a later token fails', async () => {
+		fetchMock
+			.mockResolvedValueOnce(Response.json({ ...nothing, restoredIds: ['a'] }))
+			.mockResolvedValueOnce(Response.json({ message: 'This Undo has expired.' }, { status: 410 }));
+
+		const done = await undoArchives('org-1', ['t-1', 't-2']);
+
+		expect(done.restoredIds).toEqual(['a']);
+		expect(done.unfinished).toBe('This Undo has expired.');
+	});
+
+	it('rejects when the first token fails, because nothing was undone', async () => {
+		fetchMock.mockResolvedValueOnce(Response.json({ message: 'This Undo has expired.' }, { status: 410 }));
+		await expect(undoArchives('org-1', ['t-1', 't-2'])).rejects.toThrow('This Undo has expired.');
+	});
 });
 
 describe('undoArchive', () => {

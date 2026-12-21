@@ -389,6 +389,14 @@
 			: activeTable.rows
 	);
 	const shownIds = $derived(shownRows.map((person) => person.id));
+	// Everyone the search and filter match, on every page and in collapsed Groups: what "Select all" picks.
+	const matchingIds = $derived(
+		(viewMode === 'alphabetical' ? visibleAlphabeticalPersonnel : visibleFilteredPersonnel).map((person) => person.id)
+	);
+	const selectAllMatching = $derived(
+		matchingIds.some((id) => !selection.has(id)) ? { count: matchingIds.length } : null
+	);
+	const headerSelectsPage = $derived(matchingIds.length > shownIds.length);
 	const peekSequence = $derived(activeTable.allRows);
 	const peekPosition = $derived({
 		index: peekSequence.findIndex((person) => person.id === peekedId),
@@ -843,7 +851,7 @@
 										checked={state === 'all'}
 										indeterminate={state === 'some'}
 										disabled={shownIds.length === 0}
-										ariaLabel="Select everyone shown"
+										ariaLabel={headerSelectsPage ? 'Select everyone on this page' : 'Select everyone shown'}
 										onCheckedChange={(selected) => selection.setAll(shownIds, selected)}
 									/>
 								</span>
@@ -905,6 +913,8 @@
 							{ctx}
 							people={selectedPeople}
 							hidden={hiddenSelected}
+							selectAll={selectAllMatching}
+							onselectall={() => selection.only(matchingIds)}
 							oncompose={composeForSelection}
 							onclear={() => selection.clear()}
 							onarchived={handleArchived}

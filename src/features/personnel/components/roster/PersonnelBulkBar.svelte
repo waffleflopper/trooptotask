@@ -31,6 +31,9 @@
 		ctx: PersonnelPageContext;
 		people: readonly Personnel[];
 		hidden: { count: number; by: 'search' | 'filter' | 'search and filter' };
+		/** Set while people the search and filter match are still unselected. */
+		selectAll: { count: number } | null;
+		onselectall: () => void;
 		oncompose: (kind: ComposerKind) => void;
 		onclear: () => void;
 		onarchived: (result: { archivedIds: string[]; approvalRequestedIds: string[] }) => void;
@@ -38,7 +41,18 @@
 		isCurrent: (orgId: string) => boolean;
 	}
 
-	let { ctx, people, hidden, oncompose, onclear, onarchived, onrestored, isCurrent: rosterIsCurrent }: Props = $props();
+	let {
+		ctx,
+		people,
+		hidden,
+		selectAll,
+		onselectall,
+		oncompose,
+		onclear,
+		onarchived,
+		onrestored,
+		isCurrent: rosterIsCurrent
+	}: Props = $props();
 
 	let busy = $state(false);
 	let confirmingArchive = $state(false);
@@ -89,23 +103,26 @@
 				(person) => shownGroup.has(person.id),
 				(person) => ({ ...person, groupId: target.id, groupName: target.id ? target.name : '' })
 			);
-			const skipped = selectedCount - result.movedIds.length;
-			const message = `Moved ${count(result.movedIds.length)} to ${target.path}${skippedNote(skipped)}`;
-			if (changed.size === 0) toastStore.success(message);
-			else
-				toastStore.success(
-					message,
-					MOVE_UNDO_MS,
-					undoMoveAction(
-						orgId,
-						[...previousGroup].map(([personnelId, from]) => ({
-							personnelId,
-							fromGroupId: target.id,
-							toGroupId: from
-						})),
-						isCurrent
-					)
-				);
+			// People the server never answered for are not "skipped": they are the ones to try again.
+			const notDone = result.interrupted?.notDoneIds.length ?? 0;
+			const skipped = selectedCount - result.movedIds.length - notDone;
+			const moved = `Moved ${count(result.movedIds.length)} to ${target.path}${skippedNote(skipped)}`;
+			const message = notDone > 0 ? `${moved} · ${count(notDone)} not moved` : moved;
+			const undo =
+				changed.size === 0
+					? undefined
+					: undoMoveAction(
+							orgId,
+							[...previousGroup].map(([personnelId, from]) => ({
+								personnelId,
+								fromGroupId: target.id,
+								toGroupId: from
+							})),
+							isCurrent
+						);
+			if (result.interrupted) toastStore.warning(message, MOVE_UNDO_MS, undo, result.interrupted.message);
+			else if (undo) toastStore.success(message, MOVE_UNDO_MS, undo);
+			else toastStore.success(message);
 		} catch (caught) {
 			if (isCurrent()) toastStore.error(caught instanceof Error ? caught.message : 'Unable to move People.');
 		} finally {
@@ -120,7 +137,7 @@
 				if (!isCurrent()) return;
 				void (async () => {
 					try {
-						const { restoredIds, changedIds } = await settleOnlyWithinOrganizationLifetime(
+						const { restoredIds, changedIds, interrupted } = await settleOnlyWithinOrganizationLifetime(
 							undoGroupMoves(orgId, moves),
 							isCurrent
 						);
@@ -138,11 +155,16 @@
 							})
 						);
 						const left = changedIds.length;
-						const note = left
-							? `${count(left)} changed since and ${left === 1 ? 'was' : 'were'} left where they are`
-							: undefined;
-						if (restored.size) toastStore.success(`Moved ${count(restored.size)} back`, undefined, undefined, note);
-						else toastStore.warning('Nothing was moved back', undefined, undefined, note);
+						const note = [
+							left && `${count(left)} changed since and ${left === 1 ? 'was' : 'were'} left where they are`,
+							interrupted && `${count(interrupted.notDoneIds.length)} could not be moved back: ${interrupted.message}`
+						]
+							.filter(Boolean)
+							.join('. ');
+						if (interrupted) toastStore.warning(`Moved ${count(restored.size)} back`, undefined, undefined, note);
+						else if (restored.size)
+							toastStore.success(`Moved ${count(restored.size)} back`, undefined, undefined, note || undefined);
+						else toastStore.warning('Nothing was moved back', undefined, undefined, note || undefined);
 					} catch (caught) {
 						if (isCurrent())
 							toastStore.error(
@@ -298,6 +320,18 @@
 			</span>
 		{/if}
 	</span>
+	{#if selectAll}
+		<Button
+			type="button"
+			variant="ghost"
+			size="sm"
+			disabled={busy}
+			class="@max-3xl/roster:order-2"
+			onclick={onselectall}
+		>
+			Select all {selectAll.count}
+		</Button>
+	{/if}
 	<span class="h-5.5 w-px shrink-0 bg-border @max-3xl/roster:hidden" aria-hidden="true"></span>
 	<span class="hidden basis-full @max-3xl/roster:order-4 @max-3xl/roster:block" aria-hidden="true"></span>
 	{#if writable.length > 0}
